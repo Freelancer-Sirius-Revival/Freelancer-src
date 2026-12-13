@@ -378,8 +378,8 @@ namespace
     // surface width * 125 * 0.00125, then set.
     FontString* ApplyRowLabel(CClientGameobj* gameobj, IFont* font, wchar_t* name)
     {
-        gameobj->SetFlag3(true);
-        FontString* const label = gameobj->GetFontString48();
+        gameobj->SetHUDLabelValid(true);
+        FontString* const label = gameobj->GetHUDLabel();
         label->SetFont(font);
         label->SetScale(LABEL_SCALE, -1.0f);
         IFont* const measure = label->FontIface;
@@ -1973,9 +1973,9 @@ bool CHUD_ContactList::RefreshRow(int row, HUDContactEntry& entry, IObjRW* playe
     else
     {
         CClientGameobj* const gameobj = static_cast<CClientGameobj*>(obj);
-        if (gameobj->GetFlag3IfSurfaceWidthUnchanged())
+        if (gameobj->HasValidHUDLabel())
         {
-            m_RowLabels[row] = gameobj->GetFontString48();
+            m_RowLabels[row] = gameobj->GetHUDLabel();
         }
     }
 
@@ -2218,11 +2218,11 @@ bool CHUD_ContactList::SetRowName(int row, HUDContactEntry const& entry, IObjRW*
             wcscat(name, L"???");
         }
     }
-    else if (gameobj->GetFlag3IfSurfaceWidthUnchanged() &&
+    else if (gameobj->HasValidHUDLabel() &&
              !(refreshNames && entry.Kind == CONTACT_TRADE_LANE))
     {
         // The object's label is still good ("???" is still appended, as in the original).
-        m_RowLabels[row] = gameobj->GetFontString48();
+        m_RowLabels[row] = gameobj->GetHUDLabel();
         wcscat(name, L"???");
     }
     else

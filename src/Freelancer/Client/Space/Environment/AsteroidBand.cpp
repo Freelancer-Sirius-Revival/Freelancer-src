@@ -41,22 +41,13 @@
 #include <vector>
 #include <windows.h>
 
-// Helpers local to this file.
+// Constants local to this file.
 namespace
 {
     // Two-sided band light soft threshold.
     constexpr float BAND_LIGHT_SOFT = 0.75f;
     // 1/255 as a float.
     constexpr float BAND_INV255 = 0.003921569f;
-    // MSVC's signed `n % 2 == 0` idiom, as in BuildExclusionRings: mask 0x80000001, and for a
-    // negative value decrement, or with 0xfffffffe, increment.
-    bool BandDiffIsEven(int diff)
-    {
-        unsigned u = (unsigned)diff & 0x80000001;
-        if ((int)u < 0)
-            u = ((u - 1) | 0xfffffffe) + 1u;
-        return u == 0;
-    }
 } // namespace
 
 // It writes nothing else: m_AmbientIntensity, m_Lit, m_UpdateCount and the pad bytes after
@@ -97,6 +88,7 @@ void AsteroidBand::Init()
     m_MaxAlpha = 1.0f;
 }
 
+// Tint both light components before BakeLighting samples the zone.
 // Retail: 0x0054d970
 void AsteroidBand::ApplyTints(ColorRGB const* diffuse, ColorRGB const* ambient)
 {
@@ -328,7 +320,7 @@ void AsteroidBand::BakeLighting()
     m_Lit = 1;
 }
 
-// No null tests.
+// Fade by squared camera distance and viewing angle. Facing selects the lit side in DrawPiece.
 // Retail: 0x0054c420
 void AsteroidBandParticle::UpdateFade(Vector const* camPos, float innerSq, float nearSq, float farSq, float outerSq)
 {
@@ -404,18 +396,18 @@ void AsteroidBand::Update(Vector const* camPos)
     if (m_MaxAlpha < 0.001)
         return;
 
-    float const a = m_FadeDist[0];
-    float const b = m_FadeDist[1];
-    float const c = m_FadeDist[2];
-    float const d = m_FadeDist[3];
-    float const aSq = a * a;
-    float const bSq = b * b;
-    float const cSq = c * c;
-    float const dSq = d * d;
+    float const inner = m_FadeDist[0];
+    float const nearFade = m_FadeDist[1];
+    float const farFade = m_FadeDist[2];
+    float const outer = m_FadeDist[3];
+    float const innerSq = inner * inner;
+    float const nearSq = nearFade * nearFade;
+    float const farSq = farFade * farFade;
+    float const outerSq = outer * outer;
     int const particleCount = this->m_ParticleCount;
     AsteroidBandParticle* const particles = this->m_Particles;
     for (int index = 0; index < particleCount; ++index)
-        particles[index].UpdateFade(camPos, aSq, bSq, cSq, dSq);
+        particles[index].UpdateFade(camPos, innerSq, nearSq, farSq, outerSq);
 }
 
 // Win3D triangle-pair quads for one piece index. The original also takes the camera position
@@ -789,7 +781,7 @@ void AsteroidBand::BuildExclusionRings()
         if (mid >= count)
             mid -= count;
 
-        if (BandDiffIsEven(diff))
+        if (diff % 2 == 0)
         {
             // The two middle particles, summed then halved, each step rounded to float.
             Vector const* const a = &this->m_Particles[mid].Pos;

@@ -45,7 +45,7 @@ void SetPlayerAutoAvoidance(bool on);
 // IBehaviorManager::UpdateCurrentBehaviorBrakeReverse.
 void SetPlayerBrakeReverse(bool on);
 
-// IBehaviorManager::UpdateCurrentBehaviorCruise.
+// Disabling cruise also cuts throttle when zero_throttle_on_exit is enabled.
 void SetPlayerCruise(bool on);
 
 // IBehaviorManager::UpdateCurrentBehaviorEngageEngine.
@@ -90,7 +90,7 @@ bool GetPlayerEngineIsActive();
 // True unless mouse-flight is locked on.
 bool IsMouseFlightUnlocked();
 
-// The toggle's raw state.
+// An open NeuroNet panel temporarily masks the lock.
 bool IsMouseFlightLocked();
 
 // Flip the toggle and play UI_SOUND_TOGGLE_MOUSE_FLIGHT (UISounds.cpp).
@@ -101,21 +101,12 @@ void ToggleMouseFlightLock();
 // UpdateMouseFlightDirection consumes to start a hold-to-engage cycle.
 void OnMouseFlightRawMessage(unsigned msg);
 
-// The mouse-flight hold-to-engage state machine. Every frame: while the lock
-// toggle is off and neither the left mouse button nor
-// OnMouseFlightRawMessage's one-shot trigger is set, the timer stays
-// at zero and any previously-engaged direction is reset to (0,0,0). Once triggered (or with the
-// lock toggle on), the cursor position at the moment the timer was zero is latched as the origin;
-// each frame accumulates GetClientFrameTimeCapped() into the timer, and once it reaches 0.25s
-// the normalized cursor offset from screen centre is forwarded once via
-// SetPlayerBehaviorDirectionGated and the state latches "engaged". Before the timer reaches the
-// threshold, moving the cursor more than a (800/width)*50 px radius from the latched origin forces
-// the timer to the threshold outright, so the very next frame engages immediately instead of
-// waiting out the rest of the hold.
-//
-// Win3DGetHover (the Win3D object under the mouse) gates the frames before the first engage:
-// non-null zeroes the timer and returns.
-// The surface size is the created one, not the options mode.
+// Hold the left button after an unclaimed press or enable the lock to steer. Hovering over
+// a control delays engagement. After 0.25 seconds each frame uses the cursor offset from
+// the centre of the render surface. Moving more than (800/width)*50 pixels from the initial
+// position reaches the threshold for the next frame.
+// Releasing the unlocked button or suppressing steering clears an engaged direction,
+// preserving keyboard roll when roll_in_mouse_flight is enabled.
 // The original also makes a call on the CHUD_Maneuvers singleton when the reset branch fires
 // AND the ship's current behavior index is 0x12. Its target is an empty function, so the call
 // does nothing and nothing is missing.

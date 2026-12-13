@@ -6,14 +6,12 @@
 
 #pragma once
 
-// What the bars actually are: the camera's VIEWPORT is narrowed vertically until the visible
-// rectangle has a 1.85 aspect -- the widescreen cinema ratio. Nothing is drawn; the letterbox
-// simply stops the renderer from using the top and bottom of the surface, and whatever was
-// already there stays black.
+// The bars crop the camera viewport vertically to the configured cinema aspect (1.85 by
+// default). A surface already that wide or wider keeps its full height.
 //
 // The state (Letterbox.cpp):
 //
-//   s_LetterboxAmount      from no bars at 0 to full 1.85 bars at 1. Interpolated.
+//   s_LetterboxAmount      from no bars at 0 to the full crop at 1.
 //   s_LetterboxTarget      where the amount is heading
 //   s_LetterboxSpeed       amount units per second
 //   s_LetterboxAnimating   whether the amount is still moving
@@ -52,13 +50,5 @@ void UpdateLetterbox(CSpaceCamera* cam, float deltaSeconds);
 // CRoomCamera::UpdateLetterbox is the room camera's twin of the above and shares
 // s_LetterboxLastCamera with it.
 
-// The bar height in pixels for a given amount, on the current surface. Exposed because it is the
-// whole of the geometry and is worth being able to check on its own:
-//
-//   bars = floor((Height - Width / ((1.85 - Width/Height) * Amount + Width/Height)) * 0.5 + 0.5)
-//
-// At Amount 0 the divisor is the surface's own aspect, the division gives the height back and
-// the bars are zero. At Amount 1 the divisor is 1.85 and what is left is the 1.85 rectangle,
-// centred. Retail computes this inline; it is a function here so the harness can pin it down
-// without driving a camera.
+// Height of one bar in pixels, rounded to the nearest pixel and clamped at zero.
 int GetLetterboxBarHeight(float amount);

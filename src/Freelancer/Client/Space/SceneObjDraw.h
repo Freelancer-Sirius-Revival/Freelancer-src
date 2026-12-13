@@ -27,14 +27,15 @@ double SpaceEffectPerfOneMinus();
 
 // The StarSys per-object lighting: ambient (with the containing nebula's lerp and fog), then
 // the nearby lights. Callers: the cockpit pass, the asteroid ambient and
-// CClientGameobj::UpdateDrawLighting.
+// CClientGameobj::UpdateDrawLighting. Set includeDynamicLights to admit dynamic sources.
 void SpaceApplyObjectLighting(Vector const* pos3, float radius, ICamera* camera, CNebulaEffect* nebula,
-                              float fogFactor, unsigned char flag);
+                              float fogFactor, unsigned char includeDynamicLights);
 
-// DALib::g_Engine queried for IFLAppearance, then SetInstanceValue(instID, archPath) /
+// The instance value can hold an environment map name or the bits of a cloak opacity.
+// DALib::g_Engine queried for IFLAppearance, then SetInstanceValue(instID, value) /
 // GetOverrideMaterial(index, out); true when the call returned >= 0, false when the query
 // failed. Callers: the draw submits and the Ship draw.
-bool SetAppearanceInstanceValue(InstanceIndex instID, void* archPath);
+bool SetAppearanceInstanceValue(InstanceIndex instID, void* value);
 bool GetAppearanceOverrideMaterial(unsigned long index, void** out);
 
 // The layerFlags bits CGameCamera::DrawScene tests (the in-space frame passes 0xffff).
@@ -49,9 +50,10 @@ enum SceneLayer
     SCENE_LAYER_LOOT = 0x800        // the loot list (with option DEBRIS)
 };
 
-// Nearby light collect from the XZ light grid (max 4 typical).
+// Collect up to maxSlots lights by descending range. Set includeDynamicLights to admit
+// dynamic sources.
 int SpaceCollectNearbyLights(CEngineLight** outSlots, int maxSlots, float const* pos3, float radius,
-                             unsigned char flag);
+                             unsigned char includeDynamicLights);
 
 // The far plane of the passes that draw distant solars, the star sphere and asteroid bands, and
 // of the LOD pick of distant solars ([Space] distant_far_plane of decomp_extended.ini, 250000).

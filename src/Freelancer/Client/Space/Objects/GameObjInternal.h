@@ -12,8 +12,7 @@
 // GetLocalServerInterface, the server interface every multiplayer path talks to.
 #include "Network/ServerConnect.h"
 
-// The Find of the solar and ship classes. No null test on the narrowed object before
-// Connect. Defined in GameObj.cpp, one function for both callers.
+// Connect a ship or solar to an existing object. A failed lookup returns false.
 bool FindAndConnect(CClientEquippedObj* self, CObject::Class objectClass, unsigned const& id);
 
 // The create tail the solar and ship Create share. No null test on the narrowed object.

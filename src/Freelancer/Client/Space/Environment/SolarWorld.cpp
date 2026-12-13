@@ -103,6 +103,7 @@ bool SpawnWorldSolarFromObjectSection(INIReader& reader)
     return true;
 }
 
+// Apply tessellation and LOD distance settings to loaded moons, planets and suns.
 // Retail: 0x005488a0
 void SolarSpheresApplyDetail(float detail)
 {
@@ -117,15 +118,14 @@ void SolarSpheresApplyDetail(float detail)
     int const tessellation = (int)(3.0 * t + 7.0);
     int const level = (int)(3.5 - (t + t));
 
-    // Bucket 2 holds the solars.
-    int const solarKind = 2;
+    int const solarKind = (int)ClientGameobjKind::SOLAR;
     for (CClientGameobj* go = ClientObjDB_GetKindHead(&solarKind); go != nullptr;
          go = go->GetListNext())
     {
         // Solar buckets only hold solars, so the null is never read.
         CObject* const obj = go->GetObject();
         CSolar* const solar = ObjectCast<CSolar>(obj, CObject::CLASS_SOLAR);
-        if (((unsigned char)solar->GetType() & 7) == 0)
+        if (((unsigned char)solar->GetType() & (OBJ_MOON | OBJ_PLANET | OBJ_SUN)) == 0)
             continue;
 
         // The engine instance queried for its ISphereMesh.

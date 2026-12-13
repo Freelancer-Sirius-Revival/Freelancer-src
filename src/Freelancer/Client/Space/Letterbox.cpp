@@ -96,6 +96,7 @@ namespace
     }
 } // namespace
 
+// An opaque fade hides the transition, so the next viewport uses the final amount.
 // Retail: 0x0041a0f0
 void SetLetterboxTarget(float target, float speed)
 {
@@ -138,6 +139,7 @@ float GetLetterboxTarget()
     return s_LetterboxTarget;
 }
 
+// Interpolate the aspect ratio before rounding each bar's height to whole pixels.
 int GetLetterboxBarHeight(float amount)
 {
     int width = 0;
@@ -159,6 +161,7 @@ int GetLetterboxBarHeight(float amount)
     return barHeight > 0 ? barHeight : 0;
 }
 
+// A camera change reapplies the bars even after the animation stops.
 // Retail: 0x0041a420
 void UpdateLetterbox(CSpaceCamera* cam, float deltaSeconds)
 {
@@ -196,6 +199,7 @@ void UpdateLetterbox(CSpaceCamera* cam, float deltaSeconds)
     cam->SetViewportEx(&view.Left, 0);
 }
 
+// Rebuild the room projection from the previous horizontal angle and the cropped viewport.
 // Retail: 0x0041a140
 void CRoomCamera::UpdateLetterbox(CRoomCamera* cam, float deltaSeconds)
 {

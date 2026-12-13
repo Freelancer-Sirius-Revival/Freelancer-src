@@ -34,7 +34,7 @@ namespace
     double const FADE_CUTOFF = 1e-5;
     double const ONE_D = 1.0;
     double const SYSTEM_DUST_INTENSITY_SCALE = 0.002;
-    int const DEFAULT_ZONE_DUST_PARTICLES = 0x32;
+    int const DEFAULT_ZONE_DUST_PARTICLES = 50;
     unsigned const PROP_DUST_ZONE_MASK = Universe::ZONE_PROP_SPACEDUST;
 
     // The dust frame sits this far along the camera's Z axis.
@@ -56,8 +56,8 @@ namespace
     int s_SystemDustAtFullDetail = 0;         // s_SystemDustFullDetail after [Dust]
     int s_SystemDustAtZeroDetail = 0;         // s_SystemDustZeroDetail after [Dust]
     // The system dust amounts SpaceDustSetSystemDust sets, at full and at zero dust detail.
-    int s_SystemDustFullDetail = 0x50;
-    int s_SystemDustZeroDetail = 0x1e;
+    int s_SystemDustFullDetail = 80;
+    int s_SystemDustZeroDetail = 30;
     int s_ZoneDustParticles = 0;
     int s_FadingDustParticles = 0;
     CParticleEffect* s_SystemDustEffect = nullptr;
@@ -120,16 +120,17 @@ namespace
     }
 
     // Inlined three times in SpaceDustUpdate: place the effect on the dust frame, set its
-    // intensity, set bit 0 of its EffectFlags and link it into its type list.
+    // intensity, mark it live and link it into its type list.
     void PlaceDustEffect(CParticleEffect* effect, Transform const& dustXform, float intensity)
     {
         effect->LocalXform = dustXform;
         effect->SetIntensity(intensity);
-        effect->EffectFlags |= 1;
+        effect->EffectFlags |= EFFECT_FLAG_LIVE;
         effect->LinkToTypeList();
     }
 } // namespace
 
+// Remember the system defaults and clear zone counts. The first update starts the effect.
 // Retail: 0x0054bde0
 void SpaceDustSetSystemDust(CacheString const* dust)
 {
@@ -155,6 +156,7 @@ void SpaceDustShutdown()
     s_SystemDustAtFullDetail = 0;
 }
 
+// Sample dust ahead of the camera. Zone immersion crossfades the previous and current effects.
 // Retail: 0x0054beb0
 void SpaceDustUpdate(Universe::ISystem const* system, ICamera* camera)
 {

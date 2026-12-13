@@ -78,7 +78,7 @@ void ClearPlayerShipWatcher();
 // on by the space init.
 void SetPlayerLaunchAcknowledged(bool acknowledged);
 // The space init's side of the create-ship and launch bytes: both create-ship bytes cleared
-// before IServer::RequestCreateShip, and the addresses of the two bytes the wait loop waits on.
+// after IServer::RequestCreateShip, and the addresses of the two bytes the wait loop waits on.
 void ClearPlayerCreateShipResponse();
 unsigned char* GetPlayerCreateShipAnsweredByte();
 unsigned char* GetPlayerLaunchAcknowledgedByte();

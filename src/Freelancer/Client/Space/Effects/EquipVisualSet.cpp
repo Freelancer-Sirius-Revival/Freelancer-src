@@ -119,6 +119,7 @@ Archetype::CEquipmentArchetype* EquipVisualSet::FindEquipment(unsigned archID,
     return nullptr;
 }
 
+// Record the equipment ID even when the good has no visual to mount.
 // Retail: 0x00457fe0
 bool EquipVisualSet::Attach(int hpIndex, Archetype::CEquipmentArchetype const* equip)
 {

@@ -144,11 +144,10 @@ bool EffectTypeWithinPerf(int index)
     return perf < priority || perf == priority;
 }
 
+// Overlay the defaults in place. An unknown nickname leaves the last valid row selected.
 // Retail: 0x004fd5a0
 bool LoadEffectTypeSection(INIReader* reader)
 {
-    // An unknown nickname keeps the previous row instead of clearing it. No null test on
-    // reader.
     static char const* const SOURCE_FILE = "E:\\FL\\Scratch\\Source\\Client\\Space\\EffectTypes.cpp";
 
     EffectTypeInfo* current = nullptr;
@@ -241,6 +240,7 @@ bool LoadEffectTypeSection(INIReader* reader)
     return current != nullptr;
 }
 
+// The first value selects the LOD row. Missing size values keep their previous settings.
 // Retail: 0x0042dae0
 bool LoadEffectLODSection(INIReader* reader)
 {
@@ -281,6 +281,7 @@ bool LoadEffectLODSection(INIReader* reader)
     return true;
 }
 
+// Test the minimum visible size separately so a visible effect can still have zero blend.
 // Retail: 0x0042da00
 bool EffectLODSizes::RowBlend(ICamera* cam, float distance, float radius, float* outBlend) const
 {

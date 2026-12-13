@@ -22,17 +22,16 @@ public:
     // The companion's particle, sound and light released, then CClientGameobj's destructor.
     ~CCliDynamicAsteroidGameobj() override;
 
-    // outType = 0x20000000, returns 0.
+    // outType = OBJ_ASTEROID, returns 0.
     int GetType(Uint& outType) const override;
 
-    // The object of class 0x4001 opened on arch (no narrowing, no null test), m_Nickname = the
+    // The CLASS_DYNAMIC_ASTEROID object opened on arch (no narrowing, no null test), m_Nickname = the
     // archetype's nickname.
     void Create(Archetype::CRootArchetype* arch) override;
     // Returns false (the same body as the beam's and the debris's).
     bool Find(unsigned const& id) override;
-    // other->OnSurfaceCollisionHit(a, d, this, SUBOBJ_ID_NONE); then an active asteroid hit
-    // by a munition explodes at a and, when the shot is the player's and the owner's zone is
-    // lootable, may drop loot (IServer::MineAsteroid).
+    // Notify the other object before checking for a projectile hit. An active asteroid
+    // explodes on impact and may drop loot for a player shot in a lootable zone.
     void OnCollision(ClientCollisionRecord const* contact, void const* subObjID,
                      CClientGameobj* other, void const* otherSubObjID) override;
     // Deactivate, collisions off, the companion's effect dropped, then the explosion (process

@@ -492,6 +492,7 @@ void BillboardApplyRenderStates(IRenderPipeline* pipeline, unsigned const* table
     }
 }
 
+// Sample directional lights once for the centre and four corner colours shared by all rocks.
 // Retail: 0x0054e130
 void AsteroidBillboardBlock::ComputeLighting(Vector const* pos, Vector const* forward,
                                               float const* up, Vector const* right, float* outCenter,
@@ -584,6 +585,7 @@ void AsteroidBillboardBlock::ComputeLighting(Vector const* pos, Vector const* fo
     CliAsteroidClampColorToOne(outCenter);
 }
 
+// Emit a triangle with the corner colour at both ends of the base and the centre colour at the apex.
 // Retail: 0x0054f9f0
 void AsteroidBillboardBlock::EmitRock(AsteroidBillboardRock* rock, Vector const* right, float const* up,
                                        ColorRGB const* cornerColor, float const* centerColor)
@@ -686,6 +688,7 @@ void AsteroidBillboardBlock::EmitRock(AsteroidBillboardRock* rock, Vector const*
     batch.Vertex(apex[0], apex[1], apex[2]);
 }
 
+// Place and fade rocks during the opaque pass. Draw translucent rocks from their saved state.
 // Retail: 0x0054e900
 void AsteroidBillboardBlock::Draw(CSpaceCamera* camera, Exclusion::CAsteroidExclusionZoneMgr* excl,
                                    int excludeType)
@@ -776,7 +779,7 @@ void AsteroidBillboardBlock::Draw(CSpaceCamera* camera, Exclusion::CAsteroidExcl
         if (locked)
         {
             batch.LockedCount = vertexTotal;
-            batch.BindCursors((unsigned char*)batch.Lock.Vertices,
+            batch.BindCursors(static_cast<unsigned char*>(batch.Lock.Vertices),
                               (unsigned)batch.Lock.Listing.Fvf);
 
             // Place, fade and draw the opaque rocks.
@@ -830,7 +833,7 @@ void AsteroidBillboardBlock::Draw(CSpaceCamera* camera, Exclusion::CAsteroidExcl
                     if (blendLocked)
                     {
                         batch.LockedCount = blendTotal;
-                        batch.BindCursors((unsigned char*)batch.Lock.Vertices,
+                        batch.BindCursors(static_cast<unsigned char*>(batch.Lock.Vertices),
                                           (unsigned)batch.Lock.Listing.Fvf);
 
                         int drawn = 0;
@@ -875,6 +878,7 @@ void AsteroidBillboardBlock::Draw(CSpaceCamera* camera, Exclusion::CAsteroidExcl
     BillboardApplyRenderStates(pipe, RENDER_STATES_RESTORE);
 }
 
+// Return the right axis and retain the new up axis for the next frame.
 Vector AsteroidBillboardBlock::UpdateBasis(Vector const& forward)
 {
     // right = normalise(forward x up).
@@ -904,12 +908,12 @@ Vector AsteroidBillboardBlock::UpdateBasis(Vector const& forward)
     return right;
 }
 
+// A camera cut scatters the whole field. Otherwise replace only rocks outside the sphere.
+// A false result skips this rock for the frame. The caller also checks Visible.
 bool AsteroidBillboardBlock::PlaceRock(AsteroidBillboardRock* rock, Vector const& farCenter, unsigned char scatterAll,
                                        double radiusSq, Exclusion::CAsteroidExclusionZoneMgr* excl,
                                        int excludeType, double& distSq)
 {
-    // Scatter (camera cut) or keep / respawn the rock; distSq its squared distance from
-    // farCenter. False when the rock is done for this frame.
     Vector const& rockPos = rock->Pos;
     if (scatterAll != 0)
     {
@@ -1004,11 +1008,10 @@ bool AsteroidBillboardBlock::PlaceRock(AsteroidBillboardRock* rock, Vector const
     return true;
 }
 
+// Reject faint rocks before applying the near fade, which can still reduce alpha to zero.
 bool AsteroidBillboardBlock::FadeRock(AsteroidBillboardRock* rock, Vector const& camPos, Vector const& forward,
                                       double distSq, double radiusSq, double innerSq, double invFadeSq)
 {
-    // The rock's alpha from its place in the sphere and the near fade planes. False when it is
-    // too faint to draw.
     // Depth along forward; the unrounded value is compared, the float kept.
     double const depthD =
         ((double)(rock->Pos.x - camPos.x) * forward.x +
@@ -1018,7 +1021,7 @@ bool AsteroidBillboardBlock::FadeRock(AsteroidBillboardRock* rock, Vector const&
 
     if (depthD > m_SphereAhead)
     {
-        // Beyond the sphere centre the fade band narrows with depth.
+        // Beyond the sphere centre the fade band grows with depth.
         double t = 1.0 - ((double)m_SphereRadius -
                           ((double)depth - m_SphereAhead)) /
                              m_SphereRadius;
@@ -1173,6 +1176,7 @@ void AsteroidBillboardBlock::ParseINI(INIReader& reader, ShapeDB* shapes)
     } while (reader.ReadValue());
 }
 
+// Rebuild the rock array at the current detail level and check the shape texture.
 // Retail: 0x0054de10
 void AsteroidBillboardBlock::EnsureRocks()
 {
@@ -1196,7 +1200,7 @@ void AsteroidBillboardBlock::EnsureRocks()
 
     // The 1.0 is a double.
     m_Rocks = static_cast<AsteroidBillboardRock*>(
-        operator new((unsigned)m_RockCount << 5));
+        operator new((unsigned)m_RockCount * sizeof(AsteroidBillboardRock)));
     float const range = m_SizeMax - m_SizeMin;
     float const invCount = (float)(1.0 / (double)m_RockCount);
 

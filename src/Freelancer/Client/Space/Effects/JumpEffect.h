@@ -57,20 +57,25 @@ struct JumpEffectDesc
     unsigned char JumpBackgroundColor[3]; // jump_background_color
 };
 
-// JumpShipEffectDesc (the original name, from JumpShipEffectDescGet's warning string). Five
-// ids, each cleared by the default construction. The [JumpShipEffect] loader
-// JumpEffectINILoad fills IDs[1] jump_out_effect, IDs[2] jump_in_effect, IDs[3]
-// jump_done_effect_player, IDs[4] jump_done_effect_nonplayer. IDs[0] is an unused slot:
-// nothing writes or reads it, only the construction clears it.
+// Slots in the [JumpShipEffect] descriptor. The constructor also clears the unused first ID.
+enum JumpShipEffectSlot
+{
+    JUMP_EFFECT_OUT = 1,
+    JUMP_EFFECT_IN,
+    JUMP_EFFECT_DONE_PLAYER,
+    JUMP_EFFECT_DONE_NONPLAYER,
+    JUMP_EFFECT_SLOT_COUNT
+};
+
 struct JumpShipEffectDesc
 {
-    IDString IDs[5];
+    IDString IDs[JUMP_EFFECT_SLOT_COUNT];
 
     // The original's lazy default construction clears all 5 ids explicitly rather than
     // relying on IDString's (trivial) default state.
     JumpShipEffectDesc()
     {
-        for (int index = 0; index < 5; ++index)
+        for (int index = 0; index < JUMP_EFFECT_SLOT_COUNT; ++index)
             IDs[index].Clear();
     }
 };
@@ -95,7 +100,7 @@ struct JumpFXCompanion : EffectCompanion
 // One glow ring of a JumpGateEffect (five per gate); its destructor is the companion's.
 struct JumpGateRingFX
 {
-    unsigned char Created;  // JumpGateEffect::Update sets it when the ring's effect is made
+    unsigned char Created;  // set before the single attempt to start the ring's effect
     float CreateTime;        // the descriptor ring's CreateTime
     Vector Position;         // the ring hardpoint (FindHardpointPS, parent space)
     JumpFXCompanion FX;
@@ -131,7 +136,7 @@ struct JumpGateEffect
     JumpFXCompanion FX;
     JumpGateRingFX Rings[5];
 
-    // Fire = 1. Caller: the solar notify.
+    // Freeze the ring creation clock when the solar fires.
     void Fire();
 };
 
@@ -154,28 +159,28 @@ struct JumpShipEffect
     // The four state hooks CClientShipGameobj::SetJumpState calls. Its case 3 has nothing to
     // do here.
     // State 1: with a tunnel, tunnel state 1 and the tunnel effect (TunnelEffect) started at
-    // GateHardpointFrame into FXB.
+    // GateHardpointFrame into TunnelFX.
     void StartJumpOut();
-    // State 2: tunnel state 2; FXB moved onto the ship, and the
-    // descriptor's jump_out_effect started at the ship into FXA and moved onto the ship too.
+    // State 2: tunnel state 2; TunnelFX moved onto the ship, and the
+    // descriptor's jump_out_effect started at the ship into JumpOutFX and moved onto the ship too.
     void EnterTunnel();
     // State 4: tunnel state 3; the descriptor's jump_in_effect
-    // started at the ship into FXC and moved onto it; SkipFirstJumpInTick = 1.
+    // started at the ship into JumpInFX and moved onto it; SkipFirstJumpInTick = 1.
     void StartJumpIn();
     // State 5: tunnel state 0; the descriptor's jump done
-    // effect (player or non-player) started on the ship into FXD.
+    // effect (player or non-player) started on the ship into JumpDoneFX.
     void FinishJump();
 
     // The per-frame update. Caller: the ship update (CClientShipGameobj::Update), with its
     // clamped step. States 2/3 advance the tunnel; in state 4, once the clock passes
-    // JumpInTime - KillTimeBeforeDone, the tunnel effect FXB is stopped and released and
+    // JumpInTime - KillTimeBeforeDone, the tunnel effect TunnelFX is stopped and released and
     // TunnelEffectKilled latches.
     void Update(float dt);
 
     // The original has one more member, noted below, that nothing reads.
     JumpShipEffectDesc* Desc;
     // The gate constructor copies these from the gate's JumpEffectDesc (JumpOutTime is 0 when
-    // the gate's type has bit 0x800). ShakeAmplitude divides by JumpOutTime in state 1 and by
+    // the gate's type includes OBJ_JUMP_HOLE). ShakeAmplitude divides by JumpOutTime in state 1 and by
     // JumpInTime in state 4, against Clock.
     float JumpOutTime;                 // constructor 0
     float JumpOutTunnelTime;           // constructor 5.0f
@@ -186,10 +191,10 @@ struct JumpShipEffect
     unsigned char const* Ambient;      // &desc jump_ambient (the gate constructor), else null
     unsigned char const* Color;        // &desc jump_background_color, else null
     CGateTunnel* Tunnel;               // the CGateTunnel (GateTunnelFind), player only
-    JumpFXCompanion FXA;
-    JumpFXCompanion FXB;
-    JumpFXCompanion FXC;
-    JumpFXCompanion FXD;              // also linked into the ship's effect list
+    JumpFXCompanion JumpOutFX;
+    JumpFXCompanion TunnelFX;
+    JumpFXCompanion JumpInFX;
+    JumpFXCompanion JumpDoneFX;              // also linked into the ship's effect list
     CClientShipGameobj* Ship;
     // The original has a byte here that both constructors zero; nothing reads it.
     unsigned char TunnelEffectKilled;          // constructor 0; Update sets 1, StartJumpOut 0

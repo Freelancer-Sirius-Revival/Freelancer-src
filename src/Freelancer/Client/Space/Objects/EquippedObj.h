@@ -142,8 +142,8 @@ private:
     unsigned char m_CloakOverrideActive;
 
 public:
-    // USER_NEXT_ITEM / USER_PREV_ITEM become USER_ACTIVATE_ITEM with the next / previous active
-    // launcher (ACTIVATE_SUB_OP_EXCLUSIVE).
+    // USER_NEXT_ITEM / USER_PREV_ITEM select the entry after or before the active launcher
+    // and request exclusive activation.
     void ShipPreprocessEquipUpdate(SpaceCommand* command);
 
     // Lead-aim, then FireWeapons.

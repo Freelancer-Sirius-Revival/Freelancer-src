@@ -115,6 +115,7 @@ void NebulaClouds::FreePuffTable()
     m_PuffTable = nullptr;
 }
 
+// Drop the puffs and reset the configured count so the next section starts empty.
 // Retail: 0x005501e0
 void NebulaClouds::ReleaseBits()
 {
@@ -125,13 +126,13 @@ void NebulaClouds::ReleaseBits()
     m_Loaded = 0;
 }
 
+// Pick a fallback shape uniformly before the weighted draw, which may leave that choice intact.
 // Retail: 0x00550040
 void NebulaCloudPuff::Fill(Vector const& sample, float scale, Vector const& minCorner,
                            Vector const& maxCorner, float const* weights, int weightCount)
 {
     Position = sample;
 
-    // 0.4f and 0.8f as doubles.
     int const rSize = rand();
     Size = (float)(
         ((double)rSize * CLOUDS_RAND_SCALE * 0.40000003576278687 +
@@ -189,7 +190,7 @@ void NebulaClouds::RebuildBits()
         0.5f);
     m_PuffCount = count;
     NebulaCloudPuff** const table =
-        static_cast<NebulaCloudPuff**>(operator new((unsigned)count << 2));
+        static_cast<NebulaCloudPuff**>(operator new((unsigned)count * sizeof(NebulaCloudPuff*)));
     m_PuffTable = table;
 
     for (int i = 0; i < m_PuffCount; ++i)
@@ -446,10 +447,10 @@ void NebulaClouds::Update(ICamera* camera, float dt, float visibility,
             {
                 if (m_LLightRange > 0.0f)
                 {
-                    const float* const camPos = (const float*)cam->GetPosition();
-                    double const ax = (double)puff->LightningAnchor[0] - camPos[0];
-                    double const ay = (double)puff->LightningAnchor[1] - camPos[1];
-                    double const az = (double)puff->LightningAnchor[2] - camPos[2];
+                    Vector const* const camPos = cam->GetPosition();
+                    double const ax = (double)puff->LightningAnchor[0] - camPos->x;
+                    double const ay = (double)puff->LightningAnchor[1] - camPos->y;
+                    double const az = (double)puff->LightningAnchor[2] - camPos->z;
                     double const anchorDistSq = az * az + ay * ay + ax * ax;
                     if (anchorDistSq < nearestDistSq)
                         nearestDistSq = (float)anchorDistSq;
@@ -507,11 +508,11 @@ void NebulaClouds::Update(ICamera* camera, float dt, float visibility,
             // < 0 and unordered skip.
             if (*timer >= 0.0f)
             {
-                int const RA = rand();
-                float const a = (float)((double)RA * CLOUDS_RAND_SCALE);
-                int const RB = rand();
+                int const flashRollA = rand();
+                float const a = (float)((double)flashRollA * CLOUDS_RAND_SCALE);
+                int const flashRollB = rand();
                 puff->LightningFlash = (float)(
-                    (double)RB * a * CLOUDS_RAND_SCALE);
+                    (double)flashRollB * a * CLOUDS_RAND_SCALE);
             }
         }
 
@@ -579,7 +580,7 @@ void NebulaClouds::RegenExcluded(void* exclusionCtx)
     }
 }
 
-// No test of `this`.
+// Release puff storage first. Bit 0 also frees the cloud layer itself.
 // Retail: 0x00506f00
 void NebulaClouds::Destroy(unsigned char flags)
 {
@@ -588,8 +589,7 @@ void NebulaClouds::Destroy(unsigned char flags)
         operator delete(this);
 }
 
-// The [Clouds] section. shapes is the owner's ShapeDB (nebula or TexturePanels). No test of
-// `this`.
+// Resolve shapes against the owner's ShapeDB and build the initial puff table.
 // Retail: 0x00550240
 void NebulaClouds::ParseINI(INIReader& reader, ShapeDB* shapes)
 {
@@ -923,7 +923,7 @@ namespace
                                                    &desc) == GR_OK)
         {
             unsigned const fvf = (unsigned)desc.Listing.Fvf;
-            unsigned char* const base = (unsigned char*)desc.Vertices;
+            unsigned char* const base = static_cast<unsigned char*>(desc.Vertices);
             int const normalBytes = (fvf & D3DFVF_NORMAL) != 0 ? 0xc : 0;
             int const diffBytes = FvfDiffuseNormalBytes((unsigned char)fvf);
             int const posBytes = FvfPositionBytes((unsigned char)fvf) + normalBytes;
@@ -939,9 +939,8 @@ namespace
     }
 } // namespace
 
-// exclusionCtx is the exclusion manager handed to RegenExcluded. No null tests anywhere: not
-// on the camera, its orientation, the pipeline, the vertex-buffer manager, the puff table or a
-// puff.
+// A camera cut reseeds the puffs before any visibility checks. Store view depths for the
+// next update and batch the visible quads using the first shape's texture.
 // Retail: 0x00551500
 void NebulaClouds::DrawClouds(CSpaceCamera* camera, void* exclusionCtx)
 {
@@ -996,11 +995,11 @@ void NebulaClouds::DrawClouds(CSpaceCamera* camera, void* exclusionCtx)
     for (unsigned long const* pair = RS_CLOUDS_DRAW; pair[0] != 0; pair += 2)
         pipe->SetRenderState((D3DRENDERSTATETYPE)pair[0], (int)pair[1]);
 
-    int saved89 = 0;
-    pipe->GetRenderState(D3DRS_LIGHTING, &saved89);
+    int savedLighting = 0;
+    pipe->GetRenderState(D3DRS_LIGHTING, &savedLighting);
     pipe->SetRenderState(D3DRS_LIGHTING, 0);
-    int saved16 = 0;
-    pipe->GetRenderState(D3DRS_CULLMODE, &saved16);
+    int savedCullMode = 0;
+    pipe->GetRenderState(D3DRS_CULLMODE, &savedCullMode);
     pipe->SetRenderState(D3DRS_CULLMODE, D3DCULL_NONE);
     pipe->SetRenderState(D3DRS_ZENABLE, 1);
     pipe->SetRenderState(D3DRS_ZWRITEENABLE, 0);
@@ -1032,8 +1031,8 @@ void NebulaClouds::DrawClouds(CSpaceCamera* camera, void* exclusionCtx)
     for (unsigned long const* pair = TSS_CLOUDS1; pair[0] != 0; pair += 2)
         pipe->SetTextureStageState(1, (int)pair[0], (int)pair[1]);
 
-    int saved18 = 0;
-    pipe->GetRenderState(D3DRS_ALPHAREF, &saved18);
+    int savedAlphaRef = 0;
+    pipe->GetRenderState(D3DRS_ALPHAREF, &savedAlphaRef);
     pipe->SetRenderState(D3DRS_ALPHAREF, 5);
 
     Vector v;
@@ -1188,20 +1187,21 @@ void NebulaClouds::DrawClouds(CSpaceCamera* camera, void* exclusionCtx)
     if (locked != 0)
     {
         DALib::g_VertexBuffer->UnlockVertexMemory(&desc);
-        pipe->DrawPrimitiveVB(4, desc.Listing.VertexBuffer, (unsigned int)desc.Listing.BaseVertex,
+        pipe->DrawPrimitiveVB(D3DPT_TRIANGLELIST, desc.Listing.VertexBuffer, (unsigned int)desc.Listing.BaseVertex,
                               (unsigned int)vertCount, nullptr);
     }
 
     pipe->SetRenderState(D3DRS_ALPHAFUNC, D3DCMP_GREATER);
-    pipe->SetRenderState(D3DRS_ALPHAREF, saved18);
-    pipe->SetRenderState(D3DRS_LIGHTING, saved89);
-    pipe->SetRenderState(D3DRS_CULLMODE, saved16);
+    pipe->SetRenderState(D3DRS_ALPHAREF, savedAlphaRef);
+    pipe->SetRenderState(D3DRS_LIGHTING, savedLighting);
+    pipe->SetRenderState(D3DRS_CULLMODE, savedCullMode);
     for (unsigned long const* pair = RS_CLOUDS_RESTORE; pair[0] != 0; pair += 2)
         pipe->SetRenderState((D3DRENDERSTATETYPE)pair[0], (int)pair[1]);
     pipe->SetRenderState(D3DRS_ZWRITEENABLE, 1);
     pipe->SetRenderState(D3DRS_ALPHABLENDENABLE, 0);
 }
 
+// Project the previous billboard up direction onto the new view plane.
 void NebulaClouds::AlignUp(Vector const& w)
 {
     // c1 = n x w (n = m_Up), each component stored as a float.
@@ -1232,6 +1232,7 @@ void NebulaClouds::AlignUp(Vector const& w)
     }
 }
 
+// When the texture lacks alpha, fold the fade into the RGB channels instead.
 unsigned NebulaClouds::PuffDiffuse(NebulaCloudPuff const* puff, float const* wisp2, float alpha2,
                                     unsigned char alphaFlag)
 {
@@ -1283,7 +1284,7 @@ unsigned NebulaClouds::PuffDiffuse(NebulaCloudPuff const* puff, float const* wis
 // Retail: 0x00552420
 unsigned char TextureFormatHasAlpha(int formatID)
 {
-    if (formatID >= 10 && formatID <= 14)
+    if (formatID >= TEXTURE_FORMAT_DXT1 && formatID <= TEXTURE_FORMAT_DXT5)
         return 1;
     return (unsigned char)(PixelFormatGetDesc(formatID)->HasAlpha & 0xff);
 }
@@ -1301,14 +1302,14 @@ int FvfPositionBytes(unsigned char fvfLow)
     return 0;
 }
 
-// Diffuse (+normal) size from FVF low byte.
+// Combined size of the diffuse and specular colours in the vertex.
 // Retail: 0x00552480
 int FvfDiffuseNormalBytes(unsigned char fvfLow)
 {
     int bytes = 0;
     if ((fvfLow & D3DFVF_DIFFUSE) != 0)
         bytes = 4;
-    if ((char)fvfLow < 0)
+    if ((fvfLow & D3DFVF_SPECULAR) != 0)
         bytes += 4;
     return bytes;
 }

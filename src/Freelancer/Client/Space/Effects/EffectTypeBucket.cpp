@@ -30,6 +30,7 @@ void EffectTypeBucket::PushFront(EffectTypeLink* node)
     ++Count;
 }
 
+// The bucket holds one reference from the first link until the effect is unlinked.
 // Retail: 0x004f7af0
 void CEffectBase::LinkToTypeList()
 {

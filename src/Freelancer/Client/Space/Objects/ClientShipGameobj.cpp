@@ -131,6 +131,7 @@ CClientShipGameobj::CClientShipGameobj()
     m_NebulaUpdateTimer = (float)((double)rand() * 3.0517578125e-05);
 }
 
+// Release ship resources and disconnect notifications before the equipment teardown.
 // Retail: 0x005444a0
 CClientShipGameobj::~CClientShipGameobj()
 {
@@ -422,10 +423,10 @@ namespace
         Archetype::CollisionGroup::GROUP_TYPE_BOTTOM_ENGINE;
 } // namespace
 
+// Play bay sounds and queue player warnings before forwarding equipment events.
 // Retail: 0x00545670
 void CClientShipGameobj::Notify(Event code, void* param)
 {
-    // Then always CClientEquippedObj's Notify.
     switch ((int)code)
     {
     case INotify::BAY_STATE_CHANGED:
@@ -474,6 +475,7 @@ bool CClientShipGameobj::Find(unsigned const& id)
     return FindAndConnect(this, CObject::CLASS_SHIP, id);
 }
 
+// Attach the pilot to each ship. Only locally owned ships get the player behaviour graph.
 // Retail: 0x005447b0
 void CClientShipGameobj::PostCreateInit()
 {
@@ -495,6 +497,7 @@ void CClientShipGameobj::PostCreateInit()
         ship->EnableCollisionsR(true);
 }
 
+// Align the pilot's HpConnect position with the ship's HpPilot hardpoint.
 // Retail: 0x00544380
 void CClientShipGameobj::AttachPilotMesh(IDString const* pilotMesh)
 {
@@ -527,6 +530,7 @@ void CClientShipGameobj::AttachPilotMesh(IDString const* pilotMesh)
     m_PilotTransform.translation.z = pilotInfo.Position.z - connectInfo.Position.z;
 }
 
+// Prefer the nearest watch-listed enemy over all other eligible scanner contacts.
 // Retail: 0x005449f0
 IObjRW* CClientShipGameobj::PickNextTarget(int connectionID)
 {
@@ -617,6 +621,7 @@ void CClientShipGameobj::SetTargetWithGuns(IObjRW* target, unsigned short subTar
     }
 }
 
+// Return whether a tractor exists. A missing target switches the tractor off.
 // Retail: 0x00544c30
 bool CClientShipGameobj::RequestTractor(IObjRW* target)
 {
@@ -653,6 +658,7 @@ unsigned g_ShipVoiceDangerID = CreateID("danger");
 unsigned g_ShipVoiceEnteringSunCoronaID = CreateID("entering_sun_corona");
 unsigned g_ShipVoiceEnteringAtmosphereID = CreateID("entering_atmosphere");
 
+// Update the ship according to ownership, then advance bay, jump and atmosphere effects.
 // Retail: 0x00545050
 void CClientShipGameobj::Update(float dt)
 {
@@ -665,11 +671,11 @@ void CClientShipGameobj::Update(float dt)
     // The player's ship follows the GAME_OPT_DISABLE_COLLIDE option, latched on first use.
     if (static_cast<IObjRW*>(this) == GetPlayerObjRW())
     {
-        static int sDisableCollide = GetGameOption(GAME_OPT_DISABLE_COLLIDE);
-        if (sDisableCollide != GetGameOption(GAME_OPT_DISABLE_COLLIDE))
+        static int s_DisableCollide = GetGameOption(GAME_OPT_DISABLE_COLLIDE);
+        if (s_DisableCollide != GetGameOption(GAME_OPT_DISABLE_COLLIDE))
         {
-            sDisableCollide = GetGameOption(GAME_OPT_DISABLE_COLLIDE);
-            ship->EnableCollisionsR(sDisableCollide == 0);
+            s_DisableCollide = GetGameOption(GAME_OPT_DISABLE_COLLIDE);
+            ship->EnableCollisionsR(s_DisableCollide == 0);
         }
 
         // Not in the original; for `option = DISABLE_COLLIDE` of freelancer.ini [Developer]: the latch
@@ -692,7 +698,7 @@ void CClientShipGameobj::Update(float dt)
         }
     }
 
-    // The local player's objects run the full CObject::update; others, in multiplayer only,
+    // The local player's objects run the full CObject::Update; others, in multiplayer only,
     // the dumb one; in single player a foreign object is not updated here at all.
     CObject* const ownerObject = ObjectCast<CObject>(m_Object, CObject::CLASS_SIMPLE);
     unsigned const owner = (ownerObject != nullptr)
@@ -792,7 +798,7 @@ void CClientShipGameobj::Update(float dt)
 
     if (CreateEffectCompanionAlive(&m_AtmosphereBurnCompanion) != 0)
     {
-        // It leaves the effect list once the ship stops colliding, leaves the atmosphere or is
+        // Stop the effect once the ship stops colliding, leaves the atmosphere or is
         // landing (SHIP_FLAG_LANDING).
         if (!collides || atmosphere == nullptr || (m_ShipFlags & SHIP_FLAG_LANDING) != 0)
             m_EffectList.Remove(&m_AtmosphereBurnCompanion);
@@ -840,6 +846,7 @@ void CClientShipGameobj::Update(float dt)
         m_FireFailedCooldown = m_FireFailedCooldown - dt;
 }
 
+// Use tunnel lighting in place of system lights for the player during transit.
 // Retail: 0x00546480
 void CClientShipGameobj::UpdateDrawLighting(CSpaceCamera* camera)
 {
@@ -912,6 +919,7 @@ namespace
     }
 } // namespace
 
+// Draw the pilot before the hull and use the first star for directional lighting.
 // Retail: 0x00546050
 unsigned* CClientShipGameobj::SubmitDraw(unsigned* outLOD, CSpaceCamera* camera, unsigned cachedLOD,
                                       Transform const* xform, void* extra)
@@ -926,7 +934,7 @@ unsigned* CClientShipGameobj::SubmitDraw(unsigned* outLOD, CSpaceCamera* camera,
     // The pilot mesh. The signed high word is tested against 2 and then 1, as in the original.
     unsigned short const lodLow = (unsigned short)(cachedLOD & 0xffff);
     short const lodHigh = (short)(cachedLOD >> 16);
-    if (GetGameOption(GAME_OPT_SHIPS) > 0 && lodLow >= 3 && lodHigh < 2 && lodHigh < 1 &&
+    if (GetGameOption(GAME_OPT_SHIPS) > 0 && lodLow >= SPHERE_STRADDLING && lodHigh < 2 && lodHigh < 1 &&
         m_PilotMeshHolder.HasInstance())
     {
         // A cloaking ship passes its appearance value on to the pilot. No null test on the
@@ -981,6 +989,7 @@ unsigned* CClientShipGameobj::SubmitDraw(unsigned* outLOD, CSpaceCamera* camera,
     return outLOD;
 }
 
+// Handle cruise disruption before damage and check the hull warning afterwards.
 // Retail: 0x00545f50
 void CClientShipGameobj::ApplyDamageList(DamageList const& damage)
 {
@@ -1034,6 +1043,7 @@ void CClientShipGameobj::OnSurfaceCollisionHit(ClientCollisionRecord const* cont
     indicator->FlashFromPosition(&contact->Point);
 }
 
+// Record shield or hull impact and flash the player's indicator along the incoming path.
 // Retail: 0x00545ed0
 void CClientShipGameobj::OnMunitionHit(ClientCollisionRecord const* contact, void const* subObjID,
                                        CClientGameobj* munition)
@@ -1063,10 +1073,10 @@ void CClientShipGameobj::Explode(Vector const* pos)
     CClientEquippedObj::Explode(pos);
 }
 
+// Clear fog in the tunnel and sample it more frequently near the player's nebula boundary.
 // Retail: 0x005455b0
 void CClientShipGameobj::UpdateNebula(float dt)
 {
-    // The lazy nebula lookup.
     m_NebulaUpdateTimer += dt;
 
     // In the tunnel: no nebula, no factor.
@@ -1109,6 +1119,7 @@ void CClientShipGameobj::UpdateNebula(float dt)
     m_NebulaUpdateTimer = (float)clock;
 }
 
+// When the death comm fuse lights, notify the player's follow behaviour and clear its target if needed.
 // Retail: 0x00545a90
 bool CClientShipGameobj::LightFuse(unsigned sourceID, IDString const* fuseID,
                                  unsigned short subObjID, float atT, float lifetime)
@@ -1185,6 +1196,7 @@ unsigned char CClientShipGameobj::HandleEquipMsg(SpaceCommand const* command)
     return ShipHandleEquipUpdate(command);
 }
 
+// Turn item cycling into exclusive activation of the entry beside the active launcher.
 // Retail: 0x00544e70
 void CClientEquippedObj::ShipPreprocessEquipUpdate(SpaceCommand* command)
 {
@@ -1254,6 +1266,7 @@ void CClientEquippedObj::ShipPreprocessEquipUpdate(SpaceCommand* command)
     command->EquipIDHigh = 0;
 }
 
+// Fire along the nose using the lead point only to determine range.
 // Retail: 0x00544880
 void CClientEquippedObj::ShipLeadAimFire()
 {
@@ -1308,6 +1321,7 @@ void CClientEquippedObj::ShipLeadAimFire()
     FireWeapons(nullptr, 0, &aim, playerID);
 }
 
+// Offer commands to the equipment handler before processing ship targeting and forward fire.
 // Retail: 0x00544d70
 unsigned char CClientEquippedObj::ShipHandleEquipUpdate(SpaceCommand const* command)
 {
@@ -1358,6 +1372,7 @@ unsigned char CClientEquippedObj::ShipHandleEquipUpdate(SpaceCommand const* comm
     return 1;
 }
 
+// Rate-limit failed-fire sounds even when the sound archetype is missing.
 // Retail: 0x00545cc0
 void CClientShipGameobj::PlayFireFailedSound()
 {
@@ -1418,6 +1433,7 @@ int CClientShipGameobj::SetNudgeVec(Vector const& nudgeVec)
     return 0;
 }
 
+// Restart an inactive engine before changing strafe direction.
 // Retail: 0x00546700
 int CClientShipGameobj::SetStrafeDir(StrafeDir dir)
 {
@@ -1470,11 +1486,10 @@ int CClientShipGameobj::RemoveFormationFollower(IObjRW* follower)
         ObjectCast<CShip>(m_Object, CObject::CLASS_SHIP)->RemoveFormationFollower(follower));
 }
 
+// Send local requests first. The server reply removes cargo and schedules a bay close.
 // Retail: 0x005467e0
 int CClientShipGameobj::JettisonCargo(unsigned short equipID, int count, int sourceClient)
 {
-    // Cargo jettison. From this client the request goes
-    // to the server.
     if (sourceClient == -1 || (unsigned)sourceClient == GetPlayerConnectionID())
     {
         JettisonCargoInfo info;
@@ -1500,6 +1515,7 @@ int CClientShipGameobj::JettisonCargo(unsigned short equipID, int count, int sou
     return 0;
 }
 
+// Changing the local target clears the subtarget before sending the new selection.
 // Retail: 0x005468e0
 int CClientShipGameobj::SetTarget(IObjRW* target, unsigned short subTarget, int sourceClient)
 {
@@ -1546,10 +1562,10 @@ int CClientShipGameobj::SetTarget(IObjRW* target, unsigned short subTarget, int 
     return 0;
 }
 
+// Stop thrusters before engaging cruise locally. Only local changes go to the server.
 // Retail: 0x00546a10
 int CClientShipGameobj::ToggleCruise(bool engage, bool instant, int sourceClient)
 {
-    // Cruise.
     bool const local =
         sourceClient == -1 || (unsigned)sourceClient == GetPlayerConnectionID();
     bool changed = false;
@@ -1582,10 +1598,10 @@ int CClientShipGameobj::ToggleCruise(bool engage, bool instant, int sourceClient
     return 0;
 }
 
+// Local thruster activation requires cruise off and restarts an inactive engine.
 // Retail: 0x00546b50
 int CClientShipGameobj::ToggleThrusters(bool activate, int sourceClient)
 {
-    // The thrusters.
     bool const local =
         sourceClient == -1 || (unsigned)sourceClient == GetPlayerConnectionID();
     bool changed = false;
@@ -1633,6 +1649,7 @@ int CClientShipGameobj::ToggleThrusters(bool activate, int sourceClient)
     return 0;
 }
 
+// Save the callback before sending the request. Each new request replaces the last callback.
 // Retail: 0x00546df0
 int CClientShipGameobj::RequestEvent(int requestType, unsigned const* targetID,
                                 unsigned const* secondID, int flag, CRequestCB* callback)
@@ -1647,6 +1664,7 @@ int CClientShipGameobj::RequestEvent(int requestType, unsigned const* targetID,
     return 0;
 }
 
+// Forget the pending callback before notifying the server of cancellation.
 // Retail: 0x00546e40
 int CClientShipGameobj::RequestCancel(int requestType, unsigned const* targetID, int arg3)
 {
@@ -1658,6 +1676,7 @@ int CClientShipGameobj::RequestCancel(int requestType, unsigned const* targetID,
     return 0;
 }
 
+// Return -4 without an exit ring. Start lane effects after sending the accepted request.
 // Retail: 0x00546e90
 int CClientShipGameobj::GoTradelane(IObjInspect const* entranceRing, IObjInspect const* exitRing,
                                      bool fastExit, float speed)
@@ -1687,6 +1706,7 @@ int CClientShipGameobj::GoTradelane(IObjInspect const* entranceRing, IObjInspect
     return 0;
 }
 
+// Notify ship behaviour and the server before stopping the lane effects.
 // Retail: 0x00546f80
 int CClientShipGameobj::StopTradelane()
 {
@@ -1721,15 +1741,15 @@ int CClientShipGameobj::StopTradelane()
     return 0;
 }
 
+// Queue supported flight notices only for the player's ship.
 // Retail: 0x00547250
-int CClientShipGameobj::PlayShipVoice(int argA, int argB)
+int CClientShipGameobj::PlayShipVoice(int notice, int unused)
 {
-    // argB is not read. The player's ship only: the voice line for argA.
-    (void)argB;
+    (void)unused;
     if (GetPlayerObjRW() != this)
         return 0;
     unsigned voiceID = 0;
-    switch (argA)
+    switch (notice)
     {
     case SHIP_VOICE_DOCK_TOO_FAR:
         voiceID = g_ShipVoiceDockTooFarID;
@@ -1748,8 +1768,9 @@ int CClientShipGameobj::PlayShipVoice(int argA, int argB)
     return 0;
 }
 
+// Keep the callback if it asks for more replies, then queue any docking voice line.
 // Retail: 0x00546d00
-void CClientShipGameobj::RequestReturned(int result, int code, int extra)
+void CClientShipGameobj::RequestReturned(int requestType, int response, int extra)
 {
     if (m_PendingRequestCB == nullptr)
     {
@@ -1757,7 +1778,7 @@ void CClientShipGameobj::RequestReturned(int result, int code, int extra)
               "stale request detected");
         return;
     }
-    if (!m_PendingRequestCB->OnResult(result, code, extra))
+    if (!m_PendingRequestCB->OnResult(requestType, response, extra))
         m_PendingRequestCB = nullptr;
 
     if (GetPlayerObjRW() != this)
@@ -1765,9 +1786,9 @@ void CClientShipGameobj::RequestReturned(int result, int code, int extra)
 
     // The docking voice line.
     unsigned voiceID = 0;
-    if (result == 0)
+    if (requestType == REQUEST_EVENT_DOCK)
     {
-        switch (code)
+        switch (response)
         {
         case DOCK_HOST_RESPONSE_DENIED_HOSTILE:
             voiceID = g_ShipVoiceDockDeniedHostileID;
@@ -1789,9 +1810,9 @@ void CClientShipGameobj::RequestReturned(int result, int code, int extra)
             return;
         }
     }
-    else if (result == 2)
+    else if (requestType == REQUEST_EVENT_TRADELANE)
     {
-        switch (code)
+        switch (response)
         {
         case DOCK_HOST_RESPONSE_DENIED_HOSTILE:
         case DOCK_HOST_RESPONSE_ACCESS_DENIED:
@@ -1832,6 +1853,7 @@ int CClientShipGameobj::JumpInComplete(unsigned systemID)
     return 0;
 }
 
+// Run the dock approach when possible. Without a dock, finish the landing immediately.
 // Retail: 0x00543b40
 void CClientShipGameobj::RequestLand(CClientGameobj* dockGo, unsigned const* baseID)
 {
@@ -1897,6 +1919,7 @@ void CClientGameobj::SetOwnerPlayer(unsigned playerID)
     ObjectCast<CSimple>(m_Object, CObject::CLASS_SIMPLE)->SetOwnerPlayer(playerID);
 }
 
+// Run entry actions while the old state is visible, then reset the clock and store the state.
 // Retail: 0x005437d0
 void CClientShipGameobj::SetJumpState(int state)
 {
@@ -1986,10 +2009,10 @@ void CClientShipGameobj::SetJumpState(int state)
         {
             if (GetID() == GetPlayerCharacterID())
             {
-                float const speed = effect->JumpInTime;
+                float const duration = effect->JumpInTime;
                 ObjectCast<CShip>(m_Object, CObject::CLASS_SHIP)
                     ->JumpIn(static_cast<IObjRW*>(this), effect->JumpInPosition,
-                              effect->JumpInOrientation, speed);
+                              effect->JumpInOrientation, duration);
                 m_JumpEffect->StartJumpIn();
             }
             else
@@ -2021,6 +2044,7 @@ void CClientShipGameobj::SetJumpState(int state)
     m_JumpState = state;
 }
 
+// Start the gate effect before scheduling the ship's movement towards the gate.
 // Retail: 0x00543530
 void CClientShipGameobj::BeginJumpOut(CClientGameobj* gate)
 {
@@ -2043,6 +2067,7 @@ void CClientShipGameobj::BeginJumpOut(CClientGameobj* gate)
                                    gateType));
 }
 
+// Store the player's exit frame for the tunnel update. Other ships jump in immediately.
 // Retail: 0x00543630
 void CClientShipGameobj::BeginJumpIn(Vector const* pos, Matrix const* orient)
 {
@@ -2095,6 +2120,7 @@ void CClientShipGameobj::AirlockIn(Vector const& pos, Matrix const& orient)
 static_assert(offsetof(Transform, translation) == 0x24, "Csys12: position after 3x3");
 static_assert(sizeof(Transform) == 0x30, "Csys12: twelve floats");
 
+// Suppress player collisions for seven seconds and prefer the launch camera over the dock camera.
 // Retail: 0x00543d50
 void CClientShipGameobj::LaunchFromDock(CClientGameobj* dockGo, int launchIndex)
 {

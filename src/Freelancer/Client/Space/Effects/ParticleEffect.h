@@ -88,7 +88,7 @@ private:
 
 struct CJumpParticleEffect : CParticleEffect
 {
-    CJumpParticleEffect() : CParticleEffect(0x25) {}
+    CJumpParticleEffect() : CParticleEffect(EFT_JUMP_EFFECTS) {}
     unsigned char UpdateVisibility(float dt, CSpaceCamera* cam) override;
 };
 
@@ -108,12 +108,12 @@ CParticleEffect* ParticleEffectCreate();
 // goes to free().
 CParticleEffect* ParticleEffectCreateCruise();
 
-// The particle of the jump-effect factory: a CJumpParticleEffect (type 0x25) from the effect
+// The particle of the jump-effect factory: a CJumpParticleEffect (EFT_JUMP_EFFECTS) from the effect
 // pool, which raises its visibility bit and is never culled.
 CParticleEffect* ParticleEffectCreateJump();
 
 // The particle of the tunnel factory: a CParticleTunnel from the effect pool, visible only to a
-// cockpit camera, which follows the camera's position before the particle tick.
+// first-person, third-person or turret camera. It follows the camera's position before the particle tick.
 CParticleEffect* ParticleTunnelCreate();
 
 // The particle of the camera-particles factory. No Alchemy: it is a white screen flash. Start
@@ -144,7 +144,7 @@ CEffectBase* CameraParticlesCreate();
 // without animation keys.
 unsigned char CreateEffectCompanionAlive(EffectCompanion const* companion);
 
-// The createeffect one-shot (particle, sound and light) on CLI_EFFECT_FACTORY_C60, the factory
+// The createeffect one-shot (particle, sound and light) on CLI_EFFECT_FACTORY_STANDARD, the factory
 // almost every caller passes. A non-null listOwner gets the companion inserted into its effect
 // list.
 unsigned char CliCreateEffectOneShot(EffectArch* effectArch, CClientGameobj* listOwner,
@@ -169,7 +169,7 @@ struct CCliEffectFactory
 
     // CliCreateEffectOneShot with its factory explicit. Callers on another factory: the
     // tradelane code (CLI_EFFECT_FACTORY_TUNNEL) and CreateEffectFromID, which forwards its own
-    // factory (CLI_EFFECT_FACTORY_TUNNEL or CLI_EFFECT_FACTORY_C60).
+    // factory (CLI_EFFECT_FACTORY_TUNNEL or CLI_EFFECT_FACTORY_STANDARD).
     unsigned char CreateEffectOneShotOn(EffectArch* effectArch, CClientGameobj* listOwner, int engineIndex,
                                         Transform const* localXform, EffectCompanion* companionOut) const;
 
@@ -219,12 +219,12 @@ struct CTunnelCliEffectFactory : CCliEffectFactory
     CGameLight* CreateLight() const override;
 };
 
-extern CStandardCliEffectFactory const CLI_EFFECT_FACTORY_C60;
+extern CStandardCliEffectFactory const CLI_EFFECT_FACTORY_STANDARD;
 extern CJumpCliEffectFactory const CLI_EFFECT_FACTORY_JUMP;
 extern CCameraCliEffectFactory const CLI_EFFECT_FACTORY_CAMERA_PARTICLES;
 extern CTunnelCliEffectFactory const CLI_EFFECT_FACTORY_TUNNEL;
 
-// CreateEffectWorldOneShotOn on CLI_EFFECT_FACTORY_C60 (the explosion's factory, among others).
+// CreateEffectWorldOneShotOn on CLI_EFFECT_FACTORY_STANDARD (the explosion's factory, among others).
 // The camera-particles callers go through CCliEffectFactory::CreateEffectWorldOneShotOn with
 // CLI_EFFECT_FACTORY_CAMERA_PARTICLES.
 unsigned char CliCreateEffectWorldOneShot(EffectArch* effectArch, Transform const* localXform,

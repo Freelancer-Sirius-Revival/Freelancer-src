@@ -35,7 +35,7 @@ public:
     // Empty.
     void OnSurfaceCollisionHit(ClientCollisionRecord const* contact, void const* subObjID,
                                CClientGameobj* other, void const* otherSubObjID) override;
-    // Drop the companion's node from the effect list, then CClientGameobj::Explode.
+    // Clear the matching companion without unlinking its node, then call CClientGameobj::Explode.
     void Explode(Vector const* pos) override;
     // *out = identity rotation, zero translation.
     virtual void GetConstEffectTransform(Transform* out);
@@ -50,8 +50,7 @@ public:
 
 private:
     // The const_effect start shared by PostCreateInit and Update: the effect under the
-    // companion's const_effect id, into m_OneShotCompanion. The id is tested for emptiness
-    // first, as both callers do right before the call.
+    // companion's const_effect id, into m_OneShotCompanion. An empty id starts nothing.
     void StartConstEffect(IDString const* effect, long engineIndex, Transform const& xform);
 
     float m_ConstEffectDelay;     // -1.0f = not armed
@@ -93,7 +92,7 @@ public:
     void Update(float dt) override;
     // Unless IsExploding -- the pair (other->OnMunitionHit, this->ReportCollisionToServer), the
     // CBeam's velocity zeroed, the beam effect flagged hit (SetHitFlags(true, other == player))
-    // and released, the companion's node dropped, then CClientProjectileGameobj::Explode at a.
+    // and released, the companion cleared, then an explosion at the contact point.
     void OnCollision(ClientCollisionRecord const* contact, void const* subObjID,
                      CClientGameobj* other, void const* otherSubObjID) override;
     // Empty.

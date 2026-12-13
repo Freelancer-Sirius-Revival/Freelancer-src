@@ -47,15 +47,14 @@ struct TradeLaneRingRuntime
     int ShipListCount;
     BaseWatcher RingWatcher;         // the ring gameobj's watchable
     unsigned char SideKey;           // lane side; the live list is keyed on (gameobj, side)
-    // 1 when the node is made or reused (FindOrCreate); TradeLaneSolarLaneSwitch stores "no ship
-    // is using the lane" in it. The ring's tl_ring_active effect is only (re)started while it is
-    // set.
+    // 1 when the node is made or reused (FindOrCreate); TradeLaneSolarLaneSwitch clears it
+    // during disruption. Only active nodes can start tl_ring_active.
     unsigned char Active;
     // The glow fade block InitGlow / SetGlowRange / UpdateGlow run on.
     float GlowMax;                   // the larger of ActivationStart / ActivationEnd
     float GlowMin;                   // the smaller
     float GlowScale;                 // the current value; InitGlow sets 1.0f, FindOrCreate 0
-    float GlowParam;                 // the fade rate (per second)
+    float GlowRate;                 // the fade rate (per second)
     // The ring's tl_ring_active effect.
     EffectCompanion Companion;
 
@@ -63,11 +62,11 @@ private:
     // The current glow to 1.0f.
     void InitGlow();
     // Max / min of a and b (a > b keeps a as the max, anything else -- NaN included -- b), the
-    // rate param when above 0, else 0.
-    void SetGlowRange(float param, float a, float b);
-    // The glow moves towards its target at GlowParam per second: 0 with no ship probe or the
+    // rate when above 0, else 0.
+    void SetGlowRange(float rate, float a, float b);
+    // The glow moves towards its target at GlowRate per second: 0 with no ship probe or the
     // probe outside GlowMax, 1 inside GlowMin, a linear ramp in between.
-    float UpdateGlow(float dt, Vector const* probeA, Vector const* probeB);
+    float UpdateGlow(float dt, Vector const* ringPosition, Vector const* shipPosition);
     // The companion's particle, when there is one, gets SetIntensity with the glow.
     void NotifyGlowScale(float glow);
 
@@ -84,7 +83,7 @@ public:
 
     // The tail KeepAlive and TradeLaneRingSideCommand's leave path share: the glow probe at the
     // ring's lane hardpoint in world space; with a nearest ship, the ring's tl_ring_active
-    // effect restarted at the lane hardpoint (CLI_EFFECT_FACTORY_C60, into Companion) when its
+    // effect restarted at the lane hardpoint (CLI_EFFECT_FACTORY_STANDARD, into Companion) when its
     // companion is no longer alive and the node is active; the glow updated against the nearest
     // ship's position; false when the node has no ship and the glow is at or below 0.001, else
     // the glow handed to the effect (NotifyGlowScale) and true.
@@ -134,7 +133,7 @@ void TradeLaneRingMakeTranslationXform(Transform* out, Vector const* translation
 // The start tradelane command: the rings must be contiguous (else FDUMP,
 // false); the ship moves onto the (entrance or exit, side) node.
 bool TradeLaneStartCommand(CClientGameobj* entranceRing, CClientGameobj* exitRing,
-                           CClientGameobj* ship, unsigned char sideByte);
+                           CClientGameobj* ship, unsigned char midLane);
 
 // Per frame: a player ship that stopped using the lane leaves its node; then every live node
 // runs KeepAlive and the ones it rejects go to the free list.
@@ -167,9 +166,7 @@ void TradeLaneRingSideCommand(CClientGameobj* ringGameobj, unsigned shipID, bool
 // IClient SPObjActivate: the object by objectID; a solar gets TradeLaneSolarActivate.
 void TradeLaneSPObjActivate(unsigned objectID, bool activate, unsigned shipID);
 
-// A lane ring solar's notify 0x11 (the event byte as shipLeft): its CCliTradeLaneEquipFX ship
-// count steps -1 / +1, the lane effects follow, and both side nodes learn whether any ship still
-// uses the lane. Returns 1 when none does; the caller stores it in
-// CClientSolarGameobj::TradeLaneIdle. A ring without TradeLane equipment returns its current
-// TradeLaneIdle (the original reads through a null wrapper there).
-unsigned char TradeLaneSolarLaneSwitch(CClientGameobj* solarGo, unsigned char shipLeft);
+// The ring's shield sends its online state. A disruption slows both sides and stops
+// their active effects. Return 1 when the disruption count is zero, or preserve
+// TradeLaneActive when the ring has no lane equipment.
+unsigned char TradeLaneSolarLaneSwitch(CClientGameobj* solarGo, unsigned char shieldOnline);

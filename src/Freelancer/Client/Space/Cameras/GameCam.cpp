@@ -695,8 +695,8 @@ namespace
         int kind = (int)ClientGameobjKind::SHIP;
         for (CClientGameobj* go = ClientObjDB_GetKindHead(&kind); go != nullptr; go = go->GetListNext())
         {
-            // Already counted (GetFieldA4()), or the player.
-            if (go->GetFieldA4() != 0)
+            // Check each ship once, even if the affiliation lookup fails. Skip the player.
+            if (go->HasCheckedFaction() != 0)
                 continue;
             if (static_cast<void*>(go) == static_cast<void*>(player))
                 continue;
@@ -717,7 +717,7 @@ namespace
             if (!(rangeSq > distSq))
                 continue;
 
-            go->SetFieldA4(1);
+            go->SetFactionChecked(1);
 
             // A non-zero GetAffiliation answer skips it.
             int vibeID = (int)ship->GetVibe();

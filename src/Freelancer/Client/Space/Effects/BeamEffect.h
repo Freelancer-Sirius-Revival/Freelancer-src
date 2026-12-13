@@ -124,5 +124,6 @@ struct EffectArch; // VisEffectArch.h
 struct CSpaceCamera; // SpaceCamera.h
 
 extern int g_BeamEffectLiveCount;
-// The TexShape* from g_EffectShapeDB.Find("code_beam").
-extern void* g_BeamEffectTexture;
+// Borrowed from g_EffectShapeDB on the first successful "code_beam" lookup.
+struct TexShape;
+extern TexShape const* g_BeamEffectTexture;

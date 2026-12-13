@@ -20,7 +20,7 @@ unsigned char TextureFormatHasAlpha(int formatID);
 // XYZ/XYZRHW size from FVF low byte.
 int FvfPositionBytes(unsigned char fvfLow);
 
-// Diffuse (+normal) size from FVF low byte.
+// Combined size of the diffuse and specular colours in the vertex.
 int FvfDiffuseNormalBytes(unsigned char fvfLow);
 
 // Defined in TexturePanels.cpp.

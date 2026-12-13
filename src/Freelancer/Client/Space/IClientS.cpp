@@ -335,7 +335,7 @@ void IClientImpl::SendCommonJettisonCargo(unsigned int /*clientID*/, const Jetti
 // Helpers local to this file.
 namespace
 {
-    // The multiplayer arm of CREATESOLAR.
+    // Build a dynamic solar locally using the same base ID for docking and dock destination.
     bool MultiplayerCreateSolar(CClientSolarGameobj* go, CSolarCreateInfo const* info,
                                 EquipDescVector const& equipment)
     {
@@ -416,7 +416,7 @@ namespace
 // (MultiplayerCreateSolar). Then the shared tail: companion Load(1), the mounted equipment
 // companions, the instance tree materials, PostCreateInit, SetWatchListed, ObjDB registration
 // and collisions on. Finally (multiplayer, with a player ship) a solar that appears over the
-// player's ship lifts the ship clear of it.
+// player's ship moves it clear, above or below the solar's centre.
 // Retail: 0x0053ac10
 void IClientImpl::SendServerCreateSolar(unsigned int /*clientID*/, const CSolarCreateInfo& info)
 {
@@ -485,7 +485,7 @@ void IClientImpl::SendServerCreateSolar(unsigned int /*clientID*/, const CSolarC
         return;
     }
 
-    // Only y changes. Below the player: centre.y + both radii on the FPU; otherwise (also
+    // Align x and z with the solar. Below the player, add both radii to centre.y. Otherwise (also
     // unordered) centre.y - the stored float sum.
     Vector clear;
     clear.x = solarCenter.x;
@@ -511,7 +511,7 @@ void IClientImpl::SendServerCreateSolar(unsigned int /*clientID*/, const CSolarC
 // Helpers local to this file.
 namespace
 {
-    // The multiplayer arm of CREATESHIP.
+    // Initialise the remote ship from the server record before starting remote physics.
     bool MultiplayerCreateShip(CClientShipGameobj* go, CShipCreateInfo const* info,
                                EquipDescVector const& equipment)
     {
@@ -642,21 +642,21 @@ void IClientImpl::SendServerCreateShip(unsigned int /*clientID*/, const CShipCre
     ClientObjDB_RegisterGameobj(go, false);
 
     // Outside single player, the record's reputation group re-gets its names and, when the
-    // second name carries a mad-lib id, sets them back with that name printed into a 0x18-char
+    // pilot name carries a mad-lib id, sets them back with that name printed into a 24-character
     // buffer. The return values are not read.
     if (SinglePlayer())
     {
         return;
     }
-    FmtStr name1;
-    FmtStr name2;
+    FmtStr name;
+    FmtStr pilotName;
     wchar_t const* displayName = nullptr;
-    Reputation::Vibe::GetName(info.VibeGroupID, name1, name2, displayName);
-    if (name2.GetMadLibID() != 0)
+    Reputation::Vibe::GetName(info.VibeGroupID, name, pilotName, displayName);
+    if (pilotName.GetMadLibID() != 0)
     {
-        wchar_t printed[0x18];
-        name2.Sprintf(printed, 0x18);
-        Reputation::Vibe::SetName(info.VibeGroupID, name1, name2, printed);
+        wchar_t printed[24];
+        pilotName.Sprintf(printed, (int)_countof(printed));
+        Reputation::Vibe::SetName(info.VibeGroupID, name, pilotName, printed);
     }
 }
 
@@ -872,7 +872,7 @@ void IClientImpl::SendServerCreateMine(unsigned int /*clientID*/, const ServerCr
                             &info);
 }
 
-// ch2 CREATEGUIDED. clientID is not read.
+// ch2 CREATEGUIDED. Replay the remote launcher even when the projectile could not be created.
 // Retail: 0x0053d080
 void IClientImpl::SendServerCreateGuided(const unsigned int& /*clientID*/, const ServerCreateGuidedInfo& info)
 {
@@ -1056,7 +1056,7 @@ void IClientImpl::SendServerActivateObject(unsigned int /*clientID*/, const Payl
     TradeLaneSPObjActivate(info.ObjectID, info.Activate != 0, info.ActivateParam);
 }
 
-// ch2 SYSTEM_SWITCH_OUT.
+// ch2 SYSTEM_SWITCH_OUT. Jump gates and holes animate the departure before switching systems.
 // Retail: 0x0053d500
 void IClientImpl::SendServerSystemSwitchOut(unsigned int /*clientID*/, const ServerSystemSwitchOutInfo& info)
 {
@@ -1296,7 +1296,7 @@ void IClientImpl::SendServerRequestCreateShipResp(unsigned int /*clientID*/, boo
     SetPlayerCreateShipResponse((unsigned char)success, shipID);
 }
 
-// ch2 REQUEST_SPACE_SCRIPT. The first argument is never read.
+// ch2 REQUEST_SPACE_SCRIPT. Keep the current script camera transform or reset it at the given point.
 // Retail: 0x0053d9d0
 void IClientImpl::SendServerRequestSpaceScript(unsigned int /*clientID*/, const ServerRequestSpaceScriptInfo& info)
 {
@@ -1776,7 +1776,7 @@ void IClientImpl::SendCommonSetInterfaceState(unsigned int /*clientID*/, unsigne
                                               unsigned int size)
 {
     // Retail reads the first dword whatever the block's size; the decomp ignores a shorter block.
-    if (size < 4)
+    if (size < sizeof(unsigned))
     {
         return;
     }
@@ -1789,7 +1789,7 @@ void IClientImpl::SendCommonRequestRankLevel(unsigned int /*clientID*/, unsigned
                                              unsigned int size)
 {
     // Retail reads the first dword whatever the block's size; the decomp ignores a shorter block.
-    if (size < 4)
+    if (size < sizeof(int))
     {
         return;
     }
@@ -1967,7 +1967,7 @@ void IClientImpl::SendServerMiscObjUpdateAffiliation(unsigned int /*clientID*/, 
     Reputation::Vibe::SetAffiliation(playerVibe, affiliation, true);
 }
 
-// MISCOBJUPDATE 0x0044.
+// MISCOBJUPDATE 0x0044. Update chat ranks and the local player's reputation rank.
 // Retail: 0x0053e200
 void IClientImpl::SendServerMiscObjUpdateRank(unsigned int clientID, unsigned int playerID, int rank)
 {
@@ -1989,7 +1989,7 @@ void IClientImpl::SendServerMiscObjUpdateRank(unsigned int clientID, unsigned in
     }
 }
 
-// MISCOBJUPDATE 0x0005.
+// MISCOBJUPDATE 0x0005. Update the player's group in chat.
 // Retail: 0x0053e1e0
 void IClientImpl::SendServerMiscObjUpdatePlayerGroup(unsigned int /*clientID*/, unsigned int playerID,
                                                      unsigned int groupID)
@@ -1997,7 +1997,7 @@ void IClientImpl::SendServerMiscObjUpdatePlayerGroup(unsigned int /*clientID*/, 
     ChatSetPlayerGroupID(playerID, groupID);
 }
 
-// MISCOBJUPDATE 0x0084.
+// MISCOBJUPDATE 0x0084. Update the player's star system in chat.
 // Retail: 0x0053e250
 void IClientImpl::SendServerMiscObjUpdateSystem(unsigned int /*clientID*/, unsigned int playerID,
                                                 unsigned int systemID)

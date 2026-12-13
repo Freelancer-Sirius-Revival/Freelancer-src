@@ -76,10 +76,10 @@ void CliShieldEquipFXMunitionHit(CClientEquip* wrapper, ClientCollisionRecord co
 
 // The trade lane ring wrapper as the solar's lane switch uses it. wrapper must be that type
 // (the lane switch picks it with CETradeLaneEquip::cast on wrapper->m_Equip).
-// The ships using the lane, stepped +/-1 by the lane switch.
-int CliTradeLaneEquipFXShipCount(CClientEquip* wrapper);
-// The ship count stepped -1 when shipLeft, else +1.
-void CliTradeLaneEquipFXStepShipCount(CClientEquip* wrapper, bool shipLeft);
+// The balance of offline and online notifications for the ring's shields.
+int CliTradeLaneEquipFXDisruptionCount(CClientEquip* wrapper);
+// A shield going offline adds one disruption. Coming online removes one.
+void CliTradeLaneEquipFXStepDisruptionCount(CClientEquip* wrapper, bool shieldOnline);
 // The lane / shield one-shot effects on the ring's hardpoints.
 void CliTradeLaneEquipFXAttachLaneEffects(CClientEquip* wrapper);
 

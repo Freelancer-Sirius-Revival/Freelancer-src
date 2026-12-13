@@ -31,6 +31,7 @@ namespace
     };
 } // namespace
 
+// Attach the effect under the Alchemy root and retain its visual archetype until Destroy.
 // Retail: 0x00557360
 bool FLightsCameraParticles::Create(VisEffectArch* inVis)
 {

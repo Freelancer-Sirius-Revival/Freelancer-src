@@ -99,7 +99,7 @@ public:
     IObjRW* WatchedObject() const;
 
     // Link the effect into g_EffectTypeBuckets[EffectTypeID] unless it is linked
-    // (TypeLink.owner) or dead (EffectFlags bit 1); the link holds a reference (RefCount + 1).
+    // (TypeLink.Owner) or dead (EffectFlags bit 1); the link holds a reference (RefCount + 1).
     // Defined in EffectTypeBucket.cpp.
     void LinkToTypeList();
 
@@ -130,9 +130,7 @@ struct EffectCompanion
     CEffectBase* Effect;
     CGameLight* Light;
 
-    // Stores the arch, the sound, the effect and the light (the arguments come in the order
-    // arch, particle, sound, light) and adds a reference to each non-null one. Callers: the
-    // beam activation and the effect paths.
+    // Borrow the archetype and take a reference to each supplied effect, sound and light.
     void Init(EffectArch* arch, CEffectBase* particle, ISoundSource* newSound, CGameLight* newLight);
     // Releases the effect, the sound and the light, and clears the arch.
     void Clear();

@@ -142,6 +142,7 @@ bool CCliDynamicAsteroidGameobj::Find(unsigned const& id)
     return false;
 }
 
+// Notify the other object first. Only projectiles owned by the player can trigger a loot roll.
 // Retail: 0x00525480
 void CCliDynamicAsteroidGameobj::OnCollision(ClientCollisionRecord const* contact,
                                              void const* subObjID, CClientGameobj* other,
@@ -203,6 +204,7 @@ void CCliDynamicAsteroidGameobj::OnCollision(ClientCollisionRecord const* contac
                          loot->DynamicLootCommodityID.ID, quantity, GetPlayerConnectionID());
 }
 
+// Disable collisions and remove the effect even if there is no explosion archetype.
 // Retail: 0x005255e0
 void CCliDynamicAsteroidGameobj::Explode(Vector const* pos)
 {
@@ -234,6 +236,7 @@ unsigned short* CCliDynamicAsteroidGameobj::Slot1bc(unsigned short* out, unsigne
     return CliAsteroidSlot1BcBody(out);
 }
 
+// Reset orientation and randomise movement and spin before the manager restores collisions.
 // Retail: 0x00525200
 void CCliDynamicAsteroidGameobj::Place(Vector const* pos, float maxVelocity,
                                        float maxAngularVelocity)
@@ -342,6 +345,7 @@ CliDynamicAsteroid* CliDynamicAsteroid::Construct(CmnAsteroid::AsteroidField* cm
     return this;
 }
 
+// Mark the objects for removal but leave the slot array allocated.
 // Retail: 0x005267b0
 void CliDynamicAsteroid::ReleaseSlots()
 {
@@ -356,6 +360,7 @@ void CliDynamicAsteroid::ReleaseSlots()
     }
 }
 
+// Release the managed resources. The field frees the manager itself.
 // Retail: 0x00525760
 void CliDynamicAsteroid::Destroy()
 {
@@ -384,6 +389,7 @@ void CliDynamicAsteroid::Destroy()
     ::operator delete(mesh);
 }
 
+// Resize the slots from the section count and copy the LOD 0 mesh for all slots.
 // Retail: 0x00525800
 void CliDynamicAsteroid::ParseINI(INIReader& reader)
 {
@@ -512,6 +518,7 @@ void CliDynamicAsteroid::ParseINI(INIReader& reader)
                                 (unsigned short)m_MeshVertTotal);
 }
 
+// Register an inactive asteroid with collisions disabled until its first placement.
 // Retail: 0x00526650
 CCliDynamicAsteroidGameobj* CliDynamicAsteroid::Spawn()
 {
@@ -536,6 +543,7 @@ CCliDynamicAsteroidGameobj* CliDynamicAsteroid::Spawn()
     return go;
 }
 
+// Fade rocks by distance from the spawn centre. Reuse outlying rocks while spawning is allowed.
 // Retail: 0x00525c80
 void CliDynamicAsteroid::Update(CSpaceCamera* cam, float dt,
                                  Exclusion::CAsteroidExclusionZoneMgr* exclusionMgr)
@@ -547,13 +555,7 @@ void CliDynamicAsteroid::Update(CSpaceCamera* cam, float dt,
     {
         if (m_SlotPtrs == nullptr)
             return;
-        for (int index = 0; index < m_SlotCount; ++index)
-        {
-            if (m_SlotPtrs[index] == nullptr)
-                continue;
-            m_SlotPtrs[index]->MarkForRemoval(true);
-            m_SlotPtrs[index] = nullptr;
-        }
+        ReleaseSlots();
         ::operator delete(m_SlotPtrs);
         m_SlotPtrs = nullptr;
         return;
@@ -732,6 +734,7 @@ void CliDynamicAsteroid::Update(CSpaceCamera* cam, float dt,
     }
 }
 
+// Save the camera position for loot checks, then share one mesh upload across visible slots.
 // Retail: 0x005261b0
 void CliDynamicAsteroid::Draw(CSpaceCamera* cam, unsigned char* ambientDone, CliAsteroid* field)
 {
@@ -766,8 +769,8 @@ void CliDynamicAsteroid::Draw(CSpaceCamera* cam, unsigned char* ambientDone, Cli
 
     IRenderPipeline* const pipe = DALib::g_Pipeline;
     ApplyRsTable(pipe, RS_ASTEROID_OPAQUE);
-    int savedAlphaBlend = 0;
-    pipe->GetRenderState(D3DRS_ALPHAREF, &savedAlphaBlend);
+    int savedAlphaRef = 0;
+    pipe->GetRenderState(D3DRS_ALPHAREF, &savedAlphaRef);
     pipe->SetRenderState(D3DRS_ALPHAREF, 5);
 
     // The material; without LIGHTING the ambient is the diffuse (and its alpha).
@@ -858,7 +861,7 @@ void CliDynamicAsteroid::Draw(CSpaceCamera* cam, unsigned char* ambientDone, Cli
         m_SlotPtrs[index]->SweepEffects();
     }
 
-    pipe->SetRenderState(D3DRS_ALPHAREF, savedAlphaBlend);
+    pipe->SetRenderState(D3DRS_ALPHAREF, savedAlphaRef);
     ApplyRsTable(pipe, RS_ASTEROID_OPAQUE);
 }
 

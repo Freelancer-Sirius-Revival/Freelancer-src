@@ -16,6 +16,12 @@
 
 class INIReader;
 
+enum DebrisDeathMethod : int
+{
+    DEBRIS_EXPLODING = 0,
+    DEBRIS_VANISHING = 1,
+};
+
 // One [Debris] section (ReadDebrisArch reads it).
 struct DebrisArch
 {
@@ -24,7 +30,7 @@ struct DebrisArch
 
     float LifetimeMin;    // lifetime = min[, max]; default 0
     float LifetimeMax;     // default FLT_MAX; max < min -> min
-    int DeathMethod;       // death_method: "exploding" 0, "vanishing" 1; default 1
+    int DeathMethod;       // DebrisDeathMethod, defaults to DEBRIS_VANISHING
     IDString Explosion;   // explosion = nickname (CreateID)
     IDString Trail;       // trail = effect nickname (CreateID)
     float LinearDrag;      // linear_drag

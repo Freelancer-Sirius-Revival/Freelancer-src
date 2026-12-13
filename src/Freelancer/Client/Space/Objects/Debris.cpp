@@ -65,13 +65,14 @@ DebrisArch::DebrisArch()
 {
     LifetimeMin = 0.0f;
     LifetimeMax = FLT_MAX;
-    DeathMethod = 1;
+    DeathMethod = DEBRIS_VANISHING;
     Explosion.Clear();
     Trail.Clear();
     LinearDrag = 0.0f;
     AngularDrag = {0.0f, 0.0f, 0.0f};
 }
 
+// Keep the first record for each nickname, despite the duplicate warning.
 // Retail: 0x00530a20
 bool ReadDebrisArch(INIReader* reader, bool quiet)
 {
@@ -113,9 +114,9 @@ bool ReadDebrisArch(INIReader* reader, bool quiet)
             if (method != nullptr)
             {
                 if (_stricmp(method, "exploding") == 0)
-                    arch.DeathMethod = 0;
+                    arch.DeathMethod = DEBRIS_EXPLODING;
                 else if (_stricmp(method, "vanishing") == 0)
-                    arch.DeathMethod = 1;
+                    arch.DeathMethod = DEBRIS_VANISHING;
             }
         }
         else if (reader->IsValue("linear_drag"))
@@ -149,6 +150,7 @@ bool ReadDebrisArch(INIReader* reader, bool quiet)
     return false;
 }
 
+// Return the number of new nicknames added to the shared table.
 // Retail: 0x00530d20
 int LoadDebrisArchFile(char const* path, bool quiet)
 {
@@ -234,6 +236,7 @@ bool CClientDebrisGameobj::Find(unsigned const& id)
     return false;
 }
 
+// Once culled, vanishing debris can expire before its random lifetime runs out.
 // Retail: 0x005304d0
 void CClientDebrisGameobj::Update(float dt)
 {
@@ -244,29 +247,28 @@ void CClientDebrisGameobj::Update(float dt)
         return;
     m_Remaining = m_Remaining - dt;
 
-    // A vanishing piece (method 1) with m_NeverCulled clear goes at once when it has lived
-    // longer than lifetime min.
+    // The original measures from the maximum lifetime, even for a shorter random lifetime.
     int const method = m_DeathMethod;
-    if (method == 1 && m_NeverCulled == 0)
+    if (method == DEBRIS_VANISHING && m_NeverCulled == 0)
     {
         if (m_LifetimeMax - m_Remaining > m_LifetimeMin)
             m_Remaining = 0.0f;
     }
 
-    // At 0 or below (ordered): exploding (0) goes through Explode with no position, vanishing
-    // (1) through MarkForRemoval.
+    // Only an ordered comparison ends the countdown.
     if (!(m_Remaining <= 0.0f))
         return;
 
-    if (method == 0)
+    if (method == DEBRIS_EXPLODING)
     {
         Explode(nullptr);
         return;
     }
-    if (method == 1)
+    if (method == DEBRIS_VANISHING)
         MarkForRemoval(true);
 }
 
+// Remember the first cull even if the piece comes back into view.
 // Retail: 0x005300f0
 unsigned* CClientDebrisGameobj::PickLOD(unsigned* outLOD, CSpaceCamera* camera,
                                         unsigned const* cachedLOD)
@@ -297,6 +299,7 @@ void CClientDebrisGameobj::Explode(Vector const* pos)
     m_Actions.Add(CAction_Explode::Create(m_Explosion, this, &copy));
 }
 
+// Choose a lifetime, align the trail to the velocity and apply the archetype's drag.
 // Retail: 0x005301d0
 void CClientDebrisGameobj::Init(DebrisArch const* arch)
 {
@@ -392,6 +395,7 @@ void CClientDebrisGameobj::Init(DebrisArch const* arch)
     m_CurrentNebula = nebula;
 }
 
+// Wrap an existing wreck piece and register it with the client object database.
 // Retail: 0x00530620
 CClientDebrisGameobj* CreateDebrisGameobjForObject(CObject* object, DebrisArch const* arch)
 {
@@ -403,6 +407,7 @@ CClientDebrisGameobj* CreateDebrisGameobjForObject(CObject* object, DebrisArch c
     return debris;
 }
 
+// Build a new physics body in the current system before initialising the debris.
 // Retail: 0x005306e0
 CClientDebrisGameobj* CreateDebrisGameobjFromArch(Archetype::CRootArchetype* arch,
                                                   DebrisArch const* debrisArch,

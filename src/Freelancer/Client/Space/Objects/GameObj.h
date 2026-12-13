@@ -201,8 +201,8 @@ public:
     // override material's out-param when it was null. The scene draw pass calls it.
     virtual unsigned* SubmitDraw(unsigned* outLOD, CSpaceCamera* camera, unsigned cachedLOD, Transform const* xform,
                               void* extra);
-    // *outB = m_NebulaFogFactor; returns m_CurrentNebula.
-    virtual CNebulaEffect* GetNebula(float* outB);
+    // *outFogFactor = m_NebulaFogFactor; returns m_CurrentNebula.
+    virtual CNebulaEffect* GetNebula(float* outFogFactor);
     // m_CurrentNebula = m_NebulaFogFactor = 0, m_NebulaUpdateTimer = 10.0f.
     virtual void ResetNebula();
     // The collision pair: other->OnSurfaceCollisionHit(contact, otherSubObjID, this,
@@ -228,7 +228,7 @@ public:
     // Empty. The arguments are CClientEquippedObj's: a gun hardpoint's sub-object id, the
     // target object id and its sub-object.
     virtual void SetSubTarget(unsigned short subObj, unsigned targetID, unsigned short targetSubObj);
-    // Multiplayer collision report through IServer::SPObjCollision.
+    // Send IServer::SPObjCollision. Multiplayer filters reports by target ownership.
     virtual void ReportCollisionToServer(ClientCollisionRecord const* contact, void const* subObjID,
                                          CClientGameobj* other, void const* otherSubObjID);
     // Explode at pos (null = GetPosition()) through CAction_Explode and m_Actions.Add, or
@@ -241,20 +241,15 @@ public:
     virtual void UpdateNebula(float dt);
 
     // ---- non-virtual members --------------------------------------------------------
-    // The cached attitude towards the player, refreshed through GetAttitudeClass every eighth
-    // call (m_AttitudeCountdown).
+    // Cache the first attitude result for one more call and later results for eight more.
     int GetCachedAttitude();
-    // Read / write m_FactionDiscovered.
-    unsigned char GetFieldA4() const { return m_FactionDiscovered; }
-    void SetFieldA4(unsigned char value) { m_FactionDiscovered = value; }
-    // The address of m_HUDLabel.
-    FontString* GetFontString48() { return &m_HUDLabel; }
-    // Bit 3 of m_Flags, but only while m_HUDLabelSurfaceWidth still equals the render surface
-    // width; false otherwise.
-    bool GetFlag3IfSurfaceWidthUnchanged() const;
-    // Bit 3 of m_Flags = value; when it ends up set, m_HUDLabelSurfaceWidth takes the current
-    // render surface width.
-    void SetFlag3(bool value);
+    // The radar records one attempt per ship, even when the affiliation lookup fails.
+    unsigned char HasCheckedFaction() const { return m_FactionChecked; }
+    void SetFactionChecked(unsigned char value) { m_FactionChecked = value; }
+    FontString* GetHUDLabel() { return &m_HUDLabel; }
+    // A cached contact label is usable only at the width it was built for.
+    bool HasValidHUDLabel() const;
+    void SetHUDLabelValid(bool value);
 
     // The surface-hit particle -- a new CParticleEffect for effectArch->VisEffect in one of the
     // three m_HitEffects slots, attached at pos / normal in object space -- then
@@ -285,8 +280,8 @@ public:
     void SetWatchListed(unsigned char value) { m_WatchListed = value; }
     // Appends Action to the object's action list.
     void AddAction(IAction* action) { m_Actions.Add(action); }
-    // Effect list operations: append a copy of the companion, drop the node holding it (1 when
-    // found), clear the nodes of one effect type (0: all), sweep out dead companions.
+    // RemoveEffect clears the matching companion but leaves its node linked for the sweep.
+    // ClearEffects takes an effect type, or zero for all effects.
     void InsertEffect(void const* payload) { m_EffectList.Insert(payload); }
     unsigned char RemoveEffect(EffectCompanion* payload) { return m_EffectList.Remove(payload); }
     void ClearEffects(int effectType) { m_EffectList.Clear(effectType); }
@@ -298,8 +293,8 @@ public:
     void SetOwnerPlayer(unsigned playerID);
 
     // IObjAffect: CClientGameobj's own entries. Every one is an error stub with the same return
-    // values as CSrvGameObject's; see GameObj.cpp. CClientSimpleGameobj and CClientSolarGameobj
-    // keep these entries, CClientEquippedObj overrides six and CClientShipGameobj nineteen.
+    // values as CSrvGameObject's. CClientSimpleGameobj keeps these entries. Equipped objects
+    // and ships override the operations they support.
     int SetThrottle(float throttle) override;
     int SetAxisThrottle(Vector const& axisThrottle) override;
     int SetNudgeVec(Vector const& nudgeVec) override;
@@ -350,10 +345,10 @@ protected:
     // PostCreateInit resolves it; the destructor releases it
     Archetype::Explosion* m_ExplosionArch;
     // bit 0 IsDead / MarkForRemoval, bit 1 Slot160 / Slot164, bit 2 IsExploding,
-    // bit 3 SetFlag3
+    // bit 3 marks the cached contact label as valid
     unsigned char m_Flags;
-    FontString m_HUDLabel;               // GetFontString48 returns its address
-    int m_HUDLabelSurfaceWidth;          // the surface width SetFlag3 stored
+    FontString m_HUDLabel;
+    int m_HUDLabelSurfaceWidth;          // render width when the label was cached
     unsigned char m_SoundAllocatorByte;  // the constructor copies the kind's low byte here
     GameobjSound* m_SoundsBegin;
     GameobjSound* m_SoundsEnd;
@@ -361,7 +356,7 @@ protected:
     CParticleEffect* m_HitEffects[3];    // SpawnSurfaceHitEffect fills them
     int m_CachedAttitude;                // GetCachedAttitude
     int m_AttitudeCountdown;             // constructor -1
-    unsigned char m_FactionDiscovered;   // GetFieldA4 / SetFieldA4
+    unsigned char m_FactionChecked;
 
     // In the original the base class ends here and this is the first field of each
     // derived class: CClientSimpleGameobj's watch-list flag, the medium asteroid's instant-kill
@@ -396,7 +391,7 @@ public:
     void RebuildEquipFX();
 
     // Called on the solar game object: a lane ring runs its activation, then, out of single
-    // player, CSolar::activate.
+    // player, CSolar::Activate.
     void TradeLaneSolarActivate(bool activate, unsigned shipID);
 
     // CObject::Alloc(objectClass) into m_Object, arch->CreateInstance, DALib::g_Engine
@@ -440,7 +435,7 @@ void CloseRearAndTurretViewsForDocking();
 // Take a reference on everything an explosion archetype will spawn: each effect's EffectArch
 // and each innards debris simple (load). Null is a no-op.
 void ExplosionArchAddRef(Archetype::Explosion const* expl);
-// The matching release: EffectArch::Release and Root::Release.
+// The matching release: EffectArch::Release and CRootArchetype::Release.
 void ExplosionArchRelease(Archetype::Explosion const* expl);
 
 // The game object watch list, a std::list<BaseWatcher> built and torn down with the program's

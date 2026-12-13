@@ -282,7 +282,7 @@ bool CEShield::ActivateInternal(bool on)
         if (m_IntruderChecker != nullptr)
             PhySys::SetCollisionStatePhantom(m_IntruderChecker->GetPhantom(), !on);
         m_Online = on ? 1 : 0;
-        Notify(INotify::SHIELD_OFFLINE_STATE_CHANGED, &m_Online);
+        Notify(INotify::SHIELD_ONLINE_STATE_CHANGED, &m_Online);
         return m_Online != 0;
     }
     g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", CE_SHIELD_SOURCE, 0x195,

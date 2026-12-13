@@ -8,7 +8,7 @@
 // clear and push_back on the vector. Only caller:
 // IClientImpl::SendServerMiscObjUpdateFormation.
 void ClearFormationMembers();
-void AddFormationMember(unsigned value);
+void AddFormationMember(unsigned objectID);
 // size() and bounds-checked at() (0 out of range). The HUD target's formation test reads the
 // entries as object ids of the player's group.
 unsigned GetFormationMemberCount();
