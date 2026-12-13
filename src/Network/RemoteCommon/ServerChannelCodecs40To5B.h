@@ -1,8 +1,5 @@
 // The server packet classes of ids 0x40..0x5b (defined in ServerChannelCodecs40To5B.cpp).
 //
-// Not standalone: included at the end of ServerChannelCodecs.h, whose includes and
-// declarations it relies on.
-//
 // Retail: RemoteClient.dll and RemoteServer.dll.
 
 #pragma once
@@ -71,7 +68,7 @@ public:
     unsigned int ObjectID;        // SendServerRequestReturned shipID (Server: the requesting object's id)
     unsigned char RequestType;    // low byte of the second argument; the receiver zero-extends it
     unsigned char Response;       // low byte of the third argument; the receiver sign-extends it
-    unsigned char DockPort;     // low byte of the fourth argument, sign-extended; meaning not known
+    unsigned char DockPort;     // The receiver sign-extends the low byte of extra.
 };
 
 // 0x45 FLPACKET_SERVER_SET_MISSION_MESSAGE. The constructor zeroes the block; the destructor
@@ -141,8 +138,6 @@ public:
     static int Factory(CDAPacket** outPacket) {
         return RPCPacketFactory<CServerSetGuidedTargetPacket>(outPacket);
     }
-    // SendServerSetGuidedTarget's guidedID, targetID and targetSubObjID (a word), in this
-    // order; the field names are not known.
     unsigned int GuidedID;
     unsigned int TargetID;
     unsigned short TargetSubObjID;
@@ -360,8 +355,6 @@ public:
     static int Factory(CDAPacket** outPacket) {
         return RPCPacketFactory<CServerSendCommPacket>(outPacket);
     }
-    // SendServerSendComm's senderID, receiverID, voiceID in this order; the field names are
-    // not known.
     unsigned int SenderID;
     unsigned int ReceiverID;
     unsigned int VoiceID;
@@ -371,8 +364,7 @@ public:
     signed char TextCount;       // its count, sign-extended everywhere, textCount
     unsigned int PermutationIDs;      // permutationIDs; the wire carries the low word
     float Duration;             // duration; one quantized byte on the wire
-    // receiverIsOwnShip's byte, raw; the codec sends the costume only when it is not 0. Its
-    // meaning is not known.
+    // Controls whether the costume travels. The remote receiver passes false to the game.
     unsigned char ReceiverIsOwnShip;
 };
 

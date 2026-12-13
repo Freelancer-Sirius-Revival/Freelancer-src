@@ -21,23 +21,23 @@ namespace Archetype
     // A cache entry; defined in MaterialLib.cpp.
     struct CliMaterialEntry;
 
-    // A material file path (a path, not a CreateID hash) and the texture-group argument
+    // A material file path (a path, not a CreateID hash) and the texture size limit
     // ResolveMaterialEntry takes with it (DEFAULT_TEXTURE_SIZE_LIMIT from the archetype loader).
     struct CliMaterialPathPair
     {
         char const* Path;
-        unsigned LibraryID;
+        unsigned TextureSizeLimit;  // Texture size limit in pixels or DEFAULT_TEXTURE_SIZE_LIMIT.
     };
 
-    // Find-or-load the cache entry for path, ++RefCount. arg is the texture-group override
+    // Find-or-load the cache entry for path, ++RefCount. textureSizeLimit applies at low detail
     // (DEFAULT_TEXTURE_SIZE_LIMIT from the mesh holder loads).
-    CliMaterialEntry* ResolveMaterialEntry(char const* path, bool forceApply, unsigned arg);
+    CliMaterialEntry* ResolveMaterialEntry(char const* path, bool forceApply, unsigned textureSizeLimit);
 
     // The same cache lookup for a file system the caller already opened (the compound mesh
     // loader passes the .cmp's own): find-or-insert path, and for a new entry load its
     // textures, materials, material animations and meshes from filesys.
     CliMaterialEntry* ResolveMaterialEntryFromFs(IFileSystem* filesys, char const* path,
-                                                  bool forceApply, unsigned arg);
+                                                  bool forceApply, unsigned textureSizeLimit);
 
     // Resolve at most maximum entries of paths through ResolveMaterialEntry (with forceApply)
     // into out, FDUMP an error first when paths holds more than maximum. Returns the number

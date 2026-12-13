@@ -71,6 +71,7 @@ unsigned long __cdecl ThornGetRenderType(ThornEntity const* entity, char const* 
     return result;
 }
 
+// Return an engine for the caller to release with ThornScriptDestroy, even if Load fails.
 // Retail: 0x0627b8f0
 IScriptEngine* __cdecl ThornScriptLoad(char const* path)
 {
@@ -128,11 +129,11 @@ void __cdecl ThornScriptDestroy(IScriptEngine** engine)
     }
 }
 
+// Return the first matching deformable's frame at floor height, or identity on a miss.
+// A null actorName accepts any actor except player, including an unnamed one.
 // Retail: 0x0627ba30
 Csys __cdecl ThornScriptGetCsys(IScriptEngine* engine, char const* actorName)
 {
-    // The first THORN_ENTITY_DEFORMABLE entity that matches gives the frame. With a null
-    // actorName an entity without an "actor" property matches and a "player" actor is skipped.
     Csys out;
     out.SetIdentity();
     if (engine == nullptr)

@@ -43,10 +43,8 @@ extern bool g_RenderPostCreate;
 // This frame's BeginScene succeeded. Written only by BeginClientRenderFrame (which returns it);
 // RenderMgrFrameReady reads it.
 extern bool g_RenderFrameBegun;
-// g_FpuPrecisionWanted starts 0x35 and is never written: the FPU precision the renderer wants
-// (0x35 = 53-bit, 0x18 = 24-bit). g_FpuPrecisionFound starts 0x18: the precision
-// RenderMgrCreateBuffers found in the control word after CreateBuffers. BeginClientRenderFrame
-// puts the found one in place for the frame, EndClientRenderScene puts the wanted one back.
+// BeginClientRenderFrame uses the precision found after CreateBuffers (initially 24 bits).
+// EndClientRenderScene restores the requested precision of 53 bits.
 extern int g_FpuPrecisionWanted;
 extern int g_FpuPrecisionFound;
 
@@ -63,12 +61,11 @@ bool StartupRenderPipeline();
 // Release the render device. With restoreWindowedMode (the fatal-error and
 // crash paths) a fullscreen session is first switched back to a windowed surface.
 void ShutdownRenderMgr(bool restoreWindowedMode);
-// Create the device buffers for the render mode mode;
-// the pipeline writes the mode it actually got to out (the options object at every call).
+// Create the device buffers for the requested mode.
+// The pipeline writes the actual mode to out.
 bool RenderMgrCreateBuffers(HWND hwnd, const RenderMode* mode, RenderMode* out);
-// Try mode; a windowed mode then retries ColorBpp
-// 32/24/16, then the options object itself, then a 640x480 window. Callers: InitializeEngine
-// (EngineInit.cpp) and CNNPreferences::TryApplyVideoMode.
+// Retry failed windowed requests at 32, 24 and 16 bits, then try the current mode if sized.
+// With no current size, fall back to a 640x480 window layout.
 bool SetRenderModeWithFallback(HWND hwnd, const RenderMode* mode);
 // Alt+Enter (USER_FULLSCREEN), through SetRenderModeWithFallback: exclusive full screen or the
 // borderless window go to the framed window (from borderless at the resolution of the options

@@ -32,6 +32,7 @@ namespace
     }
 } // namespace
 
+// Each [Sound] uses the most recent voice in this file. Return the size across all files.
 // Retail: 0x06f67840
 int __cdecl LoadVoiceLines(INIReader* reader)
 {
@@ -77,7 +78,7 @@ int __cdecl LoadVoiceLines(INIReader* reader)
     return (int)g_VoiceLines.size();
 }
 
-// lower_bound, then an exact-key check.
+// Return the first matching duration in the sorted table, or -1.0f if absent.
 // Retail: 0x06f67780
 float __cdecl FindVoiceLineDuration(unsigned int const* voiceID, unsigned int const* msgID)
 {

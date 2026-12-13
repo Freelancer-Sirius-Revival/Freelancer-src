@@ -167,8 +167,8 @@ int CLargeShipBehavior::Update()
         for (AITarget* elem = list->Begin; elem != list->End; ++elem)
         {
             float attitude = 0.0f;
-            float attitudeHigh = 0.0f;
-            elem->GetCachedRange(&attitude, &attitudeHigh);
+            float reverseAttitude = 0.0f;
+            elem->GetCachedAttitudes(&attitude, &reverseAttitude);
 
             // g_BehaviorHostileAttitude here; the other consumer of the cached attitude uses
             // -0.2. Iface is dereferenced with no null test.
@@ -211,16 +211,10 @@ int CLargeShipBehavior::Update()
 
                     // Exact equality on the whole flags value, not a mask test; GetFlags runs
                     // again before each test, as in the original.
-                    if (elem->GetFlags() != OBJ_CRUISER)
-                    {
-                        if (elem->GetFlags() != OBJ_TRANSPORT)
-                        {
-                            if (elem->GetFlags() != OBJ_CAPITAL)
-                            {
-                                continue;
-                            }
-                        }
-                    }
+                    if (elem->GetFlags() != OBJ_CRUISER &&
+                        elem->GetFlags() != OBJ_TRANSPORT &&
+                        elem->GetFlags() != OBJ_CAPITAL)
+                        continue;
 
                     Vector const& pos = elem->Iface->GetTransform().translation;
                     Vector delta = {};
@@ -247,20 +241,20 @@ int CLargeShipBehavior::Update()
                     // Push away from the crowd: aim 500 units along the reverse of its
                     // bearing. One float rounding per component.
                     double const invNearby = 1.0 / (double)nearbyCount;
-                    Vector awayDir = {};
-                    Vec3Assign(&awayDir,
+                    Vector toNearbyCentre = {};
+                    Vec3Assign(&toNearbyCentre,
                                (float)(nearbyCentre.x * invNearby - selfPos.x),
                                (float)(nearbyCentre.y * invNearby - selfPos.y),
                                (float)(nearbyCentre.z * invNearby - selfPos.z));
 
                     // The exact square root here, not the fast length. x*inv stays unrounded; y*inv and
                     // z*inv are stored to float before their own * 500.
-                    double const invLen = 1.0 / std::sqrt(((double)awayDir.x * awayDir.x
-                                                           + (double)awayDir.z * awayDir.z)
-                                                          + (double)awayDir.y * awayDir.y);
-                    double const pushX = (awayDir.x * invLen) * 500.0;
-                    float const normY = (float)(awayDir.y * invLen);
-                    float const normZ = (float)(awayDir.z * invLen);
+                    double const invLen = 1.0 / std::sqrt(((double)toNearbyCentre.x * toNearbyCentre.x
+                                                           + (double)toNearbyCentre.z * toNearbyCentre.z)
+                                                          + (double)toNearbyCentre.y * toNearbyCentre.y);
+                    double const pushX = (toNearbyCentre.x * invLen) * 500.0;
+                    float const normY = (float)(toNearbyCentre.y * invLen);
+                    float const normZ = (float)(toNearbyCentre.z * invLen);
                     double const pushY = (double)normY * 500.0;
                     double const pushZ = (double)normZ * 500.0;
                     Vector goal = {};

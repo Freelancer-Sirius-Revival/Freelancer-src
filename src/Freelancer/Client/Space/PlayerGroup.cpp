@@ -29,9 +29,9 @@ void ClearFormationMembers()
 }
 
 // Retail: 0x004c56b0
-void AddFormationMember(unsigned value)
+void AddFormationMember(unsigned objectID)
 {
-    s_FormationMembers.Items.push_back(value);
+    s_FormationMembers.Items.push_back(objectID);
 }
 
 // Retail: 0x004c5890

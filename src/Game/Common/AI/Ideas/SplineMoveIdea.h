@@ -49,7 +49,7 @@ public:
 
     // m_BankBlendCap becomes the ship's projected engine throttle for value; unlike
     // CMoveIdea::SetThrottleScale there is no choice of thrust equipment.
-    // CGotoBehavior::FlySpline and CDockBehavior::AdvancePreamble call it.
+    // CGotoBehavior::FlySpline and CDockBehavior::UpdateApproachSpeedLimits call it.
     void SetThrottleScale(float value);
 
     // Stores the byte as given and switches m_Move to MOVE_MODE_CRUISE when it is set, else to

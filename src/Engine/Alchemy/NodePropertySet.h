@@ -23,7 +23,7 @@ namespace AlchemyImpl
     //
     // IFxNodePropertySet is the property protocol: typed get / set pairs keyed by the
     // property hash, the instance name, and an enumeration of the class's property table.
-    // Every accessor returns GR_OK on a hash it owns and GR_ALE_CREATE_FAIL on any other.
+    // Unsupported accesses return GR_ALE_CREATE_FAIL. The class name is read-only.
     // The set's Initialize is called only by the set factories (the live
     // "FxNodePropertySet" one). GetPropertySet hands the set out AddRef'd, and the .ale
     // reader / writer call the protocol through it.

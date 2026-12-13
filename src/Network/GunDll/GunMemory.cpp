@@ -48,6 +48,7 @@ void* GunAlloc(size_t size)
     return GunAllocBlock((unsigned long)size);
 }
 
+// The tag selects the pool or the process heap. Unknown tags leave the block alone.
 // Retail: 0x10001d60
 void GunFree(void* data)
 {

@@ -26,24 +26,12 @@ namespace
 {
     float const INV255 = 1.0f / 255.0f;
 
-    void SetIdentity3X3(Matrix* m)
-    {
-        MatrixSetIdentity(*m);
-    }
-
     // SetInstancePosition then UpdateInstance(instance, 0, null), the pair every CWinControl
     // method below issues after moving its instance.
     void SetInstancePositionAndUpdate(InstanceIndex instance, Vector* position)
     {
         DALib::g_Engine->SetInstancePosition(instance, position);
         DALib::g_Engine->UpdateInstance(instance, 0, nullptr);
-    }
-
-    bool HasInstance(CWinControl const* control)
-    {
-        // The same test as the mesh holder's HasInstance.
-        return control->GetMeshHolder().EngineInstance !=
-               INVALID_INSTANCE_INDEX;
     }
 } // namespace
 
@@ -59,7 +47,7 @@ CWinControl::CWinControl()
     m_MeshHolder.SetUserFloat(4, 1.0f);
     m_MeshHolder.SetAnimOrArchIndex(-1);
 
-    SetIdentity3X3(&m_AttachXform.rotation);
+    MatrixSetIdentity(m_AttachXform.rotation);
     m_AttachXform.translation.z = 0.0f;
     m_AttachXform.translation.y = 0.0f;
     m_AttachXform.translation.x = 0.0f;
@@ -114,11 +102,12 @@ CWinControl* CWinControl::AsWinControl()
     return this;
 }
 
+// On a hit the parent gets the first chance to handle the hover and suppress the tooltip.
 // Retail: 0x005a0340
 bool CWinControl::HitTest(Vector const* ray)
 {
     Transform xform;
-    SetIdentity3X3(&xform.rotation);
+    MatrixSetIdentity(xform.rotation);
     xform.translation = {0.0f, 0.0f, 0.0f};
     if (m_MeshHolder.HasInstance())
     {
@@ -134,7 +123,7 @@ bool CWinControl::HitTest(Vector const* ray)
     xform.translation.y = xform.translation.y + m_HitOffset.y;
     xform.translation.z = xform.translation.z + m_HitOffset.z;
     if (m_IdentityHitOrientation != 0)
-        SetIdentity3X3(&xform.rotation);
+        MatrixSetIdentity(xform.rotation);
 
     bool const hit = Win3DRayHitsAABBHalfExtents(&HalfExtents, &xform, ray);
     if (!hit)
@@ -161,11 +150,12 @@ bool CWinControl::HitTest(Vector const* ray)
     return hit;
 }
 
+// The optional offset applies to the mesh. Children receive the original position.
 // Retail: 0x005a0880
 void CWinControl::SetPosition(Vector const* newPosition)
 {
     Placement.translation = *newPosition;
-    if (HasInstance(this))
+    if (m_MeshHolder.EngineInstance != INVALID_INSTANCE_INDEX)
     {
         Vector placed;
         if ((m_PositionFlags & WIN_POSITION_ADD_OFFSET) != 0)
@@ -199,6 +189,7 @@ void CWinControl::SetOrientation(Matrix const* newOrientation)
         child->SetOrientation(newOrientation);
 }
 
+// Each child unlinks itself during destruction, so take the new head after each delete.
 // Retail: 0x0059fb60
 void CWinControl::Destroy()
 {
@@ -316,7 +307,7 @@ void CWinControl::LoadINI(char const* path)
             continue;
         if (ini.IsValue("mesh"))
         {
-            SetMesh(ini.GetValueString(), 0);
+            SetMesh(ini.GetValueString(), nullptr);
             continue;
         }
         if (ini.IsValue("offset"))
@@ -385,6 +376,7 @@ void CWinControl::Slot30(unsigned /*A*/)
 {
 }
 
+// Add the offset change to child attachments before reapplying the control's position.
 // Retail: 0x005a0250
 void CWinControl::SetOffset(float x, float y, float z)
 {
@@ -436,11 +428,10 @@ void CWinControl::ShowToolTip()
     NNToolTipFeedHover(&info);
 }
 
+// Update child attachments first, then reposition the whole sibling group through the parent.
 // Retail: 0x005a09d0
 void CWinControl::RefreshAttachment()
 {
-    // Last, the parent rather than this control is re-placed at its own position, which moves
-    // this control along with its siblings.
     for (CWin3D* child = m_ChildHead; child != nullptr; child = child->GetNextSibling())
     {
         CWinControl* const childControl = child->AsWinControl();
@@ -449,7 +440,7 @@ void CWinControl::RefreshAttachment()
     }
     if (m_Parent != nullptr)
     {
-        SetIdentity3X3(&m_AttachXform.rotation);
+        MatrixSetIdentity(m_AttachXform.rotation);
         m_AttachXform.translation.z = 0.0f;
         m_AttachXform.translation.y = 0.0f;
         m_AttachXform.translation.x = 0.0f;
@@ -463,11 +454,10 @@ void CWinControl::RefreshAttachment()
         m_Parent->SetPosition(&m_Parent->Placement.translation);
 }
 
+// On failure the caller still gets an identity rotation and the control's offset.
 // Retail: 0x005a0a70
 bool CWinControl::GetHardpointTransform(char const* name, Transform* outXform)
 {
-    // *outXform is the 3x3 orientation then the position; the position always has Offset
-    // added.
     if (m_MeshHolder.HasInstance())
     {
         const ArchetypeIndex archetype = DALib::g_Engine->GetInstanceArchetype(m_MeshHolder.EngineInstance);
@@ -488,7 +478,7 @@ bool CWinControl::GetHardpointTransform(char const* name, Transform* outXform)
             return true;
         }
     }
-    SetIdentity3X3(&outXform->rotation);
+    MatrixSetIdentity(outXform->rotation);
     outXform->translation.z = 0.0f;
     outXform->translation.y = 0.0f;
     outXform->translation.x = 0.0f;
@@ -498,6 +488,7 @@ bool CWinControl::GetHardpointTransform(char const* name, Transform* outXform)
     return false;
 }
 
+// Search direct children only, matching the name case exactly.
 // Retail: 0x005a0bc0
 CWinControl* CWinControl::FindChild(char const* childName)
 {
@@ -509,20 +500,20 @@ CWinControl* CWinControl::FindChild(char const* childName)
     return nullptr;
 }
 
+// A live instance with the same mesh path keeps its material even if materialPath changes.
 // Retail: 0x0059fbd0
 void CWinControl::SetMesh(char const* path, char const* materialPath)
 {
-    // A bound instance of the same path (case-insensitive) is left alone.
-    if (HasInstance(this) && _stricmp(m_MeshPath, path) == 0)
+    if (m_MeshHolder.EngineInstance != INVALID_INSTANCE_INDEX && _stricmp(m_MeshPath, path) == 0)
         return;
     strcpy(m_MeshPath, path);
     m_MeshHolder.ReleaseWithAnim();
     if (path[0] != '\0')
         m_MeshHolder.LoadFromPath(path, materialPath, false);
-    if (HasInstance(this))
+    if (m_MeshHolder.EngineInstance != INVALID_INSTANCE_INDEX)
     {
         Transform xform;
-        SetIdentity3X3(&xform.rotation);
+        MatrixSetIdentity(xform.rotation);
         xform.translation.x = Offset.x + Placement.translation.x;
         xform.translation.y = Offset.y + Placement.translation.y;
         xform.translation.z = Offset.z + Placement.translation.z;
@@ -546,7 +537,7 @@ void CWinControl::GetAttachOrientation(Matrix* outOrientation)
         return;
     }
     Matrix identity;
-    SetIdentity3X3(&identity);
+    MatrixSetIdentity(identity);
     *outOrientation = identity;
 }
 
@@ -561,6 +552,7 @@ void CWinControl::GetAttachPosition(Vector* outPosition)
     *outPosition = {0.0f, 0.0f, 0.0f};
 }
 
+// WIN_PROP_OFFSET moves the mesh without applying SetOffset's delta to the children.
 // Retail: 0x005a13c0
 intptr_t CWinControl::SetProperty(int msg, uintptr_t a, uintptr_t b)
 {
@@ -589,7 +581,7 @@ intptr_t CWinControl::SetProperty(int msg, uintptr_t a, uintptr_t b)
     {
         float const* const newOffset = reinterpret_cast<float const*>(a);
         Offset = {newOffset[0], newOffset[1], newOffset[2]};
-        if (!HasInstance(this))
+        if (m_MeshHolder.EngineInstance == INVALID_INSTANCE_INDEX)
             return 0;
 
         Vector placed;
@@ -615,7 +607,7 @@ intptr_t CWinControl::SetProperty(int msg, uintptr_t a, uintptr_t b)
         return 0;
     }
     case WIN_PROP_ORIENTATION:
-        if (HasInstance(this))
+        if (m_MeshHolder.EngineInstance != INVALID_INSTANCE_INDEX)
         {
             Transform xform;
             xform.rotation = *reinterpret_cast<Matrix const*>(a);

@@ -49,7 +49,7 @@ namespace pub {
 // ===========================================================================
 namespace AI {
 
-// OpRtype values. The original exports no enumerator names; the names in PubAI.h are the
+// OpRtype values. The original exports no enumerator names; the names in PubTypes.h are the
 // decomp's. The functions below return the literal values:
 //   0  SubmitState: personality applied / zone cleared
 //   1  SubmitDirective: accepted (sent to the player's client, or set on the AI)
@@ -316,6 +316,7 @@ SERVER_API OpRtype __cdecl SetDirectivePriority(unsigned int flid, DirectivePrio
     return behavior->SetDirectivePriority(priority);
 }
 
+// Returns the current behaviour index, or -1 if the object or manager is missing.
 // Retail: 0x06d5dbb0
 SERVER_API int __cdecl GetBehaviorID(unsigned int flid) {
     CSrvGameObject* obj = Server_LookupLiveObject(flid);
@@ -408,7 +409,7 @@ SERVER_API int __cdecl SubmitForcedTarget(unsigned int shipID, unsigned int targ
     return behavior->GetSys()->Targeting.SubmitForcedTarget(targetID);
 }
 
-// As SubmitForcedTarget, over TargetManager::RemoveForcedTarget.
+// Returns zero when the ship or its AI targeting manager is unavailable.
 // Retail: 0x06d5de00
 SERVER_API int __cdecl RemoveForcedTarget(unsigned int shipID, unsigned int targetID) {
     CSrvGameObject* obj = Server_LookupLiveObject(shipID);
@@ -419,7 +420,7 @@ SERVER_API int __cdecl RemoveForcedTarget(unsigned int shipID, unsigned int targ
     return behavior->GetSys()->Targeting.RemoveForcedTarget(targetID);
 }
 
-// As SubmitForcedTarget, over TargetManager::SetPlayerEnemyClamp. No message.
+// Resolves playerID as an object ID before updating the AI targeting manager.
 // Retail: 0x06d5de40
 SERVER_API bool __cdecl SetPlayerEnemyClamp(unsigned int playerID, int minRep, int maxRep) {
     CSrvGameObject* obj = Server_LookupLiveObject(playerID);
@@ -431,7 +432,7 @@ SERVER_API bool __cdecl SetPlayerEnemyClamp(unsigned int playerID, int minRep, i
     return true;
 }
 
-// The receiver step, used four times below.
+// Sends the formation list only to the client that owns a player ship.
 static void FormationSendIDsToOwner(IObjRW const* obj, std::vector<unsigned int> const& ids) {
     CObject const* const cobj = obj->Cobject();
     if (cobj == nullptr)
@@ -460,6 +461,7 @@ SERVER_API FormationRtype __cdecl UpdateFormationState(unsigned int shipFlid, un
     CSrvGameObject* ship = Server_LookupLiveObject(shipFlid);
     if (ship == nullptr) return FORMATION_RTYPE_NOT_FOUND;
 
+    int const FOLLOWER_CAPACITY = 16;
     IObjRW* oldLeader = nullptr;
     ship->GetFormationLeader(oldLeader);
     IObjRW* const newLeader = Server_LookupLiveObject(leaderFlid);
@@ -469,8 +471,8 @@ SERVER_API FormationRtype __cdecl UpdateFormationState(unsigned int shipFlid, un
     if (!SinglePlayer() && oldLeader != nullptr) {
         std::vector<unsigned int> ids;
         int const count = oldLeader->GetFormationFollowerCount();
-        IObjRW* followers[0x10];
-        oldLeader->GetFormationFollowers(followers, 0x10);
+        IObjRW* followers[FOLLOWER_CAPACITY];
+        oldLeader->GetFormationFollowers(followers, FOLLOWER_CAPACITY);
         if (count != 0)
             ids.push_back(oldLeader->GetID());
         for (int i = 0; i < count; ++i) {
@@ -493,8 +495,8 @@ SERVER_API FormationRtype __cdecl UpdateFormationState(unsigned int shipFlid, un
         return FORMATION_RTYPE_OK;
     std::vector<unsigned int> ids;
     int const count = newLeader->GetFormationFollowerCount();
-    IObjRW* followers[0x10];
-    newLeader->GetFormationFollowers(followers, 0x10);
+    IObjRW* followers[FOLLOWER_CAPACITY];
+    newLeader->GetFormationFollowers(followers, FOLLOWER_CAPACITY);
     ids.push_back(newLeader->GetID());
     for (int i = 0; i < count; ++i)
         ids.push_back(followers[i]->GetID());

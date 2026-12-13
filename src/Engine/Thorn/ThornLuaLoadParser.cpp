@@ -136,7 +136,7 @@ namespace
         return lua_istable(table) != 0 ? GetIndex(table, index) : s_ThornLuaNil;
     }
 
-    // Table/key lookup, cached fallback, nil gate, _ftol.
+    // Leave the caller's default intact if the lookup yields nil.
     // Retail: 0x06f2e140
     bool ReadIntField(lua_Object table, const char* key, int* outValue)
     {
@@ -203,21 +203,21 @@ namespace
                     const lua_Object field1 = GetIndexOrNil(row, 1.0);
                     const lua_Object field2 = GetIndexOrNil(row, 2.0);
                     const lua_Object field3 = GetIndexOrNil(row, 3.0);
-                    float f2;
-                    StoreLuaNumberFloat(field3, &f2);
+                    float tangentIn;
+                    StoreLuaNumberFloat(field3, &tangentIn);
                     const lua_Object field4 = GetIndexOrNil(row, 4.0);
-                    float f3;
-                    StoreLuaNumberFloat(field4, &f3);
+                    float tangentOut;
+                    StoreLuaNumberFloat(field4, &tangentOut);
                     // As in the original, both nil tests are on field1, including the
                     // repeated call; field2 is not tested.
                     if (lua_isnil(field1) == 0 && lua_isnil(field1) == 0)
                     {
-                        float f1;
-                        StoreLuaNumberFloat(field2, &f1);
-                        float f0;
-                        StoreLuaNumberFloat(field1, &f0);
+                        float value;
+                        StoreLuaNumberFloat(field2, &value);
+                        float time;
+                        StoreLuaNumberFloat(field1, &time);
                         // Numeric conversion cannot run Lua callbacks or change this curve.
-                        (*output)->AddKey(f0, f1, f2, f3);
+                        (*output)->AddKey(time, value, tangentIn, tangentOut);
                     }
                     ++point;
                     row = GetIndexOrNil(points, (double)point);
@@ -252,6 +252,7 @@ namespace
         lua_setglobal(const_cast<char*>(name));
     }
 
+    // HARDPOINT is registered twice. Its target value replaces its earlier entity value.
     // Retail: 0x06f24ce0
     void RegisterThornLuaConstants()
     {
@@ -273,31 +274,31 @@ namespace
             const char* Name;
             int ID;
         };
-        static const NamedID eventIDs[] = {
+        static const NamedID EVENT_IDS[] = {
             {"UNDEFINED_EVENT", 0},
-            {"START_MOTION", 10},
-            {"START_SOUND", 3},
-            {"START_IK", 11},
-            {"START_PATH_ANIMATION", 6},
-            {"ATTACH_ENTITY", 8},
-            {"START_LIGHT_PROP_ANIM", 4},
-            {"START_CAMERA_PROP_ANIM", 5},
-            {"START_SPATIAL_PROP_ANIM", 7},
-            {"SET_CAMERA", 2},
-            {"CONNECT_HARDPOINTS", 9},
-            {"START_SUB_SCENE", 12},
-            {"USER_EVENT", 1},
-            {"START_PSYS", 13},
-            {"START_PSYS_PROP_ANIM", 14},
-            {"START_AUDIO_PROP_ANIM", 15},
-            {"START_FOG_PROP_ANIM", 16},
-            {"START_REVERB_PROP_ANIM", 17},
-            {"START_FLR_HEIGHT_ANIM", 18},
-            {"SUBTITLE", 19},
+            {"START_MOTION", THORN_TYPE_START_MOTION},
+            {"START_SOUND", THORN_TYPE_START_SOUND},
+            {"START_IK", THORN_TYPE_START_IK},
+            {"START_PATH_ANIMATION", THORN_TYPE_PATH_ANIM},
+            {"ATTACH_ENTITY", THORN_TYPE_ATTACH_ENTITY},
+            {"START_LIGHT_PROP_ANIM", THORN_TYPE_LIGHT_PROP_ANIM},
+            {"START_CAMERA_PROP_ANIM", THORN_TYPE_CAMERA_PROP_ANIM},
+            {"START_SPATIAL_PROP_ANIM", THORN_TYPE_SPATIAL_PROP_ANIM},
+            {"SET_CAMERA", THORN_TYPE_SET_CAMERA},
+            {"CONNECT_HARDPOINTS", THORN_TYPE_CONNECT_HARDPOINTS},
+            {"START_SUB_SCENE", THORN_TYPE_START_SUB_SCENE},
+            {"USER_EVENT", THORN_TYPE_USER_EVENT},
+            {"START_PSYS", THORN_TYPE_START_PSYS},
+            {"START_PSYS_PROP_ANIM", THORN_TYPE_PSYS_PROP_ANIM},
+            {"START_AUDIO_PROP_ANIM", THORN_TYPE_AUDIO_PROP_ANIM},
+            {"START_FOG_PROP_ANIM", THORN_TYPE_FOG_PROP_ANIM},
+            {"START_REVERB_PROP_ANIM", THORN_TYPE_REVERB_PROP_ANIM},
+            {"START_FLR_HEIGHT_ANIM", THORN_TYPE_FLOOR_HEIGHT_ANIM},
+            {"SUBTITLE", THORN_TYPE_SUBTITLE},
         };
-        const int eventCount = (int)(sizeof(eventIDs) / sizeof(eventIDs[0]));
+        const int eventCount = (int)(sizeof(EVENT_IDS) / sizeof(EVENT_IDS[0]));
         for (int index = 0; index < eventCount; ++index)
-            SetGlobalNumber(eventIDs[index].Name, (double)eventIDs[index].ID);
+            SetGlobalNumber(EVENT_IDS[index].Name, (double)EVENT_IDS[index].ID);
         // The debug-name aliases (SET_MONITOR, START_LIGHT_PROPERTY_ANIM, …) are not registered.
 
         static const char* const axisNames[] = {"X_AXIS",     "Y_AXIS",     "Z_AXIS",
@@ -306,40 +307,40 @@ namespace
         for (int index = 0; index < axisCount; ++index)
             SetGlobalNumber(axisNames[index], (double)index);
 
-        SetGlobalNumber("REFERENCE", 1.0);
-        SetGlobalNumber("HIDDEN", 16.0);
-        SetGlobalNumber("FOG_PROPS_REMOVED", 32.0);
-        SetGlobalNumber("SPATIAL", 2.0);
-        SetGlobalNumber("STREAM", 4.0);
-        SetGlobalNumber("LOOP", 8.0);
-        SetGlobalNumber("LIT_AMBIENT", 2.0);
-        SetGlobalNumber("LIT_DYNAMIC", 4.0);
-        SetGlobalNumber("USE_SCRIPT_DURATION", 1.0);
-        SetGlobalNumber("POSITION", 2.0);
-        SetGlobalNumber("PATH_POSITION", 2.0);
-        SetGlobalNumber("ORIENTATION", 4.0);
-        SetGlobalNumber("LOOK_AT", 8.0);
-        SetGlobalNumber("PARENT_CHILD", 64.0);
-        SetGlobalNumber("ENTITY_RELATIVE", 32.0);
-        SetGlobalNumber("ORIENTATION_RELATIVE", 128.0);
-        SetGlobalNumber("ROOT", 0.0);
-        SetGlobalNumber("PART", 2.0);
-        SetGlobalNumber("HARDPOINT", 1.0);
+        SetGlobalNumber("REFERENCE", (double)THORN_ENTITY_FLAG_REFERENCE);
+        SetGlobalNumber("HIDDEN", (double)THORN_ENTITY_FLAG_HIDDEN);
+        SetGlobalNumber("FOG_PROPS_REMOVED", (double)THORN_ENTITY_FLAG_FOG_PROPS_REMOVED);
+        SetGlobalNumber("SPATIAL", (double)THORN_FLAG_SOUND_SPATIAL);
+        SetGlobalNumber("STREAM", (double)THORN_FLAG_SOUND_STREAM);
+        SetGlobalNumber("LOOP", (double)THORN_FLAG_SOUND_LOOP);
+        SetGlobalNumber("LIT_AMBIENT", (double)THORN_ENTITY_FLAG_LIT_AMBIENT);
+        SetGlobalNumber("LIT_DYNAMIC", (double)THORN_ENTITY_FLAG_LIT_DYNAMIC);
+        SetGlobalNumber("USE_SCRIPT_DURATION", (double)THORN_FLAG_USE_SCRIPT_DURATION);
+        SetGlobalNumber("POSITION", (double)THORN_FLAG_POSITION);
+        SetGlobalNumber("PATH_POSITION", (double)THORN_FLAG_POSITION);
+        SetGlobalNumber("ORIENTATION", (double)THORN_FLAG_ORIENTATION);
+        SetGlobalNumber("LOOK_AT", (double)THORN_FLAG_LOOK_AT);
+        SetGlobalNumber("PARENT_CHILD", (double)THORN_FLAG_PARENT_CHILD);
+        SetGlobalNumber("ENTITY_RELATIVE", (double)THORN_FLAG_ENTITY_RELATIVE);
+        SetGlobalNumber("ORIENTATION_RELATIVE", (double)THORN_FLAG_ORIENT_RELATIVE);
+        SetGlobalNumber("ROOT", (double)THORN_TARGET_ROOT);
+        SetGlobalNumber("PART", (double)THORN_TARGET_PART);
+        SetGlobalNumber("HARDPOINT", (double)THORN_TARGET_HARDPOINT);
         SetGlobalNumber("ADD_PATH", 6.0);
         SetGlobalNumber("LOOKAT_ENTITY", 8.0);
         SetGlobalNumber("STOP", 21.0);
         SetGlobalNumber("STOP_IK", 22.0);
-        SetGlobalNumber("START", 23.0);
+        SetGlobalNumber("START", (double)THORN_TYPE_SCRIPT_START);
         SetGlobalNumber("PROPERTY_ANIM", 0.0);
         s_ThornLuaNil = lua_getglobal(const_cast<char*>(
             "I hope this doesnt exist because I am counting on it being nil"));
-        SetGlobalNumber("F_NONE", 0.0);
-        SetGlobalNumber("F_EXP", 1.0);
-        SetGlobalNumber("F_EXP2", 2.0);
-        SetGlobalNumber("F_LINEAR", 3.0);
-        SetGlobalNumber("L_POINT", 1.0);
-        SetGlobalNumber("L_SPOT", 2.0);
-        SetGlobalNumber("L_DIRECT", 3.0);
+        SetGlobalNumber("F_NONE", (double)THORN_FOG_NONE);
+        SetGlobalNumber("F_EXP", (double)THORN_FOG_EXP);
+        SetGlobalNumber("F_EXP2", (double)THORN_FOG_EXP2);
+        SetGlobalNumber("F_LINEAR", (double)THORN_FOG_LINEAR);
+        SetGlobalNumber("L_POINT", (double)THORN_LIGHT_POINT);
+        SetGlobalNumber("L_SPOT", (double)THORN_LIGHT_SPOT);
+        SetGlobalNumber("L_DIRECT", (double)THORN_LIGHT_DIRECT);
         SetGlobalNumber("Y", 1.0);
         SetGlobalNumber("N", 0.0);
         s_LuaConstantsRegistered = true;
@@ -378,8 +379,6 @@ namespace
         s_LoadScriptEngine->SetUserProp(s_LoadEntityHandle, key, value);
     }
 
-    // The MOTION_PATH case only builds a descriptor; the entity that AddEntity constructs
-    // binds its path later. Nothing applies the descriptor or queries the path here.
     lua_Object GetLightDoubleProbe(lua_Object table, unsigned int index);
     lua_Object GetLightFloatIndex(lua_Object table, const float* index);
 
@@ -398,6 +397,8 @@ namespace
         }
     };
 
+    // An explicit path_type loads path_data through IPersistString. Otherwise the
+    // default spline takes control_pts, with incomplete points replaced by zero.
     void InstantiateMotionPath(ThornEntitySnap* descriptor, lua_Object pathTable,
                                ParsedEntityPersistOwner& persist)
     {
@@ -510,8 +511,6 @@ namespace
         ::operator delete(packed);
     }
 
-    lua_Object GetLightDoubleProbe(lua_Object table, unsigned int index);
-    lua_Object GetLightFloatIndex(lua_Object table, const float* index);
     void StoreSceneAmbientIntegers(const float* source, void* output);
 
     // Zero gives 0; any other value, NaN included, gives 1. The relational operators
@@ -625,7 +624,7 @@ namespace
         return GetLightFloatIndex(table, &floatIndex);
     }
 
-    // X and Y are float locals; Z goes from the double straight to the output.
+    // A missing component zeroes the whole vector. Both paths return true.
     // Retail: 0x06f28750
     bool ReadVec3Complete(lua_Object table, float* output)
     {
@@ -766,7 +765,7 @@ namespace
 
         descriptor->Mask |= THORN_SPATIAL_BIT_ORIENT;
         Matrix orient;
-        // The complete modern object supplies retained columns for absent rows.
+        // Preserve the existing columns for missing rows.
         orient = descriptor->Orient;
         const double rowIndices[3] = {1.0, 2.0, 3.0};
         for (int column = 0; column < 3; ++column)
@@ -922,7 +921,7 @@ namespace
             *mask = loadedMask;
     }
 
-    // THORN_TYPE_LIGHT_PROP_ANIM events only, after LoadLightProps.
+    // In light events colour overrides diffuse and a negative cutoff forces a point light.
     // Retail: 0x06f24b40
     void ApplyLightEventPost(ThornLightProps* props, int* mask)
     {
@@ -946,7 +945,7 @@ namespace
         const int infiniteMask = *mask;
         if ((infiniteMask & THORN_LIGHT_BIT_INFINITE) != 0)
         {
-            props->D3d.Type = (props->Infinite == 0) ? 2 : 3;
+            props->D3d.Type = (props->Infinite == 0) ? THORN_LIGHT_SPOT : THORN_LIGHT_DIRECT;
             *mask = (infiniteMask & ~THORN_LIGHT_BIT_INFINITE) | THORN_LIGHT_BIT_TYPE;
         }
         // Only an ordered cutoff < 0 takes this branch; greater, equal and unordered skip it.
@@ -954,7 +953,7 @@ namespace
         if (!((cutoffMask & THORN_LIGHT_BIT_CUTOFF) != 0 && props->D3d.Phi < 0.0f))
             return;
 
-        props->D3d.Type = 1;
+        props->D3d.Type = THORN_LIGHT_POINT;
         props->D3d.Phi = 0.0f;
         props->D3d.Theta = 0.0f;
         *mask = cutoffMask | THORN_LIGHT_BIT_TYPE;
@@ -1065,20 +1064,20 @@ namespace
         if (templateName == nullptr && lua_istable(audio) != 0)
             templateName = lua_getstring(GetFieldOrNil(audio, "archetype"));
         // Value-init defines the modern packet's unwritten tail/padding.
-        // The original initializes only Audio[0] and Audio[1] here, after archetype conversion.
+        // The original initializes only attenuation and pan here, after archetype conversion.
         ThornEntitySnap* descriptor = new ThornEntitySnap{};
-        std::memset(&descriptor->Audio[0], 0, 2 * sizeof(float));
+        std::memset(&descriptor->Audio[THORN_AUDIO_SLOT_ATTENUATION], 0, 2 * sizeof(float));
         if (lua_istable(audio) == 0)
             return descriptor;
-        const char* const keys[8] = {
+        const char* const keys[THORN_AUDIO_SLOT_COUNT] = {
             "attenuation", "pan", "dmin", "dmax", "ain", "aout", "atout", "rmix"};
-        for (int index = 0; index < 8; ++index)
+        for (int index = 0; index < THORN_AUDIO_SLOT_COUNT; ++index)
         {
             const lua_Object value = GetFieldOrNil(audio, keys[index]);
             if (lua_isnil(value) != 0)
                 continue;
 
-            if (index == 4 || index == 5)
+            if (index == THORN_AUDIO_SLOT_AIN || index == THORN_AUDIO_SLOT_AOUT)
             {
                 const int bits = LuaNumberToInt(value);
                 // Integer bits in a float slot, written to the scene file as %u: copied as bits,
@@ -1123,12 +1122,12 @@ namespace
     {
         // Defaults and the saved duration precede every property callback.
         std::memset(descriptor->SceneBlob, 0, 3 * sizeof(unsigned int));
-        descriptor->SceneBlob[3] = s_LoadDurationMs;
-        descriptor->SceneBlob[4] = 0;
-        descriptor->SceneBlob[5] = 6;
-        descriptor->SceneBlob[6] = 6;
+        descriptor->SceneBlob[THORN_SCENE_WORD_DURATION] = s_LoadDurationMs;
+        descriptor->SceneBlob[THORN_SCENE_WORD_START] = 0;
+        descriptor->SceneBlob[THORN_SCENE_WORD_UP] = THORN_AXIS_UNSET;
+        descriptor->SceneBlob[THORN_SCENE_WORD_FRONT] = THORN_AXIS_UNSET;
         ThornFog8 fogTarget = {};
-        descriptor->SceneBlob[4] = (unsigned int)(
+        descriptor->SceneBlob[THORN_SCENE_WORD_START] = (unsigned int)(
             ReadSceneStartMilliseconds(GetFieldOrNil(table, "start_time")));
         const lua_Object ambient = GetFieldOrNil(table, "ambient");
         if (lua_isnil(ambient) == 0)
@@ -1155,13 +1154,13 @@ namespace
         }
         const lua_Object up = GetFieldOrNil(table, "up");
         if (lua_isnil(up) == 0)
-            descriptor->SceneBlob[5] = (unsigned int)LuaNumberToInt(up);
+            descriptor->SceneBlob[THORN_SCENE_WORD_UP] = (unsigned int)LuaNumberToInt(up);
         const lua_Object front = GetFieldOrNil(table, "front");
         if (lua_isnil(front) == 0)
-            descriptor->SceneBlob[6] = (unsigned int)LuaNumberToInt(front);
+            descriptor->SceneBlob[THORN_SCENE_WORD_FRONT] = (unsigned int)LuaNumberToInt(front);
         LoadFogKeys(table, &fogTarget, nullptr);
-        // A genuine typed fog object supplies its raw packet words.
-        std::memcpy(&descriptor->SceneBlob[7], &fogTarget, sizeof(fogTarget));
+        // Copy the entire fog record, including the two flag bytes and padding.
+        std::memcpy(&descriptor->SceneBlob[THORN_SCENE_WORD_FOG], &fogTarget, sizeof(fogTarget));
     }
 
     // The camera defaults of a CAMERA / MONITOR entity.
@@ -1208,6 +1207,7 @@ namespace
             ThornConvertCompactLight(&descriptor->Light);
     }
 
+    // Publish the handle before reading userprops so their callbacks can find this entity.
     // Retail: 0x06f28a60
     void ForeachEntity()
     {
@@ -1342,8 +1342,8 @@ namespace
         lua_endblock();
     }
 
-    // Fills the common descriptor on the stack, before the typed event is allocated and
-    // registered.
+    // A missing duration sets USE_SCRIPT_DURATION first. An explicit flags value
+    // then replaces all flags, including that default.
     lua_Object ParseEventCommon(lua_Object table, ThornEventDesc& common)
     {
         const lua_Object props = GetIndexOrNil(table, 4.0);
@@ -1371,7 +1371,7 @@ namespace
     }
 } // namespace
 
-// USER case: constructs an unpublished typed temporary after common parsing.
+// Only a user_event_string with a context publishes a USER_EVENT.
 void CThornEvent::ParseUserEvent(lua_Object props, ThornEventDesc& common)
 {
     CThornEvent* temporary = new CThornEvent(THORN_TYPE_USER_EVENT,
@@ -1394,8 +1394,8 @@ void CThornEvent::ParseUserEvent(lua_Object props, ThornEventDesc& common)
         }
     }
     // Normal temporary delete, then the common curve Release.
-    // The original drops unwind state after construction; do not add cleanup for
-    // a later Lua/COM exception or an invented context-null fallback event.
+    // As in the original, exceptions from Lua or COM after construction skip both
+    // cleanup steps.
     DestroyNative(temporary);
     if (common.ParamCurve != nullptr)
         static_cast<IParamCurve*>(common.ParamCurve)->Release();
@@ -1426,13 +1426,11 @@ void CThornEvent::ParsePsysPropEvent(lua_Object props, ThornEventDesc& common)
     DestroyNative(temporary);
     if (common.ParamCurve != nullptr)
         common.ParamCurve->Release();
-    // The original has no unwind cleanup after the temporary is built: do not add
-    // one for later Lua/factory exceptions.
 }
 
 namespace
 {
-    // The common end of the event cases, shared with AUDIO/FOG.
+    // AddEvent copies the descriptor before the temporary and its curve reference go away.
     void RegisterParsedEvent(CThornEvent* temporary, void* descriptor,
                              ThornEventDesc& common)
     {
@@ -1567,7 +1565,7 @@ void CThornEvent::ParseCameraPropEvent(lua_Object props, ThornEventDesc& common)
     RegisterParsedEvent(temporary, descriptor, common);
 }
 
-// FLOOR case, then RegisterParsedEvent.
+// Keep the target name alive in the temporary until AddEvent copies it.
 void CThornEvent::ParseFloorHeightEvent(lua_Object props, ThornEventDesc& common)
 {
     CThornEvent* temporary = new CThornEvent(THORN_TYPE_FLOOR_HEIGHT_ANIM, &common);
@@ -1577,7 +1575,7 @@ void CThornEvent::ParseFloorHeightEvent(lua_Object props, ThornEventDesc& common
         if (lua_isnil(floor) == 0)
             StoreLuaNumberFloat(floor, &temporary->m_FloorTarget);
     }
-    // These two probes still run when Props fails the outer floor-height gate.
+    // Check both target keys even when props fails the floor-height test.
     const lua_Object targetPart = GetFieldOrNil(props, "target_part");
     if (lua_isnil(targetPart) == 0)
     {
@@ -1606,6 +1604,7 @@ void CThornEvent::ParseReverbPropEvent(lua_Object props, ThornEventDesc& common)
 
 namespace
 {
+    // An IK event at zero starts one millisecond into the scene.
     void ParseStartIkEvent(lua_Object props, ThornEventDesc& common)
     {
         if (common.StartMs == 0)
@@ -1663,6 +1662,7 @@ namespace
         RegisterParsedEvent(temporary, descriptor, common);
     }
 
+    // start_time is already in milliseconds, unlike the event's start in seconds.
     void ParseSoundEvent(lua_Object props, ThornEventDesc& common)
     {
         CThornEvent* temporary = new CThornEvent(THORN_TYPE_START_SOUND, &common);
@@ -1764,7 +1764,7 @@ namespace
 
     void ParseSubSceneEvent(lua_Object props, ThornEventDesc& common)
     {
-        // A genuine complete modern input object supplies the constructor's float parameter.
+        // Supply a start time of zero for the constructor before reading start_time.
         ThornSubSceneEventDesc input = {};
         static_cast<ThornEventDesc&>(input) = common;
         CThornEvent* temporary = new CThornEvent(THORN_TYPE_START_SUB_SCENE, &input);
@@ -1999,6 +1999,7 @@ namespace
 // Helpers local to this file.
 namespace
 {
+    // Run the script and count table entries. Build walks the resulting globals again.
     // Retail: 0x06f250e0
     Genresult CThornLuaLoadParser::Load(IFileSystem* fileSystem)
     {
@@ -2010,7 +2011,7 @@ namespace
         if (size < 1)
         {
             FdumpLuaError(0x481, "LUA unable to read file \n");
-            return (Genresult)(-1);
+            return GR_GENERIC;
         }
         char* buffer = new char[size + 1];
         unsigned long bytesRead = 0;
@@ -2019,25 +2020,25 @@ namespace
         {
             FdumpLuaError(0x489, "LUA unable to read file \n");
             delete[] buffer;
-            return (Genresult)(-1);
+            return GR_GENERIC;
         }
         // ReadFile::GetFileSysPath -> CopyPath writes a terminated string.
         char chunkName[80];
         fileSystem->GetFileSysPath(chunkName, sizeof(chunkName));
-        chunkName[79] = '\0';
+        chunkName[sizeof(chunkName) - 1] = '\0';
         const int parseResult = lua_dobuffer(buffer, size, chunkName);
         delete[] buffer;
         if (parseResult != 0)
         {
             FdumpLuaError(0x497, "LUA unable to parse file \n");
-            return (Genresult)(-1);
+            return GR_GENERIC;
         }
         s_TableEntryCount = 0;
         lua_beginblock();
         const lua_Object entities = lua_getglobal("entities");
         // As in the original, this block stays open on the invalid-entities return.
         if (lua_isnil(entities) != 0 || lua_istable(entities) == 0)
-            return (Genresult)(-1);
+            return GR_GENERIC;
         lua_pushobject(entities);
         lua_pushcfunction(CountTableEntry);
         lua_callfunction(lua_getglobal("foreach"));
@@ -2057,11 +2058,12 @@ namespace
         return GR_OK;
     }
 
+    // Publish entities first so event names resolve to the handles returned by AddEntity.
     Genresult CThornLuaLoadParser::Build(IFileSystem* fileSystem, IScriptEngine* engine,
                                         IThornComContext* comContext)
     {
         if (m_EntityCount == 0 && m_DurationMs == 0 && Load(fileSystem) < 0)
-            return (Genresult)(-1);
+            return GR_GENERIC;
         s_LoadScriptEngine = engine;
         // Keeps the borrowed current parser context after a successful Load.
         // Nested Builds replace this module state; no AddRef, Release or restoration.

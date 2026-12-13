@@ -1,4 +1,4 @@
-// The room camera: the ICamera every RoomObject owns, and the one the Thorn camera pool pushes
+// The room camera: the ICamera each CRoomRuntime owns, and the one the Thorn camera pool pushes
 // the active script camera into.
 //
 // Retail: freelancer.exe, the room camera class.
@@ -30,7 +30,7 @@ public:
     const Matrix* DACOM_API GetOrientation() override;
     int const* DACOM_API GetViewport() override;
     float DACOM_API GetHalfFovXDeg() override;
-    float DACOM_API GetFovYDeg() override;
+    float DACOM_API GetFovYDeg() override; // vertical half-angle
     float DACOM_API GetZNear() override;
     float DACOM_API GetZFar() override;
     float DACOM_API GetAspect() override;
@@ -51,18 +51,15 @@ public:
     virtual void DACOM_API Slot20();
     virtual void DACOM_API Slot21();
 
-    // Copy three floats to +0x80.
     void SetPosition(Vector const* pos3);
-    // Copy nine floats to +0x5c.
     void SetOrientation(Matrix const* orient9);
-    // Copy twelve floats -- orientation then position -- to +0x5c.
     void SetTransform(Transform const* transform);
 
     // Non-virtual init from a ViewRect (null selects 0,0,639,479).
     void InitFromViewRect(int const* viewRect4);
     // Rebuild the X side plane and m_XScale from m_TanHalfFovX.
     void RebuildPlaneX();
-    // Rebuild the Y side plane and YScale from m_TanHalfFovY.
+    // Rebuild the Y side plane and m_YScale from m_TanHalfFovY.
     void RebuildPlaneY();
 
     // One edge of m_Viewport (GetViewport is the ICamera slot).

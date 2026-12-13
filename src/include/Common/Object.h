@@ -197,15 +197,18 @@ public:
     // Sets m_EngineInstanceID to -1 and deletes the object when it holds the last reference.
     virtual void DACOM_API DestroyInstance(long inst);  // retail: destroy_instance
 
+    // Registers the object in its class list with one reference.
     static CObject* __cdecl Alloc(Class objectClass);
     static int __cdecl Count(Class objectClass);
     static CObject* __cdecl Find(long engineInstanceID, Class objectClass);
     static CObject* __cdecl Find(unsigned const& id, Class objectClass);
+    // FindFirst and FindNext borrow objects and share one cursor across all classes.
     static CObject* __cdecl FindFirst(Class objectClass);
     static CObject* __cdecl FindNext();
     static void __cdecl ShrinkHeaps();  // retail: ReleaseAll
 
     virtual void Open(Archetype::CRootArchetype* arch);  // retail: open
+    // Applies to every body in the instance hierarchy.
     void EnableCollisionsR(bool enable);  // retail: enable_collisions_r
     virtual int Update(float dt, unsigned flags);  // retail: update
     // Velocity of the physics body, or zero without one.
@@ -319,7 +322,7 @@ public:
     // front element until the list is empty. Deep-copied by the copy constructor.
     std::list<void*> Phantoms;          // +0x78 .. +0x83
     // +0x84: the object's PhySys collision-state manager, created by the PhySys build paths
-    // and freed by PhySys::UnMakePhysical; CObject::Update forwards to it. The copy
+    // and freed by PhySys::DeactivatePhysics. CObject::Update forwards to it. The copy
     // constructor copies the pointer.
     PhySys::CPhyCollisionStateManager* CollisionStateMgr; // +0x84
     // +0x88: the copy constructor copies the pointer without AddRef.

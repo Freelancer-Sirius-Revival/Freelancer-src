@@ -72,7 +72,7 @@ extern unsigned g_NNInsufficientCargoSpaceID;
 // no market. saved is the loadout that decides the used-goods discount.
 int NNLoadoutResaleValue(EquipDescList const* list, InventoryShipModel const* owner,
                          EquipDescList* saved);
-// What the base market pays for shipArchID's hull: ftol(price); with
-// applyCondition, ftol(ftol(price * mean collision-group health * hull scale) * 0.8). 0 when
-// there is no ship, the player is not docked or the ship has no good.
+// Without applyCondition, return the market price in whole credits. Otherwise apply hull
+// and collision group health, then Resale::g_ShipFraction. Return zero without a ship,
+// a current base or a hull good.
 int NNShipResaleValue(unsigned shipArchID, bool applyCondition);

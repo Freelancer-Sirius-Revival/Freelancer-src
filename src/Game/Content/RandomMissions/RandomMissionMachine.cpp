@@ -105,6 +105,7 @@ CRmObjectiveNavMarker::CRmObjectiveNavMarker(CRmParamText const* source)
         m_Params = source->GetParams();
 }
 
+// Append the navigation marker after formatting the text and cache both together.
 // Retail: 0x06f860a0
 FmtStr* CRmObjectiveNavMarker::Build(IRmTextParamSource* source)
 {
@@ -176,7 +177,7 @@ CRmObjectiveTargets::CRmObjectiveTargets(CRmParamText const* source)
         m_Params = source->GetParams();
 }
 
-// m_Players is not null-tested.
+// Remove each remaining target mark from every player on the borrowed mission list.
 // Retail: 0x06f85f60
 CRmObjectiveTargets::~CRmObjectiveTargets()
 {
@@ -228,6 +229,7 @@ void CRmObjectiveTargets::SetTargets(std::vector<unsigned int> const* inIDs,
     }
 }
 
+// Mark only living records with at least one requested flag.
 // Retail: 0x06f85c40
 void CRmObjectiveTargets::SetTargetRecords(CRmRecordList* records,
                                          std::vector<CContentPlayerState*>* inPlayers,
@@ -264,6 +266,7 @@ namespace
     }
 } // namespace
 
+// Append the seconds after the optional navigation marker.
 // Retail: 0x06f86230
 FmtStr* CRmObjectiveCountdown::Build(IRmTextParamSource* source)
 {
@@ -301,6 +304,7 @@ bool CRmObjectiveCountdown::GetPosition(Vector* out)
     return true;
 }
 
+// A position near the origin keeps the previous marker and updates only the countdown.
 // Retail: 0x06f86120
 void CRmObjectiveCountdown::SetCountdown(int inSeconds, unsigned int inSystemID, int inValue,
                                      Vector inPosition)
@@ -569,6 +573,7 @@ CRmSpawnRecord::~CRmSpawnRecord()
 {
 }
 
+// Delete owned records during teardown. The list nodes still contain their old pointers.
 // Retail: 0x06f86820
 void CRmRecordList::DeleteAll()
 {
@@ -710,7 +715,7 @@ bool CRmShipMachine::OnStateEvent(CSMEventData const* event, int const& state)
     SendImmediateMessage(&destroyed, GetOwnerID());
 
     CRmRecordList members = QueryGroup(record->Group);
-    bool const flagged = ((record->Flags >> 1) & 1) != 0;
+    bool const flagged = (record->Flags & RM_RECORD_FLAG_TARGET) != 0;
     bool noFlaggedAlive = true;
     unsigned int deadCount = 0;
     for (std::list<CRmSpawnRecord*>::iterator it = members.Records.begin();
@@ -735,6 +740,7 @@ bool CRmShipMachine::OnStateEvent(CSMEventData const* event, int const& state)
     return true;
 }
 
+// Return borrowed ship records. Zero disables the corresponding filter.
 // Retail: 0x06f87a50
 CRmRecordList CRmShipMachine::Query(int kind, int inState, unsigned int mask)
 {
@@ -754,6 +760,7 @@ CRmRecordList CRmShipMachine::Query(int kind, int inState, unsigned int mask)
     return result;
 }
 
+// Return borrowed records for a group serial, including destroyed ships.
 // Retail: 0x06f880c0
 CRmRecordList CRmShipMachine::QueryGroup(unsigned int group)
 {
@@ -782,7 +789,7 @@ CRmLootMachine::~CRmLootMachine()
     Records.DeleteAll();
 }
 
-// State 0 only; every handled message answers true.
+// Track the loot across destruction, pickup, docking and drops. Drops reuse the record with a new ID.
 // Retail: 0x06f86fb0
 bool CRmLootMachine::OnStateEvent(CSMEventData const* event, int const& state)
 {
@@ -933,7 +940,7 @@ bool CRmLootMachine::OnStateEvent(CSMEventData const* event, int const& state)
         CContentPlayerState* player = FindContentPlayerStateByShip(&dock->ShipID);
         if (player == nullptr)
             return true;
-        CRmRecordList held = Query(0, RM_LOOT_CRITICAL, 0, 4, player->GetPlayerID());
+        CRmRecordList held = Query(0, RM_LOOT_CRITICAL, 0, RM_RECORD_TRACTORED, player->GetPlayerID());
         if (held.Records.empty())
             return true;
 
@@ -1055,16 +1062,17 @@ CRmRuntimeMachine::~CRmRuntimeMachine()
 {
 }
 
+// Dispatch startup events but discard the individual handlers' return values.
 // Retail: 0x06f8a5c0
 bool CRmRuntimeMachine::OnStateEvent(CSMEventData const* event, int const& state)
 {
     if (state < 0)
         return false;
-    if (state == 0)
+    if (state == RM_STATE_IDLE)
         OnIdle(event, state);
-    else if (state == 1)
+    else if (state == RM_STATE_WAIT_START)
         OnWaitStart(event, state);
-    else if (state == 2)
+    else if (state == RM_STATE_STARTED)
         OnStarted(event, state);
     return false;
 }
@@ -1074,6 +1082,7 @@ void CRmRuntimeMachine::Shutdown()
 {
 }
 
+// Prefer the first active objective with a system. Fall back to the offer's system.
 // Retail: 0x06f89dc0
 unsigned int CRmRuntimeMachine::GetSystemID()
 {
@@ -1118,7 +1127,7 @@ bool CRmRuntimeMachine::ResolveLine(bool speaker, CRmLine* line, CContentPlayerS
             return true;
         case RM_TARGET_BIG_SOLAR:
         {
-            CRmRecordList found = m_Solars->Query(0, RM_RECORD_ALIVE, 0);
+            CRmRecordList found = m_Solars->Query(RM_SOLAR_BIG, RM_RECORD_ALIVE, 0);
             if (found.Records.empty())
                 return false;
             line->Speaker = found.Records.front()->ObjectID;
@@ -1296,6 +1305,7 @@ void CRmRuntimeMachine::SendPlaceholderObjectives()
         m_Mission->GetOrCreatePlayer((*it)->GetPlayerID())->SendPlaceholderObjective();
 }
 
+// Replace only the mission's part of the list. Send changes only to players in this system.
 // Retail: 0x06f8b330
 void CRmRuntimeMachine::UpdatePlayerObjectives(unsigned int inPlayerID)
 {
@@ -1406,6 +1416,7 @@ void CRmRuntimeMachine::UpdatePlayerObjectives(unsigned int inPlayerID)
         player->SendObjectives();
 }
 
+// Route to the first objective. Without a target position, remove the leading path objectives.
 // Retail: 0x06f8b620
 bool CRmRuntimeMachine::UpdatePathObjectives(CMissionPlayer* player, bool* changed)
 {
@@ -1442,9 +1453,9 @@ bool CRmRuntimeMachine::UpdatePathObjectives(CMissionPlayer* player, bool* chang
             else if (machineType == RM_MACHINE_ASSASSINATE_SOLAR)
                 ids = ((std::rand() * 3) >> 15) + 0x330a;
 
-            bool whereFlag = false;
+            bool useDockedInsertPoint = false;
             if (state->GetShipObject() == nullptr && !list->IsEmpty())
-                whereFlag = true;
+                useDockedInsertPoint = true;
             std::list<CMissionObjective*>::iterator where = list->GetMutableObjectives().begin();
 
             // RM_OBJ_RETURN_LOOT: the first object found at the target. The original reads the
@@ -1454,9 +1465,10 @@ bool CRmRuntimeMachine::UpdatePathObjectives(CMissionPlayer* player, bool* chang
             if (first->Key == RM_OBJ_RETURN_LOOT)
             {
                 unsigned int scanSystem = system->GetSystemID();
-                unsigned int buffer[0x20] = {};
+                unsigned int const RM_SCAN_CAPACITY = 32;
+                unsigned int buffer[RM_SCAN_CAPACITY] = {};
                 unsigned int count = 0;
-                pub::System::ScanObjects(scanSystem, buffer, 0x20, target, 0.0f,
+                pub::System::ScanObjects(scanSystem, buffer, RM_SCAN_CAPACITY, target, 0.0f,
                                          OBJ_DOCKING_RING | OBJ_JUMP_GATE | OBJ_TRADELANE_RING | OBJ_STATION |
                                          OBJ_AIRLOCK_GATE | OBJ_JUMP_HOLE | OBJ_CAPITAL | OBJ_MINING, count);
                 targetObjectID = buffer[0];
@@ -1464,7 +1476,7 @@ bool CRmRuntimeMachine::UpdatePathObjectives(CMissionPlayer* player, bool* chang
             int const firstType = state->GetShipObject() != nullptr ? 0x5a : 0x0a;
             *changed = m_Mission->BuildPathObjectives(system, &legs, list, ids, IDS_BLANK, IDS_BLANK,
                                                      targetObjectID, firstType, 9, 0xa,
-                                                     whereFlag ? &where : nullptr);
+                                                     useDockedInsertPoint ? &where : nullptr);
         }
         return *changed;
     }
@@ -1536,6 +1548,7 @@ void CRmRuntimeMachine::SpawnSolars(std::list<RmSolarSpawn>* inSolars)
         SpawnSolar(&*it);
 }
 
+// Allocate the solar's reputation before creation. Only a created solar enters the mission records.
 // Retail: 0x06f926b0
 bool CRmRuntimeMachine::SpawnSolar(RmSolarSpawn* solar)
 {
@@ -1568,7 +1581,7 @@ bool CRmRuntimeMachine::SpawnSolar(RmSolarSpawn* solar)
         info.CostumeBody = solarCostume.PartIDs[COSTUME_BODY];
         info.CostumeLeftHand = solarCostume.PartIDs[COSTUME_LEFT_HAND];
         info.CostumeRightHand = solarCostume.PartIDs[COSTUME_RIGHT_HAND];
-        for (int index = 0; index < 8; ++index)
+        for (int index = 0; index < (int)COSTUME_ACCESSORY_CAPACITY; ++index)
             info.CostumeAccessory[index] = solarCostume.AccessoryIDs[index];
         info.CostumeAccessoryCount = (int)solarCostume.AccessoryCount;
     }
@@ -1640,8 +1653,8 @@ namespace
         out->e[2][2] = 1.0f;
     }
 
-    // The spawn point search of SpawnShipGroup: on success a second search from a point raised
-    // by lift (float adds) with secondClearance. The second result is not tested.
+    // Retry only if GetEmptyPos fails. Raise the starting point by lift and use the
+    // second clearance. The second result is ignored.
     void RmFindSpawnPoint(RmShipGroup const* group, float startRadius, float clearance,
                           float secondClearance, float lift,
                           pub::SpaceObj::PosSelectionType selection, Vector* outPosition)
@@ -1949,6 +1962,7 @@ bool CRmRuntimeMachine::SpawnLoot(RmLootSpawn* inLoot)
     return true;
 }
 
+// Use the destroyed object as the parent for every relative loot position.
 // Retail: 0x06f90f20
 void CRmRuntimeMachine::SpawnRecordLoot(CRmSpawnRecord* record)
 {
@@ -1960,6 +1974,7 @@ void CRmRuntimeMachine::SpawnRecordLoot(CRmSpawnRecord* record)
     }
 }
 
+// Keep the source objective alongside its built mission objective and refresh the players immediately.
 // Retail: 0x06f8ade0
 void CRmRuntimeMachine::AddObjective(int key, CRmObjective* objective)
 {
@@ -2012,6 +2027,7 @@ void CRmRuntimeMachine::InsertObjective(int key, CRmObjective* objective,
     RefreshObjectives();
 }
 
+// Replace the built objective at the same index, reusing its source.
 // Retail: 0x06f8af40
 bool CRmRuntimeMachine::RebuildObjective(int key)
 {
@@ -2029,6 +2045,7 @@ bool CRmRuntimeMachine::RebuildObjective(int key)
     return true;
 }
 
+// Remove the built objective and detach its source. The caller retains the source.
 // Retail: 0x06f8b030
 bool CRmRuntimeMachine::RemoveObjective(int key)
 {
@@ -2078,6 +2095,7 @@ bool CRmVignetteMachine::GetTextParam(int param, FmtStr* out)
     return m_VignetteOffer->GetTextParam(param, out);
 }
 
+// Remove population exclusions, release surviving ships and solars, then clear loot and marks.
 // Retail: 0x06f8a820
 void CRmVignetteMachine::Shutdown()
 {
@@ -2131,7 +2149,7 @@ void CRmVignetteMachine::Shutdown()
     UnmarkObjects(GetMissionPlayers());
 }
 
-// No empty test on the players.
+// Set a two-minute mission area timer for ships within 10 km and broadcast the reward.
 // Retail: 0x06f8bb80
 void CRmVignetteMachine::OnSucceeded()
 {
@@ -2142,15 +2160,15 @@ void CRmVignetteMachine::OnSucceeded()
     {
         CContentPlayerState* const player = *it;
         // Only strictly closer players; unordered is far.
-        bool nearFlag = false;
+        bool inMissionArea = false;
         if (player->GetShipObject() != nullptr)
         {
             Vector where;
             player->GetPosition(&where);
             double const limit = 10000.0 * 10000.0;
-            nearFlag = RmDistanceSq(where, m_Position) < limit;
+            inMissionArea = RmDistanceSq(where, m_Position) < limit;
         }
-        if (nearFlag)
+        if (inMissionArea)
         {
             player->SetFlags(PLAYER_FLAG_MISSION_AREA);
             player->SetCountdown(120.0f);
@@ -2165,6 +2183,7 @@ void CRmVignetteMachine::OnSucceeded()
                                        true);
 }
 
+// Clear marks for the supplied players. Remove held mission cargo from all holders.
 // Retail: 0x06f8ab10
 void CRmVignetteMachine::UnmarkObjects(std::vector<CContentPlayerState*> const* players)
 {
@@ -2195,7 +2214,7 @@ void CRmVignetteMachine::UnmarkObjects(std::vector<CContentPlayerState*> const* 
     }
     // The held critical loot (RM_RECORD_TRACTORED) leaves its holder's cargo; the query is
     // assigned into the loot list above, as in the original.
-    lootList.Records = m_Loot->Query(0, 0, 0, 4, 0).Records;
+    lootList.Records = m_Loot->Query(0, 0, 0, RM_RECORD_TRACTORED, 0).Records;
     for (std::list<CRmSpawnRecord*>::iterator it = lootList.Records.begin();
          it != lootList.Records.end(); ++it)
     {
@@ -2206,6 +2225,7 @@ void CRmVignetteMachine::UnmarkObjects(std::vector<CContentPlayerState*> const* 
 
 // CRmVignetteMachine::OnStateEvent and its helpers: RandomMissionVignette.cpp.
 
+// All three supported offer types run the same vignette machine.
 // Retail: 0x06f890f0
 bool __cdecl CreateRmRuntimeMachine(CRmOffer* offer, CRmRuntimeMachine** out)
 {
@@ -2216,6 +2236,7 @@ bool __cdecl CreateRmRuntimeMachine(CRmOffer* offer, CRmRuntimeMachine** out)
     return machine != nullptr;
 }
 
+// Return borrowed loot records. Each zero argument leaves that field unrestricted.
 // Retail: 0x06f877c0
 CRmRecordList CRmLootMachine::Query(int inCriticalLootMode, int kind, unsigned int inParentID,
                                     int inState, unsigned int inHolderID)

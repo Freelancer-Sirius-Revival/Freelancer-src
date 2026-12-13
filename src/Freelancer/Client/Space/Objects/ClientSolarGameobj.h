@@ -45,7 +45,8 @@ public:
     CStarSphere* StarSphere;           // constructor 0
     // "dock_script". The constructor zeroes the length and the first char only.
     FixedString<MAX_PATH> DockScript;
-    unsigned char TradeLaneIdle;         // constructor 1
+    // A normal exit uses 1. A shield disruption clears it and selects the disruption effect.
+    unsigned char TradeLaneActive;
     ColorRGB BurnColor;                // constructor 1.0f x3; "burn_color" / 255 (ReadINI)
     IDString JumpEffectID;             // constructor IDString::Clear; "jump_effect" CreateID
     JumpGateEffect* GateEffect;                 // constructor 0; the destructor deletes it

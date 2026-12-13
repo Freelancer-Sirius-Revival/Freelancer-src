@@ -250,17 +250,16 @@ namespace
         directive->AddRef();
     }
 
-    // False when an object of the system (a scan of
-    // 300 around position, type mask OBJ_SHIP_MASK, 64 at most) is nearer than its radius plus
-    // 300
-    // (squared radius + 90000 above the squared distance).
+    // Scan ships within 300 m. Add the clearance to the squared radius, so the limit is
+    // radius squared plus 300 squared.
     // Retail: 0x06f61350
     bool IsClearOfObjects(Vector const* position, CSystemInfo* system)
     {
         unsigned int const systemID = system->GetSystemID();
-        unsigned int ids[0x40];
+        unsigned int const MAX_SHIPS = 64;
+        unsigned int ids[MAX_SHIPS];
         unsigned int count;
-        pub::System::ScanObjects(systemID, ids, 0x40, *position, 300.0f, OBJ_SHIP_MASK, count);
+        pub::System::ScanObjects(systemID, ids, MAX_SHIPS, *position, 300.0f, OBJ_SHIP_MASK, count);
         for (unsigned int index = 0; index < count; ++index)
         {
             float radius;
@@ -331,14 +330,16 @@ namespace
                dz * dz <= SEGMENT_END_TOLERANCE_SQ;
     }
 
+    unsigned int const MAX_NEARBY_OBJECTS = 32;
+
     // A spawn point on the segment
     // segmentStart-segmentEnd. The walk starts at the segment point nearest to position and
     // steps s_PatrolPathStep towards one end chosen at random (up to 15 points); the second and third pass
     // walk the other way. A point must be inside every insideSpheres sphere, outside every
     // outsideSpheres sphere, within maxZoneDistance of every nearZones zone (unless it is -1),
     // outside every avoidZones zone, have no object within 200 (solar detection only) and be
-    // clear of objects. *outTarget = the end walked towards, *outDirection = -1 / 1 (the
-    // second pass flips both).
+    // clear of objects. The ship faces the end opposite the search direction. The second
+    // pass reverses both the step and the target. The third repeats the second.
     // Retail: 0x06f61800
     bool FindSegmentSpawnPoint(std::vector<SpacePopExclusionSphere> const* outsideSpheres,
                                std::vector<SpacePopExclusionSphere> const* insideSpheres,
@@ -359,20 +360,20 @@ namespace
         step.y = (float)(delta.y * invLength);
         step.z = (float)(delta.z * invLength);
 
-        Vector farObject;
+        Vector oppositeTarget;
         if (RandomIndex(2) != 0)
         {
             step = Scale(step, s_PatrolPathStep);
             *outDirection = -1;
             *outTarget = *segmentStart;
-            farObject = *segmentEnd;
+            oppositeTarget = *segmentEnd;
         }
         else
         {
             step = Scale(step, -s_PatrolPathStep);
             *outDirection = 1;
             *outTarget = *segmentEnd;
-            farObject = *segmentStart;
+            oppositeTarget = *segmentStart;
         }
 
         bool found = false;
@@ -380,7 +381,7 @@ namespace
         {
             if (pass == 1)
             {
-                *outTarget = farObject;
+                *outTarget = oppositeTarget;
                 step = Scale(step, -1.0f);
                 *outDirection = -*outDirection;
             }
@@ -440,9 +441,9 @@ namespace
                 if (SpacePopGetSolarDetection())
                 {
                     unsigned int const systemID = system->GetSystemID();
-                    unsigned int ids[0x20];
+                    unsigned int ids[MAX_NEARBY_OBJECTS];
                     unsigned int count;
-                    pub::System::ScanObjects(systemID, ids, 0x20, *outPosition, 200.0f,
+                    pub::System::ScanObjects(systemID, ids, MAX_NEARBY_OBJECTS, *outPosition, 200.0f,
                                              OBJ_SHIP_MASK | OBJ_SOLAR_NO_WAYPOINT_MASK, count);
                     if (count != 0)
                         continue;
@@ -559,9 +560,9 @@ namespace
                     if (SpacePopGetSolarDetection())
                     {
                         unsigned int const systemID = system->GetSystemID();
-                        unsigned int ids[0x20];
+                        unsigned int ids[MAX_NEARBY_OBJECTS];
                         unsigned int count;
-                        pub::System::ScanObjects(systemID, ids, 0x20, *outFrom, 200.0f,
+                        pub::System::ScanObjects(systemID, ids, MAX_NEARBY_OBJECTS, *outFrom, 200.0f,
                                                  OBJ_SHIP_MASK | OBJ_SOLAR_NO_WAYPOINT_MASK, count);
                         if (count != 0)
                             scanClear = false;
@@ -744,7 +745,8 @@ namespace
     // ring along its z axis (or behind it, when the lane runs the other way) -- rejected when a
     // ship travelling that way is within 15000 of it or, near a lane end, one left less than 7 s
     // ago. On success *outRingID / *outNextRingID are the entry ring and the one before it,
-    // *outPosition is 255 above the exit point, *outOrientation the ring's orientation (turned
+    // *outPosition is offset by 255 along the ring's local y axis (negative in reverse),
+    // *outOrientation the ring's orientation (turned
     // around for the reverse direction). *outRingID stays 0 when no lane works.
     // Retail: 0x06f62f50
     void PickTradeLaneArrival(CSystemInfo* system, SystemZone* zone, SpawnRequest const* request,
@@ -1001,44 +1003,44 @@ namespace
         if (request->Arrival)
             mask &= ~(OBJ_DOCKING_RING | OBJ_JUMP_GATE | OBJ_AIRLOCK_GATE | OBJ_JUMP_HOLE);
 
-        bool tryFlag = true;
-        bool nearFlag = false;
+        bool canLaunch = true;
+        bool useEncounterRange = false;
         float range = 0.0f;
         std::vector<unsigned int> const& classes = block.ClassIDs;
         if (Contains(classes, ID_CAN_USE_SMALL_MOORS) || Contains(classes, ID_CAN_USE_MEDIUM_MOORS) ||
             Contains(classes, ID_CAN_USE_LARGE_MOORS))
         {
             range = 4000.0f;
-            nearFlag = false;
+            useEncounterRange = false;
         }
         else if (Contains(classes, ID_CAN_USE_BERTHS))
         {
             if (request->Arrival)
             {
-                tryFlag = false;
+                canLaunch = false;
             }
             else
             {
                 range = g_EncounterPlacementRange;
-                nearFlag = true;
+                useEncounterRange = true;
             }
         }
         else if (request->Arrival || (mask & (OBJ_JUMP_GATE | OBJ_AIRLOCK_GATE | OBJ_JUMP_HOLE)) == 0)
         {
-            tryFlag = false;
+            canLaunch = false;
         }
         else
         {
             range = g_EncounterPlacementRange;
-            nearFlag = true;
+            useEncounterRange = true;
         }
 
         plan->DockTarget = 0;
         std::vector<SpacePopExclusionSphere> spheres;
         bool found = false;
-        for (int tryValue = 0; tryValue < 3; ++tryValue)
+        for (int attempt = 0; attempt < 3; ++attempt)
         {
-            if (found || !tryFlag)
+            if (found || !canLaunch)
                 break;
             plan->DockTarget = system->PickDockTarget(&block.ClassIDs, &NO_SHIP_REP, &faction,
                                                       &plan->DockTarget,
@@ -1068,7 +1070,7 @@ namespace
             double const dy = (double)position.y - from.y;
             double const dz = (double)position.z - from.z;
             double const distanceSq = (dz * dz + dy * dy) + dx * dx;
-            if (nearFlag)
+            if (useEncounterRange)
             {
                 // Fails when range^2 is below it.
                 if ((double)g_EncounterPlacementRange * g_EncounterPlacementRange <
@@ -1248,7 +1250,7 @@ namespace
 
     // Arrival method 8, buzzing the player. Exclusion
     // spheres: the request's, then around the other players' ships, and (not arrivals)
-    // s_SpawnRadius around the request's position. A ship slower than 5 gets a point on a
+    // s_SpawnRadius around the request's position. A ship moving at most 5 m/s gets a point on a
     // sphere of radius s_SpawnRadius + rand * 50 around it; a moving one a point on a 45
     // sphere 150 above its path (s_SpawnRadius + speed * 2.5 ahead), looking from 5000 behind it -- or, when that direction
     // is straight up / down, the stationary case around the ship looking from 5000 behind.
@@ -1418,6 +1420,8 @@ namespace
     }
 } // namespace
 
+// Search from a random index for the next enabled arrival method. A dock attempt consumes
+// all dock methods, even if the ship cannot launch.
 // Retail: 0x06f65f10
 bool __cdecl PlaceSpawnFormation(SpawnRequest const* request, CSystemInfo* system,
                                  SystemZone* zone, double const* zoneCreationDistance,
@@ -1518,6 +1522,8 @@ namespace
     }
 } // namespace
 
+// Choose the leader's two trade targets from its arrival route. A path also records the
+// chosen dock's point index for the patrol guide.
 // Retail: 0x06f63cc0
 void __cdecl SetLeaderGuideTargets(CSystemInfo* system, SpawnPlan* plan,
                                    CContentNpcShipParams* leader)
@@ -1613,24 +1619,25 @@ void __cdecl SetLeaderGuideTargets(CSystemInfo* system, SpawnPlan* plan,
         }
         else
         {
-            std::vector<TradeLane*> nearObject;
-            system->FindTradeLanesNear(&anchor, 20000.0f, &nearObject);
-            bool const oneLane = nearObject.size() == 1;
+            std::vector<TradeLane*> nearbyLanes;
+            system->FindTradeLanesNear(&anchor, 20000.0f, &nearbyLanes);
+            bool const oneLane = nearbyLanes.size() == 1;
             // Below 0.5, or the only lane.
             if ((double)rand() * RAND_SCALE < 0.5 || oneLane)
                 target1 = PickLeaderDockTarget(system, leader, &target2, &anchor, 20000.0f);
-            std::vector<TradeLane*>::iterator own = std::find(nearObject.begin(), nearObject.end(), lane);
-            if (own != nearObject.end())
-                nearObject.erase(own);
+            std::vector<TradeLane*>::iterator own =
+                std::find(nearbyLanes.begin(), nearbyLanes.end(), lane);
+            if (own != nearbyLanes.end())
+                nearbyLanes.erase(own);
             while (target1 == 0)
             {
-                if (nearObject.empty())
+                if (nearbyLanes.empty())
                 {
                     target1 = PickLeaderDockTarget(system, leader, &target2, &origin, -1.0f);
                     break;
                 }
-                int const pick = RandomIndex((int)nearObject.size());
-                TradeLane* other = nearObject[(size_t)pick];
+                int const pick = RandomIndex((int)nearbyLanes.size());
+                TradeLane* other = nearbyLanes[(size_t)pick];
                 Vector const toStart = Subtract(other->StartPosition, anchor);
                 Vector const toEnd = Subtract(other->EndPosition, anchor);
                 double const startSq = ((double)toStart.z * toStart.z +
@@ -1642,7 +1649,7 @@ void __cdecl SetLeaderGuideTargets(CSystemInfo* system, SpawnPlan* plan,
                 // The end only when it is farther.
                 Vector const* farEnd = endSq > startSq ? &other->EndPosition : &other->StartPosition;
                 target1 = PickLeaderDockTarget(system, leader, &target2, farEnd, 20000.0f);
-                nearObject.erase(nearObject.begin() + pick);
+                nearbyLanes.erase(nearbyLanes.begin() + pick);
             }
             if (target2 == 0)
                 target2 = PickLeaderDockTarget(system, leader, &target1, &origin, -1.0f);

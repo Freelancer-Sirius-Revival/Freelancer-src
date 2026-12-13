@@ -61,13 +61,15 @@ public:
 
     void Clear();  // retail: clear
 
-    // Buffer setup
+    // Starts writing at the beginning of a static buffer shared by all instances.
     void UseDefault();  // retail: use_default
+    // Both calls borrow the supplied storage. Size is in bytes.
     void UseReadBuffer(const unsigned char* data, int size);  // retail: use_read_buffer
     void UseWriteBuffer(unsigned char* data, int size);  // retail: use_write_buffer
 
-    // Primitive read/write
+    // The caller must provide enough room for the entire write.
     void PutVoid(const void* src, int count);  // retail: put_void
+    // A short read leaves both the destination and cursor unchanged.
     void GetVoid(void* dst, int count);  // retail: get_void
     void SkipOver(int count);  // retail: skip_over
 
@@ -124,10 +126,11 @@ public:
     void PutGoodDescList(const CGoodDescList& list);  // retail: put_GoodDescList
     CGoodDescList GetGoodDescList();  // retail: get_GoodDescList
 
+    // Writes the four part IDs in CostumePartSlot order, then the count and active accessories.
     void PutCostume(const Costume& c);  // retail: put_Costume
     Costume GetCostume();  // retail: get_Costume
 
-    // Status
+    // Tests whether the cursor has reached the end of the buffer.
     bool IsEmpty() const;  // retail: is_empty
     int  GetNumWritten() const;  // retail: get_num_written
     // retail: get_buffer

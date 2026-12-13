@@ -56,6 +56,7 @@ namespace
     }
 } // namespace
 
+// An encounter also consumes its following faction lines, even for an unknown encounter ID.
 // Retail: 0x06ef9000
 bool ZonePopulation::ParseValue(INIReader* reader, CSystemInfo* inSystem, SystemZone* zone)
 {
@@ -151,6 +152,7 @@ bool ZonePopulation::ParseValue(INIReader* reader, CSystemInfo* inSystem, System
     return true;
 }
 
+// Refresh at time zero picks the initial factions and permutations as part of validation.
 // Retail: 0x06ef9dd0
 bool ZonePopulation::Validate()
 {
@@ -239,7 +241,7 @@ namespace
 
 // Shared head of Populate / PopulateUpTo: every encounter refreshes at *time; the
 // ones that fail are erased (Valid drops when the list becomes empty), the others spawn
-// their starred formations. Returns the ships created.
+// their starred formations. Sum the last block count returned by each encounter.
 int ZonePopulation::RefreshAndSpawnStarred(SpawnRequest const* request, float const* time)
 {
     int created = 0;
@@ -260,6 +262,7 @@ int ZonePopulation::RefreshAndSpawnStarred(SpawnRequest const* request, float co
     return created;
 }
 
+// Starred formations spawn before the density roll. Then try unstarred encounters without replacement.
 // Retail: 0x06ef95d0
 int ZonePopulation::Populate(SpawnRequest const* request, float const* time,
                               float const* densityScale, unsigned int const* maxDensity)
@@ -287,6 +290,7 @@ int ZonePopulation::Populate(SpawnRequest const* request, float const* time,
     return starredCount + drawnCount;
 }
 
+// A full zone skips the random draw. Otherwise the scaled shortfall and repopulation time set the odds.
 // Retail: 0x06ef9940
 bool ZonePopulation::RollSpawnChance(SpaceObjPlacement const* placement,
                                       float const* densityScale, unsigned int const* maxDensity)
@@ -322,6 +326,7 @@ bool ZonePopulation::RollSpawnChance(SpaceObjPlacement const* placement,
            (double)chance;
 }
 
+// Check the limit between formations, so the final group can take the total past maxCount.
 // Retail: 0x06ef9a60
 int ZonePopulation::PopulateUpTo(SpawnRequest const* request, float const* time,
                                   unsigned int const* maxCount)

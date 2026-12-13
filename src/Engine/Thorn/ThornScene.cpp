@@ -66,10 +66,10 @@ namespace
         return prop->first.c_str();
     }
 
-    int ReadEventWord(const void* source, std::size_t index)
+    int ReadEventWord(const void* source, std::size_t byteOffset)
     {
         int word;
-        std::memcpy(&word, static_cast<const unsigned char*>(source) + index * sizeof(word), sizeof(word));
+        std::memcpy(&word, static_cast<const unsigned char*>(source) + byteOffset, sizeof(word));
         return word;
     }
 } // namespace
@@ -80,25 +80,24 @@ ThornScene::ThornScene()
       m_MasterCap(0), m_Pending(nullptr), m_PendingCount(0), m_PendingCap(0), m_PendingBegin(0),
       m_Active(nullptr), m_ActiveCount(0), m_ActiveCap(0), m_StopTimes(std::in_place), m_FrameEntities(std::in_place),
       m_DurationMs(0), m_ClockMs(0), m_ClockAfterDt(0), m_PlaybackState(0), m_Loop(0),
-      m_LoopCarryMs(0), m_SceneUpAxis(1), m_SceneFrontAxis(2)
+      m_LoopCarryMs(0), m_SceneUpAxis(THORN_AXIS_Y), m_SceneFrontAxis(THORN_AXIS_Z)
 {
     TransformSetIdentity(m_SceneForwardCsys);
 }
 
-// The scene's axes are set only from a SCENE entity, and every entity's output pointers are
-// bound to them after construction. Until a SCENE writes them the original leaves them
-// unwritten; here they start at 1 and 2.
 void ThornScene::BuildInverseCsys(Transform* out12) const
 {
     InvertParentCsys(out12, &m_SceneForwardCsys);
 }
 
+// Every entity borrows the scene axes. Only SCENE supplies initial values.
+// Until then the original leaves them unset and this scene uses Y and Z.
 void ThornScene::BindEntitySceneAxes(CThornEntity* entity)
 {
     if (entity->GetDescriptorOwnerType() == THORN_ENTITY_SCENE)
     {
-        m_SceneUpAxis = entity->GetSnap().SceneBlob[5];
-        m_SceneFrontAxis = entity->GetSnap().SceneBlob[6];
+        m_SceneUpAxis = entity->GetSnap().SceneBlob[THORN_SCENE_WORD_UP];
+        m_SceneFrontAxis = entity->GetSnap().SceneBlob[THORN_SCENE_WORD_FRONT];
     }
     // Borrows the forward frame, not the inverse cache.
     entity->BindSceneFrame(&m_SceneForwardCsys, &m_SceneUpAxis, &m_SceneFrontAxis);
@@ -172,6 +171,7 @@ void ThornScene::Clear()
     m_PlaybackState = 0;
 }
 
+// The next index includes holes left by removals. LiveEntityCount counts only map entries.
 unsigned long ThornScene::EntityCount() const
 {
     return (unsigned long)m_EntityCount;
@@ -421,6 +421,7 @@ Genresult ThornScene::Detach(int index)
 }
 
 
+// Recover each local pose with the old inverse. The setters apply the new scene frame.
 void ThornScene::PushBoundGeoFromScene(const Transform& oldInverse, bool orient)
 {
     // The entity pointer is kept across its getters and setters; the iterator advances only
@@ -564,13 +565,13 @@ Genresult ThornScene::AddEventFromDesc(const void* desc, int* outID)
     // *outID = -1; the primary must exist; the secondary too, unless it is < 0 and the type
     // allows that.
     *outID = -1;
-    const int primary = ReadEventWord(desc, 7);
+    const int primary = ReadEventWord(desc, offsetof(ThornEventDesc, PrimaryIndex));
     if (!EntityExists(primary))
         return GR_GENERIC;
-    const int secondary = ReadEventWord(desc, 8);
+    const int secondary = ReadEventWord(desc, offsetof(ThornEventDesc, SecondaryIndex));
     if (secondary < 0)
     {
-        if (!EventAllowsMissingSecondary(ReadEventWord(desc, 0)))
+        if (!EventAllowsMissingSecondary(ReadEventWord(desc, offsetof(ThornEventDesc, Type))))
             return GR_GENERIC;
     }
     else if (!EntityExists(secondary))
@@ -578,7 +579,7 @@ Genresult ThornScene::AddEventFromDesc(const void* desc, int* outID)
 
     // The type is reread after validation. An unknown type returns success
     // with *outID still -1.
-    const int type = ReadEventWord(desc, 0);
+    const int type = ReadEventWord(desc, offsetof(ThornEventDesc, Type));
     if (type < THORN_EVENT_TYPE_MIN || type > THORN_EVENT_TYPE_MAX)
         return GR_OK;
     CThornEvent* event = new CThornEvent(type, desc);
@@ -765,6 +766,8 @@ void ThornScene::DrainTimedStops(int timeMs)
     }
 }
 
+// Advance active events to each distinct start time before starting the next group.
+// Each Start receives the end of the frame, even for an earlier start time.
 // Retail: 0x06f3a960
 void ThornScene::DispatchWindow(int oldTime, int newTime)
 {
@@ -881,6 +884,7 @@ void ThornScene::AppendActiveGroupEvent(CThornEvent* event)
     m_Active = storage.release();
 }
 
+// Mark the primary before following secondary references so cycles terminate.
 void ThornScene::EmitActiveGroup(std::map<int, ActiveGroup>& groups,
                                  std::map<int, ActiveGroup>::iterator group)
 {
@@ -987,10 +991,10 @@ void ThornScene::UpdateActive(int timeMs)
     } while (activeSlot != m_Active + m_ActiveCount);
 }
 
+// Start includes the first tick. Resuming a paused scene keeps its pending events.
 // Retail: 0x06f39460
 Genresult ThornScene::StartPlayback(int arg)
 {
-    // Switch on the play state.
     const int state = m_PlaybackState;
     if (state == THORN_PLAYBACK_LOADED || state == THORN_PLAYBACK_RESET ||
         state == THORN_PLAYBACK_DONE)
@@ -1048,6 +1052,8 @@ Genresult ThornScene::PausePlayback()
     return GR_GENERIC;
 }
 
+// A backward step replays from zero. Even a paused scene advances on an explicit tick.
+// Playback ends only after the clock passes the duration.
 Genresult ThornScene::Tick(int dtMs)
 {
     const int oldTime = m_ClockMs;
@@ -1131,7 +1137,7 @@ const char* ThornEventTypeDebugName(unsigned int type)
         "START_FLR_HEIGHT_ANIM",
         "SUBTITLE",
     };
-    if (type >= 20)
+    if (type > (unsigned int)THORN_EVENT_TYPE_MAX)
         return "<out of range>";
     return names[type];
 }

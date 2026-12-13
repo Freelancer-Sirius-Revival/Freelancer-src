@@ -1,5 +1,5 @@
-// Declarations of the g_TriMesh archetype: vertex streams, face groups, triangle classes and the
-// UV animation state of a g_TriMesh instance.
+// Declarations of the TriMesh archetype: vertex streams, face groups, triangle classes and the
+// UV animation state of a TriMesh instance.
 //
 // Retail: RendComp.dll, Src\RendComp\TriMesh\TriMeshArchetype.cpp.
 
@@ -89,7 +89,7 @@ struct TriMeshGroup
     void AllocateExtraStreams();
     void FreeExtraStreams();
 
-    // Stores the index after the last one and counts it.
+    // Append to the space reserved by ClipStraddling.
     void AppendIndex(unsigned short index);
 
     unsigned long Type;             // D3D primitive type: 4 list, 5 strip
@@ -104,7 +104,7 @@ struct TriMeshGroup
     unsigned long IndexCount;
     unsigned short* EdgeIndices;       // "Edge_indices" (position indices)
     float* EdgeAngles;                 // "Edge_angles", EdgeCount / 2 entries
-    unsigned long EdgeCount;
+    unsigned long EdgeCount;         // number of endpoint indices, two per edge
     RpVertexSrcDesc* Vertices;        // the vertex source this group draws from
     RpVertexSrcDesc* SharedVertices;  // the archetype's Vertices; == Vertices when shared
     unsigned long* ExtraIndexCounts;   // AllocateExtraStreams: per extra stream count

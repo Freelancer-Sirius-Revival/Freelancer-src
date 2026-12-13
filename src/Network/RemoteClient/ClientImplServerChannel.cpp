@@ -107,8 +107,8 @@ void CClientImpl::SendServerSetStartRoom(unsigned int clientID, unsigned int bas
     CServerSetStartRoomPacket* packet = nullptr;
     if (m_PacketFactory->AllocateAs(FLPACKET_SERVER_SETSTARTROOM, &packet) != 0)
         return;
-    packet->Field_0x00 = baseID;
-    packet->Field_0x04 = roomID;
+    packet->First = baseID;
+    packet->Second = roomID;
     PushToClient(clientID, packet);
 }
 
@@ -138,9 +138,9 @@ void CClientImpl::SendServerLand(unsigned int clientID, const ServerLandInfo& in
     CServerLandPacket* packet = nullptr;
     if (m_PacketFactory->AllocateAs(FLPACKET_SERVER_LAND, &packet) != 0)
         return;
-    packet->Field_0x00 = info.ShipID;
-    packet->Field_0x08 = info.BaseID;
-    packet->Field_0x04 = info.DockID;
+    packet->First = info.ShipID;
+    packet->Third = info.BaseID;
+    packet->Second = info.DockID;
     PushToClient(clientID, packet);
 }
 
@@ -165,8 +165,8 @@ void CClientImpl::SendServerGFDestroyCharacter(unsigned int clientID, unsigned i
     CServerGFDestroyCharacterPacket* packet = nullptr;
     if (m_PacketFactory->AllocateAs(FLPACKET_SERVER_GFDESTROYCHARACTER, &packet) != 0)
         return;
-    packet->Field_0x00 = roomID;
-    packet->Field_0x04 = key;
+    packet->First = roomID;
+    packet->Second = key;
     PushToClient(clientID, packet);
 }
 
@@ -198,8 +198,8 @@ void CClientImpl::SendServerGFDestroyScriptBehavior(unsigned int clientID, unsig
     CServerGFDestroyScriptBehaviorPacket* packet = nullptr;
     if (m_PacketFactory->AllocateAs(FLPACKET_SERVER_GFDESTROYSCRIPTBEHAVIOR, &packet) != 0)
         return;
-    packet->Field_0x00 = roomID;
-    packet->Field_0x04 = behaviorID;
+    packet->First = roomID;
+    packet->Second = behaviorID;
     PushToClient(clientID, packet);
 }
 
@@ -230,8 +230,8 @@ void CClientImpl::SendServerGFDestroyAmbientScript(unsigned int clientID, unsign
     CServerGFDestroyAmbientScriptPacket* packet = nullptr;
     if (m_PacketFactory->AllocateAs(FLPACKET_SERVER_GFDESTROYAMBIENTSCRIPT, &packet) != 0)
         return;
-    packet->Field_0x04 = key;
-    packet->Field_0x00 = roomID;
+    packet->Second = key;
+    packet->First = roomID;
     PushToClient(clientID, packet);
 }
 
@@ -249,8 +249,8 @@ void CClientImpl::SendServerGFDestroyMissionComputer(unsigned int clientID, unsi
     CServerGFDestroyMissionComputerPacket* packet = nullptr;
     if (m_PacketFactory->AllocateAs(FLPACKET_SERVER_GFDESTROYMISSIONCOMPUTER, &packet) != 0)
         return;
-    packet->Field_0x04 = key;
-    packet->Field_0x00 = baseID;
+    packet->Second = key;
+    packet->First = baseID;
     PushToClient(clientID, packet);
 }
 
@@ -281,8 +281,8 @@ void CClientImpl::SendServerGFDestroyNewsBroadcast(unsigned int clientID, unsign
     CServerGFDestroyNewsBroadcastPacket* packet = nullptr;
     if (m_PacketFactory->AllocateAs(FLPACKET_SERVER_GFDESTROYNEWSBROADCAST, &packet) != 0)
         return;
-    packet->Field_0x00 = baseID;
-    packet->Field_0x04 = key;
+    packet->First = baseID;
+    packet->Second = key;
     PushToClient(clientID, packet);
 }
 
@@ -379,6 +379,7 @@ void CClientImpl::SendServerCreateShip(unsigned int clientID, const CShipCreateI
 // ===== SERVER 0x20..0x3f =====
 // Same sender shape as above.
 
+// Include mounted items as well as cargo in the equipment list.
 // Retail: 0x06b33ef0
 void CClientImpl::SendServerSetEquipment(unsigned int clientID, const EquipDescVector& equipment) {
     CServerSetEquipmentPacket* packet = nullptr;
@@ -402,6 +403,7 @@ void CClientImpl::SendServerSetCargo(unsigned int clientID, const EquipDescVecto
     PushToClient(clientID, packet);
 }
 
+// Only external equipment carries a hardpoint name.
 // Retail: 0x06b34010
 void CClientImpl::SendServerSetAddItem(unsigned int clientID, int addResult, const EquipDesc& item) {
     CServerSetAddItemPacket* packet = nullptr;
@@ -523,9 +525,9 @@ void CClientImpl::SendServerSetRemoveItem(unsigned int clientID, int removeResul
     CServerSetRemoveItemPacket* packet = nullptr;
     if (m_PacketFactory->AllocateAs(FLPACKET_SERVER_SETREMOVEITEM, &packet) != 0)
         return;
-    packet->Field_0x08 = (unsigned int)removeResult;
-    packet->Field_0x00 = itemID;
-    packet->Field_0x04 = (unsigned int)count;
+    packet->Third = (unsigned int)removeResult;
+    packet->First = itemID;
+    packet->Second = (unsigned int)count;
     PushToClient(clientID, packet);
 }
 
@@ -611,8 +613,8 @@ void CClientImpl::SendServerSystemSwitchOut(unsigned int clientID, const ServerS
     CServerSystemSwitchOutPacket* packet = nullptr;
     if (m_PacketFactory->AllocateAs(FLPACKET_SERVER_SYSTEM_SWITCH_OUT, &packet) != 0)
         return;
-    packet->Field_0x00 = info.ShipID;
-    packet->Field_0x04 = info.GateID;
+    packet->First = info.ShipID;
+    packet->Second = info.GateID;
     PushToClient(clientID, packet);
 }
 
@@ -719,8 +721,8 @@ void CClientImpl::SendServerScanNotify(unsigned int clientID, unsigned int scann
     CServerScanNotifyPacket* packet = nullptr;
     if (m_PacketFactory->AllocateAs(FLPACKET_SERVER_SCANNOTIFY, &packet) != 0)
         return;
-    packet->Field_0x00 = scannerID;
-    packet->Field_0x04 = goodID;
+    packet->First = scannerID;
+    packet->Second = goodID;
     PushToClient(clientID, packet);
 }
 
@@ -933,6 +935,7 @@ void CClientImpl::SendServerSetMissionMessage(const unsigned int& clientID, cons
     PushToClient(clientID, packet);
 }
 
+// The client echoes this mission ID in MissionSaveB.
 // Retail: 0x06b36760
 void CClientImpl::SendServerMissionSaveA(unsigned int clientID, unsigned long missionID) {
     CServerMissionSaveAPacket* packet = nullptr;

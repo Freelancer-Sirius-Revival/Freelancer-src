@@ -100,8 +100,8 @@ private:
     // BuzzSlide* keys, DODGE_STYLE_WAGGLE, or DODGE_STYLE_CORKSCREW when
     // buzzHeadTowardRollThrottle is not 0.
     int m_DodgeStyle;
-    // DODGE_STYLE_SLIDE: the slide direction, a random unit vector drawn each interval.
-    Vector m_VectorB8;
+    // DODGE_STYLE_SLIDE draws this vector each interval and nudges perpendicular to it.
+    Vector m_SlideDirection;
     // The original has a float here that the constructor sets to 30.0f; nothing reads it.
     float m_SlideThrottle;               // DODGE_STYLE_SLIDE: scales the nudge; 1 at first
     // DODGE_STYLE_CORKSCREW: the axis throttle in the ship's frame; {0.1, 0, 1} at first.

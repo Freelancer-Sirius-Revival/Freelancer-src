@@ -57,9 +57,7 @@ namespace AlchemyImpl
     extern IAlchemy* g_EffectAlchemy;
     extern IFxNodeLibrary* g_EffectNodeLibrary;
     extern IAlchemy* g_InitializedAlchemy;
-    // The client's mesh factory, stored and handed out (AddRef'd) through IFxRuntime. Not
-    // IEngine. The mesh appearance's Extra2 object is one the factory creates, not this
-    // pointer.
+    // The runtime borrows the client's factory. GetMeshFactory returns an owned reference.
     extern IFxMeshFactory* g_FXMeshFactory;
     // IFxRuntime's Bind* stores (no AddRef): the IAlchemy, a pointer whose type is not known,
     // and the IFxEffectLibrary. The particle appearance's child-effect spawn reads

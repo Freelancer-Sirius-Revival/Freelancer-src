@@ -75,6 +75,7 @@ SwappedMaterial::SwappedMaterial()
     Swapped = 0;
 }
 
+// Clear the fields without releasing any resources.
 // Retail: 0x0042cc30
 void SwappedMaterial::Reset()
 {
@@ -124,6 +125,7 @@ void SwappedMaterial::Release()
     OriginalTexture = nullptr;
 }
 
+// A matching material counts as success even when it lacks a string Dt_name.
 // Retail: 0x0042cd00
 bool SwappedMaterial::CaptureOriginal()
 {
@@ -222,6 +224,7 @@ bool SwappedMaterial::Init(char const* newMaterialName)
     return result;
 }
 
+// Restore the original first. The new name is applied even if the texture lookup fails.
 // Retail: 0x0042d4f0
 void SwappedMaterial::Swap(char const* textureName, char const* utfFile)
 {

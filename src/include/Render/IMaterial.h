@@ -17,11 +17,11 @@ struct MaterialSubmitContext;
 // Flags argument of IMaterial::Submit and IMaterialBatcher2::Submit.
 enum MaterialSubmitFlag
 {
-    MATERIAL_SUBMIT_KEEP_VERTICES = 0x4,   // sourceVertices outlives the call: the batcher queues the pointer, not a copy
+    MATERIAL_SUBMIT_KEEP_VERTICES = 0x4,   // SourceVertices outlives the call: the batcher queues the pointer, not a copy
     MATERIAL_SUBMIT_KEEP_INDICES = 0x8,    // Indices outlives the call: the batcher queues the pointer, not a copy
     MATERIAL_SUBMIT_SORT_DEPTH = 0x20,     // SortDepth holds the view depth as float bits
-    MATERIAL_SUBMIT_COMPUTE_DEPTH = 0x40,  // FBatchedMaterial derives SortDepth from the world translation, then sets 0x20
-    MATERIAL_SUBMIT_USE_BUFFERS = 0x100,   // vbListing / ibScratch are valid: draw through the bound buffers (IRPDraw + ibScratch->Bias)
+    MATERIAL_SUBMIT_COMPUTE_DEPTH = 0x40,  // CBatchedMaterial derives SortDepth from the world translation, then sets 0x20
+    MATERIAL_SUBMIT_USE_BUFFERS = 0x100,   // VertexListing / IndexScratch are valid: draw through the bound buffers (IRPDraw + IndexScratch->Bias)
     MATERIAL_SUBMIT_NO_ALPHA_TEST = 0x400,  // SinglePass skips its alpha-test scope
 };
 
@@ -31,6 +31,7 @@ struct IMaterial : IDAComponent
     virtual Genresult DACOM_API Initialize(IDAComponent* outer) = 0;
     virtual Genresult DACOM_API LoadFromFileSystem(IFileSystem* fileSystem) = 0;
     virtual Genresult DACOM_API SaveProperties(IFileSystem* fileSystem) = 0;
+    // Bind for a pipeline check, then tear down. Only the verification result is returned.
     virtual Genresult DACOM_API ApplyVerify(void* context, float extra) = 0;
     // Refresh texture handles; animated materials also advance by delta.
     virtual Genresult DACOM_API ResolveTextures(float delta) = 0;
@@ -48,6 +49,7 @@ struct IMaterial : IDAComponent
     virtual Genresult DACOM_API GetParameterCount(unsigned long* outCount) = 0;
     // outDesc receives one 0x4C-byte property descriptor.
     virtual Genresult DACOM_API GetParameterDescriptor(unsigned long index, void* outDesc) = 0;
+    // Copy the live property into the caller's typed value.
     virtual Genresult DACOM_API GetParameterValue(unsigned long index, void* inOutDesc) = 0;
     virtual Genresult DACOM_API SetParameterValue(unsigned long index, void* value) = 0;
     virtual const char* __thiscall ClassName() = 0;
@@ -97,7 +99,7 @@ enum MaterialParamFlag
 enum MaterialRenderFlag
 {
     MATERIAL_RENDER_TRANSLUCENT = 0x2, // alpha-blended; the batcher puts it in bin 1
-    MATERIAL_RENDER_BATCHED = 0x10,    // added by FBatchedMaterial around the inner material's flags
+    MATERIAL_RENDER_BATCHED = 0x10,    // added by CBatchedMaterial around the inner material's flags
 };
 
 // Borrowed index-buffer handle and draw offset.

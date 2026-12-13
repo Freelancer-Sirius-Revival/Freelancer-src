@@ -79,7 +79,7 @@ namespace
 
     struct CFIObjDB : public IObjDB
     {
-        // Lists[1..10] are the m_ManagerKind buckets. Lists[0] is the eleventh list: nothing
+        // The ten object kinds each have a bucket. The extra NONE bucket stays empty because nothing
         // links into it, but ClientObjDB_ClearExcept, ClientObjDB_UpdateAll and
         // ClientObjDB_Reap all walk it, so it is kept.
         GameobjList Lists[11];
@@ -191,6 +191,7 @@ namespace
         }
     }
 
+    // Resume the matching bucket first, then continue in mask search order.
     // Retail: 0x00541d60
     IObjRW* __thiscall CFIObjDB::GetNext(ObjDBCursor* iter)
     {
@@ -199,23 +200,23 @@ namespace
         CClientGameobj* hit = nullptr;
 
         if ((iter->Mask & OBJ_SHIP_MASK) != 0)
-            hit = WalkListArm(iter, &Lists[1], iter->Mask);
+            hit = WalkListArm(iter, &Lists[(int)ClientGameobjKind::SHIP], iter->Mask);
         if ((iter->Mask & OBJ_SOLAR_NO_WAYPOINT_MASK) != 0 && hit == nullptr)
-            hit = WalkListArm(iter, &Lists[2], iter->Mask);
+            hit = WalkListArm(iter, &Lists[(int)ClientGameobjKind::SOLAR], iter->Mask);
         if ((iter->Mask & OBJ_LOOT) != 0 && hit == nullptr)
-            hit = WalkListArm(iter, &Lists[7], iter->Mask);
+            hit = WalkListArm(iter, &Lists[(int)ClientGameobjKind::LOOT], iter->Mask);
         if ((iter->Mask & OBJ_ASTEROID) != 0 && hit == nullptr)
-            hit = WalkListArm(iter, &Lists[8], iter->Mask);
+            hit = WalkListArm(iter, &Lists[(int)ClientGameobjKind::MED_ASTEROID], iter->Mask);
         if ((iter->Mask & OBJ_DYNAMIC_ASTEROID) != 0 && hit == nullptr)
-            hit = WalkListArm(iter, &Lists[9], iter->Mask);
+            hit = WalkListArm(iter, &Lists[(int)ClientGameobjKind::DYNAMIC_ASTEROID], iter->Mask);
         if ((iter->Mask & OBJ_GUIDED) != 0 && hit == nullptr)
-            hit = WalkListArm(iter, &Lists[4], iter->Mask);
+            hit = WalkListArm(iter, &Lists[(int)ClientGameobjKind::GUIDED], iter->Mask);
         if ((iter->Mask & OBJ_MINE) != 0 && hit == nullptr)
-            hit = WalkListArm(iter, &Lists[5], iter->Mask);
+            hit = WalkListArm(iter, &Lists[(int)ClientGameobjKind::MINE], iter->Mask);
         if ((iter->Mask & OBJ_COUNTERMEASURE) != 0 && hit == nullptr)
-            hit = WalkListArm(iter, &Lists[6], iter->Mask);
+            hit = WalkListArm(iter, &Lists[(int)ClientGameobjKind::COUNTER_MEASURE], iter->Mask);
         if ((iter->Mask & OBJ_BULLET) != 0 && hit == nullptr)
-            hit = WalkListArm(iter, &Lists[3], iter->Mask);
+            hit = WalkListArm(iter, &Lists[(int)ClientGameobjKind::BEAM], iter->Mask);
 
         return hit;
     }
@@ -407,6 +408,7 @@ IObjDB* GetClientObjDB()
     return &s_ClientObjDB;
 }
 
+// Index the object by kind and optionally start tracking its multiplayer position updates.
 // Retail: 0x00540c30
 void ClientObjDB_RegisterGameobj(CClientGameobj* go, bool remotePhysics)
 {
@@ -424,7 +426,7 @@ void ClientObjDB_RegisterGameobj(CClientGameobj* go, bool remotePhysics)
                 s_LargeSolars.push_back(go);
         }
 
-        s_ClientObjDB.Lists[2].LinkGameobj(go);
+        s_ClientObjDB.Lists[(int)ClientGameobjKind::SOLAR].LinkGameobj(go);
 
         // Nothing is created here: during a system load the partition was freed by
         // ClientObjDB_FreeSpatial and ClientObjDB_RebuildSpatial bulk-adds every solar
@@ -461,11 +463,10 @@ void ClientObjDB_RegisterGameobj(CClientGameobj* go, bool remotePhysics)
     s_RemotePhysBlocks.push_back(block);
 }
 
+// Release the associated tracking state. The caller still owns the object.
 // Retail: 0x00541040
 void ClientObjDB_Unregister(CClientGameobj* go)
 {
-    // It only unlinks: both callers delete the game object themselves afterwards.
-
     // A non-ship (null CShip) matches a block whose Ship is null.
     CShip* const ship = NarrowShip(go);
     std::list<RemotePhysBlock*>::iterator it = s_RemotePhysBlocks.begin();
@@ -482,7 +483,7 @@ void ClientObjDB_Unregister(CClientGameobj* go)
     ClientGameobjKind const kind = go->GetManagerKind();
     if (kind == ClientGameobjKind::SOLAR)
     {
-        s_ClientObjDB.Lists[2].UnlinkGameobj(go);
+        s_ClientObjDB.Lists[(int)ClientGameobjKind::SOLAR].UnlinkGameobj(go);
         std::vector<CClientGameobj*>::iterator large = s_LargeSolars.begin();
         for (; large != s_LargeSolars.end(); ++large)
         {
@@ -509,15 +510,15 @@ void ClientObjDB_Unregister(CClientGameobj* go)
         list->UnlinkGameobj(go);
 }
 
+// Update solars near the listener and large solars at any range while the partition exists.
 // Retail: 0x00541380
 void ClientObjDB_UpdateAll(float dt)
 {
-    // Called from the space frame.
-    s_ClientObjDB.Lists[1].Update(dt);
-    s_ClientObjDB.Lists[3].Update(dt);
-    s_ClientObjDB.Lists[4].Update(dt);
-    s_ClientObjDB.Lists[5].Update(dt);
-    s_ClientObjDB.Lists[6].Update(dt);
+    s_ClientObjDB.Lists[(int)ClientGameobjKind::SHIP].Update(dt);
+    s_ClientObjDB.Lists[(int)ClientGameobjKind::BEAM].Update(dt);
+    s_ClientObjDB.Lists[(int)ClientGameobjKind::GUIDED].Update(dt);
+    s_ClientObjDB.Lists[(int)ClientGameobjKind::MINE].Update(dt);
+    s_ClientObjDB.Lists[(int)ClientGameobjKind::COUNTER_MEASURE].Update(dt);
 
     // Solars are only updated while the partition exists.
     ISpatialPartition* const spatial = s_ClientObjDB.Spatial;
@@ -557,28 +558,29 @@ void ClientObjDB_UpdateAll(float dt)
             s_LargeSolars[index]->Update(dt);
     }
 
-    s_ClientObjDB.Lists[10].Update(dt);
-    s_ClientObjDB.Lists[0].Update(dt);
-    s_ClientObjDB.Lists[7].Update(dt);
-    s_ClientObjDB.Lists[8].Update(dt);
-    s_ClientObjDB.Lists[9].Update(dt);
+    s_ClientObjDB.Lists[(int)ClientGameobjKind::DEBRIS].Update(dt);
+    s_ClientObjDB.Lists[(int)ClientGameobjKind::NONE].Update(dt);
+    s_ClientObjDB.Lists[(int)ClientGameobjKind::LOOT].Update(dt);
+    s_ClientObjDB.Lists[(int)ClientGameobjKind::MED_ASTEROID].Update(dt);
+    s_ClientObjDB.Lists[(int)ClientGameobjKind::DYNAMIC_ASTEROID].Update(dt);
 }
 
+// Unregister each dead object before deleting it.
 // Retail: 0x00541510
 void ClientObjDB_Reap()
 {
     // Every list, in this order.
-    s_ClientObjDB.Lists[1].Reap();
-    s_ClientObjDB.Lists[3].Reap();
-    s_ClientObjDB.Lists[4].Reap();
-    s_ClientObjDB.Lists[5].Reap();
-    s_ClientObjDB.Lists[6].Reap();
-    s_ClientObjDB.Lists[2].Reap();
-    s_ClientObjDB.Lists[10].Reap();
-    s_ClientObjDB.Lists[0].Reap();
-    s_ClientObjDB.Lists[7].Reap();
-    s_ClientObjDB.Lists[8].Reap();
-    s_ClientObjDB.Lists[9].Reap();
+    s_ClientObjDB.Lists[(int)ClientGameobjKind::SHIP].Reap();
+    s_ClientObjDB.Lists[(int)ClientGameobjKind::BEAM].Reap();
+    s_ClientObjDB.Lists[(int)ClientGameobjKind::GUIDED].Reap();
+    s_ClientObjDB.Lists[(int)ClientGameobjKind::MINE].Reap();
+    s_ClientObjDB.Lists[(int)ClientGameobjKind::COUNTER_MEASURE].Reap();
+    s_ClientObjDB.Lists[(int)ClientGameobjKind::SOLAR].Reap();
+    s_ClientObjDB.Lists[(int)ClientGameobjKind::DEBRIS].Reap();
+    s_ClientObjDB.Lists[(int)ClientGameobjKind::NONE].Reap();
+    s_ClientObjDB.Lists[(int)ClientGameobjKind::LOOT].Reap();
+    s_ClientObjDB.Lists[(int)ClientGameobjKind::MED_ASTEROID].Reap();
+    s_ClientObjDB.Lists[(int)ClientGameobjKind::DYNAMIC_ASTEROID].Reap();
 }
 
 // Retail: 0x005419a0
@@ -730,6 +732,7 @@ namespace
     }
 } // namespace
 
+// Generate beam contacts first, then deliver each resolved collision to both objects.
 // Retail: 0x0052fc20
 void ClientObjDB_ProcessCollisions()
 {
@@ -755,7 +758,6 @@ void ClientObjDB_ProcessCollisions()
     PhySys::CollisionEvent const* end = nullptr;
     PhySys::GetCollisions(StarSysGetActiveSystemID(), begin, end);
 
-    // The next element is taken before the dispatch, the end compared after it.
     for (PhySys::CollisionEvent const* event = begin; event != end; ++event)
     {
         ++s_ClientCollisionEventCount;
@@ -869,10 +871,10 @@ namespace
     }
 } // namespace
 
+// Advance multiplayer prediction every frame and send position updates at paced intervals.
 // Retail: 0x00541580
 void ClientObjDB_UpdateRemotePhysics(float dt)
 {
-    // Called from the space frame.
     if (SinglePlayer())
         return;
 
@@ -973,10 +975,10 @@ CClientGameobj* ClientObjDB_FindObject(unsigned objectID, int kind)
     return nullptr;
 }
 
+// Only an unrestricted search compares vibes. A specific bucket compares object IDs.
 // Retail: 0x00541890
 CClientGameobj* ClientObjDB_FindEqObjByVibeID(unsigned vibeID, int kind)
 {
-    // kind != 0 walks that bucket by GetID -- not by the vibe field.
     if ((vibeID & FLIDMaker::ID_VALUE_MASK) == 0)
         return nullptr;
     if (kind != 0)
@@ -988,6 +990,7 @@ CClientGameobj* ClientObjDB_FindEqObjByVibeID(unsigned vibeID, int kind)
     return FindEqObjInKind((int)ClientGameobjKind::SOLAR, vibeID);
 }
 
+// Unload a system, preserving the listed game objects and their remote physics blocks.
 // Retail: 0x00541210
 void ClientObjDB_ClearExcept(std::list<CClientGameobj*> const* keep)
 {
@@ -1025,18 +1028,18 @@ void ClientObjDB_ClearExcept(std::list<CClientGameobj*> const* keep)
 
     // GameobjList::ClearExcept on every list in this order; the large-solar vector is emptied
     // between.
-    s_ClientObjDB.Lists[1].ClearExcept(keep, true);
-    s_ClientObjDB.Lists[3].ClearExcept(keep, true);
-    s_ClientObjDB.Lists[4].ClearExcept(keep, true);
-    s_ClientObjDB.Lists[5].ClearExcept(keep, true);
-    s_ClientObjDB.Lists[6].ClearExcept(keep, true);
+    s_ClientObjDB.Lists[(int)ClientGameobjKind::SHIP].ClearExcept(keep, true);
+    s_ClientObjDB.Lists[(int)ClientGameobjKind::BEAM].ClearExcept(keep, true);
+    s_ClientObjDB.Lists[(int)ClientGameobjKind::GUIDED].ClearExcept(keep, true);
+    s_ClientObjDB.Lists[(int)ClientGameobjKind::MINE].ClearExcept(keep, true);
+    s_ClientObjDB.Lists[(int)ClientGameobjKind::COUNTER_MEASURE].ClearExcept(keep, true);
     s_LargeSolars.clear();
-    s_ClientObjDB.Lists[2].ClearExcept(keep, true);
-    s_ClientObjDB.Lists[10].ClearExcept(keep, true);
-    s_ClientObjDB.Lists[0].ClearExcept(keep, true);
-    s_ClientObjDB.Lists[7].ClearExcept(keep, true);
-    s_ClientObjDB.Lists[8].ClearExcept(keep, true);
-    s_ClientObjDB.Lists[9].ClearExcept(keep, true);
+    s_ClientObjDB.Lists[(int)ClientGameobjKind::SOLAR].ClearExcept(keep, true);
+    s_ClientObjDB.Lists[(int)ClientGameobjKind::DEBRIS].ClearExcept(keep, true);
+    s_ClientObjDB.Lists[(int)ClientGameobjKind::NONE].ClearExcept(keep, true);
+    s_ClientObjDB.Lists[(int)ClientGameobjKind::LOOT].ClearExcept(keep, true);
+    s_ClientObjDB.Lists[(int)ClientGameobjKind::MED_ASTEROID].ClearExcept(keep, true);
+    s_ClientObjDB.Lists[(int)ClientGameobjKind::DYNAMIC_ASTEROID].ClearExcept(keep, true);
 
     ClientObjDB_FreeSpatial();
 }
@@ -1051,6 +1054,7 @@ void ClientObjDB_FreeSpatial()
     }
 }
 
+// Bulk-load the system's solar partition after the INI pass, excluding waypoints.
 // Retail: 0x00540eb0
 void ClientObjDB_RebuildSpatial()
 {
@@ -1058,7 +1062,7 @@ void ClientObjDB_RebuildSpatial()
         s_ClientObjDB.Spatial->Clear();
 
     // The count compares unsigned.
-    unsigned const solarCount = (unsigned)s_ClientObjDB.Lists[2].GetCount();
+    unsigned const solarCount = (unsigned)s_ClientObjDB.Lists[(int)ClientGameobjKind::SOLAR].GetCount();
     if (solarCount == 0)
         return;
 
@@ -1074,7 +1078,7 @@ void ClientObjDB_RebuildSpatial()
         static_cast<SpatialEntry*>(operator new(solarCount * sizeof(SpatialEntry)));
     unsigned added = 0;
     CClientGameobj* cursor = nullptr;
-    while (s_ClientObjDB.Lists[2].AdvanceCursor(&cursor) != nullptr)
+    while (s_ClientObjDB.Lists[(int)ClientGameobjKind::SOLAR].AdvanceCursor(&cursor) != nullptr)
     {
         Uint type = 0;
         if (cursor->GetType(type) != 0)

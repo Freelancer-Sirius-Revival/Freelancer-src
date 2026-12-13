@@ -268,6 +268,7 @@ unsigned int CPlayerGroup::GetMemberCount() { return (unsigned int)m_Members.siz
 unsigned int CPlayerGroup::GetInviteCount() { return (unsigned int)m_Invites.size(); }
 // Retail: 0x06ce10f0
 unsigned int CPlayerGroup::GetID() { return m_GroupID; }
+// This exported query keeps the original limit of eight. Chat checks the configured limit.
 // Retail: 0x06ce10e0
 bool CPlayerGroup::IsFull() { return m_Members.size() >= 8; }
 
@@ -345,7 +346,7 @@ void CPlayerGroup::SetMissionMessage(SetMissionMessageInfo& msg) {
     }
 }
 
-// Does NOT clear the vector first.
+// Appends member IDs in ascending order to the caller's existing list.
 // Retail: 0x06d5c0d0
 void CPlayerGroup::StoreMemberList(std::vector<unsigned int>& outMembers) {
     std::set<unsigned int>::const_iterator it = m_Members.begin();
@@ -399,7 +400,7 @@ void CPlayerGroup::SetMissionID(unsigned int missionID, unsigned int setBy) {
     }
 }
 
-// The one accessor the original declares const.
+// Uses ascending player ID order and returns zero for an invalid index.
 // Retail: 0x06d5c4c0
 unsigned int CPlayerGroup::GetMember(int index) const {
     if (index < 0 || (unsigned int)index >= m_Members.size()) {

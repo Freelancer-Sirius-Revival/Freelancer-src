@@ -154,7 +154,7 @@ namespace
 
         void* object = nullptr;
         Genresult result = DALib::g_Dacom->CreateInstance(&desc, &object);
-        s_UniverseDirFs = (result == GR_OK) ? reinterpret_cast<IFileSystem*>(object) : nullptr;
+        s_UniverseDirFs = (result == GR_OK) ? static_cast<IFileSystem*>(object) : nullptr;
     }
 
     bool IDIsValid(unsigned nicknameID)
@@ -162,6 +162,7 @@ namespace
         return (nicknameID & ID_VALUE_MASK) != 0;
     }
 
+    // The first seconds_per_day value sets the rate of the game clock.
     void ReadTimeBlock(INIReader& reader)
     {
         if (!reader.ReadValue())
@@ -171,7 +172,7 @@ namespace
         {
             if (reader.IsValue("seconds_per_day"))
             {
-                // Divides by the unrounded x87 value.
+                // Divide by the unrounded value from the INI.
                 g_DaysPerSecond = 1.0 / reader.GetValueFloat(0);
                 break;
             }
@@ -323,7 +324,7 @@ namespace
         }
 
         unsigned index = 0;
-        for (; index < 6; ++index)
+        for (; index < sizeof(SHAPES) / sizeof(SHAPES[0]); ++index)
         {
             if (_stricmp(text, SHAPES[index].Name) == 0)
                 return SHAPES[index].Value;
@@ -585,7 +586,7 @@ namespace
             {
                 record.NextRing = reader.GetValueString();
                 if (s_TradeLaneRingsVisited)
-                    record.Visit = 1;
+                    record.Visit = VISIT_SHOWN;
             }
             else if (reader.IsValue("prev_ring"))
             {
@@ -641,12 +642,12 @@ namespace
                 if (s_StarForcesVisit)
                     star = true;
                 else
-                    record.Visit = 1;
+                    record.Visit = VISIT_SHOWN;
             }
         } while (reader.ReadValue());
 
         if (star)
-            record.Visit = 1;
+            record.Visit = VISIT_SHOWN;
     }
 
     void BuildSystemFilePath(char* fullPath, char const* relFile)
@@ -1052,6 +1053,8 @@ namespace Archetype
 
 namespace Universe
 {
+    // Only the first reference loads the universe. Success reflects the directory file system,
+    // even if the universe file yielded no systems.
     // Retail: 0x06337060
     bool __cdecl Startup(char const* relPath)
     {
@@ -1084,6 +1087,7 @@ namespace Universe
         return s_UniverseDirFs != nullptr;
     }
 
+    // Release the tables, static reputations and directory file system on the last reference.
     // Retail: 0x0633bd80
     void __cdecl Shutdown()
     {
@@ -1128,6 +1132,7 @@ namespace Universe
         return &found->second;
     }
 
+    // Resolve a path relative to the universe directory, or copy it verbatim without a directory.
     // Retail: 0x0633c650
     void __cdecl GetFilename(char* dest, char const* relPath)
     {
@@ -1233,10 +1238,10 @@ namespace Universe
         return &found->second;
     }
 
+    // Zone names are global. The system ID is ignored here and in both mutable lookups.
     // Retail: 0x0633c380
     IZone const* __cdecl GetZone(unsigned systemID, char const* nickname)
     {
-        // systemID is unused: the lookup is on the global zone map.
         (void)systemID;
         char const* name = nickname;
         unsigned nicknameID = CreateID(nickname);
@@ -1278,6 +1283,7 @@ namespace Universe
         return &found->second;
     }
 
+    // Walk one system's zones in file order, independently of the global system cursor.
     // Retail: 0x0633c4f0
     IZone const* __cdecl FirstZone(unsigned systemID)
     {
@@ -1289,10 +1295,10 @@ namespace Universe
         return found->second.GetZoneList().front().Zone;
     }
 
+    // Look up the current zone by ID in its system's list and return the following entry.
     // Retail: 0x0633c550
     IZone const* __cdecl NextZone(IZone const* current)
     {
-        // The entry is found by zone id, not by pointer.
         if (current == nullptr)
             return nullptr;
 

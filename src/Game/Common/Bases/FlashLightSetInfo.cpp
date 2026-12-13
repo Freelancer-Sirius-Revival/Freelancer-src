@@ -76,12 +76,14 @@ void FlashLightSetInfo::AddLightCsys(Csys const& lightFrame)
     ++m_Cursor;
 }
 
+// Discard the resolved lights but keep their definitions for the next Fixup.
 // Retail: 0x06274120
 void FlashLightSetInfo::Unfixup()
 {
     m_Cursor = 0;
 }
 
+// Resolve each light in world space, then copy the set or interpolate the line.
 // Retail: 0x06273db0
 void FlashLightSetInfo::Fixup(long instance, CHardpointSummary const* hpSum, RoomData const* room)
 {

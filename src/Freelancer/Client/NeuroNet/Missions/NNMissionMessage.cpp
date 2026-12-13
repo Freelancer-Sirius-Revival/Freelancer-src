@@ -35,7 +35,6 @@
 #include "Common/GoodList.h"
 #include "Common/IObjInspectImpl.h"
 #include "Common/DecompExtended.h"
-#include "Server/Pub.h"
 #include "Server/IServer.h"
 #include "Resources/StringIDs.h"
 
@@ -99,6 +98,7 @@ CWinfactory<CNNMissionMessage> g_NNMissionMessageFactory("NeuroNetMissionMessage
 // ---------------------------------------------------------------------------------------------
 // The builders.
 
+// The notice shows the count of the first matching stack. The drop button checks eligibility later.
 // Retail: 0x0048a180
 void NNMissionMessageShowScanNotice(unsigned scannerID, unsigned goodID)
 {
@@ -135,6 +135,7 @@ void NNMissionMessageShowScanNotice(unsigned scannerID, unsigned goodID)
     WinFactoryCreate("NeuroNetMissionMessage", "NeuroNetMissionMessage", nullptr, nullptr);
 }
 
+// Replace the current message and close any open main panel before showing the new dialog.
 // Retail: 0x0048a380
 void NNMissionMessagePopUp(FmtStr const* title, FmtStr const* text, unsigned buttons)
 {
@@ -185,6 +186,7 @@ CNNMissionMessage::~CNNMissionMessage()
     }
 }
 
+// Only a mission pop-up can pause flight. Its destructor resumes a game paused here.
 // Retail: 0x0048a4c0
 bool CNNMissionMessage::Create(CWin3D* newParent, void* data)
 {
@@ -234,7 +236,7 @@ bool CNNMissionMessage::Create(CWin3D* newParent, void* data)
     // The answer buttons share one size; each caption sits below its button.
     Vector const answerExtents = {0.1f, 0.026f, 0.0f};
     float const captionHeight = 0.03f;
-    float const captionArg6 = 1.9f;
+    float const captionFontScale = 1.9f;
 
     if (m_Kind == KIND_POP_UP)
     {
@@ -251,7 +253,7 @@ bool CNNMissionMessage::Create(CWin3D* newParent, void* data)
                 IDS_TIP_MISSION_OFFER_ACCEPT, NO_COMMAND, WIRE_EDGE_DEFAULT);
             Vector const captionPosition = {-0.33f, -0.187f, 0.0f};
             CreateTextControl("MMYesText", BUTTON_TEXT_STYLE, &captionPosition, nullptr, 0.198f,
-                              captionHeight, captionArg6, IDS_YES, FONT_ALIGN_CENTER, NO_TOOL_TIP,
+                              captionHeight, captionFontScale, IDS_YES, FONT_ALIGN_CENTER, NO_TOOL_TIP,
                               TEXT_ANCHOR_TOP_LEFT);
         }
         if ((s_NNMissionMessageButtons & POP_UP_BUTTON_NO) != 0)
@@ -262,7 +264,7 @@ bool CNNMissionMessage::Create(CWin3D* newParent, void* data)
                 IDS_TIP_MISSION_OFFER_DECLINE, NO_COMMAND, WIRE_EDGE_DEFAULT);
             Vector const captionPosition = {-0.098f, -0.187f, 0.0f};
             CreateTextControl("MMNoText", BUTTON_TEXT_STYLE, &captionPosition, nullptr, 0.198f,
-                              captionHeight, captionArg6, IDS_NO, FONT_ALIGN_CENTER, NO_TOOL_TIP,
+                              captionHeight, captionFontScale, IDS_NO, FONT_ALIGN_CENTER, NO_TOOL_TIP,
                               TEXT_ANCHOR_TOP_LEFT);
         }
         if ((s_NNMissionMessageButtons & POP_UP_BUTTON_LATER) != 0)
@@ -273,7 +275,7 @@ bool CNNMissionMessage::Create(CWin3D* newParent, void* data)
                 IDS_TIP_MISSION_OFFER_POSTPONE, NO_COMMAND, WIRE_EDGE_DEFAULT);
             Vector const captionPosition = {0.132f, -0.187f, 0.0f};
             CreateTextControl("MMLaterText", BUTTON_TEXT_STYLE, &captionPosition, nullptr, 0.198f,
-                              captionHeight, captionArg6, IDS_LATER, FONT_ALIGN_CENTER, NO_TOOL_TIP,
+                              captionHeight, captionFontScale, IDS_LATER, FONT_ALIGN_CENTER, NO_TOOL_TIP,
                               TEXT_ANCHOR_TOP_LEFT);
         }
         // Ok comes with the close box after all.
@@ -288,7 +290,7 @@ bool CNNMissionMessage::Create(CWin3D* newParent, void* data)
                                                  NO_COMMAND, WIRE_EDGE_DEFAULT);
             Vector const captionPosition = {-0.109f, -0.187f, 0.0f};
             CreateTextControl("MMOkText", BUTTON_TEXT_STYLE, &captionPosition, nullptr, 0.195f,
-                              captionHeight, captionArg6, IDS_OK, FONT_ALIGN_CENTER, NO_TOOL_TIP,
+                              captionHeight, captionFontScale, IDS_OK, FONT_ALIGN_CENTER, NO_TOOL_TIP,
                               TEXT_ANCHOR_TOP_LEFT);
         }
     }
@@ -303,17 +305,17 @@ bool CNNMissionMessage::Create(CWin3D* newParent, void* data)
         Vector const dropTextPosition = {-0.313f, -0.187f, 0.0f};
         m_DropCargoText = CreateTextControl(
             "DropCargoText", BUTTON_TEXT_STYLE, &dropTextPosition, nullptr, 0.26f, captionHeight,
-            captionArg6, IDS_DROP_CARGO, FONT_ALIGN_CENTER, NO_TOOL_TIP, TEXT_ANCHOR_TOP_LEFT);
+            captionFontScale, IDS_DROP_CARGO, FONT_ALIGN_CENTER, NO_TOOL_TIP, TEXT_ANCHOR_TOP_LEFT);
         Vector const cancelPosition = {0.18f, -0.209f, 0.0f};
         m_CancelButton = CreateWireButtonControl(
             WIRE_FLAGS_NONE, "DCCancelButton", SELECT_SOUND, &cancelPosition, &extents,
             IDS_TIP_DONT_DROP_REQUESTED_CARGO, NO_COMMAND, WIRE_EDGE_DEFAULT);
         Vector const cancelTextPosition = {0.05f, -0.187f, 0.0f};
         m_CancelText = CreateTextControl("DCCancelText", BUTTON_TEXT_STYLE, &cancelTextPosition,
-                                         nullptr, 0.26f, captionHeight, captionArg6, IDS_CANCEL,
+                                         nullptr, 0.26f, captionHeight, captionFontScale, IDS_CANCEL,
                                          FONT_ALIGN_CENTER, NO_TOOL_TIP, TEXT_ANCHOR_TOP_LEFT);
 
-        // A scanner that is still there and ship-class (CObject::CLASS_SIMPLE) gives its pilot
+        // A scanner that is still present and passes the CLASS_SIMPLE test gives its pilot
         // name as the title.
         CClientGameobj* const scanner = ClientObjDB_FindObject(s_NNMissionMessageScanner, 0);
         if (scanner != nullptr)
@@ -373,6 +375,7 @@ bool CNNMissionMessage::Create(CWin3D* newParent, void* data)
     return CWin3D::Create(m_Parent, data);
 }
 
+// An unpaused pop-up answers Later when displaced. Scan notices also expire on their own timer.
 // Retail: 0x0048adf0
 void CNNMissionMessage::Update()
 {
@@ -384,12 +387,12 @@ void CNNMissionMessage::Update()
         (NNMainButtonHasActivePanel() || CNavBar::HasServiceWindow()))
     {
         if (m_Kind == KIND_POP_UP)
-            g_Server->PopUpDialog(GetPlayerConnectionID(), 4);
+            g_Server->PopUpDialog(GetPlayerConnectionID(), POP_UP_BUTTON_LATER);
         CWin3D::DeleteTree(this);
         return;
     }
 
-    // The scan notice counts its s_ScanNoticeSeconds. A scanner that is gone, not ship-class, or
+    // The scan notice counts its s_ScanNoticeSeconds. A scanner that is gone, fails the class test, or
     // hostile (GetAttitudeClass == -1) sets the count to that time at once, so any running frame
     // time closes it.
     if (m_Kind != KIND_SCAN_NOTICE)
@@ -425,6 +428,7 @@ void CNNMissionMessage::Draw()
         CWinControl::Draw();
 }
 
+// Send the chosen pop-up reply or handle the scan request before deleting the window.
 // Retail: 0x0048af30
 intptr_t CNNMissionMessage::SetProperty(int msg, uintptr_t a, uintptr_t b)
 {
@@ -455,17 +459,17 @@ intptr_t CNNMissionMessage::SetProperty(int msg, uintptr_t a, uintptr_t b)
     }
     else if (clicked == m_YesButton)
     {
-        g_Server->PopUpDialog(GetPlayerConnectionID(), 1);
+        g_Server->PopUpDialog(GetPlayerConnectionID(), POP_UP_BUTTON_YES);
         g_NNScreenUp = false;
     }
     else if (clicked == m_NoButton)
     {
-        g_Server->PopUpDialog(GetPlayerConnectionID(), 2);
+        g_Server->PopUpDialog(GetPlayerConnectionID(), POP_UP_BUTTON_NO);
         g_NNScreenUp = false;
     }
     else if (clicked == m_LaterButton)
     {
-        g_Server->PopUpDialog(GetPlayerConnectionID(), 4);
+        g_Server->PopUpDialog(GetPlayerConnectionID(), POP_UP_BUTTON_LATER);
         g_NNScreenUp = false;
     }
     else if (clicked == m_CloseButton || clicked == m_OkButton)
@@ -476,7 +480,7 @@ intptr_t CNNMissionMessage::SetProperty(int msg, uintptr_t a, uintptr_t b)
         g_NNScreenUp = false;
         if (currentKind == KIND_POP_UP)
         {
-            g_Server->PopUpDialog(GetPlayerConnectionID(), 8);
+            g_Server->PopUpDialog(GetPlayerConnectionID(), POP_UP_BUTTON_CLOSE);
             g_NNScreenUp = false;
         }
         else if (currentKind == 0 || currentKind == 5)

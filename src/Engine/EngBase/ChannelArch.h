@@ -14,10 +14,10 @@ struct CChannelArchetypeObject : IChannelArchetype
 {
 private:
     unsigned long m_FrameCount;
-    float m_SampleRate;
+    float m_SampleRate;      // Time between frames, negative for explicit timestamps.
     unsigned long m_Flags;
     unsigned char* m_Frames;
-    unsigned long m_Stride;
+    unsigned long m_Stride;  // Bytes per frame, including any timestamp.
     float m_Duration;
     unsigned long m_RefCount;
 

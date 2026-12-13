@@ -192,20 +192,20 @@ unsigned int CTRANode::GetDefaultMask() { return m_DefaultMask; }
 // Retail: 0x06332f50
 void CTRANode::SetDefaultMask(unsigned int inMask) { m_DefaultMask = inMask; }
 
+// The 3-argument constructor rather than a field copy: the clone's attributes are
+// re-masked.
 // Retail: 0x06328710
 CRDLNode* CTRANode::Clone() const
 {
-    // The 3-argument constructor rather than a field copy: the clone's attributes are
-    // re-masked.
     return new (std::nothrow) CTRANode(m_Attrs, m_Mask, m_DefaultMask);
 }
 
+// m_DefaultMask selects the bits inherited from the context's default attributes (the
+// attribute-stack top, or m_DefaultAttrs); m_Mask selects the bits this node applies at
+// all; bits outside m_Mask are left untouched in the context.
 // Retail: 0x063286c0
 void CTRANode::Execute(CTextRenderContext& ctx, bool)
 {
-    // m_DefaultMask selects the bits inherited from the context's default attributes (the
-    // attribute-stack top, or m_DefaultAttrs); m_Mask selects the bits this node applies at
-    // all; bits outside m_Mask are left untouched in the context.
     unsigned long currentSrc = ctx.GetDefaultAttributes().Packed;
     unsigned long merged = (m_Attrs.Packed & ~m_DefaultMask) | (currentSrc & m_DefaultMask);
     merged &= m_Mask;
@@ -307,11 +307,11 @@ void CTextNode::SetText(const wchar_t* inText, int len)
     m_Text.assign(inText, (std::wstring::size_type)len);
 }
 
+// len is taken as unsigned: a negative len fails the length check the same way
+// std::wstring::append throws length_error.
 // Retail: 0x06328c60
 void CTextNode::AppendText(const wchar_t* inText, int len)
 {
-    // len is taken as unsigned: a negative len fails the length check the same way
-    // std::wstring::append throws length_error.
     m_Text.append(inText, (std::wstring::size_type)len);
 }
 
@@ -352,6 +352,7 @@ void CTextNode::GetElementSize(int& outSize) const
     outSize = (int)m_Text.size();
 }
 
+// Measures the prefix before index. An index at or beyond the end gives zero.
 // Retail: 0x06328e80
 void CTextNode::GetElementPos(int index, CTextRenderContext& ctx, int& outPos) const
 {
@@ -376,7 +377,7 @@ namespace
     // Shared by CTextNode::SplitAtSize and CTextPtrNode::SplitAtSize. Unless splitFlags bit 0 is
     // set, the fit count is moved back to just after the last whitespace (the left part keeps
     // it); a run without whitespace fails the split rather than cutting the word. The only known
-    // caller (LayoutRichText) passes 0; other flag bits are not read.
+    // caller (LayoutRichText) passes 0 for word wrapping and 1 for a forced split.
     // Retail: 0x06328f20
     bool SplitTextAtSize(const wchar_t* text, int textLen,
                          const CTextRenderContext& ctx, int maxWidth,
@@ -460,6 +461,7 @@ CTextPtrNode::CTextPtrNode(const wchar_t* text, int len) : CRDLNode()
     m_TextLen = len;
 }
 
+// Borrows the text for the lifetime of this run and its clones.
 // Retail: 0x06329350
 void CTextPtrNode::SetText(const wchar_t* text, int len)
 {
@@ -483,11 +485,11 @@ int CTextPtrNode::GetTextLength() const
     return m_TextLen;
 }
 
+// The (text, len) constructor rather than the copy constructor: a negative length is
+// replaced by wcslen.
 // Retail: 0x06329470
 CRDLNode* CTextPtrNode::Clone() const
 {
-    // The (text, len) constructor rather than the copy constructor: a negative length is
-    // replaced by wcslen.
     return new (std::nothrow) CTextPtrNode(m_TextPtr, m_TextLen);
 }
 
@@ -527,6 +529,7 @@ void CTextPtrNode::GetElementPos(int index, CTextRenderContext& ctx, int& outPos
     }
 }
 
+// The split pieces own their text even though this node borrows it.
 // Retail: 0x06329440
 bool CTextPtrNode::SplitAtSize(const CTextRenderContext& ctx, int maxSize, unsigned int splitFlags,
                                CRDLNode*& outLeft, CRDLNode*& outRight) const
@@ -537,7 +540,7 @@ bool CTextPtrNode::SplitAtSize(const CTextRenderContext& ctx, int maxSize, unsig
 
 // --- CAttribStackNode ---
 
-// The operation starts as 3, which Execute ignores.
+// Execute ignores OP_NONE.
 // Retail: 0x063294b0
 CAttribStackNode::CAttribStackNode() : CRDLNode() { m_Operation = OP_NONE; }
 
@@ -645,6 +648,7 @@ CTextRenderContext::CTextImage const* CImageNode::GetImage() { return m_Img; }
 // Retail: 0x06309b30
 void CImageNode::SetImage(CTextRenderContext::CTextImage const* inImg) { m_Img = inImg; }
 
+// Places the full scaled image height above the baseline.
 // Retail: 0x06329640
 void CImageNode::GetVisualSize(const CTextRenderContext&, VisualSize& size) const
 {
@@ -740,11 +744,11 @@ CRDLNode* CPositionNode::Clone() const
     return newNode;
 }
 
+// The sums are formed in double so an int32 context position is added without float
+// rounding, as the x87 stack does; V is stored first.
 // Retail: 0x06329780
 void CPositionNode::Execute(CTextRenderContext& ctx, bool)
 {
-    // The sums are formed in double so an int32 context position is added without float
-    // rounding, as the x87 stack does; V is stored first.
     double h = m_PosH;
     if (m_RelH)
         h += (double)ctx.GetPosH();
@@ -755,6 +759,7 @@ void CPositionNode::Execute(CTextRenderContext& ctx, bool)
     ctx.SetPosH((int)h);
 }
 
+// Only relative moves contribute to the measured width and height.
 // Retail: 0x063297c0
 void CPositionNode::GetVisualSize(const CTextRenderContext&, VisualSize& size) const
 {
@@ -790,10 +795,10 @@ void CParagraphNode::Execute(CTextRenderContext&, bool)
     // Does nothing.
 }
 
+// A line break measures as an empty run one text line tall.
 // Retail: 0x06329880
 void CParagraphNode::GetVisualSize(const CTextRenderContext& ctx, VisualSize& size) const
 {
-    // A line break measures as an empty run one text line tall.
     size.Width = 0;
     size.Height = ctx.GetCellHeight();
     ctx.GetFontMetrics(size.Ascent, size.Descent);
@@ -999,6 +1004,7 @@ const RenderDisplayList& CRDLRefNode::GetList()
     return m_List;
 }
 
+// Forwards the update to each node in the referenced list.
 // Retail: 0x06329b70
 void CRDLRefNode::Update(float dt)
 {
@@ -1041,6 +1047,7 @@ void CRDLRefNode::GetElementSize(int& outSize) const
     outSize = accum;
 }
 
+// Keeps only the horizontal position, truncated to an integer.
 // Retail: 0x06329bf0
 void CRDLRefNode::GetElementPos(int index, CTextRenderContext& ctx, int& outPos) const
 {

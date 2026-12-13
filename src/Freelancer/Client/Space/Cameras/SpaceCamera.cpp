@@ -161,6 +161,7 @@ void CSpaceCamera::SetHalfFovX(float halfFovXDeg)
     RebuildPlaneY(tanYStored);
 }
 
+// The input is a vertical half-angle in degrees. Both scales use unrounded tangents.
 // Retail: 0x0040fa10
 void CSpaceCamera::SetFovY(float fovYDeg)
 {
@@ -183,6 +184,7 @@ void CSpaceCamera::SetNearFar(float zNear, float zFar)
     ZFar = zFar;
 }
 
+// Rebuild the projection from inclusive pixel bounds while keeping the stored horizontal angle.
 // Retail: 0x0040fd60
 bool CSpaceCamera::SetViewport(const int* viewRect4)
 {
@@ -278,6 +280,7 @@ bool SpaceCameraIsHardCut(const float* oldOrientation, const float* newOrientati
     return hadNoPreviousCamera;
 }
 
+// Save the old orientation for cut detection before detaching the sound listener.
 // Retail: 0x00549bc0
 void CSpaceApp::InstallCamera(CGameCamera* newCam, bool force)
 {
@@ -316,7 +319,7 @@ void CSpaceApp::InstallCamera(CGameCamera* newCam, bool force)
         view[2] = client.right - 1;
         view[3] = client.bottom - 1;
 
-        // Attach(); the result is not read.
+        // Attach to the player before activating the viewport.
         newCam->Attach(GetPlayerObjRW());
 
         // Activate() with that rect when both extents are positive (signed), else with the
@@ -368,6 +371,7 @@ bool CSpaceApp::LoadCockpitCameras(const char* cockpitINIPath)
     return ok;
 }
 
+// Script mode forces reactivation even if the script camera is already active.
 // Retail: 0x00549e70
 CGameCamera* CSpaceApp::SwitchCameraMode(const char* modeName, IObjRW* attachTarget)
 {
@@ -477,8 +481,7 @@ CGameCamera* CSpaceApp::SwitchCameraMode(const char* modeName, IObjRW* attachTar
 
     if (attachTarget != nullptr)
     {
-        // The SELECTED camera's Attach(). Every camera CSpaceApp::CameraForSlot hands out is a
-        // CGameCamera. The result is discarded.
+        // An explicit target overrides the default player attachment.
         cam->Attach(attachTarget);
     }
 
@@ -511,6 +514,7 @@ bool CSpaceApp::IsCameraControllerReady()
     return g_SpaceApp.m_CameraReady != 0;
 }
 
+// A filter consumes a command by clearing its id. A handler consumes it by returning nonzero.
 // Retail: 0x0054bcb0
 bool SpaceSendCommand(SpaceCommand* command)
 {
@@ -615,6 +619,7 @@ bool CSpaceApp::IsDockingCameraCurrent()
     return GetClientSoundListenerObject() == static_cast<ICamera*>(&g_SpaceApp.m_Docking);
 }
 
+// Request or release invincibility for the player ship through the local server.
 void NotifyCinematicView(bool active)
 {
     IObjRW* const ship = GetPlayerObjRW();
@@ -756,6 +761,7 @@ double DACOM_API CSpaceCamera::GetYScaleOverNear()
     return (double)YScale / ZNear;
 }
 
+// Reject points closer than the near plane without writing any output coordinates.
 // Retail: 0x0040ff50
 int DACOM_API CSpaceCamera::Project(float* outX, float* outY, float* outZ, const Vector* world)
 {
@@ -776,6 +782,7 @@ int DACOM_API CSpaceCamera::Project(float* outX, float* outY, float* outZ, const
     return 1;
 }
 
+// Return the world-space direction scaled to reach the near plane.
 // Retail: 0x0040f520
 void DACOM_API CSpaceCamera::Unproject(Vector* outDir, float screenX, float screenY)
 {
@@ -793,6 +800,7 @@ void DACOM_API CSpaceCamera::Unproject(Vector* outDir, float screenX, float scre
     outDir->z = dir.z;
 }
 
+// Test a camera-space sphere against all six frustum planes.
 // Retail: 0x0040ffe0
 int DACOM_API CSpaceCamera::ClassifySphere(const Vector* center, float radius)
 {
@@ -837,10 +845,10 @@ int DACOM_API CSpaceCamera::ClassifySphere(const Vector* center, float radius)
     return result;
 }
 
+// Cache the inverse world transform until the camera moves or turns.
 // Retail: 0x0040f390
 const Transform* DACOM_API CSpaceCamera::GetViewTransform()
 {
-    // Lazily rebuilds the cached view transform {transpose(World), -R^T * p}.
     if (ViewDirty == 0)
         return &ViewXform;
 
@@ -848,11 +856,14 @@ const Transform* DACOM_API CSpaceCamera::GetViewTransform()
     MathEngineCached(s_CameraMathEngine)->TransposeTransform(out, this->WorldXform.rotation,
                                                              this->WorldXform.translation);
 
-    const float* r = &this->WorldXform.rotation.e[0][0];
-    float* v = &this->ViewXform.rotation.e[0][0];
-    v[0] = r[0]; v[1] = r[3]; v[2] = r[6];
-    v[3] = r[1]; v[4] = r[4]; v[5] = r[7];
-    v[6] = r[2]; v[7] = r[5]; v[8] = r[8];
+    const Matrix& world = WorldXform.rotation;
+    Matrix& view = ViewXform.rotation;
+    for (int row = 0; row < 3; ++row)
+    {
+        view.e[row][0] = world.e[0][row];
+        view.e[row][1] = world.e[1][row];
+        view.e[row][2] = world.e[2][row];
+    }
     this->ViewXform.translation.x = -out.x;
     this->ViewXform.translation.y = -out.y;
     this->ViewXform.translation.z = -out.z;
@@ -871,9 +882,7 @@ int DACOM_API CSpaceCamera::ProjectVec(Vector* outXYZ, const Vector* world)
 // Retail: 0x0040f5d0
 void CSpaceCamera::GetVelocity(Vector* out)
 {
-    out->x = 0.0f;
-    out->y = 0.0f;
-    out->z = 0.0f;
+    *out = {0.0f, 0.0f, 0.0f};
 }
 
 // The base SetProperty ("fovx" / "fovy" / "znear" / "zfar"; nonzero when the key was one of

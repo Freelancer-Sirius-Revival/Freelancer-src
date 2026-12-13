@@ -101,8 +101,8 @@ SERVER_API void __cdecl GetCostumeByID(int id, Costume& outCostume) {
 // A hit returns the record's ID. No null tests.
 // Retail: 0x06d17e90
 SERVER_API int __cdecl GetBodyPart(const char* name, int typeID) {
-    Bodypart const* bp = GetCostumeDescriptions()->FindBodypart(typeID, name);
-    if (bp) return (int)bp->ID;
+    Bodypart const* bodyPart = GetCostumeDescriptions()->FindBodypart(typeID, name);
+    if (bodyPart) return (int)bodyPart->ID;
     g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Cannot find bodypart %s\n",
           "E:\\FL\\Scratch\\Source\\Server\\gf\\pubGF.cpp", 0x78, name);
     return 0;
@@ -111,8 +111,8 @@ SERVER_API int __cdecl GetBodyPart(const char* name, int typeID) {
 // As GetBodyPart over FindAccessory.
 // Retail: 0x06d17ee0
 SERVER_API int __cdecl GetAccessory(const char* name) {
-    Accessory const* acc = GetCostumeDescriptions()->FindAccessory(name);
-    if (acc) return (int)acc->ID;
+    Accessory const* accessory = GetCostumeDescriptions()->FindAccessory(name);
+    if (accessory) return (int)accessory->ID;
     g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Cannot find accessory %s\n",
           "E:\\FL\\Scratch\\Source\\Server\\gf\\pubGF.cpp", 0x87, name);
     return 0;
@@ -128,7 +128,7 @@ SERVER_API unsigned int __cdecl CharacterCreate(const CharacterDescription& desc
     return (unsigned int)GetBaseDB()->CreateCharacter(props, description.Filter);
 }
 
-// No null test of the pointer.
+// Clears the caller's character handle to zero after removal.
 // Retail: 0x06d17fb0
 SERVER_API void __cdecl CharacterDestroy(unsigned int* handle) {
     if ((*handle & FLIDMaker::ID_VALUE_MASK) != 0) {
@@ -182,15 +182,15 @@ SERVER_API int __cdecl GetNumCharacterPlacements(unsigned int locationID) {
     return (int)room->CharacterPlacements.size();
 }
 
-// Only the placement's name pointer is null-tested; `name` goes straight to stricmp.
+// An unknown room leaves outIndex untouched. A missing placement sets it to -1 and returns -3.
 // Retail: 0x06d18100
 SERVER_API int __cdecl GetCharacterPlacementByName(unsigned int locationID, const char* name, int& outIndex) {
     RoomEntry* entry = GetBaseDB()->FindLocation(locationID);
     if (!entry) return PUB_RESULT_NOT_FOUND;
     RoomData* room = entry->Data;
     for (unsigned int i = 0; i < room->CharacterPlacements.size(); i++) {
-        CharPlaceInfo* cp = room->CharacterPlacements[i];
-        if (cp->Name && _stricmp(cp->Name, name) == 0) {
+        CharPlaceInfo* placement = room->CharacterPlacements[i];
+        if (placement->Name && _stricmp(placement->Name, name) == 0) {
             outIndex = (int)i;
             return 0;
         }
@@ -259,6 +259,7 @@ SERVER_API void __cdecl EnumerateCharacterPlacementINI(unsigned int locationID,
     room->EnumerateCharacterPlacementINI(callback, context);
 }
 
+// Returns the first visible character's key, or zero when none occupies the placement.
 // Retail: 0x06d18280
 SERVER_API unsigned int __cdecl GetCharacterOnPlacement(unsigned int locationID, unsigned int filterID, int placementIndex) {
     RoomEntry* room = GetBaseDB()->FindLocation(locationID);
@@ -272,9 +273,9 @@ SERVER_API bool __cdecl GetCharacterPlacementProperties(unsigned int locationID,
     RoomEntry* entry = GetBaseDB()->FindLocation(locationID);
     if (!entry) return false;
     RoomData* room = entry->Data;
-    CharPlaceInfo* cp = room->CharacterPlacements[index];
-    if (!cp->Name) return false;
-    outProps->ExtractFromName(cp->Name);
+    CharPlaceInfo* placement = room->CharacterPlacements[index];
+    if (!placement->Name) return false;
+    outProps->ExtractFromName(placement->Name);
     return outProps->Valid != 0;
 }
 
@@ -302,9 +303,10 @@ SERVER_API void __cdecl MissionVendorOfferDestroy(unsigned long* handle) {
     }
 }
 
+// Counts offers visible to the session. A zero filter includes every offer.
 // Retail: 0x06d183c0
-SERVER_API int __cdecl GetMissionVendorOfferCount(unsigned int baseID, unsigned int vendorType) {
-    return GetBaseDB()->CountMissionVendors(baseID, vendorType);
+SERVER_API int __cdecl GetMissionVendorOfferCount(unsigned int baseID, unsigned int sessionFilter) {
+    return GetBaseDB()->CountMissionVendors(baseID, sessionFilter);
 }
 
 // Forwards unconditionally.

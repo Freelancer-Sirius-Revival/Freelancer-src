@@ -46,7 +46,7 @@ float Behavior_GetAngularDistanceTravelled(IObjInspect const* obj, float from, f
 // No null check (all callers check first). Returns the larger of iface->GetPhysicalRadius
 // (preset to 1.0f) and GetAtmosphereRange (preset to 0.0f); the radius on a tie or an
 // unordered compare.
-float Behavior_GetIfaceMaxScalarAttribute(IObjInspect const* iface);
+float Behavior_GetObjectExtent(IObjInspect const* iface);
 
 // IObjInspect::GetTimeToAccelerate; the parameters are named after CShip's implementation.
 // fromSpeed and toSpeed are clamped to >= 0.0 (NaN is kept); if fromSpeed and throttle are
@@ -62,9 +62,8 @@ float Behavior_GetTimeToAccelerate(IObjInspect const* obj, float throttle, float
 float Behavior_GetDistanceTravelled(IObjInspect const* obj, float throttle, float fromSpeed, float time,
                                     ThrustEquipType type);
 
-// Chains Behavior_GetSpeed with the Behavior_GetTimeToAccelerate /
-// Behavior_GetDistanceTravelled pair, all at throttle 1.0.
-float Behavior_QueryChainedRadiusEffect(IObjInspect const* obj, float radius, int selector);
+// Distance at full throttle from fromSpeed to one unit below the full-throttle speed.
+float Behavior_GetAccelerationDistance(IObjInspect const* obj, float fromSpeed, int thrustType);
 
 // Null-guards obj, returns 0.0f if speed < 0.001f; otherwise
 // GetDistanceTravelled(0.0f, speed, 1000.0f, engine): the distance the ship coasts from speed

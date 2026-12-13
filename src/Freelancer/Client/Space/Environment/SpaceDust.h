@@ -1,6 +1,5 @@
-// Space dust: three ParticleEffects follow the camera, the system's own dust ([Dust] spacedust=
-// of the system ini) and, while the camera sits in a PROP_DUST_ZONE zone, that zone's dust, with
-// the previous zone's dust fading out. All state is file-level.
+// Space dust follows a point ahead of the camera. The system's [Dust] effect runs alongside
+// the current zone's dust and the previous zone's fading effect.
 //
 // Retail: freelancer.exe, Client\Space\SpaceDust.cpp.
 

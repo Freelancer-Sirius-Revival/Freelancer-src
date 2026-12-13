@@ -1,9 +1,8 @@
 // RtcSlider, the performance slider: loads named settings from an ini file and says which are
 // enabled at the current slider value, and gives the frame-rate cap.
 //
-// A setting is enabled when the slider is above (or below) its threshold. GetFpsCap picks 20,
-// 30 or 200 frames per second from the fps_20_cap and fps_30_cap settings. The declarations are
-// in NewCharDB.h.
+// GetFpsCap checks fps_20_cap before fps_30_cap and falls back to [Graphics] max_fps.
+// The declarations are in RTCSlider.h.
 //
 // Retail: Common.dll, Common\RtcSlider.cpp.
 
@@ -81,8 +80,7 @@ namespace
     }
 } // namespace
 
-// The original export only forwards the path to the slider object's loader, whose body is
-// written out here.
+// Adds thresholds from [RtcSlider]. A setting loaded earlier keeps its first threshold.
 // Retail: 0x0627a5b0
 void __cdecl RtcSlider::Load(char const* path)
 {

@@ -180,19 +180,20 @@ CNNMainButton::~CNNMainButton()
     }
 }
 
+// Pair each fixed icon with a moving copy and set the endpoints for each panel.
 // Retail: 0x0045b8f0
 bool CNNMainButton::Create(CWin3D* newParent, void* data)
 {
     // (0.403, 0.366, -1) in single player, (0.362, 0.366, -1) otherwise.
-    Vector const zero = {0.0f, 0.0f, 0.0f};
-    Vector const zero338 = {0.0f, 0.0f, 0.0f};
+    Vector const halfExtents = {0.0f, 0.0f, 0.0f};
+    Vector const startYpr = {0.0f, 0.0f, 0.0f};
     if (SinglePlayer())
     {
         Vector const position = {0.403f, 0.366f,
                                  -1.0f};
         m_Background = CreateStaticControl(STATIC_FLAG_NO_WIRE_RENDER | STATIC_FLAG_NO_CLEAR_RENDER,
                                            "NNBackground", "Interface\\HUD\\HUD_nnbox5.cmp",
-                                           &position, nullptr, &zero, &zero338);
+                                           &position, nullptr, &halfExtents, &startYpr);
     }
     else
     {
@@ -200,7 +201,7 @@ bool CNNMainButton::Create(CWin3D* newParent, void* data)
                                  -1.0f};
         m_Background = CreateStaticControl(STATIC_FLAG_NO_WIRE_RENDER | STATIC_FLAG_NO_CLEAR_RENDER,
                                            "NNBackground", "Interface\\HUD\\HUD_nnbox7.cmp",
-                                           &position, nullptr, &zero, &zero338);
+                                           &position, nullptr, &halfExtents, &startYpr);
     }
 
     // The five common pairs: y 0.459, z -1.25, half size 0.018.
@@ -301,6 +302,7 @@ bool CNNMainButton::Create(CWin3D* newParent, void* data)
     return CWin3D::Create(newParent, data);
 }
 
+// Advance both animations before retrying inventory commands deferred by the dealer.
 // Retail: 0x0045c8c0
 void CNNMainButton::Update()
 {
@@ -345,6 +347,7 @@ void CNNMainButton::Update()
     }
 }
 
+// Draw the panel in place of its moving icon once the opening slide ends.
 // Retail: 0x0045ca00
 void CNNMainButton::Draw()
 {
@@ -400,6 +403,7 @@ intptr_t CNNMainButton::SetProperty(int msg, uintptr_t a, uintptr_t b)
     return CWinControl::SetProperty(msg, a, b);
 }
 
+// Toggle panels from HUD commands. The mission log can also open while docked.
 // Retail: 0x0045cae0
 bool CNNMainButton::OnEvent(unsigned msgID)
 {
@@ -480,6 +484,7 @@ bool CNNMainButton::OnEvent(unsigned msgID)
     }
 }
 
+// After a slide, expand the new panel or start the next queued opening.
 // Retail: 0x0045d5a0
 void CNNMainButton::OnMoveFinished()
 {
@@ -524,6 +529,7 @@ void CNNMainButton::OnMoveFinished()
     }
 }
 
+// Expansion attaches the panel to its button. Collapse sends the button home.
 // Retail: 0x0045d210
 void CNNMainButton::OnScaleFinished()
 {
@@ -589,7 +595,7 @@ void CNNMainButton::OnScaleFinished()
         CWin3D::Reparent(window, m_OpenButton);
     }
     m_SavedToolTipIDs = m_OpenButton->GetToolTipIDs();
-    m_OpenButton->SetToolTipIDs(0);
+    m_OpenButton->SetToolTipIDs(NO_TOOL_TIP);
     if (window == nullptr)
     {
         return;
@@ -616,6 +622,7 @@ CWinControl* CNNMainButton::GetPanelButton(int panelID) const
     return m_Buttons[NNPanelSlot(panelID)];
 }
 
+// Cancel any trade before switching panels. The new button waits for the old one to return.
 // Retail: 0x0045ccf0
 void CNNMainButton::OpenPanel(CWinControl* button, int panelID)
 {
@@ -690,6 +697,7 @@ void CNNMainButton::ResetPanel()
     CButtonMover::Finish();
 }
 
+// Hide the panel first so only the background shrinks during the closing animation.
 // Retail: 0x0045cf60
 void CNNMainButton::ClosePanel()
 {
@@ -746,21 +754,21 @@ void CNNMainButton::MakeScaledBackground(float scale)
     // The info card at (0, -0.086, -1.288), or the slot's mesh at its m_BackgroundPosition.
     NNPanelIndex const slot = NNPanelSlot(m_OpenPanelID);
     Vector const halfExtents = {0.0f, 0.0f, 0.0f};
-    Vector const zero338 = {0.0f, 0.0f, 0.0f};
+    Vector const startYpr = {0.0f, 0.0f, 0.0f};
     if (m_InfoCardLayout != 0)
     {
         Vector const position = {0.0f, -0.086f, -1.288f};
         m_ScaledBackground = CreateStaticControl(
             STATIC_FLAG_NO_WIRE_RENDER | STATIC_FLAG_NO_CLEAR_RENDER, "ScaledBackground",
             "Interface\\NeuroNet\\Inventory\\INV_biginforcard_center.cmp", &position, nullptr,
-            &halfExtents, &zero338);
+            &halfExtents, &startYpr);
     }
     else
     {
         m_ScaledBackground = CreateStaticControl(
             STATIC_FLAG_NO_WIRE_RENDER | STATIC_FLAG_NO_CLEAR_RENDER, "ScaledBackground",
             SCALED_BACKGROUND_MESHES[slot], &m_BackgroundPosition[slot], nullptr, &halfExtents,
-            &zero338);
+            &startYpr);
     }
 
     // The rotation becomes identity scaled by scale, the translation is kept. No null or -1
@@ -790,6 +798,7 @@ void CNNMainButton::SetGroupButtonAlert(bool alert)
     m_GroupRoot->SetProperty(WIN_PROP_COLOUR, reinterpret_cast<uintptr_t>(&g_NNPaletteRed), flag);
 }
 
+// Swap both icons, restoring the saved transform after each mesh loads.
 // Retail: 0x0045da50
 void CNNMainButton::SetGroupButtonMesh(int mode)
 {

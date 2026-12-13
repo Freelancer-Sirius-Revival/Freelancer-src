@@ -70,8 +70,8 @@ bool CDPClientProxy::Send(void* data, unsigned long size)
 // message that does not fit sends the batch first, a message larger than a whole batch goes out
 // on its own. A block goes out deflated when that is not larger, raw otherwise; nothing on the
 // wire tells them apart, the client tries to inflate every block (CDPClient::DispatchMsgs).
-// Every SendTo result is stored in m_Connected, and nothing sets it back: after one failed send
-// the proxy sends nothing more, SendMsgs returns false and Send keeps queueing.
+// The last SendTo result for a block becomes m_Connected. After a failed block,
+// later calls to Send keep queueing messages but SendMsgs returns false.
 // Retail: 0x065c3730
 bool CDPClientProxy::SendMsgs()
 {
@@ -237,6 +237,7 @@ void CDPClientProxy::UpdateQueueHistory()
     m_LinkSaturation = (double)(sum / 3) * 0.0005;
 }
 
+// Count messages still in this proxy and those already queued in DirectPlay.
 // Retail: 0x065c3b80
 unsigned int CDPClientProxy::GetSendQSize()
 {

@@ -30,7 +30,7 @@ public:
     {
     public:
         CRowData()
-            : ChatChannel(CHAT_ID_CHANNEL1)
+            : ChatChannel(CHAT_ID_SYSTEM)
         {
         }
 

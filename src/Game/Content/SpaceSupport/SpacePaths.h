@@ -3,8 +3,8 @@
 //
 // Used by the guides, the mission NN path and the random missions. The NN path builder
 // (BuildNNPath) plans a trip through a system over its trade lanes: each lane is a leg of kind
-// NN_PATH_LEG_TRADE_LANE between its two end rings, the free flight before / after the lanes a
-// leg of kind NN_PATH_LEG_FLIGHT. The legs are NNPathLeg (MissionNNPath.h).
+// NN_PATH_LEG_TRADE_LANE. The cost includes the approach to the first ring, but only the
+// final flight gets an NN_PATH_LEG_FLIGHT leg. See NNPathLeg in MissionNNPath.h.
 //
 // Retail: Content.dll.
 
@@ -34,8 +34,11 @@ bool __cdecl IsSegmentClear(Vector const* from, Vector const* to, CSystemInfo* s
 bool __cdecl FindObstacleCenter(unsigned int systemID, Vector center, float range,
                                 Vector* outCenter);
 
-// 16 points around center in the xz plane, at the angles i * pi / 8, each at its own random
-// distance minRange + rand() / 32768 * (maxRange - minRange).
+// CWanderGuide wraps point indices with a mask, so the count must be a power of two.
+int const WANDER_POINT_COUNT = 16;
+
+// Fill the ring in the xz plane. Each point has a random distance and a direction spaced
+// at pi / 8 by default, or a random direction with [Wander] random_directions.
 void __cdecl PickPointsAround(Vector const* center, float const* minRange, float maxRange,
                               Vector* outPoints);
 
@@ -55,9 +58,8 @@ bool __cdecl IsBaseOfAffiliation(int const* reputation, unsigned int const* base
 double __cdecl FastLength(double lengthSquared);
 
 // Plan from -> to through system's trade lanes into legs (which the caller passes empty or
-// cleared). flags (callers pass 0x19) and unused7 (0 or 1) are not read; *range: a trip
-// shorter than it needs no path (false). Returns false when no path is needed, true otherwise
-// (legs then ends with the NN_PATH_LEG_FLIGHT leg to to).
+// cleared). The planner ignores flags and unused7. It returns false for a direct flight
+// already within range. A successful path ends with a flight to the destination.
 bool __cdecl BuildNNPath(CSystemInfo* system, Vector const* from, Vector const* to,
                          std::list<NNPathLeg>* legs, int flags, float const* range,
                          int unused7);

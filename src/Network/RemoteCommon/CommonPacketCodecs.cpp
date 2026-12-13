@@ -22,6 +22,7 @@ CPlayerTradePacket::CPlayerTradePacket()
     : CDAPacket(FLPACKET_COMMON_PLAYER_TRADE), Action(0), Reason(0), TargetPlayer(0), Money(0),
       Accepted(0), EquipArchID(0xffffffff), EquipCount(0), EquipHealth(0.0f) {}
 
+// The action and direction determine whether the target contributes to the reported length.
 // Retail: 0x06bfff80
 unsigned int CPlayerTradePacket::Encode(unsigned char** bufferHolder,
     unsigned int capacity, unsigned int* outLength) {
@@ -76,6 +77,7 @@ unsigned int CPlayerTradePacket::Encode(unsigned char** bufferHolder,
     return stream.FinishEncodeSuccess(outLength);
 }
 
+// An acceptance updates the flag but leaves the target field unchanged.
 unsigned int CPlayerTradePacket::Decode(const unsigned char* buffer,
     unsigned int size, unsigned int* outLength) {
     RPCWireStream stream(*this, const_cast<unsigned char*>(buffer), size);
@@ -243,6 +245,7 @@ void CCommonBufferPacketBase::CopyData(const void* inData, unsigned int size) {
     OwnsData = true;
 }
 
+// Always copy the bytes. Allocate only when the caller has supplied no destination.
 void CCommonBufferPacketBase::CopyDataIfNull(const void* inData, unsigned int size) {
     if (Data == nullptr) {
         Data = static_cast<unsigned char*>(::operator new(size, std::nothrow));
@@ -354,6 +357,7 @@ bool RPCFirePutComponent(RPCWireStream& stream, const float& value,
     return stream.PutFloat(value);
 }
 
+// For each packed width the caller specifies whether to advance the pointer before storing the float.
 bool RPCFireGetComponent(RPCWireStream& stream, float& value,
     unsigned char flags, unsigned char smallBit, unsigned char mediumBit,
     bool smallCommitBefore, bool mediumCommitBefore) {
@@ -386,6 +390,7 @@ bool RPCFireGetComponent(RPCWireStream& stream, float& value,
 }
 } // namespace
 
+// Position keeps its float bits. Orientation and throttle each use one signed byte per component.
 // Retail: 0x06bfc0f0
 unsigned int CUpdateObjectPacket::Encode(unsigned char** bufferHolder,
     unsigned int capacity, unsigned int* outLength) {
@@ -447,6 +452,7 @@ unsigned int CUpdateObjectPacket::Decode(const unsigned char* buffer,
     return stream.Finish(outLength, false);
 }
 
+// Read the title and text by their separate lengths, even though the encoder uses the title length twice.
 unsigned int CPopUpDialogPacket::Decode(const unsigned char* buffer,
     unsigned int size, unsigned int* outLength) {
     RPCWireStream stream(*this, const_cast<unsigned char*>(buffer), size);
@@ -462,6 +468,7 @@ CFireWeaponPacket::CFireWeaponPacket() : CDAPacket(FLPACKET_COMMON_FIREWEAPON), 
     m_TargetPos = {FLT_MAX, FLT_MAX, FLT_MAX};
 }
 
+// Single player sends the target as three floats. Multiplayer chooses a width per component.
 // Retail: 0x06bfc670
 unsigned int CFireWeaponPacket::Encode(unsigned char** bufferHolder,
     unsigned int capacity, unsigned int* outLength) {

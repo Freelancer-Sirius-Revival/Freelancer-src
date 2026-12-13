@@ -138,6 +138,7 @@ void SetpointProperties::Destroy()
     Clear();
 }
 
+// This sets the uppercase name token in NameBuffer. Segment holds a separate token.
 // The unbounded copy is the original's (a source longer than 15 characters runs into
 // Posture), kept as is. toupper through unsigned char gives the C-locale result MSVCRT gives
 // for the sign-extended char the original passes.
@@ -595,6 +596,7 @@ ExhaustNozzleInfo& ExhaustNozzleInfo::operator=(ExhaustNozzleInfo const& other)
     return *this;
 }
 
+// Leave the caller's transform untouched when there is no subobject.
 // Retail: 0x06295bf0
 bool ExhaustNozzleInfo::GetHardpointOffsetNS(Transform& out) const
 {

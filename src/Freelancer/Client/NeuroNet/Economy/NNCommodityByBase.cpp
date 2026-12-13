@@ -60,7 +60,7 @@ namespace
     char const COMMODITY_BY_BASE_MESH[] = "Interface\\NeuroNet\\Inventory\\CHAR_infowindow.cmp";
     char const COMMODITY_BY_BASE_CLOSE_MESH[] = "Interface\\NeuroNet\\Inventory\\x.3db";
 
-    // The column layout Create pushes as immediates: each column's x (shared by its title and
+    // The column layout in Create: each column's x (shared by its title and
     // its 13 line texts), the title row's y, and the texts' widths, height and font scale.
     float const CBB_PRICE_X = -0.39f;
     float const CBB_BUY_SELL_X = -0.272f;
@@ -79,7 +79,7 @@ namespace
     // The ids_name of the bases the lists leave out besides nameless ones ([Market]
     // hidden_base_name_ids), and how many the list holds.
     constexpr unsigned int MAX_HIDDEN_BASE_NAMES = 64;
-    int s_HiddenBaseNameIds[MAX_HIDDEN_BASE_NAMES] = {261159, 261166, 261160, 60225,  60223,
+    int s_HiddenBaseNameIDs[MAX_HIDDEN_BASE_NAMES] = {261159, 261166, 261160, 60225,  60223,
                                                        196842, 196690, 196764, 196765, 196799};
     unsigned int s_HiddenBaseNameCount = 10;
 
@@ -89,7 +89,7 @@ namespace
                            "A commodity's info card and trade route window list every visited "
                            "base with a market for it, with its price and whether it sells the "
                            "commodity; false leaves both lists empty."),
-        DecompExtended::IntList("Market", "hidden_base_name_ids", s_HiddenBaseNameIds,
+        DecompExtended::IntList("Market", "hidden_base_name_ids", s_HiddenBaseNameIDs,
                               &s_HiddenBaseNameCount,
                               "261159, 261166, 261160, 60225, 60223, 196842, 196690, 196764, "
                               "196765, 196799",
@@ -167,12 +167,13 @@ bool IsCommodityByBaseListedName(int ids)
         return false;
     for (unsigned int index = 0; index < s_HiddenBaseNameCount; ++index)
     {
-        if (ids == s_HiddenBaseNameIds[index])
+        if (ids == s_HiddenBaseNameIDs[index])
             return false;
     }
     return true;
 }
 
+// Rebuild the shared list for the report and the trade route window, keyed by space object ID.
 // Retail: 0x0046f6d0
 void BuildCommodityByBaseRows(unsigned archID)
 {
@@ -575,13 +576,13 @@ void CNNCommodityByBase::RefreshRows()
         controls.BuySell->SetProperty(TEXT_PROP_SET_IDS, sellsIDs, 0);
 
         controls.Base->SetProperty(
-            0x1d,
+            TEXT_PROP_SET_TEXT,
             reinterpret_cast<uintptr_t>(
                 CommodityByBaseName(g_CommodityByBaseBaseNames, data.SpaceObjectID)),
             0);
 
         controls.System->SetProperty(
-            0x1d,
+            TEXT_PROP_SET_TEXT,
             reinterpret_cast<uintptr_t>(
                 CommodityByBaseName(g_CommodityByBaseSystemNames, data.SpaceObjectID)),
             0);
@@ -600,6 +601,7 @@ void CNNCommodityByBase::RefreshRows()
     m_Scroll->SetProperty(SCROLL_PROP_SET_RANGE, 0, (uintptr_t)(extra + 2));
 }
 
+// A row click opens the base on the nav map. The close button returns to inventory instead.
 // Retail: 0x0046f550
 intptr_t CNNCommodityByBase::SetProperty(int msg, uintptr_t a, uintptr_t b)
 {
@@ -663,6 +665,7 @@ intptr_t CNNCommodityByBase::SetProperty(int msg, uintptr_t a, uintptr_t b)
     return 0;
 }
 
+// Close when another screen takes over. Otherwise highlight the sort column and pulse hovered rows.
 // Retail: 0x0046fd20
 void CNNCommodityByBase::Update()
 {

@@ -68,12 +68,14 @@ float CEThruster::GetPowerDraw() const
     return ThrusterArch()->PowerUsage;
 }
 
+// Reports the last physics step's result. Deactivation clears it.
 // Retail: 0x0629d2c0
 bool CEThruster::CouldThrust() const
 {
     return m_CouldThrust;
 }
 
+// Draw from the ship's thrust capacitor before applying the forward impulse.
 // Retail: 0x0629d2d0
 void CEThruster::do_simulation_controller(IVP_Event_Sim* eventSim, IVP_U_Vector<IVP_Core>* coreList)
 {

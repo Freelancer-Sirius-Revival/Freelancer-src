@@ -76,8 +76,7 @@ float __cdecl GetRmBonusLootDropChance()
     return g_RmBonusLootDropChance;
 }
 
-// Values of one [RMBonusLoot] section (the header is already read by the
-// caller).
+// Append one copy per distinct faction. The shared list for "all" has its own key.
 // Retail: 0x06f56160
 void __cdecl LoadRmBonusLootSection(INIReader* reader)
 {
@@ -174,8 +173,7 @@ void __cdecl LoadRmLootInfo(INIReader* reader)
     }
 }
 
-// Weighted pick among the "all" records and then the
-// faction's records whose difficulty range contains Difficulty.
+// Draw once from the combined list of matching entries, with the shared entries first.
 // Retail: 0x06f564d0
 RmBonusLootEntry const* __cdecl PickRmBonusLoot(unsigned int faction, float difficulty)
 {
@@ -382,8 +380,7 @@ void __cdecl LoadKillableSolars(INIReader* reader)
     }
 }
 
-// Random killable solar for (faction, solar type, zone mask, difficulty); the random
-// mission generator calls it.
+// Require every zone bit specified by a solar. A sole match needs no random draw.
 // Retail: 0x06f956c0
 RmKillableSolar* __cdecl PickKillableSolar(unsigned int faction, int solarType,
                                             unsigned int zoneTypeMask, float difficulty)
@@ -500,7 +497,7 @@ void __cdecl LoadVignetteCriticalLoot(INIReader* reader)
     }
 }
 
-// Random critical loot record for (faction, type); the random mission generator calls it.
+// Choose uniformly among matching records. A sole match needs no random draw.
 // Retail: 0x06f95cd0
 RmCriticalLoot* __cdecl PickCriticalLoot(unsigned int faction, unsigned int type)
 {

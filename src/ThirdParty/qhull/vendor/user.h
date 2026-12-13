@@ -8,6 +8,8 @@
 
    before reading any code, review qhull.h for data structure definitions and 
    the "qh" macro.
+
+   Modified by OpenAI Codex on 2026-12-13 to clarify comments for the IVP build.
 */
 
 #ifndef qhDEFuser
@@ -250,10 +252,7 @@
   >--------------------------------</a><a name="VERIFYdirect">-</a>
   
   qh_VERIFYdirect
-    with 'Tv' verify all points against all facets if op count is smaller
-
-  notes:
-    if greater, calls qh_check_bestdist() instead
+    unused here. The retail entry point skips the final point verification pass.
 */
 #define qh_VERIFYdirect 1000000 
 
@@ -505,7 +504,7 @@
     access global data with pointer or static structure
 
   qh_QHpointer  = 1     access globals via a pointer to allocated memory
-                        enables qh_saveqhull() and qh_restoreqhull()
+                        enables qh_save_qhull() and qh_restore_qhull()
 			costs about 8% in time and 2% in space
 
 		= 0     qh_qh and qh_qhstat are static data structures
@@ -637,12 +636,12 @@
   qh_DISToutside
     When is a point clearly outside of a facet?  
     Stops search in qh_findbestnew or qh_partitionall
-    qh_findbest uses qh.MINoutside since since it is only called if no merges.
+    qh_findbest tests qh.MINoutside directly.
      
   notes:
     'Qf' always searches for best facet
     if !qh.MERGING, same as qh.MINoutside. 
-    if qh_USEfindbestnew, increase value since neighboring facets may be ill-behaved
+    the original 3.1 macro increased the cutoff for qh_USEfindbestnew
       [Note: Zdelvertextot occurs normally with interior points]
             RBOX 1000 s Z1 G1e-13 t1001188774 | QHULL Tv
     When there is a sharp edge, need to move points to a
@@ -682,7 +681,7 @@
   
   qh_SEARCHdist
     When is a facet coplanar with the best facet?  
-    qh_findbesthorizon: all coplanar facets of the best facet need to be searched.
+    This macro is unused here. qh_findbest computes the search distance inline.
 
   See:
     qh_DISToutside -- when is a point clearly outside of a facet

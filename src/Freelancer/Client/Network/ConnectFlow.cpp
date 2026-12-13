@@ -22,6 +22,7 @@
 
 #include <list>
 
+// Clear the previous player state before starting the server. Failure closes the connection.
 // Retail: 0x005a8770
 bool ConnectToServer(char const* iniPath)
 {
@@ -54,6 +55,7 @@ bool ConnectToServer(char const* iniPath)
     return false;
 }
 
+// Single player retries once to create a missing account. A failed login closes the connection.
 // Retail: 0x005a8840
 bool LoginToServer()
 {

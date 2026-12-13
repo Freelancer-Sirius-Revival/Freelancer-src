@@ -46,6 +46,7 @@ IVP_U_Min_Hash::IVP_U_Min_Hash(uint32_t Size)
     counter = 0;
 }
 
+// Free the chain nodes once. The tournament tree only borrows their addresses.
 // Retail: 0x0634d260
 IVP_U_Min_Hash::~IVP_U_Min_Hash()
 {
@@ -142,6 +143,7 @@ void IVP_U_Min_Hash::remove_sort(IVP_U_Min_Hash_Elem* Removed, int32_t Pos)
     }
 }
 
+// Prepend a new entry even for a repeated pointer. A tie keeps the existing minimum.
 // Retail: 0x0634d3e0
 void IVP_U_Min_Hash::add(void* Elem, float Value)
 {
@@ -162,6 +164,7 @@ void IVP_U_Min_Hash::add(void* Elem, float Value)
         add_sort(New, static_cast<int32_t>(Index));
 }
 
+// Remove the first pointer match in the chain and repair the tree only if its leaf changed.
 // Retail: 0x0634d470
 void IVP_U_Min_Hash::remove(void* Elem)
 {
@@ -192,6 +195,7 @@ void IVP_U_Min_Hash::remove(void* Elem)
     --counter;
 }
 
+// Remove by pointer, skipping an empty tree or a null payload.
 // Retail: 0x0634d4f0
 void IVP_U_Min_Hash::remove_min()
 {

@@ -305,6 +305,7 @@ bool CNNRepair::Create(CWin3D* newParent, void* data)
     return CWin3D::Create(newParent, data);
 }
 
+// A click on the icon or text toggles the same selection as a click on the check box.
 // Retail: 0x004b3530
 intptr_t CNNRepair::SetProperty(int msg, uintptr_t a, uintptr_t b)
 {
@@ -419,6 +420,7 @@ intptr_t CNNRepair::SetProperty(int msg, uintptr_t a, uintptr_t b)
     }
 }
 
+// Rebuild the list in hull, collision group and equipment order, with every repair selected.
 // Retail: 0x004b39b0
 void CNNRepair::PopulateList()
 {
@@ -541,14 +543,14 @@ void CNNRepair::PopulateList()
         // A fraction of the market price, scaled by the damage and the count. Both prices are
         // widened as unsigned values; the cost is stored as float.
         unsigned const goodID = Arch2Good(desc.ArchID);
-        int const price1 = (int)ClientMarketGetPrice(market, goodID);
-        int const price2 = (int)(
-            (double)(uint32_t)price1 * (double)s_EquipmentRepairFraction);
-        float const costF = (float)(
-            (double)(uint32_t)price2 *
+        int const marketPrice = (int)ClientMarketGetPrice(market, goodID);
+        int const unitRepairCost = (int)(
+            (double)(uint32_t)marketPrice * (double)s_EquipmentRepairFraction);
+        float const stackRepairCost = (float)(
+            (double)(uint32_t)unitRepairCost *
             (1.0 - (double)desc.Health) * (double)desc.Count);
 
-        // An unknown archetype, one without a name or an undamaged item is skipped.
+        // Only list damaged equipment. Unnamed items are optional.
         Archetype::CEquipmentArchetype const* const arch = Archetype::GetEquipment(desc.ArchID);
         if (arch == nullptr)
             continue;
@@ -578,7 +580,7 @@ void CNNRepair::PopulateList()
             material = FirstMaterialPath(arch);
         }
 
-        int cost = (int)costF;
+        int cost = (int)stackRepairCost;
         if (cost == 0)
             cost = 1;
         RepairItem item;
@@ -629,9 +631,9 @@ void CNNRepair::RefreshRows()
         int const percent = item.HealthPercent;
         m_ItemDamages[row]->SetProperty(BAR_PROP_FILL, 100, (uintptr_t)percent);
         unsigned colour = 0;
-        if (percent >= 0x46)
+        if (percent >= 70)
             colour = 0xff30c24b; // green
-        else if (percent >= 0x1e)
+        else if (percent >= 30)
             colour = 0xff26eaf5; // yellow
         else
             colour = 0xff2626ff; // red
@@ -659,6 +661,7 @@ void CNNRepair::RefreshRows()
     }
 }
 
+// Charge once, request hull repairs immediately and send each changed list as a whole.
 // Retail: 0x004b40d0
 void CNNRepair::DoRepair()
 {
@@ -741,7 +744,7 @@ void CNNRepair::Draw()
         m_RepairText->SetProperty(WIN_PROP_HIDE, over ? 1u : 0u, 0);
     }
 
-    // The hovered row's frames draw at 0x65.
+    // Draw the hovered frames above the other rows.
     for (CWin3D* child = m_ChildHead; child != nullptr; child = child->GetNextSibling())
     {
         child->DrawLayer = NN_LAYER_PANEL;
@@ -759,6 +762,7 @@ void CNNRepair::Draw()
     CWinControl::Draw();
 }
 
+// The NavBar checks for damage even on unnamed equipment that the repair list may omit.
 // Retail: 0x004b4510
 bool CNNRepair::PlayerNeedsRepair()
 {
@@ -788,6 +792,7 @@ bool CNNRepair::PlayerNeedsRepair()
     return false;
 }
 
+// Rebuild on a change in hull health or either revision. Leaving the base destroys the window.
 // Retail: 0x004b4670
 void CNNRepair::Update()
 {

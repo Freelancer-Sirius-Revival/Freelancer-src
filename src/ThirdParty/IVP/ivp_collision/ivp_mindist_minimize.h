@@ -93,7 +93,9 @@ public:
     static IVP_MRC_TYPE (*mms_function_table[4][4])(IVP_Mindist_Minimize_Solver* Solver);
     static void init_mms_function_table();
 
-    // ---- table handlers ----
+    // Feature pairs use B for a ball, P for a vertex, K for an edge and F for
+    // a triangle face. A Leave handler checks neighbouring features after the
+    // projection falls within the current feature.
     static IVP_MRC_TYPE minimize_default_poly_poly(IVP_Mindist_Minimize_Solver* Solver);
     static IVP_MRC_TYPE minimize_B_POLY(IVP_Mindist_Minimize_Solver* Solver);
     static IVP_MRC_TYPE minimize_swapped_B_POLY(IVP_Mindist_Minimize_Solver* Solver);

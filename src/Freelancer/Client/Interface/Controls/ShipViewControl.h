@@ -101,12 +101,12 @@ public:
     void DragRotate(bool start);
     // m_DragYpr = *ypr.
     void SetDragYpr(Vector const* ypr);
-    // Replace the shown equipment (null: none) and the marker meshes.
+    // A null list drops the visuals but keeps the equipment copy and marker meshes.
     void LoadEquipment(EquipDescList const* list);
     // Frame newInstance: bounds, camera distance, camera placement.
     void SetInstance(long newInstance, bool fixedDistance);
-    // Place the camera on the framed instance (mode 1 from the side,
-    // mode 0 along its own z axis); other modes do nothing.
+    // Mode 1 turns the camera a quarter turn about X. Mode 0 keeps the instance orientation.
+    // Other modes update the framed distance alone.
     void PlaceCamera(int placeMode);
     // Load path into the ship holder, frame it and centre it. materialPath is handed to the
     // holder's LoadFromPath as its material-library path (may be null).
@@ -174,7 +174,7 @@ private:
     Vector m_AttachPos;                        // the hardpoint position
     Vector m_ViewOffset;
     int m_ScreenRect[4];                         // left, top, right, bottom
-    float m_Distance;                            // camera distance
+    float m_FramingRadius;                       // radius used to calculate the camera distance
     // The camera distance PlaceCamera chose, and how far the wheel zoom has moved the camera
     // from it (MouseWheelEvent); SetInstance zeroes the zoom.
     float m_FramedReach;

@@ -191,8 +191,9 @@ struct GunConnectRequest
 class CGunDP8Client : public CGunDP8Transport, public CGunDP8Sender, public CGunDP8AsyncSink
 {
 public:
-    // A new client and its DirectPlay object (Init). E_INVALIDARG when an argument is
-    // null, E_OUTOFMEMORY, or Init's result (the client deleted then). *client is always written.
+    // A new client and its DirectPlay object (Init). The caller supplies a valid queue.
+    // A null allocator, callbacks or output pointer gives E_INVALIDARG. A failed Init deletes
+    // the client. On failure a supplied output pointer receives null.
     static HRESULT __stdcall Create(CGunDP8Client** client, CGunAllocator* allocator, CGunNetCallbacks* callbacks,
                                     CGunQueue* queue);
 

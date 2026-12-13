@@ -46,7 +46,7 @@ struct ProximityWatcher
     // cruise) / the target's GetSpeed(1.0f, engine), clamped up to 1.0f. sysMgr names the own
     // ship. CGotoBehavior::OnApplyDirective calls it; CDockBehavior::OnApplyDirective inlines
     // the same sequence.
-    void Init(SystemManager* sysMgr, void* target, float nearValue, float farValue, float cruiseRatio);
+    void Init(SystemManager* sysMgr, IObjRW* target, float nearValue, float farValue, float cruiseRatio);
 
     // Recomputes ZoneFlags for this tick. Of sysMgr only SelfTarget is used, the AI steering
     // element AISteerInternal.h's GetSignedRadialClearanceToPoint /
@@ -55,10 +55,10 @@ struct ProximityWatcher
     void RecomputeZoneFlags(SystemManager* sysMgr, Vector const& refPoint);
 
     // Returns a speed cap: the lesser of the zone-derived speed and the owner's own
-    // IObjInspect::GetSpeed(selectorValue or 1.0f, selector). ownerContext is the behavior's
+    // IObjInspect::GetSpeed(throttle or 1.0f, selector). ownerContext is the behavior's
     // m_OwnerContext, sysMgr its m_SysMgr. Returns 0.0f when nothing is watched. The result
-    // stays unrounded (CDockBehavior::AdvancePreamble compares it directly), hence double.
-    double ComputeSpeedCap(IObjRW* ownerContext, SystemManager* sysMgr, int selector, float selectorValue);
+    // stays unrounded (CDockBehavior::UpdateApproachSpeedLimits compares it directly), hence double.
+    double ComputeSpeedCap(IObjRW* ownerContext, SystemManager* sysMgr, int selector, float throttle);
 
     // Compares this tick's ZoneFlags against the PrevZoneFlags snapshot and, on one of three
     // recognised transitions, raises TETHER_ENTER_NEAR, TETHER_ENTER_FAR or TETHER_EXIT_FAR

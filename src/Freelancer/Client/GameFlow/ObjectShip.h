@@ -151,7 +151,7 @@ public:
                           CacheString const* hardpoint, unsigned count);
 
     // With a launch script: a Gf sequence playing it, m_ScriptState = SHIP_SCRIPT_LAUNCHING,
-    // then RequestGameflowStateFive; without one RequestGameflowMissionBriefing.
+    // then RequestGameflowLaunch; without one RequestGameflowMissionBriefing.
     void PlayLaunchScript();
     // Cut to black and fade in, then a Gf sequence playing script, m_ScriptState =
     // SHIP_SCRIPT_LANDING. Caller: the room pad with the pad's landing script.
@@ -239,7 +239,7 @@ void GFShipApplyCollisionDamage(InstanceIndex instance);
 // CObjectShip and CDealerShipObject model loads.
 void GFShipPlaceOnMount(InstanceIndex instance, Csys const* frame);
 
-// hpName's frame relative to rootInstance: the inverse of the hardpoint's local frame times
+// The root frame relative to hpName, from the inverse of the hardpoint's local frame times
 // the inverse of its instance's world transform times the root's world transform;
 // {0, identity} when summary does not know hpName. Caller: the Gf spawn's PlayerShip target
 // with "HpMount".

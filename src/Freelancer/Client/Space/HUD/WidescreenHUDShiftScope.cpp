@@ -41,6 +41,7 @@ namespace
                strcmp(object->GetName(), "ScaledBackground") == 0;
     }
 
+    // Search the object and its ancestors up to, but excluding, the root.
     bool ChainContains(CWin3D const* object, CWin3D const* root, CWin3D const* wanted)
     {
         if (wanted == nullptr)
@@ -102,6 +103,7 @@ namespace
         cam->MarkViewDirty();
     }
 
+    // Restore the original camera before applying a nested shift. Shifts are absolute pixels.
     void SetShift(float shiftPx)
     {
         CSpaceCamera* const cam = Win3DGetCamera();
@@ -165,6 +167,8 @@ float WidescreenHUDCurrentShift()
     return s_HUDShift;
 }
 
+// Apply the same shear to a model-view supplied directly by a control. Leave out
+// untouched when the camera is unshifted.
 bool WidescreenHUDShearModelview(Transform const* in, Transform* out)
 {
     if (s_HUDShift == 0.0f)
@@ -204,27 +208,28 @@ void WidescreenHUDCursorRay(Vector* outRay)
     outRay->z = (float)(world.z * inverse);
 }
 
+// Flush pending draws under the old camera. Input-only scopes skip the renderer.
 WidescreenHUDShiftScope::WidescreenHUDShiftScope(float shiftPx, bool drawIn)
-    : previousShift(s_HUDShift)
-    , draw(drawIn)
-    , changed(shiftPx != s_HUDShift)
+    : m_PreviousShift(s_HUDShift)
+    , m_Draw(drawIn)
+    , m_Changed(shiftPx != s_HUDShift)
 {
-    if (!changed)
+    if (!m_Changed)
         return;
-    if (draw)
+    if (m_Draw)
         FlushQueuedWin3DBatches();
     SetShift(shiftPx);
-    if (draw)
+    if (m_Draw)
         Win3DApplyCamera(AsCamera(Win3DGetCamera()));
 }
 
 WidescreenHUDShiftScope::~WidescreenHUDShiftScope()
 {
-    if (!changed)
+    if (!m_Changed)
         return;
-    if (draw)
+    if (m_Draw)
         FlushQueuedWin3DBatches();
-    SetShift(previousShift);
-    if (draw)
+    SetShift(m_PreviousShift);
+    if (m_Draw)
         Win3DApplyCamera(AsCamera(Win3DGetCamera()));
 }

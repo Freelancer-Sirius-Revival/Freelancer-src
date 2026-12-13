@@ -41,9 +41,12 @@ struct COMMON_API OptionSpec  // retail: option_spec
     unsigned long Value;
 };
 
+// Tokenises in place but compares from the start of the buffer. Ignores defaultName
+// and returns 0xffffffff on a miss.
 // retail: select_option_from_string
 COMMON_API unsigned long __cdecl SelectOptionFromString(char* string, OptionSpec const* const options, int count, char const* defaultName);
 
+// Both copy functions replace *dest without freeing its previous allocation.
 COMMON_API char const* __cdecl MallocStrcpy(char** dest, char const* src);  // retail: malloc_strcpy
 
 COMMON_API void __cdecl MallocStrfree(char** str);  // retail: malloc_strfree
@@ -141,6 +144,7 @@ COMMON_API extern unsigned const SMM_CHANGE_STATE;       // 1
 COMMON_API Vector __cdecl RandomVector(float radius);
 COMMON_API Vector __cdecl RandomOnUnitSphere();  // retail: random_on_unit_sphere
 COMMON_API Vector __cdecl RandomInsideSphere(float radius);  // retail: random_inside_sphere
+// The origin is a corner of the box. Each coordinate is a fraction of its extent.
 COMMON_API Vector __cdecl RandomInsideBox(float x, float y, float z);  // retail: random_inside_box
 // retail: random_inside_cylinder
 COMMON_API Vector __cdecl RandomInsideCylinder(float radius, float halfHeight);   // axis y
@@ -160,10 +164,10 @@ COMMON_API char* __cdecl SafeStrcat(char* dest, int size, char const* src);  // 
 // retail: safe_wcscpy
 COMMON_API wchar_t* __cdecl SafeWcscpy(wchar_t* dest, int size, wchar_t const* src);
 
-// String equality
+// Case-sensitive comparison. Two null pointers compare equal.
 COMMON_API bool __cdecl Strequal(char const* a, char const* b);  // retail: strequal
 
-// Build directory helper
+// Creates missing parent directories as well as the directory named by path.
 COMMON_API void __cdecl BuildDirectory(char const* path);
 
 // Debug output
@@ -203,8 +207,12 @@ COMMON_API void __cdecl DAEngineReleaseFilesystem(IFileSystem** filesys);
 
 // The intersection volume of two spheres whose centres are dist apart.
 COMMON_API float __cdecl GetSphereIntersectVol(float dist, float radiusA, float radiusB);
+// The near-plane test leaves the outputs untouched on failure. The viewport test runs
+// after writing the screen coordinates and radius in pixels and the depth in view space.
 // retail: get_projected_bounding_sphere
-COMMON_API long __cdecl GetProjectedBoundingSphere(ICamera* camera, Vector const& center, float radius, float& out1, float& out2, float& out3, float& out4);
+COMMON_API long __cdecl GetProjectedBoundingSphere(ICamera* camera, Vector const& center, float radius,
+                                                  float& outScreenX, float& outScreenY,
+                                                  float& outRadius, float& outDepth);
 struct ViewRect;
 // retail: get_projected_bounding_box
 COMMON_API long __cdecl GetProjectedBoundingBox(ICamera* camera, Vector const& center, float radius, ViewRect* rect, float& outZ);

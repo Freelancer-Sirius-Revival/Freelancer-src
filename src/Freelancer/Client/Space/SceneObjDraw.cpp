@@ -164,7 +164,7 @@ namespace
     // A game object node.
     struct CFZItemGameObject final : CFZItem
     {
-        // The gameobj's SubmitDraw(discarded out LOD, cam, LODWord, null, null).
+        // Submit the cached LOD and discard the returned one.
         void Draw(CSpaceCamera* cam) override;
         // The object's ClientGameobjKind: SHIP -> 0, SOLAR -> 1, anything else -> 2.
         int GetCategory() override;
@@ -283,7 +283,7 @@ namespace
 
     // SelectFieldControllers' nebula node push; the pointer -- null when the heap failed --
     // goes to bucket 2.
-    void PushNebulaZItem(float score, void* nebula)
+    void PushNebulaZItem(float score, CNebulaEffect* nebula)
     {
         void* const mem = ZItemAlloc(sizeof(CFZItemNebula));
         CFZItem* node = nullptr;
@@ -297,9 +297,8 @@ namespace
     }
 } // namespace
 
-// Pick the field controller among the StarSys nebulae; every other one is queued as a nebula
-// node in bucket 2, drawn by the far pass. No test of the camera, a nebula, its zone or any
-// virtual call.
+// Pick a nebula to control the scene and queue the others for the distant pass.
+// A fully enclosing nebula clears the queue and ends the search.
 // Retail: 0x0051b730
 void CGameCamera::SelectFieldControllers()
 {
@@ -417,7 +416,7 @@ namespace
     // non-null local. Then SetInstanceValue with no null test on the interface. The local is a
     // smart pointer in the original; nothing between the query and the release can throw.
     // Retail: 0x00533880
-    bool SetAppearanceInstanceValue(InstanceIndex instID, void* archPath)
+    bool SetAppearanceInstanceValue(InstanceIndex instID, void* value)
     {
         IFLAppearance* ifl = nullptr;
         if (DALib::g_Engine->QueryInterface(IID_IFLAppearance, reinterpret_cast<void**>(&ifl)) < 0)
@@ -426,7 +425,7 @@ namespace
                 ifl->Release();
             return false;
         }
-        bool const ok = ifl->SetInstanceValue((int)instID, archPath) >= 0;
+        bool const ok = ifl->SetInstanceValue((int)instID, value) >= 0;
         if (ifl != nullptr)
             ifl->Release();
         return ok;
@@ -512,10 +511,10 @@ namespace
         return count;
     }
 
-    // Nothing is tested and nothing is capped but the sorted list (0x100).
+    // Gather distinct lights by descending range. Apply the slot limit before the 3D test.
     // Retail: 0x00537f40
     int CollectNearbyLights(CEngineLight** outSlots, int maxSlots, float const* pos3, float radius,
-                            unsigned char flag)
+                            unsigned char includeDynamicLights)
     {
         // The query's first two dwords are never written or read.
         int const ix = (int)pos3[0];
@@ -596,8 +595,7 @@ namespace
             }
         }
 
-        // In sorted order, until maxSlots are taken: with flag clear a LIGHT_FLAG_DYNAMIC light
-        // is passed over; the rest are kept when (x - px)^2 + (z - pz)^2 is below
+        // Skip dynamic lights unless requested. Keep lights whose squared XZ distance is below
         // (range + radius)^2 (x87, unrounded; unordered drops the light).
         int filterCount = 0;
         for (int i = 0; i < sortedCount; ++i)
@@ -605,7 +603,7 @@ namespace
             if (filterCount >= maxSlots)
                 break;
             FLightGridPayload* const pay = sorted[i];
-            if (flag == 0 && (pay->Light->GetFlags() & LIGHT_FLAG_DYNAMIC) != 0)
+            if (includeDynamicLights == 0 && (pay->Light->GetFlags() & LIGHT_FLAG_DYNAMIC) != 0)
                 continue;
             double const dx = (double)pos3[0] - (double)pay->Ix;
             double const dz = (double)pos3[2] - (double)pay->Iz;
@@ -633,8 +631,7 @@ namespace
 
     // FogApplyColorAndRange is in NebulaEffect.cpp and EngineLightApplyList in EngineLight.cpp.
 
-    // The most lights that light one object: D3D9's fixed-function lighting keeps at most 8
-    // lights on at once.
+    // D3D9 fixed-function lighting supports up to eight lights per object.
     constexpr int MAX_OBJECT_LIGHTS = 8;
 
     // The number of lights that light one object ([Lighting] object_light_count of
@@ -657,7 +654,7 @@ namespace
     // Retail: 0x005554d0
     void StarSysApplyObjectLighting(Vector const* pos, float radius, ICamera* camera,
                                     CNebulaEffect* nebula, float fogFactor,
-                                    unsigned char flag)
+                                    unsigned char includeDynamicLights)
     {
         Win3DDisable(WIN3D_FOG);
 
@@ -716,7 +713,7 @@ namespace
 
         CEngineLight* lightSlots[MAX_OBJECT_LIGHTS] = {};
         int const count = CollectNearbyLights(lightSlots, s_ObjectLightCount, &pos->x, radius,
-                                              flag);
+                                              includeDynamicLights);
         EngineLightApplyList(lightSlots,
                              (unsigned)count, camera, &pos->x);
     }
@@ -767,7 +764,7 @@ namespace
         s_Buckets[bucket].Nodes.push_back(node);
     }
 
-    // No test of either pointer.
+    // Choose the draw bucket from distance, nebula enclosure and the Nomad flag.
     // Retail: 0x0051f2c0
     void EnqueueObject(CClientGameobj* go, CSpaceCamera* cam)
     {
@@ -805,7 +802,7 @@ namespace
             go->PickLOD(&lod, cam, nullptr);
             cam->SetNearFar(camera->GetZNear(), s_DrawCtxZFar);
 
-            if ((unsigned short)lod < 3)
+            if ((unsigned short)lod < SPHERE_STRADDLING)
                 return;
             if ((short)(lod >> 16) >= 2)
                 return;
@@ -834,26 +831,25 @@ namespace
             }
         }
 
-        // With a field controller, GetNebula's out value (into a float local that starts at 0)
-        // is the enclosure e.
+        // Only the controlling nebula's fog factor affects the enclosure tests below.
         unsigned bucket = 0;
         if (s_FieldController != nullptr)
         {
             float enclose = 0.0f;
             CNebulaEffect* const nebula = go->GetNebula(&enclose);
 
-            float e;
+            float controllerFogFactor;
             if (nebula != s_FieldController)
             {
                 // Another nebula -- above 0.25 (compared as double) is dropped.
                 if ((double)enclose > 0.25)
                     return;
-                e = 0.0f;
+                controllerFogFactor = 0.0f;
             }
             else
             {
                 // This controller's enclosure -- strictly above 0 picks bucket 1.
-                e = enclose;
+                controllerFogFactor = enclose;
                 if (enclose > 0.0f)
                     bucket = 1;
             }
@@ -861,18 +857,18 @@ namespace
             if (s_FieldEnclosure == FIELD_ENCLOSURE_INSIDE)
             {
                 // Above (or unordered) goes on.
-                if (e <= 0.0f)
+                if (controllerFogFactor <= 0.0f)
                     return;
             }
             else if (s_FieldEnclosure == FIELD_ENCLOSURE_NONE)
             {
-                if (e >= 1.0f)
+                if (controllerFogFactor >= 1.0f)
                     return;
             }
             else
             {
-                // e below 1.0f (or unordered) goes on.
-                if (e >= 1.0f && distSq > s_FieldRadiusSq)
+                // controllerFogFactor below 1.0f (or unordered) goes on.
+                if (controllerFogFactor >= 1.0f && distSq > s_FieldRadiusSq)
                     return;
             }
         }
@@ -880,7 +876,7 @@ namespace
         // The LOD pick, no cached LOD.
         unsigned lod = 0;
         go->PickLOD(&lod, cam, nullptr);
-        if ((unsigned short)lod < 3)
+        if ((unsigned short)lod < SPHERE_STRADDLING)
             return;
         if ((short)(lod >> 16) >= 2)
             return;
@@ -914,7 +910,7 @@ namespace
     }
 
     // The insertion-sort threshold of the MSVC6 std::sort the original uses.
-    constexpr int SORT_INSERT_THRESHOLD = 0x11; // 17
+    constexpr int SORT_INSERT_THRESHOLD = 17;
 
     float NodeKey(CFZItem* node)
     {
@@ -1071,9 +1067,8 @@ namespace
         }
     }
 
-    // Per-bucket DistSq descending. n<17: guarded insertion; else partition
-    // (PartitionDescending) + recurse (SortRangeIntrosort) until â‰¤16, then guarded insertion
-    // of the first 16 + unguarded insertion of the rest.
+    // Sort far to near. Partition large ranges, then use the first 16 sorted nodes as a
+    // guard for the final insertion pass.
     // Retail: 0x0051eda0
     void SortBucketNodes(std::vector<CFZItem*>& nodes)
     {
@@ -1134,7 +1129,7 @@ namespace
 
     // CEffectBase::FreezeToWorld lives in EffectBase.cpp.
 
-    // Walk g_EffectTypeBuckets[typeIndex] with death/LOD arms.
+    // Save the next link before updating each effect, since the current one can be released.
     // Retail: 0x004f7810
     void EffectTypeBucketWalk(CSpaceCamera* cam, float dt, int typeIndex)
     {
@@ -1143,61 +1138,58 @@ namespace
         while (node != nullptr)
         {
             EffectTypeLink* const next = node->Next;
-            void* const effect = node->Owner;
+            CEffectBase* const effect = node->Owner;
             node = next;
 
             // No null test on the node's effect or on anything read through it.
-            CEffectBase* const e = static_cast<CEffectBase*>(effect);
-            if ((e->EffectFlags & 2) != 0)
+            if ((effect->EffectFlags & EFFECT_FLAG_DEACTIVATED) != 0)
             {
                 // Already dead: unlink + release (the count drops; released at <= 0).
-                e->UnlinkFromTypeListAndRelease();
+                effect->UnlinkFromTypeListAndRelease();
                 continue;
             }
 
             // EngineIndex == -1 -> translation += Dt * velocity.
-            if (e->EngineIndex == -1)
-                e->ApplyFrozenVelocity(dt);
+            if (effect->EngineIndex == -1)
+                effect->ApplyFrozenVelocity(dt);
 
             // The update / visibility step.
-            CEffectBase* const typedEffect = static_cast<CEffectBase*>(effect);
-            unsigned char const updateOk = typedEffect->UpdateVisibility(dt, cam);
+            unsigned char const updateOk = effect->UpdateVisibility(dt, cam);
 
             // The type's EXIST_OFFSCREEN info, read without a null test.
             EffectTypeInfo const* const info =
-                EffectTypeInfoByIndex(e->EffectTypeID);
+                EffectTypeInfoByIndex(effect->EffectTypeID);
             if (info->VisibilityOffscreen == 0 && updateOk == 0)
             {
                 // The type-list link.
-                e->LinkToTypeList();
-                static_cast<CEffectBase*>(effect)->FreezeToWorld();
-                e->EffectFlags |= 2u;
+                effect->LinkToTypeList();
+                effect->FreezeToWorld();
+                effect->EffectFlags |= (unsigned)EFFECT_FLAG_DEACTIVATED;
             }
             else
             {
                 // TickDraw; BuildGeometry only when both it and the UpdateVisibility result are
                 // non-zero.
                 unsigned char const drawOk =
-                    typedEffect->TickDraw(dt, cam);
+                    effect->TickDraw(dt, cam);
                 if (drawOk != 0 && updateOk != 0)
                 {
-                    typedEffect->BuildGeometry(cam);
+                    effect->BuildGeometry(cam);
                 }
             }
 
             // A dead effect goes straight to the unlink; a live one asks IsAlive and is
             // unlinked only when that returns 0.
-            if ((e->EffectFlags & 2) == 0)
+            if ((effect->EffectFlags & EFFECT_FLAG_DEACTIVATED) == 0)
             {
-                if (typedEffect->IsAlive() != 0)
+                if (effect->IsAlive() != 0)
                     continue;
             }
-            e->UnlinkFromTypeListAndRelease();
+            effect->UnlinkFromTypeListAndRelease();
         }
     }
 
-    // The effects render-state / Alchemy frame; beam batch reset + flush. DrawScene calls it
-    // with typeIndex 0x25, 0x1b and -1.
+    // Draw one Alchemy type during a jump. A negative type draws all types and batches beams.
     // Retail: 0x004f7480
     void SpaceEffectsDrawFrame(CSpaceCamera* cam, float dt, int typeIndex)
     {
@@ -1338,8 +1330,7 @@ namespace
         Panels()->DrawPiece(cam, (int)LODWord);
     }
 
-    // The bucket's begin / end are read once. No test of the bucket index, a
-    // node, the pipeline or the batcher.
+    // Flush after every node. The distant pass disables depth tests and writes for each draw.
     // Retail: 0x0051f810
     void DrainBucket(CSpaceCamera* cam, unsigned bucket, bool toggleDepthRs)
     {
@@ -1426,17 +1417,16 @@ namespace
 
         s_FieldController->DrawFogOverlay(cam);
 
-        // The star list. Arguments are evaluated right to left (b first, then the two factors
-        // of a); then the star's DrawBillboard.
+        // Read the burnthrough scale before the two factors of the billboard intensity.
         StarSphereListNode* const sentinel = GetStarSphereList()->Sentinel;
         for (StarSphereListNode* node = sentinel->Next; node != sentinel; node = node->Next)
         {
             CStarSphere* const star = node->Sphere;
-            float const b = s_FieldController->GetSunBurnthroughScaler();
-            float const scale28 = s_FieldController->GetSunBurnthroughIntensity();
-            float const factor24 = s_FieldController->GetInsideFade();
-            float const a = (float)((double)factor24 * scale28);
-            star->DrawBillboard(cam, a, b);
+            float const burnthroughScale = s_FieldController->GetSunBurnthroughScaler();
+            float const burnthroughIntensity = s_FieldController->GetSunBurnthroughIntensity();
+            float const insideFade = s_FieldController->GetInsideFade();
+            float const intensity = (float)((double)insideFade * burnthroughIntensity);
+            star->DrawBillboard(cam, intensity, burnthroughScale);
         }
 
         if (s_FieldEnclosure == FIELD_ENCLOSURE_PARTIAL)
@@ -1562,7 +1552,7 @@ void CGameCamera::EnqueueAsteroidFarHelpers()
                 float const radius = field->GetPieceRadius(piece);
                 unsigned short const classValue =
                     (unsigned short)localCam->ClassifySphere(&viewPoint3, radius);
-                if (classValue < 3)
+                if (classValue < SPHERE_STRADDLING)
                     continue;
 
                 // Kept as a double.
@@ -1671,8 +1661,8 @@ void CGameCamera::EnqueueTexturePanelPieces()
         for (int piece = 0; piece < pieces; ++piece)
         {
             // A null centre is only reported -- as in the original, it is read through anyway.
-            float const radius = panels->GetPieceFloat(piece);
-            Vector const* const center = panels->GetPiece(piece);
+            float const radius = panels->GetPieceRadius(piece);
+            Vector const* const center = panels->GetPieceCenter(piece);
             if (center == nullptr)
             {
                 g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", GAMECAM_CPP_PATH, 0x1ca,
@@ -1719,21 +1709,24 @@ CI3DMathEngine* GameobjMathEngine()
     return MathEngineCached(s_GameobjMathEngine);
 }
 
+// Use the physical radius for lighting but centre the search on the object's position.
 // Retail: 0x00539b40
 void CClientGameobj::UpdateDrawLighting(CSpaceCamera* camera)
 {
-    // No null tests. The perf value stays unrounded; strictly below 0.999 clears the flag.
+    // The unrounded performance setting determines whether dynamic lights can contribute.
     Vector center;
     float const radius = GetPhysicalRadiusAndCenter(center);
 
     unsigned type;
     GetType(type);
-    unsigned char flag = (unsigned char)(((type & (OBJ_MOON | OBJ_PLANET | OBJ_SUN | OBJ_JUMP_HOLE)) == 0) ? 1 : 0);
+    unsigned char includeDynamicLights =
+        (unsigned char)(((type & (OBJ_MOON | OBJ_PLANET | OBJ_SUN | OBJ_JUMP_HOLE)) == 0) ? 1 : 0);
     if (EffectPerfOneMinus() < 0.999)
-        flag = 0;
+        includeDynamicLights = 0;
 
     Vector const& pos = GetPosition();
-    StarSysApplyObjectLighting(&pos, radius, camera, m_CurrentNebula, m_NebulaFogFactor, flag);
+    StarSysApplyObjectLighting(&pos, radius, camera, m_CurrentNebula, m_NebulaFogFactor,
+                               includeDynamicLights);
 }
 
 double SpaceEffectPerfOneMinus()
@@ -1743,10 +1736,10 @@ double SpaceEffectPerfOneMinus()
 }
 
 void SpaceApplyObjectLighting(Vector const* pos3, float radius, ICamera* camera, CNebulaEffect* nebula,
-                              float fogFactor, unsigned char flag)
+                              float fogFactor, unsigned char includeDynamicLights)
 {
     // The body is StarSysApplyObjectLighting above.
-    StarSysApplyObjectLighting(pos3, radius, camera, nebula, fogFactor, flag);
+    StarSysApplyObjectLighting(pos3, radius, camera, nebula, fogFactor, includeDynamicLights);
 }
 
 // Helpers local to this file.
@@ -1754,9 +1747,9 @@ namespace
 {
     // On the Ship's JumpShipEffect object: the gate tunnel, when there is one, draws for cam.
     // Retail: 0x00504890
-    void JumpShipEffectDrawTunnel(void* jumpFX, CSpaceCamera* cam)
+    void JumpShipEffectDrawTunnel(JumpShipEffect* jumpFX, CSpaceCamera* cam)
     {
-        CGateTunnel* const tunnel = static_cast<JumpShipEffect*>(jumpFX)->Tunnel;
+        CGateTunnel* const tunnel = jumpFX->Tunnel;
         if (tunnel != nullptr)
             tunnel->Draw(cam);
     }
@@ -1764,12 +1757,13 @@ namespace
     // The JumpShipEffect's Color: the descriptor's colour bytes. The original shares the body
     // with the nebula's GetZone.
     // Retail: 0x00504880
-    unsigned char const* JumpShipEffectColor(void* jumpFX)
+    unsigned char const* JumpShipEffectColor(JumpShipEffect* jumpFX)
     {
-        return static_cast<JumpShipEffect*>(jumpFX)->Color;
+        return jumpFX->Color;
     }
 } // namespace
 
+// Draw the jump tunnel separately. Ordinary frames sort objects by distance within each pass.
 // Retail: 0x0051c200
 void CGameCamera::DrawScene(unsigned layerFlags, unsigned param2)
 {
@@ -2013,6 +2007,7 @@ void CGameCamera::DrawScene(unsigned layerFlags, unsigned param2)
     cam->ClearCut();
 }
 
+// Draw the HUD after the scene, clearing depth first when the HUD option is enabled.
 // Retail: 0x0051b250
 void CHUDCamera::DrawSceneAndHUD(unsigned layerFlags, unsigned param2)
 {
@@ -2030,6 +2025,7 @@ void CHUDCamera::DrawSceneAndHUD(unsigned layerFlags, unsigned param2)
     CHUDCamera::DrawScene(layerFlags, param2);
 }
 
+// Draw the suns before the cockpit or mark them occluded deep inside a nebula.
 // Retail: 0x0051c970
 void CSpaceCamera::EnvFXBeginCockpitPass()
 {
@@ -2059,6 +2055,7 @@ void CSpaceCamera::EnvFXBeginCockpitPass()
     }
 }
 
+// Draw the flares after the cockpit without repeating the nebula enclosure test.
 // Retail: 0x0051c9e0
 void CSpaceCamera::EnvFXEndCockpitPass()
 {
@@ -2080,9 +2077,9 @@ void CSpaceCamera::EnvFXEndCockpitPass()
 }
 
 int SpaceCollectNearbyLights(CEngineLight** outSlots, int maxSlots, float const* pos3, float radius,
-                             unsigned char flag)
+                             unsigned char includeDynamicLights)
 {
-    return CollectNearbyLights(outSlots, maxSlots, pos3, radius, flag);
+    return CollectNearbyLights(outSlots, maxSlots, pos3, radius, includeDynamicLights);
 }
 
 // Retail: 0x00410130
@@ -2118,6 +2115,7 @@ float GetSpaceFieldRadiusSq()
     return s_FieldRadiusSq;
 }
 
+// Release queued nodes while retaining the bucket vectors' storage.
 // Retail: 0x0051fbc0
 void SpaceDrawQueueRelease()
 {

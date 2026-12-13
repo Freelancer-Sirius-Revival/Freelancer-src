@@ -1,9 +1,9 @@
-// g_RenderManager, the renderer component (IEngineComponent and IRenderer2): loads the mesh
+// CRenderManager, the renderer component (IEngineComponent and IRenderer2): loads the mesh
 // plugins listed in [RenderManager], hands each new archetype to the first plugin that claims
 // it, and forwards instance, geometry and LOD calls to the owning plugin.
 //
-// LOD sets (Switch2, MultiLevel, Level<N> nodes in the UTF file) are kept per archetype and
-// per instance (FLODSet) and the level is picked from the camera distance.
+// Instances share their archetype's FLODSet. MultiLevel supplies the Level<N> nodes and
+// Switch2 supplies the distances used by FLODSet::Pick.
 //
 // Retail: RendComp.dll, Src\RendComp\RenderMgr.cpp.
 
@@ -354,6 +354,7 @@ int CRenderManager::UnloadPlugins()
     return 0;
 }
 
+// Load in profile order. This order determines which plugin claims each mesh.
 // Retail: 0x06c33a10
 int CRenderManager::LoadPlugins()
 {
@@ -369,7 +370,7 @@ int CRenderManager::LoadPlugins()
         return -1;
     }
 
-    void* section = parser->OpenSection(NAME_RENDER_MANAGER, 3);
+    void* section = parser->OpenSection(NAME_RENDER_MANAGER, IProfileParser::OPEN_SECTION_FLAGS);
     if (section == nullptr)
     {
         FdumpAt(FDUMP_WARNING, FILE_RENDER_MGR, 0x568,
@@ -390,7 +391,7 @@ int CRenderManager::LoadPlugins()
             *cut = '\0';
 
             RenderPluginDesc desc;
-            desc.Size = 0x10;
+            desc.Size = sizeof(RenderPluginDesc);
             desc.InterfaceName = line;
             desc.Parent = m_Parent;
             desc.Engine = g_Engine;
@@ -415,6 +416,7 @@ int CRenderManager::LoadPlugins()
     return 0;
 }
 
+// Acquire the render interfaces before loading plugins. Only a borrowed engine pointer remains.
 int DACOM_API CRenderManager::Initialize()
 {
     if (m_Parent == nullptr)
@@ -451,6 +453,8 @@ FLODSet* CRenderManager::FindSet(int id)
     return &found->second;
 }
 
+// Switch2 gives one more boundary than there are levels. Keep the last claim at each level
+// and unwind earlier levels in reverse order on failure.
 // Retail: 0x06c33c50
 int CRenderManager::MultiLevel(int id, IFileSystem* fileArg)
 {
@@ -608,6 +612,7 @@ int DACOM_API CRenderManager::CreateArchetype(ArchetypeIndex archetype, IFileSys
     return 0;
 }
 
+// Clone each plugin handle after copying the ranges. A failed clone leaves its failure value in place.
 int DACOM_API CRenderManager::DuplicateArchetype(ArchetypeIndex newArchetype, ArchetypeIndex oldArchetype)
 {
     ArchetypeMap::iterator source = m_Archetypes.find(ArchetypeKey(oldArchetype));
@@ -658,6 +663,7 @@ int DACOM_API CRenderManager::QueryArchetype(ArchetypeIndex archetype, const cha
     return entry.Plugin->QueryHandle(entry.Handle, iid, out);
 }
 
+// Create all levels, rolling back earlier ones in reverse order on the first failure.
 int DACOM_API CRenderManager::CreateInstance(InstanceIndex instance, ArchetypeIndex archetype)
 {
     FLODSet* set = FindSet(ArchetypeKey(archetype));
@@ -690,6 +696,7 @@ int DACOM_API CRenderManager::DestroyInstance(InstanceIndex instance)
     return 0;
 }
 
+// Broadcast to every plugin, including those outside the current LOD.
 // Retail: 0x06c32a40
 int DACOM_API CRenderManager::UpdateInstance(InstanceIndex instance, void* arg)
 {
@@ -716,6 +723,7 @@ int DACOM_API CRenderManager::QueryInstance(InstanceIndex instance, const char* 
     return entry.Plugin->QueryMeshInstance(instance, entry.Handle, iid, out);
 }
 
+// Pass the update to each plugin for all its mesh instances.
 // Retail: 0x06c324f0
 int DACOM_API CRenderManager::Notify(void* arg)
 {
@@ -724,6 +732,7 @@ int DACOM_API CRenderManager::Notify(void* arg)
     return 0;
 }
 
+// Select by distance and pass the same float bits through the plugin's integer LOD argument.
 int DACOM_API CRenderManager::QueryGeometry(ArchetypeIndex id, float lod, void* queryMode,
                                             void* flags, void* e, int* out, void* g)
 {
@@ -770,12 +779,14 @@ int DACOM_API CRenderManager::NoOp(void* /*A*/, void* /*B*/, void* /*C*/, void* 
     return 0;
 }
 
+// Cull the instance, select its archetype's current LOD and merge the child visibility ranks.
+// Children can still draw when the parent is outside the frustum.
 // Retail: 0x06c32a80
 int DACOM_API CRenderManager::RenderInstance(void* cameraArg, InstanceIndex inst, float threshold, unsigned long flags,
                                     const Transform* mat, void* extra)
 {
     if (threshold < 0.0f)
-        return 1;
+        return SPHERE_OUTSIDE;
 
     ICamera* camera = static_cast<ICamera*>(cameraArg);
     const Transform* world = static_cast<const Transform*>(g_Engine->GetInstanceTransform(inst));
@@ -944,6 +955,7 @@ int DACOM_API CRenderManager::GetInstanceCurrentLOD(InstanceIndex inst, int* out
     return GetArchetypeCurrentLOD(arch, out);
 }
 
+// A successful bind changes the shared archetype selection. LODCount clears it and still returns -1.
 int DACOM_API CRenderManager::SetInstanceLOD(InstanceIndex inst, int index)
 {
     ArchetypeIndex arch = g_Engine->GetInstanceArchetype(inst);
@@ -987,7 +999,7 @@ int DACOM_API CRenderManager::GetArchetypeCurrentLOD(ArchetypeIndex id, int* out
     return 0;
 }
 
-// The index test is signed.
+// LODCount means no level is selected. The signed test has no lower bound.
 // Retail: 0x06c33670
 int DACOM_API CRenderManager::SetArchetypeLOD(ArchetypeIndex id, int index)
 {
@@ -1009,7 +1021,7 @@ int DACOM_API CRenderManager::GetArchetypeLODRange(ArchetypeIndex id, int index,
     return 0;
 }
 
-// a > b or unordered -> -1.
+// Each boundary is shared with the adjacent level. Reject reversed or unordered endpoints.
 // Retail: 0x06c33800
 int DACOM_API CRenderManager::SetArchetypeLODRange(ArchetypeIndex id, int index, float a, float b)
 {
@@ -1114,6 +1126,7 @@ int CRenderManager::SetParentFromDesc(EngineComponentDesc* desc)
     return GR_OK;
 }
 
+// Attach the aggregate first. A missing system container also invalidates the returned inner pointer.
 // Retail: 0x06c34b90
 Genresult DACOM_API CRenderManagerFactory::CreateInstance(ComponentDesc* desc, void** out)
 {

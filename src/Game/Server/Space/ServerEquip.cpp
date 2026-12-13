@@ -84,6 +84,7 @@ CSrvThruster::CSrvThruster(CEquip* inEquip, CSrvEqObj* inOwner)
 {
 }
 
+// Only AI owners switch off their thrusters here when power runs out.
 // Retail: 0x06ced380
 void CSrvThruster::Notify(Event code, void* param)
 {
@@ -110,6 +111,7 @@ CSrvTractor::CSrvTractor(CEquip* inEquip, CSrvEqObj* inOwner)
 {
 }
 
+// When the arm's timer expires, collect as much of the remaining loot as the ship can hold.
 // Retail: 0x06d06a40
 void CSrvTractor::Notify(Event code, void* param)
 {
@@ -148,6 +150,7 @@ CSrvRepairDroid::CSrvRepairDroid(CEquip* inEquip, CSrvEqObj* inOwner)
 {
 }
 
+// After more than two seconds on a target, spend the droid's hit points to repair it.
 // Retail: 0x06ced3f0
 bool CSrvRepairDroid::Update(float dt)
 {
@@ -223,6 +226,8 @@ bool CSrvRepairDroid::Update(float dt)
     return true;
 }
 
+// Picks the lowest relative health among attached equipment other than shields and
+// all archetype groups.
 // Retail: 0x06ced6a0
 unsigned short CSrvRepairDroid::PickTarget() const
 {
@@ -297,7 +302,7 @@ bool CSrvLauncher::FireForward(int sourceClient)
     return Fire(target);
 }
 
-// The target is not read.
+// Counts the attempt before checking multiplayer ammunition. The target is unused.
 // Retail: 0x06ced840
 bool CSrvLauncher::UseAmmo(Vector const& target)
 {
@@ -411,6 +416,7 @@ CSrvCounterMeasureDropper::CSrvCounterMeasureDropper(CEquip* inEquip, CSrvEqObj*
 {
 }
 
+// Only AI owners respond to an incoming missile by firing the dropper here.
 // Retail: 0x06cedb30
 void CSrvCounterMeasureDropper::Notify(Event code, void* param)
 {
@@ -487,6 +493,7 @@ CSrvGun::CSrvGun(CEquip* inEquip, CSrvEqObj* inOwner)
 {
 }
 
+// The server creates guided rounds in both modes and bullets only in multiplayer.
 // Retail: 0x06cedd90
 bool CSrvGun::Fire(Vector const& target)
 {
@@ -512,6 +519,8 @@ bool CSrvGun::Fire(Vector const& target)
     return true;
 }
 
+// Fires in world space. A multiplayer notification for a locked target uses that
+// target's local coordinates.
 // Retail: 0x06cede30
 bool CSrvGun::FireForward(int sourceClient)
 {

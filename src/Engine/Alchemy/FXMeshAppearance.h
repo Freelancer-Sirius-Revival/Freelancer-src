@@ -8,10 +8,8 @@
 
 namespace AlchemyImpl
 {
-    // Mesh appearance: one IFxMesh per particle, on the same 3-word child-pool list as the
-    // particle appearance (g_PoolMesh). Overrides the node compose to pose each instance's
-    // IFxMesh after composing its own transform; that is the only place the meshes are
-    // posed.
+    // Each particle in g_PoolMesh owns a mesh. EmitOne sets its initial pose when animated,
+    // and ComposeNodeTransform updates each mesh after composing the node transform.
     class CFXMeshAppearance final : public CGenericFXObjectBase
     {
     public:

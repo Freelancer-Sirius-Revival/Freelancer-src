@@ -50,7 +50,7 @@ CThornComponent::CThornComponent(Csys const& scriptFrame, GFScript* inOwner,
       m_Type(desc->Type)
 {
     MallocStrcpy(&m_Name, desc->Name);
-    m_Reference = (unsigned char)(desc->Flags & 1);
+    m_Reference = (unsigned char)(desc->Flags & THORN_ENTITY_FLAG_REFERENCE);
 }
 
 // Retail: 0x0044fd80
@@ -59,6 +59,7 @@ CThornComponent::~CThornComponent()
     MallocStrfree(&m_Name);
 }
 
+// Resolve the requested facet relative to ICompoundControl and take one shared reference.
 // Retail: 0x004500d0
 Genresult DACOM_API CThornComponent::QueryInterface(const char* iid, void** out)
 {
@@ -258,6 +259,7 @@ void CThornComponent::RefreshSound() {}
 // Retail: 0x0044fd00
 bool CThornComponent::IsBackgroundSound() { return false; }
 
+// Reference entities cannot serve as targets. Entity names must match case exactly.
 // Retail: 0x00450070
 bool CThornComponent::MatchesEntity(int inType, char const* inName) const
 {
@@ -268,8 +270,7 @@ bool CThornComponent::MatchesEntity(int inType, char const* inName) const
     return std::strcmp(m_Name, inName) == 0;
 }
 
-// The two summaries are destroy()ed A then B before their destructors run (B,
-// then A).
+// Resolve both hardpoints before connecting A to B. The engine takes B first.
 // Retail: 0x0044fdd0
 void CThornComponent::ConnectEntityHardpoints(int indexA, char const* hpA, int indexB,
                                               char const* hpB)

@@ -144,8 +144,7 @@ public:
 
     bool Create(CWin3D* newParent, void* data) override;
     void Update() override;
-    // LayoutRichText(m_Trc, m_Content, width - 4, m_LayoutList, 2, 0, 0,
-    // &m_LayoutHeight, m_LayoutFlag)
+    // Lay out the content with a two-pixel margin on each side.
     bool Relayout() override;
     // Create, the size, then one CTextNode.
     virtual void CreateWithText(CWin3D* newParent, wchar_t const* text, float width,
@@ -156,13 +155,14 @@ public:
     void AppendContent(RenderDisplayList const& source);
     // Append a clone of node.
     void AppendNode(CRDLNode const& node);
-    void SetLayoutFlag(bool flag);
+    // Applies on the next layout without forcing one.
+    void SetLayoutFlag(bool wordWrap);
 
 protected:
     RenderDisplayList m_Content;
 
 private:
-    unsigned char m_LayoutFlag;
+    unsigned char m_WordWrap;
 
 private:
     CRichTextWin(CRichTextWin const&) = delete;

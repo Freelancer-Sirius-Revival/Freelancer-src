@@ -86,9 +86,7 @@ public:
     IObjRW const* GetTarget() override;
 
     // m_TargetWatcher's object, or null; the non-virtual helper Update() uses.
-    IObjRW* GetWatchedRawBlock() const;
-
-public:
+    IObjRW* GetWatchedTarget() const;
 
 private:
     // Zeroed by ctor; written by OnApplyDirective() from the op's Mode.

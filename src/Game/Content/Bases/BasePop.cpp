@@ -218,6 +218,8 @@ namespace
         s_BasePopInstance = this;
     }
 
+    // Track only the extra characters spawned for this room visit. Base fixtures
+    // remain until the player leaves the base.
     // Retail: 0x06eb30d0
     void CBasePop::HandleMessage(pub::Controller::Message messageID, void const* parms)
     {

@@ -78,15 +78,6 @@ namespace
         if (strstr(text, "cam") != nullptr)
             *static_cast<long*>(context) = instance;
     }
-
-    void SetIdentity(float* m)
-    {
-        for (int i = 0; i < 9; ++i)
-            m[i] = 0.0f;
-        m[0] = 1.0f;
-        m[4] = 1.0f;
-        m[8] = 1.0f;
-    }
 } // namespace
 
 // Retail: 0x00517180
@@ -100,13 +91,13 @@ void CFirstPersonCamera::Construct()
     // Three transforms, each a zero position and an identity matrix (the original stores them
     // in a different order, same result).
     m_CockpitHPPosition = {0.0f, 0.0f, 0.0f};
-    SetIdentity(&m_CockpitHPOrientation.e[0][0]);
+    MatrixSetIdentity(m_CockpitHPOrientation);
 
     m_HeadPosition = {0.0f, 0.0f, 0.0f};
-    SetIdentity(&m_HeadOrientation.e[0][0]);
+    MatrixSetIdentity(m_HeadOrientation);
 
     m_EyePosition = {0.0f, 0.0f, 0.0f};
-    SetIdentity(&m_EyeOrientation.e[0][0]);
+    MatrixSetIdentity(m_EyeOrientation);
 
     m_JustAttached = 1;
 }
@@ -133,6 +124,7 @@ void CFirstPersonCamera::ReleaseMesh()
     m_Mesh.Release();
 }
 
+// Place the eye at the mesh camera part relative to HpCockpit.
 // Retail: 0x005178e0
 void CFirstPersonCamera::Attach(IObjRW* object)
 {
@@ -206,6 +198,7 @@ void CFirstPersonCamera::Attach(IObjRW* object)
     m_JustAttached = 1;
 }
 
+// The mesh follows the ship rigidly. Only the eye receives head lag, roll and shake.
 // Retail: 0x00517ba0
 void CFirstPersonCamera::Update(float deltaSeconds)
 {
@@ -287,23 +280,23 @@ void CFirstPersonCamera::Update(float deltaSeconds)
         Vector headOffset;
         FirstPersonMathEngine()->TransformMatrix(headOffset, meshRot, m_HeadPosition);
         {
-            const float* const meshPos = (const float*)m_Mesh.GetPosition();
-            eye.x = meshPos[0] + headOffset.x;
-            eye.y = meshPos[1] + headOffset.y;
-            eye.z = meshPos[2] + headOffset.z;
+            const Vector* const meshPos = m_Mesh.GetPosition();
+            eye.x = meshPos->x + headOffset.x;
+            eye.y = meshPos->y + headOffset.y;
+            eye.z = meshPos->z + headOffset.z;
         }
         // The original also writes an identity to a local matrix the roll overwrites before any
         // read.
 
         // A function-local static takes the angular velocity, then its ship-space version.
-        static Vector localSpin = {0.0f, 0.0f, 0.0f};
-        localSpin = object->GetAngularVelocity();
+        static Vector s_LocalSpin = {0.0f, 0.0f, 0.0f};
+        s_LocalSpin = object->GetAngularVelocity();
         Vector spin;
-        FirstPersonMathEngine()->TransposeTransform(spin, shipRot, localSpin);
-        localSpin = spin;
+        FirstPersonMathEngine()->TransposeTransform(spin, shipRot, s_LocalSpin);
+        s_LocalSpin = spin;
 
         // Roll from the ship-space spin about Y, clamped.
-        double roll = (double)localSpin.y * s_CockpitRollPerSpin;
+        double roll = (double)s_LocalSpin.y * s_CockpitRollPerSpin;
         const float negRollLimit = -s_CockpitRollLimit;
         if (roll < negRollLimit)
             roll = negRollLimit;
@@ -386,17 +379,13 @@ void CFirstPersonCamera::Update(float deltaSeconds)
     m_JustAttached = 0;
 }
 
+// Draw the world first and the HUD last. The cockpit mesh has its own depth range.
 // Retail: 0x00518420
 void CFirstPersonCamera::DrawScene(unsigned layerFlags, unsigned param2)
 {
     CSpaceCamera* const space = SpaceCameraOf(this);
 
-    // The watcher set, and the object (watcher - 8) non-null.
-    const unsigned char* const held =
-        reinterpret_cast<const unsigned char*>(m_Watched.Target());
-    if (held == nullptr)
-        return;
-    if (held - 8 == nullptr)
+    if (!IsWatcherLive(m_Watched))
         return;
 
     CGameCamera::DrawScene(layerFlags, param2);
@@ -460,6 +449,7 @@ void CFirstPersonCamera::DrawScene(unsigned layerFlags, unsigned param2)
     space->EnvFXEndCockpitPass();
 }
 
+// Use the last mesh part containing "cam" as the head transform.
 // Retail: 0x005173c0
 void CFirstPersonCamera::Load(const char* cockpitINIPath)
 {

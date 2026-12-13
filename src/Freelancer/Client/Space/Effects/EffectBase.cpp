@@ -122,6 +122,7 @@ int CEffectBase::Release()
     return next;
 }
 
+// Use the archetype's type only when the effect has no positive type ID of its own.
 // Retail: 0x004f7ab0
 unsigned char CEffectBase::Start(EffectArch* arch)
 {
@@ -152,6 +153,7 @@ void CEffectBase::SetIntensity(float /*Intensity*/)
     // Empty.
 }
 
+// Replace the attachment and clear any drift inherited from an earlier instance.
 // Retail: 0x004f7d20
 void CEffectBase::Attach(IObjRW* owner, int engineIndex, Transform const* localXform)
 {
@@ -237,6 +239,7 @@ void CEffectBase::ApplyFrozenVelocity(float dt)
     pos->z = stepZ + pos->z;
 }
 
+// Carry the instance velocity into world space. A lost owner deactivates an attached effect.
 // Retail: 0x004f7db0
 void CEffectBase::FreezeToWorld()
 {
@@ -256,6 +259,7 @@ void CEffectBase::FreezeToWorld()
     BakeInstance();
 }
 
+// Link before marking the effect dead so the bucket walk can release it.
 // Retail: 0x004f7bd0
 void CEffectBase::Kill()
 {

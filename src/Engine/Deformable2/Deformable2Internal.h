@@ -183,7 +183,7 @@ struct CMeshArchetype : CDeformMesh
 
 private:
     // +0x0C FVF, D3DFVF_XYZ | D3DFVF_NORMAL | D3DFVF_TEX1 after loading
-    unsigned long m_ParseTag;
+    unsigned long m_VertexFormat;
     int m_PointIndexCount;        // +0x10
     unsigned long* m_PointIndices;         // +0x14
     int m_FaceGroupCount;         // +0x18
@@ -196,8 +196,8 @@ private:
     SkinPair* m_SkinPairs;       // +0x2C flattened id/weight
     SkinVertex* m_SkinTable;     // +0x30 vertexCount * 8
     BoneVertexList* m_BoneVerts; // +0x34 counted 0x10, indexed by bone id
-    unsigned char* m_FaceFlags;            // +0x38 byte[VertexCount]
-    int m_FaceFlagCount;          // +0x3C = VertexCount
+    unsigned char* m_VertexDirtyFlags;            // +0x38 byte[VertexCount]
+    int m_VertexFlagCount;          // +0x3C = VertexCount
     // Per-draw skinning and UV transform counters.
     unsigned int m_SkinnedVertexCount; // +0x40
     unsigned int m_SkinnedBoneCount;   // +0x44
@@ -257,8 +257,8 @@ struct CMeshArchetype::LayoutCheck
     static_assert(offsetof(CMeshArchetype, m_SkinPairs) == 0x2C, "skin pairs +2C");
     static_assert(offsetof(CMeshArchetype, m_SkinTable) == 0x30, "skin table +30");
     static_assert(offsetof(CMeshArchetype, m_BoneVerts) == 0x34, "bone vertex lists +34");
-    static_assert(offsetof(CMeshArchetype, m_FaceFlags) == 0x38, "face flags +38");
-    static_assert(offsetof(CMeshArchetype, m_FaceFlagCount) == 0x3C, "face flag count +3C");
+    static_assert(offsetof(CMeshArchetype, m_VertexDirtyFlags) == 0x38, "vertex dirty flags +38");
+    static_assert(offsetof(CMeshArchetype, m_VertexFlagCount) == 0x3C, "vertex flag count +3C");
     static_assert(offsetof(CMeshArchetype, m_UVCount) == 0x4C, "UV0 count +4C");
     static_assert(offsetof(CMeshArchetype, m_UVIndices) == 0x54, "UV0_indices +54");
     static_assert(offsetof(CMeshArchetype, m_UVDeformCount) == 0x58, "UV-deform count +58");
@@ -407,7 +407,7 @@ struct Skeleton
 {
     float Scale;
     int BoneCount;
-    BoneSlot Bones[150];
+    BoneSlot Bones[MAX_BONE_COUNT];
     ArchetypeIndex EngineHandle;
     int RefCount;
 
@@ -424,10 +424,11 @@ struct Skeleton
     void AddRef();
 };
 
-// CBoneRuntime::Flags. Bit 0 is set for the root slot and for the bones AttachSkeleton creates
-// itself; the Set* calls mark the pose changed only when it is set. It has no name.
+// CBoneRuntime::Flags.
 enum BoneFlag
 {
+    // Setters mark the pose changed on the root and on bones created separately in AttachSkeleton.
+    BONE_FLAG_TRACK_SETTERS = 0x1,
     // A Set* call or JointChanged marked the pose; the skinning pass clears it.
     BONE_FLAG_POSE_CHANGED = 0x2,
 };
@@ -556,11 +557,16 @@ struct SvdMatrix::LayoutCheck
     static_assert(offsetof(SvdMatrix, m_ColCount) == 0x244, "SVD cols +244");
 };
 
-// A node of the instance's mixed list: with Active 0, Event holds an animation handle; with
-// Active 1, a CIkEvent.
+// The list holds both animation handles and aim events.
+enum IkNodeKind
+{
+    IK_NODE_ANIMATION = 0,
+    IK_NODE_AIM = 1,
+};
+
 struct IkListNode
 {
-    unsigned char Active; // 0 animation (PlayAnim); 1 IK (AllocAimEvent)
+    unsigned char Kind; // IkNodeKind
     struct CIkEvent* Event; // handle or CIkEvent*
     float StartHeight; // the root height PlayAnim played at
     IkListNode* Prev;
@@ -571,7 +577,7 @@ struct IkListNode
 IkListNode* const INVALID_AIM_NODE = reinterpret_cast<IkListNode*>((ptrdiff_t)-1);
 CIkEvent* const NO_IK_PLAYBACK = reinterpret_cast<CIkEvent*>((ptrdiff_t)-1);
 
-// CIkEvent::StateFlags.
+// CIkEvent::m_StateFlags.
 enum IkStateFlag
 {
     IK_STATE_STOPPED = 0x1,    // set by StopAimNode: Apply returns the current joint rotation
@@ -713,8 +719,8 @@ struct CDeformInstance : IChannelSink
     void* DefaultScript;        // Create's defaultScript: the script of a Play without one
     float BaseHeight;           // SetHeight; added to the pose Y
     float RootHeightOffset;     // SweepExpiredList: root bone Y - BaseHeight
-    // Time left until the next re-skin; starts at a random phase of g_DeformRate.
-    float RateCookie;
+    // Seconds to the next skin update. Each instance starts at a random phase.
+    float TimeUntilSkin;
 
 private:
     // List primitives (DeformInstance.cpp).
@@ -787,7 +793,7 @@ extern IChannel* g_Channel;
 extern IRenderer2* g_Renderer;
 extern IRPVertexBuffer* g_VertexBuffer;
 extern IRPIndexBuffer* g_IndexBuffer;
-extern float g_DeformRate;
+extern float g_DeformRate; // seconds between skin updates, zero for every update
 
 // DeformablePartArchetype.cpp
 extern const char* const PARENT_NODE;

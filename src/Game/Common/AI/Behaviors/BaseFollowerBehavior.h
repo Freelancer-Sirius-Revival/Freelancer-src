@@ -55,7 +55,7 @@ public:
 protected:
     // OnUpdate's formation-exit manoeuvre, run with m_DeltaTime. Switches on the personality's
     // FormationExitMode; any other value does nothing.
-    void UpdateTickPayload(float delta);
+    void UpdateFormationExit(float delta);
 
     // The ship being followed. OnUpdate re-points it every tick from the formation-leader state;
     // CFormationBehavior also sets it in OnEvaluateReadiness and UpdateFollowerSteering,
@@ -66,8 +66,8 @@ protected:
     CMoveIdea m_Move;
     CBreakAwayIdea m_BreakAway;
     CAfterburnerIdea m_Afterburner;
-    // The manager's own Dock (m_BehaviorDispatchTable[7]) and Goto (m_BehaviorDispatchTable[2])
-    // behaviors, captured by OnEngage. OnUpdate drives them as child behaviors the way the
+    // OnEngage captures the manager's Dock and Goto behaviors.
+    // OnUpdate drives them as child behaviors the way the
     // manager does: it hands down its m_DeltaTime and calls their OnEngage, OnDisengage,
     // OnUpdate and OnApplyDirective.
     CBehavior* m_DockDelegate;

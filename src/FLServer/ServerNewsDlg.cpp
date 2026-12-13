@@ -1,5 +1,5 @@
 // Implementation of the "Edit Server News" dialog: edits the message of the day, saves it and
-// passes it to Players.SetMOTD.
+// passes it to g_Players.SetMOTD.
 //
 // The class is declared in ServerNewsDlg.h.
 //
@@ -45,6 +45,7 @@ BOOL CServerNewsDlg::OnInitDialog()
 	return TRUE;
 }
 
+// The original uses the edit limit as a character count for storage and a byte count for retrieval.
 // Retail: 0x00413620
 void CServerNewsDlg::OnOK()
 {

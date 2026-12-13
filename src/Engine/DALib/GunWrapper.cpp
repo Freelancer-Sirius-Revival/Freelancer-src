@@ -29,6 +29,8 @@ namespace
     typedef HRESULT(__stdcall* DllGetClassObjectFn)(REFCLSID, REFIID, void**);
 } // namespace
 
+// Load the connection object and start connecting. Early failures leave a partially
+// initialized wrapper for the destructor to release.
 // Retail: 0x065c5840
 CGunWrapper::CGunWrapper(const char* dllPath, GUID& guid, const char* serverNameIn, unsigned long portIn,
                          wchar_t* cdKey)
@@ -112,6 +114,8 @@ IGunConnection::ConnectStatus CGunWrapper::GetStatus()
     return m_Status;
 }
 
+// Acquire the host and browser on connection. A failed retry delays the next
+// attempt by ten seconds.
 // Retail: 0x065c5b50
 void CGunWrapper::Update()
 {

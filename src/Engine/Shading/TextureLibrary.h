@@ -109,7 +109,7 @@ public:
     Genresult DACOM_API LoadTextureGroup(IFileSystem* fileSystem, int* outGroupID) override;
     Genresult DACOM_API LoadTextureLibrary(IFileSystem* fileSystem, const char* name) override;
     Genresult DACOM_API GarbageCollect(int groupID) override;
-    Genresult DACOM_API TickAllPlayback(int unused, float deltaSeconds) override;
+    Genresult DACOM_API TickAllPlayback(int filter, float deltaSeconds) override;
     Genresult DACOM_API SetGroupName(int id, const char* name) override;
     Genresult DACOM_API GetGroupName(int id, char* buf, unsigned long size) override;
     Genresult DACOM_API FindOrCreateByName(const char* name, void** outTex) override;
@@ -121,7 +121,7 @@ public:
     Genresult DACOM_API CopyName(void* node, char* buf, unsigned long size) override;
     Genresult DACOM_API SetRecordName(void* record, const char* name) override;
     Genresult DACOM_API SetSubTexture(void* record, int index, int textureID) override;
-    Genresult DACOM_API SetFrameHandle(void* record, int index, unsigned long handle) override;
+    Genresult DACOM_API SetFrameHandle(void* record, int index, unsigned long childIndex) override;
     Genresult DACOM_API SetFrameRect(void* record, int index, float u0, float v0, float u1,
                                      float v1) override;
     Genresult DACOM_API GetTextureFrame(void* tex, int frame, unsigned long* out) override;
@@ -172,7 +172,7 @@ private:
     std::map<int, TexturePlayback> m_PlaybackRecords;
     std::map<int, TexturePlayback*> m_ActivePlayback;
     int m_NextPlaybackID; // separate from the group id counter
-    int m_NextID;
+    int m_NextGroupID;
     unsigned long m_GenericSlots[7]; // indexed by TextureLibrarySlot
 
 public:

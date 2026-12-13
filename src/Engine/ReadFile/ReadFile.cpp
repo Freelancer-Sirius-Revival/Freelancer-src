@@ -52,6 +52,7 @@ unsigned long DACOM_API CNamedFactory::Release()
     return remaining;
 }
 
+// Only the full descriptor includes the memory buffer fields.
 Genresult DACOM_API CMemFactory::CreateInstance(ComponentDesc* desc, void** instance)
 {
     if (desc->Size != sizeof(FileSystemDesc) || std::strcmp(desc->InterfaceName, m_Name) != 0)
@@ -95,6 +96,8 @@ Genresult DACOM_API CSearchPathFactory::CreateInstance(ComponentDesc* desc, void
     return GR_OK;
 }
 
+// DACOM tries higher priorities first, newest first on ties. Registering UTF before
+// MEM gives FileSystem requests the order MEM, UTF, DOS.
 BOOL WINAPI DllMain(HINSTANCE instance, DWORD reason, LPVOID /*reserved*/)
 {
     if (reason == DLL_PROCESS_ATTACH)

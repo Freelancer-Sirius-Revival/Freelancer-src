@@ -51,7 +51,7 @@ namespace
     // The ship archetype lives in Player.cpp.
     static unsigned s_PlayerCharacterID = 0;
     static unsigned s_PlayerConnectionID = 0;
-    static unsigned s_PlayerShipCharMirror = 0;
+    static unsigned s_PlayerShipID = 0;
     // The BaseWatcher on the player's Ship gameobj. SpawnPlayerShip points it at the gameobj it
     // builds; GetPlayerObjRW turns the watched pointer back into the IObjRW.
     static BaseWatcher s_PlayerShipWatcher;
@@ -59,7 +59,7 @@ namespace
     static unsigned char s_PlayerLaunchAcknowledged = 0;
 
     // The player's 99 waypoint records and the count.
-    static const int MAX_PLAYER_WAYPOINTS = 0x63;
+    static const int MAX_PLAYER_WAYPOINTS = 99;
     static PlayerWaypointRecord s_PlayerWaypoints[MAX_PLAYER_WAYPOINTS] = {};
     static int s_PlayerWaypointCount = 0;
     // Read by GetPlayerWaypointTailTag, written only by RequestPlayerBestPath.
@@ -126,6 +126,7 @@ unsigned GetPlayerWaypointTailTag()
     return s_PlayerWaypointTailTag;
 }
 
+// Keep the destination object ID locally so the reply can tag its last waypoint.
 // Retail: 0x004c4eb0
 void RequestPlayerBestPath(Vector const& from, Vector const& to, unsigned tag, unsigned toSystemID)
 {
@@ -181,6 +182,7 @@ void SetMissionOfferSequence(GFScriptSequence* sequence)
     s_MissionOfferSequence = sequence;
 }
 
+// Removed waypoints leave gaps. The next ID must still fit the waypoint limit.
 // Retail: 0x004c4780
 bool AddPlayerWaypoint(Vector const& pos, unsigned systemID, unsigned objectID)
 {
@@ -220,7 +222,7 @@ unsigned GetPlayerCharacterID()
 namespace
 {
     // The server's answer to IServer::RequestCreateShip and "an answer arrived". Written by
-    // IClientImpl::SendServerRequestCreateShipResp; the space init clears both before the
+    // IClientImpl::SendServerRequestCreateShipResp; the space init clears both after the
     // request and waits on the second.
     unsigned char s_PlayerCreateShipResult = 0;
     unsigned char s_PlayerCreateShipAnswered = 0;
@@ -257,12 +259,12 @@ bool IsPlayerShipID(unsigned id)
     {
         return false;
     }
-    return s_PlayerShipCharMirror == id;
+    return s_PlayerShipID == id;
 }
 
 unsigned GetPlayerShipID()
 {
-    return s_PlayerShipCharMirror;
+    return s_PlayerShipID;
 }
 
 unsigned GetPlayerConnectionID()
@@ -292,6 +294,7 @@ void SetPlayerLaunchAcknowledged(bool acknowledged)
     s_PlayerLaunchAcknowledged = acknowledged ? 1 : 0;
 }
 
+// Register the ship and bind the player watcher before asking the server to launch it.
 // Retail: 0x0054b520
 CClientShipGameobj* SpawnPlayerShip()
 {
@@ -321,10 +324,10 @@ CClientShipGameobj* SpawnPlayerShip()
 
     // The player's com costume.
     unsigned const* const comParts = GetPlayerComCostumeParts();
-    parms.SpaceCostume.PartIDs[COSTUME_HEAD] = comParts[0];
-    parms.SpaceCostume.PartIDs[COSTUME_BODY] = comParts[1];
-    parms.SpaceCostume.PartIDs[COSTUME_LEFT_HAND] = comParts[2];
-    parms.SpaceCostume.PartIDs[COSTUME_RIGHT_HAND] = comParts[3];
+    parms.SpaceCostume.PartIDs[COSTUME_HEAD] = comParts[COSTUME_HEAD];
+    parms.SpaceCostume.PartIDs[COSTUME_BODY] = comParts[COSTUME_BODY];
+    parms.SpaceCostume.PartIDs[COSTUME_LEFT_HAND] = comParts[COSTUME_LEFT_HAND];
+    parms.SpaceCostume.PartIDs[COSTUME_RIGHT_HAND] = comParts[COSTUME_RIGHT_HAND];
     parms.SpaceCostume.AccessoryCount = GetPlayerComCostumeAccessoryCount();
     unsigned const* const comAccessories = GetPlayerComCostumeAccessories();
     for (int index = 0; index < (int)parms.SpaceCostume.AccessoryCount; ++index)
@@ -361,7 +364,7 @@ CClientShipGameobj* SpawnPlayerShip()
     if (!SinglePlayer())
         ship->EnableCollisionsR(true);
 
-    s_PlayerShipCharMirror = s_PlayerCharacterID;
+    s_PlayerShipID = s_PlayerCharacterID;
 
     s_PlayerShipWatcher.Set(static_cast<CWatchable const*>(static_cast<IObjRW*>(go)));
 

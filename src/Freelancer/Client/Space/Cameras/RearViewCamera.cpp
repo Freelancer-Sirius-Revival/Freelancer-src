@@ -42,6 +42,7 @@ const char* RearViewCameraGetName()
     return "RearView";
 }
 
+// Turn the view around before applying shake so the position follows the shaken orientation.
 // Retail: 0x0051b0d0
 void CRearViewCamera::Update(float deltaSeconds)
 {

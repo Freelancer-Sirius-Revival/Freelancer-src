@@ -171,8 +171,8 @@ struct INotify
         NOT_ENOUGH_POWER            = 0xf,
         // CEShield::RemGen: the dominant generator archetype changed; param = nullptr.
         SHIELD_GENERATOR_SET_CHANGED = 0x10,
-        // CEShield Activate/Update/SetHitPoints/RemGen: param = &(offline flag).
-        SHIELD_OFFLINE_STATE_CHANGED = 0x11,
+        // CEShield::ActivateInternal sends &m_Online (1 online, 0 offline).
+        SHIELD_ONLINE_STATE_CHANGED  = 0x11,
         // CEShield::SetHitPoints: the relative health dropped to or below m_OfflineThreshold
         // while functioning; param = nullptr.
         SHIELD_WENT_OFFLINE         = 0x12,
@@ -247,6 +247,7 @@ public:
     // The stored non-const pointer, for callers that pass the archetype on as non-const.
     Archetype::CEquipmentArchetype* GetArch() const { return m_Arch; }
     CEqObj* GetOwner() const;
+    // The next call for any equipment overwrites the returned text.
     char const* IdentifyEquipment() const;
     void ConnectServerEquip(INotify* notifyParam);
     void ConnectClientEquip(INotify* notifyParam);
@@ -426,6 +427,7 @@ public:
     // Sets m_Fate.
     virtual void SetFate(DamageEntry::SubObjFate fateValue);
     CObject* GetPhysicsOwner() const;
+    // Transfers the pending debris reference to the caller.
     CObject* RetrieveDebrisObject();
     Archetype::CAttachedEquipmentArchetype const* AttachedEquipArch() const;
     static CAttachedEquip* __cdecl Cast(CEquip* equip);  // retail: cast
@@ -479,6 +481,7 @@ public:
     CECargoPod const* GetContainer() const;
 
     void AddToStack(unsigned amount, float healthFrac);
+    // Restores full hit points even when the removal empties the stack.
     void RemoveFromStack(unsigned amount);
     float GetDecayDamagePerSecond() const;
     unsigned GetCount() const;
@@ -508,9 +511,8 @@ public:
     EquipTraverser(int typeMask, bool includeDestroyed);
     void Restart();
 
-    // The values of State: where the walk stands between the two lists. Traverse runs
-    // Start -> External -> SecondList -> Internal, ReverseTraverse Start -> Internal ->
-    // SecondList -> External; SecondList is "the first list is done, the other one starts next".
+    // Traverse visits external equipment first and ReverseTraverse visits internal equipment
+    // first. STATE_SECOND_LIST marks the transition to the other list in either direction.
     enum
     {
         STATE_START = 0,
@@ -520,7 +522,7 @@ public:
     };
     unsigned TypeMask;
     unsigned char IncludeDestroyed;
-    int State;                       // 0 ext-start, 1 ext, 2 int-start, 3 int
+    int State;
     CEquip* Current;                  // last returned (the original keeps the list node)
 };
 

@@ -50,6 +50,7 @@ namespace
     }
 } // namespace
 
+// Return -2 for an unknown REP_* name, outside the normal range of -1 to 1.
 // Retail: 0x06ec9530
 float GetRepValueFromName(CMissionScript* /*Script*/, FixedString<0x40> name)
 {
@@ -138,6 +139,7 @@ void CActChangeState::Parse(INIReader& reader)
         m_MadLibID = (unsigned int)reader.GetValueInt(1);
 }
 
+// The mission applies the requested state after dispatching this message.
 // Retail: 0x06ec5640
 bool CActChangeState::Execute()
 {
@@ -228,9 +230,7 @@ bool CActRandomPop::Execute()
 // Retail: 0x06ecdb70
 CActRandomPopSphere::CActRandomPopSphere(CMissionScript* inMission)
     : CAct(inMission)
-    , m_CenterX(0.0f)
-    , m_CenterY(0.0f)
-    , m_CenterZ(0.0f)
+    , m_Center{0.0f, 0.0f, 0.0f}
     , m_Radius(0.0f)
     , m_Mode(RANDOM_POP_SPHERE_ON)
 {
@@ -240,9 +240,9 @@ CActRandomPopSphere::CActRandomPopSphere(CMissionScript* inMission)
 // Retail: 0x06ecdb90
 void CActRandomPopSphere::Parse(INIReader& reader)
 {
-    m_CenterX = reader.GetValueFloat(0);
-    m_CenterY = reader.GetValueFloat(1);
-    m_CenterZ = reader.GetValueFloat(2);
+    m_Center.x = reader.GetValueFloat(0);
+    m_Center.y = reader.GetValueFloat(1);
+    m_Center.z = reader.GetValueFloat(2);
     m_Radius = reader.GetValueFloat(3);
     FixedString<0x40> modeName;
     modeName.Clear();
@@ -256,14 +256,14 @@ void CActRandomPopSphere::Parse(INIReader& reader)
         m_Mode = RANDOM_POP_SPHERE_OFF;
 }
 
+// Turning population on removes the exclusion sphere. System zero applies to all systems.
 // Retail: 0x06ecdc80
 bool CActRandomPopSphere::Execute()
 {
-    // System 0: the sphere applies in every system.
     if (m_Mode == RANDOM_POP_SPHERE_ON)
-        SpacePopRemoveExclusionSphere(0, m_CenterX, m_CenterY, m_CenterZ, m_Radius);
+        SpacePopRemoveExclusionSphere(0, m_Center.x, m_Center.y, m_Center.z, m_Radius);
     else if (m_Mode == RANDOM_POP_SPHERE_OFF)
-        SpacePopAddExclusionSphere(0, m_CenterX, m_CenterY, m_CenterZ, m_Radius);
+        SpacePopAddExclusionSphere(0, m_Center.x, m_Center.y, m_Center.z, m_Radius);
     return true;
 }
 
@@ -335,6 +335,7 @@ void CActSave::Parse(INIReader& reader)
         m_SaveType = (unsigned int)reader.GetValueInt(1);
 }
 
+// Request a checkpoint at the named trigger. The save skips the usual object snapshot.
 // Retail: 0x06ec4820
 bool CActSave::Execute()
 {
@@ -368,8 +369,7 @@ void CActSetVibeOfferBaseHack::Parse(INIReader& reader)
     m_BaseID = pub::GetNicknameID(reader.GetValueString(0));
 }
 
-// The player's reputation towards the base becomes 1.0 (SetAttitude of the
-// base's vibe to the player's).
+// Set the base's attitude towards the player to 1.0 while the player has a ship.
 // Retail: 0x06ecabe0
 bool CActSetVibeOfferBaseHack::Execute()
 {
@@ -574,6 +574,7 @@ void CActSetOffer::Parse(INIReader& reader)
     m_OfferID = (unsigned int)reader.GetValueInt(0);
 }
 
+// Add offer text to mission history except for ids 0 and 1, then refresh objectives.
 // Retail: 0x06ec9330
 bool CActSetOffer::Execute()
 {
@@ -647,7 +648,6 @@ void CActDebugMsg::Parse(INIReader& reader)
     m_Text = reader.GetValueString(0);
 }
 
-// The text is never shown.
 // Retail: 0x06ea1460
 bool CActDebugMsg::Execute()
 {
@@ -699,6 +699,7 @@ void CActEnableEnc::Parse(INIReader& reader)
     m_Encounter = reader.GetValueString(0);
 }
 
+// Reset each matching populator before enabling the encounter.
 // Retail: 0x06ec8620
 bool CActEnableEnc::Execute()
 {
@@ -751,8 +752,7 @@ void CActDockRequest::Parse(INIReader& reader)
     m_TargetID = pub::GetNicknameID(reader.GetValueString(0));
 }
 
-// Uses the first player state. A player who has no ship in space (docked, or dead) makes no
-// request.
+// Only the first player's ship can make this request.
 // Retail: 0x06ec8570
 bool CActDockRequest::Execute()
 {
@@ -966,6 +966,7 @@ void CActSetNNHidden::Parse(INIReader& reader)
     m_Visible = reader.GetValueBool(1) ? 0 : 1;
 }
 
+// "all" always hides every objective and leaves the path running.
 // Retail: 0x06ec8fe0
 bool CActSetNNHidden::Execute()
 {
@@ -1002,6 +1003,7 @@ void CActSetNNObj::Parse(INIReader& reader)
         m_State = NN_OBJ_STATE_OBJECTIVE_HISTORY;
 }
 
+// Replace the path with one visible objective and resend the renumbered list.
 // Retail: 0x06ec9150
 bool CActSetNNObj::Execute()
 {
@@ -1286,14 +1288,11 @@ bool CActSetInitialPlayerPos::Execute()
 // Objects, formations and scripts
 // =======================================================================================
 
-// ---------------------------------------------------------------------------------------
 // Act_AdjHealth
-// ---------------------------------------------------------------------------------------
-
 // Retail: 0x06ec4e50
 CActAdjHealth::CActAdjHealth(CMissionScript* inMission)
     : CAct(inMission)
-    , m_FormationID(0)
+    , m_LabelID(0)
     , m_Delta(0.0f)
 {
 }
@@ -1301,19 +1300,20 @@ CActAdjHealth::CActAdjHealth(CMissionScript* inMission)
 // Retail: 0x06ec4ec0
 void CActAdjHealth::Parse(INIReader& reader)
 {
-    m_FormationID = CreateID(reader.GetValueString(0));
+    m_LabelID = CreateID(reader.GetValueString(0));
     m_Delta = reader.GetValueFloat(1);
 }
 
-// The upper bound is re-read each pass; the clamp lets NaN through. Retail also looks up the
-// member's mission name into a local nothing reads; it has no side effect, so the decomp omits it.
+// Collect all changes before writing health in object id order. The clamp lets NaN through.
+// Recheck the upper bound each pass. The original also looks up each member's mission name
+// and discards it. That lookup has no side effect and is omitted here.
 // Retail: 0x06ec4f00
 bool CActAdjHealth::Execute()
 {
-    std::map<unsigned int, float> healths;
+    std::map<unsigned int, float> healthByObject;
     std::multimap<unsigned int, unsigned int>::const_iterator member =
-        m_Mission->LabelObjects.lower_bound(m_FormationID);
-    while (member != m_Mission->LabelObjects.upper_bound(m_FormationID))
+        m_Mission->LabelObjects.lower_bound(m_LabelID);
+    while (member != m_Mission->LabelObjects.upper_bound(m_LabelID))
     {
         float health = 0.0f;
         pub::SpaceObj::GetRelativeHealth(member->second, health);
@@ -1322,18 +1322,16 @@ bool CActAdjHealth::Execute()
             health = 0.0f;
         else if (health > 1.0f)
             health = 1.0f;
-        healths.insert(std::map<unsigned int, float>::value_type(member->second, health));
+        healthByObject.insert(std::map<unsigned int, float>::value_type(member->second, health));
         ++member;
     }
-    std::map<unsigned int, float>::iterator it = healths.begin();
-    for (; it != healths.end(); ++it)
+    std::map<unsigned int, float>::iterator it = healthByObject.begin();
+    for (; it != healthByObject.end(); ++it)
         pub::SpaceObj::SetRelativeHealth(it->first, it->second);
     return true;
 }
 
-// ---------------------------------------------------------------------------------------
 // Act_CallThorn
-// ---------------------------------------------------------------------------------------
 
 // Retail: 0x06ec51f0
 CActCallThorn::CActCallThorn(CMissionScript* inMission)
@@ -1484,7 +1482,7 @@ void CActLockDock::Parse(INIReader& reader)
         m_Mode = LOCK_DOCK_UNLOCK;
 }
 
-// Even "Everyone" locks for the mission player only.
+// Both forms lock for the mission player. Everyone also registers an NPC gate lock.
 // Retail: 0x06ec5e60
 bool CActLockDock::Execute()
 {
@@ -1617,7 +1615,6 @@ void CActAddAmbient::Parse(INIReader& reader)
     m_RoomID = pub::GF::FindLocation(m_BaseID, reader.GetValueString(1));
 }
 
-// The scene is appended to the mission's AmbientScenes.
 // Retail: 0x06ec7c30
 bool CActAddAmbient::Execute()
 {
@@ -1715,8 +1712,8 @@ namespace
     };
     int const FLEE_MODE_NAME_COUNT = 10;
     FleeModeName const FLEE_MODE_NAMES[FLEE_MODE_NAME_COUNT] = {
-        {"no_flee", 0}, {"normal_flee", 1}, {nullptr, 0}, {nullptr, 0}, {nullptr, 0},
-        {nullptr, 0}, {nullptr, 0}, {nullptr, 0}, {nullptr, 0}, {nullptr, 0},
+        {"no_flee", PILOT_NO_FLEE}, {"normal_flee", PILOT_NORMAL_FLEE}, {nullptr, 0}, {nullptr, 0},
+        {nullptr, 0}, {nullptr, 0}, {nullptr, 0}, {nullptr, 0}, {nullptr, 0}, {nullptr, 0},
     };
 } // namespace
 
@@ -1724,7 +1721,7 @@ namespace
 // Retail: 0x06ecd3e0
 CActPilotParams::CActPilotParams(CMissionScript* inMission)
     : CAct(inMission)
-    , m_FleeMode(0)
+    , m_FleeMode(PILOT_NO_FLEE)
 {
     m_Label.Clear();
 }
@@ -1813,7 +1810,7 @@ bool CActPopUpDialog::Execute()
 // Retail: 0x06ecd7d0
 CActSetPriority::CActSetPriority(CMissionScript* inMission)
     : CAct(inMission)
-    , m_FormationID(0)
+    , m_LabelID(0)
     , m_Priority(SCRIPT_PRIORITY_ALWAYS_EXECUTE)
 {
 }
@@ -1821,7 +1818,7 @@ CActSetPriority::CActSetPriority(CMissionScript* inMission)
 // Retail: 0x06ecd840
 void CActSetPriority::Parse(INIReader& reader)
 {
-    m_FormationID = CreateID(reader.GetValueString(0));
+    m_LabelID = CreateID(reader.GetValueString(0));
     if (_stricmp(reader.GetValueString(1), "NORMAL") == 0)
     {
         m_Priority = SCRIPT_PRIORITY_NORMAL;
@@ -1836,8 +1833,8 @@ void CActSetPriority::Parse(INIReader& reader)
 bool CActSetPriority::Execute()
 {
     std::multimap<unsigned int, unsigned int>::const_iterator member =
-        m_Mission->LabelObjects.lower_bound(m_FormationID);
-    while (member != m_Mission->LabelObjects.upper_bound(m_FormationID))
+        m_Mission->LabelObjects.lower_bound(m_LabelID);
+    while (member != m_Mission->LabelObjects.upper_bound(m_LabelID))
     {
         CContentNpcShip* const npc = m_Mission->FindNpcByID(&member->second);
         if (npc != nullptr)
@@ -1895,6 +1892,7 @@ void CActSetFlee::Parse(INIReader& reader)
     }
 }
 
+// Only the object form uses the dock flag. An unresolved target leaves the flee settings alone.
 // Retail: 0x06ec8d40
 bool CActSetFlee::Execute()
 {
@@ -2020,6 +2018,7 @@ void CActGiveObjList::Parse(INIReader& reader)
     m_ListID = CreateID(reader.GetValueString(1));
 }
 
+// Clear an NPC's guide before assigning directives. The player ship skips the guide step.
 // Retail: 0x06ecaec0
 bool CActGiveObjList::Execute()
 {
@@ -2038,7 +2037,6 @@ bool CActGiveObjList::Execute()
     std::map<unsigned int, MissionDirectiveList>::const_iterator it = m_Mission->ObjLists.find(m_ListID);
     if (it == m_Mission->ObjLists.end())
         return true;
-    // Only an NPC (the player's own ship id matches) reaches the guide call.
     if (ship->SpaceObjID != m_Mission->PlayerState->GetShipID())
         static_cast<CContentNpcShip*>(ship)->SetGuide(nullptr, true, false);
     ship->SetDirectives(&it->second.Items, 0);
@@ -2076,9 +2074,8 @@ void CActInvulnerable::Parse(INIReader& reader)
         m_MaxHPLoss = reader.GetValueFloat(3);
 }
 
-// Formation members are tracked in the mission's Invulnerables by mission name (first hit);
-// the upper bound is re-taken each pass. An empty range falls back to a system object of that
-// name.
+// Remember labelled objects by mission name for respawn. An empty label range falls back
+// to the system object of that name.
 // Retail: 0x06ecb0d0
 bool CActInvulnerable::Execute()
 {
@@ -2440,6 +2437,7 @@ void CActEtherComm::Parse(INIReader& reader)
     m_Mission->AddDialogCostume(&m_SpeakerCostume);
 }
 
+// Send from object zero with the scripted voice and costume, even for an unresolved receiver.
 // Retail: 0x06ec8990
 bool CActEtherComm::Execute()
 {
@@ -2674,6 +2672,7 @@ void CActRemoveCargo::Parse(INIReader& reader)
         m_Count = reader.GetValueInt(1);
 }
 
+// Remove cargo from the first stack matching the loot's good id.
 // Retail: 0x06ece350
 bool CActRemoveCargo::Execute()
 {
@@ -2722,7 +2721,7 @@ void CActRepChangeRequest::Parse(INIReader& reader)
     {
         while (index < REP_CHANGE_VALUE_LIMIT)
         {
-            unsigned int group = (unsigned int)(-1);
+            unsigned int group = NO_AFFILIATION;
             pub::Reputation::GetReputationGroup(group, reader.GetValueString(index));
             std::vector<unsigned int>::iterator it = m_Groups.begin();
             while (it != m_Groups.end() && *it != group)
@@ -2878,6 +2877,7 @@ void CActNNPath::Parse(INIReader& reader)
     m_Position = {0.0f, 0.0f, 0.0f};
 }
 
+// Start a fresh path in the specified system or the player's current one.
 // Retail: 0x06ecc610
 bool CActNNPath::Execute()
 {
@@ -2895,7 +2895,7 @@ bool CActNNPath::Execute()
     path.m_SystemID = (m_SystemID & ID_VALUE_MASK) != 0 ? m_SystemID : system->GetSystemID();
     if (m_Label.Length != 0)
         path.m_Label = m_Label.Data;
-    path.m_State = 1;
+    path.m_State = NN_PATH_STARTED;
     path.m_Active = 1;
     return true;
 }
@@ -3103,7 +3103,7 @@ float CMissionScript::SetObjectVibe(unsigned int objA, unsigned int objB, float 
     float const result = SetObjectAttitude(objA, objB, lo, hi);
     CContentNpcShip* const npc = FindNpcByID(&objA);
     if (npc != nullptr &&
-        (npc->GetFormationSlot() == 0 || npc->GetFormationID() == (unsigned int)(-1)))
+        (npc->GetFormationSlot() == 0 || npc->GetFormationID() == NO_FORMATION_ID))
     {
         std::vector<CContentShipBase*> members;
         CollectFormationMembers(&members, npc->GetFormationID());
@@ -3166,7 +3166,8 @@ void CActSetVibeLbl::Parse(INIReader& reader)
     ParseVibeRange(reader, m_Mission, &m_Lo, &m_Hi);
 }
 
-// The solar-to-NPC pass does not null-test NPC B, unlike the NPC-to-NPC pass.
+// Visit NPC targets before solar targets for each NPC. Solars affect only NPCs,
+// and that pass assumes every NPC pointer is valid.
 // Retail: 0x06eca2b0
 bool CActSetVibeLbl::Execute()
 {
@@ -3185,19 +3186,19 @@ bool CActSetVibeLbl::Execute()
             if ((npcA->SpaceObjID & ID_VALUE_MASK) != 0 && (npcB->SpaceObjID & ID_VALUE_MASK) != 0)
                 m_Mission->SetObjectVibe(npcA->SpaceObjID, npcB->SpaceObjID, m_Lo, m_Hi);
         }
-        std::list<MissionSolar>::iterator sIt = m_Mission->MissionSolars.begin();
-        for (; sIt != m_Mission->MissionSolars.end(); ++sIt)
+        std::list<MissionSolar>::iterator solarIt = m_Mission->MissionSolars.begin();
+        for (; solarIt != m_Mission->MissionSolars.end(); ++solarIt)
         {
-            if (!sIt->HasLabel(&m_LabelB))
+            if (!solarIt->HasLabel(&m_LabelB))
                 continue;
-            if ((npcA->SpaceObjID & ID_VALUE_MASK) != 0 && (sIt->SpaceObjID & ID_VALUE_MASK) != 0)
-                m_Mission->SetObjectVibe(npcA->SpaceObjID, sIt->SpaceObjID, m_Lo, m_Hi);
+            if ((npcA->SpaceObjID & ID_VALUE_MASK) != 0 && (solarIt->SpaceObjID & ID_VALUE_MASK) != 0)
+                m_Mission->SetObjectVibe(npcA->SpaceObjID, solarIt->SpaceObjID, m_Lo, m_Hi);
         }
     }
-    std::list<MissionSolar>::iterator sIt = m_Mission->MissionSolars.begin();
-    for (; sIt != m_Mission->MissionSolars.end(); ++sIt)
+    std::list<MissionSolar>::iterator solarIt = m_Mission->MissionSolars.begin();
+    for (; solarIt != m_Mission->MissionSolars.end(); ++solarIt)
     {
-        if (!sIt->HasLabel(&m_LabelA))
+        if (!solarIt->HasLabel(&m_LabelA))
             continue;
         std::map<unsigned int, CContentNpcShip*>::const_iterator bIt = m_Mission->NpcObjects.begin();
         for (; bIt != m_Mission->NpcObjects.end(); ++bIt)
@@ -3205,8 +3206,8 @@ bool CActSetVibeLbl::Execute()
             CContentNpcShip* const npcB = bIt->second;
             if (!npcB->HasLabel(m_LabelB))
                 continue;
-            if ((sIt->SpaceObjID & ID_VALUE_MASK) != 0 && (npcB->SpaceObjID & ID_VALUE_MASK) != 0)
-                m_Mission->SetObjectVibe(sIt->SpaceObjID, npcB->SpaceObjID, m_Lo, m_Hi);
+            if ((solarIt->SpaceObjID & ID_VALUE_MASK) != 0 && (npcB->SpaceObjID & ID_VALUE_MASK) != 0)
+                m_Mission->SetObjectVibe(solarIt->SpaceObjID, npcB->SpaceObjID, m_Lo, m_Hi);
         }
     }
     return true;
@@ -3216,11 +3217,11 @@ bool CActSetVibeLbl::Execute()
 // Retail: 0x06eca550
 CActSetVibeLblToShip::CActSetVibeLblToShip(CMissionScript* inMission)
     : CAct(inMission)
-    , m_FormationID(0)
+    , m_LabelID(0)
     , m_Lo(0.0f)
     , m_Hi(0.0f)
 {
-    m_FormationID = CreateID(nullptr);
+    m_LabelID = CreateID(nullptr);
     m_Ship.Clear();
     m_Ship = "";
 }
@@ -3228,7 +3229,7 @@ CActSetVibeLblToShip::CActSetVibeLblToShip(CMissionScript* inMission)
 // Retail: 0x06eca610
 void CActSetVibeLblToShip::Parse(INIReader& reader)
 {
-    m_FormationID = CreateID(reader.GetValueString(0));
+    m_LabelID = CreateID(reader.GetValueString(0));
     m_Ship = reader.GetValueString(1);
     ParseVibeRange(reader, m_Mission, &m_Lo, &m_Hi);
 }
@@ -3239,8 +3240,8 @@ bool CActSetVibeLblToShip::Execute()
 {
     unsigned int const shipID = m_Mission->GetLabelObjectID(&m_Ship);
     std::multimap<unsigned int, unsigned int>::const_iterator member =
-        m_Mission->LabelObjects.lower_bound(m_FormationID);
-    while (member != m_Mission->LabelObjects.upper_bound(m_FormationID))
+        m_Mission->LabelObjects.lower_bound(m_LabelID);
+    while (member != m_Mission->LabelObjects.upper_bound(m_LabelID))
     {
         if ((member->second & ID_VALUE_MASK) != 0 && (shipID & ID_VALUE_MASK) != 0)
             m_Mission->SetObjectVibe(member->second, shipID, m_Lo, m_Hi);
@@ -3253,20 +3254,20 @@ bool CActSetVibeLblToShip::Execute()
 // Retail: 0x06eca860
 CActSetVibeShipToLbl::CActSetVibeShipToLbl(CMissionScript* inMission)
     : CAct(inMission)
-    , m_FormationID(0)
+    , m_LabelID(0)
     , m_Lo(0.0f)
     , m_Hi(0.0f)
 {
     m_Ship.Clear();
     m_Ship = "";
-    m_FormationID = CreateID(nullptr);
+    m_LabelID = CreateID(nullptr);
 }
 
 // Retail: 0x06eca920
 void CActSetVibeShipToLbl::Parse(INIReader& reader)
 {
     m_Ship = reader.GetValueString(0);
-    m_FormationID = CreateID(reader.GetValueString(1));
+    m_LabelID = CreateID(reader.GetValueString(1));
     ParseVibeRange(reader, m_Mission, &m_Lo, &m_Hi);
 }
 
@@ -3275,8 +3276,8 @@ bool CActSetVibeShipToLbl::Execute()
 {
     unsigned int const shipID = m_Mission->GetLabelObjectID(&m_Ship);
     std::multimap<unsigned int, unsigned int>::const_iterator member =
-        m_Mission->LabelObjects.lower_bound(m_FormationID);
-    while (member != m_Mission->LabelObjects.upper_bound(m_FormationID))
+        m_Mission->LabelObjects.lower_bound(m_LabelID);
+    while (member != m_Mission->LabelObjects.upper_bound(m_LabelID))
     {
         if ((shipID & ID_VALUE_MASK) != 0 && (member->second & ID_VALUE_MASK) != 0)
             m_Mission->SetObjectVibe(shipID, member->second, m_Lo, m_Hi);
@@ -3322,8 +3323,8 @@ namespace
     // record's orientation and position together; the decomp passes the two members.
     // GetLocation's result is not tested; the decomp's outputs start at zero where retail's are
     // indeterminate. A negative or NaN heading means none. POINT places the ship 2500 from the
-    // object, away from the offset point, using the fast inverse square root approximation with
-    // one Newton step; any other mode leaves the position.
+    // object towards the offset point, using the fast inverse square root approximation with
+    // one Newton step. DIRECTIONAL adds a world offset and RELATIVE rotates it first.
     // Retail: 0x06ecebc0
     void ComputeSpawnPlacement(int const* mode, unsigned int const* relObjID,
                                Transform const* offset, float heading, Matrix* outOrientation,
@@ -3335,23 +3336,20 @@ namespace
         pub::SpaceObj::GetLocation(*relObjID, objectPosition, objectOrientation);
         Matrix objectRotation = objectOrientation;
 
-        Matrix heading3;
-        memset(&heading3, 0, sizeof(heading3));
-        heading3.e[0][0] = 1.0f;
-        heading3.e[1][1] = 1.0f;
-        heading3.e[2][2] = 1.0f;
+        Matrix headingRotation;
+        MatrixSetIdentity(headingRotation);
         if (!(heading < 0.0f) && !std::isnan(heading))
         {
             float const angle = heading * DEGREES_TO_RADIANS_FLOAT;
             double const cosValue = std::cos((double)angle);
             double const sinValue = std::sin((double)angle);
-            heading3.e[0][0] = (float)cosValue;
-            heading3.e[0][2] = (float)sinValue;
-            heading3.e[2][0] = (float)(-sinValue);
-            heading3.e[2][2] = (float)cosValue;
+            headingRotation.e[0][0] = (float)cosValue;
+            headingRotation.e[0][2] = (float)sinValue;
+            headingRotation.e[2][0] = (float)(-sinValue);
+            headingRotation.e[2][2] = (float)cosValue;
         }
         Matrix rotation;
-        ContentMathEngine()->MulMatrix(rotation, heading3, objectRotation);
+        ContentMathEngine()->MulMatrix(rotation, headingRotation, objectRotation);
 
         int const placementMode = *mode;
         if (placementMode == SPAWN_REL_RELATIVE)
@@ -3370,24 +3368,24 @@ namespace
         }
         else if (placementMode == SPAWN_REL_POINT)
         {
-            float const DX = objectPosition.x - offset->translation.x;
-            float const DY = objectPosition.y - offset->translation.y;
-            float const DZ = objectPosition.z - offset->translation.z;
-            float const lengthSq = (float)((double)DX * DX +
-                                                      (double)DY * DY +
-                                                      (double)DZ * DZ);
+            float const deltaX = objectPosition.x - offset->translation.x;
+            float const deltaY = objectPosition.y - offset->translation.y;
+            float const deltaZ = objectPosition.z - offset->translation.z;
+            float const lengthSq = (float)((double)deltaX * deltaX +
+                                          (double)deltaY * deltaY +
+                                          (double)deltaZ * deltaZ);
             int const bits = 0x5f3759df - (BitCast<int>(lengthSq) >> 1);
             float const guess = BitCast<float>(bits);
             double const inverse = (1.5 - (double)guess * guess * lengthSq * 0.5) *
                                    guess;
-            double const NX = DX * inverse;
-            double const NY = DY * inverse;
-            double const NZ = DZ * inverse;
-            float const scale =
-                (float)std::sqrt(6250000.0 / (NZ * NZ + NY * NY + NX * NX));
-            float const offsetX = (float)(NX * scale);
-            float const offsetY = (float)(NY * scale);
-            float const offsetZ = (float)(NZ * scale);
+            double const normalX = deltaX * inverse;
+            double const normalY = deltaY * inverse;
+            double const normalZ = deltaZ * inverse;
+            float const scale = (float)std::sqrt(6250000.0 /
+                (normalZ * normalZ + normalY * normalY + normalX * normalX));
+            float const offsetX = (float)(normalX * scale);
+            float const offsetY = (float)(normalY * scale);
+            float const offsetZ = (float)(normalZ * scale);
             outPosition->x = objectPosition.x - offsetX;
             outPosition->y = objectPosition.y - offsetY;
             outPosition->z = objectPosition.z - offsetZ;
@@ -3662,6 +3660,7 @@ void CActSpawnLoot::Parse(INIReader& reader)
     ParseSpawnRecord(reader, &m_Name, &m_Placement, &m_Position, &m_Orientation);
 }
 
+// An explicit position spawns a temporary copy. Only a spawn in place updates the stored id.
 // Retail: 0x06ec75d0
 bool CActSpawnLoot::Execute()
 {
@@ -3715,7 +3714,7 @@ void CActStartDialog::Parse(INIReader& reader)
     m_DelayPending = 1;
 }
 
-// A delay re-arms itself for the next run.
+// An explicit -1 queues once. Positive delays rearm after each dialog starts.
 // Retail: 0x06ece8c0
 bool CActStartDialog::Execute()
 {

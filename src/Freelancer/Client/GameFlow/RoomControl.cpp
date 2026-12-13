@@ -319,7 +319,7 @@ namespace
 // Retail: 0x0044ceb0
 void CRoomRuntime::ClearButtons()
 {
-    for (int index = 0; index < 0x80; ++index)
+    for (int index = 0; index < CONTROLLER_SLOTS; ++index)
         m_Controllers[index] = nullptr;
     m_ControllerCount = 0;
 }
@@ -354,14 +354,14 @@ CRoomRuntime::CRoomRuntime()
     m_LocationBase = nullptr;
     m_Room = nullptr;
 
-    for (unsigned index = 0; index < 0x20; ++index)
+    for (unsigned index = 0; index < RoomData::ANIMATION_SLOTS; ++index)
         m_AnimationPlaybacks[index] = 0xffffffff;
 
     m_RoomLightCount = 0;
-    for (unsigned index = 0; index < 0x80; ++index)
+    for (unsigned index = 0; index < LIGHT_SLOTS; ++index)
         m_RoomLights[index] = nullptr;
     m_FrameLightCount = 0;
-    for (unsigned index = 0; index < 0x80; ++index)
+    for (unsigned index = 0; index < LIGHT_SLOTS; ++index)
         m_FrameLights[index] = nullptr;
 
     m_FrameAmbient.r = 0.0f;
@@ -376,26 +376,26 @@ CRoomRuntime::CRoomRuntime()
     m_SceneFlags[ROOM_ENTRY_SCRIPT_STARTED] = 0;
     m_SceneFlags[ROOM_START_SCRIPT_REQUESTED] = 0;
     m_SceneFlags[ROOM_START_SCRIPT_RAN] = 0;
-    for (unsigned index = 0; index < 0x40; ++index)
+    for (unsigned index = 0; index < CHARACTER_SLOTS; ++index)
         m_Characters[index] = nullptr;
     m_PropCount = 0;
-    for (unsigned index = 0; index < 0x80; ++index)
+    for (unsigned index = 0; index < PROP_SLOTS; ++index)
         m_Props[index] = nullptr;
-    for (unsigned index = 0; index < 0x200; ++index)
+    for (unsigned index = 0; index < FLASHLIGHT_SLOTS; ++index)
         m_Flashlights[index] = nullptr;
     m_FlashlightCount = 0;
 
     ClearButtons();
 
     // One index of each array per pass.
-    for (unsigned index = 0; index < 0x10; ++index)
+    for (unsigned index = 0; index < ROOM_SCENE_SLOTS; ++index)
     {
         m_SceneAmbient[index] = nullptr;
         m_SceneTraffic[index] = nullptr;
         m_SceneOnce[index] = nullptr;
-        m_SceneAmbientFlag[index] = 1;
-        m_SceneTrafficFlag[index] = 1;
-        m_SceneOnceFlag[index] = 1;
+        m_SceneAmbientSoundsUseFade[index] = 1;
+        m_SceneTrafficSoundsUseFade[index] = 1;
+        m_SceneOnceSoundsUseFade[index] = 1;
     }
     m_SceneAmbientCount = 0;
     m_SceneTrafficCount = 0;
@@ -405,6 +405,7 @@ CRoomRuntime::CRoomRuntime()
     m_CameraMoveSkippable = 0;
 }
 
+// Stop all sequences before releasing the room objects they reference.
 // Retail: 0x00449420
 CRoomRuntime::~CRoomRuntime()
 {
@@ -447,7 +448,7 @@ CRoomRuntime::~CRoomRuntime()
     }
     m_PropCount = 0;
 
-    for (int characterSlot = 0; characterSlot < 0x40; ++characterSlot)
+    for (int characterSlot = 0; characterSlot < CHARACTER_SLOTS; ++characterSlot)
         DeleteCharacter(characterSlot);
 
     RoomCameraDestroy(m_Camera);
@@ -550,6 +551,7 @@ void CRoomRuntime::ClearCameraMoving()
     g_NNKeepPanelOpen = 0;
 }
 
+// A single selection can activate multiple controllers by location or behaviour.
 // Retail: 0x0044d240
 void CRoomRuntime::NotifyControllers(int /*Unused*/, int b, int buttonType)
 {
@@ -695,6 +697,7 @@ bool CRoomRuntime::SnapCamera(char const* cameraName)
     return true;
 }
 
+// Begin a two-second move unless another is running or the camera is already there.
 // Retail: 0x0044ba60
 bool CRoomRuntime::TrackCamera(char const* cameraName, RoomCameraDoneCallback done,
                                void* doneContext, void* b)
@@ -739,6 +742,7 @@ bool CRoomRuntime::TrackCamera(char const* cameraName, RoomCameraDoneCallback do
     return m_CameraMoving != 0;
 }
 
+// Both completion and skipping install the final camera frame before invoking the callback.
 // Retail: 0x00449990
 void CRoomRuntime::UpdateCameraMove(float delta)
 {
@@ -903,7 +907,7 @@ void CRoomRuntime::RequestCharacterScripts()
 CCharacterObject* CRoomRuntime::FindCharacterByKey(unsigned key)
 {
     // The first slot whose character's record key is key.
-    for (int slot = 0; slot < 0x40; ++slot)
+    for (int slot = 0; slot < CHARACTER_SLOTS; ++slot)
     {
         CCharacterObject* const character = m_Characters[slot];
         if (character != nullptr && character->GetProps().GetKey() == key)
@@ -916,7 +920,7 @@ CCharacterObject* CRoomRuntime::FindCharacterByKey(unsigned key)
 CCharacterObject* CRoomRuntime::PlayerCharacter()
 {
     // The first character on a placement whose char type is SETPOINT_CHAR_PC.
-    for (int slot = 0; slot < 0x40; ++slot)
+    for (int slot = 0; slot < CHARACTER_SLOTS; ++slot)
     {
         CCharacterObject* const character = m_Characters[slot];
         if (character == nullptr)
@@ -932,7 +936,7 @@ CCharacterObject* CRoomRuntime::PlayerCharacter()
 CCharacterObject* CRoomRuntime::FindCharacterByRole(int role)
 {
     // The first character whose role is role.
-    for (int slot = 0; slot < 0x40; ++slot)
+    for (int slot = 0; slot < CHARACTER_SLOTS; ++slot)
     {
         CCharacterObject* const character = m_Characters[slot];
         if (character != nullptr && character->GetRole() == role)
@@ -946,7 +950,7 @@ CCharacterObject* CRoomRuntime::FindCharacterByName(char const* name)
 {
     // The first character on a placement whose setpoint segment
     // (SetpointProperties::ExtractFromName) is name (DACOM stricmp).
-    for (int slot = 0; slot < 0x40; ++slot)
+    for (int slot = 0; slot < CHARACTER_SLOTS; ++slot)
     {
         CCharacterObject* const character = m_Characters[slot];
         if (character == nullptr)
@@ -969,13 +973,13 @@ void CRoomRuntime::DeleteCharacter(int slot)
     CCharacterObject* const character = m_Characters[slot];
     if (character == nullptr)
         return;
-    // Its placement freed again.
     if (character->GetPlacementIndex() != -1)
         m_Placements[character->GetPlacementIndex()].Character = nullptr;
     delete m_Characters[slot];
     m_Characters[slot] = nullptr;
 }
 
+// Refresh a known character in place. Only new characters need a free slot and placement lookup.
 // Retail: 0x00449e60
 void CRoomRuntime::UpdateCharacter(CharacterProperties const& props)
 {
@@ -986,13 +990,13 @@ void CRoomRuntime::UpdateCharacter(CharacterProperties const& props)
         return;
 
     int slot = 0;
-    for (slot = 0; slot < 0x40; ++slot)
+    for (slot = 0; slot < CHARACTER_SLOTS; ++slot)
     {
         CCharacterObject* const character = m_Characters[slot];
         if (character != nullptr && character->GetProps().GetKey() == props.GetKey())
             break;
     }
-    if (slot < 0x40)
+    if (slot < CHARACTER_SLOTS)
     {
         // Updated in place: the hotspot re-gated and the record's idle script made the own one
         // (SetOwnScript with 0).
@@ -1004,37 +1008,32 @@ void CRoomRuntime::UpdateCharacter(CharacterProperties const& props)
     }
 
     // The first empty slot takes a new character (CreatePlacedCharacter).
-    int freeValue = -1;
-    for (slot = 0; slot < 0x40; ++slot)
+    int freeSlot = -1;
+    for (slot = 0; slot < CHARACTER_SLOTS; ++slot)
     {
         if (m_Characters[slot] == nullptr)
         {
-            freeValue = slot;
+            freeSlot = slot;
             break;
         }
     }
     // The original creates the character also when all 0x40 slots are taken and stores it over
     // the m_SceneFlags bytes in front of the array, where no slot owns it. Here nothing is
     // created then; the record is left out the way a record without a costume is.
-    if (freeValue == -1)
+    if (freeSlot == -1)
         return;
     CCharacterObject* const character = CreatePlacedCharacter(m_Placements, props, this);
-    m_Characters[freeValue] = character;
+    m_Characters[freeSlot] = character;
 }
 
 // Helpers local to this file.
 namespace
 {
-    // The m_SceneAmbient / m_SceneTraffic / m_SceneOnce slots of CRoomRuntime (RoomControl.h).
-    constexpr int ROOM_SCENE_SLOTS = 0x10;
-    static_assert(sizeof(CRoomRuntime::m_SceneAmbient) / sizeof(char*) == ROOM_SCENE_SLOTS,
-                  "scene slots");
-
     // StartScenes' three sequence loops: a sequence per path (findable only for the ambient
     // ones), the script added with an identity frame and no engine (loaded from the path). The
     // count is re-read from the room after every sequence, hence the reference.
     void PlayRoomSceneList(CRoomRuntime* runtime, char* const* paths,
-                           unsigned char const* flags, int const& count, unsigned char findable,
+                           unsigned char const* soundsUseFade, int const& count, unsigned char findable,
                            int kind, unsigned char loop)
     {
         for (int index = 0; index < count; ++index)
@@ -1044,13 +1043,13 @@ namespace
             Csys frame;
             frame.SetIdentity();
             sequence->AddScript(paths[index], kind, &frame, nullptr);
-            sequence->SetBindMode(0);
+            sequence->SetBindMode(SCRIPT_BIND_SEQUENCE);
             sequence->SetLoop(loop);
             sequence->SetLetterbox(0);
             sequence->SetApplySpatial(1);
             sequence->SetRestoreCamera(0);
             sequence->SetPriority(0);
-            sequence->SetSoundsUseFade(flags[index]);
+            sequence->SetSoundsUseFade(soundsUseFade[index]);
             sequence->Play();
         }
     }
@@ -1124,7 +1123,7 @@ bool CRoomRuntime::FindStartScript(int* outCharacterKey, int* outBehaviorKey)
 void CRoomRuntime::RunStartScript(int characterKey, int behaviorKey)
 {
     CCharacterObject* character = nullptr;
-    for (int slot = 0; slot < 0x40; ++slot)
+    for (int slot = 0; slot < CHARACTER_SLOTS; ++slot)
     {
         CCharacterObject* const candidate = m_Characters[slot];
         if (candidate != nullptr && candidate->GetProps().GetKey() == (unsigned)characterKey)
@@ -1164,7 +1163,7 @@ void CRoomRuntime::StartScenes()
             if (m_SceneAmbientCount >= ROOM_SCENE_SLOTS)
                 continue;
             MallocStrcpy(&m_SceneAmbient[m_SceneAmbientCount], record.Path);
-            m_SceneAmbientFlag[m_SceneAmbientCount] = 1;
+            m_SceneAmbientSoundsUseFade[m_SceneAmbientCount] = 1;
             ++m_SceneAmbientCount;
         }
         else if (record.Type == AMBIENT_SCRIPT_TRAFFIC)
@@ -1172,7 +1171,7 @@ void CRoomRuntime::StartScenes()
             if (m_SceneTrafficCount >= ROOM_SCENE_SLOTS)
                 continue;
             MallocStrcpy(&m_SceneTraffic[m_SceneTrafficCount], record.Path);
-            m_SceneTrafficFlag[m_SceneTrafficCount] = 1;
+            m_SceneTrafficSoundsUseFade[m_SceneTrafficCount] = 1;
             ++m_SceneTrafficCount;
         }
         else if (record.Type == AMBIENT_SCRIPT_ONCE)
@@ -1180,7 +1179,7 @@ void CRoomRuntime::StartScenes()
             if (m_SceneOnceCount >= ROOM_SCENE_SLOTS)
                 continue;
             MallocStrcpy(&m_SceneOnce[m_SceneOnceCount], record.Path);
-            m_SceneOnceFlag[m_SceneOnceCount] = 1;
+            m_SceneOnceSoundsUseFade[m_SceneOnceCount] = 1;
             ++m_SceneOnceCount;
         }
     }
@@ -1211,7 +1210,7 @@ void CRoomRuntime::StartScenes()
             if (m_SceneAmbientCount >= ROOM_SCENE_SLOTS)
                 continue;
             MallocStrcpy(&m_SceneAmbient[m_SceneAmbientCount], script->Name);
-            m_SceneAmbientFlag[m_SceneAmbientCount] =
+            m_SceneAmbientSoundsUseFade[m_SceneAmbientCount] =
                 (unsigned char)script->SoundsUseFade;
             ++m_SceneAmbientCount;
         }
@@ -1220,7 +1219,7 @@ void CRoomRuntime::StartScenes()
             if (m_SceneTrafficCount >= ROOM_SCENE_SLOTS)
                 continue;
             MallocStrcpy(&m_SceneTraffic[m_SceneTrafficCount], script->Name);
-            m_SceneTrafficFlag[m_SceneTrafficCount] =
+            m_SceneTrafficSoundsUseFade[m_SceneTrafficCount] =
                 (unsigned char)script->SoundsUseFade;
             ++m_SceneTrafficCount;
         }
@@ -1229,17 +1228,17 @@ void CRoomRuntime::StartScenes()
             if (m_SceneOnceCount >= ROOM_SCENE_SLOTS)
                 continue;
             MallocStrcpy(&m_SceneOnce[m_SceneOnceCount], script->Name);
-            m_SceneOnceFlag[m_SceneOnceCount] =
+            m_SceneOnceSoundsUseFade[m_SceneOnceCount] =
                 (unsigned char)script->SoundsUseFade;
             ++m_SceneOnceCount;
         }
     }
 
-    PlayRoomSceneList(this, m_SceneAmbient, m_SceneAmbientFlag,
+    PlayRoomSceneList(this, m_SceneAmbient, m_SceneAmbientSoundsUseFade,
                       m_SceneAmbientCount, 1, SCRIPT_ENTRY_PLAIN, 1);
-    PlayRoomSceneList(this, m_SceneTraffic, m_SceneTrafficFlag,
+    PlayRoomSceneList(this, m_SceneTraffic, m_SceneTrafficSoundsUseFade,
                       m_SceneTrafficCount, 0, SCRIPT_ENTRY_TRAFFIC, 0);
-    PlayRoomSceneList(this, m_SceneOnce, m_SceneOnceFlag,
+    PlayRoomSceneList(this, m_SceneOnce, m_SceneOnceSoundsUseFade,
                       m_SceneOnceCount, 0, SCRIPT_ENTRY_PLAIN, 0);
 
     int startCharacterKey = 0;
@@ -1261,7 +1260,7 @@ void CRoomRuntime::StartScenes()
         frame.SetIdentity();
         sequence->AddScript(room->GoodscartScript, SCRIPT_ENTRY_PLAIN, &frame, nullptr);
         sequence->SetPropsToRoom(1);
-        sequence->SetBindMode(0);
+        sequence->SetBindMode(SCRIPT_BIND_SEQUENCE);
         sequence->SetLetterbox(1);
         sequence->SetApplySpatial(1);
         sequence->SetRestoreCamera(1);
@@ -1273,7 +1272,7 @@ void CRoomRuntime::StartScenes()
 
     // ROOM_ENTRY_SCRIPT_STARTED is set after each character, even when no sequence could be
     // made.
-    for (int slot = 0; slot < 0x40; ++slot)
+    for (int slot = 0; slot < CHARACTER_SLOTS; ++slot)
     {
         CCharacterObject* const character = m_Characters[slot];
         if (character == nullptr)
@@ -1292,7 +1291,7 @@ void CRoomRuntime::StartScenes()
             MatrixSetIdentity(frame.Orient);
             sequence->AddScript(startScript, SCRIPT_ENTRY_PLAIN, &frame, nullptr);
             sequence->AddMirror(m_Characters[slot], nullptr);
-            sequence->SetBindMode(1);
+            sequence->SetBindMode(SCRIPT_BIND_MIRROR_FIRST);
             sequence->SetLetterbox(1);
             sequence->SetApplySpatial(1);
             sequence->SetRestorePlayer(0);
@@ -1309,6 +1308,7 @@ void CRoomRuntime::StartScenes()
     RoomControlSetLandingPending(0);
 }
 
+// If an entry sequence starts, defer the next autoplay check until a script requests it.
 // Retail: 0x0044aca0
 void CRoomRuntime::PlayScenes()
 {
@@ -1341,7 +1341,7 @@ void CRoomRuntime::Update(double deltaSeconds)
 
     UpdateCameraMove(delta);
 
-    // A restarted character start script (RequestCharacterScripts).
+    // Honour the deferred request only if the room has yet to check for a start script.
     if (m_SceneFlags[ROOM_START_SCRIPT_REQUESTED] != 0)
     {
         if (m_SceneFlags[ROOM_START_SCRIPT_CHECKED] == 0)
@@ -1457,6 +1457,7 @@ RoomShipPadTable::~RoomShipPadTable()
         Pads[index].Clear();
 }
 
+// Place the player first, then assign sale ships to free pads in market order.
 // Retail: 0x00448a60
 void RoomShipPadTable::Build(CRoomRuntime* runtime, ClientMarket* market)
 {
@@ -1495,7 +1496,7 @@ void RoomShipPadTable::Build(CRoomRuntime* runtime, ClientMarket* market)
 
     // The market's ship packages (category 3). The market is used without a null test.
     std::list<ClientMarketGood const*> packages;
-    ClientMarketCollectCategory(market, &packages, 3);
+    ClientMarketCollectCategory(market, &packages, GOOD_CATEGORY_SHIP);
 
     // No free for-sale pad -> the package is skipped and the walk goes on.
     std::list<ClientMarketGood const*>::const_iterator it;
@@ -1579,9 +1580,8 @@ void CRoomRuntime::StartAnimations()
     }
 }
 
-// One FlashLight per resolved frame of every RoomData FlashLightSet record, appended to
-// m_Flashlights with no bound check. The lights of one set share a period and are staggered by
-// "gap" along it.
+// Fill the available slots in frame order. Lights in one set share a period and start
+// one gap apart.
 // Retail: 0x0044a3a0
 void CRoomRuntime::LoadFlashlights()
 {
@@ -1627,6 +1627,7 @@ void CRoomRuntime::LoadFlashlights()
     }
 }
 
+// Build the room around its main prop before resetting the fade, cursor and frame timing.
 // Retail: 0x004496b0
 CRoomRuntime* CRoomRuntime::Create(RoomData* room)
 {
@@ -1692,9 +1693,6 @@ CRoomRuntime* CRoomRuntime::Create(RoomData* room)
 // Retail: 0x00449400
 void DestroyRoomRuntime(CRoomRuntime* runtime)
 {
-    // The deleting destructor; no null test. The three callers in
-    // LocationController.cpp (UnloadLocationBase, the shutdown walk, UnloadClientLocationRoomState)
-    // test the pointer before the delete.
     delete runtime;
 }
 
@@ -1736,7 +1734,7 @@ void CRoomRuntime::CollectLights(ICamera* /*Camera*/)
         GFLightWrapper* wrapper = m_RoomLights[index];
         if (wrapper == nullptr || wrapper->Light == nullptr)
             continue;
-        if (m_FrameLightCount >= 0x80)
+        if (m_FrameLightCount >= LIGHT_SLOTS)
             continue;
         m_FrameLights[m_FrameLightCount] = wrapper;
         ++m_FrameLightCount;
@@ -1749,7 +1747,7 @@ void CRoomRuntime::CollectLights(ICamera* /*Camera*/)
         GFLightWrapper* wrapper = GFLightRegistryGet(index);
         if (wrapper == nullptr || wrapper->Light == nullptr)
             continue;
-        if (m_FrameLightCount >= 0x80)
+        if (m_FrameLightCount >= LIGHT_SLOTS)
             continue;
         m_FrameLights[m_FrameLightCount] = wrapper;
         ++m_FrameLightCount;
@@ -1785,6 +1783,7 @@ namespace
     }
 } // namespace
 
+// Apply lighting and glare for this instance, then disable the directional light after drawing.
 // Retail: 0x0044af60
 void CRoomRuntime::DrawObject(CRoomObject* object)
 {
@@ -1902,7 +1901,7 @@ void CRoomRuntime::DrawObject(CRoomObject* object)
 }
 
 // Retail: 0x0044b370
-void CRoomRuntime::DrawShadow(unsigned long instance, float height, unsigned char flag)
+void CRoomRuntime::DrawShadow(unsigned long instance, float height, unsigned char fixedShadow)
 {
     // The shadow light is RoomData::ShadowLight.
     if (GetGameOption(GAME_OPT_SHADOWS) == 0)
@@ -1915,9 +1914,8 @@ void CRoomRuntime::DrawShadow(unsigned long instance, float height, unsigned cha
     if (DALib::g_Engine->QueryInterface(IID_IFLAppearance,
                                       reinterpret_cast<void**>(&appearance)) >= 0)
     {
-        // DrawFixedShadows with flag set, else DrawFadingShadows.
         unsigned long pair[2] = {instance, BitCast<unsigned long>(height)};
-        if (flag != 0)
+        if (fixedShadow != 0)
             appearance->DrawFixedShadows(m_Camera, pair, reinterpret_cast<void*>(1),
                                reinterpret_cast<void*>((intptr_t)(-1)));
         else
@@ -1928,6 +1926,7 @@ void CRoomRuntime::DrawShadow(unsigned long instance, float height, unsigned cha
         appearance->Release();
 }
 
+// Visibility controls ambient light independently of the object's light group.
 // Retail: 0x0044ae80
 void CRoomRuntime::LightObject(CRoomObject* object)
 {
@@ -1967,6 +1966,7 @@ void CRoomRuntime::LightObject(CRoomObject* object)
     CEngineLight::ClearRegisteredList();
 }
 
+// Only the opaque pass is batched. Translucent objects, flares and effects follow in that order.
 // Retail: 0x0044b570
 void CRoomRuntime::Draw()
 {

@@ -5,7 +5,6 @@
 #pragma once
 
 class Vector;
-class Vector;
 struct IRPVertexBuffer;
 struct IRPIndexBuffer;
 struct IRPDraw;
@@ -29,8 +28,8 @@ private:
     IRPVertexBuffer* m_VB;
     IRPIndexBuffer* m_IB;
     IRPDraw* m_Draw;
-    ImmedVertex* m_VertBase;      // 0xc00 vertices
-    unsigned short* m_IndexBase;   // 0x1800 indices
+    ImmedVertex* m_VertBase;      // 3072 vertices
+    unsigned short* m_IndexBase;   // 6144 indices
     ImmedVertex* m_VertCursor;
     unsigned short* m_IndexCursor;
     int m_VertCount;

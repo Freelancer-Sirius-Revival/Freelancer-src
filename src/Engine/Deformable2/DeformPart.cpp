@@ -35,15 +35,15 @@ namespace
     void Transpose3X3(const Matrix* source, Matrix* dest);
 } // namespace
 
-// No test.
+// Force the first draw to populate both buffers.
 // Retail: 0x065f6720
 void DeformPart::Construct()
 {
     *this = DeformPart();
-    Flags = 1;
+    Flags = DEFORM_PART_LOD_CHANGED;
 }
 
-// The part dtor.
+// Release the two references to the LOD holder on either side of the mesh array.
 // Retail: 0x065f6760
 void DeformPart::Reset()
 {
@@ -80,7 +80,7 @@ void DeformPart::Reset()
     }
 }
 
-// Returns 1.
+// Take over the mesh references and reserve capacity for the largest LOD in each buffer.
 // Retail: 0x065f67f0
 unsigned char DeformPart::BindMeshes(FLODHolder* holder, CDeformMesh** inMeshes, int count)
 {
@@ -97,7 +97,7 @@ unsigned char DeformPart::BindMeshes(FLODHolder* holder, CDeformMesh** inMeshes,
     }
 
     MeshCount = count;
-    int* block = (int*)new unsigned char[(size_t)count * 4 + 4];
+    int* block = (int*)new unsigned char[(size_t)count * sizeof(CDeformMesh*) + sizeof(int)];
     *block = count;
     CDeformMesh** array = reinterpret_cast<CDeformMesh**>((block + 1));
     int index = 0;
@@ -138,15 +138,16 @@ unsigned char DeformPart::BoundSphere(float* outRadius, Vector* outCenter)
         return ok;
 
     CI3DMathEngine* math = AcquireMathEngine();
-    const Transform* boneAtC = &LOD->GetBoneSlots()[0].LocalTransform;
+    const Transform* rootTransform = &LOD->GetBoneSlots()[0].LocalTransform;
     Vector transformed;
     math->TransformXform(transformed,
-                         *boneAtC,
+                         *rootTransform,
                          *outCenter);
     *outCenter = transformed;
     return ok;
 }
 
+// Report a change of mesh pointer. An out-of-range LOD hides the part.
 // Retail: 0x065f6930
 bool DeformPart::SelectLOD(int lodIndex)
 {
@@ -177,6 +178,7 @@ void DeformPart::MarkSkinDirty()
     Flags = (unsigned char)(Flags | DEFORM_PART_SKIN_STALE);
 }
 
+// Rebuild lost buffers as needed. Failed skinning or selection leaves the flags set for retry.
 // Retail: 0x065f69d0
 unsigned char DeformPart::DrawLive(ICamera* camera, void* /*Unused*/)
 {
@@ -296,7 +298,7 @@ namespace
     }
 } // namespace
 
-// Changed bones mark their vertices in m_FaceFlags. Blend each marked vertex once, then copy its
+// Changed bones mark their vertices in m_VertexDirtyFlags. Blend each marked vertex once, then copy its
 // position and normal to every remapped destination.
 // Retail: 0x065f6bf0
 unsigned char CMeshArchetype::Skin(FLODHolder* holder, DeformVBDesc* vb, unsigned char force)
@@ -330,7 +332,7 @@ unsigned char CMeshArchetype::Skin(FLODHolder* holder, DeformVBDesc* vb, unsigne
                 else
                 {
                     bone->ComposeWorldMatrix(&inverseRoot);
-                    unsigned char* const dirty = m_FaceFlags;
+                    unsigned char* const dirty = m_VertexDirtyFlags;
                     const unsigned short* cursor = list->Start;
                     while (list->Finish != cursor)
                     {
@@ -343,13 +345,13 @@ unsigned char CMeshArchetype::Skin(FLODHolder* holder, DeformVBDesc* vb, unsigne
         boneIndex += 1;
     }
 
-    // m_ParseTag is D3DFVF_XYZ | D3DFVF_NORMAL | D3DFVF_TEX1: 32 bytes per vertex.
-    const int stride = (int)FvfStride(m_ParseTag);
+    // m_VertexFormat is D3DFVF_XYZ | D3DFVF_NORMAL | D3DFVF_TEX1: 32 bytes per vertex.
+    const int stride = (int)FvfStride(m_VertexFormat);
     const VertexRemapList* const remap = m_RemapStart;
     unsigned char* locked = nullptr;
     const int capacity = GetVertexCapacity();
     IRPVertexBuffer* const vertexBuffer = g_VertexBuffer;
-    if (EnsurePartVertexBuffer(vb, vertexBuffer, m_ParseTag, capacity) == 0)
+    if (EnsurePartVertexBuffer(vb, vertexBuffer, m_VertexFormat, capacity) == 0)
         return 0;
     vb->Listing.BaseVertex = 0;
     if (vertexBuffer->LockVB(vb->Listing.VertexBuffer,
@@ -373,7 +375,7 @@ unsigned char CMeshArchetype::Skin(FLODHolder* holder, DeformVBDesc* vb, unsigne
         }
     }
 
-    unsigned char* const dirty = m_FaceFlags;
+    unsigned char* const dirty = m_VertexDirtyFlags;
     const unsigned char* const positions = (const unsigned char*)m_Vertices;
     unsigned int vertex = 0;
     while (vertex < (unsigned int)m_VertexCount)
@@ -478,6 +480,7 @@ void MathTransformVec3(Vector* dest, const Matrix* rotation, const Vector* in)
     *dest = tmp;
 }
 
+// Undo each group's local index rebasing while appending it to the shared index buffer.
 // Retail: 0x065f7240
 unsigned char CMeshArchetype::FillIndexBuffer(DeformIBDesc* ib)
 {
@@ -528,11 +531,13 @@ int FaceGroup::Draw(MaterialSubmitContext* context, int startIndex)
     IMaterial* groupMaterial = this->Material;
     groupMaterial->Bind(context);
     groupMaterial->Submit(context, Kind, IndexMin, (unsigned long)numVerts,
-                     (unsigned long)startIndex, IndexCount, 0x100);
+                     (unsigned long)startIndex, IndexCount, MATERIAL_SUBMIT_USE_BUFFERS);
     groupMaterial->Teardown(context);
     return numVerts;
 }
 
+// Pass the UV binding to the material only for the duration of the draw. All groups share
+// the eye transform counter.
 // Retail: 0x065f73a0
 unsigned char CMeshArchetype::Draw(ICamera* camera, DeformPart* part)
 {
@@ -540,9 +545,9 @@ unsigned char CMeshArchetype::Draw(ICamera* camera, DeformPart* part)
     const Transform* const root =
         &boneSlots[0].LocalTransform;
     const Transform* const view = camera->GetViewTransform();
-    int haveView = 1;
-    g_Pipeline->GetPipelineState(Render::PIPELINE_STATE_VIEWSPACE_LIGHTS, &haveView);
-    if (haveView != 0)
+    int viewSpaceLights = 1;
+    g_Pipeline->GetPipelineState(Render::PIPELINE_STATE_VIEWSPACE_LIGHTS, &viewSpaceLights);
+    if (viewSpaceLights != 0)
     {
         Transform composed;
         AcquireMathEngine()->MulTransform(composed,
@@ -645,7 +650,7 @@ namespace
     }
 } // namespace
 
-// m_RemapStart[m_PointIndices[i]].push(i).
+// Record every output slot for each source vertex so Skin can update all its copies.
 // Retail: 0x065f75f0
 void CMeshArchetype::BuildVertexRemap()
 {

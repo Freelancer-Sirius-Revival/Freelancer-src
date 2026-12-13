@@ -4,6 +4,7 @@
 // Retail: freelancer.exe, Client\space\Gamecam.cpp.
 
 #include "GameCam.h"
+#include "Decomp/BitCast.h"
 #include "Common/Geometry.h"
 
 #include "Core/Player.h"
@@ -165,6 +166,7 @@ const char* HUDCameraGetName()
     return "HUDCamera";
 }
 
+// Measure velocity from successive camera positions. A zero time step still updates the position.
 // Retail: 0x0051b650
 void CGameCamera::Update(float deltaSeconds)
 {
@@ -190,6 +192,7 @@ void CGameCamera::Update(float deltaSeconds)
     m_LastPosition[2] = position->z;
 }
 
+// Advance the letterbox before clearing and applying the viewport.
 // Retail: 0x0051b4b0
 void CGameCamera::BeginFrame()
 {
@@ -205,6 +208,7 @@ void CGameCamera::BeginFrame()
     Win3DApplyCamera(AsCamera(space));
 }
 
+// Keep the bars black when clearing a letterboxed view to a nonblack colour.
 // Retail: 0x0051b500
 void CGameCamera::Clear()
 {
@@ -258,16 +262,13 @@ void CGameCamera::Clear()
 // Retail: 0x0051b700
 void CGameCamera::GetVelocity(Vector* outVelocity)
 {
-    // Replaces the base's zero-vector stub, so a camera bound to a moving ship reports a
-    // velocity while a free camera reports standing still.
+    // The last velocity measured by CGameCamera::Update.
     *outVelocity = {m_Velocity[0], m_Velocity[1], m_Velocity[2]};
 }
 
 // Retail: 0x005172f0
 bool CHUDCamera::IsFinished()
 {
-    // Both a null watcher and one holding exactly 8 (an IObjRW at address 0)
-    // report "empty".
     return WatchedObject(m_Watched) == nullptr;
 }
 
@@ -333,7 +334,7 @@ void CHUDCamera::Attach(IObjRW* object)
         watched.Set(target);
 
     // The HUD is retargeted to the IObjRW when it is a client ship (ClientGameobjKind::SHIP),
-    // otherwise null. `watched - 8 == 0` also reads as null.
+    // otherwise null.
     IObjRW* hudTarget = nullptr;
     IObjRW* const held = WatchedObject(watched);
     if (held != nullptr && static_cast<CClientGameobj*>(held)->GetManagerKind() == ClientGameobjKind::SHIP)
@@ -348,6 +349,7 @@ void CHUDCamera::ApplyViewport(int const* viewRect4)
     HUDElementListSetViewport(viewRect4);
 }
 
+// Register cockpit input before the base activation forwards the viewport to the HUD.
 // Retail: 0x0051cad0
 bool CHUDCamera::Activate(int const* viewRect4)
 {
@@ -355,9 +357,9 @@ bool CHUDCamera::Activate(int const* viewRect4)
     RegisterAcceleratorGroup("IDR_COCKPIT");
 
     // The nine ids in this order, each registered on the event handler.
-    static const unsigned COCKPIT_EVENTS[9] = {USER_RADIO, USER_X_ROTATE, USER_X_UNROTATE, USER_Y_ROTATE, USER_Y_UNROTATE,
+    static const unsigned COCKPIT_EVENTS[] = {USER_RADIO, USER_X_ROTATE, USER_X_UNROTATE, USER_Y_ROTATE, USER_Y_UNROTATE,
                                                USER_Z_ROTATE, USER_Z_UNROTATE, USER_FIRE_WEAPONS, USER_TURN_SHIP};
-    for (unsigned index = 0; index < 9; ++index)
+    for (unsigned index = 0; index < _countof(COCKPIT_EVENTS); ++index)
         RegisterEvent(COCKPIT_EVENTS[index]);
 
     return CGameCamera::Activate(viewRect4);
@@ -383,7 +385,6 @@ void CHUDCamera::DerivedDeactivate()
 // Retail: 0x0051daa0
 void CHUDCamera::DrawScene(unsigned layerFlags, unsigned param2)
 {
-    // A watched object (and not the degenerate 8).
     if (WatchedObject(m_Watched) == nullptr)
         return;
 
@@ -398,6 +399,7 @@ void CHUDCamera::DrawScene(unsigned layerFlags, unsigned param2)
     HUDElementListRender(space, deltaSeconds);
 }
 
+// Steering and fire events update state for the next frame. Only radio can return true.
 // Retail: 0x0051d7f0
 bool CHUDCamera::OnEvent(unsigned msgID)
 {
@@ -539,7 +541,7 @@ namespace
         query.center = playerPos;
         query.radius = 1.0f;
         SpatialQueryResult result;
-        result.Capacity = 0x800;
+        result.Capacity = _countof(result.Items);
         result.Count = 0;
         std::set<unsigned> inside;
         if (SpatialFill(system->GetZoneTree(), &query, &result) != 0)
@@ -607,7 +609,7 @@ namespace
             query.center = playerPos;
             query.radius = SOLAR_QUERY_RADIUS;
             SpatialQueryResult result;
-            result.Capacity = 0x800;
+            result.Capacity = _countof(result.Items);
             result.Count = 0;
             if (bucket != nullptr && SpatialFill(bucket, &query, &result) != 0)
             {
@@ -661,7 +663,7 @@ namespace
                 query.center = playerPos;
                 query.radius = ZONE_QUERY_RADIUS;
                 SpatialQueryResult result;
-                result.Capacity = 0x800;
+                result.Capacity = _countof(result.Items);
                 result.Count = 0;
                 if (SpatialFill(zones, &query, &result) != 0)
                 {
@@ -695,8 +697,8 @@ namespace
         int kind = (int)ClientGameobjKind::SHIP;
         for (CClientGameobj* go = ClientObjDB_GetKindHead(&kind); go != nullptr; go = go->GetListNext())
         {
-            // Already counted (GetFieldA4()), or the player.
-            if (go->GetFieldA4() != 0)
+            // Check each ship once, even if the affiliation lookup fails. Skip the player.
+            if (go->HasCheckedFaction() != 0)
                 continue;
             if (static_cast<void*>(go) == static_cast<void*>(player))
                 continue;
@@ -717,7 +719,7 @@ namespace
             if (!(rangeSq > distSq))
                 continue;
 
-            go->SetFieldA4(1);
+            go->SetFactionChecked(1);
 
             // A non-zero GetAffiliation answer skips it.
             int vibeID = (int)ship->GetVibe();
@@ -736,6 +738,7 @@ namespace
     }
 } // namespace
 
+// Process held controls, discovery and warnings before measuring camera velocity.
 // Retail: 0x0051d070
 void CHUDCamera::Update(float deltaSeconds)
 {
@@ -841,8 +844,8 @@ void CHUDCamera::Update(float deltaSeconds)
     UpdateHUDHazardWarning(deltaSeconds);
 
     // Function-local statics.
-    static Vector prevSteer = {0.0f, 0.0f, 0.0f};
-    static Vector lastSent = {0.0f, 0.0f, 0.0f};
+    static Vector s_PreviousSteer = {0.0f, 0.0f, 0.0f};
+    static Vector s_LastSentSteer = {0.0f, 0.0f, 0.0f};
 
     Vector steer;
     steer.x = s_HUDKeySteerNegX + s_HUDKeySteerPosX;
@@ -853,16 +856,16 @@ void CHUDCamera::Update(float deltaSeconds)
     // times the squared length) over 0.5 drops the ramp.
     {
         Vector delta;
-        delta.x = steer.x - prevSteer.x;
-        delta.y = steer.y - prevSteer.y;
-        delta.z = steer.z - prevSteer.z;
+        delta.x = steer.x - s_PreviousSteer.x;
+        delta.y = steer.y - s_PreviousSteer.y;
+        delta.z = steer.z - s_PreviousSteer.z;
         const double lenSq = (double)delta.z * delta.z +
                              (double)delta.y * delta.y +
                              (double)delta.x * delta.x;
         const float lenSqF = (float)lenSq;
-        int bits = *reinterpret_cast<const int*>(&lenSqF);
+        int bits = BitCast<int>(lenSqF);
         bits = 0x5f3759df - (bits >> 1);
-        const float seed = *reinterpret_cast<const float*>(&bits);
+        const float seed = BitCast<float>(bits);
         const double length =
             ((1.5 - (double)seed * seed * lenSq * 0.5) * seed) * lenSq;
         if (length > 0.5)
@@ -870,7 +873,7 @@ void CHUDCamera::Update(float deltaSeconds)
     }
 
     // Remembered before the clamp.
-    prevSteer = steer;
+    s_PreviousSteer = steer;
 
     // A NaN passes both tests.
     if (steer.x < -1.0)
@@ -956,14 +959,14 @@ void CHUDCamera::Update(float deltaSeconds)
     // Any axis moved by more than 1e-6 squared since the last send (a NaN counts as moved) ->
     // sent as (-y, -x, -z), in that argument order; the unnegated vector is remembered.
     const float SEND_THRESHOLD_SQ = 1.0000001111620804e-06f;
-    const double diffX = (double)steer.x - lastSent.x;
-    const double diffY = (double)steer.y - lastSent.y;
-    const double diffZ = (double)steer.z - lastSent.z;
+    const double diffX = (double)steer.x - s_LastSentSteer.x;
+    const double diffY = (double)steer.y - s_LastSentSteer.y;
+    const double diffZ = (double)steer.z - s_LastSentSteer.z;
     if (!(diffX * diffX <= SEND_THRESHOLD_SQ) || !(diffY * diffY <= SEND_THRESHOLD_SQ) ||
         !(diffZ * diffZ <= SEND_THRESHOLD_SQ))
     {
         SetPlayerBehaviorDirectionGated(-steer.y, -steer.x, -steer.z);
-        lastSent = steer;
+        s_LastSentSteer = steer;
         g_PlayerKeyRoll = -steer.z;
     }
 
@@ -976,6 +979,7 @@ void ResetCameraShakeAmount()
     s_CameraShakeAmount = 0.0f;
 }
 
+// Decay the previous shake before consuming hit flags and sampling the jump effect.
 // Retail: 0x0051db00
 void CHUDCamera::UpdateShake()
 {
@@ -1078,17 +1082,18 @@ void CHUDCamera::ApplyShake(Matrix* orientation)
     }
 }
 
+// Keep the original right axis when forward and up are nearly parallel or opposite.
 // Retail: 0x00516fe0
 void CameraOrientFromForwardAndUp(Matrix* out, Matrix const* m, const Vector* up)
 {
-    // Forward F = column 2 of M (M[2], M[5], M[8]).
-    const double a2 = m->e[0][2];
-    const double a5 = m->e[1][2];
-    const float a8 = m->e[2][2];   // kept as a float, as in the original
+    // The forward column retains the original precision of each component.
+    const double forwardX = m->e[0][2];
+    const double forwardY = m->e[1][2];
+    const float forwardZ = m->e[2][2];   // kept as a float, as in the original
 
-    // Summed as (a2*u0 + a8*u2) + a5*u1.
-    double dot = a2 * up->x + (double)a8 * up->z;
-    dot = dot + a5 * up->y;
+    // Sum the X and Z terms first.
+    double dot = forwardX * up->x + (double)forwardZ * up->z;
+    dot = dot + forwardY * up->y;
 
     float rx;
     float ry;
@@ -1098,9 +1103,9 @@ void CameraOrientFromForwardAndUp(Matrix* out, Matrix const* m, const Vector* up
     {
         // R = Up x F, normalised. z is rounded to float once and the square uses z * (float)z;
         // the reciprocal length is rounded to float before use.
-        const double x = (double)a8 * up->y - a5 * up->z;
-        const double y = a2 * up->z - (double)a8 * up->x;
-        const double z = a5 * up->x - a2 * up->y;
+        const double x = (double)forwardZ * up->y - forwardY * up->z;
+        const double y = forwardX * up->z - (double)forwardZ * up->x;
+        const double z = forwardY * up->x - forwardX * up->y;
         const float zf = (float)z;
         double sumSq = z * zf + y * y;
         sumSq = sumSq + x * x;
@@ -1118,9 +1123,9 @@ void CameraOrientFromForwardAndUp(Matrix* out, Matrix const* m, const Vector* up
     }
 
     // C = F x R, each component rounded to float.
-    const float c0 = (float)((double)rz * a5 - (double)ry * a8);
-    const float c1 = (float)((double)a8 * rx - (double)rz * a2);
-    const float c2 = (float)((double)ry * a2 - (double)rx * a5);
+    const float c0 = (float)((double)rz * forwardY - (double)ry * forwardZ);
+    const float c1 = (float)((double)forwardZ * rx - (double)rz * forwardX);
+    const float c2 = (float)((double)ry * forwardX - (double)rx * forwardY);
 
     // Columns {R, C, F}.
     out->e[0][0] = rx;
@@ -1131,7 +1136,7 @@ void CameraOrientFromForwardAndUp(Matrix* out, Matrix const* m, const Vector* up
     out->e[1][2] = m->e[1][2];
     out->e[2][0] = rz;
     out->e[2][1] = c2;
-    out->e[2][2] = a8;
+    out->e[2][2] = forwardZ;
 }
 
 // Forwards to the base setter and, when it accepted a "fovx" or "fovy", re-caches the resulting

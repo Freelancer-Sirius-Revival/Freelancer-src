@@ -72,10 +72,10 @@ void NNArrivalTextDestroy();
 // A pending caption (delay above 0) has its delay cut to at most 1.0f; one whose
 // delay has run out is torn down.
 void NNArrivalTextHurry();
-// Ensure, then Delay = delay, no letterbox wait, and the caption's TEXT_PROP_SET_IDS with arg.
-void NNArrivalTextShowRaw(float delay, uintptr_t arg);
+// Show the script's string after delay seconds without waiting for the letterbox.
+void NNArrivalTextShowRaw(float delay, uintptr_t stringID);
 // Ensure, then ShowSystemArrival(true). Caller: the space init.
 void NNArrivalTextShowSystemNow();
-// Ensure, then the caption shows text for 2 s without a letterbox wait ([ArrivalText]
+// Show the caption after a two-second delay without a letterbox wait ([ArrivalText]
 // show_zone_names).
 void NNArrivalTextShowText(wchar_t const* text);

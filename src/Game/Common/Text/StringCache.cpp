@@ -1,7 +1,7 @@
 // The string cache: the static string pool, its case-insensitive intern index and the static
 // owner whose destructor drops that index.
 //
-// Also StringAlloc, StringShutdown and CacheString::clear, and the decomp's tally of the bytes each
+// Also StringAlloc, StringShutdown and CacheString::Clear, and the decomp's tally of the bytes each
 // source (the game, a client) put into the pool, logged once when the pool is first found full
 // (StringCacheSetSource). s_StringCacheOwner must be constructed (its atexit destructor
 // registered) before the CacheString globals of the goods files (EquipDesc::CARGO_BAY_HP_NAME),
@@ -115,7 +115,8 @@ namespace
 
         unsigned int clientStrings = 0;
         unsigned int clientBytes = 0;
-        unsigned int top[3] = {0, 0, 0};
+        const unsigned int TOP_CLIENT_COUNT = 3;
+        unsigned int top[TOP_CLIENT_COUNT] = {0, 0, 0};
         for (unsigned int source = 1; source < STRING_CACHE_SOURCE_COUNT; ++source)
         {
             StringCacheTally const& tally = s_StringCacheTally[source];
@@ -124,7 +125,7 @@ namespace
             if (tally.Strings == 0)
                 continue;
             unsigned int candidate = source;
-            for (unsigned int rank = 0; rank < 3; ++rank)
+            for (unsigned int rank = 0; rank < TOP_CLIENT_COUNT; ++rank)
             {
                 if (top[rank] != 0 && s_StringCacheTally[candidate].Bytes <= s_StringCacheTally[top[rank]].Bytes)
                     continue;
@@ -141,7 +142,7 @@ namespace
         // strings", then two ", client ..." parts.
         char clients[192];
         clients[0] = '\0';
-        for (unsigned int rank = 0; rank < 3 && top[rank] != 0; ++rank)
+        for (unsigned int rank = 0; rank < TOP_CLIENT_COUNT && top[rank] != 0; ++rank)
         {
             sprintf(clients + strlen(clients), "%s client %u: %u bytes in %u strings",
                     rank == 0 ? "; most from" : ",", top[rank], s_StringCacheTally[top[rank]].Bytes,
@@ -169,6 +170,7 @@ unsigned int __cdecl StringCacheGetSource()
     return s_StringCacheSource;
 }
 
+// Interns case-insensitively unless temporary. Overflow returns the shared empty string.
 // Retail: 0x06333ca0
 char* __cdecl StringAlloc(char const* text, bool temporary)
 {
@@ -227,9 +229,9 @@ void CacheString::Clear()
     Value = s_StringCachePool;
 }
 
+// Drops the index. Existing pointers stay valid and new strings keep using the remaining pool.
 // Retail: 0x06333c70
 void __cdecl StringShutdown()
 {
-    // The pool cursors are not reset, so later StringAlloc calls keep appending.
     DestroyStringCacheIndex();
 }

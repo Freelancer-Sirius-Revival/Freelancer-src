@@ -264,6 +264,7 @@ Matrix __cdecl LookMatrix(Vector const& direction)
     return out;
 }
 
+// Build a Y-up frame with its negative Z axis along the supplied direction.
 // Retail: 0x06303a60
 Matrix __cdecl LookMatrixYup(Vector const& direction)
 {
@@ -311,7 +312,7 @@ Matrix __cdecl LookMatrixYup(Vector const& direction)
         refZ = 1.0;
     }
 
-    // X and Z are the cross product of (refX, 0, refZ) with look; the middle one is
+    // The up vector is the cross product of look with (refZ, 0, refX). Its Y component is
     // refZ*lookZ - refX*lookX (still perpendicular to look). The *0.0f terms are real
     // multiplies (they carry NaN / infinity).
     const double upX = (float)(refX * ly - lz * 0.0f);
@@ -337,6 +338,7 @@ Matrix __cdecl LookMatrixYup(Vector const& direction)
     return out;
 }
 
+// Compose roll about Z, yaw about Y and pitch about X as Rz * Ry * Rx.
 // Retail: 0x06304230
 Matrix __cdecl EulerMatrix(Vector const& anglesDegrees)
 {
@@ -371,6 +373,7 @@ Matrix __cdecl EulerMatrix(Vector const& anglesDegrees)
     return out;
 }
 
+// Multiply the Y, X and Z rotations in that order, skipping angles within 0.01 degrees.
 // Retail: 0x06303fe0
 Matrix __cdecl RotateMatrix(Vector const& anglesDegrees)
 {
@@ -428,11 +431,10 @@ Matrix __cdecl RotateMatrix(Vector const& anglesDegrees)
     return accum;
 }
 
+// Aim the transform's negative Z axis at the target, keeping the old rotation at zero distance.
 // Retail: 0x06303c10
 Matrix __cdecl GetDirectionMatrix(Transform const& xform, Vector const& target)
 {
-    // Aim the transform at target. Column 2 becomes the normalised vector from
-    // target back to the transform's position, and the other two columns are rebuilt around it.
     Matrix base = xform.rotation;
 
     Vector delta;

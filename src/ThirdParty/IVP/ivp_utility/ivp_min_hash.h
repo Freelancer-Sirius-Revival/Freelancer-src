@@ -43,7 +43,7 @@ public:
 
     void add(void* Elem, float Value);
     void remove(void* Elem);
-    // Removes stadium[1]'s element when there is one.
+    // Looks up the minimum by pointer. A null payload stays in the tree.
     void remove_min();
 
     // stadium[1]'s element, or null.

@@ -50,6 +50,7 @@ static TaggedString *strconc (TaggedString *l, TaggedString *r) {
 }
 
 
+/* Replace a numeric string in place. Return 1 for other types and 2 for invalid text. */
 int luaV_tonumber (TObject *obj) {  /* LUA_NUMBER */
   if (ttype(obj) != LUA_T_STRING)
     return 1;
@@ -75,6 +76,7 @@ int luaV_tonumber (TObject *obj) {  /* LUA_NUMBER */
 }
 
 
+/* Replace the number with its interned string using the original MSVCRT %.16g format. */
 int luaV_tostring (TObject *obj) {  /* LUA_NUMBER */
   if (ttype(obj) != LUA_T_NUMBER)
     return 1;
@@ -96,6 +98,7 @@ void luaV_setn (Hash *t, int val) {
 }
 
 
+/* With no upvalues the prototype itself stays on the stack as the callable value. */
 void luaV_closure (int nelems) {
   if (nelems > 0) {
     struct Stack *S = &L->stack;
@@ -226,13 +229,14 @@ void luaV_setglobal (TaggedString *ts) {
 }
 
 
+/* Look for the operator on the left operand, then the right, then tag zero. */
 static void call_binTM (IMS event, char *msg)
 {
-  TObject *im = luaT_getimbyObj(L->stack.top-2, event);/* try first operand */
+  TObject *im = luaT_getimbyObj(L->stack.top-2, event);
   if (ttype(im) == LUA_T_NIL) {
-    im = luaT_getimbyObj(L->stack.top-1, event);  /* try second operand */
+    im = luaT_getimbyObj(L->stack.top-1, event);
     if (ttype(im) == LUA_T_NIL) {
-      im = luaT_getim(0, event);  /* try a 'global' i.m. */
+      im = luaT_getim(0, event);
       if (ttype(im) == LUA_T_NIL)
         lua_error(msg);
     }
@@ -265,6 +269,7 @@ static int luaV_strcomp (char *l, long ll, char *r, long lr)
   }
 }
 
+/* The caller selects the result tag for each ordering. Lua uses 1 for true and nil for false. */
 void luaV_comparison (lua_Type ttype_less, lua_Type ttype_equal,
                       lua_Type ttype_great, IMS op) {
   struct Stack *S = &L->stack;
@@ -312,9 +317,9 @@ static void adjust_varargs (StkId first_extra_arg)
 
 
 /*
-** Execute the given opcode, until a RET. Parameters are between
-** [stack+base,top). Returns n such that the the results are between
-** [stack+n,top).
+** The first two bytes give the stack requirement and parameter count.
+** Execute the function with arguments at [stack+base,top). Return the index
+** of the first result, with top just past the last result.
 */
 StkId luaV_execute (Closure *cl, TProtoFunc *tf, StkId base) {
   struct Stack *S = &L->stack;  /* to optimize */

@@ -24,7 +24,7 @@
 #include <string>
 #include <vector>
 
-static const void* g_RegisterPriority = (const void*)0x80000000;
+static const void* REGISTER_PRIORITY = (const void*)0x80000000;
 
 // D3D8 numbers (enum names are d3d8.h matches, not DLL strings).
 static const D3DRENDERSTATETYPE RS_COLOR_VERTEX = D3DRS_COLORVERTEX;
@@ -131,6 +131,7 @@ inline bool ReadNamedBytes(IFileSystem* fileSystem, const char* name, void* buff
     return readOk != 0 && bytesRead == size;
 }
 
+// Replace the UTF entry and require the complete byte count for success.
 inline bool WriteNamedBytes(IFileSystem* fileSystem, const char* name, const void* buffer,
                             unsigned long size)
 {
@@ -172,7 +173,7 @@ struct TexBlock
     }
 };
 
-static_assert(sizeof(TexBlock) == 0x2C, "FTexBlock stride 0x2C");
+static_assert(sizeof(TexBlock) == 0x2C, "TexBlock stride 0x2C");
 
 // Serialized frame first word selects a canonical child, never a GPU handle.
 struct TextureFrame

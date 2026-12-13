@@ -76,6 +76,7 @@ public:
         return 0;
     }
 
+    // Return the new part as the LOD handle. DestroyHandle owns its deletion.
     int DACOM_API Claim(IFileSystem* fileArg) override
     {
         IFileSystem* file = fileArg;
@@ -114,7 +115,7 @@ public:
     int DACOM_API DestroyHandle(void* handle) override
     {
         if (VMeshHandleValid(handle))
-            delete (CFVMeshPart*)handle;
+            delete static_cast<CFVMeshPart*>(handle);
         return 0;
     }
 
@@ -127,6 +128,7 @@ public:
         return static_cast<CFVMeshPart*>(handle)->QueryInterface(iid, out);
     }
 
+    // Count this use of the shared part and supply its bounds only for a nonpositive instance radius.
     int DACOM_API CreateMeshInstance(InstanceIndex instID, void* handle) override
     {
         if (!VMeshHandleValid(handle))
@@ -149,6 +151,7 @@ public:
         return 1;
     }
 
+    // The last use of this part releases the group's buffers. Other parts can rebuild them on demand.
     int DACOM_API DestroyMeshInstance(InstanceIndex /*instID*/, void* handle) override
     {
         if (!VMeshHandleValid(handle))
@@ -183,6 +186,7 @@ public:
         return 0;
     }
 
+    // For the supported count query, mode 3 returns vertices and modes 0 and 2 return triangles.
     int DACOM_API QueryGeometry(void* handle, int /*Lod*/, void* queryMode, void* flags,
                                 void* /*C*/, int* outCount, void* /*E*/) override
     {
@@ -211,7 +215,7 @@ public:
     {
         if (!VMeshHandleValid(handle))
             return 0;
-        std::memcpy(out, static_cast<CFVMeshPart*>(handle)->GetRef()->Bounds, 6 * sizeof(unsigned long));
+        std::memcpy(out, static_cast<CFVMeshPart*>(handle)->GetRef()->Bounds, sizeof(VmeshRef::Bounds));
         return 1;
     }
 
@@ -221,7 +225,7 @@ public:
     {
         if (!VMeshHandleValid(handle))
             return 0;
-        std::memcpy(out, &static_cast<CFVMeshPart*>(handle)->GetRef()->Center, 3 * sizeof(float));
+        std::memcpy(out, &static_cast<CFVMeshPart*>(handle)->GetRef()->Center, sizeof(VmeshRef::Center));
         return 1;
     }
 

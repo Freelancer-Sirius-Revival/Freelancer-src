@@ -101,9 +101,9 @@ public:
     IVP_Controller_Phantom(IVP_Real_Object* Object, const IVP_Template_Phantom* Template);
     ~IVP_Controller_Phantom();
 
-    // Called by IVP_AddMindistToPhantoms.
+    // IVP_AddMindistToPhantoms adds each contact. Only the first adds its object or core.
     void mindist_entered_volume(IVP_Ledge_Mindist* Mindist);
-    // Called by IVP_RemoveMindistFromPhantoms.
+    // IVP_RemoveMindistFromPhantoms drops the object or core on its last contact.
     void mindist_left_volume(IVP_Ledge_Mindist* Mindist);
 
     void add_listener_phantom(IVP_Listener_Phantom* Listener);

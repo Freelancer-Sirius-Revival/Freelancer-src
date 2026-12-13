@@ -30,8 +30,8 @@ namespace
         float V;
     };
 
-    template <typename OBJECT>
-    void ReleaseObject(OBJECT*& object)
+    template <typename ObjectType>
+    void ReleaseObject(ObjectType*& object)
     {
         if (object == nullptr)
             return;
@@ -63,6 +63,7 @@ CRp9WindowGamma::CRp9WindowGamma()
     }
 }
 
+// Store the high byte of each selected channel in BGRA order. Keep the others from the last ramp.
 void CRp9WindowGamma::SetRamp(const D3DGAMMARAMP& ramp, unsigned int channelMask)
 {
     bool identity = true;
@@ -82,6 +83,7 @@ void CRp9WindowGamma::SetRamp(const D3DGAMMARAMP& ramp, unsigned int channelMask
     m_RampChanged = true;
 }
 
+// Sample a copy of the back buffer to avoid reading the current render target while drawing.
 void CRp9WindowGamma::Apply(IDirect3DDevice9* device)
 {
     if (!s_WindowGamma || m_Identity || m_Failed || device == nullptr)
@@ -217,6 +219,7 @@ bool CRp9WindowGamma::CreatePictureCopy(IDirect3DDevice9* device, const D3DSURFA
                                  nullptr) >= 0;
 }
 
+// A failed lock leaves the upload pending for the next frame.
 void CRp9WindowGamma::UploadRamp()
 {
     D3DLOCKED_RECT locked;
@@ -268,6 +271,7 @@ void CRp9WindowGamma::DrawPicture(IDirect3DDevice9* device, const D3DSURFACE_DES
     device->DrawPrimitiveUP(D3DPT_TRIANGLESTRIP, 2, quad, sizeof(PictureVertex));
 }
 
+// Keep the pass off across resets until ReleaseDeviceObjects clears the failure.
 void CRp9WindowGamma::Disable(const char* what, HRESULT hr)
 {
     m_Failed = true;

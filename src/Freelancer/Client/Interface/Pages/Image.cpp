@@ -72,9 +72,21 @@ namespace
         int Value;
     };
     TextureStageSetting const IMAGE_STAGE0[] = {
-        {1, 4}, {2, 2}, {3, 0}, {4, 4}, {5, 2}, {6, 0}, {0, 0}};
+        {D3DTSS_COLOROP, D3DTOP_MODULATE},
+        {D3DTSS_COLORARG1, D3DTA_TEXTURE},
+        {D3DTSS_COLORARG2, D3DTA_DIFFUSE},
+        {D3DTSS_ALPHAOP, D3DTOP_MODULATE},
+        {D3DTSS_ALPHAARG1, D3DTA_TEXTURE},
+        {D3DTSS_ALPHAARG2, D3DTA_DIFFUSE},
+        {0, 0}};
     TextureStageSetting const IMAGE_STAGE1[] = {
-        {1, 1}, {2, 2}, {3, 1}, {4, 1}, {5, 2}, {6, 1}, {0, 0}};
+        {D3DTSS_COLOROP, D3DTOP_DISABLE},
+        {D3DTSS_COLORARG1, D3DTA_TEXTURE},
+        {D3DTSS_COLORARG2, D3DTA_CURRENT},
+        {D3DTSS_ALPHAOP, D3DTOP_DISABLE},
+        {D3DTSS_ALPHAARG1, D3DTA_TEXTURE},
+        {D3DTSS_ALPHAARG2, D3DTA_CURRENT},
+        {0, 0}};
 
     // A file mapped into memory through an IFileSystem; CUIImage::LoadTGA keeps one on the
     // stack. The constructor keeps a reference to the file system.
@@ -126,6 +138,7 @@ namespace
             return -1;
         }
 
+        // Release the file system reference even if opening or mapping the file failed.
         // Retail: 0x005659b0
         void Close()
         {
@@ -242,6 +255,7 @@ void CUIImage::Release()
     }
 }
 
+// Only a BMP extension selects the bitmap loader. All other paths go to the TGA loader.
 // Retail: 0x00565430
 bool CUIImage::Load(char const* path)
 {
@@ -283,13 +297,13 @@ bool CUIImage::LoadBmp(char const* path)
     {
         unsigned long const compression = dib.dsBmih.biCompression;
         unsigned short const bitCount = dib.dsBmih.biBitCount;
-        if ((compression == 0 || compression == 3) &&
+        if ((compression == BI_RGB || compression == BI_BITFIELDS) &&
             (bitCount == 16 || bitCount == 24 || bitCount == 32))
         {
             unsigned long redBits = 8;
             unsigned long greenBits = 8;
             unsigned long blueBits = 8;
-            if (compression != 0)
+            if (compression != BI_RGB)
             {
                 // BI_BITFIELDS: the widths are the masks' bit counts.
                 redBits = CountMaskBits(dib.dsBitfields[0]);
@@ -440,6 +454,7 @@ void ImageSetWidescreenAlign(int side)
     s_ImageWidescreenAlign = side;
 }
 
+// Draw the 4:3 image with the selected alignment. Only the render states are restored.
 // Retail: 0x00565a10
 void CUIImage::Draw()
 {
@@ -448,15 +463,13 @@ void CUIImage::Draw()
 
     Win3DSetOrtho2D();
 
-    // D3DRS_CULLMODE none, ZFUNC always, ZWRITEENABLE off, ZENABLE off, SRCBLEND SRCALPHA,
-    // DESTBLEND INVSRCALPHA, ALPHABLENDENABLE on.
-    ImageRenderStateSave cullMode(0x16, 1);
-    ImageRenderStateSave zFunc(0x17, 8);
-    ImageRenderStateSave zWrite(0xe, 0);
-    ImageRenderStateSave zEnable(7, 0);
-    ImageRenderStateSave srcBlend(0x13, 5);
-    ImageRenderStateSave destBlend(0x14, 6);
-    ImageRenderStateSave alphaBlend(0x1b, 1);
+    ImageRenderStateSave cullMode(D3DRS_CULLMODE, D3DCULL_NONE);
+    ImageRenderStateSave zFunc(D3DRS_ZFUNC, D3DCMP_ALWAYS);
+    ImageRenderStateSave zWrite(D3DRS_ZWRITEENABLE, FALSE);
+    ImageRenderStateSave zEnable(D3DRS_ZENABLE, FALSE);
+    ImageRenderStateSave srcBlend(D3DRS_SRCBLEND, D3DBLEND_SRCALPHA);
+    ImageRenderStateSave destBlend(D3DRS_DESTBLEND, D3DBLEND_INVSRCALPHA);
+    ImageRenderStateSave alphaBlend(D3DRS_ALPHABLENDENABLE, TRUE);
 
     // The two stage tables are not restored.
     IRenderPipeline* pipeline = DALib::g_Pipeline;

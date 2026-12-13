@@ -56,8 +56,11 @@ struct ISpatialPartition
     virtual void Remove(void* object) = 0;
     virtual void Add(SpatialEntry const* entry) = 0;
     virtual void AddArray(SpatialEntry const* entries, unsigned count) = 0;
+    // BSP approximates the frustum with a sphere. Linear returns zero.
     virtual int QueryFrustum(Geometry::Frustum const* frustum, SpatialQueryResult* result) = 0;
     virtual int QuerySphere(Geometry::Sphere const* sphere, SpatialQueryResult* result) = 0;
+    // BSP limits plane crossings by ray length but may return hits beyond the endpoint.
+    // Linear returns zero.
     virtual int QueryRay(SpatialRay const* ray, SpatialQueryResult* result) = 0;
     // Both implementations zero the six values.
     virtual void Slot24(unsigned long out[6]) = 0;

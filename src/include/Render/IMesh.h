@@ -32,7 +32,7 @@ enum MeshChannel
 };
 
 // Mode of IMesh::OpenFaceGroup. Every caller outside RendComp reads (1); the Set* / Add* /
-// Remove* operations of FTriMeshArch require 2 (the edited group is made private).
+// Remove* operations of CTriMeshArch require 2 (the edited group is made private).
 enum MeshOpenMode
 {
     MESH_OPEN_READ = 1,
@@ -54,6 +54,7 @@ struct IMesh : IDAComponent
     virtual int DACOM_API AddFaceGroup(void* primitiveType) = 0;
     virtual int DACOM_API RemoveFaceGroup(int index) = 0;
     virtual int DACOM_API GetFaceGroupPrimitiveType(unsigned int* out) = 0;
+    // The caller receives a reference when the selected group has a material.
     virtual int DACOM_API GetFaceGroupMaterial(IMaterial** out) = 0;
     virtual int DACOM_API SetFaceGroupMaterial(IMaterial* material) = 0;
     virtual int DACOM_API GetFaceGroupMaterialContext(void** out) = 0;
@@ -62,6 +63,7 @@ struct IMesh : IDAComponent
     virtual int DACOM_API CloseFaceGroupChannels() = 0;
     virtual int DACOM_API LockFaceGroupChannels(unsigned long mask) = 0;
     virtual int DACOM_API UnlockFaceGroupChannels() = 0;
+    // Return the channel data with its byte stride, element size and count.
     virtual int DACOM_API GetFaceGroupData(int channel, void** outData, void** outStride,
                                            void** outElementSize, void** outCount) = 0;
     virtual int DACOM_API SetFaceGroupData(int channel, void* data, void* dataStride,

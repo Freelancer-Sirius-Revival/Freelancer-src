@@ -68,8 +68,8 @@ namespace AlchemyImpl
         CFXRuntimeAggregate m_Aggregate;
         CDacomInnerUnknown<CFXRuntime> m_Inner;
         IDAComponent* m_Controller;
-        // The three bound pointers are module globals (g_RuntimeAlchemy, g_RuntimeUnknown,
-        // g_RuntimeEffectLibrary), read directly by the particle appearance.
+        // All four bindings are borrowed module globals. The getters take a reference
+        // and reload the binding after AddRef.
     };
 
 } // namespace AlchemyImpl

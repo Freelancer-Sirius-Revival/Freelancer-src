@@ -226,7 +226,7 @@ public:
     // otherwise playable when there are texts.
     bool CanPlay() override;
     // The comm to every player's ship in the player's system; outside
-    // single player the delayed "line done" message 0xb for the last such player.
+    // single player, only schedule COMM_COMPLETE if the last listed player has a ship.
     void Play() override;
     // The message's listener is the ship of one of the players,
     // and the speaker and last text match (the system is not compared).
@@ -283,7 +283,7 @@ protected:
 // GetType.
 // ---------------------------------------------------------------------------------------
 
-// CGcsFidgetEvent::Kind / CGcsFidgetConversation::Kind.
+// CGcsFidgetEvent::Kind / CGcsFidgetConversation::m_Kind.
 enum GcsFidgetKind
 {
     GCS_FIDGET_SIMPLE = 0,            // one chatter line
@@ -348,32 +348,30 @@ public:
     int GetType() const override;
 };
 
-// GCS_EVENT_DOCK_GRANTED: a waiting ship was granted a terminal (sent by FinishDocking; the
-// defaults are its stores before the fields are set).
+// Dock and trade lane responses, including refusals and grants from the waiting queue.
 class CGcsDockGrantedEvent : public CGcsObjectEvent
 {
 public:
     int GetType() const override;
 
     int DockIndex = -1;
-    // The terminal's TerminalInfo::Value, or with index -1 GetDockTypeForClasses.
+    // The terminal's TerminalInfo::Type, or with index -1 GetDockTypeForClasses.
     unsigned int DockType = 0;
-    // DockHostResponse; DOCK_HOST_RESPONSE_PROCEED when sent.
+    // DockHostResponse from the dock or trade lane request.
     int Response = DOCK_HOST_RESPONSE_NO_TERMINAL;
-    // True when the grant comes out of the wait queue; the conversation then only says
-    // "gcs_dockrequest_nowcleared" / CGcsLineJumpGateOpenAfterDelay.
+    // A queued grant skips the ship's request. At a jump gate the leader announces the
+    // end of the delay before naming the destination.
     bool WaitedInQueue = false;
 };
 
-// GCS_EVENT_LAUNCH: a ship leaves a terminal (sent by LaunchQueuedShips). The sender sets
-// every field.
+// A player or NPC leaves a terminal (OnSpaceEnter or LaunchQueuedShips).
 class CGcsLaunchEvent : public CGcsObjectEvent
 {
 public:
     int GetType() const override;
 
     int DockIndex = 0;
-    unsigned int TerminalType = 0;       // TerminalInfo::Value
+    unsigned int TerminalType = 0;       // TerminalInfo::Type
 };
 
 // GCS_EVENT_PLAYER_HAIL, built by CGcsHandlerSet for the HAIL message.
@@ -448,7 +446,7 @@ public:
     int GetType() const override;
 
     CContentSpaceObj* Ship = nullptr;   // the chattering NPC (a formation leader)
-    int Kind = 0;                       // GcsFidgetKind
+    int Kind = GCS_FIDGET_SIMPLE;       // GcsFidgetKind
 };
 
 // ---------------------------------------------------------------------------------------
@@ -485,10 +483,9 @@ public:
     // cleared). Not virtual: the object is only destroyed directly.
     ~CGcsConversationManager();
 
-    // {*a, *b, *c, *d, 0, *delay} appended to the delayed
-    // messages. Callers in other modules reach it through the vtable.
-    virtual void QueueMessage(unsigned int const* a, unsigned int const* b,
-                              unsigned int const* c, unsigned int const* d,
+    // Schedule COMM_COMPLETE for this line after delay seconds.
+    virtual void QueueMessage(unsigned int const* systemID, unsigned int const* speaker,
+                              unsigned int const* listener, unsigned int const* lastTextID,
                               float const* delay);
 
     // While enabled, the first conversation whose OnMessage takes the COMM_COMPLETE message

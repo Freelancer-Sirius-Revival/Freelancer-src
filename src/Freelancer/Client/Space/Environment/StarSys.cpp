@@ -196,6 +196,7 @@ namespace
         s_ObjectArchetypes.push_back(arch);
     }
 
+    // Acquire the message until ReleaseSystemPreloads looks it up again by both IDs.
     void PreloadVoiceLine(unsigned voiceID, unsigned msgID)
     {
         CVoiceProfile* const voice = LookupClientVoice(voiceID);
@@ -242,8 +243,7 @@ namespace
         }
     }
 
-    // Copy src into a TString<N>-shaped buffer: at most N-1 characters, always terminated;
-    // a null source gives the empty string.
+    // Copy up to capacity - 1 characters and terminate. A null source gives the empty string.
     void CopyTruncated(char* dest, unsigned capacity, char const* src)
     {
         if (src == nullptr)
@@ -385,19 +385,19 @@ namespace
             else if (reader.IsHeader("Background"))
             {
                 StarSphereBackground& bg = g_StarSphereBackground;
-                bg.Layers[1].Name.Value = StringAlloc("", false);
-                bg.Layers[2].Name.Value = StringAlloc("", false);
-                bg.Layers[0].Name.Value = StringAlloc("", false);
+                bg.Layers[STAR_SPHERE_LAYER_BASIC_STARS].Name.Value = StringAlloc("", false);
+                bg.Layers[STAR_SPHERE_LAYER_COMPLEX_STARS].Name.Value = StringAlloc("", false);
+                bg.Layers[STAR_SPHERE_LAYER_NEBULAE].Name.Value = StringAlloc("", false);
                 while (reader.ReadValue())
                 {
                     if (reader.IsValue("basic_stars"))
-                        bg.Layers[1].Name.Value = StringAlloc(reader.GetValueString(), false);
+                        bg.Layers[STAR_SPHERE_LAYER_BASIC_STARS].Name.Value = StringAlloc(reader.GetValueString(), false);
                     else if (reader.IsValue("complex_stars"))
-                        bg.Layers[2].Name.Value = StringAlloc(reader.GetValueString(), false);
+                        bg.Layers[STAR_SPHERE_LAYER_COMPLEX_STARS].Name.Value = StringAlloc(reader.GetValueString(), false);
                     else if (reader.IsValue("nebulae"))
-                        bg.Layers[0].Name.Value = StringAlloc(reader.GetValueString(), false);
+                        bg.Layers[STAR_SPHERE_LAYER_NEBULAE].Name.Value = StringAlloc(reader.GetValueString(), false);
                     else if (reader.IsValue("file"))
-                        bg.Layers[2].Name.Value = StringAlloc(reader.GetValueString(), false);
+                        bg.Layers[STAR_SPHERE_LAYER_COMPLEX_STARS].Name.Value = StringAlloc(reader.GetValueString(), false);
                 }
             }
             else if (reader.IsHeader("Dust"))
@@ -639,6 +639,7 @@ void StarSphereLayer::Load()
     (void)Holder.HasInstance(); // the return value is unused
 }
 
+// Switch background meshes only when the quality changes. Draw the stars before the nebulae.
 // Retail: 0x00552ea0
 void StarSphereBackground::Render(CSpaceCamera* camera)
 {
@@ -650,24 +651,24 @@ void StarSphereBackground::Render(CSpaceCamera* camera)
         switch (DesiredQuality)
         {
         case STAR_SPHERE_QUALITY_NEBULAE:
-            Layers[0].Load();
-            Layers[1].Holder.Release();
-            Layers[2].Holder.Release();
+            Layers[STAR_SPHERE_LAYER_NEBULAE].Load();
+            Layers[STAR_SPHERE_LAYER_BASIC_STARS].Holder.Release();
+            Layers[STAR_SPHERE_LAYER_COMPLEX_STARS].Holder.Release();
             break;
         case STAR_SPHERE_QUALITY_BASIC_STARS:
-            Layers[0].Load();
-            Layers[1].Load();
-            Layers[2].Holder.Release();
+            Layers[STAR_SPHERE_LAYER_NEBULAE].Load();
+            Layers[STAR_SPHERE_LAYER_BASIC_STARS].Load();
+            Layers[STAR_SPHERE_LAYER_COMPLEX_STARS].Holder.Release();
             break;
         case STAR_SPHERE_QUALITY_COMPLEX_STARS:
-            Layers[0].Load();
-            Layers[1].Holder.Release();
-            Layers[2].Load();
+            Layers[STAR_SPHERE_LAYER_NEBULAE].Load();
+            Layers[STAR_SPHERE_LAYER_BASIC_STARS].Holder.Release();
+            Layers[STAR_SPHERE_LAYER_COMPLEX_STARS].Load();
             break;
         default:
-            Layers[0].Holder.Release();
-            Layers[1].Holder.Release();
-            Layers[2].Holder.Release();
+            Layers[STAR_SPHERE_LAYER_NEBULAE].Holder.Release();
+            Layers[STAR_SPHERE_LAYER_BASIC_STARS].Holder.Release();
+            Layers[STAR_SPHERE_LAYER_COMPLEX_STARS].Holder.Release();
             break;
         }
         CurrentQuality = DesiredQuality;
@@ -678,12 +679,12 @@ void StarSphereBackground::Render(CSpaceCamera* camera)
                                       reinterpret_cast<void**>(&appearance)) == 0)
     {
         // Draw order: basic stars, complex stars, nebulae.
-        if (Layers[1].Holder.HasInstance())
-            appearance->DrawStarsphere(camera, Layers[1].Holder.EngineInstance);
-        if (Layers[2].Holder.HasInstance())
-            appearance->DrawStarsphere(camera, Layers[2].Holder.EngineInstance);
-        if (Layers[0].Holder.HasInstance())
-            appearance->DrawStarsphere(camera, Layers[0].Holder.EngineInstance);
+        if (Layers[STAR_SPHERE_LAYER_BASIC_STARS].Holder.HasInstance())
+            appearance->DrawStarsphere(camera, Layers[STAR_SPHERE_LAYER_BASIC_STARS].Holder.EngineInstance);
+        if (Layers[STAR_SPHERE_LAYER_COMPLEX_STARS].Holder.HasInstance())
+            appearance->DrawStarsphere(camera, Layers[STAR_SPHERE_LAYER_COMPLEX_STARS].Holder.EngineInstance);
+        if (Layers[STAR_SPHERE_LAYER_NEBULAE].Holder.HasInstance())
+            appearance->DrawStarsphere(camera, Layers[STAR_SPHERE_LAYER_NEBULAE].Holder.EngineInstance);
     }
     if (appearance != nullptr)
         appearance->Release();
@@ -702,7 +703,7 @@ StarSphereBackground g_StarSphereBackground;
 StarSphereBackground::StarSphereBackground()
 {
     // Each layer: the holder constructed, the name cleared.
-    for (int i = 0; i < 3; ++i)
+    for (int i = 0; i < STAR_SPHERE_LAYER_COUNT; ++i)
     {
         Layers[i].Holder.Construct();
         Layers[i].Name.Clear();
@@ -725,6 +726,7 @@ void StarSphereDraw(CSpaceCamera* camera)
         g_StarSphereBackground.Render(camera);
 }
 
+// Select the layers for the next render without loading their meshes yet.
 // Retail: 0x00552cd0
 void StarSphereApplyDetail(float value)
 {
@@ -767,6 +769,7 @@ std::list<CNebulaEffect*>& StarSysNebulaList()
     return s_Nebulae;
 }
 
+// Try the hint first, then take the first nebula with a positive ZoneExteriorFactor in system file order.
 // Retail: 0x005553b0
 CNebulaEffect* StarSysFindNebula(Vector const* pos, float* outFactor, CNebulaEffect* hint)
 {
@@ -800,6 +803,7 @@ CNebulaEffect* StarSysFindNebula(Vector const* pos, float* outFactor, CNebulaEff
     return nullptr;
 }
 
+// Full immersion samples the fog and advances background lightning. Otherwise use space_color.
 // Retail: 0x005552e0
 void StarSysGetFogColor(Vector const* pos, unsigned char* outRGB)
 {
@@ -825,6 +829,7 @@ unsigned char const* StarSysSpaceColor()
     return s_SpaceColor;
 }
 
+// Return shared working storage overwritten on the next call.
 // Retail: 0x00555470
 unsigned char const* StarSysAmbientColor()
 {
@@ -839,6 +844,7 @@ unsigned char const* StarSysAmbientColor()
     return g_StarSysAmbientWorkRGB;
 }
 
+// Keep the previous system's loaded archetypes alive until the new system and player are connected.
 // Retail: 0x005545a0
 void StarSysEnter(unsigned systemID)
 {
@@ -899,6 +905,7 @@ void StarSysEnter(unsigned systemID)
     s_KeepAliveRoots.clear();
 }
 
+// During a system switch retain the player and pin loaded archetypes until StarSysEnter.
 // Retail: 0x00554ab0
 void StarSysLeave(IObjRW* player)
 {
@@ -936,9 +943,9 @@ void StarSysLeave(IObjRW* player)
     PhySys::Shutdown(StarSysGetActiveSystemID());
     RefreshLoadingProgress();
 
-    g_StarSphereBackground.Layers[0].Holder.Release();
-    g_StarSphereBackground.Layers[1].Holder.Release();
-    g_StarSphereBackground.Layers[2].Holder.Release();
+    g_StarSphereBackground.Layers[STAR_SPHERE_LAYER_NEBULAE].Holder.Release();
+    g_StarSphereBackground.Layers[STAR_SPHERE_LAYER_BASIC_STARS].Holder.Release();
+    g_StarSphereBackground.Layers[STAR_SPHERE_LAYER_COMPLEX_STARS].Holder.Release();
     g_StarSphereBackground.CurrentQuality = STAR_SPHERE_QUALITY_OFF;
     RefreshLoadingProgress();
 
@@ -962,6 +969,7 @@ void StarSysLeaveWithoutPlayer()
     StarSysLeave(nullptr);
 }
 
+// Update the environment from the listener camera before choosing music from the player state.
 // Retail: 0x00554eb0
 void StarSysUpdate(float dt)
 {
@@ -1034,16 +1042,16 @@ void StarSysUpdate(float dt)
     bool const battleHit = s_MusicBattleHit == 1;
     s_MusicBattleHit = 0;
 
-    bool playerFlag = false;
+    bool playerJumping = false;
     {
         IObjRW* const player = GetPlayerObjRW();
         // The player ship Gameobj's jump state, read with no class test.
         if (player != nullptr)
-            playerFlag = static_cast<CClientShipGameobj const*>(player)->GetJumpState() != 0;
+            playerJumping = static_cast<CClientShipGameobj const*>(player)->GetJumpState() != 0;
     }
 
     // x87: the sum is stored as a float but the unrounded value is compared with
-    // MUSIC_CROSS_FADE_DELAY; below, or unordered, keeps fading.
+    // g_MusicCrossFadeDelay; below, or unordered, keeps fading.
     bool timeCrossFade = false;
     double crossFade = 0.0;
     if (wasBattle && battleHit)
@@ -1088,7 +1096,7 @@ void StarSysUpdate(float dt)
     else if (s_MusicDanger != 0)
         state = MUSIC_STATE_DANGER;
     else
-        state = playerFlag ? MUSIC_STATE_SILENT : MUSIC_STATE_SPACE;
+        state = playerJumping ? MUSIC_STATE_SILENT : MUSIC_STATE_SPACE;
     if (overrideTrack != 0)
         state = MUSIC_STATE_OVERRIDE;
 
@@ -1144,6 +1152,7 @@ void StarSysPreloadVoiceMessage(unsigned voiceID, unsigned msgID)
     PreloadVoiceLine(voiceID, msgID);
 }
 
+// A nonzero override track takes priority over space, danger and battle music.
 // Retail: 0x00553340
 void StarSysSetMusicOverride(unsigned spaceMusic, unsigned dangerMusic, unsigned battleMusic,
                              unsigned overrideMusic, float fade, bool noFadeFlag)
@@ -1169,6 +1178,7 @@ void StarSysClearMusicOverride()
     s_MusicOverrideNoFade = 1;
 }
 
+// Flag battle music for damage between the player and an object hostile to the player.
 // Retail: 0x00553250
 void StarSysNoteDamage(IObjRW* victim, DamageList const* damage)
 {
@@ -1197,6 +1207,7 @@ void StarSysNoteDamage(IObjRW* victim, DamageList const* damage)
         s_MusicBattleHit = 1;
 }
 
+// shipID identifies the ship changing target. Only the player ship can trigger battle music here.
 // Retail: 0x005532d0
 void StarSysNoteTargetChange(unsigned shipID)
 {
@@ -1226,6 +1237,7 @@ void StarSysSuppressPlayerCollisions(double seconds)
     s_PlayerCollisionsSuppressedUntil = GetClientElapsedTime() + seconds;
 }
 
+// Helpers local to this file.
 namespace
 {
     // A hostile player of the player's own group counts as neutral
@@ -1268,6 +1280,7 @@ bool IsGroupMemberShownNeutral(IObjInspect const* playerShip, IObjInspect const*
     return s_HostileGroupMembersShownNeutral && IsPlayerGroupMember(playerShip, other);
 }
 
+// Classify the viewer's attitude toward the target. Missing objects and failed queries are neutral.
 // Retail: 0x0045a490
 int GetAttitudeClass(IObjInspect const* target, IObjInspect const* viewer)
 {

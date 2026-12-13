@@ -8,8 +8,10 @@
 
 #include "SDK/D3D8Min.h"
 
+// Unknown codes share a buffer overwritten by the next unknown code.
 const char* Rp9HrToString(HRESULT hr);
 
+// srcPitch counts bytes. srcRect is required and a null dstRect covers the entire surface.
 HRESULT Rp9LoadSurfaceFromMemory(IDirect3DSurface9* dstSurface,
                                  const PALETTEENTRY* dstPalette,
                                  const RECT* dstRect,
@@ -42,11 +44,13 @@ HRESULT Rp9LoadSurfaceFromFileInMemory(IDirect3DSurface9* dstSurface,
                                        D3DCOLOR colorKey,
                                        _D3DXIMAGE_INFO* srcInfo);
 
+// The caller owns the returned texture reference, even for a partial DDS mip chain.
 HRESULT Rp9CreateTextureFromFileInMemory(IDirect3DDevice9* device,
                                          LPCVOID srcData,
                                          UINT srcDataSize,
                                          IDirect3DTexture9** outTexture);
 
+// Accepts square DDS cube maps. The caller releases the returned reference.
 HRESULT Rp9CreateCubeTextureFromFileInMemory(IDirect3DDevice9* device,
                                              LPCVOID srcData,
                                              UINT srcDataSize,

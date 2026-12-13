@@ -99,6 +99,7 @@ void EffectVertexBatch::GrowIndexBuffer(unsigned extraWords)
     m_IndexCapacity = m_IndexCapacity + extraWords;
 }
 
+// Helpers local to this file.
 namespace
 {
     void ApplyTssTable(IRenderPipeline* pipe, int stage, int const* table)
@@ -128,9 +129,9 @@ namespace
     }
 
     // The shape's GPU texture handle for a frame, or 0 without a texture.
-    void* ResolveBeamTextureHandle(void* shapeObj, int frame)
+    void* ResolveBeamTextureHandle(TexShape const* shape, int frame)
     {
-        return (static_cast<TexShape const*>(shapeObj))->GetGPUHandle(frame);
+        return shape->GetGPUHandle(frame);
     }
 } // namespace
 
@@ -235,6 +236,7 @@ void EffectVertexBatch::Reset()
         GrowIndexBuffer((unsigned)(m_Growth * 3));
 }
 
+// In strip mode, duplicate the first and third vertices before each fourth vertex.
 // Retail: 0x0046eab0
 int EffectVertexBatch::Append(float x, float y, float z)
 {

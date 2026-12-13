@@ -124,7 +124,7 @@ CThornCompound::~CThornCompound()
 {
 }
 
-// Always 0.
+// Reserve the event slot before starting playback. A failed start still occupies the slot.
 // Retail: 0x004513b0
 Genresult DACOM_API CThornCompound::StartMotion(void* descArg)
 {
@@ -165,7 +165,7 @@ Genresult DACOM_API CThornCompound::StartMotion(void* descArg)
     return GR_OK;
 }
 
-// Always 0.
+// Stop the first active playback matching the script event ID.
 // Retail: 0x00451450
 Genresult DACOM_API CThornCompound::StopMotion(void* descArg)
 {
@@ -200,6 +200,7 @@ Genresult DACOM_API CThornCompound::StopMotion(void* descArg)
     return GR_OK;
 }
 
+// Mark the primary prop detached from independent drawing even if connection fails.
 // Retail: 0x00451e50
 Genresult DACOM_API CThornCompound::ConnectHardpoints(void* descArg)
 {
@@ -226,9 +227,9 @@ Genresult DACOM_API CThornCompound::DisconnectHardpoints(void* descArg)
 Genresult DACOM_API CThornCompound::GetHardpointXform(int targetType, char const* name,
                                                       Transform* out)
 {
-    if (targetType != 0)
+    if (targetType != THORN_TARGET_ROOT)
     {
-        if (targetType == 2)
+        if (targetType == THORN_TARGET_PART)
         {
             if (_stricmp(name, "root") != 0 && _stricmp(name, "") != 0)
             {
@@ -243,7 +244,7 @@ Genresult DACOM_API CThornCompound::GetHardpointXform(int targetType, char const
                 return GR_OK;
             }
         }
-        else if (targetType == 1)
+        else if (targetType == THORN_TARGET_HARDPOINT)
         {
             int const index = m_Hardpoints.FindName(name);
             if (index == -1)
@@ -361,6 +362,7 @@ Genresult DACOM_API CThornCompound::GetOrientation(Matrix* outOrient9)
     return GR_OK;
 }
 
+// Stop outstanding motions and restore the room object's render settings to fixed defaults.
 // Retail: 0x00451290
 void CThornCompound::Stop()
 {
@@ -382,7 +384,7 @@ void CThornCompound::Stop()
 
     m_Object->LightGroup = 3;
     m_Object->Layer = 0;
-    m_Object->RenderMode = 0;
+    m_Object->RenderMode = ROOM_RENDER_MESH;
     m_Object->RunningLights = 0;
 }
 

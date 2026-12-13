@@ -143,7 +143,7 @@ protected:
     ~CGuideRoute() = default;
 };
 
-// CTradeRoute::State, the steps of CTradeRoute::Update.
+// CTradeRoute::m_State, the steps of CTradeRoute::Update.
 enum TradeRouteState
 {
     TRADE_ROUTE_START = 0,          // the path from the ship's position
@@ -175,7 +175,7 @@ private:
     // The trade guide builds and re-aims its route (constructor, Start).
     friend class CTradeGuide;
 
-    int m_State = 0;
+    int m_State = TRADE_ROUTE_START;
     Vector m_Center = {};
     float m_Range = 0.0f;                          // radius + 3000
     // The original has a dword here that the trade guide's constructor and copy and the
@@ -186,7 +186,7 @@ private:
 // Type 2 "trade".
 // ---------------------------------------------------------------------------------------
 
-// CTradeGuide::State, the steps of CTradeGuide::Start.
+// CTradeGuide::m_State, the steps of CTradeGuide::Start.
 enum TradeGuideState
 {
     TRADE_GUIDE_ROUTE = 0,        // fly the route; finished -> TRADE_GUIDE_DOCK
@@ -218,7 +218,7 @@ public:
     virtual unsigned int GetReturnGood();
 
 private:
-    int m_State = 0;
+    int m_State = TRADE_GUIDE_ROUTE;
     CTradeRoute* m_Route = nullptr;
     unsigned int m_TradeGood = 0;                  // desc TradeGood
     unsigned int m_ReturnGood = 0;                 // desc ReturnGood
@@ -230,7 +230,7 @@ private:
 // passes (CCargoScanRoute).
 // ---------------------------------------------------------------------------------------
 
-// CPatrolRoute::State, the steps of CPatrolRoute::Update.
+// CPatrolRoute::m_State, the steps of CPatrolRoute::Update.
 enum PatrolRouteState
 {
     PATROL_ROUTE_START = 1,       // the GotoVec to the next point is handed out
@@ -272,7 +272,7 @@ private:
     int m_Direction = 0;                           // desc Plan.PathDirection (+1 / -1)
     int m_NextPoint = -1;                          // desc Plan.PathTargetPoint
     int m_EndPoint = -1;                           // desc Plan.PathPoint
-    int m_State = 1;
+    int m_State = PATROL_ROUTE_START;
 };
 
 // The patrol guide's cargo scanner: picks a ship near the patrol (FindScanTarget), trails it,
@@ -356,7 +356,7 @@ private:
     bool m_ScanAnnounce = true;                   // the faction's scan_announce
 };
 
-// CPatrolGuide::State, the steps of CPatrolGuide::Start.
+// CPatrolGuide::m_State, the steps of CPatrolGuide::Start.
 enum PatrolGuideState
 {
     PATROL_GUIDE_BEGIN = 0,       // -> PATROL_GUIDE_ROUTE
@@ -393,7 +393,7 @@ public:
 private:
     bool m_Undocked = true;                       // false from the dock directive to the launch
     bool m_ScanState = true;                      // the ship's ScanStateChange
-    int m_State = 0;
+    int m_State = PATROL_GUIDE_BEGIN;
     CPatrolRoute* m_Route = nullptr;
     CCargoScanRoute* m_Scanner = nullptr;
 };
@@ -518,7 +518,7 @@ protected:
     // The last directive handed out; a ref-holding member, released after m_Path and
     // m_CombatIDs (member order).
     RefHandle<CObjListDirective> m_Directive;
-    int m_State = 1;                               // GotoGuideState
+    int m_State = GOTO_START;                      // GotoGuideState
     int m_PrevState = 0;
     int m_Priority = 0;                            // desc Priority -> Op.Priority
     std::list<NNPathLeg> m_Path;
@@ -526,7 +526,7 @@ protected:
     Vector m_Waypoint = {};
     float m_Timer = 0.0f;                          // GOTO_WAIT_FOR_TARGET nag timer
     int m_NagCount = 0;                            // GOTO_WAIT_FOR_TARGET "get going" count
-    // The first ids of the COMBAT_STATE messages of type 0 that name the target or the ship;
+    // Object ids from CSN_ENGAGE messages involving the target or the ship.
     // type 3, CSN_COMBAT_OVER and OBJECT_DESTROYED remove them again.
     std::list<unsigned int> m_CombatIDs;
     bool m_Restart = false;                       // Start acts only when set

@@ -1,4 +1,4 @@
-// The g_VMeshLibrary component (IVMeshLibrary): loads VMeshData for the caller and packs them
+// The VMeshLibrary component (IVMeshLibrary): loads VMeshData for the caller and packs them
 // into shared vertex/index buffer groups (VmeshGroup) that are created on demand.
 //
 // Retail: RendComp.dll, Src\RendComp\VMesh\VMeshLibrary.cpp.
@@ -57,8 +57,8 @@ bool VmeshGroup::Add(VmeshData* data)
     if (data->Group != nullptr)
         data->Group->Remove(data);
     data->Group = this;
-    VmeshData* last = this->m_Last;
-    this->m_Last = data;
+    VmeshData* last = m_Last;
+    m_Last = data;
     if (last == nullptr)
         m_First = data;
     else
@@ -69,6 +69,7 @@ bool VmeshGroup::Add(VmeshData* data)
     return sameFvf;
 }
 
+// Return the remaining count. Removing the last mesh releases both buffers and deletes the group.
 // Retail: 0x06c2d3b0
 int VmeshGroup::Remove(VmeshData* data)
 {
@@ -154,6 +155,8 @@ int VmeshGroup::EnsureVB()
     return g_VertexBuffer->SelectVB(m_VertexBuffer);
 }
 
+// Rebuild the shared index buffer on selection failure. Convert facegroup-relative indices to
+// mesh indices and leave the base vertex for SelectIB.
 // Retail: 0x06c2d5a0
 int VmeshGroup::EnsureIB(unsigned long baseVertex)
 {
@@ -169,7 +172,7 @@ int VmeshGroup::EnsureIB(unsigned long baseVertex)
     void* lockBits = nullptr;
     if (g_IndexBuffer->LockIB(m_IndexBuffer, &lockOffset, &lockBits, m_IndexTotal) >= 0)
     {
-        unsigned short* dest = (unsigned short*)lockBits;
+        unsigned short* dest = static_cast<unsigned short*>(lockBits);
         unsigned long start = 0;
         VmeshData* data = nullptr;
         while (true)
@@ -185,7 +188,7 @@ int VmeshGroup::EnsureIB(unsigned long baseVertex)
                 header + 1);
             const unsigned short* source = (const unsigned short*)(
                 facegroups + header->FaceGroups);
-            if ((header->Flags & 1) != 0)
+            if ((header->Flags & VMESH_FACEGROUP_RELATIVE_INDICES) != 0)
             {
                 for (int groupIndex = 0; groupIndex < (int)header->FaceGroups;
                      ++groupIndex)
@@ -214,7 +217,7 @@ int VmeshGroup::EnsureIB(unsigned long baseVertex)
 }
 
 // ---------------------------------------------------------------------------------------
-// g_VMeshLibrary aggregate.
+// VMeshLibrary aggregate.
 // ---------------------------------------------------------------------------------------
 
 // The handle Load returns: a list of VmeshData, each entry holding a reference.
@@ -326,6 +329,8 @@ unsigned long DACOM_API CFVMeshLibrary::CInner::Release()
     return 0;
 }
 
+// Group successive meshes by vertex format. The returned list holds one reference per mesh
+// until Unload, including meshes already in the CRC cache.
 void* DACOM_API CFVMeshLibrary::Load(IFileSystem* fileArg, int lodFilter)
 {
     IFileSystem* file = fileArg;

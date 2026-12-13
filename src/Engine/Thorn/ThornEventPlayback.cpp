@@ -247,8 +247,8 @@ namespace
             {1.0f, 0.0f, 0.0f},  {0.0f, 1.0f, 0.0f},  {0.0f, 0.0f, 1.0f},
             {-1.0f, 0.0f, 0.0f}, {0.0f, -1.0f, 0.0f}, {0.0f, 0.0f, -1.0f}};
 
-        int upIdx = 1;
-        int frontIdx = 2;
+        int upIdx = THORN_AXIS_Y;
+        int frontIdx = THORN_AXIS_Z;
         // A null or sentinel (6) scene up axis skips BOTH scene selections.
         if (sceneUpAxis != nullptr && *sceneUpAxis != THORN_AXIS_UNSET)
         {
@@ -712,7 +712,7 @@ void CThornEvent::BuildIkPose(CThornEntity* primary, CThornEntity** secondaryEnt
     const Vector* secondaryPosition = (*secondaryEntry)->InnerGetPos();
     *pos = *secondaryPosition;
 
-    if (m_TargetPart != nullptr && m_TargetType != 0)
+    if (m_TargetPart != nullptr && m_TargetType != THORN_TARGET_ROOT)
     {
         const int secondaryType = (*secondaryEntry)->GetType();
         if (secondaryType == THORN_ENTITY_COMPOUND || secondaryType == THORN_ENTITY_DEFORMABLE)
@@ -763,7 +763,7 @@ void CThornEvent::BuildIkPose(CThornEntity* primary, CThornEntity** secondaryEnt
 namespace
 {
 
-    unsigned char HrToAl(Genresult hr)
+    unsigned char ControlStarted(Genresult hr)
     {
         return (hr == GR_OK) ? 1 : 0;
     }
@@ -969,7 +969,8 @@ namespace
 
     // The original keeps the 80-bit progress in a register; here it is rounded to float first
     // (docs/deviations.md, "Thorn camera property animation: fields interpolated with the progress
-    // rounded to float"). Fov, aspect, near, far in the original's order.
+    // rounded to float"). The mask indexes script slots (fovh, aspect, near, far).
+    // Use those same indices for the runtime arrays (fovh, near, far, aspect).
     void InterpolateCameraProps(float* resultValues, const float* targetValues,
                                 const float* capturedValues,
                                 const ThornExtendedProgress* progress, int mask)
@@ -1129,10 +1130,10 @@ void CThornEntity::CaptureCameraProps(float* out4)
     if (m_CameraControl != nullptr)
     {
         // The GET results go into the runtime cache.
-        m_CameraControl->GetFov(&m_CameraRuntimeProps[0]);
-        m_CameraControl->GetNear(&m_CameraRuntimeProps[1]);
-        m_CameraControl->GetFar(&m_CameraRuntimeProps[2]);
-        m_CameraControl->GetAspect(&m_CameraRuntimeProps[3]);
+        m_CameraControl->GetFov(&m_CameraRuntimeProps[THORN_CAMERA_FOVH]);
+        m_CameraControl->GetNear(&m_CameraRuntimeProps[THORN_CAMERA_NEAR]);
+        m_CameraControl->GetFar(&m_CameraRuntimeProps[THORN_CAMERA_FAR]);
+        m_CameraControl->GetAspect(&m_CameraRuntimeProps[THORN_CAMERA_ASPECT]);
     }
     // Forward raw copy, one word at a time, as in the original.
     for (int index = 0; index < 4; ++index)
@@ -1143,7 +1144,7 @@ void CThornEntity::CaptureSceneFog()
 {
     IFogControl* control = m_FogControl;
     if (control != nullptr)
-        control->GetPacked(reinterpret_cast<ThornFog8*>(&m_LiveSceneBlob[7]));
+        control->GetPacked(reinterpret_cast<ThornFog8*>(&m_LiveSceneBlob[THORN_SCENE_WORD_FOG]));
 }
 
 // ILightControl::GetColor into the first three live blob words.
@@ -1354,6 +1355,7 @@ const char* CThornEvent::TypeName() const
     }
 }
 
+// Link the monitor and copy the camera state once. The links stay active after Start.
 // Retail: 0x06f44ec0
 unsigned char CThornEvent::StartSetCamera(ThornScene* scene)
 {
@@ -1436,6 +1438,7 @@ unsigned char CThornEvent::StartSpatialPropAnim(ThornScene* scene)
     return 1;
 }
 
+// Save the primary pose relative to the secondary entity or its target part.
 // Retail: 0x06f478f0
 unsigned char CThornEvent::StartAttachEntity(ThornScene* scene)
 {
@@ -1454,7 +1457,7 @@ unsigned char CThornEvent::StartAttachEntity(ThornScene* scene)
     CopyPoseWordsForward(&child.translation, secondary->InnerGetPos());
     secondary = *secondaryEntry;
     CopyPoseWordsForward(&child.rotation, secondary->InnerGetOrient());
-    if (m_TargetPart != nullptr && m_TargetType != 0)
+    if (m_TargetPart != nullptr && m_TargetType != THORN_TARGET_ROOT)
     {
         const int secondaryType = (*secondaryEntry)->GetType();
         if (secondaryType == THORN_ENTITY_COMPOUND || secondaryType == THORN_ENTITY_DEFORMABLE)
@@ -1519,13 +1522,14 @@ unsigned char CThornEvent::StartFogPropAnim(ThornScene* scene)
         CThornEntity* primary = *primaryEntry;
         primary->CaptureSceneFog();
         // The original keeps the entity pointer captured before the GET.
-        std::memcpy(&m_FogCapturePacked, &primary->GetLiveSceneBlob()[7], sizeof(m_FogCapturePacked));
+        std::memcpy(&m_FogCapturePacked, &primary->GetLiveSceneBlob()[THORN_SCENE_WORD_FOG],
+                    sizeof(m_FogCapturePacked));
     }
     ApplyEndTime();
     return 1;
 }
 
-// FOG tick.
+// Interpolate colour and range. Switch the discrete fog settings only at completion.
 // Retail: 0x06f48de0
 unsigned char CThornEvent::TickFogPropAnim(int timeMs, ThornScene* scene)
 {
@@ -1612,6 +1616,7 @@ unsigned char CThornEvent::StartReverbPropAnim(ThornScene* scene)
     return 1;
 }
 
+// Reverb ignores the curve period and preserves the captured values for unmasked fields.
 unsigned char CThornEvent::TickReverbPropAnim(int timeMs, ThornScene* scene)
 {
     // A zero mask skips the target read, lookup and progress callback.
@@ -1661,7 +1666,7 @@ unsigned char CThornEvent::StartAudioPropAnim(ThornScene* scene)
     CThornEntity* primary = scene->EntityAt(m_PrimaryIndex);
     if (primary != nullptr && primary->GetType() == THORN_ENTITY_SOUND)
     {
-        float capturedWords[8];
+        float capturedWords[THORN_AUDIO_SLOT_COUNT];
         primary->CaptureAudioProps(capturedWords);
         std::memcpy(&m_AudioCapture, capturedWords, sizeof(m_AudioCapture));
     }
@@ -1669,6 +1674,8 @@ unsigned char CThornEvent::StartAudioPropAnim(ThornScene* scene)
     return 1;
 }
 
+// A secondary sound supplies its cached target values. Unmasked fields keep the
+// primary sound's current values.
 // Retail: 0x06f473a0
 unsigned char CThornEvent::TickAudioPropAnim(int timeMs, ThornScene* scene)
 {
@@ -1725,7 +1732,7 @@ unsigned char CThornEvent::TickAudioPropAnim(int timeMs, ThornScene* scene)
                 AudioLerpFloat(&m_AudioCapture.Rmix, &to.Rmix, &out.Rmix);
             // Pop the progress before the output callback.
             __asm { fstp st(0) }
-            float outWords[8];
+            float outWords[THORN_AUDIO_SLOT_COUNT];
             std::memcpy(outWords, &out, sizeof(out));
             primary->ApplyAudioProps(outWords);
         }
@@ -1766,6 +1773,8 @@ unsigned char CThornEvent::StartFloorHeightAnim(ThornScene* scene)
     return 1;
 }
 
+// Return nonzero to join the scene's active list. One-shot events can do their
+// work here and return zero.
 unsigned char CThornEvent::Start(ThornScene* scene, int timeMs)
 {
     if (m_NativeEventType == THORN_TYPE_START_IK)
@@ -1781,7 +1790,7 @@ unsigned char CThornEvent::Start(ThornScene* scene, int timeMs)
         Matrix orient;
         BuildIkPose(primary, secondaryEntry, &pos, &orient);
         PackIkDesc();
-        return HrToAl(primary->GetIkControl()->StartIk(&m_IkDesc, &pos, &orient));
+        return ControlStarted(primary->GetIkControl()->StartIk(&m_IkDesc, &pos, &orient));
     }
     if (m_NativeEventType == THORN_TYPE_START_SUB_SCENE)
     {
@@ -1794,14 +1803,14 @@ unsigned char CThornEvent::Start(ThornScene* scene, int timeMs)
         const unsigned int lowWord = (unsigned int)converted;
         int startValue;
         startValue = (int)lowWord;
-        return HrToAl(control->Start(startValue));
+        return ControlStarted(control->Start(startValue));
     }
     if (m_NativeEventType == THORN_TYPE_START_PSYS)
     {
         CThornEntity* primary = scene->EntityAt(m_PrimaryIndex);
         if (primary == nullptr || primary->GetPsysControl() == nullptr)
             return 0;
-        return HrToAl(primary->GetPsysControl()->Start());
+        return ControlStarted(primary->GetPsysControl()->Start());
     }
     if (&m_Desc == &m_FloorDesc)
         return StartFloorHeightAnim(scene);
@@ -1829,7 +1838,7 @@ unsigned char CThornEvent::Start(ThornScene* scene, int timeMs)
             return 0;
         IUserEventControl* control = primary->GetUserEventControl();
         // As in the original, m_UserEventDesc is passed directly, not through GetDesc.
-        return HrToAl(control->StartUserEvent(&m_UserEventDesc));
+        return ControlStarted(control->StartUserEvent(&m_UserEventDesc));
     }
     if (m_Type == THORN_TYPE_CAMERA_PROP_ANIM)
         return StartCameraPropAnim(scene);
@@ -1862,7 +1871,7 @@ unsigned char CThornEvent::Start(ThornScene* scene, int timeMs)
         if (primary == nullptr || primary->GetCompoundControl() == nullptr)
             return 0;
         // StartMotion gets the whole motion descriptor.
-        return HrToAl(primary->GetCompoundControl()->StartMotion(GetDesc()));
+        return ControlStarted(primary->GetCompoundControl()->StartMotion(GetDesc()));
     }
 
     if (m_Type == THORN_TYPE_START_SOUND)
@@ -1870,7 +1879,7 @@ unsigned char CThornEvent::Start(ThornScene* scene, int timeMs)
         ApplyEndTime();
         if (primary == nullptr || primary->GetSoundControl() == nullptr)
             return 0;
-        return HrToAl(primary->GetSoundControl()->StartSound(GetDesc(), timeMs));
+        return ControlStarted(primary->GetSoundControl()->StartSound(GetDesc(), timeMs));
     }
 
     if (m_Type == THORN_TYPE_LIGHT_PROP_ANIM)
@@ -1900,7 +1909,7 @@ unsigned char CThornEvent::Start(ThornScene* scene, int timeMs)
         ApplyEndTime();
         if (primary == nullptr || primary->GetCompoundControl() == nullptr)
             return 0;
-        return HrToAl(primary->GetCompoundControl()->ConnectHardpoints(GetDesc()));
+        return ControlStarted(primary->GetCompoundControl()->ConnectHardpoints(GetDesc()));
     }
 
     if (m_Type == THORN_TYPE_START_IK)
@@ -1914,7 +1923,7 @@ unsigned char CThornEvent::Start(ThornScene* scene, int timeMs)
         Matrix orient;
         BuildIkPose(primary, &secondary, &pos, &orient);
         // The descriptor, IK fields included.
-        return HrToAl(primary->GetIkControl()->StartIk(GetDesc(), &pos, &orient));
+        return ControlStarted(primary->GetIkControl()->StartIk(GetDesc(), &pos, &orient));
     }
 
     if (m_Type == THORN_TYPE_START_PSYS)
@@ -1925,7 +1934,7 @@ unsigned char CThornEvent::Start(ThornScene* scene, int timeMs)
         // its own start time rather than running unbounded. As in the original.
         if (primary == nullptr || primary->GetPsysControl() == nullptr)
             return 0;
-        return HrToAl(primary->GetPsysControl()->Start());
+        return ControlStarted(primary->GetPsysControl()->Start());
     }
 
     if (m_Type != THORN_TYPE_REVERB_PROP_ANIM)
@@ -2082,6 +2091,7 @@ unsigned char CThornEvent::Stop(ThornScene* scene)
     return 0;
 }
 
+// A secondary camera replaces the script targets with a fresh capture each tick.
 // Retail: 0x06f461c0
 unsigned char CThornEvent::TickCameraPropAnim(int timeMs, ThornScene* scene)
 {
@@ -2155,6 +2165,7 @@ unsigned char CThornEvent::TickPsysPropAnim(int timeMs, ThornScene* scene)
     return IsStillRunning(timeMs, m_EndTimeMs);
 }
 
+// A secondary light supplies a full target. A scene supplies just its ambient colour.
 // Retail: 0x06f45890
 unsigned char CThornEvent::TickLightPropAnim(int timeMs, ThornScene* scene)
 {
@@ -2206,7 +2217,7 @@ unsigned char CThornEvent::TickLightPropAnim(int timeMs, ThornScene* scene)
             (*primaryEntry)->ApplyLightProps(&output);
         else if ((*primaryEntry)->GetType() == THORN_ENTITY_SCENE)
         {
-            unsigned int sceneSnapshot[15];
+            unsigned int sceneSnapshot[THORN_SCENE_WORD_COUNT];
             std::memcpy(sceneSnapshot, (*primaryEntry)->GetLiveSceneBlob(), sizeof(sceneSnapshot));
             std::memcpy(sceneSnapshot, output.Color, sizeof(output.Color));
             // The original passes -1 for both remaining arguments; the third is unused.
@@ -2216,6 +2227,8 @@ unsigned char CThornEvent::TickLightPropAnim(int timeMs, ThornScene* scene)
     return IsStillRunning(timeMs, m_EndTimeMs);
 }
 
+// Apply this tick's share of the remaining motion to the primary's live pose.
+// Axis rotation uses the change in angle since the last tick.
 // Retail: 0x06f46a40
 unsigned char CThornEvent::TickSpatialPropAnim(int timeMs, ThornScene* scene)
 {
@@ -2249,7 +2262,7 @@ unsigned char CThornEvent::TickSpatialPropAnim(int timeMs, ThornScene* scene)
             const Matrix* secondaryOrientation = secondary->InnerGetOrient();
             math = AcquireSceneEventMathEngine();
             SpatialMatrixToQuaternion(math, m_TargetQuat, secondaryOrientation);
-            if (m_TargetPart != nullptr && m_TargetType != 0)
+            if (m_TargetPart != nullptr && m_TargetType != THORN_TARGET_ROOT)
             {
                 const int secondaryType = (*secondaryEntry)->GetType();
                 // The name is reread after the type getter.
@@ -2308,6 +2321,8 @@ unsigned char CThornEvent::TickSpatialPropAnim(int timeMs, ThornScene* scene)
     return IsStillRunning(timeMs, m_EndTimeMs);
 }
 
+// PARENT_CHILD preserves the initial relative pose. Otherwise the offset and
+// orientation flags select which parts of the secondary pose to follow.
 // Retail: 0x06f47c30
 unsigned char CThornEvent::TickAttachEntity(int timeMs, ThornScene* scene)
 {
@@ -2325,7 +2340,7 @@ unsigned char CThornEvent::TickAttachEntity(int timeMs, ThornScene* scene)
     Copy3(&child.translation, secondary->InnerGetPos());
     secondary = *secondaryEntry;
     Copy9(&child.rotation, secondary->InnerGetOrient());
-    if (m_TargetPart != nullptr && m_TargetType != 0)
+    if (m_TargetPart != nullptr && m_TargetType != THORN_TARGET_ROOT)
     {
         const int secondaryType = (*secondaryEntry)->GetType();
         if (secondaryType == THORN_ENTITY_COMPOUND || secondaryType == THORN_ENTITY_DEFORMABLE)
@@ -2486,6 +2501,8 @@ unsigned char CThornEvent::TickPathAnim(int timeMs, ThornScene* scene)
     return IsStillRunning(timeMs, m_EndTimeMs);
 }
 
+// A secondary entity supplies the target height from its Y coordinate. Update the
+// cached result only after sending it to the compound control.
 unsigned char CThornEvent::TickFloorHeightAnim(int timeMs, ThornScene* scene)
 {
     // FLOOR's progress slot does not follow Type.
@@ -2509,7 +2526,7 @@ unsigned char CThornEvent::TickFloorHeightAnim(int timeMs, ThornScene* scene)
             {
                 CThornEntity* secondary = *secondaryEntry;
                 m_FloorTarget = secondary->InnerGetPos()->y;
-                if (m_TargetPart != nullptr && m_TargetType != 0)
+                if (m_TargetPart != nullptr && m_TargetType != THORN_TARGET_ROOT)
                 {
                     const int secondaryType = (*secondaryEntry)->GetType();
                     if (m_TargetPart != nullptr &&
@@ -2545,6 +2562,7 @@ unsigned char CThornEvent::TickFloorHeightAnim(int timeMs, ThornScene* scene)
     return IsStillRunning(timeMs, m_EndTimeMs);
 }
 
+// Apply the event's update before testing its end time, including on the last tick.
 unsigned char CThornEvent::StillRunning(int timeMs, ThornScene* scene)
 {
     const int eventType = m_NativeEventType != 0 ? m_NativeEventType : m_Type;

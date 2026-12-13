@@ -78,8 +78,9 @@ unsigned __fastcall IVP_VHash_HashPointer(unsigned Key);
 // ============================================================================
 // IVP_VHash_Store: the IVP SDK's key -> value store. Robin Hood
 // open addressing over entries {hash | 0x80000000, key, value}; the key is
-// hashed through the CRC-32 table g_IVP_Crc32Table. A zero value marks an
-// empty slot. Members defined in ivp_vhash.cpp.
+// hashed through the CRC-32 table g_IVP_Crc32Table. Find and Rehash check
+// the value for occupancy. Removal clears the key and hash but leaves the
+// value in place. Members defined in ivp_vhash.cpp.
 // Users: IVP_Controller_Phantom (ivp_phantom.h) and IVP_Core::ObjectHashMap
 // (ivp_core.cpp).
 // ============================================================================

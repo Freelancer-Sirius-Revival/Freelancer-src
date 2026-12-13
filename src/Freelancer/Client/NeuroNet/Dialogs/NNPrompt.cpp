@@ -58,6 +58,7 @@ CNNPrompt::~CNNPrompt()
     Win3DSetKeyFocus(nullptr);
 }
 
+// Text entry uses a masked edit control. Only the Yes/No prompt registers both answer keys.
 // Retail: 0x00472ab0
 bool CNNPrompt::Create(CWin3D* newParent, void* data)
 {
@@ -123,7 +124,7 @@ bool CNNPrompt::Create(CWin3D* newParent, void* data)
     }
 
     // A non-zero YesToolTipIDs replaces the default OK / Yes tool tip.
-    int yesToolTip = (m_Mode == PROMPT_MODE_TEXT_ENTRY) ? IDS_TIP_ACCEPT_PASSWORD : 0;
+    int yesToolTip = (m_Mode == PROMPT_MODE_TEXT_ENTRY) ? IDS_TIP_ACCEPT_PASSWORD : NO_TOOL_TIP;
     if (payload->YesToolTipIDs != 0)
         yesToolTip = payload->YesToolTipIDs;
     int const noToolTip = payload->NoToolTipIDs;
@@ -140,13 +141,13 @@ bool CNNPrompt::Create(CWin3D* newParent, void* data)
     else if (m_Mode == PROMPT_MODE_YES_NO || m_Mode == PROMPT_MODE_CHOICE)
     {
         Vector yesPosition = {-0.07f, -0.065f, -1.0f};
-        unsigned const yesCaption = (m_Mode == PROMPT_MODE_YES_NO) ? IDS_YES : 0u;
+        unsigned const yesCaption = (m_Mode == PROMPT_MODE_YES_NO) ? IDS_YES : NO_TEXT;
         m_PromptYes = CreateRichTextWireButtonControl(
             WIRE_FLAGS_NONE, "PromptYes", "ui_select_item", &yesPosition, &buttonExtents,
             yesToolTip, yesCaption, NO_COMMAND, WIRE_EDGE_DEFAULT);
 
         Vector noPosition = {0.07f, -0.065f, -1.0f};
-        unsigned const noCaption = (m_Mode == PROMPT_MODE_YES_NO) ? IDS_NO : 0u;
+        unsigned const noCaption = (m_Mode == PROMPT_MODE_YES_NO) ? IDS_NO : NO_TEXT;
         m_PromptNo = CreateRichTextWireButtonControl(WIRE_FLAGS_NONE, "PromptNo", "ui_select_item",
                                                      &noPosition, &buttonExtents, noToolTip,
                                                      noCaption, NO_COMMAND, WIRE_EDGE_DEFAULT);
@@ -189,7 +190,7 @@ void CNNPrompt::CopyEditText()
     if (m_PromptEdit == nullptr || m_EditText == nullptr)
         return;
     wchar_t buffer[0x400];
-    m_PromptEdit->GetText(buffer, 0x400);
+    m_PromptEdit->GetText(buffer, (int)(sizeof(buffer) / sizeof(buffer[0])));
     m_EditText->assign(buffer, wcslen(buffer));
 }
 
@@ -199,6 +200,7 @@ void CNNPrompt::Close()
     CWin3D::DeleteTree(this);
 }
 
+// No and Cancel return the same answer. Only a button click selects the second choice.
 // Retail: 0x00473070
 bool CNNPrompt::OnEvent(unsigned msgID)
 {
@@ -215,6 +217,7 @@ bool CNNPrompt::OnEvent(unsigned msgID)
     return true;
 }
 
+// Enter reports Yes even for a prompt with custom choices.
 // Retail: 0x00473240
 bool CNNPrompt::ProcessMessage(unsigned msg, unsigned a, unsigned b)
 {
@@ -231,6 +234,7 @@ bool CNNPrompt::ProcessMessage(unsigned msg, unsigned a, unsigned b)
     return true;
 }
 
+// The choice buttons return distinct answers so the caller can tell either from Cancel.
 // Retail: 0x00473420
 intptr_t CNNPrompt::SetProperty(int msg, uintptr_t a, uintptr_t b)
 {
@@ -263,7 +267,7 @@ intptr_t CNNPrompt::SetProperty(int msg, uintptr_t a, uintptr_t b)
     }
     else if (a == reinterpret_cast<uintptr_t>(m_PromptYes))
     {
-        // In a choice prompt Yes closes like the X box.
+        // The left choice button returns the first choice, while Enter returns Yes.
         CopyEditText();
         if (m_Mode == PROMPT_MODE_CHOICE)
         {
@@ -382,11 +386,12 @@ namespace
     }
 } // namespace
 
+// The edit starts with the caller's text and copies it back even when the user cancels.
 // Retail: 0x00473f70
 bool CNNPrompt::RunTextEntry(unsigned ids, std::wstring* text, bool updateServer,
                              int okToolTipIDs)
 {
-    NNPromptPayload payload = {okToolTipIDs, 0, PROMPT_MODE_TEXT_ENTRY};
+    NNPromptPayload payload = {okToolTipIDs, NO_TOOL_TIP, PROMPT_MODE_TEXT_ENTRY};
     CNNPrompt* const dialog = RaisePrompt(&payload);
     PromptAnswer result = PROMPT_ANSWER_CANCEL;
     if (dialog != nullptr)
@@ -427,12 +432,13 @@ bool CNNPrompt::RunYesNo(unsigned ids, unsigned short styleID, bool updateServer
     return result == PROMPT_ANSWER_YES;
 }
 
+// Only button answers write outChoice. Enter can return success without writing it.
 // Retail: 0x00474260
 bool CNNPrompt::RunChoice(RenderDisplayList const* text, unsigned short styleID,
                           RenderDisplayList const* yesCaption, RenderDisplayList const* noCaption,
                           int* outChoice, bool updateServer)
 {
-    NNPromptPayload payload = {0, 0, PROMPT_MODE_CHOICE};
+    NNPromptPayload payload = {NO_TOOL_TIP, NO_TOOL_TIP, PROMPT_MODE_CHOICE};
     CNNPrompt* const dialog = RaisePrompt(&payload);
     PromptAnswer result = PROMPT_ANSWER_CANCEL;
     if (dialog != nullptr)

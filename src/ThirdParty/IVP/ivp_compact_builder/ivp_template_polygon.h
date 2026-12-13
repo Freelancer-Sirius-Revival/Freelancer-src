@@ -27,7 +27,7 @@ public:
     IVP_Template_Polygon* templ;     // owning template
     int32_t n_lines;
     uint16_t* lines;                 // line indices, allocated with calloc
-    char* revert_line;               // per line: 1 = walk the line forwards
+    char* revert_line;               // start endpoint index before the 2D projection flips the winding
 
     // Zeroes every field.
     IVP_Template_Surface();

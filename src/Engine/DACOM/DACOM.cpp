@@ -1,8 +1,8 @@
 // The DACOM root module: the component manager (COManager), the DACOM.INI driven library loader
 // and the default FDUMP diagnostic handler.
 //
-// The built-in INI parser is in INIParser.cpp and the g_RegExp component in RegExp.cpp.
-// DllMain installs FDUMP and registers the g_RegExp factory; the manager is constructed on the
+// The built-in INI parser is in INIParser.cpp and the RegExp component in RegExp.cpp.
+// DllMain installs FDUMP and registers the RegExp factory. The manager is constructed on the
 // first DACOM_Acquire. The file also holds the other exports: the CRC-32 helpers of DACOM_CRC
 // (DACOM's own table), stricmp and string comparison, the DLL version queries and the decomp-only
 // DACOM_FatalError, which logs an error, shows it and ends the process. The public ABI
@@ -113,10 +113,10 @@ namespace
     // Set when the user answers Ignore to a warning dialog.
     bool s_IgnoreWarnings = false;
 
-    // Every message reaches the debugger. Ignore suppresses later warning dialogs only. Errors
-    // still prompt, and Retry breaks into the debugger.
-    // Installed into g_Fdump by DllMain. The original returns int (0, or 1 after Retry); the
-    // g_Fdump pointer type returns void, so the value is dropped.
+    // DllMain installs this handler in g_Fdump. Every message goes to the debugger.
+    // Fatal errors, errors and warnings also open a dialog. Ignoring a warning disables
+    // later warning dialogs. Retry breaks into the debugger and Abort ends the process.
+    // The void callback discards the original's return value (1 on Retry, 0 otherwise).
     // Retail: 0x065b30e0
     void __cdecl DefaultDump(int flags, const char* format, ...)
     {
@@ -457,6 +457,7 @@ namespace
         return GR_OK;
     }
 
+    // Match the base name alone and release its factories before unloading the DLL.
     // Retail: 0x065b2870
     Genresult DACOM_API CFCOManager::RemoveLibrary(const char* dllName)
     {
@@ -964,6 +965,7 @@ extern "C" Genresult __cdecl DACOM_GetDllVersion(const char* module, unsigned in
     return GR_OK;
 }
 
+// Log both the loaded DLL version and the version used at build time on success.
 // Retail: 0x065b3460
 extern "C" Genresult __cdecl DACOM_GetVersion(unsigned int* major, unsigned int* minor,
                                               unsigned int* build)
@@ -985,6 +987,7 @@ extern "C" void __cdecl DACOM_SetFatalErrorDisplay(FatalErrorDisplayFn display)
     s_FatalErrorDisplay = display;
 }
 
+// Report the error once and terminate without running normal shutdown handlers.
 extern "C" void __cdecl DACOM_FatalError(const char* file, int line, const char* format, ...)
 {
     // A second call, from the display or from another thread, ends the process at once.

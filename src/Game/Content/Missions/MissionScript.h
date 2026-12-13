@@ -143,21 +143,21 @@ struct CMissionScript : CMissionObject
     // LoadMission.
     void LoadMissionINI(char const* iniPath);
 
-    // BASE_ENTER: base enter.
+    // Start scenes for this base and refresh objectives.
     void OnBaseEnter(pub::Controller::BaseMessage const* baseEnter);
-    // BASE_EXIT: base exit.
+    // Stop scenes and discard finished scripts.
     void OnBaseExit(pub::Controller::BaseMessage const* baseExit);
     // GF_OBJ_SELECT: character selected in a bar.
     void OnCharacterSelect(pub::Controller::BarCharacterSelectMessage const* select);
-    // LOCATION_EXIT: location exit.
+    // Release finished scenes without removing roles still in use.
     void OnLocationExit(pub::Controller::LocationMessage const* location);
     // MISSION_RESPONSE: the player's answer to the offer.
     void OnOfferResponse(pub::Controller::MissionResponseMessage const* response);
     // SPACE_ENTER: space enter (dialog costume hints).
     void OnSpaceEnter(pub::Controller::SpaceEnterMessage const* spaceEnter);
-    // OBJECT_DESTROYED: object destroyed.
+    // Notify triggers and remove the first matching friendly-fire exemption.
     void OnObjectDestroyed(ObjectDestroyedMessage const* destroyed);
-    // SYSTEM_ENTER: system enter.
+    // Notify system-entry triggers for the player and the player's ship.
     void OnSystemEnter(pub::Controller::SystemEnterMessage const* systemEnter);
     // SYSTEM_ENTER: the reputation offer pop-up.
     void OnSystemEnterPopUp(pub::Controller::SystemEnterMessage const* systemEnter);
@@ -173,7 +173,7 @@ struct CMissionScript : CMissionObject
     void SaveMissionState(FILE* file);
     // The save load (PLAYER_LOAD).
     void LoadMissionState(INIReader* reader);
-    // Submits the NPC's job personality (mode 0 / 1).
+    // Apply the NPC's job settings for the requested PilotFleeMode.
     static void SubmitNpcPersonality(CContentNpcShip* npc, int mode);
     // Stop and free every started RTC script, then empty m_RTCScripts (destructor,
     // EndMission).
@@ -335,7 +335,6 @@ public:
     void TickTimers(float deltaSeconds);
 
     // SYSTEM_ENTER moves the nags of the entering player to its system; unless m_NagClamp is
-    // set, every nag listening to messageID gets it, and a done one is unlinked (its object is
-    // not freed).
+    // set, notify each listening nag and delete those marked Done.
     void DispatchNagMessage(pub::Controller::Message messageID, void const* messageParms);
 };

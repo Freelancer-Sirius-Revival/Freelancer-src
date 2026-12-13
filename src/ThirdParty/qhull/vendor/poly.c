@@ -10,6 +10,8 @@
    (all but top 50 and their callers 12/3/95)
 
    copyright (c) 1993-2002, The Geometry Center
+
+   Modified by OpenAI Codex on 2026-12-13 to clarify comments for the IVP build.
 */
 
 #include "qhull_a.h"
@@ -24,7 +26,7 @@
 
   returns:
     updates qh.newfacet_list, facet_next, facet_list
-    increments qh.numfacets
+    increments qh.num_facets
   
   notes:
     assumes qh.facet_list/facet_tail is defined (createsimplex)
@@ -510,7 +512,7 @@ void qh_makenewplanes (void /* newfacet_list */) {
     make new facets for ridges of a visible facet
     
   returns:
-    first newfacet, bumps numnew as needed
+    last facet created, or NULL if none. Increment numnew for each new facet.
     attaches new facets if !qh.ONLYgood
     marks ridge neighbors for simplicial visible
     if (qh.ONLYgood)
@@ -1011,8 +1013,9 @@ may have the same identifier.  Otherwise output ok.\n", 0xFFFFFF);
 /*-<a                             href="qh-poly.htm#TOC"
   >-------------------------------</a><a name="pointid">-</a>
   
-  qh_pointid(  )
-    return id for a point, 
+  qh_pointid( point )
+    return the zero-based index in qh.first_point, followed by qh.other_points
+    IVP uses this index to look up the original point even after a joggle.
     returns -3 if null, -2 if interior, or -1 if not known
 
   alternative code:

@@ -207,6 +207,7 @@ namespace
     }
 } // namespace
 
+// Search this entry and the following entries. A miss leaves the output unchanged.
 // Retail: 0x004d9ca0
 bool HUDNamedValue::Lookup(char const* key, int* outValue, unsigned count) const
 {
@@ -330,7 +331,7 @@ bool CHUD_Maneuvers::Create(CWin3D* newParent, void* data)
     m_CruiseButton->Hide();
 
     // Registered in this order.
-    unsigned const commands[0x18] = {
+    unsigned const commands[] = {
         USER_MANEUVER_TRAIL, USER_MANEUVER_EVADE, USER_MANEUVER_DOCK, USER_MANEUVER_GOTO,
         USER_MANEUVER_FACE, USER_MANEUVER_ENGINEKILL, USER_MANEUVER_BRAKE_REVERSE,
         USER_MANEUVER_DRASTIC_EVADE, USER_MANEUVER_FORMATION, USER_MANEUVER_STRAFE,
@@ -340,7 +341,7 @@ bool CHUD_Maneuvers::Create(CWin3D* newParent, void* data)
         USER_MANEUVER_SLIDE_EVADE_UP, USER_MANEUVER_SLIDE_EVADE_DOWN, USER_INC_THROTTLE,
         USER_DEC_THROTTLE, USER_WHEEL, USER_CANCEL,
     };
-    for (unsigned i = 0; i < 0x18; ++i)
+    for (unsigned i = 0; i < sizeof(commands) / sizeof(commands[0]); ++i)
         RegisterEvent(commands[i]);
 
     SetOffset(0.0f, 0.0f, -1.0f);
@@ -348,6 +349,7 @@ bool CHUD_Maneuvers::Create(CWin3D* newParent, void* data)
     return CWin3D::Create(newParent, data);
 }
 
+// Process brake and strafe releases even while the UI blocks other flight commands.
 // Retail: 0x004d7f60
 bool CHUD_Maneuvers::OnEvent(unsigned msgID)
 {
@@ -471,7 +473,7 @@ bool CHUD_Maneuvers::OnEvent(unsigned msgID)
             return true;
         bool cancelled = false;
         int const now = playerShipNow->GetBehaviorInterface()->GetCurrentBehaviorIndex();
-        if (now != -1 && now != BEHAVIOR_FREE_FLIGHT)
+        if (now != BEHAVIOR_NONE && now != BEHAVIOR_FREE_FLIGHT)
         {
             if (!RequestManeuver(BEHAVIOR_FREE_FLIGHT, false))
                 return false;
@@ -567,11 +569,13 @@ bool CHUD_Maneuvers::OnEvent(unsigned msgID)
     }
 }
 
+// Apply an accepted formation request without sending another request. Returning false
+// lets the ship clear the pending callback.
 // Retail: 0x004d9410
 bool CHUD_Maneuvers::OnResult(int requestType, int response, int arg3)
 {
     (void)arg3;
-    if (requestType != 1)
+    if (requestType != REQUEST_EVENT_FORMATION)
         return false;
     if (response == 0)
     {
@@ -585,7 +589,7 @@ bool CHUD_Maneuvers::OnResult(int requestType, int response, int arg3)
         return false;
     }
     m_FormationState = FORMATION_STATE_REFUSED;
-    RequestManeuver(-1, false);
+    RequestManeuver(BEHAVIOR_NONE, false);
     return false;
 }
 
@@ -603,6 +607,7 @@ void CHUD_Maneuvers::UpdateInactive()
     CWin3D::UpdateInactive();
 }
 
+// Apply held throttle input before deciding whether the bar is visible.
 // Retail: 0x004d85c0
 void CHUD_Maneuvers::Update()
 {
@@ -693,6 +698,8 @@ intptr_t CHUD_Maneuvers::SetProperty(int msg, uintptr_t a, uintptr_t b)
     return 0;
 }
 
+// Evaluate the buttons in a fixed order, then lay them out in INI order.
+// Unavailable buttons still take up space.
 // Retail: 0x004d88f0
 void CHUD_Maneuvers::UpdateButtons()
 {
@@ -704,7 +711,7 @@ void CHUD_Maneuvers::UpdateButtons()
     int const maneuverCount = (int)m_Maneuvers.size();
 
     int const order[MANEUVER_BUTTON_COUNT] = {0, 2, 1, 3};
-    HUDManeuver* lastShown = nullptr;
+    HUDManeuver* lastAvailable = nullptr;
     int shown = 0;
     for (int i = 0; i < MANEUVER_BUTTON_COUNT; ++i)
     {
@@ -717,7 +724,7 @@ void CHUD_Maneuvers::UpdateButtons()
         // manager answers EVAL_SKIP for it -- which a disrupted trade-lane dock and the current
         // behaviour still pass.
         bool available = true;
-        if ((id == -1 || id == BEHAVIOR_DRASTIC_EVADE) && current != id)
+        if ((id == BEHAVIOR_NONE || id == BEHAVIOR_DRASTIC_EVADE) && current != id)
         {
             available = false;
         }
@@ -735,7 +742,7 @@ void CHUD_Maneuvers::UpdateButtons()
         {
             ++shown;
             button->Show();
-            lastShown = maneuver;
+            lastAvailable = maneuver;
             button->SetProperty(WIN_PROP_COLOUR, reinterpret_cast<uintptr_t>(&g_NNPaletteGrey), 0);
             bool const currentFlag = maneuver->BehaviorID == current;
             button->SetProperty(WIN_PROP_LIT, currentFlag ? 1u : 0u, 0);
@@ -768,8 +775,8 @@ void CHUD_Maneuvers::UpdateButtons()
             ++shown;
         }
     }
-    if (lastShown != nullptr)
-        lastShown->Selected = 1;
+    if (lastAvailable != nullptr)
+        lastAvailable->Selected = 1;
 
     SetFrameButtonCount(shown);
 
@@ -840,8 +847,10 @@ void CHUD_Maneuvers::UpdateTabAndCruise(int behaviorID)
     m_CruiseButton->SetProperty(WIN_PROP_LIT, GetPlayerEngineCruiseActive() ? 1u : 0u, 0);
 }
 
+// Apply the local directive and report the maneuver if a target remains.
+// Joining formation first waits for a reply through OnResult.
 // Retail: 0x004d8e20
-bool CHUD_Maneuvers::RequestManeuver(int behaviorID, bool flag)
+bool CHUD_Maneuvers::RequestManeuver(int behaviorID, bool formationAccepted)
 {
     IObjRW* const player = GetPlayerObjRW();
     if (player == nullptr)
@@ -970,7 +979,7 @@ bool CHUD_Maneuvers::RequestManeuver(int behaviorID, bool flag)
     case BEHAVIOR_FORMATION:
     {
         // Formation.
-        if (flag)
+        if (formationAccepted)
         {
             // The accepted request -- the op is set, the result is not kept.
             pub::AI::CDirectiveFormationOp op;
@@ -1041,6 +1050,7 @@ bool CHUD_Maneuvers::RequestManeuver(int behaviorID, bool flag)
     return result;
 }
 
+// Buttons and keys share this path. Repeating an active maneuver skips its voice prompt.
 // Retail: 0x004d9470
 void CHUD_Maneuvers::ActivateManeuver(HUDManeuver* maneuver)
 {
@@ -1050,9 +1060,9 @@ void CHUD_Maneuvers::ActivateManeuver(HUDManeuver* maneuver)
     if (HUDIsMousePickBlocked())
         return;
 
-    if (maneuver->BehaviorID == -1)
+    if (maneuver->BehaviorID == BEHAVIOR_NONE)
     {
-        RequestManeuver(-1, false);
+        RequestManeuver(BEHAVIOR_NONE, false);
         QueueManeuverVoice(MANEUVER_VOICE_CANCELLED);
         return;
     }
@@ -1063,7 +1073,7 @@ void CHUD_Maneuvers::ActivateManeuver(HUDManeuver* maneuver)
     if (current == id)
     {
         // The running maneuver again -- re-sent unless it is none / free flight.
-        if (current == -1 || current == BEHAVIOR_FREE_FLIGHT)
+        if (current == BEHAVIOR_NONE || current == BEHAVIOR_FREE_FLIGHT)
             return;
         RequestManeuver(id, false);
         return;
@@ -1086,6 +1096,7 @@ void CHUD_Maneuvers::ActivateManeuver(HUDManeuver* maneuver)
         QueueManeuverVoice(MANEUVER_VOICE_TRADE_LANE_DISRUPTED);
 }
 
+// Choose the frame mesh and resize its hit box. A count of -1 asks for available maneuvers.
 // Retail: 0x004d95b0
 void CHUD_Maneuvers::SetFrameButtonCount(int count)
 {
@@ -1101,7 +1112,7 @@ void CHUD_Maneuvers::SetFrameButtonCount(int count)
         for (int i = 0; i < maneuverCount; ++i)
         {
             int const id = m_Maneuvers[i].BehaviorID;
-            if (id != -1 && behavior->ExternalPlayerEvaluate(id) != EVAL_SKIP)
+            if (id != BEHAVIOR_NONE && behavior->ExternalPlayerEvaluate(id) != EVAL_SKIP)
                 ++count;
         }
     }

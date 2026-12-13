@@ -116,11 +116,11 @@ namespace
     {
         if (s_MovieLcMapKind == 0)
         {
-            if (LCMapStringW(0, 0x100, L"", 1, nullptr, 0) != 0)
+            if (LCMapStringW(0, LCMAP_LOWERCASE, L"", 1, nullptr, 0) != 0)
             {
                 s_MovieLcMapKind = 1;
             }
-            else if (LCMapStringA(0, 0x100, "", 1, nullptr, 0) != 0)
+            else if (LCMapStringA(0, LCMAP_LOWERCASE, "", 1, nullptr, 0) != 0)
             {
                 s_MovieLcMapKind = 2;
             }
@@ -145,10 +145,10 @@ namespace
         {
             codePage = s_MovieLcCodePage;
         }
-        int mbFlags = 1;
+        int mbFlags = MB_PRECOMPOSED;
         if (multiFlag != 0)
         {
-            mbFlags = 9;
+            mbFlags = MB_PRECOMPOSED | MB_ERR_INVALID_CHARS;
         }
         int wideCount = MultiByteToWideChar((UINT)codePage, (DWORD)mbFlags, source, sourceCount, nullptr, 0);
         if (wideCount == 0)
@@ -169,7 +169,7 @@ namespace
         {
             return 0;
         }
-        if (MultiByteToWideChar((UINT)codePage, 1, source, sourceCount, wide, wideCount) == 0)
+        if (MultiByteToWideChar((UINT)codePage, MB_PRECOMPOSED, source, sourceCount, wide, wideCount) == 0)
         {
             return 0;
         }
@@ -178,7 +178,7 @@ namespace
         {
             return 0;
         }
-        if ((flags & 0x400) != 0)
+        if ((flags & LCMAP_SORTKEY) != 0)
         {
             if (destCount == 0)
             {
@@ -271,7 +271,7 @@ namespace
         out[1] = 0;
         out[2] = 0;
         out[3] = 0;
-        int mapped = MovieLcMapString(s_MovieLocaleUseOs, 0x200, bytes, count, out, 3, 0, 1);
+        int mapped = MovieLcMapString(s_MovieLocaleUseOs, LCMAP_UPPERCASE, bytes, count, out, 3, 0, 1);
         if (mapped == 0)
         {
             return byte;
@@ -317,7 +317,7 @@ namespace
     }
 } // namespace
 
-// strtol: the shared string-to-number conversion with the unsigned flag clear.
+// Even on overflow, scan all valid digits so end points past the number.
 // Retail: 0x06ad641e
 int MovieCrtStrtol(const char* text, char** end, int base)
 {
@@ -341,7 +341,7 @@ int MovieCrtStrtol(const char* text, char** end, int base)
         byte = (unsigned char)*cursor;
         cursor = cursor + 1;
     }
-    if (base < 0 || base == 1 || base > 0x24)
+    if (base < 0 || base == 1 || base > 36)
     {
         if (end != nullptr)
         {

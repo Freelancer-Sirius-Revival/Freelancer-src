@@ -20,22 +20,22 @@ class CShipViewControl;
 enum ShipTraderRowStatus
 {
     SHIP_ROW_BUYABLE = 0,
-    SHIP_ROW_RANK_TOO_LOW = 1,        // single player only (IDS_ERR_LEVEL_TOO_LOW_TO_BUY with the level)
+    SHIP_ROW_RANK_TOO_LOW = 1,        // IDS_ERR_LEVEL_TOO_LOW_TO_BUY with the level
     SHIP_ROW_REPUTATION_TOO_LOW = 2   // IDS_ERR_REPUTATION_TOO_LOW_TO_BUY
 };
 
-// Every member is set by Create.
+// Create fills the rows for the ship packages in stock.
 class CNNShipTrader : public CWinControl, public CEventHandler
 {
 public:
     CNNShipTrader();
     ~CNNShipTrader() override;
 
-    // The market's ships and every control; Win3D's Create last.
+    // The market's ships and every control; CWin3D's Create last.
     bool Create(CWin3D* newParent, void* data) override;
     // The children, then RefreshRows when the player's rank level moved.
     void Update() override;
-    // The row frames' layers, the two frame columns, WinControl's Draw and
+    // The row frames' layers, the two frame columns, CWinControl's Draw and
     // the drag rotation of the 3D ship.
     void Draw() override;
     // Escape closes the window; returns false.
@@ -53,12 +53,15 @@ public:
     void RefreshRows();
 
 private:
+    static int const MAX_SHIP_ROWS = 3;
+    static int const CURRENT_SHIP_ROW = -2;
+
     CWinControl* m_CancelButton;        // "ShipTraderCancelButton"
-    CWinControl* m_NameFrames[3];       // "ShipTraderShipNameFrame%d"
-    CWinControl* m_NameIconFrames[3];   // "ShipTraderShipNameIconFrame%d"
-    CWinControl* m_ShipMeshes[3];       // "ShipTraderShipMesh%d" (only with a ship good)
-    CWinControl* m_ShipNames[3];        // "ShipTraderShipName%d"
-    CWinControl* m_ShipPrices[3];       // "ShipTraderShipPrice%d"
+    CWinControl* m_NameFrames[MAX_SHIP_ROWS];     // "ShipTraderShipNameFrame%d"
+    CWinControl* m_NameIconFrames[MAX_SHIP_ROWS]; // "ShipTraderShipNameIconFrame%d"
+    CWinControl* m_ShipMeshes[MAX_SHIP_ROWS];     // "ShipTraderShipMesh%d" (only with a ship good)
+    CWinControl* m_ShipNames[MAX_SHIP_ROWS];      // "ShipTraderShipName%d"
+    CWinControl* m_ShipPrices[MAX_SHIP_ROWS];     // "ShipTraderShipPrice%d"
     CShipViewControl* m_ShipView;       // "ShipTrader3DShip"
     CRichTextWin* m_InfoFacts;          // "ShipInfoCard_Facts"
     CRichTextWin* m_InfoStats;          // "ShipInfoCard_Stats"
@@ -73,9 +76,9 @@ private:
     CWinControl* m_WelcomeHelp;         // "WelcomeHelp"
     CWinControl* m_ErrorHelp;           // "ErrorHelp"
     int m_PlayerWorth;                  // credits + loadout resale + ship resale
-    int m_RowPrices[3];                 // hull price + addon prices
-    CGoodInfo const* m_RowPackages[3];  // the package good (null when unknown)
-    unsigned m_RowGoodIDs[3];           // the market entry's good id
+    int m_RowPrices[MAX_SHIP_ROWS];               // hull price + addon prices
+    CGoodInfo const* m_RowPackages[MAX_SHIP_ROWS];  // the package good (null when unknown)
+    unsigned m_RowGoodIDs[MAX_SHIP_ROWS];         // the market entry's good id
     int m_RowCount;                     // market ships, at most 3
     int m_Selected;                     // -1 none, -2 the current ship
     int m_Hovered;                      // -1 none
@@ -84,15 +87,15 @@ private:
     CWinControl* m_CurrentShipMesh;     // "ShipTraderCurrentShipMesh"
     unsigned char m_DragStart;          // the next drag starts a rotation
     int m_CurrentShipClass;             // Archetype::CShipArchetype::ShipClass, 0..3
-    int m_RowShipClasses[3];
+    int m_RowShipClasses[MAX_SHIP_ROWS];
     float m_BaseFeeling;                // CNNDealer::GetBaseFactionFeeling
-    int m_RowStatus[3];                 // a ShipTraderRowStatus
-    int m_RowRequiredLevels[3];         // the market's minimum level, as int
-    int m_RowIndices[3];                // the row's market order
+    int m_RowStatus[MAX_SHIP_ROWS];               // a ShipTraderRowStatus
+    int m_RowRequiredLevels[MAX_SHIP_ROWS];       // the market's minimum level, as int
+    int m_RowIndices[MAX_SHIP_ROWS];              // index before the latest sort
     int m_RankLevel;                    // the rank level RefreshRows used
-    char const* m_RowMeshPaths[3];      // the ship good's ItemIcon
-    int m_RowNameIDs[3];                // Archetype::CShipArchetype::IDsName
-    CWinControl* m_RowClassTexts[3];    // "ShipTraderShipClass%d"
+    char const* m_RowMeshPaths[MAX_SHIP_ROWS];    // the ship good's ItemIcon
+    int m_RowNameIDs[MAX_SHIP_ROWS];              // Archetype::CShipArchetype::IDsName
+    CWinControl* m_RowClassTexts[MAX_SHIP_ROWS];  // "ShipTraderShipClass%d"
 
 private:
     CNNShipTrader(CNNShipTrader const&) = delete;

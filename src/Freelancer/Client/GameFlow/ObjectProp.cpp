@@ -141,6 +141,7 @@ void CObjectProp::DrawTranslucent(ICamera* camera)
     m_Flashlights.Draw(camera);
 }
 
+// Room, cart and prop meshes come from PetalDB. Other supported types use game archetypes.
 // Retail: 0x004464f0
 void CObjectProp::Load(PropData const& data)
 {
@@ -214,10 +215,9 @@ void CObjectProp::Load(PropData const& data)
 }
 
 // Retail: 0x00446160
-void CObjectProp::LoadPetal(void const* recordPtr, char const* templateObject)
+void CObjectProp::LoadPetal(PetalInterfaceDatabase::PetalRecord const* record,
+                            char const* templateObject)
 {
-    PetalInterfaceDatabase::PetalRecord const* record =
-        static_cast<PetalInterfaceDatabase::PetalRecord const*>(recordPtr);
     if (record == nullptr)
     {
         g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: No valid PetalDB archetype for prop %s\n",
@@ -320,10 +320,10 @@ void CObjectProp::LoadLoadout(char const* loadoutName)
     }
 }
 
+// Register always-on lights separately. Mesh instances belong to the prop even if attachment fails.
 // Retail: 0x004468f0
-void CObjectProp::AttachEquipment(void const* itemPtr, CHardpointSummary* summary)
+void CObjectProp::AttachEquipment(EquipDesc const* item, CHardpointSummary* summary)
 {
-    EquipDesc const* item = static_cast<EquipDesc const*>(itemPtr);
     Archetype::CEquipmentArchetype* arch = Archetype::GetEquipment(item->GetArchID());
     Archetype::ICliObj* companion = arch->Companion;
 

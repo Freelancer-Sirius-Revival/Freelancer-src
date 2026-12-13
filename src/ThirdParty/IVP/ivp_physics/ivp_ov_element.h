@@ -29,7 +29,7 @@ class IVP_Real_Object;
 class IVP_Environment;
 class IVP_Hull_Manager;
 class IVP_OV_Element;
-class IVP_Ledge_Mindist; // src/ThirdParty/IVP/ivp_physics/ivp_mindist.h
+class IVP_Ledge_Mindist; // src/ThirdParty/IVP/ivp_collision/ivp_mindist.h
 
 #pragma pack(push, 4)
 
@@ -191,7 +191,7 @@ public:
 
     // Returns the element's new radius (on the x87 stack in
     // retail) and, when TouchingOut is non-null, appends every element whose
-    // volume overlaps the inserted one.
+    // volume overlaps the inserted one. Creating the first root skips collection.
     float insert_ov_element(IVP_OV_Element* Element,
                             float MinRadius,
                             float MaxRadius,
@@ -318,11 +318,11 @@ public:
     void recalc_exact_mindist(IVP_Ledge_Mindist* Mindist);
 
     // recalc_exact_mindist over the exact list (next read before
-    // each call). Called by Simulate_Psi.
+    // each call). Called by simulate_psi.
     void recalc_all_exact_mindists();
 
     // The library's recalc_all_exact_wheel_mindist over
-    // ActiveMindists, backwards. Called by Simulate_Psi.
+    // ActiveMindists, backwards. Called by simulate_psi.
     void recalc_all_exact_wheel_mindist();
 
     // The library's recalc_all_exact_mindists_events:

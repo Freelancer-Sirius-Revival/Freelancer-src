@@ -45,14 +45,14 @@ public:
     CNNRepair();
     ~CNNRepair() override;
 
-    // Every control, then Win3D's Create. The list is filled by
+    // Every control, then CWin3D's Create. The list is filled by
     // the first Update (the revisions start at -1).
     bool Create(CWin3D* newParent, void* data) override;
-    // Closes without a base; otherwise Win3D's Update and, when the
-    // player's equipment, collision groups or hull moved, the list rebuilt.
+    // Closes without a base; otherwise CWin3D's Update and, when the
+    // player's equipment, collision groups or hull changed, the list rebuilt.
     void Update() override;
     // The OK button against the credits, the row layers and the three
-    // frame columns, then WinControl's Draw.
+    // frame columns, then CWinControl's Draw.
     void Draw() override;
     // Clicks (WIN_NOTIFY_CLICK), hover (WIN_NOTIFY_HIGHLIGHT / WIN_NOTIFY_UNHIGHLIGHT), a check
     // box (WIN_NOTIFY_TOGGLED), scroll (WIN_NOTIFY_SCROLL_VALUE), a move

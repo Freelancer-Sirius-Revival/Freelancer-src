@@ -115,8 +115,7 @@ namespace
     }
 } // namespace
 
-// ----------------------------------------------------------------------------
-// ----------------------------------------------------------------------------
+// Computes the same partner key used when rechecking the object's collision list.
 // Retail: 0x0634f140
 uint32_t IVP_HashCollisionPartner(IVP_Collision* Collision, IVP_Real_Object* Object)
 {
@@ -156,6 +155,7 @@ IVP_OV_Element::IVP_OV_Element(IVP_Real_Object* Owner)
     // HullPoolSlot is only read after InsertIntoHullManager has set it.
 }
 
+// Detaches this listener and notifies the collision delegators before leaving the tree.
 // Retail: 0x0635c090
 IVP_OV_Element::~IVP_OV_Element()
 {
@@ -190,6 +190,7 @@ void IVP_OV_Element::hull_manager_is_going_to_be_deleted_event(IVP_Hull_Manager*
     delete this;
 }
 
+// Rekeys an existing hull entry in its original manager, using the outer hull value at the current time.
 // Retail: 0x0635c130
 void IVP_OV_Element::InsertIntoHullManager(IVP_Hull_Manager* NewHullMgr, float KeyBias)
 {
@@ -231,6 +232,7 @@ void IVP_OV_Element::add_oo_collision(IVP_Collision* Collision)
         Collision->IndexInElement1 = Index;
 }
 
+// Fills the gap with the last collision and repairs the moved collision's index.
 // Retail: 0x0635c250
 void IVP_OV_Element::remove_oo_collision(IVP_Collision* Collision)
 {
@@ -277,6 +279,7 @@ void IVP_Collision::delegator_is_going_to_be_deleted_event(IVP_Collision_Delegat
     delete this;
 }
 
+// Removes both objects' references to the dying collision.
 // Retail: 0x06360c40
 void IVP_Collision_Delegator_Root_Mindist::collision_is_going_to_be_deleted_event(IVP_Collision* Collision)
 {
@@ -302,7 +305,7 @@ void IVP_Collision_Delegator_Root_Mindist::object_is_removed_from_collision_dete
     }
 }
 
-// The object-level mindist factory.
+// Registers a collision on both objects. Uses a watcher when either object lacks a single convex ledge.
 // Retail: 0x06360c80
 IVP_Collision* IVP_Collision_Delegator_Root_Mindist::delegate_collisions_for_object(IVP_Real_Object* BaseObject,
                                                                                  IVP_Real_Object* CollidingElement)
@@ -817,8 +820,7 @@ IVP_OV_Node* IVP_OV_Tree_Manager::collapse_empty_node(IVP_OV_Node* Node)
     if (Node->Parent == nullptr)
         CurrentRoot = nullptr;
 
-    // RemoveElem is find-and-remove and faults if the value is absent;
-    // every tree node was registered on the way in.
+    // Every node is registered on insertion. Retail RemoveElem faults on a missing node.
     NodeHash->RemoveElem(Node, IVP_OV_HashNodeKey(Node));
 
     IVP_OV_Node* Parent = Node->Parent; // read after the unregister, as retail does
@@ -909,6 +911,7 @@ IVP_OV_Tree_Manager::~IVP_OV_Tree_Manager()
     NodeHash = nullptr;
 }
 
+// Unlinks the node and deletes its children. The elements belong to their objects.
 // Retail: 0x0635c310
 IVP_OV_Node::~IVP_OV_Node()
 {
@@ -948,8 +951,7 @@ IVP_OV_Node::~IVP_OV_Node()
     Children.Clear();
 }
 
-// ----------------------------------------------------------------------------
-// ----------------------------------------------------------------------------
+// Includes the redundant LevelPlus1 in the CRC. Compare checks only the four independent fields.
 // Retail: 0x06369200
 uint32_t IVP_OV_HashNodeKey(const IVP_OV_Node* Node)
 {
@@ -1054,7 +1056,7 @@ void IVP_Mindist_Manager::RecheckOvElement(IVP_Real_Object* Object)
     const float Bound = (float)(CollRange + Core->UpperLimitRadius);
 
     // The universe manager's ensure_objects_in_environment: "about to be
-    // re-filed here", only for movable objects (MOVEMENT_MOVING_MASK) and
+    // re-filed here", for moving objects and static phantoms,
     // guarded against re-entry.
     IVP_Universe_Manager* const UniverseManager = environment->universe_manager;
     if (UniverseManager != nullptr && (Object->flags & IVP_Real_Object::MOVEMENT_MOVING_MASK) != 0)
@@ -1145,7 +1147,7 @@ void IVP_Mindist_Manager::RecheckOvElement(IVP_Real_Object* Object)
         IVP_OV_Element* Other = TouchingElements.elems[K];
         IVP_Real_Object* OtherObj = Other->real_object;
 
-        // At least one of the two has to be movable.
+        // At least one must pass the movement mask. Static phantoms pass too.
         if ((Object->flags & IVP_Real_Object::MOVEMENT_MOVING_MASK) == 0 &&
             (OtherObj->flags & IVP_Real_Object::MOVEMENT_MOVING_MASK) == 0)
             continue;
@@ -1219,7 +1221,7 @@ void IVP_Mindist_Manager::RecheckOvElement(IVP_Real_Object* Object)
         ++KeptCount;
     }
 
-    // Everything past the cursor is out of range.
+    // Drop records past the cursor, including pairs rejected by the filter.
     for (int32_t I = static_cast<int32_t>(Element->collision_fvector.n_elems) - 1; I >= KeptCount; --I)
     {
         IVP_Collision* Coll = Element->collision_fvector.elems[I];

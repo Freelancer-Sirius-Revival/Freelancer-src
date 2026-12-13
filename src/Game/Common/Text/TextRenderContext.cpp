@@ -89,10 +89,10 @@ const TextRenderAttributes& CTextRenderContext::GetCurrentAttributes()
     return m_CurrentAttrs;
 }
 
+// The most recently pushed attributes, else m_DefaultAttrs.
 // Retail: 0x06327480
 const TextRenderAttributes& CTextRenderContext::GetDefaultAttributes()
 {
-    // The most recently pushed attributes, else m_DefaultAttrs.
     if (m_AttrStack.size() == 0)
     {
         return m_DefaultAttrs;
@@ -112,18 +112,18 @@ void CTextRenderContext::SetDefaultAttributes(const TextRenderAttributes& attrs)
     m_DefaultAttrs = attrs;
 }
 
+// Despite the name it pushes the current attributes; GetDefaultAttributes returns them.
 // Retail: 0x063274c0
 void CTextRenderContext::PushDefaultAttributes()
 {
-    // Despite the name it pushes the current attributes; GetDefaultAttributes returns them.
     m_AttrStack.push_front(m_CurrentAttrs);
 }
 
+// Decomp-only: the original has no empty check, and an empty stack frees the head node
+// itself; here an empty stack is left alone.
 // Retail: 0x06327510
 void CTextRenderContext::PopDefaultAttributes()
 {
-    // Decomp-only: the original has no empty check, and an empty stack frees the head node
-    // itself; here an empty stack is left alone.
     if (m_AttrStack.empty())
     {
         return;
@@ -199,6 +199,7 @@ void CTextRenderContext::SetOriginV(int v)
     m_OriginV = v;
 }
 
+// Saves the pen, attributes and clip rectangle. The origin and default stack stay separate.
 // Retail: 0x06327690
 void CTextRenderContext::PushState()
 {
@@ -211,11 +212,11 @@ void CTextRenderContext::PushState()
     m_StateStack.push_front(saved);
 }
 
+// Decomp-only: the original has no empty check, and an empty stack restores from the head
+// node's uninitialised payload and frees the head; here an empty stack is left alone.
 // Retail: 0x06327700
 void CTextRenderContext::PopState()
 {
-    // Decomp-only: the original has no empty check, and an empty stack restores from the head
-    // node's uninitialised payload and frees the head; here an empty stack is left alone.
     if (m_StateStack.empty())
     {
         return;
@@ -228,6 +229,7 @@ void CTextRenderContext::PopState()
     m_StateStack.pop_front();
 }
 
+// Clears stacked defaults and resets the current attributes without moving the pen.
 // Retail: 0x06327600
 void CTextRenderContext::ResetToDefault()
 {
@@ -237,7 +239,7 @@ void CTextRenderContext::ResetToDefault()
     if (m_AttrStack.size() != 0)
     {
         char buffer[0x2000];
-        _snprintf(buffer, 0x2000, "size %d\n", (int)m_AttrStack.size());
+        _snprintf(buffer, sizeof(buffer), "size %d\n", (int)m_AttrStack.size());
         OutputDebugStringA(buffer);
     }
     m_AttrStack.clear();
@@ -359,7 +361,7 @@ namespace
             const int pattern = (i + 2) % 4;
             StandardFontStyle& style = s_StandardFonts[i];
             style.Name = style.NameBuffer;
-            SafeStrcpy(style.NameBuffer, 0x80, names[pattern]);
+            SafeStrcpy(style.NameBuffer, sizeof(style.NameBuffer), names[pattern]);
             style.Size = sizes[pattern];
             style.Bold = 0;
             style.Italic = 0;
@@ -447,14 +449,14 @@ void CDeviceTRC::WinFont::BuildRichTextLogFont(CTextRenderContext::FontDesc cons
     LogFont.lfWidth = 0;
     LogFont.lfEscapement = 0;
     LogFont.lfOrientation = 0;
-    LogFont.lfCharSet = 1;
-    LogFont.lfOutPrecision = 4;
-    LogFont.lfClipPrecision = 0;
+    LogFont.lfCharSet = DEFAULT_CHARSET;
+    LogFont.lfOutPrecision = OUT_TT_PRECIS;
+    LogFont.lfClipPrecision = CLIP_DEFAULT_PRECIS;
     LogFont.lfQuality = (BYTE)FontQuality::g_Quality;
     LogFont.lfPitchAndFamily = 0;
-    LogFont.lfWeight = desc.Bold != 0 ? 700 : 400;
-    strncpy(LogFont.lfFaceName, desc.Name, 0x1f);
-    LogFont.lfFaceName[0x1f] = '\0';
+    LogFont.lfWeight = desc.Bold != 0 ? FW_BOLD : FW_NORMAL;
+    strncpy(LogFont.lfFaceName, desc.Name, LF_FACESIZE - 1);
+    LogFont.lfFaceName[LF_FACESIZE - 1] = '\0';
     LogFont.lfItalic = desc.Italic != 0 ? 1 : 0;
     LogFont.lfStrikeOut = 0;
     LogFont.lfUnderline = desc.Underline != 0 ? 1 : 0;
@@ -527,7 +529,7 @@ void __cdecl SetStandardFont(int styleIndex, CTextRenderContext::FontDesc const&
 {
     // No bounds check: an index outside 0..31 writes past the table, as in the original.
     StandardFontStyle& style = s_StandardFonts[styleIndex];
-    SafeStrcpy(style.NameBuffer, 0x80, desc.Name);
+    SafeStrcpy(style.NameBuffer, sizeof(style.NameBuffer), desc.Name);
     style.Name = style.NameBuffer;
     style.Bold = desc.Bold;
     style.Italic = desc.Italic;
@@ -535,6 +537,7 @@ void __cdecl SetStandardFont(int styleIndex, CTextRenderContext::FontDesc const&
     style.Size = desc.Size;
 }
 
+// Drops previously loaded fonts and sets the scales for text, images and shadows.
 // Retail: 0x06326340
 bool __cdecl InitializeRichText(int screenHeight)
 {
@@ -573,6 +576,7 @@ bool __cdecl InitializeRichText(int screenHeight)
     return true;
 }
 
+// Rebuilds all eight combinations of each standard font at the current scale.
 // Retail: 0x06326410
 void __cdecl ReinitializeRichTextFonts()
 {
@@ -605,6 +609,7 @@ void __cdecl ShutdownRichText()
     s_RichTextInitialised = false;
 }
 
+// Rebuilds one cached font family without changing its standard description.
 // Retail: 0x06327d50
 void __cdecl CDeviceTRC::StaticSetFont(int index, const FontDesc& desc, float scale)
 {
@@ -618,11 +623,11 @@ namespace
     std::string s_ImageRoot;
 } // namespace
 
+// A null or empty path (an empty "data path" in freelancer.ini) leaves the root empty, so
+// image names stay relative to the working directory.
 // Retail: 0x06327e60
 void __cdecl CDeviceTRC::SetImageRoot(const char* path)
 {
-    // A null or empty path (an empty "data path" in freelancer.ini) leaves the root empty, so
-    // image names stay relative to the working directory.
     if (path == nullptr || path[0] == '\0')
     {
         s_ImageRoot.clear();
@@ -674,11 +679,11 @@ int CDeviceTRC::GetCellHeight() const
     return s_Font[combined].Metrics.tmHeight;
 }
 
+// A null text writes only Ascent/Descent -- Width/Height are left as they
+// were. No test of the DC.
 // Retail: 0x06328030
 void CDeviceTRC::GetTextVisualSize(const wchar_t* text, VisualSize& size, int len) const
 {
-    // A null text writes only Ascent/Descent -- Width/Height are left as they
-    // were. No test of the DC.
     if (text == nullptr)
     {
         size.Ascent = 0;
@@ -718,6 +723,7 @@ void CDeviceTRC::GetFontMetrics(int& ascent, int& descent) const
     descent = s_Font[combined].Metrics.tmDescent;
 }
 
+// Only fitCount is written. On NT4 and earlier a run exactly as wide as the limit fails.
 // Retail: 0x06328120
 void CDeviceTRC::GetTextFit(const wchar_t* text, int maxWidth, int& fitCount,
                               int*, VisualSize&, int len) const
@@ -772,11 +778,11 @@ void CDeviceTRC::GetTextFit(const wchar_t* text, int maxWidth, int& fitCount,
     SelectObject(dc, oldFont);
 }
 
+// No test of the DC. The text (with its 0x0A0A0A drop shadow) is drawn only when draw is
+// set; m_PosH advances by the measured width either way.
 // Retail: 0x06328240
 void CDeviceTRC::ExecuteText(const wchar_t* text, bool draw, int len)
 {
-    // No test of the DC. The text (with its 0x0A0A0A drop shadow) is drawn only when draw is
-    // set; m_PosH advances by the measured width either way.
     if (text == nullptr)
     {
         return;
@@ -856,7 +862,7 @@ public:
         if (m_Bitmap == nullptr)
         {
             char buffer[0x2000];
-            _snprintf(buffer, 0x2000, "Failed to load image from \"%s\"\n", loadPath);
+            _snprintf(buffer, sizeof(buffer), "Failed to load image from \"%s\"\n", loadPath);
             g_Fdump(FDUMP_NOTICE, "%s(%d) : NOTICE:General:%s",
                   "E:\\FL\\Scratch\\Source\\Common\\RichDisplayList.cpp", 0x43e, buffer);
             return;
@@ -896,6 +902,7 @@ public:
     }
 };
 
+// Advances by the scaled image width even when drawing is disabled.
 // Retail: 0x06328370
 void CDeviceTRC::ExecuteImage(const CTextImage* img, bool draw)
 {
@@ -915,6 +922,7 @@ void CDeviceTRC::ExecuteImage(const CTextImage* img, bool draw)
     m_PosH = (int)((double)g_RichTextImageScale * devImg->Width + m_PosH);
 }
 
+// Offsets the rectangle by the origin for GDI. A zero width or height clears clipping.
 // Retail: 0x063283f0
 void CDeviceTRC::SetClipRect(const RECT& newClip)
 {
@@ -945,6 +953,7 @@ void CDeviceTRC::SetClipRect(const RECT& newClip)
     m_ClipRect = newClip;
 }
 
+// Returns the clip bounds relative to the origin and uses the cache if the query fails.
 // Retail: 0x063284d0
 void CDeviceTRC::GetClipRect(RECT& outRect)
 {
@@ -972,10 +981,10 @@ void CDeviceTRC::GetClipRect(RECT& outRect)
     outRect = m_ClipRect;
 }
 
+// The caller owns the image even if the bitmap failed to load.
 // Retail: 0x06328590
 CTextRenderContext::CTextImage* CDeviceTRC::CreateImage(const char* const filename)
 {
-    // The object is returned whether or not the bitmap loaded.
     return new (std::nothrow) CBMPImage(filename);
 }
 

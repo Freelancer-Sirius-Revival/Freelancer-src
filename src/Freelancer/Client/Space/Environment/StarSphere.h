@@ -53,8 +53,8 @@ struct SunCoronaSlot
     float Alpha;
     unsigned char Touched;  // set by the pass that updated Alpha this frame
 
-    // The alpha approaches (1 - param1) * param4, clamped to [0, 1].
-    void ApproachAlpha(float param1, float stepUp, float stepDown, float param4);
+    // The alpha approaches (1 - occlusion) * alphaScale, clamped to [0, 1].
+    void ApproachAlpha(float occlusion, float stepUp, float stepDown, float alphaScale);
     // One corona vertex at the slot's offset and UV.
     void EmitVertex(float sx, float sy, float scale, ColorRGB const* rgb, float intensityMul) const;
 };
@@ -211,7 +211,7 @@ struct CStarSphere
     virtual void DrawSimple(CSpaceCamera* camera);
     virtual void Draw(CSpaceCamera* camera, float dt);
     virtual void DrawFlare(CSpaceCamera* camera, float dt);
-    virtual void DrawBillboard(CSpaceCamera* camera, float a, float b);
+    virtual void DrawBillboard(CSpaceCamera* camera, float alpha, float radiusScale);
 
 private:
     IObjInspect* m_Owner;              // borrowed solar IObjRW primary base
@@ -231,7 +231,7 @@ private:
     // The original has 0x24 bytes here that nothing writes or reads.
     float m_Dt;                       // UpdateIntensity stores dt
     float m_Intensity;                 // default 1
-    Vector m_WorldPos;               // owner position in view space (Draw)
+    Vector m_ViewPos;               // owner position in view space (Draw)
     // The original has a dword here that nothing writes or reads.
     float m_ScreenDepth;               // Project outZ
     float m_ScreenX;                   // Project outX

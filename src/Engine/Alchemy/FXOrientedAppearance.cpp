@@ -46,7 +46,7 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
-    // As basic's clone.
+    // The clone shares the prototype's billboard descriptor.
     // Retail: 0x0622bbc0
     Genresult DACOM_API CFXOrientedAppearance::CloneNode(IDAComponent** out)
     {
@@ -66,7 +66,7 @@ namespace AlchemyImpl
     {
     }
 
-    // The basic update body (CFXBasicAppearance::UpdateNode).
+    // Update the texture frame, then apply fields before advancing the particles.
     // Retail: 0x0622c3d0
     Genresult DACOM_API CFXOrientedAppearance::UpdateNode(float dt)
     {
@@ -96,8 +96,8 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
-    // Rect's bounds with the oriented max (axis > frame ? axis : frame, of the axis override and
-    // tex frame ramps; differs from rect only for NaN) and the peeled tail pass at t0.
+    // Use the larger dimension, choosing height on an unordered comparison.
+    // The tail uses the head's age and duration.
     // Retail: 0x0622bed0
     Genresult DACOM_API CFXOrientedAppearance::GetBoundingSphere(float* outSphere)
     {
@@ -111,11 +111,11 @@ namespace AlchemyImpl
         const float firstInnerTime = (float)((double)head->InvDuration * head->Age);
         const float firstPrimary = (float)(ForwardAppearanceSingleEval(
             m_Descriptor->PrimarySizeRamp, firstOuterTime, firstInnerTime) * scale);
-        const float firstFrame = (float)ForwardAppearanceSingleEval(
+        const float firstHeight = (float)ForwardAppearanceSingleEval(
             m_Descriptor->TexFrameRamp, m_AppearanceOuterTime, firstInnerTime);
-        const double firstAxis = ForwardAppearanceSingleEval(
+        const double firstWidth = ForwardAppearanceSingleEval(
             m_Descriptor->AxisOverrideRamp, m_AppearanceOuterTime, firstInnerTime);
-        const double firstSide = firstAxis > (double)firstFrame ? firstAxis : firstFrame;
+        const double firstSide = firstWidth > (double)firstHeight ? firstWidth : firstHeight;
         const double firstRadius = firstSide * firstPrimary;
         outSphere[0] = head->Pos.x;
         outSphere[1] = head->Pos.y;
@@ -127,11 +127,11 @@ namespace AlchemyImpl
             const float tailInnerTime = (float)((double)head->InvDuration * head->Age);
             const float tailPrimary = (float)(ForwardAppearanceSingleEval(
                 m_Descriptor->PrimarySizeRamp, m_AppearanceOuterTime, tailInnerTime) * scale);
-            const float tailFrame = (float)ForwardAppearanceSingleEval(
+            const float tailHeight = (float)ForwardAppearanceSingleEval(
                 m_Descriptor->TexFrameRamp, m_AppearanceOuterTime, tailInnerTime);
-            const double tailAxis = ForwardAppearanceSingleEval(
+            const double tailWidth = ForwardAppearanceSingleEval(
                 m_Descriptor->AxisOverrideRamp, m_AppearanceOuterTime, tailInnerTime);
-            const double tailSide = tailAxis > (double)tailFrame ? tailAxis : tailFrame;
+            const double tailSide = tailWidth > (double)tailHeight ? tailWidth : tailHeight;
             const double tailRadius = tailSide * tailPrimary;
             float tailSphere[4];
             tailSphere[0] = tail->Pos.x;
@@ -146,11 +146,11 @@ namespace AlchemyImpl
                 const float innerTime = (float)((double)particle->InvDuration * particle->Age);
                 const float primary = (float)(ForwardAppearanceSingleEval(
                     m_Descriptor->PrimarySizeRamp, m_AppearanceOuterTime, innerTime) * scale);
-                const float frame = (float)ForwardAppearanceSingleEval(
+                const float height = (float)ForwardAppearanceSingleEval(
                     m_Descriptor->TexFrameRamp, m_AppearanceOuterTime, innerTime);
-                const double axis = ForwardAppearanceSingleEval(
+                const double width = ForwardAppearanceSingleEval(
                     m_Descriptor->AxisOverrideRamp, m_AppearanceOuterTime, innerTime);
-                const double side = axis > (double)frame ? axis : frame;
+                const double side = width > (double)height ? width : height;
                 const double radius = side * primary;
                 float sphere[4];
                 sphere[0] = particle->Pos.x;
@@ -190,11 +190,11 @@ namespace AlchemyImpl
     // Retail: 0x0622c500
     Genresult DACOM_API CFXOrientedAppearance::DrawOrEnqueue()
     {
-        const float tinyScale = 1e-11f;
-        const float tinyLength = 1e-6f;
-        const float facingCull = 0.9848077f;      // cos 10 degrees
-        const float facingFade = 0.8660254f;      // cos 30 degrees
-        const float facingFadeScale = 8.418759f;  // 1 / (facingCull - facingFade)
+        const float TINY_SCALE = 1e-11f;
+        const float TINY_LENGTH = 1e-6f;
+        const float FACING_CULL = 0.9848077f;      // cos 10 degrees
+        const float FACING_FADE = 0.8660254f;      // cos 30 degrees
+        const float FACING_FADE_SCALE = 8.418759f;  // 1 / (FACING_CULL - FACING_FADE)
         ++g_DrawCounters[DRAW_COUNTER_ORIENTED];
         const PooledParticle* particle = m_InstanceListHead;
         if (particle == nullptr)
@@ -204,7 +204,7 @@ namespace AlchemyImpl
         unsigned long indexCount = 0;
         GetQueuedVertCount(&vertCount);
         GetQueuedIndexCount(&indexCount);
-        if (!g_OrientedDrawContext.Begin(4, vertCount, indexCount))
+        if (!g_OrientedDrawContext.Begin(D3DPT_TRIANGLELIST, vertCount, indexCount))
             return GR_OK;
         const bool cameraFade = (m_Descriptor->Flags & APP_FLAG_ORIENTED_VIEWING_ANGLE_FADE) != 0;
         Transform inverseNode;
@@ -230,7 +230,7 @@ namespace AlchemyImpl
         {
             const float innerTime = (float)((double)particle->InvDuration * particle->Age);
             float alpha = (float)ForwardAppearanceSingleEval(
-                m_Descriptor->SizeRamp, m_AppearanceOuterTime, innerTime);
+                m_Descriptor->AlphaRamp, m_AppearanceOuterTime, innerTime);
             const float sizeScale = (float)(ForwardAppearanceSingleEval(
                 m_Descriptor->PrimarySizeRamp, m_AppearanceOuterTime, innerTime) * scale);
             const float height = (float)(ForwardAppearanceSingleEval(
@@ -239,7 +239,7 @@ namespace AlchemyImpl
                 m_Descriptor->AxisOverrideRamp, m_AppearanceOuterTime, innerTime) * sizeScale);
             if (!IsNonzeroParticleField(alpha))
                 continue;
-            if (sizeScale < tinyScale)
+            if (sizeScale < TINY_SCALE)
                 continue;
             float position[3];
             std::memcpy(position, &particle->Pos.x, sizeof(position));
@@ -284,7 +284,7 @@ namespace AlchemyImpl
                 const float guess = BitCast<float>(guessBits);
                 const double inverseLength = (1.5 - ((((double)guess * guess) * lengthSquared) * 0.5)) * guess;
                 const double length = inverseLength * lengthSquared;
-                if (!(length <= tinyLength))
+                if (!(length <= TINY_LENGTH))
                 {
                     const double inverseDistance = 1.0 / length;
                     direction[0] = (float)((double)direction[0] * inverseDistance);
@@ -303,11 +303,11 @@ namespace AlchemyImpl
                 const double dotY = (double)direction[1] * normalY;
                 const double facingValue = 1.0 - std::fabs(sumXzDot + dotY);
                 const float facing = (float)facingValue;
-                if (facingValue > facingCull)
+                if (facingValue > FACING_CULL)
                     continue;
-                if (facing > facingFade)
+                if (facing > FACING_FADE)
                 {
-                    const double fade = ((double)facingCull - facing) * facingFadeScale;
+                    const double fade = ((double)FACING_CULL - facing) * FACING_FADE_SCALE;
                     alpha = (float)(((double)alpha * fade) * fade);
                 }
                 if (!IsNonzeroParticleField(alpha))
@@ -408,10 +408,10 @@ namespace AlchemyImpl
                 {
                     vertex->z = corners[corner][2];
                     vertex->x = (float)LoadAppearanceScalar(corners[corner][0]);
-                    BitCopy(vertex->u, frameBlock[corner == 1 ? 1 : 3]);
+                    BitCopy(vertex->u, frameBlock[corner == 1 ? TEXTURE_FRAME_U0 : TEXTURE_FRAME_U1]);
                     vertex->y = (float)y;
                     vertex->Diffuse = diffuse;
-                    BitCopy(vertex->v, frameBlock[corner == 1 ? 2 : 4]);
+                    BitCopy(vertex->v, frameBlock[corner == 1 ? TEXTURE_FRAME_V0 : TEXTURE_FRAME_V1]);
                 }
                 else
                 {

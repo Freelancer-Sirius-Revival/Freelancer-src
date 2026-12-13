@@ -81,11 +81,11 @@ public:
         m_TargetKind = FACE_TARGET_POINT;
     }
 
-    // SetBasis from an untyped block of nine floats.
-    void CopyBasisFrom(void const* block)
+    // CLaunchBehavior holds each basis as three matrix rows.
+    void CopyBasisFrom(Vector const rows[3])
     {
         m_TargetKind = FACE_TARGET_BASIS;
-        std::memcpy(&m_Basis, block, sizeof(m_Basis));
+        std::memcpy(&m_Basis, rows, sizeof(m_Basis));
     }
 
     void ClearWatcher() { m_Watcher.Set(nullptr); }
@@ -129,11 +129,11 @@ private:
 };
 struct CFaceIdea::LayoutCheck
 {
-    static_assert(offsetof(CFaceIdea, m_Watcher) == 0x14, "CFaceIdea::Watcher offset");
-    static_assert(offsetof(CFaceIdea, m_Position) == 0x1c, "CFaceIdea::Position1c offset");
-    static_assert(offsetof(CFaceIdea, m_Direction) == 0x28, "CFaceIdea::Direction28 offset");
-    static_assert(offsetof(CFaceIdea, m_Basis) == 0x34, "CFaceIdea::ZeroBlock34 offset");
-    static_assert(offsetof(CFaceIdea, m_Axis) == 0x58, "CFaceIdea::Vector58 offset");
-    static_assert(offsetof(CFaceIdea, m_UseUpHint) == 0x64, "CFaceIdea::bUseUpHint offset");
-    static_assert(offsetof(CFaceIdea, m_FacingTolerance) == 0x8c, "CFaceIdea::FacingTolerance offset");
+    static_assert(offsetof(CFaceIdea, m_Watcher) == 0x14, "CFaceIdea::m_Watcher offset");
+    static_assert(offsetof(CFaceIdea, m_Position) == 0x1c, "CFaceIdea::m_Position offset");
+    static_assert(offsetof(CFaceIdea, m_Direction) == 0x28, "CFaceIdea::m_Direction offset");
+    static_assert(offsetof(CFaceIdea, m_Basis) == 0x34, "CFaceIdea::m_Basis offset");
+    static_assert(offsetof(CFaceIdea, m_Axis) == 0x58, "CFaceIdea::m_Axis offset");
+    static_assert(offsetof(CFaceIdea, m_UseUpHint) == 0x64, "CFaceIdea::m_UseUpHint offset");
+    static_assert(offsetof(CFaceIdea, m_FacingTolerance) == 0x8c, "CFaceIdea::m_FacingTolerance offset");
 };

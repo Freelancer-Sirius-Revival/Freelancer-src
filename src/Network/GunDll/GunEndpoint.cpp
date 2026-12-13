@@ -208,6 +208,7 @@ HRESULT CGunClientEndpoint::SendBuffer()
     return result;
 }
 
+// Requests the larger of the space needed for this append and 150% of the current capacity.
 // Retail: 0x10034060
 HRESULT CGunClientEndpoint::GrowFor(unsigned long length, unsigned char** newData)
 {

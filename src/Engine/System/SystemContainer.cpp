@@ -142,6 +142,7 @@ namespace
 
 } // namespace
 
+// Keep only the inner reference. Both optional interfaces are borrowed until its release.
 void CSystemContainer::LinkAndProbeNode(ComponentNode* node)
 {
     if (m_Tail != nullptr)
@@ -159,6 +160,7 @@ void CSystemContainer::LinkAndProbeNode(ComponentNode* node)
         node->Aggregate->Release();
 }
 
+// Check the container first, then ask children in insertion order.
 Genresult CSystemContainer::NonDelegatingQueryInterface(const char* iid, void** out)
 {
     static const InterfaceEntry table[] = {
@@ -369,7 +371,7 @@ Genresult DACOM_API CSystemContainer::LoadSystemComponents()
     return GR_OK;
 }
 
-// Destroy nodes from the head; Head follows each deletion.
+// Destroy nodes from the head; m_Head follows each deletion.
 // Retail: 0x06f11190
 Genresult DACOM_API CSystemContainer::UnloadSystemComponents()
 {
@@ -386,7 +388,7 @@ Genresult DACOM_API CSystemContainer::UnloadSystemComponents()
     return GR_OK;
 }
 
-// Aggregate one child from a caller descriptor. Outer/innerOut are borrowed for
+// Aggregate one child from a caller descriptor. Outer and InnerOut are borrowed for
 // the CreateInstance call and restored on both exits. No Initialize call here.
 // Retail: 0x06f114b0
 Genresult DACOM_API CSystemContainer::AddComponent(ComponentDesc* desc)
@@ -478,7 +480,7 @@ Genresult DACOM_API CSystemContainer::EnumConnectionPoints(void* arg0, void* arg
     return result;
 }
 
-// Refuse an Extra of exactly "SystemContainer" (16-byte compare, NUL
+// Refuse a Value of exactly "SystemContainer" (16-byte compare, NUL
 // included), else adopt the outer unknown when one is given.
 // Retail: 0x06f110e0
 Genresult CSystemContainer::BindOuter(AggregatedComponentDesc* desc)
@@ -496,6 +498,7 @@ Genresult CSystemContainer::BindOuter(AggregatedComponentDesc* desc)
 
 CSystemContainerFactory::CSystemContainerFactory() : CDacomComponentFactory(COMPONENT_NAME) {}
 
+// Bind the controlling unknown before returning the container. Loading is a separate step.
 // Retail: 0x06f118a0
 Genresult DACOM_API CSystemContainerFactory::CreateInstance(ComponentDesc* desc, void** instance)
 {

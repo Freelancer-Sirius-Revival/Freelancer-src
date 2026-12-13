@@ -61,6 +61,7 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
+    // The batched interface accepts submissions without drawing. The material itself rejects them.
     // Retail: 0x062032f0
     Genresult DACOM_API CFALBatchedMaterialFacet::Submit(void* /*A*/, void* /*B*/, void* /*C*/,
                                                         void* /*D*/, void* /*E*/, void* /*F*/,

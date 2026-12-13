@@ -190,6 +190,7 @@ HRESULT __stdcall GunFreeBlob(BOOL fromDocument, GunBlob* blob)
 // Rows
 // ---------------------------------------------------------------------------------------------
 
+// The column pointers refer to copies of the strings in the same allocation as the row.
 // Retail: 0x1001c190
 HRESULT __stdcall GunCreateRow(unsigned long count, wchar_t* const* columns, GunRow** row)
 {
@@ -403,6 +404,7 @@ HRESULT __stdcall GunCopyRowList(GunRow*** copy, GunRow* const* rows, unsigned l
     return result;
 }
 
+// All columns use the same attribute name. Their order identifies them to the reader.
 // Retail: 0x1002dcf0
 HRESULT __stdcall GunWriteRow(wchar_t* buffer, int maxChars, int* length, const char* childName,
                               const GunRow* row)
@@ -539,6 +541,7 @@ Failed:
     return result;
 }
 
+// An allocation failure leaves *copy untouched and still returns S_OK.
 // Retail: 0x1002b670
 HRESULT __stdcall GunCopyNumList(int** copy, const int* numbers, unsigned long count)
 {
@@ -569,6 +572,7 @@ HRESULT __stdcall GunFreeNumList(BOOL fromDocument, int* numbers, unsigned long 
 // Host data
 // ---------------------------------------------------------------------------------------------
 
+// Initialises an empty record without releasing any lists.
 // Retail: 0x1001b790
 void GunHostData::Clear()
 {
@@ -578,6 +582,7 @@ void GunHostData::Clear()
     DelCount = 0;
 }
 
+// Takes ownership of both lists and the array of deleted IDs.
 // Retail: 0x1001b7a0
 void GunHostData::Init(GunItemList* newIn, GunItemList* modIn, int* delIn, unsigned long delCountIn)
 {
@@ -616,6 +621,7 @@ HRESULT __stdcall GunWriteHostItemTable(wchar_t* buffer, int maxChars, int* leng
     return S_OK;
 }
 
+// Always emits New, Mod and Del in that order, even for empty lists.
 // Retail: 0x1002d0b0
 HRESULT __stdcall GunWriteHostData(wchar_t* buffer, int maxChars, int* length, const char* childName,
                                    const GunHostData* hostData)
@@ -663,6 +669,7 @@ HRESULT __stdcall GunWriteHostData(wchar_t* buffer, int maxChars, int* length, c
     return result;
 }
 
+// ItemId selects the key. All other attributes become properties of the item.
 // Retail: 0x1002c970
 HRESULT __stdcall GunReadHostItemTable(CXmlDocument* document, FXMLNode* node, GunItemList** items)
 {
@@ -675,28 +682,28 @@ HRESULT __stdcall GunReadHostItemTable(CXmlDocument* document, FXMLNode* node, G
     unsigned long children = 0;
     HRESULT result = document->GetChildCount(node, &children);
     if (result < 0)
-        goto m_FreeList;
+        goto FreeList;
     for (unsigned long index = 0; index < children; ++index)
     {
         FXMLNode* child;
         result = document->GetChild(node, index, &child);
         if (result < 0)
-            goto m_FreeList;
+            goto FreeList;
         char* name;
         result = document->GetName(child, &name);
         if (result < 0)
-            goto m_FreeList;
+            goto FreeList;
         if (GunStrICmp(GUN_ATTR_ITEM, name) != 0)
             continue;
         int itemID;
         result = document->GetAttrInt(child, GUN_ATTR_ITEM_ID, &itemID);
         if (result < 0)
-            goto m_FreeList;
+            goto FreeList;
         item = GunAttributeTable::Create((unsigned long)itemID);
         if (item == nullptr)
         {
             result = E_OUTOFMEMORY;
-            goto m_FreeList;
+            goto FreeList;
         }
         unsigned long attrCount = 0;
         result = document->GetAttrCount(child, &attrCount);
@@ -732,7 +739,7 @@ HRESULT __stdcall GunReadHostItemTable(CXmlDocument* document, FXMLNode* node, G
 
 FreeItem:
     delete item;
-m_FreeList:
+FreeList:
     delete list;
     return result;
 }
@@ -742,7 +749,7 @@ m_FreeList:
 HRESULT __stdcall GunReadHostData(CXmlDocument* document, FXMLNode* parent, const char* childName,
                                   GunHostData** hostData)
 {
-    GunItemList* newObject = nullptr;
+    GunItemList* newItems = nullptr;
     GunItemList* mod = nullptr;
     int* del = nullptr;
     unsigned long delCount = 0;
@@ -754,7 +761,7 @@ HRESULT __stdcall GunReadHostData(CXmlDocument* document, FXMLNode* parent, cons
     result = document->GetChildByName(data, GUN_ATTR_NEW, &list);
     if (result < 0)
         return result;
-    result = GunReadHostItemTable(document, list, &newObject);
+    result = GunReadHostItemTable(document, list, &newItems);
     if (result < 0)
         goto Failed;
     result = document->GetChildByName(data, GUN_ATTR_MOD, &list);
@@ -781,13 +788,13 @@ HRESULT __stdcall GunReadHostData(CXmlDocument* document, FXMLNode* parent, cons
             result = E_OUTOFMEMORY;
             goto Failed;
         }
-        created->Init(newObject, mod, del, delCount);
+        created->Init(newItems, mod, del, delCount);
         *hostData = created;
         return result;
     }
 
 Failed:
-    delete newObject;
+    delete newItems;
     delete mod;
     GunFree(del);
     return result;
@@ -815,10 +822,10 @@ HRESULT __stdcall GunCopyHostItemTable(GunItemList** copy, GunItemList* items)
 // Retail: 0x1002d510
 HRESULT __stdcall GunCopyHostData(GunHostData** copy, const GunHostData* hostData)
 {
-    GunItemList* newObject = nullptr;
+    GunItemList* newItems = nullptr;
     GunItemList* mod = nullptr;
     int* del = nullptr;
-    HRESULT result = GunCopyHostItemTable(&newObject, hostData->NewItems);
+    HRESULT result = GunCopyHostItemTable(&newItems, hostData->NewItems);
     if (result < 0)
         goto Failed;
     result = GunCopyHostItemTable(&mod, hostData->Mod);
@@ -834,13 +841,13 @@ HRESULT __stdcall GunCopyHostData(GunHostData** copy, const GunHostData* hostDat
             result = E_OUTOFMEMORY;
             goto Failed;
         }
-        created->Init(newObject, mod, del, hostData->DelCount);
+        created->Init(newItems, mod, del, hostData->DelCount);
         *copy = created;
         return result;
     }
 
 Failed:
-    delete newObject;
+    delete newItems;
     delete mod;
     GunFree(del);
     return result;

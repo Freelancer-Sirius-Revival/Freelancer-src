@@ -153,7 +153,7 @@ void CRmParamText::Parse(INIReader* reader, unsigned int index)
 {
     StrID = reader->GetValueInt(index);
     unsigned int valueIndex = index + 1;
-    int param = 0;
+    int param = RM_TEXT_PARAM_NONE;
     while (!reader->IsValueEmpty(valueIndex))
     {
         char const* name = reader->GetValueString(valueIndex);
@@ -171,6 +171,7 @@ void CRmParamText::Parse(INIReader* reader, unsigned int index)
     }
 }
 
+// Reuse the formatted text while its mad-lib ID is set, even if the source changes.
 // Retail: 0x06f84740
 FmtStr* CRmParamText::Build(IRmTextParamSource* source)
 {
@@ -209,6 +210,7 @@ CRmOffer::~CRmOffer()
 {
 }
 
+// Append one offer value. Reputation changes are shown as truncated percentages.
 // Retail: 0x06f89550
 bool CRmOffer::GetTextParam(int param, FmtStr* out)
 {
@@ -262,8 +264,8 @@ bool CRmOffer::GetTextParam(int param, FmtStr* out)
 // Retail: 0x06f84790
 CRmLine::CRmLine()
     : CGcsPlayerListLine(nullptr)
-    , SpeakerKind(0)
-    , TargetKind(0)
+    , SpeakerKind(RM_TARGET_NONE)
+    , TargetKind(RM_TARGET_NONE)
     , Prepared(0)
 {
     Text.Clear();
@@ -298,6 +300,7 @@ void CRmConversationBase::CloneLines()
     m_Lines = copies;
 }
 
+// The whole conversation must be ready and each individual line playable.
 // Retail: 0x06f84c00
 bool CRmConversation::IsValid()
 {
@@ -409,6 +412,7 @@ CRmShipSpawn::~CRmShipSpawn()
 {
 }
 
+// Assign the serial used to find this group when a delayed spawn message arrives.
 // Retail: 0x06f865e0
 RmShipGroup::RmShipGroup()
 {
@@ -487,6 +491,7 @@ void CRmVignetteOffer::ReleaseTargetName()
     names->ReleaseFormationDesig(desig, desigNumber, true);
 }
 
+// Accumulate units across groups. Once the count exceeds one, skip the rest of that ship's loot.
 // Retail: 0x06f89650
 void CRmVignetteOffer::CountCriticalLoot(std::vector<RmShipGroup> const* groups,
                                          RmCriticalLoot const** outLoot,

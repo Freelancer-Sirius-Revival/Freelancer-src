@@ -113,6 +113,8 @@ void FormatTString64(FixedString<0x40>* out, char const* format, ...)
     *out = buffer;
 }
 
+// Choose a one-based permutation. The cosine weights the lower numbers more heavily.
+// Missing voice data or permutations leave the output empty.
 // Retail: 0x06eeb010
 int __cdecl PickVoiceLine(char const* name, char const* suffix, unsigned int voiceID,
                           FixedString<0x40>* out)
@@ -189,6 +191,7 @@ int __cdecl GetFactionMsgIDPrefix(unsigned int factionID, FixedString<0x40>* out
     return 0;
 }
 
+// Build one part of a ship's spoken identification. Player call signs use the Comm settings.
 // Retail: 0x06eeb210
 FixedString<0x40> __cdecl MakeObjectReferenceName(int kind, CContentSpaceObj* object,
                                               char const* suffix)
@@ -294,6 +297,8 @@ FixedString<0x40> __cdecl MakeObjectReferenceName(int kind, CContentSpaceObj* ob
     }
 }
 
+// Name the docking base or the system beyond a jump. Append the separator even if the
+// base record or system prefix is missing.
 // Retail: 0x06eeb730
 FixedString<0x40> __cdecl MakeObjectLocationName(unsigned int spaceObjID)
 {
@@ -332,6 +337,8 @@ bool __cdecl HasFormationWingmen(CContentSpaceObj* ship)
     return members.size() > 1;
 }
 
+// Insert digits at the front so the suffix stays on the last spoken digit. Zero appends
+// a single name instead.
 // Retail: 0x06eeb590
 void __cdecl MakeNumberNames(int number, char const* suffix, std::vector<FixedString<0x40>>* out)
 {
@@ -437,6 +444,7 @@ bool CGcsLine::CanPlay()
            !TextIDs.empty();
 }
 
+// Send the line and in multiplayer schedule its completion 1.25 s after the audio ends.
 // Retail: 0x06ed6a40
 void CGcsLine::Play()
 {
@@ -484,6 +492,7 @@ bool CGcsLine::IsDone(pub::Controller::CommCompleteMessage const* done)
            Speaker == done->SpeakerID && TextIDs.back() == done->LastTextID;
 }
 
+// A missing duration replaces the entire line's duration with five seconds.
 // Retail: 0x06ed69c0
 float CGcsLine::GetDuration()
 {
@@ -510,6 +519,7 @@ void CGcsLine::AddText(FixedString<0x40> name)
     TextIDs.insert(TextIDs.end(), 1, textID);
 }
 
+// Cache the speaker's voice. A missing role invalidates the line for CanPlay.
 bool CGcsLine::HasVoiceRoles(unsigned int roles)
 {
     pub::SpaceObj::GetVoiceID(Speaker, VoiceID);
@@ -565,6 +575,8 @@ bool CGcsPlayerListLine::CanPlay()
     return false;
 }
 
+// Send once per player ship. In multiplayer only the final list entry can schedule
+// completion, and only if that player has a ship.
 // Retail: 0x06ed6200
 void CGcsPlayerListLine::Play()
 {
@@ -588,8 +600,7 @@ void CGcsPlayerListLine::Play()
         commCostumePtr = &commCostume;
     }
 
-    // System is overwritten with each player's system record. lastState is cleared when a
-    // state has no ship, but not when it is missing.
+    // Each recipient supplies its own system. A missing final state also clears lastState.
     CContentPlayerState* lastState = nullptr;
     for (std::vector<unsigned int>::iterator it = m_PlayerIDs.begin(); it != m_PlayerIDs.end(); ++it)
     {
@@ -620,6 +631,7 @@ void CGcsPlayerListLine::Play()
     g_GcsConversations.AppendDelayedMessage(entry);
 }
 
+// Any listed player's ship can complete the line, regardless of system.
 // Retail: 0x06ed6560
 bool CGcsPlayerListLine::IsDone(pub::Controller::CommCompleteMessage const* done)
 {
@@ -689,8 +701,7 @@ namespace
     }
 } // namespace
 
-// The guide of an NPC ship (the callers only reach it for ships whose guide type they
-// tested). Declared in GcsInternal.h: the conversations use it too.
+// The ship owns its guide. A former wingman can have no guide.
 CContentGuide* GetShipGuide(CContentSpaceObj* ship)
 {
     return static_cast<CContentNpcShip*>(ship)->GetGuide();
@@ -800,6 +811,8 @@ CGcsLineDockHostile::CGcsLineDockHostile(CSystemInfo* inSystem, unsigned int inS
     PushText(MakeVoiceLineName("gcs_dockrequest_responsehostile", "-", VoiceID).Data);
 }
 
+// Speak the one-based terminal number. The cutoff for speaking separate digits uses
+// the zero-based index, so terminal 21 still uses a single name.
 // Retail: 0x06ed74d0
 CGcsLineDockGranted::CGcsLineDockGranted(CSystemInfo* inSystem, unsigned int inSpeaker,
                                          unsigned int inListener, unsigned int dockType,
@@ -822,7 +835,7 @@ CGcsLineDockGranted::CGcsLineDockGranted(CSystemInfo* inSystem, unsigned int inS
         PushText("gcs_dockrequest_toland-");
         return;
     }
-    if (dockIndex <= 0x14)
+    if (dockIndex <= 20)
     {
         // A terminal up to 20, its number (DockIndex + 1) at the end.
         BeginText(7);
@@ -1082,12 +1095,12 @@ CGcsLineGoingTo::CGcsLineGoingTo(CSystemInfo* inSystem, unsigned int inSpeaker,
     BeginText(2);
     PushText(MakeFormationVoiceLineName(ship, "gcs_misc_goingto", "+", VoiceID).Data);
     // The guide's second target (GetTargets), its place.
-    unsigned int targetID1 = 0;
-    unsigned int targetID2 = 0;
-    CContentBase* targetBase1 = nullptr;
-    CContentBase* targetBase2 = nullptr;
-    GetShipGuide(ship)->GetTargets(&targetID1, &targetID2, &targetBase1, &targetBase2);
-    PushText(MakeObjectLocationName(targetID2).Data);
+    unsigned int originID = 0;
+    unsigned int destinationID = 0;
+    CContentBase* originBase = nullptr;
+    CContentBase* destinationBase = nullptr;
+    GetShipGuide(ship)->GetTargets(&originID, &destinationID, &originBase, &destinationBase);
+    PushText(MakeObjectLocationName(destinationID).Data);
 }
 
 // Retail: 0x06edab00
@@ -1104,12 +1117,12 @@ CGcsLinePatrolIDHome::CGcsLinePatrolIDHome(CSystemInfo* inSystem, unsigned int i
     BeginText(2);
     PushText(MakeFormationVoiceLineName(ship, "gcs_patrol_idhome", "+", VoiceID).Data);
     // The guide's first target (GetTargets), its place.
-    unsigned int targetID1 = 0;
-    unsigned int targetID2 = 0;
-    CContentBase* targetBase1 = nullptr;
-    CContentBase* targetBase2 = nullptr;
-    GetShipGuide(ship)->GetTargets(&targetID1, &targetID2, &targetBase1, &targetBase2);
-    PushText(MakeObjectLocationName(targetID1).Data);
+    unsigned int originID = 0;
+    unsigned int destinationID = 0;
+    CContentBase* originBase = nullptr;
+    CContentBase* destinationBase = nullptr;
+    GetShipGuide(ship)->GetTargets(&originID, &destinationID, &originBase, &destinationBase);
+    PushText(MakeObjectLocationName(originID).Data);
 }
 
 // Retail: 0x06edae70
@@ -1143,6 +1156,8 @@ CGcsLinePatrolStatus::CGcsLinePatrolStatus(CSystemInfo* inSystem, unsigned int i
     PushText(pointsToGo == 1 ? "gcs_patrol_morewptogo-" : "gcs_patrol_morewpstogo-");
 }
 
+// Report the outbound cargo or, if empty, the return cargo sought at the destination.
+// With neither good, invalidate this line so the conversation can name just the destination.
 // Retail: 0x06edb260
 CGcsLineTradeStatus::CGcsLineTradeStatus(CSystemInfo* inSystem, unsigned int inSpeaker,
                                          unsigned int inListener)
@@ -1186,12 +1201,12 @@ CGcsLineTradeStatus::CGcsLineTradeStatus(CSystemInfo* inSystem, unsigned int inS
     PushText(preposition);
 
     // The guide's second target (GetTargets).
-    unsigned int targetID1 = 0;
-    unsigned int targetID2 = 0;
-    CContentBase* targetBase1 = nullptr;
-    CContentBase* targetBase2 = nullptr;
-    GetShipGuide(ship)->GetTargets(&targetID1, &targetID2, &targetBase1, &targetBase2);
-    AddText(MakeObjectLocationName(targetID2));
+    unsigned int originID = 0;
+    unsigned int destinationID = 0;
+    CContentBase* originBase = nullptr;
+    CContentBase* destinationBase = nullptr;
+    GetShipGuide(ship)->GetTargets(&originID, &destinationID, &originBase, &destinationBase);
+    AddText(MakeObjectLocationName(destinationID));
 }
 
 // Retail: 0x06edb720
@@ -1208,12 +1223,12 @@ CGcsLineTradeIDHome::CGcsLineTradeIDHome(CSystemInfo* inSystem, unsigned int inS
     BeginText(2);
     PushText(MakeFormationVoiceLineName(ship, "gcs_trade_idhome", "+", VoiceID).Data);
     // The guide's first target (GetTargets), its place.
-    unsigned int targetID1 = 0;
-    unsigned int targetID2 = 0;
-    CContentBase* targetBase1 = nullptr;
-    CContentBase* targetBase2 = nullptr;
-    GetShipGuide(ship)->GetTargets(&targetID1, &targetID2, &targetBase1, &targetBase2);
-    PushText(MakeObjectLocationName(targetID1).Data);
+    unsigned int originID = 0;
+    unsigned int destinationID = 0;
+    CContentBase* originBase = nullptr;
+    CContentBase* destinationBase = nullptr;
+    GetShipGuide(ship)->GetTargets(&originID, &destinationID, &originBase, &destinationBase);
+    PushText(MakeObjectLocationName(originID).Data);
 }
 
 // Retail: 0x06ee11c0
@@ -1429,6 +1444,7 @@ CGcsLineCombatAllClear::CGcsLineCombatAllClear(CSystemInfo* inSystem, unsigned i
     BuildSingleVoiceLine(VOICE_ROLE_COMBAT_LEV_1, "gcs_combat_announce_allclear");
 }
 
+// The resume order names the route's origin even though the phrase says "to".
 // Retail: 0x06edd1f0
 CGcsLineCombatResumeTrade::CGcsLineCombatResumeTrade(CSystemInfo* inSystem,
                                                      unsigned int inSpeaker,
@@ -1446,12 +1462,12 @@ CGcsLineCombatResumeTrade::CGcsLineCombatResumeTrade(CSystemInfo* inSystem,
                                VoiceID).Data);
     PushText("gcs_misc_to");
     // The guide's first target (GetTargets), its place.
-    unsigned int targetID1 = 0;
-    unsigned int targetID2 = 0;
-    CContentBase* targetBase1 = nullptr;
-    CContentBase* targetBase2 = nullptr;
-    GetShipGuide(ship)->GetTargets(&targetID1, &targetID2, &targetBase1, &targetBase2);
-    PushText(MakeObjectLocationName(targetID1).Data);
+    unsigned int originID = 0;
+    unsigned int destinationID = 0;
+    CContentBase* originBase = nullptr;
+    CContentBase* destinationBase = nullptr;
+    GetShipGuide(ship)->GetTargets(&originID, &destinationID, &originBase, &destinationBase);
+    PushText(MakeObjectLocationName(originID).Data);
 }
 
 // Retail: 0x06edd500
@@ -1463,6 +1479,8 @@ CGcsLineCombatResumePatrol::CGcsLineCombatResumePatrol(CSystemInfo* inSystem,
     BuildSingleVoiceLine(VOICE_ROLE_COMBAT_LEV_2, "gcs_combat_resume_patrol");
 }
 
+// Name the target in the line but broadcast to listener zero. Any missing part of the
+// target's call sign invalidates the line.
 // Retail: 0x06edd6f0
 CGcsLineCombatEngaging::CGcsLineCombatEngaging(CSystemInfo* inSystem, unsigned int inSpeaker,
                                                unsigned int inTarget)
@@ -1649,12 +1667,12 @@ CGcsLineCombatRetreatTowards::CGcsLineCombatRetreatTowards(CSystemInfo* inSystem
     PushText(MakeVoiceLineName(MakeTString64("gcs_combat_order_retreattowards").Data, "+",
                                VoiceID).Data);
     // The guide's first target (GetTargets), its place.
-    unsigned int targetID1 = 0;
-    unsigned int targetID2 = 0;
-    CContentBase* targetBase1 = nullptr;
-    CContentBase* targetBase2 = nullptr;
-    guide->GetTargets(&targetID1, &targetID2, &targetBase1, &targetBase2);
-    PushText(MakeObjectLocationName(targetID1).Data);
+    unsigned int originID = 0;
+    unsigned int destinationID = 0;
+    CContentBase* originBase = nullptr;
+    CContentBase* destinationBase = nullptr;
+    guide->GetTargets(&originID, &destinationID, &originBase, &destinationBase);
+    PushText(MakeObjectLocationName(originID).Data);
     PushText(MakeFleeReasonName(reason, VoiceID).Data);
 }
 

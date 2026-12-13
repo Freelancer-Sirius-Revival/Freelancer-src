@@ -139,15 +139,15 @@ namespace
     unsigned ClassIDsForHPType(HPAttachmentType hp)
     {
         const int value = (int)hp;
-        if (value >= 0x0f && value <= 0x18)
+        if (value >= HP_TYPE_GUN_SPECIAL1 && value <= HP_TYPE_GUN_SPECIAL10)
             return 0x395;
-        if (value >= 0x19 && value <= 0x22)
+        if (value >= HP_TYPE_TURRET_SPECIAL1 && value <= HP_TYPE_TURRET_SPECIAL10)
             return 0x396;
-        if (value >= 0x25 && value <= 0x2e)
+        if (value >= HP_TYPE_FIGHTER_SHIELD_SPECIAL1 && value <= HP_TYPE_FIGHTER_SHIELD_SPECIAL10)
             return 0x397;
-        if (value >= 0x2f && value <= 0x38)
+        if (value >= HP_TYPE_ELITE_SHIELD_SPECIAL1 && value <= HP_TYPE_ELITE_SHIELD_SPECIAL10)
             return 0x398;
-        if (value >= 0x39 && value <= 0x42)
+        if (value >= HP_TYPE_FREIGHTER_SHIELD_SPECIAL1 && value <= HP_TYPE_FREIGHTER_SHIELD_SPECIAL10)
             return 0x399;
         return 0;
     }
@@ -157,16 +157,16 @@ namespace
     {
         const int value = (int)hp;
         int bandStart = 0;
-        if (value >= 0x0f && value <= 0x18)
-            bandStart = 0x0f;
-        else if (value >= 0x19 && value <= 0x22)
-            bandStart = 0x19;
-        else if (value >= 0x25 && value <= 0x2e)
-            bandStart = 0x25;
-        else if (value >= 0x2f && value <= 0x38)
-            bandStart = 0x2f;
-        else if (value >= 0x39 && value <= 0x42)
-            bandStart = 0x39;
+        if (value >= HP_TYPE_GUN_SPECIAL1 && value <= HP_TYPE_GUN_SPECIAL10)
+            bandStart = HP_TYPE_GUN_SPECIAL1;
+        else if (value >= HP_TYPE_TURRET_SPECIAL1 && value <= HP_TYPE_TURRET_SPECIAL10)
+            bandStart = HP_TYPE_TURRET_SPECIAL1;
+        else if (value >= HP_TYPE_FIGHTER_SHIELD_SPECIAL1 && value <= HP_TYPE_FIGHTER_SHIELD_SPECIAL10)
+            bandStart = HP_TYPE_FIGHTER_SHIELD_SPECIAL1;
+        else if (value >= HP_TYPE_ELITE_SHIELD_SPECIAL1 && value <= HP_TYPE_ELITE_SHIELD_SPECIAL10)
+            bandStart = HP_TYPE_ELITE_SHIELD_SPECIAL1;
+        else if (value >= HP_TYPE_FREIGHTER_SHIELD_SPECIAL1 && value <= HP_TYPE_FREIGHTER_SHIELD_SPECIAL10)
+            bandStart = HP_TYPE_FREIGHTER_SHIELD_SPECIAL1;
         else
             return 0;
         return (value - bandStart) + 1;
@@ -309,7 +309,7 @@ namespace
 
     HPAttachmentType MaxGunHPType(Archetype::CGunArchetype* gun)
     {
-        HPAttachmentType best = (HPAttachmentType)0;
+        HPAttachmentType best = HP_TYPE_NONE;
         const int count = gun->GetNumberOfHPTypes();
         for (int index = 0; index < count; ++index)
         {
@@ -347,8 +347,8 @@ namespace
         EmitIntStat(outRdl, IDS_HULL_DAMAGE_PER_SHOT, hullTotal, emitLabels, emitValues);
         EmitIntStat(outRdl, IDS_SHIELD_DAMAGE_PER_SHOT, energyTotal, emitLabels, emitValues);
 
-        // Range lines: the range and the muzzle velocity, or for a guided munition the seeker
-        // range and the guided range.
+        // For a motor with positive lifetime the original shows seeker range and adds
+        // that range to the displayed projectile speed.
         const float muzzleVelocity = gun->MuzzleVelocity;
         const float simpleRange = mun->Lifetime * muzzleVelocity;
 
@@ -434,6 +434,7 @@ namespace
         EmitIntStat(outRdl, labelIDs, equip->HitPts, emitLabels, emitValues);
     }
 
+    // A projectile card lists only the explosion damage, even for a direct hit.
     void BuildExplosionProjectile(RenderDisplayList& outRdl, Archetype::CEquipmentArchetype* equip,
                                   bool emitLabels, bool emitValues)
     {
@@ -609,6 +610,7 @@ namespace
     }
 } // namespace
 
+// Preserve line breaks when the dealer requests labels and values in separate passes.
 // Retail: 0x00484090
 void BuildDealerEquipmentStatText(RenderDisplayList& outRdl, unsigned archID, bool emitLabels,
                                   bool emitValues)

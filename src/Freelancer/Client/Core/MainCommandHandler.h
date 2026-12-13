@@ -1,5 +1,5 @@
 // Declarations of the quit flag and the screen shot function of the global key-command handler
-// object that Main.cpp registers.
+// object in MainCommandHandler.cpp.
 //
 // Retail: freelancer.exe, Client\main.cpp.
 
@@ -18,7 +18,6 @@
 bool ClientQuitRequested();
 void SetClientQuitRequested(bool quit);
 
-// USER_SCREEN_SHOT: next free "<GetScreenShotPath>\screen<N>.BMP", then
-// IRPTexture::PrintScreen(0, path). Returns the running shot counter, or -1 when
-// GetScreenShotPath fails.
+// Pick the next free number using the configured format and optional place names.
+// Return the number, or -1 if GetScreenShotPath fails.
 int TakeClientScreenShot();

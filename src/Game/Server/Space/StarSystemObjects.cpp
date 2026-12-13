@@ -40,7 +40,7 @@ namespace
     char const* const STAR_SYS_SOURCE = "E:\\FL\\Scratch\\Source\\Server\\space\\StarSys.cpp";
 } // namespace
 
-// See StarSystem.h.
+// Unlinks the solar from the list and spatial partition, then defers deletion.
 // Retail: 0x06d08940
 bool CStarSystem::RemoveSolar(CSrvGameObject* obj)
 {
@@ -60,7 +60,7 @@ bool CStarSystem::RemoveSolar(CSrvGameObject* obj)
     m_Solars.Remove(node);
 
     // Out of the BSP the load pass bulk-added it to.
-    ISpatialPartition* const bucket = GetBucket(0xfdff);
+    ISpatialPartition* const bucket = GetBucket(OBJ_SOLAR_NO_WAYPOINT_MASK);
     if (bucket != nullptr)
     {
         bucket->Remove(static_cast<IObjRW*>(obj));
@@ -71,7 +71,7 @@ bool CStarSystem::RemoveSolar(CSrvGameObject* obj)
     return true;
 }
 
-// See StarSystem.h.
+// Reports each spawned stack to the controller before handing the batch to observers.
 // Retail: 0x06d08a40
 void CStarSystem::CreateLoot(unsigned int sourceObjID, int mode, FLootRecord const* records, int count)
 {
@@ -232,7 +232,7 @@ void CStarSystem::CreateMine(ServerLaunchRecord const& rec)
         view.CreateMineForPlayer(&info, obj);
 }
 
-// See StarSystem.h.
+// Registers a field mine before binding it to the existing asteroid object.
 // Retail: 0x06d09c80
 SrvAsteroid::CSrvMedMine* CStarSystem::CreateMedMine(unsigned int const& objID)
 {
@@ -447,7 +447,7 @@ void CStarSystem::CreateBullet(ServerBulletRecord const& rec)
     m_Beams.Append(obj);
 }
 
-// See StarSystem.h. No test of Find()'s answer: the object is entered either way.
+// Registers the wrapper before lookup and enters the system regardless of Find's result.
 // Retail: 0x06d09bb0
 SrvAsteroid::CSrvMedAsteroid* CStarSystem::CreateMedAsteroid(unsigned int const& objID)
 {
@@ -495,7 +495,7 @@ namespace
     }
 } // namespace
 
-// See StarSystem.h. Fields the original's inlined CreateParms constructor leaves alone are
+// Loads one solar from an [Object] section. Fields left unset by the original constructor are
 // zeroed here (the original leaves stack garbage for CSolar::ReadObj to overwrite).
 // ContinualAnims is filled by ReadObj, one name per "anim" key, and freed by the parms'
 // destructor after CSolar::Init.
@@ -510,7 +510,7 @@ CSrvGameObject* CStarSystem::LoadObject(INIReader& reader)
     parms.SpaceCostume.PartIDs[COSTUME_BODY] = 0;
     parms.SpaceCostume.PartIDs[COSTUME_LEFT_HAND] = 0;
     parms.SpaceCostume.PartIDs[COSTUME_RIGHT_HAND] = 0;
-    for (int index = 0; index < 8; ++index)
+    for (int index = 0; index < (int)COSTUME_ACCESSORY_CAPACITY; ++index)
         parms.SpaceCostume.AccessoryIDs[index] = 0;
     parms.SpaceCostume.AccessoryCount = 0;
     parms.VoiceID = 0;
@@ -552,7 +552,7 @@ CSrvGameObject* CStarSystem::LoadObject(INIReader& reader)
     return wrapper;
 }
 
-// See StarSystem.h.
+// Adds the new solar to the spatial partition and sends its equipment to observers.
 // Retail: 0x06d0a200
 ::CSrvSolar* CStarSystem::CreateSolar(CSolarCreateInfo& req)
 {
@@ -629,7 +629,7 @@ CSrvGameObject* CStarSystem::LoadObject(INIReader& reader)
     m_Solars.Append(wrapper);
 
     // The spatial partition's single add, with the record Load() bulk-adds.
-    ISpatialPartition* const bucket = GetBucket(0xfdff);
+    ISpatialPartition* const bucket = GetBucket(OBJ_SOLAR_NO_WAYPOINT_MASK);
     if (bucket != nullptr)
     {
         CObject* const bucketRaw = wrapper->GetCObject();
@@ -665,7 +665,7 @@ CSrvGameObject* CStarSystem::LoadObject(INIReader& reader)
     return wrapper;
 }
 
-// See StarSystem.h.
+// Reuses the player's existing ship in single player. Other ships are built from the request.
 // Retail: 0x06d0a880
 ::CSrvShip* CStarSystem::CreateShip(CShipCreateRequest const& req)
 {
@@ -775,7 +775,7 @@ CSrvGameObject* CStarSystem::LoadObject(INIReader& reader)
     return wrapper;
 }
 
-// See StarSystem.h.
+// Ends trade and clears the owner's current ship before notifying observers.
 // Retail: 0x06d0b160
 void CStarSystem::OnObjectDestroyed(CSrvGameObject* obj, int kind)
 {
@@ -816,16 +816,16 @@ void CStarSystem::OnObjectDestroyed(CSrvGameObject* obj, int kind)
     }
 }
 
-// See StarSystem.h for the outline.
+// Applies damage once per object, then pushes unowned objects once per part in range.
 // Retail: 0x06d0b260
 void CStarSystem::Explode(ExplosionDamageEvent const& blast)
 {
     CSrvGameObject* const inflictor = FindObject(blast.InflictorID);
 
-    // Up to 0x3c parts in the blast sphere.
-    CObject* parts[0x3c];
+    int const MAX_BLAST_PARTS = 60;
+    CObject* parts[MAX_BLAST_PARTS];
     int const count = PhySys::FindSphereCollisions(m_SystemInfo->NicknameID, blast.Position,
-                                                   blast.ExplosionArch->Radius, parts, 0x3c);
+                                                   blast.ExplosionArch->Radius, parts, MAX_BLAST_PARTS);
 
     // Reserve only for a non-zero count; a negative count clamps to 0.
     std::vector<CObject*> roots;
@@ -930,7 +930,7 @@ void CStarSystem::Explode(ExplosionDamageEvent const& blast)
 }
 
 // ===========================================================================
-// CStarSystem::DamageObject. See StarSystem.h.
+// Mirrors damage to the player's ship before sending full or reduced lists to observers.
 // ===========================================================================
 // Retail: 0x06d0b800
 void CStarSystem::DamageObject(CSrvGameObject* obj, DamageList* damage)
@@ -950,8 +950,7 @@ void CStarSystem::DamageObject(CSrvGameObject* obj, DamageList* damage)
     unsigned int const ownerPlayer = obj->Csimple()->GetOwnerPlayer();
 
     CObject* const raw = obj->Cobj();
-    // 0x103 is common to CLASS_SOLAR, CLASS_SHIP and CLASS_LOOT and absent from
-    // CLASS_ASTEROID: "is a CEqObj".
+    // Only equipment-bearing objects can supply the player's cargo and group state.
     CEqObj* const eqObj = ObjectCast<CEqObj>(raw, CObject::CLASS_EQ_OBJ);
 
     bool const mirror =
@@ -1029,7 +1028,7 @@ void CStarSystem::DamageObject(CSrvGameObject* obj, DamageList* damage)
     }
 }
 
-// See StarSystem.h.
+// Classifies the impact by projectile type and credits the shooter with the resulting damage.
 // Retail: 0x06d0d500
 void CStarSystem::MunitionCollision(SPMunitionCollisionInfo const& info)
 {
@@ -1085,6 +1084,7 @@ void CStarSystem::MunitionCollision(SPMunitionCollisionInfo const& info)
     target->ApplyDamageList(damage);
 }
 
+// A badlands collision destroys a vulnerable object outright.
 // Retail: 0x06d0d6e0
 void CStarSystem::BadlandsCollision(SPBadLandsObjCollisionInfo const& info)
 {
@@ -1098,6 +1098,7 @@ void CStarSystem::BadlandsCollision(SPBadLandsObjCollisionInfo const& info)
     obj->Destroy(DESTROY_FUSE, info.BadLandsObjID);
 }
 
+// Applies one side of the collision to the target sub-object, subject to the PvP setting.
 // Retail: 0x06d0d730
 void CStarSystem::CollisionDamage(CollisionDamageInfo const& rec, CSrvGameObject* target)
 {
@@ -1266,7 +1267,7 @@ void CStarSystem::ProcessCollisions()
     }
 }
 
-// See StarSystem.h.
+// Uses the contents' loot appearance if no valid container was supplied.
 // Retail: 0x06d0d9b0
 void CStarSystem::SpawnMinedLoot(Vector const& pos, unsigned int containerArchID,
                                   unsigned int contentsArchID, int count)

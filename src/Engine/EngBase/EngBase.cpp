@@ -42,8 +42,7 @@ CI3DMathEngine* Acquire3DMathEngine()
 // Helpers local to this file.
 namespace
 {
-    // Each component's factory is allocated by its caller; a failed allocation skips the
-    // registration.
+    // Consume the caller's factory reference even when DACOM is unavailable.
     void RegisterFactory(CDacomComponentFactory* factory, const char* name, unsigned long priority)
     {
         if (factory == nullptr)

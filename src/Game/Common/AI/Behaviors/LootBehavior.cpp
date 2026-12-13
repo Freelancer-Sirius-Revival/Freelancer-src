@@ -23,20 +23,11 @@
 // Helpers local to this file.
 namespace
 {
-    // Cobject() when its ObjectClass has all bits of mask, else null.
-    CObject const* CObjectOfClass(IObjInspect const* obj, unsigned mask)
-    {
-        CObject const* const c = obj->Cobject();
-        if (c != nullptr && ((unsigned)c->ObjectClass & mask) == mask)
-            return c;
-        return nullptr;
-    }
-
     // The cargo-hold check the original inlines twice. True when the free fraction of the hold
     // exceeds 0.2.
     bool OwnHoldHasRoom(SystemManager* sys)
     {
-        CShip const* const ship = static_cast<CShip const*>(CObjectOfClass(sys->OwnerObject(), CObject::CLASS_SHIP));
+        CShip const* const ship = ObjectCast<CShip>(sys->OwnerObject()->Cobject(), CObject::CLASS_SHIP);
         // The owner is no ship when a mission script gives a solar a behavior manager; it has
         // no hold.
         if (ship == nullptr)
@@ -166,6 +157,7 @@ CLootBehavior::~CLootBehavior()
 {
 }
 
+// Use three quarters of the first tractor's range as the collection distance.
 // Retail: 0x062ce550
 bool CLootBehavior::SetContext(IObjRW* owner, IBehaviorManager* manager, SystemManager* sys)
 {
@@ -220,6 +212,7 @@ void CLootBehavior::OnDisengage()
     CBehavior::OnDisengage();
 }
 
+// Search only after combat ends and only if the current loot target is gone.
 // Retail: 0x062ce6b0
 int CLootBehavior::OnEvaluateReadiness(float unused)
 {
@@ -247,7 +240,7 @@ bool CLootBehavior::IsLootUnclaimed(IObjRW* loot)
 {
     // No null test on the CLoot, as in the original: an object that is not loot faults. More
     // than one unit is never contested.
-    CLoot const* const lootObj = static_cast<CLoot const*>(CObjectOfClass(loot, CObject::CLASS_LOOT));
+    CLoot const* const lootObj = ObjectCast<CLoot>(loot->Cobject(), CObject::CLASS_LOOT);
     if (lootObj->GetUnits() > 1)
         return true;
 
@@ -266,17 +259,18 @@ bool CLootBehavior::IsLootUnclaimed(IObjRW* loot)
         other->GetType(otherType);                                 // result unread
         if ((otherType & OBJ_SHIP_MASK) == 0)
             continue;
-        CObject const* const otherShip = CObjectOfClass(other, CObject::CLASS_SHIP);
+        CShip const* const otherShip = ObjectCast<CShip>(other->Cobject(), CObject::CLASS_SHIP);
         if (otherShip == nullptr)
             continue;
         IBehaviorManager* const manager =
-            const_cast<CEqObj*>(static_cast<CEqObj const*>(otherShip))->GetBehaviorInterface();
+            const_cast<CShip*>(otherShip)->GetBehaviorInterface();
         if (manager == nullptr)
             continue;
         if (manager->GetCurrentBehaviorIndex() != BEHAVIOR_LOOT)                  // currently looting
             continue;
         // Its CLootBehavior (the dispatch table's BEHAVIOR_LOOT entry) chases this loot.
-        CLootBehavior const* const otherLoot = static_cast<CLootBehavior const*>(manager->GetBehaviorDispatchTable()[16]);
+        CLootBehavior const* const otherLoot =
+            static_cast<CLootBehavior const*>(manager->GetBehaviorDispatchTable()[BEHAVIOR_LOOT]);
         if (WatchedObject(otherLoot->m_Target.Watcher) == loot)
             return false;
     }
@@ -317,7 +311,7 @@ bool CLootBehavior::AcquireLootTarget(FLootTarget* slot)
         // A crate the pilot does not want ends the whole scan in the original, so every crate
         // after it is ignored; with [Fixes] npc_loot_scan_skips_unwanted only that crate is
         // skipped, as non-loot and claimed crates are.
-        CLoot const* const loot = static_cast<CLoot const*>(CObjectOfClass(candidate, CObject::CLASS_LOOT));
+        CLoot const* const loot = ObjectCast<CLoot>(candidate->Cobject(), CObject::CLASS_LOOT);
         if (!IsWantedLoot(candidate, loot, job))
         {
             if (!skipUnwanted)
@@ -343,6 +337,7 @@ bool CLootBehavior::AcquireLootTarget(FLootTarget* slot)
     return best != nullptr;
 }
 
+// Approach the crate, then wait for the ship to face it before activating the tractor.
 // Retail: 0x062ceb50
 int CLootBehavior::OnUpdate()
 {

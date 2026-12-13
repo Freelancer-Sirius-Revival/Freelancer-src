@@ -4,10 +4,8 @@
 
 #pragma once
 
-// Past the shared base camera interface (SpaceCamera.h) it is a CHUDCamera with four methods of
-// its own: GetName() (the literal "ThirdPerson"), Attach(), Activate() (registers
-// USER_TOGGLE_LEVEL_CAMERA, then CHUDCamera's activate) and Update(). Deactivate() and
-// DrawScene() are the derived cameras' shared ones; the rest is CHUDCamera's.
+// The chase camera follows the ship's cockpit hardpoint. The ship archetype controls its
+// offset and turn limits. USER_TOGGLE_LEVEL_CAMERA switches automatic levelling.
 
 #include "GameCam.h"
 
@@ -78,7 +76,7 @@ private:
     // The original has a float here that the constructor zeroes; nothing reads it.
 
     // Set on every exit from the attach; the next update skips its own solve and clears it.
-    unsigned char m_Initialised;
+    unsigned char m_JustAttached;
 
 public:
 
@@ -90,10 +88,10 @@ public:
     // CHUDCamera's constructor, then this class's defaults (see the .cpp).
     void Construct();
 
-    // The chase-camera solver into `out12`; false (`out12` untouched) when the watcher does not
+    // The chase-camera solver into `outView`; false (`outView` untouched) when the watcher does not
     // hold a client ship. `reset` seeds the speed tracker, the level axis and the orientation
     // history from the ship.
-    bool Solve(Transform* out12, float deltaSeconds, bool reset);
+    bool Solve(Transform* outView, float deltaSeconds, bool reset);
 
 private:
     // Solve()'s phases.
@@ -112,5 +110,5 @@ const char* ThirdPersonCameraGetName();
 
 
 // out9 = a9 * b9 through the cockpit cameras' shared CI3DMathEngine into a local, copied out;
-// returns out9. Called by the solver below and from one other place.
+// returns out9. Called by TurnAndPlace.
 Matrix* CockpitMulMatrix(Matrix* out9, const Matrix* a9, const Matrix* b9);

@@ -1,5 +1,4 @@
-// RemoteServer's channel registrators under the names its connection calls; each forwards to
-// the shared registrator (PacketRegistry.cpp).
+// RemoteServer forwards channel registration to the shared functions in PacketRegistry.cpp.
 //
 // Retail: RemoteServer.dll.
 

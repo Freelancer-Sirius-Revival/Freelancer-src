@@ -142,6 +142,7 @@ public:
     void Lock();
     void Unlock();
     void Add(CDPMessage* message);
+    // Remove the first message and reset the event if that empties the queue.
     CDPMessage* GetNextMsg();
     CDPMessage* PeekNextMsg();
     // Moves every queued message whose senderID == id from this list into dest.
@@ -149,6 +150,7 @@ public:
     // Moves every message from other into this list, then clears other and resets its event.
     void MoveList(CDPMsgList& other);  // retail: CopyList
     void WaitForMsg(unsigned long timeoutMs);
+    // Wake waiters even when no message is queued during shutdown.
     void SetEmptyEvent();
 
 private:
@@ -170,9 +172,11 @@ public:
     // password: the session password (null or empty for none), kept with the host until the
     // attempt is made.
     bool AddConnectAttempt(const wchar_t* host, wchar_t* password);
+    // Consume the first attempt even if DirectPlay fails to start it.
     bool ProcessConnectAttempt();
     void Close();
     void CancelEnums();
+    // A pending DirectPlay send also counts as success.
     bool Send(unsigned char* data, unsigned long size);
     void SetGUID(GUID& applicationGUID);
     bool EnumerateHosts();
@@ -243,11 +247,15 @@ public:
     CDPClientProxy();
     virtual ~CDPClientProxy();
 
+    // Send queued messages in blocks. The last block's result becomes the connection state.
     bool SendMsgs();
+    // Queue a copy of the payload for SendMsgs.
     bool Send(void* data, unsigned long size);
     bool Disconnect();
     bool GetConnectionStats(_DPN_CONNECTION_INFO* info);
     double GetLinkSaturation();
+    // Sample the combined local and server byte queues at most once per second.
+    // Link saturation is the three-sample integer mean times 0.0005.
     void UpdateQueueHistory();
     unsigned int GetSendQSize();
     unsigned int GetSendQBytes();
@@ -284,6 +292,7 @@ public:
     void SetSessionName(const wchar_t* name);
     void SetMaxPlayers(int maxPlayers);
     void SetPassword(const wchar_t* password);
+    // Copy the response for later host queries. A null payload clears its size.
     bool SetEnumResponse(void* data, unsigned long size);
 
     bool BeginHosting(unsigned int port);
@@ -295,8 +304,10 @@ public:
     bool GetConnectionStats(_DPN_CONNECTION_INFO* info);
     unsigned int GetSendQSize(CDPClientProxy* proxy);
     unsigned int GetSendQBytes(CDPClientProxy* proxy);
+    // Append one port per host address, including zero on a failed lookup.
     void GetPort(std::vector<unsigned long>& ports);
 
+    // Dispatch queued logins before enforcing their deadlines, then update send histories.
     void DispatchMsgs();
 
     // Decomp-only. The limits on connections that have not logged in yet and the session's
@@ -347,6 +358,7 @@ public:
     virtual ~CGunWrapper();
 
     IGunConnection::ConnectStatus GetStatus();
+    // Acquire the host and browser on connection and retry failed connections after a delay.
     void Update();
     static void Shutdown();
 

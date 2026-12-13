@@ -106,6 +106,7 @@ int WeaponGroups::FindGroupIndex(int id) const
     return -1;
 }
 
+// Replace the group's hardpoint list and send all groups even if no ship is watched.
 // Retail: 0x004f5580
 void WeaponGroups::StoreActive(int id)
 {
@@ -155,6 +156,7 @@ void WeaponGroups::StoreActive(int id)
     SendToServer();
 }
 
+// Resolve hardpoint names against the current ship in equipment traversal order.
 // Retail: 0x004f5790
 int WeaponGroups::GetGroupEquipIDs(int id, unsigned short* outIDs, int maxIDs)
 {
@@ -204,6 +206,8 @@ int WeaponGroups::GetGroupEquipIDs(int id, unsigned short* outIDs, int maxIDs)
     return found;
 }
 
+// Toggle launchers to match the group and retarget newly active guns. A missing group
+// switches all active launchers off.
 // Retail: 0x004f5920
 void WeaponGroups::Activate(int id)
 {
@@ -276,6 +280,7 @@ void WeaponGroups::Activate(int id)
     }
 }
 
+// Send one line per hardpoint and a final blank line. The byte count excludes the terminator.
 // Retail: 0x004f5c20
 void WeaponGroups::SendToServer()
 {
@@ -303,6 +308,8 @@ void WeaponGroups::SendToServer()
                              (int)std::strlen(data));
 }
 
+// Discard the previous groups before reading the bounded text. A partial parse leaves
+// the groups already read in place.
 // Retail: 0x004f5e50
 void WeaponGroups::ReadFromServer(char const* data, int size)
 {
@@ -450,6 +457,7 @@ void WeaponGroups::SetCurrent(int group)
     m_Current = group;
 }
 
+// Send the empty list to the server without changing the current group ID.
 // Retail: 0x004f6190
 void WeaponGroups::Clear()
 {
@@ -478,6 +486,8 @@ void WeaponGroups::AddHardpoint(int id, char const* hardpoint)
     SendToServer();
 }
 
+// Search IDs from zero up to the group count. Sparse higher IDs are skipped, and the
+// list is sent even if no name matched.
 // Retail: 0x004f6380
 void WeaponGroups::RemoveHardpoint(char const* hardpoint)
 {

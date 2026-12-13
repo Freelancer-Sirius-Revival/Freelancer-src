@@ -170,7 +170,7 @@ namespace
                 wcscat(s_CrashReportFiles, L"|");
             const size_t length = wcslen(s_CrashReportFiles);
             MultiByteToWideChar(CP_UTF8, 0, reportPath, -1, s_CrashReportFiles + length,
-                                (int)(0x410 - length));
+                                (int)(_countof(s_CrashReportFiles) - length));
             // Retail's terminator lands 0x104 wchar past the old end, not after the
             // appended text.
             s_CrashReportFiles[length + 0x104] = L'\0';
@@ -354,8 +354,8 @@ namespace
     // Retail: 0x005a5910
     void InstallClientCrashFilter(const wchar_t* appName)
     {
-        wcsncpy(s_CrashAppName, appName, 0x80);
-        s_CrashAppName[0x7f] = L'\0';
+        wcsncpy(s_CrashAppName, appName, _countof(s_CrashAppName));
+        s_CrashAppName[_countof(s_CrashAppName) - 1] = L'\0';
         SetUnhandledExceptionFilter(ClientCrashFilter);
     }
 
@@ -378,7 +378,7 @@ namespace
             wcscat(message, L"\n\n");
             const size_t length = wcslen(message);
             MultiByteToWideChar(CP_ACP, 0, text, -1, message + length,
-                                (int)(0x1000 - length));
+                                (int)(_countof(message) - length));
         }
 
         ShutdownRenderMgr(true);
@@ -428,7 +428,7 @@ namespace
             wcscat(message, L"\n\n");
             const size_t length = wcslen(message);
             MultiByteToWideChar(CP_ACP, 0, text, -1, message + length,
-                                (int)(0x1000 - length));
+                                (int)(_countof(message) - length));
         }
 
         int extraShows = 0;
@@ -461,7 +461,7 @@ namespace
     // EBUEula.dll's "EBUEula" export as RunEulaGate calls it: four arguments, an int result
     // tested for non-zero. EBUEula.dll is the third-party binary shipped in bin\ (not Digital
     // Anvil code, not ported).
-    typedef int(__cdecl* FEBUEulaFn)(const char* regKey, char* eulaFile, char* warrantyFile,
+    typedef int(__cdecl* EBUEulaFn)(const char* regKey, char* eulaFile, char* warrantyFile,
                                      int arg4);
 
     // The failure tail RunEulaGate carries twice (after both LoadLibraryA calls fail, and after
@@ -499,7 +499,7 @@ namespace
                 EulaLoadFailureExit();
         }
 
-        FEBUEulaFn const eulaFn = reinterpret_cast<FEBUEulaFn>(GetProcAddress(eula, "EBUEula"));
+        EBUEulaFn const eulaFn = reinterpret_cast<EBUEulaFn>(GetProcAddress(eula, "EBUEula"));
         if (eulaFn == nullptr)
         {
             FreeLibrary(eula);
@@ -651,6 +651,7 @@ ClientCommandLine::ClientCommandLine()
     Count = 0;
 }
 
+// Argv points into Buffer. An empty token ends the scan, even inside a longer command line.
 // Retail: 0x005b3400
 void ClientCommandLine::Parse(const char* commandLine)
 {
@@ -707,7 +708,7 @@ void ClientCommandLine::Parse(const char* commandLine)
         if (token[0] == '\0')
             return;
         // Words past the sixteenth are ignored.
-        if (Count >= sizeof(Argv) / sizeof(Argv[0]))
+        if (Count >= _countof(Argv))
             return;
         Argv[Count] = token;
         ++Count;
@@ -760,6 +761,7 @@ namespace
     }
 } // namespace
 
+// The console can run independently. Only a log file opened successfully joins the crash report.
 // Retail: 0x005b2800
 void OpenSpewLog()
 {

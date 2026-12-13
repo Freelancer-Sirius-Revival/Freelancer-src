@@ -7,7 +7,6 @@
 // Retail: Common.dll, class BreakAwayIdea.
 
 #include "BreakAwayIdea.h"
-#include "Decomp/BitCast.h"
 #include "Common/AISteer.h"
 #include "AI/Behavior.h"
 #include "Common/Equip.h"
@@ -93,6 +92,8 @@ CBreakAwayIdea::CBreakAwayIdea()
     m_Picker.AlongWatchedHeading = 1;   // CDodgeIdea's picker starts with it clear
 }
 
+// Zone avoidance takes the whole tick. Otherwise draw the sideways frame on schedule
+// even when the current break style ignores it.
 // Retail: 0x062d8a50
 int CBreakAwayIdea::Update(float deltaTime)
 {
@@ -113,20 +114,19 @@ int CBreakAwayIdea::Update(float deltaTime)
         BuildOrientationBasis(frame, m_Handle->SelfTarget.Iface->GetTransform().rotation,
                               probeDir, nullptr);
 
-        // A spread of pi/16.
+        float const SPREAD_ANGLE = PI_FLOAT / 16.0f;
         Matrix spread;
-        BuildRandomSpreadFrame(spread, frame, 0.19634954f, 0.0f);
+        BuildRandomSpreadFrame(spread, frame, SPREAD_ANGLE, 0.0f);
 
         float turnAngle = 0.0f;
         Vector axisThrottle = TurnHelper::GetAngularThrottle(
             m_Handle->SelfTarget.Iface->GetTransform().rotation, spread, &turnAngle);
 
-        // Steer only when more than the spread, pi/16, is left to turn.
         Vector command{ 0.0f, 0.0f, 0.0f };
-        if (turnAngle > 0.19634954f)
+        if (turnAngle > SPREAD_ANGLE)
         {
             Vector const up = manager->GetShipUpDirection();
-            ComputeBankedSteeringFrame(&m_Handle->SelfTarget, up, spread, axisThrottle, 1);
+            ComputeBankedSteeringFrame(&m_Handle->SelfTarget, up, spread, axisThrottle, BANK_VECTOR_WORLD);
             command = axisThrottle;
         }
         // Otherwise the axis throttle is zero, not the unbanked throttle.
@@ -154,20 +154,20 @@ int CBreakAwayIdea::Update(float deltaTime)
                               backward, &worldUp);
         m_BreakFrame = basis;
 
-        int const pick = GenericWeightedPick(m_Picker);
-        switch (pick)
+        double const BREAK_ANGLE = TWO_PI_DOUBLE / 3.0;
+        switch (GenericWeightedPick(m_Picker))
         {
         case DODGE_DIR_LEFT:
-            RotateFrameRowsXZ(m_BreakFrame, 2.0943951023931953); // +2*pi/3
+            RotateFrameRowsXZ(m_BreakFrame, BREAK_ANGLE);
             break;
         case DODGE_DIR_RIGHT:
-            RotateFrameRowsXZ(m_BreakFrame, -2.0943951023931953); // -2*pi/3
+            RotateFrameRowsXZ(m_BreakFrame, -BREAK_ANGLE);
             break;
         case DODGE_DIR_UP:
-            RotateFrameRowsYZ(m_BreakFrame, 2.0943951023931953);
+            RotateFrameRowsYZ(m_BreakFrame, BREAK_ANGLE);
             break;
         case DODGE_DIR_DOWN:
-            RotateFrameRowsYZ(m_BreakFrame, -2.0943951023931953);
+            RotateFrameRowsYZ(m_BreakFrame, -BREAK_ANGLE);
             break;
         default:
             break;
@@ -188,9 +188,9 @@ int CBreakAwayIdea::Update(float deltaTime)
             return IDEA_RESULT_RUNNING;
         }
 
-        int const clearance = EvaluateBreakAwayClearance();
+        int const reverseStatus = EvaluateBreakAwayClearance();
 
-        if (clearance == 0)
+        if (reverseStatus == REVERSE_IN_PROGRESS)
         {
             // Unrounded sum compared; not greater (or NaN) keeps waiting.
             double const waited = (double)deltaTime + m_ReverseHoldElapsed;
@@ -202,13 +202,13 @@ int CBreakAwayIdea::Update(float deltaTime)
             m_ReverseHoldElapsed = 0.0f;
             return IDEA_RESULT_DONE;
         }
-        if (clearance == 1)
+        if (reverseStatus == REVERSE_CLEAR)
         {
             m_AttemptReverseElapsed = 0.0f;
             m_ReverseHoldElapsed = 0.0f;
             return IDEA_RESULT_DONE;
         }
-        if (clearance != 2)
+        if (reverseStatus != REVERSE_NOT_READY)
         {
             return IDEA_RESULT_RUNNING;
         }
@@ -274,9 +274,9 @@ int CBreakAwayIdea::Update(float deltaTime)
                                      0.0f, 1.0f, true);
             command = limited;
 
-            // Mode 0 here; the avoid path passes 1.
             Vector const up = manager->GetShipUpDirection();
-            ComputeBankedSteeringFrame(&m_Handle->SelfTarget, up, m_BreakFrame, command, 0);
+            ComputeBankedSteeringFrame(&m_Handle->SelfTarget, up, m_BreakFrame, command,
+                                       BANK_VECTOR_LOCAL);
 
             m_Handle->Thrust.SetAxisThrottle(command);
             return IDEA_RESULT_RUNNING;
@@ -343,15 +343,14 @@ int CBreakAwayIdea::Update(float deltaTime)
     return IDEA_RESULT_DONE;
 }
 
-// Returns 2 when nothing is watched or the ship is not (yet) placed to reverse, 1 when it is
-// clear and the break-away ends, 0 while it reverses.
+// Once reverse thrust starts, skip the initial range and heading checks until clear.
 // Retail: 0x062d9220
 int CBreakAwayIdea::EvaluateBreakAwayClearance()
 {
     IObjRW* const watched = WatchedObject(m_Picker.Watcher);
     if (watched == nullptr)
     {
-        return 2;
+        return REVERSE_NOT_READY;
     }
 
     // Only tested while m_Reversing is clear. The cosine -0.9999f: the watched object is
@@ -361,10 +360,10 @@ int CBreakAwayIdea::EvaluateBreakAwayClearance()
     {
         nearlyAstern = IsPointOutsideHeadingCone(ObjInspectOf(watched)->GetPosition(),
                                                   ObjInspectOf(m_Object),
-                                                  BitCast<float>(0xbf7ff972));
+                                                  -0.9999f);
 
-        Vector const sync{ nearlyAstern ? 1.0f : 0.0f, 0.0f, 0.0f };
-        m_Handle->Thrust.SetNudgeDirection(sync);   // m_Handle is not tested
+        Vector const nudge{ nearlyAstern ? 1.0f : 0.0f, 0.0f, 0.0f };
+        m_Handle->Thrust.SetNudgeDirection(nudge);   // m_Handle is not tested
     }
 
     // Always runs, m_Reversing or not.
@@ -380,17 +379,17 @@ int CBreakAwayIdea::EvaluateBreakAwayClearance()
         if (!(clearance < m_ReverseDistance))
         {
             m_Reversing = 0;
-            return 2;
+            return REVERSE_NOT_READY;
         }
 
         // The cosine -0.707f, a cone of about 135 degrees; not quite -sqrt(2)/2.
         bool const astern = IsPointOutsideHeadingCone(ObjInspectOf(watched)->GetPosition(),
                                                        ObjInspectOf(m_Object),
-                                                       BitCast<float>(0xbf34fdf4));
+                                                       -0.707f);
         if (!astern || nearlyAstern)
         {
             m_Reversing = 0;
-            return 2;
+            return REVERSE_NOT_READY;
         }
     }
     // Once m_Reversing is set, the clearance is computed and not used.
@@ -402,27 +401,28 @@ int CBreakAwayIdea::EvaluateBreakAwayClearance()
     IObjRW* const target = WatchedObject(m_Picker.Watcher);
     if (target == nullptr)
     {
-        return 0;
+        return REVERSE_IN_PROGRESS;
     }
 
     // A cosine threshold of 0: the ship is past the target's beam.
     if (!IsAlignedAndOutsideHeadingCone(&m_Handle->SelfTarget, target, 0.0f))
     {
-        return 0;
+        return REVERSE_IN_PROGRESS;
     }
 
     m_Reversing = 0;
-    return 1;
+    return REVERSE_CLEAR;
 }
 
 // BaseWatcher::Set skips the store when the object is already watched.
 // Retail: 0x062d9450
-void CBreakAwayIdea::SetWatchObject(IObjRW const* object2)
+void CBreakAwayIdea::SetWatchObject(IObjRW const* object)
 {
-    m_Picker.Watcher.Set(object2);
+    m_Picker.Watcher.Set(object);
     m_Picker.AlongWatchedHeading = 0;
 }
 
+// Restart the direction and afterburner timers. Leave the player's thrusters alone.
 // Retail: 0x062d93e0
 void CBreakAwayIdea::Commit()
 {

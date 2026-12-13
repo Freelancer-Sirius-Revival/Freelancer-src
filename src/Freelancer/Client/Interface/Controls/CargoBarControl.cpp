@@ -66,7 +66,7 @@ void ToolTipHoverSetCaption(ToolTipHoverInfo* info, wchar_t const* text)
     info->CaptionW[length] = L'\0';
 }
 
-// The record's destructor: the Text string, then the caption buffer. Runs as ~ToolTipHoverInfo, so the stack records below need no teardown call.
+// ~ToolTipHoverInfo releases the text before the caption buffer.
 // Retail: 0x00444ee0
 void ToolTipHoverInfo::Destroy()
 {
@@ -161,6 +161,7 @@ void CCargoBarControl::GetAttachPosition(Vector* outPosition)
     *outPosition = {0.0f, 0.0f, 0.0f};
 }
 
+// Read the bar settings from the INI file and capture the parent hardpoint transform once.
 // Retail: 0x0055eb40
 bool CCargoBarControl::Create(CWin3D* newParent, void* data)
 {
@@ -227,13 +228,13 @@ bool CCargoBarControl::Create(CWin3D* newParent, void* data)
         if (ini->IsValue("color"))
         {
             // Components 2, 1, 0 are read first, then 3.
-            double const v2 = ini->GetValueFloat(2);
-            double const v1 = ini->GetValueFloat(1);
-            double const v0 = ini->GetValueFloat(0);
+            double const blue = ini->GetValueFloat(2);
+            double const green = ini->GetValueFloat(1);
+            double const red = ini->GetValueFloat(0);
             unsigned char rgba[4];
-            rgba[0] = (unsigned char)(int)v0;
-            rgba[1] = (unsigned char)(int)v1;
-            rgba[2] = (unsigned char)(int)v2;
+            rgba[0] = (unsigned char)(int)red;
+            rgba[1] = (unsigned char)(int)green;
+            rgba[2] = (unsigned char)(int)blue;
             rgba[3] = (unsigned char)(int)ini->GetValueFloat(3);
             memcpy(m_Color, rgba, sizeof(m_Color));
             continue;
@@ -241,19 +242,21 @@ bool CCargoBarControl::Create(CWin3D* newParent, void* data)
         if (!ini->IsValue("color_highlight"))
             continue;
 
-        double const v2 = ini->GetValueFloat(2);
-        double const v1 = ini->GetValueFloat(1);
-        double const v0 = ini->GetValueFloat(0);
+        double const blue = ini->GetValueFloat(2);
+        double const green = ini->GetValueFloat(1);
+        double const red = ini->GetValueFloat(0);
         unsigned char rgba[4];
-        rgba[0] = (unsigned char)(int)v0;
-        rgba[1] = (unsigned char)(int)v1;
-        rgba[2] = (unsigned char)(int)v2;
+        rgba[0] = (unsigned char)(int)red;
+        rgba[1] = (unsigned char)(int)green;
+        rgba[2] = (unsigned char)(int)blue;
         rgba[3] = (unsigned char)(int)ini->GetValueFloat(3);
         memcpy(m_HighlightColor, rgba, sizeof(m_HighlightColor));
     }
     return result;
 }
 
+// Set up a bar created directly by its parent. Both packed colours hold RGBA bytes in memory
+// order.
 // Retail: 0x0055ee80
 void CCargoBarControl::Init(char const* meshPath, Vector const* newOffset, char const* hardpoint,
                            Vector const* newHalfExtents, unsigned char newHorizontal,
@@ -282,6 +285,7 @@ void CCargoBarControl::Init(char const* meshPath, Vector const* newOffset, char 
     memcpy(m_HighlightColor, &newHighlightColor, sizeof(m_HighlightColor));
 }
 
+// Fill from the left or bottom. Both highlighted segments count towards the used capacity.
 // Retail: 0x0055ef60
 void CCargoBarControl::Draw()
 {
@@ -307,65 +311,65 @@ void CCargoBarControl::Draw()
     // Nothing but the border when m_Capacity == 0.
     if (m_Capacity != 0.0f)
     {
-        float const width2 = HalfExtents.x + HalfExtents.x;
-        float const height2 = HalfExtents.y + HalfExtents.y;
+        float const width = HalfExtents.x + HalfExtents.x;
+        float const height = HalfExtents.y + HalfExtents.y;
 
         if (m_Horizontal != 0)
         {
-            if (width2 != 0.0f)
+            if (width != 0.0f)
             {
                 // The head segment from the left edge.
                 float headLength = 0.0f;
                 if (m_HeadSegment != 0.0f)
                 {
-                    headLength = m_HeadSegment / m_Capacity * width2;
+                    headLength = m_HeadSegment / m_Capacity * width;
                     Win3DColor4Ub(segment[0], segment[1], segment[2], 0xff);
-                    DrawBarQuad(-HalfExtents.x, -HalfExtents.y, headLength, height2);
+                    DrawBarQuad(-HalfExtents.x, -HalfExtents.y, headLength, height);
                 }
 
                 // The tail segment ends at m_Used. Unlike the head, it scales through a double
                 // reciprocal, as in the original.
                 double const inverse = 1.0 / m_Capacity;
-                float const usedLength = (float)(inverse * m_Used * width2);
+                float const usedLength = (float)(inverse * m_Used * width);
                 float tailLength = 0.0f;
                 if (m_TailSegment != 0.0f)
                 {
-                    tailLength = (float)(inverse * m_TailSegment * width2);
+                    tailLength = (float)(inverse * m_TailSegment * width);
                     Win3DColor4Ub(segment[0], segment[1], segment[2], 0xff);
                     float const tailStart = usedLength - HalfExtents.x - tailLength;
-                    DrawBarQuad(tailStart, -HalfExtents.y, tailLength, height2);
+                    DrawBarQuad(tailStart, -HalfExtents.y, tailLength, height);
                 }
 
                 float const fillLength = usedLength - headLength - tailLength;
                 Win3DColor4Ub(m_Color[0], m_Color[1], m_Color[2], m_Color[3]);
-                DrawBarQuad(headLength - HalfExtents.x, -HalfExtents.y, fillLength, height2);
+                DrawBarQuad(headLength - HalfExtents.x, -HalfExtents.y, fillLength, height);
             }
         }
-        else if (height2 != 0.0f)
+        else if (height != 0.0f)
         {
             // The same bottom-up along y, full width across.
             float headLength = 0.0f;
             if (m_HeadSegment != 0.0f)
             {
-                headLength = m_HeadSegment / m_Capacity * height2;
+                headLength = m_HeadSegment / m_Capacity * height;
                 Win3DColor4Ub(segment[0], segment[1], segment[2], 0xff);
-                DrawBarQuad(-HalfExtents.x, -HalfExtents.y, width2, headLength);
+                DrawBarQuad(-HalfExtents.x, -HalfExtents.y, width, headLength);
             }
 
             double const inverse = 1.0 / m_Capacity;
-            float const usedLength = (float)(inverse * m_Used * height2);
+            float const usedLength = (float)(inverse * m_Used * height);
             float tailLength = 0.0f;
             if (m_TailSegment != 0.0f)
             {
-                tailLength = (float)(inverse * m_TailSegment * height2);
+                tailLength = (float)(inverse * m_TailSegment * height);
                 Win3DColor4Ub(segment[0], segment[1], segment[2], 0xff);
                 float const tailStart = usedLength - HalfExtents.y - tailLength;
-                DrawBarQuad(-HalfExtents.x, tailStart, width2, tailLength);
+                DrawBarQuad(-HalfExtents.x, tailStart, width, tailLength);
             }
 
             float const fillLength = usedLength - headLength - tailLength;
             Win3DColor4Ub(m_Color[0], m_Color[1], m_Color[2], m_Color[3]);
-            DrawBarQuad(-HalfExtents.x, headLength - HalfExtents.y, width2, fillLength);
+            DrawBarQuad(-HalfExtents.x, headLength - HalfExtents.y, width, fillLength);
         }
     }
 
@@ -408,6 +412,7 @@ void CCargoBarControl::SetOrientation(Matrix const* newOrientation)
     CWinControl::SetOrientation(&copy);
 }
 
+// Feed the tooltip while hovered. A tooltip2 prefix takes precedence over a plain tooltip ID.
 // Retail: 0x0055f660
 void CCargoBarControl::Update()
 {
@@ -497,10 +502,10 @@ bool CCargoBarControl::HitTest(Vector const* ray)
     return Win3DRayHitsAABBHalfExtents(&HalfExtents, &xform, ray);
 }
 
+// Handle properties locally. Disabling the bar suppresses drawing without deactivating it.
 // Retail: 0x0055fb00
 intptr_t CCargoBarControl::SetProperty(int msg, uintptr_t a, uintptr_t b)
 {
-    // Every case returns 0; nothing is forwarded to CWinControl.
     switch (msg)
     {
     case WIN_PROP_HIDE:

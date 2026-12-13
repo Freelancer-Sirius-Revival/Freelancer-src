@@ -45,7 +45,7 @@ namespace
     std::vector<PlayerToughPt> s_PlayerToughnessScale;
 
     // The highest rank a ptough_graph_pt line gives.
-    int s_RankMaxLevel = 0x28;
+    int s_RankMaxLevel = 40;
     // RecalculateRank sets the player's rank and the money to the next rank from the worth.
     bool s_RankFromWorth = true;
 
@@ -123,6 +123,8 @@ void ContentPlayerStats::LoadValue(INIReader* reader)
     }
 }
 
+// Keep worth thresholds in nondecreasing unsigned order. Multiplayer extends
+// the table by one eighth of the previous threshold at each step.
 // Retail: 0x06f49c50
 void LoadPlayerToughnessScale(INIReader* reader)
 {
@@ -182,6 +184,8 @@ void LoadPlayerToughnessScale(INIReader* reader)
     }
 }
 
+// Reputation rank follows the worth table. After the story, update the money
+// needed for the next player rank and allow promotions only.
 // Retail: 0x06f49440
 void CContentPlayerState::RecalculateRank()
 {
@@ -231,12 +235,12 @@ void CContentPlayerState::RecalculateRank()
 
     int playerRank = 0;
     pub::Player::GetRank(m_PlayerID, playerRank);
-    unsigned int playerRankU = (unsigned int)playerRank;
+    unsigned int currentRank = (unsigned int)playerRank;
 
     int moneyNeeded = 0x7fffffff;
-    if (tableRank < playerRankU)
+    if (tableRank < currentRank)
     {
-        unsigned int wantedRank = playerRankU + 1;
+        unsigned int wantedRank = currentRank + 1;
         PlayerToughPt const* found = nullptr;
         for (PlayerToughPt const* entry = begin; entry != end; ++entry)
         {
@@ -269,10 +273,12 @@ void CContentPlayerState::RecalculateRank()
     }
 
     pub::Player::SetMoneyNeededToNextRank(m_PlayerID, moneyNeeded);
-    if (tableRank > playerRankU)
+    if (tableRank > currentRank)
         pub::Player::SetRank(m_PlayerID, (int)tableRank);
 }
 
+// Restore player records and restart saved random missions. Return the reader
+// to its original position for the other loaders.
 // Retail: 0x06f483d0
 void CContentPlayerState::Load(INIReader* reader)
 {
@@ -379,6 +385,7 @@ void CContentPlayerState::Load(INIReader* reader)
     reader->SetState(savedState);
 }
 
+// Only the low byte of advanceRank requests a rank increase at a chapter boundary.
 // Retail: 0x06f47a30
 void CContentPlayerState::SetMissionNumber(unsigned int missionNumber, unsigned int advanceRank)
 {
@@ -415,5 +422,5 @@ void CContentPlayerState::SetMissionNumber(unsigned int missionNumber, unsigned 
         }
     }
 
-    this->m_MissionNumber = missionNumber;
+    m_MissionNumber = missionNumber;
 }

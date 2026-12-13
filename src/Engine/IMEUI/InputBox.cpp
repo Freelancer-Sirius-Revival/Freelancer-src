@@ -34,6 +34,7 @@ CInputBox::CInputBox()
     SetInputBufferSize(32);
 }
 
+// Both copy operations share the buffer pointer even though each destructor deletes it.
 CInputBox::CInputBox(const CInputBox& other)
     : m_Caret(other.m_Caret)
 {
@@ -61,7 +62,8 @@ CInputBox& CInputBox::operator=(const CInputBox& other)
     m_Bounding = other.m_Bounding;
     m_CaretPosX = other.m_CaretPosX;
     m_CaretPosY = other.m_CaretPosY;
-    for (unsigned index = 0; index < 32; ++index) m_Title[index] = other.m_Title[index];
+    for (unsigned index = 0; index < sizeof(m_Title) / sizeof(m_Title[0]); ++index)
+        m_Title[index] = other.m_Title[index];
     m_MarginX = other.m_MarginX;
     m_MarginY = other.m_MarginY;
     m_HasFocus = other.m_HasFocus;
@@ -198,6 +200,7 @@ void CInputBox::SetMargins(DWORD marginX, DWORD marginY)
     m_MarginY = marginY;
 }
 
+// The size excludes the terminator. The original clamps the caret to the old capacity.
 void CInputBox::SetInputBufferSize(DWORD size)
 {
     if (size == m_BufferSize) return;
@@ -223,6 +226,7 @@ bool CInputBox::HandleWideChar(unsigned short character)
     return accepted;
 }
 
+// A pending lead byte survives a change of input box.
 bool CInputBox::HandleMultiByteChar(char character)
 {
     wchar_t wideCharacter;
@@ -249,6 +253,7 @@ bool CInputBox::HandleMultiByteChar(char character)
     return HandleWideChar((unsigned short)wideCharacter);
 }
 
+// Overwrite mode truncates the text at the caret before adding the character.
 void CInputBox::AddChar(unsigned short character)
 {
     if (!m_InsertMode) DeleteChar();
@@ -270,6 +275,7 @@ void CInputBox::AddChar(unsigned short character)
     UpdatedText(m_Buffer);
 }
 
+// Writing the terminator here discards the entire suffix.
 bool CInputBox::DeleteChar()
 {
     if ((int)m_CaretPos < 0)
@@ -313,6 +319,7 @@ bool CInputBox::MoveCaretTail()
     return MoveCaret(true, true);
 }
 
+// Space is counted from the caret even when text follows it.
 // Retail: 0x06711b20
 int CInputBox::GetFreeInputBufferSize() const
 {

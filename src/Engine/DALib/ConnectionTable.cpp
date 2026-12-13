@@ -10,7 +10,7 @@
 // Constants and helpers local to this file.
 namespace
 {
-    // Connections closed by the login time count toward a block for this long.
+    // Login timeouts count toward a block for this many milliseconds.
     const unsigned long TIMEOUT_WINDOW = 60000;
     const unsigned long LOG_SECOND = 1000;
 
@@ -350,8 +350,7 @@ void CConnectionTable::TakeEvents(std::vector<CEvent>& events)
     m_Events.clear();
 }
 
-// A connection of the address was closed by the login time. Reaching m_BlockAfterTimeouts
-// within the window blocks the address; the connections of a blocked address are not counted.
+// Count login timeouts within the last minute. Skip addresses already blocked.
 void CConnectionTable::CountTimeout(const std::string& address, unsigned long now)
 {
     if (m_Settings.m_BlockAfterTimeouts <= 0)
@@ -372,6 +371,7 @@ void CConnectionTable::CountTimeout(const std::string& address, unsigned long no
     record.m_Timeouts.clear();
 }
 
+// Expire the block and queue its notification on the first check after the deadline.
 bool CConnectionTable::CheckBlock(AddressMap::iterator address, unsigned long now)
 {
     CAddress& record = address->second;

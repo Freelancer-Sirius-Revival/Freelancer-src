@@ -60,8 +60,7 @@ public:
     // byte to 8. Decomp-only: the original ANDs State with 0xffffc008 (keeping
     // the allocation's upper bits) and leaves Prev/Next uninitialized until the
     // unit is first pushed onto a manager list; here they start at zero. Only
-    // the low byte of State and the pushed links are ever read, so this is not
-    // observable.
+    // bits 0 through 13 of State and the pushed links are used.
     IVP_Simulation_Unit();
 
     // Called from IVP_Core::~IVP_Core when the core's sim unit (OwningSimUnit)
@@ -79,7 +78,7 @@ public:
     void register_core_with_controller(IVP_Controller* Controller, IVP_Core* Core);
 
     // Insertion sort of ControllerBuckets by each controller's
-    // get_controller_priority() (signed compare).
+    // get_controller_priority() (signed, ascending). Dispatch runs in reverse.
     void sort_controller_buckets_by_priority();
 
     // Swaps ControllerBuckets.elems[i] and [j].
@@ -138,7 +137,7 @@ public:
     // Union-find connectivity check. Clears every core's
     // MergedCoreWhichReplacedIt, unions the cores each bucket's controller
     // connects (get_associated_controlled_cores), and returns the first
-    // core whose master differs from the first core's, or null when the unit is
+    // master different from the first core's, or null when the unit is
     // one connected group.
     IVP_Core* find_disconnected_core();
 

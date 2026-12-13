@@ -57,8 +57,7 @@ void SnapClientAudioFade(float value);
 // Target + seconds; negative seconds fall back to the ducking down_time, and a zero-length
 // fade stores a rate of 1000000.0f.
 void SetClientAudioFade(float target, float seconds);
-// Advance by deltaSeconds; returns true when the value changed (the caller then re-applies
-// the volume of every Gf script sound).
+// A change or a snap makes the caller reapply the volume of every Gf script sound.
 bool TickClientAudioFade(float deltaSeconds);
 // The Gf script sequence's direct writes of target and rate: its setup and stop store a fixed
 // rate instead of SetClientAudioFade's seconds.

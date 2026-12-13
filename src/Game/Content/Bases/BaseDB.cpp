@@ -421,6 +421,7 @@ BaseFaction* CContentBase::FindFaction(unsigned int group)
     return nullptr;
 }
 
+// Load factions for every known base now. The rooms and NPCs load on demand.
 // Retail: 0x06eab790
 void __cdecl BuildContentBases()
 {
@@ -453,6 +454,7 @@ void __cdecl BuildContentBases()
     }
 }
 
+// Rebuild from the game data. Saved base nicknames are looked up and discarded.
 // Retail: 0x06eabf40
 void __cdecl LoadDynBaseInfo(INIReader* reader)
 {
@@ -634,6 +636,8 @@ void CContentBase::GetCommoditiesInDemand(std::vector<BaseCommodity>* out) const
     }
 }
 
+// Skip reserved placements and reuse roles held by this player. Only new characters
+// receive a fresh offer and script.
 // Retail: 0x06eaa3e0
 void CContentBase::OnPlayerEnter(unsigned int playerID)
 {

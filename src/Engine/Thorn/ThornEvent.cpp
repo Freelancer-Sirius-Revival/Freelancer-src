@@ -47,6 +47,8 @@ namespace
     }
 } // namespace
 
+// An empty string discards the buffer and returns false. GetPublishedData still
+// supplies a shared empty string in that case.
 bool ThornConnectString::Assign(const char* source)
 {
     const size_t sourceLength = std::strlen(source);
@@ -181,7 +183,7 @@ void CThornEvent::ApplyFloorHeightDesc(const void* descIn)
     // is reread.
     m_Desc.Type = THORN_TYPE_FLOOR_HEIGHT_ANIM;
     m_TargetPart = nullptr;
-    m_TargetType = 0;
+    m_TargetType = THORN_TARGET_ROOT;
     const ThornFloorEventDesc* const in = static_cast<const ThornFloorEventDesc*>(descIn);
     if (in->Type == THORN_TYPE_FLOOR_HEIGHT_ANIM)
     {
@@ -212,6 +214,8 @@ void CThornEvent::ReleaseFloorOwnedState()
     m_FloorTargetPartStorage.Reset();
 }
 
+// Bind the shared fields to their storage once. Applying a descriptor can later
+// change its Type without moving those fields.
 CThornEvent::CThornEvent(int descriptorStorageType)
     : m_ParentCsys(nullptr), m_OwnsParentCsys(0), m_SceneUpAxis(nullptr), m_SceneFrontAxis(nullptr), m_StartTimeMs(0), m_UniqueID((int)s_NextEventID++), m_Type(0), m_PrimaryIndex(-1), m_SecondaryIndex(-1),
       m_EndTimeMs(-1), m_Unused20(0), m_FloorEventOwner(descriptorStorageType == THORN_TYPE_FLOOR_HEIGHT_ANIM), m_NativeEventType(descriptorStorageType), m_UserEventDesc{}, m_FogDesc{}, m_PsysPropDesc{}, m_AudioPropDesc{}, m_LightDesc{}, m_ReverbDesc{}, m_CameraDesc{}, m_MonitorCameraDesc{}, m_FloorDesc{}, m_PathDesc{},
@@ -254,7 +258,9 @@ CThornEvent::CThornEvent(int descriptorStorageType)
       m_TransScale(1.0f), m_MotionStartTime(0.0f), Field_0x40(0), Field_0x50(0), m_SubSceneStartTime(0.0f), m_Hardpoint(nullptr),
       m_ParentHardpoint(nullptr), m_EndEffector(nullptr), m_LegacyTargetPart(nullptr),
       m_TargetPart(descriptorStorageType == THORN_TYPE_FLOOR_HEIGHT_ANIM ? m_FloorDesc.TargetPart : m_LegacyTargetPart),
-      m_LegacyTargetType(0), m_TargetType(descriptorStorageType == THORN_TYPE_FLOOR_HEIGHT_ANIM ? m_FloorDesc.TargetType : m_LegacyTargetType),
+      m_LegacyTargetType(THORN_TARGET_ROOT),
+      m_TargetType(descriptorStorageType == THORN_TYPE_FLOOR_HEIGHT_ANIM
+          ? m_FloorDesc.TargetType : m_LegacyTargetType),
       m_LookAtUpAxis(m_PathDesc.LookAtUpAxis), m_LookAtFrontAxis(m_PathDesc.LookAtFrontAxis),
       m_PointAtFlag(0), m_MoveTo(0), m_IkID(0),
       m_CountToRoot(0),
@@ -448,6 +454,8 @@ void CThornEvent::DestroyNative(CThornEvent*& event)
     event = nullptr;
 }
 
+// The original event classes differ in which strings and curve references they
+// release. The construction type and active string owners select that cleanup.
 CThornEvent::~CThornEvent() noexcept(false)
 {
     struct CommonCleanupStage
@@ -584,10 +592,10 @@ void CThornEvent::ApplyDesc(const void* descIn)
     FinalizeDesc();
 }
 
+// Snapshot the common words before the old curve's Release can change the input.
 // Retail: 0x06f438c0
 void CThornEvent::ApplyCommonDesc(const void* descIn)
 {
-    // The original snapshots the common record before any callback.
     ThornEventDesc incoming;
     std::memcpy(&incoming, descIn, sizeof(incoming));
     m_Desc.Type = incoming.Type;
@@ -721,7 +729,7 @@ void CThornEvent::ApplyAttachDesc(const void* descIn)
     else
     {
         std::memset(&m_PathOffset, 0, sizeof(m_PathOffset));
-        m_TargetType = 0;
+        m_TargetType = THORN_TARGET_ROOT;
         m_LookAtUpAxis = THORN_AXIS_Y;
         m_LookAtFrontAxis = THORN_AXIS_NEG_Z;
     }
@@ -851,7 +859,7 @@ void CThornEvent::ApplySpatialPropAnimDesc(const void* descIn)
     m_SpatialMask = 0;
     AdoptSpatialStringStorage();
     m_TargetPart = nullptr; // Clears the pointer, not the owner.
-    m_TargetType = 0;
+    m_TargetType = THORN_TARGET_ROOT;
     const ThornSpatialEventDesc* const in = static_cast<const ThornSpatialEventDesc*>(descIn);
     if (in->Type != THORN_TYPE_SPATIAL_PROP_ANIM)
     {
@@ -869,7 +877,7 @@ void CThornEvent::ApplySpatialPropAnimDesc(const void* descIn)
     else
     {
         // Converts the descriptor's matrix, read after the engine is acquired,
-        // not the TargetOrient copy.
+        // not the m_TargetOrient copy.
         SpatialMatrixToQuaternion(MathEngineCached(g_SceneEventMathEngine), m_TargetQuat,
             &in->Orient);
     }
@@ -1112,8 +1120,8 @@ namespace
     }
 } // namespace
 
-template <typename FDescriptorType>
-void CThornEvent::ApplyIkPayload(const FDescriptorType* descriptor)
+template <typename DescriptorType>
+void CThornEvent::ApplyIkPayload(const DescriptorType* descriptor)
 {
     m_Desc.Type = THORN_TYPE_START_IK;
     m_IkStorageActive = true;
@@ -1150,7 +1158,7 @@ void CThornEvent::ApplyIkPayload(const FDescriptorType* descriptor)
         m_PointAtFlag = 0;
         m_MoveTo = 0;
         m_TransitionDuration = 1.0f;
-        m_TargetType = 0;
+        m_TargetType = THORN_TARGET_ROOT;
     }
     FinalizeDesc();
 }
@@ -1158,8 +1166,7 @@ void CThornEvent::ApplyIkPayload(const FDescriptorType* descriptor)
 // Retail: 0x06f43f40
 void CThornEvent::ApplyStartIkDesc(const void* descIn)
 {
-    // ThornStartIkDesc has Key before CountToRoot; ThornIkEventDesc (the Lua
-    // parser's) has none. The payload is read after the common callback.
+    // Read the payload after the common callback. PackIkDesc supplies the event's own key.
     const ThornStartIkDesc* descriptor = static_cast<const ThornStartIkDesc*>(descIn);
     ApplyCommonDesc(descriptor);
     ApplyIkPayload(descriptor);
@@ -1223,6 +1230,8 @@ void CThornEvent::PublishFloorTargetPart(const char* name)
     m_TargetPart = m_FloorTargetPartStorage.GetPublishedData();
 }
 
+// The caller borrows event storage. Some types return their live descriptor.
+// Others refresh a packed copy on each call.
 // Retail: 0x06f4a470
 void* CThornEvent::GetDesc()
 {

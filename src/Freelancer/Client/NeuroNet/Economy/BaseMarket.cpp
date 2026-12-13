@@ -51,6 +51,7 @@ namespace
     DecompExtended::Registration s_MarketKeysRegistration(MARKET_KEYS);
 } // namespace
 
+// Draw a price scale for every good in list order, including goods the base never stocks.
 // Retail: 0x00437de0
 void ClientMarketFill(ClientMarket* market, float priceVariance, BaseData const* base)
 {
@@ -104,6 +105,7 @@ void ClientMarketFill(ClientMarket* market, float priceVariance, BaseData const*
     }
 }
 
+// Append pointers into the market in good ID order. Existing entries in out do not count.
 // Retail: 0x00437f70
 int ClientMarketCollectCategory(ClientMarket const* market,
                                 std::list<ClientMarketGood const*>* out, unsigned category)
@@ -133,7 +135,7 @@ float ClientMarketGetPrice(ClientMarket const* market, unsigned goodID)
     if (it == market->end())
         return 0.0f;
 
-    // The product is truncated (ftol) before the clamps.
+    // Truncate to whole credits before applying the price limits.
     ClientMarketGood const& entry = it->second;
     int const truncated =
         (int)((double)entry.Info.Price * (double)entry.PriceScale);

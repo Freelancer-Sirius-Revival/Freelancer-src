@@ -103,7 +103,7 @@ CPhysicalSystem::CPhysicalSystem(unsigned inSystemID)
     , SystemID(inSystemID)
     , Environment(nullptr)
     , RefCount(0)
-    , m_StepCount(0)
+    , StepCount(0)
 {
 }
 
@@ -136,7 +136,8 @@ void CPhysicalSystem::event_object_frozen(IVP_Environment_Object_Notify_Event* e
     MovingObjects.erase(object);
 }
 
-// On the IVP_Listener_Collision sub-object.
+// After the minimum interval, record contacts between game objects and disable any
+// projectile involved, even when the other body has no game object.
 // Retail: 0x0628c410
 void CPhysicalSystem::event_pre_collision(IVP_Event_Collision* event)
 {
@@ -248,10 +249,10 @@ namespace
     }
 } // namespace
 
+// The first reference creates the environment and registers this system as a listener.
 // Retail: 0x0628c900
 void CPhysicalSystem::AddRef()
 {
-    // The environment is built only on 0 -> 1.
     int const previousRefCount = RefCount;
     RefCount = previousRefCount + 1;
     if (previousRefCount != 0)
@@ -311,6 +312,8 @@ void CPhysicalSystem::Release()
     }
 }
 
+// Clear last tick's contacts and sync moving objects even when multiplayer time is still
+// accumulating. All multiplayer systems share the accumulator.
 // Retail: 0x0628ca80
 void CPhysicalSystem::Update(float dt)
 {
@@ -359,7 +362,7 @@ void CPhysicalSystem::Update(float dt)
 void CPhysicalSystem::SimulateStep(float dt)
 {
     Environment->simulate_dtime(dt);
-    ++m_StepCount;
+    ++StepCount;
 }
 
 // The beam's ray through this system's environment: the nearest hit whose object
@@ -393,16 +396,16 @@ void CPhysicalSystem::GenerateCollisions(CBeam* beam, Vector const& direction, f
 
     // The direction is used as given (not normalised here). Retail leaves both fourth floats
     // as stack garbage; the decomp stores 0.
-    IVP_Ray_Solver_Template vpRaySolverTemplate;
-    vpRaySolverTemplate.ray_start_point.set(start.x, start.y, start.z);
-    vpRaySolverTemplate.ray_start_point.hesse = 0.0f;
-    vpRaySolverTemplate.ray_normized_direction.set(direction.x, direction.y, direction.z);
-    vpRaySolverTemplate.ray_normized_direction.hesse = 0.0f;
-    vpRaySolverTemplate.ray_length = length;
-    vpRaySolverTemplate.ray_flags = 0;
+    IVP_Ray_Solver_Template rayTemplate;
+    rayTemplate.ray_start_point.set(start.x, start.y, start.z);
+    rayTemplate.ray_start_point.hesse = 0.0f;
+    rayTemplate.ray_normized_direction.set(direction.x, direction.y, direction.z);
+    rayTemplate.ray_normized_direction.hesse = 0.0f;
+    rayTemplate.ray_length = length;
+    rayTemplate.ray_flags = 0;
 
     // Against everything in the simulation.
-    IVP_Ray_Solver_Min_Hash solver(&vpRaySolverTemplate);
+    IVP_Ray_Solver_Min_Hash solver(&rayTemplate);
     solver.check_ray_against_all_objects_in_sim(Environment);
 
     if (solver.min_hash.counter <= 0)
@@ -441,9 +444,9 @@ void CPhysicalSystem::GenerateCollisions(CBeam* beam, Vector const& direction, f
 
         // The hit point start + direction * distance becomes the beam's position.
         Vector step;
-        step.x = (float)((double)distance * vpRaySolverTemplate.ray_normized_direction.x);
-        step.y = (float)((double)distance * vpRaySolverTemplate.ray_normized_direction.y);
-        step.z = (float)((double)distance * vpRaySolverTemplate.ray_normized_direction.z);
+        step.x = (float)((double)distance * rayTemplate.ray_normized_direction.x);
+        step.y = (float)((double)distance * rayTemplate.ray_normized_direction.y);
+        step.z = (float)((double)distance * rayTemplate.ray_normized_direction.z);
         Vector hitPoint;
         hitPoint.x = (float)((double)start.x + step.x);
         hitPoint.y = (float)((double)start.y + step.y);
@@ -494,8 +497,10 @@ namespace CmnPhySys
     }
 }
 
+// Link the new body and the game object in both directions.
 // Retail: 0x0628c7b0
-void CPhysicalSystem::CreatePolygonBody(CObject* object, IVP_RealObjectConstructionTemplate* vpRealObjectConstructionTemplate)
+void CPhysicalSystem::CreatePolygonBody(CObject* object,
+                                        IVP_RealObjectConstructionTemplate* bodyTemplate)
 {
     // The fourth float of the IVP_U_Point is not written.
     IVP_U_Point position;
@@ -504,20 +509,21 @@ void CPhysicalSystem::CreatePolygonBody(CObject* object, IVP_RealObjectConstruct
     IVP_U_Quat rotation;
     PhySys_OrientationToIvpQuat(object->GetOrientation(), rotation);
 
-    if (vpRealObjectConstructionTemplate->Material == nullptr)
-        vpRealObjectConstructionTemplate->Material = g_PhySysMaterial;
+    if (bodyTemplate->Material == nullptr)
+        bodyTemplate->Material = g_PhySysMaterial;
 
     // Object->SurfaceManager is the one BuildPartIVP_Real stores.
-    IVP_Polygon* const body = Environment->create_polygon(object->SurfaceManager, vpRealObjectConstructionTemplate,
+    IVP_Polygon* const body = Environment->create_polygon(object->SurfaceManager, bodyTemplate,
                                                           &rotation, &position);
 
     object->SetBody(body, SystemID);
     body->client_data = object;
 }
 
+// Leave the ball's client binding to the caller, which may need a phantom.
 // Retail: 0x0628c860
 IVP_Ball* CPhysicalSystem::CreateBallBody(Vector const& position, Matrix const& orientation, float radius,
-                                         IVP_RealObjectConstructionTemplate* vpRealObjectConstructionTemplate)
+                                         IVP_RealObjectConstructionTemplate* bodyTemplate)
 {
     IVP_U_Point ballPosition;
     ballPosition.set(position.x, position.y, position.z);
@@ -525,18 +531,19 @@ IVP_Ball* CPhysicalSystem::CreateBallBody(Vector const& position, Matrix const& 
     IVP_U_Quat rotation;
     PhySys_OrientationToIvpQuat(orientation, rotation);
 
-    if (vpRealObjectConstructionTemplate->Material == nullptr)
-        vpRealObjectConstructionTemplate->Material = g_PhySysMaterial;
+    if (bodyTemplate->Material == nullptr)
+        bodyTemplate->Material = g_PhySysMaterial;
 
     // The radius is passed by address.
     float ballRadius = radius;
-    return Environment->create_ball(&ballRadius, vpRealObjectConstructionTemplate, &rotation, &ballPosition);
+    return Environment->create_ball(&ballRadius, bodyTemplate, &rotation, &ballPosition);
 }
 
 // ============================================================================
 // PhySys::Startup / Shutdown
 // ============================================================================
 
+// Acquire the system's environment and create the shared material on first use.
 // Retail: 0x06289510
 void __cdecl PhySys::Startup(unsigned systemID)
 {
@@ -560,6 +567,7 @@ void __cdecl PhySys::Startup(unsigned systemID)
     it->second.AddRef();
 }
 
+// Drop a reference. When the last system disappears, release the shared material and surface cache.
 // Retail: 0x06289910
 void __cdecl PhySys::Shutdown(unsigned systemID)
 {
@@ -616,15 +624,15 @@ int CPhysicalSystem::FindRayCollisions(Vector const& from, Vector const& to, Phy
     const float dirZ = (float)(dz * invLength);
 
     // Retail leaves both fourth floats as stack garbage; the decomp stores 0.
-    IVP_Ray_Solver_Template vpRaySolverTemplate;
-    vpRaySolverTemplate.ray_start_point.set(from.x, from.y, from.z);
-    vpRaySolverTemplate.ray_start_point.hesse = 0.0f;
-    vpRaySolverTemplate.ray_normized_direction.set(dirX, dirY, dirZ);
-    vpRaySolverTemplate.ray_normized_direction.hesse = 0.0f;
-    vpRaySolverTemplate.ray_length = (float)length;
-    vpRaySolverTemplate.ray_flags = 0;
+    IVP_Ray_Solver_Template rayTemplate;
+    rayTemplate.ray_start_point.set(from.x, from.y, from.z);
+    rayTemplate.ray_start_point.hesse = 0.0f;
+    rayTemplate.ray_normized_direction.set(dirX, dirY, dirZ);
+    rayTemplate.ray_normized_direction.hesse = 0.0f;
+    rayTemplate.ray_length = (float)length;
+    rayTemplate.ray_flags = 0;
 
-    IVP_Ray_Solver_Min_Hash solver(&vpRaySolverTemplate);
+    IVP_Ray_Solver_Min_Hash solver(&rayTemplate);
     solver.check_ray_against_all_objects_in_sim(Environment);
 
     int count = 0;

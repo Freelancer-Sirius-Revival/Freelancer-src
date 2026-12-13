@@ -69,14 +69,15 @@ EncounterFormation::EncounterFormation(INIReader* reader)
     , TimesToCreate(-1)
     , AllowSimultaneousCreation(true)
     , TimesCreated(0)
-    , Longevity(0x18)
+    , Longevity(24)
 {
     Formation.Clear();
     FormationByClass.Clear();
-    Arrival.resize(9, 1);
+    Arrival.resize(ARRIVAL_BUZZ + 1, 1);
     ParseSection(reader);                           // the result is dropped
 }
 
+// The first formation or formation_by_class wins. Each pilot_job applies to the latest ship line.
 // Retail: 0x06ef5ca0
 bool EncounterFormation::ParseSection(INIReader* reader)
 {
@@ -217,11 +218,12 @@ void EncounterFormation::ParseFeeling(INIReader* reader)
     FeelingValue = reader->GetValueInt(1);
 }
 
+// Each arrival line replaces the previous flags. Apply exclusions in the order written.
 // Retail: 0x06ef6360
 void EncounterFormation::ParseArrival(INIReader* reader)
 {
     Arrival.clear();
-    Arrival.resize(9, 0);
+    Arrival.resize(ARRIVAL_BUZZ + 1, 0);
 
     unsigned int index = 0;
     if (reader->IsValueEmpty(0))
@@ -229,8 +231,7 @@ void EncounterFormation::ParseArrival(INIReader* reader)
     char name[0x34];
     do
     {
-        // A leading '-' clears the flags instead of setting them; the rest is copied into a
-        // 50-byte local, at most 49 chars.
+        // A leading '-' clears flags. Keep up to 49 characters after the sign.
         char const* value = reader->GetValueString(index);
         ++index;
         unsigned char set = 1;
@@ -240,8 +241,8 @@ void EncounterFormation::ParseArrival(INIReader* reader)
             ++value;
         }
         size_t length = strlen(value);
-        if (length >= 0x32)
-            length = 0x31;
+        if (length >= 50)
+            length = 49;
         memcpy(name, value, length);
         name[length] = '\0';
 
@@ -321,6 +322,7 @@ EncounterParameters::EncounterParameters(INIReader* reader, unsigned int const* 
     Load(reader);                                   // the result is dropped
 }
 
+// Check formation references after loading all sections. Only the first formation determines success.
 // Retail: 0x06ef3ab0
 bool EncounterParameters::Load(INIReader* reader)
 {
@@ -421,8 +423,7 @@ bool EncounterParameters::Load(INIReader* reader)
         m_Permutations.insert(m_Permutations.end(), 1, permutation);
     }
 
-    // Refresh picks a permutation by weight; with weights that add up to 0 or less it picks
-    // none, and Spawn spawns nothing.
+    // Report nonpositive or unordered totals. Refresh skips the draw only for an exact zero.
     float weightSum = 0.0f;
     for (std::vector<EncounterPermutation>::const_iterator it = m_Permutations.begin();
          it != m_Permutations.end(); ++it)
@@ -437,6 +438,7 @@ bool EncounterParameters::Load(INIReader* reader)
     return hasShips;
 }
 
+// The last permutation with an interval sets it for the whole encounter.
 // Retail: 0x06ef3ef0
 void EncounterParameters::ParseCreation(INIReader* reader)
 {
@@ -519,6 +521,7 @@ void EncounterParameters::ApplyDifficulty(int level)
     }
 }
 
+// Keep the zone weights for factions that can supply every ship line.
 // Retail: 0x06ef4180
 bool EncounterParameters::BuildFormationFactions(EncounterFormation* formation)
 {
@@ -609,8 +612,7 @@ bool EncounterParameters::PickFaction(EncounterFormation* formation)
         return true;
     }
 
-    // Filtered against the faction picked for formation FeelingValue (the index is not
-    // checked); the by-value copy of the choices dies right after the filter.
+    // Load checks the formation index. Filter a copy against the referenced faction.
     WeightedVector<unsigned int> matching;
     unsigned int const otherFaction = m_Formations.data()[formation->FeelingValue].Faction;
     unsigned int const mask = formation->FeelingMask;
@@ -638,6 +640,7 @@ bool EncounterParameters::PickFaction(EncounterFormation* formation)
     return true;
 }
 
+// Pick independent factions first. A successful refresh restarts the interval even without a reroll.
 // Retail: 0x06ef52d0
 bool EncounterParameters::Refresh(float time)
 {
@@ -762,6 +765,8 @@ namespace
     }
 } // namespace
 
+// Unstarred entries stop at the first nonempty spawn. Starred entries bypass density checks
+// and return the block count from the last call to SpawnFormation.
 // Retail: 0x06ef54e0
 int EncounterParameters::Spawn(SpawnRequest const* request, bool const* starred,
                                 std::list<DensityRestriction> const* restrictions)
@@ -883,7 +888,7 @@ int EncounterParameters::Spawn(SpawnRequest const* request, bool const* starred,
                         for (std::list<CContentNpcShip*>::iterator it = ships.begin(); it != ships.end(); ++it)
                         {
                             unsigned int const newShipID = (*it)->SpaceObjID;
-                            handler->SuppressHail(&newShipID, &anyPhantom, 0x1e);
+                            handler->SuppressHail(&newShipID, &anyPhantom, 30);
                         }
                     }
                 }
@@ -907,6 +912,7 @@ int EncounterParameters::Spawn(SpawnRequest const* request, bool const* starred,
     return result;
 }
 
+// Each matching ship line counts once, before the number of ships on that line is rolled.
 // Retail: 0x06ef5a20
 bool EncounterParameters::CheckDensityRestrictions(SpaceObjPlacement const* placement,
                                                     std::list<DensityRestriction> const* restrictions,
@@ -933,15 +939,16 @@ bool EncounterParameters::CheckDensityRestrictions(SpaceObjPlacement const* plac
                 ++count;
         }
         // Counted for every restriction; signed compares.
-        int const nearValue = CountNpcShipsNear(FindSystemInfo(&m_SystemID), placement,
+        int const nearbyShips = CountNpcShipsNear(FindSystemInfo(&m_SystemID), placement,
                                            &g_EncounterDensityRadiusSP, &g_EncounterRestrictionCone,
                                            &type);
-        if (count >= 1 && nearValue + count > restriction->MaxCount)
+        if (count >= 1 && nearbyShips + count > restriction->MaxCount)
             return false;
     }
     return true;
 }
 
+// Place and equip the formation around its leader. Clear all blocks if placement fails.
 // Retail: 0x06ef4eb0
 void EncounterParameters::SpawnFormation(SpawnRequest const* request, SpawnPlan* plan,
                                           EncounterFormation* formation,
@@ -1071,6 +1078,7 @@ void EncounterParameters::SpawnFormation(SpawnRequest const* request, SpawnPlan*
         SpacePopClampBlockAttitudes(request->PlayerShip, &*block);
 }
 
+// Roll a count per line. Only the first ship of the first line keeps its guide.
 // Retail: 0x06ef4780
 void EncounterParameters::BuildFormationBlocks(EncounterFormation const* formation,
                                                std::list<CContentNpcShipParams>* blocks,
@@ -1124,6 +1132,7 @@ void EncounterParameters::BuildFormationBlocks(EncounterFormation const* formati
     }
 }
 
+// Reuse the leader's designation when naming the escorts.
 // Retail: 0x06ef4cf0
 void __cdecl NameFormationBlocks(std::list<CContentNpcShipParams>* blocks,
                                  EncounterFormation const* formation)

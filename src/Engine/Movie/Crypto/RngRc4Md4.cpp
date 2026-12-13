@@ -171,6 +171,7 @@ void __stdcall Md4Final(Md4Context* context)
     tail[3] = context->State[3];
 }
 
+// Reset the pool index and parameters while retaining the buffer contents.
 // Retail: 0x06ace800
 int __stdcall RngInitState(RngState* state, unsigned int step, unsigned int mode, unsigned int flags)
 {
@@ -182,7 +183,7 @@ int __stdcall RngInitState(RngState* state, unsigned int step, unsigned int mode
     state->Flags = flags;
     state->Step = step;
     state->Magic = 0x1423;
-    state->Size = 0x100;
+    state->Size = sizeof(state->Buffer);
     state->Mode = mode;
     return 1;
 }
@@ -294,7 +295,7 @@ int __stdcall RngOpenKey(unsigned int access, void** key)
 int __stdcall RngReadSeed(unsigned char* data, unsigned int size)
 {
     HKEY key = 0;
-    int opened = RngOpenKey(1, reinterpret_cast<void**>(&key));
+    int opened = RngOpenKey(KEY_QUERY_VALUE, reinterpret_cast<void**>(&key));
     DWORD type = 0;
     LSTATUS status;
     if (opened == 0)
@@ -315,7 +316,7 @@ int __stdcall RngReadSeed(unsigned char* data, unsigned int size)
 int __stdcall RngWriteSeed(const unsigned char* data, unsigned int size)
 {
     HKEY key = 0;
-    int opened = RngOpenKey(2, reinterpret_cast<void**>(&key));
+    int opened = RngOpenKey(KEY_SET_VALUE, reinterpret_cast<void**>(&key));
     LSTATUS status;
     if (opened == 0)
     {
@@ -330,6 +331,7 @@ int __stdcall RngWriteSeed(const unsigned char* data, unsigned int size)
     return 0;
 }
 
+// Transform data in place and save the indices so the next call continues the stream.
 // Retail: 0x06acea30
 void __stdcall Rc4Crypt(unsigned char* box, unsigned int length, unsigned char* data)
 {

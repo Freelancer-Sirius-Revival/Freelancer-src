@@ -23,7 +23,7 @@ struct IVP_U_Memory
     // previous head.
     void*    ChunkListHead;
     // Next free byte, 32-byte aligned; a chunk's payload starts at
-    // (block + 0x23) & ~0x1F (32-byte header).
+    // (block + 0x23) & ~0x1F, just past the link and alignment padding.
     char*    Cursor;
     // End of the current chunk's payload.
     char*    End;
@@ -41,8 +41,7 @@ struct IVP_U_Memory
         init_object();
     }
 
-    // First usable byte of a chunk: past the 32-byte header, rounded up to 32
-    // bytes.
+    // Skip the four-byte link, then round up to a 32-byte boundary.
     static char* ChunkPayload(void* Chunk)
     {
         return reinterpret_cast<char*>(((uintptr_t)Chunk + 0x23) & ~(uintptr_t)0x1F);
@@ -106,8 +105,8 @@ struct IVP_U_Memory
 
         char* FreeStart = ChunkPayload(ChunkListStart);
         Cursor = FreeStart;
-        // UsableSize 0 means no caller block was installed: the 0x7fe0 default
-        // chunk payload applies.
+        // With no caller block the reset limit is 0x7fe0, eight bytes beyond
+        // the initial 0x7fd8 payload used by GetMemNewBlock.
         End = FreeStart + (UsableSize != 0 ? UsableSize : 0x7fe0);
         ChunkListHead = ChunkListStart;
     }

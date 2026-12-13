@@ -57,7 +57,7 @@ void HoldGameflowTime();
 void SetGameflowArrivalDelayMs(unsigned delayMs);
 
 // Make the next base frame answer CLIENT_STATE_LAUNCHING (once).
-void RequestGameflowStateFive();
+void RequestGameflowLaunch();
 
 // Stores baseID for the MissionBriefing state, whose update reads it through
 // GetGameflowLocationBase. Callers: EnterGameflowBase and the location change.

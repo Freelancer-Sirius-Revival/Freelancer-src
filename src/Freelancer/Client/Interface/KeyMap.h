@@ -89,7 +89,7 @@ KeyCmd* FindKeyCmdByNickname(char const* nickname);
 
 // Update / erase / insert one binding on the KeyCmd with nicknameID.
 // newVirtualKey == 0 erases the (oldVirtualKey, oldModifiers) pair; otherwise replaces or
-// appends.
+// appends. Only a replacement or deletion returns true.
 bool UpdateKeyCmdBinding(unsigned nicknameID, int newVirtualKey, unsigned newModifiers,
                          int oldVirtualKey, unsigned oldModifiers);
 
@@ -127,7 +127,7 @@ bool KeyMapFindCommandBinding(unsigned nicknameID, KeyBindingLookup* out, unsign
 bool KeyMapFindPrimaryBinding(unsigned nicknameID, KeyBindingLookup* out);
 bool KeyMapFindAltBinding(unsigned nicknameID, KeyBindingLookup* out);
 // The first KeyCmd with nicknameID, or null.
-struct KeyCmd* FindKeyCmdByID(unsigned nicknameID);
+KeyCmd* FindKeyCmdByID(unsigned nicknameID);
 // GetKeyState: Shift 1 | Ctrl 4 | Alt 0x10.
 unsigned KeyMapGetModifierState();
 

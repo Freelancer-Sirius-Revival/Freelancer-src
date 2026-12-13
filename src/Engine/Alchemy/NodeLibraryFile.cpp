@@ -48,25 +48,25 @@ namespace AlchemyImpl
     int ReadRampSingleBlock(ALEChunk* chunk, IRampSingle* target)
     {
         if (target == nullptr)
-            return -1;
+            return GR_GENERIC;
         target->Reset();
         unsigned char mode;
         if (chunk->ReadBytes(&mode, 1) < 0)
-            return -6;
+            return GR_ALE_LOAD_FAIL;
         target->SetMode(mode);
         unsigned char count;
         int result = chunk->ReadBytes(&count, 1);
         if (result < 0)
-            return -6;
+            return GR_ALE_LOAD_FAIL;
         for (unsigned char index = 0; index < count; ++index)
         {
             float time;
             if (chunk->ReadBytes(&time, 4) < 0)
-                return -6;
+                return GR_ALE_LOAD_FAIL;
             float value;
             result = chunk->ReadBytes(&value, 4);
             if (result < 0)
-                return -6;
+                return GR_ALE_LOAD_FAIL;
             target->AddKey(time, &value);
         }
         return result;
@@ -77,25 +77,25 @@ namespace AlchemyImpl
     int ReadRampColorBlock(ALEChunk* chunk, IRampColor* target)
     {
         if (target == nullptr)
-            return -1;
+            return GR_GENERIC;
         target->Reset();
         unsigned char mode;
         if (chunk->ReadBytes(&mode, 1) < 0)
-            return -6;
+            return GR_ALE_LOAD_FAIL;
         target->SetMode(mode);
         unsigned char count;
         int result = chunk->ReadBytes(&count, 1);
         if (result < 0)
-            return -6;
+            return GR_ALE_LOAD_FAIL;
         for (unsigned char index = 0; index < count; ++index)
         {
             float time;
             if (chunk->ReadBytes(&time, 4) < 0)
-                return -6;
+                return GR_ALE_LOAD_FAIL;
             float rgb[3];
             result = chunk->ReadBytes(rgb, 0xC);
             if (result < 0)
-                return -6;
+                return GR_ALE_LOAD_FAIL;
             target->AddKey(time, rgb);
         }
         return result;
@@ -113,28 +113,28 @@ namespace AlchemyImpl
     int ReadAnimatedSingleBlock(ALEChunk* chunk, IFxAnimatedSingle* target)
     {
         if (target == nullptr)
-            return -1;
+            return GR_GENERIC;
         target->Reset();
         float weight;
         if (chunk->ReadBytes(&weight, 4) < 0)
-            return -6;
+            return GR_ALE_LOAD_FAIL;
         unsigned short loopType;
         if (chunk->ReadBytes(&loopType, 2) < 0)
-            return -6;
+            return GR_ALE_LOAD_FAIL;
         unsigned short keyCount;
         int result = chunk->ReadBytes(&keyCount, 2);
         if (result < 0)
-            return -6;
+            return GR_ALE_LOAD_FAIL;
         target->SetWeight(weight);
         for (unsigned short index = 0; index < keyCount; ++index)
         {
             float time;
             float value[3] = {0.0f, 0.0f, 0.0f};
             if (chunk->ReadBytes(&time, 4) < 0)
-                return -6;
+                return GR_ALE_LOAD_FAIL;
             result = chunk->ReadBytes(value, 0xC);
             if (result < 0)
-                return -6;
+                return GR_ALE_LOAD_FAIL;
             target->AddKey(time, value);
         }
         if (target->SetLoopType(loopType) == GR_OK || loopType == 0)
@@ -143,23 +143,24 @@ namespace AlchemyImpl
         g_Fdump(FDUMP_WARNING, FDUMP_WARNING_FMT,
               "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\Alchemy\\FxNodeLibrary.cpp",
               0x150, "Failed to set non-zero loop type for animated single on load.\n");
-        return -1;
+        return GR_GENERIC;
     }
 
+    // ALE 1.0 stores one track at time zero. ALE 1.1 stores a mode and timed tracks.
     // The temporary child exists before its time is read.
     // Retail: 0x06227c70
     int ReadAnimatedSingleRamp(ALEChunk* chunk, INestedSingleRamp* outer,
                                unsigned long versionBits)
     {
         if (outer == nullptr)
-            return -1;
+            return GR_GENERIC;
         outer->Reset();
         if (versionBits == ALE_VERSION10_BITS)
         {
             AlchemyReaderRef<IFxAnimatedSingle> child(new CFXAnimatedSingle());
             const int result = ReadAnimatedSingleBlock(chunk, child.Pointer);
             if (result < 0)
-                return -6;
+                return GR_ALE_LOAD_FAIL;
             outer->AddKey(0.0f, child.Pointer);
             return result;
         }
@@ -167,27 +168,27 @@ namespace AlchemyImpl
         {
             unsigned char mode;
             if (chunk->ReadBytes(&mode, 1) < 0)
-                return -6;
+                return GR_ALE_LOAD_FAIL;
             outer->SetMode(mode);
             unsigned char count;
             int result = chunk->ReadBytes(&count, 1);
             if (result < 0)
-                return -6;
+                return GR_ALE_LOAD_FAIL;
             for (unsigned char index = 0; index < count; ++index)
             {
                 AlchemyReaderRef<IFxAnimatedSingle> child(new CFXAnimatedSingle());
                 float time;
                 if (chunk->ReadBytes(&time, 4) < 0)
-                    return -6;
+                    return GR_ALE_LOAD_FAIL;
                 result = ReadAnimatedSingleBlock(chunk, child.Pointer);
                 if (result < 0)
-                    return -6;
+                    return GR_ALE_LOAD_FAIL;
                 outer->AddKey(time, child.Pointer);
             }
             return result;
         }
         DumpUnknownRampVersion(0x198);
-        return -1;
+        return GR_GENERIC;
     }
 
     // Packed modes and, under the header sign gate, nine channels.
@@ -196,11 +197,11 @@ namespace AlchemyImpl
                               unsigned long versionBits)
     {
         if (anim == nullptr)
-            return -1;
+            return GR_GENERIC;
         signed char header[4];
         int result = chunk->ReadBytes(header, 4);
         if (result < 0)
-            return -6;
+            return GR_ALE_LOAD_FAIL;
         anim->SetPackedModes((unsigned long)(long)header[0],
                              (unsigned long)(long)header[1],
                              (unsigned long)(long)header[2]);
@@ -214,7 +215,7 @@ namespace AlchemyImpl
                                             static_cast<INestedSingleRamp*>(child.Pointer),
                                             versionBits);
             if (result < 0)
-                return -6;
+                return GR_ALE_LOAD_FAIL;
         }
         anim->UpdateChannelFlags();
         return result;
@@ -346,7 +347,7 @@ namespace AlchemyImpl
         return (node != nullptr) ? AsFXNode(node)->GetNextSibling() : nullptr;
     }
 
-    // Node-tree link (sort-key ordered), not a particle update.
+    // Insert after all siblings with the same sort key.
     // Retail: 0x06201e00
     void LinkNodeTree(IDAComponent* parent, IDAComponent* child)
     {
@@ -384,7 +385,7 @@ namespace AlchemyImpl
     const unsigned long NODE_LIB_TYPE_KIND_MASK = 0x7FFF;
     const unsigned long NODE_LIB_TYPE_BOOL_SET = 0x8000;
 
-    // The loader's hash remap table: two old property hashes and their replacements.
+    // Map old LOD curve hashes to Emitter_LODCurve and Appearance_LODCurve.
     unsigned long RemapNodeLibHash(unsigned long hash)
     {
         if (hash == 0xEE1429BA)

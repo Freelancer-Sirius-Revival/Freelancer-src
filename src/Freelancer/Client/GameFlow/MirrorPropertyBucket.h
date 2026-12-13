@@ -1,14 +1,13 @@
-// A LocationController base runtime's per-type property cache: a MetaList<T> of heap-owned T
+// A LocationController property cache for a base or room holds a CMetaList<T> of heap-owned T
 // plus a completion byte, filled by the MirrorDatabase listener.
 //
 // Retail: freelancer.exe, Client\Gf\MirrorDatabase.h.
 
 #pragma once
 
-// The base runtime holds five of them in a row: MissionVendorProperties,
-// NewsBroadcastProperties, CharacterProperties, ScriptBehavior and AmbientScriptProperties. The
-// MirrorDatabase listener upserts into them through the LocationController, and a flag setter
-// marks the list complete. The list itself is Common's CMetaList template (MetaList.h).
+// The base runtime caches mission offers and news. Each room state caches characters,
+// script behaviours and ambient scripts separately. The MirrorDatabase listener updates
+// each list through the LocationController and marks it complete after synchronisation.
 
 #include "Common/MetaList.h"
 #include "DACOM/DACOM.h"

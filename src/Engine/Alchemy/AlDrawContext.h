@@ -82,6 +82,14 @@ namespace AlchemyImpl
     };
 
     extern const unsigned int ALCHEMY_VB_FVF; // D3DFVF_XYZ|DIFFUSE|TEX1
+    // FlushAppearanceBatches draws the lists in this order.
+    enum AppearanceBatchList : unsigned long
+    {
+        BATCH_LIST_BASIC = 0,
+        BATCH_LIST_RECT = 1,
+        BATCH_LIST_PERP = 2,
+        BATCH_LIST_BEAM = 3
+    };
     extern const unsigned long BATCH_LIST_COUNT;
     extern const char DRAW_CONTEXT_CPP[];
     extern const char MSG_END_BEFORE_BEGIN[];
@@ -154,7 +162,7 @@ namespace AlchemyImpl
     void FlushAppearanceBatches();
     // g_AlchemySinCos: ComputeSinCosFpu (cos -> out[0], sin -> out[1]); ComputeSinCosSse when
     // the CPU has SSE.
-    using FnAlchemySinCosFn = void (*)(float, float*);
-    extern FnAlchemySinCosFn g_AlchemySinCos;
+    using AlchemySinCosFn = void (*)(float, float*);
+    extern AlchemySinCosFn g_AlchemySinCos;
     void SelectAlchemyMathImplementation();
 }

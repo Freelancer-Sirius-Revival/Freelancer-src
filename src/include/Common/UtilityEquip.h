@@ -19,6 +19,7 @@ public:
 
     float GetThrust() const;
     float GetPowerDraw() const;
+    // Reports the last physics step's result. Deactivation clears it.
     bool CouldThrust() const;
 
     virtual bool Activate(bool on) override;
@@ -194,6 +195,7 @@ public:
 
     virtual bool Update(float dt, unsigned flags) override;
 
+    // Appends contacts for uncached types and caches even an empty result.
     void ScanForTypes(unsigned typeMask);  // retail: scan_for_types
     void ClearCache();  // retail: clear_cache
     float GetRadarRange() const;
@@ -208,6 +210,7 @@ public:
         SCAN_COMPLETE = 2,
         SCAN_NO_TARGET = 4
     };
+    // Clears the previous result even when the new scan fails.
     ScanResult ScanCargo(CEqObj* target);
 
     Archetype::CScannerArchetype const* ScannerArch() const;

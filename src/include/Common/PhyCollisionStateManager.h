@@ -41,6 +41,7 @@ namespace PhySys
         CPhyCollisionStateManager& operator=(CPhyCollisionStateManager const& other);
 
         void EnableCollisions(bool enable, bool immediate);  // retail: enable_collisions
+        // Tests detection alone. A temporary phantom can still prevent physical contact.
         bool GetDesiredCollisionState() const;  // retail: get_desired_collision_state
         bool GetActualCollisionState() const;  // retail: get_actual_collision_state
         void Update(float dt);  // retail: update

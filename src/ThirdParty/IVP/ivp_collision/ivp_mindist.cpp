@@ -88,19 +88,10 @@ void IVP_Ledge_Mindist::do_impact()
     Env->sim_unit_mem->reset_chunks();
 }
 
-// ---------------------------------------------------------------------------
-// IVP_Ledge_Mindist::DispatchNarrowPhaseSolve
-// ---------------------------------------------------------------------------
-// Once per sim step (sim_step_count vs LastDispatchTick), runs
-// IVP_Mindist_Minimize_Solver (P_Finish_Counter = 0x14) through the 16-entry
-// mms_function_table, indexed by the sorted synapses' statuses.
-//   IVP_MRC_OK           -> recalc_result cleared, return (no rescue push).
-//   otherwise               recalc_result = RECALC_RESULT_INTRUSION;
-//   IVP_MRC_ENDLESS_LOOP -> tail;
-//   IVP_MRC_BACKSIDE     -> proove_polypoly, up to two retries;
-//   anything else        -> CORE trap, dispatch again (no retry consumed).
-// Tail: mindist_rescue_push unless the function is FUNCTION_PHANTOM or the
-// status is STATUS_HULL_RECURSIVE.
+// Solve the sorted feature pair once per simulation step. A backside result
+// runs proove_polypoly on each occurrence, with only one retry of the search.
+// An unresolved intrusion triggers a rescue push except for phantoms and
+// recursive hulls.
 // Retail: 0x06352cf0
 int32_t IVP_Ledge_Mindist::DispatchNarrowPhaseSolve()
 {
@@ -228,7 +219,7 @@ void IVP_Mindist_Base::GetLedges(const IVP_Compact_Ledge* Out[2]) const
 // ---------------------------------------------------------------------------
 // IVP_Ledge_Mindist::exact_mindist_went_invalid
 // ---------------------------------------------------------------------------
-// The argument is the mindist manager and is `this` of both calls.
+// Cancel any queued event and move the pair from the exact list to the invalid list.
 // Retail: 0x0634e9d0
 void IVP_Ledge_Mindist::exact_mindist_went_invalid(IVP_Mindist_Manager* Manager)
 {
@@ -240,8 +231,8 @@ void IVP_Ledge_Mindist::exact_mindist_went_invalid(IVP_Mindist_Manager* Manager)
 // RescheduleCollisionEvent / IVP_DistributeHullSlack / IVP_RefreshHullKeysAndSpread
 // ===========================================================================
 // Points that are easy to misread:
-//   a. RescheduleCollisionEvent's final horizon test (against 0.0) RETURNS on
-//      >= 0: the event is enqueued only when it lands BEFORE the next PSI.
+//   a. Only nudged events get a final horizon check. A nudged event at or
+//      beyond the next PSI is dropped.
 //   b. The coll_dist_selector update is a DECREMENT:
 //      (S & 0xffc00000) - 1 borrows up through the zero low bits.
 //   c. IVP_DistributeHullSlack takes the first IVP_RefreshHullKeysAndSpread
@@ -355,8 +346,9 @@ namespace
 // ---------------------------------------------------------------------------
 // IVP_Ledge_Mindist::RescheduleCollisionEvent (decomp name)
 // ---------------------------------------------------------------------------
-// Callers: UpdatePerTick ((0, 2) / (0, 1)), insert_exact_mindist,
-// insert_lazy_mindist, recalc_all_exact_mindists_events and one other.
+// Cancel the previous event and sweep the current features up to the next PSI.
+// RearmWhenFar lets distant pairs switch to hull tracking. EventMode controls
+// whether a near-immediate event is clamped to now or delayed slightly.
 // Retail: 0x0634f320
 void IVP_Ledge_Mindist::RescheduleCollisionEvent(int32_t RearmWhenFar, int32_t EventMode)
 {
@@ -595,7 +587,7 @@ void IVP_Ledge_Mindist::UpdatePerTick()
 // coll_dist_selector = 0x3f, CombinedHullSpread = 0, EventQueueHandle = 0xffff.
 // Decomp-only, for determinism: the original's StateFlags store keeps bits
 // 31/30 of uninitialised heap memory, and it leaves the synapse
-// fields, CombinedRadius..SecondaryNormalDot, SeparatingNormal and _pad6c
+// fields, CombinedRadius..CoreSeparationAlongNormal, SeparatingNormal and _pad6c
 // unwritten until init_mindist / the solver; here they are zeroed first.
 // ---------------------------------------------------------------------------
 // Retail: 0x0634db70
@@ -604,7 +596,7 @@ IVP_Mindist_Base::IVP_Mindist_Base(IVP_Collision_Delegator* Delegator)
     , StateFlags(0)
     , CombinedRadius(0.0f)
     , SeparationGap(0.0f)
-    , SecondaryNormalDot(0.0f)
+    , CoreSeparationAlongNormal(0.0f)
     , CombinedHullSpread(0.0f)
     , SeparatingNormal{ 0.0f, 0.0f, 0.0f }
     , _pad6c{}
@@ -687,7 +679,7 @@ IVP_Ledge_Mindist::~IVP_Ledge_Mindist()
     delegator->collision_is_going_to_be_deleted_event(this);
 }
 
-// See the declaration.
+// Round the edge address down to the containing triangle to recover its ledge.
 // Retail: 0x0634ded0
 const IVP_Compact_Ledge* IVP_Synapse_Real::get_ledge() const
 {
@@ -746,7 +738,7 @@ namespace
 //   Otherwise both cores' positions are extrapolated to now (time of Syn0's
 //   environment), and unless HALFSPACE_DISABLED_MASK is set the gap is advanced by the
 //   hull spread and the change in normal projection:
-//     NewGap = (Gap - (S - CombinedHullSpread)) - (SecondaryNormalDot - dot)
+//     NewGap = (Gap - (S - CombinedHullSpread)) - (CoreSeparationAlongNormal - dot)
 //              + HullIntrusionValue.
 //   If NewGap > delta_time * SumR * 6.0f, the cached values
 //   are updated and both hull pool entries re-keyed by NewGap / SumR * r_i;
@@ -808,14 +800,14 @@ void IVP_Ledge_Mindist::hull_limit_exceeded_event(float HullIntrusionValue)
         const double S = Spread1 + Spread0;
 
         const double A = (double)(SeparationGap) - (S - CombinedHullSpread);
-        const double NewGapExt = (A - ((double)(SecondaryNormalDot) - Dot)) + HullIntrusionValue;
+        const double NewGapExt = (A - ((double)(CoreSeparationAlongNormal) - Dot)) + HullIntrusionValue;
         const float NewGap = (float)(NewGapExt);
 
         const double Threshold = (double)(Env->delta_time) * SumR * 6.0f;
         if (NewGapExt > Threshold)
         {
             CombinedHullSpread = (float)(S);
-            SecondaryNormalDot = (float)(Dot);
+            CoreSeparationAlongNormal = (float)(Dot);
             SeparationGap = (float)((double)(NewGap) - HullIntrusionValue);
             const float Ratio = (float)((double)(NewGap) / SumR);
 
@@ -854,6 +846,8 @@ namespace
     }
 } // namespace
 
+// Put a ball first in a mixed pair and retain each polygon ledge. Phantom
+// pairs start with a lazy overlap test, all others with an exact solve.
 // Retail: 0x0634def0
 void IVP_Ledge_Mindist::init_mindist(IVP_Real_Object* Object0, IVP_Real_Object* Object1,
                                      IVP_Compact_Edge* Edge0, IVP_Compact_Edge* Edge1)

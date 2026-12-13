@@ -33,6 +33,7 @@ extern "C" __declspec(dllexport) void __cdecl HandleConnectError(long result)
     g_ConnectResult = result;
 }
 
+// After the first multiplayer wait, the player can cancel. Both waits use the same start time.
 // Retail: 0x005a89b0
 ServerWaitResult WaitForServerResponse(unsigned char* response, float mpTimeout, float spTimeout)
 {

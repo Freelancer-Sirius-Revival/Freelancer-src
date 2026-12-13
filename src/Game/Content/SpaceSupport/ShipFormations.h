@@ -47,7 +47,7 @@ void __cdecl ReleaseFormationMembers(CContentShipBase* ship, std::list<CContentS
 void __cdecl FormFormation(std::list<CContentShipBase*>* ships, Formation* formation,
                            bool releaseLeaderFollowers);
 
-// Into no system the ship's docking is cancelled first; then the dock queues are updated.
+// Relocate first, cancel docking for system id zero, then update all dock queues.
 void __cdecl RelocateShip(unsigned int const* shipID, unsigned int const* systemID,
                           Vector const* position, Matrix const* orientation);
 

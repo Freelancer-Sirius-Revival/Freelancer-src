@@ -45,6 +45,7 @@ void CDockingCamera::Construct()
     m_ElapsedSeconds = 0.0f;
 }
 
+// Cancel steering and strafing even when the watched object stays the same.
 // Retail: 0x0051eaa0
 void CDockingCamera::Attach(IObjRW* object)
 {
@@ -85,6 +86,7 @@ void CDockingCamera::Deactivate()
     m_FadePending = 0;
 }
 
+// Track the ship from a fixed point. The fade countdown continues if the ship disappears.
 // Retail: 0x0051eae0
 void CDockingCamera::Update(float deltaSeconds)
 {
@@ -94,16 +96,16 @@ void CDockingCamera::Update(float deltaSeconds)
     {
         const Vector& shipPosition = ship->GetPosition();
 
-        const Vector ship3 = {shipPosition.x, shipPosition.y, shipPosition.z};
+        const Vector targetPosition = {shipPosition.x, shipPosition.y, shipPosition.z};
 
         // The camera's position comes through the virtual GetPosition(), not off the field.
         CSpaceCamera* const base = this;
         const Vector* const cameraPosition = AsCamera(base)->GetPosition();
 
         Vector direction;
-        direction.x = ship3.x - cameraPosition->x;
-        direction.y = ship3.y - cameraPosition->y;
-        direction.z = ship3.z - cameraPosition->z;
+        direction.x = targetPosition.x - cameraPosition->x;
+        direction.y = targetPosition.y - cameraPosition->y;
+        direction.z = targetPosition.z - cameraPosition->z;
 
         const Matrix look = LookMatrixYup(direction);
 

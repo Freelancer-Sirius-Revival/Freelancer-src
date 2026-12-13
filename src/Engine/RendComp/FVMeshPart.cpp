@@ -172,6 +172,7 @@ int CFVMeshPart::TriangleCount() const
     return total;
 }
 
+// A readable VMeshRef is enough to claim the part. Material lookup can fail independently.
 int CFVMeshPart::Claim(IFileSystem* file)
 {
     FileSystemDesc desc;
@@ -196,7 +197,6 @@ int CFVMeshPart::Claim(IFileSystem* file)
         file->CloseFile((unsigned long)handle);
     }
 
-    // A part with no VMeshRef names no mesh data; the plugin does not create it.
     if (m_Ref == nullptr)
     {
         char path[PATH_CHARS];
@@ -213,6 +213,7 @@ int CFVMeshPart::Claim(IFileSystem* file)
     return 0;
 }
 
+// Resolve the mesh once by CRC. Each failed material lookup keeps that facegroup's old material.
 int CFVMeshPart::HookUp()
 {
     unsigned char failed = 0;
@@ -303,6 +304,8 @@ bool DACOM_API CFVMeshPart::Prepare(VBListing* listingArg, IBScratch* scratchArg
     return result >= 0;
 }
 
+// Submit each facegroup through the shared buffers. Even a group without a material consumes
+// its share of the index range.
 // Retail: 0x06c319e0
 bool DACOM_API CFVMeshPart::Draw(ICamera* camera, InstanceIndex inst, unsigned long flags,
                                 const Transform* xform, IMaterial* override)
@@ -356,8 +359,8 @@ bool DACOM_API CFVMeshPart::Draw(ICamera* camera, InstanceIndex inst, unsigned l
     context.View = view;
     context.SourceVertices = &m_VertexDesc;
     context.Indices = (unsigned short*)(
-        (unsigned char*)((const unsigned char*)header) + 0x10 +
-        (unsigned long)header->FaceGroups * 0xC +
+        (unsigned char*)((const unsigned char*)header) + sizeof(VmeshDataHeader) +
+        (unsigned long)header->FaceGroups * sizeof(VmeshFacegroup) +
         (unsigned long)m_Ref->IndexStart * 2);
     context.VertexListing = &listing;
     context.IndexScratch = &scratch;
@@ -568,6 +571,7 @@ int DACOM_API CFVMeshPartMesh::CloseFaceGroupChannels()
     return m_Owner->m_Cursor >= 0 ? 0 : -1;
 }
 
+// This only checks channel availability. The caller reads directly from the loaded mesh.
 int DACOM_API CFVMeshPartMesh::LockFaceGroupChannels(unsigned long mask)
 {
     if (m_Owner->m_Cursor < 0)
@@ -611,9 +615,8 @@ int DACOM_API CFVMeshPartMesh::SetFaceGroupData(int /*Channel*/, void* /*Data*/,
     return (int)0xFFFFFFF9;
 }
 
-// *outCount = the selected facegroup's IndexCount; *outIndices = header + 0x10 + 12 * FaceGroups
-// + 6 * (FacegroupStart + m_Cursor). As in the original, the facegroup index is scaled by
-// 6 bytes here.
+// Return the selected group's index count. The original advances six bytes per facegroup
+// from the start of the index array, regardless of preceding groups' index counts.
 // Retail: 0x06c30d90
 int DACOM_API CFVMeshPartMesh::GetFaceGroupIndices(int /*Channel*/, void** outIndices,
                                                    void** outCount)
@@ -627,7 +630,7 @@ int DACOM_API CFVMeshPartMesh::GetFaceGroupIndices(int /*Channel*/, void** outIn
     const unsigned int scaled =
         m_Owner->m_Ref->FacegroupStart + (unsigned int)header->FaceGroups * 2 +
         (unsigned int)m_Owner->m_Cursor;
-    *outIndices = (unsigned char*)((const unsigned char*)header) + 0x10 +
+    *outIndices = (unsigned char*)((const unsigned char*)header) + sizeof(VmeshDataHeader) +
          scaled * 6;
     return 0;
 }
@@ -754,9 +757,8 @@ int DACOM_API CFVMeshPartRenderable::GetIndexCount(int* out)
     return 0;
 }
 
-// Copies from header + 0x10 + 6 * (FacegroupStart + 2 * FaceGroups). As in the original,
-// the facegroup index is scaled by 6 bytes, as in GetFaceGroupIndices, instead of using
-// IndexStart * 2.
+// As in GetFaceGroupIndices, the original locates the first index by advancing six bytes
+// per facegroup. Draw uses the part's IndexStart instead.
 // Retail: 0x06c30f10
 int DACOM_API CFVMeshPartRenderable::CopyIndices(unsigned short** dest, int count)
 {
@@ -771,7 +773,7 @@ int DACOM_API CFVMeshPartRenderable::CopyIndices(unsigned short** dest, int coun
     const VmeshDataHeader* header = m_Owner->m_Data->Header;
     const unsigned int scaled =
         m_Owner->m_Ref->FacegroupStart + (unsigned int)header->FaceGroups * 2;
-    const unsigned char* source = (const unsigned char*)header + 0x10 + scaled * 6;
+    const unsigned char* source = (const unsigned char*)header + sizeof(VmeshDataHeader) + scaled * 6;
     std::memcpy(*dest, source, (size_t)expected * 2);
     return 0;
 }

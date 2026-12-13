@@ -58,18 +58,19 @@ void CullPlane::Set(Vector const& point, Vector const& n)
     double const inverse = 1.0 / sqrt(((double)Normal.x * Normal.x +
                                        (double)(Normal.y) * Normal.y) +
                                       (double)(Normal.z) * Normal.z);
-    double const NX = inverse * Normal.x;
-    Normal.x = (float)NX;
-    double const NY = inverse * Normal.y;
-    Normal.y = (float)NY;
-    double const NZ = inverse * Normal.z;
-    Normal.z = (float)NZ;
-    d = (float)((NZ * point.z + NY * point.y) + NX * point.x);
+    double const normalX = inverse * Normal.x;
+    Normal.x = (float)normalX;
+    double const normalY = inverse * Normal.y;
+    Normal.y = (float)normalY;
+    double const normalZ = inverse * Normal.z;
+    Normal.z = (float)normalZ;
+    d = (float)((normalZ * point.z + normalY * point.y) + normalX * point.x);
 }
 
 // Helpers local to this file.
 namespace
 {
+    // Convert the rotation in radians, normalising the axis as part of the sine scale.
     // Retail: 0x0633d150
     void CullQuatFromAxisAngle(Quaternion& quat, Vector const& axis, float angle)
     {
@@ -152,7 +153,7 @@ namespace
     }
 } // namespace
 
-// An invalid plane index returns a zero point and normal.
+// Build the inward-facing plane. An invalid index passes a zero normal to Set.
 // Retail: 0x0633cc20
 CullPlane Geometry::Frustum::GetPlane(unsigned index) const
 {
@@ -369,10 +370,10 @@ double ZoneFrame::BoxSignedDistanceSq(Vector const& point) const
         }
     }
 
-    float const DX = (float)((double)local.x - closestX);
-    float const DY = (float)((double)local.y - closestY);
-    double const DZ = (double)local.z - closestZ;
-    double value = ((DZ * DZ) + (double)DY * DY) + (double)DX * DX;
+    float const dx = (float)((double)local.x - closestX);
+    float const dy = (float)((double)local.y - closestY);
+    double const dz = (double)local.z - closestZ;
+    double value = ((dz * dz) + (double)dy * dy) + (double)dx * dx;
     if (!outside)
         value = -value;
     return value;
@@ -383,17 +384,17 @@ double ZoneFrame::BoxSignedDistanceSq(Vector const& point) const
 // Retail: 0x0633dd10
 double ZoneEllipsoid::SignedDistance(Vector const& point) const
 {
-    double const DX = (double)point.x - m_Pos.x;
-    float const DY = (float)((double)point.y - m_Pos.y);
-    double const DZ = (double)point.z - m_Pos.z;
-    double const length = sqrt((DX * DX + DZ * DZ) + (double)DY * DY);
+    double const dx = (double)point.x - m_Pos.x;
+    float const dy = (float)((double)point.y - m_Pos.y);
+    double const dz = (double)point.z - m_Pos.z;
+    double const length = sqrt((dx * dx + dz * dz) + (double)dy * dy);
     float const lengthF = (float)length;
     if (length < 1.0e-4)
         return -MinRadius();
 
     double const inverse = 1.0 / lengthF;
-    Vector const dir = MakeVector((float)(DX * inverse), (float)(DY * inverse),
-                                  (float)(DZ * inverse));
+    Vector const dir = MakeVector((float)(dx * inverse), (float)(dy * inverse),
+                                  (float)(dz * inverse));
     Vector const local = EngineTransposeTransform(m_Orientation, dir);
     return lengthF - RadiusAlong(local);
 }
@@ -528,7 +529,7 @@ bool __cdecl FrustumCull(Geometry::Frustum const& frustum, Universe::IZone const
     return false;
 }
 
-// True when the sphere does not reach the zone. The shape is asked again before
+// Cull a sphere that misses the zone or merely touches it. The shape is asked again before
 // each test, as the original does.
 // Retail: 0x0633d770
 bool __cdecl SphereCull(Geometry::Sphere const& sphere, Universe::IZone const* zone)
@@ -585,10 +586,10 @@ bool __cdecl SphereCull(Geometry::Sphere const& sphere, Universe::IZone const* z
     // Every other shape: the zone's bounding sphere.
     float const zoneRadius = zone->GetRadius();
     Vector const zonePos = zone->GetPos();
-    double const DX = (double)sphere.center.x - zonePos.x;
-    double const DY = (double)sphere.center.y - zonePos.y;
-    double const DZ = (double)sphere.center.z - zonePos.z;
+    double const dx = (double)sphere.center.x - zonePos.x;
+    double const dy = (double)sphere.center.y - zonePos.y;
+    double const dz = (double)sphere.center.z - zonePos.z;
     double const reach = (double)zoneRadius + sphere.radius;
-    double const sum = (DX * DX + DZ * DZ) + DY * DY;
+    double const sum = (dx * dx + dz * dz) + dy * dy;
     return !(reach * reach > sum);
 }

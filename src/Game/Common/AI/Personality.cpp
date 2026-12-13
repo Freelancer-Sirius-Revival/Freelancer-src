@@ -6,6 +6,7 @@
 // Retail: Common.dll, class pub::AI::Personality.
 
 #include "Common/Personality.h"
+#include "Math/Math3D.h"
 #include "Common/IObjInspectImpl.h"
 #include <windows.h>
 #include <cstdio>
@@ -40,7 +41,7 @@ Personality::EvadeDodgeUseStruct::EvadeDodgeUseStruct()
     , EvadeDodgeStyleWeightWaggleRandom(0.0f)
     , EvadeDodgeStyleWeightSlide(0.0f)
     , EvadeDodgeStyleWeightCorkscrew(0.0f)
-    , EvadeDodgeConeAngle(0.7853981852531433f)
+    , EvadeDodgeConeAngle(PI_FLOAT / 4.0f)
     , EvadeDodgeConeAngleVariancePercent(0.0f)
     , EvadeDodgeWaggleAxisConeAngle(0.0f)
     , EvadeDodgeRollAngle(0.0f)
@@ -101,7 +102,7 @@ Personality::BuzzHeadTowardUseStruct::BuzzHeadTowardUseStruct()
     , BuzzDodgeDirectionWeightUp(0.0f)
     , BuzzDodgeDirectionWeightDown(0.0f)
     , BuzzDodgeTurnThrottle(1.0f)
-    , BuzzDodgeConeAngle(0.7853981852531433f)
+    , BuzzDodgeConeAngle(PI_FLOAT / 4.0f)
     , BuzzDodgeConeAngleVariancePercent(0.0f)
     , BuzzDodgeWaggleAxisConeAngle(0.0f)
     , BuzzDodgeRollAngle(0.0f)
@@ -109,7 +110,7 @@ Personality::BuzzHeadTowardUseStruct::BuzzHeadTowardUseStruct()
     , BuzzDodgeIntervalTimeVariancePercent(0.0f)
     , BuzzSlideThrottle(1.0f)
     , BuzzSlideIntervalTime(2.0f)
-    , BuzzSlideIntervalTimeVariancePercent(0.4000000059604645f)
+    , BuzzSlideIntervalTimeVariancePercent(0.4f)
 {
 }
 
@@ -137,7 +138,7 @@ Personality::BuzzPassByUseStruct& Personality::BuzzPassByUseStruct::operator=(Bu
 
 // Retail: 0x062da720
 Personality::TrailUseStruct::TrailUseStruct()
-    : TrailLockConeAngle(0.5235987901687622f)
+    : TrailLockConeAngle(PI_FLOAT / 6.0f)
     , TrailBreakTime(2.5f)
     , TrailMinNoLockTime(4.0f)
     , TrailBreakRollThrottle(0.0f)
@@ -198,7 +199,7 @@ Personality::GunUseStruct::GunUseStruct()
     , GunFireAccuracyPower(1.0f)
     , GunFireAccuracyPowerNpc(6.0f)
     , GunRangeThreshold(1.0f)
-    , GunRangeThresholdVariancePercent(0.20000000298023224f)
+    , GunRangeThresholdVariancePercent(0.2f)
     , GunTargetPointSwitchTime(1.5f)
     , AutoTurretIntervalTime(0.0f)
     , AutoTurretBurstIntervalTime(1.0f)
@@ -212,7 +213,7 @@ Personality::GunUseStruct& Personality::GunUseStruct::operator=(GunUseStruct con
 // Retail: 0x062da830
 Personality::MineUseStruct::MineUseStruct()
     : MineLaunchInterval(0.0f)
-    , MineLaunchConeAngle(0.39269909262657166f)
+    , MineLaunchConeAngle(PI_FLOAT / 8.0f)
     , MineLaunchRange(400.0f)
 {
 }
@@ -224,8 +225,8 @@ Personality::MissileUseStruct::MissileUseStruct()
     : MissileLaunchRange(-1.0f)
     , MissileLaunchAllowOutOfRange(0)
     , MissileLaunchIntervalTime(5.0f)
-    , MissileLaunchIntervalVariancePercent(0.4000000059604645f)
-    , MissileLaunchConeAngle(0.39269909262657166f)
+    , MissileLaunchIntervalVariancePercent(0.4f)
+    , MissileLaunchConeAngle(PI_FLOAT / 8.0f)
     , AntiCruiseMissileMinDistance(150.0f)
     , AntiCruiseMissileMaxDistance(2500.0f)
     , AntiCruiseMissilePreFireDelay(2.0f)
@@ -238,7 +239,7 @@ Personality::MissileUseStruct& Personality::MissileUseStruct::operator=(MissileU
 // Retail: 0x062da890
 Personality::DamageReactionStruct::DamageReactionStruct()
     : EvadeBreakDamageTriggerPercent(1.0f)
-    , EvadeDodgeMoreDamageTriggerPercent(0.20000000298023224f)
+    , EvadeDodgeMoreDamageTriggerPercent(0.2f)
     , DropMinesDamageTriggerPercent(1.0f)
     , DropMinesDamageTriggerTime(1.0f)
     , EngineKillFaceDamageTriggerPercent(1.0f)
@@ -318,8 +319,8 @@ Personality::FormationUseStruct& Personality::FormationUseStruct::operator=(Form
 // Retail: 0x062da980
 Personality::JobStruct::JobStruct()
     : RangeThreshold(0)
-    , SceneToughnessThreshold(2)
-    , TargetToughnessPreference(2)
+    , SceneToughnessThreshold(TOUGHNESS_EQUAL)
+    , TargetToughnessPreference(TOUGHNESS_EQUAL)
     , CombatDriftDistance(10000.0f)
     , AttackPreferences()
     , AttackSubtargetOrder()
@@ -327,7 +328,7 @@ Personality::JobStruct::JobStruct()
     , MaximumLeaderTargetDistance(5000.0f)
     , FieldTargetingMode(FIELD_TARGETING_ALWAYS)
     , LootPreferenceMask(0)
-    , LootFleeThreshold(2)
+    , LootFleeThreshold(TOUGHNESS_EQUAL)
     , ScanForCargoCount(0)
     , ScanForCargo()
     , FleeSceneThreatStyle(3)
@@ -400,6 +401,7 @@ float Personality::GetToughnessRatio(ToughnessType type)
     }
 }
 
+// Range selectors 1 and 2 give two thirds and one third of the default range.
 // Retail: 0x062a87e0
 float Personality::GetRangeThresholdValue()
 {

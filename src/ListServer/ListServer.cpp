@@ -137,6 +137,7 @@ void ListServer::HandleConnected(const TransportEvent& event)
     LogEvent("connection %lu from %s accepted", connection.Number, connection.Address.c_str());
 }
 
+// Remove any remaining listing and report ignored messages before erasing the connection.
 void ListServer::HandleGone(const TransportEvent& event)
 {
     const auto found = m_Connections.find(event.Player);
@@ -158,6 +159,7 @@ void ListServer::HandleGone(const TransportEvent& event)
     m_Connections.erase(found);
 }
 
+// Count each message before parsing, then dispatch only messages valid in the current state.
 void ListServer::HandleReceived(ClientConnection& connection, const std::string& data)
 {
     if (connection.State == CONNECTION_CLOSING)
@@ -595,6 +597,7 @@ void ListServer::Notice(ClientConnection& connection, const char* format, ...)
     LogEvent("%s", text);
 }
 
+// Withdraw the listing now. HandleGone logs the reason and releases the connection later.
 void ListServer::Close(ClientConnection& connection, const char* reason)
 {
     if (connection.State == CONNECTION_CLOSING)
@@ -606,6 +609,7 @@ void ListServer::Close(ClientConnection& connection, const char* reason)
     m_Transport->RemoveClient(connection.Player);
 }
 
+// Detach the identity while the entry is still in the registration map.
 void ListServer::RemoveEntry(ClientConnection& connection, const char* why)
 {
     const auto found = m_Entries.find(connection.Entry);
@@ -621,6 +625,7 @@ void ListServer::RemoveEntry(ClientConnection& connection, const char* why)
     connection.Entry = 0;
 }
 
+// Expire identity holds before checking deadlines. Registered hosts may stay idle.
 void ListServer::Tick()
 {
     m_Identities.Tick();

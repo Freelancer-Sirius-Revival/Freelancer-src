@@ -31,7 +31,7 @@ struct MgsdbRecordSet
 
     // Overwrite the value of the record whose name _stricmp-matches, else append.
     void Insert(const char* name, const char* value);
-    // Strncpy the value of the record whose name _stricmp-matches into out.
+    // A case-insensitive match copies the value. A full buffer has no terminating null.
     bool Find(const char* name, char* out, size_t outSize) const;
 
     std::vector<MgsdbRecord> Records;
@@ -82,7 +82,7 @@ public:
 
     bool Load(const char* path, const Rp9Identifier8* ident, const Rp9Caps8* caps,
               unsigned long ram, unsigned long videoRam, unsigned long cpuSpeed);
-    // Destroy + operator delete.
+    // Release the database and its record sets.
     void Destroy();
     MgsdbRecordSet* GetRecords();
     // The record set of a propertyset definition, or null.

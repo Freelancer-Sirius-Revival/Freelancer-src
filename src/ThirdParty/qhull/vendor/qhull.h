@@ -22,6 +22,8 @@
    see unix.c for an example of using qhull.h
 
    recompile qhull if you change this file
+
+   Modified by OpenAI Codex on 2026-12-13 to clarify comments for the IVP build.
 */
 
 #ifndef qhDEFqhull
@@ -402,7 +404,7 @@ struct qhT {
 
   notes:
     The user configures Qhull by defining flags.  They are
-    copied into qh by qh_setflags().  qh-quick.htm#options defines the flags.
+    copied into qh by qh_initflags().  qh-quick.htm#options defines the flags.
 */
   boolT ALLpoints;        /* true 'Qs' if search all points for initial simplex */
   boolT ANGLEmerge;	  /* true 'Qa' if sort potential merges by angle */
@@ -489,7 +491,7 @@ struct qhT {
   boolT SPLITthresholds;  /* true if upper_/lower_threshold defines a region
                                used only for printing (not for qh ONLYgood) */
   int	STOPcone;         /* 'TCn' 1+n for stopping after cone for point n*/
-			  /*       also used by qh_build_withresart for err exit*/
+			  /*       also used by qh_build_withrestart for err exit*/
   int	STOPpoint;        /* 'TVn' 'TV-n' 1+n for stopping after/before(-)
 			                adding point n */
   boolT TESTvneighbors;   /*  true 'Qv' if test vertex neighbors at end */
@@ -499,7 +501,7 @@ struct qhT {
   realT TRACEdist;        /* 'TWn' start tracing when merge distance too big */
   int   TRACEmerge;       /* 'TMn' start tracing before this merge */
   boolT UPPERdelaunay;    /* true 'Qu' if computing furthest-site Delaunay */
-  boolT VERIFYoutput;     /* true 'Tv' if verify output at end of qhull */
+  boolT VERIFYoutput;     /* 'Tv' enables Voronoi ridge checks during output */
   boolT VIRTUALmemory;    /* true 'Q7' if depth-first processing in buildhull */
   boolT VORONOI;	  /* true 'v' if computing Voronoi diagram */
 
@@ -560,8 +562,7 @@ struct qhT {
   realT *NEARzero;        /* hull_dim array for near zero in gausselim */
   realT NEARinside;       /* keep points for qh_check_maxout if close to facet */
   realT ONEmerge;         /* max distance for merging simplicial facets */
-  realT outside_err;      /* application's epsilon for coplanar points
-                             qh_check_bestdist() qh_check_points() reports error if point outside */
+  realT outside_err;      /* unused tolerance for the omitted point verification pass */
   realT WIDEfacet;        /* size of wide facet for skipping ridge in
 			     area computation and locking centrum */
   
@@ -629,8 +630,8 @@ struct qhT {
     and other global variables.
     initialize in qh_initbuild or qh_maxmin if used in qh_buildhull
 */
-  unsigned long hulltime; /* ignore time to set up input and randomize */
-                          /*   use unsigned to avoid wrap-around errors */
+  unsigned long hulltime; /* qh_CPUclock is fixed at 1, so a completed build records 0 */
+                          /* qh_printsummary reports this value as CPU seconds */
   boolT ALLOWrestart;     /* true if qh_precision can use qh.restartexit */
   int   build_cnt;        /* number of calls to qh_initbuild */
   qh_CENTER CENTERtype;   /* current type of facet->center, qh_CENTER */

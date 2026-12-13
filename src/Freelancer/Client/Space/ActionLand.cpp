@@ -1,4 +1,4 @@
-// The CAction_Land action: flies a landing ship into its dock for three seconds.
+// Landing and jump-out actions drive the ship through its physics controller.
 //
 // The class is declared in ActionLand.h.
 //
@@ -44,6 +44,7 @@ CI3DMathEngine* GetShipMathEngine()
     return ShipMath();
 }
 
+// Disable collisions and take control of the ship for the approach.
 // Retail: 0x00542b70
 CAction_Land::CAction_Land(CClientShipGameobj* inShip, CEqObj* dock)
 {
@@ -97,6 +98,7 @@ char const* CAction_Land::GetID() const
     return "Land";
 }
 
+// Queue the player's base transition or remove a remote ship when the approach ends.
 // Retail: 0x00542da0
 bool CAction_Land::Update(float dt)
 {
@@ -118,6 +120,7 @@ bool CAction_Land::Update(float dt)
     return true;
 }
 
+// Follow the reversed launch direction while keeping the ship's own orientation.
 // Retail: 0x00542e10
 void CAction_Land::do_simulation_controller(IVP_Event_Sim* eventSim, IVP_U_Vector<IVP_Core>* coreList)
 {
@@ -154,6 +157,7 @@ void CAction_Land::do_simulation_controller(IVP_Event_Sim* eventSim, IVP_U_Vecto
     object->BeamObject(newPosition, object->GetOrientation(), false);
 }
 
+// Without a gate effect, both endpoints use the ship's current frame.
 // Retail: 0x00542f10
 CAction_JumpOut::CAction_JumpOut(CClientShipGameobj* inShip, float inDuration, unsigned inGateType)
 {
@@ -212,6 +216,7 @@ char const* CAction_JumpOut::GetID() const
     return "JumpOut";
 }
 
+// Keep the controller awake until a physics step runs past the jump duration.
 // Retail: 0x00543190
 bool CAction_JumpOut::Update(float dt)
 {
@@ -223,6 +228,7 @@ bool CAction_JumpOut::Update(float dt)
     return !m_Done;
 }
 
+// Ease the ship toward the gate hardpoint. Jump holes preserve the initial heading.
 // Retail: 0x005431c0
 void CAction_JumpOut::do_simulation_controller(IVP_Event_Sim* eventSim,
                                               IVP_U_Vector<IVP_Core>* coreList)

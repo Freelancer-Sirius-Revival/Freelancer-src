@@ -37,7 +37,7 @@ namespace
         out.z = (float)((double)deltaZ * t + segment.Start.z);
     }
 
-    // Where the segment enters the sphere.
+    // Use the entry point, or the exit when starting inside. The exit can lie past the end.
     // Retail: 0x06334ac0
     bool ClipSegmentSphere(Geometry::Sphere const& sphere, ZoneSegment const& segment, Vector& out)
     {
@@ -59,14 +59,14 @@ namespace
             // Tangent. The 0 test uses the unrounded t, the 1 test the float; z's product is
             // stored as a float.
             double const t = -(b / a);
-            float const TF = (float)t;
+            float const roundedT = (float)t;
             if (!(t >= 0.0))
                 return false;
-            if (!(TF <= 1.0f))
+            if (!(roundedT <= 1.0f))
                 return false;
-            float const offsetZ = d.z * TF;
-            out.x = (float)((double)d.x * TF + segment.Start.x);
-            out.y = (float)((double)d.y * TF + segment.Start.y);
+            float const offsetZ = d.z * roundedT;
+            out.x = (float)((double)d.x * roundedT + segment.Start.x);
+            out.y = (float)((double)d.y * roundedT + segment.Start.y);
             out.z = offsetZ + segment.Start.z;
             return true;
         }
@@ -132,8 +132,8 @@ namespace
     // so far (2.0f on entry to the first pass) and is also the upper limit here. dy is kept on
     // the stack for the t1 height test and rounded to float for the following t2 test; when
     // t1 does not count, the t2 test recomputes it unrounded.
-    void ClipSideWall(float a, double b, double disc, Vector const& ls, Vector const& le, float halfH,
-                      float& tBest)
+    void ClipSideWall(float a, double b, double disc, Vector const& localStart, Vector const& localEnd,
+                      float halfH, float& tBest)
     {
         if (disc > 0.0)
         {
@@ -144,11 +144,11 @@ namespace
 
             if (t1 >= 0.0f && t1 <= tBest)
             {
-                double const dy = (double)le.y - ls.y;
+                double const dy = (double)localEnd.y - localStart.y;
                 float const dyF = (float)dy;
-                if (halfH >= fabs(dy * t1 + ls.y))
+                if (halfH >= fabs(dy * t1 + localStart.y))
                 {
-                    if (t2 >= 0.0f && t2 <= t1 && halfH >= fabs((double)dyF * t2 + ls.y))
+                    if (t2 >= 0.0f && t2 <= t1 && halfH >= fabs((double)dyF * t2 + localStart.y))
                         tBest = t2;
                     else
                         tBest = t1;
@@ -157,7 +157,7 @@ namespace
             }
 
             if (t2 >= 0.0f && t2 <= tBest &&
-                halfH >= fabs(((double)le.y - ls.y) * t2 + ls.y))
+                halfH >= fabs(((double)localEnd.y - localStart.y) * t2 + localStart.y))
                 tBest = t2;
             return;
         }
@@ -166,28 +166,29 @@ namespace
             return;
 
         double const t = -b / ((double)a + a);
-        float const TF = (float)t;
-        if (t >= 0.0 && TF <= tBest && halfH >= fabs(((double)le.y - ls.y) * TF + ls.y))
-            tBest = TF;
+        float const roundedT = (float)t;
+        if (t >= 0.0 && roundedT <= tBest &&
+            halfH >= fabs(((double)localEnd.y - localStart.y) * roundedT + localStart.y))
+            tBest = roundedT;
     }
 
-    // A cap plane of the cylinder / ring at local height where num = +-halfH - ls.y. The > 0
+    // A cap plane of the cylinder / ring at local height where num = +-halfH - localStart.y. The > 0
     // test uses the unrounded t, the tBest test its float.
-    bool CapCrossing(float num, float dirY, Vector const& ls, float dxF, float dzF, float tBest, float& outT,
-                     double& outRadialSq)
+    bool CapCrossing(float num, float dirY, Vector const& localStart, float dxF, float dzF,
+                     float tBest, float& outT, double& outRadialSq)
     {
         if (!((dirY > 0.0f && num > 0.0f) || (dirY < 0.0f && num < 0.0f)))
             return false;
         double const t = (double)num / dirY;
-        float const TF = (float)t;
+        float const roundedT = (float)t;
         if (!(t > 0.0))
             return false;
-        if (!(TF < tBest))
+        if (!(roundedT < tBest))
             return false;
-        float const offsetX = dxF * TF;
-        double const x = (double)ls.x + offsetX;
-        double const z = (double)ls.z + (double)dzF * TF;
-        outT = TF;
+        float const offsetX = dxF * roundedT;
+        double const x = (double)localStart.x + offsetX;
+        double const z = (double)localStart.z + (double)dzF * roundedT;
+        outT = roundedT;
         outRadialSq = z * z + x * x;
         return true;
     }
@@ -198,39 +199,41 @@ namespace
     {
         Vector const startRel = MakeVector(segment.Start.x - cylinder.xform.translation.x, segment.Start.y - cylinder.xform.translation.y,
                                            segment.Start.z - cylinder.xform.translation.z);
-        Vector const LS = EngineTransposeTransform(cylinder.xform.rotation, startRel);
+        Vector const localStart = EngineTransposeTransform(cylinder.xform.rotation, startRel);
         Vector const endRel = MakeVector(segment.End.x - cylinder.xform.translation.x, segment.End.y - cylinder.xform.translation.y,
                                          segment.End.z - cylinder.xform.translation.z);
-        Vector const LE = EngineTransposeTransform(cylinder.xform.rotation, endRel);
+        Vector const localEnd = EngineTransposeTransform(cylinder.xform.rotation, endRel);
 
         float const halfH = (float)((double)(cylinder.dim[1]) * 0.5);
         float tBest = 2.0f;
-        double const dx = (double)LE.x - LS.x;
+        double const dx = (double)localEnd.x - localStart.x;
         float const dxF = (float)dx;
-        double const dz = (double)LE.z - LS.z;
+        double const dz = (double)localEnd.z - localStart.z;
         float const dzF = (float)dz;
         float const a = (float)(dz * dz + dx * dx);
-        double b = (double)LS.z * dz + (double)LS.x * dx;
+        double b = (double)localStart.z * dz + (double)localStart.x * dx;
         b = b + b;
         double const radius = cylinder.dim[0];
-        double const c0 = (double)LS.z * LS.z + (double)LS.x * LS.x;
+        double const c0 = (double)localStart.z * localStart.z + (double)localStart.x * localStart.x;
         double const disc = b * b - ((c0 - radius * radius) * a) * 4.0f;
 
-        ClipSideWall(a, b, disc, LS, LE, halfH, tBest);
+        ClipSideWall(a, b, disc, localStart, localEnd, halfH, tBest);
 
         // The two caps, with the segment direction in local space.
         Vector const along = MakeVector(segment.End.x - segment.Start.x, segment.End.y - segment.Start.y,
                                         segment.End.z - segment.Start.z);
-        Vector const LD = EngineTransposeTransform(cylinder.xform.rotation, along);
+        Vector const localDir = EngineTransposeTransform(cylinder.xform.rotation, along);
         double const radiusSq = radius * radius;
 
         float capT = 0.0f;
         double radialSq = 0.0;
-        float const num1 = (float)(-(double)halfH - LS.y);
-        if (CapCrossing(num1, LD.y, LS, dxF, dzF, tBest, capT, radialSq) && radiusSq > radialSq)
+        float const lowerOffset = (float)(-(double)halfH - localStart.y);
+        if (CapCrossing(lowerOffset, localDir.y, localStart, dxF, dzF, tBest, capT, radialSq) &&
+            radiusSq > radialSq)
             tBest = capT;
-        float const num2 = (float)((double)halfH - LS.y);
-        if (CapCrossing(num2, LD.y, LS, dxF, dzF, tBest, capT, radialSq) && radiusSq > radialSq)
+        float const upperOffset = (float)((double)halfH - localStart.y);
+        if (CapCrossing(upperOffset, localDir.y, localStart, dxF, dzF, tBest, capT, radialSq) &&
+            radiusSq > radialSq)
             tBest = capT;
 
         if (!(tBest >= 0.0f))
@@ -247,47 +250,47 @@ namespace
     {
         Vector const startRel = MakeVector(segment.Start.x - ring.xform.translation.x, segment.Start.y - ring.xform.translation.y,
                                            segment.Start.z - ring.xform.translation.z);
-        Vector const LS = EngineTransposeTransform(ring.xform.rotation, startRel);
+        Vector const localStart = EngineTransposeTransform(ring.xform.rotation, startRel);
         Vector const endRel = MakeVector(segment.End.x - ring.xform.translation.x, segment.End.y - ring.xform.translation.y,
                                          segment.End.z - ring.xform.translation.z);
-        Vector const LE = EngineTransposeTransform(ring.xform.rotation, endRel);
+        Vector const localEnd = EngineTransposeTransform(ring.xform.rotation, endRel);
 
         // The outer wall, as in the cylinder.
         float const halfH = (float)((double)(ring.dim[2]) * 0.5);
         float tBest = 2.0f;
-        double const dx = (double)LE.x - LS.x;
+        double const dx = (double)localEnd.x - localStart.x;
         float const dxF = (float)dx;
-        double const dz = (double)LE.z - LS.z;
+        double const dz = (double)localEnd.z - localStart.z;
         float const dzF = (float)dz;
         float const a = (float)(dz * dz + dx * dx);
-        double b = (double)LS.z * dz + (double)LS.x * dx;
+        double b = (double)localStart.z * dz + (double)localStart.x * dx;
         b = b + b;
-        double const c0 = (double)LS.z * LS.z + (double)LS.x * LS.x;
+        double const c0 = (double)localStart.z * localStart.z + (double)localStart.x * localStart.x;
         double const outer = ring.dim[0];
         double const outerDisc = b * b - ((c0 - outer * outer) * a) * 4.0f;
-        ClipSideWall(a, b, outerDisc, LS, LE, halfH, tBest);
+        ClipSideWall(a, b, outerDisc, localStart, localEnd, halfH, tBest);
 
         // The inner wall with the same b and c0, limited by tBest.
         double const inner = ring.dim[1];
         double const innerDisc = b * b - ((c0 - inner * inner) * a) * 4.0f;
-        ClipSideWall(a, b, innerDisc, LS, LE, halfH, tBest);
+        ClipSideWall(a, b, innerDisc, localStart, localEnd, halfH, tBest);
 
         // The caps count between the two radii.
         Vector const along = MakeVector(segment.End.x - segment.Start.x, segment.End.y - segment.Start.y,
                                         segment.End.z - segment.Start.z);
-        Vector const LD = EngineTransposeTransform(ring.xform.rotation, along);
+        Vector const localDir = EngineTransposeTransform(ring.xform.rotation, along);
         double const outerSq = outer * outer;
         double const innerSq = inner * inner;
 
         float capT = 0.0f;
         double radialSq = 0.0;
-        float const num1 = (float)(-(double)halfH - LS.y);
-        if (CapCrossing(num1, LD.y, LS, dxF, dzF, tBest, capT, radialSq) && radialSq < outerSq &&
-            radialSq > innerSq)
+        float const lowerOffset = (float)(-(double)halfH - localStart.y);
+        if (CapCrossing(lowerOffset, localDir.y, localStart, dxF, dzF, tBest, capT, radialSq) &&
+            radialSq < outerSq && radialSq > innerSq)
             tBest = capT;
-        float const num2 = (float)((double)halfH - LS.y);
-        if (CapCrossing(num2, LD.y, LS, dxF, dzF, tBest, capT, radialSq) && radialSq < outerSq &&
-            radialSq > innerSq)
+        float const upperOffset = (float)((double)halfH - localStart.y);
+        if (CapCrossing(upperOffset, localDir.y, localStart, dxF, dzF, tBest, capT, radialSq) &&
+            radialSq < outerSq && radialSq > innerSq)
             tBest = capT;
 
         if (!(tBest >= 0.0f))
@@ -298,13 +301,14 @@ namespace
         return true;
     }
 
-    // The face point of the box clip, built in three steps: q = le - ls, q = q * t,
-    // p = ls + q, each rounded to float.
-    Vector BoxFacePoint(Vector const& ls, Vector const& le, float t)
+    // The face point of the box clip, built in three steps: q = localEnd - localStart, q = q * t,
+    // p = localStart + q, each rounded to float.
+    Vector BoxFacePoint(Vector const& localStart, Vector const& localEnd, float t)
     {
-        Vector const q = MakeVector(le.x - ls.x, le.y - ls.y, le.z - ls.z);
+        Vector const q = MakeVector(localEnd.x - localStart.x, localEnd.y - localStart.y,
+                                    localEnd.z - localStart.z);
         Vector const scaled = MakeVector(q.x * t, q.y * t, q.z * t);
-        return MakeVector(ls.x + scaled.x, ls.y + scaled.y, ls.z + scaled.z);
+        return MakeVector(localStart.x + scaled.x, localStart.y + scaled.y, localStart.z + scaled.z);
     }
 
     // The box clip, dim = the full size.
@@ -313,10 +317,10 @@ namespace
     {
         Vector const startRel = MakeVector(segment.Start.x - box.xform.translation.x, segment.Start.y - box.xform.translation.y,
                                            segment.Start.z - box.xform.translation.z);
-        Vector const LS = EngineTransposeTransform(box.xform.rotation, startRel);
+        Vector const localStart = EngineTransposeTransform(box.xform.rotation, startRel);
         Vector const endRel = MakeVector(segment.End.x - box.xform.translation.x, segment.End.y - box.xform.translation.y,
                                          segment.End.z - box.xform.translation.z);
-        Vector const LE = EngineTransposeTransform(box.xform.rotation, endRel);
+        Vector const localEnd = EngineTransposeTransform(box.xform.rotation, endRel);
 
         // As in the original, a start inside the box returns the start in the box's local
         // frame, not in world space. x compares the unrounded half extent.
@@ -324,37 +328,38 @@ namespace
         float const halfXF = (float)halfX;
         float const halfYF = (float)((double)(box.dim[1]) * 0.5);
         float const halfZF = (float)((double)(box.dim[2]) * 0.5);
-        if (halfX > fabs((double)LS.x) && halfYF > fabs(LS.y) && halfZF > fabs(LS.z))
+        if (halfX > fabs((double)localStart.x) && halfYF > fabs(localStart.y) &&
+            halfZF > fabs(localStart.z))
         {
-            out = LS;
+            out = localStart;
             return true;
         }
 
         Vector const along = MakeVector(segment.End.x - segment.Start.x, segment.End.y - segment.Start.y,
                                         segment.End.z - segment.Start.z);
-        Vector const LD = EngineTransposeTransform(box.xform.rotation, along);
+        Vector const localDir = EngineTransposeTransform(box.xform.rotation, along);
         float tBest = 2.0f;
 
         // X faces. t is not compared with tBest.
         {
             double num = 0.0;
             bool face = false;
-            if (LD.x > 0.0f)
+            if (localDir.x > 0.0f)
             {
-                num = -(double)halfXF - LS.x;
+                num = -(double)halfXF - localStart.x;
                 face = num > 0.0;
             }
-            else if (LD.x < 0.0f)
+            else if (localDir.x < 0.0f)
             {
-                num = (double)halfXF - LS.x;
+                num = (double)halfXF - localStart.x;
                 face = num < 0.0;
             }
             if (face)
             {
-                float const TF = (float)(num / LD.x);
-                Vector const p = BoxFacePoint(LS, LE, TF);
+                float const roundedT = (float)(num / localDir.x);
+                Vector const p = BoxFacePoint(localStart, localEnd, roundedT);
                 if (halfYF > fabs(p.y) && halfZF > fabs(p.z))
-                    tBest = TF;
+                    tBest = roundedT;
             }
         }
 
@@ -362,63 +367,67 @@ namespace
         {
             double num = 0.0;
             bool face = false;
-            if (LD.y > 0.0f)
+            if (localDir.y > 0.0f)
             {
-                num = -(double)halfYF - LS.y;
+                num = -(double)halfYF - localStart.y;
                 face = num > 0.0;
             }
-            else if (LD.y < 0.0f)
+            else if (localDir.y < 0.0f)
             {
-                num = (double)halfYF - LS.y;
+                num = (double)halfYF - localStart.y;
                 face = num < 0.0;
             }
             if (face)
             {
-                double const t = num / LD.y;
-                float const TF = (float)t;
+                double const t = num / localDir.y;
+                float const roundedT = (float)t;
                 if (t < tBest)
                 {
-                    Vector const p = BoxFacePoint(LS, LE, TF);
+                    Vector const p = BoxFacePoint(localStart, localEnd, roundedT);
                     if (halfXF > fabs(p.x) && halfZF > fabs(p.z))
-                        tBest = TF;
+                        tBest = roundedT;
                 }
             }
         }
 
-        // Z faces. The +Z face adds the q * t products on the stack to LS and stores the point;
+        // Z faces. The +Z face adds the q * t products on the stack to localStart and stores the point;
         // the -Z face stores x and keeps y on the stack.
-        if (LD.z > 0.0f)
+        if (localDir.z > 0.0f)
         {
-            double const num = -(double)halfZF - LS.z;
+            double const num = -(double)halfZF - localStart.z;
             if (num > 0.0)
             {
-                double const t = num / LD.z;
-                float const TF = (float)t;
+                double const t = num / localDir.z;
+                float const roundedT = (float)t;
                 if (t < tBest)
                 {
-                    Vector const q = MakeVector(LE.x - LS.x, LE.y - LS.y, LE.z - LS.z);
-                    Vector const p = MakeVector((float)(LS.x + (double)q.x * TF),
-                                                (float)(LS.y + (double)q.y * TF),
-                                                (float)(LS.z + (double)q.z * TF));
+                    Vector const q = MakeVector(localEnd.x - localStart.x,
+                                                localEnd.y - localStart.y,
+                                                localEnd.z - localStart.z);
+                    Vector const p = MakeVector((float)(localStart.x + (double)q.x * roundedT),
+                                                (float)(localStart.y + (double)q.y * roundedT),
+                                                (float)(localStart.z + (double)q.z * roundedT));
                     if (halfXF > fabs(p.x) && halfYF > fabs(p.y))
-                        tBest = TF;
+                        tBest = roundedT;
                 }
             }
         }
-        else if (LD.z < 0.0f)
+        else if (localDir.z < 0.0f)
         {
-            double const num = (double)halfZF - LS.z;
+            double const num = (double)halfZF - localStart.z;
             if (num < 0.0)
             {
-                double const t = num / LD.z;
-                float const TF = (float)t;
+                double const t = num / localDir.z;
+                float const roundedT = (float)t;
                 if (t < tBest)
                 {
-                    Vector const q = MakeVector(LE.x - LS.x, LE.y - LS.y, LE.z - LS.z);
-                    float const PX = (float)(LS.x + (double)q.x * TF);
-                    double const PY = (double)LS.y + (double)q.y * TF;
-                    if (halfXF > fabs(PX) && halfYF > fabs(PY))
-                        tBest = TF;
+                    Vector const q = MakeVector(localEnd.x - localStart.x,
+                                                localEnd.y - localStart.y,
+                                                localEnd.z - localStart.z);
+                    float const hitX = (float)(localStart.x + (double)q.x * roundedT);
+                    double const hitY = (double)localStart.y + (double)q.y * roundedT;
+                    if (halfXF > fabs(hitX) && halfYF > fabs(hitY))
+                        tBest = roundedT;
                 }
             }
         }
@@ -438,7 +447,7 @@ CZone::CZone()
     SystemID = 0;
     MatrixSetIdentity(m_Orientation);
     m_Pos = MakeVector(0.0f, 0.0f, 0.0f);
-    m_Shape = 0;
+    m_Shape = Universe::ZONE_SHAPE_INVALID;
     m_PropertyFlags = 0;
     m_Size = MakeVector(0.0f, 0.0f, 0.0f);
     m_MeshHandle = -1;
@@ -477,6 +486,7 @@ CZone::~CZone()
         free(m_OwnedLootEntry);
 }
 
+// Fade from full immersion to zero across the outer edge fraction of the zone.
 // Retail: 0x0633ac30
 double CZone::GetImmersion(Vector const& point) const
 {
@@ -546,6 +556,7 @@ unsigned long CZone::GetProperties() const
     return m_PropertyFlags;
 }
 
+// Test the nebula bit and the low bit of the exclusion zone mask.
 // Retail: 0x063390b0
 bool CZone::Slot20() const
 {
@@ -570,6 +581,7 @@ long CZone::GetMeshHandle() const
     return m_MeshHandle;
 }
 
+// Cache the bounding sphere radius on first use.
 // Retail: 0x06339100
 float CZone::GetRadius() const
 {
@@ -618,6 +630,7 @@ float CZone::GetRadius() const
     return m_CachedRadius;
 }
 
+// Treat points near the centre as inside before checking the bounding sphere or shape.
 // Retail: 0x06339220
 bool CZone::InZone(Vector const& point, float margin) const
 {
@@ -717,7 +730,8 @@ bool CZone::InZone(Vector const& point, float margin) const
     }
 }
 
-// InZone in the zone's XZ plane -- the y difference is 0.0f throughout.
+// Ignore height in the bounding sphere test. The box and rotated shapes can still use
+// the point's Y coordinate in their local frame.
 // Retail: 0x06339670
 bool CZone::InZoneXZ(Vector const& point, float margin) const
 {
@@ -816,7 +830,8 @@ bool CZone::InZoneXZ(Vector const& point, float margin) const
     }
 }
 
-// Ring, mesh and invalid shapes take the general path.
+// Return a signed distance, negative inside. Rings and unsupported shapes measure from
+// the centre to the surface, and cylinders use their enclosing box.
 // Retail: 0x06339b00
 double CZone::GetDistance(Vector const& point) const
 {
@@ -956,6 +971,8 @@ double CZone::GetRadiusAlong(Vector const& direction) const
     }
 }
 
+// Project from the zone centre, except for boxes and rings. Boxes clamp to a face and
+// rings project from the middle circle.
 // Retail: 0x0633a290
 Vector CZone::GetSurfacePoint(Vector const& point) const
 {
@@ -1085,6 +1102,7 @@ double CZone::ClassifyBox(Vector const& point) const
     return (valueF + radiusSq) / radiusSq;
 }
 
+// Clip against the selected shape. For a start inside a box the result is in local space.
 // Retail: 0x0633aa40
 bool CZone::Intersect(Vector const& start, Vector const& end, Vector& outHit) const
 {
@@ -1219,12 +1237,13 @@ IDString CZone::GetMusic() const
     return result;
 }
 
+// Write both outputs even when the spacedust flag is clear.
 // Retail: 0x0633adb0
 bool CZone::GetSpacedust(char const*& outSpacedust, int& outMaxParticles) const
 {
     outSpacedust = m_Spacedust.Value;
     outMaxParticles = m_SpacedustMaxParticles;
-    return ((m_PropertyFlags >> 0x15) & 1) != 0;
+    return (m_PropertyFlags & Universe::ZONE_PROP_SPACEDUST) != 0;
 }
 
 // Retail: 0x06262dd0
@@ -1251,6 +1270,7 @@ int CZone::GetIDsInfo() const
     return m_IDsInfo;
 }
 
+// Take ownership of the new entry after freeing the old one.
 // Retail: 0x0633aea0
 void CZone::SetLootableInfo(CmnAsteroid::LootableZoneEntry* lootEntry)
 {
@@ -1262,6 +1282,7 @@ void CZone::SetLootableInfo(CmnAsteroid::LootableZoneEntry* lootEntry)
     m_OwnedLootEntry = lootEntry;
 }
 
+// Preserve the zone's mandatory visit bit on every write.
 // Retail: 0x0633ae70
 void CZone::SetVisit(unsigned char newVisit)
 {

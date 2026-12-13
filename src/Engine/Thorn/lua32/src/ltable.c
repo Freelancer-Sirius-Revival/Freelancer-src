@@ -80,9 +80,8 @@ void luaH_free (Hash *frees) {
 }
 
 
-/* Modern private Lua owner for retail FUN_06f4e5d0.  Node allocation uses
-** luaM_newvector/luaM_realloc from this VM and initializes both TObject tags
-** to LUA_T_NIL (-6); no VC6 allocator or STL layout is shared. */
+/* A nil key marks a free slot. A nil value alone can still have a key.
+** Retail FUN_06f4e5d0. */
 static Node *AllocateHashNodes (int nhash) {
   Node *v = luaM_newvector(nhash, Node);
   int i;
@@ -105,8 +104,8 @@ Hash *luaH_new (int nhash) {
 }
 
 
-/* Retail FUN_06f4e780 counts non-sentinel value records and asks the
-** allocator adapter for exactly 2*live_count+2 slots. */
+/* Choose the first table size above twice the live count including the new key.
+** Retail FUN_06f4e780. */
 static int newsize (Hash *t) {
   Node *v = t->node;
   int size = nhash(t);
@@ -120,9 +119,8 @@ static int newsize (Hash *t) {
 }
 
 
-/* Modern private owner for retail FUN_06f4e6c0.  Rehash through the Lua
-** Hash/Node owner preserves live-record filtering, nuse accounting, and
-** old-node reclamation without importing the retail packed-table ABI. */
+/* Reinsert only entries with non-nil values. All pointers into the old array expire.
+** Retail FUN_06f4e6c0. */
 static void rehash (Hash *t) {
   int nold = nhash(t);
   Node *vold = nodevector(t);
@@ -148,8 +146,7 @@ void luaH_set (Hash *t, TObject *ref, TObject *val) {
   if (ttype(ref(n)) != LUA_T_NIL)
     *val(n) = *val;
   else {
-    /* Modern private owner for retail FUN_06f4e600: snapshot the four-word
-    ** value before growth can invalidate the caller's pointer. */
+    /* The value can come from this same table. Retail FUN_06f4e600. */
     TObject ValueCopy;
     ValueCopy = *val;  /* rehash may invalidate this address */
     if ((long)nuse(t)*3L > (long)nhash(t)*2L) {
@@ -171,8 +168,7 @@ int luaH_pos (Hash *t, TObject *r) {
 
 
 void luaH_setint (Hash *t, int ref, TObject *val) {
-  /* Retail FUN_06f4e7f0's FILD adapter is represented by Lua's real-valued
-  ** numeric key construction; the key stays private to luaH_set. */
+  /* Retail FUN_06f4e7f0 converts the integer key to a Lua number. */
   TObject index;
   ttype(&index) = LUA_T_NUMBER;
   nvalue(&index) = ref;
@@ -181,8 +177,7 @@ void luaH_setint (Hash *t, int ref, TObject *val) {
 
 
 TObject *luaH_getint (Hash *t, int ref) {
-  /* Retail FUN_06f4e820 uses the same numeric-key adapter as luaH_setint;
-  ** the returned value is a private Node value, never a retail pointer. */
+  /* Retail FUN_06f4e820 returns a pointer into the node array. */
   TObject index;
   ttype(&index) = LUA_T_NUMBER;
   nvalue(&index) = ref;

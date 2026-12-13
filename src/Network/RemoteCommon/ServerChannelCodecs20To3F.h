@@ -1,9 +1,6 @@
 // The server packet classes of ids 0x20..0x3f (defined in ServerChannelCodecs20To3F.cpp and
 // EquipmentCodecs.cpp).
 //
-// Not standalone: included at the end of ServerChannelCodecs.h, whose includes and
-// declarations it relies on.
-//
 // Retail: RemoteClient.dll and RemoteServer.dll.
 
 #pragma once
@@ -61,18 +58,17 @@ public:
     static int Factory(CDAPacket** outPacket) {
         return RPCPacketFactory<CServerAdjustAttitudePacket>(outPacket);
     }
-    unsigned int VibeHandle; // group or vibe id; meaning not known
-    float Attitude;        // attitude change; meaning not known
+    unsigned int VibeHandle; // The vibe whose attitude towards the player changes.
+    float Attitude;          // Adjustment passed to Reputation::Vibe::AdjustAttitude.
 };
 
-// 0x2f FLPACKET_SERVER_SETREMOVEITEM: the constructor writes Field_0x00 = 0,
-// Field_0x04 = Field_0x08 = -1. Wire: three dwords.
+// 0x2f FLPACKET_SERVER_SETREMOVEITEM carries the item ID, count and removal result.
 class CServerSetRemoveItemPacket : public CDwordTriplePacket<FLPACKET_SERVER_SETREMOVEITEM> {
 public:
     CServerSetRemoveItemPacket() {
-        Field_0x00 = 0;
-        Field_0x04 = 0xffffffff;
-        Field_0x08 = 0xffffffff;
+        First = 0;
+        Second = 0xffffffff;
+        Third = 0xffffffff;
     }
     static int Factory(CDAPacket** outPacket) {
         return RPCPacketFactory<CServerSetRemoveItemPacket>(outPacket);
@@ -170,9 +166,7 @@ public:
     static int Factory(CDAPacket** outPacket) {
         return RPCPacketFactory<CServerSetAddItemPacket>(outPacket);
     }
-    // When length > 0 and source is non-null: Hardpoint = operator new(length + 1) with no
-    // null test, copy length + 1 bytes, HardpointSize = length + 1. A previous block is not
-    // released.
+    // A nonempty name is copied with its terminator. A previous block stays allocated.
     void SetHardpoint(const char* source, unsigned int length);
     unsigned int ArchID;         // EquipDesc::ArchID
     int Count;                   // EquipDesc::Count
@@ -190,7 +184,7 @@ public:
 // The destructor frees a non-null Name. Wire: dword, NameSize, then NameSize bytes when it
 // is non-zero; Position and Mode never cross the wire. RemoteServer's original Decode copies
 // the name into Name without allocating it (Name is null from the constructor) and faults;
-// here Decode skips the name's bytes and keeps Name null.
+// here the packet owns a copy of the name.
 class CServerRequestSpaceScriptPacket : public CDAPacket {
 public:
     CServerRequestSpaceScriptPacket();
@@ -204,8 +198,7 @@ public:
     static int Factory(CDAPacket** outPacket) {
         return RPCPacketFactory<CServerRequestSpaceScriptPacket>(outPacket);
     }
-    // When length > 0 and source is non-null: free the previous Name, Name = operator
-    // new(length + 1) with no null test, copy length + 1 bytes, NameSize = length + 1.
+    // Replace the previous name only for a nonempty source. The copy includes its terminator.
     void SetName(const char* source, unsigned int length);
     unsigned int ObjectID;   // object id
     unsigned int NameSize;     // strlen + 1
@@ -350,13 +343,13 @@ public:
     }
     unsigned int ArchetypeNickname;
     unsigned int ObjID;
-    unsigned int OwnerPlayer;        // meaning not known
+    unsigned int OwnerPlayer;
     unsigned int OwnerID;
     unsigned short SubObjID;
     Quaternion Orientation;
     Vector Position;
     Vector Velocity;
-    Vector AngularVelocity;              // meaning not known
+    Vector AngularVelocity;
 };
 
 // 0x37 FLPACKET_SERVER_CREATEGUIDED. The constructor writes only Position = 0 and
@@ -431,8 +424,7 @@ public:
 
 // --- relation lists: 0x29 SETREPUTATION, 0x2b SETGROUPFEELINGS ---
 
-// One body for both packets: for every non-null relation of source, operator new with no
-// null test, Feeling then GroupID copied as integers, appended to dest.
+// Append owned copies of non-null relations, skipping any that cannot be allocated.
 void RPCServerRelationListAppendCopy(std::list< ::Reputation::Relation*>& dest,
     const std::list< ::Reputation::Relation*>& source);
 
@@ -458,9 +450,7 @@ public:
     static int Factory(CDAPacket** outPacket) {
         return RPCPacketFactory<CServerSetReputationPacket>(outPacket);
     }
-    // When source is non-null and length > 0: DisplayName = operator new((length + 1) * 4)
-    // with no null test, (length + 1) * 2 bytes copied, DisplayNameLength = length + 1. A
-    // previous block is not released.
+    // The copy includes the terminator. The allocation allows four bytes per wide character.
     void SetDisplayName(const wchar_t* source, unsigned int length);
     RPCServerFlatTextBlock NameA;  // the argument's NameA flattened
     RPCServerFlatTextBlock NameB;  // the argument's NameB flattened
@@ -497,8 +487,7 @@ public:
     static int Factory(CDAPacket** outPacket) {
         return RPCPacketFactory<CServerSetGroupFeelingsPacket>(outPacket);
     }
-    // Free the previous Name, Name = operator new(size) with no null test, strncpy(Name, source,
-    // size), NameSize = size.
+    // Replace the previous name. The sender includes the terminator in size.
     void SetName(const char* source, unsigned int size);
     char* Name;              // owned
     unsigned int NameSize;   // strlen + 1
@@ -528,7 +517,7 @@ public:
     Quaternion Orientation;
     Vector Position;
     Vector Velocity;
-    Vector AngularVelocity;              // meaning not known
+    Vector AngularVelocity;
     unsigned int OwnerPlayer;        // not on the wire
 };
 

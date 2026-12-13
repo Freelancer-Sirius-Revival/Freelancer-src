@@ -168,7 +168,7 @@ private:
     void DisableToolTips();
     // Every cell of row emptied, its payload released.
     void ClearRow(unsigned row);
-    // Load / Delete live only with a selection, New only under five characters.
+    // Load and Delete need a selection. New requires room under the account limit.
     void UpdateButtons();
     // m_Motd re-filled when the server's message of the day changed.
     void RefreshMotd();

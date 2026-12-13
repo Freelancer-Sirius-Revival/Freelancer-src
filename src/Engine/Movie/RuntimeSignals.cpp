@@ -14,7 +14,7 @@ LPTOP_LEVEL_EXCEPTION_FILTER g_MovieSavedFilter = nullptr;
 // Variables local to this file.
 namespace
 {
-    DWORD s_MovieTlsIndex = 0xFFFFFFFF;
+    DWORD s_MovieTlsIndex = TLS_OUT_OF_INDEXES;
 } // namespace
 
 struct MovieXcptAct
@@ -111,7 +111,7 @@ int MovieInitThreadData()
     MovieInitStaticLocks();
     DWORD index = TlsAlloc();
     s_MovieTlsIndex = index;
-    if (index == 0xFFFFFFFF)
+    if (index == TLS_OUT_OF_INDEXES)
     {
         return 0;
     }
@@ -169,7 +169,7 @@ namespace
         return nullptr;
     }
 
-    // _raise. SIGABRT reads g_MovieSigAbrt. SIG_DFL calls MovieExit(3); SIG_IGN returns 0.
+    // Clear a custom handler before calling it. SIGFPE resets all floating-point entries.
     // Retail: 0x06ad7863
     int MovieRaise(int signal)
     {
@@ -307,7 +307,7 @@ namespace
         __finally
         {
             MovieRuntimeError(0x0A);
-            MovieRaise(0x16);
+            MovieRaise(SIGABRT);
             MovieExit(3);
         }
     }

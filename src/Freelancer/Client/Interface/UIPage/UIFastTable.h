@@ -200,7 +200,7 @@ public:
     bool HitTest(Vector const* ray) override;
     void SetPosition(Vector const* newPosition) override;
     void SetTransform(Transform const* newXform) override;
-    // data = UIPayloadTable {Width, Height, rows, columns}.
+    // data points to a UIPayloadTable with the dimensions and row and column counts.
     bool Create(CWin3D* newParent, void* data) override;
     void Update() override;
     void Draw() override;

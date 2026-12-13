@@ -93,11 +93,13 @@ struct COMMON_API FileMap
     bool Eof() const;  // retail: eof
     unsigned int GetFileLength() const;  // retail: get_file_length
     char const* GetFileName() const;  // retail: get_file_name
+    // Advances the cursor and reduces bytes to the available count at end of file.
     void* RequestPointer(unsigned int& bytes);  // retail: request_pointer
     unsigned int Read(void* dest, unsigned int bytes);  // retail: read
     bool ReadPtr(BINI_Header*& out);  // retail: read_ptr
     bool ReadPtr(BINI_Block*& out);  // retail: read_ptr
     bool ReadPtr(BINI_Value*& out);  // retail: read_ptr
+    // Transfers the view and handles without closing the destination's previous mapping.
     void HandoffTo(FileMap& other);  // retail: handoff_to
 
     // Inline reads of the view and the raw cursor (Tell returns 0 without a view).
@@ -245,6 +247,7 @@ public:
     // precision, so this returns double.
     COMMON_API double GetValueFloat(unsigned int index);  // retail: get_value_float
     COMMON_API char const* GetValueString(unsigned int index);  // retail: get_value_string
+    // Returns the whole parameter list, joining the individual values for BINI.
     COMMON_API char const* GetValueString();  // retail: get_value_string
     COMMON_API wchar_t const* GetValueWstring();  // retail: get_value_wstring
     COMMON_API char const* GetValuePtr();  // retail: get_value_ptr

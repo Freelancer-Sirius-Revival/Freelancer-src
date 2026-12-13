@@ -246,7 +246,7 @@ namespace
     {
         if (object == nullptr)
             return;
-        CClientGameobj* const gameobj = ClientObjDB_FindObject(object->GetID(), 1);
+        CClientGameobj* const gameobj = ClientObjDB_FindObject(object->GetID(), (int)ClientGameobjKind::SHIP);
         if (gameobj == nullptr || !gameobj->IsPlayer())
             return;
         if ((static_cast<CClientShipGameobj*>(gameobj)->GetShipFlags() & SHIP_FLAG_TRADE_REQUEST) != 0)
@@ -301,7 +301,7 @@ CObject* CObjectOfGameobj(CClientGameobj* gameobj)
 CHUDTargetableObjects* g_HUDTargetableObjects = nullptr;
 
 // Retail: 0x004e8fe0
-CHUDTargetableObjects::CHUDTargetableObjects(INIReader& /*Reader*/)
+CHUDTargetableObjects::CHUDTargetableObjects(INIReader& /*reader*/)
 {
     std::memset(&m_WaypointRecord, 0, sizeof(m_WaypointRecord));
     m_WaypointRecord.Valid = 1;
@@ -473,7 +473,7 @@ CHUDTargetableObjects::CHUDTargetableObjects(INIReader& /*Reader*/)
     m_NameCacheSimpleID = 0;
     m_NameCacheLootUnits = -1;
     m_NameCacheVisited = -1;
-    m_TargetInfoKey = -1;
+    m_CachedToughness = -1;
     m_NameCacheTimer = 0.0f;
     m_AimPoint.z = 0.0f;
     m_AimPoint.y = 0.0f;
@@ -492,7 +492,7 @@ CHUDTargetableObjects::~CHUDTargetableObjects()
     m_BestPathLabel.ClearContents();
     m_TargetNameText.ClearContents();
     m_TargetInfoText.ClearContents();
-    m_RangeText.ClearContents();
+    m_ToughnessText.ClearContents();
 
     // Every name label emptied, then the whole map erased.
     for (std::map<unsigned, HUDNameLabel>::iterator it = m_NameLabels.begin();
@@ -531,6 +531,7 @@ CHUDTargetableObjects::~CHUDTargetableObjects()
     // find nothing bound. The strings were already cleared above, as in the original.
 }
 
+// The watched ship supplies the scan list. Clear the old scanner even if lookup fails.
 // Retail: 0x004ead20
 void CHUDTargetableObjects::SetTarget(IObjRW* target)
 {
@@ -563,6 +564,7 @@ bool CHUDTargetableObjects::Create(CWin3D* newParent, void* data)
     return true;
 }
 
+// Probe on button down and send the target on release, ignoring double clicks.
 // Retail: 0x004ed910
 bool CHUDTargetableObjects::OnEvent(unsigned msgID)
 {
@@ -621,6 +623,7 @@ void HUDTargetableObjectsHideAlertsInLetterbox()
     g_HUDTargetableObjects->HideAlerts();
 }
 
+// Always measure distance to the player. Only an on-screen projection sets the bracket radius.
 // Retail: 0x004ecfd0
 bool CHUDTargetableObjects::ProjectContact(Vector const* world, float radius, Vector* outScreen,
                                           float* outScreenRadius, float* outDistance)
@@ -758,6 +761,8 @@ void CHUDTargetableObjects::UpdateBestPathRecord()
         m_BestPathRecord.ScreenRadius = 30.0f;
 }
 
+// Keep contact indices aligned with the scan list. Use the camera ray only when no
+// bracket contains the cursor.
 // Retail: 0x004ed180
 void CHUDTargetableObjects::RebuildContacts()
 {
@@ -787,8 +792,8 @@ void CHUDTargetableObjects::RebuildContacts()
     int cursorZ = 0;
     GetClientSoftwareCursor(&cursorX, &cursorY, &cursorZ);
 
-    // One record per scan entry: Contacts[i] belongs to m_ScanEntries->Entries[i] here and in every
-    // reader, which all index Contacts by the scan index. The original appends nothing for an
+    // One record per scan entry: m_Contacts[i] belongs to m_ScanEntries->Entries[i] here and in every
+    // reader, which all index m_Contacts by the scan index. The original appends nothing for an
     // entry whose watcher is empty, so every later record, and the hot flag the tail writes by
     // scan index, sit one slot early and the last readers read past the end. Here such an entry
     // gets an empty record (no type bits, off screen); every reader skips the entry before it
@@ -947,7 +952,7 @@ void CHUDTargetableObjects::RebuildContacts()
         IDString const& parent = static_cast<CSolar*>(rayTarget)->GetParentNickname();
         if (!parent.IsEmpty())
         {
-            CClientGameobj* const gameobj = ClientObjDB_FindObject(parent.ID, 2);
+            CClientGameobj* const gameobj = ClientObjDB_FindObject(parent.ID, (int)ClientGameobjKind::SOLAR);
             if (gameobj != nullptr)
             {
                 CObject* const parentObject = CObjectOfGameobj(gameobj);
@@ -1044,8 +1049,10 @@ CObject* PlayerObjectOfClass(IObjRW* player, unsigned mask)
     return object;
 }
 
+// Rebuild contacts from the cursor ray and scanner before drawing the overlay.
+// The same pick drives the cursor and tooltip.
 // Retail: 0x004ec450
-void CHUDTargetableObjects::Render(CSpaceCamera* /*Camera*/, float deltaSeconds)
+void CHUDTargetableObjects::Render(CSpaceCamera* /*camera*/, float deltaSeconds)
 {
     // With the interface group or the HUD option off, the cursor not drawn or no player, the
     // four alerts are hidden and nothing else happens.
@@ -1419,6 +1426,7 @@ namespace
     }
 } // namespace
 
+// Cut the corners on hostile brackets and add side marks for players and watched objects.
 // Retail: 0x004eada0
 void CHUDTargetableObjects::DrawContactBracket(HUDContactRecord const* record,
                                               unsigned long const* color, bool hostile,
@@ -1560,6 +1568,7 @@ void CHUDTargetableObjects::DrawContactBracket(HUDContactRecord const* record,
     }
 }
 
+// Draw brackets and collect lead markers for contacts other than the target and best-path object.
 // Retail: 0x004ebf70
 void CHUDTargetableObjects::DrawContactMarkers()
 {
@@ -1622,8 +1631,8 @@ void CHUDTargetableObjects::DrawContactMarkers()
 
         // Loot is white.
         unsigned const typeFlags = record.TypeFlags;
-        unsigned const whiteTypeBit = typeFlags & OBJ_LOOT;
-        if (whiteTypeBit != 0)
+        unsigned const lootFlag = typeFlags & OBJ_LOOT;
+        if (lootFlag != 0)
             color = 0xffffffff;
 
         unsigned char* const colorBytes = reinterpret_cast<unsigned char*>(&color);
@@ -1648,7 +1657,7 @@ void CHUDTargetableObjects::DrawContactMarkers()
             // s_ShowUnhoveredMarkers the fade is 0.
             double fade = (double)s_MarkerFadeIntercept -
                           (double)record.Distance * (double)s_MarkerFadeSlope;
-            if (whiteTypeBit != 0)
+            if (lootFlag != 0)
                 fade *= (double)0.5f;
             if (fade < 0.0 || !s_ShowUnhoveredMarkers)
                 fade = 0.0;
@@ -1756,7 +1765,7 @@ namespace
 
 // Retail: 0x004ebde0
 void CHUDTargetableObjects::DrawWaypointMarker(HUDContactRecord const* record,
-                                              unsigned long const* color, int /*Unused*/)
+                                              unsigned long const* color, int /*unused*/)
 {
     // The midpoints of the four edges.
     float const radius = record->ScreenRadius;
@@ -1825,6 +1834,8 @@ void CHUDTargetableObjects::DrawPlayerNameLabel(CShip const* ship, Vector const&
     DrawReticleLabel(m_ReticleRangeText, &it->second.Text, point);
 }
 
+// Draw waypoints and scanned contacts, then handle targets absent from the scan or
+// coincident with a waypoint.
 // Retail: 0x004ee260
 void CHUDTargetableObjects::DrawTargetReticle()
 {
@@ -2029,6 +2040,7 @@ void CHUDTargetableObjects::DrawTargetReticle()
     m_ReticleRangeText->Hide();
 }
 
+// Place an off-screen waypoint at the view edge and test the cursor against its projected arrow.
 // Retail: 0x004f0620
 void CHUDTargetableObjects::DrawWaypointArrow(HUDContactRecord const* record)
 {
@@ -2177,9 +2189,10 @@ namespace
     }
 } // namespace
 
+// Subtract the physical radius from the whole-metre distance before formatting the range.
 // Retail: 0x004eef50
-void CHUDTargetableObjects::DrawRangeLabel(void const* /*Unused1*/, float radius,
-                                          HUDContactRecord const* /*Unused3*/, int distance,
+void CHUDTargetableObjects::DrawRangeLabel(void const* /*unused1*/, float radius,
+                                          HUDContactRecord const* /*unused3*/, int distance,
                                           Vector const* point)
 {
     // With radius > 0 (ordered) the distance to the surface, truncated, a negative
@@ -2227,6 +2240,8 @@ namespace
     }
 } // namespace
 
+// Advance the selection pulse while drawing the target. An object at the waypoint
+// can use the waypoint tile and still keep its own caption.
 // Retail: 0x004ef030
 void CHUDTargetableObjects::DrawOnScreenTarget(IObjRW* object, HUDContactRecord const* record)
 {
@@ -2535,6 +2550,8 @@ void CHUDTargetableObjects::DrawReticleBars(Transform const& reticle, bool healt
     }
 }
 
+// Cache the label by object, loot count and visit state. Trade lane names also expire
+// as the player can cross the ring plane and reverse the displayed direction.
 void CHUDTargetableObjects::DrawTargetCaption(HUDContactRecord const* record, CSimple const* simple, CShip const* ship,
                                               bool playerOwned, HUDWideText& caption, Vector const& p, float scale,
                                               double reticleHeight, bool waypointObject)
@@ -2549,8 +2566,8 @@ void CHUDTargetableObjects::DrawTargetCaption(HUDContactRecord const* record, CS
     int visited = 1;
     if (HUDIsUnvisitedSolar(simple))
         visited = 0;
-    bool const type80 = (simple->GetType() & OBJ_TRADELANE_RING) != 0;
-    bool const type40 = (simple->GetType() & OBJ_JUMP_GATE) != 0;
+    bool const tradeLaneRing = (simple->GetType() & OBJ_TRADELANE_RING) != 0;
+    bool const jumpGate = (simple->GetType() & OBJ_JUMP_GATE) != 0;
 
     // Rebuild the caption unless the cache matches.
     if (m_NameCacheSimpleID != simple->GetID() || m_NameCacheLootUnits != lootUnits ||
@@ -2561,7 +2578,7 @@ void CHUDTargetableObjects::DrawTargetCaption(HUDContactRecord const* record, CS
         bool const docked = IsObjectClass(simple, CObject::CLASS_EQ_OBJ) &&
                              static_cast<CEqObj const*>(simple)->GetBase() != 0;
         int const mode =
-            (ship != nullptr || docked || type80 || type40) ? CAPTION_LOCATION : CAPTION_NAME;
+            (ship != nullptr || docked || tradeLaneRing || jumpGate) ? CAPTION_LOCATION : CAPTION_NAME;
         if (HUDBuildObjectCaption(simple, &caption, mode, false))
         {
             // An unvisited non-ship shows its type caption (HUDObjectTypeIDs); a visited one its
@@ -2628,7 +2645,7 @@ void CHUDTargetableObjects::DrawTargetCaption(HUDContactRecord const* record, CS
 
     // A trade lane ring's cache expires after 10 s (NaN keeps it) -- the timer advances twice
     // per frame, as in the original.
-    if (type80)
+    if (tradeLaneRing)
     {
         for (int pass = 0; pass < 2; ++pass)
         {
@@ -2665,22 +2682,23 @@ void CHUDTargetableObjects::DrawTargetCaption(HUDContactRecord const* record, CS
     }
 }
 
+// An out-of-range value clears the text but leaves the previous cache key in place.
 void CHUDTargetableObjects::DrawShipToughness(IObjRW* object, Vector const& p, float scale, double reticleHeight,
                                               double reticleWidth)
 {
     int const toughness = object->GetToughness();
-    if (toughness != m_TargetInfoKey)
+    if (toughness != m_CachedToughness)
     {
         wchar_t toughnessText[0x80];
         toughnessText[0] = 0;
         if (toughness >= 0 && toughness < 10000)
         {
             swprintf(toughnessText, 0x80, L"%d", toughness);
-            m_TargetInfoKey = toughness;
+            m_CachedToughness = toughness;
         }
-        m_RangeText.SetFont(m_SmallFont);
-        m_RangeText.SetScale(0.171f, -1.0f);
-        m_RangeText.SetText(toughnessText);
+        m_ToughnessText.SetFont(m_SmallFont);
+        m_ToughnessText.SetScale(0.171f, -1.0f);
+        m_ToughnessText.SetText(toughnessText);
     }
     float const toughnessY = (float)(
         (reticleHeight * (double)0.5f - reticleHeight * 0.16) *
@@ -2690,9 +2708,10 @@ void CHUDTargetableObjects::DrawShipToughness(IObjRW* object, Vector const& p, f
         (reticleWidth * (double)0.5f - reticleWidth * 0.13) *
             (double)scale +
         (double)p.x);
-    DrawReticleLabel(m_ReticleRangeText, &m_RangeText, MakeVector(toughnessX, toughnessY, p.z));
+    DrawReticleLabel(m_ReticleRangeText, &m_ToughnessText, MakeVector(toughnessX, toughnessY, p.z));
 }
 
+// Keep the target and both world and screen positions for the aim and draw passes.
 void CHUDTargetableObjects::AddLeadMarker(IObjRW* object, IObjRW* player)
 {
     CShip* const playerShip = static_cast<CShip*>(PlayerObjectOfClass(player, CObject::CLASS_SHIP));
@@ -2745,6 +2764,7 @@ unsigned long* HUDTargetMarkerColor(unsigned long* outARGB, IObjRW* object)
     return outARGB;
 }
 
+// A position match with the live waypoint suffices even when the object IDs differ.
 // Retail: 0x004d4220
 bool HUDIsWaypointObjectID(unsigned objectID)
 {

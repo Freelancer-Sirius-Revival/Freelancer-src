@@ -33,8 +33,7 @@ namespace Archetype
     // Frees every node of the list from head on.
     void FreeLODList(FLODNode* head);
 
-    // An LODranges or MinSpecLOD value into *nodeSlot (made when null); false for
-    // any other value.
+    // LODranges creates a missing node. MinSpecLOD is accepted but ignored without a node.
     bool ReadLODValue(INIReader* reader, FLODNode** nodeSlot);
 
     // One [LOD] section into a new node at the front of *head.

@@ -80,6 +80,7 @@ namespace AlchemyImpl
         g_CRC32Ready = 1;
     }
 
+    // Hash the original spelling. Effect and node lookups are case-sensitive.
     // Retail: 0x0623ef70
     unsigned long HashNameCRC(const char* name)
     {
@@ -98,12 +99,6 @@ namespace AlchemyImpl
         return ~crc;
     }
 
-    // The eleven raw slot calls left in this module all reach interfaces this module does
-    // not own, and not one of them is a node: ICamera is Common.dll's and only
-    // forward-declared here, the animation object is DALib's, and the "Extra2" pose pair
-    // belongs to a mesh object whose interface is not known. Each needs its owner to
-    // publish the interface (docs/cross_dll_protocol.md).
-
     void CopyCString(char* dest, unsigned long destChars, const char* src)
     {
         if (dest == nullptr || destChars == 0)
@@ -120,6 +115,7 @@ namespace AlchemyImpl
         dest[index] = 0;
     }
 
+    // Correct the exact FxColideField spelling used by older ALE files.
     void FixColideFieldAlias(char* name)
     {
         if (name == nullptr)
@@ -178,9 +174,7 @@ namespace AlchemyImpl
 
     IAlchemy* g_EffectAlchemy = nullptr;
     IFxNodeLibrary* g_EffectNodeLibrary = nullptr;
-    // The client's mesh factory, stored and handed out (AddRef'd) through IFxRuntime. Not
-    // IEngine. The mesh appearance's Extra2 object is one the factory creates, not this
-    // pointer.
+    // The runtime borrows the client's factory. GetMeshFactory returns an owned reference.
     IFxMeshFactory* g_FXMeshFactory = nullptr;
     IAlchemy* g_RuntimeAlchemy = nullptr;
     void* g_RuntimeUnknown = nullptr;
@@ -222,6 +216,7 @@ namespace AlchemyImpl
         return MathEngineCached(engine);
     }
 
+    // Cache this engine separately from Shared3DMath and retry failed acquisitions.
     CI3DMathEngine* Acquire3DMath()
     {
         if (g_G3DMath != nullptr)

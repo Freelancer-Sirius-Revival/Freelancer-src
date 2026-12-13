@@ -14,19 +14,30 @@
 
 struct IFileSystem;
 
+// A source's Type: the category the mixer picks the volume group by. The names are the audio_*
+// groups of CSoundSource's mixer score (SourceCategoryDB).
+enum SoundSourceType
+{
+    SOUND_SOURCE_SFX = 0,         // audio_sfx
+    SOUND_SOURCE_INTERFACE = 1,   // audio_interface
+    SOUND_SOURCE_VOICE = 2,       // audio_voice
+    SOUND_SOURCE_MUSIC = 3,       // audio_music
+    SOUND_SOURCE_AMBIENT = 4,     // audio_ambient
+    SOUND_SOURCE_VOICE_DUCKED = 5  // audio_voice, also ducking the master volume
+};
+
 namespace Archetype
 {
     struct ISound
     {
-        // The g_SoundManager archetype id: CClientSoundArch answers its lod-linked archetype's,
+        // The DALib::g_Sound archetype id: CClientSoundArch answers its lod-linked archetype's,
         // CVoiceMsg its own.
         virtual int GetSmArchID() = 0;
         // CClientSoundArch: its `file =`; CVoiceMsg: the file its profile names for its id.
         virtual char const* GetFileName() = 0;
         // CClientSoundArch: the type bits of its flags; CVoiceMsg: SOUND_SOURCE_VOICE.
         virtual unsigned GetSourceType() = 0;
-        // Create the wav on first use and count the reference; answers "has a g_SoundManager
-        // id".
+        // Count a use even if wav creation fails. An LOD of NONE succeeds without a wav.
         virtual unsigned char Acquire() = 0;
         // Both implementations return the remaining count sign-extended from its 16-bit word.
         virtual int Release() = 0;

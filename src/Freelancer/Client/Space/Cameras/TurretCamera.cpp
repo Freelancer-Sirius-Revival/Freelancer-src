@@ -134,12 +134,6 @@ namespace
         return result;
     }
 
-    // The identity 3x4 both callers of ComputeView() build first.
-    void MakeIdentityView(Transform* view)
-    {
-        TransformSetIdentity(*view);
-    }
-
     // {orientation, position} into the camera's world transform.
     void StoreWorldView(CTurretCamera* cam, const Transform* view)
     {
@@ -175,14 +169,15 @@ void CTurretCamera::Construct()
     // (g_SpaceApp), as in the original.
 }
 
+// With wheel zoom enabled, save the original tether and intercept the wheel before the throttle.
 // Retail: 0x0051a640
 bool CTurretCamera::Activate(int const* viewRect4)
 {
     // The five turret ids registered on the event handler, then CHUDCamera's activate.
-    static const unsigned TURRET_EVENTS[5] = {USER_LOOK_ROTATE_CAMERA_LEFT, USER_LOOK_ROTATE_CAMERA_RIGHT,
+    static const unsigned TURRET_EVENTS[] = {USER_LOOK_ROTATE_CAMERA_LEFT, USER_LOOK_ROTATE_CAMERA_RIGHT,
                                               USER_LOOK_ROTATE_CAMERA_UP, USER_LOOK_ROTATE_CAMERA_DOWN,
                                               USER_LOOK_ROTATE_CAMERA_RESET};
-    for (unsigned index = 0; index < 5; ++index)
+    for (unsigned index = 0; index < _countof(TURRET_EVENTS); ++index)
         RegisterEvent(TURRET_EVENTS[index]);
     if (s_WheelZoom)
     {
@@ -194,6 +189,7 @@ bool CTurretCamera::Activate(int const* viewRect4)
     return CHUDCamera::Activate(viewRect4);
 }
 
+// A missing ship returns true and leaves the caller's identity transform intact.
 // Retail: 0x0051a7d0
 bool CTurretCamera::ComputeView(Transform* outView, float deltaSeconds, bool)
 {
@@ -345,6 +341,7 @@ bool CTurretCamera::ComputeView(Transform* outView, float deltaSeconds, bool)
     return false;
 }
 
+// Centre both angles and their targets before placing the camera at the tether distance.
 // Retail: 0x0051a6a0
 void CTurretCamera::Attach(IObjRW* object)
 {
@@ -356,7 +353,7 @@ void CTurretCamera::Attach(IObjRW* object)
     CHUDCamera::Attach(object);
 
     Transform view;
-    MakeIdentityView(&view);
+    TransformSetIdentity(view);
     ComputeView(&view, 0.0f, true);
     SpaceCameraOf(this)->MarkViewDirty();
     StoreWorldView(this, &view);
@@ -366,13 +363,14 @@ void CTurretCamera::Attach(IObjRW* object)
 void CTurretCamera::Update(float deltaSeconds)
 {
     Transform view;
-    MakeIdentityView(&view);
+    TransformSetIdentity(view);
     ComputeView(&view, deltaSeconds, false);
     StoreWorldView(this, &view);
     SpaceCameraOf(this)->MarkViewDirty();
     CHUDCamera::Update(deltaSeconds);
 }
 
+// Rotation keys set rates for ComputeView. Wheel events adjust the tether immediately.
 // Retail: 0x0051ac20
 bool CTurretCamera::OnEvent(unsigned msgID)
 {
@@ -485,6 +483,7 @@ char const* CTurretCamera::GetName()
     return TurretCameraGetName();
 }
 
+// Restore the tether saved on entry so zoom lasts only for this view.
 void CTurretCamera::Deactivate()
 {
     if (s_TetherZSaved)

@@ -188,33 +188,33 @@ void __cdecl GetShipLineFactions(EncounterShip const* ship, std::vector<unsigned
 // Retail: 0x06f35640
 bool __cdecl NpcArchFitsShipLine(EncounterShip const* ship, NpcShipArch const* arch)
 {
-    for (std::vector<unsigned int>::const_iterator classObject = ship->ShipClasses.begin();
-         classObject != ship->ShipClasses.end(); ++classObject)
+    for (std::vector<unsigned int>::const_iterator classID = ship->ShipClasses.begin();
+         classID != ship->ShipClasses.end(); ++classID)
     {
-        std::vector<unsigned int>* const members = FindShipClass(&*classObject);
+        std::vector<unsigned int>* const members = FindShipClass(&*classID);
         if (members == nullptr)
         {
             // The arch's own npc classes, then the ship's mission properties.
-            if (Contains(arch->NpcClasses, *classObject))
+            if (Contains(arch->NpcClasses, *classID))
                 continue;
             std::map<unsigned int, std::vector<unsigned int>>::const_iterator properties =
                 g_RmShipMissionProperties.find(arch->ShipArchetype);
             if (properties != g_RmShipMissionProperties.end() &&
-                Contains(properties->second, *classObject))
+                Contains(properties->second, *classID))
                 continue;
             return false;
         }
-        bool memberFlag = false;
+        bool hasMember = false;
         for (std::vector<unsigned int>::iterator member = members->begin();
              member != members->end(); ++member)
         {
             if (Contains(arch->NpcClasses, *member))
             {
-                memberFlag = true;
+                hasMember = true;
                 break;
             }
         }
-        if (!memberFlag)
+        if (!hasMember)
             return false;
     }
     return true;
@@ -232,11 +232,11 @@ bool __cdecl FactionHasNpcClass(unsigned int group, std::vector<unsigned int> co
     for (std::vector<unsigned int>::const_iterator id = props->NpcShips.begin();
          id != props->NpcShips.end(); ++id)
     {
-        for (std::vector<unsigned int>::const_iterator classObject = classIDs->begin();
-             classObject != classIDs->end(); ++classObject)
+        for (std::vector<unsigned int>::const_iterator classID = classIDs->begin();
+             classID != classIDs->end(); ++classID)
         {
             NpcShipArch* const arch = FindNpcShipArch(&*id, &g_NpcShipArchs);
-            if (arch != nullptr && Contains(arch->NpcClasses, *classObject))
+            if (arch != nullptr && Contains(arch->NpcClasses, *classID))
             {
                 result = true;
                 break;
@@ -262,6 +262,8 @@ void __cdecl GetFactionShipLineArchs(unsigned int group, EncounterShip const* sh
     }
 }
 
+// For a positive level, draw from matches within one level. If none qualify,
+// use the first closest match without drawing.
 // Retail: 0x06f35890
 NpcShipArch* __cdecl PickFactionShipLineArch(unsigned int group, EncounterShip const* ship,
                                               int level)
@@ -469,6 +471,7 @@ CargoPick const* __cdecl PickWeightedCargo(std::vector<CargoPick> const* picks)
     return &picks->back();
 }
 
+// Only the outbound good fills the hold. A return good stays on the guide for later.
 // The loop runs once, as in the original (the counter is incremented first and compared
 // with 1).
 // Retail: 0x06f36050

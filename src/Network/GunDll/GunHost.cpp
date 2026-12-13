@@ -28,7 +28,7 @@ namespace
     template <class ValueType>
     struct GunDiffPass
     {
-        typedef bool(__stdcall* Callback)(ValueType* old, ValueType* newObject, void* context);
+        typedef bool(__stdcall* Callback)(ValueType* old, ValueType* current, void* context);
 
         void* Other;           // the other table; null: nothing matches
         // False: only values without a match are reported, as (null, value); true: every value,
@@ -71,18 +71,18 @@ namespace
     // with an empty value; both: set with the new value unless the two values are equal apart
     // from the case of A-Z. False when the set fails.
     // Retail: 0x1001be80
-    bool __stdcall GunDiffAttribute(GunAttribute* old, GunAttribute* newObject, void* modIn)
+    bool __stdcall GunDiffAttribute(GunAttribute* old, GunAttribute* current, void* modIn)
     {
         GunAttributeTable* const mod = static_cast<GunAttributeTable*>(modIn);
         HRESULT result;
         if (old == nullptr)
-            result = mod->SetAttribute(newObject->Name, newObject->Value);
-        else if (newObject == nullptr)
+            result = mod->SetAttribute(current->Name, current->Value);
+        else if (current == nullptr)
             result = mod->SetAttribute(old->Name, L"");
-        else if (GunWideICmp(old->Value, newObject->Value) == 0)
+        else if (GunWideICmp(old->Value, current->Value) == 0)
             return true;
         else
-            result = mod->SetAttribute(newObject->Name, newObject->Value);
+            result = mod->SetAttribute(current->Name, current->Value);
         return result >= 0;
     }
 
@@ -107,7 +107,7 @@ namespace
     // (GunDiffAttribute over the new, then over the old properties) into data->Mod when it is not
     // empty. False when a table cannot be allocated or linked.
     // Retail: 0x1001bc20
-    bool __stdcall GunDiffItem(GunAttributeTable* old, GunAttributeTable* newObject, void* dataIn)
+    bool __stdcall GunDiffItem(GunAttributeTable* old, GunAttributeTable* current, void* dataIn)
     {
         GunHostData* const data = static_cast<GunHostData*>(dataIn);
         if (old == nullptr)
@@ -116,24 +116,24 @@ namespace
             GunAttributeTable* const copy = new (std::nothrow) GunAttributeTable(GunHashName, GunCompareName, nullptr, 8);
             if (copy == nullptr)
                 return false;
-            if (copy->CopyFrom(newObject) < 0)
+            if (copy->CopyFrom(current) < 0)
             {
                 delete copy;
                 return false;
             }
-            copy->ID = newObject->ID;
+            copy->ID = current->ID;
             if (data->NewItems->Insert(copy))
                 return true;
             delete copy;
             return false;
         }
-        if (newObject == nullptr)
+        if (current == nullptr)
         {
             data->Del[data->DelCount] = (int)old->ID;
             ++data->DelCount;
             return true;
         }
-        GunAttributeTable* const mod = GunAttributeTable::Create(newObject->ID);
+        GunAttributeTable* const mod = GunAttributeTable::Create(current->ID);
         if (mod == nullptr)
             return false;
         GunDiffPass<GunAttribute> pass;
@@ -141,8 +141,8 @@ namespace
         pass.Context = mod;
         pass.Other = old;
         pass.Second = false;
-        newObject->ForEach(GunMatchAttribute, &pass);
-        pass.Other = newObject;
+        current->ForEach(GunMatchAttribute, &pass);
+        pass.Other = current;
         pass.Second = true;
         old->ForEach(GunMatchAttribute, &pass);
         if (mod->GetCount() == 0)
@@ -173,6 +173,7 @@ namespace
     }
 } // namespace
 
+// Reserves room for every old item ID plus one. The caller initialises DelCount.
 // Retail: 0x1001b800
 HRESULT GunHostData::Allocate(unsigned long delCapacity)
 {
@@ -201,21 +202,21 @@ HRESULT GunHostData::Allocate(unsigned long delCapacity)
 // over the old ones (changed and gone). Lists left empty are freed and cleared, and so is Del
 // without ids.
 // Retail: 0x1001ba60
-HRESULT GunHostData::Compute(GunItemList* old, GunItemList* newObject)
+HRESULT GunHostData::Compute(GunItemList* old, GunItemList* current)
 {
     HRESULT result = Allocate(old != nullptr ? (unsigned long)old->GetCount() : 0);
     if (result < 0)
         return result;
     if (old == nullptr)
     {
-        if (newObject != nullptr)
+        if (current != nullptr)
         {
-            if (!newObject->ForEach(GunItemList::CopyItem, NewItems))
+            if (!current->ForEach(GunItemList::CopyItem, NewItems))
                 return E_FAIL;
             result = S_OK;
         }
     }
-    else if (newObject == nullptr)
+    else if (current == nullptr)
     {
         old->ForEach(GunCollectDeletedID, this);
     }
@@ -226,8 +227,8 @@ HRESULT GunHostData::Compute(GunItemList* old, GunItemList* newObject)
         pass.Context = this;
         pass.Other = old;
         pass.Second = false;
-        newObject->ForEach(GunMatchItem, &pass);
-        pass.Other = newObject;
+        current->ForEach(GunMatchItem, &pass);
+        pass.Other = current;
         pass.Second = true;
         old->ForEach(GunMatchItem, &pass);
         result = S_OK;
@@ -542,6 +543,7 @@ HRESULT __stdcall CGunConnection::CopyHostTables(GunItemList** copy)
     return result;
 }
 
+// Changes share one pending flush. Even if Post fails, the pending flag stays set.
 // The original leaves the item's MessageID uninitialised; here it is 0.
 // Retail: 0x10005a40
 HRESULT __stdcall CGunConnection::ScheduleHostDataFlush()

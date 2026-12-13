@@ -17,7 +17,7 @@
 // IRPTexture::GetImageInfo hands the caller's D3DX 8.1 D3DXIMAGE_INFO (d3dx8tex.h: Width, Height,
 // Depth, MipLevels, Format, ResourceType, ImageFileFormat) to Rp9GetImageInfoFromMemory, whose
 // record has the same tag and the same seven dwords; D3DXIFF_DDS is 4 in both (Shading's
-// load_dds_mips tests it).
+// CTextureLibrary::LoadDDSTexture tests it).
 static_assert(sizeof(_D3DXIMAGE_INFO) == 0x1C, "D3DX9 D3DXIMAGE_INFO is the D3DX8 7-dword record");
 
 static_assert(offsetof(_D3DXIMAGE_INFO, Format) == 0x10, "D3DXIMAGE_INFO Format");
@@ -34,20 +34,21 @@ namespace
     const char SRC_DX8_TEXTURE[] =
         "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\RenderPipeline\\DX8\\dx8_texture.h";
 
-    // A texture slot: the 2D or cube texture and its kind (Extra 0 = 2D, 1 = cube).
+    enum TextureKind : unsigned long { TEXTURE_KIND_2D, TEXTURE_KIND_CUBE };
     struct Rp9TextureHandle
     {
         union
         {
-            IDirect3DTexture9* Texture;         // Extra == 0
-            IDirect3DCubeTexture9* CubeTexture; // Extra == 1
+            IDirect3DTexture9* Texture;         // Kind == TEXTURE_KIND_2D
+            IDirect3DCubeTexture9* CubeTexture; // Kind == TEXTURE_KIND_CUBE
         };
-        unsigned long Extra;
+        TextureKind Kind;
     };
 
+    // level selects a mip for both texture kinds. An empty slot leaves the descriptor untouched.
     bool TextureGetDesc(Rp9TextureHandle* handle, UINT level, D3DSURFACE_DESC* desc)
     {
-        IDirect3DTexture9* texture = handle->Extra != 0 ? nullptr : handle->Texture;
+        IDirect3DTexture9* texture = handle->Kind != TEXTURE_KIND_2D ? nullptr : handle->Texture;
         if (texture != nullptr)
         {
             const HRESULT hr = texture->GetLevelDesc(level, desc);
@@ -58,7 +59,7 @@ namespace
             }
             return true;
         }
-        IDirect3DCubeTexture9* cube = handle->Extra == 1 ? handle->CubeTexture : nullptr;
+        IDirect3DCubeTexture9* cube = handle->Kind == TEXTURE_KIND_CUBE ? handle->CubeTexture : nullptr;
         if (cube == nullptr)
             return true;
 
@@ -71,16 +72,16 @@ namespace
         return true;
     }
 
-    // The surface of one level. A cube texture (Extra == 1) takes level as the face, mip 0.
+    // For a cube texture, level selects the face at mip zero.
     HRESULT TextureGetSubSurface(Rp9TextureHandle* handle, UINT level, IDirect3DSurface9** out)
     {
         HRESULT hr = E_FAIL;
-        IDirect3DTexture9* texture = handle->Extra != 0 ? nullptr : handle->Texture;
+        IDirect3DTexture9* texture = handle->Kind != TEXTURE_KIND_2D ? nullptr : handle->Texture;
         if (texture != nullptr)
             hr = texture->GetSurfaceLevel(level, out);
         else
         {
-            IDirect3DCubeTexture9* cube = handle->Extra == 1 ? handle->CubeTexture : nullptr;
+            IDirect3DCubeTexture9* cube = handle->Kind == TEXTURE_KIND_CUBE ? handle->CubeTexture : nullptr;
             if (cube != nullptr)
                 hr = cube->GetCubeMapSurface((D3DCUBEMAP_FACES)(level), 0, out);
         }
@@ -90,6 +91,7 @@ namespace
     }
 } // namespace
 
+// Try the requested format before its ordered fallbacks. The caller's format stays unchanged.
 // Retail: 0x06d0d628
 Genresult DACOM_API CDirectX9::CreateTexture(int width, int height, unsigned int* format,
                                              unsigned int levels, unsigned int flags,
@@ -158,7 +160,7 @@ Genresult DACOM_API CDirectX9::CreateTexture(int width, int height, unsigned int
     {
         handle = new Rp9TextureHandle;
         handle->Texture = texture;
-        handle->Extra = 0;
+        handle->Kind = TEXTURE_KIND_2D;
     }
     *outHandle = handle;
     return (Genresult)(hr);
@@ -204,10 +206,11 @@ Genresult DACOM_API CDirectX9::IsTexture(void* handle)
     return GR_OK;
 }
 
+// For cubes, level selects a mip for the dimensions but a face at mip zero for the lock.
 Genresult DACOM_API CDirectX9::LockTexture(void* textureHandle, int level, unsigned long* outInfo)
 {
     void* handle = textureHandle;
-    unsigned long* out = (unsigned long*)(outInfo);
+    unsigned long* out = outInfo;
     if (m_Device == nullptr)
     {
         Rp9Fdump(FDUMP_WARNING, 3244, "WARNING", "lock_texture() called outside of device lifetime");
@@ -304,6 +307,7 @@ Genresult DACOM_API CDirectX9::GetTextureFormat(void* handle, int* outFormat)
     return GR_OK;
 }
 
+// Cube textures report six faces in outLevels, regardless of mip count.
 Genresult DACOM_API CDirectX9::GetTextureDim(void* handle, unsigned int* outW, unsigned int* outH,
                                              int* outLevels)
 {
@@ -325,9 +329,9 @@ Genresult DACOM_API CDirectX9::GetTextureDim(void* handle, unsigned int* outW, u
     TextureGetDesc(wrapper, 0, &desc);
     *outW = desc.Width;
     *outH = desc.Height;
-    if (wrapper->Extra == 0)
+    if (wrapper->Kind == TEXTURE_KIND_2D)
         *outLevels = (int)(wrapper->Texture->GetLevelCount());
-    else if (wrapper->Extra == 1)
+    else if (wrapper->Kind == TEXTURE_KIND_CUBE)
         *outLevels = 6;
     return GR_OK;
 }
@@ -343,7 +347,7 @@ Genresult DACOM_API CDirectX9::GetTextureInterface(void* /*a*/, void* /*unusedA*
     return (Genresult)(0xFFFFFFF9);
 }
 
-// Rp9LoadSurfaceFromMemory (Image.cpp) stands in for the D3DX 8.1 loader of the original.
+// Unbind the texture even when the LOD setting skips this level. pitch counts source bytes per row.
 // Retail: 0x06d0ea78
 Genresult DACOM_API CDirectX9::SetTextureLevelData(void* handle, int level, int srcW, int srcH,
                                                    unsigned int pitch, unsigned int* srcFormat,
@@ -413,7 +417,7 @@ Genresult DACOM_API CDirectX9::SetTextureLevelData(void* handle, int level, int 
     if (palette != nullptr)
     {
         srcPalette = paletteEntries;
-        const unsigned char* paletteBytes = (const unsigned char*)(palette);
+        const unsigned char* paletteBytes = static_cast<const unsigned char*>(palette);
         for (int index = 0; index < 0x100; ++index)
         {
             paletteEntries[index].peRed = paletteBytes[index * 3];
@@ -605,6 +609,7 @@ Genresult DACOM_API CDirectX9::SetTextureStageTexture(int stage, void* handle)
     return GR_OK;
 }
 
+// Return the cached handle without taking a reference. Disabled texturing hides the binding.
 // Retail: 0x06d10247
 Genresult DACOM_API CDirectX9::GetTextureStageTexture(int stage, void** out)
 {
@@ -628,6 +633,7 @@ Genresult DACOM_API CDirectX9::GetTextureStageTexture(int stage, void** out)
     return GR_OK;
 }
 
+// Capture the adapter's front buffer and crop to the client area in windowed mode.
 // Retail: 0x06d13d70
 Genresult DACOM_API CDirectX9::PrintScreen(void* parentFileSystem, const char* fileName)
 {
@@ -875,7 +881,7 @@ Genresult DACOM_API CDirectX9::LoadTexture(IFileSystem* fileSystem, const char* 
             {
                 handle = new Rp9TextureHandle;
                 handle->Texture = texture;
-                handle->Extra = 0;
+                handle->Kind = TEXTURE_KIND_2D;
             }
             *outHandle = handle;
         }
@@ -992,7 +998,7 @@ Genresult DACOM_API CDirectX9::LoadCubemap(IFileSystem* fileSystem, const char* 
             {
                 handle = new Rp9TextureHandle;
                 handle->CubeTexture = cubeTexture;
-                handle->Extra = 1;
+                handle->Kind = TEXTURE_KIND_CUBE;
             }
             *outHandle = handle;
         }

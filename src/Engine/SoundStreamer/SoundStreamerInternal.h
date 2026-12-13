@@ -71,7 +71,7 @@ public:
     Genresult DACOM_API CreateInstance(ComponentDesc* desc, void** instance) override;
 };
 
-// StreamingSound::State.
+// StreamingSound::m_State.
 enum StreamState
 {
     STREAM_IDLE = 0,     // no buffer yet / failed to start / closed
@@ -123,8 +123,8 @@ private:
     long m_Volume;                     // +0x88
     long m_Pan;                        // +0x8C
     unsigned long m_FactSamples;       // +0x90
-    unsigned long m_DecodeOutSize;     // +0x94
-    unsigned long m_SourceBlock;       // +0x98
+    unsigned long m_SourceBlockBytes;  // +0x94 source bytes per conversion block
+    unsigned long m_PcmBlockBytes;     // +0x98 PCM bytes for one source block
     unsigned char* m_DataPtr;          // +0x9C
     unsigned long m_DataSize;          // +0xA0
     unsigned long m_DataCursor;        // +0xA4
@@ -135,7 +135,7 @@ private:
     IDirectSoundBuffer* m_Buffer;      // +0xB8
     unsigned long m_BufferBytes;       // +0xBC
     unsigned long m_WriteCursor;       // +0xC0
-    float m_Threshold;                 // +0xC4
+    float m_BufferSeconds;             // +0xC4 seconds of PCM requested by LoadWav
     unsigned long m_EmittedPcm;        // +0xC8
     unsigned long m_TrimSamples;       // +0xCC
     long m_EncoderDelayBytes;          // +0xD0
@@ -241,8 +241,8 @@ private:
     StreamingSound** m_PendingBegin;
     StreamingSound** m_PendingEnd;
     StreamingSound** m_PendingCap;
-    unsigned long Reserved58;
-    unsigned long Reserved5C;
+    unsigned long m_Reserved58;
+    unsigned long m_Reserved5C;
     HANDLE m_WorkerThread;
     unsigned long m_ThreadFlags;    // StreamerThreadFlag bits
     HANDLE m_WakeEvent;

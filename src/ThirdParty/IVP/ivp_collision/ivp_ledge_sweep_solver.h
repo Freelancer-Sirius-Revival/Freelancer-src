@@ -82,10 +82,8 @@ struct IVP_Sweep_Frame_Cache
 // IVP_Ledge_Sweep_Evaluator -- abstract base of the distance evaluators, with
 // the speed bound the solvers step by and the solvers themselves. The original
 // name is not known.
-//   IMaxRelativeSpeed  1.0f / MaxRelativeSpeed, set by every driver;
-//                      SearchContactTimeFromContact divides by MaxRelativeSpeed,
-//                      SearchContactTime multiplies by IMaxRelativeSpeed, so
-//                      both take the same step
+// SearchContactTime uses the driver's reciprocal speed. For a pair already
+// in contact, SearchContactTimeFromContact recomputes it from MaxRelativeSpeed.
 //
 // Evaluate takes (frame of the first cache argument, frame of the second).
 // ============================================================================
@@ -207,8 +205,7 @@ struct IVP_Sweep_Estimator_Context
                                              FIVP_Sweep_Ledge_Side *SideA,
                                              FIVP_Sweep_Ledge_Side *SideB);
 
-    // From IVP_SweepEstimate_LedgeVsLedge's (vertex, edge) arm. The only
-    // ledge-ledge driver that reads MaxSpeedSum.
+    // MaxSpeedSum bounds the side-plane sweep and the travel in the fan test.
     void EstimateLedgeVertexVsLedgeEdgeContact(const IVP_Compact_Edge *FeatureEdgeA,
                                                const IVP_Compact_Edge *FeatureEdgeB,
                                                FIVP_Sweep_Ledge_Side *SideA,
@@ -249,8 +246,8 @@ struct IVP_Sweep_Estimator_Context
 // context and calls IVP_InvokeSweepEstimator with
 // `Index = ShapeType[j] + ShapeType[i] * 4`.
 //
-// THE TABLE (IVP_InitSweepEstimatorTable): the trap in all sixteen slots,
-// then eleven explicit stores (eight storing the trap again, kept anyway):
+// IVP_InitSweepEstimatorTable fills all slots with the trap and then writes
+// all sixteen entries again, including the eight traps.
 //     slots 0, 1, 2, 5    -> IVP_SweepEstimate_LedgeVsLedge
 //     slots 12, 13, 14    -> IVP_SweepEstimate_BallVsLedge
 //     slot 15             -> IVP_SweepEstimate_BallVsBall

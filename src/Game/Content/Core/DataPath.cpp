@@ -23,11 +23,6 @@ bool __cdecl OpenContentDataINI(char const* relativePath, INIReader* reader)
     return reader->Open(fullPath, false);
 }
 
-// Helpers local to this file.
-namespace
-{
-} // namespace
-
 // x87 arithmetic is kept in double (the process runs at 53-bit precision); every float store
 // of the original is a float store here.
 // Retail: 0x06f243d0
@@ -69,7 +64,7 @@ void __cdecl PlaceFacingAnchor(Transform const* anchor, float const* heading, fl
     rightY = (float)(rightY * inverse);
     rightZ = (float)(rightZ * inverse);
 
-    // Up = -(Forward x Right) componentwise as the original forms it.
+    // Up = Forward x Right. Keep the negation after each subtraction.
     float const upX = (float)(-((double)forwardZ * rightY -
                                            (double)forwardY * rightZ));
     float const upY = (float)(-((double)rightZ * forwardX -

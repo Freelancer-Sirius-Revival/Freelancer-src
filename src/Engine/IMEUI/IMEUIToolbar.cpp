@@ -15,11 +15,12 @@ namespace
     unsigned s_ToolbarPhase = 0;
 } // namespace
 
+// Alphanumeric mode keeps the fan turning but draws the Latin A.
 void IMEUI_RenderToolbar(const IMEUIAPPEARANCE& appearance, const RECT& bounding,
                         int screenWidth, int screenHeight, const IMEState& state,
                         const DWORD& language, const wchar_t* const& symbol)
 {
-    const bool active = state != 0;
+    const bool active = state != IME_STATE_OFF;
     const float diameter = (float)appearance.SymbolHeight;
     const double radius = (double)diameter * 0.5;
     IMEToolbarVertex vertices[16] = {};

@@ -76,6 +76,7 @@ void CFleeBehavior::RefreshDelegates()
     m_FormationDelegate = m_BehaviorMgr->GetBehaviorDispatchTable()[BEHAVIOR_FORMATION];
 }
 
+// Follow a fleeing leader first. Otherwise the last matching test determines the flee reason.
 // Retail: 0x062c70b0
 int CFleeBehavior::OnEvaluateReadiness(float unused)
 {
@@ -129,19 +130,19 @@ int CFleeBehavior::OnEvaluateReadiness(float unused)
 
     // GetStatus is called twice, as in the original; the ratio reads the hit points from the
     // first call and the maximum from the second.
-    float hitPtsA = 0.0f;
-    float maxHitPtsA = 0.0f;
-    float hitPtsB = 0.0f;
-    float maxHitPtsB = 0.0f;
-    IObjInspect const* const external = sys->SelfTarget.Iface;
-    (void)external->GetStatus(hitPtsA, maxHitPtsA);
-    (void)external->GetStatus(hitPtsB, maxHitPtsB);
+    float hull = 0.0f;
+    float unusedMaxHull = 0.0f;
+    float unusedHull = 0.0f;
+    float maxHull = 0.0f;
+    IObjInspect const* const self = sys->SelfTarget.Iface;
+    (void)self->GetStatus(hull, unusedMaxHull);
+    (void)self->GetStatus(unusedHull, maxHull);
 
     // Strictly below FleeWhenHullDamagedPercent; unordered does not flee.
     bool flee = false;
     {
-        double const ratio = ((double)hitPtsA + (double)shieldCur) /
-                             ((double)maxHitPtsB + (double)shieldMax);
+        double const ratio = ((double)hull + (double)shieldCur) /
+                             ((double)maxHull + (double)shieldMax);
         if (ratio < (double)job.FleeWhenHullDamagedPercent)
         {
             flee = true;
@@ -180,6 +181,7 @@ int CFleeBehavior::OnEvaluateReadiness(float unused)
 // ============================================================================
 // m_SysMgr, SelfTarget.Iface and the delegates are not null-tested.
 // ============================================================================
+// When borrowing the active directive's behavior, save its order for OnDisengage.
 // Retail: 0x062c72c0
 int CFleeBehavior::Perform()
 {

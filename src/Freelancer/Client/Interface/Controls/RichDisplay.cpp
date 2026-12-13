@@ -184,6 +184,7 @@ CBaseRichTextWin::~CBaseRichTextWin()
     m_Surface.Release();
 }
 
+// Intersect the ray with the window plane and measure from the top left of the text area.
 // Retail: 0x0057aa80
 bool CBaseRichTextWin::HitTest(Vector const* ray)
 {
@@ -216,6 +217,7 @@ void CBaseRichTextWin::SetPosition(Vector const* newPosition)
     CWinControl::SetPosition(&moved);
 }
 
+// Allocate the initial surface at the default normalized size, even if base creation fails.
 // Retail: 0x0057a810
 bool CBaseRichTextWin::Create(CWin3D* newParent, void* /*Data*/)
 {
@@ -263,6 +265,7 @@ void CBaseRichTextWin::Update()
     CWin3D::Update();
 }
 
+// Keep feeding the tooltip while inactive and visit only inactive children.
 // Retail: 0x0057b140
 void CBaseRichTextWin::UpdateInactive()
 {
@@ -277,6 +280,8 @@ void CBaseRichTextWin::UpdateInactive()
     }
 }
 
+// Render dirty text into a bitmap with transparent black pixels. Draw the cached image between
+// the window mesh and its children.
 // Retail: 0x0057ab10
 void CBaseRichTextWin::Draw()
 {
@@ -339,7 +344,7 @@ void CBaseRichTextWin::Draw()
         };
         DibInfo info;
         memset(&info, 0, sizeof(info));
-        info.Header.biSize = 0x28;
+        info.Header.biSize = sizeof(info.Header);
         info.Header.biWidth = m_Surface.Width;
         info.Header.biHeight = -m_Surface.Height;
         info.Header.biPlanes = 1;
@@ -428,6 +433,8 @@ void CBaseRichTextWin::Draw()
     PostDraw();
 }
 
+// Scroll the axis reported by the sender. Horizontal scrolling also applies the current vertical
+// alignment.
 // Retail: 0x0057afd0
 bool CBaseRichTextWin::ProcessMessage(unsigned msg, unsigned a, unsigned b)
 {
@@ -515,6 +522,8 @@ void CBaseRichTextWin::SetToolTipEnabled(bool enabled)
     m_ToolTipEnabled = enabled ? 1 : 0;
 }
 
+// Accept non-negative pixel offsets independently and update the drawing origin and both
+// scrollbars.
 // Retail: 0x005798b0
 void CBaseRichTextWin::SetScrollOrigin(int newScrollX, int newScrollY)
 {
@@ -608,6 +617,7 @@ void CBaseRichTextWin::SetSkipUpload(bool skip)
     m_SkipUpload = skip ? 1 : 0;
 }
 
+// Place a vertical scrollbar beside the text. Its range and page size are in pixels.
 // Retail: 0x00579aa0
 CUIScroll* CBaseRichTextWin::CreateScrollBarV()
 {
@@ -646,6 +656,7 @@ CUIScroll* CBaseRichTextWin::CreateScrollBarV()
     return created;
 }
 
+// Hiding the scrollbar deletes it. A new one starts at the current scroll position.
 // Retail: 0x00579bd0
 void CBaseRichTextWin::ShowScrollBarV(bool show)
 {
@@ -686,10 +697,10 @@ void CBaseRichTextWin::SetAttachOffset(Vector const* newOffset)
     CWinControl::SetPosition(&moved);
 }
 
+// Resize and reposition the scrollbars now. Draw checks the surface dimensions later.
 // Retail: 0x00579cc0
 void CBaseRichTextWin::SetNormSize(float width, float height)
 {
-    // No dirty flags: the next Draw's EnsureSurface notices the new size.
     m_NormHeight = height;
     m_NormWidth = width;
     if (m_ScrollBarV != nullptr)
@@ -784,17 +795,17 @@ void CBaseRichTextWin::EnsureSurface()
     float const ndcY1 = (float)(invW1 * clip1[1]);
 
     // The conversions truncate.
-    double const widthD = (double)viewW;
-    double const XD = (double)viewX;
-    float const heightF = (float)viewH;
-    float const YF = (float)viewY;
-    int const left = (int)((1.0 - ndcX0) * widthD * 0.5 + XD);
+    double const viewportWidth = (double)viewW;
+    double const viewportLeft = (double)viewX;
+    float const heightPixels = (float)viewH;
+    float const viewportTop = (float)viewY;
+    int const left = (int)((1.0 - ndcX0) * viewportWidth * 0.5 + viewportLeft);
     m_ScreenRect[0] = left;
-    int const top = (int)(((double)ndcY0 + 1.0) * heightF * 0.5 + YF);
+    int const top = (int)(((double)ndcY0 + 1.0) * heightPixels * 0.5 + viewportTop);
     m_ScreenRect[1] = top;
-    int const right = (int)((1.0 - ndcX1) * widthD * 0.5 + XD);
+    int const right = (int)((1.0 - ndcX1) * viewportWidth * 0.5 + viewportLeft);
     m_ScreenRect[2] = right;
-    int const bottom = (int)(((double)ndcY1 + 1.0) * heightF * 0.5 + YF);
+    int const bottom = (int)(((double)ndcY1 + 1.0) * heightPixels * 0.5 + viewportTop);
 
     int const oldPixelWidth = m_PixelWidth;
     int const oldPixelHeight = m_PixelHeight;
@@ -840,7 +851,7 @@ void CBaseRichTextWin::EnsureSurface()
         PixelFormatFind(&dstFormat, 0x10, 5, 5, 5, 1);
         PixelFormatFind(&srcFormat, 0x10, 5, 5, 5, 1);
         BigImageDesc desc;
-        desc.Size = 0x2c;
+        desc.Size = sizeof(desc);
         desc.InterfaceName = "BigImage";
         desc.Pipeline = DALib::g_Pipeline;
         desc.ImageSource = nullptr;
@@ -906,6 +917,8 @@ void CBaseRichTextWin::MarkDirty(bool surface, bool layout)
     m_SurfaceDirty = (m_SurfaceDirty != 0 || surface) ? 1 : 0;
 }
 
+// Rebuild the display list before adjusting the scrollbar range and deciding whether to follow
+// the end.
 // Retail: 0x0057a680
 void CBaseRichTextWin::RebuildLayoutIfDirty()
 {
@@ -968,7 +981,7 @@ CRichTextWin::CRichTextWin()
 {
     m_SurfaceDirty = 0;
     m_LayoutDirty = 0;
-    m_LayoutFlag = 1;
+    m_WordWrap = 1;
 }
 
 // Retail: 0x0057b260
@@ -1013,11 +1026,13 @@ void CRichTextWin::Update()
     CWin3D::Update();
 }
 
+// Reserve two pixels on either side of the text. The return value ignores whether the layout
+// split any nodes.
 // Retail: 0x0057b320
 bool CRichTextWin::Relayout()
 {
     LayoutRichText(m_Trc, m_Content, m_PixelWidth - 4, m_LayoutList, 2, 0, false, &m_LayoutHeight,
-                   m_LayoutFlag != 0);
+                   m_WordWrap != 0);
     return true;
 }
 
@@ -1047,6 +1062,7 @@ void CRichTextWin::ClearContent()
     m_SurfaceDirty = 1;
 }
 
+// Clone the source nodes so the caller can release its display list independently.
 // Retail: 0x0057b3e0
 void CRichTextWin::AppendContent(RenderDisplayList const& source)
 {
@@ -1071,10 +1087,11 @@ void CRichTextWin::AppendNode(CRDLNode const& node)
     m_SurfaceDirty = 1;
 }
 
+// Set word wrapping for the next layout without invalidating the current one.
 // Retail: 0x0057b520
-void CRichTextWin::SetLayoutFlag(bool flag)
+void CRichTextWin::SetLayoutFlag(bool wordWrap)
 {
-    m_LayoutFlag = flag ? 1 : 0;
+    m_WordWrap = wordWrap ? 1 : 0;
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -1125,6 +1142,7 @@ CRichTextEditWin::~CRichTextEditWin()
     delete m_IMEBox;
 }
 
+// Blink the caret at most once per update, even when several periods have elapsed.
 // Retail: 0x0057c360
 void CRichTextEditWin::Update()
 {
@@ -1150,6 +1168,7 @@ void CRichTextEditWin::Update()
     m_CaretTimer = (float)remaining;
 }
 
+// Size the IME box from the projected window and clip the caret to the visible text area.
 // Retail: 0x0057c440
 void CRichTextEditWin::Draw()
 {
@@ -1193,9 +1212,9 @@ void CRichTextEditWin::Draw()
     m_Trc.SetPosH(0);
     float posH = 0.0f;
     float posV = 0.0f;
-    float depth = 0.0f;
+    float caretHeight = 0.0f;
     int const index = m_Prefix.GetElementCount() + m_Caret;
-    if (m_LayoutList.GetElementPos(m_Trc, index, posH, posV, depth))
+    if (m_LayoutList.GetElementPos(m_Trc, index, posH, posV, caretHeight))
     {
         // For a mode above RICH_ALIGN_BOTTOM the original reads an uninitialised local
         // (SetAlignMode does not range-check); here it is 0.
@@ -1218,26 +1237,26 @@ void CRichTextEditWin::Draw()
             break;
         }
 
-        // Retail subtracts 2.0 twice from the scaled height. Each is stored back as float.
+        // Inset the caret by two pixels at each end.
         posH = (float)((double)posH - (double)m_ScrollX);
-        depth = (float)((double)depth * (double)m_CaretHeightScale -
+        caretHeight = (float)((double)caretHeight * (double)m_CaretHeightScale -
                                    (2.0 + 2.0));
         posV = (float)((double)posV - (double)offsetV + 2.0);
 
         // Inside the window; every unordered compare skips.
-        float const heightF = (float)m_PixelHeight;
+        float const heightPixels = (float)m_PixelHeight;
         if (posH >= 0.0f && (double)m_PixelWidth > (double)posH &&
-            posV < heightF && -depth < posV)
+            posV < heightPixels && -caretHeight < posV)
         {
             // Clip the line to the window.
             if (posV < 0.0f)
             {
-                depth = (float)((double)posV + (double)depth);
+                caretHeight = (float)((double)posV + (double)caretHeight);
                 posV = 0.0f;
             }
-            else if (!((double)posV + (double)depth < (double)heightF))
+            else if (!((double)posV + (double)caretHeight < (double)heightPixels))
             {
-                depth = (float)((double)heightF - (double)posV);
+                caretHeight = (float)((double)heightPixels - (double)posV);
             }
 
             posH = (float)((double)m_ScreenRect[0] + (double)posH);
@@ -1247,7 +1266,7 @@ void CRichTextEditWin::Draw()
             Win3DDisable(WIN3D_TEXTURE2D);
             Win3DBegin(WIN3D_LINES);
             Win3DVertex3f(posH, posV, 0.0f);
-            Win3DVertex3f(posH, (float)((double)posV + (double)depth),
+            Win3DVertex3f(posH, (float)((double)posV + (double)caretHeight),
                           0.0f);
             Win3DEnd();
         }
@@ -1275,6 +1294,7 @@ void CRichTextEditWin::CreateSized(CWin3D* newParent, float width, float height)
     m_NormHeight = height;
 }
 
+// Handle navigation, edits and formatting. Enter and Escape reach the IME before the parent.
 // Retail: 0x0057c9b0
 bool CRichTextEditWin::OnKeyDown(HUDCmdRecord const* record)
 {
@@ -1441,6 +1461,8 @@ bool CRichTextEditWin::OnKeyDown(HUDCmdRecord const* record)
     return result;
 }
 
+// Consume control characters locally. Forward the original low byte to the IME even if insertion
+// fails.
 // Retail: 0x0057ceb0
 bool CRichTextEditWin::OnChar(HUDCmdRecord const* record)
 {
@@ -1604,6 +1626,7 @@ void CRichTextEditWin::OnDeactivating()
 {
 }
 
+// Dispatch keys and characters, reposting cancellation only for a raw window message.
 // Retail: 0x0057c930
 bool CRichTextEditWin::OnEvent(unsigned msgID)
 {
@@ -1651,6 +1674,7 @@ void CRichTextEditWin::SetPasswordMode(bool password)
         RebuildDisplay();
 }
 
+// Creating an IME box clears the text and replaces that box again through ClearText.
 // Retail: 0x0057be30
 void CRichTextEditWin::SetIMEEnabled(bool enabled)
 {
@@ -1674,11 +1698,10 @@ void CRichTextEditWin::SetIMEEnabled(bool enabled)
     }
 }
 
+// While focused, register for cancellation only when the box is read-only.
 // Retail: 0x0057bfa0
 void CRichTextEditWin::SetEditable(bool newEditable)
 {
-    // The USER_CANCEL registration follows only while this box is
-    // the input focus.
     unsigned char const value = newEditable ? 1 : 0;
     if (m_Editable == value)
         return;
@@ -1707,6 +1730,7 @@ void CRichTextEditWin::ClearText()
     }
 }
 
+// Apply case conversion before filtering and leave the caret at the end of the accepted text.
 // Retail: 0x0057c0e0
 void CRichTextEditWin::SetText(wchar_t const* text, TextRenderAttributes const* attr)
 {
@@ -1744,6 +1768,7 @@ void CRichTextEditWin::SetText(wchar_t const* text, TextRenderAttributes const* 
     RebuildDisplay();
 }
 
+// A size query counts characters. A copy also counts the terminating null.
 // Retail: 0x0057c2c0
 int CRichTextEditWin::GetText(wchar_t* buffer, int maxChars)
 {
@@ -1765,6 +1790,7 @@ int CRichTextEditWin::GetText(wchar_t* buffer, int maxChars)
     return index + 1;
 }
 
+// Take input focus and register events before notifying the derived control.
 // Retail: 0x0057c750
 void CRichTextEditWin::Activate()
 {
@@ -1785,6 +1811,7 @@ void CRichTextEditWin::Activate()
     OnActivated();
 }
 
+// Notify the derived control before releasing input focus. Hiding the box is optional.
 // Retail: 0x0057c7d0
 void CRichTextEditWin::Deactivate(bool hide)
 {
@@ -1838,6 +1865,8 @@ void CRichTextEditWin::SetReplacementChar(wchar_t ch)
     m_ReplacementChar = ch;
 }
 
+// Keep the prefix and generated text as separate references. Group adjacent cells by style
+// unless a fixed style applies.
 // Retail: 0x0057d330
 void CRichTextEditWin::RebuildDisplay()
 {
@@ -1900,6 +1929,7 @@ void CRichTextEditWin::RebuildDisplay()
         AppendTextRun(start, (int)m_Cells.size() - start);
 }
 
+// Use the preceding character for future formatting, or the first character at position zero.
 // Retail: 0x0057d6a0
 void CRichTextEditWin::SetCaret(int position)
 {
@@ -1925,6 +1955,7 @@ void CRichTextEditWin::SetCaret(int position)
         m_CurrentAttr = m_Cells[0].Attr;
 }
 
+// Mask password characters only in the display list. The underlying cells keep their text.
 // Retail: 0x0057d1f0
 void CRichTextEditWin::AppendTextRun(int start, int count)
 {

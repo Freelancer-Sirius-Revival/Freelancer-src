@@ -85,6 +85,7 @@ CClientFuse::~CClientFuse()
 {
 }
 
+// Collect actions by trigger time and leave the reader on the next fuse header or at EOF.
 // Retail: 0x00529e10
 bool CClientFuse::Read(INIReader& reader)
 {
@@ -395,6 +396,7 @@ CFuseAction* CStartEffectAction::Clone() const
     return copy;
 }
 
+// Each position or orientation offset belongs to the most recent hardpoint.
 // Retail: 0x0052b5f0
 bool CStartEffectAction::Read(INIReader& reader)
 {
@@ -489,6 +491,7 @@ int CStartEffectAction::UnLoad()
     return CFuseAction::UnLoad();
 }
 
+// Search once from a random hardpoint. Only attached effects retain a companion.
 // Retail: 0x0052bb00
 void CStartEffectAction::Trigger(unsigned sourceID, unsigned short subObjID)
 {
@@ -597,6 +600,7 @@ void CStartEffectAction::Trigger(unsigned sourceID, unsigned short subObjID)
     CFuseAction::Trigger(sourceID, subObjID);
 }
 
+// Keep the shared effect until the last triggering sub-object releases it.
 // Retail: 0x0052be90
 void CStartEffectAction::UnTrigger(unsigned short subObjID)
 {
@@ -676,6 +680,7 @@ bool CClientImpulseAction::Read(INIReader& reader)
     return true;
 }
 
+// Push nearby debris away from the offset hardpoint with linear distance falloff.
 // Retail: 0x0052c0c0
 void CClientImpulseAction::Trigger(unsigned sourceID, unsigned short subObjID)
 {
@@ -798,6 +803,7 @@ bool CClientIgniteFuseAction::Read(INIReader& reader)
     return true;
 }
 
+// Set the flag before following the fuse link so a cycle cannot reload this target through it.
 // Retail: 0x0052c3b0
 int CClientIgniteFuseAction::Load()
 {

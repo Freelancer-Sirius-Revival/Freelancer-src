@@ -84,13 +84,15 @@ enum RequestEventType
     REQUEST_EVENT_TRADELANE = 2,
 };
 
-// The ArgA of IObjAffect::PlayShipVoice: the client plays the player's ship voice line for it
-// (CClientShipGameobj::PlayShipVoice); the other values it is called with (2, 3, 4)
-// are ignored there.
+// First argument to IObjAffect::PlayShipVoice. The client ignores both goto
+// notices and the blocked cruise notice. It queues the other lines for the player.
 enum ShipVoiceNotice
 {
     SHIP_VOICE_DOCK_TOO_FAR = 0,
     SHIP_VOICE_TRADE_LANE_DISRUPTED = 1,
+    SHIP_VOICE_GOTO_TARGET_MOVING = 2,
+    SHIP_VOICE_GOTO_TARGET_LOST = 3,
+    SHIP_VOICE_CRUISE_BLOCKED = 4,
     SHIP_VOICE_FORMATION_LOST = 5,
 };
 
@@ -319,6 +321,7 @@ struct COMMON_API IObjInspectImpl : public IObjRW, public CBase
     int GetShieldStatus(float& health, bool& active) const override;  // retail: get_shield_status
     // retail: get_shield_status
     int GetShieldStatus(float& curHealth, float& maxHealth, bool& active) const override;
+    // The base implementation clears outData and returns OBJ_RESULT_NOT_SUPPORTED.
     int GetData(void const*& outData) const override;  // retail: get_data
     // retail: get_time_to_accelerate
     float GetTimeToAccelerate(float from, float to, float dt,
@@ -337,17 +340,17 @@ struct COMMON_API IObjInspectImpl : public IObjRW, public CBase
     float GetTimeToAccelerateAngularly(float from, float to, float dt,
                                             float maxSpeed) const override;
     // retail: get_angular_distance_travelled
-    float GetAngularDistanceTravelled(float from, float to, float dt) const override;
+    float GetAngularDistanceTravelled(float throttle, float fromAngVel, float time) const override;
     // retail: get_angular_distance_travelled
-    float GetAngularDistanceTravelled(float from, float to, float dt,
-                                          float maxSpeed) const override;
+    float GetAngularDistanceTravelled(float pitchThrottle, float yawThrottle,
+                                          float fromAngVel, float time) const override;
     // retail: get_angular_speed_XY
-    float GetAngularSpeedXY(float speed, float maxSpeed) const override;
+    float GetAngularSpeedXY(float pitchThrottle, float yawThrottle) const override;
     // retail: get_projected_axis_throttle_XY
     float GetProjectedAxisThrottleXY(float speed) const override;
     // retail: get_projected_axis_throttle_Z
     float GetProjectedAxisThrottleZ(float speed) const override;
-    float GetAngularSpeedZ(float speed) const override;  // retail: get_angular_speed_Z
+    float GetAngularSpeedZ(float rollThrottle) const override;  // retail: get_angular_speed_Z
     float GetMaxBankAngle() const override;  // retail: get_max_bank_angle
     int GetThrottle(float& outThrottle) const override;  // retail: get_throttle
     int GetAxisThrottle(Vector& outThrottle) const override;  // retail: get_axis_throttle
@@ -404,7 +407,7 @@ public:
     int GetSubObjCenterOfMass(unsigned short subID, Vector& outCenter) const override;
     bool IsTargetable() const override;  // retail: is_targetable
     // retail: get_scanlist
-    int GetScanlist(ScanList const*& outList, Uint type, bool flag) const override;
+    int GetScanlist(ScanList const*& outList, Uint typeMask, bool keepCache) const override;
     int GetHoldLeft(float& outHold) const override;  // retail: get_hold_left
     CObject const* Cobject() const override;  // retail: cobject
     bool HasDockHardpoints() const override;  // retail: has_dock_hardpoints
@@ -429,8 +432,8 @@ public:
     int GetAtmosphereRange(float& outRange) const override;  // retail: get_atmosphere_range
     int IsUsingTradelane(bool* outUsing) const override;  // retail: is_using_tradelane
     // retail: get_lane_start
-    int GetLaneStart(IObjInspect const* self, IObjInspect const*& outLane,
-                       Vector& outStart, Vector& outEnd) const override;
+    int GetLaneStart(IObjInspect const* ring, IObjInspect const*& inOutLane,
+                       Vector& outStart, Vector& outDirection) const override;
     // retail: get_lane_direction
     int GetLaneDirection(Transform const& xform, bool* outDir) const override;
     int GetRingSide(Transform const& xform, bool* outSide) const override;  // retail: get_ring_side

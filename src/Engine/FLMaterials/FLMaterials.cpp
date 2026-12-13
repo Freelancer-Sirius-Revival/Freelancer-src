@@ -14,22 +14,22 @@
 
 #pragma comment(lib, "dacom.lib")
 
-unsigned long g_VisibleCounterA = 0;
-unsigned long g_VisibleCounterB = 0;
-unsigned long g_VisibleCounterC = 0;
+unsigned long g_VisibleSubmissionCount = 0;
+unsigned long g_VisibleIndexCount = 0;
+unsigned long g_VisibleVertexCount = 0;
 
 void FlmVisibleCounterReset()
 {
-    g_VisibleCounterA = 0;
-    g_VisibleCounterB = 0;
-    g_VisibleCounterC = 0;
+    g_VisibleSubmissionCount = 0;
+    g_VisibleIndexCount = 0;
+    g_VisibleVertexCount = 0;
 }
 
 void FlmVisibleCounterCopy(unsigned long* out3)
 {
-    out3[0] = g_VisibleCounterA;
-    out3[1] = g_VisibleCounterB;
-    out3[2] = g_VisibleCounterC;
+    out3[0] = g_VisibleSubmissionCount;
+    out3[1] = g_VisibleIndexCount;
+    out3[2] = g_VisibleVertexCount;
 }
 
 void FlmFdump(int flags, const char* file, int line, const char* kind, const char* message)
@@ -126,7 +126,7 @@ namespace
             return false;
         ICOManager* manager = DACOM_Acquire();
         // Opaque priority token: keep const removal explicit.
-        manager->RegisterComponent(factory, factory->Name, const_cast<void*>(g_RegisterPriority));
+        manager->RegisterComponent(factory, factory->Name, const_cast<void*>(REGISTER_PRIORITY));
         factory->Release();
         return true;
     }
@@ -164,7 +164,7 @@ namespace
         {
             // Opaque priority token: keep const removal explicit.
             appearanceManager->RegisterComponent(appearance, NAME_FL_APPEARANCE,
-                                                 const_cast<void*>(g_RegisterPriority));
+                                                 const_cast<void*>(REGISTER_PRIORITY));
             appearance->Release();
         }
     }

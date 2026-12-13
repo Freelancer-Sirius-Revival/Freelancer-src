@@ -43,7 +43,7 @@ namespace AlchemyImpl
         const char* DACOM_API GetName() override { return m_Name.c_str(); }
 
         Genresult DACOM_API AddRec16(const ALERec16* rec, unsigned long* outID,
-                                     unsigned long flag) override;
+                                     unsigned long requestedID) override;
         Genresult DACOM_API RemoveRec16(unsigned long id) override;
         Genresult DACOM_API SetRec16Parent(unsigned long id, unsigned long value) override;
         Genresult DACOM_API AddRec8(const ALERec8* rec) override;
@@ -67,14 +67,24 @@ namespace AlchemyImpl
         }
 
     private:
-        void AppendRec16(const ALERec16& record);
+        // The archetype keeps the links first. AddRec16 and GetRec16 convert to and from file order.
+        struct StoredNode
+        {
+            unsigned long ParentID;
+            unsigned long ID;
+            unsigned long Kind;
+            unsigned long NameHash;
+        };
+        static_assert(sizeof(StoredNode) == sizeof(ALERec16), "Archetype node record");
+
+        void AppendRec16(const StoredNode& record);
         void AppendRec8(const ALERec8& record);
 
         unsigned long m_RefCount;
         std::string m_Name;
         unsigned char m_Header16[16];
         unsigned long m_NextID;
-        ALERec16* m_Rec16;
+        StoredNode* m_Rec16;
         unsigned long m_Rec16Count;
         unsigned long m_Rec16Capacity;
         ALERec8* m_Rec8;

@@ -96,7 +96,7 @@ public:
                          Vector const* right, float* outCenter, float* outCorner0, float* outCorner1,
                          float* outCorner2, float* outCorner3);
 
-    // The field tick passes the field's m_ExclusionMgr and exclude type 2 (billboards).
+    // The field tick passes the field's m_ExclusionMgr and Exclusion::EOT_BILLBOARD.
     void Draw(CSpaceCamera* camera, Exclusion::CAsteroidExclusionZoneMgr* excl, int excludeType);
     // Draw's phases.
     Vector UpdateBasis(Vector const& forward);
@@ -276,7 +276,7 @@ private:
     unsigned char m_NebulaLookupPending;                // +0x21C  the first update's nebula lookup
     // +0x220 the field's CliDynamicAsteroid managers, a VC6 vector of pointers (same handling
     // as m_ExclusionBands).
-    Archetype::CliVc6Vector<void*> m_DynamicAsteroids;
+    Archetype::CliVc6Vector<CliDynamicAsteroid*> m_DynamicAsteroids;
     float m_FillDetailScale;                             // +0x230  ApplyDetail: (1 - d) * 0.65 + d
     unsigned char m_DrawFarBands;                       // +0x234  1 from the constructor, no writer
 
@@ -301,7 +301,7 @@ public:
     // One field's draw for the frame: billboards, near field, dynamic asteroids.
     void Tick(CSpaceCamera* cam);
 
-    // The field destructor (only CliAsteroidDestroyAll calls it).
+    // Release field resources on system unload or when the zone lookup fails.
     void Destruct();
 
     // Resolves zones against the active system itself.

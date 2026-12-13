@@ -113,7 +113,7 @@ bool CLaunchBehavior::SetContext(IObjRW* owner, IBehaviorManager* manager, Syste
     // Both ideas get the raw incoming manager as the manager argument.
     m_Move.SetContext(m_OwnerContext, m_SysMgr, manager);
 
-    ReleaseApproachStep(MOVE_MODE_ENGINE);
+    m_Move.SetMode(MOVE_MODE_ENGINE);
 
     m_Face.SetContext(m_OwnerContext, m_SysMgr, manager);
 
@@ -123,6 +123,7 @@ bool CLaunchBehavior::SetContext(IObjRW* owner, IBehaviorManager* manager, Syste
     return true;
 }
 
+// Lower shields and disable avoidance for the launch, including the initial wait in the bay.
 // Retail: 0x062cd830
 void CLaunchBehavior::Engage()
 {
@@ -148,8 +149,8 @@ void CLaunchBehavior::Engage()
 // Retail: 0x062cd8b0
 void CLaunchBehavior::Disengage()
 {
-    ReleaseSubObject(&m_Move);
-    ReleaseSubObject(&m_Face);
+    m_Move.Commit();
+    m_Face.Commit();
 
     CBehavior::OnDisengage();
 
@@ -211,8 +212,7 @@ int CLaunchBehavior::Update()
         m_UpdateResult = BEHAVIOR_UPDATE_ABORTED;
         return BEHAVIOR_UPDATE_ABORTED;
     }
-    CWatchable const* watched168 = m_TargetWatcher.Target();
-    if (watched168 == nullptr)
+    if (m_TargetWatcher.Target() == nullptr)
     {
         m_UpdateResult = BEHAVIOR_UPDATE_ABORTED;
         return BEHAVIOR_UPDATE_ABORTED;
@@ -280,38 +280,38 @@ int CLaunchBehavior::Update()
     {
         if (m_StraightLaunch != 0)
         {
-            SetApproachSpeedParam(25.0f);
-            ReleaseApproachStep(MOVE_MODE_ENGINE);
+            m_Move.SetArrivalRange(25.0f);
+            m_Move.SetMode(MOVE_MODE_ENGINE);
             m_LaunchState = LAUNCH_STATE_FLY_OUT;
             m_UpdateResult = BEHAVIOR_UPDATE_BUSY;
             return BEHAVIOR_UPDATE_BUSY;
         }
 
-        PushApproachBasisToSubObjectB(&m_DockPoint1Basis[0]);
-        TickSubObject(&m_Face, m_DeltaTime);
-        SetApproachOffset(&m_DockPoint1);
-        SetApproachSpeedParam(5.0f);
-        ReleaseApproachStep(MOVE_MODE_TRADELANE);
-        SetApproachThrottleScale(m_LaunchThrottleScale);
-        SetApproachMode(MOVE_STOP_FLY_THROUGH);
-        int tickResult = TickSubObject(&m_Move, m_DeltaTime);
-        if (tickResult != 1)
+        m_Face.CopyBasisFrom(m_DockPoint1Basis);
+        m_Face.Update(m_DeltaTime);
+        m_Move.SetPosition(m_DockPoint1);
+        m_Move.SetArrivalRange(5.0f);
+        m_Move.SetMode(MOVE_MODE_TRADELANE);
+        m_Move.SetThrottleScale(m_LaunchThrottleScale);
+        m_Move.SetStopStyle(MOVE_STOP_FLY_THROUGH);
+        int tickResult = m_Move.Update(m_DeltaTime);
+        if (tickResult != IDEA_RESULT_DONE)
         {
             m_UpdateResult = BEHAVIOR_UPDATE_BUSY;
             return BEHAVIOR_UPDATE_BUSY;
         }
-        SetApproachSpeedParam(15.0f);
+        m_Move.SetArrivalRange(15.0f);
         m_LaunchState = LAUNCH_STATE_FLY_OUT;
         m_UpdateResult = BEHAVIOR_UPDATE_BUSY;
         return BEHAVIOR_UPDATE_BUSY;
     }
     case LAUNCH_STATE_FLY_OUT:
     {
-        PushApproachBasisToSubObjectB(&m_LaunchBasis[0]);
-        TickSubObject(&m_Face, m_DeltaTime);
-        SetApproachOffset(&m_DockPoint2);
-        SetApproachMode(MOVE_STOP_FLY_THROUGH);
-        int tickResult = TickSubObject(&m_Move, m_DeltaTime);
+        m_Face.CopyBasisFrom(m_LaunchBasis);
+        m_Face.Update(m_DeltaTime);
+        m_Move.SetPosition(m_DockPoint2);
+        m_Move.SetStopStyle(MOVE_STOP_FLY_THROUGH);
+        int tickResult = m_Move.Update(m_DeltaTime);
 
         // delta1 is stored to float.
         float const delta1X = m_DockPoint2.x - m_DockPoint1.x;
@@ -322,12 +322,12 @@ int CLaunchBehavior::Update()
         SystemManager* const sys = m_SysMgr;
         sys->SelfTarget.RefreshPos();
 
-        // delta2 is computed unconditionally and stays unrounded; a tick result of 1 then
+        // delta2 is computed unconditionally and stays unrounded; a completed move then
         // skips the dot test.
         double const delta2X = (double)sys->SelfTarget.CachedPos.x - m_DockPoint2.x;
         double const delta2Y = (double)sys->SelfTarget.CachedPos.y - m_DockPoint2.y;
         double const delta2Z = (double)sys->SelfTarget.CachedPos.z - m_DockPoint2.z;
-        if (tickResult != 1)
+        if (tickResult != IDEA_RESULT_DONE)
         {
             // Continue only on a strictly positive dot.
             double const dot = (delta1Z * delta2Z + delta1Y * delta2Y) + delta1X * delta2X;
@@ -338,11 +338,11 @@ int CLaunchBehavior::Update()
             }
         }
 
-        ReleaseSubObject(&m_Move);
+        m_Move.Commit();
         m_SysMgr->GunGroups.SetShieldActive(1);
 
         if (m_HalfThrottleOnExit != 0)
-            AdjustNavHelperThrottle(s_LaunchBerthExitThrottle);
+            m_SysMgr->Thrust.SetThrottle(s_LaunchBerthExitThrottle, THROTTLE_MODE_ENGINE);
 
         if (m_FlipHeadingOnExit != 0)
         {
@@ -361,11 +361,10 @@ int CLaunchBehavior::Update()
     }
     case LAUNCH_STATE_TURN_AROUND:
     {
-        // pi/8.
-        SetHardpointCone(0.39269909f);
-        PushApproachBasisToSubObjectB(&m_LaunchBasis[0]);
-        int tickResult = TickSubObject(&m_Face, m_DeltaTime);
-        if (tickResult != 1)
+        m_Face.SetFacingTolerance(PI_FLOAT / 8.0f);
+        m_Face.CopyBasisFrom(m_LaunchBasis);
+        int tickResult = m_Face.Update(m_DeltaTime);
+        if (tickResult != IDEA_RESULT_DONE)
         {
             m_UpdateResult = BEHAVIOR_UPDATE_BUSY;
             return BEHAVIOR_UPDATE_BUSY;
@@ -411,26 +410,25 @@ bool CLaunchBehavior::IsSelfPlayer()
 void CLaunchBehavior::ComputeLaunchApproachTransform()
 {
     // Unguarded: Update()'s entry gate already proved both halves non-null.
-    IObjRW* const owner = WatchedObject(m_TargetWatcher);
+    IObjRW* const launchTarget = WatchedObject(m_TargetWatcher);
 
     // Left uninitialised, as in the original; GetDockHardpoints fills them.
-    Transform xformA;
-    Transform xformB;
-    Transform xformC;
-    owner->GetDockHardpoints(m_DockPortIndex, nullptr,
-                                             &xformA, &xformB, &xformC, nullptr);
+    Transform dock;
+    Transform middle;
+    Transform outer;
+    launchTarget->GetDockHardpoints(m_DockPortIndex, nullptr,
+                                    &dock, &middle, &outer, nullptr);
 
-    m_DockMount = xformA.translation;
-    std::memcpy(m_DockMountBasis, &xformA.rotation, sizeof(m_DockMountBasis));
-    m_DockPoint1 = xformB.translation;
-    std::memcpy(m_DockPoint1Basis, &xformB.rotation, sizeof(m_DockPoint1Basis));
-    m_DockPoint2 = xformC.translation;
-    std::memcpy(m_LaunchBasis, &xformC.rotation, sizeof(m_LaunchBasis));
+    m_DockMount = dock.translation;
+    std::memcpy(m_DockMountBasis, &dock.rotation, sizeof(m_DockMountBasis));
+    m_DockPoint1 = middle.translation;
+    std::memcpy(m_DockPoint1Basis, &middle.rotation, sizeof(m_DockPoint1Basis));
+    m_DockPoint2 = outer.translation;
+    std::memcpy(m_LaunchBasis, &outer.rotation, sizeof(m_LaunchBasis));
 
     Vector hardpointPos;
     Matrix hardpointOrient;
-    if (m_OwnerContext->GetHardpoint("hpmount", &hardpointPos,
-                                                       &hardpointOrient) != 0)
+    if (m_OwnerContext->GetHardpoint("hpmount", &hardpointPos, &hardpointOrient) != 0)
         return;  // non-zero skips the tail
 
     SystemManager* const sys = m_SysMgr;
@@ -458,7 +456,7 @@ void CLaunchBehavior::ComputeLaunchApproachTransform()
 // terminal's dock hardpoints (same mapping as ComputeLaunchApproachTransform), decides
 // whether the approach is already straight enough to skip the alignment stage, then
 // special-cases the terminal type.
-//   dir1 = normalize(B - A), dir2 = normalize(C - B)
+//   dir1 = normalize(middle - dock), dir2 = normalize(outer - middle)
 //   dot1 = dir1 . dir2, dot2 = m_DockPoint1Basis.z . dir1 (both stored to float)
 //   dir3 = normalize(m_DockMountBasis.z + m_DockPoint1Basis.z + m_LaunchBasis.z)
 //   dot3 = dir1 . dir3 (left unrounded)
@@ -470,22 +468,22 @@ bool CLaunchBehavior::StartLaunchSequence()
     CWatchable const* const watched = m_TargetWatcher.Target();
     if (watched == nullptr)
         return false;
-    IObjRW const* const owner = ObjRwFromWatchable(watched);
+    IObjRW const* const launchTarget = ObjRwFromWatchable(watched);
 
     // All four out-buffers are left uninitialised, as in the original; GetDockHardpoints
     // fills them.
     TerminalType type;
-    Transform xformA;
-    Transform xformB;
-    Transform xformC;
-    owner->GetDockHardpoints(m_DockPortIndex, &type,
-                                             &xformA, &xformB, &xformC, nullptr);
-    m_DockMount = xformA.translation;
-    std::memcpy(m_DockMountBasis, &xformA.rotation, sizeof(m_DockMountBasis));
-    m_DockPoint1 = xformB.translation;
-    std::memcpy(m_DockPoint1Basis, &xformB.rotation, sizeof(m_DockPoint1Basis));
-    m_DockPoint2 = xformC.translation;
-    std::memcpy(m_LaunchBasis, &xformC.rotation, sizeof(m_LaunchBasis));
+    Transform dock;
+    Transform middle;
+    Transform outer;
+    launchTarget->GetDockHardpoints(m_DockPortIndex, &type,
+                                    &dock, &middle, &outer, nullptr);
+    m_DockMount = dock.translation;
+    std::memcpy(m_DockMountBasis, &dock.rotation, sizeof(m_DockMountBasis));
+    m_DockPoint1 = middle.translation;
+    std::memcpy(m_DockPoint1Basis, &middle.rotation, sizeof(m_DockPoint1Basis));
+    m_DockPoint2 = outer.translation;
+    std::memcpy(m_LaunchBasis, &outer.rotation, sizeof(m_LaunchBasis));
 
     Vector scratch;
     scratch.x = m_DockPoint1.x - m_DockMount.x;
@@ -562,58 +560,4 @@ bool CLaunchBehavior::StartLaunchSequence()
     default:
         return true;
     }
-}
-
-// CMoveIdea::SetArrivalRange. The value is an approach range in metres (25 / 5 / 15), not a
-// speed, despite the method name.
-void CLaunchBehavior::SetApproachSpeedParam(float value)
-{
-    m_Move.SetArrivalRange(value);
-}
-
-// CMoveIdea::SetMode.
-void CLaunchBehavior::ReleaseApproachStep(int flag)
-{
-    m_Move.SetMode(flag);
-}
-
-// CMoveIdea::SetPosition.
-void CLaunchBehavior::SetApproachOffset(Vector const* offsetVector)
-{
-    m_Move.SetPosition(*offsetVector);
-}
-
-// CFaceIdea::CopyBasisFrom: copies the caller's 3x3 basis into the idea.
-void CLaunchBehavior::PushApproachBasisToSubObjectB(void const* srcVectorBlock)
-{
-    m_Face.CopyBasisFrom(srcVectorBlock);
-}
-
-// CMoveIdea::SetThrottleScale (also called from CDockBehavior::AdvancePreamble).
-// The value is the throttle scale handed to GetProjectedThrottle.
-void CLaunchBehavior::SetApproachThrottleScale(float scale)
-{
-    m_Move.SetThrottleScale(scale);
-}
-
-// CMoveIdea::SetStopStyle.
-void CLaunchBehavior::SetApproachMode(int mode)
-{
-    m_Move.SetStopStyle(mode);
-}
-
-// CBaseIdea::Update / CBaseIdea::Commit on either idea.
-int CLaunchBehavior::TickSubObject(CBaseIdea* subObject, float deltaTime) { return subObject->Update(deltaTime); }
-void CLaunchBehavior::ReleaseSubObject(CBaseIdea* subObject) { subObject->Commit(); }
-
-// CFaceIdea::SetFacingTolerance.
-void CLaunchBehavior::SetHardpointCone(float angle)
-{
-    m_Face.SetFacingTolerance(angle);
-}
-
-// Sets the engine throttle through m_SysMgr->Thrust.
-void CLaunchBehavior::AdjustNavHelperThrottle(float value)
-{
-    m_SysMgr->Thrust.SetThrottle(value, THROTTLE_MODE_ENGINE);
 }

@@ -1,5 +1,5 @@
 // The server-to-client sender of rpclocal: its own IClient and IChatClient, the object that
-// Server.dll gets from GetClientInterface. Each of the 126 sender slots turns its typed
+// Server.dll gets from GetClientInterface. Each packet sender turns its typed
 // arguments into the retail stack image, serializes it into a packet on channel 1 or 2 and hands
 // it to PushToClient.
 //
@@ -21,8 +21,8 @@
 #include <cstring>
 
 // The outgoing half of the server -> client direction. Server.dll loads the module named by
-// SStartupInfo's module path, calls its GetClientInterface and gets this object, because
-// IServerImpl::Startup overwrites the first 0x104 bytes of the SStartupInfo copy it forwards
+// StartupInfo's module path, calls its GetClientInterface and gets this object, because
+// IServerImpl::Startup overwrites the first 0x104 bytes of the StartupInfo copy it forwards
 // with rpclocal's own module path. The caller's original path (freelancer.exe) is kept in
 // g_CallerModulePath, and Startup loads that one to reach the real client interface.
 //
@@ -276,8 +276,7 @@ public:
         return true;
     }
 
-    // Empty. An incoming FLPACKET_SERVER_CONNECTRESPONSE is delivered here by
-    // IServerImpl::HandlePacket, and the original does nothing with it.
+    // The proxy does nothing here. CONNECTRESPONSE goes to the real client in freelancer.exe.
     // Retail: 0x06d8eae0
     void OnConnect(unsigned int clientID) override {
         (void)clientID;
@@ -316,7 +315,7 @@ public:
     }
 
     // The client-side pump, called by IServerImpl::Update. Once connected, the first call
-    // creates the connection (without starting it) and, when the packet factory exists, sends
+    // fetches the existing connection and, when the packet factory exists, sends
     // FLPACKET_SERVER_CONNECTRESPONSE with value 1; every connected call then drains the
     // server-bound queue. The original's dispatcher releases the packet itself;
     // RPCDispatchToServer does not, so the Release sits after the call here.
@@ -349,6 +348,7 @@ public:
         return 1;
     }
 
+    // Resets the pump so the next connection gets a fresh connect response.
     // Retail: 0x06d8f070
     void DisconnectClient(unsigned int clientID) override {
         (void)clientID;
@@ -805,6 +805,7 @@ public:
         SendPacket(PACKET_CHANNEL_SERVER, FLPacketOpcode(FLPACKET_SERVER_REPAIROBJECT), args, 2);
     }
 
+    // The packet includes only unequipped items from the supplied vector.
     // Retail: 0x06d8c040
     void SendServerRemoteObjectCargoUpdate(const unsigned int& clientID, unsigned int objectID,
                                            const EquipDescVector& cargo, unsigned char flag) override {
@@ -844,6 +845,7 @@ public:
         SendPacketClientRef(PACKET_CHANNEL_SERVER, FLPacketOpcode(FLPACKET_SERVER_SET_STORY_CUE), args, 2);
     }
 
+    // The packet borrows data until the client processes it.
     // Retail: 0x06d8b4f0
     void SendCommonSetWeaponGroup(unsigned int clientID, const unsigned char* data, unsigned int size) override {
         const unsigned int args[3] = { clientID, RPCArgPointer(data), size };

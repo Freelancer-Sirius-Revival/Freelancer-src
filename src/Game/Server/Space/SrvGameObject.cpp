@@ -53,6 +53,7 @@ CSrvGameObject::~CSrvGameObject()
     m_Object->Release();
 }
 
+// The system sees zero hit points before DestroyNotify sets the destroyed flag.
 // Retail: 0x06cee630
 bool CSrvGameObject::Destroy(int kind, unsigned int objID)
 {
@@ -67,6 +68,7 @@ bool CSrvGameObject::Destroy(int kind, unsigned int objID)
     return true;
 }
 
+// Marks the wrapper destroyed. Player objects in single player stay connected.
 // Retail: 0x06cee670
 void CSrvGameObject::DestroyNotify()
 {
@@ -94,6 +96,8 @@ bool CSrvGameObject::IsDestroyed() const
 // CSrvGameObject's own virtual functions, EnterSystem to IsDamageBlocked.
 // ---------------------------------------------------------------------------
 
+// Restores the physics body when given transfer data and starts remote correction
+// for player objects in multiplayer.
 // Retail: 0x06cee6e0
 void CSrvGameObject::EnterSystem(CStarSystem* sys, PhySys::CreateParms const* parms)
 {
@@ -124,6 +128,7 @@ void CSrvGameObject::EnterSystem(CStarSystem* sys, PhySys::CreateParms const* pa
     Csimple()->Connect(sys);
 }
 
+// Notifies the system and saves any requested physics state before removing the body.
 // Retail: 0x06cee810
 void CSrvGameObject::LeaveSystem(PhySys::CreateParms* outParms)
 {
@@ -175,6 +180,7 @@ void CSrvGameObject::LeaveSystem(PhySys::CreateParms* outParms)
     m_OwnerSystem = nullptr;
 }
 
+// Forwards the departure to the behavior manager without a gate ID.
 // Retail: 0x06cee980
 void CSrvGameObject::OnObjectLeftSystem(unsigned int objID)
 {
@@ -206,6 +212,7 @@ bool CSrvGameObject::Update(float dt)
     return !IsDestroyed();
 }
 
+// Computes damage to the other object. Its owner handles player-owned objects.
 // Retail: 0x06cee9f0
 void CSrvGameObject::OnCollision(CollisionEvent const& hit)
 {
@@ -255,6 +262,8 @@ void CSrvGameObject::MunitionHit(MunitionImpact const& hit, DamageList& damage)
         DamageHull(hit.Munition->HullDamage, damage);
 }
 
+// Selects one of three damage bands after subtracting the object's squared radius
+// from the squared distance between centres.
 // Retail: 0x06ceeb80
 void CSrvGameObject::ExplosionHit(ExplosionDamageEvent const& blast, DamageList& damage)
 {
@@ -294,6 +303,8 @@ void CSrvGameObject::ExplosionHit(ExplosionDamageEvent const& blast, DamageList&
     DamageHull(amount, damage);
 }
 
+// Queues a hull change against the previous entry, if any. Returns true only for
+// a new entry that destroys the hull.
 // Retail: 0x06ceec90
 bool CSrvGameObject::DamageHull(float amount, DamageList& damage)
 {
@@ -387,6 +398,7 @@ void CSrvGameObject::GetDamageList(DamageList& out, float statusCeiling) const
                          DamageEntry::SubObjFate::NONE);
 }
 
+// Broadcasts the updated hull before processing destruction, then flushes pending damage.
 // Retail: 0x06ceee70
 void CSrvGameObject::ApplyDamageList(DamageList& damage)
 {
@@ -434,7 +446,7 @@ bool CSrvGameObject::IsInDamageCallback() const
 }
 
 // The flush SetInDamageCallback and SetRelativeHealth share: a fresh DamageList gets a
-// copy of m_PendingDamage's entries and its four scalars; m_PendingDamage's entries are
+// copy of m_PendingDamage's entries and scalar fields; m_PendingDamage's entries are
 // erased (Count back to 0), and the copy goes through ApplyDamageList. As in the original,
 // m_PendingDamage.Destroyed is never reset, so every later flush carries the destroy again.
 void CSrvGameObject::FlushPendingDamage(DamageList& pending)
@@ -451,6 +463,7 @@ void CSrvGameObject::FlushPendingDamage(DamageList& pending)
     ApplyDamageList(local);
 }
 
+// Leaving the callback applies any health changes queued during it.
 // Retail: 0x06ceefa0
 void CSrvGameObject::SetInDamageCallback(bool in)
 {
@@ -461,6 +474,7 @@ void CSrvGameObject::SetInDamageCallback(bool in)
     FlushPendingDamage(m_PendingDamage);
 }
 
+// Causes below 0x10 use separate protection flags for player and non-player damage.
 // Retail: 0x06cef0b0
 bool CSrvGameObject::IsDamageBlocked(DamageList const& damage) const
 {
@@ -472,6 +486,8 @@ bool CSrvGameObject::IsDamageBlocked(DamageList const& damage) const
     return IsInvincible();
 }
 
+// Replaces commands of the same type and combines the remaining protection flags
+// and loss limits with the new command.
 // Retail: 0x06cef0f0
 void CSrvGameObject::SetInvincible(Invincibility const& cmd)
 {
@@ -525,6 +541,7 @@ unsigned int CSrvGameObject::GetTypeBits() const
     return Csimple()->GetType();
 }
 
+// Defers the hull change until the current damage callback finishes.
 // Retail: 0x06cef1e0
 void CSrvGameObject::SetRelativeHealth(float relative)
 {

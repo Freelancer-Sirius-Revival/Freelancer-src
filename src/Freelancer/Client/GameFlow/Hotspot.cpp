@@ -65,6 +65,7 @@ void CHotspot::SendEvent(int event, int const* point)
         Owner->OnHotspotClick(Cookie, point);
 }
 
+// Resolve overlaps by distance from the centre in units of each hotspot's width and height.
 // Retail: 0x00556090
 bool FindHotspotAt(int const* point, CHotspot** outHotspot)
 {

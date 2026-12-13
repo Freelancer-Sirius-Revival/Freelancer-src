@@ -1,4 +1,4 @@
-// CWinFactory and CWinfactory<T>: the registry of widget factories, one per PAGE_*.txt widget
+// CWinFactory and CWinfactory<T>: the registry of widget factories, one per PAGE_*.page widget
 // type.
 //
 // Retail: freelancer.exe, class WinFactory.
@@ -8,7 +8,7 @@
 // Every CWinfactory<T> is a global built at static initialization and unlinked by its
 // destructor at exit. Create allocates a T, points its class name at the factory's name and
 // calls CWin3D::Create(parent, payload); on failure it deletes the widget and returns null.
-// The class name (at most 31 characters) is the PAGE_*.txt type token and the lookup key.
+// The class name (at most 31 characters) is the PAGE_*.page type token and the lookup key.
 
 #include "Win3D.h"
 

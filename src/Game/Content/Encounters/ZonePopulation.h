@@ -51,7 +51,7 @@ struct ZonePopulation
     // Caller SpacePop. Every encounter refreshes at *time
     // (failures are erased; Valid drops when none is left) and spawns its starred
     // formations; then, when RollSpawnChance allows, encounters are drawn by chance (rand)
-    // until one spawns. Returns the number of ships created.
+    // until one spawns. Returns the sum of the block counts reported by Spawn.
     int Populate(SpawnRequest const* request, float const* time, float const* densityScale,
                  unsigned int const* maxDensity);
     // The chance of a spawn -- clamp((*maxDensity * *densityScale - ships within the density
@@ -60,7 +60,7 @@ struct ZonePopulation
     bool RollSpawnChance(SpaceObjPlacement const* placement, float const* densityScale,
                          unsigned int const* maxDensity);
     // Caller SpacePop. As Populate without the chance roll; the
-    // draw repeats (a successful encounter stays in the pool) until the ships created reach
+    // draw repeats (a successful encounter stays in the pool) until the reported block counts reach
     // *maxCount or the pool empties.
     int PopulateUpTo(SpawnRequest const* request, float const* time, unsigned int const* maxCount);
     // The density; the callers compare it unsigned and widen it to 64 bits
@@ -74,7 +74,7 @@ struct ZonePopulation
 private:
     // Shared head of Populate / PopulateUpTo: every encounter refreshes at *time; the ones that
     // fail are erased (Valid drops when the list becomes empty), the others spawn their
-    // starred formations. Returns the ships created.
+    // starred formations. Each encounter contributes its last reported block count.
     int RefreshAndSpawnStarred(SpawnRequest const* request, float const* time);
 };
 

@@ -184,7 +184,5 @@ private:
     CNNRichTextButtonControl& operator=(CNNRichTextButtonControl const&) = delete;
 };
 
-// Both outputs zeroed, then "tractor" 0x8b / 0xbc2, "next" 0x1d / 0xbb9,
-// "prev" 0x1e / 0xbba, "next_subtarget" 0x21 / 0x41f, "prev_subtarget" 0x22 / 0x420 (stricmp,
-// first match wins). Callers: Create's "event" and Init.
+// Match a button event name without regard to case. Both IDs are zero for an unknown name.
 void ButtonKeyCommandLookup(char const* keyName, int* outCommandID, int* outToolTipIDs);

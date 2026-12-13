@@ -228,6 +228,7 @@ HRESULT __stdcall CGunPageMsg::Init(unsigned long cxIn, int vidIn, int pageNoIn,
     return S_OK;
 }
 
+// Missing numeric attributes default to zero. Str points into the document when present.
 // Retail: 0x100199f0
 HRESULT __stdcall CGunPageMsg::Parse()
 {
@@ -348,6 +349,7 @@ HRESULT __stdcall CGunPageResMsg::Init(unsigned long cxIn, HRESULT hrIn, unsigne
 
 // The original keeps the row count in the variable of one of its own arguments; every path of
 // GunReadRowList that succeeds writes it.
+// Counts Row children in document order and ignores the Cnt attribute.
 // Retail: 0x1001a640
 HRESULT __stdcall CGunPageResMsg::Parse()
 {

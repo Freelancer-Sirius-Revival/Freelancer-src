@@ -109,6 +109,7 @@ enum EyeMaterialParam
     EYE_MATERIAL_TEXTURE_WRAP = 7,
     EYE_MATERIAL_TEXTURE_ADDRESS_U = 8,
     EYE_MATERIAL_TEXTURE_ADDRESS_V = 9,
+    EYE_MATERIAL_PARAM_COUNT,
 };
 
 // The shared material base: pipeline interfaces, name, texture rows and the D3D material.
@@ -158,7 +159,7 @@ protected:
     unsigned char m_Translucent;           // GetRenderFlags: 0xA : 8
     unsigned char m_OneBitAlpha;           // texture format has 1 alpha bit
 
-    // The tail of Setup, and of StoreParameterValue behind the "Oc" key. Returns Setup's result.
+    // Setup and opacity changes return the result of this alpha test.
     Genresult UpdateTranslucency();
 };
 

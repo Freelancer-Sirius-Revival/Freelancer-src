@@ -96,6 +96,7 @@ CETractor::~CETractor()
     CEquip::Destroy();
 }
 
+// Switch off the tractor when the last active arm finishes.
 // Retail: 0x0629e440
 bool CETractor::Update(float dt, unsigned flags)
 {
@@ -130,6 +131,7 @@ int CETractor::CountActiveArms() const
     return count;
 }
 
+// Reuse an idle arm before allocating another. A valid target switches the tractor on.
 // Retail: 0x0629e270
 TractorFailureCode CETractor::AddTarget(CLoot* target)
 {
@@ -166,6 +168,7 @@ TractorFailureCode CETractor::AddTarget(CLoot* target)
     return TRACTOR_OK;
 }
 
+// Turn off every arm assigned to this target, leaving other arms active.
 // Retail: 0x0629e3d0
 void CETractor::RemoveTarget(unsigned targetID)
 {
@@ -188,6 +191,7 @@ void CETractor::RemoveTarget(unsigned targetID)
         Activate(false);
 }
 
+// Check range and room for one unit before applying the item-specific limits.
 // Retail: 0x0629e4a0
 TractorFailureCode CETractor::VerifyTarget(CLoot const* target) const
 {

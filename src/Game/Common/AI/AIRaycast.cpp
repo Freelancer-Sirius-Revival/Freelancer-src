@@ -140,6 +140,7 @@ namespace
     }
 } // namespace
 
+// Each local box stores three min/max pairs. Transform both boxes into world space.
 // Retail: 0x062e0a60
 bool TransformedBoxesIntersect(Transform const& xformA, float const* aabbA, Transform const& xformB, float const* aabbB)
 {
@@ -189,6 +190,7 @@ namespace
     }
 } // namespace
 
+// The direction must have unit length. Return the nearest nonnegative root.
 // Retail: 0x062df830
 bool RaySphereIntersect(Vector const& rayOrigin, Vector const& rayDir, Vector const& sphereCenter, float const& radius, float* outT)
 {
@@ -227,6 +229,7 @@ bool RaySphereIntersect(Vector const& rayOrigin, Vector const& rayDir, Vector co
     return true;
 }
 
+// Clip the input interval against the six faces. An unchanged interval counts as a miss.
 // Retail: 0x062df940
 bool RayAABBIntersect(Vector const& localOrigin, Vector const& localDir, Vector const& halfExtent, float& tMin, float& tMax)
 {
@@ -251,6 +254,7 @@ bool RayAABBIntersect(Vector const& localOrigin, Vector const& localDir, Vector 
     return tMin != inTMin || tMax != inTMax;
 }
 
+// For a ray starting inside, write only the exit point in the first slot.
 // Retail: 0x062dfd80
 bool RayOrientedBoxIntersect(Vector const& rayOrigin, Vector const& rayDir, OrientedBox const& box, int* outHitType, Vector* outPoints)
 {
@@ -306,7 +310,7 @@ bool RayOrientedBoxIntersect(Vector const& rayOrigin, Vector const& rayDir, Orie
     return true;
 }
 
-// See AISteerInternal.h.
+// Reject separated axes before clipping the ray to find the nearest hit.
 // Retail: 0x062dffd0
 bool RayTransformedBoxNearestHit(Vector const& rayOrigin, Vector const& rayDir,
                                             Transform const& xform, float const* aabbMinMax,
@@ -317,7 +321,7 @@ bool RayTransformedBoxNearestHit(Vector const& rayOrigin, Vector const& rayDir,
 
     // Cleared before any test, so it is written even on the "no intersection" exits.
     // Retail null-guards this one pointer and no other.
-    if (outStartsInside != 0)
+    if (outStartsInside != nullptr)
         *outStartsInside = false;
 
     Vector const diff{ rayOrigin.x - box.center.x,
@@ -390,7 +394,7 @@ bool RayTransformedBoxNearestHit(Vector const& rayOrigin, Vector const& rayDir,
     if (hitType == RAY_BOX_INSIDE)
     {
         // The ray origin was already inside the box.
-        if (outStartsInside != 0)
+        if (outStartsInside != nullptr)
             *outStartsInside = true;
         *outPoint = hitPoints[0];
         return true;
@@ -428,6 +432,7 @@ namespace
     }
 } // namespace
 
+// Use the larger transverse component with Z to avoid a nearly zero cross product.
 // Retail: 0x062e0cf0
 void BuildPerpendicularBasis(Vector* out1, Vector* out2, Vector* dir, bool alreadyNormalized)
 {
@@ -458,7 +463,7 @@ void BuildPerpendicularBasis(Vector* out1, Vector* out2, Vector* dir, bool alrea
         out1->z = (float)(scale * dir->x);
     }
 
-    // out2 = out1 x dir, one rounding per component.
+    // out2 = dir x out1, one rounding per component.
     float const x = (float)((double)out1->z * dir->y - (double)out1->y * dir->z);
     float const y = (float)((double)out1->x * dir->z - (double)out1->z * dir->x);
     float const z = (float)((double)out1->y * dir->x - (double)out1->x * dir->y);
@@ -467,7 +472,7 @@ void BuildPerpendicularBasis(Vector* out1, Vector* out2, Vector* dir, bool alrea
     out2->z = z;
 }
 
-// Ray vs capsule. See AISteerInternal.h.
+// Emit cylinder roots before cap roots. The caller depends on this order.
 // Retail: 0x062e0e10
 int RaySegmentCapsuleIntersect(Vector const& rayOrigin, Vector const& rayDir, float radius,
                                            Vector const& segStart, Vector const& segDir, float* outT)
@@ -653,7 +658,7 @@ int RaySegmentCapsuleIntersect(Vector const& rayOrigin, Vector const& rayDir, fl
     return count;
 }
 
-// Returns the first hit, not the last; see AISteerInternal.h.
+// Keep the first nonnegative root in emission order, even if a later root is nearer.
 // Retail: 0x062e1330
 bool RaySegmentCapsuleFirstHit(Vector const& rayOrigin, Vector const& rayDir, float radius,
                                            Vector const& segStart, Vector const& segDir, Vector* outPoint)
@@ -687,7 +692,7 @@ bool RaySegmentCapsuleFirstHit(Vector const& rayOrigin, Vector const& rayDir, fl
     return validCount > 0;
 }
 
-// Point vs capsule. See AISteerInternal.h.
+// Measure distance to the closest point on the finite capsule axis.
 // Retail: 0x062e1410
 bool PointInCapsule(Vector const& point, float radius, Vector const& segStart, Vector const& segDir)
 {
@@ -742,7 +747,7 @@ double ClampedDot3(Vector const& a, Vector const& b)
     return dot;
 }
 
-// Swept sphere vs swept sphere. See AISteerInternal.h.
+// Solve for first contact in relative motion. Times beyond the supplied step are valid.
 // Retail: 0x062e18f0
 bool SweptSphereCollisionTime(float radiusA, Vector const& a0, Vector const& a1,
                                           float radiusB, Vector const& b0, Vector const& b1, float* outT)

@@ -39,7 +39,7 @@ void CButtonMover::OnMoveFinished()
 }
 
 // Retail: 0x0043d8a0
-bool CButtonMover::OnMoveStep(CWinControl* /*Control*/, Vector const*)
+bool CButtonMover::OnMoveStep(CWinControl* /*control*/, Vector const*)
 {
     return false;
 }
@@ -63,6 +63,8 @@ void CButtonMover::Start(float seconds)
     m_Entries.erase(m_Entries.begin(), m_Entries.end());
 }
 
+// Move each control linearly. OnMoveStep can handle the position in place of the default offset
+// update.
 // Retail: 0x0055e170
 void CButtonMover::Update()
 {
@@ -106,6 +108,7 @@ void CButtonMover::Update()
     }
 }
 
+// Pass the exact end positions through the move hooks before signalling completion.
 // Retail: 0x0055e290
 void CButtonMover::Finish()
 {
@@ -145,7 +148,7 @@ void CButtonScaler::OnScaleFinished()
 }
 
 // Retail: 0x0043d8a0
-bool CButtonScaler::OnScaleStep(CWinControl* /*Control*/, float const* /*Scale*/)
+bool CButtonScaler::OnScaleStep(CWinControl* /*control*/, float const* /*scale*/)
 {
     return false;
 }
@@ -169,6 +172,8 @@ void CButtonScaler::Start(float seconds)
     m_Entries.erase(m_Entries.begin(), m_Entries.end());
 }
 
+// Ease the scale along a cosine curve. The default step keeps the translation and replaces the
+// rotation.
 // Retail: 0x0055e5e0
 void CButtonScaler::Update()
 {

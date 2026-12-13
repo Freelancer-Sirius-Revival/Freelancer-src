@@ -78,7 +78,7 @@ private:
     // The original has four bytes here that no code touches.
     float m_StrafeDistance;      // OnEngage: StrafeParams.StrafeRunAwayDistance.
     Vector m_StrafeDir;          // OnEngage: -column 2 of the ship's rotation.
-    float m_ForwardExtent;       // OnEngage: the watched object's archetype Min.z.
+    float m_ForwardExtent;       // OnEngage: the owner's archetype Min.z.
     StrafeMode m_StrafeMode;     // The constructor, SetContext and OnEngage set START.
     Vector m_StrafePoint;
     // OnEngage: StrafeParams.StrafeAttackThrottle (m_Move's throttle when the bearing to the

@@ -40,7 +40,7 @@ class IVP_Impact_System
 {
 public:
     IVP_Environment* LEnvironment;                    // Pair->CoreA->Environment
-    int32_t ImpactsWhileSystem;                       // loop guard, at most 5000
+    int32_t ImpactsWhileSystem;                       // loop stops once this exceeds 5000
     IVP_U_Vector<IVP_Core> PushedCores;               // cores whose speed the system changed
     IVP_U_Vector<IVP_Core> SyncedCores;               // cores whose IVP_Old_Sync_Rot_Z the system owns
     IVP_U_Vector<IVP_ListManager_CorePairEntry> Pairs; // core pairs taking part

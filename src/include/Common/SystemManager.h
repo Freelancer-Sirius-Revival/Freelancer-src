@@ -37,7 +37,7 @@ struct IObjInspect;     // IObjInspectImpl.h -- AITarget's two interface pointer
 struct AITarget
 {
     // Guarded by AttitudeValid: AttitudeRefIface->GetAttitudeTowardsSymmetrical(
-    // CachedAttitude, Iface, CachedReverseAttitude) (AITarget::GetCachedRange). Both 0.0f when
+    // CachedAttitude, Iface, CachedReverseAttitude) (AITarget::GetCachedAttitudes). Both 0.0f when
     // either interface is null or the call fails. Consumers gate on `<= -0.6f` / `<= -0.2f`
     // (hostile enough).
     float CachedAttitude;
@@ -75,15 +75,9 @@ struct AITarget
     // The guard is raised before the vcall. Most retail call sites inline it.
     void RefreshPos();
 
-    // Its seven callers are in the IUStateGraph cluster; it lives here beside
-    // the other AITarget accessors.
-    //
-    // Lazily caches the attitude pair CachedAttitude / CachedReverseAttitude behind
-    // AttitudeValid, refreshed through AttitudeRefIface->GetAttitudeTowardsSymmetrical with
-    // Iface passed through unchanged as the query's middle argument, and answers the pair in
-    // outLow / outHigh. If AttitudeRefIface or Iface is null, or the call fails, both are
-    // forced to 0.0f instead.
-    void GetCachedRange(float* outLow, float* outHigh);
+    // Cache both attitudes on first use, including a zero pair for missing objects or a
+    // failed query. The first is the owner's attitude towards this target.
+    void GetCachedAttitudes(float* outAttitude, float* outReverseAttitude);
 };
 
 // The mode argument of ThrustManager::SetThrottle; any other value does nothing.
@@ -127,7 +121,7 @@ struct ThrustManager
     // Zeroed by the initialiser; nothing else touches it.
     unsigned char EngineActive;
 
-    // The auto-level switch. Only writer after the initialiser is SetSteeringFallbackFlag,
+    // The auto-level switch. Only writer after the initialiser is SetAutoLevel,
     // reached solely from the export IBehaviorManager::UpdateCurrentBehaviorAutoLevel(bool).
     // CheckSteeringGate's final fallback.
     unsigned char AutoLevel;
@@ -148,7 +142,7 @@ struct ThrustManager
 
     COMMON_API void EngageCruise(bool engage);  // retail: engage_cruise
 
-    void SetSteeringFallbackFlag(unsigned char value);
+    void SetAutoLevel(unsigned char value);
     bool CheckSteeringGate();
 
     // Stores on into AutoAvoidance and returns it. Reached only through
@@ -255,7 +249,7 @@ struct SystemManagerTimerListNode
 struct SystemManagerTimerTable
 {
 private:
-    // +0x00: not written by the constructor; SystemManager::SetSharedListHead stores its
+    // +0x00: not written by the constructor; SystemManager::SetObjectDB stores its
     // IObjDB* here as well as in SystemManager::ObjectDB. AppendTimerListEntry calls its
     // FindByID.
     IObjDB* m_ObjectDB;
@@ -273,7 +267,7 @@ private:
     AITargetVector m_Targets;
 
     // +0x1C: set once the list has been built at least once. Not written by the ctor;
-    // cleared by SystemManager::SetSharedListHead and SystemManagerTimerTable::Arm.
+    // cleared by SystemManager::SetObjectDB and SystemManagerTimerTable::Arm.
     unsigned char m_Built;
     // +0x1D: when clear, the list is dropped and rebuilt on every call; when
     // set (together with m_Built) the cached list is returned untouched. Also
@@ -281,14 +275,10 @@ private:
     // "do not clear the scanner's cache first".
     unsigned char m_KeepCache;
 
-    // +0x20: per-tick multiplier for m_Level's passive decay (SystemManagerTimerTable::Update:
-    // `m_Level -= m_DecayRate * m_DecayScale * deltaTime`).
-    float m_DecayRate;
-
-    // +0x24: shared "signal level" compared against every SustainedThresholdTimer's
-    // TriggerThreshold each tick (SystemManagerTimerTable::Update) and accumulated into by
-    // SystemManagerTimerTable::AccumulateTimerLevel when a matching, in-range candidate is found.
-    float m_Level;
+    // Maximum hull and shield points combined. Scales both damage thresholds and decay.
+    float m_MaxCombinedHealth;
+    // Damage taken by the owner, tested against every threshold before it decays each tick.
+    float m_DamageLevel;
 
     // +0x28..+0xD8: 11 SustainedThresholdTimer records, each constructed to {Active=0,
     // TriggerThreshold=100.0f, Duration=1.0f, Accumulator=0.0f}. Thresholds and durations are
@@ -312,7 +302,7 @@ public:
 private:
     SustainedThresholdTimer m_Timers[TIMER_CHANNEL_COUNT];
 
-    float m_DecayScale;              // +0xD8 = 0.5f, the second factor of m_Level's decay
+    float m_DecayScale;              // +0xD8 = 0.5f, the second factor of m_DamageLevel's decay
     unsigned char Reserved0xDC;    // +0xDC byte retail leaves uninitialized
     // +0xE0: the heap-allocated sentinel of the circular candidate list; it starts out
     // pointing at itself.
@@ -321,7 +311,7 @@ private:
     // +0xE8: the current best missile-reaction candidate (UpdateCandidateScan sets it).
     BaseWatcher m_BestCandidateWatcher;
     int Gap0xF0;                   // +0xF0 genuine gap, never written by the ctor
-    float m_BestValueSoFar;          // +0xF4 = FLT_MAX sentinel
+    float m_MinMissileImpactTime;          // +0xF4 = FLT_MAX sentinel
 
     struct LayoutCheck;
 
@@ -337,7 +327,7 @@ public:
     SustainedThresholdTimer const* GetTimers() const { return m_Timers; }
     // The watched best candidate, or null.
     IObjRW* GetBestCandidate() const { return WatchedObject(m_BestCandidateWatcher); }
-    float GetBestValueSoFar() const { return m_BestValueSoFar; }
+    float GetMinMissileImpactTime() const { return m_MinMissileImpactTime; }
 
     // The table's out-of-line destructor (reached from the SystemManager
     // ctor's EH unwind; IBehaviorManager's dtor inlines the same steps). Tears down the
@@ -362,11 +352,9 @@ public:
     // null otherwise. Defined in SystemManagerTimerTable.cpp.
     IObjRW* FindObjectDockingAtBase(IObjInspect const* baseIface) const;
 
-    // True when some target of SystemManagerTimerTable::BuildAITargetList with a type in 0x7f0000 lies
-    // ahead of the own ship (m_Owner->SelfTarget) within maxRange, moves faster than 10,
-    // heads the same way (forward dot > 0.95f), is hostile (attitude <= -0.6f) and lies within
-    // maxAngle radians of the own forward axis. Definition: SystemManagerTimerTable.cpp.
-    bool HasTargetInForwardArc(float maxAngle, float maxRange);
+    // A hostile ship behind the owner, inside the mine's cone and range, flying in nearly
+    // the same direction at more than 10 units per second. maxAngle is in radians.
+    bool HasHostileInMineCone(float maxAngle, float maxRange);
 
     // Unless the own ship (m_Owner->Watcher) is missing or its scanner
     // (m_ScannerEquipID) reports EQUIP_STATUS_FLAG_DESTROYED, outList = the ship's
@@ -383,37 +371,29 @@ public:
     // m_ListHeadNode / m_ListCount.
     void AppendTimerListEntry(void* source);
 
-    // If candidate's id (its own +8 field) matches the owning SystemManager's
-    // SelfTarget.Iface id, and candidate's state (+0x14) is in the open range (1,8),
-    // accumulates candidate's value (+0x18) into m_Level.
-    void AccumulateTimerLevel(void* candidate);
+    // Add damage to the owner from a gun hit through a mine blast.
+    void AccumulateTimerLevel(void* eventData);
 
-    // True if the current best-candidate distance
-    // (m_BestValueSoFar) falls under any of the owning SystemManager's
-    // PersonalityData.MissileReaction range thresholds.
+    // Does the shortest impact time meet any of the three missile reaction thresholds?
     bool HasMissileReactionTarget() const;
 
     // Arms the timer table for a newly attached owner: stores m_Owner once
     // owner->Watcher holds a live object, looks up the object's scanner
-    // (FindEquipment(&m_ScannerEquipID, 1, 0x80000)) and on success sets m_DecayRate = max hit
+    // (FindEquipment(&m_ScannerEquipID, 1, 0x80000)) and on success sets m_MaxCombinedHealth = max hit
     // points + max shield (the second out-params of GetStatus and GetShieldStatus).
     bool Arm(SystemManager* owner);
 
     // Rebuilds all eleven m_Timers' TriggerThreshold/Duration pairs from the owning
-    // SystemManager's PersonalityData, scaling every threshold by m_DecayRate. Returns true.
+    // SystemManager's PersonalityData, scaling every threshold by m_MaxCombinedHealth. Returns true.
     bool RefreshTimerThresholdsFromPersonality();
 
-    // Walks the candidate list AppendTimerListEntry builds, garbage-collecting dead nodes,
-    // and picks the nearest candidate that is (a) in front of the owner (positive dot of
-    // owner-to-candidate against the candidate's velocity), (b) inside
-    // PersonalityData.MissileReaction.EvadeMissileDistance of the owner's cached centre and
-    // (c) nearer than anything so far; leaves it in m_BestCandidateWatcher and a closing-rate
-    // estimate in m_BestValueSoFar (FLT_MAX when nothing qualified). unusedArg is never read;
-    // the caller passes its delta time.
+    // Drop dead watchers and track the nearest missile flying towards the owner in range.
+    // Keep the shortest positive impact time across scans, even if the nearest missile
+    // changes. Only a scan without a qualifying missile resets it to FLT_MAX.
     void UpdateCandidateScan(float unusedArg);
 
-    // Runs the candidate scan above, advances all eleven m_Timers against m_Level, then
-    // decays m_Level by m_DecayRate * m_DecayScale * deltaTime, clamped at zero.
+    // Runs the candidate scan above, advances all eleven m_Timers against m_DamageLevel, then
+    // decays m_DamageLevel by m_MaxCombinedHealth * m_DecayScale * deltaTime, clamped at zero.
     void Update(float deltaTime);
 
     // "Pick the obstacle worth dodging": the owner sweeps its own bounding volume
@@ -439,7 +419,7 @@ public:
 
     // `m_Built = 0; m_Targets.End = m_Targets.Begin` -- the same inlined, never-iterating
     // erase(begin(), end()) shape, but without ClearAITargetVector's destroy-range call. Called
-    // by CTargetManager::GetScanResponse and SystemManager::SetSharedListHead.
+    // by CTargetManager::GetScanResponse and SystemManager::SetObjectDB.
     void ResetAITargetList();
 
     // m_Built = 0, then ClearAITargetVector on the list. Defined in AITargetList.cpp.
@@ -481,7 +461,7 @@ public:
     //   * GetTarget(other) yields a non-null target
     //   * that target's GetID() equals the owner's GetID()
     //     -- i.e. the candidate is currently targeting US
-    //   * IsTargetCoAlignedAndAhead(candidate, ownerElem, 0.0f)
+    //   * IsTargetCoAlignedAndBehind(candidate, ownerElem, 0.0f)
     //   * CachedAttitude <= -0.2f -- hostile enough
     // Distance uses the FastInvSqrt idiom (`FastInvSqrt(d2) * d2`) instead of a
     // real sqrt, and both endpoints come from the cached-position idiom. The
@@ -513,13 +493,13 @@ static_assert(offsetof(SystemManagerTimerTable, m_ScannerEquipID) == 0x08, "Syst
 static_assert(offsetof(SystemManagerTimerTable, m_Targets) == 0x0C, "SystemManagerTimerTable+0x0C Targets (the std::vector<AITarget> header)");
 static_assert(offsetof(SystemManagerTimerTable, m_Built) == 0x1C, "SystemManagerTimerTable+0x1C bBuilt");
 static_assert(offsetof(SystemManagerTimerTable, m_KeepCache) == 0x1D, "SystemManagerTimerTable+0x1D bKeepCache");
-static_assert(offsetof(SystemManagerTimerTable, m_DecayRate) == 0x20, "SystemManagerTimerTable+0x20 DecayRate");
-static_assert(offsetof(SystemManagerTimerTable, m_Level) == 0x24, "SystemManagerTimerTable+0x24 Level");
+static_assert(offsetof(SystemManagerTimerTable, m_MaxCombinedHealth) == 0x20, "SystemManagerTimerTable+0x20 MaxCombinedHealth");
+static_assert(offsetof(SystemManagerTimerTable, m_DamageLevel) == 0x24, "SystemManagerTimerTable+0x24 DamageLevel");
 static_assert(offsetof(SystemManagerTimerTable, m_Timers) == 0x28, "SystemManagerTimerTable+0x28 Timers");
 static_assert(offsetof(SystemManagerTimerTable, m_ListHeadNode) == 0xE0, "SystemManagerTimerTable+0xE0 ListHeadNode");
 static_assert(offsetof(SystemManagerTimerTable, m_BestCandidateWatcher) == 0xE8,
     "SystemManagerTimerTable+0xE8 BestCandidateWatcher");
-static_assert(offsetof(SystemManagerTimerTable, m_BestValueSoFar) == 0xF4, "SystemManagerTimerTable+0xF4 BestValueSoFar");
+static_assert(offsetof(SystemManagerTimerTable, m_MinMissileImpactTime) == 0xF4, "SystemManagerTimerTable+0xF4 MinMissileImpactTime");
 };
 
 // SystemManagerTimerTable-scoped free functions (SystemManagerTimerTable.cpp).
@@ -535,6 +515,10 @@ static_assert(offsetof(SystemManagerTimerTable, m_BestValueSoFar) == 0xF4, "Syst
 // personality loader reads into them); UpdateTimers advances every slot's burst phase; the
 // Update*State methods fire. The countermeasure droppers have their own block at +0x1218.
 // ---------------------------------------------------------------------------
+
+// Guns and mine droppers each have a separate array of this size.
+int const GUN_GROUP_CAPACITY = 64;
+int const LINE_OF_FIRE_CACHE_CAPACITY = 16;
 
 // One gun or mine-dropper record. The gun groups' constructor writes AutoTurret,
 // SeekerMunition and FireTick = 0, BurstTime 3.0f, NoBurstTime 1.5f, FireInterval 0.5f and
@@ -569,7 +553,7 @@ struct GunGroupSlot
 // One line-of-fire cache record (sixteen of them in
 // SystemManagerGunGroupManager::m_LineOfFireCache). Keyed by (TargetID, HardpointID); see
 // IsLineOfFireBlocked and UpdateTimers.
-struct FLauncherFireCacheSlot
+struct LauncherFireCacheSlot
 {
     unsigned char InUse;
     unsigned TargetID;
@@ -636,10 +620,10 @@ private:
     float m_CruiseHeldTime;               // +0x24 how long the target has been cruising (UpdateTimers)
     float m_ScanTimer;                    // +0x28 ScanAutoTurretTargets
     float m_ScanPeriod;                   // +0x2C 1.0f
-    GunGroupSlot m_Guns[0x40];           // +0x30
+    GunGroupSlot m_Guns[GUN_GROUP_CAPACITY];           // +0x30
     int m_GunCount;                       // +0x830
     // The original has an int here (+0x834) that the constructor and Init set to -1; nothing reads it.
-    GunGroupSlot m_MineDroppers[0x40];   // +0x838
+    GunGroupSlot m_MineDroppers[GUN_GROUP_CAPACITY];   // +0x838
     int m_MineDropperCount;               // +0x1038
 
     // +0x103C..+0x1088, refreshed by RefreshFromPersonality (constructor defaults in Construct).
@@ -666,7 +650,7 @@ private:
     // The original has a float here (+0x108C) that the constructor sets to pi/32; nothing reads it.
     float m_WideConeAngle;                    // +0x1090 ctor pi/32; UpdateMissileFireState's wide aim angle
     unsigned char m_Enabled;                 // +0x1094 ctor 1; FireAutoTurrets / RunFireControlTick need it
-    FLauncherFireCacheSlot m_LineOfFireCache[16]; // +0x1098
+    LauncherFireCacheSlot m_LineOfFireCache[LINE_OF_FIRE_CACHE_CAPACITY]; // +0x1098
     CmDropperWatcher m_CmDroppers;           // +0x1218
 
     struct LayoutCheck;
@@ -747,7 +731,7 @@ public:
 
     // Fires every plain, non-turret gun in its fire tick (or overridden) at the target's
     // refreshed aim point; returns the last CanFireLauncherAtTarget result (8 when
-    // Targeting.m_SelectionPriority bit 0 is clear, 0 without ship or target).
+    // Targeting.m_AttackWeaponFlags bit 0 is clear, 0 without ship or target).
     int UpdateGunFireState();
 
     // Launches seekers, HP_TYPE_TORPEDO munitions and cruise disruptors under their gates.
@@ -812,7 +796,7 @@ static_assert(offsetof(SystemManagerGunGroupManager, m_Guns) == 0x30, "GunGroups
 //   AngularSpeed     -- folded from GetAngularSpeedXY
 //   AngularThrottle  -- GetProjectedAxisThrottleXY(...)
 //   CruiseAllowed    -- set to 1 up front, and on the non-cruise path rewritten to
-//                       `MaxProjection < 20.0f && MinAlignCos > 0.99`; its only reader,
+//                       `MaxProjection < 20.0f && MinAlignCos > 0.995`; its only reader,
 //                       CGotoBehavior::ApplyFormationEnvelope, drops cruise on 0.
 // Callers zero only the four floats before the call and let the callee write the byte;
 // CGotoBehavior::ApplyFormationEnvelope reads Throttle / AngularSpeed / CruiseAllowed,
@@ -839,6 +823,8 @@ struct FollowerDirectiveOrder
     float MaxRange;             // GoTradelane's 4th argument
 };
 
+int const AI_FORMATION_FOLLOWER_CAPACITY = 32;
+
 struct FormationLeaderState
 {
 private:
@@ -855,7 +841,7 @@ private:
     BaseWatcher m_FollowLeaderWatcher;      // SetFollowLeader
     // GetFormationFollowers' 32-entry out-array (IsIDAmongOwnerFormationFollowers,
     // ComputeFormationFollowerEnvelope).
-    IObjRW* m_FollowerScratch[0x20];
+    IObjRW* m_FollowerScratch[AI_FORMATION_FOLLOWER_CAPACITY];
     // The two alignment-angle thresholds (radians) of
     // ComputeFormationFollowerEnvelope; ctor 0.1f / 0.2f.
     float m_FormationNarrowAngle;
@@ -997,7 +983,7 @@ public:
     IBehaviorManager* Owner;
     BaseWatcher Watcher;
     // The object database the owner is connected to, written only by
-    // SystemManager::SetSharedListHead. CTargetManager::GetScanResponse calls its FindByID.
+    // SystemManager::SetObjectDB. CTargetManager::GetScanResponse calls its FindByID.
     IObjDB* ObjectDB;
     // Set when CRepairManager::RefreshFromPersonality /
     // SystemManagerGunGroupManager::RefreshFromPersonality took the formation leader's
@@ -1031,10 +1017,10 @@ public:
 
     pub::AI::Personality PersonalityData;
 
-    // Stores newHead into ObjectDB and Timers' m_ObjectDB. If Timers' m_Owner names a live
-    // SystemManager whose Watcher has a target and newHead is non-null, also empties the
+    // Stores objectDB into ObjectDB and Timers' m_ObjectDB. If Timers' m_Owner names a live
+    // SystemManager whose Watcher has a target and objectDB is non-null, also empties the
     // cached AI target list (m_Built = 0, End = Begin).
-    void SetSharedListHead(IObjDB* newHead);
+    void SetObjectDB(IObjDB* objectDB);
 
     // Clears either of FormationLeaders' two BaseWatchers if its watched target's id matches
     // targetID.

@@ -321,7 +321,8 @@ namespace AlchemyImpl
     // the cached segment and the interpolator uninitialised until SetMode / AddKey write
     // them; every construction runs both before any Eval.
     CRampSingle::CRampSingle()
-        : m_Mode(4), m_InvSpan(0.0f), m_Cache(0), m_Interpolator(nullptr), m_RefCount(1)
+        : m_Mode(RAMP_MODE_EASE_IN_OUT), m_InvSpan(0.0f), m_CachedSegment(0),
+          m_Interpolator(nullptr), m_RefCount(1)
     {
     }
 
@@ -386,7 +387,7 @@ namespace AlchemyImpl
     void CRampSingle::ResetEvalCache()
     {
         // Only an exactly-zero span skips the divide (unordered divides).
-        m_Cache = 0;
+        m_CachedSegment = 0;
         m_InvSpan = 0.0f;
         if (m_Keys.Count() > 1)
         {
@@ -427,27 +428,27 @@ namespace AlchemyImpl
         if (time >= m_Keys.At(last).Time)
             return m_Keys.At(last).Value;
 
-        int index = m_Cache;
+        int index = m_CachedSegment;
         bool recompute = false;
         if (time < m_Keys.At(index).Time)
         {
             --index;
-            m_Cache = index;
+            m_CachedSegment = index;
             while (time < m_Keys.At(index).Time)
             {
                 --index;
-                m_Cache = index;
+                m_CachedSegment = index;
             }
             recompute = true;
         }
         else if (m_Keys.At(index + 1).Time < time)
         {
             ++index;
-            m_Cache = index;
+            m_CachedSegment = index;
             while (m_Keys.At(index + 1).Time < time)
             {
                 ++index;
-                m_Cache = index;
+                m_CachedSegment = index;
             }
             recompute = true;
         }
@@ -537,7 +538,7 @@ namespace AlchemyImpl
     Genresult DACOM_API CRampSingle::Initialize(ComponentDesc* /*Desc*/)
     {
         Reset();
-        SetMode(4);
+        SetMode(RAMP_MODE_EASE_IN_OUT);
         const float zero = 0.0f;
         AddKey(0.0f, &zero);
         return GR_OK;
@@ -547,7 +548,8 @@ namespace AlchemyImpl
 
     // Mode RAMP_MODE_EASE_IN_OUT, empty keys, one reference.
     CRampColor::CRampColor()
-        : m_Mode(4), m_InvSpan(0.0f), m_Cache(0), m_Interpolator(nullptr), m_RefCount(1)
+        : m_Mode(RAMP_MODE_EASE_IN_OUT), m_InvSpan(0.0f), m_CachedSegment(0),
+          m_Interpolator(nullptr), m_RefCount(1)
     {
     }
 
@@ -610,7 +612,7 @@ namespace AlchemyImpl
 
     void CRampColor::ResetEvalCache()
     {
-        m_Cache = 0;
+        m_CachedSegment = 0;
         m_InvSpan = 0.0f;
         if (m_Keys.Count() > 1)
         {
@@ -660,27 +662,27 @@ namespace AlchemyImpl
         if (time >= m_Keys.At(last).Time)
             return m_Keys.At(last).Value;
 
-        int index = m_Cache;
+        int index = m_CachedSegment;
         bool recompute = false;
         if (time < m_Keys.At(index).Time)
         {
             --index;
-            m_Cache = index;
+            m_CachedSegment = index;
             while (time < m_Keys.At(index).Time)
             {
                 --index;
-                m_Cache = index;
+                m_CachedSegment = index;
             }
             recompute = true;
         }
         else if (m_Keys.At(index + 1).Time < time)
         {
             ++index;
-            m_Cache = index;
+            m_CachedSegment = index;
             while (m_Keys.At(index + 1).Time < time)
             {
                 ++index;
-                m_Cache = index;
+                m_CachedSegment = index;
             }
             recompute = true;
         }
@@ -792,7 +794,7 @@ namespace AlchemyImpl
     Genresult DACOM_API CRampColor::Initialize(ComponentDesc* /*Desc*/)
     {
         Reset();
-        SetMode(4);
+        SetMode(RAMP_MODE_EASE_IN_OUT);
         const float grey[3] = {0.8f, 0.8f, 0.8f};
         AddKey(0.0f, grey);
         return GR_OK;
@@ -935,9 +937,9 @@ namespace AlchemyImpl
     }
 
     // Each key's value is its child's Eval. No eval cache and no empty-ramp guard; all
-    // compares are ordered. The next key is evaluated before the floor key. The segment
-    // divide has no zero guard. Modes other than RAMP_MODE_EASE_IN..
-    // RAMP_MODE_EASE_IN_WHEN_RISING blend linearly.
+    // compares are ordered. Step holds the floor key. Otherwise evaluate the next key first,
+    // then the floor key, and divide by the span without a zero guard. Unknown modes
+    // blend linearly.
     // Retail: 0x06207740
     template <typename TraitsType>
     double DACOM_API CNestedSingleRamp<TraitsType>::Eval(float outerTime, float innerTime)
@@ -1038,7 +1040,7 @@ namespace AlchemyImpl
     {
         Child* typed = static_cast<Child*>(child);
         Child*& slot = m_Keys.At(index).Value;
-        if (!(slot != typed))
+        if (slot == typed)
             return GR_OK;
 
         if (slot != nullptr)
@@ -1519,7 +1521,7 @@ namespace AlchemyImpl
     void MakeRampSingle(float value, IRampSingle** out)
     {
         CRampSingle* ramp = new CRampSingle();
-        ramp->SetMode(4);
+        ramp->SetMode(RAMP_MODE_EASE_IN_OUT);
         ramp->AddKey(0.0f, &value);
         *out = ramp;
     }
@@ -1529,7 +1531,7 @@ namespace AlchemyImpl
     void MakeRampColor(const float* rgb, IRampColor** out)
     {
         CRampColor* ramp = new CRampColor();
-        ramp->SetMode(4);
+        ramp->SetMode(RAMP_MODE_EASE_IN_OUT);
         ramp->AddKey(0.0f, rgb);
         *out = ramp;
     }
@@ -2161,7 +2163,7 @@ namespace AlchemyImpl
             m_Children[index]->AddKey(0.0f, key);
             key->Release();
         }
-        m_ChannelFlags = 0x1FF;
+        m_ChannelFlags = CHANNEL_ALL_IDENTITY;
         return GR_OK;
     }
 

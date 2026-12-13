@@ -1,6 +1,5 @@
-// Implementation of the planetary ring (TexturePanels): loading the [TexturePanels] ring from a
-// system ini, the ring mesh and pieces, the per-frame update, and drawing the pieces and the
-// panels.
+// Planetary rings named by the ring key of a solar. Each ring file supplies the texture
+// panels, exterior mesh settings and cloud layers.
 //
 // The classes are described in TexturePanels.h. The cloud objects it links are declared in
 // Space/Environment/NebulaEffect.h and defined in NebulaClouds.cpp.
@@ -158,7 +157,8 @@ namespace
     // The static initializer sets the batch up with a vertex growth of 0x80; the original then
     // registers its exit cleanup with atexit (s_PanelBatcherAtExit below).
     PanelVertexBatcher s_PanelBatcher = {
-        1u, nullptr, 0, 0x242u, nullptr, 0, nullptr, 0x80, 0u, 0u, 0, 0, 0,
+        D3DPT_POINTLIST, nullptr, 0, D3DFVF_XYZ | D3DFVF_DIFFUSE | D3DFVF_TEX2,
+        nullptr, 0, nullptr, 128, 0u, 0u, 0, 0, 0,
         0xffu, 0xffu, 0xffu, 0xffu, 0.0f, 0.0f, 0.0f, 0.0f};
 
     // The destructor the original runs on this batch is the effect batch's
@@ -273,7 +273,7 @@ namespace
         GrowVerts();
     }
 
-    // Neither the pipeline nor the table is tested.
+    // Apply texture stage state and value pairs up to the zero state.
     // Retail: 0x0050bb20
     void PipelineApplyTssPairTable(IRenderPipeline* pipe, unsigned long stage,
                                    unsigned long const* table)
@@ -332,19 +332,20 @@ int CTexturePanels::SetupPipeline()
     return 1;
 }
 
-    void CTexturePanels::UnlinkAndDeleteList(TexturePanelsListNode* sentinel)
+// Only unlink and free the nodes. Clear releases the cloud layers first.
+void CTexturePanels::UnlinkAndDeleteList(TexturePanelsListNode* sentinel)
+{
+    TexturePanelsListNode* node = sentinel->Next;
+    while (node != sentinel)
     {
-        TexturePanelsListNode* node = sentinel->Next;
-        while (node != sentinel)
-        {
-            TexturePanelsListNode* const next = node->Next;
-            node->Prev->Next = node->Next;
-            node->Next->Prev = node->Prev;
-            operator delete(node);
-            m_ListCount -= 1;
-            node = next;
-        }
+        TexturePanelsListNode* const next = node->Next;
+        node->Prev->Next = node->Next;
+        node->Next->Prev = node->Prev;
+        operator delete(node);
+        m_ListCount -= 1;
+        node = next;
     }
+}
 
 void CTexturePanels::PushCloudsNode(NebulaClouds* clouds)
 {
@@ -400,7 +401,7 @@ CTexturePanels::CTexturePanels()
     m_PieceCount = 0;
     m_Pieces = nullptr;
     m_MeshVertexCount = 0;
-    m_NumSegments = 0x20;
+    m_NumSegments = 32;
     m_TransitionDist = 150.0f;
     m_DetailTileU = 10.0f;
     m_DetailTileV = 2;
@@ -418,6 +419,7 @@ IPlanetRing::~IPlanetRing()
 }
 
 
+// Release the ring resources but retain the list sentinel for a reload.
 void CTexturePanels::Clear()
 {
     if (m_Loaded == 0)
@@ -461,6 +463,7 @@ CTexturePanels::~CTexturePanels()
 }
 
 
+// Append the new ring to the system list for updates, drawing and cleanup.
 // Retail: 0x0050bfa0
 CTexturePanels* TexturePanelsCreate()
 {
@@ -515,6 +518,7 @@ TexturePanelsGlobalNode* TexturePanelsListSentinel()
     return &s_PanelsListSentinel;
 }
 
+// Destroy all rings before unlinking the global list nodes.
 // Retail: 0x0050c040
 void TexturePanelsDestroyAll()
 {
@@ -563,7 +567,8 @@ namespace
 } // namespace
 
 
-Vector const* CTexturePanels::GetPiece(int index)
+// Return the world-space centre of the bounding sphere used by the scene draw.
+Vector const* CTexturePanels::GetPieceCenter(int index)
 {
     // Signed compare: a negative index is not caught.
     if (index < m_PieceCount)
@@ -573,7 +578,8 @@ Vector const* CTexturePanels::GetPiece(int index)
 }
 
 
-float CTexturePanels::GetPieceFloat(int index)
+// Return the bounding radius for the centre reported by GetPieceCenter.
+float CTexturePanels::GetPieceRadius(int index)
 {
     // Same bounds test.
     if (index < m_PieceCount)
@@ -583,10 +589,10 @@ float CTexturePanels::GetPieceFloat(int index)
 }
 
 
+// Copy the zone centre and return its radius.
 // Retail: 0x0050bf40
 double CTexturePanels::GetZonePos(float* out3)
 {
-    // Returns the radius. Nothing is tested.
     Vector const& pos = m_Zone->GetPos();
     out3[0] = pos.x;
     out3[1] = pos.y;
@@ -595,10 +601,10 @@ double CTexturePanels::GetZonePos(float* out3)
 }
 
 
+// Rebuild the cloud layers at the new detail. The ring mesh stays in place.
 // Retail: 0x0050bf70
 void CTexturePanels::ApplyDetail(float detail)
 {
-    // ApplyDetail per clouds object. Nothing is tested.
     TexturePanelsListNode* const sentinel = m_ListSentinel;
     for (TexturePanelsListNode* n = sentinel->Next; n != sentinel; n = n->Next)
         n->Clouds->ApplyDetail(detail);
@@ -610,23 +616,23 @@ namespace
     CI3DMathEngine* AcquirePanelsMath()
     {
         // The same lazy 3DMathEngine as the nebula's.
-        static CI3DMathEngine* gPanelsMath = nullptr;
-        return MathEngineCached(gPanelsMath);
+        static CI3DMathEngine* s_PanelsMath = nullptr;
+        return MathEngineCached(s_PanelsMath);
     }
 
     // The zone's transform (orientation, then position), as the original reads it.
     void ZoneToTransform(Universe::IZone const& zone, Transform& out)
     {
-        static_assert(sizeof(Transform) == sizeof(Transform), "Transform matches Transform");
         out = zone.GetTransform();
     }
 } // namespace
 
 
+// Combine the height fade with the radial fade at the inner and outer edges of the ring.
 // Retail: 0x0050bd70
 double CTexturePanels::GetImmersion(Vector const& point) const
 {
-    // The point is the camera position. Nothing is tested. The zone's size is fetched three
+    // The point can be the camera or a cloud puff. The zone size is fetched three
     // times, once per component.
     float const outerRadius = m_Zone->GetSize().x;
     float const innerRadius = m_Zone->GetSize().y;
@@ -680,6 +686,7 @@ double CTexturePanels::GetImmersion(Vector const& point) const
 }
 
 
+// Camera immersion controls visibility and the active puff budget of every ring cloud layer.
 // Retail: 0x0050b210
 void CTexturePanels::Update(ICamera* camera, float dt)
 {
@@ -711,6 +718,7 @@ void CTexturePanels::Update(ICamera* camera, float dt)
 }
 
 
+// Draw the piece as a triangle strip including the boundary shared with the next piece.
 // Retail: 0x0050b510
 void CTexturePanels::DrawPiece(ICamera* camera, int pieceIndex)
 {
@@ -722,16 +730,16 @@ void CTexturePanels::DrawPiece(ICamera* camera, int pieceIndex)
         return;
 
     // Three render-state savers.
-    RenderStateRestorer save16(0x16);
-    save16.Pipeline->SetRenderState((D3DRENDERSTATETYPE)save16.State, 1);
-    RenderStateRestorer save0e(0xe);
-    save0e.Pipeline->SetRenderState((D3DRENDERSTATETYPE)save0e.State, 0);
-    RenderStateRestorer save17(0x17);
-    save17.Pipeline->SetRenderState((D3DRENDERSTATETYPE)save17.State, 4);
+    RenderStateRestorer saveCullMode(D3DRS_CULLMODE);
+    saveCullMode.Pipeline->SetRenderState((D3DRENDERSTATETYPE)saveCullMode.State, D3DCULL_NONE);
+    RenderStateRestorer saveZWrite(D3DRS_ZWRITEENABLE);
+    saveZWrite.Pipeline->SetRenderState((D3DRENDERSTATETYPE)saveZWrite.State, 0);
+    RenderStateRestorer saveZFunc(D3DRS_ZFUNC);
+    saveZFunc.Pipeline->SetRenderState((D3DRENDERSTATETYPE)saveZFunc.State, D3DCMP_LESSEQUAL);
 
-    // The linear filter call never reads its argument.
-    Win3DSetTextureFilterLinear(nullptr);
-    Win3DSetTextureFilterPoint();
+    // The original restores wrapping immediately after clamping both axes.
+    Win3DClampTextureCoordinates(nullptr);
+    Win3DWrapTextureCoordinates();
 
     // The zone-local camera position goes into a scratch the loop overwrites before anything
     // reads it.
@@ -766,17 +774,16 @@ void CTexturePanels::DrawPiece(ICamera* camera, int pieceIndex)
         pipe->AddRef();
     }
 
-    // Primitive 5 (triangle strip).
     s_PanelBatcher.Reset();
-    s_PanelBatcher.PrimitiveType = 5;
+    s_PanelBatcher.PrimitiveType = D3DPT_TRIANGLESTRIP;
     s_PanelBatcher.CloseLoop = 0;
     s_PanelBatcher.StripMode = 0;
     // Scaled by the double 255.0, truncated, low byte kept. No clamp.
-    double const k255 = 255.0;
-    s_PanelBatcher.ColorR = (unsigned char)(int)(m_ColorR * k255);
-    s_PanelBatcher.ColorG = (unsigned char)(int)(m_ColorG * k255);
-    s_PanelBatcher.ColorB = (unsigned char)(int)(m_ColorB * k255);
-    s_PanelBatcher.ColorA = (unsigned char)(int)(m_Opacity * k255);
+    double const BYTE_SCALE = 255.0;
+    s_PanelBatcher.ColorR = (unsigned char)(int)(m_ColorR * BYTE_SCALE);
+    s_PanelBatcher.ColorG = (unsigned char)(int)(m_ColorG * BYTE_SCALE);
+    s_PanelBatcher.ColorB = (unsigned char)(int)(m_ColorB * BYTE_SCALE);
+    s_PanelBatcher.ColorA = (unsigned char)(int)(m_Opacity * BYTE_SCALE);
 
     // 2*i indexes the ring mesh, wrapped by one subtraction each.
     int twice = first * 2;
@@ -855,7 +862,7 @@ void CTexturePanels::DrawPiece(ICamera* camera, int pieceIndex)
 }
 
 
-// No null tests on `this`, the list or a node's clouds.
+// Draw the cloud layers only while the camera has positive ring immersion.
 // Retail: 0x0050bc90
 void CTexturePanels::DrawPanels(CSpaceCamera* camera)
 {
@@ -869,6 +876,7 @@ void CTexturePanels::DrawPanels(CSpaceCamera* camera)
 }
 
 
+// Load cloud layers and textures, split the ring into eight pieces and check texture support.
 // Retail: 0x0050a240
 void CTexturePanels::Load(char const* iniPath,
                                        char const* nickname)
@@ -887,7 +895,7 @@ void CTexturePanels::Load(char const* iniPath,
     m_Opacity = 1.0f;
     m_Shape = nullptr;
     m_DetailShape = nullptr;
-    m_NumSegments = 0x20;
+    m_NumSegments = 32;
     m_TransitionDist = 150.0f;
 
     // A failed open or an empty file skips the parse but NOT the rest.
@@ -983,8 +991,8 @@ void CTexturePanels::Load(char const* iniPath,
     }
 
     // GetSize three times -- x and y kept, the third result dropped.
-    float const sizeX = m_Zone->GetSize().x;
-    float const sizeY = m_Zone->GetSize().y;
+    float const outerRadius = m_Zone->GetSize().x;
+    float const innerRadius = m_Zone->GetSize().y;
     m_Zone->GetSize();
 
     // TWO_PI is the float 2pi widened to double. Neither buffer is cleared.
@@ -1016,21 +1024,21 @@ void CTexturePanels::Load(char const* iniPath,
             innerIndex -= m_MeshVertexCount;
 
         // Retail's operand order.
-        Vector localY;
-        localY.x = (float)(sinValue * sizeY);
-        localY.y = 0.0f;
-        localY.z = (float)(sizeY * cosValue);
-        Vector localX;
-        localX.x = (float)(sinValue * sizeX);
-        localX.y = 0.0f;
-        localX.z = (float)(cosValue * sizeX);
+        Vector innerPoint;
+        innerPoint.x = (float)(sinValue * innerRadius);
+        innerPoint.y = 0.0f;
+        innerPoint.z = (float)(innerRadius * cosValue);
+        Vector outerPoint;
+        outerPoint.x = (float)(sinValue * outerRadius);
+        outerPoint.y = 0.0f;
+        outerPoint.z = (float)(cosValue * outerRadius);
 
         Vector world;
-        AcquirePanelsMath()->TransformXform(world, zoneXf, localX);
+        AcquirePanelsMath()->TransformXform(world, zoneXf, outerPoint);
         mesh[outerIndex].x = world.x;
         mesh[outerIndex].y = world.y;
         mesh[outerIndex].z = world.z;
-        AcquirePanelsMath()->TransformXform(world, zoneXf, localY);
+        AcquirePanelsMath()->TransformXform(world, zoneXf, innerPoint);
         mesh[innerIndex].x = world.x;
         mesh[innerIndex].y = world.y;
         mesh[innerIndex].z = world.z;

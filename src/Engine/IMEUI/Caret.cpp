@@ -40,6 +40,7 @@ bool Caret::SetPos(int x, int y)
     return true;
 }
 
+// Hide the input box caret during composition without advancing its blink timer.
 bool Caret::UpdateCaret()
 {
     if (!IMEUI_IsCompositionEmpty() || !Visible) return false;

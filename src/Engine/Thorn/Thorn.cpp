@@ -212,6 +212,7 @@ namespace
         factory->Release();
     }
 
+    // Keep both LinearPCurve registrations in order. The second uses a separate factory.
     void RegisterParamCurveComponents()
     {
         ICOManager* manager = DACOM_Acquire();
@@ -249,6 +250,8 @@ namespace
         }
     }
 
+    // Only the script factory opens Lua. Curve and path registration still runs if
+    // allocation of that factory fails.
     void RegisterThornComponents()
     {
         ICOManager* manager = DACOM_Acquire();

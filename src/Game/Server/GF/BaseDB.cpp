@@ -180,6 +180,7 @@ void CNewsBroadcastRecord::SendDestroy(unsigned int sessionID)
     g_ClientInterface->SendServerGFDestroyNewsBroadcast(sessionID, Props.BaseID, (unsigned int)Props.GetKey());
 }
 
+// Sends the completion message even when no script passes the session filter.
 // Retail: 0x06d167a0
 void AmbientScriptList::SendAll(unsigned int sessionID, unsigned int roomID)
 {
@@ -332,6 +333,7 @@ void RoomEntry::Enter(unsigned int sessionID)
     Characters.Add(record, 0);
 }
 
+// Uses the named placement for the NPC's posture and broadcasts the new character.
 // Retail: 0x06d120b0
 int RoomEntry::CreateCharacter(CharacterProperties const& props, unsigned int recordFilter)
 {
@@ -393,6 +395,7 @@ int RoomEntry::CreateCharacter(CharacterProperties const& props, unsigned int re
     return handle;
 }
 
+// Assigns the pool index as the behaviour ID and immediately notifies subscribers.
 // Retail: 0x06d122f0
 unsigned int RoomEntry::CreateBehavior(ScriptBehavior const& props, unsigned int recordFilter)
 {
@@ -416,7 +419,7 @@ unsigned int RoomEntry::CreateAmbientScript(AmbientScriptProperties const& props
     return handle;
 }
 
-// The name of placement `index` (read unchecked), then the
+// The name of placement `placementIndex` (read unchecked), then the
 // first character on that placement whose filter admits sessionFilter -- its key, else 0.
 // Retail: 0x06d127d0
 unsigned int RoomEntry::GetCharacterOnPlacement(unsigned int sessionFilter, int placementIndex) const
@@ -456,7 +459,7 @@ BaseEntry::~BaseEntry()
     Init();
 }
 
-// With the same empty call RoomEntry::Init has.
+// Both base record lists share the base's subscribers.
 // Retail: 0x06d12b10
 void BaseEntry::Init()
 {
@@ -468,7 +471,7 @@ void BaseEntry::Init()
     NewsBroadcasts.Sessions = &Sessions;
 }
 
-// No test of the allocation.
+// Owns the room entries and borrows each room's data from the base.
 // Retail: 0x06d12b30
 void BaseEntry::Load(BaseData* source)
 {
@@ -523,6 +526,7 @@ unsigned int BaseEntry::CreateMissionVendor(MissionVendorProperties const& props
     return handle;
 }
 
+// Sends the decision and reason only to the requesting session.
 // Retail: 0x06d13270
 void BaseEntry::MissionVendorAcceptance(unsigned long handle, bool accepted, FmtStr const& reason,
                                            unsigned int sessionID)
@@ -789,6 +793,7 @@ void BaseDB::UnloadBase(unsigned int sessionID, unsigned int id)
     }
 }
 
+// Creates the player's character in the room. LocationInfo handles subscriptions.
 // Retail: 0x06d14350
 void BaseDB::EnterLocation(unsigned int sessionID, unsigned int id)
 {
@@ -976,6 +981,7 @@ void BaseDB::DestroyCharacter(unsigned int handle)
     m_CharacterMap.erase(it);
 }
 
+// Queues the change for the next update with subscribers in the room and base.
 // Retail: 0x06d14ac0
 void BaseDB::SetCharacterBehavior(unsigned int handle, unsigned long behavior)
 {
@@ -1067,7 +1073,7 @@ unsigned int BaseDB::CreateMissionVendor(MissionVendorProperties const& props, u
     return handle;
 }
 
-// As DestroyBehavior.
+// Notifies subscribers and releases the handle before removing the map entry.
 // Retail: 0x06d14f10
 void BaseDB::DestroyMissionVendor(unsigned long handle)
 {
@@ -1115,6 +1121,7 @@ int BaseDB::CountMissionVendors(unsigned int id, unsigned int sessionFilter)
     return count;
 }
 
+// Routes the reply through the base that owns the offer.
 // Retail: 0x06d150a0
 void BaseDB::MissionVendorAcceptance(unsigned long handle, bool accepted, FmtStr const& reason,
                                        unsigned int sessionID)
@@ -1130,7 +1137,7 @@ void BaseDB::MissionVendorAcceptance(unsigned long handle, bool accepted, FmtStr
         it->second->MissionVendorAcceptance(handle, accepted, reason, sessionID);
 }
 
-// As CreateMissionVendor.
+// Registers the broadcast by handle after sending it to the base's subscribers.
 // Retail: 0x06d15140
 unsigned int BaseDB::CreateNewsBroadcast(NewsBroadcastProperties const& props, unsigned int recordFilter)
 {
@@ -1148,7 +1155,7 @@ unsigned int BaseDB::CreateNewsBroadcast(NewsBroadcastProperties const& props, u
     return handle;
 }
 
-// As DestroyBehavior.
+// Notifies subscribers and releases the handle before removing the map entry.
 // Retail: 0x06d15290
 void BaseDB::DestroyNewsBroadcast(unsigned long handle)
 {
@@ -1190,7 +1197,7 @@ unsigned int BaseDB::CreateAmbientScript(AmbientScriptProperties const& props, u
     return handle;
 }
 
-// As DestroyBehavior.
+// Notifies subscribers and releases the handle before removing the map entry.
 // Retail: 0x06d15510
 void BaseDB::DestroyAmbientScript(unsigned long handle)
 {

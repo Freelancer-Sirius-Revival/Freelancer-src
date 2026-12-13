@@ -41,7 +41,7 @@ public:
     // CFuse's destructor only.
     ~CServerFuse() override;
 
-    // Reads one [fuse] section and the action sections that follow it.
+    // Reads through the action sections and leaves the next [fuse] header for the caller.
     bool Read(INIReader& reader);
     // Stores the owning object in the fuse and in every action.
     void SetOwner(CSrvEqObj* newOwner);
@@ -89,7 +89,7 @@ public:
     CFuseAction* Clone() const override;
     bool Read(INIReader& reader) override;
     void Trigger(unsigned sourceID, unsigned short subObjID) override;
-    // The only UnTrigger override in the family.
+    // Clears the trigger flag and unlights the other fuse on this sub-object.
     void UnTrigger(unsigned short subObjID) override;
 
 protected:
@@ -254,7 +254,7 @@ private:
     float m_Force;           // "force"
     float m_Radius;          // "radius"
     float m_Damage;          // "damage"
-    Vector m_PosOffset;      // "pos_offset"
+    Vector m_PosOffset;      // "pos_offset" in the hardpoint's frame
 };
 
 // ---------------------------------------------------------------------------

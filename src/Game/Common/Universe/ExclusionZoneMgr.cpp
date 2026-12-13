@@ -39,6 +39,7 @@ AsteroidExclusionZone::AsteroidExclusionZone()
 {
 }
 
+// Cache the squared distance outside the sphere or ellipsoid along the observer's radius.
 // Retail: 0x062bc4a0
 void AsteroidExclusionZone::UpdateDist(const Vector& pos)
 {
@@ -97,6 +98,7 @@ Universe::IZone const* AsteroidExclusionZone::GetZone()
     return ZonePtr;
 }
 
+// Store the zone even when its centre lies outside the parent.
 // Retail: 0x062bc620
 bool AsteroidExclusionZone::SetZone(Universe::IZone const* zone, Universe::IZone const* parent)
 {
@@ -143,6 +145,7 @@ void NebulaExclusionZone::SetFogFar(float farValue)
     FogFar = farValue;
 }
 
+// Cache the squared distance to the sphere, with zero for an observer inside.
 // Retail: 0x062bcbf0
 void NebulaExclusionZone::UpdateDist(const Vector& pos)
 {
@@ -163,6 +166,7 @@ void NebulaExclusionZone::UpdateDist(const Vector& pos)
         MaxDistSq = (float)(dist * dist);
 }
 
+// Report invalid shapes and partial immersion, but accept any positive centre immersion.
 // Retail: 0x062bcc90
 bool NebulaExclusionZone::SetZone(Universe::IZone const* zone, Universe::IZone const* parent)
 {
@@ -389,15 +393,16 @@ bool CAsteroidExclusionZoneMgr::IsExcluded(const Vector& pos, ExcludeObjectType 
     }
 }
 
+// Keep the new zone even when SetZone reports that its centre lies outside the parent.
 // Retail: 0x062bbde0
 void CAsteroidExclusionZoneMgr::push_back(Universe::IZone const* zone, Universe::IZone const* parent)
 {
-    // The result of SetZone is dropped.
     AsteroidExclusionZone* const newZone = new AsteroidExclusionZone();
     ZoneArrayPushBack(m_Begin, m_End, m_CapacityEnd, newZone);
     back()->SetZone(zone, parent);
 }
 
+// Order zones nearest first so the distance-limited searches can stop early.
 // Retail: 0x062bbfe0
 void CAsteroidExclusionZoneMgr::Sort(Vector const* observer)
 {
@@ -428,6 +433,7 @@ int CAsteroidExclusionZoneMgr::GetMaxBillboardCount()
     return maxCount;
 }
 
+// Turn positive whole billboard counts into fractions of the field total.
 // Retail: 0x062bc420
 void CAsteroidExclusionZoneMgr::NormalizeBillboardDensity(int totalCount)
 {
@@ -456,6 +462,7 @@ void CAsteroidExclusionZoneMgr::SetMaxDynamicasteroidExclusionDistance(float dis
     m_MaxDynDist = dist * dist;
 }
 
+// A containing zone can change the empty cube frequency without excluding the asteroid.
 // Retail: 0x062bc200
 bool CAsteroidExclusionZoneMgr::IsCliasteroidExcluded(const Vector& pos, float* outFrequency)
 {
@@ -478,10 +485,10 @@ bool CAsteroidExclusionZoneMgr::IsCliasteroidExcluded(const Vector& pos, float* 
     return false;
 }
 
+// Apply the same frequency overrides as the client check at every distance.
 // Retail: 0x062bc270
 bool CAsteroidExclusionZoneMgr::IsCmnasteroidExcluded(const Vector& pos, float* outFrequency)
 {
-    // As IsCliasteroidExcluded without the distance cut-off.
     *outFrequency = -1.0f;
     for (AsteroidExclusionZone** it = m_Begin; it != m_End; ++it)
     {
@@ -496,11 +503,10 @@ bool CAsteroidExclusionZoneMgr::IsCmnasteroidExcluded(const Vector& pos, float* 
     return false;
 }
 
+// Keep the first positive density override but continue looking for a complete exclusion.
 // Retail: 0x062bc2d0
 bool CAsteroidExclusionZoneMgr::IsBillboardExcluded(const Vector& pos, float* outDensity)
 {
-    // The end of the scan returns false in every case; the found flag only stops further
-    // writes to *outDensity.
     bool found = false;
     for (AsteroidExclusionZone** it = m_Begin; it != m_End; ++it)
     {
@@ -523,6 +529,7 @@ bool CAsteroidExclusionZoneMgr::IsBillboardExcluded(const Vector& pos, float* ou
     return false;
 }
 
+// Stop at the first zone beyond the observer's dynamic asteroid range.
 // Retail: 0x062bc370
 bool CAsteroidExclusionZoneMgr::IsDynamicAsteroidExcluded(const Vector& pos)
 {
@@ -592,6 +599,7 @@ bool CNebulaExclusionZoneMgr::IsExcluded(const Vector& pos, ExcludeObjectType ty
     return false;
 }
 
+// Append the zone before validation. Errors leave it in the manager.
 // Retail: 0x062bc720
 void CNebulaExclusionZoneMgr::push_back(Universe::IZone const* zone, Universe::IZone const* parent)
 {
@@ -612,6 +620,7 @@ void CNebulaExclusionZoneMgr::push_back(Universe::IZone const* zone, Universe::I
     }
 }
 
+// Refresh squared distances and sort nearest first for the nearOnly search.
 // Retail: 0x062bc890
 void CNebulaExclusionZoneMgr::Sort(Vector const* observer)
 {
@@ -644,13 +653,13 @@ NebulaExclusionZone* CNebulaExclusionZoneMgr::back()
     return *(m_End - 1);
 }
 
+// Return the first zone above the immersion threshold. The nearOnly cutoff is a fixed
+// squared distance of 10, independent of SetMaxDistance.
 // Retail: 0x062bcb40
 bool CNebulaExclusionZoneMgr::IsInExclusionZone(const Vector& pos,
                                                 NebulaExclusionZone** outZone,
                                                 float* outImmersion, bool nearOnly)
 {
-    // No null tests. With nearOnly the scan stops at the first zone beyond 10.0f; the
-    // immersion threshold is 1e-5f.
     *outZone = nullptr;
     *outImmersion = 0.0f;
     for (NebulaExclusionZone** it = m_Begin; it != m_End; ++it)

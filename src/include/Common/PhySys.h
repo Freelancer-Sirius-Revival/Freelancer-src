@@ -267,6 +267,7 @@ namespace PhySys
         static void __cdecl Register(CController* ctrl, CObject* object);
         static void __cdecl UnRegister(CController* ctrl);
 
+        // Push and Rotate act on the first registered core and require one to be present.
         void Push(Vector const& force, float dt);  // retail: push
         void Rotate(Vector const& torque, float dt);  // retail: rotate
 
@@ -380,7 +381,8 @@ namespace PhySys
     COMMON_API float __cdecl GetRadiusR(CObject const* object, bool includeChildren, Vector& outCenter);
 
     // ---- BeamR ----
-    COMMON_API void __cdecl BeamR(CObject* object, Vector const& pos, Matrix const& orient, bool flag);
+    COMMON_API void __cdecl BeamR(CObject* object, Vector const& pos, Matrix const& orient,
+                                  bool optimizeForRepeatedCalls);
 
     // ---- Remote correction (RC) ----
     COMMON_API void __cdecl RCBegin(CSimple* object, Vector const& pos, Vector const& vel,
@@ -398,20 +400,23 @@ namespace PhySys
     COMMON_API int __cdecl CreatePhantom(PhantomParms const& parms, PhyArch::Part const& part, void*& outHandle);
     COMMON_API void __cdecl DestroyPhantom(void* handle);
     COMMON_API int __cdecl AttachPhantom(CObject* object, void* handle);
+    // Splits the phantom from its owner's core but leaves its owner pointer set.
     COMMON_API int __cdecl DetachPhantom(void* handle);
     COMMON_API bool __cdecl GetCollisionStatePhantom(void* const handle);
     COMMON_API void __cdecl SetCollisionStatePhantom(void* handle, bool enable);
-    COMMON_API bool __cdecl GetClosestPhantomIntruderPos(void* handle, unsigned filterA, unsigned filterB,
+    COMMON_API bool __cdecl GetClosestPhantomIntruderPos(void* handle, unsigned typeMask, unsigned excludedID,
                                                CSimple*& outObject, Vector& outPos);
 
     // ---- Queries ----
     COMMON_API int __cdecl FindRayCollisions(unsigned systemID, Vector const& from, Vector const& to,
                                    RayHit* hits, int maxHits);
+    // Tests just this body and leaves the caller's hit normals untouched.
     COMMON_API int __cdecl FindRayIntersect(CObject* object, Vector const& from, Vector const& to,
                                   RayHit* hits, int maxHits);
     COMMON_API int __cdecl FindSphereCollisions(unsigned systemID, Vector const& center, float radius,
                                       CObject** outObjects, int maxObjects);
     COMMON_API void __cdecl GenerateCollisions(CBeam* beam);
+    // Borrows a range cleared by Update. Adding events may invalidate it sooner.
     COMMON_API void __cdecl GetCollisions(unsigned systemID, CollisionEvent const*& begin,
                                 CollisionEvent const*& end);
 

@@ -39,7 +39,7 @@ namespace
 	DecompExtended::Registration s_ServerConfigKeysRegistration(SERVER_CONFIG_KEYS);
 
 	// FLServer.cfg — written and read field by field in this order (binary, "wb" / "rb").
-	// Version 2 files lack the trailing allowPvp byte. Retail keeps every field as a separate
+	// Version 2 files lack the trailing AllowPvp byte. Retail keeps every field as a separate
 	// local of OnInitDialog / OnOK.
 	enum ConfigVersion
 	{
@@ -59,6 +59,7 @@ namespace
 		bool AllowPvp;                // 1 byte, version 3 only
 	};
 
+	const int MAX_SERVER_PLAYERS = 128;
 	const char* const CONFIG_FILE_NAME = "FLServer.cfg";
 } // namespace
 
@@ -76,6 +77,8 @@ void CServerConfigDlg::DoDataExchange(CDataExchange* dx)
 	CDialog::DoDataExchange(dx);
 }
 
+// Overlay the saved settings on the defaults. With /C, opening the file triggers OnOK
+// even if the file version is unknown.
 // Retail: 0x004067f0
 BOOL CServerConfigDlg::OnInitDialog()
 {
@@ -99,7 +102,7 @@ BOOL CServerConfigDlg::OnInitDialog()
 	config.AllowPvp = false;
 	config.AllowNewPlayers = true;
 	config.InternetAccessible = true;
-	config.MaxPlayers = 0x10;
+	config.MaxPlayers = 16;
 
 	char path[0x400] = "";
 	g_Players.MakeLocalUserPath(path, CONFIG_FILE_NAME);
@@ -123,7 +126,7 @@ BOOL CServerConfigDlg::OnInitDialog()
 		fclose(file);
 	}
 
-	::SendMessage(m_MaxPlayersSpin->m_hWnd, UDM_SETRANGE, 0, MAKELONG(0x80, 1));
+	::SendMessage(m_MaxPlayersSpin->m_hWnd, UDM_SETRANGE, 0, MAKELONG(MAX_SERVER_PLAYERS, 1));
 	::SendMessage(m_MaxPlayersSpin->m_hWnd, UDM_SETPOS, 0, (WORD)config.MaxPlayers);
 	::SendMessage(m_AllowNewPlayersCheck->m_hWnd, BM_SETCHECK, (BYTE)config.AllowNewPlayers, 0);
 	::SendMessage(m_InternetCheck->m_hWnd, BM_SETCHECK, (BYTE)config.InternetAccessible, 0);
@@ -149,6 +152,7 @@ BOOL CServerConfigDlg::OnInitDialog()
 	return TRUE;
 }
 
+// Apply valid settings before saving version 3. Failure to open the file still closes the dialog.
 // Retail: 0x00406b70
 void CServerConfigDlg::OnOK()
 {
@@ -165,7 +169,7 @@ void CServerConfigDlg::OnOK()
 	config.InternetAccessible = ::SendMessage(m_InternetCheck->m_hWnd, BM_GETCHECK, 0, 0) != 0;
 	config.AllowPvp = ::SendMessage(m_PvpCheck->m_hWnd, BM_GETCHECK, 0, 0) != 0;
 
-	if (config.MaxPlayers < 1 || config.MaxPlayers > 0x80)
+	if (config.MaxPlayers < 1 || config.MaxPlayers > MAX_SERVER_PLAYERS)
 	{
 		AfxMessageBox(IDS_BAD_MAX_PLAYERS, 0, (UINT)-1);
 		::SendMessage(m_hWnd, WM_NEXTDLGCTL, (WPARAM)m_MaxPlayersEdit->m_hWnd, 1);

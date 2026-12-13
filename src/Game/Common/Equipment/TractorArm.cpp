@@ -107,6 +107,7 @@ void TractorArm::TurnOff()
     ErrorCode = TRACTOR_OK;
 }
 
+// Recheck the target each step. On failure, notify the owner before TurnOff clears ErrorCode.
 // Retail: 0x0629dc40
 void TractorArm::Update(float dt)
 {

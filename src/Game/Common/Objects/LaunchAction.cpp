@@ -107,7 +107,7 @@ CLaunchAction::CLaunchAction(IObjRW* dockObj, CEqObj* inBaseObj, int inDockPortI
     , m_LaunchOrient(1.0f, 0.0f, 0.0f,
                    0.0f, 1.0f, 0.0f,
                    0.0f, 0.0f, 1.0f)
-    , m_CoastTimer(0.0f)
+    , m_CoastDistance(0.0f)
 {
     m_DockObjWatcher.Set(dockObj);   // IObjRW -> its CWatchable base; null stays null
     m_LaunchPos = {0.0f, 0.0f, 0.0f};
@@ -120,12 +120,10 @@ CLaunchAction::CLaunchAction(IObjRW* dockObj, CEqObj* inBaseObj, int inDockPortI
     }
 }
 
+// Clear the launch callback before the ship watcher goes away.
 // Retail: 0x062afec0
 CLaunchAction::~CLaunchAction()
 {
-    // An AI-directive launch registered `this` as a directive callback (Start);
-    // it is unregistered here so the BehaviorManager keeps no dangling pointer. The watcher
-    // member destructor runs after this body.
     IObjRW* dock = WatchedObject(m_DockObjWatcher);
 
     if (dock == nullptr)
@@ -139,6 +137,7 @@ CLaunchAction::~CLaunchAction()
     }
 }
 
+// Release control and report completion regardless of the directive result.
 // Retail: 0x062b01f0
 void CLaunchAction::OnDirectiveComplete(int completedBehavior, int directiveResult)
 {
@@ -153,7 +152,7 @@ void CLaunchAction::OnDirectiveComplete(int completedBehavior, int directiveResu
         return;
     }
 
-    CObject* docked = (CObject*)dock->Cobject();
+    CObject* docked = const_cast<CObject*>(dock->Cobject());
 
     // Called through the possibly-null narrowing, as in the original.
     EqObjOrNull(docked)->SetControlExclusion(0);
@@ -165,6 +164,7 @@ void CLaunchAction::OnDirectiveComplete(int completedBehavior, int directiveResu
     m_UpdateComplete = true;
 }
 
+// Use a physics controller for docking rings and a launch directive for automatic bay exits.
 // Retail: 0x062aff80
 void CLaunchAction::Start()
 {
@@ -172,7 +172,7 @@ void CLaunchAction::Start()
     // crashes).
     IObjRW* dock = WatchedObject(m_DockObjWatcher);
 
-    CObject* docked = (CObject*)dock->Cobject();
+    CObject* docked = const_cast<CObject*>(dock->Cobject());
 
     if ((m_LaunchFlags & OBJ_DOCKING_RING) == 0)
     {
@@ -237,7 +237,7 @@ void CLaunchAction::Start()
 
     m_LaunchDir = Vector{m_LaunchOrient.e[0][2], m_LaunchOrient.e[1][2], m_LaunchOrient.e[2][2]};
 
-    m_CoastTimer = LaunchActionVars::LAUNCH_COAST_TIME * LAUNCH_SPEED;
+    m_CoastDistance = LaunchActionVars::LAUNCH_COAST_TIME * LAUNCH_SPEED;
 
     PhySys::CController::Register(this, docked);
 
@@ -245,9 +245,9 @@ void CLaunchAction::Start()
     m_NoDockingCamera = !arch->DockingCamera;
 }
 
-// dt is never read.
+// Finish ring launches after physics advances the path. Bay launches wait for a callback.
 // Retail: 0x062b0270
-bool CLaunchAction::Update(float /*Dt*/)
+bool CLaunchAction::Update(float /*dt*/)
 {
     IObjRW* dock = WatchedObject(m_DockObjWatcher);
 
@@ -277,13 +277,13 @@ bool CLaunchAction::Update(float /*Dt*/)
             // forward axis (not m_LaunchOrient); no null test on Cobject().
             ObjAffectOf(dock)->SetThrottle(s_RingExitThrottle);
 
-            CObject* docked0 = (CObject*)dock->Cobject();
+            CObject* launchingShip = const_cast<CObject*>(dock->Cobject());
 
             float const scale = -LAUNCH_SPEED;
-            Vector delta{ docked0->GetOrientation().e[0][2] * scale,
-                          docked0->GetOrientation().e[1][2] * scale,
-                          docked0->GetOrientation().e[2][2] * scale };
-            PhySys::AddToVelocity(docked0, delta);
+            Vector delta{ launchingShip->GetOrientation().e[0][2] * scale,
+                          launchingShip->GetOrientation().e[1][2] * scale,
+                          launchingShip->GetOrientation().e[2][2] * scale };
+            PhySys::AddToVelocity(launchingShip, delta);
         }
     }
 
@@ -296,14 +296,14 @@ bool CLaunchAction::Update(float /*Dt*/)
     }
 
     // As in the original, the object is resolved again through the watcher rather than
-    // reusing docked0.
-    CObject* docked = (CObject*)dock->Cobject();
+    // reusing launchingShip.
+    CObject* docked = const_cast<CObject*>(dock->Cobject());
 
     if (!SinglePlayer())
     {
-        bool const isServer = dock->IsPlayer();
+        bool const isPlayer = dock->IsPlayer();
 
-        if (isServer)
+        if (isPlayer)
         {
             // A multiplayer player leaves the dock with a random heading: two random angles in
             // [-pi/8, pi/8) turn the x/z, then y/z columns, and the object is beamed to its
@@ -383,7 +383,7 @@ void CLaunchAction::do_simulation_controller(IVP_Event_Sim* eventSim, IVP_U_Vect
         return;
     }
 
-    CObject* dock = (CObject*)watched->Cobject();
+    CObject* dock = const_cast<CObject*>(watched->Cobject());
 
     if (m_NoDockingCamera)
     {
@@ -393,26 +393,26 @@ void CLaunchAction::do_simulation_controller(IVP_Event_Sim* eventSim, IVP_U_Vect
     }
 
     // Unordered takes the countdown branch; all unrounded.
-    double x;
+    double distanceBehind;
     float const decel = LaunchActionVars::LAUNCH_DECEL_TIME;
     float const coast = LaunchActionVars::LAUNCH_COAST_TIME;
     if (m_CoastElapsed < decel)
     {
         double const remaining = (double)decel - m_CoastElapsed;
         double const frac = remaining / decel;
-        x = ((double)LAUNCH_PUSH_DISTANCE * frac * frac + (double)LAUNCH_SPEED * remaining) +
-            m_CoastTimer;
+        distanceBehind = ((double)LAUNCH_PUSH_DISTANCE * frac * frac + (double)LAUNCH_SPEED * remaining) +
+            m_CoastDistance;
     }
     else
     {
-        x = (((double)coast + decel - m_CoastElapsed) / coast) * m_CoastTimer;
+        distanceBehind = (((double)coast + decel - m_CoastElapsed) / coast) * m_CoastDistance;
     }
 
     // x87: the x product is added unrounded; the y and z products are rounded to float first.
-    float const stepY = (float)(x * m_LaunchDir.y);
-    float const stepZ = (float)(x * m_LaunchDir.z);
+    float const stepY = (float)(distanceBehind * m_LaunchDir.y);
+    float const stepZ = (float)(distanceBehind * m_LaunchDir.z);
     Vector interpPos;
-    interpPos.x = (float)(x * m_LaunchDir.x + m_LaunchPos.x);
+    interpPos.x = (float)(distanceBehind * m_LaunchDir.x + m_LaunchPos.x);
     interpPos.y = stepY + m_LaunchPos.y;
     interpPos.z = stepZ + m_LaunchPos.z;
 
@@ -444,7 +444,7 @@ Vector LaunchPathStart(CEqObj const& launchObj, Vector const& shipPos, Matrix co
 CJumpInAction::CJumpInAction(IObjRW* jumpObj, Vector const& pos, Matrix const& orient, float duration)
     : m_JumpElapsed(0.0f)
     , m_JumpDuration(0.0f)
-    , m_JumpApproachBudget(0.0f)
+    , m_JumpApproachDistance(0.0f)
     , m_JumpOrient(1.0f, 0.0f, 0.0f,
                  0.0f, 1.0f, 0.0f,
                  0.0f, 0.0f, 1.0f)
@@ -458,7 +458,7 @@ CJumpInAction::CJumpInAction(IObjRW* jumpObj, Vector const& pos, Matrix const& o
 
     // No null test on the watched object (a null jumpObj faults, as in the original).
     IObjRW* const watched = WatchedObject(m_JumpObjWatcher);
-    CObject* target = (CObject*)watched->Cobject();
+    CObject* target = const_cast<CObject*>(watched->Cobject());
     if (target == nullptr || !IsObjectClass(target, CObject::CLASS_SHIP))
     {
         target = nullptr;
@@ -467,7 +467,7 @@ CJumpInAction::CJumpInAction(IObjRW* jumpObj, Vector const& pos, Matrix const& o
     m_JumpPos = pos;
     m_JumpOrient = orient;
     m_JumpDuration = duration;
-    m_JumpApproachBudget = duration * s_ArrivalGlidePerSecond;
+    m_JumpApproachDistance = duration * s_ArrivalGlidePerSecond;
 
     // As in the original, target is dereferenced with no null test (a non-ship crashes).
     CShip* targetShip = static_cast<CShip*>(target);
@@ -478,14 +478,14 @@ CJumpInAction::CJumpInAction(IObjRW* jumpObj, Vector const& pos, Matrix const& o
     PhySys::CController::Register(this, targetShip);
 }
 
+// Restore collisions on the surviving ship before unregistering the jump controller.
 // Retail: 0x062b2f30
 CJumpInAction::~CJumpInAction()
 {
-    // Undoes the constructor's EnableCollisionsR(false) on the re-resolved target.
     IObjRW* const watched = WatchedObject(m_JumpObjWatcher);
     if (watched != nullptr)
     {
-        CObject* target = (CObject*)watched->Cobject();
+        CObject* target = const_cast<CObject*>(watched->Cobject());
         if (target != nullptr)
         {
             target->EnableCollisionsR(true);
@@ -495,10 +495,10 @@ CJumpInAction::~CJumpInAction()
     PhySys::CController::UnRegister(this);
 }
 
+// Keep the physics controller awake until it reports arrival or loses the ship.
 // Retail: 0x062afd80
-bool CJumpInAction::Update(float /*Dt*/)
+bool CJumpInAction::Update(float /*dt*/)
 {
-    // m_JumpComplete is set by do_simulation_controller.
     if (!m_JumpComplete)
     {
         PhySys::CController::Wakeup();
@@ -507,8 +507,8 @@ bool CJumpInAction::Update(float /*Dt*/)
 }
 
 // Until m_JumpDuration seconds have elapsed the ship eases toward m_JumpPos along
-// m_JumpOrient's forward column by ((m_JumpDuration - t) / m_JumpDuration)^2 *
-// m_JumpApproachBudget; then it is placed exactly, its engine re-activated and the arrival
+// m_JumpOrient's positive Z axis by ((m_JumpDuration - t) / m_JumpDuration)^2 *
+// m_JumpApproachDistance; then it is placed exactly, its engine re-activated and the arrival
 // system id reported (IObjAffect::JumpInComplete).
 // As in the original, no null test on the resolved ship (a non-ship faults).
 // Retail: 0x062afbe0
@@ -523,7 +523,7 @@ void CJumpInAction::do_simulation_controller(IVP_Event_Sim* eventSim, IVP_U_Vect
         return;
     }
 
-    CObject* target = (CObject*)watched->Cobject();
+    CObject* target = const_cast<CObject*>(watched->Cobject());
     CShip* targetShip = ObjectCast<CShip>(target, CObject::CLASS_SHIP);
 
     // The float is stored; the unrounded sum feeds the compare and the ease.
@@ -540,7 +540,7 @@ void CJumpInAction::do_simulation_controller(IVP_Event_Sim* eventSim, IVP_U_Vect
             blend = 1.0;
         else if (blend < 0.0)
             blend = 0.0;
-        blend = blend * m_JumpApproachBudget;
+        blend = blend * m_JumpApproachDistance;
 
         // x87: x and z are rounded before the add, y is not.
         float const offsetX = (float)(m_JumpOrient.e[0][2] * blend);

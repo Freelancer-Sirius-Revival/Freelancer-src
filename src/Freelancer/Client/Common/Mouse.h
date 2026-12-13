@@ -2,7 +2,7 @@
 // cursors read from mouse.ini [Cursor].
 //
 // The per-frame poll fills the queue and the message pump drains it. While the mouse object is
-// active the cursor position follows directInput deltas, not GetCursorPos.
+// active the cursor position follows DirectInput deltas, not GetCursorPos.
 //
 // Retail: freelancer.exe, Client\cmn\mouse.cpp.
 
@@ -10,14 +10,14 @@
 
 // Three pieces of state:
 //
-//   * The mouse object, constructed once. It owns the directInput interface, the SysMouse
+//   * The mouse object, constructed once. It owns the DirectInput interface, the SysMouse
 //     device, a flags byte, the buffered-data array and a std::list of input events that the
 //     per-frame poll fills and the message pump drains. The device is created once.
 //   * The software cursor position (x, y, wheel accumulator) and the button bits. While the
-//     object is active (flags bit 0) the position is driven by directInput deltas scaled by the
+//     object is active (flags bit 0) the position is driven by DirectInput deltas scaled by the
 //     surface width, not by GetCursorPos; GetCursorPos is only read when the object
 //     (re)activates.
-//   * The named cursors: up to 0x14 records from mouse.ini [Cursor], the one in use, the
+//   * The named cursors: up to 20 records from mouse.ini [Cursor], the one in use, the
 //     "DEFAULT" alias and the cursor shapes in the ShapeDB g_MouseShapeDB. The cursor is drawn
 //     at the very end of Win3DDrawAll by MouseFrameUpdate.
 //
@@ -70,7 +70,7 @@ void MouseFrameUpdate();
 
 // Load the mouse.ini shapes and cursors, mark the cursors loaded and select "DEFAULT".
 void MouseInitCursors();
-// Release the device and the directInput interface, free the cursors, clear the shape DB and
+// Release the device and the DirectInput interface, free the cursors, clear the shape DB and
 // the loaded mark.
 void MouseShutdown();
 
@@ -82,11 +82,11 @@ bool MouseIsArrowCursor();
 
 // The software cursor x, y and wheel accumulator; a null out pointer is skipped.
 void GetClientSoftwareCursor(int* outX, int* outY, int* outZ);
-// The wheel delta of the last MouseFrameUpdate.
+// The wheel delta in notches from the last acquired frame.
 int GetClientMouseWheel();
 // A WM_MOUSEWHEEL of the game window, delta in 1/120 notches. With [Mouse] touchpad_scrolling
-// of decomp_extended.ini the delta is added to the wheel at the next MouseFrameUpdate and the
-// message counts as handled (true); otherwise false.
+// enabled, accept the message. MouseFrameUpdate uses it only if DirectInput reports no
+// wheel movement in this frame or the previous one.
 bool MouseOnWindowWheel(int delta);
 // Button bits (bit n = button n held), kept by the buffered and immediate reads.
 unsigned GetClientMouseButtons();

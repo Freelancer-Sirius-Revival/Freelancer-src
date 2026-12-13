@@ -54,7 +54,6 @@ struct CliAsteroidExclusionInline
     {
         mgr->m_MaxCliDist = (float)(dist * dist);
     }
-
 };
 
 unsigned const RS_ASTEROID_OPAQUE[7] = {D3DRS_LIGHTING, 1, D3DRS_SPECULARENABLE, 0, D3DRS_ALPHABLENDENABLE, 0, 0};
@@ -179,9 +178,10 @@ void CliAsteroid::PushDynamicAsteroid(CliDynamicAsteroid* dyn)
     if (count + 1 > cap)
     {
         size_t newCap = cap == 0 ? 4 : cap * 2;
-        void** newBuf = static_cast<void**>(operator new(sizeof(void*) * newCap));
+        CliDynamicAsteroid** newBuf =
+            static_cast<CliDynamicAsteroid**>(operator new(sizeof(CliDynamicAsteroid*) * newCap));
         if (m_DynamicAsteroids.Begin != nullptr && count != 0)
-            memcpy(newBuf, m_DynamicAsteroids.Begin, count * sizeof(void*));
+            memcpy(newBuf, m_DynamicAsteroids.Begin, count * sizeof(CliDynamicAsteroid*));
         operator delete(m_DynamicAsteroids.Begin);
         m_DynamicAsteroids.Begin = newBuf;
         m_DynamicAsteroids.End = newBuf + count;
@@ -198,12 +198,12 @@ void CliAsteroid::ClearDynamicAsteroids()
     if (m_DynamicAsteroids.Begin == nullptr || m_DynamicAsteroids.End - m_DynamicAsteroids.Begin <= 0)
         return;
 
-    for (void** it = m_DynamicAsteroids.Begin; it != m_DynamicAsteroids.End; ++it)
+    for (CliDynamicAsteroid** it = m_DynamicAsteroids.Begin; it != m_DynamicAsteroids.End; ++it)
     {
-        void* const dyn = *it;
+        CliDynamicAsteroid* const dyn = *it;
         if (dyn != nullptr)
         {
-            (static_cast<CliDynamicAsteroid*>(dyn))->Destroy();
+            dyn->Destroy();
             operator delete(dyn);
         }
     }
@@ -270,9 +270,9 @@ void CliAsteroid::ApplyDetail(float detail)
         (double)oneMinusDetailF * (double)0.5f +
         (double)detail);
     float const invDyn = (float)(1.0 / (double)dynDetail);
-    for (void** it = m_DynamicAsteroids.Begin; it != m_DynamicAsteroids.End; ++it)
+    for (CliDynamicAsteroid** it = m_DynamicAsteroids.Begin; it != m_DynamicAsteroids.End; ++it)
     {
-        CliDynamicAsteroid* const dyn = static_cast<CliDynamicAsteroid*>(*it);
+        CliDynamicAsteroid* const dyn = *it;
         dyn->ReleaseSlots();
         dyn->ResizeSlots(dynDetail, invDyn);
     }
@@ -371,8 +371,8 @@ CliAsteroid::CliAsteroid()
               "NO cmn field created for client asteroid field");
     }
 
-    m_CubeSize = 0x190;
-    m_FillDist = 0x4b0;
+    m_CubeSize = 400;
+    m_FillDist = 1200;
     m_MaxAlpha = 1.0f;
     m_FillDetailScale = s_AsteroidDistanceScale;
     m_Loaded = 0;
@@ -406,7 +406,7 @@ void CliAsteroid::ParseFieldSection(INIReader& reader, int& lod)
     if (!reader.ReadValue())
         return;
 
-    float const kInv255 = 1.0f / 255.0f;
+    float const INV_255 = 1.0f / 255.0f;
 
     do
     {
@@ -425,9 +425,9 @@ void CliAsteroid::ParseFieldSection(INIReader& reader, int& lod)
         }
         else if (reader.IsValue("tint_field"))
         {
-            float r = reader.GetValueFloat(0) * kInv255;
-            float g = reader.GetValueFloat(1) * kInv255;
-            float b = reader.GetValueFloat(2) * kInv255;
+            float r = reader.GetValueFloat(0) * INV_255;
+            float g = reader.GetValueFloat(1) * INV_255;
+            float b = reader.GetValueFloat(2) * INV_255;
             m_DiffuseColor0 = r;
             m_DiffuseColor1 = g;
             m_DiffuseColor2 = b;
@@ -437,15 +437,15 @@ void CliAsteroid::ParseFieldSection(INIReader& reader, int& lod)
         }
         else if (reader.IsValue("diffuse_color"))
         {
-            m_DiffuseColor0 = reader.GetValueFloat(0) * kInv255;
-            m_DiffuseColor1 = reader.GetValueFloat(1) * kInv255;
-            m_DiffuseColor2 = reader.GetValueFloat(2) * kInv255;
+            m_DiffuseColor0 = reader.GetValueFloat(0) * INV_255;
+            m_DiffuseColor1 = reader.GetValueFloat(1) * INV_255;
+            m_DiffuseColor2 = reader.GetValueFloat(2) * INV_255;
         }
         else if (reader.IsValue("ambient_color"))
         {
-            m_AmbientColor0 = reader.GetValueFloat(0) * kInv255;
-            m_AmbientColor1 = reader.GetValueFloat(1) * kInv255;
-            m_AmbientColor2 = reader.GetValueFloat(2) * kInv255;
+            m_AmbientColor0 = reader.GetValueFloat(0) * INV_255;
+            m_AmbientColor1 = reader.GetValueFloat(1) * INV_255;
+            m_AmbientColor2 = reader.GetValueFloat(2) * INV_255;
         }
         else if (reader.IsValue("ambient_increase"))
         {
@@ -472,16 +472,16 @@ void CliAsteroid::ParseFieldSection(INIReader& reader, int& lod)
     } while (reader.ReadValue());
 }
 
+// Read the client sections first, then rewind for the common field before building the meshes.
 // Retail: 0x00520850
 void CliAsteroid::LoadFieldINI(char const* fieldINIRel)
 {
-    // No entry null test of `this` or the file name, as in the original.
     INIReader reader;
 
     char fieldINIPath[MAX_PATH] = {};
     GetFileSysPath(fieldINIPath, fieldINIRel, DALib::g_DataFileSystem);
 
-    m_CubeSize = 0xfa;
+    m_CubeSize = 250;
     m_EmptyCubeFreq = 0.0f;
     int lod = 0;
     m_MaxAlpha = 1.0f;
@@ -745,10 +745,10 @@ void CliAsteroid::LoadFieldINI(char const* fieldINIRel)
     MergeCubeMesh(lod, fieldINIRel);
 }
 
+// A missing zone removes the field and returns false. A file open error leaves it registered.
 // Retail: 0x0051ff50
 bool CliAsteroidCreateAndLoad(char const* fieldINIRel, char const* zoneNickname)
 {
-    // Pushed onto the registry before the zone lookup.
     CliAsteroid* obj = static_cast<CliAsteroid*>(operator new(sizeof(CliAsteroid)));
     if (obj != nullptr)
         new (obj) CliAsteroid;
@@ -853,9 +853,9 @@ void CliAsteroid::Destruct()
         }
     }
     m_ExclusionBands.End = m_ExclusionBands.Begin;
-    for (void** it = m_DynamicAsteroids.Begin; it != m_DynamicAsteroids.End; ++it)
+    for (CliDynamicAsteroid** it = m_DynamicAsteroids.Begin; it != m_DynamicAsteroids.End; ++it)
     {
-        CliDynamicAsteroid* const dyn = static_cast<CliDynamicAsteroid*>(*it);
+        CliDynamicAsteroid* const dyn = *it;
         if (dyn != nullptr)
         {
             dyn->Destroy();
@@ -927,6 +927,7 @@ int CliAsteroid::PieceCount()
     return m_Band.GetRenderParts() + (int)m_ExclusionPieceCount;
 }
 
+// Apply common field changes before advancing dynamic asteroids and updating band fades.
 // Retail: 0x00522070
 void CliAsteroid::Update(CSpaceCamera* cam, float dt)
 {
@@ -1000,10 +1001,9 @@ void CliAsteroid::Update(CSpaceCamera* cam, float dt)
         }
 
         // The exclusion manager is re-read per manager.
-        for (void** dynIt = m_DynamicAsteroids.Begin; dynIt != m_DynamicAsteroids.End; ++dynIt)
+        for (CliDynamicAsteroid** dynIt = m_DynamicAsteroids.Begin; dynIt != m_DynamicAsteroids.End; ++dynIt)
         {
-            (static_cast<CliDynamicAsteroid*>(*dynIt))->Update(cam, dt,
-                                                                m_ExclusionMgr);
+            (*dynIt)->Update(cam, dt, m_ExclusionMgr);
         }
     }
 
@@ -1087,6 +1087,7 @@ void CliAsteroidForEach(CliAsteroidVisitFn fn, void* ctx)
         fn(*it, ctx);
 }
 
+// Temporarily extend the camera far plane to draw one band piece without depth testing.
 // Retail: 0x00522850
 void CliAsteroid::DrawFarPiece(CSpaceCamera* cam, int pieceIndex)
 {
@@ -1177,10 +1178,10 @@ void CliAsteroid::LightAround(CSpaceCamera* cam, float scale)
     ICamera* const camera = AsCamera(cam);
 
     // The orientation's third column times scale, each product stored as a float.
-    const float* const orient = (const float*)camera->GetOrientation();
-    float const axisX = orient[2] * scale;
-    float const axisY = orient[5] * scale;
-    float const axisZ = orient[8] * scale;
+    Matrix const* const orient = camera->GetOrientation();
+    float const axisX = orient->e[0][2] * scale;
+    float const axisY = orient->e[1][2] * scale;
+    float const axisZ = orient->e[2][2] * scale;
 
     // With contains_fog_zone: a field controller with the camera inside it becomes
     // m_FogNebula and its inside fade the fog factor; otherwise m_FogNebula = nullptr. Without
@@ -1200,11 +1201,11 @@ void CliAsteroid::LightAround(CSpaceCamera* cam, float scale)
         }
     }
 
-    const float* const camPos = (const float*)camera->GetPosition();
+    Vector const* const camPos = camera->GetPosition();
     Vector point;
-    point.x = axisX + camPos[0];
-    point.y = axisY + camPos[1];
-    point.z = axisZ + camPos[2];
+    point.x = axisX + camPos->x;
+    point.y = axisY + camPos->y;
+    point.z = axisZ + camPos->z;
     SpaceApplyObjectLighting(&point, 250.0f, cam, m_FogNebula, fogFactor, 1);
 
     unsigned char ambient[3];
@@ -1651,8 +1652,8 @@ void CliAsteroid::DrawCube(D3DMATERIAL8 const* material, unsigned char* blendSta
                                  m_MeshIndexCount, 0);
 }
 
-// Two tests only -- m_CmnField and m_TestPlacement; nothing on the camera, the zone, the
-// pipeline or the vertex-buffer manager.
+// Draw the merged mesh in each visible cube. Check the camera cube separately if the
+// frustum walk missed it.
 // Retail: 0x00522a60
 void CliAsteroid::DrawNearField(CSpaceCamera* cam)
 {
@@ -1688,8 +1689,7 @@ void CliAsteroid::DrawNearField(CSpaceCamera* cam)
 
     // GetHalfFovXDeg once more, the result dropped, as in the original.
     Matrix orient9 = *camera->GetOrientation();
-    const float* const pos3 = (const float*)camera->GetPosition();
-    Vector const camPos = AsteroidVec(pos3[0], pos3[1], pos3[2]);
+    Vector const camPos = *camera->GetPosition();
     camera->GetHalfFovXDeg();
 
     // From the cache while s_AsteroidUseOrientCache is set (never), otherwise from the camera,
@@ -1773,8 +1773,8 @@ void CliAsteroid::DrawNearField(CSpaceCamera* cam)
     }
 
     IRenderPipeline* const pipe = DALib::g_Pipeline;
-    int saved18 = 0;
-    pipe->GetRenderState(D3DRS_ALPHAREF, &saved18);
+    int savedAlphaRef = 0;
+    pipe->GetRenderState(D3DRS_ALPHAREF, &savedAlphaRef);
     unsigned drawn = 0;
     unsigned visited = 0;
 
@@ -1784,8 +1784,8 @@ void CliAsteroid::DrawNearField(CSpaceCamera* cam)
 
     // A fading field turns z-writes off, clears the registered lights and sets a white
     // ambient.
-    int savedE = 0;
-    pipe->GetRenderState(D3DRS_ZWRITEENABLE, &savedE);
+    int savedZWrite = 0;
+    pipe->GetRenderState(D3DRS_ZWRITEENABLE, &savedZWrite);
     if (fading != 0)
     {
         pipe->SetRenderState(D3DRS_ZWRITEENABLE, 0);
@@ -1987,14 +1987,14 @@ void CliAsteroid::DrawNearField(CSpaceCamera* cam)
         }
     }
 
-    pipe->SetRenderState(D3DRS_ALPHAREF, saved18);
-    pipe->SetRenderState(D3DRS_ZWRITEENABLE, savedE);
+    pipe->SetRenderState(D3DRS_ALPHAREF, savedAlphaRef);
+    pipe->SetRenderState(D3DRS_ZWRITEENABLE, savedZWrite);
     s_AsteroidCubesDrawn += drawn;
     s_AsteroidCubesVisited += visited;
     s_AsteroidTrianglesDrawn += (m_MeshIndexCount / 3) * drawn;
 }
 
-// No null test of the field or the camera.
+// Billboards, cubes and dynamic asteroids share the lighting until a fading field resets it.
 // Retail: 0x005225d0
 void CliAsteroid::Tick(CSpaceCamera* cam)
 {
@@ -2009,7 +2009,7 @@ void CliAsteroid::Tick(CSpaceCamera* cam)
     {
         LightAround(cam, AMBIENT_SCALE_ARG);
         ambientDone = 1;
-        m_Billboard.Draw(cam, m_ExclusionMgr, 2);
+        m_Billboard.Draw(cam, m_ExclusionMgr, Exclusion::EOT_BILLBOARD);
     }
 
     // After the near-field draw the ambient byte is cleared again when max_alpha is strictly
@@ -2028,9 +2028,8 @@ void CliAsteroid::Tick(CSpaceCamera* cam)
             ambientDone = 0;
     }
 
-    for (void** it = m_DynamicAsteroids.Begin; it != m_DynamicAsteroids.End; ++it)
-        (static_cast<CliDynamicAsteroid*>(*it))->Draw(cam, &ambientDone,
-                                                       this);
+    for (CliDynamicAsteroid** it = m_DynamicAsteroids.Begin; it != m_DynamicAsteroids.End; ++it)
+        (*it)->Draw(cam, &ambientDone, this);
 }
 
 void CliAsteroidFillVertexSource(RpVertexSrcDesc* desc, void* verts, unsigned short vertCount)

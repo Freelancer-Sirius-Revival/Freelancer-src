@@ -73,7 +73,7 @@ namespace CmnUniverse
         return NicknameID;
     }
 
-    // A this-adjusting thunk.
+    // The communications base owns the prefix.
     // Retail: 0x0633afa0
     FixedString<64> const& CSystem::GetMsgIDPrefix() const
     {
@@ -110,6 +110,7 @@ namespace CmnUniverse
         return &m_Zones;
     }
 
+    // Index the zones by their bounding spheres in file order on the first query.
     ISpatialPartition* CSystem::BuildZoneTree() const
     {
         if (m_Spatial == nullptr)
@@ -145,7 +146,7 @@ namespace CmnUniverse
     {
         ISpatialPartition* tree = BuildZoneTree();
         SpatialQueryResult result;
-        result.Capacity = 0x800;
+        result.Capacity = sizeof(result.Items) / sizeof(result.Items[0]);
         result.Count = 0;
         SpatialFill(tree, query, &result);
 
@@ -178,12 +179,13 @@ namespace CmnUniverse
         return combined | exclusiveFlags;
     }
 
+    // Combine every overlapping zone's flags, including all overlapping object zones.
     // Retail: 0x0633b230
     unsigned CSystem::GetNestedProperties(Geometry::Sphere const* query) const
     {
         ISpatialPartition* tree = BuildZoneTree();
         SpatialQueryResult result;
-        result.Capacity = 0x800;
+        result.Capacity = sizeof(result.Items) / sizeof(result.Items[0]);
         result.Count = 0;
         SpatialFill(tree, query, &result);
 
@@ -210,7 +212,7 @@ namespace CmnUniverse
         query.center = *point;
         query.radius = 0.1f;
         SpatialQueryResult result;
-        result.Capacity = 0x800;
+        result.Capacity = sizeof(result.Items) / sizeof(result.Items[0]);
         result.Count = 0;
         if (SpatialFill(m_Spatial, &query, &result) == 0)
             return nullptr;
@@ -248,7 +250,7 @@ namespace CmnUniverse
         query.center = *point;
         query.radius = 0.1f;
         SpatialQueryResult result;
-        result.Capacity = 0x800;
+        result.Capacity = sizeof(result.Items) / sizeof(result.Items[0]);
         result.Count = 0;
         if (SpatialFill(m_Spatial, &query, &result) == 0)
             return best;
@@ -285,7 +287,7 @@ namespace CmnUniverse
         query.center = *point;
         query.radius = 1.0f;
         SpatialQueryResult result;
-        result.Capacity = 0x800;
+        result.Capacity = sizeof(result.Items) / sizeof(result.Items[0]);
         result.Count = 0;
         if (SpatialFill(m_Spatial, &query, &result) == 0)
             return best;

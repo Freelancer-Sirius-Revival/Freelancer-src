@@ -1,5 +1,4 @@
-// The registrators of the packet types of the three channels: each registers every class of its
-// channel with the packet factory under its id and its FLPACKET_ name, in the native order.
+// Register the packet types of each channel by ID and FLPACKET_ name in the original order.
 // Compiled into both RemoteClient.dll and RemoteServer.dll.
 //
 // Retail: RemoteClient.dll and RemoteServer.dll.
@@ -208,6 +207,7 @@ int RPCRegisterServerPackets(CPacketFactory* packetFactory) {
     return 0;
 }
 
+// The client table includes the debug types even in release builds.
 int RPCRegisterClientPackets(CPacketFactory* packetFactory) {
     if (packetFactory == nullptr) return 4;
     packetFactory->RegisterType(FLPACKET_CLIENT_REQCHANGECASH, "FLPACKET_CLIENT_REQCHANGECASH",

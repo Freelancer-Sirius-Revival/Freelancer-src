@@ -11,7 +11,6 @@ class IFLListBox;
 // into buf, or L"???" when Server.dll's SysDB has no such system. Under the server lock.
 void GetSystemName(unsigned int systemID, wchar_t* buf, int bufChars);
 
-// Walks the Universe systems and adds the name of every system that
-// SysDB knows and whose Players.CountPlayersInSystem is >= minPlayers to list (item data = the
-// system id).
+// List systems known to SysDB with at least minPlayers players, in Universe order.
+// Each row carries the system ID.
 void FillStarSystemList(unsigned int minPlayers, IFLListBox* list);

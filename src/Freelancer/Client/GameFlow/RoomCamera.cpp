@@ -1,4 +1,4 @@
-// The room camera: projection, viewport and frustum setup of the ICamera every RoomObject owns,
+// The room camera: projection, viewport and frustum setup of the ICamera each CRoomRuntime owns,
 // including the decomp's Hor+ widescreen adjustment. Declared in RoomCamera.h.
 //
 // Retail: freelancer.exe, the room camera class.
@@ -125,8 +125,8 @@ void CRoomCamera::InitFromViewRect(int const* viewRect4)
     {
         m_Viewport[0] = 0;
         m_Viewport[1] = 0;
-        m_Viewport[2] = 0x27f;
-        m_Viewport[3] = 0x1df;
+        m_Viewport[2] = 639;
+        m_Viewport[3] = 479;
     }
 
     // The extents are right-left and bottom-top, no +1 here.
@@ -235,6 +235,7 @@ float DACOM_API CRoomCamera::GetHalfFovXDeg()
     return m_HalfFovXDeg;
 }
 
+// The room camera returns the vertical half-angle in degrees.
 // Retail: 0x00556640
 float DACOM_API CRoomCamera::GetFovYDeg()
 {
@@ -272,6 +273,7 @@ double DACOM_API CRoomCamera::GetYScaleOverNear()
     return (double)m_YScale / m_ZNear;
 }
 
+// Write pixel coordinates and positive depth only for points on or beyond the near plane.
 // Retail: 0x005568b0
 int DACOM_API CRoomCamera::Project(float* outX, float* outY, float* outZ, const Vector* world)
 {
@@ -293,6 +295,7 @@ int DACOM_API CRoomCamera::Project(float* outX, float* outY, float* outZ, const 
     return 1;
 }
 
+// Return a world-space offset from the eye to the near plane at the given pixel.
 // Retail: 0x00556950
 void DACOM_API CRoomCamera::Unproject(Vector* outWorld3, float screenX, float screenY)
 {
@@ -324,6 +327,7 @@ void DACOM_API CRoomCamera::Unproject(Vector* outWorld3, float screenX, float sc
     outWorld3->z = m_ZNear * outWorld3->z;
 }
 
+// Test a camera-space sphere against the frustum, then reject projected areas under one pixel.
 // Retail: 0x00556780
 int DACOM_API CRoomCamera::ClassifySphere(const Vector* center, float radius)
 {
@@ -376,6 +380,7 @@ int DACOM_API CRoomCamera::ClassifySphere(const Vector* center, float radius)
     return result;
 }
 
+// Rebuild the inverse camera transform in storage shared by successive calls.
 // Retail: 0x00556aa0
 const Transform* DACOM_API CRoomCamera::GetViewTransform()
 {
@@ -448,6 +453,7 @@ void CRoomCamera::SetTransform(Transform const* transform)
     m_WorldXform.translation = transform->translation;
 }
 
+// Build both planes from the viewport, then recompute them from the rounded half-angles.
 // Retail: 0x00556280
 CRoomCamera* CRoomCamera::Create(float const* posOrient12, Rect const& viewport,
                                  float halfFovXDeg, float zNear, float zFar)

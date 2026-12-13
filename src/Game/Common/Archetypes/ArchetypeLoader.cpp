@@ -164,7 +164,7 @@ namespace
         delete record;
     }
 
-    // The [Simple] section shared by LoadSimples and LoadShips: companion kind 0, insert into
+    // The [Simple] section shared by LoadSimples and LoadShips: companion kind A_CLASS_ROOT, insert into
     // g_SimpleDB. Not inserted: reload redefines the live record and answers true, otherwise a
     // warning and false; the new record is deleted either way.
     // Retail: 0x062f0dc0
@@ -172,7 +172,7 @@ namespace
     {
         Archetype::ICliObj* companion = nullptr;
         if (factory != nullptr)
-            factory->Create(0, &companion);
+            factory->Create(Archetype::A_CLASS_ROOT, &companion);
         Archetype::CRootArchetype* record = new Archetype::CRootArchetype(companion);
 
         ReadRootValues(reader, record);
@@ -530,7 +530,7 @@ int __cdecl Archetype::LoadSolar(char const* path, bool reload, ICliObjFactory* 
         {
             ICliObj* companion = nullptr;
             if (factory != nullptr)
-                factory->Create(2, &companion);
+                factory->Create(Archetype::A_CLASS_SOLAR, &companion);
 
             CSolarArchetype* record = new CSolarArchetype(companion);              // inlined in the original
             groupIDs.Reset();
@@ -594,7 +594,7 @@ int __cdecl Archetype::LoadShips(char const* path, bool reload, ICliObjFactory* 
         {
             ICliObj* companion = nullptr;
             if (factory != nullptr)
-                factory->Create(3, &companion);
+                factory->Create(Archetype::A_CLASS_SHIP, &companion);
 
             CShipArchetype* record = new CShipArchetype(companion);
             groupIDs.Reset();
@@ -650,6 +650,7 @@ int __cdecl Archetype::LoadShips(char const* path, bool reload, ICliObjFactory* 
     return (int)(g_ShipDB.Size() - saved);
 }
 
+// Count new records across both asteroid tables. Duplicates leave the first record intact.
 // Retail: 0x062fa0d0
 int __cdecl Archetype::LoadAsteroids(char const* path, ICliObjFactory* factory)
 {
@@ -667,7 +668,7 @@ int __cdecl Archetype::LoadAsteroids(char const* path, ICliObjFactory* factory)
         {
             ICliObj* companion = nullptr;
             if (factory != nullptr)
-                factory->Create(4, &companion);
+                factory->Create(Archetype::A_CLASS_ASTEROID, &companion);
 
             CAsteroidArchetype* record = new CAsteroidArchetype(companion);        // inlined in the original
             ReadAsteroidValues(reader, record, companion);
@@ -681,7 +682,7 @@ int __cdecl Archetype::LoadAsteroids(char const* path, ICliObjFactory* factory)
         {
             ICliObj* companion = nullptr;
             if (factory != nullptr)
-                factory->Create(5, &companion);
+                factory->Create(Archetype::A_CLASS_DYNAMIC_ASTEROID, &companion);
 
             CDynamicAsteroidArchetype* record = new CDynamicAsteroidArchetype(companion);
             while (reader.ReadValue())                        // result ignored

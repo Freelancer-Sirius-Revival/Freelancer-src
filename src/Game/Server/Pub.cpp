@@ -203,7 +203,7 @@ SERVER_API int __cdecl GetProperties(unsigned int zoneID, unsigned long& outProp
     return PUB_RESULT_NOT_FOUND;
 }
 
-// The string outs are cleared and the ints zeroed first.
+// An existing zone without loot succeeds with cleared IDs and zero counts.
 // Retail: 0x06cfbc10
 SERVER_API int __cdecl GetLootableInfo(unsigned int zoneID, IDString& outAsteroidLoot,
                                         IDString& outDynamicLoot, int& outDifficulty,
@@ -477,7 +477,7 @@ SERVER_API int __cdecl InZones(unsigned int systemID, const Transform& transform
 // ===========================================================================
 namespace Market {
 
-// Every export goes through BaseDB::FindBase (a miss FDUMPs "Base %u is invalid") and a lookup in
+// Base-specific exports use BaseDB::FindBase (a miss FDUMPs "Base %u is invalid") and a lookup in
 // the base's market map. Every failure returns PUB_RESULT_INVALID_ARGUMENT, never -1. Only
 // IsGoodInDemand, GetNumCommoditiesForSale and GetNumCommoditiesInDemand clear their out-parameter
 // before the bad-id check.
@@ -532,6 +532,7 @@ SERVER_API int __cdecl GetGoodJumpDist(unsigned int goodID, unsigned int& outDis
     return 0;
 }
 
+// A good absent from the base's market returns success with outDemand set to false.
 // Retail: 0x06d186c0
 SERVER_API int __cdecl IsGoodInDemand(unsigned int baseID, unsigned int goodID, bool& outDemand) {
     outDemand = false;
@@ -621,7 +622,7 @@ SERVER_API int __cdecl GetNumCommoditiesInDemand(unsigned int baseID, int* outCo
     return 0;
 }
 
-// As GetCommoditiesForSale.
+// Reads the capacity from inOutCount and replaces it with the number of IDs written.
 // Retail: 0x06d187d0
 SERVER_API int __cdecl GetCommoditiesInDemand(unsigned int baseID, unsigned int* const outGoods, int* inOutCount) {
     if ((baseID & FLIDMaker::ID_VALUE_MASK) == 0) return PUB_RESULT_INVALID_ARGUMENT;

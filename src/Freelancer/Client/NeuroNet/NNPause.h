@@ -21,7 +21,7 @@ enum PauseAction
     PAUSE_ACTION_LOAD = 3,
     PAUSE_ACTION_OPTIONS = 4,     // opens NN_Preferences
     PAUSE_ACTION_MAIN_MENU = 5,    // asks for confirmation
-    PAUSE_ACTION_EXIT_GAME = 6,    // posts USER_EXIT_GAME
+    PAUSE_ACTION_SELECT_CHARACTER = 6,    // posts USER_EXIT_GAME
     PAUSE_ACTION_LEAVE_SERVER = 7  // asks for confirmation before returning to server selection
 };
 

@@ -27,7 +27,7 @@ namespace
     // The constructor's per-slot loop.
     void InitGunGroupArray(GunGroupSlot* slots)
     {
-        for (int i = 0; i < 0x40; ++i)
+        for (int i = 0; i < GUN_GROUP_CAPACITY; ++i)
         {
             GunGroupSlot& slot = slots[i];
             slot.AutoTurret = 0;
@@ -49,12 +49,12 @@ void SystemManagerGunGroupManager::Construct()
     m_LastGunFireResult = 0;
     m_AimOffset = {0.0f, 0.0f, 0.0f};
     m_ScanTimer = 0.0f;
-    for (int i = 0; i < 0x40; ++i)
+    for (int i = 0; i < GUN_GROUP_CAPACITY; ++i)
     {
-        m_Guns[i].HardpointID = 0;
-        m_Guns[i].MunitionKind = 0;
-        m_MineDroppers[i].HardpointID = 0;
-        m_MineDroppers[i].MunitionKind = 0;
+        m_Guns[i].HardpointID = SUBOBJ_ID_NONE;
+        m_Guns[i].MunitionKind = GunGroupSlot::KIND_PLAIN;
+        m_MineDroppers[i].HardpointID = SUBOBJ_ID_NONE;
+        m_MineDroppers[i].MunitionKind = GunGroupSlot::KIND_PLAIN;
     }
     m_MineDropperCount = 0;
     m_CmDroppers = CmDropperWatcher();
@@ -65,12 +65,12 @@ void SystemManagerGunGroupManager::Construct()
     InitGunGroupArray(m_MineDroppers);
 
     // Every m_LineOfFireCache record starts unused and due for a refresh.
-    for (int i = 0; i < 0x10; ++i)
+    for (int i = 0; i < LINE_OF_FIRE_CACHE_CAPACITY; ++i)
     {
-        FLauncherFireCacheSlot& slot = m_LineOfFireCache[i];
+        LauncherFireCacheSlot& slot = m_LineOfFireCache[i];
         slot.InUse = 0;
         slot.TargetID = 0;
-        slot.HardpointID = 0;
+        slot.HardpointID = SUBOBJ_ID_NONE;
         slot.NeedsRefresh = 1;
         slot.Age = 0.0f;
         slot.RefreshTimer = 0.0f;
@@ -94,7 +94,7 @@ void SystemManagerGunGroupManager::Construct()
     m_GunFireBurstIntervalVariance = 0.3f;
     m_AutoTurretBurstIntervalVariance = 0.3f;
     m_MissileLaunchAllowOutOfRange = 0.0f;
-    m_WideConeAngle = 0.09817477f;
+    m_WideConeAngle = PI_FLOAT / 32.0f;
 
     m_AimRefreshTimer = 0.0f;
 
@@ -104,7 +104,7 @@ void SystemManagerGunGroupManager::Construct()
     m_MissileLaunchIntervalTime = 3.0f;
     m_MissileLaunchConeAngle = PI_FLOAT;
     m_MineLaunchInterval = 5.0f;
-    m_MineLaunchConeAngle = 0.3926991f;
+    m_MineLaunchConeAngle = PI_FLOAT / 8.0f;
     m_GunFireAccuracyConeAngle = 0.05f;
     m_GunRange = 1100.0f;
     m_MissileLaunchRange = 800.0f;
@@ -129,53 +129,52 @@ namespace
     }
 } // namespace
 
-// slot is an m_Guns or m_MineDroppers record. Every term stays on the x87 stack until
-// its store.
+// Stagger the first shot over one firing interval, including slots with fixed timing.
 // Retail: 0x062e9500
 void SystemManagerGunGroupManager::RandomizeSlotTiming(GunGroupSlot* slot)
 {
-    int const caseValue = slot->MunitionKind;
+    int const munitionKind = slot->MunitionKind;
 
-    bool haveResult = true;
-    float result = 0.0f;
-    switch (caseValue)
+    bool applyJitter = true;
+    float fireInterval = 0.0f;
+    switch (munitionKind)
     {
     case GunGroupSlot::KIND_PLAIN:
         if (slot->AutoTurret == 0)
         {
             slot->BurstTime = JitterAround(m_GunFireBurstIntervalVariance, m_GunFireBurstIntervalTime);
             slot->NoBurstTime = JitterAround(m_GunFireBurstIntervalVariance, m_GunFireNoBurstIntervalTime);
-            result = JitterAround(m_GunFireIntervalVariance, m_GunFireIntervalTime);
+            fireInterval = JitterAround(m_GunFireIntervalVariance, m_GunFireIntervalTime);
         }
         else
         {
             // 0.5 and 0.75 are doubles.
             slot->BurstTime = JitterAround(m_AutoTurretBurstIntervalVariance, m_AutoTurretBurstIntervalTime);
             slot->NoBurstTime = JitterAround(m_AutoTurretBurstIntervalVariance, m_AutoTurretNoBurstIntervalTime);
-            result = (float)((RandUnit() * 0.5 + 0.75) * m_AutoTurretIntervalTime);
+            fireInterval = (float)((RandUnit() * 0.5 + 0.75) * m_AutoTurretIntervalTime);
         }
         break;
     case GunGroupSlot::KIND_SEEKER:
-        result = JitterAround(m_MissileLaunchIntervalVariance, m_MissileLaunchIntervalTime);
+        fireInterval = JitterAround(m_MissileLaunchIntervalVariance, m_MissileLaunchIntervalTime);
         break;
     case GunGroupSlot::KIND_TORPEDO:
     case GunGroupSlot::KIND_MINE_DROPPER:
         // The two doubles are (double)0.40000004f and (double)0.8f.
         slot->BurstTime = 0.0f;
         slot->NoBurstTime = 0.0f;
-        result = (float)((RandUnit() * (double)0.40000004f + (double)0.8f) * m_MissileLaunchIntervalTime);
+        fireInterval = (float)((RandUnit() * (double)0.40000004f + (double)0.8f) * m_MissileLaunchIntervalTime);
         break;
     case GunGroupSlot::KIND_CRUISE_DISRUPTOR:
         slot->FireInterval = m_Owner->PersonalityData.MissileParams.AntiCruiseMissileIntervalTime;
-        haveResult = false;
+        applyJitter = false;
         break;
     default:
-        haveResult = false;
+        applyJitter = false;
         break;
     }
 
-    if (haveResult)
-        slot->FireInterval = result;
+    if (applyJitter)
+        slot->FireInterval = fireInterval;
 
     // Phase = S * Unit - S, in [-S, 0).
     float const neg = -slot->FireInterval;
@@ -183,6 +182,7 @@ void SystemManagerGunGroupManager::RandomizeSlotTiming(GunGroupSlot* slot)
     slot->Phase = (float)(-(double)neg * unit + neg);
 }
 
+// Classify the hardpoints and activate inactive equipment on NPCs.
 // Retail: 0x062e9770
 int SystemManagerGunGroupManager::PopulateSlots(unsigned short const* sourceIDs, int maxCount,
                                                 GunGroupSlot* slots, bool mineDroppers)
@@ -283,18 +283,18 @@ bool SystemManagerGunGroupManager::ResolveHardpoints()
 
     m_GunCount = 0;
     {
-        unsigned short gunIDs[0x40];
-        int const result = m_Owner->OwnerObject()->FindEquipment(gunIDs, 0x40, EQUIP_TYPE_GUN);
+        unsigned short gunIDs[GUN_GROUP_CAPACITY];
+        int const result = m_Owner->OwnerObject()->FindEquipment(gunIDs, GUN_GROUP_CAPACITY, EQUIP_TYPE_GUN);
         if (result == 0)
-            m_GunCount = PopulateSlots(gunIDs, 0x40, m_Guns, false);
+            m_GunCount = PopulateSlots(gunIDs, GUN_GROUP_CAPACITY, m_Guns, false);
     }
 
     m_MineDropperCount = 0;
     {
-        unsigned short mineDropperIDs[0x40];
-        int const result = m_Owner->OwnerObject()->FindEquipment(mineDropperIDs, 0x40, EQUIP_TYPE_MINE_DROPPER);
+        unsigned short mineDropperIDs[GUN_GROUP_CAPACITY];
+        int const result = m_Owner->OwnerObject()->FindEquipment(mineDropperIDs, GUN_GROUP_CAPACITY, EQUIP_TYPE_MINE_DROPPER);
         if (result == 0)
-            m_MineDropperCount = PopulateSlots(mineDropperIDs, 0x40, m_MineDroppers, true);
+            m_MineDropperCount = PopulateSlots(mineDropperIDs, GUN_GROUP_CAPACITY, m_MineDroppers, true);
     }
 
     return true;
@@ -359,8 +359,8 @@ void SystemManagerGunGroupManager::ClearGunTargets()
         m_Owner->OwnerObject()->SetGunTarget(&m_Guns[index].HardpointID, nullptr, SUBOBJ_ID_NONE, -1);
 }
 
-// The only caller is IBehaviorManager::UpdateBehaviorTick, on ticks where our own ship is not
-// the player.
+// Each turret selects the closest hostile it can point at. For non-ship owners, even
+// hostiles outside firing range count towards the combat state.
 // Retail: 0x062e9c50
 void SystemManagerGunGroupManager::ScanAutoTurretTargets(float dt)
 {
@@ -451,7 +451,7 @@ void SystemManagerGunGroupManager::ScanAutoTurretTargets(float dt)
             // Only an ordered attitude <= -0.6f counts as hostile.
             float attitude = 0.0f;
             float reverse = 0.0f;
-            elem->GetCachedRange(&attitude, &reverse);
+            elem->GetCachedAttitudes(&attitude, &reverse);
             if (!(attitude <= -0.6f))
                 continue;
 
@@ -523,15 +523,16 @@ namespace
     }
 } // namespace
 
+// Age cached line-of-fire checks and advance each slot independently of target selection.
 // Retail: 0x062ea220
 void SystemManagerGunGroupManager::UpdateTimers(float dt)
 {
     m_AimRefreshTimer = m_AimRefreshTimer - dt;
 
     // The sixteen line-of-fire cache records (the layout IsLineOfFireBlocked uses).
-    for (int slotIndex = 0; slotIndex < 0x10; ++slotIndex)
+    for (int slotIndex = 0; slotIndex < LINE_OF_FIRE_CACHE_CAPACITY; ++slotIndex)
     {
-        FLauncherFireCacheSlot& slot = m_LineOfFireCache[slotIndex];
+        LauncherFireCacheSlot& slot = m_LineOfFireCache[slotIndex];
         if (slot.InUse == 0)
             continue;
 

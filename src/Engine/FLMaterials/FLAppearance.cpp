@@ -353,6 +353,7 @@ namespace
         }
     }
 
+    // Keep the reference returned by FindOrCreate but remove the name from the library.
     void CreateOneOverride(IDAComponent* library, int index)
     {
         const char* name = OVERRIDE_NAMES[index];
@@ -476,7 +477,7 @@ namespace
         Genresult DACOM_API SetInstanceValue(int id, void* value) override;
         Genresult DACOM_API GetInstanceValue(int id, void** out) override;
         Genresult DACOM_API RemoveInstanceValue(int key) override;
-        Genresult DACOM_API SetDirectionalLight(const float* first, const float* second) override;
+        Genresult DACOM_API SetDirectionalLight(const float* direction, const float* color) override;
         Genresult DACOM_API SetDirectionalLightEnabled(unsigned char flag) override;
         Genresult DACOM_API GetOverrideMaterial(unsigned long index, void** out) override;
         Genresult DACOM_API DrawBackdrop(void* camera, InstanceIndex extra) override;
@@ -609,6 +610,7 @@ namespace
         return next;
     }
 
+    // Publish the inner interface before querying the controlling outer for the engine.
     Genresult CFLAppearanceBase::FinishCreate(EngineComponentDesc* desc, void** instance)
     {
         if (desc->Outer != nullptr)
@@ -643,6 +645,7 @@ namespace
         return GR_OK;
     }
 
+    // Borrow the rendering interfaces and create the overrides while the library is held.
     Genresult CFLAppearanceBase::EngineInitialize()
     {
         if (m_System == nullptr)
@@ -748,11 +751,11 @@ namespace
 
     // Sets the flag before reading either vector; neither pointer is tested for null.
     // Retail: 0x066fe1f0
-    Genresult DACOM_API CFLAppearanceBase::SetDirectionalLight(const float* first, const float* second)
+    Genresult DACOM_API CFLAppearanceBase::SetDirectionalLight(const float* direction, const float* color)
     {
         s_DirectionalLightEnabled = 1;
-        CopyVec3(s_DirectionalLightDir, first);
-        CopyVec3(s_DirectionalLightColor, second);
+        CopyVec3(s_DirectionalLightDir, direction);
+        CopyVec3(s_DirectionalLightColor, color);
         return GR_OK;
     }
 
@@ -762,6 +765,7 @@ namespace
         return GR_OK;
     }
 
+    // The caller borrows the override until ReleaseOverrides.
     Genresult DACOM_API CFLAppearanceBase::GetOverrideMaterial(unsigned long index, void** out)
     {
         *out = s_Overrides[index];
@@ -780,6 +784,7 @@ namespace
         PipelineSetPerspective(pipeline, fov, aspect, nearPlane, farPlane);
     }
 
+    // Build the side plane normals for the backdrop camera's sphere test.
     void FillLocalAxes(CCameraBlob* camera)
     {
         const int* viewport = camera->Inner()->GetViewport();
@@ -805,15 +810,15 @@ namespace
     {
     public:
         explicit AppearanceRenderStateScope(IRenderPipeline* pipeline)
-            : pipeline(pipeline)
+            : m_Pipeline(pipeline)
         {
-            PipelineGetRenderState(pipeline, D3DRS_AMBIENT, &saved);
+            PipelineGetRenderState(pipeline, D3DRS_AMBIENT, &m_SavedAmbient);
             PipelineSetRenderState(pipeline, D3DRS_AMBIENT, (unsigned long)-1);
         }
-        ~AppearanceRenderStateScope() noexcept(false) { PipelineSetRenderState(pipeline, D3DRS_AMBIENT, saved); }
+        ~AppearanceRenderStateScope() noexcept(false) { PipelineSetRenderState(m_Pipeline, D3DRS_AMBIENT, m_SavedAmbient); }
     private:
-        IRenderPipeline* pipeline;
-        unsigned long saved;
+        IRenderPipeline* m_Pipeline;
+        unsigned long m_SavedAmbient;
     };
 
     struct ShadowTextureScope
@@ -907,6 +912,7 @@ namespace
         void Emit(float x, float y, float z);
     };
 
+    // Use the granted vertex format to locate each channel in the locked buffer.
     void ShadowVertWriter::Reset(char* dest, int vertexLimit, unsigned long fvf)
     {
         Xyz = dest;
@@ -1128,6 +1134,7 @@ namespace
         return GR_OK;
     }
 
+    // Use the backdrop clip planes for this draw, then restore the camera projection.
     Genresult DACOM_API CFLAppearanceBase::DrawBackdrop(void* camera, InstanceIndex extra)
     {
         if (m_Renderer == nullptr)
@@ -1160,6 +1167,7 @@ namespace
         return GR_OK;
     }
 
+    // Keep the camera rotation and discard its translation so the stars stay at infinity.
     Genresult DACOM_API CFLAppearanceBase::DrawStarsphere(void* camera, InstanceIndex extra)
     {
         if (m_Renderer == nullptr)
@@ -1191,6 +1199,7 @@ namespace
         return GR_OK;
     }
 
+    // Update the shared quad scale with height and ignore the draw result.
     Genresult DACOM_API CFLAppearanceBase::DrawFadingShadows(void* camera, void* instances,
                                                              void* instanceCount, void* unused)
     {
@@ -1199,6 +1208,7 @@ namespace
         return GR_OK;
     }
 
+    // Keep the last quad scale and ignore the draw result.
     Genresult DACOM_API CFLAppearanceBase::DrawFixedShadows(void* camera, void* instances,
                                                             void* instanceCount, void* unused)
     {
@@ -1207,6 +1217,8 @@ namespace
         return GR_OK;
     }
 
+    // The override counts submissions, indices and vertices in that order. A missing
+    // override leaves the output untouched.
     // Retail: 0x066ff620
     Genresult DACOM_API CFLAppearanceBase::CountVisibleGeometry(void* camera,
                                                                 InstanceIndex instance,

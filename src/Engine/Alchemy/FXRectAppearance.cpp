@@ -46,7 +46,7 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
-    // As basic's clone.
+    // The clone shares the prototype's billboard descriptor.
     // Retail: 0x06238050
     Genresult DACOM_API CFXRectAppearance::CloneNode(IDAComponent** out)
     {
@@ -65,7 +65,7 @@ namespace AlchemyImpl
     {
     }
 
-    // The basic update body (CFXBasicAppearance::UpdateNode).
+    // Update the texture frame, then apply fields before advancing the particles.
     // Retail: 0x06238780
     Genresult DACOM_API CFXRectAppearance::UpdateNode(float dt)
     {
@@ -96,7 +96,7 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
-    // Round Primary and B before the next callbacks, but retain C
+    // Round the scale and length before the next callbacks, but retain the width
     // as double for the ordered max and radius. Distance uses a float-stored YZX sum.
     // Retail: 0x06238280
     Genresult DACOM_API CFXRectAppearance::GetBoundingSphere(float* outSphere)
@@ -109,11 +109,11 @@ namespace AlchemyImpl
         const float firstInnerTime = (float)((double)head->InvDuration * head->Age);
         const float firstPrimary = (float)(ForwardAppearanceSingleEval(
             m_Descriptor->PrimarySizeRamp, m_AppearanceOuterTime, firstInnerTime) * scale);
-        const float firstB = (float)ForwardAppearanceSingleEval(
+        const float firstLength = (float)ForwardAppearanceSingleEval(
             m_Descriptor->TexFrameRamp, m_AppearanceOuterTime, firstInnerTime);
-        const double firstC = ForwardAppearanceSingleEval(
+        const double firstWidth = ForwardAppearanceSingleEval(
             m_Descriptor->AxisOverrideRamp, m_AppearanceOuterTime, firstInnerTime);
-        const double firstSide = (double)firstB > firstC ? firstB : firstC;
+        const double firstSide = (double)firstLength > firstWidth ? firstLength : firstWidth;
         const double firstRadius = firstSide * firstPrimary;
         outSphere[0] = head->Pos.x;
         outSphere[1] = head->Pos.y;
@@ -125,11 +125,11 @@ namespace AlchemyImpl
             const float tailInnerTime = (float)((double)head->InvDuration * head->Age);
             const float tailPrimary = (float)(ForwardAppearanceSingleEval(
                 m_Descriptor->PrimarySizeRamp, m_AppearanceOuterTime, tailInnerTime) * scale);
-            const float tailB = (float)ForwardAppearanceSingleEval(
+            const float tailLength = (float)ForwardAppearanceSingleEval(
                 m_Descriptor->TexFrameRamp, m_AppearanceOuterTime, tailInnerTime);
-            const double tailC = ForwardAppearanceSingleEval(
+            const double tailWidth = ForwardAppearanceSingleEval(
                 m_Descriptor->AxisOverrideRamp, m_AppearanceOuterTime, tailInnerTime);
-            const double tailSide = (double)tailB > tailC ? tailB : tailC;
+            const double tailSide = (double)tailLength > tailWidth ? tailLength : tailWidth;
             const double tailRadius = tailSide * tailPrimary;
             float tailSphere[4];
             tailSphere[0] = tail->Pos.x;
@@ -144,11 +144,11 @@ namespace AlchemyImpl
                 const float innerTime = (float)((double)particle->InvDuration * particle->Age);
                 const float primary = (float)(ForwardAppearanceSingleEval(
                     m_Descriptor->PrimarySizeRamp, m_AppearanceOuterTime, innerTime) * scale);
-                const float b = (float)ForwardAppearanceSingleEval(
+                const float length = (float)ForwardAppearanceSingleEval(
                     m_Descriptor->TexFrameRamp, m_AppearanceOuterTime, innerTime);
-                const double c = ForwardAppearanceSingleEval(
+                const double width = ForwardAppearanceSingleEval(
                     m_Descriptor->AxisOverrideRamp, m_AppearanceOuterTime, innerTime);
-                const double side = (double)b > c ? b : c;
+                const double side = (double)length > width ? length : width;
                 const double radius = side * primary;
                 float sphere[4];
                 sphere[0] = particle->Pos.x;
@@ -189,7 +189,7 @@ namespace AlchemyImpl
 
         if (g_Defaults.UseMaterialBatcher != 0)
         {
-            EnqueueAppearanceToList(1, this);
+            EnqueueAppearanceToList(BATCH_LIST_RECT, this);
             return GR_OK;
         }
 
@@ -197,7 +197,7 @@ namespace AlchemyImpl
         unsigned long indexCount = 0;
         GetQueuedVertCount(&vertCount);
         GetQueuedIndexCount(&indexCount);
-        if (!g_RectDrawContext.Begin(4, vertCount, indexCount))
+        if (!g_RectDrawContext.Begin(D3DPT_TRIANGLELIST, vertCount, indexCount))
             return GR_OK;
 
         FillGeometry();
@@ -209,10 +209,10 @@ namespace AlchemyImpl
     Genresult DACOM_API CFXRectAppearance::BeginBatchedDraw(unsigned long verts,
                                                           unsigned long indices)
     {
-        return g_RectDrawContext.Begin(4, verts, indices) ? GR_OK : GR_GENERIC;
+        return g_RectDrawContext.Begin(D3DPT_TRIANGLELIST, verts, indices) ? GR_OK : GR_GENERIC;
     }
 
-    // The perp body (CFXPerpAppearance::EndBatchedDraw) on g_RectDrawContext.
+    // The vertices are node-local, so apply the camera and node transforms before drawing.
     // Retail: 0x0623b1a0
     Genresult DACOM_API CFXRectAppearance::EndBatchedDraw()
     {
@@ -242,22 +242,22 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
-    // Rect's independent camera transform and full list/quad walk.
+    // Align each rectangle with its velocity. Motion blur adds length proportional to speed.
 #pragma float_control(except, on, push)
     // Retail: 0x06238a70
     void CFXRectAppearance::FillGeometry()
     {
-        const float tinyLength = 1e-6f;
-        const float tinyAlpha = 0.0001f;
-        const float speedStretch = 0.03333f;
-        const float facingCull = 0.9848077f;      // cos 10 degrees
-        const float facingFade = 0.8660254f;      // cos 30 degrees
-        const float facingFadeScale = 8.418759f;  // 1 / (facingCull - facingFade)
+        const float TINY_LENGTH = 1e-6f;
+        const float TINY_ALPHA = 0.0001f;
+        const float SPEED_STRETCH = 0.03333f;
+        const float FACING_CULL = 0.9848077f;      // cos 10 degrees
+        const float FACING_FADE = 0.8660254f;      // cos 30 degrees
+        const float FACING_FADE_SCALE = 8.418759f;  // 1 / (FACING_CULL - FACING_FADE)
         ++g_DrawCounters[DRAW_COUNTER_RECT];
         const PooledParticle* particle = m_InstanceListHead;
         const bool frameLookup = m_Texture.GetFrameCount() != 1 && (m_Descriptor->Flags & APP_FLAG_USE_COMMON_TEX_FRAME) == 0;
         const bool stretch = (m_Descriptor->Flags & APP_FLAG_MOTION_BLUR) != 0;
-        const bool centered = (m_Descriptor->Flags & 1) != 0;
+        const bool centered = (m_Descriptor->Flags & APP_FLAG_CENTER_ON_POS) != 0;
         const bool viewFade = (m_Descriptor->Flags & APP_FLAG_VIEWING_ANGLE_FADE) != 0;
         Transform invNode;
         float inverseW;
@@ -290,7 +290,7 @@ namespace AlchemyImpl
         {
             const float innerTime = static_cast<float>((double)particle->InvDuration * particle->Age);
             float alpha = static_cast<float>(ForwardAppearanceSingleEval(
-                m_Descriptor->SizeRamp, m_AppearanceOuterTime, innerTime));
+                m_Descriptor->AlphaRamp, m_AppearanceOuterTime, innerTime));
             const float sizeScale = static_cast<float>(ForwardAppearanceSingleEval(
                 m_Descriptor->PrimarySizeRamp, m_AppearanceOuterTime, innerTime) * scale);
             const float length = static_cast<float>(ForwardAppearanceSingleEval(
@@ -298,7 +298,7 @@ namespace AlchemyImpl
             const float halfWidth = static_cast<float>((ForwardAppearanceSingleEval(
                 m_Descriptor->AxisOverrideRamp, m_AppearanceOuterTime, innerTime) * sizeScale) * 0.5);
             // Only an ordered less-or-equal skips; unordered continues.
-            if (length <= tinyLength || halfWidth <= tinyLength || alpha <= tinyAlpha)
+            if (length <= TINY_LENGTH || halfWidth <= TINY_LENGTH || alpha <= TINY_ALPHA)
                 continue;
             Vector position;
             Vector velocity;
@@ -314,7 +314,7 @@ namespace AlchemyImpl
                 velocitySquared) * 0.5)) * velocityGuess;
             const float speed = static_cast<float>(velocityInverse * velocitySquared);
             // Greater and unordered both normalize.
-            if (!(speed <= tinyLength))
+            if (!(speed <= TINY_LENGTH))
             {
                 const double inverseSpeed = 1.0 / speed;
                 velocity.x = static_cast<float>((double)velocity.x * inverseSpeed);
@@ -340,7 +340,7 @@ namespace AlchemyImpl
                 const double directionInverse = (1.5 - ((((double)directionGuess * directionGuess) *
                     directionSquared) * 0.5)) * directionGuess;
                 const double directionLength = directionInverse * directionSquared;
-                if (!(directionLength <= tinyLength))
+                if (!(directionLength <= TINY_LENGTH))
                 {
                     const double inverseDirection = 1.0 / directionLength;
                     direction.x = static_cast<float>((double)direction.x * inverseDirection);
@@ -355,14 +355,14 @@ namespace AlchemyImpl
                     ((double)velocity.y * direction.y)) + ((double)direction.x * velocity.x));
                 const float facing = (float)unroundedFacing;
                 // Only an ordered greater skips, tested on the unrounded value.
-                if (unroundedFacing > facingCull)
+                if (unroundedFacing > FACING_CULL)
                     continue;
-                if (facing > facingFade)
+                if (facing > FACING_FADE)
                 {
-                    const double fade = ((double)facingCull - facing) * facingFadeScale;
+                    const double fade = ((double)FACING_CULL - facing) * FACING_FADE_SCALE;
                     alpha = static_cast<float>(((double)alpha * fade) * fade);
                 }
-                if (alpha <= tinyAlpha)
+                if (alpha <= TINY_ALPHA)
                     continue;
             }
             const unsigned long color = ForwardAppearanceColorEval(
@@ -400,7 +400,7 @@ namespace AlchemyImpl
             Vector p1;
             if (centered)
             {
-                const double half = stretch ? (((double)speed * speedStretch) + length) * 0.5 :
+                const double half = stretch ? (((double)speed * SPEED_STRETCH) + length) * 0.5 :
                     (double)length * 0.5;
                 const float extentX = static_cast<float>((double)velocity.x * half);
                 const float extentY = static_cast<float>((double)velocity.y * half);
@@ -417,7 +417,7 @@ namespace AlchemyImpl
                 p0 = position;
                 if (stretch)
                 {
-                    const double extent = ((double)speed * speedStretch) + length;
+                    const double extent = ((double)speed * SPEED_STRETCH) + length;
                     const double extentX = (double)velocity.x * extent;
                     const float extentY = static_cast<float>(extent * velocity.y);
                     const float extentZ = static_cast<float>(extent * velocity.z);
@@ -450,7 +450,7 @@ namespace AlchemyImpl
             const double normalInverse = (1.5 - ((((double)normalGuess * normalGuess) *
                 normalSquared) * 0.5)) * normalGuess;
             const double normalLength = normalInverse * normalSquared;
-            if (normalLength <= tinyLength)
+            if (normalLength <= TINY_LENGTH)
                 continue;
             const double widthScale = (double)halfWidth / normalLength;
             const float qx = static_cast<float>(widthScale * normalX);

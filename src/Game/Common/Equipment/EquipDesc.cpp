@@ -3,7 +3,7 @@
 //
 // Also EquipDesc::CARGO_BAY_HP_NAME and the exported std::list / std::vector<EquipDesc> and
 // WeightedVector<unsigned int> instantiations. CARGO_BAY_HP_NAME is StringAlloc'd by a dynamic
-// initialiser, so StringCache.cpp (GStringCacheOwner) must precede this file; among the
+// initialiser, so StringCache.cpp (s_StringCacheOwner) must precede this file; among the
 // goods files this one comes first (then Constants.cpp, Loadout.cpp,
 // GoodList.cpp).
 //
@@ -198,6 +198,7 @@ double EquipDesc::GetCargoSpaceOccupied() const
     return (double)Count * arch->Volume;
 }
 
+// Stacks can merge across equipment IDs and health values. Hardpoint names ignore case.
 bool EquipDesc::IsSameStack(EquipDesc const& other) const
 {
     return ArchID == other.ArchID && Mission == other.Mission && Owner == other.Owner &&
@@ -256,7 +257,7 @@ EquipDescVector::EquipDescVector(EquipDescVector const& other)
     int count = (other.Begin != nullptr) ? (int)(other.End - other.Begin) : 0;
     if (count < 0) // the original allocator's own clamp
         count = 0;
-    Begin = (EquipDesc*)::operator new(count * sizeof(EquipDesc));
+    Begin = static_cast<EquipDesc*>(::operator new(count * sizeof(EquipDesc)));
     EquipDesc* dst = Begin;
     for (EquipDesc const* src = other.Begin; src != other.End; ++src, ++dst)
         new (dst) EquipDesc(*src);
@@ -312,7 +313,7 @@ EquipDescVector& EquipDescVector::operator=(EquipDescVector const& other)
     int newCount = (other.Begin != nullptr) ? (int)(other.End - other.Begin) : 0;
     if (newCount < 0) // the original allocator's own clamp
         newCount = 0;
-    Begin = (EquipDesc*)::operator new(newCount * sizeof(EquipDesc));
+    Begin = static_cast<EquipDesc*>(::operator new(newCount * sizeof(EquipDesc)));
     EquipDesc* dst = Begin;
     for (EquipDesc const* src = other.Begin; src != other.End; ++src, ++dst)
         new (dst) EquipDesc(*src);
@@ -331,7 +332,7 @@ void EquipDescVector::EnsureCapacity(unsigned extraCount)
     if (oldCap >= newCount)
         return;
 
-    EquipDesc* newBuf = (EquipDesc*)::operator new(newCount * sizeof(EquipDesc));
+    EquipDesc* newBuf = static_cast<EquipDesc*>(::operator new(newCount * sizeof(EquipDesc)));
     for (unsigned index = 0; index < oldCount; ++index)
         new (&newBuf[index]) EquipDesc(Begin[index]);
     ::operator delete(Begin);
@@ -358,7 +359,7 @@ EquipDescVector::EquipDescVector(EquipDescList const& other)
     if (count == 0)
         return;
 
-    Begin = (EquipDesc*)::operator new(count * sizeof(EquipDesc));
+    Begin = static_cast<EquipDesc*>(::operator new(count * sizeof(EquipDesc)));
     unsigned index = 0;
     for (std::list<EquipDesc>::const_iterator it = other.begin(); it != other.end();
          ++it, ++index)
@@ -380,6 +381,7 @@ void EquipDescVector::Append(EquipDescVector const& other)
     End += addCount;
 }
 
+// Return one for a merge into an existing stack and zero for an append.
 // Retail: 0x0630a0b0
 int EquipDescVector::AddEquipmentItem(EquipDesc const& desc, bool combinable)
 {
@@ -402,6 +404,7 @@ int EquipDescVector::AddEquipmentItem(EquipDesc const& desc, bool combinable)
     return 0;
 }
 
+// Search by archetype ID, resuming after the previous matching descriptor.
 // Retail: 0x0630a350
 EquipDesc* EquipDescVector::TraverseEquipmentType(unsigned type, EquipDesc const* prev)
 {
@@ -569,8 +572,9 @@ EquipDesc const* EquipDescList::TraverseEquipmentType(unsigned type, EquipDesc c
     return const_cast<EquipDescList*>(this)->TraverseEquipmentType(type, prev);
 }
 
-// The original restarts the list scan on each rejected candidate; both branches here
-// scan directly, with the same result (first eligible match, or the global best).
+// For stacks, take the first with enough units. For individual items, minimise the signed
+// difference targetHealth - Health. A healthier item can win even if it is farther from the target.
+// The original restarts the scan on each rejected candidate.
 // Retail: 0x0630a790
 EquipDesc const* EquipDescList::FindMatchingCargo(unsigned type, int needCount, float targetHealth) const
 {

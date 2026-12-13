@@ -67,11 +67,31 @@ namespace
         if (type < 0 || type > THORN_EVENT_TYPE_MAX)
             return EVENT_TYPE_NAMES[0];
         // The numeric ID is mapped to the table position first.
-        static const int eventIDs[] = {0, 10, 3, 11, 6, 8, 4, 5, 7, 2, 9, 12, 1,
-                                        13, 14, 15, 16, 17, 18, 19};
-        for (int index = 0; index < 20; ++index)
+        static const int EVENT_IDS[] = {
+            0,
+            THORN_TYPE_START_MOTION,
+            THORN_TYPE_START_SOUND,
+            THORN_TYPE_START_IK,
+            THORN_TYPE_PATH_ANIM,
+            THORN_TYPE_ATTACH_ENTITY,
+            THORN_TYPE_LIGHT_PROP_ANIM,
+            THORN_TYPE_CAMERA_PROP_ANIM,
+            THORN_TYPE_SPATIAL_PROP_ANIM,
+            THORN_TYPE_SET_CAMERA,
+            THORN_TYPE_CONNECT_HARDPOINTS,
+            THORN_TYPE_START_SUB_SCENE,
+            THORN_TYPE_USER_EVENT,
+            THORN_TYPE_START_PSYS,
+            THORN_TYPE_PSYS_PROP_ANIM,
+            THORN_TYPE_AUDIO_PROP_ANIM,
+            THORN_TYPE_FOG_PROP_ANIM,
+            THORN_TYPE_REVERB_PROP_ANIM,
+            THORN_TYPE_FLOOR_HEIGHT_ANIM,
+            THORN_TYPE_SUBTITLE,
+        };
+        for (int index = 0; index < (int)(sizeof(EVENT_IDS) / sizeof(EVENT_IDS[0])); ++index)
         {
-            if (eventIDs[index] == type)
+            if (EVENT_IDS[index] == type)
                 return EVENT_TYPE_NAMES[index];
         }
         return EVENT_TYPE_NAMES[0];
@@ -304,9 +324,9 @@ namespace
                                                  unsigned int milliseconds)
     {
         const __int64 extendedMilliseconds = milliseconds;
-        static const double gMillisecondsToSeconds = 0.001;
+        static const double MILLISECONDS_TO_SECONDS = 0.001;
         const float seconds = (float)(
-            (double)extendedMilliseconds * gMillisecondsToSeconds);
+            (double)extendedMilliseconds * MILLISECONDS_TO_SECONDS);
         return AppendFloat(format, &seconds);
     }
 
@@ -314,9 +334,9 @@ namespace
     int ThornSaveBuf::AppendSignedMilliseconds(const char* format,
                                                const int* milliseconds)
     {
-        static const double gMillisecondsToSeconds = 0.001;
+        static const double MILLISECONDS_TO_SECONDS = 0.001;
         const float seconds = (float)(
-            (double)(*milliseconds) * gMillisecondsToSeconds);
+            (double)(*milliseconds) * MILLISECONDS_TO_SECONDS);
         return AppendFloat(format, &seconds);
     }
 
@@ -598,6 +618,8 @@ namespace
         buf->AppendStringValue("%s = ", key);
     }
 
+    // The writer uses 57.2957763671875 degrees per radian, one float below
+    // RADIANS_TO_DEGREES_FLOAT.
     int SaveLightAngle(ThornSaveBuf* buf, const float* value)
     {
         const unsigned int scaleBits = 0x42652ee0;
@@ -776,6 +798,7 @@ namespace
             buf->AppendLiteral(", flags = USE_SCRIPT_DURATION");
     }
 
+    // Relative and parent flags alone do not open the flags field.
     void SavePathAttachFlags(ThornSaveBuf* buf, const ThornEventDesc* descriptor, bool attach)
     {
         if ((descriptor->Flags & (THORN_FLAG_USE_SCRIPT_DURATION | THORN_FLAG_POSITION | THORN_FLAG_ORIENTATION | THORN_FLAG_LOOK_AT)) == 0)
@@ -914,20 +937,23 @@ namespace
         {
             // Key and value in one AppendVariadic call each.
             buf->AppendLiteral(",\r\n\t\taudioprops =\r\n\t\t{\r\n");
-            buf->AppendNamedFloat("\t\t\t%s = %.6f,\r\n", "attenuation", &entity->Audio[0]);
-            buf->AppendNamedFloat("\t\t\t%s = %.6f,\r\n", "pan", &entity->Audio[1]);
-            buf->AppendNamedFloat("\t\t\t%s = %.6f,\r\n", "dmin", &entity->Audio[2]);
-            buf->AppendNamedFloat("\t\t\t%s = %.6f,\r\n", "dmax", &entity->Audio[3]);
-            buf->AppendVariadic("\t\t\t%s = %u,\r\n", "ain", BitCast<unsigned int>(entity->Audio[4]));
-            buf->AppendVariadic("\t\t\t%s = %u,\r\n", "aout", BitCast<unsigned int>(entity->Audio[5]));
-            buf->AppendNamedFloat("\t\t\t%s = %.6f,\r\n", "atout", &entity->Audio[6]);
-            buf->AppendNamedFloat("\t\t\t%s = %.6f,\r\n", "rmix", &entity->Audio[7]);
+            buf->AppendNamedFloat("\t\t\t%s = %.6f,\r\n", "attenuation",
+                                  &entity->Audio[THORN_AUDIO_SLOT_ATTENUATION]);
+            buf->AppendNamedFloat("\t\t\t%s = %.6f,\r\n", "pan", &entity->Audio[THORN_AUDIO_SLOT_PAN]);
+            buf->AppendNamedFloat("\t\t\t%s = %.6f,\r\n", "dmin", &entity->Audio[THORN_AUDIO_SLOT_DMIN]);
+            buf->AppendNamedFloat("\t\t\t%s = %.6f,\r\n", "dmax", &entity->Audio[THORN_AUDIO_SLOT_DMAX]);
+            buf->AppendVariadic("\t\t\t%s = %u,\r\n", "ain",
+                                BitCast<unsigned int>(entity->Audio[THORN_AUDIO_SLOT_AIN]));
+            buf->AppendVariadic("\t\t\t%s = %u,\r\n", "aout",
+                                BitCast<unsigned int>(entity->Audio[THORN_AUDIO_SLOT_AOUT]));
+            buf->AppendNamedFloat("\t\t\t%s = %.6f,\r\n", "atout", &entity->Audio[THORN_AUDIO_SLOT_ATOUT]);
+            buf->AppendNamedFloat("\t\t\t%s = %.6f,\r\n", "rmix", &entity->Audio[THORN_AUDIO_SLOT_RMIX]);
             buf->AppendLiteral("\t\t}");
         }
         else if (entity->Type == THORN_ENTITY_SCENE || entity->Type == THORN_ENTITY_SUB_SCENE)
         {
-            buf->AppendStringValue(",\r\n\t\tup = %s", AXIS_NAMES[entity->SceneBlob[5]]);
-            buf->AppendStringValue(",\r\n\t\tfront = %s", AXIS_NAMES[entity->SceneBlob[6]]);
+            buf->AppendStringValue(",\r\n\t\tup = %s", AXIS_NAMES[entity->SceneBlob[THORN_SCENE_WORD_UP]]);
+            buf->AppendStringValue(",\r\n\t\tfront = %s", AXIS_NAMES[entity->SceneBlob[THORN_SCENE_WORD_FRONT]]);
             buf->AppendColor(",\r\n\t\tambient = {%d,%d,%d}",
                                reinterpret_cast<const int*>(entity->SceneBlob));
         }
@@ -1107,23 +1133,24 @@ namespace
             THORN_AUDIO_BIT_ATOUT, THORN_AUDIO_BIT_RMIX};
         buf->AppendLiteral(", audioprops = {");
         bool wroteAudioField = false;
-        for (int audio = 0; audio < 8; ++audio)
+        for (int audio = 0; audio < THORN_AUDIO_SLOT_COUNT; ++audio)
         {
             if ((packet->Mask & audioBits[audio]) == 0)
                 continue;
             if (wroteAudioField)
                 buf->AppendLiteral(", ");
             buf->AppendStringValue("%s = ", audioKeys[audio]);
-            if (audio == 4 || audio == 5)
+            if (audio == THORN_AUDIO_SLOT_AIN || audio == THORN_AUDIO_SLOT_AOUT)
             {
                 const ThornEntitySnap* secondaryDesc = secondary != nullptr
                     ? secondary : nullptr;
-                buf->AppendIntegerAsDouble((unsigned int)(audio == 4 ? packet->Target.Ain : packet->Target.Aout),
-                                             secondaryDesc);
+                buf->AppendIntegerAsDouble(
+                    (unsigned int)(audio == THORN_AUDIO_SLOT_AIN ? packet->Target.Ain : packet->Target.Aout),
+                    secondaryDesc);
             }
             else
             {
-                const float* fields[8] = {&packet->Target.Attenuation, &packet->Target.Pan,
+                const float* fields[THORN_AUDIO_SLOT_COUNT] = {&packet->Target.Attenuation, &packet->Target.Pan,
                     &packet->Target.Dmin, &packet->Target.Dmax, nullptr, nullptr,
                     &packet->Target.Atout, &packet->Target.Rmix};
                 buf->AppendRawFloat("%.6f", fields[audio]);
@@ -1196,7 +1223,8 @@ namespace
             const ThornSoundEventDesc* packet = static_cast<const ThornSoundEventDesc*>(descriptor);
             if (packet->SoundStartTime != 0)
                 buf->AppendInteger(", start_time = %d", packet->SoundStartTime);
-            if ((descriptor->Flags & (THORN_FLAG_USE_SCRIPT_DURATION | THORN_FLAG_POSITION | THORN_FLAG_ORIENTATION | THORN_FLAG_LOOK_AT)) != 0)
+            if ((descriptor->Flags & (THORN_FLAG_USE_SCRIPT_DURATION | THORN_FLAG_SOUND_SPATIAL |
+                                      THORN_FLAG_SOUND_STREAM | THORN_FLAG_SOUND_LOOP)) != 0)
             {
                 buf->AppendLiteral(", flags =");
                 char started = '\0';
@@ -1368,6 +1396,8 @@ namespace
     }
 } // namespace
 
+// Write live entities in handle order and events in master order. Write errors
+// do not change the result once the file system has been accepted.
 Genresult ThornScene::SaveToFileSystem(IFileSystem* fileSystem, IThornComContext* comContext,
                                        unsigned int savedDurationMs)
 {

@@ -69,7 +69,8 @@ namespace
         }
     }
 
-    // NT major >= 5 returns 1. Else the environment override, else 2 or 3.
+    // NT 5 and later use the system heap. Older systems consult the environment first,
+    // then choose the small-block heap by the executable's linker version.
     // Retail: 0x06ad2b65
     int MovieChooseHeapKind()
     {
@@ -87,16 +88,16 @@ namespace
 
         char env[0x1090];
         char module[MAX_PATH];
-        DWORD got = GetEnvironmentVariableA("__MSVCRT_HEAP_SELECT", env, 0x1090);
+        DWORD got = GetEnvironmentVariableA("__MSVCRT_HEAP_SELECT", env, sizeof(env));
         if (got == 0)
         {
             uint8_t linker[4];
             MovieReadLinkerVersion(linker);
             if (linker[0] < 6)
             {
-                return 2;
+                return MOVIE_HEAP_V5;
             }
-            return 3;
+            return MOVIE_HEAP_V6;
         }
         MovieUpperAscii(env);
         char* value = env;
@@ -115,9 +116,9 @@ namespace
                 MovieReadLinkerVersion(linker);
                 if (linker[0] < 6)
                 {
-                    return 2;
+                    return MOVIE_HEAP_V5;
                 }
-                return 3;
+                return MOVIE_HEAP_V6;
             }
         }
         char* comma = strchr(value, ',');
@@ -127,9 +128,9 @@ namespace
             MovieReadLinkerVersion(linker);
             if (linker[0] < 6)
             {
-                return 2;
+                return MOVIE_HEAP_V5;
             }
-            return 3;
+            return MOVIE_HEAP_V6;
         }
         char* number = comma + 1;
         char* scan = number;
@@ -164,7 +165,7 @@ int MovieHeapInit(int serializeFlag)
     DWORD options = 0;
     if (serializeFlag == 0)
     {
-        options = 1;
+        options = HEAP_NO_SERIALIZE;
     }
     HANDLE heap = HeapCreate(options, 0x1000, 0);
     g_MovieCrtHeap = heap;
@@ -234,6 +235,7 @@ void MovieHeapShutdown()
 // Helpers local to this file.
 namespace
 {
+    // Round up to a multiple of 16 bytes, with a minimum allocation of 16.
     unsigned int MovieRoundHeapSize(unsigned int size)
     {
         if (size == 0)
@@ -245,7 +247,7 @@ namespace
         return size;
     }
 
-    // Mode 1 (NT >= 5) is HeapAlloc. Mode 3 uses the V6 heap.
+    // Both small-block heaps fall back to HeapAlloc if the request is too large or fails.
     // Retail: 0x06ad0991
     void* MovieHeapAlloc(unsigned int size)
     {
@@ -301,7 +303,7 @@ namespace
     }
 } // namespace
 
-// Calloc. MOVIE_HEAP_V6 and MOVIE_HEAP_V5 are zeroed after the small-block alloc; the heap path uses flags 8.
+// V5 clears the rounded allocation. V6 clears only the requested bytes.
 // Retail: 0x06ad5414
 void* MovieCrtCalloc(unsigned int count, unsigned int size)
 {
@@ -354,7 +356,7 @@ void* MovieCrtCalloc(unsigned int count, unsigned int size)
             }
             if (block == nullptr)
             {
-                block = HeapAlloc(g_MovieCrtHeap, 8, ask);
+                block = HeapAlloc(g_MovieCrtHeap, HEAP_ZERO_MEMORY, ask);
             }
         }
         if (block != nullptr || s_MovieNewMode == 0)
@@ -390,7 +392,7 @@ void* MovieNhMalloc(unsigned int size, int nhFlag)
     }
 }
 
-// Mode 1 is HeapFree. A null pointer returns.
+// Check whether the active small-block heap owns the pointer before calling HeapFree.
 // Retail: 0x06ad07b3
 void MovieHeapFree(void* block)
 {

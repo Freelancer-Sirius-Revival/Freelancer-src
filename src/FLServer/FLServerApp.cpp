@@ -374,8 +374,8 @@ namespace
     	if (motdFile != NULL)
     	{
     		wchar_t motdText[0x1400] = L"";
-    		fread(motdText, 0x2800, 1, motdFile);
-    		motdText[0x13ff] = L'\0';
+            fread(motdText, sizeof(motdText), 1, motdFile);
+            motdText[_countof(motdText) - 1] = L'\0';
     		fclose(motdFile);
     		size_t length = wcslen(motdText);
     		g_Motd.assign(motdText, length);
@@ -438,6 +438,7 @@ namespace
 } // namespace
 
 
+// Show the frame before loading game data. Start the server asynchronously after configuration.
 // Retail: 0x0040b840
 BOOL CFLServerApp::InitInstance()
 {
@@ -710,6 +711,7 @@ bool CFLServerApp::BeginShutdown()
 	return true;
 }
 
+// Release the worker and clear the shutdown flag once the wait stops timing out.
 // Retail: 0x0040b6a0
 bool CFLServerApp::PollShutdownThread()
 {
@@ -726,6 +728,7 @@ bool CFLServerApp::PollShutdownThread()
 	return true;
 }
 
+// Both the idle loop and the shutdown dialog can finish startup and launch the worker threads.
 // Retail: 0x0040c100
 bool CFLServerApp::PollStartupThread()
 {
@@ -760,6 +763,8 @@ void CFLServerApp::WaitForStartupThread()
 	}
 }
 
+// Only a successful startup launches the workers. Even a failed startup sets the session
+// information and opens the bandwidth log.
 // Retail: 0x0040bf50
 bool CFLServerApp::OnServerStartupFinished(bool started)
 {
@@ -793,7 +798,7 @@ bool CFLServerApp::OnServerStartupFinished(bool started)
 	return true;
 }
 
-// Returns whether a [Freelancer] "Data path" was found (and opened).
+// Returns whether a [Freelancer] "Data path" was found and passed to DALib::OpenData.
 // Retail: 0x0040c190
 bool CFLServerApp::ReadFreelancerINI(const char* path)
 {
@@ -857,7 +862,7 @@ bool CFLServerApp::ReadFreelancerINI(const char* path)
 }
 
 // Publishes the session description to the list server through the gun
-// host: the session name, then "gameOpts" (ports, max players, password flag, PvP, new
+// host: the session name, then "GameOpts" (ports, max players, password flag, PvP, new
 // players, signature, server id) and "GameDesc" (the description).
 // Retail: 0x0040c6f0
 bool CFLServerApp::UpdateGunReport()
@@ -907,6 +912,7 @@ LPCTSTR CFLServerApp::GetServerTitle() const
 	return m_ServerControl.Title;
 }
 
+// Save the console frame size while the fixed-size summary is visible. Return the old view.
 // Retail: 0x0040d420
 CView* CFLServerApp::SwitchView()
 {

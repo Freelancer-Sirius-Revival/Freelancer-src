@@ -481,7 +481,7 @@ struct ShiftXorSide
     unsigned int BitLength;
 };
 
-// Shift-and-XOR the longer side into the shorter until one bit length is zero.
+// Shift the shorter value up to cancel the high bit of the longer one by XOR.
 // Retail: 0x06ac9d20
 long __stdcall ReduceLimbsShiftXor(unsigned int* left, unsigned int leftBits, unsigned int* right, unsigned int rightBits, unsigned int* coefficient, unsigned int* remainder)
 {
@@ -646,7 +646,7 @@ long __stdcall SeedFieldWork(unsigned int* value, unsigned int* work, int* field
     return 1;
 }
 
-// Multiply the value through the record's Left and Right.
+// Accept the unit or a pair satisfying the field equation with coefficients Left and Right.
 // Retail: 0x06ac8010
 long __stdcall MultiplyByFieldFactors(unsigned int* value, int* fieldHolder)
 {
@@ -740,7 +740,7 @@ long __stdcall StoreFieldUnit(unsigned int* dest, int* fieldHolder)
     return 0;
 }
 
-// Field multiply of left by right through scratch. The kind selects the factor chain.
+// Square the work value in left and write it to right. The buffers can coincide.
 // Retail: 0x06ac7210
 long __stdcall MultiplyFieldLimbs(unsigned int* left, unsigned int* right, int* fieldHolder, unsigned int* scratch)
 {
@@ -826,7 +826,8 @@ struct MovieRowWorkspace
     unsigned int Upper[0x280];
 };
 
-// For each row, square the work buffer, then keep the row or store the field unit.
+// Store the input pair first. Repeated squaring supplies the next rows, which share one
+// inversion of the product of their nonzero tails.
 // Retail: 0x06ac5d70
 long __stdcall CollectSquaredRows(unsigned int* value, int squareSteps, int rowCount, void* table, void* fieldHolder)
 {
@@ -1281,8 +1282,8 @@ long __stdcall BinaryGcdLimbs(unsigned int* left, unsigned int* context, unsigne
     return (long)sign;
 }
 
-// The kind is the low 3 bits of context[0]. Every path squares output and
-// returns 1 when that square equals input.
+// Choose the square root method by the low three bits of the modulus. Check the candidate
+// by squaring it before reporting success.
 // Retail: 0x06aca470
 unsigned int __stdcall SquareLimbByKind(unsigned int* input, unsigned int* output, unsigned int* context)
 {

@@ -60,6 +60,7 @@ bool CCliMedAsteroidGameobj::Find(unsigned const& id)
     return m_Object != nullptr;
 }
 
+// Instant-kill asteroids explode at the contact point when a ship touches them.
 // Retail: 0x00524f20
 void CCliMedAsteroidGameobj::OnSurfaceCollisionHit(ClientCollisionRecord const* contact,
                                                    void const* subObjID, CClientGameobj* other,
@@ -75,6 +76,7 @@ void CCliMedAsteroidGameobj::OnSurfaceCollisionHit(ClientCollisionRecord const* 
     CClientGameobj::OnSurfaceCollisionHit(contact, subObjID, other, otherSubObjID);
 }
 
+// Instant-kill asteroids use the separate Bad Lands collision report.
 // Retail: 0x00524f80
 void CCliMedAsteroidGameobj::ReportCollisionToServer(ClientCollisionRecord const* contact,
                                                      void const* subObjID, CClientGameobj* other,
@@ -116,6 +118,7 @@ void CCliMedAsteroidGameobj::ReportCollisionToServer(ClientCollisionRecord const
     server->SPBadLandsObjCollision(info, GetPlayerConnectionID());
 }
 
+// Queue the explosion only when no other action is pending.
 // Retail: 0x00525040
 void CCliMedAsteroidGameobj::Explode(Vector const* pos)
 {
@@ -163,10 +166,11 @@ unsigned short* CliAsteroidSlot1BcBody(unsigned short* out)
 
 CliAsteroidCube::CliAsteroidCube()
     : CubeID(0)
-    , CubeSize(0xfa)
+    , CubeSize(250)
 {
 }
 
+// The object database deletes the remaining asteroids on its next removal pass.
 // Retail: 0x00524af0
 CliAsteroidCube::~CliAsteroidCube()
 {
@@ -177,6 +181,7 @@ CliAsteroidCube::~CliAsteroidCube()
     }
 }
 
+// Register newly active asteroids in the client object database. Removal is deferred.
 // Retail: 0x00524cb0
 void CliAsteroidCube::ApplyEvent(CmnAsteroid::AsteroidMarker const* event)
 {

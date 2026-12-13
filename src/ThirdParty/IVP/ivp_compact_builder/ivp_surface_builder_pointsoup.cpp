@@ -697,6 +697,7 @@ IVP_Compact_Ledge* IVP_SurfaceBuilder_Pointsoup::convert_pointsoup_to_compact_le
     return convert_pointsoup_to_compact_ledge_internal(Points);
 }
 
+// Releases the cached triangle template. Ledges already returned are independent copies.
 // Retail: 0x0636c7e0
 void IVP_SurfaceBuilder_Pointsoup::Cleanup()
 {
@@ -724,6 +725,7 @@ FLedgeConvexHullBuilder::FLedgeConvexHullBuilder()
 {
 }
 
+// Builds one hull and marks triangles and directed edges absent from the source ledges.
 // Retail: 0x0636cf70
 IVP_Compact_Ledge* FLedgeConvexHullBuilder::Build()
 {
@@ -775,6 +777,7 @@ void FLedgeConvexHullBuilder::BuildHull()
         ::operator delete(Points.elems[I]);
 }
 
+// Triangle keys preserve vertex order, including the starting vertex.
 // Three hashes (0x400 buckets each):
 // points (key 0x10, default -1), triangles (key 0xc, default 0), edges
 // (key 8, default 0).

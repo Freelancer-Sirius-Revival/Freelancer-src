@@ -35,6 +35,6 @@ namespace BaseGroupMessage {
                                         // receiver's own id the client shows "abort mission"
         GROUP_NOW_FULL = 0x10,
         NOT_IN_GROUP = 0x12,
-        PLAYER_DIED = 0x14,             // Server_BroadcastGroupControl from EqObj::destroy
+        PLAYER_DIED = 0x14,             // Server_BroadcastGroupControl from CSrvEqObj::Destroy
     };
 }

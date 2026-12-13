@@ -170,6 +170,7 @@ IntroConfigState const* GetIntroConfigState()
     return &s_IntroConfigState;
 }
 
+// A failed open still reports success but skips the separate audio configuration.
 // Retail: 0x005b0c30
 bool LoadClientINIData(char const* iniPath)
 {

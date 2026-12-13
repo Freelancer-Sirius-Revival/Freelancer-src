@@ -44,8 +44,8 @@ using namespace CmnCequip;
 // Constants local to this file.
 namespace
 {
-    const int FATE_STAY = 1;
-    const int FATE_DEBRIS = 2;
+    const int FATE_STAY = (int)DamageEntry::SubObjFate::DESTROYED;
+    const int FATE_DEBRIS = (int)DamageEntry::SubObjFate::SEPARATED;
 } // namespace
 
 CAttachedEquip::CAttachedEquip(unsigned typeBits, CEqObj* ownerObj, unsigned short equipID,
@@ -134,17 +134,17 @@ bool CAttachedEquip::IsConnected() const
     return m_Attachment->GetRootIndex() != -1;
 }
 
+// Use the parent's physics if its part lists the hardpoint. Otherwise build a separate body.
 // Retail: 0x062932a0
 bool CAttachedEquip::Connect(char const* hpName)
 {
-    // No null tests on hpName, the parent's user data or its part.
+    // No null tests on hpName or the parent's user data.
     if (!CExternalEquip::Connect(hpName))
         return false;
 
     unsigned long const hpCRC = DACOM_CRC::GetCRC32(hpName);
-    CObject* const parent = (CObject*)(
+    CObject* const parent = static_cast<CObject*>(
         DALib::g_Engine->GetInstanceUserData(GetConnectionIndex()));
-    // A parent part whose hardpoint id list holds the CRC makes this a non-physical attachment.
     PhyArch::Part const* const part = parent->PhyPart;
     if (part != nullptr &&
         std::find(part->HardpointIDs.begin(), part->HardpointIDs.end(), hpCRC) !=
@@ -159,6 +159,7 @@ bool CAttachedEquip::Connect(char const* hpName)
     return m_Attachment->Connect(this);
 }
 
+// For debris, notify the owner after applying the child impulse and before pushing the parent.
 // Retail: 0x06293380
 void CAttachedEquip::Disconnect()
 {
@@ -291,6 +292,7 @@ bool CAttachedEquip::IsInstOnEquip(long instIndex) const
     return IsDescendant(GetRootIndex(), instIndex);
 }
 
+// Transfer the pending debris reference to the caller.
 // Retail: 0x06293730
 CObject* CAttachedEquip::RetrieveDebrisObject()
 {

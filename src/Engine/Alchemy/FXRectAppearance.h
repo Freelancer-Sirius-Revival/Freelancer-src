@@ -11,7 +11,7 @@ namespace AlchemyImpl
     // Rect appearance: one node-local rectangle per particle along its velocity. List-driven
     // (see FXBillboardAppearance.h). GetBoundingSphere is the side-length member of the
     // billboard bounds family (see CFXBasicAppearance::GetBoundingSphere): the radius is the
-    // larger side ramp (TexFrameRamp / AxisOverrideRamp, B > C ? B : C) times
+    // larger side ramp (TexFrameRamp / AxisOverrideRamp, length > width ? length : width) times
     // PrimarySizeRamp times the EffectScaleRamp value.
     class CFXRectAppearance final : public CFXBillboardAppearance
     {

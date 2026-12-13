@@ -121,7 +121,7 @@ namespace
 // IServerImpl and the exported object g_Server are declared in
 // src/include/Server/IServerImpl.h; g_Server is defined at the end of this file.
 
-// Retail writes no boot diagnostics here.
+// Starts the client session even if data configuration fails and Startup returns false.
 // Retail: 0x06d44b70
 bool IServerImpl::Startup(const StartupInfo& info) {
     g_ServerTimeBase = 0.0;             // the base only; g_ElapsedTimeAccum is not reset
@@ -161,6 +161,7 @@ bool IServerImpl::Startup(const StartupInfo& info) {
     return configOk;
 }
 
+// Logs players out while the controllers and client interface are still available.
 void IServerImpl::Shutdown() {
     g_Players.LogoutAll();
     Server_CleanupPhysics();
@@ -183,6 +184,7 @@ int IServerImpl::Update() {
     return 1;
 }
 
+// The server clock advances by measured time. Simulation and timers use the supplied step.
 void IServerImpl::ElapseTime(float dt) {
     double realDt = s_TimingDelta.ReadDt();
     if (realDt < 0.0) realDt = 0.0;
@@ -226,6 +228,7 @@ void IServerImpl::OnConnect(unsigned int sessionID) {
     g_ClientInterface->SendServerMiscObjUpdateMotd(sessionID, g_Players.GetMOTD());
 }
 
+// On success, notifies controllers before sending the login response and counting it.
 void IServerImpl::Login(const LoginInfo& info, unsigned int sessionID) {
     // Outside single player, a slot that already has a client (ClientID set) is a
     // duplicate login and is dropped.
@@ -262,6 +265,7 @@ void IServerImpl::CharacterInfoReq(unsigned int sessionID, bool sendEmpty) {
     g_ClientInterface->SendServerCharacterInfo(sessionID, set);
 }
 
+// Broadcasts the loaded reputation before system entry and selection confirmation.
 void IServerImpl::CharacterSelect(const CharacterID& charID, unsigned int sessionID) {
     if (!g_Players.IsValid(sessionID)) return;
     PlayerData& slot = g_Players[sessionID];
@@ -286,7 +290,7 @@ void IServerImpl::CharacterSelect(const CharacterID& charID, unsigned int sessio
     info.DisplayName[0] = L'\0';
     info.VibeHandle = slot.RepVibe;
     info.Relations = static_cast< ::Reputation::Relation*>(
-        ::operator new(::Reputation::GroupCount() * 8));
+        ::operator new(::Reputation::GroupCount() * sizeof(::Reputation::Relation)));
     wchar_t const* vibeName = nullptr;
     ::Reputation::Vibe::Get(info.VibeHandle, info.Affiliation, info.Rank,
                             info.RelationCount, info.Relations, info.NameA,
@@ -332,6 +336,7 @@ void IServerImpl::CharacterSelect(const CharacterID& charID, unsigned int sessio
 // Retail: 0x06ce1050
 void IServerImpl::NewCharacterInfoReq(unsigned int /*session_id*/) {}
 
+// Sends the refreshed character list on success and an empty list on failure.
 // Retail: 0x06d45670
 void IServerImpl::CreateNewCharacter(const CreateCharacterInfo& info, unsigned int sessionID) {
     // The original has no guard, so a session nobody logged into reaches the account
@@ -344,6 +349,7 @@ void IServerImpl::CreateNewCharacter(const CreateCharacterInfo& info, unsigned i
     }
 }
 
+// Refreshes the list even when deletion fails.
 void IServerImpl::DestroyCharacter(const CharacterID& charID, unsigned int sessionID) {
     if (!g_Players.IsValid(sessionID)) return;
     PlayerSlot* player = &g_Players[sessionID];
@@ -356,9 +362,9 @@ void IServerImpl::DestroyCharacter(const CharacterID& charID, unsigned int sessi
 
 // Retail: 0x06d45380
 void IServerImpl::CharacterSkipAutosave(unsigned int sessionID) {
-    PlayerSlot* p = PlayerDB_GetPlayer(sessionID);
-    if (!p) return;
-    p->SkipNextAutosave();
+    PlayerSlot* player = PlayerDB_GetPlayer(sessionID);
+    if (!player) return;
+    player->SkipNextAutosave();
 }
 
 // The in-base request family. Every member but ReqHullStatus gates on
@@ -544,7 +550,7 @@ void IServerImpl::LocationEnter(unsigned int locationID, unsigned int sessionID)
 }
 
 // IServerImpl::LocationExit -- the id is compared raw. BaseDB::ExitLocation tears down
-// the NPC characters; the content unsubscribe is LocationInfoRequest(.., false)'s job.
+// the player's room character. LocationInfoRequest(..., false) ends the subscription.
 // Retail: 0x06d17a10
 void IServerImpl::LocationExit(unsigned int locationID, unsigned int sessionID) {
     if (!g_Players.IsValid(sessionID)) return;
@@ -665,19 +671,19 @@ void IServerImpl::SaveGame(const CharacterID& charID, const wchar_t* description
     // Single player only, a live session, and not in a ship (no in-base exception), then
     // PlayerData::SaveGame with a zero descrip_strid.
     if (!SinglePlayer()) return;
-    PlayerSlot* p = PlayerDB_GetPlayer(sessionID);
-    if (!p) return;
-    if ((p->ShipObjectID & FLIDMaker::ID_VALUE_MASK) != 0) return;
-    p->SaveGame(charID.Buffer, description, 0);
+    PlayerSlot* player = PlayerDB_GetPlayer(sessionID);
+    if (!player) return;
+    if ((player->ShipObjectID & FLIDMaker::ID_VALUE_MASK) != 0) return;
+    player->SaveGame(charID.Buffer, description, 0);
 }
 // MissionSaveB -- single player only, a live session, then PlayerData::MissionSave; the
 // mission id is the save's descrip_strid.
 // Retail: 0x06d45a30
 void IServerImpl::MissionSaveB(unsigned int sessionID, unsigned long missionID) {
     if (!SinglePlayer()) return;
-    PlayerSlot* p = PlayerDB_GetPlayer(sessionID);
-    if (!p) return;
-    p->MissionSave((unsigned int)missionID);
+    PlayerSlot* player = PlayerDB_GetPlayer(sessionID);
+    if (!player) return;
+    player->MissionSave((unsigned int)missionID);
 }
 
 // InterfaceItemUsed -- no session test.
@@ -701,14 +707,14 @@ void IServerImpl::RTCDone(unsigned int sessionID, unsigned int rtcID) {
 // Retail: 0x06d45a90
 void IServerImpl::ReqDifficultyScale(float scale, unsigned int sessionID) {
     if (!SinglePlayer()) return;
-    PlayerSlot* p = PlayerDB_GetPlayer(sessionID);
-    if (!p) return;
+    PlayerSlot* player = PlayerDB_GetPlayer(sessionID);
+    if (!player) return;
     // The x87 tests are written as negations so a NaN goes the same way as in the
     // original: below, equal or unordered takes the 0.0f arm; not-below or unordered
     // then takes the 2.0f arm.
     if (!(scale > 0.0f)) scale = 0.0f;
     if (!(scale < 2.0f)) scale = 2.0f;
-    p->DifficultyScale = scale;
+    player->DifficultyScale = scale;
 }
 // Ignores `this` and reads PlayerDB::m_ServerID through g_Players; IServerImpl embeds no
 // PlayerDB.
@@ -723,7 +729,7 @@ const char* IServerImpl::GetServerSig() { return g_Players.GetServerSig(); }
 // Retail: 0x06ce1050
 void IServerImpl::PushToServer(CDAPacket* /*packet*/) {}
 
-// Non-virtual export.
+// Recounts active slots for this snapshot and clears the reserved fields.
 // Retail: 0x06d45af0
 void IServerImpl::GetServerStats(ServerStats& outStats) {
     outStats = g_ServerStats;

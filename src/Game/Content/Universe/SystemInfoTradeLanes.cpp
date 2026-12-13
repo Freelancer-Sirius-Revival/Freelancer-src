@@ -108,11 +108,11 @@ int CSystemInfo::RebuildTradeLanes()
     m_TradeLanes.clear();
     m_TradeLaneByRing.clear();
 
-    // Every trade lane ring of the system (any distance).
-    unsigned int rings[0x80];
+    unsigned int const RING_LIMIT = 128;
+    unsigned int rings[RING_LIMIT];
     unsigned int ringCount = 0;
     Vector origin = {0.0f, 0.0f, 0.0f};
-    pub::System::ScanObjects(m_SystemID, rings, 0x80, origin, -1.0f, OBJ_TRADELANE_RING, ringCount);
+    pub::System::ScanObjects(m_SystemID, rings, RING_LIMIT, origin, -1.0f, OBJ_TRADELANE_RING, ringCount);
 
     for (unsigned int index = 0; index < ringCount; ++index)
     {
@@ -316,11 +316,11 @@ namespace
     DecompExtended::Registration s_TradeLaneAttackKeysRegistration(TRADE_LANE_ATTACK_KEYS);
 } // namespace
 
+// The lane's cooldown starts with the roll, even when no attack follows.
 // Retail: 0x06f782e0
 void CSystemInfo::SpawnTradeLaneAttack(CContentPlayerShip* playerShip, int const* direction,
                                        int entryIndex, TradeLane** lane)
 {
-    // The player state is not null-tested.
     unsigned int shipID = playerShip->SpaceObjID;
     if ((FindContentPlayerStateByShip(&shipID)->GetFlags() & PLAYER_FLAG_MISSION_DEST_SYSTEM) != 0)
         return;
@@ -513,6 +513,7 @@ void CSystemInfo::AddTradeLaneShip(unsigned int const* ringID, int const* direct
         theLane->BackwardShips.push_back(*shipID);
 }
 
+// A zero ring ID searches every lane. After the first removal only forward traffic is checked.
 // Retail: 0x06f78dd0
 void CSystemInfo::RemoveTradeLaneShip(unsigned int const* shipID, unsigned int const* ringID)
 {
@@ -594,10 +595,10 @@ void CSystemInfo::FindTradeLanesNear(Vector const* position, float radius,
          lane != m_TradeLanes.end(); ++lane)
     {
         Vector closest;
-        double const distance = DistanceSquaredToSegment(position, &lane->StartPosition,
-                                                         &lane->EndPosition, &closest);
+        double const distanceSq = DistanceSquaredToSegment(position, &lane->StartPosition,
+                                                           &lane->EndPosition, &closest);
         // Unordered skips.
-        if (!(distance < (double)radiusSquared))
+        if (!(distanceSq < (double)radiusSquared))
             continue;
         TradeLane* lanePtr = &*lane;
         std::vector<TradeLane*>::iterator found = out->begin();
@@ -646,9 +647,9 @@ void CSystemInfo::FindTradeLaneRingListsNear(Vector const* position, float radiu
          lane != m_TradeLanes.end(); ++lane)
     {
         Vector closest;
-        double const distance = DistanceSquaredToSegment(position, &lane->StartPosition,
-                                                         &lane->EndPosition, &closest);
-        if (!(distance < (double)radiusSquared))
+        double const distanceSq = DistanceSquaredToSegment(position, &lane->StartPosition,
+                                                           &lane->EndPosition, &closest);
+        if (!(distanceSq < (double)radiusSquared))
             continue;
         std::vector<std::vector<TradeLaneRing>>::iterator found = out->begin();
         while (found != out->end() && !SameFirstRing(*found, *lane))
@@ -658,6 +659,7 @@ void CSystemInfo::FindTradeLaneRingListsNear(Vector const* position, float radiu
     }
 }
 
+// Consume the INI ring map in key order, extending each new lane in both directions.
 // Retail: 0x06f76b10
 int CSystemInfo::BuildTradeLanes(std::map<unsigned int, TradeLaneRingInfo>* rings)
 {
@@ -743,6 +745,8 @@ int CSystemInfo::GetTradeLaneRingOrder(unsigned int const* firstRing,
     return secondIndex == firstIndex + 1 ? 1 : -1;
 }
 
+// Find the nearest ship travelling in this direction, then sign the distance
+// using the lane axis.
 // Retail: 0x06f77e70
 bool CSystemInfo::GetLaneShipDistance(int const* direction, unsigned int const* ringID,
                                       Vector const* position, float* outDistance)
@@ -754,7 +758,7 @@ bool CSystemInfo::GetLaneShipDistance(int const* direction, unsigned int const* 
     if (ships.empty())
         return false;
 
-    float nearest = -1.0f;
+    float nearestSq = -1.0f;
     Vector nearestPosition;
     for (std::vector<unsigned int>::const_iterator ship = ships.begin(); ship != ships.end(); ++ship)
     {
@@ -766,15 +770,15 @@ bool CSystemInfo::GetLaneShipDistance(int const* direction, unsigned int const* 
         float const dz = position->z - shipPosition.z;
         double const distanceSq = ((double)dz * dz + (double)dy * dy) +
                                   (double)dx * dx;
-        // The first ship (nearest == -1), or a strictly nearer one.
-        if (nearest == -1.0f || distanceSq < (double)nearest)
+        // The first ship (nearestSq == -1), or a strictly nearer one.
+        if (nearestSq == -1.0f || distanceSq < (double)nearestSq)
         {
-            nearest = (float)distanceSq;
+            nearestSq = (float)distanceSq;
             nearestPosition = shipPosition;
         }
     }
 
-    float const distance = (float)std::sqrt((double)nearest);
+    float const distance = (float)std::sqrt((double)nearestSq);
     *outDistance = distance;
     float const ax = position->x - nearestPosition.x;
     float const ay = position->y - nearestPosition.y;

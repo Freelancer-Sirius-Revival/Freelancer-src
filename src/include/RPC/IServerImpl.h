@@ -35,7 +35,7 @@ class CDAPDamageSpaceObj;
 // IServerImpl's layout, so a forward declaration is enough here.
 class CPacketFactory;
 
-// C4275: IServer / IChatServer are interfaces from Pub.h and are not exported
+// C4275: IServer / IChatServer are interfaces from IServer.h and are not exported
 // themselves -- exactly as in retail, which exports no IServer / IChatServer symbol.
 #pragma warning(push)
 #pragma warning(disable : 4275)
@@ -51,7 +51,7 @@ struct RPCLOCAL_API IServerImpl : public IServer, public IChatServer {
     IServerImpl(const IServerImpl& other);
     IServerImpl& operator=(const IServerImpl& other);
 
-    // --- IServer, slot order (Pub.h) ---
+    // --- IServer, slot order (IServer.h) ---
     void FireWeapon(unsigned int playerID, const FireWeaponInfo& info) override;
     void ActivateEquip(unsigned int playerID, const ActivateEquipInfo& info) override;
     void ActivateCruise(unsigned int playerID, const ActivateCruiseInfo& info) override;
@@ -161,13 +161,13 @@ struct RPCLOCAL_API IServerImpl : public IServer, public IChatServer {
     // The FLPACKET_SERVER_DAMAGEOBJECT receiver as a member. HandlePacket inlines the same
     // logic instead of calling it.
     bool HandleDamageObject(CDAPDamageSpaceObj* packet, IClient* client, unsigned int clientID);
-    // The client-bound packet dispatcher.
+    // Dispatches a client-bound packet and releases it even when the opcode is unknown.
     void HandlePacket(CDAPacket* packet);
 
     CPacketFactory* GetPacketFactory() const { return m_PacketFactory; }
 
 protected:
-    // The packet-type registry. Zeroed by every constructor, filled by Startup, read
+    // The packet-type registry. Zeroed by the default constructor, filled by Startup, read
     // untested by every serializing method and released by Shutdown. The copy constructor
     // and operator= copy the pointer as it is, with no AddRef.
     CPacketFactory* m_PacketFactory;
@@ -190,7 +190,7 @@ extern "C" RPCLOCAL_API IServerImpl g_Server;  // retail: Server
 #endif
 
 // ===========================================================================
-// Factories, undecorated. Pub.h already declares GetServerInterface /
+// Factories, undecorated. IServer.h already declares GetServerInterface /
 // GetChatServerInterface as SERVER_API (Server.dll exports the same two names), which is
 // dllimport inside rpclocal; redeclaring them dllexport here raises C4273 and the
 // dllexport wins -- that is the intent, rpclocal defines its own.

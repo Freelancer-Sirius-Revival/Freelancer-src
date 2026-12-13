@@ -154,24 +154,10 @@ void IVP_Ledge_Sweep_Evaluator::RefineContactTime(IVP_Time *OutTime,
     }
 }
 
-// ============================================================================
-// IVP_Ledge_Sweep_Evaluator::SearchContactTime
-//
-// Conservative advancement from (CurTimeBase, CurTimeOffset) toward
-// (EndTimeBase, EndTimeOffset): while the evaluator's distance is above
-// Threshold, advance by up to twice (distance / relative speed), quantized
-// down onto a 1/200 s grid, filling both caches' transform slots on demand;
-// as soon as the distance drops to or below Threshold, hand the bracket to
-// RefineContactTime.
-//
-// Returns 1 and writes *OutTime when a contact time at or before the end of
-// the interval was found, 0 otherwise.
-//
-// CACHE-SLOT BOUND. The only guard, as in the original, is an exact `== LAST_SLOT`
-// test made AFTER the slot has been indexed. Safe only because a step never
-// exceeds the remaining interval; a caller passing an interval longer than
-// 21/200 s would walk off FrameAtSlot[] into FrameStorage[]. Kept unclamped.
-// ============================================================================
+// Search for a threshold crossing on a 1/200 s grid, then refine the time
+// between the last two samples. Return 1 and write OutTime for a hit within
+// the interval. The caller must keep the search within the 21 cached slots.
+// The last-slot test runs after the lookup.
 // Retail: 0x063694a0
 int IVP_Ledge_Sweep_Evaluator::SearchContactTime(float Threshold,
                                                  float CurTimeBase, float CurTimeOffset,
@@ -315,7 +301,7 @@ int IVP_Ledge_Sweep_Evaluator::SearchContactTime(float Threshold,
             return 1;
         }
 
-        // Exact equality with the last slot -- see CACHE-SLOT BOUND above.
+        // Exact equality with the last slot -- checked after sampling.
         if (Slot == IVP_Sweep_Frame_Cache::LAST_SLOT)
         {
             return 0;
@@ -327,31 +313,10 @@ int IVP_Ledge_Sweep_Evaluator::SearchContactTime(float Threshold,
     }
 }
 
-// ============================================================================
-// IVP_Ledge_Sweep_Evaluator::SearchContactTimeFromContact
-//
-// The entry point most driver passes call. It handles bodies ALREADY within
-// Threshold at the interval start, where SearchContactTime would report an
-// immediate hit at t0.
-//
-// The entry test is the mirror of SearchContactTime's: bodies that start
-// APART are delegated to SearchContactTime; bodies that start TOUCHING run
-// the loop below.
-//
-// The loop walks forward while the separation keeps growing inside Threshold
-// and stops once it stops growing (NewDistance <= the distance at t0),
-// reporting the PREVIOUS grid time. If the separation leaves the Threshold
-// band, the rest of the interval goes to SearchContactTime from the slot
-// reached, re-using the measured distance.
-//
-// Differences from SearchContactTime's stepping:
-//   * the step is measured against InnerThreshold, not Threshold;
-//   * the step is NOT doubled, and an overshoot jumps to the end of the
-//     interval rather than returning 0;
-//   * it divides by MaxRelativeSpeed instead of multiplying by
-//     IMaxRelativeSpeed; the drivers set IMaxRelativeSpeed =
-//     1.0f / MaxRelativeSpeed, so the two agree.
-// ============================================================================
+// If the pair starts inside the threshold, advance against InnerThreshold.
+// Report the previous grid time when separation falls back to the initial
+// distance or below. Once outside the band, resume the ordinary search
+// from the current slot with its measured distance.
 // Retail: 0x06369720
 int IVP_Ledge_Sweep_Evaluator::SearchContactTimeFromContact(float Threshold, float InnerThreshold,
                                                             float CurTimeBase, float CurTimeOffset,
@@ -438,8 +403,8 @@ int IVP_Ledge_Sweep_Evaluator::SearchContactTimeFromContact(float Threshold, flo
         const float WorkTimeBase = (float)(WorkTimeBaseExt);
         const float WorkTimeOffset = (float)(WorkTimeOffsetExt);
 
-        // No `Slot == LAST_SLOT` guard in this function, as in the original;
-        // the bound rests on Advance never exceeding the remaining interval.
+        // This path relies on the caller's interval fitting in the cache. Rounding
+        // up to the next grid slot can carry the sample past the interval end.
         Slot = Slot + StepCount;
 
         IVP_Time SlotTime;
@@ -482,7 +447,7 @@ int IVP_Ledge_Sweep_Evaluator::SearchContactTimeFromContact(float Threshold, flo
                                      CacheA, CacheB, &NewDistance, OutTime);
         }
 
-        // Separation stopped growing: report the PREVIOUS grid time.
+        // Separation is back at or below its initial value, or unordered.
         if (!(NewDistanceExt > Distance)) // <= or unordered
         {
             OutTime->time_base = PrevTimeBase;
@@ -593,10 +558,10 @@ namespace
             IVP_U_Point Position;
             FrameA->vmult4(&PointA, &Position);
 
-            const IVP_U_Point *P34 = &Anchor;
-            const double Px = P34->k[0];
-            const double Py = P34->k[1];
-            const double Pz = P34->k[2];
+            const IVP_U_Point *LocalAnchor = &Anchor;
+            const double Px = LocalAnchor->k[0];
+            const double Py = LocalAnchor->k[1];
+            const double Pz = LocalAnchor->k[2];
             float Tx = (float)(FrameB->rows[0].k[0] * Px);
             float Ty = (float)(FrameB->rows[1].k[0] * Px);
             double Ez = Px * FrameB->rows[2].k[0];
@@ -607,16 +572,16 @@ namespace
             const float AnchorY = (float)((FrameB->rows[1].k[2] * Pz + Ty) + FrameB->vv.k[1]);
             const double AnchorZ = (Ez + FrameB->rows[2].k[2] * Pz) + FrameB->vv.k[2];
 
-            const IVP_U_Point *P24 = &Normal;
-            const float NormalX = (float)(((double)(FrameB->rows[0].k[0]) * P24->k[0] +
-                                                      (double)(FrameB->rows[0].k[2]) * P24->k[2]) +
-                                                     (double)(FrameB->rows[0].k[1]) * P24->k[1]);
-            const float NormalY = (float)(((double)(FrameB->rows[1].k[0]) * P24->k[0] +
-                                                      (double)(FrameB->rows[1].k[2]) * P24->k[2]) +
-                                                     (double)(FrameB->rows[1].k[1]) * P24->k[1]);
-            const float NormalZ = (float)(((double)(FrameB->rows[2].k[1]) * P24->k[1] +
-                                                      (double)(FrameB->rows[2].k[0]) * P24->k[0]) +
-                                                     (double)(FrameB->rows[2].k[2]) * P24->k[2]);
+            const IVP_U_Point *LocalNormal = &Normal;
+            const float NormalX = (float)(((double)(FrameB->rows[0].k[0]) * LocalNormal->k[0] +
+                                                      (double)(FrameB->rows[0].k[2]) * LocalNormal->k[2]) +
+                                                     (double)(FrameB->rows[0].k[1]) * LocalNormal->k[1]);
+            const float NormalY = (float)(((double)(FrameB->rows[1].k[0]) * LocalNormal->k[0] +
+                                                      (double)(FrameB->rows[1].k[2]) * LocalNormal->k[2]) +
+                                                     (double)(FrameB->rows[1].k[1]) * LocalNormal->k[1]);
+            const float NormalZ = (float)(((double)(FrameB->rows[2].k[1]) * LocalNormal->k[1] +
+                                                      (double)(FrameB->rows[2].k[0]) * LocalNormal->k[0]) +
+                                                     (double)(FrameB->rows[2].k[2]) * LocalNormal->k[2]);
 
             const float DeltaX = Position.k[0] - AnchorX;
             const float DeltaY = Position.k[1] - AnchorY;
@@ -705,7 +670,7 @@ namespace
     };
 
     // Evaluator 2, the parallel-edge guard (the squared cross-product
-    // length whose reciprocal square root evaluator 1 divides by).
+    // length whose reciprocal square root scales the signed distance).
     //   DirectionA  copied from evaluator 1's DirectionA
     //   DirectionB  copied from evaluator 1's DirectionB
     // A separate class from IVP_Sweep_EdgeNormal_Evaluator in the original,
@@ -717,7 +682,7 @@ namespace
         IVP_U_Point DirectionB;
 
         // |cross(FrameA->vmult(DirectionA), FrameB->vmult(DirectionB))|^2, the
-        // parallel-edge guard for evaluator 1 (the quantity it divides by).
+        // squared length of the axis evaluator 1 normalizes.
         // Rotation-only transforms; result unrounded.
         // Retail: 0x0635e160
         double Evaluate(const IVP_U_Matrix *FrameA, const IVP_U_Matrix *FrameB) const override
@@ -1236,26 +1201,9 @@ void IVP_Sweep_Estimator_Context::EstimateLedgeVertexVsLedgeFaceContact(
     }
 }
 
-// ============================================================================
-// IVP_Sweep_Estimator_Context::EstimateLedgeEdgeVsLedgeEdgeContact
-// Sole caller: IVP_SweepEstimate_LedgeVsLedge.
-//
-// The EDGE-versus-EDGE arm: one edge of A against one edge of B, in order
-//   1. skew-line edge-edge separation (IVP_Sweep_EdgeEdge_Evaluator), event
-//      code 0x40;
-//   2. parallel-edge guard (IVP_Sweep_EdgeParallel_Evaluator), measuring
-//      |dirA x dirB|^2 -- the quantity test 1 divides by -- event code 0x41;
-//   3. four edge-direction-into-face tests (IVP_Sweep_EdgeFace_Evaluator)
-//      over {edge, opposite} on each side, event code 0x42.
-//
-// Unlike the vertex drivers, this one never reads CombinedRadius or
-// SeparationGap: the outer threshold is the RAW ramp entry, the inner the RAW
-// tolerance base, and every solver call passes a NULL known distance. Its
-// only matrix transform is IVP_U_Matrix3::vmult.
-//
-// The out-time is again the interval end (see
-// EstimateLedgeVertexVsLedgeFaceContact): all six solver calls narrow it.
-// ============================================================================
+// Keep the earliest event across six tests for contact, near-parallel edges
+// and changes to either adjacent face on each side. Use the raw tolerances
+// without adding the combined radius.
 // Retail: 0x0635e1d0
 void IVP_Sweep_Estimator_Context::EstimateLedgeEdgeVsLedgeEdgeContact(
     const IVP_Compact_Edge *FeatureEdgeA, const IVP_Compact_Edge *FeatureEdgeB,
@@ -1407,8 +1355,7 @@ void IVP_Sweep_Estimator_Context::EstimateLedgeEdgeVsLedgeEdgeContact(
     {
         const IVP_U_Point *const Direction = FanDirection[FanIndex];
 
-        // The negation is a multiply by -1.0f rather than a sign flip; they
-        // differ on negative zero.
+        // The two adjacent faces use opposite directions.
         if (UseRawDirection[FanIndex] != 0)
         {
             EdgeFace.Direction.set(Direction->k[0], Direction->k[1], Direction->k[2]);
@@ -2486,9 +2433,7 @@ void IVP_SweepEstimate_Unreachable(IVP_Sweep_Estimator_Context * /*Ctx*/)
     SweepEstimatorUnreachable();
 }
 
-// ============================================================================
-// IVP_InitSweepEstimatorTable
-// ============================================================================
+// Install handlers for the eight supported feature pairs. All others trap.
 // Retail: 0x06360090
 void IVP_InitSweepEstimatorTable()
 {
@@ -2498,7 +2443,7 @@ void IVP_InitSweepEstimatorTable()
         G_SweepEstimatorTable[Index] = &IVP_SweepEstimate_Unreachable;
     }
 
-    // The original's store order. Eight of these eleven store the trap
+    // The original's store order. Eight of these sixteen store the trap
     // again; kept to show that the whole table is written explicitly.
     G_SweepEstimatorTable[3]  = &IVP_SweepEstimate_Unreachable;
     G_SweepEstimatorTable[4]  = &IVP_SweepEstimate_Unreachable;

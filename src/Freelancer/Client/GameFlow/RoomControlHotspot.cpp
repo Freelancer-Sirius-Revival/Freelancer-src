@@ -131,6 +131,7 @@ CExitDoorButton::~CExitDoorButton()
     // Nothing of its own.
 }
 
+// Start the destination audio during the fade to black.
 // Retail: 0x0044d330
 void CExitDoorButton::Activate()
 {
@@ -144,6 +145,7 @@ void CExitDoorButton::Activate()
     ApplyClientLocationAudio(GetLocation());
 }
 
+// Reaching black restores the cursor. The next update queues the move or starts launch.
 // Retail: 0x0044d380
 void CExitDoorButton::Update(float delta)
 {
@@ -199,6 +201,7 @@ CNewsVendorButton::~CNewsVendorButton()
     }
 }
 
+// Close the old news window and its service tab before creating a fresh window.
 // Retail: 0x0044d4e0
 void CNewsVendorButton::Activate()
 {

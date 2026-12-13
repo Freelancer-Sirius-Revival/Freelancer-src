@@ -151,7 +151,7 @@ namespace
     // The colour the first two arrows build: from g_NNPaletteRed's bytes 0, 2, 1 and the alpha.
     // Bytes 1 and 2 are rounded to float before the x255; byte 0's /255*255 round trip stays in
     // double (it lands one below for 24 byte values).
-    void InlineColour(float alpha, unsigned char* outColour)
+    void VerticalArrowColour(float alpha, unsigned char* outColour)
     {
         unsigned long const palette = g_NNPaletteRed;
         int const byte0 = (int)(palette & 0xff);
@@ -189,7 +189,7 @@ namespace
 
     // The colour the last two arrows build through ColourFromFloats(): the same bytes 0, 2, 1,
     // each rounded to a float first.
-    void CalledColour(float alpha, unsigned char* outColour)
+    void HorizontalArrowColour(float alpha, unsigned char* outColour)
     {
         unsigned long const palette = g_NNPaletteRed;
         int const byte0 = (int)(palette & 0xff);
@@ -265,7 +265,7 @@ HUDDamageIndicatorPart::~HUDDamageIndicatorPart()
 // ============================================================================================
 
 // Retail: 0x004d62d0
-CHUD_DamageIndicator::CHUD_DamageIndicator(INIReader& /*Reader*/)
+CHUD_DamageIndicator::CHUD_DamageIndicator(INIReader& /*reader*/)
     : m_PartDeg180(DAMAGE_BOTTOM_MESH, 180.0f)
     , m_PartDeg0(DAMAGE_BOTTOM_MESH, 0.0f)
     , m_PartDegMinus90(DAMAGE_BOTTOM_MESH, -90.0f)
@@ -317,6 +317,7 @@ void CHUD_DamageIndicator::Update()
     CWin3D::Update();
 }
 
+// Continue fading the arrows while the indicator is inactive.
 // Retail: 0x004d6be0
 void CHUD_DamageIndicator::UpdateInactive()
 {
@@ -332,6 +333,7 @@ void CHUD_DamageIndicator::UpdateInactive()
     CWin3D::UpdateInactive();
 }
 
+// The vertical and horizontal arrows round the first colour component differently.
 // Retail: 0x004d65f0
 void CHUD_DamageIndicator::Draw()
 {
@@ -352,28 +354,29 @@ void CHUD_DamageIndicator::Draw()
     float alpha = 0.0f;
     if (FlashAlpha(m_PartDeg0.Flash, &alpha))
     {
-        InlineColour(alpha, colour);
+        VerticalArrowColour(alpha, colour);
         DrawPart(m_PartDeg0, colour);
     }
     if (FlashAlpha(m_PartDeg180.Flash, &alpha))
     {
-        InlineColour(alpha, colour);
+        VerticalArrowColour(alpha, colour);
         DrawPart(m_PartDeg180, colour);
     }
     if (FlashAlpha(m_PartDegMinus90.Flash, &alpha))
     {
-        CalledColour(alpha, colour);
+        HorizontalArrowColour(alpha, colour);
         DrawPart(m_PartDegMinus90, colour);
     }
     if (!FlashAlpha(m_PartDeg90.Flash, &alpha))
         return;
 
-    // The quad is zeroed before CalledColour() fills it.
+    // The quad is zeroed before HorizontalArrowColour() fills it.
     memset(colour, 0, sizeof(colour));
-    CalledColour(alpha, colour);
+    HorizontalArrowColour(alpha, colour);
     DrawPart(m_PartDeg90, colour);
 }
 
+// Choose a single quadrant relative to the ship origin, regardless of depth.
 // Retail: 0x004d6d40
 void CHUD_DamageIndicator::FlashFromPosition(Vector const* worldPos)
 {
@@ -417,26 +420,29 @@ void CHUD_DamageIndicator::FlashFromPosition(Vector const* worldPos)
     }
 }
 
+// Trace back along the incoming direction to estimate the hit source.
 // Retail: 0x004d6cd0
 void CHUD_DamageIndicator::FlashAlongRay(Vector const* origin, Vector const* direction)
 {
     // Each direction component x -1000.0f, plus origin's. The z product is rounded to a float
     // local before its add; x and y stay unrounded.
-    float const k = -1000.0f;
-    float const zScaled = (float)((double)direction->z * k);
+    float const BACKTRACK = -1000.0f;
+    float const zScaled = (float)((double)direction->z * BACKTRACK);
     Vector point;
-    point.x = (float)((double)direction->x * k + origin->x);
-    point.y = (float)((double)direction->y * k + origin->y);
+    point.x = (float)((double)direction->x * BACKTRACK + origin->x);
+    point.y = (float)((double)direction->y * BACKTRACK + origin->y);
     point.z = (float)((double)zScaled + origin->z);
     FlashTowards(&point);
 }
 
 // Retail: 0x004d6f00
-void CHUD_DamageIndicator::FlashTowardsPoint(Vector const* point, float /*Unused*/)
+void CHUD_DamageIndicator::FlashTowardsPoint(Vector const* point, float /*unused*/)
 {
     FlashTowards(point);
 }
 
+// Measure from the shifted physical centre. A dominant positive Z flashes all four
+// arrows before the quadrant flash. A dominant negative Z gives no flash.
 // Retail: 0x004d6f10
 void CHUD_DamageIndicator::FlashTowards(Vector const* point)
 {

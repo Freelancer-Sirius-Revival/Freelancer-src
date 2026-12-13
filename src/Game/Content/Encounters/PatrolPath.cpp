@@ -74,6 +74,7 @@ namespace
     }
 } // namespace
 
+// Join adjacent zone ends at their midpoint and index the resulting segments by zone.
 // Retail: 0x06f37110
 PatrolPath::PatrolPath(ZonePathLabel* const* first, ZonePathLabel* const* last,
                          CSystemInfo* inSystem)
@@ -212,6 +213,7 @@ PatrolPath::PatrolPath(ZonePathLabel* const* first, ZonePathLabel* const* last,
     }
 }
 
+// A dockable object can serve several points, including both ends of a loop.
 // Retail: 0x06f378c0
 bool PatrolPath::RegisterObject(unsigned int objectID, Vector const* position)
 {
@@ -248,6 +250,7 @@ bool PatrolPath::RegisterObject(unsigned int objectID, Vector const* position)
     return registered;
 }
 
+// The inclusive range wraps when first exceeds last. Copy all indices of each matching object.
 // Retail: 0x06f37aa0
 void PatrolPath::FindObjectsInRange(std::vector<PatrolPathObject>* out, int first, int last,
                                      unsigned int typeMask)

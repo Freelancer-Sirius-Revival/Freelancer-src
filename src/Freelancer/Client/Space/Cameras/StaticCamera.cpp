@@ -25,6 +25,7 @@ void StaticCameraConstruct(CStaticCamera* cam)
     cam->Construct();
 }
 
+// Start the letterbox before requesting cinematic invincibility.
 // Retail: 0x0051e920
 bool CStaticCamera::Activate(int const* viewRect4)
 {
@@ -48,6 +49,7 @@ void CStaticCamera::Deactivate()
     SetLetterboxTarget(0.0f, LETTERBOX_SPEED);
 }
 
+// Cancel returns the view to the player but leaves the command available for further routing.
 // Retail: 0x0051e9d0
 int CStaticCamera::HandleCommand(SpaceCommand* command)
 {

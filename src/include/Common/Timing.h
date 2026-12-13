@@ -39,8 +39,10 @@ namespace Timing
         void Init();  // retail: init
         void Start();  // retail: start
         void Stop();  // retail: stop
+        // Uses the last stop as the next start. Does nothing while running.
         void swap();
         double CalcDt();  // retail: calc_dt
+        // Measures elapsed seconds and starts the next interval at the stop time.
         double ReadDt();  // retail: read_dt
 
     private:

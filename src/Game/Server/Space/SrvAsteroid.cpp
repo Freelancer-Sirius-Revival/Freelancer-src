@@ -247,7 +247,7 @@ void SrvAsteroidSystem::Load(const char* path) {
                     fileLen = 0;
                     fileName[0] = '\0';
                 } else {
-                    fileLen = SrvAsteroid_CopyBounded(fileName, 0x100, value);
+                    fileLen = SrvAsteroid_CopyBounded(fileName, sizeof(fileName), value);
                 }
             } else if (reader.IsValue("zone")) {
                 char const* value = reader.GetValueString();
@@ -255,7 +255,7 @@ void SrvAsteroidSystem::Load(const char* path) {
                     zoneLen = 0;
                     zoneName[0] = '\0';
                 } else {
-                    zoneLen = SrvAsteroid_CopyBounded(zoneName, 0x40, value);
+                    zoneLen = SrvAsteroid_CopyBounded(zoneName, sizeof(zoneName), value);
                 }
             }
         }
@@ -315,7 +315,7 @@ void SrvAsteroidSystem::SetCmnSystem(CmnAsteroid::AsteroidSystem* sys) {
     m_SystemID = m_CmnSystem->GetSysID();
 }
 
-// No null check on m_CmnSystem.
+// Appends a server entry for every field. Each entry holds its own field reference.
 // Retail: 0x06d03db0
 void SrvAsteroidSystem::MapAsteroidFields() {
     CmnAsteroid::AsteroidField* field = m_CmnSystem->FindFirst();

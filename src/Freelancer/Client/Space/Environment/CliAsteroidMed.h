@@ -50,7 +50,7 @@ unsigned short* CliAsteroidSlot1BcBody(unsigned short* out);
 // CCliMedAsteroidGameobj objects of its live asteroids.
 struct CliAsteroidCube
 {
-    // CubeID = 0, CubeSize = 0xfa; Cube, Orient and Pos are left uninitialised.
+    // CubeID = 0, CubeSize = 250; Cube, Orient and Pos are left uninitialised.
     CliAsteroidCube();
     // Memberwise.
     CliAsteroidCube(CliAsteroidCube const& other) = default;

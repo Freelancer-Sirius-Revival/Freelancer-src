@@ -56,7 +56,7 @@ void CFollowBehavior::OnDisengage()
     m_SysMgr->FormationLeaders.SetFollowLeader(nullptr);
 }
 
-// The argument is unread.
+// Beyond the engage range, select Follow outright instead of weighting it.
 // Retail: 0x062ccb70
 int CFollowBehavior::OnEvaluateReadiness(float value)
 {
@@ -174,6 +174,7 @@ void CFollowBehavior::UpdateInterceptEngageState()
                                             m_FollowDistance);
 }
 
+// Match the leader at a distance or aim ahead of a fixed or generated follow point.
 // Retail: 0x062ccd30
 void CFollowBehavior::UpdateFollowerSteering()
 {
@@ -186,13 +187,13 @@ void CFollowBehavior::UpdateFollowerSteering()
 
     // Only the 3x3 of the leader's transform is copied (nine dwords).
     Matrix leaderBasis = Behavior_GetTransform(WatchedObject(m_LeadWatcher))->rotation;
-    float speed = m_FollowDistance;
+    float const followDistance = m_FollowDistance;
 
     Vector leaderPos;
     GetIfacePositionOrZero(&leaderPos, WatchedObject(m_LeadWatcher));
 
-    Transform probe;
-    TransformSetIdentity(probe);
+    Transform followTransform;
+    TransformSetIdentity(followTransform);
 
     // Per component: the offset counts as present unless every square
     // compares <= 0, so unordered counts as present. The squares stay double on the x87 stack;
@@ -203,31 +204,25 @@ void CFollowBehavior::UpdateFollowerSteering()
     bool const hasOffset = !(offX * offX <= 0.0) || !(offY * offY <= 0.0) || !(offZ * offZ <= 0.0);
 
     Vector targetPoint;
-    bool watchBlock = false;
 
     // Only with a zero offset does the leader get to generate one.
     bool const generated =
         !hasOffset &&
-        WatchedObject(m_LeadWatcher)
-            ->GenerateFollowOffset(m_OwnerContext, probe);
+        WatchedObject(m_LeadWatcher)->GenerateFollowOffset(m_OwnerContext, followTransform);
 
     if (generated)
     {
-        targetPoint = probe.translation;
-        leaderBasis = probe.rotation;
-        speed = 50.0f;
-        watchBlock = false;
+        targetPoint = followTransform.translation;
+        leaderBasis = followTransform.rotation;
+        // The original also writes 50 to a local distance that this path never reads.
     }
     else
     {
-        // The original has two copies of this block (zero offset, offset present) that
-        // differ only in the block flag.
         Vector rotated;
         Acquire3DMathEngine()->TransformMatrix(rotated, leaderBasis, m_FollowOffset);
         targetPoint.x = rotated.x + leaderPos.x;
         targetPoint.y = rotated.y + leaderPos.y;
         targetPoint.z = rotated.z + leaderPos.z;
-        watchBlock = !hasOffset;
     }
 
     // Cleared only by the weight clamp below.
@@ -236,9 +231,9 @@ void CFollowBehavior::UpdateFollowerSteering()
     // The original runs the engage toggle at the head of both blocks.
     UpdateInterceptEngageState();
 
-    if (watchBlock)
+    if (!generated && !hasOffset)
     {
-        m_MatchThrottle.SetWatchAndDistance(WatchedObject(m_LeadWatcher), speed);
+        m_MatchThrottle.SetWatchAndDistance(WatchedObject(m_LeadWatcher), followDistance);
         m_Face.SetWatchObject(WatchedObject(m_LeadWatcher));
     }
     else
@@ -255,7 +250,7 @@ void CFollowBehavior::UpdateFollowerSteering()
         else
         {
             // The unrounded magnitude is compared with 1.0f.
-            double const leaderSpeed = GetIfaceVectorMagnitude(WatchedObject(m_LeadWatcher));
+            double const leaderSpeed = GetIfaceSpeed(WatchedObject(m_LeadWatcher));
             float weight = (float)leaderSpeed;
             if (leaderSpeed < 1.0)
             {
@@ -281,19 +276,18 @@ void CFollowBehavior::UpdateFollowerSteering()
             double const PX = projectedOut->x;
             double const PY = projectedOut->y;
             double const PZ = projectedOut->z;
-            speed = (float)std::sqrt((PX * PX + PY * PY) + PZ * PZ);
-            if (speed < 0.0f)
-                speed = 0.0f;
+            float projectedDistance = (float)std::sqrt((PX * PX + PY * PY) + PZ * PZ);
+            if (projectedDistance < 0.0f)
+                projectedDistance = 0.0f;
 
             m_SysMgr->SelfTarget.RefreshPos();
 
-            // scalar stays unrounded. The x and y products are stored to float before
-            // targetPoint is added; the z product stays on the x87 stack and is added unrounded.
-            double const scalar =
-                ((double)weight * m_LeadClearanceScale + m_SysMgr->SelfTarget.CachedRadius) + speed;
-            float const productX = (float)(-(double)forward.x * scalar);
-            float const productY = (float)(-(double)forward.y * scalar);
-            double const productZ = -(double)forward.z * scalar;
+            // Only x and y round to float before adding the target point.
+            double const lookAhead =
+                ((double)weight * m_LeadClearanceScale + m_SysMgr->SelfTarget.CachedRadius) + projectedDistance;
+            float const productX = (float)(-(double)forward.x * lookAhead);
+            float const productY = (float)(-(double)forward.y * lookAhead);
+            double const productZ = -(double)forward.z * lookAhead;
             Vector const aim{ productX + targetPoint.x,
                               productY + targetPoint.y,
                               (float)(productZ + targetPoint.z) };

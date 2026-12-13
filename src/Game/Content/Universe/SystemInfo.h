@@ -205,7 +205,7 @@ public:
     // dock target: new CContentNpcShip, *outShip = it (when outShip is set), appended to
     // m_SpaceObjs, controller 0 gets NPC_SHIP_CREATED with the ship; returns 0. With one
     // (dockTarget & ID_VALUE_MASK): the result of the dock launch queue (QueueDockLaunch,
-    // DockLaunchQueue.h).
+    // DockQueues.h).
     int CreateNpcShip(CContentNpcShipParams const* params, unsigned int dockTarget,
                       CContentNpcShip** outShip);
     // CreateNpcShip for every block of paramsList; each created ship goes to outShips (when
@@ -231,8 +231,7 @@ public:
     // and removed (RemoveMissionObject).
     void DestroyFlaggedObjectsAwayFromPlayers(float unused);
     // Caller SpaceSupport with the tick: runs down the remaining life of the NPC ships of
-    // m_SpaceObjs and destroys the expired ones (whole formations at once) that no player
-    // targets.
+    // m_SpaceObjs. Formations expire together. In single player a player's target is spared.
     void UpdateNpcShipLives(float deltaTime);
 
     // *out = a copy of (*m_EncounterParameters)[id], true; false (out untouched) for an id
@@ -281,7 +280,7 @@ public:
     // positive go to out->Candidates with that weight.
     void CollectRingCandidates(TradeLaneRing const* ring, Vector const* position,
                                unsigned int const* affiliation, TradeLaneRingCandidates* out);
-    // Caller SpacePop msg 0x16: a player ship (playerShip) entered *lane at ring entryIndex
+    // Caller SpacePop TRADELANE_ENTER: a player ship (playerShip) entered *lane at ring entryIndex
     // travelling *direction (1 / -1). Unless the player's flags hold
     // PLAYER_FLAG_MISSION_DEST_SYSTEM, at most every 180 s and with the lane's MaxWeight as
     // chance, a ring ahead (beyond the next one) with no player ship within 5000 is drawn by
@@ -291,12 +290,12 @@ public:
     // may be on the lane.
     void SpawnTradeLaneAttack(CContentPlayerShip* playerShip, int const* direction,
                               int entryIndex, TradeLane** lane);
-    // Caller GameSupport msg 0x16: *shipID joins the ForwardShips (*direction == 1) or
+    // Caller GameSupport TRADELANE_ENTER: *shipID joins the ForwardShips (*direction == 1) or
     // BackwardShips of the lane of ring *ringID. The original reads the map's head node for
     // an unknown ring.
     void AddTradeLaneShip(unsigned int const* ringID, int const* direction,
                           unsigned int const* shipID);
-    // Callers GameSupport msg 0x17, SpaceSupport: *shipID leaves the lane of ring *ringID
+    // Callers GameSupport TRADELANE_EXIT, SpaceSupport: *shipID leaves the lane of ring *ringID
     // (every lane when *ringID is 0): the first match in ForwardShips
     // (LastForwardLeaveTime = now), and -- until some lane matched -- in BackwardShips
     // (LastBackwardLeaveTime = now).
@@ -333,13 +332,12 @@ public:
                                 Vector const* position, float range,
                                 unsigned int const* typeMask);
     // As PickDockTarget over the objects of path's points first..last
-    // (PatrolPath::FindObjectsInRange with *typeMask), each farther than minDistance
-    // (compared with the squared distance) from *excludeID's position, without the
-    // docking-target test; 0 when there is none.
+    // (PatrolPath::FindObjectsInRange with *typeMask). The squared distance from *excludeID
+    // must reach minDistanceSq. Skip the docking-target test. Return 0 if no object qualifies.
     unsigned int PickPathDockTarget(std::vector<unsigned int> const* classIDs,
                                     int const* shipRep, unsigned int const* group,
                                     unsigned int const* excludeID, PatrolPath* path,
-                                    int first, int last, float minDistance,
+                                    int first, int last, float minDistanceSq,
                                     unsigned int const* typeMask);
     // 0 when either ring id is 0; else 1 when *secondRing is the ring right after *firstRing
     // on *firstRing's lane, -1 otherwise. An unknown ring dereferences a null lane, as in the

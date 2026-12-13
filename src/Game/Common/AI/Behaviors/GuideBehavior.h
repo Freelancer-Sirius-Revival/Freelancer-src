@@ -112,11 +112,8 @@ private:
     // The eight guide-event call sites in Update() differ only in the event code. The own ship
     // is asked for its id first, then the escorted object, then the manager is called; the
     // order matters because both are virtual calls on live game objects.
-    void FireGuideEvent(IObjRW* watched, AITarget* navElem, int eventCode, float clearance);
+    void FireGuideEvent(IObjRW* watched, AITarget* self, int eventCode, float clearance);
 
-public:
-
-private:
     BaseWatcher m_EscortWatcher;       // Zeroed by ctor; cleared by dtor. The escorted object.
     // Ctor 0. OnApplyDirective copies CDirectiveGuideOp::GuideRange; OnEvaluateReadiness
     // passes it to IsWithinInterceptRangeOfIface as the range.
@@ -171,8 +168,8 @@ private:
     float m_ProgressHighThreshold;
     // Ctor pi/8; OnApplyDirective: CDirectiveGuideOp::CourseAngleThreshold.
     float m_CourseAngleThreshold;
-    // The "escort is following me" latch that picks which delegate drives; seeded from
-    // m_StartFollowing by OnEngage.
+    // OnEngage copies m_StartFollowing. When set, the guide follows the escort
+    // through m_FollowDelegate. Otherwise the guide flies toward the destination.
     unsigned char m_EscortFollowing;
 };
 

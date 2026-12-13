@@ -197,9 +197,9 @@ namespace
     // Retail: 0x0632bd10
     unsigned int RdlxHexNibble(wchar_t ch)
     {
-        if (iswdigit(ch)) return (unsigned int)ch - 0x30;
-        if (ch > 0x40 && ch < 0x47) return (unsigned int)ch - 0x37; // 'A'-'F'
-        if (ch > 0x60 && ch < 0x67) return (unsigned int)ch - 0x57; // 'a'-'f'
+        if (iswdigit(ch)) return (unsigned int)ch - L'0';
+        if (ch >= L'A' && ch <= L'F') return (unsigned int)ch - L'A' + 10;
+        if (ch >= L'a' && ch <= L'f') return (unsigned int)ch - L'a' + 10;
         return 0;
     }
 
@@ -490,6 +490,7 @@ namespace
         RdlxAppendNode(*rdl, temp);
     }
 
+    // Appends nodes as tags arrive. PUSH and POP take effect only when the list runs.
     // Retail: 0x0632b020
     void __cdecl ParseRdlxTag(RdlxParseContext& ctx, wchar_t const* tagName, unsigned int tagNameLen,
                               ISAXAttributesRdlx* attributes)
@@ -576,6 +577,7 @@ namespace
         }
     }
 
+    // Collects successive SAX text runs in the last node while TEXT is open.
     // Retail: 0x0632be60
     void __cdecl ParseRdlxCharacters(RdlxParseContext& ctx, wchar_t const* text, unsigned int len)
     {
@@ -734,6 +736,7 @@ bool CXMLReader::ExtractTextFromBuffer(wchar_t* /*Dest*/, unsigned int /*MaxSize
     return false;
 }
 
+// Passes the original bytes to SAX in a BSTR. A parse error leaves earlier nodes in the list.
 // Retail: 0x0632ac30
 bool CXMLReader::ReadBuffer(RenderDisplayList& rdl, const char* buffer, unsigned int size)
 {

@@ -58,8 +58,8 @@ namespace
         return (int)reinterpret_cast<intptr_t>(pointer);
     }
 
-    // The position reached from the first node after steps steps around the circular list, where
-    // the head sentinel sits after the last item and before the first. Position size is the head.
+    // Count steps from the first node around the circular list. The
+    // head sentinel sits after the last item and before the first. Position size is the head.
     size_t CircularListPosition(size_t size, int steps)
     {
         if (steps <= 0)
@@ -84,6 +84,7 @@ void FormatTradeWidgetName(char const* base)
     ++g_TradeWidgetNameCounter;
 }
 
+// Rows prefer the icon, cards the shop model. A missing archetype and good leave both IDs alone.
 // Retail: 0x004be6c0
 void GetTradeItemVisuals(EquipDesc const* item, CacheString* outMesh, CacheString* outMaterial,
                          int* outIDsName, int* outIDsInfo, bool shopArchetype)
@@ -291,14 +292,19 @@ void CTradeEquipListLine::Show()
 // Retail: 0x004bee70
 void CTradeEquipListLine::SetHighlight(unsigned char on)
 {
-    unsigned char const bit2 = (unsigned char)(on << 2);
-    unsigned char const bit3 = (unsigned char)(on << 3);
-    IconFrame->SetButtonOptionBits(MergeBits(IconFrame->GetButtonOptionBits(), bit2, 0x04));
-    IconFrame->SetButtonOptionBits(MergeBits(IconFrame->GetButtonOptionBits(), bit3, 0x08));
-    InfoFrame->SetButtonOptionBits(MergeBits(InfoFrame->GetButtonOptionBits(), bit2, 0x04));
-    InfoFrame->SetButtonOptionBits(MergeBits(InfoFrame->GetButtonOptionBits(), bit3, 0x08));
+    unsigned char const lightWhilePressed = (unsigned char)(on << 2);
+    unsigned char const pulseWhenHovered = (unsigned char)(on << 3);
+    IconFrame->SetButtonOptionBits(
+        MergeBits(IconFrame->GetButtonOptionBits(), lightWhilePressed, BUTTON_LIGHT_WHILE_PRESSED));
+    IconFrame->SetButtonOptionBits(
+        MergeBits(IconFrame->GetButtonOptionBits(), pulseWhenHovered, BUTTON_PULSE_WHEN_HOVERED));
+    InfoFrame->SetButtonOptionBits(
+        MergeBits(InfoFrame->GetButtonOptionBits(), lightWhilePressed, BUTTON_LIGHT_WHILE_PRESSED));
+    InfoFrame->SetButtonOptionBits(
+        MergeBits(InfoFrame->GetButtonOptionBits(), pulseWhenHovered, BUTTON_PULSE_WHEN_HOVERED));
 }
 
+// Borrow the list entry and use its Cached byte to select both frames. Archetype zero means credits.
 // Retail: 0x004bef00
 void CTradeEquipListLine::SetItem(EquipDesc* newItem)
 {
@@ -339,9 +345,9 @@ void CTradeEquipListLine::SetItem(EquipDesc* newItem)
     // frame (BUTTON_HOVERED) lifts it to 1. The name text keeps its layer.
     Item = newItem;
     unsigned char const selection = newItem->Cached;
-    unsigned char const bit6 = (unsigned char)(selection << 6);
-    IconFrame->SetButtonBits(MergeBits(IconFrame->GetButtonBits(), bit6, 0x40));
-    InfoFrame->SetButtonBits(MergeBits(InfoFrame->GetButtonBits(), bit6, 0x40));
+    unsigned char const selectedBit = (unsigned char)(selection << 6);
+    IconFrame->SetButtonBits(MergeBits(IconFrame->GetButtonBits(), selectedBit, BUTTON_SELECTED));
+    InfoFrame->SetButtonBits(MergeBits(InfoFrame->GetButtonBits(), selectedBit, BUTTON_SELECTED));
 
     unsigned layer;
     if (selection != 0)
@@ -444,6 +450,7 @@ CTradeEquipList::~CTradeEquipList()
     Lines.clear();
 }
 
+// Setting credits to zero removes all entries with that ID. Return the new amount.
 // Retail: 0x004bf620
 int CTradeEquipList::SetMoney(int count)
 {
@@ -512,6 +519,7 @@ void CTradeEquipList::Rebuild()
     ScrollBar->SetProperty(SCROLL_PROP_SET_RANGE, 0, (uintptr_t)range);
 }
 
+// A negative index updates the whole page. An open card leaves only icons, frames and health bars.
 // Retail: 0x004bf850
 void CTradeEquipList::Refresh(int index)
 {

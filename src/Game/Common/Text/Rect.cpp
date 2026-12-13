@@ -38,6 +38,7 @@ void Rect::Init(int inLeft, int inTop, int inWidth, int inHeight)
     RectHeight = inHeight;
 }
 
+// Both pairs of edges are inclusive.
 void Rect::InitFromLtrb(int inLeft, int inTop, int inRight, int inBottom)
 {
     Left = inLeft;
@@ -61,22 +62,16 @@ int Rect::Area() const
     return RectWidth * RectHeight;
 }
 
+// Either zero dimension makes the rectangle null. Negative dimensions still count.
 bool Rect::Null() const
 {
-    if (RectWidth != 0 && RectHeight != 0)
-    {
-        return false;
-    }
-    return true;
+    return RectWidth == 0 || RectHeight == 0;
 }
 
+// Requires both dimensions to be positive, so a rectangle can fail both tests.
 bool Rect::Nonnull() const
 {
-    if (RectWidth > 0 && RectHeight > 0)
-    {
-        return true;
-    }
-    return false;
+    return RectWidth > 0 && RectHeight > 0;
 }
 
 int Rect::Leftmost() const
@@ -99,11 +94,11 @@ int Rect::Height() const
     return RectHeight;
 }
 
+// Truncating signed division of (2 * Left + RectWidth - 1); Left + RectWidth / 2 differs by
+// 1 for even sizes.
 // Retail: 0x0631e2a0
 void Rect::GetCenter(int* outX, int* outY) const
 {
-    // Truncating signed division of (2 * Left + RectWidth - 1); Left + RectWidth / 2 differs by
-    // 1 for even sizes.
     if (outX)
     {
         *outX = (2 * Left + RectWidth - 1) / 2;
@@ -117,28 +112,24 @@ void Rect::GetCenter(int* outX, int* outY) const
 // Retail: 0x0631e2e0
 bool Rect::PointIsInside(int x, int y) const
 {
-    if (x >= Left && x < Left + RectWidth && y >= Top && y < Top + RectHeight)
-    {
-        return true;
-    }
-    return false;
+    return x >= Left && x < Left + RectWidth && y >= Top && y < Top + RectHeight;
 }
 
+// Two null rects compare equal regardless of their other fields.
 // Retail: 0x0631e320
 bool operator==(Rect const& a, Rect const& b)
 {
-    // Two null rects compare equal regardless of their other fields.
     bool const fieldsEqual = (a.Left == b.Left) && (a.Top == b.Top) &&
                               (a.RectWidth == b.RectWidth) && (a.RectHeight == b.RectHeight);
     bool const bothNull = a.Null() && b.Null();
     return fieldsEqual || bothNull;
 }
 
+// Not !(a == b): the "non-empty" test here is > 0 where operator== uses != 0, which differs
+// for a negative RectWidth or RectHeight.
 // Retail: 0x0631e390
 bool operator!=(Rect const& a, Rect const& b)
 {
-    // Not !(a == b): the "non-empty" test here is > 0 where operator== uses != 0, which differs
-    // for a negative RectWidth or RectHeight.
     bool const fieldsDiffer = (a.Left != b.Left) || (a.Top != b.Top) ||
                                (a.RectWidth != b.RectWidth) || (a.RectHeight != b.RectHeight);
     bool const aNonEmpty = (a.RectWidth > 0) && (a.RectHeight > 0);
@@ -146,10 +137,10 @@ bool operator!=(Rect const& a, Rect const& b)
     return fieldsDiffer && (aNonEmpty || bNonEmpty);
 }
 
+// Right/Bottom are inclusive.
 // Retail: 0x0631e5f0
 ViewRect __cdecl RectToViewRect(Rect const& in)
 {
-    // Right/Bottom are inclusive.
     ViewRect out;
     out.Left = in.Left;
     out.Top = in.Top;
@@ -170,10 +161,10 @@ Rect __cdecl ViewRectToRect(ViewRect const& in)
     return out;
 }
 
+// -2, where RectToViewRect uses -1.
 // Retail: 0x0631e580
 tagRECT __cdecl RectToRECT(Rect const& in)
 {
-    // -2, where RectToViewRect uses -1.
     tagRECT out;
     out.left = in.Left;
     out.top = in.Top;
@@ -182,10 +173,10 @@ tagRECT __cdecl RectToRECT(Rect const& in)
     return out;
 }
 
+// +2, the inverse of RectToRECT.
 // Retail: 0x0631e5b0
 Rect __cdecl RECTToRect(tagRECT const& in)
 {
-    // +2, the inverse of RectToRECT.
     Rect out;
     out.Left = in.left;
     out.Top = in.top;
@@ -233,6 +224,7 @@ COMMON_API Rect __cdecl RectIntersect(Rect const& a, Rect const& b)
     return out;
 }
 
+// Ignores a zero dimension on either input. If both are null the second wins.
 COMMON_API Rect __cdecl RectUnion(Rect const& a, Rect const& b)
 {
     if (a.RectWidth == 0 || a.RectHeight == 0)

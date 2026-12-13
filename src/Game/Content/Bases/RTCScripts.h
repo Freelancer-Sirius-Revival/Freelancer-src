@@ -59,7 +59,8 @@ struct CharacterEncounter
     unsigned int SequenceID;
     std::vector<CharacterEncounterAction> Actions; // greet / walkup / action / ...
 
-    // Autoplay false, the three vectors empty, the text ids, the locations and SequenceID 0.
+    // Autoplay false, the three vectors empty, the text ids and SequenceID zero.
+    // LocationID and BaseID are unset.
     CharacterEncounter();
 
     // OpenContentDataINI, then every [CharacterEncounter] / [Reserve] / [Char] section.

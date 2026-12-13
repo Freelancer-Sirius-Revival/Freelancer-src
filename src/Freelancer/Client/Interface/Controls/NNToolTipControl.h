@@ -37,16 +37,16 @@ public:
     // The hover a control feeds this frame.
     void UpdateFromHover(ToolTipHoverInfo const* info);
 
-    // Copy hover into live fields + resolve caption + KeyMap append.
+    // Copy the live fields and format the caption with its key binding.
     void ApplyHover(ToolTipHoverInfo const* info);
 
     // Per-frame delay timers; param is delta seconds.
     void TickToolTip(double deltaSeconds);
 
-    // Clear sticky-visible + hover flag.
+    // Hide the tooltip and cancel click suppression.
     void HideNow();
 
-    // Gates + background quads + FontStringDrawOrigin::DrawChildren.
+    // Draw the tooltip over the interface unless letterboxing is active.
     void Draw() override;
 
     // The body of NNToolTipReadHover: the live hover's ids, position, half extents and live
@@ -56,21 +56,20 @@ public:
     unsigned char BFedThisFrame() const { return m_FedThisFrame; }
 
 private:
-    // Re-anchors the tooltip under the cursor ray cached by the Win3D input handler and clamps
-    // it to the viewport.
+    // Anchor at the cursor or live control and adjust for the viewport edges.
     void RepositionAfterCaption(ToolTipHoverInfo const* info);
 
     // An embedded hover record. ApplyHover copies only IDs, IDsAlt, WorldPos, HalfExtents and
     // Live into it; its caption, Text string and AuxField are never written after
     // construction.
     ToolTipHoverInfo m_Hover;
-    unsigned char m_Built;       // TickToolTip: WIN3D_VISIBLE of the last tick
+    unsigned char m_WasVisible;  // TickToolTip: WIN3D_VISIBLE of the last tick
     // Set to 1 only by TickToolTip while a mouse button is down; UpdateFromHover then hides a
     // repeated hover and clears it on a new one.
-    unsigned char m_HasText;
+    unsigned char m_SuppressSameHover;
     unsigned char m_FedThisFrame;
-    float m_DelayRemain;
-    float m_DelayAccum;
+    float m_GraceSeconds;
+    float m_CursorStillSeconds;
     float m_DelayThreshold;       // 0.25f
     float m_OffsetX;              // 4.0f
     float m_OffsetY;              // -42.0f

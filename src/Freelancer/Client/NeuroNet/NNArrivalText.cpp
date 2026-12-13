@@ -215,6 +215,7 @@ namespace
         }
     }
 
+    // Read territory.ini once, even if the first lookup finds no file.
     void LoadTerritoryCaptions()
     {
         if (s_TerritoryLoaded)
@@ -367,6 +368,7 @@ void CNNArrivalText::DestroySelf()
     CWin3D::DeleteTree(this);
 }
 
+// A main panel cancels the caption. System arrivals wait for the letterbox to clear.
 // Retail: 0x0045acc0
 void CNNArrivalText::Update()
 {
@@ -430,6 +432,7 @@ void CNNArrivalText::Update()
         m_Caption->SetProperty(TEXT_PROP_TYPEWRITER, 1, 0x3c);
 }
 
+// Reserve time for typing and holding the caption before the arrival sequence ends.
 // Retail: 0x0045ae90
 void CNNArrivalText::ShowBaseArrival(float arrivalTime)
 {
@@ -464,6 +467,7 @@ void CNNArrivalText::ShowBaseArrival(float arrivalTime)
         Delay = 0.0f;
 }
 
+// A territory caption takes precedence. The system-only fallback always resets the delay.
 // Retail: 0x0045aff0
 void CNNArrivalText::ShowSystemArrival(bool resetDelay)
 {
@@ -480,13 +484,13 @@ void CNNArrivalText::ShowSystemArrival(bool resetDelay)
     else if (s_ArrivalRegionSource == REGION_SOURCE_SYSTEM_NAME_PLUS_ONE)
         regionIDs = (unsigned)systemIDs + 1;
     else if (index <= 4)
-        regionIDs = 0x4e1;
+        regionIDs = IDS_LIBERTY;
     else if (index <= 10)
-        regionIDs = 0x4e2;
+        regionIDs = IDS_BRETONIA;
     else if (index <= 16)
-        regionIDs = 0x4e4;
+        regionIDs = IDS_RHEINLAND;
     else if (index <= 0x17)
-        regionIDs = 0x4e3;
+        regionIDs = IDS_KUSARI;
 
     if (systemIDs == 0)
         return;
@@ -556,6 +560,7 @@ bool CNNArrivalText::IsCaptionVisible() const
     return m_Caption->HasFlag(WIN3D_VISIBLE);
 }
 
+// Request the system caption without forcing a new delay.
 // Retail: 0x0045b310
 void NNArrivalTextShow()
 {
@@ -611,14 +616,14 @@ void NNArrivalTextHurry()
 }
 
 // Retail: 0x0045b430
-void NNArrivalTextShowRaw(float delay, uintptr_t arg)
+void NNArrivalTextShowRaw(float delay, uintptr_t stringID)
 {
     CNNArrivalText* const self = EnsureNNArrivalText();
     if (self == nullptr)
         return;
     self->Delay = delay;
     self->SetWaitForLetterbox(0);
-    self->GetCaption()->SetProperty(TEXT_PROP_SET_IDS, arg, 0);
+    self->GetCaption()->SetProperty(TEXT_PROP_SET_IDS, stringID, 0);
 }
 
 void NNArrivalTextShowText(wchar_t const* text)
@@ -631,6 +636,7 @@ void NNArrivalTextShowText(wchar_t const* text)
     self->GetCaption()->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(text), 0);
 }
 
+// Space initialization requests a two-second delay even when the window already exists.
 // Retail: 0x0045b490
 void NNArrivalTextShowSystemNow()
 {

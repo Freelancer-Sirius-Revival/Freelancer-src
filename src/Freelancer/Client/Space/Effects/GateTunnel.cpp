@@ -82,13 +82,6 @@ namespace
     // EmitLayer's 3DMathEngine, acquired on first use at both Rotate sites.
     CI3DMathEngine* s_GateTunnelMath = nullptr;
 
-    // The draw-side view of the tunnel's m_Frame.
-    static_assert(sizeof(Transform) == sizeof(Transform), "Transform and Transform share 0x30");
-    Transform const* AsFTransform(Transform const* xform)
-    {
-        return xform;
-    }
-
     // The draw `rand() * RAND_UNIT * (maximum - minimum) + minimum`, rounded to float.
     float RandomInRange(float minimum, float maximum)
     {
@@ -228,6 +221,7 @@ void GateTunnelCurve::Randomize(int count, float newMinimum, float newMaximum, i
     GateTunnelSolveSpline(dest, count - 1, &m_Coeffs);
 }
 
+// Reuse the last shift control points at the start of the next spline.
 // Retail: 0x00501470
 double GateTunnelCurve::Scroll(int shift)
 {
@@ -335,6 +329,7 @@ void CGateTunnel::EnterIdleState()
     m_Ship = nullptr;
 }
 
+// Regenerate the curves and prepare the directional light for the first draw.
 // Retail: 0x005010b0
 void CGateTunnel::EnterJumpOutState()
 {
@@ -422,6 +417,7 @@ void CGateTunnel::SetState(GateTunnelState newState)
     }
 }
 
+// A fresh path starts with three centred control points. Scrolling leaves the Z curve intact.
 // Retail: 0x00500a80
 void CGateTunnel::RebuildPath(int shift)
 {
@@ -463,6 +459,7 @@ void CGateTunnel::RebuildPath(int shift)
     m_PathZ.SetFromSamples(m_NumSplineControlPoints, zValues, 1);
 }
 
+// A positive shift scrolls all three curves by the same fixed number of control points.
 // Retail: 0x00500de0
 void CGateTunnel::RebuildColorOffsets(int shift)
 {
@@ -480,6 +477,7 @@ void CGateTunnel::RebuildColorOffsets(int shift)
     m_ColorOffsetB.Randomize(m_NumSplineControlPoints, m_MinRGB.z, m_MaxRGB.z, 0, 0);
 }
 
+// Move the ship along the spline during transit and arrival. Texture scrolling starts at jump-out.
 // Retail: 0x004ff3c0
 void CGateTunnel::Update(float dt)
 {
@@ -534,7 +532,7 @@ void CGateTunnel::Update(float dt)
 
         if (MOVE_ALONG_PATH)
         {
-            Transform const* const world = AsFTransform(&m_Frame);
+            Transform const* const world = &m_Frame;
 
             // The ship's point on the path (sampled Z, Y, X).
             float const ahead = (float)((double)SHIP_LOOK_AHEAD + m_Phase);
@@ -712,6 +710,7 @@ void CGateTunnel::Draw(CSpaceCamera* camera)
     Win3DDisable(WIN3D_BLEND);
 }
 
+// Orient a ring from two nearby path samples. Only the forward axis is normalized.
 // Retail: 0x004ffbb0
 void CGateTunnel::BuildFrame(Transform* out, float t) const
 {
@@ -722,7 +721,7 @@ void CGateTunnel::BuildFrame(Transform* out, float t) const
     if (aheadSum > 1.0)
         ahead = (float)((double)t - FRAME_EPS);
 
-    Transform const* const world = AsFTransform(&m_Frame);
+    Transform const* const world = &m_Frame;
 
     // The point at t (sampled Z, Y, X), then at the look-ahead.
     Vector local;
@@ -782,6 +781,7 @@ void CGateTunnel::BuildFrame(Transform* out, float t) const
     out->translation = point;
 }
 
+// Join successive rings with strips. The offsets t0 and t1 are relative to the ship's phase.
 // Retail: 0x004ffe50
 void CGateTunnel::EmitLayer(float t0, float t1, GateTunnelLayer* layer, int layerIndex)
 {
@@ -983,7 +983,7 @@ void CGateTunnel::EmitLayer(float t0, float t1, GateTunnelLayer* layer, int laye
 }
 
 // ---------------------------------------------------------------------------------------------
-// The tunnel list
+// Brightness uses a float fraction even when the other curves retain the full fraction.
 
 double GateTunnelCurve::SampleWithFloatFraction(float t) const
 {
@@ -1030,6 +1030,7 @@ void GateTunnelsClear()
     g_GateTunnels.clear();
 }
 
+// Append each tunnel and assign up to two following layers to it.
 // Retail: 0x004fe1c0
 void CGateTunnel::LoadINI(char const* path)
 {

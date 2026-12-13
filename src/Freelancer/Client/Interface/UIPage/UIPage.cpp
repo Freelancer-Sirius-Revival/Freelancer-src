@@ -1,4 +1,4 @@
-// UIPage: CPage and CMasterWin, the objects a PAGE_*.txt layout becomes once instantiated, the
+// UIPage: CPage and CMasterWin, the objects a PAGE_*.page layout becomes once instantiated, the
 // helpers shared by the UI* widgets' SetTransform overrides, and the layout frame their Draw
 // overrides share. Declared in UIPage.h.
 //
@@ -42,6 +42,7 @@ CI3DMathEngine* UIWidgetMathEngine()
 
 unsigned char g_UIPageLayoutFrames = 0;
 
+// Draw a red outline in widget coordinates for the menu layout display.
 void UIPageDrawLayoutFrame(Transform const* model, float x0, float y0, float x1, float y1)
 {
     Win3DBindModelview(AsCamera(Win3DGetCamera()), model);
@@ -58,6 +59,7 @@ void UIPageDrawLayoutFrame(Transform const* model, float x0, float y0, float x1,
     Win3DEnd();
 }
 
+// Measure each axis against a freshly transformed origin at the same depth.
 void UIWidgetProjectExtent(Matrix const* mat, float z, float width, float height,
                            float* outWidth, float* outHeight)
 {
@@ -148,6 +150,7 @@ namespace UIPage
         return it->second;
     }
 
+    // Nested widgets share the page transform even though their window parent changes.
     // Retail: 0x005916b0
     bool CPage::Instantiate(UIWidgetEntry** entries, CWin3D* parent,
                            Transform const* mat)
@@ -237,6 +240,8 @@ namespace UIPage
         return false;
     }
 
+    // Register the window before checking for page data. Scale both page axes by the unprojected
+    // screen height.
     // Retail: 0x00591cd0
     bool CMasterWin::Create(CWin3D* newParent, void* /*payload*/)
     {
@@ -277,6 +282,7 @@ namespace UIPage
         return m_PageObject != nullptr;
     }
 
+    // Delete the page's widgets before asking the remaining children to shut down.
     // Retail: 0x00591de0
     void CMasterWin::Destroy()
     {

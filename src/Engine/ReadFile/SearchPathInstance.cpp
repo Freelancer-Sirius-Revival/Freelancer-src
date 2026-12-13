@@ -129,6 +129,7 @@ unsigned long DACOM_API CSearchPathInstance::Release()
     return remaining;
 }
 
+// Try nonempty slots in path order, returning the last failure if none succeeds.
 Genresult DACOM_API CSearchPathInstance::CreateInstance(ComponentDesc* desc, void** instance)
 {
     *instance = nullptr;
@@ -145,6 +146,8 @@ Genresult DACOM_API CSearchPathInstance::CreateInstance(ComponentDesc* desc, voi
     return result;
 }
 
+// Keep the path text for GetPath. Split a copy because opening each root
+// overwrites its separators.
 int DACOM_API CSearchPathInstance::SetPath(const char* pathList)
 {
     if (pathList == nullptr)
@@ -160,6 +163,8 @@ int DACOM_API CSearchPathInstance::SetPath(const char* pathList)
     return 0;
 }
 
+// Skip empty segments. Allocate all slots at the end of the recursion and open
+// them in reverse order while preserving their original search order.
 int CSearchPathInstance::SplitSearchPath(char* str, int depth)
 {
     char* segment = str;
@@ -196,6 +201,7 @@ void CSearchPathInstance::OpenSearchPathSlot(size_t slot, char* segment)
     OpenSearchPathEntry(g_Dacom, segment, &m_Children[slot]);
 }
 
+// The byte count includes the terminator even for a truncated path.
 // Retail: 0x06b77fc0
 int DACOM_API CSearchPathInstance::GetPath(char* dest, unsigned long maxChars)
 {

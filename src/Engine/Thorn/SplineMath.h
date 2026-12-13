@@ -77,6 +77,7 @@ namespace ThornSplineMath
         dst[0] = -src[0];
     }
 
+    // Evaluate the segment from p1 to p2. The neighbours p0 and p3 set its end slopes.
     inline void CatmullRom3D(const float* p0, const float* p1, const float* p2,
                              const float* p3, float u, float* resultVector)
     {
@@ -135,6 +136,7 @@ namespace ThornSplineMath
         resultVector[2] = a[2] + zDifference * fraction;
     }
 
+    // Differentiate the segment from p1 to p2 and normalise the derivative in place.
     inline void CatmullRomTangent3D(const float* p0, const float* p1, const float* p2,
                                     const float* p3, float u, float* resultVector)
     {

@@ -68,7 +68,7 @@ char const* const PLAYER_DB_SOURCE = "E:\\FL\\Scratch\\Source\\Server\\PlayerDB.
 unsigned int const MISSION_LOG_VALUE_FIELDS = 3;
 
 // ---------------------------------------------------------------------------
-// Every caller stores the result as a TString length.
+// Returns the number of characters copied, excluding the terminator.
 // ---------------------------------------------------------------------------
 // Retail: 0x06d03cf0
 unsigned int CopyBoundedString(char* dst, unsigned int size, char const* src) {
@@ -118,7 +118,7 @@ unsigned int CostumeTarget::FindPartID(int typeID, char const* name, char const*
 }
 
 // ---------------------------------------------------------------------------
-// Same shape over FindAccessory.
+// Warns and returns zero for a missing accessory or one with ID zero.
 // ---------------------------------------------------------------------------
 // Retail: 0x06d48cd0
 unsigned int CostumeTarget::FindAccessoryID(char const* name, char const* file) const {
@@ -330,7 +330,7 @@ void PlayerData::BuildAccountDir(char* out) const {
 }
 
 // ===========================================================================
-// PlayerData::LoadSaveRecord -- the character-file parser.
+// Reads [Player] into the saved record. Character selection applies it to the live slot.
 // ===========================================================================
 // Retail: 0x06d47120
 bool PlayerData::LoadSaveRecord(char const* path, PlayerData::SavedCharacter& record) {
@@ -730,7 +730,7 @@ bool PlayerData::MissionSave(unsigned int descripStrID) {
 }
 
 // ===========================================================================
-// PlayerData::AutoSave -- the autosave.
+// Multiplayer updates the selected file. Only single player observes the skip flag.
 // ===========================================================================
 // Retail: 0x06d4c430
 bool PlayerData::AutoSave() {
@@ -904,7 +904,7 @@ namespace
 // The cheat gate and the writer are one function: the save is refused when the cheat
 // check fires.
 //
-// The "FLS1" container is written on every path, single player included: fopen "wb",
+// With [Saves] encrypt_saves enabled, both modes write an FLS1 container using "wb",
 // the four bytes "FLS1", then the text ciphered with
 // out[i] ^= (("Gene"[i & 3] + (unsigned char)i) | 0x80).
 // Multiplayer-only is the destination: outside single player the text goes to
@@ -956,8 +956,8 @@ bool PlayerData::SerializeToFile(char const* fileName, wchar_t const* descriptio
 
     char const* const writePath = SinglePlayer() ? savePath : tempPath;
 
-    // The writer object lives on the stack. Open mode is "w+t": "+" lets Close() read
-    // the file back for encoding, "t" makes saves LF-only.
+    // Close reads back through the same handle. Text mode converts CRLF to LF on that
+    // read, so encrypted saves use LF while plain text saves retain CRLF.
     CSaveGameWriter writer;
     if (!writer.Open(writePath)) {
         g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: Failed to open %s for writing",
@@ -1105,8 +1105,8 @@ bool PlayerData::SerializeToFile(char const* fileName, wchar_t const* descriptio
         } else {
             // No base: `pos` and `rotate`, skipped (with the newline) when
             // Server_LookupLiveObject (lookup + IsDestroyed reject) fails.
-            // Angles from the matrix: H = sqrt(E00*E00 + E10*E10) is stored to float and
-            // compared with 1.9073486e-06f (2^-19):
+            // Angles from the matrix: H = sqrt(E00*E00 + E10*E10) is rounded to float for atan2 and
+            // compared at double precision with 1.9073486e-06f (2^-19).
             //   H > eps : A = atan2(E21, E22), B = atan2(-E20, H), C = atan2(E10, E00)
             //   else    : A = atan2(-E12, E11), B = atan2(-E20, H), C = 0
             // each times 57.2957763671875f (180/pi as a float), printed as degrees in
@@ -1371,7 +1371,7 @@ bool PlayerData::SerializeToFile(char const* fileName, wchar_t const* descriptio
               "E:\\FL\\Scratch\\Source\\Server\\PlayerDB.cpp", 0xc6d, writePath);
     }
 
-    // The "FLS1" container, in every mode.
+    // Close rewrites the text as FLS1 only when save encryption is enabled.
     writer.Close();
 
     if (writeFailed) {
@@ -1444,7 +1444,7 @@ bool PlayerData::SerializeToFile(char const* fileName, wchar_t const* descriptio
 }
 
 // ===========================================================================
-// PlayerData::ApplySavedCharacter -- the record -> slot copy of character selection.
+// Restores the live slot and rebuilds its reputation. A saved base determines the system.
 // ===========================================================================
 void PlayerData::ApplySavedCharacter(PlayerData::SavedCharacter const& record,
                                        unsigned int sessionID) {
@@ -1682,6 +1682,7 @@ void BuildAccountDirForName(char* out, wchar_t const* accountName) {
 
 } // namespace
 
+// Expands the character template and reloads the new file into SavedCharacters.
 // Retail: 0x06d4b790
 bool PlayerData::CreateNewCharacter(CreateCharacterInfo const& info) {
     // The original's `this == NULL` arm (empty directory) is unreachable: the only caller

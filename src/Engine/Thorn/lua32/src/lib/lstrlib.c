@@ -16,9 +16,7 @@
 
 
 
-/* Retail Thorn parser-cluster mapping (06f56b70..06f57320): these helpers
-** intentionally use Lua's buffer/parser ownership APIs, not the retail VC6
-** object layout.  The listing calls the same operations through thunks. */
+/* Append exactly n bytes, including embedded zeros. Thorn retail 06f56b70..06f57320. */
 static void addnchar (char *s, int n)
 {
   char *b = luaL_openspace(n);
@@ -35,7 +33,7 @@ static void str_len (void)
 }
 
 
-/* FUN_06f56b70: close the active buffer and push its complete contents. */
+/* FUN_06f56b70: push the active buffer contents without resetting it. */
 static void closeandpush (void) {
   lua_pushlstring(luaL_buffer(), luaL_getsize());
 }
@@ -173,6 +171,7 @@ static int capture_to_close (struct Capture *cap) {
 }
 
 
+/* Return the first byte after one pattern item, before any repetition suffix. */
 char *luaI_classend (char *p) {
   switch (*p++) {
     case ESC:
@@ -330,6 +329,7 @@ static char *match_capture (char *s, int level, struct Capture *cap) {
 }
 
 
+/* Return the first byte after a match at s, or NULL if this starting position fails. */
 static char *match (char *s, char *p, struct Capture *cap) {
   init: /* using goto's to optimize tail recursion */
   switch (*p) {
@@ -415,6 +415,7 @@ static void str_find (void) {
 }
 
 
+/* Append the replacement after expanding capture references or calling the Lua function. */
 static void add_s (lua_Object newp, struct Capture *cap) {
   if (lua_isstring(newp)) {
     char *news = lua_getstring(newp);

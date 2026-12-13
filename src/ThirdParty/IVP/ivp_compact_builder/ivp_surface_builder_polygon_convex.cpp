@@ -181,6 +181,7 @@ void IVP_SurfaceBuilder_Polygon_Convex::init_surface_manager_polygon()
     c_ledge = Buffer;
 }
 
+// Only the front faces enter the compact ledge, in list order.
 // Retail: 0x0636e030
 void IVP_SurfaceBuilder_Polygon_Convex::add_triangles_to_vector(IVP_U_Vector<IVP_Triangle>* Triangles)
 {

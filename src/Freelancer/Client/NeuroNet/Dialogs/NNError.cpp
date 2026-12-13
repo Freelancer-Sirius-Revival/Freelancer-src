@@ -51,6 +51,7 @@ CNNError::~CNNError()
     PopClientTimingPause();
 }
 
+// Pause the game and take both key and HUD input focus for the error box.
 // Retail: 0x004725b0
 bool CNNError::Create(CWin3D* newParent, void* data)
 {
@@ -103,6 +104,7 @@ bool CNNError::Create(CWin3D* newParent, void* data)
     return CWin3D::Create(newParent, data);
 }
 
+// Notify the parent before resuming the game and releasing mouse capture.
 void CNNError::Dismiss()
 {
     s_NNErrorPending = 0;
@@ -233,6 +235,7 @@ CWin3D* CNNError::Find()
     return Win3DFindByClassName("NN_Error");
 }
 
+// Keep the client and server running while the error box waits for input.
 // Retail: 0x00473cb0
 void CNNError::RunModal(unsigned ids, bool updateServer, CWin3D* parent)
 {
@@ -246,6 +249,7 @@ void CNNError::RunModalText(wchar_t const* text, bool updateServer, CWin3D* pare
     PumpUntilErrorDismissed(updateServer);
 }
 
+// The fatal error loop updates all windows but draws only the error box and the cursor.
 // Retail: 0x00473e00
 bool CNNError::RunModalMessage(char const* message)
 {
@@ -264,7 +268,7 @@ bool CNNError::RunModalMessage(char const* message)
             if (dialog->GetTitle() != nullptr)
                 dialog->GetTitle()->ShowAndActivate();
             wchar_t wide[0x400];
-            mbstowcs(wide, message, 0x400);
+            mbstowcs(wide, message, sizeof(wide) / sizeof(wide[0]));
             if (dialog->GetText() != nullptr)
                 dialog->GetText()->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(wide), 0);
             dialog->CaptureMouse();

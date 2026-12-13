@@ -108,6 +108,7 @@ void CClientProjectileGameobj::StartConstEffect(IDString const* effect, long eng
                            &m_OneShotCompanion);
 }
 
+// Start the constant effect immediately only when the configured delay is exactly zero.
 // Retail: 0x005426e0
 void CClientProjectileGameobj::PostCreateInit()
 {
@@ -117,7 +118,6 @@ void CClientProjectileGameobj::PostCreateInit()
     IDString const* const effect = Archetype::CliProjConstEffect(companion);
     if (effect->IsEmpty())
         return;
-    // A delay other than exactly 0 (NaN included) is armed.
     float const delay = Archetype::CliProjConstEffectDelay(companion);
     if (!(delay == 0.0f))
     {
@@ -130,13 +130,13 @@ void CClientProjectileGameobj::PostCreateInit()
     StartConstEffect(effect, engineIndex, xform);
 }
 
+// Only a nonnegative delay counts down. Reset it before starting the effect.
 // Retail: 0x00542790
 void CClientProjectileGameobj::Update(float dt)
 {
     if (IsDead())
         return;
     CClientGameobj::Update(dt);
-    // A delay below 0 (or NaN) is not armed.
     if (!(m_ConstEffectDelay >= 0.0f))
         return;
     // Go on only at or below 0 (not NaN).
@@ -258,6 +258,7 @@ void CClientBeamGameobj::Update(float dt)
         MarkForRemoval(true);
 }
 
+// Report the hit before stopping the beam and detonating it at the contact point.
 // Retail: 0x0053f690
 void CClientBeamGameobj::OnCollision(ClientCollisionRecord const* contact, void const* subObjID,
                                      CClientGameobj* other, void const* otherSubObjID)
@@ -267,7 +268,6 @@ void CClientBeamGameobj::OnCollision(ClientCollisionRecord const* contact, void 
     other->OnMunitionHit(contact, otherSubObjID, this);
     ReportCollisionToServer(contact, subObjID, other, otherSubObjID);
     bool const otherIsPlayer = static_cast<IObjRW*>(other) == GetPlayerObjRW();
-    // The CBeam's velocity zeroed -- no null test.
     CBeam* const beamObj = ObjectCast<CBeam>(m_Object, CObject::CLASS_BEAM);
     beamObj->SetVelocity({0.0f, 0.0f, 0.0f});
     if (m_BeamAlloc != nullptr)
@@ -289,14 +289,14 @@ void CClientBeamGameobj::OnMunitionHit(ClientCollisionRecord const* contact, voi
     (void)munition;
 }
 
+// In multiplayer the beam's owner reports the hit, using the character ID.
 // Retail: 0x0053f790
 void CClientBeamGameobj::ReportCollisionToServer(ClientCollisionRecord const* contact,
                                                  void const* subObjID, CClientGameobj* other,
                                                  void const* otherSubObjID)
 {
     (void)subObjID;
-    // In multiplayer only the player's own shots report (owner against the player's character
-    // id; no null test on the narrowed object).
+    // A multiplayer shot requires a valid projectile object.
     if (!SinglePlayer())
     {
         CProjectile const* const shot = ObjectCast<CProjectile>(m_Object, CObject::CLASS_PROJECTILE);
@@ -309,7 +309,7 @@ void CClientBeamGameobj::ReportCollisionToServer(ClientCollisionRecord const* co
     info.ProjectileArchID = obj->GetArchetype()->Nickname.ID;
     info.AttackerID = static_cast<CProjectile const*>(obj)->GetOwner();
     info.ObjectID = other->GetID();
-    // The low word of d, the sub-object that was hit. The original never writes the pad.
+    // Only the low word of otherSubObjID identifies the part. The original leaves the pad unset.
     info.SubObjID = (unsigned short)reinterpret_cast<uintptr_t>(otherSubObjID);
     info.Pad_0x0e = 0;
     info.HitPosX = BitCast<unsigned>(hitPos->x);
@@ -372,6 +372,7 @@ namespace
     }
 } // namespace
 
+// Attach the beam in local space and seed its animation from the projectile speed.
 // Retail: 0x0053f340
 void CClientBeamGameobj::ActivateEffects(Vector const* lookDir, unsigned char useLookDir)
 {
@@ -674,6 +675,7 @@ void CClientGuidedGameobj::OnMunitionHit(ClientCollisionRecord const* contact, v
     CClientGameobj::OnMunitionHit(contact, subObjID, munition);
 }
 
+// In multiplayer the hit object's owner reports a guided impact.
 // Retail: 0x0053ee00
 void CClientGuidedGameobj::ReportCollisionToServer(ClientCollisionRecord const* contact,
                                                    void const* subObjID, CClientGameobj* other,
@@ -681,7 +683,6 @@ void CClientGuidedGameobj::ReportCollisionToServer(ClientCollisionRecord const* 
 {
     // subObjID is not read.
     (void)subObjID;
-    // In multiplayer only a collision with an object this connection owns reports.
     if (!SinglePlayer())
     {
         CObject* const otherObj = ObjectCast<CObject>(other->GetObject(), CObject::CLASS_SIMPLE);
@@ -706,6 +707,7 @@ void CClientGuidedGameobj::ReportCollisionToServer(ClientCollisionRecord const* 
     GetLocalServerInterface()->SPMunitionCollision(info, GetPlayerConnectionID());
 }
 
+// Leave the trail in world space at the projectile's final transform.
 // Retail: 0x0053edc0
 void CClientGuidedGameobj::Explode(Vector const* pos)
 {
@@ -733,6 +735,7 @@ unsigned CClientGuidedGameobj::GetTypeBits() const
     return OBJ_GUIDED;
 }
 
+// Use the configured trail hardpoint or fall back to the mesh bounds and centroid.
 // Retail: 0x0053f030
 void CClientGuidedGameobj::GetConstEffectTransform(Transform* out)
 {
@@ -782,6 +785,7 @@ void CClientGuidedGameobj::GetConstEffectTransform(Transform* out)
     *out = local;
 }
 
+// Update the seeker and forward a changed target to the server only for local requests.
 // Retail: 0x0053eed0
 int CClientGuidedGameobj::SetTarget(IObjRW* target, unsigned short subTarget, int sourceClient)
 {
@@ -858,6 +862,7 @@ bool CClientLootGameobj::Find(unsigned const& id)
     return m_Object != nullptr;
 }
 
+// Retain a separate explosion for tractor pickup and record the crate's nebula.
 // Retail: 0x0053e5e0
 void CClientLootGameobj::PostCreateInit()
 {
@@ -895,6 +900,7 @@ void CClientLootGameobj::Update(float dt)
     GameobjOwnerUpdate(this, CObject::CLASS_LOOT, dt);
 }
 
+// In multiplayer the root entry damages the crate. Other entries affect its contents.
 // Retail: 0x0053e770
 void CClientLootGameobj::ApplyDamageList(DamageList const& damage)
 {
@@ -924,6 +930,7 @@ void CClientLootGameobj::ApplyDamageList(DamageList const& damage)
     }
 }
 
+// Tractor pickup uses its own explosion or removes the crate immediately.
 // Retail: 0x0053e8a0
 void CClientLootGameobj::Destroy(int destroyType)
 {
@@ -976,6 +983,7 @@ void GameobjWatchListAdd(IObjRW* obj)
         s_GameobjWatchList.back().Set(static_cast<CWatchable const*>(obj));
 }
 
+// A null argument removes the first watcher whose object has gone.
 // Retail: 0x0045a990
 void GameobjWatchListRemove(IObjRW* obj)
 {

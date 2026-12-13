@@ -53,7 +53,7 @@ struct CFactionProps : public CCommReferrable
 {
     CFactionProps();
 
-    // After the last section every reputation group is appended to
+    // After the last section every group with faction properties is appended to
     // g_FactionGroups (once each).
     static void __cdecl LoadFactionProps(INIReader* reader);
 
@@ -156,8 +156,8 @@ struct FactionNames
     unsigned int GetRankDesig(int const* level) const;
 
     // First name from the male list when gender is GENDER_MALE, else the female list.
-    // True when the walk from a random start ended on a free pair. Quirks of the original
-    // kept: with outFirst null the key is {1, last}, with outLast null {first, 1} and the walk
+    // A full pass over the last names can report success on a used pair. With
+    // outFirst null the key is {1, last}, with outLast null {first, 1} and the walk
     // uses the last-name count; once every pair is used the draw is random, false, and a null
     // outLast sets the first name to 1.
     bool PickPilotName(int* outFirst, int* outLast, int gender, bool reserve);
@@ -263,8 +263,8 @@ void __cdecl HandleFactionNameTimer(pub::Controller::TimerExpired const* timer);
 
 std::vector<unsigned int>* __cdecl GetFactionGroups();
 
-// Clamped to [-0.9, 0.9]; with empathy also delta * rate to every group of
-// group's empathy list. Nothing when delta is 0 or group is -1.
+// Clamped to the configured limits (default -0.9 to 0.9). Also apply delta * rate to
+// each listed group when empathy is enabled. Skip zero deltas and NO_AFFILIATION.
 void __cdecl ApplyFactionReputationChange(int vibeHandle, float delta, unsigned int group,
                                           bool empathy);
 

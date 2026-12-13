@@ -71,7 +71,7 @@ private:
     // -1; the spawn's Petal category (GetCategory of the "category" property, 6 for a prop).
     int m_Category;
     unsigned char m_UseScene;           // not written by the ctor (the spawn sets it)
-    Csys m_Offset;                       // the entity's offset from its instance
+    Csys m_Offset;                       // the instance frame relative to the entity
     Csys m_Local;                        // identity; the last frame the script set
     unsigned long m_Playback[MOTION_SLOTS]; // IAnimation2 playback ids, -1
     int m_EventID[MOTION_SLOTS];         // the START_MOTION's unique id, -1

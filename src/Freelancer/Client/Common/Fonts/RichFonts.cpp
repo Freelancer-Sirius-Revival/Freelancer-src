@@ -46,6 +46,8 @@ namespace
     }
 } // namespace
 
+// Register each style under the last name read, appending its attributes after
+// all of its justification nodes.
 // Retail: 0x0057e310
 void LoadRichFontsFromINI(char const* relPath, IFileSystem* filesys)
 {
@@ -89,7 +91,7 @@ void LoadRichFontsFromINI(char const* relPath, IFileSystem* filesys)
                 }
                 else
                 {
-                    faceLength = CopyBoundedString(faceName, 0x80, face);
+                    faceLength = CopyBoundedString(faceName, sizeof(faceName), face);
                 }
 
                 // The three style bytes are always 0.
@@ -108,7 +110,7 @@ void LoadRichFontsFromINI(char const* relPath, IFileSystem* filesys)
         else if (reader.IsHeader("Style"))
         {
             // Attributes {flags 0, R/G/B 0xff}, the "given" mask 0.
-            unsigned int packed = 0xffffff00;
+            unsigned int packed = TEXT_ATTR_COLOR_MASK;
             unsigned int mask = 0;
             RenderDisplayList styleList;
 

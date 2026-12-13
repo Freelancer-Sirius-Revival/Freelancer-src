@@ -43,6 +43,7 @@ void CWinObject::SetPosition(Vector const* newPosition)
     m_MeshHolder.SetPosition(newPosition);
 }
 
+// Release the animated mesh before destroying child windows and unregistering the object.
 // Retail: 0x004c9150
 void CWinObject::Destroy()
 {
@@ -54,10 +55,10 @@ void CWinObject::Destroy()
     CWin3D::Unregister(this);
 }
 
+// Save the next sibling before each child update and apply the final placement to the instance.
 // Retail: 0x004c91d0
 void CWinObject::Update()
 {
-    // The CWin3D child walk, then the instance matrix from Placement.
     CWin3D* child = m_ChildHead;
     while (child != nullptr)
     {
@@ -80,6 +81,7 @@ bool CWinObject::LoadMeshAndCreate(CWin3D* parent, char const* meshPath,
     return Create(parent, nullptr);
 }
 
+// Draw children first. Skipping the plain pass also disables lighting in the tinted pass.
 // Retail: 0x0059f120
 void CWinObject::Draw()
 {

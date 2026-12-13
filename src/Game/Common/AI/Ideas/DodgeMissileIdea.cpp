@@ -51,6 +51,8 @@ CDodgeMissileIdea::CDodgeMissileIdea()
 {
 }
 
+// Zone avoidance takes priority over the missile response. A slide only nudges the
+// ship sideways, while both other responses switch on the thrusters.
 // Retail: 0x062d94f0
 int CDodgeMissileIdea::Update(float /*deltaTime*/)
 {
@@ -69,14 +71,13 @@ int CDodgeMissileIdea::Update(float /*deltaTime*/)
     // test.
     IBehaviorManager* const manager = m_Context;
     AITarget* const nav = &m_Handle->SelfTarget;
-    AITarget* const navTarget = nav;
     IObjInspect const* const owner = nav->Iface;
     ThrustManager* const thrust = &m_Handle->Thrust;
 
     // pi/16: the spread angle and the least turn the probe arm steers for.
-    float const spreadAngle = 0.19634954f;
+    float const SPREAD_ANGLE = PI_FLOAT / 16.0f;
     // Float 0.7f widened to double.
-    double const headOnCosine = (double)0.7f;
+    double const HEAD_ON_COSINE = (double)0.7f;
 
     // Zone probe: a zero return means "avoid, go this way instead" and takes over the whole
     // tick, as in CBreakAwayIdea::Update.
@@ -87,17 +88,17 @@ int CDodgeMissileIdea::Update(float /*deltaTime*/)
         BuildOrientationBasis(frame, owner->GetTransform().rotation, probeDir, nullptr);
 
         Matrix spread;
-        BuildRandomSpreadFrame(spread, frame, spreadAngle, 0.0f);
+        BuildRandomSpreadFrame(spread, frame, SPREAD_ANGLE, 0.0f);
 
         float turnAngle = 0.0f;
         Vector throttle = TurnHelper::GetAngularThrottle(owner->GetTransform().rotation,
                                                            spread, &turnAngle);
 
         Vector command{ 0.0f, 0.0f, 0.0f };
-        if (turnAngle > spreadAngle)
+        if (turnAngle > SPREAD_ANGLE)
         {
             Vector const up = manager->GetShipUpDirection();
-            ComputeBankedSteeringFrame(nav, up, spread, throttle, 1);
+            ComputeBankedSteeringFrame(nav, up, spread, throttle, BANK_VECTOR_WORLD);
             command = throttle;
         }
         // Otherwise the axis throttle is zero, not the unbanked throttle.
@@ -113,14 +114,13 @@ int CDodgeMissileIdea::Update(float /*deltaTime*/)
 
     if (m_Mode == DODGE_MISSILE_SLIDE)
     {
-        // Nudge sideways; never touches the throttle and returns on its own.
-
-        navTarget->RefreshPos();
+        // The slide only changes the nudge.
+        nav->RefreshPos();
 
         Vector const& missilePos = missile->GetPosition();
-        Vector delta{ missilePos.x - navTarget->CachedPos.x,
-                      missilePos.y - navTarget->CachedPos.y,
-                      missilePos.z - navTarget->CachedPos.z };
+        Vector delta{ missilePos.x - nav->CachedPos.x,
+                      missilePos.y - nav->CachedPos.y,
+                      missilePos.z - nav->CachedPos.z };
 
         Vector dir{ 0.0f, 0.0f, 0.0f };
         VecNormalize3(&delta, &dir);
@@ -132,7 +132,7 @@ int CDodgeMissileIdea::Update(float /*deltaTime*/)
         double const headOnDot = (double)dir.z * fwd.z
                                + (double)dir.y * fwd.y
                                + (double)dir.x * fwd.x;
-        if (!(std::fabs(headOnDot) > headOnCosine))
+        if (!(std::fabs(headOnDot) > HEAD_ON_COSINE))
         {
             return IDEA_RESULT_RUNNING;
         }
@@ -151,13 +151,13 @@ int CDodgeMissileIdea::Update(float /*deltaTime*/)
 
     if (m_Mode == DODGE_MISSILE_BREAK)
     {
-        // The real dodge: fly a frame along the perpendicular escape direction.
-        navTarget->RefreshPos();
+        // Steer along the perpendicular escape direction.
+        nav->RefreshPos();
 
         Vector const& missilePos = missile->GetPosition();
-        Vector delta{ missilePos.x - navTarget->CachedPos.x,
-                      missilePos.y - navTarget->CachedPos.y,
-                      missilePos.z - navTarget->CachedPos.z };
+        Vector delta{ missilePos.x - nav->CachedPos.x,
+                      missilePos.y - nav->CachedPos.y,
+                      missilePos.z - nav->CachedPos.z };
 
         Vector dir{ 0.0f, 0.0f, 0.0f };
         VecNormalize3(&delta, &dir);
@@ -173,7 +173,7 @@ int CDodgeMissileIdea::Update(float /*deltaTime*/)
         // the transform again.
         Matrix const& rot2 = owner->GetTransform().rotation;
         Vector axis{ 0.0f, 0.0f, 0.0f };
-        if (!(std::fabs(headOnDot) < headOnCosine))
+        if (!(std::fabs(headOnDot) < HEAD_ON_COSINE))
         {
             axis.x = rot2.e[0][1];
             axis.y = rot2.e[1][1];
@@ -203,7 +203,7 @@ int CDodgeMissileIdea::Update(float /*deltaTime*/)
                                                            basis, nullptr);
 
         Vector const up = manager->GetShipUpDirection();
-        ComputeBankedSteeringFrame(nav, up, basis, throttle, 1);
+        ComputeBankedSteeringFrame(nav, up, basis, throttle, BANK_VECTOR_WORLD);
         command = throttle;
     }
     else if (m_Mode != DODGE_MISSILE_AFTERBURN)

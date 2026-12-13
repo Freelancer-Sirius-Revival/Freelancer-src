@@ -34,6 +34,7 @@ namespace
 // IVP_Synapse_OO
 // ============================================================================
 
+// Register the listener with a temporary key until the first pair update.
 // Retail: 0x06369b70
 void IVP_Synapse_OO::init_synapse_oo(IVP_OO_Watcher* Watcher, IVP_Real_Object* Object)
 {
@@ -102,6 +103,8 @@ IVP_OO_Watcher::~IVP_OO_Watcher()
     delegator->collision_is_going_to_be_deleted_event(this);
 }
 
+// Refresh the exact pairs within the combined range, then set each listener's
+// next hull limit using its own object's share of that range.
 // Retail: 0x06369a10
 void IVP_OO_Watcher::hull_limit_exceeded_event()
 {
@@ -141,6 +144,7 @@ void IVP_OO_Watcher::get_objects(IVP_Real_Object* Out[2])
     Out[1] = synapses[1].object;
 }
 
+// The watcher tracks whole objects. Only its children identify specific ledges.
 // Retail: 0x06369e40
 void IVP_OO_Watcher::get_ledges(const IVP_Compact_Ledge* Out[2])
 {

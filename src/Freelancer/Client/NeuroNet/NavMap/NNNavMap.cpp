@@ -48,7 +48,7 @@
 
 // --- Globals ---
 int g_NavMapFilterMode = NAV_MAP_FILTER_PHYSICAL;
-int g_NavMapZoneFilter = NAV_MAP_ZONE_FILTER_ALL;
+int g_NavMapZoneFilter = NAV_MAP_ZONE_FILTER_NEUTRAL;
 unsigned char g_NavMapNoBestPath = 0;
 std::vector<NavMapGroupMember> g_NavMapGroupPositions;
 unsigned g_NavMapRequestedSystem = 0;
@@ -367,9 +367,9 @@ namespace
 
     DecompExtended::Registration s_NavMapKeysRegistration(NAV_MAP_KEYS, UpdateNavMapDerivedValues);
 
-    // The two bases Create adds its right-panel offsets to.
-    float const NAV_MAP_PANEL_BASE_A = -0.434f;
-    float const NAV_MAP_PANEL_BASE_B = 0.421f;
+    // Horizontal offsets of the two panels while closed.
+    float const NAV_MAP_INFO_PANEL_X = -0.434f;
+    float const NAV_MAP_OBJECTIVE_PANEL_X = 0.421f;
 
     char const NAV_MAP_SPACE_OBJECTS_DIR[] =
         "Interface\\NeuroNet\\NavMap\\NewNavMap\\SpaceObjects\\";
@@ -382,7 +382,7 @@ namespace
         "nav_terrain_mines",    "nav_terrain_badlands", "nav_terrain_ice",
         "nav_terrain_lava",     "nav_terrain_nomadast", "nav_terrain_ice"};
 
-    // Used for each of the seven tool buttons. The button is not null-tested, as in the
+    // Used for each of the eight tool buttons. The button is not null-tested, as in the
     // original.
     void ScaleToolButtonMesh(CWinControl* button)
     {
@@ -427,6 +427,7 @@ NavMapItem::~NavMapItem()
 // CNNNavMap -- construction / destruction
 // ----------------------------------------------------------------------------------------
 
+// Allocate the map geometry and request the first group positions in multiplayer.
 // Retail: 0x0048de20
 CNNNavMap::CNNNavMap()
 {
@@ -441,9 +442,9 @@ CNNNavMap::CNNNavMap()
 
     // Retail re-stores the holders' instance slot (already -1).
     m_ZoomedMapMesh.EngineInstance = INVALID_INSTANCE_INDEX;
-    m_ZoomedViewMapMesh.EngineInstance = -1;
-    m_PrettyMapMesh.EngineInstance = (intptr_t)(-1);
-    m_CachedObjectID = 0xffffffff;
+    m_ZoomedViewMapMesh.EngineInstance = INVALID_INSTANCE_INDEX;
+    m_PrettyMapMesh.EngineInstance = INVALID_INSTANCE_INDEX;
+    m_CachedBaseID = 0xffffffff;
     m_HoveredObjective = -1;
 
     m_ZoomScale = 1.0f;
@@ -461,7 +462,7 @@ CNNNavMap::CNNNavMap()
     m_ObjectToolsShown = 0;
     m_ObjectiveFirstRow = 0;
 
-    for (int index = 0; index < 0x63; ++index)
+    for (int index = 0; index < WAYPOINT_SLOTS; ++index)
     {
         m_WaypointItems[index] = nullptr;
         m_BestPathItems[index] = nullptr;
@@ -544,7 +545,7 @@ CNNNavMap::CNNNavMap()
     m_TerrainZoneCount = 0;
     m_ShadeZoneCount = 0;
     m_TerrainRecheckTimer = 1.0f;
-    m_ShadeVertices = static_cast<NavMapColorVertex*>(operator new(0x1770 * sizeof(NavMapColorVertex)));
+    m_ShadeVertices = static_cast<NavMapColorVertex*>(operator new(6000 * sizeof(NavMapColorVertex)));
     m_ShadeIndices = static_cast<unsigned short*>(operator new(0x4650 * sizeof(unsigned short)));
     m_ShadeVertexCount = 0;
     m_ShadeIndexCount = 0;
@@ -566,7 +567,7 @@ CNNNavMap::CNNNavMap()
     m_SkipSystemIDs[2] = Universe::GetSystemID("St03b");
     m_SkipSystemIDs[3] = Universe::GetSystemID("St02c");
 
-    m_FilterModeBeforeInfoCard = 0;
+    m_FilterModeBeforeInfoCard = NAV_MAP_FILTER_PHYSICAL;
     m_SystemScale = 1.0f;
     g_NavMapRouteChanged = 0;
     m_BaseListBuilt = 0;
@@ -574,6 +575,7 @@ CNNNavMap::CNNNavMap()
     m_BaseListByBase = 1;
 }
 
+// Free the remaining links and items and release the shared drawing interfaces.
 // Retail: 0x0048e650
 CNNNavMap::~CNNNavMap()
 {
@@ -605,7 +607,7 @@ CNNNavMap::~CNNNavMap()
     for (int index = 0; index < 10; ++index)
         m_DigitMeshes[index].ReleaseWithAnim();
 
-    // Here (and only here) the jump link records are freed.
+    // Free links still attached to this view before deleting their endpoints.
     while (!m_JumpLinks.empty())
     {
         NavMapJumpLink* const link = m_JumpLinks.front();
@@ -620,7 +622,7 @@ CNNNavMap::~CNNNavMap()
         m_Items.pop_front();
     }
 
-    for (int index = 0; index < 0x63; ++index)
+    for (int index = 0; index < WAYPOINT_SLOTS; ++index)
     {
         m_WaypointItems[index] = nullptr;
         m_BestPathItems[index] = nullptr;
@@ -657,6 +659,7 @@ CNNNavMap::~CNNNavMap()
 // WinControl overrides
 // ----------------------------------------------------------------------------------------
 
+// When the panels are open, extend the map's pick area to cover both of them.
 // Retail: 0x00492270
 bool CNNNavMap::HitTest(Vector const* ray)
 {
@@ -682,6 +685,7 @@ bool CNNNavMap::HitTest(Vector const* ray)
     return Win3DRayHitsAABBHalfExtents(&halfExtents, &box, ray);
 }
 
+// Keep the origin for projected labels relative to the window.
 // Retail: 0x004948a0
 void CNNNavMap::SetPosition(Vector const* newPosition)
 {
@@ -691,6 +695,7 @@ void CNNNavMap::SetPosition(Vector const* newPosition)
     m_MapLabelOrigin.z = newPosition->z;
 }
 
+// Create the map window hidden. The first show loads the map resources and selects the view.
 // Retail: 0x0048eba0
 bool CNNNavMap::Create(CWin3D* newParent, void* data)
 {
@@ -746,7 +751,7 @@ bool CNNNavMap::Create(CWin3D* newParent, void* data)
     }
 
     // Briefing only -- no close button, the briefing text and the
-    // continue button, and the 0xf event.
+    // continue button, and the USER_CANCEL event.
     if (m_Briefing != 0)
     {
         m_CloseButton->HideAndDeactivate();
@@ -860,13 +865,13 @@ bool CNNNavMap::Create(CWin3D* newParent, void* data)
     }
     {
         Vector const position = {0.161f, 0.246f, 0.0f};
-        m_AllFilter = CreateButtonControl(
+        m_NeutralFilter = CreateButtonControl(
             BUTTON_FLAGS_NONE, "NavMapAllFilter",
             "Interface\\NeuroNet\\NavMap\\NewNavMap\\NAV_allzonefilter.3db", nullptr,
             "ui_filter_select", nullptr, &position, nullptr, &smallHalf, IDS_TIP_NEUTRAL,
             NO_TOOL_TIP, NO_COMMAND);
     }
-    m_AllFilter->Hide();
+    m_NeutralFilter->Hide();
     {
         Vector const position = {0.207f, 0.246f, 0.0f};
         m_HostileFilter = CreateButtonControl(
@@ -938,7 +943,7 @@ bool CNNNavMap::Create(CWin3D* newParent, void* data)
 
     // The info text and the info card, both hidden.
     {
-        Vector const attachOffset = {NAV_MAP_PANEL_BASE_A + 0.93f, -0.06f, 0.0f};
+        Vector const attachOffset = {NAV_MAP_INFO_PANEL_X + 0.93f, -0.06f, 0.0f};
         m_InfoText = CreateRichTextWin("NavMapInfoText", 0.27f, 0.33f, &attachOffset,
                                        RICH_TEXT_AUTO_SCROLLBAR);
     }
@@ -950,7 +955,7 @@ bool CNNNavMap::Create(CWin3D* newParent, void* data)
     }
     m_InfoCard->Flags &= ~WIN3D_VISIBLE;
     {
-        Vector const position = {NAV_MAP_PANEL_BASE_A + 0.36f, 0.256f, 0.0f};
+        Vector const position = {NAV_MAP_INFO_PANEL_X + 0.36f, 0.256f, 0.0f};
         m_InfoTitle = CreateTextControl("NavMapInfoTitle", "Normal", &position, nullptr, 0.32f,
                                         0.03f, 2.1f, NO_TEXT, FONT_ALIGN_CENTER, NO_TOOL_TIP,
                                         TEXT_ANCHOR_TOP_LEFT);
@@ -959,26 +964,26 @@ bool CNNNavMap::Create(CWin3D* newParent, void* data)
     // The waypoint / mission buttons under the info text.
     {
         Vector const halfExtents = {0.146f, 0.026f, 0.0f};
-        Vector const position = {NAV_MAP_PANEL_BASE_B - 0.516f, -0.237f, 0.0f};
+        Vector const position = {NAV_MAP_OBJECTIVE_PANEL_X - 0.516f, -0.237f, 0.0f};
         m_ClearAllWaypointsButton = CreateWireButtonControl(
             WIRE_FLAGS_NONE, "NavMapClearAllWaypointsButton", "ui_select_item", &position,
             &halfExtents, IDS_TIP_CLEAR_ALL_PLAYER_WAYPOINTS, NO_COMMAND, WIRE_EDGE_DEFAULT);
     }
     {
-        Vector const position = {NAV_MAP_PANEL_BASE_B - 0.659f, -0.209f, 0.0f};
+        Vector const position = {NAV_MAP_OBJECTIVE_PANEL_X - 0.659f, -0.209f, 0.0f};
         m_ClearAllWaypointsText = CreateTextControl(
             "NavMapClearAllWaypointsText", "ButtonText", &position, nullptr, 0.288f, 0.03f, 1.9f,
             IDS_CLEAR_ALL_WAYPOINTS, FONT_ALIGN_CENTER, NO_TOOL_TIP, TEXT_ANCHOR_TOP_LEFT);
     }
     {
         Vector const halfExtents = {0.133f, 0.026f, 0.0f};
-        Vector const position = {NAV_MAP_PANEL_BASE_A + 0.53f, -0.23f, 0.0f};
+        Vector const position = {NAV_MAP_INFO_PANEL_X + 0.53f, -0.23f, 0.0f};
         m_AbortMissionButton = CreateWireButtonControl(
             WIRE_FLAGS_NONE, "NavMapAbortMissionButton", "ui_select_item", &position, &halfExtents,
             IDS_TIP_ABORT_THE_CURRENT_MISSION, NO_COMMAND, WIRE_EDGE_DEFAULT);
     }
     {
-        Vector const position = {NAV_MAP_PANEL_BASE_A + 0.397f, -0.206f, 0.0f};
+        Vector const position = {NAV_MAP_INFO_PANEL_X + 0.397f, -0.206f, 0.0f};
         m_AbortMissionText = CreateTextControl(
             "NavMapAbortMissionText", "ButtonText", &position, nullptr, 0.266f, 0.03f, 1.9f,
             IDS_ABORT_MISSION, FONT_ALIGN_CENTER, NO_TOOL_TIP, TEXT_ANCHOR_TOP_LEFT);
@@ -987,26 +992,26 @@ bool CNNNavMap::Create(CWin3D* newParent, void* data)
     m_AbortMissionText->Hide();
     {
         Vector const halfExtents = {0.067f, 0.026f, 0.0f};
-        Vector const position = {NAV_MAP_PANEL_BASE_A + 0.447f, -0.23f, 0.0f};
+        Vector const position = {NAV_MAP_INFO_PANEL_X + 0.447f, -0.23f, 0.0f};
         m_AbortYesButton = CreateWireButtonControl(
             WIRE_FLAGS_NONE, "NavMapAbortYesButton", "ui_select_item", &position, &halfExtents,
             IDS_TIP_ABORT_THE_MISSION, NO_COMMAND, WIRE_EDGE_DEFAULT);
     }
     {
-        Vector const position = {NAV_MAP_PANEL_BASE_A + 0.381f, -0.206f, 0.0f};
+        Vector const position = {NAV_MAP_INFO_PANEL_X + 0.381f, -0.206f, 0.0f};
         m_AbortYesText = CreateTextControl("NavMapAbortYesText", "ButtonText", &position, nullptr,
                                            0.132f, 0.03f, 1.9f, IDS_YES, FONT_ALIGN_CENTER,
                                            NO_TOOL_TIP, TEXT_ANCHOR_TOP_LEFT);
     }
     {
         Vector const halfExtents = {0.067f, 0.026f, 0.0f};
-        Vector const position = {NAV_MAP_PANEL_BASE_A + 0.617f, -0.23f, 0.0f};
+        Vector const position = {NAV_MAP_INFO_PANEL_X + 0.617f, -0.23f, 0.0f};
         m_AbortNoButton = CreateWireButtonControl(
             WIRE_FLAGS_NONE, "NavMapAbortNoButton", "ui_select_item", &position, &halfExtents,
             IDS_TIP_DONT_ABORT_THE_MISSION, NO_COMMAND, WIRE_EDGE_DEFAULT);
     }
     {
-        Vector const position = {NAV_MAP_PANEL_BASE_A + 0.55f, -0.206f, 0.0f};
+        Vector const position = {NAV_MAP_INFO_PANEL_X + 0.55f, -0.206f, 0.0f};
         m_AbortNoText = CreateTextControl("NavMapAbortNoText", "ButtonText", &position, nullptr,
                                           0.132f, 0.03f, 1.9f, IDS_NO, FONT_ALIGN_CENTER,
                                           NO_TOOL_TIP, TEXT_ANCHOR_TOP_LEFT);
@@ -1025,7 +1030,7 @@ bool CNNNavMap::Create(CWin3D* newParent, void* data)
     // The three objective boxes, their scroll bar and texts.
     {
         Vector const halfExtents = {0.146f, 0.068f, 0.0f};
-        float const x = NAV_MAP_PANEL_BASE_B - 0.547f;
+        float const x = NAV_MAP_OBJECTIVE_PANEL_X - 0.547f;
         Vector const position1 = {x, 0.181f, 0.0f};
         m_MissionObjective[0] = CreateWireStaticControl(WIRE_FLAGS_NONE, "NavMapMissionObjective1",
                                                         &position1, &halfExtents, NO_TOOL_TIP,
@@ -1040,12 +1045,12 @@ bool CNNNavMap::Create(CWin3D* newParent, void* data)
                                                         WIRE_EDGE_DEFAULT);
     }
     {
-        Vector const position = {NAV_MAP_PANEL_BASE_B + 0.3261f, -0.058f, 0.0f};
+        Vector const position = {NAV_MAP_OBJECTIVE_PANEL_X + 0.3261f, -0.058f, 0.0f};
         m_ObjectiveScroll = CreateUIScroll("NavMapMissionObjectiveScroll", &position, 0.019f,
                                            0.285f, 0, 5, OBJECTIVE_ROWS, WIN_VERTICAL);
     }
     {
-        float const x = NAV_MAP_PANEL_BASE_B - 0.686f;
+        float const x = NAV_MAP_OBJECTIVE_PANEL_X - 0.686f;
         Vector const position1 = {x, 0.25100002f, 0.0f}; // one ulp above 0.251f
         m_ObjectiveText[0] = CreateTextControl("NavMapMissionObjectiveText1", "NewsMission",
                                                &position1, nullptr, 0.285f, 0.03f, 1.4f, NO_TEXT,
@@ -1163,7 +1168,7 @@ bool CNNNavMap::Create(CWin3D* newParent, void* data)
     m_CloseInfocardText->HideAndDeactivate();
 
     // The fifteen known-base rows, y = 0.171 - i * 0.03.
-    for (int index = 0; index < 15; ++index)
+    for (int index = 0; index < BASE_LIST_ROWS; ++index)
     {
         sprintf(name, "NavMapBaseText%d", index);
         float const y = (float)(0.171f - (double)index * 0.03f);
@@ -1217,7 +1222,7 @@ bool CNNNavMap::Create(CWin3D* newParent, void* data)
 
     m_LabelButton->SetProperty(WIN_PROP_LIT, g_NavMapShowLabels, 0);
     SetFilterMode(g_NavMapFilterMode);
-    m_AllFilter->SetProperty(WIN_PROP_LIT, g_NavMapZoneFilter == NAV_MAP_ZONE_FILTER_ALL ? 1 : 0, 0);
+    m_NeutralFilter->SetProperty(WIN_PROP_LIT, g_NavMapZoneFilter == NAV_MAP_ZONE_FILTER_NEUTRAL ? 1 : 0, 0);
     m_HostileFilter->SetProperty(WIN_PROP_LIT, g_NavMapZoneFilter == NAV_MAP_ZONE_FILTER_HOSTILE ? 1 : 0, 0);
     m_FriendlyFilter->SetProperty(WIN_PROP_LIT, g_NavMapZoneFilter == NAV_MAP_ZONE_FILTER_FRIENDLY ? 1 : 0, 0);
 
@@ -1229,6 +1234,7 @@ bool CNNNavMap::Create(CWin3D* newParent, void* data)
     return CWin3D::Create(newParent, data);
 }
 
+// Showing the map restores the filter controls. Hiding it detaches and deletes the window.
 // Retail: 0x004945e0
 bool CNNNavMap::ProcessMessage(unsigned msg, unsigned a, unsigned b)
 {
@@ -1270,13 +1276,13 @@ bool CNNNavMap::ProcessMessage(unsigned msg, unsigned a, unsigned b)
 
                 if (g_NavMapFilterMode == NAV_MAP_FILTER_POLITICAL || g_NavMapFilterMode == NAV_MAP_FILTER_PATROL)
                 {
-                    m_AllFilter->Show();
+                    m_NeutralFilter->Show();
                     m_HostileFilter->Show();
                     m_FriendlyFilter->Show();
                 }
                 else
                 {
-                    m_AllFilter->Hide();
+                    m_NeutralFilter->Hide();
                     m_HostileFilter->Hide();
                     m_FriendlyFilter->Hide();
                 }
@@ -1300,6 +1306,7 @@ bool CNNNavMap::ProcessMessage(unsigned msg, unsigned a, unsigned b)
     return true;
 }
 
+// During a briefing Cancel continues the mission and closes the map.
 // Retail: 0x0049e190
 bool CNNNavMap::OnEvent(unsigned msgID)
 {
@@ -1368,6 +1375,7 @@ void CNNNavMap::LoadMapResources()
     }
 }
 
+// Consume a pending system request now and defer building that system until after the first draw.
 // Retail: 0x00491100
 void CNNNavMap::InitialShow()
 {
@@ -1450,7 +1458,7 @@ void CNNNavMap::InitialShow()
     m_FilterTitle->Hide();
     m_LegendFilter->Hide();
     m_BaseListFilter->Hide();
-    m_AllFilter->Hide();
+    m_NeutralFilter->Hide();
     m_HostileFilter->Hide();
     m_FriendlyFilter->Hide();
 
@@ -1463,6 +1471,7 @@ void CNNNavMap::InitialShow()
 // Items
 // ----------------------------------------------------------------------------------------
 
+// Create a star for every system, including hidden ones, before linking the visible stars.
 // Retail: 0x004915b0
 void CNNNavMap::BuildUniverseItems()
 {
@@ -1531,6 +1540,7 @@ void CNNNavMap::BuildUniverseItems()
     BuildJumpLinks();
 }
 
+// The map owns the new item only if its mesh file exists.
 // Retail: 0x00491f90
 NavMapItem* CNNNavMap::AddItem(int kind, int type, float x, float y, float z, float size,
                                      char const* meshName, int stridName, int idsInfo,
@@ -1584,6 +1594,7 @@ void NavMapPostPendingOpen()
         HUDPostCommand(USER_NAV_MAP, 0);
 }
 
+// Save the focus for the next map opening. A system match only changes the system ID.
 // Retail: 0x004a2aa0
 void NavMapRequestFocus(unsigned id, unsigned char zoneFlag)
 {

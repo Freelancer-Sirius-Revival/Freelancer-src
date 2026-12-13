@@ -109,6 +109,7 @@ bool CNNConfirm::Create(CWin3D* newParent, void* data)
     return CWin3D::Create(newParent, data);
 }
 
+// Notify the parent while the dialog still owns the mouse, then delete the dialog.
 void CNNConfirm::Answer(unsigned yes)
 {
     if (m_Parent != nullptr)
@@ -133,6 +134,7 @@ bool CNNConfirm::ProcessMessage(unsigned msg, unsigned a, unsigned b)
     return false;
 }
 
+// Clicks answer directly. Escape goes through the Cancel command.
 // Retail: 0x00488800
 intptr_t CNNConfirm::SetProperty(int msg, uintptr_t a, uintptr_t b)
 {
@@ -170,6 +172,7 @@ intptr_t CNNConfirm::SetProperty(int msg, uintptr_t a, uintptr_t b)
     return 0;
 }
 
+// Enter confirms and Cancel answers No. Both answers destroy the dialog.
 // Retail: 0x00488700
 bool CNNConfirm::OnEvent(unsigned msgID)
 {

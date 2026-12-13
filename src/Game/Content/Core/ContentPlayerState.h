@@ -131,7 +131,7 @@ public:
     ~CContentPlayerShip() override;
 
     // GameSupport Message::SHIP_LEFT_SYSTEM: remember the target; a target with the
-    // OBJ_CRUISER type bit and its jump target go into the owner's holes_visited.
+    // OBJ_JUMP_HOLE type bit and its jump target go into the owner's holes_visited.
     void OnTargetChanged(unsigned int const* targetID);
     // SpaceSupport heartbeat: the hostile space objects of the system within 2500 of the ship
     // (see m_HostileContacts); entering / leaving that state flips m_InCombat and mutes /

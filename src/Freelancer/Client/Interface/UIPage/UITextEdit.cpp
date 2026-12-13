@@ -1,4 +1,4 @@
-// CUITextEdit: creation of the PAGE_*.txt edit field. Declared in UITextEdit.h.
+// CUITextEdit: creation of the PAGE_*.page edit field. Declared in UITextEdit.h.
 //
 // Retail: freelancer.exe, class UITextEdit.
 
@@ -19,6 +19,7 @@ CUITextEdit::~CUITextEdit()
 {
 }
 
+// Start with placeholder text, replace it with any page caption and leave editing disabled.
 // Retail: 0x0059a410
 bool CUITextEdit::Create(CWin3D* newParent, void* data)
 {

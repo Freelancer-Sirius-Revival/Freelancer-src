@@ -24,6 +24,7 @@ struct RTCSliderSetting
 namespace RtcSlider
 {
     COMMON_API void __cdecl Load(char const* path);  // retail: load
+    // Unknown settings are enabled. A zero CRC skips the lookup and is also enabled.
     COMMON_API bool __cdecl IsEnabled(char const* name);  // retail: is_enabled
     COMMON_API bool __cdecl IsEnabled(unsigned long nameCRC);  // retail: is_enabled
     COMMON_API void __cdecl SetSlider(float value);  // retail: set_slider

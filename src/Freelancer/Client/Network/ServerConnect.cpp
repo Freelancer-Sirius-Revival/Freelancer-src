@@ -92,7 +92,7 @@ void FreeServerModule()
     s_LoadedServer = nullptr;
 }
 
-// StartServer runs it first; ConnectToServer and LoginToServer run it on failure.
+// A pending intro mode keeps the connection alive. The lists and databases are cleared either way.
 // Retail: 0x005a8260
 void ShutdownServerConnection()
 {
@@ -113,6 +113,7 @@ void ShutdownServerConnection()
     CleanUpDatabases();
 }
 
+// Start the configured local server in single player or the remote server interface in multiplayer.
 // Retail: 0x005a8080
 bool StartServer(char const* iniPath)
 {

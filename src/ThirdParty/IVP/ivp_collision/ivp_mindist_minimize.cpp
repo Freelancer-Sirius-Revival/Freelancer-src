@@ -100,11 +100,8 @@ int32_t IVP_Mindist_Minimize_Solver::check_loop_hash(int32_t Status0, const IVP_
     return 0;
 }
 
-// ---------------------------------------------------------------------------
-// Sorted synapse 0 if its status is IVP_ST_BACKSIDE, else synapse 1:
-// edge = IVP_WalkPiercingTriangleChain(edge, &BacksidePosition),
-// status = IVP_SYNAPSE_POLY.
-// ---------------------------------------------------------------------------
+// Follow the pierce chain toward the saved point in the affected ledge's
+// object space. Any retry starts on the resulting face.
 // Retail: 0x06352b30
 void IVP_Mindist_Minimize_Solver::proove_polypoly()
 {
@@ -271,10 +268,10 @@ IVP_MRC_TYPE IVP_Mindist_Minimize_Solver::minimize_BB(IVP_Mindist_Minimize_Solve
     Normal.y = (float)(Factor * Normal.y);
     Normal.z = (float)(Factor * Normal.z);
 
-    const double Dx = (double)(Cache0->Secondary.x) - Cache1->Secondary.x;
-    const double Dy = (double)(Cache0->Secondary.y) - Cache1->Secondary.y;
-    const double Dz = (double)(Cache0->Secondary.z) - Cache1->Secondary.z;
-    Mindist->SecondaryNormalDot = (float)((Dy * Normal.y + Dz * Normal.z) + Dx * Normal.x);
+    const double Dx = (double)(Cache0->CorePositionWs.x) - Cache1->CorePositionWs.x;
+    const double Dy = (double)(Cache0->CorePositionWs.y) - Cache1->CorePositionWs.y;
+    const double Dz = (double)(Cache0->CorePositionWs.z) - Cache1->CorePositionWs.z;
+    Mindist->CoreSeparationAlongNormal = (float)((Dy * Normal.y + Dz * Normal.z) + Dx * Normal.x);
 
     --Cache0->RefCount;
     --Cache1->RefCount;
@@ -314,21 +311,9 @@ IVP_MRC_TYPE IVP_Mindist_Minimize_Solver::p_minimize_PF(IVP_Compact_Edge* P, IVP
     return p_minimize_PK(P, BestEdge, CacheP, CacheF);
 }
 
-// ---------------------------------------------------------------------------
-// P projects inside F.
-//   Loop guard (P_Finish_Counter / check_loop_hash) -> ENDLESS_LOOP.
-//   Gap / normal from F's normized Hesse vector (world normal into
-//   SeparatingNormal); a negative (or unordered) gap flips P's copy of the
-//   normal.
-//   Walk P's vertex fan for the neighbour that descends most steeply against
-//   the normal (dot < 0, value = dot / |v|, smallest wins; unordered counts).
-//   None: settle on {P, point} / {F, poly}; a negative raw gap (or unordered)
-//   records BacksidePosition, marks F's synapse IVP_ST_BACKSIDE and returns
-//   BACKSIDE.
-//   Otherwise move to the best neighbour: still inside F -> recurse; exactly
-//   one negative QR check -> KK against that edge; else KK against the
-//   nearest non-positive edge (calc_qlen_KK).
-// ---------------------------------------------------------------------------
+// Follow the steepest descent in P's vertex fan while its projection stays
+// inside F. Crossing the boundary starts an edge pair search. If the walk
+// stops behind F, save P's position in F's space for proove_polypoly.
 // Retail: 0x06363620
 IVP_MRC_TYPE IVP_Mindist_Minimize_Solver::p_minimize_Leave_PF(IVP_Compact_Edge* P, const IVP_U_Point* PosPInFSpace,
                                                               IVP_Compact_Edge* F, IVP_Cache_Ledge_Point* CacheP,
@@ -370,10 +355,10 @@ IVP_MRC_TYPE IVP_Mindist_Minimize_Solver::p_minimize_Leave_PF(IVP_Compact_Edge* 
     {
         const IVP_NarrowPhaseCacheSlot* const CacheObjectP = CacheP->cache_object;
         const IVP_NarrowPhaseCacheSlot* const CacheObjectF = CacheF->cache_object;
-        const double Dx = (double)(CacheObjectP->Secondary.x) - CacheObjectF->Secondary.x;
-        const double Dy = (double)(CacheObjectP->Secondary.y) - CacheObjectF->Secondary.y;
-        const double Dz = (double)(CacheObjectP->Secondary.z) - CacheObjectF->Secondary.z;
-        Mindist->SecondaryNormalDot = (float)((Dy * Mindist->SeparatingNormal.y + Dz * Mindist->SeparatingNormal.z) +
+        const double Dx = (double)(CacheObjectP->CorePositionWs.x) - CacheObjectF->CorePositionWs.x;
+        const double Dy = (double)(CacheObjectP->CorePositionWs.y) - CacheObjectF->CorePositionWs.y;
+        const double Dz = (double)(CacheObjectP->CorePositionWs.z) - CacheObjectF->CorePositionWs.z;
+        Mindist->CoreSeparationAlongNormal = (float)((Dy * Mindist->SeparatingNormal.y + Dz * Mindist->SeparatingNormal.z) +
                                                          Dx * Mindist->SeparatingNormal.x);
     }
 
@@ -381,7 +366,7 @@ IVP_MRC_TYPE IVP_Mindist_Minimize_Solver::p_minimize_Leave_PF(IVP_Compact_Edge* 
     const IVP_U_Float_Point* const PointOfP = CacheP->compact_poly_points + P->GetStartPointIndex();
     IVP_Compact_Edge* const StopEdge = P->GetPrevEdge();
     IVP_Compact_Edge* Neighbour = StopEdge->GetOppositeEdge()->GetPrevEdge();
-    float MinValue = 0.0f;
+    float SteepestSlope = 0.0f;
     IVP_Compact_Edge* BestEdge = nullptr;
     for (;;)
     {
@@ -396,9 +381,9 @@ IVP_MRC_TYPE IVP_Mindist_Minimize_Solver::p_minimize_Leave_PF(IVP_Compact_Edge* 
         {
             const float QuadLength = (float)((Vx * Vx + (double)(Vy) * Vy) + Vz * Vz);
             const double Value = IVP_InvSqrtFloat(QuadLength) * Dot;
-            if (!(Value >= MinValue))
+            if (!(Value >= SteepestSlope))
             {
-                MinValue = (float)(Value);
+                SteepestSlope = (float)(Value);
                 BestEdge = Neighbour;
             }
         }
@@ -540,14 +525,14 @@ IVP_MRC_TYPE IVP_Mindist_Minimize_Solver::p_minimize_PP(IVP_Compact_Edge* P0, IV
     {
         const IVP_NarrowPhaseCacheSlot* const CacheObject0 = Cache0->cache_object;
         const IVP_NarrowPhaseCacheSlot* const CacheObject1 = Cache1->cache_object;
-        const double Sx = (double)(CacheObject0->Secondary.x) - CacheObject1->Secondary.x;
-        const double Sy = (double)(CacheObject0->Secondary.y) - CacheObject1->Secondary.y;
-        const double Sz = (double)(CacheObject0->Secondary.z) - CacheObject1->Secondary.z;
-        Mindist->SecondaryNormalDot = (float)((Sy * Mindist->SeparatingNormal.y + Sz * Mindist->SeparatingNormal.z) +
+        const double Sx = (double)(CacheObject0->CorePositionWs.x) - CacheObject1->CorePositionWs.x;
+        const double Sy = (double)(CacheObject0->CorePositionWs.y) - CacheObject1->CorePositionWs.y;
+        const double Sz = (double)(CacheObject0->CorePositionWs.z) - CacheObject1->CorePositionWs.z;
+        Mindist->CoreSeparationAlongNormal = (float)((Sy * Mindist->SeparatingNormal.y + Sz * Mindist->SeparatingNormal.z) +
                                                          Sx * Mindist->SeparatingNormal.x);
     }
 
-    float MaxValue = 0.0f;
+    float BestProjection = 0.0f;
     IVP_Compact_Edge* BestEdge = nullptr;
     IVP_U_Point* BestPos = nullptr;
     IVP_Compact_Edge* BestOtherEdge = nullptr;
@@ -581,9 +566,9 @@ IVP_MRC_TYPE IVP_Mindist_Minimize_Solver::p_minimize_PP(IVP_Compact_Edge* P0, IV
                 const double Wz = (double)(Q->Z) - V->Z;
                 const float QuadEdge = (float)((Wz * Wz + Wy * Wy) + Wx * Wx);
                 const double Value = IVP_InvSqrtFloat(QuadEdge) * Projection;
-                if (Value > MaxValue)
+                if (Value > BestProjection)
                 {
-                    MaxValue = (float)(Value);
+                    BestProjection = (float)(Value);
                     BestOtherEdge = Edges[1 - Side];
                     BestOtherCache = Caches[1 - Side];
                     BestPos = Pos;
@@ -622,24 +607,9 @@ IVP_MRC_TYPE IVP_Mindist_Minimize_Solver::p_minimize_PP(IVP_Compact_Edge* P0, IV
     return IVP_MRC_OK;
 }
 
-// ---------------------------------------------------------------------------
-// P projects onto the inside of edge K.
-//   Loop guard -> ENDLESS_LOOP.
-//   The two triangles sharing K (K's and the opposite edge's): P inside
-//   either (QR check 0 > 0) -> PF, preferring the opposite face when both
-//   qualify and P is above it. Below both faces (or unordered) -> {P, point},
-//   {K, IVP_ST_BACKSIDE}, BacksidePosition, BACKSIDE.
-//   Gap / normal from c = e x d: when |c|^2 / |e|^2 > 1e-10f
-//   the normal is e x c rotated to world and scaled by -(i*ie); otherwise the
-//   gap is -CombinedRadius and the normal is a normized perpendicular of e
-//   (set_arbitrary_perpendicular_to) LEFT IN K'S OBJECT SPACE, as in the
-//   original.
-//   c is then rotated into P's space (in the degenerate case it is the
-//   unrotated e x d) and P's vertex fan searched for a neighbour above
-//   threshold t = q * 1e-6f. A best neighbour goes to KK when t >= 0.003f,
-//   or when the KK values (calc_unscaled_KK_vals) succeed with
-//   checks_L[0] >= 0; otherwise settle on {P, point} / {K, edge}, OK.
-// ---------------------------------------------------------------------------
+// Check the faces sharing K before settling on an interior projection.
+// If neither face takes P, check for a backside result and search P's fan
+// for a better edge pair. Small improvements require an analytic edge test.
 // Retail: 0x06365280
 IVP_MRC_TYPE IVP_Mindist_Minimize_Solver::p_minimize_Leave_PK(IVP_Compact_Edge* P, IVP_Compact_Edge* K,
                                                               IVP_Cache_Ledge_Point* CacheP, IVP_Cache_Ledge_Point* CacheK)
@@ -754,16 +724,16 @@ IVP_MRC_TYPE IVP_Mindist_Minimize_Solver::p_minimize_Leave_PK(IVP_Compact_Edge* 
     {
         const IVP_NarrowPhaseCacheSlot* const CacheObjectP = CacheP->cache_object;
         const IVP_NarrowPhaseCacheSlot* const CacheObjectK = CacheK->cache_object;
-        const double Sx = (double)(CacheObjectP->Secondary.x) - CacheObjectK->Secondary.x;
-        const double Sy = (double)(CacheObjectP->Secondary.y) - CacheObjectK->Secondary.y;
-        const double Sz = (double)(CacheObjectP->Secondary.z) - CacheObjectK->Secondary.z;
-        Mindist->SecondaryNormalDot = (float)((Sy * Mindist->SeparatingNormal.y + Sz * Mindist->SeparatingNormal.z) +
+        const double Sx = (double)(CacheObjectP->CorePositionWs.x) - CacheObjectK->CorePositionWs.x;
+        const double Sy = (double)(CacheObjectP->CorePositionWs.y) - CacheObjectK->CorePositionWs.y;
+        const double Sz = (double)(CacheObjectP->CorePositionWs.z) - CacheObjectK->CorePositionWs.z;
+        Mindist->CoreSeparationAlongNormal = (float)((Sy * Mindist->SeparatingNormal.y + Sz * Mindist->SeparatingNormal.z) +
                                                          Sx * Mindist->SeparatingNormal.x);
     }
 
     CacheP->cache_object->rotate_world_to_slot_space(&Perpendicular, &Perpendicular); // in place
 
-    float MaxValue = (float)((double)(QuadDist) * 1.0e-6f);
+    float BestProjection = (float)((double)(QuadDist) * 1.0e-6f);
     const IVP_U_Float_Point* const V = CacheP->compact_poly_points + P->GetStartPointIndex();
     IVP_Compact_Edge* const StopEdge = P->GetPrevEdge();
     IVP_Compact_Edge* Neighbour = StopEdge->GetOppositeEdge()->GetPrevEdge();
@@ -780,9 +750,9 @@ IVP_MRC_TYPE IVP_Mindist_Minimize_Solver::p_minimize_Leave_PK(IVP_Compact_Edge* 
         {
             const float QuadEdge = (float)((Wy * Wy + Wz * Wz) + Wx * Wx);
             const double Value = IVP_InvSqrtFloat(QuadEdge) * Dot;
-            if (Value > MaxValue)
+            if (Value > BestProjection)
             {
-                MaxValue = (float)(Value);
+                BestProjection = (float)(Value);
                 BestEdge = Neighbour;
             }
         }
@@ -794,7 +764,7 @@ IVP_MRC_TYPE IVP_Mindist_Minimize_Solver::p_minimize_Leave_PK(IVP_Compact_Edge* 
     bool bTakeEdgeEdge = false;
     if (BestEdge != nullptr)
     {
-        if (MaxValue >= 0.003f)
+        if (BestProjection >= 0.003f)
         {
             bTakeEdgeEdge = true;
         }
@@ -907,23 +877,10 @@ IVP_MRC_TYPE IVP_Mindist_Minimize_Solver::p_minimize_KK(IVP_Compact_Edge* K, IVP
     return p_minimize_PP(PointK, PointL, CacheK, CacheL);
 }
 
-// ---------------------------------------------------------------------------
-// The closest points lie inside both edges.
-//   Loop guard -> ENDLESS_LOOP. Gap = |dist| / |c| - CombinedRadius with
-//   c = cross_KL_Los; normal = c (L-local -> world) scaled by
-//   2 * (sign - 0.5f) / |c|.
-//   Four candidate records (each edge's two adjacent triangles, with the
-//   other edge's endpoint in that triangle's space); flag_i = which side of
-//   triangle i the normal points to, xor (i >> 1) xor sign.
-//   The steepest descending move (value < -4e-6f) whose moved
-//   point lands inside the triangle (qr0 > 0) wins.
-//   None: settle on both edges; both flags of one edge set -> that edge goes
-//   IVP_ST_BACKSIDE with BacksidePosition interpolated along the other
-//   edge by the KK values, BACKSIDE; else OK.
-//   Best: sorted synapse 0 := the moving point's side; inside the triangle ->
-//   Leave_PF; else KK against the next or prev edge of the triangle by QR
-//   checks, ties broken by calc_qlen_KK distance (unordered -> prev).
-// ---------------------------------------------------------------------------
+// Test the four adjacent faces for a steeper descent. A positive first QR
+// weight admits a candidate. The remaining weights decide whether to move
+// to the face or another edge. With no candidate, keep both edges or save
+// the opposite edge's interpolated point for a backside search.
 // Retail: 0x06363e00
 IVP_MRC_TYPE IVP_Mindist_Minimize_Solver::p_minimize_Leave_KK(IVP_Compact_Edge* K, IVP_Compact_Edge* L,
                                                               const IVP_KK_Input* KKInput,
@@ -969,10 +926,10 @@ IVP_MRC_TYPE IVP_Mindist_Minimize_Solver::p_minimize_Leave_KK(IVP_Compact_Edge* 
     {
         const IVP_NarrowPhaseCacheSlot* const CacheObjectK = CacheK->cache_object;
         const IVP_NarrowPhaseCacheSlot* const CacheObjectL = CacheL->cache_object;
-        const double Sx = (double)(CacheObjectK->Secondary.x) - CacheObjectL->Secondary.x;
-        const double Sy = (double)(CacheObjectK->Secondary.y) - CacheObjectL->Secondary.y;
-        const double Sz = (double)(CacheObjectK->Secondary.z) - CacheObjectL->Secondary.z;
-        Mindist->SecondaryNormalDot = (float)((Sy * Mindist->SeparatingNormal.y + Sz * Mindist->SeparatingNormal.z) +
+        const double Sx = (double)(CacheObjectK->CorePositionWs.x) - CacheObjectL->CorePositionWs.x;
+        const double Sy = (double)(CacheObjectK->CorePositionWs.y) - CacheObjectL->CorePositionWs.y;
+        const double Sz = (double)(CacheObjectK->CorePositionWs.z) - CacheObjectL->CorePositionWs.z;
+        Mindist->CoreSeparationAlongNormal = (float)((Sy * Mindist->SeparatingNormal.y + Sz * Mindist->SeparatingNormal.z) +
                                                          Sx * Mindist->SeparatingNormal.x);
     }
 
@@ -1013,7 +970,7 @@ IVP_MRC_TYPE IVP_Mindist_Minimize_Solver::p_minimize_Leave_KK(IVP_Compact_Edge* 
         Flags[I] = static_cast<int32_t>(IVP_MinimizeFloatBits(Side) >> 31) ^ (I >> 1) ^ DistSign;
     }
 
-    float MaxValue = -4.0e-6f;
+    float SteepestSlope = -4.0e-6f;
     IVP_Compact_Edge* BestPointEdge = nullptr;
     IVP_Cache_Ledge_Point* BestCachePoint = nullptr;
     IVP_Compact_Edge* BestTriangle = nullptr;
@@ -1044,7 +1001,7 @@ IVP_MRC_TYPE IVP_Mindist_Minimize_Solver::p_minimize_Leave_KK(IVP_Compact_Edge* 
                               Dot) *
                              InvLengthH;
         const float ValueRounded = (float)(Value);
-        if (Value >= MaxValue)
+        if (Value >= SteepestSlope)
             continue;
 
         IVP_Unscaled_QR_Result QR;
@@ -1053,7 +1010,7 @@ IVP_MRC_TYPE IVP_Mindist_Minimize_Solver::p_minimize_Leave_KK(IVP_Compact_Edge* 
         if (!(QR.Checks[0] > 0.0f))
             continue;
 
-        MaxValue = ValueRounded;
+        SteepestSlope = ValueRounded;
         BestPointEdge = Moving.PointEdge;
         BestCachePoint = Moving.CachePoint;
         BestTriangle = Records[J].Triangle;
@@ -1301,13 +1258,9 @@ IVP_MRC_TYPE IVP_Mindist_Minimize_Solver::p_minimize_FF(IVP_Compact_Edge* F0, IV
     return IVP_MRC_UNINITIALIZED;
 }
 
-// ---------------------------------------------------------------------------
-// Loop guard -> ENDLESS_LOOP. Gap / normal
-// from the ball centre (its cached world position) to P. Then P's vertex fan for
-// the edge the ball centre projects onto most positively: with s1 > 0 on
-// it, s0 < 0 (or unordered) recurses BP on the neighbour, else BK; otherwise
-// settle on {P, point}, OK.
-// ---------------------------------------------------------------------------
+// The normal points from P toward the ball centre. Follow the incident edge
+// with the largest positive projection toward the centre, testing its
+// endpoints before accepting the edge.
 // Retail: 0x063645d0
 IVP_MRC_TYPE IVP_Mindist_Minimize_Solver::p_minimize_BP(IVP_Cache_Ball* Ball, IVP_Compact_Edge* P, IVP_Cache_Ledge_Point* CacheP)
 {
@@ -1338,10 +1291,10 @@ IVP_MRC_TYPE IVP_Mindist_Minimize_Solver::p_minimize_BP(IVP_Cache_Ball* Ball, IV
     {
         const IVP_NarrowPhaseCacheSlot* const CacheObjectBall = Ball->cache_object;
         const IVP_NarrowPhaseCacheSlot* const CacheObjectP = CacheP->cache_object;
-        const double Sx = (double)(CacheObjectBall->Secondary.x) - CacheObjectP->Secondary.x;
-        const double Sy = (double)(CacheObjectBall->Secondary.y) - CacheObjectP->Secondary.y;
-        const double Sz = (double)(CacheObjectBall->Secondary.z) - CacheObjectP->Secondary.z;
-        Mindist->SecondaryNormalDot = (float)((Sy * Mindist->SeparatingNormal.y + Sz * Mindist->SeparatingNormal.z) +
+        const double Sx = (double)(CacheObjectBall->CorePositionWs.x) - CacheObjectP->CorePositionWs.x;
+        const double Sy = (double)(CacheObjectBall->CorePositionWs.y) - CacheObjectP->CorePositionWs.y;
+        const double Sz = (double)(CacheObjectBall->CorePositionWs.z) - CacheObjectP->CorePositionWs.z;
+        Mindist->CoreSeparationAlongNormal = (float)((Sy * Mindist->SeparatingNormal.y + Sz * Mindist->SeparatingNormal.z) +
                                                          Sx * Mindist->SeparatingNormal.x);
     }
 
@@ -1355,7 +1308,7 @@ IVP_MRC_TYPE IVP_Mindist_Minimize_Solver::p_minimize_BP(IVP_Cache_Ball* Ball, IV
 
     IVP_Compact_Edge* const StopEdge = P->GetPrevEdge();
     IVP_Compact_Edge* Neighbour = StopEdge->GetOppositeEdge()->GetPrevEdge();
-    float MaxValue = 0.0f;
+    float BestProjection = 0.0f;
     IVP_Compact_Edge* BestEdge = nullptr;
     for (;;)
     {
@@ -1370,9 +1323,9 @@ IVP_MRC_TYPE IVP_Mindist_Minimize_Solver::p_minimize_BP(IVP_Cache_Ball* Ball, IV
             const double Wz = (double)(Q->Z) - V->Z;
             const float QuadEdge = (float)((Wz * Wz + Wy * Wy) + Wx * Wx);
             const double Value = IVP_InvSqrtFloat(QuadEdge) * Projection;
-            if (Value > MaxValue)
+            if (Value > BestProjection)
             {
-                MaxValue = (float)(Value);
+                BestProjection = (float)(Value);
                 BestEdge = Neighbour;
             }
         }
@@ -1519,10 +1472,10 @@ IVP_MRC_TYPE IVP_Mindist_Minimize_Solver::p_minimize_Leave_BK(IVP_Cache_Ball* Ba
     {
         const IVP_NarrowPhaseCacheSlot* const CacheObjectBall = Ball->cache_object;
         const IVP_NarrowPhaseCacheSlot* const CacheObjectK = CacheK->cache_object;
-        const double Sx = (double)(CacheObjectBall->Secondary.x) - CacheObjectK->Secondary.x;
-        const double Sy = (double)(CacheObjectBall->Secondary.y) - CacheObjectK->Secondary.y;
-        const double Sz = (double)(CacheObjectBall->Secondary.z) - CacheObjectK->Secondary.z;
-        Mindist->SecondaryNormalDot = (float)((Sy * Mindist->SeparatingNormal.y + Sz * Mindist->SeparatingNormal.z) +
+        const double Sx = (double)(CacheObjectBall->CorePositionWs.x) - CacheObjectK->CorePositionWs.x;
+        const double Sy = (double)(CacheObjectBall->CorePositionWs.y) - CacheObjectK->CorePositionWs.y;
+        const double Sz = (double)(CacheObjectBall->CorePositionWs.z) - CacheObjectK->CorePositionWs.z;
+        Mindist->CoreSeparationAlongNormal = (float)((Sy * Mindist->SeparatingNormal.y + Sz * Mindist->SeparatingNormal.z) +
                                                          Sx * Mindist->SeparatingNormal.x);
     }
 
@@ -1580,10 +1533,10 @@ IVP_MRC_TYPE IVP_Mindist_Minimize_Solver::p_minimize_BF(IVP_Cache_Ball* Ball, IV
         Mindist->SeparationGap = (float)(Dist - Mindist->CombinedRadius);
         const IVP_NarrowPhaseCacheSlot* const CacheObjectBall = Ball->cache_object;
         const IVP_NarrowPhaseCacheSlot* const CacheObjectF = CacheF->cache_object;
-        const double Sx = (double)(CacheObjectBall->Secondary.x) - CacheObjectF->Secondary.x;
-        const double Sy = (double)(CacheObjectBall->Secondary.y) - CacheObjectF->Secondary.y;
-        const double Sz = (double)(CacheObjectBall->Secondary.z) - CacheObjectF->Secondary.z;
-        Mindist->SecondaryNormalDot = (float)((Sy * Mindist->SeparatingNormal.y + Sz * Mindist->SeparatingNormal.z) +
+        const double Sx = (double)(CacheObjectBall->CorePositionWs.x) - CacheObjectF->CorePositionWs.x;
+        const double Sy = (double)(CacheObjectBall->CorePositionWs.y) - CacheObjectF->CorePositionWs.y;
+        const double Sz = (double)(CacheObjectBall->CorePositionWs.z) - CacheObjectF->CorePositionWs.z;
+        Mindist->CoreSeparationAlongNormal = (float)((Sy * Mindist->SeparatingNormal.y + Sz * Mindist->SeparatingNormal.z) +
                                                          Sx * Mindist->SeparatingNormal.x);
         return IVP_MRC_OK;
     }

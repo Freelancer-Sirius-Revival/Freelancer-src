@@ -279,6 +279,7 @@ namespace
         char m_Text[0x400];
         int m_Length;
 
+        // Start with a synthetic newline before the first byte of the input.
         // Retail: 0x065b1ca0
         void Reset()
         {
@@ -299,6 +300,7 @@ namespace
             return token;
         }
 
+        // Skip spaces and comments but return newlines to delimit keys and values.
         // Retail: 0x065b1cc0
         int Scan()
         {
@@ -520,6 +522,7 @@ namespace
                 std::strcpy(out, first);
         }
 
+        // An included file shares the current section and can change it for subsequent keys.
         // Unexpected input hits a debug break where the original has one. A key before the
         // first section dereferences the null m_CurrentSection, as in the original (no check).
         // Retail: 0x065b17d0
@@ -692,7 +695,7 @@ namespace
             return m_Database.LoadBuffer(buffer, size) ? GR_OK : GR_GENERIC;
         }
 
-        // Only flags == IProfileParser::OPEN_SECTION_FLAGS is answered.
+        // The database owns the returned section until the next load or parser destruction.
         // Retail: 0x065b44b0
         void* DACOM_API OpenSection(const char* name, unsigned int flags) override
         {

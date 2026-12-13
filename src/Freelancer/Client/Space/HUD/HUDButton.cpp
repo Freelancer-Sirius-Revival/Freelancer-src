@@ -130,6 +130,7 @@ void CWinButton::SetTransform(Transform const& newTransform)
     HolderSetMatrixAndUpdate(&m_MeshHolder, &Placement);
 }
 
+// Spin the hovered mesh about its rest pose and return at double speed on mouse leave.
 // Retail: 0x0059f360
 void CWinButton::Update()
 {
@@ -196,6 +197,7 @@ void CWinButton::Update()
     }
 }
 
+// The interface options gate the whole subtree. Visibility gates only this button's mesh.
 // Retail: 0x0059f510
 void CWinButton::Draw()
 {
@@ -297,6 +299,7 @@ CHUD_Button::~CHUD_Button()
     CWinObject::Destroy();
 }
 
+// Update hover feedback and the spin even when the cockpit hides the button.
 // Retail: 0x004c93d0
 void CHUD_Button::Update()
 {
@@ -319,10 +322,10 @@ void CHUD_Button::Draw()
     CWinButton::Draw();
 }
 
+// Send the configured space command on the left button press.
 // Retail: 0x004c9430
 bool CHUD_Button::MouseEvent(Win3DMouseEvent const* event)
 {
-    // A press of WIN3D_MOUSE_LEFT posts the command record.
     if (event->Button != WIN3D_MOUSE_LEFT)
         return false;
     if (event->Action != WIN3D_MOUSE_PRESS)

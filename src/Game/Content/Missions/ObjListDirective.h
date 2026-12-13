@@ -17,6 +17,14 @@
 class INIReader;
 class CContentShipBase;
 
+// Act_SetPriority and the SetPriority directive share these script values.
+// Script NORMAL passes 1 to SetPriority, which the AI reads as DIR_PRI_LOW.
+enum ScriptPriority
+{
+    SCRIPT_PRIORITY_ALWAYS_EXECUTE = 0,   // ALWAYS_EXECUTE
+    SCRIPT_PRIORITY_NORMAL = 1           // NORMAL
+};
+
 // The fail text id that stands for the default failure text "You failed to follow your guide."
 constexpr int DEFAULT_FAIL_TEXT_ID = 1;
 

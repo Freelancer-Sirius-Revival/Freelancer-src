@@ -131,7 +131,8 @@ struct IVP_U_Point
     // {disc, root0, root1} of a*x^2 + b*x + c = 0 (coeffs =
     // {a, b, c}). |a| < 1e-10f or NaN goes linear (k[0] = -1 when b is also
     // tiny). The sign test uses the unrounded disc, sqrt the float-rounded one;
-    // the lower root uses the float-rounded sqrt.
+    // the minus branch uses the float-rounded sqrt. A negative or unordered
+    // discriminant leaves both root slots untouched.
     void set_quadratic_roots(const IVP_U_Point *coeffs)
     {
         const double Epsilon = (double)(1e-10f);
@@ -149,10 +150,10 @@ struct IVP_U_Point
             const double HalfInvA = 0.5 / (double)(a);
             const double Root = sqrt((double)(DiscF));
             const float RootF = (float)(Root);
-            const double Upper = (Root - b) * HalfInvA;
-            const double Lower = (-(double)(b) - RootF) * HalfInvA;
-            k[1] = (float)(Lower);
-            k[2] = (float)(Upper);
+            const double PlusRoot = (Root - b) * HalfInvA;
+            const double MinusRoot = (-(double)(b) - RootF) * HalfInvA;
+            k[1] = (float)(MinusRoot);
+            k[2] = (float)(PlusRoot);
             return;
         }
 
@@ -318,8 +319,8 @@ struct IVP_U_Matrix : public IVP_U_Matrix3
         rows[2].k[2] = 1.0f;
     }
 
-    // Out = M * in + vv. The x and y partial sums are rounded to float after
-    // every term, as in the original; z stays extended.
+    // Out = M * in + vv. The x sum rounds after each product, y after each of
+    // the first two. The z sum stays extended until the final store.
     void vmult4(const IVP_U_Point *p_in, IVP_U_Point *p_out) const
     {
         const double X = p_in->k[0];
@@ -498,7 +499,7 @@ inline void IVP_U_Quat::set_matrix(IVP_U_Matrix3 *out_matrix) const
 }
 
 // dot <= 0 or NaN flips q1's sign; dot >= 0.999f lerps and
-// renormalises with two Newton steps, less or NaN slerps. this == q1 is safe.
+// renormalises with two scale corrections, less or NaN slerps. this == q1 is safe.
 inline void IVP_U_Quat::set_interpolate_quat(const IVP_U_Quat *q0, const IVP_U_Quat *q1, float alpha)
 {
     double Dot = (((double)(q0->z) * q1->z + (double)(q0->y) * q1->y) +
@@ -592,7 +593,7 @@ inline void IVP_U_Quat::set_from_matrix(const IVP_U_Matrix3 *m)
     normize();
 }
 
-// Len <= 1e-10f or NaN leaves the quat alone.
+// A squared length <= 1e-10f or NaN leaves the quat alone.
 inline void IVP_U_Quat::normize()
 {
     const double LenSq = (((double)(x) * x + (double)(y) * y) + (double)(z) * z) +
@@ -606,7 +607,7 @@ inline void IVP_U_Quat::normize()
     w = (float)(InvLen * w);
 }
 
-// Newton iteration on the float-rounded squared length until
+// Refine the scale factor for a nearly unit quaternion until
 // |1 - f*f*len| <= 1e-6f; already within (or NaN) leaves the quat alone.
 inline void IVP_U_Quat::fast_normize()
 {
@@ -629,6 +630,7 @@ inline void IVP_U_Quat::fast_normize()
     w = (float)(F * w);
 }
 
+// Conjugation gives the inverse for a unit quaternion. No length correction is applied.
 inline void IVP_U_Quat::set_invert_unit(const IVP_U_Quat *q)
 {
     x = -q->x;

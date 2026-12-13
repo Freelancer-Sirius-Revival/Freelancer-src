@@ -107,19 +107,18 @@ public:
 class IVP_Event_Manager
 {
 public:
-    // Library name: mode. Both event loops stop after an event when it is 1;
-    // nothing writes it after the ctor.
+    // Mode 1 stops simulate_time_events after one event. The variable step ignores Mode.
     int32_t Mode;
 
     IVP_Event_Manager() : Mode(0) {}
 
-    // Run every queued event due up to (UntilHi, UntilLo),
+    // Run queued events strictly before (UntilHi, UntilLo),
     // then set the environment's time to it.
     virtual void simulate_time_events(IVP_Sim_Unit_Manager* TimeManager, IVP_Environment* Environment,
                                       float UntilHi, float UntilLo);
 
     // Run events until the PSI event comes up for the second
-    // time, re-arming the PSI step to DeltaTime on the first.
+    // time, leaving that event queued. The first sets the step to DeltaTime.
     virtual void simulate_variable_time_step(IVP_Sim_Unit_Manager* TimeManager, IVP_Environment* Environment,
                                              IVP_Time_Event_PSI* PsiEvent, float DeltaTime);
 };
@@ -139,9 +138,7 @@ public:
     IVP_Event_Manager* EventManager; // +0x04
     IVP_Priority_Pool* EventPool;   // +0x08: built as IVP_Priority_Pool(0x10)
     IVP_Time_Event_PSI* PsiEvent;   // +0x0C
-    // +0x10: key of the event being dispatched (both loops store the pool's
-    // minimum key before removing it); the PSI advance resets it to 0. No
-    // reader found.
+    // +0x10: Key of the event being dispatched. The PSI advance resets it to zero.
     float LastEventRelTime;               // +0x10
     float TimeBaseHi;               // +0x14
     float TimeBaseLo;               // +0x18
@@ -431,6 +428,15 @@ public:
     // IVP_Simulation_Unit::update_motion_and_maybe_sleep.
     int16_t               next_movement_check;   // +0x118
     int16_t               field_11a;             // +0x11A: never accessed (zero from the ctor's block clear)
+    // The rotation solver skips torque-free precession while the environment is idle.
+    enum : int32_t
+    {
+        PSI_SIMULATE_UNITS = 0,
+        PSI_COMMIT_HULLS = 2,
+        PSI_RECALC_MINDISTS = 3,
+        PSI_RECALC_EVENTS = 4,
+        PSI_IDLE = 5,
+    };
     int32_t               sim_substate;          // +0x11C
     // +0x120: pow(0.9f, delta_time), set by the ctor; each tick scales every
     // core pair's IntegratedAntiEnergy by it.
@@ -621,7 +627,7 @@ struct IVP_Environment_Create_Parms
 // Zero-fills the statistics block of IVP_Environment (statistics_owner up to
 // freeze_check_dtime). Runs as a member ctor before the constructor body wipes
 // the same bytes.
-void* IVP_Environment_Init_Block34(void* block34);
+void* IVP_Environment_Init_Block34(void* Statistics);
 
 // The freeze manager's init, freeze_check_dtime = 0.3f.
 void IVP_Freeze_Manager_Init(float* FreezeManager);

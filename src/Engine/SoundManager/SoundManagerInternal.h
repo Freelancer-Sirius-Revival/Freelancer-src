@@ -44,7 +44,7 @@ static const GUID IID_DIRECT_SOUND3D_BUFFER_RETAIL = {
 static const GUID IID_DIRECT_SOUND_NOTIFY = {
     0xB0210783, 0x89CD, 0x11D0, {0xAF, 0x08, 0x00, 0xA0, 0xC9, 0x25, 0xCD, 0x16}};
 
-// IKsPropertySet — SDK tail differs; QI fail only disables EAX.
+// Failure to query IKsPropertySet only disables EAX.
 static const GUID IID_KS_PROPERTY_SET = {
     0x31EFAC30, 0x515C, 0x11D0, {0xA9, 0xAA, 0x00, 0xAA, 0x00, 0x61, 0xBE, 0x93}};
 static const GUID DS_PROP_SET_EAX20_LISTENER = {
@@ -136,7 +136,7 @@ enum InstanceStatus
     INSTANCE_NOTIFY = 0x2,        // loop-end notification armed (SetupInstanceNotify)
     INSTANCE_SOFTWARE = 0x4,      // DSBCAPS_LOCSOFTWARE buffer
     INSTANCE_WANT_HARDWARE = 0x8,  // MaybeMigrateHwSw picked hardware
-    INSTANCE_INSTANCE3D = 0x10,           // has an IDirectSound3DBuffer
+    INSTANCE_3D_BUFFER = 0x10,    // has an IDirectSound3DBuffer
     INSTANCE_FREQUENCY = 0x20,    // frequency control works
     INSTANCE_STARTED = 0x40,      // Play has been issued
 };
@@ -243,7 +243,7 @@ public:
     Genresult DACOM_API SetDistanceFactor(float value) override;
     Genresult DACOM_API SetDopplerFactor(float value) override;
     Genresult DACOM_API SetRolloffFactor(float value) override;
-    Genresult DACOM_API GetOrientationSpace(Vector* pos, Vector* vel) override;
+    Genresult DACOM_API GetOrientationSpace(Vector* front, Vector* up) override;
     Genresult DACOM_API GetOrientationMatrix(Matrix* out9) override;
     Genresult DACOM_API GetListenerPosition(Vector* out) override;
     Genresult DACOM_API GetListenerVelocity(Vector* out) override;
@@ -307,7 +307,7 @@ public:
     void MixerApplyEax(SoundInstanceNode* node);
     void RefreshInstancePose(SoundInstanceNode* node);
     unsigned char MixerAllowCreate(ISoundSource* playKey);
-    unsigned char MaybeMigrateHwSw(SoundInstanceNode* node, unsigned long hwUsed);
+    unsigned char MaybeMigrateHwSw(SoundInstanceNode* node, unsigned long attachedIndex);
     void LinkPendingInstance(SoundInstanceNode* node);
     void SplicePendingInstances();
     unsigned char MixerSetStartOffset(SoundInstanceNode* node);
@@ -353,7 +353,7 @@ private:
     float m_DopplerFactor;
     float m_RolloffFactor;
     float m_Max3DPan;
-    HWND m_Window;                // not written by the constructor
+    HWND m_Window;                // set by StartupDevice
     ArchMapEntry* m_ArchEntries;  // the original keeps a std::map here
     unsigned long m_ArchCount;
     unsigned long m_ArchCap;

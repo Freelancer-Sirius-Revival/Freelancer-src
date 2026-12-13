@@ -179,34 +179,33 @@ void DirectionPicker::SetWeights(float left, float right, float up, float down)
     WeightDown = down;
 }
 
-// Draws a direction with the picker's weights as odds. The direction drawn last time counts
-// with weight zero, so the same direction never comes twice in a row. Stores and returns it.
+// Exclude the last direction from the draw. With no weight left, the draw falls through
+// to DODGE_DIR_DOWN even if it was the last direction.
 // Retail: 0x062d76d0
 int GenericWeightedPick(DirectionPicker& picker)
 {
-    // Local copies of the four weights, the last direction's set to zero.
-    int const tag = picker.LastDirection;
-    float const w1 = (tag == DODGE_DIR_LEFT) ? 0.0f : picker.WeightLeft;
-    float const w2 = (tag == DODGE_DIR_RIGHT) ? 0.0f : picker.WeightRight;
-    float const w3 = (tag == DODGE_DIR_UP) ? 0.0f : picker.WeightUp;
-    float const w4 = (tag == DODGE_DIR_DOWN) ? 0.0f : picker.WeightDown;
+    int const lastDirection = picker.LastDirection;
+    float const left = (lastDirection == DODGE_DIR_LEFT) ? 0.0f : picker.WeightLeft;
+    float const right = (lastDirection == DODGE_DIR_RIGHT) ? 0.0f : picker.WeightRight;
+    float const up = (lastDirection == DODGE_DIR_UP) ? 0.0f : picker.WeightUp;
+    float const down = (lastDirection == DODGE_DIR_DOWN) ? 0.0f : picker.WeightDown;
 
     // rand() / 32768 times the sum of the weights, summed from the last weight to the first.
     // The draw stays in double.
-    double const draw = ((double)rand() * ((((double)w4 + w3) + w2) + w1)) * (1.0 / 32768.0);
+    double const draw = ((double)rand() * ((((double)down + up) + right) + left)) * (1.0 / 32768.0);
 
     // The running sums are formed in double for each test. A NaN draw fails every test and
     // picks DODGE_DIR_DOWN.
-    int newTag;
-    if (draw < w1)
-        newTag = DODGE_DIR_LEFT;
-    else if (draw < (double)w2 + w1)
-        newTag = DODGE_DIR_RIGHT;
-    else if (draw < ((double)w3 + w2) + w1)
-        newTag = DODGE_DIR_UP;
+    int direction;
+    if (draw < left)
+        direction = DODGE_DIR_LEFT;
+    else if (draw < (double)right + left)
+        direction = DODGE_DIR_RIGHT;
+    else if (draw < ((double)up + right) + left)
+        direction = DODGE_DIR_UP;
     else
-        newTag = DODGE_DIR_DOWN;
+        direction = DODGE_DIR_DOWN;
 
-    picker.LastDirection = newTag;
-    return newTag;
+    picker.LastDirection = direction;
+    return direction;
 }

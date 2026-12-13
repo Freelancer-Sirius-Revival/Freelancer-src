@@ -30,9 +30,7 @@ public:
     // IDEA_RESULT_RUNNING.
     int Update(float deltaTime) override;
 
-    // The reverse test of BREAK_STYLE_REVERSE; only Update calls it. Returns 2 when nothing is
-    // watched or the ship is not (yet) placed to reverse, 1 when the ship is clear and the
-    // break-away ends, 0 while it reverses.
+    // Returns a ReverseStatus for BREAK_STYLE_REVERSE.
     int EvaluateBreakAwayClearance();
 
     // Watches the object, or nothing for null, and clears AlongWatchedHeading, unlike the
@@ -61,6 +59,13 @@ public:
     void SetPickerWatchObject(IObjRW const* object) { m_Picker.SetWatchObject(object); }
 
 private:
+    enum ReverseStatus
+    {
+        REVERSE_IN_PROGRESS = 0,
+        REVERSE_CLEAR = 1,
+        REVERSE_NOT_READY = 2,    // no watched object or not yet in position
+    };
+
     // The direction draw and the watched object; AlongWatchedHeading starts set.
     DirectionPicker m_Picker;
     // The members from here on are named after the personality keys the behaviors copy in:

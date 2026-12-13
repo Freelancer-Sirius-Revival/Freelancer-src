@@ -78,6 +78,7 @@ void ClientIMESwapFontMaterialKey(unsigned* outPrev, unsigned newKey)
     SwapFontAtlasMaterialKey(outPrev, newKey);
 }
 
+// Draw the IME over the windows and flush its background before the text.
 // Retail: 0x00563af0
 void IMEFocusDrawPass()
 {
@@ -92,15 +93,15 @@ void IMEFocusDrawPass()
     Win3DPushProjection();
     Win3DSetOrtho2D();
 
-    int savedStage0Type10 = 0;
-    int savedStage0Type11 = 0;
-    DALib::g_Pipeline->GetTextureStageState(0, D3DTSS_MAGFILTER, &savedStage0Type10);
-    DALib::g_Pipeline->GetTextureStageState(0, D3DTSS_MINFILTER, &savedStage0Type11);
+    int savedMagFilter = 0;
+    int savedMinFilter = 0;
+    DALib::g_Pipeline->GetTextureStageState(0, D3DTSS_MAGFILTER, &savedMagFilter);
+    DALib::g_Pipeline->GetTextureStageState(0, D3DTSS_MINFILTER, &savedMinFilter);
     DALib::g_Pipeline->SetTextureStageState(0, D3DTSS_MAGFILTER, D3DTEXF_POINT);
     DALib::g_Pipeline->SetTextureStageState(0, D3DTSS_MINFILTER, D3DTEXF_POINT);
 
-    ScreenQuadRenderStateSaver const saverA(DALib::g_Pipeline, D3DRS_ZFUNC, D3DCMP_ALWAYS);
-    ScreenQuadRenderStateSaver const saverB(DALib::g_Pipeline, D3DRS_ZWRITEENABLE, FALSE);
+    ScreenQuadRenderStateSaver const depthFuncSaver(DALib::g_Pipeline, D3DRS_ZFUNC, D3DCMP_ALWAYS);
+    ScreenQuadRenderStateSaver const depthWriteSaver(DALib::g_Pipeline, D3DRS_ZWRITEENABLE, FALSE);
 
     Win3DDisable(WIN3D_CULL_FACE);
 
@@ -109,8 +110,8 @@ void IMEFocusDrawPass()
     ScreenQuadFlush(DALib::g_Pipeline, s_IMEBackgroundKey);
     ScreenQuadFlush(DALib::g_Pipeline, s_IMETextKey);
 
-    DALib::g_Pipeline->SetTextureStageState(0, D3DTSS_MAGFILTER, savedStage0Type10);
-    DALib::g_Pipeline->SetTextureStageState(0, D3DTSS_MINFILTER, savedStage0Type11);
+    DALib::g_Pipeline->SetTextureStageState(0, D3DTSS_MAGFILTER, savedMagFilter);
+    DALib::g_Pipeline->SetTextureStageState(0, D3DTSS_MINFILTER, savedMinFilter);
 
     Win3DEnable(WIN3D_CULL_FACE);
 
@@ -244,6 +245,7 @@ void CClientIMEFocus::DrawTextW(const wchar_t* text, unsigned color, IMEToolbarV
     SwapFontAtlasMaterialKey(&discard, prevMat);
 }
 
+// A failed DLL load keeps the current focus. An unavailable IME clears it.
 // Retail: 0x00564060
 IMEFocus* EnsureClientIMEFocus()
 {

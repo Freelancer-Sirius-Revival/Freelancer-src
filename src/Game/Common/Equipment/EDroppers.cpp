@@ -76,10 +76,10 @@ CEMineDropper::~CEMineDropper()
     // The work is in ~CELauncher.
 }
 
+// Launcher failures take precedence over the optional cruise restriction.
 // Retail: 0x0629a270
 FireResult CEMineDropper::CanFire(Vector const& target) const
 {
-    // No mine drops while the owning ship cruises.
     FireResult result = CELauncher::CanFire(target);
     if (result == FIRE_OK && !s_MinesDropInCruise && m_Owner != nullptr &&
         IsObjectClass(m_Owner, CObject::CLASS_SHIP))
@@ -100,7 +100,7 @@ CEMineDropper* __cdecl CEMineDropper::Cast(CEquip* equip)
 
 CEMineDropper const* __cdecl CEMineDropper::Cast(CEquip const* equip)
 {
-    return Cast((CEquip*)equip);
+    return Cast(const_cast<CEquip*>(equip));
 }
 
 CECounterMeasureDropper::CECounterMeasureDropper(CEqObj* ownerObj, unsigned short equipID,
@@ -120,11 +120,10 @@ CECounterMeasureDropper::~CECounterMeasureDropper()
 {
 }
 
+// Report only the first missile targeting the owner within range, then update the launcher.
 // Retail: 0x0629a320
 bool CECounterMeasureDropper::Update(float dt, unsigned flags)
 {
-    // The first scanned missile targeting the owner within AIRangeSq fires
-    // Notify(INCOMING_MISSILE_DETECTED) and ends the walk. The tail is CELauncher::Update.
     // As in the original, the bit is loaded from the exported constant
     // CObject::NO_COUNTERMEASURE_AI; the volatile read keeps the load, which link-time
     // optimisation would otherwise replace by the constant's value.
@@ -137,7 +136,7 @@ bool CECounterMeasureDropper::Update(float dt, unsigned flags)
         Archetype::CCounterMeasureDropperArchetype const* cmArch = static_cast<Archetype::CCounterMeasureDropperArchetype const*>(m_Arch);
         if (cmArch->AIRangeSq > 0.0f)
         {
-            // FindFirst's result is used as the scanner with no cast and no null test.
+            // The owner is assumed to have a scanner.
             CEScanner const* scanner = static_cast<CEScanner const*>(m_Owner->GetEquipManager().FindFirst(EQUIP_TYPE_SCANNER));
             for (int index = 0; index < scanner->Scans.GetCount(); ++index)
             {
@@ -151,21 +150,21 @@ bool CECounterMeasureDropper::Update(float dt, unsigned flags)
                 if (kind != OBJ_GUIDED)
                     continue;
 
-                IObjRW* subObj = nullptr;
-                tracked->GetTarget(subObj);
-                if (subObj == nullptr)
+                IObjRW* missileTarget = nullptr;
+                tracked->GetTarget(missileTarget);
+                if (missileTarget == nullptr)
                     continue;
-                if (subObj->GetID() != m_Owner->GetID())
+                if (missileTarget->GetID() != m_Owner->GetID())
                     continue;
 
-                Vector shipPos;
-                GetCenterOfMass(shipPos);
+                Vector dropperPos;
+                GetCenterOfMass(dropperPos);
                 Vector const& trackedPos = tracked->GetPosition();
 
                 // Summed unrounded (x87) as (dz^2 + dy^2) + dx^2.
-                double const dx = (double)trackedPos.x - shipPos.x;
-                double const dy = (double)trackedPos.y - shipPos.y;
-                double const dz = (double)trackedPos.z - shipPos.z;
+                double const dx = (double)trackedPos.x - dropperPos.x;
+                double const dy = (double)trackedPos.y - dropperPos.y;
+                double const dz = (double)trackedPos.z - dropperPos.z;
                 if (dz * dz + dy * dy + dx * dx < cmArch->AIRangeSq)
                 {
                     Notify(INotify::INCOMING_MISSILE_DETECTED, nullptr);
@@ -187,7 +186,7 @@ CECounterMeasureDropper* __cdecl CECounterMeasureDropper::Cast(CEquip* equip)
 
 CECounterMeasureDropper const* __cdecl CECounterMeasureDropper::Cast(CEquip const* equip)
 {
-    return Cast((CEquip*)equip);
+    return Cast(const_cast<CEquip*>(equip));
 }
 
 // Retail: 0x0629fb90

@@ -12,6 +12,8 @@
      qh_errexit (qhmem_ERRqhull, NULL, NULL) otherwise
 
    copyright (c) 1993-2002, The Geometry Center
+
+   Modified by OpenAI Codex on 2026-12-13 to clarify comments for the IVP build.
 */
 
 #ifndef qhDEFmem
@@ -57,7 +59,7 @@
   
   notes:
     On 64-bit machines, a pointer may be larger than an 'int'.  
-    qh_meminit() checks that 'long' holds a 'void*'
+    This Win32 build assumes a pointer fits in unsigned long.
 */
 typedef unsigned long ptr_intT;
 
@@ -118,7 +120,7 @@ struct qhmemT {               /* global memory management variables */
 /*-<a                             href="qh-mem.htm#TOC"
   >--------------------------------</a><a name="memalloc_">-</a>
    
-  qh_memalloc_(size, object, type)  
+  qh_memalloc_(size, freelistp, object, type)
     returns object of size bytes 
 	assumes size<=qhmem.LASTsize and void **freelistp is a temp
 */
@@ -139,7 +141,7 @@ struct qhmemT {               /* global memory management variables */
 /*-<a                             href="qh-mem.htm#TOC"
   >--------------------------------</a><a name="memfree_">-</a>
    
-  qh_memfree_(object, size) 
+  qh_memfree_(object, size, freelistp)
     free up an object
 
   notes:

@@ -14,6 +14,8 @@
 
    define maydebugx to call a routine at every statistic event
 
+
+   Modified by OpenAI Codex on 2026-12-13 to clarify comments for the IVP build.
 */
 
 #ifndef qhDEFstat
@@ -436,7 +438,7 @@ union intrealT {
   notes:
    access to qh_qhstat is via the "qhstat" macro.  There are two choices
    qh_QHpointer = 1     access globals via a pointer
-                        enables qh_saveqhull() and qh_restoreqhull()
+                        enables qh_save_qhull() and qh_restore_qhull()
 		= 0     qh_qhstat is a static data structure
 		        only one instance of qhull() can be active at a time
 			default value

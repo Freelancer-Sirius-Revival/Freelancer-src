@@ -63,6 +63,7 @@ namespace
     }
 } // namespace
 
+// Reserve space for the running resolution and keep the 16-bit and 32-bit lists aligned.
 void BuildWidescreenModeTable(PrefVideoMode* modes)
 {
     bool const windowed = g_Display.Fullscreen == 0;
@@ -119,9 +120,7 @@ void BuildWidescreenModeTable(PrefVideoMode* modes)
         !HasResolution(extra, g_Display.Width, g_Display.Height))
         AddResolution(extra, g_Display.Width, g_Display.Height);
 
-    // Group 1 keeps its Keep largest resolutions; each candidate the kept part lacks follows
-    // it. Keep starts at the cap and goes down until the whole list fits; at Keep 0 the list
-    // holds at most the six candidates.
+    // Drop the smallest desktop-shaped modes until the classic and current modes also fit.
     size_t const cap = (size_t)PREF_VIDEO_RESOLUTION_COUNT;
     size_t keep = desktopShape.size() < cap ? desktopShape.size() : cap;
     std::vector<PrefVideoMode> list;
@@ -141,7 +140,7 @@ void BuildWidescreenModeTable(PrefVideoMode* modes)
     // The test ProbeModes uses for m_BigVram: 32-bit modes need more than 16 MB.
     unsigned long videoMemory = 0;
     DALib::g_Pipeline->QueryDeviceAbility(Render::DEVICE_ABILITY_VIDEO_MEMORY, &videoMemory);
-    bool const has32 = (videoMemory >> 20) >= 0x11;
+    bool const has32 = (videoMemory >> 20) >= 17;
 
     for (int index = 0; index < PREF_VIDEO_RESOLUTION_COUNT; ++index)
     {

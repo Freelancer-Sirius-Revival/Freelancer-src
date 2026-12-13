@@ -1,5 +1,5 @@
 // The planetary ring (TexturePanels, an IPlanetRing): a ring of textured segments around a
-// planet, loaded from a system's [TexturePanels] section and drawn in pieces.
+// planet, loaded from the file named by the solar's ring key and drawn in pieces.
 //
 // Load creates NebulaClouds objects and links them into the ring's clouds list; DrawPanels and
 // the nebula draw both draw those clouds.
@@ -20,8 +20,8 @@ struct TexturePanelPiece
 {
     int FirstSegment; // the previous piece's LastSegment (0 for piece 0)
     int LastSegment;  // int(1e-4f + (p + 1) * m_NumSegments / m_PieceCount)
-    Vector Center;  // (bbox max + bbox min) * 0.5, returned by GetPiece
-    float Radius;     // |bbox max - Center|, returned by GetPieceFloat
+    Vector Center;  // (bbox max + bbox min) * 0.5, returned by GetPieceCenter
+    float Radius;     // |bbox max - Center|, returned by GetPieceRadius
 };
 
 struct TexturePanelsListNode
@@ -41,8 +41,8 @@ public:
     virtual void DrawPiece(ICamera* camera, int pieceIndex) = 0;
     virtual void DrawPanels(CSpaceCamera* camera) = 0;
     virtual int GetPieceCount() = 0;
-    virtual Vector const* GetPiece(int index) = 0;
-    virtual float GetPieceFloat(int index) = 0;
+    virtual Vector const* GetPieceCenter(int index) = 0;
+    virtual float GetPieceRadius(int index) = 0;
     virtual float GetVisibility() = 0;
     virtual Universe::IZone const* GetZone() = 0;
     virtual double GetZonePos(float* out3) = 0;
@@ -61,8 +61,8 @@ struct CTexturePanels : IPlanetRing
     void DrawPiece(ICamera* camera, int pieceIndex) override;
     void DrawPanels(CSpaceCamera* camera) override;
     int GetPieceCount() override;
-    Vector const* GetPiece(int index) override;
-    float GetPieceFloat(int index) override;
+    Vector const* GetPieceCenter(int index) override;
+    float GetPieceRadius(int index) override;
     float GetVisibility() override;
     Universe::IZone const* GetZone() override;
     double GetZonePos(float* out3) override;
@@ -73,14 +73,14 @@ private:
     ShapeDB m_Shapes;                     // destroyed automatically on constructor failure
     unsigned char m_ShapePadding[0x18 - sizeof(ShapeDB)];
     Universe::IZone const* m_Zone;          // Load: Universe::GetZone(system id, nickname)
-    int m_NumSegments;                      // default 0x20
+    int m_NumSegments;                      // default 32
     float m_ThicknessEdge;                  // Exterior thickness_edge= (ctor 0.1)
     float m_InnerEdge;
     float m_OuterEdge;
     float m_TransitionDist;
     int m_MeshVertexCount;                          // ring mesh vertex count, 2 * m_NumSegments (Load)
     Vector* m_MeshBuffer;                   // ring mesh, m_MeshVertexCount world-space points; freed on Clear
-    int m_PieceCount;                       // Load sets 8; GetPiece bounds
+    int m_PieceCount;                       // Load sets 8; GetPieceCenter bounds
     TexturePanelPiece* m_Pieces;
     float m_ColorR;
     float m_ColorG;

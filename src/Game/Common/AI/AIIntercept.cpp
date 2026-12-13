@@ -1,9 +1,6 @@
 // Intercept and clearance queries for the AI: intercept range and clearance, heading cones,
 // cached ranges and the shape-biased avoid direction.
 //
-// Also the turn-circle approach cost and GetIfacePositionOrZero. See AISteerInternal.h for the
-// subsystem write-up and the raw "Elem" layout note.
-//
 // Retail: Common.dll.
 
 #include "Common/AISteer.h"
@@ -16,12 +13,6 @@
 
 using namespace CmnAiSteer;
 
-// ============================================================================
-// Intercept-clearance cluster. See AISteerInternal.h for the shared "Elem"
-// raw-layout note.
-// ============================================================================
-
-// Helpers local to this file.
 namespace
 {
     // Shared body of IsWithinInterceptRange / GetInterceptClearance when both objects'
@@ -55,7 +46,7 @@ namespace
     }
 } // namespace
 
-// The result is returned unrounded.
+// Cast from the ship's surface to the target box. On a miss use the target's physical centre.
 // Retail: 0x062e4660
 double EstimateLeadInterceptDistance(AITarget* elem, IObjInspect const* targetIface)
 {
@@ -126,17 +117,18 @@ double EstimateLeadInterceptDistance(AITarget* elem, IObjInspect const* targetIf
     return InlineFastLength(hitDistSq);
 }
 
+// Use radial clearance for fighter and freighter pairs, otherwise test the target box.
 // Retail: 0x062e4350
 bool IsWithinInterceptRange(AITarget* elem, AITarget* target, float threshold)
 {
     // AITarget::GetFlags inlined twice by the original; the target's flags are read only
     // when elem's have OBJ_FIGHTER | OBJ_FREIGHTER.
-    bool haveBoth = false;
+    bool useRadii = false;
     if ((elem->GetFlags() & (OBJ_FIGHTER | OBJ_FREIGHTER)) != 0)
-        haveBoth = (target->GetFlags() & (OBJ_FIGHTER | OBJ_FREIGHTER)) != 0;
+        useRadii = (target->GetFlags() & (OBJ_FIGHTER | OBJ_FREIGHTER)) != 0;
 
     // Unrounded clearance; less or equal is in range, unordered is not.
-    double const clearance = haveBoth
+    double const clearance = useRadii
         ? ComputeCachedRadialClearance(elem, target)
         : EstimateLeadInterceptDistance(elem, target->Iface);
     return clearance <= threshold;
@@ -146,11 +138,11 @@ bool IsWithinInterceptRange(AITarget* elem, AITarget* target, float threshold)
 // Retail: 0x062e4d00
 double GetInterceptClearance(AITarget* elem, AITarget* target)
 {
-    bool haveBoth = false;
+    bool useRadii = false;
     if ((elem->GetFlags() & (OBJ_FIGHTER | OBJ_FREIGHTER)) != 0)
-        haveBoth = (target->GetFlags() & (OBJ_FIGHTER | OBJ_FREIGHTER)) != 0;
+        useRadii = (target->GetFlags() & (OBJ_FIGHTER | OBJ_FREIGHTER)) != 0;
 
-    return haveBoth
+    return useRadii
         ? ComputeCachedRadialClearance(elem, target)
         : EstimateLeadInterceptDistance(elem, target->Iface);
 }
@@ -167,13 +159,14 @@ bool IsWithinInterceptRangeOfIface(AITarget* elem, IObjInspect const* targetIfac
     unsigned targetFlags = 0;
     targetIface->GetType(targetFlags);
 
-    bool const elemHasFlag = (elem->GetFlags() & (OBJ_FIGHTER | OBJ_FREIGHTER)) != 0;
+    bool const ownerIsFighterOrFreighter = (elem->GetFlags() & (OBJ_FIGHTER | OBJ_FREIGHTER)) != 0;
 
-    bool const useCached = (elemHasFlag && (targetFlags & (OBJ_FIGHTER | OBJ_FREIGHTER)) != 0) || (targetFlags & (OBJ_MOON | OBJ_PLANET | OBJ_SUN | OBJ_WAYPOINT)) != 0;
+    bool const useRadii = (ownerIsFighterOrFreighter && (targetFlags & (OBJ_FIGHTER | OBJ_FREIGHTER)) != 0) ||
+                          (targetFlags & (OBJ_MOON | OBJ_PLANET | OBJ_SUN | OBJ_WAYPOINT)) != 0;
 
     // Unrounded from here to the final compare.
     double clearance;
-    if (useCached)
+    if (useRadii)
     {
         // Retail leaves both uninitialised; the zeroes only matter if the callee
         // writes nothing.
@@ -216,10 +209,11 @@ double GetInterceptClearanceOfIface(AITarget* elem, IObjInspect const* targetIfa
     unsigned targetFlags = 0;
     targetIface->GetType(targetFlags);
 
-    bool const elemHasFlag = (elem->GetFlags() & (OBJ_FIGHTER | OBJ_FREIGHTER)) != 0;
-    bool const useCached = (elemHasFlag && (targetFlags & (OBJ_FIGHTER | OBJ_FREIGHTER)) != 0) || (targetFlags & (OBJ_MOON | OBJ_PLANET | OBJ_SUN | OBJ_WAYPOINT)) != 0;
+    bool const ownerIsFighterOrFreighter = (elem->GetFlags() & (OBJ_FIGHTER | OBJ_FREIGHTER)) != 0;
+    bool const useRadii = (ownerIsFighterOrFreighter && (targetFlags & (OBJ_FIGHTER | OBJ_FREIGHTER)) != 0) ||
+                          (targetFlags & (OBJ_MOON | OBJ_PLANET | OBJ_SUN | OBJ_WAYPOINT)) != 0;
 
-    if (!useCached)
+    if (!useRadii)
     {
         // Not clamped in retail.
         return EstimateLeadInterceptDistance(elem, targetIface);
@@ -381,6 +375,7 @@ bool IsAlignedAndOutsideHeadingCone(AITarget* elem, IObjInspect const* targetIfa
     return dot < cosThreshold;
 }
 
+// A negative result places the point inside the physical radius.
 // Retail: 0x062e4ea0
 double GetSignedRadialClearanceToPoint(AITarget* elem, Vector const& point)
 {
@@ -397,15 +392,15 @@ double GetSignedRadialClearanceToPoint(AITarget* elem, Vector const& point)
     return (double)dist - elem->CachedRadius;
 }
 
-// See AISteerInternal.h's declaration for the operand order.
+// The reference faces along its negative Z axis. A negative dot puts the target behind it.
 // Retail: 0x062e4f60
-bool IsTargetCoAlignedAndAhead(AITarget* target, AITarget* reference, float cosThreshold)
+bool IsTargetCoAlignedAndBehind(AITarget* target, AITarget* reference, float cosThreshold)
 {
     // Dot of the two forward axes, rounded once. Retail negates both first
     // (Vector::operator-); (-a)*(-b) == a*b exactly, so the decomp drops the negations.
-    Vector const refForward = MatrixColumn2(reference->Iface->GetTransform().rotation);
-    Vector const targetForward = MatrixColumn2(target->Iface->GetTransform().rotation);
-    float const headingDot = (float)DotZyx(refForward, targetForward);
+    Vector const referenceZ = MatrixColumn2(reference->Iface->GetTransform().rotation);
+    Vector const targetZ = MatrixColumn2(target->Iface->GetTransform().rotation);
+    float const headingDot = (float)DotZyx(referenceZ, targetZ);
 
     // Reference first, then Target.
     reference->RefreshPos();
@@ -435,8 +430,8 @@ bool IsTargetCoAlignedAndAhead(AITarget* target, AITarget* reference, float cosT
 
     // Retail re-fetches the reference's forward axis instead of reusing it; the
     // cosine stays unrounded through the clamp and compare.
-    Vector const refForwardAgain = MatrixColumn2(reference->Iface->GetTransform().rotation);
-    Vector const refHeading{ -refForwardAgain.x, -refForwardAgain.y, -refForwardAgain.z };
+    Vector const referenceZAgain = MatrixColumn2(reference->Iface->GetTransform().rotation);
+    Vector const refHeading{ -referenceZAgain.x, -referenceZAgain.y, -referenceZAgain.z };
     double const cosine = ClampCos11(DotZyx(direction, refHeading));
 
     // Strictly greater than 0.0f.
@@ -465,7 +460,7 @@ void GetNegatedIfaceDirection(Vector* outDir, IObjInspect const* iface)
 
 // The speed of the iface, returned unrounded.
 // Retail: 0x062e61a0
-double GetIfaceVectorMagnitude(IObjInspect const* iface)
+double GetIfaceSpeed(IObjInspect const* iface)
 {
     if (iface == nullptr)
         return 0.0f;
@@ -707,7 +702,7 @@ unsigned GetObjectTypeOrZero(IObjInspect const* iface)
     return type;
 }
 
-// See AISteerInternal.h.
+// A failed physical radius query or a missing object gives the origin.
 // Retail: 0x062e60e0
 void GetIfacePositionOrZero(Vector* outPos, IObjInspect const* iface)
 {

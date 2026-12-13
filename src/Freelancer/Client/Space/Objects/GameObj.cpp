@@ -2,8 +2,8 @@
 // projectile wraps), CClientSimpleGameobj, and the explosion archetype reference counting.
 // Its effect list is in Effects/EffectCompanion.cpp.
 //
-// The classes are declared in GameObj.h. EquippedObj and Solar are in
-// EquippedObj.cpp,
+// The classes are declared in GameObj.h. The equipment and solar implementations are in
+// EquippedObj.cpp and ClientSolarGameobj.cpp,
 // the ship in ClientShipGameobj.cpp, projectiles, munitions and loot in Munition.cpp;
 // equipment effect wrappers are in Effects/ClientEquipFX.cpp, the scene draw and the
 // per-object lighting in SceneObjDraw.cpp.
@@ -88,6 +88,7 @@ namespace
     char const GAMEOBJ_SOURCE_FILE[] = "E:\\FL\\Scratch\\Source\\Client\\space\\Gameobj.cpp";
 } // namespace
 
+// Allocate and bind the engine instance. The caller opens the object afterwards.
 // Retail: 0x00539bc0
 void CClientGameobj::CreateOfClass(CObject::Class objectClass, Archetype::CRootArchetype* arch)
 {
@@ -110,6 +111,7 @@ void CreateOpenConnect(CClientEquippedObj* self, CObject::Class objectClass,
     ObjectCast<CEqObj>(self->GetObject(), objectClass)->Connect(static_cast<INotify*>(self));
 }
 
+// A ship or solar already removed by the server can no longer be connected.
 bool FindAndConnect(CClientEquippedObj* self, CObject::Class objectClass, unsigned const& id)
 {
     // The overload that takes the id by reference. An id with no object of the class (one the
@@ -132,7 +134,7 @@ namespace
     constexpr float HIT_EFFECT_REPLACE_CEILING = 100.0f;
     static_assert(sizeof(CClientGameobj::m_HitEffects) / sizeof(CClientGameobj::m_HitEffects[0]) ==
                       HIT_EFFECT_SLOT_COUNT,
-                  "HitEffects holds DAT_00613e60 slots");
+                  "m_HitEffects must match HIT_EFFECT_SLOT_COUNT");
 
     // The companion of the object's archetype, or null -- CObject::GetArchetype called twice
     // with a null test on the object and on the archetype, as OnSurfaceCollisionHit and
@@ -194,13 +196,14 @@ CClientGameobj::CClientGameobj(ClientGameobjKind kind)
     m_SoundsBegin = nullptr;
     m_SoundsEnd = nullptr;
     m_SoundsCap = nullptr;
-    m_FactionDiscovered = 0;
+    m_FactionChecked = 0;
     m_AttitudeCountdown = -1;
     m_HitEffects[0] = nullptr;
     m_HitEffects[1] = nullptr;
     m_HitEffects[2] = nullptr;
 }
 
+// Release effects and detach any lights that outlive the object's engine instance.
 // Retail: 0x005394b0
 CClientGameobj::~CClientGameobj()
 {
@@ -217,7 +220,7 @@ CClientGameobj::~CClientGameobj()
         m_SoundsBegin[index].Source->Release();
     }
 
-    for (int index = 0; index < 3; ++index)
+    for (int index = 0; index < HIT_EFFECT_SLOT_COUNT; ++index)
     {
         CParticleEffect* const effect = m_HitEffects[index];
         if (effect == nullptr)
@@ -279,10 +282,10 @@ bool CClientGameobj::IsDead() const
     return (m_Flags & 1) != 0;
 }
 
+// Even cancelling removal disables collisions.
 // Retail: 0x00539c10
 void CClientGameobj::MarkForRemoval(bool value)
 {
-    // The object's collisions go off whatever the argument was.
     m_Flags = (unsigned char)((m_Flags & ~1u) | ((unsigned)value & 1));
     if (m_Object != nullptr)
         m_Object->EnableCollisionsR(false);
@@ -306,6 +309,7 @@ void CClientGameobj::Create(Archetype::CRootArchetype* arch)
     CreateOfClass(CObject::CLASS_OBJECT, arch);
 }
 
+// Retain explosion resources and register eligible objects with the HUD watch list.
 // Retail: 0x00539740
 void CClientGameobj::PostCreateInit()
 {
@@ -330,7 +334,7 @@ void CClientGameobj::PostCreateInit()
         }
     }
 
-    // get_type's result is not tested.
+    // GetType's result is not tested.
     Uint type = 0;
     GetType(type);
     if ((type & (OBJ_LOOT | OBJ_SHIP_MASK | OBJ_SOLAR_NO_WAYPOINT_MASK)) != 0 && m_WatchListed != 0)
@@ -351,6 +355,7 @@ float CClientGameobj::GetPhysicalRadiusAndCenter(Vector& center)
     return m_Object->GetPhysicalRadiusR(center);
 }
 
+// Pack the sphere classification in the low word and the distance test in the high word.
 // Retail: 0x00539820
 unsigned* CClientGameobj::PickLOD(unsigned* outLOD, CSpaceCamera* camera, unsigned const* cachedLOD)
 {
@@ -417,6 +422,7 @@ unsigned* CClientGameobj::PickLOD(unsigned* outLOD, CSpaceCamera* camera, unsign
     return outLOD;
 }
 
+// Return the cached pick on a cull or the renderer's result after submission.
 // Retail: 0x00539980
 unsigned* CClientGameobj::SubmitDraw(unsigned* outLOD, CSpaceCamera* camera, unsigned cachedLOD,
                                   Transform const* xform, void* extra)
@@ -430,7 +436,7 @@ unsigned* CClientGameobj::SubmitDraw(unsigned* outLOD, CSpaceCamera* camera, uns
     short const hi = (short)(cachedLOD >> 16);
 
     // Low word unsigned, high word signed.
-    if (lo < 3 || hi >= 2)
+    if (lo < SPHERE_STRADDLING || hi >= 2)
     {
         *outLOD = cachedLOD;
         return outLOD;
@@ -465,7 +471,7 @@ unsigned* CClientGameobj::SubmitDraw(unsigned* outLOD, CSpaceCamera* camera, uns
         }
     }
 
-    if (lo == 4 && hi <= 0)
+    if (lo == SPHERE_INSIDE && hi <= 0)
         flags |= 0x100;
 
     Transform const* submitXform = nullptr;
@@ -516,9 +522,9 @@ void CClientGameobj::PreSubmitDraw()
 }
 
 // Retail: 0x00524e50
-CNebulaEffect* CClientGameobj::GetNebula(float* outB)
+CNebulaEffect* CClientGameobj::GetNebula(float* outFogFactor)
 {
-    *outB = m_NebulaFogFactor;
+    *outFogFactor = m_NebulaFogFactor;
     return m_CurrentNebula;
 }
 
@@ -530,6 +536,7 @@ void CClientGameobj::ResetNebula()
     m_NebulaUpdateTimer = 10.0f;
 }
 
+// Let the other object handle its hit before reporting the collision.
 // Retail: 0x00539c90
 void CClientGameobj::OnCollision(ClientCollisionRecord const* contact, void const* subObjID,
                                  CClientGameobj* other, void const* otherSubObjID)
@@ -562,6 +569,7 @@ void CClientGameobj::Destroy(int destroyType)
     g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", GAMEOBJ_SOURCE_FILE, 0x2a4, "Invalid DestroyType!");
 }
 
+// The original uses the length of the hit position as the speed for this effect.
 // Retail: 0x00539cd0
 void CClientGameobj::OnSurfaceCollisionHit(ClientCollisionRecord const* contact,
                                            void const* subObjID, CClientGameobj* other,
@@ -582,6 +590,7 @@ void CClientGameobj::OnSurfaceCollisionHit(ClientCollisionRecord const* contact,
     SpawnSurfaceHitEffect(other->GetID(), effect, hit, &contact->SurfaceNormal, nullptr);
 }
 
+// Pick the surface effect by hull damage and the splash from the munition's live effects.
 // Retail: 0x00539d80
 void CClientGameobj::OnMunitionHit(ClientCollisionRecord const* contact, void const* subObjID,
                                    CClientGameobj* munition)
@@ -613,6 +622,7 @@ void CClientGameobj::SetSubTarget(unsigned short subObj, unsigned targetID, unsi
     (void)targetSubObj;
 }
 
+// Compute damage from relative velocity. In multiplayer only the target's owner reports it.
 // Retail: 0x00539e70
 void CClientGameobj::ReportCollisionToServer(ClientCollisionRecord const* contact,
                                              void const* subObjID, CClientGameobj* other,
@@ -659,6 +669,7 @@ void CClientGameobj::ReportCollisionToServer(ClientCollisionRecord const* contac
     GetLocalServerInterface()->SPObjCollision(info, GetPlayerConnectionID());
 }
 
+// Queue the explosion action or mark the object for removal if it has no explosion.
 // Retail: 0x0053a880
 void CClientGameobj::Explode(Vector const* pos)
 {
@@ -673,6 +684,7 @@ void CClientGameobj::Explode(Vector const* pos)
     m_Actions.Add(CAction_Explode::Create(m_ExplosionArch, this, &copy));
 }
 
+// Reuse a voice for the same source and sound before looking for an idle voice.
 // Retail: 0x0053a4c0
 void CClientGameobj::PlayHitSound(unsigned sourceID, Archetype::ISound* soundArch, Vector const* pos)
 {
@@ -762,6 +774,7 @@ void CClientGameobj::PlayHitSound(unsigned sourceID, Archetype::ISound* soundArc
         voice->Start(soundArch, 0);
 }
 
+// Attach a particle to the object and play the sound even if the particle failed to start.
 // Retail: 0x00539f90
 void CClientGameobj::SpawnSurfaceHitEffect(unsigned sourceID, EffectArch* effectArch,
                                            Vector const* pos, Vector const* normal,
@@ -833,6 +846,7 @@ void CClientGameobj::SpawnSurfaceHitEffect(unsigned sourceID, EffectArch* effect
         PlayHitSound(sourceID, effectArch->SndEffect, pos);
 }
 
+// Reflect the world velocity against the local normal, preserving the original mix of frames.
 // Retail: 0x0053a230
 void CClientGameobj::SpawnSplashHitEffect(EffectArch* effectArch, Vector const* pos,
                                           Vector const* normal, Vector const* velocity,
@@ -883,6 +897,7 @@ void CClientGameobj::UpdateNebula(float dt)
     (void)dt;
 }
 
+// Reuse the first result once, then reuse each fresh result for eight calls.
 // Retail: 0x0053a960
 int CClientGameobj::GetCachedAttitude()
 {
@@ -905,8 +920,9 @@ int CClientGameobj::GetCachedAttitude()
     return m_CachedAttitude;
 }
 
+// A change in render width invalidates the cached label even when bit 3 is still set.
 // Retail: 0x0053a9f0
-bool CClientGameobj::GetFlag3IfSurfaceWidthUnchanged() const
+bool CClientGameobj::HasValidHUDLabel() const
 {
     if ((unsigned)m_HUDLabelSurfaceWidth != g_RenderSurfaceWidth)
         return false;
@@ -914,7 +930,7 @@ bool CClientGameobj::GetFlag3IfSurfaceWidthUnchanged() const
 }
 
 // Retail: 0x0053aa10
-void CClientGameobj::SetFlag3(bool value)
+void CClientGameobj::SetHUDLabelValid(bool value)
 {
     m_Flags = (unsigned char)((m_Flags & ~8u) | (((unsigned)value << 3) & 8));
     if ((m_Flags & 8) != 0)
@@ -923,7 +939,7 @@ void CClientGameobj::SetFlag3(bool value)
 
 // IObjAffect: CClientGameobj's own entries. Each is a one-line error stub
 // (OBJ_RESULT_NOT_SUPPORTED, FORMATION_RTYPE_REFUSED or 0), the same pattern as CSrvGameObject's.
-// CClientSimpleGameobj and CClientSolarGameobj keep every entry; CClientEquippedObj and
+// CClientSimpleGameobj keeps every entry. CClientEquippedObj and
 // CClientShipGameobj override some.
 // Retail: 0x0053a950
 int CClientGameobj::SetThrottle(float) { return OBJ_RESULT_NOT_SUPPORTED; }
@@ -1068,6 +1084,7 @@ void CClientSimpleGameobj::SetWatchListed(int unused, int watch)
         GameobjWatchListRemove(this);
 }
 
+// Retain the effects and load the debris archetypes referenced by the explosion.
 // Retail: 0x00536100
 void ExplosionArchAddRef(Archetype::Explosion const* expl)
 {
@@ -1088,10 +1105,11 @@ void ExplosionArchAddRef(Archetype::Explosion const* expl)
     }
 }
 
+// Release the references acquired by ExplosionArchAddRef.
 // Retail: 0x00536170
 void ExplosionArchRelease(Archetype::Explosion const* expl)
 {
-    // Archetype::Root::Release is Common's function, not a virtual call.
+    // Archetype::CRootArchetype::Release is Common's function, not a virtual call.
     if (expl == nullptr)
         return;
     for (size_t index = 0; index < expl->Effects.size(); ++index)

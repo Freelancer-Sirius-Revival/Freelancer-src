@@ -11,6 +11,7 @@
 #include "Exports.h"
 #include "IObjInspectImpl.h"
 #include "StrafeDir.h"
+#include "PubStateGraph.h"
 
 #include <cstddef>
 
@@ -63,9 +64,12 @@ struct NotificationNode
     NotificationMode Mode;
     BaseWatcher QueueTarget;
     BaseWatcher InsertTarget;
-    FormationNotification Extra; // forwarded unchanged to the op Mode names
+    FormationNotification Notification; // forwarded unchanged to the op Mode names
     float Timer;                  // countdown; <= 0.0f fires Mode's op and retires the node
 };
+
+// All registered behavior types, from BEHAVIOR_NULL through BEHAVIOR_DELAY.
+int const BEHAVIOR_REGISTRY_SIZE = STATE_GRAPH_BEHAVIORS;
 
 // One entry of IBehaviorManager's behavior-scoring table m_BehaviorScores (21 entries), which
 // UpdateBehaviorTick's re-evaluation fills. Weight is the candidate's transition weight for this
@@ -201,7 +205,7 @@ public:
     COMMON_API bool EnableAllManeuvers();  // retail: enable_all_maneuvers
     COMMON_API bool EnableManeuver(int maneuver, bool enable);  // retail: enable_maneuver
     // retail: external_player_evaluate
-    COMMON_API EvaluateResult ExternalPlayerEvaluate(int playerIndex);
+    COMMON_API EvaluateResult ExternalPlayerEvaluate(int behaviorIndex);
     COMMON_API bool GetCameraLevelStatus();  // retail: get_camera_level_status
     COMMON_API float GetClosestTrailingShip() const;  // retail: get_closest_trailing_ship
     COMMON_API IDirectiveInfo const* GetCurrentDirective();  // retail: get_current_directive
@@ -236,7 +240,7 @@ public:
     COMMON_API void SetDirectiveCallback(pub::AI::CDirectiveCallback* callback);
 
     // Unlike SetDirectiveCallback, which stops at the first match, this clears every matching
-    // slot of m_DirectiveCallbacks[5]. CLaunchAction's destructor calls it to unregister itself
+    // slot of m_DirectiveCallbacks. CLaunchAction's destructor calls it to unregister itself
     // before it is freed, so no slot can later dispatch into freed memory.
     void ClearDirectiveCallback(pub::AI::CDirectiveCallback* callback);
     // retail: set_directive_priority
@@ -277,8 +281,8 @@ public:
     // Notification / delayed-callback queue (not exported). QueueNotification and
     // InsertNotification are the two delayed ops a node's Mode selects.
     void UpdateNotificationQueue(float dt);
-    void QueueNotification(IObjRW* target, FormationNotification extra, float duration);
-    void InsertNotification(IObjRW* target, FormationNotification extra, float duration);
+    void QueueNotification(IObjRW* target, FormationNotification notification, float duration);
+    void InsertNotification(IObjRW* target, FormationNotification notification, float duration);
     void ClearNotificationQueue();
 
     // Not exported: the per-tick method -- transition dispatch, docking-target probe, 21-entry
@@ -294,7 +298,7 @@ public:
     // and force is clear.
     bool SetCurrentBehavior(int newIndex, bool force, pub::AI::CBaseOp const* directiveArg);
 
-    // The m_DirectiveCallbacks[5] fan-out that reports a finished directive. The original
+    // The m_DirectiveCallbacks fan-out that reports a finished directive. The original
     // writes the loop out inline at both of UpdateBehaviorTick's sites.
     void NotifyDirectiveCallbacks();
 
@@ -335,10 +339,8 @@ public:
     bool NotifyGuideEvent(unsigned selfID, unsigned watchedID, int eventCode, float clearance,
                           Vector const* point);
 
-    // Stores objectDB in m_ObjectDB and hands it to every m_BehaviorDispatchTable entry
-    // (SetObjectDB), then to the SystemManager (SetSharedListHead) and to the PathfindManager
-    // (SetObjectDB). Callers: CEqObj::Connect, CEqObj::Disconnect (with 0) and
-    // CEqObj::CreateBehaviorInterface.
+    // Passes the owner's database to every behavior, the system manager and the pathfinder.
+    // CEqObj disconnects by passing null.
     void ConnectObjectDB(IObjDB* objectDB);
 
     // The class's only virtual (no virtual destructor), so the vptr comes first as in the
@@ -387,8 +389,6 @@ private:
     void TickCurrentBehavior(bool reevaluate);
 
 public:
-
-public:
     PathfindManager* GetPathfind() const { return m_Pathfind; }
     int GetCurrentBehaviorIndex() const { return m_CurrentBehaviorIndex; }
     IObjDB* GetObjectDB() const { return m_ObjectDB; }
@@ -410,7 +410,7 @@ private:
     PathfindManager* m_Pathfind;          // +0x0C
     // The behavior-scoring scratch table of the re-evaluation, rewritten each pass;
     // ScoreCandidateBehaviors returns the count.
-    BehaviorScore m_BehaviorScores[21];   // +0x10 .. +0xB7
+    BehaviorScore m_BehaviorScores[BEHAVIOR_REGISTRY_SIZE];   // +0x10 .. +0xB7
     unsigned m_ManeuverMask;              // +0xB8
     unsigned char m_LockManeuversByte;    // +0xBC
     int m_CurrentBehaviorIndex;           // +0xC0
@@ -448,7 +448,8 @@ private:
     unsigned char m_ScanState;            // +0xF8
     unsigned char m_LevelCameraFlag;      // +0xF9
     // The original has 2 bytes of alignment here (+0xFA) that nothing writes or reads.
-    pub::AI::CDirectiveCallback* m_DirectiveCallbacks[5]; // +0xFC .. +0x10F
+    static int const DIRECTIVE_CALLBACK_CAPACITY = 5;
+    pub::AI::CDirectiveCallback* m_DirectiveCallbacks[DIRECTIVE_CALLBACK_CAPACITY];
     pub::AI::CContentCallback* m_ContentCbPtr;   // +0x110
     unsigned m_ContentCbCreationType;     // +0x114
     // The directive result NotifyDirectiveCallbacks hands to every registered
@@ -486,7 +487,7 @@ private:
     // The behavior dispatch table, indexed by m_CurrentBehaviorIndex: one entry per
     // BehaviorTypeID, matching the state graph's 21x21 transition matrix. The constructor
     // fills all 21.
-    CBehavior* m_BehaviorDispatchTable[21]; // +0x174 .. +0x1C7
+    CBehavior* m_BehaviorDispatchTable[BEHAVIOR_REGISTRY_SIZE]; // +0x174 .. +0x1C7
     unsigned char m_CombatAIFlags;        // +0x1C8 CombatAIFlags bits
     struct LayoutCheck;
 };

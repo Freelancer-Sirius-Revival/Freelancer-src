@@ -110,7 +110,7 @@ public:
     void Update() override;
     // Show the window when it should be up, then CWin3D's inactive child walk.
     void UpdateInactive() override;
-    // Rebuild every 3 s (or when dirty), then refresh or lay out the visible rows and draw.
+    // Rebuild at the configured interval or when dirty, then refresh and draw the visible rows.
     void Draw() override;
     // WIN_NOTIFY_CLICK, WIN_NOTIFY_DOUBLE_CLICK and WIN_NOTIFY_SCROLL_VALUE.
     intptr_t SetProperty(int msg, uintptr_t a, uintptr_t b) override;
@@ -136,7 +136,7 @@ private:
     CUIScroll* m_Scroll;                  // "ContactListScroll"
     std::list<HUDContactEntry> m_Contacts;
     unsigned m_ScrollPos;                // ctor 0; first visible row
-    float m_RebuildTimer;                // ctor 3.0f
+    float m_RebuildTimer;                // starts at the rebuild interval
     CWinControl* m_ImportantButton;       // "ImportantFilterButton"
     CWinControl* m_ShipsButton;           // "ShipsFilterButton"
     CWinControl* m_SolarButton;           // "SolarFilterButton"
@@ -152,7 +152,7 @@ private:
     // A row's own label (the client object's FontString), swapped into the name text around
     // the draw; zeroed at the top of every Draw().
     FontString* m_RowLabels[CONTACT_LIST_ROWS];
-    float m_NameRefreshTimer;            // ctor 0; > 30 s re-words the names
+    float m_NameRefreshTimer;            // refresh trade lane names on the next layout after 30 s
 
 private:
     // RebuildContacts()' phases.

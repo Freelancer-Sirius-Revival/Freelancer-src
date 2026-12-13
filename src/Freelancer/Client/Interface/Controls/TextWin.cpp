@@ -67,6 +67,7 @@ bool CTextWin::Create(CWin3D* newParent, void* /*Data*/)
     return true;
 }
 
+// Release the text before destroying children and unregistering the window.
 // Retail: 0x005a1c10
 void CTextWin::Destroy()
 {
@@ -77,6 +78,8 @@ void CTextWin::Destroy()
     CWin3D::Unregister(this);
 }
 
+// Project the text box into screen pixels. Only an enabled window under the mouse uses the pulse
+// colour.
 // Retail: 0x005a1d40
 void CTextWin::Draw()
 {
@@ -144,11 +147,11 @@ void CTextWin::SetFont(char const* fontName, float scale)
     m_TextScale = scale;
 }
 
+// Project the box at the absolute depth, substituting a depth of one below 0.001.
 // Retail: 0x004176c0
 void TextWinProjectExtent(float width, float height, float z, float* outWidth,
                           float* outHeight)
 {
-    // A depth closer than 0.001 is taken as 1.0.
     CSpaceCamera const* const cam = Win3DGetCamera();
     double depth = fabs((double)z);
     if (depth < 0.001)
@@ -159,6 +162,7 @@ void TextWinProjectExtent(float width, float height, float z, float* outWidth,
     *outHeight = static_cast<float>(-(invNear * cam->YScale * nearOverDepth * height));
 }
 
+// Return the screen origin if the camera cannot project the point.
 // Retail: 0x00417730
 void TextWinProjectPoint(Vector const* world, float* outX, float* outY)
 {

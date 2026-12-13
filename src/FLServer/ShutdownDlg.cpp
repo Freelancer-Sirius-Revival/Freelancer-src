@@ -58,6 +58,7 @@ void CShutdownDlg::OnTCard(UINT action, DWORD actionData)
 {
 }
 
+// Closing during startup uses the same dialog to wait for startup before shutdown.
 // Retail: 0x00415f90
 void CShutdownDlg::OnTimer(UINT_PTR idEvent)
 {

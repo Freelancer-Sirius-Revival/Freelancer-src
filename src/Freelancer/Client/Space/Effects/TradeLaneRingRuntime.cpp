@@ -12,6 +12,7 @@
 
 #include "CliLauncher.h"
 #include "ClientEquipFX.h"
+#include "EffectTypes.h"
 #include "Common/CliArch.h"
 #include "Space/Objects/ClientObjDB.h"
 #include "Space/Objects/ClientSolarGameobj.h"
@@ -39,6 +40,14 @@
 // Types and helpers local to this file.
 namespace
 {
+    // Effects already played for this ship. Entering and leaving also suppress a splash.
+    enum TradeLaneOneShotFlag
+    {
+        TRADE_LANE_PLAYED_SPLASH = 1,
+        TRADE_LANE_PLAYED_ENTER = 2,
+        TRADE_LANE_PLAYED_EXIT = 4
+    };
+
     // The source paths the FDUMP lines carry.
     char const TRADE_LANE_CPP[] = "E:\\FL\\Scratch\\Source\\Client\\Space\\tradelane.cpp";
     char const ICLIENT_S_CPP[] = "E:\\FL\\Scratch\\Source\\Client\\space\\IClientS.cpp";
@@ -119,6 +128,7 @@ TlShipListNode* TradeLaneRingRuntime::FindShipNode(unsigned shipID)
     return nullptr;
 }
 
+// Helpers local to this file.
 namespace
 {
     // Inserts node in front of before (null: at the tail).
@@ -167,6 +177,7 @@ CClientGameobj* TradeLaneRingRuntime::GetRingGameobj() const
     return static_cast<CClientGameobj*>(WatchedObject(RingWatcher));
 }
 
+// Helpers local to this file.
 namespace
 {
     // The CSolar narrowing every function here uses: null gameobj, null object or a class that
@@ -237,8 +248,8 @@ namespace
         int bits = BitCast<int>(sqrFloat);
         int const guess = 0x5f3759df - (bits >> 1);
         float y = BitCast<float>(guess);
-        double const YD = y;
-        return (1.5 - YD * YD * sqr * 0.5) * YD * sqr;
+        double const estimate = y;
+        return (1.5 - estimate * estimate * sqr * 0.5) * estimate * sqr;
     }
 } // namespace
 
@@ -249,10 +260,9 @@ void TradeLaneRingRuntime::InitGlow()
     GlowScale = 1.0f;
 }
 
-// Max / min of a and b (a > b keeps a as the max, anything else -- NaN included -- b), the rate
-// param when above 0, else 0.
+// Sort the activation distances and keep only a positive fade rate. FindOrCreate passes zero.
 // Retail: 0x004fcbf0
-void TradeLaneRingRuntime::SetGlowRange(float param, float a, float b)
+void TradeLaneRingRuntime::SetGlowRange(float rate, float a, float b)
 {
     GlowMax = b;
     GlowMin = a;
@@ -261,107 +271,106 @@ void TradeLaneRingRuntime::SetGlowRange(float param, float a, float b)
         GlowMin = b;
         GlowMax = a;
     }
-    if (param > 0.0f)
-        GlowParam = param;
+    if (rate > 0.0f)
+        GlowRate = rate;
     else
-        GlowParam = 0.0f;
+        GlowRate = 0.0f;
 }
 
-// The glow moves towards its target at GlowParam per second: 0 with no ship probe or the probe
+// The glow moves towards its target at GlowRate per second: 0 with no ship probe or the probe
 // outside GlowMax, 1 inside GlowMin, a linear ramp in between.
 // Retail: 0x004fcc40
-float TradeLaneRingRuntime::UpdateGlow(float dt, Vector const* probeA, Vector const* probeB)
+float TradeLaneRingRuntime::UpdateGlow(float dt, Vector const* ringPosition, Vector const* shipPosition)
 {
-    float* const block = &GlowMax;
-    if (probeB == nullptr)
+    if (shipPosition == nullptr)
     {
-        if (block[2] >= 0.0f)
+        if (GlowScale >= 0.0f)
         {
-            if (block[2] > 0.0f)
+            if (GlowScale > 0.0f)
             {
-                float const next = block[2] - dt * block[3];
-                block[2] = next;
+                float const next = GlowScale - dt * GlowRate;
+                GlowScale = next;
                 if (next < 0.0f)
-                    block[2] = 0.0f;
+                    GlowScale = 0.0f;
             }
         }
         else
         {
-            float const next = dt * block[3] + block[2];
-            block[2] = next;
+            float const next = dt * GlowRate + GlowScale;
+            GlowScale = next;
             if (next > 0.0f)
-                block[2] = 0.0f;
+                GlowScale = 0.0f;
         }
-        return block[2];
+        return GlowScale;
     }
-    float const dx = probeA->x - probeB->x;
-    float const dy = probeA->y - probeB->y;
-    float const dz = probeA->z - probeB->z;
+    float const dx = ringPosition->x - shipPosition->x;
+    float const dy = ringPosition->y - shipPosition->y;
+    float const dz = ringPosition->z - shipPosition->z;
     float const distSqr = dx * dx + dy * dy + dz * dz;
     // The squared radii and the ramp target keep the full precision of the original, so they
     // are doubles here.
-    double const maxR = block[0];
+    double const maxR = GlowMax;
     if ((double)distSqr < maxR * maxR)
     {
-        double const minR = block[1];
+        double const minR = GlowMin;
         if ((double)distSqr > minR * minR)
         {
             double const dist = std::sqrt((double)distSqr);
             double const target = 1.0 - (dist - minR) / (maxR - minR);
-            if (target <= block[2])
+            if (target <= GlowScale)
             {
-                if (target < block[2])
+                if (target < GlowScale)
                 {
-                    float const next = block[2] - dt * block[3];
-                    block[2] = next;
+                    float const next = GlowScale - dt * GlowRate;
+                    GlowScale = next;
                     if (next < target)
-                        block[2] = (float)target;
+                        GlowScale = (float)target;
                 }
             }
             else
             {
-                float const next = dt * block[3] + block[2];
-                block[2] = next;
+                float const next = dt * GlowRate + GlowScale;
+                GlowScale = next;
                 if (target < next)
-                    block[2] = (float)target;
+                    GlowScale = (float)target;
             }
         }
-        else if (block[2] >= 1.0f)
+        else if (GlowScale >= 1.0f)
         {
-            if (block[2] > 1.0f)
+            if (GlowScale > 1.0f)
             {
-                float const next = block[2] - dt * block[3];
-                block[2] = next;
+                float const next = GlowScale - dt * GlowRate;
+                GlowScale = next;
                 if (next < 1.0f)
-                    block[2] = 1.0f;
+                    GlowScale = 1.0f;
             }
         }
         else
         {
-            float const next = dt * block[3] + block[2];
-            block[2] = next;
+            float const next = dt * GlowRate + GlowScale;
+            GlowScale = next;
             if (next > 1.0f)
-                block[2] = 1.0f;
+                GlowScale = 1.0f;
         }
     }
-    else if (block[2] >= 0.0f)
+    else if (GlowScale >= 0.0f)
     {
-        if (block[2] > 0.0f)
+        if (GlowScale > 0.0f)
         {
-            float const next = block[2] - dt * block[3];
-            block[2] = next;
+            float const next = GlowScale - dt * GlowRate;
+            GlowScale = next;
             if (next < 0.0f)
-                block[2] = 0.0f;
+                GlowScale = 0.0f;
         }
     }
     else
     {
-        float const next = dt * block[3] + block[2];
-        block[2] = next;
+        float const next = dt * GlowRate + GlowScale;
+        GlowScale = next;
         if (next > 0.0f)
-            block[2] = 0.0f;
+            GlowScale = 0.0f;
     }
-    return block[2];
+    return GlowScale;
 }
 
 // The companion's particle, when there is one, gets SetIntensity with the glow.
@@ -408,18 +417,18 @@ void TradeLaneRingRuntime::ShipLeaveRingEffects(CClientGameobj* ship)
     shipGameobj->TradeLaneRing = nullptr;
 }
 
-// The enter effect, once (one-shot flag 2; flags 1 and 2 set): tl_player_enter for the player
+// Entering suppresses the splash at the first ring. Use tl_player_enter for the player
 // when it names one, else tl_ship_enter; identity at the ship's engine index,
-// CLI_EFFECT_FACTORY_C60, no companion out.
+// CLI_EFFECT_FACTORY_STANDARD, no companion out.
 // Retail: 0x005145a0
 void TradeLaneRingRuntime::PlayEnterEffect(CClientGameobj* ship)
 {
     CClientShipGameobj* const shipGameobj = static_cast<CClientShipGameobj*>(ship);
     bool const player = ship == TlPlayerGameobj();
     Archetype::CCliTradeLaneArchetype* const companion = TlTradeLaneCompanion(GetRingGameobj());
-    if ((shipGameobj->GetTradeLaneOneshotFlags() & 2) != 0)
+    if ((shipGameobj->GetTradeLaneOneshotFlags() & TRADE_LANE_PLAYED_ENTER) != 0)
         return;
-    shipGameobj->AddTradeLaneOneshotFlags(3u);
+    shipGameobj->AddTradeLaneOneshotFlags(TRADE_LANE_PLAYED_SPLASH | TRADE_LANE_PLAYED_ENTER);
     IDString const* id = &companion->ShipEnter;
     if (player && !companion->PlayerEnter.IsEmpty())
         id = &companion->PlayerEnter;
@@ -428,14 +437,14 @@ void TradeLaneRingRuntime::PlayEnterEffect(CClientGameobj* ship)
     long const index = ship->GetIndex();
     if (id->IsEmpty())
         return;
-    CLI_EFFECT_FACTORY_C60.CreateEffectOneShotOn(FindEffectArch(&id->ID), ship,
+    CLI_EFFECT_FACTORY_STANDARD.CreateEffectOneShotOn(FindEffectArch(&id->ID), ship,
                                                 (int)index, &xform, nullptr);
 }
 
 // The travel effect, once (TRADE_LANE_FLAG_TRAVEL_FX).
 // Player: tl_player_travel on CLI_EFFECT_FACTORY_TUNNEL, oriented like the ring (its third
 // column negated unless TRADE_LANE_FLAG_SIDE_KEY is set), at the ship's position, engine index
-// -1, into TradeLaneTunnelCompanion. Anyone else: tl_ship_travel on CLI_EFFECT_FACTORY_C60,
+// -1, into TradeLaneTunnelCompanion. Anyone else: tl_ship_travel on CLI_EFFECT_FACTORY_STANDARD,
 // identity at the ship's engine index, into TradeLaneShipCompanion.
 // Retail: 0x00514750
 void TradeLaneRingRuntime::PlayTravelEffect(CClientGameobj* ship)
@@ -466,23 +475,23 @@ void TradeLaneRingRuntime::PlayTravelEffect(CClientGameobj* ship)
     Transform xform;
     TransformSetIdentity(xform);
     long const index = ship->GetIndex();
-    CLI_EFFECT_FACTORY_C60.CreateEffectFromID(&companion->ShipTravel, ship,
+    CLI_EFFECT_FACTORY_STANDARD.CreateEffectFromID(&companion->ShipTravel, ship,
                                               (int)index, &xform,
                                               &shipGameobj->TradeLaneShipCompanion);
 }
 
-// The splash ahead of the next ring, once (one-shot flag 1). The player gets tl_player_splash
+// The splash ahead of the next ring plays once. The player gets tl_player_splash
 // in camera space when it names one; else tl_ship_splash in world space at the ring's lane
 // hardpoint for the side in TRADE_LANE_FLAG_SIDE_KEY (TradeLaneRingLaneHardpoint, then
-// TransformXform with the ring's transform), on CLI_EFFECT_FACTORY_C60 through
+// TransformXform with the ring's transform), on CLI_EFFECT_FACTORY_STANDARD through
 // CreateEffectWorldOneShotOn, no companion out.
 // Retail: 0x00514960
 void TradeLaneRingRuntime::PlaySplashEffect(CClientGameobj* ship)
 {
     CClientShipGameobj* const shipGameobj = static_cast<CClientShipGameobj*>(ship);
-    if ((shipGameobj->GetTradeLaneOneshotFlags() & 1) != 0)
+    if ((shipGameobj->GetTradeLaneOneshotFlags() & TRADE_LANE_PLAYED_SPLASH) != 0)
         return;
-    shipGameobj->AddTradeLaneOneshotFlags(1u);
+    shipGameobj->AddTradeLaneOneshotFlags(TRADE_LANE_PLAYED_SPLASH);
     bool const player = ship == TlPlayerGameobj();
     Archetype::CCliTradeLaneArchetype* const companion = TlTradeLaneCompanion(GetRingGameobj());
     if (player && !companion->PlayerSplash.IsEmpty())
@@ -504,22 +513,22 @@ void TradeLaneRingRuntime::PlaySplashEffect(CClientGameobj* ship)
     IDString const* const id = &companion->ShipSplash;
     if (id->IsEmpty())
         return;
-    CLI_EFFECT_FACTORY_C60.CreateEffectWorldOneShotOn(FindEffectArch(&id->ID), &xform,
+    CLI_EFFECT_FACTORY_STANDARD.CreateEffectWorldOneShotOn(FindEffectArch(&id->ID), &xform,
                                                      &velocity, nullptr);
 }
 
-// The exit, once (one-shot flag 4; flags 1 and 4 set). The player: with announce, the lane's
+// Exiting also suppresses the splash. The player: with announce, the lane's
 // space name (CSolar::GetTradelaneSpaceName) through NNArrivalTextShowNamed; the tunnel
 // companion stopped and cleared (TRADE_LANE_FLAG_TUNNEL_FX dropped). A live lane companion
 // leaves the ship's effect list. Then tl_player_exit in camera space for the player when it
-// names one, else tl_ship_exit at the ship on CLI_EFFECT_FACTORY_C60.
+// names one, else tl_ship_exit at the ship on CLI_EFFECT_FACTORY_STANDARD.
 // Retail: 0x00514bf0
 void TradeLaneRingRuntime::PlayExitEffects(CClientGameobj* ship, bool announce)
 {
     CClientShipGameobj* const shipGameobj = static_cast<CClientShipGameobj*>(ship);
-    if ((shipGameobj->GetTradeLaneOneshotFlags() & 4) != 0)
+    if ((shipGameobj->GetTradeLaneOneshotFlags() & TRADE_LANE_PLAYED_EXIT) != 0)
         return;
-    shipGameobj->AddTradeLaneOneshotFlags(5u);
+    shipGameobj->AddTradeLaneOneshotFlags(TRADE_LANE_PLAYED_SPLASH | TRADE_LANE_PLAYED_EXIT);
     bool const player = ship == TlPlayerGameobj();
     Archetype::CCliTradeLaneArchetype* const companion = TlTradeLaneCompanion(GetRingGameobj());
     if (player)
@@ -551,22 +560,22 @@ void TradeLaneRingRuntime::PlayExitEffects(CClientGameobj* ship, bool announce)
     IDString const* const id = &companion->ShipExit;
     if (id->IsEmpty())
         return;
-    CLI_EFFECT_FACTORY_C60.CreateEffectOneShotOn(FindEffectArch(&id->ID), ship,
+    CLI_EFFECT_FACTORY_STANDARD.CreateEffectOneShotOn(FindEffectArch(&id->ID), ship,
                                                 (int)index, &xform, nullptr);
 }
 
-// Leaving a lane early, unless the exit already ran (one-shot flag 4). The player's tunnel
+// Leaving a lane early, unless the exit already ran. The player's tunnel
 // companion stopped and cleared (TRADE_LANE_FLAG_TUNNEL_FX dropped first), a live lane
-// companion off the effect list. When the ring gameobj of the ship's node has TradeLaneIdle
-// set (no ship is using the lane, TradeLaneSolarLaneSwitch) it is a normal exit:
+// companion off the effect list. When the ring gameobj of the ship's node has TradeLaneActive
+// set (no disruption, TradeLaneSolarLaneSwitch) it is a normal exit:
 // PlayExitEffects with no announcement. Otherwise the disrupt effect: tl_player_disrupt in
 // camera space for the player when it names one, else tl_ship_disrupt at the ship. One-shot
-// flags 1 and 4 are set either way.
+// flags suppress both the splash and any further exit either way.
 // Retail: 0x00514f20
 void TradeLaneRingRuntime::PlayLeaveEffects(CClientGameobj* ship)
 {
     CClientShipGameobj* const shipGameobj = static_cast<CClientShipGameobj*>(ship);
-    if ((shipGameobj->GetTradeLaneOneshotFlags() & 4) != 0)
+    if ((shipGameobj->GetTradeLaneOneshotFlags() & TRADE_LANE_PLAYED_EXIT) != 0)
         return;
     // The original reads the TradeLane equipment of the node's ring through a null pointer
     // when the ring's gameobj is gone (a DESTROYOBJECT before the next detach tick recycles
@@ -586,7 +595,7 @@ void TradeLaneRingRuntime::PlayLeaveEffects(CClientGameobj* ship)
         ship->RemoveEffect(lane);
     CClientSolarGameobj const* const shipRingGo =
         static_cast<CClientSolarGameobj const*>(shipGameobj->TradeLaneRing->GetRingGameobj());
-    if (shipRingGo->TradeLaneIdle != 0)
+    if (shipRingGo->TradeLaneActive != 0)
     {
         PlayExitEffects(ship, false);
     }
@@ -602,10 +611,10 @@ void TradeLaneRingRuntime::PlayLeaveEffects(CClientGameobj* ship)
         long const index = ship->GetIndex();
         IDString const* const id = &companion->ShipDisrupt;
         if (!id->IsEmpty())
-            CLI_EFFECT_FACTORY_C60.CreateEffectOneShotOn(FindEffectArch(&id->ID), ship,
+            CLI_EFFECT_FACTORY_STANDARD.CreateEffectOneShotOn(FindEffectArch(&id->ID), ship,
                                                         (int)index, &xform, nullptr);
     }
-    shipGameobj->AddTradeLaneOneshotFlags(5u);
+    shipGameobj->AddTradeLaneOneshotFlags(TRADE_LANE_PLAYED_SPLASH | TRADE_LANE_PLAYED_EXIT);
 }
 
 // Helpers local to this file.
@@ -621,7 +630,7 @@ namespace
 
 // Puts ship on this node. Already on it: only the travel effect when riding. On another node:
 // off that one (not listed there: FDUMP "bad things (tm)"; listed: PlayLeaveEffects when
-// riding, ShipLeaveRingEffects, erase). Then TradeLaneRing = this, one-shot flags 1 and 4
+// riding, ShipLeaveRingEffects, erase). Then TradeLaneRing = this, the splash and exit flags
 // cleared, the travel effect when riding, and the ship id appended to the list.
 // Retail: 0x005142e0
 void TradeLaneRingRuntime::AssignShipToRing(CClientGameobj* ship)
@@ -650,7 +659,7 @@ void TradeLaneRingRuntime::AssignShipToRing(CClientGameobj* ship)
         }
     }
     shipGameobj->TradeLaneRing = this;
-    shipGameobj->ClearTradeLaneOneshotFlags(5);
+    shipGameobj->ClearTradeLaneOneshotFlags(TRADE_LANE_PLAYED_SPLASH | TRADE_LANE_PLAYED_EXIT);
     if ((shipGameobj->GetTradeLaneShipFlags() & TRADE_LANE_FLAG_RIDING) != 0)
         PlayTravelEffect(ship);
     PushShipID(ship->GetID());
@@ -705,11 +714,11 @@ CClientGameobj* TradeLaneRingRuntime::UpdateShips()
             speed = TlVecLength(&v);
         }
         // Only a speed strictly above 1 divides.
-        float ratio = 100.0f;
+        float secondsToRing = 100.0f;
         if (speed > 1.0)
-            ratio = (float)(dist / speed);
+            secondsToRing = (float)(dist / speed);
 
-        if (ratio < companion->SecsBeforeEnter)
+        if (secondsToRing < companion->SecsBeforeEnter)
         {
             PlayEnterEffect(ship);
             if (s_TlStartTravelOnEnter != 0)
@@ -730,10 +739,10 @@ CClientGameobj* TradeLaneRingRuntime::UpdateShips()
         CClientGameobj* const nextRing = NextRingGameobj();
         if (nextRing != nullptr)
         {
-            if (ratio < companion->SecsBeforeSplash)
+            if (secondsToRing < companion->SecsBeforeSplash)
                 PlaySplashEffect(ship);
         }
-        else if (ratio < companion->SecsBeforeExit)
+        else if (secondsToRing < companion->SecsBeforeExit)
         {
             PlayExitEffects(ship, true);
         }
@@ -778,7 +787,7 @@ CClientGameobj* TradeLaneRingRuntime::UpdateShips()
 
 // The tail KeepAlive and TradeLaneRingSideCommand's leave path share: the glow probe at the
 // ring's lane hardpoint in world space; with a nearest ship, the ring's tl_ring_active effect
-// restarted at the lane hardpoint (CLI_EFFECT_FACTORY_C60, into Companion) when its companion
+// restarted at the lane hardpoint (CLI_EFFECT_FACTORY_STANDARD, into Companion) when its companion
 // is no longer alive and the node is active; the glow updated against the nearest ship's
 // position; false when the node has no ship and the glow is at or below 0.001, else the glow
 // handed to the effect (NotifyGlowScale) and true.
@@ -806,7 +815,7 @@ bool TradeLaneRingRuntime::GlowTail(CClientGameobj* nearest, float dt)
             TradeLaneRingMakeTranslationXform(&xform, &hp);
             CClientGameobj* const owner = GetRingGameobj();
             long const index = GetRingGameobj()->GetIndex();
-            CLI_EFFECT_FACTORY_C60.CreateEffectFromID(&companion->RingActive,
+            CLI_EFFECT_FACTORY_STANDARD.CreateEffectFromID(&companion->RingActive,
                                                       owner, (int)index, &xform, &Companion);
         }
     }
@@ -905,7 +914,8 @@ namespace
             ReportShipNotOnRingList();
             return;
         }
-        if ((shipGameobj->GetTradeLaneShipFlags() & TRADE_LANE_FLAG_RIDING) != 0 && (shipGameobj->GetTradeLaneOneshotFlags() & 4) == 0)
+        if ((shipGameobj->GetTradeLaneShipFlags() & TRADE_LANE_FLAG_RIDING) != 0 &&
+            (shipGameobj->GetTradeLaneOneshotFlags() & TRADE_LANE_PLAYED_EXIT) == 0)
             ring->PlayLeaveEffects(ship);
         ring->ShipLeaveRingEffects(ship);
         ring->EraseShipNode(node);
@@ -947,6 +957,7 @@ void TradeLaneRingMakeTranslationXform(Transform* out, Vector const* translation
     out->translation = *translation;
 }
 
+// The first ring supplies the local hardpoint positions for every ring in the process.
 // Retail: 0x00514110
 void TradeLaneRingLaneHardpoint(Vector* out, CClientGameobj* ringGameobj, unsigned char side)
 {
@@ -968,6 +979,7 @@ void TradeLaneRingLaneHardpoint(Vector* out, CClientGameobj* ringGameobj, unsign
         *out = s_TlHPLeft;
 }
 
+// Look up one side of the ring and reuse a free node before allocating a new one.
 // Retail: 0x00515200
 TradeLaneRingRuntime* TradeLaneRingRuntime::FindOrCreate(CClientGameobj* ringGameobj,
                                                          unsigned char side,
@@ -1038,9 +1050,10 @@ TradeLaneRingRuntime* TradeLaneRingRuntime::FindOrCreate(CClientGameobj* ringGam
     return ring;
 }
 
+// A mid-lane start uses the exit ring and suppresses the entrance effect.
 // Retail: 0x00515890
 bool TradeLaneStartCommand(CClientGameobj* entranceRing, CClientGameobj* exitRing,
-                           CClientGameobj* ship, unsigned char sideByte)
+                           CClientGameobj* ship, unsigned char midLane)
 {
     CClientShipGameobj* const shipGameobj = static_cast<CClientShipGameobj*>(ship);
     unsigned nextID = 0;
@@ -1056,7 +1069,7 @@ bool TradeLaneStartCommand(CClientGameobj* entranceRing, CClientGameobj* exitRin
         }
     }
 
-    CClientGameobj* const anchor = (sideByte != 0) ? exitRing : entranceRing;
+    CClientGameobj* const anchor = (midLane != 0) ? exitRing : entranceRing;
     TradeLaneRingRuntime* const newRing = TradeLaneRingRuntime::FindOrCreate(anchor, laneSide, true);
     // The original reads the new node below with no null test; here the command is ignored
     // when the anchor ring gets no node (a solar that is no lane ring, or a lane ring without
@@ -1095,8 +1108,8 @@ bool TradeLaneStartCommand(CClientGameobj* entranceRing, CClientGameobj* exitRin
     flags = (unsigned char)((((sideBit ^ flags) & TRADE_LANE_FLAG_RING_SIDE) ^ flags) | TRADE_LANE_FLAG_RIDING);
     flags = (unsigned char)(((newRing->SideKey ^ flags) & TRADE_LANE_FLAG_SIDE_KEY) ^ flags);
     shipGameobj->SetTradeLaneShipFlags(flags);
-    if (sideByte != 0)
-        shipGameobj->AddTradeLaneOneshotFlags(2u);
+    if (midLane != 0)
+        shipGameobj->AddTradeLaneOneshotFlags(TRADE_LANE_PLAYED_ENTER);
 
     TradeLaneRingRuntime* const current = shipGameobj->TradeLaneRing;
     if (current != nullptr)
@@ -1111,7 +1124,7 @@ bool TradeLaneStartCommand(CClientGameobj* entranceRing, CClientGameobj* exitRin
     }
 
     shipGameobj->TradeLaneRing = newRing;
-    shipGameobj->ClearTradeLaneOneshotFlags(5);
+    shipGameobj->ClearTradeLaneOneshotFlags(TRADE_LANE_PLAYED_SPLASH | TRADE_LANE_PLAYED_EXIT);
     if ((shipGameobj->GetTradeLaneShipFlags() & TRADE_LANE_FLAG_RIDING) != 0)
         newRing->PlayTravelEffect(ship);
     newRing->PushShipID(ship->GetID());
@@ -1133,6 +1146,7 @@ bool TradeLaneShipGoHandler(CClientGameobj* ship, CClientGameobj* ringA,
     return TradeLaneStartCommand(ringA, ringB, ship, 0);
 }
 
+// Detach the player after leaving the lane and recycle ring nodes as their glow expires.
 // Retail: 0x005135b0
 void TradeLaneDetachTick(float dt)
 {
@@ -1186,6 +1200,7 @@ void TradeLaneDetachTick(float dt)
     }
 }
 
+// Recycle live rings before destroying free nodes. Both passes can skip successors.
 // Retail: 0x00515500
 void TradeLaneShutdown()
 {
@@ -1231,6 +1246,7 @@ void TradeLaneShutdown()
     }
 }
 
+// Assign the ship by direction on activation. On release, refresh the old ring without advancing time.
 // Retail: 0x00516060
 void TradeLaneRingSideCommand(CClientGameobj* ringGameobj, unsigned shipID, bool activate)
 {
@@ -1349,7 +1365,7 @@ namespace
 
 // Called when the ring's shield goes offline (the lane is disrupted) or back online.
 // Retail: 0x00516910
-unsigned char TradeLaneSolarLaneSwitch(CClientGameobj* solarGo, unsigned char shipLeft)
+unsigned char TradeLaneSolarLaneSwitch(CClientGameobj* solarGo, unsigned char shieldOnline)
 {
     // The first equip-FX wrapper (the EquipFX list) whose equipment is a CETradeLaneEquip.
     EquipFXListNode* const head =
@@ -1364,50 +1380,49 @@ unsigned char TradeLaneSolarLaneSwitch(CClientGameobj* solarGo, unsigned char sh
         }
     }
 
-    // The original reads the ship count through the null wrapper of a ring without TradeLane
+    // The original reads the disruption count through the null wrapper of a ring without TradeLane
     // equipment; here the lane and its count are left as they are and the ring's current flag
     // is returned.
     if (wrapper == nullptr)
-        return static_cast<CClientSolarGameobj*>(solarGo)->TradeLaneIdle;
+        return static_cast<CClientSolarGameobj*>(solarGo)->TradeLaneActive;
 
-    // The count of ships using the lane.
-    CliTradeLaneEquipFXStepShipCount(wrapper, shipLeft != 0);
+    // CEShield sends its online flag with SHIELD_ONLINE_STATE_CHANGED.
+    CliTradeLaneEquipFXStepDisruptionCount(wrapper, shieldOnline != 0);
 
     if (s_FixTradeLaneLightsRestore)
     {
         // The ring's lights go off while the lane is disrupted and on again when it is
         // restored.
-        SetLaneRingLights(solarGo, CliTradeLaneEquipFXShipCount(wrapper) == 0);
+        SetLaneRingLights(solarGo, CliTradeLaneEquipFXDisruptionCount(wrapper) == 0);
     }
-    else if (CliTradeLaneEquipFXShipCount(wrapper) != 0)
+    else if (CliTradeLaneEquipFXDisruptionCount(wrapper) != 0)
     {
-        // Ships still on it: the host's effect list is cleared of the effects of type 0x28
-        // (EFT_LANE_TUBE). The lights that the clearing removes do not come back.
-        wrapper->GetHost()->ClearEffects(0x28);
+        // Only lane tubes are stopped, but Clear removes every node, including the lights.
+        wrapper->GetHost()->ClearEffects(EFT_LANE_TUBE);
     }
     else
     {
-        // None left: the lane one-shots again.
+        // Restore the lane effects after the last disruption.
         CliTradeLaneEquipFXAttachLaneEffects(wrapper);
     }
 
     // For the side-1 node, then the side-0 node, of this ring (looked up, never created):
-    // Active = "no ship is using the lane"; while ships use it, the node's tl_ring_active
+    // Active is set while the lane is available. During disruption the node's tl_ring_active
     // effect is stopped and released when still alive.
-    unsigned char const noShips = (CliTradeLaneEquipFXShipCount(wrapper) == 0) ? 1u : 0u;
+    unsigned char const laneActive = (CliTradeLaneEquipFXDisruptionCount(wrapper) == 0) ? 1u : 0u;
     unsigned char const sides[2] = {1, 0};
     for (int index = 0; index < 2; ++index)
     {
         TradeLaneRingRuntime* const ring = TradeLaneRingRuntime::FindOrCreate(solarGo, sides[index], false);
         if (ring == nullptr)
             continue;
-        ring->Active = noShips;
-        if (noShips != 0)
+        ring->Active = laneActive;
+        if (laneActive != 0)
             continue;
         if (CreateEffectCompanionAlive(&ring->Companion) != 0)
             ring->Companion.StopAndClear();
     }
-    return noShips;
+    return laneActive;
 }
 
 // Retail: 0x0053d940

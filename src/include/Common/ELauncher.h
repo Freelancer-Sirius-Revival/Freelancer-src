@@ -53,8 +53,11 @@ public:
     virtual bool Connect(char const* hpName) override;
     virtual void GetStatus(EquipStatus& outStatus) const override;
     // Virtuals introduced here. The original declares the last six protected.
+    // Restarts the timer even on failure, except during the refire delay.
     virtual FireResult Fire(Vector const& target);
+    // Charges ammunition and power separately from Fire, once per bound barrel.
     virtual void ConsumeFireResources();
+    // Appends one record per bound barrel to the existing list.
     virtual void ComputeLaunchInfo(std::vector<ProjLaunchInfo>& out, Vector const& target) const;
     // Returns the product unrounded (PowerNeedsMet subtracts it unrounded).
     virtual double GetPowerDrawPerFire() const;
@@ -174,6 +177,7 @@ public:
     void GetTarget(CSimple*& outTarget, unsigned short& outSubID) const;
     void SetTargetPoint(Vector const& point);
     bool ComputeTgtLeadPosition(Vector& out) const;
+    // Tests the first barrel's current direction with an angular tolerance in radians.
     bool CanSeeTargetPoint(Vector const& point, float angle) const;
     bool CanSeeTargetObject(float angle) const;
     bool CanPointAt(Vector const& point, float angle) const;
@@ -181,6 +185,7 @@ public:
     bool IsJointInMotion() const;
     float GetMunitionRange() const;
     float GetSecondsTillLock() const;
+    // Finds the earliest positive intercept time assuming constant relative velocity.
     static bool __cdecl ComputeTimeToTgt(Vector const& relPos, Vector const& relVel, float speed,
                                          float& outTime);
     static CEGun* __cdecl Cast(CEquip* equip);  // retail: cast

@@ -334,9 +334,9 @@ bool Server_FindLiveObject(unsigned int id, CSrvGameObject*& outObj, CStarSystem
     return false;
 }
 
-// Object lookup over Server_FindObject: its one-entry cache, the cached system's blocks,
-// the in-transit list, then every system in SysDB::g_SysMap. An object is found only once
-// it is in a CStarSystem block. Returns the CSrvGameObject wrapper.
+// Returns the wrapper even for objects in transit between systems. A destroyed object
+// can still be found until it leaves the lists. Call Server_LookupLiveObject to exclude
+// destroyed objects.
 CSrvGameObject* Server_LookupGameObject(unsigned int objID) {
     CSrvGameObject* obj = nullptr;
     CStarSystem* sys = nullptr;

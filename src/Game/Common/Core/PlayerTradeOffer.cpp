@@ -17,6 +17,7 @@ CPlayerTradeOffer::CPlayerTradeOffer()
 {
 }
 
+// Copies the item list but keeps the link to the same target offer.
 // Retail: 0x0631d630
 CPlayerTradeOffer::CPlayerTradeOffer(CPlayerTradeOffer const& other)
     : m_SourcePlayerID(other.m_SourcePlayerID)

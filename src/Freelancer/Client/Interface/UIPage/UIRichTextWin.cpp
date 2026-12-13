@@ -1,4 +1,4 @@
-// CUIRichTextWin: the PAGE_*.txt rich text widget's destructor and creation. Declared in
+// CUIRichTextWin: the PAGE_*.page rich text widget's destructor and creation. Declared in
 // UIRichTextWin.h.
 //
 // Retail: freelancer.exe, class UIRichTextWin.

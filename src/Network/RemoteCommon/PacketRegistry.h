@@ -1,4 +1,4 @@
-// The registrators of the packet types, one per channel, compiled into both RemoteClient.dll and
+// Packet registration for the three channels, compiled into both RemoteClient.dll and
 // RemoteServer.dll (the counterpart of rpclocal's PacketRegistry.cpp).
 //
 // Retail: RemoteClient.dll and RemoteServer.dll.

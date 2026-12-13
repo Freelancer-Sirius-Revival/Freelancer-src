@@ -59,6 +59,7 @@ public:
     bool Activate(bool on);
     bool IsActive() const;
     Vector GetNudgeVec() const;
+    // Checks for a change before limiting the vector to unit length.
     void SetNudgeVec(Vector const& vec);
     void SetOwner(CShip* ship);
 

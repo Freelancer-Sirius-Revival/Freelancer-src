@@ -13,8 +13,7 @@ class CRp9WindowGamma
 public:
     CRp9WindowGamma();
 
-    // The channels channelMask selects (RP_GAMMA_RED, _GREEN, _BLUE) take ramp's, as the device
-    // ramp does; an identity ramp turns the pass off.
+    // Replace the selected channels. An identity ramp turns the pass off.
     void SetRamp(const D3DGAMMARAMP& ramp, unsigned int channelMask);
     // Draws the back buffer through the ramp. Does nothing without a ramp, with
     // [Display] window_gamma off or after the pass could not be set up on this device.

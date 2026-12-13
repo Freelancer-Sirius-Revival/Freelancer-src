@@ -58,7 +58,7 @@ public:
     void Show();
     // Bits 2 and 3 of both frames' button option bits = on.
     void SetHighlight(unsigned char on);
-    // Show Item in this row (a null archetype is the credits entry).
+    // Show newItem in this row. Archetype ID zero is the credits entry.
     void SetItem(EquipDesc* newItem);
 
     bool IsInUse() const { return InUse != 0; }
@@ -110,7 +110,7 @@ public:
     bool HasInfoCard() const { return InfoCard != 0; }
 
     // The original has a dword here that nothing writes or reads.
-    CWinControl* ScrollBar;       // "ScrollBar" -- ScrollControl owned by this list
+    CWinControl* ScrollBar;       // "ScrollBar" -- scroll control in the parent window tree
     CWinControl* Parent;
     std::vector<CTradeEquipListLine*> Lines;
     EquipDescList Items;

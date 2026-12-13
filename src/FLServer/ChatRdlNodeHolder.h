@@ -40,7 +40,6 @@ struct ChatRdlNodeHolder
 // (the second clone; the caller deletes its first clone when value goes out of scope).
 void AppendChatRdlNode(RenderDisplayList& rdl, const ChatRdlNodeHolder& value);
 
-// The message every chat send handler builds: a CStyleNode with styleID, then a CTextNode with
-// the text. Each node is cloned twice, as in the original: the stack node is cloned into a holder, the list insert clones that clone into the new
-// cell, then the holder deletes the first clone before the stack node's destructor runs.
+// Append the style before the text. For each node the list owns a second clone.
+// The holder deletes the first clone before the stack node goes out of scope.
 void AppendChatStyledText(RenderDisplayList& rdl, unsigned short styleID, const wchar_t* text);

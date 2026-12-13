@@ -82,6 +82,7 @@ CAction_Explode::~CAction_Explode()
 {
 }
 
+// Apply the blast and HUD flash immediately, then run effects due at time zero.
 // Retail: 0x005361e0
 CAction_Explode* CAction_Explode::Create(Archetype::Explosion* arch, CClientGameobj* gameobj,
                                        Vector const* pos)
@@ -174,6 +175,7 @@ bool CAction_Explode::DelayReachedThisTick(float delay) const
     return m_Elapsed >= delay;
 }
 
+// Run delayed effects and debris before removing or shattering the object on the last tick.
 // Retail: 0x00536460
 bool CAction_Explode::Update(float dt)
 {
@@ -365,6 +367,7 @@ void CAction_Explode::Shatter()
     }
 }
 
+// Detach leaves as the tree is traversed. Pieces beyond the limit are discarded.
 // Retail: 0x00536c20
 void CAction_Explode::CollectChildPieces(long instance, int maxPieces,
                                         std::vector<CObject*>& pieces)

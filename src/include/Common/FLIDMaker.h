@@ -61,5 +61,7 @@ public:
 
 static_assert(sizeof(IDString) == 4, "IDString is a single uint");
 
+// Hashes the hexadecimal base ID, an underscore and the location name together.
 COMMON_API unsigned int __cdecl MakeLocationID(unsigned int baseID, char const* name);
+// A separate 16-bit CRC over the first 127 bytes of the name, folded to lower case.
 COMMON_API unsigned short __cdecl MakeID(char const* name);  // retail: MakeId

@@ -35,6 +35,7 @@ namespace
     }
 } // namespace
 
+// Converts existing mindists to phantom checks and records intruders already inside.
 // Retail: 0x06344710
 IVP_Controller_Phantom::IVP_Controller_Phantom(IVP_Real_Object* Object, const IVP_Template_Phantom* Template)
     : listeners()
@@ -136,6 +137,7 @@ IVP_Controller_Phantom::IVP_Controller_Phantom(IVP_Real_Object* Object, const IV
     // Field_0x38 / Field_0x3c are not written (left as allocated).
 }
 
+// Notifies listeners while the owner and both intruder sets are still accessible.
 // Retail: 0x063442c0
 IVP_Controller_Phantom::~IVP_Controller_Phantom()
 {
@@ -162,6 +164,7 @@ IVP_Controller_Phantom::~IVP_Controller_Phantom()
     // member destructors.
 }
 
+// Counts the intruder once per mindist. Only the first contact adds each object or core to its set.
 // Retail: 0x06344400
 void IVP_Controller_Phantom::mindist_entered_volume(IVP_Ledge_Mindist* Mindist)
 {
@@ -209,7 +212,7 @@ void IVP_Controller_Phantom::mindist_entered_volume(IVP_Ledge_Mindist* Mindist)
     }
 }
 
-// The mirror of mindist_entered_volume.
+// Drops an object or core from its set when its last mindist leaves.
 // Retail: 0x06344580
 void IVP_Controller_Phantom::mindist_left_volume(IVP_Ledge_Mindist* Mindist)
 {

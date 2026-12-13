@@ -24,10 +24,10 @@ int LoadClientSoundArchINI(char const* fullPath, bool force);
 // id->GetString()) for an empty or unknown id.
 Archetype::ISound* LookupClientSoundArch(struct IDString const* id);
 // Every registered archetype whose persistence bits ((flags >> 20) & mask & 0xf) match and
-// whose g_SoundManager id is still -1 is acquired once. Mask 1 from the space entry, 2 from the
+// whose DALib::g_Sound id is still -1 is acquired once. Mask 1 from the space entry, 2 from the
 // base entry.
 void PreloadClientSoundArchesByCategory(unsigned mask);
-// The same walk and test (g_SoundManager id -1 included), releasing once. Mask 1
+// The same walk and test (DALib::g_Sound id -1 included), releasing once. Mask 1
 // from the space exit, 2 from the base exit.
 void UnloadClientSoundArchesByCategory(unsigned mask);
 
@@ -75,7 +75,7 @@ Archetype::ISound* GetClientEquipSoundEmitterArch(ISoundSource* emitter);
 // The play key PlayClientSoundArch reads. Callers build it on the stack.
 struct SoundPlayKey
 {
-    unsigned Offset;      // the start offset handed to the source's Start
+    unsigned Offset;      // playback offset in milliseconds
     // Low byte: bit 0 loop, bit 1 spatial, bit 2 streamer; bit 3 is copied into the source's
     // flag bit 1.
     unsigned Flags;
@@ -107,7 +107,7 @@ void PlayOrRewindClientSoundArch(Archetype::ISound* arch, SoundPlayKey const* pl
 // Every live source whose archetype is arch is stopped; the next node is read before the call.
 void StopClientSoundArch(Archetype::ISound* arch);
 // Stop and drop the background music / ambience sources, stop every live source whose
-// archetype is not keepArch, g_SoundManager MixerTick(nullptr), reset the ducking state. Only
+// archetype is not keepArch, DALib::g_Sound MixerTick(nullptr), reset the ducking state. Only
 // caller: StopAllClientSounds.
 void StopAllClientSoundsExceptArch(Archetype::ISound* keepArch);
 // StopAllClientSoundsExceptArch(nullptr), then the "sound reference count leaks" warning when
@@ -150,17 +150,6 @@ void SetClientSoundListenerObject(ICamera* cameraOrNull);
 // The cone setters of a CSpatialSource (not virtual).
 void SetClientSoundSourceCone(ISoundSource* sourcePtr, float innerAngle, float outerAngle);
 void SetClientSoundSourceConeOutsideVolume(ISoundSource* sourcePtr, float volume);
-// A source's Type: the category the mixer picks the volume group by. The names are the audio_*
-// groups of CSoundSource's mixer score (SourceCategoryDB).
-enum SoundSourceType
-{
-    SOUND_SOURCE_SFX = 0,         // audio_sfx
-    SOUND_SOURCE_INTERFACE = 1,   // audio_interface
-    SOUND_SOURCE_VOICE = 2,       // audio_voice
-    SOUND_SOURCE_MUSIC = 3,       // audio_music
-    SOUND_SOURCE_AMBIENT = 4,     // audio_ambient
-    SOUND_SOURCE_VOICE_DUCKED = 5  // audio_voice, also ducking the master volume
-};
 
 // The source's Type (a SoundSourceType), written directly by callers after
 // PlayClientSoundArch (the comm HUD stores SOUND_SOURCE_VOICE).

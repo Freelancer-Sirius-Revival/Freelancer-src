@@ -63,6 +63,7 @@ void __cdecl Movie_Nop()
 // Helpers local to this file.
 namespace
 {
+    // Read the player pointer again after each call that can dispatch window messages.
     void ReleaseApproach2Object()
     {
         CApproach2Player* object = g_PlayerObject;
@@ -87,6 +88,7 @@ namespace
     }
 } // namespace
 
+// Disable graph notifications before stopping playback and detaching the video window.
 // Retail: 0x06ac1be0
 void __cdecl Movie_ReleaseComAndRestoreWndProc()
 {
@@ -174,9 +176,10 @@ void __cdecl Startup()
     }
 }
 
+// Wait 300 milliseconds before each poll, including the final one.
 bool __cdecl UpdateMovie()
 {
-    Sleep(0x12c);
+    Sleep(300);
     if (g_StateFlag == APPROACH_STANDARD)
     {
         return Movie_IsPlaying();
@@ -195,6 +198,7 @@ bool __cdecl UpdateMovie()
     return false;
 }
 
+// MCI keeps the player object until FreeMovie, Shutdown or the next PlayMovie.
 void __cdecl StopMovie()
 {
     if (g_StateFlag == APPROACH_STANDARD)
@@ -388,6 +392,7 @@ void __cdecl Shutdown()
     }
 }
 
+// The original always selects DirectShow regardless of the argument.
 void __cdecl SetApproach(Approach)
 {
     g_StateFlag = APPROACH_STANDARD;

@@ -86,11 +86,10 @@ static int s_FreeCount = 0;
 // Internal helpers
 // ============================================================================
 
+// Reuse a live entry from the pool when possible. Its member list has already been cleared.
 // Retail: 0x0627f210
 static AnimEntry* AllocEntry()
 {
-    // Pops a node off the free list or allocates a new one. Recycled entries stay live C++
-    // objects, so their sub-list is already empty; the clear() is defensive.
     AnimEntry* entry;
     if (s_FreeList != nullptr)
     {
@@ -217,14 +216,14 @@ static FVChannelList s_VChannelList;
 // Exported functions
 // ============================================================================
 
+// Drain the free list while keeping live channels and playbacks registered.
 // Retail: 0x0627d470
 void __cdecl Shutdown()
 {
-    // Frees only the recycled-node pool; the live CVChannel list and the playback id map are
-    // left alone (the list head lives until the list's destructor at exit).
     FlushFreeList();
 }
 
+// Register a bound channel for one frame, ignoring duplicate pointers.
 // Retail: 0x0627d4a0
 void __cdecl Add(CVChannel* chan)
 {
@@ -262,6 +261,7 @@ void __cdecl Add(CVChannel* chan)
     }
 }
 
+// Remove the channel registration, leaving the channel itself with its owner.
 // Retail: 0x0627d680
 void __cdecl Rem(CVChannel const* chan)
 {
@@ -289,6 +289,7 @@ static unsigned char __cdecl CollectChannel(void* channel, void* context)
     return 1;
 }
 
+// Collect the playback's instances once. The last resolved instance determines the root.
 // Retail: 0x0627d8a0
 COMMON_API void __cdecl Add(int playbackID)
 {
@@ -381,6 +382,7 @@ static void CollectInstanceChildren(CObject* obj, long instanceID, std::vector<C
     }
 }
 
+// Advance animation before copying instance poses to physics. Channels expire each frame.
 // Retail: 0x0627dda0
 void __cdecl Update(float dt)
 {
@@ -512,7 +514,7 @@ void __cdecl Update(float dt)
     PlayMap::iterator playIt = s_PlayMap.begin();
     while (playIt != s_PlayMap.end())
     {
-        if (DALib::g_Anim->FilterObjects((void*)(intptr_t)playIt->first) != 0)
+        if (DALib::g_Anim->FilterObjects(reinterpret_cast<void*>((intptr_t)playIt->first)) != 0)
             playIt = s_PlayMap.erase(playIt);
         else
             ++playIt;

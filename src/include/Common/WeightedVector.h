@@ -1,6 +1,6 @@
 // WeightedVector<T>: Common.dll's vector of weighted choices with a weighted random Pick.
 //
-// On its own so that Universe.h can hold the zone population (IZone::Population) without
+// On its own so that Universe.h can hold the zone population (IZone::m_Population) without
 // including the goods headers; EquipDesc.h includes it too. The original instantiates and
 // exports it only for T = unsigned int.
 //
@@ -70,7 +70,7 @@ public:
         return sum;
     }
 
-    // Weighted random choice (the non-const overload has the same body):
+    // Weighted random choice (the non-const overload forwards here):
     //   - sum = 0.0 + every weight; empty or sum == 0.0 -> end();
     //   - target = rand() * 2^-15 * total;
     //   - walk again and return the first pair whose running total satisfies

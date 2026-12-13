@@ -96,7 +96,7 @@ void GFScript::Init()
     m_PlayerCsys.SetIdentity();
     m_PlayerFloorHeight = 0.0f;
     m_PlayerDeformInstance = nullptr;
-    m_BindMode = 0;
+    m_BindMode = SCRIPT_BIND_SEQUENCE;
     m_Loop = 0;
     m_OwnScript = 0;
     m_ApplySpatial = 1;
@@ -139,8 +139,7 @@ void GFScript::Teardown()
     m_TornDown = 1;
 }
 
-// Every early exit leaves the rest of Out as it was, including the fields
-// already written.
+// Collect sound starts for locally created entities. A failed lookup may still write some fields.
 // Retail: 0x0044f270
 bool GFScript::CollectSoundEvent(int eventID, GFScriptSoundEvent* out)
 {
@@ -158,7 +157,7 @@ bool GFScript::CollectSoundEvent(int eventID, GFScriptSoundEvent* out)
         static_cast<ThornEntitySnap const*>(m_Engine->GetEntityDesc(entityIndex));
     if (snap->Type != THORN_ENTITY_SOUND)
         return false;
-    if ((snap->Flags & 1) != 0)
+    if ((snap->Flags & THORN_ENTITY_FLAG_REFERENCE) != 0)
         return false;
     out->Spatial = (unsigned char)((snap->Flags & THORN_ENTITY_FLAG_SOUND_SPATIAL) != 0);
     if (_stricmp(snap->TemplateName, "PlayerShipSound") == 0)
@@ -223,7 +222,7 @@ void GFScript::StartScriptSounds()
     }
 }
 
-// The engine is not tested for null.
+// Return the longest remaining time among sounds holding the script, in milliseconds.
 // Retail: 0x0044f500
 int GFScript::GetSoundTailMs()
 {
@@ -272,6 +271,7 @@ void GFScript::StopScriptSounds()
     }
 }
 
+// Forget the first matching stream. The caller retains responsibility for the handle.
 // Retail: 0x0044f5c0
 void GFScript::RemoveSoundEvent(ISoundSource* handle)
 {
@@ -357,6 +357,7 @@ void GFScript::Start(IScriptEngine* inEngine, char const* inScriptFile, int inBi
 
 // The clock compare is unsigned. The fade starts once the remaining seconds are not above
 // the fade duration (GetFadeDuration).
+// A paused script runs to the end. Finished scripts get another 100 ms of playback.
 // Retail: 0x0044f7f0
 bool GFScript::Update(int ms)
 {
@@ -443,13 +444,14 @@ void GFScript::SetEntityPropDetached(int index, unsigned char detached)
     m_Sequence->SetPropDetached(instance, detached);
 }
 
+// The next update advances to the end of the script.
 // Retail: 0x0044f9d0
 void GFScript::Pause()
 {
     m_Paused = 1;
 }
 
-// One more millisecond unless Scale < 1.0 (a NaN Scale counts as less).
+// Scale the remaining time. Add a millisecond unless scale is strictly below one.
 // Retail: 0x0044f9e0
 void GFScript::Advance(float scale)
 {
@@ -483,6 +485,7 @@ InstanceIndex GFEngineInstanceAncestor(InstanceIndex instance, int levels)
     return current;
 }
 
+// Queue every motion for batch loading on entry and release each reference on exit.
 // Retail: 0x0044fa90
 void GFScriptCharacterAnimations(IScriptEngine* script, bool acquire)
 {

@@ -285,7 +285,7 @@ struct PlayerManeuverMessage
 {
     unsigned int PlayerID;
     unsigned int TargetID;      // SetManeuverInfo::ObjectID
-    unsigned int BehaviorID;    // SetManeuverInfo::Flag
+    unsigned int BehaviorID;    // SetManeuverInfo::ManeuverID
 };
 
 // POP_UP_DIALOG (0x30): IServerImpl::PopUpDialog, the player closed a pop-up dialog.
@@ -412,8 +412,8 @@ struct FleeRequestMessage
 struct DamageReputationMessage
 {
     unsigned int Provoked;      // 1 at hostility 50 and for damage causes 5 and 6, 0 at 25
-    unsigned int AttackerID;    // the damage event's inflictorID
-    unsigned int VictimID;      // the damage event's objID (or its solar parent)
+    unsigned int AttackerID;    // the damage event's InflictorID
+    unsigned int VictimID;      // the damage event's ObjID (or its solar parent)
     unsigned int SystemID;
 };
 

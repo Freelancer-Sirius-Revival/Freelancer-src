@@ -44,19 +44,14 @@ static char luaT_validevents[NUM_TAGS][IM_N] = { /* ORDER LUA_T, ORDER IM */
 {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1}   /* LUA_T_NIL */
 };
 
-/* Retail FUN_06f4e1e0: custom tags accept every event; predefined tags use
-** the private validity matrix.  Keep the matrix as data owned by this Lua
-** VM rather than reproducing DAT_06f60694 or its pointer arithmetic. */
+/* Custom tags allow every event. The matrix at DAT_06f60694 limits built-in tags.
+** Retail FUN_06f4e1e0. */
 static int IsTagEventAllowed (int t, int e) {  /* ORDER LUA_T */
   return (t < LUA_T_NIL) ?  1 : luaT_validevents[-t][e];
 }
 
 
-/*
-** Modern Lua owner for retail FUN_06f4e0a0 (the 18-word tag-method row).
-** The row is private to this Lua 3.2 VM; no retail pointer aggregate or
-** VC6 container layout is exposed to Thorn's C++ integration.
-*/
+/* Each new tag starts with nil for all events. Retail FUN_06f4e0a0. */
 static void InitializeTagMethodRow (int tag) {
   int i;
   for (i=0; i<IM_N; i++)
@@ -66,9 +61,7 @@ static void InitializeTagMethodRow (int tag) {
 
 void luaT_init (void) {
   int t;
-  /* Retail FUN_06f4e040 owns the initial seven rows in Lua's private
-  ** IMtable.  luaM_growvector is the current-CRT allocator adapter; its
-  ** storage never crosses the Thorn DLL boundary. */
+  /* Retail FUN_06f4e040 reserves one row per predefined tag. */
   L->last_tag = -(NUM_TAGS-1);
   luaM_growvector(L->IMtable, 0, NUM_TAGS, struct IM, arrEM, MAX_INT);
   for (t=L->last_tag; t<=0; t++)
@@ -95,9 +88,7 @@ void luaT_realtag (int tag) {
 }
 
 
-/* Modern owner for retail FUN_06f4e160.  The rows are copied as TObject
-** values inside Lua's private IMtable; this preserves the four-word value
-** copy without exposing the retail 0x10-byte storage ABI. */
+/* Copy only events allowed on the destination tag. Retail FUN_06f4e160. */
 static int CopyTagMethodRows (int tagto, int tagfrom) {
   int e;
   checktag(tagto);
@@ -115,8 +106,8 @@ int lua_copytagmethods (int tagto, int tagfrom) {
 }
 
 
-/* Modern value decoder for retail FUN_06f4e240.  TObject remains a private
-** Lua VM value; callers receive only the semantic effective tag. */
+/* Closures use their prototype tag. Nonnegative userdata tags share the default row.
+** Retail FUN_06f4e240. */
 static int DecodeEffectiveTag (TObject *o) {
   int t;
   switch (t = ttype(o)) {
@@ -144,9 +135,8 @@ int luaT_effectivetag (TObject *o) {
 }
 
 
-/* Modern owner for retail FUN_06f4e280.  Name lookup and the validity
-** decision stay in the private Lua tag table; the nil object is a stable
-** VM-owned fallback rather than a retail DAT pointer. */
+/* Invalid names and tags raise errors. A disallowed event returns nil.
+** Retail FUN_06f4e280. */
 static TObject *FindTagMethod (int t, char *event) {
   int e = luaI_checkevent(event, luaT_eventname);
   checktag(t);
@@ -171,17 +161,15 @@ void luaT_settagmethod (int t, char *event, TObject *func) {
                 luaT_eventname[e], luaO_typenames[-t],
                 (t == LUA_T_ARRAY || t == LUA_T_USERDATA) ? " with default tag"
                                                           : "");
-  /* Retail LAB_06f4e343 swaps all four value words.  Copying TObject by
-  ** value gives the same operation while keeping the Lua VM's row storage
-  ** private to this build. */
+  /* Retail LAB_06f4e343 leaves the previous method in the caller's slot. */
   temp = *func;
   *func = *luaT_getim(t,e);
   *luaT_getim(t, e) = temp;
 }
 
 
-/* Modern owner for retail FUN_06f4e3d0: walk event columns first, then all
-** predefined/custom tag rows, and return the first matching event name. */
+/* Search by event first so the first match determines the name reported by the debugger.
+** Retail FUN_06f4e3d0. */
 static char *TraverseTagMethods (int (*fn)(TObject *)) {  /* ORDER IM */
   int e;
   for (e=IM_GETTABLE; e<=IM_FUNCTION; e++) {

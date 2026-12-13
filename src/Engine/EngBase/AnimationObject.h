@@ -37,7 +37,7 @@ struct AnimNameEntry
     struct CChannelArchetypeObject* LongestChannel = nullptr;
     // Set to 1 once a "Root height" file was read.
     unsigned long HasRootHeight = 0;
-    // The "Root height" float, read back by GetNamedDurationOut and GetDurationIfNamed.
+    // The "Root height" float, read back by GetNamedRootHeight and GetPlaybackRootHeight.
     float RootHeight = 0.0f;
     char* Name = nullptr;                    // _strdup'd
     std::vector<AnimTrack> Tracks;          // in file order
@@ -311,7 +311,7 @@ struct AnimPlayback
     // Defined in Anim.cpp.
     void CloneTypedChannels(AnimNameEntry* entry);
 
-    // Defined in Anim.cpp.
+    // True when none of the sampled channels belongs to a mixer.
     unsigned long FilterTyped(IChannel* filter);
 
     // Defined in Anim.cpp.
@@ -340,12 +340,12 @@ struct AnimPlayback
     // Defined in Anim.cpp.
     void SetTypedTime(float time);
 
-    // Defined in Anim.cpp.
+    // Current time of the longest bound channel, or -1 if none bound.
     float StoredDuration();
 
     void WriteOverlayOrient(const Matrix* mat, MixerDescMap* inner);
 
-    // Defined in Anim.cpp.
+    // Discard the channels that cannot bind to the target.
     void BindTracks(EngineInstance* root, void* sink, void* sinkContext);
 };
 
@@ -439,15 +439,15 @@ public:
     unsigned long DACOM_API EvalStored(unsigned long playbackID) override;
     unsigned long DACOM_API ApplyChannels(unsigned long playbackID) override;
     unsigned long DACOM_API StopPlayback(unsigned long playbackID) override;
-    unsigned long DACOM_API StopChannels(unsigned long playbackID, void* unused) override;
+    unsigned long DACOM_API StopChannels(unsigned long playbackID, void* time) override;
     float DACOM_API GetStoredDuration(unsigned long playbackID) override;
     unsigned long DACOM_API FilterObjects(void* filter) override;
     unsigned long DACOM_API HasObject(unsigned long playbackID, void* object) override;
     unsigned long DACOM_API TouchMapped(unsigned long playbackID, Vector* outPos,
                                         Vector* outSampledPos) override;
     unsigned long DACOM_API GetFirstInstanceField(unsigned long playbackID, unsigned long* out) override;
-    unsigned long DACOM_API GetDurationIfNamed(unsigned long playbackID, float* out) override;
-    unsigned long DACOM_API GetNamedDurationOut(void* script, const char* name, float* out) override;
+    unsigned long DACOM_API GetPlaybackRootHeight(unsigned long playbackID, float* out) override;
+    unsigned long DACOM_API GetNamedRootHeight(void* script, const char* name, float* out) override;
     unsigned long DACOM_API FindObject(unsigned long playbackID, void* query) override;
     unsigned long DACOM_API MixerWalk(unsigned long key, float dt) override;  // Mixer.cpp
     unsigned long DACOM_API MixerWalkAll(float dt) override;                  // Mixer.cpp
@@ -462,7 +462,7 @@ public:
                                          void* context) override;
     unsigned long DACOM_API RegisterHandle(unsigned long key) override;
     unsigned long DACOM_API HasHandle(unsigned long key, unsigned char* out) override;
-    unsigned long DACOM_API HasAnyHandle(unsigned long key) override;
+    unsigned long DACOM_API UnregisterHandle(unsigned long key) override;
 
     // IAggregateComponent.
     Genresult DACOM_API Initialize() override;

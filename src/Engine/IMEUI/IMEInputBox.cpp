@@ -22,6 +22,7 @@ IMEInputBox::IMEInputBox(const LOGFONTA* font)
     if (font) SetFont(const_cast<LOGFONTA*>(font));
 }
 
+// Copies share the font pointer even though each destructor deletes it.
 IMEInputBox::IMEInputBox(const IMEInputBox& other)
     : CInputBox(other), m_Font(other.m_Font)
 {
@@ -49,6 +50,7 @@ void IMEInputBox::OnSetFocus()
     UpdateAppearance();
 }
 
+// Finish composition while the window still has its input context.
 void IMEInputBox::OnKillFocus()
 {
     CInputBox::OnKillFocus();
@@ -75,6 +77,7 @@ void IMEInputBox::ToggleInsertMode()
     GetCaret()->SetBlink(IsInsertMode());
 }
 
+// Measure the text up to the caret in pixels.
 bool IMEInputBox::CalcCaretPos(POINT* position)
 {
     if (!m_Font || !GetBuffer() || GetBuffer()[0] == 0) return false;

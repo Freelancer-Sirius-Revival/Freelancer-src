@@ -30,6 +30,8 @@
     global.c (qh_initbuffers) for an example of using mem.c 
    
   copyright (c) 1993-2002 The Geometry Center
+
+   Modified by OpenAI Codex on 2026-12-13 to clarify comments for the IVP build.
 */
 
 #include <stdio.h>
@@ -86,7 +88,7 @@ static int qh_intcompare(const void *i, const void *j) {
     logs allocations if 'T5'
   
   design:
-    if size < qhmem.LASTsize
+    if size <= qhmem.LASTsize
       if qhmem.freelists[size] non-empty
         return first object on freelist
       else
@@ -226,7 +228,7 @@ void qh_memfreeshort (int *curlong, int *totlong) {
   >--------------------------------</a><a name="meminit">-</a>
    
   qh_meminit( ferr )
-    initialize qhmem and test sizeof( void*)
+    clear the allocator state and save the error stream
 */
 void qh_meminit (FILE *ferr) {
   
@@ -271,7 +273,7 @@ void qh_meminitbuffers (int tracelevel, int alignment, int numsizes, int bufsize
   >-------------------------------</a><a name="memsetup">-</a>
   
   qh_memsetup()
-    set up memory after running memsize()
+    map each short allocation size to the smallest free list that fits it
 */
 void qh_memsetup (void) {
   int k,i;

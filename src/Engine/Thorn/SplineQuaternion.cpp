@@ -223,8 +223,6 @@ namespace
         dst.z = storedZ;
     }
 
-    // The original's standalone log keeps the ratio extended; the three inline log paths of
-    // EvalCrOrientation store it as float before scaling.
 #pragma intrinsic(acos)
     __declspec(noinline) bool IsQuatLogAccepted(const float& w)
     {
@@ -233,6 +231,8 @@ namespace
         return std::fabs((double)w) < 1.0;
     }
 
+    // Three of the four logs in EvalCrOrientation round the scale to float.
+    // The last one keeps the ratio extended through the vector products.
     void QuatLog(Quaternion& dst, const Quaternion& q, bool roundScale)
     {
         if (!IsQuatLogAccepted(q.w))
@@ -526,6 +526,7 @@ namespace
     }
 } // namespace
 
+// Interpolate from q1 to q2 using q0 and q3 to set the two squad controls.
 // Retail: 0x06f21770
 bool EvalCrOrientation(const Quaternion& q0, const Quaternion& q1, const Quaternion& q2,
                        const Quaternion& q3, float u, Quaternion& out)

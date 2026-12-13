@@ -87,7 +87,7 @@ long __stdcall Movie_SearchFieldWitness(unsigned int* seed, unsigned int* elemen
 long __stdcall Movie_CopyAndReduceLimbs(unsigned int* src, unsigned int count, unsigned int* dst, unsigned int* modulus);
 
 // 0 on success, E_INVALIDARG or E_FAIL otherwise.
-long __stdcall Movie_BuildFieldContext(MovieFieldContext* object,unsigned int* limbsA, unsigned int* limbsB, unsigned int* limbsC, unsigned int* limbsD, int nonNullA, int nonNullB);
+long __stdcall Movie_BuildFieldContext(MovieFieldContext* object, unsigned int* modulusLimbs, unsigned int* divisorLimbs, unsigned int* pairLeft, unsigned int* pairRight, int nonNullA, int nonNullB);
 
 // Forwards to ExponentiateSlidingWindow with window 4 and span 0x3C.
 long __stdcall Movie_ReduceWithFixedWidth(void* base, void* exponent, int exponentCount, void* dest, void* fieldHolder);
@@ -111,7 +111,7 @@ long __stdcall Movie_FieldLimbsEqual(int left, int right, int* field);
 long __stdcall Movie_SetFieldFromSigned(unsigned int value, unsigned int* dest, int* field);
 
 // Binds the field to the modulus record as kind 1 and copies the record's one. Returns 1.
-long __stdcall Movie_BindFieldHeader(int modulus, int stored, int* field);
+long __stdcall Movie_BindFieldHeader(int modulus, int scratch, int* field);
 
 // Kind 1 binary gcd or compare-to-1; kind 2 power; kind 3 shift-xor.
 long __stdcall Movie_FieldUnaryByKind(unsigned int* source, unsigned int* dest, unsigned int* field);
@@ -128,7 +128,7 @@ long __stdcall Movie_MultiplyThenAddField(unsigned int* left, unsigned int* righ
 // Kind 1 negates modulo; kinds 2 and 3 copy.
 long __stdcall Movie_NegateFieldLimbs(unsigned int* source, unsigned int* dest, int* field);
 
-// Kind 1 square; kind 2 shift; kind 3 repeated self-multiply.
+// Find a square root by modular arithmetic, rotation or repeated squaring.
 unsigned int __stdcall Movie_SquareFieldLimbs(unsigned int* source, unsigned int* dest, unsigned int* field);
 
 // Kind 1 subtracts modulo; kinds 2 and 3 XOR.
@@ -263,7 +263,7 @@ void __stdcall FillWindowTable(unsigned int width);
 // The last window slot whose width is >= limbCount.
 unsigned int* __stdcall FindWindowSlot(unsigned int limbCount);
 
-// Shift-and-XOR the longer side into the shorter until one bit length is zero.
+// Shift the shorter value up to cancel the high bit of the longer one by XOR.
 long __stdcall ReduceLimbsShiftXor(unsigned int* left, unsigned int leftBits, unsigned int* right, unsigned int rightBits, unsigned int* coefficient, unsigned int* remainder);
 
 // Bit-serial shift-XOR multiply of left by right, reduced by modulus.
@@ -273,14 +273,14 @@ long __stdcall MultiplyLimbsShiftXor(int left, int right, unsigned int* product,
 // upper is the scratch base.
 long __stdcall SeedFieldWork(unsigned int* value, unsigned int* work, int* fieldHolder, unsigned int* upper);
 
-// Multiplies the value through the record's Left and Right.
+// Check the pair against the field equation using the record's Left and Right.
 long __stdcall MultiplyByFieldFactors(unsigned int* value, int* fieldHolder);
 
 // Kind 1 copies the limbs at the field's Modulus into both halves. Otherwise zeros both halves
 // with Movie_ZeroFieldGroups.
 long __stdcall StoreFieldUnit(unsigned int* dest, int* fieldHolder);
 
-// Field multiply of left by right through scratch. The kind selects the factor chain.
+// Square the work value in left and write it to right. The buffers can coincide.
 long __stdcall MultiplyFieldLimbs(unsigned int* left, unsigned int* right, int* fieldHolder, unsigned int* scratch);
 
 // For each row, squares the work buffer, then keeps the row or stores the field unit.
@@ -292,7 +292,7 @@ long __stdcall ReduceLimbsBelow(int source, unsigned char* dest, unsigned int co
 // Shifts out factors of two and subtracts until one window is zero.
 long __stdcall BinaryGcdLimbs(unsigned int* left, unsigned int* context, unsigned int* coefficient, unsigned int* result);
 
-// Squares output and returns 1 when that square equals input.
+// Find a modular square root and check it by squaring.
 unsigned int __stdcall SquareLimbByKind(unsigned int* input, unsigned int* output, unsigned int* context);
 
 // ---- MovieFieldMid.cpp ----
@@ -338,8 +338,8 @@ long __stdcall Movie_NegateFieldPair(unsigned int* source, unsigned int* dest, i
 // Kind 1 rejects a zero witness. Kinds 2 and 3 reject a zero right.
 long __stdcall Movie_CommitFieldPair(unsigned int* left, unsigned int* right, unsigned int* fieldWords, unsigned int* record);
 
-// Status 0x2D when subtrahend < minuend. Otherwise a value in that inclusive span.
-unsigned int __stdcall Movie_DrawBoundedLimb(unsigned int minuend, unsigned int subtrahend);
+// Status 0x2D when maximum < minimum. Otherwise a value in that inclusive span.
+unsigned int __stdcall Movie_DrawBoundedLimb(unsigned int minimum, unsigned int maximum);
 
 // Status 0x30 when source is not greater than 1 or its top limb is 0.
 void __stdcall Movie_FillRandomBelow(int source, void* dest, unsigned int count);
@@ -421,7 +421,7 @@ void __stdcall Movie_AdvanceFieldRecordStates(MovieExponentState* state);
 // state->Success == 0 returns slot and writes nothing. Every other path returns 0 or 1.
 long __stdcall Movie_CommitFieldSlot(unsigned int* limbs, int slot, MovieExponentState* state, int sign);
 
-// A zero high half returns that test's result. A high half equal to the field's One commits
+// A zero third group returns success. A third group equal to the field's One commits
 // the slot. Otherwise queues a state-1 record.
 long __stdcall Movie_QueueOrCommitFieldLimbs(unsigned int* limbs, unsigned int slot, MovieExponentState* state, unsigned int sign);
 
@@ -493,7 +493,7 @@ void __stdcall Movie_MultiplyLowLimbs(unsigned int* left, unsigned int* right, u
 
 // Subtracts rightCount limbs, then the borrow through left.
 // Returns the borrow. Same arity as AddLimbs. The windowed multiply chooses it when the mark bytes match.
-long __stdcall Movie_SubtractLimbsWide(unsigned int* left, int leftCount, unsigned int* right, int rightCount, int sum);
+long __stdcall Movie_SubtractLimbsWide(unsigned int* left, int leftCount, unsigned int* right, int rightCount, int difference);
 
 // Sum of two limb vectors. The return value counts the carry limb.
 unsigned int __stdcall Movie_AddLimbsLength(unsigned int* left, unsigned int leftCount, unsigned int* right, unsigned int rightCount, int dest);
@@ -553,10 +553,9 @@ void __stdcall MultiplyTwelveLimbPairs(unsigned int* left, unsigned int* right, 
 // *seed is the seed-buffer address. *seedLength is its byte count and is stored back.
 void __stdcall GenerateRngBytes(unsigned int* seed, unsigned int* seedLength, unsigned char* output, unsigned int length);
 
-// first is P, second is Q, third is the exponent. count is only the exponent's limb count
-// for the bit-length call. fourth and fifth are the two running values.
-// The limb width of those copies is context[0x40], and context[0x451] is the starting fourth value.
-void __stdcall LadderLucasModulo(unsigned int* first, unsigned int* second, unsigned int* third, unsigned int count, unsigned int* fourth, unsigned int* fifth, unsigned int* context);
+// Compute Lucas U and V for p and q. count measures exponent limbs.
+// context[0x40] gives the result width.
+void __stdcall LadderLucasModulo(unsigned int* p, unsigned int* q, unsigned int* exponent, unsigned int count, unsigned int* u, unsigned int* v, unsigned int* context);
 
 // ---- RngRc4Md4.cpp ----
 
@@ -614,7 +613,7 @@ void __stdcall Rc4Crypt(unsigned char* box, unsigned int length, unsigned char* 
 // Identity permutation, then KSA. keyLength 0 does not wrap the key index.
 void __stdcall Rc4Init(unsigned char* box, unsigned int keyLength, const unsigned char* key);
 
-// Four SHA-1 passes over data sliced by length>>2, folded into blocks (0x50 bytes).
+// Hash four pairs of slices, then combine the digests in four more passes.
 int __stdcall MixShaBlocks(const unsigned char* data, unsigned int length, unsigned char* blocks);
 
 // Both arguments are unread. Returns 0.
@@ -658,7 +657,7 @@ void __stdcall Sha1CompressUnswapped(unsigned int* state, const unsigned int* bl
 // Clears the byte count and loads the SHA-1 IV.
 void __stdcall Sha1Init(Sha1Context* context);
 
-// Absorbs Length bytes. Completes a partial block, compresses whole blocks, stores the tail.
+// Absorbs length bytes. Completes a partial block, compresses whole blocks, stores the tail.
 void __stdcall Sha1UpdateSwapped(Sha1Context* context, const unsigned char* data, unsigned int length);
 
 // Same absorption. The compressor copies block words unchanged.

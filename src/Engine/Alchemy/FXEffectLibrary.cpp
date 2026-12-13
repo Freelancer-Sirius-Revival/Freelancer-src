@@ -173,6 +173,7 @@ namespace AlchemyImpl
         return result;
     }
 
+    // Write archetypes in insertion order. Individual write failures leave the result at GR_OK.
     // Retail: 0x06220140
     Genresult DACOM_API CFXEffectLibrary::SaveALE(IFileSystem* filesys)
     {
@@ -273,7 +274,7 @@ namespace AlchemyImpl
                 ALERec16 rec;
                 if (chunk.ReadBytes(&rec, 16) < 0)
                     break;
-                archetype->AddRec16(&rec, nullptr, rec.d);
+                archetype->AddRec16(&rec, nullptr, rec.ID);
             }
 
             if (chunk.ReadBytes(&recCount, 4) < 0)
@@ -302,6 +303,7 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
+    // A nonzero callback result stops enumeration and still returns GR_OK.
     // Retail: 0x062206d0
     Genresult DACOM_API CFXEffectLibrary::EnumerateArchetypes(EffectLibraryEnumCallback callback,
                                                             void* context)
@@ -330,6 +332,7 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
+    // Return the original name or a borrowed pointer into the shared suffix buffer.
     // Retail: 0x06220840
     Genresult DACOM_API CFXEffectLibrary::MakeUniqueName(const char* name, const char** out)
     {
@@ -397,6 +400,7 @@ namespace AlchemyImpl
         m_Tail = nullptr;
     }
 
+    // Release archetypes in descending hash order before erasing the map entries.
     void CFXEffectLibrary::ClearMapEntries(ArchetypeMap* storage)
     {
         for (ArchetypeMap::reverse_iterator entry = storage->rbegin();

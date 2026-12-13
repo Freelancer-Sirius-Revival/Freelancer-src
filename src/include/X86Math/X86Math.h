@@ -30,11 +30,13 @@ struct MathDesc : ComponentDesc
 // overload grouping in Liberty's 3dMath.h.
 struct CI3DMathEngine : IDAComponent
 {
+    // On GR_INVALID_PARMS, dst receives the unscaled adjugate.
     virtual Genresult DACOM_API Inverse(Matrix& dst, const Matrix& source) = 0;
     virtual Genresult DACOM_API Scale(Matrix& dst, const Matrix& source, float scale) = 0;
     virtual float DACOM_API Det(const Matrix& source) = 0;
     virtual Genresult DACOM_API MulQuat(Quaternion& dst, const Quaternion& a,
                                         const Quaternion& b) = 0;
+    // Apply b first and then a. Later input reads can see earlier writes to dst.
     virtual Genresult DACOM_API MulTransform(Transform& dst, const Transform& a,
                                              const Transform& b) = 0;
     virtual Genresult DACOM_API MulMatrix(Matrix& dst, const Matrix& a, const Matrix& b) = 0;
@@ -50,6 +52,7 @@ struct CI3DMathEngine : IDAComponent
                                               const Vector& source) = 0;
     virtual Genresult DACOM_API TransposeTransform(Vector& dst, const Matrix& mat,
                                                    const Vector& source) = 0;
+    // Subtract the translation and multiply by the transpose of the rotation.
     virtual Genresult DACOM_API InverseTransform(Vector& dst, const Transform& xform,
                                                  const Vector& source) = 0;
     virtual Genresult DACOM_API TransformListXform(Vector* dst, const Transform& xform,
@@ -62,10 +65,14 @@ struct CI3DMathEngine : IDAComponent
                                                      const Vector* source, int count) = 0;
     virtual Genresult DACOM_API MatrixToQuaternion(Quaternion& dst, const Matrix& source) = 0;
     virtual Genresult DACOM_API QuaternionToMatrix(Matrix& dst, const Quaternion& quat) = 0;
+    // Normalize a linear blend of a and b, reversing b when the dot product is negative.
     virtual Genresult DACOM_API QuatSlerp(Quaternion& dst, const Quaternion& a,
                                           const Quaternion& b, float t) = 0;
+    // Invert the affine transform, including scale. On failure dst and w are still written
+    // without division by the determinant.
     virtual Genresult DACOM_API GeneralInverse(Transform& dst, float& w,
                                                const Transform& source) = 0;
+    // Both square root methods use the same reciprocal square root approximation.
     virtual Genresult DACOM_API InvSqrt(float& dst, float x) = 0;
     virtual Genresult DACOM_API Sqrt(float& dst, float x) = 0;
 };

@@ -19,6 +19,7 @@
 
 #include <new>
 
+// Append a copy with its own references to the effect, sound and light.
 // Retail: 0x004fcea0
 void GameobjEffectListStorage::Insert(void const* payload)
 {
@@ -40,6 +41,7 @@ void GameobjEffectListStorage::Insert(void const* payload)
     ++countRef;
 }
 
+// Stop the first matching companion and clear both copies. Sweep unlinks the empty node.
 // Retail: 0x004fcef0
 unsigned char GameobjEffectListStorage::Remove(EffectCompanion* payload)
 {
@@ -92,7 +94,7 @@ void GameobjEffectList::Sweep()
     while (node != m_Head)
     {
         EffectCompanion* const companion = &node->Companion;
-        bool keep = companion->Effect != nullptr && (companion->Effect->EffectFlags & 2) == 0;
+        bool keep = companion->Effect != nullptr && (companion->Effect->EffectFlags & EFFECT_FLAG_DEACTIVATED) == 0;
         if (!keep && companion->Sound != nullptr && companion->Sound->IsActive() != 0)
             keep = true;
         if (!keep && companion->Light != nullptr && companion->Light->GetAnim().Keys == nullptr)
@@ -112,13 +114,14 @@ void GameobjEffectList::Sweep()
 
         if (companion->Effect != nullptr)
         {
-            companion->Effect->EffectFlags |= 1u;
+            companion->Effect->EffectFlags |= EFFECT_FLAG_LIVE;
             companion->Effect->LinkToTypeList();
         }
         node = node->Next;
     }
 }
 
+// The type filter controls which effects stop. Both passes together remove every node.
 // Retail: 0x004fd0d0
 void GameobjEffectListStorage::Clear(int effectType)
 {
@@ -154,6 +157,7 @@ void GameobjEffectListStorage::Clear(int effectType)
     }
 }
 
+// Transfer live effects on the detached subtree to the new owner or stop them in place.
 // Retail: 0x004fd230
 void GameobjEffectListStorage::DetachPart(long partIndex, CClientGameobj* newOwner)
 {

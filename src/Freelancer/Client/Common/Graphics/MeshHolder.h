@@ -13,10 +13,6 @@
 #include <cstddef>
 #include "Common/CliArch.h"
 
-struct IEngine;
-
-struct IEngine;
-
 // An engine instance (-1 for none) and two material-cache slots. The destructor does NOT
 // release the instance, so owners release explicitly (the star sphere, the ship). The
 // first-person camera embeds one bare; CClientMeshHolder below derives from it.
@@ -32,7 +28,7 @@ protected:
     Archetype::CliMaterialEntry* m_AuxMaterialEntry = nullptr;
 
 public:
-    // The four stores and nothing else.
+    // Reset the slots without releasing their previous contents.
     void Construct();
 
     // Instance bound?

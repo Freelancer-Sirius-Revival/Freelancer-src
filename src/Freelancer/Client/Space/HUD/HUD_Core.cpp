@@ -75,6 +75,8 @@ namespace
     unsigned const SHIELDLESS_SHIP_ID = CreateID("Ku07_02");
 } // namespace
 
+// Sum shield capacity and remaining hit points above the offline threshold.
+// The optional active flag is only set, so callers initialise it to false.
 // Retail: 0x004d4b50
 void HUDSampleShieldHitPoints(CEqObj* object, float* outMax, float* outCur, bool* outAnyActive)
 {
@@ -201,7 +203,7 @@ namespace
 } // namespace
 
 // Retail: 0x004d4db0
-CHUD_Core::CHUD_Core(INIReader& /*Reader*/)
+CHUD_Core::CHUD_Core(INIReader& /*reader*/)
     : m_HealthBar(nullptr)
     , m_ShieldBar(nullptr)
     , m_PowerBar(nullptr)
@@ -209,7 +211,7 @@ CHUD_Core::CHUD_Core(INIReader& /*Reader*/)
     , m_ThrustText(nullptr)
     , m_LastVelocity(0)
     , m_LastThrust(0)
-    , m_Background2(nullptr)
+    , m_NumberBoxes(nullptr)
 {
     // Create(nullptr, nullptr) is a direct (non-virtual) call. The original leaves the six
     // child pointers unset here; Create() fills them before anything reads them.
@@ -235,7 +237,7 @@ bool CHUD_Core::Create(CWin3D* newParent, void* data)
     Vector const zero = {0.0f, 0.0f, 0.0f};
 
     Vector const backgroundPos = {0.005f, -0.365f, -1.0f};
-    m_Background2 = CreateStaticControl(STATIC_FLAG_NO_WIRE_RENDER | STATIC_FLAG_NO_CLEAR_RENDER,
+    m_NumberBoxes = CreateStaticControl(STATIC_FLAG_NO_WIRE_RENDER | STATIC_FLAG_NO_CLEAR_RENDER,
                                         "Background2", "Interface\\hud\\HUD_numberboxes.cmp",
                                         &backgroundPos, nullptr, &zero, &zero);
 
@@ -279,6 +281,7 @@ bool CHUD_Core::Create(CWin3D* newParent, void* data)
     return CWin3D::Create(newParent, data);
 }
 
+// Open both panels when both are closed. Otherwise close only the open panels.
 // Retail: 0x004d5370
 bool CHUD_Core::OnEvent(unsigned msgID)
 {
@@ -318,6 +321,8 @@ bool CHUD_Core::OnEvent(unsigned msgID)
     return true;
 }
 
+// Draw up to sixteen chips at a Y coordinate measured on a 768-line display.
+// An exact fill boundary still submits the next chip with zero width.
 // Retail: 0x004d5410
 void CHUD_Core::DrawBars(float designY, unsigned long color, float ratio)
 {
@@ -390,7 +395,7 @@ void CHUD_Core::DrawBars(float designY, unsigned long color, float ratio)
             right = fillEnd;
         }
         ++chip;
-    } while (chip < 0x10);
+    } while (chip < 16);
 
     // ZFUNC saved, forced to D3DCMP_ALWAYS around the flush and put back, whatever
     // GetRenderState() returned. (The original leaves the saved value unset when the call
@@ -403,6 +408,7 @@ void CHUD_Core::DrawBars(float designY, unsigned long color, float ratio)
     pipe->SetRenderState(D3DRS_ZFUNC, saved);
 }
 
+// Draw the gauges each frame and rebuild the speed and thrust text only on integer changes.
 // Retail: 0x004d56d0
 void CHUD_Core::Draw()
 {
@@ -431,7 +437,7 @@ void CHUD_Core::Draw()
         return;
     }
 
-    m_Background2->Draw();
+    m_NumberBoxes->Draw();
     DrawStaticMesh();
 
     IObjRW* const player = GetPlayerObjRW();
@@ -501,7 +507,7 @@ void CHUD_Core::Draw()
     // Speed along the ship's forward axis (orientation column 2), the tradelane speed in a
     // lane, capped at s_CruiseSpeedTextCap in cruise, then pushed away from 0 to +-1.
     float speed = 0.0f;
-    bool skipPositive = false;
+    bool cruiseSpeedCapped = false;
     if (ship->IsUsingTradelane())
     {
         speed = ship->GetTradelaneSpeed();
@@ -519,12 +525,12 @@ void CHUD_Core::Draw()
         if (ship->IsCruiseActive() && speed > s_CruiseSpeedTextCap)
         {
             speed = s_CruiseSpeedTextCap;
-            skipPositive = true;
+            cruiseSpeedCapped = true;
         }
     }
 
     bool rounded = false;
-    if (!skipPositive && speed > 1.0e-5f && speed < 1.0f)
+    if (!cruiseSpeedCapped && speed > 1.0e-5f && speed < 1.0f)
     {
         speed = 1.0f;
         rounded = true;

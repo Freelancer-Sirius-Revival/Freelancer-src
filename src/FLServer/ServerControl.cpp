@@ -98,6 +98,7 @@ bool ServerControl::SetAppGUID(const GUID* guid)
 	return true;
 }
 
+// Build both INI paths beside the executable. Only the main path goes into StartupParams.
 // Retail: 0x004018e0
 bool ServerControl::SetINIPath(const char* path)
 {
@@ -132,7 +133,7 @@ bool ServerControl::SetClientModulePath(const char* modulePath)
 		return false;
 	}
 	const size_t length = strlen(modulePath);
-	if (length > 0x104)
+	if (length > sizeof(StartupParams.ModulePath))
 	{
 		return false;
 	}
@@ -184,6 +185,7 @@ bool ServerControl::CloseLog()
 	return true;
 }
 
+// Flush each write. The return value reports whether a stream was available.
 // Retail: 0x00401cb0
 bool ServerControl::WriteLog(const char* data, int count)
 {

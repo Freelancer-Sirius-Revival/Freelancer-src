@@ -99,6 +99,7 @@ CGunMessage::~CGunMessage()
     }
 }
 
+// Marks the message ready before derived classes read their fields.
 // Retail: 0x1001c460
 HRESULT __stdcall CGunMessage::Parse()
 {
@@ -168,6 +169,7 @@ HRESULT __stdcall CGunMessage::Render()
     return result;
 }
 
+// The first call caches the UTF-8 bytes, including the NUL, even if the buffer is too small.
 // Retail: 0x1001c600
 HRESULT __stdcall CGunMessage::GetBytes(char* buffer, unsigned long size, unsigned long* length)
 {
@@ -262,7 +264,7 @@ HRESULT __stdcall CGunMessageCx::Parse()
     const HRESULT result = CGunMessage::Parse();
     if (result < 0)
         return result;
-    return GetDocument()->GetAttrHex(ROOT_NODE, GUN_ATTR_CX,reinterpret_cast<int*>(&m_Cx));
+    return GetDocument()->GetAttrHex(ROOT_NODE, GUN_ATTR_CX, reinterpret_cast<int*>(&m_Cx));
 }
 
 // Retail: 0x1001c760
@@ -342,7 +344,8 @@ HRESULT __stdcall CGunMessageCxHr::WriteCxHrOpenTag(wchar_t* buffer, const char*
 }
 
 // ---------------------------------------------------------------------------------------------
-// Generic messages (decomp-only)
+// Generic messages (decomp-only). Parse and Serialize handle only the header.
+// Render uses the received document to include the other attributes and child elements.
 // ---------------------------------------------------------------------------------------------
 
 CGunGenericEventMsg::CGunGenericEventMsg(unsigned long typeIn, CXmlDocument* documentIn)

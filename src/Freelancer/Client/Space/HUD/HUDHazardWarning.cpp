@@ -70,6 +70,8 @@ namespace
     }
 } // namespace
 
+// Check jump holes on every update, including trade lane travel. Outside trade lanes,
+// sample zone hazards every two seconds and announce at most one new hazard.
 // Retail: 0x004f4f50
 void HUDHazardWarning::Update(float deltaSeconds)
 {
@@ -81,7 +83,8 @@ void HUDHazardWarning::Update(float deltaSeconds)
         reset = true;
     if (!reset)
     {
-        CSimple const* const simple = static_cast<CSimple const*>(HazardObjectOfClass(player, 3));
+        CSimple const* const simple =
+            static_cast<CSimple const*>(HazardObjectOfClass(player, CObject::CLASS_SIMPLE));
         // The original calls through the CSimple untested; here a player object that is no
         // CSimple resets, as for a dead player.
         if (simple == nullptr || simple->GetRelativeHealth() == 0.0f)
@@ -99,7 +102,7 @@ void HUDHazardWarning::Update(float deltaSeconds)
     Vector const& shipPos = player->GetPosition();
 
     // The ship's scanner, used as the CEScanner it is with no cast check. Any scanned object of
-    // type OBJ_JUMP_HOLE closer than 2000 m counts; the first new such id is announced as an
+    // type OBJ_JUMP_HOLE closer than 2000 m counts; each change of scanned id is announced as an
     // anomaly.
     bool anomalyInRange = false;
     CShip* const shipForScan = static_cast<CShip*>(HazardObjectOfClass(player, CObject::CLASS_SHIP));
@@ -167,11 +170,11 @@ void HUDHazardWarning::Update(float deltaSeconds)
     if (newFlags != ZoneFlags)
     {
         // Radiation is only reported outside an atmosphere.
-        bool const shipHullOk = (ship != nullptr && ship->GetAtmosphereSolar() == nullptr);
+        bool const outsideAtmosphere = (ship != nullptr && ship->GetAtmosphereSolar() == nullptr);
         unsigned const radiation = newFlags & Universe::ZONE_PROP_DAMAGE;
         if (radiation != 0)
         {
-            if (shipHullOk)
+            if (outsideAtmosphere)
                 s_HUDRadiationZoneWarning = true;
         }
         else
@@ -182,7 +185,7 @@ void HUDHazardWarning::Update(float deltaSeconds)
         // One announcement per newly entered hazard, first match wins.
         if (radiation != 0 && (ZoneFlags & Universe::ZONE_PROP_DAMAGE) == 0)
         {
-            if (shipHullOk)
+            if (outsideAtmosphere)
             {
                 QueueHazardVoiceLine(VOICE_DANGER);
                 QueueHazardVoiceLine(VOICE_RADIATION_DAMAGE);

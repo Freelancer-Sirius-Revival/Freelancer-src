@@ -157,6 +157,7 @@ void IVP_Cluster_Manager::add_object(IVP_Real_Object* /*Object*/)
     ++number_of_real_objects;
 }
 
+// Drops both listener tables and advances the scan cursor before notifying the universe manager.
 // Retail: 0x0634b3e0
 void IVP_Cluster_Manager::remove_object(IVP_Real_Object* Object)
 {
@@ -197,6 +198,7 @@ void IVP_Cluster_Manager::remove_object(IVP_Real_Object* Object)
     }
 }
 
+// A missing overlap element returns -1 so neither unused-object pass selects it.
 // Retail: 0x06345e40
 int32_t IVP_Real_Object::get_collision_check_count() const
 {
@@ -211,6 +213,7 @@ int32_t IVP_Real_Object::get_collision_check_count() const
 // ============================================================================
 // IVP_Cluster::first_object is read only on clusters or on the root.
 // ============================================================================
+// Walks real objects depth first. A null cursor starts at the root cluster.
 // Retail: 0x0634b1a0
 IVP_Object* IVP_Cluster_Manager::get_next_real_object_in_cluster_tree(IVP_Object* Object)
 {
@@ -294,6 +297,8 @@ IVP_Object* IVP_Cluster_Manager::get_next_real_object_in_cluster_tree(IVP_Object
     }
 }
 
+// Checks for zero collision pairs first, then one pair at the second population threshold.
+// Both passes include the iteration where the budget reaches zero.
 // Retail: 0x0634b230
 void IVP_Cluster_Manager::check_for_unused_objects(IVP_Universe_Manager* UniverseManager)
 {

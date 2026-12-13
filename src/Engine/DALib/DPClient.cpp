@@ -133,6 +133,7 @@ bool CDPClient::AddConnectAttempt(const wchar_t* host, wchar_t* password)
     return true;
 }
 
+// Consume the first queued attempt even if DirectPlay fails to start it.
 // Retail: 0x065c2580
 bool CDPClient::ProcessConnectAttempt()
 {
@@ -246,15 +247,15 @@ bool CDPClient::EnumerateHosts()
 
     // The broadcast enumeration creates its addresses with three class contexts;
     // ConnectToServer and EnumerateHost use CLSCTX_INPROC_SERVER alone.
-    constexpr DWORD enumHostsClsCtx = CLSCTX_INPROC_SERVER | CLSCTX_INPROC_HANDLER | CLSCTX_LOCAL_SERVER;
+    constexpr DWORD ENUM_HOSTS_CLS_CTX = CLSCTX_INPROC_SERVER | CLSCTX_INPROC_HANDLER | CLSCTX_LOCAL_SERVER;
 
     IDirectPlay8Address* hostAddr = nullptr;
-    if (FAILED(CoCreateInstance(CLSID_DirectPlay8Address, nullptr, enumHostsClsCtx,
+    if (FAILED(CoCreateInstance(CLSID_DirectPlay8Address, nullptr, ENUM_HOSTS_CLS_CTX,
                                  IID_IDirectPlay8Address, (void**)(&hostAddr))))
         return false;
 
     IDirectPlay8Address* deviceAddr = nullptr;
-    if (FAILED(CoCreateInstance(CLSID_DirectPlay8Address, nullptr, enumHostsClsCtx,
+    if (FAILED(CoCreateInstance(CLSID_DirectPlay8Address, nullptr, ENUM_HOSTS_CLS_CTX,
                                  IID_IDirectPlay8Address, (void**)(&deviceAddr))))
     {
         hostAddr->Release();
@@ -318,7 +319,7 @@ bool CDPClient::EnumerateHost(const wchar_t* hostAddress, unsigned long port, un
         return false;
     if (deviceAddr->SetSP(&CLSID_DP8SP_TCPIP) != S_OK)
         return false;
-    if (port != 0 && hostAddr->AddComponent(L"port", &port, 4, 2 /*DPNA_DATATYPE_DWORD*/) != S_OK)
+    if (port != 0 && hostAddr->AddComponent(L"port", &port, sizeof(port), DPNA_DATATYPE_DWORD) != S_OK)
         return false;
 
     const HRESULT hr = m_Client->EnumHosts(&appDesc, hostAddr, deviceAddr, nullptr, 0, enumCount, retryInterval,
@@ -354,6 +355,7 @@ unsigned long CDPClient::GetLinkQuality()
     return s_LinkQuality;
 }
 
+// While waiting for a reply, report at least the last recorded delay in milliseconds.
 // Retail: 0x065c2bd0
 unsigned long CDPClient::GetPingDelay()
 {
@@ -429,7 +431,7 @@ long __stdcall CDPClient::HandleClientMsg(void* userContext, unsigned long messa
             const DPNMSG_ENUM_HOSTS_RESPONSE* const peek = static_cast<DPNMSG_ENUM_HOSTS_RESPONSE*>(msgData);
             wchar_t senderHost[0x400];
             DWORD senderHostSize = sizeof(senderHost);
-            DWORD senderHostType = 1; // DPNA_DATATYPE_STRING
+            DWORD senderHostType = DPNA_DATATYPE_STRING;
             if (peek->pAddressSender != nullptr &&
                 SUCCEEDED(peek->pAddressSender->GetComponentByName(L"hostname", senderHost,
                                                                    &senderHostSize, &senderHostType)) &&
@@ -544,14 +546,16 @@ long __stdcall CDPClient::HandleClientMsg(void* userContext, unsigned long messa
         message->Type = MSG_DISCONNECTED;
         self->m_IncomingMsgs.Add(message);
         break;
-    }    default:
+    }
+    default:
         break;
     }
 
     return result;
 }
 
-// codec lifetime is lazy and ends at process teardown.
+// Send a ping only after the previous reply. Drain the current batch without waiting
+// and return each DirectPlay receive buffer after OnReceive.
 // Retail: 0x065c1d90
 void CDPClient::DispatchMsgs(unsigned long timeoutMs)
 {
@@ -639,7 +643,8 @@ void CDPClient::DispatchMsgs(unsigned long timeoutMs)
                 free(response->pvResponseData);
             free(response);
             break;
-        }        default:
+        }
+        default:
             break;
         }
         delete msg;

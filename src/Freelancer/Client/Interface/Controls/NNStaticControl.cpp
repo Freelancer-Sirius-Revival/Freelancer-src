@@ -39,7 +39,7 @@ namespace
     char const STATIC_CONTROL_CPP[] = "E:\\FL\\Scratch\\Source\\Client\\Interface\\StaticControl.cpp";
 
     // Update's "already at the start angle" threshold.
-    float const ANGLE_EPSILON = 9.99999975e-05f;
+    float const ANGLE_EPSILON_SQUARED = 9.99999975e-05f;
     float const INV255 = 1.0f / 255.0f;
     // The render-to-window camera's vertical field of view.
     float const WINDOW_FOV_Y = 35.0f;
@@ -146,6 +146,7 @@ CNNStaticControl::~CNNStaticControl()
     // Nothing to free.
 }
 
+// Pass the attachment position to children. Only the mesh gets the additional control offset.
 // Retail: 0x005896b0
 void CNNStaticControl::SetPosition(Vector const* newPosition)
 {
@@ -187,10 +188,10 @@ void CNNStaticControl::SetPosition(Vector const* newPosition)
         child->SetPosition(&Placement.translation);
 }
 
+// Keep the attachment orientation in Placement and apply pitch, yaw and roll to the mesh alone.
 // Retail: 0x00588d00
 void CNNStaticControl::SetOrientation(Matrix const* newOrientation)
 {
-    // The instance gets the result turned by pitch, yaw, then roll.
     Matrix attach;
     GetAttachOrientation(&attach);
     Matrix result;
@@ -211,6 +212,7 @@ void CNNStaticControl::SetOrientation(Matrix const* newOrientation)
     DALib::g_Engine->UpdateInstance(m_MeshHolder.EngineInstance, 0, nullptr);
 }
 
+// Apply INI keys in order, then ask the parent to position its children again.
 // Retail: 0x00587fc0
 bool CNNStaticControl::Create(CWin3D* newParent, void* data)
 {
@@ -333,10 +335,10 @@ bool CNNStaticControl::Create(CWin3D* newParent, void* data)
     return true;
 }
 
+// Update children both before and after the rotation step, even when the mesh is absent.
 // Retail: 0x00588e80
 void CNNStaticControl::Update()
 {
-    // CWin3D's child walk at the head and again on every way out.
     CWin3D::Update();
     if (!HasInstance(this) || m_RotationSpeed == 0.0f)
     {
@@ -362,7 +364,7 @@ void CNNStaticControl::Update()
     double const dYaw = (double)m_StartYpr.x - (double)m_CurYaw;
     double const dPitch = (double)m_StartYpr.y - (double)pitch;
     double const dRoll = (double)m_StartYpr.z - (double)roll;
-    double const eps = (double)ANGLE_EPSILON;
+    double const eps = (double)ANGLE_EPSILON_SQUARED;
     if (!(dYaw * dYaw <= eps) || !(dPitch * dPitch <= eps) || !(dRoll * dRoll <= eps))
     {
         m_CurPitch = m_StartYpr.y;
@@ -373,6 +375,8 @@ void CNNStaticControl::Update()
     CWin3D::Update();
 }
 
+// Draw mesh and wire passes. Windowed rendering temporarily moves the instance in front of a
+// separate camera.
 // Retail: 0x00588770
 void CNNStaticControl::Draw()
 {
@@ -433,8 +437,7 @@ void CNNStaticControl::Draw()
         // The instance's box projected by the Win3D camera, truncated, shrunk by two pixels and
         // flipped in y; off-screen or clipped boxes draw nothing.
         Win3DGetViewport(WIN3D_QUERY_VIEWPORT, savedViewport);
-        float const* const at = (const float*)m_MeshHolder.GetPosition();
-        placed = {at[0], at[1], at[2]};
+        placed = *m_MeshHolder.GetPosition();
         ICamera* const winCamera = AsCamera(Win3DGetCamera());
         float x = 0.0f;
         float y = 0.0f;
@@ -596,6 +599,8 @@ void CNNStaticControl::ShowToolTip()
     NNToolTipFeedHover(&info);
 }
 
+// Angle properties pass radians as float bits. Setting an angle also changes the position to
+// which rotation resets.
 // Retail: 0x00589050
 intptr_t CNNStaticControl::SetProperty(int msg, uintptr_t a, uintptr_t b)
 {
@@ -676,6 +681,8 @@ intptr_t CNNStaticControl::SetProperty(int msg, uintptr_t a, uintptr_t b)
     }
 }
 
+// Place the mesh and initialize both current and starting angles from the supplied yaw, pitch
+// and roll.
 // Retail: 0x00588540
 void CNNStaticControl::Init(char const* newMeshPath, Vector const* newOffset, char const* hardpoint,
                            Vector const* newHalfExtents, unsigned char newNoZEnable,

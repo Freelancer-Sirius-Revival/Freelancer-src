@@ -34,11 +34,11 @@
 #include <windows.h>
 
 // RenderMgr.cpp globals (declared in RenderMgr.h).
-int g_FpuPrecisionWanted = 0x35;
-int g_FpuPrecisionFound = 0x18;
+int g_FpuPrecisionWanted = 53;
+int g_FpuPrecisionFound = 24;
 HWND g_RenderMgrWindow = nullptr;          // written by CreateGameWindow
-unsigned g_RenderSurfaceWidth = 0x280;
-unsigned g_RenderSurfaceHeight = 0x1e0;
+unsigned g_RenderSurfaceWidth = 640;
+unsigned g_RenderSurfaceHeight = 480;
 bool g_RenderSurfaceFullscreen = false;
 bool g_RenderMgrShuttingDown = false;     // ShutdownRenderMgr's re-entry latch
 bool g_RenderPostCreate = true;
@@ -278,7 +278,7 @@ namespace
         return DALib::g_Pipeline;
     }
 
-    // Returns g_RenderFrameBegun.
+    // A failed scene start or swap forces a buffer rebuild before the next attempt.
     // Retail: 0x00424f30
     bool TryBeginFrame()
     {
@@ -366,6 +366,7 @@ namespace
             _control87(0, 0);
     }
 
+    // Only an exact success code lets the next frame start without device recovery.
     // Retail: 0x00425140
     void PresentHalf()
     {
@@ -424,8 +425,7 @@ void ApplyMipFilterControlOption(float value)
     (void)value;
 }
 
-// Create the device buffers for
-// a mode and bring everything that depends on the surface size up to date.
+// The requested and actual modes may share storage. Resize the UI after the buffers exist.
 // Retail: 0x004249c0
 bool RenderMgrCreateBuffers(HWND hwnd, const RenderMode* mode, RenderMode* out)
 {
@@ -479,8 +479,7 @@ bool RenderMgrCreateBuffers(HWND hwnd, const RenderMode* mode, RenderMode* out)
         laidOut = true;
     }
 
-    if (pipeline->CreateBuffers(hwnd, &local, out) !=
-        0)
+    if (pipeline->CreateBuffers(hwnd, &local, out) != 0)
     {
         g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: RenderMgr - failed to create_buffers(%d,%d) %d,%d\n",
               RENDER_MGR_CPP_PATH, 0x240, local.Width, local.Height, local.ColorBpp,
@@ -556,6 +555,7 @@ bool RenderMgrCreateBuffers(HWND hwnd, const RenderMode* mode, RenderMode* out)
     return true;
 }
 
+// Only the restore path explicitly tears down GPU resources.
 // Retail: 0x004247c0
 void ShutdownRenderMgr(bool restoreWindowedMode)
 {
@@ -592,10 +592,10 @@ HWND CreateGameWindow(const char* className, DisplaySettings* display, const cha
     const HINSTANCE instance = GetModuleHandleA(nullptr);
     int width = display->Width;
     if (width == 0)
-        width = 0x280;
+        width = 640;
     int height = display->Height;
     if (height == 0)
-        height = 0x1e0;
+        height = 480;
 
     int x = 0;
     int y = 0;
@@ -729,9 +729,8 @@ bool ToggleRenderFullscreen()
     return false;
 }
 
-// Try the mode; a windowed mode
-// with a non-zero options size then retries with ColorBpp 32/24/16 (DepthBpp any); after that
-// the options object itself; failing all of it, lay the window out at 640x480 windowed.
+// Retry a windowed request at each colour depth, then try the current mode if sized.
+// A missing current size falls back to a 640x480 layout without creating buffers.
 // Retail: 0x00424ce0
 bool SetRenderModeWithFallback(HWND hwnd, const RenderMode* mode)
 {
@@ -744,15 +743,15 @@ bool SetRenderModeWithFallback(HWND hwnd, const RenderMode* mode)
     {
         if (g_Display.Width == 0)
         {
-            ApplyGameWindowLayout(hwnd, false, 0x280, 0x1e0);
+            ApplyGameWindowLayout(hwnd, false, 640, 480);
             return ok;
         }
         if (g_Display.Height != 0)
         {
-            const int FORMATS[3] = {0x20, 0x18, 0x10};
-            for (unsigned index = 0; index < 3; ++index)
+            const int COLOR_BITS[] = {32, 24, 16};
+            for (unsigned index = 0; index < _countof(COLOR_BITS); ++index)
             {
-                local.ColorBpp = FORMATS[index];
+                local.ColorBpp = COLOR_BITS[index];
                 local.DepthBpp = -1;
                 ok = RenderMgrCreateBuffers(hwnd, &local, &g_Display);
                 if (ok)
@@ -763,20 +762,18 @@ bool SetRenderModeWithFallback(HWND hwnd, const RenderMode* mode)
 
     if (g_Display.Width != 0 && g_Display.Height != 0)
         return RenderMgrCreateBuffers(hwnd, &g_Display, &g_Display);
-    ApplyGameWindowLayout(hwnd, false, 0x280, 0x1e0);
+    ApplyGameWindowLayout(hwnd, false, 640, 480);
     return ok;
 }
 
-// With a sized mode
-// the ladder is {mode size and ColorBpp, 800x600 at that ColorBpp, 800x600x16}; without one the
-// first rung is 800x600x16, or 1024x768x32 on an adapter reporting more than 16 MB of video
-// memory in MiB and hardware geometry support. DepthBpp is always "any".
+// Choose a starting size and colour depth from the settings or the adapter capabilities.
+// Retry at 800x600 in the same colour depth, then at 16 bits.
 // Retail: 0x00424dd0
 bool SelectInitialRenderMode(HWND hwnd, const RenderMode* mode, char fullscreen)
 {
     RenderMode local;
     local.ModeIndex = -1;
-    local.RefreshRate = 0x3c;
+    local.RefreshRate = 60;
     local.StencilBpp = 0;
     local.Interval = 1;
     local.BufferCount = 2;
@@ -800,13 +797,13 @@ bool SelectInitialRenderMode(HWND hwnd, const RenderMode* mode, char fullscreen)
         DALib::g_Pipeline->QueryDeviceAbility(Render::DEVICE_ABILITY_VIDEO_MEMORY, &videoMemory);
         width = 800;
         height = 600;
-        format = 0x10;
+        format = 16;
         videoMemory >>= 20;
-        if (videoMemory >= 0x11)
+        if (videoMemory >= 17)
         {
             unsigned long hardwareGeometry = 0;
             DALib::g_Pipeline->QueryDeviceAbility(Render::DEVICE_ABILITY_GEOMETRY, &hardwareGeometry);
-            format = 0x20;
+            format = 32;
             if (hardwareGeometry != 0)
             {
                 width = 1024;
@@ -827,18 +824,18 @@ bool SelectInitialRenderMode(HWND hwnd, const RenderMode* mode, char fullscreen)
         }
     }
 
-    const unsigned rungs[3][3] = {
+    const unsigned modes[][3] = {
         {width, height, (unsigned)format},
         {800, 600, (unsigned)format},
-        {800, 600, 0x10},
+        {800, 600, 16},
     };
     local.DepthBpp = -1;
     bool ok = false;
-    for (unsigned index = 0; index < 3; ++index)
+    for (unsigned index = 0; index < _countof(modes); ++index)
     {
-        local.Width = (int)rungs[index][0];
-        local.Height = (int)rungs[index][1];
-        local.ColorBpp = (int)rungs[index][2];
+        local.Width = (int)modes[index][0];
+        local.Height = (int)modes[index][1];
+        local.ColorBpp = (int)modes[index][2];
         ok = RenderMgrCreateBuffers(hwnd, &local, &g_Display);
         if (ok)
             break;
@@ -869,6 +866,7 @@ void EndClientRenderFrame()
     PresentHalf();
 }
 
+// Apply command-line overrides before trying borderless, framed and exclusive modes in order.
 bool SelectStartRenderMode(HWND hwnd, RenderMode* mode)
 {
     // The command line's -w / +f or -f, else [Display] mode.

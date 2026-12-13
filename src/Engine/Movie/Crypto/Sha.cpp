@@ -241,7 +241,8 @@ void __stdcall Sha1UpdateUnswapped(Sha1Context* context, const unsigned char* da
     }
 }
 
-// The padding block is absorbed by the swapped update.
+// Even after unswapped input, use the swapped update for padding. Reset the context
+// after copying out the five digest words.
 // Retail: 0x06ac9430
 void __stdcall Sha1Final(Sha1Context* context, unsigned int* digest)
 {

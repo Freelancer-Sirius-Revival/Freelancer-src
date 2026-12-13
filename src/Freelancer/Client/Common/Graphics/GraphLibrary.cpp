@@ -73,6 +73,7 @@ namespace
     }
 } // namespace
 
+// Wrapping returns an offset from Min. Clamping stops just short of Max.
 // Retail: 0x00419460
 double GraphRange::Wrap(float t) const
 {
@@ -149,6 +150,7 @@ GraphRange* CGraphData::GetRange()
     return &m_Range;
 }
 
+// The descriptor borrows the graph's key buffer.
 // Retail: 0x004191f0
 GraphDesc* CGraphData::GetDesc(GraphDesc* out)
 {
@@ -158,6 +160,7 @@ GraphDesc* CGraphData::GetDesc(GraphDesc* out)
     return out;
 }
 
+// Replace the keys and recompute their X extent. A zero count leaves the old count and range.
 // Retail: 0x00419210
 void CGraphData::SetData(GraphDesc const* desc)
 {
@@ -239,6 +242,7 @@ double CGraphData::Evaluate(float t, GraphRange const* caller)
     return (1.0 - weight) * hiKey.Value + loKey.Value * weight;
 }
 
+// Colour curves run backwards between keys because the low key gains weight as x increases.
 // Retail: 0x00419500
 unsigned CGraphData::EvaluateColor(float t, GraphRange const* caller)
 {
@@ -394,7 +398,7 @@ int GraphLibraryLoad(char const* path)
                 }
                 else
                 {
-                    nameLen = CopyBoundedString(name, 0x80, value);
+                    nameLen = CopyBoundedString(name, sizeof(name), value);
                 }
                 continue;
             }
@@ -494,6 +498,7 @@ int GraphLibraryLoad(char const* path)
     return created;
 }
 
+// Drain every reference to the first graph before moving to the next.
 // Retail: 0x00419e50
 void GraphLibraryShutdown()
 {

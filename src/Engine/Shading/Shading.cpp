@@ -250,7 +250,7 @@ namespace
         if (factory == nullptr)
             return;
         // Opaque priority token: keep const removal explicit.
-        manager->RegisterComponent(factory, factory->Name, const_cast<void*>(g_RegisterPriority));
+        manager->RegisterComponent(factory, factory->Name, const_cast<void*>(REGISTER_PRIORITY));
         factory->Release();
     }
 
@@ -264,7 +264,7 @@ namespace
             return false;
         ICOManager* manager = DACOM_Acquire();
         // Opaque priority token: keep const removal explicit.
-        manager->RegisterComponent(factory, factory->Name, const_cast<void*>(g_RegisterPriority));
+        manager->RegisterComponent(factory, factory->Name, const_cast<void*>(REGISTER_PRIORITY));
         factory->Release();
         return true;
     }
@@ -275,6 +275,7 @@ namespace
         return RegisterComponent<CMaterialFactory<MaterialType>>(name);
     }
 
+    // Activate the global records between registrations in the order used by the original.
     // Retail: 0x06ecf440
     void RegisterMaterialComponents()
     {

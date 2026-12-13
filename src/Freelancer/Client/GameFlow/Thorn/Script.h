@@ -66,6 +66,15 @@ struct GFScriptSoundEvent
     unsigned char Started;
 };
 
+// Player and room roles bind directly. Other actors try the selected mirror lookup first,
+// then fall back to the sequence by name.
+enum ScriptBindMode : int
+{
+    SCRIPT_BIND_SEQUENCE = 0,
+    SCRIPT_BIND_MIRROR_FIRST = 1,
+    SCRIPT_BIND_MIRROR_BY_NAME = 2,
+};
+
 struct GFScript
 {
     // The empty event list, then Init().
@@ -122,8 +131,7 @@ struct GFScript
     void SetEntityPropDetached(int index, unsigned char detached);
     // m_Paused = 1: the next Update runs the script out.
     void Pause();
-    // Update by the remaining time scaled by Scale
-    // (rounded; one more millisecond unless Scale < 1).
+    // Round the scaled remaining time and add a millisecond unless scale is below one.
     void Advance(float scale);
 
     // --- the spawn's factories (ScriptSpawn.cpp) -----------------------------------

@@ -39,6 +39,7 @@ public:
 class IVP_SurfaceBuilder_Pointsoup
 {
 public:
+    // Leaves x87 precision set to 64 bits, even when there are too few points.
     static IVP_Compact_Ledge* convert_pointsoup_to_compact_ledge(IVP_U_Vector<IVP_U_Float_Point>* Points);
 
     // Called from PhySys::Shutdown: frees the single-triangle template ledge
@@ -71,7 +72,7 @@ public:
     // uninitialised, as in the original (BuildHull writes it before use).
     FLedgeConvexHullBuilder();
 
-    // BuildHull(); if (Result) MarkVirtualFeatures(); return Result.
+    // Returns a new hull with virtual edges and triangles flagged, or null on failure.
     IVP_Compact_Ledge* Build();
 
     IVP_U_Vector<IVP_Compact_Ledge> Ledges;

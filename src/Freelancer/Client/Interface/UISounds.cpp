@@ -25,7 +25,7 @@
 // Helpers local to this file.
 namespace
 {
-    static const int UI_SOUND_TABLE_COUNT = 0x2d;
+    constexpr int UI_SOUND_TABLE_COUNT = UI_SOUND_HUD_COMM_WINDOW + 1;
 
     static const char* s_UISoundNames[UI_SOUND_TABLE_COUNT] = {
         "ui_select_item",                    // 0
@@ -99,6 +99,7 @@ int FindUISoundSlot(const char* name)
     return -1;
 }
 
+// Acquire the archetype on first use and start only when no source is playing it.
 // Retail: 0x00564570
 void PlayUISoundSlot(unsigned int slot)
 {
@@ -156,6 +157,7 @@ void StopUISoundSlot(unsigned int slot)
     StopClientSoundArch(s_UISoundTable[slot]);
 }
 
+// Start a fresh rollover sound only in the intro or while the local server tick is paused.
 // Retail: 0x00564700
 void PlayUIRolloverSound()
 {

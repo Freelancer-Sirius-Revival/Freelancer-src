@@ -26,7 +26,7 @@
 // never reaches it.
 //
 // The 27 channel-1 and 53 channel-3 cases reach 80 distinct IServer methods whose arity and
-// argument types match Pub.h; the 13 no packet reaches are the nine lifecycle and connection
+// argument types match IServer.h; the 13 no packet reaches are the nine lifecycle and connection
 // methods, GetServerID, GetServerSig, DumpPacketStats and PushToServer (IServerImpl's own
 // virtual).
 //
@@ -40,8 +40,8 @@
 // wire layouts only.
 
 // ---------------------------------------------------------------------------
-// The real interfaces Server.dll handed back. IServerImpl::Startup publishes both; Shutdown
-// clears them.
+// The real interfaces Server.dll handed back. IServerImpl::Startup sets both pointers.
+// Shutdown leaves them set.
 // ---------------------------------------------------------------------------
 IServer* g_RealServer = nullptr;
 IChatServer* g_RealChatServer = nullptr;
@@ -68,7 +68,7 @@ namespace
 
     // ===========================================================================
     // Generic marshallers. The argument index is the position in the retail IServer
-    // signature (src/include/Server/Pub.h), NOT counting `this`. A shape that serves several
+    // signature (src/include/Server/IServer.h), NOT counting `this`. A shape that serves several
     // packet classes is a template on the class.
     // ===========================================================================
 
@@ -542,6 +542,7 @@ namespace
         return true;
     }
 
+    // Stores the equipment ID after the count and hardpoint length. The packet owns the name.
     bool MarshalReqModifyItem(CClientRequestModifyItemPacket& packet,
                               const unsigned int* args, unsigned int argCount) {
         const char* hardpoint = reinterpret_cast<const char*>(args[1]);
@@ -621,6 +622,7 @@ namespace
         return true;
     }
 
+    // Passes the stored description directly. The server reads it as a terminated string.
     bool DeliverSaveGame(const CClientSaveGamePacket& packet, IServer* server,
                          unsigned int sessionID) {
         const wchar_t* description = packet.Wire.Description;
@@ -1011,6 +1013,7 @@ namespace
         return RPCEquipHandleFromList(&handle, source) && packet.AssignEquipHandle(&handle);
     }
 
+    // Delivers a temporary list only if the entire handle could be copied.
     bool DeliverReqEquipmentCommon(const CRPCEquipListPacket& packet, IServer* server,
                                    unsigned int sessionID, bool cargo) {
         // As in the original: an empty EquipDescList, then the handle (filled from the
@@ -1061,6 +1064,7 @@ namespace
         return packet.AssignGroups(source);
     }
 
+    // Converts the packet nodes into a temporary list for the server call.
     bool DeliverReqCollisionGroups(const CClientRequestCollisionGroupsPacket& packet,
                                    IServer* server, unsigned int sessionID) {
         // The original passes the payload's address as the list reference. The decomp's
@@ -1227,6 +1231,7 @@ const RPCServerBoundCodec CLIENT_PACKET_CODECS[] = {
 const unsigned int CLIENT_PACKET_CODEC_COUNT =
     (unsigned int)(sizeof(CLIENT_PACKET_CODECS) / sizeof(CLIENT_PACKET_CODECS[0]));
 
+// Only channel 3 uses this table. The dispatcher handles common packets separately.
 const RPCServerBoundCodec* RPCFindServerBoundCodec(unsigned int channel, unsigned int opcode) {
     if (channel != PACKET_CHANNEL_CLIENT) {
         return nullptr;
@@ -1248,12 +1253,8 @@ const RPCServerBoundCodec* RPCFindServerBoundCodec(unsigned int channel, unsigne
 namespace
 {
     // ===========================================================================
-    // The channel-1 half of RPCDispatchToServer: the channel-1 packet types delivered into
-    // IServer instead of IClient. Wire structs are those of PayloadChannel1.cpp; the 27 call
-    // sites (19 plain cases plus the eight PLAYER_TRADE sub-types) match Pub.h's arities.
-    // IServerImpl serializes all 81 senders of the original (IServerImpl.cpp); five channel-1
-    // types need an IServer-direction marshaller of their own (see the block comment above
-    // IServerImpl).
+    // Routes shared packets to IServer and chat to IChatServer. The pump supplies the session ID
+    // except for StopTradeRequest, which takes the value stored in the packet.
     // ===========================================================================
     bool DispatchCommonPacketToServer(const CDAPacket* packet, IServer* server,
                                          IChatServer* chatServer, unsigned int sessionID) {

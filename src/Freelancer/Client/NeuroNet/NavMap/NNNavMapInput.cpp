@@ -134,6 +134,7 @@ namespace
     }
 } // namespace
 
+// Handle hover and scroll notifications even while the sliding panels block clicks.
 // Retail: 0x00493680
 intptr_t CNNNavMap::SetProperty(int msg, uintptr_t a, uintptr_t b)
 {
@@ -380,17 +381,17 @@ intptr_t CNNNavMap::SetProperty(int msg, uintptr_t a, uintptr_t b)
         SetFilterMode(NAV_MAP_FILTER_MISSION);
         return 0;
     }
-    if (a == reinterpret_cast<uintptr_t>(m_AllFilter) ||
+    if (a == reinterpret_cast<uintptr_t>(m_NeutralFilter) ||
         a == reinterpret_cast<uintptr_t>(m_HostileFilter) ||
         a == reinterpret_cast<uintptr_t>(m_FriendlyFilter))
     {
         // The zone filter, then the three check boxes (the first set
         // from the case, the other two re-read from g_NavMapZoneFilter).
-        uintptr_t all = 0;
-        if (a == reinterpret_cast<uintptr_t>(m_AllFilter))
+        uintptr_t neutral = 0;
+        if (a == reinterpret_cast<uintptr_t>(m_NeutralFilter))
         {
-            g_NavMapZoneFilter = NAV_MAP_ZONE_FILTER_ALL;
-            all = 1;
+            g_NavMapZoneFilter = NAV_MAP_ZONE_FILTER_NEUTRAL;
+            neutral = 1;
         }
         else if (a == reinterpret_cast<uintptr_t>(m_HostileFilter))
         {
@@ -400,7 +401,7 @@ intptr_t CNNNavMap::SetProperty(int msg, uintptr_t a, uintptr_t b)
         {
             g_NavMapZoneFilter = NAV_MAP_ZONE_FILTER_FRIENDLY;
         }
-        m_AllFilter->SetProperty(WIN_PROP_LIT, all, 0);
+        m_NeutralFilter->SetProperty(WIN_PROP_LIT, neutral, 0);
         m_HostileFilter->SetProperty(WIN_PROP_LIT, g_NavMapZoneFilter == NAV_MAP_ZONE_FILTER_HOSTILE ? 1 : 0, 0);
         m_FriendlyFilter->SetProperty(WIN_PROP_LIT, g_NavMapZoneFilter == NAV_MAP_ZONE_FILTER_FRIENDLY ? 1 : 0, 0);
         return 0;
@@ -548,7 +549,7 @@ intptr_t CNNNavMap::SetProperty(int msg, uintptr_t a, uintptr_t b)
         }
         return 1;
     }
-    for (int row = 0; row < 15; ++row)
+    for (int row = 0; row < BASE_LIST_ROWS; ++row)
     {
         if (a != reinterpret_cast<uintptr_t>(m_BaseTexts[row]) &&
             a != reinterpret_cast<uintptr_t>(m_BaseSystemTexts[row]))
@@ -598,6 +599,7 @@ intptr_t CNNNavMap::SetProperty(int msg, uintptr_t a, uintptr_t b)
 // MouseEvent -- the mouse
 // ----------------------------------------------------------------------------------------
 
+// Double clicks request an info card. An ordinary release after a drag skips the object tools.
 // Retail: 0x00497d30
 bool CNNNavMap::MouseEvent(Win3DMouseEvent const* event)
 {
@@ -697,6 +699,7 @@ bool CNNNavMap::MouseEvent(Win3DMouseEvent const* event)
     return true;
 }
 
+// Return the cursor's position as fractions of the map frame measured from the top left.
 // Retail: 0x004980d0
 bool CNNNavMap::CursorMapFraction(float* outU, float* outV)
 {
@@ -730,6 +733,7 @@ bool CNNNavMap::CursorMapFraction(float* outU, float* outV)
     return true;
 }
 
+// Remember the click and offer actions for the object, waypoint or zone under the cursor.
 // Retail: 0x0049ea50
 void CNNNavMap::ShowObjectTools()
 {
@@ -890,7 +894,7 @@ void CNNNavMap::ShowObjectTools()
     zoomButton->SetProperty(WIN_PROP_HIDE, jump, 0);
 
     // No more waypoints past autoID 99.
-    unsigned char const waypointsFull = GetPlayerWaypointMaxID() >= 0x63 ? 1 : 0;
+    unsigned char const waypointsFull = GetPlayerWaypointMaxID() >= WAYPOINT_SLOTS ? 1 : 0;
 
     // Select (in the player's system, undocked; in the unzoomed
     // system view only markers of scaled size >= 700; a route end only when it is waypoint 1)
@@ -971,6 +975,7 @@ unsigned CNNNavMap::ObjectBaseID(unsigned objectID)
     return 0;
 }
 
+// Save the current filter and show only the base sections the player has discovered.
 // Retail: 0x00497970
 void CNNNavMap::ShowInfoCard(int idsName, int idsInfo, unsigned char visit, unsigned baseID)
 {
@@ -1009,16 +1014,16 @@ void CNNNavMap::ShowInfoCard(int idsName, int idsInfo, unsigned char visit, unsi
         {
             if (baseID != 0)
             {
-                unsigned char const section1 = (g_InfoCardBaseCommodities &&
+                unsigned char const showCommodities = (g_InfoCardBaseCommodities &&
                                                  (visit & VISIT_COMMODITIES) != 0 &&
                                                  entry->ShowCommodities != 0) ? 1 : 0;
-                unsigned char const section2 = (g_InfoCardBaseEquipment &&
+                unsigned char const showEquipment = (g_InfoCardBaseEquipment &&
                                                  (visit & VISIT_EQUIPMENT) != 0 &&
                                                  entry->ShowEquipment != 0) ? 1 : 0;
-                unsigned char const section3 = (g_InfoCardBaseShips &&
+                unsigned char const showShips = (g_InfoCardBaseShips &&
                                                  (visit & VISIT_SHIPS) != 0 &&
                                                  entry->ShowShips != 0) ? 1 : 0;
-                NNHelpAppendBaseGoods(&card, baseID, section1, section2, section3);
+                NNHelpAppendBaseGoods(&card, baseID, showCommodities, showEquipment, showShips);
             }
             if ((visit & VISIT_EXTRA_INFO) != 0 && entry->ExtraIDs != 0)
             {
@@ -1080,6 +1085,7 @@ void CNNNavMap::AskAbortMission()
     m_AbortNoText->Show();
 }
 
+// Clear the objective display before checking whether the first mission can be aborted.
 // Retail: 0x0049f540
 void CNNNavMap::ConfirmAbortMission()
 {
@@ -1128,6 +1134,7 @@ void CNNNavMap::ConfirmAbortMission()
 // The known-bases list
 // ----------------------------------------------------------------------------------------
 
+// Cache listed bases in visited systems once, keeping the positions in system units.
 // Retail: 0x004a2370
 void CNNNavMap::BuildBaseList()
 {
@@ -1234,13 +1241,14 @@ void CNNNavMap::SortBaseList(unsigned char byBase)
     } while (!sorted);
 }
 
+// Hide unused rows and include the two extra steps in the scroll range.
 // Retail: 0x004a2930
 void CNNNavMap::RefreshBaseList()
 {
     // The fifteen rows from m_BaseListFirstRow (signed
     // test, as retail), shown with their base and system names or hidden past the end.
     int const count = (int)m_BaseEntries.size();
-    for (int row = 0; row < 15; ++row)
+    for (int row = 0; row < BASE_LIST_ROWS; ++row)
     {
         int const index = m_BaseListFirstRow + row;
         CWinControl* const baseText = m_BaseTexts[row];
@@ -1257,12 +1265,12 @@ void CNNNavMap::RefreshBaseList()
         baseText->SetProperty(TEXT_PROP_SET_TEXT,
                               reinterpret_cast<uintptr_t>(m_BaseNames[entry->BaseIndex].c_str()), 0);
         systemText->SetProperty(
-            0x1d, reinterpret_cast<uintptr_t>(m_SystemNames[entry->SystemIndex].c_str()), 0);
+            TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(m_SystemNames[entry->SystemIndex].c_str()), 0);
     }
 
     // The scroll bar only past fifteen rows (range + 2).
     CWinControl* const scroll = m_BaseListScroll;
-    int const extra = count - 15;
+    int const extra = count - BASE_LIST_ROWS;
     if (extra <= 0)
     {
         scroll->Disable();

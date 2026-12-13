@@ -11,7 +11,6 @@
 #include "Server/IServerTypes.h"
 #include "Common/EquipDesc.h"
 #include "RPC/IClientArgs.h"
-#include <windows.h>
 
 #include "RPC/Packet.h"
 #include "DALib/Net.h"
@@ -91,12 +90,12 @@ void CClientImpl::SendCommonGoTradeLane(unsigned int clientID, const GoTradelane
     PushToClient(clientID, packet);
 }
 
+// Only the ship ID is sent with a value. Both ring IDs keep their initial zero.
 void CClientImpl::SendCommonStopTradeLane(unsigned int clientID, unsigned int shipID,
                                           unsigned int tradelaneRing1, unsigned int tradelaneRing2) {
     CStopTradeLanePacket* packet = nullptr;
     if (m_PacketFactory->AllocateAs(FLPACKET_COMMON_STOPTRADELANE, &packet) == 0)
     {
-        // Retail ignores the last two arguments; the constructor zeroes both rings.
         packet->ShipID = shipID;
         PushToClient(clientID, packet);
     }
@@ -139,6 +138,7 @@ void CClientImpl::SendCommonSetWeaponGroup(unsigned int clientID, const unsigned
     PushToClient(clientID, packet);
 }
 
+// The packet takes ownership of the supplied block once allocation succeeds.
 void CClientImpl::SendCommonSetVisitedState(unsigned int clientID, unsigned char* data, unsigned int size) {
     CSetVisitedStatePacket* packet = nullptr;
     if (m_PacketFactory->AllocateAs(FLPACKET_COMMON_SET_VISITED_STATE, &packet) == 0)
@@ -191,6 +191,7 @@ void CClientImpl::SendCommonPopUpDialog(unsigned int clientID, const FmtStr& tit
     PushToClient(clientID, packet);
 }
 
+// The group, mission log, interface and rank replies all transfer their buffers to the packet.
 void CClientImpl::SendCommonRequestGroupPositions(unsigned int clientID, unsigned char* data, unsigned int size) {
     CRequestGroupPositionsPacket* packet = nullptr;
     if (m_PacketFactory->AllocateAs(FLPACKET_COMMON_REQUEST_GROUP_POSITIONS, &packet) == 0)
@@ -324,6 +325,7 @@ void CClientImpl::DumpPacketStats(const char* name) {
     factory->DumpStats(name);
 }
 
+// The low word selects the client. The packet carries both full chat IDs and a copy of the text.
 void CClientImpl::SendCommonChatMsg(ChatID targetID, ChatID senderID, unsigned long size, const void* data) {
     CChatMsgPacket* packet = nullptr;
     if (m_PacketFactory->AllocateAs(FLPACKET_COMMON_CHATMSG, &packet) != 0)
@@ -348,7 +350,6 @@ void CClientImpl::SendCommonChatMsg(ChatID targetID, ChatID senderID, unsigned l
     }
     packet->TargetID = targetID.ID;
     packet->SenderID = senderID.ID;
-    // The client id is the ChatID's low word.
     PushToClient((unsigned short)targetID.ID, packet);
 }
 

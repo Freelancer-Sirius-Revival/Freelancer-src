@@ -40,12 +40,12 @@ class CRichTextWin;
 
 // ---------------------------------------------------------------------------------------------
 // The static chat ids, {low word, byte 2}; byte 3 is zero.
-extern const ChatID CHAT_ID_CHANNEL3;      // {3, 1}
-extern const ChatID CHAT_ID_CHANNEL2;      // {2, 1}
-extern const ChatID CHAT_ID_CHANNEL1;      // {1, 1}
-extern const ChatID CHAT_ID_CHANNEL0;      // {0, 1}
-extern const ChatID CHAT_ID_NONE;          // {0, 0}
-extern const ChatID CHAT_ID_GROUP_INVITE;   // {4, 1} -- the group wire channel
+extern const ChatID CHAT_ID_GROUP;         // {3, 1}
+extern const ChatID CHAT_ID_LOCAL;         // {2, 1}
+extern const ChatID CHAT_ID_SYSTEM;        // {1, 1}
+extern const ChatID CHAT_ID_UNIVERSE;      // {0, 1}
+extern const ChatID CHAT_ID_NONE;          // {0, 0} -- also the console target
+extern const ChatID CHAT_ID_GROUP_INVITE;  // {4, 1} -- the group wire channel
 
 // Registers the compiled-in chat text styles with StyleCollection: the attribute styles from
 // the static records (four of them recoloured with the HUD chrome / pulse amber palette first)
@@ -93,7 +93,7 @@ enum ChatTextStyle : unsigned short
 extern std::string g_ChatImageRoot;
 
 // The chat input's current target. ChatInit and the disconnect resets set it to
-// CHAT_ID_CHANNEL1; CChatTextInputDisplay reads and writes it.
+// CHAT_ID_SYSTEM; CChatTextInputDisplay reads and writes it.
 extern ChatID g_ChatInputTarget;
 
 // The chat input line's width and height ([Chat] input_width and input_height of
@@ -197,7 +197,7 @@ struct ChatMessageStore
     ChatDisplaySnapshot Recent;
     int LastClockMs;
     int MaxAgeMs;
-    int MaxCount;
+    int MaxCount;     // last index to keep, counting from the newest message
 
 private:
     ChatMessageStore(ChatMessageStore const&) = delete;
@@ -305,6 +305,6 @@ void ChatSetInputOpen(bool open);
 
 // Multiplayer only: forget the group and its requests, drop every player name, hide the
 // MsgWin, close the input line, discard every message and point the input line back at
-// CHAT_ID_CHANNEL1.
+// CHAT_ID_SYSTEM.
 void ChatResetForDisconnect();
 void ChatResetForConnect();

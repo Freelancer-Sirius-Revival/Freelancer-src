@@ -2,7 +2,7 @@
 // message routing, the default IME appearance and the symbol font.
 //
 // IMEFocus is a singleton; it forwards keyboard, character and mouse messages to the focused box
-// and to the ImeUi_* engine, and can suppress and restore the operating system language bar.
+// and to the IMEUI_* engine, and can suppress and restore the operating system language bar.
 // The class is declared in src/include/IMEUI/IMEUI.h.
 //
 // Retail: imeui.dll, class IMEFocus.
@@ -116,6 +116,7 @@ namespace
         return value;
     }
 
+    // The returned string lasts until the fourth subsequent load reuses its buffer.
     const wchar_t* LoadAppearanceString(HMODULE module, unsigned id)
     {
         if (module == nullptr)
@@ -157,6 +158,7 @@ namespace
     const CLSID LANG_BAR_CLASS = {0xebb08c45,0x6c4a,0x4fdc,{0xae,0x53,0x4e,0xb8,0xc4,0xc7,0xdb,0x8e}};
     DWORD s_LangBarStatus = 0;
 
+    // Remember the floating state for RestoreLanguageBar. Leave a docked bar visible.
     // Retail: 0x06712310
     void HideLanguageBar()
     {
@@ -248,6 +250,7 @@ IMEFocus::IMEFocus(HWND window)
     constructionGuard.Complete = true;
 }
 
+// Copy the list nodes. Both lists refer to the same input boxes.
 IMEFocus::IMEFocus(const IMEFocus& other)
 {
     m_ListAllocator = other.m_ListAllocator;
@@ -295,6 +298,7 @@ IMEFocus::~IMEFocus() noexcept(false)
     destructionGuard.Complete = true;
 }
 
+// Reuse existing nodes up to the length of the shorter list.
 IMEFocus& IMEFocus::operator=(const IMEFocus& other)
 {
     if (this != &other)
@@ -396,6 +400,7 @@ bool IMEFocus::OnKeyDown(UINT key)
     return false;
 }
 
+// A forced change sends both focus callbacks even when the box stays the same.
 // Retail: 0x067114f0
 void IMEFocus::SetFocus(IMEInputBox* inputBox, bool force)
 {
@@ -409,6 +414,7 @@ void IMEFocus::SetFocus(IMEInputBox* inputBox, bool force)
         m_ActiveInputBox->OnSetFocus();
 }
 
+// Reversed level 3 drawing puts the composition background behind the input boxes.
 // Retail: 0x067113d0
 void IMEFocus::Draw(void* context)
 {
@@ -445,9 +451,9 @@ const IMEUIAPPEARANCE* IMEFocus::GetDefaultAppearance()
     s_DefaultAppearance.CandidateSelectedTextColor = ParseAppearanceNumber(LoadAppearanceString(module, 8));
     s_DefaultAppearance.CandidateColor = ParseAppearanceNumber(LoadAppearanceString(module, 9));
     s_DefaultAppearance.CompositionInputColor = ParseAppearanceNumber(LoadAppearanceString(module, 10));
-    s_DefaultAppearance.CompositionTargetConvertedColor =ParseAppearanceNumber(LoadAppearanceString(module, 11));
+    s_DefaultAppearance.CompositionTargetConvertedColor = ParseAppearanceNumber(LoadAppearanceString(module, 11));
     s_DefaultAppearance.CompositionConvertedColor = ParseAppearanceNumber(LoadAppearanceString(module, 12));
-    s_DefaultAppearance.CompositionTargetNotConvertedColor =ParseAppearanceNumber(LoadAppearanceString(module, 13));
+    s_DefaultAppearance.CompositionTargetNotConvertedColor = ParseAppearanceNumber(LoadAppearanceString(module, 13));
     s_DefaultAppearance.CompositionErrorColor = ParseAppearanceNumber(LoadAppearanceString(module, 14));
     s_DefaultAppearance.CompositionAlpha = (BYTE)ParseAppearanceNumber(LoadAppearanceString(module, 15));
     s_DefaultAppearance.CompositionColor = ParseAppearanceNumber(LoadAppearanceString(module, 16));
@@ -526,6 +532,7 @@ IMEInputBox* IMEFocus::RegisterInputBox(IMEInputBox* inputBox)
     return inputBox;
 }
 
+// Both overloads release focus before unlinking the box. The caller still owns it.
 IMEInputBox* IMEFocus::RemoveInputBox(int index)
 {
     if (index < 0)
@@ -592,6 +599,7 @@ void IMEFocus::SetSupportLevel(int level)
     IMEUI_SetSupportLevel((DWORD)level);
 }
 
+// With boxes registered, process focus and size changes even when the IME handles the message.
 // Retail: 0x06711710
 bool IMEFocus::WndProc(HWND window, UINT message, WPARAM messageParam, LPARAM messageData, int* handledResult)
 {

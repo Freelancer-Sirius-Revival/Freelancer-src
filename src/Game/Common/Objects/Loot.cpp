@@ -33,7 +33,7 @@ CLoot::CLoot(Class objectClass)
     m_Temporary = false;
     Reserved100 = 0;
     m_CanAITractor = true;
-    m_TypeBits = 0x10000000;
+    m_TypeBits = OBJ_LOOT;
 }
 
 // Retail: 0x0629d530
@@ -55,6 +55,7 @@ CLoot::~CLoot()
 {
 }
 
+// Set the owner and contents before the base class calls InitPhysics.
 // Retail: 0x062ac460
 void CLoot::Init(CreateParms const& parms)
 {
@@ -70,6 +71,7 @@ void CLoot::Init(CreateParms const& parms)
     CSimple::Init(parms);
 }
 
+// Use the container mass and initially share the collision group of the owner, if any.
 // Retail: 0x062ac4c0
 void CLoot::InitPhysics(Vector const& velocity, Vector const& angularVelocity)
 {
@@ -97,11 +99,10 @@ void CLoot::InitPhysics(Vector const& velocity, Vector const& angularVelocity)
     PhySys::AddToAngularVelocityOS(this, RotateWorldToObjectSpace(m_Orientation, angularVelocity));
 }
 
+// Switch to the loot ID when the owner can collide with the crate again.
 // Retail: 0x062ac680
 int CLoot::Update(float dt, unsigned flags)
 {
-    // When the owner-safe time lapses, the collision group becomes the loot's own
-    // id, so the owner can collide with it.
     UpdateZones(dt, flags);
     if (m_OwnerSafeTime > 0.0f)
     {
@@ -116,10 +117,10 @@ int CLoot::Update(float dt, unsigned flags)
     return CObject::Update(dt, flags);
 }
 
+// Keep contents and container health in step when their archetype IDs match.
 // Retail: 0x062ac700
 void CLoot::SetHitPts(float newHitPts)
 {
-    // When the loot is its own cargo, m_ContentsHitPts mirrors the hit points. No null tests.
     if (ContentsArch()->GetID() == ContainerArch()->GetID())
         m_ContentsHitPts = newHitPts;
     CSimple::SetHitPts(newHitPts);

@@ -110,11 +110,11 @@ namespace
     // The cached render state the setters below re-apply alongside the one they change. The
     // initial values are the same ones Win3DResetState restores.
     int           s_AlphaBlendEnable = 0;
-    int           s_SrcBlend = 2;
-    int           s_DestBlend = 2;
+    int           s_SrcBlend = WIN3D_BLEND_ONE;
+    int           s_DestBlend = WIN3D_BLEND_ONE;
     unsigned char s_DepthTest = 1;
     int           s_DepthWrite = 1;
-    int           s_DepthFunc = 4;
+    int           s_DepthFunc = D3DCMP_LESSEQUAL;
 
     // The pipeline-state id the projection setter asks about. Non-zero means the pipeline wants
     // one combined modelview rather than a separate world and view.
@@ -197,7 +197,7 @@ namespace
         pipe->SetTextureStageState(0, D3DTSS_TEXCOORDINDEX, 0);
         ApplyStageTable(pipe, 0, STAGE_TEXTURED);
 
-        // Stage ONE is always disabled, textured or not.
+        // A valid stage 0 texture ends the chain at stage 1.
         ApplyStageTable(pipe, 1, STAGE_DISABLED);
     }
 
@@ -237,8 +237,8 @@ void Win3DResetState()
 {
     // The original takes the surface width and height and reads neither. The same stores as
     // the static initializer.
-    s_SrcBlend = 2;
-    s_DestBlend = 2;
+    s_SrcBlend = WIN3D_BLEND_ONE;
+    s_DestBlend = WIN3D_BLEND_ONE;
     s_PrimitiveMode = -1;
     s_VertexCount = 0;
     s_BufferLocked = 0;
@@ -247,7 +247,7 @@ void Win3DResetState()
     s_AlphaBlendEnable = 0;
     s_DepthTest = 1;
     s_DepthWrite = 1;
-    s_DepthFunc = 4;
+    s_DepthFunc = D3DCMP_LESSEQUAL;
     s_TextureBound = 0;
     s_BoundTexture = nullptr;
     s_Lighting = 0;
@@ -518,28 +518,20 @@ void Win3DDisable(int capability)
 }
 
 // Retail: 0x004223d0
-void* Win3DSetTextureFilterLinear(void* passThrough)
+void* Win3DClampTextureCoordinates(void* passThrough)
 {
-    // Stage 0's MAG/MIN filter, both to D3DTEXF_LINEAR.
     IRenderPipeline* const pipe = GetPipeline();
-    const int TSS_MAG_FILTER = 0xd;
-    const int TSS_MIN_FILTER = 0xe;
-    const int TEXF_LINEAR = 3;
-    pipe->SetTextureStageState(0, TSS_MAG_FILTER, TEXF_LINEAR);
-    pipe->SetTextureStageState(0, TSS_MIN_FILTER, TEXF_LINEAR);
+    pipe->SetTextureStageState(0, D3DTSS_ADDRESSU, D3DTADDRESS_CLAMP);
+    pipe->SetTextureStageState(0, D3DTSS_ADDRESSV, D3DTADDRESS_CLAMP);
     return passThrough;
 }
 
 // Retail: 0x00422410
-void Win3DSetTextureFilterPoint()
+void Win3DWrapTextureCoordinates()
 {
-    // The mirror image, D3DTEXF_POINT.
     IRenderPipeline* const pipe = GetPipeline();
-    const int TSS_MAG_FILTER = 0xd;
-    const int TSS_MIN_FILTER = 0xe;
-    const int TEXF_POINT = 1;
-    pipe->SetTextureStageState(0, TSS_MAG_FILTER, TEXF_POINT);
-    pipe->SetTextureStageState(0, TSS_MIN_FILTER, TEXF_POINT);
+    pipe->SetTextureStageState(0, D3DTSS_ADDRESSU, D3DTADDRESS_WRAP);
+    pipe->SetTextureStageState(0, D3DTSS_ADDRESSV, D3DTADDRESS_WRAP);
 }
 
 // Retail: 0x00422120
@@ -654,6 +646,7 @@ void Win3DSetOrtho2DForCamera(CSpaceCamera* cam)
     Win3DSetProjection(0.0f, width, height, 0.0f, -1.0f, 1.0f);
 }
 
+// Reset the modelview even when the orthographic projection is already cached.
 // Retail: 0x004221f0
 void Win3DSetProjection(float left, float right, float bottom, float top, float nearPlane,
                         float farPlane)
@@ -722,8 +715,9 @@ namespace
     CI3DMathEngine* s_Win3DModelviewMath = nullptr;
 } // namespace
 
+// Combine the camera view and object transform when the pipeline uses view-space lighting.
 // Retail: 0x00422690
-void Win3DBindModelview(ICamera* objectOrNull, Transform const* xform)
+void Win3DBindModelview(ICamera* camera, Transform const* xform)
 {
     Transform local;
     Transform const* src = xform;
@@ -731,14 +725,14 @@ void Win3DBindModelview(ICamera* objectOrNull, Transform const* xform)
     // identity), so a shifted HUD window's shear goes onto it here; the original passes xform
     // through unchanged.
     Transform sheared;
-    if (objectOrNull == nullptr &&
+    if (camera == nullptr &&
         WidescreenHUDShearModelview(xform, &sheared))
         src = &sheared;
-    if (objectOrNull != nullptr)
+    if (camera != nullptr)
     {
         // local = MulTransform(view, xform).
         Transform const* const view =
-            (objectOrNull)->GetViewTransform();
+            camera->GetViewTransform();
         MathEngineCached(s_Win3DModelviewMath)->MulTransform(local, *view, *xform);
         src = &local;
     }
@@ -755,11 +749,11 @@ void Win3DBindModelview(ICamera* objectOrNull, Transform const* xform)
         return;
     }
 
-    if (objectOrNull != nullptr)
+    if (camera != nullptr)
     {
         // SetView with a second view-transform call.
         Transform const* const view =
-            (objectOrNull)->GetViewTransform();
+            camera->GetViewTransform();
         pipe->SetView(view);
     }
     else
@@ -770,7 +764,7 @@ void Win3DBindModelview(ICamera* objectOrNull, Transform const* xform)
         pipe->SetView(&ident);
     }
     // SetWorld with the caller's xform, not the product.
-    pipe->SetWorld(objectOrNull == nullptr ? src : xform);
+    pipe->SetWorld(camera == nullptr ? src : xform);
 }
 
 // Retail: 0x00422820
@@ -826,8 +820,8 @@ void Win3DApplyCamera(ICamera* camera)
     float const fovY = camera->GetFovYDeg();
     Win3DSetPerspective(fovY, aspect, zNear, zFar);
 
-    const Transform* const view12 = camera->GetViewTransform();
-    g_Win3DModelview = *view12;
+    const Transform* const view = camera->GetViewTransform();
+    g_Win3DModelview = *view;
 
     IRenderPipeline* const pipe = DALib::g_Pipeline;
     int viewspace = 1;                           // the out value is seeded with 1
@@ -838,12 +832,13 @@ void Win3DApplyCamera(ICamera* camera)
         return;
     }
 
-    float identity[12] = {1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f,
-                          0.0f, 0.0f, 0.0f};
-    pipe->SetView(reinterpret_cast<const Transform*>(identity));
-    pipe->SetWorld(view12);
+    Transform identity;
+    TransformSetIdentity(identity);
+    pipe->SetView(&identity);
+    pipe->SetWorld(view);
 }
 
+// There is only one saved projection. A second push replaces it.
 // Retail: 0x00422a70
 void Win3DPushProjection()
 {
@@ -892,6 +887,7 @@ void Win3DOnPresentFrame()
     s_ProjectionCacheEnabled = (unsigned char)(GetGameOption(GAME_OPT_LIKE_PETAL) == 0 ? 1 : 0);
 }
 
+// Submit the accumulated primitive and clear the vertex, index and texture bindings.
 // Retail: 0x00421690
 void Win3DEnd()
 {
@@ -928,7 +924,7 @@ void Win3DEnd()
             if (s_BufferLocked == 0)
                 pipe->DrawPrimitive(D3DPT_LINELIST, WIN3D_FVF, s_Vertices, vertexCount, nullptr);
             else
-                pipe->DrawIndexedPrimitiveUp(2, WIN3D_FVF, s_Vertices, vertexCount, s_Indices,
+                pipe->DrawIndexedPrimitiveUp(D3DPT_LINELIST, WIN3D_FVF, s_Vertices, vertexCount, s_Indices,
                                              (unsigned)s_IndexCount, 0);
             break;
 
@@ -940,7 +936,7 @@ void Win3DEnd()
             if (s_BufferLocked == 0)
                 pipe->DrawPrimitive(D3DPT_TRIANGLELIST, WIN3D_FVF, s_Vertices, vertexCount, nullptr);
             else
-                pipe->DrawIndexedPrimitiveUp(4, WIN3D_FVF, s_Vertices, vertexCount, s_Indices,
+                pipe->DrawIndexedPrimitiveUp(D3DPT_TRIANGLELIST, WIN3D_FVF, s_Vertices, vertexCount, s_Indices,
                                              (unsigned)s_IndexCount, 0);
             break;
 
@@ -961,7 +957,7 @@ void Win3DEnd()
 
             const unsigned short closing[2] = {
                 (unsigned short)(s_VertexCount - 1), 0};
-            pipe->DrawIndexedPrimitiveUp(2, WIN3D_FVF, s_Vertices, vertexCount, closing, 2, 0);
+            pipe->DrawIndexedPrimitiveUp(D3DPT_LINELIST, WIN3D_FVF, s_Vertices, vertexCount, closing, 2, 0);
             break;
         }
 
@@ -990,7 +986,7 @@ void Win3DEnd()
                 out += 6;
             }
 
-            pipe->DrawIndexedPrimitiveUp(4, WIN3D_FVF, s_Vertices, vertexCount, quadIndices, out, 0);
+            pipe->DrawIndexedPrimitiveUp(D3DPT_TRIANGLELIST, WIN3D_FVF, s_Vertices, vertexCount, quadIndices, out, 0);
             break;
         }
 
@@ -1221,6 +1217,7 @@ namespace
     }
 } // namespace
 
+// Jitter the interior points and draw a strip or a row of camera-facing quads.
 // Retail: 0x00423be0
 void Win3DDrawFuzzyLine(Win3DFuzzyLine const* line)
 {
@@ -1330,6 +1327,7 @@ void Win3DDrawFuzzyLine(Win3DFuzzyLine const* line)
     }
 }
 
+// Use the start radius for the entire arc. Textured arcs inherit the current colour.
 // Retail: 0x004231f0
 void Win3DDrawFuzzyArc(Win3DFuzzyLine const* line)
 {

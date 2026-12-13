@@ -44,14 +44,11 @@ namespace
 {
     const char CEXTERNAL_EQUIP_SOURCE[] = "E:\\FL\\Scratch\\Source\\Common\\CExternalEquip.cpp";
     // The equipment type bits each list of EquipManager holds (EQUIP_TYPE_LIGHT .. EQUIP_TYPE_ARMOR),
-    // and the families CExternalEquip::cast / CInternalEquip::cast accept.
+    // and the families CExternalEquip::Cast / CInternalEquip::Cast accept.
     const unsigned INTERNAL_LIST_MASK = EQUIP_TYPE_LIGHT | EQUIP_TYPE_ATTACHED_FX | EQUIP_TYPE_CARGO |
                                        EQUIP_TYPE_INTERNAL_FX | EQUIP_TYPE_TRADE_LANE;
     const unsigned EXTERNAL_LIST_MASK = ~INTERNAL_LIST_MASK;
-    const unsigned EXTERNAL_EQUIP_MASK = EQUIP_TYPE_LIGHT | EQUIP_TYPE_ATTACHED_FX | EQUIP_TYPE_MINE_DROPPER |
-                                        EQUIP_TYPE_CM_DROPPER | EQUIP_TYPE_GUN | EQUIP_TYPE_SHIELD |
-                                        EQUIP_TYPE_SHIELD_GEN | EQUIP_TYPE_THRUSTER | EQUIP_TYPE_CARGO_POD |
-                                        EQUIP_TYPE_CLOAK;
+    const unsigned EXTERNAL_EQUIP_MASK = EQUIP_TYPE_LIGHT | EQUIP_TYPE_ATTACHED_FX | ATTACHED_EQUIP_MASK;
     const unsigned INTERNAL_EQUIP_MASK = EQUIP_TYPE_CARGO | EQUIP_TYPE_ENGINE | EQUIP_TYPE_POWER |
                                         EQUIP_TYPE_SCANNER | EQUIP_TYPE_TRACTOR | EQUIP_TYPE_REPAIR_DROID |
                                         EQUIP_TYPE_INTERNAL_FX | EQUIP_TYPE_TRADE_LANE | EQUIP_TYPE_ARMOR;
@@ -143,7 +140,7 @@ CEquip::CEquip()
     m_Arch = nullptr;
     m_Active = 0;
     m_Mission = 0;
-    m_Type = 0;
+    m_Type = EQUIP_TYPE_NONE;
     m_ServerNotify = nullptr;
     m_ClientNotify = nullptr;
 }
@@ -188,6 +185,7 @@ void CEquip::NotifyDisconnecting(INotify* notifyParam)
     }
 }
 
+// The server receives the event before the client.
 // Retail: 0x0629b010
 void CEquip::Notify(INotify::Event code, void* param)
 {
@@ -239,6 +237,7 @@ bool CEquip::Activate(bool on)
     return IsActive();
 }
 
+// Mark the equipment destroyed and notify listeners. The manager handles deletion separately.
 // Retail: 0x0629af40
 void CEquip::Destroy()
 {
@@ -328,6 +327,7 @@ bool CEquip::IsLootable() const
     return false;
 }
 
+// Update only the three common flags so derived equipment can supply its own status.
 // Retail: 0x0629ae80
 void CEquip::GetStatus(EquipStatus& outStatus) const
 {
@@ -400,6 +400,7 @@ CEqObj* CEquip::GetOwner() const
     return m_Owner;
 }
 
+// The next call for any equipment overwrites the returned text.
 // Retail: 0x0629b040
 char const* CEquip::IdentifyEquipment() const
 {
@@ -429,6 +430,7 @@ CInternalEquip::~CInternalEquip()
 {
 }
 
+// Set the bay hardpoint even when the base rejects a destroyed item.
 // Retail: 0x0629f300
 bool CInternalEquip::GetEquipDesc(EquipDesc& desc) const
 {
@@ -456,7 +458,7 @@ CExternalEquip::CExternalEquip(unsigned typeBits, CEqObj* ownerObj, unsigned sho
     : CEquip(typeBits, ownerObj, equipID, archObj, missionFlag)
 {
     m_HardpointName.Clear();
-    m_ConnectionIndex = -1;
+    m_ConnectionIndex = (int)INVALID_ENGINE_INSTANCE;
 }
 
 // Retail: 0x06292800
@@ -472,6 +474,7 @@ CExternalEquip::~CExternalEquip()
 {
 }
 
+// Write the parent hardpoint even when the base rejects a destroyed item.
 // Retail: 0x0629ed30
 bool CExternalEquip::GetEquipDesc(EquipDesc& desc) const
 {
@@ -609,6 +612,7 @@ void CExternalEquip::Disconnect()
     m_ConnectionIndex = (int)INVALID_ENGINE_INSTANCE;
 }
 
+// Notify listeners before disconnecting the attachment.
 // Retail: 0x0629edf0
 void CExternalEquip::Destroy()
 {
@@ -690,6 +694,7 @@ EquipManager::EquipManager()
     m_Internal = new std::list<CEquip*>();
 }
 
+// The new lists share their equipment pointers with the source manager.
 // Retail: 0x06286fb0
 EquipManager::EquipManager(EquipManager const& other)
     : m_Owner(other.m_Owner)
@@ -737,6 +742,7 @@ bool EquipManager::Init(CEqObj* ownerObj)
     return m_Owner != nullptr;
 }
 
+// The list masks determine traversal order. Lights and attached effects go on the internal list.
 // Retail: 0x0629b210
 bool EquipManager::AddNewEquipment(CEquip* equip)
 {
@@ -784,6 +790,7 @@ void __cdecl EquipManager::Clear(std::list<CEquip*>& list)
     list.clear();
 }
 
+// Remove deletable equipment from both lists and return the total removed.
 // Retail: 0x0629b380
 int EquipManager::CleanUp()
 {
@@ -859,6 +866,7 @@ CEquip const* EquipManager::FindFirst(unsigned typeMask) const
     return const_cast<EquipManager*>(this)->Traverse(walk);
 }
 
+// Visit the external list first. Finishing the internal list resets the walk for reuse.
 CEquip* EquipManager::Traverse(EquipTraverser& walk)
 {
     if (m_ExternalCount == 0 && m_InternalCount == 0)
@@ -918,6 +926,7 @@ CEquip* EquipManager::Traverse(EquipTraverser& walk)
     }
 }
 
+// Walk each list backwards, starting with the internal list.
 // Retail: 0x0629b540
 CEquip* EquipManager::ReverseTraverse(EquipTraverser& walk)
 {
@@ -1043,10 +1052,11 @@ unsigned short EquipManager::InstToSubObjID(long instance) const
     return SUBOBJ_ID_NONE;
 }
 
+// Check IDs, archetypes and health, then look for missing descriptors. Hardpoint differences pass.
 // Retail: 0x0629b750
 bool EquipManager::VerifyListSync(EquipDescList const& other) const
 {
-    // Phase 1: every desc in other must have a live matching equip.
+    // Phase 1: every descriptor must match an equipment ID, including destroyed items.
     for (EquipDesc const& desc : other.GetItems())
     {
         CEquip const* equip = FindByID(desc.ID);

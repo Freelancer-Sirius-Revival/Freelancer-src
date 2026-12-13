@@ -7,7 +7,6 @@
 // Retail: Common.dll, class DodgeIdea.
 
 #include "DodgeIdea.h"
-#include "Decomp/BitCast.h"
 #include "Common/AISteer.h"
 #include "AI/AISteerInternal.h"
 #include "AI/Behavior.h"
@@ -35,13 +34,13 @@ CDodgeIdea::CDodgeIdea()
     , m_Picker()
     , m_IntervalTime(5.0f)
     , m_IntervalTimeVariancePercent(0.0f)
-    , m_ConeAngle(BitCast<float>(0x3f860a92u))  // pi/3
+    , m_ConeAngle(PI_FLOAT / 3.0f)
     , m_ConeAngleVariancePercent(0.0f)
     , m_WaggleAxisConeAngle(0.0f)
     , m_RollAngle(0.0f)
     , m_DodgeDistance(150.0f)
     , m_DodgeDistanceScale(0.0f)
-    , m_DodgeDistanceVariance(BitCast<float>(0x3e4ccccdu))  // 0.2f
+    , m_DodgeDistanceVariance(0.2f)
     , m_PreferredForward{}                          // the original's constructor leaves it unset
     , m_HasPreferredForward(0)
     , m_WorkingFrame(0.0f, 0.0f, 0.0f,
@@ -53,9 +52,9 @@ CDodgeIdea::CDodgeIdea()
     , m_Field98(0)
     , m_Opaque99{}
     , m_DodgeStyle(DODGE_STYLE_WAGGLE_RANDOM)
-    , m_VectorB8{}
+    , m_SlideDirection{}
     , m_SlideThrottle(1.0f)
-    , m_CorkscrewThrottle{ BitCast<float>(0x3dcccccdu), 0.0f, 1.0f } // 0.1f, 0, 1.0f
+    , m_CorkscrewThrottle{ 0.1f, 0.0f, 1.0f }
     , m_RollFlipDirection(0)
     , m_FlagD9(0)
     , m_DamageAfterburner(0)
@@ -72,6 +71,7 @@ void CDodgeIdea::SetPreferredForward(Vector const& value)
     m_HasPreferredForward = 1;
 }
 
+// Clear the steering controls and force a fresh draw on the next tick.
 // Retail: 0x062d8830
 void CDodgeIdea::Commit()
 {
@@ -120,7 +120,8 @@ namespace
     }
 } // namespace
 
-// Uses the steering helpers of CFaceIdea::Update (AISteerInternal.h).
+// Draw the next manoeuvre only when the interval expires. Apply steering, throttle
+// and damage reactions every tick, including ticks between draws.
 // Retail: 0x062d7950
 int CDodgeIdea::Update(float deltaTime)
 {
@@ -135,13 +136,13 @@ int CDodgeIdea::Update(float deltaTime)
     double const timerLeft = (double)m_IntervalTimeLeft - (double)deltaTime;
     PathfindManager* const pathfind = manager->GetPathfind();
     m_IntervalTimeLeft = (float)timerLeft;
-    float turnAngle3c = 0.0f;
+    float turnAngle = 0.0f;
     if (timerLeft <= 0.0)
     {
         // A draw in [0, 1); the interval rounds once.
-        double const draw8c = (double)rand() * (1.0 / 32768.0);
+        double const intervalDraw = (double)rand() * (1.0 / 32768.0);
         m_IntervalTimeLeft = (float)((double)m_IntervalTime -
-                                     ((double)m_IntervalTimeVariancePercent * m_IntervalTime) * draw8c);
+                                     ((double)m_IntervalTimeVariancePercent * m_IntervalTime) * intervalDraw);
 
         m_DodgeDistanceScale = (float)(((double)rand() * m_DodgeDistanceVariance) * (1.0 / 32768.0) + 1.0);
 
@@ -152,7 +153,7 @@ int CDodgeIdea::Update(float deltaTime)
             // the first switch.
             Matrix basis;
             BuildOrientationBasis(basis, *IfaceOrientation(sys), probeDirection, nullptr);
-            BuildRandomSpreadFrame(m_WorkingFrame, basis, 0.19634955f /* pi/16 */, 0.0f);
+            BuildRandomSpreadFrame(m_WorkingFrame, basis, PI_FLOAT / 16.0f, 0.0f);
         }
         else
         {
@@ -165,11 +166,11 @@ int CDodgeIdea::Update(float deltaTime)
             case DODGE_STYLE_WAGGLE:
             {
                 // Two draws, each rounded once.
-                float const angle1 = (float)(
+                float const coneAngle = (float)(
                     (1.0 - ((double)rand() * m_ConeAngleVariancePercent) * (1.0 / 32768.0)) * m_ConeAngle);
-                double const draw2 = (double)rand() * (1.0 / 32768.0);
-                double const spread2 = draw2 * m_WaggleAxisConeAngle;
-                float const angle2 = (float)((spread2 + spread2) - m_WaggleAxisConeAngle);
+                double const axisDraw = (double)rand() * (1.0 / 32768.0);
+                double const axisSpread = axisDraw * m_WaggleAxisConeAngle;
+                float const axisAngle = (float)((axisSpread + axisSpread) - m_WaggleAxisConeAngle);
 
                 Vector const upHint{ 0.0f, 1.0f, 0.0f };
                 if (m_HasPreferredForward != 0)
@@ -185,34 +186,34 @@ int CDodgeIdea::Update(float deltaTime)
 
                 switch (GenericWeightedPick(m_Picker))
                 {
-                case DODGE_DIR_LEFT:   // XZ by angle1, then YZ by angle2
-                    RotateFrameXZ(m_WorkingFrame, X87Cos((double)angle1),
-                                  X87Sin((double)angle1));
-                    RotateFrameYZ(m_WorkingFrame, X87Cos((double)angle2),
-                                  X87Sin((double)angle2));
+                case DODGE_DIR_LEFT:   // XZ by coneAngle, then YZ by axisAngle
+                    RotateFrameXZ(m_WorkingFrame, X87Cos((double)coneAngle),
+                                  X87Sin((double)coneAngle));
+                    RotateFrameYZ(m_WorkingFrame, X87Cos((double)axisAngle),
+                                  X87Sin((double)axisAngle));
                     break;
-                case DODGE_DIR_RIGHT:   // XZ by -angle1, cosine rounded to float
+                case DODGE_DIR_RIGHT:   // XZ by -coneAngle, cosine rounded to float
                 {
-                    double const neg = -(double)angle1;
+                    double const neg = -(double)coneAngle;
                     float const cosNeg = X87CosF(neg);
                     RotateFrameXZ(m_WorkingFrame, cosNeg, X87Sin(neg));
-                    RotateFrameYZ(m_WorkingFrame, X87Cos((double)angle2),
-                                  X87Sin((double)angle2));
+                    RotateFrameYZ(m_WorkingFrame, X87Cos((double)axisAngle),
+                                  X87Sin((double)axisAngle));
                     break;
                 }
-                case DODGE_DIR_UP:   // YZ by angle1, then XZ by angle2
-                    RotateFrameYZ(m_WorkingFrame, X87Cos((double)angle1),
-                                  X87Sin((double)angle1));
-                    RotateFrameXZ(m_WorkingFrame, X87Cos((double)angle2),
-                                  X87Sin((double)angle2));
+                case DODGE_DIR_UP:   // YZ by coneAngle, then XZ by axisAngle
+                    RotateFrameYZ(m_WorkingFrame, X87Cos((double)coneAngle),
+                                  X87Sin((double)coneAngle));
+                    RotateFrameXZ(m_WorkingFrame, X87Cos((double)axisAngle),
+                                  X87Sin((double)axisAngle));
                     break;
-                case DODGE_DIR_DOWN:   // YZ by -angle1, cosine rounded to float
+                case DODGE_DIR_DOWN:   // YZ by -coneAngle, cosine rounded to float
                 {
-                    double const neg = -(double)angle1;
+                    double const neg = -(double)coneAngle;
                     float const cosNeg = X87CosF(neg);
                     RotateFrameYZ(m_WorkingFrame, cosNeg, X87Sin(neg));
-                    RotateFrameXZ(m_WorkingFrame, X87Cos((double)angle2),
-                                  X87Sin((double)angle2));
+                    RotateFrameXZ(m_WorkingFrame, X87Cos((double)axisAngle),
+                                  X87Sin((double)axisAngle));
                     break;
                 }
                 default:
@@ -223,7 +224,7 @@ int CDodgeIdea::Update(float deltaTime)
 
             case DODGE_STYLE_WAGGLE_RANDOM:
             {
-                float const angle1 = (float)(
+                float const coneAngle = (float)(
                     (1.0 - ((double)rand() * m_ConeAngleVariancePercent) * (1.0 / 32768.0)) * m_ConeAngle);
 
                 Matrix basis;
@@ -238,8 +239,7 @@ int CDodgeIdea::Update(float deltaTime)
                     // with it clear.
                     Matrix const& current = *IfaceOrientation(sys);
                     Vector forward{ -current.e[0][2], -current.e[1][2], -current.e[2][2] };
-                    IObjRW* const watched =
-                        WatchedObject(m_Picker.Watcher);
+                    IObjRW* const watched = WatchedObject(m_Picker.Watcher);
                     if (watched != nullptr)
                     {
                         Vector direction;
@@ -254,7 +254,7 @@ int CDodgeIdea::Update(float deltaTime)
 
                 if (!sys->SelfTarget.Iface->IsPlayer())
                 {
-                    BuildRandomSpreadFrame(m_WorkingFrame, basis, angle1, m_RollAngle);
+                    BuildRandomSpreadFrame(m_WorkingFrame, basis, coneAngle, m_RollAngle);
                     break;
                 }
                 // Player ship: spread the perpendicular frame with bank 0 when both tests
@@ -263,10 +263,10 @@ int CDodgeIdea::Update(float deltaTime)
                 if (sys->Thrust.CheckSteeringGate() &&
                     BuildPerpendicularFrame(m_PreferredForward, &perpendicular, 0.999f, nullptr))
                 {
-                    BuildRandomSpreadFrame(m_WorkingFrame, perpendicular, angle1, 0.0f);
+                    BuildRandomSpreadFrame(m_WorkingFrame, perpendicular, coneAngle, 0.0f);
                     break;
                 }
-                BuildRandomSpreadFrame(m_WorkingFrame, *IfaceOrientation(sys), angle1, m_RollAngle);
+                BuildRandomSpreadFrame(m_WorkingFrame, *IfaceOrientation(sys), coneAngle, m_RollAngle);
                 break;
             }
 
@@ -275,13 +275,13 @@ int CDodgeIdea::Update(float deltaTime)
                 // Dot summed z, y, x in double against 0.7f; less, equal or NaN keeps the
                 // draw, more takes its opposite.
                 Vector const draw = RandomVector(1.0f);
-                double const dot = ((double)draw.z * m_VectorB8.z +
-                                    (double)draw.y * m_VectorB8.y) +
-                                   (double)draw.x * m_VectorB8.x;
+                double const dot = ((double)draw.z * m_SlideDirection.z +
+                                    (double)draw.y * m_SlideDirection.y) +
+                                   (double)draw.x * m_SlideDirection.x;
                 if (dot > (double)0.7f)
-                    m_VectorB8 = Vector{ -draw.x, -draw.y, -draw.z };
+                    m_SlideDirection = Vector{ -draw.x, -draw.y, -draw.z };
                 else
-                    m_VectorB8 = draw;
+                    m_SlideDirection = draw;
                 break;
             }
 
@@ -313,25 +313,24 @@ int CDodgeIdea::Update(float deltaTime)
         if (m_Picker.AlongWatchedHeading != 0)
         {
             IObjInspect const* const selfIface = ObjInspectOf(m_Object);
-            float value = Behavior_GetSpeed(ObjInspectOf(target), 1.0f, THRUST_EQUIP_ENGINE);
+            float targetSpeed = Behavior_GetSpeed(ObjInspectOf(target), 1.0f, THRUST_EQUIP_ENGINE);
 
-            // limit stays double. Too far: scale the target's speed by m_ChaseSpeedScale;
-            // too close: use the own ship's speed; NaN leaves value unchanged.
-            double const limit = (double)m_DodgeDistanceScale * m_DodgeDistance;
-            if (limit + 5.0 < (double)clearance)
-                value = (float)((double)value * m_ChaseSpeedScale);
-            else if (limit - 5.0 > (double)clearance)
-                value = Behavior_GetSpeed(selfIface, 1.0f, THRUST_EQUIP_ENGINE);
+            // Match the target within five units of the desired clearance. Farther away,
+            // scale its speed. Closer in, use the ship's own speed.
+            double const desiredClearance = (double)m_DodgeDistanceScale * m_DodgeDistance;
+            if (desiredClearance + 5.0 < (double)clearance)
+                targetSpeed = (float)((double)targetSpeed * m_ChaseSpeedScale);
+            else if (desiredClearance - 5.0 > (double)clearance)
+                targetSpeed = Behavior_GetSpeed(selfIface, 1.0f, THRUST_EQUIP_ENGINE);
 
-            if ((double)value < 50.0)
-                value = 50.0f;
+            if ((double)targetSpeed < 50.0)
+                targetSpeed = 50.0f;
 
-            throttleCommand = Behavior_GetProjectedThrottle(selfIface, value, THRUST_EQUIP_ENGINE);
+            throttleCommand = Behavior_GetProjectedThrottle(selfIface, targetSpeed, THRUST_EQUIP_ENGINE);
         }
     }
 
-    // While the afterburner-damage timer (timer 4) runs, the thrusters stay on at full
-    // throttle; afterwards they are switched off once.
+    // Switch the thrusters off once when the afterburner damage timer expires.
     if (sys->Timers.IsAfterburnerDamageTimerActive())
     {
         m_DamageAfterburner = 1;
@@ -347,26 +346,24 @@ int CDodgeIdea::Update(float deltaTime)
 
     sys->Thrust.SetThrottle(throttleCommand, THROTTLE_MODE_ENGINE);
 
-    // Second dispatch on m_DodgeStyle (0 and 1 share a body).
     switch (m_DodgeStyle)
     {
     case DODGE_STYLE_WAGGLE:
     case DODGE_STYLE_WAGGLE_RANDOM:
     {
         Vector axisThrottle = TurnHelper::GetAngularThrottle(*IfaceOrientation(sys), m_WorkingFrame,
-                                                               &turnAngle3c);
+                                                               &turnAngle);
         axisThrottle.x = axisThrottle.x * m_TurnThrottle;
         axisThrottle.y = axisThrottle.y * m_TurnThrottle;
         axisThrottle.z = axisThrottle.z * m_TurnThrottle;
 
         Vector const up = manager->GetShipUpDirection();
-        ComputeBankedSteeringFrame(navRecord, up, m_WorkingFrame, axisThrottle, 1);
+        ComputeBankedSteeringFrame(navRecord, up, m_WorkingFrame, axisThrottle, BANK_VECTOR_WORLD);
 
-        IObjRW* const turnObject =
-            sys->OwnerObject();
+        IObjRW* const turnObject = sys->OwnerObject();
         Vector limited;
         LimitAxisThrottleForTurn(limited, ObjInspectOf(turnObject), axisThrottle, &m_WorkingFrame,
-                                 0.0f, 0.3926991f /* pi/8 */, true);
+                                 0.0f, PI_FLOAT / 8.0f, true);
         axisThrottle = limited;
 
         if (sys->Timers.IsRollDamageTimerActive())
@@ -384,9 +381,9 @@ int CDodgeIdea::Update(float deltaTime)
         // Dot summed z, y, x in double; compared against (double)0.9999f, NaN takes the
         // else arm.
         Matrix const& current = *IfaceOrientation(sys);
-        double const dot = ((double)current.e[2][2] * m_VectorB8.z +
-                            (double)current.e[1][2] * m_VectorB8.y) +
-                           (double)current.e[0][2] * m_VectorB8.x;
+        double const dot = ((double)current.e[2][2] * m_SlideDirection.z +
+                            (double)current.e[1][2] * m_SlideDirection.y) +
+                           (double)current.e[0][2] * m_SlideDirection.x;
         if (std::fabs(dot) < (double)0.9999f)
         {
             // Cross product formed in double, each component rounded once.
@@ -394,9 +391,9 @@ int CDodgeIdea::Update(float deltaTime)
             double const cx = second.e[0][2];
             double const cy = second.e[1][2];
             double const cz = second.e[2][2];
-            Vector const cross{ (float)(cz * m_VectorB8.y - cy * m_VectorB8.z),
-                                (float)(cx * m_VectorB8.z - cz * m_VectorB8.x),
-                                (float)(cy * m_VectorB8.x - cx * m_VectorB8.y) };
+            Vector const cross{ (float)(cz * m_SlideDirection.y - cy * m_SlideDirection.z),
+                                (float)(cx * m_SlideDirection.z - cz * m_SlideDirection.x),
+                                (float)(cy * m_SlideDirection.x - cx * m_SlideDirection.y) };
             Vector normalized;
             VecNormalize3(&cross, &normalized);
             Vector const nudge{ m_SlideThrottle * normalized.x, m_SlideThrottle * normalized.y,
@@ -418,16 +415,15 @@ int CDodgeIdea::Update(float deltaTime)
 
         // No m_TurnThrottle scaling on this path.
         Vector axisThrottle = TurnHelper::GetAngularThrottle(*IfaceOrientation(sys), frame,
-                                                               &turnAngle3c);
+                                                               &turnAngle);
 
         Vector const up = manager->GetShipUpDirection();
-        ComputeBankedSteeringFrame(navRecord, up, frame, axisThrottle, 1);
+        ComputeBankedSteeringFrame(navRecord, up, frame, axisThrottle, BANK_VECTOR_WORLD);
 
-        IObjRW* const turnObject =
-            sys->OwnerObject();
+        IObjRW* const turnObject = sys->OwnerObject();
         Vector limited;
         LimitAxisThrottleForTurn(limited, ObjInspectOf(turnObject), axisThrottle, &frame,
-                                 0.0f, 0.3926991f /* pi/8 */, true);
+                                 0.0f, PI_FLOAT / 8.0f, true);
         axisThrottle = limited;
 
         if (sys->Timers.IsRollDamageTimerActive())

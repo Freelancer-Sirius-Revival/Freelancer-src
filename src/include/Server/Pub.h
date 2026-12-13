@@ -408,12 +408,16 @@ namespace SrvAsteroid {
         ~SrvAsteroidSystem();
         SrvAsteroidSystem& operator=(const SrvAsteroidSystem& other);
 
+        // Create a field for each [Asteroids] section with a file and a known zone.
         void Load(const char* path);  // retail: load
         void Update();  // retail: update
         void SetSysID(unsigned int systemID);  // retail: set_sys_id
+        // Take a reference to the shared asteroid system and copy its ID.
         void SetCmnSystem(CmnAsteroid::AsteroidSystem* sys);  // retail: set_cmn_system
+        // Append a server entry for each field already loaded by the client.
         void MapAsteroidFields();  // retail: map_asteroid_fields
         int AddRef();
+        // Only decrement the count. The system map owns the object.
         int Release();
 
     protected:
@@ -474,25 +478,32 @@ public:
     virtual ~CPlayerGroup();
     CPlayerGroup& operator=(const CPlayerGroup& other);
     static CPlayerGroup* __cdecl FromGroupID(unsigned int groupID);
+    // Notify the existing members and the joiner before inserting the new ID.
     bool AddMember(unsigned int playerID);
+    // Controllers receive GROUP_MEMBER_LEFT while the player is still a member.
     bool DelMember(unsigned int playerID);
     bool IsMember(unsigned int playerID);
     bool AddInvite(unsigned int playerID);
     bool DelInvite(unsigned int playerID);
     bool IsInvited(unsigned int playerID);
     unsigned int GetMemberCount();
+    // Zero-based in ascending player ID order. An invalid index returns zero.
     unsigned int GetMember(int index) const;
     unsigned int GetInviteCount();
     unsigned int GetID();
     bool IsFull();
+    // Withdraw the invitation and membership. An empty group deletes itself.
     void HandleClientLogout(unsigned int playerID);
     void SendGroup(BaseGroupMessage::Type msgType, unsigned int param);
     void SendChat(int style, const wchar_t* msg, ...);
     void DeliverChat(unsigned long msgType, const void* msgData);
     void SetMissionObjectives(MissionObjectives& objs);
     void SetMissionMessage(SetMissionMessageInfo& msg);
+    // Append member IDs to the caller's vector in ascending order.
     void StoreMemberList(std::vector<unsigned int>& outMembers);
+    // Each member earns the full amount.
     void RewardMembers(int amount);
+    // Each query returns the first nonzero value it finds on a member.
     unsigned int GetMissionID();
     unsigned int GetMissionSetBy();
     void SetMissionID(unsigned int missionID, unsigned int setBy);
@@ -528,15 +539,20 @@ SERVER_API int __cdecl TranslateArchToGood(const unsigned int& archID, unsigned 
 SERVER_API int __cdecl GetVoiceID(unsigned int& outID, const char* nickname);
 SERVER_API int __cdecl GetCostumeID(int& outID, const char* nickname);
 SERVER_API struct IFileSystem* __cdecl GetDataPath();
+// Server time in game days, including the time base.
 SERVER_API int __cdecl GetTime(double& outTime);
+// The same server clock in seconds, before the conversion to game days.
 SERVER_API int __cdecl GetRwTime(double& outTime);
 // Forwards to Common's ::SinglePlayer.
 SERVER_API bool __cdecl SinglePlayer();
+// Pass zero for the first system. Each call scans from the start to find the previous ID.
 SERVER_API bool __cdecl NextSystemID(unsigned int& inOutID);
+// Pass zero for the first base. Each call scans from the start to find the previous ID.
 SERVER_API bool __cdecl NextBaseID(unsigned int& inOutID);
 SERVER_API int __cdecl GetSystemID(unsigned int& outID, const char* nickname);
 SERVER_API int __cdecl GetSystemGateConnection(const unsigned int& gateID, unsigned int& outConnectedSystemID);
 SERVER_API int __cdecl GetBaseID(unsigned int& outID, const char* nickname);
+// Single player only. Type 1 autosaves, other values supply the mission save description ID.
 SERVER_API int __cdecl Save(unsigned int playerID, unsigned int saveType);
 SERVER_API int __cdecl BuildSystemReader(INIReader& reader, const unsigned int& systemID);
 SERVER_API int __cdecl BuildBaseReader(INIReader& reader, const unsigned int& baseID);
@@ -556,7 +572,7 @@ SERVER_API int __cdecl TranslateShipToMsgIDPrefix(unsigned int shipArchID, Fixed
 // The good's msg_id_prefix.
 // retail: TranslateGoodToMsgIdPrefix
 SERVER_API int __cdecl TranslateGoodToMsgIDPrefix(unsigned int goodID, FixedString<64>& outPrefix);
-// The ship archetype's Root::objectType.
+// The ship archetype's CRootArchetype::ObjectType.
 SERVER_API int __cdecl GetType(const unsigned int& shipArchID, unsigned int& outType);
 SERVER_API int __cdecl GetShipArchSTRID(const unsigned int& shipArchID, unsigned int& outStrid);
 // 0 success, PUB_RESULT_NOT_FOUND solar missing, PUB_RESULT_INVALID_ARGUMENT bad id.
@@ -574,8 +590,10 @@ namespace Market {
     SERVER_API int __cdecl GetGoodJumpDist(unsigned int goodID, unsigned int& outDist);
     SERVER_API int __cdecl IsGoodInDemand(unsigned int baseID, unsigned int goodID, bool& outDemand);
     SERVER_API int __cdecl GetNumCommoditiesForSale(unsigned int baseID, int* outCount);
+    // On success, replace the buffer capacity in inOutCount with the number of IDs written.
     SERVER_API int __cdecl GetCommoditiesForSale(unsigned int baseID, unsigned int* const outGoods, int* inOutCount);
     SERVER_API int __cdecl GetNumCommoditiesInDemand(unsigned int baseID, int* outCount);
+    // Pass the capacity in IDs. On success inOutCount holds the number written.
     SERVER_API int __cdecl GetCommoditiesInDemand(unsigned int baseID, unsigned int* const outGoods, int* inOutCount);
 }
 
@@ -659,13 +677,14 @@ namespace Player {
     SERVER_API int __cdecl SetInitialPos(const unsigned int& playerID, const Vector& position);
     SERVER_API int __cdecl SetInitialOrnt(const unsigned int& playerID, const Matrix& orientation);
     SERVER_API int __cdecl AdjustCash(const unsigned int& playerID, int amount);
+    // The ship archetype ID, including while docked.
     SERVER_API int __cdecl GetShipID(const unsigned int& playerID, unsigned int& outShipID);
     // The ship's space object id.
     SERVER_API int __cdecl GetShip(const unsigned int& playerID, unsigned int& outShipObjID);
     SERVER_API int __cdecl GetAssetValue(const unsigned int& playerID, float& outValue);
     SERVER_API int __cdecl GetRank(const unsigned int& playerID, int& outRank);
     SERVER_API int __cdecl SetRank(unsigned int playerID, int rank);
-    // Content's loader calls (player, controller, player, false, 0).
+    // Store both mission IDs and update the client. notify adds a MissionSaveA message first.
     SERVER_API int __cdecl SetMsnID(unsigned int playerID, unsigned int missionID,
                                    unsigned int subID, bool notify, unsigned int notifyArg);
     SERVER_API int __cdecl DisplayMissionMessage(unsigned int const& playerID, FmtStr const& text,
@@ -679,8 +698,11 @@ namespace Player {
     SERVER_API int __cdecl GetMoneyNeededToNextRank(const unsigned int& playerID, int& outMoney);
     SERVER_API int __cdecl ReturnPlayerStats(unsigned int playerID, unsigned char* data, int dataLen);
     SERVER_API int __cdecl ReturnBestPath(unsigned int playerID, unsigned char* data, int dataLen);
+    // Replace the list with the group members or just the player when alone.
     SERVER_API int __cdecl GetGroupMembers(unsigned int playerID, std::vector<unsigned int>& outMembers);
+    // A player without a group counts as one.
     SERVER_API int __cdecl GetGroupSize(unsigned int playerID, unsigned int& outSize);
+    // Award the full amount to each member or to the player alone.
     SERVER_API int __cdecl RewardGroup(unsigned int playerID, int amount);
     // The original takes VC6's wstring.
     SERVER_API int __cdecl GetName(unsigned int playerID, std::wstring& outName);
@@ -705,19 +727,19 @@ namespace SpaceObj {
     // Full definition in SpaceObjInfo.h; COwnerList frees Data with operator delete.
     struct CargoDesc;
 
-    // Content passes a duration stored in its list node.
+    // When enabled, the last argument limits the fraction of maximum hit points the object may lose.
     SERVER_API int __cdecl SetInvincible(unsigned int objID, bool invincible, bool playerCanDamage,
-                                        float duration);
-    // Content calls (id, false, true, 1.0f) for a critical loot.
+                                        float maxHPLoss);
+    // Pass both flags and the hit point loss fraction through unchanged.
     SERVER_API int __cdecl SetInvincible2(unsigned int objID, unsigned char invincible,
-                                         unsigned char fromPlayers, float duration);
+                                         unsigned char fromPlayers, float maxHPLoss);
     // Writes the two raw getter bytes into its output references.
     SERVER_API int __cdecl GetInvincible(unsigned int objID, unsigned char& outFromPlayers,
                                          unsigned char& outProtect, float& outMaxHPLoss);
 
     SERVER_API int __cdecl GetType(unsigned int objID, unsigned int& outType);
     SERVER_API int __cdecl GetJumpTarget(const unsigned int& objID, unsigned int& outSystemID,
-                                         unsigned int& outObjectID);
+                                         unsigned int& outGateID);
 
     SERVER_API int __cdecl GetDockingTarget(const unsigned int& objID, unsigned int& outTarget);
 

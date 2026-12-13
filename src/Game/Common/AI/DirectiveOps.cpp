@@ -42,7 +42,7 @@ namespace pub { namespace AI {
 // Retail: 0x062a8740
 CBaseOp::CBaseOp(OpType type)
     : OperationType(type)
-    , Priority(0)
+    , Priority(DIR_PRI_NONE)
 {
 }
 
@@ -75,6 +75,7 @@ CDirectiveGotoOp::CDirectiveGotoOp()
 
 CDirectiveGotoOp::CDirectiveGotoOp(CDirectiveGotoOp const&) = default;
 
+// Check for conflicting destinations and cruise settings. The behavior checks GotoKind later.
 // Retail: 0x062daea0
 bool CDirectiveGotoOp::Validate()
 {
@@ -114,7 +115,7 @@ bool CDirectiveFollowOp::Validate()
 CDirectiveFaceOp::CDirectiveFaceOp()
     // The original leaves Orientation unset; here it starts at zero.
     : CBaseOp(OP_TYPE_DIRECTIVE_FACE_OP)
-    , Mode(0)
+    , Mode(FACE_KIND_NONE)
     , TargetID(0)
     , FacePoint{0.0f, 0.0f, 0.0f}
     , Orientation(0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f)
@@ -128,9 +129,9 @@ CDirectiveFaceOp::CDirectiveFaceOp(CDirectiveFaceOp const&) = default;
 // Retail: 0x062dafe0
 bool CDirectiveFaceOp::Validate()
 {
-    if (Mode == 0)
+    if (Mode == FACE_KIND_NONE)
         return false;
-    if (Mode == 1 && TargetID == 0)
+    if (Mode == FACE_KIND_OBJECT && TargetID == 0)
         return false;
     return true;
 }
@@ -353,7 +354,7 @@ CDirectiveWaitForPlayerManeuverOp::CDirectiveWaitForPlayerManeuverOp(CDirectiveW
 bool CDirectiveWaitForPlayerManeuverOp::Validate()
 {
     int id = BehaviorTypes::GetBehaviorID(BehaviorName);
-    return id < 0x15 && id != -1;
+    return id < BEHAVIOR_REGISTRY_SIZE && id != BEHAVIOR_NONE;
 }
 
 CDirectiveIdleOp::CDirectiveIdleOp()
@@ -441,7 +442,7 @@ bool CSetPersonalityParams::Validate()
 CSetZoneBehaviorParams::CSetZoneBehaviorParams()
     // The original leaves Mode and the box unset; here they start at zero.
     : CBaseOp(OP_TYPE_SET_ZONE_BEHAVIOR_PARAMS)
-    , Mode(0)
+    , Mode(ZONE_SPHERE)
     , ZoneInvertMode(INVERT_CLEAR_USER_ZONE)
     , TargetPoint{0.0f, 0.0f, 0.0f}
     , TargetID(0)
@@ -454,6 +455,7 @@ CSetZoneBehaviorParams::CSetZoneBehaviorParams()
 // Retail: 0x062a8980
 CSetZoneBehaviorParams::CSetZoneBehaviorParams(CSetZoneBehaviorParams const&) = default;
 
+// Clearing a zone bypasses the radius and center checks for all shapes.
 // Retail: 0x062dad90
 bool CSetZoneBehaviorParams::Validate()
 {

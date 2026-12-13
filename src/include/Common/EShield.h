@@ -134,7 +134,7 @@ protected:
     // (if ever allocated) the intruder-checker phantom idle.
     bool CanActivate() const;
     // Flips m_Online via GetAttachment()->EnableCollisions(on) +
-    // Notify(SHIELD_OFFLINE_STATE_CHANGED, &m_Online); a no-op if m_Online already equals on.
+    // Notify(SHIELD_ONLINE_STATE_CHANGED, &m_Online); a no-op if m_Online already equals on.
     // Warns (does not crash) when called with no attachment.
     bool ActivateInternal(bool on);  // retail: Activate_Internal
 

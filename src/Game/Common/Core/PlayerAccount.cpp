@@ -121,6 +121,7 @@ CPlayerAccount::CPlayerAccount()
 {
 }
 
+// Copies the two pointers. Both destructors still release the hashes.
 CPlayerAccount::CPlayerAccount(const CPlayerAccount& other)
     : m_HashName(other.m_HashName)
     , m_HashVerify(other.m_HashVerify)
@@ -205,6 +206,7 @@ bool CPlayerAccount::LoadAccount()
     return true;
 }
 
+// Replaces both hashes without checking whether the signature matches.
 // Retail: 0x063062c0
 bool CPlayerAccount::LoadAccountFromStrings(const char* nameHash, const char* verifyHash)
 {
@@ -216,6 +218,7 @@ bool CPlayerAccount::LoadAccountFromStrings(const char* nameHash, const char* ve
     return true;
 }
 
+// Checks the signature against the MD5 of the formatted account name.
 // Retail: 0x06306870
 bool CPlayerAccount::VerifyAccount()
 {
@@ -367,7 +370,7 @@ std::wstring CPlayerAccount::GetAccountNameSig()
     return result;
 }
 
-// The digest of text is XORed with m_HashVerify's digest taken backwards.
+// Parses text as a digest and XORs its bytes with the verification digest in reverse order.
 // Retail: 0x06306c40
 std::wstring CPlayerAccount::GetServerSignature(const char* text)
 {

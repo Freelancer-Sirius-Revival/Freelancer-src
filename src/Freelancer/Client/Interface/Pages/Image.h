@@ -1,4 +1,4 @@
-// IImage and Image: a full-screen picture held in an ximage.dll BigImage.
+// IImage and CUIImage: a full-screen picture held in an ximage.dll BigImage.
 //
 // Three users: the startup screen InitializeEngine shows (a stack local), the loading screen,
 // and the menu logo of CIntroFocus.
@@ -17,7 +17,7 @@ struct IImage
     virtual void Draw() = 0;
 };
 
-// A BMP or TGA picture held in a BigImage and drawn over the whole surface.
+// A BMP or TGA picture held in a BigImage.
 struct CUIImage : public IImage  // retail: Image
 {
     CUIImage();
@@ -26,8 +26,7 @@ struct CUIImage : public IImage  // retail: Image
     // By the extension after the last '.', "bmp" (DACOM stricmp) goes to
     // LoadBmp; everything else, including no extension, to LoadTGA.
     bool Load(char const* path) override;
-    // Nothing without a BigImage; otherwise the 2D ortho set-up, seven saved
-    // render states, two texture stages, and the BigImage drawn over the whole surface.
+    // Draw at full height with the current widescreen alignment.
     void Draw() override;
 
     // Release the BigImage and clear m_BigImage.

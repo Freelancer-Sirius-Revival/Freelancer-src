@@ -31,7 +31,7 @@
 #include <new>
 
 int g_BeamEffectLiveCount = 0;
-void* g_BeamEffectTexture = nullptr;
+TexShape const* g_BeamEffectTexture = nullptr;
 
 // Helpers local to this file.
 namespace
@@ -99,6 +99,7 @@ CBeamEffect::~CBeamEffect()
 }
 
 
+// All beams share the projectile bucket and the first successful code_beam lookup.
 // Retail: 0x004f9600
 unsigned char CBeamEffect::Start(EffectArch* effectArch)
 {
@@ -123,9 +124,7 @@ unsigned char CBeamEffect::Start(EffectArch* effectArch)
         return 1;
 
     // "code_beam" from the effect ShapeDB; a miss is FDUMPed by Find.
-    TexShape const* shape = g_EffectShapeDB.Find("code_beam", SHAPE_DB_HEADER_LOWER);
-    g_BeamEffectTexture = shape != nullptr ? static_cast<void*>(const_cast<TexShape*>(shape))
-                                           : nullptr;
+    g_BeamEffectTexture = g_EffectShapeDB.Find("code_beam", SHAPE_DB_HEADER_LOWER);
 
     if (g_BeamEffectTexture != nullptr)
         return 1;
@@ -154,6 +153,7 @@ float CBeamEffect::GetWorldPos(Vector* out)
     return m_CullRadius;
 }
 
+// Hits end immediately. Other beams can fade in place for up to 0.3 seconds.
 // Retail: 0x004f97a0
 void CBeamEffect::Kill()
 {
@@ -187,6 +187,7 @@ void CBeamEffect::Kill()
         m_FadeTimeLeft = LIFETIME_INTENSITY_CAP;
 }
 
+// Only the side-plane tests replace the visibility bit. Earlier exits preserve it.
 // Retail: 0x004f9980
 unsigned char CBeamEffect::UpdateVisibility(float dt, CSpaceCamera* cam)
 {
@@ -243,6 +244,7 @@ unsigned char CBeamEffect::UpdateVisibility(float dt, CSpaceCamera* cam)
     return (unsigned char)(m_BeamFlags & BEAM_FLAG_VISIBLE);
 }
 
+// Advance extension and fade time. Expiry deactivates the beam before geometry is built.
 // Retail: 0x004f9c20
 unsigned char CBeamEffect::TickDraw(float dt, CSpaceCamera* cam)
 {
@@ -274,6 +276,7 @@ unsigned char CBeamEffect::TickDraw(float dt, CSpaceCamera* cam)
     return 0;
 }
 
+// Hits and the first frame use a single flash even for a multi-segment bolt.
 // Retail: 0x004fa0a0
 unsigned char CBeamEffect::BuildGeometry(CSpaceCamera* cam)
 {
@@ -330,7 +333,7 @@ unsigned char CBeamEffect::BuildGeometry(CSpaceCamera* cam)
     return 1;
 }
 
-// Returns 1.
+// Append the tip fan and the crossed trail triangles to the shared beam batch.
 // Retail: 0x004fa270
 int CBeamEffect::BuildSingleSegment(Transform const* worldXform, float t, float intensity)
 {
@@ -413,7 +416,7 @@ int CBeamEffect::BuildSingleSegment(Transform const* worldXform, float t, float 
         uvV0 = HALF;
         uvV1 = ONE;
     }
-    float const uvVMid = (uvV0 + uvV1) * (float)HALF; // *0.5 double
+    float const uvVMid = (uvV0 + uvV1) * (float)HALF;
 
     float uvU0;
     float uvU1;
@@ -511,7 +514,6 @@ int CBeamEffect::BuildSingleSegment(Transform const* worldXform, float t, float 
     batch->PushTriangle(a0, a1, a6);
     batch->PushTriangle(a0, a2, a3);
     batch->PushTriangle(a0, a2, a4);
-    // The third index is a5 where a0 would be expected, as in the original.
     batch->PushTriangle(a0, a2, a5);
     batch->PushTriangle(a0, a2, a6);
     return 1;
@@ -768,6 +770,7 @@ int CBeamEffect::BuildMultiSegment(Transform const* worldXform, float t, float i
     return 1;
 }
 
+// Convert the padded beam length to seconds until full extension.
 // Retail: 0x004fc8b0
 void CBeamEffect::SetProgressFromSpeed(float speed)
 {

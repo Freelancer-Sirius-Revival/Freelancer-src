@@ -27,7 +27,7 @@ enum ShipFlag
     SHIP_FLAG_SHIELD_HIT = 0x2,    // set by OnMunitionHit for a shield hit; the camera shakes and clears it
     // IClientImpl.cpp: a pending trade request; HUDReputationColor shows the ship purple.
     SHIP_FLAG_TRADE_REQUEST = 0x4,
-    SHIP_FLAG_LANDING = 0x8,      // set by RequestLand; the atmosphere burn effect leaves the list
+    SHIP_FLAG_LANDING = 0x8,      // RequestLand suppresses the atmosphere burn effect
 };
 
 // The game object of a ship: jumps, docking, tradelanes, the pilot mesh and the ship's
@@ -56,9 +56,8 @@ public:
                        CClientGameobj* munition) override;
     void Explode(Vector const* pos) override;
     void UpdateNebula(float dt) override;
-    // CClientEquippedObj's LightFuse and, when it lit g_DeathCommFuse, the formation / follow
-    // followers' behaviours are told (EVENT_OBJECT_DYING with this ship's id) and the player
-    // drops this ship as its target.
+    // When g_DeathCommFuse lights, send EVENT_OBJECT_DYING to the player if following
+    // this ship or in its formation. Clear the player's target if it is this ship.
     bool LightFuse(unsigned sourceID, IDString const* fuseID, unsigned short subObjID, float atT,
                  float lifetime) override;
     // The body is CClientEquippedObj::ShipHandleEquipUpdate (ClientShipGameobj.cpp).
@@ -85,7 +84,7 @@ public:
     int GoTradelane(IObjInspect const* entranceRing, IObjInspect const* exitRing,
                      bool fastExit, float speed) override;
     int StopTradelane() override;
-    int PlayShipVoice(int argA, int argB) override;
+    int PlayShipVoice(int notice, int unused) override;
     int LaunchComplete(unsigned baseObjID) override;
     int JumpInComplete(unsigned systemID) override;
 
@@ -146,12 +145,9 @@ public:
     // IObjAffect TractorSingle; otherwise ToggleItem with false. True whenever there is a
     // tractor. Caller: HUD_Target.
     bool RequestTractor(IObjRW* target);
-    // The answer to the request RequestEvent sent: the pending callback (m_PendingRequestCB)
-    // hears (result, code, extra) and is dropped when it answers false (no callback: "stale
-    // request detected"); the player's ship then plays the docking voice line for result 0 / 2
-    // and code 0..5. Caller: the IClient REQUEST_RETURNED handler, on
-    // whatever game object the id names.
-    void RequestReturned(int result, int code, int extra);
+    // Keep the callback while OnResult returns true. The player's docking and trade lane
+    // responses can also queue a voice line. Ignore replies without a pending callback.
+    void RequestReturned(int requestType, int response, int extra);
     // g_SndCargoJettisoned at the hull's hpBaySurface hardpoint (the bay-door sequence of
     // Notify's BAY_STATE_CHANGED, with that sound). Caller: the CREATELOOT handler for a
     // jettison request, on the owner's game object.
@@ -173,7 +169,7 @@ public:
     void ClearShipFlags(unsigned char flags) { m_ShipFlags = (unsigned char)(m_ShipFlags & ~flags); }
 
 private:
-    // ---- data (the constructor zeroes all of it) ----------------------------------------
+    // ---- data -------------------------------------------------------------------------
     // While the countdown is non-zero the update runs it down by dt; once it reaches 0,
     // CShip::CloseBay runs m_BayCloseCount times and both return to 0. The writer is the
     // server arm of JettisonCargo: one more close per jettison, the countdown += OpenBay's

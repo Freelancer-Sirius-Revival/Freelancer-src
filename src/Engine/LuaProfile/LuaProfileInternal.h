@@ -1,5 +1,4 @@
-// Declarations private to luaprofile.dll: object and descriptor sizes, component and inner
-// interface names, and the aggregation descriptor layout.
+// Private component names, registration constants and open section handles.
 //
 // The ABI that other modules see is src/include/LuaProfile/LuaProfile.h; the implementation is in
 // LuaProfile.cpp.
@@ -26,5 +25,5 @@ static_assert(sizeof(COMPONENT_NAME) == 5, "ILua + NUL");
 struct SectionHandle
 {
     SectionHandle* Next;
-    int LuaRef;
+    int LuaRef;  // -1 for globals, otherwise an unlocked reference to a table.
 };

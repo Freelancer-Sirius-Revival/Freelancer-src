@@ -28,7 +28,7 @@ public:
 
 	explicit CAccountsDlg(CWnd* parent = nullptr);
 
-	// Refills the list from Players' account map.
+	// Refills the list from g_Players' account map.
 	void RefreshAccountList();
 	// Colour (banned red / admin green), bold and italic (logged in) of a row.
 	void UpdateAccountStyle(CAccount* account);

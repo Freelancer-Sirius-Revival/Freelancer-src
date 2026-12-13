@@ -138,8 +138,8 @@ struct NavMapBaseEntry
 };
 
 // One jump link of the universe view (AddJumpLink). Held by pointer in CNNNavMap::m_JumpLinks;
-// BuildJumpLinks empties the list without freeing them, as in the original (only the
-// destructor frees what is left).
+// BuildJumpLinks empties the list without freeing them, as in the original (only
+// view switches and the destructor free what is left).
 struct NavMapJumpLink
 {
     NavMapItem* From;
@@ -194,10 +194,10 @@ enum NavMapFilterMode : int
     NAV_MAP_FILTER_BASE_LIST = 7    // m_BaseListFilter
 };
 
-// g_NavMapZoneFilter: m_AllFilter / m_HostileFilter / m_FriendlyFilter.
+// g_NavMapZoneFilter: m_NeutralFilter / m_HostileFilter / m_FriendlyFilter.
 enum NavMapZoneFilter : int
 {
-    NAV_MAP_ZONE_FILTER_ALL = 0,
+    NAV_MAP_ZONE_FILTER_NEUTRAL = 0, // the "NavMapAllFilter" button selects only neutral zones
     NAV_MAP_ZONE_FILTER_HOSTILE = 1,
     NAV_MAP_ZONE_FILTER_FRIENDLY = 2
 };
@@ -240,20 +240,18 @@ public:
     bool HitTest(Vector const* ray) override;
     void SetPosition(Vector const* newPosition) override;
     bool Create(CWin3D* newParent, void* data) override;
-    // 0xef01 show, 0xef02 close and delete.
+    // WIN_MSG_SHOW opens the map. WIN_MSG_HIDE closes and deletes it.
     bool ProcessMessage(unsigned msg, unsigned a, unsigned b) override;
 
     // --- Event::Handler ---
-    // 0xf while briefing: tell the MissionBriefing state to continue and close through
-    // ProcessMessage (0xef02).
+    // During a briefing USER_CANCEL continues the mission and sends WIN_MSG_HIDE.
     bool OnEvent(unsigned msgID) override;
 
     // --- Input (NNNavMapInput.cpp) ---
-    // The map's mouse: arm a drag (zoomed in), the info card on a right click, the debug beam
+    // The map's mouse: arm a drag (zoomed in), the info card on a double click, the debug beam
     // or the object tools (ShowObjectTools) on a release.
     bool MouseEvent(Win3DMouseEvent const* event) override;
-    // The children's notifications: 0x26 clicks, 0x2c / 0x2d
-    // hover over an objective row, 0x3e scroll moves (else a click); 0 for anything else.
+    // Handle button clicks, objective highlights and scrolling in the objective and base lists.
     intptr_t SetProperty(int msg, uintptr_t a, uintptr_t b) override;
     // The base of the current system's object whose nickname hashes to
     // objectID; 0 when none.
@@ -314,7 +312,7 @@ public:
     // NAV_MAP_ITEM_SOLAR item's phase, Size and tint by Variant.
     void AnimateItems();
     // The position of the system object that docks with baseID
-    // (cached in m_CachedObjectID / m_CachedObjectPosition), else a mission-created solar's
+    // (cached in m_CachedBaseID / m_CachedBasePosition), else a mission-created solar's
     // (uncached), else zero. Returns out.
     Vector* CachedBasePosition(Vector* out, unsigned baseID, Universe::ISystem const* system);
     // The system view: the extents, the item per shown [Object] (lane rings
@@ -480,8 +478,9 @@ private:
     NavMapItem* m_PlayerItem;               // ctor 0; AddPlayerMarker's player marker
     // The waypoint and best-path marker items of RefreshWaypointItems, one slot per waypoint;
     // ctor / dtor / the view rebuilds zero them (the items themselves live in m_Items).
-    NavMapItem* m_WaypointItems[0x63];
-    NavMapItem* m_BestPathItems[0x63];
+    static constexpr int WAYPOINT_SLOTS = 99;
+    NavMapItem* m_WaypointItems[WAYPOINT_SLOTS];
+    NavMapItem* m_BestPathItems[WAYPOINT_SLOTS];
     int m_ViewMode;                         // NavMapView; ctor NAV_MAP_VIEW_SYSTEM
     unsigned char m_MouseDown;              // ctor 0; MouseEvent arms a drag
     unsigned char m_Dragging;               // ctor 0; the cursor moved > 4 px since then
@@ -510,8 +509,8 @@ private:
     Vector m_MeshPosition;                  // ctor {0, 0, -0.71}: the three map meshes
     Vector m_ZoomedMeshPosition;            // ctor {0, 0, -0.55}: m_ZoomedViewMapMesh origin in zoomed view
     unsigned char m_ResourcesLoaded;        // LoadMapResources' latch
-    unsigned m_CachedObjectID;              // ctor -1; CachedBasePosition's cache key
-    Vector m_CachedObjectPosition;          // CachedBasePosition's cached position
+    unsigned m_CachedBaseID;                // ctor -1; CachedBasePosition's cache key
+    Vector m_CachedBasePosition;            // CachedBasePosition's cached position
     // The trade lane segments BuildLaneSegments chains out of m_LaneRings.
     std::vector<NavMapSegment> m_LaneSegments;
     // The system's trade lane rings, gathered by BuildSystemItems and consumed (emptied) by
@@ -614,7 +613,7 @@ private:
     CWinControl* m_LegendLabels[5];         // Hostile / Friendly / Neutral / PlayerShip /
                                             // MissionWaypoints
     CWinControl* m_MineableFilter;          // "NavMapmineableFilter"
-    CWinControl* m_AllFilter;               // "NavMapAllFilter"
+    CWinControl* m_NeutralFilter;           // "NavMapAllFilter"
     CWinControl* m_HostileFilter;           // "NavMapHostileFilter"
     CWinControl* m_FriendlyFilter;          // "NavMapFriendlyFilter"
     unsigned char m_ItemClamped;            // ctor 0; PlaceItems' scratch: the last
@@ -687,8 +686,9 @@ private:
     int m_FilterModeBeforeInfoCard;         // ctor 0; the filter mode ShowInfoCard saves
                                             // before the info card opens
     float m_SystemScale;                    // ctor / universe view 1.0f; the navMapScale
-    CWinControl* m_BaseTexts[15];           // "NavMapBaseText%d"
-    CWinControl* m_BaseSystemTexts[15];     // "NavMapBaseSystemText%d"
+    static constexpr int BASE_LIST_ROWS = 15;
+    CWinControl* m_BaseTexts[BASE_LIST_ROWS];   // "NavMapBaseText%d"
+    CWinControl* m_BaseSystemTexts[BASE_LIST_ROWS]; // "NavMapBaseSystemText%d"
     CUIScroll* m_BaseListScroll;            // "NavMapBaseListScroll"
     CWinControl* m_BaseTitleText;           // "NavMapBaseTitleText"
     CWinControl* m_SystemTitleText;         // "NavMapSystemTitleText"
@@ -817,7 +817,7 @@ Universe::IZone const* NavMapZoneAt(Universe::ISystem const* system, Vector cons
                                     unsigned char named, unsigned char info,
                                     unsigned char showAll);
 
-// With a pending g_NavMapRequestedSystem, post command 0x63. Called at the end of
+// With a pending g_NavMapRequestedSystem, post USER_NAV_MAP. Called at the end of
 // NN_MainButton's update.
 void NavMapPostPendingOpen();
 

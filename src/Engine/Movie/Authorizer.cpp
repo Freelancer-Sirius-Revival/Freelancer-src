@@ -130,9 +130,9 @@ HRESULT STDMETHODCALLTYPE CAuthorizer::QueryInterface(REFIID iid, void** out)
 {
 	const unsigned long* iidWords = (const unsigned long*)&iid;
 	const unsigned long* unknownWords = (const unsigned long*)&IID_UNKNOWN;
-	long index = 4;
+	const long GUID_WORD_COUNT = 4;
 	bool match = true;
-	for (long word = 0; word < index; word += 1)
+	for (long word = 0; word < GUID_WORD_COUNT; word += 1)
 	{
 		if (iidWords[word] != unknownWords[word])
 		{
@@ -144,7 +144,7 @@ HRESULT STDMETHODCALLTYPE CAuthorizer::QueryInterface(REFIID iid, void** out)
 	{
 		const unsigned long* authorizerWords = (const unsigned long*)&IID_WM_AUTHORIZER;
 		match = true;
-		for (long word = 0; word < index; word += 1)
+		for (long word = 0; word < GUID_WORD_COUNT; word += 1)
 		{
 			if (iidWords[word] != authorizerWords[word])
 			{
@@ -166,6 +166,7 @@ HRESULT STDMETHODCALLTYPE CAuthorizer::QueryInterface(REFIID iid, void** out)
 // Helpers local to this file.
 namespace
 {
+    // The count call passes an output pointer. The certificate call passes the index by value.
     long ForwardInnerAuthorizer(IWMAuthorizer* authorizer, int slot, void* countOrIndex, void* certOut)
     {
     	if (slot == 3)
@@ -225,7 +226,7 @@ HRESULT STDMETHODCALLTYPE CAuthorizer::GetCert(DWORD index, BYTE** certOut)
 	return 0;
 }
 
-// IWMAuthorizer::GetSharedData. Works through a MovieFieldHolder.
+// On success the caller owns the result and releases it with CoTaskMemFree.
 // Retail: 0x06ac2549
 HRESULT STDMETHODCALLTYPE CAuthorizer::GetSharedData(DWORD certIndex, const BYTE* sharedData, BYTE* cert, BYTE** outShared)
 {

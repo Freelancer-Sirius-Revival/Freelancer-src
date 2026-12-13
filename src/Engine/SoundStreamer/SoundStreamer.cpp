@@ -24,7 +24,7 @@
 // Helpers local to this file.
 namespace
 {
-    CSoundStreamer* g_Streamer = nullptr;
+    CSoundStreamer* s_Streamer = nullptr;
     HACMDRIVERID s_FraunhoferDriverID = nullptr;
 
     // FDUMP sites of the streamer object report SoundStreamer.cpp.
@@ -161,7 +161,7 @@ unsigned long DACOM_API CStreamerInner::Release()
     if (remaining != 0)
         return remaining;
 
-    // The destructor's ShutdownDevice clears g_Streamer; this does not.
+    // The destructor's ShutdownDevice clears s_Streamer; this does not.
     m_RefCount = 1;
     CSoundStreamer* owner = m_Self;
     delete owner;
@@ -185,14 +185,14 @@ Genresult DACOM_API CSoundStreamerFactory::CreateInstance(ComponentDesc* desc, v
 
     object->BindOuter(streamDesc);
     // A second streamer is refused with GR_GENERIC.
-    if (g_Streamer != nullptr)
+    if (s_Streamer != nullptr)
     {
         if (streamDesc->InnerOut != nullptr)
             *streamDesc->InnerOut = nullptr;
         delete object;
         return GR_GENERIC;
     }
-    g_Streamer = object;
+    s_Streamer = object;
     object->Initialize();
     *instance = static_cast<IStreamer2*>(object);
     return GR_OK;
@@ -201,7 +201,7 @@ Genresult DACOM_API CSoundStreamerFactory::CreateInstance(ComponentDesc* desc, v
 CSoundStreamer::CSoundStreamer()
     : m_DirectSound(nullptr), m_Window(nullptr), m_Extra(0), m_Gain(1.0f), m_CoInitialized(0),
       m_ActiveCookie(0), m_ActiveBegin(nullptr), m_ActiveEnd(nullptr), m_ActiveCap(nullptr), m_PendingCookie(0),
-      m_PendingBegin(nullptr), m_PendingEnd(nullptr), m_PendingCap(nullptr), Reserved58(0), Reserved5C(0),
+      m_PendingBegin(nullptr), m_PendingEnd(nullptr), m_PendingCap(nullptr), m_Reserved58(0), m_Reserved5C(0),
       m_WorkerThread(nullptr), m_ThreadFlags(0), m_WakeEvent(nullptr), m_Controlling(nullptr)
 {
     InitializeCriticalSection(&m_Lock);
@@ -213,7 +213,7 @@ CSoundStreamer::CSoundStreamer()
 // Retail: 0x06ef2b50
 CSoundStreamer::~CSoundStreamer()
 {
-    // The CloseHandle is unconditional; g_Streamer is left to ShutdownDevice.
+    // The CloseHandle is unconditional; s_Streamer is left to ShutdownDevice.
     ShutdownDevice();
     CloseHandle(m_WakeEvent);
     free(m_PendingBegin);
@@ -261,6 +261,7 @@ unsigned long DACOM_API CSoundStreamer::Release()
     return m_Controlling->Release();
 }
 
+// A missing MP3 codec is reported but does not prevent PCM playback.
 Genresult DACOM_API CSoundStreamer::Initialize()
 {
     m_DirectSound = nullptr;
@@ -307,6 +308,7 @@ bool CSoundStreamer::OpenOwnDirectSound()
     return true;
 }
 
+// Retain the supplied device or open one, then wait for the worker to start or exit.
 int DACOM_API CSoundStreamer::InitializeDevice(StreamerInitDesc* desc)
 {
     if (desc == nullptr || desc->Size != sizeof(StreamerInitDesc))
@@ -369,9 +371,9 @@ int DACOM_API CSoundStreamer::InitializeDevice(StreamerInitDesc* desc)
 // worker has yet to exit.
 void CSoundStreamer::ShutdownDevice()
 {
-    if (g_Streamer == nullptr)
+    if (s_Streamer == nullptr)
         return;
-    g_Streamer = nullptr;
+    s_Streamer = nullptr;
 
     EnterCriticalSection(&m_Lock);
     StreamingSound** scan = m_ActiveBegin;
@@ -429,6 +431,7 @@ void CSoundStreamer::ShutdownDevice()
     m_CoInitialized = 0;
 }
 
+// Keep only streams that need priming, playback or draining on the worker's active list.
 // Retail: 0x06ef3790
 void CSoundStreamer::MovePendingActive()
 {
@@ -464,6 +467,8 @@ void CSoundStreamer::MovePendingActive()
     LeaveCriticalSection(&m_Lock);
 }
 
+// Every 40 ms, refill streams with less than 120 ms buffered. Give one extra fill to the
+// least buffered of the remaining playing or priming streams below 60 seconds.
 unsigned long CSoundStreamer::PumpStreams()
 {
     m_ThreadFlags |= STREAMER_THREAD_STARTED;
@@ -472,7 +477,7 @@ unsigned long CSoundStreamer::PumpStreams()
         if (m_ActiveBegin != nullptr && m_ActiveBegin != m_ActiveEnd)
         {
             // x87 (/arch:IA32): the double locals are exact widenings, the float locals (rate,
-            // threshold, best) are rounded to float where the original rounds, and each
+            // threshold, bestBuffered) are rounded to float where the original rounds, and each
             // multiply / divide rounds once.
             EnterCriticalSection(&m_Lock);
             StreamingSound* emptiest = nullptr;
@@ -533,12 +538,13 @@ unsigned long CSoundStreamer::PumpStreams()
             LeaveCriticalSection(&m_Lock);
         }
         MovePendingActive();
-        Sleep(0x28);
+        Sleep(40);
     }
     m_ThreadFlags |= STREAMER_THREAD_EXITED;
     return 1;
 }
 
+// Queue the stream for the worker. Flag 1 requests playback and flag 2 enables looping.
 // Retail: 0x06ef3060
 void* DACOM_API CSoundStreamer::CreateStream(const char* path, IDAComponent* fileSystem,
                                              unsigned long flags)
@@ -546,7 +552,7 @@ void* DACOM_API CSoundStreamer::CreateStream(const char* path, IDAComponent* fil
     if (m_WorkerThread == nullptr)
         return nullptr;
 
-    // OwnedFs is released on every exit after this point. Name is what the handle gets and what
+    // ownedFs is released on every exit after this point. name is what the handle gets and what
     // the error message prints.
     IDAComponent* ownedFs = nullptr;
     const char* name = nullptr;
@@ -654,6 +660,7 @@ Genresult DACOM_API CSoundStreamer::StopStream(void* handle)
     return 1;
 }
 
+// Try to prime the buffer once here before the worker takes over.
 Genresult DACOM_API CSoundStreamer::StartStream(void* handle)
 {
     StreamingSound* stream = static_cast<StreamingSound*>(handle);
@@ -710,12 +717,12 @@ unsigned long DACOM_API CSoundStreamer::QueryStatus(void* handle)
 
 unsigned long DACOM_API CSoundStreamer::GetReserved58()
 {
-    return Reserved58;
+    return m_Reserved58;
 }
 
 unsigned long DACOM_API CSoundStreamer::GetReserved5C()
 {
-    return Reserved5C;
+    return m_Reserved5C;
 }
 
 Genresult DACOM_API CSoundStreamer::SetPan(void* handle, long pan)
@@ -751,10 +758,10 @@ BOOL WINAPI DllMain(HINSTANCE /*Instance*/, DWORD reason, LPVOID /*Reserved*/)
     }
     else if (reason == DLL_PROCESS_DETACH)
     {
-        if (g_Streamer != nullptr)
+        if (s_Streamer != nullptr)
         {
-            g_Streamer->ShutdownDevice();
-            g_Streamer = nullptr;
+            s_Streamer->ShutdownDevice();
+            s_Streamer = nullptr;
         }
     }
     return TRUE;

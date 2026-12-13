@@ -24,7 +24,7 @@ struct CContentSpaceObjParams
 {
     CContentPlayerStateBase* ReputationHandle = nullptr;
     CContentBase* Base = nullptr;
-    // The ctor zeroes Length and Name[0] only.
+    // The ctor zeroes Length and Data[0] only.
     FixedString<0x30> Nickname;
     CSystemInfo* System = nullptr;
     // -1 = default hit points. Written by the mission ship spawn from the slot's hit_points,
@@ -103,7 +103,7 @@ public:
     void GetOrientation(Matrix* out) const;
     void GetMotion(Vector& outLinear, Vector& outAngular) const;
     void DestroySpaceObj();
-    // Always returns true.
+    // Reuse a matching victim slot or clear a slot for the caller to fill. Always true.
     bool FindOrAllocAttacker(unsigned int victimID, SpaceObjAttacker** out);
 
     unsigned int SpaceObjID;                              // 0 from the ctor

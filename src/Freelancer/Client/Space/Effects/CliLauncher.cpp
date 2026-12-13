@@ -684,6 +684,7 @@ void CCliLauncherFX::Notify(Event code, void* param)
     CClientEquip::Notify(code, param);
 }
 
+// In multiplayer, repeat sparks on a disabled launcher as each effect finishes.
 // Retail: 0x0052cd40
 bool CCliLauncherFX::Update(float dt)
 {
@@ -732,6 +733,7 @@ void CCliMineDropperFX::Notify(Event code, void* param)
     CClientEquip::Notify(code, param);
 }
 
+// An incoming missile triggers the local owner's countermeasure dropper automatically.
 // Retail: 0x0052d700
 void CCliCmDropperFX::Notify(Event code, void* param)
 {
@@ -812,6 +814,7 @@ void CCliGunFX::Notify(Event code, void* param)
     CClientEquip::Notify(code, param);
 }
 
+// Start or stop the turret sound with joint motion before updating launcher effects.
 // Retail: 0x0052dbf0
 bool CCliGunFX::Update(float dt)
 {

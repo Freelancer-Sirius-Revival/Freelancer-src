@@ -1,4 +1,4 @@
-// CUITextMsgButton: creation, caption layout, mouse handling and drawing of the PAGE_*.txt text
+// CUITextMsgButton: creation, caption layout, mouse handling and drawing of the PAGE_*.page text
 // button. Declared in UITextMsgButton.h.
 //
 // Retail: freelancer.exe, class UITextMsgButton.
@@ -105,6 +105,7 @@ void CUITextMsgButton::SetOrientation(Matrix const* newOrientation)
     DALib::g_Engine->UpdateInstance(m_MeshHolder.EngineInstance, 0, nullptr);
 }
 
+// Reference both text lists so the button can restyle the caption without copying its body.
 // Retail: 0x0059a110
 void CUITextMsgButton::ApplyCaptionLayout()
 {
@@ -126,6 +127,7 @@ void CUITextMsgButton::ApplyCaptionLayout()
     AppendNode(textRef);
 }
 
+// A caption resource overrides the literal page text. The style selects the optional mesh.
 // Retail: 0x00599f60
 bool CUITextMsgButton::Create(CWin3D* newParent, void* data)
 {
@@ -142,17 +144,17 @@ bool CUITextMsgButton::Create(CWin3D* newParent, void* data)
         m_LocalHeight = payload->Bottom;
         m_NormHeight = payload->Bottom;
 
-        if (payload->ExtraID != 0)
+        if (payload->CaptionID != 0)
         {
             // Appends, with no trailing-paragraph trim here.
-            LoadIDsIntoRdl((unsigned)payload->ExtraID, m_TextBodyList);
+            LoadIDsIntoRdl((unsigned)payload->CaptionID, m_TextBodyList);
         }
         else
         {
             CTextNode text(payload->CaptionUTF16, -1);
             RdlAppendNode(m_TextBodyList, text.Clone());
         }
-        m_MessageArg = payload->ExtraInt;
+        m_MessageArg = payload->Command;
     }
 
     SetAlignMode(RICH_ALIGN_MIDDLE);
@@ -173,6 +175,7 @@ bool CUITextMsgButton::Create(CWin3D* newParent, void* data)
     return result;
 }
 
+// Rebuild the caption when the hover pulse or interaction state changes its colour.
 // Retail: 0x0059a260
 void CUITextMsgButton::Draw()
 {

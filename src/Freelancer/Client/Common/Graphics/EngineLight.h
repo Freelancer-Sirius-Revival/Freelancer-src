@@ -131,7 +131,7 @@ public:
     void SetColorBytes(unsigned char const rgb[3]);
 
     // "SetConeAngleDegrees": Falloff=1, Phi=degrees in radians, Theta=Phi/2. Does not push
-    // the update, as in the original (unlike every other setter).
+    // the update, as in the original.
     void SetConeAngle(float degreesFullAngle);
 
     // "atten_curve": an ambient light (LIGHT_AMBIENT) takes the graph as m_AmbientCurve,
@@ -261,6 +261,6 @@ void EngineLightGetAmbientRGBBytes(unsigned char* outRGB);
 void EngineLightApplyList(CEngineLight* const* lights, unsigned count, ICamera* camera,
                           float const* pos3);
 
-// Pack RGB bytes to a D3DCOLOR-like dword and SetRenderState(D3DRS_AMBIENT, packed).
+// Apply the ambient tint and set D3DRS_AMBIENT to the resulting 0xFFRRGGBB colour.
 // Memory order: R at [0], G at [1], B at [2].
 void EngineLightSetAmbientRGBBytes(unsigned char const rgb[3]);

@@ -85,10 +85,10 @@ public:
 
     // Picks one of candidateCount AITarget pointers against the personality's job attack
     // order and the enemy-count clamp, preferring stickyTarget's record on a random pick;
-    // writes the matching attack-order record's WeaponFlags to *outPriority (0xF when none).
+    // writes the matching attack-order record's WeaponFlags to *outWeaponFlags (0xF when none).
     // Null when nothing matches.
     AITarget* SelectAttackCandidate(AITarget** candidates, int candidateCount,
-                                     IObjRW const* stickyTarget, int* outPriority);
+                                     IObjRW const* stickyTarget, int* outWeaponFlags);
 
     // The share of nearby combat power that is hostile: own toughness plus every
     // friendly-enough scanned object's, against every hostile-enough one's; returns
@@ -128,7 +128,7 @@ public:
 public:
     int GetAttackState() const { return m_AttackState; }
     float GetAggressionRatio() const { return m_AggressionRatio; }
-    int GetSelectionPriority() const { return m_SelectionPriority; }
+    int GetAttackWeaponFlags() const { return m_AttackWeaponFlags; }
 
 private:
     // What the candidate scan of UpdateAttackTargetOverride filters against.
@@ -157,7 +157,7 @@ private:
     // The filter chain a non-forced candidate must pass.
     bool IsAttackCandidate(AITarget* candidate, CandidateScan const& scan, bool skipContainmentTest);
     // Engages the selected target and hands it on to the formation.
-    void EngageTarget(IObjInspect* selectedIface, int selectionPriority, bool followLeader,
+    void EngageTarget(IObjInspect* selectedIface, int weaponFlags, bool followLeader,
                       IObjRW* leaderTarget);
     // Points the owner at the leader's target unless it already holds it.
     void FollowLeaderTarget(IObjRW* leaderTarget);
@@ -174,7 +174,7 @@ private:
     Vector m_AnchorPosition;                 // SetAttackState caches the own position here on ATTACK_STATE_ENGAGED
     bool m_Committed;                       // set when the engaged owner drifts from the anchor
     float m_CommitTimer;                     // UpdateCommitTimer accumulates it
-    int m_SelectionPriority;                 // UpdateAttackTargetOverride stores the chosen tier's priority
+    int m_AttackWeaponFlags;                 // Weapon mask from the selected attack preference.
     int m_NumHostileCandidates;                    // per-tick candidate counters of UpdateAttackTargetOverride
     int m_NumMaxHostileCandidates;
     int m_NumSelected;

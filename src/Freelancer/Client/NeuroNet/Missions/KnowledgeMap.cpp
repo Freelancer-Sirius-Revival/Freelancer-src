@@ -33,7 +33,7 @@ namespace
         return &it->second;
     }
 
-    // One {Id, Flags} line of MarkKnown's walk; both writes notify the server.
+    // One {ID, Flags} line of MarkKnown's walk; both writes notify the server.
     void KnowledgeMarkLine(unsigned id, unsigned char flags)
     {
         unsigned char known = 0;
@@ -50,6 +50,7 @@ namespace
     }
 } // namespace
 
+// Store the first mapping under its key and prepend subsequent mappings to its list.
 // Retail: 0x00459470
 void KnowledgeMap::Load()
 {
@@ -85,7 +86,7 @@ void KnowledgeMap::Load()
                 name.Data[0] = '\0';
                 if (nickname != nullptr)
                 {
-                    name.Length = CopyBoundedString(name.Data, 0x10, nickname);
+                    name.Length = CopyBoundedString(name.Data, sizeof(name.Data), nickname);
                 }
                 id = Reputation::GetID(name);
             }
@@ -109,6 +110,7 @@ void KnowledgeMap::Load()
     } while (reader.ReadHeader());
 }
 
+// Reveal the original mapping, then the remaining lines in reverse file order.
 // Retail: 0x00459210
 void KnowledgeMap::MarkKnown(unsigned key)
 {
@@ -125,6 +127,7 @@ void KnowledgeMap::MarkKnown(unsigned key)
     }
 }
 
+// Stop at the first matching key. Looking up a string token also reveals its objects.
 // Retail: 0x004592b0
 bool KnowledgeMap::Resolve(FmtStr const* text, unsigned* outID, unsigned char* outFlags)
 {
@@ -202,6 +205,7 @@ void KnowledgeMapReveal(unsigned key)
     }
 }
 
+// Reveal every mapped token, including zones and tokens inside nested text.
 // Retail: 0x00459950
 void KnowledgeMapRevealFmtStr(FmtStr const* text)
 {

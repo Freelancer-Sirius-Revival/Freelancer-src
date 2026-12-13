@@ -30,12 +30,13 @@ namespace
 char const LOOT_CPP_PATH[] = "E:\\FL\\Scratch\\Source\\Server\\Space\\Loot.cpp";
 } // namespace
 
+// Opens the loot and registers for callbacks before creating the engine instance.
 // Retail: 0x06cf2440
 bool CSrvLoot::Create(Archetype::CRootArchetype* arch)
 {
     m_Object = CObject::Alloc(CObject::CLASS_LOOT);
 
-    // The CLoot narrowing is applied only to the open() call, with no null test.
+    // The CLoot narrowing is applied only to the Open call, with no null test.
     CObject* narrowed = m_Object;
     if (narrowed == nullptr || !IsObjectClass(narrowed, CObject::CLASS_LOOT))
     {
@@ -77,6 +78,8 @@ bool CSrvLoot::Find(unsigned int const& id)
     return false;
 }
 
+// Applies decay first, then periodically checks whether any player is close enough
+// to reset the timeout.
 // Retail: 0x06cf24c0
 bool CSrvLoot::Update(float dt)
 {
@@ -138,6 +141,7 @@ bool CSrvLoot::Update(float dt)
     return !IsDestroyed();
 }
 
+// Notifies controllers before marking the crate destroyed. A fuse kill can spill cargo.
 // Retail: 0x06cf2660
 bool CSrvLoot::Destroy(int kind, unsigned int objID)
 {
@@ -165,6 +169,7 @@ bool CSrvLoot::Destroy(int kind, unsigned int objID)
     return true;
 }
 
+// Root entries damage the crate. Other entries affect one unit of its contents at a time.
 // Retail: 0x06cf2750
 void CSrvLoot::ApplyDamageList(DamageList& damage)
 {
@@ -217,6 +222,8 @@ void CSrvLoot::ApplyDamageList(DamageList& damage)
     SetInDamageCallback(false);
 }
 
+// Consumes at most one unit per update and carries excess decay into the next tick.
+// Returns false when decay destroys the last unit.
 // Retail: 0x06cf2910
 bool CSrvLoot::UpdateDecay(float dt)
 {

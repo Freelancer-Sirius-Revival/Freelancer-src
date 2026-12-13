@@ -75,7 +75,7 @@ public:
 // Variables local to this file.
 namespace
 {
-    // The Lua helpers of ReadLine: tab-separated, 0-based i, string and number values only.
+    // The helpers count only strings and numbers, starting at zero. Keep the tabs in the scripts.
     char s_GetProfileLine[] =
         "function __get_profile_line (i)\tlocal n, v = nextvar(nil)\twhile n do\t\tlocal t = type(v);\t\t"
         "if (t == \"string\" or t == \"number\") then\t\t\tif i == 0 then\t\t\t\treturn n, v;\t\t\telse\t\t\t\t"
@@ -144,12 +144,13 @@ enum LuaValueTag : unsigned int
 // Helpers local to this file.
 namespace
 {
-    void PushInvokeArg(FLuaTaggedValue* rec)
+    // Integer tags select a signed or unsigned payload. Unknown tags pass numeric zero.
+    void PushInvokeArg(FLuaTaggedValue* argument)
     {
-        unsigned int tag = rec->Tag;
+        unsigned int tag = argument->Tag;
         if (tag == LUA_STRING_VALUE)
         {
-            lua_pushstring(rec->Payload.String);
+            lua_pushstring(argument->Payload.String);
             return;
         }
 
@@ -157,16 +158,16 @@ namespace
         if (((tag & 0x4000) == 0) && ((tag & 0x1000) != 0))
         {
             if ((tag & 0xfff) == 4)
-                number = (double)rec->Payload.LongLong;
+                number = (double)argument->Payload.LongLong;
             else if ((char)(tag >> 8) < 0)
-                number = (double)rec->Payload.IntValue;
+                number = (double)argument->Payload.IntValue;
             else
-                number = (double)rec->Payload.UInt;
+                number = (double)argument->Payload.UInt;
         }
         else if (tag == LUA_FLOAT_VALUE)
-            number = (double)rec->Payload.FloatValue;
+            number = (double)argument->Payload.FloatValue;
         else if (tag == LUA_DOUBLE_VALUE)
-            number = rec->Payload.Number;
+            number = argument->Payload.Number;
         lua_pushnumber(number);
     }
 
@@ -206,6 +207,7 @@ namespace
     }
 } // namespace
 
+// Resolve the interface locally. The returned interface takes its reference through m_Controlling.
 Genresult CFLuaObject::NonDelegatingQueryInterface(const char* iid, void** out)
 {
     IDAComponent* facet = nullptr;
@@ -251,6 +253,7 @@ CFLuaObject::~CFLuaObject()
     CloseLuaVm();
 }
 
+// Clear the current state so lua_open creates a private VM for this instance.
 void CFLuaObject::OpenLuaVm()
 {
     lua_State* previous = lua_setstate(nullptr);
@@ -289,8 +292,7 @@ void CFLuaObject::CloseLuaVm()
     m_ExtraLuaRef = -1;
 }
 
-// m_Controlling is desc->Outer, or m_Inner when that is null; otherwise *desc->InnerOut gets
-// m_Inner, with no null test.
+// In an aggregate the outer object controls public references. InnerOut must be valid then.
 // Retail: 0x06801950
 void CFLuaObject::BindOuter(AggregatedComponentDesc* desc)
 {
@@ -320,6 +322,8 @@ unsigned long DACOM_API CFLuaObject::Release()
     return m_Controlling->Release();
 }
 
+// A failed lookup leaves this VM current. Once the call starts, its status is ignored.
+// Lua accepts numbers as strings, so numeric results also take the string path.
 // Retail: 0x06801690
 Genresult DACOM_API CFLuaObject::InvokeGlobal(const char* name, FLuaTaggedValue* outValue,
                                            int argc, FLuaTaggedValue* const* argv)
@@ -333,8 +337,8 @@ Genresult DACOM_API CFLuaObject::InvokeGlobal(const char* name, FLuaTaggedValue*
     int argIndex = 0;
     while (argIndex < argc)
     {
-        FLuaTaggedValue* rec = argv[argIndex];
-        PushInvokeArg(rec);
+        FLuaTaggedValue* argument = argv[argIndex];
+        PushInvokeArg(argument);
         ++argIndex;
     }
 
@@ -365,6 +369,7 @@ Genresult DACOM_API CFLuaObject::InvokeGlobal(const char* name, FLuaTaggedValue*
     return GR_OK;
 }
 
+// With zero flags, run the file in this instance and return GR_OK even if Lua reports an error.
 Genresult DACOM_API CFLuaObject::LoadFile(const char* path, unsigned int flags)
 {
     if (flags != 0)
@@ -376,6 +381,7 @@ Genresult DACOM_API CFLuaObject::LoadFile(const char* path, unsigned int flags)
     return GR_OK;
 }
 
+// Each global table is a section. A callback can stop the walk by returning zero.
 // Retail: 0x068011b0
 int DACOM_API CFLuaObject::EnumerateSections(SectionEnumCallback callback, void* context)
 {
@@ -410,7 +416,8 @@ int DACOM_API CFLuaObject::EnumerateSections(SectionEnumCallback callback, void*
     return 1;
 }
 
-// Only flags is tested; name is dereferenced unconditionally.
+// "$" selects globals. Other names must resolve to tables and get unlocked Lua references.
+// A valid flags value requires a non-null name.
 // Retail: 0x06801250
 void* DACOM_API CFLuaObject::OpenSection(const char* name, unsigned int flags)
 {
@@ -451,6 +458,7 @@ void* DACOM_API CFLuaObject::OpenSection(const char* name, unsigned int flags)
     return handle;
 }
 
+// Only release handles found in this instance's list.
 int DACOM_API CFLuaObject::CloseSection(void* handle)
 {
     SectionHandle* target = static_cast<SectionHandle*>(handle);
@@ -583,6 +591,7 @@ Genresult DACOM_API CFLuaObject::Initialize()
 
 CFLuaFactory::CFLuaFactory() : CDacomComponentFactory(COMPONENT_NAME) {}
 
+// Return ILua directly. The inner interface also exposes the profile parser.
 Genresult DACOM_API CFLuaFactory::CreateInstance(ComponentDesc* desc, void** instance)
 {
     if (desc->Size != AGG_DESC_SIZE || !ExactMatch(desc->InterfaceName, Name))

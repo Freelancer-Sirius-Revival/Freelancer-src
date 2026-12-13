@@ -8,6 +8,7 @@
 
 #include "Math/Math3D.h"
 #include "Common/MetaList.h"
+#include "Common/Costume.h"
 #include "Exports.h"
 
 // ===========================================================================
@@ -50,7 +51,7 @@ struct CargoDesc {
 };
 
 // ShipInfo: pub::SpaceObj::Create's argument. Create copies the members into its
-// CShipCreateInfo request (CreateInfo.h), which is copied again and fills
+// CShipCreateRequest (CreateInfo.h), which is copied again and fills
 // CShip::CreateParms. Members Create never reads are placeholders.
 struct ShipInfo {
     // Server_ControllerExists (Dlls.cpp) reads it as the controller's id; the same value
@@ -70,12 +71,12 @@ struct ShipInfo {
     // The cargo loader walks this list's nodes; Server.dll exports the members of
     // COwnerList<CargoDesc>.
     COwnerList<CargoDesc> Cargo;
-    // A pub::Costume, copied member by member and then a counted loop:
+    // Copy the four costume parts followed by CostumeAccessoryCount accessories.
     unsigned int CostumeHead;
     unsigned int CostumeBody;
     unsigned int CostumeLeftHand;
     unsigned int CostumeRightHand;
-    unsigned int CostumeAccessory[8];// CostumeAccessoryCount entries are copied
+    unsigned int CostumeAccessory[COSTUME_ACCESSORY_CAPACITY];
     int CostumeAccessoryCount;
     int VibeGroupID;
     unsigned int VoiceID;
@@ -108,7 +109,7 @@ struct SolarInfo {
     unsigned int CostumeBody;
     unsigned int CostumeLeftHand;
     unsigned int CostumeRightHand;
-    unsigned int CostumeAccessory[8];// CostumeAccessoryCount entries are copied
+    unsigned int CostumeAccessory[COSTUME_ACCESSORY_CAPACITY];
     int CostumeAccessoryCount;
     int VibeGroupID;
     unsigned int VoiceID;
@@ -196,10 +197,12 @@ enum PosSelectionType {
     POS_SEL_3D_VOLUME = 3,
 };
 
+// Try random offsets around the base transform, doubling the radius after ten collisions.
 SERVER_API int __cdecl GetEmptyPos(const unsigned int& systemIDRef, const Transform& baseTransform,
                                    const float& startRadius, const float& clearance,
                                    const PosSelectionType& selectionType, Vector& outPos);
 
+// If the local scan finds nothing, check planetary atmospheres as well.
 SERVER_API int __cdecl IsPosEmpty(const unsigned int& systemIDRef, const Vector& pos,
                                   const float& radius, bool& outEmpty);
 
@@ -211,6 +214,7 @@ SERVER_API int __cdecl CreateLoot(unsigned int& outID, LootInfo const& info);
 
 SERVER_API int __cdecl GetHealth(const unsigned int& objIDRef, float& outCurrent, float& outMax);
 
+// An object in transit is destroyed even though the call returns PUB_RESULT_NOT_FOUND.
 SERVER_API int __cdecl Destroy(unsigned int objID, DestroyType type);
 
 } // namespace SpaceObj

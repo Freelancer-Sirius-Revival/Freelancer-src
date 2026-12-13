@@ -107,36 +107,36 @@ namespace Archetype
             return result.second;
         }
 
-        // The texture library load into entry->TextureID, with a texture-group override while
+        // The texture library load into entry->TextureID, with a temporary texture size limit while
         // the PERF_SLOT_HIGH_DETAIL_TEXTURES option is below 1.0. None of
         // DALib::g_TextureLib, filesys or entry is tested.
         // Retail: 0x0041ad30
-        bool LoadMaterialTextures(IFileSystem* filesys, CliMaterialEntry* entry, unsigned arg)
+        bool LoadMaterialTextures(IFileSystem* filesys, CliMaterialEntry* entry, unsigned textureSizeLimit)
         {
-            unsigned long savedGroup = 0;
-            bool restoreGroup = false;
-            int groupOverride = (int)arg;
+            unsigned long savedSizeLimit = 0;
+            bool restoreSizeLimit = false;
+            int sizeLimit = (int)textureSizeLimit;
 
             // Unordered takes the plain load.
             if (GetPerfOptionSlot(PERF_SLOT_HIGH_DETAIL_TEXTURES) < 1.0f)
             {
-                // A zero group arg refuses the load outright.
-                if (groupOverride == 0)
+                // An explicit zero skips the texture load at low detail.
+                if (sizeLimit == 0)
                     return false;
 
-                restoreGroup = true;
-                // A negative arg (the -1 every caller passes) becomes the low-detail size.
-                if (groupOverride < 0)
-                    groupOverride = s_LowDetailTextureSize;
+                restoreSizeLimit = true;
+                // A negative limit selects the configured size. Zero here permits full size.
+                if (sizeLimit < 0)
+                    sizeLimit = s_LowDetailTextureSize;
 
-                DALib::g_TextureLib->GetGenericSlot(TEXTURE_SLOT_LOD_SIZE_LIMIT, &savedGroup);
-                DALib::g_TextureLib->SetGenericSlot(TEXTURE_SLOT_LOD_SIZE_LIMIT, (unsigned long)groupOverride);
+                DALib::g_TextureLib->GetGenericSlot(TEXTURE_SLOT_LOD_SIZE_LIMIT, &savedSizeLimit);
+                DALib::g_TextureLib->SetGenericSlot(TEXTURE_SLOT_LOD_SIZE_LIMIT, (unsigned long)sizeLimit);
             }
 
             Genresult const result = DALib::g_TextureLib->LoadTextureGroup(filesys, &entry->TextureID);
 
-            if (restoreGroup)
-                DALib::g_TextureLib->SetGenericSlot(TEXTURE_SLOT_LOD_SIZE_LIMIT, savedGroup);
+            if (restoreSizeLimit)
+                DALib::g_TextureLib->SetGenericSlot(TEXTURE_SLOT_LOD_SIZE_LIMIT, savedSizeLimit);
 
             // The texture id is not looked at.
             return result >= 0;
@@ -173,7 +173,7 @@ namespace Archetype
     // Callers: this file's companion material walk, and the mesh holder load
     // (MeshHolder.cpp).
     // Retail: 0x0041aa50
-    CliMaterialEntry* ResolveMaterialEntry(char const* path, bool forceApply, unsigned arg)
+    CliMaterialEntry* ResolveMaterialEntry(char const* path, bool forceApply, unsigned textureSizeLimit)
     {
         if (path == nullptr || path[0] == '\0')
             return nullptr;
@@ -202,7 +202,7 @@ namespace Archetype
             {
                 IFileSystem* const filesys = fsOut;
 
-                bool const texOk = LoadMaterialTextures(filesys, entry, arg);
+                bool const texOk = LoadMaterialTextures(filesys, entry, textureSizeLimit);
 
                 // The material load's RESULT is what the failure test reads.
                 Genresult materialResult = -1;
@@ -246,9 +246,10 @@ namespace Archetype
         return entry;
     }
 
+    // Borrow the caller's file system and load only on a cache miss.
     // Retail: 0x0041ade0
     CliMaterialEntry* ResolveMaterialEntryFromFs(IFileSystem* filesys, char const* path,
-                                                  bool forceApply, unsigned arg)
+                                                  bool forceApply, unsigned textureSizeLimit)
     {
         // The same steps as ResolveMaterialEntry from the caller's file system. Only a new
         // entry is loaded.
@@ -257,7 +258,7 @@ namespace Archetype
 
         if (inserted)
         {
-            bool texOk = LoadMaterialTextures(filesys, entry, arg);
+            bool texOk = LoadMaterialTextures(filesys, entry, textureSizeLimit);
 
             Genresult materialResult = -1;
             if (DALib::g_MaterialLib != nullptr)
@@ -288,6 +289,7 @@ namespace Archetype
         return entry;
     }
 
+    // Keep the path order. A failed load still occupies an output slot.
     // Retail: 0x0041af40
     int ResolveMaterialEntryList(CliVc6Vector<CliMaterialPathPair> const* paths,
                                  CliMaterialEntry** out, int maximum)
@@ -308,7 +310,7 @@ namespace Archetype
         {
             if (count >= maximum)
                 break;
-            out[count] = ResolveMaterialEntry(pair->Path, true, pair->LibraryID);
+            out[count] = ResolveMaterialEntry(pair->Path, true, pair->TextureSizeLimit);
             ++count;
         }
         return count;
@@ -331,6 +333,7 @@ namespace Archetype
         return 0;
     }
 
+    // Clear the caller's slot even when other references keep the entry alive.
     // Retail: 0x0041b030
     int ReleaseMaterialEntrySlot(CliMaterialEntry** slot)
     {
@@ -459,6 +462,7 @@ namespace
 
     CRoomBatcherSink s_RoomBatcherSink;
 
+    // Disable fog and restore the tagged object's lighting before the batcher draws it.
     // Retail: 0x0041a640
     void DACOM_API CRoomBatcherSink::BeginRecord(void* /*Material*/, void* object, void* room)
     {

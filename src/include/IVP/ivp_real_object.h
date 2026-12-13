@@ -29,7 +29,7 @@ class IVP_Template_Phantom;
 #pragma pack(push, 4)
 
 // ============================================================================
-// IVP_Priority_Pool -- a fixed-slot priority pool of (payload, float key) entries,
+// IVP_Priority_Pool -- a growable, slot-indexed priority pool of (payload, float key) entries,
 // used from many call sites with caller-defined payloads.
 //
 // Two instances: embedded in IVP_Hull_Manager at +0x20, and the standalone
@@ -43,7 +43,7 @@ class IVP_Priority_Pool
 public:
     // One pool entry. Two intrusive doubly-linked lists run through every entry:
     //   * the ascending-key list at +0x4 (next) / +0x6 (prev), headed by
-    //     PoolLiveIndex (+0x0e). Insert links a new head through this pair and
+    //     PoolLiveIndex (+0x0e). Insert links entries in key order and
     //     Remove unlinks through it.
     //   * an express ("skip") list at +0x0 (next) / +0x2 (prev), headed by
     //     PoolSortedHead (+0x0c), used only to shortcut the ascending walk.
@@ -98,8 +98,7 @@ static_assert(offsetof(IVP_Priority_Pool, PoolCount) == 0x10, "IVP_Priority_Pool
 // Keeps a linearly extrapolated outer/inner hull value pair and an IVP_Priority_Pool
 // (at +0x20) of listeners keyed on that value.
 //
-// IVP_Complex_Mindist::PriorityPool (ivp_mindist.cpp) is a separate implementation
-// of the same allocator with a different entry shape; the two are not unified.
+// IVP_Complex_Mindist also registers its synapses in this pool.
 class IVP_Hull_Manager
 {
 public:
@@ -108,16 +107,12 @@ public:
     // Entry::Payload.
     typedef IVP_Priority_Pool::Entry Entry;
 
-    // +0x00..+0x17: zeroed by the constructor and not read by this class's own
-    // functions. IVP_RefreshHullKeysAndSpread (ivp_mindist.cpp) reads all six off
-    // the IVP_Real_Object and evaluates, twice per side:
-    //     dt          = (Env->current_time.hi - this->LastEditTimeHi)
-    //                 + (Env->current_time.lo - this->LastEditTimeLo)
+    // IVP_RefreshHullKeysAndSpread (ivp_mindist.cpp) extrapolates both values
+    // from the same split timestamp on each side of the pair.
+    //     dt          = ((now.time_base - LastEditTimeHi) + now.time_offset) - LastEditTimeLo
     //     outer(now)  = dt * OuterGradient + OuterValueAtLastEdit
     //     spread(now) = dt * (OuterGradient - InnerGradient)
     //                 + (OuterValueAtLastEdit - InnerValueAtLastEdit)
-    // so all six are floats: a linearly extrapolated outer/inner value pair with
-    // a shared split-precision timestamp.
     float LastEditTimeHi = 0.0f;  // +0x00: high half of the split-precision "value was last edited at" stamp.
     float LastEditTimeLo = 0.0f;  // +0x04: low half. Differenced against IVP_Environment::current_time's own pair.
     float OuterGradient  = 0.0f;  // +0x08: d(outer value)/dt since LastEditTime.
@@ -130,30 +125,29 @@ public:
     //      absolute base value, not a delta.
     //   2. IVP_Calc_Next_PSI_Solver::set_transformation's per-object hull edit
     //      (ivp_calc_next_psi_solver.cpp) zeroes both gradients, assigns the
-    //      running absolute total AccumulatedDeltaA + growth to
+    //      running absolute total OuterValueAtNextPsi + growth to
     //      OuterValueAtLastEdit and adds the distance moved to
     //      InnerValueAtLastEdit (the inner hull being eaten by motion). With both
     //      gradients zeroed the extrapolation degenerates to exactly these two
     //      values, which is what (1) then reads back.
     //   3. DrainAndShift below negates both, folds -Outer into every live
-    //      entry's Key and into PoolMinKey/AccumulatedDeltaA, hands both negated
+    //      entry's Key and into PoolMinKey/OuterValueAtNextPsi, hands both negated
     //      values (outer first) to each entry's payload handler and then zeroes
     //      both: a rebase of the hull-value coordinate system to zero.
     // Names are the decomp's.
     float OuterValueAtLastEdit = 0.0f; // +0x10
     float InnerValueAtLastEdit = 0.0f; // +0x14
-    // +0x18: running total of every DrainAndShift rebase's OuterValueAtLastEdit
-    // (only the outer value; there is no inner counterpart).
-    float AccumulatedDeltaA = 0.0f; // +0x18
+    // +0x18: projected outer hull value at the next PSI. The solver compares
+    // it with PoolMinKey. DrainAndShift rebases both by the same amount.
+    float OuterValueAtNextPsi = 0.0f; // +0x18
     // +0x1c: integer time of the next rebase, compared with LastEditTimeHi; when
     // behind, DrainAndShift runs and this becomes LastEditTimeHi + 10.0f,
     // truncated (hull check inlined in set_transformation, commit_all_hull_managers
     // and the golem controller).
     int32_t TimeOfNextReset = 0;    // +0x1c
 
-    // +0x20..+0x33: the embedded pool, initial capacity 8. PoolLiveIndex is the
-    // iteration cursor and PoolCount the loop guard of WalkActiveEntries /
-    // DrainAndShift; DrainAndShift shifts PoolMinKey.
+    // WalkActiveEntries keeps reading the minimum until the pool empties.
+    // DrainAndShift follows Entry::Next and leaves the entries in place.
     IVP_Priority_Pool Pool;
 
     IVP_Hull_Manager();
@@ -184,7 +178,7 @@ static_assert(offsetof(IVP_Hull_Manager, OuterGradient) == 0x08, "IVP_Hull_Manag
 static_assert(offsetof(IVP_Hull_Manager, InnerGradient) == 0x0c, "IVP_Hull_Manager+0x0c");
 static_assert(offsetof(IVP_Hull_Manager, OuterValueAtLastEdit) == 0x10, "IVP_Hull_Manager+0x10");
 static_assert(offsetof(IVP_Hull_Manager, InnerValueAtLastEdit) == 0x14, "IVP_Hull_Manager+0x14");
-static_assert(offsetof(IVP_Hull_Manager, AccumulatedDeltaA) == 0x18, "IVP_Hull_Manager+0x18");
+static_assert(offsetof(IVP_Hull_Manager, OuterValueAtNextPsi) == 0x18, "IVP_Hull_Manager+0x18");
 static_assert(offsetof(IVP_Hull_Manager, Pool) == 0x20, "IVP_Hull_Manager+0x20");
 
 // One narrow-phase cache slot: an object's pose interpolated to the current time,
@@ -198,10 +192,7 @@ struct IVP_NarrowPhaseCacheSlot
     // decremented by IVP_Real_Object::ReleaseNarrowPhaseCacheSlot.
     int32_t          RefCount;
     IVP_Real_Object* Owner;           // back-pointer to the cached object.
-    // This slot's cached/interpolated orientation, written by refresh() (either
-    // copied verbatim from Core->QWorldFCore when DTime==0, or slerped from
-    // Core->QWorldFCore/QWorldFCoreNext otherwise) and then immediately
-    // consumed by set_matrix() to build WorldTransform's rotation rows below.
+    // Interpolated core orientation composed with the object's local rotation.
     IVP_U_Quat       Quat;
     // The slot's cached world transform. Built by refresh() from Quat; read
     // through the slot transforms below by the IVP_Compact_Ledge_Solver helpers
@@ -209,11 +200,10 @@ struct IVP_NarrowPhaseCacheSlot
     // IVP_Cache_Ledge_Point::cache_object) and by the IVP_Mindist_Minimize_Solver
     // walks; minimize_BB and the ball walks read vv directly as the ball centre.
     IVP_U_Matrix     WorldTransform;
-    // A second 3-float vector. Every minimize walk dots (this side's Secondary -
-    // the other side's) with the new IVP_Ledge_Mindist::SeparatingNormal and
-    // stores the result in IVP_Ledge_Mindist::SecondaryNormalDot. The original
-    // name is not known.
-    Vector           Secondary;
+    // World position of the core before applying the object's local shift.
+    // The minimize walks project the difference between the two cores onto
+    // SeparatingNormal and store it in IVP_Ledge_Mindist::CoreSeparationAlongNormal.
+    Vector           CorePositionWs;
     char             _pad68[0x70 - 0x68]; // Purpose not known.
 
     // The slot transforms: the IVP_U_Matrix operations on WorldTransform, kept as
@@ -240,7 +230,7 @@ struct IVP_NarrowPhaseCacheSlot
 // passed down IVP_Environment's object creation. The IVP_Real_Object constructor
 // reads the names, the core flags, the material and the client data;
 // init_core_rest_state_and_damping reads the mass, inertia, damping and
-// centre-of-mass inputs. The two _unknown_ blocks are read by neither.
+// centre-of-mass inputs. Neither reads the _unknown_ blocks.
 struct IVP_RealObjectConstructionTemplate
 {
     // A "long" display-name pointer. Read unconditionally and strdup'd into
@@ -252,8 +242,8 @@ struct IVP_RealObjectConstructionTemplate
     // strncpy) into IVP_Real_Object::name[8].
     char ShortNameTag[8];
 
-    // -> IVP_Core::IVP_Core's FlagsHi; zero/nonzero also picks the initial
-    // 0x10-vs-0x8 bit of IVP_Real_Object::flags.
+    // Passed to the core constructor. Nonzero starts the object in IVP_MT_STATIC,
+    // zero in IVP_MT_NOT_SIM.
     uint32_t FlagsHi;
     uint32_t FlagsLo; // -> IVP_Core::IVP_Core's FlagsLo.
 
@@ -269,7 +259,7 @@ struct IVP_RealObjectConstructionTemplate
 
     // The SDK's auto_check_rot_inertia flag (the template constructor stores
     // 1). Zero -> RotInertia is InertiaBoxVector unscaled; nonzero -> object_type
-    // (IVP_POLYGON box, IVP_BALL sphere) selects a scaled RotInertia.
+    // selects the polygon surface inertia or the solid sphere formula.
     int32_t AutoCheckRotInertia;
 
     // A per-axis "shape factor" Vector, multiplied componentwise into RotInertia
@@ -422,6 +412,7 @@ public:
     // synapses of a mindist onto ObjectA's and ObjectB's list with the same
     // Next/Prev threading as synapse_list_head.
     IVP_Synapse_Real* invalid_synapse_list_head;
+    // Contact points linked through their per-object friction synapses.
     IVP_Synapse_Friction* mindist_list;
     IVP_U_Quat*         q_core_f_object;
     IVP_U_Point         shift_core_f_object;
@@ -467,7 +458,7 @@ class IVP_Real_Object : public IVP_Real_Object_Fast_Static
 {
 public:
     // Father is the cluster the object is created into (IVP_Polygon / IVP_Ball
-    // pass it through from IVP_Environment::create_polygon / CreateBall, the
+    // pass it through from IVP_Environment::create_polygon / create_ball, the
     // root cluster).
     IVP_Real_Object(IVP_Cluster* Father, IVP_SurfaceManager* SurfaceManager,
                     const IVP_RealObjectConstructionTemplate* Parms,
@@ -480,7 +471,8 @@ public:
     enum : uint32_t
     {
         // Bits 0-7: object_movement_state (EIVP_MovementState). Bits under
-        // MOVEMENT_MOVING_MASK are set only for IVP_MT_MOVING, SLOW and CALM.
+        // MOVEMENT_MOVING_MASK let IVP_MT_STATIC_PHANTOM (9) pass the same
+        // broad-phase test as MOVING, SLOW and CALM.
         MOVEMENT_STATE_MASK = 0xffu,
         MOVEMENT_MOVING_MASK = 0x7u,
         // Bits 8-9: collision_detection_enabled (enable_collision_detection).
@@ -532,6 +524,7 @@ public:
     IVP_Core*           original_core;
     void*               client_data;      // CObject* back-pointer in Freelancer
 
+    // Compose the core pose at Time with the object's fixed offset from the core.
     void get_m_world_f_object_at_transform(IVP_Time Time, IVP_U_Matrix* OutMatrix);
     // Convenience overload using environment's current simulation time.
     void get_m_world_f_object_AT(IVP_U_Matrix* OutMatrix);
@@ -587,8 +580,8 @@ public:
     // If the core's movement byte is exactly 8, calls ReviveFrictionCoreIfSleeping.
     void ensure_in_simulation();
 
-    // Puts the object's core to sleep now. Decomp name (the SDK name is not
-    // known). Called by PhySys's event_pre_collision.
+    // Backdates the core's last motion and asks the rebalanced unit to check
+    // for sleep. The unit sleeps only if all its cores are calm.
     void disable_simulation();
 
     // For every synapse in synapse_list_head whose two objects' cores carry
@@ -658,20 +651,11 @@ public:
     // at their end.
     void ReleaseNarrowPhaseCacheSlot(struct IVP_NarrowPhaseCacheSlot* Slot);
 
-    // ApplyLocalCsys, called unconditionally by
-    // IVP_Real_Object::init_core_rest_state_and_damping, applies a new local
-    // (object-to-core) coordinate system: recomputes
-    // q_core_f_object/shift_core_f_object (this object's fixed offset from its
-    // physical IVP_Core, e.g. a turret mounted off-center on a ship's core),
-    // rebuilds every anchor's core-space point via the just-inverted matrix,
-    // and invalidates the narrow-phase cache slot. NewLocalCsys is an
-    // IVP_U_Matrix (not Freelancer's packed Csys); see ivp_real_object.cpp.
-    // Declared below SetLocalCsysFromQuatAndPosition so the two virtuals keep
-    // the original's order.
-
     // Builds an IVP_U_Matrix from the quaternion (IVP_U_Quat::set_matrix) and
     // the translation, then calls ApplyLocalCsys.
     virtual void SetLocalCsysFromQuatAndPosition(const IVP_U_Quat* Orientation, const IVP_U_Point* Position);
+    // Invert the core pose in object space to obtain the fixed object-to-core transform.
+    // Update every anchor's core position and invalidate the narrow-phase cache slot.
     virtual void ApplyLocalCsys(const IVP_U_Matrix* NewLocalCsys);
 
     // Destructor phase 2, called only by ~IVP_Real_Object after the
@@ -741,8 +725,8 @@ public:
 void IVP_Merge_Object_Into_Core(IVP_Real_Object* Host, IVP_Real_Object* Object, float Distance);
 
 // Gives Object a fresh IVP_Core built from Template at its current world pose,
-// carrying over the old core's rotation speed and the old core's surface speed
-// at Object's position. Called from PhySys.
+// carrying over rotation and surface speed only if the old core was simulated.
+// Called from PhySys.
 void IVP_Split_Object_From_Core(IVP_Real_Object* Object, const IVP_RealObjectConstructionTemplate* Template);
 
 #pragma pack(pop)

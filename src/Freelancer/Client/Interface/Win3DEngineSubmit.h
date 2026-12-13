@@ -26,30 +26,27 @@ void SubmitWin3DTintedEngineInstance(void* archAnchor, InstanceIndex engineInsta
                                      unsigned char const colorRGBA[4],
                                      unsigned char depthTested, float scale);
 
-// Tinted submit with flags | DRAW_NO_VERTEX_COPY | 0x200, plus DRAW_NO_CHILDREN when frontCull
+// Tinted submit with flags | DRAW_NO_VERTEX_COPY | 0x200, plus DRAW_NO_CHILDREN when drawChildren
 // is 0.
 void SubmitWin3DTintedEngineInstanceWrapped(void* archAnchor, InstanceIndex engineInstance,
-                                            unsigned char frontCull,
+                                            unsigned char drawChildren,
                                             unsigned char const colorRGBA[4],
                                             unsigned char depthTested, float scale,
                                             unsigned long flags);
 
-// The material-parameter submit: nothing for INVALID_INSTANCE_INDEX (returns 1); else the
-// depth states from depthTested, material 0 given parameter 0 = colorRGBA / 255 and parameter
-// 0xa = param10, then the render with flags | DRAW_NO_CULL (| DRAW_NO_CHILDREN when frontCull
-// is 0, | DRAW_ROTATE_OFFSET | DRAW_CONJUGATE with a scaled identity when scale != 1).
-// Returns the renderer's answer. Callers: SubmitWin3DOutlinedEngineInstance and one caller
-// that is not ported.
-int SubmitWin3DMaterialEngineInstance(void* camera, InstanceIndex engineInstance, unsigned char frontCull,
+// Render with ColorizeMaterial, using its own texture when useColorizeTexture is set.
+// A zero drawChildren suppresses child instances. Returns 1 for an invalid instance,
+// otherwise the renderer's result, which the solar object uses for its LOD.
+int SubmitWin3DMaterialEngineInstance(void* camera, InstanceIndex engineInstance, unsigned char drawChildren,
                                       unsigned char const colorRGBA[4],
                                       unsigned char depthTested, float scale,
-                                      unsigned char param10, unsigned long flags);
+                                      unsigned char useColorizeTexture, unsigned long flags);
 
 // The outlined wire: the material submit in black with depthTested 0 and parameter 0xa off,
 // then the tinted submit with colorRGBA and flags | DRAW_NO_VERTEX_COPY | DRAW_NO_CULL
-// (| DRAW_NO_CHILDREN when frontCull is 0). Caller: CNNStaticControl::Draw.
+// (| DRAW_NO_CHILDREN when drawChildren is 0). Caller: CNNStaticControl::Draw.
 void SubmitWin3DOutlinedEngineInstance(void* camera, InstanceIndex engineInstance,
-                                       unsigned char frontCull, unsigned char const colorRGBA[4],
+                                       unsigned char drawChildren, unsigned char const colorRGBA[4],
                                        float scale, unsigned long flags);
 
 // Three slab tests, strict < half.

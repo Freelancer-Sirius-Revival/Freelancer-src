@@ -137,6 +137,7 @@ namespace
     }
 } // namespace
 
+// Restore the player view after launch and take control when docking starts.
 // Retail: 0x0054b230
 void CSpaceApp::UpdateSpaceDocking()
 {
@@ -395,6 +396,7 @@ void CSpaceApp::RestoreViewAfterRear()
     GetHUDStatus()->UpdateSpecialModeCaptions();
 }
 
+// Handle view changes. In single player, Cancel can skip directly to the dock target.
 // Retail: 0x0054a580
 bool CSpaceApp::OnEvent(unsigned msgID)
 {
@@ -571,6 +573,7 @@ void CSpaceApp::LoadCamerasINI()
     }
 }
 
+// Start the death camera at the listener and limit drift near solar objects.
 // Retail: 0x0054b900
 void CSpaceApp::ArmDeathCamera()
 {
@@ -680,7 +683,7 @@ void SetPendingJumpSystem(unsigned const* systemID, bool flag)
 // Helpers local to this file.
 namespace
 {
-    // Called once per space frame.
+    // A jump takes priority and leaves any pending landing for a later frame.
     // Retail: 0x0054a940
     void ProcessPendingSystemSwitch()
     {
@@ -798,6 +801,7 @@ namespace
     };
 } // namespace
 
+// Wait for ship creation before loading the system and for launch after camera setup.
 // Retail: 0x0054ab40
 bool CSpaceApp::Init(int param)
 {
@@ -941,13 +945,10 @@ bool CSpaceApp::Init(int param)
     return s_SpaceNextState == CLIENT_STATE_STAY;
 }
 
+// Run the space frame and return the next client state. Reap objects after drawing.
 // Retail: 0x0054b000
 int CSpaceApp::Update(float deltaSeconds)
 {
-    // The whole in-space frame: simulation, camera, sound, then the render bracket with the
-    // scene drawn through the active camera's DrawScene. Returns s_SpaceNextState, the next
-    // client state (CLIENT_STATE_STAY = stay).
-
     // No active camera -> CLIENT_STATE_MENU, leave space.
     if (GetActiveCamera() == nullptr)
         return CLIENT_STATE_MENU;
@@ -959,14 +960,14 @@ int CSpaceApp::Update(float deltaSeconds)
 
         // The original calls an empty function with the frame time here. Nothing to do.
 
-        // The per-bucket Gameobj update. Each ship's update runs its CShip's CObject::update for
+        // The per-bucket Gameobj update. Each ship's update runs its CShip's CObject::Update for
         // the local player's objects, so the player CShip is ticked there, not here.
         ClientObjDB_UpdateAll(deltaSeconds);
 
         AnimDB::Update(deltaSeconds);
         PhySys::Update(StarSysGetActiveSystemID(), deltaSeconds);
 
-        // CBeam::move on every beam-bucket Gameobj's beam.
+        // CBeam::Move on every beam-bucket Gameobj's beam.
         ClientObjDB_MoveBeams(deltaSeconds);
         // PhySys::GenerateCollisions, then the collision list resolved into Gameobj hit pairs.
         ClientObjDB_ProcessCollisions();
@@ -1093,6 +1094,7 @@ int CSpaceApp::Update(float deltaSeconds)
     return s_SpaceNextState;
 }
 
+// Detach the cameras and leave the system before releasing shared scene resources.
 // Retail: 0x0054aec0
 void CSpaceApp::Destroy()
 {

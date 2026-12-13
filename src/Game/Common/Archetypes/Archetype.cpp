@@ -1,7 +1,7 @@
-// The archetype base: Archetype::Root, the ArchDB id-to-archetype lookup and the typed Get / Enum
+// The archetype base: Archetype::CRootArchetype, the ArchDB id-to-archetype lookup and the typed Get / Enum
 // wrappers.
 //
-// Root is the common part of every archetype record (INI read, copy, mesh and surface load and
+// CRootArchetype is the common part of every archetype record (INI read, copy, mesh and surface load and
 // release, companion object). The per-class leaves are in ArchetypeShips.cpp, ArchetypeEquipment.cpp,
 // ArchetypeWeapons.cpp and ArchetypeMisc.cpp; the table loaders are in ArchetypeLoader.cpp.
 // Also holds DecodeType and Archetype::GetID / GetIDCount, which dispatch on the class type.
@@ -220,6 +220,7 @@ namespace Archetype
     std::map<unsigned, unsigned short> g_LargeToSmall;
     std::vector<unsigned> g_SmallToLarge;
 
+    // Small IDs start at one and follow the first registration of each large ID.
     void RegisterLargeID(unsigned largeID)
     {
         std::map<unsigned, unsigned short>::iterator existing = g_LargeToSmall.find(largeID);
@@ -450,6 +451,7 @@ namespace Archetype
         }
     }
 
+    // Offer unrecognised keys to the client companion. Accept mission_property without storing it.
     bool CRootArchetype::Read(INIReader& reader)
     {
         if (reader.IsValue("nickname"))
@@ -527,6 +529,7 @@ namespace Archetype
         return CliObjRead(Companion, reader);
     }
 
+    // Update the companion and selected properties in place, keeping the nickname and loaded mesh.
     void CRootArchetype::Redefine(CRootArchetype const& other)
     {
         CliObjRedefineCompanion(Companion, other.Companion);
@@ -554,8 +557,8 @@ namespace Archetype
     }
 
     // Reached from the "inherit=" donor copy of LoadShips / LoadSolar through
-    // CEqObjArchetype::operator=. No self-assignment guard, as in the original; every step is
-    // safe on self-assignment. Companion is released, assigned and AddRef'd; PhyParts is a map
+    // CEqObjArchetype::operator=. No self-assignment guard, as in the original.
+    // Companion is released, assigned and AddRef'd. PhyParts is a map
     // assignment; EngineIndex / AnimIndex are copied as plain ints (shared lookup indices, not
     // owned handles); the rest is a plain copy.
     CRootArchetype const& CRootArchetype::operator=(CRootArchetype const& other)
@@ -587,6 +590,7 @@ namespace Archetype
         return *this;
     }
 
+    // The caller checks the returned indices for missing resources. This overload always returns true.
     // Retail: 0x062efd80
     bool __cdecl LoadMesh(IFileSystem* filesys, long* engineIndex, int* animIndex)
     {
@@ -603,7 +607,7 @@ namespace Archetype
 
         // The file system's own path, named with its CRC.
         char pathBuf[0x100];
-        filesys->GetFileSysPath(pathBuf, 0x100);
+        filesys->GetFileSysPath(pathBuf, sizeof(pathBuf));
         EngineArchetypeName name;
         name.Name = pathBuf;
         name.CRC = DACOM_CRC::GetCRC32(pathBuf);
@@ -618,13 +622,13 @@ namespace Archetype
         return true;
     }
 
+    // An engine-only request can reuse a cached handle without opening the file.
     // Retail: 0x062efe40
     bool __cdecl LoadMesh(char const* path, long* engineIndex, int* animIndex)
     {
         // No test of path.
         if (engineIndex != nullptr && animIndex == nullptr)
         {
-            // An engine-only request first tries the already-loaded archetype by its path.
             EngineArchetypeName name;
             name.Name = path;
             name.CRC = DACOM_CRC::GetCRC32(path);
@@ -653,6 +657,7 @@ namespace Archetype
         return true;
     }
 
+    // Count every request, including failures. An already loaded mesh returns false.
     bool CRootArchetype::Load()
     {
         bool loaded = false;
@@ -781,10 +786,10 @@ namespace Archetype
         return LoadCount;
     }
 
+    // The last release frees the resources but leaves the archetype in the database.
     // Retail: 0x062f0d50
     int CRootArchetype::Release()
     {
-        // Returns the decremented count.
         int const count = LoadCount - 1;
         LoadCount = count;
         if (count == 0)

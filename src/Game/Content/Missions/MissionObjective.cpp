@@ -77,6 +77,7 @@ CMissionObjective::~CMissionObjective()
 {
 }
 
+// For repeat sends, compare the objective kind and formatted text independently of state flags.
 // Retail: 0x06f1a980
 bool CMissionObjective::IsSame(CMissionObjective* other)
 {
@@ -86,7 +87,7 @@ bool CMissionObjective::IsSame(CMissionObjective* other)
     return Objective.Description == other->Objective.Description;
 }
 
-// Every objective parser does the same test on its FixedString copy.
+// Only the first character decides whether the parser treats the value as a number.
 // Retail: 0x06f1d430
 bool __cdecl IsNumberText(char const* text)
 {
@@ -312,6 +313,7 @@ void CNNObjectiveIDs::Save(FILE* file)
     fprintf(file, "%d", IDs);
 }
 
+// Use the same string id for the template and its argument.
 // Retail: 0x06f1ace0
 bool CNNObjectiveIDs::BuildDescription()
 {
@@ -492,7 +494,7 @@ CMissionObjective* CNNObjectiveCount::Clone() { return new CNNObjectiveCount(*th
 // Factory, [NNObjective] load/save
 // ---------------------------------------------------------------------------------------
 
-// Any other type skips the store and returns whether *Out is already set.
+// Any other type skips the store and returns whether *out is already set.
 // Retail: 0x06f19cd0
 bool __cdecl CreateMissionObjective(int type, CMissionObject* mission, CMissionObjective** out)
 {
@@ -539,7 +541,8 @@ bool __cdecl DeleteMissionObjective(CMissionObjective** objective)
     return true;
 }
 
-// A "type" outside 1..8 before any valid one creates no objective; its values are skipped.
+// Named states select a numbered stop. ACTIVE and HIDDEN set visibility separately.
+// A numeric type outside 1..8 before any valid one creates no objective.
 // Retail: 0x06f1a630
 void __cdecl LoadNNObjective(INIReader* reader, CMissionObject* mission, MissionObjectiveList* list)
 {
@@ -596,7 +599,7 @@ void __cdecl LoadNNObjective(INIReader* reader, CMissionObject* mission, Mission
             }
             else
             {
-                state = 10;
+                state = OBJECTIVE_STATE_NUMBERED;
                 if (_stricmp("ACTIVE", reader->GetValueString(0)) == 0)
                     hiddenValue = 0;
                 else if (_stricmp("HIDDEN", reader->GetValueString(0)) == 0)
@@ -689,6 +692,7 @@ void MissionObjectiveList::EraseRange(std::list<CMissionObjective*>::iterator fi
     }
 }
 
+// Reassign the mission on each copy but retain its cached player state.
 // Retail: 0x06f1cbc0
 void MissionObjectiveList::InsertClones(std::list<CMissionObjective*>::iterator where,
                                          MissionObjectiveList const* source,

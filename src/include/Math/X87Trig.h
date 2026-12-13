@@ -8,9 +8,6 @@
 
 #pragma once
 
-// The original's trigonometry: the x87 instructions VC6 inlines for sin / cos / tan / atan /
-// atan2.
-//
 // The original Common.dll never imports the CRT's sin, cos, tan, atan or atan2 helpers: each
 // call is inlined as one x87 instruction, with no range reduction and no SSE2 path. The UCRT
 // sin/cos/tan/atan/atan2 the decomp would otherwise call dispatch to an SSE2 implementation
@@ -35,8 +32,7 @@
 // msvcrt.dll's _CIasin / _CIacos and ucrtbase's asin / acos dispatch, with default MXCSR and
 // masked x87 exceptions, to the same SSE2 code, so CRT asin / acos already match the original.
 //
-// Out-of-range operands (|x| >= 2^63) behave as the instruction does: sin, cos and tan leave the
-// operand unchanged; the original has no fallback either.
+// There is no fallback for out-of-range operands (|x| >= 2^63).
 
 // sin, rounded once to double.
 inline double X87Sin(double angle)

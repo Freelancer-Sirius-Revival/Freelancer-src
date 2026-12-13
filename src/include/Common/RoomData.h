@@ -59,6 +59,7 @@ struct COMMON_API SetpointProperties
 
     void Clear();  // retail: clear
     void Destroy();  // retail: destroy
+    // Writes the uppercase name to NameBuffer and leaves Segment unchanged.
     void SetSegment(char const* segment);  // retail: set_segment
     void ExtractFromName(char const* name);  // retail: extract_from_name
     char const* CombineToName() const;  // retail: combine_to_name
@@ -250,8 +251,8 @@ struct COMMON_API RoomPropInfo
     void Clear();  // retail: clear
     void Destroy();  // retail: destroy
 
-    // Field meanings from the one producer, RoomData::ReadSetScript's THORN_ENTITY_COMPOUND
-    // branch, and the one consumer in freelancer.exe, which copies each into a Gf::ObjectProp.
+    // RoomData::ReadSetScript fills these fields for THORN_ENTITY_COMPOUND.
+    // CRoomRuntime::LoadProps uses them to create each enabled CObjectProp.
     char const* TemplateName;       // the entity's TemplateName (the archetype / PetalDB nickname)
     char const* Name;           // the entity's Name
     int Category;               // PetalInterfaceDatabase::GetCategory("category")
@@ -406,6 +407,7 @@ public:
 
     // ReadFromINI(FilePath) unless Loaded, then Loaded = true.
     void Load();  // retail: load
+    // Does nothing. The room stays loaded and a later Load skips the INI.
     void Unload();  // retail: unload
     // The only caller, BaseData::ReadRoomBlock, passes the base id, the room id (CreateID of
     // "%X_%s"), the nickname and the file.
@@ -416,6 +418,7 @@ public:
     void Fixup(long instance);  // retail: fixup
     void Unfixup();  // retail: unfixup
 
+    // Camera and setpoint lookups take the last match, including generic lookups.
     // retail: find_camera
     RoomCameraInfo const* FindCamera(char const* name, char const* scriptName) const;
     // retail: find_camera_generic
@@ -425,6 +428,7 @@ public:
     // retail: find_setpoint_generic
     SetpointInfo const* FindSetpointGeneric(char const* pattern, char const* scriptName) const;
 
+    // Reopens the room INI and counts only [CharacterPlacement] blocks.
     // retail: enumerate_CharacterPlacement_ini
     void EnumerateCharacterPlacementINI(void(__cdecl* callback)(int, INIReader*, void*),
                                           void* context) const;

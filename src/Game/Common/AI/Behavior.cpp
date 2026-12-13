@@ -63,7 +63,7 @@ float Behavior_GetAngularDistanceTravelled(IObjInspect const* obj, float from, f
 
 // No null test of its own, as in the original: every caller checks iface first.
 // Retail: 0x062e6010
-float Behavior_GetIfaceMaxScalarAttribute(IObjInspect const* iface)
+float Behavior_GetObjectExtent(IObjInspect const* iface)
 {
     float radius = 1.0f;
     Vector center{ 0.0f, 0.0f, 0.0f };
@@ -123,37 +123,34 @@ float Behavior_GetDistanceTravelled(IObjInspect const* obj, float throttle, floa
 // written out (their null tests and the 0/0 early-out drop away because the arguments are
 // known); the remaining clamps keep the original's order.
 // Retail: 0x062e59b0
-float Behavior_QueryChainedRadiusEffect(IObjInspect const* obj, float radius, int selector)
+float Behavior_GetAccelerationDistance(IObjInspect const* obj, float fromSpeed, int thrustType)
 {
     if (obj == nullptr)
         return 0.0f;
 
-    IObjInspect const* const inspect = obj;
-    ThrustEquipType const type = (ThrustEquipType)selector;
+    ThrustEquipType const type = (ThrustEquipType)thrustType;
 
-    // Kept in double.
-    double value = (double)inspect->GetSpeed(1.0f, type) - 1.0;
-    if (value < 0.0)
-        value = 0.0;
-    if (value < radius)
+    double targetSpeedExact = (double)obj->GetSpeed(1.0f, type) - 1.0;
+    if (targetSpeedExact < 0.0)
+        targetSpeedExact = 0.0;
+    if (targetSpeedExact < fromSpeed)
         return 0.0f;
 
-    // The parameter itself snaps here.
-    if ((double)radius < 0.001)
-        radius = 0.0f;
+    if ((double)fromSpeed < 0.001)
+        fromSpeed = 0.0f;
 
     // Behavior_GetTimeToAccelerate's clamps on its arguments.
-    float radiusCopy = radius;
-    float falloff = (float)value;
-    if (radiusCopy < 0.0f)
-        radiusCopy = 0.0f;
-    if (value < 0.0)
-        falloff = 0.0f;
-    if ((double)radiusCopy < 0.001)
-        radiusCopy = 0.0f;
+    float initialSpeed = fromSpeed;
+    float targetSpeed = (float)targetSpeedExact;
+    if (initialSpeed < 0.0f)
+        initialSpeed = 0.0f;
+    if (targetSpeedExact < 0.0)
+        targetSpeed = 0.0f;
+    if ((double)initialSpeed < 0.001)
+        initialSpeed = 0.0f;
 
-    float const radiusResult = inspect->GetTimeToAccelerate(1.0f, radiusCopy, falloff, type);
-    return inspect->GetDistanceTravelled(1.0f, radius, radiusResult, type);
+    float const accelerationTime = obj->GetTimeToAccelerate(1.0f, initialSpeed, targetSpeed, type);
+    return obj->GetDistanceTravelled(1.0f, fromSpeed, accelerationTime, type);
 }
 
 // See Behavior.h.

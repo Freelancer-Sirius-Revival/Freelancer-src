@@ -105,7 +105,7 @@ GFScriptEntry::GFScriptEntry()
     : Script(nullptr),
       Engine(nullptr),
       ScriptFile(nullptr),
-      Kind(0)
+      Kind(SCRIPT_ENTRY_PLAIN)
 {
     Frame.SetIdentity();
 }
@@ -123,7 +123,7 @@ GFScriptEntry::~GFScriptEntry()
     Engine = nullptr;
     ScriptFile = nullptr;
     Frame.SetIdentity();
-    Kind = 0;
+    Kind = SCRIPT_ENTRY_PLAIN;
 }
 
 // A second run reloads the engine from the file before the new script.
@@ -152,7 +152,7 @@ GFScript* GFScriptEntry::Create(CRoomRuntime* inRoom, GFScriptSequence* inSeq)
 // The original leaves m_PlayerDeformInstance unset here; here it starts at null.
 // Retail: 0x00454920
 GFScriptSequence::GFScriptSequence()
-    : m_BindMode(0),
+    : m_BindMode(SCRIPT_BIND_SEQUENCE),
       m_Loop(0),
       m_OwnScript(0),
       m_Letterbox(1),
@@ -591,6 +591,7 @@ void GFScriptSequence::OnMissionOfferAnswered()
     m_OfferShown = 0;
 }
 
+// Only the decline branch determines whether the dialog offers a second choice.
 // Retail: 0x00455850
 void GFScriptSequence::ShowOfferDialog(unsigned char hasAcceptBranch,
                                         unsigned char hasDeclineBranch)
@@ -633,6 +634,7 @@ void GFScriptSequence::ShowOfferDialog(unsigned char hasAcceptBranch,
                       this);
 }
 
+// An accepted multiplayer mission keeps its dialog open until the server answers.
 // Retail: 0x004559b0
 void __cdecl GFScriptSequence::OnOfferAnswer(void* context, int answer)
 {
@@ -772,6 +774,7 @@ CCharacterObject* GFScriptSequence::FindCharacter(char const* charName) const
     return nullptr;
 }
 
+// Return a relative step. With no match, the step lands just past the last entry.
 // Retail: 0x00455f50
 int GFScriptSequence::FindNextOfKinds(int const* kinds, int kindCount) const
 {
@@ -947,8 +950,9 @@ void GFScriptSequence::AdvanceCurrent(float scale)
 GFScriptSequence* CGFScriptManager::CreateSequence(CRoomRuntime* room, unsigned char findable)
 {
     GFScriptSequence* const sequence = new GFScriptSequence();
-    sequence->m_Entries = new GFScriptEntry[0x20];
-    sequence->m_Capacity = 0x20;
+    int const ENTRY_CAPACITY = 32;
+    sequence->m_Entries = new GFScriptEntry[ENTRY_CAPACITY];
+    sequence->m_Capacity = ENTRY_CAPACITY;
     sequence->m_Count = 0;
     sequence->m_Room = room;
     sequence->m_Findable = findable;
@@ -956,7 +960,7 @@ GFScriptSequence* CGFScriptManager::CreateSequence(CRoomRuntime* room, unsigned 
     return sequence;
 }
 
-// TickClientAudioFade advances the Gf fade.
+// Remove finished sequences before applying the audio fade to surviving entities.
 // Retail: 0x00456650
 void CGFScriptManager::Update(int ms)
 {
@@ -1012,6 +1016,7 @@ void CGFScriptManager::DrawEffects(CRoomRuntime* room, ICamera* camera)
     }
 }
 
+// Resolve references across the current entries of findable sequences, in creation order.
 // Retail: 0x00456790
 CThornComponent* CGFScriptManager::FindCreatedEntity(int type, char const* entityName)
 {
@@ -1038,6 +1043,7 @@ CThornComponent* CGFScriptManager::FindCreatedEntity(int type, char const* entit
     return nullptr;
 }
 
+// Any letterboxed sequence consumes Cancel, even when none can skip.
 // Retail: 0x00456840
 bool CGFScriptManager::OnEvent(unsigned msgID)
 {
@@ -1060,6 +1066,7 @@ bool CGFScriptManager::OnEvent(unsigned msgID)
     return true;
 }
 
+// Check the script flags alone, independently of the Escape override.
 // Retail: 0x004568a0
 bool CGFScriptManager::CanSkipAll() const
 {

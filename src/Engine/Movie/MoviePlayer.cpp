@@ -1,5 +1,5 @@
 // The DirectShow playback path of movie.dll: builds a filter graph around the WM ASF Reader,
-// subclasses the window to end playback on Shift or Escape, and runs the movie. The reader gets
+// subclasses the window to end playback on Shift or Escape, and runs the movie. The graph gets
 // a CServiceProvider (Authorizer.cpp) as its site. The CLSIDs and IIDs the path needs are kept
 // as local constants. Declared in MoviePlayer.h.
 //
@@ -124,7 +124,7 @@ long __cdecl BuildAndRunWmAsfGraph(HWND hwnd, int fullscreen, const char* path)
 		site->Release();
 	}
 
-	mbstowcs(widePath, path, 0x400);
+	mbstowcs(widePath, path, sizeof(widePath) / sizeof(widePath[0]));
 
 	if (g_GraphBuilder == nullptr)
 	{
@@ -226,7 +226,7 @@ long __cdecl BuildAndRunWmAsfGraph(HWND hwnd, int fullscreen, const char* path)
 		for (;;)
 		{
 			control = g_MediaControl;
-			stateHr = control->GetState(0xA, &state);
+			stateHr = control->GetState(10, &state);
 			Movie_LogNegativeCode(stateHr, MOVIE_PLAYER_SOURCE_FILE, 0x227);
 			if (stateHr == E_FAIL || stateHr == VFW_S_CANT_CUE)
 			{
@@ -326,7 +326,7 @@ Epilogue:
 // Helpers local to this file.
 namespace
 {
-    // Subclass proc installed by BuildAndRunWmAsfGraph.
+    // Shift and Escape stop playback. Drain graph events until the queue is empty or playback ends.
     // Retail: 0x06ac1cf0
     LRESULT CALLBACK MoviePlaybackWndProc(HWND hwnd, UINT message, WPARAM wParam, LPARAM lParam)
     {
@@ -387,7 +387,7 @@ namespace
     			{
     				events = g_MediaEventEx;
     				events->FreeEventParams(code, param1, param2);
-    				if (code == 1 || code == 2)
+                    if (code == EC_COMPLETE || code == EC_USERABORT)
     				{
     					Movie_ReleaseComAndRestoreWndProc();
     					return 0;

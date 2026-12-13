@@ -6,7 +6,7 @@
 
 
 #include <ctype.h>
-#include <stdio.h> /* Thorn: MSVC needs a prototype for sprintf (stock 3.2.2 omitted it). */
+#include <stdio.h> /* LuaProfile needs the declaration of sprintf. */
 #include <string.h>
 
 #include "lauxlib.h"
@@ -122,9 +122,8 @@ static int thorn_condition_name_char (int c) {
   return _isctype((unsigned char)c, 0x103) != 0;
 }
 
+/* Test the literal conditions nil and 1 before looking up global names. */
 static int checkcond (LexState *LS, char *buff) {
-  /* Thorn retail FUN_06f52140: validate $if names through the current
-  ** multibyte ctype table, allow '_', then resolve nil/1/global symbols. */
   static char *opts[] = {"nil", "1", NULL};
   int i = luaL_findstring(buff, opts);
   if (i >= 0) return i;
@@ -155,9 +154,8 @@ static void readname (LexState *LS, char *buff) {
 static void inclinenumber (LexState *LS);
 
 
+/* Process nested directives even in skipped branches. Thorn retail FUN_06f52270. */
 static void ifskip (LexState *LS) {
-  /* Thorn retail FUN_06f52270: consume conditional-input frames, invoke
-  ** the nested parser callback for token 10, and advance the source cursor. */
   while (LS->ifstate[LS->iflevel].skip) {
     if (LS->current == '\n')
       inclinenumber(LS);
@@ -168,6 +166,7 @@ static void ifskip (LexState *LS) {
 }
 
 
+/* After each newline, handle directives before returning to ordinary tokens. */
 static void inclinenumber (LexState *LS) {
   static char *pragmas [] =
     {"debug", "nodebug", "endinput", "end", "ifnot", "if", "else", NULL};

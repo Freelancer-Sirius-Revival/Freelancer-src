@@ -83,22 +83,22 @@ namespace CmnReputation
 // Helpers local to this file.
 namespace
 {
-    void ClearTString(FixedString<16>& dest)
+    void ClearGroupNickname(FixedString<16>& dest)
     {
         dest.Clear();
         unsigned index = 1;
-        for (; index < 16; ++index)
+        for (; index < sizeof(dest.Data); ++index)
             dest.Data[index] = '\0';
     }
 
-    void CopyTString(FixedString<16>& dest, char const* src)
+    void CopyGroupNickname(FixedString<16>& dest, char const* src)
     {
-        ClearTString(dest);
+        ClearGroupNickname(dest);
         if (src == nullptr)
             return;
 
         unsigned len = 0;
-        while (src[len] != '\0' && len < 15)
+        while (src[len] != '\0' && len < sizeof(dest.Data) - 1)
         {
             dest.Data[len] = src[len];
             len += 1;
@@ -121,18 +121,19 @@ namespace
     {
         // A unique insert: a group already in the map keeps its first value.
         FixedString<16> otherName;
-        CopyTString(otherName, reader.GetValueString(1));
+        CopyGroupNickname(otherName, reader.GetValueString(1));
         unsigned otherID = (unsigned)MakeID(otherName.Data);
         float feeling = reader.GetValueFloat(0);
         group.Feelings.insert(std::pair<unsigned const, float>(otherID, feeling));
     }
 
+    // Read the first four values in order. Even an absent optional key consumes its slot.
     void ReadGroupBlock(INIReader& reader)
     {
         FixedString<16> name;
-        ClearTString(name);
+        ClearGroupNickname(name);
         reader.ReadValue();
-        CopyTString(name, reader.GetValueString());
+        CopyGroupNickname(name, reader.GetValueString());
         unsigned id = MakeID(name.Data);
 
         // Unique insert of an empty record; an existing group keeps its feelings. The
@@ -156,15 +157,13 @@ namespace
         else
             group.IDsShortName = 0;
 
-        // Startup reads no `rep` values: feelings come from Reputation::LoadFeelings (the
-        // server's load of the initial world / save game) and Reputation::Set.
     }
 } // namespace
 
+// Load group names and resource IDs. LoadFeelings reads the relations separately.
 // Retail: 0x0631e9a0
 bool __cdecl Reputation::Startup(char const* path)
 {
-    // No null check of path.
     INIReader reader;
     if (!reader.Open(path, false))
         return false;
@@ -184,10 +183,10 @@ void __cdecl Reputation::Shutdown()
     s_Groups.clear();
 }
 
+// Save each group's outgoing relations in group ID order.
 // Retail: 0x0631eef0
 void __cdecl Reputation::Save(ISave* writer)
 {
-    // No null check on writer.
     std::map<unsigned, Group>::const_iterator it = s_Groups.begin();
     for (; it != s_Groups.end(); ++it)
     {
@@ -211,6 +210,7 @@ void __cdecl Reputation::Save(ISave* writer)
     }
 }
 
+// Merge relations into registered groups. Existing entries win over values in the file.
 // Retail: 0x0631efe0
 void __cdecl Reputation::LoadFeelings(INIReader& reader)
 {
@@ -220,9 +220,9 @@ void __cdecl Reputation::LoadFeelings(INIReader& reader)
             continue;
 
         FixedString<16> name;
-        ClearTString(name);
+        ClearGroupNickname(name);
         reader.ReadValue();
-        CopyTString(name, reader.GetValueString());
+        CopyGroupNickname(name, reader.GetValueString());
         unsigned id = MakeID(name.Data);
         // The original does not test find() against end(), so an unknown group's `rep` lines go
         // into the head node's uninitialised map; here the lines are skipped.
@@ -319,10 +319,10 @@ unsigned __cdecl Reputation::GroupCount()
     return (unsigned)s_Groups.size();
 }
 
+// Visit groups in ID order until the callback returns zero.
 // Retail: 0x0631f600
 void __cdecl Reputation::Enumerate(CRepGroupCB* callback)
 {
-    // No null test of callback.
     std::map<unsigned, Group>::const_iterator it = s_Groups.begin();
     for (; it != s_Groups.end(); ++it)
     {
@@ -332,6 +332,8 @@ void __cdecl Reputation::Enumerate(CRepGroupCB* callback)
     }
 }
 
+// Unaffiliated groups are neutral. A registered group always likes itself.
+// Return -1 for an unknown source or -2 for an unknown target and leave out unchanged.
 // Retail: 0x0631f670
 int __cdecl Reputation::GetFeelingsTowards(unsigned fromID, unsigned toID, float& out)
 {
@@ -362,6 +364,7 @@ int __cdecl Reputation::GetFeelingsTowards(unsigned fromID, unsigned toID, float
     return 0;
 }
 
+// Adjust only the outgoing relation, clamping the result to [-1, 1].
 // Retail: 0x0631f7a0
 int __cdecl Reputation::AffectRelation(unsigned const& fromID, unsigned const& toID, float delta)
 {
@@ -411,6 +414,7 @@ bool __cdecl Reputation::IsStoryFaction(unsigned groupID)
     return false;
 }
 
+// Replace the named group's outgoing relations, creating a record if necessary.
 // Retail: 0x0631f260
 void __cdecl Reputation::Set(FixedString<16> const& name, Relation* const rels, unsigned count)
 {

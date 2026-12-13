@@ -11,6 +11,7 @@
 
 #include <windows.h>
 
+#include "GameOptions.h"
 #include "Render/RenderMode.h"
 
 // The exe's bounded string copy: copies min(strlen(src), capacity - 1) chars and a terminator
@@ -38,9 +39,8 @@ struct ClientCommandLine;
 // SwapFlip 1 (cleared by "+B"), full screen ("F"/"W").
 struct DisplaySettings : RenderMode
 {
-    // +0x028 .. +0x140: the debug option table GetGameOption reads; written only by the scatter
-    // loop in LoadStartupConfig. See GameOptions.h.
-    int Options[0x46];
+    // LoadStartupConfig sets the defaults before the developer overrides are applied.
+    int Options[GAME_OPT_COUNT];
     ClientPathString INIPath;       // +0x140  "Freelancer.ini"
     ClientPathString DataPath;      // +0x248  "..\\Data" / [Freelancer] data path
     ClientPathString MovieFiles[3]; // +0x350  [Startup] movie_file, first three only
@@ -62,7 +62,7 @@ static_assert(sizeof(DisplaySettings) == 0x87c, "options object ends after +0x87
 
 // WinMain's command-line block. The constructor zeroes Count; Parse copies lpCmdLine into Buffer
 // and splits it in place on " \t", honouring double quotes, appending each token to Argv.
-// Neither the token count nor the copied length is bounded, as in the original.
+// Parse truncates the text to fit Buffer and stops when Argv is full.
 struct ClientCommandLine
 {
     unsigned Count;

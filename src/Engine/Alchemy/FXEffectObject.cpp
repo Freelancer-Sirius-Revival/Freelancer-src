@@ -46,12 +46,12 @@ namespace AlchemyImpl
     static void ReportBadNodePair(IFxEffectArchetype* archetype, const ALERec8& pair,
                                   const char* problem)
     {
-        if (!IsFirstReport(archetype, pair.a, pair.b))
+        if (!IsFirstReport(archetype, pair.SourceID, pair.TargetID))
             return;
         g_Fdump(FDUMP_ERROR,
                 "%s(%d) : *** ERROR: Effect %s pairs node 0x%08lx with node 0x%08lx, %s; the "
                 "pair is left out\n",
-                FX_EFFECT_SOURCE, __LINE__, archetype->GetName(), pair.a, pair.b, problem);
+                FX_EFFECT_SOURCE, __LINE__, archetype->GetName(), pair.SourceID, pair.TargetID, problem);
     }
 
     // Every node this object holds is an IGenericFx; the original calls their methods
@@ -198,8 +198,8 @@ namespace AlchemyImpl
     Genresult DACOM_API CFXEffectObject::SetTransform(unsigned long slot, const Transform* xform)
     {
         // See the header. Initialize sets m_TransformExtra as an alias to the
-        // override-folder record. On a node, SetNodeTransform's a is the slot index
-        // (0 composed, 1 raw, else -2) and b the 12-float source. Callers:
+        // override-folder record. On a node, SetNodeTransform takes the slot index
+        // (0 world, 1 local, else -2) and the 12-float source. Callers:
         // ScriptPsys.cpp (1, Xform), ParticleEffect.cpp (0, &World).
 
         // The override node takes the call alone, with no null test on the node.
@@ -442,8 +442,8 @@ namespace AlchemyImpl
 
     Genresult CFXEffectObject::WalkNodesEnumerate(void* callback, void* context)
     {
-        using FnEnumFn = unsigned long(__cdecl*)(const NodeIDPair*, void*);
-        FnEnumFn fnEnumFn = reinterpret_cast<FnEnumFn>(callback);
+        using EnumNodeFn = unsigned long(__cdecl*)(const NodeIDPair*, void*);
+        EnumNodeFn visitNode = reinterpret_cast<EnumNodeFn>(callback);
         const unsigned long count = m_NodeCount;
         FXEffectNodeRec* record = m_Nodes;
         for (unsigned long index = 0; index < count; ++index, ++record)
@@ -451,7 +451,7 @@ namespace AlchemyImpl
             NodeIDPair pair;
             pair.ID = record->ID;
             pair.Node = record->Node;
-            if (fnEnumFn(&pair, context) != 0)
+            if (visitNode(&pair, context) != 0)
                 break;
         }
         return GR_OK;
@@ -677,12 +677,12 @@ namespace AlchemyImpl
 
             FXTemporaryInterface created;
             IDAComponent*& node = created.Value;
-            if (rec.a == 0)
+            if (rec.Kind == 0)
             {
-                // rec.b is the node-name hash (HashNameCRC, as LoadNodeLibrary inserts it),
-                // not rec.c, the parent tag used later for the list insert.
+                // rec.NameHash is the node-name hash (HashNameCRC, as LoadNodeLibrary inserts it),
+                // not rec.ParentID, the parent tag used later for the list insert.
                 const Genresult lookup =
-                    g_EffectNodeLibrary->CreateNodeByHash(rec.b, &node);
+                    g_EffectNodeLibrary->CreateNodeByHash(rec.NameHash, &node);
                 if (lookup < 0)
                 {
                     g_Fdump(FDUMP_ERROR, "%s(%d) : ERROR:General:%s",
@@ -703,11 +703,11 @@ namespace AlchemyImpl
                           0x11d, "couldn't create instace of folder\n");
                     return GR_GENERIC;
                 }
-                if (rec.b == TRANSFORM_FOLDER_NAME_HASH)
-                    overrideID = rec.d;
+                if (rec.NameHash == TRANSFORM_FOLDER_NAME_HASH)
+                    overrideID = rec.ID;
             }
 
-            const bool root = rec.c == NODE_PARENT_ROOT;
+            const bool root = rec.ParentID == NODE_PARENT_ROOT;
             unsigned long insertIndex = m_NodeCount;
             if (root)
             {
@@ -721,7 +721,7 @@ namespace AlchemyImpl
                 }
             }
             {
-                FXEffectNodeRec inserted(node, rec.a, rec.d, rec.c);
+                FXEffectNodeRec inserted(node, rec.Kind, rec.ID, rec.ParentID);
                 if (root)
                     InsertNodeRecords(insertIndex, 1, inserted);
                 else
@@ -749,7 +749,7 @@ namespace AlchemyImpl
         FXEffectNodeRec* const attachedEnd = AttachAlchemyTree(desc, initialArchetype);
         BindRec8Associates(initialArchetype);
 
-        // Every record of kind 1 (Kind = rec.a, the "FxNode" groups) gets the max duration
+        // Every record of kind 1 (Kind = rec.Kind, the "FxNode" groups) gets the max duration
         // of its subtree (ComputeMaxSubtreeDuration) through SetNodeDuration; a group with
         // no children gets 0. Leaf nodes keep their own 100.0 default.
         FXEffectNodeRec* durationRecord = m_Nodes;
@@ -812,6 +812,7 @@ namespace AlchemyImpl
         return end;
     }
 
+    // The first node's interface selects the association, emitter to appearance or appearance to field.
     void CFXEffectObject::BindRec8Associates(IFxEffectArchetype* initialArchetype)
     {
         const unsigned long rec8Count = initialArchetype->GetRec8Count();
@@ -819,28 +820,28 @@ namespace AlchemyImpl
         {
             ALERec8 rec8 = {};
             initialArchetype->GetRec8((unsigned long)index, &rec8);
-            IDAComponent* nodeA = FindNodeByID(rec8.a);
+            IDAComponent* sourceNode = FindNodeByID(rec8.SourceID);
             // A pair naming a node this effect does not have is skipped.
-            if (nodeA == nullptr)
+            if (sourceNode == nullptr)
             {
                 ReportBadNodePair(initialArchetype, rec8, "but the effect has no node with the first id");
                 continue;
             }
             FXTemporaryInterface emitter;
             FXTemporaryInterface appearance;
-            if (nodeA->QueryInterface(IID_IFxEmitter,
+            if (sourceNode->QueryInterface(IID_IFxEmitter,
                                      reinterpret_cast<void**>(&emitter.Value)) >= 0)
             {
                 appearance.Reset();
-                IDAComponent* nodeB = FindNodeByID(rec8.b);
-                if (nodeB == nullptr)
+                IDAComponent* targetNode = FindNodeByID(rec8.TargetID);
+                if (targetNode == nullptr)
                 {
                     ReportBadNodePair(initialArchetype, rec8, "but the effect has no node with the second id");
                     continue;
                 }
                 // An emitter paired with a node of another kind keeps no appearance. Two nodes
                 // of one name share their id, so the lookup can find either of them.
-                if (nodeB->QueryInterface(IID_IFxAppearance,
+                if (targetNode->QueryInterface(IID_IFxAppearance,
                                           reinterpret_cast<void**>(&appearance.Value)) < 0)
                     ReportBadNodePair(initialArchetype, rec8,
                                       "but the second node is no appearance; two nodes may share one name");
@@ -848,12 +849,12 @@ namespace AlchemyImpl
                 continue;
             }
             appearance.Reset();
-            if (nodeA->QueryInterface(IID_IFxAppearance,
+            if (sourceNode->QueryInterface(IID_IFxAppearance,
                                      reinterpret_cast<void**>(&appearance.Value)) >= 0)
             {
                 FXTemporaryInterface field;
-                IDAComponent* nodeB = FindNodeByID(rec8.b);
-                if (nodeB == nullptr)
+                IDAComponent* targetNode = FindNodeByID(rec8.TargetID);
+                if (targetNode == nullptr)
                 {
                     ReportBadNodePair(initialArchetype, rec8, "but the effect has no node with the second id");
                     continue;
@@ -861,7 +862,7 @@ namespace AlchemyImpl
                 // Every field an appearance holds is run on each update, so a node of another
                 // kind is not stored. Two nodes of one name share their id, so the lookup can
                 // find either of them.
-                if (nodeB->QueryInterface(IID_IFxField, reinterpret_cast<void**>(&field.Value)) < 0)
+                if (targetNode->QueryInterface(IID_IFxField, reinterpret_cast<void**>(&field.Value)) < 0)
                 {
                     ReportBadNodePair(initialArchetype, rec8,
                                       "but the second node is no field; two nodes may share one name");
@@ -885,6 +886,7 @@ namespace AlchemyImpl
         m_NodeCapacity = 0;
     }
 
+    // Release node references in list order and retain the array for reuse.
     void CFXEffectObject::DestroyNodeRecords()
     {
         const unsigned long count = m_NodeCount;

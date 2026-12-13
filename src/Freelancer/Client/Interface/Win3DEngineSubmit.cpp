@@ -13,6 +13,8 @@
 #include "Render/IFLAppearance.h"
 #include "Render/IMaterial.h"
 #include "Render/IRenderPipeline.h"
+#include "Shading/Shading.h"
+#include "Decomp/BitCast.h"
 #include "RendComp/RendComp.h"
 #include "X86Math/X86Math.h"
 
@@ -29,10 +31,11 @@ CI3DMathEngine* g_Win3DObjectMath = nullptr;
 // Types and helpers local to this file.
 namespace
 {
-    constexpr float ONE = 1.0f;
-
-    constexpr D3DRENDERSTATETYPE RS_Z_WRITE_ENABLE = D3DRS_ZWRITEENABLE;
-    constexpr D3DRENDERSTATETYPE RS_DEPTH_FUNCTION = D3DRS_ZFUNC;
+    // FLAppearance's override table and ColorizeMaterial's parameter indices.
+    constexpr unsigned long COLORIZE_MATERIAL = 0;
+    constexpr unsigned char WIRE_MATERIAL = 1;
+    constexpr unsigned long COLORIZE_AMBIENT = 0;
+    constexpr unsigned long COLORIZE_OPTIONS = 10;
 
     // The original's exit-time destructor undoes nothing that CSpaceCamera needs undone, so
     // there is none here.
@@ -69,16 +72,18 @@ namespace
         // Non-zero: D3DCMP_LESSEQUAL, no z write; else D3DCMP_ALWAYS, z write on.
         if (depthTested != 0)
         {
-            pipe->SetRenderState(RS_DEPTH_FUNCTION, D3DCMP_LESSEQUAL);
-            pipe->SetRenderState(RS_Z_WRITE_ENABLE, 0);
+            pipe->SetRenderState(D3DRS_ZFUNC, D3DCMP_LESSEQUAL);
+            pipe->SetRenderState(D3DRS_ZWRITEENABLE, 0);
         }
         else
         {
-            pipe->SetRenderState(RS_DEPTH_FUNCTION, D3DCMP_ALWAYS);
-            pipe->SetRenderState(RS_Z_WRITE_ENABLE, 1);
+            pipe->SetRenderState(D3DRS_ZFUNC, D3DCMP_ALWAYS);
+            pipe->SetRenderState(D3DRS_ZWRITEENABLE, 1);
         }
     }
 
+    // Cross the centre plane of axis A in front of the origin. Both remaining coordinates
+    // must fall strictly inside the rectangle.
     bool SlabHitStrict(float originA, float originB, float originC, float dirA, float dirB,
                        float dirC, float halfB, float halfC)
     {
@@ -96,6 +101,7 @@ namespace
     }
 } // namespace
 
+// The plain draw leaves both depth states in effect for the next submission.
 // Retail: 0x0059efa0
 void CClientMeshHolder::SubmitWin3DEngineInstance(void* archAnchor, unsigned char depthTested,
                                                   float scale, unsigned long flags)
@@ -109,7 +115,7 @@ void CClientMeshHolder::SubmitWin3DEngineInstance(void* archAnchor, unsigned cha
     Transform const* xform = nullptr;
     unsigned long slotFlags = flags;
     Transform scaleMtx;
-    if (scale != ONE)
+    if (scale != 1.0f)
     {
         TransformSetIdentity(scaleMtx);
         ScaleIdentityRotation(g_Win3DObjectMath, scaleMtx.rotation, scale);
@@ -120,6 +126,7 @@ void CClientMeshHolder::SubmitWin3DEngineInstance(void* archAnchor, unsigned cha
     DALib::g_Renderer->RenderInstance(archAnchor, EngineInstance, 1.0f, slotFlags, xform, nullptr);
 }
 
+// Tint a borrowed override material for the wire pass, then restore both depth states.
 // Retail: 0x00434310
 void SubmitWin3DTintedEngineInstance(void* archAnchor, InstanceIndex engineInstance,
                                      unsigned char materialSelector, unsigned long flags,
@@ -135,8 +142,8 @@ void SubmitWin3DTintedEngineInstance(void* archAnchor, InstanceIndex engineInsta
     IRenderPipeline* const pipe = GetPipe();
     int savedDepthFunc = 0;
     int savedZWrite = 0;
-    pipe->GetRenderState(RS_DEPTH_FUNCTION, &savedDepthFunc);
-    pipe->GetRenderState(RS_Z_WRITE_ENABLE, &savedZWrite);
+    pipe->GetRenderState(D3DRS_ZFUNC, &savedDepthFunc);
+    pipe->GetRenderState(D3DRS_ZWRITEENABLE, &savedZWrite);
     ApplyDepthStates(pipe, depthTested);
 
     // Neither GetOverrideMaterial's result nor the material is tested, as in the original.
@@ -146,7 +153,7 @@ void SubmitWin3DTintedEngineInstance(void* archAnchor, InstanceIndex engineInsta
     {
         void* outMat = nullptr;
         ifl->GetOverrideMaterial((unsigned long)materialSelector, &outMat);
-        material = reinterpret_cast<IMaterial*>(outMat);
+        material = static_cast<IMaterial*>(outMat);
         ifl->Release();
     }
     else if (ifl != nullptr)
@@ -154,21 +161,19 @@ void SubmitWin3DTintedEngineInstance(void* archAnchor, InstanceIndex engineInsta
         ifl->Release();
     }
 
-    // Parameter 0 = the colour (value type 4, each byte times the double 1/255, as floats).
-    alignas(4) unsigned char valueBlob[4 + 16];
-    *reinterpret_cast<unsigned long*>(valueBlob) = 4;
-    float* const floats = reinterpret_cast<float*>(valueBlob + 4);
+    ShadingPropertyValue colour;
+    colour.Type = MATERIAL_PARAM_VECTOR4;
     double const byteToUnit = 0.00392156862745098;
-    floats[0] = (float)((double)colorRGBA[0] * byteToUnit);
-    floats[1] = (float)((double)colorRGBA[1] * byteToUnit);
-    floats[2] = (float)((double)colorRGBA[2] * byteToUnit);
-    floats[3] = (float)((double)colorRGBA[3] * byteToUnit);
-    material->SetParameterValue(0, valueBlob);
+    BitCopy(colour.Payload0, (float)((double)colorRGBA[0] * byteToUnit));
+    BitCopy(colour.Payload1, (float)((double)colorRGBA[1] * byteToUnit));
+    BitCopy(colour.Payload2, (float)((double)colorRGBA[2] * byteToUnit));
+    BitCopy(colour.Payload3, (float)((double)colorRGBA[3] * byteToUnit));
+    material->SetParameterValue(0, &colour);
 
     Transform const* xform = nullptr;
     unsigned long slotFlags = flags;
     Transform scaleMtx;
-    if (scale != ONE)
+    if (scale != 1.0f)
     {
         TransformSetIdentity(scaleMtx);
         ScaleIdentityRotation(s_Win3DSubmitMath, scaleMtx.rotation, scale);
@@ -177,31 +182,33 @@ void SubmitWin3DTintedEngineInstance(void* archAnchor, InstanceIndex engineInsta
     }
 
     DALib::g_Renderer->RenderInstance(archAnchor, engineInstance, 1.0f, slotFlags, xform, material);
-    pipe->SetRenderState(RS_DEPTH_FUNCTION, savedDepthFunc);
-    pipe->SetRenderState(RS_Z_WRITE_ENABLE, savedZWrite);
+    pipe->SetRenderState(D3DRS_ZFUNC, savedDepthFunc);
+    pipe->SetRenderState(D3DRS_ZWRITEENABLE, savedZWrite);
 }
 
 // Retail: 0x00434630
 void SubmitWin3DTintedEngineInstanceWrapped(void* archAnchor, InstanceIndex engineInstance,
-                                            unsigned char frontCull,
+                                            unsigned char drawChildren,
                                             unsigned char const colorRGBA[4],
                                             unsigned char depthTested, float scale,
                                             unsigned long flags)
 {
     // 0x200 has no reader in RendComp.
     unsigned long orFlags = flags | DRAW_NO_VERTEX_COPY | 0x200;
-    if (frontCull == 0)
+    if (drawChildren == 0)
         orFlags |= DRAW_NO_CHILDREN;
     // The material selector is the constant 1.
-    SubmitWin3DTintedEngineInstance(archAnchor, engineInstance, 1, orFlags, colorRGBA,
+    SubmitWin3DTintedEngineInstance(archAnchor, engineInstance, WIRE_MATERIAL, orFlags, colorRGBA,
                                     depthTested, scale);
 }
 
+// Colorize the instance and optionally its children. The options bit selects the override's
+// own texture instead of binding the replaced material.
 // Retail: 0x00433f40
-int SubmitWin3DMaterialEngineInstance(void* camera, InstanceIndex engineInstance, unsigned char frontCull,
+int SubmitWin3DMaterialEngineInstance(void* camera, InstanceIndex engineInstance, unsigned char drawChildren,
                                       unsigned char const colorRGBA[4],
                                       unsigned char depthTested, float scale,
-                                      unsigned char param10, unsigned long flags)
+                                      unsigned char useColorizeTexture, unsigned long flags)
 {
     if (engineInstance == INVALID_INSTANCE_INDEX)
         return 1;
@@ -209,8 +216,8 @@ int SubmitWin3DMaterialEngineInstance(void* camera, InstanceIndex engineInstance
     IRenderPipeline* const pipe = DALib::g_Pipeline;
     int savedDepthFunc = 0;
     int savedZWrite = 0;
-    pipe->GetRenderState(RS_DEPTH_FUNCTION, &savedDepthFunc);
-    pipe->GetRenderState(RS_Z_WRITE_ENABLE, &savedZWrite);
+    pipe->GetRenderState(D3DRS_ZFUNC, &savedDepthFunc);
+    pipe->GetRenderState(D3DRS_ZWRITEENABLE, &savedZWrite);
     ApplyDepthStates(pipe, depthTested);
 
     // As in the original, the material is not tested before use.
@@ -219,8 +226,8 @@ int SubmitWin3DMaterialEngineInstance(void* camera, InstanceIndex engineInstance
     if (DALib::g_Engine->QueryInterface(IID_IFLAppearance, reinterpret_cast<void**>(&ifl)) >= 0)
     {
         void* outMat = nullptr;
-        ifl->GetOverrideMaterial(0, &outMat);
-        material = reinterpret_cast<IMaterial*>(outMat);
+        ifl->GetOverrideMaterial(COLORIZE_MATERIAL, &outMat);
+        material = static_cast<IMaterial*>(outMat);
         ifl->Release();
     }
     else if (ifl != nullptr)
@@ -228,24 +235,21 @@ int SubmitWin3DMaterialEngineInstance(void* camera, InstanceIndex engineInstance
         ifl->Release();
     }
 
-    // Parameter 0 = the colour (type 4), parameter 0xa = param10 (type 1).
-    alignas(4) unsigned char colourValue[4 + 16];
-    *reinterpret_cast<unsigned long*>(colourValue) = 4;
-    float* const colour = reinterpret_cast<float*>(colourValue + 4);
+    ShadingPropertyValue colour;
+    colour.Type = MATERIAL_PARAM_VECTOR4;
     double const byteToUnit = 0.00392156862745098;
-    colour[0] = (float)((double)colorRGBA[0] * byteToUnit);
-    colour[1] = (float)((double)colorRGBA[1] * byteToUnit);
-    colour[2] = (float)((double)colorRGBA[2] * byteToUnit);
-    colour[3] = (float)((double)colorRGBA[3] * byteToUnit);
-    material->SetParameterValue(0, colourValue);
-    alignas(4) unsigned char flagValue[4 + 16];
-    memset(flagValue, 0, sizeof(flagValue));
-    *reinterpret_cast<unsigned long*>(flagValue) = 1;
-    *reinterpret_cast<unsigned long*>(flagValue + 4) = (param10 != 0) ? 1u : 0u;
-    material->SetParameterValue(0xa, flagValue);
+    BitCopy(colour.Payload0, (float)((double)colorRGBA[0] * byteToUnit));
+    BitCopy(colour.Payload1, (float)((double)colorRGBA[1] * byteToUnit));
+    BitCopy(colour.Payload2, (float)((double)colorRGBA[2] * byteToUnit));
+    BitCopy(colour.Payload3, (float)((double)colorRGBA[3] * byteToUnit));
+    material->SetParameterValue(COLORIZE_AMBIENT, &colour);
+    ShadingPropertyValue options = {};
+    options.Type = MATERIAL_PARAM_INTEGER;
+    options.Payload0 = (useColorizeTexture != 0) ? 1u : 0u;
+    material->SetParameterValue(COLORIZE_OPTIONS, &options);
 
     unsigned long slotFlags = flags | DRAW_NO_CULL;
-    if (frontCull == 0)
+    if (drawChildren == 0)
         slotFlags |= DRAW_NO_CHILDREN;
     Transform const* xform = nullptr;
     Transform scaleMtx;
@@ -259,25 +263,27 @@ int SubmitWin3DMaterialEngineInstance(void* camera, InstanceIndex engineInstance
     int const result =
         DALib::g_Renderer->RenderInstance(camera, engineInstance, 1.0f, slotFlags, xform, material);
 
-    pipe->SetRenderState(RS_DEPTH_FUNCTION, savedDepthFunc);
-    pipe->SetRenderState(RS_Z_WRITE_ENABLE, savedZWrite);
+    pipe->SetRenderState(D3DRS_ZFUNC, savedDepthFunc);
+    pipe->SetRenderState(D3DRS_ZWRITEENABLE, savedZWrite);
     return result;
 }
 
+// Write depth with the black pass before drawing the depth-tested wire outline.
 // Retail: 0x00434670
 void SubmitWin3DOutlinedEngineInstance(void* camera, InstanceIndex engineInstance,
-                                       unsigned char frontCull, unsigned char const colorRGBA[4],
+                                       unsigned char drawChildren, unsigned char const colorRGBA[4],
                                        float scale, unsigned long flags)
 {
     unsigned char const black[4] = {0, 0, 0, 0};
-    SubmitWin3DMaterialEngineInstance(camera, engineInstance, frontCull, black, 0, scale, 0,
+    SubmitWin3DMaterialEngineInstance(camera, engineInstance, drawChildren, black, 0, scale, 0,
                                       flags);
     unsigned long orFlags = flags | DRAW_NO_VERTEX_COPY | DRAW_NO_CULL;
-    if (frontCull == 0)
+    if (drawChildren == 0)
         orFlags |= DRAW_NO_CHILDREN;
-    SubmitWin3DTintedEngineInstance(camera, engineInstance, 1, orFlags, colorRGBA, 1, scale);
+    SubmitWin3DTintedEngineInstance(camera, engineInstance, WIRE_MATERIAL, orFlags, colorRGBA, 1, scale);
 }
 
+// A hit on any of the three centre planes counts. The rectangle edges are excluded.
 // Retail: 0x005a1130
 bool Win3DRayHitsAABBHalfExtents(Vector const* halfExtents, Transform const* xform,
                                  Vector const* rayDir)

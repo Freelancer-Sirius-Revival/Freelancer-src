@@ -15,6 +15,7 @@
 std::vector<MissionCreatedSolar> g_MissionCreatedSolars;
 unsigned char g_MissionCreatedSolarsLoaded = 0;
 
+// Attempt the load only once, even if the file is absent. One section can supply several bases.
 // Retail: 0x00476c40
 void LoadMissionCreatedSolars()
 {
@@ -77,6 +78,7 @@ void LoadMissionCreatedSolars()
     }
 }
 
+// Cache the last infocard for each nickname independently of the base records.
 bool FindMissionCreatedNonDockableSolar(unsigned nicknameID, int* outIDsInfo)
 {
     // Nickname id -> ids_info, read on the first call.
@@ -116,6 +118,7 @@ bool FindMissionCreatedNonDockableSolar(unsigned nicknameID, int* outIDsInfo)
     return true;
 }
 
+// Use the first matching base in file order. A miss leaves both outputs untouched.
 // Retail: 0x00476fe0
 bool FindMissionCreatedSolar(unsigned baseID, Vector* outPos, int* outIDsInfo)
 {

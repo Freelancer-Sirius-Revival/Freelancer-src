@@ -1,4 +1,4 @@
-// The modeless "Please wait while the server shuts down..." box (dialog 0xa0 in
+// The modal "Please wait while the server shuts down..." box (dialog 0xa0 in
 // ServerResources.dll). It polls a worker thread of the app once a second until it has
 // finished, then closes itself.
 //

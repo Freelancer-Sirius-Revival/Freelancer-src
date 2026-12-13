@@ -374,6 +374,7 @@ void CCndCharSelect::Parse(INIReader& reader)
     ParseCharacterCondition(reader, m_Character, m_BaseID, m_LocationID);
 }
 
+// Resolve the character in the player's current room before comparing character ids.
 // Retail: 0x06ebfac0
 bool CCndCharSelect::Matches(pub::Controller::Message /*eventID*/, void const* eventParms)
 {
@@ -547,7 +548,7 @@ void CCndDestroyed::Parse(INIReader& reader)
         m_KillerLabel = reader.GetValueString(3);
 }
 
-// The event is an ObjectDestroyedMessage.
+// A count of -1 waits for the last object. The destroyed object still has its labels here.
 // Retail: 0x06ec0cf0
 bool CCndDestroyed::Matches(pub::Controller::Message /*eventID*/, void const* eventParms)
 {
@@ -629,8 +630,8 @@ void CCndDistCircle::Parse(INIReader& reader)
     m_CircleObj = reader.GetValueString(1);
 }
 
-// True when the object's move since the last tick crosses the circle's plane
-// in the axis direction, within Radius of the circle centre.
+// Require a forward crossing of the plane. Test the radius at the current position,
+// even when the crossing point lies elsewhere.
 // Retail: 0x06ec0530
 bool CCndDistCircle::Matches(pub::Controller::Message /*eventID*/, void const* /*eventParms*/)
 {
@@ -658,10 +659,9 @@ bool CCndDistCircle::Matches(pub::Controller::Message /*eventID*/, void const* /
         double const denom = dy * m_Normal.y + dz * m_Normal.z + dx * m_Normal.x;
         if (!(denom == 0.0))
         {
-            double const param = ((double)position.y * m_Normal.y +
-                                  (double)position.z * m_Normal.z +
-                                  (double)position.x * m_Normal.x + m_PlaneOffset) /
-                                 denom;
+            double const crossingFraction =
+                ((double)position.y * m_Normal.y + (double)position.z * m_Normal.z +
+                 (double)position.x * m_Normal.x + m_PlaneOffset) / denom;
             // The move direction, normalised (dz goes through a float).
             float const dzFloat = (float)dz;
             double const length = sqrt(dz * dzFloat + dx * dx + dy * dy);
@@ -669,7 +669,7 @@ bool CCndDistCircle::Matches(pub::Controller::Message /*eventID*/, void const* /
             float const dirX = (float)(dx * invLength);
             float const dirY = (float)(dy * invLength);
             float const dirZ = (float)((double)dzFloat * invLength);
-            if (0.0 < param && param < 1.0)
+            if (0.0 < crossingFraction && crossingFraction < 1.0)
             {
                 double const along = (double)dirZ * m_Normal.z +
                                      (double)dirY * m_Normal.y +
@@ -689,6 +689,7 @@ bool CCndDistCircle::Matches(pub::Controller::Message /*eventID*/, void const* /
     return result;
 }
 
+// Derive the plane from the object's transform before GetRadius supplies the circle centre.
 // Retail: 0x06ec0410
 void CCndDistCircle::OnActivate()
 {
@@ -834,9 +835,7 @@ void CCndDistShip::Load(INIReader* reader)
 
 CCndDistVec::CCndDistVec(CMissionScript* inMission)
     : CCnd(inMission)
-    , m_PositionX(0.0f)
-    , m_PositionY(0.0f)
-    , m_PositionZ(0.0f)
+    , m_Position{0.0f, 0.0f, 0.0f}
     , m_DistanceSq(0.0f)
     , m_Inside(0)
     , m_TickTimer(0.0f)
@@ -857,9 +856,9 @@ void CCndDistVec::Parse(INIReader& reader)
     else if (_stricmp(sideName, "outside") == 0)
         m_Inside = 0;
     m_ObjectLabel = reader.GetValueString(1);
-    m_PositionX = reader.GetValueFloat(2);
-    m_PositionY = reader.GetValueFloat(3);
-    m_PositionZ = reader.GetValueFloat(4);
+    m_Position.x = reader.GetValueFloat(2);
+    m_Position.y = reader.GetValueFloat(3);
+    m_Position.z = reader.GetValueFloat(4);
     m_DistanceSq = SquareUnlessLessOrEqual(reader.GetValueFloat(5));
     if (!reader.IsValueEmpty(6) && reader.GetValueFloat(6) >= 0.0f)
         m_TickInterval = reader.GetValueFloat(6);
@@ -887,9 +886,9 @@ bool CCndDistVec::Matches(pub::Controller::Message /*eventID*/, void const* even
     if (pub::SpaceObj::GetLocation(m_ObjectID, position, orientation) != 0)
         return false;
     // (dz*dz + dx*dx) + dy*dy summed in double, rounded to float once.
-    double const dx = (double)position.x - (double)m_PositionX;
-    double const dy = (double)position.y - (double)m_PositionY;
-    double const dz = (double)position.z - (double)m_PositionZ;
+    double const dx = (double)position.x - (double)m_Position.x;
+    double const dy = (double)position.y - (double)m_Position.y;
+    double const dz = (double)position.z - (double)m_Position.z;
     float const currentSq = (float)(dz * dz + dx * dx + dy * dy);
     return TickDistanceCondition(currentSq, m_DistanceSq, m_Inside, m_TickTimer, m_TickInterval,
                                  m_TickMode, m_LastDistanceSq,
@@ -931,9 +930,7 @@ void CCndDistVec::Load(INIReader* reader)
 
 CCndDistVecLbl::CCndDistVecLbl(CMissionScript* inMission)
     : CCnd(inMission)
-    , m_PositionX(0.0f)
-    , m_PositionY(0.0f)
-    , m_PositionZ(0.0f)
+    , m_Position{0.0f, 0.0f, 0.0f}
     , m_Label(NULL_ID)
     , m_DistanceSq(0.0f)
     , m_Inside(0)
@@ -953,9 +950,9 @@ void CCndDistVecLbl::Parse(INIReader& reader)
         m_Inside = 0;
     m_Any = (_stricmp(reader.GetValueString(1), "any") == 0) ? 1 : 0;
     m_Label = CreateID(reader.GetValueString(2));
-    m_PositionX = reader.GetValueFloat(3);
-    m_PositionY = reader.GetValueFloat(4);
-    m_PositionZ = reader.GetValueFloat(5);
+    m_Position.x = reader.GetValueFloat(3);
+    m_Position.y = reader.GetValueFloat(4);
+    m_Position.z = reader.GetValueFloat(5);
     m_DistanceSq = SquareUnlessLessOrEqual(reader.GetValueFloat(6));
     if (!reader.IsValueEmpty(7) && reader.GetValueFloat(7) >= 0.0f)
         m_TickInterval = reader.GetValueFloat(7);
@@ -993,11 +990,12 @@ bool CCndDistVecLbl::MatchesAny(float deltaSeconds)
         if (pub::SpaceObj::GetLocation(it->second, position, orientation) == 0)
         {
             // (dz*dz + dx*dx) + dy*dy, kept in double.
-            double const dx = (double)position.x - (double)m_PositionX;
-            double const dy = (double)position.y - (double)m_PositionY;
-            double const dz = (double)position.z - (double)m_PositionZ;
+            double const dx = (double)position.x - (double)m_Position.x;
+            double const dy = (double)position.y - (double)m_Position.y;
+            double const dz = (double)position.z - (double)m_Position.z;
             double const currentSq = dz * dz + dx * dx + dy * dy;
-            bool const inRange = (m_Inside != 0) ? (currentSq < m_DistanceSq) : (currentSq > m_DistanceSq);
+            bool const inRange =
+                (m_Inside != 0) ? (currentSq < m_DistanceSq) : (currentSq > m_DistanceSq);
             if (inRange)
             {
                 m_TickTimer -= deltaSeconds;
@@ -1020,7 +1018,7 @@ bool CCndDistVecLbl::MatchesAny(float deltaSeconds)
 bool CCndDistVecLbl::MatchesAll(float deltaSeconds)
 {
     typedef std::multimap<unsigned int, unsigned int>::const_iterator MemberIterator;
-    int inRange = 0;
+    int inRangeCount = 0;
     MemberIterator it = m_Mission->LabelObjects.lower_bound(m_Label);
     while (it != m_Mission->LabelObjects.upper_bound(m_Label))
     {
@@ -1029,18 +1027,19 @@ bool CCndDistVecLbl::MatchesAll(float deltaSeconds)
         if (pub::SpaceObj::GetLocation(it->second, position, orientation) == 0)
         {
             // (dz*dz + dy*dy) + dx*dx, kept in double.
-            double const dx = (double)position.x - (double)m_PositionX;
-            double const dy = (double)position.y - (double)m_PositionY;
-            double const dz = (double)position.z - (double)m_PositionZ;
+            double const dx = (double)position.x - (double)m_Position.x;
+            double const dy = (double)position.y - (double)m_Position.y;
+            double const dz = (double)position.z - (double)m_Position.z;
             double const currentSq = dz * dz + dy * dy + dx * dx;
-            bool const inRangeFlag = (m_Inside != 0) ? (currentSq < m_DistanceSq) : (currentSq > m_DistanceSq);
-            if (inRangeFlag)
-                ++inRange;
+            bool const inRange =
+                (m_Inside != 0) ? (currentSq < m_DistanceSq) : (currentSq > m_DistanceSq);
+            if (inRange)
+                ++inRangeCount;
         }
         ++it;
     }
     int const total = (int)m_Mission->LabelObjects.count(m_Label);
-    if (inRange != total)
+    if (inRangeCount != total)
     {
         m_TickTimer = m_TickInterval;
         return false;
@@ -1335,6 +1334,7 @@ void CCndInZone::Parse(INIReader& reader)
         m_ZoneFlags = Universe::ZONE_PROP_SPACEDUST;
 }
 
+// Test the ship position against zone properties in the player's system. A zero mask matches none.
 // Retail: 0x06ec2980
 bool CCndInZone::Matches(pub::Controller::Message /*eventID*/, void const* /*eventParms*/)
 {
@@ -1354,9 +1354,10 @@ bool CCndInZone::Matches(pub::Controller::Message /*eventID*/, void const* /*eve
     if (pub::SpaceObj::GetLocation(m_ObjectID, position, orientation) != 0)
         return false;
     // At most 8 zones around the point (radius 0).
-    unsigned int zones[8];
+    constexpr unsigned int MAX_ZONES = 8;
+    unsigned int zones[MAX_ZONES];
     unsigned int zoneCount;
-    pub::System::InZones(systemID, position, 0.0f, zones, 8, zoneCount);
+    pub::System::InZones(systemID, position, 0.0f, zones, MAX_ZONES, zoneCount);
     bool matched = false;
     for (unsigned int index = 0; index < zoneCount; ++index)
     {
@@ -1423,6 +1424,7 @@ void CCndJumpInComplete::Parse(INIReader& reader)
         pub::GetSystemID(m_SystemID, reader.GetValueString(0));
 }
 
+// Only the mission player's ship counts, including when ANY allows every system.
 // Retail: 0x06ec2dd0
 bool CCndJumpInComplete::Matches(pub::Controller::Message /*eventID*/, void const* eventParms)
 {
@@ -1550,7 +1552,7 @@ void CCndLootAcquired::Parse(INIReader& reader)
         m_Needed = reader.GetValueInt(2);
 }
 
-// The event is a LootAcquiredMessage.
+// Count pickups by the named ship. An explicit count is tested even on unrelated pickups.
 // Retail: 0x06ec30c0
 bool CCndLootAcquired::Matches(pub::Controller::Message /*eventID*/, void const* eventParms)
 {
@@ -1647,6 +1649,7 @@ CCndNpcSystemEnter::CCndNpcSystemEnter(CMissionScript* inMission)
 {
 }
 
+// Always track the player as the last entry, even when the script omits the player.
 // Retail: 0x06ec33b0
 void CCndNpcSystemEnter::Parse(INIReader& reader)
 {
@@ -1681,8 +1684,8 @@ void CCndNpcSystemEnter::Parse(INIReader& reader)
         it->SystemID = 0;
 }
 
-// Messages: NPC_SYSTEM_ENTER (an NpcSystemEnterMessage), NPC_SHIP_CREATED (the
-// CContentNpcShip*) and HEARTBEAT.
+// Track arrivals in the same system. A player jump or the last awaited NPC creation
+// can defer the match until a later heartbeat.
 // Retail: 0x06ec3640
 bool CCndNpcSystemEnter::Matches(pub::Controller::Message eventID, void const* eventParms)
 {
@@ -1877,7 +1880,8 @@ void CCndNpcSystemExit::Parse(INIReader& reader)
         it->SystemID = 0;
 }
 
-// The parms are an NpcShipSystemMessage.
+// Compare the other ships' last exits with the reported system. For the exiting ship,
+// a system mismatch skips the update without failing the condition.
 // Retail: 0x06ec3e20
 bool CCndNpcSystemExit::Matches(pub::Controller::Message /*eventID*/, void const* eventParms)
 {
@@ -2199,7 +2203,7 @@ void CCndProjHitShipToLbl::Parse(INIReader& reader)
         m_ShooterLabel = reader.GetValueString(2);
 }
 
-// The event is an ObjectDamagedMessage.
+// Share the hit count across all targets with the label. An unresolved shooter matches any.
 // Retail: 0x06ec24a0
 bool CCndProjHitShipToLbl::Matches(pub::Controller::Message /*eventID*/, void const* eventParms)
 {
@@ -2376,7 +2380,7 @@ void CCndSystemEnter::Parse(INIReader& reader)
     pub::GetSystemID(m_FromSystemID, reader.GetValueString(1));
 }
 
-// Parms = {system id, from system id}, each unset or equal.
+// On activation require the exact current system. Only an entry event treats ANY as a wildcard.
 // Retail: 0x06ec1e30
 bool CCndSystemEnter::Matches(pub::Controller::Message /*eventID*/, void const* eventParms)
 {
@@ -2461,7 +2465,8 @@ void CCndTetherBroke::Parse(INIReader& reader)
         m_InnerDistanceSq = SquareUnlessLess(reader.GetValueFloat(4));
 }
 
-// The parms (optional) are a TetherObjectMessage.
+// Tether messages change the watched state. Heartbeats also check the distance with no
+// message data. Returning inside the limit preserves the accumulated time.
 // Retail: 0x06ec1330
 bool CCndTetherBroke::Matches(pub::Controller::Message /*eventID*/, void const* eventParms)
 {
@@ -2475,7 +2480,7 @@ bool CCndTetherBroke::Matches(pub::Controller::Message /*eventID*/, void const* 
     m_ShipBID = m_Mission->GetLabelShipID(&m_ShipB);
     if ((m_ShipAID & ID_VALUE_MASK) == 0 || (m_ShipBID & ID_VALUE_MASK) == 0)
         return false;
-    float const distance = (float)GetObjectDistanceSq(&m_ShipAID, &m_ShipBID);
+    float const distanceSq = (float)GetObjectDistanceSq(&m_ShipAID, &m_ShipBID);
     if (eventParms != nullptr)
     {
         pub::Controller::TetherObjectMessage const* const msg =
@@ -2489,7 +2494,7 @@ bool CCndTetherBroke::Matches(pub::Controller::Message /*eventID*/, void const* 
         return false;
     }
     // Only while the limit is <= the distance (unordered fails).
-    if (!(m_DistanceSq <= distance))
+    if (!(m_DistanceSq <= distanceSq))
         return false;
     double const now = m_Mission->GetElapsedTime();
     // No step on the first check (m_LastCheckTime == 0).
@@ -2497,16 +2502,16 @@ bool CCndTetherBroke::Matches(pub::Controller::Message /*eventID*/, void const* 
     if (!(m_LastCheckTime == 0.0f))
         timeStep = (float)(now - m_LastCheckTime);
     m_LastCheckTime = (float)now;
-    double distanceStep = 0.0;
+    double distanceSqChange = 0.0;
     if (!(m_LastDistanceSq == 0.0f))
-        distanceStep = (double)distance - m_LastDistanceSq;
-    m_LastDistanceSq = distance;
+        distanceSqChange = (double)distanceSq - m_LastDistanceSq;
+    m_LastDistanceSq = distanceSq;
     // Within the inner radius only a non-shrinking distance counts; unordered compares fail.
-    if (!(m_InnerDistanceSq <= distance))
+    if (!(m_InnerDistanceSq <= distanceSq))
     {
-        if (!(m_InnerDistanceSq > distance))
+        if (!(m_InnerDistanceSq > distanceSq))
             return false;
-        if (!(distanceStep >= 0.0))
+        if (!(distanceSqChange >= 0.0))
             return false;
     }
     // The unrounded sum is compared, as in the original.
@@ -2532,6 +2537,7 @@ double __cdecl GetObjectDistanceSq(unsigned int const* idA, unsigned int const* 
     return dz * dz + dy * dy + dx * dx;
 }
 
+// Reset the timing history while retaining the last tether state.
 // Retail: 0x06ec12f0
 void CCndTetherBroke::OnActivate()
 {
@@ -2577,6 +2583,7 @@ CCndTimer::CCndTimer(CMissionScript* inMission)
 {
 }
 
+// With two bounds, choose a random duration once at load time. Activations reuse it.
 // Retail: 0x06ec1590
 void CCndTimer::Parse(INIReader& reader)
 {

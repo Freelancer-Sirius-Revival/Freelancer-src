@@ -45,7 +45,7 @@ namespace AlchemyImpl
         AdoptBillboardSet(&BuildBeamDescriptorRamps);
     }
 
-    // As basic's clone.
+    // The clone shares the prototype's billboard descriptor.
     // Retail: 0x06204ef0
     Genresult DACOM_API CFLBeamAppearance::CloneNode(IDAComponent** out)
     {
@@ -129,6 +129,7 @@ namespace AlchemyImpl
             StoreAlchemyFpuFloat(sphere[3], radius);
         }
 
+        // Only the tail uses the unrounded squared distance in the inverse square root step.
         __declspec(noinline) void MergeBeamBoundsSphere(float* sphere, const float* center,
             const float& radius, PerpRectBoundsDistance distanceKind)
         {
@@ -271,7 +272,7 @@ namespace AlchemyImpl
 
         if (g_Defaults.UseMaterialBatcher != 0)
         {
-            EnqueueAppearanceToList(3, this);
+            EnqueueAppearanceToList(BATCH_LIST_BEAM, this);
             return GR_OK;
         }
 
@@ -279,7 +280,7 @@ namespace AlchemyImpl
         unsigned long indexCount = 0;
         GetQueuedVertCount(&vertCount);
         GetQueuedIndexCount(&indexCount);
-        if (!g_BeamDrawContext.Begin(4, vertCount, indexCount))
+        if (!g_BeamDrawContext.Begin(D3DPT_TRIANGLELIST, vertCount, indexCount))
             return GR_OK;
 
         FillRibbon();
@@ -296,7 +297,7 @@ namespace AlchemyImpl
     Genresult DACOM_API CFLBeamAppearance::BeginBatchedDraw(unsigned long verts,
                                                            unsigned long indices)
     {
-        return g_BeamDrawContext.Begin(4, verts, indices) ? GR_OK : GR_GENERIC;
+        return g_BeamDrawContext.Begin(D3DPT_TRIANGLELIST, verts, indices) ? GR_OK : GR_GENERIC;
     }
 
     // Retail: 0x062069e0
@@ -353,13 +354,13 @@ namespace AlchemyImpl
         unsigned long texture = 0;
         if ((GetAppearanceRampDescriptor()->Flags & APP_FLAG_BEAM_LINE_APPEARANCE) == APP_FLAG_BEAM_LINE_APPEARANCE)
         {
-            fillMode = 2;
+            fillMode = D3DFILL_WIREFRAME;
             texture = 0;
         }
         else
         {
             texture = BitCast<unsigned long>(m_Texture.GetFrame()[TEXTURE_FRAME_HANDLE]);
-            fillMode = 3;
+            fillMode = D3DFILL_SOLID;
         }
         g_RenderPipeline->SetTextureStageTexture(0, reinterpret_cast<void*>(texture));
 
@@ -446,6 +447,7 @@ namespace AlchemyImpl
             StoreAlchemyFpuFloat(out.y, y);
             StoreAlchemyFpuFloat(out.z, z);
         }
+        // Express the head's age as a fraction of the interval between the first two particles.
         __declspec(noinline) double BeamExtrapolation(const float& nextAge, const float& headAge)
         {
             const double denominator = (double)nextAge - headAge;
@@ -683,7 +685,7 @@ namespace AlchemyImpl
         *outHalfWidth = (float)((ForwardAppearanceSingleEval(
             state.Node->m_Descriptor->TexFrameRamp, state.Node->m_AppearanceOuterTime, t) * sizeScale) * 0.5);
         const float alpha = (float)ForwardAppearanceSingleEval(
-            state.Node->m_Descriptor->SizeRamp, state.Node->m_AppearanceOuterTime, t);
+            state.Node->m_Descriptor->AlphaRamp, state.Node->m_AppearanceOuterTime, t);
         float rgb[3];
         ForwardAppearanceRGBEval(state.Node->m_Descriptor->ColorRamp, rgb,
             state.Node->m_AppearanceOuterTime, t);
@@ -737,7 +739,7 @@ namespace AlchemyImpl
         const float halfWidth = (float)((ForwardAppearanceSingleEval(
             state.Node->m_Descriptor->TexFrameRamp, state.Node->m_AppearanceOuterTime, t) * sizeScale) * 0.5f);
         const float alpha = (float)ForwardAppearanceSingleEval(
-            state.Node->m_Descriptor->SizeRamp, state.Node->m_AppearanceOuterTime, t);
+            state.Node->m_Descriptor->AlphaRamp, state.Node->m_AppearanceOuterTime, t);
         float rgba[4];
         ForwardAppearanceRGBEval(state.Node->m_Descriptor->ColorRamp, rgba,
             state.Node->m_AppearanceOuterTime, t);

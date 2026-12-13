@@ -38,10 +38,15 @@ struct StarSphereLayer
     void Load();
 };
 
-// The background star sphere:
-//   Layers[0] = [Background] nebulae
-//   Layers[1] = [Background] basic_stars
-//   Layers[2] = [Background] complex_stars / file
+// Mesh slots named by [Background]. The legacy file key also sets the complex stars.
+enum StarSphereLayerIndex
+{
+    STAR_SPHERE_LAYER_NEBULAE,
+    STAR_SPHERE_LAYER_BASIC_STARS,
+    STAR_SPHERE_LAYER_COMPLEX_STARS,
+    STAR_SPHERE_LAYER_COUNT
+};
+
 // StarSphereBackground::DesiredQuality / CurrentQuality: which of the three layers are loaded.
 enum StarSphereQuality
 {
@@ -53,7 +58,7 @@ enum StarSphereQuality
 
 struct StarSphereBackground
 {
-    StarSphereLayer Layers[3];
+    StarSphereLayer Layers[STAR_SPHERE_LAYER_COUNT];
     int CurrentQuality;
     int DesiredQuality; // written by the star_sphere perf option
 
@@ -122,7 +127,7 @@ void StarSysClearMusicOverride();
 // A hit between victim and the object the damage record names; flags battle music when one
 // side is the player and the other is hostile to it.
 void StarSysNoteDamage(IObjRW* victim, DamageList const* damage);
-// Flags battle music when the player's target (ship id) is hostile.
+// When shipID is the player ship, flag battle music if its current target is hostile.
 void StarSysNoteTargetChange(unsigned shipID);
 
 // Suppress player collision reporting for seconds from now.

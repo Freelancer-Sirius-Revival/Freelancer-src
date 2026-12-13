@@ -32,13 +32,13 @@ enum MeshBoxIndex : int
 };
 
 // Retail __FILE__ strings, each passed as FDUMP's file argument by the functions of its source file.
-// The g_TriMesh plugin destructor.
+// The TriMesh plugin destructor.
 static const char* const FILE_TRI_MESH =
     "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\RendComp\\TriMesh\\TriMesh.cpp";
-// The g_TriMesh loader.
+// The TriMesh loader.
 static const char* const FILE_TRI_MESH_ARCHETYPE =
     "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\RendComp\\TriMesh\\TriMeshArchetype.cpp";
-// Every g_RenderManager FDUMP.
+// Every RenderManager FDUMP.
 static const char* const FILE_RENDER_MGR =
     "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\RendComp\\RenderMgr.cpp";
 static const char* const FILE_VMESH_DATA =
@@ -107,12 +107,12 @@ struct CVMeshWireFactory final : CDacomComponentFactory
     Genresult DACOM_API CreateInstance(ComponentDesc* desc, void** out) override;
 };
 
-// The 0x10 descriptor g_RenderManager's plugin loader (LoadPlugins) hands DACOM CreateInstance
+// The 0x10 descriptor RenderManager's plugin loader (LoadPlugins) hands DACOM CreateInstance
 // for every [RenderManager] name. The VMesh factory requires exactly this size, and Parent and
 // Engine non-null. InterfaceName is the [RenderManager] line, cut at the first tab/space/';'.
 struct RenderPluginDesc : ComponentDesc
 {
-    IDAComponent* Parent;       // +0x08 the g_RenderManager's system container (m_Parent)
+    IDAComponent* Parent;       // +0x08 the RenderManager's system container (m_Parent)
     IEngine* Engine;            // +0x0C g_Engine
 };
 
@@ -126,14 +126,14 @@ struct PluginNode
 };
 
 // One LOD of a render archetype {handle, plugin}, seeded {-1, 0} by FLODSet::Resize.
-// The plugin pointer is a raw copy of the g_RenderManager plugin list value (no AddRef).
+// The plugin pointer is a raw copy of the RenderManager plugin list value (no AddRef).
 struct FLODEntry
 {
     void* Handle;
     IRenderComponent* Plugin;
 };
 
-// The value of g_RenderManager's archetype map. Entries holds LODCount entries, LODRanges
+// The value of RenderManager's archetype map. Entries holds LODCount entries, LODRanges
 // LODCount + 1 switch distances (Resize).
 struct FLODSet
 {
@@ -182,6 +182,9 @@ struct VmeshData
     void Destruct();
 };
 
+// VmeshDataHeader::Flags bit shared by the loader and the index buffer builder.
+static const int VMESH_FACEGROUP_RELATIVE_INDICES = 1;
+
 // Shared-buffer group.
 struct VmeshGroup
 {
@@ -215,18 +218,15 @@ public:
     int EnsureIB(unsigned long baseVertex);
 };
 
-// FDUMP(Flags, "%s(%d) : <severity>:General:%s", File, Line, Message) exactly as retail pushes it.
-
 void ReleaseIf(IDAComponent* object);
 
 // The four per-caller caches (zero-initialised), each filled through MathEngineCached.
-extern CI3DMathEngine* g_MathTriMeshDraw; // g_TriMesh draw (PipelineApplySubmit)
+extern CI3DMathEngine* g_MathTriMeshDraw; // TriMesh draw (PipelineApplySubmit)
 extern CI3DMathEngine* g_MathSphere;      // sphere draw
 extern CI3DMathEngine* g_MathVMesh;       // VMesh draw (CFVMeshPart::Draw)
-extern CI3DMathEngine* g_MathRenderMgr;   // g_RenderManager
+extern CI3DMathEngine* g_MathRenderMgr;   // RenderManager
 
-// Materials use the shared vertex/index submission records.
-
+// Return borrowed pointers to the camera and instance transforms.
 void PipelineApplySubmit(ICamera* camera, InstanceIndex inst, const void* extraXform,
                          const Transform** outCameraView, const Transform** outWorld);
 void VectorNegate3(const Vector* src, Vector* dest);

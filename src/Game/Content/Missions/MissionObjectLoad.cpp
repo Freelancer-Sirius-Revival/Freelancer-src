@@ -229,7 +229,7 @@ namespace
 
 } // namespace
 
-// [Mission] values.
+// Load each npc_ship_file into the mission's own ship archetype table.
 void CMissionObject::LoadMissionHeaderValues(INIReader* reader)
 {
     while (reader->ReadValue())
@@ -419,7 +419,7 @@ namespace
 // The template LoadMission appends.
 MissionLoot::MissionLoot()
     : SpaceObjID(0)
-    , Spawned(0)
+    , SpawnState(MISSION_OBJECT_UNSPAWNED)
     , RelPos(0)
     , SubObjID(SUBOBJ_ID_NONE)
     , CannotJettison(0)
@@ -437,7 +437,7 @@ MissionLoot::MissionLoot()
 // The template LoadMission appends.
 MissionSolar::MissionSolar()
     : SpaceObjID(0)
-    , Spawned(0)
+    , SpawnState(MISSION_OBJECT_UNSPAWNED)
     , Pilot(0)
     , Radius(150.0f)
     , ArchetypeID(0)
@@ -517,6 +517,7 @@ CMissionShip::CMissionShip(CMissionShip const& other)
 {
 }
 
+// Release the previous guide before taking a reference to the source guide.
 // Retail: 0x06ed34e0
 CMissionShip& CMissionShip::operator=(CMissionShip const& other)
 {
@@ -579,7 +580,8 @@ MissionShipGroup::MissionShipGroup()
     Formation.ID = CreateID("transport_liberty");
 }
 
-// Any other header is skipped.
+// Read the mission definitions in file order. Formations consume earlier ship records
+// and NN objectives go to the first player.
 // Retail: 0x06f172f0
 void CMissionObject::LoadMission(INIReader* reader)
 {

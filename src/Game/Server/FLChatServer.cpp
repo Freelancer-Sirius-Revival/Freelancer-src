@@ -204,7 +204,7 @@ namespace
         ChatGroup_Send(inviteeSlot.ClientID, BaseGroupMessage::INVITE_RECEIVED, inviter);
     }
 
-    // The joiner accepts the inviter's invitation.
+    // After checking the invitation, removes the player from the old group before joining.
     // Retail: 0x06d1a2e0
     void ChatGroup_Join(unsigned int joiner, unsigned int inviter, const wchar_t* name)
     {
@@ -483,7 +483,7 @@ namespace
         return true;
     }
 
-    // "/join <name>", "/j <name>" -- the invite handler's twin.
+    // "/join <name>", "/j <name>" -- looks up the inviter by character name.
     // Retail: 0x06d1a570
     bool __cdecl ChatCommand_Join(ChatCommandContext* ctx, std::vector<std::wstring>* args)
     {
@@ -668,7 +668,7 @@ namespace
     }
 } // namespace
 
-// The body of IServerImpl::SubmitChat.
+// Handles group controls first. Slash commands may consume the text or redirect delivery.
 // Retail: 0x06d191b0
 void Server_SubmitChat(ChatID sender, unsigned long size, const void* data, ChatID target, int systemID)
 {

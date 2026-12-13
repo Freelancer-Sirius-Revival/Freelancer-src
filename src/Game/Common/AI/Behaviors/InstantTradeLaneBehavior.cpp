@@ -50,6 +50,7 @@ bool CInstantTradeLaneBehavior::SetContext(IObjRW* owner, IBehaviorManager* mana
     return installed;
 }
 
+// Prepare for lane entry with cruise and avoidance off.
 // Retail: 0x062cef10
 void CInstantTradeLaneBehavior::TurnOff()
 {
@@ -61,6 +62,7 @@ void CInstantTradeLaneBehavior::TurnOff()
     m_SysMgr->Thrust.EngageCruise(false);
 }
 
+// Request an exit only if the ship has already entered the lane.
 // Retail: 0x062cef40
 void CInstantTradeLaneBehavior::RequestExitTradeLane()
 {
@@ -68,12 +70,12 @@ void CInstantTradeLaneBehavior::RequestExitTradeLane()
     if (m_OwnerContext == nullptr)
         return;
 
-    bool const wasStatusSet = (m_InTradeLane != 0);
+    bool const wasInLane = (m_InTradeLane != 0);
     m_Flag55 = 0;
     m_LaneRequestActive = 0;
     m_StateFlags |= BEHAVIOR_FLAG_DISENGAGE_REQUESTED;
 
-    if (wasStatusSet)
+    if (wasInLane)
     {
         m_InTradeLane = 0;
 
@@ -107,9 +109,9 @@ int CInstantTradeLaneBehavior::UpdateMode()
         {
             // The type is tested through the out-parameter; GetType's return value is
             // discarded.
-            unsigned subObjectType = 0;
-            m_EntranceRing->GetType(subObjectType);
-            if ((subObjectType & OBJ_TRADELANE_RING) != 0)
+            unsigned entranceType = 0;
+            m_EntranceRing->GetType(entranceType);
+            if ((entranceType & OBJ_TRADELANE_RING) != 0)
                 mode = BEHAVIOR_READINESS_WEIGHTED;
         }
     }
@@ -167,10 +169,10 @@ int CInstantTradeLaneBehavior::Update()
 
     case ITL_STATE_ENTER:
     {
-        int const affectResult = m_OwnerContext->GoTradelane(m_EntranceRing, m_ExitRing, true, m_LaneSpeed);
+        int const enterResult = m_OwnerContext->GoTradelane(m_EntranceRing, m_ExitRing, true, m_LaneSpeed);
 
         // Zero is success; the failure path still returns BEHAVIOR_UPDATE_RUNNING.
-        if (affectResult != 0)
+        if (enterResult != 0)
         {
             m_UpdateResult = BEHAVIOR_UPDATE_RUNNING;
             m_LaneState = ITL_STATE_FAILED;
@@ -219,10 +221,10 @@ bool CInstantTradeLaneBehavior::AttachDirective(pub::AI::CDirectiveInstantTradel
 {
     m_StateFlags &= ~BEHAVIOR_FLAG_DISENGAGE_REQUESTED;
 
-    SystemManagerTimerTable const* const lookupThis = &m_SysMgr->Timers;
+    SystemManagerTimerTable const* const timers = &m_SysMgr->Timers;
 
-    m_EntranceRing = lookupThis->FindVerifiedObject(&op->TradeLaneID);
-    m_ExitRing = lookupThis->FindVerifiedObject(reinterpret_cast<unsigned const*>(&op->ExitRingID));
+    m_EntranceRing = timers->FindVerifiedObject(&op->TradeLaneID);
+    m_ExitRing = timers->FindVerifiedObject(reinterpret_cast<unsigned const*>(&op->ExitRingID));
 
     m_LaneSpeed = op->LaneSpeed;
 
@@ -251,17 +253,17 @@ void CInstantTradeLaneBehavior::HandleTargetEvent(BehaviorManagerEvent const* ev
     if (m_EntranceRing == nullptr)
         return;
 
-    unsigned savedID = m_EntranceRing->GetID();
-    (void)m_OwnerContext->RequestCancel(REQUEST_EVENT_TRADELANE, &savedID, 0);
+    unsigned entranceID = m_EntranceRing->GetID();
+    (void)m_OwnerContext->RequestCancel(REQUEST_EVENT_TRADELANE, &entranceID, 0);
 }
 
 // IObjAffect::CRequestCB override: the answer to the lane request.
 // Retail: 0x062cf150
-bool CInstantTradeLaneBehavior::OnResult(int /*requestType*/, int /*response*/, int arg3)
+bool CInstantTradeLaneBehavior::OnResult(int /*requestType*/, int /*response*/, int extra)
 {
     m_Flag55 = 0;
 
-    if (arg3 != -1)
+    if (extra != -1)
     {
         m_LaneRequestActive = 1;
         m_LaneState = ITL_STATE_ENTER;
@@ -279,8 +281,8 @@ bool CInstantTradeLaneBehavior::OnResult(int /*requestType*/, int /*response*/, 
         // then skipped.
         if (m_EntranceRing != nullptr)
         {
-            unsigned savedID = m_EntranceRing->GetID();
-            (void)m_OwnerContext->RequestCancel(REQUEST_EVENT_TRADELANE, &savedID, 0);
+            unsigned entranceID = m_EntranceRing->GetID();
+            (void)m_OwnerContext->RequestCancel(REQUEST_EVENT_TRADELANE, &entranceID, 0);
         }
 
         m_Flag55 = 0;

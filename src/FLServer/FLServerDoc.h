@@ -17,7 +17,7 @@ protected:
 public:
 	enum { LOAD_HISTORY_SIZE = 64 };
 
-	// The last value given to SetLoad.
+	// Last recorded frame time in milliseconds.
 	int GetLoad();
 	// Mean of the LOAD_HISTORY_SIZE history slots; recomputed only when a SetLoad happened since
 	// the last call.
@@ -30,7 +30,7 @@ public:
 	// Copies the snapshot out (blocks on the mutex).
 	void GetStats(ServerStats* stats);
 
-	virtual CRichEditCntrItem* CreateClientItem(REOBJECT* preo) const;
+	virtual CRichEditCntrItem* CreateClientItem(REOBJECT* richEditObject) const;
 	virtual BOOL OnNewDocument();
 	virtual void Serialize(CArchive& ar);
 	virtual void SetTitle(LPCTSTR title);

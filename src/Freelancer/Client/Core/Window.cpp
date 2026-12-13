@@ -73,15 +73,9 @@ namespace
         return SinglePlayer();
     }
 
+    // Multiplayer keeps ticking without focus. Windowed single player can opt in too.
     void OnActivateApp(bool active)
     {
-        // The gate s_PresentAllowed stays true whenever the app is not a fullscreen
-        // single-player session (there is nothing to release then). PresentWhenInactive is only
-        // ever cleared in the original, so its branch never runs there; the decomp sets it from
-        // freelancer.ini [Developer] run_when_inactive (LoadDeveloperSwitches). In the original
-        // that branch keeps the frame loop running, but TryBeginFrame still draws no frame while
-        // s_AppActive is clear.
-        // [Display] draw_when_inactive acts like the switch for every windowed game.
         const bool fullscreen = g_Display.Fullscreen != 0;
         const bool keepRunning =
             !fullscreen && (g_Display.PresentWhenInactive != 0 || s_DrawWhenInactive);
@@ -160,6 +154,7 @@ void RequestClientQuitDialog()
     NNExitOpen(false);
 }
 
+// A system close requests confirmation. WM_CLOSE destroys the window directly.
 // Retail: 0x005b2570
 LRESULT CALLBACK ClientWndProc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam)
 {

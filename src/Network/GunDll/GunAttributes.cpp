@@ -293,6 +293,7 @@ bool __stdcall GunAttributeTable::CopyAttribute(GunAttribute* attribute, Node* n
     return true;
 }
 
+// Merges by name. A failed copy leaves earlier changes in place.
 // Retail: 0x1001bef0
 HRESULT GunAttributeTable::CopyFrom(GunAttributeTable* source)
 {
@@ -365,6 +366,7 @@ bool GunItemList::Insert(GunAttributeTable* item)
     return LinkFront(item, m_Hash(item->ID) & m_Mask);
 }
 
+// Replaces the whole item, including its set of attributes.
 // Retail: 0x10006730
 bool __stdcall GunItemList::CopyItem(GunAttributeTable* item, Node* node, void* destinationIn)
 {

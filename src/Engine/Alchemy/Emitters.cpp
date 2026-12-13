@@ -78,7 +78,7 @@ namespace AlchemyImpl
             {nullptr, 0, 0, 0.0f, 1.0f},
         };
 
-        // The shared ramp-getter hit.
+        // Return a reference to the shared ramp.
         Genresult HandOutRamp(INestedSingleRamp* ramp, INestedSingleRamp** out)
         {
             *out = ramp;
@@ -283,6 +283,7 @@ namespace AlchemyImpl
         return WalkPropertyRows(EMITTER_PROPERTY_ROWS, callback, context);
     }
 
+    // Even rebinding the same appearance resets emission history and adds an emitter reference.
     // Retail: 0x06245b50
     Genresult DACOM_API CFXEmitterBase::AssociateAppearance(IDAComponent* appearance)
     {
@@ -303,6 +304,7 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
+    // Drop the appearance's emitter count before marking the emitter dead.
     // Retail: 0x06245bb0
     Genresult DACOM_API CFXEmitterBase::SetNodeFlags(unsigned long flags)
     {
@@ -312,7 +314,7 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
-    // Every ramp is evaluated at (m_AppearanceOuterTime, inner time).
+    // Combine continuous emission and keyed bursts, then carry fractional particles across updates.
     // Retail: 0x06245bf0
     Genresult CFXEmitterBase::UpdateEmitter(float dt)
     {
@@ -475,6 +477,7 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
+    // Advance the sample to the current time and test it in the appearance's coordinate system.
     void CFXEmitterBase::SubmitParticle(const float* pos3, const float* vel3, const float& ageOffset,
                                        const float* posOffset3, const float* velIn3)
     {
@@ -631,7 +634,7 @@ namespace AlchemyImpl
         AdoptPropertySet(new CFXCubeEmitterPropertySet());
     }
 
-    // The cone's clone shape.
+    // The clone shares the prototype's property set.
     // Retail: 0x0621d220
     Genresult DACOM_API CFXCubeEmitter::CloneNode(IDAComponent** out)
     {
@@ -670,7 +673,7 @@ namespace AlchemyImpl
         return WalkPropertyRows(CUBE_PROPERTY_ROWS, callback, context);
     }
 
-    // As the cone's.
+    // Sample the shape at age + dt before advancing the emitter.
     // Retail: 0x0621d360
     Genresult DACOM_API CFXCubeEmitter::UpdateNode(float dt)
     {
@@ -721,7 +724,7 @@ namespace AlchemyImpl
         AdoptPropertySet(new CFXSphereEmitterPropertySet());
     }
 
-    // The cone's clone shape.
+    // The clone shares the prototype's property set.
     // Retail: 0x0623ba50
     Genresult DACOM_API CFXSphereEmitter::CloneNode(IDAComponent** out)
     {
@@ -754,7 +757,7 @@ namespace AlchemyImpl
         return WalkPropertyRows(SPHERE_PROPERTY_ROWS, callback, context);
     }
 
-    // As the cone's.
+    // Sample the shape at age + dt before advancing the emitter.
     // Retail: 0x0623bcf0
     Genresult DACOM_API CFXSphereEmitter::UpdateNode(float dt)
     {

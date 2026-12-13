@@ -97,6 +97,7 @@ protected:
     virtual void Init(CreateParms const& parms);  // retail: init
 
 public:
+    // Continues through the loadout even if an individual item fails.
     // retail: load_equip_and_cargo
     virtual void LoadEquipAndCargo(EquipDescVector const& items, bool clear);
     virtual void ClearEquipAndCargo();  // retail: clear_equip_and_cargo
@@ -190,6 +191,7 @@ protected:
     bool AddCargoItem(EquipDesc const& desc);  // retail: add_cargo_item
 
 public:
+    // Defers removal of zero-health groups until all descriptions have been read.
     void LoadArchGroups(std::list<CollisionGroupDesc> const& descs);  // retail: load_arch_groups
     // Thin wrapper: m_ArchGroups.Clear().
     void ClearArchGroups();  // retail: clear_arch_groups
@@ -264,6 +266,7 @@ protected:
     // override it.
     virtual void LinkShields();  // retail: link_shields
 
+    // Keeps a slot for each docking sphere even if its animation fails.
     void InitDockingPoints(unsigned int baseID);  // retail: init_docking_points
     // One-time computation behind GetExplosionDmgBoundingSphere's cache.
     // retail: compute_explosion_dmg_bounding_sphere

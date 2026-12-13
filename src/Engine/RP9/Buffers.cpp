@@ -124,6 +124,7 @@ Rp9IB* CDirectX9::ResolveIBHandle(void* handle)
     return static_cast<Rp9IB*>(handle);
 }
 
+// Even on allocation failure, the caller receives the node added to the index buffer list.
 // Retail: 0x06d12d4e
 Genresult DACOM_API CDirectX9::CreateIB(unsigned int count, unsigned int** out,
                                         unsigned int flags)
@@ -162,7 +163,6 @@ Genresult DACOM_API CDirectX9::CreateIB(unsigned int count, unsigned int** out,
     const Genresult hr = ResizeIB(wrapper, count);
     if ((HRESULT)hr < 0)
         FdumpHr("create_ib: %s", (HRESULT)hr, 4363);
-    // *out gets the node even when the resize failed (the node stays in the list).
     *out = (unsigned int*)(wrapper);
     return hr;
 }
@@ -228,6 +228,7 @@ Genresult DACOM_API CDirectX9::ResizeIB(void* handle, unsigned int count)
     return (Genresult)hr;
 }
 
+// The offset counts indices. A dynamic buffer returns the ring position it used.
 // Retail: 0x06d13847
 Genresult DACOM_API CDirectX9::CopyIndices(void* handle, unsigned int* outOffset, const unsigned short* srcData,
                                            unsigned int count)
@@ -305,14 +306,14 @@ Genresult DACOM_API CDirectX9::UnlockIB(void* handle)
     return (Genresult)hr;
 }
 
+// Queue the binding for the next draw. Clearing the selection returns E_FAIL.
 // Retail: 0x06d13bce
 Genresult DACOM_API CDirectX9::SelectIB(void* handle, unsigned int baseVertexIndex,
                                         unsigned int /*Unused3*/, unsigned int /*Unused4*/)
 {
-    // This only marks the stream block; the next draw calls SetIndices.
     const unsigned long ready = m_DeviceReady;
     // The device pointer is not read at all.
-    if ((ready & 1) == 0)
+    if ((ready & DEVICE_READY_BUFFERS) == 0)
     {
         Rp9Fdump(FDUMP_WARNING, 4520, "WARNING",
                  "select_ib() called outside of create_buffers/destroy_buffers");
@@ -370,6 +371,7 @@ Genresult DACOM_API CDirectX9::IsIBValid(void* handle)
     return GR_OK;
 }
 
+// Dynamic requests share one buffer per vertex format and select it immediately.
 Genresult DACOM_API CDirectX9::CreateVB(unsigned int fvf, unsigned int count, unsigned int** out,
                                         unsigned int flags)
 {
@@ -459,6 +461,7 @@ Genresult DACOM_API CDirectX9::DestroyVB(void** handle)
     return GR_OK;
 }
 
+// Discard the old contents. Device allocation failures are logged and still return GR_OK.
 // Retail: 0x06d11f78
 Genresult DACOM_API CDirectX9::ResizeVB(void* handle, unsigned int fvf, unsigned int count)
 {
@@ -489,6 +492,7 @@ Genresult DACOM_API CDirectX9::ResizeVB(void* handle, unsigned int fvf, unsigned
     return GR_OK;
 }
 
+// An existing lock stays with the caller. Otherwise the copy takes and releases its own lock.
 Genresult DACOM_API CDirectX9::CopyVertices(void* handle, unsigned int* outOffset, const RpVertexSrcDesc* src, unsigned int startVertex, unsigned int count)
 {
     Rp9VB* wrapper = static_cast<Rp9VB*>(handle);
@@ -545,6 +549,7 @@ Genresult DACOM_API CDirectX9::CopyVertices(void* handle, unsigned int* outOffse
     return (Genresult)hr;
 }
 
+// The input offset counts bytes. On success it holds a vertex index instead.
 // Retail: 0x06d126bb
 Genresult DACOM_API CDirectX9::LockVB(void* handle, unsigned int* offset, void** out,
                                       unsigned int count)
@@ -560,8 +565,6 @@ Genresult DACOM_API CDirectX9::LockVB(void* handle, unsigned int* offset, void**
     Rp9VB* wrapper = static_cast<Rp9VB*>(handle);
     if (wrapper == nullptr || wrapper == SHARED_VB)
         return (Genresult)hr;
-    // The caller's offset is taken as a BYTE offset (it is not scaled); on success the vertex
-    // index is written back.
     unsigned int startBytes = offset != nullptr ? *offset : 0;
     const bool sysLock = (m_SwapFlags & SWAP_FLAG_USE_SYSLOCK) != 0;
     if (wrapper->GPU == nullptr)
@@ -642,12 +645,13 @@ Genresult DACOM_API CDirectX9::UnsupportedVertexBufferOperation(void* /*Handle*/
     return (Genresult)0xFFFFFFF9;
 }
 
+// Clearing the vertex stream also clears the cached index buffer and returns E_FAIL.
 // Retail: 0x06d12b9d
 Genresult DACOM_API CDirectX9::SelectVB(void* handle)
 {
     const unsigned long ready = m_DeviceReady;
     // The device pointer is not read at all.
-    if ((ready & 1) == 0)
+    if ((ready & DEVICE_READY_BUFFERS) == 0)
     {
         Rp9Fdump(FDUMP_WARNING, 4265, "WARNING",
                  "select_vb() called outside of create_buffers/destroy_buffers");

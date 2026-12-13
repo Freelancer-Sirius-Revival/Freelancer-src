@@ -48,7 +48,7 @@ void TriMeshStreamCopy(const RpVertexStream* source, RpVertexStream* dest, unsig
     if (source->IndexArray != nullptr)
     {
         void* indices = new unsigned char[indexCount * 4];
-        dest->IndexArray = (unsigned long*)indices;
+        dest->IndexArray = static_cast<unsigned long*>(indices);
         std::memcpy(indices, source->IndexArray, indexCount * 4);
     }
     else
@@ -207,6 +207,7 @@ void TriMeshGroup::SetIndices(unsigned long count, const unsigned short* source)
     IndexCount = count;
 }
 
+// Restore absolute vertex indices before editing or remapping the group.
 // Retail: 0x06c27a20
 void TriMeshGroup::Unrebase()
 {
@@ -249,6 +250,7 @@ void TriMeshGroup::Rebase()
         indices[index] = (unsigned short)(indices[index] - (unsigned short)MinIndex);
 }
 
+// Free only private vertex streams. Shared streams belong to the archetype.
 // Retail: 0x06c27720
 void TriMeshGroup::ReleaseResources()
 {
@@ -269,6 +271,7 @@ void TriMeshGroup::ReleaseResources()
     }
 }
 
+// Duplicate private streams and index arrays. Keep shared vertices and retain the material.
 // Retail: 0x06c27780
 void TriMeshGroup::CopyFrom(const TriMeshGroup* source)
 {
@@ -300,12 +303,12 @@ void TriMeshGroup::CopyFrom(const TriMeshGroup* source)
     {
         if (ExtraStreams != nullptr)
         {
-            for (int index = 0; index < 4; ++index)
+            for (int index = 0; index < (int)EXTRA_STREAM_COUNT; ++index)
                 TriMeshStreamFree(&ExtraStreams[index]);
         }
         else
             AllocateExtraStreams();
-        for (int index = 0; index < 4; ++index)
+        for (int index = 0; index < (int)EXTRA_STREAM_COUNT; ++index)
         {
             ExtraIndexCounts[index] = source->ExtraIndexCounts[index];
             TriMeshStreamCopy(&source->ExtraStreams[index], &ExtraStreams[index],
@@ -325,6 +328,7 @@ TriMeshGroup* TriMeshGroupCopy(const TriMeshGroup* source)
     return group;
 }
 
+// Copy the primitive type and material binding for a split group with separate geometry.
 // Retail: 0x06c27a50
 void TriMeshGroup::CopyHeader(const TriMeshGroup* source)
 {
@@ -341,6 +345,7 @@ void TriMeshGroup::CopyHeader(const TriMeshGroup* source)
     MaterialContext = source->MaterialContext;
 }
 
+// Vertex channels require index arrays. The edge channels use their own storage.
 // Retail: 0x06c28f50
 bool TriMeshGroup::HasChannels(unsigned long channels) const
 {

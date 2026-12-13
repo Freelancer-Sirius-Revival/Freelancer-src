@@ -106,21 +106,19 @@ void CSimple::Disconnect(IObjDB* objDB)
         m_ObjectDB = nullptr;
 }
 
+// Use the archetype type only if the object has none yet. The caller creates the instance.
 // Retail: 0x062b5cd0
 void CSimple::Open(Archetype::CRootArchetype* arch)
 {
-    // Does not create the engine instance: every creator calls the archetype's CreateInstance
-    // itself (CPhysAttachment::Connect, ArchGroup::AttachDamageObjs, AsteroidCube::Init, the
-    // Server creators, the client). m_TypeBits is seeded from the archetype (no null test).
     CObject::Open(arch);
     if (m_TypeBits == 0)
         m_TypeBits = GetArchetype()->ObjectType;
 }
 
+// Cache a world-space centre and radius from physics or the engine extent.
 // Retail: 0x062b5ed0
 void CSimple::CachePhysicalProps()
 {
-    // Without a body: the engine extent (no null test) transformed to world.
     if (BodyPtr != nullptr)
     {
         m_CachedRadius = PhySys::GetRadiusR(this, false, m_CachedCenterOfMass);
@@ -161,6 +159,7 @@ double CSimple::GetRelativeHealth() const
     return (double)m_HitPts / GetArchetype()->HitPts;
 }
 
+// Disable controllers through the base implementation so a system switch can reattach them.
 // Retail: 0x062b5f60
 void CSimple::UnmakePhysical()
 {
@@ -169,6 +168,7 @@ void CSimple::UnmakePhysical()
     CObject::UnmakePhysical();
 }
 
+// Scale zone interference by the last sampled immersion and cap it at one.
 // Retail: 0x062b5e00
 float CSimple::GetScannerInterference() const
 {
@@ -229,6 +229,7 @@ bool CSimple::IsTargetable() const
     return (m_SimpleFlags & SIMPLE_FLAG_TARGETABLE) != 0;
 }
 
+// Apply initial health and update the existing engine instance before creating physics.
 // Retail: 0x062b5b60
 void CSimple::Init(CreateParms const& parms)
 {
@@ -279,6 +280,7 @@ void CSimple::Init(CreateParms const& parms)
     InitPhysics(parms.Velocity, parms.AngularVelocity);
 }
 
+// Find the smallest physical zone at the local or last reported position.
 // Retail: 0x062b5d00
 void CSimple::UpdateZones(float dt, unsigned int flags)
 {
@@ -303,7 +305,7 @@ void CSimple::UpdateZones(float dt, unsigned int flags)
             dynamic_cast<CRemotePhysicsController*>(GolemController);
         if (remote != nullptr)
         {
-            // No client sample yet: only the zone is cleared; the interference is kept.
+            // No client sample yet: clear the zone but retain the cached immersion.
             if (remote->GetSampleCount() == 0)
             {
                 m_CurrentZone = nullptr;
@@ -333,16 +335,17 @@ void CSimple::UpdateZones(float dt, unsigned int flags)
     m_ZoneImmersion = zone->GetImmersion(pos);
 }
 
+// Populate the cached bounds on first use. Zero is a valid radius.
 // Retail: 0x062b5e60
 float CSimple::GetPhysicalRadiusR(Vector& outCenter) const
 {
-    // Recomputes the cache (CachePhysicalProps) while the radius is still the -1.0f sentinel.
     if (m_CachedRadius == -1.0f)
         const_cast<CSimple*>(this)->CachePhysicalProps();
     outCenter = m_CachedCenterOfMass;
     return m_CachedRadius;
 }
 
+// Refresh cached bounds after moving the hierarchy.
 // Retail: 0x062b5ea0
 void CSimple::BeamObject(Vector const& pos, Matrix const& orient, bool attach)
 {

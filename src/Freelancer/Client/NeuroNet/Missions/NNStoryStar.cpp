@@ -43,7 +43,6 @@
 
 #include "Common/GoodList.h"
 #include "Common/Reputation.h"
-#include "Server/Pub.h"
 #include "Server/IServer.h"
 #include "Common/CmnMisc.h"
 #include "Common/Universe.h"
@@ -76,6 +75,7 @@ namespace
     }
 } // namespace
 
+// Expand percent escapes by tag and index. The banner omits M values that the mission log includes.
 // Retail: 0x004ba860
 int FormatFmtStrMadLib(FmtStr const* fmt, wchar_t* dest, int destChars, bool includeMission)
 {
@@ -89,11 +89,11 @@ int FormatFmtStrMadLib(FmtStr const* fmt, wchar_t* dest, int destChars, bool inc
     }
 
     // The result is not tested.
-    wchar_t templateObject[0x1000];
-    GetIDsStringWWithRawFallback(fmt->GetMadLibID(), templateObject, 0x1000);
+    wchar_t templateText[0x1000];
+    GetIDsStringWWithRawFallback(fmt->GetMadLibID(), templateText, 0x1000);
 
     wchar_t* cursor = dest;
-    wchar_t const* src = templateObject;
+    wchar_t const* src = templateText;
     bool escape = false;
     wchar_t ch = *src;
     while (ch != L'\0')
@@ -174,7 +174,7 @@ int FormatFmtStrMadLib(FmtStr const* fmt, wchar_t* dest, int destChars, bool inc
             break;
 
         case L'F':
-            // With an override, the faction's Override-th alternative name.
+            // An override selects an alternative faction name.
             found = FmtStrFindValue(fmt, index, L'F');
             if (found != nullptr)
             {
@@ -182,7 +182,7 @@ int FormatFmtStrMadLib(FmtStr const* fmt, wchar_t* dest, int destChars, bool inc
                     AppendIDsStringOrWarn(&cursor, end, found->Value);
                 else
                     AppendIDsStringOrWarn(&cursor, end,
-                                          found->Value + override * 0x64 + 0x202fa);
+                                          found->Value + override * 100 + 0x202fa);
             }
             break;
 
@@ -209,8 +209,8 @@ int FormatFmtStrMadLib(FmtStr const* fmt, wchar_t* dest, int destChars, bool inc
             if (found != nullptr)
             {
                 unsigned int const zone = found->Value;
-                unsigned int const digitIDs = (zone & 7) + 0x514;
-                unsigned int const letterIDs = ((zone >> 3) & 7) + 0x506;
+                unsigned int const digitIDs = (zone & 7) + IDS_ZERO;
+                unsigned int const letterIDs = ((zone >> 3) & 7) + IDS_SECTOR_COLUMN_A;
                 if (override < 0)
                 {
                     if (zone >= 0x40)
@@ -229,11 +229,11 @@ int FormatFmtStrMadLib(FmtStr const* fmt, wchar_t* dest, int destChars, bool inc
                 {
                     if (zone >= 0x40)
                     {
-                        AppendIDsStringOrWarn(&cursor, end, zone + override * 0xc8 + 0x11349);
+                        AppendIDsStringOrWarn(&cursor, end, zone + override * 200 + 0x11349);
                     }
                     else
                     {
-                        AppendIDsStringOrWarn(&cursor, end, override * 0xc8 + 0x50fa0);
+                        AppendIDsStringOrWarn(&cursor, end, override * 200 + 0x50fa0);
                         AppendIDsStringOrWarn(&cursor, end, IDS_BLANK);
                         AppendIDsStringOrWarn(&cursor, end, g_SectorLetterFirst ? letterIDs : digitIDs);
                         AppendIDsStringOrWarn(&cursor, end, g_SectorLetterFirst ? digitIDs : letterIDs);
@@ -247,7 +247,7 @@ int FormatFmtStrMadLib(FmtStr const* fmt, wchar_t* dest, int destChars, bool inc
             if (found != nullptr)
             {
                 AppendIDsStringOrWarn(&cursor, end,
-                                      found->Value + PositiveOverride(override) * 0x64 +
+                                      found->Value + PositiveOverride(override) * 100 +
                                           0x507d0);
             }
             break;
@@ -257,7 +257,7 @@ int FormatFmtStrMadLib(FmtStr const* fmt, wchar_t* dest, int destChars, bool inc
             if (found != nullptr)
             {
                 AppendIDsStringOrWarn(&cursor, end,
-                                      found->Value + PositiveOverride(override) * 0x64 +
+                                      found->Value + PositiveOverride(override) * 100 +
                                           0x50bb8);
             }
             break;
@@ -278,6 +278,7 @@ int FormatFmtStrMadLib(FmtStr const* fmt, wchar_t* dest, int destChars, bool inc
     return (int)(cursor - dest);
 }
 
+// When the text fills the buffer, terminate the last character but leave the cursor at end.
 // Retail: 0x004bb140
 void AppendIDsStringOrWarn(wchar_t** inOutCursor, wchar_t* end, unsigned int ids)
 {
@@ -381,6 +382,7 @@ void StoryStarRequeueLastObjective()
     g_StoryStarPending.push_back(g_StoryStarLastObjective);
 }
 
+// Dismiss the banner even when a respawn keeps pending objectives. History survives either way.
 // Retail: 0x004b9bb0
 void StoryStarReset()
 {
@@ -398,6 +400,7 @@ void StoryStarReset()
     }
 }
 
+// Route each message to the banner, history or both. Mission failure and ship loss force the log open.
 // Retail: 0x004b9c60
 void StoryStarOnMissionMessage(FmtStr const* text, int type)
 {
@@ -433,11 +436,11 @@ void StoryStarOnMissionMessage(FmtStr const* text, int type)
         switch (type)
         {
         case MISSION_MSG_FAILURE:
-            // The message's own template, ids 0x412 when it is 1.
+            // Use the failure heading for a blank template.
             heading.BeginMadLib(text->GetMadLibID() == 1 ? 0x412 : text->GetMadLibID());
             break;
         case MISSION_MSG_SUCCESS:
-            // Ids 0x4cf when it is 1.
+            // Use the success heading for a blank template.
             heading.BeginMadLib(text->GetMadLibID() == 1 ? 0x4cf : text->GetMadLibID());
             break;
         case MISSION_MSG_RANDOM_FAILURE:
@@ -502,6 +505,7 @@ void StoryStarOnMissionMessage(FmtStr const* text, int type)
     g_NNScreenUp = true;
 }
 
+// Reveal and resolve each queued objective before comparing its displayed text with the previous one.
 // Retail: 0x004b9f90
 void StoryStarPushPending(FmtStr const* text)
 {
@@ -540,6 +544,7 @@ void StoryStarPushPending(FmtStr const* text)
         g_StoryStarPending.pop_back();
 }
 
+// Keep starred log lines and clear the pending queue. Rebuild the single-player server copy oldest first.
 // Retail: 0x004ba0f0
 void StoryStarPruneHistory()
 {
@@ -584,6 +589,7 @@ void StoryStarPruneHistory()
         g_StoryStarPending.erase(g_StoryStarPending.begin());
 }
 
+// Skip a repeat of the newest objective even when newer log lines precede it.
 // Retail: 0x004ba2a0
 void StoryStarAddHistory(FmtStr const* text)
 {
@@ -632,6 +638,7 @@ void StoryStarAddHistory(FmtStr const* text)
         StoryStarSendMissionLog(1, added);
 }
 
+// Clear the old history first. Check that every packed entry fits before loading any of them.
 // Retail: 0x004ba430
 void StoryStarLoadHistory(unsigned char* data, int size)
 {
@@ -650,13 +657,13 @@ void StoryStarLoadHistory(unsigned char* data, int size)
     // than the entries in the block appends empty texts until memory runs out. Here nothing is
     // loaded from a block that does not hold its header and count whole entries
     // (FmtStrFlatSize), tested before the first entry is appended.
-    if (size < 8)
+    if (size < (int)sizeof(MissionLogDataHeader))
         return;
 
     // The signed count in the header, the records after it.
-    int remaining = size - 8;
+    int remaining = size - (int)sizeof(MissionLogDataHeader);
     int count = reinterpret_cast<MissionLogDataHeader const*>(data)->Count;
-    unsigned char* cursor = data + 8;
+    unsigned char* cursor = data + sizeof(MissionLogDataHeader);
     if (count <= 0)
         return;
 
@@ -680,6 +687,7 @@ void StoryStarLoadHistory(unsigned char* data, int size)
     } while (count != 0);
 }
 
+// Replace object IDs with text IDs in place. Converting a nav marker releases its owned block.
 // Retail: 0x004ba5a0
 void StoryStarResolveIDs(FmtStr* text)
 {
@@ -689,42 +697,42 @@ void StoryStarResolveIDs(FmtStr* text)
         unsigned const id = node->Value;
         switch (node->TypeTag)
         {
-        case L'!':
+        case FmtStr::TAG_FMT_STR:
             // A nested FmtStr, recursively.
             StoryStarResolveIDs(node->Subtree);
             break;
-        case L'S':
+        case FmtStr::TAG_SYSTEM:
         {
             // The system's strid_name, 0 without a system.
             Universe::ISystem const* const system = Universe::GetSystem(id);
             node->Value = system == nullptr ? 0 : (unsigned)system->GetStridName();
             break;
         }
-        case L'B':
+        case FmtStr::TAG_BASE:
         {
             // The base's strid_name, 0 without a base.
             Universe::IBase* const base = Universe::GetBase(id);
             node->Value = base == nullptr ? 0 : (unsigned)base->StridName;
             break;
         }
-        case L'G':
+        case FmtStr::TAG_GOOD:
         {
             // The good's ids_name, 0 without a good.
             CGoodInfo const* const good = GoodList::FindByID(id);
             node->Value = good == nullptr ? 0 : (unsigned)good->IDsName;
             break;
         }
-        case L'N':
+        case FmtStr::TAG_NAV_MARKER:
             // A nav-marker block is freed and the node becomes an 'M' carrying its Field04.
             if (node->Marker != nullptr)
             {
-                unsigned const second = node->Marker->Field04;
+                unsigned const markerTextID = node->Marker->Field04;
                 operator delete(node->Marker);
-                node->Value = second;
-                node->TypeTag = 0x4d;
+                node->Value = markerTextID;
+                node->TypeTag = L'M';
             }
             break;
-        case L'R':
+        case FmtStr::TAG_REP_INSTANCE:
         {
             // The reputation instance's first name's template, 0 when GetName fails.
             int const groupID = (int)id;
@@ -735,14 +743,14 @@ void StoryStarResolveIDs(FmtStr* text)
             node->Value = found != 0 ? name1.GetMadLibID() : 0;
             break;
         }
-        case L'F':
+        case FmtStr::TAG_REP_GROUP:
         {
             // The faction's name ids; -1 becomes 0.
             unsigned const name = Reputation::GetName(id);
             node->Value = name == 0xffffffff ? 0 : name;
             break;
         }
-        case L'Z':
+        case FmtStr::TAG_ZONE_ID:
         {
             // The zone's name ids; an unknown zone keeps its id.
             Universe::IZone const* const zone = Universe::GetZone(id);
@@ -756,6 +764,7 @@ void StoryStarResolveIDs(FmtStr* text)
     }
 }
 
+// Wait for the HUD to be clear, then give a pending rank announcement priority over objectives.
 // Retail: 0x004bc990
 void StoryStarTick()
 {
@@ -835,6 +844,7 @@ CMissionObjectiveWindow::CMissionObjectiveWindow()
     g_MissionObjectiveWindow = this;
 }
 
+// When the queue empties, send the icon back to the mission log button.
 // Retail: 0x004bb1e0
 CMissionObjectiveWindow::~CMissionObjectiveWindow()
 {
@@ -847,6 +857,7 @@ CMissionObjectiveWindow::~CMissionObjectiveWindow()
     }
 }
 
+// Use the normal banner sound only for objectives. Rank announcements already played their sound.
 // Retail: 0x004bb270
 bool CMissionObjectiveWindow::Create(CWin3D* newParent, void* data)
 {
@@ -877,6 +888,7 @@ bool CMissionObjectiveWindow::Create(CWin3D* newParent, void* data)
     return CWin3D::Create(newParent, data);
 }
 
+// Carry excess time between fade and hold phases. An early interruption keeps the objective queued.
 // Retail: 0x004bb390
 void CMissionObjectiveWindow::Update()
 {
@@ -977,6 +989,7 @@ void CMissionObjectiveWindow::Draw()
     CWinControl::Draw();
 }
 
+// Show uppercase text without line breaks. IDS_NO_LAST_OBJECTIVE leaves the replay text alone.
 // Retail: 0x004bb6b0
 void CMissionObjectiveWindow::ShowFrontObjective()
 {
@@ -1060,6 +1073,7 @@ CNNStoryStar::~CNNStoryStar()
     }
 }
 
+// A forced log pauses the game and offers recovery choices in place of the close button.
 // Retail: 0x004bb810
 bool CNNStoryStar::Create(CWin3D* newParent, void* data)
 {
@@ -1141,40 +1155,40 @@ bool CNNStoryStar::Create(CWin3D* newParent, void* data)
 
         float const textWidth = 0.262f;
         float const textHeight = 0.03f;
-        float const textArg6 = 1.9f;
+        float const captionFontScale = 1.9f;
         if (SinglePlayer())
         {
             Vector const autosaveTextPosition = {-0.409f, -0.19f, 0.0f};
             m_LoadAutosaveText = CreateTextControl(
                 "LoadAutosaveText", BUTTON_TEXT_STYLE, &autosaveTextPosition, nullptr, textWidth,
-                textHeight, textArg6, IDS_LOAD_AUTOSAVE, FONT_ALIGN_CENTER, NO_TOOL_TIP,
+                textHeight, captionFontScale, IDS_LOAD_AUTOSAVE, FONT_ALIGN_CENTER, NO_TOOL_TIP,
                 TEXT_ANCHOR_TOP_LEFT);
             Vector const savegameTextPosition = {0.143f, -0.19f, 0.0f};
             m_LoadSavegameText = CreateTextControl(
                 "LoadSavegameText", BUTTON_TEXT_STYLE, &savegameTextPosition, nullptr, textWidth,
-                textHeight, textArg6, IDS_STORY_STAR_LOAD_GAME, FONT_ALIGN_CENTER, NO_TOOL_TIP,
+                textHeight, captionFontScale, IDS_STORY_STAR_LOAD_GAME, FONT_ALIGN_CENTER, NO_TOOL_TIP,
                 TEXT_ANCHOR_TOP_LEFT);
         }
         Vector const mainMenuTextPosition = {-0.13f, -0.19f, 0.0f};
         m_MainMenuText = CreateTextControl("MainMenuText", BUTTON_TEXT_STYLE, &mainMenuTextPosition,
-                                           nullptr, textWidth, textHeight, textArg6, IDS_MAIN_MENU,
+                                           nullptr, textWidth, textHeight, captionFontScale, IDS_MAIN_MENU,
                                            FONT_ALIGN_CENTER, NO_TOOL_TIP, TEXT_ANCHOR_TOP_LEFT);
         if (!SinglePlayer())
         {
             Vector const respawnTextPosition = {-0.409f, -0.128f, 0.0f};
             m_RespawnText = CreateTextControl("RespawnTextText", BUTTON_TEXT_STYLE,
                                               &respawnTextPosition, nullptr, textWidth, textHeight,
-                                              textArg6, IDS_RESPAWN, FONT_ALIGN_CENTER, NO_TOOL_TIP,
+                                              captionFontScale, IDS_RESPAWN, FONT_ALIGN_CENTER, NO_TOOL_TIP,
                                               TEXT_ANCHOR_TOP_LEFT);
             Vector const newPlayerTextPosition = {-0.13f, -0.128f, 0.0f};
             m_NewPlayerText = CreateTextControl(
                 "NewPlayerTextText", BUTTON_TEXT_STYLE, &newPlayerTextPosition, nullptr, textWidth,
-                textHeight, textArg6, IDS_NEW_PLAYER, FONT_ALIGN_CENTER, NO_TOOL_TIP,
+                textHeight, captionFontScale, IDS_NEW_PLAYER, FONT_ALIGN_CENTER, NO_TOOL_TIP,
                 TEXT_ANCHOR_TOP_LEFT);
             Vector const newServerTextPosition = {0.143f, -0.128f, 0.0f};
             m_NewServerText = CreateTextControl(
                 "NewServerTextText", BUTTON_TEXT_STYLE, &newServerTextPosition, nullptr, textWidth,
-                textHeight, textArg6, IDS_NEW_SERVER, FONT_ALIGN_CENTER, NO_TOOL_TIP,
+                textHeight, captionFontScale, IDS_NEW_SERVER, FONT_ALIGN_CENTER, NO_TOOL_TIP,
                 TEXT_ANCHOR_TOP_LEFT);
         }
     }
@@ -1215,6 +1229,7 @@ bool CNNStoryStar::Create(CWin3D* newParent, void* data)
     return CWin3D::Create(newParent, data);
 }
 
+// Save the outgoing scroll position and restore the new one on the next draw.
 // Retail: 0x004bbfb0
 void CNNStoryStar::SetMissionMode(bool mission)
 {
@@ -1269,6 +1284,7 @@ bool CNNStoryStar::ProcessMessage(unsigned msg, unsigned a, unsigned b)
     return false;
 }
 
+// Switch pages or handle the recovery buttons. Respawning preserves pending objectives.
 // Retail: 0x004bc110
 intptr_t CNNStoryStar::SetProperty(int msg, uintptr_t a, uintptr_t b)
 {
@@ -1347,6 +1363,7 @@ intptr_t CNNStoryStar::SetProperty(int msg, uintptr_t a, uintptr_t b)
     return 1;
 }
 
+// Split starred log lines from objectives. Highlight the newest objective matching a route waypoint.
 // Retail: 0x004bc2a0
 void CNNStoryStar::RebuildHistoryText()
 {
@@ -1471,6 +1488,7 @@ void CNNStoryStar::RebuildHistoryText()
     target->AppendContent(rdl);
 }
 
+// In single player, open the load screen if the autosave cannot be found. Multiplayer reloads the character.
 // Retail: 0x004bc830
 void CNNStoryStar::LoadAutosave()
 {
@@ -1518,6 +1536,7 @@ void CNNStoryStar::LoadAutosave()
     OpenNNLoadSave(NN_LOAD_SAVE_MODE_STORY_STAR);
 }
 
+// Apply the saved scroll position after drawing the new page once.
 // Retail: 0x004bc940
 void CNNStoryStar::Draw()
 {

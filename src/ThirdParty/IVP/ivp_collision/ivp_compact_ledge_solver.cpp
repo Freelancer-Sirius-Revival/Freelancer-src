@@ -32,7 +32,8 @@ namespace
                                         -1.0e-6f, 1.0e-6f, 0.999999f, 1.000001f };
 } // namespace
 
-// B = P1 - p is rounded to float; e and a stay double.
+// Project the point onto the edge from each end. Only the displacement
+// from the point to P1 is rounded to float before the dot products.
 // Retail: 0x0635b150
 void IVP_Compact_Ledge_Solver::calc_unscaled_s_val_K_space(const IVP_Compact_Ledge* Ledge,
                                                            const IVP_Compact_Edge* Edge,
@@ -218,7 +219,8 @@ double IVP_Compact_Ledge_Solver::quad_dist_edge_start_to_point(const IVP_Compact
     return (Dz * Dz + Dy * Dy) + Dx * Dx;
 }
 
-// S[0] < 0 or unordered picks the edge start, otherwise the next start.
+// Use the line distance if both projection checks have clear sign bits.
+// Otherwise a negative or unordered first check selects the start vertex.
 // Retail: 0x0635bd10
 double IVP_Compact_Ledge_Solver::calc_qlen_PK_K_space(const IVP_U_Point* Point, const IVP_Compact_Ledge* Ledge,
                                                       const IVP_Compact_Edge* Edge)
@@ -380,7 +382,8 @@ void IVP_Compact_Ledge_Solver::calc_unscaled_qr_vals_F_space(const IVP_Compact_L
     Out[SlotTable[K + 2]] = (float)(X);
 }
 
-// Store order (and the y, z, x component order) follows retail.
+// Express both edges in L's object space. Rotate K's direction separately
+// from its endpoints to preserve the original rounding.
 // Retail: 0x0635b3b0
 IVP_KK_Input::IVP_KK_Input(const IVP_Compact_Edge* KIn, const IVP_Compact_Edge* LIn, const IVP_Cache_Ledge_Point* CacheKIn,
                            const IVP_Cache_Ledge_Point* CacheLIn)
@@ -414,7 +417,8 @@ IVP_KK_Input::IVP_KK_Input(const IVP_Compact_Edge* KIn, const IVP_Compact_Edge* 
     cross_KL_Los.calc_cross_product(&K_vec_Los, &L_vec_Los);
 }
 
-// q <= 1e-12f or unordered takes the point-edge fallback.
+// Use the squared distance between the lines. For a squared cross product
+// of at most 1e-12f or unordered, test K's start against segment L.
 // Retail: 0x0635b4d0
 double IVP_KK_Input::calc_quad_distance_edge_edge() const
 {
@@ -432,9 +436,9 @@ double IVP_KK_Input::calc_quad_distance_edge_edge() const
     return IVP_Compact_Ledge_Solver::calc_qlen_PK_K_space(&K_Los[0], L->GetCompactLedge(), L);
 }
 
-// Returns 1 for the analytic case; when q <= 1e-6f or
-// unordered, samples points along K against L, then along L (in K space) against K without
-// resetting the minimum, and returns 0.
+// Solve for both projections when the squared cross product exceeds 1e-6f
+// and return 1. Otherwise sample both lines against each other, keeping one
+// minimum across both passes, and return 0.
 // Retail: 0x0635b570
 int32_t IVP_Compact_Ledge_Solver::calc_unscaled_KK_vals(const IVP_KK_Input* In, IVP_Unscaled_KK_Result* OutResult)
 {
@@ -525,9 +529,8 @@ int32_t IVP_Compact_Ledge_Solver::calc_unscaled_KK_vals(const IVP_KK_Input* In, 
     return 0;
 }
 
-// The KK_vals return value is unused. When the K checks have no sign bit
-// and both L checks are > 0, the CORE trap fires and execution falls through to the
-// four-endpoint minimum.
+// Use the line distance for interior projections and test endpoints against
+// the opposite segment otherwise. The L checks run first.
 // Retail: 0x0635bdd0
 double IVP_Compact_Ledge_Solver::calc_qlen_KK(const IVP_Compact_Edge* K, const IVP_Compact_Edge* L,
                                               const IVP_Cache_Ledge_Point* CacheK, const IVP_Cache_Ledge_Point* CacheL)

@@ -141,6 +141,7 @@ JumpGateEffect::~JumpGateEffect()
     }
 }
 
+// Attempt each ring only once, even if its effect fails to start.
 // Retail: 0x00502f00
 void JumpGateEffect::Update(float dt)
 {
@@ -161,11 +162,7 @@ void JumpGateEffect::Update(float dt)
 
         // Identity orientation at the ring's hardpoint position, on the solar's own instance.
         Transform local;
-        for (int row = 0; row < 3; ++row)
-        {
-            for (int col = 0; col < 3; ++col)
-                local.rotation.e[row][col] = (row == col) ? 1.0f : 0.0f;
-        }
+        MatrixSetIdentity(local.rotation);
         local.translation = ringFX.Position;
         int const index = (int)Solar->GetIndex();
 
@@ -183,6 +180,7 @@ void JumpGateEffect::Update(float dt)
     }
 }
 
+// Freeze the clock so rings scheduled for later never start.
 // Retail: 0x00503380
 void JumpGateEffect::Fire()
 {
@@ -203,6 +201,7 @@ JumpShipEffectDesc* JumpShipEffectDescGet()
     return s_JumpShipEffectDesc;
 }
 
+// Append gate descriptors and replace the ship descriptor on each ship section.
 // Retail: 0x005020a0
 void JumpEffectINILoad()
 {
@@ -359,19 +358,19 @@ void JumpEffectINILoad()
             {
                 if (reader.IsValue("jump_out_effect"))
                 {
-                    s_JumpShipEffectDesc->IDs[1].ID = CreateID(reader.GetValueString());
+                    s_JumpShipEffectDesc->IDs[JUMP_EFFECT_OUT].ID = CreateID(reader.GetValueString());
                 }
                 else if (reader.IsValue("jump_in_effect"))
                 {
-                    s_JumpShipEffectDesc->IDs[2].ID = CreateID(reader.GetValueString());
+                    s_JumpShipEffectDesc->IDs[JUMP_EFFECT_IN].ID = CreateID(reader.GetValueString());
                 }
                 else if (reader.IsValue("jump_done_effect_player"))
                 {
-                    s_JumpShipEffectDesc->IDs[3].ID = CreateID(reader.GetValueString());
+                    s_JumpShipEffectDesc->IDs[JUMP_EFFECT_DONE_PLAYER].ID = CreateID(reader.GetValueString());
                 }
                 else if (reader.IsValue("jump_done_effect_nonplayer"))
                 {
-                    s_JumpShipEffectDesc->IDs[4].ID = CreateID(reader.GetValueString());
+                    s_JumpShipEffectDesc->IDs[JUMP_EFFECT_DONE_NONPLAYER].ID = CreateID(reader.GetValueString());
                 }
                 else
                 {
@@ -424,6 +423,7 @@ JumpShipEffect::JumpShipEffect(CClientShipGameobj* inShip)
     Ship = inShip;
 }
 
+// Take timings from the gate and bind the tunnel to the player's ship only.
 // Retail: 0x00503440
 JumpShipEffect::JumpShipEffect(CClientShipGameobj* inShip, CClientSolarGameobj* gateSolar)
 {
@@ -471,10 +471,10 @@ JumpShipEffect::JumpShipEffect(CClientShipGameobj* inShip, CClientSolarGameobj* 
     if (haveGate)
     {
         // With the gate's descriptor, copy its ship parameters (JumpOutTime 0 when the solar's
-        // type has bit 0x800).
+        // type includes OBJ_JUMP_HOLE).
         unsigned type = 0;
         gateSolar->GetType(type);
-        bool const noJumpOut = ((type >> 11) & 1) != 0;
+        bool const noJumpOut = (type & OBJ_JUMP_HOLE) != 0;
         gateDesc = gate->Desc;
         if (gateDesc != nullptr)
         {
@@ -546,14 +546,14 @@ JumpShipEffect::JumpShipEffect(CClientShipGameobj* inShip, CClientSolarGameobj* 
 // Retail: 0x00503a80
 JumpShipEffect::~JumpShipEffect()
 {
-    // The order is A, C, D, B; the ship pointer is used with no test.
-    CliEffectCompanionArmStop(&FXA);
-    FXA.Clear();
-    CliEffectCompanionArmStop(&FXC);
-    FXC.Clear();
-    Ship->RemoveEffect(&FXD);
-    CliEffectCompanionArmStop(&FXB);
-    FXB.Clear();
+    // Only the completion effect is on the ship's effect list.
+    CliEffectCompanionArmStop(&JumpOutFX);
+    JumpOutFX.Clear();
+    CliEffectCompanionArmStop(&JumpInFX);
+    JumpInFX.Clear();
+    Ship->RemoveEffect(&JumpDoneFX);
+    CliEffectCompanionArmStop(&TunnelFX);
+    TunnelFX.Clear();
 }
 
 // Retail: 0x00503e20
@@ -587,11 +587,7 @@ namespace
     Transform MakeLocalXform(float x, float y, float z)
     {
         Transform xform;
-        for (int row = 0; row < 3; ++row)
-        {
-            for (int col = 0; col < 3; ++col)
-                xform.rotation.e[row][col] = (row == col) ? 1.0f : 0.0f;
-        }
+        MatrixSetIdentity(xform.rotation);
         xform.translation = {x, y, z};
         return xform;
     }
@@ -625,7 +621,7 @@ void JumpShipEffect::StartJumpOut()
     if (!TunnelEffect.IsEmpty())
     {
         started = CLI_EFFECT_FACTORY_JUMP.CreateEffectWorldOneShotOn(FindEffectArch(&TunnelEffect.ID),
-                       &GateHardpointFrame, &velocity, &FXB) != 0;
+                       &GateHardpointFrame, &velocity, &TunnelFX) != 0;
     }
     if (!started)
     {
@@ -636,6 +632,7 @@ void JumpShipEffect::StartJumpOut()
     TunnelEffectKilled = 0;
 }
 
+// Move the tunnel effect from the gate to the ship before starting the ship's jump-out effect.
 // Retail: 0x00504210
 void JumpShipEffect::EnterTunnel()
 {
@@ -645,21 +642,21 @@ void JumpShipEffect::EnterTunnel()
     {
         Transform const local = MakeLocalXform(0.0f, 0.0f, 0.0f);
         int const index = (int)Ship->GetIndex();
-        AttachCompanionToShip(FXB, Ship, index, local);
+        AttachCompanionToShip(TunnelFX, Ship, index, local);
     }
 
     Vector const& shipPos = Ship->GetPosition();
     Transform const world = MakeLocalXform(shipPos.x, shipPos.y, shipPos.z);
     Vector const velocity = {0.0f, 0.0f, 0.0f};
 
-    IDString const& jumpOutEffect = Desc->IDs[1];
+    IDString const& jumpOutEffect = Desc->IDs[JUMP_EFFECT_OUT];
     if (!jumpOutEffect.IsEmpty() &&
         CLI_EFFECT_FACTORY_JUMP.CreateEffectWorldOneShotOn(FindEffectArch(&jumpOutEffect.ID),
-                                                          &world, &velocity, &FXA) != 0)
+                                                          &world, &velocity, &JumpOutFX) != 0)
     {
         Transform const local = MakeLocalXform(0.0f, 0.0f, 0.0f);
         int const index = (int)Ship->GetIndex();
-        AttachCompanionToShip(FXA, Ship, index, local);
+        AttachCompanionToShip(JumpOutFX, Ship, index, local);
         return;
     }
 
@@ -668,6 +665,7 @@ void JumpShipEffect::EnterTunnel()
           JUMP_EFFECT_CPP, 0x25e, TunnelEffect.GetString());
 }
 
+// Skip the first jump-in tick even if the arrival effect fails.
 // Retail: 0x00504470
 void JumpShipEffect::StartJumpIn()
 {
@@ -678,14 +676,14 @@ void JumpShipEffect::StartJumpIn()
     Transform const world = MakeLocalXform(shipPos.x, shipPos.y, shipPos.z);
     Vector const velocity = {0.0f, 0.0f, 0.0f};
 
-    IDString const& jumpInEffect = Desc->IDs[2];
+    IDString const& jumpInEffect = Desc->IDs[JUMP_EFFECT_IN];
     if (!jumpInEffect.IsEmpty() &&
         CLI_EFFECT_FACTORY_JUMP.CreateEffectWorldOneShotOn(FindEffectArch(&jumpInEffect.ID),
-                                                          &world, &velocity, &FXC) != 0)
+                                                          &world, &velocity, &JumpInFX) != 0)
     {
         Transform const local = MakeLocalXform(0.0f, 0.0f, 0.0f);
         int const index = (int)Ship->GetIndex();
-        AttachCompanionToShip(FXC, Ship, index, local);
+        AttachCompanionToShip(JumpInFX, Ship, index, local);
     }
     else
     {
@@ -705,7 +703,8 @@ void JumpShipEffect::FinishJump()
 
     // The player's ship takes jump_done_effect_player, any other jump_done_effect_nonplayer.
     bool const player = static_cast<IObjRW*>(Ship) == GetPlayerObjRW();
-    IDString const& doneEffect = player ? Desc->IDs[3] : Desc->IDs[4];
+    IDString const& doneEffect = player ? Desc->IDs[JUMP_EFFECT_DONE_PLAYER]
+                                        : Desc->IDs[JUMP_EFFECT_DONE_NONPLAYER];
 
     // An empty name returns quietly.
     if (doneEffect.IsEmpty())
@@ -715,7 +714,7 @@ void JumpShipEffect::FinishJump()
     Transform const local = MakeLocalXform(0.0f, 0.0f, 0.0f);
     int const index = (int)Ship->GetIndex();
     if (!doneEffect.IsEmpty() &&
-        CliCreateEffectOneShot(FindEffectArch(&doneEffect.ID), Ship, index, &local, &FXD) != 0)
+        CliCreateEffectOneShot(FindEffectArch(&doneEffect.ID), Ship, index, &local, &JumpDoneFX) != 0)
         return;
 
     if (player)
@@ -730,6 +729,7 @@ void JumpShipEffect::FinishJump()
     }
 }
 
+// Advance the tunnel in transit and stop its effect shortly before arrival.
 // Retail: 0x00503cd0
 void JumpShipEffect::Update(float dt)
 {
@@ -758,7 +758,7 @@ void JumpShipEffect::Update(float dt)
         return;
 
     // The tunnel effect companion is stopped and released.
-    CliEffectCompanionArmStop(&FXB);
-    FXB.Clear();
+    CliEffectCompanionArmStop(&TunnelFX);
+    TunnelFX.Clear();
     TunnelEffectKilled = 1;
 }

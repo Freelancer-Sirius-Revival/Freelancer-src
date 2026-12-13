@@ -33,9 +33,7 @@
 #include <cstdlib>
 #include <new>
 
-// Object class tests used in this file: IsObjectClass with CLASS_SIMPLE (everything derived
-// from CSimple), CLASS_EQ_OBJ (CEqObj and CShip), CLASS_SHIP and CLASS_SOLAR; CLASS_GUIDED is
-// compared exactly.
+// The class masks include derived types. GetTarget and GetSubtarget require exact matches.
 
 // ============================================================================
 // IObjInspectImpl — ctor / dtor / operator=
@@ -85,26 +83,17 @@ namespace
 
     CSimple* InspectSimple(CObject const* object)
     {
-        if (object != nullptr && IsObjectClass(object, CObject::CLASS_SIMPLE)) {
-            return static_cast<CSimple*>(const_cast<CObject*>(object));
-        }
-        return nullptr;
+        return ObjectCast<CSimple>(const_cast<CObject*>(object), CObject::CLASS_SIMPLE);
     }
 
     CShip* InspectShip(CObject const* object)
     {
-        if (object != nullptr && IsObjectClass(object, CObject::CLASS_SHIP)) {
-            return static_cast<CShip*>(const_cast<CObject*>(object));
-        }
-        return nullptr;
+        return ObjectCast<CShip>(const_cast<CObject*>(object), CObject::CLASS_SHIP);
     }
 
     CEqObj* InspectEqObj(CObject const* object)
     {
-        if (object != nullptr && IsObjectClass(object, CObject::CLASS_EQ_OBJ)) {
-            return static_cast<CEqObj*>(const_cast<CObject*>(object));
-        }
-        return nullptr;
+        return ObjectCast<CEqObj>(const_cast<CObject*>(object), CObject::CLASS_EQ_OBJ);
     }
 
     // The gun lookup of CanPointAt, IsPointingAt and GetTgtLeadFirePos: 0 with gun = the equipment
@@ -131,6 +120,7 @@ namespace
 // IObjInspectImpl — core identity
 // ============================================================================
 
+// Use the reputation rank as toughness, with zero as the default.
 // Retail: 0x062bf160
 int IObjInspectImpl::GetToughness() const
 {
@@ -189,10 +179,10 @@ unsigned int const IObjInspectImpl::GetID() const
     return InspectSimple(m_Object)->GetID();
 }
 
+// Look up the good for the contents of a loot crate.
 // Retail: 0x062bf230
 int IObjInspectImpl::GetGoodID(unsigned& outID) const
 {
-    // The loot's contents archetype (no null test), not the crate's.
     if (m_Object != nullptr && IsObjectClass(m_Object, CObject::CLASS_LOOT))
     {
         outID = Arch2Good(static_cast<CLoot const*>(m_Object)->ContentsArch()->Nickname.ID);
@@ -201,6 +191,7 @@ int IObjInspectImpl::GetGoodID(unsigned& outID) const
     return OBJ_RESULT_NOT_SUPPORTED;
 }
 
+// A failed surface lookup clears both corners and returns -5.
 // Retail: 0x062bf270
 int IObjInspectImpl::GetArchetypeExtents(Vector& minimum, Vector& maximum) const
 {
@@ -230,33 +221,31 @@ int IObjInspectImpl::GetPhysicalRadius(float& radius, Vector& center) const
 // IObjInspectImpl — status / health
 // ============================================================================
 
+// Trade lane rings report whether all shields function. Other objects report hull health.
 // Retail: 0x062bf2e0
 int IObjInspectImpl::GetStatus(float& health) const
 {
-    // The type and the equipment manager are read through the narrowed pointers with no null test.
-    // For a trade lane ring the health is 0 as soon as one shield is not functioning, else 1;
-    // OBJ_RESULT_NOT_SUPPORTED only when there is none at all. Otherwise the relative health,
-    // negative clamped to 0.
-    CSimple* s = InspectSimple(m_Object);
-    if (s->GetType() == OBJ_TRADELANE_RING) {
+    // A ring without any shield returns OBJ_RESULT_NOT_SUPPORTED and leaves health unchanged.
+    CSimple* simple = InspectSimple(m_Object);
+    if (simple->GetType() == OBJ_TRADELANE_RING) {
         CEqObj* eq = InspectEqObj(m_Object);
         EquipTraverser walk(EQUIP_TYPE_SHIELD);
-        CEquip* e = eq->GetEquipManager().Traverse(walk);
-        if (e == nullptr) {
+        CEquip* item = eq->GetEquipManager().Traverse(walk);
+        if (item == nullptr) {
             return OBJ_RESULT_NOT_SUPPORTED;
         }
         do {
-            if (!e->IsFunctioning()) {
+            if (!item->IsFunctioning()) {
                 health = 0.0f;
                 return 0;
             }
             health = 1.0f;
-            e = eq->GetEquipManager().Traverse(walk);
-        } while (e != nullptr);
+            item = eq->GetEquipManager().Traverse(walk);
+        } while (item != nullptr);
         return 0;
     }
     // The unrounded value is tested; NaN is stored as is.
-    double const relative = s->GetRelativeHealth();
+    double const relative = simple->GetRelativeHealth();
     health = (float)relative;
     if (relative < 0.0) {
         health = 0.0f;
@@ -264,15 +253,16 @@ int IObjInspectImpl::GetStatus(float& health) const
     return 0;
 }
 
+// Return actual hit points even for trade lane rings.
 // Retail: 0x062bf3d0
 int IObjInspectImpl::GetStatus(float& hitPts, float& maxHitPts) const
 {
-    CSimple* s = InspectSimple(m_Object);
-    if (s == nullptr) {
+    CSimple* simple = InspectSimple(m_Object);
+    if (simple == nullptr) {
         return OBJ_RESULT_NOT_SUPPORTED;
     }
-    hitPts = s->GetHitPts();
-    maxHitPts = s->GetMaxHitPts();
+    hitPts = simple->GetHitPts();
+    maxHitPts = simple->GetMaxHitPts();
     return 0;
 }
 
@@ -293,11 +283,10 @@ int IObjInspectImpl::GetShieldStatus(float& health, bool& active) const
     return 0;
 }
 
+// Sum all shield strengths. Only the last shield determines active.
 // Retail: 0x062bf480
 int IObjInspectImpl::GetShieldStatus(float& curHealth, float& maxHealth, bool& active) const
 {
-    // Sums GetHitPoints and GetMaxHitPoints over the shields; active is overwritten per
-    // shield, so it ends as the last one's IsFunctioning.
     CEqObj* eq = InspectEqObj(m_Object);
     if (eq == nullptr) {
         return OBJ_RESULT_NOT_SUPPORTED;
@@ -306,12 +295,12 @@ int IObjInspectImpl::GetShieldStatus(float& curHealth, float& maxHealth, bool& a
     maxHealth = 0.0f;
     active = false;
     EquipTraverser walk(EQUIP_TYPE_SHIELD);
-    CEquip* e = eq->GetEquipManager().Traverse(walk);
-    while (e != nullptr) {
-        curHealth += e->GetHitPoints();
-        maxHealth += e->GetMaxHitPoints();
-        active = e->IsFunctioning();
-        e = eq->GetEquipManager().Traverse(walk);
+    CEquip* item = eq->GetEquipManager().Traverse(walk);
+    while (item != nullptr) {
+        curHealth += item->GetHitPoints();
+        maxHealth += item->GetMaxHitPoints();
+        active = item->IsFunctioning();
+        item = eq->GetEquipManager().Traverse(walk);
     }
     return 0;
 }
@@ -332,9 +321,9 @@ float IObjInspectImpl::GetTimeToAccelerate(float from, float to, float dt,
                                                ThrustEquipType type) const
 {
     // The CShip forwarders below return -1.0f for a non-ship.
-    CShip* sh = InspectShip(m_Object);
-    if (sh != nullptr) {
-        return sh->GetTimeToAccelerate(from, to, dt, type);
+    CShip* ship = InspectShip(m_Object);
+    if (ship != nullptr) {
+        return ship->GetTimeToAccelerate(from, to, dt, type);
     }
     return -1.0f;
 }
@@ -343,9 +332,9 @@ float IObjInspectImpl::GetTimeToAccelerate(float from, float to, float dt,
 float IObjInspectImpl::GetDistanceTravelled(float speed, float dt, float accel,
                                                ThrustEquipType type) const
 {
-    CShip* sh = InspectShip(m_Object);
-    if (sh != nullptr) {
-        return sh->GetDistanceTravelled(speed, dt, accel, type);
+    CShip* ship = InspectShip(m_Object);
+    if (ship != nullptr) {
+        return ship->GetDistanceTravelled(speed, dt, accel, type);
     }
     return -1.0f;
 }
@@ -353,9 +342,9 @@ float IObjInspectImpl::GetDistanceTravelled(float speed, float dt, float accel,
 // Retail: 0x062bf5e0
 float IObjInspectImpl::GetInitialSpeedToCoastDistance(float speed, bool stop) const
 {
-    CShip* sh = InspectShip(m_Object);
-    if (sh != nullptr) {
-        return sh->GetInitialSpeedToCoastDistance(speed, stop);
+    CShip* ship = InspectShip(m_Object);
+    if (ship != nullptr) {
+        return ship->GetInitialSpeedToCoastDistance(speed, stop);
     }
     return -1.0f;
 }
@@ -363,9 +352,9 @@ float IObjInspectImpl::GetInitialSpeedToCoastDistance(float speed, bool stop) co
 // Retail: 0x062bf650
 float IObjInspectImpl::GetSpeed(float throttle, ThrustEquipType type) const
 {
-    CShip* sh = InspectShip(m_Object);
-    if (sh != nullptr) {
-        return sh->GetSpeed(throttle, type);
+    CShip* ship = InspectShip(m_Object);
+    if (ship != nullptr) {
+        return ship->GetSpeed(throttle, type);
     }
     return -1.0f;
 }
@@ -373,9 +362,9 @@ float IObjInspectImpl::GetSpeed(float throttle, ThrustEquipType type) const
 // Retail: 0x062bf620
 float IObjInspectImpl::GetProjectedThrottle(float speed, ThrustEquipType type) const
 {
-    CShip* sh = InspectShip(m_Object);
-    if (sh != nullptr) {
-        return sh->GetProjectedThrottle(speed, type);
+    CShip* ship = InspectShip(m_Object);
+    if (ship != nullptr) {
+        return ship->GetProjectedThrottle(speed, type);
     }
     return -1.0f;
 }
@@ -383,9 +372,9 @@ float IObjInspectImpl::GetProjectedThrottle(float speed, ThrustEquipType type) c
 // Retail: 0x062bf720
 float IObjInspectImpl::GetTimeToAccelerateAngularly(float from, float to, float dt) const
 {
-    CShip* sh = InspectShip(m_Object);
-    if (sh != nullptr) {
-        return sh->GetTimeToAccelerateAngularly(from, to, dt);
+    CShip* ship = InspectShip(m_Object);
+    if (ship != nullptr) {
+        return ship->GetTimeToAccelerateAngularly(from, to, dt);
     }
     return -1.0f;
 }
@@ -394,40 +383,40 @@ float IObjInspectImpl::GetTimeToAccelerateAngularly(float from, float to, float 
 float IObjInspectImpl::GetTimeToAccelerateAngularly(float from, float to, float dt,
                                                          float maxSpeed) const
 {
-    CShip* sh = InspectShip(m_Object);
-    if (sh != nullptr) {
-        return sh->GetTimeToAccelerateAngularly(from, to, dt, maxSpeed);
+    CShip* ship = InspectShip(m_Object);
+    if (ship != nullptr) {
+        return ship->GetTimeToAccelerateAngularly(from, to, dt, maxSpeed);
     }
     return -1.0f;
 }
 
 // Retail: 0x062bf760
-float IObjInspectImpl::GetAngularDistanceTravelled(float from, float to, float dt) const
+float IObjInspectImpl::GetAngularDistanceTravelled(float throttle, float fromAngVel, float time) const
 {
-    CShip* sh = InspectShip(m_Object);
-    if (sh != nullptr) {
-        return sh->GetAngularDistanceTravelled(from, to, dt);
+    CShip* ship = InspectShip(m_Object);
+    if (ship != nullptr) {
+        return ship->GetAngularDistanceTravelled(throttle, fromAngVel, time);
     }
     return -1.0f;
 }
 
 // Retail: 0x062bf6d0
-float IObjInspectImpl::GetAngularDistanceTravelled(float from, float to, float dt,
-                                                       float maxSpeed) const
+float IObjInspectImpl::GetAngularDistanceTravelled(float pitchThrottle, float yawThrottle,
+                                                       float fromAngVel, float time) const
 {
-    CShip* sh = InspectShip(m_Object);
-    if (sh != nullptr) {
-        return sh->GetAngularDistanceTravelled(from, to, dt, maxSpeed);
+    CShip* ship = InspectShip(m_Object);
+    if (ship != nullptr) {
+        return ship->GetAngularDistanceTravelled(pitchThrottle, yawThrottle, fromAngVel, time);
     }
     return -1.0f;
 }
 
 // Retail: 0x062bf800
-float IObjInspectImpl::GetAngularSpeedXY(float speed, float maxSpeed) const
+float IObjInspectImpl::GetAngularSpeedXY(float pitchThrottle, float yawThrottle) const
 {
-    CShip* sh = InspectShip(m_Object);
-    if (sh != nullptr) {
-        return sh->GetAngularSpeedXY(speed, maxSpeed);
+    CShip* ship = InspectShip(m_Object);
+    if (ship != nullptr) {
+        return ship->GetAngularSpeedXY(pitchThrottle, yawThrottle);
     }
     return -1.0f;
 }
@@ -435,9 +424,9 @@ float IObjInspectImpl::GetAngularSpeedXY(float speed, float maxSpeed) const
 // Retail: 0x062bf7a0
 float IObjInspectImpl::GetProjectedAxisThrottleXY(float speed) const
 {
-    CShip* sh = InspectShip(m_Object);
-    if (sh != nullptr) {
-        return sh->GetProjectedAxisThrottleXY(speed);
+    CShip* ship = InspectShip(m_Object);
+    if (ship != nullptr) {
+        return ship->GetProjectedAxisThrottleXY(speed);
     }
     return -1.0f;
 }
@@ -445,19 +434,19 @@ float IObjInspectImpl::GetProjectedAxisThrottleXY(float speed) const
 // Retail: 0x062bf7d0
 float IObjInspectImpl::GetProjectedAxisThrottleZ(float speed) const
 {
-    CShip* sh = InspectShip(m_Object);
-    if (sh != nullptr) {
-        return sh->GetProjectedAxisThrottleZ(speed);
+    CShip* ship = InspectShip(m_Object);
+    if (ship != nullptr) {
+        return ship->GetProjectedAxisThrottleZ(speed);
     }
     return -1.0f;
 }
 
 // Retail: 0x062bf840
-float IObjInspectImpl::GetAngularSpeedZ(float speed) const
+float IObjInspectImpl::GetAngularSpeedZ(float rollThrottle) const
 {
-    CShip* sh = InspectShip(m_Object);
-    if (sh != nullptr) {
-        return sh->GetAngularSpeedZ(speed);
+    CShip* ship = InspectShip(m_Object);
+    if (ship != nullptr) {
+        return ship->GetAngularSpeedZ(rollThrottle);
     }
     return -1.0f;
 }
@@ -465,9 +454,9 @@ float IObjInspectImpl::GetAngularSpeedZ(float speed) const
 // Retail: 0x062bf870
 float IObjInspectImpl::GetMaxBankAngle() const
 {
-    CShip* sh = InspectShip(m_Object);
-    if (sh != nullptr) {
-        return sh->GetMaxBankAngle();
+    CShip* ship = InspectShip(m_Object);
+    if (ship != nullptr) {
+        return ship->GetMaxBankAngle();
     }
     return 0.0f;
 }
@@ -476,9 +465,9 @@ float IObjInspectImpl::GetMaxBankAngle() const
 int IObjInspectImpl::GetThrottle(float& outThrottle) const
 {
     // The accessors below leave the output untouched on OBJ_RESULT_NOT_SUPPORTED.
-    CShip* sh = InspectShip(m_Object);
-    if (sh != nullptr) {
-        outThrottle = sh->GetThrottle();
+    CShip* ship = InspectShip(m_Object);
+    if (ship != nullptr) {
+        outThrottle = ship->GetThrottle();
         return 0;
     }
     return OBJ_RESULT_NOT_SUPPORTED;
@@ -487,9 +476,9 @@ int IObjInspectImpl::GetThrottle(float& outThrottle) const
 // Retail: 0x062bf8d0
 int IObjInspectImpl::GetAxisThrottle(Vector& outThrottle) const
 {
-    CShip* sh = InspectShip(m_Object);
-    if (sh != nullptr) {
-        outThrottle = sh->GetAxisThrottle();
+    CShip* ship = InspectShip(m_Object);
+    if (ship != nullptr) {
+        outThrottle = ship->GetAxisThrottle();
         return 0;
     }
     return OBJ_RESULT_NOT_SUPPORTED;
@@ -498,9 +487,9 @@ int IObjInspectImpl::GetAxisThrottle(Vector& outThrottle) const
 // Retail: 0x062bf910
 int IObjInspectImpl::GetNudgeVec(Vector& outVec) const
 {
-    CShip* sh = InspectShip(m_Object);
-    if (sh != nullptr) {
-        outVec = sh->GetNudgeVec();
+    CShip* ship = InspectShip(m_Object);
+    if (ship != nullptr) {
+        outVec = ship->GetNudgeVec();
         return 0;
     }
     return OBJ_RESULT_NOT_SUPPORTED;
@@ -509,9 +498,9 @@ int IObjInspectImpl::GetNudgeVec(Vector& outVec) const
 // Retail: 0x062bf960
 int IObjInspectImpl::GetStrafeDir(StrafeDir& outDir) const
 {
-    CShip* sh = InspectShip(m_Object);
-    if (sh != nullptr) {
-        outDir = static_cast<StrafeDir>(sh->GetStrafeDir());
+    CShip* ship = InspectShip(m_Object);
+    if (ship != nullptr) {
+        outDir = static_cast<StrafeDir>(ship->GetStrafeDir());
         return 0;
     }
     return OBJ_RESULT_NOT_SUPPORTED;
@@ -524,9 +513,9 @@ int IObjInspectImpl::GetStrafeDir(StrafeDir& outDir) const
 // Retail: 0x062bfa80
 int IObjInspectImpl::AreThrustersActive(bool& outActive) const
 {
-    CShip* sh = InspectShip(m_Object);
-    if (sh != nullptr) {
-        outActive = sh->AnyThrustersOn();
+    CShip* ship = InspectShip(m_Object);
+    if (ship != nullptr) {
+        outActive = ship->AnyThrustersOn();
         return 0;
     }
     return OBJ_RESULT_NOT_SUPPORTED;
@@ -535,24 +524,25 @@ int IObjInspectImpl::AreThrustersActive(bool& outActive) const
 // Retail: 0x062bf9a0
 int IObjInspectImpl::IsCruiseActive(bool& outActive) const
 {
-    CShip* sh = InspectShip(m_Object);
-    if (sh != nullptr) {
-        outActive = sh->IsCruiseActive();
+    CShip* ship = InspectShip(m_Object);
+    if (ship != nullptr) {
+        outActive = ship->IsCruiseActive();
         return 0;
     }
     return OBJ_RESULT_NOT_SUPPORTED;
 }
 
+// The first engine can report cruise engaged while it is still charging.
 // Retail: 0x062bf9e0
 int IObjInspectImpl::IsCruiseActive(bool& outCruise, bool& outCharging) const
 {
     // outCharging (the SDK calls it a tradelane flag): cruise still charging, the cruise
     // charge time above the elapsed time on the first engine.
-    CShip* sh = InspectShip(m_Object);
-    if (sh == nullptr) {
+    CShip* ship = InspectShip(m_Object);
+    if (ship == nullptr) {
         return OBJ_RESULT_NOT_SUPPORTED;
     }
-    CEquip* equip = const_cast<CEquip*>(sh->GetEquipManager().FindFirst(EQUIP_TYPE_ENGINE));
+    CEquip* equip = const_cast<CEquip*>(ship->GetEquipManager().FindFirst(EQUIP_TYPE_ENGINE));
     CEEngine* engine = CEEngine::Cast(equip);
     if (engine == nullptr) {
         return OBJ_RESULT_NOT_SUPPORTED;
@@ -566,19 +556,19 @@ int IObjInspectImpl::IsCruiseActive(bool& outCruise, bool& outCharging) const
     return 0;
 }
 
+// Only exact ship and guided classes can supply a target.
 // Retail: 0x062bfc00
 int IObjInspectImpl::GetTarget(IObjRW*& outTarget) const
 {
-    // No null test on the object; the class is compared exactly, not masked.
     if (m_Object->ObjectClass == CObject::CLASS_GUIDED) {
-        CGuided const* g = static_cast<CGuided const*>(m_Object);
-        outTarget = g->GetTarget();
+        CGuided const* guided = static_cast<CGuided const*>(m_Object);
+        outTarget = guided->GetTarget();
         return 0;
     }
     if (m_Object->ObjectClass != CObject::CLASS_SHIP)
         return OBJ_RESULT_NOT_SUPPORTED;
-    CShip const* sh = static_cast<CShip const*>(m_Object);
-    outTarget = sh->GetTarget();
+    CShip const* ship = static_cast<CShip const*>(m_Object);
+    outTarget = ship->GetTarget();
     return 0;
 }
 
@@ -619,9 +609,9 @@ int IObjInspectImpl::GetType(Uint& outType) const
 {
     // outType is zeroed even on the OBJ_RESULT_NOT_SUPPORTED path.
     outType = 0;
-    CSimple* s = InspectSimple(m_Object);
-    if (s != nullptr) {
-        outType = s->GetType();
+    CSimple* simple = InspectSimple(m_Object);
+    if (simple != nullptr) {
+        outType = simple->GetType();
         return 0;
     }
     return OBJ_RESULT_NOT_SUPPORTED;
@@ -644,7 +634,7 @@ int IObjInspectImpl::GetDockTarget(Uint& outDock) const
     // Solars only, as GetBase.
     if (m_Object == nullptr || !IsObjectClass(m_Object, CObject::CLASS_SOLAR))
         return OBJ_RESULT_NOT_SUPPORTED;
-    CEqObj* eq = static_cast<CEqObj*>(const_cast<CObject*>(m_Object));
+    CEqObj const* eq = static_cast<CEqObj const*>(m_Object);
     outDock = eq->GetDockTarget();
     return 0;
 }
@@ -652,13 +642,13 @@ int IObjInspectImpl::GetDockTarget(Uint& outDock) const
 // Retail: 0x062bfdb0
 int IObjInspectImpl::GetZoneProps(unsigned long& outProps) const
 {
-    CSimple* s = InspectSimple(m_Object);
-    if (s == nullptr)
+    CSimple* simple = InspectSimple(m_Object);
+    if (simple == nullptr)
         return OBJ_RESULT_NOT_SUPPORTED;
 
-    if (s->GetCurrentZone() != nullptr)
+    if (simple->GetCurrentZone() != nullptr)
     {
-        outProps = s->GetCurrentZone()->GetProperties();
+        outProps = simple->GetCurrentZone()->GetProperties();
         return 0;
     }
     outProps = 0;
@@ -700,6 +690,7 @@ int IObjInspectImpl::GetReputation(float& outRep, Uint const& groupID) const
     return 0;
 }
 
+// A missing peer returns -4. A failed reputation lookup yields neutral attitude.
 // Retail: 0x062bfac0
 int IObjInspectImpl::GetAttitudeTowards(float& outAtt, IObjInspect const* other) const
 {
@@ -718,6 +709,7 @@ int IObjInspectImpl::GetAttitudeTowards(float& outAtt, IObjInspect const* other)
     return 0;
 }
 
+// A missing peer returns -4. A failed reputation lookup yields neutral attitudes both ways.
 // Retail: 0x062bfb40
 int IObjInspectImpl::GetAttitudeTowardsSymmetrical(float& outAtt, IObjInspect const* other,
                                                        float& outReverse) const
@@ -740,9 +732,9 @@ int IObjInspectImpl::GetAttitudeTowardsSymmetrical(float& outAtt, IObjInspect co
 // Retail: 0x062bfe60
 bool IObjInspectImpl::IsPlayer() const
 {
-    CShip* sh = InspectShip(m_Object);
-    if (sh != nullptr) {
-        return sh->IsPlayer();
+    CShip* ship = InspectShip(m_Object);
+    if (ship != nullptr) {
+        return ship->IsPlayer();
     }
     return false;
 }
@@ -755,10 +747,10 @@ int IObjInspectImpl::GetHardpoint(char const* name, Vector* pos, Matrix* orient)
     return success ? 0 : OBJ_RESULT_NOT_FOUND;
 }
 
+// A destroyed item is still returned through outEquip with OBJ_RESULT_NOT_FOUND.
 // Retail: 0x062bfed0
 int IObjInspectImpl::FindEquipment(CEquip const*& outEquip, unsigned short const& equipID) const
 {
-    // outEquip is written even for a destroyed equip.
     CEqObj* eq = InspectEqObj(m_Object);
     if (eq == nullptr)
         return OBJ_RESULT_NOT_SUPPORTED;
@@ -772,6 +764,7 @@ int IObjInspectImpl::FindEquipment(CEquip const*& outEquip, unsigned short const
     return OBJ_RESULT_NOT_FOUND;
 }
 
+// Write matching IDs and append SUBOBJ_ID_NONE only if there is space left.
 // Retail: 0x062bff30
 int IObjInspectImpl::FindEquipment(unsigned short* const buf, Uint maxCount,
                                     Uint typeMask) const
@@ -796,8 +789,7 @@ int IObjInspectImpl::FindEquipment(unsigned short* const buf, Uint maxCount,
     }
     if (index < maxCount)
     {
-        // The terminator is SUBOBJ_ID_NONE.
-        buf[index] = 0;
+        buf[index] = SUBOBJ_ID_NONE;
     }
     return 0;
 }
@@ -820,6 +812,7 @@ int IObjInspectImpl::GetEquipmentStatus(EquipStatus& outStatus,
     return OBJ_RESULT_NOT_FOUND;
 }
 
+// Read the requested property of live equipment into its corresponding union member.
 // Retail: 0x062c0460
 int IObjInspectImpl::GetEquipmentVal(EquipmentVal& outVal, unsigned short const& id,
                                         EquipmentValType type, float param) const
@@ -931,7 +924,7 @@ int IObjInspectImpl::GetEquipmentVal(EquipmentVal& outVal, unsigned short const&
         {
             // The gun target's ID, or 0.
             CSimple* target = nullptr;
-            unsigned short subID = 0;
+            unsigned short subID = SUBOBJ_ID_NONE;
             gun->GetTarget(target, subID);
             intVal = target != nullptr ? (int)target->GetID() : 0;
             outVal.IntValue = intVal;
@@ -989,6 +982,7 @@ int IObjInspectImpl::IsPointingAt(bool& outIsPointing, unsigned short const& equ
     return 0;
 }
 
+// Return -1 if the gun exists but cannot compute a lead position.
 // Retail: 0x062c0050
 int IObjInspectImpl::GetTgtLeadFirePos(unsigned short const& equipID, Vector& outPos) const
 {
@@ -1000,25 +994,26 @@ int IObjInspectImpl::GetTgtLeadFirePos(unsigned short const& equipID, Vector& ou
     return computed ? 0 : -1;
 }
 
+// Use the same exact class checks as GetTarget.
 // Retail: 0x062c0200
 int IObjInspectImpl::GetSubtarget(unsigned short& outSub) const
 {
-    // As GetTarget: no null test, exact class compare.
     if (m_Object->ObjectClass == CObject::CLASS_GUIDED)
     {
-        CGuided const* g = static_cast<CGuided const*>(m_Object);
-        outSub = g->GetSubTarget();
+        CGuided const* guided = static_cast<CGuided const*>(m_Object);
+        outSub = guided->GetSubTarget();
         return 0;
     }
     if (m_Object->ObjectClass == CObject::CLASS_SHIP)
     {
-        CShip const* s = static_cast<CShip const*>(m_Object);
-        outSub = s->GetSubTarget();
+        CShip const* ship = static_cast<CShip const*>(m_Object);
+        outSub = ship->GetSubTarget();
         return 0;
     }
     return OBJ_RESULT_NOT_SUPPORTED;
 }
 
+// Return -1 for no subtarget and -5 for a missing target object.
 // Retail: 0x062c0240
 int IObjInspectImpl::GetSubtargetCenterOfMass(Vector& outCenter) const
 {
@@ -1026,7 +1021,7 @@ int IObjInspectImpl::GetSubtargetCenterOfMass(Vector& outCenter) const
     if (ship == nullptr)
         return OBJ_RESULT_NOT_SUPPORTED;
 
-    unsigned short subID = 0;
+    unsigned short subID = SUBOBJ_ID_NONE;
     if (GetSubtarget(subID) != 0)
         return OBJ_RESULT_NOT_SUPPORTED;
     if (subID == SUBOBJ_ID_NONE)
@@ -1063,14 +1058,15 @@ int IObjInspectImpl::GetSubObjCenterOfMass(unsigned short subID, Vector& outCent
 bool IObjInspectImpl::IsTargetable() const
 {
     // The virtual IsTargetable (CEqObj overrides it).
-    CSimple* s = InspectSimple(m_Object);
-    if (s == nullptr)
+    CSimple* simple = InspectSimple(m_Object);
+    if (simple == nullptr)
         return false;
-    return s->IsTargetable();
+    return simple->IsTargetable();
 }
 
+// Return the first scanner's own list. Clear its cache first unless keepCache is set.
 // Retail: 0x062c03e0
-int IObjInspectImpl::GetScanlist(ScanList const*& outList, Uint type, bool flag) const
+int IObjInspectImpl::GetScanlist(ScanList const*& outList, Uint typeMask, bool keepCache) const
 {
     // No null test on the CEqObj narrowing, so there is no OBJ_RESULT_NOT_SUPPORTED path.
     outList = nullptr;
@@ -1081,11 +1077,11 @@ int IObjInspectImpl::GetScanlist(ScanList const*& outList, Uint type, bool flag)
     {
         return OBJ_RESULT_NOT_FOUND;
     }
-    if (!flag)
+    if (!keepCache)
     {
         scanner->ClearCache();
     }
-    scanner->ScanForTypes(type);
+    scanner->ScanForTypes(typeMask);
     outList = &scanner->Scans;
     return 0;
 }
@@ -1132,6 +1128,7 @@ bool IObjInspectImpl::HasDockHardpoints() const
     return false;
 }
 
+// Look up the mount and two approach points. Missing points inherit the mount pose.
 // Retail: 0x062c08c0
 int IObjInspectImpl::GetDockHardpoints(int index, TerminalType* type, Transform* xformA,
                                           Transform* xformB, Transform* xformC,
@@ -1187,12 +1184,10 @@ int IObjInspectImpl::GetDockHardpoints(int index, TerminalType* type, Transform*
     return result;
 }
 
+// Stopping equipment enumeration still allows the collision group walk to run.
 // Retail: 0x062c0aa0
 int IObjInspectImpl::EnumerateSubtargets(CSubtargetEnumerator* subtargetEnumerator) const
 {
-    // Two independent walks: the attached equipment through EnumerateEquip, then the
-    // collision groups through EnumerateSubpart even if the first stopped early.
-    // subtargetEnumerator is not tested.
     CEqObj* eq = InspectEqObj(m_Object);
     if (eq == nullptr)
         return OBJ_RESULT_NOT_SUPPORTED;
@@ -1230,45 +1225,44 @@ int IObjInspectImpl::EnumerateCargo(CCargoEnumerator* cargoEnumerator) const
         return OBJ_RESULT_NOT_SUPPORTED;
 
     EquipTraverser walk(EQUIP_TYPE_CARGO);
-    CEquip* e = eq->GetEquipManager().Traverse(walk);
-    while (e != nullptr)
+    CEquip* item = eq->GetEquipManager().Traverse(walk);
+    while (item != nullptr)
     {
-        unsigned short const id = e->GetID();
-        if (!cargoEnumerator->Enumerate(id, e->EquipArch(), (int)static_cast<CECargo*>(e)->GetCount()))
+        unsigned short const id = item->GetID();
+        if (!cargoEnumerator->Enumerate(id, item->EquipArch(), (int)static_cast<CECargo*>(item)->GetCount()))
             break;
-        e = eq->GetEquipManager().Traverse(walk);
+        item = eq->GetEquipManager().Traverse(walk);
     }
     return 0;
 }
 
+// Copy the scanner results only on completion. Other scan results return -3.
 // Retail: 0x062c0c00
 int IObjInspectImpl::ScanCargo(IObjRW* target, EquipDescVector& outCargo) const
 {
-    // target is the scanned object; once ScanCargo completes, outCargo receives a copy of
-    // this ship's scanner cargo results. No null test on target.
     CEqObj* eq = InspectEqObj(m_Object);
     if (eq == nullptr)
         return OBJ_RESULT_NOT_SUPPORTED;
 
     CEquip* equip = const_cast<CEquip*>(eq->GetEquipManager().FindFirst(EQUIP_TYPE_SCANNER));
-    CEScanner* sc = static_cast<CEScanner*>(equip);
+    CEScanner* scanner = static_cast<CEScanner*>(equip);
 
     CObject const* targetObj = target->Cobject();
     CEqObj* targetEq = InspectEqObj(targetObj);
 
-    if (sc == nullptr || targetEq == nullptr)
+    if (scanner == nullptr || targetEq == nullptr)
         return OBJ_RESULT_NOT_SUPPORTED;
 
-    CEScanner::ScanResult res = sc->ScanCargo(targetEq);
+    CEScanner::ScanResult res = scanner->ScanCargo(targetEq);
     if (res != CEScanner::SCAN_COMPLETE)
         return -3;
 
     // A non-owning view of the scanner's buffer, so operator= makes the deep copy.
     // The view drops the pointers before ~EquipDescVector (which frees Begin) runs.
     EquipDescVector scannerCargoView;
-    scannerCargoView.Begin = sc->CargoVecBegin;
-    scannerCargoView.End = sc->CargoVecEnd;
-    scannerCargoView.Cap = sc->CargoVecCapacityEnd;
+    scannerCargoView.Begin = scanner->CargoVecBegin;
+    scannerCargoView.End = scanner->CargoVecEnd;
+    scannerCargoView.Cap = scanner->CargoVecCapacityEnd;
     outCargo = scannerCargoView;
     scannerCargoView.Begin = nullptr;
     scannerCargoView.End = nullptr;
@@ -1279,42 +1273,42 @@ int IObjInspectImpl::ScanCargo(IObjRW* target, EquipDescVector& outCargo) const
 // Retail: 0x062c02b0
 int IObjInspectImpl::GetFormationOffset(Vector& outOffset) const
 {
-    CShip* sh = InspectShip(m_Object);
-    if (sh == nullptr)
+    CShip* ship = InspectShip(m_Object);
+    if (ship == nullptr)
         return OBJ_RESULT_NOT_SUPPORTED;
-    outOffset = sh->FormationOffset;
+    outOffset = ship->FormationOffset;
     return 0;
 }
 
 // Retail: 0x062c02f0
 int IObjInspectImpl::GetFormationLeader(IObjRW*& outLeader) const
 {
-    CShip* sh = InspectShip(m_Object);
-    if (sh != nullptr) {
-        outLeader = sh->GetFormationLeader().Get();
+    CShip* ship = InspectShip(m_Object);
+    if (ship != nullptr) {
+        outLeader = ship->GetFormationLeader().Get();
         return 0;
     }
     return OBJ_RESULT_NOT_SUPPORTED;
 }
 
+// Return success for a non-ship without writing the offset.
 // Retail: 0x062c10c0
 int IObjInspectImpl::GetFollowOffset(Vector& outOffset) const
 {
-    // Returns 0 on both paths; outOffset is untouched without a ship.
-    CShip* sh = InspectShip(m_Object);
-    if (sh != nullptr) {
-        outOffset = sh->GetFollowOffset();
+    CShip* ship = InspectShip(m_Object);
+    if (ship != nullptr) {
+        outOffset = ship->GetFollowOffset();
     }
     return 0;
 }
 
+// Return success for a non-ship without writing the leader.
 // Retail: 0x062c1100
 int IObjInspectImpl::GetFollowLeader(IObjRW*& outLeader) const
 {
-    // Returns 0 on both paths, as GetFollowOffset.
-    CShip* sh = InspectShip(m_Object);
-    if (sh != nullptr) {
-        outLeader = sh->GetFollowLeader();
+    CShip* ship = InspectShip(m_Object);
+    if (ship != nullptr) {
+        outLeader = ship->GetFollowLeader();
     }
     return 0;
 }
@@ -1322,18 +1316,17 @@ int IObjInspectImpl::GetFollowLeader(IObjRW*& outLeader) const
 // Retail: 0x062c1130
 bool IObjInspectImpl::GenerateFollowOffset(IObjInspect const* leader, Transform& outXform) const
 {
-    CShip* sh = InspectShip(m_Object);
-    if (sh != nullptr) {
-        return sh->GenerateFollowOffset(leader, outXform);
+    CShip* ship = InspectShip(m_Object);
+    if (ship != nullptr) {
+        return ship->GenerateFollowOffset(leader, outXform);
     }
     return false;
 }
 
+// Use the stored behavior index when no manager exists.
 // Retail: 0x062c1150
 int IObjInspectImpl::GetBehaviorID() const
 {
-    // The manager's current behavior index when there is one, else the CEqObj's own
-    // BehaviorIndex.
     CEqObj* eq = InspectEqObj(m_Object);
     if (eq == nullptr)
         return -1;
@@ -1347,9 +1340,9 @@ int IObjInspectImpl::GetBehaviorID() const
 // Retail: 0x062c1190
 int IObjInspectImpl::GetFormationFollowers(IObjRW** const outFollowers, Uint maxCount) const
 {
-    CShip* sh = InspectShip(m_Object);
-    if (sh != nullptr) {
-        return sh->GetFormationFollowers(outFollowers, maxCount);
+    CShip* ship = InspectShip(m_Object);
+    if (ship != nullptr) {
+        return ship->GetFormationFollowers(outFollowers, maxCount);
     }
     return 0;
 }
@@ -1368,8 +1361,8 @@ int IObjInspectImpl::GetAtmosphereRange(float& outRange) const
 int IObjInspectImpl::IsUsingTradelane(bool* outUsing) const
 {
     // Always writes, with no null check, and returns 0.
-    CShip* sh = InspectShip(m_Object);
-    *outUsing = (sh != nullptr) ? sh->IsUsingTradelane() : false;
+    CShip* ship = InspectShip(m_Object);
+    *outUsing = (ship != nullptr) ? ship->IsUsingTradelane() : false;
     return 0;
 }
 
@@ -1445,17 +1438,17 @@ namespace
     }
 } // namespace
 
+// A supplied next ring determines which side of the entry ring to use.
 // Retail: 0x062c1080
-int IObjInspectImpl::GetLaneStart(IObjInspect const* self, IObjInspect const*& outLane,
-                                     Vector& outStart, Vector& outEnd) const
+int IObjInspectImpl::GetLaneStart(IObjInspect const* ring, IObjInspect const*& inOutLane,
+                                     Vector& outStart, Vector& outDirection) const
 {
     // The object database is read through the CSimple narrowing with no null test.
-    CSimple const* simple = nullptr;
-    if (m_Object != nullptr && ((unsigned)m_Object->ObjectClass & 3) == 3)
-        simple = static_cast<CSimple const*>(m_Object);
-    return ResolveLaneStart(this, self, outLane, outStart, outEnd, simple->GetObjectDatabase());
+    CSimple const* const simple = ObjectCast<CSimple>(m_Object, CObject::CLASS_SIMPLE);
+    return ResolveLaneStart(this, ring, inOutLane, outStart, outDirection, simple->GetObjectDatabase());
 }
 
+// Choose lane direction from the observer position relative to the physical centre.
 // Retail: 0x062c0e30
 int IObjInspectImpl::GetLaneDirection(Transform const& xform, bool* outDir) const
 {
@@ -1482,6 +1475,7 @@ int IObjInspectImpl::GetLaneDirection(Transform const& xform, bool* outDir) cons
     return 0;
 }
 
+// Test the observer against the ring plane through its origin using unrounded differences.
 // Retail: 0x062c0f20
 int IObjInspectImpl::GetRingSide(Transform const& xform, bool* outSide) const
 {
@@ -1505,10 +1499,10 @@ int IObjInspectImpl::GetRingSide(Transform const& xform, bool* outSide) const
     return 0;
 }
 
+// Return the neighbouring ring ID even when its value bits indicate a missing link.
 // Retail: 0x062c0fe0
 int IObjInspectImpl::TraverseRings(Uint& outRing, bool forward) const
 {
-    // Lane rings only. The ring id's value bits are tested, not the whole id.
     if (m_Object == nullptr || !IsObjectClass(m_Object, CObject::CLASS_SOLAR))
         return -4;
 

@@ -53,7 +53,7 @@ namespace
     constexpr LoginStatus LOGIN_STATUS_UNANSWERED = (LoginStatus)5;
 
     // The list server's port (28810) unless [ListServer] port sets another.
-    constexpr unsigned int DEFAULT_LIST_SERVER_PORT = 0x708a;
+    constexpr unsigned int DEFAULT_LIST_SERVER_PORT = 28810;
 
     // The list server's view of Freelancer servers, asked for page by page.
     constexpr unsigned long SERVER_LIST_VIEW_ID = 0x65;
@@ -775,6 +775,7 @@ void CLoginMgr::OnConnectResponse(unsigned int clientID)
     m_ConnectedFlag = 1;
 }
 
+// Replace the current session with the local game and reset the server browser.
 // Retail: 0x005aa210
 bool CLoginMgr::SetupSinglePlayer()
 {
@@ -865,6 +866,7 @@ void CLoginMgr::OnLoginResponse(unsigned int unused, unsigned char const* status
     m_LoginResponse = 1;
 }
 
+// Discard the old character list before asking the server for its replacement.
 // Retail: 0x005aa680
 int CLoginMgr::RequestCharacterInfo()
 {
@@ -893,6 +895,7 @@ int CLoginMgr::DestroyCharacter(CharacterID const& charID)
     return WaitForServerResponse(&m_CharacterInfoArrived, 5.0f, 60.0f);
 }
 
+// An empty reply triggers a fresh character list request to distinguish a refused name.
 // Retail: 0x005aa750
 int CLoginMgr::CreateNewCharacter(CreateCharacterInfo const& info)
 {
@@ -955,6 +958,7 @@ void CLoginMgr::Reset()
     m_CharacterSelectResponse = 0;
 }
 
+// Cancel outstanding searches and queue the command-line servers again.
 // Retail: 0x005abc80
 void CLoginMgr::ResetServerLists()
 {
@@ -1103,6 +1107,7 @@ namespace
     }
 } // namespace
 
+// Age LAN entries on every pass. Direct queries wait until the last list page arrives.
 // Retail: 0x005ac2b0
 void CLoginMgr::PingServers()
 {
@@ -1215,6 +1220,7 @@ void CLoginMgr::PingServers()
     }
 }
 
+// Process replies every pass but ask the server page to refresh at most once per second.
 // Retail: 0x005ac9d0
 bool CLoginMgr::PumpServerList()
 {
@@ -1291,6 +1297,7 @@ bool CLoginMgr::IsKnownLogin(ServerInfo const& server) const
     return m_Logins.Contains(server.ID);
 }
 
+// GetTime uses the last login even when the caller asks about a different server.
 // Retail: 0x005a9970
 unsigned int CLoginMgr::GetLoginTime(ServerInfo const& server)
 {
@@ -1450,6 +1457,7 @@ bool CLoginMgr::SelectCharacterByID(CharacterID const& charID)
     return SelectCharacter(nullptr);
 }
 
+// The reply flag alone decides whether to apply the selected character after the wait.
 // Retail: 0x005ab250
 bool CLoginMgr::SelectCharacter(CharacterSet::CharacterInfo* info)
 {

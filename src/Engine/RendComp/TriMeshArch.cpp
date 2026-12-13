@@ -1,4 +1,4 @@
-// The g_TriMesh archetype (CTriMeshArch): reading the mesh from its UTF file (vertex streams,
+// The TriMesh archetype (CTriMeshArch): reading the mesh from its UTF file (vertex streams,
 // corner indices), the COM faces, the face group editing interface (open a group, set its
 // material and indices, lock channels), edge angles and the bounding queries. Declared in
 // TriMeshArch.h.
@@ -173,6 +173,7 @@ CTriMeshArch::~CTriMeshArch()
     std::memset(&m_UVAnim, 0, sizeof(m_UVAnim));
 }
 
+// Close the edit before freeing the groups, shared streams and UV animation. Keep the interfaces.
 // Retail: 0x06c23ea0
 int CTriMeshArch::Reset()
 {
@@ -278,6 +279,8 @@ unsigned long DACOM_API CTriMeshArch::CRenderableFacet::Release()
     return 1;
 }
 
+// Resolve materials by CRC and reorder groups by render flags. Preserve order within each
+// bucket and place unbound groups last, even if a lookup failed.
 // Retail: 0x06c262a0
 int DACOM_API CTriMeshArch::CHookFacet::HookUpMaterials()
 {
@@ -325,7 +328,7 @@ int DACOM_API CTriMeshArch::CHookFacet::HookUpMaterials()
                 group->Bucket = 2;
             else if ((low & 0x8) == 0)
                 group->Bucket = 3;
-            else if ((low & 0x12) != 0)
+            else if ((low & (MATERIAL_RENDER_TRANSLUCENT | MATERIAL_RENDER_BATCHED)) != 0)
                 group->Bucket = 1;
             else
                 group->Bucket = 0;
@@ -372,6 +375,7 @@ int DACOM_API CTriMeshArch::CRenderableFacet::GetIndexCount(int* out)
     return 0;
 }
 
+// Copy only the first group's rebased indices. The caller must request its exact count.
 // Retail: 0x06c23e40
 int DACOM_API CTriMeshArch::CRenderableFacet::CopyIndices(unsigned short** dest, int count)
 {
@@ -450,6 +454,7 @@ int DACOM_API CTriMeshArch::OpenFaceGroup(int index, int mode)
     return 0;
 }
 
+// Apply locked changes while the cursor is valid. An edit also compacts the vertex streams.
 // Retail: 0x06c226f0
 int DACOM_API CTriMeshArch::CloseFaceGroup()
 {
@@ -560,7 +565,7 @@ int DACOM_API CTriMeshArch::SetFaceGroupMaterial(IMaterial* material)
         newMaterial->AddRef();
     }
     char materialName[0x40];
-    if (newMaterial->GetName(materialName, 0x40) == 0)
+    if (newMaterial->GetName(materialName, sizeof(materialName)) == 0)
         group->MaterialCRC = DACOM_CRC::GetCRC32(materialName);
     return 0;
 }
@@ -614,6 +619,7 @@ namespace
     };
 } // namespace
 
+// Skip channels already locked. A failure leaves earlier locks in place.
 // Retail: 0x06c22a20
 int DACOM_API CTriMeshArch::LockFaceGroupChannels(unsigned long mask)
 {
@@ -661,6 +667,7 @@ int DACOM_API CTriMeshArch::UnlockFaceGroupChannels()
     return 0;
 }
 
+// Edge indices refer to the position stream. Edge angles have one float per pair of indices.
 // Retail: 0x06c22d50
 int DACOM_API CTriMeshArch::GetFaceGroupData(int channel, void** outData, void** outStride,
                                              void** outElementSize, void** outCount)
@@ -736,6 +743,7 @@ int DACOM_API CTriMeshArch::GetFaceGroupData(int channel, void** outData, void**
 // Helpers local to this file.
 namespace
 {
+    // Pack elements contiguously but keep the caller's stride in the descriptor.
     void TriMeshStreamWrite(RpVertexStream* stream, const unsigned char* src, unsigned long srcStride,
                             unsigned long size, unsigned long count)
     {
@@ -764,6 +772,7 @@ namespace
     }
 } // namespace
 
+// Changing the position count discards both edge arrays before copying the new positions.
 // Retail: 0x06c22fe0
 int DACOM_API CTriMeshArch::SetFaceGroupData(int channel, void* data, void* dataStride,
                                              void* elementSize, void* elementCount)
@@ -773,7 +782,7 @@ int DACOM_API CTriMeshArch::SetFaceGroupData(int channel, void* data, void* data
     if (m_EditMode != MESH_OPEN_EDIT)
         return -1;
     TriMeshGroup* group = m_Groups[m_Cursor];
-    const unsigned char* src = (const unsigned char*)data;
+    const unsigned char* src = static_cast<const unsigned char*>(data);
     const unsigned long srcStride = (unsigned long)((uintptr_t)dataStride);
     const unsigned long size = (unsigned long)((uintptr_t)elementSize);
     const unsigned long count = (unsigned long)((uintptr_t)elementCount);
@@ -840,6 +849,7 @@ namespace
     }
 } // namespace
 
+// Edge indices come directly from the group. Other channels return temporary lock storage.
 // Retail: 0x06c23650
 int DACOM_API CTriMeshArch::GetFaceGroupIndices(int channel, void** outIndices, void** outCount)
 {
@@ -864,6 +874,7 @@ int DACOM_API CTriMeshArch::GetFaceGroupIndices(int channel, void** outIndices, 
     return 0;
 }
 
+// Replace the entire locked channel copy. UnlockChannel writes it back to the stream.
 // Retail: 0x06c237c0
 int DACOM_API CTriMeshArch::SetFaceGroupIndices(int channel, void* src, int count)
 {
@@ -906,6 +917,7 @@ int DACOM_API CTriMeshArch::GetFaceGroupIndexCount(int selector, void** out)
     return -1;
 }
 
+// Discard edges even if the requested index count is unchanged.
 // Retail: 0x06c235a0
 int DACOM_API CTriMeshArch::SetFaceGroupIndexCount(int selector, int count)
 {
@@ -929,6 +941,7 @@ int DACOM_API CTriMeshArch::SetFaceGroupIndexCount(int selector, int count)
     return 0;
 }
 
+// Allocate missing index arrays. A request for edge channels fails after the other changes.
 // Retail: 0x06c23970
 int DACOM_API CTriMeshArch::AddFaceGroupChannels(unsigned long flags)
 {
@@ -987,8 +1000,10 @@ int DACOM_API CTriMeshArch::AddFaceGroupChannels(unsigned long flags)
             desc->SrcFvf |= D3DFVF_DIFFUSE;
         }
     }
-    const unsigned long extraBits[4] = { MESH_CHANNEL_EXTRA0, MESH_CHANNEL_EXTRA1, MESH_CHANNEL_EXTRA2, MESH_CHANNEL_EXTRA3 };
-    for (int extra = 0; extra < 4; ++extra)
+    const unsigned long extraBits[TriMeshGroup::EXTRA_STREAM_COUNT] = {
+        MESH_CHANNEL_EXTRA0, MESH_CHANNEL_EXTRA1, MESH_CHANNEL_EXTRA2, MESH_CHANNEL_EXTRA3
+    };
+    for (int extra = 0; extra < (int)TriMeshGroup::EXTRA_STREAM_COUNT; ++extra)
     {
         if ((flags & extraBits[extra]) == 0)
             continue;
@@ -1009,6 +1024,7 @@ int DACOM_API CTriMeshArch::AddFaceGroupChannels(unsigned long flags)
     return result;
 }
 
+// Keep the edge count while either the index or angle array survives.
 // Retail: 0x06c23bd0
 int DACOM_API CTriMeshArch::RemoveFaceGroupChannels(unsigned long flags)
 {
@@ -1052,8 +1068,10 @@ int DACOM_API CTriMeshArch::RemoveFaceGroupChannels(unsigned long flags)
         desc->SrcFvf &= ~D3DFVF_DIFFUSE;
         result = 0;
     }
-    const unsigned long extraBits[4] = { MESH_CHANNEL_EXTRA0, MESH_CHANNEL_EXTRA1, MESH_CHANNEL_EXTRA2, MESH_CHANNEL_EXTRA3 };
-    for (int extra = 0; extra < 4; ++extra)
+    const unsigned long extraBits[TriMeshGroup::EXTRA_STREAM_COUNT] = {
+        MESH_CHANNEL_EXTRA0, MESH_CHANNEL_EXTRA1, MESH_CHANNEL_EXTRA2, MESH_CHANNEL_EXTRA3
+    };
+    for (int extra = 0; extra < (int)TriMeshGroup::EXTRA_STREAM_COUNT; ++extra)
     {
         if ((flags & extraBits[extra]) != 0 && group->ExtraStreams != nullptr)
         {
@@ -1137,6 +1155,8 @@ namespace
     }
 } // namespace
 
+// Read the shared geometry before the face groups. Material resolution can fail without
+// preventing the mesh from loading.
 // Retail: 0x06c23fd0
 int CTriMeshArch::Load(IFileSystem* file, IRenderPipeline* inPipeline, IVertexBufferManager* inVBManager,
                        IMaterialLibrary* inLibrary, int tristrips)
@@ -1256,7 +1276,7 @@ int CTriMeshArch::Load(IFileSystem* file, IRenderPipeline* inPipeline, IVertexBu
                     continue;
                 TriMeshGroup* group = TriMeshGroupNew();
                 char materialName[0x40];
-                if (TriMeshReadString(file, "Material_name", 0x40, materialName) < 0)
+                if (TriMeshReadString(file, "Material_name", sizeof(materialName), materialName) < 0)
                     FdumpAt(FDUMP_WARNING, FILE_TRI_MESH_ARCHETYPE, 0x61A, "No Material_name found");
                 else
                 {
@@ -1334,6 +1354,8 @@ int CTriMeshArch::Load(IFileSystem* file, IRenderPipeline* inPipeline, IVertexBu
 // Clone
 // ---------------------------------------------------------------------------------------
 
+// Copy geometry and cached bounds, redirecting shared groups to the clone's streams.
+// The UV animation and pipeline interfaces retain their constructor defaults.
 // Retail: 0x06c24aa0
 int CTriMeshArch::Clone(CTriMeshArch** out)
 {
@@ -1387,6 +1409,7 @@ const unsigned long** TriMeshGroup::ChannelIndexArray(unsigned long channel)
     }
 }
 
+// Expand rebased face indices into a temporary 16-bit channel index for each corner.
 // Retail: 0x06c25e30
 int CTriMeshArch::LockChannel(unsigned long channel)
 {
@@ -1413,6 +1436,7 @@ int CTriMeshArch::LockChannel(unsigned long channel)
     return 0;
 }
 
+// In edit mode scatter the corner indices back in order, then rebase the group and free the copy.
 // Retail: 0x06c26000
 int CTriMeshArch::UnlockChannel(unsigned long channel)
 {
@@ -1518,6 +1542,7 @@ bool CTriMeshArch::GetPrebuiltListing(void** out)
     return m_PrebuiltVertexBuffer != nullptr;
 }
 
+// Cache the extrema of the shared position stream. An empty stream returns an uncached zero box.
 // Retail: 0x06c25790
 int CTriMeshArch::GetBox(float* out)
 {
@@ -1599,6 +1624,8 @@ int CTriMeshArch::GetCenter(Vector* out)
     return 0;
 }
 
+// Start at the bounding box midpoint with half the longest span. Grow and shift the sphere
+// for each outside point in stream order.
 // Retail: 0x06c258c0
 int CTriMeshArch::GetSphere(Vector* outCenter, float* outRadius)
 {

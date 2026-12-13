@@ -52,7 +52,7 @@ class CNetSinkBase
 public:
     // Every field zero.
     CNetSinkBase();
-    // Frees Field_0x04 (operator delete, no destructor).
+    // Frees m_Glue (operator delete, no destructor).
     ~CNetSinkBase();
 
     // A new sink for the same queue.
@@ -75,30 +75,28 @@ public:
     // The glue's Pump. GUN_E_NOTINITIALIZED without a glue, else S_OK.
     HRESULT __stdcall Pump();
 
-    // Field_0x04: the glue.
-    void SetGlue(void* glue) { Field_0x04 = glue; }
-    // The endpoint and the client (Field_0x0c) of an opened transport.
+    void SetGlue(void* glue) { m_Glue = glue; }
+    // The server endpoint and the transport used when closing without a glue object.
     void AttachTransport(CGunEndpoint* endpoint, void* client)
     {
         m_Endpoint = endpoint;
-        Field_0x0c = client;
+        m_Transport = client;
     }
     // Clears the glue, the endpoint and the client.
     void ClearTransport()
     {
-        Field_0x04 = nullptr;
+        m_Glue = nullptr;
         m_Endpoint = nullptr;
-        Field_0x0c = nullptr;
+        m_Transport = nullptr;
     }
 
 private:
-    void* Field_0x04;              // the glue; freed by the destructor
+    void* m_Glue;                    // CNetClientGlue, freed by the destructor if still attached
     CGunEndpoint* m_Endpoint;        // null once the transport is closed
-    void* Field_0x0c;              // the DirectPlay client (CGunDP8Transport) that Close closes
+    void* m_Transport;               // CGunDP8Transport interface of the DirectPlay client
 };
 
-// The sink of a connection. Field_0x04 is the glue, Field_0x0c the DirectPlay client
-// (CGunDP8Transport). Every report becomes a transport event posted to m_Queue; received data
+// The sink posts transport events to the connection's queue. Received data
 // becomes a message posted as a GUN_QUEUE_ITEM_MESSAGE with GUN_QUEUE_FLAG_KEEP_BODY.
 class CNetSink : public CNetSinkBase
 {
@@ -222,8 +220,8 @@ public:
     CNetClientGlue() : m_Callbacks(this), m_QueueHandler(this), m_ReplySink(this) {}
 
     // A glue, a transport queue and a DirectPlay client connecting to host:port for
-    // application, with sink attached (its Field_0x04 the glue, its m_Endpoint the server's
-    // endpoint, its Field_0x0c the client). The endpoint sends guaranteed and flushes when
+    // application, with sink attached (its m_Glue the glue, its m_Endpoint the server's
+    // endpoint, its m_Transport the client). The endpoint sends guaranteed and flushes when
     // full. S_OK, or GUN_E_CONNECTFAILED for any failure (also without the allocator).
     static HRESULT __stdcall Create(const GunComInit* comInit, const char* host, unsigned long port, GUID application,
                                     CNetSinkBase* sink);

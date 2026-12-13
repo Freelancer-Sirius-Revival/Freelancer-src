@@ -4,7 +4,7 @@
 
 #pragma once
 
-// All seven named camera classes share the base's first eighteen methods verbatim and override
+// All eight in-flight cameras share the base's first eighteen methods and override
 // GetVelocity() and SetProperty() with the same pair of functions, so those overrides live in a
 // common intermediate, CGameCamera. A second intermediate, CHUDCamera, adds a secondary base and
 // is what the four cockpit cameras derive from:
@@ -16,7 +16,10 @@
 //         CThirdPersonCamera
 //         CTurretCamera
 //         CRearViewCamera
-//       CScriptCamera  (derives from CGameCamera, not CHUDCamera)
+//       CScriptCamera
+//       CDeathCamera
+//       CDockingCamera
+//       CStaticCamera
 //
 // The camera interface mixes two calling conventions, and the code keeps the mix (SpaceCamera.h:
 // DACOM_API for the first eighteen methods, plain virtual for GetVelocity and SetProperty).

@@ -43,8 +43,8 @@ void ClientMarketFill(ClientMarket* market, float priceVariance, BaseData const*
 int ClientMarketCollectCategory(ClientMarket const* market,
                                 std::list<ClientMarketGood const*>* out, unsigned category);
 
-// ftol(Info.Price * PriceScale) clamped to [Market] max_good_price (9999999), a negative
-// result 1.0; 0.0 for a good the market does not hold.
+// Truncate the scaled price to whole credits and cap it at [Market] max_good_price.
+// A negative result becomes 1.0. A missing good costs 0.0.
 float ClientMarketGetPrice(ClientMarket const* market, unsigned goodID);
 
 // The entry's Info.Type, -1 without an entry.

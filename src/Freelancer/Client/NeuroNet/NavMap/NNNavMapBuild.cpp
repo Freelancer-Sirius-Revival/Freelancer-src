@@ -52,6 +52,7 @@ bool CNNNavMap::IsSkippedSystem(Universe::ISystem const* system) const
     return false;
 }
 
+// Keep lane rings for chaining even when they have no individual marker.
 // Retail: 0x004917c0
 void CNNNavMap::BuildSystemItems()
 {
@@ -107,15 +108,15 @@ void CNNNavMap::BuildSystemItems()
         Archetype::ICliObj* const companion = arch->Companion;
         if ((type & (OBJ_MOON | OBJ_PLANET)) != 0)
         {
-            double const a = -(double)object.Pos.x;
-            double const b = -(double)object.Pos.z;
-            double const length = sqrt(b * b + a * a);
+            double const toCentreX = -(double)object.Pos.x;
+            double const toCentreZ = -(double)object.Pos.z;
+            double const length = sqrt(toCentreZ * toCentreZ + toCentreX * toCentreX);
             // x87: only "greater than 0" computes a heading (unordered does not).
             if (length > 0.0)
             {
                 double const inv = 1.0 / length;
-                float const cosAngle = (float)(inv * a);
-                float const sinAngle = (float)(inv * b);
+                float const cosAngle = (float)(inv * toCentreX);
+                float const sinAngle = (float)(inv * toCentreZ);
                 heading = (float)(acos((double)cosAngle) *
                                              (double)NAV_MAP_RAD_TO_DEG);
                 if (sinAngle > 0.0f)
@@ -153,6 +154,7 @@ void CNNNavMap::BuildSystemItems()
         m_LaneSegments.clear();
 }
 
+// Hide the player marker in other systems and load the digits used for waypoint numbers.
 // Retail: 0x00491410
 void CNNNavMap::AddPlayerMarker()
 {
@@ -179,6 +181,7 @@ void CNNNavMap::AddPlayerMarker()
     }
 }
 
+// Follow next_ring from each lane start, consuming the rings and scaling the segment endpoints.
 // Retail: 0x004981f0
 void CNNNavMap::BuildLaneSegments()
 {
@@ -196,7 +199,7 @@ void CNNNavMap::BuildLaneSegments()
 
         for (;;)
         {
-            // The first unused ring named Name. The original restarts the scan when there is
+            // Find the first unused ring matching the next nickname. The original restarts the scan when there is
             // none, which never ends on a broken lane chain (a next_ring that names no ring of
             // the system, or a ring already used); here the chain ends at the ring it has
             // reached, keeping the segments built so far.
@@ -238,6 +241,7 @@ void CNNNavMap::BuildLaneSegments()
     m_LaneRings.clear();
 }
 
+// Collect nebulae first, then object zones sorted by property bits, then exclusions.
 // Retail: 0x004a0670
 void CNNNavMap::BuildMapZones()
 {
@@ -298,6 +302,7 @@ void CNNNavMap::BuildMapZones()
     }
 }
 
+// A visited zone or an object other than a sun or lane ring lets the map show trade lanes.
 // Retail: 0x00498a80
 bool CNNNavMap::HasVisitedContent()
 {

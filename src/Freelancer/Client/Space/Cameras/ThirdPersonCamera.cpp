@@ -135,52 +135,47 @@ namespace
     }
 
     // Column C of a row-major 3x3.
-    void GetColumn(Vector* out, const Matrix& m9, int column)
+    void GetColumn(Vector* out, const Matrix& matrix, int column)
     {
-        out->x = m9.e[0][column];
-        out->y = m9.e[1][column];
-        out->z = m9.e[2][column];
+        out->x = matrix.e[0][column];
+        out->y = matrix.e[1][column];
+        out->z = matrix.e[2][column];
     }
 
     // Write column 0, 1 or 2.
-    void SetColumn(Matrix& m9, int column, const Vector* v)
+    void SetColumn(Matrix& matrix, int column, const Vector* v)
     {
-        m9.e[0][column] = v->x;
-        m9.e[1][column] = v->y;
-        m9.e[2][column] = v->z;
+        matrix.e[0][column] = v->x;
+        matrix.e[1][column] = v->y;
+        matrix.e[2][column] = v->z;
     }
 
     // The two rotation loops Solve() runs over a 3x3 in place: cos rounded to float, sin
     // kept double. Pitch works columns 1 and 2, yaw columns 0 and 2.
-    void RotatePitchRows(Matrix& m9, double angle)
+    void RotatePitchRows(Matrix& matrix, double angle)
     {
         const float cosA = (float)cos(angle);
         const double sinA = sin(angle);
         for (int row = 0; row < 3; ++row)
         {
-            const double b = m9.e[row][1];
-            const double c = m9.e[row][2];
-            m9.e[row][1] = (float)(sinA * c + b * cosA);
-            m9.e[row][2] = (float)((double)cosA * c - b * sinA);
+            const double b = matrix.e[row][1];
+            const double c = matrix.e[row][2];
+            matrix.e[row][1] = (float)(sinA * c + b * cosA);
+            matrix.e[row][2] = (float)((double)cosA * c - b * sinA);
         }
     }
 
-    void RotateYawRows(Matrix& m9, double angle)
+    void RotateYawRows(Matrix& matrix, double angle)
     {
         const float cosA = (float)cos(angle);
         const double sinA = sin(angle);
         for (int row = 0; row < 3; ++row)
         {
-            const double a = m9.e[row][0];
-            const double c = m9.e[row][2];
-            m9.e[row][0] = (float)((double)cosA * a - sinA * c);
-            m9.e[row][2] = (float)((double)cosA * c + a * sinA);
+            const double a = matrix.e[row][0];
+            const double c = matrix.e[row][2];
+            matrix.e[row][0] = (float)((double)cosA * a - sinA * c);
+            matrix.e[row][2] = (float)((double)cosA * c + a * sinA);
         }
-    }
-
-    void MakeIdentityView(Transform* view)
-    {
-        TransformSetIdentity(*view);
     }
 
     // The original reads the watcher again each time it needs the object.
@@ -239,6 +234,7 @@ Matrix* CockpitMulMatrix(Matrix* out9, const Matrix* a9, const Matrix* b9)
     return out9;
 }
 
+// Report the level state to the ship even when the toggle is disabled.
 // Retail: 0x0051a190
 bool CThirdPersonCamera::OnEvent(unsigned msgID)
 {
@@ -309,7 +305,7 @@ void CThirdPersonCamera::Construct()
     m_TurnRateScale = 2.0f;
     m_LevelAxis = {0.0f, 0.0f, -1.0f};
     m_PrevAngularRate = 0.0f;
-    m_Initialised = 0;
+    m_JustAttached = 0;
 
     m_AngularSlerpMultiplier = 2.0f;
     m_AngularAcceleration = 0.049087385f;  // pi / 64
@@ -326,6 +322,7 @@ bool CThirdPersonCamera::Activate(int const* viewRect4)
     return CHUDCamera::Activate(viewRect4);
 }
 
+// Seed the chase view immediately so the first frame after a switch can reuse it.
 // Retail: 0x00518af0
 void CThirdPersonCamera::Attach(IObjRW* object)
 {
@@ -370,7 +367,7 @@ void CThirdPersonCamera::Attach(IObjRW* object)
         CSpaceCamera* const space = SpaceCameraOf(this);
         const Transform& xform = WatchedObject(this)->GetTransform();
         space->MarkViewDirty();
-        memcpy(&space->WorldXform.rotation, &xform.rotation, 9 * sizeof(float));
+        memcpy(&space->WorldXform.rotation, &xform.rotation, sizeof(space->WorldXform.rotation));
         space->WorldXform.translation.x = xform.translation.x;
         space->WorldXform.translation.y = xform.translation.y;
         space->WorldXform.translation.z = xform.translation.z;
@@ -397,7 +394,7 @@ void CThirdPersonCamera::Attach(IObjRW* object)
     {
         g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", COCKPIT_CPP, 0x3c9,
               "no object linked to third person camera");
-        m_Initialised = 1;
+        m_JustAttached = 1;
         return;
     }
 
@@ -405,7 +402,7 @@ void CThirdPersonCamera::Attach(IObjRW* object)
     // cached in m_TranslationCache. The ship moves on during the frame of the switch, so the
     // camera is placed ahead by that movement; otherwise the view jumps back on the next frame.
     Transform view;
-    MakeIdentityView(&view);
+    TransformSetIdentity(view);
     s_SwitchOffsetSet = SwitchOffset(WatchedObject(this), s_SwitchOffset);
     Solve(&view, 0.0f, true);
     s_SwitchOffsetSet = false;
@@ -416,18 +413,19 @@ void CThirdPersonCamera::Attach(IObjRW* object)
     m_TranslationCache.y = view.translation.y;
     m_TranslationCache.z = view.translation.z;
     space->MarkViewDirty();
-    m_Initialised = 1;
+    m_JustAttached = 1;
 }
 
+// Skip the first solve after attachment but still process the HUD controls.
 // Retail: 0x00518e40
 void CThirdPersonCamera::Update(float deltaSeconds)
 {
     // The identity view is built on every call.
     Transform view;
-    MakeIdentityView(&view);
+    TransformSetIdentity(view);
 
     // Skipped for the frame right after an attach.
-    if (m_Initialised == 0)
+    if (m_JustAttached == 0)
     {
         if (Solve(&view, deltaSeconds, false))
         {
@@ -445,11 +443,12 @@ void CThirdPersonCamera::Update(float deltaSeconds)
 
     // CHUDCamera's update, then the attach latch cleared.
     CHUDCamera::Update(deltaSeconds);
-    m_Initialised = 0;
+    m_JustAttached = 0;
 }
 
+// Place the camera before applying shake so the shake affects only its orientation.
 // Retail: 0x00518f20
-bool CThirdPersonCamera::Solve(Transform* out12, float deltaSeconds, bool reset)
+bool CThirdPersonCamera::Solve(Transform* outView, float deltaSeconds, bool reset)
 {
     if (WatchedShip(this) == nullptr)
         return false;
@@ -481,10 +480,10 @@ bool CThirdPersonCamera::Solve(Transform* out12, float deltaSeconds, bool reset)
         velocityDir.x = (float)(velocityDir.x * inv);
         velocityDir.y = (float)(velocityDir.y * inv);
         velocityDir.z = (float)(velocityDir.z * inv);
-        const float* const rot = &WatchedObject(this)->GetTransform().rotation.e[0][0];
-        heading.x = -rot[2];
-        heading.y = -rot[5];
-        heading.z = -rot[8];
+        const Matrix& rotation = WatchedObject(this)->GetTransform().rotation;
+        heading.x = -rotation.e[0][2];
+        heading.y = -rotation.e[1][2];
+        heading.z = -rotation.e[2][2];
     }
 
     // Null allowed.
@@ -551,13 +550,14 @@ bool CThirdPersonCamera::Solve(Transform* out12, float deltaSeconds, bool reset)
     m_TranslationCache.z = pos.z;
     m_PrevSpeed = speed;
     CHUDCamera::ApplyShake(&m);
-    out12->rotation = m;
-    out12->translation.x = m_TranslationCache.x;
-    out12->translation.y = m_TranslationCache.y;
-    out12->translation.z = m_TranslationCache.z;
+    outView->rotation = m;
+    outView->translation.x = m_TranslationCache.x;
+    outView->translation.y = m_TranslationCache.y;
+    outView->translation.z = m_TranslationCache.z;
     return true;
 }
 
+// Seed the speed and orientation history and give the ship the starting camera up axis.
 void CThirdPersonCamera::ResetTracking(float speed, IBehaviorManager* manager)
 {
     m_SmoothedSpeed = speed;
@@ -583,6 +583,7 @@ void CThirdPersonCamera::ResetTracking(float speed, IBehaviorManager* manager)
     }
 }
 
+// Return the look-ahead distance including the gap accumulated while catching up to the ship.
 float CThirdPersonCamera::TrackSpeed(float speed, float deltaSeconds)
 {
     // The speed tracker. Speed * look-ahead stays unrounded until the (updated) slack is added
@@ -624,6 +625,7 @@ float CThirdPersonCamera::TrackSpeed(float speed, float deltaSeconds)
     return (float)(lookAheadBase + m_SpeedSlack);
 }
 
+// While steering, follow the previous camera up axis. Otherwise follow the ship's requested up.
 void CThirdPersonCamera::AutoLevel(Matrix& m, Matrix const* shipRot, IBehaviorManager* manager, float deltaSeconds,
                                     Quaternion& qSlerp, Quaternion& qSlerpCopy)
 {
@@ -755,6 +757,7 @@ void CThirdPersonCamera::AutoLevel(Matrix& m, Matrix const* shipRot, IBehaviorMa
     }
 }
 
+// Place the camera using the limited turn before blending its orientation for look-ahead.
 void CThirdPersonCamera::TurnAndPlace(Matrix& m, Matrix const* shipRot, Vector const& offsetPlusLookAhead,
                                        Vector const& cameraOffset, float deltaSeconds, Vector& pos,
                                        Quaternion& qSlerp, Quaternion& qSlerpCopy)
@@ -916,6 +919,7 @@ void CThirdPersonCamera::TurnAndPlace(Matrix& m, Matrix const* shipRot, Vector c
     m = slerped;
 }
 
+// Validate the aspect and warn about obsolete settings. Attach reads the ship's camera data.
 // Retail: 0x005187d0
 bool CThirdPersonCamera::Load(const char* cockpitINIPath)
 {

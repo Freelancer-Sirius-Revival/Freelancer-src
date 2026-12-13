@@ -104,7 +104,6 @@ namespace CmnPhySys
 
         IEngine* const engine = DALib::g_Engine;
 
-        // EngBase.h types the result float*; it is the instance's 12-float Transform.
         Transform const* const parentTransform =
             engine->GetInstanceTransform(instance);
 
@@ -244,7 +243,7 @@ PhyArch::Part const* __cdecl PhyArch::GetDefaultPart()
         const int32_t compileOptions[4] = { 0, 1, 0, 1 };
         s_DefaultPartStorage.Surface = static_cast<IVP_Compact_Surface*>(soup.Compile(compileOptions));
 
-        // notFixed keeps the constructor's 1; the hardpoint list stays empty.
+        // NotFixed keeps the constructor's 1; the hardpoint list stays empty.
         s_DefaultPartStorage.ExtentsMin = {-0.5f, -0.5f, -0.5f};
         s_DefaultPartStorage.ExtentsMax = {0.5f, 0.5f, 0.5f};
     }

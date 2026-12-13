@@ -45,7 +45,7 @@ namespace
     // The object class mask Attach() tests. All of its bits must be set.
     const unsigned EQ_OBJ_SHIP_TYPE_MASK = CObject::CLASS_SHIP;
 
-    // An angle uniformly in [-Amplitude, +Amplitude], spelled `frac * (hi - lo) + lo` with
+    // An angle uniformly in [-amplitude, +amplitude), spelled `frac * (hi - lo) + lo` with
     // lo = -hi held as a float. The angle itself is never stored: it stays double for cos and
     // sin.
     double RandomShakeAngle(float amplitude)
@@ -101,6 +101,7 @@ void CDeathCamera::Construct()
     MaxDriftSpeed = DEATH_MAX_DRIFT_SPEED;
 }
 
+// Capture the starting velocity for drift. The death sequence supplies the shake timer.
 // Retail: 0x00549470
 void CDeathCamera::Attach(IObjRW* object)
 {
@@ -122,7 +123,7 @@ void CDeathCamera::Attach(IObjRW* object)
 
     // A live SHIP gets a lower speed cap: the IObjRW's CObject, its class masked with
     // CObject::CLASS_SHIP, and a non-null CShip::m_AtmosphereSolar (read before the class test).
-    // Any link missing leaves the controller's 100.0f.
+    // Otherwise the current cap stays in effect.
     CShip const* const eqObj =
         static_cast<CShip const*>(static_cast<IObjInspectImpl*>(watchee)->GetCObject());
     if (eqObj != nullptr)
@@ -169,6 +170,7 @@ bool CDeathCamera::IsFinished()
     return ShakeTimer == 0.0f;
 }
 
+// A frame that reaches zero still applies the final shake and drift step.
 // Retail: 0x00549620
 void CDeathCamera::Update(float deltaSeconds)
 {

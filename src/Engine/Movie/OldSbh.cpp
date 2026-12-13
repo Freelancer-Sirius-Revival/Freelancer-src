@@ -57,7 +57,7 @@ namespace
         desc->Region = MovieOldSbhSentinelValue();
     }
 
-    // Decommit full 4KB pages, up to Limit of them, walking the descriptor list backward.
+    // Walk the descriptor list backwards and decommit up to limit completely free pages.
     // Retail: 0x06ad4d72
     void MovieOldSbhTrim(int limit)
     {
@@ -243,7 +243,7 @@ uint8_t* MovieOldSbhFind(void* block, MovieOldSbhDesc** outDesc, uint8_t** outPa
     return (uint8_t*)pageBits + 8 + (delta >> 4);
 }
 
-// Add the freed class back onto the page and trim after 0x20 full pages.
+// Once 32 pages are completely free, try to decommit 16 of them.
 // Retail: 0x06ad4e8b
 void MovieOldSbhFree(MovieOldSbhDesc* desc, uint8_t* page, uint8_t* header)
 {
@@ -272,7 +272,7 @@ namespace
         return (uint8_t*)encoded;
     }
 
-    // Carve Class bytes out of one committed page. 0 means this page cannot.
+    // Try the cached run first, then scan the page for classValue consecutive 16-byte units.
     // Retail: 0x06ad50d8
     uint8_t* MovieOldSbhCarve(uint8_t* page, unsigned int freeCount, unsigned int classValue)
     {
@@ -391,7 +391,7 @@ namespace
     }
 } // namespace
 
-// Class is the size already shifted right by 4. A miss is 0.
+// The request counts 16-byte units. Search committed pages before committing more.
 // Retail: 0x06ad4ed0
 uint8_t* MovieOldSbhAlloc(unsigned int classValue)
 {

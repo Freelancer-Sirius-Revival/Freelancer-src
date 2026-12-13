@@ -81,7 +81,7 @@ namespace AlchemyImpl
     };
 
     static_assert(sizeof(PooledParticle) == 0x30,
-                  "FPooledParticle must match Basic/Rect stride 0x30");
+                  "PooledParticle must match Basic/Rect stride 0x30");
 
     // A g_PoolPerp record (stride STRIDE_PERP 0x3C): the billboard axis CFXPerpAppearance
     // seeds at spawn and carries from frame to frame.

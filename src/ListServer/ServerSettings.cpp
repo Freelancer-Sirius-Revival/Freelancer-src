@@ -115,6 +115,7 @@ namespace
     }
 } // namespace
 
+// Apply the port override last, regardless of where -ini appears on the command line.
 bool LoadSettings(int argCount, char** args, ServerSettings* settings)
 {
     memset(settings, 0, sizeof(*settings));

@@ -161,6 +161,8 @@ void CSystemZoneEnumerator::OnZone(unsigned int const* zoneID, INIReader* reader
     }
 }
 
+// Keep path and mission zones even without population data. On an encounter load,
+// population keys also qualify a zone.
 // Retail: 0x06fa7980
 bool SystemZone::Parse(INIReader* reader, ZonePathLabel* pathLabel, bool loadEncounters)
 {

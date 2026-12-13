@@ -36,7 +36,7 @@ public:
     // Without a target the behavior finishes. A station, cruiser or capital-ship target is
     // steered at directly and the decision held for 30 seconds (m_ThreatCooldown). Otherwise,
     // once m_AvoidanceScanCooldown runs out, the avoidance scan walks the AI target list:
-    //   Pass 1 averages the positions of every candidate whose cached attitude is <= -0.6,
+    //   Pass 1 averages the positions of every candidate whose cached attitude is <= g_BehaviorHostileAttitude,
     //     the hostile contacts' centre.
     //   Pass 2, which runs only when m_ThreatCooldown has run down this tick, averages the
     //     positions of every OBJ_CRUISER / OBJ_TRANSPORT / OBJ_CAPITAL candidate within 1500
@@ -51,10 +51,6 @@ public:
 
     // Called by IBehaviorManager::UpdateBehaviorTick.
     int OnUpdate() override { return Update(); }
-
-private:
-
-public:
 
 private:
     // 1500 until OnEngage refreshes it from GunGroups.ComputeGunRangeStats's average when that

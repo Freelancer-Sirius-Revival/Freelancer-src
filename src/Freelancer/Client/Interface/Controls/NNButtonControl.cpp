@@ -27,6 +27,7 @@
 #include "Common/FLIDMaker.h"
 #include "Common/INIReader.h"
 #include "Common/DecompExtended.h"
+#include "Resources/StringIDs.h"
 #include "X86Math/X86Math.h"
 
 #include "DALib/DALib.h"
@@ -186,6 +187,7 @@ namespace
     }
 } // namespace
 
+// Resolve an INI event name to its command and tooltip. Unknown names clear both outputs.
 // Retail: 0x0055a490
 void ButtonKeyCommandLookup(char const* keyName, int* outCommandID, int* outToolTipIDs)
 {
@@ -194,7 +196,7 @@ void ButtonKeyCommandLookup(char const* keyName, int* outCommandID, int* outTool
     if (_stricmp(keyName, "tractor") == 0)
     {
         *outCommandID = USER_TRACTOR_BEAM;
-        *outToolTipIDs = 0xbc2;
+        *outToolTipIDs = IDS_TIP_TOGGLE_TRACTOR_BEAM;
         return;
     }
     if (_stricmp(keyName, "next") == 0)
@@ -212,13 +214,13 @@ void ButtonKeyCommandLookup(char const* keyName, int* outCommandID, int* outTool
     if (_stricmp(keyName, "next_subtarget") == 0)
     {
         *outCommandID = USER_NEXT_SUBTARGET;
-        *outToolTipIDs = 0x41f;
+        *outToolTipIDs = IDS_TIP_NEXT_SUB_TARGET;
         return;
     }
     if (_stricmp(keyName, "prev_subtarget") == 0)
     {
         *outCommandID = USER_PREV_SUBTARGET;
-        *outToolTipIDs = 0x420;
+        *outToolTipIDs = IDS_TIP_PREVIOUS_SUB_TARGET;
     }
 }
 
@@ -263,6 +265,7 @@ CNNButtonControl::~CNNButtonControl()
         CWin3D::RemoveCapture(this);
 }
 
+// Remember the requested position before applying attachment and mesh offsets.
 // Retail: 0x0055b4a0
 void CNNButtonControl::SetPosition(Vector const* newPosition)
 {
@@ -322,6 +325,8 @@ void CNNButtonControl::SetOrientation(Matrix const* newOrientation)
     DALib::g_Engine->UpdateInstance(m_MeshHolder.EngineInstance, 0, nullptr);
 }
 
+// Register the button and apply INI keys in order. Both event and tooltip can set the tooltip
+// ID.
 // Retail: 0x0055a6b0
 bool CNNButtonControl::Create(CWin3D* newParent, void* data)
 {
@@ -449,6 +454,7 @@ bool CNNButtonControl::Create(CWin3D* newParent, void* data)
     return true;
 }
 
+// Track cursor crossings during capture and advance the blink timer after updating the children.
 // Retail: 0x0055b660
 void CNNButtonControl::Update()
 {
@@ -500,6 +506,8 @@ void CNNButtonControl::Update()
     m_BlinkPhase = phase;
 }
 
+// Draw children first, then the button body and glow. A spinning button uses its mesh while
+// hovered.
 // Retail: 0x0055af90
 void CNNButtonControl::Draw()
 {
@@ -645,7 +653,7 @@ void CNNButtonControl::Draw()
 }
 
 // Retail: 0x0055b8a0
-void CNNButtonControl::MouseEnter(Vector const* /*Ray*/)
+void CNNButtonControl::MouseEnter(Vector const* /*ray*/)
 {
     if (m_Parent != nullptr)
     {
@@ -658,7 +666,7 @@ void CNNButtonControl::MouseEnter(Vector const* /*Ray*/)
 }
 
 // Retail: 0x0055b900
-void CNNButtonControl::MouseLeave(Vector const* /*Ray*/)
+void CNNButtonControl::MouseLeave(Vector const* /*ray*/)
 {
     if (m_ToolTipIDs != 0)
         NNToolTipHideGlobal();
@@ -666,6 +674,8 @@ void CNNButtonControl::MouseLeave(Vector const* /*Ray*/)
     m_ButtonBits = (unsigned char)(m_ButtonBits & ~BUTTON_HOVERED);
 }
 
+// Capture a left press and activate on release over the button. A double click goes directly to
+// the parent.
 // Retail: 0x0055b950
 bool CNNButtonControl::MouseEvent(Win3DMouseEvent const* event)
 {
@@ -745,6 +755,8 @@ bool CNNButtonControl::MouseEvent(Win3DMouseEvent const* event)
     return true;
 }
 
+// Anchor the tooltip at the instance or offset position and supply the command for its key
+// binding.
 // Retail: 0x0055bde0
 void CNNButtonControl::ShowToolTip()
 {
@@ -832,6 +844,7 @@ void CNNButtonControl::Activate()
     TellParent(this, WIN_NOTIFY_CLICK);
 }
 
+// Set up a button directly. The explicit command and tooltip IDs overwrite any found by name.
 // Retail: 0x0055ac30
 void CNNButtonControl::Init(char const* newMeshPath, char const* newMesh2,
                            char const* newSoundName, char const* keyCommandName,
@@ -994,6 +1007,7 @@ void CNNToggleButtonControl::PlaceToggleMesh()
     RefreshAttachment();
 }
 
+// Load the second mesh with the main mesh's user data and start both states with the same sound.
 // Retail: 0x0055bfd0
 bool CNNToggleButtonControl::Create(CWin3D* newParent, void* data)
 {
@@ -1019,6 +1033,7 @@ bool CNNToggleButtonControl::Create(CWin3D* newParent, void* data)
     return result;
 }
 
+// Initialize the toggle without a command so activation reports a click to the parent.
 // Retail: 0x0055c1c0
 void CNNToggleButtonControl::Init(char const* newMeshPath, char const* newMesh2,
                                  char const* newSoundName, char const* keyCommandName,
@@ -1090,6 +1105,7 @@ void CNNToggleButtonControl::SetOrientation(Matrix const* newOrientation)
     DALib::g_Engine->UpdateInstance(m_ToggleMesh.EngineInstance, 0, nullptr);
 }
 
+// Update the tooltip for the current state. Capture notifications use a separate cursor ray.
 // Retail: 0x0055c690
 void CNNToggleButtonControl::Update()
 {
@@ -1166,6 +1182,7 @@ void CNNToggleButtonControl::Update()
     m_BlinkPhase = phase;
 }
 
+// Draw the current mesh through the base button and repeat its glow with a half turn about Y.
 // Retail: 0x0055c3b0
 void CNNToggleButtonControl::Draw()
 {
@@ -1237,6 +1254,8 @@ bool CNNToggleButtonControl::MouseEvent(Win3DMouseEvent const* event)
     return CNNButtonControl::MouseEvent(event);
 }
 
+// Set the state or its sounds without sending a toggle notification. Forward offsets to both
+// meshes.
 // Retail: 0x0055cf90
 intptr_t CNNToggleButtonControl::SetProperty(int msg, uintptr_t a, uintptr_t b)
 {
@@ -1292,11 +1311,10 @@ intptr_t CNNToggleButtonControl::SetProperty(int msg, uintptr_t a, uintptr_t b)
     }
 }
 
+// Activate in the old state, then tell the parent the new state.
 // Retail: 0x0055cc90
 void CNNToggleButtonControl::Activate()
 {
-    // CNNButtonControl's Activate (the command, else the parent's WIN_NOTIFY_CLICK), then the
-    // state flips and the parent hears WIN_NOTIFY_TOGGLED with the new state as b.
     CNNButtonControl::Activate();
     m_ToggleState = (m_ToggleState == 0) ? 1 : 0;
     TellParentWithValue(this, WIN_NOTIFY_TOGGLED, (uintptr_t)m_ToggleState);

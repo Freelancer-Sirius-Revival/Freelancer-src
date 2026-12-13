@@ -81,6 +81,8 @@ namespace
         }
     }
 
+    // Supply an implicit .* for a pattern without a dot and a leading * for an extension
+    // alone. A name without an extension gains a trailing dot.
     int MatchUTFWildcard(const char* name, const char* pattern)
     {
         char preparedPattern[264];
@@ -88,9 +90,9 @@ namespace
         const char* patternDot = std::strchr(pattern, '.');
         if (patternDot == nullptr)
         {
-            CopyPath(preparedPattern, 264, pattern);
+            CopyPath(preparedPattern, sizeof(preparedPattern), pattern);
             const unsigned long len = (unsigned long)(std::strlen(preparedPattern));
-            if (len + 2 < 264)
+            if (len + 2 < sizeof(preparedPattern))
             {
                 preparedPattern[len] = '.';
                 preparedPattern[len + 1] = '*';
@@ -100,16 +102,16 @@ namespace
         else if (patternDot == pattern)
         {
             preparedPattern[0] = '*';
-            CopyPath(preparedPattern + 1, 263, pattern);
+            CopyPath(preparedPattern + 1, sizeof(preparedPattern) - 1, pattern);
         }
         else
-            CopyPath(preparedPattern, 264, pattern);
+            CopyPath(preparedPattern, sizeof(preparedPattern), pattern);
 
-        CopyPath(preparedName, 264, name);
+        CopyPath(preparedName, sizeof(preparedName), name);
         if (std::strchr(name, '.') == nullptr)
         {
             const unsigned long len = (unsigned long)(std::strlen(preparedName));
-            if (len + 1 < 264)
+            if (len + 1 < sizeof(preparedName))
             {
                 preparedName[len] = '.';
                 preparedName[len + 1] = '\0';
@@ -166,6 +168,7 @@ UTFWalker::~UTFWalker()
     }
 }
 
+// Borrow the tree and string table in place. Small records use the archive file times.
 bool UTFWalker::InitializeArchiveView(HANDLE file, const void* mapView, unsigned long mapSize)
 {
     if (!m_LargeNodes &&
@@ -195,9 +198,10 @@ int UTFWalker::GetAttributes(const char* path, unsigned long baseValue) const
     node = WalkPath(node, path);
     if (node == nullptr)
         return -1;
-    return IsDirectoryRecord(node) ? 0x10 : 0;
+    return IsDirectoryRecord(node) ? FILE_ATTRIBUTE_DIRECTORY : 0;
 }
 
+// Check list membership only. A released handle still occupies its slot.
 // Retail: 0x06b717a0
 bool UTFWalker::IsValidHandle(unsigned long value) const
 {
@@ -221,6 +225,7 @@ UTFHandle* UTFWalker::HandleFromValue(unsigned long value)
     return reinterpret_cast<UTFHandle*>(value);
 }
 
+// A find ID selects its last match directly and bypasses path lookup.
 UTFHandle* UTFWalker::Open(const char* path, unsigned long baseValue, unsigned long extra)
 {
     const unsigned char* node = nullptr;
@@ -242,6 +247,7 @@ UTFHandle* UTFWalker::Open(const char* path, unsigned long baseValue, unsigned l
     return AllocHandle(node);
 }
 
+// Make the entry reusable without removing it from the list.
 // Retail: 0x06b719b0
 bool UTFWalker::CloseHandle(UTFHandle* handle)
 {
@@ -341,7 +347,7 @@ int UTFWalker::FindFirst(const char* pattern, WIN32_FIND_DATAA* out, unsigned lo
     UTFFindSlot* slot = &block->Slots[slotIndex];
     slot->Next = first;
     slot->Last = nullptr;
-    std::strncpy(slot->Pattern, mask, 0x104);
+    std::strncpy(slot->Pattern, mask, MAX_PATH);
     slot->Remaining = remaining;
     const unsigned long id = index + 1;
     if (FindNext(id, out) == 0)
@@ -352,6 +358,7 @@ int UTFWalker::FindFirst(const char* pattern, WIN32_FIND_DATAA* out, unsigned lo
     return (int)id;
 }
 
+// Save the match for Open before advancing the cursor. The root marks the end of the list.
 int UTFWalker::FindNext(unsigned long id, WIN32_FIND_DATAA* out)
 {
     UTFFindSlot* slot = SlotFromID(id);
@@ -403,7 +410,7 @@ int UTFWalker::FindNext(unsigned long id, WIN32_FIND_DATAA* out)
         // Directory bit << 4, the archive's times, the record's size for files and 0 for
         // directories.
         const bool directory = (ReadUTFDword(record, 0) >> 31) != 0;
-        out->dwFileAttributes = directory ? 0x10u : 0u;
+        out->dwFileAttributes = directory ? FILE_ATTRIBUTE_DIRECTORY : 0u;
         out->ftCreationTime = m_ArchiveTimes[0];
         out->ftLastAccessTime = m_ArchiveTimes[1];
         out->ftLastWriteTime = m_ArchiveTimes[2];
@@ -439,6 +446,7 @@ int UTFWalker::FindClose(unsigned long id)
     return 1;
 }
 
+// Small records share the archive times. Large records carry their own packed DOS times.
 bool UTFWalker::GetFileTimes(unsigned long handleValue, FILETIME* creation, FILETIME* access,
                   FILETIME* write) const
 {
@@ -471,7 +479,7 @@ bool UTFWalker::GetFileTimes(unsigned long handleValue, FILETIME* creation, FILE
 bool UTFWalker::IsDirectoryRecord(const unsigned char* record) const
 {
     if (m_LargeNodes)
-        return (record[8] & 0x10) != 0;
+        return (record[8] & FILE_ATTRIBUTE_DIRECTORY) != 0;
     return (ReadUTFDword(record, 0) >> 31) != 0;
 }
 
@@ -492,6 +500,7 @@ const unsigned char* UTFWalker::ResolveBase(unsigned long baseValue) const
     return node;
 }
 
+// Large records link siblings by offset. Small records store siblings consecutively.
 const unsigned char* UTFWalker::FindChild(const char* name, const unsigned char* directory) const
 {
     const unsigned char* root = m_RootHandle->Node;
@@ -518,6 +527,7 @@ const unsigned char* UTFWalker::FindChild(const char* name, const unsigned char*
     return nullptr;
 }
 
+// Skip one leading separator and descend from the supplied node even for rooted paths.
 const unsigned char* UTFWalker::WalkPath(const unsigned char* node, const char* path) const
 {
     const char* cursor = path;
@@ -547,6 +557,7 @@ const unsigned char* UTFWalker::WalkPath(const unsigned char* node, const char* 
     }
 }
 
+// Reuse a released list entry before appending a new one. Handle addresses stay stable.
 UTFHandle* UTFWalker::AllocHandle(const unsigned char* node)
 {
     if (m_FreeCount != 0)
@@ -586,6 +597,7 @@ UTFFindSlot* UTFWalker::SlotFromID(unsigned long id)
     return &block->Slots[index];
 }
 
+// Both layouts use the root as the end marker. Small records also track a remaining count.
 void UTFWalker::AdvanceSlot(UTFFindSlot* slot) const
 {
     if (m_LargeNodes)

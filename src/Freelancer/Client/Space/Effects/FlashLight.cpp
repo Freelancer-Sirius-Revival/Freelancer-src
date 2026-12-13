@@ -183,6 +183,7 @@ void FlashLight::SetFrame(Csys const& frame)
     m_Pos = frame.Pos;
 }
 
+// Blink the glow down to black while the bulb fades only to its minimum colour.
 // Retail: 0x00557860
 void FlashLight::Update(float delta)
 {
@@ -255,10 +256,10 @@ void FlashLight::DrawShine(ICamera* camera)
     Win3DColor3f(shade.r, shade.g, shade.b);
 
     // The camera's first two columns (orientation read twice), scaled by m_GlowSize.
-    const float* view = (const float*)camera->GetOrientation();
-    float const right[3] = {view[0], view[3], view[6]};
-    view = (const float*)camera->GetOrientation();
-    float const up[3] = {view[1], view[4], view[7]};
+    Matrix const* view = camera->GetOrientation();
+    float const right[3] = {view->e[0][0], view->e[1][0], view->e[2][0]};
+    view = camera->GetOrientation();
+    float const up[3] = {view->e[0][1], view->e[1][1], view->e[2][1]};
     Vector r;
     ScaleVec3(&r.x, right, m_GlowSize);
     Vector u;
@@ -280,10 +281,10 @@ void FlashLight::DrawBulb(ICamera* camera)
     Win3DColor3f(m_BlendColor.x, m_BlendColor.y, m_BlendColor.z);
 
     // The camera's first two columns, scaled by m_BulbSize.
-    const float* view = (const float*)camera->GetOrientation();
-    float const right[3] = {view[0], view[3], view[6]};
-    view = (const float*)camera->GetOrientation();
-    float const up[3] = {view[1], view[4], view[7]};
+    Matrix const* view = camera->GetOrientation();
+    float const right[3] = {view->e[0][0], view->e[1][0], view->e[2][0]};
+    view = camera->GetOrientation();
+    float const up[3] = {view->e[0][1], view->e[1][1], view->e[2][1]};
     Vector r;
     ScaleVec3(&r.x, right, m_BulbSize);
     Vector u;
@@ -383,6 +384,7 @@ void FlashLightSet::Draw(ICamera* camera)
         DrawFlashlightFlares(batch, count, camera);
 }
 
+// Draw all glows before the bulbs so each pass binds its texture only once.
 // Retail: 0x00558000
 void DrawFlashlightFlares(FlashLight* const* lights, int count, ICamera* camera)
 {

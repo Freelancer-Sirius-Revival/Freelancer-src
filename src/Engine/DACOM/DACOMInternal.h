@@ -1,7 +1,7 @@
 // Declarations shared by the dacom.dll source files: the string copy helpers, the private
 // IProfileParser2 interface and the built-in profile parser factory.
 //
-// The component manager is in DACOM.cpp, the INI parser in INIParser.cpp and the g_RegExp
+// The component manager is in DACOM.cpp, the INI parser in INIParser.cpp and the RegExp
 // component in RegExp.cpp.
 
 #pragma once
@@ -11,6 +11,7 @@
 #include <cstring>
 #include <new>
 
+// Types and helpers local to this file.
 namespace
 {
     // Every INI and registry string is copied with new[strlen + 1] and freed with FreeString.
@@ -57,7 +58,7 @@ namespace
         virtual int DACOM_API EnumerateKeys(IProfileParserVisitor* visitor, void* handle,
                                             void* context) = 0;
     };
-}
+} // namespace
 
 // The factory of the built-in parser, registered as "ProfileParser" and as "ProfileParser2";
 // both behave the same.
@@ -98,5 +99,5 @@ private:
     const char* m_Name;
 };
 
-// Called from DllMain: registers the g_RegExp factory (RegExp.cpp).
+// Called from DllMain: registers the RegExp factory (RegExp.cpp).
 void RegisterRegExpComponent();

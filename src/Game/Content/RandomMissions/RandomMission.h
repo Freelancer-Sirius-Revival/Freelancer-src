@@ -187,7 +187,7 @@ public:
     virtual bool CanAccept(CRandomMissionData const* unused, FmtStr* outReason, int* outCode);
 
 private:
-    // The offer of m_Mission (the argument is not read); 0 or 2.
+    // Rebuild the offer from the seed. Returns RM_CREATE_OK or RM_CREATE_NO_OFFER.
     int FinalizeMission(int unused);
     // True when no route leads from fromSystem to toSystem for playerID, or it passes a gate
     // locked for him.

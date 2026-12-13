@@ -30,15 +30,15 @@ HRESULT GunPostTransportEvent(CGunEventQueue* queue, unsigned long kind, CNetSin
 // Retail: 0x10008900
 CNetSinkBase::CNetSinkBase()
 {
-    Field_0x04 = nullptr;
+    m_Glue = nullptr;
     m_Endpoint = nullptr;
-    Field_0x0c = nullptr;
+    m_Transport = nullptr;
 }
 
 // Retail: 0x10008920
 CNetSinkBase::~CNetSinkBase()
 {
-    GunFree(Field_0x04);
+    GunFree(m_Glue);
 }
 
 // The append's out argument starts as the sink itself.
@@ -61,16 +61,16 @@ HRESULT __stdcall CNetSinkBase::Send(const char* bytes, unsigned long length)
 // Retail: 0x10008980
 HRESULT __stdcall CNetSinkBase::Close()
 {
-    if (Field_0x04 != nullptr)
-        return static_cast<CNetClientGlue*>(Field_0x04)->Close(false);
+    if (m_Glue != nullptr)
+        return static_cast<CNetClientGlue*>(m_Glue)->Close(false);
     HRESULT result = S_OK;
-    CGunDP8Transport* const client = static_cast<CGunDP8Transport*>(Field_0x0c);
+    CGunDP8Transport* const client = static_cast<CGunDP8Transport*>(m_Transport);
     if (client == nullptr)
         return result;
 
-    Field_0x04 = nullptr;
+    m_Glue = nullptr;
     m_Endpoint = nullptr;
-    Field_0x0c = nullptr;
+    m_Transport = nullptr;
     result = client->Close(0);
     return result;
 }
@@ -78,9 +78,9 @@ HRESULT __stdcall CNetSinkBase::Close()
 // Retail: 0x100089c0
 HRESULT __stdcall CNetSinkBase::Pump()
 {
-    if (Field_0x04 == nullptr)
+    if (m_Glue == nullptr)
         return GUN_E_NOTINITIALIZED;
-    static_cast<CNetClientGlue*>(Field_0x04)->Pump();
+    static_cast<CNetClientGlue*>(m_Glue)->Pump();
     return S_OK;
 }
 
@@ -109,6 +109,7 @@ HRESULT __stdcall CNetSink::Slot_0x08(unsigned long value)
     return GunPostTransportEvent(m_Queue, 3, this, S_OK);
 }
 
+// On a successful post, OnMessage deletes the message after dispatch.
 // Retail: 0x1000cb20
 HRESULT __stdcall CNetSink::OnReceive(const char* data, unsigned long length)
 {
@@ -211,8 +212,8 @@ HRESULT __stdcall CNetClientGlue::Create(const GunComInit* comInit, const char* 
 }
 
 // From the caller (fromTransport false) the connect is cancelled when a handle is
-// held and the client closed (DirectPlay's Close(0); a TERMINATE_SESSION is posted to the
-// transport queue). Inside Pump only the request is noted. Otherwise the glue drains the
+// held and the client closed with DPNCLOSE_IMMEDIATE. Close posts a TERMINATE_SESSION to
+// the transport queue. Inside Pump only the request is noted. Otherwise the glue drains the
 // transport queue (the posted TERMINATE_SESSION reports the end to the sink; kept RECEIVE buffers
 // are returned to the closed DirectPlay object), releases it, deletes the client and frees
 // itself (no destructor). Returns the client's Close result.
@@ -331,7 +332,7 @@ void __stdcall CNetClientGlue::CCallbacks::OnConnectComplete(unsigned long async
             sink->ClearTransport();
         sink->OnConnectResult(error);
     }
-    if (result != 0)
+    if (result != GUN_CONNECT_OK)
         self->Close(true);
 }
 
@@ -447,6 +448,7 @@ void __stdcall CNetClientGlue::CCallbacks::OnLatency(unsigned long value)
     (void)value;
 }
 
+// Errors from the transport handler do not interrupt the queue drain.
 // Retail: 0x10008d90
 HRESULT __stdcall CNetClientGlue::CQueueHandler::OnQueueItem(Gun2::GUNQueueMessage* item)
 {
@@ -459,6 +461,7 @@ HRESULT __stdcall CNetClientGlue::CQueueHandler::OnQueueItem(Gun2::GUNQueueMessa
     return S_OK;
 }
 
+// Passes the remaining reply bytes to the sink as one message and ignores its result.
 // Retail: 0x10008d50
 unsigned long __stdcall CNetClientGlue::CReplySink::OnRecord(const unsigned char* record, CGunDP8Client* client,
                                                              GunRecordContext* context, unsigned long length,

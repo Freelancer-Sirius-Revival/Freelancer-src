@@ -176,7 +176,7 @@ CRmProximityTrigger::CRmProximityTrigger(unsigned int inCookie, unsigned int inO
 {
 }
 
-// The system record is not null-tested. True for every heartbeat in RM_TRIGGER_ARMED.
+// The first player ship in range supplies the activator. Every armed heartbeat returns true.
 // Retail: 0x06f713f0
 bool CRmProximityTrigger::OnArmed(CSMEventData const* event, int const& state)
 {
@@ -210,6 +210,7 @@ CRmTimerTrigger::CRmTimerTrigger(unsigned int inCookie, unsigned int inOwnerID, 
 {
 }
 
+// Schedule the timeout on entry. Only its delivery fires the trigger.
 // Retail: 0x06f71560
 bool CRmTimerTrigger::OnArmed(CSMEventData const* event, int const& state)
 {
@@ -245,7 +246,7 @@ CRmProximityLeaveTrigger::CRmProximityLeaveTrigger(
 {
 }
 
-// Unordered distances are neither inside nor kept.
+// Fire when no player ship is in range. The last eligible ship within 100 km supplies the activator.
 // Retail: 0x06f71740
 bool CRmProximityLeaveTrigger::OnArmed(CSMEventData const* event, int const& state)
 {
@@ -296,6 +297,7 @@ CRmMachineGroup::~CRmMachineGroup()
     }
 }
 
+// This machine belongs to the current state and is removed on exit.
 // Retail: 0x06f71bd0
 void CRmMachineGroup::AddAndRecordStateMachine(CStateMachineMessageHandler* machine)
 {
@@ -304,6 +306,7 @@ void CRmMachineGroup::AddAndRecordStateMachine(CStateMachineMessageHandler* mach
     m_StateMachines.insert(m_StateMachines.end(), 1, id);
 }
 
+// This machine survives state changes until explicitly removed or the group is destroyed.
 // Retail: 0x06f71da0
 void CRmMachineGroup::AddMachine(CStateMachineMessageHandler* machine)
 {
@@ -326,7 +329,7 @@ void CRmMachineGroup::RemoveMachine(unsigned int id)
     m_Machines.erase(std::remove(m_Machines.begin(), m_Machines.end(), id), m_Machines.end());
 }
 
-// The events are stack CSMEventData.
+// Remove state-specific machines between exit and entry. Entry can request another change.
 // Retail: 0x06f71a30
 void CRmMachineGroup::HandleStateChange()
 {

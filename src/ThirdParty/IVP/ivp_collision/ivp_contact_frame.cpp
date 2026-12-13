@@ -60,7 +60,8 @@ void IVP_Contact_Point::ResolveSideMaterials(IVP_Material** OutArray)
     }
 }
 
-// The manager pointer is read once and used for both calls.
+// Fill the solver's material and feature pair before either material callback.
+// The solver keeps elasticity and the contact point keeps friction.
 // Retail: 0x06358c50
 void IVP_Contact_Point::PopulateOwner(IVP_Impact_Solver_Long_Term* Owner)
 {
@@ -252,13 +253,9 @@ namespace
         Owner->TangentAxis0.z = Tangent.z;
     }
 
-    // ---------------------------------------------------------------------------
-    // The point vs edge leaf (second switch, IVP_SYNAPSE_EDGE); Situation is
-    // never read. p = t x e scaled to a unit vector (or (1, 0, 0) when
-    // d*d <= 1e-10f or unordered); the normal is p x e. When
-    // RecheckFeatureFlags' low byte is 1 it is cleared and a projection
-    // parameter outside [0, 1] (or unordered) flags the owner.
-    // ---------------------------------------------------------------------------
+    // Use EdgeDir x ToPoint as the tangent, falling back to the x axis near
+    // zero distance. EdgeDir x tangent gives the normal toward the edge.
+    // A requested recheck breaks friction for projections outside the segment.
     // Retail: 0x06359ae0
     inline void IVP_BuildPointEdgeContactFrame(IVP_Contact_Point* Candidate, const IVP_U_Point* Point,
                                                const IVP_Compact_Edge* K, const IVP_Cache_Ledge_Point* CacheK,
@@ -334,25 +331,9 @@ namespace
 } // namespace -- IVP_Contact_Point::UpdateContactFrame has external linkage
   // (ivp_friction_solver.cpp calls it too).
 
-// ---------------------------------------------------------------------------
-// Builds the record's contact frame.
-//   * The owner comes from the environment's short-term arena (see
-//     IVP_AllocatePairRecordOwner); the caller's arena reset reclaims it.
-//   * Shape tags are the sign-extended low bytes of Synapse1.status /
-//     Synapse2.status; side 2's cache is built before side 1's.
-//   * First switch on tag1: IVP_SYNAPSE_POINT vertex, IVP_SYNAPSE_EDGE
-//     edge-edge (CalcFrictionEdgeEdge, then the tail), IVP_SYNAPSE_BALL
-//     (A = cache origin, RecheckFeatureFlags low byte = 1), else CORE trap
-//     and the tail. Second switch on tag2 (unsigned) picks
-//     the point-point / point-edge / point-triangle leaf.
-//   * Tail: contact point pushed out by object1's extra_radius; the gap
-//     loses both radii and is clamped at 0 (less or unordered); both cache
-//     refcounts dropped; TangentAxis1 = n x t0; per side (kinematic cores
-//     zeroed) the object-space lever arm, its cross with the normal, the point
-//     speed and the effective-mass term; then the friction displacement
-//     (SpanFrictionS) is advanced by the tangential relative speed times
-//     the time since the record's stamp, and the stamp is renewed.
-// ---------------------------------------------------------------------------
+// Replace Owner with a scratch frame valid until the caller resets the arena.
+// Offset the contact by the first radius and remove both radii from the gap.
+// Use the cores' relative point speed to accumulate slip since the last update.
 // Retail: 0x0635a1e0
 void IVP_Contact_Point::UpdateContactFrame()
 {
@@ -381,7 +362,7 @@ void IVP_Contact_Point::UpdateContactFrame()
 
     IVP_U_Point PointA;
     IVP_U_Point PointB;
-    bool bSecondSwitch = true;
+    bool BuildPointContact = true;
     switch (ShapeTag1)
     {
     case IVP_SYNAPSE_POINT:
@@ -389,7 +370,7 @@ void IVP_Contact_Point::UpdateContactFrame()
         break;
     case IVP_SYNAPSE_EDGE:
         CalcFrictionEdgeEdge(Edge1, Edge2, &Cache1, &Cache2, NewOwner, &Situation);
-        bSecondSwitch = false;
+        BuildPointContact = false;
         break;
     case IVP_SYNAPSE_BALL:
         PointA.x = Cache1.cache_object->WorldTransform.vv.x;
@@ -400,11 +381,11 @@ void IVP_Contact_Point::UpdateContactFrame()
     default:
         // The library's CORE trap; retail then runs the tail.
         IVP_CoreTrap();
-        bSecondSwitch = false;
+        BuildPointContact = false;
         break;
     }
 
-    if (bSecondSwitch)
+    if (BuildPointContact)
     {
         switch (static_cast<uint32_t>(ShapeTag2))
         {

@@ -100,8 +100,7 @@ namespace
     {
         FileSystemDesc desc;
         desc.Init(path, "FileSystem");
-        return (unsigned long)(fileSystem
-            ->OpenByDesc(&desc));
+        return (unsigned long)(fileSystem->OpenByDesc(&desc));
     }
 
     bool FsRead(IFileSystem* fileSystem, unsigned long handle, void* buffer, unsigned long size)
@@ -121,7 +120,7 @@ namespace
         FileSystemDesc desc;
         desc.Init(path, "FileSystem");
         const unsigned long handle = fileSystem->OpenByDesc(&desc);
-        if (handle == (unsigned long)(-1))
+        if (handle == NO_FILE_HANDLE)
             return GR_GENERIC;
         unsigned long rawValue;
         unsigned long bytesRead = 0;
@@ -169,8 +168,7 @@ namespace
         desc.Implementation = "UTF";
         desc.Access = GENERIC_READ | GENERIC_WRITE;
         desc.Creation = CREATE_ALWAYS;
-        return (unsigned long)(fileSystem
-            ->OpenByDesc(&desc));
+        return (unsigned long)(fileSystem->OpenByDesc(&desc));
     }
 
     bool FsWrite(IFileSystem* fileSystem, unsigned long handle, const void* buffer, unsigned long size)
@@ -189,7 +187,7 @@ namespace
                                             const unsigned long* value)
     {
         const unsigned long handle = FsOpenForWrite(fileSystem, path);
-        if (handle == (unsigned long)(-1))
+        if (handle == NO_FILE_HANDLE)
             return 0x80004005;
         const bool ok = FsWrite(fileSystem, handle, value, 4);
         fileSystem->CloseFile(handle);
@@ -294,6 +292,7 @@ void FlmReleaseTypedValue(unsigned long* slot)
     slot[1] = 0;
 }
 
+// Raw material strings use malloc and free. Tagged copies use the process heap.
 void FlmAssignStringRaw(void** slot, const unsigned long* value)
 {
     if (*slot != nullptr)
@@ -332,6 +331,7 @@ void FlmAssignInterfaceRaw(void** slot, IDAComponent* newIface)
         old->Release();
 }
 
+// Integer and mode values arrive in the pointer bits. Float and vector values are indirect.
 void FlmSetDescriptorSubBlockValue(unsigned long* subBlock, int newType, const void* valuePtr)
 {
     const int oldType = (int)(subBlock[0]);
@@ -484,7 +484,7 @@ bool CMaterialImpl::LoadDeclaredParameter(IFileSystem* fileSystem, ShadingProper
         desc.Init(path, "FileSystem");
         IFileSystem* fs = fileSystem;
         const unsigned long handle = fs->OpenByDesc(&desc);
-        if (handle == (unsigned long)-1)
+        if (handle == NO_FILE_HANDLE)
             return false;
         if (type == MATERIAL_PARAM_STRING || type == MATERIAL_PARAM_TEXTURE_NAME)
         {
@@ -521,6 +521,7 @@ bool CMaterialImpl::LoadDeclaredParameter(IFileSystem* fileSystem, ShadingProper
     return true;
 }
 
+// Wrap and both address modes share a word, so each update reads the previous value first.
 // Retail: 0x066f24a0
 bool CMaterialImpl::SaveParameterToFileSystem(IFileSystem* fileSystem, const ShadingPropertyRecord* entry,
                                               unsigned long index)
@@ -557,7 +558,7 @@ bool CMaterialImpl::SaveParameterToFileSystem(IFileSystem* fileSystem, const Sha
     {
         unsigned long packed = 0;
         const unsigned long handle = FsOpen(fileSystem, path);
-        if (handle != (unsigned long)(-1))
+        if (handle != NO_FILE_HANDLE)
         {
             unsigned long readValue;
             if (FsRead(fileSystem, handle, &readValue, 4))
@@ -592,7 +593,7 @@ bool CMaterialImpl::SaveParameterToFileSystem(IFileSystem* fileSystem, const Sha
         size = (unsigned long)(std::strlen((const char*)(buffer))) + 1;
     }
     const unsigned long handle = FsOpenForWrite(fileSystem, path);
-    if (handle == (unsigned long)(-1))
+    if (handle == NO_FILE_HANDLE)
         return false;
     const bool ok = FsWrite(fileSystem, handle, buffer, size);
     fileSystem->CloseFile(handle);
@@ -832,6 +833,7 @@ Genresult DACOM_API CMaterialImpl::SaveProperties(IFileSystem* fileSystem)
     return result;
 }
 
+// Only the pipeline verification result is returned, even if binding fails.
 // Retail: 0x066f15d0
 Genresult DACOM_API CMaterialImpl::ApplyVerify(void* /*Context*/, float /*Extra*/)
 {
@@ -1130,6 +1132,7 @@ bool __thiscall CMaterialImpl::ValueWithinDeclaredRange(unsigned long index, voi
     return true;
 }
 
+// Diffuse also sets ambient. An opacity change refreshes the blend flags.
 // Retail: 0x066f2ad0
 Genresult __thiscall CMaterialImpl::StoreParameterValue(unsigned long index, void* entry, void* value)
 {
@@ -1184,6 +1187,7 @@ Genresult __thiscall CMaterialImpl::StoreParameterValue(unsigned long index, voi
     return GR_OK;
 }
 
+// Only opaque diffuse colours consult the texture format. One-bit alpha is tracked separately.
 void CMaterialImpl::RecomputeOpacityFlags()
 {
     // Equal, greater or unordered alpha clears m_AlphaBlend.

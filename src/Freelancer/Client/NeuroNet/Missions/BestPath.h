@@ -32,7 +32,7 @@ struct BestPathWaypoint
     // From the server, a MissionObjectiveState. The low nibble is the record kind the nav map's
     // objective list reads (OBJECTIVE_STATE_NO_NUMBER, OBJECTIVE_STATE_NUMBERED (ids 0x4df),
     // anything else ids 0x331c);
-    // BestPathFirstWaypointNotKind3 looks for the first one not NN_OBJECTIVE_COMPLETE. The
+    // BestPathFirstIncompleteWaypoint looks for the first one not NN_OBJECTIVE_COMPLETE. The
     // OBJECTIVE_REQUEST_* bits are one-shot requests BestPathObjectivesChanged serves and clears.
     unsigned ObjectiveState;
 
@@ -77,7 +77,7 @@ BestPath* BestPathGetFirst();
 // The index of the first route's first waypoint whose ObjectiveState is not
 // NN_OBJECTIVE_COMPLETE; -1 with no route, an unallocated or empty vector, or when every one is
 // complete. Only caller: CNNNavMap::Draw, which drops the answer.
-int BestPathFirstWaypointNotKind3();
+int BestPathFirstIncompleteWaypoint();
 
 // The first route has waypoints and its Text's mad-lib id is neither 0 nor 1. Caller:
 // CNNNavMap.

@@ -47,13 +47,17 @@ extern "C"
     REMOTECLIENT_GETTER_API IChatClient* GetChatClientInterface();
 }
 
+// Publish a narrow host response prefix followed immediately by the wide description.
 REMOTECLIENT_API void SetRemoteClientResponseData(bool allowPvp, bool allowNewPlayers,
     int serverVersion, const wchar_t* description, unsigned int serverID,
     const char* serverSignature);
 REMOTECLIENT_API int GetNumClients();
+// Write one entry per successful query, up to 128. Return the number written and store it
+// in count, which is an output only.
 REMOTECLIENT_API int GetClientStats(ClientStats* stats, int* count);
 REMOTECLIENT_API void SetRemoteClientSessionName(const wchar_t* name);
 REMOTECLIENT_API void SetRemoteClientPassword(const wchar_t* password);
+// Append the host's ports to the supplied list.
 REMOTECLIENT_API void GetRemoteClientPort(std::vector<unsigned long>& ports);
 REMOTECLIENT_API void ForceClientLogout(unsigned int clientID);
 REMOTECLIENT_API void SetServerLogFunction(RemoteClientLogFunction function);

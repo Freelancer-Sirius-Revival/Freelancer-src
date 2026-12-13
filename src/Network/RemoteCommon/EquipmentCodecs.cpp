@@ -91,15 +91,15 @@ bool RPCServerEquipHandle::AppendCopy(const RPCServerEquipHandle& source) {
     return complete;
 }
 
-// End is read once; a record whose allocation fails is left out. Health moves through x87. The hardpoint size is strlen + 1 truncated
-// to 16 bits for both the stored size and the allocation, while the copy runs to the
-// terminator.
+// Only the remote cargo update skips equipped items. Mission stays zero in every record.
+// Health moves through x87. The hardpoint size and allocation use the low 16 bits of
+// strlen + 1. The copy runs to the terminator.
 // Retail: 0x06b38210
 void RPCServerEquipHandleFromVector(const EquipDescVector* source,
-    RPCServerEquipHandle* handle, bool all) {
+    RPCServerEquipHandle* handle, bool includeEquipped) {
     const EquipDesc* end = source->End;
     for (const EquipDesc* desc = source->begin(); desc != end; ++desc) {
-        if (!all && desc->Equipped != 0) continue;
+        if (!includeEquipped && desc->Equipped != 0) continue;
         RPCEquipWireRecord* record = static_cast<RPCEquipWireRecord*>(
             ::operator new(sizeof(RPCEquipWireRecord), std::nothrow));
         // With the address space exhausted the record is left out. The original's record
@@ -195,8 +195,7 @@ CServerEquipListPacketBase::~CServerEquipListPacketBase() {
     delete Equipment;
 }
 
-// The original has the same body for SETEQUIPMENT and SETCARGO. A failed handle allocation
-// leaves the packet without one. False when the copy is incomplete (address space exhausted).
+// Append a deep copy to the packet. Return false if the handle or any record cannot be copied.
 // Retail: 0x06b3c510
 bool CServerEquipListPacketBase::AssignEquipment(const RPCServerEquipHandle& source) {
     if (Equipment == nullptr) {
@@ -207,7 +206,7 @@ bool CServerEquipListPacketBase::AssignEquipment(const RPCServerEquipHandle& sou
     return Equipment->AppendCopy(source);
 }
 
-// The original has the same body for SETEQUIPMENT and SETCARGO.
+// Append a deep copy to the destination. The packet keeps its own records.
 // Retail: 0x06bdc770
 void CServerEquipListPacketBase::ExtractEquipment(RPCServerEquipHandle* dest) const {
     if (Equipment != nullptr) {

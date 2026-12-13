@@ -99,6 +99,7 @@ namespace AlchemyImpl
             m_IsFieldNode = 1;
     }
 
+    // Return particles before releasing the texture, field references and shared property set.
     // Retail: 0x06219070
     CGenericFXObjectBase::~CGenericFXObjectBase() noexcept(false)
     {
@@ -256,6 +257,7 @@ namespace AlchemyImpl
         return GR_INVALID_PARMS;
     }
 
+    // A world override lasts one compose. A local override stays active until its flag clears.
     // Retail: 0x062400f0
     Genresult DACOM_API CGenericFXObjectBase::SetNodeTransform(unsigned long index,
                                                                const Transform* source)
@@ -406,6 +408,7 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
+    // Append to the instance list only when a free pool slot is available.
     Genresult DACOM_API CGenericFXObjectBase::EmitOne(const ParticleSpawn* spawn, float age,
                                                         float duration)
     {
@@ -685,7 +688,7 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
-    // Captured shift end, freshly read tail end, then live end decrement.
+    // Keep the shift bound fixed across Release and AddRef. Reload the count to clear the tail.
     // Retail: 0x06226600
     IDAComponent** CGenericFXObjectBase::EraseAssociatedField(IDAComponent** position)
     {
@@ -751,6 +754,7 @@ namespace AlchemyImpl
         m_FieldCount = source->m_FieldCount;
     }
 
+    // Clear any links left by an interrupted erase without releasing more pool slots.
     void CGenericFXObjectBase::DetachRectList()
     {
         while (m_InstanceListHead != nullptr)
@@ -787,6 +791,7 @@ namespace AlchemyImpl
         m_Descriptor = nullptr;
     }
 
+    // Basic and rect detach the list before releasing texture, fields and property set on unwind.
     void CGenericFXObjectBase::DestroyListAppearance(AppearancePool* pool)
     {
         MemberCleanup<CGenericFXObjectBase> propertyScope(this,

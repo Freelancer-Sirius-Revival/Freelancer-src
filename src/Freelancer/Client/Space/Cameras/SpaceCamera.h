@@ -75,18 +75,18 @@ struct CSpaceCamera : ICamera
     // +0x004  orientation (row-major; ctor writes identity), then position
     Transform WorldXform;
     unsigned char ViewDirty;   // +0x034  ctor sets 1; GetViewTransform() clears it after rebuilding
-    // +0x038  cached transpose(World), then cached -(World * WorldPos)
+    // +0x038  cached transpose of the rotation and negative rotated position
     Transform ViewXform;
     float  ScreenCenterX;       // +0x068  NOT initialised by the base ctor
     float  ScreenCenterY;       // +0x06c  NOT initialised by the base ctor
     float  HalfWidth;           // +0x070  320.0f
     float  HalfHeight;          // +0x074  240.0f
     float  XScale;              // +0x078  HalfWidth / tan(HalfFovX)
-    float  YScale;              // +0x07c  -(HalfHeight / (0.75 * tan(HalfFovX)))
+    float  YScale;              // +0x07c  -HalfHeight / tan(FovYDeg)
     Vector  PlaneX;           // +0x080  normalise(1, 0, tan(HalfFovX))
-    Vector  PlaneY;           // +0x08c  normalise(0, 1, 0.75 * tan(HalfFovX))
+    Vector  PlaneY;           // +0x08c  normalise(0, 1, tan(FovYDeg))
     float  HalfFovXDeg;         // +0x098  35.0f
-    float  FovYDeg;             // +0x09c  atan(0.75 * tan(HalfFovX)) in degrees
+    float  FovYDeg;             // +0x09c  vertical half-angle in degrees
     float  Aspect;              // +0x0a0  1.3333334f
     float  ZNear;               // +0x0a4  3.0f
     float  ZFar;                // +0x0a8  250000.0f
@@ -132,7 +132,7 @@ struct CSpaceCamera : ICamera
     // ZNear and ZFar written.
     void SetNearFar(float zNear, float zFar);
 
-    // With options 0x25, 0x24 and 0x28 all on, walk the environment-effect list around the
+    // With effects, sun and sun effects enabled, walk the environment-effect list around the
     // first-person cockpit draw: before, each entry's begin method with (camera, 1.0f), or its
     // scale set to 1.0f when fully inside a field; after, each entry's end method with
     // (camera, 1.0f). The first-person DrawScene() calls both.

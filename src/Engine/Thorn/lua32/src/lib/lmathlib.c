@@ -43,8 +43,7 @@ static void math_sin (void) {
   double Scale;
   double Result;
   memcpy(&Scale, &ScaleBits, sizeof(Scale));
-  /* 56540: the compiled C/intrinsic candidates reduce huge inputs, while
-     retail FSIN leaves out-of-range operands unchanged (C2). */
+  /* 56540: FSIN leaves an out-of-range angle unchanged. */
   __asm {
     fld Input
     fmul Scale
@@ -60,7 +59,7 @@ static void math_cos (void) {
   double Scale;
   double Result;
   memcpy(&Scale, &ScaleBits, sizeof(Scale));
-  /* 56560: native C/intrinsic FCOS policy differs on finite and C2 inputs. */
+  /* 56560: FCOS uses the same degree conversion as FSIN. */
   __asm {
     fld Input
     fmul Scale
@@ -70,8 +69,7 @@ static void math_cos (void) {
   lua_pushnumber(Result);
 }
 
-/* 56580: FPTAN's unconditional extra pop also owns the C2 failure path.
-** Native C/intrinsic candidates were proved different on finite inputs. */
+/* 56580: Both pops run even when FPTAN signals an out-of-range angle. */
 static void math_tan (void) {
   const double Input = luaL_check_number(1);
   const unsigned long long ScaleBits = 0x3f91df46a2529d39ULL;
@@ -121,9 +119,7 @@ static void math_atan (void) {
   lua_pushnumber(Result);
 }
 
-/* LAB_06f56600 checks argument 1 before argument 2, then FPATAN and
-** FMUL by the literal degree scale. Both compiled ordinary C candidates
-** differed from this kernel in the native precision/rounding probe. */
+/* LAB_06f56600 checks y before x and returns atan2(y, x) in degrees. */
 static void math_atan2 (void) {
   const double First = luaL_check_number(1);
   const double Second = luaL_check_number(2);
@@ -171,8 +167,7 @@ static void math_pow (void) {
   lua_pushnumber(pow(First, Second));
 }
 
-/* Retail address binding: LAB_06f566c0 -> math_log.
-** Compiled log/intrinsic gave different bits under the current RC. */
+/* Compute ln(x) as ln(2) times log2(x) in x87 precision. Retail LAB_06f566c0. */
 static void math_log (void) {
   const double Input = luaL_check_number(1);
   double Result;
@@ -186,8 +181,7 @@ static void math_log (void) {
   lua_pushnumber(Result);
 }
 
-/* Retail address binding: LAB_06f566e0 -> math_log10.
-** The native log10/intrinsic candidates differ from this owned sequence. */
+/* Compute log10(x) as log10(2) times log2(x) in x87 precision. Retail LAB_06f566e0. */
 static void math_log10 (void) {
   const double Input = luaL_check_number(1);
   double Result;
@@ -201,8 +195,8 @@ static void math_log10 (void) {
   lua_pushnumber(Result);
 }
 
-/* Retail address binding: LAB_06f56700 -> math_exp.
-** Ordinary C/intrinsic exp differs from the owned sequence at PC24. */
+/* Split x * log2(e) into integer and fractional parts before raising 2 to each power.
+** Retail LAB_06f56700. */
 static void math_exp (void) {
   const double Input = luaL_check_number(1);
   double Result;
@@ -286,6 +280,7 @@ static int MathRetailFtol (double Value) {
   return Result;
 }
 
+/* A zero first argument selects a fraction. Otherwise a zero second argument sets the lower bound to 1. */
 static void math_random (void) {
   /* FUN_06f568c0 stores this sample as double before Lua callbacks. */
   const double Random = (double)(rand() % 0x7fff) * 3.051850947599719e-05;

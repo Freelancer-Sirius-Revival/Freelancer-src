@@ -135,7 +135,7 @@ RPCServerCreateObjectFields::RPCServerCreateObjectFields()
 // Helpers local to this file.
 namespace
 {
-    // One record; the node's record is used untested.
+    // The flags select count and ID widths, omit default values and identify dictionary names.
     bool RPCServerEncodeCreateObjectEquip(RPCWireStream& stream,
         const RPCEquipWireRecord* record) {
         unsigned char flags = 0;
@@ -187,6 +187,7 @@ namespace
     }
 } // namespace
 
+// Ships and solars share this block. Only single player includes the loadout ID and damage list.
 // Retail: 0x06c08640 (RemoteServer), 0x06b50e50 (RemoteClient)
 unsigned int CDAPacket::EncodeCreateObject(RPCWireStream& stream,
     const RPCServerCreateObjectFields& fields) {
@@ -509,7 +510,7 @@ void RPCServerCreateObjectFill(const CEqObjCreateInfo* info,
     }
     std::memcpy(&fields->Position, &info->Position, sizeof(fields->Position));
     std::memcpy(&fields->Orientation, &info->Orientation, sizeof(fields->Orientation));
-    // The record builder with all = true.
+    // Ship and solar creation include both mounted equipment and cargo.
     RPCServerEquipHandleFromVector(&info->Equipment, &fields->Equipment, true);
     fields->CollisionGroups = info->CollisionGroups;
     fields->Damage = info->Damage;
@@ -549,6 +550,7 @@ namespace
     }
 } // namespace
 
+// Append the equipment to the receiver's list and replace its collision groups and damage.
 // Retail: 0x06bd52a0
 void RPCServerCreateObjectRead(const RPCServerCreateObjectFields* fields,
     CEqObjCreateInfo* info) {

@@ -333,7 +333,7 @@ namespace AlchemyImpl
 #pragma float_control(pop)
 #pragma optimize("", on)
 
-    // Called only by the EmitOne bodies, which then copy the spawn values and the lifetime.
+    // Move the first free link to the used chain. The caller fills in the particle.
     // Retail: 0x0623ec90
     void* AppearancePool::AllocItem()
     {
@@ -386,6 +386,7 @@ namespace AlchemyImpl
         }
     };
 
+    // Destroy mesh or child effect state and release owned interfaces before recycling the slot.
     void ReleaseAppearancePoolItem(AppearancePool* pool, void* item)
     {
         unsigned char* const bytes = static_cast<unsigned char*>(item);
@@ -420,6 +421,7 @@ namespace AlchemyImpl
     }
 
 
+    // Replace both buffers and queue all slots in increasing index order.
     // Retail: 0x0623ebc0
     void AllocateAppearancePool(AppearancePool* pool, unsigned long count, unsigned long stride)
     {
@@ -505,6 +507,7 @@ namespace AlchemyImpl
         }
     };
 
+    // A failed parser query leaves the caller's output untouched, even when a default is supplied.
     // Retail: 0x06203c20
     unsigned long ReadAlchemyINIValue(ICOManager* manager, IProfileParser* parser,
                                      const char* sectionName, const char* key,
@@ -581,7 +584,7 @@ namespace AlchemyImpl
 #pragma runtime_checks("", restore)
 
     static_assert(sizeof(AlchemyVertex) == ALCHEMY_VERTEX_STRIDE,
-                  "FAlchemyVertex must match FUN_06208aa0 stride 0x18");
+                  "AlchemyVertex must match AlDrawContext::SubmitVertex stride 0x18");
 
     // Field pointers are borrowed from the captured vector range. Alive callbacks
     // reload the slot; only an erase refreshes the loop end. Particle arguments alias

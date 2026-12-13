@@ -52,9 +52,9 @@ BOOL CFLServerDoc::OnNewDocument()
 }
 
 // Retail: 0x0040d9d0
-CRichEditCntrItem* CFLServerDoc::CreateClientItem(REOBJECT* preo) const
+CRichEditCntrItem* CFLServerDoc::CreateClientItem(REOBJECT* richEditObject) const
 {
-	return new CFLServerCntrItem(preo, (CFLServerDoc*)this);
+	return new CFLServerCntrItem(richEditObject, (CFLServerDoc*)this);
 }
 
 // Plain text, not RTF.
@@ -65,6 +65,7 @@ void CFLServerDoc::Serialize(CArchive& ar)
 	CRichEditDoc::Serialize(ar);
 }
 
+// Allow the console to close without prompting to save its contents.
 // Retail: 0x0040da70
 BOOL CFLServerDoc::SaveModified()
 {
@@ -94,6 +95,7 @@ int CFLServerDoc::GetLoad()
 	return result;
 }
 
+// The mean includes the initial 33 ms samples until the history has filled.
 // Retail: 0x0040dae0
 int CFLServerDoc::GetAverageLoad()
 {
@@ -116,6 +118,7 @@ int CFLServerDoc::GetAverageLoad()
 	return result;
 }
 
+// Skip a busy sample. Without a mutex, update only the current frame time.
 // Retail: 0x0040db50
 bool CFLServerDoc::SetLoad(int newLoad)
 {

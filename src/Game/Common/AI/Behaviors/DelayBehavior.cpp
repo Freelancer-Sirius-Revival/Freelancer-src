@@ -59,6 +59,7 @@ int CDelayBehavior::SetModeFromFlags()
     return mode;
 }
 
+// After reporting completion, push the timer far below zero and continue idling.
 // Retail: 0x062d0ae0
 int CDelayBehavior::Update()
 {
@@ -86,6 +87,7 @@ int CDelayBehavior::Update()
     return m_UpdateResult;
 }
 
+// Applying the order also sets the elapsed time. Engaging it starts the clock at zero.
 // Retail: 0x062d0b40
 bool CDelayBehavior::ApplyDirective(pub::AI::CDirectiveDelayOp const* op)
 {

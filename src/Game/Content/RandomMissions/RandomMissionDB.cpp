@@ -243,7 +243,7 @@ float __cdecl PickRmMissionDifficulty(CContentPlayerState const* player, float m
 
 std::list<unsigned int> g_RmDestSystems;
 
-// No null check on FindSystemInfo.
+// Hold one load reference per distinct system until ReleaseRmDestSystems.
 // Retail: 0x06f4d5e0
 void __cdecl RegisterRmDestSystem(unsigned int systemID)
 {
@@ -319,7 +319,7 @@ std::map<unsigned int, std::vector<unsigned int>> g_RmShipClasses;
 
 std::map<unsigned int, std::vector<unsigned int>> g_RmShipMissionProperties;
 
-// [ShipClass] nickname / member.
+// Expand previously defined classes in member order. The first definition of a class wins.
 // Retail: 0x06f58190
 void __cdecl LoadShipClasses(INIReader* reader)
 {
@@ -443,6 +443,7 @@ void __cdecl LoadShipMissionProperties(INIReader* reader)
     s_RmShipMissionPropertiesLoaded = true;
 }
 
+// Append only missing properties. A known ship with no properties still returns true.
 // Retail: 0x06f587d0
 bool __cdecl GetShipMissionProperties(unsigned int shipArchID,
                                       std::vector<unsigned int>* inOutProperties)

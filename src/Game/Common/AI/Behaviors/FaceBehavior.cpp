@@ -100,11 +100,12 @@ void CFaceBehavior::OnDisengage()
     CBehavior::OnDisengage();
 }
 
+// A live directive target bypasses the obstacle, ship type and speed checks.
 // Retail: 0x062c8c10
 int CFaceBehavior::OnEvaluateReadiness(float unused)
 {
     (void)unused;
-    if ((m_StateFlags & BEHAVIOR_FLAG_DIRECTIVE_ACCEPTED) != 0 && m_TargetKind == FACE_KIND_OBJECT && GetWatchedRawBlock() != nullptr)
+    if ((m_StateFlags & BEHAVIOR_FLAG_DIRECTIVE_ACCEPTED) != 0 && m_TargetKind == FACE_KIND_OBJECT && GetWatchedTarget() != nullptr)
     {
         BehaviorReadiness const mode = m_Disabled ? BEHAVIOR_READINESS_DISABLED : BEHAVIOR_READINESS_WEIGHTED;
         m_Readiness = mode;
@@ -123,7 +124,7 @@ int CFaceBehavior::OnEvaluateReadiness(float unused)
             IObjInspect* const closest = sys->Timers.FindClosestHostileTarget(sys->PersonalityData.EngineKillParams.EngineKillMaxTargetDistance);
             m_TargetWatcher.Set(static_cast<IObjRW*>(closest));
 
-            IObjRW* const watched = GetWatchedRawBlock();
+            IObjRW* const watched = GetWatchedTarget();
             if (watched != nullptr)
             {
                 // Fighters and freighters only.
@@ -151,6 +152,7 @@ int CFaceBehavior::OnEvaluateReadiness(float unused)
     return result;
 }
 
+// The player's Face and Trail manoeuvres share the same availability switch.
 // Retail: 0x062c8d80
 EvaluateResult CFaceBehavior::Evaluate(unsigned int context)
 {
@@ -187,7 +189,7 @@ int CFaceBehavior::Update()
         sys->PersonalityData.EngineKillParams;
 
     double const WIDE_BEARING_GATE = HALF_PI_FLOAT;
-    double const FACE_LOCK_GATE    = 0.19634954631328583;   // float pi/16 widened to double
+    double const FACE_LOCK_GATE    = PI_FLOAT / 16.0f;
 
     // The pending result starts as BEHAVIOR_UPDATE_ABORTED.
     int result = BEHAVIOR_UPDATE_ABORTED;
@@ -197,10 +199,10 @@ int CFaceBehavior::Update()
     {
         // Four gates in the original's evaluation order; any failure goes to the
         // re-validation block below.
-        IObjRW* const watchedBlock = GetWatchedRawBlock();
+        IObjRW* const watchedTarget = GetWatchedTarget();
 
         bool stillTurning = false;
-        if (m_TargetWatcher.Target() != nullptr && watchedBlock != nullptr)
+        if (m_TargetWatcher.Target() != nullptr && watchedTarget != nullptr)
         {
             // Continue only when non-zero.
             if (engineKill.EngineKillUseAfterburner != 0.0f)
@@ -209,8 +211,8 @@ int CFaceBehavior::Update()
                 if (m_AfterburnerElapsed < engineKill.EngineKillAfterburnerTime)
                 {
                     // The argument order is the opposite of the second BearingAngleToIface
-                    // call below: Self is the owner, Target the watched block.
-                    double const bearing = BearingAngleToIface(m_OwnerContext, watchedBlock); // kept unrounded
+                    // call below: Self is the owner, Target the watched target.
+                    double const bearing = BearingAngleToIface(m_OwnerContext, watchedTarget); // kept unrounded
 
                     // Strictly greater: the ship has not finished rotating yet.
                     stillTurning = (bearing > WIDE_BEARING_GATE);
@@ -255,17 +257,17 @@ int CFaceBehavior::Update()
                 result = BEHAVIOR_UPDATE_FINISHED;
             }
         }
-        else if (m_TargetWatcher.Target() != nullptr && GetWatchedRawBlock() != nullptr)
+        else if (m_TargetWatcher.Target() != nullptr && GetWatchedTarget() != nullptr)
         {
             // Retail re-reads the watcher here, after the Commit() above, instead of reusing
             // the earlier value.
-            IObjRW* const freshBlock = GetWatchedRawBlock();
+            IObjRW* const currentTarget = GetWatchedTarget();
             m_TargetKind = FACE_KIND_OBJECT;
 
             // The original tests the watcher three more times here; those branches are dead
             // after the guards above, and only the call remains.
-            // Operands are reversed relative to the first call: Self is the watched block.
-            double const angle = BearingAngleToIface(freshBlock, m_OwnerContext); // kept unrounded
+            // Operands are reversed relative to the first call: Self is the watched target.
+            double const angle = BearingAngleToIface(currentTarget, m_OwnerContext); // kept unrounded
 
             // An angle within pi/16 is "locked on".
             if (angle > FACE_LOCK_GATE)
@@ -291,7 +293,7 @@ int CFaceBehavior::Update()
                 // SelfTarget is the ship's own AITarget record. The compare uses the
                 // unrounded return, hence double.
                 double const clearance = GetInterceptClearanceOfIface(
-                    &sys->SelfTarget, GetWatchedRawBlock());
+                    &sys->SelfTarget, GetWatchedTarget());
 
                 // Strictly greater (unordered skips).
                 if (clearance > engineKill.EngineKillMaxTargetDistance)
@@ -319,10 +321,10 @@ int CFaceBehavior::Update()
         else
         {
             // Watch the object.
-            m_Face.SetWatchObject(GetWatchedRawBlock());
+            m_Face.SetWatchObject(GetWatchedTarget());
 
             // The only arm that returns early, skipping the shared tail.
-            if (GetWatchedRawBlock() == nullptr)
+            if (GetWatchedTarget() == nullptr)
             {
                 m_UpdateResult = BEHAVIOR_UPDATE_ABORTED;
                 return BEHAVIOR_UPDATE_ABORTED;
@@ -440,9 +442,9 @@ bool CFaceBehavior::OnApplyDirective(pub::AI::CBaseOp const* directiveOp)
     case FACE_KIND_OBJECT:
     {
         // The watch must be live.
-        IObjRW* const t = m_SysMgr->Timers.FindVerifiedObject(&op->TargetID);
-        m_TargetWatcher.Set(t);
-        if (GetWatchedRawBlock() == nullptr)
+        IObjRW* const target = m_SysMgr->Timers.FindVerifiedObject(&op->TargetID);
+        m_TargetWatcher.Set(target);
+        if (GetWatchedTarget() == nullptr)
         {
             m_StateFlags = (unsigned char)(m_StateFlags & ~BEHAVIOR_FLAG_DIRECTIVE_ACCEPTED);
             return false;
@@ -472,6 +474,7 @@ bool CFaceBehavior::OnApplyDirective(pub::AI::CBaseOp const* directiveOp)
     }
 }
 
+// A point accepts a zero steering axis. An object needs a nonzero offset.
 // Retail: 0x062c93c0
 void CFaceBehavior::SetDirection(Vector const& offset)
 {
@@ -526,7 +529,7 @@ void CFaceBehavior::SetThrottle(float throttle)
 // Retail: 0x062c89c0
 void CFaceBehavior::OnObjectLeftSystem(unsigned int leftID)
 {
-    IObjRW* const watched = GetWatchedRawBlock();
+    IObjRW* const watched = GetWatchedTarget();
     if (watched == nullptr)
         return;
     if (watched->GetID() != leftID)
@@ -537,10 +540,10 @@ void CFaceBehavior::OnObjectLeftSystem(unsigned int leftID)
 // Retail: 0x062c8a00
 IObjRW const* CFaceBehavior::GetTarget()
 {
-    return GetWatchedRawBlock();
+    return GetWatchedTarget();
 }
 
-IObjRW* CFaceBehavior::GetWatchedRawBlock() const
+IObjRW* CFaceBehavior::GetWatchedTarget() const
 {
     return WatchedObject(m_TargetWatcher);
 }

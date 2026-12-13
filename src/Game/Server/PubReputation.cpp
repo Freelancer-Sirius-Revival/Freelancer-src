@@ -127,7 +127,7 @@ static void Server_NotifyRepChange(int const* vibeHandle, unsigned int sessionID
         info.DisplayName[0] = L'\0';
         info.VibeHandle = *vibeHandle;
         info.Relations = static_cast< ::Reputation::Relation*>(
-            ::operator new(GlobalReputation::GroupCount() * 8));
+            ::operator new(GlobalReputation::GroupCount() * sizeof(GlobalReputation::Relation)));
         wchar_t const* vibeName = nullptr;
         GlobalReputation::Vibe::Get(info.VibeHandle, info.Affiliation, info.Rank,
                                     info.RelationCount, info.Relations, info.NameA,
@@ -201,7 +201,7 @@ SERVER_API int __cdecl GetAffiliation(const int& vibeHandle, unsigned int& outAf
     return PUB_RESULT_NOT_FOUND;
 }
 
-// No guard.
+// Only single player receives a notification.
 // Retail: 0x06d5f430
 SERVER_API int __cdecl SetAffiliation(const int& vibeHandle, const unsigned int& affiliation) {
     int result = GlobalReputation::Vibe::SetAffiliation(vibeHandle, affiliation, false);
@@ -232,6 +232,7 @@ SERVER_API int __cdecl GetReputation(const int& vibeHandle, const unsigned int& 
     return PUB_RESULT_NOT_FOUND;
 }
 
+// Starts with neutral attitude and translates Common's error codes for the caller.
 // Retail: 0x06d5f4e0
 SERVER_API int __cdecl GetAttitude(const int& vibe1, const int& vibe2, float& outAttitude) {
     outAttitude = 0.0f;
@@ -265,7 +266,7 @@ SERVER_API int __cdecl SetAttitude(const int& vibe1, const int& vibe2, float att
     return result;
 }
 
-// No guard. The rank is converted as an unsigned value.
+// Converts the unsigned rank to float and writes zero on failure.
 // Retail: 0x06d5f590
 SERVER_API int __cdecl GetRank(const int& vibeHandle, float& outRank) {
     unsigned rankVal = 0;
@@ -284,13 +285,13 @@ SERVER_API int __cdecl GetRank(const int& vibeHandle, float& outRank) {
 // Retail: 0x06d5f5e0
 SERVER_API int __cdecl SetRank(const int& vibeHandle, float rank) {
     unsigned int clientID = 0;
-    // Seeded 0xffffffff, so a rank of 0 counts as a change when GetRank never runs.
+    // The old rank lookup uses the client ID. The write below uses the vibe handle.
     unsigned int oldRank = 0xffffffff;
     if (!SinglePlayer()) {
         clientID = GlobalReputation::Vibe::GetClientID(vibeHandle);
         if ((clientID & FLIDMaker::ID_VALUE_MASK) != 0) {
-            int cid = (int)clientID;
-            GlobalReputation::Vibe::GetRank(cid, oldRank);
+            int rankLookupID = (int)clientID;
+            GlobalReputation::Vibe::GetRank(rankLookupID, oldRank);
         }
     }
     unsigned newRank = (unsigned)(int)rank;                             // truncated
@@ -319,13 +320,13 @@ SERVER_API int __cdecl GetReputationGroup(unsigned int& outID, const char* name)
         localName[len] = '\0';
     }
     // Length is zeroed for a null name.
-    FixedString<16> tname;
-    tname.Length = 0;
-    while (tname.Length < 15 && localName[tname.Length] != '\0') {
-        ++tname.Length;
+    FixedString<16> groupName;
+    groupName.Length = 0;
+    while (groupName.Length < 15 && localName[groupName.Length] != '\0') {
+        ++groupName.Length;
     }
-    memcpy(tname.Data, localName, sizeof(tname.Data));
-    unsigned int id = GlobalReputation::GetID(tname);
+    memcpy(groupName.Data, localName, sizeof(groupName.Data));
+    unsigned int id = GlobalReputation::GetID(groupName);
     if (id != NO_AFFILIATION) {
         outID = id;
         return 0;
@@ -334,6 +335,7 @@ SERVER_API int __cdecl GetReputationGroup(unsigned int& outID, const char* name)
     return PUB_RESULT_NOT_FOUND;
 }
 
+// Returns the two formatted names and discards the wide display name.
 // Retail: 0x06d5f730
 SERVER_API int __cdecl GetName(const int& vibeHandle, FmtStr& outNameFmta, FmtStr& outNameFmtb) {
     wchar_t const* wideName = nullptr;

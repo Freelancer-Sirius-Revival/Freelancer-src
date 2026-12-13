@@ -40,6 +40,8 @@ char const* CharacterEncounter::FindActionText(int type) const
     return nullptr;
 }
 
+// Resolve placements as they occur, using the room set by the preceding Location.
+// A successful open counts as success even for an empty file.
 // Retail: 0x06ed44a0
 bool CharacterEncounter::Load(char const* path)
 {

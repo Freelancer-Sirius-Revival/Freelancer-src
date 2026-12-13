@@ -11,6 +11,7 @@
 #include "Interface/Controls/UIPulse.h"
 #include "Core/RegKeyStack.h"
 #include "UIScroll.h"
+#include "UIPageDesc.h"
 #include "Common/Graphics/OpenGL.h"
 #include "Interface/WinFactory.h"
 
@@ -44,6 +45,8 @@ namespace
     unsigned long const UI_FAST_TABLE_SELECTED_RGBA = 0xa00000a0;
     unsigned long const UI_FAST_TABLE_HOVERED_RGBA = 0x80808080;
 
+    constexpr unsigned NO_HOVER_INDEX = 0xffffffffu;
+
     // The seven render states both halves of Draw set.
     void UIFastTableSetDrawStates()
     {
@@ -57,6 +60,7 @@ namespace
     }
 } // namespace
 
+// Populate an empty string. The copy owns its text buffer and shares each child by reference.
 void FontString::CopyFrom(FontString const* other)
 {
     m_Text = nullptr;
@@ -153,6 +157,7 @@ UIFastTableRefPtr::~UIFastTableRefPtr()
     Reset();
 }
 
+// Release the old reference first. Self-assignment therefore clears the handle.
 // Retail: 0x00590400
 UIFastTableRefPtr& UIFastTableRefPtr::operator=(UIFastTableRefPtr const& other)
 {
@@ -167,6 +172,7 @@ UIFastTableRefPtr& UIFastTableRefPtr::operator=(UIFastTableRefPtr const& other)
     return *this;
 }
 
+// Assigning the same raw pointer preserves the reference count.
 // Retail: 0x00575520
 CUIFastTableRefCounter* UIFastTableRefPtr::Assign(CUIFastTableRefCounter* raw)
 {
@@ -261,8 +267,8 @@ CUIFastTable::CUIFastTable()
     , m_Height(0.0f)
     , m_Selected(0)
     , m_SelectedRow(0)
-    , m_HoverColumn(0xffffffff)
-    , m_HoverRow(0xffffffff)
+    , m_HoverColumn(NO_HOVER_INDEX)
+    , m_HoverRow(NO_HOVER_INDEX)
     , m_Hovered(0)
     , m_HoveredRow(0)
     , m_FrameRGBA(UI_FAST_TABLE_FRAME_RGBA)
@@ -401,15 +407,15 @@ bool CUIFastTable::SetColumnEdge(unsigned index, float x)
     // Both limits are rounded to float before the tests.
     if (index == 0 || m_ColEdges.empty() || index >= m_ColEdges.size())
         return false;
-    double const gap2 = (double)m_GrabDistance + m_GrabDistance;
+    double const minGap = (double)m_GrabDistance + m_GrabDistance;
     unsigned const prev = index - 1;
-    float const lo = (float)(gap2 + m_ColEdges[prev]);
+    float const minX = (float)(minGap + m_ColEdges[prev]);
     float const next = index + 1 == m_ColEdges.size() ? m_Width : m_ColEdges[index + 1];
-    float const hi = (float)(next - gap2);
-    if (x < lo)
-        x = lo;
-    else if (x > hi)
-        x = hi;
+    float const maxX = (float)(next - minGap);
+    if (x < minX)
+        x = minX;
+    else if (x > maxX)
+        x = maxX;
     // An unordered X is stored.
     if (x == m_ColEdges[index])
         return true;
@@ -428,19 +434,18 @@ bool CUIFastTable::SetRowEdge(unsigned index, float y)
 {
     if (index == 0 || m_RowEdges.empty() || index >= m_RowEdges.size())
         return false;
-    double const gap2 = (double)m_GrabDistance + m_GrabDistance;
+    double const minGap = (double)m_GrabDistance + m_GrabDistance;
     unsigned const prev = index - 1;
-    float const lo = (float)(m_RowEdges[prev] - gap2);
-    // The lower limit stays double. As in the original, for the last edge the limit adds
-    // +m_Height where -m_Height is meant (as CUITable::SetRowEdge does), so the limit is above
-    // every edge, the first test always clamps to it and the second clamps to lo.
-    double const hi = (double)(index + 1 == m_RowEdges.size() ? m_Height
+    float const maxY = (float)(m_RowEdges[prev] - minGap);
+    // The lower limit stays double. The last edge uses positive m_Height in the original,
+    // so the lower limit can exceed the upper one. Keep the tests mutually exclusive.
+    double const minY = (double)(index + 1 == m_RowEdges.size() ? m_Height
                                                                         : m_RowEdges[index + 1])
-                      + gap2;
-    if (y < hi)
-        y = (float)hi;
-    else if (y > lo)
-        y = lo;
+                      + minGap;
+    if (y < minY)
+        y = (float)minY;
+    else if (y > maxY)
+        y = maxY;
     if (m_RowEdges[index] == y)
         return true;
 
@@ -511,6 +516,7 @@ namespace
     }
 } // namespace
 
+// Load each axis independently. A missing value leaves that axis unchanged and still returns true.
 // Retail: 0x0058c470
 bool UIFastTableEdges::LoadFromRegistry(RegKeyStack* stack)
 {
@@ -534,6 +540,7 @@ void CUIFastTable::GetEdges(UIFastTableEdges* out)
     out->Rows = m_RowEdges;
 }
 
+// Reject saved layouts with different dimensions or a different first column edge.
 // Retail: 0x0058d250
 void CUIFastTable::SetEdges(UIFastTableEdges const* in)
 {
@@ -566,6 +573,7 @@ void CUIFastTable::ClearSelection()
     m_Selected = 0;
 }
 
+// Require a hoverable, selectable row and notify the parent only when the selection changes.
 // Retail: 0x0058d4b0
 bool CUIFastTable::SelectRow(unsigned row)
 {
@@ -625,6 +633,7 @@ void CUIFastTable::SetLayoutFlag(bool flag)
     m_LayoutFlag = flag ? 1 : 0;
 }
 
+// Changing modes discards the old tips and assigns each new entry a distinct hover key.
 // Retail: 0x0058d5e0
 void CUIFastTable::SetTipMode(int mode)
 {
@@ -695,6 +704,7 @@ ToolTipHoverInfo* CUIFastTable::GetCellTip(unsigned row, unsigned column)
     return &m_Tips[index].Info;
 }
 
+// Project the grid edges into pixels and link each clipped cell into the shared layout.
 // Retail: 0x0058d9d0
 bool CUIFastTable::Relayout()
 {
@@ -811,6 +821,7 @@ bool CUIFastTable::Relayout()
     return true;
 }
 
+// Size the row and cell arrays from the page and start with equally spaced edges.
 // Retail: 0x0058e000
 bool CUIFastTable::Create(CWin3D* newParent, void* data)
 {
@@ -818,17 +829,15 @@ bool CUIFastTable::Create(CWin3D* newParent, void* data)
     bool const result = CBaseRichTextWin::Create(newParent, nullptr);
     if (data != nullptr)
     {
-        // UIPayloadTable (UIPageDesc.h): {Width, Height, rows, columns}.
-        float const* const size = static_cast<float const*>(data);
-        unsigned const* const counts = static_cast<unsigned const*>(data);
-        m_Width = size[0];
-        m_Height = size[1];
-        m_RowEdges.resize(counts[2], 0.0f);
-        m_ColEdges.resize(counts[3], 0.0f);
+        UIPayloadTable const* const table = static_cast<UIPayloadTable const*>(data);
+        m_Width = table->Right;
+        m_Height = table->Bottom;
+        m_RowEdges.resize((unsigned)table->RowCount, 0.0f);
+        m_ColEdges.resize((unsigned)table->ColumnCount, 0.0f);
         UIFastTableCell const cellPrototype;
-        m_Cells.resize(counts[2] * counts[3], cellPrototype);
+        m_Cells.resize((unsigned)table->RowCount * (unsigned)table->ColumnCount, cellPrototype);
         UIFastTableRow const rowPrototype;
-        m_Rows.resize(counts[2], rowPrototype);
+        m_Rows.resize((unsigned)table->RowCount, rowPrototype);
     }
 
     // Evenly spaced edges: rows going down from 0, columns going right from 0.
@@ -877,6 +886,8 @@ void CUIFastTable::SetPosition(Vector const* newPosition)
         MarkDirty(true, true);
 }
 
+// Mouse capture keeps a drag on its original edge. Otherwise a nearby edge takes priority
+// over highlighting a row.
 // Retail: 0x0058e5a0
 void CUIFastTable::Update()
 {
@@ -907,8 +918,8 @@ void CUIFastTable::Update()
     Vector ray;
     Win3DGetMouseRay(&ray);
     Vector const local = RayToLocal(&ray);
-    m_HoverColumn = 0xffffffff;
-    m_HoverRow = 0xffffffff;
+    m_HoverColumn = NO_HOVER_INDEX;
+    m_HoverRow = NO_HOVER_INDEX;
     m_Hovered = 0;
     m_DragArmed = 0;
     m_Dragging = 0;
@@ -1094,6 +1105,7 @@ void CUIFastTable::DrawRowQuad(unsigned long const* rgba, unsigned row) const
     Win3DEnd();
 }
 
+// Draw row fills behind the text, then the grid and any outline around the hovered group.
 // Retail: 0x0058eb30
 void CUIFastTable::Draw()
 {
@@ -1206,6 +1218,8 @@ void CUIFastTable::MouseLeave(Vector const* /*ray*/)
     MouseSetCursor("Arrow", false);
 }
 
+// A left press selects a row or starts an edge drag. Other cells send their packed row and
+// column to the parent.
 // Retail: 0x0058f230
 bool CUIFastTable::MouseEvent(Win3DMouseEvent const* event)
 {
@@ -1319,6 +1333,7 @@ bool CUIScrollTable::Create(CWin3D* newParent, void* data)
     return true;
 }
 
+// Exclude fixed rows from the scrollable page size and reset the bar when everything fits.
 // Retail: 0x0058f640
 void CUIScrollTable::SetItemCount(unsigned newItemCount, unsigned newFixedRows)
 {
@@ -1348,6 +1363,7 @@ int CUIScrollTable::GetFirstItem()
     return (int)m_ScrollBar->GetValue();
 }
 
+// Installing a callback immediately requests the currently visible items.
 // Retail: 0x0058f740
 void CUIScrollTable::SetCallback(UIScrollTableCallback newCallback, void* context)
 {
@@ -1376,6 +1392,7 @@ void CUIScrollTable::SetScrollBarGap(float gap)
     m_ScrollBar->SetTransform(&Placement);
 }
 
+// Forward vertical scrolling to the row callback and swallow horizontal scroll messages.
 // Retail: 0x0058f8b0
 bool CUIScrollTable::ProcessMessage(unsigned msg, unsigned a, unsigned b)
 {

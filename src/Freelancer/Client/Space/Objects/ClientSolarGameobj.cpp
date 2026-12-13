@@ -63,7 +63,7 @@ CClientSolarGameobj::CClientSolarGameobj()
     StarSphere = 0;
     DockScript.Length = 0;
     DockScript.Data[0] = '\0';
-    TradeLaneIdle = 1;
+    TradeLaneActive = 1;
     BurnColor.r = 1.0f;
     BurnColor.g = 1.0f;
     BurnColor.b = 1.0f;
@@ -127,10 +127,10 @@ void CClientSolarGameobj::Update(float dt)
     }
 }
 
+// Use the glow extent for star spheres and the instance bounds for planets, suns and moons.
 // Retail: 0x00548110
 float CClientSolarGameobj::GetPhysicalRadiusAndCenter(Vector& center)
 {
-    // The solar's radius about center. A star gives its owner's position and its glow extent.
     if (StarSphere != nullptr)
     {
         Vector starPos;
@@ -158,11 +158,11 @@ float CClientSolarGameobj::GetPhysicalRadiusAndCenter(Vector& center)
     return CClientGameobj::GetPhysicalRadiusAndCenter(center);
 }
 
+// Draw stars and waypoints separately. A skipped draw returns LOD {0, 0xffff}.
 // Retail: 0x00548220
 unsigned* CClientSolarGameobj::SubmitDraw(unsigned* outLOD, CSpaceCamera* camera, unsigned cachedLOD,
                                        Transform const* xform, void* extra)
 {
-    // The solar draw. Every path that draws nothing returns LOD {0, 0xffff}.
     unsigned lod = 0xffff0000;
     CSimple* const simple = ObjectCast<CSimple>(m_Object, CObject::CLASS_SOLAR);
 
@@ -233,7 +233,7 @@ unsigned* CClientSolarGameobj::SubmitDraw(unsigned* outLOD, CSpaceCamera* camera
         return outLOD;
     }
 
-    // Size: the distance beyond 2500 times 0.0005, capped at 99.
+    // Beyond 2500, scale by the full distance times 0.0005, capped at 99.
     unsigned long color = g_NNPaletteViolet;
     float size = 1.0f;
     IObjRW* const player = GetPlayerObjRW();
@@ -298,11 +298,11 @@ void CClientSolarGameobj::OnSurfaceCollisionHit(ClientCollisionRecord const* con
     CClientEquippedObj::OnSurfaceCollisionHit(contact, subObjID, other, otherSubObjID);
 }
 
+// Moons, planets, suns and black holes ignore munition hits.
 // Retail: 0x00548570
 void CClientSolarGameobj::OnMunitionHit(ClientCollisionRecord const* contact, void const* subObjID,
                                         CClientGameobj* munition)
 {
-    // The same test.
     if ((ObjectCast<CSimple>(m_Object, CObject::CLASS_SOLAR)->GetType() & (OBJ_MOON | OBJ_PLANET | OBJ_SUN | OBJ_BLACKHOLE)) != 0)
         return;
     CClientEquippedObj::OnMunitionHit(contact, subObjID, munition);
@@ -314,10 +314,10 @@ void CClientSolarGameobj::Explode(Vector const* pos)
     CClientEquippedObj::Explode(pos);
 }
 
+// Initialise equipment before reading the solar's client settings and locating its nebula.
 // Retail: 0x005485c0
 void CClientSolarGameobj::ReadINI(INIReader& reader)
 {
-    // CClientEquippedObj::PostCreateInit is called directly (not the solar's own).
     CClientEquippedObj::PostCreateInit();
 
     while (reader.ReadValue())
@@ -412,6 +412,7 @@ namespace
     }
 } // namespace
 
+// Handle door sounds, jump effects and lane disruptions before forwarding the event.
 // Retail: 0x005478f0
 void CClientSolarGameobj::Notify(Event code, void* param)
 {
@@ -461,14 +462,14 @@ void CClientSolarGameobj::Notify(Event code, void* param)
             }
         }
     }
-    else if (kind == INotify::SHIELD_OFFLINE_STATE_CHANGED)
+    else if (kind == INotify::SHIELD_ONLINE_STATE_CHANGED)
     {
-        // A trade lane ring (OBJ_TRADELANE_RING) switches its lane when its shield goes offline
-        // or back online. No null test on the narrowed object.
+        // CEShield passes its online flag. Going offline disrupts the lane, and coming
+        // back online clears that shield's disruption.
         CObject* const obj = m_Object;
         CSimple const* const simple = ObjectCast<CSimple>(obj, CObject::CLASS_SOLAR);
         if ((simple->GetType() & OBJ_TRADELANE_RING) != 0)
-            TradeLaneIdle =
+            TradeLaneActive =
                 TradeLaneSolarLaneSwitch(this, *static_cast<unsigned char const*>(param));
     }
     CClientEquippedObj::Notify(code, param);

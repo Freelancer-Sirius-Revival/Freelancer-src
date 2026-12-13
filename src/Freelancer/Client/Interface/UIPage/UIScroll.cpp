@@ -1,4 +1,4 @@
-// CUIScroll and CUICycle: drawing, mouse handling and value changes of the PAGE_*.txt scrollbar
+// CUIScroll and CUICycle: drawing, mouse handling and value changes of the PAGE_*.page scrollbar
 // and cycle widgets. Declared in UIScroll.h.
 //
 // Retail: freelancer.exe, classes UIScroll and UICycle.
@@ -136,6 +136,7 @@ void UIScrollClearShapes()
         g_UIShapeDB.Clear();
 }
 
+// The first scrollbar loads the arrow and thumb textures shared by all instances.
 // Retail: 0x00595420
 CUIScroll::CUIScroll()
     : m_Active(true)
@@ -242,6 +243,7 @@ bool CUIScroll::Create(CWin3D* newParent, void* payload)
     return result;
 }
 
+// Position arrows, thumb and track in local coordinates. Step mode reserves a fixed thumb length.
 // Retail: 0x00595840
 void CUIScroll::Relayout()
 {
@@ -362,6 +364,7 @@ void CUIScroll::Relayout()
         m_RangeMax = static_cast<float>((double)m_RangeMax + 1.0);
 }
 
+// Clamp the page before computing the last possible starting value.
 // Retail: 0x00595ca0
 void CUIScroll::ClampValues()
 {
@@ -466,6 +469,7 @@ void CUIScroll::SetBarColors(unsigned long const* idle, unsigned long const* hot
     m_BarHotColor = *hot;
 }
 
+// Move by the change in offset without recomputing the inverse used by hit tests.
 // Retail: 0x005972d0
 void CUIScroll::SetScrollOffset(Vector const* offset)
 {
@@ -512,6 +516,7 @@ Vector CUIScroll::RayToLocalViaHUD(Vector const* ray) const
     return local;
 }
 
+// Send the scroll message first. A parent control also receives the resulting integer value.
 void CUIScroll::NotifyParent()
 {
     if (m_Parent == nullptr)
@@ -524,6 +529,7 @@ void CUIScroll::NotifyParent()
                        (uintptr_t)(int)m_Value);
 }
 
+// A hit also sends a hover notification to the parent control.
 // Retail: 0x005971e0
 bool CUIScroll::HitTest(Vector const* ray)
 {
@@ -652,6 +658,7 @@ void CUIScroll::DrawArrowHorizontal(ScrollHitRect const* rect, bool draw, bool l
                                                                      : &m_ArrowIdleColor));
 }
 
+// Drawing advances held arrows once per frame after the delay. Hiding scrollbars stops repeats.
 // Retail: 0x00596450
 void CUIScroll::Draw()
 {
@@ -678,8 +685,8 @@ void CUIScroll::Draw()
     }
     BeginDraw();
 
-    ScrollHitRect const* const frame0 = &m_TrackBefore;
-    ScrollHitRect const* const frame1 = &m_TrackAfter;
+    ScrollHitRect const* const trackBefore = &m_TrackBefore;
+    ScrollHitRect const* const trackAfter = &m_TrackAfter;
     if (m_Horizontal)
     {
         DrawArrowHorizontal(&m_BottomArrow, true, false);
@@ -692,10 +699,10 @@ void CUIScroll::Draw()
         // The track frame, drawn before the thumb in the vertical layout.
         Win3DColor4Ubv(reinterpret_cast<unsigned char const*>(&m_ArrowIdleColor));
         Win3DBegin(WIN3D_LINE_LOOP);
-        Win3DVertex3f(frame1->x0, frame0->y0, 0.0f);
-        Win3DVertex3f(frame1->x1, frame0->y0, 0.0f);
-        Win3DVertex3f(frame1->x1, frame1->y1, 0.0f);
-        Win3DVertex3f(frame1->x0, frame1->y1, 0.0f);
+        Win3DVertex3f(trackAfter->x0, trackBefore->y0, 0.0f);
+        Win3DVertex3f(trackAfter->x1, trackBefore->y0, 0.0f);
+        Win3DVertex3f(trackAfter->x1, trackAfter->y1, 0.0f);
+        Win3DVertex3f(trackAfter->x0, trackAfter->y1, 0.0f);
         Win3DEnd();
     }
 
@@ -730,10 +737,10 @@ void CUIScroll::Draw()
         // The track frame, drawn after the thumb in the horizontal layout.
         Win3DColor4Ubv(reinterpret_cast<unsigned char const*>(&m_ArrowIdleColor));
         Win3DBegin(WIN3D_LINE_LOOP);
-        Win3DVertex3f(frame0->x0, frame1->y0, 0.0f);
-        Win3DVertex3f(frame1->x1, frame1->y0, 0.0f);
-        Win3DVertex3f(frame1->x1, frame1->y1, 0.0f);
-        Win3DVertex3f(frame0->x0, frame1->y1, 0.0f);
+        Win3DVertex3f(trackBefore->x0, trackAfter->y0, 0.0f);
+        Win3DVertex3f(trackAfter->x1, trackAfter->y0, 0.0f);
+        Win3DVertex3f(trackAfter->x1, trackAfter->y1, 0.0f);
+        Win3DVertex3f(trackBefore->x0, trackAfter->y1, 0.0f);
         Win3DEnd();
     }
     else
@@ -819,6 +826,7 @@ void CUIScroll::MouseLeave(Vector const* ray)
     m_DragPart = SCROLL_PART_NONE;
 }
 
+// A double click acts as a press. Only thumb drags capture the mouse.
 // Retail: 0x00596d30
 bool CUIScroll::MouseEvent(Win3DMouseEvent const* event)
 {
@@ -933,6 +941,7 @@ bool CUIScroll::MouseEvent(Win3DMouseEvent const* event)
     return CWinControl::MouseEvent(event);
 }
 
+// The integer range property restores the default page and also sets visibility.
 // Retail: 0x00597350
 intptr_t CUIScroll::SetProperty(int msg, uintptr_t a, uintptr_t b)
 {
@@ -995,6 +1004,7 @@ intptr_t CUIScroll::SetProperty(int msg, uintptr_t a, uintptr_t b)
     }
 }
 
+// Cycle arrows restart their repeat timer after each step.
 // Retail: 0x00597560
 void CUICycle::Draw()
 {
@@ -1041,6 +1051,7 @@ void CUICycle::Draw()
     m_RepeatTimer = CYCLE_REPEAT_INTERVAL;
 }
 
+// Only single presses on the arrows step the value. Other left-button events inside are consumed.
 // Retail: 0x00597760
 bool CUICycle::MouseEvent(Win3DMouseEvent const* event)
 {

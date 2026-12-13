@@ -137,7 +137,8 @@ namespace
                                                  &request->ToPosition, &legs, 0x19, &range, 1);
 
             // Two points per leg at most.
-            std::vector<unsigned char> data(legs.size() * 0x28 + sizeof(BestPathHeader));
+            std::vector<unsigned char> data(
+                legs.size() * 2 * sizeof(BestPathPoint) + sizeof(BestPathHeader));
             BestPathHeader* header = reinterpret_cast<BestPathHeader*>(data.data());
             BestPathPoint* points =
                 reinterpret_cast<BestPathPoint*>(data.data() + sizeof(BestPathHeader));
@@ -164,8 +165,9 @@ namespace
         // at the loop top, so a leg that starts at point 98 writes point 99, one point past the
         // original's block, and the reply then reads it. The send size is the original's; only
         // the overrun lands in owned memory.
-        int const maxPoints = 0x63;
-        std::vector<unsigned char> data(0x7c8 + 2 * sizeof(BestPathPoint));
+        int const MAX_POINTS = 99;
+        std::vector<unsigned char> data(
+            sizeof(BestPathHeader) + (MAX_POINTS + 2) * sizeof(BestPathPoint));
         BestPathHeader* header = reinterpret_cast<BestPathHeader*>(data.data());
         BestPathPoint* points =
             reinterpret_cast<BestPathPoint*>(data.data() + sizeof(BestPathHeader));
@@ -274,7 +276,7 @@ namespace
                 BestPathPoint* lastPoint = nullptr;
                 Vector last = {0.0f, 0.0f, 0.0f};
                 for (std::list<NNPathLeg>::const_iterator leg = legs.begin();
-                     leg != legs.end() && count < maxPoints; ++leg)
+                     leg != legs.end() && count < MAX_POINTS; ++leg)
                 {
                     lastPoint = AppendLegPoints(points, &count, &last, &*leg, currentSystemID);
                 }
@@ -287,7 +289,7 @@ namespace
                 break;
             previousSystemID = currentSystemID;
             currentSystemID = nextSystemID;
-            if (count >= maxPoints)
+            if (count >= MAX_POINTS)
                 break;
         }
 
@@ -372,7 +374,7 @@ namespace
     }
 
     // Message::REQUEST_PLAYER_STATS: build the statistics block and send it with
-    // pub::Player::ReturnPlayerStats. Parms = &player id.
+    // pub::Player::ReturnPlayerStats. Type 7 contributes only to completions.
     void CGameSupport::OnPlayerStatsRequest(unsigned int const* playerID)
     {
         CContentPlayerState* state = FindContentPlayerState(*playerID);

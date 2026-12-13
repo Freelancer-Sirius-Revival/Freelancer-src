@@ -8,6 +8,7 @@
 #pragma once
 
 #include "Core/ContentPlayerState.h"
+#include "ObjListDirective.h"
 #include "Common/Costume.h"
 #include "Common/Csys.h"
 #include "Common/INIReader.h"
@@ -115,9 +116,7 @@ public:
     bool Execute() override;
 
 private:
-    float m_CenterX;
-    float m_CenterY;
-    float m_CenterZ;
+    Vector m_Center;
     float m_Radius;
     int m_Mode;      // s4: "on" removes the exclusion sphere, "off" adds it
 };
@@ -394,7 +393,7 @@ private:
     int m_MaxClamp; // (ctor 2) GetValueInt(1)
 };
 
-// Act_MovePlayer: moves the player to a position within a radius.
+// Act_MovePlayer: move the ship to the specified point only if it lies outside the radius.
 class CActMovePlayer : public CAct
 {
 public:
@@ -580,7 +579,7 @@ public:
     bool Execute() override;
 
 private:
-    unsigned int m_FormationID; // CreateID(s0): a key of the mission's LabelObjects
+    unsigned int m_LabelID; // CreateID(s0): a key of the mission's LabelObjects
     float m_Delta;              // (ctor 0) f1
 };
 
@@ -705,6 +704,13 @@ private:
     unsigned char m_Repeatable; // (ctor 0) s1 == "repeatable"
 };
 
+// Act_PilotParams and the initial NPC job settings in SubmitNpcPersonality.
+enum PilotFleeMode
+{
+    PILOT_NO_FLEE = 0,
+    PILOT_NORMAL_FLEE = 1
+};
+
 // Act_PilotParams: sets the flee mode of a mission NPC's pilot.
 class CActPilotParams : public CAct
 {
@@ -733,13 +739,6 @@ private:
     unsigned int m_Buttons;
 };
 
-// CActSetPriority::m_Priority of the script keywords.
-enum ScriptPriority
-{
-    SCRIPT_PRIORITY_ALWAYS_EXECUTE = 0,   // ALWAYS_EXECUTE
-    SCRIPT_PRIORITY_NORMAL = 1           // NORMAL
-};
-
 // Act_SetPriority: sets the script priority of every NPC with a label.
 class CActSetPriority : public CAct
 {
@@ -749,7 +748,7 @@ public:
     bool Execute() override;
 
 private:
-    unsigned int m_FormationID; // CreateID(s0)
+    unsigned int m_LabelID; // CreateID(s0)
     // (ctor SCRIPT_PRIORITY_ALWAYS_EXECUTE) s1 "NORMAL" or "ALWAYS_EXECUTE".
     int m_Priority;
 };
@@ -1057,8 +1056,7 @@ private:
     float m_Hi;                // (ctor 0) value 3, else value 2
 };
 
-// Act_SetVibeLbl: sets the attitude between every mission NPC or solar of one label and every
-// one of another.
+// Act_SetVibeLbl: set attitudes from one label towards another, skipping solar-to-solar pairs.
 class CActSetVibeLbl : public CAct
 {
 public:
@@ -1083,7 +1081,7 @@ public:
     bool Execute() override;
 
 private:
-    unsigned int m_FormationID; // CreateID(s0): a LabelObjects key
+    unsigned int m_LabelID; // CreateID(s0): a LabelObjects key
     FixedString<0x30> m_Ship;       // s1 (label)
     float m_Lo;                 // value 2
     float m_Hi;                 // value 3, else value 2
@@ -1100,7 +1098,7 @@ public:
 
 private:
     FixedString<0x30> m_Ship;       // s0 (label)
-    unsigned int m_FormationID; // CreateID(s1): a LabelObjects key
+    unsigned int m_LabelID; // CreateID(s1): a LabelObjects key
     float m_Lo;                 // value 2
     float m_Hi;                 // value 3, else value 2
 };

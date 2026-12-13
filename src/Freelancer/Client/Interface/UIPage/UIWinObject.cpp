@@ -1,4 +1,4 @@
-// CUIWinObject: creation, transform and drawing of the PAGE_*.txt mesh widget. Declared in
+// CUIWinObject: creation, transform and drawing of the PAGE_*.page mesh widget. Declared in
 // UIWinObject.h.
 //
 // Retail: freelancer.exe, class UIWinObject.
@@ -41,6 +41,7 @@ void CUIWinObject::SetPosition(Vector const* newPosition)
     m_MeshHolder.Update();
 }
 
+// Project the widget centre onto the mesh depth and keep the original corners for the layout frame.
 // Retail: 0x0059a900
 void CUIWinObject::SetTransform(Transform const* newXform)
 {
@@ -91,6 +92,7 @@ void CUIWinObject::SetTransform(Transform const* newXform)
     SetPosition(&position);
 }
 
+// Register the window only after its mesh loads.
 // Retail: 0x0059a760
 bool CUIWinObject::Create(CWin3D* newParent, void* payload)
 {
@@ -100,12 +102,12 @@ bool CUIWinObject::Create(CWin3D* newParent, void* payload)
     UIPayloadWinObject const* objPayload = static_cast<UIPayloadWinObject const*>(payload);
     m_Width = objPayload->Right;
     m_Height = objPayload->Bottom;
-    m_Depth = objPayload->ExtraFloat;
+    m_Depth = objPayload->Depth;
 
     // Retail goes through a std::string copy; the loader always stores a non-null path.
-    char const* meshPath = objPayload->ExtraName;
+    char const* meshPath = objPayload->MeshPath;
 
-    if (!m_MeshHolder.LoadFromPath(meshPath, 0, false))
+    if (!m_MeshHolder.LoadFromPath(meshPath, nullptr, false))
         return false;
 
     CWin3D::Reparent(this, newParent);

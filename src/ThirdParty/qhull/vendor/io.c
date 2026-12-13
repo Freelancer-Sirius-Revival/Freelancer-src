@@ -14,6 +14,8 @@
    This allows the user to avoid loading io.o from qhull.a
 
    copyright (c) 1993-2002 The Geometry Center        
+
+   Modified by OpenAI Codex on 2026-12-13 to clarify comments for the IVP build.
 */
 
 #include "qhull_a.h"
@@ -1649,14 +1651,11 @@ void qh_printend (FILE *fp, int format, facetT *facetlist, setT *facets, boolT p
 /*-<a                             href="qh-io.htm#TOC"
   >-------------------------------</a><a name="printend4geom">-</a>
   
-  qh_printend4geom( fp, facet, numridges, printall )
-    helper function for qh_printbegin/printend
+  qh_printend4geom( fp, facet, nump, printall )
+    write ridge indices and add the number printed to *nump
 
-  returns:
-    number of printed ridges
-  
   notes:
-    just counts printed ridges if fp=NULL
+    qh_printbegin() passes NULL for fp, so its count stays zero
     uses facet->visitid
     must agree with qh_printfacet4geom...
 
@@ -3727,7 +3726,7 @@ void qh_projectdim3 (pointT *source, pointT *destination) {
 
   returns:
     number of lines read from qh.fin
-    sets qh.FEASIBLEpoint with malloc'd coordinates
+    sets qh.feasible_point with malloc'd coordinates
 
   notes:
     checks for qh.HALFspace
@@ -4104,7 +4103,7 @@ Type 'qhull' for a short list of options.\n");
   >-------------------------------</a><a name="setfeasible">-</a>
   
   qh_setfeasible( dim )
-    set qh.FEASIBLEpoint from qh.feasible_string in "n,n,n" or "n n n" format
+    set qh.feasible_point from qh.feasible_string in "n,n,n" or "n n n" format
 
   notes:
     "n,n,n" already checked by qh_initflags()

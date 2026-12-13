@@ -74,13 +74,13 @@ IDLL::~IDLL()
 // Types and helpers local to this file.
 namespace
 {
-    typedef IDLL* (*PCreateFactoryFn)(char const* name, unsigned int controllerID,
-                                    void const* parms);
+    typedef IDLL* (*CreateFactoryFn)(char const* name, unsigned int controllerID,
+                                   void const* parms);
 
     struct FactoryEntry
     {
         char const* Name;
-        PCreateFactoryFn Create;
+        CreateFactoryFn Create;
     };
 
     // CreateInstance compares the name case-insensitively against the entries in this order;

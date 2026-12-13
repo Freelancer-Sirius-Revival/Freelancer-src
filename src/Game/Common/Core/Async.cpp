@@ -65,6 +65,7 @@ namespace Async
         free(ptr);
     }
 
+    // Runs the action here, then deletes it or signals its completion event.
     // Retail: 0x062fd580
     bool __cdecl AddWork(CAction* work)
     {

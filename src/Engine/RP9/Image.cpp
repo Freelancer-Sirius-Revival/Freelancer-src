@@ -134,6 +134,7 @@ namespace
         }
     }
 
+    // DXT pitch counts bytes per row of 4 by 4 blocks, including partial blocks.
     UINT ComputeSurfacePitch(D3DFORMAT fmt, UINT width)
     {
         if (IsDxtFormat(fmt))
@@ -408,6 +409,7 @@ namespace
     // =========================================================================
     // Software DXT1 / DXT3 / DXT5 decompressor (for DXT -> uncompressed fallback)
     // =========================================================================
+    // Only DXT1 uses the endpoint order to select a transparent fourth colour.
     void DecodeDxtColorBlock(const uint8_t* block, bool dxt1Alpha, uint32_t outColors[16])
     {
         uint16_t c0, c1;
@@ -609,6 +611,7 @@ namespace
     // =========================================================================
     // TGA decoder (uncompressed & RLE, 8/16/24/32-bit, top/bottom origin)
     // =========================================================================
+    // The returned colour map points into the input buffer. The pixel offset includes the ID and map.
     bool ParseTGAHeader(const uint8_t* data, UINT size, UINT& outW, UINT& outH,
                         D3DFORMAT& outFmt, uint8_t& outImgType, uint8_t& outBpp,
                         uint8_t& outDescriptor, UINT& outPixelOffset,
@@ -690,6 +693,8 @@ namespace
         return PackARGB(255, p[0], p[0], p[0]);
     }
 
+    // Expand packets in file order before flipping bottom-origin rows. Short RLE data leaves
+    // undecoded pixels transparent.
     bool DecodeTGAToARGB(const uint8_t* data, UINT size, UINT& outW, UINT& outH,
                          std::vector<uint32_t>& outARGB)
     {
@@ -790,6 +795,7 @@ namespace
         return D3DXIFF_BMP;
     }
 
+    // Report the first frame in the format DecodeWicToARGB produces.
     bool DecodeWicImageInfo(const void* srcData, UINT srcSize, _D3DXIMAGE_INFO* info)
     {
         WicInit wic;
@@ -947,6 +953,7 @@ namespace
         return hr;
     }
 
+    // Drop alpha and pad each bottom-up row to a multiple of four bytes.
     HRESULT SaveBmpFile(LPCSTR fileName, const uint32_t* bgra, UINT width, UINT height)
     {
         FILE* fp = std::fopen(fileName, "wb");
@@ -1073,14 +1080,15 @@ const char* Rp9HrToString(HRESULT hr)
     case D3DOK_NOAUTOGEN:                       return "D3DOK_NOAUTOGEN";
     default:
     {
-        static char unknownBuf[32];
-        _snprintf(unknownBuf, sizeof(unknownBuf), "HRESULT(0x%08lX)", (unsigned long)hr);
-        unknownBuf[sizeof(unknownBuf) - 1] = '\0';
-        return unknownBuf;
+        static char s_UnknownBuffer[32];
+        _snprintf(s_UnknownBuffer, sizeof(s_UnknownBuffer), "HRESULT(0x%08lX)", (unsigned long)hr);
+        s_UnknownBuffer[sizeof(s_UnknownBuffer) - 1] = '\0';
+        return s_UnknownBuffer;
     }
     }
 }
 
+// DXT destinations accept only a direct copy. Other conversions use ARGB before resampling.
 HRESULT Rp9LoadSurfaceFromMemory(IDirect3DSurface9* dstSurface,
                                  const PALETTEENTRY* /*DstPalette*/,
                                  const RECT* dstRect,
@@ -1240,7 +1248,7 @@ HRESULT Rp9LoadSurfaceFromSurface(IDirect3DSurface9* dstSurface,
     if (FAILED(hr))
         return hr;
 
-    // EffSrc is locked directly, so SrcLock.pBits starts at (0,0) of EffSrc.
+    // srcLock.pBits already points to the top left of effSrc.
     RECT localSrc = { 0, 0, effSrc.right - effSrc.left, effSrc.bottom - effSrc.top };
     hr = Rp9LoadSurfaceFromMemory(dstSurface, dstPalette, dstRect,
                                   srcLock.pBits, srcDesc.Format, (UINT)srcLock.Pitch,
@@ -1300,6 +1308,7 @@ HRESULT Rp9GetImageInfoFromMemory(LPCVOID srcData, UINT srcDataSize, _D3DXIMAGE_
 
 }
 
+// Read the top DDS level directly. WIC and TGA images pass through an ARGB buffer.
 HRESULT Rp9LoadSurfaceFromFileInMemory(IDirect3DSurface9* dstSurface,
                                        const PALETTEENTRY* dstPalette,
                                        const RECT* dstRect,
@@ -1462,6 +1471,8 @@ HRESULT Rp9CreateTextureFromFileInMemory(IDirect3DDevice9* device,
     return D3D_OK;
 }
 
+// Each present DDS face stores its mip chain together. Advance past levels the device omitted
+// so the next face starts at the right byte.
 HRESULT Rp9CreateCubeTextureFromFileInMemory(IDirect3DDevice9* device,
                                              LPCVOID srcData,
                                              UINT srcDataSize,
@@ -1546,6 +1557,7 @@ HRESULT Rp9CreateCubeTextureFromFileInMemory(IDirect3DDevice9* device,
     return D3D_OK;
 }
 
+// Clip to the source bounds and release the surface lock before writing the file.
 HRESULT Rp9SaveSurfaceToFileA(LPCSTR destFile,
                               D3DXIMAGE_FILEFORMAT destFormat,
                               IDirect3DSurface9* srcSurface,

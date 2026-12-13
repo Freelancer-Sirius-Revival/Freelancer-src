@@ -48,6 +48,7 @@ CNNExit::~CNNExit()
     HUDPopInputFocus(this);
 }
 
+// Close the bar service and pause menu before taking input focus.
 // Retail: 0x00471810
 bool CNNExit::Create(CWin3D* newParent, void* data)
 {
@@ -142,6 +143,7 @@ void CNNExit::Update()
     DestroyWindow(g_ClientGlobals.Window);
 }
 
+// Force the cursor on so the user can answer the quit prompt.
 // Retail: 0x00471b60
 void CNNExit::Draw()
 {
@@ -186,6 +188,7 @@ intptr_t CNNExit::SetProperty(int msg, uintptr_t a, uintptr_t b)
     return 0;
 }
 
+// Confirming closes the dialog before destroying the game window.
 // Retail: 0x00471b90
 bool CNNExit::OnEvent(unsigned msgID)
 {
@@ -214,6 +217,7 @@ void NNExitPostShipLostMessage()
     StoryStarOnMissionMessage(&text, MISSION_MSG_SHIP_LOST);
 }
 
+// An immediate quit still creates the dialog. Its next update confirms the quit.
 // Retail: 0x00471f30
 void NNExitOpen(bool immediate)
 {

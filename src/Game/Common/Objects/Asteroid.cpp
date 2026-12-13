@@ -60,10 +60,10 @@ void CAsteroid::Init(CreateParms const& parms)
     m_OwnerField = parms.OwnerField;
 }
 
+// Build an immovable body. Neither starting velocity is applied.
 // Retail: 0x062a2930
 void CAsteroid::InitPhysics(Vector const& velocity, Vector const& angularVelocity)
 {
-    // velocity and angularVelocity are never applied, as in the original.
     PhySys::CreateParms phy;
     phy.Mass = 1000.0f;
     phy.LinearDamping = 1000000.0f;
@@ -156,10 +156,10 @@ void CDynamicAsteroid::Init(CreateParms const& parms)
     InitPhysics(parms.Velocity, parms.AngularVelocity, parms.SystemID);
 }
 
+// Build a movable body without applying either starting velocity.
 // Retail: 0x062a2a90
 void CDynamicAsteroid::InitPhysics(Vector const& velocity, Vector const& angularVelocity, unsigned systemID)
 {
-    // As in CAsteroid::InitPhysics, the velocities are never applied.
     PhySys::CreateParms phy;
     phy.LinearDamping = 0.00001f;
     phy.AngularDamping = {0.0f, 0.0f, 0.0f};

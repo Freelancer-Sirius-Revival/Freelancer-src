@@ -410,7 +410,7 @@ void __stdcall MultiplyThreeLimbPairs(unsigned int* left, unsigned int* right, u
 // Helpers local to this file.
 namespace
 {
-    // Square four limbs into eight.
+    // Subtract the squared difference of the two halves from the middle of the product.
     void SquareFourLimbs(unsigned int* value, unsigned int* product)
     {
         unsigned int lo;

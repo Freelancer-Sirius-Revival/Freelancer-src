@@ -25,7 +25,7 @@ struct ObjectDamagedMessage;       // GameObjectEvents.h
 void __cdecl HandleDamageReputation(ObjectDamagedMessage const* event);
 
 // In the original a member of the SpaceSupport controller that does not use the controller.
-// FSpaceSupport is private to SpaceSupport.cpp, so here it is a free function.
+// CSpaceSupport is private to SpaceSupport.cpp, so here it is a free function.
 void __cdecl OnDamageReputation(ObjectDamagedMessage const* event);
 
 // In the original a member of the SpaceSupport controller that does not use the controller.

@@ -96,8 +96,8 @@ namespace
     CI3DMathEngine* AcquireNebulaMath()
     {
         // The math engine, acquired on first use.
-        static CI3DMathEngine* gNebulaMath = nullptr;
-        return MathEngineCached(gNebulaMath);
+        static CI3DMathEngine* s_NebulaMath = nullptr;
+        return MathEngineCached(s_NebulaMath);
     }
 
     // The two-step find every reader inlines: lower_bound, then end unless !(Key < node key).
@@ -615,8 +615,8 @@ void CNebulaEffect::ParseExclusionZonesSection(INIReader& reader, unsigned syste
     }
 }
 
-// Caller: StarSysLoadINI's [Nebula] block. No test of `this` or of
-// either string.
+// Replace any loaded nebula. Resolve texture shapes as their sections appear, then
+// build the exterior and set up the dynamic lightning.
 // Retail: 0x00504e60
 void CNebulaEffect::Load(char const* filePath, char const* zoneName)
 {
@@ -1141,7 +1141,7 @@ float CNebulaEffect::GetFogEnd()
     return m_FogEnd;
 }
 
-// The argument is never read. No test of `this`.
+// Allow 500 units beyond the fog end and any active exclusion diameter, subject to the floor.
 // Retail: 0x00509710
 float CNebulaEffect::FogFarClamp(float unused)
 {
@@ -1216,6 +1216,7 @@ NebulaCloudsListStorage::NebulaCloudsListStorage()
     Count = 0;
 }
 
+// Free the list nodes and sentinel. The layer owner destroys the clouds separately.
 NebulaCloudsListStorage::~NebulaCloudsListStorage()
 {
     NebulaCloudsListNode* node = Sentinel->Next;
@@ -1306,6 +1307,7 @@ void NebulaDestroy(CNebulaEffect* nebula)
     delete nebula;
 }
 
+// Regenerate each cloud layer before replacing the exterior billboards.
 // Retail: 0x00509ac0
 void CNebulaEffect::Detail(float detail)
 {
@@ -1317,6 +1319,7 @@ void CNebulaEffect::Detail(float detail)
     Rebuild();
 }
 
+// Force a camera cut so nebula and planetary ring clouds respawn at the new detail.
 // Retail: 0x00509b80
 void NebulaApplyGlobalDetail(float detail)
 {
@@ -1333,10 +1336,10 @@ void NebulaApplyGlobalDetail(float detail)
     TexturePanelsApplyDetailAll(detail);
 }
 
+// Realign only those billboard axes that have tilted too far out of the view plane.
 // Retail: 0x00507340
 void CNebulaEffect::OrientExteriorBits(float tx, float ty, float tz)
 {
-    // Re-aims each exterior bit's axis square to the direction from the bit to the target. No test of `this`, the zone or the buffer; no zero-length test.
     Vector const zonePos = m_Zone->GetPos();
     float const relX = tx - zonePos.x;
     float const relY = ty - zonePos.y;
@@ -1351,11 +1354,11 @@ void CNebulaEffect::OrientExteriorBits(float tx, float ty, float tz)
         double const a = (double)relX - bit->Offset.x;
         double const bv = (double)relY - bit->Offset.y;
         double const c = (double)relZ - bit->Offset.z;
-        float const CF = (float)c;
-        float const inv = static_cast<float>(1.0f / sqrt((c * CF + bv * bv) + a * a));
+        float const offsetZ = (float)c;
+        float const inv = static_cast<float>(1.0f / sqrt((c * offsetZ + bv * bv) + a * a));
         float const dx = static_cast<float>(a * inv);
         double const dy = bv * inv;
-        double const dzExt = (double)CF * inv;
+        double const dzExt = (double)offsetZ * inv;
         float const dzF = (float)dzExt;
 
         // Only strictly above 0.25 re-aims.
@@ -1406,11 +1409,10 @@ void CNebulaEffect::BitShrink(NebulaExteriorBit* bit, double len)
     bit->Offset.z = (float)(shrink * bit->Offset.z);
 }
 
+// Scatter exterior billboards in latitude rings with one extra billboard at each pole.
 // Retail: 0x00506600
 void CNebulaEffect::Rebuild()
 {
-    // The exterior bits (m_ExteriorBits, m_ExteriorBitCount) are rebuilt on the zone's
-    // surface. No test of `this`.
     operator delete(m_ExteriorBits);
     m_ExteriorBits = nullptr;
     m_ExteriorBitCount = 0;
@@ -1492,7 +1494,7 @@ void CNebulaEffect::Rebuild()
     int const bitCount = bitTotal + 2;
     m_ExteriorBitCount = bitCount;
     NebulaExteriorBit* const bits =
-        static_cast<NebulaExteriorBit*>(operator new((unsigned)bitCount << 5));
+        static_cast<NebulaExteriorBit*>(operator new((unsigned)bitCount * sizeof(NebulaExteriorBit)));
     m_ExteriorBits = bits;
 
     // Per bit: a random radius, the axis sin/cos of a random angle and 0, a weighted random
@@ -1616,6 +1618,7 @@ void CNebulaEffect::Rebuild()
     BitShrink(bit, bottomLen);
 }
 
+// Use the previous fade for orientation and sorting, then update fog and clouds at the new depth.
 // Retail: 0x00506f20
 void CNebulaEffect::Update(CSpaceCamera* camera, float dt)
 {
@@ -1767,7 +1770,7 @@ void CNebulaEffect::Update(CSpaceCamera* camera, float dt)
             GameLightVirtualDisable(light);
     }
 
-    // Within 300 of the surface (>= and unordered skip).
+    // Update clouds anywhere inside the zone and less than 300 units outside it.
     if (depth < 300.0)
     {
         NebulaCloudsListNode* const cloudSent = this->m_Clouds.Sentinel;
@@ -1830,12 +1833,10 @@ namespace
     }
 } // namespace
 
+// Fade the two crossing fog sheets according to the viewing direction.
 // Retail: 0x005074e0
 void CNebulaEffect::DrawFillSheets(float camX, float camY, float camZ)
 {
-    // Two crossing fog sheets through the zone, textured with the fill shape (m_FillShape).
-    // Only m_FillShape is tested; the arguments are the camera position.
-
     TexShape* const shape = m_FillShape;
     if (shape == nullptr)
         return;
@@ -2005,6 +2006,7 @@ void CNebulaEffect::DrawFillSheets(float camX, float camY, float camZ)
     Win3DEnable(WIN3D_CULL_FACE);
 }
 
+// Draw the exterior billboards back to front using the first shape's texture for the whole zone.
 // Retail: 0x00507ed0
 void CNebulaEffect::DrawExteriorBits(CSpaceCamera* camera)
 {
@@ -2098,10 +2100,7 @@ void CNebulaEffect::DrawExteriorBits(CSpaceCamera* camera)
     {
         int format = PixelFormatFromD3D(0);
         DALib::g_TextureLib->GetGroupPixelFormat(boundShape->Texture, nullptr, &format);
-        unsigned char hasAlpha = 1;
-        if (format < 10 || format > 14)
-            hasAlpha = (unsigned char)(PixelFormatGetDesc(format)->HasAlpha & 0xff);
-        boundShape->AlphaCache = hasAlpha;
+        boundShape->AlphaCache = TextureFormatHasAlpha(format);
     }
     // Also picks the colour call per bit below.
     bool const hasAlpha = boundShape->AlphaCache != 0;
@@ -2248,6 +2247,7 @@ void CNebulaEffect::DrawExteriorBits(CSpaceCamera* camera)
     }
 }
 
+// Free the cloud layers before their shared shapes. The list sentinel survives a reload.
 // Retail: 0x00506cc0
 void CNebulaEffect::Shutdown()
 {
@@ -2353,14 +2353,14 @@ void CNebulaEffect::DrawCloudsPanels(CSpaceCamera* camera)
     DALib::g_MaterialBatcher->SetBinOrder(1, -1);
     PipelineSetRenderState(DALib::g_Pipeline, D3DRS_LIGHTING, 0);
     CEngineLight::ClearRegisteredList();
-    unsigned long saved8b = 0;
-    PipelineGetRenderState(DALib::g_Pipeline, D3DRS_AMBIENT, &saved8b);
+    unsigned long savedAmbient = 0;
+    PipelineGetRenderState(DALib::g_Pipeline, D3DRS_AMBIENT, &savedAmbient);
     PipelineSetRenderState(DALib::g_Pipeline, D3DRS_AMBIENT, (unsigned long)(-1));
     Win3DSetDepthWrite(0);
 
     FogApplyColorAndRange(&m_FogColor.r, m_FogStart, m_FogEnd);
     s_NebulaCloudsPassWord = 0;
-    PipelineSetRenderState(DALib::g_Pipeline, D3DRS_CULLMODE, 1);
+    PipelineSetRenderState(DALib::g_Pipeline, D3DRS_CULLMODE, D3DCULL_NONE);
 
     NebulaCloudsListNode* const sentinel = m_Clouds.Sentinel;
     for (NebulaCloudsListNode* n = sentinel->Next; n != sentinel; n = n->Next)
@@ -2368,11 +2368,11 @@ void CNebulaEffect::DrawCloudsPanels(CSpaceCamera* camera)
 
     // Depth writes resume and fog is disabled.
     DALib::g_MaterialBatcher->SetBinOrder(1, 1);
-    PipelineSetRenderState(DALib::g_Pipeline, D3DRS_CULLMODE, 2);
+    PipelineSetRenderState(DALib::g_Pipeline, D3DRS_CULLMODE, D3DCULL_CW);
     PipelineSetRenderState(DALib::g_Pipeline, D3DRS_LIGHTING, 1);
-    PipelineSetRenderState(DALib::g_Pipeline, D3DRS_AMBIENT, saved8b);
+    PipelineSetRenderState(DALib::g_Pipeline, D3DRS_AMBIENT, savedAmbient);
     Win3DSetDepthWrite(1);
-    Win3DDisable(0xb60);
+    Win3DDisable(WIN3D_FOG);
 
     // Never runs (see s_NebulaCloudsLockBackBuffer).
     if (s_NebulaCloudsLockBackBuffer == 0)

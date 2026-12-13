@@ -37,12 +37,12 @@ namespace AlchemyImpl
         unsigned long DACOM_API Release() override;
 
         // When m_TransformExtra is set, only that node's SetNodeTransform runs and its result
-        // is returned. Otherwise every root node that is not dead gets SetNodeTransform(a, b),
+        // is returned. Otherwise every root node that is not dead gets SetNodeTransform(slot, xform),
         // each failure FDUMPs "Failed to set node transform. Continuing.", and the result is
-        // GR_OK. This never writes m_TransformExtra. a is the node transform slot index
-        // (0 composed, 1 raw), b the 12-float source; ScriptPsys Tick passes (1, Xform).
+        // GR_OK. This never writes m_TransformExtra. slot is the node transform slot index
+        // (0 composed, 1 raw), xform the source; ScriptPsys Tick passes (1, Xform).
         Genresult DACOM_API SetTransform(unsigned long slot, const Transform* xform) override;
-        // m_TransformExtra's node GetNodeTransform(a, b) when set, else the first list
+        // m_TransformExtra's node GetNodeTransform(slot, out) when set, else the first list
         // node's; no count or null test.
         Genresult DACOM_API GetTransform(unsigned long slot, Transform** out) override;
         Genresult DACOM_API SetAge(float age) override;
@@ -144,9 +144,9 @@ namespace AlchemyImpl
         FXEffectNodeRec* AttachAlchemyTree(const FXEffectCreateDesc* desc,
                                            IFxEffectArchetype* archetype);
 
-        // rec8.a / rec8.b are node ids. a as IFxEmitter -> b as IFxAppearance, then the
-        // emitter's AssociateAppearance(appearance), releasing both temporary interfaces.
-        // Else a as IFxAppearance -> b as IFxField, then the appearance's
+        // For an emitter SourceID, pass the appearance at TargetID to AssociateAppearance
+        // and release both temporary interfaces.
+        // When the source is an appearance, TargetID names a field for
         // AssociateField(field), releasing both. Else FDUMP "Unknown associate
         // combination". The pairs are not kept: the destructor releases only m_Archetype
         // and the node list.

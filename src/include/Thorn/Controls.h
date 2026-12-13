@@ -100,8 +100,7 @@ struct ICompoundControl : IDAComponent
     // indices and the two hardpoint names).
     virtual Genresult DACOM_API ConnectHardpoints(void* desc) = 0;
     virtual Genresult DACOM_API DisconnectHardpoints(void* desc) = 0;
-    // ThornScene sends (int targetType, const char* name, Transform* outXform). The out is
-    // a Common Transform: the 3x3 orientation, then the position.
+    // THORN_TARGET_* selects the root, a named hardpoint or a named part.
     virtual Genresult DACOM_API GetHardpointXform(int targetType, char const* name,
                                                   Transform* outXform) = 0;
     // thorn.dll passes the address its floor height is written to.
@@ -161,15 +160,9 @@ struct ILightControl : IDAComponent
 
 // "1.11_ID3DLightControl" -- the Direct3D-facing half of a light entity.
 //
-// ThornScene sends (on-flag, &type, direction) to SetOn, SetLight and SetDirection.
-//
-// What each method does, from the one implementation, CThornLight: SetOn writes the registry
-// enable byte, SetLight hands its argument to the engine light's D3DLIGHT8 setter,
-// SetDirection stores a direction, GetOn reads the enable byte into an int, GetLight copies
-// the D3DLIGHT8 out of the engine light, GetDirection reads the direction back. ThornScene
-// passes the light props' On, embedded D3DLIGHT8 and Direction to exactly these. The
-// D3DLIGHT8 travels as void*: freelancer keeps its own FD3dLight8 layout (EngineLight.h) and
-// Thorn only forwards the blob.
+// CThornLight keeps the enable flag in the light registry and the direction on the
+// component. SetDirection also updates the light orientation. SetLight and GetLight
+// exchange D3DLight8 (Render/D3DLight8.h) with the engine light through void pointers.
 struct ID3DLightControl : IDAComponent
 {
     virtual Genresult DACOM_API SetOn(int on) = 0;

@@ -29,7 +29,7 @@
 //     temporaries that die with the call.
 //
 // Retail's per-type packet classes do the allocation and the teardown in their own
-// constructor/destructor, and so does this decomp (PacketRegistry.cpp); what is left
+// constructor/destructor, and so does this decomp (PacketClasses.h); what is left
 // here are the list and handle primitives those bodies and the codecs share.
 
 // ===========================================================================
@@ -148,6 +148,7 @@ namespace
     }
 } // namespace
 
+// Takes ownership of the record only when it can link the new node.
 // Retail: 0x06d91580
 bool RPCEquipWireHandle::PushBack(RPCEquipWireRecord* record) {
     if (m_List == nullptr && BuildList() == nullptr) {
@@ -275,7 +276,7 @@ bool CRPCEquipListPacket::AssignEquipHandle(const RPCEquipWireHandle* source) {
 }
 
 // ===========================================================================
-// The inverse.
+// Appends a deep copy to dest. A missing handle leaves dest unchanged.
 // ===========================================================================
 // Retail: 0x06d95d20
 bool CRPCEquipListPacket::ExtractEquipHandle(RPCEquipWireHandle* dest) const {
@@ -286,18 +287,17 @@ bool CRPCEquipListPacket::ExtractEquipHandle(RPCEquipWireHandle* dest) const {
 }
 
 // ===========================================================================
-// std::vector<EquipDesc> -> handle. With all clear only the UNequipped items
-// travel (the cargo half).
+// Remote cargo updates omit equipped items. SETCARGO and SETEQUIPMENT keep the whole vector.
 // ===========================================================================
 // Retail: 0x06d8c750
 void RPCEquipHandleFromVector(RPCEquipWireHandle* handle,
                               const EquipDescVector* source,
-                              bool all) {
+                              bool includeEquipped) {
     const EquipDesc* item = source->begin();
     const EquipDesc* end = source->End;
 
     for (; item != end; ++item) {
-        if (!all && item->Equipped) {
+        if (!includeEquipped && item->Equipped) {
             continue;
         }
         // A record that cannot be allocated (memory exhausted) is left out.
@@ -346,6 +346,7 @@ void RPCEquipDescVectorRelease(EquipDescVector* vector) {
     vector->Cap = nullptr;
 }
 
+// Builds an equipment vector in one allocation. RPCEquipDescVectorRelease frees it.
 // Retail: 0x06d84d60
 __declspec(dllexport) void RPCEquipVectorFromHandle(EquipDescVector* dest,
                               const RPCEquipWireHandle* source) {
@@ -389,9 +390,9 @@ __declspec(dllexport) void RPCEquipVectorFromHandle(EquipDescVector* dest,
         // Interning is not cosmetic: SetHardpoint just stores the pointer, and the RECORD's
         // copy is freed with the packet.
         if (record->HardpointSize != 0) {
-            CacheString hp;
-            hp.Value = StringAlloc(record->Hardpoint, false);
-            slot->SetHardpoint(hp);
+            CacheString hardpoint;
+            hardpoint.Value = StringAlloc(record->Hardpoint, false);
+            slot->SetHardpoint(hardpoint);
         } else {
             slot->MakeInternal();
         }
@@ -494,7 +495,7 @@ __declspec(dllexport) const RPCCollisionGroupList* RPCPacketCollisionGroups(cons
 }
 
 // Stand-in for the create-object record constructors' std::list ctor, which builds the dummy
-// node (the packet classes build theirs in their constructors in PacketRegistry.cpp). False
+// node (the packet classes build theirs in their constructors in PacketClasses.h). False
 // when the dummy cannot be allocated (memory exhausted); Head then stays null.
 bool RPCCollisionGroupList::Init() {
     if (Head != nullptr) {
@@ -611,6 +612,7 @@ bool RPCRelationListPushBack(RPCRelationList* list, const RPCRelation& value) {
     return true;
 }
 
+// Takes ownership of the relation only on success.
 // Retail: 0x06d8cad0
 bool RPCRelationList::Link(RPCRelation* block) {
     // The dummy is read untested: every list this reaches was built by its packet's
@@ -639,6 +641,7 @@ bool RPCRelationList::Link(RPCRelation* block) {
 // The mission-objective record list (ch2 0x35)
 // ===========================================================================
 
+// Updates the list size. The sender maintains the separate objective count in the payload.
 // Retail: 0x06d8fc10
 bool RPCMissionObjectiveList::PushBack(RPCMissionObjectiveRecord* record) {
     // A null record is silently dropped and neither counter moves (retail's own test).
@@ -668,6 +671,7 @@ bool RPCMissionObjectiveList::PushBack(RPCMissionObjectiveRecord* record) {
     return true;
 }
 
+// Walks from the first objective on every lookup and returns null past the last one.
 // Retail: 0x06d8fc60
 __declspec(dllexport) const RPCMissionObjectiveRecord* RPCMissionObjectiveListAt(
     const RPCMissionObjectiveList* list, unsigned int index) {
@@ -859,6 +863,7 @@ RPCCreateObjectHead::~RPCCreateObjectHead() {
     }
 }
 
+// Copies the shared ship and solar fields, including a packet-owned copy of the accessories.
 // Retail: 0x06d8c830
 void RPCCreateObjectHeaderWrite(RPCCreateObjectWire* wire,
                                 const CEqObjCreateInfo& source) {
@@ -908,6 +913,7 @@ void RPCCreateObjectHeaderWrite(RPCCreateObjectWire* wire,
     wire->Damage = source.Damage;
 }
 
+// Appends equipment to the cleared receiver record and replaces its collision and damage lists.
 // Retail: 0x06d84ed0
 __declspec(dllexport) void RPCCreateObjectHeaderRead(CEqObjCreateInfo& dest,
                                const RPCCreateObjectWire* wire) {
@@ -1001,6 +1007,7 @@ namespace
         }
     }
 
+    // Clears all accessory slots even when the packet omits this costume.
     void RPCIDBlockFromWire(Costume& dest, const RPCCostumeWire* block) {
         // The record constructor's block init: the four part ids and the count. Retail leaves
         // the eight accessory ids as heap garbage; here they start at zero.
@@ -1009,7 +1016,7 @@ namespace
         dest.PartIDs[COSTUME_LEFT_HAND] = 0;
         dest.PartIDs[COSTUME_RIGHT_HAND] = 0;
         dest.AccessoryCount = 0;
-        for (unsigned int i = 0; i < 8; ++i) {
+        for (unsigned int i = 0; i < COSTUME_ACCESSORY_CAPACITY; ++i) {
             dest.AccessoryIDs[i] = 0;
         }
         if (block == nullptr) {
@@ -1054,6 +1061,7 @@ namespace
     }
 } // namespace
 
+// The character list carries the mission flag and a hardpoint string even for internal items.
 bool RPCCharacterInfoRecordToWire(RPCCharacterInfoWireRecord* wire,
                                   const CharacterSet::CharacterInfo* source) {
     // Retail's record constructor puts every owning field in a releasable state
@@ -1143,6 +1151,7 @@ bool RPCCharacterInfoRecordToWire(RPCCharacterInfoWireRecord* wire,
     return true;
 }
 
+// Interns the hardpoint names so the character can outlive the packet.
 void RPCCharacterInfoRecordFromWire(CharacterSet::CharacterInfo* dest,
                                     const RPCCharacterInfoWireRecord* wire) {
     dest->ID = wire->CharID;
@@ -1422,6 +1431,7 @@ void RPCCharacterInfoWireList::Copy(const RPCCharacterInfoWireList* source) {
 // The flattened FmtStr (ch1 0x1b, ch2 0x29, 0x34, 0x35, 0x45)
 // ===========================================================================
 
+// Counts the four-byte string ID and two-byte node count before the variable-length nodes.
 unsigned int RPCFlattenedFmtStrSize(const FmtStr& source) {
     unsigned int total = 6;
     for (const FmtStr::Val* node = source.GetHead(); node != nullptr; node = node->Next) {

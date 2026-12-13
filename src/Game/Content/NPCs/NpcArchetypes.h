@@ -128,8 +128,9 @@ enum NpcNamePattern
 // appended values (FmtStr::Val::Value of the Nth node) out of them.
 struct FmtStr;
 
-// True for the second mad-lib ids that carry these values.
-bool __cdecl GetSecondNameValues(FmtStr const* first, FmtStr const* second, int* outA, int* outB);
+// Pilot names, large ship name, formation designation and formation number, respectively.
+bool __cdecl GetSecondNameValues(FmtStr const* first, FmtStr const* second,
+                                 int* outFirst, int* outLast);
 
 bool __cdecl GetSecondNameThirdValue(FmtStr const* first, FmtStr const* second, int* out);
 

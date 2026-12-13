@@ -65,6 +65,7 @@ void CEditAccountDlg::OnSelCancelCharacterList()
 	m_DeleteCharacterButton.EnableWindow(FALSE);
 }
 
+// Deletion takes effect immediately, even if the operator later cancels the dialog.
 // Retail: 0x004094e0
 void CEditAccountDlg::OnDeleteCharacter()
 {

@@ -191,6 +191,7 @@ class COMMON_API NewsBroadcastProperties
 {
 public:
     NewsBroadcastProperties();
+    // Copies share LogoTexture even though each copy frees it in Destroy.
     NewsBroadcastProperties(NewsBroadcastProperties const& other);
     ~NewsBroadcastProperties();
     NewsBroadcastProperties& operator=(NewsBroadcastProperties const& other);
@@ -359,6 +360,7 @@ struct COMMON_API CCostumeHint : public CBaseHint  // retail: CostumeHint
     virtual ~CCostumeHint();
     CCostumeHint& operator=(CCostumeHint const& other);
 
+    // The caller releases the returned buffer with CleanUp.
     unsigned Serialize(unsigned char** outBuf) override;
     void UnSerialize(unsigned char* buf, unsigned size) override;
     void CleanUp(unsigned char* buf) override;

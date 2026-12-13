@@ -29,39 +29,45 @@ static const char RP9_COMPONENT_NAME[] = "DirectX9";
 
 
 // Its IID string is "1.11_IRenderPipeline8B" (IID_IRenderPipeline8B); "8B" is the IID's
-// version suffix, not part of the type name. DALib exports the pipeline as DALib::Pipeline.
+// version suffix, not part of the type name. DALib exports the pipeline as DALib::g_Pipeline.
 struct IRenderPipeline : IDAComponent
 {
     virtual Genresult DACOM_API Startup(const char* sectionName) = 0;
     virtual Genresult DACOM_API ShutdownPipeline() = 0;
     virtual Genresult DACOM_API SetPipelineState(int id, int value) = 0;
     virtual Genresult DACOM_API GetPipelineState(int id, int* out) = 0;
+    // The returned adapter record borrows the mode array until ShutdownPipeline.
     virtual Genresult DACOM_API GetDeviceInfo(void* adapterOut) = 0;
     virtual Genresult DACOM_API QueryDeviceAbility(unsigned int index, unsigned long* out) = 0;
     virtual Genresult DACOM_API GetDisplayModeCount(unsigned int* out) = 0;
     virtual Genresult DACOM_API GetDisplayModeEnum(unsigned int index, void* out) = 0;
+    // Pick the first allowed match for dimensions and colour depth, ignoring refresh rate.
     virtual Genresult DACOM_API SelectMode(const RenderMode* mode, unsigned int* outIndex) = 0;
     virtual Genresult DACOM_API CreateBuffers(HWND hwnd, const RenderMode* mode, RenderMode* outMode) = 0;
+    // Return the adapter index on success as well as writing it to outAdapter.
     virtual Genresult DACOM_API GetModeBlob(unsigned long* outAdapter, RenderMode* outMode) = 0;
     virtual Genresult DACOM_API DestroyGPUResources() = 0;
     virtual Genresult DACOM_API ClearBuffers(unsigned long flags, const void* rects) = 0;
     virtual Genresult DACOM_API SwapBuffers() = 0;
     virtual Genresult DACOM_API LockBuffer(void* out) = 0;
     virtual Genresult DACOM_API UnlockBuffer() = 0;
-    // The second argument is never read; every caller still passes it.
+    // RP9 leaves the output untouched and reports unsupported when the buffers are ready.
     virtual Genresult DACOM_API GetBufferInterface(void* out, void* unused) = 0;
+    // RP9 leaves the output untouched and reports unsupported while the device exists.
     virtual Genresult DACOM_API GetDeviceStats(void* out) = 0;
     virtual Genresult DACOM_API SetViewportRect(int x, int y, int w, int h) = 0;
     virtual Genresult DACOM_API GetViewportRect(int* outX, int* outY, int* outW, int* outH) = 0;
     virtual Genresult DACOM_API SetDepthRange(float minZ, float maxZ) = 0;
     virtual Genresult DACOM_API GetDepthRange(float* outMinZ, float* outMaxZ) = 0;
     virtual Genresult DACOM_API SetWindow(HWND hwnd, int x, int y, int w, int h) = 0;
+    // The first two coordinates are the left and right edges, followed by width and height.
     virtual Genresult DACOM_API GetWindow(HWND* outHwnd, int* outLeft, int* outRight, int* outW,
                                           int* outH) = 0;
     virtual Genresult DACOM_API SetWorld(const Transform* m12) = 0;
     virtual Genresult DACOM_API GetWorld(Transform* out12) = 0;
     virtual Genresult DACOM_API SetView(const Transform* m12) = 0;
     virtual Genresult DACOM_API GetView(Transform* out12) = 0;
+    // Set the combined transform as world. The view-space lighting setting determines which matrix flips Z.
     virtual Genresult DACOM_API SetModelview(const Transform* m12) = 0;
     virtual Genresult DACOM_API GetModelview(Transform* out12) = 0;
     virtual Genresult DACOM_API SetProjection(const float* m16) = 0;
@@ -70,6 +76,7 @@ struct IRenderPipeline : IDAComponent
                                           float atZ, float upX, float upY, float upZ) = 0;
     virtual Genresult DACOM_API SetOrtho(float left, float right, float bottom, float top,
                                          float nearPlane, float farPlane) = 0;
+    // The tangent uses the full supplied angle in degrees.
     virtual Genresult DACOM_API SetPerspective(float fovDeg, float aspect, float nearPlane,
                                              float farPlane) = 0;
     virtual Genresult DACOM_API SetLight(void* handle, const D3DLIGHT8* light) = 0;
@@ -84,6 +91,7 @@ struct IRenderPipeline : IDAComponent
                                               void** outHandle) = 0;
     virtual Genresult DACOM_API DestroyTexture(void* handle) = 0;
     virtual Genresult DACOM_API IsTexture(void* handle) = 0;
+    // For cubes, level selects a mip for dimensions and a face at mip zero for the lock.
     virtual Genresult DACOM_API LockTexture(void* handle, int level, unsigned long* out) = 0;
     virtual Genresult DACOM_API UnlockTexture(void* handle, int level) = 0;
     virtual Genresult DACOM_API GetTextureFormat(void* handle, int* outFormat) = 0;
@@ -93,6 +101,7 @@ struct IRenderPipeline : IDAComponent
     // The two arguments after the handle are never read.
     virtual Genresult DACOM_API GetTextureInterface(void* handle, void* unusedA,
                                                     void* unusedB) = 0;
+    // Pitch counts source bytes per row. Even a level skipped by the LOD setting unbinds the texture.
     virtual Genresult DACOM_API SetTextureLevelData(void* handle, int level, int srcW, int srcH,
                                                     unsigned int pitch, unsigned int* srcFormat,
                                                     const void* pixels, void* unused,
@@ -117,6 +126,7 @@ struct IRenderPipeline : IDAComponent
     virtual Genresult DACOM_API GetTextureStageTransform(int stage, float* outMatrix16) = 0;
     virtual Genresult DACOM_API SetTextureStageTexture(int stage, void* handle) = 0;
     virtual Genresult DACOM_API GetTextureStageTexture(int stage, void** outHandle) = 0;
+    // Test the current stage settings with a trial vertex format.
     virtual Genresult DACOM_API VerifyState() = 0;
     virtual Genresult DACOM_API DrawPrimitive(unsigned long prim, unsigned int fvf, const void* verts,
                                               unsigned int count, void* unused) = 0;
@@ -200,6 +210,7 @@ struct IVertexBufferManager : IDAComponent
     // Four arguments, none read; returns 0.
     virtual Genresult DACOM_API VBMgrInit(void* a, void* b, void* c, void* d) = 0;
     virtual Genresult DACOM_API VBMgrReleaseAll() = 0;
+    // Lock a range of the shared buffer for this FVF. Listing.BaseVertex locates the range.
     virtual Genresult DACOM_API LockVertexMemory(unsigned int fvf, unsigned int count, VertexMemoryLock* out) = 0;
     virtual Genresult DACOM_API UnlockVertexMemory(VertexMemoryLock* out) = 0;
     // Returns 0xFFFFFFF9 (unsupported).
@@ -211,6 +222,7 @@ struct IVertexBufferManager : IDAComponent
 
 struct IRPDraw : IDAComponent
 {
+    // Count measures indices. SelectIB supplies the base vertex.
     virtual Genresult DACOM_API DrawIndexedPrimitive(unsigned long prim, unsigned int minIndex,
                                                      unsigned int numVertices,
                                                      unsigned int startIndex,
@@ -234,6 +246,7 @@ struct IRPIndexBuffer : IDAComponent
     // and writes 0 back through it.
     virtual Genresult DACOM_API DestroyIB(void** handle) = 0;
     virtual Genresult DACOM_API ResizeIB(void* handle, unsigned int count) = 0;
+    // The returned offset counts indices in the buffer.
     virtual Genresult DACOM_API CopyIndices(void* handle, unsigned int* outOffset, const unsigned short* srcData, unsigned int count) = 0;
     // A handle of -1 selects the pipeline's own scratch index buffer, created in
     // CreateBuffers.
@@ -256,6 +269,7 @@ struct IRPVertexBuffer : IDAComponent
     // As DestroyIB: a pointer to the caller's handle, zeroed.
     virtual Genresult DACOM_API DestroyVB(void** handle) = 0;
     virtual Genresult DACOM_API ResizeVB(void* handle, unsigned int fvf, unsigned int count) = 0;
+    // Reuse an existing lock or take a temporary lock for the copy.
     virtual Genresult DACOM_API CopyVertices(void* handle, unsigned int* outOffset, const RpVertexSrcDesc* srcData, unsigned int startVertex, unsigned int count) = 0;
     virtual Genresult DACOM_API LockVB(void* handle, unsigned int* offset, void** out,
                                        unsigned int count) = 0;

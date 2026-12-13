@@ -55,7 +55,7 @@
 // Helpers local to this file.
 namespace
 {
-    // The previous state's Destroy, as every case of EnterClientState sends it.
+    // Leave the current environment before entering its replacement.
     void DestroyPreviousState(IEnvironment* previousState)
     {
         if (previousState != nullptr)
@@ -181,6 +181,7 @@ CharacterID g_LoadGameCharacterID;
 // state's own answer and clears it.
 ClientState g_PendingClientStateID = CLIENT_STATE_STAY;
 
+// Queue the character for the next state transition. Send any skip-autosave request now.
 // Retail: 0x005b2c70
 void QueueLoadGameCharacter(CharacterID const* charID, bool skipAutosave)
 {
@@ -205,6 +206,7 @@ int ConsumePendingClientState(int stateID)
     return stateID;
 }
 
+// Docking and launching announce the next environment while the current one stays active.
 // Retail: 0x005b2a30
 IEnvironment* EnterClientState(int stateID, IEnvironment* previousState)
 {
@@ -260,6 +262,7 @@ bool IsClientIntroEnvironment()
     return current->GetEnvironmentType() == ENVIRONMENT_INTRO;
 }
 
+// Modal loops run a frame but discard its state transition request.
 void CallClientStateUpdateSlot(float deltaSeconds)
 {
     IEnvironment* const current = g_ClientGlobals.CurrentState;

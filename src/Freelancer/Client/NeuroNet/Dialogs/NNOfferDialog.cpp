@@ -40,12 +40,12 @@ CNNOfferDialog::CNNOfferDialog()
     , m_SingleButton(0)
     , m_AcceptButton(nullptr)
     , m_AcceptText(nullptr)
-    , m_CloseButton(nullptr)
+    , m_CornerCloseButton(nullptr)
     , m_Title(nullptr)
     , m_OfferText(nullptr)
     , m_DeclineButton(nullptr)
     , m_DeclineText(nullptr)
-    , m_Close2Button(nullptr)
+    , m_CloseButton(nullptr)
     , m_CloseText(nullptr)
 {
     // The original leaves the other members to Create / Open, which write them before anything
@@ -59,6 +59,7 @@ CNNOfferDialog::~CNNOfferDialog()
     g_NNScreenUp = false;
 }
 
+// Build both sets of buttons. Open chooses which set the offer shows.
 // Retail: 0x004a61b0
 bool CNNOfferDialog::Create(CWin3D* newParent, void* data)
 {
@@ -85,11 +86,11 @@ bool CNNOfferDialog::Create(CWin3D* newParent, void* data)
         WIRE_FLAGS_NONE, "OfferDialogAcceptButton", OFFER_DIALOG_SELECT_SOUND, &acceptPosition,
         &buttonExtents, IDS_TIP_OFFER_ACCEPT, NO_COMMAND, WIRE_EDGE_DEFAULT);
 
-    Vector const closePosition = {0.397f, 0.231f, 0.0f};
+    Vector const cornerClosePosition = {0.397f, 0.231f, 0.0f};
     Vector const closeExtents = {0.018f, 0.018f, 0.0f};
-    m_CloseButton = CreateButtonControl(BUTTON_FLAGS_NONE, "OfferDialogCloseButton",
+    m_CornerCloseButton = CreateButtonControl(BUTTON_FLAGS_NONE, "OfferDialogCloseButton",
                                         OFFER_DIALOG_CLOSE_MESH, nullptr, OFFER_DIALOG_SELECT_SOUND,
-                                        nullptr, &closePosition, nullptr, &closeExtents,
+                                        nullptr, &cornerClosePosition, nullptr, &closeExtents,
                                         IDS_TIP_CLOSE, NO_TOOL_TIP, NO_COMMAND);
 
     Vector const declinePosition = {0.13f, -0.21f, 0.0f};
@@ -102,15 +103,14 @@ bool CNNOfferDialog::Create(CWin3D* newParent, void* data)
                                      nullptr, 0.172f, 0.06f, 1.5f, IDS_ACCEPT, FONT_ALIGN_CENTER,
                                      NO_TOOL_TIP, TEXT_ANCHOR_TOP_LEFT);
 
-    Vector const declineTextPosition = {0.041f, -0.188f,
-                                        0.0f};
+    Vector const declineTextPosition = {0.041f, -0.188f, 0.0f};
     m_DeclineText = CreateTextControl("OfferDialogDeclineText", "ButtonText", &declineTextPosition,
                                       nullptr, 0.177f, 0.06f, 1.5f, IDS_DECLINE, FONT_ALIGN_CENTER,
                                       NO_TOOL_TIP, TEXT_ANCHOR_TOP_LEFT);
 
-    Vector const close2Position = {0.0f, -0.21f, 0.0f};
-    m_Close2Button = CreateWireButtonControl(
-        WIRE_FLAGS_NONE, "OfferDialogClose2Button", OFFER_DIALOG_SELECT_SOUND, &close2Position,
+    Vector const closePosition = {0.0f, -0.21f, 0.0f};
+    m_CloseButton = CreateWireButtonControl(
+        WIRE_FLAGS_NONE, "OfferDialogClose2Button", OFFER_DIALOG_SELECT_SOUND, &closePosition,
         &buttonExtents, IDS_TIP_CLOSE_THE_WINDOW, NO_COMMAND, WIRE_EDGE_DEFAULT);
 
     Vector const closeTextPosition = {-0.09f, -0.19f, 0.0f};
@@ -127,6 +127,7 @@ bool CNNOfferDialog::Create(CWin3D* newParent, void* data)
     return CWin3D::Create(m_Parent, data);
 }
 
+// Both close buttons report the same answer as Decline to the owner.
 // Retail: 0x004a6590
 intptr_t CNNOfferDialog::SetProperty(int msg, uintptr_t a, uintptr_t b)
 {
@@ -134,9 +135,9 @@ intptr_t CNNOfferDialog::SetProperty(int msg, uintptr_t a, uintptr_t b)
     (void)b;
     if (msg != WIN_NOTIFY_CLICK)
         return 0;
-    if (a == reinterpret_cast<uintptr_t>(m_CloseButton) ||
+    if (a == reinterpret_cast<uintptr_t>(m_CornerCloseButton) ||
         a == reinterpret_cast<uintptr_t>(m_DeclineButton) ||
-        a == reinterpret_cast<uintptr_t>(m_Close2Button))
+        a == reinterpret_cast<uintptr_t>(m_CloseButton))
     {
         if (m_Callback != nullptr)
             m_Callback(m_Context, 1);
@@ -149,6 +150,7 @@ intptr_t CNNOfferDialog::SetProperty(int msg, uintptr_t a, uintptr_t b)
     return 1;
 }
 
+// Cancel declines an offer unless Accept is the only button.
 // Retail: 0x004a6600
 bool CNNOfferDialog::OnEvent(unsigned msgID)
 {
@@ -161,6 +163,7 @@ bool CNNOfferDialog::OnEvent(unsigned msgID)
     return true;
 }
 
+// Reveal the places named in the offer, except for bribes, before formatting the text.
 // Retail: 0x004a6630
 void CNNOfferDialog::Open(OfferDialogType type, FmtStr const* text, bool inSingleButton,
                          NNOfferDialogCallback inCallback, void* inContext)
@@ -191,7 +194,7 @@ void CNNOfferDialog::Open(OfferDialogType type, FmtStr const* text, bool inSingl
     // Any other type leaves the buttons alone.
     if (type == OFFER_DIALOG_MISSION || type == OFFER_DIALOG_INFO_OFFER || type == OFFER_DIALOG_BRIBE)
     {
-        m_Close2Button->HideAndDeactivate();
+        m_CloseButton->HideAndDeactivate();
         m_CloseText->HideAndDeactivate();
         m_AcceptButton->ShowAndActivate();
         m_AcceptText->ShowAndActivate();
@@ -204,7 +207,7 @@ void CNNOfferDialog::Open(OfferDialogType type, FmtStr const* text, bool inSingl
         m_AcceptText->HideAndDeactivate();
         m_DeclineButton->HideAndDeactivate();
         m_DeclineText->HideAndDeactivate();
-        m_Close2Button->ShowAndActivate();
+        m_CloseButton->ShowAndActivate();
         m_CloseText->ShowAndActivate();
     }
 
@@ -215,7 +218,7 @@ void CNNOfferDialog::Open(OfferDialogType type, FmtStr const* text, bool inSingl
 
     m_DeclineButton->HideAndDeactivate();
     m_DeclineText->HideAndDeactivate();
-    m_CloseButton->HideAndDeactivate();
+    m_CornerCloseButton->HideAndDeactivate();
     m_SingleButton = 1;
 
     Vector acceptOld;

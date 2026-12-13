@@ -263,7 +263,7 @@ namespace Archetype
         }
     }
 
-    // LODranges / MinSpecLOD into the current node pointer.
+    // Only LODranges creates a node. Fewer than three ranges reset an earlier MinSpecLOD.
     // Retail: 0x00402310
     bool ReadLODValue(INIReader* reader, FLODNode** nodeSlot)
     {

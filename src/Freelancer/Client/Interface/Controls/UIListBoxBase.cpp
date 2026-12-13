@@ -19,17 +19,11 @@
 unsigned char g_ListBoxShadeRGBA[4] = {0x37u, 0x49u, 0x5au, 0xffu};
 unsigned char g_ListBoxLightRGBA[4] = {0x9bu, 0xcdu, 0xffu, 0xffu};
 
-// Constants local to this file.
-namespace
-{
-    unsigned const ROW_CAPACITY = 0x100;
-} // namespace
-
 // Retail: 0x005a2100
 CUIListBoxBase::CUIListBoxBase()
 {
     // ItemData, Width and Height are not written.
-    for (unsigned index = 0; index < ROW_CAPACITY; ++index)
+    for (unsigned index = 0; index < (unsigned)ROW_CAPACITY; ++index)
         Items[index] = nullptr;
     SelectedIndex = -1;
     HoverIndex = -1;
@@ -79,6 +73,7 @@ bool CUIListBoxBase::HitTest(Vector const* ray)
     return true;
 }
 
+// Reset selection and row counts while keeping allocated rows available for reuse.
 // Retail: 0x005a2070
 bool CUIListBoxBase::Create(CWin3D* newParent, void* /*Data*/)
 {
@@ -97,6 +92,7 @@ bool CUIListBoxBase::Create(CWin3D* newParent, void* /*Data*/)
     return true;
 }
 
+// Convert the cursor position to a row relative to the first visible item.
 // Retail: 0x005a2230
 void CUIListBoxBase::Update()
 {
@@ -137,6 +133,7 @@ void CUIListBoxBase::Update()
     HoverIndex = FirstVisible + row;
 }
 
+// Trim each row to the projected width. Selection takes precedence over the pulsing highlight.
 // Retail: 0x005a2360
 void CUIListBoxBase::Draw()
 {
@@ -265,12 +262,11 @@ void CUIListBoxBase::MouseOver(Vector const* /*Ray*/)
     // The original sets two timers that nothing reads to 10.0f.
 }
 
+// Select the hovered item before notifying the parent, including an empty selection when no row
+// is hovered.
 // Retail: 0x005a2710
 bool CUIListBoxBase::MouseEvent(Win3DMouseEvent const* event)
 {
-    // A left-button event that is not a release selects the hovered row and tells the parent
-    // (WIN_MSG_PRESS for a press, WIN_MSG_DOUBLE_CLICK for a double click) with the row's text
-    // and index.
     if (Selectable == 0)
         return false;
     if (event->Action == WIN3D_MOUSE_RELEASE)
@@ -286,7 +282,7 @@ bool CUIListBoxBase::MouseEvent(Win3DMouseEvent const* event)
 
     wchar_t const* text = nullptr;
     int const selected = SelectedIndex;
-    if (selected >= 0 && selected < ItemCount && selected < 0x100 && Items[selected] != nullptr)
+    if (selected >= 0 && selected < ItemCount && selected < ROW_CAPACITY && Items[selected] != nullptr)
         text = Items[selected]->GetTextBuffer();
 
     unsigned const textArg = (unsigned)reinterpret_cast<uintptr_t>(text);
@@ -319,7 +315,7 @@ bool CUIListBoxBase::SetItemText(int index, wchar_t const* text)
 {
     if (index >= ItemCount)
         return false;
-    if (index >= 0x100)
+    if (index >= ROW_CAPACITY)
         return false;
     SetRowText(index, text);
     return true;
@@ -332,7 +328,7 @@ int CUIListBoxBase::GetItemData(int index)
         return 0;
     if (index >= ItemCount)
         return 0;
-    if (index >= 0x100)
+    if (index >= ROW_CAPACITY)
         return 0;
     return ItemData[index];
 }
@@ -341,12 +337,12 @@ int CUIListBoxBase::GetItemData(int index)
 int CUIListBoxBase::AddItem(wchar_t const* text, int data)
 {
     int const index = ItemCount;
-    if (index >= 0x100)
+    if (index >= ROW_CAPACITY)
         return -1;
     ItemCount = index + 1;
-    if (index < ItemCount && index < 0x100)
+    if (index < ItemCount && index < ROW_CAPACITY)
         SetRowText(index, text);
-    if (index < ItemCount && index < 0x100)
+    if (index < ItemCount && index < ROW_CAPACITY)
         ItemData[index] = data;
     return index;
 }

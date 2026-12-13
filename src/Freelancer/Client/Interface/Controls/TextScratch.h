@@ -2,8 +2,8 @@
 // builder fills one with an IDS string, formats or concatenates into it and hands it to a control
 // or tooltip record in the same call; nothing keeps a pointer into them across calls.
 //
-// Users: NN_Inventory's SetProperty 0x4f, the dealer's stat text, the HUD status and target
-// panels, NN_MainButton and the rollover.
+// Users: CNNInventory::SetProperty, the dealer's stat text, the HUD status and target
+// panels, CNNMainButton and the rollover.
 //
 // Retail: freelancer.exe.
 

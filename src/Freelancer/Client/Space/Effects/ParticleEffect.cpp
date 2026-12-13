@@ -153,6 +153,7 @@ void CParticleEffect::CleanupAlchemy()
     }
 }
 
+// Create the Alchemy tree on demand. The visual reference is taken before effect creation.
 // Retail: 0x004f8360
 unsigned char CParticleEffect::CreateAlchemyNodes()
 {
@@ -214,6 +215,7 @@ unsigned char CParticleEffect::CreateAlchemyNodes()
     return (unsigned char)((m_ParticleFlags & PARTICLE_FLAG_FX_CREATED) != 0);
 }
 
+// Choose the full or generic visual and link the effect. The first eligible tick builds its nodes.
 // Retail: 0x004f8160
 unsigned char CParticleEffect::Start(EffectArch* effectArch)
 {
@@ -297,6 +299,7 @@ unsigned char CParticleEffect::Start(EffectArch* effectArch)
     return (unsigned char)((m_ParticleFlags & PARTICLE_FLAG_STARTED) != 0);
 }
 
+// Stop emission immediately and give existing particles a limited time to finish.
 // Retail: 0x004f84d0
 void CParticleEffect::Kill()
 {
@@ -354,6 +357,7 @@ void CParticleEffect::SetIntensity(float intensity)
     ForwardAlchemyEffectFloat(fx, &IFxEffect::SetOuterTime, value);
 }
 
+// Cloak and nebula checks can hide an effect before the camera and LOD tests run.
 // Retail: 0x004f86c0
 unsigned char CParticleEffect::UpdateVisibility(float dt, CSpaceCamera* cam)
 {
@@ -465,6 +469,7 @@ unsigned char CParticleEffect::UpdateVisibility(float dt, CSpaceCamera* cam)
     return (unsigned char)(m_ParticleFlags & PARTICLE_FLAG_VISIBLE);
 }
 
+// Check for expiry even when offscreen updates are disabled.
 // Retail: 0x004f8a20
 unsigned char CParticleEffect::TickDraw(float dt, CSpaceCamera* cam)
 {
@@ -600,6 +605,7 @@ void CParticleEffectCruise::SetIntensity(float scale)
     ForwardAlchemyEffectFloat(fx, &IFxEffect::SetOuterTime, value);
 }
 
+// Keep hidden exhaust visible for the fade, losing half a level of detail per second.
 // Retail: 0x004f9270
 unsigned char CParticleEffectCruise::UpdateVisibility(float dt, CSpaceCamera* cam)
 {
@@ -686,6 +692,7 @@ namespace
 
 } // namespace
 
+// Start the white flash only within range of the listener camera when one is available.
 // Retail: 0x004f8e10
 unsigned char CCameraParticles::Start(EffectArch* arch)
 {
@@ -732,6 +739,7 @@ float CCameraParticles::GetWorldPos(Vector* out)
     return 100.0f;
 }
 
+// Fade back from white when the screen is opaque or the timer expires.
 // Retail: 0x004f8fd0
 unsigned char CCameraParticles::TickDraw(float dt, CSpaceCamera* cam)
 {
@@ -739,8 +747,6 @@ unsigned char CCameraParticles::TickDraw(float dt, CSpaceCamera* cam)
     if (m_Camera != nullptr && m_Camera != cam)
         m_Timer = CAMERA_PARTICLES_FADE_TIME + CAMERA_PARTICLES_FADE_TIME;
 
-    // Every return is the negation of the opaque test. An opaque fade goes straight to the
-    // fade-in and the kill.
     if (!IsFadeOpaque())
     {
         // A timer that is not above zero (or NaN) keeps the effect alive and does nothing.
@@ -805,7 +811,7 @@ CGameLight* CCameraCliEffectFactory::CreateLight() const { return CreateEffectGa
 ISoundSource* CTunnelCliEffectFactory::CreateSound() const { return CreateClientSoundSource(); }
 CGameLight* CTunnelCliEffectFactory::CreateLight() const { return CreateEffectGameLight(); }
 
-CStandardCliEffectFactory const CLI_EFFECT_FACTORY_C60;
+CStandardCliEffectFactory const CLI_EFFECT_FACTORY_STANDARD;
 CJumpCliEffectFactory const CLI_EFFECT_FACTORY_JUMP;
 CCameraCliEffectFactory const CLI_EFFECT_FACTORY_CAMERA_PARTICLES;
 CTunnelCliEffectFactory const CLI_EFFECT_FACTORY_TUNNEL;
@@ -834,10 +840,11 @@ unsigned char CliCreateEffectOneShot(EffectArch* effectArch, CClientGameobj* lis
                                      int engineIndex, Transform const* localXform,
                                      EffectCompanion* companionOut)
 {
-    return CLI_EFFECT_FACTORY_C60.CreateEffectOneShotOn(effectArch, listOwner, engineIndex,
+    return CLI_EFFECT_FACTORY_STANDARD.CreateEffectOneShotOn(effectArch, listOwner, engineIndex,
                                                        localXform, companionOut);
 }
 
+// The owner list and optional output each take their own references before the factory releases its copies.
 // Retail: 0x00503070
 unsigned char CCliEffectFactory::CreateEffectOneShotOn(EffectArch* effectArch, CClientGameobj* listOwner,
                                                        int engineIndex, Transform const* localXform,
@@ -878,7 +885,7 @@ unsigned char CCliEffectFactory::CreateEffectOneShotOn(EffectArch* effectArch, C
     }
     if (sound != nullptr)
     {
-        sound->SetLooping((unsigned char)(effectArch->Flags & 1));
+        sound->SetLooping((unsigned char)(effectArch->Flags & EFFECT_ARCH_FLAG_LOOPING));
         if (effectArch->SndEffect == nullptr ||
             sound->Start(effectArch->SndEffect, 0) == 0)
         {
@@ -954,10 +961,11 @@ unsigned char CCliEffectFactory::CreateEffectOneShotOn(EffectArch* effectArch, C
 unsigned char CliCreateEffectWorldOneShot(EffectArch* effectArch, Transform const* localXform,
                                           Vector const* velocity, EffectCompanion* companionOut)
 {
-    return CLI_EFFECT_FACTORY_C60.CreateEffectWorldOneShotOn(effectArch, localXform, velocity,
+    return CLI_EFFECT_FACTORY_STANDARD.CreateEffectWorldOneShotOn(effectArch, localXform, velocity,
                                                             companionOut);
 }
 
+// Start a moving world effect without inserting it into a game object's list.
 // Retail: 0x00503f40
 unsigned char CCliEffectFactory::CreateEffectWorldOneShotOn(EffectArch* effectArch,
                                                             Transform const* localXform,
@@ -1023,7 +1031,7 @@ unsigned char CCliEffectFactory::CreateEffectWorldOneShotOn(EffectArch* effectAr
     }
     if (sound != nullptr)
     {
-        sound->SetLooping((unsigned char)(effectArch->Flags & 1));
+        sound->SetLooping((unsigned char)(effectArch->Flags & EFFECT_ARCH_FLAG_LOOPING));
         if (effectArch->SndEffect == nullptr ||
             sound->Start(effectArch->SndEffect, 0) == 0)
         {

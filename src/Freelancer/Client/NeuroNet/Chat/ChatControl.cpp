@@ -47,7 +47,7 @@ namespace
 
     // The panel layout values, in the original's initializer order. Create reads only the
     // history width and the Broadcast and Private list positions and widths; the
-    // g_ChatUnused values feed only the initializers after them.
+    // s_ChatUnused values feed only the initializers after them.
     float s_ChatHistoryWidth = 0.46f;
     float s_ChatUnused4d4 = 0.8f * -0.5f;
     float s_ChatUnused4d0 = s_ChatUnused4d4;
@@ -247,6 +247,7 @@ CChatControl::~CChatControl()
 {
 }
 
+// Both lists keep a chat target on each row for selection changes.
 // Retail: 0x004670c0
 bool CChatControl::Create(CWin3D* newParent, void* data)
 {
@@ -311,8 +312,8 @@ bool CChatControl::Create(CWin3D* newParent, void* data)
         UIPayloadTable payload;
         payload.Right = s_ChatBroadcastWidth;
         payload.Bottom = 0.05f;
-        payload.Int5 = 2;
-        payload.Int6 = 1;
+        payload.RowCount = 2;
+        payload.ColumnCount = 1;
         m_BroadcastList = static_cast<CUIScrollTable*>(
             WinFactoryCreate("BroadcastList", "UIScrollTable", this, &payload));
     }
@@ -336,8 +337,8 @@ bool CChatControl::Create(CWin3D* newParent, void* data)
         UIPayloadTable payload;
         payload.Right = s_ChatPrivateWidth;
         payload.Bottom = 0.235f;
-        payload.Int5 = 0xb;
-        payload.Int6 = 4;
+        payload.RowCount = 11;
+        payload.ColumnCount = 4;
         m_PrivateList = static_cast<CUIScrollTable*>(
             WinFactoryCreate("PrivateList", "UIScrollTable", this, &payload));
     }
@@ -357,7 +358,7 @@ bool CChatControl::Create(CWin3D* newParent, void* data)
         m_PrivateList->SetToolTipEnabled(true);
         m_PrivateList->SetScrollBarGap(m_PrivateList->GetScrollBarGap() * 4.0f);
         m_PrivateList->SetCallback(ChatControlPrivateCallback, this);
-        ChatControlSeedRowPayloads(m_PrivateList, 0xb);
+        ChatControlSeedRowPayloads(m_PrivateList, 11);
 
         // Retail writes the four floats without a size test.
         UIFastTableEdges edges;
@@ -435,6 +436,7 @@ void CChatControl::Update()
     CWin3D::Update();
 }
 
+// Count the name and detail rows separately and reserve the private list's header.
 // Retail: 0x00468310
 void CChatControl::RefreshCounts()
 {
@@ -521,17 +523,17 @@ void CChatControl::FillBroadcast(int firstItem, unsigned visibleRows)
                         CStyleNode style(TEXT_STYLE_CHAT_PLAYER);
                         RdlAppendClone(text, style);
                     }
-                    if (entry.Key == CHAT_ID_CHANNEL1.ID)
+                    if (entry.Key == CHAT_ID_SYSTEM.ID)
                     {
                         CStyleNode style(TEXT_STYLE_CHAT_SYSTEM);
                         RdlAppendClone(text, style);
                     }
-                    else if (entry.Key == CHAT_ID_CHANNEL2.ID)
+                    else if (entry.Key == CHAT_ID_LOCAL.ID)
                     {
                         CStyleNode style(TEXT_STYLE_CHAT_LOCAL);
                         RdlAppendClone(text, style);
                     }
-                    else if (entry.Key == CHAT_ID_CHANNEL3.ID)
+                    else if (entry.Key == CHAT_ID_GROUP.ID)
                     {
                         {
                             CStyleNode style(TEXT_STYLE_CHAT_SYSTEM);
@@ -546,7 +548,7 @@ void CChatControl::FillBroadcast(int firstItem, unsigned visibleRows)
                         CStyleNode style(TEXT_STYLE_CHAT_CONSOLE);
                         RdlAppendClone(text, style);
                     }
-                    else if (entry.Key == CHAT_ID_CHANNEL0.ID)
+                    else if (entry.Key == CHAT_ID_UNIVERSE.ID)
                     {
                         CStyleNode style(TEXT_STYLE_CHAT_UNIVERSE);
                         RdlAppendClone(text, style);
@@ -558,11 +560,11 @@ void CChatControl::FillBroadcast(int firstItem, unsigned visibleRows)
                     }
                 }
 
-                if (entry.Key == CHAT_ID_CHANNEL1.ID)
+                if (entry.Key == CHAT_ID_SYSTEM.ID)
                     tipIDs = IDS_TIP_SYSTEM_CHAT_CHANNEL;
-                else if (entry.Key == CHAT_ID_CHANNEL2.ID)
+                else if (entry.Key == CHAT_ID_LOCAL.ID)
                     tipIDs = IDS_TIP_LOCAL_CHAT_CHANNEL;
-                else if (entry.Key == CHAT_ID_CHANNEL3.ID)
+                else if (entry.Key == CHAT_ID_GROUP.ID)
                     tipIDs = IDS_TIP_GROUP_CHAT_CHANNEL;
                 else if (entry.Key == CHAT_ID_NONE.ID)
                     tipIDs = IDS_TIP_CONSOLE_CHAT_CHANNEL;
@@ -581,12 +583,12 @@ void CChatControl::FillBroadcast(int firstItem, unsigned visibleRows)
                 }
                 if (enabled)
                 {
-                    if (entry.Key == CHAT_ID_CHANNEL1.ID)
+                    if (entry.Key == CHAT_ID_SYSTEM.ID)
                     {
                         CImageNode image(m_SystemColorImage);
                         RdlAppendClone(text, image);
                     }
-                    else if (entry.Key == CHAT_ID_CHANNEL3.ID)
+                    else if (entry.Key == CHAT_ID_GROUP.ID)
                     {
                         CImageNode image(m_GroupColorImage);
                         RdlAppendClone(text, image);
@@ -627,6 +629,7 @@ void CChatControl::FillBroadcast(int firstItem, unsigned visibleRows)
     }
 }
 
+// Group the name and detail rows so either one selects the same player.
 // Retail: 0x00465ab0
 void CChatControl::RenderPrivateRow(unsigned row, ChatControlEntry const* entry, bool enabled)
 {
@@ -761,6 +764,7 @@ void CChatControl::RenderPrivateRow(unsigned row, ChatControlEntry const* entry,
     static_cast<CRowData*>(detailRow->Payload.Object)->ChatChannel = ChatID(entry->Key);
 }
 
+// Keep the local player first and sort group members separately from other players.
 // Retail: 0x004669c0
 void CChatControl::FillPrivate(int firstItem, unsigned visibleRows)
 {
@@ -898,6 +902,7 @@ void CChatControl::FillPrivate(int firstItem, unsigned visibleRows)
     }
 }
 
+// Opening the panel replaces the recent messages with the full history until the panel closes.
 // Retail: 0x00467f10
 bool CChatControl::ProcessMessage(unsigned msg, unsigned a, unsigned b)
 {
@@ -938,7 +943,7 @@ bool CChatControl::ProcessMessage(unsigned msg, unsigned a, unsigned b)
     if (msg == WIN_MSG_SELECTION_CHANGED && ownList)
     {
         // The selected row's target, or the system channel.
-        ChatID target = CHAT_ID_CHANNEL1;
+        ChatID target = CHAT_ID_SYSTEM;
         unsigned selected = 0;
         if (list->GetSelectedRow(&selected))
         {

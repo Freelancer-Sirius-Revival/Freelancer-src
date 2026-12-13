@@ -395,7 +395,7 @@ uint8_t CApproach2Player::GetError()
 
 // VC6 string tidy. freeBuffers == 0 only zeros Ptr, Length and Capacity.
 // Retail: 0x06ac1500
-void  Approach2String::Release(char freeBuffers)
+void Approach2String::Release(char freeBuffers)
 {
     if (freeBuffers != 0 && Ptr != nullptr)
     {
@@ -414,7 +414,7 @@ void  Approach2String::Release(char freeBuffers)
     Capacity = 0;
 }
 
-// VC6 basic_string grow.
+// Allow one byte before the path for the reference count and one after it for the terminator.
 // Retail: 0x06ac1550
 void Approach2String::Grow(uint32_t size)
 {

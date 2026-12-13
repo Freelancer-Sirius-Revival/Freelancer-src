@@ -48,6 +48,7 @@ namespace
     DecompExtended::Registration s_MontageKeysRegistration(MONTAGE_KEYS);
 } // namespace
 
+// Assign tiles in file order. Even a failed load sets the flag that prevents another attempt.
 // Retail: 0x00559db0
 void LoadButtonMontage()
 {
@@ -173,6 +174,7 @@ void ClearButtonMontage()
     g_ButtonShapeDB.Clear();
 }
 
+// Queue one icon in the buttons batch. An unknown mirror mode keeps the original frame UVs.
 // Retail: 0x00559900
 bool NNMontageDrawTileAt(ButtonMontageTile const* tile, float const* position,
                          unsigned char const* rgba, float size, MontageMirror mode, float angle)
@@ -187,45 +189,45 @@ bool NNMontageDrawTileAt(ButtonMontageTile const* tile, float const* position,
     DALib::g_TextureLib->GetTextureFrame(tile->Shape->Texture, 0, frame);
 
     double const inset = (double)s_IconTextureInset;
-    float const low0 = (float)((double)tile->u + inset);
-    float const low1 = (float)((double)tile->v + inset);
-    float const high0 = (float)(
+    float const lowU = (float)((double)tile->u + inset);
+    float const lowV = (float)((double)tile->v + inset);
+    float const highU = (float)(
         (double)tile->Step + (double)tile->u - inset);
-    float const high1 = (float)(
+    float const highV = (float)(
         (double)tile->Step + (double)tile->v - inset);
     float rect[4];
-    bool rectFlag = true;
+    bool useTileRect = true;
     switch (mode)
     {
     case MONTAGE_MIRROR_NONE:
-        rect[0] = low0;
-        rect[1] = low1;
-        rect[2] = high0;
-        rect[3] = high1;
+        rect[0] = lowU;
+        rect[1] = lowV;
+        rect[2] = highU;
+        rect[3] = highV;
         break;
     case MONTAGE_MIRROR_HORIZONTAL:
-        rect[0] = high0;
-        rect[1] = low1;
-        rect[2] = low0;
-        rect[3] = high1;
+        rect[0] = highU;
+        rect[1] = lowV;
+        rect[2] = lowU;
+        rect[3] = highV;
         break;
     case MONTAGE_MIRROR_VERTICAL:
-        rect[0] = low0;
-        rect[1] = high1;
-        rect[2] = high0;
-        rect[3] = low1;
+        rect[0] = lowU;
+        rect[1] = highV;
+        rect[2] = highU;
+        rect[3] = lowV;
         break;
     case MONTAGE_MIRROR_BOTH:
-        rect[0] = high0;
-        rect[1] = high1;
-        rect[2] = low0;
-        rect[3] = low1;
+        rect[0] = highU;
+        rect[1] = highV;
+        rect[2] = lowU;
+        rect[3] = lowV;
         break;
     default:
-        rectFlag = false;   // the frame's own rect stays
+        useTileRect = false;   // the frame's own rect stays
         break;
     }
-    if (rectFlag)
+    if (useTileRect)
         memcpy(&frame[TEXTURE_FRAME_U0], rect, sizeof(rect));
 
     // The RGBA bytes go in as a D3DCOLOR A:R:G:B.
@@ -246,20 +248,19 @@ void ButtonMontageEnsure()
         LoadButtonMontage();
 }
 
+// Draw the queued icons without depth testing or depth writes.
 // Retail: 0x00559c20
 void NNMontageFlushButtons()
 {
-    // Z func and Z write are saved, set for the flush of the "buttons" batch and restored; as in
-    // the original, nothing is null-checked.
-    IRenderPipeline* const pipe17 = DALib::g_Pipeline;
-    int saved17 = 0;
-    pipe17->GetRenderState(D3DRS_ZFUNC, &saved17);
-    pipe17->SetRenderState(D3DRS_ZFUNC, D3DCMP_ALWAYS);
-    IRenderPipeline* const pipe0E = DALib::g_Pipeline;
-    int saved0E = 0;
-    pipe0E->GetRenderState(D3DRS_ZWRITEENABLE, &saved0E);
-    pipe0E->SetRenderState(D3DRS_ZWRITEENABLE, 0);
+    IRenderPipeline* const depthFuncPipeline = DALib::g_Pipeline;
+    int savedDepthFunc = 0;
+    depthFuncPipeline->GetRenderState(D3DRS_ZFUNC, &savedDepthFunc);
+    depthFuncPipeline->SetRenderState(D3DRS_ZFUNC, D3DCMP_ALWAYS);
+    IRenderPipeline* const depthWritePipeline = DALib::g_Pipeline;
+    int savedDepthWrite = 0;
+    depthWritePipeline->GetRenderState(D3DRS_ZWRITEENABLE, &savedDepthWrite);
+    depthWritePipeline->SetRenderState(D3DRS_ZWRITEENABLE, 0);
     ScreenQuadFlush(DALib::g_Pipeline, g_ButtonsMaterialKey);
-    pipe0E->SetRenderState(D3DRS_ZWRITEENABLE, saved0E);
-    pipe17->SetRenderState(D3DRS_ZFUNC, saved17);
+    depthWritePipeline->SetRenderState(D3DRS_ZWRITEENABLE, savedDepthWrite);
+    depthFuncPipeline->SetRenderState(D3DRS_ZFUNC, savedDepthFunc);
 }

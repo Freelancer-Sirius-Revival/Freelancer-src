@@ -316,6 +316,7 @@ static int protectedparser (ZIO *z, int bin) {
 }
 
 
+/* Run one source chunk or a sequence of binary chunks, stopping on error. */
 static int do_main (ZIO *z, int bin) {
   int status;
   int debug = L->debug;  /* save debug status */
@@ -349,6 +350,7 @@ void luaD_gcIM (TObject *o)
 
 #define	MAXFILENAME	260	/* maximum part of a file name kept */
 
+/* A null filename selects stdin. Return 2 on open failure and 1 on a Lua error. */
 int lua_dofile (char *filename) {
   ZIO z;
   int status;

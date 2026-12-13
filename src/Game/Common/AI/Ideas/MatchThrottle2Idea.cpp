@@ -29,17 +29,12 @@
 // Helpers local to this file.
 namespace
 {
-    PathfindManager* MatchPathfindOf(IBehaviorManager* context)
-    {
-        return context->GetPathfind();
-    }
-
     // The shared end of SetWatchAndPosition and SetWatchAndDistance: the watched object is
     // read back with no null test (watching null crashes, as in the original) and its
     // position copied to PathfindManager::CachedTargetPosition.
     void MirrorWatchedPosition(IBehaviorManager* context, BaseWatcher const& watcher)
     {
-        PathfindManager* const pathfind = MatchPathfindOf(context);
+        PathfindManager* const pathfind = context->GetPathfind();
         pathfind->CachedTargetPosition = WatchedObject(watcher)->GetPosition();
     }
 
@@ -89,7 +84,7 @@ CMatchThrottle2Idea::CMatchThrottle2Idea()
     , m_Distance(0.0f)
     , m_ReferenceSpeed(0.0f)
     , m_ThrottleBias(0.0f)
-    , m_MaxBearing(0.78539819f)
+    , m_MaxBearing(PI_FLOAT / 4.0f)
     , m_MatchCruise(1)
     , m_KeepThrottleOnCommit(0)
     , m_MatchNudge(0)
@@ -105,6 +100,8 @@ CMatchThrottle2Idea::CMatchThrottle2Idea()
 {
 }
 
+// Derive the divisors for the throttle correction from the time to reach full speed
+// under cruise and engine power.
 // Retail: 0x062d5b50
 bool CMatchThrottle2Idea::SetContext(IObjRW* inObject, SystemManager* inHandle, IBehaviorManager* inContext)
 {
@@ -131,7 +128,7 @@ bool CMatchThrottle2Idea::SetContext(IObjRW* inObject, SystemManager* inHandle, 
     return true;
 }
 
-// The argument is never read.
+// A follower joins cruise only after the watched ship is moving faster than 30.
 // Retail: 0x062d5bf0
 void CMatchThrottle2Idea::SyncCruise(float deltaTime)
 {
@@ -163,10 +160,12 @@ void CMatchThrottle2Idea::SyncCruise(float deltaTime)
         return;
     }
 
+    // The original requests cruise again even though the watched ship is out of cruise.
     if (engaged != 0 && m_CatchingUp == 0)
         thrust.EngageCruise(true);
 }
 
+// A handoff can preserve throttle and cruise. Nudge and thrusters always stop.
 // Retail: 0x062d6550
 void CMatchThrottle2Idea::Commit()
 {
@@ -179,13 +178,14 @@ void CMatchThrottle2Idea::Commit()
         sys->Thrust.EngageCruise(false);
     }
     sys->Thrust.SetThrustersActive(false);
-    MatchPathfindOf(m_Context)->CachedTargetPosition = Vector{ 0.0f, 0.0f, 0.0f };
+    m_Context->GetPathfind()->CachedTargetPosition = Vector{ 0.0f, 0.0f, 0.0f };
 }
 
+// Aim at the supplied point while pathfinding tracks the watched object's position.
 // Retail: 0x062d65f0
-void CMatchThrottle2Idea::SetWatchAndPosition(IObjRW const* object2, Vector const& point)
+void CMatchThrottle2Idea::SetWatchAndPosition(IObjRW const* object, Vector const& point)
 {
-    m_Watcher.Set(object2);
+    m_Watcher.Set(object);
     m_Position = point;
     m_Distance = 0.0f;
     MirrorWatchedPosition(m_Context, m_Watcher);
@@ -193,15 +193,16 @@ void CMatchThrottle2Idea::SetWatchAndPosition(IObjRW const* object2, Vector cons
 
 // As SetWatchAndPosition, but the point is zeroed and the distance goes to m_Distance.
 // Retail: 0x062d6670
-void CMatchThrottle2Idea::SetWatchAndDistance(IObjRW const* object2, float distance)
+void CMatchThrottle2Idea::SetWatchAndDistance(IObjRW const* object, float distance)
 {
-    m_Watcher.Set(object2);
+    m_Watcher.Set(object);
     m_Position = Vector{ 0.0f, 0.0f, 0.0f };
     m_Distance = distance;
     MirrorWatchedPosition(m_Context, m_Watcher);
 }
 
-// deltaTime is never read.
+// Match the watched ship's speed, then correct for the distance to the desired position
+// along its heading. A distant follower can switch to cruise to catch up.
 // Retail: 0x062d5ce0
 int CMatchThrottle2Idea::Update(float deltaTime)
 {
@@ -274,7 +275,7 @@ int CMatchThrottle2Idea::Update(float deltaTime)
             nav->RefreshPos();
             float const ownRadius = nav->CachedRadius;
             float const standoff = (float)(
-                ((double)Behavior_GetIfaceMaxScalarAttribute(watched) + ownRadius) + m_Distance);
+                ((double)Behavior_GetObjectExtent(watched) + ownRadius) + m_Distance);
             // Unit vector from the watched centre to the own centre.
             nav->RefreshPos();
             Vector away;
@@ -317,7 +318,6 @@ int CMatchThrottle2Idea::Update(float deltaTime)
     ownFwd.z = -ownXf.rotation.e[2][2];
 
     float throttle;
-    int mode;
     // Dot summed x, z, y.
     double const facing = ((double)ownFwd.x * watchedFwd.x + (double)ownFwd.z * watchedFwd.z) +
                           (double)ownFwd.y * watchedFwd.y;
@@ -338,17 +338,18 @@ int CMatchThrottle2Idea::Update(float deltaTime)
 
         // The original asks for the top speed and drops the result; m_ReferenceSpeed takes
         // the matching value from SetContext.
+        ThrustEquipType equipment;
         if (watchedCruise)
         {
             (void)Behavior_GetSpeed(owner, 1.0f, THRUST_EQUIP_CRUISE);
             m_ReferenceSpeed = m_CruiseSpeed;
-            mode = THRUST_EQUIP_CRUISE;
+            equipment = THRUST_EQUIP_CRUISE;
         }
         else
         {
             (void)Behavior_GetSpeed(owner, 1.0f, THRUST_EQUIP_ENGINE);
             m_ReferenceSpeed = m_EngineSpeed;
-            mode = THRUST_EQUIP_ENGINE;
+            equipment = THRUST_EQUIP_ENGINE;
         }
 
         m_ThrottleBias = 0.0f;
@@ -360,9 +361,8 @@ int CMatchThrottle2Idea::Update(float deltaTime)
             {
                 // Time to slow from the own speed to the watched one, and the
                 // distance covered meanwhile (stored in m_ReferenceSpeed).
-                ThrustEquipType const type = (ThrustEquipType)mode;
-                float const slowTime = Behavior_GetTimeToAccelerate(owner, 0.0f, ownSpeed, watchedSpeed, type);
-                float const slowDistance = Behavior_GetDistanceTravelled(owner, 0.0f, ownSpeed, slowTime, type);
+                float const slowTime = Behavior_GetTimeToAccelerate(owner, 0.0f, ownSpeed, watchedSpeed, equipment);
+                float const slowDistance = Behavior_GetDistanceTravelled(owner, 0.0f, ownSpeed, slowTime, equipment);
                 m_ReferenceSpeed = slowDistance;
                 if (closing <= slowDistance && (double)slowDistance > 0.01)
                     m_ThrottleBias = 0.0f;
@@ -376,6 +376,7 @@ int CMatchThrottle2Idea::Update(float deltaTime)
             throttle = 0.0f;
     }
 
+    ThrottleMode mode;
     if (watchedCruise)
     {
         mode = THROTTLE_MODE_CRUISE;
@@ -419,7 +420,7 @@ int CMatchThrottle2Idea::Update(float deltaTime)
 
     // No nudge matching while the avoidance record has its AVOID_RECORD_NUDGE bit or
     // m_MatchNudge is clear.
-    if ((MatchPathfindOf(m_Context)->GetAvoidRecordKind() & AVOID_RECORD_NUDGE) != 0 || m_MatchNudge == 0)
+    if ((m_Context->GetPathfind()->GetAvoidRecordKind() & AVOID_RECORD_NUDGE) != 0 || m_MatchNudge == 0)
         return IDEA_RESULT_RUNNING;
 
     // The watched ship's nudge vector; its length is compared unrounded.

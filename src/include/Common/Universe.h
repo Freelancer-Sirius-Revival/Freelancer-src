@@ -413,6 +413,7 @@ namespace Universe
     COMMON_API IZone* __cdecl GetNonConstZone(unsigned systemID, char const* nickname);
     // retail: get_non_const_zone
     COMMON_API IZone* __cdecl GetNonConstZone(unsigned systemID, unsigned nicknameID);
+    // Walks one system's zones in file order, independently of the global system cursor.
     COMMON_API IZone const* __cdecl FirstZone(unsigned systemID);  // retail: first_zone
     COMMON_API IZone const* __cdecl NextZone(IZone const* current);  // retail: next_zone
 

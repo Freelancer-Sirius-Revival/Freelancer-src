@@ -123,11 +123,9 @@ void Win3DDisable(int capability);
 // flag. Retail's glBindTexture.
 void Win3DBindTexture(void* textureHandle);
 
-// Texture stage 0's D3DTSS_MAGFILTER/MINFILTER, linear or point. The linear form hands its
-// single argument straight back, so a caller can chain it inline the way the original call
-// sites do.
-void* Win3DSetTextureFilterLinear(void* passThrough);
-void Win3DSetTextureFilterPoint();
+// Set U and V addressing on stage 0. The clamp call returns its argument unchanged.
+void* Win3DClampTextureCoordinates(void* passThrough);
+void Win3DWrapTextureCoordinates();
 
 // The depth compare function (a D3DCMPFUNC), plus the same re-apply.
 void Win3DSetDepthFunc(int compareFunc);
@@ -215,20 +213,16 @@ extern Transform g_Win3DModelview;
 // Write identity 3x3 into *out (nine floats, no translation).
 void Win3DIdentityRotation3X3(Matrix* out);
 
-// g_Win3DModelview = objectOrNull ? view * xform : xform;
-// Render::PIPELINE_STATE_VIEWSPACE_LIGHTS set -> SetModelview, else SetView(view or identity)
-// + SetWorld(xform). objectOrNull is a camera (TexturePanelsDrawPiece) or null (DrawClouds, the
-// UI tables).
-void Win3DBindModelview(ICamera* objectOrNull, Transform const* xform);
+// With a camera, combine its view with the object transform. Without one, apply any
+// widescreen HUD shear directly to the transform. Cache the result for Win3DEnd.
+void Win3DBindModelview(ICamera* camera, Transform const* xform);
 
 // A GLU-style sphere helper from the same retail source file. Fills outPoints
 // (Cols*Rows*3 floats) with a UV-sphere point grid: Rows rings from pole to pole (phi 0..pi) of
-// Cols points each (theta 0..2pi), at Radius.
+// Cols points each (theta in [0, 2pi)), at Radius.
 //
-// Retail builds the per-column cosine/sine table into two 256-float stack arrays indexed 1..Cols
-// (index 0 unused) and reads table[Cols] for the last column rather than wrapping back to
-// table[0] -- so the last column is not bit-identical to the first even though both are at
-// theta==0 mod 2pi. The decomp keeps that quirk and the same 256-column ceiling.
+// Tables use slots 1 through cols, up to 256 columns. The last column is one angular
+// step short of a full turn. Win3DDrawSphereGrid closes each ring.
 void Win3DBuildSpherePoints(float* outPoints, float radius, int cols, int rows);
 
 // Draws the grid Win3DBuildSpherePoints produces: every interior latitude ring

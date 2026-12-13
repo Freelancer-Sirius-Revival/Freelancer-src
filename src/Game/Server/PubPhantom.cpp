@@ -117,25 +117,25 @@ void Server_PumpPhantomEvents()
 {
     s_PhantomPumpBusy = true;
     for (std::list<CServerPhantom*>::iterator it = s_Phantoms.begin(); it != s_Phantoms.end(); ++it) {
-        CServerPhantom* const ph = *it;
-        for (std::list<unsigned int>::const_iterator id = ph->Entered.begin();
-             id != ph->Entered.end(); ++id) {
+        CServerPhantom* const phantom = *it;
+        for (std::list<unsigned int>::const_iterator id = phantom->Entered.begin();
+             id != phantom->Entered.end(); ++id) {
             pub::Controller::PhantomMessage event;
             event.ObjectID = *id;
-            event.Phantom = ph;
-            event.SystemID = ph->SystemID;
+            event.Phantom = phantom;
+            event.SystemID = phantom->SystemID;
             Server_ControllerDispatch(0, pub::Controller::Message::PHANTOM_ENTER, &event);
         }
-        ph->Entered.clear();
-        for (std::list<unsigned int>::const_iterator id = ph->Left.begin();
-             id != ph->Left.end(); ++id) {
+        phantom->Entered.clear();
+        for (std::list<unsigned int>::const_iterator id = phantom->Left.begin();
+             id != phantom->Left.end(); ++id) {
             pub::Controller::PhantomMessage event;
             event.ObjectID = *id;
-            event.Phantom = ph;
-            event.SystemID = ph->SystemID;
+            event.Phantom = phantom;
+            event.SystemID = phantom->SystemID;
             Server_ControllerDispatch(0, pub::Controller::Message::PHANTOM_EXIT, &event);
         }
-        ph->Left.clear();
+        phantom->Left.clear();
     }
     s_PhantomPumpBusy = false;
 }
@@ -156,7 +156,7 @@ SERVER_API int __cdecl Create(unsigned int systemID, const Vector& size, const V
     if (!(size.z > 0.0f)) return PUB_RESULT_INVALID_ARGUMENT;
     if ((systemID & FLIDMaker::ID_VALUE_MASK) == 0) return PUB_RESULT_INVALID_ARGUMENT;
 
-    CServerPhantom* const ph = new CServerPhantom();
+    CServerPhantom* const phantom = new CServerPhantom();
     PhySys::PhantomParms parms;
     memset(&parms, 0, sizeof(parms));
     parms.SystemID = systemID;
@@ -165,12 +165,12 @@ SERVER_API int __cdecl Create(unsigned int systemID, const Vector& size, const V
     parms.Name[0] = 0;
     parms.Position = pos;
     parms.Orientation = orient;
-    parms.Listener = ph;
-    ph->TypeMask = typeMask;
-    ph->SystemID = systemID;
-    ph->CreatePhysics(parms, size);
-    outHandle = ph;
-    s_Phantoms.push_back(ph);
+    parms.Listener = phantom;
+    phantom->TypeMask = typeMask;
+    phantom->SystemID = systemID;
+    phantom->CreatePhysics(parms, size);
+    outHandle = phantom;
+    s_Phantoms.push_back(phantom);
     return 0;
 }
 
@@ -183,7 +183,7 @@ SERVER_API int __cdecl Create(unsigned int systemID, float radius, const Vector&
     if (!(radius > 0.0f)) return PUB_RESULT_INVALID_ARGUMENT;
     if ((systemID & FLIDMaker::ID_VALUE_MASK) == 0) return PUB_RESULT_INVALID_ARGUMENT;
 
-    CServerPhantom* const ph = new CServerPhantom();
+    CServerPhantom* const phantom = new CServerPhantom();
     PhySys::PhantomParms parms;
     memset(&parms, 0, sizeof(parms));
     parms.SystemID = systemID;
@@ -192,12 +192,12 @@ SERVER_API int __cdecl Create(unsigned int systemID, float radius, const Vector&
     parms.Name[0] = 0;
     parms.Position = center;
     MatrixSetIdentity(parms.Orientation);
-    parms.Listener = ph;
-    ph->TypeMask = typeMask;
-    ph->SystemID = systemID;
-    ph->CreatePhysics(parms, radius);
-    outHandle = ph;
-    s_Phantoms.push_back(ph);
+    parms.Listener = phantom;
+    phantom->TypeMask = typeMask;
+    phantom->SystemID = systemID;
+    phantom->CreatePhysics(parms, radius);
+    outHandle = phantom;
+    s_Phantoms.push_back(phantom);
     return 0;
 }
 
@@ -213,6 +213,7 @@ SERVER_API int __cdecl Destroy(void* handle) {
     return 0;
 }
 
+// Toggles collision detection without removing the phantom or its queued events.
 // Retail: 0x06cfbfd0
 SERVER_API int __cdecl SetActive(void* handle, bool active) {
     if (s_PhantomPumpBusy) return PUB_RESULT_BUSY;
@@ -238,6 +239,7 @@ SERVER_API int __cdecl Attach(const unsigned int& objID, void* handle) {
     return 0;
 }
 
+// Keeps the phantom registered and returns -1 if physics cannot detach it.
 // Retail: 0x06cfc270
 SERVER_API int __cdecl Detach(void* handle) {
     if (s_PhantomPumpBusy) return PUB_RESULT_BUSY;

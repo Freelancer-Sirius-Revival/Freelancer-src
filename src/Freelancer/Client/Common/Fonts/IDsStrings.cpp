@@ -59,7 +59,7 @@ namespace
         if (data == nullptr)
             return false;
 
-        *outWordCount = sizeBytes >> 1;
+        *outWordCount = sizeBytes / sizeof(wchar_t);
         *outData = static_cast<wchar_t const*>(data);
         return true;
     }
@@ -79,6 +79,8 @@ HMODULE GetIDsResourceModule(unsigned int ids)
     return TakeIDsModule(&ids);
 }
 
+// A null destination queries the full length. Otherwise return the number of wide
+// characters copied, excluding the terminator.
 // Retail: 0x00434720
 unsigned int GetIDsStringW(unsigned int ids, wchar_t* dest, int destChars)
 {
@@ -125,6 +127,8 @@ unsigned int GetIDsStringW(unsigned int ids, wchar_t* dest, int destChars)
     return count;
 }
 
+// A zero result triggers the fallback, even for an empty string table entry.
+// Always skip the first word of the raw resource.
 // Retail: 0x004347e0
 unsigned int GetIDsStringWWithRawFallback(unsigned int ids, wchar_t* dest, int destChars)
 {

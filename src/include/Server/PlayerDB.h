@@ -7,12 +7,6 @@
 //
 // Retail: Server.dll, classes CAccount and PlayerDB.
 
-// Server.dll's account database: CaseInsensitiveCharTraits / CaseInsensitiveWcharTraits,
-// CaseInsensitiveString / CaseInsensitiveWString, CAccount, PlayerDB and the g_Players
-// singleton. Separate from Pub.h
-// (which includes it) because FLServer.exe needs these types in MFC translation units, where
-// Freelancer's `class CObject` (Object.h) collides with MFC's CObject. This
-// header's include closure must stay free of Object.h.
 #pragma once
 
 #include "Exports.h"
@@ -71,7 +65,7 @@ public:
     // The body is empty.
     void AppendCharacterNames(std::list<CaseInsensitiveWString>& names);
     void DeleteCharacterFromID(CaseInsensitiveString& charID);
-    // Returns void.
+    // Request a disconnect if this account has a client.
     void ForceLogout();
     void InitFromFolder(const char* folderPath);
 
@@ -125,7 +119,9 @@ public:
     // and the slot's client id), the second the ship flid.
     // retail: is_valid_ship_owner
     bool IsValidShipOwner(const unsigned int& playerID, const unsigned int& shipFlid);
+    // The caller supplies a valid one-based session ID.
     PlayerData& operator[](const unsigned int& id);
+    // Pass null to start or the previous slot to continue. Only occupied slots are returned.
     PlayerData* TraverseActive(PlayerData* current) const;  // retail: traverse_active
     unsigned char Login(const LoginInfo& info, unsigned int sessionID);  // retail: login
     void Logout(unsigned int sessionID);  // retail: logout
@@ -144,7 +140,7 @@ public:
 
     // Name/id parameters are non-const references, as in the original's exported
     // signatures.
-    void UnlockAccountAccess(CaseInsensitiveWString& charName);
+    void UnlockAccountAccess(CaseInsensitiveWString& accountName);
     void ReadCharacterName(const char* filePath, CaseInsensitiveWString& outName);
     void SetMOTD(std::wstring& message);
     std::wstring& GetMOTD();
@@ -156,6 +152,7 @@ public:
     bool BanAccount(CaseInsensitiveWString& accountName, bool ban);
     bool GetAccountBanned(CaseInsensitiveWString& accountName);
     bool SetAccountPassword(CaseInsensitiveWString& accountName, CaseInsensitiveWString& password);
+    // Returns true and leaves outCharacters untouched.
     bool GetCharactersForAccount(CaseInsensitiveWString& accountName,
                                  std::list<CaseInsensitiveWString>& outCharacters);
 
@@ -164,7 +161,8 @@ public:
     CAccount* FindAccountFromCharacterID(CaseInsensitiveString& charID);
     bool GetAccountAdminRights(CaseInsensitiveWString& name);
     bool SetAccountAdminRights(CaseInsensitiveWString& name, bool admin);
-    void LockAccountAccess(CaseInsensitiveWString& name);
+    // Disconnect the current client before locking the account.
+    void LockAccountAccess(CaseInsensitiveWString& accountName);
 
     std::map<CaseInsensitiveWString, CAccount*> const& GetAccountNameMap() const { return m_AccountNameMap; }
 

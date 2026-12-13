@@ -33,14 +33,21 @@ enum StreamStatus
 
 struct IStreamer2 : IDAComponent
 {
+    // Retain the supplied device or open one, then start the streaming worker.
     virtual int DACOM_API InitializeDevice(StreamerInitDesc* desc) = 0; // a BOOL
+    // Bit 0 starts playback and bit 1 enables looping. With a file system, a missing path
+    // or directory returns the handle -1. Other failures return null.
     virtual void* DACOM_API CreateStream(const char* path, IDAComponent* fileSystem,
                                          unsigned long flags) = 0;
+    // Stop the stream and free it if found in the active or pending list.
     virtual Genresult DACOM_API DestroyStream(void* handle) = 0;
     virtual Genresult DACOM_API StopStream(void* handle) = 0;
+    // Start playback and pump the stream once under the worker lock.
     virtual Genresult DACOM_API StartStream(void* handle) = 0;
+    // Volume and pan use DirectSound units. Both setters cache the value even without a buffer.
     virtual Genresult DACOM_API SetVolume(void* handle, long volume) = 0;
     virtual Genresult DACOM_API GetVolume(void* handle, long* out) = 0;
+    // Return a StreamStatus, including STREAM_STATUS_INVALID when the worker is absent.
     virtual unsigned long DACOM_API QueryStatus(void* handle) = 0;
     virtual unsigned long DACOM_API GetReserved58() = 0;
     virtual unsigned long DACOM_API GetReserved5C() = 0;

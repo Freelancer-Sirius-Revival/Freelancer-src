@@ -67,9 +67,9 @@ void ClientObjDB_ClearExcept(std::list<CClientGameobj*> const* keep);
 void ClientObjDB_RebuildSpatial();
 
 // The first game object of m_ManagerKind bucket *kind (1..10), null for any other kind
-// or an empty bucket. The rest of the chain follows CClientGameobj::ListNext.
+// or an empty bucket. The rest of the chain follows CClientGameobj::GetListNext.
 CClientGameobj* ClientObjDB_GetKindHead(int const* kind);
-// The large-solar vector (solars of radius > 200) as the draw pass and the HUD walk it. *it is
+// The draw pass and HUD walk the large solars, excluding trade lane rings. *it is
 // a slot index standing in for the original's element pointer. ClientObjDB_LargeSolarFirst
 // starts at the first slot; ClientObjDB_LargeSolarNext advances one. Each returns the entry at
 // the new slot, or null at the end.
@@ -82,9 +82,8 @@ void ClientObjDB_MoveBeams(float dt);
 // PhySys::GenerateCollisions for every live bucket-3 beam, then every PhySys collision of the
 // active system resolved on both sides and delivered to both game objects' OnCollision.
 void ClientObjDB_ProcessCollisions();
-// Multiplayer only -- every remote-physics block advances its time and
-// CRemotePhysicsSimulation by dt; a ship CheckForSync flags is sent to the server
-// (IServer::SPObjUpdate) and fed back through RemoteUpdate.
+// Advance each multiplayer ship's prediction. PaceShipUpdate decides when to send a
+// position update and feed the sent timestamp back into the simulation.
 void ClientObjDB_UpdateRemotePhysics(float dt);
 // The game object whose GetID is objectID: kind 0 searches buckets
 // 1, 4, 5, 6, 7, 2 in that order, any other kind searches only that bucket. Null for an id

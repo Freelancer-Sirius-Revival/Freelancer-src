@@ -9,6 +9,8 @@
    copyright (c) 1993-2002 The Geometry Center        
 
    infrequent code goes into geom2.c
+
+   Modified by OpenAI Codex on 2026-12-13 to clarify comments for the IVP build.
 */
    
 #include "qhull_a.h"
@@ -89,7 +91,8 @@ void qh_distplane (pointT *point, facetT *facet, realT *dist) {
 
   qh_findbest( point, startfacet, bestoutside, isnewfacets, noupper, dist, isoutside, numpart )
     retail 0637ff10 ("ipion 99/07/10", the qhull 2.6 algorithm; see docs in the tracker)
-    find facet that is furthest below a point
+    search neighboring facets for the largest signed distance from the point
+    unless bestoutside is set, the first qualifying outside test can end the search
 
   mode flags derived from the arguments (retail 0637ff1b..0637ffbf):
     ischeckmax:  bestoutside && !isnewfacets && !isoutside   (qh_check_maxout)
@@ -99,7 +102,7 @@ void qh_distplane (pointT *point, facetT *facet, realT *dist) {
 
   notes:
     the search keeps qh.coplanarset as a stack of facets that were passed over
-    (retail has no qh_findbesthorizon); numpart is only written for a non flipped startfacet
+    (retail has no qh_findbesthorizon). Only an unflipped startfacet resets numpart
 */
 facetT *qh_findbest (pointT *point, facetT *startfacet,
 		     boolT bestoutside, boolT isnewfacets, boolT noupper,
@@ -613,7 +616,8 @@ pointT *qh_getcentrum(facetT *facet) {
   >-------------------------------</a><a name="getdistance">-</a>
   
   qh_getdistance( facet, neighbor, mindist, maxdist )
-    returns the maxdist and mindist distance of any vertex from neighbor
+    measure vertices of facet that are absent from neighbor against its plane
+    mindist and maxdist include zero
 
   returns:
     the max absolute value

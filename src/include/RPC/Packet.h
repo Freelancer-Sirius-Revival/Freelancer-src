@@ -22,7 +22,8 @@ class RPCWireStream;                // RemoteCommon (RPCWireStream.h)
 struct RPCServerCreateObjectFields; // RemoteCommon (ServerChannelCodecs.h)
 
 // ===========================================================================
-// Protocol packet ids (all 161 unique opcodes / 162 packet classes)
+// The 162 registered packet IDs. CYCLOPSMESSAGE_COMMON_UPDATEOBJECT and
+// FLPACKET_COMMON_UPDATEOBJECT name the same ID.
 //
 // Channels:
 //   Channel 1: Common (bidirectional) — 0x10000 | id  (21 opcodes)
@@ -349,7 +350,7 @@ public:
     // the dispatcher has already consumed.
     virtual unsigned int Decode(const unsigned char* buffer, unsigned int size,
                                 unsigned int* outLength);
-    // Dump/trace taking a std::ostream& (the twelve real bodies stream into it). The other 150
+    // Twelve types write to the stream. SELECTCHARACTER and DESTROYCHAR share a dump. The other 150
     // types share one no-op body; see src/Network/RPCLocal/PacketDump.cpp.
     virtual void Dump(std::ostream& out) const;
 

@@ -56,6 +56,7 @@ static real getsize (Hash *h) {
 }
 
 
+/* A numeric field "n" overrides the largest positive index with a non-nil value. */
 static real getnarg (Hash *a) {
   TObject index;
   TObject *value;
@@ -267,6 +268,7 @@ static void luaB_dofile (void) {
 }
 
 
+/* Option 'x' returns nil on error. Option 'p' packs successful results in a table. */
 static void luaB_call (void) {
   lua_Object f = luaL_nonnullarg(1);
   Hash *arg = gethash(2);
@@ -390,6 +392,7 @@ static void luaB_assert (void) {
 }
 
 
+/* The foreach functions stop at the first non-nil callback result and return it. */
 static void luaB_foreachi (void) {
   Hash *t = gethash(1);
   int i;
@@ -724,7 +727,7 @@ static struct luaL_reg builtin_funcs[] = {
 
 #define INTFUNCSIZE (sizeof(builtin_funcs)/sizeof(builtin_funcs[0]))
 
-/* Retail FUN_0680a790 PUSH 0x22 — 34 baselib pairs, no iolib/strlib/mathlib. */
+/* Retail FUN_0680a790 registers the 34 base functions only. */
 #if !defined(DEBUG) && !defined(LUA_COMPAT2_5)
 typedef char LuaProfileBaselibCountCheck[(INTFUNCSIZE == 0x22) ? 1 : -1];
 #endif

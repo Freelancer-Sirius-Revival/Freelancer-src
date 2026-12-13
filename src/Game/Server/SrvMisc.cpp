@@ -30,9 +30,9 @@ static void SpaceObj_AppendDefaultEquip(EquipDescVector& out) {
 
 // The sole caller is pub::SpaceObj::Create. Named after its own FDUMP text ("Transport
 // loadout aborted").
-// With cargo-pod hardpoints only the first two cargo nodes are used: per node, each hp
-// gets a mounted pod plus an unmounted cargo item of Count / hp-count, and the last
-// element takes the remainder. A good without pod_appearance aborts the whole loadout.
+// With cargo-pod hardpoints only the first two cargo nodes are used: per node, each hardpoint
+// gets a mounted pod plus an unmounted cargo item of Count / hardpoint-count, and the last
+// element takes the remainder. A missing pod_appearance stops further additions.
 // Without pod hardpoints every node becomes one internal cargo item.
 // Retail: 0x06d5f990
 void SpaceObj_BuildTransportLoadout(Archetype::CShipArchetype const* arch,
@@ -40,14 +40,14 @@ void SpaceObj_BuildTransportLoadout(Archetype::CShipArchetype const* arch,
                                            COwnerList<CargoDesc> const* cargo,
                                            EquipDescVector* out) {
     // Reserve size + cargo node count.
-    unsigned int need = (out->begin() == nullptr) ? 0
+    unsigned int requiredCapacity = (out->begin() == nullptr) ? 0
         : (unsigned int)(out->End - out->begin());
     for (MetaNode<CargoDesc> const* node = cargo->GetHead(); node != nullptr; node = node->Next)
-        ++need;
+        ++requiredCapacity;
     unsigned int const capacity = (out->begin() == nullptr) ? 0
         : (unsigned int)(out->Cap - out->begin());
-    if (capacity < need) {                                          // unsigned compare
-        int const allocCount = (int)need >= 0 ? (int)need : 0;
+    if (capacity < requiredCapacity) {                                          // unsigned compare
+        int const allocCount = (int)requiredCapacity >= 0 ? (int)requiredCapacity : 0;
         EquipDesc* const newBuf = static_cast<EquipDesc*>(
             ::operator new((size_t)allocCount * sizeof(EquipDesc)));
         EquipDesc* dst = newBuf;
@@ -57,43 +57,43 @@ void SpaceObj_BuildTransportLoadout(Archetype::CShipArchetype const* arch,
         unsigned int const oldSize = (out->begin() == nullptr) ? 0
             : (unsigned int)(out->End - out->begin());
         ::operator delete(out->begin());
-        out->Cap = newBuf + need;
+        out->Cap = newBuf + requiredCapacity;
         out->End = newBuf + oldSize;
         out->Begin = newBuf;
     }
 
-    std::vector<CacheString> const* const hps = arch->GetLegalHps(HP_TYPE_CARGO_POD);
-    if (hps != nullptr && !hps->empty()) {
-        int const hpCount = (int)hps->size();
-        int index = 0;
+    std::vector<CacheString> const* const podHardpoints = arch->GetLegalHps(HP_TYPE_CARGO_POD);
+    if (podHardpoints != nullptr && !podHardpoints->empty()) {
+        int const hardpointCount = (int)podHardpoints->size();
+        int cargoIndex = 0;
         for (MetaNode<CargoDesc> const* node = cargo->GetHead(); node != nullptr;
              node = node->Next) {
             CargoDesc const* const desc = node->Data;
             CGoodInfo const* const good = GoodList::FindByID(desc->GoodID);
             unsigned int const archID = good->ArchID;
-            Archetype::CEquipmentArchetype* const eq = Archetype::GetEquipment(archID);
-            Archetype::CCargoPodArchetype* const pod = eq->GetPodAppearance();
+            Archetype::CEquipmentArchetype* const equipment = Archetype::GetEquipment(archID);
+            Archetype::CCargoPodArchetype* const pod = equipment->GetPodAppearance();
             if (pod == nullptr) {
                 g_Fdump(FDUMP_WARNING,
                       "%s(%d) : *** WARNING: Equipment(%s) has no pod_appearance.  Transport loadout aborted.",
                       "E:\\FL\\Scratch\\Source\\Server\\SrvMisc.cpp", 0x3a,
-                      eq->Nickname.GetString());
+                      equipment->Nickname.GetString());
                 return;
             }
             // Divided in double and truncated; both operands fit a double exactly, so this
             // is the integer quotient.
-            int const perHP = (int)(
-                (double)desc->Count / (double)hpCount);
-            int left = (int)desc->Count;
-            for (std::vector<CacheString>::const_iterator hp = hps->begin();
-                 hp != hps->end(); ++hp) {
+            int const unitsPerHardpoint = (int)(
+                (double)desc->Count / (double)hardpointCount);
+            int remainingUnits = (int)desc->Count;
+            for (std::vector<CacheString>::const_iterator hardpoint = podHardpoints->begin();
+                 hardpoint != podHardpoints->end(); ++hardpoint) {
                 SpaceObj_AppendDefaultEquip(*out);
                 EquipDesc* last = out->End - 1;
                 last->SetID(idMaker->CreateEquipID());
                 last->SetArchID(pod->Nickname.ID);
                 last->SetCount(1);
                 last->SetStatus(1.0f);
-                last->SetHardpoint(*hp);
+                last->SetHardpoint(*hardpoint);
                 last->SetEquipped(true);
 
                 SpaceObj_AppendDefaultEquip(*out);
@@ -101,13 +101,13 @@ void SpaceObj_BuildTransportLoadout(Archetype::CShipArchetype const* arch,
                 last->SetID(idMaker->CreateEquipID());
                 last->SetArchID(archID);
                 last->SetStatus(1.0f);
-                last->SetHardpoint(*hp);
+                last->SetHardpoint(*hardpoint);
                 last->SetEquipped(false);
-                last->SetCount(perHP);
-                left -= perHP;
+                last->SetCount(unitsPerHardpoint);
+                remainingUnits -= unitsPerHardpoint;
             }
-            (out->End - 1)->SetCount(left + perHP);
-            if (++index > 1)                                        // first two nodes only
+            (out->End - 1)->SetCount(remainingUnits + unitsPerHardpoint);
+            if (++cargoIndex > 1)                                        // first two nodes only
                 return;
         }
         return;

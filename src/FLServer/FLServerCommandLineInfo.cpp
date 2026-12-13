@@ -40,7 +40,7 @@ namespace
 } // namespace
 
 // Only flags are parsed, and only once the app pointer exists; everything
-// else goes to CCommandLineInfo::ParseParam. Numeric switches use (MSVCRT) atoi; a rejected
+// else goes to CCommandLineInfo::ParseParam. Integer switches use MsvcrtAtoi. A rejected
 // value is logged with the matching IDS_ message. 'C' falls through into the unknown-switch path
 // (retail has no break there): it sets m_ServerControl's flag, logs IDS_UNKNOWN_PARAMETER and
 // hands the parameter to MFC as well.

@@ -1,29 +1,12 @@
-// IServerImpl: Server.dll's implementation of IServer and IChatServer, and its exported instance
-// `Server`.
+// Server.dll exports its implementation of IServer and IChatServer and the instance g_Server.
+// FLServer.exe calls the server methods directly and uses the IChatServer base for SubmitChat.
 //
-// Retail exports the whole class and the object itself as the undecorated data export `Server`.
-// FLServer.exe calls the members directly on &Server (Startup, Shutdown, Update, ...) or on
-// &Server + 4, the IChatServer subobject (SubmitChat). rpclocal.dll exports a different struct of
-// the same name (IServerImpl.h); the two never meet in one translation unit.
+// FLServer.exe and RemoteClient.dll use this declaration. The rpclocal and RemoteServer
+// proxies use RPC/IServerImpl.h, which declares a different type with the same name.
+// Keep the two headers separate and avoid Pub.h and Object.h here for MFC callers.
 //
 // Retail: Server.dll, class IServerImpl.
 
-// Server.dll exports the whole class (the constructors, operator=, both vtables, every
-// IServer override, PushToServer, SubmitChat, the non-virtual GetServerStats) and the object
-// itself as the undecorated data export `Server`. FLServer.exe calls the members directly
-// through its import table on &Server (Startup / Shutdown / Update / ElapseTime /
-// GetServerStats / GetServerID / GetServerSig) or on &Server + 4, the IChatServer subobject
-// (SubmitChat from the chat dialogs).
-//
-// rpclocal.dll exports a DIFFERENT struct of the same name and layout prefix
-// (src/include/RPC/IServerImpl.h). The two never meet in one translation unit: this header is for
-// Server.dll and its direct importers (FLServer.exe / RemoteClient.dll), IServerImpl.h
-// for the rpclocal / RemoteServer proxies.
-// That is also why Pub.h does not include this header.
-//
-// Closure: IServer.h (IServer, IChatServer, SERVER_API) and IServerTypes.h
-// (ServerStats, the parameter structs). It must never reach Pub.h /
-// Object.h, so MFC translation units can include it.
 #pragma once
 
 #include "IServer.h"
@@ -144,13 +127,13 @@ public:
     void DumpPacketStats(const char* name) override;
     void Dock(const unsigned int& baseID, const unsigned int& sessionID) override;
 
-    // IServerImpl's own virtual, not an IServer override.
+    // Server.dll ignores the packet. This virtual belongs to IServerImpl.
     virtual void PushToServer(CDAPacket* packet);
 
     // --- IChatServer ---
     void SubmitChat(ChatID sender, unsigned long size, const void* data, ChatID target, int systemID) override;
 
-    // Public and non-virtual.
+    // Copy the server counters and count the active slots at the time of the call.
     void GetServerStats(ServerStats& outStats);
 
     // The copy members are user-declared so the compiler does not also generate and export

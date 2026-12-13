@@ -46,14 +46,14 @@ enum class Message : int
     CONTROLLER_DESTROYED   = 0x0c, // pub::Controller::Destroy (direct _SendMessage): &flid
     OBJECT_DAMAGED         = 0x0d, // damage paths: ObjectDamagedMessage (Cnd_HealthDec, Cnd_ProjHit)
     DOCK_CANCEL            = 0x10, // Ship request cancel, type 0: DockCancelMessage
-    DOCK_COMPLETE          = 0x11, // StarSystem CompleteDock: DockCompleteMessage
+    DOCK_COMPLETE          = 0x11, // CStarSystem::CompleteDock: DockCompleteMessage
     DOCK_REQUEST           = 0x12, // Ship request, type 0: DockRequestMessage
     EQUIP_DROP_LOOT         = 0x13, // equipment about to drop as loot: EquipDropLootMessage (receiver may rewrite desc)
     TRADELANE_REQUEST      = 0x14, // Ship request, type 2: TradelaneRequestMessage
     TRADELANE_RELEASE      = 0x15, // Ship request cancel, type 2: ShipRequestMessage
-    TRADELANE_ENTER        = 0x16, // StarSystem NotifyGoTradelane: TradelaneMessage (Cnd_TLEntered)
-    TRADELANE_EXIT         = 0x17, // StarSystem NotifyStopTradelane: TradelaneMessage (Cnd_TLExited)
-    LOOT_ACQUIRED          = 0x18, // StarSystem TractorLoot: LootAcquiredMessage (Cnd_LootAcquired)
+    TRADELANE_ENTER        = 0x16, // CStarSystem::NotifyGoTradelane: TradelaneMessage (Cnd_TLEntered)
+    TRADELANE_EXIT         = 0x17, // CStarSystem::NotifyStopTradelane: TradelaneMessage (Cnd_TLExited)
+    LOOT_ACQUIRED          = 0x18, // CStarSystem::TractorLoot: LootAcquiredMessage (Cnd_LootAcquired)
     FORMATION_REQUEST      = 0x19, // Ship request, type 1: ShipRequestMessage
     FORMATION_LEAVE        = 0x1a, // Ship request cancel, type 1: ShipRequestMessage
     GF_OBJ_SELECT           = 0x1b, // IServerImpl::GFObjSelect: BarCharacterSelectMessage (Cnd_CharSelect)
@@ -77,7 +77,7 @@ enum class Message : int
     LAUNCH_COMPLETE        = 0x28, // Ship: LaunchCompleteMessage (Cnd_LaunchComplete)
     LOCATION_ENTER         = 0x29, // IServerImpl::LocationEnter: LocationMessage (Cnd_LocEnter)
     LOCATION_EXIT          = 0x2a, // IServerImpl::LocationExit: LocationMessage (Cnd_LocExit)
-    LOOT_SPAWNED           = 0x2b, // StarSystem CreateLoot: LootSpawnedMessage
+    LOOT_SPAWNED           = 0x2b, // CStarSystem::CreateLoot: LootSpawnedMessage
     MISSION_RESPONSE       = 0x2c, // IServerImpl::MissionResponse; Content: MissionResponseMessage (Cnd_MsnResponse)
     PHANTOM_ENTER          = 0x2d, // phantom pump: PhantomMessage
     PHANTOM_EXIT           = 0x2e, // phantom pump: PhantomMessage
@@ -88,7 +88,7 @@ enum class Message : int
     REQUEST_PLAYER_STATS    = 0x33, // IServerImpl::RequestPlayerStats: &player
     PLAYER_SHIP_ARCH_SET     = 0x35, // PlayerData ship arch setter: &client id
     SPACE_ENTER            = 0x36, // IServerImpl::PlayerLaunch: SpaceEnterMessage (Cnd_SpaceEnter)
-    SPACE_EXIT             = 0x37, // StarSystem OnObjectDestroyed (the player's ship): SpaceExitMessage (Cnd_SpaceExit)
+    SPACE_EXIT             = 0x37, // CStarSystem::OnObjectDestroyed (the player's ship): SpaceExitMessage (Cnd_SpaceExit)
     DEATH_FUSE_LIT          = 0x38, // death fuse: DeathFuseLitMessage (receiver may write the lifetime)
     OBJECT_DESTROYED       = 0x39, // EqObj / Loot destroy, destroy in transit: ObjectDestroyedMessage (Cnd_Destroyed)
     SYSTEM_EXIT            = 0x3a, // SystemExitMessage (Cnd_SystemExit)
@@ -97,7 +97,7 @@ enum class Message : int
     SYSTEM_UNLOADED        = 0x3d, // StarSystem shutdown / last player out: &system
     TIMER_EXPIRED          = 0x3e, // pub::SetTimer expiry (to the timer's own controller): TimerExpired
     TRADE_RESPONSE         = 0x3f, // IServerImpl::TradeResponse: TradeResponseMessage (IServerImpl.cpp)
-    LOAD_GAME              = 0x40, // server state load: INI_Reader*
+    LOAD_GAME              = 0x40, // server state load: INIReader*
     SAVE_GAME              = 0x41, // server state save: FILE*
     MISSION_START          = 0x1000, // Content Story (to the story mission): no payload
     COMBAT_STATE           = 0x1001, // Content CombatStateNotification: CombatStateMessage
@@ -125,9 +125,13 @@ struct CCreateParms { virtual ~CCreateParms() = default; };  // retail: CreatePa
 struct CStoryCreateParms final : CCreateParms { unsigned int PlayerID; };
 struct TimerExpired { unsigned int TimerID; unsigned int UserData; };
 
+// Return the new controller ID or zero on failure. A broadcast defers insertion into the active list.
 SERVER_API unsigned int __cdecl Create(const char* dllPath, const char* instanceName, const CCreateParms* parms, Priority priority);
+// Announce destruction now and release the controller on the next heartbeat walk.
 SERVER_API void __cdecl Destroy(unsigned int flid);
+// Start at a random phase. A negative interval disables heartbeats.
 SERVER_API int __cdecl SetHeartbeatInterval(const unsigned int& flid, float interval);
+// Dispatch synchronously. A zero ID after masking broadcasts in priority order.
 SERVER_API int __cdecl _SendMessage(const unsigned int& flid, Message msgID, const void* msgData);
 
 // What the offer id of IServer::MissionResponse / Message::MISSION_RESPONSE identifies.
@@ -140,6 +144,7 @@ enum MissionOfferKind : unsigned
 
 } // namespace Controller
 
+// Copy both timer fields for delivery as TIMER_EXPIRED on a later timer pass.
 SERVER_API int __cdecl SetTimer(const unsigned int& flid, const Controller::TimerExpired& timer, float timeout);
 
 } // namespace pub

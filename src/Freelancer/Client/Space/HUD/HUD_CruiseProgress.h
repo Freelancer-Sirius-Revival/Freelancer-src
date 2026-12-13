@@ -32,8 +32,9 @@ public:
 
 private:
     CNNTextControl* m_CruiseProgressText; // "CruiseProgressText"
-    wchar_t m_ChargingCaption[0x30];   // IDS_CRUISE_ENGINE_CHARGING_WEAPONS_OFF, while charging
-    wchar_t m_CountdownCaption[0x30];  // IDS_CRUISE_DISRUPTED, before the charge
+    enum { CAPTION_CAPACITY = 48 };
+    wchar_t m_ChargingCaption[CAPTION_CAPACITY];   // IDS_CRUISE_ENGINE_CHARGING_WEAPONS_OFF, while charging
+    wchar_t m_CountdownCaption[CAPTION_CAPACITY];  // IDS_CRUISE_DISRUPTED, before the charge
     // Set while the "charging" caption is up; the first frame that sets it invalidates the
     // label's cached draw (SetCachedDraw()'s second argument).
     unsigned char m_Charging;

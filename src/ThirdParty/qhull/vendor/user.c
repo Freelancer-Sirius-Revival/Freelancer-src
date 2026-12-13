@@ -36,6 +36,8 @@
    then io.o will not be loaded from qhull.a.  See user_eg.c for an
    example.  We recommend keeping io.o for the extra debugging 
    information it supplies.
+
+   Modified by OpenAI Codex on 2026-12-13 to clarify comments for the IVP build.
 */
 
 #include "qhull_a.h" 
@@ -100,7 +102,8 @@
     do not call qhull functions before qh_new_qhull().
       The qhull data structure is not initialized until qh_new_qhull().
 
-    outfile may be null
+    IVP passes NULL for both streams and reads qh.facet_list directly.
+    It keeps the input array and calls qh_freeqhull(!qh_ALL) before retrying.
     qhull_cmd must start with "qhull "
     projects points to a new point array for Delaunay triangulations ('d' and 'v')
     transforms points into a new point array for halfspace intersection ('H')
@@ -165,7 +168,8 @@ int qh_new_qhull (int dim, int numpoints, coordT *points, boolT ismalloc,
   >-------------------------------</a><a name="errexit">-</a>
   
   qh_errexit( exitcode, facet, ridge )
-    report and exit from an error
+    with no error stream, jump straight back to qh_new_qhull() as in IVP
+    otherwise report and exit from an error
     report facet and ridge if non-NULL
     reports useful information such as last point processed
     set qh.FORCEoutput to print neighborhood of facet
@@ -242,8 +246,8 @@ void qh_errexit(int exitcode, facetT *facet, ridgeT *ridge) {
 /*-<a                             href="qh-user.htm#TOC"
   >-------------------------------</a><a name="errprint">-</a>
   
-  qh_errprint( fp, string, atfacet, otherfacet, atridge, atvertex )
-    prints out the information of facets and ridges to fp
+  qh_errprint( string, atfacet, otherfacet, atridge, atvertex )
+    prints facet and ridge details to qh.ferr if present
     also prints neighbors and geomview output
     
   notes:
@@ -291,8 +295,8 @@ void qh_errprint(char *string, facetT *atfacet, facetT *otherfacet, ridgeT *atri
 /*-<a                             href="qh-user.htm#TOC"
   >-------------------------------</a><a name="printfacetlist">-</a>
   
-  qh_printfacetlist( fp, facetlist, facets, printall )
-    print all fields for a facet list and/or set of facets to fp
+  qh_printfacetlist( facetlist, facets, printall )
+    print all fields for a facet list and/or set of facets to qh.ferr
     if !printall, 
       only prints good facets
 

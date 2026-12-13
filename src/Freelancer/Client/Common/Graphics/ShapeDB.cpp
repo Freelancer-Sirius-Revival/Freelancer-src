@@ -64,6 +64,7 @@ TextureRef::TextureRef() : Texture(nullptr), AlphaCache(-1)
 {
 }
 
+// The copy keeps its own reference to the shared texture record.
 // Retail: 0x00426f80
 TextureRef::TextureRef(TextureRef const& other)
 {
@@ -132,6 +133,7 @@ void TextureRef::SetTexture(void* value)
 }
 
 
+// Derive the inset UV rectangle and the scale and offset about its centre.
 // Retail: 0x004256c0
 void TexShape::SetRect(float x, float y, float w, float h, float upperLeftU, float upperLeftV,
                         float lowerRightU, float lowerRightV)
@@ -149,36 +151,36 @@ void TexShape::SetRect(float x, float y, float w, float h, float upperLeftU, flo
         ->GetTextureDim(reinterpret_cast<void*>(frame[TEXTURE_FRAME_HANDLE]), &texW, &texH, &levels);
 
     // The sizes are read unsigned.
-    float const fTexW = (float)texW;
-    float const fTexH = (float)texH;
+    float const textureWidth = (float)texW;
+    float const textureHeight = (float)texH;
 
     // A rect given in 0..1 is normalised, so scale it up to pixels (only when both are <= 1).
     if (x <= ONE && y <= ONE)
     {
-        x = fTexW * x;
-        y = fTexH * y;
+        x = textureWidth * x;
+        y = textureHeight * y;
     }
 
     // A zero extent means "the whole texture"; a fractional one is normalised.
     if (w == ZERO || h == ZERO)
     {
-        w = fTexW;
-        h = fTexH;
+        w = textureWidth;
+        h = textureHeight;
     }
     else if (w <= ONE && h <= ONE)
     {
-        w = fTexW * w;
-        h = fTexH * h;
+        w = textureWidth * w;
+        h = textureHeight * h;
     }
 
     // The UV rect, inset by 0.01 of a pixel on every edge so neighbouring shapes in an atlas
     // never bleed into each other.
     float const right = x + w;
     float const bottom = y + h;
-    u0 = (x + UV_INSET) / fTexW;
-    v0 = (y + UV_INSET) / fTexH;
-    u1 = (right - UV_INSET) / fTexW;
-    v1 = (bottom - UV_INSET) / fTexH;
+    u0 = (x + UV_INSET) / textureWidth;
+    v0 = (y + UV_INSET) / textureHeight;
+    u1 = (right - UV_INSET) / textureWidth;
+    v1 = (bottom - UV_INSET) / textureHeight;
     PixelW = (int)w;
     PixelH = (int)h;
 
@@ -303,6 +305,7 @@ struct ShapeDB::LoadState
     bool ExpectTexture;
 };
 
+// Load at full resolution and release the temporary groups once shapes hold references.
 // Retail: 0x00425b30
 int ShapeDB::Load(char const* path, IFileSystem* baseDir)
 {
@@ -361,9 +364,7 @@ int ShapeDB::Load(char const* path, IFileSystem* baseDir)
     return (int)Count();
 }
 
-// Part of ShapeDB::Load: the values of one [Texture] section. The shape the last
-// `shape_name` made stays current for a following `dim` until the section ends (Load's
-// currentShape, cleared on every header).
+// A dim value consumes the current shape. The texture can carry over to another section.
 void ShapeDB::ReadTextureSection(INIReader& reader, LoadState& state)
 {
     TexShape* currentShape = nullptr;
@@ -427,7 +428,7 @@ void ShapeDB::ReadTextureSection(INIReader& reader, LoadState& state)
             name.Data[0] = '\0';
             char const* const value = reader.GetValueString(0);
             if (value != nullptr)
-                name.Length = CopyBoundedString(name.Data, 0x104, value);
+                name.Length = CopyBoundedString(name.Data, sizeof(name.Data), value);
 
             void* texture = nullptr;
             NameKey query;
@@ -463,7 +464,7 @@ void ShapeDB::ReadTextureSection(INIReader& reader, LoadState& state)
             shapeName.Data[0] = '\0';
             char const* const value = reader.GetValueString(0);
             if (value != nullptr)
-                shapeName.Length = CopyBoundedString(shapeName.Data, 0x104, value);
+                shapeName.Length = CopyBoundedString(shapeName.Data, sizeof(shapeName.Data), value);
 
             FixedString<24> key;
             key = shapeName.Data;
@@ -603,7 +604,7 @@ void ShapeDB::ReadShapeSection(INIReader& reader, LoadState& state)
             }
             else
             {
-                shapeName.Length = CopyBoundedString(shapeName.Data, 0x104, value);
+                shapeName.Length = CopyBoundedString(shapeName.Data, sizeof(shapeName.Data), value);
             }
         }
         else if (reader.IsValue("x"))
@@ -724,6 +725,7 @@ void ClearEffectShapesFiles()
 }
 
 
+// Load the queued shapes before binding the mesh factory. The queue stays intact.
 // Retail: 0x004f70d0
 int WarmUpEffectShapes()
 {

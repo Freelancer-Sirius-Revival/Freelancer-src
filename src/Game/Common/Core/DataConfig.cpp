@@ -52,6 +52,7 @@ namespace
         return progress->OnProgress(valueString);
     }
 
+    // Handles one [Data] entry in file order. Unknown keys are ignored.
     void DispatchDataValue(INIReader& reader, Archetype::ICliObjFactory* factory)
     {
         char fullPath[PATH_CHARS];
@@ -170,7 +171,8 @@ namespace
     }
 } // namespace
 
-// No DALib::g_Data test.
+// Only the first call loads data. A nonzero return means the progress callback
+// stopped loading, while a failed open still returns zero.
 // Retail: 0x06308e60
 int __cdecl DataConfig::Startup(char const* iniPath, Archetype::ICliObjFactory* factory,
                                 CProgressCB* progress)

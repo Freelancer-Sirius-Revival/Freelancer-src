@@ -20,6 +20,8 @@ void CopyPath(char* dest, unsigned long destChars, const char* source)
     dest[destChars - 1] = '\0';
 }
 
+// Replace the last copied byte with NUL to strip the trailing separator.
+// The two-byte minimum preserves a lone root separator when space permits.
 int CopyClampedPathSuffix(char* out, unsigned long maxChars, const char* source)
 {
     unsigned long count = (unsigned long)(std::strlen(source));
@@ -39,6 +41,8 @@ bool IsJoinSeparator(char value)
     return value == '\\' || value == '/';
 }
 
+// Copy absolute paths directly. For relative paths, process leading dot components
+// against the root before copying the remaining text, which may be truncated.
 int JoinRoot(const char* root, const char* rel, char* out, long outChars)
 {
     if (outChars <= 2)
@@ -131,6 +135,7 @@ CFileSystemBase::~CFileSystemBase()
     DeleteCriticalSection(&Lock);
 }
 
+// Release the previous file system before retaining its replacement.
 void CFileSystemBase::AttachNestedChild(IFileSystem* child)
 {
     if (m_NestedChild == child)
@@ -145,6 +150,7 @@ void CFileSystemBase::AttachNestedChild(IFileSystem* child)
         m_NestedChild->AddRef();
 }
 
+// Handle zero refers to the instance's own file.
 unsigned long CFileSystemBase::NestedHandle(unsigned long handle) const
 {
     if (handle != 0)
@@ -193,6 +199,7 @@ unsigned long DACOM_API CFileSystemBase::Release()
     return remaining;
 }
 
+// Accept mapping tokens and separately opened files. The current file closes at teardown.
 int DACOM_API CFileSystemBase::CloseFile(unsigned long handle)
 {
     const unsigned long current = (unsigned long)m_FileHandle;
@@ -220,6 +227,8 @@ int DACOM_API CFileSystemBase::CloseFile(unsigned long handle)
     return 1;
 }
 
+// Local short reads report the bytes copied and fail. An unknown local handle returns
+// the requested size without writing the byte count.
 int DACOM_API CFileSystemBase::Read(unsigned long handle, void* buffer, unsigned long size,
                    unsigned long* bytesRead, unsigned long extra)
 {
@@ -274,6 +283,7 @@ int DACOM_API CFileSystemBase::GetOverlappedResult(unsigned long, unsigned long,
     return 0;
 }
 
+// Local seeks require a mapped view. FILE_END measures the offset backwards from EOF.
 int DACOM_API CFileSystemBase::SeekFile(unsigned long handle, unsigned long offLow, unsigned long* offHighOut,
                      unsigned long origin)
 {
@@ -346,6 +356,7 @@ unsigned long DACOM_API CFileSystemBase::GetSize(unsigned long handle, unsigned 
     return result;
 }
 
+// Both region operations report access denied but return 1.
 int DACOM_API CFileSystemBase::LockFileRegion(unsigned long, unsigned long, unsigned long, unsigned long,
                      unsigned long)
 {
@@ -382,6 +393,7 @@ int DACOM_API CFileSystemBase::SetFileTimes(unsigned long, unsigned long, unsign
     return 0;
 }
 
+// A local mapping token refers to an open file and can be closed separately.
 int DACOM_API CFileSystemBase::CreateMapping(unsigned long fileKey, unsigned long security, unsigned long protect, unsigned long maxSizeHigh,
                      unsigned long maxSizeLow, unsigned long name)
 {
@@ -409,6 +421,7 @@ int DACOM_API CFileSystemBase::CreateMapping(unsigned long fileKey, unsigned lon
     return (int)token;
 }
 
+// A local token borrows the file's existing view at the low offset.
 int DACOM_API CFileSystemBase::MapFileView(unsigned long token, unsigned long access, unsigned long offHigh,
                      unsigned long offLow, unsigned long byteCount)
 {
@@ -470,6 +483,7 @@ int DACOM_API CFileSystemBase::RemoveNode(unsigned long)
     return 0;
 }
 
+// Return only the current directory suffix below the original root.
 int DACOM_API CFileSystemBase::GetCurrentPath(unsigned long maxChars, char* out)
 {
     if (m_FileInstance != 0)
@@ -489,6 +503,7 @@ int DACOM_API CFileSystemBase::GetCurrentPath(unsigned long maxChars, char* out)
     return 0;
 }
 
+// Replace the current directory while retaining the original root prefix length.
 int DACOM_API CFileSystemBase::OpenNode(const char* name)
 {
     if (m_FileInstance != 0)
@@ -563,6 +578,7 @@ int DACOM_API CFileSystemBase::SetPathAttributes(unsigned long, unsigned long)
     return 0;
 }
 
+// A null descriptor retrieves the current handle. Otherwise open a separate file.
 int DACOM_API CFileSystemBase::OpenByDesc(FileSystemDesc* desc)
 {
     if (desc == nullptr)
@@ -609,6 +625,7 @@ int DACOM_API CFileSystemBase::GetFilePosition(unsigned long handle, unsigned lo
     return (int)open->Pos;
 }
 
+// Return the path up to the original directory prefix, or the full path if unset.
 void DACOM_API CFileSystemBase::GetFileSysPath(char* out, unsigned long maxChars)
 {
     long count = (long)(std::strlen(m_RootPath)) + 1;
@@ -633,6 +650,7 @@ int DACOM_API CFileSystemBase::GetParentFileSystem(IFileSystem** out)
     return 0;
 }
 
+// Forward through nested file systems until the local lock protects the callback.
 int DACOM_API CFileSystemBase::InvokeLockedCallback(unsigned long arg0, unsigned long callback, unsigned long arg1)
 {
     if (m_NestedChild != nullptr)
@@ -649,6 +667,8 @@ int DACOM_API CFileSystemBase::ResolvePath(char* dest, const char* src, unsigned
     return JoinRoot(m_RootPath + m_PathPrefix, src, dest, (long)destChars);
 }
 
+// A nested instance closes its file through the parent and releases the parent twice.
+// A standalone instance closes all files and mapping tokens itself.
 void CFileSystemBase::CloseMappedFile()
 {
     if (m_NestedChild != nullptr)
@@ -674,6 +694,7 @@ void CFileSystemBase::CloseMappedFile()
     m_MappedPos = 0;
 }
 
+// Keep the file open for ordinary reads even if the read-only mapping fails.
 HANDLE CFileSystemBase::InsertWin32File(const char* path, const FileSystemDesc* desc)
 {
     const HANDLE file = CreateFileA(path, desc->Access, desc->ShareMode,
@@ -792,6 +813,7 @@ void CFileSystemBase::ReleaseOpenFile(DosOpenFile* open)
     delete open;
 }
 
+// Invalidate outstanding tokens without removing them so callers can still close them.
 void CFileSystemBase::DetachTokensFromOpen(const DosOpenFile* open)
 {
     const unsigned long count = (unsigned long)(m_MapTokens.size());

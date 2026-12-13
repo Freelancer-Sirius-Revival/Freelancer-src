@@ -218,6 +218,7 @@ CServerCreateShipPacket::~CServerCreateShipPacket() {
     if (NameA != nullptr) ::operator delete(NameA);
 }
 
+// In multiplayer, the owner flag selects a player display name or two formatted names.
 // Retail: 0x06bf0da0 (RemoteServer), 0x06b3f9b0 (RemoteClient)
 unsigned int CServerCreateShipPacket::Encode(unsigned char** bufferHolder,
     unsigned int capacity, unsigned int* outLength) {
@@ -353,8 +354,7 @@ CDAPCharacterInfo::~CDAPCharacterInfo() {
     }
 }
 
-// CHARACTERINFO id block from an inline Costume (for ComCostume and BaseCostume); part ids in
-// the order [1],[0],[2],[3]. With the address space exhausted there is no block.
+// Copy the body before the head, then the left and right hands. The block owns the accessory IDs.
 RPCServerCostumeBlock* RPCServerCostumeBlock::FromCostume(const Costume& source) {
     RPCServerCostumeBlock* block = static_cast<RPCServerCostumeBlock*>(
         ::operator new(sizeof(RPCServerCostumeBlock), std::nothrow));
@@ -457,44 +457,44 @@ void RPCServerCharacterRecord::FillFromInfo(const CharacterSet::CharacterInfo* s
     for (std::list<EquipDesc>::const_iterator it = source->Equipment.begin();
          it != source->Equipment.end(); ++it) {
         // With the address space exhausted the record is left out.
-        RPCEquipWireRecord* e = static_cast<RPCEquipWireRecord*>(
+        RPCEquipWireRecord* equipRecord = static_cast<RPCEquipWireRecord*>(
             ::operator new(sizeof(RPCEquipWireRecord), std::nothrow));
-        if (e == nullptr) continue;
-        e->ArchID = 0;
-        e->Count = 0;
-        e->Health = 0.0f;
-        e->ID = 0;
-        e->HardpointSize = 0;
-        e->Hardpoint = nullptr;
-        e->Equipped = 0;
-        e->Mission = 0;
-        e->ArchID = it->ArchID;
-        e->Count = it->Count;
-        e->Health = it->Health;
-        e->ID = it->ID;
-        e->Equipped = it->Equipped;                             // raw byte
+        if (equipRecord == nullptr) continue;
+        equipRecord->ArchID = 0;
+        equipRecord->Count = 0;
+        equipRecord->Health = 0.0f;
+        equipRecord->ID = 0;
+        equipRecord->HardpointSize = 0;
+        equipRecord->Hardpoint = nullptr;
+        equipRecord->Equipped = 0;
+        equipRecord->Mission = 0;
+        equipRecord->ArchID = it->ArchID;
+        equipRecord->Count = it->Count;
+        equipRecord->Health = it->Health;
+        equipRecord->ID = it->ID;
+        equipRecord->Equipped = it->Equipped; // raw byte
         // EquipDesc::Mission copied as a raw byte.
-        e->Mission = it->Mission;
+        equipRecord->Mission = it->Mission;
         // Bare new(strlen + 1); the size is stored truncated to a word.
         const unsigned int length = (unsigned int)std::strlen(it->Hardpoint.Value) + 1;
-        e->Hardpoint = static_cast<char*>(::operator new(length, std::nothrow));
+        equipRecord->Hardpoint = static_cast<char*>(::operator new(length, std::nothrow));
         // A mounted item without its hardpoint would read as internal: it is left out.
-        if (e->Hardpoint == nullptr) {
-            ::operator delete(e);
+        if (equipRecord->Hardpoint == nullptr) {
+            ::operator delete(equipRecord);
             continue;
         }
         const char* text = it->Hardpoint.Value;
-        char* out = e->Hardpoint;
+        char* out = equipRecord->Hardpoint;
         char value;
         do {
             value = *text++;
             *out++ = value;
         } while (value != '\0');
-        e->HardpointSize = (unsigned short)length;
+        equipRecord->HardpointSize = (unsigned short)length;
         // A record the list cannot take (address space exhausted) is left out and freed.
-        if (!Equipment.PushBack(e)) {
-            ::operator delete(e->Hardpoint);
-            ::operator delete(e);
+        if (!Equipment.PushBack(equipRecord)) {
+            ::operator delete(equipRecord->Hardpoint);
+            ::operator delete(equipRecord);
         }
     }
     // The second copy's postscript: EquipmentCount = low byte of the equipment list size, or 0.
@@ -525,9 +525,7 @@ void RPCServerCharacterRecord::FillInfo(CharacterSet::CharacterInfo* dest) const
     dest->NumKills = (int)NumKills;
     dest->NumMissionFailures = (int)NumMissionFailures;
     dest->NumMissionSuccesses = (int)NumMissionSuccesses;
-    // A null block leaves the Costume as constructed; otherwise [1],[0],[3],[2], the count,
-    // and an unsigned copy bounded by the count alone in retail; the decoder admits at most
-    // eight; the bound re-read from the block every round.
+    // A missing block leaves the costume as constructed. Here the right hand precedes the left.
     const RPCServerCostumeBlock* blocks[2] = { ComCostume, BaseCostume };
     Costume* costumes[2] = { &dest->ComCostume, &dest->BaseCostume };
     for (int which = 0; which < 2; ++which) {
@@ -550,26 +548,26 @@ void RPCServerCharacterRecord::FillInfo(CharacterSet::CharacterInfo* dest) const
         for (std::list<RPCEquipWireRecord*>::const_iterator it =
                  Equipment.Records->begin();
              it != Equipment.Records->end(); ++it) {
-            const RPCEquipWireRecord* e = *it;
+            const RPCEquipWireRecord* equipRecord = *it;
             dest->Equipment.Add(EquipDesc());
             EquipDesc& item = dest->Equipment.Back();
-            item.SetArchID(e->ArchID);
-            item.SetCount(e->Count);
-            item.SetID(e->ID);
-            item.SetEquipped(e->Equipped);                                // raw byte
-            item.SetStatus(e->Health);
+            item.SetArchID(equipRecord->ArchID);
+            item.SetCount(equipRecord->Count);
+            item.SetID(equipRecord->ID);
+            item.SetEquipped(equipRecord->Equipped); // raw byte
+            item.SetStatus(equipRecord->Health);
             // The wire byte stored raw into EquipDesc::Mission.
-            std::memcpy(&item.Mission, &e->Mission, sizeof(item.Mission));
+            std::memcpy(&item.Mission, &equipRecord->Mission, sizeof(item.Mission));
             CacheString hardpoint;
-            hardpoint.Value = StringAlloc(e->Hardpoint, false);
+            hardpoint.Value = StringAlloc(equipRecord->Hardpoint, false);
             item.SetHardpoint(hardpoint);
         }
     }
     dest->CollisionGroups = CollisionGroups;
 }
 
-// The same as rpclocal's. The new-expression test only skips the constructor; the copy runs on
-// the result either way (reproduced on purpose).
+// Append independent copies and count the equipment actually copied for each character.
+// Skip a character if its record cannot be allocated.
 // Retail: 0x06bdfb70
 void CDAPCharacterInfo::CopyRecordsTo(std::list<RPCServerCharacterRecord*>& dest) const {
     for (std::list<RPCServerCharacterRecord*>::const_iterator it = Records.begin();
@@ -641,6 +639,7 @@ namespace
     }
 } // namespace
 
+// The character and equipment counts use one byte each. SaveFailureCount follows the entire list.
 // Retail: 0x06be00e0 (RemoteServer), 0x06b41aa0 (RemoteClient)
 unsigned int CDAPCharacterInfo::Encode(unsigned char** bufferHolder,
     unsigned int capacity, unsigned int* outLength) {

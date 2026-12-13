@@ -144,6 +144,7 @@ bool CFLListBox::IsItemBold(DWORD_PTR data)
 	return m_BoldItems.find(data) != m_BoldItems.end();
 }
 
+// Selection replaces only the default text colour. Account status colours stay visible.
 // Retail: 0x004106b0
 void CFLListBox::DrawItem(LPDRAWITEMSTRUCT drawInfo)
 {
@@ -196,6 +197,7 @@ void CFLListBox::DrawItem(LPDRAWITEMSTRUCT drawInfo)
 	dc->SelectObject(oldFont);
 }
 
+// Removing a row leaves its bold and italic entries in the maps.
 // Retail: 0x004108f0
 void CFLListBox::DeleteItem(LPDELETEITEMSTRUCT deleteInfo)
 {

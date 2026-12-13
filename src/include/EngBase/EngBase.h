@@ -93,18 +93,22 @@ enum RelatedInstanceFlags : unsigned long
 struct IEngine : IDAComponent
 {
     virtual Genresult DACOM_API LoadEngineComponents(IDAComponent* systemContainer) = 0;
+    // A null callback requests the count. A zero low byte from the callback ends the walk.
     virtual unsigned long DACOM_API EnumerateEngineComponents(
         int(__cdecl* callback)(const char*, void*)) = 0;
     virtual Genresult DACOM_API NotifyEngineComponents(void* arg) = 0;
     virtual Genresult DACOM_API SetSearchPath(const char* path) = 0;
     virtual Genresult DACOM_API QuerySearchPath(char* dest, unsigned long maxChars) = 0;
     virtual Genresult DACOM_API SetFilesystem(IDAComponent* newPath) = 0;
+    // Add a reference to the search path or, if absent, the component manager.
     virtual Genresult DACOM_API GetSearchPath(IDAComponent** out) = 0;
     // Factory (null: DACOM for an absolute path, else the search path) creates the file system
     // for Path through its CreateInstance.
     virtual Genresult DACOM_API CreateFileSystem(const char* path, IFileSystem** out,
                                                 IComponentFactory* factory) = 0;
+    // A zero CRC requests a generated name with an unused CRC.
     virtual ArchetypeIndex DACOM_API CreateCompoundArchetype(NameKey* name) = 0;
+    // Reuse an existing CRC or try loading compound parts before asking the components.
     virtual ArchetypeIndex DACOM_API CreateArchetypeHandle(NameKey* name,
                                                            IFileSystem* fileSystem) = 0;
     virtual ArchetypeIndex DACOM_API DuplicateArchetype(ArchetypeIndex archIn,
@@ -114,6 +118,7 @@ struct IEngine : IDAComponent
     // Out is the first argument and Handle the second, the same order as GetInstanceName.
     virtual NameKey* DACOM_API GetArchetypeName(NameKey* out,
                                                     ArchetypeIndex handle) = 0;
+    // A successful lookup adds a reference. Balance it with ReleaseHandle.
     virtual ArchetypeIndex DACOM_API FindArchetype(NameKey* name) = 0;
     // IEngineComponent::QueryArchetype(Archetype, Iid, Out) on every engine component until one
     // answers >= 0.
@@ -139,11 +144,15 @@ struct IEngine : IDAComponent
     virtual InstanceIndex DACOM_API CreateInstance(ArchetypeIndex handle,
                                                    IEngineInstance* callbacks) = 0;
     virtual Genresult DACOM_API DestroyInstance(InstanceIndex instance) = 0;
+    // The returned handle carries a reference for the caller.
     virtual ArchetypeIndex DACOM_API GetInstanceArchetype(InstanceIndex instance) = 0;
+    // Return the part name and CRC. A root instance has no part name.
     virtual NameKey* DACOM_API GetInstanceName(NameKey* out,
                                                    InstanceIndex instance) = 0;
+    // Compose ancestors first unless bit 3 is set, then update the instance tree.
     virtual Genresult DACOM_API UpdateInstance(InstanceIndex instance, unsigned long flags,
                                               void* arg) = 0;
+    // Copy the old state to the replacement callbacks. Null requests engine-owned storage.
     virtual Genresult DACOM_API SetInstanceTransform(InstanceIndex instance,
                                                      IEngineInstance* callbacks) = 0;
     virtual Genresult DACOM_API GetInstanceTransformObject(InstanceIndex instance,
@@ -277,6 +286,7 @@ struct IAnimation2 : IDAComponent
     virtual Genresult DACOM_API CloseScript(void* script) = 0;
     // GetScriptDuration, DestroyScript and FilterObjects take a playback ID encoded as void*.
     virtual float DACOM_API GetScriptDuration(void* playbackID) = 0;
+    // Use the longest channel of the named animation. A missing name returns -1.
     virtual float DACOM_API GetNamedDuration(void* script, const char* name) = 0;
     virtual Genresult DACOM_API EnumScriptNames(AnimNameProc callback, void* script,
                                                 void* context) = 0;
@@ -288,6 +298,7 @@ struct IAnimation2 : IDAComponent
     // track bound to the root itself (an event channel) needs a sink.
     virtual unsigned long DACOM_API PlayScript(void* script, InstanceIndex root, const char* name,
                                                void* sink, void* sinkContext) = 0;
+    // Unbind the channels of one playback and remove them from the channel table.
     virtual Genresult DACOM_API DestroyScript(void* playbackID) = 0;
     // Speed is |Speed|, negated when Flags bit 0 (reverse) is set. The last four are play
     // header [3]..[6] as raw dwords: blend duration, scale and translation scale (floats) and
@@ -296,28 +307,39 @@ struct IAnimation2 : IDAComponent
                                                  float time, float speed, void* blendDuration,
                                                  void* scale, void* translationScale,
                                                  const Transform* xform) = 0;
+    // Rebind all channels from the longest bound channel's state.
     virtual unsigned long DACOM_API EvalStored(unsigned long playbackID) = 0;
     virtual unsigned long DACOM_API ApplyChannels(unsigned long playbackID) = 0;
+    // Stop and pose the channels, then remove them from their mixers.
     virtual unsigned long DACOM_API StopPlayback(unsigned long playbackID) = 0;
-    virtual unsigned long DACOM_API StopChannels(unsigned long playbackID, void* unused) = 0;
+    // Set channel times from the raw bits of a float.
+    virtual unsigned long DACOM_API StopChannels(unsigned long playbackID, void* time) = 0;
+    // Read the current time of the longest bound channel.
     virtual float DACOM_API GetStoredDuration(unsigned long playbackID) = 0;
+    // Return one for a valid playback with no sampled channels in a mixer.
     virtual unsigned long DACOM_API FilterObjects(void* playbackID) = 0;
     virtual unsigned long DACOM_API SetOverlayPos(unsigned long playbackID, const Vector* pos) = 0;
     virtual unsigned long DACOM_API SetOverlayExtra(unsigned long playbackID,
                                                     const Matrix* extra) = 0;
     virtual unsigned long DACOM_API HasObject(unsigned long playbackID, void* object) = 0;
+    // Use the first vector or position-quaternion channel in track order.
     virtual unsigned long DACOM_API TouchMapped(unsigned long playbackID, Vector* outPos,
                                                Vector* outSampledPos) = 0;
     virtual unsigned long DACOM_API AddOverlayPos(unsigned long playbackID,
                                                   const Vector* delta) = 0;
+    // Write the borrowed name pointer as a dword while the script still owns the entry.
     virtual unsigned long DACOM_API GetFirstInstanceField(unsigned long playbackID,
                                                       unsigned long* out) = 0;
-    virtual unsigned long DACOM_API GetDurationIfNamed(unsigned long playbackID,
+    // Read the playback's optional root height. Failure leaves the output untouched.
+    virtual unsigned long DACOM_API GetPlaybackRootHeight(unsigned long playbackID,
                                                      float* out) = 0;
-    virtual unsigned long DACOM_API GetNamedDurationOut(void* script, const char* name,
+    // Read the same root height by script and name.
+    virtual unsigned long DACOM_API GetNamedRootHeight(void* script, const char* name,
                                                          float* out) = 0;
+    // Look up a typed channel by its binding and return its pointer as a dword.
     virtual unsigned long DACOM_API FindObject(unsigned long playbackID, void* query) = 0;
-    virtual unsigned long DACOM_API MixerWalk(unsigned long playbackID, float time) = 0;
+    // Advance mixers for a binding key, either the playback root or a channel cookie.
+    virtual unsigned long DACOM_API MixerWalk(unsigned long key, float dt) = 0;
     virtual unsigned long DACOM_API MixerWalkAll(float time) = 0;
     virtual void* DACOM_API CreateEmptyScript() = 0;
     virtual unsigned long DACOM_API AddScriptNames(void* script, IFileSystem* fileSystem,
@@ -334,7 +356,8 @@ struct IAnimation2 : IDAComponent
                                                  void* context) = 0;
     virtual unsigned long DACOM_API RegisterHandle(unsigned long key) = 0;
     virtual unsigned long DACOM_API HasHandle(unsigned long key, unsigned char* out) = 0;
-    virtual unsigned long DACOM_API HasAnyHandle(unsigned long key) = 0;
+    // Remove a registered handle. Return zero on success or 0xffffffff on a miss.
+    virtual unsigned long DACOM_API UnregisterHandle(unsigned long key) = 0;
 };
 
 using CIAnimation = IAnimation2;
@@ -369,14 +392,19 @@ struct IChannel : IDAComponent
 {
     virtual unsigned long DACOM_API CreateTyped(void* owner, unsigned long type, void* bindA,
                                                   void* bindB) = 0;
+    // Use the channel archetype's flags to select the channel type.
     virtual unsigned long DACOM_API CreateFromObject(void* object, void* bindA,
                                                      void* bindB) = 0;
     virtual unsigned long DACOM_API Destroy(unsigned long key) = 0;
+    // Return a reference to the channel archetype. A miss leaves out untouched.
     virtual unsigned long DACOM_API GetObject(unsigned long key, void** out) = 0;
+    // The time pointer addresses the entire play header. A playing channel joins its mixer.
     virtual unsigned long DACOM_API Play(unsigned long key, float* time) = 0;
+    // Apply the current pose before clearing the play bit.
     virtual unsigned long DACOM_API StopGraph(unsigned long key) = 0;
     virtual float DACOM_API GetDuration(unsigned long key) = 0;
     virtual unsigned long DACOM_API Blend(unsigned long key, float duration) = 0;
+    // Store the channel scale as raw float bits. GetUser returns its float value.
     virtual Genresult DACOM_API SetUser(unsigned long key, unsigned long user) = 0;
     virtual float DACOM_API GetUser(unsigned long key) = 0;
     virtual Genresult DACOM_API SetOverlayPos(unsigned long key, const Vector* pos) = 0;
@@ -385,6 +413,7 @@ struct IChannel : IDAComponent
     // Hidden result buffer precedes Key and receives the 16-byte bind descriptor.
     virtual unsigned long* DACOM_API GetHeader(unsigned long* out, unsigned long key) = 0;
     virtual Genresult DACOM_API AddOverlayPos(unsigned long key, const Vector* delta) = 0;
+    // Write zero for a negative playback rate and one otherwise.
     virtual Genresult DACOM_API GetMapped(unsigned long key, unsigned char* out) = 0;
 };
 
@@ -447,9 +476,13 @@ struct IChannelArchetype : IDAComponent
     virtual Genresult DACOM_API SamplePair(float time, const unsigned char** outLo,
                                             const unsigned char** outHi, float* timeLo,
                                             float* timeHi, float* alpha) = 0;
+    // Borrow the first frame's payload, or the final frame's if last is nonzero.
     virtual Genresult DACOM_API GetFrame(unsigned char last, const unsigned char** out) = 0;
+    // Collect scalar keys strictly between the endpoints in playback order. Capacity counts
+    // (time, value) pairs. The count includes keys that did not fit.
     virtual Genresult DACOM_API CollectRange(float time0, float time1, float* outKeys,
                                                 unsigned long capacity, unsigned long* count) = 0;
+    // Collect exact time matches with the same capacity and count rules as CollectRange.
     virtual Genresult DACOM_API CollectAt(float time, float* outKeys, unsigned long capacity,
                                              unsigned long* count) = 0;
 };

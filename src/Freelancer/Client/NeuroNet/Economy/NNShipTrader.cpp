@@ -136,13 +136,14 @@ CNNShipTrader::~CNNShipTrader()
     // The base destructors do all of it.
 }
 
+// Price the first three packages, including addons. The player can trade in both hull and loadout.
 // Retail: 0x004b7440
 bool CNNShipTrader::Create(CWin3D* newParent, void* data)
 {
     // The ships (market category 3) of the player's base market.
     ClientMarket const* const market = GetClientLocationBaseMarket(GetClientLocationCurrentBase());
     std::list<ClientMarketGood const*> ships;
-    m_RowCount = ClientMarketCollectCategory(market, &ships, 3);
+    m_RowCount = ClientMarketCollectCategory(market, &ships, GOOD_CATEGORY_SHIP);
     if (m_RowCount == 0)
         return false;
 
@@ -163,8 +164,8 @@ bool CNNShipTrader::Create(CWin3D* newParent, void* data)
     }
 
     // At most three rows.
-    if (m_RowCount > 3)
-        m_RowCount = 3;
+    if (m_RowCount > MAX_SHIP_ROWS)
+        m_RowCount = MAX_SHIP_ROWS;
 
     char name[64];
     wchar_t priceText[0x100];
@@ -517,6 +518,7 @@ bool CNNShipTrader::Create(CWin3D* newParent, void* data)
     return CWin3D::Create(newParent, data);
 }
 
+// Sort by eligibility and keep the pre-sort index of each ship for OpenDealer.
 // Retail: 0x004b93f0
 void CNNShipTrader::RefreshRows()
 {
@@ -533,10 +535,9 @@ void CNNShipTrader::RefreshRows()
         float const minRep = ClientMarketGetMinRep(market, goodID);
         m_RowRequiredLevels[row] = (int)minLevel;
 
-        // A known level (0..0x3e6) below the requirement (unordered counts as below): where the
-        // rank requirement applies the row is locked by rank; either way the reputation test is
-        // skipped. Without the rank requirement the reputation test decides.
-        if (g_DealerRankRequirement && level >= 0 && level < 0x3e7 &&
+        // With rank checks enabled, a low rank skips the reputation test even in
+        // multiplayer when the rank alone does not lock the row.
+        if (g_DealerRankRequirement && level >= 0 && level < 999 &&
             (double)level < (double)minLevel)
         {
             if (DealerRankRequirementApplies())
@@ -620,6 +621,7 @@ void CNNShipTrader::Update()
         RefreshRows();
 }
 
+// Draw the selected frames last and rotate the preview while dragging over it.
 // Retail: 0x004b9260
 void CNNShipTrader::Draw()
 {
@@ -679,7 +681,7 @@ bool CNNShipTrader::KeyEvent(unsigned key, unsigned char* modifiers)
 // Retail: 0x004b85f0
 intptr_t CNNShipTrader::SetProperty(int msg, uintptr_t a, uintptr_t b)
 {
-    // b is not read; nothing goes to WinControl's SetProperty.
+    // b is not read; nothing goes to CWinControl's SetProperty.
     (void)b;
     CWinControl* const sender = reinterpret_cast<CWinControl*>(a);
     switch (msg)
@@ -712,14 +714,14 @@ intptr_t CNNShipTrader::SetProperty(int msg, uintptr_t a, uintptr_t b)
         }
         if (sender == m_CurrentShipButton || sender == m_CurrentShipFrame)
         {
-            SelectRow(-2);
+            SelectRow(CURRENT_SHIP_ROW);
             return 1;
         }
         return 0;
     }
     case WIN_NOTIFY_DOUBLE_CLICK:
     {
-        // A double click buys a row the player can afford and is not locked out of.
+        // A double click opens the transfer window for an affordable, unlocked ship.
         int row = 0;
         for (; row < m_RowCount; ++row)
         {
@@ -791,6 +793,7 @@ bool CNNShipTrader::OnEvent(unsigned msgID)
     return true;
 }
 
+// Preview either a package or the current loadout. Only eligible packages show the buy button.
 // Retail: 0x004b8a00
 void CNNShipTrader::SelectRow(int row)
 {
@@ -804,8 +807,8 @@ void CNNShipTrader::SelectRow(int row)
         m_NameIconFrames[index]->SetProperty(WIN_PROP_LIT, checked, 0);
     }
 
-    // The current ship's frames (not tested for null on -2).
-    if (m_Selected == -2)
+    // The current ship row assumes both frames exist.
+    if (m_Selected == CURRENT_SHIP_ROW)
     {
         m_CurrentShipButton->SetProperty(WIN_PROP_LIT, 1, 0);
         m_CurrentShipFrame->SetProperty(WIN_PROP_LIT, 1, 0);
@@ -829,7 +832,7 @@ void CNNShipTrader::SelectRow(int row)
     int factsIDs = 0;
     int statsIDs = 0;
     int valuesIDs = 0;
-    if (m_Selected != -2)
+    if (m_Selected != CURRENT_SHIP_ROW)
     {
         CGoodInfo const* const package = m_RowPackages[row];
         if (package != nullptr)
@@ -844,7 +847,7 @@ void CNNShipTrader::SelectRow(int row)
             m_ShipView->LoadEquipment(&addons);
             m_ViewName->SetProperty(TEXT_PROP_SET_IDS, (uintptr_t)ship->IDsName, 0);
             m_ViewClass->SetProperty(
-                0x1e, (uintptr_t)s_ShipTraderClassIDs[m_RowShipClasses[row]], 0);
+                TEXT_PROP_SET_IDS, (uintptr_t)s_ShipTraderClassIDs[m_RowShipClasses[row]], 0);
             factsIDs = ship->IDsInfo1;
             statsIDs = ship->IDsInfo2;
             valuesIDs = ship->IDsInfo3;
@@ -894,7 +897,7 @@ void CNNShipTrader::SelectRow(int row)
     }
 
     // The current ship cannot be bought.
-    if (m_Selected == -2)
+    if (m_Selected == CURRENT_SHIP_ROW)
     {
         m_BuyButton->Hide();
         m_BuyText->Hide();
@@ -924,7 +927,7 @@ void CNNShipTrader::SelectRow(int row)
                                          ClientMarketGetMinRep(market, m_RowGoodIDs[m_Selected]));
         }
         else
-            m_ErrorHelp->SetProperty(TEXT_PROP_SET_IDS, (unsigned)g_ReputationTooLowIds, 0);
+            m_ErrorHelp->SetProperty(TEXT_PROP_SET_IDS, (unsigned)g_ReputationTooLowIDs, 0);
         m_ErrorHelp->Show();
         m_BuyButton->Hide();
         m_BuyText->Hide();

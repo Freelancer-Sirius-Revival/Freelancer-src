@@ -75,7 +75,7 @@ CBaseFollowerBehavior::~CBaseFollowerBehavior()
 //      a pub::AI::CDirectiveDockOp, or, when already inside the dock candidate's physical
 //      radius, commit it through the owner's GoTradelane.
 //   8. With nothing pending at all, choose between the subclass's UpdateFollowerSteering() and
-//      the formation-exit manoeuvre UpdateTickPayload on the follower directive gate, the
+//      the formation-exit manoeuvre UpdateFormationExit on the follower directive gate, the
 //      formation exit time and the personality's ForceAttackFormation.
 //
 // OnUpdate is the only caller of UpdateFollowerSteering() and GetRotatedOffset().
@@ -100,10 +100,7 @@ int CBaseFollowerBehavior::OnUpdate()
 
     // GetCurrentLeader returns null when there is no leader; Set re-points the watcher only on
     // a change.
-    {
-        IObjRW* const override = sys->FormationLeaders.GetCurrentLeader();
-        m_LeadWatcher.Set(override);   // null stays null
-    }
+    m_LeadWatcher.Set(rec->GetCurrentLeader());
 
     if (sys->SelfTarget.Iface->IsPlayer())
     {
@@ -228,7 +225,7 @@ int CBaseFollowerBehavior::OnUpdate()
                 // m_GotoDelegate is not null-tested.
                 m_GotoDelegate->SetDeltaTime(m_DeltaTime);
                 int const childResult = m_GotoDelegate->OnUpdate();
-                if (childResult == 1 || childResult == 0)
+                if (childResult == BEHAVIOR_UPDATE_RUNNING || childResult == BEHAVIOR_UPDATE_BUSY)
                 {
                     m_UpdateResult = childResult;
                     return childResult;
@@ -247,7 +244,7 @@ int CBaseFollowerBehavior::OnUpdate()
     {
         m_DockDelegate->SetDeltaTime(m_DeltaTime);
         int const childResult = m_DockDelegate->OnUpdate();
-        if (childResult == 1 || childResult == 0)
+        if (childResult == BEHAVIOR_UPDATE_RUNNING || childResult == BEHAVIOR_UPDATE_BUSY)
         {
             m_UpdateResult = childResult;
             return childResult;
@@ -260,7 +257,6 @@ int CBaseFollowerBehavior::OnUpdate()
     std::memset(&order, 0, sizeof(order));
     rec->GetDirectiveOrder(&order);
 
-    bool runPendingLookup = false;
     if (m_InTradeLane != 0)
     {
         if (order.OrderPending != 0 || m_LeftTradeLane == 0)
@@ -270,14 +266,8 @@ int CBaseFollowerBehavior::OnUpdate()
         }
         m_LeftTradeLane = 0;
         m_InTradeLane = 0;
-        runPendingLookup = true;
     }
-    else if (order.OrderPending == 0)
-    {
-        runPendingLookup = true;
-    }
-
-    if (!runPendingLookup)
+    else if (order.OrderPending != 0)
     {
         // The candidate is not null-tested.
         IObjInspect const* const candidate =
@@ -347,19 +337,11 @@ int CBaseFollowerBehavior::OnUpdate()
 
     // IsWithinFormationExitTime is called twice on the same path, as in the original; it
     // dispatches a virtual call that may have side effects.
-    bool reachedPayload = false;
-    if (!rec->FollowerDirectiveGateA() || rec->IsWithinFormationExitTime())
+    if ((!rec->FollowerDirectiveGateA() || rec->IsWithinFormationExitTime()) &&
+        rec->IsWithinFormationExitTime() &&
+        sys->PersonalityData.JobParams.ForceAttackFormation != 0)
     {
-        if (rec->IsWithinFormationExitTime() &&
-            sys->PersonalityData.JobParams.ForceAttackFormation != 0)
-        {
-            reachedPayload = true;
-        }
-    }
-
-    if (reachedPayload)
-    {
-        UpdateTickPayload(m_DeltaTime);
+        UpdateFormationExit(m_DeltaTime);
     }
     else
     {
@@ -371,7 +353,7 @@ int CBaseFollowerBehavior::OnUpdate()
 
 // Switches on the personality's FormationParams.FormationExitMode, unsigned.
 // Retail: 0x062cbcf0
-void CBaseFollowerBehavior::UpdateTickPayload(float delta)
+void CBaseFollowerBehavior::UpdateFormationExit(float delta)
 {
     SystemManager* const sys = m_SysMgr;
     pub::AI::Personality::FormationUseStruct const& params = sys->PersonalityData.FormationParams;
@@ -408,7 +390,7 @@ void CBaseFollowerBehavior::UpdateTickPayload(float delta)
     }
     case FORMATION_EXIT_OUTRUN:
         m_BreakAway.SetRollThrottle(params.FormationExitRollOutrunThrottle);
-        m_BreakAway.SetBreakStyle(BREAK_STYLE_OUTRUN);                           // Outrun
+        m_BreakAway.SetBreakStyle(BREAK_STYLE_OUTRUN);
         (void)m_BreakAway.Update(delta);
         return;
     default:
@@ -435,6 +417,7 @@ bool CBaseFollowerBehavior::SetContext(IObjRW* owner, IBehaviorManager* manager,
     return bound;
 }
 
+// Only a player ship gets an initial Goto manoeuvre to catch up with a slow leader.
 // Retail: 0x062cb540
 void CBaseFollowerBehavior::OnEngage()
 {
@@ -446,13 +429,14 @@ void CBaseFollowerBehavior::OnEngage()
     m_SysMgr->Thrust.SetThrustersActive(false);
     SetAvoidanceAllowed(1, AVOIDANCE_OBSTACLE_NUDGE | AVOIDANCE_POINT);
     m_DockDelegateActive = 0;
-    m_DockDelegate = m_BehaviorMgr->GetBehaviorDispatchTable()[7];
+    m_DockDelegate = m_BehaviorMgr->GetBehaviorDispatchTable()[BEHAVIOR_DOCK];
     m_GotoDelegateActive = 0;
     if (m_SysMgr->SelfTarget.Iface->IsPlayer())
         m_PlayerCatchUp = 1;
-    m_GotoDelegate = m_BehaviorMgr->GetBehaviorDispatchTable()[2];
+    m_GotoDelegate = m_BehaviorMgr->GetBehaviorDispatchTable()[BEHAVIOR_GOTO];
 }
 
+// Release both delegates after committing the follower's own ideas.
 // Retail: 0x062cb5e0
 void CBaseFollowerBehavior::OnDisengage()
 {
@@ -511,6 +495,7 @@ void CBaseFollowerBehavior::OnObjectLeftSystem(unsigned int leftID)
         m_LeadWatcher.Set(nullptr);
 }
 
+// Follow the leader out of a lane, or abandon the approach if the leader leaves first.
 // Retail: 0x062cbea0
 void CBaseFollowerBehavior::OnEvent(BehaviorManagerEvent const* event)
 {

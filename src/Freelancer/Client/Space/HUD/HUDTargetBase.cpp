@@ -155,11 +155,6 @@ namespace
     // The chrome dimming factor of SetViewObject's wireframe colour.
     float const VIEW_WIRE_DIM = 0.7f;
 
-    // The equipment families of the attached (hardpoint-mounted) equipment, without and with the shield.
-    constexpr int ATTACHED_NO_SHIELD_MASK = EQUIP_TYPE_MINE_DROPPER | EQUIP_TYPE_CM_DROPPER | EQUIP_TYPE_GUN | EQUIP_TYPE_SHIELD_GEN |
-                                          EQUIP_TYPE_THRUSTER | EQUIP_TYPE_CARGO_POD | EQUIP_TYPE_CLOAK;
-    constexpr int ATTACHED_EQUIP_MASK = ATTACHED_NO_SHIELD_MASK | EQUIP_TYPE_SHIELD;
-
     // HUDCollisionGroupTypeIDs's 0x15 {type, ids_name} pairs.
     struct CollisionTypeIDs
     {
@@ -274,6 +269,7 @@ Vector* HUDInstanceBounds::GetCenter(Vector* out) const
     return out;
 }
 
+// Grow the bounds in the root frame. Excluding a shield part skips its whole subtree.
 // Retail: 0x004e69c0
 void HUDInstanceBounds::ExpandChildren(InstanceIndex instance, Transform const* xform,
                                         bool includeShieldParts)
@@ -359,7 +355,7 @@ bool HUDInstanceBounds::IsShieldPart(InstanceIndex instance) const
 // =============================================================================================
 
 // Retail: 0x00422ba0
-HUDSpherePick::HUDSpherePick(unsigned char /*Flag*/)
+HUDSpherePick::HUDSpherePick(unsigned char /*flag*/)
     : HitCount(0)
 {
     BestKey = 0.0f;
@@ -383,6 +379,8 @@ void HUDSpherePick::Setup(Vector const* from, Vector const* to)
     BestKey = 0.0f;
 }
 
+// Return the alignment with the sphere centre and the two points used to measure the gap.
+// A centre behind the ray starts with a cosine of one.
 // Retail: 0x00422c70
 float HUDRaySphereClosest(Vector const* origin, Vector const* dir, Vector const* center,
                           float radius, Vector* outRay, Vector* outSurface,
@@ -430,6 +428,7 @@ float HUDRaySphereClosest(Vector const* origin, Vector const* dir, Vector const*
     return cosine;
 }
 
+// Keep the best alignment within the allowed gap. A child wins a tie with its parent.
 // Retail: 0x00422e30
 bool HUDSpherePick::Test(InstanceIndex instance, float slack)
 {
@@ -487,6 +486,7 @@ bool HUDSpherePick::Test(InstanceIndex instance, float slack)
 // Free helpers
 // =============================================================================================
 
+// After the UI checks, only a player in space needs a live object to allow picking.
 // Retail: 0x0045a740
 bool HUDIsMousePickBlocked()
 {
@@ -527,6 +527,7 @@ unsigned HUDCollisionGroupTypeIDs(unsigned collisionGroupType)
     return 0;
 }
 
+// Convert the fraction of health lost to a part colour. Damage over 75% follows the UI pulse.
 // Retail: 0x0045a1a0
 unsigned long* HUDDamageColorARGB(unsigned long* outARGB, float damage)
 {
@@ -712,6 +713,7 @@ unsigned char HUDObjectVisitFlags(CObject const* object)
     return (unsigned char)(mapFlags | ownVisit);
 }
 
+// Choose the type label shown in place of an undiscovered object's name.
 // Retail: 0x004d4d50
 unsigned HUDObjectTypeIDs(CSimple const* object)
 {
@@ -878,6 +880,7 @@ unsigned GetShipPilotName(CObject const* object, HUDWideText* out)
     return (unsigned)wcslen(out->Text);
 }
 
+// The second ship caption line can carry the full name when the pilot field truncates it.
 unsigned GetShipPilotNameWhole(CObject const* object, HUDWideText* out)
 {
     if (object == nullptr || !IsObjectClass(object, CObject::CLASS_SHIP))
@@ -896,6 +899,7 @@ unsigned GetShipPilotNameWhole(CObject const* object, HUDWideText* out)
     return (unsigned)wcslen(out->Text);
 }
 
+// Map scaled Z to the row and scaled X to the column. Only the row has an extra offset.
 // Retail: 0x0048dc10
 void NavMapSectorName(Vector const* pos, wchar_t* out)
 {
@@ -974,6 +978,7 @@ unsigned HUDObjectKindIDs(unsigned typeBits)
     return (typeBits & OBJ_DESTROYABLE_DEPOT) != 0 ? (unsigned)IDS_DEPOT : 0u;
 }
 
+// Order the two lane endpoints by the player's side of the ring plane.
 // Retail: 0x004e8d30
 bool HUDTradelaneCaption(CSimple const* object, wchar_t* out, int capacity)
 {
@@ -1066,6 +1071,8 @@ bool HUDTradelaneCaption(CSimple const* object, wchar_t* out, int capacity)
     return true;
 }
 
+// Compose the requested caption lines in shared scratch space. For ships, the location
+// line can be the pilot or player name.
 // Retail: 0x004e8100
 bool HUDBuildObjectCaption(CSimple const* object, HUDWideText* out, int mode,
                            bool factionShortName)
@@ -1300,6 +1307,7 @@ bool HUDBuildObjectCaption(CSimple const* object, HUDWideText* out, int mode,
     return HUDCaptionFinish(out);
 }
 
+// A pending trade takes precedence over group membership, then attitude decides the colour.
 // Retail: 0x0045a4e0
 void HUDReputationColor(unsigned long* outARGB, IObjRW* player, IObjRW* other)
 {
@@ -1309,7 +1317,7 @@ void HUDReputationColor(unsigned long* outARGB, IObjRW* player, IObjRW* other)
         return;
     }
 
-    CClientGameobj* const gameobj = ClientObjDB_FindObject(other->GetID(), 1);
+    CClientGameobj* const gameobj = ClientObjDB_FindObject(other->GetID(), (int)ClientGameobjKind::SHIP);
     if (gameobj != nullptr)
     {
         // Lookup kind 1 holds ships only. SHIP_FLAG_TRADE_REQUEST marks a pending trade
@@ -1414,6 +1422,7 @@ CHUDTargetBase::~CHUDTargetBase()
     m_PartCache.Clear();
 }
 
+// Notify the panel before rebuilding the wireframe. The callback can change the watched object.
 // Retail: 0x004e6270
 void CHUDTargetBase::SetViewObject(IObjRW* target)
 {
@@ -1493,7 +1502,7 @@ void CHUDTargetBase::ToggleExpanded()
 }
 
 // Retail: 0x0053e4a0
-void CHUDTargetBase::HideExpandedControls(bool /*bHide*/)
+void CHUDTargetBase::HideExpandedControls(bool /*hide*/)
 {
 }
 
@@ -1580,6 +1589,7 @@ namespace
     }
 } // namespace
 
+// Frame the object from the player's direction or from above, then enable sub-target picking.
 // Retail: 0x004e70e0
 void CHUDTargetBase::SetupViewCamera(bool fixedOrbit, float screenShift)
 {
@@ -1706,6 +1716,7 @@ void CHUDTargetBase::SetupViewCamera(bool fixedOrbit, float screenShift)
     m_SubTargetPickEnabled = 1;
 }
 
+// Clear hidden parts before reactivating the groups and equipment still on the object.
 // Retail: 0x004e7070
 void CHUDTargetBase::ColourViewParts()
 {
@@ -1844,6 +1855,7 @@ void CHUDTargetBase::ColourEquipParts()
     }
 }
 
+// Include the ammunition count in the hover text when the picked launcher has more than one round.
 // Retail: 0x004e75b0
 void CHUDTargetBase::UpdateSubTargetToolTip()
 {
@@ -1924,6 +1936,8 @@ void CHUDTargetBase::UpdateSubTargetToolTip()
     NNToolTipFeedHover(&info);
 }
 
+// Test the panel in HUD space, then rank equipment and collision groups in the view camera.
+// A launcher returns its ammunition count. Other hits return one.
 // Retail: 0x004e79f0
 unsigned CHUDTargetBase::PickSubTarget(int x, int y, unsigned short* outSubID, int* outCount)
 {
@@ -2057,6 +2071,7 @@ void CHUDTargetBase::Update()
     }
 }
 
+// Insert the wireframe immediately after the view panel only when fully expanded.
 // Retail: 0x004e7890
 void CHUDTargetBase::Draw()
 {
@@ -2106,7 +2121,7 @@ void CHUDTargetBase::Draw()
 }
 
 // Retail: 0x004e7950
-intptr_t CHUDTargetBase::SetProperty(int msg, uintptr_t a, uintptr_t /*B*/)
+intptr_t CHUDTargetBase::SetProperty(int msg, uintptr_t a, uintptr_t /*b*/)
 {
     // Always 0; the base is not called.
     if (msg == WIN_NOTIFY_CLICK && a == reinterpret_cast<uintptr_t>(m_ToggleButton))

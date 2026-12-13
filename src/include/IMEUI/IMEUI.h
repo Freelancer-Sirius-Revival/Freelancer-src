@@ -41,6 +41,7 @@ public:
 
     void Show(bool show);
     bool SetPos(int x, int y);
+    // Advance the blink timer and report whether to draw the caret. Composition hides it.
     bool UpdateCaret();
     void SetBlink(bool blink);
 
@@ -66,6 +67,7 @@ public:
     virtual void OnKillFocus();
     virtual void Resize(const RECT* rect);
     virtual bool HandleKey(UINT uKey);
+    // The base filter accepts characters outside the control class.
     virtual bool CharFilter(unsigned short ch) const;
     virtual void UpdatedText(const unsigned short* text);
 
@@ -76,8 +78,10 @@ public:
     unsigned short* GetTitle();
     void SetTitle(unsigned short* title);
     void SetMargins(DWORD marginX, DWORD marginY);
+    // Size counts wide characters, with a separate slot for the terminator.
     void SetInputBufferSize(DWORD size);
     bool HandleWideChar(unsigned short ch);
+    // Save a double-byte lead byte until the next call completes the character.
     bool HandleMultiByteChar(char ch);
     unsigned short* GetBuffer() const { return m_Buffer; }
     DWORD GetCaretPos() const { return m_CaretPos; }
@@ -86,6 +90,7 @@ public:
 
 protected:
     virtual void ToggleInsertMode();
+    // Move one character, or jump to the corresponding end when headTail is true.
     virtual bool MoveCaret(bool right, bool headTail);
     virtual bool CalcCaretPos(POINT* point) = 0;
     virtual void RecalcCaretPos();
@@ -97,6 +102,7 @@ protected:
     bool MoveCaretRight(bool headTail);
     bool MoveCaretHead();
     bool MoveCaretTail();
+    // Count the remaining capacity from the caret position.
     int GetFreeInputBufferSize() const;
 
 private:
@@ -240,6 +246,7 @@ public:
     virtual bool OnMouseMove(HWND wnd, UINT uMsg, LPARAM lParam);
     virtual bool OnChar(UINT uChar);
     virtual bool OnKeyDown(UINT uKey);
+    // With force set, send both focus notifications even when the box stays the same.
     virtual void SetFocus(IMEInputBox* inputBox, bool force = false);
 
     void Draw(void* context);
@@ -251,12 +258,15 @@ public:
     bool IgnoreHotKey(const MSG* msg) const;
     bool IsIMEAvailable() const;  // retail: IsImeAvailable
     int NumInputBoxes() const;
+    // Focus the box if none is active, then append it to the list.
     IMEInputBox* RegisterInputBox(IMEInputBox* inputBox);
+    // Both overloads detach the box and return it without deleting it. An active box loses focus.
     IMEInputBox* RemoveInputBox(int index);
     IMEInputBox* RemoveInputBox(IMEInputBox* inputBox);
     void RevertLevel3Drawing(bool revert);
     void SetSupportLevel(int nLevel);
-    bool WndProc(HWND wnd, UINT uMsg, WPARAM wParam, LPARAM lParam, int* handled);
+    // Return whether the IME handled the message and write the window result separately.
+    bool WndProc(HWND wnd, UINT uMsg, WPARAM wParam, LPARAM lParam, int* handledResult);
 
     static IMEFocus* GetSingleton();
 

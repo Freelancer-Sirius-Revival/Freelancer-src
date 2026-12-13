@@ -65,10 +65,12 @@ Genresult DACOM_API CMemFileSystem::CreateInstance(ComponentDesc*, void** instan
     return GR_GENERIC;
 }
 
+// Wrap a fixed caller buffer or copy the initial data into growable storage.
+// The creation mode decides whether the initial bytes count toward the file length.
 Genresult CMemFileSystem::InitializeFromDescriptor(FileSystemDesc* desc)
 {
     if (desc->Parent != nullptr)
-        return (Genresult)(0xFFFFFFFE);
+        return GR_INVALID_PARMS;
     // "MEM" is compared case-sensitively.
     if (desc->Implementation == nullptr || std::strcmp(desc->Implementation, "MEM") != 0)
         return GR_GENERIC;
@@ -108,7 +110,7 @@ Genresult CMemFileSystem::InitializeFromDescriptor(FileSystemDesc* desc)
             std::memcpy(m_MappedView, source, m_AllocSize);
     }
     if (desc->Path != nullptr)
-        CopyPath(m_RootPath, 264, desc->Path);
+        CopyPath(m_RootPath, sizeof(m_RootPath), desc->Path);
     m_MappedPos = 0;
     return GR_OK;
 }
@@ -129,6 +131,8 @@ void CMemFileSystem::ReleaseMemBuffer()
     m_MappedView = nullptr;
 }
 
+// Consume leading dot components against the stored path. A failed parent step
+// still leaves the remaining suffix to append.
 int DACOM_API CMemFileSystem::ResolvePath(char* destArg, const char* srcArg,
                      unsigned long destCharsArg)
 {
@@ -195,6 +199,8 @@ int DACOM_API CMemFileSystem::GetFilePosition(unsigned long handle, unsigned lon
     return (int)m_MappedPos;
 }
 
+// A valid write returns success even if the buffer holds only part of the data.
+// bytesWritten reports how far the cursor advanced.
 int DACOM_API CMemFileSystem::Write(unsigned long handle, const void* buffer, unsigned long size,
                      unsigned long* bytesWritten, const void* positionOverride)
 {
@@ -245,6 +251,7 @@ int DACOM_API CMemFileSystem::Write(unsigned long handle, const void* buffer, un
     return 1;
 }
 
+// Set the logical length to the cursor even if allocation of a larger view fails.
 // Retail: 0x06b774b0
 int DACOM_API CMemFileSystem::SetEndOfFile(unsigned long)
 {
@@ -274,6 +281,7 @@ int DACOM_API CMemFileSystem::SetEndOfFile(unsigned long)
     return 1;
 }
 
+// Clamp the cursor to the logical end. Short reads, including zero bytes, succeed.
 int DACOM_API CMemFileSystem::Read(unsigned long handle, void* buffer, unsigned long size,
                    unsigned long* bytesRead, unsigned long extra)
 {
@@ -305,12 +313,11 @@ unsigned long DACOM_API CMemFileSystem::GetSize(unsigned long handle, unsigned l
     return m_LogicalSize;
 }
 
+// For FILE_END subtract the offset from capacity, even when the file is shorter.
 // Retail: 0x06b77460
 int DACOM_API CMemFileSystem::SeekFile(unsigned long handle, unsigned long offLow, unsigned long* offHighOut,
                      unsigned long origin)
 {
-    // FILE_END is relative to m_AllocSize, not the logical size, as in the original; unsigned,
-    // no clamp.
     if (handle != 0)
         return -1;
     unsigned long newPos = offLow;

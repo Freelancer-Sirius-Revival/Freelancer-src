@@ -90,15 +90,15 @@ void __cdecl ApplyNpcShipArch(CContentNpcShipParams* params, NpcShipArch const* 
 
     params->StateGraph = arch->StateGraph;
 
-    // Each npc_class not yet in m_ClassIDs is appended.
-    for (std::vector<unsigned int>::const_iterator classObject = arch->NpcClasses.begin();
-         classObject != arch->NpcClasses.end(); ++classObject)
+    // Each npc_class not yet in params->ClassIDs is appended.
+    for (std::vector<unsigned int>::const_iterator classID = arch->NpcClasses.begin();
+         classID != arch->NpcClasses.end(); ++classID)
     {
         std::vector<unsigned int>::iterator found = params->ClassIDs.begin();
-        while (found != params->ClassIDs.end() && *found != *classObject)
+        while (found != params->ClassIDs.end() && *found != *classID)
             ++found;
         if (found == params->ClassIDs.end())
-            params->ClassIDs.insert(params->ClassIDs.end(), 1, *classObject);
+            params->ClassIDs.insert(params->ClassIDs.end(), 1, *classID);
     }
 
     IDString jobID;
@@ -147,6 +147,8 @@ bool __cdecl ApplyNpcShipFaction(unsigned int factionID, int gender, CContentNpc
 // The ship
 // ---------------------------------------------------------------------------------------
 
+// Create the server ship before installing AI callbacks. Initial directives take
+// precedence over starting the guide.
 // Retail: 0x06f336a0
 CContentNpcShip::CContentNpcShip(CContentNpcShipParams const* params)
     : CContentShipBase(params)
@@ -176,7 +178,7 @@ CContentNpcShip::CContentNpcShip(CContentNpcShipParams const* params)
     info.CostumeBody = 0;
     info.CostumeLeftHand = 0;
     info.CostumeRightHand = 0;
-    for (int index = 0; index < 8; ++index)
+    for (int index = 0; index < (int)COSTUME_ACCESSORY_CAPACITY; ++index)
         info.CostumeAccessory[index] = 0;   // the original leaves these unset
     info.CostumeAccessoryCount = 0;
     info.VibeGroupID = -1;
@@ -349,6 +351,7 @@ int CContentNpcShip::GetScanForCargo(unsigned int* out, int maxCount)
     return count;
 }
 
+// Advance the ship's queue first. The guide resumes only when the queue is empty.
 // Retail: 0x06f33f90
 void CContentNpcShip::OnDirectiveComplete(int completedBehavior, int directiveResult)
 {
@@ -524,14 +527,14 @@ bool CContentNpcShip::RequestFleeDestination(Uint objectID, FleeReason reason,
                 // The original leaves the destination unset for other kinds; here it is zero.
                 Vector destination = {0.0f, 0.0f, 0.0f};
                 int kind = (int)outType;
-                if (kind > 0)
+                if (kind > FLEE_DEST_NONE)
                 {
-                    if (kind <= 2)
+                    if (kind <= FLEE_DEST_DOCK)
                     {
                         Matrix orientation;
                         pub::SpaceObj::GetLocation(outParam, destination, orientation);
                     }
-                    else if (kind == 3)
+                    else if (kind == FLEE_DEST_POINT)
                     {
                         destination = outPosition;
                     }
@@ -701,6 +704,8 @@ void CContentNpcShip::OnCommLineDone()
     pub::Controller::_SendMessage(controller, pub::Controller::Message::GUIDE_NOT_FOLLOWED, &msg);
 }
 
+// Remove the old system entry before relocating. Only a null destination sends
+// NPC_SYSTEM_EXIT to the owning controller.
 // Retail: 0x06f34800
 void CContentNpcShip::Relocate(CSystemInfo* newSystem, Vector const* position,
                                Matrix const* orientation)
@@ -744,6 +749,7 @@ void CContentNpcShip::Relocate(CSystemInfo* newSystem, Vector const* position,
         System = nullptr;
 }
 
+// Cancel the old guide's directive before replacing it. Queued directives delay startup.
 // Retail: 0x06f34af0
 void CContentNpcShip::SetGuideFromDesc(CGuideDescBase* desc, bool start)
 {

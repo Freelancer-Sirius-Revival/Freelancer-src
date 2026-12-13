@@ -5,6 +5,7 @@
 
 #pragma once
 
+// The buffer capacity is in bytes, including room for the UTF-16 terminator.
 int GetRichEditText(HWND window, wchar_t* buf, int bufBytes);
 
 // Replaces the whole text.

@@ -3,6 +3,8 @@
 //
 // AssignCostume is the Costume assignment the original inlines; MallocCopy is the malloc-string copy used
 // for room, placement and character property strings.
+//
+// This header exists only in the decomp.
 
 #pragma once
 

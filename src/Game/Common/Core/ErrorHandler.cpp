@@ -118,12 +118,12 @@ namespace
 
     LogEntry* s_ErrorLogListHead = nullptr;
     LogEntry* s_ErrorLogListTail = nullptr;
-    void(__cdecl* g_PreviousFdump)(int, char const*, ...) = nullptr;
+    void(__cdecl* s_PreviousFdump)(int, char const*, ...) = nullptr;
     // FdumpHook counts warnings and errors; Activate zeroes both. Nothing reads them back.
     int s_FdumpWarningCount = 0;
     int s_FdumpErrorCount = 0;
 
-    // The default assert handler: g_ErrorAssertHandler is statically initialised to it and
+    // The default assert handler: s_ErrorAssertHandler is statically initialised to it and
     // Activate() leaves it installed when given a null handler.
     // Retail: 0x0630ab90
     int __cdecl AssertHandlerDefault(char const* text, char const* caption, bool ignoreIcon)
@@ -132,12 +132,13 @@ namespace
         return MessageBoxA(nullptr, text, caption, style);
     }
 
-    int(__cdecl* g_ErrorAssertHandler)(char const*, char const*, bool) =
+    int(__cdecl* s_ErrorAssertHandler)(char const*, char const*, bool) =
         &AssertHandlerDefault;
 } // namespace
 
 namespace ErrorHandler
 {
+    // Returns a list-owned channel, or null if no output is active.
     // Retail: 0x0630b320
     void* __cdecl NewLog(char const* name, int logID, int severityLimit, bool text, bool window)
     {
@@ -176,6 +177,7 @@ namespace ErrorHandler
         return e;
     }
 
+    // An ID of -1 enables every channel.
     // Retail: 0x0630b460
     void __cdecl LogEnable(int logID)
     {
@@ -189,6 +191,7 @@ namespace ErrorHandler
         }
     }
 
+    // An ID of -1 disables every channel without closing any files.
     // Retail: 0x0630b4b0
     void __cdecl LogDisable(int logID)
     {
@@ -263,8 +266,8 @@ namespace ErrorHandler
     // Retail: 0x0630b2a0
     void __cdecl Deactivate()
     {
-        g_Fdump = g_PreviousFdump;
-        g_PreviousFdump = nullptr;
+        g_Fdump = s_PreviousFdump;
+        s_PreviousFdump = nullptr;
 
         for (LogEntry* e = s_ErrorLogListHead; e != nullptr; e = e->Next)
         {
@@ -375,8 +378,8 @@ namespace ErrorHandler
                     if (nameSource != nullptr)
                     {
                         size_t nameLen = strlen(nameSource);
-                        if (nameLen >= 0x80)
-                            nameLen = 0x7f;
+                        if (nameLen >= sizeof(name))
+                            nameLen = sizeof(name) - 1;
                         memcpy(name, nameSource, nameLen);
                         name[nameLen] = '\0';
                     }
@@ -394,15 +397,15 @@ namespace ErrorHandler
         }
     } // namespace
 
-    // No null check of iniPath of its own.
+    // Installs the hook before opening the log files listed in [Error].
     // Retail: 0x0630ad30
     void __cdecl Activate(char const* iniPath,
                            int (__cdecl* assertHandler)(char const*, char const*, bool))
     {
-        g_PreviousFdump = g_Fdump;
+        s_PreviousFdump = g_Fdump;
         g_Fdump = &FdumpHook;
         if (assertHandler != nullptr)
-            g_ErrorAssertHandler = assertHandler;
+            s_ErrorAssertHandler = assertHandler;
         s_FdumpWarningCount = 0;
         s_FdumpErrorCount = 0;
 

@@ -129,9 +129,9 @@ namespace
     CMainCommandHandler::CMainCommandHandler()
     {
         // The ids are registered in this order.
-        static unsigned const IDS[5] = {USER_EXIT_GAME, USER_PAUSE, USER_RESET, USER_FULLSCREEN,
+        static unsigned const IDS[] = {USER_EXIT_GAME, USER_PAUSE, USER_RESET, USER_FULLSCREEN,
                                          USER_SCREEN_SHOT};
-        for (unsigned index = 0; index < 5; ++index)
+        for (unsigned index = 0; index < _countof(IDS); ++index)
             RegisterEvent(IDS[index]);
     }
 
@@ -180,6 +180,7 @@ void SetClientQuitRequested(bool quit)
     s_ClientQuitRequested = quit;
 }
 
+// Return the chosen file number even if the renderer fails to capture the frame.
 // Retail: 0x00425170
 int TakeClientScreenShot()
 {

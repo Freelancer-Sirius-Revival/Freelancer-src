@@ -499,6 +499,7 @@ int __cdecl TryStartDocking(unsigned int systemID, unsigned int const* shipID,
 
 // x87: an unordered attitude refuses. The chosen terminal's TerminalInfo is fetched but
 // unused.
+// Remove locked-out players from the formation before checking terminal availability.
 // Retail: 0x06f6c920
 int __cdecl CheckDockPermission(std::vector<unsigned int> const* classIDs, int const* shipRep,
                                 unsigned int const* shipID, Vector const* position,
@@ -638,7 +639,7 @@ int __cdecl ChooseDockTerminal(std::vector<unsigned int> const* classIDs,
     if (*dockIndex == -1 && position != nullptr)
     {
         int bestIndex = -1;
-        float bestDistance = FLT_MAX;
+        float bestDistanceSquared = FLT_MAX;
         // As in the original, one local is kept across the loop and overwritten with the
         // difference; a failed GetHardpoint writes nothing and leaves the previous difference
         // in it. Before the first call the original holds whatever was there; here it starts
@@ -652,13 +653,13 @@ int __cdecl ChooseDockTerminal(std::vector<unsigned int> const* classIDs,
             work.y = work.y - position->y;
             work.z = work.z - position->z;
             // x87 sum order (x*x + z*z) + y*y.
-            double distance = (double)work.x * work.x +
-                              (double)work.z * work.z +
-                              (double)work.y * work.y;
-            if (distance < bestDistance)
+            double distanceSquared = (double)work.x * work.x +
+                                     (double)work.z * work.z +
+                                     (double)work.y * work.y;
+            if (distanceSquared < bestDistanceSquared)
             {
                 bestIndex = *it;
-                bestDistance = (float)distance;
+                bestDistanceSquared = (float)distanceSquared;
             }
         }
         *dockIndex = bestIndex;
@@ -854,8 +855,8 @@ void __cdecl FollowLeaderIntoDock(CContentShipBase* ship)
 
 // GetType's status is not tested; with index -1 FindShip is not null-tested.
 // On DOCK_HOST_RESPONSE_BUSY a player's ship, a ship with a player in its formation, or a
-// space object of creation kind 0 / 1 (read whatever the object is) queues behind the players
-// already waiting; any other ship goes to the end.
+// mission or random mission ship queues behind the players already waiting. Other ships
+// go to the end.
 // Retail: 0x06f6e110
 int HandleDockRequest(pub::Controller::DockRequestMessage const* request)
 {
@@ -1144,6 +1145,8 @@ bool __cdecl CanUseDockTarget(std::vector<unsigned int> const* classIDs, int con
     }
 }
 
+// Apply changed terminal states first. Clear the pending list before notifying controllers
+// of each newly occupied terminal.
 // Retail: 0x06f6bc20
 void __cdecl ApplyDockTerminalStates()
 {

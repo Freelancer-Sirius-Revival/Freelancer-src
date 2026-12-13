@@ -35,6 +35,9 @@
 // Helpers local to this file.
 namespace
 {
+    const Genresult SPLINE_POSITION_ONLY = -7;
+    const Genresult SPLINE_ORIENTATION_NOT_READY = -8;
+
     const int CR_SAMPLES = 16;
     const float CR_STEP = 0.0625f;
     const int SAMPLES_PER_SEGMENT = CR_SAMPLES + 1;
@@ -476,11 +479,11 @@ namespace
         // Rejects a missing inner spline or an index at or beyond m_LastLive, then forwards to
         // SetPointInternal.
         // Retail: 0x06f34950
-        Genresult DACOM_API SetPoint(unsigned int index, float* outPoint) override
+        Genresult DACOM_API SetPoint(unsigned int index, float* point) override
         {
             if (!m_InnerAllocated || index >= (unsigned int)m_LastLive)
-                return (Genresult)(-1);
-            return SetPointInternal((int)index, outPoint);
+                return GR_GENERIC;
+            return SetPointInternal((int)index, point);
         }
 
         Genresult DACOM_API LoadPoints(const float* pts, unsigned long count) override
@@ -497,7 +500,7 @@ namespace
             // m_PointCount is the complete allocated point count (N+3).
             // SetPoint already restricts index < m_LastLive, so index+1 is valid.
             if ((unsigned int)index >= (unsigned int)m_PointCount)
-                return (Genresult)(-2);
+                return GR_INVALID_PARMS;
             int storageIndex = (int)((unsigned int)index + 1);
             // As in the original, the closing duplicate itself is redirected to m_FirstLive;
             // the final real point at m_LastLive-1 remains a separate record.
@@ -538,7 +541,7 @@ namespace
         Genresult DACOM_API GetPoint(unsigned int index, float* outPoint) override
         {
             if (!m_InnerAllocated || index > (unsigned int)m_LastLive)
-                return (Genresult)(-1);
+                return GR_GENERIC;
             return GetKeyPoint(index, outPoint);
         }
 
@@ -546,7 +549,7 @@ namespace
         Genresult DACOM_API GetPointTime(unsigned int index, float* outValue) override
         {
             if (!m_InnerAllocated || index > (unsigned int)m_LastLive)
-                return (Genresult)(-1);
+                return GR_GENERIC;
             return GetKeyTime(index, outValue);
         }
         // Forward the requested open/closed byte to the inner
@@ -572,9 +575,9 @@ namespace
         Genresult DACOM_API SetOrientation(unsigned int index, float* orientation) override
         {
             if (!m_Orientation)
-                return (Genresult)(-7);
+                return SPLINE_POSITION_ONLY;
             if (!m_InnerAllocated || index >= (unsigned int)m_LastLive)
-                return (Genresult)(-1);
+                return GR_GENERIC;
             return SetOrientationInternal(index, orientation);
         }
         // Requires an inner spline and count equal to m_LastLive. Each four-word source record
@@ -584,9 +587,9 @@ namespace
         Genresult DACOM_API SetOrientations(unsigned int count, float* records) override
         {
             if (!m_Orientation)
-                return (Genresult)(-7);
+                return SPLINE_POSITION_ONLY;
             if (!m_InnerAllocated || count != (unsigned int)m_LastLive)
-                return (Genresult)(-1);
+                return GR_GENERIC;
             for (unsigned int index = 0; index < count; ++index)
                 SetOrientationInternal(index, records + index * 4);
             return GR_OK;
@@ -597,9 +600,9 @@ namespace
         Genresult DACOM_API GetOrientation(unsigned int index, float* outOrientation) override
         {
             if (!m_Orientation)
-                return (Genresult)(-7);
+                return SPLINE_POSITION_ONLY;
             if (!m_InnerAllocated || index > (unsigned int)m_LastLive)
-                return (Genresult)(-1);
+                return GR_GENERIC;
             return GetKeyOrientation(index, outOrientation);
         }
         // The position variant returns -7. The orientation variant converts the 3x3 matrix in
@@ -611,7 +614,7 @@ namespace
         Genresult DACOM_API SetTransform(unsigned int index, const float* matrixRecords) override
         {
             if (!m_Orientation)
-                return (Genresult)(-7);
+                return SPLINE_POSITION_ONLY;
             CI3DMathEngine* math = AcquireSplineMathEngine();
             Matrix matrixInput;
             Quaternion quaternionResult;
@@ -624,7 +627,7 @@ namespace
             std::memcpy(position, nextRecord, sizeof(position));
             Genresult positionResult = SetPoint(index, position);
             if (positionResult != GR_OK)
-                return (Genresult)(-1);
+                return GR_GENERIC;
 
             return SetOrientation(index, &quat.w);
         }
@@ -634,9 +637,9 @@ namespace
         Genresult DACOM_API SetTransforms(unsigned int count, const Transform* transformRecords) override
         {
             if (!m_Orientation)
-                return (Genresult)(-7);
+                return SPLINE_POSITION_ONLY;
             if (!m_InnerAllocated)
-                return (Genresult)(-1);
+                return GR_GENERIC;
 
             float* positionBuffer = new float[count * 3];
             float* quatBuffer = new float[count * 4];
@@ -668,9 +671,9 @@ namespace
         Genresult DACOM_API GetTransform(unsigned int index, float* outTransform) override
         {
             if (!m_Orientation)
-                return (Genresult)(-7);
+                return SPLINE_POSITION_ONLY;
             if (!m_InnerAllocated || (unsigned int)m_LastLive < index)
-                return (Genresult)(-1);
+                return GR_GENERIC;
             Quaternion quat;
             Vector position;
             // Both getter results are discarded and their outputs consumed.
@@ -684,7 +687,7 @@ namespace
             quaternionInput = quat;
             math->QuaternionToMatrix(matrixResult, quaternionInput);
             std::memcpy(outTransform, &matrixResult, sizeof(matrixResult));
-            return (Genresult)(-1);
+            return GR_GENERIC;
         }
 
         // The un-normalised total arc length, which RebuildSampleTables accumulates and divides
@@ -692,7 +695,7 @@ namespace
         Genresult PathLength(float* outLength) const
         {
             if (!m_InnerAllocated)
-                return (Genresult)(-1);
+                return GR_GENERIC;
             *outLength = GetCoreLength();
             return GR_OK;
         }
@@ -707,7 +710,7 @@ namespace
         Genresult GetKeyPoint(unsigned int index, float* out) const
         {
             if (index >= (unsigned int)m_PointCount)
-                return (Genresult)(-2);
+                return GR_INVALID_PARMS;
             const Vector& point = m_Points[index + 1];
             // One component at a time, preserving overlap.
             *out = point.x;
@@ -719,7 +722,7 @@ namespace
         Genresult GetKeyTime(unsigned int index, float* out) const
         {
             if (index >= (unsigned int)m_PointCount)
-                return (Genresult)(-2);
+                return GR_INVALID_PARMS;
             *out = m_Times[index + 1];
             return GR_OK;
         }
@@ -727,9 +730,9 @@ namespace
         Genresult GetKeyOrientation(unsigned int index, float* out) const
         {
             if (!m_OrientationReady)
-                return (Genresult)(-8);
+                return SPLINE_ORIENTATION_NOT_READY;
             if (index >= (unsigned int)m_PointCount)
-                return (Genresult)(-2);
+                return GR_INVALID_PARMS;
             const Quaternion& orientation = m_Quats[index + 1];
             *out = orientation.w;
             out[1] = orientation.x;
@@ -794,15 +797,17 @@ namespace
         Genresult EvaluateLookAt(const float* t, float* outVec3) const
         {
             if (!m_InnerAllocated)
-                return (Genresult)(-1);
+                return GR_GENERIC;
             EvalTangent(t, outVec3);
             return GR_OK;
         }
 
+        // Position-only paths use the caller's existing X and Y columns to build
+        // the look-at frame. Orientation paths replace the whole rotation.
         Genresult EvaluateTransform(const float* t, float* outXform)
         {
             if (!m_InnerAllocated)
-                return (Genresult)(-1);
+                return GR_GENERIC;
             Vector position;
             if (m_Orientation)
             {
@@ -835,7 +840,7 @@ namespace
         {
             // Both variants test for the inner spline first.
             if (!m_InnerAllocated)
-                return (Genresult)(-1);
+                return GR_GENERIC;
             if (m_Orientation)
             {
                 // Writes straight into the caller's output and discards the result.
@@ -848,7 +853,7 @@ namespace
             // one-point cores, or segment zero, read outside the row or neighbor array. Only the
             // defined output path below is kept.
             if (!EvalTangent(t, &tangent.x))
-                return (Genresult)(-1);
+                return GR_GENERIC;
             Matrix mat9;
             BuildTangentMatrix(tangent, &mat9);
             CI3DMathEngine* math = AcquireSplineMathEngine();
@@ -872,6 +877,8 @@ namespace
                 + orientationCount * PERSIST_QUAT_BYTES + PERSIST_PREFIX_BYTES;
         }
 
+        // A missing quaternion switches the rest of the input to positions only.
+        // Every orientation then becomes identity, including those already parsed.
         Genresult LoadPersist(const char* text)
         {
             if (text == nullptr)
@@ -964,6 +971,8 @@ namespace
             return GR_OK;
         }
 
+        // Save the original count and closed flag, then leave the path open with
+        // rebuilt endpoints even if the buffer fills during output.
         Genresult SavePersist(char* buffer, unsigned long size)
         {
             // The point count, then the size check against EstimateSize.
@@ -1033,7 +1042,7 @@ namespace
         Genresult DACOM_API GetPositionAt(float t, Vector* outVec3) override
         {
             if (!HasInnerSpline())
-                return (Genresult)(-1);
+                return GR_GENERIC;
             EvaluatePosition(&t, &outVec3->x);
             return GR_OK;
         }
@@ -1144,9 +1153,9 @@ namespace
         Genresult SetOrientationInternal(unsigned int index, const float* orientation)
         {
             if (!m_OrientationReady)
-                return (Genresult)(-8);
+                return SPLINE_ORIENTATION_NOT_READY;
             if (index >= (unsigned int)m_PointCount)
-                return (Genresult)(-1);
+                return GR_GENERIC;
 
             unsigned int storageIndex = index + 1;
             if (m_Closed)
@@ -1301,6 +1310,8 @@ namespace
         bool FindPathSegment(const float* t, int& seg) const;
         bool FindSample(int seg, const float* t, int& sampleIndex, float& fraction) const;
 
+        // Interpolate adjacent samples by arc length. Tangent samples are unit
+        // vectors, but the interpolated result is passed on without normalisation.
         bool EvalTwoSample(const float* t, float* out, bool tangent) const
         {
             if (m_LiveCount <= 0)
@@ -1368,6 +1379,7 @@ namespace
 
         bool EvalTangent(const float* t, float* out) const { return EvalTwoSample(t, out, true); }
 
+        // Use the position path's distance table to blend two quaternion samples.
         bool EvalOrientation(const float* t, float* out) const
         {
             // Only the ready flag is tested. FreePath and a failed allocation clear it; the
@@ -1501,7 +1513,7 @@ namespace
                 break;
         } while (true);
 
-        // Equal, greater and unordered select the preceding interval.
+        // Less, equal and unordered select the preceding interval.
         if (!(*t > table[index]))
             --index;
         // Divides unconditionally and stores the float ratio before the index, as in the

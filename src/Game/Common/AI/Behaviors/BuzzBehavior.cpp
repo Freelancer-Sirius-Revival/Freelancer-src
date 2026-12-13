@@ -211,6 +211,7 @@ void CBuzzBehavior::Disengage()
     CBehavior::OnDisengage();
 }
 
+// A timed-out head-away run skips one readiness check while its timer resets.
 // Retail: 0x062c60f0
 int CBuzzBehavior::EvaluateReadiness()
 {
@@ -276,17 +277,17 @@ void CBuzzBehavior::AcquireLockEffects()
 
 // Sets the DodgeIdea's style (DODGE_STYLE_WAGGLE, DODGE_STYLE_SLIDE or DODGE_STYLE_CORKSCREW)
 // and its interval pair.
-void CBuzzBehavior::SetDodgeFate(int fate, float interval, float intervalVariance)
+void CBuzzBehavior::ConfigureDodge(int style, float interval, float intervalVariance)
 {
-    m_Dodge.SetDodgeStyle(fate);
+    m_Dodge.SetDodgeStyle(style);
     m_Dodge.SetIntervalTime(interval);
     m_Dodge.SetIntervalTimeVariancePercent(intervalVariance);
 }
 
 // Hands the manoeuvre to the DodgeIdea with the style and interval pair, then ticks it.
-void CBuzzBehavior::ApplySteeringFate(int fate, float interval, float intervalVariance)
+void CBuzzBehavior::UpdateDodge(int style, float interval, float intervalVariance)
 {
-    SetDodgeFate(fate, interval, intervalVariance);
+    ConfigureDodge(style, interval, intervalVariance);
     m_Dodge.Update(m_DeltaTime);
 }
 
@@ -294,7 +295,7 @@ void CBuzzBehavior::ApplySteeringFate(int fate, float interval, float intervalVa
 // ticks it.
 void CBuzzBehavior::MoveAlongHeading()
 {
-    Matrix const& basis = FetchNavCandidateBasis(m_SysMgr);
+    Matrix const& basis = GetOwnerBasis(m_SysMgr);
     Vector dir;
     dir.x = -basis.e[0][2];
     dir.y = -basis.e[1][2];
@@ -349,9 +350,9 @@ int CBuzzBehavior::Update()
 
     AITarget* const self = &m_SysMgr->SelfTarget;
 
-    // Strict less-than on the clearance.
+    // Test our position relative to the target. The fast path starts behind it.
     int result;
-    if (m_BuzzState != BUZZ_STATE_PASS_BY && IsTargetCoAlignedAndAhead(self, &target, 0.0f) &&
+    if (m_BuzzState != BUZZ_STATE_PASS_BY && IsTargetCoAlignedAndBehind(self, &target, 0.0f) &&
         GetInterceptClearance(self, &target) < m_FastPathRange)
         result = FlyFastPath(target);
     else
@@ -373,7 +374,7 @@ int CBuzzBehavior::FlyFastPath(AITarget& target)
     m_Face.SetBasis(basis);
 
     // pi/8, wider than the FaceIdea's default of pi/32.
-    m_Face.SetFacingTolerance(0.3926991f);
+    m_Face.SetFacingTolerance(PI_FLOAT / 8.0f);
 
     m_Face.SetTurnThrottle(1.0f);
 
@@ -461,7 +462,7 @@ void CBuzzBehavior::RunHeadAwayStyle(AITarget* self, AITarget& target)
         // Not-equal holds for unordered too.
         if (head.BuzzHeadTowardRollThrottle != 0.0f)
         {
-            ApplySteeringFate(DODGE_STYLE_CORKSCREW, head.BuzzDodgeIntervalTime,
+            UpdateDodge(DODGE_STYLE_CORKSCREW, head.BuzzDodgeIntervalTime,
                               head.BuzzDodgeIntervalTimeVariancePercent);
         }
         else
@@ -471,12 +472,12 @@ void CBuzzBehavior::RunHeadAwayStyle(AITarget* self, AITarget& target)
         break;
     case BUZZ_HEAD_SLIDE:
         m_Afterburner.Update(m_DeltaTime);
-        ApplySteeringFate(DODGE_STYLE_SLIDE, head.BuzzSlideIntervalTime,
+        UpdateDodge(DODGE_STYLE_SLIDE, head.BuzzSlideIntervalTime,
                           head.BuzzSlideIntervalTimeVariancePercent);
         break;
     case BUZZ_HEAD_WAGGLE:
         m_Afterburner.Update(m_DeltaTime);
-        ApplySteeringFate(DODGE_STYLE_WAGGLE, head.BuzzDodgeIntervalTime,
+        UpdateDodge(DODGE_STYLE_WAGGLE, head.BuzzDodgeIntervalTime,
                           head.BuzzDodgeIntervalTimeVariancePercent);
         break;
     default:
@@ -572,9 +573,9 @@ void CBuzzBehavior::RunHeadTowardStyle(AITarget* self, AITarget& target)
     switch (m_HeadTowardStyle)
     {
     case BUZZ_HEAD_STRAIGHT_TO:
-        if (IsTargetWithinAngle(self, target, 0.3926991f) && head.BuzzHeadTowardRollThrottle != 0.0f)
+        if (IsTargetWithinAngle(self, target, PI_FLOAT / 8.0f) && head.BuzzHeadTowardRollThrottle != 0.0f)
         {
-            ApplySteeringFate(DODGE_STYLE_CORKSCREW, head.BuzzDodgeIntervalTime,
+            UpdateDodge(DODGE_STYLE_CORKSCREW, head.BuzzDodgeIntervalTime,
                               head.BuzzDodgeIntervalTimeVariancePercent);
         }
         else
@@ -583,9 +584,9 @@ void CBuzzBehavior::RunHeadTowardStyle(AITarget* self, AITarget& target)
         }
         break;
     case BUZZ_HEAD_SLIDE:
-        if (IsTargetWithinAngle(self, target, 0.19634955f))
+        if (IsTargetWithinAngle(self, target, PI_FLOAT / 16.0f))
         {
-            ApplySteeringFate(DODGE_STYLE_SLIDE, head.BuzzSlideIntervalTime,
+            UpdateDodge(DODGE_STYLE_SLIDE, head.BuzzSlideIntervalTime,
                               head.BuzzSlideIntervalTimeVariancePercent);
         }
         else
@@ -608,13 +609,13 @@ void CBuzzBehavior::RunHeadTowardStyle(AITarget* self, AITarget& target)
     }
 }
 
-// Refreshes both target records and tests the angle ReadCandidateMetric measures from the own
+// Refreshes both target records and tests the angle AngleToTarget measures from the own
 // orientation to the target, strictly below maxAngle.
 bool CBuzzBehavior::IsTargetWithinAngle(AITarget* self, AITarget& target, float maxAngle)
 {
     target.RefreshPos();
     self->RefreshPos();
-    return ReadCandidateMetric(m_SysMgr, target.CachedPos) < maxAngle;
+    return AngleToTarget(m_SysMgr, target.CachedPos) < maxAngle;
 }
 
 // The DodgeIdea waggles with the dodge interval pair, its preferred forward pointing from the
@@ -622,7 +623,7 @@ bool CBuzzBehavior::IsTargetWithinAngle(AITarget* self, AITarget& target, float 
 void CBuzzBehavior::WaggleTowardTarget(AITarget* self, AITarget& target)
 {
     pub::AI::Personality::BuzzHeadTowardUseStruct const& head = m_SysMgr->PersonalityData.BuzzHeadParams;
-    SetDodgeFate(DODGE_STYLE_WAGGLE, head.BuzzDodgeIntervalTime, head.BuzzDodgeIntervalTimeVariancePercent);
+    ConfigureDodge(DODGE_STYLE_WAGGLE, head.BuzzDodgeIntervalTime, head.BuzzDodgeIntervalTimeVariancePercent);
 
     // Both records are fresh already; the refreshes change nothing.
     self->RefreshPos();
@@ -715,7 +716,7 @@ Matrix const& CBuzzBehavior::FetchHandleBasis(IObjInspect const* handle)
 }
 
 // The own ship's orientation; never null-tested.
-Matrix const& CBuzzBehavior::FetchNavCandidateBasis(SystemManager* sysMgr)
+Matrix const& CBuzzBehavior::GetOwnerBasis(SystemManager* sysMgr)
 {
     return sysMgr->SelfTarget.Iface->GetTransform().rotation;
 }
@@ -738,8 +739,8 @@ bool CBuzzBehavior::IsAfterburnerDamageTimerActive(SystemManager* sysMgr)
 
 // AngleToBasisZColumn3 (VectorOps.h). The lead point is the own SelfTarget.CachedPos itself,
 // not a copy.
-double CBuzzBehavior::ReadCandidateMetric(SystemManager* sysMgr, Vector const& candidatePos)
+double CBuzzBehavior::AngleToTarget(SystemManager* sysMgr, Vector const& candidatePos)
 {
-    Matrix const* const basis = &FetchNavCandidateBasis(sysMgr);
+    Matrix const* const basis = &GetOwnerBasis(sysMgr);
     return AngleToBasisZColumn3(basis, &sysMgr->SelfTarget.CachedPos, &candidatePos);
 }

@@ -47,6 +47,7 @@ CServerFilter& CServerFilter::operator=(CServerFilter const& other)
     return *this;
 }
 
+// Both ranges include their endpoints. Negative ping codes compare as large unsigned values.
 // Retail: 0x00562990
 bool CServerFilter::Match(ServerInfo const& server) const
 {

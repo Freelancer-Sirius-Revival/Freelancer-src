@@ -64,6 +64,7 @@ namespace
 
     char const INTRO_CPP[] = "E:\\FL\\Scratch\\Source\\Client\\Interface\\Intro.cpp";
 
+    constexpr unsigned NO_SELECTED_SERVER = 0xffffffffu;
     char const SERVER_TABLE_KEY[] = "ServerTable"; // also the widget name
 
     // The column captions.
@@ -295,7 +296,7 @@ CPageServerSelect::CServerRowData::~CServerRowData()
 // Retail: 0x0056d510
 CPageServerSelect::CPageServerSelect()
     : UIPage::CMasterWin(m_Desc.GetPageData())
-    , Result(0)
+    , Result(MENU_STATE_NONE)
     , m_Connect(nullptr)
     , m_MainMenu(nullptr)
     , m_SetFilter(nullptr)
@@ -329,7 +330,7 @@ CPageServerSelect::CPageServerSelect()
     , m_ListRequested(0)
     , m_SortColumn(SERVER_COLUMN_KNOWN_LOGIN)
     , m_Ascending{1, 1, 1, 1, 1, 1, 1, 1}
-    , m_SelectedServerID(0xffffffff)
+    , m_SelectedServerID(NO_SELECTED_SERVER)
     , m_ListStatus(IGunConnection::STATUS_DISCONNECTED)
 {
     // The original leaves the box homes, the slide and leave members and the images
@@ -359,6 +360,7 @@ bool CPageServerSelect::SaveEdges()
     return saved;
 }
 
+// Save the table layout and release the images through the controls that created them.
 // Retail: 0x0056d8f0
 void CPageServerSelect::Destroy()
 {
@@ -402,6 +404,7 @@ void CPageServerSelect::Destroy()
     MouseSetCursor("Arrow", true);
 }
 
+// Restore the table layout and prepare an empty list. Update makes the first request.
 // Retail: 0x0056dbf0
 bool CPageServerSelect::Create(CWin3D* newParent, void* /*Payload*/)
 {
@@ -420,7 +423,7 @@ bool CPageServerSelect::Create(CWin3D* newParent, void* /*Payload*/)
         m_Filter.FilterVersion = s_VersionFilterStartsOn ? 1 : 0;
         s_FilterStartApplied = true;
     }
-    m_SelectedServerID = 0xffffffff;
+    m_SelectedServerID = NO_SELECTED_SERVER;
     Result = MENU_STATE_NONE;
 
     m_Connect = static_cast<CUITextMsgButton*>(FindWidget("Connect"));
@@ -447,7 +450,8 @@ bool CPageServerSelect::Create(CWin3D* newParent, void* /*Payload*/)
         float const height =
             (float)(unsigned)normalFont->GetLineHeight() * 0.002f;
         Vector const position = {0.319999993f, -0.349999994f, -1.0f};
-        versionText->Init("Normal", &position, nullptr, 0.25f, height, 1.0f, 0, 1, 0, 0);
+        versionText->Init("Normal", &position, nullptr, 0.25f, height, 1.0f,
+                          NO_TEXT, FONT_ALIGN_CENTER, NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
         wchar_t format[0x100];
         GetIDsStringWWithRawFallback((unsigned)g_VersionFormatIds, format, 0x100);
         unsigned const versionWord =
@@ -552,8 +556,8 @@ bool CPageServerSelect::Create(CWin3D* newParent, void* /*Payload*/)
     bool loaded = false;
     {
         RegKeyStack keys;
-        if (keys.Open(g_FreelancerRegKey, 0x20019) != nullptr &&
-            keys.Open(SERVER_TABLE_KEY, 0x20019) != nullptr)
+        if (keys.Open(g_FreelancerRegKey, KEY_READ) != nullptr &&
+            keys.Open(SERVER_TABLE_KEY, KEY_READ) != nullptr)
         {
             if (m_Edges.LoadFromRegistry(&keys))
                 loaded = true;
@@ -674,6 +678,7 @@ bool CPageServerSelect::Create(CWin3D* newParent, void* /*Payload*/)
     return true;
 }
 
+// The selection style takes precedence over the disabled style for a version mismatch.
 // Retail: 0x0056f180
 void CPageServerSelect::SetCell(unsigned row, unsigned column, RenderDisplayList const* content,
                                bool versionMatch, bool selected)
@@ -740,6 +745,7 @@ void CPageServerSelect::RefreshDetailsText()
     m_ServerDetails->AppendNode(paragraph);
 }
 
+// The original shows the connecting message even when the connection has failed.
 // Retail: 0x0056fc90
 void CPageServerSelect::RefreshListStatus()
 {
@@ -767,6 +773,7 @@ void CPageServerSelect::RefreshListStatus()
     }
 }
 
+// Rebuild visible rows from the filtered list and reselect the remembered server by ID.
 // Retail: 0x0056fdf0
 void CPageServerSelect::RebuildTable()
 {
@@ -815,6 +822,7 @@ void CPageServerSelect::RebuildTable()
     }
 }
 
+// Each row holds a copy of its server so its details remain available until the next fill.
 // Retail: 0x00570040
 void CPageServerSelect::FillRow(unsigned row, ServerInfo const* server)
 {
@@ -921,6 +929,8 @@ void CPageServerSelect::FillRow(unsigned row, ServerInfo const* server)
     data->Release();
 }
 
+// Handle table and button messages. Both Connect and a double click wait for a successful
+// connection before starting the exit slide.
 // Retail: 0x005714d0
 bool CPageServerSelect::ProcessMessage(unsigned msg, unsigned a, unsigned b)
 {
@@ -1007,7 +1017,7 @@ bool CPageServerSelect::ProcessMessage(unsigned msg, unsigned a, unsigned b)
             return false;
         RefreshDetailsText();
         unsigned const previousID = m_SelectedServerID;
-        m_SelectedServerID = 0xffffffff;
+        m_SelectedServerID = NO_SELECTED_SERVER;
         unsigned selectedRow = 0;
         if (!m_ServerTable->GetSelectedRow(&selectedRow))
             return true;
@@ -1063,6 +1073,7 @@ bool CPageServerSelect::ProcessMessage(unsigned msg, unsigned a, unsigned b)
     return false;
 }
 
+// Use the row copy when selected. Only an absent selection falls back to the remembered ID.
 ServerInfo const* CPageServerSelect::GetSelectedServer()
 {
     // A selected row without a payload gives nothing.
@@ -1075,7 +1086,7 @@ ServerInfo const* CPageServerSelect::GetSelectedServer()
             return nullptr;
         return &data->Info;
     }
-    if (m_SelectedServerID == 0xffffffff)
+    if (m_SelectedServerID == NO_SELECTED_SERVER)
         return nullptr;
     return g_LoginMgr.FindServer(m_SelectedServerID);
 }
@@ -1091,6 +1102,7 @@ void CPageServerSelect::ClearRow(unsigned row)
         rowRecord->Payload.Reset();
 }
 
+// Reset vertical scrolling only when switching to another server.
 // Retail: 0x00571bd0
 void CPageServerSelect::ShowServerDetails(ServerInfo const* server, bool newServer)
 {
@@ -1182,6 +1194,7 @@ void CPageServerSelect::SetToolTipsEnabled(bool enabled)
     m_ListServerStatus->SetToolTipEnabled(enabled);
 }
 
+// Hide the contents and freeze the button captions for the exit slide.
 // Retail: 0x00571fc0
 void CPageServerSelect::BeginLeave()
 {
@@ -1207,6 +1220,7 @@ void CPageServerSelect::BeginLeave()
     SetToolTipsEnabled(false);
 }
 
+// Set the current server before prompting for its password. A failed connection recreates the Gun.
 // Retail: 0x00572100
 bool CPageServerSelect::ConnectToServer(ServerInfo const* server)
 {
@@ -1231,7 +1245,6 @@ bool CPageServerSelect::ConnectToServer(ServerInfo const* server)
         return false;
     }
 
-    // A failed connect recreates the Gun.
     g_LoginMgr.SetServerPassword(password);
     if (::ConnectToServer(g_Display.INIPath.CStr()))
         return true;
@@ -1241,6 +1254,7 @@ bool CPageServerSelect::ConnectToServer(ServerInfo const* server)
     return false;
 }
 
+// Retry the list request during entry. Once the page settles, poll for changes and update Connect.
 // Retail: 0x0056f6e0
 void CPageServerSelect::Update()
 {
@@ -1265,7 +1279,7 @@ void CPageServerSelect::Update()
         bool const otherVersion =
             selectedServer != nullptr &&
             selectedServer->Version != (unsigned)g_ClientGlobals.PackedVersion;
-        if ((!m_ServerTable->GetSelectedRow(&selectedRow) && m_SelectedServerID == 0xffffffff) ||
+        if ((!m_ServerTable->GetSelectedRow(&selectedRow) && m_SelectedServerID == NO_SELECTED_SERVER) ||
             otherVersion)
         {
             m_Connect->Flags &= ~WIN3D_ACTIVE;
@@ -1338,7 +1352,7 @@ void CPageServerSelect::Update()
             PlayUISoundSlot(UI_SOUND_MOTION_SWISH);
     }
 
-    // Leaving with a direction: 1.5 per second, no frame-time cap.
+    // Leaving skips the extra half-second cap used on entry.
     if (m_Leaving != 0 && m_LeaveDirection != SERVER_SELECT_LEAVE_NONE)
     {
         m_SlideT = m_SlideT - GetClientFrameTimeCapped() * 1.5;

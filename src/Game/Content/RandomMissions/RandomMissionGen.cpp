@@ -29,6 +29,7 @@
 #include "Common/INIReader.h"
 #include "Common/CmnMisc.h"
 #include "Server/Pub.h"
+#include "Resources/StringIDs.h"
 #include "Common/WeightedVector.h"
 #include "Common/DecompExtended.h"
 #include "Decomp/MsvcrtCompat.h"
@@ -50,12 +51,13 @@
 // Solar formation pick
 // =======================================================================================
 
-// Walks the formations in key order; the 0x40th candidate ends the walk at once. The index
-// is (rand() * count) / 0x8000 as a signed shift.
+// Pick among the first 64 compatible layouts in key order. All mandatory slot types must
+// be requested and each requested type needs a slot.
 // Retail: 0x06f97d90
 RmSolarFormation* __cdecl PickSolarFormation(std::vector<int> const* spawnTypes)
 {
-    RmSolarFormation* candidates[0x40];
+    int const MAX_CANDIDATES = 64;
+    RmSolarFormation* candidates[MAX_CANDIDATES];
     int candidateCount = 0;
 
     std::map<unsigned int, RmSolarFormation>* formations = GetSolarFormations();
@@ -100,7 +102,7 @@ RmSolarFormation* __cdecl PickSolarFormation(std::vector<int> const* spawnTypes)
 
         candidates[candidateCount] = formation;
         ++candidateCount;
-        if (candidateCount == 0x40)
+        if (candidateCount == MAX_CANDIDATES)
             break;
     }
 
@@ -110,15 +112,16 @@ RmSolarFormation* __cdecl PickSolarFormation(std::vector<int> const* spawnTypes)
     return candidates[RandomIndex(candidateCount)];
 }
 
-// Both radius compares are ordered only. Navmap cell: size and cell are stored as float, the
+// Prefer the smallest named zone. For the fallback grid cell, size and cell are floats and the
 // quotients are floored as doubles.
 // Retail: 0x06f98010
 unsigned int __cdecl GetRmZoneAtPosition(CSystemInfo const* system, Vector const* position)
 {
     Vector const where = *position;
-    unsigned int zones[0x14];
+    unsigned int const MAX_ZONES = 20;
+    unsigned int zones[MAX_ZONES];
     unsigned int zoneCount = 0;
-    pub::System::InZones(system->GetSystemID(), where, 1.0f, zones, 0x14, zoneCount);
+    pub::System::InZones(system->GetSystemID(), where, 1.0f, zones, MAX_ZONES, zoneCount);
 
     std::vector<std::pair<unsigned int, float>> named;
     if (zoneCount > 0)
@@ -273,6 +276,7 @@ CRmAllGroupsEnumerator::~CRmAllGroupsEnumerator()
     g_RmAllGroups = nullptr;
 }
 
+// Preserve enumeration order and keep only the first occurrence of each group.
 char CRmAllGroupsEnumerator::Execute(unsigned int groupID)
 {
     std::vector<unsigned int>::iterator it = m_Groups.begin();
@@ -387,6 +391,7 @@ CRandomMissionGenerator::~CRandomMissionGenerator()
     m_Nodes.clear();
 }
 
+// Drop the vignette tree while keeping the separate rank, money and loot tables.
 // Retail: 0x06f9f600
 void CRandomMissionGenerator::Unload()
 {
@@ -474,6 +479,7 @@ void CRandomMissionGenerator::Link()
     m_Linked = true;
 }
 
+// An unimplemented branch also disables descendants shared with another parent.
 void CRandomMissionGenerator::DisableChildren(std::vector<unsigned int> const* childIDs)
 {
     for (unsigned int index = 0; index < childIDs->size(); ++index)
@@ -605,6 +611,7 @@ bool CRmDifficultyWindow::Equals(CRmDifficultyWindow const* other) const
     return other->m_Min == m_Min && other->m_Max == m_Max;
 }
 
+// Accumulate the minimum and maximum difficulties along one path.
 void CRmDifficultyWindow::Add(CRmDifficultyWindow const* other)
 {
     m_Min = other->m_Min + m_Min;
@@ -707,36 +714,30 @@ bool CRmOfferText::IsEmpty() const
     return m_Entries.empty();
 }
 
-// RM_OFFER_TEXT_SINGULAR / RM_OFFER_TEXT_PLURAL entries build only when the group named by
-// their parameter 1 (offer group) or 2 (hostile group) matches; RM_OFFER_TEXT_DEFAULT always
-// builds, any other Form is skipped.
+// A singular or plural entry matches if either group it names has the requested form.
+// Entries without a form always build.
 // Retail: 0x06f993c0
 void CRmOfferText::Build(bool offerGroupSingular, bool hostileGroupSingular, FmtStr* out,
                          IRmTextParamSource* source)
 {
-    bool const flag1 = offerGroupSingular;
-    bool const flag2 = hostileGroupSingular;
     for (std::vector<RmOfferTextEntry>::iterator entry = m_Entries.begin(); entry != m_Entries.end();
          ++entry)
     {
-        bool const has1 = std::find(entry->Params.begin(), entry->Params.end(), 1) !=
-                           entry->Params.end();
+        bool const hasOfferGroup = Contains(entry->Params, RM_TEXT_PARAM_OFFER_GROUP);
         bool build = false;
         if (entry->Form == RM_OFFER_TEXT_SINGULAR)
         {
-            if (has1 && flag1)
+            if (hasOfferGroup && offerGroupSingular)
                 build = true;
-            else if (std::find(entry->Params.begin(), entry->Params.end(), 2) !=
-                     entry->Params.end())
-                build = flag2;
+            else if (Contains(entry->Params, RM_TEXT_PARAM_HOSTILE_GROUP))
+                build = hostileGroupSingular;
         }
         else if (entry->Form == RM_OFFER_TEXT_PLURAL)
         {
-            if (has1 && !flag1)
+            if (hasOfferGroup && !offerGroupSingular)
                 build = true;
-            else if (std::find(entry->Params.begin(), entry->Params.end(), 2) !=
-                     entry->Params.end())
-                build = !flag2;
+            else if (Contains(entry->Params, RM_TEXT_PARAM_HOSTILE_GROUP))
+                build = !hostileGroupSingular;
         }
         else if (entry->Form == RM_OFFER_TEXT_DEFAULT)
         {
@@ -804,7 +805,7 @@ char CRmObjectiveText::Parse(INIReader* reader, unsigned int index)
 }
 
 RmCommLine::RmCommLine()
-    : Speaker(1)
+    : Speaker(RM_TARGET_BASE)
     , Length(0)
 {
     Text[0] = '\0';
@@ -812,7 +813,7 @@ RmCommLine::RmCommLine()
 
 RmCommSequence::RmCommSequence()
     : Trigger(0)
-    , Target(1)
+    , Target(RM_TARGET_BASE)
     , MinDelay(0.0f)
     , MaxDelay(0.0f)
 {
@@ -884,8 +885,8 @@ void RmCommSequence::Parse(INIReader* reader)
         else
         {
             unsigned int length = (unsigned int)strlen(lineText);
-            if (length >= 0x40)
-                length = 0x3f;
+            if (length >= sizeof(line.Text))
+                length = sizeof(line.Text) - 1;
             memcpy(line.Text, lineText, length);
             line.Text[length] = '\0';
             line.Length = length;
@@ -1010,6 +1011,7 @@ CRmVignetteNode::CRmVignetteNode()
     Nickname.Clear();
 }
 
+// Read the node and its mission parameters. A missing or zero weight defaults to one.
 // Retail: 0x06f99e40
 void CRmVignetteNode::Load(INIReader* reader)
 {
@@ -1108,8 +1110,8 @@ void CRmTreePath::Load(INIReader* reader)
         if (value != nullptr)
         {
             length = (unsigned int)strlen(value);
-            if (length >= 0x400)
-                length = 0x3ff;
+            if (length >= sizeof(text))
+                length = sizeof(text) - 1;
             memcpy(text, value, length);
             text[length] = '\0';
         }
@@ -1285,6 +1287,7 @@ CRmPathFilter* CRmDestroySolarsFilter::Specialize() const
     return new CRmCavalryFilter();
 }
 
+// The required kills determine which extra text parameters this offer accepts.
 // Retail: 0x06f9abe0
 bool CRmDestroySolarsFilter::SupportsTextParam(int param) const
 {
@@ -1407,6 +1410,7 @@ CRmPathFilter* CRmAssassinateFilter::Specialize() const
     return nullptr;
 }
 
+// The target's arrival phase and the other waves determine the extra text parameters.
 // Retail: 0x06f9ba50
 bool CRmAssassinateFilter::SupportsTextParam(int param) const
 {
@@ -1447,8 +1451,7 @@ namespace
     };
 } // namespace
 
-// The candidates are a WeightedVector<unsigned int>. The leaf lookup has no end check, as in
-// the original.
+// Weight each eligible leaf once, even if several paths match the requested difficulty.
 // Retail: 0x06f9cb00
 unsigned int CRandomMissionGenerator::PickOfferNode(RmOfferQuery const* query)
 {
@@ -1485,14 +1488,11 @@ unsigned int CRandomMissionGenerator::PickOfferNode(RmOfferQuery const* query)
     std::pair<unsigned int, float> const* picked = candidates.Pick();
     if (picked != candidates.Items.data() + candidates.Items.size())
         return picked->first;
-    // The original returns the value after the last candidate (undefined); here the result is
-    // -1. A zero sum is unreachable while every node weight is forced non-zero
-    // (CRmVignetteNode::Load), a run past the end only through float rounding.
+    // The original reads past the last candidate on a failed draw. Return the missing node ID.
     return 0xffffffff;
 }
 
-// The decision bits of the current branch live in a function-static list. Node lookups have
-// no end check, as in the original.
+// Walk from the offer leaf to the root, prepending each decision so the path reads forwards.
 // Retail: 0x06f9cd00
 void CRandomMissionGenerator::CollectTreePaths(std::vector<CRmTreePath>* outPaths,
                                                unsigned int nodeID, CRmDifficultyWindow window,
@@ -1739,7 +1739,8 @@ void __cdecl PickRmShipFormationSize(RmShipSize* out, float difficulty, unsigned
     std::list<NpcShipArch*> archs;
     GetFactionShipLineArchs(faction, &line, &archs);
 
-    unsigned char levels[0x1a] = {};
+    int const MAX_NPC_LEVEL = 25;
+    unsigned char levels[MAX_NPC_LEVEL + 1] = {};
     for (std::list<NpcShipArch*>::const_iterator it = archs.begin(); it != archs.end(); ++it)
     {
         int const level = (*it)->Level;
@@ -1747,8 +1748,8 @@ void __cdecl PickRmShipFormationSize(RmShipSize* out, float difficulty, unsigned
             levels[level] = 1;
     }
 
-    int counts[0x1a];
-    for (int level = 1; level <= 0x19; ++level)
+    int counts[MAX_NPC_LEVEL + 1];
+    for (int level = 1; level <= MAX_NPC_LEVEL; ++level)
     {
         counts[level] = -1;
         if (levels[level] == 0)
@@ -1776,7 +1777,7 @@ void __cdecl PickRmShipFormationSize(RmShipSize* out, float difficulty, unsigned
         singlePlayer ? s_RmFormationSizeWeightsSp : s_RmFormationSizeWeightsMp;
     unsigned int const weightCount =
         singlePlayer ? s_RmFormationSizeWeightCountSp : s_RmFormationSizeWeightCountMp;
-    for (int level = 1; level <= 0x19; ++level)
+    for (int level = 1; level <= MAX_NPC_LEVEL; ++level)
     {
         int const count = counts[level];
         if (count < 1)
@@ -2079,7 +2080,8 @@ bool __cdecl BuildRmShipGroup(RmOfferQuery const* query, CRmShipComponent* compo
 
     int const firstShipKind = (block->HasTargetShip != 0) ? RM_SHIP_KIND_BIG : RM_SHIP_KIND_DEFENSIVE;
     return BuildRmShips(group, groupID, block->Size, firstTargetFlags, otherTargetFlags,
-                        firstShipKind, 1, hasLoot ? &loot : nullptr, targetName, !friendly);
+                        firstShipKind, RM_SHIP_KIND_DEFENSIVE, hasLoot ? &loot : nullptr,
+                        targetName, !friendly);
 }
 
 // The base filter never creates an offer.
@@ -2207,7 +2209,7 @@ bool CRmDestroySolarsFilter::CreateOffer(RmOfferQuery const* query, CRmOffer** o
         else
         {
             block.SpawnTriggerMode = RM_SPAWN_PHASE_DELAY;
-            block.SpawnTriggerParam = 0xf0;
+            block.SpawnTriggerParam = 240;
         }
         PickRmShipFormationSize(&block.Size, hostileShare, query->EnemyGroup);
         bool const built =
@@ -2228,7 +2230,7 @@ bool CRmDestroySolarsFilter::CreateOffer(RmOfferQuery const* query, CRmOffer** o
     return success;
 }
 
-// Each scale product is stored as float.
+// Divide the difficulty between ships and solar types. Each scale product is stored as float.
 // Retail: 0x06f9ac80
 bool CRmDestroySolarsFilter::FillSolarSpawns(RmOfferQuery const* query,
                                              CRmSolarComponent* solars) const
@@ -2239,11 +2241,11 @@ bool CRmDestroySolarsFilter::FillSolarSpawns(RmOfferQuery const* query,
     std::vector<int> types;
     if (m_BigSolar)
     {
-        AppendUnique(&types, 0);
+        AppendUnique(&types, RM_SOLAR_BIG);
     }
     if (m_DefensiveSolars)
     {
-        AppendUnique(&types, 1);
+        AppendUnique(&types, RM_SOLAR_DEFENSIVE);
     }
 
     RmSolarFormation* const formation = PickSolarFormation(&types);
@@ -2374,6 +2376,7 @@ namespace
     }
 } // namespace
 
+// Mark the solar types required by the chosen path as mission targets.
 // Retail: 0x06f9af40
 void CRmDestroySolarsFilter::SpawnSolars(
     RmOfferQuery const* query, unsigned int enemyGroup, float difficulty,
@@ -2385,6 +2388,7 @@ void CRmDestroySolarsFilter::SpawnSolars(
                          m_PkDefensiveSolars);
 }
 
+// Split the adjusted difficulty across waves. A failed group can leave a partial offer in outOffer.
 // Retail: 0x06f9b790
 bool CRmAssassinateFilter::CreateOffer(RmOfferQuery const* query, CRmOffer** outOffer)
 {
@@ -2541,7 +2545,7 @@ bool CRmAssassinateFilter::FillTargetShips(RmOfferQuery const* query,
             endTriggerMode = RM_END_SHIP_COUNT;
             endTriggerParam = 1;
         }
-        ResetRmShipBlock(&block, 1, 0, 1, 0, 0, 0, -1);
+        ResetRmShipBlock(&block, 1, 0, 1, 0, 0, RM_SPAWN_DEFAULT, -1);
         PickRmShipFormationSize(&block.Size, share, query->EnemyGroup);
         success = BuildRmShipGroup(query, targetShips, &block, &position, false, nullptr);
         if (m_Flags[RM_ASN_PRE_BATTLE_WAVE2])
@@ -2558,7 +2562,7 @@ bool CRmAssassinateFilter::FillTargetShips(RmOfferQuery const* query,
     {
         if (m_Flags[RM_ASN_PRE_BATTLE_NON_TARGET_WAVE])
         {
-            ResetRmShipBlock(&block, 1, 0, 1, 0, 0, 0, -1);
+            ResetRmShipBlock(&block, 1, 0, 1, 0, 0, RM_SPAWN_DEFAULT, -1);
             if (!m_Flags[RM_ASN_TARGET_SPAWNS_AT_PRE_BATTLE])
             {
                 if (m_Flags[RM_ASN_PRE_BATTLE_WAVE_RUNS])
@@ -2576,8 +2580,8 @@ bool CRmAssassinateFilter::FillTargetShips(RmOfferQuery const* query,
         }
         if (m_Flags[RM_ASN_TARGET_SPAWNS_AT_PRE_BATTLE])
         {
-            ResetRmShipBlock(&block, 1, 1, 0, 1, m_Flags[RM_ASN_TARGET_DROPS_CRITICAL_LOOT] ? 1 : 0, 0,
-                             -1);
+            ResetRmShipBlock(&block, 1, 1, 0, 1, m_Flags[RM_ASN_TARGET_DROPS_CRITICAL_LOOT] ? 1 : 0,
+                             RM_SPAWN_DEFAULT, -1);
             if (m_Flags[RM_ASN_TARGET_DROPS_CRITICAL_LOOT])
                 block.CriticalLootMode = GetRmCriticalLootKind(m_Flags);
             if (m_Flags[RM_ASN_PRE_BATTLE_NON_TARGET_WAVE])
@@ -2599,7 +2603,7 @@ bool CRmAssassinateFilter::FillTargetShips(RmOfferQuery const* query,
                 block.SpawnTriggerMode = RM_SPAWN_DEFAULT;
             }
             endTriggerMode = RM_END_SHIP_HEALTH;
-            endTriggerParam = 0x63;
+            endTriggerParam = 99;
             PickRmShipFormationSize(&block.Size, share * 1.5f, query->EnemyGroup);
             bool const built =
                 BuildRmShipGroup(query, targetShips, &block, &position, false, targetName);
@@ -2630,8 +2634,8 @@ bool CRmAssassinateFilter::FillShipGroups(RmOfferQuery const* query, CRmShipComp
     RmShipBlock friendly;
     if (m_Flags[RM_ASN_PK_ALL_SHIPS])
     {
-        ResetRmShipBlock(&hostile, 1, 0, 1, 0, 0, 0, -1);
-        ResetRmShipBlock(&friendly, 0, 0, 0, 0, 0, 2, 1);
+        ResetRmShipBlock(&hostile, 1, 0, 1, 0, 0, RM_SPAWN_DEFAULT, -1);
+        ResetRmShipBlock(&friendly, 0, 0, 0, 0, 0, RM_SPAWN_WAVE_DELAY, 1);
         if (m_Flags[RM_ASN_MAIN_BATTLE_WAVE1])
         {
             PickRmShipFormationSize(&hostile.Size, share, query->EnemyGroup);
@@ -2666,7 +2670,7 @@ bool CRmAssassinateFilter::FillShipGroups(RmOfferQuery const* query, CRmShipComp
         if (m_Flags[RM_ASN_FRIENDLY_SHIPS_AFTER30S])
         {
             friendly.SpawnTriggerMode = RM_SPAWN_PHASE_DELAY;
-            friendly.SpawnTriggerParam = 0x3c;
+            friendly.SpawnTriggerParam = 60;
             PickRmShipFormationSize(&friendly.Size, friendlyShare, offerGroup);
             RmShipBlock const copy = CopyFriendlyRmShipBlock(&friendly);
             bool const built = BuildRmShipGroup(query, ships, &copy, &position, true, nullptr);
@@ -2677,7 +2681,7 @@ bool CRmAssassinateFilter::FillShipGroups(RmOfferQuery const* query, CRmShipComp
             hostile.Required = 0;
             hostile.KillAllShips = 1;
             hostile.SpawnTriggerMode = RM_SPAWN_WAVE_DELAY;
-            hostile.SpawnTriggerParam = 0xf0;
+            hostile.SpawnTriggerParam = 240;
             PickRmShipFormationSize(&hostile.Size, share, query->EnemyGroup);
             bool const built =
                 BuildRmShipGroup(query, ships, &hostile, &position, false, nullptr);
@@ -2692,7 +2696,7 @@ bool CRmAssassinateFilter::FillShipGroups(RmOfferQuery const* query, CRmShipComp
         for (int wave = 0; wave < 3; ++wave)
         {
             if (wave != 0)
-                friendly.SpawnTriggerParam = 0x19;
+                friendly.SpawnTriggerParam = 25;
             RmShipBlock const copy = CopyFriendlyRmShipBlock(&friendly);
             bool const built =
                 BuildRmShipGroup(query, ships, &copy, &position, true, nullptr);
@@ -2704,18 +2708,18 @@ bool CRmAssassinateFilter::FillShipGroups(RmOfferQuery const* query, CRmShipComp
     if (m_Flags[RM_ASN_MAIN_BATTLE_NON_TARGET_WAVE])
     {
         unsigned char const target = m_Flags[RM_ASN_TARGET_SPAWNS_AT_MAIN_BATTLE] ? 1 : 0;
-        ResetRmShipBlock(&hostile, target, 0, target, 0, 0, 0, -1);
+        ResetRmShipBlock(&hostile, target, 0, target, 0, 0, RM_SPAWN_DEFAULT, -1);
         PickRmShipFormationSize(&hostile.Size, share, query->EnemyGroup);
         bool const built = BuildRmShipGroup(query, ships, &hostile, &position, false, nullptr);
         success = success && built;
     }
     if (m_Flags[RM_ASN_TARGET_SPAWNS_AT_MAIN_BATTLE])
     {
-        ResetRmShipBlock(&hostile, 1, 1, 0, 1, 0, 0, -1);
+        ResetRmShipBlock(&hostile, 1, 1, 0, 1, 0, RM_SPAWN_DEFAULT, -1);
         if (m_Flags[RM_ASN_MAIN_BATTLE_NON_TARGET_WAVE])
         {
             hostile.SpawnTriggerMode = RM_SPAWN_WAVE_DELAY;
-            hostile.SpawnTriggerParam = 0x2d;
+            hostile.SpawnTriggerParam = 45;
         }
         else
         {
@@ -2734,7 +2738,7 @@ bool CRmAssassinateFilter::FillShipGroups(RmOfferQuery const* query, CRmShipComp
     }
     if (m_Flags[RM_ASN_WAVE_JUST_AFTER_MAIN_BATTLE_STARTS])
     {
-        ResetRmShipBlock(&hostile, 0, 0, 0, 0, 0, 2, 0xf0);
+        ResetRmShipBlock(&hostile, 0, 0, 0, 0, 0, RM_SPAWN_WAVE_DELAY, 240);
         PickRmShipFormationSize(&hostile.Size, share, query->EnemyGroup);
         bool const built = BuildRmShipGroup(query, ships, &hostile, &position, false, nullptr);
         success = success && built;
@@ -2742,13 +2746,14 @@ bool CRmAssassinateFilter::FillShipGroups(RmOfferQuery const* query, CRmShipComp
     if (!m_Flags[RM_ASN_CONTINUOUS_REENFORCEMENTS])
         return success;
 
-    ResetRmShipBlock(&hostile, 0, 0, 0, 0, 0, 2, 0x78);
+    ResetRmShipBlock(&hostile, 0, 0, 0, 0, 0, RM_SPAWN_WAVE_DELAY, 120);
     PickRmShipFormationSize(&hostile.Size, share, query->EnemyGroup);
     bool const built = BuildRmShipGroup(query, ships, &hostile, &position, false, nullptr);
     success = success && built;
     return success;
 }
 
+// Reserve a quarter of the mission difficulty for one to three defensive solars.
 // Retail: 0x06f9bee0
 bool CRmAssassinateFilter::FillDefensiveSolars(RmOfferQuery const* query,
                                                CRmSolarComponent* solars) const
@@ -2758,7 +2763,7 @@ bool CRmAssassinateFilter::FillDefensiveSolars(RmOfferQuery const* query,
     solars->Position = query->ObjectivePos;
 
     std::vector<int> types;
-    int const type = 1;
+    int const type = RM_SOLAR_DEFENSIVE;
     AppendUnique(&types, type);
 
     RmSolarFormation* const formation = PickSolarFormation(&types);
@@ -2773,7 +2778,7 @@ bool CRmAssassinateFilter::FillDefensiveSolars(RmOfferQuery const* query,
     float const perSolar =
         (float)((double)total / (double)count);
     RmKillableSolar* const entry = PickKillableSolar(
-        query->EnemyGroup, 1, (unsigned int)nestedProps, perSolar);
+        query->EnemyGroup, type, (unsigned int)nestedProps, perSolar);
     if (entry == nullptr)
         return false;
     entries.insert(entries.end(), 1, std::pair<RmKillableSolar*, float>(entry, perSolar));
@@ -2793,6 +2798,7 @@ void CRmAssassinateFilter::SpawnSolars(
     SpawnFormationSolars(query, enemyGroup, difficulty, formation, entries, outSolars, false, false);
 }
 
+// Release the previous offer before validation. Pick a leaf first, then a path leading to it.
 // NaN fails the RepReward, RepHit and lower Difficulty tests; the |ObjectivePos|^2 sum is
 // unrounded x87 and fails only on == 0.
 // Retail: 0x06f9f6d0
@@ -2850,6 +2856,7 @@ bool CRandomMissionGenerator::BuildOffer(RmOfferQuery const* query, CRmOffer** o
     return BuildOfferFromPath(outPath, query, outOffer);
 }
 
+// Each decision can specialize the filter. Only a complete walk attempts to create the offer.
 // The system / zone lookups and GetFactionProps are unchecked, as in the original. Filters
 // are freed with plain operator delete.
 // Retail: 0x06f9e9b0
@@ -2997,7 +3004,7 @@ void CRandomMissionGenerator::BuildObjectives(RmOfferQuery const* query, CRmOffe
             key == RM_OBJ_GUIDE_TO_MAIN_FROM_PRE)
         {
             CRmObjectiveNavMarker* const guide = new CRmObjectiveNavMarker(&it->second);
-            guide->SetMarker(query->DestSys, 0x44d, query->ObjectivePos);
+            guide->SetMarker(query->DestSys, IDS_TIP_MISSION_WAYPOINT, query->ObjectivePos);
             objective = guide;
         }
         else

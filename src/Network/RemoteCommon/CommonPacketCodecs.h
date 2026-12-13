@@ -14,9 +14,8 @@
 #include "Server/IServerTypes.h"
 #include <vector>
 
-// These eight retail classes share the byte-buffer wire body, but their senders
-// have different ownership contracts. The pointer remains a pointer, never an STL
-// object representation in the packet stream. The destructor is its RAII owner.
+// Eight packet types carry a length followed by raw bytes. Only packets with OwnsData set
+// release the buffer on destruction.
 class CCommonBufferPacketBase : public CDAPacket {
 public:
     CCommonBufferPacketBase(unsigned int id, bool inNullTerminate);
@@ -26,9 +25,10 @@ public:
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
         unsigned int* outLength) override;
 
-    // The two copy forms keep the different ownership order of RemoteClient and RemoteServer.
+    // BorrowData leaves ownership unchanged. AdoptData transfers it to the packet.
     void BorrowData(unsigned char* inData, unsigned int size);
     void AdoptData(unsigned char* inData, unsigned int size);
+    // Both copy the bytes. CopyDataIfNull reuses an existing buffer without resizing it.
     void CopyData(const void* inData, unsigned int size);
     void CopyDataIfNull(const void* inData, unsigned int size);
 

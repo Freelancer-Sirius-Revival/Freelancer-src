@@ -1,9 +1,9 @@
-// The client's own pass over freelancer.ini after DataConfig::startup, and the intro.ini state.
+// The client's own pass over freelancer.ini after DataConfig::Startup, and the intro.ini state.
 //
 // It reads the [Data] keys that Common.dll leaves to the client (fonts, rich_fonts, sounds,
 // voices, effects, effect_shapes, debris, intro, HUD, igraph), the [Resources] DLLs, then
 // audio\SoundCFG.ini, and calls the intro.ini [Images] reader. The progress object of
-// DataConfig::startup itself is not here: it is InitializeEngine's CDataConfigPump
+// DataConfig::Startup itself is not here: it is InitializeEngine's CDataConfigPump
 // (Core/EngineInit.cpp).
 //
 // Retail: freelancer.exe, Client\main.cpp.

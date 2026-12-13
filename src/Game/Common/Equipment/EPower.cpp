@@ -56,6 +56,7 @@ CEPower::~CEPower()
     CEquip::Destroy();
 }
 
+// Recharge the owner's main supply first, then the separate thrust capacitor on ships.
 // Retail: 0x0629f410
 bool CEPower::Update(float dt, unsigned flags)
 {

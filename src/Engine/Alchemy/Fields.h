@@ -1,6 +1,6 @@
 // The seven generic fields (CFXGravityField, CFXAirField, CFXRadialField, CFXTurbulenceField,
-// CFXCollideField, CFLDustField, CFLBeamField): their property sets and the leaf classes. Each
-// overrides IGenericFx's BeginField / ApplyFieldToVel pair and owns only its own state.
+// CFXCollideField, CFLDustField, CFLBeamField): their property sets and the leaf classes. The beam
+// uses the inherited no-op field methods. The others act on particle velocity, position or age.
 //
 // Retail: alchemy.dll.
 
@@ -147,7 +147,7 @@ namespace AlchemyImpl
 
         CFXGravityFieldPropertySet* m_GravityPropertySet; // non-owning cache of the adopted set
         float m_Gravity;  // Eval(GravityField_Gravity) * dt
-        float m_Cache[3]; // the down vector in the appearance's space, from BeginField
+        float m_GravityStep[3]; // the down vector in the appearance's space, from BeginField
     };
 
     // Air field: blends every particle velocity toward a constant wind along the field's
@@ -185,10 +185,10 @@ namespace AlchemyImpl
         float m_Approach;
         float m_Magnitude;
         float m_Blend;     // min(dt * approach * 4, 1)
-        float m_Cache[3];  // the wind vector in the appearance's space, from BeginField
+        float m_WindVelocity[3];  // the wind vector in the appearance's space, from BeginField
     };
 
-    // Radial field: blends every particle velocity toward a pull to the field origin,
+    // Radial field: blends velocity toward a radial vector from the field origin,
     // scaled by the magnitude and by the RadialField_Attenuation ramp over the distance
     // relative to the radius.
     class CFXRadialField final : public CGenericFXObjectBase
@@ -221,7 +221,7 @@ namespace AlchemyImpl
         }
 
         CFXRadialFieldPropertySet* m_RadialPropertySet; // non-owning cache of the adopted set
-        float m_Cache[3];
+        float m_FieldOrigin[3];
         // Values UpdateNode stores for ApplyFieldToVel: the magnitude (the original stores
         // it negated), the approach rate, the blend and 1 / radius.
         float m_Magnitude;

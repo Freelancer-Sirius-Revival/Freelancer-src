@@ -143,12 +143,11 @@ void FadeOut()
     s_FadeSpeed = 1.0f;
 }
 
+// A fade from opaque defaults to one second. A continuing fade keeps its previous duration
+// unless the caller supplies a positive duration.
 // Retail: 0x004121d0
 void FadeInColoured(const float* colour3, float duration, bool startOpaque)
 {
-    // The duration default is applied INSIDE the flag test, so a call with startOpaque false
-    // and a non-positive duration keeps whatever duration was last used -- including a zero
-    // one, which then divides by zero below. As in the original, nothing guards it.
     if (startOpaque)
     {
         s_FadeDuration = 1.0f;
@@ -166,10 +165,10 @@ void FadeInColoured(const float* colour3, float duration, bool startOpaque)
     s_FadeSpeed = static_cast<float>(1.0 / (double)s_FadeDuration);
 }
 
+// Start from a clear screen with a default duration of one second.
 // Retail: 0x004122a0
 void FadeOutColoured(const float* colour3, float duration)
 {
-    // This one always seeds the duration, so it has no such hole.
     s_FadeDuration = 1.0f;
     s_FadeLevel = 0.0f;
 
@@ -229,6 +228,7 @@ void UpdateFade(float deltaSeconds)
     s_FadeAnimating = false;
 }
 
+// Cover the camera viewport or the whole surface. Leave blending and culling as drawn.
 // Retail: 0x00412430
 void DrawFade(ICamera* cam)
 {

@@ -41,9 +41,9 @@ void AppendIDsStringOrWarn(wchar_t** cursor, wchar_t* end, unsigned int ids);
 FmtStr::Val const* FmtStrFindValue(FmtStr const* fmt, unsigned char index, unsigned short tag);
 
 // The story star's own mad-lib formatter (not MiscUtil's FmtStr::Sprintf): fmt's template ids
-// expanded against its Val list into dest. "%[digits][v<digit>]<code>" escapes:
+// expanded against its Val list into dest. "%<code>[digits][v<digit>]" escapes:
 // ! B F G I L M R S Z d s; 'M' only with includeMission. Returns the characters written,
-// terminator excluded. An empty template leaves dest untouched.
+// terminator excluded. A zero template ID clears dest. Empty template text leaves it alone.
 int FormatFmtStrMadLib(FmtStr const* fmt, wchar_t* dest, int destChars, bool includeMission);
 
 // ---------------------------------------------------------------------------------------------
@@ -64,7 +64,7 @@ public:
 
 private:
     float m_Elapsed;                  // time in the current phase
-    unsigned char m_Holding;         // fully shown, counting m_HoldTime down
+    unsigned char m_Holding;         // fully shown until m_Elapsed reaches m_HoldTime
     unsigned char m_FadingIn;        // ctor 1
     unsigned char m_Alpha;            // ctor 0xff; the last alpha sent to the text
     float m_HoldTime;                 // ctor 2.5f

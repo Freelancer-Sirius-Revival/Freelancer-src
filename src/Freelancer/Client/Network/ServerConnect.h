@@ -19,7 +19,7 @@ void FreeServerModule();
 bool StartServer(char const* iniPath);
 void ShutdownServerConnection();
 
-// Accessor for the callers that still take an untyped pointer (g_Server).
+// The active g_Server interface, including RemoteServer.dll in multiplayer.
 IServer* GetLocalServerInterface();
 
 // The server half of the client frame tick: when g_Server is set and ShouldSkipLocalServerTick

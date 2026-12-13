@@ -68,6 +68,7 @@ CNpcNameReputation::CNpcNameReputation(NpcNameParams const* params)
     ++g_NpcNameReputationCount;
 }
 
+// Queue the reserved names for delayed reuse before freeing the reputation.
 // Retail: 0x06f316c0
 CNpcNameReputation::~CNpcNameReputation()
 {
@@ -139,6 +140,8 @@ bool __cdecl PickNpcNameGender(unsigned int affiliation, NpcNameParams* params)
     return GetFactionProps(&affiliation)->PickGender(&params->Gender);
 }
 
+// Reserve names as they are written. The first string identifies the formation
+// and the second identifies the pilot or ship.
 // Retail: 0x06f319d0
 bool __cdecl BuildNpcName(unsigned int affiliation, NpcNameRequest const* request,
                           NpcNameParams* out, bool namedLeader)

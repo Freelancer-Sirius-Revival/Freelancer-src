@@ -1,7 +1,7 @@
 // Loot properties (missions\lootprops.ini, [mLootProps] and [PhantomLoot]).
 //
 // Both loot loaders are called from the game-table loader (LoadContentGameTables,
-// GameTables.cpp) with an open INI_Reader.
+// GameTables.cpp) with an open INIReader.
 //
 // Retail: Content.dll.
 

@@ -1,4 +1,4 @@
-﻿// Payload layouts of every packet type (the retail wire format), with the Marshal and Deliver
+﻿// Local packet payload layouts, with the Marshal and Deliver
 // entry points of each type's codec.
 //
 // Retail: rpclocal.dll.
@@ -25,8 +25,7 @@
 // per argument, a reference or pointer as its address -- which CLocalClientProxy
 // (LocalClientProxy.cpp) builds from the typed parameters.
 //
-// The original never forwards the first argument (a session/client id): every receive case
-// passes the literal 1 in its place.
+// Client-bound calls use local client ID 1. CONNECTRESPONSE carries the ID in its payload.
 
 class IClient;
 class IChatClient;
@@ -134,7 +133,7 @@ inline unsigned int RPCStringLength(const char* text) {
 // ===========================================================================
 // Channel-1 payload structures.
 //
-// The bytes on the wire, not the argument structs; for several types the two differ
+// Several local packet layouts differ from the arguments
 // (UPDATEOBJECT reorders its fields, SETTARGET packs its 16-bit ids behind the 32-bit ids).
 // ===========================================================================
 
@@ -157,7 +156,7 @@ struct PayloadCommonUpdateObject {
 };
 
 // The argument struct (same fields in a different order) is CommonUpdateObjectInfo in
-// IClientArgs.h, built by Server.dll's StarSystem::SPObjUpdate.
+// IClientArgs.h, built by Server.dll's CStarSystem::SPObjUpdate.
 
 // ch1 op 0x02 FLPACKET_COMMON_FIREWEAPON.
 // The original's FireWeaponInfo layout, with the VC6 vector triple. The decomp's
@@ -248,7 +247,7 @@ struct PayloadCommonStopTradelane {
 //   * 0x13 / 0x17 / 0x19 / 0x1a / 0x1c store the caller's pointer and set the flag -- the
 //     packet takes the caller's block over (every Server.dll caller hands a fresh block);
 //   * 0x11 SET_WEAPON_GROUP stores the caller's pointer with the flag clear -- the one
-//     borrower, so it must be delivered before the call returns.
+//     borrower. The caller must keep the bytes alive until the queued packet is delivered.
 // The original's wire decoders set the flag on the block they allocate.
 struct PayloadCommonBuffer {
     void* Buffer;              // +0x00  sender's 2nd argument
@@ -261,10 +260,10 @@ static_assert(sizeof(PayloadCommonBuffer) == 0x0c, "buffer-family payload 0x0c")
 // ch1 op 0x12 FLPACKET_COMMON_PLAYER_TRADE.
 // Eight senders, all writing the same packet type with a different bitmask in SubType; the
 // receiver switches on it. Each sub-type writes only the fields it needs and leaves the rest
-// at the constructor's zeros.
+// at their defaults, including 0xffffffff for EquipArchID.
 struct PayloadCommonPlayerTrade {
     unsigned int SubType;       // 1, 2, 4, 8, 0x10, 0x20, 0x40 or 0x80
-    unsigned int Reason;    // sub-type 2 only (TerminateTrade); its values are not known
+    unsigned int Reason;    // TradeEndReason for PLAYER_TRADE_TERMINATE_TRADE
     unsigned int ShipID;    // every sub-type except 2; what it names is not known for every sub-type
     unsigned int Money;         // sub-type 4 only (SetTradeMoney)
     unsigned char Accepted;    // sub-type 0x40 only (AcceptTrade)
@@ -324,10 +323,10 @@ struct PayloadServerRemoteObjectCargoUpdate {
     // IClient::SendServerRemoteObjectCargoUpdate's flag: Server.dll always passes 1 and
     // freelancer.exe's handler never reads it; its meaning is not known.
     unsigned char Flag;
-    unsigned int ObjectID;       // the ship whose cargo is synced (Server passes Ship->Id)
+    unsigned int ObjectID;       // the ship whose cargo is synced
 };
 
-// The three channel-1 codecs live in src/Network/RPCLocal/PayloadChannel1.cpp.
+// The 21 channel-1 codecs live in src/Network/RPCLocal/PayloadChannel1.cpp.
 extern const RPCPayloadCodec COMMON_PACKET_CODECS[];
 extern const unsigned int COMMON_PACKET_CODEC_COUNT;
 
@@ -338,7 +337,7 @@ extern const unsigned int COMMON_PACKET_CODEC_COUNT;
 //   1. For one family of types the literal 1 that replaces the session id is passed by
 //      reference, because the method takes uint const&; those senders also dereference
 //      their own first argument. Each codec notes which convention its type uses.
-//   2. Four types (0x02, 0x06, 0x0a, 0x21) deliver out of file-static storage instead of a
+//   2. Five types (0x02, 0x06, 0x0a, 0x21, 0x22) deliver out of file-static storage instead of a
 //      stack struct (not re-entrant in the original either).
 // ===========================================================================
 
@@ -400,7 +399,7 @@ struct PayloadServerSetHullStatus {
 // dword. ServerDestroyObjectInfo is in IClientArgs.h.
 struct PayloadServerDestroyObject {
     unsigned int ObjectID;
-    unsigned char DestroyType;   // 0 vanish, 1 destroyed
+    unsigned char DestroyType;   // 0 vanish, 1 destroyed, 2 tractored in
 };
 
 // ch2 0x07 FLPACKET_SERVER_LAUNCH.
@@ -537,7 +536,7 @@ struct PayloadServerSetMissionObjectiveState {
 // pub::Player::SetMissionObjectiveState).
 
 // ch2 0x38 FLPACKET_SERVER_ITEMTRACTORED, size 0x2c -> payload 0x0c:
-// PayloadServerItemTractored is in IClientArgs.h (built by StarSystem::TractorLoot).
+// PayloadServerItemTractored is in IClientArgs.h (built by CStarSystem::TractorLoot).
 
 // ch2 0x3c FLPACKET_SERVER_REPAIROBJECT.
 // The middle field travels as a zero-extended dword and comes back as a word.
@@ -600,7 +599,7 @@ struct PayloadServerSetGuidedTarget {
 // pub::Player::SetCamera; PayloadServerSetCamera is in IClientArgs.h.
 
 // ch2 0x51 FLPACKET_SERVER_USE_ITEM, size 0x28 -> payload 0x08:
-// PayloadServerUseItem is in IClientArgs.h (built by StarSystem::UseItem).
+// PayloadServerUseItem is in IClientArgs.h (built by CStarSystem::UseItem).
 
 // ch2 0x01 FLPACKET_SERVER_CONNECTRESPONSE.
 // Not sent by an IClient method: the client pump sends it on its first run with a literal 1
@@ -681,7 +680,7 @@ struct PayloadServerPlayerList {
 //     the character count, and the decoder allocates len*2+2 and measures with wcslen. The
 //     decomp holds std::wstring.
 //   * IDs is the original's VC6 std::vector<unsigned int>; AddID is its push_back.
-// Both are members of CServerMiscObjUpdatePacket (PacketRegistry.cpp), built by its
+// Both are members of CServerMiscObjUpdatePacket (PacketClasses.h), built by its
 // constructor.
 
 // ch2 0x54 FLPACKET_SERVER_MISCOBJUPDATE.
@@ -712,7 +711,7 @@ struct PayloadServerPlayerList {
 //   MISC_OBJ_UPDATE_VARIANT_SYSTEM        0x0084
 //   MISC_OBJ_UPDATE_VARIANT_FORMATION     0x0100 (const std::vector<uint>&)
 struct PayloadServerMiscObjUpdate {
-    unsigned short Flags;             // the constructor zeroes this word and nothing more
+    unsigned short Flags;             // the sender sets one bit per field group
     unsigned int PlayerID;          // flag 0x0004
     unsigned int ObjectID;          // flag 0x0008
     unsigned short Rank;        // flag 0x0040
@@ -773,7 +772,7 @@ const unsigned int MISC_OBJ_UPDATE_VARIANT_FORMATION   = 7;
 // packet constructor builds it in place behind ObjectID; the sender assigns into it and the
 // receiver assigns it into a stack DamageList. The decomp's DamageList follows the build's
 // std::list size (0x1c Release, 0x20 Debug / DebugASan) rather than the original's, so the
-// class is sized as the 0x20 header plus this struct (PacketRegistry.cpp) and holds it as a
+// class is sized as the 0x20 header plus this struct (PacketClasses.h) and holds it as a
 // typed member.
 struct PayloadServerDamageObject {
     unsigned int ObjectID;        // +0x00  the 2nd argument, by value
@@ -1039,7 +1038,7 @@ struct PayloadServerSetGroupFeelings {
 // ===========================================================================
 struct PayloadServerReplaceMissionObjective {
     unsigned int MissionID;
-    unsigned int State;             // zero-extended from the argument's state byte
+    unsigned int ObjectiveIndex;    // zero-extended from the argument's index byte
     unsigned int TextSize;
     void* TextBuffer;
 };
@@ -1098,8 +1097,7 @@ struct PayloadServerSetMissionObjectives {
     void* TextABuffer;
     unsigned int TextBSize;         // flattened size of the second FmtStr
     void* TextBBuffer;
-    // Not written directly: PushBack bumps it on every push_back, in lockstep with the list
-    // size.
+    // MarshalSetMissionObjectives increments Count after each successful list insertion.
     unsigned int Count;
     RPCMissionObjectiveList Objectives;
 };
@@ -1214,7 +1212,7 @@ extern const unsigned int SERVER_PACKET_CODEC_COUNT;
 //
 // The sender is the IServerImpl method, the receiver the channel-3 case of
 // RPCDispatchToServer, which calls one method of the real IServer (g_RealServer); the
-// IServer signatures in Pub.h agree with every field order. Where the sender permutes its
+// IServer signatures in IServer.h agree with every field order. Where the sender permutes its
 // argument struct (OBJCOLLISION, BADLANDSOBJCOLLISION, REQMODIFYITEM, REQINVINCIBILITY,
 // CREATENEWCHAR) the receiver is the strict inverse.
 //
@@ -1224,7 +1222,7 @@ extern const unsigned int SERVER_PACKET_CODEC_COUNT;
 // the original serializes the second argument.
 //
 // Marshal() argument convention for channel 3: args[i] is the i-th dword argument
-// after this, in the order src/include/Server/Pub.h declares it.
+// after this, in the order src/include/Server/IServer.h declares it.
 // ===========================================================================
 
 // --- generic shapes, reused by many opcodes -------------------------------
@@ -1456,7 +1454,7 @@ struct PayloadClientMineAsteroid {
 //
 // Constructor defaults: the two Vectors zero, Orientation the identity {1,0,0,0},
 // everything after it zero; the first five dwords are left uninitialised by the original.
-// CClientDebugCreateShipPacket in PacketRegistry.cpp reproduces it.
+// CClientDebugCreateShipPacket in PacketClasses.h reproduces it.
 //
 // Four variable-length blocks, element widths from the codec arithmetic:
 //   * NameCharCount   -> NameChars, 2 bytes per element (a wide string, count in characters)
@@ -1603,8 +1601,7 @@ static_assert(sizeof(PayloadClientInvincibility) == 0x08, "REQINVINCIBILITY payl
 struct IServer;
 class IChatServer;
 
-// The interfaces Server.dll handed back. IServerImpl::Startup publishes both, Shutdown
-// clears them, RPCDispatchToServer is their only reader.
+// IServerImpl::Startup sets these pointers for RPCDispatchToServer. Shutdown leaves them set.
 extern IServer* g_RealServer;
 extern IChatServer* g_RealChatServer;
 
@@ -1613,7 +1610,7 @@ extern IChatServer* g_RealChatServer;
 // argument, which the original substitutes wherever the session id was dropped.
 typedef bool (*RPCServerBoundDeliverFn)(const CDAPacket* packet, IServer* server, unsigned int sessionID);
 
-// The channel-3 counterpart of RPCDeliverAs (Payloads.h, top).
+// Passes the concrete packet and the session supplied by the pump to the server handler.
 template<auto deliver>
 bool RPCDeliverToServerAs(const CDAPacket* packet, IServer* server, unsigned int sessionID) {
     typedef typename RPCCodecPacket<decltype(deliver)>::Type PacketType;

@@ -44,6 +44,7 @@ struct ICamera;
 struct IRenderer2 : IDAComponent
 {
 
+    // Choose an LOD by distance and pass the same float bits to its plugin.
     virtual int DACOM_API QueryGeometry(ArchetypeIndex id, float lod, void* queryMode, void* flags,
                                         void* e, int* out, void* g) = 0;
     virtual int DACOM_API GetBounds(ArchetypeIndex id, float lod, float* out) = 0;
@@ -63,9 +64,11 @@ struct IRenderer2 : IDAComponent
 
     virtual int DACOM_API GetInstanceLODRange(InstanceIndex inst, int index, float* outA, float* outB) = 0;
     virtual int DACOM_API SetInstanceLODRange(InstanceIndex inst, int index, float a, float b) = 0;
+    // Select an explicit index and pass the bits of 1.0f as the plugin's LOD.
     virtual int DACOM_API QueryGeometryAtLOD(ArchetypeIndex id, void* lodIndex, void* queryMode,
                                              void* flags, void* e, int* out, void* g) = 0;
     virtual int DACOM_API SetArchetypeRootLODSelection(ArchetypeIndex id, void* unused, unsigned long flags) = 0;
+    // Change the selection on the instance's shared archetype.
     virtual int DACOM_API SetInstanceRootLODSelection(InstanceIndex id, void* unused,
                                                       void* flags) = 0;
     virtual int DACOM_API GetArchetypeRootLODSelection(ArchetypeIndex key, void* unused, unsigned long* out) = 0;
@@ -107,6 +110,7 @@ struct IRenderableMesh : IDAComponent
     virtual int DACOM_API GetVertexCount(int* out) = 0;
     virtual int DACOM_API CopyVertexData(void* dest, unsigned int fvf, unsigned int startVertex, unsigned int vertexCount) = 0;
     virtual int DACOM_API GetIndexCount(int* out) = 0;
+    // Pass the exact count reported by GetIndexCount. TriMesh copies only the first group.
     virtual int DACOM_API CopyIndices(unsigned short** dest, int count) = 0;
 };
 

@@ -41,6 +41,7 @@ CDAPacket::~CDAPacket() {}
 
 void CDAPacket::Dump(std::ostream& out) const {}
 
+// The default implementation sends just the header for packets with no body.
 // Retail: 0x06bebec0 (RemoteServer), 0x06b4e7b0 (RemoteClient)
 unsigned int CDAPacket::Encode(unsigned char** bufferHolder, unsigned int capacity, unsigned int* outLength) {
     RPCWireStream stream(*this, bufferHolder, capacity);
@@ -102,10 +103,12 @@ int CPacketFactory::Allocate(unsigned int channel, unsigned int opcode, CDAPacke
     return it->second->Factory(outPacket);
 }
 
+// The first lookup of a packet ID creates its statistics record in this DLL.
 RPCWireStats* RPCFindRemoteWireStats(unsigned int packetID) {
     return &s_RemoteWireStats[packetID];
 }
 
+// Write one CSV row per packet type used in either direction, in packet ID order.
 void CPacketFactory::DumpStats(const char* name) const {
     FILE* file = std::fopen(name, "w");
     if (file == nullptr) return;

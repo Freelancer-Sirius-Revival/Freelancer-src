@@ -106,13 +106,13 @@ struct GunHostData
     // Empty NewItems and Mod lists and room for delCapacity + 1 ids (DelCount is not set).
     // E_OUTOFMEMORY, with nothing kept, when one of them cannot be allocated.
     HRESULT Allocate(unsigned long delCapacity);
-    // The difference between the item lists old (last sent; null: none) and newObject (now;
-    // null: none), into this record, which must be clear. New: items of newObject not in old,
+    // The difference between the item lists old (last sent; null: none) and current (now;
+    // null: none), into this record, which must be clear. New: items of current not in old,
     // with every property; Mod: per item in both, a table of the properties added or changed
     // (with the new value) and removed (with an empty value), only when not empty; Del: the ids
-    // of items of old not in newObject. Empty lists and an empty Del are null. S_OK, or the
-    // allocation's E_OUTOFMEMORY.
-    HRESULT Compute(GunItemList* old, GunItemList* newObject);
+    // of items of old not in current. Empty lists and an empty Del are null on success.
+    // Allocation can fail with E_OUTOFMEMORY. Copying the first snapshot can return E_FAIL.
+    HRESULT Compute(GunItemList* old, GunItemList* current);
 
     GunItemList* NewItems;        // null when empty
     GunItemList* Mod;        // null when empty

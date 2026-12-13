@@ -159,6 +159,8 @@ namespace
             return GR_OK;
         }
 
+        // Clear the previous scene first. A successful Load marks the new scene loaded
+        // even if the parser's Build fails.
         // Retail: 0x06f38250
         Genresult DACOM_API Load(IFileSystem* fileSystem) override
         {
@@ -215,13 +217,13 @@ namespace
             if (monitorCount != 1 || cameraCount != 1 || m_Scene.HasEventType(THORN_TYPE_SET_CAMERA))
                 return result;
 
-            int desc[11] = {};
-            desc[0] = THORN_TYPE_SET_CAMERA;
-            desc[5] = -1;
-            desc[7] = monitorIndex;
-            desc[8] = cameraIndex;
+            ThornEventDesc desc = {};
+            desc.Type = THORN_TYPE_SET_CAMERA;
+            desc.UniqueID = -1;
+            desc.PrimaryIndex = monitorIndex;
+            desc.SecondaryIndex = cameraIndex;
             // As in the original, this heap event is never freed.
-            CThornEvent* temporary = new(std::nothrow) CThornEvent(THORN_TYPE_SET_CAMERA, desc);
+            CThornEvent* temporary = new(std::nothrow) CThornEvent(THORN_TYPE_SET_CAMERA, &desc);
             const void* temporaryDesc = temporary != nullptr
                 ? &temporary->GetMonitorCameraDesc() : nullptr;
             int eventID;
@@ -416,10 +418,10 @@ namespace
             return m_Scene.RemoveEventByID(id);
         }
 
+        // The engine holds two references to its context. Clearing it returns GR_GENERIC.
         // Retail: 0x06f3a380
         Genresult DACOM_API SetComContext(IThornComContext* com) override
         {
-            // The old context is released twice and the new one AddRef'd twice.
             if (m_ComContext != nullptr)
             {
                 m_ComContext->Release();

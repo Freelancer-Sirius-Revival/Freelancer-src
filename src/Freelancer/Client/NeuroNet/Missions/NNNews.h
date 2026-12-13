@@ -41,11 +41,11 @@ public:
     ~CNNNews() override;
 
     // Every control, the news, the ticker, the open sound,
-    // Win3D's Create last.
+    // CWin3D's Create last.
     bool Create(CWin3D* newParent, void* data) override;
-    // The ticker scrolled by the frame time, then Win3D's Update.
+    // The ticker scrolled by the frame time, then CWin3D's Update.
     void Update() override;
-    // Row layers and the box column, WinControl's Draw, then the button
+    // Row layers and the box column, CWinControl's Draw, then the button
     // montage flushed.
     void Draw() override;
     // Clicks (WIN_NOTIFY_CLICK), hover (WIN_NOTIFY_HIGHLIGHT / WIN_NOTIFY_UNHIGHLIGHT), scroll
@@ -61,7 +61,7 @@ private:
     ResultCallback m_ResultCallback;
     void* m_ResultContext;
     wchar_t* m_TickerText;                  // _wcsdup (CRT free)
-    int* m_TickerWidths;                    // operator_new(len * 4), a width per character
+    int* m_TickerWidths;                    // width of each ticker character in pixels
     int m_TickerLength;
     float m_TickerScroll;                   // pixels into m_TickerText[m_TickerIndex]
     int m_TickerIndex;                      // first character shown
@@ -72,11 +72,11 @@ private:
     SwappedMaterial m_VideoMaterial;        // "MV_vidmaterial"
     int m_ScrollOffset;                     // first item in row 0
     // The original has an int here that the constructor, LoadNews(), Create() and
-    // SetProperty 0x26 zero; nothing reads it.
+    // SetProperty WIN_NOTIFY_CLICK zero; nothing reads it.
     int m_Selected;                         // item index, -1 none
     NewsBroadcastProperties* m_News;        // new[] sorted copy of the bucket
     int m_NewsCount;
-    char const** m_IconPaths;               // 7 mesh paths (operator_new(0x1c))
+    char const** m_IconPaths;               // mesh paths indexed by news category
     unsigned m_IconPathCount;               // 7
     int m_IconIDs[NEWS_ICON_COUNT];                       // the icons' tooltip ids
     // The original has a dword here that nothing writes or reads.
@@ -108,7 +108,7 @@ private:
     // The selected item's headline, story, logo texture and icon.
     void ShowSelected();
     // The ticker text (flagged headlines, then commodity prices, repeated until
-    // at least 0x80 characters), its character widths, then TickerShow(0, 0).
+    // at least 128 characters), its character widths, then TickerShow(0, 0).
     void BuildTicker();
     // The slice of the ticker that fits from start, shifted by offset.
     void TickerShow(int start, float offset);

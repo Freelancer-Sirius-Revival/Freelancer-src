@@ -189,6 +189,7 @@ Archetype::CInternalFXEquipArchetype const* CEInternalFX::InternalFXArch() const
     return static_cast<Archetype::CInternalFXEquipArchetype const*>(m_Arch);
 }
 
+// Lights and attached effects disconnect before notifying listeners of their destruction.
 // Retail: 0x0629f110
 void CELightEquip::NotifyArchGroupDestroyed(unsigned short subObjID)
 {

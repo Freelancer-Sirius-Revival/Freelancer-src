@@ -399,6 +399,7 @@ BarCharacterList::iterator CContentBase::AddBarCharacter(BarCharacterDesc const*
     return state->second.Characters.begin();
 }
 
+// A role carried into the next scene can stay in the room even at zero uses.
 // Retail: 0x06ea94c0
 void CContentBase::RemoveBarCharacter(int /*Unused*/, BarCharacterList::iterator character,
                                       std::vector<RTCScriptRole> const* keepRoles)
@@ -493,6 +494,8 @@ void BarScene::Release(std::vector<RTCScriptRole> const* keepRoles)
     Placements.clear();
 }
 
+// Bind the roles in reverse so the first character receives the complete cast.
+// A named role can reuse a character already in the room for this player.
 // Retail: 0x06ea9640
 int CContentBase::CreateBarScene(CharacterEncounter const* script, unsigned int playerID,
                                  unsigned int controllerID)
@@ -644,6 +647,8 @@ bool CContentBase::FindBarCharacter(BarCharacterList::iterator* outCharacter,
     return false;
 }
 
+// Choose the offer kind first. Only the strongest rumor contributes to that draw.
+// If rumors win, draw again among all eligible rumors.
 // Retail: 0x06ea8370
 void BaseNpc::ChooseOffer(BarOffer* out, CContentPlayerState* player) const
 {

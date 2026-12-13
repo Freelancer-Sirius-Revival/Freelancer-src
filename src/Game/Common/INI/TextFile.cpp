@@ -28,6 +28,7 @@ FileMap::~FileMap()
     Close();
 }
 
+// Shares the original view and handles. Closing either map invalidates the other.
 // Retail: 0x06262ac0
 FileMap::FileMap(FileMap const& other)
     : m_FileName(other.m_FileName)
@@ -37,7 +38,6 @@ FileMap::FileMap(FileMap const& other)
     , m_Size(other.m_Size)
     , m_Cursor(other.m_Cursor)
 {
-    // The handles are copied verbatim (shared, not duplicated).
 }
 
 // Retail: 0x06262c00
@@ -53,6 +53,7 @@ FileMap& FileMap::operator=(FileMap const& other)
     return *this;
 }
 
+// Unmaps a file view or frees the copy made by OpenMemory.
 // Retail: 0x06262630
 void FileMap::Close()
 {
@@ -108,6 +109,7 @@ bool FileMap::Open(char const* path)
     return false;
 }
 
+// Copies the bytes into storage owned by the map.
 // Retail: 0x06262980
 bool FileMap::OpenMemory(void const* buffer, unsigned int bytes)
 {
@@ -157,6 +159,7 @@ char const* FileMap::GetFileName() const
     return m_FileName.c_str();
 }
 
+// Returns a pointer into the view and advances the cursor. bytes receives the count available.
 // Retail: 0x06262a30
 void* FileMap::RequestPointer(unsigned int& bytes)
 {
@@ -229,11 +232,11 @@ bool FileMap::ReadPtr(BINI_Value*& out)
     return ReadBiniPtr(*this, out);
 }
 
+// What other held before is not closed; `this` keeps its name, m_Size and m_Cursor. No
+// self-check: handing off to itself drops the handles.
 // Retail: 0x062624c0
 void FileMap::HandoffTo(FileMap& other)
 {
-    // What other held before is not closed; `this` keeps its name, m_Size and m_Cursor. No
-    // self-check: handing off to itself drops the handles.
     other.m_FileName = m_FileName;
     other.m_FileHandle = m_FileHandle;
     other.m_MappingHandle = m_MappingHandle;
@@ -320,11 +323,11 @@ int LineParser32::FindChar(char ch) const
     return -1;
 }
 
+// m_Position moves over the terminator, or past the NUL when there was none. No m_Length
+// bound and no null checks.
 // Retail: 0x06262f70
 unsigned int LineParser32::ReadString(char* dest, char const* terminators)
 {
-    // m_Position moves over the terminator, or past the NUL when there was none. No m_Length
-    // bound and no null checks.
     char const* const start = m_Buffer + m_Position;
     unsigned int const count = (unsigned int)strcspn(start, terminators);
     memcpy(dest, start, count);
@@ -333,6 +336,7 @@ unsigned int LineParser32::ReadString(char* dest, char const* terminators)
     return count;
 }
 
+// Shortens the logical line without writing a terminator into the buffer.
 // Retail: 0x06262fd0
 bool LineParser32::TerminateLine(char ch)
 {
@@ -347,11 +351,11 @@ bool LineParser32::TerminateLine(char ch)
     return false;
 }
 
+// m_Position is not advanced. A negative count copies (unsigned)count bytes, as in the
+// original.
 // Retail: 0x0630f170
 unsigned int LineParser32::FetchString(char* dest, unsigned int endPos)
 {
-    // m_Position is not advanced. A negative count copies (unsigned)count bytes, as in the
-    // original.
     int count = (int)(endPos - m_Position);
     if (count > 0)
     {
@@ -369,11 +373,11 @@ unsigned int LineParser32::FetchString(char* dest, unsigned int endPos)
     return (unsigned int)count;
 }
 
+// m_Position is left on the terminator; trailing white space is dropped from the copy
+// only.
 // Retail: 0x0630f1d0
 unsigned int LineParser32::ReadTerminator(char* dest, char term)
 {
-    // m_Position is left on the terminator; trailing white space is dropped from the copy
-    // only.
     unsigned int const remain = m_Length - m_Position;
     unsigned int count = 0;
     if (remain != 0)
@@ -394,11 +398,11 @@ unsigned int LineParser32::ReadTerminator(char* dest, char term)
     return count;
 }
 
+// Like ReadTerminator with two terminators, but every byte is stored into dest while
+// scanning and the trailing ' ' / '\t' trim reads dest.
 // Retail: 0x0630f250
 unsigned int LineParser32::ReadTerminator2(char* dest, char termA, char termB)
 {
-    // Like ReadTerminator with two terminators, but every byte is stored into dest while
-    // scanning and the trailing ' ' / '\t' trim reads dest.
     unsigned int const remain = m_Length - m_Position;
     unsigned int count = 0;
     if (remain != 0)
@@ -466,18 +470,18 @@ unsigned int TextFile32::GetLineNum() const
     return LineNum;
 }
 
+// LineNum is bumped on every call, failures included. A line is at most a
+// 0x3ff-byte window; a longer one is split there. The pair partner (byte ^ 7: "\r\n" or
+// "\n\r") is consumed only when inside the window.
 // Retail: 0x0630f2c0
 bool TextFile32::ReadLine(LineParser32& line)
 {
-    // LineNum is bumped on every call, failures included. A line is at most a
-    // 0x3ff-byte window; a longer one is split there. The pair partner (byte ^ 7: "\r\n" or
-    // "\n\r") is consumed only when inside the window.
     unsigned int const start = (m_View != nullptr) ? m_Cursor : 0;
     LineNum += 1;
 
     if (m_View != nullptr && m_Cursor < m_Size)
     {
-        unsigned int window = 0x3ff;
+        unsigned int window = sizeof(line.m_Buffer) - 1;
         unsigned int const remain = m_Size - m_Cursor;
         if (remain < window)
             window = remain;

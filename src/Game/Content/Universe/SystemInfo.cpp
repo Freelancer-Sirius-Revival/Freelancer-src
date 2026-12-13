@@ -50,10 +50,10 @@ void CSystemInfo::Load(bool loadEncounters)
     LoadFromReader(nullptr, loadEncounters);
 }
 
+// Only the first load reads the system and decides whether to include encounters.
 // Retail: 0x06f74ae0
 void CSystemInfo::LoadFromReader(INIReader* reader, bool loadEncounters)
 {
-    // Count first, then read only on the 0 -> 1 transition.
     int const previousCount = m_LoadCount;
     m_LoadCount = previousCount + 1;
     if (previousCount != 0)
@@ -138,7 +138,7 @@ void CSystemInfo::LoadFromReader(INIReader* reader, bool loadEncounters)
             unsigned int prevRing = 0;
             unsigned int nextRing = 0;
             unsigned int reputation = 0;   // the original leaves it unset
-            bool ringFlag = false;
+            bool tradeLaneRing = false;
             bool jumpGate = false;
             bool jumpHole = false;
             unsigned int gotoSystem = 0;
@@ -201,7 +201,7 @@ void CSystemInfo::LoadFromReader(INIReader* reader, bool loadEncounters)
                 {
                     // Any other archetype ends the section's value loop.
                     if (_stricmp("Trade_Lane_Ring", reader->GetValueString(0)) == 0)
-                        ringFlag = true;
+                        tradeLaneRing = true;
                     else if (_stricmp("jumpgate", reader->GetValueString(0)) == 0)
                         jumpGate = true;
                     else if (_stricmp("jumphole", reader->GetValueString(0)) == 0)
@@ -228,7 +228,7 @@ void CSystemInfo::LoadFromReader(INIReader* reader, bool loadEncounters)
                 }
             } while (reader->ReadValue());
 
-            if (ringFlag)
+            if (tradeLaneRing)
             {
                 TradeLaneRingInfo ring;
                 ring.ObjectID = objectID;
@@ -305,6 +305,8 @@ void CSystemInfo::Unload()
     m_Zones.clear();
 }
 
+// Collect named solar NPCs and reset the reader for the system pass. A pilot alone
+// does not qualify an object.
 // Retail: 0x06f748a0
 void CSystemInfo::LoadSolarNpcs(INIReader* reader)
 {
@@ -353,6 +355,8 @@ void CSystemInfo::LoadSolarNpcs(INIReader* reader)
     reader->Reset();
 }
 
+// Load solar NPCs first, then zones and encounters. Rebuild lanes from live rings
+// before submitting solar AI state.
 // Retail: 0x06f75940
 void CSystemInfo::LoadFull()
 {
@@ -420,6 +424,7 @@ void CSystemInfo::OnPlayerChanged(CContentPlayerState* unused)
         DestroyObjectsIfUnoccupied();
 }
 
+// Only a player with a ship keeps the system occupied. Walk copies during destruction.
 // Retail: 0x06f72a80
 void CSystemInfo::DestroyObjectsIfUnoccupied()
 {
@@ -474,6 +479,7 @@ void CSystemInfo::RemoveMissionObject(unsigned int spaceObjID)
     }
 }
 
+// Mark or unmark a mission object for destruction once it is away from players.
 // Retail: 0x06f745a0
 void CSystemInfo::SetObjectFlag(unsigned int spaceObjID, bool flag)
 {
@@ -615,6 +621,8 @@ namespace
     }
 } // namespace
 
+// Report the nearest squared distance on a miss. Return -1 in outDistanceSq on a hit
+// or when no player has a ship.
 // Retail: 0x06f72dd0
 bool CSystemInfo::IsPlayerShipNear(Vector const* point, float const* radius, float* outDistanceSq)
 {
@@ -722,6 +730,7 @@ bool CSystemInfo::IsNearPlayerTradeLaneSegment(Vector const* point, float const*
     return false;
 }
 
+// Queue launches at a dock. Otherwise register the new ship before broadcasting its creation.
 // Retail: 0x06f732e0
 int CSystemInfo::CreateNpcShip(CContentNpcShipParams const* params, unsigned int dockTarget,
                                CContentNpcShip** outShip)
@@ -946,6 +955,8 @@ namespace
     }
 } // namespace
 
+// A formation expires with its leader. Collect expired ships first so destruction
+// cannot change the list during the scan.
 // Retail: 0x06f73fa0
 void CSystemInfo::UpdateNpcShipLives(float deltaTime)
 {
@@ -1041,11 +1052,12 @@ SystemZone* CSystemInfo::FindZone(unsigned int zoneID)
 // Retail: 0x06f72d10
 SystemZone* CSystemInfo::FindSmallestZoneAt(Vector const* position)
 {
-    unsigned int zoneIDs[8];
+    unsigned int const ZONE_LIMIT = 8;
+    unsigned int zoneIDs[ZONE_LIMIT];
     unsigned int count;
     SystemZone* best = nullptr;
     float bestRadius = FLT_MAX;
-    pub::System::InZones(m_SystemID, *position, 0.0f, zoneIDs, 8, count);
+    pub::System::InZones(m_SystemID, *position, 0.0f, zoneIDs, ZONE_LIMIT, count);
     for (unsigned int index = 0; index < count; ++index)
     {
         std::map<unsigned int, SystemZone*>::iterator it = m_ZoneByID.find(zoneIDs[index]);
@@ -1111,6 +1123,7 @@ namespace
     }
 } // namespace
 
+// Consume the labels, link zones to their paths and register nearby objects once per path.
 // Retail: 0x06f76380
 int CSystemInfo::BuildPatrolPaths(std::vector<ZonePathLabel>* labels)
 {
@@ -1154,10 +1167,11 @@ int CSystemInfo::BuildPatrolPaths(std::vector<ZonePathLabel>* labels)
     }
 
     // Up to 32 objects of the system, any distance.
-    unsigned int objectIDs[0x20];
+    unsigned int const OBJECT_LIMIT = 32;
+    unsigned int objectIDs[OBJECT_LIMIT];
     Vector origin = {0.0f, 0.0f, 0.0f};
     unsigned int objectCount;
-    pub::System::ScanObjects(m_SystemID, objectIDs, 0x20, origin, -1.0f,
+    pub::System::ScanObjects(m_SystemID, objectIDs, OBJECT_LIMIT, origin, -1.0f,
                              OBJ_DOCKING_RING | OBJ_JUMP_GATE | OBJ_STATION | OBJ_AIRLOCK_GATE |
                              OBJ_JUMP_HOLE | OBJ_CAPITAL | OBJ_MINING, objectCount);
 
@@ -1169,9 +1183,10 @@ int CSystemInfo::BuildPatrolPaths(std::vector<ZonePathLabel>* labels)
         Vector position;
         Matrix orientation;
         pub::SpaceObj::GetLocation(objectIDs[objectIndex], position, orientation);
-        unsigned int zoneIDs[0x4b];
+        unsigned int const ZONE_LIMIT = 75;
+        unsigned int zoneIDs[ZONE_LIMIT];
         unsigned int zoneCount;
-        pub::System::InZones(m_SystemID, position, radius, zoneIDs, 0x4b, zoneCount);
+        pub::System::InZones(m_SystemID, position, radius, zoneIDs, ZONE_LIMIT, zoneCount);
 
         // The paths of those zones, each once.
         std::vector<PatrolPath*> nearPaths;
@@ -1276,7 +1291,7 @@ namespace
     }
 } // namespace
 
-// 0.0174532924f converts degrees to radians.
+// coneAngle is the full angle in degrees around the viewer's negative z axis.
 // Retail: 0x06f672d0
 bool __cdecl IsPointInViewCone(Vector const* point, SpaceObjPlacement const* viewer,
                                float const* maxDistance, float const* coneAngle)
@@ -1382,6 +1397,7 @@ void __cdecl ClearSystemInfos()
     g_SystemInfos.clear();
 }
 
+// Rebuild the system table. Saved nicknames are looked up without restoring any fields.
 // Retail: 0x06f76200
 void __cdecl LoadDynSysInfo(INIReader* reader)
 {
@@ -1472,9 +1488,10 @@ int CSystemInfo::CollectDockTargets(std::vector<unsigned int> const* classIDs, i
                                     Vector const* position, float range,
                                     unsigned int const* typeMask, std::vector<unsigned int>* out)
 {
-    unsigned int ids[0x20];
+    unsigned int const OBJECT_LIMIT = 32;
+    unsigned int ids[OBJECT_LIMIT];
     unsigned int count;
-    pub::System::ScanObjects(m_SystemID, ids, 0x20, *position, range, *typeMask, count);
+    pub::System::ScanObjects(m_SystemID, ids, OBJECT_LIMIT, *position, range, *typeMask, count);
     for (unsigned int index = 0; index < count; ++index)
     {
         unsigned int const* id = &ids[index];
@@ -1520,11 +1537,12 @@ unsigned int CSystemInfo::PickDockTarget(std::vector<unsigned int> const* classI
     return targets[RandomIndex((int)targets.size())];
 }
 
+// Compare squared distance directly to the supplied threshold without squaring it.
 // Retail: 0x06f725c0
 unsigned int CSystemInfo::PickPathDockTarget(std::vector<unsigned int> const* classIDs,
                                              int const* shipRep, unsigned int const* group,
                                              unsigned int const* excludeID, PatrolPath* path,
-                                             int first, int last, float minDistance,
+                                             int first, int last, float minDistanceSq,
                                              unsigned int const* typeMask)
 {
     std::vector<PatrolPathObject> objects;
@@ -1553,7 +1571,7 @@ unsigned int CSystemInfo::PickPathDockTarget(std::vector<unsigned int> const* cl
                          (double)delta.x * delta.x;
         }
         // Less or unordered skips.
-        if (!(distanceSq >= (double)minDistance))
+        if (!(distanceSq >= (double)minDistanceSq))
             continue;
         if (IsContentNpcGateLocked(&id))
             continue;

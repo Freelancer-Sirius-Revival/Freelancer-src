@@ -96,10 +96,11 @@ namespace
     }
 } // namespace
 
-// Timer firing.
+// Collects expired timers before dispatch. Timers added by callbacks wait for the next tick.
 // Retail: 0x06d5df60
 void Server_TimerFiring(float dt) {
-    TimerNode* expired[128];
+    int const MAX_EXPIRED_PER_TICK = 128;
+    TimerNode* expired[MAX_EXPIRED_PER_TICK];
     unsigned int expiredCount = 0;
 
     // Every timer loses dt; while fewer than 0x80 are collected, one whose remaining time
@@ -107,11 +108,11 @@ void Server_TimerFiring(float dt) {
     TimerNode* cur = s_TimerListSentinel.Next;
     while (cur != &s_TimerListSentinel) {
         cur->RemainingTime -= dt;
-        if (expiredCount < 128 && cur->RemainingTime < 0.0f) {
+        if (expiredCount < MAX_EXPIRED_PER_TICK && cur->RemainingTime < 0.0f) {
             expired[expiredCount] = cur;
             expiredCount++;
             // Filling the 128th entry warns once (the message text says 64).
-            if (expiredCount == 128) {
+            if (expiredCount == MAX_EXPIRED_PER_TICK) {
                 FixedString<256> text;
                 text.Clear();
                 Server_FormatTString256(&text,
@@ -190,6 +191,7 @@ SERVER_API bool __cdecl SinglePlayer() {
 // pub:: archetype utility functions
 // ===========================================================================
 
+// Returns the ship archetype's hit points truncated to whole points.
 // Retail: 0x06d5e1f0
 SERVER_API int __cdecl GetFullHealth(const unsigned int& objID, unsigned int& outHealth) {
     int result = PUB_RESULT_INVALID_ARGUMENT;
@@ -256,6 +258,7 @@ SERVER_API int __cdecl GetShipID(unsigned int& outShipID, char const* shipName)
     return PUB_RESULT_NOT_FOUND;
 }
 
+// Looks up the object type on a ship archetype.
 // Retail: 0x06d5e330
 SERVER_API int __cdecl GetType(const unsigned int& objID, unsigned int& outType) {
     int result = PUB_RESULT_INVALID_ARGUMENT;
@@ -301,6 +304,7 @@ SERVER_API int __cdecl GetMaxHitPoints(const unsigned int& objID, int& outHP) {
     return result;
 }
 
+// Reads volume and mass from the equipment archetype associated with the good.
 // Retail: 0x06d5e3f0
 SERVER_API int __cdecl GetGoodProperties(const unsigned int& goodID, float& outVolume, float& outMass) {
     int result = PUB_RESULT_INVALID_ARGUMENT;
@@ -455,6 +459,7 @@ SERVER_API int __cdecl TranslateArchToGood(const unsigned int& archID, unsigned 
     return (goodID & FLIDMaker::ID_VALUE_MASK) != 0 ? 0 : PUB_RESULT_NOT_FOUND;
 }
 
+// Hashes the nickname without looking up a voice record.
 // Retail: 0x06d5e800
 SERVER_API int __cdecl GetVoiceID(unsigned int& outID, const char* nickname) {
     if (nickname == nullptr || nickname[0] == '\0')
@@ -481,12 +486,14 @@ SERVER_API IFileSystem* __cdecl GetDataPath() {
     return DALib::g_DataFileSystem;
 }
 
+// Returns server time in game days, including the loaded time base.
 // Retail: 0x06d5e890
 SERVER_API int __cdecl GetTime(double& outTime) {
     outTime = (g_ElapsedTimeAccum + g_ServerTimeBase) * g_DaysPerSecond;
     return 0;
 }
 
+// Returns the same server clock in seconds.
 // Retail: 0x06d5e8b0
 SERVER_API int __cdecl GetRwTime(double& outTime) {
     // Raw seconds, no g_DaysPerSecond scale.
@@ -564,6 +571,7 @@ SERVER_API int __cdecl GetBaseID(unsigned int& outID, const char* nickname) {
     return 0;
 }
 
+// Closes the current reader even if the system lookup fails.
 // Retail: 0x06d5ea10
 SERVER_API int __cdecl BuildSystemReader(INIReader& reader, const unsigned int& systemID) {
     reader.Close();
@@ -794,6 +802,7 @@ SERVER_API int __cdecl Save(unsigned int playerID, unsigned int saveType) {
     return 0;
 }
 
+// Clears the scale and returns -1 for an unknown system.
 // Retail: 0x06d5f000
 SERVER_API int __cdecl GetNavMapScale(unsigned int systemID, float& outScale) {
     outScale = 0.0f;

@@ -39,7 +39,7 @@ namespace
 
     // UpdateMouseFlightDirection's own state.
     float s_MouseFlightHoldTimer = 0.0f;    // seconds accumulated this hold
-    bool s_MouseFlightEngaged = false;      // latched true once forwarded
+    bool s_MouseFlightEngaged = false;      // hold threshold reached during steering
     bool s_MouseFlightButtonTrigger = false;// OnMouseFlightRawMessage's one-shot
     float s_MouseFlightOriginX = 0.0f;      // cursor X latched at timer==0
     // Cursor Y latched at timer==0 (the same invert-aware reading as every other cursor Y below).
@@ -48,8 +48,7 @@ namespace
     // The hold threshold.
     constexpr float MOUSE_FLIGHT_HOLD_THRESHOLD = 0.25f;
 
-    // The invert-aware cursor Y block repeated at all four sites in UpdateMouseFlightDirection. Reading
-    // s_MouseFlightHoldTimer live reproduces each call site's own point-in-time value.
+    // Apply inversion using the lock and hold state at the time of each cursor reading.
     int MouseFlightAdjustedCursorY(int rawCursorY)
     {
         bool const lockOrHoldReady =
@@ -218,6 +217,7 @@ void SetPlayerEngageEngine(bool on)
         manager->UpdateCurrentBehaviorEngageEngine(on);
 }
 
+// Clamp the requested throttle and cancel cruise at exactly zero.
 // Retail: 0x004c7af0
 void SetPlayerThrottle(float throttle)
 {
@@ -244,6 +244,7 @@ void SetPlayerThrottle(float throttle)
         again->UpdateCurrentBehaviorCruise(false);
 }
 
+// Refresh the cached throttle from the ship, returning zero if the ship is gone.
 // Retail: 0x004c7a00
 float GetLastPlayerThrottle()
 {
@@ -311,6 +312,7 @@ void OnMouseFlightRawMessage(unsigned msg)
         s_MouseFlightButtonTrigger = true;
 }
 
+// Steer from the cursor after a hold. Dragging beyond the radius ends the delay early.
 // Retail: 0x004c7cb0
 void UpdateMouseFlightDirection()
 {

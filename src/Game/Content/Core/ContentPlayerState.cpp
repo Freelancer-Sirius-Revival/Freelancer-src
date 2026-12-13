@@ -134,6 +134,7 @@ CContentPlayerShip::~CContentPlayerShip()
 {
 }
 
+// SHIP_LEFT_SYSTEM supplies the exit object. A jump hole marks both ends visited.
 // Retail: 0x06f47430
 void CContentPlayerShip::OnTargetChanged(unsigned int const* newTargetID)
 {
@@ -215,6 +216,7 @@ Vector* CContentPlayerState::GetPosition(Vector* out) const
     return out;
 }
 
+// Update the ship even on exit. FP7 never counts as a visited system.
 // Retail: 0x06f478d0
 void CContentPlayerState::OnSystemChange(unsigned int systemID)
 {
@@ -250,6 +252,7 @@ void CContentPlayerState::SetLocation(unsigned int inLocationID)
     m_LocationID = inLocationID;
 }
 
+// Accumulate play time and clear the mission area flag when its countdown expires.
 // Retail: 0x06f49030
 void CContentPlayerState::UpdateTime(float deltaTime)
 {

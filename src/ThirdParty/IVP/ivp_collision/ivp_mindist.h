@@ -103,8 +103,8 @@ struct IVP_Mindist_PadVec : public Vector
 
 // ============================================================================
 // IVP_Impact_Solver_Long_Term (Ipion name; IVP_Contact_Point::Owner): the
-// long-term contact data of one contact point, allocated as 0xD8 bytes by
-// IVP_Contact_Point::UpdateContactFrame. The friction solver (ivp_friction_solver.cpp) uses the same object as its
+// contact frame allocated from the simulation arena by UpdateContactFrame.
+// The friction solver uses the same object as its
 // per-contact record and overlays some slots with other types, hence the
 // unions at +0x58 and +0x60.
 // ============================================================================
@@ -157,7 +157,7 @@ public:
             uint8_t    FrictionIsBroken;
             uint8_t    _pad56[0x02];       // +0x56..0x57: unconfirmed
         };
-        // +0x54 as one dword: the constructor body (ivp_core.cpp) clears
+        // +0x54 as one dword: IVP_AllocatePairRecordOwner clears
         // PACKED_STATE_RESET_MASK, the contact-frame leaves read-modify-write it
         // (FrictionIsBroken = 1) and
         // IVP_ListManager_CorePairEntry::RefreshAttachedCtxAndCountLive tests
@@ -359,7 +359,7 @@ public:
 // ledge/feature pair through its two synapses. IVP_Complex_Mindist
 // (IVP_Mindist_Recursive) is also an IVP_Collision_Delegator and spawns child
 // mindists for non-convex objects built from several ledges; every spawn is
-// capped by PhySys::MAX_SPAWNED_MINDIST_COUNT through the delegator chain
+// capped by G_IVP_MindistSettings.max_spawned_mindist_count through the delegator chain
 // (IVP_Collision::delegator) so one cap covers the whole recursive tree. The
 // library's create_exact_mindists is IVP_Create_Exact_Mindists in
 // ivp_collision/ivp_mindist_create.h.
@@ -411,7 +411,7 @@ struct IVP_Contact_Point
 
     // Node #1, on Synapse1.l_obj's mindist_list. The links are NODE pointers (record+0x08
     // or record+0x1C), mapped back to a record via the node's contact_point_offset; see
-    // IVP_FindExistingPairRecord / the ctor in ivp_listmanager_topology.cpp.
+    // IVP_FindExistingPairRecord in ivp_listmanager_topology.cpp.
     //   l_obj (+0x10): one of the mindist's two objects, picked by StateFlags bit 0x100;
     //   contact_point_offset (+0x14): always -0x8;
     //   status (+0x16): low byte = side 1's synapse status (shape type) at construction,
@@ -753,12 +753,11 @@ public:
 
     void RemoveCtx(IVP_Contact_Point* Node);
 
-    // Linear scan for the entry matching {CoreA,CoreB} in either
-    // order.
+    // Each key must match either core. Repeating one key can match a pair
+    // that contains that core only once.
     IVP_ListManager_CorePairEntry* FindCorePairEntry(IVP_Core* CoreA, IVP_Core* CoreB);
 
-    // As above, scanning from the last element down; 0 when
-    // none. Called by IVP_Mindist_Do_Impact.
+    // Require both cores to match, in either order. Search from the end.
     IVP_ListManager_CorePairEntry* FindCorePairEntryExact(IVP_Core* KeyA, IVP_Core* KeyB);
 
     // Finds or creates the entry for Ctx's two cores and attaches Ctx to it.
@@ -929,12 +928,12 @@ public:
     // The next fields are written by the minimize solver's leaves
     // (ivp_mindist_minimize.cpp; the simplest is minimize_BB). Names describe
     // the math.
-    // |Delta| - CombinedRadius; on the near-zero-length path (|Delta| <= 1e-10f)
-    // the reciprocal is skipped and |Delta|^2 - CombinedRadius is stored instead.
+    // For two balls use centre distance minus CombinedRadius. When the squared
+    // distance is at most 1e-10f, minimize_BB uses that square directly.
     float SeparationGap;
-    // dot(Cache0->Secondary - Cache1->Secondary, SeparatingNormal) over the two
+    // dot(Cache0->CorePositionWs - Cache1->CorePositionWs, SeparatingNormal) over the two
     // sides' solver caches.
-    float SecondaryNormalDot;
+    float CoreSeparationAlongNormal;
     // How far the two objects may still travel before this mindist
     // stops being valid: the sum over both sides of the hull manager's spread
     // (OuterGradient - InnerGradient) * dt + (OuterValueAtLastEdit -
@@ -1006,12 +1005,9 @@ public:
     void init_mindist(IVP_Real_Object* Object0, IVP_Real_Object* Object1,
                       IVP_Compact_Edge* Edge0, IVP_Compact_Edge* Edge1);
 
-    // Per-step stamp (LastDispatchTick; returns IVP_MRC_ALREADY_CALCULATED if
-    // already done this step), runs IVP_Mindist_Minimize_Solver (P_Finish_Counter 0x14) through
-    // mms_function_table, retries after proove_polypoly at most twice, and
-    // ends in mindist_rescue_push unless the 0x1000 / 0x100000 kinds are set.
-    // Returns the IVP_MRC_TYPE of the last handler. Defined in
-    // ivp_mindist.cpp.
+    // Run the closest-feature search once per step, retrying once after a
+    // backside result. Return the last handler result or IVP_MRC_ALREADY_CALCULATED
+    // if this step has already been processed.
     int32_t DispatchNarrowPhaseSolve();
 
     // The library's IVP_Mindist::recalc_mindist. As
@@ -1059,7 +1055,9 @@ public:
                                                         IVP_Simulation_Unit* SimUnitNotDestroy,
                                                         int32_t bCallRecalcSvals);
 
-    // Defined in ivp_mindist.cpp.
+    // Replace the queued event. RearmWhenFar allows a switch to hull tracking.
+    // For immediate events mode 0 uses the current time, mode 1 delays by event
+    // subtype and mode 2 always uses the larger delay scale.
     void RescheduleCollisionEvent(int32_t RearmWhenFar, int32_t EventMode);
 };
 #pragma pack(pop)
@@ -1071,13 +1069,11 @@ public:
 class IVP_Complex_Mindist : public IVP_Ledge_Mindist, public IVP_Collision_Delegator
 {
 public:
-    // 0/1, which of FeatureA/FeatureB "wins" (RecalcWinnerLedgePair, do_impact,
-    // exact_mindist_went_invalid); -1 from the ctor.
+    // Index of the synapse whose ledge tree to descend, or -1 before selection.
     int32_t WinnerFlag;
     // The spawned child collisions.
     IVP_U_Vector<IVP_Collision> Children;
-    // The library's spawned_mindist_count (change_spawned_mindist_count adds
-    // to it, get_spawned_mindist_count returns it).
+    // Local descendant count. A positive count from the parent takes precedence.
     int32_t SpawnedMindistCount;
 
     IVP_Complex_Mindist(IVP_Environment* Environment, IVP_Collision_Delegator* Delegator);
@@ -1089,12 +1085,9 @@ public:
     void change_spawned_mindist_count(int32_t Change) override;
     int32_t get_spawned_mindist_count() override;
 
-    // The tagged-pointer (IVP_Compact_Ledge) winner recalc. The
-    // argument (the mindist manager) is never read.
+    // Select the subtree to search for a pair already in the hull pools.
     void RecalcWinnerLedgePair(IVP_Mindist_Manager* Manager);
-    // do_impact override, a 2-level switch on the two
-    // synapse status words; falls back to IVP_Ledge_Mindist::do_impact.
-    // Per-case notes at the definition in ivp_complex_mindist.cpp.
+    // Descend into a flagged hull or resolve the impact on this pair.
     void do_impact() override;
     // The recursive mindist does not push.
     void mindist_rescue_push() override {}

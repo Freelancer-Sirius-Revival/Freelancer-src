@@ -130,10 +130,10 @@ void CFuseAction::Trigger(unsigned sourceID, unsigned short subObjID)
         m_TriggeredSubObjs.push_back(subObjID);
 }
 
+// Remove one sub-object. IsTriggered() stays true even after the last removal.
 // Retail: 0x062bd790
 void CFuseAction::UnTrigger(unsigned short subObjID)
 {
-    // m_Triggered is left alone.
     std::vector<unsigned short>::iterator it =
         std::find(m_TriggeredSubObjs.begin(), m_TriggeredSubObjs.end(), subObjID);
     if (it != m_TriggeredSubObjs.end())
@@ -147,6 +147,7 @@ bool CFuseAction::ShouldRandomize() const
     return m_AtTEnd != MINUS_ONE;
 }
 
+// Replace the range with a single trigger time so the next pass skips this action.
 // Retail: 0x062bef20
 float CFuseAction::Randomize()
 {
@@ -311,6 +312,7 @@ bool CFuse::IsSpentAt(float t) const
     return false;
 }
 
+// The sub-object and ignition time identify a burn, regardless of its source.
 // Retail: 0x062bdd90
 bool CFuse::IgniteAt(unsigned sourceID, unsigned short subObjID, float atTIn)
 {
@@ -330,6 +332,7 @@ bool CFuse::IgniteAt(unsigned sourceID, unsigned short subObjID, float atTIn)
     return true;
 }
 
+// Advance every burn in both directions before firing actions once per sub-object.
 // Retail: 0x062bde40
 void CFuse::Burn(float dt)
 {
@@ -362,6 +365,7 @@ void CFuse::Burn(float dt)
     }
 }
 
+// Remove the burn before undoing actions that may call back into this fuse.
 // Retail: 0x062bdf50
 bool CFuse::UnBurn(unsigned short subObjID, float atTIn)
 {

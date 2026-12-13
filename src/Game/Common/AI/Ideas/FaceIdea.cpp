@@ -6,7 +6,6 @@
 // Retail: Common.dll, class FaceIdea.
 
 #include "FaceIdea.h"
-#include "Decomp/BitCast.h"
 #include "Common/AISteer.h"
 #include "AI/AISteerInternal.h"
 #include "AI/Behavior.h"
@@ -36,17 +35,17 @@ CFaceIdea::CFaceIdea()
     , m_Axis{}
     , m_UseUpHint(0)
     , m_UpBasis{}
-    , m_FacingTolerance(BitCast<float>(0x3dc90fdbu))
+    , m_FacingTolerance(PI_FLOAT / 32.0f)
     // The original stores Behavior_GetProjectedAxisThrottleXY(m_Object, 1.0f) in an unread
     // member here; m_Object is still null, so that call only returns 0.0f.
     , m_TurnThrottle(1.0f)
-    , m_AngularDistanceTravelled(BitCast<float>(0x3f1c28f6u))
-    , m_AngleWeight9c(BitCast<float>(0x3e490fdbu))
+    , m_AngularDistanceTravelled(0.61f)
+    , m_AngleWeight9c(PI_FLOAT / 16.0f)
     , m_TargetKind(FACE_TARGET_NONE)
     , m_RemainingAngle(PI_FLOAT)
     , m_UpValid(0)     // the original's constructor leaves it uninitialised
     , m_UpVector{}
-    , m_ThresholdBc(BitCast<float>(0x3f7ae148u))
+    , m_ThresholdBc(0.98f)
 {
 }
 
@@ -67,7 +66,7 @@ bool CFaceIdea::SetContext(IObjRW* inObject, SystemManager* inHandle, IBehaviorM
     // The original makes this query and drops the result.
     (void)Behavior_GetAngularSpeedZ(obj, 1.0f);
 
-    m_AngleWeight9c = BitCast<float>(0x3e490fdbu);   // pi/16
+    m_AngleWeight9c = PI_FLOAT / 16.0f;
     m_UpValid = 0;
     return true;
 }
@@ -81,9 +80,9 @@ void CFaceIdea::Commit()
 }
 
 // Retail: 0x062d7510
-void CFaceIdea::SetWatchObject(IObjRW const* object2)
+void CFaceIdea::SetWatchObject(IObjRW const* object)
 {
-    if (object2 == nullptr)
+    if (object == nullptr)
     {
         m_TargetKind = FACE_TARGET_NONE;
         m_Watcher.Set(nullptr);
@@ -91,7 +90,7 @@ void CFaceIdea::SetWatchObject(IObjRW const* object2)
     }
 
     m_TargetKind = FACE_TARGET_OBJECT;
-    m_Watcher.Set(object2);
+    m_Watcher.Set(object);
 }
 
 // Retail: 0x062d7560
@@ -130,7 +129,7 @@ void CFaceIdea::SetThrottleScale(float value)
     m_TurnThrottle = Behavior_GetProjectedAxisThrottleXY(m_Object, value);
 }
 
-// A zero vector only clears m_UpValid.
+// Queue one extra steering vector for the next non-axis turn. Zero cancels it.
 // Retail: 0x062d7640
 void CFaceIdea::SetUpVector(Vector const& up)
 {
@@ -156,10 +155,8 @@ void CFaceIdea::SetTurnThrottle(float value)
     m_TurnThrottle = value;
 }
 
-// Builds the target frame for m_TargetKind, rebuilds it toward the avoidance point when the
-// PathfindManager has one, turns it into an axis throttle, limits that for the turn and caps
-// its length at m_TurnThrottle. FACE_TARGET_AXIS steers along m_Axis and returns at once.
-// m_UseUpHint is never set, so the up-hint paths do not run.
+// Turn toward the target frame or an overriding avoidance point. Axis commands skip
+// avoidance, the turn limit and the final facing test.
 // Retail: 0x062d68b0
 int CFaceIdea::Update(float /*deltaTime*/)
 {
@@ -178,7 +175,7 @@ int CFaceIdea::Update(float /*deltaTime*/)
 
     // The fallback frame toward the watched object: with the steering gate open it is built
     // around the ship's up direction, else without an up hint.
-    auto noTargetFallback = [&]()
+    auto faceWithoutTargetUp = [&]()
     {
         bool const gate = sys->Thrust.CheckSteeringGate();
         sys->SelfTarget.RefreshPos();
@@ -206,14 +203,11 @@ int CFaceIdea::Update(float /*deltaTime*/)
 
     case FACE_TARGET_OBJECT:
     {
-        CWatchable* const watched = const_cast<CWatchable*>(m_Watcher.Target());
-        if (watched == nullptr)
-            return IDEA_RESULT_FAILED;
-        IObjRW* const adjusted = ObjRwFromWatchable(watched);
-        if (adjusted == nullptr)
+        IObjRW* const target = WatchedObject(m_Watcher);
+        if (target == nullptr)
             return IDEA_RESULT_FAILED;
 
-        Vector const angularVelocity = adjusted->GetAngularVelocity();
+        Vector const angularVelocity = target->GetAngularVelocity();
 
         // Aiming with the target's own up axis needs m_UseUpHint and a target that hardly
         // rotates: squared angular speed below 0.01, summed y, z, x in double. Otherwise, and
@@ -223,24 +217,24 @@ int CFaceIdea::Update(float /*deltaTime*/)
                                  (double)angularVelocity.x * angularVelocity.x;
         if (m_UseUpHint == 0 || !(angularSq < 0.01))
         {
-            noTargetFallback();
+            faceWithoutTargetUp();
             break;
         }
 
         // Aim at the target with its own up axis, column 1 of its transform.
-        Transform const* const nodeTransform = Behavior_GetTransform(adjusted);
-        Vector nodeUp;
-        nodeUp.x = nodeTransform->rotation.e[0][1];
-        nodeUp.y = nodeTransform->rotation.e[1][1];
-        nodeUp.z = nodeTransform->rotation.e[2][1];
+        Transform const* const targetTransform = Behavior_GetTransform(target);
+        Vector targetUp;
+        targetUp.x = targetTransform->rotation.e[0][1];
+        targetUp.y = targetTransform->rotation.e[1][1];
+        targetUp.z = targetTransform->rotation.e[2][1];
 
         sys->SelfTarget.RefreshPos();
 
         Vector targetPos;
-        GetIfacePositionOrZero(&targetPos, adjusted);
+        GetIfacePositionOrZero(&targetPos, target);
         Vector const relDir = Sub(targetPos, CachedIfacePosition(sys));
 
-        BuildOrientationBasis(workingFrame, *IfaceOrientation(sys), relDir, &nodeUp);
+        BuildOrientationBasis(workingFrame, *IfaceOrientation(sys), relDir, &targetUp);
         break;
     }
 
@@ -307,7 +301,7 @@ int CFaceIdea::Update(float /*deltaTime*/)
     {
         // Steers along m_Axis and returns without the shared tail. A ship other than the
         // player's, or the player's with camera-level status and the steering gate open,
-        // steers in the banked frame (mode 0; the tail uses 1). Otherwise m_Axis is turned from
+        // steers in the banked frame. Otherwise m_Axis is turned from
         // the ship's frame into world space.
         workingFrame = *IfaceOrientation(sys);
 
@@ -318,8 +312,8 @@ int CFaceIdea::Update(float /*deltaTime*/)
         {
             steerVector = m_Axis;
             Vector const up = manager->GetShipUpDirection();
-            ComputeBankedSteeringFrame(&sys->SelfTarget,up, workingFrame,
-                                       steerVector, 0);
+            ComputeBankedSteeringFrame(&sys->SelfTarget, up, workingFrame,
+                                       steerVector, BANK_VECTOR_LOCAL);
         }
         else
         {
@@ -361,7 +355,7 @@ int CFaceIdea::Update(float /*deltaTime*/)
     // The axis throttle toward the frame; m_RemainingAngle receives the angle still to turn.
     steerVector = TurnHelper::GetAngularThrottle(*IfaceOrientation(sys), throttleFrame, &m_RemainingAngle);
 
-    // Banked steering (mode 1): always for other ships, for the player's ship only with
+    // Banked steering: always for other ships, for the player's ship only with
     // camera-level status and the steering gate open. IsPlayer() is asked twice, as in the
     // original.
     bool refreshBankedFrame = sys->SelfTarget.Iface->IsPlayer() && manager->GetCameraLevelStatus() &&
@@ -371,38 +365,37 @@ int CFaceIdea::Update(float /*deltaTime*/)
     if (refreshBankedFrame)
     {
         Vector const up = manager->GetShipUpDirection();
-        ComputeBankedSteeringFrame(&sys->SelfTarget,up,
-                                   throttleFrame, steerVector, 1);
+        ComputeBankedSteeringFrame(&sys->SelfTarget, up, throttleFrame,
+                                   steerVector, BANK_VECTOR_WORLD);
     }
 
-    // LimitAxisThrottleForTurn: with a watched target faster than 1 (compared in double), the
-    // lead angle and 0.35; otherwise 0 and m_AngularDistanceTravelled.
+    // Use the lead angle only when the watched target moves faster than 1 m/s.
     IObjInspect const* const boundObject = m_Object;
-    IObjRW* const leadNode = WatchedObject(m_Watcher);
+    IObjRW* const leadTarget = WatchedObject(m_Watcher);
 
     Vector limitedSteer{ 0.0f, 0.0f, 0.0f };
-    if (leadNode != nullptr && GetIfaceVectorMagnitude(leadNode) > 1.0)
+    if (leadTarget != nullptr && GetIfaceSpeed(leadTarget) > 1.0)
     {
         // The second delta leads the target by one second of its velocity; the
         // angle between the two deltas is how far the aim point has to swing.
         sys->SelfTarget.RefreshPos();
-        Vector nodePos{};
-        GetIfacePositionOrZero(&nodePos, leadNode);
-        Vector const directDelta = Sub(nodePos, CachedIfacePosition(sys));
+        Vector targetPos{};
+        GetIfacePositionOrZero(&targetPos, leadTarget);
+        Vector const directDelta = Sub(targetPos, CachedIfacePosition(sys));
 
         sys->SelfTarget.RefreshPos();
-        Vector nodePosAgain{};
-        GetIfacePositionOrZero(&nodePosAgain, leadNode);
-        Vector const nodeVelocity = leadNode->GetVelocity();
+        Vector updatedPos{};
+        GetIfacePositionOrZero(&updatedPos, leadTarget);
+        Vector const targetVelocity = leadTarget->GetVelocity();
         // x and y round (pos + vel) to float before subtracting the cached centre;
         // z subtracts from the unrounded sum.
         Vector const center = CachedIfacePosition(sys);
-        float const leadX = nodePosAgain.x + nodeVelocity.x;
-        float const leadY = nodePosAgain.y + nodeVelocity.y;
+        float const leadX = updatedPos.x + targetVelocity.x;
+        float const leadY = updatedPos.y + targetVelocity.y;
         Vector leadDelta;
         leadDelta.x = leadX - center.x;
         leadDelta.y = leadY - center.y;
-        leadDelta.z = (float)(((double)nodePosAgain.z + nodeVelocity.z) - center.z);
+        leadDelta.z = (float)(((double)updatedPos.z + targetVelocity.z) - center.z);
 
         Vector directDir{};
         Vector leadDir{};
@@ -446,5 +439,5 @@ int CFaceIdea::Update(float /*deltaTime*/)
     sys->Thrust.SetAxisThrottle(steerVector);
 
     // Done once the remaining angle is below the tolerance; not below, or NaN, keeps running.
-    return (m_RemainingAngle < m_FacingTolerance) ? 1 : 0;
+    return (m_RemainingAngle < m_FacingTolerance) ? IDEA_RESULT_DONE : IDEA_RESULT_RUNNING;
 }

@@ -124,6 +124,7 @@ bool CDestroyMission::FailOnPlayerDeath()
     return false;
 }
 
+// Shut down the active encounters before the mission controller ends the mission.
 // Retail: 0x06ef0480
 void CDestroyMission::EndMission()
 {
@@ -159,6 +160,7 @@ void CDestroyMission::FailMission(int reason)
     CRandomMissionObject::FailMission(reason);
 }
 
+// Show the failure reason only to the departing player before removing them.
 // Retail: 0x06ef0390
 void CDestroyMission::RemoveMissionPlayer(unsigned int inPlayerID, int reason)
 {

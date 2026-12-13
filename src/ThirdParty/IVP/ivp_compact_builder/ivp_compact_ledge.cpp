@@ -1,5 +1,5 @@
 // IVP_WalkPiercingTriangleChain: walks a compact ledge from a pierce triangle toward a position
-// until every edge of the current triangle has a positive weight.
+// until every edge has positive weight or leads back to a visited triangle.
 //
 // Retail: Common.dll (Ipion physics), IVP_Compact_Ledge.
 

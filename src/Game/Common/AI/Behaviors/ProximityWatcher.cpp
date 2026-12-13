@@ -18,24 +18,21 @@
 
 // Only caller is CGotoBehavior::OnApplyDirective.
 // Retail: 0x062c29f0
-void ProximityWatcher::Init(SystemManager* sysMgr, void* target, float nearValue, float farValue,
+void ProximityWatcher::Init(SystemManager* sysMgr, IObjRW* target, float nearValue, float farValue,
                             float cruiseRatio)
 {
-    BaseWatcher* const w = &TargetWatcher;
     NearDistance = nearValue;
     FarDistance = farValue;
-    IObjRW* const targetObj = static_cast<IObjRW*>(target);
-    w->Set(targetObj != nullptr ? static_cast<CWatchable const*>(targetObj) : nullptr);
+    TargetWatcher.Set(target);
     ZoneFlags = 0;
     PrevZoneFlags = 0;
-    IObjRW* const watched = WatchedObject(*w);
+    IObjRW* const watched = WatchedObject(TargetWatcher);
     if (watched == nullptr)
         return;
-    float* const ratio = &CruiseSpeedRatio;
     // Compared with 0.0 as a double; NaN takes the speed quotient.
     if (cruiseRatio > 0.0)
     {
-        *ratio = cruiseRatio;
+        CruiseSpeedRatio = cruiseRatio;
     }
     else
     {
@@ -46,13 +43,14 @@ void ProximityWatcher::Init(SystemManager* sysMgr, void* target, float nearValue
             self, 1.0f, IObject::THRUST_EQUIP_CRUISE);
         double const watchedSpeed = Behavior_GetSpeed(
             watched, 1.0f, IObject::THRUST_EQUIP_ENGINE);
-        *ratio = (float)(ownSpeed / watchedSpeed);
+        CruiseSpeedRatio = (float)(ownSpeed / watchedSpeed);
     }
     // Unordered keeps the value.
-    if (*ratio < 1.0f)
-        *ratio = 1.0f;
+    if (CruiseSpeedRatio < 1.0f)
+        CruiseSpeedRatio = 1.0f;
 }
 
+// Near either threshold, carry over all previous zone bits to prevent rapid changes.
 // Retail: 0x062c2af0
 void ProximityWatcher::RecomputeZoneFlags(SystemManager* sysMgr, Vector const& refPoint)
 {
@@ -121,9 +119,10 @@ void ProximityWatcher::RecomputeZoneFlags(SystemManager* sysMgr, Vector const& r
         ZoneFlags |= PrevZoneFlags;
 }
 
+// Between the near and far limits, reduce speed by the square of the remaining fraction.
 // Retail: 0x062c2c70
 double ProximityWatcher::ComputeSpeedCap(IObjRW* ownerContext, SystemManager* sysMgr, int selector,
-                                         float selectorValue)
+                                         float throttle)
 {
     IObjRW* const obj = WatchedObject(TargetWatcher);
     if (obj == nullptr)
@@ -131,9 +130,8 @@ double ProximityWatcher::ComputeSpeedCap(IObjRW* ownerContext, SystemManager* sy
 
     ThrustEquipType const thrustType = (ThrustEquipType)selector;
 
-    // The value argument is selectorValue only for selector 1, else 1.0f; the selector is
-    // passed on unchanged.
-    float const queryValue = (selector == 1) ? selectorValue : 1.0f;
+    // Only the engine speed uses the requested throttle.
+    float const queryValue = (thrustType == THRUST_EQUIP_ENGINE) ? throttle : 1.0f;
     float const ownerSpeed =
         Behavior_GetSpeed(ownerContext, queryValue, thrustType);
 
@@ -176,6 +174,7 @@ double ProximityWatcher::ComputeSpeedCap(IObjRW* ownerContext, SystemManager* sy
     return !(zoneSpeed > (double)ownerSpeed) ? zoneSpeed : (double)ownerSpeed;
 }
 
+// A direct jump from outside the far zone into the near zone reports only entry into far.
 // Retail: 0x062c2d90
 void ProximityWatcher::NotifyZoneChange(SystemManager* sysMgr, IBehaviorManager* behaviorMgr,
                                         Vector const& refPoint)

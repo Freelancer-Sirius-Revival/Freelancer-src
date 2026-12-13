@@ -31,8 +31,8 @@ namespace AlchemyImpl
     static const char MSG_END_WITHOUT_BEGIN[] =
         "You must call begin_draw method before call end_draw method.\n";
 
-    CAlchemy::FnUpdateCallback g_UpdateCallback = nullptr;
-    CAlchemy::FnFilterCallback g_FilterCallback = nullptr;
+    CAlchemy::UpdateCallbackFn g_UpdateCallback = nullptr;
+    CAlchemy::FilterCallbackFn g_FilterCallback = nullptr;
     IAlchemy* g_InitializedAlchemy = nullptr;
 
     // Helpers local to this file.
@@ -109,7 +109,7 @@ namespace AlchemyImpl
         }
     } // namespace
 
-    // Used by UpdateNodes: per node, UpdateNode then GetNodeFlags. Flag bit 0 calls this
+    // Used by UpdateNodes: per node, UpdateNode then GetNodeFlags. NODE_FLAG_LIFETIME_OVER calls this
     // CAlchemy's SubmitNode(node); otherwise the walk descends into the children. deltaBits carries
     // the frame time as float bits.
     // Retail: 0x06201810
@@ -122,7 +122,7 @@ namespace AlchemyImpl
             AsFXNode(node)->UpdateNode(dt);
             unsigned long flag = 0;
             AsFXNode(node)->GetNodeFlags(&flag);
-            if ((flag & 1) != 0)
+            if ((flag & NODE_FLAG_LIFETIME_OVER) != 0)
             {
                 SubmitNode(node);
             }
@@ -283,6 +283,7 @@ namespace AlchemyImpl
         return m_NodeRegistry.FindWithRef(hash, out);
     }
 
+    // Reports failure through FDUMP and a null handle. The return code stays GR_OK.
     // Retail: 0x06201330
     Genresult DACOM_API CAlchemy::CreateVertexBuffer()
     {
@@ -358,7 +359,7 @@ namespace AlchemyImpl
         AsFXNode(start)->UpdateNode(dt);
         unsigned long flag = 0;
         AsFXNode(start)->GetNodeFlags(&flag);
-        if ((flag & 1) != 0)
+        if ((flag & NODE_FLAG_LIFETIME_OVER) != 0)
         {
             SubmitNode(start);
             return GR_OK;
@@ -450,6 +451,7 @@ namespace AlchemyImpl
         return AttachNode(filterResult, child);
     }
 
+    // Unlink the child before releasing the parent and child references taken by AttachNode.
     Genresult DACOM_API CAlchemy::DetachNode(IDAComponent* node)
     {
         IDAComponent* child = node;
@@ -487,6 +489,7 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
+    // Retire the subtree in child-first order, calling the update callback before each detach.
     // Retail: 0x06202010
     Genresult DACOM_API CAlchemy::SubmitNode(IDAComponent* node)
     {
@@ -526,6 +529,7 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
+    // Return the first matching node in pre-order without taking a reference.
     // Retail: 0x06202180
     Genresult DACOM_API CAlchemy::FindNode(IDAComponent** out, void* searchKey, IDAComponent* startNode)
     {
@@ -556,17 +560,18 @@ namespace AlchemyImpl
     // Retail: 0x062024c0
     Genresult DACOM_API CAlchemy::SetUpdateCallback(void* fn)
     {
-        g_UpdateCallback = reinterpret_cast<FnUpdateCallback>(fn);
+        g_UpdateCallback = reinterpret_cast<UpdateCallbackFn>(fn);
         return GR_OK;
     }
 
     // Retail: 0x062024d0
     Genresult DACOM_API CAlchemy::SetFilterCallback(void* fn)
     {
-        g_FilterCallback = reinterpret_cast<FnFilterCallback>(fn);
+        g_FilterCallback = reinterpret_cast<FilterCallbackFn>(fn);
         return GR_OK;
     }
 
+    // Enter the draw pass before selecting the buffer. A failed recreation leaves g_InDraw set.
     Genresult DACOM_API CAlchemy::BeginDraw()
     {
         if (g_InDraw)
@@ -614,6 +619,7 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
+    // Flush queued geometry with the particle states still active, then restore six render states.
     Genresult DACOM_API CAlchemy::EndDraw()
     {
         if (!g_InDraw)
@@ -669,6 +675,7 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
+    // Cache borrowed interfaces from the outer component. Each query reference is released here.
     Genresult CAlchemy::AcquirePipelineInterfaces(ComponentDesc* desc)
     {
         g_PipelineOuter = static_cast<AggregatedComponentDesc*>(desc)->Outer;
@@ -720,6 +727,7 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
+    // Create the root or append this component's node under the existing root.
     void CAlchemy::BindInitFXNode()
     {
         if (m_InitNode != nullptr)

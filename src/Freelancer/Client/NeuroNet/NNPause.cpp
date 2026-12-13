@@ -76,6 +76,7 @@ CNNPause::~CNNPause()
     HUDPopInputFocus(this);
 }
 
+// Choose the menu rows for the current game mode before taking input focus.
 // Retail: 0x004a6ba0
 bool CNNPause::Create(CWin3D* newParent, void* data)
 {
@@ -127,7 +128,7 @@ bool CNNPause::Create(CWin3D* newParent, void* data)
     }
     else
     {
-        m_ButtonAction[1] = PAUSE_ACTION_EXIT_GAME;
+        m_ButtonAction[1] = PAUSE_ACTION_SELECT_CHARACTER;
         m_ButtonAction[2] = PAUSE_ACTION_LEAVE_SERVER;
         m_ButtonAction[3] = PAUSE_ACTION_OPTIONS;
         m_ButtonAction[4] = PAUSE_ACTION_MAIN_MENU;
@@ -215,7 +216,7 @@ bool CNNPause::Create(CWin3D* newParent, void* data)
             captionIDs = IDS_PAUSE_QUIT_TO_MAIN_MENU;
             toolTipIDs = IDS_TIP_PAUSE_MAIN_MENU;
             break;
-        case PAUSE_ACTION_EXIT_GAME:
+        case PAUSE_ACTION_SELECT_CHARACTER:
             captionIDs = IDS_PAUSE_SELECT_NEW_CHARACTER;
             toolTipIDs = IDS_TIP_PAUSE_SELECT_CHARACTER;
             break;
@@ -268,6 +269,7 @@ bool CNNPause::ProcessMessage(unsigned msg, unsigned a, unsigned b)
     return false;
 }
 
+// A confirmed exit releases the mouse immediately but leaves deletion to Update.
 // Retail: 0x004a7130
 intptr_t CNNPause::SetProperty(int msg, uintptr_t a, uintptr_t b)
 {
@@ -290,8 +292,8 @@ intptr_t CNNPause::SetProperty(int msg, uintptr_t a, uintptr_t b)
     }
     if (msg == WIN_PROP_PLACE_AT_OFFSET)
     {
-        float const* const offset3 = reinterpret_cast<float const*>(a);
-        SetOffset(offset3[0], offset3[1], offset3[2]);
+        float const* const offset = reinterpret_cast<float const*>(a);
+        SetOffset(offset[0], offset[1], offset[2]);
         SetPosition(&Placement.translation);
         return 0;
     }
@@ -311,7 +313,7 @@ bool CNNPause::OnEvent(unsigned msgID)
 {
     if (msgID == USER_CANCEL || msgID == USER_ENTER || msgID == USER_PAUSE)
     {
-        DoAction(1);
+        DoAction(PAUSE_ACTION_RESUME);
         return true;
     }
     return false;
@@ -324,6 +326,7 @@ void CNNPause::ResumeAndDelete()
     CWin3D::DeleteTree(this);
 }
 
+// Save, Load and Options replace this window. A confirmation keeps it open for the reply.
 // Retail: 0x004a7210
 void CNNPause::DoAction(int action)
 {
@@ -360,7 +363,7 @@ void CNNPause::DoAction(int action)
         GetIDsStringWWithRawFallback(IDS_QUIT_TO_MAIN_MENU, text, 0x400);
         NNConfirmOpen(this, text, nullptr);
         return;
-    case PAUSE_ACTION_EXIT_GAME:
+    case PAUSE_ACTION_SELECT_CHARACTER:
         MenuNavSetIntroModeRequest(INTRO_MODE_CHARACTER_SELECT);
         HUDPostCommand(USER_EXIT_GAME, 0);
         ResumeAndDelete();

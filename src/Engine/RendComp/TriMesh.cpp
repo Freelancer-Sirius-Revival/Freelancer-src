@@ -1,6 +1,6 @@
-// The g_TriMesh render plugin: CTriMeshAnim, the animated instance of a g_TriMesh archetype with its
+// The TriMesh render plugin: CTriMeshAnim, the animated instance of a TriMesh archetype with its
 // material and UV animation, CTriMeshPlugin, the plugin that creates and draws them, and the
-// g_TriMesh factory's CreateInstance.
+// TriMesh factory's CreateInstance.
 //
 // CRenderPlugin, the base class, is declared in RenderPlugin.h and its instance-map methods are
 // defined here. The TriMesh archetype data is declared in TriMeshArch.h and loaded in
@@ -34,7 +34,7 @@ class CTriMeshAnim;
 // Helpers local to this file.
 namespace
 {
-    // The archetype's texcoord-0 stream, saved while a g_TriMesh instance with a UV0 track
+    // The archetype's texcoord-0 stream, saved while a TriMesh instance with a UV0 track
     // draws.
     RpVertexStream s_TriMeshSavedUV0;
 
@@ -43,6 +43,7 @@ namespace
     // The buffer TriMeshPluginReadProfile reads the "Tristrips" value into.
     char s_TriMeshProfileValue[0x400];
 
+    // A missing parser leaves the caller's setting alone. With a parser, Tristrips defaults to on.
     Genresult TriMeshPluginReadProfile(int* flag, const RenderPluginDesc* desc)
     {
         if (desc->Parent == nullptr || desc->Engine == nullptr)
@@ -65,7 +66,7 @@ namespace
             dacom->QueryInterface(IID_IProfileParser, (void**)(&parser)) == 0)
         {
             *flag = 1;
-            void* section = parser->OpenSection(NAME_TRI_MESH, 3);
+            void* section = parser->OpenSection(NAME_TRI_MESH, IProfileParser::OPEN_SECTION_FLAGS);
             if (section != nullptr)
             {
                 if (parser->GetString(section, "Tristrips", s_TriMeshProfileValue,
@@ -107,7 +108,7 @@ namespace
     }
 } // namespace
 
-// Animated g_TriMesh instance with material and UV-animation facets.
+// Animated TriMesh instance with material and UV-animation facets.
 class CTriMeshAnim : public IMesh
 {
 public:
@@ -177,6 +178,8 @@ public:
             return 1;
         }
 
+        // Advance the instance's UVs in seconds. Subtract at most one period and reserve the last
+        // frame as the interpolation endpoint.
         void AdvanceUVAnimation(float dt) override
         {
             CTriMeshAnim* anim = m_Owner;
@@ -291,6 +294,8 @@ public:
         return 0;
     }
 
+    // Temporarily substitute the instance UV stream. The batcher must copy animated vertices
+    // before the archetype's stream is restored.
     int Draw(ICamera* camera, unsigned long flags, const void* extraXform, IMaterial* extra)
     {
         if (m_MeshLive == nullptr || m_InstID == INVALID_INSTANCE_INDEX)
@@ -301,12 +306,12 @@ public:
 
         CTriMeshArch* arch = m_MeshLive;
         RpVertexSrcDesc* desc = &arch->Vertices;
-        unsigned long drawFlags = flags | 0xC;
+        unsigned long drawFlags = flags | MATERIAL_SUBMIT_KEEP_VERTICES | MATERIAL_SUBMIT_KEEP_INDICES;
         if (m_UVTrack != nullptr)
         {
             s_TriMeshSavedUV0 = desc->Tex[0];
             desc->Tex[0] = *m_UVTrack;
-            drawFlags &= ~0x4ul;
+            drawFlags &= ~(unsigned long)MATERIAL_SUBMIT_KEEP_VERTICES;
         }
 
         VertexMemoryLock lock;
@@ -537,6 +542,7 @@ int CTriMeshArch::CreateInstance(InstanceIndex instID, CTriMeshAnim** out)
     return 0;
 }
 
+// A miss leaves the previous successful lookup cached.
 CTriMeshAnim* CRenderPlugin::FindInstance(void* instID)
 {
     if (m_LastHit != 0 && m_LastHitKey == instID)
@@ -598,6 +604,7 @@ void CRenderPlugin::TickAllInstances(void* arg)
     }
 }
 
+// DropInstance owns deletion. Clearing the map alone leaves outstanding instances alive.
 void CRenderPlugin::DestroyInstanceMap()
 {
     m_InstanceMap.clear();
@@ -608,6 +615,7 @@ CRenderPlugin::~CRenderPlugin()
     DestroyInstanceMap();
 }
 
+// Switch the instance to the chosen LOD only while its live and bound archetypes agree.
 // Retail: 0x06c21a00
 int DACOM_API CRenderPlugin::BindMeshInstance(InstanceIndex instID, void* handle)
 {
@@ -675,6 +683,7 @@ public:
         return (int)((intptr_t)clone);
     }
 
+    // All TriMesh levels of an instance share the animation and extent created by the first level.
     int DACOM_API CreateMeshInstance(InstanceIndex instID, void* handle) override
     {
         if (IrcHandleOk(handle) == 0)
@@ -703,9 +712,9 @@ public:
         return 0;
     }
 
-    int DACOM_API UpdateMeshInstances(void* instID) override
+    int DACOM_API UpdateMeshInstances(void* arg) override
     {
-        TickAllInstances(instID);
+        TickAllInstances(arg);
         return 0;
     }
 
@@ -728,7 +737,7 @@ public:
     {
         if (handle == (void*)HANDLE_FAIL || handle == nullptr)
             return 0;
-        delete (CTriMeshArch*)handle;
+        delete static_cast<CTriMeshArch*>(handle);
         return 0;
     }
 
@@ -772,6 +781,7 @@ public:
         return 1;
     }
 
+    // The plane constant arrives as float bits. A missing output mesh would use the failed handle.
     int DACOM_API SplitByPlane(void* handle, float* plane, void* planeDBits, void** outFront,
                                void** outBack, void* flags, void* /*F*/) override
     {
@@ -796,6 +806,7 @@ public:
         return 1;
     }
 
+    // Draw the mesh previously bound to the instance, translating draw flags to material flags.
     int DACOM_API RenderInstance(ICamera* camera, void* /*Handle*/, InstanceIndex inst, unsigned long flags,
                          const Transform* xform, void* extra) override
     {

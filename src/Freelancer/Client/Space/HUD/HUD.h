@@ -219,7 +219,5 @@ void HUDMatrixRotateRows12(Matrix* m, float angle);
 // Rows 0 and 1 turned the same way.
 void HUDMatrixRotateRows01(Matrix* m, float angle);
 
-// The angle of (x, y) measured from the +y axis: 0 for (0, 0);
-// with |x| > |y| it is atan(y / |x|) -/+ pi/2, otherwise atan(-x / |y|), shifted by +/- pi
-// when y < 0 (sign chosen by the sign of that arctangent).
+// Radians from positive Y towards negative X, with zero for the zero vector.
 float HUDVectorAngle(float x, float y);

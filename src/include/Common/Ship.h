@@ -105,6 +105,7 @@ public:
     // Tradelane methods
     void UseTradelane(bool useTradelane);  // retail: use_tradelane
     void StopTradelane();  // retail: stop_tradelane
+    // Also sends the exit event to each following ship.
     void RequestExitTradelane();  // retail: request_exit_tradelane
     void SetTradelaneSpeed(float speed);  // retail: set_tradelane_speed
     // A reference to m_FollowOffset; not const, as in the original.
@@ -121,8 +122,10 @@ private:
     void RecalculateFormationSpeed();  // retail: recalculate_formation_speed
 
 public:
+    // Enemy selection cycles by distance, wrapping at the nearest and farthest contacts.
     IObjRW* NextEnemy();  // retail: next_enemy
     IObjRW* PreviousEnemy();  // retail: previous_enemy
+    // Cycles in scanner order, skipping asteroids and the current slot.
     IObjRW* NextTarget(bool reverse);  // retail: next_target
 
 private:
@@ -131,6 +134,7 @@ private:
     IObjRW* HostileScanCandidate(BaseWatcher const& entry);
 
 public:
+    // Clears matching follower and targeter slots without recalculating formation speed.
     bool LeavingSystemUpdate(unsigned& leavingObjID);  // retail: leaving_system_update
     Archetype::CShipArchetype const* Shiparch() const;  // retail: shiparch
 
@@ -223,11 +227,11 @@ private:
     // Collects force components for the thrust calculation. Private, as in the original.
     // retail: collect_force_components
     void CollectForceComponents(float throttle, ThrustEquipType thrustType,
-                                  float& outForceX, float& outForceY) const;
+                                  float& outThrust, float& outLinearDrag) const;
     // Collects angular force components for rotation. Private, as in the original.
     // retail: collect_angular_force_components
     void CollectAngularForceComponents(unsigned axis, float throttle,
-                                          float& outTorqueX, float& outTorqueY) const;
+                                          float& outTorque, float& outAngularDrag) const;
 
 public:
     // Returns the linear drag coefficient. The original returns float, but the zone branch
@@ -266,9 +270,9 @@ public:
     float GetProjectedAxisThrottleZ(float speed) const;  // retail: get_projected_axis_throttle_Z
     // Angular speed in the XY plane.
     // retail: get_angular_speed_XY
-    float GetAngularSpeedXY(float maxRollRate, float maxPitchRate) const;
+    float GetAngularSpeedXY(float pitchThrottle, float yawThrottle) const;
     // Angular speed around the Z axis.
-    float GetAngularSpeedZ(float maxYawRate) const;  // retail: get_angular_speed_Z
+    float GetAngularSpeedZ(float rollThrottle) const;  // retail: get_angular_speed_Z
     // Roll-axis angular distance travelled (3 params).
     // retail: get_angular_distance_travelled
     float GetAngularDistanceTravelled(float throttle, float fromAngVel,

@@ -104,6 +104,7 @@ bool CSrvGuided::Find(unsigned int const& id)
     return m_Object != nullptr;
 }
 
+// Registers the motor controller and attaches a proximity phantom if the munition uses one.
 // Retail: 0x06cf4310
 void CSrvGuided::Arm()
 {
@@ -143,6 +144,7 @@ void CSrvGuided::Arm()
     PhySys::AttachPhantom(m_Object, m_Phantom);
 }
 
+// Checks lifetime and proximity before steering. A lost lock clears the target.
 // Retail: 0x06cf3f10
 bool CSrvGuided::Update(float dt)
 {
@@ -393,6 +395,7 @@ void CSrvGuided::Seek(Vector const& targetPos, Vector const& targetVel)
     PhySys::AddToVelocity(m_Object, change);
 }
 
+// A countermeasure can destroy the missile without setting off its explosion.
 // Retail: 0x06cf4450
 bool CSrvGuided::Destroy(int kind, unsigned int objID)
 {
@@ -457,6 +460,7 @@ void CSrvGuided::MunitionHit(MunitionImpact const& hit, DamageList& damage)
     CSrvGameObject::MunitionHit(hit, damage);
 }
 
+// Reports impacts on unowned objects. The owning client reports the others.
 // Retail: 0x06cf4270
 void CSrvGuided::OnCollision(CollisionEvent const& hit)
 {
@@ -535,6 +539,8 @@ void CSrvGuided::do_simulation_controller(IVP_Event_Sim* eventSim, IVP_U_Vector<
     Push(axis, amount);
 }
 
+// Relays client changes even if the target is unchanged. In single player only server
+// changes update the local target.
 // Retail: 0x06cf4c10
 int CSrvGuided::SetTarget(IObjRW* target, unsigned short subTarget, int sourceClient)
 {
@@ -664,6 +670,7 @@ void CSrvBullet::Slot1bc(unsigned int arg1, unsigned int arg2)
     (void)arg2;
 }
 
+// Reports the impact before destroying the round.
 // Retail: 0x06cf4e40
 void CSrvBullet::OnCollision(CollisionEvent const& hit)
 {

@@ -63,10 +63,10 @@ bool CLoadingProgressBar::Create(CWin3D* newParent, void* data)
 
     Vector barPosition = {0.0f, 0.0f, -1.0f};
     Vector barHalfExtents = {0.0f, 0.0f, 0.0f};
-    Vector barVector338 = {0.0f, 0.0f, 0.0f};
+    Vector barStartYpr = {0.0f, 0.0f, 0.0f};
     Bar = CreateStaticControl(STATIC_FLAG_NO_WIRE_RENDER, "LoadingProgressBar",
                               "Interface\\Intro\\objects\\FRONT_loadingbar.cmp", &barPosition,
-                              nullptr, &barHalfExtents, &barVector338);
+                              nullptr, &barHalfExtents, &barStartYpr);
 
     SetOffset(0.0f, 0.0f, -1.0f);
 
@@ -134,6 +134,7 @@ CLoadingScreen::~CLoadingScreen()
     delete m_Screen;
 }
 
+// Delay the bar for two seconds, then throttle refreshes to about 20 per second.
 // Retail: 0x00578e90
 void CLoadingScreen::Refresh()
 {
@@ -173,6 +174,7 @@ void CLoadingScreen::Start()
     Update(-1.0f);
 }
 
+// Draw the image and bar directly. A negative time step resets the animation.
 // Retail: 0x00578f70
 void CLoadingScreen::Update(float deltaSeconds)
 {
@@ -273,6 +275,7 @@ void LoadingScreenRegister()
     RegisterLoadingScreen(&s_LoadingScreen);
 }
 
+// Restart the delay and leave the previous frame visible when there is no image.
 // Retail: 0x00579190
 void CLoadingScreen::Reset()
 {
@@ -297,6 +300,7 @@ void CLoadingScreen::Shutdown()
     s_LoadingScreen.m_Disabled = 1;
 }
 
+// Discard the previous image before attempting to load its replacement.
 // Retail: 0x00579220
 bool CLoadingScreen::SetImage(char const* path)
 {

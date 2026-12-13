@@ -15,9 +15,8 @@
 #include "WinFactory.h"
 #include "Interface/Controls/WireControls.h"
 
-// CWinControl's child-construction helpers. Each asks the factory for name with the class
-// name and this as the parent, then on a non-null result calls that class's Init with the
-// remaining arguments in order.
+// The factory links the new child to this control. Some classes read a payload during
+// Create, while others take their settings in a separate Init call.
 
 // Retail: 0x005a0c90
 CNNButtonControl* CWinControl::CreateButtonControl(char const* name, char const* meshPath,
@@ -28,7 +27,6 @@ CNNButtonControl* CWinControl::CreateButtonControl(char const* name, char const*
                                                  unsigned char noColorChange, unsigned char noZEnable,
                                                  int toolTipIDs, int toolTip2IDs, int commandID)
 {
-    // CNNButtonControl::Init on success.
     CWin3D* const created = WinFactoryCreate(name, "ButtonControl", this, nullptr);
     if (created == nullptr)
         return static_cast<CNNButtonControl*>(created);
@@ -82,7 +80,6 @@ CNNStaticControl* CWinControl::CreateStaticControl(char const* name, char const*
                                                  int forceRadius, int rotationSpeed, unsigned char enableRotation,
                                                  Vector const* startYpr)
 {
-    // CNNStaticControl::Init on success.
     CNNStaticControl* const nnStaticControl =
         static_cast<CNNStaticControl*>(WinFactoryCreate(name, "StaticControl", this, nullptr));
     if (nnStaticControl != nullptr)
@@ -99,7 +96,6 @@ CNNTextControl* CWinControl::CreateTextControl(char const* name, char const* sty
                                              float width, float height, float fontScale, unsigned ids,
                                              int justification, int textToolTipIDs, unsigned char topLeftAnchor)
 {
-    // CNNTextControl::Init on success.
     CNNTextControl* const text =
         static_cast<CNNTextControl*>(WinFactoryCreate(name, "TextControl", this, nullptr));
     if (text != nullptr)
@@ -159,11 +155,11 @@ CUIScroll* CWinControl::CreateUICycle(char const* name, Vector const* position, 
     return cycle;
 }
 
+// This caller assumes the RichTextWin factory always succeeds.
 // Retail: 0x005a10e0
 CRichTextWin* CWinControl::CreateRichTextWin(char const* name, float width, float height,
                                            Vector const* attachOffset, bool autoScrollbar)
 {
-    // As in the original, the factory's result is not tested for null.
     CRichTextWin* const text =
         static_cast<CRichTextWin*>(WinFactoryCreate(name, "RichTextWin", this, nullptr));
     text->SetNormSize(width, height);
@@ -235,7 +231,6 @@ CNNToggleButtonControl* CWinControl::CreateToggleButtonControl(char const* name,
                                                              unsigned char noZEnable, int toolTipIDs,
                                                              int toolTip2IDs)
 {
-    // CNNToggleButtonControl::Init on success.
     CWin3D* const created = WinFactoryCreate(name, "ToggleButtonControl", this, nullptr);
     if (created != nullptr)
     {
@@ -246,6 +241,7 @@ CNNToggleButtonControl* CWinControl::CreateToggleButtonControl(char const* name,
     return static_cast<CNNToggleButtonControl*>(created);
 }
 
+// Use the two in-plane bounds only. A failed query leaves the caller's extents intact.
 // Retail: 0x005a1340
 bool WinControlHalfExtentsFromMesh(Vector* halfExtents, CClientMeshHolder* holder)
 {

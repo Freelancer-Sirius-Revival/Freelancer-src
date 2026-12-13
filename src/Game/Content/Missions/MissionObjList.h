@@ -88,7 +88,6 @@ public:
     bool Execute(CContentShipBase* ship) override;
     void Parse(INIReader* reader) override;
     int GetType() override;
-    // m_DelaySeconds.
     void SetDelay(float seconds);
 
     pub::AI::CDirectiveDelayOp Op;
@@ -274,7 +273,7 @@ public:
     int GetType() override;
 
 private:
-    int m_Priority = 0;                                // NORMAL 1, ALWAYS_EXECUTE 0
+    int m_Priority = SCRIPT_PRIORITY_ALWAYS_EXECUTE;
 };
 
 // "StayInRange" and "StayOutOfRange": keep the ship and its formation mates inside or outside

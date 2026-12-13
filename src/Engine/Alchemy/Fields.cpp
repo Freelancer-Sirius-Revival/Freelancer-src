@@ -103,12 +103,12 @@ namespace AlchemyImpl
 
         // Releases the first Remaining ramp slots in reverse construction order: the set
         // constructors' unwind guard, and the release loop of two set destructors.
-        struct CollideRampCleanup
+        struct FieldRampCleanup
         {
             INestedSingleRamp** Slots[4];
             unsigned long Remaining;
 
-            ~CollideRampCleanup() noexcept(false) { ReleaseRemaining(); }
+            ~FieldRampCleanup() noexcept(false) { ReleaseRemaining(); }
 
             void ReleaseRemaining()
             {
@@ -126,7 +126,7 @@ namespace AlchemyImpl
     // A one-key CAnimatedSingleRamp of 9.8.
     CFXGravityFieldPropertySet::CFXGravityFieldPropertySet() : m_GravityRamp(nullptr)
     {
-        CollideRampCleanup cleanup = {{&m_GravityRamp, nullptr, nullptr, nullptr}, 1};
+        FieldRampCleanup cleanup = {{&m_GravityRamp, nullptr, nullptr, nullptr}, 1};
         MakeAnimatedSingleRamp(DEFAULT_GRAVITY, &m_GravityRamp);
         cleanup.Remaining = 0;
     }
@@ -139,7 +139,7 @@ namespace AlchemyImpl
     // Two one-key CAnimatedSingleRamps.
     CFXAirFieldPropertySet::CFXAirFieldPropertySet() : m_ApproachRamp(nullptr), m_MagnitudeRamp(nullptr)
     {
-        CollideRampCleanup cleanup = {{&m_ApproachRamp, &m_MagnitudeRamp, nullptr, nullptr}, 2};
+        FieldRampCleanup cleanup = {{&m_ApproachRamp, &m_MagnitudeRamp, nullptr, nullptr}, 2};
         MakeAnimatedSingleRamp(DEFAULT_AIR_APPROACH, &m_ApproachRamp);
         MakeAnimatedSingleRamp(DEFAULT_AIR_MAGNITUDE, &m_MagnitudeRamp);
         cleanup.Remaining = 0;
@@ -157,7 +157,7 @@ namespace AlchemyImpl
     CFXRadialFieldPropertySet::CFXRadialFieldPropertySet()
         : MagnitudeRamp(nullptr), ApproachRamp(nullptr), RadiusRamp(nullptr), FalloffRamp(nullptr)
     {
-        CollideRampCleanup cleanup = {{&MagnitudeRamp, &ApproachRamp, &RadiusRamp, &FalloffRamp}, 4};
+        FieldRampCleanup cleanup = {{&MagnitudeRamp, &ApproachRamp, &RadiusRamp, &FalloffRamp}, 4};
         MakeAnimatedSingleRamp(DEFAULT_RADIAL_MAGNITUDE, &MagnitudeRamp);
         MakeAnimatedSingleRamp(DEFAULT_RADIAL_APPROACH, &ApproachRamp);
         MakeAnimatedSingleRamp(DEFAULT_RADIAL_RADIUS, &RadiusRamp);
@@ -185,7 +185,7 @@ namespace AlchemyImpl
             IRampSingle* const child = static_cast<IRampSingle*>(childReference.Child);
             const float endValue = 0.001f;
             child->AddKey(1.0f, &endValue);
-            child->SetMode(3);
+            child->SetMode(RAMP_MODE_EASE_OUT);
         }
         cleanup.Remaining = 0;
     }
@@ -203,7 +203,7 @@ namespace AlchemyImpl
     CFXTurbulenceFieldPropertySet::CFXTurbulenceFieldPropertySet()
         : m_ApproachRamp(nullptr), m_MagnitudeRamp(nullptr)
     {
-        CollideRampCleanup cleanup = {{&m_ApproachRamp, &m_MagnitudeRamp, nullptr}, 2};
+        FieldRampCleanup cleanup = {{&m_ApproachRamp, &m_MagnitudeRamp, nullptr}, 2};
         MakeAnimatedSingleRamp(DEFAULT_TURBULENCE_APPROACH, &m_ApproachRamp);
         MakeAnimatedSingleRamp(DEFAULT_TURBULENCE_MAGNITUDE, &m_MagnitudeRamp);
         cleanup.Remaining = 0;
@@ -211,7 +211,7 @@ namespace AlchemyImpl
 
     CFXTurbulenceFieldPropertySet::~CFXTurbulenceFieldPropertySet() noexcept(false)
     {
-        CollideRampCleanup cleanup = {{&m_ApproachRamp, &m_MagnitudeRamp, nullptr}, 2};
+        FieldRampCleanup cleanup = {{&m_ApproachRamp, &m_MagnitudeRamp, nullptr}, 2};
         cleanup.ReleaseRemaining();
     }
 
@@ -220,7 +220,7 @@ namespace AlchemyImpl
     CFXCollideFieldPropertySet::CFXCollideFieldPropertySet()
         : m_ReflectRamp(nullptr), m_WidthRamp(nullptr), m_HeightRamp(nullptr)
     {
-        CollideRampCleanup cleanup = {{&m_ReflectRamp, &m_WidthRamp, &m_HeightRamp}, 3};
+        FieldRampCleanup cleanup = {{&m_ReflectRamp, &m_WidthRamp, &m_HeightRamp}, 3};
         MakeAnimatedSingleRamp(DEFAULT_COLLIDE_REFLECT, &m_ReflectRamp);
         MakeAnimatedSingleRamp(DEFAULT_COLLIDE_WIDTH, &m_WidthRamp);
         MakeAnimatedSingleRamp(DEFAULT_COLLIDE_HEIGHT, &m_HeightRamp);
@@ -229,7 +229,7 @@ namespace AlchemyImpl
 
     CFXCollideFieldPropertySet::~CFXCollideFieldPropertySet() noexcept(false)
     {
-        CollideRampCleanup cleanup = {{&m_ReflectRamp, &m_WidthRamp, &m_HeightRamp}, 3};
+        FieldRampCleanup cleanup = {{&m_ReflectRamp, &m_WidthRamp, &m_HeightRamp}, 3};
         cleanup.ReleaseRemaining();
     }
 
@@ -237,7 +237,7 @@ namespace AlchemyImpl
     // Retail: 0x06212810
     CFXDustFieldPropertySet::CFXDustFieldPropertySet() : m_RadiusRamp(nullptr)
     {
-        CollideRampCleanup cleanup = {{&m_RadiusRamp, nullptr, nullptr}, 1};
+        FieldRampCleanup cleanup = {{&m_RadiusRamp, nullptr, nullptr}, 1};
         MakeAnimatedSingleRamp(60.1f, &m_RadiusRamp);
         cleanup.Remaining = 0;
     }
@@ -252,9 +252,9 @@ namespace AlchemyImpl
     CFXGravityField::CFXGravityField(const char* primaryIID, const char* factoryName)
         : CGenericFXObjectBase(primaryIID, factoryName), m_GravityPropertySet(nullptr), m_Gravity(0.0f)
     {
-        m_Cache[0] = 0.0f;
-        m_Cache[1] = 0.0f;
-        m_Cache[2] = 0.0f;
+        m_GravityStep[0] = 0.0f;
+        m_GravityStep[1] = 0.0f;
+        m_GravityStep[2] = 0.0f;
     }
 
     CFXGravityField::~CFXGravityField()
@@ -311,7 +311,7 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
-    // The down vector in the appearance's space, cached in m_Cache.
+    // The down vector in the appearance's space, cached in m_GravityStep.
     // Retail: 0x062241a0
     void DACOM_API CFXGravityField::BeginField(IDAComponent* appearance)
     {
@@ -321,16 +321,16 @@ namespace AlchemyImpl
         CI3DMathEngine* math = Shared3DMath();
         Vector result;
         math->Rotate(result, xform, source);
-        std::memcpy(m_Cache, &result, sizeof(result));
+        std::memcpy(m_GravityStep, &result, sizeof(result));
     }
 
     // Retail: 0x06224160
     void DACOM_API CFXGravityField::ApplyFieldToVel(float* posVel6, float* /*Age*/)
     {
         float* vel = posVel6 + 3;
-        vel[0] += m_Cache[0];
-        vel[1] += m_Cache[1];
-        vel[2] += m_Cache[2];
+        vel[0] += m_GravityStep[0];
+        vel[1] += m_GravityStep[1];
+        vel[2] += m_GravityStep[2];
     }
 
     // ---- CFXAirField -------------------------------------------------------
@@ -340,9 +340,9 @@ namespace AlchemyImpl
           m_Approach(0.0f), m_Magnitude(0.0f),
           m_Blend(0.0f)
     {
-        m_Cache[0] = 0.0f;
-        m_Cache[1] = 0.0f;
-        m_Cache[2] = 0.0f;
+        m_WindVelocity[0] = 0.0f;
+        m_WindVelocity[1] = 0.0f;
+        m_WindVelocity[2] = 0.0f;
     }
 
     CFXAirField::~CFXAirField()
@@ -358,14 +358,14 @@ namespace AlchemyImpl
     }
 
     // As gravity's, plus -- the only clone that copies node state -- the
-    // BeginField-time m_Cache.
+    // BeginField-time m_WindVelocity.
     // Retail: 0x062141c0
     Genresult DACOM_API CFXAirField::CloneNode(IDAComponent** out)
     {
         CFXAirField* const node = new CFXAirField(m_PrimaryIID, m_FactoryName);
         node->InitNodeFromArchetype(this);
         node->m_AirPropertySet = m_AirPropertySet;
-        std::memcpy(node->m_Cache, m_Cache, sizeof(m_Cache));
+        std::memcpy(node->m_WindVelocity, m_WindVelocity, sizeof(m_WindVelocity));
         *out = node;
         return GR_OK;
     }
@@ -406,7 +406,7 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
-    // As gravity's, with (0, m_Magnitude, 0) cached in m_Cache.
+    // As gravity's, with (0, m_Magnitude, 0) cached in m_WindVelocity.
     // Retail: 0x06214bf0
     void DACOM_API CFXAirField::BeginField(IDAComponent* appearance)
     {
@@ -416,14 +416,14 @@ namespace AlchemyImpl
         CI3DMathEngine* math = Shared3DMath();
         Vector result;
         math->Rotate(result, xform, source);
-        std::memcpy(m_Cache, &result, sizeof(result));
+        std::memcpy(m_WindVelocity, &result, sizeof(result));
     }
 
     // Retail: 0x06214b80
     void DACOM_API CFXAirField::ApplyFieldToVel(float* posVel6, float* /*Age*/)
     {
         float* vel = posVel6 + 3;
-        LerpVel3(vel, m_Cache, m_Blend);
+        LerpVel3(vel, m_WindVelocity, m_Blend);
     }
 
     // ---- CFXRadialField ------------------------------------------------------
@@ -433,9 +433,9 @@ namespace AlchemyImpl
           m_Magnitude(0.0f), m_Approach(0.0f),
           m_Blend(0.0f), m_DistScale(0.0f)
     {
-        m_Cache[0] = 0.0f;
-        m_Cache[1] = 0.0f;
-        m_Cache[2] = 0.0f;
+        m_FieldOrigin[0] = 0.0f;
+        m_FieldOrigin[1] = 0.0f;
+        m_FieldOrigin[2] = 0.0f;
     }
 
     CFXRadialField::~CFXRadialField()
@@ -450,7 +450,7 @@ namespace AlchemyImpl
         m_RadialPropertySet = set;
     }
 
-    // As gravity's.
+    // Cache the shared property set after the base node takes its reference.
     // Retail: 0x06236360
     Genresult DACOM_API CFXRadialField::CloneNode(IDAComponent** out)
     {
@@ -515,7 +515,7 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
-    // The field origin in the appearance's space, cached in m_Cache.
+    // The field origin in the appearance's space, cached in m_FieldOrigin.
     // Retail: 0x06236ea0
     void DACOM_API CFXRadialField::BeginField(IDAComponent* appearance)
     {
@@ -527,18 +527,19 @@ namespace AlchemyImpl
         Vector transformedOrigin;
         math->TransformXform(transformedOrigin,
             xform, origin);
-        std::memcpy(m_Cache, &transformedOrigin, sizeof(transformedOrigin));
+        std::memcpy(m_FieldOrigin, &transformedOrigin, sizeof(transformedOrigin));
     }
 
+    // Blend toward a radial velocity. The attenuation ramp takes the distance in units of radius.
     // Retail: 0x06236d90
     void DACOM_API CFXRadialField::ApplyFieldToVel(float* posVel6, float* /*Age*/)
     {
         float* vel = posVel6 + 3;
         // dx, dy are stored as float; dz is stored too, but the unrounded difference stays
         // in double and multiplies the stored float.
-        const float dx = m_Cache[0] - posVel6[0];
-        const float dy = m_Cache[1] - posVel6[1];
-        const double dzExt = (double)m_Cache[2] - posVel6[2];
+        const float dx = m_FieldOrigin[0] - posVel6[0];
+        const float dy = m_FieldOrigin[1] - posVel6[1];
+        const double dzExt = (double)m_FieldOrigin[2] - posVel6[2];
         const float dz = (float)dzExt;
         // Summed in the order z, x, y, all in the FPU.
         const double distExt =
@@ -580,7 +581,7 @@ namespace AlchemyImpl
         AdoptPropertySet(set);
     }
 
-    // As gravity's.
+    // Cache the shared property set after the base node takes its reference.
     // Retail: 0x0623d640
     Genresult DACOM_API CFXTurbulenceField::CloneNode(IDAComponent** out)
     {
@@ -694,7 +695,7 @@ namespace AlchemyImpl
         AdoptPropertySet(set);
     }
 
-    // As gravity's.
+    // Cache the shared property set after the base node takes its reference.
     // Retail: 0x06219e10
     Genresult DACOM_API CFXCollideField::CloneNode(IDAComponent** out)
     {
@@ -786,6 +787,8 @@ namespace AlchemyImpl
         m_ScaledNormal[2] = m_Normal[2] * COLLIDE_NORMAL_SCALE;
     }
 
+    // Sweep from a point five units along the normal to the particle's predicted position.
+    // On impact move to the plane before testing whether to reflect the velocity.
     // Retail: 0x0621a0e0
     void DACOM_API CFXCollideField::ApplyFieldToVel(float* posVel6, float* /*Age*/)
     {
@@ -795,40 +798,42 @@ namespace AlchemyImpl
         float* vel = posVel6 + 3;
         const float* n = m_Normal;
 
-        const float t0[3] = { pos[0] + m_ScaledNormal[0], pos[1] + m_ScaledNormal[1],
-                              pos[2] + m_ScaledNormal[2] };
-        const float t1[3] = { t0[0] - m_Corner[0], t0[1] - m_Corner[1], t0[2] - m_Corner[2] };
-        // An ordered D0 < 0 exits; equal and unordered go on.
-        const double d0Ext = ((double)t1[2] * n[2] + (double)t1[1] * n[1]) +
-                             (double)t1[0] * n[0];
-        if (d0Ext < 0.0)
+        const float start[3] = { pos[0] + m_ScaledNormal[0], pos[1] + m_ScaledNormal[1],
+                                 pos[2] + m_ScaledNormal[2] };
+        const float startOffset[3] = { start[0] - m_Corner[0], start[1] - m_Corner[1],
+                                       start[2] - m_Corner[2] };
+        // An ordered startDistance < 0 exits; equal and unordered go on.
+        const double startDistance = ((double)startOffset[2] * n[2] + (double)startOffset[1] * n[1]) +
+                                     (double)startOffset[0] * n[0];
+        if (startDistance < 0.0)
             return;
-        const float d0 = (float)d0Ext;
+        const float roundedStart = (float)startDistance;
 
-        const float s = m_UpdateDt;
-        const float v1[3] = { s * vel[0], s * vel[1], s * vel[2] };
-        const double vnExt = ((double)v1[2] * n[2] + (double)v1[1] * n[1]) +
-                             (double)v1[0] * n[0];
-        if (vnExt < 0.0)
+        const float dt = m_UpdateDt;
+        const float step[3] = { dt * vel[0], dt * vel[1], dt * vel[2] };
+        const double normalStep = ((double)step[2] * n[2] + (double)step[1] * n[1]) +
+                                  (double)step[0] * n[0];
+        if (normalStep < 0.0)
             return;
 
-        const float v2[3] = { v1[0] - m_ScaledNormal[0], v1[1] - m_ScaledNormal[1],
-                              v1[2] - m_ScaledNormal[2] };
-        const float v3[3] = { v2[0] + t0[0], v2[1] + t0[1], v2[2] + t0[2] };
-        const float v4[3] = { v3[0] - m_Corner[0], v3[1] - m_Corner[1], v3[2] - m_Corner[2] };
+        const float sweep[3] = { step[0] - m_ScaledNormal[0], step[1] - m_ScaledNormal[1],
+                                 step[2] - m_ScaledNormal[2] };
+        const float end[3] = { sweep[0] + start[0], sweep[1] + start[1], sweep[2] + start[2] };
+        const float endOffset[3] = { end[0] - m_Corner[0], end[1] - m_Corner[1],
+                                     end[2] - m_Corner[2] };
         // <= 0 or unordered goes on.
-        const double d1 = ((double)v4[2] * n[2] + (double)v4[1] * n[1]) +
-                          (double)v4[0] * n[0];
-        if (d1 > 0.0)
+        const double endDistance = ((double)endOffset[2] * n[2] + (double)endOffset[1] * n[1]) +
+                                   (double)endOffset[0] * n[0];
+        if (endDistance > 0.0)
             return;
 
-        // Uses the float-stored D0.
-        const float t = (float)((double)d0 /
-                                           ((double)d0 - d1));
-        const float v5[3] = { v2[0] * t, v2[1] * t, v2[2] * t };
-        pos[0] = v5[0] + t0[0];
-        pos[1] = v5[1] + t0[1];
-        pos[2] = v5[2] + t0[2];
+        // Uses the float-stored startDistance.
+        const float t = (float)((double)roundedStart /
+                               ((double)roundedStart - endDistance));
+        const float toImpact[3] = { sweep[0] * t, sweep[1] * t, sweep[2] * t };
+        pos[0] = toImpact[0] + start[0];
+        pos[1] = toImpact[1] + start[1];
+        pos[2] = toImpact[2] + start[2];
 
         // Speed <= 0.001 or unordered returns with the position already written.
         const float speed = (float)(
@@ -855,14 +860,14 @@ namespace AlchemyImpl
         vel[1] = (float)(velScale * reflected[1]);
         vel[2] = (float)(velScale * reflected[2]);
 
-        // The rest of the step, along the reflected velocity.
-        const double residual = (1.0 - (double)t) * s;
-        const float w[3] = { (float)(residual * vel[0]),
-                             (float)(residual * vel[1]),
-                             (float)(residual * vel[2]) };
-        pos[0] = pos[0] - w[0];
-        pos[1] = pos[1] - w[1];
-        pos[2] = pos[2] - w[2];
+        // Back up along the reflected velocity for the remaining fraction of the step.
+        const double residual = (1.0 - (double)t) * dt;
+        const float remainingStep[3] = { (float)(residual * vel[0]),
+                                         (float)(residual * vel[1]),
+                                         (float)(residual * vel[2]) };
+        pos[0] = pos[0] - remainingStep[0];
+        pos[1] = pos[1] - remainingStep[1];
+        pos[2] = pos[2] - remainingStep[2];
     }
 
     // ---- CFLBeamField --------------------------------------------------------
@@ -889,7 +894,7 @@ namespace AlchemyImpl
         AdoptPropertySet(set);
     }
 
-    // As gravity's.
+    // Cache the shared property set after the base node takes its reference.
     // Retail: 0x06212b00
     Genresult DACOM_API CFLDustField::CloneNode(IDAComponent** out)
     {

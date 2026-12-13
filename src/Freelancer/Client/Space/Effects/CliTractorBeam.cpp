@@ -82,6 +82,7 @@ unsigned char CCliTractorBeam::UpdateVisibility(float dt, CSpaceCamera* cam)
     return self->InCameraView(cam);
 }
 
+// Draw one beam per tracked arm and add five curved sparks when its tip passes the loot shell.
 // Retail: 0x00512da0
 unsigned char CCliTractorBeam::BuildGeometry(CSpaceCamera* cam)
 {

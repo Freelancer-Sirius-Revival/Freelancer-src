@@ -11,7 +11,7 @@
 // IVP_Mindist_Settings: the one global mindist/friction tolerance object.
 // Constructed at DLL load; the constructor calls SetCollisionTolerance(0.01f)
 // and SetEventNudgeEpsScale(1.0f), then sets max_spawned_mindist_count to
-// 1000. Neither setter has another caller.
+// 1000. PhysicalSystem.cpp reapplies the configured collision tolerance.
 //
 // The original names none of the fields. Names follow the IVP SDK's
 // set_collision_tolerance, whose formulas SetCollisionTolerance matches term
@@ -32,13 +32,13 @@ public:
     // desired distance), every new contact point's starting gap, and the
     // single-friction normal-impulse target.
     float friction_dist;       // = D + max_coll_dist
-    // The gap a fresh contact point is parked at (ivp_contact_point.cpp).
+    // Fallback gap for parallel edges in IVP_Contact_Point::CalcFrictionEdgeEdge.
     float keeper_dist;         // = D * 0.3f + friction_dist
     // sqrt(2 * 9.81 * (keeper_dist - min_coll_dists)), the speed of a
     // fall from keeper_dist.
     float speed_after_keeper_dist;
-    // Slack above friction_dist; a kept friction contact whose gap
-    // exceeds friction_dist + this moves to the head of its list.
+    // Slack above friction_dist. Beyond it, RecheckFrDistsBeforeSolve moves a retained
+    // contact to the head if the two friction cores share a fast-piling bit.
     float distance_keepers_safety; // = D * 0.01f
     // The gap at or above which a friction contact leaves the friction
     // system.

@@ -62,6 +62,7 @@ CEngineLight* EngineLightGameListNext(CEngineLight* light)
     return static_cast<CGameLight*>(light)->GetListNext();
 }
 
+// The enabled list holds one reference regardless of repeated Enable calls.
 // Retail: 0x00537690
 bool CGameLight::Enable()
 {
@@ -82,6 +83,7 @@ bool CGameLight::Enable()
     return true;
 }
 
+// Removing the light from the enabled list can release its last reference.
 // Retail: 0x005376f0
 void CGameLight::Disable()
 {
@@ -257,7 +259,7 @@ void LightAnimationLoad(char const* path)
                 }
                 else
                 {
-                    anim->NameLen = CopyBoundedString(anim->Name, 0x20, value);
+                    anim->NameLen = CopyBoundedString(anim->Name, sizeof(anim->Name), value);
                 }
             }
             else if (reader.IsValue("frame"))
@@ -303,6 +305,7 @@ Light::CAnimationArch* GameLightFindAnimByName(char const* name)
     return nullptr;
 }
 
+// Recycle the previous key buffer and scale a private copy for this light.
 // Retail: 0x005388e0
 void GameLightAnimSlot::BindAnimKeys(Light::CAnimationArch* anim, float newRangeScale,
                                       float intensityScale, float timeScale, float startTime)
@@ -367,6 +370,7 @@ bool CGameLight::AttachAnim(Light::CAnimationArch* anim, float intensityScale, f
     return bound;
 }
 
+// Interpolate colour and radius until the last key. A one-shot then detaches the light.
 // Retail: 0x005386d0
 void GameLightAnimSlot::TickAnim(float dt, CGameLight* light)
 {
@@ -435,6 +439,7 @@ void GameLightAnimSlot::TickAnim(float dt, CGameLight* light)
 
 CI3DMathEngine* g_GameLightMath = nullptr;
 
+// Move the light before ticking its animation, which may delete it.
 // Retail: 0x00537860
 void CGameLight::Tick(float dt)
 {
@@ -482,6 +487,7 @@ void GameLightTickAll(float dt)
     }
 }
 
+// Detach animations and disable all lights before re-enabling those still referenced.
 // Retail: 0x005383c0
 void CGameLight::LeaveSystem()
 {
@@ -634,6 +640,7 @@ int CGameLight::Release()
     return next;
 }
 
+// Hand the key buffer back before dropping the list and animation references.
 // Retail: 0x005379b0
 void CGameLight::AnimDetach()
 {
@@ -763,19 +770,19 @@ namespace
         return node;
     }
 
-    // Insert a light record into the XZ quadtree.
+    // A light can reach several quadrants. SceneObjDraw removes duplicates by light pointer.
     // Retail: 0x00537d20
-    void LightGridInsert(FLightGridNode* node, int const* record5)
+    void LightGridInsert(FLightGridNode* node, FLightGridPayload const* record)
     {
-        if (node == nullptr || record5 == nullptr)
+        if (node == nullptr || record == nullptr)
             return;
 
-        int radius = record5[4];
+        int radius = record->Range;
         FLightGridNode* cur = node;
         while (radius <= cur->HalfSize)
         {
-            int relX = record5[2] - cur->CellX;
-            int relZ = record5[3] - cur->CellZ;
+            int relX = record->Ix - cur->CellX;
+            int relZ = record->Iz - cur->CellZ;
 
             if (relX < radius)
             {
@@ -793,7 +800,7 @@ namespace
                         child->CellZ = cur->CellZ - half;
                         cur->Child[1] = child;
                     }
-                    LightGridInsert(child, record5);
+                    LightGridInsert(child, record);
                 }
             AfterChild1:
                 if (-relZ < radius)
@@ -810,7 +817,7 @@ namespace
                         child->CellZ = cur->CellZ + half;
                         cur->Child[3] = child;
                     }
-                    LightGridInsert(child, record5);
+                    LightGridInsert(child, record);
                 }
             }
         AfterChild3:
@@ -830,7 +837,7 @@ namespace
                     child->CellZ = cur->CellZ - half;
                     cur->Child[0] = child;
                 }
-                LightGridInsert(child, record5);
+                LightGridInsert(child, record);
             }
         AfterChild0:
             if (radius <= -relZ)
@@ -848,7 +855,7 @@ namespace
                     child->CellZ = cur->CellZ + half;
                     cur->Child[2] = child;
                 }
-                radius = record5[4];
+                radius = record->Range;
                 cur = child;
             }
         }
@@ -857,11 +864,10 @@ namespace
         if (payload == nullptr)
             return;
         payload->Next = cur->Payload;
-        payload->Light = reinterpret_cast<CEngineLight*>((uintptr_t)(
-            (unsigned)record5[1]));
-        payload->Ix = record5[2];
-        payload->Iz = record5[3];
-        payload->Range = record5[4];
+        payload->Light = record->Light;
+        payload->Ix = record->Ix;
+        payload->Iz = record->Iz;
+        payload->Range = record->Range;
         cur->Payload = payload;
     }
 
@@ -877,13 +883,13 @@ namespace
         {
             if ((light->GetFlags() & LIGHT_FLAG_ENABLED) == 0)
                 continue;
-            int record[5];
-            record[0] = 0;
-            record[1] = (int)reinterpret_cast<uintptr_t>(light);
-            record[2] = (int)light->GetPosition().x;
-            record[3] = (int)light->GetPosition().z;
-            record[4] = (int)light->GetD3d().Range;
-            LightGridInsert(&g_LightGridRoot, record);
+            FLightGridPayload record;
+            record.Next = nullptr;
+            record.Light = light;
+            record.Ix = (int)light->GetPosition().x;
+            record.Iz = (int)light->GetPosition().z;
+            record.Range = (int)light->GetD3d().Range;
+            LightGridInsert(&g_LightGridRoot, &record);
         }
     }
 } // namespace

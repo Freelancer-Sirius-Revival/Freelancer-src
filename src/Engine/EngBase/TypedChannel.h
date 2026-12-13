@@ -42,8 +42,7 @@ struct CTypedChannel
     // Signed playback rate: Time advances by Dt * Rate, < 0 plays backwards, ping-pong negates it.
     float Rate;                                      // +0x28 (header[2])
     float Scale;                                     // +0x2C (header[4])
-    // Multiplies every sampled translation (with Scale for the position kinds). What the callers
-    // mean by header[5] is not known.
+    // Additional scale for vector samples and object translations.
     float TranslationScale;                          // +0x30 (header[5])
     unsigned long PlayFlags;                         // +0x34
     // PLAY_STATE_PLAYING is set from TryBindIfTimeValid's result by IChannel::Play, tested by
@@ -78,7 +77,7 @@ struct CTypedChannel
     // Defined in TypedChannel.cpp.
     unsigned long DACOM_API TryBindIfTimeValid(const PlayHeader* header);
 
-    // Defined in TypedChannel.cpp.
+    // Append event keys in playback order and advance Time across loop boundaries.
     unsigned long Collect(float t0, float t1, unsigned long mode, float* buf, unsigned long cap,
                           unsigned long* count);
 
