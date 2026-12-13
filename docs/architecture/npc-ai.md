@@ -1,123 +1,183 @@
 ---
-title: NPC flight orders and pilot personalities
-summary: Change an escort's route, turn at a waypoint, formation position or reactions to nearby ships.
+title: NPC flight orders, state graphs and pilot personalities
+summary: See why two Liberty Defenders react differently to a hostile player and how to keep a scripted flight on course.
 audience:
   - modders
   - contributors
 symbols:
   - CActGiveObjList::Execute
-  - CObjListGotoVec::Parse
-  - CGotoBehavior
-  - CMoveIdea::Update
-  - IBehaviorManager::ScoreCandidateBehaviors
+  - CObjListSetPriority::Execute
   - pub::StateGraph::LoadFromFile
+  - IBehaviorManager::UpdateBehaviorTick
+  - IBehaviorManager::ScoreCandidateBehaviors
+  - IBehaviorManager::ReevaluateBehavior
+  - CBuzzBehavior::RecomputeApproach
+  - GetPilotPersonality
 ---
 
-At Freeport 7, three escorts fly to the same point in space. One `[ObjList]` in the first story mission sets that destination for all three. Follow the orders from `Act_GiveObjList` to the ship's steering, then use a two-waypoint test flight to see why a ship can overshoot a turn. For changes to how an escort responds to other ships, start with its pilot and formation role.
+Two Liberty Defenders encounter a hostile player. One breaks off its route and the other holds course. Two in-game tests show how the **state graph** controls which manoeuvres a ship can try and how **order priority** lets the AI interrupt a route. To change how the ship flies a pass, follow the **pilot personality** settings for distance, turns and timing.
 
-## Freeport 7 escort orders
+## Hostile contact with two different state graphs
 
-In `DATA/MISSIONS/M01A/m01a.ini`, the [mission trigger](#/guide/mission-scripting) named `fp7_convoy1_spawn_escorts` gives each ship the same list.
+Both Defenders use the Liberty Navy fighter `li_n_li_elite_d1-3` from `DATA/MISSIONS/npcships.ini`. The test mission copies its `[NPCShipArch]` twice, keeping the hull, loadout and `pilot = pilot_military_med`. One copy keeps `state_graph = FIGHTER`. The other gets `state_graph = TRANSPORT`. Neither ship has flight orders.
 
-```ini
-Act_GiveObjList = fp7base_escort1, ol_fp7_goto_convoy1
-Act_GiveObjList = fp7base_escort2, ol_fp7_goto_convoy1
-Act_GiveObjList = fp7base_escort3, ol_fp7_goto_convoy1
-
-[ObjList]
-nickname = ol_fp7_goto_convoy1
-Avoidance = false
-GotoVec = goto_cruise, 3520, 1200, -21923, 1, true, -1
-```
-
-To move one escort, copy the list under a new nickname and change only that ship's assignment. [[CActGiveObjList::Execute]] looks up the live ship and list. If either is missing, it skips the order. [[CContentShipBase::SetDirectives]] cancels the previous list, so put consecutive waypoints in one list.
-
-`Avoidance = false` disables obstacle avoidance and advances immediately to `GotoVec`. Only the word `true` restores avoidance. The parser treats `1` as false. [[CObjListGotoVec::Parse]] reads these fields in order.
-
-| Value | Meaning | Editing effect |
-| --- | --- | --- |
-| `goto_cruise` | Cruise policy | Forces cruise. Use `goto_no_cruise` for engine flight or `goto` for automatic selection. |
-| `3520, 1200, -21923` | System coordinates | Set the destination in X, Y, Z order. The parser reads integers. |
-| `1` | Arrival range in metres | Increase this to let the ship advance to the next order farther from the point. |
-| `true` | Fly through | Keep moving through the point. With `false`, the ship cuts throttle on approach. |
-| `-1` | Speed limit | Allows full throttle. A positive integer sets a speed target that the AI converts to engine throttle. |
-
-For automatic cruise, [[CGotoBehavior::ChooseCruise]] checks whether the initial clearance exceeds 1,750 metres and whether the path is clear. The decomp exposes that distance as `[Goto] cruise_min_distance` in `decomp_extended.ini`. The two explicit cruise options override the automatic choice.
-
-## Waypoint arrival and turning distance
-
-This test mission near Manhattan gives King two destinations 150 metres apart. The first leg runs along X and the second along negative Z. Both use a speed limit of 50. Only the first order allows fly-through.
-
-```ini
-[ObjList]
-nickname = turn
-Avoidance = false
-GotoVec = goto_no_cruise, -32700, 150, -26700, 20, true, 50
-GotoVec = goto_no_cruise, -32700, 150, -26850, 20, false, 50
-```
-
-:::media media/npc-ai/turn.png
-caption: King has received the second order. His recorded path in cyan extends past the first point as he turns towards the orange marker. The ship label shows the active behaviour reported by the server.
-alt: King's path runs from the left past GotoVec 1, then bends back towards GotoVec 2. The active behaviour is Goto.
-symbols: [CGotoBehavior, CMoveIdea::Update]
-recipe: tools/harnesses/fl_probe/scenarios/scene_npc_ai.ini
+:::media media/npc-ai/state_graphs.mp4
+caption: A single trigger makes both pilots hostile to the stationary player. Cyan switches from Idle to Buzz and flies past. Orange stays in Idle even as it fires. The labels show the server's current flight behaviour.
+alt: Two Defenders start on the right. The lower ship crosses the view, leaving a cyan track. The upper ship remains in place.
+symbols: [IBehaviorManager::UpdateBehaviorTick, CBuzzBehavior::EvaluateReadiness]
+recipe: tools/harnesses/fl_probe/scenarios/scene_pilot_graphs.ini
 :::
 
-[[CGotoBehavior::SteerTowardPoint]] gives the same target to the heading and movement controllers. The ship can enter the 20-metre arrival range while its velocity still points along X. For an earlier turn, increase the first range. For a tighter turn, lower the approach speed. Keep the range positive because the distance test is strictly less than the range.
+`Buzz` is the AI's name for a close pass at a target. `Idle` means the ship holds position. [[IBehaviorManager::UpdateBehaviorTick]] updates targeting and runs the NPC turret scan separately from the choice of manoeuvre. That explains why the stationary ship can still fire.
 
-:::excerpt CMoveIdea::Update
-from: float const range = m_ArrivalRange
-to: return IDEA_RESULT_DONE
-caption: Arrival test for a point destination
-:::
+## Reading state_graph.db
 
-## Pilot selection and inherited settings
+Open `DATA/AI/state_graph.db` as text. The stock file has **10 tables**. `NOTHING` and `PLAYER` have a leader table each. `FIGHTER`, `TRANSPORT`, `GUNBOAT` and `CRUISER` each have both `LEADER` and `ESCORT`. A solo ship uses `LEADER`, so both ships in the clip use that role.
 
-Follow `fp7base_escort1` through the files under `DATA/MISSIONS`. The mission's `npc_ship_file` selects its own `M01A/npcships.ini`. For ambient ships, start in the shared `npcships.ini`.
+Each table has 21 rows of 21 weights. Find the **current behaviour down the rows** and the **candidate across the columns**. Count from one in the file. The IDs in [[src/include/Common/IBehaviorManager.h]] start at zero.
 
-| File | Entry | Reference |
-| --- | --- | --- |
-| `M01A/m01a.ini` | `[MsnShip] fp7base_escort1` | `NPC = FP7_patrol` |
-| `M01A/m01a.ini` | `[NPC] FP7_patrol` | `npc_ship_arch = MSN01a_Liberty_Cruiser_Escort` |
-| `M01A/npcships.ini` | `[NPCShipArch] MSN01a_Liberty_Cruiser_Escort` | Hull `li_elite`, pilot `MSN01a_Liberty_Cruiser_Escort`, state graph `FIGHTER` |
-| `pilots_story.ini` | `[Pilot] MSN01a_Liberty_Cruiser_Escort` | Inherits `pilot_military_med` and sets `job_id = basic_job_formation_no_flee` |
-| `pilots_population.ini` | `[Pilot] pilot_military_med` | Selects `evade_dodge_fighter_horiz_med` for evasive manoeuvres |
+| Position | Behaviour | Position | Behaviour | Position | Behaviour |
+| --- | --- | --- | --- | --- | --- |
+| 1 | NULL | 8 | Dock | 15 | Guide |
+| 2 | Buzz | 9 | Launch | 16 | Face |
+| 3 | Goto | 10 | InstantTradeLane | 17 | Loot |
+| 4 | Trail | 11 | Formation | 18 | Follow |
+| 5 | Flee | 12 | Large Ship (move) | 19 | DrasticEvade |
+| 6 | Evade | 13 | Cruise | 20 | FreeFlight |
+| 7 | Idle | 14 | Strafe | 21 | Delay |
 
-To give this pilot vertical dodges, select the stock `[EvadeDodgeBlock]` named `evade_dodge_fighter_vert_med`. Its `evade_dodge_direction_weight` entries give up and down equal weight. It also changes dodge distance from 200 to 150 and duration from three seconds to four. To change only the direction, copy the horizontal block under a unique nickname and replace its left and right entries with up and down. [[CEvadeBehavior]] reads these settings when it starts evading.
+For the first flight, start at row **7**. Read column **2** to see whether `Buzz` can start from `Idle`. These are selected columns from the stock tables.
 
-Edit the existing story pilot and put the new reference **after** `inherit`. [[src/Game/Content/NPCs/PilotPersonalities.cpp]] reads the population file first and copies the parent's references when it reaches `inherit`. Putting the override earlier lets the parent overwrite it.
+| Table and row | Buzz (2) | Goto (3) | Trail (4) | Evade (6) | Face (16) |
+| --- | --- | --- | --- | --- | --- |
+| TRANSPORT LEADER · Idle | 0.00 | 0.05 | 0.00 | 0.00 | 0.00 |
+| FIGHTER LEADER · Idle | **0.05** | 0.05 | **0.50** | 0.05 | 0.05 |
+| FIGHTER LEADER · Buzz | 0.05 | 0.00 | 0.40 | 1.00 | 0.30 |
+| FIGHTER LEADER · Goto | 0.20 | 0.05 | 0.50 | 0.50 | 0.05 |
+| FIGHTER ESCORT · Goto | 0.00 | 0.00 | 0.00 | 0.00 | 0.00 |
 
-```ini
-[Pilot]
-nickname = MSN01a_Liberty_Cruiser_Escort
-inherit = pilot_military_med
-job_id = basic_job_formation_no_flee
-evade_dodge_id = evade_dodge_fighter_vert_med
-```
+`TRANSPORT` has no transition from `Idle` to `Buzz`. For `FIGHTER`, `Trail` has ten times the weight of `Buzz`. Why did the ship choose `Buzz`? [[CTrailBehavior::OnEvaluateReadiness]] needs the target to move at least 20 m/s for an uncommanded pursuit. The player is stationary. [[CBuzzBehavior::EvaluateReadiness]] accepts a fighter or freighter target even at rest. Once `Buzz` starts, use row **2** for the next decision.
 
-## Formation slots and behaviour weights
+## Readiness checks and weighted choices
 
-Giving several ships the same destination sends each to that point. To keep them spaced around a leader, use `MakeNewFormation` with a `[Formation]` from `DATA/MISSIONS/formations.ini`. Each `pos` adds a slot in file order. A `pl_pos` reserves a slot for the player.
-
-[[ResetFormationState]] selects the leader or escort table for each ship. A ship flying alone uses the leader table even if its nickname contains `escort`.
+[[IBehaviorManager::ScoreCandidateBehaviors]] tests candidates in column order. Each behaviour reports whether it can run in the current situation. A weight of `0.05` can win every draw if nothing else is ready.
 
 ```mermaid
 flowchart TD
-  Order["Content · GotoVec"] --> Server["Server · SubmitDirective"]
-  Server --> Manager["Common · Behaviour manager"]
-  Role["Formation role"] --> Graph["FIGHTER · LEADER or ESCORT"]
-  Graph -->|Re-evaluation| Manager
-  Manager --> Goto["Goto behaviour"]
-  Goto --> Steering["Heading and movement"]
-  %% anchor Order -> CObjListGotoVec::Execute
-  %% anchor Server -> pub::AI::SubmitDirective
-  %% anchor Manager -> IBehaviorManager
-  %% anchor Role -> ResetFormationState
-  %% anchor Graph -> pub::StateGraph::LoadFromFile
-  %% anchor Goto -> CGotoBehavior
-  %% anchor Steering -> CGotoBehavior::SteerTowardPoint
+  Row["Current row and formation role"] --> Check["Check each candidate"]
+  Order["Active order gives its own candidate 0.001"] --> Check
+  Check -->|Zero weight| Skip["Skip candidate"]
+  Check -->|Nonzero weight| Ready["Ask whether it can run"]
+  Ready -->|Unavailable| Skip
+  Ready -->|Weighted| Keep["Keep weight"]
+  Ready -->|Select| Force["Set score to 1"]
+  Skip --> Pick["Choose after all 21 columns"]
+  Keep --> Pick
+  Force --> Pick
+  Pick -->|Any score of 1| Last["Last such column wins"]
+  Pick -->|Other positive scores| Draw["Weighted draw"]
+  Pick -->|No positive scores| Default["Return to default behaviour"]
+  %% anchor Row -> ResetFormationState
+  %% anchor Order -> IBehaviorManager::ScoreCandidateBehaviors
+  %% anchor Check -> IBehaviorManager::ScoreCandidateBehaviors
+  %% anchor Ready -> CBuzzBehavior::EvaluateReadiness
+  %% anchor Pick -> IBehaviorManager::ReevaluateBehavior
+  %% anchor Draw -> IBehaviorManager::DrawWeightedBehavior
 ```
 
-`DATA/AI/state_graph.db` is whitespace-separated text. [[pub::StateGraph::LoadFromFile]] reads 21 rows per table, each with 21 weights. Rows identify the current behaviour and columns identify candidates, in the order listed in [[src/include/Common/IBehaviorManager.h]]. For example, `Goto` is row 3 and `Evade` is column 6, counting from one. That cell is `0.50` for a `FIGHTER` leader and `0.00` for an escort.
+A final score of **exactly 1** has special meaning. For example, `Buzz` to `Evade` has weight `1.00`. If [[CEvadeBehavior::OnEvaluateReadiness]] accepts it, that score bypasses the random draw. A zero in the table normally skips the check entirely. An active order can still enter the competition because its own column gets `0.001` **before** the zero check.
 
-A weight of `0.50` gives no fixed probability of evading. During re-evaluation, [[IBehaviorManager::ScoreCandidateBehaviors]] substitutes `0.001` for the behaviour named by an active directive, skips zero weights and checks each remaining behaviour's readiness. Editing the graph affects every ship using that table. For a single scripted turn, edit the waypoint instead.
+## Order priority on parallel routes
+
+Now both ships use the stock `FIGHTER` graph. They start on parallel routes with a speed limit of 40 m/s. Two seconds later a [mission trigger](#/guide/mission-scripting) makes both pilots hostile to the player. Watch the behaviour labels before the tracks diverge.
+
+:::media media/npc-ai/priority.mp4
+caption: Green rings mark the destinations. The cyan patrol switches from Goto to Buzz before reaching its ring. The orange courier keeps Goto through the same contact.
+alt: Two flight paths run right to left. The lower ship with NORMAL priority accelerates and bends away from its waypoint. The upper ship with ALWAYS_EXECUTE priority stays on course.
+symbols: [CObjListSetPriority::Execute, IBehaviorManager::SetCurrentDirective]
+recipe: tools/harnesses/fl_probe/scenarios/scene_pilot_priority.ini
+:::
+
+```ini
+[Trigger]
+nickname = depart
+Cnd_Timer = 1
+Act_GiveObjList = courier, deliver
+Act_GiveObjList = patrol, investigate
+Act_ActTrig = contact
+
+[ObjList]
+nickname = deliver
+SetPriority = ALWAYS_EXECUTE
+GotoVec = goto_no_cruise, -33170, 150, -26890, 15, false, 40
+
+[ObjList]
+nickname = investigate
+SetPriority = NORMAL
+GotoVec = goto_no_cruise, -33170, 150, -26740, 15, false, 40
+
+[Trigger]
+nickname = contact
+Cnd_Timer = 2
+Act_SetVibe = courier, Player, REP_HOSTILE_MAXIMUM
+Act_SetVibe = patrol, Player, REP_HOSTILE_MAXIMUM
+```
+
+Place `SetPriority` **before** the flight order. [[CObjListSetPriority::Execute]] changes the ship's priority and immediately advances to the next item. The probe recorded these two priority values on the submitted orders.
+
+| List | Priority | Effect while flying |
+| --- | --- | --- |
+| `deliver` | `ALWAYS_EXECUTE` (0) | Forces the ordered behaviour and suppresses the regular timer check while it runs. |
+| `investigate` | `NORMAL` (1) | Allows the regular check. The `Goto` row offers `Buzz` at 0.20. The active order puts `Goto` back in the draw at 0.001. |
+
+[[IBehaviorManager::AdvanceBehaviorTimers]] schedules a check every three seconds. `Idle` asks every tick. A busy manoeuvre suppresses the check, while a finished or aborted one requests it. That is why the patrol can keep flying briefly after the attitude change. If only `Buzz` and `Goto` are ready, [[IBehaviorManager::DrawWeightedBehavior]] gives `Buzz` about a 99.5% chance of winning that draw, from `0.20 / (0.20 + 0.001)`.
+
+[[CActGiveObjList::Execute]] starts a fresh list at priority 0. [[CContentShipBase::SetDirectives]] cancels the previous list, so put consecutive waypoints together. [[CContentShipBase::OnDirectiveComplete]] advances the queue even on failure. If a mission depends on actual arrival, check the ship's distance in a trigger.
+
+## Pilot settings for a Buzz manoeuvre
+
+Follow `pilot_military_med` into `DATA/MISSIONS/pilots_population.ini`. It inherits `pilot_military_easy` and replaces the gun and evade-dodge references. Its `buzz_head_toward_id`, `buzz_pass_by_id` and `job_id` still come from the parent. Changing the evade-dodge settings leaves the approach in a `Buzz` run untouched.
+
+[[CBuzzBehavior::RecomputeApproach]] draws the approach and pass styles when the ship enters `Buzz`. [[CBuzzBehavior::Update]] can take a shortcut when the ship is close behind an aligned target. Otherwise [[CBuzzBehavior::FlyStages]] works through these stages. The video label covers the entire manoeuvre.
+
+| Stage | Stock settings for this pilot | Effect |
+| --- | --- | --- |
+| [[CBuzzBehavior::HeadAway]] | `buzz_min_distance_to_head_toward = 500`, variance `0.25`, `buzz_max_time_to_head_away = 5` | The return threshold varies from about 375 to 625 m. If the ship cannot open enough distance within five seconds, this run ends. |
+| [[CBuzzBehavior::HeadToward]] | `buzz_head_toward_fighter_horiz` gives `waggle` weight 1 and equal left and right weights. | The ship can weave as it closes. It starts the pass inside the configured 200 m intercept range. |
+| [[CBuzzBehavior::PassBy]] | `buzz_pass_by_fighter_style_a` gives `break_away` and `straight_by` weight 1 each, with `buzz_pass_by_time = 2`. | Both styles have equal odds. The pass runs for two seconds before the manager gets another choice. |
+
+To make a particular patrol always fly straight through the pass stage, add a new block and pilot to `pilots_story.ini`. This example keeps the stock pass distance, duration and roll. The two unused styles have zero weight.
+
+```ini
+[BuzzPassByBlock]
+nickname = patrol_straight_pass
+buzz_distance_to_pass_by = 200
+buzz_pass_by_time = 2
+buzz_pass_by_roll_throttle = 0.08
+buzz_pass_by_style_weight = straight_by, 1
+buzz_pass_by_style_weight = break_away, 0
+buzz_pass_by_style_weight = engine_kill, 0
+
+[Pilot]
+nickname = patrol_straight
+inherit = pilot_military_med
+buzz_pass_by_id = patrol_straight_pass
+```
+
+Point the patrol's own `[NPCShipArch]` at `pilot = patrol_straight`. Put overrides **after** `inherit`. [[src/Game/Content/NPCs/PilotPersonalities.cpp]] copies references when it reads that line. Define the parent first and give the child a fresh nickname. The population file loads before the story file.
+
+## Leader and escort behaviour
+
+In `DATA/MISSIONS/M01A/m01a.ini`, the Freeport 7 trigger `fp7_convoy1_spawn_escorts` gives three ships the same `ol_fp7_goto_convoy1` list. A shared destination alone creates no formation. [[CObjListMakeNewFormation::Execute]] uses the ship receiving the order as leader and cancels the joining ships' individual lists. Choose a formation from `DATA/MISSIONS/formations.ini` for their offsets.
+
+[[ResetFormationState]] switches the leader and followers to their respective tables. Look back at row 3. A `FIGHTER` escort in `Goto` has zero weight for `Buzz`, even though the same pilot flying alone can break away. Its only nonzero stock entries in that row are `Flee` and `Loot`. Check the role before changing the pilot.
+
+## Custom graph for one NPC type
+
+Changing the shared `FIGHTER` graph affects every ship using it. To stop only a custom patrol from switching directly from `Goto` to `Buzz`, copy both `FIGHTER` tables to the end of the file. Name both copies `PATROL` and keep their original role names.
+
+1. Increase `state_graph_count` from 10 to 12 in the stock file. Leave `behavior_count 21` unchanged.
+2. In `PATROL LEADER`, change row 3, column 2 from `0.20` to `0.00`. The escort copy already has zero there. Leave row 7 alone so an idle pilot can still start a pass.
+3. Use `state_graph = PATROL` on the patrol's own `[NPCShipArch]`. Repeat the second flight with `NORMAL` priority. Other manoeuvres can still interrupt the route. To keep the route through the regular check, use `ALWAYS_EXECUTE` instead.
+
+[[pub::StateGraph::LoadFromFile]] reads 441 numbers per table without row labels or comment handling. A missing number shifts the remaining entries. If the graph name fails to resolve, [[src/Game/Content/NPCs/ContentNpcShip.cpp]] falls back to `NOTHING`, whose table is all zeros.

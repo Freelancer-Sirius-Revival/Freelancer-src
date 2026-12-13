@@ -1,4 +1,4 @@
-; Exports of dacom.dll: the names of the retail export table.
+; dacom.dll exports the retail FDUMP hook as g_Fdump.
 
 LIBRARY dacom
 EXPORTS

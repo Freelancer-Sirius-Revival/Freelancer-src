@@ -1,6 +1,6 @@
 ---
-title: Direct3D 8 to Direct3D 9 translation (RP9.dll)
-summary: Follow a draw from the original render interfaces to the Direct3D 9 device and compare solid and wireframe output.
+title: Frame rendering and Direct3D 9 translation
+summary: Trace a planet, a ship and a comm portrait through the scene renderer and see which Direct3D 9 calls draw each layer.
 audience:
   - contributors
   - modders
@@ -13,181 +13,313 @@ symbols:
   - IVertexBufferManager
   - Rp9RenderStateCache
   - MgsdbDatabase
+  - CGameCamera::DrawScene
+  - CHUDCamera::DrawSceneAndHUD
+  - CRenderManager
+  - EngBase::CEngineObject
+  - CFVMeshPart
+  - CMaterialBatcher
+  - CBackdropMaterial
+  - CEnvMapMaterial
+  - CAtmosphereMaterial::SubmitAtmosphereLock
+  - AlchemyImpl::CAlchemy
+  - CRoomRuntime::Draw
+  - CDeformInstance::DrawParts
 depends_on: []
 pipeline_test: false
 ---
 
-## Direct3D 8 interface compatibility
+Freelancer still asks for Direct3D 8 render states. In the decomp, `RP9.dll` translates those requests for a Direct3D 9 device. Planet Manhattan's atmosphere shows why the timing matters. Four draws blend the atmosphere over the surface without writing depth. The very next draw needs depth writes back on for a ship.
 
-The original client issues Direct3D 8-style rendering commands. The decomp keeps those interfaces and implements them in `RP9.dll` with Direct3D 9. Follow a fill-mode change from the game's request through the render-state cache to the draw that applies it. The solid and wireframe captures show which parts of the scene and HUD pass through that same pipeline.
+## Manhattan frame dissection
 
-At startup, `DllMain` registers [[CRp9Factory]] as `DirectX9` at DACOM priority `0x40000000`. The build defines `RP_DIRECT3D9` and uses the Windows SDK for Direct3D and Windows Imaging Component (WIC).
+Select **End of stage s03**, then step through draws **95–99**. Watch the planet's rim change. **Mask** highlights the pixels changed by one draw. **Trace draws** lets you pick a spot on the finished frame and inspect earlier draws in that area, including ones covered later.
 
-[[CDirectX9]] exposes eight DACOM interfaces through [[CDirectX9::QueryLocal]]:
-
-- [[IRenderPipeline]] (`1.11_IRenderPipeline8B`): adapter enumeration, device lifecycle, transforms, lighting, render states, texture stages, and draw calls.
-- [[IVertexBufferManager]]: pooled dynamic vertex buffer allocation and FVF stream conversion.
-- [[IRPDraw]]: indexed primitive submission against the active stream cache.
-- [[IRPIndexBuffer]] and [[IRPVertexBuffer]]: retained GPU vertex and index buffer slots plus shared pool/scratch handles.
-- [[IGammaControl]]: hardware gamma ramp enablement and channel curve computation.
-- [[IRPTexture]]: texture and cubemap loading from `IFileSystem`, subsurface uploads, image header inspection, and front-buffer screenshots.
-- `IAggregateComponent`: initialization hook invoked by DACOM's system container.
-
-Both `bin/DACOM.INI` (loaded by `freelancer.exe`) and `bin/dacomsrv.ini` (loaded by `FLServer.exe`) list `RP9.dll` in `[Libraries]` and `DirectX9` in `[System]`. During [[DALib::Startup]], `SystemContainer` instantiates [[CDirectX9]], invokes [[CDirectX9::Initialize]], and stores interface pointers in [[DALib::g_Pipeline]], `DALib::g_RPDraw`, `DALib::g_RPIndexBuffer`, `DALib::g_RPVertexBuffer`, and `DALib::g_VertexBuffer`. In `freelancer.exe`, [[StartupRenderPipeline]] calls [[CDirectX9::Startup]] and [[RenderMgrCreateBuffers]] calls [[CDirectX9::CreateBuffers]] to create the `IDirect3DDevice9` and present frames. In `FLServer.exe`, `RP9.dll` satisfies `1.11_IRenderPipeline8B` queries from `Shading.dll` and `RendComp.dll` during `DALib::Startup`; `FLServer.exe` never calls `Startup` or `CreateBuffers` and creates no Direct3D device.
-
-Every caller (`freelancer.exe`, `Shading.dll`, `flmaterials.dll`, `alchemy.dll`, `Deformable2.dll`, `RendComp.dll`, `ximage.dll`) compiles against [[src/include/SDK/D3D8Min.h]] and [[src/include/Render/IRenderPipeline.h]] using Direct3D 8 render-state numbers, texture-stage constants, [[D3DLIGHT8]], [[D3DMATERIAL8]], [[_D3DXIMAGE_INFO]], and [[RenderMode]]. `RP9.dll` keeps its state caches and exported adapter/capability records in Direct3D 8 shape (`Rp9Identifier8`, `Rp9Caps8`) and translates states, samplers, streams, surfaces, and image codecs to Direct3D 9 inside the module.
-
-:::media media/d3d8-to-d3d9-pipeline-rp9/space-ship-solid.png
-caption: In-flight New York (Li01) scene rendered by freelancer.exe through CDirectX9 and captured via IRenderPipeline::LockBuffer. World geometry (Starflier fighter, trade-lane rings, Planet Manhattan, starfield) and HUD panels both submit draws through IRenderPipeline.
-alt: Solid-shaded Freelancer space scene above Planet Manhattan showing a Starflier ship, twin trade-lane rings, nebula background, and translucent HUD panels
-symbols: [CDirectX9, IRenderPipeline, CDirectX9::LockBuffer, CDirectX9::SwapBuffers]
-recipe: tools/harnesses/fl_probe/scenarios/space_save_pilot.ini
+:::frame media/scene-rendering-frame-anatomy/li01-planet/frame.json
+caption: A 335-draw frame near Manhattan. Compare the surface at draw 94, atmosphere at 98 and ship geometry starting at 99.
+recipe: tools/harnesses/fl_probe/scenarios/scene_anatomy_planet.ini
+stage: s03
 :::
 
-## Device and draw call lifecycle
+### Planet surface and atmosphere
 
-### Startup, adapter probing, and buffer creation
+[[CSphereAnim::Draw]] projects six cube faces onto a sphere. Four faces are visible from this camera. Each has 1,024 triangles. [[CMasked2DetailMapMaterial::Submit]] draws each surface face twice, switching the alpha test and blending between passes.
 
-[[CDirectX9::Initialize]] acquires `IProfileParser` and populates four property maps with default values (`m_PropertyMap`, `m_AbilityMap`, `m_RenderStateMap`, and eight `m_StageStateMaps`). When `CDirectX9::Startup` runs, it initializes `IDirect3D9` via `Direct3DCreate9(D3D_SDK_VERSION)`, reads `[RenderPipeline]` keys from `DACOM.INI` (including `DeviceId`, `DeviceType`, `MGSDB`, `D3DCREATE_*` vertex-processing/FPU flags, `SWAP_FLAG_*`, pipeline-state overrides, ability keys, and initial render states), enumerates display adapters and modes into `m_Adapters` (`EnumAdapters`), queries local video memory via DirectDraw 7 ([[CDirectX9::QueryVidMem]]), and runs [[CDirectX9::ApplyDeviceCaps]] against the adapter's translated [[Rp9Caps8]].
+| Draws | Material operation | Depth test | Depth writes | Blending |
+|---|---|---|---|---|
+| 87, 89, 91, 93 | Surface, alpha below 254 | On | On | Off |
+| 88, 90, 92, 94 | Surface, alpha above 1 | On | On | On |
+| 95–98 | Atmosphere, one pass per visible face | On | Off | On |
+| 99 | First ship mesh | On | On | Off |
 
-When [[CDirectX9::CreateBuffers]] runs, it tears down existing `D3DPOOL_DEFAULT` resources via [[CDirectX9::DestroyGPUResources]], selects the back-buffer format and depth/stencil format (`PickDepthFormat`), translates the requested [[RenderMode]] swap effect and presentation interval to Direct3D 9 `D3DPRESENT_PARAMETERS`, and creates or resets `IDirect3DDevice9`. If `CreateDevice` fails with hardware or mixed vertex processing enabled, `CreateBuffers` retries with `D3DCREATE_SOFTWARE_VERTEXPROCESSING`. After device creation, `CreateBuffers` refreshes [[CDirectX9::ApplyDeviceCaps]], allocates the `0x4000`-index `D3DPOOL_DEFAULT` scratch index buffer (`m_ScratchIB`), stores the depth buffer's bit width inside [[Rp9RenderStateCache]] (`SetDepthBiasZBits`), and calls [[CDirectX9::ApplyPostDeviceHelpers]]. `ApplyPostDeviceHelpers` applies default render states ([[CDirectX9::ApplyDefaultRenderStates]]), applies stage defaults ([[CDirectX9::ApplyDefaultTextureStages]]), resets identity transforms with handedness flips, builds the pixel-format fallback catalog ([[CDirectX9::PopulateFormatCatalog]]), sets the initial viewport, and resets [[Rp9LightManager]] and [[Rp9StreamCache]].
+[[CAtmosphereMaterial::SubmitAtmosphereLock]] scales the shell and computes texture coordinates from the camera distance and the angle between the view direction and each normal. It keeps the depth test, so nearer surfaces can hide the atmosphere. Disabling writes keeps the shell from hiding later geometry.
 
-### Deferred state batching, transforms, and draw flushing
-
-During a frame bracketed by [[CDirectX9::BeginScene]] and [[CDirectX9::EndScene]], state mutations remain buffered in `CDirectX9` caches until draw submission:
-
-1. **Render states**: [[CDirectX9::SetRenderState]] calls [[Rp9RenderStateCache::MarkDirty]], queueing changed D3D8-numbered state IDs into `m_DirtyStates` for the current generation while recording the requested value in `Pending`. [[CDirectX9::GetRenderState]] returns `Pending` immediately without querying the device.
-2. **Texture stages and samplers**: [[CDirectX9::SetTextureStageState]] and [[CDirectX9::SetTextureStageTexture]] check [[Rp9DeviceStateCaches]] to skip redundant device writes. When a D3D8 `D3DTSS_*` constant represents a sampler property (`13`–`21`, `25`), [[Rp9SamplerStateFromTss]] maps it to `D3DSAMPLERSTATETYPE` and [[Rp9SetStageState]] dispatches to `SetSamplerState`.
-3. **Transforms**: [[CDirectX9::SetWorld]], [[CDirectX9::SetView]], [[CDirectX9::SetModelview]], [[CDirectX9::SetLookat]], [[CDirectX9::SetProjection]], [[CDirectX9::SetOrtho]], and [[CDirectX9::SetPerspective]] store matrices into [[Rp9TransformCache]] and clear `m_Committed`. View and modelview setters apply a `-Z` handedness reflection (`MulZFlip12`) controlled by `PIPELINE_STATE_VIEWSPACE_LIGHTS`.
-4. **Lights**: [[CDirectX9::AddLight]], [[CDirectX9::SetLightEnable]], and [[CDirectX9::UpdateLight]] record light handles and dirty state in [[Rp9LightManager]], which assigns pooled D3D light indices on demand.
-5. **Streams and buffers**: [[CDirectX9::SelectVB]] and [[CDirectX9::SelectIB]] mark [[Rp9StreamCache]] dirty without calling the device. Static and dynamic buffers are allocated via [[CDirectX9::CreateVB]] / [[CDirectX9::CreateIB]], locked via [[CDirectX9::LockVB]] / [[CDirectX9::LockIB]], or populated via [[CDirectX9::CopyVertices]] / [[CDirectX9::CopyIndices]]. Passing `SHARED_VB` (`-1`) targets the FVF-keyed dynamic ring pool `m_VBPool` (also exposed through [[CDirectX9::LockVertexMemory]]), and passing `SCRATCH_IB` (`-1`) targets `m_ScratchIB`.
-
-Every draw entry point ([[CDirectX9::DrawPrimitive]], [[CDirectX9::DrawIndexedPrimitiveUp]], [[CDirectX9::DrawPrimitiveVB]], [[CDirectX9::DrawIndexedPrimitiveVB]], and [[CDirectX9::DrawIndexedPrimitive]]) calls [[CDirectX9::FlushDrawState]] before submitting geometry to `IDirect3DDevice9`. `FlushDrawState` runs [[Rp9RenderStateCache::Flush]] (translating D3D8 state IDs via [[Rp9SendRenderState]]), commits dirty index and vertex streams (recording `m_DeviceBaseVertex` for `DrawIndexedPrimitive`), commits pending `Projection`, `View`, and `World` transforms via [[Rp9TransformCache::Commit]], and flushes [[Rp9LightManager::Flush]].
-
-:::media media/d3d8-to-d3d9-pipeline-rp9/space-ship-wireframe.png
-caption: Same New York scene after calling IRenderPipeline::SetRenderState with D3DRS_FILLMODE set to D3DFILL_WIREFRAME. Rp9RenderStateCache queues the state until FlushDrawState before draw calls, exposing triangle meshes for the skybox, Planet Manhattan, trade-lane rings, Starflier, HUD panels, and character portrait.
-alt: Wireframe capture of the Freelancer space scene showing triangulated meshes for the skybox, planet, ship, trade-lane rings, and HUD borders
-symbols: [CDirectX9::SetRenderState, Rp9RenderStateCache::MarkDirty, CDirectX9::FlushDrawState, CDirectX9::LockBuffer]
-recipe: tools/harnesses/fl_probe/scenarios/space_save_pilot.ini
+:::excerpt CAtmosphereMaterial::SubmitAtmosphereLock
+from: int savedZFunc
+to: SetRenderState\(D3DRS_ZWRITEENABLE, savedZWrite\)
+caption: The material saves two depth states, draws a face and restores both values.
 :::
 
-### Presentation and backbuffer readback
+### Deferred state changes in RP9
 
-[[CDirectX9::SwapBuffers]] calls `IDirect3DDevice9::Present` (using `m_WindowOverride` rectangles when [[CDirectX9::SetWindow]] set a target override). When `Present` returns `D3DERR_DEVICELOST` and `SWAP_FLAG_HANDLE_SWAP_LOSS` is set, `SwapBuffers` calls `TestCooperativeLevel`; when `TestCooperativeLevel` also returns `D3DERR_DEVICELOST`, it invokes [[CDirectX9::CreateBuffers]] with the cached `m_Mode`.
+Draw 95 records `ZWRITEENABLE = 0`. Draws 96–98 show no state changes, even though the material restores the previous value after **each** face. The explanation is in [[Rp9RenderStateCache::MarkDirty]].
 
-For CPU backbuffer inspection, [[CDirectX9::LockBuffer]] requires `SWAP_FLAG_LOCKABLE_BACKBUFFER` (`LOCKABLE_BACKBUFFER = true`). When unset, `LockBuffer` logs a warning and returns `GR_GENERIC`. When set, it creates a `D3DPOOL_SYSTEMMEM` offscreen plain surface, copies swap chain `0`'s back buffer via `GetRenderTargetData` (full frame) or [[Rp9LoadSurfaceFromSurface]] (window-override sub-rectangle), and locks the system-memory surface with `D3DLOCK_READONLY` until [[CDirectX9::UnlockBuffer]] releases it.
+1. [[CDirectX9::SetRenderState]] records the requested value in `Pending`. [[CDirectX9::GetRenderState]] reads that value immediately. `Cached` holds the last value applied to the device.
+2. After draw 95 the material requests writes on. Before draw 96 it requests writes off again. The same state occupies one entry in the dirty list.
+3. At draw 96, [[CDirectX9::FlushDrawState]] finds that `Pending` and `Cached` both say off. It skips the device write. At draw 99 the restored value survives until the flush, so RP9 enables writes.
+
+:::excerpt Rp9RenderStateCache::Flush
+caption: Each dirty state reaches the device only if its final value differs from the cached value.
+:::
+
+The same four draws also illustrate how the index buffer changed between APIs. [[CDirectX9::DrawIndexedPrimitiveVB]] copies the caller's 16-bit indices into a scratch buffer. Direct3D 8 passed a base vertex to `SetIndices`. Direct3D 9 takes it at draw time. RP9 remembers the offset when the buffer bind succeeds and passes it to `DrawIndexedPrimitive`.
+
+:::excerpt CDirectX9::DrawIndexedPrimitiveVB
+from: m_StreamCache.SelectVertexStream
+to: numVerts, lockOffset, primCount
+caption: RP9 selects the streams and flushes state before the Direct3D 9 indexed draw.
+:::
+
+## Space frame order
+
+In the [game loop](#/guide/game-loop), [[TickClientFrame]] calls the active client state's update. In space, [[CSpaceApp::Update]] runs simulation before opening the scene with [[BeginClientRenderFrame]]. [[CGameCamera::BeginFrame]] applies the viewport and clears colour and depth. The in-flight camera draws the world and HUD, then the interface draws its windows.
 
 ```mermaid
 flowchart TD
-  Startup["CDirectX9::Startup"] --> Caps["CDirectX9::ApplyDeviceCaps"]
-  Caps --> Mgsdb["MgsdbDatabase::Load"]
-  Startup --> CreateBuf["CDirectX9::CreateBuffers"]
-  CreateBuf --> Begin["CDirectX9::BeginScene"]
-  Begin --> SetRS["CDirectX9::SetRenderState"]
-  SetRS --> Mark["Rp9RenderStateCache::MarkDirty"]
-  Begin --> SetTSS["CDirectX9::SetTextureStageState"]
-  SetTSS --> StageTx["Rp9SetStageState"]
-  Begin --> SelIB["CDirectX9::SelectIB"]
-  Begin --> Draw["CDirectX9::DrawIndexedPrimitive"]
-  Draw --> Flush["CDirectX9::FlushDrawState"]
-  Flush --> CacheFlush["Rp9RenderStateCache::Flush"]
-  CacheFlush --> SendRS["Rp9SendRenderState"]
-  Flush --> Lights["Rp9LightManager::Flush"]
-  Draw --> EndSc["CDirectX9::EndScene"]
-  EndSc --> LockBuf["CDirectX9::LockBuffer"]
-  EndSc --> Swap["CDirectX9::SwapBuffers"]
-  %% anchor Startup -> CDirectX9::Startup
-  %% anchor Caps -> CDirectX9::ApplyDeviceCaps
-  %% anchor Mgsdb -> MgsdbDatabase::Load
-  %% anchor CreateBuf -> CDirectX9::CreateBuffers
-  %% anchor Begin -> CDirectX9::BeginScene
-  %% anchor SetRS -> CDirectX9::SetRenderState
-  %% anchor Mark -> Rp9RenderStateCache::MarkDirty
-  %% anchor SetTSS -> CDirectX9::SetTextureStageState
-  %% anchor StageTx -> Rp9SetStageState
-  %% anchor SelIB -> CDirectX9::SelectIB
-  %% anchor Draw -> CDirectX9::DrawIndexedPrimitive
-  %% anchor Flush -> CDirectX9::FlushDrawState
-  %% anchor CacheFlush -> Rp9RenderStateCache::Flush
-  %% anchor SendRS -> Rp9SendRenderState
-  %% anchor Lights -> Rp9LightManager::Flush
-  %% anchor EndSc -> CDirectX9::EndScene
-  %% anchor LockBuf -> CDirectX9::LockBuffer
-  %% anchor Swap -> CDirectX9::SwapBuffers
+  Begin["CSpaceApp starts rendering"] --> Clear["Clear colour and depth"]
+  Clear --> Scene["Select visible objects and sort draw buckets"]
+  Scene --> Stars["Star sphere and distant geometry"]
+  Stars --> Near["Nearby meshes, asteroids and fog"]
+  Near --> Fx["Particles and screen effects"]
+  Fx --> Sun["Sun corona and flare"]
+  Sun --> Hud["Clear depth for the HUD"]
+  Hud --> UI["Interface, text and cursor"]
+  UI --> Present["Present frame"]
+  %% anchor Begin -> CSpaceApp::Update
+  %% anchor Clear -> CGameCamera::Clear
+  %% anchor Scene -> CGameCamera::DrawScene
+  %% anchor Stars -> DrainBucket2Special
+  %% anchor Near -> DrainMeshAndAsteroids
+  %% anchor Fx -> SpaceEffectsDrawFrame
+  %% anchor Sun -> CGameCamera::ScaleEnvironmentEffects
+  %% anchor Hud -> CHUDCamera::DrawSceneAndHUD
+  %% anchor UI -> Win3DDrawAll
+  %% anchor Present -> PresentClientRenderFrame
 ```
 
-## Rendering interfaces and source files
+### Star sphere and distant geometry
 
-- [[src/include/Render/IRenderPipeline.h]] and [[src/include/SDK/D3D8Min.h]]: public Direct3D 8-shaped interfaces ([[IRenderPipeline]], [[IVertexBufferManager]], [[IRPDraw]], [[IRPIndexBuffer]], [[IRPVertexBuffer]], [[IGammaControl]], [[IRPTexture]]), `D3D8` render-state/texture-stage constants (`D3DRS_ZBIAS`, `D3DTSS_*`), and identical-layout structures ([[D3DLIGHT8]], [[D3DMATERIAL8]], [[_D3DXIMAGE_INFO]]).
-- [[src/include/Render/RenderMode.h]] and [[src/include/Render/Slots.h]]: [[RenderMode]] mode-negotiation record plus [[Render::PipelineState]] and [[Render::DeviceAbility]] enums.
-- [[src/Engine/RP9/RP9Internal.h]] and [[src/Engine/RP9/Rp9D3d8Types.h]]: [[CDirectX9]], [[CRp9Factory]], [[Rp9RenderStateCache]], [[Rp9DeviceStateCaches]], [[Rp9StreamCache]], [[Rp9LightManager]], [[Rp9TransformCache]], and layout-pinned D3D8 adapter/capability records ([[Rp9Identifier8]], [[Rp9Caps8]]).
-- [[src/Engine/RP9/RP9.cpp]]: component factory registration, adapter enumeration, device creation/reset, `ApplyDeviceCaps`, `ApplyMgsdbFlags`, `PopulateFormatCatalog`, transforms, lights, draw submission (`FlushDrawState`), `LockBuffer`, and gamma ramps (`SetGammaFunction`).
-- [[src/Engine/RP9/StateCache.cpp]]: [[Rp9RenderStateCache]], [[Rp9SendRenderState]], [[Rp9LightManager]], [[Rp9TransformCache]], [[Rp9StreamCache]], and [[Rp9DeviceStateCaches::ReadTextureStageState]].
-- [[src/Engine/RP9/Texture.cpp]]: texture/cubemap slot handles, `SetTextureStageState`, `SetTextureStageTexture`, `PrintScreen`, and `IFileSystem` mapping wrappers for `LoadTexture`, `LoadSurfaceData`, and `LoadCubemap`.
-- [[src/Engine/RP9/Buffers.cpp]] and [[src/Engine/RP9/VertexConvert.cpp]]: vertex/index buffer allocation and ring locking (`Rp9VB`, `Rp9IB`, `m_VBPool`, `m_ScratchIB`), plus [[CDirectX9::CopyVertexData]] FVF conversion tables and generic fallbacks (`ConvIndexedGeneric`, `ConvSeqGeneric`).
-- [[src/Engine/RP9/Image.cpp]] and [[src/Engine/RP9/Image.h]]: standalone DDS, TGA, and BMP decoders/encoders, `WIC` decoding/encoding (`PNG`, `JPG`, `BMP`, `GIF`, `TIFF`), software surface resampling, and `Rp9HrToString`.
-- [[src/Engine/RP9/Mgsdb.cpp]] and [[src/Engine/RP9/Mgsdb.h]]: [[MgsdbDatabase]] lexical scanner and conditional rule evaluator for `flconfigdatabase.txt`.
+[[CGameCamera::SelectFieldControllers]] determines which nebula controls fog and whether the camera is fully inside it. In open space, [[StarSphereDraw]] draws the background before any object bucket. [[CFLAppearanceBase::DrawStarsphere]] uses the camera's orientation and zero translation so the sphere stays centred on the camera. [[CBackdropMaterial::DrawBackdrop]] disables depth tests and writes.
 
-[[Rp9SendRenderState]] translates the six Direct3D 8 render states removed or renamed in Direct3D 9 and passes all other `D3DRS_*` values straight to `IDirect3DDevice9::SetRenderState`:
+[[EnqueueObject]] checks visibility and distance with [[CClientGameobj::PickLOD]]. Beyond `s_SpaceDrawRange` only eligible solar objects enter the far bucket. Nearby objects normally enter bucket 0, and those in the controlling nebula enter bucket 1. Equipment-bearing objects with the `Nomad` archetype flag move up three buckets. [[SortBuckets]] sorts each bucket by squared distance, farthest first.
+
+:::excerpt CGameCamera::DrawScene
+from: SortBuckets\(\)
+to: DrainMeshAndAsteroids\(cam\)
+caption: Background rendering depends on the camera's position in the nebula and the enabled scene layers.
+:::
+
+In the Manhattan capture the first 15 draws build the star sphere. [[DrainBucket2Special]] extends the far plane to 250,000 m and draws the distant asteroid band and nebula shell with depth testing off (16–26). [[DrainMeshAndAsteroids]] restores the near scene's depth settings. Stations and the docking ring precede the planet in the sorted list. For a planet, the sort key subtracts the squared radius from the squared distance to its centre.
+
+The `[Space] distant_far_plane` setting in `decomp_extended.ini` applies to distant passes. Ships still use the ordinary draw range. For a system with `space_farclip`, [[SpaceSetFarClip]] sets that range 1,000 m short of the far plane. Without it, [[SpaceResetFarClip]] uses `[Space] default_draw_range` (20,000 m by default).
+
+### Ships, sun and comm portrait
+
+| Stage | Draws | Source and visible change |
+|---|---|---|
+| `s05` | 99–248 | [[CClientShipGameobj::SubmitDraw]] draws the dreadnought, two wings of fighters and the player's ship. |
+| `s06` | 249–259 | [[SpaceEffectsDrawFrame]] adds ten Alchemy draws and one screen-quad batch. |
+| `s07` | 260–263 | [[CStarSphere::Draw]] adds the sun's spikes and corona. [[CStarSphere::DrawFlare]] adds the lens flare. These additive draws have depth testing off, so the glow extends over the planet's rim. |
+| `s08–s09` | 264–273 | [[Win3DImmedBatchFlushAll]] and [[CNNMainButton::Draw]] start the interface after the depth clear. |
+| `s10–s11` | 274–285 | [[CommChannel::DrawPortrait]] draws King's head in a 98 × 98 viewport. [[CommDrawStatic]] overlays static after the full viewport returns. |
+| `s12–s13` | 286–335 | [[CHUD_Core::Draw]] finishes the HUD meshes. [[UIOverlayPrepPipeline]] draws text and [[MouseFrameUpdate]] draws the cursor. |
+
+[[CHUDCamera::DrawSceneAndHUD]] clears only depth after draw 263 when the HUD is enabled. This lets the parts of King's face depth-test against each other while keeping the planet and ships out of that test. Seven portrait draws pass through [[CDeformInstance::DrawParts]], the same character renderer used in the bar.
+
+### Fog and asteroids in the Badlands
+
+Inside the Badlands nebula, [[CGameCamera::DrawScene]] skips the star sphere and distant helpers. It takes the next frame's clear colour from `[Fog] color = 10, 7, 30` in `Li01_Badlands_Nebula.ini`. The [lighting dissection](#/guide/object-lights-and-beam-lights) opens on the ships in this frame. The [Alchemy dissection](#/guide/alchemy-effects) opens on the explosion.
+
+| Draws | Change from open space |
+|---|---|
+| 1–2 | [[CStarSphere::DrawBillboard]] blends the sun's glow over `#0a071e`. `[NebulaLight]` sets `sun_burnthrough_intensity = 0.5` and `sun_burnthrough_scaler = 1.75`. |
+| 3–163 | [[DrainBucket]] draws ships and fragments in bucket 1 with fog enabled. |
+| 164–190 | [[CliAsteroid::DrawCube]] submits 17 draws of field rocks. [[CliDynamicAsteroid::Draw]] adds ten for drifting rocks. Depth testing hides the parts behind ships. |
+| 191 | [[CNebulaEffect::DrawCloudsPanels]] sends all nearby cloud puffs in one blended draw with depth writes off. |
+| 192–241 | The camera changes the fog colour to black for additive effects. [[SpaceEffectsDrawFrame]] draws particles, a batch of beams and the screen quads. |
+| 242–305 | After the depth clear, [[CHUDTargetableObjects::Render]] adds contact markers. [[CHUDTarget::DrawViewObject]] sets a 193 × 193 viewport for the target panel at draw 272. |
+
+In a system mod, `[Background]` selects the star sphere models. The nebula's `[Clouds]` section controls puff count, radius and shape. The asteroid field's `[Field]`, `[Cube]` and `[DynamicAsteroids]` sections control the two groups of rocks. See [system zones and fields](#/guide/system-anatomy) for their placement.
+
+## Bar and job board frame dissection
+
+Docking changes the client state. [[UpdateGameflowBaseFrame]] draws a room and its interface panes. Compare **s01** with **s02** to see how much of the room the client renders behind the job board. Select draw **166** to isolate the picture beside the offer list.
+
+:::frame media/scene-rendering-frame-anatomy/li01-bar/frame.json
+caption: Manhattan bar before and after the job board. The client clears depth after draw 122 and keeps the room's colour image.
+recipe: tools/harnesses/fl_probe/scenarios/scene_anatomy_bar.ini
+stage: s01
+:::
+
+[[CRoomRuntime::Draw]] sets up the room camera and gathers lights and fog. Within each layer it draws opaque geometry, translucent geometry and effects in order. The first 122 draws include 48 room and prop meshes, 67 skinned body parts and seven blended character shadows. The shadows test depth but leave it unchanged.
+
+:::excerpt CRoomRuntime::Draw
+from: CollectLights\(m_Camera\)
+to: RoomBatcherEnd\(\)
+caption: Light collection and opaque room geometry by layer.
+:::
+
+[[CNNMissionVendor::Draw]] and the navigation controls use meshes for their borders and rows (123–165). [[CBaseRichTextWin::Draw]] submits the picture as one quad from a 1024 × 256 `A1R5G5B5` image (166). The button and immediate-mode batches follow (167–168). Text and cursor draws finish the frame (169–189). A missing picture and missing text lead to different callers even though they occupy the same pane.
+
+## Mesh submission and material selection
+
+The ship at draw 99 and the job board both use [[CRenderManager::RenderInstance]]. The caller supplies the instance and any material override. The mesh plugin supplies face groups. Each group can generate several draws, for example when glass needs a back-face pass.
+
+```mermaid
+flowchart TD
+  Ship["Ship or station"] --> Render["RendComp selects an instance and LOD"]
+  Panel["HUD or job board mesh"] --> Render
+  Render --> Part["Mesh plugin walks face groups"]
+  Part --> Env["Environment map override"]
+  Part --> Plain["Face group material"]
+  Env --> Glass["Glass back and front faces"]
+  Env --> Plain
+  Plain --> Kernel["Shading submits geometry"]
+  Kernel --> Rp9["RP9 flushes state and draws"]
+  %% anchor Ship -> CClientGameobj::SubmitDraw
+  %% anchor Panel -> CClientMeshHolder::SubmitWin3DEngineInstance
+  %% anchor Render -> CRenderManager::RenderInstance
+  %% anchor Part -> CFVMeshPart::Draw
+  %% anchor Env -> CEnvMapMaterial::Submit
+  %% anchor Glass -> SubmitEnvMapGeometry
+  %% anchor Plain -> CSinglePassMaterial::Submit
+  %% anchor Kernel -> CMaterial::SubmitKernel
+  %% anchor Rp9 -> CDirectX9::FlushDrawState
+```
+
+### Visibility and level of detail
+
+[[CClientGameobj::PickLOD]] packs the bounding sphere's visibility class into the low word. The high word separates objects within `distance_render` (0), objects beyond it (1) and objects beyond the archetype's LOD pick distance (2). [[CClientGameobj::SubmitDraw]] rejects invisible objects and those in the last group. With environment mapping enabled, only the first group can receive the archetype's `envmap_material` override.
+
+`RendComp.dll` reads the transform and extent from [[EngBase::CEngineObject]]. With `DRAW_PICK_SWITCH`, it converts view depth into a distance and selects the mesh according to `LODranges` supplied through [[CRenderManager::SetArchetypeLODRange]]. It dispatches the selected plugin and repeats the process for child instances.
+
+:::excerpt CRenderManager::RenderInstance
+from: if \(\(flags & DRAW_KEEP_CURRENT\) != 0\)
+to: drawMatrix, extra\);
+caption: A caller can keep the current mesh or ask RendComp to select a level of detail.
+:::
+
+### Face groups, overrides and batching
+
+[[CFVMeshPlugin::RenderInstance]] calls [[CFVMeshPart::Draw]] once it has the selected mesh. With an override, the original face group's material becomes `context.ReplacedMaterial`. [[SubmitEnvMapGeometry]] can forward to that material or submit two [[FlmMeshDrawPass]] passes for glass, first the back faces and then the blended front faces.
+
+:::excerpt CFVMeshPart::Draw
+from: for \(unsigned int index = 0; index < facegroupCount
+to: material->Teardown
+caption: Each face group binds, submits and releases its material state.
+:::
+
+Two sections in `bin/DACOM.INI` affect this path. [[CMaterialLibrary::ParseMaterialMap]] reads `[MaterialMap]`, which remaps types or assigns a class by material name. [[CMaterialBatcher::ParseBatchedMaterials]] reads `[BatchedMaterials]`. The entry `Type = .*OcOt` wraps matching materials in [[CBatchedMaterial]].
+
+[[CBatchedMaterial::ApplyVerify]] assigns alpha-blended materials to bin 1 and the rest to bin 0. A negative order key makes [[CMaterialBatcher::Submit]] draw immediately. Bin 0 uses this setting. During the scene, bin 1 queues work until [[DrainBucket]] flushes it after each node. [[SpaceEffectsDrawFrame]] and [[Win3DBeginDraw]] switch bin 1 to immediate submission for effects and UI.
+
+## Direct3D 8 interfaces on Direct3D 9
+
+[[CRp9Factory]] registers `DirectX9` with DACOM. Both `bin/DACOM.INI` and `bin/dacomsrv.ini` load `RP9.dll` and request `DirectX9` in `[System]`. [[DALib::Startup]] obtains the interfaces through [[CDirectX9::QueryLocal]]. The server satisfies queries from Shading and RendComp during startup without creating a graphics device.
+
+The public contracts remain in [[src/include/SDK/D3D8Min.h]] and [[src/include/Render/IRenderPipeline.h]]. The original `1.11_IRenderPipeline8B` identifier still selects [[IRenderPipeline]]. [[IRPDraw]] exposes indexed draws against the active streams. [[IVertexBufferManager]], [[IRPIndexBuffer]] and [[IRPVertexBuffer]] provide the pooled and retained buffers. [[IRPTexture]] handles textures and surfaces, [[IGammaControl]] sets gamma ramps and `IAggregateComponent` handles DACOM initialization.
+
+### Draw calls by buffer type
+
+These are counts from the three captured frames. A call can change no colour pixels and still count as a submission. For example, 22 of the 122 room draws in the bar have an empty mask.
+
+| RP9 entry point | Input | Manhattan | Badlands | Bar |
+|---|---|---|---|---|
+| [[CDirectX9::DrawIndexedPrimitive]] | Selected vertex and index streams | 299 | 249 | 173 |
+| [[CDirectX9::DrawIndexedPrimitiveVB]] | Vertex buffer and caller's indices | 16 | 46 | 1 |
+| [[CDirectX9::DrawPrimitiveVB]] | Vertex buffer | 0 | 1 | 7 |
+| [[CDirectX9::DrawPrimitive]] | Vertices in caller memory | 12 | 4 | 3 |
+| [[CDirectX9::DrawIndexedPrimitiveUp]] | Vertices and indices in caller memory | 8 | 5 | 5 |
+| **Total** | | **335** | **305** | **189** |
+
+[[CDirectX9::SelectVB]] and [[CDirectX9::SelectIB]] update [[Rp9StreamCache]]. The shared vertex handle (`SHARED_VB`, −1) selects a dynamic ring buffer by flexible vertex format (FVF). The scratch index handle (`SCRATCH_IB`, −1) selects `m_ScratchIB`. [[src/Engine/RP9/Buffers.cpp]] manages the allocations. [[CDirectX9::CopyVertexData]] in [[src/Engine/RP9/VertexConvert.cpp]] converts vertex layouts.
+
+On submission [[CDirectX9::FlushDrawState]] flushes pending render states, binds dirty index and vertex streams, sets the FVF and commits projection, view and world matrices through [[Rp9TransformCache::Commit]]. Finally [[Rp9LightManager::Flush]] maps active light handles to pooled device indices.
+
+### Render states and samplers
+
+[[Rp9SendRenderState]] passes unchanged state numbers straight to `IDirect3DDevice9::SetRenderState`. Six Direct3D 8 states need special handling.
+
+| Direct3D 8 request | RP9 behaviour |
+|---|---|
+| `EDGEANTIALIAS` | Sets `ANTIALIASEDLINEENABLE`. |
+| `PATCHSEGMENTS` | Calls `SetNPatchMode`. |
+| `SOFTWAREVERTEXPROCESSING` | Calls `SetSoftwareVertexProcessing`. On failure the cached device value stays unchanged. |
+| `LINE_PATTERN` and `Z_VISIBLE` | Keeps the values in the cache. Neither has a device equivalent. |
+| `ZBIAS` | Approximates an integer bias with a signed floating-point `DEPTHBIAS`. |
+
+A positive `ZBIAS` pulls geometry toward the viewer. RP9 negates it and scales it by one depth-buffer step, using the bit width recorded in [[CDirectX9::CreateBuffers]]. For a 24-bit buffer a request of 1 becomes `−1 / 16777216`. The original unit depended on the driver.
 
 :::excerpt Rp9SendRenderState
-from: switch \(d3D8State\)
-to: \(D3DRENDERSTATETYPE\)\(d3D8State\)
-caption: Direct3D 8 render-state translation and D3DRS_ZBIAS depth-bias scaling in Rp9SendRenderState
+from: case D3D8_RS_Z_BIAS
+to: return device->SetRenderState\(D3DRS_DEPTHBIAS
+caption: Integer depth bias converted to the Direct3D 9 floating-point representation.
 :::
 
-Before every primitive draw call, [[CDirectX9::FlushDrawState]] flushes dirty render states, binds the cached index buffer while saving `m_DeviceBaseVertex` for Direct3D 9 `DrawIndexedPrimitive`, sets the FVF and stream source, and commits pending transforms:
+Texture-stage changes follow a different path. In the Manhattan frame, draw 99 switches sampler 0's U and V addressing to `WRAP` and texture stage 1's colour operation to `ADD`. Both arrive through [[CDirectX9::SetTextureStageState]]. [[Rp9SamplerStateFromTss]] recognises sampler properties (IDs 13–21 and 25). [[Rp9SetStageState]] sends those to `SetSamplerState` and leaves colour operations on `SetTextureStageState`. [[Rp9DeviceStateCaches]] suppresses duplicate requests.
 
-:::excerpt CDirectX9::FlushDrawState
-from: m_RenderStates\.Flush
-to: m_Transforms\.World\.Commit
-caption: Deferred render-state, index/vertex stream, and transform commit sequence in CDirectX9::FlushDrawState
-:::
+### Texture formats and image loading
 
-To implement Direct3D 8's lockable back buffer without `CopyRects`, [[CDirectX9::LockBuffer]] stages the back buffer into a `D3DPOOL_SYSTEMMEM` offscreen surface:
+[[src/Engine/RP9/Image.cpp]] replaces the original D3DX 8.1 image helpers. It includes DDS, TGA and BMP codecs, Windows Imaging Component support, resampling and mip-chain construction. [[src/Engine/RP9/Texture.cpp]] connects these to textures, cubemaps and `IFileSystem`. [[CDirectX9::PopulateFormatCatalog]] reads `[TextureFormatClasses]` for replacement format lists such as `DAA8` or `DXT1`. The `clear` directive resets the lists.
 
-:::excerpt CDirectX9::LockBuffer
-from: hr = m_Device->CreateOffscreenPlainSurface
-to: outDwords\[1\]
-caption: System-memory offscreen staging and read-only lock in CDirectX9::LockBuffer
-:::
+## Device creation and display settings
 
-## Pipeline configuration
+[[StartupRenderPipeline]] calls [[CDirectX9::Startup]], which creates `IDirect3D9`, reads `[RenderPipeline]` in `bin/DACOM.INI` and enumerates adapters and modes. [[Rp9Caps8FromCaps9]] maps capabilities back into [[Rp9Caps8]] for existing callers. [[RenderMgrCreateBuffers]] passes the selected [[RenderMode]] to [[CDirectX9::CreateBuffers]].
 
-`bin/DACOM.INI` configures `RP9.dll` for `freelancer.exe`, and `bin/dacomsrv.ini` registers it for `FLServer.exe`. Both files list `RP9.dll` under `[Libraries]` and `DirectX9` under `[System]`. When `CDirectX9::Startup` runs with a null section name, it reads the section passed via the component descriptor or defaults to `[RenderPipeline]`.
+### Adapter rules and overrides
 
-Key `[RenderPipeline]` settings read by [[CDirectX9::Startup]]:
+[[CDirectX9::ApplyDeviceCaps]] evaluates the database named by `MGSDB`. [[MgsdbDatabase::Load]] reads property sets, leading `applytoall` blocks, a matching vendor and device block or `unknown` fallback, then trailing `applytoall` blocks. [[CDirectX9::ApplyMgsdbFlags]] converts matching rules to restrictions.
 
-- `MGSDB`: path to the hardware-quirk database (`FLConfigDatabase.txt` in `bin/DACOM.INI`). When non-empty, [[CDirectX9::ApplyDeviceCaps]] invokes [[MgsdbDatabase::Load]] on that path.
-- `FPU_PRESERVE`, `MULTITHREADED`, `PUREDEVICE`, `SOFTWARE_VERTEXPROCESSING`, `MIXED_VERTEXPROCESSING`, `HARDWARE_VERTEXPROCESSING`: map to `D3DCREATE_*` flags on `CreateDevice`. When neither software nor mixed vertex processing is nonzero, `CreateDevice` uses `D3DCREATE_HARDWARE_VERTEXPROCESSING`. When `FPU_PRESERVE` is `0` or omitted, Direct3D 9 lowers the calling thread's x87 precision to 24 bits during `CreateDevice`.
-- `LOCKABLE_BACKBUFFER` (default `0`): sets `D3DPRESENTFLAG_LOCKABLE_BACKBUFFER` in [[CDirectX9::CreateBuffers]]. When `0`, [[CDirectX9::LockBuffer]] returns `GR_GENERIC` without locking the render target.
-- `USE_SYSLOCK` (default `0`): when `0`, buffer, texture, and backbuffer locks include `D3DLOCK_NOSYSLOCK`.
-- `HANDLE_SWAPLOSS` (default `1`): when `1` and `IDirect3DDevice9::Present` returns `D3DERR_DEVICELOST`, [[CDirectX9::SwapBuffers]] tests cooperative level and re-runs `CreateBuffers`.
-- Pipeline-state toggles (`TEXTURE`, `LIGHTING`, `VIEWSPACE_LIGHTS`, `STATE_CACHE`, `CLEAR_COLOR`, `CLEAR_ZDEPTH`, `CLEAR_STENCIL`, `TEXTURE_LOD`, `TEXTURE_ALLOW_8BIT`, `TEXTURE_ALLOW_32BIT`, `TEXTURE_ALLOW_DXT`, `BROKEN_MULTITEXTURE`, `BROKEN_MOD2X`, `BROKEN_FLIP`): initialize [[Render::PipelineState]] slots `0`–`13`. For example, `TEXTURE_ALLOW_8BIT` defaults to `0`, blocking paletted `D3DFMT_P8` textures unless enabled.
-- Ability override keys (`DEVICE_GEOMETRY`, `TEXTURE_SQUARE_ONLY`, `TEXTURE_MAX_WIDTH`, `TEXTURE_MAX_HEIGHT`, `TEXTURE_CUBEMAPS`, `DEPTH_BIAS`, `FOG_VERTEX`, `FOG_PIXEL`, `FOG_RANGE`, `FOG_W`, `RASTER_ANTIALIASEDGES`, `DEVICE_SUPPORT_LEVEL`, `TEXTURE_TRILINEAR`, `DEVICE_BAD_MODE`, `DEVICE_BAD_4444`): any key present in `[RenderPipeline]` overwrites the matching [[Render::DeviceAbility]] slot in [[CDirectX9::ApplyAbilityOverrides]] after `MGSDB` flags run.
-- Initial render-state keys (`ALPHATESTENABLE`, `ALPHAREF`, `ALPHAFUNC`, `LOCALVIEWER`, `ZFUNC`, and all entries in `RENDER_STATE_PROPERTIES`): configure initial values applied during [[CDirectX9::ApplyDefaultRenderStates]].
-- `[TextureFormatClasses]`: read by [[CDirectX9::PopulateFormatCatalog]] to override fallback pixel format lists for `DAOP`, `DAOT`, `DAA1`, `DAA4`, `DAA8`, and `DXT1`–`DXT5`, or reset all format classes via `clear`.
+| Database flag | Observable result |
+|---|---|
+| `NoAlphaTest` | Locks the alpha comparison to `ALWAYS`, overriding material requests. |
+| `NoTriLinear`, `FL_BAD_ENVMAP`, `FL_BAD_WFOG` | Disable trilinear filtering, cubemaps or W fog respectively. |
+| `LimitTextureSize`, `ForceSquareTextures` | Limit both dimensions to 256 or require square textures. |
+| `Disable1600x1200` | Excludes modes at least 1600 pixels wide. |
+| `Bad8888`, `FL_BAD_DXTN` | Disable 32-bit or DXT texture formats. |
+| `UnknownHardware`, `UnsupportedDriver`, `UnsupportedHardware` | Select hardware warning levels 1, 2 and 3. |
 
-`bin/flconfigdatabase.txt` is parsed by [[MgsdbDatabase::Load]] in four ordered passes: [[MgsdbDatabase::ReadPropertySets]] (`propertyset` macros), [[MgsdbDatabase::ReadLeadingApplyToAll]] (leading `applytoall` blocks), [[MgsdbDatabase::ReadVendorDevice]] (first matching `vendor = <id>` / device `<id>` or `unknown` block), and [[MgsdbDatabase::ReadTrailingApplyToAll]] (trailing `applytoall` blocks). Conditional `if` expressions compare `cpuspeed`, `ram`, `videoram`, `subsysid`, `revision`, `guid`, `driver`, `os`, and `Rp9Caps8` fields. [[CDirectX9::ApplyMgsdbFlags]] translates matched flags into renderer restrictions:
+[[CDirectX9::ApplyAbilityOverrides]] then applies explicit ability keys such as `TEXTURE_MAX_WIDTH` and `TEXTURE_CUBEMAPS`. For a missing material feature, inspect the matching database rule and any explicit override before changing the material.
 
-- `NoAlphaTest`: forces `ALPHATESTENABLE`, `ALPHAREF`, and `ALPHAFUNC` (`D3DCMP_ALWAYS`) and disables further state writes on those three entries.
-- `NoTriLinear`, `FL_BAD_ENVMAP`, `FL_BAD_WFOG`, `Bad4444`, `ForceSquareTextures`: clear or set the corresponding [[Render::DeviceAbility]] flags (`DEVICE_ABILITY_TEXTURE_TRILINEAR`, `DEVICE_ABILITY_TEXTURE_CUBEMAPS`, `DEVICE_ABILITY_FOG_W`, `DEVICE_ABILITY_BAD4444`, `DEVICE_ABILITY_TEXTURE_SQUARE_ONLY`).
-- `LimitTextureSize`: clamps `DEVICE_ABILITY_TEXTURE_MAX_WIDTH` and `DEVICE_ABILITY_TEXTURE_MAX_HEIGHT` to `256`.
-- `Disable1600x1200`: sets `DEVICE_ABILITY_BAD_MODE` to `1600` (`0x640`), causing [[CDirectX9::GetDisplayModeEnum]] to return `0xFFFFFFF8` and [[CDirectX9::SelectMode]] to skip modes at or above `1600` pixels wide.
-- `Bad8888`, `FL_BAD_DXTN`, `FL_BAD_MOD2X`, `DefaultBltNotFlip`: force `PIPELINE_STATE_TEXTURE_ALLOW32_BIT` (`0`), `PIPELINE_STATE_TEXTURE_ALLOW_DXT` (`0`), `PIPELINE_STATE_BROKEN_MOD2X` (`1`), or `PIPELINE_STATE_BROKEN_FLIP` (`1`) and clear their `HasDefault` lock so runtime calls cannot re-enable them.
-- `UnknownHardware`, `UnsupportedDriver`, `UnsupportedHardware`: set `DEVICE_ABILITY_SUPPORT_LEVEL` (`1`, `2`, `3`), which `BuildLowMachineWarning` (called by `InitializeEngine`) reads to display startup hardware warning dialogs.
+### Resolution and vertex processing
 
-For display mode enumeration and widescreen selection, [[CDirectX9::GetDisplayModeCount]] and [[CDirectX9::GetDisplayModeEnum]] concatenate `D3DFMT_R5G6B5` (16-bit) modes followed by `D3DFMT_X8R8G8B8` (32-bit) modes into one zero-based index space. In `freelancer.exe`, [[BuildWidescreenModeTable]] and [[CNNPreferences::FindVideoMode]] enumerate these modes without the original game's `4:3` filter, listing resolutions within 1% of the desktop aspect ratio alongside classic `4:3` modes. When starting fullscreen with no saved `[Display]` resolution on an adapter reporting more than `16` MB of video memory (`QueryDeviceAbility(3, ...)` >= `17` MB) and `DEVICE_GEOMETRY` (`ability 4`), [[SelectInitialRenderMode]] picks the desktop resolution when it is at least `800x600` and at least `4:3`.
+[[CDirectX9::GetDisplayModeEnum]] lists 16-bit `R5G6B5` modes followed by 32-bit `X8R8G8B8` modes. [[BuildWidescreenModeTable]] and [[CNNPreferences::FindVideoMode]] retain classic 4:3 modes and add resolutions within 1% of the desktop aspect ratio. The original client only accepted 4:3. [[SelectInitialRenderMode]] chooses the initial fullscreen resolution when no saved selection exists.
 
-## Differences from the original
+`SOFTWARE_VERTEXPROCESSING` takes precedence over `MIXED_VERTEXPROCESSING`. Hardware processing is the default. If hardware or mixed device creation fails, RP9 retries with software processing. `FPU_PRESERVE` keeps the calling thread's x87 precision across device creation. [[CDirectX9::ApplyPostDeviceHelpers]] restores default states, transforms and the initial viewport after creation or reset.
 
-`RP9.dll` replaces the original game's Direct3D 8 `rp8.dll` and statically linked D3DX 8.1 runtime. It differs from `rp8.dll` in the following areas:
+### Presentation and back-buffer capture
 
-- **Direct3D 9 API and WIC image pipeline**: `RP9.dll` creates `IDirect3D9` (`Direct3DCreate9(D3D_SDK_VERSION)`) and replaces D3DX 8.1 texture/surface helpers with [[src/Engine/RP9/Image.cpp]] (`Rp9LoadSurfaceFromMemory`, `Rp9LoadSurfaceFromSurface`, `Rp9LoadSurfaceFromFileInMemory`, `Rp9CreateTextureFromFileInMemory`, `Rp9CreateCubeTextureFromFileInMemory`, `Rp9SaveSurfaceToFileA`, `Rp9GetImageInfoFromMemory`). `Image.cpp` governs format fallback and mip-chain construction in place of D3DX 8.1, and [[Rp9HrToString]] formats unknown `HRESULT` codes as `HRESULT(0x...)`.
-- **Texture-stage to sampler-state split**: Direct3D 8 `D3DTSS_ADDRESSU/V/W`, `BORDERCOLOR`, `MAG/MIN/MIPFILTER`, `MIPMAPLODBIAS`, `MAXMIPLEVEL`, and `MAXANISOTROPY` (`13`–`21`, `25`) route to Direct3D 9 `SetSamplerState` / `GetSamplerState` via [[Rp9SamplerStateFromTss]]. Filter values `D3DTEXF_FLATCUBIC` (`4`) and `D3DTEXF_GAUSSIANCUBIC` (`5`), absent in Direct3D 9, pass through numerically unchanged.
-- **Removed or renamed render states**: [[Rp9SendRenderState]] maps `D3DRS_EDGEANTIALIAS` to `D3DRS_ANTIALIASEDLINEENABLE`, `D3DRS_PATCHSEGMENTS` to `SetNPatchMode`, and `D3DRS_SOFTWAREVERTEXPROCESSING` to `SetSoftwareVertexProcessing` (on non-mixed devices Direct3D 9 may return a different `HRESULT` than Direct3D 8's `SetRenderState`, leaving `Cached` unchanged on failure). `D3D8_RS_LINE_PATTERN` (`10`) and `D3D8_RS_Z_VISIBLE` (`30`) remain cache-only and return `D3D_OK` without device calls.
-- **`D3DRS_ZBIAS` to `D3DRS_DEPTHBIAS` approximation**: Direct3D 8 `ZBIAS` is an integer `0`–`16` with driver-defined bias units; Direct3D 9 `DEPTHBIAS` is a normalized float in `[0, 1]`. [[Rp9SendRenderState]] scales `-value` by `2^-ZBits` using the depth format width recorded in [[CDirectX9::CreateBuffers]].
-- **Swap effect and presentation interval**: Direct3D 9 omits `D3DSWAPEFFECT_COPY_VSYNC` and changes windowed `D3DSWAPEFFECT_COPY` vsync defaults. [[CDirectX9::CreateBuffers]] maps `D3D8_SWAP_EFFECT_COPY_VSYNC` to `D3DSWAPEFFECT_COPY` paired with `D3DPRESENT_INTERVAL_ONE` (windowed) or the requested fullscreen interval, sets `D3DPRESENT_INTERVAL_IMMEDIATE` for non-vsync windowed `COPY`, and sets `MultiSampleQuality = 0`.
-- **Index base vertex offset and surface copies**: Direct3D 9 moves `BaseVertexIndex` from `SetIndices` to `DrawIndexedPrimitive`; [[CDirectX9::FlushDrawState]] stores `m_DeviceBaseVertex` on `SetIndices` and supplies it to every `DrawIndexedPrimitive` call. [[CDirectX9::LockBuffer]] replaces `CreateImageSurface` and `CopyRects` with `CreateOffscreenPlainSurface(..., D3DPOOL_SYSTEMMEM, ...)` plus `GetRenderTargetData` or [[Rp9LoadSurfaceFromSurface]], and [[CDirectX9::PrintScreen]] uses `GetFrontBufferData(0, ...)`.
-- **Adapter capability mapping and mode order**: [[CDirectX9::ReadAdapterIdentifier8]] calls `GetAdapterIdentifier` with flag `0` (omitting `D3DENUM_WHQL_LEVEL`) and omits Direct3D 9's `DeviceName`. [[Rp9Caps8FromCaps9]] derives `D3D8_RASTER_CAPS_Z_BIAS` from `D3DPRASTERCAPS_DEPTHBIAS`, `D3D8_RASTER_CAPS_ANTIALIAS_EDGES` from `D3DLINECAPS_ANTIALIAS`, forces `D3D8_CAPS2_CAN_RENDER_WINDOWED`, and masks D3D9-only bits from `RasterCaps` and `Caps2` while copying remaining cap dwords directly. [[CDirectX9::AdapterModeCount]] and [[CDirectX9::EnumAdapterMode]] concatenate `D3DFMT_R5G6B5` modes before `D3DFMT_X8R8G8B8` modes and exclude `R8G8B8` and `A2R10G10B10`, yielding `RP9.dll`-specific mode indices.
-- **Bounds and safety fixes ([deviations.md](../deviations.md#all-modules-guards-against-faults-the-original-also-has))**: [[CDirectX9::SetPipelineState]] ignores slot IDs outside `0..0xE` so out-of-range IDs write nothing (`rp8.dll` indexes unchecked past `m_PipelineStates`); [[CDirectX9::QueryVidMem]] clamps totals above `0xFC000000` to `0xFC000000` (`rp8.dll` wraps them to `0`); [[CDirectX9::GetTextureDim]] and [[CDirectX9::GetTextureFormat]] zero-initialize `D3DSURFACE_DESC`; `ConvIndexedGeneric` and `ConvSeqGeneric` in [[src/Engine/RP9/VertexConvert.cpp]] size texture-coordinate arrays to eight sets and clamp the loop at eight sets (`rp8.dll` writes past two-element stack arrays); and `freelancer.exe` display mode discovery accepts non-`4:3` resolutions returned by `RP9.dll` (the original client rejects modes where `Width * 3 != Height * 4`).
+[[EndClientRenderScene]] closes the scene. [[PresentClientRenderFrame]] reaches [[CDirectX9::SwapBuffers]]. In a window, RP9 translates `COPY_VSYNC` to `COPY` with interval `ONE` and uses `IMMEDIATE` for unsynchronised `COPY`. If `HANDLE_SWAPLOSS = 1` and both `Present` and `TestCooperativeLevel` return `D3DERR_DEVICELOST`, RP9 calls `CreateBuffers` with the saved mode.
+
+Two display settings in `decomp_extended.ini` affect comparisons between a capture and the game window. [[src/Freelancer/Client/Core/EngineSettings.cpp]] sends both to RP9.
+
+- `[Display] window_gamma` applies gamma correction just before `Present` on devices supporting pixel shader 2.0. Disabling it restores the original windowed behaviour.
+- `[Graphics] multisample_count` requests four samples per pixel by default. RP9 chooses the highest count up to that request supported by both colour and depth formats. With `[RenderPipeline] LOCKABLE_BACKBUFFER = 1` in `DACOM.INI`, RP9 disables multisampling.
+
+[[CDirectX9::LockBuffer]] requires the lockable flag. It copies the full target into system memory with `GetRenderTargetData`, or a subrectangle through [[Rp9LoadSurfaceFromSurface]] for a window override. The read-only pixels remain valid until [[CDirectX9::UnlockBuffer]]. [[CDirectX9::PrintScreen]] reads the front buffer separately.
+
+## Reproducing the frame captures
+
+The probe records the call stack, render state, textures, transforms, viewport and colour changes at each draw. Clears and viewport switches appear as events. The viewer groups successive draws into stages when the caller or rendering setup changes. A mask records a change in a small area of the image at that step. It cannot say which earlier pixels survive later draws.
+
+Run the scenario for the desired frame with a built client and probe.
+
+```powershell
+python -m tools.harnesses.fl_probe run tools/harnesses/fl_probe/scenarios/scene_anatomy_planet.ini
+```
+
+| Scenario | Capture condition |
+|---|---|
+| `scene_anatomy_planet.ini` | Half a second after King's second comm line. |
+| `scene_anatomy_bar.ini` | Manhattan bar with the job board open and the first offer selected. |
+| `scene_anatomy_badlands.ini` | At least six bolts, one shield hit and a ship explosion or debris burst in view. Combat timing varies, so draw numbers can change on a new run. |

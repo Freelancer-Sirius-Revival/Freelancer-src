@@ -1,22 +1,61 @@
 ---
 title: Mission triggers, objectives and dialogue
-summary: Change when the first story mission marks a trade lane and how King responds if the player gets there early.
+summary: Run a timed flight with a checkpoint, then change when M01A marks a trade lane and skips a line of dialogue.
 audience:
   - modders
   - contributors
 symbols:
   - CMissionScript::LoadTriggerSection
   - CMissionScript::DispatchTriggerEvent
+  - CCndDistVec::Matches
   - CCndDistShip::Matches
   - CCndWatchTrigger::Matches
   - CActSetNNObj::Execute
 ---
 
-In the first story mission, the player's distance from trade lane ring 146 affects King's dialogue. If the player gets closer than 2,000 metres before King finishes line 0380, the mission marks the ring as the objective and skips his follow-up line. In `DATA/MISSIONS/M01A/m01a.ini`, the same trigger controls both changes.
+A mission can change a ship's orders while it is still flying to a waypoint. In this example a timer sends King east. As soon as he enters a 50 m sphere, a second trigger sends him north. In the first story mission a similar distance check changes the player's objective and King's dialogue.
+
+## Sample mission with a checkpoint
+
+:::media media/mission-scripting/checkpoint.mp4
+caption: Cyan traces King's flight. The orange dot marks his current order. At about 6.9 s the first destination turns grey, even though King is still 120 m short of it.
+alt: King flies east into the yellow sphere, then turns north. Captions identify the spawn, timer and distance triggers.
+symbols: [CCndDistVec::Matches, CMissionScript::DispatchTriggerEvent]
+recipe: tools/harnesses/fl_probe/scenarios/scene_mission_checkpoint.ini
+:::
+
+The mission starts on space entry. After three seconds `spawn` creates King and activates `depart`. These two triggers control the rest of the flight.
+
+```ini
+[Trigger]
+nickname = depart
+Cnd_Timer = 4
+Act_GiveObjList = King, outbound
+Act_ActTrig = checkpoint
+
+[Trigger]
+nickname = checkpoint
+Cnd_DistVec = inside, King, -32700, 150, -26700, 50
+Act_GiveObjList = King, north
+```
+
+`outbound` and `north` are separate `[ObjList]` sections, each with one `GotoVec`. The timer starts when `depart` becomes active. After four seconds King receives the first order and the mission starts checking his distance from the fixed point. On each heartbeat [[CCndDistVec::Matches]] compares the squared distance with the squared radius. King can cross the boundary between two checks.
+
+The probe draws the sphere at the INI coordinates. It switches captions when it sees each new order for King. In this run the last position sample before the second order was 53 m from the centre and the next was 48 m away. The turn takes time because the [pilot still has to steer](#/guide/npc-ai).
+
+### Running the sample
+
+The complete mission is `tools/harnesses/fl_probe/scenarios/mission/checkpoint.ini`. From the repository root, run the following command with a built game. The probe loads a test save and stages the mission in its own game directory.
+
+```powershell
+python -I tools/harnesses/fl_probe run tools/harnesses/fl_probe/scenarios/scene_mission_checkpoint.ini --out-dir .agent-tools/checkpoint
+```
+
+To make King turn earlier, raise the final `Cnd_DistVec` value to `100` and change the scenario's `radius` to match. To keep the same turn point but delay departure, change only `Cnd_Timer`. A moving checkpoint needs `Cnd_DistShip` and a second object label in place of the three coordinates.
 
 ## Mission start and trigger activation
 
-A fresh mission starts the triggers with `InitState = ACTIVE`. M01A has two. `bse_play_2xe` waits for the player to enter Manhattan. `tr_initialize_init` immediately activates `tr_fp7_cam`, which waits for `Cnd_SpaceEnter` before starting the [Freeport 7 camera sequence](#/guide/thorn-scenes).
+In `DATA/MISSIONS/M01A/m01a.ini`, the same trigger system coordinates cutscenes, patrols and dialogue. A fresh mission starts the triggers with `InitState = ACTIVE`. M01A has two. `bse_play_2xe` waits for the player to enter Manhattan. `tr_initialize_init` immediately activates `tr_fp7_cam`, which waits for `Cnd_SpaceEnter` before starting the [Freeport 7 camera sequence](#/guide/thorn-scenes).
 
 ```ini
 [Trigger]
