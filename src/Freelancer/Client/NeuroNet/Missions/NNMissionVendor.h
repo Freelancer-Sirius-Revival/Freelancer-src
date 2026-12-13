@@ -43,11 +43,11 @@ public:
     CNNMissionVendor();
     ~CNNMissionVendor() override;
 
-    // Every control, the offers, Win3D's Create last.
+    // Every control, the offers, CWin3D's Create last.
     bool Create(CWin3D* newParent, void* data) override;
-    // Win3D's Update, then a close requested by OnAcceptResult.
+    // CWin3D's Update, then a close requested by OnAcceptResult.
     void Update() override;
-    // Row layers and the two frame columns, then WinControl's Draw.
+    // Row layers and the two frame columns, then CWinControl's Draw.
     void Draw() override;
     // Clicks (WIN_NOTIFY_CLICK), hover (WIN_NOTIFY_HIGHLIGHT / WIN_NOTIFY_UNHIGHLIGHT), scroll
     // (WIN_NOTIFY_SCROLL_VALUE), close (WIN_PROP_CLOSE_FROM_OUTSIDE); returns 0.
@@ -80,7 +80,7 @@ private:
     FmtStr m_StatusText;                    // the full text without a selection
     MissionVendorProperties* m_Offers;      // new[] copy of the bucket
     int m_OfferCount;
-    char const** m_IconPaths;               // 7 mesh paths (operator_new(0x1c))
+    char const** m_IconPaths;               // mesh paths indexed by mission class
     unsigned m_IconPathCount;               // 7
     CWinControl* m_AcceptButton;            // "MissionVendorAcceptButton"
     CWinControl* m_CloseButton;             // "MissionVendorCloseButton"
@@ -110,7 +110,7 @@ private:
     void LoadOffers();
     // Fill the five rows from m_ScrollOffset.
     void RefreshRows();
-    // The selected offer's texts (or m_StatusText), then UpdateVideo.
+    // Show the selected offer and update the video, or display the rejection in m_StatusText.
     void ShowSelected();
     // The selected offer's texture in the video window and its icon.
     void UpdateVideo();

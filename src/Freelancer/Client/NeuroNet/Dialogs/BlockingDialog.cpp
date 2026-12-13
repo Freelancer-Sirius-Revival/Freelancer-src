@@ -29,6 +29,7 @@ CBlockingDialog::~CBlockingDialog()
     PopClientTimingPause();
 }
 
+// Take key focus and save the cursor state until the server wait ends.
 // Retail: 0x00474490
 bool CBlockingDialog::Create(CWin3D* newParent, void* data)
 {
@@ -65,6 +66,7 @@ void BlockingDialogOpen()
     dialog->CaptureMouse();
 }
 
+// Keep the cursor hidden if the letterbox is still visible when the wait ends.
 // Retail: 0x00474590
 void BlockingDialogClose()
 {

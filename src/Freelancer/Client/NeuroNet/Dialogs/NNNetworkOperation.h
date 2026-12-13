@@ -27,7 +27,7 @@ public:
 
     bool OnEvent(unsigned msgID) override;
 
-    CNNTextControl* GetExitText() const { return m_ExitText; }
+    CNNTextControl* GetWaitText() const { return m_WaitText; }
 
 private:
     // The result callback (arg, result) -- only ever called with 0.
@@ -35,7 +35,7 @@ private:
     void* m_ResultArg;
     // The software-cursor draw flag NNModalPauseGame returns.
     unsigned char m_CursorDrawFlag;
-    CNNTextControl* m_ExitText;
+    CNNTextControl* m_WaitText;
 
     // The close of OnEvent, KeyEvent and NNNetworkOperationClose: resume, the callback with 0,
     // release the mouse, delete the window.

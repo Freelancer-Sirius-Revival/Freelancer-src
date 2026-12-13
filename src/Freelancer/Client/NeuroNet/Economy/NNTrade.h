@@ -47,16 +47,15 @@ public:
 
     // Build the whole window.
     bool Create(CWin3D* newParent, void* data) override;
-    // The children, the caret of the quantity text and the two cargo
-    // fill quads.
+    // Blink the quantity caret before drawing the children, then overlay the two cargo bars.
     void Draw() override;
-    // The quantity keypad (mode 3 only).
+    // Quantity entry in TRADE_PANEL_QUANTITY.
     bool KeyEvent(unsigned key, unsigned char* modifiers) override;
-    // WinControl's lookup, with this window's Offset added and the
+    // CWinControl's lookup, with this window's Offset added and the
     // z translation forced to 0; a miss is the identity with no translation at all.
     bool GetHardpointTransform(char const* name, Transform* outXform) override;
     // Hover, clicks, scroll bars and the close (WIN_MSG_HIDE). Every message returns 0; nothing
-    // is passed to WinControl.
+    // is passed to CWinControl.
     intptr_t SetProperty(int msg, uintptr_t a, uintptr_t b) override;
 
     // Returns true.
@@ -98,7 +97,7 @@ private:
     CWinControl* m_QuantityAccept;        // "QuantAccept"
     CWinControl* m_QuantityReject;        // "QuantReject"
     CNNTextControl* m_QuantityText;       // "QuantText"
-    unsigned char m_QuantityTyped;      // a digit was typed since the panel opened
+    unsigned char m_QuantityTyped;      // a key press or release reached the quantity panel
     int m_Quantity;
     CWinControl* m_PlayerCardFrame;       // "PICFrame"
     CWinControl* m_PlayerCardClose;       // "PICClose"

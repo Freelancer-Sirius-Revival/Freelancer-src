@@ -1,4 +1,4 @@
-// CUIListBox: the PAGE_*.txt list widget's creation, transform and drawing. Declared in
+// CUIListBox: the PAGE_*.page list widget's creation, transform and drawing. Declared in
 // UIListBox.h.
 //
 // Retail: freelancer.exe, class UIListBox.
@@ -30,7 +30,7 @@ bool CUIListBox::Create(CWin3D* newParent, void* payload)
     HoverIndex = -1;
     HighlightIndex = -1;
     ItemCount = 0;
-    VisibleRows = 0x10;
+    VisibleRows = 16;
     FirstVisible = 0;
     DrawFrame = 1;
     DrawRowRules = 0;
@@ -50,6 +50,7 @@ bool CUIListBox::Create(CWin3D* newParent, void* payload)
     return true;
 }
 
+// Project the original page dimensions each time the transform changes.
 // Retail: 0x0059a530
 void CUIListBox::SetTransform(Transform const* newXform)
 {

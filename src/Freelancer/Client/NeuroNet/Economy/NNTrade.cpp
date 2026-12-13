@@ -91,7 +91,7 @@ namespace
     wchar_t const TARGET_NAME_PLACEHOLDER[] = L"Target Name";
 
     // What an unlimited (-1) nanobot / battery limit becomes.
-    int const UNLIMITED_AMMO = 50000000;
+    int const UNLIMITED_CONSUMABLES = 50000000;
 
     uintptr_t PointerArg(void const* pointer)
     {
@@ -167,7 +167,7 @@ namespace
     {
         IRenderPipeline* const pipe = DALib::g_Pipeline;
         pipe->SetRenderState(D3DRS_ZENABLE, 1);
-        pipe->SetRenderState(D3DRS_ZFUNC, 8);
+        pipe->SetRenderState(D3DRS_ZFUNC, D3DCMP_ALWAYS);
         pipe->SetRenderState(D3DRS_ZWRITEENABLE, 1);
         Transform transform =
             *DALib::g_Engine->GetInstanceTransform(bar->GetMeshHolder().EngineInstance);
@@ -184,7 +184,7 @@ namespace
         Win3DVertex3f(x, -halfY, 0.0f);
         Win3DVertex3f(x, halfY, 0.0f);
         Win3DEnd();
-        pipe->SetRenderState(D3DRS_ZFUNC, 4);
+        pipe->SetRenderState(D3DRS_ZFUNC, D3DCMP_LESSEQUAL);
         DALib::g_Renderer->RenderInstance(Win3DGetCamera(), bar->GetMeshHolder().EngineInstance, 1.0f, 0, nullptr,
                                nullptr);
         Win3DDisable(WIN3D_BLEND);
@@ -310,6 +310,7 @@ bool CNNTrade::OnEvent(unsigned msgID)
     return true;
 }
 
+// Apply the window offset in the panel plane. A missing hardpoint returns the identity transform.
 // Retail: 0x004bfe00
 bool CNNTrade::GetHardpointTransform(char const* name, Transform* outXform)
 {
@@ -340,6 +341,7 @@ bool CNNTrade::GetHardpointTransform(char const* name, Transform* outXform)
     return false;
 }
 
+// Build the offer and cargo lists and remember which HUD panels to restore on close.
 // Retail: 0x004c04f0
 bool CNNTrade::Create(CWin3D* newParent, void* data)
 {
@@ -362,9 +364,9 @@ bool CNNTrade::Create(CWin3D* newParent, void* data)
         m_PlayerNanobotLimit = shipArch->NanobotLimit;
         m_PlayerBatteryLimit = shipArch->ShieldBatteryLimit;
         if (m_PlayerBatteryLimit == -1)
-            m_PlayerBatteryLimit = UNLIMITED_AMMO;
+            m_PlayerBatteryLimit = UNLIMITED_CONSUMABLES;
         if (m_PlayerNanobotLimit == -1)
-            m_PlayerNanobotLimit = UNLIMITED_AMMO;
+            m_PlayerNanobotLimit = UNLIMITED_CONSUMABLES;
     }
     m_PlayerShip = ship;
     m_PlayerCargoUsed = GetPlayerEquipDescList().GetCargoSpaceOccupied();
@@ -666,6 +668,7 @@ bool CNNTrade::Create(CWin3D* newParent, void* data)
 // Per frame
 // ---------------------------------------------------------------------------------------------
 
+// Overlay both cargo bars using the projected load in each hold after the exchange.
 // Retail: 0x004c0120
 void CNNTrade::Draw()
 {
@@ -712,6 +715,7 @@ void CNNTrade::Draw()
     DrawCargoFill(m_TargetCargoFull, CargoFillX(m_TargetCargoFull, ratio));
 }
 
+// Only key releases change the quantity, but even an unhandled key can set m_QuantityTyped.
 // Retail: 0x004c2c70
 bool CNNTrade::KeyEvent(unsigned key, unsigned char* modifiers)
 {
@@ -735,7 +739,7 @@ bool CNNTrade::KeyEvent(unsigned key, unsigned char* modifiers)
     }
     else if (code >= '0' && code <= '9')
     {
-        // The first digit typed replaces the value; a value outside the bar's range is ignored.
+        // Replace the quantity only if no earlier key event set m_QuantityTyped.
         handled = true;
         if (released != 0)
         {
@@ -802,6 +806,7 @@ void CNNTrade::SetQuantity(int newQuantity)
     m_Quantity = newQuantity;
 }
 
+// The quantity panel replaces the local offer. A changed remote offer can force it closed.
 // Retail: 0x004c1ae0
 void CNNTrade::SetMode(int newMode)
 {
@@ -888,8 +893,7 @@ void CNNTrade::SetMode(int newMode)
     else
         free = 1000.0;
 
-    // The most the other side can take. Held is 0 again by the clamp, so the clamp and the
-    // bar's minimum are 0.
+    // The other ship limits additions. Adjusting an existing offer cannot increase it.
     // The original asks the ship Create stored and the ship SetTarget stored without a test:
     // the player's ship is null while docked, the other ship is left unset when SetTarget
     // found none, and either is freed when its object is deleted while the window is open.
@@ -982,6 +986,7 @@ void CNNTrade::SetMode(int newMode)
 // The other player's side (IClient calls)
 // ---------------------------------------------------------------------------------------------
 
+// Merge the incoming offer, recompute both cargo bars and recheck any open quantity panel.
 // Retail: 0x004c2220
 void CNNTrade::AddTargetItem(EquipDesc const* item)
 {
@@ -1027,6 +1032,7 @@ void CNNTrade::AddTargetItem(EquipDesc const* item)
         SetMode(TRADE_PANEL_QUANTITY_RECHECK);
 }
 
+// An offer change can erase the list node used by the info card and change both cargo limits.
 // Retail: 0x004c2380
 void CNNTrade::RemoveTargetItem(EquipDesc const* item)
 {
@@ -1082,6 +1088,7 @@ void CNNTrade::RemoveTargetItem(EquipDesc const* item)
         SetMode(TRADE_PANEL_QUANTITY_RECHECK);
 }
 
+// Remember the object ID even when the ship is unavailable. Its capacity limits offers.
 // Retail: 0x004c2510
 void CNNTrade::SetTarget(unsigned objectID)
 {
@@ -1099,11 +1106,11 @@ void CNNTrade::SetTarget(unsigned objectID)
     m_TargetOwnerPlayer = ship->GetOwnerPlayer();
     m_TargetNanobotLimit = shipArch->NanobotLimit;
     if (m_TargetNanobotLimit == -1)
-        m_TargetNanobotLimit = UNLIMITED_AMMO;
+        m_TargetNanobotLimit = UNLIMITED_CONSUMABLES;
     m_TargetNanobots = shipArch->NanobotLimit - ship->GetRepairKitCapacityRemaining();
     m_TargetBatteryLimit = shipArch->ShieldBatteryLimit;
     if (m_TargetBatteryLimit == -1)
-        m_TargetBatteryLimit = UNLIMITED_AMMO;
+        m_TargetBatteryLimit = UNLIMITED_CONSUMABLES;
     m_TargetBatteries = shipArch->ShieldBatteryLimit - ship->GetShieldBatteryCapacityRemaining();
 }
 
@@ -1145,6 +1152,7 @@ void CNNTrade::SetTargetMoney(int money)
     m_TargetList->SetMoney(money);
 }
 
+// Switch the list into icon selection while its card is visible. The offer list has no card.
 // Retail: 0x004c2800
 void CNNTrade::ShowInfoCard(CTradeEquipList* list, unsigned char show)
 {
@@ -1233,6 +1241,7 @@ void CNNTrade::ShowInfoCard(CTradeEquipList* list, unsigned char show)
 // Messages
 // ---------------------------------------------------------------------------------------------
 
+// The close button requests cancellation. WIN_MSG_HIDE restores the HUD and destroys the window.
 // Retail: 0x004c2d50
 intptr_t CNNTrade::SetProperty(int msg, uintptr_t a, uintptr_t b)
 {
@@ -1249,17 +1258,19 @@ intptr_t CNNTrade::SetProperty(int msg, uintptr_t a, uintptr_t b)
             return 0;
         if (control == line->InfoCard)
             return 0;
-        unsigned char const bit2 =
+        unsigned char const litWhilePressed =
             (unsigned char)(static_cast<CNNButtonControl*>(control)->GetButtonBits() & BUTTON_LIT_WHILE_PRESSED);
         unsigned char flags = line->IconFrame->GetButtonBits();
-        line->IconFrame->SetButtonBits((unsigned char)(((flags ^ bit2) & 0x04) ^ flags));
+        line->IconFrame->SetButtonBits(
+            (unsigned char)(((flags ^ litWhilePressed) & BUTTON_LIT_WHILE_PRESSED) ^ flags));
         flags = line->InfoFrame->GetButtonBits();
-        line->InfoFrame->SetButtonBits((unsigned char)(((flags ^ bit2) & 0x04) ^ flags));
+        line->InfoFrame->SetButtonBits(
+            (unsigned char)(((flags ^ litWhilePressed) & BUTTON_LIT_WHILE_PRESSED) ^ flags));
         unsigned layer;
         if (msg == WIN_NOTIFY_HIGHLIGHT)
         {
-            line->IconFrame->SetButtonBits((unsigned char)(line->IconFrame->GetButtonBits() | 1));
-            line->InfoFrame->SetButtonBits((unsigned char)(line->InfoFrame->GetButtonBits() | 1));
+            line->IconFrame->SetButtonBits((unsigned char)(line->IconFrame->GetButtonBits() | BUTTON_HOVERED));
+            line->InfoFrame->SetButtonBits((unsigned char)(line->InfoFrame->GetButtonBits() | BUTTON_HOVERED));
             layer = 1;
         }
         else
@@ -1544,7 +1555,7 @@ intptr_t CNNTrade::SetProperty(int msg, uintptr_t a, uintptr_t b)
         list->SelectedItem = item;
         SetTradeMark(item, 1);
     }
-    ShowInfoCard(list, IDS_BLANK);
+    ShowInfoCard(list, 1);
     list->Refresh(-1);
     return 0;
 }

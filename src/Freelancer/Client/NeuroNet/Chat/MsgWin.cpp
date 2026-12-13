@@ -87,6 +87,7 @@ bool CMsgWin::HitTest(Vector const* /*Ray*/)
     return false;
 }
 
+// Consume the affiliation changes before checking whether the message snapshot has changed.
 // Retail: 0x0046c1d0
 void CMsgWin::Update()
 {
@@ -140,6 +141,7 @@ void CMsgWin::Update()
     CRichTextWin::Update();
 }
 
+// The window keeps a reference to the store's display list.
 // Retail: 0x0046c410
 void CMsgWin::RefreshFromSnapshot()
 {

@@ -150,6 +150,7 @@ bool InventoryShipModel::RemoveItem(EquipDesc const* desc, int count)
     return true;
 }
 
+// Restore the original count after copying. The source item stays unequipped.
 // Retail: 0x004c64b0
 bool InventoryShipModel::AddItem(EquipDesc* desc, int count, bool playSound)
 {
@@ -169,6 +170,7 @@ bool InventoryShipModel::AddItem(EquipDesc* desc, int count, bool playSound)
     return true;
 }
 
+// Only cargo must fit in the hold. A successful mount also changes the source descriptor.
 // Retail: 0x004c6530
 bool InventoryShipModel::MountItem(EquipDesc* desc, CacheString const* hardpoint, int count,
                                     bool playSound)
@@ -390,6 +392,7 @@ namespace
     };
 } // namespace
 
+// Sort named commodities last, alphabetically. Other items sort by usability first.
 // Retail: 0x004c6b80
 void InventoryShipModel::SortFrom(EquipDescList const* source)
 {
@@ -410,7 +413,7 @@ void InventoryShipModel::SortFrom(EquipDescList const* source)
         record.HasName = 0;
         int const filter = NNItemFilterMode(item.ArchID);
 
-        // Usable: weapons / equipment need a free-able hardpoint, ammo a launcher in Source.
+        // Weapons and equipment need a compatible hardpoint, ammo a launcher in source.
         if (good != nullptr && ShipView != nullptr)
         {
             if (filter == NN_FILTER_WEAPONS || filter == NN_FILTER_EQUIPMENT)
@@ -500,6 +503,7 @@ void InventoryShipModel::RefreshView()
         ShipView->LoadEquipment(&Loadout);
 }
 
+// With a saved loadout, only items already present by equipment ID can earn the used price.
 // Retail: 0x004c6f70
 int NNLoadoutResaleValue(EquipDescList const* list, InventoryShipModel const* owner,
                          EquipDescList* saved)
@@ -547,6 +551,7 @@ int NNLoadoutResaleValue(EquipDescList const* list, InventoryShipModel const* ow
     return total;
 }
 
+// Truncate the value after applying hull and collision group health, then apply the resale fraction.
 // Retail: 0x004c6e90
 int NNShipResaleValue(unsigned shipArchID, bool applyCondition)
 {

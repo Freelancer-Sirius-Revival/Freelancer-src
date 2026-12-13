@@ -41,7 +41,7 @@ namespace
 // Retail: 0x005726c0
 CPageAccountSelect::CPageAccountSelect()
     : UIPage::CMasterWin(m_Desc.GetPageData())
-    , Result(0)
+    , Result(MENU_STATE_NONE)
     , m_SlideT(0.0)
     , m_Leaving(0)
     , m_LeaveDirection(ACCOUNT_SELECT_LEAVE_NONE)
@@ -62,6 +62,7 @@ CPageAccountSelect::~CPageAccountSelect()
 {
 }
 
+// Pre-fill the account ID when a key is available. The field stays hidden during entry.
 // Retail: 0x005727f0
 bool CPageAccountSelect::Create(CWin3D* newParent, void* /*Payload*/)
 {
@@ -100,7 +101,7 @@ bool CPageAccountSelect::Create(CWin3D* newParent, void* /*Payload*/)
         CTextNode const space(L" ", -1);
         RdlAppendClone(m_AccountID->GetPrefix(), space);
     }
-    m_AccountID->SetMaxLength(0x28);
+    m_AccountID->SetMaxLength(40);
     m_AccountID->SetDrawFrame(true);
     m_AccountID->SetFrameColor(reinterpret_cast<unsigned long const*>(g_HUDChromeColorRGBA));
     m_AccountID->SetAlignMode(RICH_ALIGN_MIDDLE);
@@ -119,7 +120,7 @@ bool CPageAccountSelect::Create(CWin3D* newParent, void* /*Payload*/)
 
     // The original's key buffer is 0x28 bytes, so a key of 0x28 characters puts its terminator
     // past the end; this array has room for it.
-    char textKey[0x28 + 1];
+    char textKey[40 + 1];
     if (CPlayerAccount::GenerateTextKey(textKey))
     {
         size_t const count = strlen(textKey) + 1;
@@ -152,6 +153,7 @@ void CPageAccountSelect::Destroy()
     m_AccountBox = nullptr;
 }
 
+// Reveal the edit field on arrival and publish the next state only after the exit slide.
 // Retail: 0x00572cc0
 void CPageAccountSelect::Update()
 {
@@ -195,7 +197,7 @@ void CPageAccountSelect::Update()
             PlayUISoundSlot(UI_SOUND_MOTION_SWISH);
     }
 
-    // Leaving: the frame time is not capped here.
+    // Leaving skips the extra half-second cap used on entry.
     if (m_Leaving != 0 && m_LeaveDirection != ACCOUNT_SELECT_LEAVE_NONE)
     {
         m_SlideT = m_SlideT - GetClientFrameTimeCapped() * 1.5;
@@ -226,6 +228,7 @@ void CPageAccountSelect::Update()
     CWin3D::Update();
 }
 
+// Enter submits the key like Select Server, but only button commands play the click sound.
 // Retail: 0x00573010
 bool CPageAccountSelect::ProcessMessage(unsigned msg, unsigned a, unsigned /*B*/)
 {
@@ -251,10 +254,11 @@ bool CPageAccountSelect::ProcessMessage(unsigned msg, unsigned a, unsigned /*B*/
     return false;
 }
 
+// Validate a lowercase copy. An invalid key consumes the command and leaves the page open.
 bool CPageAccountSelect::SubmitTypedKey()
 {
-    wchar_t typed[0x2a];
-    m_AccountID->GetText(typed, 0x29);
+    wchar_t typed[42];
+    m_AccountID->GetText(typed, 41);
     for (wchar_t* ch = typed; *ch != 0; ++ch)
         *ch = (wchar_t)towlower(*ch);
     size_t const count = wcslen(typed) + 1;

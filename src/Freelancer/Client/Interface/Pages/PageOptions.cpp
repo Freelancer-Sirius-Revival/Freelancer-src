@@ -19,7 +19,7 @@ namespace
 // Retail: 0x005735d0
 CPageOptions::CPageOptions()
     : UIPage::CMasterWin(nullptr)
-    , Result(0)
+    , Result(MENU_STATE_NONE)
     , Preferences(nullptr)
 {
     // The original leaves Preferences unwritten; the static object starts zeroed, which is
@@ -31,6 +31,7 @@ CPageOptions::~CPageOptions()
 {
 }
 
+// Create preferences as a separate root window. MenuNavState polls it for closure.
 // Retail: 0x00573650
 bool CPageOptions::Create(CWin3D* newParent, void* /*Payload*/)
 {
@@ -45,6 +46,7 @@ bool CPageOptions::Create(CWin3D* newParent, void* /*Payload*/)
     return true;
 }
 
+// Consume double clicks and play the selection sound for every button command.
 // Retail: 0x005736a0
 bool CPageOptions::ProcessMessage(unsigned msg, unsigned a, unsigned /*B*/)
 {

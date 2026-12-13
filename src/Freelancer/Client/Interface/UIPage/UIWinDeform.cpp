@@ -63,6 +63,7 @@ void CUIWinDeform::SetPosition(Vector const* newPosition)
     PoseBody();
 }
 
+// Centre the body in the widget and project the corners to obtain the preview viewport.
 // Retail: 0x0059b8f0
 void CUIWinDeform::SetTransform(Transform const* newXform)
 {
@@ -136,6 +137,7 @@ bool CUIWinDeform::Create(CWin3D* newParent, void* payload)
     return true;
 }
 
+// Advance the preview animation in steps of at most 0.2 seconds.
 // Retail: 0x0059bc30
 void CUIWinDeform::Update()
 {
@@ -165,6 +167,7 @@ void CUIWinDeform::Update()
     }
 }
 
+// Restore the scene camera and viewport after drawing the body and before drawing children.
 // Retail: 0x0059bda0
 void CUIWinDeform::Draw()
 {
@@ -197,6 +200,7 @@ void CUIWinDeform::Draw()
     CWin3D::Draw();
 }
 
+// Discard the previous body before looking up and posing its replacement.
 // Retail: 0x0059b020
 void CUIWinDeform::SetCostume(char const* name)
 {

@@ -33,6 +33,7 @@ CUIShipViewControl::~CUIShipViewControl()
 {
 }
 
+// Use the page dimensions for a rotating wireframe preview with the rectangle hidden.
 // Retail: 0x0059c010
 bool CUIShipViewControl::Create(CWin3D* newParent, void* payload)
 {
@@ -62,6 +63,7 @@ bool CUIShipViewControl::Create(CWin3D* newParent, void* payload)
     return created;
 }
 
+// Use the rotated half extent for both the view size and the offset from the page position.
 // Retail: 0x0059c100
 void CUIShipViewControl::SetTransform(Transform const* newXform)
 {

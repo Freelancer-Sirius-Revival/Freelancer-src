@@ -215,10 +215,10 @@ bool ChatBackground::Draw(Transform const* placement, float width, float height)
     // Retail re-reads DALib::g_Pipeline for every call.
     DALib::g_Pipeline->SetRenderState(D3DRS_ZENABLE, 0);
     DALib::g_Pipeline->SetRenderState(D3DRS_ZWRITEENABLE, 0);
-    DALib::g_Pipeline->SetRenderState(D3DRS_CULLMODE, 1);
+    DALib::g_Pipeline->SetRenderState(D3DRS_CULLMODE, D3DCULL_NONE);
     DALib::g_Pipeline->SetRenderState(D3DRS_LIGHTING, 0);
-    DALib::g_Pipeline->SetRenderState(D3DRS_SRCBLEND, 5);
-    DALib::g_Pipeline->SetRenderState(D3DRS_DESTBLEND, 6);
+    DALib::g_Pipeline->SetRenderState(D3DRS_SRCBLEND, D3DBLEND_SRCALPHA);
+    DALib::g_Pipeline->SetRenderState(D3DRS_DESTBLEND, D3DBLEND_INVSRCALPHA);
     DALib::g_Pipeline->SetRenderState(D3DRS_ALPHABLENDENABLE, 1);
 
     // The two stage tables; the first type is the constant 1, each next type from the table
@@ -250,8 +250,8 @@ bool ChatBackground::Draw(Transform const* placement, float width, float height)
         }
     }
     // Stage 0 ADDRESSU / ADDRESSV = WRAP.
-    DALib::g_Pipeline->SetTextureStageState(0, 0xd, 1);
-    DALib::g_Pipeline->SetTextureStageState(0, 0xe, 1);
+    DALib::g_Pipeline->SetTextureStageState(0, D3DTSS_ADDRESSU, D3DTADDRESS_WRAP);
+    DALib::g_Pipeline->SetTextureStageState(0, D3DTSS_ADDRESSV, D3DTADDRESS_WRAP);
 
     unsigned long frame[TEXTURE_FRAME_WORDS];
     if (DALib::g_TextureLib->GetTextureFrame(TextureID, 0, frame) == 0)
@@ -336,7 +336,7 @@ bool CChatTextInputDisplay::Create(CWin3D* newParent, void* /*Data*/)
     if (g_ChatChannelTable != nullptr)
         m_Table = g_ChatChannelTable;
     SetFixedStyle(true);
-    SetTarget(CHAT_ID_CHANNEL1);
+    SetTarget(CHAT_ID_SYSTEM);
     RebuildDisplay();
 
     float const halfW = m_NormWidth * 0.5f;
@@ -348,6 +348,7 @@ bool CChatTextInputDisplay::Create(CWin3D* newParent, void* /*Data*/)
     return result;
 }
 
+// Change the input line's prefix, text style and frame without changing the saved target.
 // Retail: 0x0045eaf0
 void CChatTextInputDisplay::SetTarget(ChatID const& id)
 {
@@ -357,25 +358,25 @@ void CChatTextInputDisplay::SetTarget(ChatID const& id)
     unsigned short style = 0;
     RenderDisplayList const* name = nullptr;
     unsigned char const* color = nullptr;
-    if (id.ID == CHAT_ID_CHANNEL1.ID)
+    if (id.ID == CHAT_ID_SYSTEM.ID)
     {
         style = TEXT_STYLE_CHAT_SYSTEM;
         name = &m_PrefixSystem;
         color = COLOR_SYSTEM;
     }
-    else if (id.ID == CHAT_ID_CHANNEL2.ID)
+    else if (id.ID == CHAT_ID_LOCAL.ID)
     {
         style = TEXT_STYLE_CHAT_LOCAL;
         name = &m_PrefixLocal;
         color = COLOR_LOCAL;
     }
-    else if (id.ID == CHAT_ID_CHANNEL3.ID)
+    else if (id.ID == CHAT_ID_GROUP.ID)
     {
         style = TEXT_STYLE_CHAT_GROUP;
         name = &m_PrefixGroup;
         color = COLOR_GROUP;
     }
-    else if (id.ID == CHAT_ID_CHANNEL0.ID)
+    else if (id.ID == CHAT_ID_UNIVERSE.ID)
     {
         style = TEXT_STYLE_CHAT_UNIVERSE;
         name = &m_PrefixUniverse;
@@ -427,6 +428,7 @@ void CChatTextInputDisplay::SetTarget(ChatID const& id)
     }
 }
 
+// Cycle through the name table in descending ID order, skipping the local player.
 // Retail: 0x0045e800
 void CChatTextInputDisplay::NextTarget()
 {
@@ -434,11 +436,11 @@ void CChatTextInputDisplay::NextTarget()
     ChatID const own(GetPlayerConnectionID() & 0xffff);
     ChatID result(0);
 
-    if (m_Target.ID == CHAT_ID_CHANNEL1.ID)
+    if (m_Target.ID == CHAT_ID_SYSTEM.ID)
     {
         // From the first entry, the first player that is not us; the system channel when there
         // is none.
-        result = CHAT_ID_CHANNEL1;
+        result = CHAT_ID_SYSTEM;
         for (ChatChannelTable::NameMap::iterator it = m_Table->Names.begin();
              it != m_Table->Names.end(); ++it)
         {
@@ -451,9 +453,9 @@ void CChatTextInputDisplay::NextTarget()
             break;
         }
     }
-    else if (m_Target.ID == CHAT_ID_CHANNEL3.ID)
+    else if (m_Target.ID == CHAT_ID_GROUP.ID)
     {
-        result = CHAT_ID_CHANNEL1;
+        result = CHAT_ID_SYSTEM;
     }
     else
     {
@@ -467,7 +469,7 @@ void CChatTextInputDisplay::NextTarget()
                 ++it;
                 if (it == m_Table->Names.end())
                 {
-                    result = CHAT_ID_CHANNEL3;
+                    result = CHAT_ID_GROUP;
                     break;
                 }
                 if (it->first == own.ID)
@@ -479,11 +481,12 @@ void CChatTextInputDisplay::NextTarget()
     }
 
     // The group channel only with a non-empty group.
-    if (result.ID == CHAT_ID_CHANNEL3.ID && ChatGroupIsEmpty())
-        result = CHAT_ID_CHANNEL1;
+    if (result.ID == CHAT_ID_GROUP.ID && ChatGroupIsEmpty())
+        result = CHAT_ID_SYSTEM;
     SetTarget(result);
 }
 
+// From the system channel, try the group first and then walk the name table backwards.
 // Retail: 0x0045e940
 void CChatTextInputDisplay::PrevTarget()
 {
@@ -491,15 +494,15 @@ void CChatTextInputDisplay::PrevTarget()
     ChatID const own(GetPlayerConnectionID() & 0xffff);
     ChatID result(0);
 
-    if (m_Target.ID == CHAT_ID_CHANNEL1.ID && !ChatGroupIsEmpty())
+    if (m_Target.ID == CHAT_ID_SYSTEM.ID && !ChatGroupIsEmpty())
     {
-        result = CHAT_ID_CHANNEL3;
+        result = CHAT_ID_GROUP;
     }
-    else if (m_Target.ID == CHAT_ID_CHANNEL3.ID || m_Target.ID == CHAT_ID_CHANNEL1.ID)
+    else if (m_Target.ID == CHAT_ID_GROUP.ID || m_Target.ID == CHAT_ID_SYSTEM.ID)
     {
         // From the last entry backwards; a channel stops the walk, the first player that is
         // not us wins; the system channel otherwise.
-        result = CHAT_ID_CHANNEL1;
+        result = CHAT_ID_SYSTEM;
         ChatChannelTable::NameMap::iterator it = m_Table->Names.end();
         while (it != m_Table->Names.begin())
         {
@@ -518,7 +521,7 @@ void CChatTextInputDisplay::PrevTarget()
     {
         // From the current target backwards, the same rules. Stepping back from the first
         // entry lands on the head (end) and stops.
-        result = CHAT_ID_CHANNEL1;
+        result = CHAT_ID_SYSTEM;
         ChatChannelTable::NameMap::iterator it = m_Table->Names.find(m_Target.ID);
         if (it != m_Table->Names.end())
         {
@@ -537,8 +540,8 @@ void CChatTextInputDisplay::PrevTarget()
         }
     }
 
-    if (result.ID == CHAT_ID_CHANNEL3.ID && ChatGroupIsEmpty())
-        result = CHAT_ID_CHANNEL1;
+    if (result.ID == CHAT_ID_GROUP.ID && ChatGroupIsEmpty())
+        result = CHAT_ID_SYSTEM;
     SetTarget(result);
 }
 
@@ -553,7 +556,7 @@ void CChatTextInputDisplay::Update()
     {
         if (current->Names.find(m_Target.ID) == current->Names.end())
         {
-            ChatID const fallback = CHAT_ID_CHANNEL1;
+            ChatID const fallback = CHAT_ID_SYSTEM;
             g_ChatInputTarget = fallback;
             CWin3D* const found = Win3DFindByName("CTID");
             if (found != nullptr)
@@ -569,6 +572,7 @@ void CChatTextInputDisplay::Update()
     CRichTextEditWin::Update();
 }
 
+// Load the tiled background on demand and draw the edit control even if the lookup fails.
 // Retail: 0x0045f4f0
 void CChatTextInputDisplay::Draw()
 {
@@ -594,6 +598,7 @@ void CChatTextInputDisplay::Draw()
     CRichTextEditWin::Draw();
 }
 
+// Enter remembers the line before encoding it and clears it even when the send fails.
 // Retail: 0x0045f700
 bool CChatTextInputDisplay::OnKeyDown(HUDCmdRecord const* record)
 {
@@ -611,11 +616,11 @@ bool CChatTextInputDisplay::OnKeyDown(HUDCmdRecord const* record)
                 if (s_InputHistoryKeys)
                 {
                     wchar_t sent[0x200];
-                    GetText(sent, 0x200);
+                    GetText(sent, (int)(sizeof(sent) / sizeof(sent[0])));
                     RememberSentLine(sent);
                 }
                 unsigned outSize = 0;
-                if (m_Writer.WriteBuffer(m_TextDisplay, s_ChatSendBuffer, 0x400, outSize))
+                if (m_Writer.WriteBuffer(m_TextDisplay, s_ChatSendBuffer, sizeof(s_ChatSendBuffer), outSize))
                 {
                     IChatServer* const chatServer = g_ChatServer;
                     if (chatServer != nullptr)
@@ -660,7 +665,7 @@ bool CChatTextInputDisplay::OnKeyDown(HUDCmdRecord const* record)
 void CChatTextInputDisplay::RecallHistoryLine(bool back)
 {
     wchar_t text[0x200];
-    GetText(text, 0x200);
+    GetText(text, (int)(sizeof(text) / sizeof(text[0])));
     int caret = m_Caret;
     if (caret < 0)
         caret = 0;

@@ -38,8 +38,7 @@ extern std::vector<CommodityByBaseRow> g_CommodityByBaseRows;
 extern std::map<unsigned, std::wstring> g_CommodityByBaseBaseNames;
 extern std::map<unsigned, std::wstring> g_CommodityByBaseSystemNames;
 
-// False for ids 0 and for the ten base-name ids 0x3fc27, 0x3fc2e,
-// 0x3fc28, 0xeb41, 0xeb3f, 0x300ea, 0x30052, 0x3009c, 0x3009d, 0x300bf; true otherwise.
+// Exclude unnamed bases and the name IDs listed in [Market] hidden_base_name_ids.
 bool IsCommodityByBaseListedName(int ids);
 
 // Empty the three tables, then one row for every base whose space

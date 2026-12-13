@@ -1,4 +1,4 @@
-// The PAGE_*.txt layout descriptor: the list of widget entries a page file parses into, kept by
+// The PAGE_*.page layout descriptor: the list of widget entries a page file parses into, kept by
 // every PAGE screen and loaded on demand.
 //
 // Retail: freelancer.exe, the PAGE_*.txt loader.
@@ -37,8 +37,8 @@ struct UIPayloadTextMsgButton
     float Right;
     float Bottom;
     wchar_t* CaptionUTF16;   // caption, each byte sign-extended
-    int ExtraInt;            // the float after the caption, truncated
-    int ExtraID;             // trailing %d (0 when absent)
+    int Command;             // the float after the caption, truncated
+    int CaptionID;           // nonzero overrides CaptionUTF16
     // "<none>" → nullptr; "" / "<default>" → g_UIPageDefaultStyle; anything else → a copy
     char* StyleName;
 };
@@ -55,8 +55,8 @@ struct UIPayloadWinObject
 {
     float Right;
     float Bottom;
-    char* ExtraName;         // trailing %s (mesh path)
-    float ExtraFloat;        // 5th float
+    char* MeshPath;          // trailing %s (mesh path)
+    float Depth;             // 5th float
 };
 
 // CUITable / CUIFastTable payload
@@ -64,8 +64,8 @@ struct UIPayloadTable
 {
     float Right;
     float Bottom;
-    int Int5;                // the 5th float truncated -- the row count
-    int Int6;                // the 6th float truncated -- the column count
+    int RowCount;            // fifth float, truncated
+    int ColumnCount;         // sixth float, truncated
 };
 
 // CUIScroll / CUICycle payload
@@ -91,7 +91,7 @@ struct UIPageData
 // The shared StyleName for "" and "<default>".
 extern char g_UIPageDefaultStyle[];
 
-// A parsed PAGE_*.txt file: the entry list in file order, the UIPageData CMasterWin keeps, and
+// A parsed PAGE_*.page file: the entry list in file order, the UIPageData CMasterWin keeps, and
 // the set of every block the loader allocated (deleted on reload and on destruction).
 class UIPageDesc
 {

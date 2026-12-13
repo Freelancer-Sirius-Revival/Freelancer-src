@@ -116,9 +116,9 @@ namespace
 
     MainColumnSlot const MAIN_COLUMN_SLOTS[5] = {
         {0x4f4u, MENU_STATE_NEW_GAME},
-        {0x4f5u, MENU_STATE_LOAD_GAME},
+        {IDS_LOAD_GAME, MENU_STATE_LOAD_GAME},
         {0x4f6u, MENU_STATE_MULTIPLAYER},
-        {0x4f8u, MENU_STATE_OPTIONS},
+        {IDS_OPTIONS, MENU_STATE_OPTIONS},
         {0x4f9u, MENU_STATE_EXIT},
     };
 
@@ -142,7 +142,7 @@ namespace
                            true, DecompExtended::SIDE_CLIENT,
                            "The main menu shows MULTIPLAYER; false leaves its place in the "
                            "column empty."),
-        DecompExtended::Int("MainMenu", "version_format_ids", &g_VersionFormatIds, 0x4f7,
+        DecompExtended::Int("MainMenu", "version_format_ids", &g_VersionFormatIds, IDS_VERSION_FORMAT,
                           DecompExtended::SIDE_CLIENT, "string id",
                           "Format of the version line of the main menu and the server list; "
                           "the string has to hold two %d (major and minor version).")
@@ -280,6 +280,7 @@ void MenuNavState::ReleaseActivePage()
     }
 }
 
+// Start the local session and request the save list, including Restart.fl.
 // Retail: 0x005739c0
 bool MenuNavState::StartSinglePlayer()
 {
@@ -298,6 +299,7 @@ bool MenuNavState::StartSinglePlayer()
     return g_LoginMgr.RequestCharacterInfo() != 0;
 }
 
+// Enter one state. Changing CurrentState here queues another entry in the same Update.
 // Retail: 0x005743a0
 void MenuNavState::EnterState(int state)
 {
@@ -479,9 +481,9 @@ void MenuNavState::EnterState(int state)
     RefreshLoadingProgress();
 }
 
+// Rebuild the column and restart the local session when returning from multiplayer.
 void MenuNavState::EnterMainMenu()
 {
-    // MENU_STATE_MAIN_MENU: the main menu.
     g_LoginMgr.DestroyGun();
 
     if (FromMultiplayer != 0)
@@ -553,7 +555,7 @@ void MenuNavState::EnterMainMenu()
         CNNTextControl* const versionText = static_cast<CNNTextControl*>(versionWin);
         Vector const versionPos = {VERSION_POS_X, VERSION_POS_Y, VERSION_POS_Z};
         versionText->Init("Normal", &versionPos, nullptr, MAIN_COLUMN_BOX_WIDTH, boxHeight, 1.0f,
-                          0, 1, 0, 0);
+                          NO_TEXT, FONT_ALIGN_CENTER, NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
 
         wchar_t format[0x100];
         GetIDsStringWWithRawFallback((unsigned)g_VersionFormatIds, format, 0x100);
@@ -570,15 +572,14 @@ void MenuNavState::EnterMainMenu()
         versionText->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(text), 0);
     }
 
-    column.RegisterEvent(USER_CANCEL); // USER_CANCEL
+    column.RegisterEvent(USER_CANCEL);
     ActivePage = &column;
     GetPageCharacterSelect().SetCurrentCharacter(g_NoCharacterID);
 }
 
+// Only multiplayer signs in here. Single player can go straight to the save list.
 void MenuNavState::EnterLogin()
 {
-    // MENU_STATE_LOGIN: single player goes to the character page; multiplayer logs in with
-    // the account's signature.
     if (SinglePlayer())
     {
         CurrentState = MENU_STATE_SINGLE_CHARACTER_SELECT;
@@ -611,9 +612,9 @@ void MenuNavState::EnterLogin()
     }
 }
 
+// Select the chosen character or fall back to the autosave when there is no pick.
 void MenuNavState::EnterGame()
 {
-    // MENU_STATE_ENTER_GAME: load the chosen character into the game.
     CLoadingScreen::SetClear(1);
     LoadingScreenStart();
     // With DrawScripts and no reload of the character, the intro base CIntroFocus::Init
@@ -668,6 +669,7 @@ void MenuNavState::EnterSingleCharacterSelect()
     }
 }
 
+// Refresh the character list and optionally reload the player by name.
 void MenuNavState::ReturnFromGame()
 {
     // MENU_STATE_RETURN_FROM_GAME: back from the game. To the character list ->
@@ -697,6 +699,8 @@ void MenuNavState::ReturnFromGame()
     }
 }
 
+// Finish pending transitions before polling the page. A frame that entered a state still
+// updates sound but skips the intro scene.
 // Retail: 0x00573eb0
 int MenuNavState::Update(float deltaSeconds)
 {
@@ -1046,6 +1050,7 @@ namespace
             ResetGameflowRoomLetterbox();
         }
 
+        // Consume the requested entry mode before deciding whether to start a local session.
         // Retail: 0x00573860
         bool Init(int param) override
         {
@@ -1113,6 +1118,7 @@ namespace
             return true;
         }
 
+        // Destroy the active page first, then call Destroy on every page, including that one.
         // Retail: 0x00573c00
         void Destroy() override
         {

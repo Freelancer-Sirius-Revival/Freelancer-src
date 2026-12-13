@@ -40,6 +40,11 @@ void ImmedBatcher::Rewind()
 // Types and helpers local to this file.
 namespace
 {
+    constexpr int IMMED_VERTEX_CAPACITY = 3072;
+    constexpr int IMMED_INDEX_CAPACITY = 6144;
+    constexpr int LINE_VERTEX_COUNT = 8;
+    constexpr int LINE_INDEX_COUNT = 12;
+
     // Default 1; forces point filtering (D3DTSS_MAGFILTER / D3DTSS_MINFILTER) in the overlay
     // prep.
     unsigned char s_UIOverlayForceTss = 1;
@@ -61,7 +66,10 @@ namespace
     ImmedStatePair const IMMED_RS_ON[] = {
         {D3DRS_COLORVERTEX, TRUE}, {D3DRS_DIFFUSEMATERIALSOURCE, D3DMCS_COLOR1}, {0, 0}};
     ImmedStatePair const IMMED_RS_OFF[] = {{D3DRS_COLORVERTEX, FALSE}, {0, 0}};
-    ImmedStatePair const IMMED_TSS[] = {{1, 1}, {2, 2}, {3, 1}, {4, 1}, {5, 2}, {6, 1}, {0, 0}};
+    ImmedStatePair const IMMED_TSS[] = {
+        {D3DTSS_COLOROP, D3DTOP_DISABLE}, {D3DTSS_COLORARG1, D3DTA_TEXTURE},
+        {D3DTSS_COLORARG2, D3DTA_CURRENT}, {D3DTSS_ALPHAOP, D3DTOP_DISABLE},
+        {D3DTSS_ALPHAARG1, D3DTA_TEXTURE}, {D3DTSS_ALPHAARG2, D3DTA_CURRENT}, {0, 0}};
 
     // The handle the flush passes for "the pipeline's current buffer".
     void* const IMMED_CURRENT_BUFFER = reinterpret_cast<void*>((intptr_t)(-1));
@@ -86,10 +94,10 @@ namespace
     };
 } // namespace
 
+// Mark even an empty batch dirty. Reset rewinds the cursors separately.
 // Retail: 0x005a2ee0
 void ImmedBatcher::Flush()
 {
-    // The dirty byte is raised before the empty test.
     m_Dirty = 1;
     if (m_VertCount == 0)
         return;
@@ -121,7 +129,7 @@ void ImmedBatcher::Flush()
 
     RpVertexSrcDesc desc;
     memset(&desc, 0, sizeof(desc));
-    desc.Flags = 2;
+    desc.Flags = RP_VERTEX_SRC_INTERLEAVED;
     desc.Position.Base = reinterpret_cast<unsigned char const*>(m_VertBase);
     desc.Position.ByteSize = 0xc;
     desc.Position.Stride = sizeof(ImmedVertex);
@@ -169,8 +177,8 @@ void ImmedBatcher::Flush()
 // Retail: 0x005a2df0
 void ImmedBatcher::Create()
 {
-    m_VertBase = static_cast<ImmedVertex*>(operator new(0xc00 * sizeof(ImmedVertex)));
-    m_IndexBase = static_cast<unsigned short*>(operator new(0x1800 * sizeof(unsigned short)));
+    m_VertBase = static_cast<ImmedVertex*>(operator new(IMMED_VERTEX_CAPACITY * sizeof(ImmedVertex)));
+    m_IndexBase = static_cast<unsigned short*>(operator new(IMMED_INDEX_CAPACITY * sizeof(unsigned short)));
     m_VertCount = 0;
     m_IndexCount = 0;
     if (m_VB == nullptr)
@@ -231,12 +239,13 @@ void Win3DImmedBatchFlushAll()
     g_ImmedBatchB.Flush();
 }
 
+// One quad on each side of the line. An exact fit also flushes both batches first.
 // Retail: 0x005a2a40
 void ImmedBatcher::AddLine(Vector const* a, Vector const* b, unsigned long color,
                             unsigned long edgeColor, float width)
 {
-    // Signed compares.
-    if (m_IndexCount + 12 >= 0x1800 || m_VertCount + 8 >= 0xc00)
+    if (m_IndexCount + LINE_INDEX_COUNT >= IMMED_INDEX_CAPACITY ||
+        m_VertCount + LINE_VERTEX_COUNT >= IMMED_VERTEX_CAPACITY)
     {
         Win3DImmedBatchFlushAll();
         Win3DImmedBatchReset();
@@ -244,15 +253,16 @@ void ImmedBatcher::AddLine(Vector const* a, Vector const* b, unsigned long color
 
     // The index count first, then twelve indices on the current vertex count (16-bit adds),
     // then the vertex count.
-    m_IndexCount += 12;
-    static unsigned short const LINE_INDEX_OFFSETS[12] = {0, 1, 2, 2, 3, 1, 4, 5, 6, 6, 7, 5};
-    for (int index = 0; index < 12; ++index)
+    m_IndexCount += LINE_INDEX_COUNT;
+    static unsigned short const LINE_INDEX_OFFSETS[LINE_INDEX_COUNT] = {
+        0, 1, 2, 2, 3, 1, 4, 5, 6, 6, 7, 5};
+    for (int index = 0; index < LINE_INDEX_COUNT; ++index)
     {
         *m_IndexCursor = (unsigned short)(
             (unsigned short)m_VertCount + LINE_INDEX_OFFSETS[index]);
         ++m_IndexCursor;
     }
-    m_VertCount += 8;
+    m_VertCount += LINE_VERTEX_COUNT;
 
     // atan2(dx, dy) -- the arguments in that order -- plus pi/2. x87: the cosine is rounded to
     // float before the multiply; the sine * width stays double.
@@ -264,7 +274,7 @@ void ImmedBatcher::AddLine(Vector const* a, Vector const* b, unsigned long color
     double const cosW = (double)cosAngle * (double)width;
 
     // A, A + off, B, B + off, A, A - off, B, B - off with off = (sinW, cosW, 0).
-    ImmedVertex vertices[8];
+    ImmedVertex vertices[LINE_VERTEX_COUNT];
     vertices[0] = {a->x, a->y, a->z, color};
     vertices[1] = {(float)((double)a->x + sinW),
                    (float)((double)a->y + cosW), a->z, edgeColor};
@@ -277,7 +287,7 @@ void ImmedBatcher::AddLine(Vector const* a, Vector const* b, unsigned long color
     vertices[6] = {b->x, b->y, b->z, color};
     vertices[7] = {(float)((double)b->x - sinW),
                    (float)((double)b->y - cosW), b->z, edgeColor};
-    for (int index = 0; index < 8; ++index)
+    for (int index = 0; index < LINE_VERTEX_COUNT; ++index)
     {
         *m_VertCursor = vertices[index];
         ++m_VertCursor;
@@ -306,6 +316,7 @@ void Win3DImmedDrawLine(Vector const* a, Vector const* b, unsigned long color,
     g_ImmedBatchB.AddLine(a, b, color, edgeColor, width);
 }
 
+// Flush the font atlas over the scene without writing depth, then restore the saved states.
 // Retail: 0x00417f10
 void UIOverlayPrepPipeline()
 {
@@ -316,32 +327,32 @@ void UIOverlayPrepPipeline()
     IRenderPipeline* pipe = GetPipe();
     if (pipe != nullptr)
     {
-        int savedTss10 = 0;
-        int savedTss11 = 0;
-        pipe->GetTextureStageState(0, D3DTSS_MAGFILTER, &savedTss10);
-        pipe->GetTextureStageState(0, D3DTSS_MINFILTER, &savedTss11);
+        int savedMagFilter = 0;
+        int savedMinFilter = 0;
+        pipe->GetTextureStageState(0, D3DTSS_MAGFILTER, &savedMagFilter);
+        pipe->GetTextureStageState(0, D3DTSS_MINFILTER, &savedMinFilter);
         if (s_UIOverlayForceTss != 0)
         {
             pipe->SetTextureStageState(0, D3DTSS_MAGFILTER, D3DTEXF_POINT);
             pipe->SetTextureStageState(0, D3DTSS_MINFILTER, D3DTEXF_POINT);
         }
 
-        int saved17 = 0;
-        int saved0E = 0;
-        pipe->GetRenderState(D3DRS_ZFUNC, &saved17);
+        int savedDepthFunc = 0;
+        int savedZWrite = 0;
+        pipe->GetRenderState(D3DRS_ZFUNC, &savedDepthFunc);
         pipe->SetRenderState(D3DRS_ZFUNC, D3DCMP_ALWAYS);
-        pipe->GetRenderState(D3DRS_ZWRITEENABLE, &saved0E);
+        pipe->GetRenderState(D3DRS_ZWRITEENABLE, &savedZWrite);
         pipe->SetRenderState(D3DRS_ZWRITEENABLE, 0);
 
         // The font atlas list, found by its key with no material-key call
         // before it.
         ScreenQuadFlush(pipe, FontAtlasMaterialKey());
 
-        pipe->SetTextureStageState(0, D3DTSS_MAGFILTER, savedTss10);
-        pipe->SetTextureStageState(0, D3DTSS_MINFILTER, savedTss11);
+        pipe->SetTextureStageState(0, D3DTSS_MAGFILTER, savedMagFilter);
+        pipe->SetTextureStageState(0, D3DTSS_MINFILTER, savedMinFilter);
         Win3DPopProjection();
-        pipe->SetRenderState(D3DRS_ZWRITEENABLE, saved0E);
-        pipe->SetRenderState(D3DRS_ZFUNC, saved17);
+        pipe->SetRenderState(D3DRS_ZWRITEENABLE, savedZWrite);
+        pipe->SetRenderState(D3DRS_ZFUNC, savedDepthFunc);
     }
     else
     {
@@ -349,10 +360,10 @@ void UIOverlayPrepPipeline()
     }
 }
 
+// Submit lines, button montages and the font atlas in that order.
 // Retail: 0x0045a9f0
 void Win3DFlushBeforeOverlayDraw()
 {
-    // In the original's call order.
     Win3DImmedBatchFlushAll();
     Win3DImmedBatchReset();
     NNMontageFlushButtons();

@@ -95,6 +95,7 @@ CServerFilterDialog::~CServerFilterDialog()
     // m_Backup has no destructor.
 }
 
+// Give all controls in a row the same numeric suffix, then advance the shared counter.
 // Retail: 0x00562a60
 void ServerFilterDialogRow::Build(CWinControl* dialog, ServerFilterRowDesc const& desc)
 {
@@ -105,13 +106,13 @@ void ServerFilterDialogRow::Build(CWinControl* dialog, ServerFilterRowDesc const
     // The row's tool tip twice, then BUTTON_PROP_GLOW = 1.
     Vector const checkOffset = {desc.x, desc.y, desc.z};
     Vector const checkHalfExtents = {0.0120000001f, 0.0120000001f, 0.0f};
-    _snprintf(name, 0x2000, "FilterCheck%d", s_ServerFilterRowCounter);
+    _snprintf(name, sizeof(name), "FilterCheck%d", s_ServerFilterRowCounter);
     Check = dialog->CreateToggleButtonControl(BUTTON_FLAGS_NONE, name, CHECK_MESH, CHECK_ALT_MESH,
                                               CHECK_SOUND, nullptr, &checkOffset, nullptr,
                                               &checkHalfExtents, desc.ToolTipIDs, desc.ToolTipIDs);
     Check->SetProperty(BUTTON_PROP_GLOW, 1, 0);
 
-    _snprintf(name, 0x2000, "FilterLabel%d", s_ServerFilterRowCounter);
+    _snprintf(name, sizeof(name), "FilterLabel%d", s_ServerFilterRowCounter);
     Label = static_cast<CRichTextWin*>(WinFactoryCreate(name, "RichTextWin", dialog, nullptr));
     {
         RenderDisplayList text;
@@ -146,7 +147,7 @@ void ServerFilterDialogRow::Build(CWinControl* dialog, ServerFilterRowDesc const
     else
     {
         // The edit box: fixed style TEXT_STYLE_BODY, no IME, a centred one-space prefix, four characters.
-        _snprintf(name, 0x2000, "FilterData%d", s_ServerFilterRowCounter);
+        _snprintf(name, sizeof(name), "FilterData%d", s_ServerFilterRowCounter);
         Edit = static_cast<CRichTextEditWin*>(
             WinFactoryCreate(name, "RichTextEditWin", dialog, nullptr));
         Vector const dataOffset = {
@@ -182,6 +183,7 @@ void ServerFilterDialogRow::Build(CWinControl* dialog, ServerFilterRowDesc const
     ++s_ServerFilterRowCounter;
 }
 
+// Apply the five toggles and ping limit to the live filter. Toggle state zero means checked.
 // Retail: 0x00562fd0
 void CServerFilterDialog::ReadControls()
 {
@@ -231,12 +233,14 @@ void CServerFilterDialog::WriteControls()
     m_Rows[SERVER_FILTER_PING].Edit->SetText(text, nullptr);
 }
 
+// Release capture before deleting the entire dialog, including this object.
 void CServerFilterDialog::Close()
 {
     ReleaseMouse();
     CWin3D::DeleteTree(this);
 }
 
+// Save the caller's filter for cancellation and give the ping field initial focus.
 // Retail: 0x005631c0
 bool CServerFilterDialog::Create(CWin3D* newParent, void* data)
 {
@@ -249,10 +253,10 @@ bool CServerFilterDialog::Create(CWin3D* newParent, void* data)
     // "Filter_BG" 0.01 behind the plane; not kept.
     Vector const backgroundOffset = {Offset.x, Offset.y, Offset.z + 0.00999999978f};
     Vector const zeroHalfExtents = {0.0f, 0.0f, 0.0f};
-    Vector const zeroVector338 = {0.0f, 0.0f, 0.0f};
+    Vector const backgroundStartYpr = {0.0f, 0.0f, 0.0f};
     CreateStaticControl(
         STATIC_FLAG_NO_WIRE_RENDER | STATIC_FLAG_NO_COLORING | STATIC_FLAG_NO_CLEAR_RENDER,
-        "Filter_BG", BACKGROUND_MESH, &backgroundOffset, nullptr, &zeroHalfExtents, &zeroVector338);
+        "Filter_BG", BACKGROUND_MESH, &backgroundOffset, nullptr, &zeroHalfExtents, &backgroundStartYpr);
 
     m_Target = static_cast<CServerFilter*>(data);
     m_Backup = *m_Target;
@@ -337,6 +341,7 @@ bool CServerFilterDialog::KeyEvent(unsigned key, unsigned char* modifiers)
     return true;
 }
 
+// Enter in the ping field applies the filter and keeps the dialog open. Escape restores the backup.
 // Retail: 0x00563630
 bool CServerFilterDialog::ProcessMessage(unsigned msg, unsigned a, unsigned b)
 {
@@ -361,6 +366,7 @@ bool CServerFilterDialog::ProcessMessage(unsigned msg, unsigned a, unsigned b)
     return CWinControl::ProcessMessage(msg, a, b);
 }
 
+// Toggles update the live filter immediately. Cancel restores the original values.
 // Retail: 0x005636d0
 intptr_t CServerFilterDialog::SetProperty(int msg, uintptr_t a, uintptr_t b)
 {
@@ -388,6 +394,7 @@ intptr_t CServerFilterDialog::SetProperty(int msg, uintptr_t a, uintptr_t b)
     return CWinControl::SetProperty(msg, a, b);
 }
 
+// Run frames until the dialog closes. Only a quit message returns false.
 // Retail: 0x005637b0
 bool ServerFilterDialogRun(CWin3D* parent, CServerFilter* filter)
 {

@@ -7,7 +7,7 @@
 // tree).
 
 #include "EventHandler.h"
-
+#include "KeyMap.h"
 
 #include <algorithm>
 #include <list>
@@ -189,6 +189,8 @@ CEventHandler::~CEventHandler()
     RemoveCancelHandler(0);
 }
 
+// Collect handlers before callbacks can change the registry. The newest registration gets
+// first chance to consume the command.
 // Retail: 0x00576410
 int HUDDispatchCommand(unsigned msgID, int mode)
 {
@@ -240,6 +242,7 @@ int HUDDispatchCommand(unsigned msgID, int mode)
     return 1;
 }
 
+// A post bypasses the focus filter. With skipMods set it reuses the current key state.
 // Retail: 0x005763b0
 int HUDPostCommand(unsigned msgID, int skipMods)
 {
@@ -249,11 +252,11 @@ int HUDPostCommand(unsigned msgID, int skipMods)
 
         unsigned mods = 0;
         if ((GetKeyState(VK_SHIFT) & 0x8000) != 0)
-            mods = mods | 1;
+            mods = mods | KEY_MOD_SHIFT;
         if ((GetKeyState(VK_CONTROL) & 0x8000) != 0)
-            mods = mods | 4;
+            mods = mods | KEY_MOD_CONTROL;
         if ((GetKeyState(VK_MENU) & 0x8000) != 0)
-            mods = mods | 0x10;
+            mods = mods | KEY_MOD_ALT;
 
         s_HUDCmdRecord.Modifiers = mods;
         s_HUDCmdRecord.KeyDown = 1;
@@ -275,6 +278,7 @@ void HUDPushInputFocus(CEventHandler* handler)
     s_HUDCmdMode1Filter = handler;
 }
 
+// Restore the previous focus or remove the first stacked occurrence of an inactive handler.
 // Retail: 0x00577c30
 void HUDPopInputFocus(CEventHandler* handler)
 {

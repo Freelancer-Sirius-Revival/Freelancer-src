@@ -41,9 +41,8 @@ public:
 
     bool OnEvent(unsigned msgID) override;
 
-    // Show text under the title of offer type with the buttons of that type (Accept / Decline /
-    // Close, or Close2 alone); singleButton leaves only Accept, centred. Callers: the Gf
-    // ScriptSequence.
+    // Show the offer with Accept and Decline or a centred Close button. In singleButton
+    // mode the corner X and Decline disappear and Accept moves to the centre.
     void Open(OfferDialogType type, FmtStr const* text, bool singleButton,
               NNOfferDialogCallback callback, void* context);
 
@@ -54,12 +53,12 @@ private:
     unsigned char m_SingleButton;
     CWinControl* m_AcceptButton;
     CWinControl* m_AcceptText;
-    CWinControl* m_CloseButton;
+    CWinControl* m_CornerCloseButton;
     CWinControl* m_Title;
     CRichTextWin* m_OfferText;
     // The original has a dword here that nothing writes or reads.
     CWinControl* m_DeclineButton;
     CWinControl* m_DeclineText;
-    CWinControl* m_Close2Button;
+    CWinControl* m_CloseButton;
     CWinControl* m_CloseText;
 };

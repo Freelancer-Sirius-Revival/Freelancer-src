@@ -13,7 +13,7 @@
 //     CUIListBoxBase : CWin3D
 //   - Controls/RichDisplay.{h,cpp} -- CBaseRichTextWin : CWinControl, CRichTextWin,
 //     CRichTextEditWin
-//   - UIPage/UI*.{h,cpp}        -- the PAGE_*.txt UI* widgets on those bases
+//   - UIPage/UI*.{h,cpp}        -- the PAGE_*.page UI* widgets on those bases
 //   - UIPage/UIPage.{h,cpp}     -- UIPage::CPage / CMasterWin : CWin3D, IUIPage
 //   - WinFactory.{h,cpp}        -- CWinfactory<T> / WinFactoryCreate
 // The Options Video/Audio/Credits screens are NeuroNet sub-panels, not CWinControls.
@@ -260,7 +260,7 @@ struct CWin3D::LayoutCheck
 // Live CWin3D count (raised in the ctor, lowered in the dtor).
 extern int g_Win3DLiveCount;
 
-// Set the keyboard focus (Win3DDispatchKey sends keys to it first).
+// While set, only this window receives keys and characters.
 void Win3DSetKeyFocus(CWin3D* focus);
 // Head of the capture stack.
 CWin3D* Win3DGetCapture();
@@ -304,7 +304,7 @@ bool Win3DBroadcast(unsigned msg, unsigned a, unsigned b);
 void Win3DSetHover(CWin3D* object);
 // Per-frame update of every registered root (see Win3D.cpp).
 void Win3DUpdateAll(double deltaSeconds);
-// Draw every registered visible root, sorted by layer / depth / sub-layer.
+// Draw visible roots on layer zero immediately. The rest draw by sublayer, layer and z.
 void Win3DDrawAll();
 // The render-state preamble of Win3DDrawAll on its own.
 void Win3DBeginDraw();

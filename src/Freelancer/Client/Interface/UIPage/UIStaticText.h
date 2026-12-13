@@ -1,4 +1,4 @@
-// CUIStaticText: the PAGE_*.txt caption widget, a CTextWin.
+// CUIStaticText: the PAGE_*.page caption widget, a CTextWin.
 //
 // Retail: freelancer.exe, class UIStaticText.
 

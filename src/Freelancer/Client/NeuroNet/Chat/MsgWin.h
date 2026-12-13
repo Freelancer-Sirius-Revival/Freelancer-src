@@ -1,5 +1,5 @@
-// MsgWin, the chat message window: a RichTextWin that shows the chat store's recent messages and
-// the "lost / new affiliation" notices of the local client.
+// The chat overlay uses the recent messages. The history pane uses the same class with the
+// full snapshot. Both post affiliation notices for the local player.
 //
 // ChatCreateMsgWin builds it. The members are defined in MsgWin.cpp.
 //
@@ -19,9 +19,7 @@ public:
     // Always false: never picked.
     bool HitTest(Vector const* ray) override;
 
-    // Post the "lost / new affiliation" notices for the local client
-    // from Common's changed-affiliation map (then empty it), let the Recent snapshot age, and
-    // re-show it when its generation moved on.
+    // Post affiliation notices, expire recent messages and refresh the assigned snapshot.
     void Update() override;
 
     // ClearContent, one RDLRefNode on the snapshot's display list, remember the

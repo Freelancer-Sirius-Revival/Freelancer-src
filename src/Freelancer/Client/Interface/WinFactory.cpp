@@ -26,8 +26,8 @@ CWinFactory::CWinFactory(char const* name)
     if (name != nullptr)
     {
         length = (unsigned)strlen(name);
-        if (length >= 0x20)
-            length = 0x1f;
+        if (length >= sizeof(ClassName))
+            length = sizeof(ClassName) - 1;
         memcpy(ClassName, name, length);
         ClassName[length] = '\0';
     }
@@ -69,6 +69,7 @@ void WinFactoryUnregister(CWinFactory* factory)
     factory->Next = nullptr;
 }
 
+// The newest exact class name match wins. Only a successful Create receives the nickname.
 // Retail: 0x0059db20
 CWin3D* WinFactoryCreate(char const* nickname, char const* className, CWin3D* parent,
                         void* payload)
@@ -90,7 +91,6 @@ CWin3D* WinFactoryCreate(char const* nickname, char const* className, CWin3D* pa
     if (widget == nullptr)
         return nullptr;
 
-    // The new object takes the nickname as its name.
     widget->SetName(nickname);
     return widget;
 }

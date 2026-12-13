@@ -38,6 +38,7 @@
 #include "Interface/Win3DRenderables.h"
 #include "Interface/Controls/WireControls.h"
 #include "X86Math/X86Math.h"
+#include "Common/Archetype.h"
 #include "Common/Object.h"
 #include "Common/Csys.h"
 #include "Common/IObjInspectImpl.h"
@@ -247,6 +248,7 @@ void BeginMapLines(CNNNavMap const* map, float depth)
     Win3DSetBlendFunc(WIN3D_BLEND_SRC_ALPHA, WIN3D_BLEND_INV_SRC_ALPHA);
 }
 
+// Append a strip on each side of the segment, fading from the centre colour to the edges.
 // Retail: 0x00498470
 void NavMapDrawBand(float const* from, float const* to, unsigned char const* centerRGBA,
                     unsigned char const* edgeRGBA, float width)
@@ -279,6 +281,7 @@ void NavMapDrawBand(float const* from, float const* to, unsigned char const* cen
 // Draw
 // ----------------------------------------------------------------------------------------
 
+// Draw the map in its own viewport and restore the window camera before labels and tools.
 // Retail: 0x004926d0
 void CNNNavMap::Draw()
 {
@@ -303,7 +306,7 @@ void CNNNavMap::Draw()
                                    m_PoliticalFilter,  m_FactionLabels[0],  m_FactionLabels[1],
                                    m_FactionLabels[2], m_FactionLabels[3],  m_PatrolFilter,
                                    m_MissionFilter,    m_MineableFilter,    m_FilterTitle,
-                                   m_AllFilter,        m_HostileFilter,     m_FriendlyFilter,
+                                   m_NeutralFilter,    m_HostileFilter,     m_FriendlyFilter,
                                    m_InZoomButton,     m_OutZoomButton,     m_InfoButton,
                                    m_ClearWaypointButton, m_OptionBridge,   m_SetWaypointButton,
                                    m_BestPathButton,   m_JumpGateButton,    m_SelectObjectButton,
@@ -397,7 +400,7 @@ void CNNNavMap::Draw()
             DrawZoneOutlines();
         }
         DrawRouteLines();
-        BestPathFirstWaypointNotKind3(); // its answer is not used
+        BestPathFirstIncompleteWaypoint(); // its answer is not used
 
         // The player ship's target (its id), unless docked.
         unsigned targetID = 0;
@@ -436,11 +439,11 @@ void CNNNavMap::Draw()
                     }
                     else if (m_ViewMode == NAV_MAP_VIEW_SYSTEM_ZOOMED)
                     {
-                        const float* const pos = (const float*)engine->GetInstancePosition(
+                        Vector const* const pos = engine->GetInstancePosition(
                             item->Mesh.EngineInstance);
-                        double const dx = (double)pos[0] -
+                        double const dx = (double)pos->x -
                                           (double)m_PanOffset.x;
-                        double const dy = (double)pos[1] -
+                        double const dy = (double)pos->y -
                                           (double)m_PanOffset.y;
                         // Skipped when greater.
                         if (dy * dy + dx * dx > (double)NAV_MAP_ZOOM_DRAW_DIST2)
@@ -501,22 +504,22 @@ void CNNNavMap::Draw()
                 }
                 int const tens = number / 10;
                 int const ones = number % 10;
-                Vector left3;
-                left3.x = (float)((double)pos.x -
+                Vector tensPosition;
+                tensPosition.x = (float)((double)pos.x -
                                               (double)NAV_MAP_DIGIT_HALF_GAP);
-                left3.y = pos.y;
-                left3.z = pos.z;
+                tensPosition.y = pos.y;
+                tensPosition.z = pos.z;
                 CClientMeshHolder* const tensDigit = &m_DigitMeshes[tens];
-                engine->SetInstancePosition(tensDigit->EngineInstance, &left3);
+                engine->SetInstancePosition(tensDigit->EngineInstance, &tensPosition);
                 engine->UpdateInstance(tensDigit->EngineInstance, 0, nullptr);
                 DrawHolder(tensDigit, &m_Camera, 0x308);
-                Vector right3;
-                right3.x = (float)((double)pos.x +
+                Vector onesPosition;
+                onesPosition.x = (float)((double)pos.x +
                                                (double)NAV_MAP_DIGIT_HALF_GAP);
-                right3.y = pos.y;
-                right3.z = pos.z;
+                onesPosition.y = pos.y;
+                onesPosition.z = pos.z;
                 CClientMeshHolder* const onesDigit = &m_DigitMeshes[ones];
-                engine->SetInstancePosition(onesDigit->EngineInstance, &right3);
+                engine->SetInstancePosition(onesDigit->EngineInstance, &onesPosition);
                 engine->UpdateInstance(onesDigit->EngineInstance, 0, nullptr);
                 DrawHolder(onesDigit, &m_Camera, 0x308);
             }
@@ -562,7 +565,7 @@ void CNNNavMap::Draw()
     if (m_ViewSwitch != 0)
     {
         int const whole = (int)((double)m_TransitionEase *
-                                           (double)NAV_MAP255);
+                                           (double)NAV_MAP_COLOR_BYTE_SCALE);
         unsigned char const alpha = (unsigned char)whole;
         m_ZoomedMapMesh.SetUserFloat(0, 1.0f);
         m_ZoomedMapMesh.SetUserFloat(1, 1.0f);
@@ -619,7 +622,7 @@ void CNNNavMap::Draw()
 
         // The fifteen base rows -- both halves shown, pulsed when the
         // ray hits either, coloured through WIN_PROP_COLOUR, drawn.
-        for (int index = 0; index < 15; ++index)
+        for (int index = 0; index < BASE_LIST_ROWS; ++index)
         {
             CWinControl* const baseText = m_BaseTexts[index];
             if (baseText == nullptr || !baseText->HasFlag(WIN3D_VISIBLE))
@@ -702,6 +705,7 @@ void CNNNavMap::Draw()
 // Jump links and route lines
 // ----------------------------------------------------------------------------------------
 
+// Route links use the same violet band for player waypoints and the best path.
 // Retail: 0x00497360
 void CNNNavMap::DrawJumpLinks()
 {
@@ -737,6 +741,7 @@ void CNNNavMap::DrawJumpLinks()
     Win3DEnd();
 }
 
+// Only the player's waypoint route checks the current system before drawing its first leg.
 // Retail: 0x0049fe70
 void CNNNavMap::DrawRouteLines()
 {
@@ -827,6 +832,7 @@ void CNNNavMap::DrawRouteLines()
 // The labels
 // ----------------------------------------------------------------------------------------
 
+// Reserve label space in object type order so planets get first choice.
 // Retail: 0x004999d0
 void CNNNavMap::DrawLabels()
 {
@@ -878,8 +884,9 @@ void CNNNavMap::DrawLabels()
     }
 
     // Three passes over the named, shown objects (NAV_MAP_ITEM_SOLAR) by type --
-    // 2 first, then 0xc40, then 0x200101 -- so the earlier ones claim their spots first.
-    unsigned const passMasks[3] = {2u, 0xc40u, 0x200101u};
+    // earlier passes claim their spots first.
+    unsigned const passMasks[3] = {OBJ_PLANET, OBJ_JUMP_GATE | OBJ_AIRLOCK_GATE | OBJ_JUMP_HOLE,
+                                   OBJ_MOON | OBJ_STATION | OBJ_CAPITAL};
     for (int pass = 0; pass < 3; ++pass)
     {
         for (std::list<NavMapItem*>::iterator it = m_Items.begin(); it != m_Items.end(); ++it)
@@ -894,6 +901,7 @@ void CNNNavMap::DrawLabels()
     }
 }
 
+// Cache the measured width with the label and measure again when the crowding star changes.
 // Retail: 0x004997d0
 void CNNNavMap::EnsureItemLabel(IFont* font, NavMapItem* item)
 {
@@ -938,6 +946,7 @@ void CNNNavMap::EnsureItemLabel(IFont* font, NavMapItem* item)
     item->LabelWidth = (float)(unsigned)extent[0];
 }
 
+// When a label cannot fit, mark overlapping labels as crowded in the unzoomed view.
 // Retail: 0x00499c20
 void CNNNavMap::DrawItemLabel(IFont* font, NavMapItem* item)
 {
@@ -961,23 +970,23 @@ void CNNNavMap::DrawItemLabel(IFont* font, NavMapItem* item)
         // multiplies the unrounded Zoom - 1 (the y / z terms use it rounded), and the pan
         // products are rounded before they are added.
         double const zoom = (double)m_ZoomScale;
-        float const half0 = m_MapSize.x * 0.5f;
-        float const half1 = m_MapSize.y * 0.5f;
-        float const half2 = m_MapSize.z * 0.5f;
+        float const halfX = m_MapSize.x * 0.5f;
+        float const halfY = m_MapSize.y * 0.5f;
+        float const halfZ = m_MapSize.z * 0.5f;
         double const zoomM1 = zoom - 1.0;
         float const zoomM1F = (float)zoomM1;
-        float const term0 = static_cast<float>(zoomM1 * (double)half0);
-        double const term1 = (double)zoomM1F * (double)half1;
-        double const term2 = (double)half2 * (double)zoomM1F;
-        float const base0 = static_cast<float>(static_cast<double>(-half0) - (double)term0);
-        float const base1 = static_cast<float>(static_cast<double>(-half1) - term1);
-        double const base2 = static_cast<double>(-half2) - term2;
-        float const pan0 = static_cast<float>((double)m_PanOffset.x * zoom);
-        float const pan1 = static_cast<float>((double)m_PanOffset.y * zoom);
-        float const originX = static_cast<float>((double)pan0 + (double)base0);
-        float const originY = static_cast<float>((double)pan1 + (double)base1);
-        // OriginZ (Zoom * Pan.z + Base2) is built too and not read.
-        static_cast<void>(base2);
+        float const growX = static_cast<float>(zoomM1 * (double)halfX);
+        double const growY = (double)zoomM1F * (double)halfY;
+        double const growZ = (double)halfZ * (double)zoomM1F;
+        float const baseX = static_cast<float>(static_cast<double>(-halfX) - (double)growX);
+        float const baseY = static_cast<float>(static_cast<double>(-halfY) - growY);
+        double const baseZ = static_cast<double>(-halfZ) - growZ;
+        float const panX = static_cast<float>((double)m_PanOffset.x * zoom);
+        float const panY = static_cast<float>((double)m_PanOffset.y * zoom);
+        float const originX = static_cast<float>((double)panX + (double)baseX);
+        float const originY = static_cast<float>((double)panY + (double)baseY);
+        // OriginZ (Zoom * Pan.z + baseZ) is built too and not read.
+        static_cast<void>(baseZ);
 
         // The item's point in the frame (2EX / 2EZ unrounded here).
         float const sizeX = static_cast<float>((double)m_MapSize.x * zoom);
@@ -994,8 +1003,8 @@ void CNNNavMap::DrawItemLabel(IFont* font, NavMapItem* item)
 
         // To the label frame (+-0.2 wide, +-0.18 high), centred.
         double const screenX = (double)pointX / (double)(m_MapSize.x * 0.5f);
-        float const half1F = m_MapSize.y * 0.5f;
-        float const frameYF = static_cast<float>(-(pointY / (double)half1F));
+        float const frameHalfHeight = m_MapSize.y * 0.5f;
+        float const frameYF = static_cast<float>(-(pointY / (double)frameHalfHeight));
         x = static_cast<float>(screenX * (double)NAV_MAP_LABEL_FRAME_X - widthExt * 0.5);
         y = static_cast<float>(-((double)frameYF * (double)NAV_MAP_LABEL_FRAME_Y));
     }
@@ -1077,6 +1086,7 @@ void CNNNavMap::DrawItemLabel(IFont* font, NavMapItem* item)
     origin.DrawChildren(item->Label, 0.0f, 0.0f);
 }
 
+// Reserve space around the first position that fits, trying offsets up to fourteen pixels.
 // Retail: 0x0049a2f0
 bool CNNNavMap::PlaceLabel(float* x, float* y, float w, float h, NavMapItem* item)
 {
@@ -1157,6 +1167,7 @@ bool CNNNavMap::PlaceLabel(float* x, float* y, float w, float h, NavMapItem* ite
     return true;
 }
 
+// Test the widened label against the frame and every reserved rectangle.
 // Retail: 0x0049a1e0
 bool CNNNavMap::LabelRectFits(float x, float y, float w, float h)
 {
@@ -1196,6 +1207,7 @@ bool CNNNavMap::LabelRectFits(float x, float y, float w, float h)
 // The group markers
 // ----------------------------------------------------------------------------------------
 
+// Reuse one tinted mesh for all group members in the displayed system.
 // Retail: 0x004a1ce0
 void CNNNavMap::DrawGroupMarkers()
 {
@@ -1218,22 +1230,22 @@ void CNNNavMap::DrawGroupMarkers()
     // The map's origin -- every Zoom - 1 term with the rounded value,
     // the x / y pan products rounded before they are added, the z one not.
     double const zoom = (double)m_ZoomScale;
-    float const half0 = m_MapSize.x * 0.5f;
-    float const half1 = m_MapSize.y * 0.5f;
-    float const half2 = m_MapSize.z * 0.5f;
+    float const halfX = m_MapSize.x * 0.5f;
+    float const halfY = m_MapSize.y * 0.5f;
+    float const halfZ = m_MapSize.z * 0.5f;
     float const zoomM1 = (float)(zoom - 1.0);
-    float const term0 = (float)((double)half0 * (double)zoomM1);
-    double const term1 = (double)half1 * (double)zoomM1;
-    double const term2 = (double)half2 * (double)zoomM1;
-    float const base0 = (float)((double)(-half0) - (double)term0);
-    float const base1 = (float)((double)(-half1) - term1);
-    double const base2 = (double)(-half2) - term2;
-    float const pan0 = (float)((double)m_PanOffset.x * zoom);
-    float const pan1 = (float)((double)m_PanOffset.y * zoom);
-    float const originX = (float)((double)pan0 + (double)base0);
-    float const originY = (float)((double)pan1 + (double)base1);
+    float const growX = (float)((double)halfX * (double)zoomM1);
+    double const growY = (double)halfY * (double)zoomM1;
+    double const growZ = (double)halfZ * (double)zoomM1;
+    float const baseX = (float)((double)(-halfX) - (double)growX);
+    float const baseY = (float)((double)(-halfY) - growY);
+    double const baseZ = (double)(-halfZ) - growZ;
+    float const panX = (float)((double)m_PanOffset.x * zoom);
+    float const panY = (float)((double)m_PanOffset.y * zoom);
+    float const originX = (float)((double)panX + (double)baseX);
+    float const originY = (float)((double)panY + (double)baseY);
     // OriginZ is built and only feeds the z the loop overwrites.
-    float const originZ = (float)(zoom * (double)m_PanOffset.z + base2);
+    float const originZ = (float)(zoom * (double)m_PanOffset.z + baseZ);
     float const sizeX = (float)((double)m_MapSize.x * zoom);
     float const sizeY = (float)((double)m_MapSize.y * zoom);
     float const sizeZ = (float)((double)m_MapSize.z * zoom);

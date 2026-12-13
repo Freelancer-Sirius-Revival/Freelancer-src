@@ -108,7 +108,7 @@ CPageCharacterCreate& GetPageCharacterCreate()
 // Retail: 0x0055fea0
 CPageCharacterCreate::CPageCharacterCreate(CreateCharacterInfo* newSelection)
     : UIPage::CMasterWin(m_Desc.GetPageData())
-    , m_Result(0)
+    , m_Result(MENU_STATE_NONE)
     , m_Selection(newSelection)
     , m_SlideT(0.0)
     , m_Leaving(0)
@@ -160,6 +160,7 @@ void CPageCharacterCreate::Destroy()
     UIPage::CMasterWin::Destroy();
 }
 
+// Prepare the pilot preview and name field before the frame slides into place.
 // Retail: 0x00560310
 bool CPageCharacterCreate::Create(CWin3D* newParent, void* /*Payload*/)
 {
@@ -230,7 +231,7 @@ bool CPageCharacterCreate::Create(CWin3D* newParent, void* /*Payload*/)
     ShowSelection(true);
 
     m_CharacterName->Activate();
-    m_CharacterName->SetMaxLength(0x17);
+    m_CharacterName->SetMaxLength(23);
     m_CharacterName->AddFilterChars(NAME_FILTER, 5);
     m_CharacterName->SetFixedStyle(true);
 
@@ -269,6 +270,8 @@ bool CPageCharacterCreate::Create(CWin3D* newParent, void* /*Payload*/)
     return true;
 }
 
+// Refresh the starting package. When changing costume, advance the pose briefly before
+// restarting the pilot animations.
 // Retail: 0x00560c00
 void CPageCharacterCreate::ShowSelection(bool withCostume)
 {
@@ -371,7 +374,7 @@ void CPageCharacterCreate::ShowSelection(bool withCostume)
 
 void CPageCharacterCreate::ReadNameIntoSelection()
 {
-    m_CharacterName->GetText(m_Selection->Name, 0x18);
+    m_CharacterName->GetText(m_Selection->Name, 24);
     // Easter egg: "higeneko" becomes its hiragana and the box is refilled.
     if (wcscmp(m_Selection->Name, HIGENEKO) == 0)
     {
@@ -381,6 +384,7 @@ void CPageCharacterCreate::ReadNameIntoSelection()
     }
 }
 
+// Stay on this page for an empty or refused name. Other failures return to server selection.
 // Retail: 0x00561560
 void CPageCharacterCreate::Confirm()
 {
@@ -408,6 +412,7 @@ void CPageCharacterCreate::Confirm()
     BeginLeave();
 }
 
+// Button commands save the typed name even on Back. Escape skips that step.
 // Retail: 0x00561630
 bool CPageCharacterCreate::ProcessMessage(unsigned msg, unsigned a, unsigned /*B*/)
 {
@@ -453,6 +458,7 @@ bool CPageCharacterCreate::OnEvent(unsigned msgID)
     return false;
 }
 
+// Move focus on a press without consuming the event.
 // Retail: 0x00561730
 bool CPageCharacterCreate::MouseEvent(Win3DMouseEvent const* event)
 {
@@ -468,6 +474,7 @@ bool CPageCharacterCreate::MouseEvent(Win3DMouseEvent const* event)
     return false;
 }
 
+// Freeze the button captions and hide the contents while the frame slides away.
 // Retail: 0x00561b20
 void CPageCharacterCreate::BeginLeave()
 {
@@ -492,6 +499,7 @@ void CPageCharacterCreate::BeginLeave()
     PlayUISoundSlot(UI_SOUND_MOTION_SWISH);
 }
 
+// Update the name requirement each frame and publish the result once the slide finishes.
 // Retail: 0x00561790
 void CPageCharacterCreate::Update()
 {

@@ -171,6 +171,7 @@ unsigned g_NNVoiceNoPlaceToMountID = CreateID("no_place_to_mount");
 unsigned g_NNVoiceCargoJettisonedID = CreateID("cargo_jettisoned");
 unsigned g_NNVoiceShipPurchaseCompleteID = CreateID("ship_purchase_complete");
 
+// Only named equipment with a good can appear. A zero price also hides it while docked.
 // Retail: 0x0047e460
 int NNItemFilterMode(unsigned archID)
 {
@@ -217,6 +218,7 @@ int CNNInventory::GetItemFilterMode(EquipDesc const* desc)
     return NNItemFilterMode(desc->ArchID);
 }
 
+// A launcher in the hold counts even if it is unequipped.
 // Retail: 0x00482d80
 bool NNListHasLauncherFor(EquipDescList const* list, unsigned ammoArchID)
 {
@@ -363,6 +365,7 @@ void CNNInventory::SetPosition(Vector const* newPosition)
         Dealer->SetPosition(newPosition);
 }
 
+// Register the hidden window now and defer building its controls until the first update.
 // Retail: 0x0047b3e0
 bool CNNInventory::Create(CWin3D* newParent, void* data)
 {
@@ -411,6 +414,7 @@ void CNNInventory::Update()
         m_JettisonCooldown = 0.0f;
 }
 
+// Restore the player loadout before notifying the caller. The callback runs before deletion.
 // Retail: 0x0047ad20
 void CNNInventory::Close()
 {
@@ -433,6 +437,7 @@ void CNNInventory::Close()
     CWin3D::DeleteTree(this);
 }
 
+// Showing a ship dealer updates both windows again after switching to the new ship.
 // Retail: 0x0047ade0
 bool CNNInventory::ProcessMessage(unsigned msg, unsigned a, unsigned b)
 {
@@ -499,7 +504,7 @@ void CNNInventory::ClearSelection()
     // The selection reset that follows most list changes.
     m_SelectedIndex = -1;
     m_SelectedItem = nullptr;
-    m_Ship.ShowItem(nullptr, 0, 5);
+    m_Ship.ShowItem(nullptr, false, NN_FILTER_NONE);
     ShowQuantityControls(false);
     if (Dealer != nullptr)
     {
@@ -530,6 +535,7 @@ void CNNInventory::UpdateFilterButtons()
         m_FilterAmmo->SetProperty(WIN_PROP_LIT, m_Mode == NN_FILTER_AMMO ? 1 : 0, 0);
 }
 
+// Changing filters resets selection and scrolling. Only a standalone inventory remembers the mode.
 // Retail: 0x0047f240
 void CNNInventory::SetMode(int newMode, bool propagate)
 {
@@ -588,6 +594,7 @@ namespace
     };
 } // namespace
 
+// Fit the old loadout to the prospective ship, giving more expensive items first choice.
 // Retail: 0x0047af30
 void CNNInventory::TransferEquipmentFromDealer()
 {
@@ -722,6 +729,7 @@ void CNNInventory::TransferEquipmentFromDealer()
     partner->ClearSelection();
 }
 
+// Unequip the source before trying the transfer. A failed mount leaves it unequipped.
 // Retail: 0x0047e920
 void CNNInventory::TakeDealerSelection()
 {
@@ -751,6 +759,7 @@ void CNNInventory::TakeDealerSelection()
     Dealer->m_SelectedItem = nullptr;
 }
 
+// Order bundled ammo from the market before limiting how many units enter the hold.
 // Retail: 0x0047eab0
 void CNNInventory::BuyFromDealer(int count)
 {
@@ -900,6 +909,7 @@ void CNNInventory::BuyFromDealer(int count)
         m_CheckStockAfterBuy = 1;
 }
 
+// Credit the sale before requesting removal. The saved loadout distinguishes used equipment.
 // Retail: 0x0047eea0
 void CNNInventory::SellSelected(int count)
 {
@@ -1069,12 +1079,12 @@ void CNNInventory::CreateItemRow(int row, float const base[3], float priceX)
                                                           meshOffset),
                                      base[2]};
         Vector const meshHalfExtents = {0.036f, 0.041f, 0.0f};
-        Vector const meshVector338 = {0.0f, 0.0f, 0.0f};
+        Vector const meshStartYpr = {0.0f, 0.0f, 0.0f};
         CreateStaticControl(
             STATIC_FLAG_NO_WIRE_RENDER | STATIC_FLAG_NO_COLORING |
             STATIC_FLAG_RENDER_TO_WINDOW | STATIC_FLAG_NO_CLEAR_RENDER,
             name, "equipment\\models\\weapons\\li_rad_launcher.cmp", &meshPosition, nullptr,
-            &meshHalfExtents, &meshVector338, 0x50);
+            &meshHalfExtents, &meshStartYpr, 0x50);
     }
 
     sprintf(name, "ItemName0%d", number);
@@ -1147,10 +1157,10 @@ void CNNInventory::CreateItemRow(int row, float const base[3], float priceX)
         Vector const dealPosition = {base[0] + 0.365f, quantityRowY + base[1],                
                                      base[2] + 0.001f};
         Vector const dealHalfExtents = {0.012f, 0.012f, 0.0f};
-        Vector const dealVector338 = {0.0f, 0.0f, 0.0f};
+        Vector const dealStartYpr = {0.0f, 0.0f, 0.0f};
         CreateStaticControl(STATIC_FLAG_NO_WIRE_RENDER | STATIC_FLAG_NO_CLEAR_RENDER, name,
                             "Interface\\NeuroNet\\Inventory\\INV_green_square.3db",
-                            &dealPosition, nullptr, &dealHalfExtents, &dealVector338);
+                            &dealPosition, nullptr, &dealHalfExtents, &dealStartYpr);
     }
 
     sprintf(name, "CargoMissionText%d", number);
@@ -1477,6 +1487,7 @@ namespace
     }
 } // namespace
 
+// Draw selected rows above hovered rows, then overlay the change in occupied hold space.
 // Retail: 0x00479700
 void CNNInventory::Draw()
 {
@@ -1615,10 +1626,10 @@ void CNNInventory::Draw()
     if (drawFirst)
     {
         pipe->SetRenderState(D3DRS_ZENABLE, 1);
-        pipe->SetRenderState(D3DRS_ZFUNC, 8);
+        pipe->SetRenderState(D3DRS_ZFUNC, D3DCMP_ALWAYS);
         pipe->SetRenderState(D3DRS_ZWRITEENABLE, 1);
         NNInventoryDrawBarQuad(bar, split, halfX, halfY);
-        pipe->SetRenderState(D3DRS_ZFUNC, 4);
+        pipe->SetRenderState(D3DRS_ZFUNC, D3DCMP_LESSEQUAL);
         pipe->SetRenderState(D3DRS_ZWRITEENABLE, 0);
         bar = m_SelectedCargoBar;
         DALib::g_Renderer->RenderInstance(Win3DGetCamera(), bar->GetMeshHolder().EngineInstance, 1.0f, 0, nullptr,
@@ -1627,10 +1638,10 @@ void CNNInventory::Draw()
 
     // The second quad uses the selected bar's frame when the first was drawn, else the full one's.
     pipe->SetRenderState(D3DRS_ZENABLE, 1);
-    pipe->SetRenderState(D3DRS_ZFUNC, 8);
+    pipe->SetRenderState(D3DRS_ZFUNC, D3DCMP_ALWAYS);
     pipe->SetRenderState(D3DRS_ZWRITEENABLE, 1);
     NNInventoryDrawBarQuad(bar, right, halfX, halfY);
-    pipe->SetRenderState(D3DRS_ZFUNC, 4);
+    pipe->SetRenderState(D3DRS_ZFUNC, D3DCMP_LESSEQUAL);
     DALib::g_Renderer->RenderInstance(Win3DGetCamera(), m_EmptyCargoBar->GetMeshHolder().EngineInstance, 1.0f, 0,
                            nullptr, nullptr);
 }
@@ -1774,10 +1785,11 @@ void CNNInventory::JettisonChosenQuantity()
     NNVoiceEnqueue(g_NNVoiceCargoJettisonedID, 0);
 }
 
+// Handlers that reach the end also update the selection on the ship dealer.
 // Retail: 0x00479d10
 intptr_t CNNInventory::SetProperty(int msg, uintptr_t a, uintptr_t b)
 {
-    // WinControl's SetProperty is never called. Every case that does not return by itself
+    // CWinControl's SetProperty is never called. Every case that does not return by itself
     // falls into the dealer block after the switch, which returns 0.
     switch (msg)
     {
@@ -2071,6 +2083,7 @@ intptr_t CNNInventory::SetProperty(int msg, uintptr_t a, uintptr_t b)
     return 0;
 }
 
+// A row is relative to the visible page. Start the dealer quantity at the full stack.
 // Retail: 0x0047e0e0
 void CNNInventory::SelectRow(int row)
 {
@@ -2113,6 +2126,7 @@ void CNNInventory::SelectRow(int row)
     }
 }
 
+// Try the first item before switching filters. A failed search restores that first item.
 // Retail: 0x0047e270
 void CNNInventory::SelectHardpoint(char const* name)
 {
@@ -2140,10 +2154,10 @@ void CNNInventory::SelectHardpoint(char const* name)
         SetMode(NN_FILTER_WEAPONS, true);
     else if (m_Ship.ShipView->HasHPTypeGroup(1))
         SetMode(NN_FILTER_EQUIPMENT, true);
-    else if (m_Ship.ShipView->HasHPType(1))
+    else if (m_Ship.ShipView->HasHPType(HP_TYPE_COMMODITY))
         SetMode(NN_FILTER_CARGO_BAY, true);
 
-    // Walk the list page by page; stop after a page whose last row is empty.
+    // Slide the page down one row at a time until the last row has no item.
     SelectRow(-1);
     m_FirstRow = 0;
     EquipDesc* found = nullptr;
@@ -2210,6 +2224,7 @@ void CNNInventory::JettisonSelected()
     NNVoiceEnqueue(g_NNVoiceCargoJettisonedID, 0);
 }
 
+// A nonzero state unequips the item. Equipping an internal item replaces others of its class.
 // Retail: 0x0047f720
 void CNNInventory::ToggleEquip(EquipDesc* item, int state)
 {
@@ -2238,7 +2253,7 @@ void CNNInventory::ToggleEquip(EquipDesc* item, int state)
             return;
         }
 
-        // Equip Item alone: every other item of its class comes off.
+        // Equip item alone: every other item of its class comes off.
         Archetype::CEquipmentArchetype* const arch = Archetype::GetEquipment(item->ArchID);
         if (arch != nullptr)
         {
@@ -2384,7 +2399,18 @@ namespace
 {
     // The good-deal icons FillItemRow indexes with the market verdict (0..2 selling to the
     // dealer, 3..5 buying from it).
-    char const* const NN_GOOD_DEAL_ICONS[6] = {
+    enum DealIcon
+    {
+        DEAL_GOOD_SELL,
+        DEAL_BAD_SELL,
+        DEAL_AVERAGE_SELL,
+        DEAL_GOOD_BUY,
+        DEAL_BAD_BUY,
+        DEAL_AVERAGE_BUY,
+        DEAL_ICON_COUNT
+    };
+
+    char const* const NN_GOOD_DEAL_ICONS[DEAL_ICON_COUNT] = {
         "Interface\\NeuroNet\\Inventory\\INV_green_circle.3db",
         "Interface\\NeuroNet\\Inventory\\INV_red_circle.3db",
         "Interface\\NeuroNet\\Inventory\\INV_yellow_circle.3db",
@@ -2399,7 +2425,7 @@ namespace
     int NNHPTypeClassNumber(int hpType)
     {
         unsigned const index = (unsigned)(hpType - HP_TYPE_GUN_SPECIAL1);
-        if (index > 0x33) // through HP_TYPE_FREIGHTER_SHIELD_SPECIAL10
+        if (index > HP_TYPE_FREIGHTER_SHIELD_SPECIAL10 - HP_TYPE_GUN_SPECIAL1)
             return 0;
         if (hpType == HP_TYPE_TORPEDO_SPECIAL2 || hpType == HP_TYPE_TORPEDO_SPECIAL1)
             return 0;
@@ -2409,6 +2435,7 @@ namespace
     }
 } // namespace
 
+// Count matching rows even off screen. The selected row also supplies the dealer transfer details.
 // Retail: 0x0047c740
 bool CNNInventory::FillItemRow(int* counter, unsigned archID, int filterMode, int count, int price,
                               int health, unsigned char showToggle, unsigned char equipped,
@@ -2469,7 +2496,7 @@ bool CNNInventory::FillItemRow(int* counter, unsigned archID, int filterMode, in
     unsigned const row = (unsigned)(*counter - m_FirstRow);
     if (row < NN_INVENTORY_ROWS)
     {
-        // In modes 0 / 2 a special hardpoint type adds its class number to the name
+        // For weapons and equipment, a special hardpoint type adds its class number to the name
         // ("<name> <IDS 0x3df><n><IDS 0x3e0>").
         CWinControl* const nameText = m_ItemName[row];
         if (nameText != nullptr)
@@ -2569,10 +2596,10 @@ bool CNNInventory::FillItemRow(int* counter, unsigned archID, int filterMode, in
             }
             if (m_Mode == NN_FILTER_CARGO_BAY)
             {
-                unsigned char on = 1;
+                unsigned char hideQuantity = 1;
                 if (archID == g_NanobotArchID || archID == g_ShieldBatteryArchID || m_DealerMode != 0)
-                    on = 0;
-                quantityText->SetProperty(WIN_PROP_HIDE, on, 0);
+                    hideQuantity = 0;
+                quantityText->SetProperty(WIN_PROP_HIDE, hideQuantity, 0);
             }
             if (emptyIDs != 0)
             {
@@ -2648,7 +2675,7 @@ bool CNNInventory::FillItemRow(int* counter, unsigned archID, int filterMode, in
             }
         }
 
-        // In modes 0 / 2 an unequipped good needs a hardpoint of the ship that takes it.
+        // In the weapons and equipment filters an unequipped good needs a hardpoint of the ship that takes it.
         if (m_EquipToggle[row] != nullptr)
         {
             unsigned char toggle = showToggle;
@@ -2671,7 +2698,7 @@ bool CNNInventory::FillItemRow(int* counter, unsigned archID, int filterMode, in
         // The good-deal marker; the market is not null-tested.
         if (m_ItemGoodDeal[row] != nullptr && good != nullptr)
         {
-            int iconIndex = 0;
+            int iconIndex = DEAL_GOOD_SELL;
             unsigned ids = 0;
             unsigned const baseID = GetClientLocationCurrentBase();
             if (baseID != 0)
@@ -2679,43 +2706,43 @@ bool CNNInventory::FillItemRow(int* counter, unsigned archID, int filterMode, in
                 ClientMarket* const market = GetClientLocationBaseMarket(baseID);
                 if (Dealer != nullptr)
                 {
-                    // Against GoodSellPrice and BadSellPrice; unordered falls to icon 1.
+                    // Against GoodSellPrice and BadSellPrice; unordered falls to DEAL_BAD_SELL.
                     double const marketPrice =
                         (double)ClientMarketGetPrice(market, good->ID);
                     if (marketPrice >= (double)good->GoodSellPrice) // unordered: false
                     {
-                        iconIndex = 0;
+                        iconIndex = DEAL_GOOD_SELL;
                         ids = IDS_TIP_GOOD_SELL_PRICE;
                     }
                     else if (marketPrice > (double)good->BadSellPrice)
                     {
-                        iconIndex = 2;
+                        iconIndex = DEAL_AVERAGE_SELL;
                         ids = IDS_TIP_AVERAGE_SELL_PRICE;
                     }
                     else
                     {
-                        iconIndex = 1;
+                        iconIndex = DEAL_BAD_SELL;
                         ids = IDS_TIP_BAD_SELL_PRICE;
                     }
                 }
                 else
                 {
-                    // Against GoodBuyPrice and BadBuyPrice; unordered falls to icon 4.
+                    // Against GoodBuyPrice and BadBuyPrice; unordered falls to DEAL_BAD_BUY.
                     double const marketPrice =
                         (double)ClientMarketGetPrice(market, Arch2Good(archID));
                     if (marketPrice <= (double)good->GoodBuyPrice)
                     {
-                        iconIndex = 3;
+                        iconIndex = DEAL_GOOD_BUY;
                         ids = IDS_TIP_GOOD_BUY_PRICE;
                     }
                     else if (marketPrice < (double)good->BadBuyPrice)
                     {
-                        iconIndex = 5;
+                        iconIndex = DEAL_AVERAGE_BUY;
                         ids = IDS_TIP_AVERAGE_BUY_PRICE;
                     }
                     else
                     {
-                        iconIndex = 4;
+                        iconIndex = DEAL_BAD_BUY;
                         ids = IDS_TIP_BAD_BUY_PRICE;
                     }
                 }
@@ -2784,6 +2811,7 @@ bool CNNInventory::FillItemRow(int* counter, unsigned archID, int filterMode, in
     return selected != 0;
 }
 
+// Build the controls for this window type, then bind the shared rows by name.
 // Retail: 0x0047b410
 void CNNInventory::BindControls()
 {
@@ -2929,6 +2957,7 @@ void CNNInventory::ClearInfoCard()
         Dealer->m_ShownInfoArchID = 0;
 }
 
+// The inventory and dealer share the card. Updating one side invalidates the cached IDs on the other.
 // Retail: 0x0047ba90
 void CNNInventory::ShowInfoCard(unsigned archID, unsigned ids)
 {
@@ -3333,7 +3362,7 @@ void CNNInventory::UpdateRowVisibility(int count)
 // Helpers local to this file.
 namespace
 {
-    // The info-card text of an empty hardpoint row, by ShipViewHPEntry::Class.
+    // The info-card text of an empty hardpoint row, by ShipViewHPEntry::ClassValue.
     unsigned const NN_HP_CLASS_INFO_IDS[10] = {
         0x38b, 0x38c, 0x394, 0x38f, 0x38d, 0x38e, 0x390, 0x391, 0x392, 0x393,
     };
@@ -3435,6 +3464,8 @@ void CNNInventory::ResyncWithPlayerLoadout(int dealerTradeMode)
     }
 }
 
+// List hardpoints, remaining equipment and missing ammo in that order. A row count change
+// rebuilds the page after correcting the scroll position.
 // Retail: 0x0047d2f0
 void CNNInventory::RefreshItemList(EquipDescList const* list, int arg2, unsigned char resync)
 {
@@ -3490,7 +3521,7 @@ void CNNInventory::RefreshItemList(EquipDescList const* list, int arg2, unsigned
             unsigned char showToggle = 0;
             unsigned char equipped = 0;
             unsigned char mission = 0;
-            int const rowMode = (entry->Group == 1) ? 2 : 0;
+            int const rowMode = (entry->Group == 1) ? NN_FILTER_EQUIPMENT : NN_FILTER_WEAPONS;
 
             CacheString hardpoint;
             hardpoint.Value = StringAlloc(entry->Name.c_str(), false);
@@ -3567,7 +3598,7 @@ void CNNInventory::RefreshItemList(EquipDescList const* list, int arg2, unsigned
                                              (double)item->Health);
 
                 bool used = false;
-                if (type == 0 && filter != NN_FILTER_COMMODITY && !good->Combinable &&
+                if (type == TRANSACTION_BUY_AND_SELL && filter != NN_FILTER_COMMODITY && !good->Combinable &&
                     m_SavedLoadout.FindEquipmentItem(item->ID) != nullptr)
                     used = true;
                 else if (m_DealerMode != 0 && static_cast<CNNDealer*>(this)->TradeMode == TRADE_MODE_SHIP &&
@@ -3602,7 +3633,7 @@ void CNNInventory::RefreshItemList(EquipDescList const* list, int arg2, unsigned
             if (m_FocusEquipID != SUBOBJ_ID_NONE && item->ID == m_FocusEquipID)
                 focusCounter = counter;
 
-            // Usable: a free hardpoint for an unmounted weapon / equipment of an own inventory,
+            // Usable: a compatible hardpoint for an unmounted weapon / equipment of an own inventory,
             // a launcher for ammo.
             bool unusable = false;
             if (equipped == 0 && m_DealerMode == 0 && good != nullptr && (m_Mode == NN_FILTER_WEAPONS || m_Mode == NN_FILTER_EQUIPMENT))
@@ -3746,8 +3777,8 @@ void CNNInventory::RefreshItemList(EquipDescList const* list, int arg2, unsigned
         // Unsigned compares.
         if (focusCounter != -1)
         {
-            if ((unsigned)focusCounter > (unsigned)(m_FirstRow + 4))
-                m_FirstRow = focusCounter - 4;
+            if ((unsigned)focusCounter > (unsigned)(m_FirstRow + (NN_INVENTORY_ROWS - 1)))
+                m_FirstRow = focusCounter - (NN_INVENTORY_ROWS - 1);
             if ((unsigned)m_FirstRow > (unsigned)focusCounter)
                 m_FirstRow = focusCounter;
             if (m_InventoryScroll != nullptr)
@@ -3756,10 +3787,10 @@ void CNNInventory::RefreshItemList(EquipDescList const* list, int arg2, unsigned
 
         // No gap below the last row.
         if (m_FirstRow != 0 &&
-            (unsigned)(m_FirstRow + 5) > (unsigned)counter)
+            (unsigned)(m_FirstRow + NN_INVENTORY_ROWS) > (unsigned)counter)
         {
-            if ((unsigned)counter > 5)
-                m_FirstRow = counter - 5;
+            if ((unsigned)counter > NN_INVENTORY_ROWS)
+                m_FirstRow = counter - NN_INVENTORY_ROWS;
             else
                 m_FirstRow = 0;
             if (m_InventoryScroll != nullptr)
@@ -3836,6 +3867,7 @@ bool CNNInventory::HasEquippedOfClass(unsigned archID) const
     return false;
 }
 
+// Resolve the selection in display order. An empty hardpoint counts as a row but has no item.
 // Retail: 0x0047e790
 EquipDesc* CNNInventory::GetSelectedItem()
 {
@@ -3855,15 +3887,14 @@ EquipDesc* CNNInventory::GetSelectedItem()
     int counter = 0;
     if (m_DealerMode == 0)
     {
-        // The ship view's hardpoint rows first: Group 1 belongs to mode 2, every other
-        // group to mode 0.
+        // Count the ship view hardpoints first, including empty ones.
         int const count = m_Ship.ShipView->GetHardpointListCount();
         for (int index = 0; index < count; ++index)
         {
             ShipViewHPEntry const* const entry = m_Ship.ShipView->GetHardpointListEntry(index);
             if (entry == nullptr)
                 continue;
-            int const rowMode = (entry->Group == 1) ? 2 : 0;
+            int const rowMode = (entry->Group == 1) ? NN_FILTER_EQUIPMENT : NN_FILTER_WEAPONS;
             if (allModes == 0 && rowMode != m_Mode)
                 continue;
             CacheString hardpoint;
@@ -3904,6 +3935,7 @@ EquipDesc* CNNInventory::GetSelectedItem()
     return m_SelectedItem;
 }
 
+// Bind the dealer first so the inventory can borrow its transfer controls when it opens.
 // Retail: 0x00477ab0
 void NNInventoryOpenDealer(int tradeMode, NNInventoryResultFn resultFn, void* resultArg,
                            unsigned shipPackage)
@@ -3962,7 +3994,7 @@ void NNInventoryOpenShipDealer(int index, NNInventoryResultFn resultFn, void* re
     // current base's market, else the first.
     ClientMarket* const market = GetClientLocationBaseMarket(GetClientLocationCurrentBase());
     std::list<ClientMarketGood const*> goods;
-    ClientMarketCollectCategory(market, &goods, 3);
+    ClientMarketCollectCategory(market, &goods, GOOD_CATEGORY_SHIP);
 
     if (goods.empty())
         return;

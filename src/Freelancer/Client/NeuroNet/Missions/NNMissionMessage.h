@@ -14,7 +14,8 @@
 // One window, two uses, picked by the builder's kind (copied to m_Kind by Create):
 //   kind 4 -- the scan notice (NNMissionMessageShowScanNotice): a ship is scanning the player's
 //             cargo; "Drop Cargo" jettisons the scanned good, "Cancel" closes. It closes by
-//             itself after 20 s, and at the next frame once the scanner is gone or hostile.
+//             itself after [CargoScan] drop_cargo_notice_time (20 s by default), or sooner
+//             if the scanner disappears or turns hostile.
 //   kind 6 -- the mission pop-up (NNMissionMessagePopUp): a title and a text from the server,
 //             with Yes / No / Later / Ok buttons picked by the POP_UP_BUTTON_* bits.
 //             The answer goes back through IServer::PopUpDialog as 1 / 2 / 4 / 8.

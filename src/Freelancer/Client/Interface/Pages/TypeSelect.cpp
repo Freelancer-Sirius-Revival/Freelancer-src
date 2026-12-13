@@ -136,6 +136,7 @@ void CTextMsgButton::MouseEnter(Vector const* /*Ray*/)
         PlayUIRolloverSound();
 }
 
+// Send the command on left-button press and return the parent's response.
 // Retail: 0x005664a0
 bool CTextMsgButton::MouseEvent(Win3DMouseEvent const* event)
 {
@@ -200,6 +201,7 @@ CTypeSelect::~CTypeSelect()
     m_IsNetworkAlive = nullptr;
 }
 
+// Only the presence of the multiplayer client matters while the network probe is skipped.
 unsigned char CTypeSelect::ProbeMultiplayerAvailable()
 {
     // CDPClient::GetClient on g_LoginMgr's CDPClient base.
@@ -211,6 +213,7 @@ unsigned char CTypeSelect::ProbeMultiplayerAvailable()
     return m_IsNetworkAlive(&flags) != 0 ? 1 : 0;
 }
 
+// Register the column and start polling for multiplayer availability once per second.
 // Retail: 0x005668f0
 bool CTypeSelect::Create(CWin3D* newParent, void* /*Data*/)
 {
@@ -225,7 +228,7 @@ bool CTypeSelect::Create(CWin3D* newParent, void* /*Data*/)
         DWORD major;
         DWORD minor;
         bool haveVersion = false;
-        if (!IsBadWritePtr(&major, 4) && !IsBadWritePtr(&minor, 4))
+        if (!IsBadWritePtr(&major, sizeof(major)) && !IsBadWritePtr(&minor, sizeof(minor)))
         {
             major = 0;
             minor = 0;
@@ -252,11 +255,11 @@ bool CTypeSelect::Create(CWin3D* newParent, void* /*Data*/)
                 }
                 else
                 {
-                    result = (HRESULT)0x80004005L; // E_FAIL
+                    result = E_FAIL;
                 }
                 FreeLibrary(shDocVw);
                 // Only E_FAIL itself skips the version test.
-                haveVersion = result != (HRESULT)0x80004005L;
+                haveVersion = result != E_FAIL;
             }
         }
         else
@@ -304,6 +307,7 @@ bool CTypeSelect::Create(CWin3D* newParent, void* /*Data*/)
     return true;
 }
 
+// Destroy the children but delete only the allocated static controls and version label.
 // Retail: 0x00566ab0
 void CTypeSelect::Destroy()
 {
@@ -329,8 +333,8 @@ void CTypeSelect::Destroy()
         if (child->ClassName != nullptr)
         {
             size_t length = strlen(child->ClassName);
-            if (length >= 0x20)
-                length = 0x1f;
+            if (length >= sizeof(classCopy))
+                length = sizeof(classCopy) - 1;
             memcpy(classCopy, child->ClassName, length);
             classCopy[length] = '\0';
         }
@@ -345,6 +349,7 @@ void CTypeSelect::Destroy()
     CWin3D::Unregister(this);
 }
 
+// Poll multiplayer availability even when idle. Publish the command on the second hidden frame.
 // Retail: 0x00566510
 void CTypeSelect::Update()
 {
@@ -380,7 +385,7 @@ void CTypeSelect::Update()
         return;
     }
 
-    // Slide-out, dt uncapped.
+    // Slide-out skips the extra half-second cap used on entry.
     m_AnimTime = m_AnimTime - GetClientFrameTimeCapped() * 1.5;
     for (unsigned index = 0; index < 5; ++index)
         PlaceColumnButton(index);
@@ -411,6 +416,7 @@ void CTypeSelect::Draw()
     DrawChildren();
 }
 
+// Resolve multiplayer prompts before starting the slide. Exit opens its dialog immediately.
 // Retail: 0x00566bd0
 bool CTypeSelect::ProcessMessage(unsigned msg, unsigned a, unsigned /*B*/)
 {
@@ -465,7 +471,7 @@ bool CTypeSelect::ProcessMessage(unsigned msg, unsigned a, unsigned /*B*/)
 
         g_EnumerateLanHosts = 1;
         g_InternetServerList = 0;
-        if (choice == 1)
+        if (choice == SERVER_LIST_INTERNET)
             g_InternetServerList = 1;
         g_LoginMgr.ResetServerLists();
 

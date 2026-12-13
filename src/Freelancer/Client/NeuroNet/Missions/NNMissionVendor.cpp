@@ -158,6 +158,7 @@ void CNNMissionVendor::ResetVideo()
     m_VideoMaterial.Reset();
 }
 
+// Reading the offer reveals places named in any of its three texts.
 void CNNMissionVendor::RevealSelectedOffer()
 {
     MissionVendorProperties const& offer = m_Offers[m_Selected];
@@ -166,6 +167,7 @@ void CNNMissionVendor::RevealSelectedOffer()
     KnowledgeMapRevealFmtStr(&offer.Briefing);
 }
 
+// An empty board shows only the reason. Otherwise show and reveal the first offer immediately.
 // Retail: 0x0048b6e0
 bool CNNMissionVendor::Create(CWin3D* newParent, void* data)
 {
@@ -398,6 +400,7 @@ bool CNNMissionVendor::Create(CWin3D* newParent, void* data)
     return CWin3D::Create(newParent, data);
 }
 
+// Keep a private copy of the base offers in their original order for the life of this board.
 // Retail: 0x0048c770
 void CNNMissionVendor::LoadOffers()
 {
@@ -489,6 +492,7 @@ void CNNMissionVendor::RefreshRows()
     }
 }
 
+// A rejected offer leaves the previous image in place and shows the reason in the text pane.
 // Retail: 0x0048cce0
 void CNNMissionVendor::ShowSelected()
 {
@@ -556,8 +560,7 @@ void CNNMissionVendor::Draw()
 {
     if (m_NoMissions == 0)
     {
-        // The hovered row's frame or box draws at 0x65, the selected row's at 0x66 (gated on
-        // Clicked, indexed by Selected; the second test wins). A hovered or selected offer
+        // The selected row draws above the hovered row when m_Clicked is set. An offer
         // scrolled out of the five rows highlights nothing; the original reads the members
         // beside the row columns then and highlights those controls.
         int const selectedRow = m_Selected - m_ScrollOffset;
@@ -603,6 +606,7 @@ void CNNMissionVendor::Update()
     }
 }
 
+// Accept sends the selected offer to the server. The board stays open until a reply arrives.
 // Retail: 0x0048c460
 intptr_t CNNMissionVendor::SetProperty(int msg, uintptr_t a, uintptr_t b)
 {
@@ -714,6 +718,7 @@ void CNNMissionVendor::CloseWindow()
     CWin3D::DeleteTree(this);
 }
 
+// Defer closing an accepted offer to Update. A rejection clears the selection immediately.
 // Retail: 0x0048d4a0
 void CNNMissionVendor::OnAcceptResult(MissionVendorAcceptanceInfo const& result)
 {

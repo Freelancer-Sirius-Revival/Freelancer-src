@@ -1,4 +1,4 @@
-// UIPage: IUIPage, CPage and CMasterWin, the objects a PAGE_*.txt layout becomes once
+// UIPage: IUIPage, CPage and CMasterWin, the objects a PAGE_*.page layout becomes once
 // instantiated, plus the helpers shared by the UI* widgets' SetTransform and Draw overrides.
 //
 // Retail: freelancer.exe, Client\Interface UIPage.
@@ -55,7 +55,7 @@ namespace UIPage
         virtual CWin3D* FindWidget(char const* name) = 0;
     };
 
-    // The widgets one PAGE_*.txt layout built, by instance name, and the page's aspect (1.0f
+    // The widgets one PAGE_*.page layout built, by instance name, and the page's aspect (1.0f
     // until CreatePage copies the descriptor's value).
     class CPage : public IUIPage  // retail: Page
     {

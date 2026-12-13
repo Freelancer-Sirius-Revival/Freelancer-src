@@ -76,11 +76,11 @@ private:
     ChatBackground m_Background;
     CBinaryRDLWriter m_Writer;
     ChatID m_Target;
-    RenderDisplayList m_PrefixSystem;     // CHAT_ID_CHANNEL1
-    RenderDisplayList m_PrefixLocal;      // CHAT_ID_CHANNEL2
-    RenderDisplayList m_PrefixGroup;      // CHAT_ID_CHANNEL3
+    RenderDisplayList m_PrefixSystem;     // CHAT_ID_SYSTEM
+    RenderDisplayList m_PrefixLocal;      // CHAT_ID_LOCAL
+    RenderDisplayList m_PrefixGroup;      // CHAT_ID_GROUP
     RenderDisplayList m_PrefixConsole;    // CHAT_ID_NONE
-    RenderDisplayList m_PrefixUniverse;   // CHAT_ID_CHANNEL0
+    RenderDisplayList m_PrefixUniverse;   // CHAT_ID_UNIVERSE
 
 private:
     CChatTextInputDisplay(CChatTextInputDisplay const&) = delete;

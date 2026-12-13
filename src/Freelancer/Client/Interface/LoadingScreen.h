@@ -12,7 +12,7 @@
 struct CUIImage;
 
 // A CWinControl with a "LoadingProgressText" text control and the FRONT_loadingbar.cmp static
-// control whose material animation the phase drives.
+// control whose material animation advances by the capped frame delta.
 class CLoadingProgressBar : public CWinControl  // retail: LoadingProgressBar
 {
 public:
@@ -60,8 +60,7 @@ public:
     static void Reset();
     // Delete the screen and the bar's tree, then disable. Caller: WinMain shutdown.
     static void Shutdown();
-    // Replace the screen with a new image and Load(path) it; false when the
-    // image could not be allocated. Caller: InitializeEngine.
+    // Replace the image. A failed load leaves the newly allocated image in place.
     static bool SetImage(char const* path);
     // Caller: CIntroFocus.
     static void ReleaseImage();

@@ -167,6 +167,7 @@ namespace
         return ENVIRONMENT_MISSION_BRIEFING;
     }
 
+    // Create the hidden parent once. The first frame creates the map if the route needs it.
     // Retail: 0x0043d170
     void CMissionBriefing::PreInit()
     {
@@ -218,6 +219,7 @@ namespace
         return true;
     }
 
+    // Tear down an active briefing and tell its map to hide.
     // Retail: 0x0043d300
     void CMissionBriefing::Destroy()
     {
@@ -233,6 +235,7 @@ namespace
             navMap->ProcessMessage(WIN_MSG_HIDE, 0, 0);
     }
 
+    // Check the route on entry. After Continue, keep drawing until the UI sounds finish.
     // Retail: 0x0043d360
     int CMissionBriefing::Update(float deltaSeconds)
     {

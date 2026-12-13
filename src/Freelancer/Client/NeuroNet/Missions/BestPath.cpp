@@ -43,7 +43,7 @@ namespace
     void SearchBaseSolar()
     {
         s_BestPathBaseSearched = 1;
-        int const solarKind = 2;
+        int const solarKind = (int)ClientGameobjKind::SOLAR;
         for (CClientGameobj* go = ClientObjDB_GetKindHead(&solarKind); go != nullptr;
              go = go->GetListNext())
         {
@@ -141,10 +141,9 @@ BestPath* BestPathGetFirst()
 }
 
 // Retail: 0x004c5490
-int BestPathFirstWaypointNotKind3()
+int BestPathFirstIncompleteWaypoint()
 {
-    // The lookup cannot fail for index < count, so the missing null test (as in the original)
-    // is never reached.
+    // Compare the entire state, including any outstanding request bits.
     int const count = BestPathGetWaypointCount();
     for (int index = 0; index < count; ++index)
     {
@@ -167,6 +166,7 @@ bool BestPathHasText()
     return madLibID != 1 && madLibID != 0;
 }
 
+// Every token rotates the hash. Reputation instances and nav markers contribute no payload.
 // Retail: 0x004c5530
 unsigned BestPathWaypointHash(int index)
 {
@@ -192,6 +192,7 @@ IObjRW* BestPathWaypoint::ResolveObject() const
     return ResolveObjectToken(token);
 }
 
+// Prefer the live object position and fall back to the first nav marker.
 // Retail: 0x004c52d0
 bool BestPathWaypoint::ResolvePosition(Vector* outPos, unsigned* outSystem) const
 {
@@ -221,6 +222,7 @@ bool BestPathWaypoint::ResolvePosition(Vector* outPos, unsigned* outSystem) cons
     return false;
 }
 
+// Invalidate the route and contact list, then consume the one-shot requests in waypoint order.
 // Retail: 0x004bcbf0
 void BestPathObjectivesChanged()
 {
@@ -262,6 +264,7 @@ void BestPathReplaceObjective(ServerReplaceMissionObjectiveInfo const* info)
     records[info->ObjectiveIndex].ObjectiveState = info->ObjectiveType;
 }
 
+// Clear the old route even when the new message leaves the player waypoints untouched.
 // Retail: 0x005a5bc0
 void BestPathSetObjectives(ServerSetMissionObjectivesInfo const* info)
 {

@@ -50,6 +50,7 @@ void CFLIMEInputBox::Resize(const RECT* rect)
     IMEInputBox::Resize(&local);
 }
 
+// Keep the edit window and the string measured for the IME offset in sync.
 // Retail: 0x00564390
 void CFLIMEInputBox::UpdatedText(const unsigned short* rawText)
 {
@@ -63,6 +64,7 @@ void CFLIMEInputBox::Draw(void* /*pContext*/)
 {
 }
 
+// Offset the text by the composition width and flush both IME layers immediately.
 // Retail: 0x005643f0
 void CFLIMEInputBox::DrawString(int x, int y, unsigned color, const wchar_t* text)
 {

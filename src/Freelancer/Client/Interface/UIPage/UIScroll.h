@@ -1,4 +1,4 @@
-// CUIScroll and CUICycle: the PAGE_*.txt and CRichTextWin scrollbars.
+// CUIScroll and CUICycle: the PAGE_*.page and CRichTextWin scrollbars.
 //
 // Retail: freelancer.exe, classes UIScroll and UICycle.
 

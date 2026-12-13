@@ -41,6 +41,7 @@ CNNNetworkOperation::~CNNNetworkOperation()
     PopClientTimingPause();
 }
 
+// Reuse the quit dialog's frame for the wait message and take key and HUD input focus.
 // Retail: 0x00472230
 bool CNNNetworkOperation::Create(CWin3D* newParent, void* data)
 {
@@ -54,12 +55,12 @@ bool CNNNetworkOperation::Create(CWin3D* newParent, void* data)
         "ExitFrame", EXIT_FRAME_MESH, &framePosition, nullptr, &zero, &zero);
 
     Vector textPosition = {0.0f, 0.059f, -1.0f};
-    m_ExitText = CreateTextControl("ExitText", "Normal", &textPosition, nullptr, 0.36f, 0.03f,
+    m_WaitText = CreateTextControl("ExitText", "Normal", &textPosition, nullptr, 0.36f, 0.03f,
                                    1.25f, IDS_MP_PLEASE_WAIT, FONT_ALIGN_CENTER, NO_TOOL_TIP,
                                    TEXT_ANCHOR_CENTER);
 
     // The text's FontString goes multi-line (re-laid out). No null test on the text.
-    FontString* const font = m_ExitText->GetFontString();
+    FontString* const font = m_WaitText->GetFontString();
     font->EnableMultiLine();
 
     DrawLayer = NN_LAYER_DIALOG;
@@ -142,8 +143,8 @@ void NNNetworkOperationOpen(unsigned ids)
     CNNNetworkOperation* const dialog = static_cast<CNNNetworkOperation*>(created);
     Vector const zero = {0.0f, 0.0f, 0.0f};
     dialog->SetProperty(WIN_PROP_PLACE_AT_OFFSET, reinterpret_cast<uintptr_t>(&zero), 0);
-    if (dialog->GetExitText() != nullptr)
-        dialog->GetExitText()->SetProperty(TEXT_PROP_SET_IDS, ids, 0);
+    if (dialog->GetWaitText() != nullptr)
+        dialog->GetWaitText()->SetProperty(TEXT_PROP_SET_IDS, ids, 0);
     dialog->CaptureMouse();
 }
 

@@ -32,10 +32,10 @@
 #include <string>
 #include <string.h>
 
-const ChatID CHAT_ID_CHANNEL3(0x00010003);
-const ChatID CHAT_ID_CHANNEL2(0x00010002);
-const ChatID CHAT_ID_CHANNEL1(0x00010001);
-const ChatID CHAT_ID_CHANNEL0(0x00010000);
+const ChatID CHAT_ID_GROUP(0x00010003);
+const ChatID CHAT_ID_LOCAL(0x00010002);
+const ChatID CHAT_ID_SYSTEM(0x00010001);
+const ChatID CHAT_ID_UNIVERSE(0x00010000);
 const ChatID CHAT_ID_NONE(0x00000000);
 const ChatID CHAT_ID_GROUP_INVITE(0x00010004);
 
@@ -201,7 +201,7 @@ void ChatRegisterTextStyles()
         RdlAppendClone(style, tra);
     }
     {
-        CJustifyNode justify((TextJustify)1);
+        CJustifyNode justify(TEXT_JUSTIFY_CENTER);
         RdlAppendClone(style, justify);
     }
     StyleCollection::SetStyle(TEXT_STYLE_LIST, style);
@@ -366,6 +366,7 @@ ChatChannelTable::~ChatChannelTable()
     Generation = 0;
 }
 
+// Replacing a name also resets the player's group, rank and system.
 // Retail: 0x0045f860
 void ChatChannelTable::AddChannel(ChatID id, RenderDisplayList const& name)
 {
@@ -475,6 +476,7 @@ void ChatMessageStore::RecycleOldest()
     RebuildRecent();
 }
 
+// A full pool drops the oldest message from both snapshots before reusing its entry.
 // Retail: 0x004683b0
 ChatMessageEntry* ChatMessageStore::Acquire()
 {
@@ -490,6 +492,7 @@ ChatMessageEntry* ChatMessageStore::Acquire()
     return entry;
 }
 
+// MaxCount is the last allowed index from the newest message. A value of -1 hides all messages.
 // Retail: 0x004684e0
 void ChatMessageStore::RebuildRecent()
 {
@@ -575,7 +578,7 @@ void ChatInit()
                                                s_ChatDisplayTimeMs);
     g_ChatAllMessages = &g_ChatMessageStore->All;
     g_ChatRecentMessages = &g_ChatMessageStore->Recent;
-    g_ChatInputTarget = CHAT_ID_CHANNEL1;
+    g_ChatInputTarget = CHAT_ID_SYSTEM;
 
     BuildPrefix(g_ChatPrefixNewPlayer, IDS_MP_NEW_PLAYER_COLON, L"DEBUG - New player:");
     BuildPrefix(g_ChatPrefixDepartingPlayer, IDS_DEPARTING_PLAYER, L"DEBUG - Departing player:");
@@ -589,12 +592,12 @@ void ChatInit()
     {
         RenderDisplayList label;
         if (LoadIDsIntoRdl(IDS_SYSTEM_CHANNEL, label))
-            g_ChatChannelTable->AddChannel(CHAT_ID_CHANNEL1, label);
+            g_ChatChannelTable->AddChannel(CHAT_ID_SYSTEM, label);
     }
     {
         RenderDisplayList label;
         if (LoadIDsIntoRdl(IDS_GROUP_CHANNEL, label))
-            g_ChatChannelTable->AddChannel(CHAT_ID_CHANNEL3, label);
+            g_ChatChannelTable->AddChannel(CHAT_ID_GROUP, label);
     }
     {
         RenderDisplayList label;
@@ -645,6 +648,7 @@ void ChatShutdown()
 // ---------------------------------------------------------------------------------------------
 // Incoming chat
 
+// Group invitations bypass the message store. Discard a failed decode before publishing it.
 // Retail: 0x0046a150
 void ChatDispatchIncoming(ChatID sender, void const* buffer, unsigned sizeBytes)
 {
@@ -692,6 +696,7 @@ void ChatPlayerJoined(wchar_t const* name, unsigned playerID, bool notify)
     ChatCommitEntries();
 }
 
+// Copy the name into the departure notice before deleting the player's channel.
 // Retail: 0x0046aeb0
 void ChatPlayerLeft(unsigned playerID, bool notify)
 {
@@ -787,6 +792,7 @@ bool ChatIsInputOpen()
     return Win3DFindByName("CTID") != nullptr;
 }
 
+// Opening reuses an existing input line and sets it to close after one send.
 // Retail: 0x0046a3c0
 void ChatSetInputOpen(bool open)
 {
@@ -823,8 +829,6 @@ void ChatSetInputOpen(bool open)
 namespace
 {
     // The chat key-command handler.
-    unsigned const CHAT_OPEN_COMMAND = 0x5d; // the key command id the handler registers
-
     class CChatCommandHandler : public CEventHandler
     {
     public:
@@ -838,7 +842,7 @@ namespace
     // Retail: 0x0046a0c0
     CChatCommandHandler::CChatCommandHandler()
     {
-        RegisterEvent(CHAT_OPEN_COMMAND);
+        RegisterEvent(USER_CHAT);
     }
 
     // Retail: 0x0046a140
@@ -846,10 +850,11 @@ namespace
     {
     }
 
+    // The chat key only opens the line in multiplayer while the message window is wanted.
     // Retail: 0x0046a110
     bool CChatCommandHandler::OnEvent(unsigned msgID)
     {
-        if (msgID != CHAT_OPEN_COMMAND)
+        if (msgID != USER_CHAT)
             return false;
         if (SinglePlayer())
             return false;
@@ -889,7 +894,7 @@ namespace
         if (g_ChatMessageStore != nullptr)
             g_ChatMessageStore->DiscardAll();
 
-        g_ChatInputTarget = CHAT_ID_CHANNEL1;
+        g_ChatInputTarget = CHAT_ID_SYSTEM;
         CWin3D* const input = Win3DFindByName("CTID");
         if (input != nullptr)
         {

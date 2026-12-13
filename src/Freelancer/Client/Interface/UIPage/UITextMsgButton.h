@@ -1,4 +1,4 @@
-// CUITextMsgButton: the PAGE_*.txt text button, a CRichTextWin with a caption and mouse
+// CUITextMsgButton: the PAGE_*.page text button, a CRichTextWin with a caption and mouse
 // handling.
 //
 // Retail: freelancer.exe, class UITextMsgButton.

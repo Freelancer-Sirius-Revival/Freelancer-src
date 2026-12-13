@@ -1,4 +1,4 @@
-// CUIStaticText: creation, transform and drawing of the PAGE_*.txt caption widget. Declared in
+// CUIStaticText: creation, transform and drawing of the PAGE_*.page caption widget. Declared in
 // UIStaticText.h.
 //
 // Retail: freelancer.exe, class UIStaticText.
@@ -21,6 +21,7 @@ CUIStaticText::~CUIStaticText()
 {
 }
 
+// Start visible and inactive, with placeholder text when the page supplies no payload.
 // Retail: 0x00599ac0
 bool CUIStaticText::Create(CWin3D* newParent, void* payload)
 {

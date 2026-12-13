@@ -36,6 +36,7 @@
 
 #include <math.h>
 #include <stdint.h>
+#include <stdlib.h>
 #include <string.h>
 
 // ---------------------------------------------------------------------------------------
@@ -223,8 +224,10 @@ namespace
         s_PendingRemove.Head = nullptr;
     }
 
+    constexpr unsigned MAX_SORTED_WINDOWS = 1024;
+
     // The sorted draw used for roots and children: zero layer draws at once, the rest go into a
-    // 0x400-entry stack array ordered by the unsigned layer, then by Placement.translation.z
+    // 1024-entry stack array ordered by the unsigned layer, then by Placement.translation.z
     // with an ordered-less compare, equal keys keeping insertion order.
     void InsertSorted(CWin3D** sorted, unsigned* count, CWin3D* object)
     {
@@ -232,7 +235,7 @@ namespace
         unsigned const size = *count;
         if (size == 0 || layer > sorted[size - 1]->DrawLayer)
         {
-            if (size >= 0x400)
+            if (size >= MAX_SORTED_WINDOWS)
                 return;
             sorted[size] = object;
             *count = size + 1;
@@ -240,9 +243,9 @@ namespace
         }
 
         // The original bounds only the append above; its insertion has no capacity test and
-        // overruns the 0x400-entry stack array. Here the object is left out when the array is
+        // overruns the 1024-entry stack array. Here the object is left out when the array is
         // full, as the append does.
-        if (size >= 0x400)
+        if (size >= MAX_SORTED_WINDOWS)
             return;
         unsigned insertAt = 0;
         while (insertAt < size)
@@ -327,7 +330,7 @@ namespace
     // Body shared by CWin3D::DrawChildren and Win3DDrawChildrenOf.
     void DrawChildrenSorted(CWin3D* parent)
     {
-        CWin3D* sorted[0x400];
+        CWin3D* sorted[MAX_SORTED_WINDOWS];
         unsigned count = 0;
         for (CWin3D* child = parent->GetChildHead(); child != nullptr; child = child->GetNextSibling())
         {
@@ -452,6 +455,7 @@ bool CWin3D::Create(CWin3D* newParent, void* /*Data*/)
     return true;
 }
 
+// Unregister the subtree without deleting the windows. DeleteTree also frees their storage.
 // Retail: 0x004b5090
 void CWin3D::Destroy()
 {
@@ -552,6 +556,7 @@ bool CWin3D::ProcessMessage(unsigned /*Msg*/, unsigned /*A*/, unsigned /*B*/)
     return false;
 }
 
+// Forward the argument to each child in sibling order.
 // Retail: 0x0043d900
 void CWin3D::Slot24(unsigned a)
 {
@@ -586,8 +591,8 @@ void CWin3D::SetName(char const* newName)
         return;
     }
     unsigned length = (unsigned)strlen(newName);
-    if (length >= 0x20)
-        length = 0x1f;
+    if (length >= sizeof(Name))
+        length = sizeof(Name) - 1;
     memcpy(Name, newName, length);
     Name[length] = '\0';
     NameLength = length;
@@ -603,6 +608,7 @@ void Win3DSetKeyFocus(CWin3D* focus)
     s_KeyFocus = focus;
 }
 
+// Put the window first. Pushing the tail again can create a cycle, as in the original.
 // Retail: 0x0059d8d0
 void CWin3D::PushCapture(CWin3D* object)
 {
@@ -824,6 +830,7 @@ void Win3DRegister(CWin3D* object)
     s_Registry.PushBack(object);
 }
 
+// Detach the window now but leave the registry node in place until the next removal pass.
 // Retail: 0x0059dc00
 bool CWin3D::Unregister(CWin3D* object)
 {
@@ -912,6 +919,7 @@ void LinkTree<T>::AppendChild(T* child)
 
 template struct LinkTree<CWin3D>;
 
+// The focused window gets exclusive key delivery. Without focus, try windows in registration order.
 // Retail: 0x0059dfd0
 bool Win3DDispatchKey(HUDCmdRecord const* record)
 {
@@ -922,12 +930,12 @@ bool Win3DDispatchKey(HUDCmdRecord const* record)
     modifiers = (unsigned char)(modifiers | ((keyDown & 1) << 1));
     if (keyDown == 0)
         modifiers = (unsigned char)(modifiers | WIN3D_KEY_RELEASED);
-    unsigned const shift = record->Modifiers;
-    if ((shift & 0x03) != 0)
+    unsigned const modifierMask = record->Modifiers;
+    if ((modifierMask & 0x03) != 0)
         modifiers = (unsigned char)(modifiers | WIN3D_KEY_SHIFT);
-    if ((shift & 0x0c) != 0)
+    if ((modifierMask & 0x0c) != 0)
         modifiers = (unsigned char)(modifiers | WIN3D_KEY_CONTROL);
-    if ((shift & 0x30) != 0)
+    if ((modifierMask & 0x30) != 0)
         modifiers = (unsigned char)(modifiers | WIN3D_KEY_ALT);
     unsigned const key = record->Key;
 
@@ -949,6 +957,7 @@ bool Win3DDispatchKey(HUDCmdRecord const* record)
     return handled;
 }
 
+// Pick the highest priority hit, using tree depth for zero priority and greater z for ties.
 // Retail: 0x0059dd80
 CWin3D* Win3DPick(Vector const* ray)
 {
@@ -1006,6 +1015,7 @@ CWin3D* Win3DPick(Vector const* ray)
     return best;
 }
 
+// Restrict picking to the capture window and its descendants.
 // Retail: 0x0059de50
 CWin3D* Win3DPickWithin(CWin3D* capture, Vector const* ray)
 {
@@ -1064,6 +1074,7 @@ CWin3D* Win3DPickWithin(CWin3D* capture, Vector const* ray)
     return best;
 }
 
+// Stop at the first registered window that handles the message.
 // Retail: 0x0059df40
 bool Win3DBroadcast(unsigned msg, unsigned a, unsigned b)
 {
@@ -1096,6 +1107,7 @@ void Win3DSetHover(CWin3D* object)
         MouseCallWidescreen(object, MouseCall::OVER);
 }
 
+// Refresh hover before updating roots. A modal capture can limit updates to one control.
 // Retail: 0x0059e080
 void Win3DUpdateAll(double deltaSeconds)
 {
@@ -1191,6 +1203,7 @@ void Win3DEndDraw()
     DALib::g_MaterialBatcher->SetBinOrder(1, 1);
 }
 
+// Draw layer zero immediately, then visit the sorted roots by sublayer before flushing overlays.
 // Retail: 0x0059e300
 void Win3DDrawAll()
 {
@@ -1204,7 +1217,7 @@ void Win3DDrawAll()
     Win3DImmedBatchReset();
     ButtonMontageEnsure();
 
-    CWin3D* sorted[0x400];
+    CWin3D* sorted[MAX_SORTED_WINDOWS];
     unsigned count = 0;
     for (Win3DListNode* node = s_Registry.Head; node != nullptr; node = node->Next)
     {
@@ -1318,29 +1331,15 @@ void Win3DStartupManager(int width, int height)
         fsOut->Release();
 }
 
+// Drain old removals before unlinking the remaining windows. Free the registry nodes and
+// release the shared drawing resources.
 // Retail: 0x0059d6d0
 void CWin3D::ShutdownManager()
 {
     s_KeyFocus = nullptr;
     s_CaptureHead = nullptr;
 
-    // Erase whatever is already pending.
-    for (Win3DListNode* pending = s_PendingRemove.Head; pending != nullptr; pending = pending->Next)
-    {
-        Win3DListNode* const node = static_cast<Win3DListNode*>(pending->Payload);
-        if (node != nullptr)
-            RegistryEraseNode(node);
-    }
-    Win3DListNode* pending = s_PendingRemove.Head;
-    while (pending != nullptr)
-    {
-        Win3DListNode* const next = pending->Next;
-        operator delete(pending);
-        pending = next;
-    }
-    s_PendingRemove.Count = 0;
-    s_PendingRemove.Tail = nullptr;
-    s_PendingRemove.Head = nullptr;
+    DrainPendingRemove();
 
     // CWin3D::Unregister's steps on every registered object (the next node is read first).
     Win3DListNode* node = s_Registry.Head;
@@ -1375,23 +1374,7 @@ void CWin3D::ShutdownManager()
         node = next;
     }
 
-    // Erase the pending registry nodes, then free the pending list itself.
-    for (Win3DListNode* drain = s_PendingRemove.Head; drain != nullptr; drain = drain->Next)
-    {
-        Win3DListNode* const erase = static_cast<Win3DListNode*>(drain->Payload);
-        if (erase != nullptr)
-            RegistryEraseNode(erase);
-    }
-    Win3DListNode* free = s_PendingRemove.Head;
-    while (free != nullptr)
-    {
-        Win3DListNode* const next = free->Next;
-        operator delete(free);
-        free = next;
-    }
-    s_PendingRemove.Count = 0;
-    s_PendingRemove.Tail = nullptr;
-    s_PendingRemove.Head = nullptr;
+    DrainPendingRemove();
 
     // Free whatever registry nodes remain and clear the header.
     Win3DListNode* rest = s_Registry.Head;
@@ -1436,10 +1419,10 @@ namespace
     CWin3DInputHandler::CWin3DInputHandler()
     {
         // The twelve ids registered in this order.
-        static unsigned const IDS[12] = {USER_MOVE,    USER_WHEEL,   USER_BUTTON0, USER_BUTTON1,
-                                          USER_BUTTON2, USER_BUTTON3, USER_BUTTON4, USER_BUTTON5,
-                                          USER_BUTTON6, USER_BUTTON7, USER_KEY,     USER_CHAR};
-        for (unsigned index = 0; index < 12; ++index)
+        static unsigned const IDS[] = {USER_MOVE,    USER_WHEEL,   USER_BUTTON0, USER_BUTTON1,
+                                        USER_BUTTON2, USER_BUTTON3, USER_BUTTON4, USER_BUTTON5,
+                                        USER_BUTTON6, USER_BUTTON7, USER_KEY,     USER_CHAR};
+        for (unsigned index = 0; index < _countof(IDS); ++index)
             RegisterEvent(IDS[index]);
     }
 
@@ -1450,11 +1433,12 @@ namespace
         UnregisterAllEvents();
     }
 
+    // Route key and character events by focus. Try captured windows first for mouse input.
     // Retail: 0x0059d140
     bool CWin3DInputHandler::OnEvent(unsigned msgID)
     {
         // Ids outside USER_KEY..USER_BUTTON7, and USER_BUTTON, are not handled.
-        if (msgID - 1 > 12 || msgID == USER_BUTTON)
+        if (msgID - USER_KEY > USER_BUTTON7 - USER_KEY || msgID == USER_BUTTON)
             return false;
 
         // Decomp-only (WidescreenHUDShiftScope.h): a modal pump opened from a shifted MouseEvent re-enters
@@ -1536,9 +1520,9 @@ namespace
 
         // USER_BUTTON0..7. The "else 0" arm is unreachable from these ids.
         Win3DMouseEvent event;
-        unsigned const buttonIndex = msgID - 6;
-        if (buttonIndex < 8)
-            event.Button = -1 - (int)buttonIndex;
+        unsigned const buttonIndex = msgID - USER_BUTTON0;
+        if (buttonIndex <= USER_BUTTON7 - USER_BUTTON0)
+            event.Button = WIN3D_MOUSE_LEFT - (int)buttonIndex;
         else
             event.Button = 0;
         unsigned char const doubleClick = HUDCommandRecord()->DoubleClick;

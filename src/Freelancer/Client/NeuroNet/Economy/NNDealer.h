@@ -27,13 +27,13 @@ enum BuyLimitReason
     BUY_REASON_NO_CREDITS = 2,
     BUY_REASON_NO_SHIP = 3,
     BUY_REASON_SHIP_HOLD_FULL = 4,       // the ship dealer: the selected item does not fit the hold
-    BUY_REASON_RANK_TOO_LOW = 5,         // single player: the player's rank is below the good's
+    BUY_REASON_RANK_TOO_LOW = 5,         // the player's rank is below the good's
     BUY_REASON_FEELING_TOO_LOW = 6,      // the base's feeling is below the good's required feeling
     BUY_REASON_NO_HARDPOINT = 7,        // the partner's ship has no hardpoint for the good
     BUY_REASON_NO_FREE_HARDPOINT = 8,
     BUY_REASON_NANOBOT_LIMIT = 9,       // the ship's nanobot cap
     BUY_REASON_SHIELD_BATTERY_LIMIT = 10, // the ship's shield battery cap
-    BUY_REASON_AMMO_LIMIT = 11          // MAX_PLAYER_AMMO
+    BUY_REASON_AMMO_LIMIT = 11          // g_MaxPlayerAmmo
 };
 
 // [Dealer] rank_requirement and rank_requirement_in_multiplayer of decomp_extended.ini (defined in
@@ -93,11 +93,11 @@ extern unsigned int g_ClassesLeftOnOldShip;
 // [Dealer] reputation_too_low_ids of decomp_extended.ini (defined in NNDealer.cpp): the message of
 // the equipment and ship dealers for a good or ship whose required reputation the base does not
 // meet.
-extern int g_ReputationTooLowIds;
+extern int g_ReputationTooLowIDs;
 
 // [Dealer] show_reputation_requirement of decomp_extended.ini (defined in NNDealer.cpp): the
 // reputation message names the required reputation (SetReputationRequirementText) in place of
-// g_ReputationTooLowIds.
+// g_ReputationTooLowIDs.
 extern bool g_DealerShowsReputationRequirement;
 
 // Sets text to the reputation message that names feelingRequired (-1 to 1) as -100 to 100.
@@ -137,9 +137,8 @@ public:
     // the partner's own selection cleared.
     void SelectDealerRow(int row, int unused);
 
-    // The ship dealer's "continue": pay the difference between the new ship
-    // package (m_ShipHullPrice) and the trade-in (m_PlayerShipTradeInValue, the resale of both
-    // loadouts), then send the server the new loadout, collision groups, ship, hull and cash.
+    // Adjust the hull price for the trade-in and both loadouts, then send the purchase
+    // and the new ship state to the server.
     void BuyShip();
 
     // Rebuild the commodity / equipment dealer's rows from the base
@@ -148,7 +147,7 @@ public:
     void RefreshMarketList();
 
     // Whether the equipment dealer (TRADE_MODE_EQUIPMENT) offers goodID to this
-    // player: the base's reputation and rank requirements and a free hardpoint / launcher for
+    // player: the base's reputation and rank requirements and a compatible hardpoint / launcher for
     // it. Always true in the other trade modes; false when not docked or without a market.
     bool CanBuyGood(unsigned goodID);
 
@@ -173,7 +172,7 @@ public:
 
     // Ship dealer (TRADE_MODE_SHIP): show the ship package goodID -- its
     // hull and its first addon list -- in this window's ship view, remember the package
-    // (m_ShipPackageGoodID) and its price (m_ShipHullPrice).
+    // (m_ShipPackageGoodID) and its hull price (m_ShipHullPrice).
     void ShowShipPackage(unsigned goodID);
 
     // The good id of the selected row of a commodity or equipment
@@ -203,7 +202,7 @@ public:
 
     // The original's members that nothing uses are left out; notes mark where they sat.
     CNNInventory* Inventory;         // the inventory this dealer sits next to
-    // NNTradeMode; TRADE_MODE_COMMODITY at construction; ProcessMessage 0xef02 resets it to
+    // NNTradeMode. Initially TRADE_MODE_COMMODITY. ProcessMessage WIN_MSG_HIDE resets it to
     // TRADE_MODE_NONE.
     int TradeMode;
 private:

@@ -81,8 +81,7 @@ public:
     void Close();
     // First Update after Create: CreateControls, then look every control up by name.
     void BindControls();
-    // Show (show) or hide the eight m_QuantityControl controls and hide (show) or show the
-    // info card pair m_InfoCardInfo / m_InfoCardTitle.
+    // Switch between the jettison quantity controls and the info card.
     void ShowQuantityControls(bool show);
     // The steps several list changes share: no selection, the ship view cleared, the quantity
     // controls hidden, the dealer's m_ShownInfoArchID / m_ShownInfoIDs = 0.
@@ -93,7 +92,7 @@ public:
     void SetMode(int newMode, bool propagate);
     // Rebuild the item rows from list.
     void RefreshItemList(EquipDescList const* list, int arg2, unsigned char resync);
-    // After a ship purchase: load the player's list into the dealer's model,
+    // While previewing a purchase, load the player's list into the dealer's model,
     // then move each of its items (most valuable first) onto this window's ship, as many as
     // fit; clear both windows' selection.
     void TransferEquipmentFromDealer();
@@ -117,13 +116,12 @@ public:
     // first, then the unmounted items of the mode; a dealer in TRADE_MODE_SHIP counts every
     // mode.
     EquipDesc* GetSelectedItem();
-    // Select row row of the page (-1: rewind the list to its top and
+    // Select a row of the page (-1: rewind the list to its top and
     // select nothing), point the ship view at the row's item and reset the partner window's
     // selection. The original takes a second argument (always 1) and never reads it.
     void SelectRow(int row);
-    // Select the list row whose item sits on hardpoint name, switching
-    // to the filter mode of that hardpoint's type first; the previous selection is restored
-    // when no row matches.
+    // Select the item on the named hardpoint. A miss restores the original filter and its
+    // first row, even if a different row was selected on entry.
     void SelectHardpoint(char const* name);
     // The jettison button: drop the selected unmounted item at once when it is a
     // single one, otherwise open the quantity controls.

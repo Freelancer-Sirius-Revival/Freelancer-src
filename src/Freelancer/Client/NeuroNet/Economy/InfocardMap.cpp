@@ -79,6 +79,7 @@ void InfocardMapDestroy()
     g_InfocardMap = nullptr;
 }
 
+// On success the caller borrows an entry until InfocardMapDestroy. A miss leaves outEntry alone.
 // Retail: 0x00458890
 bool InfocardMapFind(unsigned key, InfocardMapEntry const** outEntry)
 {

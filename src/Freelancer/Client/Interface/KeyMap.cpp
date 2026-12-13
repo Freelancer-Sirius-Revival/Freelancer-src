@@ -74,7 +74,7 @@ namespace
             if (_stricmp(name, KEY_CMD_NICKNAMES[index]) == 0)
                 return index;
         }
-        return 0;
+        return USER_NONE;
     }
 
     // The first KeyCmd in list order with this id.
@@ -88,7 +88,7 @@ namespace
         return nullptr;
     }
 
-    // Parse one "key" value into VirtualKey + Modifiers.
+    // Parse one key. Each modifier replaces the previous one, so only the last survives.
     // Retail: 0x005765b0
     bool ParseKeyValue(INIReader& reader, KeyBinding* outBinding)
     {
@@ -116,7 +116,7 @@ namespace
         else
         {
             int parsed = MsvcrtAtoi(token);
-            if (parsed < -8 || parsed > 0xff)
+            if (parsed < MOUSE_KEY_BUTTON7 || parsed > 0xff)
             {
                 g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: invalid KeyMap key value (%s)",
                       "E:\\FL\\Scratch\\Source\\Client\\Interface\\KeyMap.cpp", 0x1e6, token);
@@ -293,6 +293,7 @@ int LoadKeyMapINI(char const* relPath, bool fatal)
     return groupCount;
 }
 
+// A valid version header clears all bindings, even those omitted from the user file.
 // Retail: 0x00576f40
 int LoadUserKeyMapINI(char const* path)
 {
@@ -465,6 +466,7 @@ unsigned KeyMapGetModifierState()
     return mods;
 }
 
+// Return true only for a replacement or deletion. Adding a binding returns false.
 // Retail: 0x00578220
 bool UpdateKeyCmdBinding(unsigned nicknameID, int newVirtualKey, unsigned newModifiers,
                          int oldVirtualKey, unsigned oldModifiers)
@@ -658,6 +660,7 @@ void UnregisterAcceleratorGroup(char const* groupNickname)
     }
 }
 
+// Give raw input to the handlers first. Key releases use the modifiers saved at key press.
 // Retail: 0x00577850
 bool KeyMapRouteInputMessage(unsigned message, unsigned wparam, unsigned lparam)
 {
@@ -811,6 +814,7 @@ bool KeyMapRouteInputMessage(unsigned message, unsigned wparam, unsigned lparam)
     return false;
 }
 
+// Both the raw mouse event and its bindings bypass the keyboard focus filter.
 // Retail: 0x00577680
 bool KeyMapRouteMouseEvent(HUDCmdRecord const* event)
 {
@@ -925,6 +929,7 @@ bool KeyMapFindActiveBinding(unsigned nicknameID, KeyBindingLookup* out)
     return false;
 }
 
+// Test live key states, allowing extra modifiers. Only the first three mouse buttons count.
 // Retail: 0x005784a0
 bool KeyMapIsCommandHeld(unsigned nicknameID)
 {

@@ -156,6 +156,7 @@ CWinControl* CNNNews::RowControl(CWinControl* const (&column)[NEWS_ROWS], int ro
     return column[row];
 }
 
+// Reading a story reveals objects named in its headline or body.
 void CNNNews::RevealSelected()
 {
     // The selection lies past the list when the base has no news left: the server can remove
@@ -167,6 +168,7 @@ void CNNNews::RevealSelected()
     KnowledgeMapRevealFmtStr(&item.Text);
 }
 
+// Select and reveal the first story when the window opens, before the player clicks a headline.
 // Retail: 0x004a4250
 bool CNNNews::Create(CWin3D* newParent, void* data)
 {
@@ -338,6 +340,7 @@ bool CNNNews::Create(CWin3D* newParent, void* data)
     return CWin3D::Create(newParent, data);
 }
 
+// Keep base order within each group. Autoselect takes priority over critical and then breaking news.
 // Retail: 0x004a4fd0
 void CNNNews::LoadNews()
 {
@@ -451,6 +454,7 @@ void CNNNews::RefreshRows()
     }
 }
 
+// Refresh the story and icon, reusing the video material when the logo is unchanged.
 // Retail: 0x004a5580
 void CNNNews::ShowSelected()
 {
@@ -499,6 +503,7 @@ void CNNNews::ShowSelected()
     }
 }
 
+// Repeat breaking headlines and local commodity prices until the ticker has at least 128 characters.
 // Retail: 0x004a5890
 void CNNNews::BuildTicker()
 {
@@ -513,7 +518,7 @@ void CNNNews::BuildTicker()
     // The base's commodities (category 0).
     ClientMarket* const market = GetClientLocationBaseMarket(GetClientLocationCurrentBase());
     std::list<ClientMarketGood const*> goods;
-    ClientMarketCollectCategory(market, &goods, 0);
+    ClientMarketCollectCategory(market, &goods, GOOD_CATEGORY_COMMODITY);
 
     do
     {
@@ -574,17 +579,18 @@ void CNNNews::BuildTicker()
             wcscat(tickerBuffer, separator);
             total = length;
         }
-    } while (total != 0 && total < 0x80);
+    } while (total != 0 && total < 128);
 
     // A width per character from the ticker font.
     m_TickerText = _wcsdup(tickerBuffer);
     m_TickerLength = (int)wcslen(m_TickerText);
-    m_TickerWidths = static_cast<int*>(::operator new((size_t)m_TickerLength * 4));
+    m_TickerWidths = static_cast<int*>(::operator new((size_t)m_TickerLength * sizeof(*m_TickerWidths)));
     FindMenuFontImp(s_NewsTickerStyle)->GetCharWidths(m_TickerText, -1, m_TickerWidths);
 
     TickerShow(0, 0.0f);
 }
 
+// Wrap at the end of the ticker and trim the first and last characters in pixels.
 // Retail: 0x004a5ca0
 void CNNNews::TickerShow(int start, float offset)
 {
@@ -627,8 +633,7 @@ void CNNNews::TickerShow(int start, float offset)
 // Retail: 0x004a5d80
 void CNNNews::Draw()
 {
-    // The hovered row's frame or box draws at 0x65, the selected row's at 0x66 (gated on
-    // m_Clicked, indexed by m_Selected; the second test wins). A hovered or selected item
+    // The selected row draws above the hovered row when m_Clicked is set. An item
     // scrolled out of the five rows highlights nothing; the original reads the members beside
     // the row columns then and highlights those controls.
     int const selectedRow = m_Selected - m_ScrollOffset;
@@ -662,6 +667,7 @@ void CNNNews::Draw()
     ButtonMontageEnsure();
 }
 
+// Scroll at 50 pixels per second and retain the fractional offset for the next frame.
 // Retail: 0x004a5e50
 void CNNNews::Update()
 {
@@ -694,6 +700,7 @@ void CNNNews::Update()
     CWin3D::Update();
 }
 
+// A click reveals the selected story. Scrolling also updates the hover state.
 // Retail: 0x004a4d60
 intptr_t CNNNews::SetProperty(int msg, uintptr_t a, uintptr_t b)
 {

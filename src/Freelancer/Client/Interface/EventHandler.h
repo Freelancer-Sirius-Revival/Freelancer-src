@@ -123,7 +123,7 @@ enum UserCmd : unsigned
     USER_GROUP_WINDOW               = 0x69,
     USER_HELP                       = 0x6a,
     USER_INVENTORY_CLOSE            = 0x6b,
-    USER_NN_TOGGLE_OPEN                  = 0x6c,
+    USER_NN_TOGGLE_OPEN             = 0x6c, // KeyMap nickname "NN_TOGGLE_OPEN"
     USER_MINIMIZE_HUD               = 0x6d,
     USER_DISPLAY_LAST_OBJECTIVE     = 0x6e,
     USER_COLLECT_LOOT               = 0x6f,
@@ -248,7 +248,8 @@ HUDCmdRecord* HUDCommandRecord();
 // SetProperty returns its low byte).
 int HUDPostCommand(unsigned msgID, int skipMods);
 
-// Walk the handler registry and call each matching handler's OnEvent.
+// Try matching handlers newest first until one consumes the command. Mode 1 also applies
+// the focus filter and gives an unhandled cancel key press to the cancel stack.
 int HUDDispatchCommand(unsigned msgID, int mode);
 
 // Make handler the mode-1 filter; a filter already in place is pushed onto the focus stack.

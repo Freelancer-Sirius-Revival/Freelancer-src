@@ -42,6 +42,8 @@ namespace
 {
     CPageCharacterSelectSingle s_PageCharacterSelectSingle;
 
+    constexpr int VISIBLE_SAVE_ROWS = 20;
+
     // The text of an empty value window.
     wchar_t const DASH_TEXT[] = L"-";
 
@@ -113,7 +115,7 @@ namespace
 // Retail: 0x0056b050
 CPageCharacterSelectSingle::CPageCharacterSelectSingle()
     : UIPage::CMasterWin(m_Desc.GetPageData())
-    , m_Result(0)
+    , m_Result(MENU_STATE_NONE)
     , m_CharacterMoney(nullptr)
     , m_CharacterRank(nullptr)
     , m_CharacterLocation(nullptr)
@@ -149,6 +151,7 @@ CPageCharacterSelectSingle::~CPageCharacterSelectSingle()
 {
 }
 
+// Destroy all children but delete only the extra static controls built outside the page file.
 // Retail: 0x0056b240
 void CPageCharacterSelectSingle::Destroy()
 {
@@ -191,6 +194,7 @@ void CPageCharacterSelectSingle::Destroy()
     m_ScreenTitle = nullptr;
 }
 
+// Build parallel description and timestamp lists, omitting the restart save.
 // Retail: 0x0056b330
 bool CPageCharacterSelectSingle::Create(CWin3D* newParent, void* /*Payload*/)
 {
@@ -221,7 +225,7 @@ bool CPageCharacterSelectSingle::Create(CWin3D* newParent, void* /*Payload*/)
         reinterpret_cast<unsigned long const*>(g_HUDChromeColorRGBA);
     m_CharScroll->SetArrowColors(chromeColor, chromeColor);
     m_CharScroll->SetBarColors(chromeColor, chromeColor);
-    m_CharScroll->SetPage(20.0f);
+    m_CharScroll->SetPage((float)VISIBLE_SAVE_ROWS);
     m_CharScroll->SetStep(1.0f);
 
     m_LoadCharacter->SetDrawFrame(false);
@@ -239,7 +243,7 @@ bool CPageCharacterSelectSingle::Create(CWin3D* newParent, void* /*Payload*/)
     {
         m_CharSelDesc->ItemCount = 0;
         m_CharSelTime->ItemCount = 0;
-        m_CharScroll->SetPage(20.0f);
+        m_CharScroll->SetPage((float)VISIBLE_SAVE_ROWS);
         m_CharScroll->SetStep(1.0f);
         m_CharScroll->ShowAndActivate();
 
@@ -269,7 +273,7 @@ bool CPageCharacterSelectSingle::Create(CWin3D* newParent, void* /*Payload*/)
         }
 
         m_CharScroll->SetRange(0.0f, (float)added);
-        m_CharScroll->SetPage(20.0f);
+        m_CharScroll->SetPage((float)VISIBLE_SAVE_ROWS);
         m_CharScroll->SetStep(1.0f);
         m_CharScroll->SetValue(0.0f);
         UpdateScrollVisibility();
@@ -347,8 +351,8 @@ bool CPageCharacterSelectSingle::Create(CWin3D* newParent, void* /*Payload*/)
         AppendStyle(m_CharacterLocation, TEXT_STYLE_PAGE_LABEL);
         m_CharacterLocation->AppendContent(dash);
 
-        m_CharSelDesc->VisibleRows = 0x14;
-        m_CharSelTime->VisibleRows = 0x14;
+        m_CharSelDesc->VisibleRows = VISIBLE_SAVE_ROWS;
+        m_CharSelTime->VisibleRows = VISIBLE_SAVE_ROWS;
     }
     return true;
 }
@@ -356,12 +360,13 @@ bool CPageCharacterSelectSingle::Create(CWin3D* newParent, void* /*Payload*/)
 // Retail: 0x0056bd10
 void CPageCharacterSelectSingle::UpdateScrollVisibility()
 {
-    if (m_CharSelDesc->ItemCount - 0x14 >= 1)
+    if (m_CharSelDesc->ItemCount - VISIBLE_SAVE_ROWS >= 1)
         m_CharScroll->ShowAndActivate();
     else
         m_CharScroll->HideAndDeactivate();
 }
 
+// An empty selection replaces all four values with dashes and disables Load and Delete.
 // Retail: 0x0056bd40
 void CPageCharacterSelectSingle::ShowDetails(CharacterSet::CharacterInfo const* info)
 {
@@ -403,8 +408,7 @@ void CPageCharacterSelectSingle::ShowDetails(CharacterSet::CharacterInfo const* 
     AppendTextAsRdl(number, (unsigned)wcslen(number), rankText, false);
     m_CharacterRank->AppendContent(rankText);
 
-    // The ship's name only with a ship archetype that resolves; a missed lookup leaves the
-    // window with just the style.
+    // A missing ship archetype leaves the window empty.
     m_CharacterShip->ClearContent();
     if (info->ShipArchetype != 0)
     {
@@ -422,7 +426,7 @@ void CPageCharacterSelectSingle::ShowDetails(CharacterSet::CharacterInfo const* 
         }
     }
 
-    // The system's name, "IDS?" on a missed lookup.
+    // A known system with no name string displays "IDS?".
     Universe::ISystem const* const system = Universe::GetSystem(info->SystemID);
     m_CharacterLocation->ClearContent();
     if (system != nullptr)
@@ -448,6 +452,7 @@ void CPageCharacterSelectSingle::ShowDetails(CharacterSet::CharacterInfo const* 
     m_DeleteCharacter->SetInteractive(1);
 }
 
+// Switch from interactive buttons to their static images for the exit slide.
 void CPageCharacterSelectSingle::BeginLeave(CharacterSelectSingleLeave direction)
 {
     m_CharacterMoney->HideAndDeactivate();
@@ -479,6 +484,7 @@ void CPageCharacterSelectSingle::BeginLeave(CharacterSelectSingleLeave direction
     PlayUISoundSlot(UI_SOUND_MOTION_SWISH);
 }
 
+// Keep the two lists in step. A positive confirmation reissues Delete with m_DeletePending set.
 // Retail: 0x0056c360
 bool CPageCharacterSelectSingle::ProcessMessage(unsigned msg, unsigned a, unsigned b)
 {
@@ -651,13 +657,14 @@ bool CPageCharacterSelectSingle::ProcessMessage(unsigned msg, unsigned a, unsign
     return false;
 }
 
+// Rebuild both lists after a deletion attempt and scroll back to the first row.
 // Retail: 0x0056cb40
 void CPageCharacterSelectSingle::RefillLists()
 {
     // The same fill as Create's.
     m_CharSelDesc->ItemCount = 0;
     m_CharSelTime->ItemCount = 0;
-    m_CharScroll->SetPage(20.0f);
+    m_CharScroll->SetPage((float)VISIBLE_SAVE_ROWS);
     m_CharScroll->SetStep(1.0f);
     m_CharScroll->ShowAndActivate();
 
@@ -687,7 +694,7 @@ void CPageCharacterSelectSingle::RefillLists()
     }
 
     m_CharScroll->SetRange(0.0f, (float)added);
-    m_CharScroll->SetPage(20.0f);
+    m_CharScroll->SetPage((float)VISIBLE_SAVE_ROWS);
     m_CharScroll->SetStep(1.0f);
     m_CharScroll->SetValue(0.0f);
     UpdateScrollVisibility();
@@ -695,6 +702,8 @@ void CPageCharacterSelectSingle::RefillLists()
     m_CharSelTime->FirstVisible = (int)m_CharScroll->GetValue();
 }
 
+// Share the hover highlight across both lists. A load completes only after MenuNavState
+// signals that the intro base has been left.
 // Retail: 0x0056ce30
 void CPageCharacterSelectSingle::Update()
 {
@@ -737,7 +746,7 @@ void CPageCharacterSelectSingle::Update()
             m_LoadCharacter->ShowAndActivate();
             m_DeleteCharacter->ShowAndActivate();
             m_MainMenu->ShowAndActivate();
-            if (m_CharSelDesc->ItemCount - 0x14 >= 1)
+            if (m_CharSelDesc->ItemCount - VISIBLE_SAVE_ROWS >= 1)
                 m_CharScroll->ShowAndActivate();
             else
                 m_CharScroll->HideAndDeactivate();
@@ -766,7 +775,7 @@ void CPageCharacterSelectSingle::Update()
     }
     else if (m_Leaving != 0)
     {
-        // 1.5 per second, no frame-time cap.
+        // Leaving skips the extra half-second cap used on entry.
         m_SlideT = m_SlideT - GetClientFrameTimeCapped() * 1.5;
 
         PlaceButtonImages(m_ButtonImages, m_SlideT);

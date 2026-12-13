@@ -1,4 +1,4 @@
-// CUITable: the PAGE_*.txt grid widget. Row and column edges the mouse can drag, one optional
+// CUITable: the PAGE_*.page grid widget. Row and column edges the mouse can drag, one optional
 // CBaseRichTextWin per cell, a selectable row highlight and a line frame. The older sibling of
 // CUIFastTable.
 //

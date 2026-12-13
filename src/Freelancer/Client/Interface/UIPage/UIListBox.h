@@ -1,4 +1,4 @@
-// CUIListBox: the PAGE_*.txt list widget.
+// CUIListBox: the PAGE_*.page list widget.
 //
 // Retail: freelancer.exe, class UIListBox.
 

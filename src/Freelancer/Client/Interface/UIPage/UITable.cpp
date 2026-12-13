@@ -1,11 +1,12 @@
 // CUITable: row and column edges, per-cell rich text windows, selection and drawing of the
-// PAGE_*.txt grid widget. Declared in UITable.h.
+// PAGE_*.page grid widget. Declared in UITable.h.
 //
 // Retail: freelancer.exe, class UITable.
 
 #include "UITable.h"
 
 #include "Interface/Controls/RichDisplay.h"
+#include "UIPageDesc.h"
 #include "Common/Graphics/OpenGL.h"
 #include "Interface/WinFactory.h"
 
@@ -118,6 +119,7 @@ CUITable::~CUITable()
 {
 }
 
+// Reposition only the columns adjoining a moved edge.
 // Retail: 0x00597ff0
 bool CUITable::SetColumnEdge(unsigned index, float x)
 {
@@ -127,14 +129,14 @@ bool CUITable::SetColumnEdge(unsigned index, float x)
     unsigned count = 2;
     if (prev + 2 > m_ColumnEdges.size())
         count = (unsigned)m_ColumnEdges.size() - prev;
-    float const gap2 = m_GrabDistance + m_GrabDistance;
-    float const lo = gap2 + m_ColumnEdges[prev];
+    float const minGap = m_GrabDistance + m_GrabDistance;
+    float const minX = minGap + m_ColumnEdges[prev];
     float const next = index + 1 == m_ColumnEdges.size() ? m_Width : m_ColumnEdges[index + 1];
-    float const hi = next - gap2;
-    if (x < lo)
-        x = lo;
-    else if (x > hi)
-        x = hi;
+    float const maxX = next - minGap;
+    if (x < minX)
+        x = minX;
+    else if (x > maxX)
+        x = maxX;
     if (x != m_ColumnEdges[index])
     {
         m_ColumnEdges[index] = x;
@@ -143,6 +145,7 @@ bool CUITable::SetColumnEdge(unsigned index, float x)
     return true;
 }
 
+// Moving a horizontal edge lays out both adjacent rows.
 // Retail: 0x00598100
 bool CUITable::SetRowEdge(unsigned index, float y)
 {
@@ -152,18 +155,17 @@ bool CUITable::SetRowEdge(unsigned index, float y)
     unsigned count = 2;
     if (prev + 2 > m_RowEdges.size())
         count = (unsigned)m_RowEdges.size() - prev;
-    float const gap2 = m_GrabDistance + m_GrabDistance;
-    float const lo = m_RowEdges[prev] - gap2;
-    // x87: the lower limit stays double. As in the original, for the last edge the limit adds
-    // +m_Height where -m_Height is meant, so the limit is above every edge, the first test always
-    // clamps to it and the second clamps to lo; the last row edge only ever lands on lo.
-    double const hi = (double)(index + 1 == m_RowEdges.size() ? m_Height
+    float const minGap = m_GrabDistance + m_GrabDistance;
+    float const maxY = m_RowEdges[prev] - minGap;
+    // The lower limit stays double. The last edge uses positive m_Height in the original,
+    // so the lower limit can exceed the upper one. Keep the tests mutually exclusive.
+    double const minY = (double)(index + 1 == m_RowEdges.size() ? m_Height
                                                                         : m_RowEdges[index + 1])
-                      + gap2;
-    if (y < hi)
-        y = (float)hi;
-    else if (y > lo)
-        y = lo;
+                      + minGap;
+    if (y < minY)
+        y = (float)minY;
+    else if (y > maxY)
+        y = maxY;
     if (m_RowEdges[index] != y)
     {
         m_RowEdges[index] = y;
@@ -172,6 +174,7 @@ bool CUITable::SetRowEdge(unsigned index, float y)
     return true;
 }
 
+// Place and resize the affected cell windows. A zero count extends to the end of that axis.
 // Retail: 0x00598210
 void CUITable::Layout(unsigned rowStart, unsigned rowCount, unsigned colStart, unsigned colCount)
 {
@@ -225,6 +228,7 @@ void CUITable::Layout(unsigned rowStart, unsigned rowCount, unsigned colStart, u
     }
 }
 
+// Allocate slots for the cell windows and evenly space the grid before the first layout.
 // Retail: 0x00598490
 bool CUITable::Create(CWin3D* newParent, void* data)
 {
@@ -233,17 +237,15 @@ bool CUITable::Create(CWin3D* newParent, void* data)
     Flags = (unsigned char)((Flags & ~WIN3D_UNREGISTERED) | WIN3D_ACTIVE | WIN3D_VISIBLE);
     if (data != nullptr)
     {
-        // UIPayloadTable: {Right, Bottom, rows, columns}.
-        float const* const size = static_cast<float const*>(data);
-        int const* const counts = static_cast<int const*>(data);
-        m_Width = size[0];
-        m_Height = size[1];
-        m_RowEdges.resize((unsigned)counts[2], 0.0f);
-        m_ColumnEdges.resize((unsigned)counts[3], 0.0f);
-        m_Cells.resize((unsigned)counts[3] * (unsigned)counts[2],
+        UIPayloadTable const* const table = static_cast<UIPayloadTable const*>(data);
+        m_Width = table->Right;
+        m_Height = table->Bottom;
+        m_RowEdges.resize((unsigned)table->RowCount, 0.0f);
+        m_ColumnEdges.resize((unsigned)table->ColumnCount, 0.0f);
+        m_Cells.resize((unsigned)table->ColumnCount * (unsigned)table->RowCount,
                      nullptr);
         UITableRow const prototype(1, 1);
-        m_Rows.resize((unsigned)counts[2], prototype);
+        m_Rows.resize((unsigned)table->RowCount, prototype);
     }
 
     // Evenly spaced edges: rows going down from 0, columns going right from 0. No Layout here.
@@ -285,6 +287,7 @@ void CUITable::SetPosition(Vector const* newPosition)
     Layout(0, 0, 0, 0);
 }
 
+// Follow a captured drag or arm an edge for the next press. Column edges take priority.
 // Retail: 0x005988c0
 void CUITable::Update()
 {
@@ -376,6 +379,7 @@ void CUITable::Update()
     SetCursor(m_DefaultCursor);
 }
 
+// Draw highlights behind the child windows and the grid in front of them.
 // Retail: 0x00598c40
 void CUITable::Draw()
 {
@@ -411,6 +415,7 @@ void CUITable::Draw()
     Win3DEnd();
 }
 
+// A left press selects a hovered row or captures the mouse for an armed edge.
 // Retail: 0x00599090
 bool CUITable::MouseEvent(Win3DMouseEvent const* event)
 {

@@ -46,10 +46,10 @@ namespace
     float const NAV_MAP_GRID_OFFSET_Y = 0.011500000022351742f;
     float const NAV_MAP_GRID_OFFSET_NEG_Y = -0.011500000022351742f;
 
-    // The two bases Create adds its right-panel offsets to (the same constants as
+    // Horizontal offsets of the two panels while closed (the same constants as
     // NNNavMap.cpp's; SlideSidePanels derives the panels' off-screen x from them).
-    float const NAV_MAP_PANEL_BASE_A = -0.434f;
-    float const NAV_MAP_PANEL_BASE_B = 0.421f;
+    float const NAV_MAP_INFO_PANEL_X = -0.434f;
+    float const NAV_MAP_OBJECTIVE_PANEL_X = 0.421f;
 
     // One control SlideSidePanels slides: off-screen x (the panel base plus an offset, summed
     // in double and stored as a float), on-screen x, and the y both share (z 0).
@@ -72,6 +72,7 @@ namespace
 // The map meshes and the grid
 // ----------------------------------------------------------------------------------------
 
+// Scale the pan by the current zoom and quantise the mesh alpha through a byte.
 // Retail: 0x004963d0
 void CNNNavMap::SetMapMeshTransform(int view, float alpha)
 {
@@ -118,6 +119,7 @@ void CNNNavMap::SetMapMeshTransform(int view, float alpha)
     m_ZoomedMapMesh.SetUserFloat(4, NavMapAlphaByte(alpha));
 }
 
+// Interpolate the label positions between views and hide labels outside the frame.
 // Retail: 0x0049fbf0
 void CNNNavMap::PlaceGridLabels()
 {
@@ -211,6 +213,7 @@ void CNNNavMap::PlaceGridLabels()
     }
 }
 
+// Start a zoom that brings the clicked point to the centre of the map.
 // Retail: 0x0049f1a0
 void CNNNavMap::ZoomToClick()
 {
@@ -252,13 +255,14 @@ void CNNNavMap::ZoomToClick()
 // View rebuilds
 // ----------------------------------------------------------------------------------------
 
+// Discard the previous view's items and links before rebuilding the system and grid.
 // Retail: 0x0049e1d0
 void CNNNavMap::EnterSystemView()
 {
     if (g_NavMapFilterMode == NAV_MAP_FILTER_INFO_CARD)
         SetFilterMode(m_FilterModeBeforeInfoCard);
     m_ViewMode = NAV_MAP_VIEW_SYSTEM;
-    m_CachedObjectID = 0xffffffff;
+    m_CachedBaseID = 0xffffffff;
 
     // The jump links, their records freed.
     while (!m_JumpLinks.empty())
@@ -276,9 +280,9 @@ void CNNNavMap::EnterSystemView()
         m_Items.pop_front();
     }
 
-    for (int index = 0; index < 0x63; ++index)
+    for (int index = 0; index < WAYPOINT_SLOTS; ++index)
         m_WaypointItems[index] = nullptr;
-    for (int index = 0; index < 0x63; ++index)
+    for (int index = 0; index < WAYPOINT_SLOTS; ++index)
         m_BestPathItems[index] = nullptr;
 
     BuildSystemItems();
@@ -315,13 +319,13 @@ void CNNNavMap::EnterSystemView()
     // The political sub-filters only in the political and patrol modes.
     if (g_NavMapFilterMode == NAV_MAP_FILTER_POLITICAL || g_NavMapFilterMode == NAV_MAP_FILTER_PATROL)
     {
-        m_AllFilter->SetProperty(WIN_PROP_HIDE, hidden, 0);
+        m_NeutralFilter->SetProperty(WIN_PROP_HIDE, hidden, 0);
         m_HostileFilter->SetProperty(WIN_PROP_HIDE, hidden, 0);
         m_FriendlyFilter->SetProperty(WIN_PROP_HIDE, hidden, 0);
     }
     else
     {
-        m_AllFilter->Hide();
+        m_NeutralFilter->Hide();
         m_HostileFilter->Hide();
         m_FriendlyFilter->Hide();
     }
@@ -344,6 +348,7 @@ void CNNNavMap::EnterSystemView()
         m_GridNumbers[index]->Show();
 }
 
+// Rebuild the system stars and snap the player's marker to its system's star.
 // Retail: 0x0049e550
 void CNNNavMap::EnterUniverseView()
 {
@@ -366,9 +371,9 @@ void CNNNavMap::EnterUniverseView()
         delete item;
         m_Items.pop_front();
     }
-    for (int index = 0; index < 0x63; ++index)
+    for (int index = 0; index < WAYPOINT_SLOTS; ++index)
         m_WaypointItems[index] = nullptr;
-    for (int index = 0; index < 0x63; ++index)
+    for (int index = 0; index < WAYPOINT_SLOTS; ++index)
         m_BestPathItems[index] = nullptr;
 
     BuildUniverseItems();
@@ -398,7 +403,7 @@ void CNNNavMap::EnterUniverseView()
     m_MineableFilter->Hide();
     m_LegendFilter->Hide();
     m_BaseListFilter->Hide();
-    m_AllFilter->Hide();
+    m_NeutralFilter->Hide();
     m_HostileFilter->Hide();
     m_FriendlyFilter->Hide();
     m_FilterTitle->Hide();
@@ -419,6 +424,7 @@ void CNNNavMap::EnterUniverseView()
 // Side panels
 // ----------------------------------------------------------------------------------------
 
+// Keep both panels open while either has content. Let an active slide finish first.
 // Retail: 0x004a1620
 void CNNNavMap::SyncSidePanels()
 {
@@ -468,6 +474,7 @@ void CNNNavMap::SyncSidePanels()
         SlideSidePanels(anyShown);
 }
 
+// Move both panel backgrounds and their controls together over 0.4 seconds.
 // Retail: 0x004a0a70
 void CNNNavMap::SlideSidePanels(unsigned char open)
 {
@@ -501,38 +508,38 @@ void CNNNavMap::SlideSidePanels(unsigned char open)
     // Six of the on-screen places are one ulp away from the nearest float to their decimal, so
     // those are spelled with their exact value.
     NavMapSlide const slides[17] = {
-        {m_ClearAllWaypointsButton, NavMapPanelX(NAV_MAP_PANEL_BASE_B, -(double)0.516f),
+        {m_ClearAllWaypointsButton, NavMapPanelX(NAV_MAP_OBJECTIVE_PANEL_X, -(double)0.516f),
          -0.516f, -0.237f},
-        {m_ClearAllWaypointsText, NavMapPanelX(NAV_MAP_PANEL_BASE_B, -(double)0.659f),
+        {m_ClearAllWaypointsText, NavMapPanelX(NAV_MAP_OBJECTIVE_PANEL_X, -(double)0.659f),
          -0.659f, -0.209f},
-        {m_InfoText, NavMapPanelX(NAV_MAP_PANEL_BASE_A, (double)0.93f), 0.897f, -0.06f},
-        {m_InfoTitle, NavMapPanelX(NAV_MAP_PANEL_BASE_A, (double)0.36f),
+        {m_InfoText, NavMapPanelX(NAV_MAP_INFO_PANEL_X, (double)0.93f), 0.897f, -0.06f},
+        {m_InfoTitle, NavMapPanelX(NAV_MAP_INFO_PANEL_X, (double)0.36f),
          0.3270000219345093f, 0.256f},
-        {m_AbortMissionButton, NavMapPanelX(NAV_MAP_PANEL_BASE_A, (double)0.53f),
+        {m_AbortMissionButton, NavMapPanelX(NAV_MAP_INFO_PANEL_X, (double)0.53f),
          0.49699997901916504f, -0.23f},
-        {m_AbortMissionText, NavMapPanelX(NAV_MAP_PANEL_BASE_A, (double)0.397f),
+        {m_AbortMissionText, NavMapPanelX(NAV_MAP_INFO_PANEL_X, (double)0.397f),
          0.36400002241134644f, -0.206f},
-        {m_AbortYesButton, NavMapPanelX(NAV_MAP_PANEL_BASE_A, (double)0.447f), 0.414f,
+        {m_AbortYesButton, NavMapPanelX(NAV_MAP_INFO_PANEL_X, (double)0.447f), 0.414f,
          -0.23f},
-        {m_AbortYesText, NavMapPanelX(NAV_MAP_PANEL_BASE_A, (double)0.381f),
+        {m_AbortYesText, NavMapPanelX(NAV_MAP_INFO_PANEL_X, (double)0.381f),
          0.34800001978874207f, -0.206f},
-        {m_AbortNoButton, NavMapPanelX(NAV_MAP_PANEL_BASE_A, (double)0.617f), 0.584f,
+        {m_AbortNoButton, NavMapPanelX(NAV_MAP_INFO_PANEL_X, (double)0.617f), 0.584f,
          -0.23f},
-        {m_AbortNoText, NavMapPanelX(NAV_MAP_PANEL_BASE_A, (double)0.55f), 0.517f,
+        {m_AbortNoText, NavMapPanelX(NAV_MAP_INFO_PANEL_X, (double)0.55f), 0.517f,
          -0.206f},
-        {m_MissionObjective[0], NavMapPanelX(NAV_MAP_PANEL_BASE_B, -(double)0.547f),
+        {m_MissionObjective[0], NavMapPanelX(NAV_MAP_OBJECTIVE_PANEL_X, -(double)0.547f),
          -0.517f, 0.181f},
-        {m_MissionObjective[1], NavMapPanelX(NAV_MAP_PANEL_BASE_B, -(double)0.547f),
+        {m_MissionObjective[1], NavMapPanelX(NAV_MAP_OBJECTIVE_PANEL_X, -(double)0.547f),
          -0.517f, 0.046f},
-        {m_MissionObjective[2], NavMapPanelX(NAV_MAP_PANEL_BASE_B, -(double)0.547f),
+        {m_MissionObjective[2], NavMapPanelX(NAV_MAP_OBJECTIVE_PANEL_X, -(double)0.547f),
          -0.517f, -0.089f},
-        {m_ObjectiveScroll, NavMapPanelX(NAV_MAP_PANEL_BASE_B, (double)0.3261f), 0.3261f,
+        {m_ObjectiveScroll, NavMapPanelX(NAV_MAP_OBJECTIVE_PANEL_X, (double)0.3261f), 0.3261f,
          -0.058f},
-        {m_ObjectiveText[0], NavMapPanelX(NAV_MAP_PANEL_BASE_B, -(double)0.686f),
+        {m_ObjectiveText[0], NavMapPanelX(NAV_MAP_OBJECTIVE_PANEL_X, -(double)0.686f),
          -0.656f, 0.2510000169277191f},
-        {m_ObjectiveText[1], NavMapPanelX(NAV_MAP_PANEL_BASE_B, -(double)0.686f),
+        {m_ObjectiveText[1], NavMapPanelX(NAV_MAP_OBJECTIVE_PANEL_X, -(double)0.686f),
          -0.656f, 0.116f},
-        {m_ObjectiveText[2], NavMapPanelX(NAV_MAP_PANEL_BASE_B, -(double)0.686f),
+        {m_ObjectiveText[2], NavMapPanelX(NAV_MAP_OBJECTIVE_PANEL_X, -(double)0.686f),
          -0.656f, -0.01900000125169754f},
     };
 
