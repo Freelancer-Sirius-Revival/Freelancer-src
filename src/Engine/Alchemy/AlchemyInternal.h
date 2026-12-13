@@ -133,7 +133,7 @@ namespace AlchemyImpl
 {
     // The six billboard appearance sets (basic, rect, perp, oriented, dust, beam) share
     // CAppearanceRampDescriptor. Each class maps its own hashes onto its fields
-    // (FXBillboardAppearance.cpp; SizeRamp is BasicApp_Alpha in the basic set, LocalTransform
+    // (FXBillboardAppearance.cpp; AlphaRamp is BasicApp_Alpha in all six sets, LocalTransform
     // is used by oriented and beam); the ramp kinds differ per class.
     // CAppearanceRampDescriptor::Flags: the bits the bool properties of the six billboard
     // classes set (the flag tables of FXBillboardAppearance.cpp); the names are the property
@@ -172,9 +172,9 @@ namespace AlchemyImpl
         // billboard sets); the getter hands out "???".
         unsigned long TextureCRC;
         // BasicApp_BlendInfo: {5, 2} (D3DBLEND_SRCALPHA, D3DBLEND_ONE) from every
-        // builder; no property overrides it.
+        // builder. SetPropPair replaces both blend factors.
         unsigned long BlendInfo[2];
-        INestedSingleRamp* SizeRamp;
+        INestedSingleRamp* AlphaRamp;
         IRampColorRamp* ColorRamp;
         INestedSingleRamp* PrimarySizeRamp;
         INestedSingleRamp* TexFrameRamp;
@@ -237,7 +237,7 @@ namespace AlchemyImpl
     struct FXEffectNodeRec
     {
         IDAComponent* Node;
-        // The archetype rec16's first dword (ALERec16::a). 0 = node made through
+        // The archetype rec16's first dword (ALERec16::Kind). 0 = node made through
         // IAlchemy::CreateNodeByHash, non-zero = "FxNode" group. CFXEffectObject::Initialize
         // gates the child-duration pass on Kind == 1.
         unsigned long Kind;
@@ -320,7 +320,7 @@ namespace AlchemyImpl
 
         int WriteBytes(const void* buffer, unsigned long size);
 
-        // uint16 length + bytes; odd length gets 1 pad byte. < 0 on failure.
+        // Read a 16-bit byte count and the string. For odd lengths the pad read supplies the result.
         int ReadString(char* buffer, unsigned long maxChars);
 
         // uint16 (strlen+1 or 0) + bytes + odd pad.
@@ -355,7 +355,7 @@ namespace AlchemyImpl
         virtual Genresult DACOM_API CloneNode(IDAComponent** out) = 0;
         // The node-transform compose: the shared node-base body or a class override (the
         // mesh). The callers, CAlchemy::ComposeNodeTransforms and
-        // PropagateNodeChainTransform, pass (a, &s_NodeWalkXform); the shared body never
+        // PropagateNodeChainTransform, pass (unused, &s_NodeWalkXform); the shared body never
         // reads the first argument.
         virtual Genresult DACOM_API ComposeNodeTransform(void* unused,
                                                          const Transform* parent) = 0;
@@ -415,7 +415,7 @@ namespace AlchemyImpl
         // accumulator of the GetSubtreeDuration loop (CFXEffectObject::Initialize).
         virtual Genresult DACOM_API SetNodeDuration(float value) = 0;
         // The factory name of the node's property set. The beam fill compares it against
-        // "CFLBeamField".
+        // "FLBeamField".
         virtual const char* DACOM_API GetFXFactoryName() = 0;
         // The node's instance name. Every node class forwards them to its property set.
         // Readers: FindNode (GetInstanceNameHash) and the node library's Insert
@@ -423,8 +423,7 @@ namespace AlchemyImpl
         virtual Genresult DACOM_API GetInstanceNameHash(unsigned long* out) = 0;
         virtual Genresult DACOM_API GetInstanceName(const char** out) = 0;
         virtual Genresult DACOM_API SetInstanceName(const char* name) = 0;
-        // The node's property set (the set's outer), AddRef'd. The same body in all fifteen
-        // node classes. Callers: the .ale reader and writer.
+        // The .ale reader and writer receive an owned reference to the node's property set.
         virtual Genresult DACOM_API GetPropertySet(IFxNodePropertySet** out) = 0;
         // A float of the node block, 1.0 after the node-base initialisation. The only known
         // reader is the emitter body, which evaluates Emitter_LODCurve at (outer time, this

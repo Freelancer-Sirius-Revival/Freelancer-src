@@ -1,4 +1,4 @@
-// The directInput mouse: device creation, polling and the buffered event queue, the software
+// The DirectInput mouse: device creation, polling and the buffered event queue, the software
 // cursor and the named cursors of mouse.ini, and the cursor drawing.
 //
 // The state and the flags byte are described in Mouse.h.
@@ -46,8 +46,8 @@
 #pragma comment(lib, "dinput8.lib")
 #pragma comment(lib, "dxguid.lib")
 
-static_assert(sizeof(DIDEVICEOBJECTDATA) == 0x14, "FUN_0041fa10 walks 0x14-byte records");
-static_assert(sizeof(DIMOUSESTATE2) == 0x14, "FUN_0041fd90 reads 0x14 bytes into +0x2c");
+static_assert(sizeof(DIDEVICEOBJECTDATA) == 0x14, "DirectInput buffered mouse event size");
+static_assert(sizeof(DIMOUSESTATE2) == 0x14, "DirectInput immediate mouse state size");
 
 // Types and helpers local to this file.
 namespace
@@ -64,14 +64,14 @@ namespace
     unsigned char const MOUSE_BUFFERED = 0x40;
 
     // The buffered-data size CreateDevice asks for.
-    unsigned const MOUSE_BUFFER_ENTRIES = 0x80;
+    unsigned const MOUSE_BUFFER_ENTRIES = 128;
     unsigned const MOUSE_BUTTON_COUNT = 8;
     // MouseFrameUpdate queues the wheel as "button" 8.
     unsigned const MOUSE_WHEEL_BUTTON = 8;
     // The double-click slop, in pixels, per axis.
     int const DOUBLE_CLICK_SLOP = 4;
-    // LoadCursors keeps at most 0x14 cursors.
-    unsigned const MAX_CURSORS = 0x14;
+    // LoadCursors keeps at most 20 cursors.
+    unsigned const MAX_CURSORS = 20;
 
     // The cursor movement per mouse count as a fraction of the surface width, before the mouse
     // speed option ([Mouse] cursor_speed of decomp_extended.ini).
@@ -150,13 +150,13 @@ namespace
     // The cursor quad's surface-width scale (float) in ComputeQuad.
     float const CURSOR_QUAD_SCALE = 0.0012499999720603228f;
 
-    // The render states DrawCursor saves and forces around the cursor quad.
-    int const RS_Z_ENABLE = 7;
-    int const RS_ALPHA_TEST_ENABLE = 0xf;
-    int const RS_SRC_BLEND = 0x13;
-    int const RS_DEST_BLEND = 0x14;
-    int const RS_CULL_MODE = 0x16;
-    int const RS_ALPHA_BLEND_ENABLE = 0x1b;
+    enum CursorForm
+    {
+        CURSOR_FORM_NONE = -1,
+        CURSOR_FORM_ATTITUDE,
+        CURSOR_FORM_FIRE,
+        CURSOR_FORM_COUNT
+    };
 
     // The mouse object. The original constructs it on first use; its constructor has no effect
     // beyond the stores below, so here it is a namespace-scope object: zero-initialised, then
@@ -338,7 +338,7 @@ namespace
         memset(event, 0, sizeof(*event));
         event->Move = 0;
         event->ButtonIndex = buttonIndex;
-        if (buttonIndex >= 9)
+        if (buttonIndex > MOUSE_WHEEL_BUTTON)
         {
             event->Record.Key = 0;
             return;
@@ -379,7 +379,7 @@ namespace
         s_Mouse.Events.clear();
     }
 
-    // Resize the directInput buffer. Nothing happens when the
+    // Resize the DirectInput buffer. Nothing happens when the
     // size is already right. SetProperty is called on the device without a null test.
     // Retail: 0x0041e790
     bool SetBufferSize(unsigned entries)
@@ -409,8 +409,8 @@ namespace
         return true;
     }
 
-    // No HRESULT is tested: a failed DirectInput8Create leaves DirectInput null and the next
-    // call faults, as in the original.
+    // The original assumes both creation calls succeed. Report a fatal error here
+    // if DirectInput or its system mouse is unavailable.
     // Retail: 0x00420060
     void CreateDevice(bool buffered)
     {
@@ -564,7 +564,7 @@ namespace
     }
 
     // Acquire while the game window is in front, retrying up to 100 times while
-    // directInput answers DIERR_INPUTLOST; in absolute mode latch the axis base.
+    // DirectInput answers DIERR_INPUTLOST; in absolute mode latch the axis base.
     // Retail: 0x0041f7b0
     bool Acquire()
     {
@@ -594,7 +594,7 @@ namespace
         s_Mouse.Flags = (unsigned char)((s_Mouse.Flags & ~MOUSE_ACQUIRED) |
                                                    (result >= 0 ? MOUSE_ACQUIRED : 0));
         if ((s_Mouse.Flags & MOUSE_ACQUIRED) != 0 && (s_Mouse.Flags & MOUSE_ABSOLUTE) != 0 &&
-            s_Mouse.Device->GetDeviceState(0x14, &s_Mouse.State) >= 0)
+            s_Mouse.Device->GetDeviceState(sizeof(s_Mouse.State), &s_Mouse.State) >= 0)
         {
             s_Mouse.AbsoluteBase[0] = s_Mouse.State.lX - s_CursorX;
             s_Mouse.AbsoluteBase[1] = s_Mouse.State.lY - s_CursorY;
@@ -625,10 +625,8 @@ namespace
         *pos += whole;
     }
 
-    // The press bookkeeping of ReadBuffered and ReadImmediate: a press within the double-click
-    // time of the previous one on this button, and within four pixels of the previous press on
-    // either axis, is a double click; the button's time is then pulled back by one double-click time so a third press does
-    // not pair with the second.
+    // Each button has its own timestamp, but all buttons share the last press position.
+    // Backdate a double click so the next press cannot pair with it.
     bool DetectDoubleClick(unsigned buttonIndex, unsigned timestamp)
     {
         unsigned const previous = s_Mouse.LastPressTime[buttonIndex];
@@ -662,7 +660,7 @@ namespace
         QueueButtonEvent(buttonIndex, down, doubleFlag);
     }
 
-    // Drain the directInput buffer. Axis records are skipped in buffered mode (ReadImmediate
+    // Drain the DirectInput buffer. Axis records are skipped in buffered mode (ReadImmediate
     // reads the axes from the immediate state instead); buttons always count, with the record's
     // own timestamp.
     // Retail: 0x0041fa10
@@ -727,7 +725,7 @@ namespace
     // Retail: 0x0041fd90
     bool ReadImmediate()
     {
-        HRESULT const result = s_Mouse.Device->GetDeviceState(0x14, &s_Mouse.State);
+        HRESULT const result = s_Mouse.Device->GetDeviceState(sizeof(s_Mouse.State), &s_Mouse.State);
         bool const ok = result >= 0;
         if (!ok)
             return false;
@@ -890,24 +888,24 @@ namespace
     struct RenderStateSave
     {
         IRenderPipeline* Pipeline;
-        int State;
+        D3DRENDERSTATETYPE State;
         int Saved;
     };
 
     // Build the saver from the current DALib::g_Pipeline, then force Value through the saver's own
     // pipeline and state, as retail does after every GetRenderState.
-    void RenderStateSaveAndSet(RenderStateSave* save, int state, int value)
+    void RenderStateSaveAndSet(RenderStateSave* save, D3DRENDERSTATETYPE state, int value)
     {
         save->Pipeline = DALib::g_Pipeline;
         save->State = state;
-        save->Pipeline->GetRenderState((D3DRENDERSTATETYPE)state, &save->Saved);
-        save->Pipeline->SetRenderState((D3DRENDERSTATETYPE)save->State, value);
+        save->Pipeline->GetRenderState(state, &save->Saved);
+        save->Pipeline->SetRenderState(save->State, value);
     }
 
     // Retail: 0x00405840
     void RenderStateRestore(RenderStateSave* save)
     {
-        save->Pipeline->SetRenderState((D3DRENDERSTATETYPE)save->State, save->Saved);
+        save->Pipeline->SetRenderState(save->State, save->Saved);
     }
 
     // The tail of MouseFrameUpdate: animate and draw the cursor in use.
@@ -935,11 +933,11 @@ namespace
         Win3DSetOrtho2D();
 
         RenderStateSave zEnable;
-        RenderStateSaveAndSet(&zEnable, RS_Z_ENABLE, 0);
+        RenderStateSaveAndSet(&zEnable, D3DRS_ZENABLE, 0);
         RenderStateSave cullMode;
-        RenderStateSaveAndSet(&cullMode, RS_CULL_MODE, D3DCULL_NONE);
+        RenderStateSaveAndSet(&cullMode, D3DRS_CULLMODE, D3DCULL_NONE);
         RenderStateSave alphaTest;
-        RenderStateSaveAndSet(&alphaTest, RS_ALPHA_TEST_ENABLE, 0);
+        RenderStateSaveAndSet(&alphaTest, D3DRS_ALPHATESTENABLE, 0);
 
         Win3DBindTexture(shape->GetGPUHandle(0));
         unsigned char token = 0; // The clamp call returns this address unchanged.
@@ -977,11 +975,11 @@ namespace
         }
 
         RenderStateSave srcBlend;
-        RenderStateSaveAndSet(&srcBlend, RS_SRC_BLEND, sourceBlend);
+        RenderStateSaveAndSet(&srcBlend, D3DRS_SRCBLEND, sourceBlend);
         RenderStateSave dstBlend;
-        RenderStateSaveAndSet(&dstBlend, RS_DEST_BLEND, destBlend);
+        RenderStateSaveAndSet(&dstBlend, D3DRS_DESTBLEND, destBlend);
         RenderStateSave alphaBlend;
-        RenderStateSaveAndSet(&alphaBlend, RS_ALPHA_BLEND_ENABLE,
+        RenderStateSaveAndSet(&alphaBlend, D3DRS_ALPHABLENDENABLE,
                               s_CurrentCursor->m_Blend != CURSOR_BLEND_NONE ? 1 : 0);
 
         float quad[8];
@@ -1051,7 +1049,7 @@ namespace
             cursor->Construct();
             cursor->m_Name = nickname;
 
-            // Past 0x14 cursors the record is still filled but never stored.
+            // Past 20 cursors the record is still filled but never stored.
             if (s_CursorCount < MAX_CURSORS)
             {
                 s_Cursors[s_CursorCount] = cursor;
@@ -1071,7 +1069,7 @@ namespace
                     else
                     {
                         cursor->m_ShapeName.Length =
-                            CopyBoundedString(cursor->m_ShapeName.Data, 0x18, shape);
+                            CopyBoundedString(cursor->m_ShapeName.Data, sizeof(cursor->m_ShapeName.Data), shape);
                     }
                 }
                 else if (reader.IsValue("hotspot"))
@@ -1105,7 +1103,7 @@ namespace
                     format.Data[0] = '\0';
                     char const* const text = reader.GetValueString(0);
                     if (text != nullptr)
-                        format.Length = CopyBoundedString(format.Data, 0x80, text);
+                        format.Length = CopyBoundedString(format.Data, sizeof(format.Data), text);
                     double const frames = (double)reader.GetValueFloat(1);
                     float const fps = reader.GetValueFloat(2);
                     cursor->m_AnimName = format.Data;
@@ -1129,12 +1127,13 @@ namespace
     }
 } // namespace
 
+// Types and helpers local to this file.
 namespace
 {
     // MouseUseTargetCursorVariant's cursors: [variant][0] a copy of "neutral", [variant][1] one
     // of "fire_neutral", built at the first use after the cursors are loaded.
-    MouseCursor s_TargetCursorVariants[TARGET_CURSOR_VARIANT_COUNT][2];
-    bool s_TargetCursorVariantValid[TARGET_CURSOR_VARIANT_COUNT][2] = {};
+    MouseCursor s_TargetCursorVariants[TARGET_CURSOR_VARIANT_COUNT][CURSOR_FORM_COUNT];
+    bool s_TargetCursorVariantValid[TARGET_CURSOR_VARIANT_COUNT][CURSOR_FORM_COUNT] = {};
     bool s_TargetCursorVariantsBuilt = false;
 
     MouseCursor* FindCursor(char const* name)
@@ -1147,13 +1146,14 @@ namespace
         return nullptr;
     }
 
+    // Copy the neutral cursors so group and trade colours leave the originals intact.
     void BuildTargetCursorVariants()
     {
-        char const* const BASES[2] = {"neutral", "fire_neutral"};
+        char const* const BASES[CURSOR_FORM_COUNT] = {"neutral", "fire_neutral"};
         char const* const SUFFIXES[TARGET_CURSOR_VARIANT_COUNT] = {"_group", "_trade"};
         for (int variant = 0; variant < TARGET_CURSOR_VARIANT_COUNT; ++variant)
         {
-            for (int form = 0; form < 2; ++form)
+            for (int form = 0; form < CURSOR_FORM_COUNT; ++form)
             {
                 MouseCursor const* const base = FindCursor(BASES[form]);
                 s_TargetCursorVariantValid[variant][form] = base != nullptr;
@@ -1166,16 +1166,16 @@ namespace
         s_TargetCursorVariantsBuilt = true;
     }
 
-    // 0 for the three attitude cursors, 1 for the three fire cursors, -1 for any other.
+    // Group the attitude and fire cursors by the neutral shape each variant uses.
     int TargetCursorForm(char const* name)
     {
         if (_stricmp(name, "friendly") == 0 || _stricmp(name, "neutral") == 0 ||
             _stricmp(name, "hostile") == 0)
-            return 0;
+            return CURSOR_FORM_ATTITUDE;
         if (_stricmp(name, "fire_friendly") == 0 || _stricmp(name, "fire_neutral") == 0 ||
             _stricmp(name, "fire") == 0)
-            return 1;
-        return -1;
+            return CURSOR_FORM_FIRE;
+        return CURSOR_FORM_NONE;
     }
 } // namespace
 
@@ -1205,6 +1205,7 @@ void ClientInputOnFocusLost()
     s_InputActive = false;
 }
 
+// A window needs focus to enable input. Fullscreen also confines the software cursor.
 // Retail: 0x00420350
 void MouseSetEnabled(bool enable, int width, int height, bool fullscreen)
 {
@@ -1233,6 +1234,7 @@ void MouseSetEnabled(bool enable, int width, int height, bool fullscreen)
     s_InputActive = true;
 }
 
+// Remove each event before dispatch. Only an unclaimed left press falls through to NeuroNet.
 // Retail: 0x0041ef20
 void MouseDispatchEvents()
 {
@@ -1254,12 +1256,14 @@ void MouseDispatchEvents()
         if (!KeyMapRouteMouseEvent(&event.Record) && event.ButtonIndex == 0 &&
             event.Record.KeyDown != 0)
         {
-            NNMainButtonOnUnclaimedMouse(0x201, 0, 0);
+            NNMainButtonOnUnclaimedMouse(WM_LBUTTONDOWN, 0, 0);
         }
     }
     --s_DispatchDepth;
 }
 
+// Queue button changes before movement and wheel events. Draw the cursor even if
+// the device could not be acquired this frame.
 // Retail: 0x0041f150
 void MouseFrameUpdate()
 {
@@ -1381,6 +1385,7 @@ void MouseShutdown()
     s_CursorsReady = false;
 }
 
+// Store the default even before loading. A failed lookup clears the current cursor.
 // Retail: 0x0041dde0
 void MouseSetCursor(char const* name, bool setDefault)
 {
@@ -1470,6 +1475,7 @@ void GetClientSoftwareCursor(int* outX, int* outY, int* outZ)
         *outZ = s_CursorZ;
 }
 
+// In full screen, place the software cursor at the Windows pointer in client coordinates.
 void MouseCursorToSystemCursor()
 {
     if (g_Display.Fullscreen == 0)
@@ -1481,12 +1487,13 @@ void MouseCursorToSystemCursor()
     s_CursorY = point.y;
 }
 
+// Preserve the animation frame when substituting a tinted targeting cursor.
 void MouseUseTargetCursorVariant(TargetCursorVariant variant, unsigned long rgba)
 {
     if (!s_CursorsReady || s_CurrentCursor == nullptr)
         return;
     int const form = TargetCursorForm(s_CurrentCursor->GetName().Data);
-    if (form < 0)
+    if (form == CURSOR_FORM_NONE)
         return;
     if (!s_TargetCursorVariantsBuilt)
         BuildTargetCursorVariants();

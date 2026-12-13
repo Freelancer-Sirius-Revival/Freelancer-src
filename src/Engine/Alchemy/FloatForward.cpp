@@ -87,6 +87,7 @@ namespace AlchemyImpl
         return WalkNodes(&IGenericFx::SetNodeLODInput, lodInput);
     }
 
+    // Apply the setter to every record, including dead nodes, and ignore individual return codes.
     __declspec(noinline) Genresult CFXEffectObject::WalkNodes(
         Genresult (DACOM_API IGenericFx::*method)(float), float value)
     {

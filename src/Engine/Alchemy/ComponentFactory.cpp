@@ -372,6 +372,7 @@ namespace AlchemyImpl
         factory->Release();
     }
 
+    // Register Alchemy and FxRuntime before allocating pools. The other factories follow.
     void InitializeAlchemyModule()
     {
         ICOManager* manager = DACOM_Acquire();

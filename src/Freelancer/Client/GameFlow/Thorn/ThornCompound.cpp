@@ -227,9 +227,9 @@ Genresult DACOM_API CThornCompound::DisconnectHardpoints(void* descArg)
 Genresult DACOM_API CThornCompound::GetHardpointXform(int targetType, char const* name,
                                                       Transform* out)
 {
-    if (targetType != 0)
+    if (targetType != THORN_TARGET_ROOT)
     {
-        if (targetType == 2)
+        if (targetType == THORN_TARGET_PART)
         {
             if (_stricmp(name, "root") != 0 && _stricmp(name, "") != 0)
             {
@@ -244,7 +244,7 @@ Genresult DACOM_API CThornCompound::GetHardpointXform(int targetType, char const
                 return GR_OK;
             }
         }
-        else if (targetType == 1)
+        else if (targetType == THORN_TARGET_HARDPOINT)
         {
             int const index = m_Hardpoints.FindName(name);
             if (index == -1)

@@ -13,6 +13,7 @@
 // A motion path (SplinePath.cpp CSplinePath). T is the path parameter.
 struct IMotionPath : IDAComponent
 {
+    // Position-only paths use the incoming rotation's X and Y columns as references.
     virtual Genresult DACOM_API GetTransformAt(float t, Transform* outXform) = 0;      // 3x3 + pos
     virtual Genresult DACOM_API GetPositionAt(float t, Vector* outVec3) = 0;
     virtual Genresult DACOM_API GetOrientationAt(float t, Quaternion* outQuat) = 0;     // quaternion
@@ -57,6 +58,11 @@ static const int THORN_ENTITY_MOTION_PATH = 11;
 static const int THORN_ENTITY_DELETED = 12; // script keyword DELETED; never a live entity
 static const int THORN_ENTITY_PSYS = 13;
 
+// The target_type key passed to ICompoundControl::GetHardpointXform.
+static const int THORN_TARGET_ROOT = 0;
+static const int THORN_TARGET_HARDPOINT = 1;
+static const int THORN_TARGET_PART = 2;
+
 // Event types (ThornEventDesc::Type), the cases of the load parser's event switch.
 static const int THORN_EVENT_TYPE_MIN = 1;
 static const int THORN_EVENT_TYPE_MAX = 19;
@@ -82,7 +88,7 @@ static const int THORN_TYPE_SUBTITLE = 19;
 // Script keyword START: a SOUND primary becomes START_SOUND, any other START_MOTION (the load parser).
 static const int THORN_TYPE_SCRIPT_START = 23;
 
-// ThornLightProps::Type, the script keywords L_POINT / L_SPOT / L_DIRECT.
+// ThornLightProps::D3d.Type, the script keywords L_POINT / L_SPOT / L_DIRECT.
 enum ThornLightType
 {
     THORN_LIGHT_POINT = 1,
@@ -90,8 +96,9 @@ enum ThornLightType
     THORN_LIGHT_DIRECT = 3,
 };
 
-// Light properties, 0x24 words. Color holds truncated integers; cutoff and theta are stored in
-// radians. The LIGHT entity's descriptor tail (+0x44) and the light event's target.
+// Light properties, 0x24 words. Color holds truncated integers. The loader keeps ScriptCutoff
+// in degrees and converts D3d.Phi and D3d.Theta to radians.
+// This is the LIGHT entity's descriptor tail (+0x44) and the light event's target.
 struct ThornLightProps
 {
     int Color[3];
@@ -112,6 +119,7 @@ static_assert(offsetof(ThornLightProps, D3d) == 0x28, "ThornLightProps D3DLIGHT8
 struct IPersistString : IDAComponent
 {
     virtual Genresult DACOM_API Load(const char* text) = 0;
+    // Saving a closed spline writes CLOSED but leaves the live path open.
     virtual Genresult DACOM_API Save(char* buffer, unsigned long size) = 0;
     virtual unsigned long DACOM_API EstimateSize() = 0;
 };
@@ -160,7 +168,7 @@ enum ThornAxis
 //   LIGHT             +0x44 ThornLightProps (0x90)
 //   SOUND             +0x44 eight audio floats
 //   PSYS              +0x44 the sparam
-//   SCENE             +0x44 the 15-word fog/reverb blob
+//   SCENE             +0x44 ambient, timing, axes and fog
 //   MOTION_PATH       +0x44 ThornMotionPathDesc
 
 // The CAMERA / MONITOR tail of an entity descriptor (ThornEntitySnap::Camera).
@@ -170,6 +178,36 @@ struct ThornCameraProps
     float NearPlane;
     float FarPlane;
     float Aspect;
+};
+
+// SceneBlob starts with ambient RGB. Duration and start_time are milliseconds.
+// The last eight words hold ThornFog8.
+enum ThornSceneWord
+{
+    THORN_SCENE_WORD_DURATION = 3,
+    THORN_SCENE_WORD_START = 4,
+    THORN_SCENE_WORD_UP = 5,
+    THORN_SCENE_WORD_FRONT = 6,
+    THORN_SCENE_WORD_FOG = 7,
+    THORN_SCENE_WORD_FOG_COLOR = 8,
+    THORN_SCENE_WORD_FOG_MODE = 11,
+    THORN_SCENE_WORD_FOG_START = 12,
+    THORN_SCENE_WORD_COUNT = 15,
+};
+
+// The audioprops keys in descriptor and sound control order. The cone angles
+// ain and aout occupy float slots but carry integer degrees.
+enum ThornAudioSlot
+{
+    THORN_AUDIO_SLOT_ATTENUATION = 0,
+    THORN_AUDIO_SLOT_PAN = 1,
+    THORN_AUDIO_SLOT_DMIN = 2,
+    THORN_AUDIO_SLOT_DMAX = 3,
+    THORN_AUDIO_SLOT_AIN = 4,
+    THORN_AUDIO_SLOT_AOUT = 5,
+    THORN_AUDIO_SLOT_ATOUT = 6,
+    THORN_AUDIO_SLOT_RMIX = 7,
+    THORN_AUDIO_SLOT_COUNT = 8,
 };
 
 struct ThornEntitySnap
@@ -188,9 +226,9 @@ struct ThornEntitySnap
         ThornCameraProps Camera;
         float FloorHeight;
         ThornLightProps Light;
-        float Audio[8];
+        float Audio[THORN_AUDIO_SLOT_COUNT];
         float PsysSparam;
-        unsigned int SceneBlob[15];
+        unsigned int SceneBlob[THORN_SCENE_WORD_COUNT];
         ThornMotionPathDesc MotionPath;
         float Extra[36]; // the raw tail
     };
@@ -210,11 +248,13 @@ struct ThornExtendedProgress
 struct IParamCurve : IDAComponent
 {
     virtual float DACOM_API Evaluate(float t) = 0;
-    virtual unsigned char DACOM_API ReplaceKey(int id, float f0, float f1, float f2,
-                                               float f3) = 0;
-    virtual unsigned char DACOM_API ReadKey(int id, float* out0, float* out1, float* out2,
-                                            float* out3) = 0;
-    virtual int DACOM_API AddKey(float f0, float f1, float f2, float f3) = 0;
+    // IDs 0 and 1 belong to the endpoints. Their values and tangents can change,
+    // but their times stay fixed and the keys cannot be deleted.
+    virtual unsigned char DACOM_API ReplaceKey(int id, float time, float value, float tangentIn,
+                                               float tangentOut) = 0;
+    virtual unsigned char DACOM_API ReadKey(int id, float* outTime, float* outValue, float* outTangentIn,
+                                            float* outTangentOut) = 0;
+    virtual int DACOM_API AddKey(float time, float value, float tangentIn, float tangentOut) = 0;
     virtual unsigned char DACOM_API DeleteKey(int id) = 0;
     virtual unsigned int DACOM_API GetKeyCount() = 0;
     virtual int DACOM_API GetKeyID(int index) = 0;
@@ -230,6 +270,13 @@ struct IParamCurve : IDAComponent
     virtual void DACOM_API WrapEvaluateToExtended(int elapsed, int period,
                                                   ThornExtendedProgress* output) = 0;
 };
+
+// Event flags for START_SOUND and START_MOTION. The motion key loop uses the
+// same bit as SPATIAL on sound events.
+static const int THORN_FLAG_SOUND_SPATIAL = 2;
+static const int THORN_FLAG_SOUND_STREAM = 4;
+static const int THORN_FLAG_SOUND_LOOP = 8;
+static const int THORN_FLAG_MOTION_LOOP = 2;
 
 // The common eleven-word event descriptor, which the event holds and copies in whole.
 // IScriptEngine::GetEventByIndex / GetEventByID hand out the event's, AddEvent takes one in.
@@ -332,9 +379,8 @@ struct ThornMotionEventDesc : ThornEventDesc
 
 // START_IK's descriptor as the event hands it out, filled from the loader's input. This is what
 // IIKControl receives and what IScriptEngine::GetEventByIndex / GetEventByID hand out for an IK
-// event. It is NOT the loader's input record (ThornScene.h ThornIkEventDesc): the event drops
-// the input's "ik_id" and puts its own address in Key -- the key freelancer's Thorn_Deformable
-// matches a stop or an update against.
+// event. The Lua loader places ik_id in Key temporarily. The event replaces it with
+// its own address, which CThornDeformable uses to match a stop or update.
 // Defaults when Type is not START_IK: count 0, up 1, front 5, damping 1.0, both bytes 0,
 // transition 1.0, target type 0, both names null.
 struct ThornStartIkDesc : ThornEventDesc
@@ -353,8 +399,8 @@ struct ThornStartIkDesc : ThornEventDesc
 };
 
 // CONNECT_HARDPOINTS' descriptor, as ICompoundControl's connect methods receive it
-// (CThornEvent::PackConnectDesc). freelancer reads exactly these four fields: Thorn_Compound
-// hands (PrimaryIndex, Hardpoint, SecondaryIndex, ParentHardpoint) on; Thorn_Deformable swaps
+// (CThornEvent::PackConnectDesc). freelancer reads exactly these four fields: CThornCompound
+// hands (PrimaryIndex, Hardpoint, SecondaryIndex, ParentHardpoint) on; CThornDeformable swaps
 // the pairs.
 struct ThornConnectEventDesc : ThornEventDesc
 {

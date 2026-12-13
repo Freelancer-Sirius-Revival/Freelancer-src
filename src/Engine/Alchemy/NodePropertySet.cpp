@@ -190,7 +190,7 @@ namespace AlchemyImpl
         PointerCleanup<IRampSingle> childScope(temporaryChild);
         const float value = 1.0f;
         CRampSingle* const child = new CRampSingle();
-        child->SetMode(4);
+        child->SetMode(RAMP_MODE_EASE_IN_OUT);
         child->AddKey(0.0f, &value);
         temporaryChild = child;
         ramp->AddKey(0.0f, child);
@@ -208,7 +208,7 @@ namespace AlchemyImpl
     // The billboard builders zero Flags and TextureCRC and seed the blend pair
     // {D3DBLEND_SRCALPHA, D3DBLEND_ONE}; each class's builder in FXBillboardAppearance.cpp then builds its ramps.
     CAppearanceRampDescriptor::CAppearanceRampDescriptor()
-        : Flags(0), TextureCRC(0), SizeRamp(nullptr), ColorRamp(nullptr),
+        : Flags(0), TextureCRC(0), AlphaRamp(nullptr), ColorRamp(nullptr),
           PrimarySizeRamp(nullptr), TexFrameRamp(nullptr), AxisOverrideRamp(nullptr),
           FrameRamp(nullptr), CommonTexFrameRamp(nullptr), LocalTransform(nullptr)
     {
@@ -220,7 +220,7 @@ namespace AlchemyImpl
     // teardown releases each one.
     CAppearanceRampDescriptor::~CAppearanceRampDescriptor()
     {
-        ReleaseDescriptorSlot(SizeRamp);
+        ReleaseDescriptorSlot(AlphaRamp);
         ReleaseDescriptorSlot(ColorRamp);
         ReleaseDescriptorSlot(PrimarySizeRamp);
         ReleaseDescriptorSlot(TexFrameRamp);
@@ -328,6 +328,7 @@ namespace AlchemyImpl
         return GR_ALE_CREATE_FAIL;
     }
 
+    // Both names are borrowed from the shared property set.
     // Retail: 0x0623f9a0
     Genresult DACOM_API CFXNodePropertySet::GetPropName(unsigned long hash, const char** out)
     {
@@ -344,6 +345,7 @@ namespace AlchemyImpl
         return GR_ALE_CREATE_FAIL;
     }
 
+    // Only the instance name is writable here. The factory supplies the class name.
     // Retail: 0x0623f9e0
     Genresult DACOM_API CFXNodePropertySet::SetPropName(unsigned long hash, const char* text)
     {
@@ -417,6 +419,7 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
+    // Stop at the zero hash or return the first nonzero callback result.
     // Retail: 0x0623f920
     int CFXNodePropertySet::WalkPropertyRows(const NodePropertyRow* rows,
                                                NodePropertyRowCallback callback, void* context)

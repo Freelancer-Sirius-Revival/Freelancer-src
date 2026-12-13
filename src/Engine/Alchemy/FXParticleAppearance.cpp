@@ -6,6 +6,7 @@
 
 #include "FXParticleAppearance.h"
 #include "FXBillboardAppearance.h"
+#include "FXEffectObject.h"
 
 #include "Shared.h"
 #include "MathKernels.h"
@@ -94,7 +95,7 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
-    // As basic's clone, plus the set cache.
+    // Cache the prototype's shared particle properties after initialising the clone.
     // Retail: 0x0622f480
     Genresult DACOM_API CFXParticleAppearance::CloneNode(IDAComponent** out)
     {
@@ -606,7 +607,7 @@ namespace AlchemyImpl
         return GR_OK;
     }
     // Always returns GR_OK. Fields apply only to records with Age < Duration. A record that
-    // just ran out stops its life effect (DestroyNodes(1)) unless IsFinished(7) reports it
+    // just ran out stops its life effect's emitters unless IsFinished already reports it
     // finished; an expired record is erased only once both its life and death effects
     // report finished.
     // Retail: 0x06230370
@@ -627,18 +628,18 @@ namespace AlchemyImpl
                 if (!(record->Age > record->Duration))
                     IntegrateRecord(record, dt);
                 else if ((unsigned char)(
-                             r->LifeEffect->IsFinished(reinterpret_cast<void*>(7))) == 0)
-                    r->LifeEffect->DestroyNodes(reinterpret_cast<void*>(1));
+                             r->LifeEffect->IsFinished(reinterpret_cast<void*>(FX_NODE_CLASS_ALL))) == 0)
+                    r->LifeEffect->DestroyNodes(reinterpret_cast<void*>(FX_NODE_CLASS_EMITTER));
                 record = record->Next;
                 continue;
             }
-            if ((unsigned char)r->LifeEffect->IsFinished(reinterpret_cast<void*>(7)) == 0)
+            if ((unsigned char)r->LifeEffect->IsFinished(reinterpret_cast<void*>(FX_NODE_CLASS_ALL)) == 0)
             {
                 record = record->Next;
                 continue;
             }
             if (r->DeathEffect != nullptr &&
-                (unsigned char)r->DeathEffect->IsFinished(reinterpret_cast<void*>(7)) == 0)
+                (unsigned char)r->DeathEffect->IsFinished(reinterpret_cast<void*>(FX_NODE_CLASS_ALL)) == 0)
             {
                 record = record->Next;
                 continue;

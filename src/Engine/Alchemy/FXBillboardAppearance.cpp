@@ -203,33 +203,33 @@ namespace AlchemyImpl
 
         // GetPropSingleRampRamp tables.
         const BillboardRampSlot BASIC_SINGLE_RAMPS[] = {
-            {0x04FC9016u, &CSet::SizeRamp},
+            {0x04FC9016u, &CSet::AlphaRamp},
             {0xF7C2EBA9, &CSet::PrimarySizeRamp},
             {0x05DB630Eu, &CSet::TexFrameRamp},
             {0x015A6F47u, &CSet::AxisOverrideRamp},
             {0xE0E97650, &CSet::CommonTexFrameRamp},
         };
         const BillboardRampSlot RECT_SINGLE_RAMPS[] = {
-            {0x04FC9016u, &CSet::SizeRamp},
+            {0x04FC9016u, &CSet::AlphaRamp},
             {0xFBA203B8, &CSet::PrimarySizeRamp},
             {0xE48DDAE2, &CSet::TexFrameRamp},
             {0x1266735Fu, &CSet::AxisOverrideRamp},
             {0x015A6F47u, &CSet::FrameRamp},
         };
         const BillboardRampSlot PERP_SINGLE_RAMPS[] = {
-            {0x04FC9016u, &CSet::SizeRamp},
+            {0x04FC9016u, &CSet::AlphaRamp},
             {0xF7C2EBA9, &CSet::PrimarySizeRamp},
             {0x015A6F47u, &CSet::TexFrameRamp},
         };
         const BillboardRampSlot ORIENTED_SINGLE_RAMPS[] = {
-            {0x04FC9016u, &CSet::SizeRamp},
+            {0x04FC9016u, &CSet::AlphaRamp},
             {0xFBA203B8, &CSet::PrimarySizeRamp},
             {0xF267B8E1, &CSet::TexFrameRamp},
             {0xFA03992F, &CSet::AxisOverrideRamp},
             {0x015A6F47u, &CSet::FrameRamp},
         };
         const BillboardRampSlot BEAM_SINGLE_RAMPS[] = {
-            {0x04FC9016u, &CSet::SizeRamp},
+            {0x04FC9016u, &CSet::AlphaRamp},
             {0xFBA203B8, &CSet::PrimarySizeRamp},
             {0xE48DDAE2, &CSet::CommonTexFrameRamp},
             {0x1266735Fu, &CSet::TexFrameRamp},
@@ -444,6 +444,7 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
+    // Set the source and destination blend factors in draw order.
     // Retail: 0x06218b90
     Genresult DACOM_API CFXBillboardPropertySet::SetPropPair(unsigned long hash,
                                                              const unsigned long* in2)
@@ -585,11 +586,12 @@ namespace AlchemyImpl
         MakeRampColorRamp(grey, &descriptor.ColorRamp);
     }
 
+    // Basic uses TexFrameRamp for rotation and CommonTexFrameRamp for aspect ratio.
     // Retail: 0x06215570
     void BuildBasicDescriptorRamps(CAppearanceRampDescriptor& descriptor)
     {
         BuildDescriptorHead(descriptor);
-        MakeRampSingleRamp(1.0f, &descriptor.SizeRamp);
+        MakeRampSingleRamp(1.0f, &descriptor.AlphaRamp);
         MakeRampSingleRamp(1.0f, &descriptor.PrimarySizeRamp);
         MakeRampSingleRamp(0.0f, &descriptor.TexFrameRamp);
         MakeRampSingleRamp(0.0f, &descriptor.AxisOverrideRamp);
@@ -603,7 +605,7 @@ namespace AlchemyImpl
     void BuildRectDescriptorRamps(CAppearanceRampDescriptor& descriptor)
     {
         BuildDescriptorHead(descriptor);
-        MakeRampSingleRamp(1.0f, &descriptor.SizeRamp);
+        MakeRampSingleRamp(1.0f, &descriptor.AlphaRamp);
         MakeRampSingleRamp(1.0f, &descriptor.PrimarySizeRamp);
         MakeRampSingleRamp(1.0f, &descriptor.TexFrameRamp);
         MakeRampSingleRamp(1.0f, &descriptor.AxisOverrideRamp);
@@ -617,7 +619,7 @@ namespace AlchemyImpl
     void BuildPerpDescriptorRamps(CAppearanceRampDescriptor& descriptor)
     {
         BuildDescriptorHead(descriptor);
-        MakeRampSingleRamp(1.0f, &descriptor.SizeRamp);
+        MakeRampSingleRamp(1.0f, &descriptor.AlphaRamp);
         MakeRampSingleRamp(1.0f, &descriptor.PrimarySizeRamp);
         MakeRampSingleRamp(0.0f, &descriptor.TexFrameRamp);
         MakeAnimatedSingleRamp(0.0f, &descriptor.AxisOverrideRamp);
@@ -644,7 +646,7 @@ namespace AlchemyImpl
     void BuildBeamDescriptorRamps(CAppearanceRampDescriptor& descriptor)
     {
         BuildDescriptorHead(descriptor);
-        MakeRampSingleRamp(1.0f, &descriptor.SizeRamp);
+        MakeRampSingleRamp(1.0f, &descriptor.AlphaRamp);
         MakeRampSingleRamp(1.0f, &descriptor.PrimarySizeRamp);
         MakeRampSingleRamp(1.0f, &descriptor.CommonTexFrameRamp);
         MakeRampSingleRamp(1.0f, &descriptor.TexFrameRamp);
@@ -655,7 +657,7 @@ namespace AlchemyImpl
         descriptor.LocalTransform = transform;
         transform->AddRef();
         transform->Release();
-        descriptor.Flags = 2;
+        descriptor.Flags = APP_FLAG_QUAD_TEXTURE;
     }
 
 } // namespace AlchemyImpl

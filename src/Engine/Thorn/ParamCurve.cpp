@@ -103,6 +103,7 @@ namespace
         destination.splice(destination.end(), source, from, source.end());
     }
 
+    // The merge order determines where keys with unordered times end up.
     void SortEvaluationList(ParamEvaluationList& values)
     {
         // The carry list is constructed before all sixteen buckets. The saturation branch merges
@@ -436,6 +437,8 @@ namespace
         Hermite1D(*left, *right, t, output);
     }
 
+    // Set the outgoing and incoming tangents of each interval. Free-form keys
+    // retain the two tangents supplied by the script.
     void ApplyHermiteTangents(HermiteKnot* knots, int count, HermiteType tangentMode)
     {
         if (count == 0 || count == 1)
@@ -508,6 +511,7 @@ namespace
         }
     }
 
+    // The duplicate LinearPCurve factory uses Hermite knots with linear slopes.
     const CurveSpec* SpecFor(const char* factoryName, bool deadSecondLinear)
     {
         static const CurveSpec specs[] = {
@@ -637,8 +641,9 @@ namespace
             EvaluateToExtended(&normalized, output);
         }
 
-        unsigned char DACOM_API ReplaceKey(int id, float f0, float f1, float f2,
-                                           float f3) override
+        // The two endpoint IDs keep their fixed times, regardless of the input time.
+        unsigned char DACOM_API ReplaceKey(int id, float time, float value, float tangentIn,
+                                           float tangentOut) override
         {
             // The tree is keyed by signed ID, not by time.
             ParamKey* key = FindKeyByID(id);
@@ -654,46 +659,47 @@ namespace
             else
             {
                 // A NaN time is accepted; a time at or beyond either end is refused.
-                if (f0 <= zero || f0 >= one)
+                if (time <= zero || time >= one)
                     return 0;
-                targetT = f0;
+                targetT = time;
             }
             key->t = targetT;
-            key->Value = f1;
-            key->TangentOut = f3;
-            key->TangentIn = f2;
+            key->Value = value;
+            key->TangentOut = tangentOut;
+            key->TangentIn = tangentIn;
             Rebuild();
             return 1;
         }
 
-        unsigned char DACOM_API ReadKey(int id, float* out0, float* out1, float* out2,
-                                        float* out3) override
+        unsigned char DACOM_API ReadKey(int id, float* outTime, float* outValue, float* outTangentIn,
+                                        float* outTangentOut) override
         {
             ParamKey* key = FindKeyByID(id);
             if (key == nullptr)
                 return 0;
             // Sequential raw reads, one field at a time, so an output that aliases a later
             // field reads as in the original.
-            BitCopy(*out0, key->t);
-            BitCopy(*out1, key->Value);
-            BitCopy(*out2, key->TangentIn);
-            BitCopy(*out3, key->TangentOut);
+            BitCopy(*outTime, key->t);
+            BitCopy(*outValue, key->Value);
+            BitCopy(*outTangentIn, key->TangentIn);
+            BitCopy(*outTangentOut, key->TangentOut);
             return 1;
         }
 
+        // Adding an endpoint replaces its reserved key and rebuilds the curve twice.
         // Retail: 0x06f2f560
-        int DACOM_API AddKey(float f0, float f1, float f2, float f3) override
+        int DACOM_API AddKey(float time, float value, float tangentIn, float tangentOut) override
         {
             const float zero = 0.0f;
             const float one = 1.0f;
             // Rejects a time strictly outside [0,1], selects only ordered endpoint equality;
             // unordered reaches new-key construction.
             int timeClass = 3;
-            if (f0 < zero || f0 > one)
+            if (time < zero || time > one)
                 timeClass = -1;
-            else if (f0 == zero)
+            else if (time == zero)
                 timeClass = 0;
-            else if (f0 == one)
+            else if (time == one)
                 timeClass = 1;
             if (timeClass < 0)
                 return -1;
@@ -701,14 +707,14 @@ namespace
             if (timeClass == 0)
             {
                 // Returns the reserved endpoint ID 0, whatever ReplaceKey does.
-                ReplaceKey(0, f0, f1, f2, f3);
+                ReplaceKey(0, time, value, tangentIn, tangentOut);
                 Rebuild();
                 return 0;
             }
             if (timeClass == 1)
             {
                 // Returns the reserved endpoint ID 1, not m_NextID.
-                ReplaceKey(1, f0, f1, f2, f3);
+                ReplaceKey(1, time, value, tangentIn, tangentOut);
                 Rebuild();
                 return 1;
             }
@@ -716,10 +722,10 @@ namespace
             const int returnedID = m_NextID;
             ParamKey* record = new ParamKey;
             // Raw word copies, as in the original.
-            BitCopy(record->t, f0);
-            BitCopy(record->Value, f1);
-            BitCopy(record->TangentIn, f2);
-            BitCopy(record->TangentOut, f3);
+            BitCopy(record->t, time);
+            BitCopy(record->Value, value);
+            BitCopy(record->TangentIn, tangentIn);
+            BitCopy(record->TangentOut, tangentOut);
             record->ID = returnedID;
             // As in the original, the payload is not freed here if a list or map allocation
             // throws.
@@ -761,6 +767,7 @@ namespace
             return (unsigned int)m_KeysOwner.Items.size();
         }
 
+        // The index follows evaluation order even though edits use the permanent ID.
         int DACOM_API GetKeyID(int index) override
         {
             ParamEvaluationList::const_iterator key = m_EvaluationKeys.begin();
@@ -922,6 +929,7 @@ namespace
             return key == m_KeysOwner.Items.end() ? nullptr : key->second;
         }
 
+        // Clamp each value to at least the previous value, starting at zero.
         void ClampNonNegative()
         {
             // In list time order; a strict decrease writes BOTH the evaluation value and the

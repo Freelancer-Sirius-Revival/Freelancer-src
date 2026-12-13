@@ -38,7 +38,7 @@ namespace
     char const* const MISC_UTIL_CPP = "E:\\FL\\Scratch\\Source\\Client\\cmn\\MiscUtil.cpp";
     char const* const FAILED_TO_LOAD_IDS = "%s(%d) : *** WARNING: Failed to load ids: %u";
 
-    // The string ids MiscUtilSprintf writes for its escapes. A variant table holds one copy of
+    // The string ids FmtStr::Sprintf writes for its escapes. A variant table holds one copy of
     // the names per variant digit (the `vN` suffix), STRIDE ids apart.
 
     // resources.dll's second single-space string: a %s that names it writes nothing.
@@ -90,6 +90,7 @@ namespace
 
 bool g_SectorLetterFirst = false;
 
+// Match the escape letter and its numeric index. The first matching value wins.
 // Retail: 0x0041c940
 FmtStr::Val const* FmtStr::FindVal(unsigned char index, unsigned short code) const
 {
@@ -101,11 +102,12 @@ FmtStr::Val const* FmtStr::FindVal(unsigned char index, unsigned short code) con
     return nullptr;
 }
 
+// Return a heap copy of the resource text, including an empty string on a miss.
 // Retail: 0x0041c770
 wchar_t const* MiscUtilLoadIDsCopy(wchar_t** out, unsigned ids)
 {
     wchar_t text[0x400];
-    if (GetIDsStringWWithRawFallback(ids, text, 0x400) == 0)
+    if (GetIDsStringWWithRawFallback(ids, text, (int)_countof(text)) == 0)
     {
         g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Failed to find string resource %d\n", MISC_UTIL_CPP,
               0xf1, ids);
@@ -134,6 +136,7 @@ void MiscUtilReleaseTextureLibrary(int group)
     DALib::g_TextureLib->GarbageCollect(group);
 }
 
+// Verify the group and resolve its textures before releasing the file system, even on failure.
 // Retail: 0x0041c850
 int MiscUtilLoadMaterialLibrary(char const* file)
 {
@@ -166,6 +169,7 @@ void MiscUtilAppendIDs(wchar_t** cursor, wchar_t* end, unsigned ids)
     }
 }
 
+// Start grouping at millions. A negative value leaves only the optional prefix.
 // Retail: 0x004779a0
 void FormatGroupedNumber(wchar_t* out, int value, int prefixIDs)
 {
@@ -191,7 +195,7 @@ void FormatGroupedNumber(wchar_t* out, int value, int prefixIDs)
             int const group = value / divisor;
             wchar_t text[64];
             // "%03d" once a group has been written, "%d" before.
-            swprintf(text, 64, started ? L"%03d" : L"%d", group);
+            swprintf(text, _countof(text), started ? L"%03d" : L"%d", group);
             wcscat(out, text);
             if (divisor > 1)
                 wcscat(out, L",");
@@ -202,24 +206,25 @@ void FormatGroupedNumber(wchar_t* out, int value, int prefixIDs)
     } while (divisor > 0);
 }
 
+// Cache an absent display name by expanding the pilot name. The copy ignores end.
 // Retail: 0x0041d440
 void MiscUtilAppendRepInstanceName(int repID, wchar_t** cursor, wchar_t* end)
 {
     // end is never read: the copy is an unbounded wcscpy, as in the original.
     (void)end;
 
-    FmtStr name1;
-    FmtStr name2;
+    FmtStr name;
+    FmtStr pilotName;
     wchar_t rebuilt[0x18];
     // The original leaves this local unset, so a miss in GetName reads whatever the stack held;
     // here it starts null, which steers that case into the rebuild branch.
     wchar_t const* displayName = nullptr;
 
-    Reputation::Vibe::GetName(repID, name1, name2, displayName);
+    Reputation::Vibe::GetName(repID, name, pilotName, displayName);
     if (displayName == nullptr || displayName[0] == L'\0')
     {
-        name2.Sprintf(rebuilt, 0x18);
-        Reputation::Vibe::SetName(repID, name1, name2, rebuilt);
+        pilotName.Sprintf(rebuilt, (int)_countof(rebuilt));
+        Reputation::Vibe::SetName(repID, name, pilotName, rebuilt);
         displayName = rebuilt;
     }
 
@@ -243,11 +248,11 @@ int FmtStr::Sprintf(wchar_t* dest, int destChars) const
     bool percent = false;
     wchar_t number[32];
     wchar_t digits[64];
-    wchar_t templateObject[0x1000];
-    GetIDsStringWWithRawFallback(m_MadLibID, templateObject, 0x1000); // result unused
+    wchar_t templateText[0x1000];
+    GetIDsStringWWithRawFallback(m_MadLibID, templateText, (int)_countof(templateText)); // result unused
 
     wchar_t* cursor = dest;
-    wchar_t const* source = templateObject;
+    wchar_t const* source = templateText;
     for (;;)
     {
         if (cursor >= end)
@@ -292,7 +297,7 @@ int FmtStr::Sprintf(wchar_t* dest, int destChars) const
                 digits[digitCount] = next;
                 ++digitCount;
                 // The 63rd digit is stored but source is not stepped past it.
-                if (digitCount >= 0x3f)
+                if (digitCount >= _countof(digits) - 1)
                     break;
                 next = source[1];
                 ++source;
@@ -507,6 +512,8 @@ int FmtStr::Sprintf(wchar_t* dest, int destChars) const
     return (int)(cursor - dest);
 }
 
+// Reuse a loaded archetype without touching the material list. For a new mesh,
+// transfer material references to entries on success or release them if entries is null.
 // Retail: 0x0041c540
 InstanceIndex MiscUtilLoadEngineInstance(char const* file, IFileSystem* /*Data*/, AnimScriptSet* scripts,
                                  void* /*Unused*/,
@@ -552,7 +559,8 @@ InstanceIndex MiscUtilLoadEngineInstance(char const* file, IFileSystem* /*Data*/
     Archetype::CliMaterialEntry* fileEntry =
         Archetype::ResolveMaterialEntryFromFs(filesys, file, true, DEFAULT_TEXTURE_SIZE_LIMIT);
     Archetype::CliMaterialEntry* extraEntries[5];
-    int const extraCount = Archetype::ResolveMaterialEntryList(materialPaths, extraEntries, 5);
+    int const extraCount = Archetype::ResolveMaterialEntryList(
+        materialPaths, extraEntries, (int)_countof(extraEntries));
 
     // A failed archetype load leaves the file system and the entries as
     // they are.
@@ -594,6 +602,7 @@ namespace
     CI3DMathEngine* s_MiscUtilMath = nullptr;
 } // namespace
 
+// Classify in camera space. A sphere crossing the edge of the view counts as visible.
 // Retail: 0x0041c8d0
 bool MiscUtilSphereInView(ICamera* camera, Vector const* center, float radius)
 {

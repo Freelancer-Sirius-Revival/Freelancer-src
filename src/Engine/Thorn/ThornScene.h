@@ -31,9 +31,6 @@ static const int THORN_PLAYBACK_LOOP = 7;
 // The entity / event type constants, ThornLightProps, ThornMotionPathDesc and
 // ThornEntitySnap are in src/include/Thorn/Thorn.h (through ThornInternal.h).
 
-static const int THORN_TARGET_HARDPOINT = 1;
-static const int THORN_TARGET_PART = 2;
-
 static const int THORN_FLAG_USE_SCRIPT_DURATION = 1;
 static const int THORN_FLAG_POSITION = 2;
 static const int THORN_FLAG_ORIENTATION = 4;
@@ -43,16 +40,18 @@ static const int THORN_FLAG_ENTITY_RELATIVE = 0x20;
 static const int THORN_FLAG_PARENT_CHILD = 0x40;
 static const int THORN_FLAG_ORIENT_RELATIVE = 0x80;
 
-// Event flags a START_SOUND / START_MOTION event gives bits 2, 4 and 8 (script keywords SPATIAL,
-// STREAM, LOOP; START_MOTION's `loop` key sets bit 2).
-static const int THORN_FLAG_SOUND_SPATIAL = 2;
-static const int THORN_FLAG_SOUND_STREAM = 4;
-static const int THORN_FLAG_SOUND_LOOP = 8;
-static const int THORN_FLAG_MOTION_LOOP = 2;
-
 static const int THORN_SPATIAL_BIT_POS = 0x1;
 static const int THORN_SPATIAL_BIT_ORIENT = 0x2;
 static const int THORN_SPATIAL_BIT_AXIS_ROT = 0x4;
+
+// Runtime camera slots follow ThornCameraProps. The event mask follows the script order below.
+enum ThornCameraSlot
+{
+    THORN_CAMERA_FOVH = 0,
+    THORN_CAMERA_NEAR = 1,
+    THORN_CAMERA_FAR = 2,
+    THORN_CAMERA_ASPECT = 3,
+};
 
 // Camera property bits in the loader's key order: fovh/aspect/near/far -> bits 1/2/4/8
 // (not the order of the camera control's getters).
@@ -86,7 +85,7 @@ struct ThornUserPropLess
 
 typedef std::map<std::string, std::string, ThornUserPropLess> ThornUserProps;
 
-// The START_IK payload as the Lua parser builds it; the original has no such record.
+// Unused IK layout. The Lua loader and the event both use ThornStartIkDesc.
 struct ThornIkEventDesc
 {
     int Desc[11];
@@ -192,15 +191,14 @@ public:
     void GetRelativePosition(Vector* position);
     // Orientation relative to the parent csys.
     void GetRelativeOrientation(Matrix* orientation);
-    // Append Other unless already linked; returns 1 if added.
+    // Append other unless already linked; returns 1 if added.
     unsigned char AddMonitorLink(CThornEntity* other);
-    // Erase the first link to Other.
+    // Erase the first link to other.
     unsigned char RemoveMonitorLink(CThornEntity* other);
     // Remove this entity from every linked entity, then the links.
     unsigned char UnbindMonitorChildren();
 
-    // SOUND defaults (ain/aout = 0x168) before the descriptor
-    // payload is applied.
+    // SOUND defaults include 360-degree inner and outer cones.
     void InitializeSoundDefaults();
 
     // Releases the light controls before common entity cleanup.
@@ -350,7 +348,7 @@ private:
     unsigned char m_LightStateInitialized;
     // ApplyLightProps copies the 0x24-word descriptor here.
     ThornLightProps m_LightEntityDescriptor;
-    float m_Audio[8];
+    float m_Audio[THORN_AUDIO_SLOT_COUNT];
     int m_AudioMask;
     float m_PsysRuntimeSparam; // The retained input is m_Snap.PsysSparam.
     char* m_PathType;
@@ -360,7 +358,7 @@ private:
     int m_SceneAmbient[3];
     // The live 15-word scene blob (ambient 0..2, up/front axes 5/6, the 8-word fog block from
     // word 7); m_Snap.SceneBlob is the descriptor's copy.
-    unsigned int m_LiveSceneBlob[15];
+    unsigned int m_LiveSceneBlob[THORN_SCENE_WORD_COUNT];
     // ApplySceneBlob mirrors blob words 5/6 (the up/front axes) through these; the scene binds
     // them to its own axis fields.
     unsigned int* m_UpAxisSink;
@@ -520,8 +518,8 @@ public:
     void FloorWrapScale(const ThornExtendedProgress* progress, float* scaleOutput);
     void EvaluateAnimT(int timeMs, ThornExtendedProgress* result);
     static ThornPathEventDesc* GetPathEventDesc(CThornEvent* event);
-    template <typename FDescriptorType>
-    void ApplyIkPayload(const FDescriptorType* descriptor);
+    template <typename DescriptorType>
+    void ApplyIkPayload(const DescriptorType* descriptor);
 
     void BindSceneAxes(ThornCsys* parentCsys, const unsigned int* upAxis, const unsigned int* frontAxis);
     int GetStartTimeMs() const { return m_StartTimeMs; }

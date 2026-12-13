@@ -233,7 +233,7 @@ Genresult DACOM_API CThornSound::StartSound(void* desc, int timeMs)
 
     ThornSoundEventDesc const* const event = static_cast<ThornSoundEventDesc const*>(desc);
     int const offset = event->SoundStartTime - event->StartMs + timeMs;
-    unsigned char const loop = (event->Flags & 8) != 0 ? 1 : 0;
+    unsigned char const loop = (event->Flags & THORN_FLAG_SOUND_LOOP) != 0 ? 1 : 0;
 
     if (m_Arch != nullptr)
     {

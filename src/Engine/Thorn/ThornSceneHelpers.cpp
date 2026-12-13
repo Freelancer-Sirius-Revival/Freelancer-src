@@ -84,8 +84,7 @@ void Copy9(Matrix* dst, const Matrix* src)
     Copy9(&dst->e[0][0], &src->e[0][0]);
 }
 
-// All three components are read before the first store, so Result may be
-// Source.
+// All three components are read before the first store, so result may be source.
 // Retail: 0x06f23090
 void NegateVector3(Vector* result, const Vector* source)
 {
@@ -270,21 +269,21 @@ void ConvertCompactLightToD3d(const ThornLightProps* source, D3DLight8* target)
     const double MINIMUM_RANGE = 0.0001;
     const double FLOAT_MAXIMUM = FLT_MAX;
     const float MINIMUM_ATTENUATION = 0.0001f;
-    // Type 3 leaves Theta and Phi untouched; type 1 is an ordered negative cutoff.
+    // Directional lights keep both angles. A negative cutoff selects a point light.
     if (source->Infinite != 0)
-        target->Type = 3;
+        target->Type = THORN_LIGHT_DIRECT;
     else
     {
         const float cutoff = source->ScriptCutoff;
         if (cutoff < 0.0f)
         {
-            target->Type = 1;
+            target->Type = THORN_LIGHT_POINT;
             target->Theta = PI_FLOAT;
             target->Phi = PI_FLOAT;
         }
         else
         {
-            target->Type = 2;
+            target->Type = THORN_LIGHT_SPOT;
             // A float times a float fits a double exactly (at PC 24 it is rounded to 24 bits
             // first), so the local holds the x87 value. NaN takes the clamp.
             double theta = cutoff * (double)DEGREES_TO_RADIANS_FLOAT;
@@ -325,6 +324,7 @@ void ConvertCompactLightToD3d(const ThornLightProps* source, D3DLight8* target)
     }
 }
 
+// Update only the converted fields. Keep the existing falloff, position and direction.
 void ConvertCompactLight(ThornLightProps* blob)
 {
     D3DLight8 converted;
@@ -388,6 +388,8 @@ int LightColorToInteger(const float* value)
     return result;
 }
 
+// Publish the live descriptor to the D3D control first. The second control
+// receives integer colour channels derived from the live diffuse values.
 // Retail: 0x06f41b00
 void CThornEntity::ApplyLightProps(const ThornLightProps* props)
 {

@@ -233,14 +233,14 @@ namespace AlchemyImpl
         Genresult DACOM_API Initialize(ComponentDesc* desc) override;
 
     private:
-        // The tail AddKey / RemoveKey / SetKeyTime share: m_Cache 0, m_InvSpan 0, and with
-        // two or more keys m_InvSpan = 1 / (t1 - t0) unless that span is exactly zero.
+        // After a key edit, cache the first segment and its reciprocal duration.
+        // A missing or zero-length segment has a reciprocal of zero.
         void ResetEvalCache();
 
         unsigned long m_Mode;
         RampKeyVector<float> m_Keys;
         float m_InvSpan;
-        int m_Cache;
+        int m_CachedSegment;
         InterpolatorFn m_Interpolator;
         unsigned long m_RefCount;
     };
@@ -283,7 +283,7 @@ namespace AlchemyImpl
         unsigned long m_Mode;
         RampKeyVector<unsigned long> m_Keys;
         float m_InvSpan;
-        int m_Cache;
+        int m_CachedSegment;
         InterpolatorFn m_Interpolator;
         unsigned long m_RefCount;
     };

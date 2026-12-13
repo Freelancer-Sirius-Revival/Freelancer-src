@@ -27,6 +27,7 @@ namespace AlchemyImpl
         m_Filesys->CreateNode(name, 0);
     }
 
+    // Writing replaces the chunk and opens it for exclusive access.
     bool ALEChunk::OpenChunk(IFileSystem* fs, const char* name, unsigned char write)
     {
         m_Filesys = fs;
@@ -78,7 +79,7 @@ namespace AlchemyImpl
         return bytes == size ? 0 : -1;
     }
 
-    // uint16 length + bytes; odd length gets 1 pad byte. < 0 on failure.
+    // For odd lengths the pad read supplies the result even if the string read failed.
     // Retail: 0x06223070
     int ALEChunk::ReadString(char* buffer, unsigned long maxChars)
     {
@@ -100,7 +101,7 @@ namespace AlchemyImpl
         return result;
     }
 
-    // uint16 (strlen+1 or 0) + bytes + odd pad.
+    // The length includes the terminator. For odd lengths the pad write supplies the result.
     // Retail: 0x06222f80
     int ALEChunk::WriteString(const char* text)
     {

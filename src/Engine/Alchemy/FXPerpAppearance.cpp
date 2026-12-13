@@ -55,7 +55,7 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
-    // As basic's clone.
+    // The clone shares the prototype's billboard descriptor.
     // Retail: 0x06232a00
     Genresult DACOM_API CFXPerpAppearance::CloneNode(IDAComponent** out)
     {
@@ -74,7 +74,7 @@ namespace AlchemyImpl
     {
     }
 
-    // The basic update body (CFXBasicAppearance::UpdateNode).
+    // Update the texture frame, then apply fields before advancing the particles.
     // Retail: 0x06233040
     Genresult DACOM_API CFXPerpAppearance::UpdateNode(float dt)
     {
@@ -196,7 +196,7 @@ namespace AlchemyImpl
 
         if (g_Defaults.UseMaterialBatcher != 0)
         {
-            EnqueueAppearanceToList(2, this);
+            EnqueueAppearanceToList(BATCH_LIST_PERP, this);
             return GR_OK;
         }
 
@@ -204,7 +204,7 @@ namespace AlchemyImpl
         unsigned long indexCount = 0;
         GetQueuedVertCount(&vertCount);
         GetQueuedIndexCount(&indexCount);
-        if (!g_PerpDrawContext.Begin(4, vertCount, indexCount))
+        if (!g_PerpDrawContext.Begin(D3DPT_TRIANGLELIST, vertCount, indexCount))
             return GR_OK;
 
         FillGeometry();
@@ -218,7 +218,7 @@ namespace AlchemyImpl
     Genresult DACOM_API CFXPerpAppearance::BeginBatchedDraw(unsigned long verts,
                                                           unsigned long indices)
     {
-        return g_PerpDrawContext.Begin(4, verts, indices) ? GR_OK : GR_GENERIC;
+        return g_PerpDrawContext.Begin(D3DPT_TRIANGLELIST, verts, indices) ? GR_OK : GR_GENERIC;
     }
 
     // The fill wrote node-local vertices, so the modelview is camera * node. The immediate
@@ -254,16 +254,16 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
-    // Perp basis, camera fade, atlas and four-vertex list walk.
+    // Build each quad perpendicular to its velocity. Save the new axis for the next draw.
 #pragma float_control(except, on, push)
     // Retail: 0x06233330
     void CFXPerpAppearance::FillGeometry()
     {
-        const float tinyLength = 1e-6f;
-        const float tinyAxisSquared = 9.999999e-9f;
-        const float facingCull = 0.9848077f;      // cos 10 degrees
-        const float facingFade = 0.8660254f;      // cos 30 degrees
-        const float facingFadeScale = 8.418759f;  // 1 / (facingCull - facingFade)
+        const float TINY_LENGTH = 1e-6f;
+        const float TINY_AXIS_SQUARED = 9.999999e-9f;
+        const float FACING_CULL = 0.9848077f;      // cos 10 degrees
+        const float FACING_FADE = 0.8660254f;      // cos 30 degrees
+        const float FACING_FADE_SCALE = 8.418759f;  // 1 / (FACING_CULL - FACING_FADE)
 
         ++g_DrawCounters[DRAW_COUNTER_PERP];
         PooledParticle* particle = m_InstanceListHead;
@@ -299,12 +299,12 @@ namespace AlchemyImpl
         {
             const float innerTime = (float)((double)particle->Age * particle->InvDuration);
             float alpha = (float)ForwardAppearanceSingleEval(
-                m_Descriptor->SizeRamp, m_AppearanceOuterTime, innerTime);
+                m_Descriptor->AlphaRamp, m_AppearanceOuterTime, innerTime);
             const double unroundedHalfSize = (ForwardAppearanceSingleEval(
                 m_Descriptor->PrimarySizeRamp, m_AppearanceOuterTime, innerTime) * scale) * 0.5;
             const float halfSize = (float)unroundedHalfSize;
             // Only an ordered less-or-equal skips; unordered continues.
-            if (unroundedHalfSize <= tinyLength || alpha <= tinyLength)
+            if (unroundedHalfSize <= TINY_LENGTH || alpha <= TINY_LENGTH)
                 continue;
 
             Vector* const axis = &static_cast<PooledPerpParticle*>(particle)->Axis;
@@ -319,7 +319,7 @@ namespace AlchemyImpl
             const double velocityInverse = (1.5 - ((((double)velocityGuess * velocityGuess) *
                 velocitySquared) * 0.5)) * velocityGuess;
             const double velocityLength = velocitySquared * velocityInverse;
-            if (!(velocityLength <= tinyLength))
+            if (!(velocityLength <= TINY_LENGTH))
             {
                 const double inverseLength = 1.0 / velocityLength;
                 velocity.x = (float)((double)velocity.x * inverseLength);
@@ -332,9 +332,9 @@ namespace AlchemyImpl
                 const double differenceX = -(double)previousAxis.x;
                 const double differenceY = 1.0 - previousAxis.y;
                 const double differenceZ = -(double)previousAxis.z;
-                if (differenceX * differenceX <= tinyAxisSquared &&
-                    differenceY * differenceY <= tinyAxisSquared &&
-                    differenceZ * differenceZ <= tinyAxisSquared)
+                if (differenceX * differenceX <= TINY_AXIS_SQUARED &&
+                    differenceY * differenceY <= TINY_AXIS_SQUARED &&
+                    differenceZ * differenceZ <= TINY_AXIS_SQUARED)
                 {
                     velocity.x = 1.0f;
                     velocity.y = 0.0f;
@@ -358,7 +358,7 @@ namespace AlchemyImpl
                 const double cameraInverse = (1.5 - ((((double)cameraGuess * cameraGuess) *
                     cameraSquared) * 0.5)) * cameraGuess;
                 const double cameraLength = cameraSquared * cameraInverse;
-                if (!(cameraLength <= tinyLength))
+                if (!(cameraLength <= TINY_LENGTH))
                 {
                     const double inverseLength = 1.0 / cameraLength;
                     toCamera.x = (float)((double)toCamera.x * inverseLength);
@@ -374,14 +374,14 @@ namespace AlchemyImpl
                 const double unroundedFacing = 1.0 - std::fabs(dot);
                 const float facing = (float)unroundedFacing;
                 // Only an ordered greater skips, tested on the unrounded value.
-                if (unroundedFacing > facingCull)
+                if (unroundedFacing > FACING_CULL)
                     continue;
-                if (facing > facingFade)
+                if (facing > FACING_FADE)
                 {
-                    const double fade = ((double)facingCull - facing) * facingFadeScale;
+                    const double fade = ((double)FACING_CULL - facing) * FACING_FADE_SCALE;
                     alpha = (float)(((double)alpha * fade) * fade);
                 }
-                if (alpha <= tinyLength)
+                if (alpha <= TINY_LENGTH)
                     continue;
             }
             const unsigned long packedColor = ForwardAppearanceColorEval(

@@ -122,6 +122,7 @@ int GetClientAudioMode()
     return s_AudioMode;
 }
 
+// Only RTC mode selects its own ducking values. HUD uses the spaceflight pair.
 // Retail: 0x00428be0
 void GetClientDuckingConfig(float* outDownBy, float* outDownTime, float* outMusicFadeTime)
 {
@@ -224,6 +225,7 @@ void SetClientAudioFadeTargetRate(float target, float rate)
     s_AudioFade.Rate = rate;
 }
 
+// Report a snap once even if the value in dB stayed the same.
 // Retail: 0x00456a40
 bool TickClientAudioFade(float deltaSeconds)
 {

@@ -20,7 +20,7 @@ struct AnimScriptSet;
 extern bool g_SectorLetterFirst;
 
 // The %R expansion: the reputation instance's display name, rebuilt from its
-// second name FmtStr (and cached back through Reputation::Vibe::SetName) when it is empty.
+// pilot name FmtStr (and cached back through Reputation::Vibe::SetName) when it is empty.
 // end is taken but never read, as in the original.
 void MiscUtilAppendRepInstanceName(int repID, wchar_t** cursor, wchar_t* end);
 

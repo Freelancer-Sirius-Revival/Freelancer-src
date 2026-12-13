@@ -39,7 +39,7 @@ public:
     int GetSmArchID() override { return m_SmArchID; }
     // m_Owner->GetSoundFile(m_ID).
     char const* GetFileName() override;
-    unsigned GetSourceType() override { return 2; }
+    unsigned GetSourceType() override { return SOUND_SOURCE_VOICE; }
     // Create the wav archetype on first use, ++m_RefCount.
     unsigned char Acquire() override;
     // --m_RefCount, destroy the archetype at 0; returns the signed count.
@@ -83,7 +83,6 @@ public:
     // IDString::GetString, i.e. the hex id, not m_Name.
     char const* GetName() const override { return m_ID.GetString(); }
     CVoiceMsg* FindMessage(unsigned int msgID) override;
-    // &m_Scripts.
     std::list<std::string>& GetScripts() override { return m_Scripts; }
     // Always ""; the one argument is not read.
     char const* GetUnusedString(void* /*Unused*/) const override { return ""; }

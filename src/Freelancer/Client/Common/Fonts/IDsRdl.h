@@ -46,12 +46,8 @@ void AppendTextAsRdl(const wchar_t* text, unsigned int count, RenderDisplayList&
 void AppendTextMaybeXMLRdl(const wchar_t* text, unsigned int count, RenderDisplayList& rdl,
                            bool useTextPtr);
 
-// Deletes the LAST CParagraphNode in the list, in insertion order, and returns whether it found
-// one.
-//
-// Each node is asked for its CParagraphNode* conversion, which only CParagraphNode answers
-// with itself. The walk scans from the END, so it strips a TRAILING break -- without it a label
-// whose resource ends in a newline would carry an extra blank line.
+// Remove the last paragraph break wherever it occurs, keeping any text after it.
+// Return false if there was no break.
 bool RdlRemoveLastParagraph(RenderDisplayList& rdl);
 
 // Resolve resource, CXMLReader::ReadBuffer, else AppendTextAsRdl.
@@ -78,7 +74,8 @@ void LoadIDsCut(RenderDisplayList& rdl, unsigned ids);
 // The same behind a CStyleNode.
 void LoadStyledIDs(RenderDisplayList& rdl, unsigned short style, unsigned ids);
 
-// TextRenderAttributes' bit fields: flag byte bit 0 = a, bit 1 = b, bit 2 = c & 1, bits 3..7 =
-// d; the low 24 bits of rgb above it. The attribute bundle is the Packed word.
-TextRenderAttributes PackTextAttributes(unsigned char a, unsigned char b, unsigned char c,
-                                        unsigned char d, unsigned long rgb);
+// Use the low bit of each style switch and the low five bits of the font index.
+// The low three bytes of rgb occupy bits 8 through 31.
+TextRenderAttributes PackTextAttributes(unsigned char bold, unsigned char italic,
+                                        unsigned char underline, unsigned char fontIndex,
+                                        unsigned long rgb);

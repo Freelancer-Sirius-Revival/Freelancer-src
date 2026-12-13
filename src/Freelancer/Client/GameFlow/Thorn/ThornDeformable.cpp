@@ -218,7 +218,7 @@ Genresult DACOM_API CThornDeformable::GetHardpointXform(int targetType, char con
     Matrix orient;
     MatrixSetIdentity(orient);
 
-    if (targetType == 0)
+    if (targetType == THORN_TARGET_ROOT)
     {
         const InstanceIndex instance = m_Character->GetEngineInstance();
         if (instance == INVALID_INSTANCE_INDEX)
@@ -226,7 +226,7 @@ Genresult DACOM_API CThornDeformable::GetHardpointXform(int targetType, char con
         pos = InstancePosition(instance);
         orient = InstanceOrientation(instance);
     }
-    else if (targetType == 2)
+    else if (targetType == THORN_TARGET_PART)
     {
         long const part = m_Character->FindPart(name);
         if (part == -1)
@@ -239,7 +239,7 @@ Genresult DACOM_API CThornDeformable::GetHardpointXform(int targetType, char con
         pos = InstancePosition(part);
         orient = InstanceOrientation(part);
     }
-    else if (targetType == 1)
+    else if (targetType == THORN_TARGET_HARDPOINT)
     {
         CHardpointSummary& hardpoints = m_Character->GetHardpoints();
         int const index = hardpoints.FindName(name);

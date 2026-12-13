@@ -7,7 +7,7 @@
 
 struct IFileSystem;
 
-// Called at startup with DALib::g_Data. [TrueType] "font" lines go to COMMON SetStandardFont,
+// Called at startup with DALib::g_DataFileSystem. [TrueType] "font" lines go to COMMON SetStandardFont,
 // each [Style] becomes a RenderDisplayList handed to StyleCollection::SetStyle under the CRC-16
 // of its "name".
 void LoadRichFontsFromINI(char const* relPath, IFileSystem* filesys);

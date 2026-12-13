@@ -60,18 +60,24 @@ public:
     virtual void SetColor(unsigned const* argb) = 0;
     // The shadow flag.
     virtual void SetShadow(unsigned char value) = 0;
-    // drawCtx / drawArg are the left / right trim of the string box.
-    virtual void Paint(void* origin, float drawCtx, float drawArg) = 0;
+    // Trims are in pixels. Number strings ignore them.
+    virtual void Paint(void* origin, float trimLeft, float trimRight) = 0;
 
 protected:
     CFontStringElement() = default;
     ~CFontStringElement() = default;
 };
 
+enum FontChildKind : unsigned char
+{
+    FONT_CHILD_TEXT = 0,
+    FONT_CHILD_NUMBER = 1
+};
+
 struct FontStringChildSlot
 {
     CFontStringElement* Child;
-    // 0 = CFontStringChild, nonzero = CNumberStringChild. Written only when a slot is appended
+    // FontChildKind. Written only when a slot is appended
     // (FontString::EnsureChild, ChildSlotCopyConstruct) and read only by EnsureChild's reuse
     // test; an in-range replacement leaves it as it was.
     unsigned char Kind;
@@ -100,7 +106,7 @@ public:
     void SetShadow(unsigned char value) override;
     // The atlas pages as screen quads. The second and third arguments are the left / right
     // trim of the string box.
-    void Paint(void* origin, float drawCtx, float drawArg) override;
+    void Paint(void* origin, float trimLeft, float trimRight) override;
 
     // The text buffer as stored (the non-virtual read of m_Text).
     wchar_t* GetTextBuffer() const { return m_Text; }
@@ -161,7 +167,7 @@ public:
     // The constructor calls it with 1.
     void SetShadow(unsigned char value) override;
     // Per-glyph quads into the screen-quad batcher.
-    void Paint(void* origin, float drawCtx, float drawArg) override;
+    void Paint(void* origin, float trimLeft, float trimRight) override;
     // _snprintf("%%.%df%c") then Printf with (double)value.
     virtual void FormatFloat(float value, int decimals, char suffix);
     // Printf with "%d%c".
@@ -308,13 +314,13 @@ public:
     // Caller: NN_News RefreshRows, which moves a one-line headline down.
     int ChildCount();
 
-    // Find-or-create child at index (kind 0 = CFontStringChild).
+    // Find-or-create child at index (kind is a FontChildKind).
     CFontStringElement* EnsureChild(unsigned index, unsigned char kind);
 
     void Rebuild();
 
     // When the wide text is non-empty it is freed and every child released (the ClearContents
-    // body, gated); then the NumberString child at 0 (EnsureChild(0, 1)) gets format through
+    // body, gated); then the NumberString child at 0 (EnsureChild(0, FONT_CHILD_NUMBER)) gets format through
     // Printf (so it is a printf format), and m_ExtentW / m_ExtentH are rebuilt as max width /
     // summed height over the children's GetSize. Sole caller: CNNTextControl::SetNumberText.
     void SetNumberText(char const* format);
@@ -334,10 +340,10 @@ struct FontStringDrawOrigin
     unsigned HorizontalAlign; // FontAlign
     unsigned VerticalAlign; // FontAlign
 
-    void DrawChildren(FontString* self, float drawCtx, float drawArg);
+    void DrawChildren(FontString* self, float trimLeft, float trimRight);
 
     // Defined in FontString.cpp.
-    void DrawChildAligned(CFontStringElement* child, float drawCtx, float drawArg) const;
+    void DrawChildAligned(CFontStringElement* child, float trimLeft, float trimRight) const;
 };
 
 extern int g_FontLayoutGeneration;

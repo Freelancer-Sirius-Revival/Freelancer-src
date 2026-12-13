@@ -35,6 +35,7 @@ namespace AlchemyImpl
         return 0;
     }
 
+    // Clear the header and both counts while retaining the allocated record arrays.
     // Retail: 0x0621e670
     Genresult DACOM_API CFXEffectArchetype::ResetRecords()
     {
@@ -52,34 +53,35 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
+    // A zero requested ID allocates the next ID. Explicit IDs trigger a full record comparison first.
     // Retail: 0x0621e7d0
     Genresult DACOM_API CFXEffectArchetype::AddRec16(const ALERec16* rec, unsigned long* outID,
-                                                      unsigned long flag)
+                                                      unsigned long requestedID)
     {
-        unsigned long assigned = flag;
-        if (flag != 0)
+        unsigned long assigned = requestedID;
+        if (requestedID != 0)
         {
             for (unsigned long index = 0; index < m_Rec16Count; ++index)
             {
-                const ALERec16* stored = &m_Rec16[index];
-                if (rec->d == stored->b && rec->b == stored->d && rec->c == stored->a &&
-                    rec->a == stored->c)
+                const StoredNode* stored = &m_Rec16[index];
+                if (rec->ID == stored->ID && rec->NameHash == stored->NameHash &&
+                    rec->ParentID == stored->ParentID && rec->Kind == stored->Kind)
                     return GR_GENERIC;
             }
         }
 
-        ALERec16 stored;
-        stored.a = rec->c;
-        stored.b = rec->d;
-        stored.c = rec->a;
-        stored.d = rec->b;
+        StoredNode stored;
+        stored.ParentID = rec->ParentID;
+        stored.ID = rec->ID;
+        stored.Kind = rec->Kind;
+        stored.NameHash = rec->NameHash;
         AppendRec16(stored);
-        if (flag == 0)
+        if (requestedID == 0)
         {
             ++m_NextID;
             assigned = m_NextID;
         }
-        m_Rec16[m_Rec16Count - 1].b = assigned;
+        m_Rec16[m_Rec16Count - 1].ID = assigned;
 
         if ((long)m_NextID <= (long)assigned)
             m_NextID = assigned;
@@ -88,13 +90,14 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
+    // Remove the first matching node and every association involving its ID.
     // Retail: 0x0621e890
     Genresult DACOM_API CFXEffectArchetype::RemoveRec16(unsigned long id)
     {
         unsigned long found = m_Rec16Count;
         for (unsigned long index = 0; index < m_Rec16Count; ++index)
         {
-            if (m_Rec16[index].b == id)
+            if (m_Rec16[index].ID == id)
             {
                 found = index;
                 break;
@@ -109,7 +112,7 @@ namespace AlchemyImpl
 
         for (unsigned long index = 0; index < m_Rec8Count;)
         {
-            if (m_Rec8[index].a != id && m_Rec8[index].b != id)
+            if (m_Rec8[index].SourceID != id && m_Rec8[index].TargetID != id)
             {
                 ++index;
             }
@@ -128,9 +131,9 @@ namespace AlchemyImpl
     {
         for (unsigned long index = 0; index < m_Rec16Count; ++index)
         {
-            if (m_Rec16[index].b == id)
+            if (m_Rec16[index].ID == id)
             {
-                m_Rec16[index].a = value;
+                m_Rec16[index].ParentID = value;
                 return GR_OK;
             }
         }
@@ -142,12 +145,12 @@ namespace AlchemyImpl
     {
         for (unsigned long index = 0; index < m_Rec8Count; ++index)
         {
-            if (m_Rec8[index].a == rec->a && m_Rec8[index].b == rec->b)
+            if (m_Rec8[index].SourceID == rec->SourceID && m_Rec8[index].TargetID == rec->TargetID)
                 return GR_GENERIC;
         }
         ALERec8 stored;
-        stored.a = rec->a;
-        stored.b = rec->b;
+        stored.SourceID = rec->SourceID;
+        stored.TargetID = rec->TargetID;
         AppendRec8(stored);
         return GR_OK;
     }
@@ -158,7 +161,7 @@ namespace AlchemyImpl
         unsigned long found = m_Rec8Count;
         for (unsigned long index = 0; index < m_Rec8Count; ++index)
         {
-            if (m_Rec8[index].a == rec->a && m_Rec8[index].b == rec->b)
+            if (m_Rec8[index].SourceID == rec->SourceID && m_Rec8[index].TargetID == rec->TargetID)
             {
                 found = index;
                 break;
@@ -172,41 +175,43 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
+    // Copy the stored node back into ALE file order.
     // Retail: 0x0621ec80
     Genresult DACOM_API CFXEffectArchetype::GetRec16(unsigned long index, ALERec16* out)
     {
-        const ALERec16* stored = &m_Rec16[index];
-        out->d = stored->b;
-        out->b = stored->d;
-        out->c = stored->a;
-        out->a = stored->c;
+        const StoredNode* stored = &m_Rec16[index];
+        out->ID = stored->ID;
+        out->NameHash = stored->NameHash;
+        out->ParentID = stored->ParentID;
+        out->Kind = stored->Kind;
         return GR_OK;
     }
 
     // Retail: 0x0621ecc0
     Genresult DACOM_API CFXEffectArchetype::GetRec8(unsigned long index, ALERec8* out)
     {
-        out->a = m_Rec8[index].a;
-        out->b = m_Rec8[index].b;
+        out->SourceID = m_Rec8[index].SourceID;
+        out->TargetID = m_Rec8[index].TargetID;
         return GR_OK;
     }
 
+    // The caller must supply an existing ID. A miss still reads from the end cursor.
     // Retail: 0x0621ebe0
     Genresult DACOM_API CFXEffectArchetype::GetRec16ByID(unsigned long id, ALERec16* out)
     {
-        const ALERec16* stored = m_Rec16;
-        const ALERec16* const end = m_Rec16Count == 0 ? stored : stored + m_Rec16Count;
+        const StoredNode* stored = m_Rec16;
+        const StoredNode* const end = m_Rec16Count == 0 ? stored : stored + m_Rec16Count;
         while (stored != end)
         {
-            if (stored->b == id)
+            if (stored->ID == id)
                 break;
             ++stored;
         }
         // The record loads are unconditional, including an unchecked end cursor.
-        out->d = stored->b;
-        out->b = stored->d;
-        out->c = stored->a;
-        out->a = stored->c;
+        out->ID = stored->ID;
+        out->NameHash = stored->NameHash;
+        out->ParentID = stored->ParentID;
+        out->Kind = stored->Kind;
         return GR_OK;
     }
 
@@ -216,7 +221,7 @@ namespace AlchemyImpl
     {
         for (unsigned long index = 0; index < m_Rec8Count; ++index)
         {
-            if (m_Rec8[index].a != rec->a || m_Rec8[index].b != rec->b)
+            if (m_Rec8[index].SourceID != rec->SourceID || m_Rec8[index].TargetID != rec->TargetID)
                 continue;
             if (outIndex != nullptr)
                 *outIndex = index;
@@ -225,14 +230,15 @@ namespace AlchemyImpl
         return GR_GENERIC;
     }
 
+    // The fourth word of the stored node holds the name hash, the second word in the file.
     // Retail: 0x0621ecf0
     Genresult DACOM_API CFXEffectArchetype::RemapRec16FieldD(unsigned long oldID,
                                                               unsigned long newID)
     {
         for (unsigned long index = 0; index < m_Rec16Count; ++index)
         {
-            if (m_Rec16[index].d == oldID)
-                m_Rec16[index].d = newID;
+            if (m_Rec16[index].NameHash == oldID)
+                m_Rec16[index].NameHash = newID;
         }
         return GR_OK;
     }
@@ -261,7 +267,7 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
-    void CFXEffectArchetype::AppendRec16(const ALERec16& record)
+    void CFXEffectArchetype::AppendRec16(const StoredNode& record)
     {
         const unsigned long position = m_Rec16Count;
         if (m_Rec16Capacity - m_Rec16Count < 1)
@@ -269,7 +275,7 @@ namespace AlchemyImpl
             const unsigned long growth = m_Rec16Count > 1 ? m_Rec16Count : 1;
             const unsigned long capacity = m_Rec16Count + growth;
             const unsigned long allocationCount = (long)capacity < 0 ? 0 : capacity;
-            ALERec16* next = new ALERec16[allocationCount];
+            StoredNode* next = new StoredNode[allocationCount];
             for (unsigned long index = 0; index < position; ++index)
                 next[index] = m_Rec16[index];
             next[position] = record;

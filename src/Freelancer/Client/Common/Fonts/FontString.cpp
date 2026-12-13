@@ -44,7 +44,7 @@ namespace
 // The 800-pixel reference width: a wider surface draws shadows and number glyphs at scale 2.
 int const REFERENCE_SURFACE_WIDTH = 800;
 
-// Defined further down in this file's second anonymous block; CFontStringChild::Paint uses both.
+// Text and numbers share the same screen-quad colour conversion.
 unsigned NumberPackColor(unsigned char alpha, unsigned source);
 
 // The number faces by font, key compared unsigned. At exit only the tree nodes are freed -- a
@@ -65,6 +65,15 @@ void FreeWide(wchar_t* p)
 {
     std::free(p);
 }
+
+enum BreakKind
+{
+    WRAP_BREAK_NONE = -1,
+    WRAP_BREAK_SPACE,
+    WRAP_BREAK_NEWLINE,
+    WRAP_BREAK_END,
+    WRAP_BREAK_OVERFLOW
+};
 
 // Greedy word-wrap via IFont::GetGlyphAdvance. The lines come as two parallel arrays, text and
 // capacity. Nothing is null-tested.
@@ -97,7 +106,7 @@ int FontStringWordWrap(IFont* font, wchar_t const* text, float maxWidth,
             // is not greater than the width left, else overflow.
             int taken = 0;
             float accum = 0.0f;
-            int breakKind = -1; // 0 space/tab, 1 CR/LF, 2 NUL, 3 overflow
+            BreakKind breakKind = WRAP_BREAK_NONE;
             bool hitBreak = false;
             do
             {
@@ -105,23 +114,23 @@ int FontStringWordWrap(IFont* font, wchar_t const* text, float maxWidth,
                 float const adv = font->GetGlyphAdvance(ch);
                 if (ch == L'\0')
                 {
-                    breakKind = 2;
+                    breakKind = WRAP_BREAK_END;
                     break;
                 }
                 if (ch == L'\r' || ch == L'\n')
                 {
-                    breakKind = 1;
+                    breakKind = WRAP_BREAK_NEWLINE;
                     hitBreak = true;
                 }
                 else if (ch == L' ' || ch == L'\t')
                 {
-                    breakKind = 0;
+                    breakKind = WRAP_BREAK_SPACE;
                     hitBreak = true;
                 }
                 else if (!((double)accum + (double)adv <=
                            (double)widthLeft))
                 {
-                    breakKind = 3;
+                    breakKind = WRAP_BREAK_OVERFLOW;
                     break;
                 }
                 ++taken;
@@ -129,7 +138,7 @@ int FontStringWordWrap(IFont* font, wchar_t const* text, float maxWidth,
             } while (!hitBreak);
 
             // An overflow chunk after the first is left for the next line.
-            if (firstChunk || breakKind != 3)
+            if (firstChunk || breakKind != WRAP_BREAK_OVERFLOW)
             {
                 for (int left = taken; left > 0; --left)
                 {
@@ -146,7 +155,7 @@ int FontStringWordWrap(IFont* font, wchar_t const* text, float maxWidth,
                 remain = remain - taken;
                 *out = L'\0';
             }
-            if (breakKind != 0)
+            if (breakKind != WRAP_BREAK_SPACE)
             {
                 lineDone = true;
             }
@@ -163,11 +172,11 @@ int FontStringWordWrap(IFont* font, wchar_t const* text, float maxWidth,
         {
             if (linePtrs[lineCount] != nullptr)
             {
-                linePtrs[lineCount] = ReallocWide(linePtrs[lineCount], need * 2);
+                linePtrs[lineCount] = ReallocWide(linePtrs[lineCount], need * sizeof(wchar_t));
             }
             else
             {
-                linePtrs[lineCount] = AllocWideBytes(need * 2);
+                linePtrs[lineCount] = AllocWideBytes(need * sizeof(wchar_t));
                 linePtrs[lineCount][0] = L'\0';
             }
             lineCaps[lineCount] = need;
@@ -195,6 +204,7 @@ void ChildSlotCopyConstruct(FontStringChildSlot* dest, FontStringChildSlot const
 
 } // namespace
 
+// When growing the buffer, acquire all new slot references before releasing the old ones.
 // Retail: 0x00418610
 void FontString::InsertChildrenAtEnd(unsigned count, FontStringChildSlot const& value)
 {
@@ -242,9 +252,9 @@ void CFontStringChild::FreeGlyphList()
     }
 }
 
+// Helpers local to this file.
 namespace
 {
-
 void ReleaseChildSlot(FontStringChildSlot& slot)
 {
     if (slot.Child == nullptr)
@@ -294,11 +304,11 @@ void HUDWideText::Reserve(unsigned need)
         return;
     if (Text != nullptr)
     {
-        Text = static_cast<wchar_t*>(realloc(Text, need * 2));
+        Text = static_cast<wchar_t*>(realloc(Text, need * sizeof(wchar_t)));
         Capacity = need;
         return;
     }
-    Text = static_cast<wchar_t*>(malloc(need * 2));
+    Text = static_cast<wchar_t*>(malloc(need * sizeof(wchar_t)));
     Text[0] = 0;
     Capacity = need;
 }
@@ -392,10 +402,10 @@ wchar_t const* CFontStringChild::GetText() const
     return m_Text;
 }
 
+// Invalidate the glyph grid only if the text changes. A null string compares equal to L"".
 // Retail: 0x00414920
 void CFontStringChild::SetText(wchar_t const* text)
 {
-    // A null on either side compares as L"".
     wchar_t const* incoming = text;
     if (m_Text == incoming)
     {
@@ -441,6 +451,7 @@ void CFontStringChild::SetText(wchar_t const* text)
     m_LayoutGen = 0;
 }
 
+// Measure once per layout generation and recycle the grid if either dimension changes.
 // Retail: 0x00414a40
 int* CFontStringChild::GetSize(int* outWH)
 {
@@ -480,13 +491,13 @@ void CFontStringChild::SetShadow(unsigned char value)
     m_Shadow = value;
 }
 
+// Draw each atlas tile with a separately clipped shadow. A left trim scrolls the text
+// inside the original box.
 // Retail: 0x00412e50
-void CFontStringChild::Paint(void* origin, float drawCtx, float drawArg)
+void CFontStringChild::Paint(void* origin, float trimLeft, float trimRight)
 {
     // The second and third arguments are the left and right trim of the string box
     // (UIListBoxBase.cpp passes its overflow as the third).
-    float const trimLeft = drawCtx;
-    float const trimRight = drawArg;
     FontStringDrawOrigin const* const org = static_cast<FontStringDrawOrigin const*>(origin);
 
     if (GetGameOption(GAME_OPT_TEXT) == 0)
@@ -656,10 +667,10 @@ void FontString::Construct()
     m_MultiLine = 0;
 }
 
+// Release text and child references while retaining the slot buffer and cached extent.
 // Retail: 0x004144f0
 void FontString::ClearContents()
 {
-    // Does NOT free the child vector buffer or clear m_ExtentW/H.
     if (m_Text != nullptr)
     {
         FreeWide(m_Text);
@@ -802,6 +813,7 @@ void FontString::SetText(wchar_t const* text)
     m_LayoutGen = 0;
 }
 
+// Project the world size to a pixel width. Only a change in rounded width invalidates layout.
 // Retail: 0x004145d0
 void FontString::SetScale(float worldSize, float viewDepth)
 {
@@ -852,7 +864,7 @@ CFontStringElement* FontString::EnsureChild(unsigned index, unsigned char kind)
 
     if (!reuse)
     {
-        if (kind != 0)
+        if (kind != FONT_CHILD_TEXT)
             result = new CNumberStringChild();
         else
             result = new CFontStringChild();
@@ -876,10 +888,11 @@ CFontStringElement* FontString::EnsureChild(unsigned index, unsigned char kind)
     return result;
 }
 
+// Build one child per line and measure the widest line and total height. Missing text
+// or font leaves the previous children and extents intact.
 // Retail: 0x004155c0
 void FontString::Rebuild()
 {
-    // Without text or font the extents are left as they are.
     m_LayoutGen = g_FontLayoutGeneration;
 
     wchar_t const* text = this->m_Text;
@@ -892,16 +905,16 @@ void FontString::Rebuild()
 
     if (m_MultiLine != 0)
     {
-        // 0x400 {line, capacity} elements; m_MaxLines capped unsigned; the width is m_ScaleKey
-        // read unsigned.
+        // The line limit and the wrap width are both read unsigned.
+        int const LINE_CAPACITY = 1024;
         unsigned maxLines = (unsigned)this->m_MaxLines;
-        if (maxLines >= 0x400)
+        if (maxLines >= LINE_CAPACITY)
         {
-            maxLines = 0x400;
+            maxLines = LINE_CAPACITY;
         }
-        wchar_t* linePtrs[0x400];
-        unsigned lineCaps[0x400];
-        for (int i = 0; i < 0x400; ++i)
+        wchar_t* linePtrs[LINE_CAPACITY];
+        unsigned lineCaps[LINE_CAPACITY];
+        for (int i = 0; i < LINE_CAPACITY; ++i)
         {
             linePtrs[i] = nullptr;
             lineCaps[i] = 0;
@@ -915,7 +928,7 @@ void FontString::Rebuild()
         for (int i = 0; i < lineCount; ++i)
         {
             CFontStringElement* const child =
-                EnsureChild((unsigned)i, 0);
+                EnsureChild((unsigned)i, FONT_CHILD_TEXT);
             wchar_t* const line = linePtrs[i];
             size_t len = wcslen(line);
             while (len > 1 && line[len - 1] == L' ')
@@ -926,8 +939,8 @@ void FontString::Rebuild()
             child->SetText(line);
         }
 
-        // All 0x400 lines freed.
-        for (int i = 0; i < 0x400; ++i)
+        // Free every allocated line buffer.
+        for (int i = 0; i < LINE_CAPACITY; ++i)
         {
             if (linePtrs[i] != nullptr)
             {
@@ -943,13 +956,13 @@ void FontString::Rebuild()
         if (FontIface->ProbeString(m_ScaleKey, text, -1) > 0)
         {
             lineCount = 1;
-            EnsureChild(0, 0)->SetText(this->m_Text);
+            EnsureChild(0, FONT_CHILD_TEXT)->SetText(this->m_Text);
         }
     }
 
     // The child vector resized to the line count. The {0, 0} value is a stack temporary.
     {
-        FontStringChildTemp emptySlot(nullptr, 0);
+        FontStringChildTemp emptySlot(nullptr, FONT_CHILD_TEXT);
         unsigned const wanted = (unsigned)lineCount;
         unsigned const used = (m_ChildBegin == nullptr)
                                   ? 0
@@ -1015,8 +1028,8 @@ int FontString::ChildCount()
 
 // The child's size, the box alignment, then the child's Paint with a local origin.
 // Retail: 0x004142f0
-void FontStringDrawOrigin::DrawChildAligned(CFontStringElement* child, float drawCtx,
-                                             float drawArg) const
+void FontStringDrawOrigin::DrawChildAligned(CFontStringElement* child, float trimLeft,
+                                             float trimRight) const
 {
     int size[2] = {0, 0};
     child->GetSize(size);
@@ -1064,11 +1077,13 @@ void FontStringDrawOrigin::DrawChildAligned(CFontStringElement* child, float dra
     local.HorizontalAlign = FONT_ALIGN_START;
     local.VerticalAlign = FONT_ALIGN_START;
 
-    child->Paint(&local, drawCtx, drawArg);
+    child->Paint(&local, trimLeft, trimRight);
 }
 
+// Use the box width for wrapping. Each line advances by its own height times its
+// index, leaving the origin at the last line drawn.
 // Retail: 0x004143c0
-void FontStringDrawOrigin::DrawChildren(FontString* self, float drawCtx, float drawArg)
+void FontStringDrawOrigin::DrawChildren(FontString* self, float trimLeft, float trimRight)
 {
     if (self == nullptr)
     {
@@ -1113,10 +1128,11 @@ void FontStringDrawOrigin::DrawChildren(FontString* self, float drawCtx, float d
         unsigned const lineOffset = (unsigned)(size[1] * i);
         x = savedX;
         y = (float)((double)lineOffset + (double)savedY);
-        DrawChildAligned(child, drawCtx, drawArg);
+        DrawChildAligned(child, trimLeft, trimRight);
     }
 }
 
+// Pass the format directly to the numeric child and measure immediately.
 // Retail: 0x004159a0
 void FontString::SetNumberText(char const* format)
 {
@@ -1136,12 +1152,10 @@ void FontString::SetNumberText(char const* format)
         m_ChildEnd = m_ChildBegin;
         m_LayoutGen = 0;
     }
-    // EnsureChild with kind 1, whose result gets Printf -- a function only a NumberString has.
-    // The element is a NumberString whenever this is reached: a stale kind byte 1 over a
-    // CFontStringChild needs the CFontStringChild children of a non-empty text (Rebuild builds
-    // none for an empty one) to outlive that text, and every path that empties it (SetText,
-    // SetNumberText, ClearContents) releases the children first.
-    CNumberStringChild* const child = static_cast<CNumberStringChild*>(EnsureChild(0, 1));
+    // Only CNumberStringChild implements Printf.
+    // A stale FONT_CHILD_NUMBER tag cannot leave a text child here. Every path that
+    // empties non-empty text releases its children first.
+    CNumberStringChild* const child = static_cast<CNumberStringChild*>(EnsureChild(0, FONT_CHILD_NUMBER));
     child->Printf(format);
     // Widest width (unsigned) and summed height; the children are not null-checked.
     m_ExtentW = 0;
@@ -1200,11 +1214,11 @@ void AssignWideCount(wchar_t*& text, unsigned& capacity, wchar_t const* source, 
     {
         if (text != nullptr)
         {
-            text = ReallocWide(text, need * 2);
+            text = ReallocWide(text, need * sizeof(wchar_t));
         }
         else
         {
-            text = AllocWideBytes(need * 2);
+            text = AllocWideBytes(need * sizeof(wchar_t));
             text[0] = L'\0';
         }
         capacity = need;
@@ -1465,6 +1479,7 @@ void CNumberStringChild::SetText(wchar_t const* text)
     (void)text;
 }
 
+// Use the shared number face for height and sum the advances of the selected glyphs.
 // Retail: 0x00415090
 int* CNumberStringChild::GetSize(int* outWH)
 {
@@ -1550,6 +1565,7 @@ void CNumberStringChild::FormatInt(int value, char suffix)
     Printf("%d%c", value, (int)suffix);
 }
 
+// Translate formatted bytes into glyph indices. Unrecognized bytes display as a dash.
 // Retail: 0x00414db0
 void CNumberStringChild::Printf(char const* format, ...)
 {
@@ -1611,13 +1627,14 @@ void CNumberStringChild::Printf(char const* format, ...)
     m_LayoutGen = 0;
 }
 
+// Draw whole glyphs inside the horizontal clip, ignoring the text trim arguments.
 // Retail: 0x004137a0
-void CNumberStringChild::Paint(void* origin, float drawCtx, float drawArg)
+void CNumberStringChild::Paint(void* origin, float trimLeft, float trimRight)
 {
     // Only the origin is read; the two trailing arguments are not. The original first tests a
     // kill switch that nothing sets; that test is left out.
-    (void)drawCtx;
-    (void)drawArg;
+    (void)trimLeft;
+    (void)trimRight;
     if (m_GlyphFirst == nullptr || m_GlyphLast == m_GlyphFirst)
     {
         return;
@@ -1783,6 +1800,7 @@ void CNumberStringChild::Paint(void* origin, float drawCtx, float drawArg)
     }
 }
 
+// Return one reference to the shared face. The glyph grid is built on demand.
 // Retail: 0x00413710
 NumberFace* NumberFaceGetOrCreate(IFont* fontKey)
 {
@@ -1838,6 +1856,7 @@ void NumberFaceRelease(NumberFace* face)
     }
 }
 
+// Discard the glyph grids without invalidating references to the faces.
 void NumberFaceResetAll()
 {
     std::map<unsigned, NumberFace*>::iterator it = s_NumberFaceMap.begin();

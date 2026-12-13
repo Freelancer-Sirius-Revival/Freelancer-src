@@ -238,7 +238,7 @@ namespace AlchemyImpl
         return (unsigned short)count;
     }
 
-    // Two triangles (i0, i1, i2) and (i2, i1, i3); nothing is written when they do not fit
+    // Two triangles (i0, i1, i2) and (i2, i1, i3). The last index offset may equal
     // the requested index count (signed comparison).
     // Retail: 0x06208b50
     void AlDrawContext::SubmitQuadIndices(unsigned short i0, unsigned short i1, unsigned short i2,
@@ -258,7 +258,7 @@ namespace AlchemyImpl
         m_LockedIndices = index + 6;
     }
 
-    // One triangle; nothing is written when it does not fit the requested index count
+    // One triangle. The last index offset may equal the requested index count
     // (signed comparison).
     // Retail: 0x06208b00
     void AlDrawContext::SubmitTriangleIndices(unsigned short i0, unsigned short i1, unsigned short i2)
@@ -342,7 +342,7 @@ namespace AlchemyImpl
         output[1] = std::sin(angleRadians);
     }
 
-    FnAlchemySinCosFn g_AlchemySinCos = ComputeSinCosFpu;
+    AlchemySinCosFn g_AlchemySinCos = ComputeSinCosFpu;
 
     // CPUID leaf 1, EDX bit 25: SSE.
     const int CPUID_FEATURE_SSE = 0x02000000;

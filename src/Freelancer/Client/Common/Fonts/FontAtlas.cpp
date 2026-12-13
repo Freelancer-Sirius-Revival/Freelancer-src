@@ -27,6 +27,7 @@ namespace
 {
 
 // Shared GDI scratch for glyph upload.
+int const ATLAS_SIDE = 256;
 HBITMAP s_AtlasBitmap = nullptr;
 HGDIOBJ s_AtlasPrevObj = nullptr;
 unsigned short* s_AtlasBits = nullptr;
@@ -68,6 +69,7 @@ IRenderPipeline* Pipe()
     return DALib::g_Pipeline;
 }
 
+// Reuse the first page large enough. Only new textures need power-of-two dimensions.
 // Retail: 0x00412cc0
 FontAtlasPage* CreateAtlasPage(unsigned needW, unsigned needH)
 {
@@ -107,7 +109,7 @@ FontAtlasPage* CreateAtlasPage(unsigned needW, unsigned needH)
         delete page;
         return nullptr;
     }
-    s_AtlasTexBytes += texW * texH * 2;
+    s_AtlasTexBytes += texW * texH * sizeof(*s_AtlasBits);
     return page;
 }
 
@@ -139,7 +141,7 @@ struct AtlasFontSelection
 struct FontAtlasScratch
 {
     BITMAPINFOHEADER Header;        // +0x00
-    unsigned short Bits[256 * 256]; // +0x28
+    unsigned short Bits[ATLAS_SIDE * ATLAS_SIDE]; // +0x28
 };
 
 static_assert(offsetof(FontAtlasScratch, Bits) == 0x28, "atlas pixels +0x28");
@@ -153,8 +155,8 @@ void FontAtlasEnsureScratch()
     // Its only caller is FontDeviceReset, which deletes the previous objects first: there is no
     // lazy latch and no allocation check. Only the header is zeroed; the pixel area is left as
     // malloc returns it.
-    s_AtlasMaxW = 256;
-    s_AtlasMaxH = 256;
+    s_AtlasMaxW = ATLAS_SIDE;
+    s_AtlasMaxH = ATLAS_SIDE;
 
     FontAtlasScratch* block = static_cast<FontAtlasScratch*>(std::malloc(sizeof(FontAtlasScratch)));
     memset(&block->Header, 0, sizeof(block->Header));
@@ -168,7 +170,7 @@ void FontAtlasEnsureScratch()
     hdr.biPlanes = 1;
     hdr.biBitCount = 16;
     hdr.biCompression = BI_RGB;
-    hdr.biSizeImage = 0x20000;
+    hdr.biSizeImage = sizeof(block->Bits);
 
     HDC screen = GetDC(nullptr);
     s_AtlasDc = CreateCompatibleDC(screen);
@@ -183,6 +185,7 @@ void FontAtlasEnsureScratch()
     SetTextColor(s_AtlasDc, RGB(255, 255, 255));
 }
 
+// Invalidate cached measurements and number glyphs before replacing the GDI scratch.
 // Retail: 0x004180c0
 void FontDeviceReset()
 {
@@ -216,17 +219,17 @@ void FontAtlasReleasePagePool()
         if (rp != nullptr)
         {
             rp->DestroyTexture(page->Texture);
-            s_AtlasTexBytes -= page->PageH * page->PageW * 2;
+            s_AtlasTexBytes -= page->PageH * page->PageW * sizeof(*s_AtlasBits);
         }
         delete page;
         s_AtlasFreePages.erase(s_AtlasFreePages.begin());
     }
 }
 
+// Return the entire grid to the pool without destroying its textures.
 // Retail: 0x00413e80
 void FontAtlasFreePages(FontAtlasPage*& head)
 {
-    // Textures stay alive. The caller's grid pointer is cleared through the reference.
     FontAtlasPage* row = head;
     while (row != nullptr)
     {
@@ -268,6 +271,8 @@ void FontAtlasSetDrawColor(unsigned packedARGB)
     s_AtlasDrawColor = packedARGB;
 }
 
+// Draw into the shared bitmap one tile at a time. Number faces require a single page.
+// After a failed draw or lock, continue drawing but skip further uploads.
 // Retail: 0x004127d0
 unsigned char CFontStringChild::Rasterize(unsigned char skipSizeCheck)
 {

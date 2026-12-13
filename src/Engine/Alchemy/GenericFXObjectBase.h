@@ -100,8 +100,8 @@ namespace AlchemyImpl
         // The shared node-base compose. The mesh appearance overrides it (compose, then
         // pose its meshes).
         Genresult DACOM_API ComposeNodeTransform(void* unused, const Transform* parent) override;
-        // Per-node update: the virtual TickLifetime(dt). CFLBeamAppearance and the three
-        // emitters override it.
+        // The default update only calls TickLifetime(dt). Appearances, emitters and fields
+        // can override it.
         Genresult DACOM_API UpdateNode(float dt) override;
         // The per-node draw; this default returns GR_OK. The appearances override it with
         // their draw.
@@ -358,9 +358,6 @@ namespace AlchemyImpl
             m_AppearanceOuterTime = time;
             return GR_OK;
         }
-
-        // The billboard blend pair is the constant {D3DBLEND_SRCALPHA, D3DBLEND_ONE} every
-        // descriptor builder writes; no property overrides it.
 
         // The field leaves (Fields.h) override these; CFLBeamField keeps the
         // no-op, as retail's does.

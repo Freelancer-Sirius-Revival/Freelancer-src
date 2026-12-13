@@ -19,21 +19,22 @@ struct IFxEffectLibrary;
 struct IFxMeshFactory;
 struct IFileSystem;
 
-// The 16-byte effect record, four dwords. AddRec16 stores the input as [c, id, a, b];
-// GetRec16 restores the order. They hold node IDs and edges, not factory names.
+// Node record in ALE file order. The archetype stores ParentID and ID first.
 struct ALERec16
 {
-    unsigned long a;
-    unsigned long b;
-    unsigned long c;
-    unsigned long d;
+    unsigned long Kind;     // Zero selects a node prototype, nonzero creates an FxNode group.
+    unsigned long NameHash;
+    unsigned long ParentID; // 0x8000 for a root.
+    unsigned long ID;
 };
+static_assert(sizeof(ALERec16) == 16, "ALE node record");
 
 struct ALERec8
 {
-    unsigned long a;
-    unsigned long b;
+    unsigned long SourceID; // Emitter or appearance.
+    unsigned long TargetID; // Corresponding appearance or field.
 };
+static_assert(sizeof(ALERec8) == 8, "ALE node association");
 
 struct IFxEffectArchetype : IDAComponent
 {
@@ -41,7 +42,7 @@ struct IFxEffectArchetype : IDAComponent
     virtual Genresult DACOM_API SetName(const char* name) = 0;
     virtual const char* DACOM_API GetName() = 0;
     virtual Genresult DACOM_API AddRec16(const ALERec16* rec, unsigned long* outID,
-                                         unsigned long flag) = 0;
+                                         unsigned long requestedID) = 0;
     virtual Genresult DACOM_API RemoveRec16(unsigned long id) = 0;
     virtual Genresult DACOM_API SetRec16Parent(unsigned long id, unsigned long value) = 0;
     virtual Genresult DACOM_API AddRec8(const ALERec8* rec) = 0;
@@ -88,13 +89,16 @@ struct IAlchemy : IFxNodeLibrary
     virtual Genresult DACOM_API CreateVertexBuffer() = 0;
     virtual Genresult DACOM_API ReleaseVertexBuffer() = 0;
     virtual Genresult DACOM_API ComposeNodeTransforms(void* unused, IDAComponent* startNode) = 0;
+    // deltaBits holds the frame duration as the bits of a float.
     virtual Genresult DACOM_API UpdateNodes(void* deltaBits, IDAComponent* startNode) = 0;
+    // cookie is the camera shared by the draw calls for this subtree.
     virtual Genresult DACOM_API DrawNodes(void* cookie, IDAComponent* startNode) = 0;
     virtual Genresult DACOM_API GetDrawCookie() = 0;
     virtual Genresult DACOM_API CreateNamedNode(const char* name, void* unused) = 0;
     virtual Genresult DACOM_API AttachNode(IDAComponent* parent, IDAComponent* child) = 0;
     virtual Genresult DACOM_API AttachNodeFiltered(void* filterArgument, IDAComponent* child) = 0;
     virtual Genresult DACOM_API DetachNode(IDAComponent* node) = 0;
+    // Mark the subtree dead and detach it, children first.
     virtual Genresult DACOM_API SubmitNode(IDAComponent* node) = 0;
     virtual Genresult DACOM_API SubmitChildNodes(IDAComponent* node) = 0;
     virtual Genresult DACOM_API GetRootNode(IDAComponent** out) = 0;
@@ -135,7 +139,7 @@ struct IFxMesh : IDAComponent
 };
 
 // The factory alchemy.dll keeps through IFxRuntime::BindMeshFactory; the mesh appearance
-// calls CreateMesh with two of its own values, a local position and the out pointer. Its
+// calls CreateMesh with two of its own values, a world position and the out pointer. Its
 // only implementation is freelancer.exe's FLFxMeshFactory. The original has a scalar
 // deleting destructor after CreateMesh, which Release calls; here the interface has none
 // (no virtual destructors on DACOM interfaces) and the implementation deletes itself.
@@ -166,7 +170,7 @@ struct IFxEffectLibrary : IDAComponent
     virtual Genresult DACOM_API InsertArchetype(IFxEffectArchetype* archetype,
                                                 unsigned long* outHash) = 0;
     virtual Genresult DACOM_API RemoveByHash(unsigned long hash) = 0;
-    virtual Genresult DACOM_API CreateEffect(IDAComponent* unused, void* key,
+    virtual Genresult DACOM_API CreateEffect(IDAComponent* rootParent, void* key,
                                              IFxEffect** out) = 0;
     virtual Genresult DACOM_API SaveALE(IFileSystem* fileSystem) = 0;
     virtual Genresult DACOM_API LoadALE(IFileSystem* fileSystem) = 0;
@@ -195,6 +199,7 @@ struct IFxEffect : IDAComponent
     virtual Genresult DACOM_API ComposeTransforms(void* arg) = 0;
     virtual Genresult DACOM_API Update(void* arg) = 0;
     virtual Genresult DACOM_API Draw(void* arg) = 0;
+    // Return the matching node without adding a reference. A miss leaves out untouched.
     virtual Genresult DACOM_API FindNodeByID(void* id, void** out) = 0;
     virtual Genresult DACOM_API IsFinished(void* arg) = 0;
     virtual Genresult DACOM_API EnumerateNodes(void* callback, void* context) = 0;

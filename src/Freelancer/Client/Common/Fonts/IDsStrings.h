@@ -20,7 +20,7 @@ HMODULE GetIDsResourceModule(unsigned int ids);
 // Returns wchar count excluding NUL. dest may be null to query length.
 unsigned int GetIDsStringW(unsigned int ids, wchar_t* dest, int destChars);
 
-// Like GetIDsStringW, but when the id is missing from the module's STRINGTABLE it falls back to
+// When GetIDsStringW returns zero, including for an empty string, fall back to
 // a raw UTF-16 resource (type 0x17) with the same numeric id, copied from its second word on.
 // As in the original, the fallback writes dest without a null test.
 unsigned int GetIDsStringWWithRawFallback(unsigned int ids, wchar_t* dest, int destChars);

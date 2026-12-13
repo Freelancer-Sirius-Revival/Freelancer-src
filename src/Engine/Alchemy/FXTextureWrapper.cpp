@@ -36,6 +36,7 @@ namespace AlchemyImpl
         m_Frame[TEXTURE_FRAME_V1] = 0.0f;
     }
 
+    // Always clear the CRC. Clear the playback handle only when the library can release it.
     // Retail: 0x06244b50
     void FXTextureWrapper::ReleaseHandle()
     {
@@ -91,6 +92,7 @@ namespace AlchemyImpl
         TexInfoLibrary()->GetFrame(m_Handle, TEXTURE_FRAME_CURRENT, reinterpret_cast<unsigned long*>(m_Frame));
     }
 
+    // A missing playback handle leaves the caller's frame unchanged.
     // Retail: 0x06244f30
     void FXTextureWrapper::LookupFrame(int frameIndex, float* out)
     {

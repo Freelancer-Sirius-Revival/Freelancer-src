@@ -24,8 +24,8 @@ namespace AlchemyImpl
     {
     public:
         // DLL-global callbacks set by SetUpdateCallback / SetFilterCallback.
-        using FnUpdateCallback = void(__cdecl*)(unsigned long, void*, unsigned long);
-        using FnFilterCallback = IDAComponent*(__cdecl*)(void*, void*);
+        using UpdateCallbackFn = void(__cdecl*)(unsigned long, void*, unsigned long);
+        using FilterCallbackFn = IDAComponent*(__cdecl*)(void*, void*);
 
         CAlchemy()
             : m_Inner(this), m_Controller(&m_Inner), m_InitNode(nullptr)
@@ -134,7 +134,7 @@ namespace AlchemyImpl
         void BindInitFXNode();
         // Shared submit walk used by SubmitNode/SubmitChildNodes.
         void SubmitNodeChain(IDAComponent* node);
-        // The descendant walk of UpdateNodes; a carries the frame time as float bits.
+        // The descendant walk of UpdateNodes. deltaBits carries the frame time as float bits.
         void WalkNodeChainFlagDispatch(void* deltaBits, IDAComponent* node);
 
         CDacomInnerUnknown<CAlchemy> m_Inner;

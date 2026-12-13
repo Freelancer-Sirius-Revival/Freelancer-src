@@ -60,6 +60,7 @@ char const* CVoiceMsg::GetFileName()
     return m_Owner->GetSoundFile(m_ID.ID);
 }
 
+// Count the use even if the manager cannot create the wav.
 // Retail: 0x00431220
 unsigned char CVoiceMsg::Acquire()
 {
@@ -104,6 +105,7 @@ void CVoiceProfile::SetSoundFile(unsigned int msgID, char const* file)
     m_SoundFiles[msgID] = file;
 }
 
+// UTF names share a scratch buffer. Copy the name before the next lookup.
 // Retail: 0x004314e0
 char const* CVoiceProfile::GetSoundFile(unsigned int msgID)
 {
@@ -123,6 +125,7 @@ char const* CVoiceProfile::GetSoundFile(unsigned int msgID)
     return it->second.c_str();
 }
 
+// The caller releases the UTF file system after opening the message.
 // Retail: 0x00431590
 IFileSystem* CVoiceProfile::OpenScriptFileSystem()
 {
@@ -168,10 +171,11 @@ void CVoiceProfile::ResolveScriptFile()
     m_UTFPath = fullPath;
 }
 
+// Each [Voice] selects the profile for subsequent messages. An extend entry
+// adds messages to an existing profile without increasing the profile count.
 // Retail: 0x00430b00
 int CVoiceProfile::LoadClientVoicesINI(char const* fullPath)
 {
-    // Returns how many profiles the file added.
     unsigned int const startCount = (unsigned int)s_VoiceProfiles.size();
 
     INIReader reader;
@@ -265,6 +269,7 @@ int CVoiceProfile::LoadClientVoicesINI(char const* fullPath)
                     {
                         if (reader.IsValue("file"))
                         {
+                            // The file uses the ID already read, so the order of msg and file matters.
                             current->SetSoundFile(msg.m_ID.ID, reader.GetValueString());
                         }
                         else if (reader.IsValue("priority"))

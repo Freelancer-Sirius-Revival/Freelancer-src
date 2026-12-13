@@ -47,11 +47,11 @@ namespace AlchemyImpl
         // A particle with a lower alpha is not drawn.
         const float MIN_ALPHA = 0.01f;
 
-        // FillTriangleGeometry's per-corner UV table: flag 1 selects (U 0,0,1  V 1,0,1),
+        // FillTriangleGeometry's per-corner UV table: APP_FLAG_TRI_TEXTURE selects (U 0,0,1  V 1,0,1),
         // otherwise (U 0.5,0,1  V 0,1,1).
         void LoadTriangleUVTable(unsigned long flags, float* triU, float* triV)
         {
-            if ((flags & 1) != 0)
+            if ((flags & APP_FLAG_TRI_TEXTURE) != 0)
             {
                 triU[0] = 0.0f;
                 triU[1] = 0.0f;
@@ -71,7 +71,7 @@ namespace AlchemyImpl
             }
         }
 
-        // Table into the frame rect.
+        // Map the three UV pairs into the texture frame. The first pass rounds the V span to float.
         void MapTriangleUVTable(const float* frameBlock, float* triU, float* triV,
                                 bool initial, bool map = true)
         {
@@ -256,7 +256,7 @@ namespace AlchemyImpl
 
         if (g_Defaults.UseMaterialBatcher != 0)
         {
-            EnqueueAppearanceToList(0, this);
+            EnqueueAppearanceToList(BATCH_LIST_BASIC, this);
             return GR_OK;
         }
 
@@ -264,7 +264,7 @@ namespace AlchemyImpl
         unsigned long indexCount = 0;
         GetQueuedVertCount(&vertCount);
         GetQueuedIndexCount(&indexCount);
-        if (!g_BasicDrawContext.Begin(4, vertCount, indexCount))
+        if (!g_BasicDrawContext.Begin(D3DPT_TRIANGLELIST, vertCount, indexCount))
             return GR_OK;
 
         ++g_DrawCounters[DRAW_COUNTER_BASIC];
@@ -282,7 +282,7 @@ namespace AlchemyImpl
     Genresult DACOM_API CFXBasicAppearance::BeginBatchedDraw(unsigned long verts,
                                                            unsigned long indices)
     {
-        return g_BasicDrawContext.Begin(4, verts, indices) ? GR_OK : GR_GENERIC;
+        return g_BasicDrawContext.Begin(D3DPT_TRIANGLELIST, verts, indices) ? GR_OK : GR_GENERIC;
     }
 
     // Blend from the set's BlendInfo, texture from m_Texture's frame block, identity
@@ -365,7 +365,7 @@ namespace AlchemyImpl
             outerTime = m_AppearanceOuterTime;
             const float innerTime = static_cast<float>((double)particle->InvDuration * particle->Age);
             const float alpha = static_cast<float>(ForwardAppearanceSingleEval(
-                m_Descriptor->SizeRamp, outerTime, innerTime));
+                m_Descriptor->AlphaRamp, outerTime, innerTime));
             const float size = static_cast<float>(ForwardAppearanceSingleEval(
                 m_Descriptor->PrimarySizeRamp, m_AppearanceOuterTime, innerTime) * scale);
             if (alpha < MIN_ALPHA)
@@ -450,10 +450,12 @@ namespace AlchemyImpl
             unsigned short indices[4];
             for (unsigned long corner = 0; corner < 4; ++corner)
             {
-                const unsigned long uIndex = streak ? (corner < 2 ? 3 : 1) :
-                    ((corner == 0 || corner == 2) ? 3 : 1);
-                const unsigned long vIndex = streak ? ((corner == 0 || corner == 2) ? 2 : 4) :
-                    (corner < 2 ? 2 : 4);
+                const unsigned long uIndex = streak ?
+                    (corner < 2 ? TEXTURE_FRAME_U1 : TEXTURE_FRAME_U0) :
+                    ((corner == 0 || corner == 2) ? TEXTURE_FRAME_U1 : TEXTURE_FRAME_U0);
+                const unsigned long vIndex = streak ?
+                    ((corner == 0 || corner == 2) ? TEXTURE_FRAME_V0 : TEXTURE_FRAME_V1) :
+                    (corner < 2 ? TEXTURE_FRAME_V0 : TEXTURE_FRAME_V1);
                 double v = 0.0;
                 if (corner == 0)
                     v = LoadAppearanceScalar(frameBlock[vIndex]);
@@ -532,7 +534,7 @@ namespace AlchemyImpl
         {
             const float innerTime = (float)((double)particle->InvDuration * particle->Age);
             const float alpha = (float)ForwardAppearanceSingleEval(
-                m_Descriptor->SizeRamp, m_AppearanceOuterTime, innerTime);
+                m_Descriptor->AlphaRamp, m_AppearanceOuterTime, innerTime);
             const float size = (float)(ForwardAppearanceSingleEval(
                 m_Descriptor->PrimarySizeRamp, m_AppearanceOuterTime, innerTime) * scale);
             if (alpha < MIN_ALPHA)

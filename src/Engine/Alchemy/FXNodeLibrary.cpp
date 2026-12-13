@@ -24,16 +24,16 @@ namespace AlchemyImpl
     namespace
     {
         template <typename InterfaceType>
-        struct FLoadedInterfaceReference
+        struct LoadedInterfaceReference
         {
-            FLoadedInterfaceReference() : Value(nullptr) {}
-            ~FLoadedInterfaceReference()
+            LoadedInterfaceReference() : Value(nullptr) {}
+            ~LoadedInterfaceReference()
             {
                 if (Value != nullptr)
                     Value->Release();
             }
-            FLoadedInterfaceReference(const FLoadedInterfaceReference&) = delete;
-            FLoadedInterfaceReference& operator=(const FLoadedInterfaceReference&) = delete;
+            LoadedInterfaceReference(const LoadedInterfaceReference&) = delete;
+            LoadedInterfaceReference& operator=(const LoadedInterfaceReference&) = delete;
 
             InterfaceType* Value;
         };
@@ -45,6 +45,7 @@ namespace AlchemyImpl
         return entry == m_Entries->end() ? nullptr : entry->second.Pointer;
     }
 
+    // Write prototypes in sibling order. A failed write leaves the return code at GR_OK.
     Genresult NodePrototypeRegistry::Save(IFileSystem* filesys)
     {
         ALEChunk chunk;
@@ -120,6 +121,7 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
+    // An existing hash keeps its prototype and leaves outHash untouched, even on a name collision.
     Genresult NodePrototypeRegistry::Insert(IFxNodeLibrary* library, const char* name,
                                              IDAComponent* node, unsigned long* outHash)
     {
@@ -191,6 +193,7 @@ namespace AlchemyImpl
         return next;
     }
 
+    // Hash zero cannot be removed individually. Unlink the prototype before releasing it.
     Genresult NodePrototypeRegistry::Remove(unsigned long hash)
     {
         PrototypeMap::iterator entry = m_Entries->find(hash);
@@ -245,6 +248,7 @@ namespace AlchemyImpl
         m_Tail = nullptr;
     }
 
+    // Drop references in descending hash order before erasing the prototypes.
     void NodePrototypeRegistry::ClearMapEntries(PrototypeMap* storage)
     {
         for (PrototypeMap::reverse_iterator entry = storage->rbegin();
@@ -302,8 +306,8 @@ namespace AlchemyImpl
                 break;
             FixColideFieldAlias(name);
 
-            FLoadedInterfaceReference<IDAComponent> created;
-            FLoadedInterfaceReference<IGenericFx> fx;
+            LoadedInterfaceReference<IDAComponent> created;
+            LoadedInterfaceReference<IGenericFx> fx;
             ComponentDesc desc;
             desc.Size = sizeof(desc);
             desc.InterfaceName = name;
@@ -331,11 +335,11 @@ namespace AlchemyImpl
                 break;
             }
 
-            FLoadedInterfaceReference<IFxNodePropertySet> set;
+            LoadedInterfaceReference<IFxNodePropertySet> set;
             fx.Value->GetPropertySet(&set.Value);
             ReadNodeLibProperties(&chunk, set.Value, versionBits);
             const char* currentName = nullptr;
-            set.Value->GetPropName(NODE_NAME_HASH,&currentName);
+            set.Value->GetPropName(NODE_NAME_HASH, &currentName);
             if (currentName == nullptr || currentName[0] == '\0')
             {
                 g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s",
@@ -352,8 +356,8 @@ namespace AlchemyImpl
                     std::sprintf(g_ResolvedName, "unnamed#%d", (int)suffix);
                     currentName = g_ResolvedName;
                 }
-                set.Value->SetPropName(NODE_NAME_HASH,currentName);
-                set.Value->GetPropName(NODE_NAME_HASH,&currentName);
+                set.Value->SetPropName(NODE_NAME_HASH, currentName);
+                set.Value->GetPropName(NODE_NAME_HASH, &currentName);
             }
             result = library->InsertNode(currentName, fx.Value, nullptr);
         }

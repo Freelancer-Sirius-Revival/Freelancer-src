@@ -147,7 +147,7 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
-    // As basic's clone, plus the set cache.
+    // Cache the prototype's shared mesh properties after initialising the clone.
     // Retail: 0x06224a90
     Genresult DACOM_API CFXMeshAppearance::CloneNode(IDAComponent** out)
     {
@@ -283,7 +283,7 @@ namespace AlchemyImpl
         return WalkPropertyRows(MESH_PROPERTY_ROWS, callback, context);
     }
 
-    // Always returns GR_OK. SpawnParticle forwards here.
+    // Create the mesh at the world position and retain the local spawn values for later poses.
     // Retail: 0x06224c20
     Genresult DACOM_API CFXMeshAppearance::EmitOne(const ParticleSpawn* spawn, float age,
                                                   float duration)
@@ -312,18 +312,18 @@ namespace AlchemyImpl
         if (g_FXMeshFactory == nullptr)
             return GR_OK;
 
-        Transform* world12 = nullptr;
-        GetNodeTransform(0, &world12);
+        Transform* world = nullptr;
+        GetNodeTransform(0, &world);
 
         // Both halves of spawn are transformed as points -- the velocity picks up the
         // translation too, as in the original.
         CI3DMathEngine* const math = Acquire3DMath();
         ParticleSpawn worldSpawn;
         math->TransformXform(worldSpawn.Pos,
-                             *world12,
+                             *world,
                              spawn->Pos);
         math->TransformXform(worldSpawn.Vel,
-                             *world12,
+                             *world,
                              spawn->Vel);
 
         // CreateMesh with the set's MeshID and MeshName buffer (never null: assigned "" at
@@ -359,7 +359,7 @@ namespace AlchemyImpl
                                   spawn->Pos };
             Transform a;
             math->MulTransform(a,
-                               *world12,
+                               *world,
                                t);
             Transform b;
             math->MulTransform(b,

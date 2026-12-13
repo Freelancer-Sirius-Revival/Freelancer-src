@@ -18,6 +18,7 @@ namespace
     const wchar_t EMPTY_LINE_TEXT[] = L" ";
 } // namespace
 
+// Transfer ownership of the supplied node to the list.
 void RdlAppendNode(RenderDisplayList& rdl, CRDLNode* node)
 {
     // The original clones TWICE at each site (the list clones the caller's clone into the cell
@@ -38,6 +39,7 @@ void RdlAppendNode(RenderDisplayList& rdl, CRDLNode* node)
     rdl.IncrementCount();
 }
 
+// Keep the second clone and destroy the intermediate one after insertion.
 void RdlAppendClone(RenderDisplayList& rdl, CRDLNode const& node)
 {
     CRDLNode* const temp = node.Clone();
@@ -79,6 +81,7 @@ void RdlClear(RenderDisplayList& rdl)
     }
 }
 
+// Delete the last paragraph break even if text follows it.
 // Retail: 0x0057eb40
 bool RdlRemoveLastParagraph(RenderDisplayList& rdl)
 {
@@ -149,17 +152,20 @@ namespace
     }
 } // namespace
 
+// Try XML in bytes first. The plain text fallback takes a count in wide characters.
 // Retail: 0x0057e2c0
 void AppendTextMaybeXMLRdl(const wchar_t* text, unsigned int count, RenderDisplayList& rdl,
                            bool useTextPtr)
 {
     // No test of either argument; a failed XML read falls into AppendTextAsRdl.
     CXMLReader reader;
-    if (reader.ReadBuffer(rdl, reinterpret_cast<const char*>(text), count * 2))
+    if (reader.ReadBuffer(rdl, reinterpret_cast<const char*>(text), count * sizeof(wchar_t)))
         return;
     AppendTextAsRdl(text, count, rdl, useTextPtr);
 }
 
+// Split on CR, LF and VT. Paired CR/LF in either order produces one break.
+// Only LF and VT insert a space for an empty line.
 // Retail: 0x0057db50
 void AppendTextAsRdl(const wchar_t* text, unsigned int count, RenderDisplayList& rdl,
                      bool useTextPtr)
@@ -247,7 +253,7 @@ namespace
             return nullptr;
 
         // The count is in characters, and a leading BOM is not part of the text.
-        outCount = bytes / 2;
+        outCount = bytes / sizeof(wchar_t);
         if (outCount != 0 && *reinterpret_cast<const unsigned short*>(cursor) == 0xfeff)
         {
             outCount -= 1;
@@ -282,6 +288,7 @@ namespace
     }
 } // namespace
 
+// Prefer the type-23 resource to the string table. Plain text nodes borrow the resource.
 // Retail: 0x0057da40
 bool LoadIDsIntoRdl(unsigned int ids, RenderDisplayList& rdl)
 {
@@ -301,18 +308,16 @@ bool LoadIDsIntoRdl(unsigned int ids, RenderDisplayList& rdl)
     // Ordinary IDS strings are not XML and take the AppendTextAsRdl split path; RDLX / HTML
     // infocard resources succeed on the XML branch.
     CXMLReader reader;
-    if (!reader.ReadBuffer(rdl, reinterpret_cast<const char*>(text), count * 2))
+    if (!reader.ReadBuffer(rdl, reinterpret_cast<const char*>(text), count * sizeof(wchar_t)))
         AppendTextAsRdl(text, count, rdl, true);
     return true;
 }
 
+// Remove the last paragraph break on success or append a centered fallback on failure.
 bool LoadIDsTextIntoRdl(unsigned int ids, RenderDisplayList& rdl, const wchar_t* debugText)
 {
-    // The same five steps the original spells out at about 143 sites.
     if (LoadIDsIntoRdl(ids, rdl))
     {
-        // Strip the resource's trailing break so the text does not push what follows it onto
-        // the next line.
         RdlRemoveLastParagraph(rdl);
         return true;
     }
@@ -353,12 +358,15 @@ void LoadStyledIDs(RenderDisplayList& rdl, unsigned short style, unsigned ids)
         RdlRemoveLastParagraph(rdl);
 }
 
+// Pack three style bits and the five-bit font index below the colour bytes.
 // Retail: 0x00571220
-TextRenderAttributes PackTextAttributes(unsigned char a, unsigned char b, unsigned char c,
-                                        unsigned char d, unsigned long rgb)
+TextRenderAttributes PackTextAttributes(unsigned char bold, unsigned char italic,
+                                        unsigned char underline, unsigned char fontIndex,
+                                        unsigned long rgb)
 {
     unsigned char const flags = (unsigned char)(
-        (a & 1u) | ((b & 1u) << 1) | ((c & 1u) << 2) | ((d << 3) & 0xf8u));
+        (bold & 1u) | ((italic & 1u) << 1) | ((underline & 1u) << 2) |
+        ((fontIndex << 3) & TEXT_ATTR_FONT_MASK));
     TextRenderAttributes attrs;
     attrs.Packed = (unsigned long)flags | ((rgb & 0xffffff) << 8);
     return attrs;

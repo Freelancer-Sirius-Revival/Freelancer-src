@@ -45,32 +45,19 @@ namespace Archetype
     // while that archetype is not loaded).
     void CliObjRecomputeLODPick(ICliObj* companion, float const* blendSource);
 
-    // A distance-banded hit-effect record: the distance threshold, the EffectArch id list and
-    // the live instances. +0x04/+0x14 are VC6 vector cookies (surface_hit_effects pushes into
-    // the +0x04 list).
+    // Each surface or shield hit band keeps the configured IDs and the effects
+    // resolved from them. Both vectors retain their VC6 layout.
     struct CliDistanceRecord
     {
-        float DistanceThreshold; // +0x00
+        float DistanceThreshold;
+
     private:
-        unsigned char m_EffectIDCookie; // +0x04
-        unsigned char m_EffectIDPad[3];
-        unsigned* m_EffectIDBegin; // +0x08  CreateID keys for FindEffectArch
-        unsigned* m_EffectIDEnd;   // +0x0C
-        unsigned* m_EffectIDCap;   // +0x10
-        unsigned char m_LiveCookie; // +0x14
-        unsigned char m_LivePad[3];
-        EffectArch** m_LiveBegin; // +0x18  EffectArch*
-        EffectArch** m_LiveEnd;   // +0x1C
-        EffectArch** m_LiveCap;   // +0x20
+        CliVc6Vector<unsigned> m_EffectIDs;
+        CliVc6Vector<EffectArch*> m_LiveEffects;
 
         struct LayoutCheck;
 
-        // The +0x04 and +0x14 blocks are VC6 vector headers (cookie, begin, end, cap).
-        CliVc6Vector<unsigned>* GetEffectIDVector() { return reinterpret_cast<CliVc6Vector<unsigned>*>(&m_EffectIDCookie); }
-        CliVc6Vector<void*>* GetLiveVector() { return reinterpret_cast<CliVc6Vector<void*>*>(&m_LiveCookie); }
-
     public:
-
         // Copy-constructs a record in raw storage at dst.
         static void CopyConstruct(CliDistanceRecord* dst, CliDistanceRecord const* src);
         // Appends effectID to the id vector (doubling the buffer when full); nothing for a null
@@ -86,7 +73,7 @@ namespace Archetype
         void ClearLiveEffects();
         // Rebuild the live list from the effect id keys.
         void Apply(unsigned arg);
-        // Free the live (+0x18) then the effect id (+0x08) buffers.
+        // Free the buffers in the reverse order of FreeBuffers.
         void DestroyBuffers();
         // The record's operator=: threshold, the id vector (skipped only on self-assignment),
         // then the live vector. Cookies are not copied.
@@ -95,11 +82,9 @@ namespace Archetype
 
     struct CliDistanceRecord::LayoutCheck
     {
-    static_assert(sizeof(CliDistanceRecord) == 0x24, "distance record stride 0x24");
-    static_assert(offsetof(CliDistanceRecord, m_EffectIDBegin) == 0x08, "effect ids +0x08");
-    static_assert(offsetof(CliDistanceRecord, m_LiveBegin) == 0x18, "live effects +0x18");
-    static_assert(offsetof(CliDistanceRecord, m_EffectIDCookie) == 0x04, "id vector header +0x04");
-    static_assert(offsetof(CliDistanceRecord, m_LiveCookie) == 0x14, "live vector header +0x14");
+        static_assert(sizeof(CliDistanceRecord) == 0x24, "distance record stride 0x24");
+        static_assert(offsetof(CliDistanceRecord, m_EffectIDs) == 0x04, "id vector header +0x04");
+        static_assert(offsetof(CliDistanceRecord, m_LiveEffects) == 0x14, "live vector header +0x14");
     };
 
     // The base companion: material library paths, LOD list, envmap material, surface hit
@@ -274,7 +259,7 @@ namespace Archetype
     };
 
     // The asteroid companion. Its Read only forwards to the base parser (so no override);
-    // Inherit is the root assignment without the base Inherit's deep LOD copy.
+    // Inherit keeps the copied LOD list that the base Inherit clears.
     // Retail: freelancer.exe, class Archetype::CliAsteroid.
     class CCliAsteroidArchetype : public CCliObjArchetype
     {
@@ -546,7 +531,7 @@ namespace Archetype
 
     private:
         unsigned m_InsideSoundCone;        // GetValueInt, ctor 0
-        unsigned m_OutsideSoundCone;        // GetValueInt, ctor 0x168
+        unsigned m_OutsideSoundCone;        // degrees, default 360
         float m_OutsideConeAttenuation;
         IDString m_RumbleSound;
         int m_RumblePitchRange[2];
@@ -606,7 +591,8 @@ namespace Archetype
         float SpinAccel;              // ctor 25
         float SpinMax;                // ctor 50
         int EffectRefCount;           // ctor 0
-        EffectArch* Effects[5];      // player effect, else the ship one (AddEffectRef)
+        enum { EFFECT_COUNT = 5 };
+        EffectArch* Effects[EFFECT_COUNT];      // player effect, else the ship one (AddEffectRef)
     };
 
     class CCliObjFactoryArchetype final : public ICliObjFactory
@@ -615,7 +601,7 @@ namespace Archetype
         void Create(int typeID, ICliObj** out) override;
     };
 
-    // The factory WinMain hands to DataConfig::startup.
+    // The factory WinMain hands to DataConfig::Startup.
     extern CCliObjFactoryArchetype g_CliObjFactory;
 
     // Build the companion's material cache; false applies now, true defers application.

@@ -111,6 +111,7 @@ void CFontImp::SetName(char const* nickname)
     m_Name = nickname;
 }
 
+// Reuse the face for either its requested height or the height GDI actually reported.
 // Retail: 0x00415ea0
 bool CFontImp::Realize(int height)
 {
@@ -148,6 +149,8 @@ double CFontImp::MeasurePangramRatio(int height, int width)
     return (double)(unsigned)extent[0] / (double)width;
 }
 
+// Fit the calibration text one pixel at a time. Keep a shrinking step that crosses
+// the target and discard a growing step that overshoots.
 // Retail: 0x00416f50
 int CFontImp::SearchScaleDelta(float fixed, int screenW, int screenH, float target)
 {
@@ -251,6 +254,8 @@ namespace
     }
 } // namespace
 
+// Cache the height correction by effective surface width. Use the reference width
+// multiplier here and division in ComputeScaleDeltaByRatio.
 // Retail: 0x00416110
 int CFontImp::ComputeScaleDelta()
 {
@@ -282,6 +287,7 @@ int CFontImp::ComputeScaleDelta()
     return delta;
 }
 
+// Glyph measurements divide by the reference width but share the same cache as whole strings.
 int CFontImp::ComputeScaleDeltaByRatio()
 {
     if (m_FixedHeight == 0.0f)
@@ -309,6 +315,7 @@ int CFontImp::ComputeScaleDeltaByRatio()
     return delta;
 }
 
+// Stamp the generation before measuring so the search can call MeasureString again.
 void CFontImp::RefreshScale(bool ratioTarget)
 {
     if (m_LayoutGeneration == g_FontLayoutGeneration)
@@ -344,14 +351,14 @@ bool CFontImp::Init(FontDesc const& desc)
     m_LogFont.lfWidth = 0;
     m_LogFont.lfEscapement = 0;
     m_LogFont.lfOrientation = 0;
-    m_LogFont.lfWeight = desc.Bold ? 700 : 400;
-    m_LogFont.lfCharSet = 1;                     // DEFAULT_CHARSET
-    m_LogFont.lfOutPrecision = 4;                // OUT_TT_PRECIS
+    m_LogFont.lfWeight = desc.Bold ? FW_BOLD : FW_NORMAL;
+    m_LogFont.lfCharSet = DEFAULT_CHARSET;
+    m_LogFont.lfOutPrecision = OUT_TT_PRECIS;
     m_LogFont.lfClipPrecision = 0;
     m_LogFont.lfQuality = (BYTE)FontQuality::g_Quality; // [Fonts] quality
     m_LogFont.lfPitchAndFamily = 0;
-    strncpy(m_LogFont.lfFaceName, m_Face.Data, 0x1f);
-    m_LogFont.lfFaceName[0x1f] = '\0';
+    strncpy(m_LogFont.lfFaceName, m_Face.Data, sizeof(m_LogFont.lfFaceName) - 1);
+    m_LogFont.lfFaceName[sizeof(m_LogFont.lfFaceName) - 1] = '\0';
     m_LogFont.lfItalic = desc.Italic ? 1 : 0;
     m_LogFont.lfUnderline = desc.Underline ? 1 : 0;
     m_LogFont.lfStrikeOut = 0;
@@ -431,6 +438,7 @@ int CFontImp::GetInitLineHeight()
     return m_InitLineHeight;
 }
 
+// Measure in pixels. A failed OS probe or a major version through 4 selects per-glyph widths.
 // Retail: 0x00415f60
 void CFontImp::MeasureString(int* outWH, wchar_t const* text, int len)
 {
@@ -507,6 +515,7 @@ void CFontImp::MeasureString(int* outWH, wchar_t const* text, int len)
     outWH[1] = height;
 }
 
+// Return the number of leading characters that fit, adding whole glyph widths in pixels.
 // Retail: 0x004172b0
 int CFontImp::ProbeString(int maxWidth, wchar_t const* text, int len)
 {
@@ -573,10 +582,10 @@ int CFontImp::GetCharWidths(wchar_t const* text, int len, int* outWidths)
     return sum;
 }
 
+// Register private files first so even earlier [TrueType] sections can use their faces.
 // Retail: 0x00417800
 int LoadFonts(char const* path, IFileSystem* filesys)
 {
-    // Called at startup with DALib::g_Data.
     char fullPath[MAX_PATH];
     int count = 0;
     GetFileSysPath(fullPath, path, filesys);
@@ -610,7 +619,7 @@ int LoadFonts(char const* path, IFileSystem* filesys)
                 }
                 else
                 {
-                    nickname.Length = CopyBoundedString(nickname.Data, 0x80, value);
+                    nickname.Length = CopyBoundedString(nickname.Data, sizeof(nickname.Data), value);
                 }
             }
             else if (reader.IsValue("font"))
@@ -623,7 +632,7 @@ int LoadFonts(char const* path, IFileSystem* filesys)
                 }
                 else
                 {
-                    fontName.Length = CopyBoundedString(fontName.Data, 0x80, value);
+                    fontName.Length = CopyBoundedString(fontName.Data, sizeof(fontName.Data), value);
                 }
             }
             else if (reader.IsValue("fixed_height"))
