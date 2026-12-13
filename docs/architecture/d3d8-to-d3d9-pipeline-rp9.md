@@ -1,6 +1,6 @@
 ---
 title: Direct3D 8 to Direct3D 9 translation (RP9.dll)
-summary: RP9.dll translates Direct3D 8 interfaces into Direct3D 9 device operations.
+summary: Follow a draw from the original render interfaces to the Direct3D 9 device and compare solid and wireframe output.
 audience:
   - contributors
   - modders
@@ -17,9 +17,11 @@ depends_on: []
 pipeline_test: false
 ---
 
-## Pipeline overview
+## Direct3D 8 interface compatibility
 
-`RP9.dll` implements the render pipeline behind `IRenderPipeline` and its sibling interfaces on top of Direct3D 9 and Windows Imaging Component (`WIC`), built exclusively against the Windows SDK with `RP_DIRECT3D9` defined (`d3d9.lib`, `windowscodecs.lib`, `ddraw.lib`, `ole32.lib`, `version.lib`). At DLL load, `DllMain` registers [[CRp9Factory]] under the component name `"DirectX9"` at DACOM priority `0x40000000`.
+The original client issues Direct3D 8-style rendering commands. The decomp keeps those interfaces and implements them in `RP9.dll` with Direct3D 9. Follow a fill-mode change from the game's request through the render-state cache to the draw that applies it. The solid and wireframe captures show which parts of the scene and HUD pass through that same pipeline.
+
+At startup, `DllMain` registers [[CRp9Factory]] as `DirectX9` at DACOM priority `0x40000000`. The build defines `RP_DIRECT3D9` and uses the Windows SDK for Direct3D and Windows Imaging Component (WIC).
 
 [[CDirectX9]] exposes eight DACOM interfaces through [[CDirectX9::QueryLocal]]:
 

@@ -1,6 +1,6 @@
 ---
 title: Scene rendering and draw calls
-summary: Three frame captures map draw calls to scene objects, effects and interface elements.
+summary: Select a pixel in a captured frame to find which draws contributed to it and where the client submitted them.
 audience:
   - contributors
   - modders
@@ -21,9 +21,11 @@ depends_on:
 pipeline_test: false
 ---
 
-## Capture overview
+## Draw calls behind a visible pixel
 
-The harness recorded three 1600x900 frames in New York (Li01). Badlands combat took 305 draws in 11 stages, the Manhattan space scene 335 in 13, and the Manhattan bar with the job board open 189 in 5.
+Select a point on a ship, a planet or a HUD panel in the frame viewer to see which draws changed that pixel. Step through the render stages to see when fog, effects and interface elements cover earlier geometry. The source excerpts connect those stages to the client functions that submit each draw.
+
+The three 1600x900 captures come from New York. Badlands combat takes 305 draws in 11 stages, the view near Manhattan takes 335 in 13, and the bar with its job board open takes 189 in 5.
 
 Six modules handle 3D rendering. `freelancer.exe` decides what is visible and in which order ([[CGameCamera]], the draw buckets in [[src/Freelancer/Client/Space/SceneObjDraw.cpp]], [[CClientGameobj]], the base rooms, effects, HUD and interface). `EngBase.dll` holds the instance tree ([[EngBase::CEngineObject]]). `RendComp.dll` culls instances, picks a level of detail and hands mesh parts to their materials ([[CRenderManager]]). `Deformable2.dll` draws skinned characters ([[CDeformInstance::DrawParts]]). `Shading.dll` and `flmaterials.dll` set render state and issue the draw ([[CMaterial]], [[CMaterialBatcher]], [[CEnvMapMaterial]]). `alchemy.dll` builds particle geometry ([[AlchemyImpl::CAlchemy]]). All of them draw through [[IRenderPipeline]] and [[IRPDraw]], which `RP9.dll` implements on Direct3D 9; the [RP9 guide](#/guide/d3d8-to-d3d9-pipeline-rp9) describes that layer, and this guide stops at its entry points.
 

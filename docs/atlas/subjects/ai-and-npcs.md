@@ -27,4 +27,4 @@ Every ship has an [[IBehaviorManager]]: it holds the current directive, picks on
 - DATA/MISSIONS/pilots_story.ini [Pilot]: pilot personalities of the story ships.
 - DATA/MISSIONS/npcships.ini [NPCShipArch]: NPC ship types: ship, loadout, level and pilot.
 - DATA/MISSIONS/formations.ini [Formation]: formation positions.
-- DATA/AI/state_graph.db: the behavior weights, a binary file.
+- DATA/AI/state_graph.db: text tables of behaviour weights for leaders and escorts.

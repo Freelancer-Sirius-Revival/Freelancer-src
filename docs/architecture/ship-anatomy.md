@@ -1,6 +1,6 @@
 ---
 title: Liberty Defender ship data and simulation
-summary: The li_elite archetype and its Navy loadout define the Defender's equipment, handling and damage model.
+summary: Trace the Liberty Defender's equipment, camera position and detachable wings from model and INI data into the game.
 audience:
   - modders
   - contributors
@@ -19,13 +19,13 @@ depends_on: []
 pipeline_test: false
 ---
 
-## Ship and loadout
+## Defender model, loadout and collision data
 
-The `[Ship]` section in `DATA/SHIPS/shiparch.ini` defines the archetype. The `.cmp` model supplies parts, levels of detail and hardpoints. The matching `.sur` file supplies collision hulls. A loadout or save assigns equipment to hardpoints, and `[CollisionGroup]` sections identify detachable parts.
+On the Liberty Defender, a mount can exist on the model and still be empty in flight. Follow `HpWeapon05` from the `.cmp` hardpoint list to the Navy loadout, then compare the occupied mounts with the collision hull. The wing separation sequence shows how a hit can remove both a wing and its equipment.
 
-Common.dll builds the same [[CShip]] on both sides, with physics controllers, an [[EquipManager]], [[ArchGroup]] records and a power pool. [[CSrvShip]] handles damage on the server. [[CClientShipGameobj]] handles rendering, effects, lights and sounds on the client.
+The example uses `li_elite` in `DATA/SHIPS/shiparch.ini` and the loadout `li_n_li_elite_loadout01`. The dealer sells the player package `le_package`. The `.sur` file supplies collision geometry and `[CollisionGroup]` entries define detachable parts.
 
-The Liberty Navy Defender uses archetype `li_elite` and loadout `li_n_li_elite_loadout01`. The dealer sells the player package `le_package`.
+Both sides build [[CShip]] with physics controllers, an [[EquipManager]], [[ArchGroup]] records and a power pool. [[CSrvShip]] handles damage on the server. [[CClientShipGameobj]] handles rendering, effects, lights and sounds on the client.
 
 ## Ship archetype readers
 

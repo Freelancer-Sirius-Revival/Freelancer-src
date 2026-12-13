@@ -1,6 +1,6 @@
 ---
 title: Client and server startup
-summary: DACOM loads the engine modules. Single player calls Server.dll locally through rpclocal.dll, while multiplayer routes the same calls through DirectPlay.
+summary: Follow startup from the two executables to the local and multiplayer routes into Server.dll.
 audience:
   - contributors
   - modders
@@ -29,11 +29,11 @@ depends_on: []
 pipeline_test: false
 ---
 
-## Runtime architecture
+## Client and server startup paths
 
-`freelancer.exe` runs the game client. `FLServer.exe` provides the dedicated server console and runs the simulation at 30 ticks per second. DACOM loads engine DLLs from an INI file. Both programs use `Common.dll`. `Server.dll` runs the world and loads `Content.dll` as a plug-in for missions, traffic and base characters.
+Single player runs a server inside `freelancer.exe`. Multiplayer runs the same simulation in `FLServer.exe`. Follow startup from the executable and DACOM configuration to the first frame, then trace how the same [[IServer]] call reaches `Server.dll` in each mode.
 
-The game never calls `Server.dll` by name. It calls the interface [[IServer]], and the server answers through the interface [[IClient]]. In single player the game loads `rpclocal.dll`, which loads `Server.dll` into the game's own process and hands every call to the other side within the frame. In multiplayer the game loads `RemoteServer.dll`, which turns every call into a packet; DirectPlay carries the packet to `FLServer.exe`, where `RemoteClient.dll` turns it back into the same call on the same `Server.dll`.
+In single player, `rpclocal.dll` forwards calls inside the process. In multiplayer, `RemoteServer.dll` sends them through DirectPlay to `RemoteClient.dll` on the dedicated server. Replies use [[IClient]]. Both programs load `Common.dll`, and `Server.dll` loads `Content.dll` for traffic, missions and base characters.
 
 ## Executables and DLLs
 

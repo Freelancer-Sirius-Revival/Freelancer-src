@@ -1,6 +1,6 @@
 ---
 title: Multiplayer client and server authority
-summary: Event ownership, replication and server validation for movement, combat, trading and other multiplayer actions.
+summary: Trace multiplayer events from the machine that detects them to the server checks that decide the outcome.
 audience:
   - contributors
   - modders
@@ -20,11 +20,11 @@ depends_on: []
 pipeline_test: false
 ---
 
-## Authority model
+## Client reports and server decisions
 
-Each client simulates its own ship and gun rounds and reports positions, hits, collisions and mining events. The server (`FLServer.exe`, `Server.dll` and `Content.dll`) applies the reports, updates other clients and manages NPCs, damage, loot, docking, trade, missions, chat and groups.
+In multiplayer, the shooter's client decides whether a player's gun round hits. The server checks impacts from NPC rounds and applies damage in both cases. This split explains how a shot can appear to miss on the target's screen and still cause damage.
 
-The split makes the player's own flying and shooting take effect at once on his screen, and it spares the server the rounds of every player's guns. Its costs are lag effects (the shooter's picture decides a hit, NPCs shoot at where the server last heard a ship was) and trust: the original server acts on whatever a client reports. The decomp's server tests each report against its own data, ignores reports that a stock client cannot send, and logs reports whose rates, ranges or speeds exceed what the server computes. It keeps the original's cheat detector, which runs when a player leaves a base.
+The examples follow movement, combat, docking and trade through the client and server. They show which reports the original server trusted and where the decomp rejects invalid requests or logs unusual rates, ranges and speeds.
 
 :::media media/netcode-authority/fight_deciders.png
 caption: Player rounds (green) use client hit detection. For platform rounds (red), the server checks for a hit and sends the result to the client.

@@ -150,7 +150,7 @@ Only commands that still have at least one binding are written, and `key` is alw
 | `[KeyCmd]` / `nickname` | string | Selects the existing command with this nickname (first match). If the name is unknown, no command is selected and the `key` lines of that section are ignored. A later `nickname` in the same section re-selects. | [KeyMap.cpp:326](../../src/Freelancer/Client/Interface/KeyMap.cpp#L326) |
 | `[KeyCmd]` / `key` (repeated) | see key syntax | Appended to the selected command. `ids_name`, `ids_info` and `state` are **not read** from the user map. | [KeyMap.cpp:330](../../src/Freelancer/Client/Interface/KeyMap.cpp#L330) |
 
-As soon as the first header is the correct `[KeyMap=1.1]`, **every command's bindings from the base map are erased** before the user sections are applied. A hand-written user file therefore replaces the whole key map: any command that is not listed has no key afterwards. A file that has the header but no `[KeyCmd]` section unbinds everything. A missing file (or a wrong first header) changes nothing. On the Key page, *Defaults* reloads the base map as if it were a user map, and *Cancel* reloads the user file, falling back to the base map when the user file contains no `[KeyCmd]` section ([NNPreferences.cpp:736](../../src/Freelancer/Client/NeuroNet/NNPreferences.cpp#L736)).
+As soon as the first header is the correct `[KeyMap=1.1]`, **every command's bindings from the base map are erased** before the user sections are applied. A hand-written user file therefore replaces the whole key map: any command that is not listed has no key afterwards. A file that has the header but no `[KeyCmd]` section unbinds everything. A missing file (or a wrong first header) changes nothing. On the Key page, *Defaults* reloads the base map as if it were a user map, and *Cancel* reloads the user file, falling back to the base map when the user file contains no `[KeyCmd]` section ([NNPreferences.cpp:738](../../src/Freelancer/Client/NeuroNet/NNPreferences.cpp#L738)).
 
 Keys the in-game Key page refuses to bind (virtual-key codes `0x10` Shift, `0x11` Ctrl, `0x12` Alt, `0x1B` Esc, `0x70` F1, `0x5B`/`0x5C` Windows keys, and `-1`, mouse button index 0) are only filtered by the UI; a hand-edited file is not checked ([NNPreferences.cpp:70](../../src/Freelancer/Client/NeuroNet/NNPreferences.cpp#L70)).
 
@@ -158,24 +158,24 @@ Keys the in-game Key page refuses to bind (virtual-key codes `0x10` Shift, `0x11
 
 ## 2. Options screen definition: `keylist.ini` and `optlist.ini`
 
-Both files describe the rows of the in-game Options screen (class `CNNPreferences`). Both paths are hard-coded as `../Data/interface/keylist.ini` and `../Data/interface/optlist.ini`, relative to the **current directory** — they do not follow `data path` ([NNPreferences.cpp:72](../../src/Freelancer/Client/NeuroNet/NNPreferences.cpp#L72), [NNPreferences.cpp:1985](../../src/Freelancer/Client/NeuroNet/NNPreferences.cpp#L1985)). A file that cannot be opened logs `Could not open` and leaves the page empty.
+Both files describe the rows of the in-game Options screen (class `CNNPreferences`). Both paths are hard-coded as `../Data/interface/keylist.ini` and `../Data/interface/optlist.ini`, relative to the **current directory** — they do not follow `data path` ([NNPreferences.cpp:72](../../src/Freelancer/Client/NeuroNet/NNPreferences.cpp#L72), [NNPreferences.cpp:1987](../../src/Freelancer/Client/NeuroNet/NNPreferences.cpp#L1987)). A file that cannot be opened logs `Could not open` and leaves the page empty.
 
 ### 2.1 `keylist.ini`
 
-Read by `CNNPreferences::LoadKeyList` ([NNPreferences.cpp:1513](../../src/Freelancer/Client/NeuroNet/NNPreferences.cpp#L1513)): the three row lists are cleared, then the file is read.
+Read by `CNNPreferences::LoadKeyList` ([NNPreferences.cpp:1515](../../src/Freelancer/Client/NeuroNet/NNPreferences.cpp#L1515)): the three row lists are cleared, then the file is read.
 
 | Section | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|---|
-| `[Group]` | `group_num` | int | `-1` | Group slot the following rows belong to. The group captions have the slots `0 ... 2` (a caption is stored only for a group number in that range, see [deviations.md](../deviations.md), "Key list loader: the group name index is bounded"). Group `1` gets a fixed caption row first. | [NNPreferences.cpp:1533](../../src/Freelancer/Client/NeuroNet/NNPreferences.cpp#L1533) |
-| `[Group]` | `name` | int | none | String-resource id of the group's tab caption, stored in the slot given by `group_num` (so `group_num` must come first; a `name` before it, or with a group number outside `0 ... 2`, is ignored). | [NNPreferences.cpp:1535](../../src/Freelancer/Client/NeuroNet/NNPreferences.cpp#L1535) |
-| `[Key]` (repeated, one row each) | `id` | string | `-1` | A `[KeyCmd]` nickname from the key map, or the text `-1` for an empty spacer row. A name not found in the key map leaves the row empty. The row is added to the group set by the most recent `[Group]`. | [NNPreferences.cpp:1566](../../src/Freelancer/Client/NeuroNet/NNPreferences.cpp#L1566) |
-| `[Key]` | `name` | int | none | Read and discarded (the label comes from the key map's `ids_name`). | [NNPreferences.cpp:1580](../../src/Freelancer/Client/NeuroNet/NNPreferences.cpp#L1580) |
+| `[Group]` | `group_num` | int | `-1` | Group slot the following rows belong to. The group captions have the slots `0 ... 2` (a caption is stored only for a group number in that range, see [deviations.md](../deviations.md), "Key list loader: the group name index is bounded"). Group `1` gets a fixed caption row first. | [NNPreferences.cpp:1535](../../src/Freelancer/Client/NeuroNet/NNPreferences.cpp#L1535) |
+| `[Group]` | `name` | int | none | String-resource id of the group's tab caption, stored in the slot given by `group_num` (so `group_num` must come first; a `name` before it, or with a group number outside `0 ... 2`, is ignored). | [NNPreferences.cpp:1537](../../src/Freelancer/Client/NeuroNet/NNPreferences.cpp#L1537) |
+| `[Key]` (repeated, one row each) | `id` | string | `-1` | A `[KeyCmd]` nickname from the key map, or the text `-1` for an empty spacer row. A name not found in the key map leaves the row empty. The row is added to the group set by the most recent `[Group]`. | [NNPreferences.cpp:1568](../../src/Freelancer/Client/NeuroNet/NNPreferences.cpp#L1568) |
+| `[Key]` | `name` | int | none | Read and discarded (the label comes from the key map's `ids_name`). | [NNPreferences.cpp:1582](../../src/Freelancer/Client/NeuroNet/NNPreferences.cpp#L1582) |
 
-Rows are only added when the group number is `0 ... 3`. The row of the command with internal id `0x14` (`USER_PAUSE`) is shown non-editable when it has a label (see `AddKeyRow`, [NNPreferences.cpp:1591](../../src/Freelancer/Client/NeuroNet/NNPreferences.cpp#L1591)).
+Rows are only added when the group number is `0 ... 3`. The row of the command with internal id `0x14` (`USER_PAUSE`) is shown non-editable when it has a label (see `AddKeyRow`, [NNPreferences.cpp:1593](../../src/Freelancer/Client/NeuroNet/NNPreferences.cpp#L1593)).
 
 ### 2.2 `optlist.ini`
 
-Read by `CNNPreferences::LoadOptList` ([NNPreferences.cpp:1820](../../src/Freelancer/Client/NeuroNet/NNPreferences.cpp#L1820)); also read once in "seed mode" on a first run to compute default performance settings (`SeedGraphicsDefaults`, [NNPreferences.cpp:2032](../../src/Freelancer/Client/NeuroNet/NNPreferences.cpp#L2032)). Three sections, each a list of `option` lines:
+Read by `CNNPreferences::LoadOptList` ([NNPreferences.cpp:1822](../../src/Freelancer/Client/NeuroNet/NNPreferences.cpp#L1822)); also read once in "seed mode" on a first run to compute default performance settings (`SeedGraphicsDefaults`, [NNPreferences.cpp:2034](../../src/Freelancer/Client/NeuroNet/NNPreferences.cpp#L2034)). Three sections, each a list of `option` lines:
 
 | Section | Page |
 |---|---|
@@ -185,7 +185,7 @@ Read by `CNNPreferences::LoadOptList` ([NNPreferences.cpp:1820](../../src/Freela
 
 Each section is padded with blank rows to 15 rows when it has 14 or fewer `option` lines; a page shows 14 rows. Keys other than `option` are ignored.
 
-`option` (repeated, one row each) takes **positional** parameters ([NNPreferences.cpp:1753](../../src/Freelancer/Client/NeuroNet/NNPreferences.cpp#L1753)):
+`option` (repeated, one row each) takes **positional** parameters ([NNPreferences.cpp:1755](../../src/Freelancer/Client/NeuroNet/NNPreferences.cpp#L1755)):
 
 | Param | Type | Default | Meaning / allowed values |
 |---|---|---|---|
@@ -197,7 +197,7 @@ Each section is padded with blank rows to 15 rows when it has 14 or fewer `optio
 | 5 | int | `-1` | Preset range lower bound (only used for rows driven by the graphics preset, id `0x767`). |
 | 6 | int | `-1` | Preset range upper bound. |
 
-A line with a **single** parameter is a section header row (caption only). Parameters 5 and 6 are read only when the line has more than five parameters. Preset behaviour ([NNPreferences.cpp:2112](../../src/Freelancer/Client/NeuroNet/NNPreferences.cpp#L2112)): for a row with a preset range, a slider is set to `0` when the preset value is `<= min`, to `100` when `>= max`, and linearly in between; a toggle is switched on when `min <= value <= max`.
+A line with a **single** parameter is a section header row (caption only). Parameters 5 and 6 are read only when the line has more than five parameters. Preset behaviour ([NNPreferences.cpp:2114](../../src/Freelancer/Client/NeuroNet/NNPreferences.cpp#L2114)): for a row with a preset range, a slider is set to `0` when the preset value is `<= min`, to `100` when `>= max`, and linearly in between; a toggle is switched on when `min <= value <= max`.
 
 ---
 
@@ -292,10 +292,10 @@ The `IDS` column is the string-resource id that `optlist.ini` rows use to refer 
 
 ### 3.3 First-run seeding
 
-Without `PerfOptions.ini`, or with a rejected one, `SeedGraphicsDefaults` ([NNPreferences.cpp:2032](../../src/Freelancer/Client/NeuroNet/NNPreferences.cpp#L2032), retail `FUN_004a9380`), in this order:
+Without `PerfOptions.ini`, or with a rejected one, `SeedGraphicsDefaults` ([NNPreferences.cpp:2034](../../src/Freelancer/Client/NeuroNet/NNPreferences.cpp#L2034), retail `FUN_004a9380`), in this order:
 
 1. `optlist.ini` is read on a bare Options object in seed mode. For every `option` line the matching performance option takes `Default * 0.01` as its value (`FUN_004afd80`, `PrefOption::ParseLine`), and every option whose value differs from its applied value is applied (cockpit 0.01, skip latch set, difficulty 0.02, the rest 0.0 or the percentage).
-2. `ProbeMachineGraphicsLevel` ([NNPreferences.cpp:2039](../../src/Freelancer/Client/NeuroNet/NNPreferences.cpp#L2039)) returns a score in `{0.25, 0.5, 0.6, 0.75, 1.0}` derived from hardware transform-and-light support, video memory and CPU speed. `default_graphics` and `general_graphics` are set to it, `advanced_graphics` to 0.
+2. `ProbeMachineGraphicsLevel` ([NNPreferences.cpp:2041](../../src/Freelancer/Client/NeuroNet/NNPreferences.cpp#L2041)) returns a score in `{0.25, 0.5, 0.6, 0.75, 1.0}` derived from hardware transform-and-light support, video memory and CPU speed. `default_graphics` and `general_graphics` are set to it, `advanced_graphics` to 0.
 3. The row cascade (`ApplyPercent`, `FUN_004b0370`) walks every row of `[Interface]`, `[Audio]` and `[Video]` in file order and sets each row that has a default through the Options screen's own setter: a slider takes `Default * 0.01`, a toggle takes `1.0` when `Default > 0.999` and `0.0` otherwise, the difficulty row takes `Default * 0.5`. Then the graphics preset (row `0x767`) is applied with the probe score, which drives every `[Video]` row that has a preset range.
 
 Step 3 overwrites the step 1 values before anything reads them (no frame has run) and before `PerfOptions.ini` is written, so the `0.01` and `0.02` of step 1 are never observed. Only rows `0x534` (gamma) and `0x657` (environment maps) on a device without the matching ability return early in their setter and keep the step 1 value, which is right for the stock data (0.30 and 1.00). A first-run player ends with cockpit on (`1.00`), transition scripts enabled (`skip_transition_scripts = 1.00`) and `DIFFICULTY_SCALE = 1.00` ("Average"), and those values are what the file stores. Later runs read the file verbatim, so the values persist; the Interface "Defaults" button (cockpit, skip) or the Video one (difficulty) sets them back to the same numbers.

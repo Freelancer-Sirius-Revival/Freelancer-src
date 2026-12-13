@@ -12,7 +12,7 @@ Examples in this document are synthetic and are not copied from the game data.
 
 ## 1. `[Data]` dispatcher (`DataConfig`)
 
-`DataConfig::Startup(iniPath, factory, progress)` opens `freelancer.ini` (path supplied by the caller), reads every `[Data]` section it finds (several are allowed), and for each key in order optionally calls an application progress callback with the whole value (a non-zero answer aborts the load), then dispatches. Unknown keys are ignored (the client has a second dispatcher for UI/effect keys, see [client-world-fx.md](client-world-fx.md) and [client-ui-config.md](client-ui-config.md)). Afterwards `AI\state_graph.db` (a binary file, not INI) is loaded. A second `startup` call only increments a reference count and returns.
+`DataConfig::Startup(iniPath, factory, progress)` opens `freelancer.ini` (path supplied by the caller), reads every `[Data]` section it finds (several are allowed), and for each key in order optionally calls an application progress callback with the whole value (a non-zero answer aborts the load), then dispatches. Unknown keys are ignored (the client has a second dispatcher for UI/effect keys, see [client-world-fx.md](client-world-fx.md) and [client-ui-config.md](client-ui-config.md)). Afterwards [PubStateGraph.cpp](../../src/Game/Common/AI/PubStateGraph.cpp) reads the names, types and numeric weights in `AI\state_graph.db` as whitespace-separated text. A second `startup` call only increments a reference count and returns.
 
 Because the keys are processed in file order, the order matters: `universe` must precede `bases` (the base list is built from the universe's bases), and `goods` and `bases` must precede `markets` (market lines look up good and base nicknames at load time).
 

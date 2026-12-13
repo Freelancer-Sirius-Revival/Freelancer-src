@@ -1,6 +1,6 @@
 ---
 title: Dormant features and developer settings
-summary: Developer switches, missing data entries and unreachable features in the original game.
+summary: Find which hidden features a developer switch enables, which need extra data and which still lack working code.
 audience:
   - modders
   - contributors
@@ -19,9 +19,9 @@ depends_on: []
 pipeline_test: false
 ---
 
-## Feature availability
+## Developer switches and missing data
 
-The original game includes 70 developer options but omits their editing menu. Other dormant features require configuration, additional data or missing code.
+The original game contains 70 developer options but omits their editing menu. The decomp exposes several of these features through `[Developer]` in `freelancer.ini`. The map teleport and zone outlines work with a switch alone. Other features need changes to effect or interface data, and some cannot run because the original code is incomplete. The table groups them by what it takes to enable them.
 
 | Feature group | Requirements | Examples |
 |---|---|---|

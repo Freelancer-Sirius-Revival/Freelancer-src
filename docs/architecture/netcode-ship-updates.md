@@ -1,6 +1,6 @@
 ---
 title: Ship position synchronization
-summary: UPDATEOBJECT packets carry ship movement. Clients estimate remote positions between updates.
+summary: Compare normal movement updates with two experiments that limit outgoing reports or delay incoming NPC positions.
 audience:
   - contributors
   - modders
@@ -21,13 +21,11 @@ depends_on: []
 pipeline_test: false
 ---
 
-## Synchronization overview
+## Ship movement between reports
 
-- Clients simulate their own ships. The server simulates NPCs and sends nearby object updates to each client.
-- Both directions use the 28-byte `UPDATEOBJECT` packet. It carries an object ID, position, orientation, throttle, behaviour index and timestamp.
-- The sender predicts what the receiver will display. A position error above 2 m or a rotation error above roughly 29 degrees normally triggers an update. Beyond 5 km the server allows up to 20 m of position error.
-- Between reports the receiver extrapolates from up to three samples. A new report corrects the prediction gradually.
-- Single player shares objects between client and server and skips network replication.
+A ship can turn on your screen while the server still predicts its previous course. This guide follows the 28-byte `UPDATEOBJECT` packet from the decision to send it through the receiver's position and rotation corrections.
+
+Two probe experiments isolate different causes of drift. The first caps outgoing player reports at **one per second for demonstration only**. The second adds 250 ms to incoming NPC updates. Normal flight uses movement-dependent timing, so a turn can trigger several reports per second.
 
 ## Player and NPC simulation ownership
 
@@ -38,7 +36,7 @@ pipeline_test: false
 
 A copy is an object whose own physics is replaced by a [[CRemotePhysicsController]]. [[PhySys::RCBegin]] attaches it to the object's physics body: the server does so for a player's ship when the ship enters a system ([[CSrvGameObject::EnterSystem]]), a client for every ship, missile, mine, countermeasure and loot crate the server creates on it ([[IClientImpl::SendServerCreateShip]]). Every physics step the controller runs the dead reckoning forward and puts the body on the result ([[CRemotePhysicsController::do_simulation_controller]]); [[PhySys::RCSet]] feeds it a new sample, [[PhySys::RCEnd]] removes it.
 
-The server never sends a player the position of that player's own ship. The owner's client keeps its ship where its own physics puts it; the server measures the reported speed and the steps between reports and logs what is too fast, as [security.md](../security.md#checks-on-what-a-logged-in-player-reports) describes. Which side decides hits, collisions, damage and the rest is the subject of the guide [who decides what, client or server](#/guide/netcode-authority).
+The server never sends a player the position of that player's own ship. The owner's client keeps its ship where its own physics puts it; the server measures the reported speed and the steps between reports and logs what is too fast, as [security.md](../security.md#checks-on-what-a-logged-in-player-reports) describes. Which side decides hits, collisions, damage and the rest is the subject of [Multiplayer client and server authority](#/guide/netcode-authority).
 
 The server runs its objects (AI, guns, fuses, timers) only within `[Server] object_update_radius` (10000 m) of a player's ship. The [spawning trail](#/trail/spawning-a-ship) follows how an NPC ship comes to exist on the server and on a client.
 
@@ -361,4 +359,4 @@ The packet is byte for byte the original's in both directions, and a decomp clie
 - [[src/Network/RemoteCommon/CommonPacketCodecs.cpp]]: the packet's bytes.
 - [[src/Freelancer/Client/Space/IClientS.cpp]]: the client's handlers of create, update and destroy.
 
-Related pages: the guide [who decides what, client or server](#/guide/netcode-authority), the [network and server subject](#/atlas/network-and-server), the [physics subject](#/atlas/physics-and-collision), the [server object tree](#/tree/server-objects), the trails on [spawning a ship](#/trail/spawning-a-ship), [firing a gun](#/trail/firing-a-gun), [docking](#/trail/docking-at-a-base) and [trade lanes](#/trail/riding-a-trade-lane), and [network_hardening.md](../network_hardening.md) for the checks on every packet.
+Related pages: [Multiplayer client and server authority](#/guide/netcode-authority), the [network and server subject](#/atlas/network-and-server), the [physics subject](#/atlas/physics-and-collision), the [server object tree](#/tree/server-objects), the trails on [spawning a ship](#/trail/spawning-a-ship), [firing a gun](#/trail/firing-a-gun), [docking](#/trail/docking-at-a-base) and [trade lanes](#/trail/riding-a-trade-lane), and [network_hardening.md](../network_hardening.md) for the checks on every packet.
