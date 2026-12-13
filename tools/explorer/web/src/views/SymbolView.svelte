@@ -36,7 +36,7 @@
   loadAtlasSymbolIcons().then((m) => { symbolIcons = m; });
   loadAtlasIndex().then((d) => { atlasIndex = d; }).catch(() => {});
 
-  // Atlas icon and subject of the symbol, or of the class it belongs to.
+  // Systems icon and subject of the symbol, or of the class it belongs to.
   let atlasEntry = $derived(sym ? symbolIcons[sym.id] ?? (sym.parentId ? symbolIcons[sym.parentId] : undefined) : undefined);
   let symIcon = $derived(sym ? (symbolIcons[sym.id]?.[0] ?? kindIcon(sym.kind)) : 'class');
   let subjects = $derived.by(() => {
@@ -164,9 +164,9 @@
 
 <div class="breadcrumbs">
   {#if crumbSubject}
-    <a href="#/atlas" class="crumb-icon"><Icon name="atlas" /> Atlas</a>
+    <a href="#/atlas" class="crumb-icon"><Icon name="atlas" /> Systems</a>
     <span class="sep">/</span>
-    <a href={subjectHref(crumbSubject.slug)} class="crumb-icon" title="Atlas subject">
+    <a href={subjectHref(crumbSubject.slug)} class="crumb-icon" title="Game system">
       <Icon name={crumbSubject.icon} /> {crumbSubject.title}
     </a>
   {:else}
@@ -203,7 +203,7 @@
             <span class="badge badge-dll kind-badge"><Icon name={symIcon} size={15} />{sym.kind}</span>
             {#if !crumbSubject}
               {#each subjects as subject (subject.slug)}
-                <a class="badge badge-neutral kind-badge" href={subjectHref(subject.slug)} title="Atlas subject">
+                <a class="badge badge-neutral kind-badge" href={subjectHref(subject.slug)} title="Game system">
                   <Icon name={subject.icon} size={14} />{subject.title}
                 </a>
               {/each}

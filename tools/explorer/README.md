@@ -30,12 +30,11 @@ Optional `extract` flags:
 Optional `serve` flags:
 - `--port 8080`: bind a specific localhost port (default `0` picks a free port).
 - `--no-browser`: start the server without launching a browser tab.
-- `--extract-if-missing`: run `extract` first when `overview.json` is not present.
+- `--extract-if-missing`: run `extract` first when `overview.json` is missing or files under `docs/architecture` or `docs/atlas` have changed.
 
 ## Reading in the explorer
 
 - **Guides** searches titles, summaries, section headings and linked symbols. Choose **Visual examples** in a guide to jump to a diagram, image, clip or frame.
-- **Defender diagrams** use ship-local positions from `li_elite.cmp` and an illustrative hull. Drag to rotate, choose a point to see its parent and coordinates, or select a view to reset the zoom. The guide directives `:::diagram defender-hardpoints` and `:::diagram defender-cameras` each take a closing `:::` on the next line. The measurements in `web/src/lib/defender.ts` are static so the Explorer works without the game data.
 - **Trace draws** opens the finished frame. Pick a point, then choose a draw to inspect its call stack and render state. The probe groups pixels into mask cells. A match means at least one pixel in the cell changed during that draw, even if a later draw covered it.
 - **Compare** splits the selected draw or stage and the finished frame. Drag the divider or use the arrow keys.
 - **Diagrams** have zoom, fit and actual size controls. Drag with the middle mouse button to pan.
@@ -54,9 +53,9 @@ python -m tools.explorer.generator validate-guides
 
 (`validate-stories` remains accepted as a compatibility alias.) If extracted symbol shards already exist under `tools/explorer/web/public/data/`, validation runs in under two seconds. Otherwise it runs the cached libclang extraction first. Pass `--reparse` to force re-checking against current sources.
 
-## Atlas: subjects, trails, family trees and module texts
+## Systems: subjects, trails, family trees and module texts
 
-The Atlas section of the explorer browses the code by subject. Its content is Markdown with front matter under `docs/atlas/`, written by hand and checked against the code model:
+Systems groups the code by game feature. Its content is Markdown with front matter under `docs/atlas/`, written by hand and checked against the code model:
 
 - `subjects/<slug>.md`: one subject (front matter `title`, `summary`, `icon`, `order`, optional `guides`). Two or three sentences, then `## Entry points` with 5 to 10 lines `- [[Symbol or file]]: why`, `## Modules` with lines `- Module: text`, and `## Data files` with lines `- PATH [Section] [Section]: text`; each `[Section]` must be an INI section the code reads (the INI index).
 - `trails/<slug>.md`: a walk along a run-time path (front matter `title`, `summary`, `icon`, `subjects`). Each `## Step` heading is one step with one or two sentences and exactly one `:::excerpt` block (a symbol or file with `from` / `to` patterns, as in the guides, at most 40 lines). Step headings are plain text.
@@ -105,7 +104,7 @@ tools/explorer/
     model_builder.py           Sharded versioned JSON model assembler
     guides.py                  Markdown guide parser, excerpt/media/frame resolver, anchor validator
     media_size.py              Pixel size of guide pictures and clips from their file headers
-    atlas.py                   Atlas content parser and validator (docs/atlas/) and its data/atlas/ output
+    atlas.py                   Systems content parser and validator (docs/atlas/) and its data/atlas/ output
     cli.py                     CLI entry point (`extract`, `validate-guides`, `validate-atlas`, `serve`)
     tests/                     Unit tests
   web/                         Vite + TypeScript + Svelte 5 frontend source

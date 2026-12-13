@@ -2,7 +2,7 @@
 module: FLServer
 subjects: [network-and-server]
 ---
-The dedicated server program: an MFC window that loads `freelancer.ini` and the resource DLLs, hosts Server.dll and shows its status, the players, accounts and chat. The world itself runs in Server.dll; this program configures and drives it.
+FLServer runs the dedicated server in an MFC window that loads `freelancer.ini` and the resource DLLs, hosts Server.dll and shows its status, the players, accounts and chat. The world itself runs in Server.dll; this program configures and drives it.
 
 ## Entry points
 - [[CFLServerApp::InitInstance]]: parses the command line, loads the configuration and starts the server.

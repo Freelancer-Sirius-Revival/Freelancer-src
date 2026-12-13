@@ -32,7 +32,7 @@ The original game includes 70 developer options but omits their editing menu. Ot
 Only the decomp reads `[Developer]`. Omitting the section preserves the original defaults.
 
 :::media media/dormant-features/title_nav_map.png
-caption: The nav map of the New York system with [Developer] nav_map_zone_outlines and nav_map_teleport: every zone of the system as a red outline, and the amber TELEPORT TO? above the system name
+caption: New York with zone outlines and the TELEPORT TO? prompt enabled
 alt: The game in space near Planet Manhattan with the nav map open in the middle; the system map is covered with red rings and rectangles, and amber text TELEPORT TO? sits above NEW YORK
 symbols: [CNNNavMap::DrawZoneOutlines, CNNNavMap::MouseEvent]
 recipe: tools/harnesses/fl_probe/scenarios/scene_nav_map.ini
@@ -71,7 +71,7 @@ The client's reader fills the flags that the nav map, the menu pages and the opt
 :::excerpt LoadDeveloperSwitches
 from: if \(reader.IsValue\("nav_map_teleport"\)\)
 to: g_UIPageLayoutFrames = ReadSwitch\(reader\);
-caption: The client's [Developer] keys and the flags they fill
+caption: Client flags set by [Developer] options
 :::
 
 `bin\freelancer.ini` carries the section commented out, one line per key. Every switch that is on writes a notice line such as `Developer: nav_map_teleport is on` to `FLSpew.txt`. The full reference of the keys, with their limits in single player and multiplayer, is [developer_switches.md](../developer_switches.md).
@@ -98,20 +98,13 @@ While the mode is on, the first click on the system map (a release that does not
 :::excerpt CNNNavMap::MouseEvent
 from: The debug beam
 to: m_DebugText->Hide\(\);
-caption: The teleport: the map point divided by the map scale, the ship beamed there, the mode ended
+caption: Map coordinates converted to a destination in world space
 :::
 
 The ship lands where the click points on the map: the map's north is -z, both axes have the map's own scale, and the height is 0, the plane of the map. Nothing tests the target: the ship can land inside a planet, a station or a sun. A map that shows another system gives a point that is used in the current system. In multiplayer the client moves its own ship and the new position reaches the server as an ordinary position update, so on someone else's server the switch is cheating; the decomp's server logs a jump beyond cruise speed (`[AntiCheat] teleport_margin` of `decomp_extended.ini`).
 
-:::media media/dormant-features/teleport.mp4
-caption: [Developer] nav_map_teleport in motion: F6 opens the nav map with TELEPORT TO?, a click on empty space of the system map east of Planet Manhattan, and the ship is 30 km away when the map closes
-alt: A clip: the ship near Planet Manhattan, the nav map opens, a click on the map, the map closes and the ship is in open space
-symbols: [CNNNavMap::MouseEvent]
-recipe: tools/harnesses/fl_probe/scenarios/scene_nav_teleport.ini
-:::
-
 :::media media/dormant-features/teleport_after.png
-caption: The same teleport from above, north up: the arrow runs from the start near Planet Manhattan to the ship, 30,253 m east and a little south of it. The ship arrives at height 0, the plane of the map
+caption: Overhead view of a 30,253 m teleport from Manhattan to a point on the map plane
 alt: A view from above with Planet Manhattan at the upper left and a yellow arrow labelled teleport, 30253 m running east to a green callout on the ship
 recipe: tools/harnesses/fl_probe/scenarios/scene_nav_teleport.ini
 :::
@@ -138,7 +131,7 @@ The menu screens made of `PAGE_*` page files (server list, character selection a
 The frames show where each element's box lies, the hit area of a text button included. The frame is drawn before the element's own visibility tests, so hidden elements get a frame as well. On the server list page the frames appear round the buttons, the server description box and the list area; the page's titles and column headings show none.
 
 :::media media/dormant-features/layout_frames_pair.png
-caption: The server list page: left stock, right with [Developer] menu_layout_frames. Red frames lie round the buttons, the server description box and the list area; the titles and column headings of this page get none. The row below magnifies the lower left of both pages
+caption: Server list with menu_layout_frames off and on. Red outlines identify control bounds.
 alt: The multiplayer server list page twice with a magnified row below; in the magnified right half thin red rectangles outline the Main Menu button, the server description box and the corner of the server table, in the left half there are none
 symbols: [UIPageDrawLayoutFrame, CUITextMsgButton::Draw]
 recipe: tools/harnesses/fl_probe/scenarios/scene_layout_frames.ini
@@ -210,7 +203,7 @@ Even with data that attaches it, the original shows nothing. Alchemy's mesh appe
 :::excerpt src/Freelancer/Client/Common/Graphics/FLFXMesh.cpp
 from: if \(s_FixEffectMeshName\)
 to: FXMeshPathFormat\(&path, FX_MESH_PATH_FORMAT, name\);
-caption: The mesh factory formats the appearance's mesh name with [Fixes] effect_mesh_name
+caption: Mesh name formatting with the effect mesh fix enabled
 :::
 
 With the fix, three entries attach the tube to both lane openings of every New York (Li01) ring. An `[Effect]` makes the visual effect an equipment effect, an `[AttachedFX]` makes it equipment, and two lines in the rings' loadout mount it on the hardpoints `HpRightLane` and `HpLeftLane`, the centres of the ring's two lane openings (local y +252 m and -254 m, their z axis along the lane):
@@ -277,7 +270,7 @@ Three ways reach it:
 - The command line flag `+G` (or `-G`): [[CLoginMgr::Login]] sends 0.0 at every single-player login, whatever the options hold.
 
 :::media media/dormant-features/difficulty_row.png
-caption: The Performance page with the difficulty row moved into row 1 of [video], set to God Mode with two clicks on its left arrow
+caption: Difficulty control restored to the first row of Performance settings
 alt: The Options screen's Performance page; a yellow frame marks the second row, DIFFICULTY, whose slider reads God Mode, with a callout DIFFICULTY_SCALE
 symbols: [Server::IServerImpl::ReqDifficultyScale]
 recipe: tools/harnesses/fl_probe/scenarios/scene_difficulty_row.ini
@@ -348,11 +341,11 @@ These have parts in the code and in the data, and the rest is missing in the ori
 :::excerpt NebulaLightning::Draw
 from: Nothing unless Active
 to: return;
-caption: The lightning draw returns while nothing has loaded its texture
+caption: Lightning rendering exits early when the texture is missing
 :::
 
 :::media media/dormant-features/intro_volcano.png
-caption: The main menu's volcano planet scene as shipped: the script creates the three asteroid ring effects on the planet and starts only the volcanic glows, the storm and the sun
+caption: Volcano planet in the original main menu scene
 alt: The main menu with its five buttons on the left and a dark volcanic planet with orange lava fields at the lower right, a small moon and a bright sun above
 recipe: tools/harnesses/fl_probe/scenarios/scene_intro_volcano.ini
 :::
@@ -373,7 +366,7 @@ Several switches give an advantage: the teleport, `missions_cannot_fail`, `DISAB
 
 ## Related pages
 
-- Atlas subjects: [HUD and interface](#/atlas/hud-and-interface), [Effects and lights](#/atlas/effects-and-lights), [Missions and the story script](#/atlas/missions-and-story), [Network and the server](#/atlas/network-and-server).
+- Related systems: [HUD and interface](#/atlas/hud-and-interface), [Effects and lights](#/atlas/effects-and-lights), [Missions and the story script](#/atlas/missions-and-story), [Network and the server](#/atlas/network-and-server).
 - The [trade lane trail](#/trail/riding-a-trade-lane) follows a ship through the rings that carry the tube.
 - [developer_switches.md](../developer_switches.md): every `[Developer]` key and every entry of the option table.
 - [retail_bugs_fixed.md](../retail_bugs_fixed.md): the fix of the effect mesh name (CB-176). [deviations.md](../deviations.md): `allow_multiple_instances`.

@@ -89,7 +89,7 @@ from this source together, so an exported name changes on both sides at once.
    abbreviations written in capitals: AABB, AI, ALE, ARGB, BPS, CD, CLSID, CPU, CRC, CSV, DA,
    DB, DDS, DP, FL, FX, GF, GPU, GUID, HP, HTTP, HUD, IB, ID (IDs), IID, IME, INI, IP, LOD, MD5,
    MP, NN, RGB, RGBA, RPC, RTC, SP, TGA, UI, URL, UTF, UV, VB, XML.
-8. **The original's name.** Where the original's source is known to have used another name
+8. **Original symbol name.** Where the original's source is known to have used another name
    (from an exported symbol, a class name stored for run-time type information, or a text), a
    short `// retail:` comment on the declaration gives it.
 9. **Comments follow the names.** A word in a comment that names a code entity is written with

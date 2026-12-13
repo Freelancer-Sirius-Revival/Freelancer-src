@@ -2,7 +2,7 @@
 module: rpclocal
 subjects: [network-and-server]
 ---
-The single-player bridge: it connects freelancer.exe and Server.dll in the same process through the same `IServer` and `IClient` calls the multiplayer DLLs carry, marshalling each call into the packet form of the original and delivering it on the other side.
+In single player, rpclocal connects freelancer.exe and Server.dll in the same process through the same `IServer` and `IClient` calls the multiplayer DLLs carry, marshalling each call into the packet form of the original and delivering it on the other side.
 
 ## Entry points
 - [[rpclocal::IServerImpl]]: the client's `IServer` in single player.

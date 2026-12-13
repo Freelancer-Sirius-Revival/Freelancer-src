@@ -45,7 +45,7 @@
 </script>
 
 <div class="breadcrumbs">
-  <a href="#/atlas" class="crumb-icon"><Icon name="atlas" /> Atlas</a>
+  <a href="#/atlas" class="crumb-icon"><Icon name="atlas" /> Systems</a>
   {#if firstSubject}
     <span class="sep">/</span>
     <a href={subjectHref(firstSubject.slug)} class="crumb-icon"><Icon name={firstSubject.icon} /> {firstSubject.title}</a>

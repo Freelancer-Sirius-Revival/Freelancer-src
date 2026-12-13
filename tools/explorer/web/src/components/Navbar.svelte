@@ -148,7 +148,7 @@
         href="#/atlas"
         class:active={route.view === 'atlas' || route.view === 'subject' || route.view === 'trail' || route.view === 'tree'}
       >
-        Atlas
+        Systems
       </a>
       <a href="#/guides" class:active={route.view === 'guides' || route.view === 'guide'}>
         Guides

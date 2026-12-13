@@ -15,7 +15,7 @@
     const blocks = guide?.blocks ?? [];
     const preview = blocks.find(b => b.type === 'media' && b.mediaKind === 'image');
     const counts = {
-      Diagrams: blocks.filter(b => b.type === 'mermaid' || b.type === 'diagram').length,
+      Diagrams: blocks.filter(b => b.type === 'mermaid').length,
       Videos: blocks.filter(b => b.type === 'media' && b.mediaKind === 'video').length,
       Frames: blocks.filter(b => b.type === 'frame').length,
     };

@@ -254,8 +254,22 @@ class _ExplorerRequestHandler(http.server.SimpleHTTPRequestHandler):
             super().log_message(format, *args)
 
 
+def _docs_changed(repo_root: Path, data_dir: Path) -> bool:
+    # Directory timestamps catch deleted guides and renamed media as well.
+    overview = data_dir / "overview.json"
+    if not overview.exists():
+        return True
+    extracted = overview.stat().st_mtime_ns
+    for folder in ("architecture", "atlas"):
+        root = repo_root / "docs" / folder
+        if root.exists() and (root.stat().st_mtime_ns > extracted or
+                              any(p.stat().st_mtime_ns > extracted for p in root.rglob("*"))):
+            return True
+    return False
+
+
 def cmd_serve(args: argparse.Namespace) -> int:
-    _, explorer_root = _find_roots()
+    repo_root, explorer_root = _find_roots()
     ui_dir = Path(args.ui).resolve() if args.ui else (explorer_root / "ui")
     data_dir = Path(args.data).resolve() if args.data else (explorer_root / "web" / "public" / "data")
 
@@ -266,9 +280,9 @@ def cmd_serve(args: argparse.Namespace) -> int:
         )
         return 1
 
-    if not (data_dir / "overview.json").is_file():
+    if not (data_dir / "overview.json").is_file() or (args.extract_if_missing and _docs_changed(repo_root, data_dir)):
         if args.extract_if_missing:
-            print("[serve] Extracted data not found; running extraction first...", flush=True)
+            print("[serve] Explorer data missing or documentation changed. Refreshing...", flush=True)
             ext_args = argparse.Namespace(
                 jobs=args.jobs,
                 out=str(data_dir),
@@ -346,7 +360,7 @@ def main(argv: list[str] | None = None) -> int:
     p_srv.add_argument("--ui", type=str, default=None, help="Prebuilt UI directory (default: tools/explorer/ui)")
     p_srv.add_argument("--data", type=str, default=None, help="Extracted data directory (default: tools/explorer/web/public/data)")
     p_srv.add_argument("--no-browser", action="store_true", help="Do not open a browser tab automatically")
-    p_srv.add_argument("--extract-if-missing", action="store_true", help="Run extraction automatically if data/overview.json is missing")
+    p_srv.add_argument("--extract-if-missing", action="store_true", help="Run extraction automatically if data is missing or documentation has changed")
     p_srv.add_argument("--jobs", type=int, default=None, help="Parallel libclang workers if extraction runs")
     p_srv.set_defaults(func=cmd_serve)
 

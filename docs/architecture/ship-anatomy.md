@@ -28,7 +28,7 @@ Common.dll builds the same [[CShip]] on both sides, with physics controllers, an
 The Liberty Navy Defender uses archetype `li_elite` and loadout `li_n_li_elite_loadout01`. The dealer sells the player package `le_package`.
 
 :::media media/ship-anatomy/ship_title.png
-caption: The Liberty Navy Defender at rest near Planet Manhattan, from the front left
+caption: Liberty Navy Defender near Planet Manhattan
 alt: A dark blue fighter with swept wings, seen from the front left and slightly above
 recipe: tools/harnesses/fl_probe/scenarios/scene_ship_anatomy.ini
 :::
@@ -109,9 +109,6 @@ The meshes of all parts sit in three mesh libraries, one per level of detail: 13
 
 A hardpoint is a named frame (a position and an orientation) inside one part of the model. A fixed hardpoint is rigid; a revolute hardpoint also has an axis and a minimum and maximum angle. Names starting with `Hp` are places for equipment and effects; names starting with `Dp` are the places where a damage cap is attached when a part breaks off. Positions below are in the ship's frame in metres (x right, y up, z backwards: the ship flies towards -z), computed from the part positions in the `.cmp`.
 
-:::diagram defender-hardpoints
-:::
-
 | Hardpoint | Part | Position (x, y, z) | Takes |
 |---|---|---|---|
 | `HpWeapon01`, `HpWeapon02` | Root | (+0.9 / -0.9, -0.4, -3.4) | guns of class 1 to 4 (`hp_gun_special_1..4`); revolute about y, -45 to 45 degrees |
@@ -132,6 +129,18 @@ A hardpoint is a named frame (a position and an orientation) inside one part of 
 | `HpCloak01`, `HpRadar01` | Root | inside the hull | nothing in the stock data |
 
 The model has hardpoints the archetype never names (`HpCloak01`, `HpRadar01`), and the `hp_type` lines name a gun class per hardpoint without any code checking a mounted item against them when the ship is built. The classes matter in two places: the ship preview of the equipment dealer ([[CShipViewControl]]) marks the free hardpoints whose class fits the selected gun or shield generator, and the server's check [[PlayerData::EquipmentExceedsShipSpecs]] compares the best gun and shield class of a player's equipment with the best the hull declares. Loadouts are not checked: the Navy loadout mounts the class 4 gun `li_gun01_mark04` on `HpWeapon03` and `HpWeapon04`, which take classes 1 to 3.
+
+:::media media/ship-anatomy/hardpoints_equipment_annotated.png
+caption: Equipment mounts seen from below. HpWeapon05 exists on the model but the Navy loadout leaves it empty.
+alt: Coloured 3D markers identify attachment points on the underside of the Defender. Lines connect each marker to its model name.
+recipe: tools/harnesses/fl_probe/scenarios/scene_ship_anatomy.ini
+:::
+
+:::media media/ship-anatomy/hardpoints_other_annotated.png
+caption: Effect anchors and damage caps seen from above. HpContrail and HpDocklight attach to the wing tips.
+alt: Rear view of the Defender with labelled markers on wings, spoiler and cockpit.
+recipe: tools/harnesses/fl_probe/scenarios/scene_ship_anatomy.ini
+:::
 
 ## Internal and external equipment
 
@@ -172,7 +181,7 @@ The shield is the exception among the external items. The generator on `HpShield
 :::excerpt src/Game/Common/Physics/PhyArch.cpp
 from: if \(CallDacomStricmp\(chunkTag, "surf"\) == 0\)
 to: current.NotFixed = 0;
-caption: The chunks of one part in a .sur file: the surface, its extents and the free-part flag
+caption: Surface data, extents and hardpoints in a .sur part record
 :::
 
 | Part | Extents (m) | Surface | Hardpoints listed |
@@ -184,21 +193,11 @@ caption: The chunks of one part in a .sur file: the surface, its extents and the
 | Engine02 | part frame | 2004 bytes | `HpThruster01` |
 | Engine01 | part frame | 604 bytes | none |
 
-The canopy and the bay doors have no record and never collide. The root's surface covers the whole ship, wings included: [[PhySys::BuildIVPReal]] builds one body from it, and the other parts join the ship's part map without bodies of their own (they have no `!fxd` chunk, so `PhySys_BuildInstanceIVP_Real` keeps them with the ship). The surface is made of 20 convex pieces with 466 triangles, and each piece carries an id: 3 pieces with 104 triangles carry the root's, one piece each carries the id of the five other parts, and 12 pieces carry the CRC of a hardpoint (`HpWeapon01` to `05`, `HpTurret01`, `HpTorpedo01`, `HpShield01`, `HpThruster01`, `HpCM01`, `HpMine01`, `HpMount`), 12 to 16 triangles each for the equipment hardpoints and 100 for `HpMount`. The part map turns the id of a piece that is hit into a part or a piece of equipment. When a part is gone, [[PhySys::CPhySurfaceManager]] hides its pieces from collisions and rays. A part's own record (the wing's two pieces, wing and gun) becomes the body of the part when it breaks off and `PhySys_SplitInstance` makes it an object of its own.
+[[PhySys::BuildIVPReal]] builds one rigid body from the root surface, including both wings. It has 466 triangles across 20 convex pieces, compared with 1,307 triangles in the level 0 model. The canopy and bay doors have no collision records.
 
-The collision hull is coarser than the visible model: 466 triangles in 20 convex pieces against 1307 triangles of the model at level 0. The piece of `HpMount` is as large as the shield bubble and encloses the whole ship. Shots and collisions meet the collision hull, and the id of the piece that is hit decides which sub-object takes the damage: the hull, a collision group or a piece of equipment.
+Each piece identifies the damage recipient. Three belong to the root, five to detachable parts and twelve to hardpoints. The `HpMount` piece encloses the ship at shield radius. [[PhySys::CPhySurfaceManager]] excludes missing parts from collisions and ray tests.
 
-:::media media/ship-anatomy/hull_side_annotated.png
-caption: The 20 pieces of the root record of li_elite.sur drawn over the ship (green), the piece of HpMount around it (blue)
-alt: A green wireframe of convex pieces over the ship, inside a blue wireframe ellipsoid
-recipe: tools/harnesses/fl_probe/scenarios/scene_ship_anatomy.ini
-:::
-
-:::media media/ship-anatomy/hull_top_annotated.png
-caption: The same hull from above: the wing pieces follow the wings, the HpMount piece takes the outline of the shield bubble
-alt: The collision hull from above, nose up, a blue twelve-sided outline around the green pieces
-recipe: tools/harnesses/fl_probe/scenarios/scene_ship_anatomy.ini
-:::
+Attached parts have no `!fxd` chunk, so `PhySys_BuildInstanceIVP_Real` keeps them in the ship's part map. On separation, `PhySys_SplitInstance` builds an independent body from the detached part's record. A wing's record includes its gun.
 
 ## Detachable collision groups
 
@@ -210,15 +209,9 @@ Three `[CollisionGroup]` sections follow the `li_elite` section. Each names a pa
 | `Port_Wing` | 5 | `Li_port_wing_lod1` | 267 | yes | true | `li_elite_dmg_port_wing_cap` at `DpPortwing` | `debris_small_ship`, mass 5 |
 | `Spoiler` | 6 | `Li_Spoiler_lod1` | 400 | yes | true | `li_elite_dmg_Spoiler_cap` at `DpSpoiler` | `debris_small_ship`, mass 5 |
 
-:::media media/ship-anatomy/groups_side_annotated.png
-caption: The pieces of the hull coloured by the id they carry: root (grey), port wing (green), starboard wing (cyan), spoiler (yellow), engine parts (orange), equipment hardpoints (red), HpMount (blue)
-alt: The collision hull in seven colours, from the front left
-recipe: tools/harnesses/fl_probe/scenarios/scene_ship_anatomy.ini
-:::
-
 :::media media/ship-anatomy/groups_top_annotated.png
-caption: The same pieces from above, nose up: each gun has a red piece of its own on the wing or the nose
-alt: The coloured collision hull from above
+caption: Each collision piece belongs to a part or an equipment mount. The blue envelope belongs to HpMount.
+alt: Top view of the in-game ship with hull pieces in grey, wings in green and cyan, spoiler in yellow, engines in orange and equipment mounts in red.
 recipe: tools/harnesses/fl_probe/scenarios/scene_ship_anatomy.ini
 :::
 
@@ -321,9 +314,12 @@ The shield bubble's capacity is the sum of its generators' `max_capacity`. [[CES
 
 Lights, contrails and engine effects exist only on the client, as effect wrappers that [[CClientGameobj::CreateEquipFX]] makes for each piece of equipment. The engine wrapper attaches the engine's `flame_effect` and, for an NPC, its `trail_effect` (`trail_effect_player` on the player's ship) to each exhaust nozzle that [[CEEngine::CEEngine]] found: `HpEngine01` and `HpEngine02`, the names it builds from `num_exhaust_nozzles = 2`. The lights blink as their `[Light]` sections say; a light with `always_on = false`, such as the two red `DockingLightRedSmall`, starts switched off.
 
-The chase camera adds `camera_offset` to `HpCockpit` in ship coordinates. The Defender's offset moves it 8 m up and 34 m aft. The model also defines `HpCockpitEx`, which the camera ignores. The pilot model attaches to `HpPilot`.
+The chase camera starts at `HpCockpit`, 5.5 m forward of the model origin. It adds `camera_offset` in ship coordinates. The pilot model attaches to `HpPilot`.
 
-:::diagram defender-cameras
+:::media media/ship-anatomy/camera_offsets_annotated.png
+caption: Chase camera placement uses HpCockpit plus 8 m up and 34 m aft. HpCockpitEx is unused.
+alt: Port view with separate markers for the cockpit, model origin, chase camera and unused HpCockpitEx. Cyan lines measure both components of the offset.
+recipe: tools/harnesses/fl_probe/scenarios/scene_ship_anatomy.ini
 :::
 
 ## Server and client ship state
@@ -407,6 +403,6 @@ With stock data a ship is built, flies and breaks apart as in the original. The 
 
 ## Related
 
-- Atlas: [Ships](#/atlas/ships), [Physics and collision](#/atlas/physics-and-collision), [Equipment and weapons](#/atlas/equipment-and-weapons).
+- Systems: [Ships](#/atlas/ships), [Physics and collision](#/atlas/physics-and-collision), [Equipment and weapons](#/atlas/equipment-and-weapons).
 - Trails: [an ini file becomes a ship archetype](#/trail/reading-a-ship-archetype), [a ship spawns on the server and appears on a client](#/trail/spawning-a-ship), [firing a gun](#/trail/firing-a-gun).
 - Guides: [scene rendering, one space frame](#/guide/scene-rendering-frame-anatomy) for how the parts and levels of detail are drawn.

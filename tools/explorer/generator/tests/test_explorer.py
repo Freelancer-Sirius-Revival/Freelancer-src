@@ -102,6 +102,31 @@ def _sample_files():
     }
 
 
+class DocumentationRefreshTests(unittest.TestCase):
+    def test_newer_guide_and_media(self):
+        import os
+        from tools.explorer.generator.cli import _docs_changed
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            docs = root / "docs/architecture"
+            docs.mkdir(parents=True)
+            guide = docs / "test.md"
+            image = docs / "capture.png"
+            guide.touch()
+            image.touch()
+            self.assertTrue(_docs_changed(root, root))
+            overview = root / "overview.json"
+            overview.touch()
+            stamp = overview.stat().st_mtime + 10
+            os.utime(overview, (stamp, stamp))
+            self.assertFalse(_docs_changed(root, root))
+            for path in (guide, image, docs):
+                os.utime(path, (stamp + 1, stamp + 1))
+                self.assertTrue(_docs_changed(root, root))
+                os.utime(path, (stamp - 1, stamp - 1))
+
+
 class TestAnchorResolver(unittest.TestCase):
     def setUp(self):
         self.resolver = AnchorResolver(_sample_symbols(), _sample_files())
@@ -250,20 +275,6 @@ from: PatternThatDoesNotExist
         self.assertIn("DoesNotExist", formatted)
         self.assertIn("GhostSymbol", formatted)
         self.assertIn("PatternThatDoesNotExist", formatted)
-
-    def test_interactive_diagram_names(self):
-        path = self.root / "docs/architecture/diagram.md"
-        path.parent.mkdir(parents=True, exist_ok=True)
-        header = "---\ntitle: Test\nsummary: Diagram\naudience: [modders]\nsymbols: [CShip]\n---\n"
-        for name in ("defender-hardpoints", "defender-cameras"):
-            path.write_text(header + f":::diagram {name}\n:::\n", encoding="utf-8")
-            guide, errors = parse_and_validate_guide(self.root, path, self.resolver)
-            self.assertEqual(errors, [])
-            self.assertEqual(guide["blocks"], [{"type": "diagram", "name": name}])
-        for invalid in (":::diagram unknown\n:::", ":::diagram defender-cameras"):
-            path.write_text(header + invalid, encoding="utf-8")
-            _, errors = parse_and_validate_guide(self.root, path, self.resolver)
-            self.assertTrue(errors)
 
     def test_valid_media_blocks_image_video_and_inline_prose_images(self):
         arch_dir = self.root / "docs/architecture"

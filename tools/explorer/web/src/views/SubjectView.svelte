@@ -25,7 +25,7 @@
 </script>
 
 <div class="breadcrumbs">
-  <a href="#/atlas" class="crumb-icon"><Icon name="atlas" /> Atlas</a>
+  <a href="#/atlas" class="crumb-icon"><Icon name="atlas" /> Systems</a>
   <span class="sep">/</span>
   <span class="crumb-icon">
     {#if subject}<Icon name={subject.icon} />{/if}

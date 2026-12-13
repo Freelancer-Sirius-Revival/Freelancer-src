@@ -2,7 +2,7 @@
 module: gundll
 subjects: [network-and-server]
 ---
-The list server library: dedicated servers register through it and clients fetch server lists, over DirectPlay 8 with XML documents in its messages.
+Dedicated servers register and clients fetch server lists through gundll over DirectPlay 8 with XML documents in its messages.
 
 ## Entry points
 - [[CGunConnection]]: the connection object behind `IGunConnection`.

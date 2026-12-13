@@ -2,7 +2,7 @@
 module: alchemy
 subjects: [effects-and-lights]
 ---
-The particle effect engine: effect libraries read from `.ale` files, node trees of emitters, fields and appearances, and their update and draw.
+Alchemy loads particle effects from `.ale` files. Each effect uses a tree of emitters, fields and appearances that Alchemy updates and draws.
 
 ## Entry points
 - [[AlchemyImpl::CAlchemy]]: the effect engine.

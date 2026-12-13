@@ -26,7 +26,7 @@
 <div class="breadcrumbs">
   <a href="#/overview">Architecture</a>
   <span class="sep">/</span>
-  <span class="crumb-icon"><Icon name="atlas" /> Atlas</span>
+  <span class="crumb-icon"><Icon name="atlas" /> Systems</span>
 </div>
 
 <section class="card hud head">
