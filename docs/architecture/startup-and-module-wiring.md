@@ -35,13 +35,6 @@ pipeline_test: false
 
 The game never calls `Server.dll` by name. It calls the interface [[IServer]], and the server answers through the interface [[IClient]]. In single player the game loads `rpclocal.dll`, which loads `Server.dll` into the game's own process and hands every call to the other side within the frame. In multiplayer the game loads `RemoteServer.dll`, which turns every call into a packet; DirectPlay carries the packet to `FLServer.exe`, where `RemoteClient.dll` turns it back into the same call on the same `Server.dll`.
 
-:::media media/startup-and-module-wiring/two_programs.png
-caption: A multiplayer game on one machine: the game in space near Planet Manhattan (left) and the dedicated server's window in its console view (right), about 11 s after the launch. The game reaches the server through RemoteServer.dll and DirectPlay at 127.0.0.1; the server's console ends with the start-up lines and the player's login
-alt: Left a chase view of a ship in space with the game's HUD, labelled freelancer.exe; right FLServer's console window full of green log lines, labelled FLServer.exe; between them a double-headed arrow labelled with the IServer and IClient calls that travel as packets
-symbols: [IServer, IClient, CRemoteServerImpl]
-recipe: tools/harnesses/fl_probe/scenarios/scene_two_programs.ini
-:::
-
 ## Executables and DLLs
 
 Each program finds its modules in three ways: through its import table when it starts, by name from a settings file, and as DACOM components from the engine's library list. The table lists every module of the two programs and how each one comes into the process.

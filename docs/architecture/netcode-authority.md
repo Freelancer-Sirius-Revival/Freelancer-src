@@ -269,17 +269,13 @@ Chat passes through the server ([[Server_SubmitChat]]), which puts the sender's 
 
 ### Latency and hit detection
 
-Every client sees the other ships where they were a moment ago: at least the time a position report takes to reach the server and come back out, plus the time between reports. Each side decides with the picture it has.
+Movement reports arrive after the ship has moved. The position used for hit detection depends on who fired.
 
-- **A player shooting another player** hits the target where the shooter's screen shows it. The target may have turned away on his own screen and still take the hit. The decomp's range test allows for this: it logs a hit only when the target is farther than twice the gun's range plus 100 m (`[AntiCheat] hit_range_margin` 100%).
-- **An NPC shooting a player** aims and hits on the server, at the server's copy of the ship, which trails the ship on the player's screen. On the player's screen an NPC's round can pass the ship while the server counts a hit, or touch it while the server counts a miss. The player's own screen has no say: the client's copy of an NPC round only plays effects.
-- **Zones and tractor beams** use the server's copy as well, so a ship that has just left a radiation field on its own screen can still take its damage until the next position report reaches the server.
+- **Player fire.** The shooter's client checks against the target it draws. A turn on the target's own screen may still be in transit. At the default `[AntiCheat] hit_range_margin` of 100%, the decomp logs hits beyond twice the gun range plus 100 m.
+- **NPC fire.** The server checks its predicted player position. The local projectile supplies visual effects, so a visible near miss can still register as a hit.
+- **Zone damage and tractor beams.** Both use the server position. Damage can continue after the player appears to leave a radiation field.
 
-:::media media/netcode-authority/server_copy_lag.png
-caption: NPC hits use the server position. With outgoing movement limited to one report per second, the server may still place the player on the old path after a turn.
-alt: Cyan marks the player on the client. Orange marks the same player on the server. A distance readout measures their separation.
-recipe: tools/harnesses/fl_probe/scenarios/scene_netcode_trailing.ini
-:::
+The [ship synchronization comparison](#/guide/netcode-ship-updates) measures this gap during identical turns at two update rates.
 
 ### Trust in client reports
 

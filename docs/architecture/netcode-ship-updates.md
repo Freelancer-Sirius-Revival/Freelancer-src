@@ -29,12 +29,6 @@ pipeline_test: false
 - Between reports the receiver extrapolates from up to three samples. A new report corrects the prediction gradually.
 - Single player shares objects between client and server and skips network replication.
 
-:::media media/netcode-ship-updates/server_and_client_view.png
-caption: NPC position with 250 ms of added incoming delay. Both markers refer to one ship at the same instant.
-alt: A cyan circle marks the position drawn on the client and an orange square marks the position on the server.
-recipe: tools/harnesses/fl_probe/scenarios/scene_netcode_views.ini
-:::
-
 ## Player and NPC simulation ownership
 
 | Ship | On its owner's client | On the server | On every other client |

@@ -27,12 +27,6 @@ Common.dll builds the same [[CShip]] on both sides, with physics controllers, an
 
 The Liberty Navy Defender uses archetype `li_elite` and loadout `li_n_li_elite_loadout01`. The dealer sells the player package `le_package`.
 
-:::media media/ship-anatomy/ship_title.png
-caption: Liberty Navy Defender near Planet Manhattan
-alt: A dark blue fighter with swept wings, seen from the front left and slightly above
-recipe: tools/harnesses/fl_probe/scenarios/scene_ship_anatomy.ini
-:::
-
 ## Ship archetype readers
 
 The `[Ship]` section of `li_elite` holds 68 lines of keys. [[Archetype::LoadShips]] creates an [[Archetype::CShipArchetype]] for it and hands each key down a chain of `Read` functions: [[Archetype::CShipArchetype::Read]] passes it to [[Archetype::CEqObjArchetype::Read]] first, which passes it to [[Archetype::CRootArchetype::Read]] first; a key no class takes goes to the client companion, an [[Archetype::CCliShipArchetype]] that only the client creates. The [archetype trail](#/trail/reading-a-ship-archetype) follows this path step by step. The server loads the same file without a companion factory, so the client-only keys are read and dropped there.

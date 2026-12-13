@@ -348,12 +348,6 @@ alt: Two circles around the player's ship, labelled formation boxes near the cir
 recipe: tools/harnesses/fl_probe/scenarios/scene_system_overview.ini
 :::
 
-:::media media/system-anatomy/ships_system_annotated.png
-caption: New York at the end of the flight. All seven remaining NPCs are near the player.
-alt: The map of New York with the lane rings and named solars and a dashed circle around Planet Manhattan and Newark Station
-recipe: tools/harnesses/fl_probe/scenarios/scene_system_overview.ini
-:::
-
 ```mermaid
 stateDiagram-v2
   [*] --> Spawned: formation placed in the bubble

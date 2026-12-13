@@ -74,11 +74,6 @@ alt: The player's ship from behind above Newark Station's deck, firing towards t
 recipe: tools/harnesses/fl_probe/scenarios/scene_beam_lights_newark.ini
 :::
 
-:::media media/object-lights-and-beam-lights/newark_bolts_loop.webp
-caption: Light sources attached to bolts over 1.2 seconds at one-third speed
-recipe: tools/harnesses/fl_probe/scenarios/scene_beam_lights_newark.ini
-:::
-
 ### Dangling light references
 
 A bolt lasts less than a second. Its light animation can last longer, depending on `lightanim.ini`. After impact or expiry, [[CGameLight::Tick]] can request a transform through freed instance callbacks. This can crash the client or attach the light to another object that reused the instance record.
@@ -98,6 +93,7 @@ caption: Light cleanup before instance release
 - `decomp_extended.ini` `[Lighting] object_light_count`: 1 to 8 lights per object, default 8.
 - System INI `[LightSource]`: the system's lights, which come first by range.
 
-## Image capture
+## Reproducing the lighting comparisons
 
-The `fl_probe` harness (`tools/harnesses/README.md`) ran `scene_object_lights.ini` twice, with `--setting '[Lighting] object_light_count = 4'` and with the scenario's own 8. The scenario stages `lights/attack_msn.ini` (four Navy elites hostile to the invulnerable player), gives the bolts of their guns (`li_laser_02_proj`, `li_laser_03_proj`) a red-orange light of intensity 0.3 through `data_prepend` and `data_append`, watches the ship from an orbit camera, and counts the lights on at each draw with `light_count` (the probe hooks RP9's `SetLightEnable` and `DestroyLight`). The missions and full passes check the same with numbers: `space_light_count.ini` (more than four with 8) and `space_light_count_4.ini` (at most four), and `crash_beam_light.ini` for the bolt light that outlives its bolt. The Newark pictures come from `scene_beam_lights_newark.ini`, run once with `--set data_files=off` (the stock bolts) and once with its own `data_prepend` and `data_append` of the bolt light; the guns fire from a fixed frame and the virtual clock runs unpaced, so both runs show the same frames.
+- **Explosion lights.** Run `scene_object_lights_explosions.ini` with `--setting "[Lighting] object_light_count = 4"` into the `four` subdirectory, then run with the default eight slots in its parent. The probe checks for four and seven active lights respectively, including the system light.
+- **Newark deck.** Run `scene_beam_lights_newark.ini` with `--set data_files=off`, then with the staged light definition. Both runs fire at the same simulation frame.

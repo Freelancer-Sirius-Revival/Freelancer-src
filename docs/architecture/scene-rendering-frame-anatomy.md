@@ -157,7 +157,7 @@ caption: Stage s02: the pixels the ships' draws changed, bright and outlined; ev
 alt: The main frame darkened except the ships
 :::
 
-### s03 and s04: the asteroid field and the cloud puffs (draws 164–191)
+### s03 and s04: Asteroid field and the cloud puffs (draws 164–191)
 
 [[CliAsteroidTickFields]] ticks every asteroid field the camera is in. [[CliAsteroid::DrawNearField]] draws the rocks of the field's cubes around the camera ([[CliAsteroid::DrawCube]], 17 draws) and [[CliDynamicAsteroid::Draw]] the small drifting rocks of `[DynamicAsteroids]` (10 draws), all from the dynamic vertex buffer (`DrawIndexedPrimitiveVB`), lit, fogged and depth-tested. The asteroids come after the ships, so a rock in front of a ship is tested against the ship's depth and covers it.
 
@@ -179,7 +179,7 @@ caption: Stage s05: the effects; the long streaks are the bolts of draw 240
 alt: The main frame darkened except the effects, bolts and the explosion
 :::
 
-### s06 to s11: the HUD (draws 242–305)
+### s06 to s11: HUD (draws 242–305)
 
 The depth clear starts the HUD. [[CHUDCamera::DrawScene]] calls [[HUDElementListRender]]; here [[CHUDTargetableObjects::Render]] draws the target reticle, the off-screen contact arrows and the target's bars (s06, five draws through [[Win3DEnd]]), and [[Win3DImmedBatchFlushAll]] draws the queued immediate-mode batch (s07). [[Win3DDrawAll]] then draws the interface roots by `DrawLayer` and `DrawSubLayer`, after [[Win3DBeginDraw]] has turned lighting, texturing, culling, the depth test and fog off and set batcher bin 1 to draw at once. Control meshes ([[CNNStaticControl::Draw]], [[CWinControl::DrawStaticMesh]]) go through [[CClientMeshHolder::SubmitWin3DEngineInstance]] to [[CRenderManager::RenderInstance]], the same mesh path as the scene.
 
@@ -251,7 +251,7 @@ alt: The quiet frame darkened except the planet's atmosphere
 
 The rest of bucket 0 is the ships, nearer than the planet's surface: the dreadnought, the six fighters and the player's ship, 150 draws in the opaque state of the main frame's s02 but without fog. The effects stage is short in a quiet scene: ten Alchemy draws for the engine plumes and contrails, and the `effects` screen quads (draw 259).
 
-### s07: the sun (draws 260–263)
+### s07: Sun (draws 260–263)
 
 The sun is not drawn with the scene's objects. After the effects, [[CGameCamera::DrawScene]] calls [[CGameCamera::ScaleEnvironmentEffects]], which runs [[CSpaceCamera::EnvFXBeginCockpitPass]] and [[CSpaceCamera::EnvFXEndCockpitPass]] when the effects, sun and sun-effects options are all on. The first draws every star of the system's star list: [[CStarSphere::Draw]] draws the spikes of `med_white_sun` (draw 260) and the corona ([[SunEffectBody::DrawCorona]], draws 261 and 262). The second draws the lens flare ([[CStarSphere::DrawFlare]], draw 263). All four blend additively with the depth test off, so the sun's light lies over the planet's edge.
 
@@ -260,7 +260,7 @@ caption: Stage s07: the sun's spikes, corona and flare, drawn after the effects 
 alt: The quiet frame darkened except the sun's spikes and corona
 :::
 
-### s10 and s11: the comm window (draws 274–284)
+### s10 and s11: Comm window (draws 274–284)
 
 A comm call adds a face to the HUD. [[CHUD_Receiver::Draw]] draws the comm window, and [[CommChannel::DrawPortrait]] draws the speaker's head into a 98x98 viewport at the window's place (the viewport event after draw 273). The head is a skinned character mesh: seven of the stage's eleven draws come from [[CDeformable::Draw]] and [[CDeformInstance::DrawParts]], the path of the characters in a base. [[CommDrawStatic]] lays the window's static over the face (draw 285).
 
@@ -294,7 +294,7 @@ caption: Base rendering order from room clear to interface fade
 | `s04` | 167–168 | The NeuroNet buttons and the immediate-mode batch | [[NNMontageFlushButtons]], [[Win3DImmedBatchFlushAll]] |
 | `s05` | 169–189 | Text and mouse cursor | [[UIOverlayPrepPipeline]], [[MouseFrameUpdate]] |
 
-### s01: the room (draws 1–122)
+### s01: Room (draws 1–122)
 
 [[DrawClientLocation]] reaches [[CRoomRuntime::Draw]]. It applies the room camera, turns the depth test, depth writes, culling and blending on, and gathers the room's lights ([[CRoomRuntime::CollectLights]]) and fog before the first object; then it draws every room object by layer, opaque first, translucent second, effects last:
 
@@ -306,7 +306,7 @@ caption: Opaque room geometry by layer
 
 Of the 122 draws, 48 are the room's meshes and props ([[CRoomRuntime::DrawObject]] through [[CRenderManager::RenderInstance]]), 67 are the body parts of the bar's characters, skinned by `Deformable2.dll` ([[CDeformable::Draw]], [[CDeformInstance::DrawParts]]), and 7 are the characters' blob shadows ([[CCharacterObject::DrawOpaque]] through `DrawFixedShadows`), blended with depth writes off. All are lit by the room's lights and fogged. 22 of them change no pixel of the final picture.
 
-### s02 to s05: the interface panes (draws 123–189)
+### s02 to s05: Interface panes (draws 123–189)
 
 The depth clear after draw 122 separates the room from the interface. [[Win3DDrawAll]] draws the navigation bar and the job board ([[CNNMissionVendor::Draw]]): its frames and rows are meshes through [[CClientMeshHolder::SubmitWin3DEngineInstance]] like the HUD in space, the picture next to the offer list is one screen quad of a 1024x256 `A1R5G5B5` image ([[CBaseRichTextWin::Draw]], s03), and the offer list, the description and the reward are text ([[UIOverlayPrepPipeline]], s05).
 
