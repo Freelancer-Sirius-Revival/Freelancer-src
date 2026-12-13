@@ -248,7 +248,7 @@
     background: var(--nav-bg);
     border-bottom: 1px solid var(--border);
   }
-  /* One row at every width: below 900 px the search field opens from a button. */
+  /* Below 900 px the search field opens from a button. */
   .navbar-inner {
     position: relative;
     max-width: var(--page-max);
@@ -366,6 +366,21 @@
     .dropdown {
       left: 16px;
       right: 16px;
+    }
+  }
+  @media (max-width: 620px) {
+    :global(:root) {
+      --nav-height: 97px;
+    }
+    .navbar-inner {
+      flex-wrap: wrap;
+      row-gap: 0;
+      padding: 8px 12px 0;
+    }
+    .nav-links {
+      order: 1;
+      flex-basis: 100%;
+      justify-content: space-between;
     }
   }
   .dropdown {

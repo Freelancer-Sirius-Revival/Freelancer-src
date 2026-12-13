@@ -57,10 +57,9 @@
   });
   let activeHeading = $state<string | null>(null);
   let contentsOpen = $state(false);
-  // The list stands beside the guide from 1200 px (1560 px for a guide with a frame viewer,
-  // which needs the width); narrower windows get it folded under the summary.
   let windowWidth = $state(window.innerWidth);
-  let sideToc = $derived(tocHeadings.length > 1 && windowWidth >= (hasFrameBlock ? 1560 : 1200));
+  let sideToc = $derived(tocHeadings.length > 0 && windowWidth >= 1100);
+  let outline: HTMLElement | undefined = $state();
   let articleEl: HTMLElement | undefined = $state();
 
   $effect(() => {
@@ -134,7 +133,7 @@
   });
 
   function updateActiveHeading() {
-    const limit = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--nav-height')) + 32;
+    const limit = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--nav-height')) + (sideToc ? 32 : 80);
     let current: string | null = tocHeadings[0]?.id ?? null;
     for (const h of tocHeadings) {
       const el = document.getElementById(h.id);
@@ -143,6 +142,25 @@
       current = h.id;
     }
     activeHeading = current;
+  }
+
+  $effect(() => {
+    const nav = outline;
+    const id = activeHeading;
+    if (!nav || !id || (!sideToc && !contentsOpen)) return;
+    tick().then(() => {
+      const link = nav.querySelector('[aria-current="location"]');
+      if (!link) return;
+      const item = link.getBoundingClientRect();
+      const bounds = nav.getBoundingClientRect();
+      if (item.top < bounds.top) nav.scrollTop += item.top - bounds.top;
+      if (item.bottom > bounds.bottom) nav.scrollTop += item.bottom - bounds.bottom;
+    });
+  });
+
+  function selectHeading(id: string) {
+    contentsOpen = false;
+    followSection(id);
   }
 
   onMount(() => {
@@ -154,11 +172,13 @@
         updateActiveHeading();
       });
     };
+    window.addEventListener('resize', onScroll);
     window.addEventListener('scroll', onScroll, { passive: true });
     window.addEventListener('wheel', stopFollowing, { passive: true });
     window.addEventListener('touchstart', stopFollowing, { passive: true });
     window.addEventListener('keydown', stopFollowing);
     return () => {
+      window.removeEventListener('resize', onScroll);
       window.removeEventListener('scroll', onScroll);
       window.removeEventListener('wheel', stopFollowing);
       window.removeEventListener('touchstart', stopFollowing);
@@ -188,7 +208,21 @@
   }
 </script>
 
-<svelte:window bind:innerWidth={windowWidth} />
+<svelte:window bind:innerWidth={windowWidth} onkeydown={(e) => { if (e.key === 'Escape') contentsOpen = false; }} />
+
+{#snippet outlineLinks()}
+  <nav class="guide-toc" aria-label="On this page" bind:this={outline}>
+    {#if sideToc}<div class="toc-title">On this page</div>{/if}
+    {#each tocHeadings as h}
+      <a
+        href={guideHref(slug, h.id)}
+        class:sub={h.depth === 3}
+        aria-current={activeHeading === h.id ? 'location' : undefined}
+        onclick={() => selectHeading(h.id)}
+      >{h.text}</a>
+    {/each}
+  </nav>
+{/snippet}
 
 <div class="breadcrumbs guide-crumbs" class:has-frame={hasFrameBlock}>
   <a href="#/overview">Architecture</a>
@@ -210,6 +244,12 @@
   <p class="muted">Loading guide…</p>
 {:else}
   <div class="guide-layout" class:has-frame={hasFrameBlock} class:side-toc={sideToc}>
+  {#if tocHeadings.length && !sideToc}
+    <details class="guide-contents" bind:open={contentsOpen}>
+      <summary>On this page <span>{tocHeadings.find((h) => h.id === activeHeading)?.text ?? ''}</span></summary>
+      {@render outlineLinks()}
+    </details>
+  {/if}
   <article class="guide-article card hud" class:has-frame={hasFrameBlock} bind:this={articleEl}>
     <div class="card-body">
       {#if guide.pipelineTest}
@@ -220,24 +260,6 @@
 
       <h1 class="guide-title">{guide.title}</h1>
       <p class="guide-summary">{guide.summary}</p>
-
-      {#if tocHeadings.length > 1 && !sideToc}
-        <!-- Windows too narrow for the list beside the guide get it folded here. -->
-        <details class="guide-contents" bind:open={contentsOpen}>
-          <summary>Contents <span class="faint">({tocHeadings.filter((h) => h.depth === 2).length} sections)</span></summary>
-          <nav aria-label="Contents">
-            {#each tocHeadings as h}
-              <a
-                href={guideHref(slug, h.id)}
-                class:sub={h.depth === 3}
-                onclick={() => { contentsOpen = false; followSection(h.id); }}
-              >
-                {h.text}
-              </a>
-            {/each}
-          </nav>
-        </details>
-      {/if}
 
       {#if visuals.length}
         <select class="input visual-jump" aria-label="Jump to a visual example"
@@ -389,19 +411,7 @@
     </div>
   </article>
   {#if sideToc}
-    <nav class="guide-toc" aria-label="On this page">
-      <div class="toc-title">On this page</div>
-      {#each tocHeadings as h}
-        <a
-          href={guideHref(slug, h.id)}
-          class:sub={h.depth === 3}
-          class:active={activeHeading === h.id}
-          onclick={() => followSection(h.id)}
-        >
-          {h.text}
-        </a>
-      {/each}
-    </nav>
+    {@render outlineLinks()}
   {/if}
   </div>
 {/if}
@@ -424,33 +434,45 @@
     max-width: 1000px;
     margin: 0 auto;
   }
-  /* Contents list folded under the summary, for windows too narrow for the list beside. */
+  .guide-layout {
+    --section-offset: calc(var(--nav-height) + 16px);
+  }
+  .guide-layout:has(.guide-contents) {
+    --section-offset: calc(var(--nav-height) + 64px);
+  }
   .guide-contents {
-    margin: 0 0 1.25rem;
-    border: 1px solid var(--border-soft);
-    background: var(--bg-muted);
-    font-size: var(--fs-body);
+    position: sticky;
+    top: var(--nav-height);
+    z-index: 4;
+    max-width: 1000px;
+    margin: 0 auto;
+    border: 1px solid var(--border);
+    background: var(--bg-elev);
+    font-size: var(--fs-sm);
   }
   .guide-contents summary {
-    min-height: 44px;
-    display: flex;
-    align-items: center;
-    gap: 0.4rem;
     padding: 0 1rem;
+    line-height: 44px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
     font-weight: 600;
     color: var(--text-heading);
   }
-  .guide-contents nav {
-    padding: 0.2rem 1rem 0.8rem;
-    border-top: 1px solid var(--border-soft);
+  .guide-contents summary span {
+    margin-left: 0.6rem;
+    color: var(--accent-strong);
+  }
+  .guide-contents .guide-toc {
+    position: absolute;
+    inset: 100% -1px auto;
+    background: var(--bg-elev);
+    border: 1px solid var(--border);
+    padding: 0.75rem 1rem;
+    max-height: min(60vh, calc(100dvh - var(--nav-height) - 60px));
   }
   .guide-contents a {
-    display: block;
-    padding: 0.35rem 0;
-  }
-  .guide-contents a.sub {
-    padding-left: 1rem;
-    font-size: var(--fs-sm);
+    padding: 0.5rem 0;
   }
   /* Contents list beside the guide; the guide column narrows to make room for it. */
   .guide-layout.side-toc {
@@ -474,6 +496,8 @@
     top: calc(var(--nav-height) + 24px);
     max-height: calc(100vh - var(--nav-height) - 48px);
     overflow-y: auto;
+    overflow-wrap: anywhere;
+    overscroll-behavior: contain;
     padding: 0.2rem 0 0.2rem 1rem;
     border-left: 1px solid var(--border);
     font-size: var(--fs-sm);
@@ -498,9 +522,18 @@
     color: var(--text-heading);
     text-decoration: none;
   }
-  .guide-toc a.active {
+  .guide-toc a[aria-current] {
     color: var(--accent-strong);
-    box-shadow: -1rem 0 0 -0.85rem var(--accent);
+    font-weight: 600;
+    position: relative;
+  }
+  .guide-toc a[aria-current]::before {
+    content: '';
+    position: absolute;
+    left: -1rem;
+    inset-block: 0.2rem;
+    width: 3px;
+    background: var(--accent);
   }
   .guide-article > .card-body {
     padding: 1.75rem 2rem 2rem;
@@ -514,7 +547,7 @@
     }
   }
   .visual-jump { max-width: 100%; margin-bottom: 1rem; }
-  .guide-body > [id] { scroll-margin-top: calc(var(--nav-height) + 16px); }
+  .guide-body > [id] { scroll-margin-top: var(--section-offset); }
   .guide-title {
     margin: 0 0 0.6rem;
     font-size: var(--fs-guide-h1);
@@ -546,7 +579,7 @@
   /* Heading levels differ by size and spacing first (more space above than below), weight
      second; h4 is in the accent colour, so it does not read as bold body text. */
   .md-prose :global(:is(h1, h2, h3, h4, h5, h6)) {
-    scroll-margin-top: calc(var(--nav-height) + 16px);
+    scroll-margin-top: var(--section-offset);
   }
   .md-prose :global(.heading-anchor) {
     margin-left: 0.4em;

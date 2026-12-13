@@ -1325,6 +1325,7 @@
 
 <style>
   .fv-root {
+    overflow-wrap: anywhere;
     margin: 1.25rem 0;
   }
   .fv-header {
@@ -1374,7 +1375,7 @@
     align-items: stretch;
   }
   .fv-stage-seg {
-    min-width: 28px;
+    min-width: 3em;
     padding: 0.35rem 0.45rem;
     border: 1px solid transparent;
     background: color-mix(in srgb, var(--stage-color) 20%, var(--bg-muted));
@@ -2018,6 +2019,25 @@
     background: var(--bg-elev);
   }
 
+  @media (max-width: 720px) {
+    .fv-stage-strip {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(3em, 1fr));
+      gap: 4px;
+    }
+    .fv-stage-seg {
+      justify-content: center;
+    }
+    .fv-stage-seg-label {
+      display: none;
+    }
+    .fv-transport {
+      flex-wrap: wrap;
+    }
+    .fv-btn-sm {
+      padding: 0.25rem 0.4rem;
+    }
+  }
   @media (max-width: 1000px) {
     .fv-workspace {
       grid-template-columns: minmax(0, 1fr);
