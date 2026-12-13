@@ -898,7 +898,7 @@ int CClientGameobj::GetCachedAttitude()
     IObjRW* const player = GetPlayerObjRW();
     if (player == nullptr)
     {
-        m_CachedAttitude = 0;
+        m_CachedAttitude = ATTITUDE_NEUTRAL;
         return m_CachedAttitude;
     }
     m_CachedAttitude = GetAttitudeClass(player, this);

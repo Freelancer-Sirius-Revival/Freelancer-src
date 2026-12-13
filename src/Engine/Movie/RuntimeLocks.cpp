@@ -10,14 +10,14 @@ namespace
 {
     const int MOVIE_LOCK_COUNT = 0x30;
     CRITICAL_SECTION* s_MovieLockTable[MOVIE_LOCK_COUNT];
-    CRITICAL_SECTION s_MovieLockIo;
+    CRITICAL_SECTION s_MovieLockSignal;
     CRITICAL_SECTION s_MovieLockHeap;
     CRITICAL_SECTION s_MovieLockOnexit;
-    CRITICAL_SECTION s_MovieLockAlloc;
+    CRITICAL_SECTION s_MovieLockTableGuard;
     int s_MovieLocksReady = 0;
 } // namespace
 
-// InitializeCriticalSection on the four static lock objects, in table slots 1, 9, 0xD and 0x11.
+// The remaining locks are created on first use under MOVIE_LOCK_TABLE.
 // Retail: 0x06ad22e5
 void MovieInitStaticLocks()
 {
@@ -25,14 +25,14 @@ void MovieInitStaticLocks()
     {
         return;
     }
-    s_MovieLockTable[1] = &s_MovieLockIo;
-    s_MovieLockTable[9] = &s_MovieLockHeap;
-    s_MovieLockTable[0x0D] = &s_MovieLockOnexit;
-    s_MovieLockTable[0x11] = &s_MovieLockAlloc;
-    InitializeCriticalSection(s_MovieLockTable[0x11]);
-    InitializeCriticalSection(s_MovieLockTable[0x0D]);
-    InitializeCriticalSection(s_MovieLockTable[9]);
-    InitializeCriticalSection(s_MovieLockTable[1]);
+    s_MovieLockTable[MOVIE_LOCK_SIGNAL] = &s_MovieLockSignal;
+    s_MovieLockTable[MOVIE_LOCK_HEAP] = &s_MovieLockHeap;
+    s_MovieLockTable[MOVIE_LOCK_ONEXIT] = &s_MovieLockOnexit;
+    s_MovieLockTable[MOVIE_LOCK_TABLE] = &s_MovieLockTableGuard;
+    InitializeCriticalSection(s_MovieLockTable[MOVIE_LOCK_TABLE]);
+    InitializeCriticalSection(s_MovieLockTable[MOVIE_LOCK_ONEXIT]);
+    InitializeCriticalSection(s_MovieLockTable[MOVIE_LOCK_HEAP]);
+    InitializeCriticalSection(s_MovieLockTable[MOVIE_LOCK_SIGNAL]);
     s_MovieLocksReady = 1;
 }
 
@@ -55,7 +55,7 @@ void MovieLock(int index)
         {
             MovieAmsgExit(0x11);
         }
-        MovieLock(0x11);
+        MovieLock(MOVIE_LOCK_TABLE);
         if (*slot == nullptr)
         {
             InitializeCriticalSection(created);
@@ -65,21 +65,19 @@ void MovieLock(int index)
         {
             MovieHeapFree(created);
         }
-        MovieUnlock(0x11);
+        MovieUnlock(MOVIE_LOCK_TABLE);
     }
     EnterCriticalSection(*slot);
 }
 
-// _lock(0xD).
 // Retail: 0x06ad157a
 void MovieLockOnexit()
 {
-    MovieLock(0x0D);
+    MovieLock(MOVIE_LOCK_ONEXIT);
 }
 
-// _unlock(0xD).
 // Retail: 0x06ad1583
 void MovieUnlockOnexit()
 {
-    MovieUnlock(0x0D);
+    MovieUnlock(MOVIE_LOCK_ONEXIT);
 }

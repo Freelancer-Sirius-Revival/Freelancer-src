@@ -4,6 +4,7 @@
 // Retail: freelancer.exe, classes CTradeEquipListLine and CTradeEquipList (NN_Trade).
 
 #include "TradeEquipList.h"
+#include "Resources/StringIDs.h"
 #include "Common/EquipmentArchetype.h"
 #include "Common/GoodList.h"
 
@@ -307,7 +308,7 @@ void CTradeEquipListLine::SetItem(EquipDesc* newItem)
     {
         // Credits.
         IconMesh->SetProperty(WIN_PROP_MESH, PointerArg(CREDITS_ICON_MESH), 0);
-        ItemName->SetProperty(TEXT_PROP_SET_IDS, 0x476, 0);
+        ItemName->SetProperty(TEXT_PROP_SET_IDS, IDS_CREDITS_DOLLAR, 0);
         if (InfoCard != nullptr)
             InfoCard->Hide();
         HealthBar->SetUsed(0.0f);

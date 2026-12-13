@@ -479,7 +479,7 @@ CHUDTargetableObjects::CHUDTargetableObjects(INIReader& /*Reader*/)
     m_AimPoint.y = 0.0f;
     m_AimPoint.x = 0.0f;
     m_FireAttitudeFlag = 0;
-    m_FireAttitude = 0;
+    m_FireAttitude = ATTITUDE_NEUTRAL;
     m_LastTargetID = 0;
     m_SelectPulse = 0.0f;
     m_PickPending = 0;
@@ -1137,7 +1137,7 @@ void CHUDTargetableObjects::Render(CSpaceCamera* /*Camera*/, float deltaSeconds)
     // contact it shows the attitude towards it; otherwise the cross -- and with the fire attitude
     // latched the fire cursor of m_FireAttitude instead.
     CWin3D* const hover = Win3DGetHover();
-    int attitude = 0;
+    int attitude = ATTITUDE_NEUTRAL;
     bool useAttitude = false;
     IObjInspect const* attitudeObject = nullptr;
     if (player == nullptr || hover != nullptr)
@@ -1225,11 +1225,11 @@ void CHUDTargetableObjects::Render(CSpaceCamera* /*Camera*/, float deltaSeconds)
         bool fireCursor = false;
         if (useAttitude)
         {
-            if (attitude == -1)
+            if (attitude == ATTITUDE_HOSTILE)
                 MouseSetCursor("hostile", false);
-            else if (attitude == 0)
+            else if (attitude == ATTITUDE_NEUTRAL)
                 MouseSetCursor("neutral", false);
-            else if (attitude == 1)
+            else if (attitude == ATTITUDE_FRIENDLY)
                 MouseSetCursor("friendly", false);
             fireCursor = m_FireAttitudeFlag != 0;
         }
@@ -1243,11 +1243,11 @@ void CHUDTargetableObjects::Render(CSpaceCamera* /*Camera*/, float deltaSeconds)
         }
         if (fireCursor)
         {
-            if (m_FireAttitude == -1)
+            if (m_FireAttitude == ATTITUDE_HOSTILE)
                 MouseSetCursor("fire", false);
-            else if (m_FireAttitude == 0)
+            else if (m_FireAttitude == ATTITUDE_NEUTRAL)
                 MouseSetCursor("fire_neutral", false);
-            else if (m_FireAttitude == 1)
+            else if (m_FireAttitude == ATTITUDE_FRIENDLY)
                 MouseSetCursor("fire_friendly", false);
         }
         if (s_PlayerCursorColours)
@@ -1263,11 +1263,11 @@ void CHUDTargetableObjects::Render(CSpaceCamera* /*Camera*/, float deltaSeconds)
         // No player and no control under the cursor.
         if (m_FireAttitudeFlag != 0)
         {
-            if (m_FireAttitude == -1)
+            if (m_FireAttitude == ATTITUDE_HOSTILE)
                 MouseSetCursor("fire", false);
-            else if (m_FireAttitude == 0)
+            else if (m_FireAttitude == ATTITUDE_NEUTRAL)
                 MouseSetCursor("fire_neutral", false);
-            else if (m_FireAttitude == 1)
+            else if (m_FireAttitude == ATTITUDE_FRIENDLY)
                 MouseSetCursor("fire_friendly", false);
         }
         else
@@ -1608,7 +1608,7 @@ void CHUDTargetableObjects::DrawContactMarkers()
             continue;
 
         // The idle cyan; with the player in ObjDB bucket 1 its reputation colour
-        // (HUDReputationColor) and whether the contact is hostile (GetAttitudeClass == -1).
+        // (HUDReputationColor) and whether the contact is hostile.
         unsigned long color = g_NNPaletteCyan;
         bool hostile = false;
         if (static_cast<CClientGameobj*>(player)->GetManagerKind() == ClientGameobjKind::SHIP)
@@ -1616,7 +1616,7 @@ void CHUDTargetableObjects::DrawContactMarkers()
             unsigned long reputation = 0;
             HUDReputationColor(&reputation, player, contact);
             color = reputation;
-            if (GetAttitudeClass(player, contact) == -1)
+            if (GetAttitudeClass(player, contact) == ATTITUDE_HOSTILE)
                 hostile = true;
         }
 

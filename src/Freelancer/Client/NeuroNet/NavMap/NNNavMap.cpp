@@ -1394,7 +1394,7 @@ void CNNNavMap::InitialShow()
         m_SystemViewPending = 1;
 
         // The system name, unless there is no system or it is one of the
-        // four hidden ones (then ids 0x62a).
+        // four hidden ones.
         bool nameHidden = m_CurrentSystem == nullptr;
         if (!nameHidden)
         {
@@ -1410,7 +1410,7 @@ void CNNNavMap::InitialShow()
         }
         if (nameHidden)
         {
-            m_SystemNameText->SetProperty(TEXT_PROP_SET_IDS, 0x62a, 0);
+            m_SystemNameText->SetProperty(TEXT_PROP_SET_IDS, IDS_NAV_MAP_NOT_AVAILABLE, 0);
         }
         else
         {

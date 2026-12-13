@@ -871,8 +871,8 @@ void CHUDTarget::UpdateLabels()
     }
     m_ShipName->Hide();
     m_SubtargetName->Hide();
-    m_ShipName->SetProperty(TEXT_PROP_SET_IDS, 1, 0);
-    m_SubtargetName->SetProperty(TEXT_PROP_SET_IDS, 1, 0);
+    m_ShipName->SetProperty(TEXT_PROP_SET_IDS, IDS_BLANK, 0);
+    m_SubtargetName->SetProperty(TEXT_PROP_SET_IDS, IDS_BLANK, 0);
 
     CObject* const object = CObjectOfObjRw(WatchedObject(m_ViewObject));
     if (object == nullptr || !IsObjectClass(object, CObject::CLASS_SIMPLE))
@@ -1071,8 +1071,8 @@ void CHUDTarget::OnViewObjectChanged()
         InstanceIndex cursor = INVALID_INSTANCE_INDEX;
         for (;;)
         {
-            cursor = DALib::g_Engine->GetRelatedInstance(view->GetIndex(), 0,
-                                                       cursor);
+            cursor = DALib::g_Engine->GetRelatedInstance(
+                view->GetIndex(), RELATED_DESCENDANTS, cursor);
             if (cursor == INVALID_INSTANCE_INDEX)
             {
                 break;
@@ -1089,7 +1089,7 @@ void CHUDTarget::OnViewObjectChanged()
         if (WatchedObject(m_ViewObject) != nullptr && player != nullptr)
         {
             // The view's attitude towards the player.
-            if (GetAttitudeClass(player, WatchedObject(m_ViewObject)) == -1)
+            if (GetAttitudeClass(player, WatchedObject(m_ViewObject)) == ATTITUDE_HOSTILE)
             {
                 m_ClearPlayerTarget = 1;
             }

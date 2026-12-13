@@ -301,13 +301,13 @@ namespace
         if (s_MovieLocaleOwned != 0)
         {
             InterlockedDecrement(&s_MovieLocaleRefs);
-            MovieLock(0x13);
+            MovieLock(MOVIE_LOCK_LOCALE);
             held = 1;
         }
         unsigned int result = MovieCrtToUpperOs(byte);
         if (held != 0)
         {
-            MovieUnlock(0x13);
+            MovieUnlock(MOVIE_LOCK_LOCALE);
         }
         else
         {

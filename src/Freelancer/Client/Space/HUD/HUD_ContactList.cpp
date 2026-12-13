@@ -9,6 +9,7 @@
 
 #include "NeuroNet/Missions/BestPath.h"
 #include "Core/Player.h"
+#include "Space/Environment/StarSys.h"
 #include "Space/Objects/GameObj.h"
 #include "Common/Geometry.h"
 #include "Common/Solar.h"
@@ -196,8 +197,10 @@ namespace
     char const* const CONTACT_CHAT_ICON_PATH = "interface\\HUD\\HUD_chat.3db";
     // The icon tooltip ids of each row kind.
     unsigned const CONTACT_TOOLTIP_IDS[CONTACT_LIST_ICON_COUNT] = {
-        0x44a, 0x44b, 0x44c, 0x44d, 0x44e, 0x46e, 0x46f, 0x4fa,
-        0x502, 0x503, 0x504, 0x520, 0x56c, 0x56d, 0x60e, 0x60f,
+        IDS_TIP_SHIP, IDS_PLANET, IDS_STATION, IDS_TIP_MISSION_WAYPOINT,
+        IDS_TIP_PLAYER_WAYPOINT, IDS_TIP_BATTLESHIP, IDS_TIP_JUMP_GATE, IDS_TRADE_LANE_RING,
+        IDS_TIP_FREIGHTER, IDS_TIP_TRANSPORT, IDS_TIP_NOMAD, IDS_TIP_LOOT,
+        IDS_WEAPONS_PLATFORM, IDS_DEPOT, IDS_TIP_PLAYER, IDS_GROUP_MEMBER,
     };
 
     float const UNLIMITED_RANGE = 1.0e30f;
@@ -1352,7 +1355,7 @@ void CHUD_ContactList::AddShipContacts(IObjRW* player, Vector const& playerPos, 
             }
             // A hostile always (a freighter or a fighter only while its key allows it), any
             // other attitude with the "ships" or "all" filter.
-            bool hostileShown = attitude == -1;
+            bool hostileShown = attitude == ATTITUDE_HOSTILE;
             if (kind == CONTACT_FREIGHTER && !s_ImportantShowsHostileFreighters)
             {
                 hostileShown = false;
@@ -1476,7 +1479,8 @@ void CHUD_ContactList::AddSolarContacts(Vector const& playerPos, bool limited, f
             double const distSq = (double)dx * dx + (double)dy * dy +
                                   (double)dz * dz;
             // A hostile close by is shown under "important".
-            if (attitude == -1 && m_FilterMode == CONTACT_FILTER_IMPORTANT && distSq < NEAR_RANGE_SQ)
+            if (attitude == ATTITUDE_HOSTILE && m_FilterMode == CONTACT_FILTER_IMPORTANT &&
+                distSq < NEAR_RANGE_SQ)
             {
                 nearFlag = 1;
             }
@@ -1526,7 +1530,7 @@ void CHUD_ContactList::AddSolarContacts(Vector const& playerPos, bool limited, f
             }
             if (IsNomadEqObj(eqObj) && m_FilterMode != CONTACT_FILTER_LOOT)
             {
-                if (attitude == -1 || solarsShown)
+                if (attitude == ATTITUDE_HOSTILE || solarsShown)
                 {
                     m_Contacts.push_back(HUDContactEntry(CONTACT_NOMAD, gameobj, 0.0f, 0, 0));
                 }
@@ -1613,7 +1617,8 @@ void CHUD_ContactList::AddSolarContacts(Vector const& playerPos, bool limited, f
                 double const dz = (double)simple->GetPosition().z - playerPos.z;
                 double const distSq = dx * dx + dy * dy + dz * dz;
                 unsigned char nearFlag = 0;
-                if (attitude == -1 && m_FilterMode == CONTACT_FILTER_IMPORTANT && distSq < NEAR_RANGE_SQ)
+                if (attitude == ATTITUDE_HOSTILE && m_FilterMode == CONTACT_FILTER_IMPORTANT &&
+                    distSq < NEAR_RANGE_SQ)
                 {
                     nearFlag = 1;
                 }
@@ -1663,7 +1668,7 @@ void CHUD_ContactList::AddSolarContacts(Vector const& playerPos, bool limited, f
                 }
                 if (IsNomadEqObj(simple) && m_FilterMode != CONTACT_FILTER_LOOT)
                 {
-                    if (attitude == -1 || solarsShown)
+                    if (attitude == ATTITUDE_HOSTILE || solarsShown)
                     {
                         m_Contacts.push_back(HUDContactEntry(CONTACT_NOMAD, gameobj, 0.0f, 0, 0));
                     }

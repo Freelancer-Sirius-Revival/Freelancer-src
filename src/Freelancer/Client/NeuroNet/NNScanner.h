@@ -17,9 +17,8 @@ public:
     CNNScanner();
     ~CNNScanner() override;
 
-    // CNNInventory's Create, then (on success) bind the
-    // controls, the title ids 0xbcb, hide the controls a scan does not use and switch to the
-    // commodity filter; RegisterEvent(USER_CANCEL) either way.
+    // After CNNInventory::Create succeeds, set the scan title, hide unused controls and
+    // switch to the commodity filter. USER_CANCEL is registered even on failure.
     bool Create(CWin3D* newParent, void* data) override;
     // Close when the scan can no longer stand, otherwise the child walk
     // and the rows of the scanned cargo.

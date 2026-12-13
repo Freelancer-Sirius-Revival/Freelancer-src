@@ -78,7 +78,6 @@ namespace
     // The attitude line of a player of the player's group reads "GROUP MEMBER"
     // ([InfoCard] group_member_attitude).
     bool s_GroupMemberAttitude = true;
-    const unsigned GROUP_MEMBER_ATTITUDE_IDS = 0x60f; // "GROUP MEMBER"
 
     const DecompExtended::Key INFO_CARD_KEYS[] = {
         DecompExtended::Bool("InfoCard", "group_member_attitude", &s_GroupMemberAttitude, true,
@@ -134,9 +133,6 @@ namespace
     // reads or writes them.
     unsigned s_NNHelpPendingTargetID = 0;
     unsigned char s_NNHelpPendingTarget = 0;
-
-    // "None" of the stock resources.
-    constexpr unsigned IDS_NONE = 0xbce;
 
     // The faction name the information window shows for a ship's group. The group fc_uk_grp
     // (unknown, no faction) is named with a blank; with s_FixBlankFactionName the window
@@ -536,8 +532,7 @@ bool CNNHelp::Create(CWin3D* newParent, void* data)
             int const baseName = GetClientCurrentBaseStridName();
             if (baseName != 0 && systemName != 0)
             {
-                // ids 0x55c formatted with the base name and the system
-                // name, each loaded into one half of the first scratch buffer.
+                // The base and system names each occupy half of the first scratch buffer.
                 wchar_t format[0x80];
                 GetIDsStringWWithRawFallback(IDS_BASE_AND_SYSTEM_FORMAT, format, 0x80);
                 int const half = g_NNTextScratchCapacity / 2;
@@ -770,8 +765,7 @@ void CNNHelp::ShowObjectInfo(IObjRW* object)
             wcscat(g_NNTextScratchB, LINE_BREAK);
         }
 
-        // The attitude towards the player (IDS_ATTITUDE, then 0x466
-        // hostile / 0x467 neutral / 0x468 friendly).
+        // The object's attitude towards the player.
         if (player != nullptr && (typeBits & (OBJ_SHIP_MASK | OBJ_STATION)) != 0)
         {
             int const attitude = GetAttitudeClass(player, object);
@@ -779,13 +773,13 @@ void CNNHelp::ShowObjectInfo(IObjRW* object)
             wcscat(g_NNTextScratchB, g_NNTextScratchA);
             unsigned attitudeIDs = 0;
             if (s_GroupMemberAttitude && IsPlayerGroupMember(player, object))
-                attitudeIDs = GROUP_MEMBER_ATTITUDE_IDS;
-            else if (attitude == -1)
-                attitudeIDs = 0x466;
-            else if (attitude == 0)
-                attitudeIDs = 0x467;
-            else if (attitude == 1)
-                attitudeIDs = 0x468;
+                attitudeIDs = IDS_GROUP_MEMBER;
+            else if (attitude == ATTITUDE_HOSTILE)
+                attitudeIDs = IDS_ATTITUDE_HOSTILE;
+            else if (attitude == ATTITUDE_NEUTRAL)
+                attitudeIDs = IDS_ATTITUDE_NEUTRAL;
+            else if (attitude == ATTITUDE_FRIENDLY)
+                attitudeIDs = IDS_ATTITUDE_FRIENDLY;
             if (attitudeIDs != 0)
             {
                 GetIDsStringWWithRawFallback(attitudeIDs, g_NNTextScratchA, capacity);

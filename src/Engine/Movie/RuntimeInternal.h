@@ -29,6 +29,17 @@ struct MovieOldSbhDesc
     uint32_t PastEnd[2];
 };
 
+// Slots in the runtime's lock table. The other slots are unused.
+enum MovieLockIndex
+{
+    MOVIE_LOCK_SIGNAL = 1,
+    MOVIE_LOCK_STREAMS = 2,
+    MOVIE_LOCK_HEAP = 9,
+    MOVIE_LOCK_ONEXIT = 0x0d,
+    MOVIE_LOCK_TABLE = 0x11,
+    MOVIE_LOCK_LOCALE = 0x13,
+};
+
 // RuntimeLocks.cpp
 void MovieInitStaticLocks();
 void MovieUnlock(int index);

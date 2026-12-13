@@ -326,7 +326,7 @@ void GoodInfoList::ReadGoodBlock(INIReader* reader, CGoodInfo* info)
         char const* Name;
         unsigned Category;
     };
-    static CategoryName const CATEGORIES[4] = {
+    static CategoryName const CATEGORIES[] = {
         {"Commodity", GOOD_CATEGORY_COMMODITY},
         {"Equipment", GOOD_CATEGORY_EQUIPMENT},
         {"ShipHull", GOOD_CATEGORY_SHIP_HULL},
@@ -379,7 +379,7 @@ void GoodInfoList::ReadGoodBlock(INIReader* reader, CGoodInfo* info)
             // No match: an error, and Category keeps its value.
             char const* const text = reader->GetValueString();
             bool found = false;
-            for (unsigned index = 0; index < 4; ++index)
+            for (unsigned index = 0; index < sizeof(CATEGORIES) / sizeof(CATEGORIES[0]); ++index)
             {
                 if (CATEGORIES[index].Name != nullptr &&
                     CallDacomStricmp(text, CATEGORIES[index].Name) == 0)

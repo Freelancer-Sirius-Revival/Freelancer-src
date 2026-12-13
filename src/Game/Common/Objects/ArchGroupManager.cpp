@@ -343,10 +343,10 @@ void ArchGroup::GetBoundingSphere(float& outRadius, Vector& outCenter) const
     // The child spheres.
     std::vector<Geometry::Sphere> childSpheres;
 
-    for (long child = DALib::g_Engine->GetRelatedInstance(rootInst, 0,
-                                                              INVALID_INSTANCE_INDEX);
-         child != -1;
-         child = DALib::g_Engine->GetRelatedInstance(rootInst, 0, child))
+    for (InstanceIndex child = DALib::g_Engine->GetRelatedInstance(
+             rootInst, RELATED_DESCENDANTS, INVALID_INSTANCE_INDEX);
+         child != INVALID_INSTANCE_INDEX;
+         child = DALib::g_Engine->GetRelatedInstance(rootInst, RELATED_DESCENDANTS, child))
     {
         // Only instances the owner maps to this group (16-bit compare).
         if (m_Owner->InstToSubobjID(child) != m_Arch->ID)

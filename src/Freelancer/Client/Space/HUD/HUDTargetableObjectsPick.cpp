@@ -512,7 +512,7 @@ IObjRW* CHUDTargetableObjects::FindHostileContactNearCursor()
         if ((record.TypeFlags & OBJ_FIGHTER) == 0)
             continue;
         // Hostile only.
-        if (GetAttitudeClass(player, object) != -1)
+        if (GetAttitudeClass(player, object) != ATTITUDE_HOSTILE)
             continue;
 
         // The contact's circle, in the same units and widened by 0.003, holds the cursor (NaN

@@ -4,6 +4,7 @@
 // Retail: freelancer.exe, Client\nn\NN_NavMap.cpp, class NeuroNetNavMap.
 
 #include "NNNavMap.h"
+#include "Resources/StringIDs.h"
 #include "NeuroNet/Chat/ChatInit.h"
 #include "NeuroNet/Missions/BestPath.h"
 #include "Core/Player.h"
@@ -553,9 +554,9 @@ intptr_t CNNNavMap::SetProperty(int msg, uintptr_t a, uintptr_t b)
             a != reinterpret_cast<uintptr_t>(m_BaseSystemTexts[row]))
             continue;
 
-        // The base row -- the physical filter, its system with its name (or the
-        // generic ids 0x62a for the unnamed ones), then a zoom on the base. The row is read
-        // through retail's unchecked pointer (rows past the list are hidden, RefreshBaseList).
+        // Show the base's system with the physical filter, then zoom in on the base.
+        // RefreshBaseList hides rows past the end of the list. The original does not check
+        // the row index here.
         NavMapBaseEntry const* const entry = m_BaseEntries.data() + (m_BaseListFirstRow + row);
         SetFilterMode(NAV_MAP_FILTER_PHYSICAL);
         m_CurrentSystem = Universe::GetSystem(entry->SystemID);
@@ -569,7 +570,7 @@ intptr_t CNNNavMap::SetProperty(int msg, uintptr_t a, uintptr_t b)
         }
         else
         {
-            m_SystemNameText->SetProperty(TEXT_PROP_SET_IDS, 0x62a, 0);
+            m_SystemNameText->SetProperty(TEXT_PROP_SET_IDS, IDS_NAV_MAP_NOT_AVAILABLE, 0);
         }
         m_ZoomScale = 1.0f;
         m_ViewSwitch = 0;

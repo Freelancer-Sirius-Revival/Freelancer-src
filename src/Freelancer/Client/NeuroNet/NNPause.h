@@ -12,8 +12,7 @@
 
 class CWireButtonControl;
 
-// CNNPause::m_ButtonAction values (see DoAction). The captions of the buttons are IDS 0x71d ..
-// 0x725 and 0x752.
+// CNNPause::m_ButtonAction values (see DoAction).
 enum PauseAction
 {
     PAUSE_ACTION_NONE = 0,         // an unused button slot
@@ -21,9 +20,9 @@ enum PauseAction
     PAUSE_ACTION_SAVE = 2,
     PAUSE_ACTION_LOAD = 3,
     PAUSE_ACTION_OPTIONS = 4,     // opens NN_Preferences
-    PAUSE_ACTION_MAIN_MENU = 5,    // "Quit to the main menu?" (IDS 0x75b, as NN_LoadSave's confirm)
+    PAUSE_ACTION_MAIN_MENU = 5,    // asks for confirmation
     PAUSE_ACTION_EXIT_GAME = 6,    // posts USER_EXIT_GAME
-    PAUSE_ACTION_LEAVE_SERVER = 7  // multiplayer: "leave the server?" (IDS 0x76b), menu to server select
+    PAUSE_ACTION_LEAVE_SERVER = 7  // asks for confirmation before returning to server selection
 };
 
 class CNNPause : public CWinControl, public CEventHandler
@@ -53,10 +52,11 @@ private:
     // Update deletes the window (set when the confirm dialog answered yes).
     unsigned char m_ClosePending;
     CWinControl* m_Title;
-    CWireButtonControl* m_ButtonBox[5];
-    CWinControl* m_ButtonText[5];
+    static int const MAX_BUTTONS = 5;
+    CWireButtonControl* m_ButtonBox[MAX_BUTTONS];
+    CWinControl* m_ButtonText[MAX_BUTTONS];
     // The action of each button; unused rows are PAUSE_ACTION_NONE.
-    PauseAction m_ButtonAction[5];
+    PauseAction m_ButtonAction[MAX_BUTTONS];
 
 private:
     // The tail every closing path shares: resume, release the mouse, delete the window.

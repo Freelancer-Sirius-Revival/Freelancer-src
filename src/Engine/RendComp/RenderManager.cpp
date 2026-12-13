@@ -908,7 +908,8 @@ int DACOM_API CRenderManager::RenderInstance(void* cameraArg, InstanceIndex inst
     if ((flags & DRAW_NO_CHILDREN) != 0)
         return rank;
 
-    InstanceIndex child = g_Engine->GetRelatedInstance(inst, 1, INVALID_INSTANCE_INDEX);
+    InstanceIndex child = g_Engine->GetRelatedInstance(
+        inst, RELATED_CHILDREN, INVALID_INSTANCE_INDEX);
     while (child != INVALID_INSTANCE_INDEX)
     {
         const int childRank = RenderInstance(camera, child, threshold, flags,
@@ -918,7 +919,7 @@ int DACOM_API CRenderManager::RenderInstance(void* cameraArg, InstanceIndex inst
             const int larger = (rank < childRank) ? childRank : rank;
             rank = (larger > SPHERE_STRADDLING) ? SPHERE_STRADDLING : larger;
         }
-        child = g_Engine->GetRelatedInstance(inst, 1, child);
+        child = g_Engine->GetRelatedInstance(inst, RELATED_CHILDREN, child);
     }
     return rank;
 }

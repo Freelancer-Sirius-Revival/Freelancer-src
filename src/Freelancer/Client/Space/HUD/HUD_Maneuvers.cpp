@@ -57,7 +57,7 @@ namespace
     unsigned const MANEUVER_VOICE_TRADE_LANE_DISRUPTED = CreateID("nnvoice_trade_lane_disrupted");
 
     // The behaviour name -> button command table (four entries).
-    HUDNamedValue const MANEUVER_COMMANDS[4] = {
+    HUDNamedValue const MANEUVER_COMMANDS[] = {
         {"Dock", USER_MANEUVER_DOCK},
         {"Goto", USER_MANEUVER_GOTO},
         {"Formation", USER_MANEUVER_FORMATION},
@@ -65,7 +65,7 @@ namespace
     };
 
     // The four buttons' rest offsets.
-    float const BUTTON_HOME_OFFSETS[4][3] = {
+    float const BUTTON_HOME_OFFSETS[MANEUVER_BUTTON_COUNT][3] = {
         {0.0f, 0.231f, 0.3f},
         {-0.12f, 0.231f, 0.015f},
         {-0.07f, 0.231f, 0.015f},
@@ -240,7 +240,7 @@ CHUD_Maneuvers::CHUD_Maneuvers(INIReader& reader)
         // click handler, UpdateButtons(), UpdateTabAndCruise()) addresses exactly four buttons
         // and four maneuvers, and UpdateButtons() reads m_Buttons[4] past the array for a fifth
         // line; here the first four lines are stored and further ones ignored.
-        if (m_Maneuvers.size() >= 4)
+        if (m_Maneuvers.size() >= MANEUVER_BUTTON_COUNT)
             continue;
 
         // A zeroed local is appended; the rest is written on the new element.
@@ -254,7 +254,8 @@ CHUD_Maneuvers::CHUD_Maneuvers(INIReader& reader)
         maneuver.Mesh = reader.GetValueString(3);
 
         int command = 0;
-        bool const found = MANEUVER_COMMANDS->Lookup(maneuver.Name.Data, &command, 4);
+        bool const found = MANEUVER_COMMANDS->Lookup(
+            maneuver.Name.Data, &command, sizeof(MANEUVER_COMMANDS) / sizeof(MANEUVER_COMMANDS[0]));
         maneuver.CommandID = found ? command : 0;
 
         maneuver.BehaviorID = BehaviorTypes::GetBehaviorID(maneuver.Name.Data);
@@ -299,7 +300,7 @@ bool CHUD_Maneuvers::Create(CWin3D* newParent, void* data)
 
     // The first four elements, whatever the vector holds (no size check, as in the original).
     Vector const buttonHalf = {0.014f, 0.014f, 0.0f};
-    for (int i = 0; i < 4; ++i)
+    for (int i = 0; i < MANEUVER_BUTTON_COUNT; ++i)
     {
         char buttonName[0x64];
         sprintf(buttonName, "ManeuverButton%d", i);
@@ -549,7 +550,7 @@ bool CHUD_Maneuvers::OnEvent(unsigned msgID)
     {
         // The first of the first four maneuvers whose command this is.
         HUDManeuver* const first = m_Maneuvers.data();
-        for (int i = 0; i < 4; ++i)
+        for (int i = 0; i < MANEUVER_BUTTON_COUNT; ++i)
         {
             if (first[i].CommandID == (int)msgID)
             {
@@ -681,7 +682,7 @@ intptr_t CHUD_Maneuvers::SetProperty(int msg, uintptr_t a, uintptr_t b)
     CShip* const ship = PlayerShip(player);
     (void)ship->GetBehaviorInterface();
 
-    for (int i = 0; i < 4; ++i)
+    for (int i = 0; i < MANEUVER_BUTTON_COUNT; ++i)
     {
         if (reinterpret_cast<uintptr_t>(m_Buttons[i]) == a)
         {
@@ -702,10 +703,10 @@ void CHUD_Maneuvers::UpdateButtons()
     int const current = behavior->GetCurrentBehaviorIndex();
     int const maneuverCount = (int)m_Maneuvers.size();
 
-    int const order[4] = {0, 2, 1, 3};
+    int const order[MANEUVER_BUTTON_COUNT] = {0, 2, 1, 3};
     HUDManeuver* lastShown = nullptr;
     int shown = 0;
-    for (int i = 0; i < 4; ++i)
+    for (int i = 0; i < MANEUVER_BUTTON_COUNT; ++i)
     {
         int const index = order[i];
         HUDManeuver* const maneuver = &m_Maneuvers.data()[index];

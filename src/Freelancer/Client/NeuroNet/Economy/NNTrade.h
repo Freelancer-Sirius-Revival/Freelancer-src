@@ -75,7 +75,7 @@ public:
     void RemoveTargetItem(EquipDesc const* item);
     // The other player's ship.
     void SetTarget(unsigned objectID);
-    // The other player's "accepted" text: ids 0x759 green / 0x75a red.
+    // The other player's trade status, green for accepted and red otherwise.
     void SetTargetAccepted(unsigned char accepted);
     // The same for the local player's text (m_PlayerAcceptedText).
     void SetPlayerAccepted(unsigned char accepted);

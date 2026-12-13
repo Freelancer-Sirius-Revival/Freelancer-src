@@ -34,8 +34,8 @@ namespace
             text = "";
         if (std::strcmp(text, name) == 0)
             return from;
-        EngineInstance* cursor =
-            reinterpret_cast<EngineInstance*>(g_AnimEngine->GetRelatedInstance((InstanceIndex)from, 0, (InstanceIndex)INVALID_INSTANCE));
+        EngineInstance* cursor = reinterpret_cast<EngineInstance*>(g_AnimEngine->GetRelatedInstance(
+            (InstanceIndex)from, RELATED_DESCENDANTS, (InstanceIndex)INVALID_INSTANCE));
         while (cursor != INVALID_INSTANCE)
         {
             text = g_AnimEngine->GetInstanceName(&out, (InstanceIndex)cursor)->Name;
@@ -43,7 +43,8 @@ namespace
                 text = "";
             if (std::strcmp(text, name) == 0)
                 return cursor;
-            cursor = reinterpret_cast<EngineInstance*>(g_AnimEngine->GetRelatedInstance((InstanceIndex)from, 0, (InstanceIndex)cursor));
+            cursor = reinterpret_cast<EngineInstance*>(g_AnimEngine->GetRelatedInstance(
+                (InstanceIndex)from, RELATED_DESCENDANTS, (InstanceIndex)cursor));
         }
         return INVALID_INSTANCE;
     }

@@ -16,14 +16,6 @@
 #include "Common/Reputation.h"
 #include "Common/Universe.h"
 
-#include <cstring>
-
-// ============================================================================
-// SolarReps. LoadUniverseINI runs this pass over each system file before the Zone/Object
-// parse; it seeds a Reputation::Vibe for every [Object] nickname so CSolar::ReadObj's
-// Vibe::Verify gate can pass.
-// ============================================================================
-
 // Helpers local to this file.
 namespace
 {
@@ -60,8 +52,7 @@ namespace
         IDString nick;
         nick.Clear();
         FixedString<16> group;
-        group.Length = 0;
-        group.Data[0] = '\0';
+        group.Clear();
         unsigned idsName = 0;
         unsigned infocard = 0;
         Archetype::CSolarArchetype const* arch = nullptr;
@@ -85,21 +76,7 @@ namespace
             }
             else if (reader.IsValue("group"))
             {
-                char const* text = reader.GetValueString();
-                if (text == nullptr)
-                {
-                    group.Length = 0;
-                    group.Data[0] = '\0';
-                }
-                else
-                {
-                    unsigned len = (unsigned)std::strlen(text);
-                    if (len >= 16)
-                        len = 15;
-                    std::memcpy(group.Data, text, len);
-                    group.Data[len] = '\0';
-                    group.Length = len;
-                }
+                group = reader.GetValueString();
             }
             else if (reader.IsValue("archetype"))
             {

@@ -402,7 +402,7 @@ void CNNMissionMessage::Update()
         CBase const* const base = scanner;
         CObject const* const object = base->Cobject();
         if (object != nullptr && IsObjectClass(object, CObject::CLASS_SIMPLE) &&
-            GetAttitudeClass(player, scanner) != -1)
+            GetAttitudeClass(player, scanner) != ATTITUDE_HOSTILE)
         {
             scannerOk = true;
         }

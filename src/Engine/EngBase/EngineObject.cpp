@@ -2083,7 +2083,7 @@ InstanceIndex DACOM_API CEngineObject::GetRelatedInstance(InstanceIndex inFrom, 
         return (InstanceIndex)INVALID_INSTANCE;
     if (node == nullptr)
         return (InstanceIndex)(root->FirstChild != nullptr ? root->FirstChild : INVALID_INSTANCE);
-    if ((flags & 1) != 0)
+    if ((flags & RELATED_CHILDREN) != 0)
         return (InstanceIndex)(node->NextSibling != nullptr ? node->NextSibling : INVALID_INSTANCE);
     if (node->FirstChild != nullptr)
         return (InstanceIndex)node->FirstChild;

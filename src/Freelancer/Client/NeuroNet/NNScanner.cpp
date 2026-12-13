@@ -4,6 +4,7 @@
 // Retail: freelancer.exe, class NN_Scanner.
 
 #include "NNScanner.h"
+#include "Resources/StringIDs.h"
 
 #include "Core/FrameTimer.h"
 #include "Space/HUD/HUDTarget.h"
@@ -61,7 +62,7 @@ bool CNNScanner::Create(CWin3D* newParent, void* data)
         BindControls();
 
         if (m_PlayerTitle != nullptr)
-            m_PlayerTitle->SetProperty(TEXT_PROP_SET_IDS, 0xbcb, 0);
+            m_PlayerTitle->SetProperty(TEXT_PROP_SET_IDS, IDS_SCAN_CARGO, 0);
 
         // Hide the controls a scan does not use; the full cargo bar pointer is dropped.
         if (m_JettisonButton != nullptr)

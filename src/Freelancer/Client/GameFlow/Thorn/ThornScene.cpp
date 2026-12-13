@@ -257,10 +257,9 @@ Genresult DACOM_API CThornScene::SetPacked(ThornFog8 const* packed)
 Genresult DACOM_API CThornScene::GetPacked(ThornFog8* out)
 {
     IFogControl* const fog = static_cast<IFogControl*>(this);
-    float* const range = &out->Start;
     fog->GetOn(&out->On);
     fog->GetColor(out->Color);
-    fog->GetRange(&range[0], &range[1], &range[2]);
+    fog->GetRange(&out->Start, &out->End, &out->Density);
     fog->GetTableMode(&out->Table, &out->Mode);
     return GR_OK;
 }

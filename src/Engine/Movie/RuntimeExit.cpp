@@ -159,17 +159,17 @@ namespace
         SetUnhandledExceptionFilter(g_MovieSavedFilter);
     }
 
-    // Takes and drops lock 2; s_MovieStreamCount stays 0, so the FILE walk is never taken.
+    // s_MovieStreamCount stays zero, so the FILE walk is never taken.
     // Retail: 0x06ad890c
     void MovieFlushStreams()
     {
-        MovieLock(2);
+        MovieLock(MOVIE_LOCK_STREAMS);
         if (s_MovieStreamCount > 0)
         {
-            MovieUnlock(2);
+            MovieUnlock(MOVIE_LOCK_STREAMS);
             return;
         }
-        MovieUnlock(2);
+        MovieUnlock(MOVIE_LOCK_STREAMS);
     }
 
     // Runs only when MovieDoExit walks the onexit table, so never from MovieExit.

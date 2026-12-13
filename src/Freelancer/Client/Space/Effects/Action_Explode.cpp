@@ -375,13 +375,13 @@ void CAction_Explode::CollectChildPieces(long instance, int maxPieces,
 
     // An instance with children: each child is collected (which detaches it) and the first
     // child is asked for again until there is none.
-    InstanceIndex child = engine->GetRelatedInstance(inst, 1, INVALID_INSTANCE_INDEX);
+    InstanceIndex child = engine->GetRelatedInstance(inst, RELATED_CHILDREN, INVALID_INSTANCE_INDEX);
     if (child != INVALID_INSTANCE_INDEX)
     {
         do
         {
-            CollectChildPieces(reinterpret_cast<long>(child), maxPieces, pieces);
-            child = engine->GetRelatedInstance(inst, 1, INVALID_INSTANCE_INDEX);
+            CollectChildPieces(child, maxPieces, pieces);
+            child = engine->GetRelatedInstance(inst, RELATED_CHILDREN, INVALID_INSTANCE_INDEX);
         } while (child != INVALID_INSTANCE_INDEX);
         return;
     }

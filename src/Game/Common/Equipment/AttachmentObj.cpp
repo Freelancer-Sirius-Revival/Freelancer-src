@@ -280,11 +280,12 @@ bool CNonPhysAttachment::Connect(CAttachedEquip* equip)
 
     AppendPartMapEntry(static_cast<CObject*>(parentUser), m_HPCRC, m_EngineInstanceID, false);
 
-    InstanceIndex child = DALib::g_Engine->GetRelatedInstance(m_EngineInstanceID, 0, -1);
+    InstanceIndex child = DALib::g_Engine->GetRelatedInstance(
+        m_EngineInstanceID, RELATED_DESCENDANTS, INVALID_INSTANCE_INDEX);
     while (child != INVALID_INSTANCE_INDEX)
     {
         DALib::g_Engine->SetInstanceUserData(child, parentUser);
-        child = DALib::g_Engine->GetRelatedInstance(m_EngineInstanceID, 0, child);
+        child = DALib::g_Engine->GetRelatedInstance(m_EngineInstanceID, RELATED_DESCENDANTS, child);
     }
     m_Collisions = 1;
     return true;

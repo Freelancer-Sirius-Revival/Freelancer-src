@@ -44,8 +44,8 @@ struct HUDInstanceBounds
     Vector Min;
 
     // The root sphere (extent flag 0, centre through the instance transform, then
-    // InverseTransform by xform) gives Min = c - r, Max = c + r; every GetRelatedInstance(,1,)
-    // child is folded in by ExpandChildren.
+    // InverseTransform by xform) gives Min = c - r, Max = c + r. ExpandChildren folds in each
+    // direct child.
     HUDInstanceBounds(InstanceIndex instance, Transform const* xform, bool includeShieldParts);
 
     // The original has no such constructor: CShipViewControl::SetInstance fills Max / Min

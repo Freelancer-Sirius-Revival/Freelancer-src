@@ -455,8 +455,6 @@ void PartCacheEntry::Activate(unsigned tag)
 // Retail: 0x00405930
 void PartCache::MarkHidden(InstanceIndex instance, bool recurseChildren)
 {
-    const InstanceIndex INVALID = INVALID_INSTANCE_INDEX;
-
     PartCacheEntry* found = FindRecord(instance);
     if (found != nullptr)
         found->m_Hidden = 1;
@@ -464,13 +462,14 @@ void PartCache::MarkHidden(InstanceIndex instance, bool recurseChildren)
     if (!recurseChildren)
         return;
 
-    InstanceIndex child = DALib::g_Engine->GetRelatedInstance(instance, 0, INVALID);
-    while (child != INVALID)
+    InstanceIndex child = DALib::g_Engine->GetRelatedInstance(
+        instance, RELATED_DESCENDANTS, INVALID_INSTANCE_INDEX);
+    while (child != INVALID_INSTANCE_INDEX)
     {
         found = FindRecord(child);
         if (found != nullptr)
             found->m_Hidden = 1;
-        child = DALib::g_Engine->GetRelatedInstance(instance, 0, child);
+        child = DALib::g_Engine->GetRelatedInstance(instance, RELATED_DESCENDANTS, child);
     }
 }
 
@@ -492,7 +491,6 @@ void PartCache::ClearHiddenActive()
 // Retail: 0x00405a00
 bool PartCache::ActivatePart(InstanceIndex instance, bool recurseChildren, unsigned tag)
 {
-    const InstanceIndex INVALID = INVALID_INSTANCE_INDEX;
     bool foundFlag = false;
 
     PartCacheEntry* found = FindRecord(instance);
@@ -505,8 +503,9 @@ bool PartCache::ActivatePart(InstanceIndex instance, bool recurseChildren, unsig
     if (!recurseChildren)
         return foundFlag;
 
-    InstanceIndex child = DALib::g_Engine->GetRelatedInstance(instance, 0, INVALID);
-    while (child != INVALID)
+    InstanceIndex child = DALib::g_Engine->GetRelatedInstance(
+        instance, RELATED_DESCENDANTS, INVALID_INSTANCE_INDEX);
+    while (child != INVALID_INSTANCE_INDEX)
     {
         found = FindRecord(child);
         if (found != nullptr)
@@ -514,7 +513,7 @@ bool PartCache::ActivatePart(InstanceIndex instance, bool recurseChildren, unsig
             foundFlag = true;
             found->Activate(tag);
         }
-        child = DALib::g_Engine->GetRelatedInstance(instance, 0, child);
+        child = DALib::g_Engine->GetRelatedInstance(instance, RELATED_DESCENDANTS, child);
     }
     return foundFlag;
 }
@@ -522,9 +521,7 @@ bool PartCache::ActivatePart(InstanceIndex instance, bool recurseChildren, unsig
 // Retail: 0x00405b10
 bool PartCache::Build(InstanceIndex instance, unsigned tag)
 {
-    const InstanceIndex INVALID = INVALID_INSTANCE_INDEX;
-
-    if (instance == INVALID)
+    if (instance == INVALID_INSTANCE_INDEX)
         return false;
 
     IEngine* engine = DALib::g_Engine;
@@ -543,11 +540,12 @@ bool PartCache::Build(InstanceIndex instance, unsigned tag)
 
     // Root + children.
     this->m_PartCount = 1;
-    InstanceIndex child = engine->GetRelatedInstance(instance, 0, INVALID);
-    while (child != INVALID)
+    InstanceIndex child = engine->GetRelatedInstance(
+        instance, RELATED_DESCENDANTS, INVALID_INSTANCE_INDEX);
+    while (child != INVALID_INSTANCE_INDEX)
     {
         this->m_PartCount += 1;
-        child = engine->GetRelatedInstance(instance, 0, child);
+        child = engine->GetRelatedInstance(instance, RELATED_DESCENDANTS, child);
     }
 
     unsigned partCount = this->m_PartCount;
@@ -600,8 +598,8 @@ bool PartCache::Build(InstanceIndex instance, unsigned tag)
 
     // No bound against PartCount -- the counting walk above saw the same chain.
     PartCacheEntry* entry = entries + 1;
-    child = engine->GetRelatedInstance(instance, 0, INVALID);
-    while (child != INVALID)
+    child = engine->GetRelatedInstance(instance, RELATED_DESCENDANTS, INVALID_INSTANCE_INDEX);
+    while (child != INVALID_INSTANCE_INDEX)
     {
         entry->m_Tag = tag;
         entry->m_InstanceID = child;
@@ -631,7 +629,7 @@ bool PartCache::Build(InstanceIndex instance, unsigned tag)
         m_TotalVertices += entry->m_VertexCount;
 
         entry += 1;
-        child = engine->GetRelatedInstance(instance, 0, child);
+        child = engine->GetRelatedInstance(instance, RELATED_DESCENDANTS, child);
     }
 
     engine->SetInstanceMatrix(instance, &savedTransform);
@@ -834,7 +832,8 @@ int BindRendererLods(InstanceIndex instance, int preferredLOD, RendererLODMap* s
     if (maxIndex > 0)
         largestMax = maxIndex;
 
-    InstanceIndex child = DALib::g_Engine->GetRelatedInstance(instance, 0, -1);
+    InstanceIndex child = DALib::g_Engine->GetRelatedInstance(
+        instance, RELATED_DESCENDANTS, INVALID_INSTANCE_INDEX);
     while (child != INVALID_INSTANCE_INDEX)
     {
         if (saved != nullptr)
@@ -857,7 +856,7 @@ int BindRendererLods(InstanceIndex instance, int preferredLOD, RendererLODMap* s
         if (childMax > largestMax)
             largestMax = childMax;
 
-        child = DALib::g_Engine->GetRelatedInstance(instance, 0, child);
+        child = DALib::g_Engine->GetRelatedInstance(instance, RELATED_DESCENDANTS, child);
     }
     return largestMax;
 }

@@ -95,7 +95,7 @@ public:
     // USER_CANCEL closes the window.
     bool OnEvent(unsigned msgID) override;
 
-    // Fill the 13 visible lines from m_FirstRow and set up the scroll bar.
+    // Fill the visible lines from m_FirstRow and set up the scroll bar.
     void RefreshRows();
 
 private:
@@ -108,7 +108,8 @@ private:
     CUIScroll* m_Scroll;                     // "CommodityByBaseScroll"
     int m_SortColumn;
     int m_FirstRow;
-    CommodityByBaseRowControls m_Rows[13];
+    static int const VISIBLE_ROWS = 13;
+    CommodityByBaseRowControls m_Rows[VISIBLE_ROWS];
 
 private:
     // The close sequence of the close button, a row click, Update and OnEvent:

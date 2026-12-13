@@ -5,6 +5,7 @@
 // Retail: freelancer.exe, Client\nn\NN_NavMap.cpp, class NeuroNetNavMap.
 
 #include "NNNavMap.h"
+#include "Resources/StringIDs.h"
 #include "Core/Player.h"
 #include "DALib/DALib.h"
 #include "EngBase/EngBase.h"
@@ -404,15 +405,14 @@ void CNNNavMap::EnterUniverseView()
     for (int index = 0; index < 4; ++index)
         m_FactionLabels[index]->Show();
 
-    // No pan, the items placed, the grid hidden, the title "Universe"
-    // (ids 0x505).
+    // Centre the universe view and hide the system grid.
     m_PanOffset = {0.0f, 0.0f, 0.0f};
     PlaceItems();
     for (int index = 0; index < 8; ++index)
         m_GridLetters[index]->Hide();
     for (int index = 0; index < 8; ++index)
         m_GridNumbers[index]->Hide();
-    m_SystemNameText->SetProperty(TEXT_PROP_SET_IDS, 0x505, 0);
+    m_SystemNameText->SetProperty(TEXT_PROP_SET_IDS, IDS_SIRIUS_SECTOR, 0);
 }
 
 // ----------------------------------------------------------------------------------------
