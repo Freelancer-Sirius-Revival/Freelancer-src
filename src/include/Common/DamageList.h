@@ -118,6 +118,7 @@ struct COMMON_API DamageList
 
     // retail: add_damage_entry
     void AddDamageEntry(unsigned short subObjID, float hitPts, DamageEntry::SubObjFate fate);
+    // Returns -1 if the list has no entry for this sub-object.
     float GetHitPtsLeft(unsigned short subObjID) const;  // retail: get_hit_pts_left
     DamageCause GetCause() const;  // retail: get_cause
     void SetCause(DamageCause cause);  // retail: set_cause

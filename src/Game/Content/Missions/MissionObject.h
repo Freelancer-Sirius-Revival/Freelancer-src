@@ -133,6 +133,14 @@ struct MissionShipGroup
     std::vector<CMissionShip> Ships;
 };
 
+// Mission loot and solars distinguish objects that left space from those awaiting a spawn.
+enum MissionObjectSpawnState : unsigned int
+{
+    MISSION_OBJECT_UNSPAWNED = 0,
+    MISSION_OBJECT_SPAWNED = 1,
+    MISSION_OBJECT_DESTROYED = 2
+};
+
 // One [MsnLoot] section: an element of CMissionObject::MissionLoots. LoadMission appends a fresh
 // record and the keys then write it in place.
 struct MissionLoot
@@ -144,7 +152,7 @@ struct MissionLoot
 
     FixedString<0x30> Nickname;                           // "nickname"
     unsigned int SpaceObjID;                          // the spawned loot, 0 until then
-    unsigned int Spawned;                            // 1 once created (SpawnMissionLoot), 2 after OBJECT_DESTROYED
+    unsigned int SpawnState;                         // MissionObjectSpawnState
     // archetype -> EquipArchID, string_id -> NameID, velocity, position, orientation,
     // angular_velocity, equip_amount -> Units, health -> HitPtsScale.
     pub::SpaceObj::LootInfo Info;
@@ -169,9 +177,8 @@ struct MissionSolar
     bool HasLabel(unsigned int const* labelID) const;
 
     unsigned int SpaceObjID;                          // the spawned solar, 0 until then
-    // 1 once created (SpawnMissionSolarRecord), 0 again when the mission's objects are destroyed
-    // (DestroyMissionObjects), 2 when the solar left space (OBJECT_DESTROYED).
-    unsigned int Spawned;
+    // DestroyMissionObjects resets every solar to MISSION_OBJECT_UNSPAWNED.
+    unsigned int SpawnState;                         // MissionObjectSpawnState
     pub::AI::Personality PilotPersonality;                 // "pilot" (GetPilotPersonality)
     unsigned char Pilot;                             // 1 when the pilot was found
     float Radius;                                     // "radius" (default 150.0f)
@@ -580,8 +587,7 @@ public:
     // SpawnMissionSolarRecord for every [MsnSolar] named name (stricmp), at placement when given
     // (the record's own transform restored afterwards); the last result.
     bool SpawnMissionSolar(FixedString<0x30> const* name, Transform const* placement);
-    // Every MissionSolars record's Spawned = 0, then the player's system record destroys its
-    // mission objects. Called from CMissionScript.
+    // Reset the solar spawn states before destroying mission objects in the player's system.
     void DestroyMissionObjects();
 
 private:

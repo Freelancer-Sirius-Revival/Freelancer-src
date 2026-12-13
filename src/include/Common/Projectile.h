@@ -32,6 +32,7 @@ public:
     Archetype::CProjectileArchetype const* Projarch() const;  // retail: projarch
     unsigned int const& GetOwner() const;  // retail: get_owner
     bool IsAlive() const;  // retail: is_alive
+    // A negative safe time protects the owner indefinitely.
     bool IsOwnerSafe() const;  // retail: is_owner_safe
     float GetLifetime() const { return m_Lifetime; }
 
@@ -89,6 +90,7 @@ public:
     void SetTarget(IObjRW* target);  // retail: set_target
     unsigned short GetSubTarget() const;  // retail: get_sub_target
     void SetSubTarget(unsigned short subTargetID);  // retail: set_sub_target
+    // Both endpoints of the burn interval count as running.
     bool MotorOn() const;  // retail: motor_on
     Archetype::MotorData const* GetMotorArch() const;  // retail: get_motor_arch
     bool SeekerCanSee(Vector const& pos) const;  // retail: seeker_can_see

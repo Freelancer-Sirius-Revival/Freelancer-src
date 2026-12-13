@@ -710,10 +710,10 @@ namespace
     }
 } // namespace
 
+// Convert the requested direction to steering inputs. A zero direction clears object steering.
 // Retail: 0x062fe970
 void CGotoBehavior::SetDirection(Vector const& dir)
 {
-    // GOTO_KIND_POINT always proceeds; GOTO_KIND_OBJECT only on a strictly positive |dir|^2.
     bool proceed = false;
     if (m_GotoKind == GOTO_KIND_POINT)
     {

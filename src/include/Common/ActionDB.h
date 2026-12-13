@@ -10,7 +10,7 @@
 
 #include "Exports.h"
 #include "Csys.h"
-#include "PhySys.h" // PhySys::Controller
+#include "PhySys.h" // PhySys::CController
 #include "PubAI.h" // pub::AI::CDirectiveCallback (CLaunchAction base)
 #include "Watchable.h" // BaseWatcher
 
@@ -39,7 +39,7 @@ struct COMMON_API IAction
     virtual char const* GetID() const;  // retail: get_id
 
     // ActionDB::Update() calls it every frame; false removes the action.
-    // LaneAction, CLaunchAction and CJumpInAction override it.
+    // CLaneAction, CLaunchAction and CJumpInAction override it.
     virtual bool Update(float dt) = 0;
 
     virtual ~IAction();
@@ -55,10 +55,13 @@ struct COMMON_API ActionDB
 public:
     ActionDB();
     ~ActionDB();
+    // Shallow copy. Both lists now own the same actions.
     ActionDB& operator=(ActionDB const& other);
 
+    // Takes ownership of an unlinked action.
     void Add(IAction* action);  // retail: add
     void Update(float dt);  // retail: update
+    // Deletes the action even on failure. A null pointer matches the end of the list.
     bool Remove(IAction* action);  // retail: remove
     IAction* Find(char const* name) const;  // retail: find
     int GetActionCount() const;  // retail: get_action_count

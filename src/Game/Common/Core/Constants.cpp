@@ -79,6 +79,7 @@ namespace
         return false;
     }
 
+    // Integer settings truncate the numeric value before any rounding to float.
     bool ApplyIntFtol(INIReader& reader, IntKey const* keys, unsigned count)
     {
         for (unsigned index = 0; index < count; ++index)
@@ -86,7 +87,6 @@ namespace
             if (reader.IsValue(keys[index].Name))
             {
                 if (keys[index].Dest != nullptr)
-                    // MSVCRT ftol on the unrounded value.
                     *keys[index].Dest = (int)reader.ValueNum(0);
                 return true;
             }
@@ -157,7 +157,7 @@ namespace
     {
         FixedString80 out;
         out.Text[0] = '\0';
-        out.Length = CopyBounded(out.Text, 0x80, "sample");
+        out.Length = CopyBounded(out.Text, sizeof(out.Text), "sample");
         return out;
     }
 
@@ -386,7 +386,7 @@ bool __cdecl ReadConstants(char const* relPath)
                     }
                     else
                     {
-                        s_TestString.Length = CopyBounded(s_TestString.Text, 0x80, text);
+                        s_TestString.Length = CopyBounded(s_TestString.Text, sizeof(s_TestString.Text), text);
                     }
                     continue;
                 }

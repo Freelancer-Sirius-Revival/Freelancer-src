@@ -1064,9 +1064,9 @@ bool IObjInspectImpl::IsTargetable() const
     return simple->IsTargetable();
 }
 
-// Return the first scanner's own list. A false flag clears its cache before scanning.
+// Return the first scanner's own list. Clear its cache first unless keepCache is set.
 // Retail: 0x062c03e0
-int IObjInspectImpl::GetScanlist(ScanList const*& outList, Uint type, bool flag) const
+int IObjInspectImpl::GetScanlist(ScanList const*& outList, Uint typeMask, bool keepCache) const
 {
     // No null test on the CEqObj narrowing, so there is no OBJ_RESULT_NOT_SUPPORTED path.
     outList = nullptr;
@@ -1077,11 +1077,11 @@ int IObjInspectImpl::GetScanlist(ScanList const*& outList, Uint type, bool flag)
     {
         return OBJ_RESULT_NOT_FOUND;
     }
-    if (!flag)
+    if (!keepCache)
     {
         scanner->ClearCache();
     }
-    scanner->ScanForTypes(type);
+    scanner->ScanForTypes(typeMask);
     outList = &scanner->Scans;
     return 0;
 }
@@ -1438,14 +1438,14 @@ namespace
     }
 } // namespace
 
-// Resolve the entry hardpoint and next ring. outEnd receives a direction vector.
+// A supplied next ring determines which side of the entry ring to use.
 // Retail: 0x062c1080
-int IObjInspectImpl::GetLaneStart(IObjInspect const* self, IObjInspect const*& outLane,
-                                     Vector& outStart, Vector& outEnd) const
+int IObjInspectImpl::GetLaneStart(IObjInspect const* ring, IObjInspect const*& inOutLane,
+                                     Vector& outStart, Vector& outDirection) const
 {
     // The object database is read through the CSimple narrowing with no null test.
     CSimple const* const simple = ObjectCast<CSimple>(m_Object, CObject::CLASS_SIMPLE);
-    return ResolveLaneStart(this, self, outLane, outStart, outEnd, simple->GetObjectDatabase());
+    return ResolveLaneStart(this, ring, inOutLane, outStart, outDirection, simple->GetObjectDatabase());
 }
 
 // Choose lane direction from the observer position relative to the physical centre.

@@ -106,9 +106,11 @@ public:
     BaseDataList& operator=(BaseDataList const& other) = default;
 
     void Load();  // retail: load
+    // An unknown base name leaves the preceding base selected for subsequent goods.
     void LoadMarketData(char const* relPath);  // retail: load_market_data
     BaseData* GetBaseData(unsigned baseID) const;  // retail: get_base_data
     RoomData* GetRoomData(unsigned roomID) const;  // retail: get_room_data
+    // Like GetRoomData, this also returns rooms that are already loaded.
     RoomData* GetUnloadedRoomData(unsigned roomID) const;  // retail: get_unloaded_room_data
     std::list<BaseData*>* GetBaseDataList();  // retail: get_base_data_list
     std::list<BaseData*> const* GetConstBaseDataList() const;  // retail: get_const_base_data_list

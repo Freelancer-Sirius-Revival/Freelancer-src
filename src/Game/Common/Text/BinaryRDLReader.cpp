@@ -18,7 +18,7 @@ namespace
         int Type;               // +0x00  RdlRecordType
         unsigned int Length;    // +0x04  payload bytes after the header
     };
-    static_assert(sizeof(RdlRecordHeader) == 8, "FRdlRecordHeader must be 8 bytes");
+    static_assert(sizeof(RdlRecordHeader) == 8, "RdlRecordHeader must be 8 bytes");
 
 
     // The fixed-size records. RDL_RECORD_TEXT is a header plus Length bytes of NUL-terminated
@@ -54,8 +54,7 @@ CBinaryRDLReader::CBinaryRDLReader() {}
 CBinaryRDLReader::CBinaryRDLReader(const CBinaryRDLReader&) {}
 
 // Record types 0, 3 and anything above RDL_RECORD_STYLE clear ok; parsing continues. A record
-// with Length 0 is skipped whatever its type. CTRANode::m_Unused08 is not written here (the
-// constructors zero it; nothing reads it).
+// with Length 0 is skipped, including a paragraph emitted by WriteBuffer.
 // Retail: 0x0632a560
 bool CBinaryRDLReader::ReadBuffer(RenderDisplayList& rdl, const char* buffer, unsigned int size)
 {
@@ -80,7 +79,7 @@ bool CBinaryRDLReader::ReadBuffer(RenderDisplayList& rdl, const char* buffer, un
             return false;
         if (length != 0)
         {
-            const unsigned char* payload = cur + 8;
+            const unsigned char* payload = cur + sizeof(RdlRecordHeader);
             switch (header->Type)
             {
             case RDL_RECORD_TRA:
@@ -97,7 +96,7 @@ bool CBinaryRDLReader::ReadBuffer(RenderDisplayList& rdl, const char* buffer, un
             }
             case RDL_RECORD_TEXT:
             {
-                if (wmemchr(reinterpret_cast<const wchar_t*>(payload), L'\0', length / 2) == nullptr)
+                if (wmemchr(reinterpret_cast<const wchar_t*>(payload), L'\0', length / sizeof(wchar_t)) == nullptr)
                     return false;
                 CTextNode node;
                 node.SetText(reinterpret_cast<const wchar_t*>(payload), -1);
@@ -136,8 +135,8 @@ bool CBinaryRDLReader::ReadBuffer(RenderDisplayList& rdl, const char* buffer, un
                 break;
             }
         }
-        cur += length + 8;
-        size -= length + 8;
+        cur += length + sizeof(RdlRecordHeader);
+        size -= length + sizeof(RdlRecordHeader);
     } while (size != 0);
 
     return ok;
@@ -195,8 +194,8 @@ bool CBinaryRDLReader::ExtractTextFromBuffer(wchar_t* dest, unsigned int maxSize
         {
             if (type == RDL_RECORD_TEXT)
             {
-                const wchar_t* src = reinterpret_cast<const wchar_t*>((cur + 8));
-                if (wmemchr(src, L'\0', length / 2) == nullptr)
+                const wchar_t* src = reinterpret_cast<const wchar_t*>((cur + sizeof(RdlRecordHeader)));
+                if (wmemchr(src, L'\0', length / sizeof(wchar_t)) == nullptr)
                 {
                     ok = false;
                     break;
@@ -215,8 +214,8 @@ bool CBinaryRDLReader::ExtractTextFromBuffer(wchar_t* dest, unsigned int maxSize
                 ok = false;
             }
         }
-        cur += length + 8;
-        size -= (length + 8);
+        cur += length + sizeof(RdlRecordHeader);
+        size -= (length + sizeof(RdlRecordHeader));
     }
 
     outBuf[written] = 0;
@@ -292,21 +291,21 @@ bool CBinaryRDLWriter::WriteBuffer(const RenderDisplayList& rdl, char* dest, uns
         else if (asTextPtr != nullptr)
         {
             const unsigned int recLen = asTextPtr->m_TextLen * 2 + 2;
-            if (recLen + written + 8 > maxSize)
+            if (recLen + written + sizeof(RdlRecordHeader) > maxSize)
             {
                 outSize = written;
                 return false;
             }
             header->Length = recLen;
             header->Type = RDL_RECORD_TEXT;
-            memcpy(rec + 8, asTextPtr->m_TextPtr, recLen - 2);
-            *(wchar_t*)(rec + 8 + recLen - 2) = 0;
-            written += recLen + 8;
+            memcpy(rec + sizeof(RdlRecordHeader), asTextPtr->m_TextPtr, recLen - 2);
+            *reinterpret_cast<wchar_t*>(rec + sizeof(RdlRecordHeader) + recLen - 2) = 0;
+            written += recLen + sizeof(RdlRecordHeader);
         }
         else if (asText != nullptr)
         {
             const unsigned int recLen = (unsigned int)asText->m_Text.size() * 2 + 2;
-            if (recLen + written + 8 > maxSize)
+            if (recLen + written + sizeof(RdlRecordHeader) > maxSize)
             {
                 outSize = written;
                 return false;
@@ -315,19 +314,19 @@ bool CBinaryRDLWriter::WriteBuffer(const RenderDisplayList& rdl, char* dest, uns
             header->Length = recLen;
             // The string's terminator is copied too (recLen includes it).
             const wchar_t* src = asText->m_Text.c_str();
-            memcpy(rec + 8, src, recLen);
-            written += recLen + 8;
+            memcpy(rec + sizeof(RdlRecordHeader), src, recLen);
+            written += recLen + sizeof(RdlRecordHeader);
         }
         else if (asPara != nullptr)
         {
-            if (written + 8 > maxSize)
+            if (written + sizeof(RdlRecordHeader) > maxSize)
             {
                 outSize = written;
                 return false;
             }
             header->Type = RDL_RECORD_PARAGRAPH;
             header->Length = 0;
-            written += 8;
+            written += sizeof(RdlRecordHeader);
         }
         else if (asStyle != nullptr)
         {

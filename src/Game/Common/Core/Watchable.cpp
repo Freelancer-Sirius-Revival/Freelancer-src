@@ -3,7 +3,7 @@
 // CCommReferrable, the holder of a message id prefix.
 //
 // CWatchable's destructor and Unwatch detach every watcher still pointing at the object.
-// CWatchable and CCommReferrable are declared in Watchable.h, BaseWatcher in Watchable.h.
+// All three are declared in Watchable.h.
 //
 // Retail: Common.dll, classes Watchable, BaseWatcher and CommReferrable.
 
@@ -77,6 +77,7 @@ CCommReferrable& CCommReferrable::operator=(const CCommReferrable& other)
     return *this;
 }
 
+// Consumes only the message prefix and leaves other keys for the caller.
 // Retail: 0x0632e7b0
 bool CCommReferrable::ReadCommINIData(INIReader& reader)
 {
@@ -134,9 +135,9 @@ BaseWatcher::BaseWatcher(CWatchable* const* src)
     : m_Watched(nullptr)
     , m_Next(nullptr)
 {
-    CWatchable* v = *src;
-    if (IsLiveWatchable(v))
-        SetPointer(v);
+    CWatchable* target = *src;
+    if (IsLiveWatchable(target))
+        SetPointer(target);
 }
 
 // Retail: 0x062881d0
@@ -155,6 +156,7 @@ BaseWatcher& BaseWatcher::operator=(BaseWatcher const& other)
     return *this;
 }
 
+// Keeps the current place in the chain when the target is unchanged.
 // Retail: 0x06280b40
 void BaseWatcher::Set(CWatchable const* target)
 {

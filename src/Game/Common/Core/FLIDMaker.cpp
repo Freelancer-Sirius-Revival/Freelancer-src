@@ -181,7 +181,7 @@ FLIDMaker::FLIDMaker()
 FLIDMaker::~FLIDMaker()
 {
     if (m_CRCState != nullptr)
-        ::operator delete(m_CRCState);
+        delete m_CRCState;
 }
 
 // Retail: 0x0630cff0
@@ -207,13 +207,14 @@ void __cdecl FLIDMaker::Shutdown()
     }
 }
 
+// Builds the reflected 30-bit CRC table on first use.
 // Retail: 0x0630d070
 int FLIDMaker::Initialize()
 {
     if (m_CRCState != nullptr)
         return 1;
 
-    FlidCRCState* state = (FlidCRCState*)::operator new(sizeof(FlidCRCState), std::nothrow);
+    FlidCRCState* state = new (std::nothrow) FlidCRCState;
     if (state == nullptr)
     {
         m_CRCState = nullptr;
@@ -294,14 +295,16 @@ unsigned int FLIDMaker::CreateStaticID(char const* name)
     return FinalizeStaticID(m_CRCState);
 }
 
+// Advances the full counter and returns just its value bits.
 // Retail: 0x062a3a70
 unsigned int FLIDMaker::AllocateObjectID()
 {
     unsigned int id = m_NextDynamicID;
     m_NextDynamicID = id + 1;
-    return id & 0x3FFFFFFF;
+    return id & ID_VALUE_MASK;
 }
 
+// Hashes a nickname with the shared ID maker. Returns zero if the maker is unavailable.
 unsigned int __cdecl CreateID(char const* name)
 {
     FLIDMaker* maker = FLIDMaker::GetInstance();
@@ -324,10 +327,10 @@ bool IDString::IsEmpty() const
     return ID == 0;
 }
 
+// The fourth subsequent call reuses the returned hex buffer.
 char const* IDString::GetString() const
 {
-    // Four rotating 0x20-byte slots; "0x" + hex.
-    unsigned int slotOffset = (s_IDStringHexSlot & 3) * ID_STRING_HEX_SLOT_BYTES;
+    unsigned int slotOffset = (s_IDStringHexSlot & (ID_STRING_HEX_SLOTS - 1)) * ID_STRING_HEX_SLOT_BYTES;
     s_IDStringHexSlot += 1;
     char* slot = s_IDStringHexScratch + slotOffset;
     slot[0] = '0';

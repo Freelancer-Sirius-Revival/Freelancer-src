@@ -32,13 +32,13 @@ StateMachineEventType CSMEventData::GetEventType() const
 // Retail: 0x06333060
 bool CSMEventData::IsSmEvent() const
 {
-    return GetEventType() < 4;
+    return GetEventType() < SMET_CONTROLLER;
 }
 
 // Retail: 0x06333070
 bool CSMEventData::IsUserEvent() const
 {
-    return GetEventType() >= 4;
+    return GetEventType() >= SMET_CONTROLLER;
 }
 
 // ===========================================================================
@@ -127,6 +127,7 @@ CStateMachineMessage* CStateMachineMessage::Clone() const
     return new CStateMachineMessage(*this);
 }
 
+// Clears the delivered flag so the message can be sent again.
 // Retail: 0x06333370
 void CStateMachineMessage::SetDeliveryOptions(float time, unsigned int inSender,
                                               unsigned int inReceiver, int state)
@@ -280,6 +281,7 @@ void CStateMachine::Start()
     Process(&enterEvent);
 }
 
+// Resets both state numbers to zero but leaves the pending change flag alone.
 // Retail: 0x06333260
 void CStateMachine::Reset()
 {
@@ -287,6 +289,7 @@ void CStateMachine::Reset()
     m_PendingState = 0;
 }
 
+// Replaces the pending transition unless the requested state is already current.
 // Retail: 0x06333270
 void CStateMachine::SetState(int newState)
 {
@@ -305,6 +308,7 @@ namespace
     const int STATE_MACHINE_ANY_STATE = -1;
 } // namespace
 
+// Offers unhandled events to the common handler before applying pending transitions.
 // Retail: 0x063339c0
 void CStateMachine::Process(const CSMEventData* event)
 {
@@ -315,8 +319,7 @@ void CStateMachine::Process(const CSMEventData* event)
     m_Processing = 0;
 }
 
-// Exit against the old state, commit, then Enter against the new state. A handler that calls
-// SetState again re-arms the loop.
+// Exit can replace the pending state before it takes effect. Enter can queue another change.
 // Retail: 0x06333a00
 void CStateMachine::HandleStateChange()
 {
@@ -394,7 +397,7 @@ void CStateMachineMessageHandler::ReceiveMessage(CStateMachineMessage* msg)
     Process(&event);
 }
 
-// No null check on the router; a scope outside 0..2 does nothing.
+// The receiver is always this handler. The scope selects the delivery state.
 // Retail: 0x063334b0
 void CStateMachineMessageHandler::SendDelayedMessageToMe(
     CStateMachineMessage* msg, float delay, SmMessageScope scope, int targetID)
@@ -461,7 +464,7 @@ void CStateMachineGroup::Process(const CSMEventData* event)
     RemoveDyingMachines();
 }
 
-// No null test of handler.
+// Takes ownership and sends the enter event immediately.
 // Retail: 0x06333730
 void CStateMachineGroup::AddStateMachine(CStateMachineMessageHandler* handler)
 {
@@ -494,6 +497,7 @@ void CStateMachineGroup::RemoveStateMachine(unsigned int id)
     RemoveStateMachine(static_cast<const CStateMachineMessageHandler*>(registered));
 }
 
+// Deletes each marked machine before erasing its entry from the group.
 // Retail: 0x06333950
 void CStateMachineGroup::RemoveDyingMachines()
 {

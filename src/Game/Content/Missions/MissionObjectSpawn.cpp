@@ -30,13 +30,13 @@
 // Helpers local to this file.
 namespace
 {
-    // The rotation copied as one block.
     void CopyRotation(Matrix* dest, Matrix const* source)
     {
         *dest = *source;
     }
 } // namespace
 
+// Build each ship's parameters before placing the formation around the first slot.
 // Retail: 0x06f15e20
 void CMissionObject::SpawnMissionShipGroup(MissionShipGroup* group)
 {
@@ -267,7 +267,7 @@ void CMissionObject::SpawnMissionShipGroup(MissionShipGroup* group)
         // without an empty test.
         std::map<unsigned int, MissionMetaBehaviorList>::iterator meta =
             MetaBehaviors.find(ship->InitMetaBehavior.ID);
-        if (!(meta != MetaBehaviors.end()))
+        if (meta == MetaBehaviors.end())
             continue;
 
         params->Directives.Clear();
@@ -314,6 +314,7 @@ void CMissionObject::SpawnMissionShipGroup(MissionShipGroup* group)
     }
 }
 
+// Spawn in the player's current system and restore the saved flags for this nickname.
 // Retail: 0x06f169a0
 bool CMissionObject::SpawnMissionSolarRecord(MissionSolar* solar)
 {
@@ -404,7 +405,7 @@ bool CMissionObject::SpawnMissionSolarRecord(MissionSolar* solar)
                 infoCostume.PartIDs[COSTUME_BODY] = info.CostumeBody;
                 infoCostume.PartIDs[COSTUME_LEFT_HAND] = info.CostumeLeftHand;
                 infoCostume.PartIDs[COSTUME_RIGHT_HAND] = info.CostumeRightHand;
-                for (int index = 0; index < 8; ++index)
+                for (int index = 0; index < (int)COSTUME_ACCESSORY_CAPACITY; ++index)
                     infoCostume.AccessoryIDs[index] = info.CostumeAccessory[index];
                 infoCostume.AccessoryCount = (unsigned int)info.CostumeAccessoryCount;
                 faction->PickSpaceCostume(gender, &infoCostume);
@@ -413,7 +414,7 @@ bool CMissionObject::SpawnMissionSolarRecord(MissionSolar* solar)
                 info.CostumeLeftHand = infoCostume.PartIDs[COSTUME_LEFT_HAND];
                 info.CostumeRightHand = infoCostume.PartIDs[COSTUME_RIGHT_HAND];
                 info.CostumeAccessoryCount = (int)infoCostume.AccessoryCount;
-                for (int index = 0; index < 8; ++index)
+                for (int index = 0; index < (int)COSTUME_ACCESSORY_CAPACITY; ++index)
                     info.CostumeAccessory[index] = infoCostume.AccessoryIDs[index];
             }
             if ((solar->VoiceID & ID_VALUE_MASK) == 0)
@@ -434,7 +435,7 @@ bool CMissionObject::SpawnMissionSolarRecord(MissionSolar* solar)
         op.Value = solar->PilotPersonality;
     }
     pub::AI::SubmitState(solar->SpaceObjID, &op);
-    solar->Spawned = 1;
+    solar->SpawnState = MISSION_OBJECT_SPAWNED;
 
     std::list<unsigned int>::iterator label = solar->LabelIDs.begin();
     for (; label != solar->LabelIDs.end(); ++label)
@@ -476,6 +477,7 @@ bool CMissionObject::SpawnMissionSolarRecord(MissionSolar* solar)
     return true;
 }
 
+// Apply the offset in world coordinates. A missing relative anchor prevents the spawn.
 // Retail: 0x06f16fa0
 void CMissionObject::SpawnMissionLoot(MissionLoot* loot)
 {
@@ -511,7 +513,7 @@ void CMissionObject::SpawnMissionLoot(MissionLoot* loot)
     if (result != 0)
         return;
 
-    loot->Spawned = 1;
+    loot->SpawnState = MISSION_OBJECT_SPAWNED;
     std::list<unsigned int>::iterator label = loot->LabelIDs.begin();
     for (; label != loot->LabelIDs.end(); ++label)
         LabelObjects.insert(std::make_pair(*label, loot->SpaceObjID));
@@ -525,6 +527,7 @@ void CMissionObject::SpawnMissionLoot(MissionLoot* loot)
     }
 }
 
+// Spawn all matching records and return the last result.
 // Retail: 0x06f171e0
 bool CMissionObject::SpawnMissionSolar(FixedString<0x30> const* name, Transform const* placement)
 {
@@ -556,7 +559,7 @@ void CMissionObject::DestroyMissionObjects()
 {
     std::list<MissionSolar>::iterator it = MissionSolars.begin();
     for (; it != MissionSolars.end(); ++it)
-        it->Spawned = 0;
+        it->SpawnState = MISSION_OBJECT_UNSPAWNED;
     CSystemInfo* system = PlayerState->GetSystemRecord();
     if (system != nullptr)
         system->DestroyMissionObjects();

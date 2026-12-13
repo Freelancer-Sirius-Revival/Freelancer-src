@@ -37,13 +37,8 @@ enum TextAttr : unsigned int
 
 // ============================================================================
 // TextRenderAttributes — opaque attribute bundle; only the first dword is ever copied.
-// The members that hold one take 8 bytes in the original (the current and default attributes
-// of CTextRenderContext, CTRANode's attributes, the rich edit cell, the text message button's
-// m_CaptionAttrs); the second dword is never read or written. Here the struct is one dword and
-// the other four bytes are separate members (m_Unused20, m_Unused28, CTRANode::m_Unused08,
-// CUITextMsgButton::m_Field4c4). Declaring the struct as 8 bytes (copies would then move both
-// dwords) changes the size and layout of the holders and the code of 38 functions in
-// Common.dll and 59 in freelancer.exe, so it stays so.
+// The original reserves a second, unused dword after each attribute in CTextRenderContext
+// and CTRANode. Both classes keep it separate so copying attributes copies only Packed.
 // ============================================================================
 struct TextRenderAttributes
 {

@@ -60,4 +60,5 @@ struct ZoneFrame
 
 COMMON_API bool __cdecl FrustumCull(Geometry::Frustum const& frustum, Universe::IZone const* zone);
 
+// A sphere that only touches the zone is culled.
 COMMON_API bool __cdecl SphereCull(Geometry::Sphere const& sphere, Universe::IZone const* zone);

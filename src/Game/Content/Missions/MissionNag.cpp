@@ -72,6 +72,7 @@ namespace
     }
 } // namespace
 
+// Takes ownership of the new nag even if insertion fails.
 // Retail: 0x06ecf050
 void CMissionScript::ReplaceNag(unsigned int id, CMissionNag* nag)
 {
@@ -114,6 +115,7 @@ void CMissionNag::FillSpeaker(CMissionScript* mission, MsnNpc* npc)
     SpeakerNameID = npc != nullptr ? (unsigned int)npc->IndividualName : 1;
 }
 
+// Skip docking players. A missing speaker selects an NN message, a remote one an anonymous comm.
 // Retail: 0x06ecf190
 void CMissionNag::Say(char const* name)
 {
@@ -247,6 +249,7 @@ void CMissionNagDist::Say(char const* name)
         CountDown();
 }
 
+// Require 900 metres of progress towards the target over the next 20 seconds.
 void CMissionNagDist::StartTimer()
 {
     Threshold = 900.0f;
@@ -287,10 +290,10 @@ bool CMissionNagDist::HandleMessage(pub::Controller::Message messageID, void con
         // returns).
         Vector here;
         state->GetPosition(&here);
-        double const DX = (double)Position.x - (double)here.x;
-        double const DY = (double)Position.y - (double)here.y;
-        double const DZ = (double)Position.z - (double)here.z;
-        double const distSq = DZ * DZ + DY * DY + DX * DX;
+        double const deltaX = (double)Position.x - (double)here.x;
+        double const deltaY = (double)Position.y - (double)here.y;
+        double const deltaZ = (double)Position.z - (double)here.z;
+        double const distSq = deltaZ * deltaZ + deltaY * deltaY + deltaX * deltaX;
         double const range = (double)Distance;
         if (!(range * range < distSq))
             return true;
@@ -326,10 +329,10 @@ bool CMissionNagDist::HandleMessage(pub::Controller::Message messageID, void con
         float const lastZ = (float)((double)LastPosition.z - Position.z);
         Vector here;
         state->GetPosition(&here);
-        double const EX = (double)here.x - (double)Position.x;
-        double const EY = (double)here.y - (double)Position.y;
-        double const EZ = (double)here.z - (double)Position.z;
-        double const hereDist = sqrt(EZ * EZ + EY * EY + EX * EX);
+        double const deltaX = (double)here.x - (double)Position.x;
+        double const deltaY = (double)here.y - (double)Position.y;
+        double const deltaZ = (double)here.z - (double)Position.z;
+        double const hereDist = sqrt(deltaZ * deltaZ + deltaY * deltaY + deltaX * deltaX);
         double const lastDist = sqrt((double)lastZ * lastZ +
                                      (double)lastY * lastY +
                                      (double)lastX * lastX);
@@ -443,6 +446,7 @@ bool CMissionNagDist::HandleMessage(pub::Controller::Message messageID, void con
     return true;
 }
 
+// Update systems even when nags are clamped. Done alone determines removal.
 // Retail: 0x06ecef10
 void CMissionScript::DispatchNagMessage(pub::Controller::Message messageID,
                                         void const* messageParms)
@@ -513,6 +517,7 @@ void CActNagGreet::Parse(INIReader& reader)
     m_Speaker = reader.GetValueString(1);
 }
 
+// Keep the first greeting registered under this id.
 // Retail: 0x06ecc080
 bool CActNagGreet::Execute()
 {
@@ -582,6 +587,7 @@ void CActNagDistLeaving::Parse(INIReader& reader)
         ParseNagCombatMode(reader, 5, &m_NagInCombat, &m_NagOutOfCombat);
 }
 
+// An empty target or a fixed position clears the speaker, so warnings use NN messages.
 // Retail: 0x06ecb800
 bool CActNagDistLeaving::Execute()
 {
@@ -672,6 +678,7 @@ void CActNagDistTowards::Parse(INIReader& reader)
         ParseNagCombatMode(reader, 8, &m_NagInCombat, &m_NagOutOfCombat);
 }
 
+// Even a moving target uses position lines. Heartbeats refresh its location.
 // Retail: 0x06ecbda0
 bool CActNagDistTowards::Execute()
 {

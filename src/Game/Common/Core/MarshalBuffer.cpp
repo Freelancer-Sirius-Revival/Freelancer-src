@@ -58,14 +58,14 @@ void MarshalBuffer::Clear()
     m_ReadMode = 1;
 }
 
+// Starts a new write in the same static buffer used by all instances.
 // Retail: 0x06312810
 void MarshalBuffer::UseDefault()
 {
-    // The shared static buffer.
-    static unsigned char gDefaultBuffer[MARSHAL_DEFAULT_BUFFER_SIZE];
-    m_BufferBase = gDefaultBuffer;
+    static unsigned char s_DefaultBuffer[MARSHAL_DEFAULT_BUFFER_SIZE];
+    m_BufferBase = s_DefaultBuffer;
     m_BufferSize = MARSHAL_DEFAULT_BUFFER_SIZE;
-    m_Cursor = gDefaultBuffer;
+    m_Cursor = s_DefaultBuffer;
     m_Remaining = MARSHAL_DEFAULT_BUFFER_SIZE;
     m_NumWritten = 0;
     m_ReadMode = 0;
@@ -95,6 +95,7 @@ void MarshalBuffer::UseWriteBuffer(unsigned char* data, int size)
 
 // --- Core PutVoid/GetVoid ---
 
+// The caller must provide room for all count bytes.
 // Retail: 0x06312890
 void MarshalBuffer::PutVoid(const void* src, int count)
 {
@@ -126,6 +127,7 @@ void MarshalBuffer::PutVoid(const void* src, int count)
     m_NumWritten += count;
 }
 
+// A short read leaves both the destination and cursor untouched.
 // Retail: 0x063128e0
 void MarshalBuffer::GetVoid(void* dst, int count)
 {
@@ -260,6 +262,7 @@ bool MarshalBuffer::GetBool()
 
 // --- Strings ---
 
+// Writes a byte count and the text without its terminator. A null string has length -1.
 // Retail: 0x06312ad0
 void MarshalBuffer::PutString(const char* str)
 {
@@ -308,6 +311,7 @@ char* MarshalBuffer::GetString()
     return result;
 }
 
+// Skips the truncated tail of a valid string so the next field stays aligned.
 // Retail: 0x06312bf0
 void MarshalBuffer::GetStringToBuffer(char* buf, int maxLen)
 {
@@ -346,6 +350,7 @@ void MarshalBuffer::GetStringToBuffer(char* buf, int maxLen)
     }
 }
 
+// The length counts wide characters, excludes the terminator and is -1 for null.
 // Retail: 0x063129a0
 void MarshalBuffer::PutWstring(const wchar_t* str)
 {
@@ -493,6 +498,7 @@ void MarshalBuffer::PutEquipDescList(const EquipDescList& list)
     }
 }
 
+// Interns each hardpoint name and narrows the transmitted ID to 16 bits.
 // Retail: 0x06312ff0
 EquipDescList MarshalBuffer::GetEquipDescList()
 {

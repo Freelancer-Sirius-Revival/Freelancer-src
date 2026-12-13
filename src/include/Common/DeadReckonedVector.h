@@ -50,10 +50,11 @@ public:
     }
 
     double ConvergeTime();
+    // Advances the projection by dt seconds, blending towards the latest track.
     void Doit(double dt);
     Vector const& GetProjectedPosition();
 
-    // No bounds check.
+    // Index 0 is the newest sample, 2 the oldest. No bounds check.
     Vector const& GetSample(int index)
     {
         return m_Samples[index];
@@ -93,6 +94,7 @@ public:
         m_TrackedPosition.z = (float)(invLen * z);
     }
 
+    // The original adds half the acceleration times dt squared to the velocity.
     Vector ProjectVelocity(double dt);
     void Reset();
     void SetMaxCorrectiveConvergeTime(double time);

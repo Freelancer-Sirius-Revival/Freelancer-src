@@ -86,6 +86,7 @@ namespace
         pub::GetBaseID(s_Li0102BaseID, "Li01_02_Base");
     }
 
+    // Apply the pending state on the first entry to Li01_01_Base. Only then save the state.
     // Retail: 0x06ea1b60
     void CMission01a::HandleMissionMessage(pub::Controller::Message messageID,
                                            void const* messageParms)
@@ -180,6 +181,7 @@ namespace
         LoadMissionINI("Missions\\M01b\\m01b.ini");
     }
 
+    // Join on the player's first base entry. Loading a save bypasses that entry and its RTC.
     // Retail: 0x06ea21c0
     void CMission01b::HandleMissionMessage(pub::Controller::Message messageID,
                                            void const* messageParms)
@@ -240,6 +242,7 @@ namespace
         CMissionScript::HandleMissionMessage(messageID, messageParms);
     }
 
+    // Rejoin the group and remove the previous success scene before reading the saved state.
     // Retail: 0x06ea2410
     void CMission01b::LoadSuccessState(INIReader* reader)
     {
@@ -312,7 +315,7 @@ namespace
         CMission13(unsigned int const* id, CStoryMissionCreateParms const* parms)
             : CMissionScript(id, parms)
         {
-            SetChapter(40, 41, 0x5f50, 0x8214);
+            SetChapter(STORY_CHAPTER_MISSION13, 41, 0x5f50, 0x8214);
             LoadMissionINI("Missions\\M13\\m13.ini");
         }
 

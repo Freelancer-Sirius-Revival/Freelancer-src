@@ -113,6 +113,7 @@ CMissionObject::~CMissionObject()
     }
 }
 
+// Defer controller destruction until the current mission message returns.
 // Retail: 0x06f0f100
 void CMissionObject::HandleMessage(pub::Controller::Message messageID, void const* messageParms)
 {
@@ -164,10 +165,10 @@ void CNNObjectivePath::FillPath(int repInstance, unsigned int gotoSystemID,
     m_Marker.SystemID = currentSystemID;
 }
 
-// ins is read after the erase. gotoSystemID is the far side of the target's connection
-// (GetConnectionGotoSystem) when targetObjectID is set and that succeeds. An
+// Read the insertion point after erasing the old path. Use the far side of the connection
+// for gotoSystemID when GetConnectionGotoSystem succeeds. An
 // NN_PATH_LEG_TRADE_LANE leg's first objective takes firstType/firstIDs on the first leg,
-// legType/legIDs after; a leg of any other kind keeps the default objective.
+// legType/legIDs after. A flight leg always uses targetType/targetIDs.
 // Retail: 0x06f1b9f0
 bool CMissionObject::BuildPathObjectives(CSystemInfo* system, std::list<NNPathLeg>* legs,
                                          MissionObjectiveList* list, int firstIDs, int legIDs,
@@ -211,7 +212,7 @@ bool CMissionObject::BuildPathObjectives(CSystemInfo* system, std::list<NNPathLe
         list->EraseRange(first, runEnd);
     }
 
-    std::list<CMissionObjective*>::iterator ins = where != nullptr ? *where : nodes.begin();
+    std::list<CMissionObjective*>::iterator insertBefore = where != nullptr ? *where : nodes.begin();
 
     unsigned int gotoSystemID = system->GetSystemID();
     if (targetObjectID != 0)
@@ -225,7 +226,7 @@ bool CMissionObject::BuildPathObjectives(CSystemInfo* system, std::list<NNPathLe
     {
         CMissionObjective* created = nullptr;
         if (CreateMissionObjective(NNOBJ_PATH, this, &created))
-            nodes.insert(ins, created);
+            nodes.insert(insertBefore, created);
         CNNObjectivePath* objective = static_cast<CNNObjectivePath*>(created);
 
         if (legIt->Kind == NN_PATH_LEG_TRADE_LANE)
@@ -248,7 +249,7 @@ bool CMissionObject::BuildPathObjectives(CSystemInfo* system, std::list<NNPathLe
             pub::SpaceObj::GetRep(legIt->ObjectB, repB);
             CMissionObjective* createdB = nullptr;
             if (CreateMissionObjective(NNOBJ_PATH, this, &createdB))
-                nodes.insert(ins, createdB);
+                nodes.insert(insertBefore, createdB);
             CNNObjectivePath* objectiveB = static_cast<CNNObjectivePath*>(createdB);
             objectiveB->Objective.Type = (unsigned int)legType;
             objectiveB->IDs = legIDs;
@@ -414,6 +415,7 @@ void CMissionObject::UpdateObjectiveTimer(pub::Controller::Message messageID,
     }
 }
 
+// Change only the first matching objective in each player's list.
 // Retail: 0x06f1b260
 bool CMissionObject::SetObjectiveVisible(unsigned int const* nicknameID, bool visible)
 {
@@ -754,7 +756,7 @@ void CMissionObject::HandleMissionMessage(pub::Controller::Message messageID,
     UpdateObjectiveTimer(messageID, messageParms);
 }
 
-// A HandleMissionMessage case.
+// Remove the object and its labels before checking whether the loss fails the mission.
 void CMissionObject::OnObjectDestroyed(ObjectDestroyedMessage const* destroyed)
 {
     // A live mission NPC's ship slot gets its jumper flag back.
@@ -808,7 +810,7 @@ void CMissionObject::OnObjectDestroyed(ObjectDestroyedMessage const* destroyed)
             if (solarIt->SpaceObjID != destroyed->ObjID)
                 continue;
 
-            solarIt->Spawned = 2;
+            solarIt->SpawnState = MISSION_OBJECT_DESTROYED;
             solarIt->SpaceObjID = 0;
             solar = true;
             break;
@@ -820,7 +822,7 @@ void CMissionObject::OnObjectDestroyed(ObjectDestroyedMessage const* destroyed)
             {
                 if (lootIt->SpaceObjID == destroyed->ObjID)
                 {
-                    lootIt->Spawned = 2;
+                    lootIt->SpawnState = MISSION_OBJECT_DESTROYED;
                     lootIt->SpaceObjID = 0;
                     break;
                 }
@@ -863,7 +865,7 @@ void CMissionObject::OnObjectDestroyed(ObjectDestroyedMessage const* destroyed)
         OnMissionFail();
 }
 
-// A HandleMissionMessage case.
+// Each player with a visible rep_inst objective for the new leader causes a resend to all.
 void CMissionObject::OnFormationLeaderChanged(pub::Controller::FormationLeaderChangedMessage const* changed)
 {
     // The old leader is an NPC of this mission. A player record with a visible
@@ -901,7 +903,7 @@ void CMissionObject::OnFormationLeaderChanged(pub::Controller::FormationLeaderCh
     }
 }
 
-// A HandleMissionMessage case.
+// Attach the encounter before indexing labels so the new formation label is included.
 void CMissionObject::OnNpcShipCreated(void const* messageParms)
 {
     CContentNpcShip* const* npcParms = static_cast<CContentNpcShip* const*>(messageParms);
@@ -959,6 +961,7 @@ void CMissionObject::OnMissionSucceed()
     state->EndLiveMission(ControllerID, VNPC_MISSION_SUCCEEDED, true);
 }
 
+// Always end the mission. Notify the group only if this is still the player's live mission.
 // Retail: 0x06f0fea0
 void CMissionObject::OnMissionFail()
 {
@@ -1107,6 +1110,7 @@ CContentNpcShip* CMissionObject::FindRandEncFormationNpc(FixedString<0x30> const
     return nullptr;
 }
 
+// Require a player ship even for loot and solar lookups. A ship takes precedence over both.
 // Retail: 0x06f15b90
 unsigned int CMissionObject::GetLabelObjectID(FixedString<0x30> const* label)
 {
@@ -1136,6 +1140,7 @@ unsigned int CMissionObject::GetLootID(FixedString<0x30> const* label)
     return 0;
 }
 
+// Try a case-sensitive mission nickname before looking up a universe solar.
 // Retail: 0x06f159f0
 unsigned int CMissionObject::GetSolarID(FixedString<0x30> const* label)
 {
@@ -1275,6 +1280,7 @@ FixedString<0x30> CMissionObject::GetMissionObjectName(unsigned int const* objID
     return name;
 }
 
+// Update the saved names even if marking the live object fails.
 // Retail: 0x06f199f0
 bool CMissionObject::MarkMissionObject(unsigned int objID, int mode, FixedString<0x30> name)
 {
@@ -1335,6 +1341,7 @@ void CMissionObject::RemoveJumperNpc(unsigned int const* objID)
     }
 }
 
+// Detach followers until the player's jump timer expires. A ship jumping alone waits for launch.
 // Retail: 0x06f149f0
 void CMissionObject::OnShipJump(unsigned int const* shipID)
 {
@@ -1432,23 +1439,23 @@ void CMissionObject::PlaceJumpersAtLaunch(pub::Controller::SystemEnterMessage co
         Vector position = {0.0f, 0.0f, 0.0f};
         Matrix orientation;
         MatrixSetIdentity(orientation);
-        int kind = 0;
+        int kind = pub::SpaceObj::POS_SEL_XY_PLANE;
         bool anchor = true;
         if ((type & OBJ_JUMP_GATE) != 0)
         {
             pub::SpaceObj::GetLocation(systemEnter->ArrivalObjID, position, orientation);
             position.z = position.z + JUMP_GATE_ARRIVAL_OFFSET;
-            kind = 0;
+            kind = pub::SpaceObj::POS_SEL_XY_PLANE;
         }
         else if ((type & OBJ_JUMP_HOLE) != 0)
         {
             pub::SpaceObj::GetLocation(systemEnter->ArrivalObjID, position, orientation);
-            kind = 0;
+            kind = pub::SpaceObj::POS_SEL_XY_PLANE;
         }
         else if (FindContentPlayerState(PlayerID) != nullptr)
         {
             pub::SpaceObj::GetLocation(PlayerState->GetShipID(), position, orientation);
-            kind = 3;
+            kind = pub::SpaceObj::POS_SEL_3D_VOLUME;
         }
         else
         {
@@ -1485,6 +1492,7 @@ void CMissionObject::PlaceJumpersAtLaunch(pub::Controller::SystemEnterMessage co
     }
 }
 
+// Spawn both lists before restoring the first ship's guide or directives in each mission group.
 // Retail: 0x06f145d0
 void CMissionObject::RespawnMissionObjects(bool keepHitPoints)
 {
@@ -1532,6 +1540,7 @@ void CMissionObject::RespawnMissionObjects(bool keepHitPoints)
     RandEncRespawns.clear();
 }
 
+// Disable each encounter after the first message its populator accepts.
 // Retail: 0x06f148f0
 void CMissionObject::NotifyRandEncs(pub::Controller::Message messageID, void const* messageParms)
 {
@@ -1622,18 +1631,18 @@ void CMissionObject::AttachRandEncNpc(CContentNpcShip* const* npcParms)
     {
         char formationName[0x40];
         sprintf(formationName, "%s_frm%d", encIt->Nickname.Data, encIt->FormationIndex);
-        IDString nameA;
-        IDString nameB;
-        nameA.Clear();
-        nameB.Clear();
+        IDString armName;
+        IDString armLabel;
+        armName.Clear();
+        armLabel.Clear();
         MissionRandEncArm arm;
-        nameA.ID = CreateID(formationName);
-        nameB.ID = CreateID(formationName);
-        arm.Name = nameA;
+        armName.ID = CreateID(formationName);
+        armLabel.ID = CreateID(formationName);
+        arm.Name = armName;
         arm.FormationRef = npc->GetFormationID();
-        arm.ID = nameB.ID;
+        arm.ID = armLabel.ID;
         arm.MemberIDs.push_back(npc->SpaceObjID);
-        npc->AddLabelID(nameB.ID);
+        npc->AddLabelID(armLabel.ID);
         encIt->Arms.push_back(arm);
         ++encIt->FormationIndex;
     }

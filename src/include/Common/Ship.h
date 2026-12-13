@@ -105,6 +105,7 @@ public:
     // Tradelane methods
     void UseTradelane(bool useTradelane);  // retail: use_tradelane
     void StopTradelane();  // retail: stop_tradelane
+    // Also sends the exit event to each following ship.
     void RequestExitTradelane();  // retail: request_exit_tradelane
     void SetTradelaneSpeed(float speed);  // retail: set_tradelane_speed
     // A reference to m_FollowOffset; not const, as in the original.
@@ -121,8 +122,10 @@ private:
     void RecalculateFormationSpeed();  // retail: recalculate_formation_speed
 
 public:
+    // Enemy selection cycles by distance, wrapping at the nearest and farthest contacts.
     IObjRW* NextEnemy();  // retail: next_enemy
     IObjRW* PreviousEnemy();  // retail: previous_enemy
+    // Cycles in scanner order, skipping asteroids and the current slot.
     IObjRW* NextTarget(bool reverse);  // retail: next_target
 
 private:
@@ -131,6 +134,7 @@ private:
     IObjRW* HostileScanCandidate(BaseWatcher const& entry);
 
 public:
+    // Clears matching follower and targeter slots without recalculating formation speed.
     bool LeavingSystemUpdate(unsigned& leavingObjID);  // retail: leaving_system_update
     Archetype::CShipArchetype const* Shiparch() const;  // retail: shiparch
 

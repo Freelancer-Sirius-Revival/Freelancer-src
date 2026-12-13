@@ -130,10 +130,11 @@ namespace
     HANDLE s_RunPermissionServerEvent =
         CreateEventA(nullptr, TRUE, TRUE, "MicrosoftFreelancerServerCanRunEvent");
 
-    unsigned long const CLIENT_RUN_TIMEOUT_MS = 0x1388;   // 5000
-    unsigned long const SERVER_RUN_TIMEOUT_MS = 0x1f4;    // 500
+    unsigned long const CLIENT_RUN_TIMEOUT_MS = 5000;
+    unsigned long const SERVER_RUN_TIMEOUT_MS = 500;
 } // namespace
 
+// Blocks the server first. On timeout the client grants itself permission to run.
 // Retail: 0x0631d9b0
 void __cdecl WaitForClientRunPermission()
 {
@@ -234,6 +235,7 @@ namespace
     wchar_t s_FileTimeText[0x100];
 } // namespace
 
+// Returns the date and time in a shared buffer overwritten by the next call.
 // Retail: 0x06303360
 wchar_t const* __cdecl FiletimeToWstring(_FILETIME const& time)
 {
@@ -564,9 +566,8 @@ Vector __cdecl RandomInsideRing(float outer, float inner, float halfHeight)
     return result;
 }
 
-// A random direction inside a cone of half-angle angle around +z, rotated so that +z maps onto
-// dir. The axis dir x (0,0,1) keeps the original's 0.0f products. No guard: dir == +z gives 0/0,
-// as in the original.
+// Draws a direction with z between -sin(angle) and 1, then rotates +z onto dir.
+// The cross product keeps the original's zero terms. A direction of +z gives 0/0.
 // Retail: 0x0631deb0
 Vector __cdecl RandomSphereConstrained(Vector const& dir, float angle)
 {
@@ -979,6 +980,7 @@ char const* __cdecl GetFullFilename(char const* relOrAbs)
     return s_FullFilename;
 }
 
+// Creates the local application data folder even when saves go beside the game.
 // Retail: 0x06302f10
 bool __cdecl GetUserLocalDataPath(char* const dest)
 {
@@ -987,6 +989,7 @@ bool __cdecl GetUserLocalDataPath(char* const dest)
     return AppendAndEnsureDir(dest, s_UserFolder);
 }
 
+// Creates both levels of the save and account path if missing.
 // Retail: 0x06302fa0
 bool __cdecl GetUserDataPath(char* const dest)
 {
@@ -997,6 +1000,7 @@ bool __cdecl GetUserDataPath(char* const dest)
     return AppendAndEnsureDir(dest, s_UserFolder);
 }
 
+// Creates the screenshot folder if missing. Failure clears dest.
 // Retail: 0x063030b0
 bool __cdecl GetScreenShotPath(char* const dest)
 {
@@ -1087,10 +1091,12 @@ float __cdecl GetSphereIntersectVol(float dist, float radiusA, float radiusB)
 }
 
 // x87 intermediates are carried in double; every float store of the original is a float here.
-//   out1 / out2: the sphere centre on screen; out3: its projected radius; out4: its depth.
-//   Returns 1 when the projected disc reaches into the viewport, 0 otherwise.
+// A centre behind the near plane leaves the outputs untouched. Otherwise the outputs
+// are written even when the projected disc misses the viewport and the test returns 0.
 // Retail: 0x063044d0
-long __cdecl GetProjectedBoundingSphere(ICamera* camera, Vector const& center, float radius, float& out1, float& out2, float& out3, float& out4)
+long __cdecl GetProjectedBoundingSphere(ICamera* camera, Vector const& center, float radius,
+                                         float& outScreenX, float& outScreenY,
+                                         float& outRadius, float& outDepth)
 {
     // The centre in view space.
     Transform const cameraXform = camera->GetTransform();
@@ -1100,7 +1106,7 @@ long __cdecl GetProjectedBoundingSphere(ICamera* camera, Vector const& center, f
     // Behind the near plane (or unordered) -> 0.
     if (!(-(double)(camera->GetZNear()) >= (double)view.z))
         return 0;
-    out4 = -view.z;
+    outDepth = -view.z;
 
     // The viewport centre; invZ = -1.0 / z.
     int const* const viewport = camera->GetViewport();
@@ -1114,7 +1120,7 @@ long __cdecl GetProjectedBoundingSphere(ICamera* camera, Vector const& center, f
     float const xOverZ = (float)((double)view.x * (double)invZ);
 
     float const xScale = (float)(camera->GetXScaleOverNear());
-    out1 = (float)((double)(camera->GetZNear()) * (double)xScale *
+    outScreenX = (float)((double)(camera->GetZNear()) * (double)xScale *
                                   (double)xOverZ +
                               (double)centerX);
 
@@ -1123,7 +1129,7 @@ long __cdecl GetProjectedBoundingSphere(ICamera* camera, Vector const& center, f
     double const screenY = (double)(camera->GetZNear()) * (double)yScale *
                                ((double)view.y * (double)invZ) +
                            (double)centerY;
-    out2 = (float)screenY;
+    outScreenY = (float)screenY;
 
     double const x = (double)view.x;
     double const y = (double)view.y;
@@ -1133,8 +1139,8 @@ long __cdecl GetProjectedBoundingSphere(ICamera* camera, Vector const& center, f
     if (radius > dist)
         radius = dist;
 
-    // deltaX uses the stored out1, deltaY the unrounded screenY.
-    float const deltaX = (float)(std::fabs((double)out1 - (double)centerX));
+    // deltaX uses the stored outScreenX, deltaY the unrounded screenY.
+    float const deltaX = (float)(std::fabs((double)outScreenX - (double)centerX));
     float const deltaY = (float)(std::fabs(screenY - (double)centerY));
 
     // x87 arctangent and tangent, as in the original, with the CRT asin.
@@ -1146,7 +1152,7 @@ long __cdecl GetProjectedBoundingSphere(ICamera* camera, Vector const& center, f
     // The projected radius is stored and also kept unrounded for the tests below.
     float const scaledDelta = (float)(camera->GetXScaleOverNear() * (double)delta);
     double const screenRadius = (double)(camera->GetZNear()) * (double)scaledDelta;
-    out3 = (float)screenRadius;
+    outRadius = (float)screenRadius;
 
     // Arithmetic shifts; both tests are strict, unordered fails.
     int const halfWidth = (viewport[2] - viewport[0] + 1) >> 1;
@@ -1195,8 +1201,8 @@ namespace
     }
 } // namespace
 
-// GetInstanceRelative returns the joint block, whose Type the first branch tests and whose two
-// vectors it rotates. Neither engine pointer is tested.
+// Uses the joint positions to find the impulse directions. For joint types outside
+// the range from prismatic through spherical, the two directions are opposite.
 // Retail: 0x062aa680
 void __cdecl ComputeExplosiveImpulses(long engineHandle, Vector& outLinear, Vector& outAngular1, Vector& outAngular2)
 {
@@ -1204,16 +1210,12 @@ void __cdecl ComputeExplosiveImpulses(long engineHandle, Vector& outLinear, Vect
     const InstanceIndex parent = DALib::g_Engine->GetInstanceParent(instance);
     EngineJointBlock const* const relative = DALib::g_Engine->GetInstanceRelative(instance);
     int const type = (int)relative->Type;
-    // The parent and the child position, the two vectors that follow the type.
-    Vector const* const items = &relative->ParentPos;
-
-    // Signed; 1..4 takes the first branch.
-    if (type > 0 && type <= 4)
+    if (type > JOINT_TYPE_FIX && type <= JOINT_TYPE_SPHERE)
     {
-        // items[1] by the instance's orientation, plus its position.
+        // Transform the child hardpoint into world space.
         Matrix const* const orient = DALib::g_Engine->GetInstanceOrientation(instance);
         Vector local;
-        Acquire3DMathEngine()->TransformMatrix(local, *orient, items[1]);
+        Acquire3DMathEngine()->TransformMatrix(local, *orient, relative->ChildPos);
         outAngular2.x = local.x;
         outAngular2.y = local.y;
         outAngular2.z = local.z;
@@ -1222,9 +1224,8 @@ void __cdecl ComputeExplosiveImpulses(long engineHandle, Vector& outLinear, Vect
         outAngular2.y = pos->y + outAngular2.y;
         outAngular2.z = pos->z + outAngular2.z;
 
-        // items[0] by the parent's orientation.
         Matrix const* const parentOrient = DALib::g_Engine->GetInstanceOrientation(parent);
-        Acquire3DMathEngine()->TransformMatrix(local, *parentOrient, items[0]);
+        Acquire3DMathEngine()->TransformMatrix(local, *parentOrient, relative->ParentPos);
         outAngular1.x = local.x;
         outAngular1.y = local.y;
         outAngular1.z = local.z;
@@ -1243,10 +1244,10 @@ void __cdecl ComputeExplosiveImpulses(long engineHandle, Vector& outLinear, Vect
     outAngular2.y = pos->y;
     outAngular2.z = pos->z;
 
-    // items[1] by the parent's orientation.
+    // This branch rotates the child position with the parent orientation.
     Matrix const* const parentOrient = DALib::g_Engine->GetInstanceOrientation(parent);
     Vector local;
-    Acquire3DMathEngine()->TransformMatrix(local, *parentOrient, items[1]);
+    Acquire3DMathEngine()->TransformMatrix(local, *parentOrient, relative->ChildPos);
     outAngular1.x = local.x;
     outAngular1.y = local.y;
     outAngular1.z = local.z;

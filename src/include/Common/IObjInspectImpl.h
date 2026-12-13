@@ -321,6 +321,7 @@ struct COMMON_API IObjInspectImpl : public IObjRW, public CBase
     int GetShieldStatus(float& health, bool& active) const override;  // retail: get_shield_status
     // retail: get_shield_status
     int GetShieldStatus(float& curHealth, float& maxHealth, bool& active) const override;
+    // The base implementation clears outData and returns OBJ_RESULT_NOT_SUPPORTED.
     int GetData(void const*& outData) const override;  // retail: get_data
     // retail: get_time_to_accelerate
     float GetTimeToAccelerate(float from, float to, float dt,
@@ -406,7 +407,7 @@ public:
     int GetSubObjCenterOfMass(unsigned short subID, Vector& outCenter) const override;
     bool IsTargetable() const override;  // retail: is_targetable
     // retail: get_scanlist
-    int GetScanlist(ScanList const*& outList, Uint type, bool flag) const override;
+    int GetScanlist(ScanList const*& outList, Uint typeMask, bool keepCache) const override;
     int GetHoldLeft(float& outHold) const override;  // retail: get_hold_left
     CObject const* Cobject() const override;  // retail: cobject
     bool HasDockHardpoints() const override;  // retail: has_dock_hardpoints
@@ -431,8 +432,8 @@ public:
     int GetAtmosphereRange(float& outRange) const override;  // retail: get_atmosphere_range
     int IsUsingTradelane(bool* outUsing) const override;  // retail: is_using_tradelane
     // retail: get_lane_start
-    int GetLaneStart(IObjInspect const* self, IObjInspect const*& outLane,
-                       Vector& outStart, Vector& outEnd) const override;
+    int GetLaneStart(IObjInspect const* ring, IObjInspect const*& inOutLane,
+                       Vector& outStart, Vector& outDirection) const override;
     // retail: get_lane_direction
     int GetLaneDirection(Transform const& xform, bool* outDir) const override;
     int GetRingSide(Transform const& xform, bool* outSide) const override;  // retail: get_ring_side

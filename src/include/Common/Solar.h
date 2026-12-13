@@ -63,9 +63,11 @@ public:
     // from the archetype when not explicitly overridden).
     static bool __cdecl ReadObj(INIReader& reader, Archetype::CSolarArchetype*& outArch, CreateParms& outParms);
 
+    // One strictly inside the atmosphere, zero at the boundary or beyond.
     float GetAtmosphereImmersion(Vector const& pos) const;  // retail: get_atmosphere_immersion
 
     bool IsPlanetary() const;  // retail: is_planetary
+    // Accepts any subset of the gate bits, including a zero type mask.
     bool IsSystemGate() const;  // retail: is_system_gate
     bool IsWaypoint() const;  // retail: is_waypoint
     bool IsLaneRing() const;  // retail: is_lane_ring

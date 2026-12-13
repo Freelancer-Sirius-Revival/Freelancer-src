@@ -26,13 +26,13 @@ File::~File()
     Close();
 }
 
+// A null or empty path skips the whole body (the result is whether m_Handle is already
+// set). The original's copy into m_Name is unbounded (undefined past 0x80 bytes); here it
+// stops at the end of the buffer. An already open handle is overwritten without fclose,
+// as in the original.
 // Retail: 0x0630cdc0
 bool File::Open(char const* path)
 {
-    // A null or empty path skips the whole body (the result is whether m_Handle is already
-    // set). The original's copy into m_Name is unbounded (undefined past 0x80 bytes); here it
-    // stops at the end of the buffer. An already open handle is overwritten without fclose,
-    // as in the original.
     if (path != nullptr && path[0] != '\0')
     {
         size_t index = 0;
@@ -63,10 +63,10 @@ void File::Close()
     }
 }
 
+// m_Offset is not updated.
 // Retail: 0x0630cec0
 int File::Read(void* buffer, int bytes)
 {
-    // m_Offset is not updated.
     if (m_Handle == nullptr)
         return 0;
     return (int)fread(buffer, 1, bytes, m_Handle);
@@ -79,12 +79,12 @@ int File::Read(void* buffer, int offsetFromStart, int bytes)
     return Read(buffer, bytes);
 }
 
+// Reads up to maxLen - 1 chars, stopping at EOF, '\r' or '\n'. EOF with nothing read
+// returns 0. A '\r' not followed by '\n' pushes the peeked char back. The result counts
+// the NUL. With maxLen == 1 nothing is read, so the result is an empty line and 1.
 // Retail: 0x0630cef0
 int File::ReadLine(char* line, int maxLen)
 {
-    // Reads up to maxLen - 1 chars, stopping at EOF, '\r' or '\n'. EOF with nothing read
-    // returns 0. A '\r' not followed by '\n' pushes the peeked char back. The result counts
-    // the NUL. With maxLen == 1 nothing is read, so the result is an empty line and 1.
     int count = 0;
     if (m_Handle == nullptr || line == nullptr || maxLen <= 0)
         return 0;
@@ -139,11 +139,11 @@ int File::Tell() const
     return m_Offset;
 }
 
+// -1 is a pure query. Otherwise m_Offset changes only for a value in [0, m_Length]; then
+// a successful fseek returns m_Offset, and no handle or a failed fseek returns 0.
 // Retail: 0x0630ce50
 int File::Seek(int newOffset)
 {
-    // -1 is a pure query. Otherwise m_Offset changes only for a value in [0, m_Length]; then
-    // a successful fseek returns m_Offset, and no handle or a failed fseek returns 0.
     if (newOffset == -1)
         return m_Offset;
     if (newOffset != m_Offset && newOffset >= 0 && newOffset <= m_Length)
@@ -162,6 +162,7 @@ int File::GetLength()
     return m_Length;
 }
 
+// Measures the file and rewinds both the handle and the cached offset.
 // Retail: 0x0630cd70
 void File::GetInfo()
 {
@@ -183,6 +184,7 @@ void File::SetName(char const* newName)
     m_Name[index] = '\0';
 }
 
+// Changes only the cached offset. Seek also moves the file handle.
 // Retail: 0x06262db0
 int File::SetOffset(int newOffset)
 {
@@ -198,10 +200,10 @@ char const* File::GetName() const
     return m_Name;
 }
 
+// A raw copy of the whole object; the copy shares the source's FILE*, as in the original.
 // Retail: 0x06262e10
 File& File::operator=(File const& other)
 {
-    // A raw copy of the whole object; the copy shares the source's FILE*, as in the original.
     memmove(static_cast<void*>(this), &other, sizeof(File)); // memmove: self-assignment
     return *this;
 }

@@ -40,6 +40,7 @@ public:
     // Returns double: the original declares float but leaves the quotient unrounded on the x87
     // stack, and its callers use it unrounded.
     double GetRelativeHealth() const;
+    // Records the fate. DestroyDeadGroups handles the instance later.
     void Kill(DamageEntry::SubObjFate fateValue);
     DamageEntry::SubObjFate GetFate() const;
     // True once m_State is STATE_KILLED or STATE_DESTROYED.
@@ -76,6 +77,7 @@ public:
     // stack, and its callers use it there.
     double GetMaxHitPoints() const;
     unsigned GetCollisionGroupType() const;
+    // Transfers ownership of the detached object to the caller.
     CObject* RetreiveDestroyedObj();
     bool Separable() const;
     bool DestroysParent() const;
@@ -176,6 +178,7 @@ public:
     ArchGroupManager& operator=(ArchGroupManager const& other);
 
     bool Init(CEqObj* ownerObj);
+    // Takes ownership only on success. A duplicate ID leaves the group with the caller.
     bool AddNewArchGroup(ArchGroup* group);
     int Clear();
     // Walks every group via Traverse() (a fresh traverser), counting each whose m_State is
@@ -198,6 +201,7 @@ public:
     // (interned strings) and skips groups already killed or destroyed.
     ArchGroup* FindByName(CacheString const& name);
     ArchGroup const* FindByName(CacheString const& name) const;
+    // Visits groups in ID order. A null result resets the traverser.
     ArchGroup* Traverse(ArchGrpTraverser& traverser);
     ArchGroup const* Traverse(ArchGrpTraverser& traverser) const;
     // Finds the group whose InstDepthInGroup(instIndex) is smallest (nearest ancestor) among

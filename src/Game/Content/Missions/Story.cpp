@@ -95,7 +95,7 @@ namespace
         unsigned int m_ControllerID;
         unsigned int m_PlayerID;
         int m_MissionNum;
-        float m_DeltaWorth;
+        float m_DeltaWorth;  // Absolute worth needed to advance, or -1 while inactive.
         bool m_ShipBought;
         char m_MissionName[0x20];
     };
@@ -159,6 +159,7 @@ namespace
         pub::Reputation::SetReputation(vibeHandle, groupID, s_ShipPurchaseReputation);
     }
 
+    // Clear the worth requirement and advance the chapter before starting the new controller.
     // Retail: 0x06ea6ba0
     void CStory::StartMission(unsigned int chapter, char const* newMissionName)
     {
@@ -175,6 +176,7 @@ namespace
         pub::Controller::_SendMessage(s_StoryMissionController, pub::Controller::Message::MISSION_START, nullptr);
     }
 
+    // Destroy the outgoing controller before updating rank or setting the next worth target.
     // Retail: 0x06ea6c70
     void CStory::FinishMission(unsigned int controllerToDestroy, unsigned int nextChapter)
     {
@@ -193,6 +195,7 @@ namespace
         SetNextRankWorth(playerState, nextChapter);
     }
 
+    // Start the next chapter only once the player meets the worth target and has no live mission.
     // Retail: 0x06ea5f90
     void CStory::AdvanceMission()
     {
@@ -215,28 +218,28 @@ namespace
 
         switch (m_MissionNum)
         {
-        case 5:
+        case STORY_CHAPTER_FREETIME_01_02:
             StartMission(STORY_CHAPTER_MISSION02, "Mission_02");
             break;
-        case 9:
+        case STORY_CHAPTER_FREETIME_02_03:
             StartMission(STORY_CHAPTER_MISSION03, "Mission_03");
             break;
-        case 12:
+        case STORY_CHAPTER_FREETIME_03_04:
             StartMission(STORY_CHAPTER_MISSION04, "Mission_04");
             break;
-        case 15:
+        case STORY_CHAPTER_FREETIME_04_05:
             StartMission(STORY_CHAPTER_MISSION05, "Mission_05");
             break;
-        case 18:
+        case STORY_CHAPTER_FREETIME_05_06:
             StartMission(STORY_CHAPTER_MISSION06, "Mission_06");
             break;
         case 21:
             StartMission(STORY_CHAPTER_MISSION07, "Mission_07");
             break;
-        case 24:
+        case STORY_CHAPTER_FREETIME_07_08:
             StartMission(STORY_CHAPTER_MISSION08, "Mission_08");
             break;
-        case 27:
+        case STORY_CHAPTER_FREETIME_08_09:
             StartMission(STORY_CHAPTER_MISSION09, "Mission_09");
             break;
         case 30:
@@ -256,6 +259,7 @@ namespace
         }
     }
 
+    // Some chapters start the next mission immediately, without waiting for a worth change.
     // Retail: 0x06ea6280
     void CStory::OnMissionEvent(unsigned int eventKind, unsigned int chapter,
                                 unsigned int controllerToDestroy)
@@ -275,7 +279,7 @@ namespace
         case 2:
         {
             pub::Controller::Destroy(controllerToDestroy);
-            SetMissionChapter(3, 1);
+            SetMissionChapter(STORY_CHAPTER_MISSION01B, 1);
             SetMissionChapter(4, 1);
             strcpy(m_MissionName, "Mission_01b");
             CStoryMissionCreateParms createParms;
@@ -305,10 +309,10 @@ namespace
             StartMission(STORY_CHAPTER_MISSION07, "Mission_07");
             break;
         case 23:
-            FinishMission(controllerToDestroy, 24);
+            FinishMission(controllerToDestroy, STORY_CHAPTER_FREETIME_07_08);
             break;
         case 26:
-            FinishMission(controllerToDestroy, 27);
+            FinishMission(controllerToDestroy, STORY_CHAPTER_FREETIME_08_09);
             break;
         case 29:
             FinishMission(controllerToDestroy, 30);
@@ -327,13 +331,14 @@ namespace
             StartMission(STORY_CHAPTER_MISSION13, "Mission_13");
             break;
         case 41:
-            FinishMission(controllerToDestroy, 42);
+            FinishMission(controllerToDestroy, STORY_CHAPTER_COMPLETE);
             break;
         default:
             break;
         }
     }
 
+    // Write Mission before MissionNum so OnLoad creates the controller before sending PLAYER_LOAD.
     // Retail: 0x06ea6830
     void CStory::OnSave(FILE* file)
     {
@@ -422,6 +427,7 @@ namespace
         reader->SetState(savedState);
     }
 
+    // Recheck the worth target when the player's worth changes or the live mission ends.
     // Retail: 0x06ea6120
     void CStory::HandleMessage(pub::Controller::Message messageID, void const* messageParms)
     {

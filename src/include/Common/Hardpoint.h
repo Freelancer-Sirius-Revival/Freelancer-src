@@ -48,12 +48,14 @@ public:
     void Clear();  // retail: clear
     void Destroy();  // retail: destroy
     int AnalyzeInstance(long instance);  // retail: analyze_instance
+    // Invalidates instance handles but keeps the names and hardpoint frames.
     void ExpireInstance();  // retail: expire_instance
 
     int GetCount() const;  // retail: get_count
     char const* GetName(int index) const;  // retail: get_name
     HardpointInfo const& GetInfo(int index) const;  // retail: get_info
     long GetInstance(int index) const;  // retail: get_instance
+    // All three name lookups take the last case-insensitive match.
     int FindName(char const* name) const;  // retail: find_name
     long FindNameInstance(char const* name) const;  // retail: find_name_instance
     HardpointInfo const* GetInfoByName(char const* name) const;  // retail: get_info_by_name

@@ -113,5 +113,6 @@ class RenderDisplayList;
 // trim when the ellipsis itself does not fit and the meaning of the return value are judgment
 // calls (see RenderDisplayList.cpp).
 COMMON_API bool __cdecl LayoutRichText(CTextRenderContext& ctx, RenderDisplayList const& rdl, int maxWidth, RenderDisplayList& outRdl, int originH, int originV, bool singleLine, int* outHeight, bool wordWrap);
+// Compares only the text runs, skipping formatting and other nodes.
 // retail: lex_compare
 COMMON_API int __cdecl LexCompare(RenderDisplayList const& a, RenderDisplayList const& b, bool caseSensitive);

@@ -543,6 +543,7 @@ namespace DecompExtended
             }
         }
 
+        // Reports a bad line only once, even when several tables use the same key.
         void ReportEntry(Entry& entry, char const* problem)
         {
             if (entry.Reported)
@@ -877,6 +878,7 @@ namespace DecompExtended
                    _stricmp(left.Name, right.Name) == 0;
         }
 
+        // Tables in different modules may bind the same type and default to separate variables.
         bool SameDeclaration(Key const& left, Key const& right)
         {
             if (left.Type != right.Type || left.Default != right.Default)
@@ -982,6 +984,7 @@ namespace DecompExtended
         }
     } // namespace
 
+    // Applies previously read settings to the new table. The callback runs under the lock.
     void Register(Key const* keys, unsigned int count, void (*changed)())
     {
         Registry& registry = GetRegistry();
@@ -1015,6 +1018,7 @@ namespace DecompExtended
         }
     }
 
+    // Switches to live FDUMP output and flushes messages from early registration.
     void ReportCollected()
     {
         Registry& registry = GetRegistry();
@@ -1077,6 +1081,7 @@ namespace DecompExtended
         }
     } // namespace
 
+    // The first call claims the load even when the file is absent or disabled.
     void LoadAtStart(char const* iniPath, char const* dataPath)
     {
         {
@@ -1092,6 +1097,7 @@ namespace DecompExtended
         LoadConfigured(iniPath, exeFolder, dataPath);
     }
 
+    // Reads the selected files in order, then applies the combined entries once.
     bool LoadConfigured(char const* iniPath, char const* exeFolder, char const* dataPath)
     {
         // The last [Data] decomp_extended line of freelancer.ini, wherever it stands.
@@ -1194,6 +1200,7 @@ namespace DecompExtended
         return read;
     }
 
+    // Appends one file and reapplies all saved entries to every registered table.
     bool Load(char const* relPath, char const* dataPath)
     {
         char fullPath[PATH_CHARS];

@@ -243,6 +243,8 @@ void FormationLeaderState::Update(float dt)
 // in float.
 // ============================================================================
 
+// Limit the formation leader's speed and turn rate so escorts can keep up.
+// With no followers, return false without setting out->AngularSpeed.
 // Retail: 0x062ebf50
 bool FormationLeaderState::ComputeFormationFollowerEnvelope(FormationFollowerEnvelope* out)
 {

@@ -378,6 +378,7 @@ namespace CmnAsteroid
         int AddRef();
         int Release();
 
+        // Both calls borrow the field and share one cursor per system.
         AsteroidField* FindFirst();
         AsteroidField* FindNext();
 
@@ -395,6 +396,7 @@ namespace CmnAsteroid
     COMMON_API int __cdecl Load(unsigned systemID);
     COMMON_API int __cdecl Unload(unsigned systemID);
     COMMON_API void __cdecl Update(IObjDB* objDB, float dt);
+    // For an unknown system the first call registers the system and returns null.
     COMMON_API AsteroidField* __cdecl CreateAsteroidField(unsigned systemID);
     COMMON_API AsteroidSystem* __cdecl Find(unsigned systemID);
 }

@@ -28,6 +28,7 @@ CMissionPlayer::~CMissionPlayer()
     m_SentObjectives.Clear();
 }
 
+// Turning off forced resends also discards the copies used to detect repeated objectives.
 // Retail: 0x06f1d3d0
 void CMissionPlayer::SetForceResendObjectives(bool value)
 {
@@ -43,6 +44,8 @@ bool CMissionPlayer::GetForceResendObjectives()
     return m_ForceResendObjectives != 0;
 }
 
+// Send the visible objectives in list order. Unless forced, compare pending objectives
+// with earlier copies to suppress repeated requests.
 // Retail: 0x06f1d110
 void CMissionPlayer::SendObjectives()
 {
@@ -76,12 +79,12 @@ void CMissionPlayer::SendObjectives()
         return;
     }
 
-    // Every element starts with Type 1. As in the original, the fill loop below writes one
+    // Every element starts active. As in the original, the fill loop below writes one
     // entry per visible objective without the BuildDescription test, so it would write past
     // the array if a BuildDescription failed above (every override returns true).
     pub::Player::MissionObjective* sent = new pub::Player::MissionObjective[count];
     for (unsigned int slot = 0; slot < count; ++slot)
-        sent[slot].Type = 1;
+        sent[slot].Type = NN_OBJECTIVE_ACTIVE;
     unsigned int index = 0;
     it = m_Objectives.GetObjectives().begin();
     for (; it != m_Objectives.GetObjectives().end(); ++it)

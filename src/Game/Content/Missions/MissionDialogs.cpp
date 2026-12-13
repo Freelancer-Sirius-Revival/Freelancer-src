@@ -60,7 +60,8 @@ void MissionDialog::Load(INIReader* reader)
     }
 }
 
-// speaker, targetID and textID are those of the last first line seen.
+// Queue each speaker's lines even if a target is missing. The last line marked First
+// with a resolved target supplies the opening comm.
 // Retail: 0x06ef2610
 bool MissionDialog::Start(unsigned int const* playerID)
 {

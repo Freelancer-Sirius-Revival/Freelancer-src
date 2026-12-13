@@ -93,6 +93,7 @@ COMMON_API Matrix __cdecl RotateMatrix(Vector const& anglesDegrees);
 COMMON_API Matrix __cdecl EulerMatrix(Vector const& anglesDegrees);
 
 
+// Largest absolute component difference across both position and orientation.
 COMMON_API float __cdecl CsysError(Csys const& a, Csys const& b);  // retail: Csys_error
 // Both frames are taken by value, as in the original.
 COMMON_API Csys __cdecl CsysInterpolate(Csys a, Csys b, float t);  // retail: Csys_interpolate

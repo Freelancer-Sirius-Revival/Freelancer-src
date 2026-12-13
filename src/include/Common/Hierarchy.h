@@ -19,6 +19,7 @@ COMMON_API CObject* __cdecl GetRoot(CObject const* obj);
 // The same walk on an engine instance; returns the topmost parent instance.
 COMMON_API long __cdecl GetRoot(long inst);
 
+// A valid instance counts as its own descendant.
 COMMON_API bool __cdecl IsDescendant(long parentInst, long childInst);
 
 namespace Hierarchy
@@ -29,9 +30,12 @@ namespace Hierarchy
     // just testing membership.
     COMMON_API int __cdecl GetDepth(long parentInst, long childInst);
 }
+// Returns the world pose of the hardpoint on the part that carries it.
 COMMON_API bool __cdecl HardpointPosition(long instance, char const* hpName, Vector* outPos, Matrix* outOrient);
+// Returns the pose local to the matching part in the archetype tree.
 // retail: HardpointPositionA
 COMMON_API bool __cdecl HardpointPositionLocal(long instance, char const* hpName, Vector* outPos, Matrix* outOrient);
+// Visits the root first, then each child subtree in engine order.
 COMMON_API void __cdecl CompoundInstanceAnalyze(long instance, void (__cdecl* callback)(long, void*), void* context);
 COMMON_API int __cdecl CompoundInstanceCount(long instance);
 

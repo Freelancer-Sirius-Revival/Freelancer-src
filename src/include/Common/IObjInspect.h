@@ -193,12 +193,14 @@ struct IObjInspect
     virtual bool IsDying() const = 0;
     virtual int GetStatus(float& hitPts, float& maxHitPts) const = 0;
     virtual int GetStatus(float& health) const = 0;
+    // Health sums all shields. The last shield alone determines active.
     virtual int GetShieldStatus(float& curHealth, float& maxHealth, bool& active) const = 0;
     virtual int GetShieldStatus(float& health, bool& active) const = 0;
     virtual int GetThrottle(float& outThrottle) const = 0;
     virtual int GetAxisThrottle(Vector& outThrottle) const = 0;
     virtual int GetNudgeVec(Vector& outVec) const = 0;
     virtual int GetStrafeDir(StrafeDir& outDir) const = 0;
+    // Cruise can be engaged while the engine is still charging.
     virtual int IsCruiseActive(bool& outCruise, bool& outCharging) const = 0;
     virtual int IsCruiseActive(bool& outActive) const = 0;
     virtual int AreThrustersActive(bool& outActive) const = 0;
@@ -254,7 +256,8 @@ struct IObjInspect
     virtual float GetProjectedAxisThrottleXY(float speed) const = 0;
     virtual float GetProjectedAxisThrottleZ(float speed) const = 0;
     virtual float GetMaxBankAngle() const = 0;
-    virtual int GetScanlist(ScanList const*& outList, Uint type, bool flag) const = 0;
+    // Borrows the scanner's list. Unless keepCache is set, clears the cache before scanning.
+    virtual int GetScanlist(ScanList const*& outList, Uint typeMask, bool keepCache) const = 0;
     virtual int GetTgtLeadFirePos(unsigned short const& equipID, Vector& outPos) const = 0;
     virtual int IsPointingAt(bool& outIsPointing, unsigned short const& equipID,
                                float angle) const = 0;
@@ -273,13 +276,15 @@ struct IObjInspect
     virtual int GetRingSide(Transform const& xform, bool* outSide) const = 0;
     virtual int TraverseRings(Uint& outRing, bool forward) const = 0;
     virtual int IsUsingTradelane(bool* outUsing) const = 0;
-    virtual int GetLaneStart(IObjInspect const* self, IObjInspect const*& outLane,
-                               Vector& outStart, Vector& outEnd) const = 0;
+    // An optional next ring sets the initial direction. If that link is missing, try the other side.
+    virtual int GetLaneStart(IObjInspect const* ring, IObjInspect const*& inOutLane,
+                               Vector& outStart, Vector& outDirection) const = 0;
 
     virtual bool GenerateFollowOffset(IObjInspect const* leader, Transform& outXform) const = 0;
     virtual int GetAtmosphereRange(float& outRange) const = 0;
     virtual int GetToughness() const = 0;
     virtual int GetBehaviorID() const = 0;
+    // Returns the full live count, which can exceed maxCount.
     virtual int GetFormationFollowers(IObjRW** const outFollowers, Uint maxCount) const = 0;
     virtual CObject const* Cobject() const = 0;
 };

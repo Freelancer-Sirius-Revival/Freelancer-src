@@ -32,13 +32,14 @@ namespace
             .AtLeast(0.0),
     };
 
-    DecompExtended::Registration s_NnPathKeysRegistration(NN_PATH_KEYS);
+    DecompExtended::Registration s_NNPathKeysRegistration(NN_PATH_KEYS);
 } // namespace
 
 // ---------------------------------------------------------------------------------------
 // MissionNNPath
 // ---------------------------------------------------------------------------------------
 
+// Only the latest timer id can trigger a path update.
 void MissionNNPath::StartTimer()
 {
     unsigned int const id = g_ContentNextUniqueID;
@@ -204,7 +205,8 @@ void MissionNNPath::Load(INIReader* reader, CMissionObject* inMission)
 
 // In the path's system with a ship, the target is the label's object (resolved once;
 // GetLocation runs even for 0); elsewhere it is the next gate (GetNextHopConnectionObject) and
-// the destination its position (GetConnectionPosition). BuildNNPath gets the radius plus 200.
+// the destination its position (GetConnectionPosition). The path search uses the target
+// radius plus the configured margin.
 // One leg or none left in the path's system switches to m_TargetIDs and, the first time,
 // NN_PATH_ARRIVED. BuildPathObjectives builds the objectives (types 8, 9, 8).
 // Retail: 0x06f1c530
@@ -271,8 +273,8 @@ void MissionNNPath::Rebuild()
                                nullptr);
 }
 
-// The array is sent with Count, not the number filled (unfilled entries stay
-// Type 1 with an empty text).
+// Send the full requested count. Failed descriptions leave active entries with empty text
+// at the end of the array.
 // Retail: 0x06f1c7c0
 void MissionNNPath::SendObjectives(bool skipFirst, bool launched)
 {
@@ -282,7 +284,7 @@ void MissionNNPath::SendObjectives(bool skipFirst, bool launched)
 
     std::vector<pub::Player::MissionObjective> sent((size_t)count);
     for (int slot = 0; slot < count; ++slot)
-        sent[(size_t)slot].Type = 1;
+        sent[(size_t)slot].Type = NN_OBJECTIVE_ACTIVE;
 
     int index = 0;
     std::list<CMissionObjective*>::const_iterator it = m_Objectives.GetObjectives().begin();

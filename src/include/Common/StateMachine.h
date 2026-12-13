@@ -255,6 +255,7 @@ public:
     COMMON_API void Reset();                                            // retail: reset
 
 protected:
+    // Sends exit before committing the new state. An enter handler can queue another change.
     // retail: handle_state_change
     COMMON_API virtual void HandleStateChange();
     // retail: set_state
@@ -309,6 +310,7 @@ public:
 
     // retail: add_state_machine
     COMMON_API virtual void AddStateMachine(CStateMachineMessageHandler* handler);
+    // Both overloads defer deletion. The machine can still run during the current pass.
     // retail: remove_state_machine
     COMMON_API virtual void RemoveStateMachine(const CStateMachineMessageHandler* handler);
     // retail: remove_state_machine

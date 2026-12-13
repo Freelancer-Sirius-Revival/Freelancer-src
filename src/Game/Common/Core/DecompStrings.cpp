@@ -107,6 +107,7 @@ namespace DecompStrings
         }
     } // namespace
 
+    // Loads the optional resource DLL beside the executable as data only.
     void LoadAtStart()
     {
         if (s_Module != nullptr)
@@ -119,6 +120,7 @@ namespace DecompStrings
                                   LOAD_LIBRARY_AS_DATAFILE | LOAD_LIBRARY_AS_IMAGE_RESOURCE);
     }
 
+    // Caches missing translations too. A miss returns the English text supplied by the caller.
     wchar_t const* Get(Text const& text)
     {
         std::map<unsigned int, CachedText>::iterator found = s_Texts.find(text.ID);
@@ -129,6 +131,7 @@ namespace DecompStrings
         return found->second.Value.c_str();
     }
 
+    // Shows an error for a missing file. An unknown program folder skips the check.
     bool RequireResourceDll(wchar_t const* fileName)
     {
         std::wstring folder;

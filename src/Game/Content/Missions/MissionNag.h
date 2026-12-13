@@ -32,8 +32,7 @@ public:
     // Sends the nag line name to the player.
     virtual void Say(char const* name);
 
-    // The stores every nag Act makes after the new; the player state's system record is not
-    // null-tested.
+    // Keep the speaker's costume by reference. GetSystemID returns zero between systems.
     void FillSpeaker(CMissionScript* mission, MsnNpc* npc);
 
 

@@ -187,6 +187,8 @@ bool CMissionObject::IsShipBeforeInFormation(CMissionShip const* a, CMissionShip
     return (int)npcA->GetFormationSlot() < (int)npcB->GetFormationSlot();
 }
 
+// Rebuild the respawn lists for saving or leaving space. Detach guides from live ships
+// and preserve formation order before recording attitudes.
 // Retail: 0x06f130b0
 void CMissionObject::SnapshotMissionObjects()
 {
@@ -427,7 +429,7 @@ void CMissionObject::SnapshotMissionObjects()
             continue;
         if (playerSystem->GetSystemID() != solarIt->SystemID)
             continue;
-        if (solarIt->Spawned != 1)
+        if (solarIt->SpawnState != MISSION_OBJECT_SPAWNED)
             continue;
         RespawnSolars.push_back(solarIt->Nickname);
     }
@@ -493,7 +495,7 @@ void CMissionObject::SnapshotVibeInfos()
         {
             if (playerSystem->GetSystemID() != solarIt->SystemID)
                 continue;
-            if (solarIt->Spawned != 1)
+            if (solarIt->SpawnState != MISSION_OBJECT_SPAWNED)
                 continue;
             float attitude = 0.0f;
             if (!GetSpaceObjAttitude(npcIt->first, solarIt->SpaceObjID, &attitude))
@@ -535,7 +537,7 @@ void CMissionObject::SnapshotVibeInfos()
     {
         if (playerSystem->GetSystemID() != solarIt->SystemID)
             continue;
-        if (solarIt->Spawned != 1)
+        if (solarIt->SpawnState != MISSION_OBJECT_SPAWNED)
             continue;
 
         // Towards the player.
@@ -555,14 +557,14 @@ void CMissionObject::SnapshotVibeInfos()
         }
 
         // Towards every NPC of the filter.
-        std::map<unsigned int, CContentNpcShip*>::iterator npcIt2 = NpcObjects.begin();
-        for (; npcIt2 != NpcObjects.end(); ++npcIt2)
+        std::map<unsigned int, CContentNpcShip*>::iterator targetNpcIt = NpcObjects.begin();
+        for (; targetNpcIt != NpcObjects.end(); ++targetNpcIt)
         {
-            CContentNpcShip* npc = npcIt2->second;
+            CContentNpcShip* npc = targetNpcIt->second;
             if (!IsVibeParty(npc))
                 continue;
             float attitude = 0.0f;
-            if (!GetSpaceObjAttitude(solarIt->SpaceObjID, npcIt2->first, &attitude))
+            if (!GetSpaceObjAttitude(solarIt->SpaceObjID, targetNpcIt->first, &attitude))
                 continue;
             MissionVibeInfo row = {};
             row.ObjectA = solarIt->Nickname;
@@ -577,7 +579,7 @@ void CMissionObject::SnapshotVibeInfos()
         {
             if (playerSystem->GetSystemID() != otherIt->SystemID)
                 continue;
-            if (otherIt->Spawned != 1)
+            if (otherIt->SpawnState != MISSION_OBJECT_SPAWNED)
                 continue;
             float attitude = 0.0f;
             if (!GetSpaceObjAttitude(solarIt->SpaceObjID, otherIt->SpaceObjID, &attitude))
@@ -650,6 +652,7 @@ void CMissionObject::ApplyVibeInfos()
     }
 }
 
+// Write each guide or directive list before its ship. The following wing takes all pending ships.
 // Retail: 0x06f0ff90
 void CMissionObject::SaveMission(FILE* file)
 {
@@ -775,7 +778,7 @@ void CMissionObject::SaveMission(FILE* file)
     SaveNNObjectives(file, &GetFirstPlayer()->GetObjectives());
 }
 
-// Params is not null-tested.
+// Save encounter settings separately from the formations already in space.
 // Retail: 0x06f11f70
 void CMissionObject::SaveRandEncs(FILE* file)
 {

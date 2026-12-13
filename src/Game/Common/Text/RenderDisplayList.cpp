@@ -41,7 +41,7 @@
 namespace
 {
     // One frame of the layout's frame deque: the next list node and the list's sentinel.
-    struct FLayoutFrame
+    struct LayoutFrame
     {
         RdlListNode* Cur;
         RdlListNode* End;
@@ -49,11 +49,11 @@ namespace
 
     // One line entry: its VisualSize, its content and a tag byte (1 = paragraph end, not
     // emitted).
-    struct FLayoutLineEntry
+    struct LayoutLineEntry
     {
         VisualSize Size;
         CRDLNode* Content;
-        unsigned char Tag;
+        unsigned char ParagraphEnd;
     };
 } // namespace
 
@@ -127,14 +127,14 @@ bool __cdecl LayoutRichText(CTextRenderContext& ctx, RenderDisplayList const& rd
         maxWidth -= ellipsisSize.Width;
     }
 
-    std::list<FLayoutLineEntry> line;
-    int justifyMode = 0;
+    std::list<LayoutLineEntry> line;
+    int justifyMode = TEXT_JUSTIFY_LEFT;
     int vCursor = originV;
     int remaining = maxWidth;               // width left on the line
-    std::deque<FLayoutFrame> frames;
+    std::deque<LayoutFrame> frames;
     {
         RdlListNode* const sentinel = rdl.GetNodeList();
-        FLayoutFrame root = { sentinel->Next, sentinel };
+        LayoutFrame root = { sentinel->Next, sentinel };
         frames.push_back(root);
     }
     CRDLNode* node = nullptr;              // the pending node
@@ -156,7 +156,7 @@ bool __cdecl LayoutRichText(CTextRenderContext& ctx, RenderDisplayList const& rd
             }
             else
             {
-                FLayoutFrame& top = frames.back();
+                LayoutFrame& top = frames.back();
                 if (top.Cur == top.End)
                 {
                     frames.pop_back();
@@ -169,7 +169,7 @@ bool __cdecl LayoutRichText(CTextRenderContext& ctx, RenderDisplayList const& rd
                 if (ref != nullptr)
                 {
                     RdlListNode* const sentinel = ref->GetList().GetNodeList();
-                    FLayoutFrame frame = { sentinel->Next, sentinel };
+                    LayoutFrame frame = { sentinel->Next, sentinel };
                     frames.push_back(frame);
                     node = nullptr;
                     continue;
@@ -179,7 +179,7 @@ bool __cdecl LayoutRichText(CTextRenderContext& ctx, RenderDisplayList const& rd
                 {
                     RenderDisplayList& styleList = StyleCollection::GetStyle(style->GetStyleID());
                     RdlListNode* const sentinel = styleList.GetNodeList();
-                    FLayoutFrame frame = { sentinel->Next, sentinel };
+                    LayoutFrame frame = { sentinel->Next, sentinel };
                     frames.push_back(frame);
                     node = nullptr;
                     continue;
@@ -194,10 +194,10 @@ bool __cdecl LayoutRichText(CTextRenderContext& ctx, RenderDisplayList const& rd
             if (paragraph != nullptr)
             {
                 node->Execute(ctx, false);
-                FLayoutLineEntry entry;
+                LayoutLineEntry entry;
                 node->GetVisualSize(ctx, entry.Size);
                 entry.Content = node;
-                entry.Tag = 1;
+                entry.ParagraphEnd = 1;
                 line.push_back(entry);
                 node = nullptr;
             }
@@ -215,7 +215,7 @@ bool __cdecl LayoutRichText(CTextRenderContext& ctx, RenderDisplayList const& rd
                 if (size.Width <= remaining)
                 {
                     node->Execute(ctx, false);
-                    FLayoutLineEntry entry = { size, node, 0 };
+                    LayoutLineEntry entry = { size, node, 0 };
                     line.push_back(entry);
                     remaining -= size.Width;
                     node = nullptr;
@@ -232,7 +232,7 @@ bool __cdecl LayoutRichText(CTextRenderContext& ctx, RenderDisplayList const& rd
                         fragments.push_back(left);
                         fragments.push_back(right);
                         left->GetVisualSize(ctx, size);
-                        FLayoutLineEntry entry = { size, left, 0 };
+                        LayoutLineEntry entry = { size, left, 0 };
                         line.push_back(entry);
                         node = right;
                         broken = true;
@@ -253,7 +253,7 @@ bool __cdecl LayoutRichText(CTextRenderContext& ctx, RenderDisplayList const& rd
                         fragments.push_back(left);
                         fragments.push_back(right);
                         left->GetVisualSize(ctx, size);
-                        FLayoutLineEntry entry = { size, left, 0 };
+                        LayoutLineEntry entry = { size, left, 0 };
                         line.push_back(entry);
                         node = right;
                     }
@@ -263,7 +263,7 @@ bool __cdecl LayoutRichText(CTextRenderContext& ctx, RenderDisplayList const& rd
                     }
                     else // committed whole, overflowing
                     {
-                        FLayoutLineEntry entry = { size, node, 0 };
+                        LayoutLineEntry entry = { size, node, 0 };
                         line.push_back(entry);
                         node = nullptr;
                     }
@@ -281,16 +281,16 @@ bool __cdecl LayoutRichText(CTextRenderContext& ctx, RenderDisplayList const& rd
             {
                 line.clear();
             }
-            FLayoutLineEntry spacer = { { 0, 0, 0, 0 }, &ellipsisAttrNode, 0 };
+            LayoutLineEntry spacer = { { 0, 0, 0, 0 }, &ellipsisAttrNode, 0 };
             line.push_back(spacer);
-            FLayoutLineEntry dot = { ellipsisSize, &ellipsis, 0 };
+            LayoutLineEntry dot = { ellipsisSize, &ellipsis, 0 };
             line.push_back(dot);
         }
 
         int lineWidth = 0;
         int maxBelow = 0;
         int maxAscent = 0;
-        for (std::list<FLayoutLineEntry>::const_iterator it = line.begin(); it != line.end(); ++it)
+        for (std::list<LayoutLineEntry>::const_iterator it = line.begin(); it != line.end(); ++it)
         {
             const int below = it->Size.Height - it->Size.Ascent;
             if (below > maxBelow)
@@ -316,9 +316,9 @@ bool __cdecl LayoutRichText(CTextRenderContext& ctx, RenderDisplayList const& rd
         }
 
         RdlListNode* const outSentinel = outRdl.GetNodeList();
-        for (std::list<FLayoutLineEntry>::const_iterator it = line.begin(); it != line.end(); ++it)
+        for (std::list<LayoutLineEntry>::const_iterator it = line.begin(); it != line.end(); ++it)
         {
-            if (it->Tag == 0)
+            if (it->ParagraphEnd == 0)
             {
                 if (it->Size.Width > 0)
                 {
@@ -550,12 +550,12 @@ void StyleCollection::Style::ResetToAttributes(TextRenderAttributes const& attrs
     delete firstClone;
 }
 
+// Decomp-only: the original reads rdl's first node before the erase loop, so passing the
+// entry itself (SetStyle(id, GetStyle(id))) walks freed nodes there. Here it is read after
+// the erase, so that case leaves the entry empty.
 // Retail: 0x0632a3f0
 void __cdecl StyleCollection::SetStyle(unsigned short id, const RenderDisplayList& rdl)
 {
-    // Decomp-only: the original reads rdl's first node before the erase loop, so passing the
-    // entry itself (SetStyle(id, GetStyle(id))) walks freed nodes there. Here it is read after
-    // the erase, so that case leaves the entry empty.
     Style& entry = s_Styles[id];
     EraseAllStyleNodes(entry);
     RdlListNode* const srcSentinel = rdl.GetNodeList();
@@ -570,18 +570,18 @@ void __cdecl StyleCollection::SetStyle(unsigned short id, const TextRenderAttrib
     s_Styles[id].ResetToAttributes(attrs);
 }
 
+// A lookup, not operator[]: a miss inserts nothing and returns a function-local static
+// empty list.
 // Retail: 0x0632a4d0
 RenderDisplayList& __cdecl StyleCollection::GetStyle(unsigned short id)
 {
-    // A lookup, not operator[]: a miss inserts nothing and returns a function-local static
-    // empty list.
     std::map<unsigned short, Style>::iterator it = s_Styles.find(id);
     if (it != s_Styles.end())
     {
         return it->second;
     }
-    static RenderDisplayList emptyStyle;
-    return emptyStyle;
+    static RenderDisplayList s_EmptyStyle;
+    return s_EmptyStyle;
 }
 
 // Retail: 0x062a8920
@@ -606,6 +606,7 @@ RenderDisplayList::RenderDisplayList()
     m_Count = 0;
 }
 
+// Creates a separate list and clones each node in source order.
 // Retail: 0x06325be0
 RenderDisplayList::RenderDisplayList(const RenderDisplayList& other)
 {
@@ -661,6 +662,7 @@ RenderDisplayList::~RenderDisplayList()
     m_Count = 0;
 }
 
+// Reuses existing list links where possible, cloning each replacement before deleting the old node.
 // Retail: 0x06325cb0
 RenderDisplayList& RenderDisplayList::operator=(const RenderDisplayList& other)
 {
@@ -752,6 +754,7 @@ void RenderDisplayList::Update(float dt)
     }
 }
 
+// Measures the range of pen positions after each node. Depth is the largest ascent.
 // Retail: 0x06329d30
 void RenderDisplayList::GetDimensions(CTextRenderContext& ctx, float& outWidth,
                                         float& outHeight, float& outDepth)
@@ -826,10 +829,10 @@ void RenderDisplayList::Optimize()
     // Does nothing.
 }
 
+// The sum of every node's GetElementSize -- not the node count.
 // Retail: 0x06329f30
 int RenderDisplayList::GetElementCount() const
 {
-    // The sum of every node's GetElementSize -- not the node count.
     int total = 0;
     RdlListNode* const sentinel = m_NodeList;
     for (RdlListNode* cur = sentinel->Next; cur != sentinel; cur = cur->Next)
@@ -841,11 +844,11 @@ int RenderDisplayList::GetElementCount() const
     return total;
 }
 
+// Executes preceding nodes without drawing. An index past the end returns the final pen position.
 // Retail: 0x06329f70
 bool RenderDisplayList::GetElementPos(CTextRenderContext& ctx, int index,
                                          float& outH, float& outV, float& outDepth)
 {
-    // The outputs are written and the result is true whether or not index was found.
     int localPos = 0;
     RdlListNode* const sentinel = m_NodeList;
     for (RdlListNode* cur = sentinel->Next; cur != sentinel; cur = cur->Next)

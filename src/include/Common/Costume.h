@@ -234,6 +234,7 @@ public:
     CostumeDescriptions& operator=(CostumeDescriptions const&) = default;
 
     void LoadBodyparts(char const* path);  // retail: load_bodyparts
+    // Resolves references against the body parts and accessories already loaded.
     void LoadCostumes(char const* path);  // retail: load_costumes
 
     // retail: find_bodypart
@@ -295,4 +296,5 @@ COMMON_API void __cdecl LoadCostumeDescriptions(char const* path);
 COMMON_API void __cdecl FreeCostumeDescriptions();
 COMMON_API CostumeDescriptions const* __cdecl GetCostumeDescriptions();
 
+// Fills in an unspecified gender. Fails only when two specified genders disagree.
 COMMON_API bool __cdecl CostumeGenderAdjust(int* gender, int adjustment);

@@ -90,6 +90,7 @@ namespace
         {0x2de4, 0x9fde, 0xd2ce, 0x04c8, 0xa6dd, 0x0ad8},
     };
 
+    // Shifts the whole mantissa one bit. The count is in 16-bit words.
     void ShiftLeft(unsigned short* words, unsigned int count)
     {
         unsigned int carry = 0;
@@ -101,6 +102,7 @@ namespace
         }
     }
 
+    // Replaces left with the normalized product rounded to an 80-bit significand.
     void Multiply(ExtendedDecimal& left, ExtendedDecimal const& right)
     {
         int exponent = left.Exponent + right.Exponent - 0x3ffe;
@@ -164,6 +166,7 @@ namespace
         left.Exponent = exponent;
     }
 
+    // Scales by ten to the given power, using one table group per octal digit.
     void MultiplyPower(ExtendedDecimal& value, int power)
     {
         bool const negative = power < 0;
@@ -195,6 +198,7 @@ namespace
         }
     }
 
+    // Packs the signed double with the CRT rounding rules for normal and subnormal values.
     double ToDouble(ExtendedDecimal const& value, bool negative)
     {
         uint64_t bits = negative ? UINT64_C(0x8000000000000000) : 0;
@@ -256,6 +260,7 @@ namespace
     }
 } // namespace
 
+// Keeps 24 significant decimal digits and uses the next digit to round before scaling.
 double MsvcrtAtof(char const* text)
 {
     char const* cursor = text;
@@ -264,7 +269,8 @@ double MsvcrtAtof(char const* text)
     bool const negative = *cursor == '-';
     if (*cursor == '+' || *cursor == '-')
         ++cursor;
-    unsigned char digits[24] = {};
+    int const MAX_DIGITS = 24;
+    unsigned char digits[MAX_DIGITS] = {};
     int stored = 0;
     int significant = 0;
     int fractional = 0;
@@ -283,9 +289,9 @@ double MsvcrtAtof(char const* text)
             if (significant != 0 || c != '0')
             {
                 ++significant;
-                if (stored < 24)
+                if (stored < MAX_DIGITS)
                     digits[stored++] = c - '0';
-                else if (significant == 25)
+                else if (significant == MAX_DIGITS + 1)
                     roundDigit = c - '0';
             }
         }

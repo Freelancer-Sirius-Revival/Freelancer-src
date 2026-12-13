@@ -748,6 +748,7 @@ namespace Archetype
     // loaded here.
     // retail: Load
     COMMON_API bool __cdecl LoadMesh(char const* path, long* engineIndex, int* animIndex);
+    // This overload always returns true. Check the returned indices for missing resources.
     // retail: Load
     COMMON_API bool __cdecl LoadMesh(IFileSystem* filesys, long* engineIndex, int* animIndex);
 

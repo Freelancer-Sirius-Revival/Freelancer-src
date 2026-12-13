@@ -85,9 +85,11 @@ public:
     virtual bool IsTriggered() const;
     virtual bool IsTriggered(unsigned short subObjID) const;
     virtual void Trigger(unsigned sourceID, unsigned short subObjID);
+    // Removes one sub-object without clearing the overall IsTriggered() flag.
     virtual void UnTrigger(unsigned short subObjID);
 
     virtual bool ShouldRandomize() const;
+    // Replaces the range with a single trigger time.
     virtual float Randomize();
 
     float GetTriggerTime() const;
@@ -120,15 +122,19 @@ public:
     void Load() const;
     void UnLoad() const;
 
+    // Rejects a second ignition at the same time on the same sub-object, even from another source.
     bool IgniteAt(unsigned sourceID, unsigned short subObjID, float atT);
     void Burn(float dt);
+    // Removes the burn before undoing its actions so a recursive call cannot undo it again.
     bool UnBurn(unsigned short subObjID, float atT);
 
     void RandomizeActions();
     bool OverrideLifetime(float newLifetime);
 
     bool IsBurning() const;
+    // True as soon as any one burn covers the entire lifetime.
     bool IsSpent() const;
+    // Tests whether any burn covers t, a fraction of the lifetime in [0, 1].
     bool IsSpentAt(float t) const;
 
     // Inline getters the original exports.

@@ -38,5 +38,6 @@ namespace Loadout
     COMMON_API unsigned int __cdecl GetID(char const* name);
 
     COMMON_API bool __cdecl ReadEquipLine(INIReader& reader, EquipDesc& desc);
+    // A nonzero numeric third field ends the line before the hardpoint is set.
     COMMON_API bool __cdecl ReadCargoLine(INIReader& reader, EquipDesc& desc);
 }

@@ -33,10 +33,10 @@ void* Heap::Malloc()
     return malloc(m_ElementSize);
 }
 
+// Keeps blocks for reuse up to the free list limit. A negative limit is unlimited.
 // Retail: 0x0630e5a0
 void Heap::Free(void* ptr)
 {
-    // A negative m_MaxFreeCount means no cap. Pooled blocks get the 0xCD debug fill.
     if (m_MaxFreeCount <= m_CurrentFreeCount && m_MaxFreeCount >= 0)
     {
         free(ptr);
@@ -51,6 +51,7 @@ void Heap::Free(void* ptr)
     m_FreeList = block;
 }
 
+// Returns every pooled block to the CRT. Outstanding allocations stay valid.
 // Retail: 0x0630e600
 void Heap::Shrink()
 {

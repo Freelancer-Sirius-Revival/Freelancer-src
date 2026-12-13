@@ -59,6 +59,7 @@ namespace Reputation
     COMMON_API bool __cdecl Startup(char const* path);
     COMMON_API void __cdecl Shutdown();
     COMMON_API void __cdecl Save(ISave* writer);
+    // Merges saved relations into registered groups. Existing entries take precedence.
     COMMON_API void __cdecl LoadFeelings(INIReader& reader);
     COMMON_API void __cdecl FreeFeelings();
 
@@ -70,8 +71,10 @@ namespace Reputation
     COMMON_API unsigned __cdecl GetInfoCard(unsigned groupID);  // retail: get_info_card
     COMMON_API unsigned __cdecl GroupCount();  // retail: group_count
     COMMON_API void __cdecl Enumerate(CRepGroupCB* callback);  // retail: enumerate
+    // An unaffiliated party gives a neutral result. Unknown source and target return -1 and -2.
     // retail: get_feelings_towards
     COMMON_API int __cdecl GetFeelingsTowards(unsigned fromID, unsigned toID, float& out);
+    // Adjusts only the outgoing relation and clamps the result to [-1, 1].
     // retail: affect_relation
     COMMON_API int __cdecl AffectRelation(unsigned const& fromID, unsigned const& toID, float delta);
     COMMON_API bool __cdecl IsStoryFaction(unsigned groupID);
@@ -205,6 +208,7 @@ namespace Reputation
         // -2 if groupID has no entry, -3 if GetFeelingsTowards(otherGroupID,
         // Affiliation) fails, else 0 with out = clamp(override + base).
         COMMON_API int __cdecl GetGroupFeelingsTowards(int const& groupID, unsigned const& otherGroupID, float& out);
+        // Stores a difference from the faction baseline. Player records use a zero baseline.
         COMMON_API int __cdecl SetGroupFeelingsTowards(int const& groupID, unsigned const& otherGroupID, float feeling);
         // Direct field write, no blending.
         COMMON_API int __cdecl SetAttitudeTowardsPlayer(int groupID, float attitude);

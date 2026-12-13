@@ -50,10 +50,6 @@ unsigned char g_MissionScanClamp = 0;
 // Constants local to this file.
 namespace
 {
-    int const MISSION_STATE_FAIL_ALIAS = MISSION_STATE_FAIL;
-    int const MISSION_STATE_SUCCEED_ALIAS = MISSION_STATE_SUCCEED;
-    int const MISSION_STATE_NO_STATE_ALIAS = MISSION_STATE_NO_STATE;
-
     // Mission message strings.
     constexpr unsigned int MISSION_SUCCESS_STRID = 0x4cf;            // "Mission result: success"
     constexpr unsigned int MISSION_FAILURE_STRID = 0x412;            // "Mission result: failure"
@@ -107,7 +103,8 @@ namespace
         Message EventIDs[3];   // past EventCount: unused (value-initialized)
     };
 
-    // In the order the original tests the keys.
+    // A condition may listen for several messages. Trigger::Load appends the event ids
+    // in the order listed here after parsing the condition.
     CndFactoryEntry const CND_FACTORY[] = {
         {"Cnd_BaseEnter", &NewTriggerCondition<CCndBaseEnter>, 1, {Message::BASE_ENTER}},
         {"Cnd_BaseExit", &NewTriggerCondition<CCndBaseExit>, 1, {Message::BASE_EXIT}},
@@ -164,7 +161,8 @@ namespace
         CAct* (*Create)(CMissionScript* mission);
     };
 
-    // In the order the original tests the keys.
+    // The table follows the original key lookup order. The script's line order determines
+    // the order of the actions in the trigger.
     ActFactoryEntry const ACT_FACTORY[] = {
         {"Act_ActTrig", &NewTriggerAction<CActActTrig>},
         {"Act_AddAmbient", &NewTriggerAction<CActAddAmbient>},
@@ -254,8 +252,9 @@ namespace
     };
 } // namespace
 
-// A second Cnd_* key replaces the condition without deleting the first (a leak,
-// as in the original). An unknown InitState and "repeatable = false" leave the field.
+// Keep actions in file order. A second Cnd_* replaces the condition and leaves both sets
+// of event ids in the list. The original also leaks the first condition.
+// An unknown InitState and "repeatable = false" leave the field.
 // Retail: 0x06ebb850
 void Trigger::Load(INIReader* reader)
 {
@@ -314,7 +313,8 @@ void Trigger::Load(INIReader* reader)
     }
 }
 
-// The LoadMission [Trigger] branch, after IsHeader("Trigger").
+// Ignore duplicate nicknames. The trigger map owns the condition and actions after insertion.
+// A missing condition leaves the trigger out of both the map and the initial activation list.
 void CMissionScript::LoadTriggerSection(INIReader* reader)
 {
     unsigned int triggerID = 0;
@@ -381,6 +381,8 @@ void Trigger::DeleteContents()
     }
 }
 
+// Probe the condition at activation. A match can execute all actions before the trigger
+// enters the active list.
 // Retail: 0x06eb82c0
 void CMissionScript::ActivateTrigger(unsigned int const* triggerID)
 {
@@ -426,6 +428,7 @@ void CMissionScript::ActivateTrigger(unsigned int const* triggerID)
         m_ActiveTriggers.push_back(found);
 }
 
+// Cancel queued activation even if the trigger is already inactive.
 // Retail: 0x06eb83e0
 void CMissionScript::DeactivateTrigger(unsigned int const* triggerID)
 {
@@ -452,7 +455,7 @@ void CMissionScript::DeactivateTrigger(unsigned int const* triggerID)
     }
 }
 
-// *eventID is the message id the caller stored in its local.
+// Mark matching triggers complete before running actions. Drain queued activations last.
 // Retail: 0x06eb9af0
 void CMissionScript::DispatchTriggerEvent(Message const* eventID, void const* eventParms)
 {
@@ -505,6 +508,7 @@ void CMissionScript::DispatchTriggerEvent(Message const* eventID, void const* ev
     m_PendingActivations.clear();
 }
 
+// Run each action before erasing its timer. Actions can append timers during the walk.
 // Retail: 0x06eb9c60
 void CMissionScript::TickTimers(float deltaSeconds)
 {
@@ -528,18 +532,18 @@ void CMissionScript::TickTimers(float deltaSeconds)
 int CMissionScript::MissionStateFromName(char const* name)
 {
     if (_stricmp(name, "FAIL") == 0)
-        return MISSION_STATE_FAIL_ALIAS;
+        return MISSION_STATE_FAIL;
     if (_stricmp(name, "SUCCEED") == 0)
-        return MISSION_STATE_SUCCEED_ALIAS;
+        return MISSION_STATE_SUCCEED;
     if (_stricmp(name, "NO_STATE") == 0)
-        return MISSION_STATE_NO_STATE_ALIAS;
+        return MISSION_STATE_NO_STATE;
     return -1;
 }
 
 // Retail: 0x06eb9730
 void CMissionScript::SetDesiredMissionState(int state, unsigned int madLibID)
 {
-    if (m_IgnoreFail == 1 && state == MISSION_STATE_FAIL_ALIAS)
+    if (m_IgnoreFail == 1 && state == MISSION_STATE_FAIL)
         return;
     m_MissionState = state;
     m_StateMessageID = madLibID;
@@ -565,6 +569,7 @@ namespace
     }
 } // namespace
 
+// Mark matching scripts finished and detach the character's behaviour until scene cleanup.
 // Retail: 0x06eba430
 void CMissionScript::RemoveRTC(FixedString<0x80> const* path)
 {
@@ -595,6 +600,7 @@ void CMissionScript::RemoveRTC(FixedString<0x80> const* path)
     }
 }
 
+// Outside the given radius, move the ship to the exact point and keep its orientation.
 // Retail: 0x06ebb540
 void CMissionScript::MovePlayer(Vector const* position, float radiusSq)
 {
@@ -609,8 +615,7 @@ void CMissionScript::MovePlayer(Vector const* position, float radiusSq)
     float const deltaX = shipPosition.x - position->x;
     float const deltaY = shipPosition.y - position->y;
     float const deltaZ = shipPosition.z - position->z;
-    // (y*y + z*z) + x*x in double, as on the x87; only a distance strictly beyond the radius
-    // (and not NaN) moves the ship.
+    // Keep x87 addition order. A NaN distance leaves the ship in place.
     double const distanceSq = (double)deltaY * deltaY
                               + (double)deltaZ * deltaZ
                               + (double)deltaX * deltaX;
@@ -624,10 +629,6 @@ void CMissionScript::MovePlayer(Vector const* position, float radiusSq)
     unsigned int const shipID = PlayerState->GetShipObject()->SpaceObjID;
     RelocateShip(&shipID, &systemID, position, &currentOrientation);
 }
-
-// =======================================================================================
-// CMissionScript
-// =======================================================================================
 
 // The CMissionObject calls are made directly, not virtually. The chapters and string ids
 // (SetChapter) and m_CurrentLocationID are left to the mission ctors.
@@ -737,6 +738,7 @@ void CMissionScript::StartRTCScript(MissionRTC* rtc)
     delete script;
 }
 
+// Restore ship vulnerability, collision avoidance and comms when a cutscene ends.
 // Retail: 0x06eb8d10
 void CMissionScript::RevertStaticCam()
 {
@@ -796,6 +798,7 @@ void CMissionScript::OnNpcSystemEnter(void const* parms)
     DispatchTriggerEvent(&eventID, parms);
 }
 
+// Record the transition before invoking handlers. Report success to the story afterwards.
 // Retail: 0x06eb9aa0
 void CMissionScript::ApplyDesiredMissionState()
 {
@@ -850,6 +853,7 @@ void CMissionScript::OnMissionFail()
     CMissionObject::OnMissionFail();
 }
 
+// Release scenes and nags and reset population controls before removing mission players.
 // Retail: 0x06eb8070
 void CMissionScript::EndMission()
 {
@@ -871,7 +875,6 @@ void CMissionScript::EndMission()
     ReleaseRTCScripts();
     m_FriendlyFireOffLabels.clear();
     RandEncs.clear();
-    // The global dialog map.
     g_MissionDialogs.erase(g_MissionDialogs.begin(), g_MissionDialogs.end());
     // The SpacePop clamps back to their defaults.
     SpacePopSetAttackClamp(0);
@@ -904,6 +907,7 @@ void CMissionScript::AddDialogCostume(Costume const* speakerCostume)
     m_DialogCostumes.push_back(*speakerCostume);
 }
 
+// Read object definitions first. The second pass builds triggers, NPCs and dialog costume hints.
 // Retail: 0x06eb84c0
 void CMissionScript::LoadMission(INIReader* reader)
 {
@@ -947,9 +951,8 @@ void CMissionScript::LoadMission(INIReader* reader)
     }
 }
 
-// Every case ends either with the CMissionObject body and the tail, or the tail only; the
-// tail runs the NN path and the nag objects unless the mission is ending, then always
-// ApplyDesiredMissionState.
+// Some events need the base handler first. Afterwards update the NN path and nags unless
+// the mission is ending, then apply any requested state change.
 // Retail: 0x06eb8f50
 void CMissionScript::HandleMissionMessage(Message messageID, void const* messageParms)
 {
@@ -958,7 +961,7 @@ void CMissionScript::HandleMissionMessage(Message messageID, void const* message
         return;
 
     Message eventID = messageID;
-    bool baseBody = true;
+    bool dispatchToBase = true;
 
     switch (messageID)
     {
@@ -996,8 +999,7 @@ void CMissionScript::HandleMissionMessage(Message messageID, void const* message
         break;
     case Message::PLAYER_SAVE:
     {
-        // The CMissionObject body runs inside, only when the gate passes.
-        baseBody = false;
+        dispatchToBase = false;
         pub::Controller::PlayerSaveMessage const* const save =
             static_cast<pub::Controller::PlayerSaveMessage const*>(messageParms);
         if (save->PlayerID != PlayerID || !pub::SinglePlayer())
@@ -1031,7 +1033,7 @@ void CMissionScript::HandleMissionMessage(Message messageID, void const* message
         }
         // The CMissionObject body only while a player state is live.
         if (FindContentPlayerState(PlayerID) == nullptr)
-            baseBody = false;
+            dispatchToBase = false;
         break;
     }
     case Message::PLAYER_LAUNCH:
@@ -1041,7 +1043,7 @@ void CMissionScript::HandleMissionMessage(Message messageID, void const* message
     case Message::PLAYER_LOGIN:
     case Message::SYSTEM_LOADED:
     case Message::LOAD_GAME:
-        baseBody = false;
+        dispatchToBase = false;
         break;
     case Message::PLAYER_LOGOUT:
     {
@@ -1056,7 +1058,7 @@ void CMissionScript::HandleMissionMessage(Message messageID, void const* message
         {
             PendingDestroy = 1;
             SetPlayer(0);
-            baseBody = false;
+            dispatchToBase = false;
         }
         break;
     }
@@ -1092,10 +1094,9 @@ void CMissionScript::HandleMissionMessage(Message messageID, void const* message
         break;
     }
     case Message::ABORT_MISSION:
-        // The CMissionObject body first.
         CMissionObject::HandleMissionMessage(messageID, messageParms);
         OnAbortMission(static_cast<pub::Controller::AbortMissionMessage const*>(messageParms));
-        baseBody = false;
+        dispatchToBase = false;
         break;
     case Message::LOCATION_ENTER:
     {
@@ -1135,7 +1136,7 @@ void CMissionScript::HandleMissionMessage(Message messageID, void const* message
         {
             if (m_RepPopUpShown != 0)
             {
-                if ((dialog->Buttons & 1) != 0)
+                if ((dialog->Buttons & POP_UP_BUTTON_YES) != 0)
                 {
                     int playerRep = -1;
                     pub::Player::GetRep(PlayerID, playerRep);
@@ -1152,21 +1153,19 @@ void CMissionScript::HandleMissionMessage(Message messageID, void const* message
     }
     case Message::SPACE_ENTER:
     {
-        // The CMissionObject body first.
         CMissionObject::HandleMissionMessage(messageID, messageParms);
         pub::Controller::SpaceEnterMessage const* const spaceEnter =
             static_cast<pub::Controller::SpaceEnterMessage const*>(messageParms);
         if (spaceEnter->PlayerID == PlayerID)
             OnSpaceEnter(spaceEnter);
-        baseBody = false;
+        dispatchToBase = false;
         break;
     }
     case Message::SPACE_EXIT:
-        // The CMissionObject body first.
         CMissionObject::HandleMissionMessage(messageID, messageParms);
         if (static_cast<pub::Controller::SpaceExitMessage const*>(messageParms)->PlayerID == PlayerID)
             DispatchTriggerEvent(&eventID, messageParms);
-        baseBody = false;
+        dispatchToBase = false;
         break;
     case Message::OBJECT_DESTROYED:
         OnObjectDestroyed(static_cast<ObjectDestroyedMessage const*>(messageParms));
@@ -1177,24 +1176,23 @@ void CMissionScript::HandleMissionMessage(Message messageID, void const* message
         break;
     case Message::SYSTEM_ENTER:
     {
-        // The CMissionObject body first.
         CMissionObject::HandleMissionMessage(messageID, messageParms);
         pub::Controller::SystemEnterMessage const* const systemEnter =
             static_cast<pub::Controller::SystemEnterMessage const*>(messageParms);
         OnSystemEnter(systemEnter);
         OnSystemEnterPopUp(systemEnter);
-        baseBody = false;
+        dispatchToBase = false;
         break;
     }
     case Message::MISSION_START:
         ActivateInitialMissionTriggers();
-        baseBody = false;
+        dispatchToBase = false;
         break;
     case Message::DAMAGE_REPUTATION:
         if (FindContentPlayerState(PlayerID) != nullptr
             && PlayerState->GetLiveMission() == ControllerID)
             CheckFriendlyFire(static_cast<pub::Controller::DamageReputationMessage const*>(messageParms));
-        baseBody = false;
+        dispatchToBase = false;
         break;
     case Message::GUIDE_NOT_FOLLOWED:
     {
@@ -1203,7 +1201,7 @@ void CMissionScript::HandleMissionMessage(Message messageID, void const* message
             static_cast<pub::Controller::GuideNotFollowedMessage const*>(messageParms);
         if (notFollowed->NoFail == 0)
         {
-            if (notFollowed->FailTextID == 1)
+            if (notFollowed->FailTextID == DEFAULT_FAIL_TEXT_ID)
                 m_StateMessageID = GUIDE_NOT_FOLLOWED_STRID;
             else
                 m_StateMessageID = notFollowed->FailTextID;
@@ -1220,20 +1218,18 @@ void CMissionScript::HandleMissionMessage(Message messageID, void const* message
         if (npc->GetControllerID() == ControllerID)
         {
             RegisterNpc(npcParms);
-            SubmitNpcPersonality(npc, 0);
+            SubmitNpcPersonality(npc, PILOT_NO_FLEE);
             DispatchTriggerEvent(&eventID, messageParms);
         }
         break;
     }
     default:
-        // Every other message id.
         break;
     }
 
-    if (baseBody)
+    if (dispatchToBase)
         CMissionObject::HandleMissionMessage(messageID, messageParms);
 
-    // The tail.
     if (PendingDestroy == 0)
     {
         if (m_NeedsObjectiveRenumber == 0 && m_NNPath.IsActive()
@@ -1245,17 +1241,16 @@ void CMissionScript::HandleMissionMessage(Message messageID, void const* message
     ApplyDesiredMissionState();
 }
 
+// Start scenes and refresh objectives before notifying base-entry triggers.
 // Retail: 0x06eb9dc0
 void CMissionScript::OnBaseEnter(pub::Controller::BaseMessage const* baseEnter)
 {
-    // Every RTC script not yet started is started.
     std::list<MissionRTC>::iterator scriptIt = m_RTCScripts.begin();
     for (; scriptIt != m_RTCScripts.end(); ++scriptIt)
     {
         if (scriptIt->BarSceneHandle == -1)
             StartRTCScript(&*scriptIt);
     }
-    // Every ambient scene of this base is created.
     std::list<MissionAmbientScene>::iterator sceneIt = AmbientScenes.begin();
     for (; sceneIt != AmbientScenes.end(); ++sceneIt)
     {
@@ -1283,6 +1278,7 @@ void CMissionScript::OnBaseEnter(pub::Controller::BaseMessage const* baseEnter)
     DispatchTriggerEvent(&eventID, baseEnter);
 }
 
+// Stop scenes and keep unfinished scripts for the next visit.
 // Retail: 0x06eb9ef0
 void CMissionScript::OnBaseExit(pub::Controller::BaseMessage const* baseExit)
 {
@@ -1321,6 +1317,7 @@ void CMissionScript::OnBaseExit(pub::Controller::BaseMessage const* baseExit)
     DispatchTriggerEvent(&eventID, baseExit);
 }
 
+// Finish non-repeatable scenes for the selected character before notifying triggers.
 // Retail: 0x06eba350
 void CMissionScript::OnCharacterSelect(pub::Controller::BarCharacterSelectMessage const* select)
 {
@@ -1333,7 +1330,6 @@ void CMissionScript::OnCharacterSelect(pub::Controller::BarCharacterSelectMessag
             continue;
         if (it->Encounter == nullptr)
             continue;
-        // The selected character of the script's role finishes the script.
         CContentBase* const base = PlayerState->GetBaseRecord();
         if (base == nullptr)
             continue;
@@ -1352,6 +1348,7 @@ void CMissionScript::OnCharacterSelect(pub::Controller::BarCharacterSelectMessag
     DispatchTriggerEvent(&eventID, select);
 }
 
+// Release finished scenes while preserving roles shared with unfinished scenes in this room.
 // Retail: 0x06eba530
 void CMissionScript::OnLocationExit(pub::Controller::LocationMessage const* location)
 {
@@ -1374,7 +1371,6 @@ void CMissionScript::OnLocationExit(pub::Controller::LocationMessage const* loca
             for (; role != it->Encounter->Roles.end(); ++role)
                 keepRoles.push_back(*role);
         }
-        // Every finished script with an object is released, sparing the kept roles.
         it = m_RTCScripts.begin();
         while (it != m_RTCScripts.end())
         {
@@ -1394,6 +1390,7 @@ void CMissionScript::OnLocationExit(pub::Controller::LocationMessage const* loca
     DispatchTriggerEvent(&eventID, location);
 }
 
+// Fire response triggers before replacing the previous mission and joining as a group.
 // Retail: 0x06eba030
 void CMissionScript::OnOfferResponse(pub::Controller::MissionResponseMessage const* response)
 {
@@ -1426,18 +1423,17 @@ void CMissionScript::OnOfferResponse(pub::Controller::MissionResponseMessage con
     SpacePopSetAttackClamp(1);
     SpacePopSetEncounterEnabled(0);
     g_MissionScanClamp = 1;
-    // The group joins this mission.
     IDString noVnpc;
     noVnpc.Clear();
     PlayerState->JoinMissionAsGroup(ControllerID, 0, &noVnpc, true, m_JoinSaveStringID);
 }
 
+// Send costume hints before the triggers run and refresh objectives afterwards.
 // Retail: 0x06eba720
 void CMissionScript::OnSpaceEnter(pub::Controller::SpaceEnterMessage const* spaceEnter)
 {
     if (spaceEnter->PlayerID != PlayerID)
         return;
-    // A CCostumeHint per dialog costume (Costume's operator= copies `count` accessories).
     std::vector<Costume>::iterator it = m_DialogCostumes.begin();
     for (; it != m_DialogCostumes.end(); ++it)
     {
@@ -1460,6 +1456,7 @@ void CMissionScript::OnSpaceEnter(pub::Controller::SpaceEnterMessage const* spac
     m_NeedsObjectiveRenumber = 0;
 }
 
+// Notify triggers before the base class removes the destroyed object's labels.
 // Retail: 0x06ebaae0
 void CMissionScript::OnObjectDestroyed(ObjectDestroyedMessage const* destroyed)
 {
@@ -1480,6 +1477,7 @@ void CMissionScript::OnObjectDestroyed(ObjectDestroyedMessage const* destroyed)
         PendingDestroy = 1;
 }
 
+// The player's ship also generates an NPC_SYSTEM_ENTER event for script conditions.
 // Retail: 0x06eba860
 void CMissionScript::OnSystemEnter(pub::Controller::SystemEnterMessage const* systemEnter)
 {
@@ -1511,7 +1509,7 @@ void CMissionScript::OnSystemEnterPopUp(pub::Controller::SystemEnterMessage cons
     FmtStr text;
     text.BeginMadLib(REP_CHANGE_TEXT_STRID);
     text.EndMadLib();
-    pub::Player::PopUpDialog(PlayerID, title, text, 5);
+    pub::Player::PopUpDialog(PlayerID, title, text, POP_UP_BUTTON_YES | POP_UP_BUTTON_LATER);
     m_RepPopUpShown = 1;
 }
 
@@ -1531,6 +1529,7 @@ void CMissionScript::OnAbortMission(pub::Controller::AbortMissionMessage const* 
     PendingDestroy = 1;
 }
 
+// Use the victim's attitude towards the attacker to select the failure message.
 // Retail: 0x06eb99a0
 void CMissionScript::CheckFriendlyFire(pub::Controller::DamageReputationMessage const* reputation)
 {
@@ -1566,6 +1565,7 @@ void CMissionScript::CheckFriendlyFire(pub::Controller::DamageReputationMessage 
         SetDesiredMissionState(MISSION_STATE_FAIL, ATTACKED_NEUTRAL_STRID);
 }
 
+// Restart the first eligible bar scene. When a mission ends, force a fresh objective update.
 // Retail: 0x06eba8f0
 void CMissionScript::OnPlayerMissionChanged(pub::Controller::PlayerMissionChangedMessage const* changed)
 {
@@ -1625,7 +1625,7 @@ void CMissionScript::OnPlayerMissionChanged(pub::Controller::PlayerMissionChange
     first->Objective.Type = savedType;
 }
 
-// The player state is not null-tested.
+// A pending Act_Save writes just its trigger after the common mission fields and NN path.
 // Retail: 0x06ebabb0
 void CMissionScript::SaveMissionState(FILE* file)
 {
@@ -1844,17 +1844,17 @@ void CMissionScript::LoadMissionState(INIReader* reader)
     }
 }
 
-// NPC_SHIP_CREATED passes (*parms, 0).
+// Apply mission job settings for no_flee or restore the pilot's values for normal_flee.
 // Retail: 0x06ebb620
 void CMissionScript::SubmitNpcPersonality(CContentNpcShip* npc, int mode)
 {
     if (npc == nullptr)
         return;
-    unsigned int const flid = npc->SpaceObjID;
+    unsigned int const shipID = npc->SpaceObjID;
     pub::AI::Personality localPersonality;
-    if (!pub::AI::GetPersonality(flid, localPersonality))
+    if (!pub::AI::GetPersonality(shipID, localPersonality))
         return;
-    if (mode == 0)
+    if (mode == PILOT_NO_FLEE)
     {
         localPersonality.JobParams.RangeThreshold = 0;
         localPersonality.JobParams.SceneToughnessThreshold = 4;
@@ -1864,7 +1864,7 @@ void CMissionScript::SubmitNpcPersonality(CContentNpcShip* npc, int mode)
         localPersonality.JobParams.FleeWhenLeaderFleesStyle = 0;
         localPersonality.JobParams.FleeNoWeaponsStyle = 0;
     }
-    else if (mode == 1)
+    else if (mode == PILOT_NORMAL_FLEE)
     {
         // The job fields come from the ship's own pilot or, when that is empty, from the
         // pilot of its npcships entry.
@@ -1895,9 +1895,9 @@ void CMissionScript::SubmitNpcPersonality(CContentNpcShip* npc, int mode)
     pub::AI::CSetPersonalityParams params;
     params.SetPersonality = 1;
     params.Value = localPersonality;
-    params.StateGraphID = pub::AI::GetStateGraphID(flid);
+    params.StateGraphID = pub::AI::GetStateGraphID(shipID);
     // The NPC's CContentCallback and CDirectiveCallback bases.
     params.ContentCallbackObject = static_cast<pub::AI::CContentCallback*>(npc);
     params.DirectiveCallbackObject = static_cast<pub::AI::CDirectiveCallback*>(npc);
-    pub::AI::SubmitState(flid, &params);
+    pub::AI::SubmitState(shipID, &params);
 }

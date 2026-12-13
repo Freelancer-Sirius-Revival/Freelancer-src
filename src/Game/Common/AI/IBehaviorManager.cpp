@@ -926,13 +926,11 @@ void IBehaviorManager::UpdateNotificationQueue(float dt)
     }
 }
 
+// Notify the target's formation followers. A positive delay queues the request in seconds.
+// The timer calls back with zero, which must dispatch immediately to avoid requeuing.
 // Retail: 0x062d4520
 void IBehaviorManager::QueueNotification(IObjRW* target, FormationNotification notification, float duration)
 {
-    // Notify target's formation followers, now or after duration seconds. A duration <= 0 or
-    // unordered is the immediate fan-out; only duration > 0 inserts a node, which re-enters
-    // here with duration 0 once its timer runs out (NOTIFICATION_MODE_QUEUE). Inverting this
-    // gate makes a zero-timer node re-insert itself forever.
     if (duration > 0.0f)
     {
         NotificationNode* node = InsertNotificationNodeBefore(m_NotificationQueueHead);
@@ -957,12 +955,10 @@ void IBehaviorManager::QueueNotification(IObjRW* target, FormationNotification n
     }
 }
 
+// Notify one ship now or, for a positive delay, when the timer expires.
 // Retail: 0x062d4750
 void IBehaviorManager::InsertNotification(IObjRW* target, FormationNotification notification, float duration)
 {
-    // Same dual-mode gate as QueueNotification. The immediate path resolves target's CObject to
-    // a CEqObj, fetches its IBehaviorManager and switches on notification; duration > 0 inserts a
-    // NOTIFICATION_MODE_INSERT node that re-enters here with duration 0.
     if (duration > 0.0f)
     {
         NotificationNode* node = InsertNotificationNodeBefore(m_NotificationQueueHead);

@@ -55,6 +55,7 @@ void Timing::Delta::CaptureStop()
     m_Stopped = true;
 }
 
+// Returns zero for an incomplete interval. The tick count checks the performance counter.
 double Timing::Delta::CalculateDeltaSeconds()
 {
     if (!m_Started || !m_Stopped)
@@ -80,9 +81,9 @@ double Timing::Delta::CalculateDeltaSeconds()
     return m_Dt;
 }
 
+// Helpers local to this file.
 namespace
 {
-
     // Each round takes six RDTSC deltas across a 20 ms Sleep (a sample that goes
     // backward is retaken), drops the smallest and largest, and converges when the rest
     // deviate from their mean by under 0.1%: Hz = mean * 50. After 25 failed rounds it warns
@@ -90,22 +91,23 @@ namespace
     // Retail: 0x06307ff0
     double TestClockSpeed()
     {
-        for (int round = 0; round <= 0x18; ++round)
+        int const SAMPLE_COUNT = 6;
+        for (int round = 0; round < 25; ++round)
         {
-            double samples[6];
-            for (int i = 0; i < 6; ++i)
+            double samples[SAMPLE_COUNT];
+            for (int i = 0; i < SAMPLE_COUNT; ++i)
             {
                 long long start, end;
                 do
                 {
                     start = (long long)__rdtsc();
-                    Sleep(0x14);
+                    Sleep(20);
                     end = (long long)__rdtsc();
                 } while (end < start);
                 samples[i] = (double)(end - start);
             }
 
-            int count = 6;
+            int count = SAMPLE_COUNT;
             {
                 int minIdx = 0;
                 for (int i = 1; i < count; ++i)
@@ -150,6 +152,7 @@ namespace
 
 namespace Timing
 {
+    // Caches seconds per tick. Failure still divides by zero and allows the next call to retry.
     void __cdecl Init()
     {
         if (s_TimingFrequency != 0.0)
@@ -237,6 +240,7 @@ namespace Timing
         CaptureStart();
     }
 
+    // Stopping a timer that never started takes both readings here.
     // Retail: 0x06308720
     void Delta::Stop()
     {
@@ -245,6 +249,7 @@ namespace Timing
         CaptureStop();
     }
 
+    // Uses the last stop as the start of the next interval.
     // Retail: 0x06308900
     void Delta::swap()
     {

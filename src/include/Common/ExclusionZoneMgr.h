@@ -157,6 +157,7 @@ private:
     bool IsCliasteroidExcluded(const Vector& pos, float* outFrequency);
     // retail: is_cmnasteroid_excluded
     bool IsCmnasteroidExcluded(const Vector& pos, float* outFrequency);
+    // A later full exclusion takes precedence over the first positive density override.
     // retail: is_billboard_excluded
     bool IsBillboardExcluded(const Vector& pos, float* outDensity);
     bool IsDynamicAsteroidExcluded(const Vector& pos);  // retail: is_dynamic_asteroid_excluded
@@ -192,6 +193,7 @@ public:
     CNebulaExclusionZoneMgr& operator=(const CNebulaExclusionZoneMgr& other);
 
     NebulaExclusionZone* back();
+    // nearOnly uses a fixed squared distance of 10, independent of SetMaxDistance.
     // retail: is_in_exclusion_zone
     bool IsInExclusionZone(const Vector& pos, NebulaExclusionZone** outZone,
                               float* outImmersion, bool nearOnly);

@@ -109,8 +109,7 @@ namespace
         }
     }
 
-    // Value 0 of the goto keys: "goto" leaves both flags, "goto_no_cruise" sets m_GotoNoCruise,
-    // "goto_cruise" m_GotoCruise.
+    // The plain goto leaves both flags untouched. Each cruise variant sets only its own flag.
     void ParseGotoKind(char const* kind, uint8_t* noCruise, uint8_t* cruise)
     {
         if (_stricmp(kind, "goto") == 0)
@@ -382,6 +381,7 @@ bool CObjListGotoShip::Execute(CContentShipBase* ship)
     return ship->SubmitDirective(&Op);
 }
 
+// The optional failure text belongs to the tether settings and requires a tether name.
 // Retail: 0x06f26190
 void CObjListGotoShip::Parse(INIReader* reader)
 {
@@ -668,6 +668,7 @@ bool CObjListGuide::Execute(CContentShipBase* ship)
     return ship->SubmitDirective(&m_Op);
 }
 
+// The first target follows the guide to the point in values 5 to 7.
 // Retail: 0x06f26810
 void CObjListGuide::Parse(INIReader* reader)
 {
@@ -702,6 +703,7 @@ void CObjListGuide::Parse(INIReader* reader)
         m_FailTextID = reader->GetValueInt(19);
 }
 
+// Both guide directives report GotoVec even though the factory distinguishes them.
 // Retail: 0x06ee99a0
 int CObjListGuide::GetType()
 {
@@ -765,6 +767,7 @@ bool CObjListGuideShip::Execute(CContentShipBase* ship)
     return ship->SubmitDirective(&m_Op);
 }
 
+// Value 0 names the follower and value 5 names the destination object.
 // Retail: 0x06f26bb0
 void CObjListGuideShip::Parse(INIReader* reader)
 {
@@ -797,6 +800,7 @@ void CObjListGuideShip::Parse(INIReader* reader)
         m_FailTextID = reader->GetValueInt(17);
 }
 
+// GuideShip also reports GotoVec, even with an object destination.
 // Retail: 0x06ee99a0
 int CObjListGuideShip::GetType()
 {
@@ -925,11 +929,11 @@ void CObjListSetPriority::Parse(INIReader* reader)
 {
     if (_stricmp(reader->GetValueString(0), "NORMAL") == 0)
     {
-        m_Priority = 1;
+        m_Priority = SCRIPT_PRIORITY_NORMAL;
         return;
     }
     if (_stricmp(reader->GetValueString(0), "ALWAYS_EXECUTE") == 0)
-        m_Priority = 0;
+        m_Priority = SCRIPT_PRIORITY_ALWAYS_EXECUTE;
 }
 
 // Retail: 0x06f250b0
@@ -1232,6 +1236,7 @@ int CObjListBreakFormation::GetType()
     return OBJLIST_BREAK_FORMATION;
 }
 
+// A formation member leaves the formation. Only a lone ship cancels its directives here.
 // Retail: 0x06f28d90
 bool CObjListCancelObjective::Execute(CContentShipBase* ship)
 {
@@ -1276,6 +1281,7 @@ bool CObjListDock::Execute(CContentShipBase* ship)
     return ship->SubmitDirective(&Op);
 }
 
+// NONE skips the next ring but still allows a tether. An empty value ends parsing.
 // Retail: 0x06f27710
 void CObjListDock::Parse(INIReader* reader)
 {

@@ -32,6 +32,7 @@ public:
 
     virtual void Init(CreateParms const& parms);  // retail: init
     virtual int Update(float dt, unsigned flags);  // retail: update
+    // Also updates the contents when their archetype matches the container's.
     virtual void SetHitPts(float newHitPts);  // retail: set_hit_pts
     virtual unsigned GetName() const;  // retail: get_name
 

@@ -237,9 +237,7 @@ public:
     void Load(INIReader* reader) override;
 
 private:
-    float m_PositionX;
-    float m_PositionY;
-    float m_PositionZ;
+    Vector m_Position;
     FixedString<0x30> m_ObjectLabel;
     float m_DistanceSq;          // f5, squared when not <= 0
     unsigned char m_Inside;
@@ -261,15 +259,13 @@ public:
     void Save(FILE* file) override;
     void Load(INIReader* reader) override;
 
-    // With "any": ticks while any labelled object is in range.
+    // Each located object advances or resets the same timer in label order.
     bool MatchesAny(float deltaSeconds);
     // Ticks only while every labelled object is in range.
     bool MatchesAll(float deltaSeconds);
 
 private:
-    float m_PositionX;
-    float m_PositionY;
-    float m_PositionZ;
+    Vector m_Position;
     unsigned int m_Label;    // CreateID(s2); CreateID(null) until parsed
     float m_DistanceSq;      // f6, squared when not <= 0
     unsigned char m_Inside;
@@ -688,7 +684,7 @@ private:
     unsigned int m_ShipBID;     // GetLabelShipID(m_ShipB)
     unsigned char m_Tethered; // set by a TETHER_OBJECT message for A and B that does not release the tether
     float m_DistanceSq;         // f2, squared when > 0: broken beyond this
-    // Optional f4, squared when not < 0: inside it only a growing distance counts.
+    // Optional f4, squared when not < 0. Inside it, a steady or growing distance counts.
     float m_InnerDistanceSq;
     float m_LastDistanceSq;         // squared distance of the last check (OnActivate 0)
     float m_BreakDuration;         // f3: seconds beyond the tether that break it
