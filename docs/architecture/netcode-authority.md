@@ -275,7 +275,7 @@ Movement reports arrive after the ship has moved. The position used for hit dete
 - **NPC fire.** The server checks its predicted player position. The local projectile supplies visual effects, so a visible near miss can still register as a hit.
 - **Zone damage and tractor beams.** Both use the server position. Damage can continue after the player appears to leave a radiation field.
 
-The [ship synchronization comparison](#/guide/netcode-ship-updates) measures this gap during identical turns at two update rates.
+The [ship synchronization comparison](#/guide/netcode-ship-updates) compares normal turns with a probe test that limits outgoing position reports to one per second.
 
 ### Trust in client reports
 

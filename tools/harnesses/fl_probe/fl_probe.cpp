@@ -38,6 +38,7 @@
 #include <cstring>
 #include <deque>
 #include <fstream>
+#include <functional>
 #include <map>
 #include <regex>
 #include <set>
@@ -11532,6 +11533,91 @@ HRESULT SaveBgraPngWic(const std::string& outPath, uint32_t width, uint32_t heig
 
 // annotate: 0 the frame, 1 the frame with the scene annotations, 2 both (the annotated one as
 // <name>_annotated.png).
+// Each queue has one ordered consumer. Bound memory in the 32-bit game and
+// apply backpressure instead of losing frames if the encoder falls behind.
+class CaptureQueue {
+    SRWLOCK lock = SRWLOCK_INIT;
+    CONDITION_VARIABLE changed = CONDITION_VARIABLE_INIT;
+    using Job = std::function<HRESULT()>;
+    std::deque<Job> pending;
+    PTP_WORK work = nullptr;
+    bool busy = false;
+    HRESULT result = S_OK;
+
+    static void CALLBACK Run(PTP_CALLBACK_INSTANCE, void* context, PTP_WORK) {
+        auto& queue = *static_cast<CaptureQueue*>(context);
+        const HRESULT com = CoInitializeEx(nullptr, COINIT_MULTITHREADED);
+        AcquireSRWLockExclusive(&queue.lock);
+        while (!queue.pending.empty()) {
+            Job job = std::move(queue.pending.front());
+            queue.pending.pop_front();
+            WakeAllConditionVariable(&queue.changed);
+            ReleaseSRWLockExclusive(&queue.lock);
+            HRESULT hr = FAILED(com) ? com : job();
+            job = nullptr;
+            AcquireSRWLockExclusive(&queue.lock);
+            if (FAILED(hr) && SUCCEEDED(queue.result)) queue.result = hr;
+        }
+        queue.busy = false;
+        ReleaseSRWLockExclusive(&queue.lock);
+        if (SUCCEEDED(com)) CoUninitialize();
+    }
+
+public:
+    // The producer holds g_VideoLock through submission and shutdown.
+    void Submit(Job job) {
+        if (!work) work = CreateThreadpoolWork(Run, this, nullptr);
+        if (!work) {
+            HRESULT hr = job();
+            if (FAILED(hr)) result = hr;
+            return;
+        }
+        AcquireSRWLockExclusive(&lock);
+        while (pending.size() >= 4) {
+            SleepConditionVariableSRW(&changed, &lock, INFINITE, 0);
+        }
+        pending.push_back(std::move(job));
+        if (!busy) {
+            busy = true;
+            SubmitThreadpoolWork(work);
+        }
+        ReleaseSRWLockExclusive(&lock);
+    }
+
+    void Flush() {
+        if (work) WaitForThreadpoolWorkCallbacks(work, FALSE);
+    }
+
+    HRESULT Finish() {
+        Flush();
+        if (work) CloseThreadpoolWork(work);
+        work = nullptr;
+        HRESULT hr = result;
+        result = S_OK;
+        return hr;
+    }
+};
+
+CaptureQueue g_PngQueue;
+CaptureQueue g_EncoderQueue;
+CRITICAL_SECTION g_VideoLock;
+bool g_VideoRecording = false;
+
+// Only defer stills during a recording. Save failures propagate at video_stop.
+HRESULT SaveCapturePng(const std::string& path, uint32_t width, uint32_t height,
+                       std::vector<uint8_t>& pixels) {
+    EnterCriticalSection(&g_VideoLock);
+    if (!g_VideoRecording) {
+        LeaveCriticalSection(&g_VideoLock);
+        return SaveBgraPngWic(path, width, height, pixels.data());
+    }
+    g_PngQueue.Submit([path, width, height, image = std::move(pixels)]() mutable {
+        return SaveBgraPngWic(path, width, height, image.data());
+    });
+    LeaveCriticalSection(&g_VideoLock);
+    return S_OK;
+}
+
 CaptureStats CaptureScreenshot(void* pipeline, const std::string& resolvedPath, int annotate = 0) {
     CaptureStats stats;
     if (!g_OrigLockBuffer || !g_OrigUnlockBuffer) {
@@ -11554,10 +11640,18 @@ CaptureStats CaptureScreenshot(void* pipeline, const std::string& resolvedPath, 
         stats.wicHr = E_INVALIDARG;
         return stats;
     }
+    if (annotate == 4) {
+        // A single panel for a comparison, without duplicate plain and captioned stills.
+        ComposeAnnotationsInto(bgra.data(), stats.width, stats.height, true, 1);
+        ComposeOverlayInto(bgra.data(), stats.width, stats.height);
+        stats.wicHr = SaveCapturePng(resolvedPath, stats.width, stats.height, bgra);
+        stats.ok = SUCCEEDED(stats.wicHr);
+        return stats;
+    }
     if (annotate >= 2) {
         std::vector<uint8_t> plain = bgra;
         ComposeOverlayInto(plain.data(), stats.width, stats.height);
-        SaveBgraPngWic(resolvedPath, stats.width, stats.height, plain.data());
+        SaveCapturePng(resolvedPath, stats.width, stats.height, plain);
     }
     if (annotate == 3) {
         // annotate = all: also the markers alone (no title, legend or caption), for the halves of
@@ -11565,7 +11659,7 @@ CaptureStats CaptureScreenshot(void* pipeline, const std::string& resolvedPath, 
         std::vector<uint8_t> markers = bgra;
         ComposeAnnotationsInto(markers.data(), stats.width, stats.height, true);
         ComposeOverlayInto(markers.data(), stats.width, stats.height);
-        SaveBgraPngWic(PathWithoutExtension(resolvedPath) + "_markers.png", stats.width, stats.height, markers.data());
+        SaveCapturePng(PathWithoutExtension(resolvedPath) + "_markers.png", stats.width, stats.height, markers);
     }
     uint32_t outWidth = stats.width;
     uint32_t outHeight = stats.height;
@@ -11586,7 +11680,7 @@ CaptureStats CaptureScreenshot(void* pipeline, const std::string& resolvedPath, 
     if (annotate >= 2) {
         path = PathWithoutExtension(path) + "_annotated.png";
     }
-    stats.wicHr = SaveBgraPngWic(path, outWidth, outHeight, bgra.data());
+    stats.wicHr = SaveCapturePng(path, outWidth, outHeight, bgra);
     stats.ok = SUCCEEDED(stats.wicHr);
     return stats;
 }
@@ -11602,11 +11696,9 @@ std::string ResolveOutputPath(const std::string& rawPath) {
 }
 
 // Media Foundation H.264 MP4 recording state
-CRITICAL_SECTION g_VideoLock;
 bool g_VideoLockInitialized = false;
 bool g_MfStarted = false;
 bool g_ComInitializedByProbe = false;
-bool g_VideoRecording = false;
 IMFSinkWriter* g_VideoWriter = nullptr;
 DWORD g_VideoStreamIndex = 0;
 std::string g_VideoPath;
@@ -11615,11 +11707,14 @@ uint32_t g_VideoHeight = 540;
 uint32_t g_VideoFps = 30;
 uint32_t g_VideoBitrate = 2500000;
 int g_VideoFramesWritten = 0;
+int g_VideoSubmitted = 0;
+int g_VideoFirstFrame = 0;
+bool g_VideoFrameClock = false;
+bool g_VideoReadFailed = false;
 LARGE_INTEGER g_QpcFreq = {};
 LARGE_INTEGER g_VideoStartQpc = {};
 LONGLONG g_VideoNextTarget100ns = 0;
 LONGLONG g_VideoLastSampleTime100ns = -1;
-std::vector<uint8_t> g_VideoSrcBgra;
 std::vector<uint8_t> g_VideoDstBgra;
 
 void DownscaleBgraBilinear(const uint8_t* src, uint32_t sw, uint32_t sh, uint8_t* dst, uint32_t dw,
@@ -11712,6 +11807,9 @@ bool StartFrameSequence(const std::string& resolvedPath, uint32_t width, uint32_
     g_VideoNextTarget100ns = 0;
     g_VideoLastSampleTime100ns = -1;
     g_VideoDstBgra.resize(static_cast<size_t>(width) * height * 4);
+    g_VideoFirstFrame = g_TotalFrames;
+    g_VideoSubmitted = 0;
+    g_VideoReadFailed = false;
     g_VideoRecording = true;
     char msg[1024];
     std::snprintf(msg, sizeof(msg),
@@ -11724,7 +11822,6 @@ bool StartFrameSequence(const std::string& resolvedPath, uint32_t width, uint32_
 
 bool StartVideoCapture(const std::string& resolvedPath, uint32_t width, uint32_t height,
                        uint32_t fps, uint32_t bitrate, int stepOrder, bool framesOnly = false) {
-    StopVideoCaptureIfActive("restarted", stepOrder);
     g_VideoFrames = false;
     g_VideoSheetFrames.clear();
     g_VideoSheetTimes.clear();
@@ -11849,6 +11946,9 @@ bool StartVideoCapture(const std::string& resolvedPath, uint32_t width, uint32_t
     g_VideoNextTarget100ns = 0;
     g_VideoLastSampleTime100ns = -1;
     g_VideoDstBgra.resize(static_cast<size_t>(width) * height * 4);
+    g_VideoFirstFrame = g_TotalFrames;
+    g_VideoSubmitted = 0;
+    g_VideoReadFailed = false;
     g_VideoRecording = true;
 
     char msg[1024];
@@ -11879,9 +11979,13 @@ void StopVideoCaptureIfActive(const char* reason, int stepOrder) {
                   static_cast<double>(g_QpcFreq.QuadPart)
             : 0.0;
 
-    HRESULT hr = S_OK;
+    HRESULT hr = g_EncoderQueue.Finish();
+    if (SUCCEEDED(hr) && (g_VideoFramesWritten != g_VideoSubmitted || g_VideoReadFailed)) hr = E_FAIL;
+    const HRESULT pngHr = g_PngQueue.Finish();
+    if (SUCCEEDED(hr)) hr = pngHr;
     if (g_VideoWriter != nullptr) {
-        hr = g_VideoWriter->Finalize();
+        const HRESULT finalized = g_VideoWriter->Finalize();
+        if (SUCCEEDED(hr)) hr = finalized;
         g_VideoWriter->Release();
         g_VideoWriter = nullptr;
     }
@@ -11906,66 +12010,22 @@ void StopVideoCaptureIfActive(const char* reason, int stepOrder) {
     char msg[1024];
     std::snprintf(
         msg, sizeof(msg),
-        "\"event\":\"video_stop\",\"step\":%d,\"reason\":\"%s\",\"path\":\"%s\",\"ok\":%s,\"format\":\"%s\",\"frames_written\":%d,\"duration_s\":%.3f,\"bytes\":%llu,\"hr\":%ld,\"sheet\":\"%s\"",
+        "\"event\":\"video_stop\",\"step\":%d,\"reason\":\"%s\",\"path\":\"%s\",\"ok\":%s,\"format\":\"%s\",\"frames_written\":%d,\"frames_submitted\":%d,\"frame_clock\":%s,\"wall_s\":%.3f,\"duration_s\":%.3f,\"bytes\":%llu,\"hr\":%ld,\"sheet\":\"%s\"",
         stepOrder, reason ? reason : "step", JsonEscape(g_VideoFrames ? g_VideoFramesDir : g_VideoPath).c_str(),
-        SUCCEEDED(hr) ? "true" : "false", g_VideoFrames ? "frames" : "mp4", g_VideoFramesWritten, durationS,
+        SUCCEEDED(hr) ? "true" : "false", g_VideoFrames ? "frames" : "mp4", g_VideoFramesWritten,
+        g_VideoSubmitted, g_VideoFrameClock ? "true" : "false", durationS,
+        g_VideoFrameClock ? static_cast<double>(g_VideoFramesWritten) / g_VideoFps : durationS,
         static_cast<unsigned long long>(fileBytes), static_cast<long>(hr), JsonEscape(sheetPath).c_str());
     WriteLogLine(msg);
     LeaveCriticalSection(&g_VideoLock);
 }
 
-void MaybeCaptureVideoFrame(void* pipeline) {
-    if (!g_VideoRecording || (!g_VideoWriter && !g_VideoFrames) || !g_OrigLockBuffer || !g_OrigUnlockBuffer) {
-        return;
-    }
-
-    EnterCriticalSection(&g_VideoLock);
-    if (!g_VideoRecording || (!g_VideoWriter && !g_VideoFrames)) {
-        LeaveCriticalSection(&g_VideoLock);
-        return;
-    }
-
-    LARGE_INTEGER nowQpc{};
-    QueryPerformanceCounter(&nowQpc);
-    const LONGLONG elapsed100ns =
-        (g_QpcFreq.QuadPart > 0)
-            ? static_cast<LONGLONG>(
-                  (static_cast<double>(nowQpc.QuadPart - g_VideoStartQpc.QuadPart) * 10000000.0) /
-                  static_cast<double>(g_QpcFreq.QuadPart))
-            : 0;
-
-    const LONGLONG frameDur100ns = 10000000LL / static_cast<LONGLONG>(g_VideoFps);
-    if (g_VideoFramesWritten > 0 && elapsed100ns < g_VideoNextTarget100ns) {
-        LeaveCriticalSection(&g_VideoLock);
-        return;
-    }
-
-    RpLockData lock = {};
-    if (g_OrigLockBuffer(pipeline, &lock) != kGrOk) {
-        LeaveCriticalSection(&g_VideoLock);
-        return;
-    }
-
-    CaptureStats dummy{};
-    const bool converted = CopyLockDataToBgra(lock, g_VideoSrcBgra, false, &dummy);
-    g_OrigUnlockBuffer(pipeline);
-    if (!converted || lock.width == 0 || lock.height == 0) {
-        LeaveCriticalSection(&g_VideoLock);
-        return;
-    }
-
-    if (g_VideoAnnotate) {
-        // progress = <seconds>: the bar of the recording's time against the planned length.
-        if (g_VideoProgressLength > 0.0) {
-            g_SceneProgressSeconds = static_cast<double>(elapsed100ns) / 10000000.0;
-            g_SceneProgressLength = g_VideoProgressLength;
-        }
-        ComposeAnnotationsInto(g_VideoSrcBgra.data(), lock.width, lock.height, false, 2);
-        g_SceneProgressSeconds = -1.0;
-    }
-    ComposeOverlayInto(g_VideoSrcBgra.data(), lock.width, lock.height);
+// The worker sees only detached pixels. Game objects and the D3D device
+// remain on the game thread, and the writer stays alive until Finish().
+HRESULT EncodeVideoFrame(const std::vector<uint8_t>& pixels, uint32_t width, uint32_t height,
+                         LONGLONG elapsed100ns, LONGLONG frameDur100ns) {
     g_VideoDstBgra.resize(static_cast<size_t>(g_VideoWidth) * g_VideoHeight * 4);
-    DownscaleBgraBilinear(g_VideoSrcBgra.data(), lock.width, lock.height, g_VideoDstBgra.data(),
+    DownscaleBgraBilinear(pixels.data(), width, height, g_VideoDstBgra.data(),
                           g_VideoWidth, g_VideoHeight);
     if (g_VideoSheet && g_VideoSheetFrames.size() < 1800) {
         const uint32_t tw = (std::min)(g_VideoWidth, 400u);
@@ -11978,14 +12038,9 @@ void MaybeCaptureVideoFrame(void* pipeline) {
     if (g_VideoFrames) {
         char name[32];
         std::snprintf(name, sizeof(name), "\\frame_%04d.png", g_VideoFramesWritten);
-        if (SUCCEEDED(SaveBgraPngWic(g_VideoFramesDir + name, g_VideoWidth, g_VideoHeight, g_VideoDstBgra.data()))) {
-            ++g_VideoFramesWritten;
-            while (g_VideoNextTarget100ns <= elapsed100ns) {
-                g_VideoNextTarget100ns += frameDur100ns;
-            }
-        }
-        LeaveCriticalSection(&g_VideoLock);
-        return;
+        HRESULT hr = SaveBgraPngWic(g_VideoFramesDir + name, g_VideoWidth, g_VideoHeight, g_VideoDstBgra.data());
+        if (SUCCEEDED(hr)) ++g_VideoFramesWritten;
+        return hr;
     }
 
     const DWORD dstStride = g_VideoWidth * 4;
@@ -11996,34 +12051,101 @@ void MaybeCaptureVideoFrame(void* pipeline) {
         BYTE* dstPtr = nullptr;
         hr = buf->Lock(&dstPtr, nullptr, nullptr);
         if (SUCCEEDED(hr) && dstPtr) {
-            MFCopyImage(dstPtr, static_cast<LONG>(dstStride), g_VideoDstBgra.data(),
+            hr = MFCopyImage(dstPtr, static_cast<LONG>(dstStride), g_VideoDstBgra.data(),
                         static_cast<LONG>(dstStride), dstStride, g_VideoHeight);
             buf->Unlock();
-            buf->SetCurrentLength(dstBytes);
+            if (SUCCEEDED(hr)) hr = buf->SetCurrentLength(dstBytes);
         }
         IMFSample* sample = nullptr;
-        if (SUCCEEDED(hr)) {
-            hr = MFCreateSample(&sample);
-        }
+        if (SUCCEEDED(hr)) hr = MFCreateSample(&sample);
         if (SUCCEEDED(hr) && sample) {
             const LONGLONG sampleTime =
                 (g_VideoFramesWritten == 0)
                     ? 0LL
                     : (std::max)(g_VideoLastSampleTime100ns + 10000LL, elapsed100ns);
-            sample->AddBuffer(buf);
-            sample->SetSampleTime(sampleTime);
-            sample->SetSampleDuration(frameDur100ns);
-            hr = g_VideoWriter->WriteSample(g_VideoStreamIndex, sample);
+            hr = sample->AddBuffer(buf);
+            if (SUCCEEDED(hr)) hr = sample->SetSampleTime(sampleTime);
+            if (SUCCEEDED(hr)) hr = sample->SetSampleDuration(frameDur100ns);
+            if (SUCCEEDED(hr)) hr = g_VideoWriter->WriteSample(g_VideoStreamIndex, sample);
             if (SUCCEEDED(hr)) {
                 g_VideoLastSampleTime100ns = sampleTime;
                 ++g_VideoFramesWritten;
-                while (g_VideoNextTarget100ns <= elapsed100ns) {
-                    g_VideoNextTarget100ns += frameDur100ns;
-                }
             }
             sample->Release();
         }
         buf->Release();
+    }
+    return hr;
+}
+
+void MaybeCaptureVideoFrame(void* pipeline) {
+    if (!g_OrigLockBuffer || !g_OrigUnlockBuffer) {
+        return;
+    }
+
+    EnterCriticalSection(&g_VideoLock);
+    if (!g_VideoRecording || (!g_VideoWriter && !g_VideoFrames)) {
+        LeaveCriticalSection(&g_VideoLock);
+        return;
+    }
+
+    LARGE_INTEGER nowQpc{};
+    QueryPerformanceCounter(&nowQpc);
+    LONGLONG elapsed100ns =
+        (g_QpcFreq.QuadPart > 0)
+            ? static_cast<LONGLONG>(
+                  (static_cast<double>(nowQpc.QuadPart - g_VideoStartQpc.QuadPart) * 10000000.0) /
+                  static_cast<double>(g_QpcFreq.QuadPart))
+            : 0;
+
+    const LONGLONG frameDur100ns = 10000000LL / static_cast<LONGLONG>(g_VideoFps);
+    if (g_VideoFrameClock) {
+        // Select the first simulation frame at or after each output time.
+        const int frame = g_TotalFrames - g_VideoFirstFrame;
+        if (frame * double(g_VideoFps) < g_VideoSubmitted * g_Config.virtualClockFps) {
+            LeaveCriticalSection(&g_VideoLock);
+            return;
+        }
+        elapsed100ns = g_VideoSubmitted * 10000000LL / g_VideoFps;
+    } else if (elapsed100ns < g_VideoNextTarget100ns) {
+        LeaveCriticalSection(&g_VideoLock);
+        return;
+    }
+
+    RpLockData lock = {};
+    if (g_OrigLockBuffer(pipeline, &lock) != kGrOk) {
+        if (g_VideoFrameClock) g_VideoReadFailed = true;
+        LeaveCriticalSection(&g_VideoLock);
+        return;
+    }
+
+    CaptureStats dummy{};
+    std::vector<uint8_t> pixels;
+    const bool converted = CopyLockDataToBgra(lock, pixels, false, &dummy);
+    g_OrigUnlockBuffer(pipeline);
+    if (!converted || lock.width == 0 || lock.height == 0) {
+        if (g_VideoFrameClock) g_VideoReadFailed = true;
+        LeaveCriticalSection(&g_VideoLock);
+        return;
+    }
+
+    if (g_VideoAnnotate) {
+        // progress = <seconds>: the bar of the recording's time against the planned length.
+        if (g_VideoProgressLength > 0.0) {
+            g_SceneProgressSeconds = static_cast<double>(elapsed100ns) / 10000000.0;
+            g_SceneProgressLength = g_VideoProgressLength;
+        }
+        ComposeAnnotationsInto(pixels.data(), lock.width, lock.height, false, g_VideoFrameClock ? 1 : 2);
+        g_SceneProgressSeconds = -1.0;
+    }
+    ComposeOverlayInto(pixels.data(), lock.width, lock.height);
+    g_EncoderQueue.Submit([pixels = std::move(pixels), width = lock.width, height = lock.height,
+                           elapsed100ns, frameDur100ns] {
+        return EncodeVideoFrame(pixels, width, height, elapsed100ns, frameDur100ns);
+    });
+    ++g_VideoSubmitted;
+    if (!g_VideoFrameClock) {
+        g_VideoNextTarget100ns = (elapsed100ns / frameDur100ns + 1) * frameDur100ns;
     }
     LeaveCriticalSection(&g_VideoLock);
 }
@@ -14484,7 +14606,8 @@ void AdvanceScenarioPreSwap(void* pipeline) {
             for (const auto& kv : step.rawKeys) {
                 if (kv.first == "annotate") annotateMode = ToLower(kv.second);
             }
-            const int annotate = annotateMode == "all"    ? 3
+            const int annotate = annotateMode == "markers" ? 4
+                                 : annotateMode == "all"    ? 3
                                  : annotateMode == "both" ? 2
                                  : (annotateMode == "only" || annotateMode == "true") ? 1
                                                                                       : 0;
@@ -14584,6 +14707,11 @@ void AdvanceScenarioPreSwap(void* pipeline) {
         }
 
         if (step.action == StepAction::Scene) {
+            if (step.sceneAction == "pair") {
+                EnterCriticalSection(&g_VideoLock);
+                g_PngQueue.Flush();
+                LeaveCriticalSection(&g_VideoLock);
+            }
             RunSceneStep(step);
             ++g_StepIndex;
             BeginCurrentStep();
@@ -14591,11 +14719,14 @@ void AdvanceScenarioPreSwap(void* pipeline) {
         }
 
         if (step.action == StepAction::VideoStart) {
+            StopVideoCaptureIfActive("restarted", step.order);
+            g_VideoFrameClock = false;
             g_VideoAnnotate = false;
             g_VideoSheet = false;
             g_VideoProgressLength = 0.0;
             bool framesOnly = false;
             for (const auto& kv : step.rawKeys) {
+                if (kv.first == "clock") g_VideoFrameClock = ToLower(kv.second) == "frames";
                 if (kv.first == "annotate") g_VideoAnnotate = ToLower(kv.second) == "true";
                 if (kv.first == "progress") g_VideoProgressLength = std::atof(kv.second.c_str());
                 if (kv.first == "contact_sheet") g_VideoSheet = ToLower(kv.second) == "true";
@@ -14606,7 +14737,16 @@ void AdvanceScenarioPreSwap(void* pipeline) {
             const uint32_t vh = step.videoHeight ? step.videoHeight : g_Config.videoHeight;
             const uint32_t vfps = step.videoFps ? step.videoFps : g_Config.videoFps;
             const uint32_t vbr = step.videoBitrate ? step.videoBitrate : g_Config.videoBitrate;
-            StartVideoCapture(resolved, vw, vh, vfps, vbr, step.order, framesOnly);
+            if (g_VideoFrameClock && (!g_VirtualClock || g_Config.virtualClockFps < vfps)) {
+                WriteLogLine("\"event\":\"video_start\",\"ok\":false,\"error\":\"clock=frames requires virtual_clock >= video fps\"");
+                RequestCleanQuit("invalid_video_clock");
+                return;
+            }
+            if (StartVideoCapture(resolved, vw, vh, vfps, vbr, step.order, framesOnly) &&
+                g_VideoFrameClock && g_Config.virtualClockPaced) {
+                // Initializing Media Foundation can take several simulation ticks.
+                g_PaceLastQpc = RealQpcNow();
+            }
             ++g_StepIndex;
             BeginCurrentStep();
             continue;
@@ -17910,6 +18050,10 @@ struct SceneCanvas {
         for (int y = 0; y < h; ++y) {
             const uint32_t* src = reinterpret_cast<const uint32_t*>(bgra + static_cast<size_t>(y) * w * 4);
             uint32_t* first = reinterpret_cast<uint32_t*>(bits + static_cast<size_t>(y) * scale * sw * 4);
+            if (scale == 1) {
+                std::memcpy(first, src, static_cast<size_t>(w) * 4);
+                continue;
+            }
             for (int x = 0; x < w; ++x) {
                 for (int k = 0; k < scale; ++k) first[x * scale + k] = src[x];
             }
@@ -17936,6 +18080,11 @@ struct SceneCanvas {
         const int area = scale * scale;
         for (int y = 0; y < height; ++y) {
             uint8_t* out = bgra + static_cast<size_t>(y) * width * 4;
+            if (scale == 1) {
+                const auto* row = reinterpret_cast<const uint32_t*>(bits) + y * width;
+                for (int x = 0; x < width; ++x) reinterpret_cast<uint32_t*>(out)[x] = row[x] | 0xff000000u;
+                continue;
+            }
             for (int x = 0; x < width; ++x) {
                 int sum[3] = {};
                 for (int ky = 0; ky < scale; ++ky) {
@@ -17979,6 +18128,23 @@ std::map<std::string, int> g_SceneCounts;
 
 std::string ExpandSceneText(const std::string& text) {
     std::string out = text;
+    const std::string limitKey = "{report_limit}";
+    if (const auto pos = out.find(limitKey); pos != std::string::npos) {
+        char label[100] = "Normal client timing";
+        if (g_Config.holdUpdatesSeconds > 0) {
+            std::snprintf(label, sizeof(label), "Probe test limit: at most 1 report every %g s",
+                          g_Config.holdUpdatesSeconds);
+        }
+        out.replace(pos, limitKey.size(), label);
+    }
+    const std::string ageKey = "{report_age}";
+    if (const auto pos = out.find(ageKey); pos != std::string::npos) {
+        AcquireSRWLockShared(&g_SentUpdatesLock);
+        const ULONGLONG sent = g_SentUpdates.empty() ? 0 : g_SentUpdates.back().ms;
+        ReleaseSRWLockShared(&g_SentUpdatesLock);
+        const ULONGLONG now = ProbeClockMs();
+        out.replace(pos, ageKey.size(), sent && now >= sent ? std::to_string(now - sent) + " ms" : "pending");
+    }
     for (const auto& kv : g_SceneCounts) {
         const std::string key = "{" + kv.first + "}";
         size_t at = 0;

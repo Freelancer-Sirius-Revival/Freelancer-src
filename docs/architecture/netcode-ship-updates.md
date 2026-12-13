@@ -244,20 +244,23 @@ caption: Client processing of UPDATEOBJECT
 
 The server runs the same prediction per observer to estimate how far each client's NPC positions have drifted.
 
-### Player turns between outgoing reports
+### Demonstration with a one-second limit on outgoing reports
 
-The client responds immediately to steering input. Until the next movement report arrives, the server continues predicting motion from the previous reports. Limiting reports to one per second makes this error visible during turns.
+**Only the test run limits the player to one position report per second.** During normal flight, [[PaceShipUpdate]] responds to changes in motion and sends a heartbeat after two seconds without a report. A turn can trigger several reports in a second.
 
-:::media media/netcode-ship-updates/trailing_marker.mp4
-caption: Watch the gap in metres as the player alternates left and right turns. The cyan circle follows local physics. The orange square tracks server prediction.
-recipe: tools/harnesses/fl_probe/scenarios/scene_netcode_trailing.ini
-:::
+The probe repeats the same steering inputs with `hold_updates = 1.0`. It drops outgoing `UPDATEOBJECT` messages sent less than one second after the last accepted report. It does not force a send every second or change the server tick rate.
 
 :::media media/netcode-ship-updates/trailing_pair.png
-caption: Five seconds into the same turn, the position gap was 1.5 m at the normal rate and 102.3 m at one report per second.
-alt: Normal client updates on the left and one outgoing report per second on the right. Each panel shows the measured distance between positions.
+caption: Five seconds into the same steering sequence, the gap measured 1.8 m with normal timing (left) and 58.3 m with the one-second test limit (right).
+alt: Both runs show the same steering sequence. A cyan circle marks the client and an orange square marks the server prediction.
 recipe: tools/harnesses/fl_probe/scenarios/scene_netcode_trailing.ini
 :::
+
+:::media media/netcode-ship-updates/trailing_marker.mp4
+caption: Test run only, capped at one outgoing report per second. Watch the timer reset on each report and the orange server prediction adjust to the turn.
+recipe: tools/harnesses/fl_probe/scenarios/scene_netcode_trailing.ini
+:::
+
 
 ## Latency and lost packets
 
@@ -266,7 +269,7 @@ recipe: tools/harnesses/fl_probe/scenarios/scene_netcode_trailing.ini
 - **Prediction during gaps.** Without a new report the receiver continues the last estimated turn or acceleration. The acceleration term grows with time squared. The next report starts a gradual correction.
 - **Bandwidth limits.** When a connection reaches the bandwidth threshold, the server defers remaining updates and newly visible object records.
 
-Local flight still responds immediately. In the comparison below, incoming NPC updates arrive late while the server continues simulating the NPC normally.
+This second experiment delays **incoming NPC updates** by 250 ms. It uses normal outgoing player reports. The server continues simulating the NPC while the client waits for the delayed samples.
 
 :::media media/netcode-ship-updates/latency_pair.png
 caption: Incoming delay affects where the client draws an NPC. Both panels follow the same ship before and after the probe adds 250 ms to inbound messages.
