@@ -244,6 +244,53 @@ caption: Target update
         self.assertIn("src/Game/Common/Objects/Ship.cpp", guide["linkedFiles"])
         self.assertIn(excerpts[0]["file"], guide["linkedFiles"])
 
+    def test_mission_branch_uses_ini_values_and_checks_trigger_links(self):
+        guide_p = self.root / "docs/architecture/mission.md"
+        guide_p.parent.mkdir(parents=True, exist_ok=True)
+        source = """---
+title: Trigger branch
+summary: Compare two states
+audience: [modders]
+symbols: [CShip]
+---
+Before
+```mission-branch
+[Trigger]
+nickname = near
+Cnd_DistShip = inside, Player, Ring, 1500
+Act_SetNNObj = stop
+Act_ActTrig = early
+Act_ActTrig = late
+
+[Trigger]
+nickname = early
+Cnd_WatchTrigger = line, ON
+Act_DeactTrig = late
+; outcome = Skip the next line.
+
+[Trigger]
+nickname = late
+Cnd_WatchTrigger = line, OFF
+Act_DeactTrig = early
+; outcome = Continue.
+```
+After
+"""
+        guide_p.write_text(source, encoding="utf-8")
+        guide, errors = parse_and_validate_guide(self.root, guide_p, self.resolver)
+        self.assertEqual(errors, [])
+        before, graph, after = guide["blocks"]
+        self.assertEqual((before["content"], after["content"]), ("Before", "After"))
+        self.assertEqual(graph["type"], "mission-branch")
+        self.assertEqual((graph["radius"], graph["watched"], graph["objective"]), (1500, "line", "stop"))
+        self.assertEqual(graph["branches"][0], {"name": "early", "state": "ON", "caption": "Skip the next line."})
+        for key in ("line, OFF", "Act_ActTrig = early", "Act_DeactTrig = late", "1500", "```\nAfter"):
+            with self.subTest(key=key):
+                guide_p.write_text(source.replace(key, "invalid"), encoding="utf-8")
+                guide, errors = parse_and_validate_guide(self.root, guide_p, self.resolver)
+                self.assertIsNone(guide)
+                self.assertIn("mission-branch", str(errors[0]))
+
     def test_broken_excerpt_inline_and_mermaid_fail_with_diagnostics(self):
         guide_p = self.root / "docs/architecture/test-bad.md"
         guide_p.parent.mkdir(parents=True, exist_ok=True)

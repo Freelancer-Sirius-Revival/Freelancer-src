@@ -3,6 +3,7 @@ title: AI and NPC behaviour
 summary: AI behaviour selection, targeting, steering, fire control and pilot personalities.
 icon: ai
 order: 6
+guides: [npc-ai, mission-scripting]
 ---
 Every ship has an [[IBehaviorManager]]: it holds the current directive, picks one of about twenty behaviors and ticks it. Behaviors such as goto, dock, buzz or evade derive from [[CBehavior]]; the manager's [[SystemManager]] holds the targeting, gun groups, thrust and formation state they share. The same code flies NPCs on the server and the player's maneuvers on the client; pilot personalities and state graphs set the numbers.
 

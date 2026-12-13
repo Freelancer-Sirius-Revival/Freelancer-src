@@ -399,4 +399,5 @@ With stock data a ship is built, flies and breaks apart as in the original. The 
 
 - Systems: [Ships](#/atlas/ships), [Physics and collision](#/atlas/physics-and-collision), [Equipment and weapons](#/atlas/equipment-and-weapons).
 - Trails: [an ini file becomes a ship archetype](#/trail/reading-a-ship-archetype), [a ship spawns on the server and appears on a client](#/trail/spawning-a-ship), [firing a gun](#/trail/firing-a-gun).
-- Guides: [scene rendering, one space frame](#/guide/scene-rendering-frame-anatomy) for how the parts and levels of detail are drawn.
+- [Wing contrails and Alchemy effects](#/guide/alchemy-effects) shows how to change the length of the trails at the two wing tips.
+- [Scene rendering, one space frame](#/guide/scene-rendering-frame-anatomy) for how the parts and levels of detail are drawn.

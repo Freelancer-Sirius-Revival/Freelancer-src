@@ -420,6 +420,17 @@ export interface GuideMermaidAnchor {
   module: string;
 }
 
+export interface GuideMissionBranchBlock {
+  type: 'mission-branch';
+  code: string;
+  name: string;
+  target: string;
+  radius: number;
+  objective: string;
+  watched: string;
+  branches: { name: string; state: 'ON' | 'OFF'; caption: string }[];
+}
+
 export interface GuideMermaidBlock {
   type: 'mermaid';
   code: string;
@@ -554,6 +565,7 @@ export type GuideBlock =
   | GuideMarkdownBlock
   | GuideExcerptBlock
   | GuideMermaidBlock
+  | GuideMissionBranchBlock
   | GuideMediaBlock
   | GuideFrameBlock;
 
