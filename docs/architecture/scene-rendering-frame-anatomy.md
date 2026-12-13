@@ -372,7 +372,7 @@ The batcher has two bins. [[CBatchedMaterial::ApplyVerify]] puts a material in b
 `flmaterials.dll` adds appearance override materials that the caller installs per draw: [[CBackdropMaterial]] for the star sphere and [[CEnvMapMaterial]] for environment-mapped objects. [[SubmitEnvMapGeometry]] forwards to the wrapped material, or draws two [[FlmMeshDrawPass]] passes when the wrapped material's class is `GlassMaterial`:
 
 :::excerpt SubmitEnvMapGeometry
-from: if \(envMapFlag == 0\)
+from: if \(envMapGlass == 0\)
 to: pipeline->SetRenderState\(D3DRS_CULLMODE, D3DCULL_CW\);
 caption: Forwarding and the glass back-face pass in SubmitEnvMapGeometry
 :::
