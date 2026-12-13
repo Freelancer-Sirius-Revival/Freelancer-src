@@ -251,6 +251,20 @@ from: PatternThatDoesNotExist
         self.assertIn("GhostSymbol", formatted)
         self.assertIn("PatternThatDoesNotExist", formatted)
 
+    def test_interactive_diagram_names(self):
+        path = self.root / "docs/architecture/diagram.md"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        header = "---\ntitle: Test\nsummary: Diagram\naudience: [modders]\nsymbols: [CShip]\n---\n"
+        for name in ("defender-hardpoints", "defender-cameras"):
+            path.write_text(header + f":::diagram {name}\n:::\n", encoding="utf-8")
+            guide, errors = parse_and_validate_guide(self.root, path, self.resolver)
+            self.assertEqual(errors, [])
+            self.assertEqual(guide["blocks"], [{"type": "diagram", "name": name}])
+        for invalid in (":::diagram unknown\n:::", ":::diagram defender-cameras"):
+            path.write_text(header + invalid, encoding="utf-8")
+            _, errors = parse_and_validate_guide(self.root, path, self.resolver)
+            self.assertTrue(errors)
+
     def test_valid_media_blocks_image_video_and_inline_prose_images(self):
         arch_dir = self.root / "docs/architecture"
         media_dir = arch_dir / "media"

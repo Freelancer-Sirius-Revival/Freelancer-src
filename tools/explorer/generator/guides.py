@@ -852,6 +852,20 @@ def parse_and_validate_guide(
             i += 1
             continue
 
+        diagram = re.fullmatch(r":::diagram(?:\s+(.*))?", raw.strip())
+        if diagram:
+            flush_md()
+            name = diagram.group(1) or ""
+            if name not in ("defender-hardpoints", "defender-cameras"):
+                errors.append(ValidationError(guide_rel, line_no, "diagram", f"unknown diagram '{name}'"))
+            elif i + 1 >= len(body_lines) or not DIRECTIVE_CLOSE_RE.match(body_lines[i + 1]):
+                errors.append(ValidationError(guide_rel, line_no, "diagram", "expected ::: after diagram name"))
+            else:
+                blocks.append({"type": "diagram", "name": name})
+                i += 1
+            i += 1
+            continue
+
         # Handle :::excerpt directive
         em = EXCERPT_OPEN_RE.match(raw)
         if em:

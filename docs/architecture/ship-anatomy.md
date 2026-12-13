@@ -109,6 +109,9 @@ The meshes of all parts sit in three mesh libraries, one per level of detail: 13
 
 A hardpoint is a named frame (a position and an orientation) inside one part of the model. A fixed hardpoint is rigid; a revolute hardpoint also has an axis and a minimum and maximum angle. Names starting with `Hp` are places for equipment and effects; names starting with `Dp` are the places where a damage cap is attached when a part breaks off. Positions below are in the ship's frame in metres (x right, y up, z backwards: the ship flies towards -z), computed from the part positions in the `.cmp`.
 
+:::diagram defender-hardpoints
+:::
+
 | Hardpoint | Part | Position (x, y, z) | Takes |
 |---|---|---|---|
 | `HpWeapon01`, `HpWeapon02` | Root | (+0.9 / -0.9, -0.4, -3.4) | guns of class 1 to 4 (`hp_gun_special_1..4`); revolute about y, -45 to 45 degrees |
@@ -130,18 +133,6 @@ A hardpoint is a named frame (a position and an orientation) inside one part of 
 
 The model has hardpoints the archetype never names (`HpCloak01`, `HpRadar01`), and the `hp_type` lines name a gun class per hardpoint without any code checking a mounted item against them when the ship is built. The classes matter in two places: the ship preview of the equipment dealer ([[CShipViewControl]]) marks the free hardpoints whose class fits the selected gun or shield generator, and the server's check [[PlayerData::EquipmentExceedsShipSpecs]] compares the best gun and shield class of a player's equipment with the best the hull declares. Loadouts are not checked: the Navy loadout mounts the class 4 gun `li_gun01_mark04` on `HpWeapon03` and `HpWeapon04`, which take classes 1 to 3.
 
-:::media media/ship-anatomy/hardpoints_equipment_annotated.png
-caption: The hardpoints for equipment, from below, in front and to the left: guns, turret and torpedo (red), shield generator and bubble (blue), engine nozzles and thruster (orange), droppers (magenta)
-alt: The Defender from below with coloured circles and the names of its weapon, shield, engine and dropper hardpoints
-recipe: tools/harnesses/fl_probe/scenarios/scene_ship_anatomy.ini
-:::
-
-:::media media/ship-anatomy/hardpoints_other_annotated.png
-caption: The other hardpoints, from above, behind and to the right: lights (yellow), contrails (cyan), cockpit camera and pilot (white), damage points (grey)
-alt: The Defender from above and behind with the names of its light, contrail, cockpit and damage-point hardpoints
-recipe: tools/harnesses/fl_probe/scenarios/scene_ship_anatomy.ini
-:::
-
 ## Internal and external equipment
 
 Every line of the loadout becomes an [[EquipDesc]]; [[CEqObj::AddEquippedItem]] creates the equipment through [[CShip::AllocEquip]] (engine, thruster, tractor) or [[CEqObj::AllocEquip]] (all other classes), sets its hit points to the archetype's times the item's health, and connects external equipment to its hardpoint. Internal equipment has no hardpoint and no model; it lives in the hull. Internal equipment on a loadout line that names a hardpoint is mounted inside the hull all the same, and the hardpoint only gives a log line (`[Log] warn_internal_on_hardpoint`).
@@ -154,8 +145,8 @@ Every line of the loadout becomes an [[EquipDesc]]; [[CEqObj::AddEquippedItem]] 
 | `armor_scale_2` | [[CEArmor]] | internal | `hit_pts_scale` 1.3689 |
 | `npc_shield01_mark03` | [[CEShieldGenerator]] | `HpShield01` | `max_capacity` 1124, `regeneration_rate` 1 per second, offline below 15 %, back after 12 s |
 | `ge_s_thruster_01` | [[CEThruster]] | `HpThruster01` | `max_force` 72000, `power_usage` 165 per second |
-| `li_gun01_mark03`, 3 x `li_gun01_mark04` | [[CEGun]] | `HpWeapon01` to `04` | one barrel each, `refire_delay` 0.12 s, `power_usage` 7.78 and 9.88 per shot |
-| `li_turret02_mark01` | [[CEGun]] | `HpTurret01` | `refire_delay` 0.5 s, `power_usage` 20.38 per shot, `auto_turret` |
+| `li_gun01_mark03`, 3 x `li_gun01_mark04` | [[CEGun]] | `HpWeapon01` to `04` | one barrel each, `refire_delay` 0.12 s |
+| `li_turret02_mark01` | [[CEGun]] | `HpTurret01` | `refire_delay` 0.5 s, `auto_turret` |
 | `ge_s_cm_01` and 20 flares | [[CECounterMeasureDropper]], cargo | `HpCM01` | |
 | `LargeWhiteSpecial`, 4 x `SlowSmallBlue`, 2 x `DockingLightRedSmall` | [[CELightEquip]] | lights | |
 | 2 x `contrail01` | [[CEAttachedFX]] | `HpContrail01`, `02` | the `li_contrail` effect, scaled by the throttle |
@@ -173,12 +164,6 @@ caption: A hardpoint listed in the parent part's .sur hardpoint list gives a non
 Every gun, turret, torpedo, shield, thruster and dropper hardpoint of the Defender is in the hull's list, so all equipment mounted there is a [[CNonPhysAttachment]]: it adds an entry to the ship's part map under the hardpoint's CRC and collides through the piece of the hull's surface that carries that CRC (next section). A hardpoint outside the list gives a [[CPhysAttachment]], which builds a body from the equipment's own `.sur` and welds it to the ship.
 
 The shield is the exception among the external items. The generator on `HpShield01` holds capacity; the shield itself, a [[CEShield]] made by [[CEqObj::LinkShields]] from `shield_link`, is the bubble model `li_elite_shield.3db` on `HpMount`. Its `.sur` is about 20.5 m wide, 10.5 m high and 21.6 m long and becomes a phantom: a body that reports what enters it without pushing back.
-
-:::media media/ship-anatomy/equipment_annotated.png
-caption: The mounted equipment of the Navy loadout at its hardpoints; the engine, power plant, scanner, tractor and armor are internal
-alt: The Defender with callouts naming each mounted gun, the turret, shield generator, shield bubble, thruster, dropper and the engine nozzle
-recipe: tools/harnesses/fl_probe/scenarios/scene_ship_anatomy.ini
-:::
 
 ## Collision hull
 
@@ -326,35 +311,19 @@ flowchart LR
   %% anchor Strafe -> CStrafeEngine
 ```
 
-## Hit points, shield and power
+## Hull and shield damage
 
 The hull has 1600 hit points (`hit_pts`). Armor does not add points; the server divides hull and group damage by its `hit_pts_scale`, so the Navy Defender with `armor_scale_2` takes 2190 points of damage. The three hull fuses `intermed_damage_smallship01` to `03` light when the hull falls to 400, 200 and 133 hit points. Each piece of external equipment has hit points of its own (750 and 1026 for the two gun types, 1000 for the thruster), and on a player's ship `PLAYER_ATTACHED_EQUIP_HIT_PTS_SCALE` (5) applies to them.
 
 The shield bubble's capacity is the sum of its generators' `max_capacity`. [[CEShieldGenerator::Update]] adds `regeneration_rate` per second while the shield is below full and the power pool can pay `rebuild_power_draw` (10 per second); below the `offline_threshold` the shield goes down and comes back after `offline_rebuild_time`.
 
-The power plant fills two stores: the power pool for guns, shield and engine, and the thrust capacitor for thruster and strafing. With the player's `li_elite_power01` the pool holds 1500 and refills at 157 per second, while one `li_gun01_mark04` firing every 0.12 s draws 82 per second: two such guns firing together draw 165 per second and empty the pool in about three minutes. The Navy's four guns and turret draw about 350 per second; on `li_elite_power01` they empty it within 10 s. The thruster draws 165 per second from a capacitor of 1000 that refills at 100 per second, which gives about 15 s of thrust from full. The Navy's `infinite_power` refills 50000 per second and never runs dry.
-
-:::media media/ship-anatomy/power_drain.mp4
-caption: The four guns and the turret of the Navy loadout firing on li_elite_power01: the power gauge (framed) runs down within 10 s
-recipe: tools/harnesses/fl_probe/scenarios/scene_ship_power.ini
-:::
-
-:::media media/ship-anatomy/power_pair.png
-caption: The power gauge before the first shot and after 10 s of fire, magnified in the row below
-alt: Two views from the chase camera with the gauge window framed, and below them the gauge magnified: its top row full on the left and empty on the right
-recipe: tools/harnesses/fl_probe/scenarios/scene_ship_power.ini
-:::
-
 ## Lights, engine effects, cockpit and camera
 
 Lights, contrails and engine effects exist only on the client, as effect wrappers that [[CClientGameobj::CreateEquipFX]] makes for each piece of equipment. The engine wrapper attaches the engine's `flame_effect` and, for an NPC, its `trail_effect` (`trail_effect_player` on the player's ship) to each exhaust nozzle that [[CEEngine::CEEngine]] found: `HpEngine01` and `HpEngine02`, the names it builds from `num_exhaust_nozzles = 2`. The lights blink as their `[Light]` sections say; a light with `always_on = false`, such as the two red `DockingLightRedSmall`, starts switched off.
 
-The cockpit view sits at `HpCockpit`, 5.5 m ahead of the origin. The chase camera starts from the same hardpoint and adds `camera_offset`: 8 m up and 34 m back, which puts it 8 m above and 28.5 m behind the origin, close to the model's `HpCockpitEx` at (0, 7, 34.5), which the camera does not read. The pilot model `generic_pilot` sits at `HpPilot`.
+The chase camera adds `camera_offset` to `HpCockpit` in ship coordinates. The Defender's offset moves it 8 m up and 34 m aft. The model also defines `HpCockpitEx`, which the camera ignores. The pilot model attaches to `HpPilot`.
 
-:::media media/ship-anatomy/camera_offsets_annotated.png
-caption: From the port side: the cockpit camera at HpCockpit and the chase camera 8 m above and 34 m behind it
-alt: The Defender from the side with a yellow box at its nose, a cyan box above and behind it and a line between them
-recipe: tools/harnesses/fl_probe/scenarios/scene_ship_anatomy.ini
+:::diagram defender-cameras
 :::
 
 ## Server and client ship state

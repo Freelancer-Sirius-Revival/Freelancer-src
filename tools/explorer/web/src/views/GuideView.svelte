@@ -1,5 +1,6 @@
 <script lang="ts">
   import { onMount, tick } from 'svelte';
+  import DefenderDiagram from '../components/DefenderDiagram.svelte';
   import FrameViewer from '../components/FrameViewer.svelte';
   import Lightbox, { type LightboxItem } from '../components/Lightbox.svelte';
   import MermaidDiagram from '../components/MermaidDiagram.svelte';
@@ -45,8 +46,8 @@
     if (!current) return links;
     const counts = new Map<string, number>();
     current.blocks.forEach((b, i) => {
-      if (b.type !== 'media' && b.type !== 'mermaid' && b.type !== 'frame') return;
-      const kind = b.type === 'media' ? b.mediaKind : b.type === 'mermaid' ? 'diagram' : 'frame';
+      if (b.type !== 'media' && b.type !== 'diagram' && b.type !== 'mermaid' && b.type !== 'frame') return;
+      const kind = b.type === 'media' ? b.mediaKind : b.type === 'frame' ? 'frame' : 'diagram';
       const n = (counts.get(kind) ?? 0) + 1;
       counts.set(kind, n);
       const title = sectionOfBlock(current, i)?.text ?? current.title;
@@ -271,6 +272,8 @@
             <div class="md-prose" onclick={onProseClick}>
               {@html renderGuideMarkdown(guide, idx, (id) => guideHref(slug, id))}
             </div>
+          {:else if blk.type === 'diagram'}
+            <div id="visual-{idx}"><DefenderDiagram cameras={blk.name === 'defender-cameras'} /></div>
           {:else if blk.type === 'mermaid'}
             <div id="visual-{idx}"><MermaidDiagram code={blk.code} anchors={blk.anchors} {theme} /></div>
           {:else if blk.type === 'excerpt'}

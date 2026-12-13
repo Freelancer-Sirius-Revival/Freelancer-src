@@ -35,6 +35,7 @@ Optional `serve` flags:
 ## Reading in the explorer
 
 - **Guides** searches titles, summaries, section headings and linked symbols. Choose **Visual examples** in a guide to jump to a diagram, image, clip or frame.
+- **Defender diagrams** use ship-local positions from `li_elite.cmp` and an illustrative hull. Drag to rotate, choose a point to see its parent and coordinates, or select a view to reset the zoom. The guide directives `:::diagram defender-hardpoints` and `:::diagram defender-cameras` each take a closing `:::` on the next line. The measurements in `web/src/lib/defender.ts` are static so the Explorer works without the game data.
 - **Trace draws** opens the finished frame. Pick a point, then choose a draw to inspect its call stack and render state. The probe groups pixels into mask cells. A match means at least one pixel in the cell changed during that draw, even if a later draw covered it.
 - **Compare** splits the selected draw or stage and the finished frame. Drag the divider or use the arrow keys.
 - **Diagrams** have zoom, fit and actual size controls. Drag with the middle mouse button to pan.

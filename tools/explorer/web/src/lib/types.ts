@@ -542,6 +542,7 @@ export type GuideBlock =
   | GuideExcerptBlock
   | GuideMermaidBlock
   | GuideMediaBlock
+  | { type: 'diagram'; name: 'defender-hardpoints' | 'defender-cameras' }
   | GuideFrameBlock;
 
 export interface GuideDetail {
