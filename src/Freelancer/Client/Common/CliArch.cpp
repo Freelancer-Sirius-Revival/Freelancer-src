@@ -3277,13 +3277,12 @@ namespace Archetype
     {
         const InstanceIndex instance = engineIndex;
         HookUpInstanceMaterials(instance);
-        // The related-instance cursor starts from -1 and ends at -1.
-        const InstanceIndex NO_INSTANCE = -1;
-        InstanceIndex related = DALib::g_Engine->GetRelatedInstance(instance, 1, NO_INSTANCE);
-        while (related != NO_INSTANCE)
+        InstanceIndex related = DALib::g_Engine->GetRelatedInstance(
+            instance, RELATED_CHILDREN, INVALID_INSTANCE_INDEX);
+        while (related != INVALID_INSTANCE_INDEX)
         {
             HookUpInstanceMaterials(related);
-            related = DALib::g_Engine->GetRelatedInstance(instance, 1, related);
+            related = DALib::g_Engine->GetRelatedInstance(instance, RELATED_CHILDREN, related);
         }
     }
 }

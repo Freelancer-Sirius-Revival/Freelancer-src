@@ -974,10 +974,11 @@ void CNNDealer::Update()
 
     // The button's caption and the plus / minus sign.
     if (TradeMode == TRADE_MODE_SHIP)
-        m_BuySellTradeButton->SetProperty(WIN_PROP_TOOL_TIP, 0x32d, 0);
+        m_BuySellTradeButton->SetProperty(WIN_PROP_TOOL_TIP, IDS_TIP_TRANSFER_ITEM, 0);
     else
-        m_BuySellTradeButton->SetProperty(WIN_PROP_TOOL_TIP, ownSelection ? 0x32e : 0x32f, 0);
-    m_PlusMinus->SetProperty(TEXT_PROP_SET_IDS, ownSelection ? 0x482 : 0x481, 0);
+        m_BuySellTradeButton->SetProperty(
+            WIN_PROP_TOOL_TIP, ownSelection ? IDS_TIP_PURCHASE_ITEM : IDS_TIP_SELL_ITEM, 0);
+    m_PlusMinus->SetProperty(TEXT_PROP_SET_IDS, ownSelection ? IDS_MINUS_SIGN : IDS_PLUS_SIGN, 0);
 
     // The transfer panel appeared or went -- the quantity starts at the
     // partner's selected stack (1 without one). The partner is not null-tested.
@@ -2095,10 +2096,10 @@ void CNNDealer::RestorePlayerShipView()
     if (Inventory == nullptr)
         return;
 
-    m_ContinueText->SetProperty(TEXT_PROP_SET_IDS, 0x461, 0);
-    m_ContinueButton->SetProperty(WIN_PROP_TOOL_TIP, 0x330, 0);
-    m_BuyText->SetProperty(TEXT_PROP_SET_IDS, 0x48a, 0);
-    m_SellText->SetProperty(TEXT_PROP_SET_IDS, 0x48a, 0);
+    m_ContinueText->SetProperty(TEXT_PROP_SET_IDS, IDS_BUY_SHIP, 0);
+    m_ContinueButton->SetProperty(WIN_PROP_TOOL_TIP, IDS_TIP_BUY_SHIP, 0);
+    m_BuyText->SetProperty(TEXT_PROP_SET_IDS, IDS_TRANSFER, 0);
+    m_SellText->SetProperty(TEXT_PROP_SET_IDS, IDS_TRANSFER, 0);
 
     // The value of the partner's ship, with its condition, at this base.
     m_PlayerShipTradeInValue = NNShipResaleValue(Inventory->GetShip().ShipArchID, true);

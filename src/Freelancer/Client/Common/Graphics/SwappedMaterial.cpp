@@ -50,7 +50,7 @@ namespace
             IMaterial* material = nullptr;
             DALib::g_MaterialLib->EnumGroupMaterial(0, index, &material);
             char materialNameBuffer[0x400];
-            material->GetName(materialNameBuffer, 0x3ff);
+            material->GetName(materialNameBuffer, sizeof(materialNameBuffer) - 1);
             if (_strnicmp(materialNameBuffer, name, strlen(name)) == 0)
                 return material;
             material->Release();

@@ -665,8 +665,6 @@ namespace Archetype
     // whose archetype resolves. Called by the player ship build (loadMode 1) and three game
     // object sites.
     void LoadMountedEquipmentCompanions(EquipDescVector const* items, int loadMode);
-    // Hook up the materials (IMatHookUp) of an engine instance and of every instance
-    // IEngine::GetRelatedInstance(instance, 1, ...) walks to. Called by the player ship build
-    // and eight game object and equipment paths.
+    // Hook up the materials (IMatHookUp) of an engine instance and its direct children.
     void HookUpInstanceTreeMaterials(long engineIndex);
 }

@@ -198,13 +198,16 @@ struct NumberGlyphUV
     float v1; // page used height / page height
 };
 
+// The number font includes a slot for the string terminator.
+static unsigned const NUMBER_GLYPH_COUNT = 17;
+
 // A refcounted face keyed by the NumberString's font (NumberFaceGetOrCreate).
 struct NumberFace
 {
     CFontStringChild* Glyph;   // CFontStringChild holding "-.0123456789MK%/" (NumberFaceCreateGlyph)
     int LayoutGen;            // zeroed by NumberFaceGetOrCreate (new face) and NumberFaceResetAll
-    int Advance[17];          // IFont::GetCharWidths widths, one per glyph index
-    NumberGlyphUV UV[17];
+    int Advance[NUMBER_GLYPH_COUNT];
+    NumberGlyphUV UV[NUMBER_GLYPH_COUNT];
     IFont* FontKey;
     int RefCount;
 

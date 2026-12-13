@@ -2468,7 +2468,7 @@ bool CNNInventory::FillItemRow(int* counter, unsigned archID, int filterMode, in
             if (archID == 0)
             {
                 if (emptyIDs != 0)
-                    nameText->SetProperty(TEXT_PROP_SET_IDS, 0x38a, 0);
+                    nameText->SetProperty(TEXT_PROP_SET_IDS, IDS_INVENTORY_BLANK, 0);
             }
             else
             {
@@ -2618,7 +2618,7 @@ bool CNNInventory::FillItemRow(int* counter, unsigned archID, int filterMode, in
         if (m_CargoMissionText[row] != nullptr)
         {
             if (mission != 0)
-                m_CargoMissionText[row]->SetProperty(TEXT_PROP_SET_IDS, 0x576, 0);
+                m_CargoMissionText[row]->SetProperty(TEXT_PROP_SET_IDS, IDS_MISSION_CARGO, 0);
             else
                 m_CargoMissionText[row]->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(L""), 0);
         }

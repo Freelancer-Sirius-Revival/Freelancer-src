@@ -96,12 +96,12 @@ namespace Archetype
                 partName = "Root";
 
             // More than eight levels: always formatted, reported once (s_ArchLODWarned latch).
-            if (lodCount > 8)
+            if (lodCount > MAX_LOD_RANGES)
             {
                 char message[0x2000];
                 _snprintf(message, sizeof(message),
-                          "number of lods(%d) in mesh exceeded max lods(%d) for %s", lodCount, 8,
-                          partName);
+                          "number of lods(%d) in mesh exceeded max lods(%d) for %s",
+                          lodCount, MAX_LOD_RANGES, partName);
                 if (s_ArchLODWarned == 0)
                 {
                     s_ArchLODWarned = 1;
@@ -137,7 +137,7 @@ namespace Archetype
 
             // Both compares are false when unordered (x87). A mesh with more than eight levels (a
             // modded model) is tested on the last range slot, Ranges[8].
-            int const farSlot = lodCount < 8 ? lodCount : 8;
+            int const farSlot = lodCount < MAX_LOD_RANGES ? lodCount : MAX_LOD_RANGES;
             bool farClamp = false;
             if ((double)raw[farSlot] < (double)ARCH_LOD_FAR_CUTOFF &&
                 (double)s_ArchLODScale * (double)raw[farSlot] >
@@ -214,7 +214,7 @@ namespace Archetype
                 while (node != nullptr)
                 {
                     int i = 0;
-                    while (i < 8)
+                    while (i < MAX_LOD_RANGES)
                     {
                         if (!((double)blendSource[i] >= 0.0))
                             break;
@@ -274,7 +274,7 @@ namespace Archetype
 
             FLODNode* node = *nodeSlot;
             unsigned index = 0;
-            while (!reader->IsValueEmpty(index) && index < 8)
+            while (!reader->IsValueEmpty(index) && index < MAX_LOD_RANGES)
             {
                 node->Ranges[index] = reader->GetValueFloat(index) * s_LODRangeScale;
                 index += 1;

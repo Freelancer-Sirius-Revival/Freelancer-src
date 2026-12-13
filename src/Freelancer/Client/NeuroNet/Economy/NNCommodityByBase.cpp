@@ -482,7 +482,7 @@ bool CNNCommodityByBase::Create(CWin3D* /*newParent*/, void* data)
     // difference are exact in double, so the decomp's one rounding gives the same float.
     float const lineTop = 0.153f;
     float const lineStep = 0.03f;
-    for (int line = 0; line < 13; ++line)
+    for (int line = 0; line < VISIBLE_ROWS; ++line)
     {
         float const y = (float)((double)lineTop -
                                            (double)line *
@@ -549,7 +549,7 @@ void CNNCommodityByBase::RefreshRows()
 
     // Line i shows row m_FirstRow + i (signed compare with the count).
     int row = m_FirstRow;
-    for (int line = 0; line < 13; ++line, ++row)
+    for (int line = 0; line < VISIBLE_ROWS; ++line, ++row)
     {
         CommodityByBaseRowControls& controls = m_Rows[line];
         if (row >= count)
@@ -588,7 +588,7 @@ void CNNCommodityByBase::RefreshRows()
     }
 
     // The scroll bar is hidden while the rows fit.
-    int const extra = count - 13;
+    int const extra = count - VISIBLE_ROWS;
     if (extra <= 0)
     {
         m_Scroll->Disable();
@@ -645,7 +645,7 @@ intptr_t CNNCommodityByBase::SetProperty(int msg, uintptr_t a, uintptr_t b)
         return 0;
     }
 
-    for (int line = 0; line < 13; ++line)
+    for (int line = 0; line < VISIBLE_ROWS; ++line)
     {
         CommodityByBaseRowControls const& controls = m_Rows[line];
         if (a != reinterpret_cast<uintptr_t>(controls.Base) &&
@@ -701,7 +701,7 @@ void CNNCommodityByBase::Update()
 
     // A visible line (tested on its base name) pulses when the mouse is over any of its four
     // controls.
-    for (int line = 0; line < 13; ++line)
+    for (int line = 0; line < VISIBLE_ROWS; ++line)
     {
         CommodityByBaseRowControls const& controls = m_Rows[line];
         if (controls.Base == nullptr || !controls.Base->HasFlag(WIN3D_VISIBLE))

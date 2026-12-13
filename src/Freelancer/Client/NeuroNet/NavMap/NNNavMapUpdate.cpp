@@ -3,6 +3,7 @@
 // Retail: freelancer.exe, Client\nn\NN_NavMap.cpp, class NeuroNetNavMap.
 
 #include "NNNavMap.h"
+#include "Resources/StringIDs.h"
 #include "Common/Geometry.h"
 #include "NeuroNet/Missions/BestPath.h"
 #include "Interface/Controls/CargoBarControl.h"
@@ -148,8 +149,7 @@ namespace
     }
 
     // The system name the nav map shows (InitialShow, Update twice): the name string into
-    // g_NNTextScratchB, upper-cased, set as the text; the hidden systems (and none) show ids
-    // 0x62a.
+    // g_NNTextScratchB, upper-cased. Hidden and missing systems share a fallback.
     void NavMapShowSystemName(CWinControl* text, Universe::ISystem const* system,
                               unsigned const* skipSystemIDs)
     {
@@ -168,7 +168,7 @@ namespace
         }
         if (hidden)
         {
-            text->SetProperty(TEXT_PROP_SET_IDS, 0x62a, 0);
+            text->SetProperty(TEXT_PROP_SET_IDS, IDS_NAV_MAP_NOT_AVAILABLE, 0);
             return;
         }
         GetIDsStringWWithRawFallback((unsigned)system->GetStridName(), g_NNTextScratchB,

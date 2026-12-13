@@ -475,7 +475,7 @@ void CNNRepair::PopulateList()
         memset(&item, 0, sizeof(item));
         item.Kind = REPAIR_ITEM_HULL;
         item.ID = 0;
-        item.NameIDs = 0x428;
+        item.NameIDs = IDS_SHIP_HULL;
         item.Cost = hullCost;
         item.HealthPercent = (int)((double)health * 100.0);
         item.IconMesh = nullptr;
@@ -493,7 +493,7 @@ void CNNRepair::PopulateList()
         // The bits of the health are compared with those of 1.0f, not the value.
         if (BitCast<uint32_t>(desc.Health) == 0x3f800000)
             continue;
-        int nameIDs = 0x429;
+        int nameIDs = IDS_SHIP_COMPONENT;
         int cost = 0;
         if (ship != nullptr)
         {

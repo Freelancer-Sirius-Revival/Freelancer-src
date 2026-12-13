@@ -100,11 +100,10 @@ bool __cdecl HardpointPosition(long instance, char const* hpName, Vector* outPos
 // Helpers local to this file.
 namespace
 {
-    // GetRelatedInstance with flag 1: the next child of instance after previous (-1 = the
-    // first); -1 when there are no more.
+    // Pass -1 for the first child. Returns -1 after the last child.
     long NextChildInstance(long instance, long previous)
     {
-        return DALib::g_Engine->GetRelatedInstance(instance, 1, previous);
+        return DALib::g_Engine->GetRelatedInstance(instance, RELATED_CHILDREN, previous);
     }
 } // namespace
 
@@ -113,13 +112,13 @@ void __cdecl CompoundInstanceAnalyze(long instance, void (__cdecl* callback)(lon
 {
     // Pre-order. No checks of callback, instance or DALib::g_Engine.
     callback(instance, context);
-    long child = -1;
+    long child = INVALID_INSTANCE_INDEX;
     do
     {
         child = NextChildInstance(instance, child);
-        if (child != -1)
+        if (child != INVALID_INSTANCE_INDEX)
             CompoundInstanceAnalyze(child, callback, context);
-    } while (child != -1);
+    } while (child != INVALID_INSTANCE_INDEX);
 }
 
 // Helpers local to this file.
@@ -137,13 +136,13 @@ namespace
 int __cdecl CompoundInstanceCount(long instance)
 {
     int count = 1;
-    long child = -1;
+    long child = INVALID_INSTANCE_INDEX;
     do
     {
         child = NextChildInstance(instance, child);
-        if (child != -1)
+        if (child != INVALID_INSTANCE_INDEX)
             CompoundInstanceAnalyze(child, CompoundInstanceCountAnalyzeCallback, &count);
-    } while (child != -1);
+    } while (child != INVALID_INSTANCE_INDEX);
     return count;
 }
 
@@ -209,13 +208,13 @@ void __cdecl CompoundInstanceList(long instance, int* outCount, long** outArray)
     // CompoundInstanceCount's walk, inline. No null checks of the outputs. The
     // caller frees the array with operator delete, hence the raw allocation.
     int count = 1;
-    long child = -1;
+    long child = INVALID_INSTANCE_INDEX;
     do
     {
         child = NextChildInstance(instance, child);
-        if (child != -1)
+        if (child != INVALID_INSTANCE_INDEX)
             CompoundInstanceAnalyze(child, CompoundInstanceCountAnalyzeCallback, &count);
-    } while (child != -1);
+    } while (child != INVALID_INSTANCE_INDEX);
 
     *outCount = count;
     long* const array = (long*)::operator new((size_t)count * sizeof(long));
@@ -223,13 +222,13 @@ void __cdecl CompoundInstanceList(long instance, int* outCount, long** outArray)
     array[0] = instance;
 
     long* cursor = array + 1;
-    child = -1;
+    child = INVALID_INSTANCE_INDEX;
     do
     {
         child = NextChildInstance(instance, child);
-        if (child != -1)
+        if (child != INVALID_INSTANCE_INDEX)
             CompoundInstanceAnalyze(child, AppendInstance, &cursor);
-    } while (child != -1);
+    } while (child != INVALID_INSTANCE_INDEX);
 }
 
 // Retail: 0x06303720
@@ -244,13 +243,13 @@ long __cdecl CompoundInstanceFindFirstName(long instance, char const* name)
     scan.Name = name;
     if (CompoundInstanceNameMatches(instance, name))
         ++count;
-    long child = -1;
+    long child = INVALID_INSTANCE_INDEX;
     do
     {
         child = NextChildInstance(instance, child);
-        if (child != -1)
+        if (child != INVALID_INSTANCE_INDEX)
             CompoundInstanceAnalyze(child, CountMatchingName, &scan);
-    } while (child != -1);
+    } while (child != INVALID_INSTANCE_INDEX);
 
     long* const array = new long[count];
     NameScan fill;
@@ -262,13 +261,13 @@ long __cdecl CompoundInstanceFindFirstName(long instance, char const* name)
         *fill.Cursor = instance;
         fill.Cursor += 1;
     }
-    child = -1;
+    child = INVALID_INSTANCE_INDEX;
     do
     {
         child = NextChildInstance(instance, child);
-        if (child != -1)
+        if (child != INVALID_INSTANCE_INDEX)
             CompoundInstanceAnalyze(child, AppendMatchingName, &fill);
-    } while (child != -1);
+    } while (child != INVALID_INSTANCE_INDEX);
 
     if (count == 0)
     {
@@ -287,14 +286,15 @@ long __cdecl CompoundInstanceFindFirstName(long instance, char const* name)
 // Retail: 0x0630e750
 long __cdecl FindChild(long instance, char const* name)
 {
-    long found = -1;
-    long child = DALib::g_Engine->GetRelatedInstance(instance, 1, INVALID_INSTANCE_INDEX);
-    if (child == -1)
+    long found = INVALID_INSTANCE_INDEX;
+    long child = DALib::g_Engine->GetRelatedInstance(
+        instance, RELATED_CHILDREN, INVALID_INSTANCE_INDEX);
+    if (child == INVALID_INSTANCE_INDEX)
         return found;
 
     do
     {
-        if (found != -1)
+        if (found != INVALID_INSTANCE_INDEX)
             return found;
         NameKey info = {nullptr, 0};
         char const* childName = DALib::g_Engine->GetInstanceName(&info, child)->Name;
@@ -303,8 +303,8 @@ long __cdecl FindChild(long instance, char const* name)
         if (_stricmp(childName, name) == 0)
             return child;
         found = FindChild(child, name);
-        child = DALib::g_Engine->GetRelatedInstance(instance, 1, child);
-    } while (child != -1);
+        child = DALib::g_Engine->GetRelatedInstance(instance, RELATED_CHILDREN, child);
+    } while (child != INVALID_INSTANCE_INDEX);
     return found;
 }
 
@@ -381,11 +381,9 @@ namespace
 } // namespace
 
 // Retail: 0x0630f070
-COMMON_API int __cdecl NumHardpoints(long inst, bool flag)
+COMMON_API int __cdecl NumHardpoints(long inst, bool includeDescendants)
 {
-    // With flag, also every child from GetRelatedInstance with flag 0 (where
-    // CompoundInstanceAnalyze uses 1). The archetype handle is released at once but stays a
-    // valid lookup key. No null tests on DALib.
+    // The archetype handle is released at once but stays a valid lookup key.
     int count = 0;
     auto const countHardpointsOn = [&](long handle)
     {
@@ -396,12 +394,13 @@ COMMON_API int __cdecl NumHardpoints(long inst, bool flag)
 
     countHardpointsOn(inst);
 
-    if (!flag)
+    if (!includeDescendants)
         return count;
 
-    for (long child = DALib::g_Engine->GetRelatedInstance(inst, 0, INVALID_INSTANCE_INDEX);
-         child != -1;
-         child = DALib::g_Engine->GetRelatedInstance(inst, 0, child))
+    for (InstanceIndex child = DALib::g_Engine->GetRelatedInstance(
+             inst, RELATED_DESCENDANTS, INVALID_INSTANCE_INDEX);
+         child != INVALID_INSTANCE_INDEX;
+         child = DALib::g_Engine->GetRelatedInstance(inst, RELATED_DESCENDANTS, child))
     {
         countHardpointsOn(child);
     }
@@ -518,9 +517,6 @@ bool __cdecl HardpointPositionLocal(long instance, char const* hpName, Vector* o
 // Helpers local to this file.
 namespace
 {
-    // The engine handle sentinel the whole hardpoint block compares against.
-    long const NO_ENGINE_HANDLE = -1;
-
     // The search shared by FindHardpoint and FindHardpointOS. Returns the
     // handle it matched on, which for a child hit is the child's, not the caller's.
     // Retail: 0x0630e870
@@ -531,7 +527,7 @@ namespace
 
         // The archetype (part) handle of the instance; -1 when there is none.
         const ArchetypeIndex part = engine->GetInstanceArchetype(handle);
-        if ((long)part == NO_ENGINE_HANDLE)
+        if (part == INVALID_ARCHETYPE_INDEX)
             return false;
 
         NameKey query;
@@ -549,11 +545,11 @@ namespace
             return true;
         }
 
-        long child = NO_ENGINE_HANDLE;
+        long child = INVALID_INSTANCE_INDEX;
         while (true)
         {
-            child = engine->GetRelatedInstance(handle, 1, child);
-            if (child == NO_ENGINE_HANDLE)
+            child = engine->GetRelatedInstance(handle, RELATED_CHILDREN, child);
+            if (child == INVALID_INSTANCE_INDEX)
                 return false;
             if (FindHardpointCore(child, name, outHandle, outInfo))
                 return true;

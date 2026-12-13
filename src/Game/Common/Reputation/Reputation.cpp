@@ -283,13 +283,7 @@ int __cdecl Reputation::GetNickname(FixedString<16>& out, unsigned const& groupI
     if (group == nullptr)
         return -1;
     // out's bytes past the terminator are left as they were.
-    char const* src = group->Nickname.Data;
-    unsigned len = (unsigned)strlen(src);
-    if (len >= 16)
-        len = 15;
-    memcpy(out.Data, src, len);
-    out.Data[len] = '\0';
-    out.Length = len;
+    out = group->Nickname.Data;
     return 0;
 }
 

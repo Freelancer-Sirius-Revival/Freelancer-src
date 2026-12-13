@@ -11,11 +11,13 @@ class INIReader;
 
 namespace Archetype
 {
+    static int const MAX_LOD_RANGES = 8;
+
     // The ranges of one [LOD] section for one part (ObjCRC 0 for any part), linked into the
     // archetype's list.
     struct FLODNode
     {
-        float Ranges[9];        // up to eight ranges, then -1.0f in the slot after the last one
+        float Ranges[MAX_LOD_RANGES + 1];  // -1.0f in the slot after the last range
         unsigned ObjCRC;
         // 0 at creation; 1 on the head and the matched node once applied; nothing reads it.
         unsigned char Applied;

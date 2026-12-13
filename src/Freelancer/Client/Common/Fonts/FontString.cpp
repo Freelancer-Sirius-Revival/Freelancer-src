@@ -1169,17 +1169,13 @@ void FontString::SetNumberText(char const* format)
 namespace
 {
 
-// The glyph text and its capacity (wcslen + 1 = 17). The original builds the pair at startup
-// and nothing else writes it, so here it is a constant.
-wchar_t const NUMBER_GLYPH_TEXT[] = L"-.0123456789MK%/";
-unsigned const NUMBER_GLYPH_TEXT_CAPACITY = 17;
+// The font uses wide text. Printf looks up the same glyphs by byte.
+wchar_t const NUMBER_GLYPH_TEXT[NUMBER_GLYPH_COUNT] = L"-.0123456789MK%/";
+char const NUMBER_GLYPH_CHARS[NUMBER_GLYPH_COUNT] = "-.0123456789MK%/";
 
-// The byte -> glyph index map Printf builds on first use: zeroed, then
-// map["-.0123456789MK%/"[i]] = i for i < 0x11 (the NUL included, so map[0] = 16). Any other byte
-// maps to 0, the '-' glyph.
+// Printf maps the terminator to the last slot and unknown bytes to slot 0 ('-').
 unsigned char s_NumberGlyphMap[0x100];
 unsigned char s_NumberGlyphMapBuilt = 0;
-char const NUMBER_GLYPH_CHARS[] = "-.0123456789MK%/";
 
 // A null source clears a non-empty string; otherwise len (-1: wcslen) characters are copied
 // after growing the buffer to len + 1 (realloc, or malloc with the first character zeroed), and
@@ -1247,7 +1243,7 @@ void NumberFaceCreateGlyph(NumberFace* face)
     CFontStringChild* const glyph = new CFontStringChild();
     face->Glyph = glyph;
     glyph->BindFont(face->FontKey);
-    glyph->AssignText(NUMBER_GLYPH_TEXT, NUMBER_GLYPH_TEXT_CAPACITY);
+    glyph->AssignText(NUMBER_GLYPH_TEXT, NUMBER_GLYPH_COUNT);
     if (glyph->EnsurePages(0) == nullptr)
     {
         glyph->Release();
@@ -1264,9 +1260,10 @@ void NumberFaceBuildTable(NumberFace* face, CFontStringChild* glyph, FontAtlasPa
 {
     IFont* const font = glyph->GetFont();
     wchar_t const* const text = glyph->GetText();
-    std::vector<int> widths(glyph->GetCapacity() > 17 ? glyph->GetCapacity() : 17, 0);
+    std::vector<int> widths(
+        glyph->GetCapacity() > NUMBER_GLYPH_COUNT ? glyph->GetCapacity() : NUMBER_GLYPH_COUNT, 0);
     font->GetCharWidths(text, (int)glyph->GetCapacity(), widths.data());
-    for (unsigned index = 0; index < 17 && index < glyph->GetCapacity(); ++index)
+    for (unsigned index = 0; index < NUMBER_GLYPH_COUNT && index < glyph->GetCapacity(); ++index)
     {
         face->Advance[index] = widths[index];
     }
@@ -1276,7 +1273,7 @@ void NumberFaceBuildTable(NumberFace* face, CFontStringChild* glyph, FontAtlasPa
                           (double)(int)page->PageH;
     float previous = 0.0f;
     float sum = 0.0f;
-    for (unsigned index = 0; index < 17; ++index)
+    for (unsigned index = 0; index < NUMBER_GLYPH_COUNT; ++index)
     {
         sum = (float)((double)face->Advance[index] +
                                  (double)sum);
@@ -1597,7 +1594,7 @@ void CNumberStringChild::Printf(char const* format, ...)
     {
         s_NumberGlyphMapBuilt = 1;
         std::memset(s_NumberGlyphMap, 0, sizeof(s_NumberGlyphMap));
-        for (unsigned index = 0; index < 0x11; ++index)
+        for (unsigned index = 0; index < NUMBER_GLYPH_COUNT; ++index)
         {
             s_NumberGlyphMap[(unsigned char)NUMBER_GLYPH_CHARS[index]] = (unsigned char)index;
         }

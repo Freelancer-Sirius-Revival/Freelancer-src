@@ -134,10 +134,15 @@ void StarSysLeave(IObjRW* player);
 // StarSysLeave(nullptr). Retail caller: SpaceApp::Shutdown (SpaceApp.cpp).
 void StarSysLeaveWithoutPlayer();
 
-// viewer's attitude towards target, bucketed: -1 at or below -0.6, 1 at or above 0.6, 0
-// otherwise and whenever either side is null or the query fails. The StarSys callers pass (player, other): the other
-// object's attitude towards the player. Callers across the exe (HUD, scanner, StarSys music);
-// defined in StarSys.cpp.
+enum AttitudeClass
+{
+    ATTITUDE_HOSTILE = -1,
+    ATTITUDE_NEUTRAL = 0,
+    ATTITUDE_FRIENDLY = 1,
+};
+
+// The viewer's attitude towards the target. Pass (player, other) for the other object's
+// attitude towards the player. A missing object or failed query counts as neutral.
 struct IObjInspect;
 int GetAttitudeClass(IObjInspect const* target, IObjInspect const* viewer);
 // other is the ship of another player in the (multiplayer) group of playerShip.

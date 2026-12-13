@@ -35,6 +35,8 @@ struct HUDNamedValue
     bool Lookup(char const* name, int* outValue, unsigned count) const;
 };
 
+static int const MANEUVER_BUTTON_COUNT = 4;
+
 // One [Maneuvers] "maneuver" line (an element of CHUD_Maneuvers::m_Maneuvers):
 //   maneuver = <behaviour name>, <tooltip ids>, <ids>, <mesh>, <gray mesh>
 struct HUDManeuver
@@ -109,7 +111,7 @@ public:
 
 private:
     // The decomp leaves out the unused members noted below.
-    CWinControl* m_Buttons[4];              // "ManeuverButton0..3"
+    CWinControl* m_Buttons[MANEUVER_BUTTON_COUNT];
     std::vector<HUDManeuver> m_Maneuvers;
     FormationRequestState m_FormationState;
     BaseWatcher m_FormationTarget;

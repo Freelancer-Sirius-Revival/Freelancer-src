@@ -1029,9 +1029,10 @@ void CEqObj::ComputeExplosionDmgBoundingSphere(float& outRadius, Vector& outCent
     // Every related instance in the root group. Bounds fold on the unrounded
     // value; equal or NaN replaces. Each child's world centre and extent is kept.
     std::vector<Geometry::Sphere> children;
-    for (long child = DALib::g_Engine->GetRelatedInstance(instance, 0, INVALID_INSTANCE_INDEX);
-         child != -1;
-         child = DALib::g_Engine->GetRelatedInstance(instance, 0, child))
+    for (InstanceIndex child = DALib::g_Engine->GetRelatedInstance(
+             instance, RELATED_DESCENDANTS, INVALID_INSTANCE_INDEX);
+         child != INVALID_INSTANCE_INDEX;
+         child = DALib::g_Engine->GetRelatedInstance(instance, RELATED_DESCENDANTS, child))
     {
         if (InstToSubobjID(child) != SUBOBJ_ID_ROOT)
             continue;

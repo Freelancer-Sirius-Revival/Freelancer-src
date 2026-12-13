@@ -1632,7 +1632,7 @@ namespace
         return ChildIndex;
     }
 
-    // Walk the engine's GetRelatedInstance(owner root, 0, cursor) for TLR_Left/Right.
+    // Search the owner's descendants for TLR_Left and TLR_Right.
     // Retail: 0x00516af0
     void CCliTradeLaneEquipFX::FindTlrHardpoints()
     {
@@ -1642,9 +1642,9 @@ namespace
         if (owner == nullptr)
             return;
         InstanceIndex root = owner->GetIndex();
-        InstanceIndex child = DALib::g_Engine->GetRelatedInstance(root, 0, -1);
-        while (child != 0 && child != INVALID_INSTANCE_INDEX &&
-               (ptrdiff_t)child != -1)
+        InstanceIndex child = DALib::g_Engine->GetRelatedInstance(
+            root, RELATED_DESCENDANTS, INVALID_INSTANCE_INDEX);
+        while (child != 0 && child != INVALID_INSTANCE_INDEX)
         {
             NameKey nameOut = {};
             NameKey* name = DALib::g_Engine->GetInstanceName(&nameOut, child);
@@ -1666,7 +1666,7 @@ namespace
                 if (m_TlrRight.ChildIndex != -1)
                     return;
             }
-            child = DALib::g_Engine->GetRelatedInstance(root, 0, child);
+            child = DALib::g_Engine->GetRelatedInstance(root, RELATED_DESCENDANTS, child);
         }
     }
 

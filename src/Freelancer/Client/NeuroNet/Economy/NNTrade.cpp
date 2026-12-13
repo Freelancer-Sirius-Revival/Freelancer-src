@@ -403,7 +403,7 @@ bool CNNTrade::Create(CWin3D* newParent, void* data)
     m_PlayerName->SetProperty(TEXT_PROP_SET_TEXT, PointerArg(GetPlayerCharacterName()), 0);
     m_TargetName->SetProperty(TEXT_PROP_SET_TEXT, PointerArg(TARGET_NAME_PLACEHOLDER), 0);
 
-    // The two "accepted" texts start as red "not accepted" (ids 0x75a).
+    // The two "accepted" texts start as red "not accepted".
     FormatTradeWidgetName("PlayerAcceptedText");
     m_PlayerAcceptedText = CreateTextControl(g_TradeWidgetName, "SubHeader", &zero,
                                              "hp_player_accepted", 0.415f, 0.029f, 1.5f, NO_TEXT,
@@ -412,9 +412,9 @@ bool CNNTrade::Create(CWin3D* newParent, void* data)
     m_TargetAcceptedText = CreateTextControl(g_TradeWidgetName, "SubHeader", &zero,
                                              "hp_target_accepted", 0.415f, 0.029f, 1.5f, NO_TEXT,
                                              FONT_ALIGN_CENTER, NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
-    m_PlayerAcceptedText->SetProperty(TEXT_PROP_SET_IDS, 0x75a, 0);
+    m_PlayerAcceptedText->SetProperty(TEXT_PROP_SET_IDS, IDS_TRADE_NOT_ACCEPTED, 0);
     m_PlayerAcceptedText->SetTextColour(TradeColour(0xff, 0, 0, 0xc0));
-    m_TargetAcceptedText->SetProperty(TEXT_PROP_SET_IDS, 0x75a, 0);
+    m_TargetAcceptedText->SetProperty(TEXT_PROP_SET_IDS, IDS_TRADE_NOT_ACCEPTED, 0);
     m_TargetAcceptedText->SetTextColour(TradeColour(0xff, 0, 0, 0xc0));
 
     // The player's full cargo bar, its half extents from the mesh.
@@ -430,8 +430,8 @@ bool CNNTrade::Create(CWin3D* newParent, void* data)
     FormatTradeWidgetName("PlayerCargoText");
     m_PlayerCargoText = CreateTextControl(
         g_TradeWidgetName, "SubHeader", &zero, "hp_player_cargo_text",
-        m_PlayerCargoFull->HalfExtents.x + m_PlayerCargoFull->HalfExtents.x, 0.051f, 1.25f, 0x755,
-        FONT_ALIGN_CENTER, NO_TOOL_TIP, TEXT_ANCHOR_CENTER); // "CARGO"
+        m_PlayerCargoFull->HalfExtents.x + m_PlayerCargoFull->HalfExtents.x, 0.051f, 1.25f,
+        IDS_TRADE_CARGO, FONT_ALIGN_CENTER, NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
 
     // The empty bar under the same name and hardpoint; the full one is hidden.
     FormatTradeWidgetName("PlayerCargoBarFull");
@@ -455,8 +455,8 @@ bool CNNTrade::Create(CWin3D* newParent, void* data)
     FormatTradeWidgetName("TargetCargoText");
     m_TargetCargoText = CreateTextControl(
         g_TradeWidgetName, "SubHeader", &zero, "hp_traget_cargo_text",
-        m_TargetCargoFull->HalfExtents.x + m_TargetCargoFull->HalfExtents.x, 0.051f, 1.25f, 0x755,
-        FONT_ALIGN_CENTER, NO_TOOL_TIP, TEXT_ANCHOR_CENTER); // "CARGO"
+        m_TargetCargoFull->HalfExtents.x + m_TargetCargoFull->HalfExtents.x, 0.051f, 1.25f,
+        IDS_TRADE_CARGO, FONT_ALIGN_CENTER, NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
 
     FormatTradeWidgetName("TargetCargoBarFull");
     m_TargetCargoEmpty = CreateStaticControl(
@@ -529,8 +529,8 @@ bool CNNTrade::Create(CWin3D* newParent, void* data)
     m_AcceptTradeText = CreateTextControl(
         g_TradeWidgetName, "ButtonText", &zero, "hp_center_trade_accept",
         m_AcceptTradeFrame->HalfExtents.x + m_AcceptTradeFrame->HalfExtents.x,
-        m_AcceptTradeFrame->HalfExtents.y + m_AcceptTradeFrame->HalfExtents.y, 2.0f, 0x756,
-        FONT_ALIGN_CENTER, NO_TOOL_TIP, TEXT_ANCHOR_CENTER); // "ACCEPT TRADE"
+        m_AcceptTradeFrame->HalfExtents.y + m_AcceptTradeFrame->HalfExtents.y, 2.0f,
+        IDS_ACCEPT_TRADE, FONT_ALIGN_CENTER, NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
 
     // The player's info card, hidden: frame, close button, a turning ship view (view flag 0x80
     // cleared), the item's name and a RichTextWin for the info text.
@@ -962,7 +962,9 @@ void CNNTrade::SetMode(int newMode)
     // Start at the most; the title says which way it goes.
     m_QuantityBar->SetProperty(SCROLL_PROP_SET_VALUE, (uintptr_t)most, 0);
     SetQuantity(most);
-    m_QuantityTitle->SetProperty(TEXT_PROP_SET_IDS, (m_SelectedLine->Owner == m_PlayerList) ? 0x757 : 0x758, 0);
+    unsigned const title =
+        m_SelectedLine->Owner == m_PlayerList ? IDS_ADD_TO_OFFER : IDS_ADJUST_OFFER;
+    m_QuantityTitle->SetProperty(TEXT_PROP_SET_IDS, title, 0);
 
     // Nothing fits: the voice line and back to browsing.
     if (most >= 1)
@@ -1108,15 +1110,15 @@ void CNNTrade::SetTarget(unsigned objectID)
 // Retail: 0x004c2620
 void CNNTrade::SetTargetAccepted(unsigned char accepted)
 {
-    // Ids 0x759 on green, else 0x75a on red; alpha 0xc0.
+    // Green for accepted, red otherwise. Both use alpha 0xc0.
     if (accepted == 1)
     {
-        m_TargetAcceptedText->SetProperty(TEXT_PROP_SET_IDS, 0x759, 0);
+        m_TargetAcceptedText->SetProperty(TEXT_PROP_SET_IDS, IDS_TRADE_ACCEPTED, 0);
         m_TargetAcceptedText->SetTextColour(TradeColour(0, 0xff, 0, 0xc0));
     }
     else
     {
-        m_TargetAcceptedText->SetProperty(TEXT_PROP_SET_IDS, 0x75a, 0);
+        m_TargetAcceptedText->SetProperty(TEXT_PROP_SET_IDS, IDS_TRADE_NOT_ACCEPTED, 0);
         m_TargetAcceptedText->SetTextColour(TradeColour(0xff, 0, 0, 0xc0));
     }
 }
@@ -1127,12 +1129,12 @@ void CNNTrade::SetPlayerAccepted(unsigned char accepted)
     // SetTargetAccepted's body on m_PlayerAcceptedText.
     if (accepted == 1)
     {
-        m_PlayerAcceptedText->SetProperty(TEXT_PROP_SET_IDS, 0x759, 0);
+        m_PlayerAcceptedText->SetProperty(TEXT_PROP_SET_IDS, IDS_TRADE_ACCEPTED, 0);
         m_PlayerAcceptedText->SetTextColour(TradeColour(0, 0xff, 0, 0xc0));
     }
     else
     {
-        m_PlayerAcceptedText->SetProperty(TEXT_PROP_SET_IDS, 0x75a, 0);
+        m_PlayerAcceptedText->SetProperty(TEXT_PROP_SET_IDS, IDS_TRADE_NOT_ACCEPTED, 0);
         m_PlayerAcceptedText->SetTextColour(TradeColour(0xff, 0, 0, 0xc0));
     }
 }
@@ -1495,7 +1497,7 @@ intptr_t CNNTrade::SetProperty(int msg, uintptr_t a, uintptr_t b)
     if (control == m_AcceptTradeFrame)
     {
         // The player accepts: green text, IServer::AcceptTrade.
-        m_PlayerAcceptedText->SetProperty(TEXT_PROP_SET_IDS, 0x759, 0);
+        m_PlayerAcceptedText->SetProperty(TEXT_PROP_SET_IDS, IDS_TRADE_ACCEPTED, 0);
         m_PlayerAcceptedText->SetTextColour(TradeColour(0, 0xff, 0, 0xc0));
         g_Server->AcceptTrade(GetPlayerConnectionID(), true);
         return 0;

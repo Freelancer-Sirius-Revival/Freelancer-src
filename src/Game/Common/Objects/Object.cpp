@@ -515,10 +515,9 @@ namespace
     // Retail: 0x062ad6f0
     void CollectHierarchyObjects(CObject* parent, long inst, CheapSet<CObject*, std::less<CObject*>>& set)
     {
-        // IEngine passes instance handles as pointer-sized values.
-        const InstanceIndex instHandle = inst;
-        long child = DALib::g_Engine->GetRelatedInstance(instHandle, 1, (intptr_t)-1);
-        while (child != -1)
+        InstanceIndex child = DALib::g_Engine->GetRelatedInstance(
+            inst, RELATED_CHILDREN, INVALID_INSTANCE_INDEX);
+        while (child != INVALID_INSTANCE_INDEX)
         {
             CObject* const obj = static_cast<CObject*>(DALib::g_Engine->GetInstanceUserData(child));
             if (obj == parent)
@@ -530,7 +529,7 @@ namespace
                 set.Insert(obj);
                 CollectHierarchyObjects(obj, obj->GetIndex(), set);
             }
-            child = DALib::g_Engine->GetRelatedInstance(instHandle, 1, child);
+            child = DALib::g_Engine->GetRelatedInstance(inst, RELATED_CHILDREN, child);
         }
     }
 } // namespace

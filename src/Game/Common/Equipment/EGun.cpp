@@ -593,13 +593,14 @@ void CEGun::BindTurretJoints(long root)
     if (InstanceRelative(root)->Type == JOINT_TYPE_REV)
         m_Yaw.Bind(this, root);
 
-    long child = DALib::g_Engine->GetRelatedInstance(rootInst, 1, INVALID_INSTANCE_INDEX);
+    long child = DALib::g_Engine->GetRelatedInstance(
+        rootInst, RELATED_CHILDREN, INVALID_INSTANCE_INDEX);
     while (child != INVALID_ENGINE_INSTANCE)
     {
         EngineJointBlock const* const childRel = InstanceRelative(child);
         if (childRel != nullptr && childRel->Type == JOINT_TYPE_REV)
             m_Pitch.Bind(this, child);
-        child = DALib::g_Engine->GetRelatedInstance(rootInst, 1, child);
+        child = DALib::g_Engine->GetRelatedInstance(rootInst, RELATED_CHILDREN, child);
     }
 }
 

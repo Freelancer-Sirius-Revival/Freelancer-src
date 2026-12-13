@@ -278,7 +278,8 @@ Vector* HUDInstanceBounds::GetCenter(Vector* out) const
 void HUDInstanceBounds::ExpandChildren(InstanceIndex instance, Transform const* xform,
                                         bool includeShieldParts)
 {
-    InstanceIndex child = DALib::g_Engine->GetRelatedInstance(instance, 1, INVALID_INSTANCE_INDEX);
+    InstanceIndex child = DALib::g_Engine->GetRelatedInstance(
+        instance, RELATED_CHILDREN, INVALID_INSTANCE_INDEX);
     while (child != INVALID_INSTANCE_INDEX)
     {
         if (includeShieldParts || !IsShieldPart(child))
@@ -327,7 +328,7 @@ void HUDInstanceBounds::ExpandChildren(InstanceIndex instance, Transform const* 
 
             ExpandChildren(child, xform, includeShieldParts);
         }
-        child = DALib::g_Engine->GetRelatedInstance(instance, 1, child);
+        child = DALib::g_Engine->GetRelatedInstance(instance, RELATED_CHILDREN, child);
     }
 }
 
@@ -434,14 +435,15 @@ bool HUDSpherePick::Test(InstanceIndex instance, float slack)
 {
     // Every child first.
     bool hit = false;
-    InstanceIndex child = DALib::g_Engine->GetRelatedInstance(instance, 1, INVALID_INSTANCE_INDEX);
+    InstanceIndex child = DALib::g_Engine->GetRelatedInstance(
+        instance, RELATED_CHILDREN, INVALID_INSTANCE_INDEX);
     while (child != INVALID_INSTANCE_INDEX)
     {
         if (Test(child, slack))
         {
             hit = true;
         }
-        child = DALib::g_Engine->GetRelatedInstance(instance, 1, child);
+        child = DALib::g_Engine->GetRelatedInstance(instance, RELATED_CHILDREN, child);
     }
 
     // Then this instance's extent-flag-1 sphere.

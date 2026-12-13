@@ -609,7 +609,7 @@ namespace
             if (target == nullptr)
                 continue;
             // GetAttitudeClass(player, target): the target's attitude towards the player.
-            if (GetAttitudeClass(PlayerObjRW(), target) == -1)
+            if (GetAttitudeClass(PlayerObjRW(), target) == ATTITUDE_HOSTILE)
                 return true;
         }
         return false;
@@ -1179,21 +1179,21 @@ void StarSysNoteDamage(IObjRW* victim, DamageList const* damage)
     unsigned const playerID = player->GetID();
     unsigned const inflictorID = damage->InflictorID;
 
-    bool flag = false;
+    bool hostileHitPlayer = false;
     if (victim->GetID() == playerID)
     {
-        if (GetAttitudeClass(PlayerObjRW(), FindClientObject(inflictorID)) == -1)
-            flag = true;
+        if (GetAttitudeClass(PlayerObjRW(), FindClientObject(inflictorID)) == ATTITUDE_HOSTILE)
+            hostileHitPlayer = true;
     }
     if (inflictorID == playerID)
     {
-        if (GetAttitudeClass(PlayerObjRW(), victim) == -1)
+        if (GetAttitudeClass(PlayerObjRW(), victim) == ATTITUDE_HOSTILE)
         {
             s_MusicBattleHit = 1;
             return;
         }
     }
-    if (flag)
+    if (hostileHitPlayer)
         s_MusicBattleHit = 1;
 }
 
@@ -1216,7 +1216,7 @@ void StarSysNoteTargetChange(unsigned shipID)
     IObjRW* const target = static_cast<CShip*>(obj)->GetTarget();
     if (target == nullptr)
         return;
-    if (GetAttitudeClass(PlayerObjRW(), target) == -1)
+    if (GetAttitudeClass(PlayerObjRW(), target) == ATTITUDE_HOSTILE)
         s_MusicBattleHit = 1;
 }
 
@@ -1271,21 +1271,19 @@ bool IsGroupMemberShownNeutral(IObjInspect const* playerShip, IObjInspect const*
 // Retail: 0x0045a490
 int GetAttitudeClass(IObjInspect const* target, IObjInspect const* viewer)
 {
-    // -1 hostile (<= -0.6), 1 friendly (>= 0.6), 0 otherwise / on failure.
     if (target == nullptr || viewer == nullptr)
-        return 0;
+        return ATTITUDE_NEUTRAL;
     float attitude = 0.0f;
     if (viewer->GetAttitudeTowards(attitude, target) != 0)
-        return 0;
-    // -1 unless attitude > -0.6 (or unordered).
+        return ATTITUDE_NEUTRAL;
     if (attitude <= -0.6f)
     {
         if (target == PlayerObjRW() && IsGroupMemberShownNeutral(target, viewer))
-            return 0;
-        return -1;
+            return ATTITUDE_NEUTRAL;
+        return ATTITUDE_HOSTILE;
     }
-    // 0 when below (or unordered).
+    // An unordered attitude also counts as neutral.
     if (!(attitude >= 0.6f))
-        return 0;
-    return 1;
+        return ATTITUDE_NEUTRAL;
+    return ATTITUDE_FRIENDLY;
 }

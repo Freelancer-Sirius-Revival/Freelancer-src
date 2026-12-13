@@ -82,6 +82,14 @@ struct EngineJointBlock
 static_assert(sizeof(EngineJointBlock) == ENGINE_JOINT_PAYLOAD_DWORDS * sizeof(unsigned long),
               "FEngineJointBlock is the whole IEngine joint block");
 
+// IEngine::GetRelatedInstance walks the descendants of an instance in depth-first order
+// or just its immediate children.
+enum RelatedInstanceFlags : unsigned long
+{
+    RELATED_DESCENDANTS = 0,
+    RELATED_CHILDREN = 1,
+};
+
 struct IEngine : IDAComponent
 {
     virtual Genresult DACOM_API LoadEngineComponents(IDAComponent* systemContainer) = 0;
@@ -186,6 +194,8 @@ struct IEngine : IDAComponent
     // the map -> -1. The name is a label; the original name is not known.
     virtual InstanceIndex DACOM_API FindMappedInstance(InstanceIndex instance) = 0;
     virtual InstanceIndex DACOM_API GetInstanceParent(InstanceIndex instance) = 0;
+    // Pass INVALID_INSTANCE_INDEX for the first child, then the previous result for the next
+    // instance. Returns INVALID_INSTANCE_INDEX at the end.
     virtual InstanceIndex DACOM_API GetRelatedInstance(InstanceIndex from, unsigned long flags,
                                                        InstanceIndex cursor) = 0;
     virtual InstanceIndex DACOM_API GetInstanceRoot(InstanceIndex instance) = 0;

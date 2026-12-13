@@ -216,13 +216,13 @@ namespace
         if (signal != SIGILL && signal != SIGFPE && signal != SIGSEGV)
         {
             locked = 1;
-            MovieLock(1);
+            MovieLock(MOVIE_LOCK_SIGNAL);
         }
         if (handler == SIG_IGN)
         {
             if (locked != 0)
             {
-                MovieUnlock(1);
+                MovieUnlock(MOVIE_LOCK_SIGNAL);
             }
             return 0;
         }
@@ -230,7 +230,7 @@ namespace
         {
             if (locked != 0)
             {
-                MovieUnlock(1);
+                MovieUnlock(MOVIE_LOCK_SIGNAL);
             }
             MovieExit(3);
             return 0;
@@ -260,7 +260,7 @@ namespace
         }
         if (locked != 0)
         {
-            MovieUnlock(1);
+            MovieUnlock(MOVIE_LOCK_SIGNAL);
         }
         if (signal == SIGFPE)
         {

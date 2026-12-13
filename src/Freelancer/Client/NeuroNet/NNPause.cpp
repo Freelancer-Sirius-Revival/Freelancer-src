@@ -62,7 +62,7 @@ CNNPause::CNNPause()
 {
     // The original leaves the other members to Create, which writes them before anything reads
     // them; here they start at zero.
-    for (int index = 0; index < 5; ++index)
+    for (int index = 0; index < MAX_BUTTONS; ++index)
     {
         m_ButtonBox[index] = nullptr;
         m_ButtonText[index] = nullptr;
@@ -115,7 +115,7 @@ bool CNNPause::Create(CWin3D* newParent, void* data)
             m_ButtonAction[2] = PAUSE_ACTION_LOAD;
             m_ButtonAction[3] = PAUSE_ACTION_OPTIONS;
             m_ButtonAction[4] = PAUSE_ACTION_MAIN_MENU;
-            count = 5;
+            count = MAX_BUTTONS;
         }
         else
         {
@@ -131,7 +131,7 @@ bool CNNPause::Create(CWin3D* newParent, void* data)
         m_ButtonAction[2] = PAUSE_ACTION_LEAVE_SERVER;
         m_ButtonAction[3] = PAUSE_ACTION_OPTIONS;
         m_ButtonAction[4] = PAUSE_ACTION_MAIN_MENU;
-        count = 5;
+        count = MAX_BUTTONS;
     }
     m_ButtonAction[0] = PAUSE_ACTION_RESUME;
 
@@ -175,7 +175,7 @@ bool CNNPause::Create(CWin3D* newParent, void* data)
                                                 NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
     }
 
-    for (int index = count; index < 5; ++index)
+    for (int index = count; index < MAX_BUTTONS; ++index)
     {
         m_ButtonBox[index] = nullptr;
         m_ButtonText[index] = nullptr;
@@ -184,9 +184,9 @@ bool CNNPause::Create(CWin3D* newParent, void* data)
 
     // No null test on the title.
     if (SinglePlayer())
-        m_Title->SetProperty(TEXT_PROP_SET_IDS, 0x71c, 0);
+        m_Title->SetProperty(TEXT_PROP_SET_IDS, IDS_GAME_PAUSED, 0);
     else
-        m_Title->SetProperty(TEXT_PROP_SET_IDS, 0x724, 0);
+        m_Title->SetProperty(TEXT_PROP_SET_IDS, IDS_GAME_MENU, 0);
 
     // Each row's caption and tooltip by its action.
     for (int index = 0; index < count; ++index)
@@ -195,13 +195,34 @@ bool CNNPause::Create(CWin3D* newParent, void* data)
         unsigned toolTipIDs = 0;
         switch (m_ButtonAction[index])
         {
-        case PAUSE_ACTION_RESUME: captionIDs = 0x71d; toolTipIDs = 0x33a; break;
-        case PAUSE_ACTION_SAVE: captionIDs = 0x71e; toolTipIDs = 0x33b; break;
-        case PAUSE_ACTION_LOAD: captionIDs = 0x71f; toolTipIDs = 0x33c; break;
-        case PAUSE_ACTION_OPTIONS: captionIDs = 0x720; toolTipIDs = 0x33d; break;
-        case PAUSE_ACTION_MAIN_MENU: captionIDs = 0x721; toolTipIDs = 0x33e; break;
-        case PAUSE_ACTION_EXIT_GAME: captionIDs = 0x752; toolTipIDs = 0x33f; break;
-        case PAUSE_ACTION_LEAVE_SERVER: captionIDs = 0x725; toolTipIDs = 0x340; break;
+        case PAUSE_ACTION_RESUME:
+            captionIDs = IDS_PAUSE_RESUME_GAME;
+            toolTipIDs = IDS_TIP_PAUSE_RESUME;
+            break;
+        case PAUSE_ACTION_SAVE:
+            captionIDs = IDS_PAUSE_SAVE_GAME;
+            toolTipIDs = IDS_TIP_PAUSE_SAVE;
+            break;
+        case PAUSE_ACTION_LOAD:
+            captionIDs = IDS_PAUSE_LOAD_GAME;
+            toolTipIDs = IDS_TIP_PAUSE_LOAD;
+            break;
+        case PAUSE_ACTION_OPTIONS:
+            captionIDs = IDS_PAUSE_OPTIONS;
+            toolTipIDs = IDS_TIP_PAUSE_OPTIONS;
+            break;
+        case PAUSE_ACTION_MAIN_MENU:
+            captionIDs = IDS_PAUSE_QUIT_TO_MAIN_MENU;
+            toolTipIDs = IDS_TIP_PAUSE_MAIN_MENU;
+            break;
+        case PAUSE_ACTION_EXIT_GAME:
+            captionIDs = IDS_PAUSE_SELECT_NEW_CHARACTER;
+            toolTipIDs = IDS_TIP_PAUSE_SELECT_CHARACTER;
+            break;
+        case PAUSE_ACTION_LEAVE_SERVER:
+            captionIDs = IDS_PAUSE_SELECT_NEW_SERVER;
+            toolTipIDs = IDS_TIP_PAUSE_SELECT_SERVER;
+            break;
         default: continue;
         }
         m_ButtonText[index]->SetProperty(TEXT_PROP_SET_IDS, captionIDs, 0);
@@ -255,13 +276,13 @@ intptr_t CNNPause::SetProperty(int msg, uintptr_t a, uintptr_t b)
     if (msg == WIN_NOTIFY_CLICK)
     {
         int index = 0;
-        while (index < 5)
+        while (index < MAX_BUTTONS)
         {
             if (a == reinterpret_cast<uintptr_t>(m_ButtonBox[index]))
                 break;
             ++index;
         }
-        if (index == 5)
+        if (index == MAX_BUTTONS)
             return 0;
         // The original also tests the index for -1, which cannot hold here.
         DoAction(m_ButtonAction[index]);

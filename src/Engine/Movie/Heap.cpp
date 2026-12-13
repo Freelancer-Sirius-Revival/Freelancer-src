@@ -253,7 +253,7 @@ namespace
         {
             if (size <= g_MovieSbhThreshold)
             {
-                MovieLock(9);
+                MovieLock(MOVIE_LOCK_HEAP);
                 void* block = nullptr;
                 __try
                 {
@@ -261,7 +261,7 @@ namespace
                 }
                 __finally
                 {
-                    MovieUnlock(9);
+                    MovieUnlock(MOVIE_LOCK_HEAP);
                 }
                 if (block != nullptr)
                 {
@@ -278,7 +278,7 @@ namespace
             }
             if (rounded <= 0x1E0)
             {
-                MovieLock(9);
+                MovieLock(MOVIE_LOCK_HEAP);
                 void* block = nullptr;
                 __try
                 {
@@ -286,7 +286,7 @@ namespace
                 }
                 __finally
                 {
-                    MovieUnlock(9);
+                    MovieUnlock(MOVIE_LOCK_HEAP);
                 }
                 if (block != nullptr)
                 {
@@ -322,14 +322,14 @@ void* MovieCrtCalloc(unsigned int count, unsigned int size)
         {
             if (s_MovieHeapKind == MOVIE_HEAP_V6 && product <= g_MovieSbhThreshold)
             {
-                MovieLock(9);
+                MovieLock(MOVIE_LOCK_HEAP);
                 __try
                 {
                     block = MovieSbhAlloc(product);
                 }
                 __finally
                 {
-                    MovieUnlock(9);
+                    MovieUnlock(MOVIE_LOCK_HEAP);
                 }
                 if (block != nullptr)
                 {
@@ -338,14 +338,14 @@ void* MovieCrtCalloc(unsigned int count, unsigned int size)
             }
             else if (s_MovieHeapKind == MOVIE_HEAP_V5 && ask <= 0x1E0)
             {
-                MovieLock(9);
+                MovieLock(MOVIE_LOCK_HEAP);
                 __try
                 {
                     block = MovieOldSbhAlloc(ask >> 4);
                 }
                 __finally
                 {
-                    MovieUnlock(9);
+                    MovieUnlock(MOVIE_LOCK_HEAP);
                 }
                 if (block != nullptr)
                 {
@@ -400,7 +400,7 @@ void MovieHeapFree(void* block)
     }
     if (s_MovieHeapKind == MOVIE_HEAP_V6)
     {
-        MovieLock(9);
+        MovieLock(MOVIE_LOCK_HEAP);
         MovieSbhGroup* group = nullptr;
         __try
         {
@@ -412,7 +412,7 @@ void MovieHeapFree(void* block)
         }
         __finally
         {
-            MovieUnlock(9);
+            MovieUnlock(MOVIE_LOCK_HEAP);
         }
         if (group != nullptr)
         {
@@ -421,7 +421,7 @@ void MovieHeapFree(void* block)
     }
     else if (s_MovieHeapKind == MOVIE_HEAP_V5)
     {
-        MovieLock(9);
+        MovieLock(MOVIE_LOCK_HEAP);
         uint8_t* header = nullptr;
         __try
         {
@@ -435,7 +435,7 @@ void MovieHeapFree(void* block)
         }
         __finally
         {
-            MovieUnlock(9);
+            MovieUnlock(MOVIE_LOCK_HEAP);
         }
         if (header != nullptr)
         {

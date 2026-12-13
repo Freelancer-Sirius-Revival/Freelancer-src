@@ -141,27 +141,27 @@ namespace
                                        "Interface\\HUD\\HUD_maneuverbox5.cmp",
                                        "Interface\\HUD\\HUD_maneuverbox6.cmp"};
 
-    // 0x13 {IDS name, tooltip ids} pairs, looked up by case-insensitive name.
-    HUDNamedValue const HOTSPOT_IDS[0x13] = {
-        {"IDS_HOTSPOT_EXIT", 0x1965},
-        {"IDS_HOTSPOT_BAR", 0x196a},
-        {"IDS_HOTSPOT_COMMODITYTRADER", 0x1969},
-        {"IDS_HOTSPOT_EQUIPMENTDEALER", 0x1968},
-        {"IDS_HOTSPOT_SHIPDEALER", 0x196b},
-        {"IDS_HOTSPOT_PLANETSCAPE", 0x1976},
-        {"IDS_HOTSPOT_DECK", 0x1977},
-        {"IDS_HOTSPOT_LAUNCH", 0x196c},
-        {"IDS_NN_REPAIR_YOUR_SHIP", 0x475},
-        {"IDS_HOTSPOT_NEWSVENDOR", 0x1966},
-        {"IDS_HOTSPOT_MISSIONVENDOR", 0x1967},
-        {"IDS_COMMODITYTRADER_NAME", 0x48b},
-        {"IDS_DEALER_FRONT_DESK", 0x196e},
-        {"IDS_EQUIPMENTDEALER_NAME", 0x48c},
-        {"IDS_SHIPDEALER_NAME", 0x48d},
-        {"IDS_EQUIPMENT_ROOM_RIGHT", 0x40e},
-        {"IDS_HOTSPOT_COMMODITYTRADER_ROOM", 0x527},
-        {"IDS_HOTSPOT_EQUIPMENTDEALER_ROOM", 0x528},
-        {"IDS_HOTSPOT_SHIPDEALER_ROOM", 0x529}};
+    // Tooltip ids by case-insensitive hotspot name.
+    HUDNamedValue const HOTSPOT_IDS[] = {
+        {"IDS_HOTSPOT_EXIT", IDS_HOTSPOT_EXIT},
+        {"IDS_HOTSPOT_BAR", IDS_HOTSPOT_BAR},
+        {"IDS_HOTSPOT_COMMODITYTRADER", IDS_HOTSPOT_COMMODITYTRADER},
+        {"IDS_HOTSPOT_EQUIPMENTDEALER", IDS_HOTSPOT_EQUIPMENTDEALER},
+        {"IDS_HOTSPOT_SHIPDEALER", IDS_HOTSPOT_SHIPDEALER},
+        {"IDS_HOTSPOT_PLANETSCAPE", IDS_HOTSPOT_PLANETSCAPE},
+        {"IDS_HOTSPOT_DECK", IDS_HOTSPOT_DECK},
+        {"IDS_HOTSPOT_LAUNCH", IDS_HOTSPOT_LAUNCH},
+        {"IDS_NN_REPAIR_YOUR_SHIP", IDS_NN_REPAIR_YOUR_SHIP},
+        {"IDS_HOTSPOT_NEWSVENDOR", IDS_HOTSPOT_NEWSVENDOR},
+        {"IDS_HOTSPOT_MISSIONVENDOR", IDS_HOTSPOT_MISSIONVENDOR},
+        {"IDS_COMMODITYTRADER_NAME", IDS_COMMODITY_TRADER},
+        {"IDS_DEALER_FRONT_DESK", IDS_DEALER_FRONT_DESK},
+        {"IDS_EQUIPMENTDEALER_NAME", IDS_EQUIPMENT_DEALER},
+        {"IDS_SHIPDEALER_NAME", IDS_SHIP_DEALER},
+        {"IDS_EQUIPMENT_ROOM_RIGHT", IDS_CHANGE_VIEW},
+        {"IDS_HOTSPOT_COMMODITYTRADER_ROOM", IDS_HOTSPOT_COMMODITYTRADER_ROOM},
+        {"IDS_HOTSPOT_EQUIPMENTDEALER_ROOM", IDS_HOTSPOT_EQUIPMENTDEALER_ROOM},
+        {"IDS_HOTSPOT_SHIPDEALER_ROOM", IDS_HOTSPOT_SHIPDEALER_ROOM}};
 
     // The current room's runtime.
     CRoomRuntime* CurrentRoomRuntime()
@@ -1100,7 +1100,7 @@ NavBarButton* CNavBar::AddButton(unsigned type, int /*Unused*/, unsigned char ro
 
     // Its tooltip ids from HOTSPOT_IDS, FDUMP when unknown.
     int ids = 0;
-    if (!HOTSPOT_IDS->Lookup(button->IDsName, &ids, 0x13))
+    if (!HOTSPOT_IDS->Lookup(button->IDsName, &ids, sizeof(HOTSPOT_IDS) / sizeof(HOTSPOT_IDS[0])))
     {
         g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: unknown HotspotName = '%s'\n", NAV_BAR_CPP,
               0x530, button->IDsName);
@@ -1110,8 +1110,8 @@ NavBarButton* CNavBar::AddButton(unsigned type, int /*Unused*/, unsigned char ro
     // "equipment dealer"), the ids kept as the control's user data, tabs set spinning.
     button->Control->Show();
     button->Control->SetProperty(WIN_PROP_TOOL_TIP, (uintptr_t)ids, 0);
-    if (ids == 0x196b && type == HOTSPOT_START_EQUIP_DEALER)
-        button->Control->SetProperty(WIN_PROP_TOOL_TIP, 0x1968, 0);
+    if (ids == IDS_HOTSPOT_SHIPDEALER && type == HOTSPOT_START_EQUIP_DEALER)
+        button->Control->SetProperty(WIN_PROP_TOOL_TIP, IDS_HOTSPOT_EQUIPMENTDEALER, 0);
     button->Control->SetUserData(ids);
     if (roomSwitch == 0)
         button->Control->SetProperty(BUTTON_PROP_SPIN, 1, 0);

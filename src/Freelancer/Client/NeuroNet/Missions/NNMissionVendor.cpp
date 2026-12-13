@@ -496,7 +496,7 @@ void CNNMissionVendor::ShowSelected()
     if (m_Selected == -1)
     {
         // The video is left as it is.
-        m_MissionReject->SetProperty(TEXT_PROP_SET_IDS, 0x72f, 0);
+        m_MissionReject->SetProperty(TEXT_PROP_SET_IDS, IDS_MISSION_REJECTED, 0);
         m_MissionDest->SetProperty(TEXT_PROP_SET_IDS, 0, 0);
         m_MissionTitle->SetProperty(TEXT_PROP_SET_IDS, 0, 0);
         m_MissionReward->SetProperty(TEXT_PROP_SET_IDS, 0, 0);

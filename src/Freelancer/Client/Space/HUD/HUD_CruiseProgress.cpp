@@ -167,7 +167,7 @@ void CHUD_CruiseProgress::Draw()
         (float)((double)elapsed / (double)chargeTime);
 
     CNNTextControl* const text = m_CruiseProgressText;
-    wchar_t line[0x3c];
+    wchar_t line[60];
 
     if (ratio < 0.0f)
     {
@@ -179,7 +179,7 @@ void CHUD_CruiseProgress::Draw()
         // The original's format is L"%s - %d%", and its runtime prints nothing for the lone
         // trailing '%'. The current CRT rejects an unterminated conversion through the
         // invalid-parameter handler, so the same output is produced here without that '%'.
-        swprintf(line, 0x3c, L"%s - %d", m_CountdownCaption, seconds);
+        swprintf(line, sizeof(line) / sizeof(line[0]), L"%s - %d", m_CountdownCaption, seconds);
         text->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(line), 0);
         text->Draw();
         return;
@@ -195,7 +195,7 @@ void CHUD_CruiseProgress::Draw()
     text->SetProperty(WIN_PROP_COLOUR, reinterpret_cast<uintptr_t>(&g_NNPaletteCyan), 1);
     // Rounded to the nearest percent: x100, +0.5, truncated.
     int const percent = (int)((double)ratio * 100.0 + 0.5);
-    swprintf(line, 0x3c, L"%s - %d%%", m_ChargingCaption, percent);
+    swprintf(line, sizeof(line) / sizeof(line[0]), L"%s - %d%%", m_ChargingCaption, percent);
     text->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(line), 0);
     text->Draw();
 }

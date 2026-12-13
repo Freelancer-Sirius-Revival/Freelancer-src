@@ -202,7 +202,7 @@ void CHUDTargetableObjects::UpdateAimPoint()
     IObjRW* const player = GetPlayerObjRW();
     if (player == nullptr)
         return;
-    m_FireAttitude = 0;
+    m_FireAttitude = ATTITUDE_NEUTRAL;
     m_FireAttitudeID = 0;
     unsigned playerTargetID = 0;
     IObjRW* playerTarget = nullptr;
@@ -246,7 +246,7 @@ void CHUDTargetableObjects::UpdateAimPoint()
     double const height = (double)(int)g_RenderSurfaceHeight;
     float bestScreenDistSq = FLT_MAX;
     float bestDepthSq = FLT_MAX;
-    int bestAttitude = 0;
+    int bestAttitude = ATTITUDE_NEUTRAL;
     float const halfWidth = (float)(width * 0.5);
     float const cursorFracX =
         (float)(((double)cursorX - (double)halfWidth) / width);

@@ -1,4 +1,4 @@
-// Loading of a AnimScriptSet: counts the named animation scripts of a .cmp mesh and copies
+// Loading of an AnimScriptSet: counts the named animation scripts of a .cmp mesh and copies
 // their names and durations into the set. The struct is declared in AnimScriptSet.h.
 //
 // Retail: freelancer.exe, no source path string of its own.
@@ -91,8 +91,8 @@ int AnimScriptSet::Load(unsigned long newScript)
         DALib::g_Anim->EnumScriptNames(&CountScriptName,
                                      reinterpret_cast<void*>(newScript), this);
         // One pointer and one float per name.
-        Names = static_cast<char**>(operator new((size_t)Count * 4));
-        Durations = static_cast<float*>(operator new((size_t)Count * 4));
+        Names = static_cast<char**>(operator new((size_t)Count * sizeof(*Names)));
+        Durations = static_cast<float*>(operator new((size_t)Count * sizeof(*Durations)));
         FillCursor = 0;
         // Fill them.
         DALib::g_Anim->EnumScriptNames(&FillScriptName,

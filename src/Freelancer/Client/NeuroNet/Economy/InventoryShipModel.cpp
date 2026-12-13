@@ -4,6 +4,7 @@
 // Retail: freelancer.exe (the source file name is not known).
 
 #include "InventoryShipModel.h"
+#include "Resources/StringIDs.h"
 
 #include "NNInventory.h"
 #include "BaseMarket.h"
@@ -104,7 +105,7 @@ void InventoryShipModel::LoadShip(EquipDescList const* source, unsigned char new
     int const health = (int)((double)GetPlayerHealthScale() *
                                         100.0);
     DamageBar->SetProperty(BAR_PROP_FILL, 100, (uintptr_t)health);
-    DamageBar->SetProperty(WIN_PROP_TOOL_TIP, 0x408, 0);
+    DamageBar->SetProperty(WIN_PROP_TOOL_TIP, IDS_TIP_HEALTH_BAR, 0);
 }
 
 // Retail: 0x004c63e0
