@@ -87,6 +87,7 @@ namespace
             && objectClass != CObject::CLASS_DYNAMIC_ASTEROID;
     }
 
+    // Advance the shared search cursor before erasing the object FindNext would return.
     void RemoveFromClassList(CObject* object)
     {
         if (object == nullptr)
@@ -154,6 +155,7 @@ namespace CmnCobject
     }
 } // namespace CmnCobject
 
+// Invalidate the handle before deleting an object whose reference count is exactly one.
 // Retail: 0x062af610
 void DACOM_API CObject::DestroyInstance(long inst)
 {
@@ -205,6 +207,7 @@ CObject::CObject(CObject const& other)
     // source's live count.
 }
 
+// Remove the object from searches before notifying advisors and dismantling physics.
 // Retail: 0x062af440
 CObject::~CObject()
 {
@@ -229,16 +232,16 @@ CObject::~CObject()
 namespace
 {
     // The six per-size pools behind CObject::operator new/delete, each a Heap(size, -1).
-    // s_ObjectHeapShip pools blocks of sizeof(CShip), 0x2cc here against the original's 0x2dc;
-    // the other sizes are the same as in the original.
-    Heap s_ObjectHeap9c(sizeof(CObject), -1);
-    Heap s_ObjectHeap120(sizeof(CBeam), -1);
-    Heap s_ObjectHeap104(sizeof(CGuided), -1);
-    Heap s_ObjectHeapF0(sizeof(CProjectile), -1);
-    Heap s_ObjectHeap1ec(sizeof(CSolar), -1);
+    // Each name identifies the class that supplies the pool's block size.
+    Heap s_ObjectHeapBase(sizeof(CObject), -1);
+    Heap s_ObjectHeapBeam(sizeof(CBeam), -1);
+    Heap s_ObjectHeapGuided(sizeof(CGuided), -1);
+    Heap s_ObjectHeapProjectile(sizeof(CProjectile), -1);
+    Heap s_ObjectHeapSolar(sizeof(CSolar), -1);
     Heap s_ObjectHeapShip(sizeof(CShip), -1);
 } // namespace
 
+// Choose the pool by allocation size so equally sized classes share storage.
 // Retail: 0x062adbc0
 void* CObject::operator new(unsigned int size) noexcept
 {
@@ -246,15 +249,15 @@ void* CObject::operator new(unsigned int size) noexcept
     switch (size)
     {
     case sizeof(CObject):
-        return s_ObjectHeap9c.Malloc();
+        return s_ObjectHeapBase.Malloc();
     case sizeof(CProjectile):
-        return s_ObjectHeapF0.Malloc();
+        return s_ObjectHeapProjectile.Malloc();
     case sizeof(CGuided):
-        return s_ObjectHeap104.Malloc();
+        return s_ObjectHeapGuided.Malloc();
     case sizeof(CBeam):
-        return s_ObjectHeap120.Malloc();
+        return s_ObjectHeapBeam.Malloc();
     case sizeof(CSolar):
-        return s_ObjectHeap1ec.Malloc();
+        return s_ObjectHeapSolar.Malloc();
     case sizeof(CShip):
         return s_ObjectHeapShip.Malloc();
     default:
@@ -268,19 +271,19 @@ void CObject::operator delete(void* ptr, unsigned int size)
     switch (size)
     {
     case sizeof(CObject):
-        s_ObjectHeap9c.Free(ptr);
+        s_ObjectHeapBase.Free(ptr);
         return;
     case sizeof(CProjectile):
-        s_ObjectHeapF0.Free(ptr);
+        s_ObjectHeapProjectile.Free(ptr);
         return;
     case sizeof(CGuided):
-        s_ObjectHeap104.Free(ptr);
+        s_ObjectHeapGuided.Free(ptr);
         return;
     case sizeof(CBeam):
-        s_ObjectHeap120.Free(ptr);
+        s_ObjectHeapBeam.Free(ptr);
         return;
     case sizeof(CSolar):
-        s_ObjectHeap1ec.Free(ptr);
+        s_ObjectHeapSolar.Free(ptr);
         return;
     case sizeof(CShip):
         s_ObjectHeapShip.Free(ptr);
@@ -291,6 +294,7 @@ void CObject::operator delete(void* ptr, unsigned int size)
     }
 }
 
+// Give the new object one reference and register it in its concrete class list.
 // Retail: 0x062aee50
 CObject* __cdecl CObject::Alloc(Class objectClass)
 {
@@ -371,10 +375,10 @@ int __cdecl CObject::Count(Class objectClass)
     return (int)list->size();
 }
 
+// The caller owns a reference to the matching engine instance object.
 // Retail: 0x062ae960
 CObject* __cdecl CObject::Find(long engineInstanceID, Class objectClass)
 {
-    // The match is AddRef'd.
     if (engineInstanceID == -1)
         return nullptr;
     std::list<CObject*>* const list = ListForClass(objectClass);
@@ -392,6 +396,7 @@ CObject* __cdecl CObject::Find(long engineInstanceID, Class objectClass)
     return nullptr;
 }
 
+// Find by game ID and give the caller a reference to the object.
 // Retail: 0x062aeb00
 CObject* __cdecl CObject::Find(unsigned const& id, Class objectClass)
 {
@@ -416,6 +421,7 @@ CObject* __cdecl CObject::Find(unsigned const& id, Class objectClass)
     return nullptr;
 }
 
+// Start a single shared enumeration. FindFirst and FindNext both return borrowed pointers.
 // Retail: 0x062aec90
 CObject* __cdecl CObject::FindFirst(Class objectClass)
 {
@@ -453,14 +459,15 @@ void __cdecl CObject::ShrinkHeaps()
 {
     // No live object is released: the original frees its cached list nodes (std::list has no
     // counterpart) and shrinks the six size pools, in this order.
-    s_ObjectHeap9c.Shrink();
-    s_ObjectHeap120.Shrink();
-    s_ObjectHeap104.Shrink();
-    s_ObjectHeap1ec.Shrink();
+    s_ObjectHeapBase.Shrink();
+    s_ObjectHeapBeam.Shrink();
+    s_ObjectHeapGuided.Shrink();
+    s_ObjectHeapSolar.Shrink();
     s_ObjectHeapShip.Shrink();
-    s_ObjectHeapF0.Shrink();
+    s_ObjectHeapProjectile.Shrink();
 }
 
+// Load the archetype and retain its reference until object destruction.
 // Retail: 0x062af400
 void CObject::Open(Archetype::CRootArchetype* arch)
 {
@@ -469,6 +476,7 @@ void CObject::Open(Archetype::CRootArchetype* arch)
     Archetype = arch;
 }
 
+// Advance collision state only while the object has a physics body.
 // Retail: 0x062af420
 int CObject::Update(float dt, unsigned flags)
 {
@@ -482,6 +490,7 @@ int CObject::Update(float dt, unsigned flags)
     return 0;
 }
 
+// Use the engine extent when no body exists and return the centre in world coordinates.
 // Retail: 0x062ad980
 float CObject::GetPhysicalRadiusR(Vector& outCenter) const
 {
@@ -534,10 +543,10 @@ namespace
     }
 } // namespace
 
+// Collect intruder roots across the collision-enabled members of the hierarchy.
 // Retail: 0x062ad7c0
 void CObject::GetIntruderSetR(CheapSet<CObject*, std::less<CObject*>>& out)
 {
-    // Every member whose collision state is on adds its phantom intruders' roots.
     CheapSet<CObject*, std::less<CObject*>> hierarchy;
     hierarchy.Insert(this);
     CollectHierarchyObjects(this, m_EngineInstanceID, hierarchy);
@@ -575,10 +584,10 @@ float CObject::GetMass() const
     return Archetype->Mass;
 }
 
+// Return angular velocity in world space, or zero without a body.
 // Retail: 0x0627d150
 Vector CObject::GetAngularVelocity() const
 {
-    // The object-space angular velocity rotated to world by the 3DMathEngine.
     if (BodyPtr != nullptr)
     {
         Vector const objSpace = PhySys::GetAngularVelocityOS(this);
@@ -731,10 +740,10 @@ unsigned CObject::Release()
     return next;
 }
 
+// Register for destruction notifications. Removing an advisor removes all its entries.
 // Retail: 0x062af660
 void CObject::Advise(CBase* advisor, bool on)
 {
-    // Duplicates are allowed; removal erases every copy.
     if (on)
     {
         Advisors.push_back(advisor);
@@ -743,6 +752,7 @@ void CObject::Advise(CBase* advisor, bool on)
     Advisors.remove(advisor);
 }
 
+// Switch collisions for every body in the instance hierarchy.
 // Retail: 0x062ad540
 void CObject::EnableCollisionsR(bool enable)
 {
@@ -758,10 +768,10 @@ void CObject::EnableCollisionsR(bool enable)
     }
 }
 
+// Create a behavior manager with graph zero if the equipped object has none.
 // Retail: 0x062d4ba0
 COMMON_API IBehaviorManager* __cdecl GetBehaviorManager(IObjRW* obj)
 {
-    // Creates the manager on demand for a CEqObj.
     if (obj == nullptr)
         return nullptr;
     CEqObj* const eqObj = static_cast<CEqObj*>(const_cast<CObject*>(obj->Cobject()));

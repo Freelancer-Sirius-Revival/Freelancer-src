@@ -31,11 +31,11 @@ namespace
         // The affiliation is set without a change notice.
         Reputation::Vibe::SetAffiliation(handle, Reputation::GetID(*group), false);
 
-        FmtStr name1;
-        FmtStr name2;
-        name1.BeginMadLib(idsName);
-        name1.EndMadLib();
-        Reputation::Vibe::SetName(handle, name1, name2, nullptr);
+        FmtStr name;
+        FmtStr pilotName;
+        name.BeginMadLib(idsName);
+        name.EndMadLib();
+        Reputation::Vibe::SetName(handle, name, pilotName, nullptr);
 
         Reputation::Vibe::SetInfocard(handle, infocard);
 
@@ -45,7 +45,7 @@ namespace
         return handle;
     }
 
-    // One [Object] section.
+    // Register one solar by nickname. A section without a nickname yields no handle.
     // Retail: 0x062b8c20
     int LoadOneObjectSection(INIReader& reader)
     {
@@ -100,6 +100,7 @@ int __cdecl SolarReps::FindSolarRep(IDString const& id)
     return -1;
 }
 
+// Seed the system's solar reputation records before CSolar reads the objects.
 // Retail: 0x062b8de0
 void __cdecl Reputation::SolarReps::LoadObjectVibesFromSystemINI(INIReader& reader)
 {

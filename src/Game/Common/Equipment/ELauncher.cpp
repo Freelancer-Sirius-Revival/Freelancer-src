@@ -51,7 +51,7 @@ namespace
         unsigned barrel = 0;
         for (; barrel < LAUNCHER_BARREL_COUNT; ++barrel)
         {
-            if (launcher.GetBarrels()[barrel].EngineIndex == -1)
+            if (launcher.GetBarrels()[barrel].EngineIndex == INVALID_ENGINE_INSTANCE)
                 break;
             count += 1;
         }
@@ -110,7 +110,7 @@ CELauncher::CELauncher(unsigned typeBits, CEqObj* ownerObj, unsigned short equip
     memset(m_Barrels, 0, sizeof(m_Barrels));
     unsigned barrel = 0;
     for (; barrel < LAUNCHER_BARREL_COUNT; ++barrel)
-        m_Barrels[barrel].EngineIndex = -1;
+        m_Barrels[barrel].EngineIndex = INVALID_ENGINE_INSTANCE;
 
     Archetype::CLauncherArchetype* launcherArch = static_cast<Archetype::CLauncherArchetype*>(m_Arch);
     m_Projectile = Archetype::GetEquipment(launcherArch->ProjectileArchetype.ID);
@@ -177,6 +177,7 @@ bool CELauncher::IsDisabled() const
     return GetRelativeHealth() <= 0.0f;
 }
 
+// An empty ammo stack suppresses both power and refire status.
 // Retail: 0x06299410
 void CELauncher::GetStatus(EquipStatus& outStatus) const
 {
@@ -195,6 +196,7 @@ void CELauncher::GetStatus(EquipStatus& outStatus) const
         outStatus.EquipFlags |= LAUNCHER_STATUS_REFIRE_ELAPSED;
 }
 
+// Bind consecutive HPFire hardpoints from HPFire01. Only the first is required.
 // Retail: 0x062994a0
 bool CELauncher::Connect(char const* hpName)
 {
@@ -231,6 +233,7 @@ void CELauncher::Disconnect()
     CAttachedEquip::Disconnect();
 }
 
+// Every attempt except a refire delay failure restarts the timer. Resources are drawn separately.
 // Retail: 0x062995c0
 FireResult CELauncher::Fire(Vector const& target)
 {
@@ -240,6 +243,7 @@ FireResult CELauncher::Fire(Vector const& target)
     return result;
 }
 
+// Charge ammunition and power once per bound barrel.
 // Retail: 0x062995f0
 void CELauncher::ConsumeFireResources()
 {
@@ -248,6 +252,7 @@ void CELauncher::ConsumeFireResources()
     DrawPower(count);
 }
 
+// Append one record per bound barrel, keeping any records already in the output.
 // Retail: 0x06299630
 void CELauncher::ComputeLaunchInfo(std::vector<ProjLaunchInfo>& out, Vector const& target) const
 {
@@ -304,6 +309,7 @@ bool CELauncher::AmmoNeedsMet() const
     return true;
 }
 
+// Report the first failure in this order. The base checks do not depend on the target.
 // Retail: 0x06299f80
 FireResult CELauncher::CanFire(Vector const& target) const
 {
@@ -383,6 +389,7 @@ bool CELauncher::RefireDelayElapsed() const
     return LauncherArch()->RefireDelay <= m_RefireElapsed;
 }
 
+// Add the owner's motion to velocity but orient the projectile along the muzzle velocity alone.
 // Retail: 0x062996e0
 void CELauncher::ComputeLaunchInfoOneBarrel(ProjLaunchInfo& out, int barrel,
                                             Vector const& target) const
@@ -410,10 +417,10 @@ void CELauncher::ComputeLaunchInfoOneBarrel(ProjLaunchInfo& out, int barrel,
     out.Velocity.x = ownerVel.x + dirVel.x;
     out.Velocity.y = dirVel.y + ownerVel.y;
     out.Velocity.z = dirVel.z + ownerVel.z;
-    // Oriented along the muzzle velocity alone, not the total.
     out.Orient = LookMatrix(dirVel);
 }
 
+// Return the world muzzle position and the projectile velocity before adding the owner's motion.
 // Retail: 0x062998d0
 void CELauncher::ComputeProjectilePosAndVelocityOneBarrel(Vector& pos, Vector& vel, int barrel,
                                                           Vector const& target) const
@@ -447,7 +454,7 @@ CELauncher::Barrel const* CELauncher::GetBarrelInfo(unsigned index) const
     // No index test.
     if (IsDestroyed())
         return nullptr;
-    if (m_Barrels[index].EngineIndex == -1)
+    if (m_Barrels[index].EngineIndex == INVALID_ENGINE_INSTANCE)
         return nullptr;
     return &m_Barrels[index];
 }

@@ -74,7 +74,7 @@ AsteroidField::AsteroidField()
     , m_Changes(nullptr)
     , m_ExclusionMgr(nullptr)
     , m_SystemID(0)
-    , m_CubeSize(0xfa)
+    , m_CubeSize(250)
     , m_FillDist(1000)
     , m_EmptyFreq(0.0f)
 {
@@ -98,6 +98,7 @@ AsteroidField::~AsteroidField()
     delete m_ExclusionMgr;
 }
 
+// Load the cube layout and exclusions. Loot data passes to the named zone or the field zone.
 // Retail: 0x062a4940
 void AsteroidField::Load(INIReader& reader, int cubeSizeParm)
 {
@@ -455,6 +456,7 @@ namespace
     }
 } // namespace
 
+// Snap the position to the cube centre before packing the ID.
 // Retail: 0x062a3270
 unsigned long AsteroidField::CreateCubeID(Vector const& pos)
 {
@@ -481,6 +483,7 @@ Vector AsteroidField::ClosestCubePos(Vector const& pos)
     return snapped;
 }
 
+// Mark unvisited cubes for removal once their timer exceeds three seconds.
 // Retail: 0x062a52a0
 void AsteroidField::Update(float dt)
 {
@@ -505,6 +508,7 @@ float AsteroidField::GetImmersion(Vector const& pos)
     return m_Zone->GetImmersion(pos);
 }
 
+// Test the expanded bounding sphere first, then the zone radius towards the observer.
 // Retail: 0x062a53c0
 bool AsteroidField::NearField(Vector const& pos)
 {
@@ -551,6 +555,7 @@ bool AsteroidField::NearField(Vector const& pos)
     return excess <= (double)margin;
 }
 
+// Fall from one at the boundary to zero at dist outside it. Interior values can exceed one.
 // Retail: 0x062a54e0
 float AsteroidField::NearFieldFraction(Vector const& pos, float dist)
 {
@@ -591,11 +596,10 @@ float AsteroidField::NearFieldFraction(Vector const& pos, float dist)
     return (float)(1.0 - excess / (double)dist);
 }
 
+// Remove distant cubes, reset the survivors and release the cached change list.
 // Retail: 0x062a5600
 void AsteroidField::FlushChanges()
 {
-    // CUBE_STATE_FAR cubes are erased, the others reset to CUBE_STATE_UNKNOWN; then the cached
-    // marker chain is freed (each marker deletes the rest of the chain).
     for (std::map<unsigned long, AsteroidCube>::iterator it = m_Cubes.begin(); it != m_Cubes.end();)
     {
         if (it->second.State == CUBE_STATE_FAR)
@@ -612,6 +616,7 @@ void AsteroidField::FlushChanges()
     m_Changes = nullptr;
 }
 
+// The field owns the returned marker chain until FlushChanges.
 // Retail: 0x062a5300
 AsteroidMarker* AsteroidField::GetChanges()
 {
@@ -649,6 +654,7 @@ AsteroidCube* AsteroidField::FindCube(unsigned long cubeIDValue)
     return &it->second;
 }
 
+// Refresh a nearby cube or create one if the field covers its centre.
 // Retail: 0x062a5ab0
 void AsteroidField::PopulateAsteroidsInternal(Vector const& pos, Vector const& candidate, float distSqThreshold)
 {
@@ -661,10 +667,10 @@ void AsteroidField::PopulateAsteroidsInternal(Vector const& pos, Vector const& c
     bool notExcluded = true;
     if (m_ExclusionMgr != nullptr)
     {
-        float outDist = -1.0f;
-        notExcluded = !m_ExclusionMgr->IsExcluded(candidate, Exclusion::EOT_CMN_ASTEROID, &outDist);
-        if (notExcluded && outDist >= 0.0f)
-            freqOverride = outDist;
+        float zoneEmptyFrequency = -1.0f;
+        notExcluded = !m_ExclusionMgr->IsExcluded(candidate, Exclusion::EOT_CMN_ASTEROID, &zoneEmptyFrequency);
+        if (notExcluded && zoneEmptyFrequency >= 0.0f)
+            freqOverride = zoneEmptyFrequency;
     }
 
     // The cube id is computed before either bail-out is tested.
@@ -720,6 +726,7 @@ void AsteroidField::PopulateAsteroidsInternal(Vector const& pos, Vector const& c
     newCube.Init(candidate, cubeIDValue, this, m_Rotations, freqOverride);
 }
 
+// Check the eight surrounding cube centres first and one more along the viewing direction.
 // Retail: 0x062a5710
 void AsteroidField::PopulateAsteroids(Vector const& pos, Vector const& dir)
 {
@@ -806,6 +813,7 @@ Exclusion::CAsteroidExclusionZoneMgr* AsteroidField::GetExclusionMgr()
     return m_ExclusionMgr;
 }
 
+// Prefer the first matching loot zone, falling back to loot on the field itself.
 // Retail: 0x062a5e80
 Universe::IZone const* AsteroidField::GetLootableZone(Vector const& pos) const
 {
@@ -855,6 +863,7 @@ int AsteroidField::AddRef()
     return ++m_RefCount;
 }
 
+// Drop one reference and delete the field on the final release.
 // Retail: 0x062a5e50
 int AsteroidField::Release()
 {

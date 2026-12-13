@@ -90,11 +90,10 @@ CDeadReckonedVector::~CDeadReckonedVector()
 {
 }
 
+// Reset the fit but keep the samples. Doit can still project from the old position.
 // Retail: 0x06290a20
 void CDeadReckonedVector::Reset()
 {
-    // m_Samples and m_Timestamps are not touched: a m_SampleCount==0
-    // Doit after Reset still projects from the old m_Samples[0].
     m_BasePosition = MakeVector(0.0f, 0.0f, 0.0f);
     m_BlendBasePosition = MakeVector(0.0f, 0.0f, 0.0f);
     m_ProjectedPosition = MakeVector(0.0f, 0.0f, 0.0f);
@@ -110,6 +109,7 @@ void CDeadReckonedVector::Reset()
     m_MaxCorrectiveTime = 0.25;
 }
 
+// Refit the path through the latest samples and start a correction from the last projection.
 // Retail: 0x06290af0
 void CDeadReckonedVector::AddSample(Vector const& pos, double timestamp)
 {
@@ -304,6 +304,7 @@ double CDeadReckonedVector::ConvergeTime()
     return m_ConvergeWindow;
 }
 
+// Advance the projection along the correction until it meets the fitted path.
 // Retail: 0x062917c0
 void CDeadReckonedVector::Doit(double dt)
 {
@@ -362,11 +363,11 @@ Vector const& CDeadReckonedVector::GetProjectedPosition()
     return m_ProjectedPosition;
 }
 
+// The original adds half the acceleration times dt squared to the velocity.
 // Retail: 0x062916e0
 Vector CDeadReckonedVector::ProjectVelocity(double dt)
 {
-    // Retail quirk: (0.5*m_Acceleration)*dt*dt + m_Velocity, not the
-    // derivative A*dt + V. x87: dt stays double; x and y round after each
+    // dt stays double. The x and y components round after each
     // multiply, z stays unrounded until the final add.
     float const hx = m_Acceleration.x * 0.5f;
     float const hy = m_Acceleration.y * 0.5f;

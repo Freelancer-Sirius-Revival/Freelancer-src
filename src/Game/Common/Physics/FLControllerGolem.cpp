@@ -1,9 +1,9 @@
-// FLControllerGolem, the force controller that pulls a physics body toward a target pose, and
+// CFLControllerGolem, the force controller that pulls a physics body toward a target pose, and
 // the defaults of its FLControllerGolemParms tuning struct.
 //
 // The controller is held in CObject::GolemController and integrates forces and torques each simulation step
 // (do_simulation_controller), or teleports the body when it is too far off (beam_to_target).
-// CRemotePhysicsController (RemotePhysics.cpp) is its other subclass.
+// CRemotePhysicsController (RemotePhysics.cpp) also derives from IVP_Controller_Golem.
 //
 // Retail: Common.dll, class FLControllerGolem.
 
@@ -236,8 +236,8 @@ void IVP_Controller_Golem::set_target_quaternion(IVP_U_Quat const* inTargetQuat,
 // - Position teleport on |posErr|^2 strictly greater than MaxDeltaPosition^2; NaN keeps going.
 // - Force and torque clamps run on >= the bound; the sign is restored by a copysign against
 //   0.0f, not a compare with the bound.
-// - Orientation teleport: the operands are reversed from the position gate
-//   (DeltaOrientation^2 < |rotErr|^2 teleports).
+// - Orientation teleports when the squared error exceeds the limit or the comparison
+//   is unordered.
 // - The torque scale is negated when the quaternion dot product is >= 0: the error is current
 //   relative to target, so the correction opposes it, and the dot flips the sign for the other
 //   double-cover representation (NaN keeps it positive).
@@ -292,9 +292,9 @@ void IVP_Controller_Golem::do_simulation_controller(IVP_Event_Sim* eventSim,
     delta.k[1] = CurrentTargetPosition.k[1] - Core->MWorldFCore.vv.k[1];
     delta.k[2] = CurrentTargetPosition.k[2] - Core->MWorldFCore.vv.k[2];
 
-    // Flag bits 0x0C00 of Body->flags clear: the body is offset from its core's origin, so the
+    // When the body is offset from its core's origin, the
     // core-to-object shift is rotated into world space and taken out of the error.
-    if ((Body->flags & 0x0C00) == 0)
+    if ((Body->flags & IVP_Real_Object::SHIFT_CORE_IS_ZERO_MASK) == 0)
     {
         IVP_U_Point shiftWorld;
         Core->MWorldFCore.vmult(&Body->shift_core_f_object, &shiftWorld);
@@ -576,7 +576,7 @@ bool __cdecl PhySys::BeamBodyToWorldPose(IVP_Real_Object* referenceBodyOrNull, I
 }
 
 // The per-child-part physics finalize; its only caller is the loop that spawns a child CObject
-// per Archetype::Root::GetPhyPart entry. ANIM_TECHNIQUE_GOLEM attaches a golem;
+// per Archetype::CRootArchetype::GetPhyPart entry. ANIM_TECHNIQUE_GOLEM attaches a golem;
 // ANIM_TECHNIQUE_MERGED welds the body into GetRoot(object)'s body.
 // Retail: 0x06288e60
 void __cdecl PhySys::AttachGolemController(CObject* object, CreateParms const& parms)

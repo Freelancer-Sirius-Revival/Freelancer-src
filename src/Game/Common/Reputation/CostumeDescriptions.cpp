@@ -121,7 +121,6 @@ Bodypart::Bodypart()
 void Bodypart::Init(char const* nickname, char const* inMesh, int inSex,
                     std::list<std::string>* inPetalAnimations, DetailSwitchTable* inSwitch)
 {
-    // No null checks.
     ID = (unsigned long)MsvcrtAtoi(nickname);
     if (ID == 0)
         ID = CreateID(nickname);
@@ -137,6 +136,7 @@ unsigned long Bodypart::GetNameCRC() const
     return ID;
 }
 
+// Format the decimal ID in a buffer shared with Accessory::GetName.
 // Retail: 0x062ff140
 char const* Bodypart::GetName() const
 {
@@ -194,7 +194,7 @@ unsigned long Accessory::GetNameCRC() const
     return ID;
 }
 
-// The same body as Bodypart::GetName.
+// Format the decimal ID in the same buffer as Bodypart::GetName.
 // Retail: 0x062ff140
 char const* Accessory::GetName() const
 {
@@ -283,16 +283,17 @@ double DetailSwitchTable::GetSwitchDistance(float x) const
         if (!(rows[index + 1].first <= x))
             continue;
 
-        double const keyA = rows[index].first;
-        double const valueB = rows[index].second;
-        double const valueC = rows[index + 1].second;
-        double const keyD = rows[index + 1].first;
-        return (((double)x - keyA) * (valueC - valueB)) / (keyD - keyA) + valueB;
+        double const upperKey = rows[index].first;
+        double const upperDistance = rows[index].second;
+        double const lowerDistance = rows[index + 1].second;
+        double const lowerKey = rows[index + 1].first;
+        return (((double)x - upperKey) * (lowerDistance - upperDistance)) /
+               (lowerKey - upperKey) + upperDistance;
     }
-    // The original returns the 1.0f it loaded first.
     return 1.0;
 }
 
+// Scale the distance by the ratio of the camera and table half-angle tangents.
 // Retail: 0x062fed60
 float DetailSwitchTable::AdjustDistance(float distance, float angleDeg, float /*Unused*/) const
 {
@@ -326,6 +327,7 @@ void DetailSwitchTable::ReadFromINI(INIReader* reader)
     }
 }
 
+// Associate the part with the current switch table and most recent petal animations.
 // Retail: 0x062ffc50
 void CostumeDescriptions::LoadBodypart(int typeID, int sex, DetailSwitchTable* detailSwitchTable,
                                         INIReader* reader)
@@ -355,7 +357,6 @@ void CostumeDescriptions::LoadBodypart(int typeID, int sex, DetailSwitchTable* d
 
     unsigned id = NicknameToCreateID(nickname.c_str());
 
-    // The petal-animation list is the last one in m_PetalAnimations, not a parameter.
     std::list<std::string>* petalAnims = nullptr;
     if (!m_PetalAnimations.empty())
         petalAnims = &m_PetalAnimations.back();
@@ -366,6 +367,7 @@ void CostumeDescriptions::LoadBodypart(int typeID, int sex, DetailSwitchTable* d
     m_Bodyparts[typeID].insert(std::map<unsigned, Bodypart>::value_type(id, part));
 }
 
+// Collect all material libraries for this accessory. The first entry for an ID wins.
 // Retail: 0x062fff60
 void CostumeDescriptions::LoadAccessory(INIReader* reader)
 {
@@ -405,10 +407,10 @@ void CostumeDescriptions::LoadAccessory(INIReader* reader)
     m_Accessories.insert(std::map<unsigned, Accessory>::value_type(id, acc));
 }
 
+// Skeleton and detail settings carry forward to the part sections that follow them.
 // Retail: 0x06300570
 void CostumeDescriptions::LoadBodyparts(char const* path)
 {
-    // No null test on path.
     INIReader reader;
     if (!reader.Open(path, false))
     {
@@ -440,9 +442,9 @@ void CostumeDescriptions::LoadBodyparts(char const* path)
                     if (CallDacomStricmp(sex, "none") == 0)
                         currentSex = 0;
                     else if (CallDacomStricmp(sex, "male") == 0)
-                        currentSex = 1;
+                        currentSex = GENDER_MALE;
                     else if (CallDacomStricmp(sex, "female") == 0)
-                        currentSex = 2;
+                        currentSex = GENDER_FEMALE;
                 }
             }
         }
@@ -513,10 +515,10 @@ void CostumeDescriptions::LoadBodyparts(char const* path)
     reader.Close();
 }
 
+// Resolve each costume against previously loaded body parts and accessories.
 // Retail: 0x06300bf0
 void CostumeDescriptions::LoadCostumes(char const* path)
 {
-    // No null test on path.
     INIReader reader;
     if (!reader.Open(path, false))
     {
@@ -621,7 +623,6 @@ void CostumeDescriptions::LoadCostumes(char const* path)
 // Retail: 0x062ff7d0
 Bodypart const* CostumeDescriptions::FindBodypart(int typeID, unsigned long nicknameID) const
 {
-    // No range check on typeID.
     std::map<unsigned, Bodypart>::const_iterator it =
         m_Bodyparts[typeID].find((unsigned)nicknameID);
     if (it == m_Bodyparts[typeID].end())
@@ -682,14 +683,13 @@ unsigned long CostumeDescriptions::FindPartID(int typeID, char const* name) cons
     return part->ID;
 }
 
+// Return the decimal ID in the shared name buffer.
 // Retail: 0x062b6cc0
 char const* CostumeDescriptions::GetPartName(int typeID, unsigned long nicknameID) const
 {
     Bodypart const* part = FindBodypart(typeID, nicknameID);
     if (part == nullptr)
         return nullptr;
-    // Not the nickname text (Bodypart keeps none): the ID formatted in decimal into the shared,
-    // non-reentrant static buffer.
     return part->GetName();
 }
 
@@ -838,6 +838,7 @@ CostumeDescriptions const* __cdecl GetCostumeDescriptions()
     return s_CostumeDescriptions;
 }
 
+// Accept an unspecified gender on either side. Fail only when two specified genders differ.
 // Retail: 0x062febc0
 bool __cdecl CostumeGenderAdjust(int* gender, int adjustment)
 {

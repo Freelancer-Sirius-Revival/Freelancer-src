@@ -223,11 +223,11 @@ private:
     // Collects force components for the thrust calculation. Private, as in the original.
     // retail: collect_force_components
     void CollectForceComponents(float throttle, ThrustEquipType thrustType,
-                                  float& outForceX, float& outForceY) const;
+                                  float& outThrust, float& outLinearDrag) const;
     // Collects angular force components for rotation. Private, as in the original.
     // retail: collect_angular_force_components
     void CollectAngularForceComponents(unsigned axis, float throttle,
-                                          float& outTorqueX, float& outTorqueY) const;
+                                          float& outTorque, float& outAngularDrag) const;
 
 public:
     // Returns the linear drag coefficient. The original returns float, but the zone branch
@@ -266,9 +266,9 @@ public:
     float GetProjectedAxisThrottleZ(float speed) const;  // retail: get_projected_axis_throttle_Z
     // Angular speed in the XY plane.
     // retail: get_angular_speed_XY
-    float GetAngularSpeedXY(float maxRollRate, float maxPitchRate) const;
+    float GetAngularSpeedXY(float pitchThrottle, float yawThrottle) const;
     // Angular speed around the Z axis.
-    float GetAngularSpeedZ(float maxYawRate) const;  // retail: get_angular_speed_Z
+    float GetAngularSpeedZ(float rollThrottle) const;  // retail: get_angular_speed_Z
     // Roll-axis angular distance travelled (3 params).
     // retail: get_angular_distance_travelled
     float GetAngularDistanceTravelled(float throttle, float fromAngVel,

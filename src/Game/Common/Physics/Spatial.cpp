@@ -117,6 +117,8 @@ namespace
     };
 
     int const BSP_LEAF_CAPACITY = 8;
+    int const BSP_INVALID_SCORE = 9999;
+    unsigned const BSP_NODES_PER_BLOCK = 200;
     int const BSP_OPPOSITE_SIDE_MASK = BSP_BEYOND ^ BSP_BEHIND;
 
     // A valid split leaves at least two groups occupied.
@@ -133,7 +135,7 @@ namespace
     {
         if (!CountsValid(counts))
         {
-            return 9999;
+            return BSP_INVALID_SCORE;
         }
         int const diff = (int)(counts[BSP_BEHIND] - counts[BSP_BEYOND]);
         return (unsigned)((diff < 0 ? -diff : diff) + (int)counts[BSP_TOUCHING] * 2);
@@ -609,6 +611,7 @@ namespace
         m_Blocks.clear();
     }
 
+    // Take a node from the free list, allocating a whole block when the list is empty.
     // Retail: 0x06332140
     SpatialNodeList::FListNode* SpatialNodeList::BuyNode()
     {
@@ -619,10 +622,10 @@ namespace
             block.Bytes = 0;
             m_Blocks.push_back(block);
             Block& added = m_Blocks.back();
-            unsigned const bytes = (unsigned)sizeof(FListNode) * 200;
+            unsigned const bytes = (unsigned)sizeof(FListNode) * BSP_NODES_PER_BLOCK;
             added.Memory = static_cast<FListNode*>(malloc(bytes));
             added.Bytes = bytes;
-            for (unsigned index = 0; index < 200; ++index)
+            for (unsigned index = 0; index < BSP_NODES_PER_BLOCK; ++index)
             {
                 FListNode* const node = &added.Memory[index];
                 node->Next = m_FreeNodes;
@@ -927,6 +930,7 @@ void CBspPartition::FreeNode(SpatialNode* node)
     s_SpatialNodes.Erase(node);
 }
 
+// Remove the first match without rebalancing the tree or reducing m_EntryCount.
 // Retail: 0x0632f060
 void CBspPartition::Remove(void* object)
 {
@@ -974,6 +978,7 @@ void CBspPartition::Remove(void* object)
     --s_SpatialObjectCount;
 }
 
+// A single insertion into an empty partition starts with a split at x = 0.
 // Retail: 0x0632f1b0
 void CBspPartition::Add(SpatialEntry const* entry)
 {
@@ -1058,6 +1063,7 @@ void CBspPartition::Add(SpatialEntry const* entry)
     ++s_SpatialObjectCount;
 }
 
+// Descend from a split node, redistributing each full leaf before inserting the new entry.
 // Retail: 0x0632fa30
 void CBspPartition::InsertWalk(SpatialNode* node, SpatialEntry const* entry)
 {
@@ -1094,6 +1100,7 @@ void CBspPartition::InsertWalk(SpatialNode* node, SpatialEntry const* entry)
     }
 }
 
+// Redistribute entries during a split. Full leaves here start with ComputeCentroidSplit.
 // Retail: 0x0632fbe0
 void CBspPartition::InsertSplit(SpatialNode* node, SpatialEntry const* entry)
 {
@@ -1176,6 +1183,7 @@ void CBspPartition::InsertSplit(SpatialNode* node, SpatialEntry const* entry)
     }
 }
 
+// Choose a root plane through the centroid and group the entries by side in input order.
 // Retail: 0x06330630
 SpatialPlane CBspPartition::SplitEntries(std::vector<SpatialEntry> const& entries, std::vector<SpatialEntry>& touching,
                                          std::vector<SpatialEntry>& beyond, std::vector<SpatialEntry>& behind)
@@ -1189,8 +1197,8 @@ SpatialPlane CBspPartition::SplitEntries(std::vector<SpatialEntry> const& entrie
     Vector const centroid = DivideByScalar(sum, (float)count);
 
     // The original leaves the best plane uninitialised until a candidate wins; here it starts
-    // at zero (only reachable when every entry sits on the centroid).
-    int bestScore = 9999;
+    // at zero, for example when every entry sits on the centroid.
+    int bestScore = BSP_INVALID_SCORE;
     SpatialPlane best;
     memset(&best, 0, sizeof(best));
     for (int index = 0; index < count; ++index)
@@ -1247,6 +1255,7 @@ SpatialPlane CBspPartition::SplitEntries(std::vector<SpatialEntry> const& entrie
     return best;
 }
 
+// Build a new tree only if there is no root. A second batch is discarded.
 // Retail: 0x06330340
 void CBspPartition::AddArray(SpatialEntry const* entries, unsigned count)
 {
@@ -1260,7 +1269,6 @@ void CBspPartition::AddArray(SpatialEntry const* entries, unsigned count)
         }
     }
 
-    // Only an empty partition is built; entries offered to a populated one are dropped.
     if (m_Root != nullptr)
     {
         return;
@@ -1298,6 +1306,7 @@ void CBspPartition::AddArray(SpatialEntry const* entries, unsigned count)
     }
 }
 
+// Build a subtree, inserting entries that touch the plane before building either side.
 // Retail: 0x06330990
 void CBspPartition::Build(SpatialNode* node, std::vector<SpatialEntry> const& entries)
 {
@@ -1324,7 +1333,7 @@ void CBspPartition::Build(SpatialNode* node, std::vector<SpatialEntry> const& en
     Vector const centroid = DivideByScalar(sum, (float)count);
 
     // Same uninitialised-best case as SplitEntries; zero here.
-    int bestScore = 9999;
+    int bestScore = BSP_INVALID_SCORE;
     SpatialPlane best;
     memset(&best, 0, sizeof(best));
     for (int index = 0; index < count; ++index)
@@ -1400,10 +1409,10 @@ void CBspPartition::Build(SpatialNode* node, std::vector<SpatialEntry> const& en
     }
 }
 
+// Approximate the frustum with a sphere based on the wider field of view.
 // Retail: 0x063314c0
 int CBspPartition::QueryFrustum(Geometry::Frustum const* frustum, SpatialQueryResult* result)
 {
-    // The frustum's bounding sphere, then this object's own QuerySphere.
     // angleY unless it is (ordered) below angleX.
     float const angle = !(frustum->angleY < frustum->angleX) ? frustum->angleY : frustum->angleX;
     double const half = X87Tan((double)angle * 0.5) * frustum->distance;
@@ -1434,6 +1443,7 @@ int CBspPartition::QueryFrustum(Geometry::Frustum const* frustum, SpatialQueryRe
     return QuerySphere(&bounds, result);
 }
 
+// Append strict overlaps, visiting the touching branch last at each split.
 // Retail: 0x063315b0
 int CBspPartition::QuerySphere(Geometry::Sphere const* sphere, SpatialQueryResult* result)
 {
@@ -1481,6 +1491,7 @@ int CBspPartition::QuerySphere(Geometry::Sphere const* sphere, SpatialQueryResul
     return (int)result->Count;
 }
 
+// The recursive sphere test keeps coordinate differences in double precision.
 // Retail: 0x06331730
 void CBspPartition::QuerySphereNode(SpatialNode* node, Geometry::Sphere const* sphere, SpatialQueryResult* result)
 {
@@ -1528,6 +1539,8 @@ void CBspPartition::QuerySphereNode(SpatialNode* node, Geometry::Sphere const* s
     }
 }
 
+// Visit touching entries first. Ray length limits plane crossings only, so leaf hits
+// can lie beyond the endpoint.
 // Retail: 0x06330e70
 int CBspPartition::QueryRay(SpatialRay const* ray, SpatialQueryResult* result)
 {
@@ -1576,27 +1589,28 @@ int CBspPartition::QueryRay(SpatialRay const* ray, SpatialQueryResult* result)
     if (node->Children[side] != nullptr)
     {
         // The near side up to the hit point.
-        SpatialRay nearObject;
-        nearObject.Origin = ray->Origin;
-        nearObject.Direction = ray->Direction;
+        SpatialRay nearRay;
+        nearRay.Origin = ray->Origin;
+        nearRay.Direction = ray->Direction;
         Vector const toHit = Subtract(hit, ray->Origin);
-        nearObject.Length = (float)(std::sqrt(((double)toHit.z * toHit.z +
+        nearRay.Length = (float)(std::sqrt(((double)toHit.z * toHit.z +
                                                     (double)toHit.x * toHit.x) +
                                                    (double)toHit.y * toHit.y));
-        QueryRayNode(node->Children[side], &nearObject, result);
+        QueryRayNode(node->Children[side], &nearRay, result);
     }
     if (node->Children[other] == nullptr)
         return (int)result->Count;
 
     // The far side from the hit point, with the full length again.
-    SpatialRay farObject;
-    farObject.Origin = hit;
-    farObject.Direction = ray->Direction;
-    farObject.Length = ray->Length;
-    QueryRayNode(node->Children[other], &farObject, result);
+    SpatialRay farRay;
+    farRay.Origin = hit;
+    farRay.Direction = ray->Direction;
+    farRay.Length = ray->Length;
+    QueryRayNode(node->Children[other], &farRay, result);
     return (int)result->Count;
 }
 
+// Shorten the near ray at the split. The far ray starts there with the full incoming length.
 // Retail: 0x063311e0
 void CBspPartition::QueryRayNode(SpatialNode* node, SpatialRay const* ray, SpatialQueryResult* result)
 {
@@ -1667,22 +1681,22 @@ void CBspPartition::QueryRayNode(SpatialNode* node, SpatialRay const* ray, Spati
             double const dx = (double)hit.x - ray->Origin.x;
             double const dy = (double)hit.y - ray->Origin.y;
             double const dz = (double)hit.z - ray->Origin.z;
-            SpatialRay nearObject;
-            nearObject.Origin = ray->Origin;
-            nearObject.Direction = ray->Direction;
-            nearObject.Length = (float)(std::sqrt((dz * dz + dx * dx) + dy * dy));
-            QueryRayNode(nearChild, &nearObject, result);
+            SpatialRay nearRay;
+            nearRay.Origin = ray->Origin;
+            nearRay.Direction = ray->Direction;
+            nearRay.Length = (float)(std::sqrt((dz * dz + dx * dx) + dy * dy));
+            QueryRayNode(nearChild, &nearRay, result);
         }
         SpatialNode* const farChild = node->Children[other];
         if (farChild == nullptr)
         {
             return;
         }
-        SpatialRay farObject;
-        farObject.Origin = hit;
-        farObject.Direction = ray->Direction;
-        farObject.Length = ray->Length;
-        QueryRayNode(farChild, &farObject, result);
+        SpatialRay farRay;
+        farRay.Origin = hit;
+        farRay.Direction = ray->Direction;
+        farRay.Length = ray->Length;
+        QueryRayNode(farChild, &farRay, result);
         return;
     }
 }

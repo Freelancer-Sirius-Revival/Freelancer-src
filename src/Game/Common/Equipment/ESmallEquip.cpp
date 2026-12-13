@@ -89,6 +89,7 @@ void CECargoPod::FillPod(CECargo* cargoObj)
     cargoObj->SetCargoPod(this);
 }
 
+// Break both links without destroying the cargo stack.
 // Retail: 0x06295990
 void CECargoPod::EmptyPod()
 {
@@ -114,7 +115,7 @@ CECargoPod* __cdecl CECargoPod::Cast(CEquip* equip)
 
 CECargoPod const* __cdecl CECargoPod::Cast(CEquip const* equip)
 {
-    return Cast((CEquip*)equip);
+    return Cast(const_cast<CEquip*>(equip));
 }
 
 // Retail: 0x0629fbc0
@@ -145,6 +146,7 @@ float CERepairDroid::GetHitPoints() const
     return m_HitPts;
 }
 
+// A depleted droid switches off. Restoring health alone leaves it off.
 // Retail: 0x0629fc50
 void CERepairDroid::SetHitPoints(float hit)
 {
@@ -162,7 +164,7 @@ CERepairDroid* __cdecl CERepairDroid::Cast(CEquip* equip)
 
 CERepairDroid const* __cdecl CERepairDroid::Cast(CEquip const* equip)
 {
-    return Cast((CEquip*)equip);
+    return Cast(const_cast<CEquip*>(equip));
 }
 
 
@@ -199,7 +201,7 @@ CETradeLaneEquip* __cdecl CETradeLaneEquip::Cast(CEquip* equip)
 // Retail: 0x0629fca0
 CETradeLaneEquip const* __cdecl CETradeLaneEquip::Cast(CEquip const* equip)
 {
-    return Cast((CEquip*)equip);
+    return Cast(const_cast<CEquip*>(equip));
 }
 
 Archetype::CTradeLaneEquipArchetype const* CETradeLaneEquip::TradeLaneArch() const
@@ -221,7 +223,7 @@ CEArmor* __cdecl CEArmor::Cast(CEquip* equip)
 
 CEArmor const* __cdecl CEArmor::Cast(CEquip const* equip)
 {
-    return Cast((CEquip*)equip);
+    return Cast(const_cast<CEquip*>(equip));
 }
 
 // Retail: 0x06295970

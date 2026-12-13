@@ -24,8 +24,7 @@
 // 32; here Unmarshal, the only reader of peer data, clamps them, and every other producer
 // keeps them <= 32.
 
-// The FmtStr members are zero-constructed inline, then Clear() -- which only
-// zeroes, never frees, so the uninitialised string slots are never touched.
+// The FmtStr members are empty when Clear runs. The string slots are still uninitialised.
 // Retail: 0x0632dcb0
 ScriptBehavior::ScriptBehavior()
 {
@@ -118,10 +117,8 @@ ScriptBehavior& ScriptBehavior::operator=(ScriptBehavior const& other)
     return *this;
 }
 
-// Resets every field without releasing anything: the string slots are only
-// overwritten with 0, so a behaviour that still owns strings leaks them, as in the original,
-// and what makes Clear() safe to run from the default constructor on uninitialised slots. The
-// FmtStr members are destroyed and then zeroed.
+// Clear destroys the FmtStr contents but drops the string pointers without freeing them.
+// This lets the constructor clear uninitialised slots. Use Destroy first on a populated record.
 // Retail: 0x0632de70
 void ScriptBehavior::Clear()
 {

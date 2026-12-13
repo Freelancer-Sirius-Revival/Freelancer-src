@@ -1,8 +1,8 @@
 // IAction, the action interface, and ActionDB, the list of actions running on an object.
 //
 // IAction has its own operator new and delete. ActionDB adds, updates each frame, removes and
-// finds actions by name. The action classes (LaneAction, CLaunchAction, CJumpInAction) are declared
-// in LaneAction.h and LaunchAction.h.
+// finds actions by name. LaneAction.h and LaunchAction.h declare CLaneAction,
+// CLaunchAction and CJumpInAction.
 //
 // Retail: Common.dll.
 
@@ -78,16 +78,16 @@ ActionDB::~ActionDB()
     Free();
 }
 
+// Both lists now own the same actions, risking double deletion. The old list is abandoned.
 // Retail: 0x06280ee0
 ActionDB& ActionDB::operator=(ActionDB const& other)
 {
-    // As in the original: a shallow copy that aliases both ActionDBs onto one list, without
-    // freeing the old actions (double-free hazard).
     m_Head = other.m_Head;
     m_Tail = other.m_Tail;
     return *this;
 }
 
+// Append the action as supplied. The caller must pass an unlinked action.
 // Retail: 0x0629ff30
 void ActionDB::Add(IAction* action)
 {
@@ -104,10 +104,10 @@ void ActionDB::Add(IAction* action)
     }
 }
 
+// Cache the successor before each callback and delete actions that return false.
 // Retail: 0x0629ff50
 void ActionDB::Update(float dt)
 {
-    // Next is read before Update(dt).
     IAction* current = m_Head;
     while (current != nullptr)
     {
@@ -121,11 +121,10 @@ void ActionDB::Update(float dt)
     }
 }
 
+// Delete even an unlisted action. A null argument matches the end of the list and returns true.
 // Retail: 0x0629ffd0
 bool ActionDB::Remove(IAction* action)
 {
-    // As in the original, a non-null action is deleted whether or not it was in the list.
-    // Remove(nullptr) scans to the end and returns true without deleting anything.
     IAction* prev = nullptr;
     IAction* curr = m_Head;
     while (curr != nullptr)

@@ -1,4 +1,4 @@
-// The equipment archetypes: Archetype::Equipment and its non-weapon leaves.
+// The equipment archetypes: Archetype::CEquipmentArchetype and its non-weapon leaves.
 //
 // Covers the attached equipment, power, engine, armor, shield, shield generator, thruster,
 // scanner, light, tractor, cargo pod, FX equipment, repair droid, cloaking device, commodity,
@@ -108,6 +108,7 @@ namespace Archetype
         HitPts = 1.0f;
     }
 
+    // Apply inherit as soon as it appears. Keep this equipment's nickname and companion.
     bool CEquipmentArchetype::Read(INIReader& reader)
     {
         if (CRootArchetype::Read(reader))
@@ -386,6 +387,7 @@ namespace Archetype
         return false;
     }
 
+    // Reload the cargo properties while keeping the original tractored explosion.
     void CEquipmentArchetype::Redefine(CRootArchetype const& other)
     {
         CRootArchetype::Redefine(other);
@@ -528,6 +530,7 @@ namespace Archetype
         return false;
     }
 
+    // Reload the attachment and separation properties, keeping Toughness.
     void CAttachedEquipmentArchetype::Redefine(CRootArchetype const& other)
     {
         CEquipmentArchetype::Redefine(other);
@@ -698,6 +701,7 @@ namespace Archetype
         return true;
     }
 
+    // Reload engine performance without changing Indestructible.
     // Retail: 0x062f51c0
     void CEngineArchetype::Redefine(CRootArchetype const& other)
     {
@@ -900,6 +904,7 @@ namespace Archetype
         }
     } // namespace
 
+    // An unknown hp_type selects the elite generator. Skip unknown entries in hp_shield_type.
     // Retail: 0x062f5980
     bool CShieldGeneratorArchetype::Read(INIReader& reader)
     {
@@ -1397,6 +1402,7 @@ namespace Archetype
         ObjectType = OBJ_LOOT;
     }
 
+    // An invalid pod_appearance leaves any inherited cargo pod in place.
     bool CCommodityArchetype::Read(INIReader& reader)
     {
         if (CEquipmentArchetype::Read(reader))
@@ -1442,6 +1448,7 @@ namespace Archetype
         return HP_TYPE_COMMODITY;
     }
 
+    // Limit the loss per second to a quarter of the commodity's hit points.
     float CCommodityArchetype::GetDecayPerSecond() const
     {
         float cap = HitPts * 0.25f;
@@ -1509,15 +1516,22 @@ namespace Archetype
     }
 
 
+    // Constants local to this file.
+    namespace
+    {
+        // Four general types and ten special types for each of the three ship classes.
+        const int DEFAULT_SHIELD_HP_COUNT = 34;
+    } // namespace
+
     // Retail: 0x062f5e20
     int CShieldGeneratorArchetype::GetNumberOfHPTypes() const
     {
         // Falls back to 34, the size of the default table, when the hp_shield_type list is
         // empty.
         if (HPShieldTypesBegin == nullptr)
-            return 0x22;
+            return DEFAULT_SHIELD_HP_COUNT;
         int count = (int)(HPShieldTypesEnd - HPShieldTypesBegin);
-        return count != 0 ? count : 0x22;
+        return count != 0 ? count : DEFAULT_SHIELD_HP_COUNT;
     }
 
     // Retail: 0x062f5e40
@@ -1525,7 +1539,7 @@ namespace Archetype
     {
         // The default hp-type table used when the shield generator has no hp_shield_type
         // list.
-        static HPAttachmentType const DEFAULT_SHIELD_HP_TYPES[34] = {
+        static HPAttachmentType const DEFAULT_SHIELD_HP_TYPES[DEFAULT_SHIELD_HP_COUNT] = {
             HP_TYPE_SHIELD_GENERATOR,          HP_TYPE_FIGHTER_SHIELD_GENERATOR,
             HP_TYPE_ELITE_SHIELD_GENERATOR,     HP_TYPE_FREIGHTER_SHIELD_GENERATOR,
             HP_TYPE_FIGHTER_SHIELD_SPECIAL1,    HP_TYPE_FIGHTER_SHIELD_SPECIAL2,
@@ -1551,9 +1565,9 @@ namespace Archetype
         {
             // As in the original, 0..34 are accepted; index 34 is one past the table and reads
             // the value stored after it, CMunitionArchetype::s_BeamArchIndex.
-            if (index >= 0 && index < 34)
+            if (index >= 0 && index < DEFAULT_SHIELD_HP_COUNT)
                 return DEFAULT_SHIELD_HP_TYPES[index];
-            if (index == 0x22)
+            if (index == DEFAULT_SHIELD_HP_COUNT)
                 return (HPAttachmentType)CMunitionArchetype::s_BeamArchIndex;
             return HP_TYPE_NONE;
         }

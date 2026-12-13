@@ -213,6 +213,7 @@ namespace Archetype
             return false;
         }
 
+        // One incomplete pair discards the entire list. The caller updates its count afterwards.
         void WarnUnmatchedDamage(CollisionGroup* group, std::vector<DamageObjInfo>* list,
                                  char const* fmt, int line)
         {
@@ -646,6 +647,7 @@ namespace Archetype
         CRootArchetype::Redefine(other);
     }
 
+    // Append docking spheres, fuses and shield links in file order. The first shield ID is 0xfff1.
     bool CEqObjArchetype::Read(INIReader& reader)
     {
         if (CRootArchetype::Read(reader))
@@ -663,8 +665,8 @@ namespace Archetype
             DockingSphere sphere;
 
             char const* typeName = reader.GetValueString(0);
-            unsigned foundType = 0;
-            sphere.Type = TryLookupDockType(typeName, &foundType) ? foundType : 0;
+            unsigned foundType = TERM_NONE;
+            sphere.Type = TryLookupDockType(typeName, &foundType) ? foundType : TERM_NONE;
 
             char* hardpointAlloc = StringAlloc(reader.GetValueString(1), false);
             _strlwr(hardpointAlloc);
@@ -753,6 +755,7 @@ namespace Archetype
         return nullptr;
     }
 
+    // A null cursor starts the walk and receives null again when the last group is passed.
     bool CEqObjArchetype::TraverseGroups(CollisionGroup const*& cursor) const
     {
         if (cursor == nullptr)
@@ -854,6 +857,7 @@ namespace Archetype
         return false;
     }
 
+    // After updating the root properties, reload only the solar's Toughness.
     void CSolarArchetype::Redefine(CRootArchetype const& other)
     {
         CRootArchetype::Redefine(other);
@@ -878,7 +882,7 @@ namespace Archetype
         , IDsInfo2(0)
         , IDsInfo3(0)
         , ShipClass(0)
-        , NumExhaustNozzles(9)
+        , NumExhaustNozzles(MAX_EXHAUST_NOZZLES)
         , HoldSize(0.0f)
         , LinearDrag(100.0f)
         , AngularDragX(0.75f)
@@ -1066,7 +1070,6 @@ namespace Archetype
             entry.Hardpoints.push_back(hp);
         }
         return true;
-
     }
 
     // Returns the inner vector even when it is empty; only "no element of this

@@ -71,6 +71,8 @@ PhySys::CPhyCollisionStateManager& PhySys::CPhyCollisionStateManager::operator=(
     return *this;
 }
 
+// Immediate activation lets an ordinary body detect overlaps as a phantom until clear.
+// Archetypes with phantom physics keep the phantom even when empty.
 // Retail: 0x06281510
 void PhySys::CPhyCollisionStateManager::EnableCollisions(bool enable, bool immediate)
 {
@@ -78,8 +80,9 @@ void PhySys::CPhyCollisionStateManager::EnableCollisions(bool enable, bool immed
     if (body == nullptr)
         return;
 
-    // Collision detection is enabled exactly when the two location bits read 01.
-    bool const wasEnabled = (body->flags & 0x300) == 0x100;
+    bool const wasEnabled =
+        (body->flags & IVP_Real_Object::COLLISION_DETECTION_MASK) ==
+        IVP_Real_Object::COLLISION_DETECTION_TRUE;
 
     if (!enable)
     {
@@ -117,9 +120,9 @@ void PhySys::CPhyCollisionStateManager::EnableCollisions(bool enable, bool immed
     // Without a phantom one is built (client_data 1) and this manager becomes its listener.
     if (body->controller_phantom == nullptr)
     {
-        IVP_Template_Phantom vpTemplatePhantom;
-        vpTemplatePhantom.client_data = (void*)1;
-        m_OwnerObject->BodyPtr->convert_to_phantom(&vpTemplatePhantom);
+        IVP_Template_Phantom phantomTemplate;
+        phantomTemplate.client_data = (void*)1;
+        m_OwnerObject->BodyPtr->convert_to_phantom(&phantomTemplate);
         IVP_Real_Object* const converted = m_OwnerObject->BodyPtr;
         converted->controller_phantom->add_listener_phantom(this);
     }
@@ -133,7 +136,8 @@ void PhySys::CPhyCollisionStateManager::EnableCollisions(bool enable, bool immed
         return;
     if (m_CollisionType != 0)
         return;
-    if ((bodyAfter->flags & 0x300) != 0x100)
+    if ((bodyAfter->flags & IVP_Real_Object::COLLISION_DETECTION_MASK) !=
+        IVP_Real_Object::COLLISION_DETECTION_TRUE)
         return;
     if (m_IntruderCount != 0)
         return;
@@ -141,6 +145,7 @@ void PhySys::CPhyCollisionStateManager::EnableCollisions(bool enable, bool immed
     m_IntruderTime = 0.0f;
 }
 
+// Detection can be enabled while a temporary phantom still prevents physical contact.
 // Retail: 0x06281630
 bool PhySys::CPhyCollisionStateManager::GetDesiredCollisionState() const
 {
@@ -148,21 +153,24 @@ bool PhySys::CPhyCollisionStateManager::GetDesiredCollisionState() const
     IVP_Real_Object const* const body = m_OwnerObject->BodyPtr;
     if (body == nullptr)
         return false;
-    return (body->flags & 0x300) == 0x100;
+    return (body->flags & IVP_Real_Object::COLLISION_DETECTION_MASK) ==
+        IVP_Real_Object::COLLISION_DETECTION_TRUE;
 }
 
+// Physical contact requires detection and a solid body.
 // Retail: 0x06281650
 bool PhySys::CPhyCollisionStateManager::GetActualCollisionState() const
 {
-    // Enabled and without a phantom controller.
     IVP_Real_Object const* const body = m_OwnerObject->BodyPtr;
     if (body == nullptr)
         return false;
-    if ((body->flags & 0x300) != 0x100)
+    if ((body->flags & IVP_Real_Object::COLLISION_DETECTION_MASK) !=
+        IVP_Real_Object::COLLISION_DETECTION_TRUE)
         return false;
     return body->controller_phantom == nullptr;
 }
 
+// Track how long the temporary phantom overlaps other bodies and restore it when clear.
 // Retail: 0x06281680
 void PhySys::CPhyCollisionStateManager::Update(float dt)
 {
@@ -173,7 +181,8 @@ void PhySys::CPhyCollisionStateManager::Update(float dt)
         return;
     if (m_CollisionType != 0)
         return;
-    if ((body->flags & 0x300) != 0x100)
+    if ((body->flags & IVP_Real_Object::COLLISION_DETECTION_MASK) !=
+        IVP_Real_Object::COLLISION_DETECTION_TRUE)
         return;
     if (m_IntruderCount == 0)
     {
@@ -200,18 +209,17 @@ namespace
         return (owner == pair[0]->client_data) ? pair[1] : pair[0];
     }
 
-    // The intruder filter both volume callbacks inline: an object without a client is
-    // ignored; when the owner's body location byte (the low byte of flags) is 9, an intruder whose own
-    // (signed) location byte is 0x10 or 9 is ignored as well.
+    // Only bodies with a client count. A static phantom also ignores static bodies and
+    // other static phantoms.
     bool PhySys_CountsAsIntruder(CObject const* owner, IVP_Real_Object const* other)
     {
         if (other->client_data == nullptr)
             return false;
         IVP_Real_Object const* const ownerBody = owner->BodyPtr;
-        if ((uint8_t)ownerBody->flags != 9)
+        if ((uint8_t)ownerBody->flags != IVP_MT_STATIC_PHANTOM)
             return true;
-        int8_t const otherLocation = (int8_t)other->flags;
-        return otherLocation != 0x10 && otherLocation != 9;
+        int8_t const otherState = (int8_t)other->flags;
+        return otherState != IVP_MT_STATIC && otherState != IVP_MT_STATIC_PHANTOM;
     }
 } // namespace
 
@@ -264,6 +272,7 @@ CObject* PhySys::CPhyCollisionStateManager::MindistToCobject(IVP_Mindist_Base* m
     return static_cast<CObject*>(PhySys_SelectOther(pair, m_OwnerObject)->client_data);
 }
 
+// Append intruders or their roots to the set and return its total size, including old entries.
 // Retail: 0x062817c0
 int PhySys::CPhyCollisionStateManager::GetIntrudingCobjs(bool root, CheapSet<CObject*, std::less<CObject*>>& out)
 {

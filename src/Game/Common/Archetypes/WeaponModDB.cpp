@@ -86,6 +86,7 @@ void __cdecl WeaponModDBDestroy()
     s_WeaponTypes.clear();
 }
 
+// A missing weapon or shield entry leaves damage unchanged.
 // Retail: 0x06341c70
 float __cdecl WeaponModDBGetShieldMod(unsigned weaponTypeID, unsigned shieldTypeID)
 {

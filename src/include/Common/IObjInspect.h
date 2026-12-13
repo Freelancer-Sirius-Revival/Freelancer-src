@@ -245,12 +245,12 @@ struct IObjInspect
     virtual float GetTimeToAccelerateAngularly(float from, float to, float dt,
                                                     float maxSpeed) const = 0;
 
-    virtual float GetAngularDistanceTravelled(float from, float to, float dt) const = 0;
-    virtual float GetAngularDistanceTravelled(float from, float to, float dt,
-                                                  float maxSpeed) const = 0;
+    virtual float GetAngularDistanceTravelled(float throttle, float fromAngVel, float time) const = 0;
+    virtual float GetAngularDistanceTravelled(float pitchThrottle, float yawThrottle,
+                                                  float fromAngVel, float time) const = 0;
 
-    virtual float GetAngularSpeedXY(float speed, float maxSpeed) const = 0;
-    virtual float GetAngularSpeedZ(float speed) const = 0;
+    virtual float GetAngularSpeedXY(float pitchThrottle, float yawThrottle) const = 0;
+    virtual float GetAngularSpeedZ(float rollThrottle) const = 0;
     virtual float GetProjectedAxisThrottleXY(float speed) const = 0;
     virtual float GetProjectedAxisThrottleZ(float speed) const = 0;
     virtual float GetMaxBankAngle() const = 0;

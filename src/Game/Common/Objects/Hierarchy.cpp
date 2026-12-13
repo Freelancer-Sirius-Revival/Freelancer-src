@@ -26,6 +26,7 @@
 #include <new>
 #include <string.h>
 
+// Count parent links up to parentInst. Return -1 if the chain ends first.
 // Retail: 0x0630e6d0
 int __cdecl Hierarchy::GetDepth(long parentInst, long childInst)
 {
@@ -41,6 +42,7 @@ int __cdecl Hierarchy::GetDepth(long parentInst, long childInst)
     return -1;
 }
 
+// A valid instance counts as its own descendant.
 // Retail: 0x0630e710
 bool __cdecl IsDescendant(long parentInst, long childInst)
 {
@@ -61,11 +63,10 @@ bool __cdecl IsDescendant(long parentInst, long childInst)
     return depth != -1;
 }
 
+// Return the world pose using the instance that actually carries the hardpoint.
 // Retail: 0x0630ef30
 bool __cdecl HardpointPosition(long instance, char const* hpName, Vector* outPos, Matrix* outOrient)
 {
-    // FindHardpointOS searches instance and its compound children; the result is moved into
-    // world space with the found instance's position and orientation.
     long foundOn;
     HardpointInfo info;
     if (!FindHardpointOS(instance, hpName, foundOn, info))
@@ -107,10 +108,10 @@ namespace
     }
 } // namespace
 
+// Visit the root first, then each child subtree in engine order.
 // Retail: 0x063034f0
 void __cdecl CompoundInstanceAnalyze(long instance, void (__cdecl* callback)(long, void*), void* context)
 {
-    // Pre-order. No checks of callback, instance or DALib::g_Engine.
     callback(instance, context);
     long child = INVALID_INSTANCE_INDEX;
     do
@@ -202,11 +203,10 @@ namespace
     }
 } // namespace
 
+// Return a root-first array that the caller releases with operator delete.
 // Retail: 0x063035c0
 void __cdecl CompoundInstanceList(long instance, int* outCount, long** outArray)
 {
-    // CompoundInstanceCount's walk, inline. No null checks of the outputs. The
-    // caller frees the array with operator delete, hence the raw allocation.
     int count = 1;
     long child = INVALID_INSTANCE_INDEX;
     do
@@ -217,7 +217,7 @@ void __cdecl CompoundInstanceList(long instance, int* outCount, long** outArray)
     } while (child != INVALID_INSTANCE_INDEX);
 
     *outCount = count;
-    long* const array = (long*)::operator new((size_t)count * sizeof(long));
+    long* const array = static_cast<long*>(::operator new((size_t)count * sizeof(long)));
     *outArray = array;
     array[0] = instance;
 
@@ -231,6 +231,7 @@ void __cdecl CompoundInstanceList(long instance, int* outCount, long** outArray)
     } while (child != INVALID_INSTANCE_INDEX);
 }
 
+// Search the root as well as its descendants, in the same order as CompoundInstanceList.
 // Retail: 0x06303720
 long __cdecl CompoundInstanceFindFirstName(long instance, char const* name)
 {
@@ -322,6 +323,7 @@ COMMON_API long __cdecl GetRoot(long inst)
     return parentInst;
 }
 
+// Return the root instance user data, or the object itself if it has no instance.
 // Retail: 0x0630e660
 COMMON_API CObject* __cdecl GetRoot(CObject const* obj)
 {
@@ -338,11 +340,10 @@ COMMON_API CObject* __cdecl GetRoot(CObject const* obj)
     return static_cast<CObject*>(DALib::g_Engine->GetInstanceUserData(parentInst));
 }
 
+// Convert a world hardpoint frame to local coordinates in place.
 // Retail: 0x0630ec40
 COMMON_API void __cdecl HardpointToObject(long inst, HardpointInfo& info)
 {
-    // The mirror of HardpointToWorld (later in this file): a world-space frame into inst's
-    // object space, through the inverse of the instance transform. No null checks.
     Transform world;
     world.rotation = info.Orient;
     world.translation = info.Position;
@@ -433,6 +434,7 @@ namespace
     };
 } // namespace
 
+// Record each child and a copy of its joint for the local hardpoint search.
 // Retail: 0x0630e7f0
 COMMON_API bool __cdecl JointEnumCallback(long parent, long child, struct JointInfo const* joint, void* context)
 {
@@ -458,11 +460,10 @@ COMMON_API bool __cdecl JointEnumCallback(long parent, long child, struct JointI
     return true;
 }
 
+// Search the archetype tree and return the frame local to the matching part.
 // Retail: 0x0630eda0
 bool __cdecl HardpointPositionLocal(long instance, char const* hpName, Vector* outPos, Matrix* outOrient)
 {
-    // A compound archetype recurses into its children in order; otherwise the hardpoint is
-    // looked up on instance itself. The outputs are archetype-local, with no world transform.
     bool found = false;
     if (DALib::g_Engine->IsCompoundArchetype(instance) != 0)
     {
@@ -580,7 +581,7 @@ bool __cdecl FindHardpoint(long handle, char const* name, long& outHandle)
     return FindHardpointCore(handle, name, &outHandle, &scratch);
 }
 
-// The core, unmodified.
+// Return the frame in the local coordinates of the part that carries the hardpoint.
 // Retail: 0x0630eb70
 bool __cdecl FindHardpointOS(long handle, char const* name, long& outHandle,
                               HardpointInfo& outInfo)
@@ -588,6 +589,7 @@ bool __cdecl FindHardpointOS(long handle, char const* name, long& outHandle,
     return FindHardpointCore(handle, name, &outHandle, &outInfo);
 }
 
+// Return the matching instance handle but express the frame relative to the search root.
 // Retail: 0x0630e960
 bool __cdecl FindHardpointPS(long handle, char const* name, long& outHandle,
                               HardpointInfo& outInfo)
@@ -884,6 +886,7 @@ int CHardpointSummary::AnalyzeInstance(long instance)
     return m_Count;
 }
 
+// Invalidate instance handles while retaining names and hardpoint frames.
 // Retail: 0x06334a60
 void CHardpointSummary::ExpireInstance()
 {

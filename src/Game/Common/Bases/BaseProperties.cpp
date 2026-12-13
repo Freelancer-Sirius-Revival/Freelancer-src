@@ -350,7 +350,7 @@ char const* NewsBroadcastProperties::GetLogoTexture() const
     return (LogoTexture != nullptr) ? LogoTexture : "genericnews";
 }
 
-// No test of audioName (CreateID maps null to 0).
+// CreateID maps a null AudioName to 0.
 // Retail: 0x0631b6a0
 void NewsBroadcastProperties::Init(NewsBroadcastDescription const& desc)
 {
@@ -812,10 +812,10 @@ CObject* CBase::Cobject() const
     return m_Object;
 }
 
+// The attached object supplies the engine instance ID. It must already be set.
 // Retail: 0x062a82e0
 long CBase::GetIndex() const
 {
-    // The object's engine instance id, not a field of CBase itself; no null test.
     return m_Object->GetIndex();
 }
 

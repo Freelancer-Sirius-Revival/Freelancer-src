@@ -1,4 +1,4 @@
-// LaneAction, the trade-lane ride of a ship, with its ring transform.
+// CLaneAction, the trade-lane ride of a ship, with its ring transform.
 //
 // Retail: Common.dll, class LaneAction.
 
@@ -13,9 +13,9 @@ struct LaneRingTransform
 {
     IObjInspect const* Ring;  // the ring object
     // The "HpRightLane" hardpoint orientation; turned 180 degrees about Y when
-    // CLaneAction::m_HPLeftLane is zero.
+    // CLaneAction::m_Forward is zero.
     Matrix Orient;
-    // The "HpRightLane" hardpoint position, or "HpLeftLane"'s when m_HPLeftLane is zero.
+    // The "HpRightLane" hardpoint position, or "HpLeftLane"'s when m_Forward is zero.
     Vector Pos;
 };
 
@@ -80,22 +80,21 @@ private:
         LANE_DONE = 5,
     };
     unsigned int m_LaneState;
-    unsigned char m_ExitFlag;          // set with LANE_LEAVING; turns the pose while leaving
+    unsigned char m_TurnOnExit;          // set on explicit exit or disruption
 
     // The original has a byte here that the constructor zeroes; nothing reads it.
     // 1 when the ring after the entrance ring (TraverseRings forward) is the exit
     // ring. It is the direction for every later TraverseRings, and BuildRingTransform takes
     // the "HpLeftLane" position and turns the frame 180 degrees when it is zero.
-    unsigned char m_HPLeftLane;
-    // The constructor's fastExit (GoTradelane's); InitializeApproach starts at LANE_CRUISE
-    // instead of LANE_SPIN_UP.
-    unsigned char m_RingApproachValid;
+    unsigned char m_Forward;
+    // GoTradelane supplies fastExit to skip spin-up and start at full speed.
+    unsigned char m_FastExit;
     // The constructor's speed (GoTradelane's); nothing reads it.
     float m_Speed;
 
     // The pose beamed onto the traveller every tick. Outside LANE_LEAVING it is the
     // projection onto the current leg (ProjectOntoSegment); in LANE_LEAVING the traveller's
-    // own transform, turned by m_ExitFlag.
+    // own transform, turned by m_TurnOnExit.
     Transform m_LanePose;
 
     // The traveller's position and orientation when InitializeApproach ran; the position
@@ -103,21 +102,20 @@ private:
     Vector m_CapturedShipPos;
     Quaternion m_CapturedShipOrient;
 
-    // m_TransitElapsed: seconds since construction. m_TransitRamp: speed fraction (lane speed
-    // = LANE_TOP_SPEED (2500) * it). m_TransitRampTarget: the fraction the leaving ramp ends at.
+    // The entry blend uses elapsed seconds, initially three for a fast exit. The ramp and
+    // exit target are fractions of the configured lane speed.
     float m_TransitElapsed;
     float m_TransitRamp;
     float m_TransitRampTarget;
 
-    // m_TransitRamp at the first LANE_LEAVING tick (seeded while it is still 0.0f); the leaving
-    // ramp's rate is (it - m_TransitRampTarget * 0.4) per second.
+    // Speed fraction when leaving starts. The exit ramp falls from this value.
     float m_ExitRampStart;
 
     // The original has 4 bytes here whose first byte the constructor zeroes; nothing reads
     // them.
 
 public:
-    // LANE_LEAVING with m_ExitFlag set.
+    // LANE_LEAVING with m_TurnOnExit set.
     void RequestExit();
 
     // Leaves the lane -- LANE_STOPPED, controller unregistered, the traveller's control

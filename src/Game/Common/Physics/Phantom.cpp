@@ -159,9 +159,9 @@ namespace CmnPhySys
 // Retail: 0x0628aac0
 int __cdecl PhySys::CreatePhantom(PhantomParms const& parms, Vector const& halfExtents, void*& outHandle)
 {
-    IVP_RealObjectConstructionTemplate vpRealObjectConstructionTemplate;
-    vpRealObjectConstructionTemplate.set_short_name(parms.Name);
-    vpRealObjectConstructionTemplate.FlagsHi = parms.PhysicalUnmoveable;
+    IVP_RealObjectConstructionTemplate bodyTemplate;
+    bodyTemplate.set_short_name(parms.Name);
+    bodyTemplate.FlagsHi = parms.PhysicalUnmoveable;
 
     // The lookup is not tested: a miss builds into the map head node's unconstructed storage
     // (retail quirk, see PhySys_FindSystem).
@@ -209,10 +209,10 @@ int __cdecl PhySys::CreatePhantom(PhantomParms const& parms, Vector const& halfE
     IVP_U_Quat rotation;
     PhySys_OrientationToIvpQuat(parms.Orientation, rotation);
 
-    if (vpRealObjectConstructionTemplate.Material == nullptr)
-        vpRealObjectConstructionTemplate.Material = g_PhySysMaterial;
+    if (bodyTemplate.Material == nullptr)
+        bodyTemplate.Material = g_PhySysMaterial;
 
-    newPhantom->Body = system.Environment->create_polygon(newPhantom->SurfaceManager, &vpRealObjectConstructionTemplate,
+    newPhantom->Body = system.Environment->create_polygon(newPhantom->SurfaceManager, &bodyTemplate,
                                                           &rotation, &position);
 
     newPhantom->ConvertToPhantom(parms);
@@ -225,9 +225,9 @@ int __cdecl PhySys::CreatePhantom(PhantomParms const& parms, Vector const& halfE
 // Retail: 0x0628b0a0
 int __cdecl PhySys::CreatePhantom(PhantomParms const& parms, float radius, void*& outHandle)
 {
-    IVP_RealObjectConstructionTemplate vpRealObjectConstructionTemplate;
-    vpRealObjectConstructionTemplate.set_short_name(parms.Name);
-    vpRealObjectConstructionTemplate.FlagsHi = parms.PhysicalUnmoveable;
+    IVP_RealObjectConstructionTemplate bodyTemplate;
+    bodyTemplate.set_short_name(parms.Name);
+    bodyTemplate.FlagsHi = parms.PhysicalUnmoveable;
 
     // A miss is not tested (retail quirk, see PhySys_FindSystem).
     CPhysicalSystem& system = PhySys_FindSystem(parms.SystemID);
@@ -235,7 +235,7 @@ int __cdecl PhySys::CreatePhantom(PhantomParms const& parms, float radius, void*
     CPhantom* const newPhantom = new CPhantom();
     newPhantom->SystemID = parms.SystemID;
 
-    newPhantom->Body = system.CreateBallBody(parms.Position, parms.Orientation, radius, &vpRealObjectConstructionTemplate);
+    newPhantom->Body = system.CreateBallBody(parms.Position, parms.Orientation, radius, &bodyTemplate);
 
     newPhantom->ConvertToPhantom(parms);
 
@@ -261,9 +261,9 @@ int __cdecl PhySys::CreatePhantom(PhantomParms const& parms, PhyArch::Part const
         return 1;
     }
 
-    IVP_RealObjectConstructionTemplate vpRealObjectConstructionTemplate;
-    vpRealObjectConstructionTemplate.set_short_name(parms.Name);
-    vpRealObjectConstructionTemplate.FlagsHi = parms.PhysicalUnmoveable;
+    IVP_RealObjectConstructionTemplate bodyTemplate;
+    bodyTemplate.set_short_name(parms.Name);
+    bodyTemplate.FlagsHi = parms.PhysicalUnmoveable;
 
     // A miss is not tested (retail quirk, see PhySys_FindSystem).
     CPhysicalSystem& system = PhySys_FindSystem(parms.SystemID);
@@ -277,10 +277,10 @@ int __cdecl PhySys::CreatePhantom(PhantomParms const& parms, PhyArch::Part const
     IVP_U_Quat rotation;
     PhySys_OrientationToIvpQuat(parms.Orientation, rotation);
 
-    if (vpRealObjectConstructionTemplate.Material == nullptr)
-        vpRealObjectConstructionTemplate.Material = g_PhySysMaterial;
+    if (bodyTemplate.Material == nullptr)
+        bodyTemplate.Material = g_PhySysMaterial;
 
-    newPhantom->Body = system.Environment->create_polygon(newPhantom->SurfaceManager, &vpRealObjectConstructionTemplate,
+    newPhantom->Body = system.Environment->create_polygon(newPhantom->SurfaceManager, &bodyTemplate,
                                                           &rotation, &position);
 
     newPhantom->ConvertToPhantom(parms);
@@ -289,6 +289,7 @@ int __cdecl PhySys::CreatePhantom(PhantomParms const& parms, PhyArch::Part const
     return 0;
 }
 
+// Unregister the listener and unlink the phantom from its owner before deleting the body.
 // Retail: 0x0628b440
 void __cdecl PhySys::DestroyPhantom(void* handle)
 {
@@ -317,6 +318,7 @@ void __cdecl PhySys::DestroyPhantom(void* handle)
     delete oldPhantom;
 }
 
+// Merge the phantom into the object's core and record the attachment on both sides.
 // Retail: 0x0628b560
 int __cdecl PhySys::AttachPhantom(CObject* object, void* handle)
 {
@@ -342,6 +344,7 @@ int __cdecl PhySys::AttachPhantom(CObject* object, void* handle)
     return 0;
 }
 
+// Split the phantom from its owner's core. The phantom retains its Owner pointer.
 // Retail: 0x0628b610
 int __cdecl PhySys::DetachPhantom(void* handle)
 {
@@ -350,10 +353,10 @@ int __cdecl PhySys::DetachPhantom(void* handle)
         return 1;
     CPhantom* const detachedPhantom = static_cast<CPhantom*>(handle);
 
-    IVP_RealObjectConstructionTemplate vpRealObjectConstructionTemplate;
-    vpRealObjectConstructionTemplate.set_short_name(detachedPhantom->Owner->BodyPtr->name);
-    vpRealObjectConstructionTemplate.FlagsHi = 1;
-    vpRealObjectConstructionTemplate.Material = g_PhySysMaterial;
+    IVP_RealObjectConstructionTemplate bodyTemplate;
+    bodyTemplate.set_short_name(detachedPhantom->Owner->BodyPtr->name);
+    bodyTemplate.FlagsHi = 1;
+    bodyTemplate.Material = g_PhySysMaterial;
 
     // Retail quirk kept: the erase does not test for "not found", so when handle is not in the
     // list retail unlinks and frees the list head itself. Owner is also left set.
@@ -363,20 +366,20 @@ int __cdecl PhySys::DetachPhantom(void* handle)
         ++it;
     owner->Phantoms.erase(it);
 
-    IVP_Split_Object_From_Core(detachedPhantom->Body, &vpRealObjectConstructionTemplate);
+    IVP_Split_Object_From_Core(detachedPhantom->Body, &bodyTemplate);
     return 0;
 }
 
+// Either collision detection bit counts as enabled for a phantom.
 // Retail: 0x0628b510
 bool __cdecl PhySys::GetCollisionStatePhantom(void* const handle)
 {
-    // The collision-detection bits (Body->flags & 0x300).
     if (handle == nullptr)
         return false;
     IVP_Real_Object* const body = static_cast<CPhantom*>(handle)->Body;
     if (body == nullptr)
         return false;
-    return (body->flags & 0x300) != 0;
+    return (body->flags & IVP_Real_Object::COLLISION_DETECTION_MASK) != 0;
 }
 
 // Retail: 0x0628b540
@@ -565,7 +568,7 @@ namespace
         slot->transform_slot_to_world_space(reinterpret_cast<IVP_U_Point const*>(localPoint), reinterpret_cast<IVP_U_Point*>(&outWorld));
     }
 
-    // See the block comment above the vector helpers.
+    // Find the closest world-space point on this feature. A degenerate face can leave out untouched.
     // Retail: 0x0628b7a0
     void PhySys_CalcClosestPointOnSynapse(Vector const& queryPos, IVP_Synapse_Real const* syn, Vector& out)
     {
@@ -750,8 +753,10 @@ namespace
     }
 } // namespace
 
+// Find the nearest point on a matching intruder to the centre of a spherical phantom.
+// Test the type mask and excluded ID on the intruder's root object.
 // Retail: 0x0628c080
-bool __cdecl PhySys::GetClosestPhantomIntruderPos(void* handle, unsigned filterA, unsigned filterB,
+bool __cdecl PhySys::GetClosestPhantomIntruderPos(void* handle, unsigned typeMask, unsigned excludedID,
                                                     CSimple*& outObject, Vector& outPos)
 {
     // A null handle, or a phantom body that is not a ball (object_type != IVP_BALL), -> false. The out parameters are written only when a closer intruder is found.
@@ -789,16 +794,16 @@ bool __cdecl PhySys::GetClosestPhantomIntruderPos(void* handle, unsigned filterA
             continue;
 
         // The root of its client must exist, be a CSimple (CLASS_SIMPLE), share a type bit
-        // with filterA and not carry the id filterB.
+        // with typeMask and not carry the id excludedID.
         CObject* const root = GetRoot(static_cast<CObject*>(intruder->client_data));
         if (root == nullptr)
             continue;
         if (!IsObjectClass(root, CObject::CLASS_SIMPLE))
             continue;
         CSimple* const simple = static_cast<CSimple*>(root);
-        if ((simple->GetType() & filterA) == 0)
+        if ((simple->GetType() & typeMask) == 0)
             continue;
-        if (simple->GetID() == filterB)
+        if (simple->GetID() == excludedID)
             continue;
 
         Vector closest;

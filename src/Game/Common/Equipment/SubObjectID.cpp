@@ -11,17 +11,26 @@
 
 namespace SubObjectID
 {
-    // Collision-group ids start at 3 (0/1/2 are reserved).
+    // Constants local to this file.
+    namespace
+    {
+        // Each maker increments before returning an ID. The range tests include the seed itself.
+        const int GROUP_ID_BASE = 3;
+        const int EQUIP_ID_BASE = 0x21;
+        const int SHIELD_ID_BASE = 0xfff0;
+        const int EQUIP_ID_END = 0xffff;
+    } // namespace
+
+    // The first generated group ID is 4.
     // Retail: 0x06334550
     CollGroupIDMaker::CollGroupIDMaker()
-        : m_NextID(3)
+        : m_NextID(GROUP_ID_BASE)
     {
     }
 
     // Retail: 0x06334560
     unsigned short CollGroupIDMaker::CreateGroupID()
     {
-        // Pre-increment.
         ++m_NextID;
         return m_NextID;
     }
@@ -29,12 +38,12 @@ namespace SubObjectID
     // Retail: 0x06334570
     void CollGroupIDMaker::Reset()
     {
-        m_NextID = 3;
+        m_NextID = GROUP_ID_BASE;
     }
 
     // Retail: 0x06334580
     EquipIDMaker::EquipIDMaker()
-        : m_NextID(0x21)
+        : m_NextID(EQUIP_ID_BASE)
     {
     }
 
@@ -48,12 +57,12 @@ namespace SubObjectID
     // Retail: 0x06334590
     void EquipIDMaker::Reset()
     {
-        m_NextID = 0x21;
+        m_NextID = EQUIP_ID_BASE;
     }
 
     // Retail: 0x063345a0
     ShieldIDMaker::ShieldIDMaker()
-        : m_NextID(0xfff0)
+        : m_NextID(SHIELD_ID_BASE)
     {
     }
 
@@ -67,14 +76,14 @@ namespace SubObjectID
     // Retail: 0x063345b0
     void ShieldIDMaker::Reset()
     {
-        m_NextID = 0xfff0;
+        m_NextID = SHIELD_ID_BASE;
     }
 
     // Retail: 0x063344f0
     bool IsArchGroupID(unsigned short id)
     {
         // Range checks, not bit tests.
-        return id >= 3 && id < 0x21;
+        return id >= GROUP_ID_BASE && id < EQUIP_ID_BASE;
     }
 
     // Retail: 0x06334510
@@ -82,12 +91,12 @@ namespace SubObjectID
     {
         // Also covers the shield sub-range; callers test IsShieldEquipID first
         // to tell shields apart.
-        return id >= 0x21 && id < 0xffff;
+        return id >= EQUIP_ID_BASE && id < EQUIP_ID_END;
     }
 
     // Retail: 0x06334530
     bool IsShieldEquipID(unsigned short id)
     {
-        return id >= 0xfff0 && id < 0xffff;
+        return id >= SHIELD_ID_BASE && id < EQUIP_ID_END;
     }
 }

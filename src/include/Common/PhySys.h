@@ -380,7 +380,8 @@ namespace PhySys
     COMMON_API float __cdecl GetRadiusR(CObject const* object, bool includeChildren, Vector& outCenter);
 
     // ---- BeamR ----
-    COMMON_API void __cdecl BeamR(CObject* object, Vector const& pos, Matrix const& orient, bool flag);
+    COMMON_API void __cdecl BeamR(CObject* object, Vector const& pos, Matrix const& orient,
+                                  bool optimizeForRepeatedCalls);
 
     // ---- Remote correction (RC) ----
     COMMON_API void __cdecl RCBegin(CSimple* object, Vector const& pos, Vector const& vel,
@@ -401,7 +402,7 @@ namespace PhySys
     COMMON_API int __cdecl DetachPhantom(void* handle);
     COMMON_API bool __cdecl GetCollisionStatePhantom(void* const handle);
     COMMON_API void __cdecl SetCollisionStatePhantom(void* handle, bool enable);
-    COMMON_API bool __cdecl GetClosestPhantomIntruderPos(void* handle, unsigned filterA, unsigned filterB,
+    COMMON_API bool __cdecl GetClosestPhantomIntruderPos(void* handle, unsigned typeMask, unsigned excludedID,
                                                CSimple*& outObject, Vector& outPos);
 
     // ---- Queries ----

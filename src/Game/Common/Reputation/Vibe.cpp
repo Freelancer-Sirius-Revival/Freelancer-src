@@ -135,8 +135,9 @@ namespace
         else
         {
             int searchKey = key;
-            found = (VibeSlot*)bsearch(&searchKey, s_StaticVibes.data(), s_StaticVibes.size(),
-                                        sizeof(VibeSlot), StaticVibeKeyCompare);
+            found = static_cast<VibeSlot*>(bsearch(&searchKey, s_StaticVibes.data(),
+                                                   s_StaticVibes.size(), sizeof(VibeSlot),
+                                                   StaticVibeKeyCompare));
         }
 
         s_StaticVibeHit = found;
@@ -238,10 +239,10 @@ void Reputation::Vibe::VibeValue::UpdatePlayerAffiliation()
     AffiliationGroup = nullptr;
 }
 
+// Return the previous affiliation by client ID, or null if there are no pending changes.
 // Retail: 0x0631e8d0
 std::map<unsigned int, unsigned int>* __cdecl Reputation::GetChangedAffiliationClientMap()
 {
-    // Null when the map is empty.
     if (s_ChangedAffiliationClientMap.size() != 0)
         return &s_ChangedAffiliationClientMap;
     return nullptr;
@@ -261,11 +262,10 @@ Reputation::Vibe::VibeValue::VibeValue()
     DisplayName[0] = L'\0';
 }
 
+// Prepend copies of the source deltas in reverse order, keeping the destination's old list.
 // Retail: 0x0631fad0
 void Reputation::Vibe::VibeValue::CopyFieldsFrom(VibeValue const& other)
 {
-    // As in the original, each source delta is PREPENDED to this entry's EXISTING list, which
-    // is never freed here (so the copy is reversed).
     Affiliation = other.Affiliation;
     AffiliationGroup = other.AffiliationGroup;
     ClientID = other.ClientID;
@@ -326,6 +326,7 @@ bool __cdecl Reputation::Vibe::Verify(int groupID)
     return FindVibe(groupID) != nullptr;
 }
 
+// Route allocations to the static store and use linear lookup until EndStaticLoad.
 // Retail: 0x06320430
 void __cdecl Reputation::Vibe::BeginStaticLoad()
 {
@@ -336,6 +337,7 @@ void __cdecl Reputation::Vibe::BeginStaticLoad()
         s_StaticVibes.reserve(0x1000);
 }
 
+// Sort the loaded records for binary search and resume dynamic allocation.
 // Retail: 0x06320530
 void __cdecl Reputation::Vibe::EndStaticLoad()
 {
@@ -354,12 +356,12 @@ void __cdecl Reputation::Vibe::FreeStatic()
     s_StaticVibeHit = nullptr;
 }
 
+// Reset the record in the active store, retaining any attitude deltas. A dynamic entry
+// shadows a static one with the same key.
 // Retail: 0x06320720
 int __cdecl Reputation::Vibe::Alloc(int const& groupID)
 {
-    // An existing record is reset through CopyFieldsFrom, which resets every field but keeps the record's own delta list. After loading, the static store
-    // is not consulted: a key that already has a static slot gets a dynamic record too, which
-    // every later lookup finds first. The dynamic insert does not touch the cache.
+    // A dynamic insert leaves the lookup cache alone.
     if (groupID == -1)
         return -1;
 
@@ -392,15 +394,16 @@ int __cdecl Reputation::Vibe::Alloc(int const& groupID)
     return 0;
 }
 
+// Always return success, even if Alloc rejects the key.
 // Retail: 0x06320a70
 int __cdecl Reputation::Vibe::EnsureExists(int const& groupID)
 {
-    // Alloc's result is ignored.
     if (FindVibe(groupID) == nullptr)
         Alloc(groupID);
     return 0;
 }
 
+// Remove a dynamic entry and purge deltas targeting it from both stores.
 // Retail: 0x06320ae0
 int __cdecl Reputation::Vibe::Free(int const& groupID)
 {
@@ -421,10 +424,10 @@ int __cdecl Reputation::Vibe::Free(int const& groupID)
     return 0;
 }
 
+// Keep static records but remove their deltas towards dynamic keys.
 // Retail: 0x06320590
 void __cdecl Reputation::Vibe::FreeDynamic()
 {
-    // The static store itself is kept; only its deltas towards dynamic keys go.
     DynamicVibeMap::iterator it = s_DynamicVibes.begin();
     for (; it != s_DynamicVibes.end(); ++it)
     {
@@ -450,6 +453,7 @@ int __cdecl Reputation::Vibe::GetAffiliation(int const& groupID, unsigned& out, 
     return 0;
 }
 
+// A multiplayer notification records the old affiliation and invalidates the cached group.
 // Retail: 0x063213b0
 int __cdecl Reputation::Vibe::SetAffiliation(int const& groupID, unsigned affiliation, bool notify)
 {
@@ -536,26 +540,29 @@ int __cdecl Reputation::Vibe::SetRank(int const& groupID, unsigned rank)
     return 0;
 }
 
+// Copy the formatted names and return a pointer to the record's own display name.
 // Retail: 0x06321160
-int __cdecl Reputation::Vibe::GetName(int const& groupID, FmtStr& name1Out, FmtStr& name2Out, wchar_t const*& displayNameOut)
+int __cdecl Reputation::Vibe::GetName(int const& groupID, FmtStr& nameOut, FmtStr& pilotNameOut,
+                                     wchar_t const*& displayNameOut)
 {
     VibeValue* v = FindVibe(groupID);
     if (v == nullptr)
         return -2;
-    name1Out = v->Name;
-    name2Out = v->PilotName;
+    nameOut = v->Name;
+    pilotNameOut = v->PilotName;
     displayNameOut = v->DisplayName;
     return 0;
 }
 
 // Retail: 0x063211f0
-int __cdecl Reputation::Vibe::SetName(int const& groupID, FmtStr const& name1, FmtStr const& name2, wchar_t const* displayName)
+int __cdecl Reputation::Vibe::SetName(int const& groupID, FmtStr const& name,
+                                     FmtStr const& pilotName, wchar_t const* displayName)
 {
     VibeValue* v = FindVibe(groupID);
     if (v == nullptr)
         return -2;
-    v->Name = name1;
-    v->PilotName = name2;
+    v->Name = name;
+    v->PilotName = pilotName;
     if (displayName != nullptr)
     {
         wcsncpy(v->DisplayName, displayName, 0x17);
@@ -568,6 +575,7 @@ int __cdecl Reputation::Vibe::SetName(int const& groupID, FmtStr const& name1, F
     return 0;
 }
 
+// Combine the other group's attitude towards this affiliation with the record's adjustment.
 // Retail: 0x06320fc0
 int __cdecl Reputation::Vibe::GetGroupFeelingsTowards(int const& groupID, unsigned const& otherGroupID, float& out)
 {
@@ -603,6 +611,7 @@ int __cdecl Reputation::Vibe::GetGroupFeelingsTowards(int const& groupID, unsign
     return 0;
 }
 
+// Store the feeling relative to the faction baseline. Player records use a zero baseline.
 // Retail: 0x063214f0
 int __cdecl Reputation::Vibe::SetGroupFeelingsTowards(int const& groupID, unsigned const& otherGroupID, float feeling)
 {
@@ -677,8 +686,12 @@ int __cdecl Reputation::Vibe::SetAttitudeTowardsPlayer(int groupID, float attitu
     return 0;
 }
 
+// Copy the record and its relations, leaving displayNameOut pointing into the record.
 // Retail: 0x06320bc0
-int __cdecl Reputation::Vibe::Get(int const& groupID, unsigned& affiliationOut, unsigned& rankOut, unsigned char& countOut, Relation* const relations, FmtStr& name1Out, FmtStr& name2Out, wchar_t const*& displayNameOut)
+int __cdecl Reputation::Vibe::Get(int const& groupID, unsigned& affiliationOut, unsigned& rankOut,
+                                 unsigned char& countOut, Relation* const relations,
+                                 FmtStr& nameOut, FmtStr& pilotNameOut,
+                                 wchar_t const*& displayNameOut)
 {
     VibeValue* v = FindVibe(groupID);
     if (v == nullptr)
@@ -697,14 +710,18 @@ int __cdecl Reputation::Vibe::Get(int const& groupID, unsigned& affiliationOut, 
         ++countOut;
     }
 
-    name1Out = v->Name;
-    name2Out = v->PilotName;
+    nameOut = v->Name;
+    pilotNameOut = v->PilotName;
     displayNameOut = v->DisplayName;
     return 0;
 }
 
+// Replace the record's registered group feelings and names, then reconsider player affiliation.
 // Retail: 0x06320cb0
-int __cdecl Reputation::Vibe::Set(int const& groupID, unsigned affiliation, unsigned rank, unsigned char count, Relation const* const relations, FmtStr const& name1, FmtStr const& name2, wchar_t const* displayName)
+int __cdecl Reputation::Vibe::Set(int const& groupID, unsigned affiliation, unsigned rank,
+                                 unsigned char count, Relation const* const relations,
+                                 FmtStr const& name, FmtStr const& pilotName,
+                                 wchar_t const* displayName)
 {
     if (groupID == -1)
         return -1;
@@ -733,8 +750,8 @@ int __cdecl Reputation::Vibe::Set(int const& groupID, unsigned affiliation, unsi
         v->GroupFeelings.push_back(entry);
     }
 
-    v->Name = name1;
-    v->PilotName = name2;
+    v->Name = name;
+    v->PilotName = pilotName;
     wcsncpy(v->DisplayName, displayName, 0x17);
     v->DisplayName[0x17] = L'\0';
     v->UpdatePlayerAffiliation();
@@ -761,7 +778,7 @@ namespace
             return from.AttitudeTowardsPlayer;
 
         float base = 0.0f;
-        Group const* fromGroup = static_cast<Group const*>(from.AffiliationGroup);
+        Group const* fromGroup = from.AffiliationGroup;
         if (fromGroup != nullptr && to.Affiliation != NO_AFFILIATION)
         {
             if (from.Affiliation == to.Affiliation)
@@ -881,12 +898,14 @@ int __cdecl Reputation::Vibe::AttitudeTowards(int const& fromGroupID, int const&
     return AttitudeTowardsCore(fromGroupID, toGroupID, out, nullptr);
 }
 
+// Compute each direction separately. A failed lookup leaves out2 unchanged.
 // Retail: 0x06321a70
 int __cdecl Reputation::Vibe::AttitudeTowardsSymmetrical(int const& fromGroupID, int const& toGroupID, float& out1, float& out2)
 {
     return AttitudeTowardsCore(fromGroupID, toGroupID, out1, &out2);
 }
 
+// Treat delta as the requested attitude. Store the difference from the current faction blend.
 // Retail: 0x06321af0
 int __cdecl Reputation::Vibe::AdjustAttitude(int const& fromGroupID, int const& toGroupID, float delta)
 {

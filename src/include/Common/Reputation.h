@@ -36,6 +36,11 @@ class INIReader;
 // (Server implements it); retail's export spells it `struct ISave` at global scope.
 struct ISave;
 
+namespace CmnReputation
+{
+    struct Group;
+}
+
 namespace Reputation
 {
     // {group, feeling}: Vibe::Get / Set's relation arrays, the per-group feeling overrides of a
@@ -116,12 +121,9 @@ namespace Reputation
             unsigned Affiliation;              // NO_AFFILIATION by default
             float AttitudeTowardsPlayer;
             unsigned ClientID;                   // non-zero for a player-owned entry
-            // The Affiliation group's record in the group registry. Written by SetAffiliation
-            // and Set, cleared by the auto-affiliation pass (UpdatePlayerAffiliation) and
-            // SetAffiliation's MP-notify path; the attitude blend reads its feelings map, null =
-            // "no base relation". Opaque because the record type is private to Common
-            // (CmnReputation::Group, src/Game/Common/Reputation/ReputationInternal.h).
-            void const* AffiliationGroup;
+            // Cached faction record. A null record gives a base attitude of zero
+            // even when Affiliation still names a faction.
+            CmnReputation::Group const* AffiliationGroup;
             // Name: the object's caption name (Content: the solar's name, or the NPC's group and
             // designation); PilotName: the NPC's pilot name, empty for solars.
             FmtStr Name;
@@ -196,10 +198,10 @@ namespace Reputation
         COMMON_API int __cdecl GetRank(int const& groupID, unsigned& out);
         COMMON_API int __cdecl SetRank(int const& groupID, unsigned rank);
         // displayNameOut receives a pointer into the entry's internal buffer, as in the original.
-        COMMON_API int __cdecl GetName(int const& groupID, FmtStr& name1Out, FmtStr& name2Out, wchar_t const*& displayNameOut);
+        COMMON_API int __cdecl GetName(int const& groupID, FmtStr& nameOut, FmtStr& pilotNameOut, wchar_t const*& displayNameOut);
         // displayName may be null (clears the stored display name); otherwise copied via
         // wcsncpy(..., 0x17) with a forced NUL at DisplayName[0x17].
-        COMMON_API int __cdecl SetName(int const& groupID, FmtStr const& name1, FmtStr const& name2, wchar_t const* displayName);
+        COMMON_API int __cdecl SetName(int const& groupID, FmtStr const& name, FmtStr const& pilotName, wchar_t const* displayName);
         // -2 if groupID has no entry, -3 if GetFeelingsTowards(otherGroupID,
         // Affiliation) fails, else 0 with out = clamp(override + base).
         COMMON_API int __cdecl GetGroupFeelingsTowards(int const& groupID, unsigned const& otherGroupID, float& out);
@@ -212,7 +214,7 @@ namespace Reputation
         // countOut is a byte counter, so more than 255 entries wrap and overwrite from the
         // start; the callers pass a 0xff-entry buffer.
         // displayNameOut aliases the entry's buffer, as in GetName.
-        COMMON_API int __cdecl Get(int const& groupID, unsigned& affiliationOut, unsigned& rankOut, unsigned char& countOut, Relation* const relations, FmtStr& name1Out, FmtStr& name2Out, wchar_t const*& displayNameOut);
+        COMMON_API int __cdecl Get(int const& groupID, unsigned& affiliationOut, unsigned& rankOut, unsigned char& countOut, Relation* const relations, FmtStr& nameOut, FmtStr& pilotNameOut, wchar_t const*& displayNameOut);
         // Bulk setter: replaces Affiliation, Rank, GroupFeelings (from relations[0..count)),
         // Name, PilotName and DisplayName. Returns -1 if groupID == -1, -2 if no entry exists
         // (does not create one; callers EnsureExists first).
@@ -223,7 +225,7 @@ namespace Reputation
         //  - ends with the auto-affiliation pass UpdatePlayerAffiliation, which reads the
         //    story-faction id list shared with IsStoryFaction (fc_*_grp MakeID values truncated
         //    to 16 bits).
-        COMMON_API int __cdecl Set(int const& groupID, unsigned affiliation, unsigned rank, unsigned char count, Relation const* const relations, FmtStr const& name1, FmtStr const& name2, wchar_t const* displayName);
+        COMMON_API int __cdecl Set(int const& groupID, unsigned affiliation, unsigned rank, unsigned char count, Relation const* const relations, FmtStr const& name, FmtStr const& pilotName, wchar_t const* displayName);
 
         // AttitudeTowards and AttitudeTowardsSymmetrical both run AttitudeTowardsCore
         // (Vibe.cpp): -2 if fromGroupID has no entry, -3 if toGroupID has none (out1 = 0 first;

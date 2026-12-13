@@ -91,7 +91,7 @@ void CRemotePhysicsController::do_simulation_controller(IVP_Event_Sim* eventSim,
     delta.k[2] = CurrentTargetPosition.k[2] - Core->MWorldFCore.vv.k[2];
 
     // The same core-shift block as the golem's integrator.
-    if ((Body->flags & 0x0C00) == 0)
+    if ((Body->flags & IVP_Real_Object::SHIFT_CORE_IS_ZERO_MASK) == 0)
     {
         IVP_U_Point shiftWorld;
         Core->MWorldFCore.vmult(&Body->shift_core_f_object, &shiftWorld);
@@ -127,7 +127,7 @@ int CRemotePhysicsController::beam_to_target(IVP_Event_Sim const* eventSim, int 
     return 0;
 }
 
-// The angular velocity parameter is never read. Object is not null-tested.
+// Start remote correction from the supplied pose and velocity. Angular velocity is ignored.
 // Retail: 0x06285900
 void __cdecl PhySys::RCBegin(CSimple* object, Vector const& pos, Vector const& vel,
                              Quaternion const& orient, Vector const& angVel)
@@ -174,7 +174,7 @@ void __cdecl PhySys::RCSet(CSimple* object, Vector const& pos, Quaternion const&
     }
 }
 
-// Object is not null-tested.
+// Stop remote correction and release the controller installed by RCBegin.
 // Retail: 0x06285b30
 void __cdecl PhySys::RCEnd(CSimple* object)
 {

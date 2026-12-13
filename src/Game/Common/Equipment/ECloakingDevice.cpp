@@ -80,6 +80,7 @@ CECloakingDevice::~CECloakingDevice()
     CExternalEquip::Destroy();
 }
 
+// Report the cloak fraction to the owner during a fade, including the step that completes it.
 // Retail: 0x06294660
 bool CECloakingDevice::Update(float dt, unsigned flags)
 {
@@ -104,6 +105,7 @@ bool CECloakingDevice::Update(float dt, unsigned flags)
     return CExternalEquip::Update(dt, flags);
 }
 
+// A reversal converts the current cloak fraction to elapsed time in the opposite direction.
 // Retail: 0x06294770
 bool CECloakingDevice::Activate(bool active)
 {
@@ -132,6 +134,7 @@ bool CECloakingDevice::Activate(bool active)
     return result;
 }
 
+// Return a fraction, with one meaning fully cloaked. Cloaking uses CloakOutTime.
 // Retail: 0x062945d0
 double CECloakingDevice::CloakPercent() const
 {

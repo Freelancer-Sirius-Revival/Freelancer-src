@@ -39,6 +39,7 @@ NewChar::CDatabase::~CDatabase()
     Shutdown();
 }
 
+// Keep the first entry for each ID. Only a failure to open the file returns false.
 // Retail: 0x063149d0
 bool NewChar::CDatabase::Load(char const* path)
 {

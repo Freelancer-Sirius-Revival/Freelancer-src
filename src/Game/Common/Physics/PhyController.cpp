@@ -50,7 +50,7 @@ PhySys::CController& PhySys::CController::operator=(CController const& other)
     return *this;
 }
 
-// The destructor's first block.
+// Losing any controlled core detaches the controller from all of them.
 // Retail: 0x06285c30
 void PhySys::CController::core_is_going_to_be_deleted_event(IVP_Core* core)
 {
@@ -106,7 +106,7 @@ void __cdecl PhySys::CController::Register(CController* ctrl, CObject* object)
     IVP_Controller_Wake_Or_Refresh_Associated_Sim_Unit(ctrl);
 }
 
-// core_is_going_to_be_deleted_event's body on ctrl. No null test.
+// Detach from all cores and empty the controller's list.
 // Retail: 0x06285d10
 void __cdecl PhySys::CController::UnRegister(CController* ctrl)
 {

@@ -229,6 +229,7 @@ CObject* CNonPhysAttachment::GetPhysicsOwner() const
     return static_cast<CObject*>(DALib::g_Engine->GetInstanceUserData(m_EngineInstanceID));
 }
 
+// Remove or restore the parent's part map entry, preserving its shield flag.
 // Retail: 0x062937e0
 void CNonPhysAttachment::EnableCollisions(bool enable)
 {
@@ -254,6 +255,7 @@ void CNonPhysAttachment::EnableCollisions(bool enable)
     m_Collisions = enable ? 1 : 0;
 }
 
+// The attachment and its descendants share the parent's physics owner.
 // Retail: 0x062938c0
 bool CNonPhysAttachment::Connect(CAttachedEquip* equip)
 {
@@ -291,6 +293,7 @@ bool CNonPhysAttachment::Connect(CAttachedEquip* equip)
     return true;
 }
 
+// Only debris needs its own body. Give it the parent's velocity when creation succeeds.
 // Retail: 0x06293a60
 CObject* CNonPhysAttachment::Disconnect(CAttachedEquip* equip, bool makeDebris)
 {
@@ -407,6 +410,7 @@ void CPhysAttachment::EnableCollisions(bool enable)
         PhySys::SetCollisionState(m_EquipObject, enable);
 }
 
+// Attach the body to its parent before enabling collisions and taking a reference.
 // Retail: 0x06293d90
 bool CPhysAttachment::Connect(CAttachedEquip* equip)
 {
@@ -468,6 +472,7 @@ bool CPhysAttachment::Connect(CAttachedEquip* equip)
     return false;
 }
 
+// Release the attachment's reference after detaching, even when the object becomes debris.
 // Retail: 0x06293fd0
 CObject* CPhysAttachment::Disconnect(CAttachedEquip* equip, bool makeDebris)
 {

@@ -269,6 +269,7 @@ bool CEEngine::Update(float dt, unsigned flags)
     return CEquip::Update(dt, flags);
 }
 
+// An instant switch skips charging on engagement and starts disruption on disengagement.
 // Retail: 0x06296250
 bool CEEngine::EngageCruise(bool engage, bool instant)
 {
@@ -324,6 +325,7 @@ bool CEEngine::EngageCruise(bool engage, bool instant)
     return m_CruiseActive != 0;
 }
 
+// Notify once for each nozzle removed from the destroyed group.
 // Retail: 0x06296120
 void CEEngine::NotifyArchGroupDestroyed(unsigned short subObjID)
 {
@@ -383,11 +385,12 @@ float CEEngine::GetPowerDraw(float throttle) const
     return absThrottle * engineArch->PowerDrawFactor;
 }
 
+// Scale the thrust needed to sustain cruising speed by the requested throttle.
 // Retail: 0x062963f0
-float CEEngine::GetCruiseThrust(float linearDrag) const
+float CEEngine::GetCruiseThrust(float throttle) const
 {
     return (float)((double)(OwnerShipOrNull(m_Owner)->GetLinearDrag()) *
-                              EngineEquipConsts::g_CruisingSpeed * linearDrag);
+                              EngineEquipConsts::g_CruisingSpeed * throttle);
 }
 
 // Retail: 0x06296420
@@ -427,10 +430,9 @@ float CEEngine::GetCruiseChargeTime() const
 // Picks the thrust force and the power rate by the cruise state: throttle thrust when cruise is
 // off or still charging, the ramped cruise thrust once it is charged. The power rate is the
 // archetype's cruise power usage whenever cruise is engaged, the GetPowerDraw rate otherwise.
-// Without enough power for the step, nothing is stored or pushed ([Cruise] drop_on_empty_power:
-// and a cruising ship drops out of cruise). The ship is not tested for
-// null. The products stay in double precision until each float store, which matches the
-// original's rounding.
+// The ramp advances even if the ship lacks power for the step. In that case the engine
+// skips the power draw and impulse and may disengage cruise ([Cruise] drop_on_empty_power).
+// The products stay in double precision until each float store.
 // Retail: 0x06296430
 void CEEngine::do_simulation_controller(IVP_Event_Sim* eventSim, IVP_U_Vector<IVP_Core>* coreList)
 {

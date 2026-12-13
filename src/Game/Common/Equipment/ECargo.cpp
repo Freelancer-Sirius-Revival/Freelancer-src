@@ -86,6 +86,7 @@ void CECargo::Destroy()
     CEquip::Destroy();
 }
 
+// Cargo outside the bay links to the first connected pod at the specified hardpoint.
 // Retail: 0x06295510
 void CECargo::Init(float healthFrac, unsigned stackCount, CacheString const& hardpoint)
 {
@@ -98,7 +99,7 @@ void CECargo::Init(float healthFrac, unsigned stackCount, CacheString const& har
     if (CallDacomStricmp(hp, EquipDesc::CARGO_BAY_HP_NAME.Value) == 0)
         return;
 
-    // The first connected cargo pod on Hp; the walk ends at the first equip the cast rejects.
+    // The walk ends at the first item the cast rejects.
     EquipTraverser walk(EQUIP_TYPE_CARGO_POD);
     CECargoPod* pod = CECargoPod::Cast(m_Owner->GetEquipManager().Traverse(walk));
     while (pod != nullptr)
@@ -121,6 +122,7 @@ void CECargo::Init(float healthFrac, unsigned stackCount, CacheString const& har
           m_Owner->GetArchetype()->Nickname.GetString());
 }
 
+// Two partial units count as one when their combined health falls short of a full unit.
 // Retail: 0x06295630
 void CECargo::AddToStack(unsigned amount, float healthFrac)
 {
@@ -150,6 +152,7 @@ void CECargo::AddToStack(unsigned amount, float healthFrac)
     SetHitPoints(GetMaxHitPoints() * healthFrac);
 }
 
+// Reset health even when the removal empties the stack.
 // Retail: 0x062956d0
 void CECargo::RemoveFromStack(unsigned amount)
 {
@@ -224,7 +227,7 @@ CECargo* __cdecl CECargo::Cast(CEquip* equip)
 
 CECargo const* __cdecl CECargo::Cast(CEquip const* equip)
 {
-    return Cast((CEquip*)equip);
+    return Cast(const_cast<CEquip*>(equip));
 }
 
 // Retail: 0x06295740

@@ -96,6 +96,7 @@ void ArchGroup::FreeDamageObjs()
     }
 }
 
+// Reserve each hardpoint on the owner before attempting to connect its damage object.
 // Retail: 0x062a0c10
 void ArchGroup::AttachDamageObjs(CObject* target, Archetype::DamageObjInfoList const& list) const
 {
@@ -170,6 +171,7 @@ double ArchGroup::GetRelativeHealth() const
     return (double)m_HitPts / m_Arch->HitPts;
 }
 
+// Record the fate now. Destroy handles the instance when the manager sweeps dead groups.
 // Retail: 0x062a02d0
 void ArchGroup::Kill(DamageEntry::SubObjFate fateValue)
 {
@@ -183,11 +185,10 @@ DamageEntry::SubObjFate ArchGroup::GetFate() const
     return m_Fate;
 }
 
+// Apply the recorded fate to a separable group and retain any detached debris.
 // Retail: 0x062a0450
 void ArchGroup::Destroy()
 {
-    // Only a separable group still on a live root instance does anything beyond
-    // m_State = STATE_DESTROYED.
     if (m_Arch->Separable && m_RootIndex != -1)
     {
         AttachDamageObjs(m_Owner, ParentDamageObjs());
@@ -308,14 +309,12 @@ bool ArchGroup::GetVelocity(Vector& out) const
     return true;
 }
 
+// Enclose the root and its group members, returning the centre in root-local coordinates.
 // Retail: 0x062a07a0
 void ArchGroup::GetBoundingSphere(float& outRadius, Vector& outCenter) const
 {
-    // An AABB in the root's
-    // parent frame over the root's and every group descendant's extent sphere; its midpoint is
-    // the centre, half its widest span the first radius, which then grows to cover the root
-    // sphere and every child sphere. The centre is returned in the root's local frame. Terms
-    // the original keeps on the x87 stack are double; each float store is a rounding.
+    // Start at the midpoint of the parent-space AABB and grow the radius from half the
+    // widest span to cover every sphere. Each float store rounds the intermediate result.
 
     // A destroyed group enumerates from the invalid handle.
     long const rootInst = (m_State == STATE_DESTROYED) ? -1 : m_RootIndex;
@@ -437,6 +436,7 @@ void ArchGroup::GetBoundingSphere(float& outRadius, Vector& outCenter) const
     outCenter.z = localCenter.z;
 }
 
+// Use the cached bounding sphere centre transformed by the current root pose.
 // Retail: 0x062a0360
 bool ArchGroup::GetCenterOfMass(Vector& out) const
 {
@@ -502,11 +502,10 @@ float ArchGroup::GetHitPoints() const
     return m_HitPts;
 }
 
+// Notify the owner only for damage that leaves positive hit points.
 // Retail: 0x062a0210
 void ArchGroup::SetHitPoints(float newHitPts)
 {
-    // Notifies the owner only on a strict decrease to a positive value; unordered does not
-    // notify.
     float const oldHitPts = m_HitPts;
     m_HitPts = newHitPts;
     if (newHitPts > 0.0f && newHitPts < oldHitPts)
@@ -519,6 +518,7 @@ unsigned ArchGroup::GetCollisionGroupType() const
     return m_Arch->Type;
 }
 
+// Transfer the detached object to the caller so the group no longer releases it.
 // Retail: 0x062a02f0
 CObject* ArchGroup::RetreiveDestroyedObj()
 {
@@ -676,10 +676,10 @@ bool ArchGroupManager::Init(CEqObj* ownerObj)
     return m_Owner != nullptr;
 }
 
+// Take ownership on insertion. A duplicate ID leaves the rejected group allocated.
 // Retail: 0x062a17f0
 bool ArchGroupManager::AddNewArchGroup(ArchGroup* group)
 {
-    // No null test on group. A rejected group is not freed (it leaks, as in the original).
     unsigned short const groupID = group->GetID();
     if (m_Groups->find(groupID) != m_Groups->end())
     {
@@ -694,10 +694,10 @@ bool ArchGroupManager::AddNewArchGroup(ArchGroup* group)
     return true;
 }
 
+// Delete all owned groups and return the previous count.
 // Retail: 0x062a1680
 int ArchGroupManager::Clear()
 {
-    // Returns the old m_Count.
     int const oldCount = (int)m_Count;
     for (std::map<unsigned short, ArchGroup*>::iterator it = m_Groups->begin(); it != m_Groups->end(); ++it)
     {
@@ -723,10 +723,10 @@ int ArchGroupManager::NumLiving() const
     return livingCount;
 }
 
+// Delete the group record itself and remove its ID from the map.
 // Retail: 0x062a18b0
 bool ArchGroupManager::DeleteArchGroup(unsigned short groupID)
 {
-    // Unlike DestroyDeadGroups, this deletes the group and erases its entry.
     std::map<unsigned short, ArchGroup*>::iterator it = m_Groups->find(groupID);
     if (it == m_Groups->end())
     {
@@ -743,6 +743,7 @@ bool ArchGroupManager::DeleteArchGroup(unsigned short groupID)
     return true;
 }
 
+// Destroy killed groups from the bottom up, keeping destroyed groups in the map.
 // Retail: 0x062a1a50
 bool ArchGroupManager::DestroyDeadGroups()
 {
@@ -760,6 +761,7 @@ bool ArchGroupManager::DestroyDeadGroups()
     return true;
 }
 
+// Mark groups from the damage list before sweeping all pending deaths in ID order.
 // Retail: 0x062a1960
 bool ArchGroupManager::DestroyGroups(DamageList const& list, bool allowSeparation)
 {
@@ -794,6 +796,7 @@ bool ArchGroupManager::DestroyGroups(DamageList const& list, bool allowSeparatio
     return true;
 }
 
+// Process descendants before removing the parent instance.
 // Retail: 0x062a1c10
 void ArchGroupManager::DestroyDeadGroup(ArchGroup& group)
 {
@@ -801,12 +804,10 @@ void ArchGroupManager::DestroyDeadGroup(ArchGroup& group)
     group.Destroy();
 }
 
+// Recursively destroy dead descendants. Log and delete surviving groups encountered below them.
 // Retail: 0x062a1ac0
 void ArchGroupManager::DestroyLowerGroups(ArchGroup const& deadGroup)
 {
-    // Every other group under deadGroup's instance is either dead (recurse, then Destroy()) or
-    // still alive, an "UnDead lower group" that is logged and deleted. Values are
-    // dereferenced without a null test.
     std::map<unsigned short, ArchGroup*>::iterator it = m_Groups->begin();
     while (it != m_Groups->end())
     {
@@ -877,10 +878,10 @@ int ArchGroupManager::Size() const
     return (int)m_Count;
 }
 
+// With checkDestroyed, only a destroyed group counts as present.
 // Retail: 0x062a1460
 bool ArchGroupManager::IsOnMap(unsigned short groupID, bool checkDestroyed) const
 {
-    // With checkDestroyed, whether the group is destroyed (no null test).
     std::map<unsigned short, ArchGroup*>::const_iterator it = m_Groups->find(groupID);
     if (it == m_Groups->end())
         return false;
@@ -889,11 +890,10 @@ bool ArchGroupManager::IsOnMap(unsigned short groupID, bool checkDestroyed) cons
     return true;
 }
 
+// Match interned names among living groups in ID order.
 // Retail: 0x062a14e0
 ArchGroup* ArchGroupManager::FindByName(CacheString const& name)
 {
-    // First living group whose interned name pointer matches. No null test on the
-    // value.
     ArchGroup* result = nullptr;
     for (std::map<unsigned short, ArchGroup*>::iterator it = m_Groups->begin();
          it != m_Groups->end() && result == nullptr; ++it)
@@ -922,6 +922,7 @@ void ArchGrpTraverser::Restart()
     m_AtStart = true;
 }
 
+// Visit groups in ID order. Returning null resets the traverser for another pass.
 // Retail: 0x062a15a0
 ArchGroup* ArchGroupManager::Traverse(ArchGrpTraverser& traverser)
 {
@@ -955,11 +956,10 @@ ArchGroup const* ArchGroupManager::Traverse(ArchGrpTraverser& traverser) const
     return const_cast<ArchGroupManager*>(this)->Traverse(traverser);
 }
 
+// Choose the closest enclosing group, breaking ties by the lowest group ID.
 // Retail: 0x062a1600
 unsigned short ArchGroupManager::InstToSubObjID(long instIndex) const
 {
-    // The group holding instIndex at the smallest depth; the walk stops at depth 0.
-    // No null test on the value.
     unsigned short result = SUBOBJ_ID_NONE;
     if (instIndex == -1)
         return result;

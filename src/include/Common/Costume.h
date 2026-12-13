@@ -37,9 +37,8 @@ public:
     DetailSwitchTable& operator=(DetailSwitchTable const&) = default;
     ~DetailSwitchTable() = default;
 
-    // Interpolates between the entries bracketing x (keys descending); 1.0 when x falls
-    // between the end keys without a bracket. As in the original, m_Table[0] is read without
-    // an empty test. Returns double: the caller in freelancer.exe compares the unrounded value.
+    // Interpolate between descending keys. An empty table or a missing bracket
+    // between the end keys gives 1.0. The client compares the unrounded result.
     double GetSwitchDistance(float x) const;  // retail: get_switch_distance
     // tan(angleDeg in degrees) / tan(m_FovXHalf) * distance, computed in double (x87) and
     // rounded to float once on return. The third parameter is never read.

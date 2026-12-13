@@ -16,8 +16,7 @@ namespace
     float s_CollisionMaxImpactSpeed = 250.0f;
 } // namespace
 
-// Not [CollisionConsts] -> false. A repeated "damage" type keeps its first
-// value (map insert semantics). Returns true.
+// Return true only for [CollisionConsts]. The first damage entry for each type wins.
 // Retail: 0x06302940
 bool __cdecl Collision::Load(INIReader& reader)
 {

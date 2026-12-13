@@ -314,7 +314,7 @@ std::list<BaseData*> const* BaseDataList::GetConstBaseDataList() const
     return &m_Bases;
 }
 
-// The same body as GetUnloadedRoomData. It does not load the room.
+// Like GetUnloadedRoomData, this returns the room without loading its INI.
 // Retail: 0x06266080
 RoomData* BaseDataList::GetRoomData(unsigned roomID) const
 {
@@ -326,6 +326,7 @@ RoomData* BaseDataList::GetRoomData(unsigned roomID) const
     return nullptr;
 }
 
+// The lookup also returns rooms that have already been loaded.
 // Retail: 0x06266000
 RoomData* BaseDataList::GetUnloadedRoomData(unsigned roomID) const
 {
@@ -428,8 +429,8 @@ void BaseDataList::LoadMarketData(char const* relPath)
                 float valueLevel = 0.0f;        // index 1  -> MinLevel
                 float valueRep = -1.0f;         // index 2  -> MinRep
                 int valueMinInventory = 0;      // index 3  -> MinInventory
-                int valueMaxInventory = 0;         // index 4  -> MaxInventory
-                int valueType = 0;              // index 5  -> Type
+                int valueMaxInventory = 0;      // index 4  -> MaxInventory
+                int valueType = TRANSACTION_BUY_AND_SELL; // index 5
                 float valuePriceMult = 1.0f;    // index 6  -> feeds Price
 
                 if (!reader.IsValueEmpty(1))
@@ -451,8 +452,9 @@ void BaseDataList::LoadMarketData(char const* relPath)
                 bool keep = false;
                 if (goodID != 0 && current != nullptr)
                 {
-                    if (valueMinInventory != 0 || valueMaxInventory != 0 || valueType != 0 ||
-                        valuePriceMult != 1.0f || valueLevel != 0.0f || valueRep != -1.0f)
+                    if (valueMinInventory != 0 || valueMaxInventory != 0 ||
+                        valueType != TRANSACTION_BUY_AND_SELL || valuePriceMult != 1.0f ||
+                        valueLevel != 0.0f || valueRep != -1.0f)
                     {
                         keep = true;
                     }

@@ -339,17 +339,17 @@ struct COMMON_API IObjInspectImpl : public IObjRW, public CBase
     float GetTimeToAccelerateAngularly(float from, float to, float dt,
                                             float maxSpeed) const override;
     // retail: get_angular_distance_travelled
-    float GetAngularDistanceTravelled(float from, float to, float dt) const override;
+    float GetAngularDistanceTravelled(float throttle, float fromAngVel, float time) const override;
     // retail: get_angular_distance_travelled
-    float GetAngularDistanceTravelled(float from, float to, float dt,
-                                          float maxSpeed) const override;
+    float GetAngularDistanceTravelled(float pitchThrottle, float yawThrottle,
+                                          float fromAngVel, float time) const override;
     // retail: get_angular_speed_XY
-    float GetAngularSpeedXY(float speed, float maxSpeed) const override;
+    float GetAngularSpeedXY(float pitchThrottle, float yawThrottle) const override;
     // retail: get_projected_axis_throttle_XY
     float GetProjectedAxisThrottleXY(float speed) const override;
     // retail: get_projected_axis_throttle_Z
     float GetProjectedAxisThrottleZ(float speed) const override;
-    float GetAngularSpeedZ(float speed) const override;  // retail: get_angular_speed_Z
+    float GetAngularSpeedZ(float rollThrottle) const override;  // retail: get_angular_speed_Z
     float GetMaxBankAngle() const override;  // retail: get_max_bank_angle
     int GetThrottle(float& outThrottle) const override;  // retail: get_throttle
     int GetAxisThrottle(Vector& outThrottle) const override;  // retail: get_axis_throttle

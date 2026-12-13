@@ -33,9 +33,9 @@ namespace
 {
     const char GOOD_LIST_SOURCE[] = "E:\\FL\\Scratch\\Source\\Common\\GoodList.cpp";
 
-    // Set by ReadGoodBlock when the good is not taken into the list: its nickname is already in
-    // the list, or it is a Commodity or Equipment good whose equipment does not exist. Read by
-    // Load.
+    // ReadGoodBlock signals a duplicate nickname, missing hull or missing equipment here.
+    // Load discards the rejected record before updating either index.
+    // A missing addon alone leaves the rest of the package intact.
     bool s_GoodBlockRejected = false;
 
     // The longest nickname an error line quotes.
@@ -226,7 +226,7 @@ CGoodInfo::CGoodInfo()
     , BadBuyPrice(0.0f)
     , GoodSellPrice(0.0f)
     , BadSellPrice(0.0f)
-    , JumpDist(0x32)
+    , JumpDist(50)
     , Combinable(false)
     , IDsName(0)
     , IDsInfo(0)
@@ -315,6 +315,7 @@ std::list<CGoodInfo*> const* GoodInfoList::GetList() const
     return &m_Goods;
 }
 
+// A missing hull or required equipment rejects the good. A missing addon drops only that addon.
 // Retail: 0x06270620
 void GoodInfoList::ReadGoodBlock(INIReader* reader, CGoodInfo* info)
 {
@@ -334,7 +335,6 @@ void GoodInfoList::ReadGoodBlock(INIReader* reader, CGoodInfo* info)
     };
 
     unsigned equipmentArch = 0;
-    // The nickname texts, for the error line of a missing equipment.
     char nickname[NICKNAME_CHARS] = "";
     char equipmentName[NICKNAME_CHARS] = "";
 
@@ -479,8 +479,8 @@ void GoodInfoList::ReadGoodBlock(INIReader* reader, CGoodInfo* info)
         }
         else if (reader->IsValue("addon"))
         {
-            // value(1) is StringAlloc'd before anything is decided, even when it turns out to be
-            // "internal". An addon whose equipment does not exist is left out of the package.
+            // Check the equipment first. Even the special "internal" hardpoint name goes
+            // through StringAlloc for a valid addon.
             unsigned const addonArch = CreateID(reader->GetValueString(0));
             if (Archetype::g_EquipmentDB.Find(addonArch) == nullptr)
             {
@@ -506,8 +506,8 @@ void GoodInfoList::ReadGoodBlock(INIReader* reader, CGoodInfo* info)
                 if (slotText != nullptr)
                 {
                     size_t length = strlen(slotText);
-                    if (length >= 0x40)
-                        length = 0x3f;
+                    if (length >= sizeof(slot))
+                        length = sizeof(slot) - 1;
                     memcpy(slot, slotText, length);
                     slot[length] = '\0';
                 }
@@ -593,6 +593,7 @@ void GoodInfoList::ReadGoodBlock(INIReader* reader, CGoodInfo* info)
         info->ShopArchetype = info->AttachmentArchetype;
 }
 
+// Append accepted goods in file order. The archetype index keeps the last good for each key.
 // Retail: 0x06270e50
 void GoodInfoList::Load(char const* relPath)
 {

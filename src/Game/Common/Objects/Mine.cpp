@@ -45,6 +45,7 @@ CMine::~CMine()
 {
 }
 
+// Share the owner collision group during safe time and optionally inherit the ship spin.
 // Retail: 0x062aca30
 void CMine::InitPhysics(Vector const& velocity, Vector const& angularVelocity)
 {
@@ -70,6 +71,7 @@ int CMine::Update(float dt, unsigned flags)
     return CProjectile::Update(dt, flags);
 }
 
+// Leave the owner collision group when safe time expires.
 // Retail: 0x062aca10
 void CMine::ExpireSafeTime()
 {
@@ -95,10 +97,10 @@ CCounterMeasure::~CCounterMeasure()
 {
 }
 
+// Countermeasures always inherit spin, regardless of the mine setting.
 // Retail: 0x062a85a0
 void CCounterMeasure::InitPhysics(Vector const& velocity, Vector const& angularVelocity)
 {
-    // The same body as CMine::InitPhysics.
     PhySys::CreateParms phy;
     _itoa((int)GetOwner(), phy.Name, 0x18);
 
@@ -117,6 +119,7 @@ int CCounterMeasure::Update(float dt, unsigned flags)
 }
 
 // One body with CMine::ExpireSafeTime in the original.
+// Leave the owner collision group when safe time expires.
 // Retail: 0x062aca10
 void CCounterMeasure::ExpireSafeTime()
 {

@@ -248,9 +248,9 @@ void RoomData::ReadSetScript(char const* relPath)
         int const type = entity->Type;
         unsigned const flags = (unsigned)entity->Flags;
         unsigned long const renderType = ThornGetRenderType(entity, relPath);
-        // Read for every entity before the type test.
-        bool const lit = ((flags >> 2) & 1) != 0;
-        bool const visible = ((flags >> 1) & 1) != 0;
+        // Room props take Visible from the ambient lighting flag.
+        bool const lit = (flags & THORN_ENTITY_FLAG_LIT_DYNAMIC) != 0;
+        bool const visible = (flags & THORN_ENTITY_FLAG_LIT_AMBIENT) != 0;
         char const* const categoryName = ThornGetUserString(engine, index, "category");
 
         if (type == THORN_ENTITY_COMPOUND)
@@ -494,6 +494,7 @@ void RoomData::ReadFromINI(char const* relPath)
     reader.Close();
 }
 
+// Even a failed open marks the room loaded and prevents a retry.
 // Retail: 0x06277c50
 void RoomData::Load()
 {
@@ -599,9 +600,6 @@ void RoomData::Unload()
 {
 }
 
-// ---------------------------------------------------------------------------
-// Extended RoomData methods
-// ---------------------------------------------------------------------------
 
 // The previous strings are not freed. ReadRoomBlock passes the base id first and
 // the room id second.
@@ -698,6 +696,7 @@ void RoomData::Warn(INIReader* reader, bool error)
     reader->GetFileName();
 }
 
+// Select the room camera and resolve all flashlight sets against one hardpoint summary.
 // Retail: 0x06277c70
 void RoomData::Fixup(long instance)
 {
@@ -709,6 +708,7 @@ void RoomData::Fixup(long instance)
     hpSum.Destroy();
 }
 
+// Release the selected camera and discard the resolved lights. Keep the room data.
 // Retail: 0x06277d20
 void RoomData::Unfixup()
 {
@@ -1133,6 +1133,7 @@ void RoomData::ReadForSaleShipPlacementBlock(INIReader* reader)
     }
 }
 
+// Each hotspot adds a button. Repeated state keys accumulate bits and transitions fill in order.
 // Retail: 0x062769d0
 void RoomData::ReadHotspotBlock(INIReader* reader)
 {
@@ -1227,6 +1228,7 @@ void RoomData::AddSetScriptLight(unsigned long id, Csys const& frame,
     light->Type = type;
 }
 
+// Copy the strings the prop needs after ReadSetScript releases the script engine.
 // Retail: 0x062759b0
 void RoomData::AddSetScriptProp(char const* templateObject, char const* name, int category,
                                    Csys const& frame, bool visible, bool lit, bool fog,

@@ -108,6 +108,7 @@ namespace Archetype
         return false;
     }
 
+    // Reload leaves DamagePerFire and UseAnimation unchanged.
     void CLauncherArchetype::Redefine(CRootArchetype const& other)
     {
         CAttachedEquipmentArchetype::Redefine(other);
@@ -260,6 +261,7 @@ namespace Archetype
         }
     } // namespace
 
+    // Keep the movement limits in degrees and convert dispersion and turn rate to radians.
     // Retail: 0x062f63d0
     bool CGunArchetype::Read(INIReader& reader)
     {
@@ -323,9 +325,9 @@ namespace Archetype
             index += 1;
         }
         return true;
-
     }
 
+    // Changes to the launcher leave the cached munition range intact.
     void CGunArchetype::Redefine(CRootArchetype const& other)
     {
         CLauncherArchetype::Redefine(other);
@@ -336,10 +338,8 @@ namespace Archetype
             TurnRate = donor->TurnRate;
     }
 
-    // Turret guns report HP_TYPE_TURRET; otherwise, if a projectile archetype is linked, it is
-    // looked up in g_EquipmentDB and the linked munition's HPType field is returned (its
-    // GetHPType() is not called). A gun whose projectile does not exist fits no hardpoint
-    // (HP_TYPE_NONE); the silent lookup keeps the log to one line per gun.
+    // Turrets report HP_TYPE_TURRET. Other guns read the munition's HPType field directly.
+    // A missing projectile gives HP_TYPE_NONE and logs at most one error per gun.
     // Retail: 0x062f67f0
     HPAttachmentType CGunArchetype::GetHPType() const
     {
@@ -362,10 +362,17 @@ namespace Archetype
         return (HPAttachmentType)(static_cast<CMunitionArchetype*>(found))->HPType;
     }
 
+    // Constants local to this file.
+    namespace
+    {
+        // The default table also stores a trailing HP_TYPE_NONE outside the reported count.
+        const int DEFAULT_GUN_HP_COUNT = 23;
+    } // namespace
+
     HPAttachmentType CGunArchetype::GetHPTypeByIndex(int index) const
     {
         // The default table, used only when the hp_gun_type list is empty.
-        static HPAttachmentType const EMPTY_GUN_HP_TYPES[24] = {
+        static HPAttachmentType const EMPTY_GUN_HP_TYPES[DEFAULT_GUN_HP_COUNT + 1] = {
             HP_TYPE_GUN,            HP_TYPE_GUN_SPECIAL1,    HP_TYPE_GUN_SPECIAL2,    HP_TYPE_GUN_SPECIAL3,
             HP_TYPE_GUN_SPECIAL4,    HP_TYPE_GUN_SPECIAL5,    HP_TYPE_GUN_SPECIAL6,    HP_TYPE_GUN_SPECIAL7,
             HP_TYPE_GUN_SPECIAL8,    HP_TYPE_GUN_SPECIAL9,    HP_TYPE_GUN_SPECIAL10,   HP_TYPE_TURRET_SPECIAL1,
@@ -379,7 +386,7 @@ namespace Archetype
                              : 0;
         if (count == 0)
         {
-            if (index >= 0 && index < 24)
+            if (index >= 0 && index < (int)_countof(EMPTY_GUN_HP_TYPES))
                 return EMPTY_GUN_HP_TYPES[index];
             return HP_TYPE_NONE;
         }
@@ -494,6 +501,7 @@ namespace Archetype
         return ReadLootAppearance(reader, LootAppearance);
     }
 
+    // The projectile keeps its original loot appearance on reload.
     void CProjectileArchetype::Redefine(CRootArchetype const& other)
     {
         CEquipmentArchetype::Redefine(other);
@@ -546,6 +554,7 @@ namespace Archetype
         ObjectType = OBJ_BULLET;
     }
 
+    // The seeker key also sets the object type. Store the field of view as a cosine.
     bool CMunitionArchetype::Read(INIReader& reader)
     {
         if (CProjectileArchetype::Read(reader))
@@ -701,6 +710,7 @@ namespace Archetype
         CRootArchetype::FreeResources();
     }
 
+    // Update the seeker parameters while retaining the original seeker kind and detonation distance.
     void CMunitionArchetype::Redefine(CRootArchetype const& other)
     {
         CProjectileArchetype::Redefine(other);
@@ -976,6 +986,6 @@ namespace Archetype
         int count = (HPGunTypesBegin != nullptr)
                         ? (int)(HPGunTypesEnd - HPGunTypesBegin)
                         : 0;
-        return count != 0 ? count : 0x17;
+        return count != 0 ? count : DEFAULT_GUN_HP_COUNT;
     }
 }

@@ -75,6 +75,7 @@ CPhysControllerEquip& CPhysControllerEquip::operator=(CPhysControllerEquip const
     return *this;
 }
 
+// Only the first registration wakes the controller. An enabled controller keeps its object.
 // Retail: 0x0629b090
 bool CPhysControllerEquip::ControlObject(CObject* object)
 {
@@ -187,6 +188,7 @@ Vector const& CSteering::GetAxisThrottle() const
     return m_AxisThrottle;
 }
 
+// Clamp the three axes before testing for a change large enough to wake the controller.
 // Retail: 0x062bb6a0
 void CSteering::SetAxisThrottle(Vector const& throttle)
 {
@@ -216,6 +218,7 @@ void CSteering::SetOwner(CShip* ship)
     m_OwnerShip = ship;
 }
 
+// Scale the requested turn in ship axes, then return the torque to world space.
 // Retail: 0x062bb7c0
 void CSteering::do_simulation_controller(IVP_Event_Sim* eventSim, IVP_U_Vector<IVP_Core>* coreList)
 {
@@ -336,6 +339,7 @@ Vector CNudgeEngine::GetNudgeVec() const
     return m_CurrentNudge;
 }
 
+// Test the requested change before limiting the vector to unit length.
 // Retail: 0x062ad250
 void CNudgeEngine::SetNudgeVec(Vector const& vec)
 {
@@ -367,6 +371,7 @@ void CNudgeEngine::SetOwner(CShip* ship)
     m_OwnerShip = ship;
 }
 
+// Rotate the ship-local nudge into world space before applying the force.
 // Retail: 0x062ad340
 void CNudgeEngine::do_simulation_controller(IVP_Event_Sim* eventSim, IVP_U_Vector<IVP_Core>* coreList)
 {
@@ -459,6 +464,7 @@ void CStrafeEngine::SetOwner(CShip* ship)
     m_OwnerShip = ship;
 }
 
+// Spend thrust power before resolving direction. Insufficient power cancels the strafe.
 // Retail: 0x062bb960
 void CStrafeEngine::do_simulation_controller(IVP_Event_Sim* eventSim, IVP_U_Vector<IVP_Core>* coreList)
 {

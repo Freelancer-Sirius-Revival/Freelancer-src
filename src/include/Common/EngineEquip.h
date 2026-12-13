@@ -132,8 +132,8 @@ public:
     float GetThrust(float throttle) const;
     // |throttle| * power draw factor, or 0 when the engine is not functioning.
     float GetPowerDraw(float throttle) const;
-    // Ship linear drag * g_CruisingSpeed * the argument. Callers pass the throttle.
-    float GetCruiseThrust(float linearDrag) const;
+    // Cruise thrust scales with ship drag, cruise speed and throttle.
+    float GetCruiseThrust(float throttle) const;
     // Power used per second while cruise is engaged.
     float GetCruisePowerDraw() const;
     bool IsCruiseEngaged() const;

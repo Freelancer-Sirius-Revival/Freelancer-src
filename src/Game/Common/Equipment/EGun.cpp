@@ -115,6 +115,7 @@ double CEGun::CJointChannel::AbsDelta() const
     return (double)PI_FLOAT - delta;
 }
 
+// An unbound joint imposes no aiming constraint.
 // Retail: 0x06297560
 bool CEGun::CJointChannel::IsWithin(float threshold) const
 {
@@ -123,8 +124,10 @@ bool CEGun::CJointChannel::IsWithin(float threshold) const
     return AbsDelta() < threshold;
 }
 
+// Helpers local to this file.
 namespace
 {
+    // Measure yaw and pitch from the fixed connector. Negate yaw here for the joint controller.
     void ComputeAimAngles(CEGun const& gun, float& outYaw, float& outPitch, bool useLead,
                           Vector const& storedRel)
     {
@@ -190,6 +193,7 @@ void CEGun::CJointChannel::Reset()
     m_Settled = 0;
 }
 
+// Read the starting angle from the engine and allow wraparound for a full rotation.
 // Retail: 0x06299080
 void CEGun::CJointChannel::Bind(CEGun* newOwner, long instance)
 {
@@ -345,6 +349,7 @@ FireResult CEGun::Fire(Vector const& target)
     return CELauncher::Fire(target);
 }
 
+// Check the first barrel's cone after the launcher checks and before the cruise restriction.
 // Retail: 0x062976f0
 FireResult CEGun::CanFire(Vector const& target) const
 {
@@ -394,6 +399,7 @@ void CEGun::ConsumeFireResources()
     m_LockElapsed = 0.0f;
 }
 
+// Apply dispersion at constant speed before handing a completed lock to the projectile.
 // Retail: 0x06297870
 void CEGun::ComputeLaunchInfoOneBarrel(ProjLaunchInfo& out, int barrel,
                                        Vector const& target) const
@@ -469,6 +475,7 @@ void CEGun::ComputeLaunchInfoOneBarrel(ProjLaunchInfo& out, int barrel,
     }
 }
 
+// Changing either the target or its sub-object restarts the lock timer.
 // Retail: 0x062981e0
 bool CEGun::SetTarget(CSimple* target, unsigned short subID)
 {
@@ -516,10 +523,10 @@ void CEGun::SetTargetPoint(Vector const& point)
     m_TargetPointAge = 0.0f;
 }
 
+// A recent target point overrides automatic lead. Update aim before advancing the lock timer.
 // Retail: 0x06297120
 bool CEGun::Update(float dt, unsigned flags)
 {
-    // Turret aim, then the seeker lock.
     if (!CELauncher::Update(dt, flags))
         return false;
 
@@ -686,6 +693,7 @@ void CEGun::ComputeTurretFrame()
     m_TurretFrame = frame;
 }
 
+// Return angles in radians. CanPointAt reverses the yaw sign when testing joint limits.
 // Retail: 0x06297fc0
 void CEGun::DecomposeJointMotion(Vector const& dir, float& outYaw, float& outPitch) const
 {
@@ -719,6 +727,7 @@ void CEGun::LocateJoints()
     ComputeTurretFrame();
 }
 
+// Prefer the pitch pivot, then the yaw joint, then the gun root, all in world space.
 // Retail: 0x06297b20
 Vector CEGun::GetTurretOrigin() const
 {
@@ -756,6 +765,7 @@ bool CEGun::IsMovable() const
     return !(m_Yaw.GetEngineIndex() == INVALID_ENGINE_INSTANCE && m_Pitch.GetEngineIndex() == INVALID_ENGINE_INSTANCE);
 }
 
+// A lock seeker with a usable range and field of view supplies its own range.
 // Retail: 0x06298e70
 float CEGun::GetMunitionRange() const
 {
@@ -781,6 +791,7 @@ float CEGun::GetSecondsTillLock() const
     return (float)remaining;
 }
 
+// Test the point against the first barrel's current direction. The cone angle is in radians.
 // Retail: 0x062984d0
 bool CEGun::CanSeeTargetPoint(Vector const& point, float angle) const
 {
@@ -859,6 +870,7 @@ namespace
     }
 } // namespace
 
+// Test whether the joints can reach a world point within the given angular tolerance.
 // Retail: 0x06298860
 bool CEGun::CanPointAt(Vector const& point, float angle) const
 {
@@ -883,6 +895,7 @@ bool CEGun::CanPointAt(Vector const& point, float angle) const
     return true;
 }
 
+// Fall back to the whole target's centre when the selected sub-object has no position.
 // Retail: 0x06298750
 bool CEGun::GetTargetObjectPos(Vector& out) const
 {
@@ -901,6 +914,7 @@ bool CEGun::GetTargetObjectPos(Vector& out) const
     return true;
 }
 
+// Return the earliest positive intercept time for constant relative velocity.
 // Retail: 0x06298f40
 bool CEGun::ComputeTimeToTgt(Vector const& relPos, Vector const& relVel, float speed,
                              float& outTime)
@@ -933,6 +947,7 @@ bool CEGun::ComputeTimeToTgt(Vector const& relPos, Vector const& relVel, float s
     return true;
 }
 
+// Use the current target position when there is no future intercept.
 // Retail: 0x06298b10
 bool CEGun::ComputeTgtLeadPosition(Vector& out) const
 {
@@ -961,7 +976,7 @@ bool CEGun::ComputeTgtLeadPosition(Vector& out) const
     }
 
     // The shooter is barrel 0's object (looked up unconditionally), else the owner.
-    CObject* shooter = (CObject*)(DALib::g_Engine->GetInstanceUserData(
+    CObject* shooter = static_cast<CObject*>(DALib::g_Engine->GetInstanceUserData(
         (long)(GetBarrels()[0].EngineIndex)));
     if (shooter == nullptr)
         shooter = m_Owner;
@@ -1006,6 +1021,7 @@ Archetype::CMunitionArchetype const* CEGun::MunitionArch() const
     return static_cast<Archetype::CMunitionArchetype const*>(GetProjectile());
 }
 
+// Unregister each bound channel from animation playback before resetting it.
 // Retail: 0x06298170
 void CEGun::LoseJoints()
 {

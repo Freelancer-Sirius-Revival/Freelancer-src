@@ -89,17 +89,17 @@ struct CPhysicalSystem : public IVP_Listener_Object,
     void Release();
     // One PhySys::Update tick.
     void Update(float dt);
-    // One simulation step of dt, counted in m_StepCount.
+    // One simulation step of dt, counted in StepCount.
     void SimulateStep(float dt);
     // The beam ray cast of PhySys::GenerateCollisions.
     void GenerateCollisions(CBeam* beam, Vector const& direction, float length);
     int FindRayCollisions(Vector const& from, Vector const& to, PhySys::RayHit* hits, int maxHits);
     int FindSphereCollisions(Vector const& center, float radius, CObject** outObjects, int maxObjects);
-    // Build Object's polygon body in this system.
-    void CreatePolygonBody(CObject* object, IVP_RealObjectConstructionTemplate* vpRealObjectConstructionTemplate);
-    // Build a ball body in this system.
+    // Attach the new polygon body to the object and register the object as its IVP client.
+    void CreatePolygonBody(CObject* object, IVP_RealObjectConstructionTemplate* bodyTemplate);
+    // The caller binds the new ball to an object or converts it to a phantom.
     IVP_Ball* CreateBallBody(Vector const& position, Matrix const& orientation, float radius,
-                             IVP_RealObjectConstructionTemplate* vpRealObjectConstructionTemplate);
+                             IVP_RealObjectConstructionTemplate* bodyTemplate);
 
     // IVP_Listener_Object
     virtual void event_object_deleted(IVP_Environment_Object_Notify_Event* event) override;
@@ -121,7 +121,7 @@ struct CPhysicalSystem : public IVP_Listener_Object,
     std::set<CObject*> MovingObjects;
     int RefCount;
     // Simulation steps run so far (PhySys::GetStepCount).
-    unsigned m_StepCount;
+    unsigned StepCount;
 };
 
 // The tuning struct PhySys::AttachGolemController builds on the stack and hands to the golem

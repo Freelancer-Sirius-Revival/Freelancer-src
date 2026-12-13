@@ -78,6 +78,7 @@ void PetalInterfaceDatabase::Destroy()
         m_Categories[category].clear();
 }
 
+// Display names are case-sensitive. ObjectTableCategory handles the shorter INI keys.
 // Retail: 0x0631c750
 int __cdecl PetalInterfaceDatabase::GetCategory(char const* name)
 {
@@ -133,6 +134,7 @@ PetalInterfaceDatabase::PetalRecord const* PetalInterfaceDatabase::FindRecord(
     return &it->second;
 }
 
+// A missing nickname or mesh logs an error but still adds the record for a recognised category.
 // Retail: 0x0631c210
 void PetalInterfaceDatabase::LoadFromINI(char const* relPath)
 {

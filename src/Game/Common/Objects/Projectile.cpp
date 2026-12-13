@@ -58,6 +58,7 @@ CProjectile::~CProjectile()
 {
 }
 
+// Set the owner before physics initialization so the body can use its collision group.
 // Retail: 0x062afac0
 void CProjectile::Init(CreateParms const& parms)
 {
@@ -70,6 +71,7 @@ void CProjectile::Init(CreateParms const& parms)
     m_OwnerSafeTime = proj->OwnerSafeTime;
 }
 
+// Count down lifetime independently of the one-time owner safety callback.
 // Retail: 0x062afb00
 int CProjectile::Update(float dt, unsigned flags)
 {
@@ -111,6 +113,7 @@ bool CProjectile::IsAlive() const
     return m_Lifetime >= 0.0f;
 }
 
+// A negative safe time protects the owner indefinitely because Update only ages positive values.
 // Retail: 0x062afb70
 bool CProjectile::IsOwnerSafe() const
 {
@@ -158,6 +161,7 @@ CGuided::~CGuided()
     // The original unlinks the watcher explicitly; m_TargetWatch's destructor does the same.
 }
 
+// Watch the initial target and resolve the optional motor from the munition archetype.
 // Retail: 0x062accb0
 void CGuided::Init(CreateParms const& parms)
 {
@@ -182,12 +186,12 @@ int CGuided::Update(float dt, unsigned flags)
     return CProjectile::Update(dt, flags);
 }
 
+// Require strict range but accept a direction exactly on the cone boundary.
 // Retail: 0x062acd60
 bool __cdecl CGuided::SeekerCanSee(Vector const& from, Vector const& target, Vector const& forward,
                                      Archetype::CMunitionArchetype const* arch)
 {
-    // The differences are rounded to float; every later term stays on the x87 stack. Equal and
-    // unordered fail both tests.
+    // The differences round to float. Later terms stay unrounded. NaN fails either test.
     float const dx = target.x - from.x;
     float const dy = target.y - from.y;
     float const dz = target.z - from.z;
@@ -200,6 +204,7 @@ bool __cdecl CGuided::SeekerCanSee(Vector const& from, Vector const& target, Vec
     return dot >= arch->SeekerFovCos;
 }
 
+// The instance check can skip the cone test while still enforcing range.
 // Retail: 0x062ace20
 bool CGuided::SeekerCanSee(Vector const& pos) const
 {
@@ -228,6 +233,7 @@ bool CGuided::SeekerCanSee(Vector const& pos) const
     return dot >= mun->SeekerFovCos;
 }
 
+// Start in the owner collision group with both linear and angular damping disabled.
 // Retail: 0x062acf00
 void CGuided::InitPhysics(Vector const& velocity, Vector const& angularVelocity)
 {
@@ -244,6 +250,7 @@ void CGuided::InitPhysics(Vector const& velocity, Vector const& angularVelocity)
     PhySys::AddToAngularVelocityOS(this, RotateWorldToObjectSpace(m_Orientation, angularVelocity));
 }
 
+// Leave the owner collision group when safe time expires.
 // Retail: 0x062aca10
 void CGuided::ExpireSafeTime()
 {
@@ -253,11 +260,7 @@ void CGuided::ExpireSafeTime()
 // Retail: 0x06286890
 IObjRW* CGuided::GetTarget() const
 {
-    // The CWatchable is a base of the IObjRW; null stays null.
-    CWatchable const* watched = m_TargetWatch.Target();
-    if (watched == nullptr)
-        return nullptr;
-    return static_cast<IObjRW*>(const_cast<CWatchable*>(watched));
+    return WatchedObject(m_TargetWatch);
 }
 
 // Retail: 0x062868c0
@@ -284,6 +287,7 @@ void CGuided::SetSubTarget(unsigned short subTargetID)
         m_SubTarget = subTargetID;
 }
 
+// Both endpoints of the motor burn interval count as running.
 // Retail: 0x06286920
 bool CGuided::MotorOn() const
 {
@@ -313,10 +317,10 @@ CBeam::~CBeam()
 {
 }
 
+// Store velocity and collision group on the beam itself. It has no physics body.
 // Retail: 0x062ad190
 void CBeam::InitPhysics(Vector const& velocity, Vector const& angularVelocity)
 {
-    // A beam has no physics body.
     (void)angularVelocity;
     SetInstanceUserData(m_EngineInstanceID, this);
     _itoa((int)GetOwner(), m_CollisionGroup, 0x18);
@@ -341,6 +345,7 @@ float CBeam::GetMass() const
     return 0.0f;
 }
 
+// Capture the origin on the first step and keep the previous position for each live step.
 // Retail: 0x062ad090
 void CBeam::Move(float dt)
 {

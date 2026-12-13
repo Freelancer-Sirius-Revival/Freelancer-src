@@ -33,6 +33,16 @@ using CmnCobject::GetObjectDBSystemID;
 // Helpers local to this file.
 namespace
 {
+    // The animation state and the codes sent to SOLAR_GATE_STATE_CHANGED differ.
+    enum GateAnimState
+    {
+        GATE_ANIM_OPENING = 0,
+        GATE_ANIM_OPEN = 1,
+        GATE_ANIM_WAIT_TO_CLOSE = 2,
+        GATE_ANIM_CLOSING = 3,
+        GATE_ANIM_CLOSED = 4
+    };
+
     // CSolar::Init gives trade lane rings, like suns, the visit value 1.
     bool s_TradeLaneRingsStartKnown = true;
 
@@ -59,7 +69,7 @@ IDString const& CSolar::GetLoadout() const
 // Retail: 0x062b7320
 CSolar::CSolar(Class objectClass)
     : CEqObj(objectClass), m_Destructible(false), m_Dynamic(false), m_AtmosphereRange(0.0f),
-      m_DestSystem(0), m_GateAnimDirection(0), m_GateAnimState(4), m_GateAnimTimer(0.0f),
+      m_DestSystem(0), m_GateAnimDirection(0), m_GateAnimState(GATE_ANIM_CLOSED), m_GateAnimTimer(0.0f),
       m_PrevRing(0), m_NextRing(0), m_TradelaneSpaceNameID(0), m_VisitValue(0)
 {
     // m_GateAnim starts at -1.
@@ -107,6 +117,7 @@ CSolar::~CSolar()
     }
 }
 
+// Set up gate and docking animations, apply initial visit rules and sample the zone once.
 // Retail: 0x062b7560
 void CSolar::Init(CreateParms const& parms)
 {
@@ -181,6 +192,7 @@ void CSolar::Init(CreateParms const& parms)
     CSimple::UpdateZones(0.0f, 0);
 }
 
+// Keep successful looping playbacks at the front of the list in reverse load order.
 // Retail: 0x062b7d90
 void CSolar::InitContinualAnim(char const* animName)
 {
@@ -211,6 +223,7 @@ void CSolar::InitContinualAnim(char const* animName)
     AnimDB::Add(front.Index);
 }
 
+// Unregister continuous and gate playbacks but keep their handles for later destruction.
 // Retail: 0x062b7fa0
 void CSolar::FlushAnimations()
 {
@@ -226,10 +239,10 @@ void CSolar::FlushAnimations()
     CEqObj::FlushAnimations();
 }
 
+// Include child bodies in the bounds of a compound solar.
 // Retail: 0x062b7930
 void CSolar::CachePhysicalProps()
 {
-    // Unlike CSimple, children are included (compound solars).
     if (BodyPtr != nullptr)
     {
         m_CachedRadius = PhySys::GetRadiusR(this, true, m_CachedCenterOfMass);
@@ -261,10 +274,10 @@ Archetype::CSolarArchetype const* CSolar::Solararch() const
     return static_cast<Archetype::CSolarArchetype const*>(GetArchetype());
 }
 
+// Report world-space spin only for moons, planets and suns with a body.
 // Retail: 0x0629ac70
 Vector CSolar::GetAngularVelocity() const
 {
-    // Only a planetary solar with a body spins; rotated to world as in CObject.
     if ((m_TypeBits & (OBJ_MOON | OBJ_PLANET | OBJ_SUN)) != 0 && BodyPtr != nullptr)
     {
         Vector const objSpace = PhySys::GetAngularVelocityOS(this);
@@ -281,11 +294,10 @@ bool CSolar::IsPlanetary() const
     return (m_TypeBits & (OBJ_MOON | OBJ_PLANET | OBJ_SUN)) != 0;
 }
 
+// Accept any subset of the gate bits, including the empty set.
 // Retail: 0x0629a800
 bool CSolar::IsSystemGate() const
 {
-    // As in the original: true for any subset of the three gate bits, m_TypeBits == 0
-    // included.
     return m_TypeBits == (m_TypeBits & (OBJ_JUMP_GATE | OBJ_AIRLOCK_GATE | OBJ_JUMP_HOLE));
 }
 
@@ -368,6 +380,7 @@ unsigned int CSolar::GetTradelaneSpaceName() const
     return m_TradelaneSpaceNameID;
 }
 
+// Allow rotation only when spin is present. Sphere models use the configured solar radius.
 // Retail: 0x062b7780
 void CSolar::InitPhysics(Vector const& velocity, Vector const& angularVelocity)
 {
@@ -431,6 +444,7 @@ void CSolar::InitPhysics(Vector const& velocity, Vector const& angularVelocity)
         PhySys::AddToAngularVelocityOS(this, angularVelocity);
 }
 
+// An empty animation name leaves the existing gate playback handle alone.
 // Retail: 0x062b7a00
 void CSolar::ConfigureSystemGate(char const* animName)
 {
@@ -459,6 +473,7 @@ int CSolar::Update(float dt, unsigned flags)
     return 0;
 }
 
+// Start opening on activation and wait five seconds after deactivation before closing.
 // Retail: 0x062b7ab0
 void CSolar::UpdateSystemGate(float dt)
 {
@@ -466,10 +481,10 @@ void CSolar::UpdateSystemGate(float dt)
     // &code.
     int const state = m_GateAnimState;
 
-    // The timer runs up in state 0, down in state 2, and is zeroed otherwise.
-    if (state == 0)
+    // Count up while opening and down during the delay before closing.
+    if (state == GATE_ANIM_OPENING)
         m_GateAnimTimer = dt + m_GateAnimTimer;
-    else if (state == 2)
+    else if (state == GATE_ANIM_WAIT_TO_CLOSE)
         m_GateAnimTimer = m_GateAnimTimer - dt;
     else
         m_GateAnimTimer = 0.0f;
@@ -479,17 +494,17 @@ void CSolar::UpdateSystemGate(float dt)
     {
         switch (state)
         {
-        case 3:
-        case 4:
+        case GATE_ANIM_CLOSING:
+        case GATE_ANIM_CLOSED:
             // Code 0 is sent before the state and timer reset.
             code = 0;
             Notify(INotify::SOLAR_GATE_STATE_CHANGED, &code);
-            m_GateAnimState = 0;
+            m_GateAnimState = GATE_ANIM_OPENING;
             m_GateAnimTimer = 0.0f;
             return;
 
-        case 0:
-            // Past 10 seconds (unordered not) falls into the case-2 code.
+        case GATE_ANIM_OPENING:
+            // After ten seconds, finish opening. An unordered timer keeps playing.
             if (!(m_GateAnimTimer > 10.0f))
             {
                 if (m_GateAnim.Index == -1)
@@ -501,26 +516,26 @@ void CSolar::UpdateSystemGate(float dt)
                 return;
             }
             [[fallthrough]];
-        case 2:
-            m_GateAnimState = 1;
+        case GATE_ANIM_WAIT_TO_CLOSE:
+            m_GateAnimState = GATE_ANIM_OPEN;
             code = 1;
             Notify(INotify::SOLAR_GATE_STATE_CHANGED, &code);
             return;
 
-        default:                                                   // case 1, above 4
+        default:
             return;
         }
     }
 
     switch (state)
     {
-    case 0:
-    case 1:
-        m_GateAnimState = 2;
+    case GATE_ANIM_OPENING:
+    case GATE_ANIM_OPEN:
+        m_GateAnimState = GATE_ANIM_WAIT_TO_CLOSE;
         m_GateAnimTimer = 5.0f;
         return;
 
-    case 2:
+    case GATE_ANIM_WAIT_TO_CLOSE:
         // Unordered keeps waiting.
         if (!(m_GateAnimTimer <= 0.0f))
             return;
@@ -531,25 +546,26 @@ void CSolar::UpdateSystemGate(float dt)
                                       AsOpaqueDword(0x3f800000), nullptr);
             AnimDB::Add(m_GateAnim.Index);
         }
-        // Code before state here; state before code in case 3.
+        // Notify before entering GATE_ANIM_CLOSING and after entering GATE_ANIM_CLOSED.
         code = 2;
         Notify(INotify::SOLAR_GATE_STATE_CHANGED, &code);
-        m_GateAnimState = 3;
+        m_GateAnimState = GATE_ANIM_CLOSING;
         return;
 
-    case 3:
+    case GATE_ANIM_CLOSING:
         if (DALib::g_Anim->FilterObjects(reinterpret_cast<void*>(m_GateAnim.Index)) == 0)
             return;
-        m_GateAnimState = 4;
+        m_GateAnimState = GATE_ANIM_CLOSED;
         code = 3;
         Notify(INotify::SOLAR_GATE_STATE_CHANGED, &code);
         return;
 
-    default:                                                       // above 3
+    default:
         return;
     }
 }
 
+// Set the requested gate direction. Lane rings report a change without storing a state.
 // Retail: 0x062b7cc0
 ObjActivateResult CSolar::Activate(bool on, unsigned dockIndex)
 {
@@ -570,6 +586,7 @@ ObjActivateResult CSolar::Activate(bool on, unsigned dockIndex)
     return CEqObj::Activate(on, dockIndex);
 }
 
+// Append one requested direction for gates and no entries for lane rings.
 // Retail: 0x062b7d50
 bool CSolar::GetActivateState(std::vector<bool>& outStates)
 {
@@ -635,7 +652,7 @@ namespace
         }
 
         ::operator delete(dst.begin());
-        EquipDesc* const newBuf = (EquipDesc*)::operator new(srcCount * sizeof(EquipDesc));
+        EquipDesc* const newBuf = static_cast<EquipDesc*>(::operator new(srcCount * sizeof(EquipDesc)));
         dst.Begin = newBuf;
         EquipDesc* out = newBuf;
         for (EquipDesc const* in = srcBegin; in != srcEnd; ++in, ++out)
@@ -645,11 +662,11 @@ namespace
     }
 } // namespace
 
+// Read one system [Object] section, then apply loadout and destructibility defaults.
 // Retail: 0x062b7ff0
 bool CSolar::ReadObj(INIReader& reader, Archetype::CSolarArchetype*& outArch, CreateParms& parms)
 {
-    // Static INI loader for one [Object] section of a system file. As in the original, the
-    // reader state is snapshot into a local that is never read again.
+    // The original saves the reader state without restoring it.
     INIReader::State savedState;
     reader.GetState(savedState);
 
@@ -815,14 +832,12 @@ bool CSolar::ReadObj(INIReader& reader, Archetype::CSolarArchetype*& outArch, Cr
             // overwrites the count). Here an unknown accessory is skipped and at most the eight
             // AccessoryIDs are stored.
             unsigned* const accessorySlots = costumeOut->AccessoryIDs;
-            unsigned const MAX_ACCESSORIES =
-                sizeof(costumeOut->AccessoryIDs) / sizeof(costumeOut->AccessoryIDs[0]);
             unsigned index = 2;
             while (!reader.IsValueEmpty(index))
             {
                 Accessory const* const acc = costumes->FindAccessory(reader.GetValueString(index));
                 ++index;
-                if (acc == nullptr || costumeOut->AccessoryCount >= MAX_ACCESSORIES)
+                if (acc == nullptr || costumeOut->AccessoryCount >= COSTUME_ACCESSORY_CAPACITY)
                     continue;
                 unsigned const slot = costumeOut->AccessoryCount;
                 accessorySlots[slot] = acc->ID;
@@ -913,6 +928,7 @@ bool CSolar::ReadObj(INIReader& reader, Archetype::CSolarArchetype*& outArch, Cr
     return true;
 }
 
+// Return one strictly inside the atmosphere and zero on or beyond its boundary.
 // Retail: 0x062b7990
 float CSolar::GetAtmosphereImmersion(Vector const& pos) const
 {

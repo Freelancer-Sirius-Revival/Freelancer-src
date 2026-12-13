@@ -14,7 +14,7 @@
 
 // Retail: 0x06280f00
 DamageEntry::DamageEntry()
-    : SubObjID(0)
+    : SubObjID(SUBOBJ_ID_NONE)
     , HitPts(-1.0f)
     , Fate(SubObjFate::NONE)
 {
@@ -101,11 +101,10 @@ DamageList::~DamageList()
     // std::list's own destructor frees the nodes.
 }
 
+// Keep the lowest hit points and highest fate per sub-object. Hull loss marks the object destroyed.
 // Retail: 0x062bbc00
 void DamageList::AddDamageEntry(unsigned short subObjID, float hitPts, DamageEntry::SubObjFate fate)
 {
-    // One entry per SubObjID, unbounded list. An existing entry keeps
-    // min(HitPts) and the more severe (higher) Fate.
     bool found = false;
     for (DamageEntry& entry : Entries)
     {
@@ -129,8 +128,7 @@ void DamageList::AddDamageEntry(unsigned short subObjID, float hitPts, DamageEnt
         ++Count;
     }
 
-    // SubObjID 1 is the root/hull: hull at or below zero marks the object destroyed.
-    if (subObjID == 1 && hitPts <= 0.0f)
+    if (subObjID == SUBOBJ_ID_ROOT && hitPts <= 0.0f)
         Destroyed = true;
 }
 

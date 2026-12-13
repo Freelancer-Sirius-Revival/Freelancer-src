@@ -1,7 +1,7 @@
 // PhyArch::LoadSurfaces: loads the collision surfaces of an archetype from its .sur file into
 // the map of PhyArch::Part records, one per part.
 //
-// Called from Archetype::Root::Load after the mesh is bound. The Part type and GetDefaultPart
+// Called from Archetype::CRootArchetype::Load after the mesh is bound. The Part type and GetDefaultPart
 // are declared in PhyArch.h.
 //
 // Retail: Common.dll, Common\PhyArch.cpp.
@@ -83,6 +83,7 @@ PhyArch::Part::~Part()
         ivp_free_aligned(Surface);
 }
 
+// Assignment duplicates the source surface when present. The copy constructor shares it.
 // Retail: 0x0627fa90
 PhyArch::Part& PhyArch::Part::operator=(Part const& other)
 {
@@ -124,6 +125,8 @@ void PhyArch::Part::Clear()
     HardpointIDs.clear();
 }
 
+// Add parts as their chunks arrive. A duplicate replaces the old part, and an error leaves
+// any parts already read in the map.
 // Retail: 0x0627fc80
 bool __cdecl PhyArch::LoadSurfaces(char const* surPath, std::map<unsigned int, Part>& parts)
 {

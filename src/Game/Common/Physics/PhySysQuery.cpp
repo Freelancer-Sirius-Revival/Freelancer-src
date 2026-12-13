@@ -109,6 +109,7 @@ void __cdecl PhySys::SetDamping(CObject* object, float linear, Vector const& ang
 // ============================================================================
 
 // Neither object nor the body's core is tested.
+// In multiplayer a remote controller supplies velocity in preference to the body.
 // Retail: 0x062857f0
 Vector __cdecl PhySys::GetVelocity(CObject const* object)
 {
@@ -239,6 +240,7 @@ void __cdecl PhySys::Wakeup(CObject* object)
 // ============================================================================
 
 // The manager is not tested.
+// Report the requested state, including detection by a temporary phantom.
 // Retail: 0x062858c0
 bool __cdecl PhySys::GetCollisionState(CObject const* object)
 {
@@ -271,7 +273,7 @@ void __cdecl PhySys::SetCollisionGroup(CObject* object, char const* const group)
     IVP_Real_Object* const body = object->BodyPtr;
     if (body == nullptr)
         return;
-    SafeStrcpy(body->name, 8, group);
+    SafeStrcpy(body->name, (int)sizeof(body->name), group);
     object->BodyPtr->recheck_collision_filter();
 }
 
@@ -476,6 +478,7 @@ namespace
     }
 } // namespace
 
+// Return the radius about the world-space centre of mass, accounting for attached parts.
 // Retail: 0x06284370
 float __cdecl PhySys::GetRadiusR(CObject const* object, bool includeChildren, Vector& outCenter)
 {
@@ -604,8 +607,10 @@ namespace
     }
 } // namespace
 
+// Teleport the object and its descendants while preserving their relative poses.
 // Retail: 0x06284e50
-void __cdecl PhySys::BeamR(CObject* object, Vector const& pos, Matrix const& orient, bool flag)
+void __cdecl PhySys::BeamR(CObject* object, Vector const& pos, Matrix const& orient,
+                            bool optimizeForRepeatedCalls)
 {
     Transform newXform;
     newXform.rotation = orient;
@@ -622,33 +627,33 @@ void __cdecl PhySys::BeamR(CObject* object, Vector const& pos, Matrix const& ori
     invXform.translation.y = -rotated.y;
     invXform.translation.z = -rotated.z;
 
-    PhySys_BeamObject(object, &newXform, flag);
-    PhySys_BeamR_Children(object, object->GetIndex(), &newXform, &invXform, flag);
+    PhySys_BeamObject(object, &newXform, optimizeForRepeatedCalls);
+    PhySys_BeamR_Children(object, object->GetIndex(), &newXform, &invXform, optimizeForRepeatedCalls);
 }
 
 // Helpers local to this file.
 namespace
 {
-    // vpRaySolverTemplate's ray against object's body only; nearest hit first, at most
+    // rayTemplate's ray against object's body only; nearest hit first, at most
     // maxHits, client-less hits skipped. Unlike CPhysicalSystem::FindRayCollisions, the x
     // product stays unrounded (x87) and no normal is written.
     // Retail: 0x06289c90
-    int PhySys_FindRayIntersectObject(CObject* object, IVP_Ray_Solver_Template const* vpRaySolverTemplate,
+    int PhySys_FindRayIntersectObject(CObject* object, IVP_Ray_Solver_Template const* rayTemplate,
                                       PhySys::RayHit* hits, int maxHits)
     {
         // A ray meets no object that has no body.
         if (object->BodyPtr == nullptr)
             return 0;
 
-        IVP_Ray_Solver_Min_Hash solver(vpRaySolverTemplate);
+        IVP_Ray_Solver_Min_Hash solver(rayTemplate);
         solver.check_ray_against_object(object->BodyPtr);
 
-        const float startX = vpRaySolverTemplate->ray_start_point.x;
-        const float startY = vpRaySolverTemplate->ray_start_point.y;
-        const float startZ = vpRaySolverTemplate->ray_start_point.z;
-        const float dirX = vpRaySolverTemplate->ray_normized_direction.x;
-        const float dirY = vpRaySolverTemplate->ray_normized_direction.y;
-        const float dirZ = vpRaySolverTemplate->ray_normized_direction.z;
+        const float startX = rayTemplate->ray_start_point.x;
+        const float startY = rayTemplate->ray_start_point.y;
+        const float startZ = rayTemplate->ray_start_point.z;
+        const float dirX = rayTemplate->ray_normized_direction.x;
+        const float dirY = rayTemplate->ray_normized_direction.y;
+        const float dirZ = rayTemplate->ray_normized_direction.z;
 
         int count = 0;
         PhySys::RayHit* out = hits;
@@ -697,6 +702,7 @@ int __cdecl PhySys::FindRayCollisions(unsigned systemID, Vector const& from, Vec
     return systemIt->second.FindRayCollisions(from, to, hits, maxHits);
 }
 
+// Trace only this object's body. The hits leave the caller's normals untouched.
 // Retail: 0x06289ef0
 int __cdecl PhySys::FindRayIntersect(CObject* object, Vector const& from, Vector const& to,
                                       RayHit* hits, int maxHits)
@@ -715,15 +721,15 @@ int __cdecl PhySys::FindRayIntersect(CObject* object, Vector const& from, Vector
     const float dirZ = (float)(invLength * dz);
 
     // The original leaves both hesse floats uninitialised; here they are 0.
-    IVP_Ray_Solver_Template vpRaySolverTemplate;
-    vpRaySolverTemplate.ray_start_point.set(from.x, from.y, from.z);
-    vpRaySolverTemplate.ray_start_point.hesse = 0.0f;
-    vpRaySolverTemplate.ray_normized_direction.set(dirX, dirY, dirZ);
-    vpRaySolverTemplate.ray_normized_direction.hesse = 0.0f;
-    vpRaySolverTemplate.ray_length = (float)length;
-    vpRaySolverTemplate.ray_flags = 0;
+    IVP_Ray_Solver_Template rayTemplate;
+    rayTemplate.ray_start_point.set(from.x, from.y, from.z);
+    rayTemplate.ray_start_point.hesse = 0.0f;
+    rayTemplate.ray_normized_direction.set(dirX, dirY, dirZ);
+    rayTemplate.ray_normized_direction.hesse = 0.0f;
+    rayTemplate.ray_length = (float)length;
+    rayTemplate.ray_flags = 0;
 
-    return PhySys_FindRayIntersectObject(object, &vpRaySolverTemplate, hits, maxHits);
+    return PhySys_FindRayIntersectObject(object, &rayTemplate, hits, maxHits);
 }
 
 // No miss test, unlike PhySys::FindRayCollisions: a miss queries the
@@ -735,6 +741,7 @@ int __cdecl PhySys::FindSphereCollisions(unsigned systemID, Vector const& center
     return PhySys_FindSystem(systemID).FindSphereCollisions(center, radius, outObjects, maxObjects);
 }
 
+// Trace the beam's movement since its last position, skipping negligible distances.
 // Retail: 0x06289b20
 void __cdecl PhySys::GenerateCollisions(CBeam* beam)
 {
@@ -769,6 +776,7 @@ void __cdecl PhySys::GenerateCollisions(CBeam* beam)
     physSystem.GenerateCollisions(beam, delta, length);
 }
 
+// Borrow the system's collision range. Update clears it and new events can reallocate it.
 // Retail: 0x06289a20
 void __cdecl PhySys::GetCollisions(unsigned systemID, CollisionEvent const*& begin,
                                     CollisionEvent const*& end)
@@ -803,7 +811,7 @@ unsigned __cdecl PhySys::GetStepCount(unsigned systemID)
     if (systemIt == g_PhysicalSystems.end())
         return 0;
 
-    return systemIt->second.m_StepCount;
+    return systemIt->second.StepCount;
 }
 
 // Retail: 0x06289a70

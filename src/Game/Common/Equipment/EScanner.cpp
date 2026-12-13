@@ -177,7 +177,7 @@ int ScanList::AddInRange(Vector const& pos, float range, IObjDB* db, unsigned ty
             sphere.center = pos;
             sphere.radius = range;
             SpatialQueryResult query;
-            query.Capacity = 0x800;
+            query.Capacity = sizeof(query.Items) / sizeof(query.Items[0]);
             query.Count = 0;
 
             int result = bucket->QuerySphere(&sphere, &query);
@@ -286,6 +286,7 @@ CEScanner::~CEScanner()
     CargoVecCapacityEnd = nullptr;
 }
 
+// Append contacts for types outside the cache and mark those types scanned even on an empty result.
 // Retail: 0x0629f630
 void CEScanner::ScanForTypes(unsigned typeMask)
 {
@@ -403,7 +404,7 @@ float CEScanner::GetCargoScanRange() const
     return (float)((SCANNER_ONE - interference) * ScannerArch()->CargoScanRange);
 }
 
-// The target's equipment descriptors, verbatim.
+// Clear the old scan even on failure. A successful scan spends power before collecting descriptors.
 // Retail: 0x0629f8c0
 CEScanner::ScanResult CEScanner::ScanCargo(CEqObj* target)
 {

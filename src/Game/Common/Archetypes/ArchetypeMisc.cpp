@@ -82,7 +82,7 @@ namespace Archetype
     // Retail: 0x062fa0b0
     bool CDynamicAsteroidArchetype::Read(INIReader& reader)
     {
-        return CRootArchetype::Read(reader) != false;
+        return CRootArchetype::Read(reader);
     }
 
     // Retail: 0x0626fe80
@@ -172,6 +172,7 @@ namespace Archetype
         DebrisTypes.clear();
     }
 
+    // Append repeated effect and debris entries. Even an unknown key returns true.
     // Retail: 0x0630b7c0
     bool Explosion::Read(INIReader& reader)
     {

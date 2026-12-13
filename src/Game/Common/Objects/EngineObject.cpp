@@ -132,6 +132,7 @@ bool DACOM_API CEngineObject::JointChanged(long inst)
     return false;
 }
 
+// The base instance reports zero linear and angular velocity and ignores both setters.
 // Retail: 0x063099b0
 Vector const& DACOM_API CEngineObject::GetVelocity(long inst) const
 {
@@ -181,9 +182,9 @@ void CEngineObject::SetTransform(Transform const& xform)
     m_WorldPosition = xform.translation;
 }
 
+// The returned transform aliases m_Orientation followed by m_WorldPosition.
 Transform const& CEngineObject::GetTransform() const
 {
-    // m_WorldPosition follows m_Orientation: the two are read as one Transform.
     return *reinterpret_cast<Transform const*>(&m_Orientation);
 }
 
@@ -211,6 +212,7 @@ float const CEngineObject::GetRadius() const
     return m_Radius;
 }
 
+// Pass the stored instance ID straight to the engine, even if it is invalid.
 // Retail: 0x0627caf0
 void CEngineObject::UpdateTree() const
 {
