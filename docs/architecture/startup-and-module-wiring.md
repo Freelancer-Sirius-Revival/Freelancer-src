@@ -41,7 +41,7 @@ Each program finds its modules in three ways: through its import table when it s
 
 | Module | In `freelancer.exe` | In `FLServer.exe` | What it holds |
 |---|---|---|---|
-| `dacom.dll` | import | import | The component manager, the engine's ini parser, the `FDUMP` log hook |
+| `dacom.dll` | import | import | The component manager, the engine's ini parser, the `g_Fdump` log hook |
 | `DALib.dll` | import | import | The engine start-up [[DALib::Startup]], the DirectPlay 8 client and server, the list server wrapper |
 | `Common.dll` | import | import | Objects in space, archetypes, equipment, AI behaviours, physics, the universe, the data loader, the ini reader, the error handler |
 | 14 engine DLLs (`ReadFile`, `x86math`, `EngBase`, `system`, `RP9`, `SoundStreamer`, `SoundManager`, `Deformable2`, `Thorn`, `Shading`, `RendComp`, `alchemy`, `ximage`, `flmaterials`) | `DACOM.INI` `[Libraries]` | - | File system, maths, models, rendering, sound, effects, cutscene scripts |
@@ -218,11 +218,11 @@ Two consequences for a modder. The ini files decide which DLL answers a name: a 
 1. **Client working directory.** `WinMain` creates the mutex `FreelancerClient` and sets the working directory to the executable directory. Every relative path from here on starts there: `DACOM.INI`, `[DACOM] DllPath = .\` and the data path `..\DATA`. When `..\DATA\CHARACTERS\ANIMATIONS\FACIALMALE.ANM` is missing, the game starts `FLServer.exe` and exits. A second game exits unless `[Developer] allow_multiple_instances` is set.
 2. **EULA and error handlers.** The client opens the licence dialog from `EBUEula.dll`, installs DALib error and warning callbacks, initializes COM, registers shutdown with `atexit` and loads `resources.dll`.
 3. **Client configuration order.** Command-line parsing comes first. [[DisplaySettings::LoadStartupConfig]] reads the data path from `freelancer.ini`, then [[DecompExtended::LoadAtStart]] reads `decomp_extended.ini`.
-4. **Log channels.** [[ErrorHandler::Activate]] creates the log channels of `freelancer.ini` `[Error]` (in the stock file `freelancer_messages.log` and message boxes for errors and asserts) and installs them as the `FDUMP` hook of `dacom.dll`; [[OpenSpewLog]] opens `FLSpew.txt` in the user's local application data. From here on the `FDUMP` lines of every module go to these channels.
+4. **Log channels.** [[ErrorHandler::Activate]] creates the log channels of `freelancer.ini` `[Error]` (in the stock file `freelancer_messages.log` and message boxes for errors and asserts) and replaces the function pointer `g_Fdump` exported by `dacom.dll`. [[OpenSpewLog]] opens `FLSpew.txt` in the user's local application data. Calls through `g_Fdump` now reach these channels.
 5. **Login and list server settings.** [[CLoginMgr::LoadConfig]] reads `[Freelancer] local_server`, `[ListServer]` and `[Login]`.
 6. **Game window creation.** The client registers the `Freelancer` window class and calls [[CreateGameWindow]]. Sound initialization needs the resulting window handle.
 7. **DACOM startup.** [[DALib::Startup]] reads `DACOM.INI`, loads the libraries and initializes the system container, sound device and `Engine` component. [[SendEngineSettings]] passes the decomp settings to the loaded DLLs.
-8. **Game data filesystem.** [[DALib::OpenData]] creates the `FileSystem` component of `ReadFile.dll` on the data path. `InitializeEngine` checks that the file system and seven components are there (hardpoints, renderer, texture library, material library, vertex buffers, material batcher, and Alchemy, whose absence is only reported) and stops with an `FDUMP` error otherwise.
+8. **Game data filesystem.** [[DALib::OpenData]] creates the `FileSystem` component of `ReadFile.dll` on the data path. `InitializeEngine` checks that the file system and seven components are there (hardpoints, renderer, texture library, material library, vertex buffers, material batcher, and Alchemy, whose absence is only reported) and stops with an error through `g_Fdump` otherwise.
 9. **Graphics device creation.** [[StartupRenderPipeline]] starts the pipeline. After the saved mode check in `PerfOptions.ini` and any hardware warning, [[SelectStartRenderMode]] creates the Direct3D 9 device using `[Display] mode` or the command-line override.
 10. **Intro movies and loading screens.** [[PlayStartupMovies]] runs the intro only when `[Startup] play_movies = true`. The startup image and loading screen follow.
 11. **Archetype and data loading.** `CreateID("Freelancer")` starts the id maker; [[DataConfig::Startup]] reads every `[Data]` line of `freelancer.ini` (universe, archetypes, equipment, loadouts, effects and the rest) and the AI state graph; [[LoadClientINIData]] reads the client's own data lines and loads the six resource DLLs of `[Resources]`.
@@ -305,7 +305,7 @@ flowchart TB
   %% anchor S7 -> ServerThreadProc
 ```
 
-The server logs through its own function [[ServerLogf]] into the console view and, with `/l<file>`, into a file; the game logs through `FDUMP` into the channels of `[Error]` and `FLSpew.txt`. [re/server.md](../re/server.md#flserverexe) describes the server's threads, its configuration file and its log in detail.
+The server logs through its own function [[ServerLogf]] into the console view and, with `/l<file>`, into a file. The game logs through `g_Fdump` into the channels of `[Error]` and `FLSpew.txt`. [re/server.md](../re/server.md#flserverexe) describes the server's threads, its configuration file and its log in detail.
 
 :::media media/startup-and-module-wiring/server_window_pair.png
 caption: FLServer's window with one player in space, about 15 s after the launch. The summary view (View > Status Summary) shows the session name, the server load (the average time of a server tick over the last 64 ticks; the bar runs to 66 ms, green up to 33 ms, yellow up to 49 ms, red above) and the statistics. The console view (View > Console) shows the end of the start-up order, the player's login and the status bar with the traffic panes of [Developer] server_traffic_panes
@@ -385,7 +385,7 @@ The multiplayer pump on the game's side only takes what DirectPlay has received;
 caption: RemoteServer's Update dispatches the messages DirectPlay has received since the last frame
 :::
 
-`Server.dll` asks in a handful of places which mode it runs in ([[SinglePlayer]]): in single player it loads the controllers of `[Initial SP DLLs]` and no saved world state, its star systems skip their own physics step, and its guns create no rounds; in multiplayer it runs the physics of every system with players and steps a system in parts of at most 0.2 s. The game builds its objects in space around the server's own objects in single player, because both live in the same `Common.dll` ([the ship updates guide](#/guide/netcode-ship-updates#single-player)). Which side decides what in multiplayer is the subject of [the authority guide](#/guide/netcode-authority).
+`Server.dll` asks in a handful of places which mode it runs in ([[SinglePlayer]]): in single player it loads the controllers of `[Initial SP DLLs]` and no saved world state, its star systems skip their own physics step, and its guns create no rounds; in multiplayer it runs the physics of every system with players and steps a system in parts of at most 0.2 s. The game builds its objects in space around the server's own objects in single player, because both live in the same `Common.dll` ([the ship updates guide](#/guide/netcode-ship-updates?section=single-player)). Which side decides what in multiplayer is the subject of [the authority guide](#/guide/netcode-authority).
 
 ## Common.dll, Server.dll and Content.dll responsibilities
 
@@ -412,68 +412,9 @@ DLL = Content.dll, BasePop, LOWEST
 
 `[Initial MP DLLs]` has the same lines without `StoryLauncher`, so the story missions exist only in single player. `Content.dll` knows 23 controller names ([[CreateInstance]]); `AISandbox` and `TestAutomation` are not among them, so these two lines create nothing. The [spawning trail](#/trail/spawning-a-ship) follows `SpacePop`'s path from an encounter to a ship in the client's picture.
 
-## Client frame and server tick
+## Client and server timing
 
-Both programs are driven by a loop. The game's loop runs on its main thread, as fast as the frame cap allows; the server's loop runs on the server thread, 30 times a second.
-
-```mermaid
-flowchart TB
-  subgraph Frame["freelancer.exe: one frame, main thread"]
-    direction TB
-    F1["UpdateClientTiming<br/>frame time, wait for [Graphics] max_fps"] --> F2["PumpMessages<br/>DirectInput mouse, window messages, keys"]
-    F2 --> F3["TickClientFrame: global time,<br/>connection check, interface update"]
-    F3 --> F4["TickLocalServer: IServer Update"]
-    F4 -- single player --> F5["rpclocal Update<br/>server packets to the game,<br/>game packets to Server.dll"]
-    F5 --> F6["IServer ElapseTime<br/>Server.dll: systems, AI,<br/>controllers, timers"]
-    F4 -- multiplayer --> F7["RemoteServer Update<br/>received packets to the game"]
-    F6 --> F8["client state Update<br/>in space: CSpaceApp::Update"]
-    F7 --> F8
-    F8 --> F9["game objects, PhySys::Update,<br/>collisions, camera"]
-    F9 --> F10["draw the scene and the HUD,<br/>present"]
-  end
-  subgraph Tick["FLServer.exe: one tick, server thread"]
-    direction TB
-    T1["sleep to 1/30 s<br/>WaitForServerRunPermission"] --> T2["Server.dll Update<br/>RemoteClient: received packets to IServer calls"]
-    T2 --> T3["Server.dll ElapseTime<br/>systems with physics, AI, observers send,<br/>controllers, timers"]
-    T3 --> T4["GiveClientRunPermission<br/>load and statistics to the window"]
-  end
-  %% anchor F1 -> UpdateClientTiming
-  %% anchor F2 -> PumpMessages
-  %% anchor F3 -> TickClientFrame
-  %% anchor F4 -> TickLocalServer
-  %% anchor F5 -> rpclocal::IServerImpl::Update
-  %% anchor F6 -> Server::IServerImpl::ElapseTime
-  %% anchor F7 -> CRemoteServerImpl::Update
-  %% anchor F8 -> CSpaceApp::Update
-  %% anchor F9 -> PhySys::Update
-  %% anchor F10 -> CSpaceApp::Update
-  %% anchor T1 -> ServerThreadProc
-  %% anchor T2 -> CClientImpl::Update
-  %% anchor T3 -> Server::IServerImpl::ElapseTime
-  %% anchor T4 -> GiveClientRunPermission
-```
-
-The game's frame, in order:
-
-- **Time.** [[UpdateClientTiming]] measures the frame and waits until 1/`max_fps` seconds have passed (`[Graphics] max_fps`, 200 frames per second by default). A frame counts at most 1 s, however long it took.
-- **Input.** [[PumpMessages]] drains the DirectInput mouse queue and the window messages; the key map turns keys into commands.
-- **Client frame timing.** [[TickClientFrame]] advances the global clock, handles a lost connection in multiplayer, updates the interface windows, runs [[TickLocalServer]] and then the current client state. Each state (menu, base, space, briefing) begins, draws and presents its own picture inside its `Update`.
-- **Single-player server simulation.** `ElapseTime` of `Server.dll` gets the frame time: the star systems that have players step their objects and AI, the controllers of `Content.dll` get their heartbeat, and the timers fire. While the pause screen or a modal dialog is up in single player, the game skips this step and the simulation half of the space frame.
-- **In-flight updates.** [[CSpaceApp::Update]] updates the game objects, the animations and the physics of the current system ([[PhySys::Update]]), resolves collisions, moves the camera, then draws the scene and the HUD and presents. In single player this is the one physics step of the world; the server's systems skip theirs.
-
-The server's tick, in [[ServerThreadProc]]:
-
-:::excerpt ServerThreadProc
-from: while \(g_ServerRunning != 0\)
-to: GiveClientRunPermission\(\);
-caption: Server ticks call Update and ElapseTime every 1/30 s
-:::
-
-`ElapseTime` of `Server.dll` is the same function in both modes:
-
-:::excerpt Server::IServerImpl::ElapseTime
-caption: One step of the world: systems and physics, bases, controller heartbeats, timers
-:::
+After startup, [[TickClientFrame]] drives the client. A single-player game advances its local server within that call. In multiplayer, [[ServerThreadProc]] in `FLServer.exe` runs its own loop at a target of 30 ticks per second. [Game loop and in-flight updates](#/guide/game-loop) follows one frame through both paths, including physics, sound and presentation.
 
 The run permissions are two named events of `Common.dll` (`MicrosoftFreelancerClientCanRunEvent` and `MicrosoftFreelancerServerCanRunEvent`). A game and a server in the same Windows session take turns through them: the server holds the game at the end of its network pump while a tick runs (at most 5 s), and the server waits up to 500 ms for the game's pump before a tick. When the two run on different machines, and in single player, the event each side waits for stays set, and neither side waits.
 
@@ -530,5 +471,5 @@ The order of the start-up steps, of the frame and of the teardown is the origina
 
 - Systems: [Network and the server](#/atlas/network-and-server), [Data files and archetypes](#/atlas/data-files-and-archetypes), [Missions and story](#/atlas/missions-and-story); the module pages of [freelancer.exe](#/module/Freelancer), [FLServer.exe](#/module/FLServer), [dacom](#/module/dacom), [DALib](#/module/DALib), [rpclocal](#/module/rpclocal), [Server](#/module/Server) and [Content](#/module/Content).
 - Trails: [Spawning a ship](#/trail/spawning-a-ship), [Firing a gun](#/trail/firing-a-gun), [A mission trigger fires](#/trail/a-mission-trigger-fires).
-- Guides: [ship updates on the wire](#/guide/netcode-ship-updates), [who decides what, client or server](#/guide/netcode-authority), [the RP9 render pipeline](#/guide/d3d8-to-d3d9-pipeline-rp9), [one space frame](#/guide/scene-rendering-frame-anatomy).
+- Guides: [ship updates on the wire](#/guide/netcode-ship-updates), [who decides what, client or server](#/guide/netcode-authority), [frame rendering and Direct3D 9 translation](#/guide/d3d8-to-d3d9-pipeline-rp9).
 - Documents: [dll_inventory.md](../dll_inventory.md), [re/server.md](../re/server.md), [re/rpclocal.md](../re/rpclocal.md), [re/dacom.md](../re/dacom.md), [re/winmain.md](../re/winmain.md), [deviations.md](../deviations.md), [security.md](../security.md).

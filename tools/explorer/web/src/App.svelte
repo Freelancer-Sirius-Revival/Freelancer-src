@@ -14,6 +14,7 @@
     search: () => import('./views/SearchView.svelte'),
     guides: () => import('./views/GuidesIndexView.svelte'),
     guide: () => import('./views/GuideView.svelte'),
+    doc: () => import('./views/GuideView.svelte'),
     atlas: () => import('./views/AtlasView.svelte'),
     subject: () => import('./views/SubjectView.svelte'),
     trail: () => import('./views/TrailView.svelte'),
@@ -58,7 +59,7 @@
       // moving within one file, guide or trail keeps the position and the view scrolls itself.
       const saved = savedScroll();
       const sameFile = route.view === 'file' && next.view === 'file' && route.path === next.path;
-      const sameGuide = route.view === 'guide' && next.view === 'guide' && route.slug === next.slug;
+      const sameGuide = (route.view === 'guide' || route.view === 'doc') && route.view === next.view && route.slug === next.slug;
       const sameTrail = route.view === 'trail' && next.view === 'trail' && route.slug === next.slug;
       route = next;
       if (saved !== null) {
@@ -122,8 +123,8 @@
     {/await}
   {:else if route.view === 'guides'}
     {#await views.guides() then { default: GuidesIndexView }}<GuidesIndexView />{/await}
-  {:else if route.view === 'guide'}
-    {#await views.guide() then { default: GuideView }}<GuideView slug={route.slug} section={route.section} {theme} />{/await}
+  {:else if route.view === 'guide' || route.view === 'doc'}
+    {#await views.guide() then { default: GuideView }}<GuideView isDoc={route.view === 'doc'} slug={route.slug} section={route.section} {theme} />{/await}
   {:else if route.view === 'atlas'}
     {#await views.atlas() then { default: AtlasView }}<AtlasView />{/await}
   {:else if route.view === 'subject'}

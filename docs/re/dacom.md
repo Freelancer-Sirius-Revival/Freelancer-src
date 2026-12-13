@@ -13,7 +13,7 @@ The public ABI is `src/include/DACOM/DACOM.h`. Addresses and slots of single fun
 
 ## Conventions
 
-- The exports `DACOM_Acquire`, `DACOM_GetDllVersion` and `DACOM_GetVersion` are `__cdecl`. Interface methods are `__stdcall` with `this` on the stack. There are 15 exports in total (including `DACOM_CRC::*`, `LogStream::*`, the `FDUMP` data and `stricmp`). `src/Engine/DACOM/dacom.def` lists all of them.
+- The exports `DACOM_Acquire`, `DACOM_GetDllVersion` and `DACOM_GetVersion` are `__cdecl`. Interface methods are `__stdcall` with `this` on the stack. The original DLL has 15 exports (including `DACOM_CRC::*`, `LogStream::*`, the `FDUMP` data and `stricmp`). `src/Engine/DACOM/dacom.def` lists the decomp exports, including two additions for fatal error handling.
 - IIDs are strings such as `"1.11_ICOManager"` and `"1.11_IProfileParser"`. In code they are the `IID_` constants of `src/include/DACOM/IIDs.h` (`IID_ICOManager`).
 - `AddRef` and `Release` of `COManager` always return 1. It is a singleton that lives as long as the process.
 
@@ -42,13 +42,15 @@ EngBase, system, alchemy, rendcomp, rp8 (RP9 in the decomp), shading, sound and 
 
 ## `FDUMP`
 
+The original DLL exports `FDUMP`. In this tree the corresponding export and function pointer are both named `g_Fdump` (see `src/Engine/DACOM/dacom.def`).
+
 `DllMain` installs the default handler. It formats with `vsprintf` into a 0x1000 buffer and calls `OutputDebugStringA`. For levels 0, 1 and 2 (until Ignore is pressed) it shows a `MessageBoxA` "DACOM::STANDARD_DUMP" (Abort, Retry, Ignore):
 
 - Abort calls `PostQuitMessage(-1)` and `abort()`.
 - Retry executes `INT3`.
 - Ignore at level 2 stops showing warnings.
 
-Common.dll (`ErrorHandler::Activate`) then replaces `FDUMP` with its own handler. The default handler of the decomp returns `void`, and the one of the original returns `int` 0.
+Common.dll (`ErrorHandler::Activate`) then replaces the default handler in `g_Fdump` with its own handler. The default handler of the decomp returns `void`, and the one of the original returns `int` 0.
 
 ## `RegExp` component
 

@@ -569,7 +569,13 @@ export type GuideBlock =
   | GuideMediaBlock
   | GuideFrameBlock;
 
+export interface DocumentEntry {
+  sourcePath: string;
+  title: string;
+}
+
 export interface GuideDetail {
+  isDoc?: boolean;
   schemaVersion: number;
   slug: string;
   sourcePath: string;

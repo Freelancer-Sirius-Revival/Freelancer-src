@@ -27,7 +27,7 @@
 #pragma comment(lib, "version.lib")
 #pragma comment(lib, "user32.lib")
 
-// Exported data (dacom.def "FDUMP DATA"), zero until DllMain installs DefaultDump. Defined
+// Exported data (dacom.def "g_Fdump DATA"), zero until DllMain installs DefaultDump. Defined
 // ahead of every use so this module reaches it directly rather than through the dllimport
 // declaration DACOM.h gives every other module.
 extern "C" void(__cdecl* g_Fdump)(int flags, const char* fmt, ...) = nullptr;

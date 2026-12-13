@@ -19,10 +19,11 @@
   let errorMsg = $state<string | null>(null);
   let seq = 0;
   let scale = $state(1);
+  let fitScale = 1;
   let fitting = $state(true);
   let anchorCount = $derived(Object.keys(anchors).length);
 
-  function measure(requested?: number) {
+  function measure(requested?: number, pointer?: WheelEvent) {
     const frame = containerEl;
     const svg = frame?.querySelector('svg');
     if (!frame || !svg) return;
@@ -32,27 +33,42 @@
     const style = getComputedStyle(frame);
     const availableWidth = frame.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
     const availableHeight = parseFloat(style.maxHeight) - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom);
-    const fit = Math.min(1, availableWidth / width, availableHeight / height);
+    fitScale = Math.min(1, availableWidth / width, availableHeight / height);
     const previous = svg.getBoundingClientRect();
     const bounds = frame.getBoundingClientRect();
-    const x = (bounds.left + frame.clientWidth / 2 - previous.left) / previous.width;
-    const y = (bounds.top + frame.clientHeight / 2 - previous.top) / previous.height;
+    const clientX = pointer?.clientX ?? bounds.left + frame.clientWidth / 2;
+    const clientY = pointer?.clientY ?? bounds.top + frame.clientHeight / 2;
+    const x = (clientX - previous.left) / previous.width;
+    const y = (clientY - previous.top) / previous.height;
 
-    scale = fitting ? fit : Math.min(5, Math.max(Math.min(fit, 0.1), requested ?? scale));
+    scale = fitting ? fitScale : Math.min(5, Math.max(Math.min(fitScale, 0.1), requested ?? scale));
     svg.style.maxWidth = 'none';
     svg.style.width = width * scale + 'px';
     svg.style.height = height * scale + 'px';
     if (fitting) {
       frame.scrollTo(0, 0);
     } else if (requested !== undefined) {
-      frame.scrollLeft = x * width * scale - availableWidth / 2;
-      frame.scrollTop = y * height * scale - (frame.clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom)) / 2;
+      // Auto margins centre small diagrams, so measure the new origin after scaling.
+      const next = svg.getBoundingClientRect();
+      frame.scrollLeft += next.left + x * next.width - clientX;
+      frame.scrollTop += next.top + y * next.height - clientY;
     }
   }
 
-  function zoom(value?: number) {
+  function zoom(value?: number, pointer?: WheelEvent) {
     fitting = value === undefined;
-    measure(value);
+    measure(value, pointer);
+  }
+
+  function onWheel(event: WheelEvent) {
+    if (!event.deltaY || event.shiftKey || !containerEl?.querySelector('svg')) return;
+    // Leave downward page scrolling alone when the whole diagram already fits.
+    if (fitting && event.deltaY > 0 && !event.ctrlKey) return;
+    event.preventDefault();
+    const pixels = event.deltaY * (event.deltaMode === 0 ? 1 : event.deltaMode === 1 ? 16 : containerEl.clientHeight);
+    const factor = Math.exp(Math.max(-0.4, Math.min(0.4, -pixels * 0.002)));
+    const next = scale * factor;
+    zoom(next <= fitScale ? undefined : next, event);
   }
 
   async function renderDiagram() {
@@ -164,12 +180,14 @@
   onMount(() => {
     if (!containerEl) return;
     const canvas = containerEl;
+    canvas.addEventListener('wheel', onWheel, { passive: false });
     resizeObserver = new ResizeObserver(() => measure());
     resizeObserver.observe(canvas);
     detachMiddleButtonPan = attachMiddleButtonPan(canvas, (dx, dy) => {
       canvas.scrollLeft -= dx;
       canvas.scrollTop -= dy;
     });
+    return () => canvas.removeEventListener('wheel', onWheel);
   });
 
   onDestroy(() => {
@@ -194,7 +212,8 @@
   {/if}
   {#if !errorMsg}
     <div class="mmd-bar">
-      <button class="btn mmd-fit" aria-label="Zoom out" onclick={() => zoom(scale / 1.25)}>?</button>
+      <span>Wheel to zoom · Middle-drag to pan</span>
+      <button class="btn mmd-fit" aria-label="Zoom out" onclick={() => zoom(scale / 1.25)}>&minus;</button>
       <span aria-live="polite">{Math.round(scale * 100)}%</span>
       <button class="btn mmd-fit" aria-label="Zoom in" disabled={scale >= 5} onclick={() => zoom(scale * 1.25)}>+</button>
       <button class="btn mmd-fit" aria-pressed={fitting} onclick={() => zoom()}>Fit</button>

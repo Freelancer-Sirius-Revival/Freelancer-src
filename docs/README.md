@@ -63,20 +63,21 @@ pages next to the source.
 | Pages | What they hold |
 |---|---|
 | [architecture/README.md](architecture/README.md) | The format of a guide and how guides are validated. |
-| [architecture/d3d8-to-d3d9-pipeline-rp9.md](architecture/d3d8-to-d3d9-pipeline-rp9.md) | Guide: how RP9.dll implements the Direct3D 8 render pipeline on Direct3D 9. |
-| [architecture/scene-rendering-frame-anatomy.md](architecture/scene-rendering-frame-anatomy.md) | Guide: three space frames from the update to the screen, stage by stage. |
-| [architecture/system-anatomy.md](architecture/system-anatomy.md) | Guide: a star system taken apart: zones by kind, patrol paths, where ships are created around the player, exclusion zones, trade lanes. |
-| [architecture/ship-anatomy.md](architecture/ship-anatomy.md) | Defender hardpoints, installed equipment, collision groups and wing separation. |
-| [architecture/alchemy-effects.md](architecture/alchemy-effects.md) | Swap wing trails in the INI files or shorten them in an ALE editor. |
-| [architecture/mission-scripting.md](architecture/mission-scripting.md) | Test how distance to a trade lane affects King's dialogue and the objective marker in M01A. |
+| [architecture/game-loop.md](architecture/game-loop.md) | Trace one flight frame from input through simulation, audio and rendering. |
+| [architecture/flight-response.md](architecture/flight-response.md) | Compare thrust and drag with the chase camera and dust effects during a boost. |
+| [architecture/d3d8-to-d3d9-pipeline-rp9.md](architecture/d3d8-to-d3d9-pipeline-rp9.md) | Inspect individual draws in space and at a base and trace them to Direct3D 9. |
+| [architecture/system-anatomy.md](architecture/system-anatomy.md) | Match New York's zones to patrol routes, NPC spawns, trade lanes and environmental effects. |
+| [architecture/ship-anatomy.md](architecture/ship-anatomy.md) | Inspect Defender hardpoints, installed equipment and collision groups during a wing separation. |
+| [architecture/alchemy-effects.md](architecture/alchemy-effects.md) | Compare a wing ribbon with the particle emitters in a ship explosion. |
+| [architecture/mission-scripting.md](architecture/mission-scripting.md) | Run a checkpoint mission and test how early arrival affects King's dialogue in M01A. |
 | [architecture/thorn-scenes.md](architecture/thorn-scenes.md) | Follow the FP7 opening scene from a mission action to camera movement in a Thorn script. |
-| [architecture/npc-ai.md](architecture/npc-ai.md) | Trace NPC orders from an objective list to waypoints, steering and pilot behaviour. |
-| [architecture/random-mission-spawn-fixes.md](architecture/random-mission-spawn-fixes.md) | Guide: random missions, population spheres and vignette zones, with the fixes to where a mission is placed. |
-| [architecture/object-lights-and-beam-lights.md](architecture/object-lights-and-beam-lights.md) | Guide: how many lights an object receives and how a bolt gets a light. |
-| [architecture/netcode-ship-updates.md](architecture/netcode-ship-updates.md) | Guide: how a client reports its ship's position and how the updates are paced. |
-| [architecture/netcode-authority.md](architecture/netcode-authority.md) | Guide: what the client decides, what the server decides, and what the server checks. |
-| [architecture/startup-and-module-wiring.md](architecture/startup-and-module-wiring.md) | Guide: how the game and the dedicated server start from the same modules. |
-| [architecture/dormant-features.md](architecture/dormant-features.md) | Guide: features the original carries but never shows, and the keys that turn them on. |
+| [architecture/npc-ai.md](architecture/npc-ai.md) | Compare NPC order priority, state graph weights and pilot settings in two flights. |
+| [architecture/random-mission-spawn-fixes.md](architecture/random-mission-spawn-fixes.md) | Follow a job from the mission board to the first encounter and compare the two spawn fixes. |
+| [architecture/object-lights-and-beam-lights.md](architecture/object-lights-and-beam-lights.md) | Trace the beam light crash fix and see how the client selects lights for each object. |
+| [architecture/netcode-ship-updates.md](architecture/netcode-ship-updates.md) | Compare standard ship position updates with delayed and rate-limited reports. |
+| [architecture/netcode-authority.md](architecture/netcode-authority.md) | Identify which machine handles each event and which reports the server checks. |
+| [architecture/startup-and-module-wiring.md](architecture/startup-and-module-wiring.md) | Trace client and dedicated server startup through the shared modules. |
+| [architecture/dormant-features.md](architecture/dormant-features.md) | Identify which features need a switch, extra data or code changes. |
 | `atlas/` (`modules/`, `subjects/`, `trails/`, `trees/`) | The explorer's atlas: a page per module and per subject, trails that follow one action through the code, and class trees. |
 
 ## Terms used in these pages

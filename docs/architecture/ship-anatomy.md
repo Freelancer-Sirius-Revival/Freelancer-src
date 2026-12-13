@@ -308,7 +308,7 @@ The shield bubble's capacity is the sum of its generators' `max_capacity`. [[CES
 
 Lights, contrails and engine effects exist only on the client, as effect wrappers that [[CClientGameobj::CreateEquipFX]] makes for each piece of equipment. The engine wrapper attaches the engine's `flame_effect` and, for an NPC, its `trail_effect` (`trail_effect_player` on the player's ship) to each exhaust nozzle that [[CEEngine::CEEngine]] found: `HpEngine01` and `HpEngine02`, the names it builds from `num_exhaust_nozzles = 2`. The lights blink as their `[Light]` sections say; a light with `always_on = false`, such as the two red `DockingLightRedSmall`, starts switched off.
 
-The chase camera starts at `HpCockpit`, 5.5 m forward of the model origin. It adds `camera_offset` in ship coordinates. The pilot model attaches to `HpPilot`.
+At rest, the chase camera starts at `HpCockpit`, 5.5 m forward of the model origin. It adds `camera_offset` in ship coordinates. The pilot model attaches to `HpPilot`. See [flight speed, chase camera and space dust](#/guide/flight-response) for how the view moves during acceleration and turns.
 
 :::media media/ship-anatomy/camera_offsets_annotated.png
 caption: Chase camera placement uses HpCockpit plus 8 m up and 34 m aft. HpCockpitEx is unused.
@@ -400,4 +400,4 @@ With stock data a ship is built, flies and breaks apart as in the original. The 
 - Systems: [Ships](#/atlas/ships), [Physics and collision](#/atlas/physics-and-collision), [Equipment and weapons](#/atlas/equipment-and-weapons).
 - Trails: [an ini file becomes a ship archetype](#/trail/reading-a-ship-archetype), [a ship spawns on the server and appears on a client](#/trail/spawning-a-ship), [firing a gun](#/trail/firing-a-gun).
 - [Wing contrails and Alchemy effects](#/guide/alchemy-effects) shows how to change the length of the trails at the two wing tips.
-- [Scene rendering, one space frame](#/guide/scene-rendering-frame-anatomy) for how the parts and levels of detail are drawn.
+- [Frame rendering and Direct3D 9 translation](#/guide/d3d8-to-d3d9-pipeline-rp9) for how the parts and levels of detail are drawn.

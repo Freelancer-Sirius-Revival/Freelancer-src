@@ -39,7 +39,7 @@ recipe: tools/harnesses/fl_probe/scenarios/scene_system_overview.ini
 | `[Archetype]` | 1 | the ships, solars, equipment and sounds loaded on system entry | client |
 | `[EncounterParameters]` | 36 | the encounter files the zones may name | Content |
 | `[TexturePanels]` | 1 | the shape table of the background and fields | client |
-| `[Dust]` | 1 | the system's space dust | client |
+| `[Dust]` | 1 | [system and zone dust](#/guide/flight-response?section=space-dust-and-zone-boundaries) | client |
 | `[Music]` | 1 | the space, danger and battle tracks | client |
 | `[Asteroids]` | 9 | an asteroid or debris field in a zone | client, server |
 | `[Nebula]` | 2 | a nebula in a zone | client |
@@ -141,7 +141,7 @@ The death zones also set `density = 0`: while such a zone is the smallest zone a
 
 ### Asteroid fields, nebulae and exclusion zones
 
-An `[Asteroids]` or `[Nebula]` section names a field file and the zone it fills. The field file lists exclusion zones, and the client leaves the asteroids and the fog out of them. Li01's Badlands asteroid field `li01_badlands_asteroids.ini` excludes 14 zones: the low-density part of the field, a jump hole, the gate to Iw03, a trade lane zone, two stations and four `ZONE_Li01_vignetteNN_exclusion` zones cut for random missions. Seven 850 m spheres `Zone_Li01_Exclusion_Tradelane_NNN` keep the Pittsburgh debris field off the lane rings that cross it. The rendering of the Badlands nebula, its fog, puffs and lightning, is part of the [frame anatomy guide](#/guide/scene-rendering-frame-anatomy).
+An `[Asteroids]` or `[Nebula]` section names a field file and the zone it fills. The field file lists exclusion zones, and the client leaves the asteroids and the fog out of them. Li01's Badlands asteroid field `li01_badlands_asteroids.ini` excludes 14 zones: the low-density part of the field, a jump hole, the gate to Iw03, a trade lane zone, two stations and four `ZONE_Li01_vignetteNN_exclusion` zones cut for random missions. Seven 850 m spheres `Zone_Li01_Exclusion_Tradelane_NNN` keep the Pittsburgh debris field off the lane rings that cross it. The rendering of the Badlands nebula, its fog, puffs and lightning, is part of the [Direct3D 9 frame dissection](#/guide/d3d8-to-d3d9-pipeline-rp9).
 
 ### Population keys
 
@@ -408,7 +408,7 @@ caption: Star sphere meshes and system dust settings
 
 - **Star sphere meshes.** `[Background]` names three meshes: `basic_stars`, `complex_stars` and `nebulae` (Li01: `starsphere_stars_basic.cmp`, `starsphere_li01_stars.cmp`, `starsphere_li01.cmp`). [[StarSphereBackground::Render]] draws the loaded ones in the order basic stars, complex stars, nebulae; the detail setting chooses which are loaded: above 0.75 the nebulae and the complex stars, above 0.5 the nebulae and the basic stars, below that the nebulae alone, at 0.001 or less none.
 - **Sun rendering.** The `[Object]` `Sun_Li01` has the solar archetype `sun_2000` (radius 2,000 m) and `star = med_white_sun`, an entry of `DATA/SOLAR/stararch.ini` that names the glow, centre, lens flare, lens glow and spines and a radius of 3,000 m. [[CStarSphere]] draws them. The `[Sun]` keys of `decomp_extended.ini` fade them out in a lane, behind a nebula or behind an asteroid field.
-- **System light sources.** Li01 has four `[LightSource]` sections: `System_LIGHT`, a white directional light of 120,000 m range near the sun, and three point lights at Manhattan, Pittsburgh and Pittsburgh's moon (ranges 8,000, 5,000 and 3,000 m). `System_LIGHT` has `atten_curve = DYNAMIC_DIRECTION`: a directional light with a curve takes its direction from its own position to each object it lights ([[CEngineLight::ComputeDirection]]), so every object is lit from the sun's side. [[StarSysApplyObjectLighting]] gives each object the ambient colour of `[Ambient]` and up to eight of the lights in reach, largest range first; the [lighting guide](#/guide/object-lights-and-beam-lights) explains the count, and [deviations.md](../deviations.md#client-an-object-is-lit-by-up-to-8-lights) records it as a difference from the original's four.
+- **System light sources.** Li01 has four `[LightSource]` sections: `System_LIGHT`, a white directional light of 120,000 m range near the sun, and three point lights at Manhattan, Pittsburgh and Pittsburgh's moon (ranges 8,000, 5,000 and 3,000 m). `System_LIGHT` has `atten_curve = DYNAMIC_DIRECTION`: a directional light with a curve takes its direction from its own position to each object it lights ([[CEngineLight::ComputeDirection]]), so every object is lit from the sun's side. [[StarSysApplyObjectLighting]] gives each object the ambient colour of `[Ambient]` and up to eight lights. The client caps the [candidate list](#/guide/object-lights-and-beam-lights) before the final 3D range test. See [deviations.md](../deviations.md#client-an-object-is-lit-by-up-to-8-lights) for the change from the original four slots.
 - **Nebulae and asteroid fields.** Each `[Nebula]` and `[Asteroids]` section loads its field file into its zone; a nebula whose zone the system does not have is logged and left out.
 - **Dust and music.** `[Dust]` names the dust of open space; a zone with `spacedust` brings its own dust, faded in with the immersion. `[Music]` names the space, danger and battle tracks; a zone with `music` plays its own track.
 
@@ -475,4 +475,4 @@ The `fl_probe` harness (`tools/harnesses/README.md`) made every picture in a sin
 - Systems: [Random missions and population](#/atlas/random-missions-and-population), [Flight, cruise, trade lanes and docking](#/atlas/flight-and-docking), [Effects and lights](#/atlas/effects-and-lights).
 - Trails: [a ship spawns](#/trail/spawning-a-ship), [riding a trade lane](#/trail/riding-a-trade-lane), [docking at a base](#/trail/docking-at-a-base).
 - Trees: [objects](#/tree/objects), [server objects](#/tree/server-objects), [client objects](#/tree/client-objects), [random mission machines](#/tree/random-mission-machines).
-- Guides: [random mission spawn fixes](#/guide/random-mission-spawn-fixes), [object lights and beam lights](#/guide/object-lights-and-beam-lights), [frame anatomy](#/guide/scene-rendering-frame-anatomy).
+- Guides: [random mission spawn fixes](#/guide/random-mission-spawn-fixes), [object lights and beam lights](#/guide/object-lights-and-beam-lights), [frame rendering](#/guide/d3d8-to-d3d9-pipeline-rp9).

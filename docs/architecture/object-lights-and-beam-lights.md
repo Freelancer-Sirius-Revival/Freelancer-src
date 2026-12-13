@@ -1,6 +1,6 @@
 ---
 title: Beam light crash fix and per-object lighting
-summary: The decomp fixes a crash when beam lights outlive their bolts. Compare four and eight light slots in the same scene.
+summary: See why the original client can crash when a beam carries a light and how the client chooses which lights reach a ship.
 audience:
   - contributors
   - modders
@@ -9,54 +9,32 @@ symbols:
   - CGameLight::DetachInstance
   - CCliEffectFactory::CreateEffectOneShotOn
   - CGameLight::Tick
+  - StarSysApplyObjectLighting
 depends_on:
-  - scene-rendering-frame-anatomy
+  - d3d8-to-d3d9-pipeline-rp9
 pipeline_test: false
 ---
 
-## Beam light lifetime and the original crash
-
 In the original game, adding `lgt_effect` to a beam in `effects.ini` can crash the client when the bolt hits something or expires. The light animation can keep asking for the position of an object the game has already freed. The decomp fixes this by detaching the light before releasing the object ([CB-055](../retail_bugs_fixed.md)).
 
-A separate setting controls which lights reach a surface. The Badlands comparison shows why only three of six explosion lights reach the ship with the original four slots and how the decomp's eight-slot default changes the result. The Newark comparison isolates the light a passing bolt casts on the station deck.
+Two separate decisions determine whether you see that light. The animation must still be active, and the surface it illuminates must have a free light slot. The Newark deck isolates the first effect. Six simultaneous explosions in the Badlands show the slot limit.
 
-## Lights per object
+## Beam light lifetime at Newark Station
 
-### Light selection
+The stock `li_laser_01_proj` effect draws the bolt without illuminating the deck. The second capture uses the same scene with a red-orange light attached to the bolt. The difference panel isolates the light cast on the station.
 
-[[StarSysApplyObjectLighting]] runs before each object is drawn. It sets the ambient colour (the system's, blended towards a nebula's when the object is inside one) and asks [[CollectNearbyLights]] for the lights that reach the object's bounding sphere. That function sorts every light of the light grid in reach by range, largest first, and keeps the first `object_light_count`. The system's `[LightSource]` entries have ranges of kilometres, an effect light some hundred metres, so the effect lights are the ones left out. When the performance setting asks for it, and for planets, suns, moons and jump holes, it skips dynamic lights entirely.
-
-:::excerpt StarSysApplyObjectLighting
-from: The shared tail: the ambient, the nearby lights, the light list
-to: CollectNearbyLights\(lightSlots, s_ObjectLightCount
-caption: Per-object light selection by descending range, capped at object_light_count
+:::media media/object-lights-and-beam-lights/newark_bolts_pair.png
+caption: Newark Station with stock bolts on the left and attached lights in the middle. The right panel magnifies the brightness difference four times.
+alt: A blue-grey station deck turns orange under the passing bolts. The difference image isolates the affected area.
+recipe: tools/harnesses/fl_probe/scenarios/scene_beam_lights_newark.ini
 :::
 
-[[EngineLightApplyList]] then turns these lights on and the previous object's off ([[CEngineLight::ClearRegisteredList]]); RP9 maps them to Direct3D light indices without a limit of its own. Direct3D 9's fixed-function pipeline lights a vertex with at most `D3DCAPS9::MaxActiveLights` lights, 8 on hardware vertex processing devices, so 8 is the key's upper bound.
+### Visual effect and light animation
 
-| `[Lighting] object_light_count` | Effect |
-|---|---|
-| 1 to 8, default 8 | The most lights on one object at a draw. 4 is the original's fixed number. |
-
-How many slots the system's lights take depends on the place: near Planet Manhattan two light sources of New York reach a ship; inside the Badlands nebula only the system's main light does, and every other slot is free for effect lights.
-
-### Ship lighting above four lights
-
-Six Liberty Navy elites explode simultaneously 30 m from the player in the Badlands. Each explosion adds one light (`elite_flash_to_red`). With four slots, the system light leaves room for three explosions. With eight slots, all six contribute.
-
-:::media media/object-lights-and-beam-lights/lights_pair.png
-caption: Matched frames at 0.75 s after the explosions: left with four lights per object (the original), middle with eight (the default), right their difference three times brighter; below, the ship magnified
-alt: Two views of a fighter among explosions and their difference; the left ship and the debris are darker, the middle ones lit warmer, and the difference shows the ship and a wreck lit only with eight lights
-recipe: tools/harnesses/fl_probe/scenarios/scene_object_lights_explosions.ini
-:::
-
-## Lights on beam bolts
-
-### Beam light attachment
-
-A beam munition's `const_effect` names an `[Effect]` with `vis_beam`; with `lgt_effect`, `lgt_range_scale` and `lgt_radius` the same effect gives a light:
+The probe changes the existing `[Effect]` in `DATA/FX/effects.ini` and adds a `[LightAnim]` in `DATA/FX/lightanim.ini`. The animation deliberately runs for 21 seconds. The bolt lasts at most 0.8 seconds.
 
 ```ini
+; DATA/FX/effects.ini
 [Effect]
 nickname = li_laser_01_proj
 effect_type = EFT_WEAPON_PROJ
@@ -64,38 +42,71 @@ vis_beam = li_laser_01_beam
 lgt_effect = red_light
 lgt_range_scale = 10
 lgt_radius = 24
+
+; DATA/FX/lightanim.ini
+[LightAnim]
+name = red_light
+frame = 0, 255, 100, 0, 0.5
+frame = 20, 255, 100, 0, 0.5
+frame = 21, 0, 0, 0, 0
 ```
 
-[[CClientBeamGameobj::ActivateEffects]] creates the beam from `vis_beam`. At its end [[CClientProjectileGameobj::PostCreateInit]] runs the same effect once more as a one-shot effect, and [[CCliEffectFactory::CreateEffectOneShotOn]] creates the light: it attaches it to the bolt's engine instance, enables it and gives it the `lgt_effect` animation of `lightanim.ini`. The one-shot effect has no particle and no sound, so the factory keeps nothing of it; the light stays on the game light list, which [[GameLightTickAll]] ticks every frame, until its animation ends.
+[[CClientBeamGameobj::ActivateEffects]] creates the beam from `vis_beam`. [[CClientProjectileGameobj::PostCreateInit]] also starts the munition's `const_effect`. [[CCliEffectFactory::CreateEffectOneShotOn]] attaches the light to the bolt's engine instance. Each `frame` gives a time, red, green, blue and intensity.
 
-Two Justice Mk I guns fire across the deck of Newark Station. The stock `li_laser_01_proj` has no `lgt_effect`; on the right the data above gives it a red-orange light (`red_light`, intensity 0.5), and the deck under the bolts turns orange. No key is involved: the difference is the data change alone.
+### Object destruction and light cleanup
 
-:::media media/object-lights-and-beam-lights/newark_bolts_pair.png
-caption: Matched frames at 0.7 s after the guns open fire: left the stock bolts, middle the bolts with a light, right the difference of the two four times brighter, which shows the light on the deck
-alt: The player's ship from behind above Newark Station's deck, firing towards the station's tower; the deck is blue-grey on the left, tinted orange in the middle, and the difference panel shows the deck in orange and the rest black
-recipe: tools/harnesses/fl_probe/scenarios/scene_beam_lights_newark.ini
-:::
+[[GameLightTickAll]] updates the light on the game light list. In the original client, [[CGameLight::Tick]] can request a transform through freed callbacks after impact or expiry. If another object reuses the same instance record, the light can follow that object instead.
 
-### Dangling light references in the original client
-
-A bolt lasts less than a second. Its light animation can last longer, depending on `lightanim.ini`. After impact or expiry, [[CGameLight::Tick]] can request a transform through freed instance callbacks. This can crash the client or attach the light to another object that reused the instance record.
-
-### Decomp fix for light cleanup on object destruction
-
-The decomp calls [[CGameLight::DetachInstance]] before releasing the object. It clears references to the instance and its children, then disables the affected lights or detaches their animations.
+The decomp calls [[CGameLight::DetachInstance]] in [[src/Freelancer/Client/Space/Objects/GameObj.cpp]] before releasing the instance. It checks the instance and its descendants. Detaching an animation also disables its light, so the deck loses the illumination as soon as the bolt disappears.
 
 :::excerpt CGameLight::DetachInstance
-caption: Light cleanup before instance release
+caption: The loop saves the next light before disabling the current one because disabling can delete it.
 :::
 
-## Lighting configuration
+## Four versus eight lights per object
 
-- `DATA/FX/effects.ini` `[Effect]`: `lgt_effect` (a `[LightAnim]` name), `lgt_range_scale` and `lgt_radius` give an effect a light; on a `vis_beam` effect the light rides the bolt.
-- `DATA/FX/lightanim.ini` `[LightAnim]`: `frame = <time>, <r>, <g>, <b>, <intensity>` keys; the light ends after the last key, or with its bolt.
-- `decomp_extended.ini` `[Lighting] object_light_count`: 1 to 8 lights per object, default 8.
-- System INI `[LightSource]`: the system's lights, which come first by range.
+Six Liberty Navy elites explode simultaneously 30 m from the player inside the Badlands nebula. Each explosion adds one light with the `elite_flash_to_red` animation. Only one system light reaches the ship at this location.
+
+| `[Lighting] object_light_count` | System lights | Explosion lights used | Total active |
+|---|---|---|---|
+| 4, original limit | 1 | 3 of 6 | 4 |
+| 8, decomp default | 1 | 6 of 6 | 7 |
+
+:::media media/object-lights-and-beam-lights/lights_pair.png
+caption: The same instant 0.75 s after the explosions, with four slots on the left and eight in the middle. The right panel magnifies the difference three times.
+alt: Six simultaneous explosions illuminate a fighter. A close-up of the hull and nearby debris shows the extra warm light with eight slots.
+recipe: tools/harnesses/fl_probe/scenarios/scene_object_lights_explosions.ini
+:::
+
+### Light selection by range
+
+[[StarSysApplyObjectLighting]] blends the system and nebula ambient colours, then asks [[CollectNearbyLights]] for a separate list for each object. The client setting `[Lighting] object_light_count` in `decomp_extended.ini` accepts 1–8.
+
+1. Gather distinct lights from the grid and sort by decreasing range. A system `[LightSource]` reaching several kilometres usually comes before a nearby effect light.
+2. Skip dynamic lights when the caller excludes them. Test horizontal distance against the light's range plus the object's radius. Stop when the candidate list reaches the slot limit.
+3. [[CEngineLight::AffectsPoint]] checks each remaining local light in three dimensions. A light far above the ship can fail here. The client leaves that slot empty even if another light farther down the list would have passed.
+
+:::excerpt CollectNearbyLights
+from: int outCount = 0
+to: return outCount
+caption: The final test removes candidates from the capped list without searching for replacements.
+:::
+
+[[EngineLightApplyList]] switches from the previous object's lights to the new list. [[Rp9LightManager::Flush]] maps enabled lights to device indices before each draw.
+
+## Lit geometry and additive particles in one frame
+
+This is a **separate Badlands encounter** with a single explosion at the upper left. Select draw **111** in `s02` and turn on **Mask** to locate a fragment. Compare it with draws **192–194** in `s05`. The fragment receives lighting while its mesh is drawn. The later flash adds colour to visible pixels around it.
+
+:::frame media/scene-rendering-frame-anatomy/li01-badlands/frame.json
+caption: Draw 111 has lighting and depth writes on. Draw 192 has both off and still tests against the depth of the debris.
+recipe: tools/harnesses/fl_probe/scenarios/scene_anatomy_badlands.ini
+stage: s02
+:::
+
+The viewer's `LIGHTING` flag shows whether a draw uses fixed-function lighting. The active light counts in the six-explosion comparison come from the probe's separate light counter. To change the rings or sparks themselves, see [Alchemy particle effects](#/guide/alchemy-effects).
 
 ## Reproducing the lighting comparisons
 
-- **Explosion lights.** Run `scene_object_lights_explosions.ini` with `--setting "[Lighting] object_light_count = 4"` into the `four` subdirectory, then run with the default eight slots in its parent. The probe checks for four and seven active lights respectively, including the system light.
-- **Newark deck.** Run `scene_beam_lights_newark.ini` with `--set data_files=off`, then with the staged light definition. Both runs fire at the same simulation frame.
+- For Newark, run `scene_beam_lights_newark.ini` with `--set data_files=off` into the `stock` subdirectory, then with the staged light definition into its parent. Both runs use the same simulation timing.
+- For the explosions, run `scene_object_lights_explosions.ini` with `--setting "[Lighting] object_light_count = 4"` into the `four` subdirectory, then with the default eight slots into its parent. The expected peak counts are four and seven.

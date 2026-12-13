@@ -64,7 +64,7 @@ caption: Exhaust nozzle enumeration and initial activation in CEEngine::CEEngine
 
 Use standard fenced `mermaid` code blocks (`flowchart` or `sequenceDiagram`) and attach symbol anchors with `%% anchor` comments:
 
-```markdown
+````markdown
 ```mermaid
 flowchart LR
   Ctor["CEEngine::CEEngine"] --> Act["CEquip::Activate"]
@@ -73,7 +73,7 @@ flowchart LR
   %% anchor Act -> CEquip::Activate
   %% anchor En -> CEEngine::EnableController
 ```
-```
+````
 
 - Every `%% anchor <nodeId> -> <symbolOrFile>` line is validated against the extracted model.
 - The comment lines are stripped before Mermaid renders the diagram; the explorer binds click handlers on each anchored node to open the corresponding symbol or file page.
@@ -130,7 +130,7 @@ stage: s03
 
 ## Article template
 
-Use headings that identify the subject in the table of contents, such as **Ship configuration keys** or **Client update timing**. Omit introductions that repeat the summary.
+Use headings that identify the subject in the table of contents, such as **Ship configuration keys** or **Client update timing**. Omit introductions that repeat the summary. Use level-two and level-three headings for sections that belong in the Explorer outline. The outline follows the active heading and stays available above the article on narrow screens.
 
 - Identify the participating modules and processes.
 - Show control and data flow with a Mermaid diagram linked to symbols.
