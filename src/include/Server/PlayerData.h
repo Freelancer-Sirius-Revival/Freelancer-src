@@ -59,7 +59,7 @@ struct PlayerData {
     // zeroes the system, ship, base and location ids.
     //
     // The value is the whole save record, filled by LoadSaveRecord and copied onto the live
-    // slot by SelectCharacter. "(ctor: untouched)" fields are left to the per-[Player] reset.
+    // slot by SelectCharacter.
     // ------------------------------------------------------------------
     struct SavedCharacter {
         char FileName[0x200];                        // ctor ""; LoadSavedCharacter copies the file name here
@@ -84,8 +84,8 @@ struct PlayerData {
         unsigned int LastBaseID;
         unsigned int LocationID;
         unsigned int SystemID;
-        Vector Position;                             // (ctor: untouched)
-        Matrix Orientation;                          // (ctor: untouched)
+        Vector Position;
+        Matrix Orientation;
         unsigned int StartingRing;                   // an IDString; the ctor clears it
         unsigned int Rank;
         std::vector< ::Reputation::Relation> Relations; // `house` / `group` / `initial_rep`
@@ -96,7 +96,7 @@ struct PlayerData {
         SubObjectID::EquipIDMaker EquipIDGenerator;      // ctor 0x21
         std::string WeaponGroups;                    // `wg` lines, verbatim
         std::list<FmtStr> MissionLog;                // `log`
-        unsigned int InterfaceValue;                      // (ctor: untouched)
+        unsigned int InterfaceValue;
         std::map<unsigned int, unsigned char> Visits; // `visit`
 
         // What the original leaves uninitialised (Position, Orientation, InterfaceValue,
@@ -159,7 +159,7 @@ struct PlayerData {
     void ModifyEquipment(unsigned short id, CacheString const& hardpoint, int count, float health,
                           unsigned char equipped);
 
-    // No MP gate.
+    // Copy the ship archetype and its equipment even without a selected character.
     void SnapshotEquipment();
 
     // TotalEarned = total equipment value; cash read with the [0, [Economy] max_cash] clamp; cash
@@ -180,7 +180,7 @@ struct PlayerData {
     void ReloadShipData();
 
     // Sets Health on the collision group groupID in CollisionGroups; silently does
-    // nothing when the id is absent. Only caller: StarSystem::DamageObject.
+    // nothing when the id is absent. Only caller: CStarSystem::DamageObject.
     void SetCollisionGroupHealth(unsigned short groupID, float health);
 
     // Stores the relative hull health in RelativeHealth and, when notify, sends
@@ -261,10 +261,11 @@ struct PlayerData {
     // Name "" picks a free "Save%04x".
     bool SaveGame(char const* name, wchar_t const* description, unsigned int descripStrID);
 
-    // Returns CopyFileA's result, or false
-    // when the save itself failed.
+    // Make a numbered save, then copy it to AutoSave.fl. Both steps must succeed.
     bool MissionSave(unsigned int descripStrID);
 
+    // Multiplayer writes the selected character file. Single player checks the base and
+    // the skip flag before writing AutoSave.fl.
     bool AutoSave();
 
     void SkipNextAutosave();
@@ -389,7 +390,7 @@ struct PlayerData {
 private:
     struct LayoutCheck;
 
-    // The original inlines these. Defined in CharacterFile.cpp.
+    // Build the account directory name (hashed in multiplayer), then its full path.
     void BuildAccountDirName(char* out) const;
     void BuildAccountDir(char* out) const;
 
@@ -419,7 +420,7 @@ public:
 
     // The ship FLID is ShipObjectID.
 
-    // Initial spawn position/orientation (SetInitialPos/SetInitialOrnt). The ctor and the
+    // Initial spawn position and orientation. The ctor and the
     // teardown store a zero Vector and a 3x3 identity.
     Vector InitialPos;                // initial position vector
     Matrix InitialOrnt;               // initial orientation matrix (3x3)
@@ -538,7 +539,7 @@ public:
     // Visit tracking, two containers:
     //   VisitMap       -- the persistent table
     //   VisitedStates  -- the pending queue
-    // The flush PlayerData::FlushPendingVisits ORs `entry.Flags | 8` into the map's byte
+    // The flush PlayerData::FlushPendingVisits ORs `entry.VisitFlags | 8` into the map's byte
     // for each pending key (inserting when absent) and empties the vector; bit 3 marks
     // "committed". SendVisitedState packs the map (dword key + byte flags per entry, after
     // a dword count) and sends it to the client.
@@ -579,7 +580,7 @@ public:
     std::map<CharacterID, SavedCharacter> SavedCharacters;
 
     // The ship id IServerImpl::RequestCreateShip reserved for the session (the masked
-    // CFLIDMaker id; RequestCreateShip answers with it when already set); PlayerLaunch
+    // FLIDMaker id; RequestCreateShip answers with it when already set); PlayerLaunch
     // requires it non-zero and equal to its argument. Zeroed by the login clear, the slot
     // teardown, the initializer and CharacterSelect.
     unsigned int CreatedShipID;      // ship id reserved by RequestCreateShip

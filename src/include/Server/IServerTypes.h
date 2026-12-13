@@ -54,7 +54,7 @@ enum TradeEndReason : int
 int const DEFAULT_GAME_SERVER_PORT = 14041;
 
 // IServer::Startup's parameters. Server.dll's Startup passes them to PlayerDB::Init,
-// LoadLibrary(ModulePath), DataConfig::startup(INIPath) and IClient::Startup; rpclocal's
+// LoadLibrary(ModulePath), DataConfig::Startup(INIPath) and IClient::Startup; rpclocal's
 // Startup copies ModulePath.
 #pragma pack(push, 1)
 struct StartupInfo {  // retail: SStartupInfo
@@ -62,7 +62,7 @@ struct StartupInfo {  // retail: SStartupInfo
     // overwrites this with its own path before forwarding).
     char ModulePath[0x104];
 
-    // Path of freelancer.ini (DataConfig::startup / initial_world reader).
+    // Path of freelancer.ini (DataConfig::Startup / initial_world reader).
     char INIPath[0x104];
 
     // Max player count (PlayerDB::Init, IClient::Startup's maxPlayers).

@@ -64,7 +64,7 @@ CSrvShip::~CSrvShip()
     // Drops this ship from the dock-exited ship list.
     ShipForgetDockExited(this);
 
-    // Runs this class's own DestroyNotify.
+    // Drain the dock queue through CSrvEqObj::DestroyNotify.
     DestroyNotify();
 
     // m_Jettison is destroyed after this body and before ~CSrvEqObj.
@@ -106,7 +106,8 @@ void CSrvShip::ApplyLaunchInvincibility()
     SetInvincible(cmd);
 }
 
-// Uses m_Object with no class or null test.
+// Waits for more than a second and over 1% of total hit points in damage.
+// Applying damage clears the amount but leaves the elapsed time running.
 // Retail: 0x06d01150
 void CSrvShip::TickZoneDamage(float dt)
 {
@@ -146,7 +147,8 @@ void CSrvShip::TickZoneDamage(float dt)
     m_AccumulatedDamage = 0.0f;
 }
 
-// Mostly through m_Object.
+// Spreads zone damage across hull, attached equipment and groups. A ratio above
+// one marks the ship destroyed immediately.
 // Retail: 0x06d012e0
 bool CSrvShip::ApplyDamageRatio(float ratio, DamageList& damage)
 {
@@ -197,6 +199,7 @@ bool CSrvShip::ApplyDamageRatio(float ratio, DamageList& damage)
     return anyDestroyed;
 }
 
+// A docked ship waits for departure instead of updating cargo and zone damage.
 // Retail: 0x06d01450
 bool CSrvShip::Update(float dt)
 {
@@ -252,6 +255,8 @@ bool CSrvShip::Update(float dt)
     return true;
 }
 
+// Ejects one stack at a time. After the last clearance delay, closes the bay once
+// for each emptied stack.
 // Retail: 0x06d01550
 void CSrvShip::TickJettison(float dt)
 {
@@ -346,7 +351,8 @@ void CSrvShip::TickJettison(float dt)
     m_JettisonTimer = CShip::JETTISON_CLEARANCE_TIME;
 }
 
-// m_Object's archetype is read as a CShipArchetype with no test.
+// Uses the direction between the bay hardpoints, or the ship's negative Y axis.
+// The ejected cargo also inherits the ship's velocity.
 // Retail: 0x06d01860
 void CSrvShip::ComputeJettisonLaunch(Vector* outPos, Matrix* outOrient, Vector* outVel)
 {
@@ -398,6 +404,7 @@ void CSrvShip::ComputeJettisonLaunch(Vector* outPos, Matrix* outOrient, Vector* 
     outVel->z = velocity.z + outVel->z;
 }
 
+// Player ships obtain IDs from their player record instead.
 // Retail: 0x06d01c30
 unsigned short CSrvShip::AllocateEquipID()
 {
@@ -424,7 +431,7 @@ void CSrvShip::EnterSystem(CStarSystem* sys, PhySys::CreateParms const* parms)
     DockedObjID = 0;
 }
 
-// The owner player is read unguarded; CSrvEqObj's body is called directly.
+// A cruise disruptor takes an AI ship out of cruise before damage is applied.
 // Retail: 0x06d01a10
 void CSrvShip::ApplyDamageList(DamageList& damage)
 {

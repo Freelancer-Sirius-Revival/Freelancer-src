@@ -33,7 +33,7 @@ public:
 	void SubtractLineCount(unsigned int lines) { m_LineCount -= lines; }
 
 private:
-	unsigned int m_LineCount;   // lines appended by ServerLogf since the last trim
+	unsigned int m_LineCount;   // lines appended by ServerLogf minus lines trimmed
 
 protected:
 	afx_msg void OnDestroy();

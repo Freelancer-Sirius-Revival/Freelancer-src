@@ -71,7 +71,7 @@ void CStarSystem::RemoveDockingSolar(CSrvGameObject* obj)
     }
 }
 
-// See StarSystem.h.
+// Reports departure before storing the dock ID. Player ships gain protection at jumps.
 // Retail: 0x06d0c970
 void CStarSystem::CompleteDock(CSrvGameObject* shipObj, CSrvGameObject* dock)
 {
@@ -97,15 +97,15 @@ void CStarSystem::CompleteDock(CSrvGameObject* shipObj, CSrvGameObject* dock)
             continue;
         // EVENT_OBJECT_LEFT_SYSTEM {dock id, dock type, ship id}; the calls in the
         // original's order.
-        unsigned int leftBlock[3];
-        leftBlock[2] = shipObj->GetID();
-        leftBlock[0] = dock->GetID();
+        BehaviorLeftSystemEvent departure;
+        departure.ShipID = shipObj->GetID();
+        departure.GateID = dock->GetID();
         unsigned int dockType;
         dock->GetType(dockType);
-        leftBlock[1] = dockType;
+        departure.GateType = dockType;
         BehaviorManagerEvent leftEvent;
         leftEvent.EventType = BehaviorManagerEvent::EVENT_OBJECT_LEFT_SYSTEM;
-        leftEvent.Data = leftBlock;
+        leftEvent.Data = &departure;
         behavior->OnEvent(&leftEvent);
     }
 
@@ -158,7 +158,7 @@ void CStarSystem::CompleteDock(CSrvGameObject* shipObj, CSrvGameObject* dock)
         dockingShip->SetDockExitTimer(0.0f);
 }
 
-// See StarSystem.h.
+// Starts AI arrival motion and sends the arrival pose to observers that see the ship.
 // Retail: 0x06d0cc00
 void CStarSystem::ArriveShip(CSrvGameObject* obj, CSrvGameObject* jumpObj, Vector const& pos, Matrix const& orient)
 {
@@ -228,7 +228,7 @@ void CStarSystem::CollectDockableSolars(std::list<CSrvGameObject*>& out, unsigne
     }
 }
 
-// See StarSystem.h.
+// Launches only AI ships and protects them until launch completion.
 // Retail: 0x06d0cee0
 void CStarSystem::Launch(CSrvGameObject* shipObj, CSrvGameObject* dock, int dockPortIndex)
 {
@@ -266,7 +266,7 @@ void CStarSystem::NotifyObjectLeft(unsigned int objID)
         node->Data->OnObjectLeftSystem(objID);
 }
 
-// See StarSystem.h.
+// Removes the ship from other clients and saves its physics state for transfer.
 // Retail: 0x06d0d000
 void CStarSystem::RemoveShip(CSrvGameObject* obj, PhySys::CreateParms* outParms)
 {
@@ -278,7 +278,7 @@ void CStarSystem::RemoveShip(CSrvGameObject* obj, PhySys::CreateParms* outParms)
     {
         if (view.GetPlayerID() == owner)
             continue;
-        view.OnObjectDestroyed(obj, 0);
+        view.OnObjectDestroyed(obj, DESTROY_VANISH);
     }
 
     unsigned int const objID = obj->GetID();
@@ -301,7 +301,7 @@ void CStarSystem::RemoveShip(CSrvGameObject* obj, PhySys::CreateParms* outParms)
     obj->LeaveSystem(outParms);
 }
 
-// See StarSystem.h.
+// Restores the ship in this system before registering it with player observers.
 // Retail: 0x06d0d100
 void CStarSystem::AddShip(CSrvGameObject* obj, PhySys::CreateParms* parms, Vector const& pos, Matrix const& orient)
 {
@@ -349,7 +349,7 @@ CSrvGameObject* SystemDockEntry::WatchedObject(BaseWatcher const& watcher)
     return static_cast<CSrvGameObject*>(static_cast<IObjRW*>(const_cast<CWatchable*>(targetObject)));
 }
 
-// See StarSystem.h.
+// Watches both objects until the system processes this landing or mooring request.
 // Retail: 0x06d0d370
 void CStarSystem::QueueDock(CSrvGameObject* object, CSrvGameObject* target,
                             unsigned int const* baseID, bool const* land)
@@ -366,7 +366,7 @@ void CStarSystem::QueueDock(CSrvGameObject* object, CSrvGameObject* target,
     m_DockQueue.push_back(element);
 }
 
-// See StarSystem.h.
+// Announces changes to all players for solars and only to observers for other objects.
 // Retail: 0x06d0d8a0
 bool CStarSystem::ActivateObject(CSrvGameObject* obj, bool on, unsigned int index)
 {
@@ -618,7 +618,7 @@ void CStarSystem::NotifyStopTradelane(unsigned int shipID, unsigned int entrance
     }
 }
 
-// From CSrvGun::FireForward.
+// Reports forward or aimed fire to observers other than the source client.
 // Retail: 0x06d0e2e0
 void CStarSystem::NotifyFireWeapon(unsigned int const& objID, std::vector<unsigned short> const& equipIDs,
                                     Vector const& target, int sourceClient)
@@ -731,6 +731,7 @@ void CStarSystem::NotifySetTarget(unsigned int const& objID, unsigned short cons
     }
 }
 
+// Sends ignition and extinguishing events only to observers of the affected object.
 // Retail: 0x06d0e750
 void CStarSystem::BroadcastFuse(ServerBurnFuseInfo const& info)
 {
@@ -742,7 +743,7 @@ void CStarSystem::BroadcastFuse(ServerBurnFuseInfo const& info)
     }
 }
 
-// See StarSystem.h.
+// Filters target IDs per observer and sends even an empty list.
 // Retail: 0x06d0e7a0
 void CStarSystem::SendTractorObjects(unsigned int const& skipPlayerID, TractorObjectsInfo const& info)
 {
@@ -771,7 +772,7 @@ void CStarSystem::SendTractorObjects(unsigned int const& skipPlayerID, TractorOb
     }
 }
 
-// See StarSystem.h.
+// Merges eligible stacks, updates the player's inventory and returns the stack ID.
 // Retail: 0x06d0e8d0
 unsigned short CStarSystem::AddCargo(CSrvGameObject* obj, unsigned int archID,
                                      unsigned int count, float health, bool mission)
@@ -894,7 +895,7 @@ unsigned short CStarSystem::AddCargo(CSrvGameObject* obj, unsigned int archID,
     return (stack != nullptr) ? stack->GetID() : SUBOBJ_ID_NONE;
 }
 
-// See StarSystem.h.
+// Reports the remaining stack count and health after removal.
 // Retail: 0x06d0ebf0
 void CStarSystem::RemoveCargo(CSrvGameObject* obj, unsigned short equipID, int count)
 {
@@ -937,7 +938,7 @@ void CStarSystem::RemoveCargo(CSrvGameObject* obj, unsigned short equipID, int c
     }
 }
 
-// See StarSystem.h.
+// Transfers only what fits. Accumulated commodity decay follows the last unit.
 // Retail: 0x06d0ed40
 void CStarSystem::TractorLoot(::CSrvLoot* lootObj, CSrvEqObj* ship, unsigned int space, unsigned short tractorID)
 {
@@ -979,13 +980,13 @@ void CStarSystem::TractorLoot(::CSrvLoot* lootObj, CSrvEqObj* ship, unsigned int
     unsigned short const subObjID = AddCargo(ship, contentsArchID, take, health, cl->IsLootTemporary());
 
     // Controller event LOOT_ACQUIRED. One pad word of the message is never written.
-    LootAcquiredMessage msg18;
-    msg18.LootID = lootObj->GetID();
-    msg18.ShipID = ship->GetID();
-    msg18.GoodID = Arch2Good(contentsArchID);
-    msg18.SubObjID = subObjID;
-    msg18.Count = take;
-    Server_ControllerDispatch(0, pub::Controller::Message::LOOT_ACQUIRED, &msg18);
+    LootAcquiredMessage acquired;
+    acquired.LootID = lootObj->GetID();
+    acquired.ShipID = ship->GetID();
+    acquired.GoodID = Arch2Good(contentsArchID);
+    acquired.SubObjID = subObjID;
+    acquired.Count = take;
+    Server_ControllerDispatch(0, pub::Controller::Message::LOOT_ACQUIRED, &acquired);
 
     PayloadServerItemTractored tractored;
     tractored.LootID = lootObj->GetID();
@@ -1025,7 +1026,7 @@ void CStarSystem::TractorLoot(::CSrvLoot* lootObj, CSrvEqObj* ship, unsigned int
     cl->SetUnits(0);
 }
 
-// See StarSystem.h.
+// Removes used items from the owner's inventory before notifying observers.
 // Retail: 0x06d0efe0
 void CStarSystem::UseItem(CSrvGameObject* obj, unsigned short equipID, int count)
 {
@@ -1073,7 +1074,7 @@ void CStarSystem::NotifyJettison(CSrvGameObject* obj, unsigned short equipID, in
     }
 }
 
-// See StarSystem.h.
+// Adds owners of objects already created on this player's client.
 // Retail: 0x06d0f190
 void CStarSystem::CollectCreatedOwners(unsigned int playerID, std::set<unsigned int>* owners)
 {

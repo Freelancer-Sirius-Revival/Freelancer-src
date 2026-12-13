@@ -99,11 +99,11 @@ public:
     virtual void EnterSystem(CStarSystem* sys, PhySys::CreateParms const* parms);
 
     // The inverse of EnterSystem: the system is told first (OnObjectLeftSystem on every
-    // object), RCEnd, then outParms (when given) is filled from the live physics body, the
+    // ship and solar), RCEnd, then outParms (when given) is filled from the live physics body, the
     // body is unmade, CSimple::Disconnect, m_OwnerSystem = nullptr.
     virtual void LeaveSystem(PhySys::CreateParms* outParms);
 
-    // Called by the star system on every object of the system when objID leaves it. A
+    // Called on each ship and solar when objID leaves the system. A
     // CEqObj forwards an EVENT_OBJECT_LEFT_SYSTEM notification to its IBehaviorManager.
     virtual void OnObjectLeftSystem(unsigned int objID);
 
@@ -347,12 +347,12 @@ public:
     // DestroyEquip(equip, fate, out).
     virtual bool DestroyEquipByHardpoint(char const* hardpoint, DamageEntry::SubObjFate fate,
                                             DamageList& out);
-    // Every cargo item goes out as loot through BuildLoot and CStarSystem::CreateLoot;
-    // hardpoint (may be null) becomes the loot's origin hardpoint.
+    // Loose cargo can drop as loot after the solar visit check. An optional
+    // hardpoint supplies its origin.
     virtual bool DumpCargo(char const* hardpoint, DamageList& out);
     // DamageShield(shield, -1.0f, out) for every shield; always true.
     virtual bool DrainShields(DamageList& out);
-    // ClearServerEquip, then one CServerEquip (CreateServerEquip) per CEquip.
+    // Replaces the listeners for all supported equipment types.
     virtual void RebuildServerEquip();
     // Deletes every CServerEquip and empties m_ServerEquips.
     virtual void ClearServerEquip();
@@ -373,11 +373,11 @@ public:
     virtual void Explode();
     // Appends the EquipDesc of every intact, lootable, non-cargo-pod equip.
     virtual void CollectDroppableEquip(std::vector<EquipDesc>& out);
-    // At most six BuildLoot records' worth of descs, created as loot through
-    // CStarSystem::CreateLoot.
+    // Stops processing descriptions after reaching six loot records. A final stack
+    // can put the count above six.
     virtual void DropLoot(std::vector<EquipDesc> const& descs);
     // The four explosion passes ExplosionHit runs -- shield first (ExplosionHitShield;
-    // true == absorbed, the rest is skipped), then equipment, arch groups and power.
+    // true == absorbed, the rest is skipped), then hull, sub-objects and power.
     // ExplosionHitHull is the hull pass (CEqObj::GetExplosionDmgBoundingSphere, then
     // DamageHull); ExplosionHitSubobjs walks the attached equipment
     // (EQUIP_MASK_ATTACHED_NO_SHIELD, DamageEquip) and then every arch group (DamageGroup).
@@ -471,7 +471,7 @@ private:
     // Update() adds dt and, past 1.0f, hands it to DecayCargo and zeroes it. The
     // constructor zeroes it.
     float m_CargoDecayTimer;
-    // One CServerEquip per CEquip (RebuildServerEquip / ClearServerEquip).
+    // One listener per supported item (RebuildServerEquip / ClearServerEquip).
     std::list<CServerEquip*> m_ServerEquips;
     // The fuses lit on this object (LightFuse).
     std::list<CServerFuse> m_Fuses;
@@ -499,7 +499,7 @@ public:
 };
 
 // ---------------------------------------------------------------------------
-// CServerEquip -- Server.dll's per-equipment listener. One per CEquip of a CSrvEqObj, made
+// CServerEquip -- Server.dll's per-equipment listener. One per supported item, made
 // by CSrvEqObj::CreateServerEquip and held in its m_ServerEquips. The constructor stores
 // the equip and the owning CSrvEqObj and registers itself as the equip's server listener
 // (CEquip::ConnectServerEquip). Subclasses: CSrvTractor, CSrvRepairDroid, CSrvThruster,
@@ -514,7 +514,7 @@ public:
     // CEquip::NotifyDisconnecting(this) while an equip is held.
     virtual ~CServerEquip();
 
-    // Event 0xa (the equip is being destroyed):
+    // EQUIP_DESTROYING:
     // NotifyDisconnecting(this) and forget the equip.
     void Notify(Event code, void* param) override;
     // m_Equip != nullptr; dt is not read.
@@ -579,7 +579,7 @@ public:
     // The vector is not read. Refuses a destroyed equip or owner; bumps m_FireCount;
     // outside single player needs CELauncher::AmmoNeedsMet and calls ConsumeFireResources;
     // and when the owner is a player's current ship and the projectile needs ammo, removes
-    // one round from that player's cargo (PlayerData::RemoveCargo).
+    // one round per shot from cargo, or one per projectile with ammo_per_barrel.
     bool UseAmmo(Vector const& target);
 
 
@@ -607,8 +607,8 @@ class CSrvCounterMeasureDropper : public CSrvLauncher  // retail: SrvCounterMeas
 {
 public:
     CSrvCounterMeasureDropper(CEquip* inEquip, CSrvEqObj* inOwner);
-    // Event 0x19 on an AI-owned dropper fires it through
-    // the owner's FireWeapons; event 0xa as the base.
+    // INCOMING_MISSILE_DETECTED makes an AI owner fire the dropper.
+    // EQUIP_DESTROYING disconnects it as in the base class.
     void Notify(Event code, void* param) override;
     bool Fire(Vector const& target) override;
     bool FireUnchecked(Vector const& target) override;
@@ -716,13 +716,9 @@ public:
     int StopTradelane() override;
     int LaunchComplete(unsigned baseObjID) override;
     int JumpInComplete(unsigned systemID) override;
-
-    // The answer to a request RequestEvent raised. Callers: pub::SpaceObj's three response
-    // exports, which pass requestType 0, 1 and 2 -- the same kinds RequestEvent raises
-    // controller events 0x12 / 0x19 / 0x14 for. With an m_PendingRequest callback its
-    // OnResult gets the three arguments and a false answer clears the request; without one
-    // the owner's client is told through IClient::SendServerRequestReturned and
-    // m_DockInUse is re-armed for (0, 3).
+    // Docking, formation and tradelane replies go to the pending callback. A false
+    // answer clears the request. Without a callback, notify the owner and keep the
+    // request open only for a busy dock.
     void RequestReturned(int requestType, int response, int extra);
 
     // An object that belongs to a player must take its ids from that player's own
@@ -764,7 +760,7 @@ public:
     // Where a jettisoned item leaves the ship: the bay hardpoints' transform and the
     // direction from bay surface to bay exterior, or the ship's own transform and its -Y
     // axis without them; the direction is scaled to a randomised
-    // JETTISONED_CARGO_VELOCITY and the ship's velocity is added. Only caller:
+    // g_JettisonedCargoVelocity and the ship's velocity is added. Only caller:
     // TickJettison.
     void ComputeJettisonLaunch(Vector* outPos, Matrix* outOrient, Vector* outVel);
 
@@ -783,17 +779,17 @@ public:
     //    the CShip is a player's, counts m_DockExitTimer down by dt and, when it reaches 0,
     //    re-enables collisions, queues the dock exit and clears both.
     //  * CStarSystem::CompleteDock arms it with the id of the dock object (station, jump
-    //    gate, jump hole) the ship docked with and stores the delay: 0 normally, 12 seconds
-    //    when the dock object's GetTypeBits() has OBJ_JUMP_GATE or OBJ_JUMP_HOLE.
+    //    gate, jump hole) the ship docked with. Multiplayer AI ships wait 12 seconds for
+    //    a jump gate or jump hole and zero seconds otherwise.
     //  * RequestReturned owns m_DockInUse and m_PendingRequest: without a pending request
     //    it answers the client directly (FLPACKET_SERVER_REQUEST_RETURNED) and sets
     //    m_DockInUse; with one it calls its OnResult and clears both on a false answer.
     //  * TickJettison owns the jettison queue: m_JettisonTimer counts down by dt and is
     //    re-armed from JETTISON_CLEARANCE_TIME after every ejection; m_PendingBayCloses is
-    //    how many bay closes are still owed and is drained one per tick once the queue
-    //    empties.
+    //    how many bay closes are still owed and is drained in one tick after the
+    //    last clearance delay.
     //  * TickZoneDamage owns m_AccumulatedDamage, which accumulates the zone's damage rate
-    //    * dt, and m_AccumulatedDamageTime, which accumulates dt. Once m_AccumulatedDamage
+    //    times immersion and dt, and m_AccumulatedDamageTime, which accumulates dt. Once m_AccumulatedDamage
     //    is non-zero and m_AccumulatedDamageTime > 1.0 the accumulated damage is divided by
     //    the total max hit points and, above 1%, applied through ApplyDamageRatio;
     //    m_AccumulatedDamage is then zeroed. As in the original, nothing ever resets
@@ -804,23 +800,21 @@ public:
     unsigned int DockedObjID;            // the dock object's id; 0 == the live path
 private:
     float m_DockExitTimer;                  // seconds; armed to 12.0f or 0.0f
-    // RequestReturned sets it to (requestType == 0 && response == 3), i.e.
-    // (EventRequestType::StationJumpDock && DockHostResponse::DockInUse), and
-    // pub::SpaceObj reads it back. Set while an async dock/event request is in flight or
-    // queued.
+    // Set while a request is pending. A response of DOCK_HOST_RESPONSE_BUSY
+    // keeps REQUEST_EVENT_DOCK pending.
     unsigned char m_DockInUse;
     IObjAffect::CRequestCB* m_PendingRequest; // RequestEvent stores it; RequestReturned calls its OnResult
     // The jettison queue.
     EquipDescList m_Jettison;
     float m_JettisonTimer;                  // JETTISON_CLEARANCE_TIME countdown
     int m_PendingBayCloses;
-    // The constructor leaves it alone; SetEquipState is the only writer, copying the
+    // The constructor sets it to null. SetEquipState then copies the
     // second field of the record whose first seeds m_EquipIDs. Its only reader is
     // GetData, which hands it out as the IObjInspect `void const*` data pointer -- hence
     // the type.
     void const* m_EquipStateData;
     // A one-shot latch. ApplyLaunchInvincibility sets it and calls SetInvincible exactly
-    // once per ship with an Invincibility {1, 1, 1, 0.0f}.
+    // once until LaunchComplete clears the latch and lifts the protection.
     unsigned char m_LaunchInvincible;
     float m_AccumulatedDamage;
     float m_AccumulatedDamageTime;
@@ -956,8 +950,8 @@ private:
     bool m_Seeking;                  // Update sets it while a target is in range
     Vector m_Target;                  // closest intruder position (GetClosestPhantomIntruderPos)
     float m_SeekTimer;                // constructor FLT_MAX; Update adds dt, zeroed past 1.0
-    bool m_Triggered;                // Added() latch: a hostile ship touched the phantom
-    unsigned int m_TriggerObjID;      // that ship's id
+    bool m_Triggered;                // Added() latch: a CSimple root triggered the mine
+    unsigned int m_TriggerObjID;      // that root's id
     // The original has a dword here that nothing writes or reads.
 };
 
@@ -1063,7 +1057,7 @@ public:
     void MunitionHit(MunitionImpact const& hit, DamageList& damage) override;
 
     // The decoy pass: every guided missile of another owner inside the archetype's Range
-    // may be retargeted onto this countermeasure (diversionPctg). Only caller: the
+    // may be retargeted onto this countermeasure (DiversionPctg). Only caller: the
     // countermeasure spawner, right after EnterSystem. The name is the decomp's.
     void DivertMissiles();
 
@@ -1109,9 +1103,8 @@ public:
 class CSrvMedMine : public CSrvGameObject, public PhySys::CObjectCB  // retail: MedMine
 {
 public:
-    // m_RechargeTimer and m_RechargeTime start at 1.0f, m_Explosion at null. The phantom,
-    // the intruder count, the direction and m_ExplosionOffset are left alone until Arm()
-    // fills them.
+    // m_RechargeTimer and m_RechargeTime start at 1.0f, m_Explosion at null. The other
+    // members start at zero. Arm sets the offset and Added records the direction.
     CSrvMedMine();
     // PhySys::DestroyPhantom(m_Phantom) -- no null test -- then m_Phantom = nullptr.
     virtual ~CSrvMedMine();
@@ -1139,10 +1132,10 @@ private:
     void* m_Phantom;                                // PhySys phantom handle
     unsigned int m_IntruderCount;                   // ships inside (unsigned)
     Vector m_Direction;                             // unit vector mine -> last ship that entered
-    Archetype::Explosion const* m_Explosion;        // GetExplosion(arch m_ExplosionArch)
+    Archetype::Explosion const* m_Explosion;        // GetExplosion(arch->ExplosionArch)
     float m_RechargeTimer;
-    float m_RechargeTime;                           // Archetype::Asteroid::m_RechargeTime
-    float m_ExplosionOffset;                        // Archetype::Asteroid::m_ExplosionOffset
+    float m_RechargeTime;                           // CAsteroidArchetype::RechargeTime
+    float m_ExplosionOffset;                        // CAsteroidArchetype::ExplosionOffset
 };
 
 } // namespace SrvAsteroid
@@ -1151,7 +1144,7 @@ private:
 // The dock-exited ship list, a file-static std::list<Ship*> in the original's ship.cpp.
 // CSrvShip::Update queues a ship when its dock exit completes (ShipQueueDockExited) and
 // ~CSrvShip removes every node of it (ShipForgetDockExited). Drained by
-// Server_PhysicsUpdate: controller event 0x25 {ship id, DockedObjID, system id} per ship,
+// Server_PhysicsUpdate: controller event SHIP_LEFT_SYSTEM {ship id, DockedObjID, system id} per ship,
 // then the list is emptied.
 // ---------------------------------------------------------------------------
 extern std::list<CSrvShip*> g_DockExitedShips;
@@ -1215,7 +1208,7 @@ CSrvGameObject* Server_LookupLiveObject(unsigned int flid);
 // IServerImpl::PlayerLaunch; the original name is not known. outObjID gets the object the
 // ship launches from (0 when none), outKind the LaunchPos index (-1 when the ship is not
 // launched from an object), outPos / outOrient the launch transform. Clears
-// Players[playerID].ExitedBaseID when the player was in a base. Defined in
+// g_Players[playerID].ExitedBaseID when the player was in a base. Defined in
 // src/Game/Server/Space/ObjectLookup.cpp.
 // ---------------------------------------------------------------------------
 class Quaternion;
@@ -1223,5 +1216,5 @@ void Server_GetLaunchPosition(unsigned int playerID, unsigned int* outObjID, int
                               Vector* outPos, Quaternion* outOrient);
 
 // The free-terminal mailbox pub::ReportFreeTerminal writes and Server_GetLaunchPosition
-// reads back after controller event 0x32. Defined in src/Game/Server/Pub.cpp.
+// reads back after controller event FREE_TERMINAL_REQUEST. Defined in src/Game/Server/Pub.cpp.
 extern int g_ReportedFreeTerminal;

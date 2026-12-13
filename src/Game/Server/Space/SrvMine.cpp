@@ -20,6 +20,7 @@
 #include <cfloat>
 #include <cmath>
 
+// Constants local to this file.
 namespace
 {
     // The object types a mine reacts to: ships, and every solar but moons, planets, suns
@@ -94,6 +95,7 @@ bool CSrvMine::Find(unsigned int const& id)
     return false;
 }
 
+// Uses SeekDist for the phantom even when only DetonationDist is positive.
 // Retail: 0x06cf3560
 void CSrvMine::Arm()
 {
@@ -133,6 +135,8 @@ void CSrvMine::Arm()
     PhySys::AttachPhantom(m_Object, m_Phantom);
 }
 
+// An expired mine vanishes. Otherwise the closest intruder or a recorded touch
+// can trigger detonation.
 // Retail: 0x06cf36a0
 bool CSrvMine::Update(float dt)
 {
@@ -217,6 +221,7 @@ bool CSrvMine::Update(float dt)
     return !IsDestroyed();
 }
 
+// Credits the explosion to the mine's owner only on a fuse kill.
 // Retail: 0x06cf3870
 bool CSrvMine::Destroy(int kind, unsigned int objID)
 {
@@ -381,11 +386,12 @@ void CSrvMine::DamageSubObj(SubObjDamage const& hit, DamageList& damage)
     damage.Destroyed = true;
 }
 
+// Seeking munitions destroy the mine outright. Other hits use the normal damage rules.
 // Retail: 0x06cf4240
 void CSrvMine::MunitionHit(MunitionImpact const& hit, DamageList& damage)
 {
     // A seeker munition always kills.
-    if (hit.Munition->Seeker != 0)
+    if (hit.Munition->Seeker != Archetype::CMunitionArchetype::SEEKER_NONE)
     {
         damage.Destroyed = true;
         return;

@@ -95,6 +95,7 @@ void CFLSummaryForm::DoDataExchange(CDataExchange* dx)
 	DDX_Control(dx, CONTROL_LOAD_BAR, m_LoadBar);
 }
 
+// Once startup finishes, replace the scrolling banner timer with the one-second refresh.
 // Retail: 0x0040ee50
 void CFLSummaryForm::ScrollMarquee()
 {
@@ -115,6 +116,7 @@ void CFLSummaryForm::ScrollMarquee()
 	ShowBannerText(this, m_Banner, m_Marquee.c_str());
 }
 
+// Show the average frame time in milliseconds and redraw only the changed counters.
 // Retail: 0x0040f030
 void CFLSummaryForm::Refresh()
 {
@@ -217,6 +219,7 @@ void CFLSummaryForm::CreateBackgroundBrush()
 	}
 }
 
+// Build the statistic rows in resource order and mark every counter unseen for the first refresh.
 // Retail: 0x0040f3d0
 void CFLSummaryForm::OnInitialUpdate()
 {
@@ -234,7 +237,7 @@ void CFLSummaryForm::OnInitialUpdate()
 		m_Title.ShowWindow(SW_SHOW);
 	}
 
-	::SendMessageA(m_LoadBar.m_hWnd, PBM_SETRANGE, 0, MAKELPARAM(0, 0x42));
+	::SendMessageA(m_LoadBar.m_hWnd, PBM_SETRANGE, 0, MAKELPARAM(0, 66));
 	::SendMessageA(m_LoadBar.m_hWnd, PBM_SETPOS, 0, 0);
 
 	RECT listRect;

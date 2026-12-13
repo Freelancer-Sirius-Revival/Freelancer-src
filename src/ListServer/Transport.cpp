@@ -124,6 +124,7 @@ Transport::~Transport()
     DeleteCriticalSection(&m_Lock);
 }
 
+// The caller holds m_Lock. Wake the main thread only after recording the queued byte count.
 void Transport::Push(TransportEvent&& event, size_t bytes)
 {
     m_Events.push_back(std::move(event));
@@ -131,6 +132,7 @@ void Transport::Push(TransportEvent&& event, size_t bytes)
     SetEvent(m_Wake);
 }
 
+// Release the connection counts under m_Lock. The caller still owns the peer.
 void Transport::Forget(const Peer* peer)
 {
     const auto found = m_AddressConnections.find(peer->Address);
@@ -165,6 +167,7 @@ void Transport::NoteRefusal(const std::string& address, const char* limit)
         LogEvent("connect from %s refused: limit %s", address.c_str(), limit);
 }
 
+// An accepted connection keeps its peer until DirectPlay reports an abort or player destruction.
 HRESULT Transport::HandleIndicateConnect(DPNMSG_INDICATE_CONNECT* indicate)
 {
     std::string address;
@@ -242,6 +245,7 @@ void Transport::HandleReceive(const DPNMSG_RECEIVE* receive)
     LeaveCriticalSection(&m_Lock);
 }
 
+// DirectPlay invokes this on its threads. Queue player and message events for the main thread.
 HRESULT WINAPI Transport::HandleMessage(void* context, DWORD id, void* message)
 {
     Transport* const self = static_cast<Transport*>(context);
@@ -345,6 +349,7 @@ void Transport::LogListening()
     }
 }
 
+// The settings must outlive the session. Stop also releases the server after partial startup.
 bool Transport::Start(const ServerSettings& settings, std::string* error)
 {
     m_Settings = &settings;
@@ -467,6 +472,7 @@ void Transport::Stop()
     m_Server = nullptr;
 }
 
+// Hand the entire queue to the main thread so it can process the batch outside m_Lock.
 void Transport::TakeEvents(std::vector<TransportEvent>* events)
 {
     events->clear();

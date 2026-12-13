@@ -1,5 +1,5 @@
 // The writer that serialises a character to a save file (CSaveGameWriter, which prints ini
-// sections and keys) and the "FLS1" container that every saved character file is wrapped in.
+// sections and keys) and the "FLS1" container used by default in both game modes.
 //
 // Retail: Server.dll, classes SaveGame and SaveGame_Writer.
 
@@ -67,6 +67,7 @@ void CSaveGame::CloseFile() {
     }
 }
 
+// Keeps the byte count actually read, which can shrink in text mode as CRLF becomes LF.
 // Retail: 0x06d48960
 void CSaveGame::ReadTail(long offset) {
     fseek(File, 0, SEEK_END);
@@ -77,6 +78,7 @@ void CSaveGame::ReadTail(long offset) {
     Contents.resize(read);
 }
 
+// The same in-place transform decodes a loaded save and encodes a new one.
 // Retail: 0x06d48b60
 void CSaveGame::Encode() {
     // When the buffer is empty, the signed length test stops before any access.
@@ -115,6 +117,7 @@ bool CSaveGameWriter::HadWriteError() const {
     return ferror(File) != 0;
 }
 
+// Reads back the text before closing the file. Only encrypted saves need a binary rewrite.
 // Retail: 0x06d4eb00
 void CSaveGameWriter::Close() {
     if (File == nullptr)
@@ -134,6 +137,7 @@ void CSaveGameWriter::Close() {
     RewriteEncoded();
 }
 
+// Leaves the file open for the restart writer to close before the optional rewrite.
 // Retail: 0x06d53b90
 void CSaveGameWriter::ReadBackAndEncode() {
     // The same steps as ReadTail(0) and Encode().
@@ -198,6 +202,7 @@ void CSaveGameWriter::WriteString(char const* key, char const* value) {
     fprintf(File, "%s = %s\n", key, value);
 }
 
+// A null line still writes a newline. Otherwise the supplied text is the format string.
 // Retail: 0x06d4c230
 void CSaveGameWriter::WriteLine(char const* text) {
     // Passes the caller's string as the format string (no "%s"), skipped when null,

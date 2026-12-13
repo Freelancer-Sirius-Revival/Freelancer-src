@@ -1,4 +1,4 @@
-// Implementation of the "Manage Accounts & Characters" dialog: fills the list from Players'
+// Implementation of the "Manage Accounts & Characters" dialog: fills the list from g_Players'
 // account map, styles the rows (banned, admin, logged in) and handles edit and delete.
 //
 // The class is declared in AccountsDlg.h.
@@ -96,6 +96,7 @@ void CAccountsDlg::UpdateAccountStyle(CAccount* account)
 	::InvalidateRect(m_hWnd, nullptr, TRUE);
 }
 
+// After rebuilding the rows, use the old selection as both the top row and the selection.
 // Retail: 0x00412d90
 void CAccountsDlg::RefreshAccountList()
 {
@@ -127,6 +128,8 @@ void CAccountsDlg::RefreshAccountList()
 	UnlockServer();
 }
 
+// Resolve the owning account before adjusting the selection after a list refresh.
+// The original row type determines which delete button is enabled.
 // Retail: 0x00412f00
 void CAccountsDlg::OnSelChangeList()
 {
@@ -178,6 +181,7 @@ void CAccountsDlg::OnSelChangeList()
 	}
 }
 
+// Editing a character row opens its account. Refresh even if the editor returns IDCANCEL.
 // Retail: 0x00413030
 void CAccountsDlg::OnEditAccount()
 {

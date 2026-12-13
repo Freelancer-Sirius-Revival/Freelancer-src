@@ -9,6 +9,6 @@
 // The message of the day, empty at startup.
 extern std::wstring g_Motd;
 
-// Writes g_Motd as raw UTF-16 (no BOM, no terminator) to
+// Writes g_Motd as UTF-16 through a text-mode stream (no BOM or terminator) to
 // <local user dir>\motd.dat through PlayerDB::MakeLocalUserPath.
 void SaveMotd();

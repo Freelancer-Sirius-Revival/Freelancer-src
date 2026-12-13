@@ -17,10 +17,8 @@
 // src/include/RPC/IServerImpl.h) adds PushToServer as its own virtual after these methods;
 // GetServerStats is a non-virtual IServerImpl member.
 //
-// Most methods take the payload first and the session id last. InterfaceItemUsed, RTCDone,
-// AbortMission, PopUpDialog, InitiateTrade, RequestTrade, StopTradelane, MissionSaveB and
-// SetWeaponGroup take the session id first. rpclocal never serializes the session id, which
-// is implicit in single player.
+// The session ID is implicit in single player. Its position in the interface varies by
+// method. For example, GoTradelane takes it first and PlayerLaunch takes it last.
 struct IServer {
     virtual void FireWeapon(unsigned int playerID, const FireWeaponInfo& info) = 0;
 
@@ -47,8 +45,10 @@ struct IServer {
 
     virtual void Shutdown() = 0;
 
+    // Server.dll pumps the client interface here. ElapseTime advances the simulation.
     virtual int Update() = 0;
 
+    // Step physics and subsystems by dt seconds, then run heartbeats and timers.
     virtual void ElapseTime(float dt) = 0;
 
     // Does nothing in both modules.
@@ -60,12 +60,15 @@ struct IServer {
     // password: the wide-string session password, null when none.
     virtual void Connect(const char* serverName, unsigned short* password) = 0;
 
+    // Leave the current location and base before logging out.
     virtual void DisConnect(unsigned int sessionID, FLConnection type) = 0;
 
+    // Send the message of the day to the newly connected client.
     virtual void OnConnect(unsigned int sessionID) = 0;
 
     virtual void Login(const LoginInfo& info, unsigned int sessionID) = 0;
 
+    // A failed character creation can request an empty reply without rebuilding the list.
     virtual void CharacterInfoReq(unsigned int sessionID, bool sendEmpty) = 0;
 
     virtual void CharacterSelect(const CharacterID& charID, unsigned int sessionID) = 0;
@@ -170,6 +173,7 @@ struct IServer {
     virtual void CommComplete(unsigned int speakerID, unsigned int listenerID, unsigned int lastTextID,
                               CommResult result) = 0;
 
+    // Reserve a ship ID for PlayerLaunch, reusing a previous reservation if present.
     virtual void RequestCreateShip(unsigned int sessionID) = 0;
 
     virtual void SPScanCargo(const unsigned int& scannerID, const unsigned int& targetID, unsigned int sessionID) = 0;

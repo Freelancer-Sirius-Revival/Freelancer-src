@@ -1,5 +1,5 @@
 // The "Edit Server News" dialog (dialog 0x98): edits the message of the day (g_Motd), saves
-// motd.dat and hands it to Players.SetMOTD.
+// motd.dat and hands it to g_Players.SetMOTD.
 //
 // Retail: FLServer.exe, class CServerNewsDlg.
 
@@ -28,5 +28,5 @@ protected:
 	DECLARE_MESSAGE_MAP()
 };
 
-// Pushes g_Motd into Players under the server lock (called by the server thread at start).
+// Pushes g_Motd into g_Players under the server lock (called by the server thread at start).
 void ApplyServerNews();

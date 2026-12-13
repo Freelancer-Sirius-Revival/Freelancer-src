@@ -62,7 +62,7 @@ public:
 protected:
 	bool OnServerStartupFinished(bool started);
 	// Reads [Freelancer] / [ListServer] / [Server] / [Resources] of an ini file; returns true
-	// if a "Data path" was found and opened.
+	// if a "Data path" was passed to DALib::OpenData.
 	bool ReadFreelancerINI(const char* path);
 public:
 	// Refreshes the gun (matchmaking) report; called by the gun thread.

@@ -74,6 +74,7 @@ CChatAccountDlg* CChatAccountDlg::FindByName(CaseInsensitiveWString& name)
 	return it->second;
 }
 
+// Register this window by account name and install the shared private chat hook.
 // Retail: 0x00414510
 BOOL CChatAccountDlg::OnInitDialog()
 {

@@ -28,7 +28,7 @@ namespace
     // The view ServerLogf writes to (set by the view ctor, cleared by its dtor).
     CFLServerView* s_LogView = NULL;
     // DACOM's FDUMP before the view replaced it.
-    void(__cdecl* g_PrevFdump)(int, const char*, ...) = NULL;
+    void(__cdecl* s_PrevFdump)(int, const char*, ...) = NULL;
     // The formatted line. The '\n' append can store its terminator one byte past the 0x400
     // the formatter fills; the extra byte keeps that store inside the array.
     char s_LogBuffer[0x400 + 1];
@@ -65,13 +65,14 @@ BEGIN_MESSAGE_MAP(CFLServerView, CRichEditView)
 	ON_COMMAND(ID_FILE_PRINT_PREVIEW, &CRichEditView::OnFilePrintPreview)
 END_MESSAGE_MAP()
 
+// Redirect DACOM output to the console until the view is destroyed.
 // Retail: 0x0040ded0
 CFLServerView::CFLServerView()
 {
 	m_LineCount = 0;
 	WaitForSingleObject(g_LogMutex, INFINITE);
 	s_LogView = this;
-	g_PrevFdump = g_Fdump;
+	s_PrevFdump = g_Fdump;
 	g_Fdump = (void(__cdecl*)(int, const char*, ...))ServerLogf;
 	ReleaseMutex(g_LogMutex);
 }
@@ -80,7 +81,7 @@ CFLServerView::CFLServerView()
 CFLServerView::~CFLServerView()
 {
 	WaitForSingleObject(g_LogMutex, INFINITE);
-	g_Fdump = g_PrevFdump;
+	g_Fdump = s_PrevFdump;
 	s_LogView = NULL;
 	ReleaseMutex(g_LogMutex);
 }
@@ -145,6 +146,7 @@ void CFLServerView::OnKeyDown(UINT charValue, UINT repCnt, UINT flags)
 	CRichEditView::OnKeyDown(charValue, repCnt, flags);
 }
 
+// Temporarily allow edits to clear the oldest lines. ServerLogf adjusts the count.
 // Retail: 0x0040e280
 bool CFLServerView::TrimLines()
 {

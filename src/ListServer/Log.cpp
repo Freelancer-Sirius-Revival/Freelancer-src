@@ -132,6 +132,7 @@ namespace
     }
 } // namespace
 
+// Replay the early lines to the file only. They already went to the console.
 bool OpenLog(const char* path, unsigned long long maxBytes)
 {
     EnsureLock();
@@ -208,6 +209,7 @@ void LogEvent(const char* format, ...)
     LeaveCriticalSection(&s_LogLock);
 }
 
+// Summarise omitted events when the second ends. This does no file flush.
 void FlushLog()
 {
     EnsureLock();

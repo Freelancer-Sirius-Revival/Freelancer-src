@@ -27,6 +27,7 @@
 
 #include "Common/Object.h"
 #include "Common/DamageList.h"
+#include "Common/Costume.h"
 #include "Common/EquipDesc.h"
 #include "Common/FLIDMaker.h"
 #include "Common/PhySys.h"
@@ -45,7 +46,7 @@ struct CShip;        // Ship.h
 void Server_MatrixToQuat(Quaternion& out, Matrix const& in);
 
 // The inverse, through the same engine: QuaternionToMatrix. The two object
-// builders, StarSystem::CreateSolar and StarSystem::CreateShip, call it on their
+// builders, CStarSystem::CreateSolar and CStarSystem::CreateShip, call it on their
 // request's orientation to rebuild CreateParms' 3x3 matrix. No null test on the
 // engine in either. Defined in CreateInfo.cpp.
 void Server_QuatToMatrix(Matrix& out, Quaternion const& in);
@@ -85,7 +86,7 @@ struct CEqObjCreateInfo
         , LoadoutID(0)
         , MarkedBy(0)
     {
-        for (int index = 0; index < 8; ++index)
+        for (int index = 0; index < (int)COSTUME_ACCESSORY_CAPACITY; ++index)
             CostumeAccessory[index] = 0;
         Position = {0.0f, 0.0f, 0.0f};
         Orientation = {0.0f, 0.0f, 0.0f, 0.0f};
@@ -99,7 +100,7 @@ struct CEqObjCreateInfo
     }
 
     // Copy constructor. Its only caller is the CShipCreateInfo copy
-    // StarSystem::CreateShip makes of its request, which then copies the derived
+    // CStarSystem::CreateShip makes of its request, which then copies the derived
     // tail. The equipment vector is copied as in the original: a negative count
     // is clamped to zero, the block is allocated even for zero elements, and
     // each destination is null-tested before EquipDesc's copy constructor runs.
@@ -123,7 +124,7 @@ struct CEqObjCreateInfo
         , Damage(other.Damage)
         , MarkedBy(other.MarkedBy)
     {
-        for (int index = 0; index < 8; ++index)
+        for (int index = 0; index < (int)COSTUME_ACCESSORY_CAPACITY; ++index)
             CostumeAccessory[index] = other.CostumeAccessory[index];
 
         Equipment.AllocPad = other.Equipment.AllocPad;
@@ -179,7 +180,7 @@ struct CEqObjCreateInfo
     unsigned int CostumeBody;
     unsigned int CostumeLeftHand;
     unsigned int CostumeRightHand;
-    unsigned int CostumeAccessory[8];
+    unsigned int CostumeAccessory[COSTUME_ACCESSORY_CAPACITY];
     int CostumeAccessoryCount;
     unsigned int VoiceID;
     Vector Position;
@@ -258,11 +259,11 @@ struct CShipCreateInfo : CEqObjCreateInfo
 };
 
 // ===========================================================================
-// CShipCreateRequest -- the argument of StarSystem::CreateShip. Its callers
+// CShipCreateRequest -- the argument of CStarSystem::CreateShip. Its callers
 // (pub::SpaceObj::Create, IServerImpl::PlayerLaunch) build a CShipCreateInfo
 // and three more members right after it; CreateShip copies only the
 // CShipCreateInfo part and reads the rest straight from the request: the
-// EquipIDMaker state, the Ship::EquipState data, and the player id that,
+// EquipIDMaker state, the CSrvShip::EquipState data, and the player id that,
 // when set (ID_VALUE_MASK), it marks the ship for. The original's name for this
 // struct is not known.
 // ===========================================================================
@@ -278,7 +279,7 @@ struct CShipCreateRequest : CShipCreateInfo
 // IClient::SendServerCreateSolar takes. It has no Clear() of its own.
 //
 // The last three members are written by pub::SpaceObj::CreateSolar and read
-// only by StarSystem::CreateSolar: the visit value (from the SolarInfo), the
+// only by CStarSystem::CreateSolar: the visit value (from the SolarInfo), the
 // nickname, and the player id that is tested with ID_VALUE_MASK. The constructor
 // leaves these three as they lie, as in the original.
 // ===========================================================================
@@ -291,13 +292,13 @@ struct CSolarCreateInfo : CEqObjCreateInfo
     {
     }
 
-    // pub::SpaceObj::CreateSolar stores 1; StarSystem::CreateSolar hands it to
+    // pub::SpaceObj::CreateSolar stores 1; CStarSystem::CreateSolar hands it to
     // the CSolar initialization parameter block.
     unsigned char Dynamic;
     // pub::SpaceObj::CreateSolar stores 1. Travels on the wire.
     unsigned char Destructible;
     // The second group of Reputation::Vibe::AttitudeTowards.
-    // StarSystem::CreateSolar stores PlayerData::RepVibe here per player, as the
+    // CStarSystem::CreateSolar stores PlayerData::RepVibe here per player, as the
     // ship path does for its VibeOtherGroupID.
     int VibeOtherGroupID;           // constructor seeds -1
     unsigned char VisitValue;
@@ -336,7 +337,7 @@ struct ServerLootDesc
     unsigned char Pad47;
 
     // The original's constructor. Its only caller in the original runs it over raw storage
-    // (StarSystem::CreateLoot), and the other places that make one do not call it, so it
+    // (CStarSystem::CreateLoot), and the other places that make one do not call it, so it
     // is an explicit member here rather than a C++ constructor. Defined in CreateInfo.cpp.
     void Init();
 };
@@ -345,12 +346,12 @@ struct ServerLootDesc
 struct ServerCreateLootRequest
 {
     unsigned int OwnerID;             // the loot's owner id
-    unsigned int Kind;                // always 5
+    unsigned int Kind;                // creation mode, or 5 when synchronising existing loot
     unsigned char MarkedBy;
     unsigned char Temporary;         // whether the loot is temporary
     unsigned char Pad0a[2];
     ServerLootDesc* Items;
-    unsigned char Count;              // always 1
+    unsigned char Count;              // number of Items, narrowed to one byte
     unsigned char Pad11[3];
 };
 
@@ -399,7 +400,7 @@ static_assert(sizeof(ServerCreateGuidedInfo) == 0x38, "CREATEGUIDED argument str
 
 void __cdecl CShipCreateInfoFill(CShipCreateInfo* info, CShip* ship);
 
-// Its only caller is StarSystem::AddPlayer's multiplayer solar walk.
+// Its only caller is CStarSystem::AddPlayer's multiplayer solar walk.
 void __cdecl CSolarCreateInfoFill(CSolarCreateInfo* info, CSolar* solar);
 
 void __cdecl ServerLootDescFill(ServerLootDesc* desc, CLoot* loot);

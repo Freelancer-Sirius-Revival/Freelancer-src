@@ -1,5 +1,5 @@
-// The create-info record builders that Observer::update sends (ship, solar, loot and guided
-// create records), plus the math-engine helpers of StarSys.cpp (matrix and quaternion
+// The create-info builders used by CObserver::Update and CStarSystem::AddPlayer (ship, solar,
+// loot and guided records), plus the math-engine helpers of StarSys.cpp (matrix and quaternion
 // conversion), and ServerLootDesc::Init, the loot record's constructor.
 //
 // The create-info constructors, destructor and Clear() are inline in CreateInfo.h, which
@@ -62,7 +62,7 @@ namespace
 // in CreateInfo.h: the original compiles them from a shared header into both Server.dll
 // and rpclocal.dll.
 
-// Fills a CShipCreateInfo from a ship.
+// Copies the current equipment and collision groups. Shield damage stays out of the record.
 // Retail: 0x06d07690
 void __cdecl CShipCreateInfoFill(CShipCreateInfo* info, CShip* ship)
 {
@@ -113,7 +113,7 @@ void __cdecl CShipCreateInfoFill(CShipCreateInfo* info, CShip* ship)
     // ftol: truncated toward zero.
     info->HitPts = (int)ship->GetHitPts();
 
-    // GetRank takes the vibe id BY REFERENCE, not a Vibe object.
+    // GetRank reads the ship's reputation through its vibe ID.
     {
         unsigned int rank = 0;
         int const groupID = (int)ship->GetVibe();
@@ -138,7 +138,7 @@ void __cdecl CShipCreateInfoFill(CShipCreateInfo* info, CShip* ship)
     }
 }
 
-// Fills a CSolarCreateInfo from a solar; only caller StarSystem::AddPlayer's
+// Fills a CSolarCreateInfo from a solar; only caller CStarSystem::AddPlayer's
 // multiplayer solar walk. The ship fill minus everything ship-specific, plus two solar
 // bytes. Nothing is null-tested; the caller passes only solars.
 // Retail: 0x06d07950

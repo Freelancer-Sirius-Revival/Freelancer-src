@@ -33,9 +33,6 @@
 // Helpers local to this file.
 namespace
 {
-    // CObserver::Update and CStarSystem::DamageObject (in StarSystemObjects.cpp) are the only
-    // two callers of the CObserver entry points; the PlayerData helper DamageObject needs is
-    // in PlayerData.cpp.
     // ===========================================================================
     // The bandwidth governor. Every phase of the observer update re-asks
     // IClient::GetLinkSaturation and stops once the answer is >= 0.9 (six sites, compared
@@ -155,7 +152,8 @@ namespace
 } // namespace
 
 // ===========================================================================
-// CObserver::Update
+// Multiplayer sends newly visible objects first, then resynchronises the oldest
+// simulations first and retries deferred solar damage with the remaining bandwidth.
 // ===========================================================================
 // Retail: 0x06cf53e0
 void CObserver::Update(double dt)
@@ -1058,6 +1056,7 @@ namespace
     DecompExtended::Registration s_VisibilityKeysRegistration(VISIBILITY_KEYS);
 } // namespace
 
+// Tests the view distance for this object's owner, regardless of client creation state.
 // Retail: 0x06cf7260
 bool CObserver::ShouldBeVisible(CSrvGameObject* obj)
 {
@@ -1091,7 +1090,7 @@ bool CObserver::ShouldBeVisible(CSrvGameObject* obj)
 
     // Group mates see each other further. Both slots are indexed raw (no IsValid). A group
     // mate beyond the group radius falls through to the stranger test.
-    void const* const myGroup = g_Players[m_PlayerID].Group;
+    CPlayerGroup const* const myGroup = g_Players[m_PlayerID].Group;
     if (myGroup != nullptr && myGroup == g_Players[ownerPlayer].Group) {
         if (distSq <= s_ViewRadiusSqGroupMate)
             return true;
@@ -1120,10 +1119,7 @@ std::list<SystemTrackedObject*>::iterator CObserver::FindByID(unsigned int objID
     return m_Tracked.end();
 }
 
-// The inner-list search, used by IsObjectVisible (by object POINTER) and OnObjectDestroyed
-// (by GetID()). For a live object those agree; the id form is what survives an object
-// already being torn down, which is why the destroy path uses it. Neither tests the
-// records. A miss returns end().
+// Visibility and cargo updates match the wrapper itself. Destruction uses FindByID.
 std::list<SystemTrackedObject*>::iterator CObserver::FindByPointer(CSrvGameObject* obj)
 {
     for (std::list<SystemTrackedObject*>::iterator node = m_Tracked.begin();
@@ -1134,6 +1130,7 @@ std::list<SystemTrackedObject*>::iterator CObserver::FindByPointer(CSrvGameObjec
     return m_Tracked.end();
 }
 
+// For tracked objects, events depend on client creation. Untracked objects use range.
 // Retail: 0x06cf73d0
 bool CObserver::IsObjectVisible(CSrvGameObject* obj)
 {

@@ -24,9 +24,9 @@
 #include <list>
 #include <vector>
 
+// Constants and settings local to this file.
 namespace
 {
-    // The source file name this file's FDUMP lines carry.
     char const* const EQ_OBJ_SOURCE = "E:\\FL\\Scratch\\Source\\Server\\Space\\EqObj.cpp";
 
     // DamageCause values below this are hits from the world (COLLISION up to ZONE_DAMAGE);
@@ -68,18 +68,11 @@ namespace
     DecompExtended::Registration s_EqObjDamageKeysRegistration(EQ_OBJ_DAMAGE_KEYS);
 } // namespace
 
-// The damage list of the hull, every equipment item and every arch group; ships
-// and solars share this override.
-//
-//  1. The value compared (GetRelativeHealth) and the value recorded
-//     (GetHitPoints) are different accessors.
-//  2. The traverser is the two-argument EquipTraverser(int, bool) overload with
-//     (-1, true): every type, destroyed items included. The manager call is the
-//     non-const Traverse overload.
+// Compares relative health but records hit points for the hull, equipment and groups.
+// Destroyed equipment always gets a DISAPPEAR entry, regardless of the ceiling.
 // Retail: 0x06ceb210
 void CSrvEqObj::GetDamageList(DamageList& out, float statusCeiling) const
 {
-    // Direct (non-virtual) call to the base body.
     CSrvGameObject::GetDamageList(out, statusCeiling);
 
     // Ceqobj() yields null for an object that is not a CEqObj, and the original
@@ -103,7 +96,6 @@ void CSrvEqObj::GetDamageList(DamageList& out, float statusCeiling) const
         if (!(equip->GetRelativeHealth() < statusCeiling))
             continue;
 
-        // The id is read before the call.
         out.AddDamageEntry(equip->GetID(), equip->GetHitPoints(),
                              DamageEntry::SubObjFate::NONE);
     }
@@ -123,6 +115,7 @@ void CSrvEqObj::GetDamageList(DamageList& out, float statusCeiling) const
     }
 }
 
+// Without canKill the unscaled hit must leave the hull above zero.
 // Retail: 0x06ce8c50
 void CSrvEqObj::InflictHullDamage(float damage, bool canKill, DamageList& out)
 {
@@ -133,7 +126,6 @@ void CSrvEqObj::InflictHullDamage(float damage, bool canKill, DamageList& out)
             DamageHull(damage, out);
         return;
     }
-    // Only while the hull stays above 0.
     if (Ceqobj()->GetHitPts() - damage > 0.0f)
         DamageHull(damage, out);
 }
@@ -150,6 +142,7 @@ bool CSrvEqObj::DestroyGroupByName(char const* groupName, DamageEntry::SubObjFat
     return true;
 }
 
+// Returns whether the group exists. Without canKill, passes the positive remainder as damage.
 // Retail: 0x06ce8d40
 bool CSrvEqObj::InflictGroupDamage(char const* groupName, float damage, bool canKill, DamageList& out)
 {
@@ -167,8 +160,6 @@ bool CSrvEqObj::InflictGroupDamage(char const* groupName, float damage, bool can
         return true;
     }
 
-    // As in the original, the remainder (hit points - damage) is what is passed
-    // on, and only while it stays above 0.
     float const remainder = group->GetHitPoints() - damage;
     if (remainder > 0.0f)
         DamageGroup(group, remainder, out);
@@ -188,6 +179,7 @@ bool CSrvEqObj::DestroyEquipByHardpoint(char const* hardpoint, DamageEntry::SubO
     return true;
 }
 
+// Returns whether equipment exists. Without canKill, passes the positive remainder as damage.
 // Retail: 0x06ce8e90
 bool CSrvEqObj::InflictEquipDamage(char const* hardpoint, float damage, bool canKill, DamageList& out)
 {
@@ -205,14 +197,13 @@ bool CSrvEqObj::InflictEquipDamage(char const* hardpoint, float damage, bool can
         return true;
     }
 
-    // As in the original and in InflictGroupDamage, the remainder (hit points - damage) is
-    // what is passed on, and only while it stays above 0.
     float const remainder = equip->GetHitPoints() - damage;
     if (remainder > 0.0f)
         DamageEquip(equip, remainder, out);
     return true;
 }
 
+// Skips cargo in pods and checks solar visits before dropping loose cargo.
 // Retail: 0x06ce8f50
 bool CSrvEqObj::DumpCargo(char const* hardpoint, DamageList& out)
 {
@@ -220,7 +211,7 @@ bool CSrvEqObj::DumpCargo(char const* hardpoint, DamageList& out)
     EquipTraverser walk(EQUIP_TYPE_CARGO);
     for (;;)
     {
-        // ceqobj() re-narrowed every iteration.
+        // Ceqobj() re-narrowed every iteration.
         CEquip* const equip = Ceqobj()->GetEquipManager().Traverse(walk);
         if (equip == nullptr)
             break;
@@ -281,10 +272,10 @@ bool CSrvEqObj::DrainShields(DamageList& out)
     return true;
 }
 
+// Lets the base handle hull damage before checking groups, shields and other equipment.
 // Retail: 0x06ce9250
 void CSrvEqObj::DamageSubObj(SubObjDamage const& hit, DamageList& damage)
 {
-    // The base body first, directly.
     CSrvGameObject::DamageSubObj(hit, damage);
 
     if (hit.SubObjID == SUBOBJ_ID_ROOT)
@@ -310,10 +301,11 @@ void CSrvEqObj::DamageSubObj(SubObjDamage const& hit, DamageList& damage)
         DamageEquip(equip, hit.Damage, damage);
 }
 
+// Notifies the behavior manager first. A shield hit skips the separate power drain.
 // Retail: 0x06ce9350
 void CSrvEqObj::MunitionHit(MunitionImpact const& hit, DamageList& damage)
 {
-    // ceqobj() once, used for both lookups.
+    // Ceqobj() once, used for both lookups.
     CEqObj* const ce = Ceqobj();
 
     // Behavior event 1 with the caller's own record (the const_cast only fits
@@ -347,7 +339,6 @@ void CSrvEqObj::MunitionHit(MunitionImpact const& hit, DamageList& damage)
             return;
         if (equip->GetType() == EQUIP_TYPE_SHIELD)
         {
-            // The shield takes the whole hit; no energy pass.
             MunitionHitShield(static_cast<CEShield*>(equip), munition, damage);
             return;
         }
@@ -361,6 +352,7 @@ void CSrvEqObj::MunitionHit(MunitionImpact const& hit, DamageList& damage)
     DamagePower(munition->EnergyDamage, damage);
 }
 
+// Combines hull and energy damage before applying the shield's weapon modifier.
 // Retail: 0x06ce94b0
 void CSrvEqObj::MunitionHitShield(CEShield* shield, Archetype::CMunitionArchetype const* munition, DamageList& out)
 {
@@ -371,10 +363,10 @@ void CSrvEqObj::MunitionHitShield(CEShield* shield, Archetype::CMunitionArchetyp
     DamageShield(shield, (float)(shield->GetWeaponModifier(munition->WeaponType) * total), out);
 }
 
+// Any functioning shield prevents the hull, sub-object and power passes.
 // Retail: 0x06ce9500
 void CSrvEqObj::ExplosionHit(ExplosionDamageEvent const& blast, DamageList& damage)
 {
-    // The shield pass first; a functioning shield absorbs the whole blast.
     if (ExplosionHitShield(blast, damage))
         return;
     ExplosionHitHull(blast, damage);
@@ -405,6 +397,7 @@ namespace
     }
 } // namespace
 
+// Uses the hull's explosion bounding sphere. Disabling falloff selects full damage.
 // Retail: 0x06ce9550
 void CSrvEqObj::ExplosionHitHull(ExplosionDamageEvent const& blast, DamageList& out)
 {
@@ -437,6 +430,7 @@ void CSrvEqObj::ExplosionHitHull(ExplosionDamageEvent const& blast, DamageList& 
     DamageHull(ce->GetArchetype()->ExplosionResistance * amount, out);
 }
 
+// Tests each attachment and group against its own radius and explosion resistance.
 // Retail: 0x06ce9690
 void CSrvEqObj::ExplosionHitSubobjs(ExplosionDamageEvent const& blast, DamageList& out)
 {
@@ -498,6 +492,7 @@ void CSrvEqObj::ExplosionHitSubobjs(ExplosionDamageEvent const& blast, DamageLis
     }
 }
 
+// Energy damage uses the physical radius even when hull falloff is disabled.
 // Retail: 0x06ce9940
 void CSrvEqObj::ExplosionHitPower(ExplosionDamageEvent const& blast, DamageList& out)
 {
@@ -530,7 +525,7 @@ void CSrvEqObj::ExplosionHitPower(ExplosionDamageEvent const& blast, DamageList&
                                     blast.ExplosionArch->EnergyDamage * resistance), out);
 }
 
-// True when any functioning shield was met.
+// Returns true even if every functioning shield lies outside the blast, provided one exists.
 // Retail: 0x06ce9a90
 bool CSrvEqObj::ExplosionHitShield(ExplosionDamageEvent const& blast, DamageList& out)
 {
@@ -575,10 +570,10 @@ bool CSrvEqObj::ExplosionHitShield(ExplosionDamageEvent const& blast, DamageList
     return shielded;
 }
 
+// Handles the stack before recording the pod's fate. A separated pod drops its contents.
 // Retail: 0x06ce9c50
 void CSrvEqObj::DestroyCargo(CEquip* equip, DamageEntry::SubObjFate fate, DamageList& out)
 {
-    // The stack in the pod.
     CECargo* const cargo = static_cast<CECargoPod*>(equip)->GetCargo();
     if (cargo != nullptr)
     {
@@ -675,13 +670,13 @@ void CSrvEqObj::DestroyCargo(CEquip* equip, DamageEntry::SubObjFate fate, Damage
     out.AddDamageEntry(equip->GetID(), 0.0f, fate);
 }
 
+// Loot that cannot drop can leave the equipment marked as separated.
 // Retail: 0x06ce9f70
 void CSrvEqObj::DestroyEquip(CEquip* equip, DamageEntry::SubObjFate fate, DamageList& out)
 {
     if (equip->IsDestroyed())
         return;
 
-    // A cargo pod goes through DestroyCargo.
     if (equip->GetType() == EQUIP_TYPE_CARGO_POD)
     {
         DestroyCargo(equip, fate, out);
@@ -793,9 +788,9 @@ bool CSrvEqObj::DamageHull(float amount, DamageList& damage)
     return DamageHullScaled(amount, true, damage);
 }
 
+// Applies player difficulty before the optional armour adjustment.
 bool CSrvEqObj::DamageHullScaled(float amount, bool armorReduces, DamageList& damage)
 {
-    // Only a positive amount is scaled.
     if (amount > 0.0f)
     {
         // A player's current ship takes the player's difficulty scale.
@@ -812,10 +807,10 @@ bool CSrvEqObj::DamageHullScaled(float amount, bool armorReduces, DamageList& da
         }
     }
 
-    // Direct call to the base body.
     return CSrvGameObject::DamageHull(amount, damage);
 }
 
+// Returns true only when the hit destroys the equipment or disables an offline launcher.
 // Retail: 0x06cea4a0
 bool CSrvEqObj::DamageEquip(CEquip* equip, float damage, DamageList& out)
 {
@@ -856,7 +851,7 @@ bool CSrvEqObj::DamageEquip(CEquip* equip, float damage, DamageList& out)
         newHitPts = 0.0f;
     }
 
-    // A blocked list leaves the equip no lower than (1 - invincible timer) of
+    // A blocked list leaves the equip no lower than (1 - GetMaxHPLoss()) of
     // its max: already below the floor keeps the current value; a new value
     // below it is raised to Max * Floor. The current ratio tests Max for zero,
     // the new one does not.
@@ -893,6 +888,7 @@ bool CSrvEqObj::DamageEquip(CEquip* equip, float damage, DamageList& out)
     return true;
 }
 
+// Records the new shield strength and reports whether it crossed the offline threshold.
 // Retail: 0x06cea740
 bool CSrvEqObj::DamageShield(CEShield* shield, float damage, DamageList& out)
 {
@@ -921,7 +917,7 @@ bool CSrvEqObj::DamageShield(CEShield* shield, float damage, DamageList& out)
         newHitPts = 0.0f;
     }
 
-    // A blocked list: with no invincible timer left (<= 0 or unordered) the
+    // A blocked list: with no loss allowed (<= 0 or unordered) the
     // shield keeps its current value; otherwise a new relative value below
     // F = 1 - GetMaxHPLoss() is either held at the current value (when that one is below
     // F too) or raised to Max * F (GetMaxHitPoints re-read). Both ratios test
@@ -967,6 +963,7 @@ bool CSrvEqObj::DamageShield(CEShield* shield, float damage, DamageList& out)
     return relNew > threshold;
 }
 
+// A group that destroys its parent marks the whole object destroyed and skips children.
 // Retail: 0x06cea9f0
 void CSrvEqObj::DestroyGroup(ArchGroup* group, DamageEntry::SubObjFate fate, DamageList& out,
                           bool withChildren)
@@ -980,7 +977,6 @@ void CSrvEqObj::DestroyGroup(ArchGroup* group, DamageEntry::SubObjFate fate, Dam
     if (!(hitPts > 0.0f) && !(hitPts != hitPts) && group->GetFate() == fate)
         return;
 
-    // A group that takes its parent with it only marks the list destroyed.
     if (group->DestroysParent())
     {
         out.Destroyed = true;
@@ -994,6 +990,7 @@ void CSrvEqObj::DestroyGroup(ArchGroup* group, DamageEntry::SubObjFate fate, Dam
     out.AddDamageEntry(group->GetID(), 0.0f, fate);
 }
 
+// A group representing the hull also passes the original unscaled damage to the hull.
 // Retail: 0x06ceaa80
 bool CSrvEqObj::DamageGroup(ArchGroup* group, float damage, DamageList& out)
 {
@@ -1090,6 +1087,7 @@ bool CSrvEqObj::DamageGroup(ArchGroup* group, float damage, DamageList& out)
     return destroyed;
 }
 
+// Damages every item of the linked type. Linked shields only produce a diagnostic.
 // Retail: 0x06ceadc0
 void CSrvEqObj::DamageLinkedEquipment(ArchGroup* group, DamageList& out)
 {
@@ -1116,6 +1114,7 @@ void CSrvEqObj::DamageLinkedEquipment(ArchGroup* group, DamageList& out)
     }
 }
 
+// Destroys mounted equipment and child groups without recursing into each child.
 // Retail: 0x06ceaea0
 void CSrvEqObj::DestroyGroupContents(ArchGroup* group, DamageList& out)
 {
@@ -1150,6 +1149,7 @@ void CSrvEqObj::DestroyGroupContents(ArchGroup* group, DamageList& out)
     }
 }
 
+// Returns true when the new power entry leaves no power.
 // Retail: 0x06ceafc0
 bool CSrvEqObj::DamagePower(float damage, DamageList& out)
 {
@@ -1215,6 +1215,7 @@ bool CSrvEqObj::IsDeathFuseBurning()
     return false;
 }
 
+// Applies entries in order and broadcasts the list before considering destruction.
 // Retail: 0x06ceb330
 void CSrvEqObj::ApplyDamageList(DamageList& damage)
 {
@@ -1336,12 +1337,12 @@ namespace
     }
 } // namespace
 
+// Sends damage events and checks fuse thresholds before changing hull hit points.
 // Retail: 0x06ceb550
 void CSrvEqObj::ApplyRootEntry(DamageList const& damage, DamageEntry const& entry)
 {
     CEqObj* const ce = Ceqobj();
 
-    // The controller's OBJECT_DAMAGED event.
     ObjectDamagedMessage ev;
     ev.DamagedEquipType = EQUIP_TYPE_NONE;
     ev.CollisionGroupType = Archetype::CollisionGroup::GROUP_TYPE_NONE;
@@ -1368,10 +1369,10 @@ void CSrvEqObj::ApplyRootEntry(DamageList const& damage, DamageEntry const& entr
                     entry.HitPts, SUBOBJ_ID_ROOT, damage.InflictorID);
     }
 
-    // Direct call to the base version, not a virtual call.
     CSrvGameObject::ApplyRootDamage(entry);
 }
 
+// Reports the change before applying it. A depleted cargo stack can lose just one unit.
 // Retail: 0x06ceb7b0
 void CSrvEqObj::ApplyEquipEntry(DamageList const& damage, DamageEntry const& entry)
 {
@@ -1398,7 +1399,6 @@ void CSrvEqObj::ApplyEquipEntry(DamageList const& damage, DamageEntry const& ent
         }
     }
 
-    // The controller's OBJECT_DAMAGED event.
     ObjectDamagedMessage ev;
     ev.CollisionGroupType = Archetype::CollisionGroup::GROUP_TYPE_NONE;
     ev.RelativeDamage = 0.0f;
@@ -1448,6 +1448,7 @@ void CSrvEqObj::ApplyEquipEntry(DamageList const& damage, DamageEntry const& ent
     equip->SetHitPoints(entry.HitPts);
 }
 
+// Clears the dock queue for a lost group even if a death fuse later clears its fate.
 // Retail: 0x06ceba40
 void CSrvEqObj::ApplyGroupEntry(DamageList const& damage, DamageEntry& entry)
 {
@@ -1455,7 +1456,6 @@ void CSrvEqObj::ApplyGroupEntry(DamageList const& damage, DamageEntry& entry)
 
     ArchGroup* const group = ce->GetArchGroups().FindByID(entry.SubObjID);
 
-    // A group that dies empties the dock queue; a persistent fate is reported.
     if (entry.Fate != DamageEntry::SubObjFate::NONE)
     {
         if (Ceqobj() != nullptr)
@@ -1481,7 +1481,6 @@ void CSrvEqObj::ApplyGroupEntry(DamageList const& damage, DamageEntry& entry)
         return;
     }
 
-    // The controller's OBJECT_DAMAGED event.
     ObjectDamagedMessage ev;
     ev.DamagedEquipType = EQUIP_TYPE_NONE;
     ev.RelativeDamage = 0.0f;
@@ -1524,6 +1523,7 @@ void CSrvEqObj::ApplyGroupEntry(DamageList const& damage, DamageEntry& entry)
     group->SetHitPoints(entry.HitPts);
 }
 
+// Reports the change as power equipment damage before storing the new power level.
 // Retail: 0x06cebd40
 void CSrvEqObj::ApplyPowerEntry(DamageList const& damage, DamageEntry const& entry)
 {

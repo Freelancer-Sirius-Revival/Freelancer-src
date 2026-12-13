@@ -77,6 +77,7 @@ CChatSystemDlg* CChatSystemDlg::FindBySystem(unsigned int systemID)
 	return it->second;
 }
 
+// Register this window by system ID and install the shared system chat hook.
 // Retail: 0x00416480
 BOOL CChatSystemDlg::OnInitDialog()
 {

@@ -1,5 +1,5 @@
 // The ini-writer object that the character serializer builds on its stack (CSaveGameWriter,
-// an ISave) and the "FLS1" container that every saved character file is wrapped in.
+// an ISave) and the "FLS1" container used by default in both game modes.
 //
 // The writer derives from CSaveGame first and ISave second, as in the original. Nothing
 // outside Server.dll sees these classes (Common's Reputation::Save takes the ISave* only),
@@ -53,7 +53,7 @@ public:
     // file back through this same handle before encoding it.
     bool Open(char const* inPath);
 
-    // Reads the whole file back, encodes it in place, then rewrites the same path as
+    // Reads back and encodes the text. With encrypt_saves enabled, rewrites the file as
     // "FLS1" + ciphertext. A second call with no open file does nothing.
     void Close();
 
@@ -62,7 +62,7 @@ public:
     // neither closes nor rewrites. PlayerDB::CreateRestartFile calls it.
     void ReadBackAndEncode();
 
-    // The closeout PlayerDB::CreateRestartFile runs twice after ReadBackAndEncode +
+    // PlayerDB::CreateRestartFile calls this on either world-file outcome after ReadBackAndEncode +
     // CloseFile: fopen(path, "wb"), fprintf(f, "FLS1") with the magic as the whole
     // format, fwrite(buffer, 1, size, f), fclose, FILE* = 0. No test of the fopen
     // result, as in the original. The original inlines it.
@@ -90,14 +90,14 @@ private:
 // ---------------------------------------------------------------------------
 // The "FLS1" container.
 //
-// Every saved character file is wrapped, not just multiplayer ones.
+// [Saves] encrypt_saves controls the final rewrite in both game modes.
 //
 // The magic is passed to fprintf as the whole format string, with no arguments.
 // ---------------------------------------------------------------------------
 extern char const SERVER_FLS1_MAGIC[5];   // "FLS1"
 
 // The stand-alone reading pair that the character-file readers keep on their stack
-// (PlayerData::LoadSaveRecord, PlayerDB::ReadCharacterName, PlayerData::SelectCharacter,
+// (PlayerData::LoadSaveRecord, PlayerDB::ReadCharacterName, PlayerData::LoadSelectedCharacter,
 // PlayerData::CreateNewCharacter's template, PlayerDB::CreateRestartFile's template).
 //
 // Unlike a plain CSaveGame, its destructor closes the file. It leaves no RTTI, so its

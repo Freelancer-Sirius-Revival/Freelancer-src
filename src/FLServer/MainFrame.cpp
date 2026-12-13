@@ -102,10 +102,10 @@ namespace
 		return on;
 	}
 
-	// RemoteClient's per-client counters at the last and the previous 1 s sample (16 records
-	// each); OnTimer zeroes both once, guarded by s_ClientStatsCleared.
-	ClientStats s_ClientStats[0x10];
-	ClientStats s_PrevClientStats[0x10];
+	// Both samples and every bandwidth CSV row have room for the same 16 clients.
+	const int BANDWIDTH_CLIENT_SLOTS = 16;
+	ClientStats s_ClientStats[BANDWIDTH_CLIENT_SLOTS];
+	ClientStats s_PrevClientStats[BANDWIDTH_CLIENT_SLOTS];
 	bool s_ClientStatsCleared = false;
 
 	// 1/1024 (bytes to KB) and 0.001 (bits to kbit).
@@ -431,7 +431,7 @@ void CMainFrame::OnTimer(UINT_PTR idEvent)
 		m_PrevSampleTime = m_SampleTime;
 		m_SampleTime = timeGetTime();
 		m_ClientCount = GetNumClients();
-		if (m_ClientCount == 0 || m_ClientCount > 0x10)
+		if (m_ClientCount == 0 || m_ClientCount > BANDWIDTH_CLIENT_SLOTS)
 		{
 			return;
 		}
@@ -464,7 +464,7 @@ void CMainFrame::OnTimer(UINT_PTR idEvent)
 		if (m_BandwidthLog != NULL)
 		{
 			// Every one of the 16 slots, as the change since the previous sample.
-			for (int index = 0; index < 0x10; ++index)
+			for (int index = 0; index < BANDWIDTH_CLIENT_SLOTS; ++index)
 			{
 				const ClientStats& stats = s_ClientStats[index];
 				const ClientStats& prev = s_PrevClientStats[index];
@@ -507,7 +507,7 @@ void CMainFrame::OpenBandwidthLog(const char* path)
 		return;
 	}
 	fprintf(m_BandwidthLog, "Timestamp,Connection Count");
-	for (int client = 1; client <= 0x10; ++client)
+	for (int client = 1; client <= BANDWIDTH_CLIENT_SLOTS; ++client)
 	{
 		fprintf(m_BandwidthLog, ", Bytes Xmit %d, Bytes Recv %d, Packets Xmit %d, Packets Recv %d",
 			client, client, client, client);
@@ -538,6 +538,7 @@ void WriteServerTrafficPanesNotice()
 	}
 }
 
+// Wait for startup to finish before stopping the timers and shutting down the server.
 // Retail: 0x00412980
 void CMainFrame::OnClose()
 {

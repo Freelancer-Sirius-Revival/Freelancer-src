@@ -51,6 +51,7 @@ BEGIN_MESSAGE_MAP(CUniverseChatDlg, CDialog)
 	ON_WM_DESTROY()
 END_MESSAGE_MAP()
 
+// Install the chat hook for the lifetime of the window. The dialog object outlives it.
 // Retail: 0x00418210
 BOOL CUniverseChatDlg::OnInitDialog()
 {

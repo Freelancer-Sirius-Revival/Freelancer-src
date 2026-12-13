@@ -12,7 +12,7 @@ class CFLServerCntrItem : public CRichEditCntrItem
 	DECLARE_SERIAL(CFLServerCntrItem)
 
 public:
-	CFLServerCntrItem(REOBJECT* preo = NULL, CFLServerDoc* container = NULL);
+	CFLServerCntrItem(REOBJECT* richEditObject = NULL, CFLServerDoc* container = NULL);
 
 	virtual ~CFLServerCntrItem();
 };

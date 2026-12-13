@@ -10,8 +10,8 @@
 IMPLEMENT_SERIAL(CFLServerCntrItem, CRichEditCntrItem, 0)
 
 // Retail: 0x004066c0
-CFLServerCntrItem::CFLServerCntrItem(REOBJECT* preo, CFLServerDoc* container)
-	: CRichEditCntrItem(preo, container)
+CFLServerCntrItem::CFLServerCntrItem(REOBJECT* richEditObject, CFLServerDoc* container)
+	: CRichEditCntrItem(richEditObject, container)
 {
 }
 

@@ -75,7 +75,7 @@ CServerFuse::CServerFuse(CServerFuse const& other)
 CServerFuse::~CServerFuse()
 {
 }
-
+// Reads actions in header order and leaves the next fuse header for LoadFile.
 // Retail: 0x06cfc650
 bool CServerFuse::Read(INIReader& reader)
 {
@@ -225,7 +225,7 @@ void CIgniteFuseAction::CopyArchProperties(CIgniteFuseAction const& other)
     m_FuseT = other.m_FuseT;
 }
 
-// The LightFuse result is unused.
+// Lights the next fuse once and records each triggering sub-object.
 // Retail: 0x06cff050
 void CIgniteFuseAction::Trigger(unsigned sourceID, unsigned short subObjID)
 {
@@ -371,7 +371,7 @@ bool CDestroyGroupAction::Read(INIReader& reader)
         }
         else if (reader.IsValue("fate"))
         {
-            // A stack TString<32> (clamped to 31 characters), compared byte-exactly. Any
+            // A stack FixedString<32> (clamped to 31 characters), compared byte-exactly. Any
             // other string leaves m_Fate unchanged.
             FixedString<32> fateName;
             fateName = reader.GetValueString();
@@ -392,7 +392,7 @@ void CDestroyGroupAction::CopyArchProperties(CDestroyGroupAction const& other)
     m_GroupName = other.m_GroupName;
     m_Fate = other.m_Fate;
 }
-
+// A successful random choice replaces the group name for subsequent triggers.
 // Retail: 0x06cfe490
 void CDestroyGroupAction::Trigger(unsigned sourceID, unsigned short subObjID)
 {
@@ -401,7 +401,7 @@ void CDestroyGroupAction::Trigger(unsigned sourceID, unsigned short subObjID)
         // "random" picks a living group and overwrites the name for good.
         if (_stricmp(m_GroupName.Value, g_RandomGroupName) == 0)
         {
-            // ceqobj() is not null-tested.
+            // Ceqobj() is not null-tested.
             ArchGroupManager& groups = GetOwner()->Ceqobj()->GetArchGroups();
             int const living = groups.NumLiving();
             if (living > 0)
@@ -570,7 +570,7 @@ void CDestroyHardpointAttachmentAction::CopyArchProperties(CDestroyHardpointAtta
     m_Hardpoint = other.m_Hardpoint;
     m_Fate = other.m_Fate;
 }
-
+// Random selection counts live attachments first, then walks all attachments.
 // Retail: 0x06cfeae0
 void CDestroyHardpointAttachmentAction::Trigger(unsigned sourceID, unsigned short subObjID)
 {
@@ -773,7 +773,7 @@ void CImpulseAction::CopyArchProperties(CImpulseAction const& other)
     m_PosOffset = other.m_PosOffset;
 }
 
-// sourceID is not read by the body: the blast is the owner's own.
+// Applies the offset in the hardpoint's frame and credits the blast to the owner.
 // Retail: 0x06cff290
 void CImpulseAction::Trigger(unsigned sourceID, unsigned short subObjID)
 {
@@ -901,8 +901,8 @@ void CTumbleAction::CopyArchProperties(CTumbleAction const& other)
     m_EngineKill = other.m_EngineKill;
 }
 
-// The original's null tests on the owner's CBase conversion come after the owner is
-// already dereferenced, so they are not guards and are left out.
+// Only ships without a player or behaviour manager tumble. The engine is switched off
+// after setting the random throttles when engine_kill is enabled.
 // Retail: 0x06cff6c0
 void CTumbleAction::Trigger(unsigned sourceID, unsigned short subObjID)
 {
@@ -916,8 +916,8 @@ void CTumbleAction::Trigger(unsigned sourceID, unsigned short subObjID)
             if (object != nullptr && IsObjectClass(object, CObject::CLASS_SHIP))
             {
                 // A ship driven by a behaviour manager is left alone.
-                CEqObj* cq = GetOwner()->Ceqobj();
-                if (cq->GetBehaviorInterface() == nullptr)
+                CEqObj* equippedObject = GetOwner()->Ceqobj();
+                if (equippedObject->GetBehaviorInterface() == nullptr)
                 {
                     CShip* ship = static_cast<CShip*>(GetOwner()->Cobj());
                     ship->SetAngularDragFactor(m_AngDragScale);
@@ -944,7 +944,7 @@ void CTumbleAction::Trigger(unsigned sourceID, unsigned short subObjID)
                     // dword local. A ship with no engine has nothing to deactivate.
                     if (m_EngineKill)
                     {
-                        CEquip* const engine = cq->GetEquipManager().FindFirst(EQUIP_TYPE_ENGINE);
+                        CEquip* const engine = equippedObject->GetEquipManager().FindFirst(EQUIP_TYPE_ENGINE);
                         if (engine == nullptr)
                         {
                             g_Fdump(FDUMP_ERROR,
@@ -952,7 +952,7 @@ void CTumbleAction::Trigger(unsigned sourceID, unsigned short subObjID)
                                   "for the engine_kill of its tumble fuse action; no engine is "
                                   "deactivated\n",
                                   SERVER_FUSE_SOURCE, __LINE__, GetOwner()->GetID(),
-                                  cq->GetArchetype()->GetID());
+                                  equippedObject->GetArchetype()->GetID());
                         }
                         else
                         {
@@ -1060,6 +1060,7 @@ void CDumpCargoAction::CopyArchProperties(CDumpCargoAction const& other)
     m_OriginHardpoint = other.m_OriginHardpoint;
 }
 
+// Dumps cargo at the configured hardpoint before applying the resulting damage list.
 // Retail: 0x06cffb10
 void CDumpCargoAction::Trigger(unsigned sourceID, unsigned short subObjID)
 {
@@ -1110,6 +1111,7 @@ void ServerFuseDB::LoadAll()
         LoadFile(it->Data);
 }
 
+// Read leaves the next fuse header current. The first prototype for a nickname wins.
 // Retail: 0x06cfd4e0
 void ServerFuseDB::LoadFile(char const* path)
 {

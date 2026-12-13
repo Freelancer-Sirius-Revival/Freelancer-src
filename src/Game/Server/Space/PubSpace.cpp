@@ -45,10 +45,10 @@ namespace GlobalReputation = ::Reputation;
 // Dock / InstantDock / Launch / FormationResponse / LaneResponse follow the lookup with a
 // dynamic cast to the ship class.
 
-// Variables local to this file.
+// Constants and variables local to this file.
 namespace
 {
-    // The source file name this file's FDUMP lines carry.
+    unsigned int const MAX_SCAN_OBJECTS = 1024;
     char const* const PUB_SPACE_SOURCE = "E:\\FL\\Scratch\\Source\\Server\\space\\pubSpace.cpp";
 
     // The two file-static trees, written by pub::SpaceObj::Create, erased by
@@ -302,11 +302,11 @@ SERVER_API int __cdecl Destroy(unsigned int objID, DestroyType destroyType) {
     return result;
 }
 
-// objID is tested against 0 as a whole dword, not masked. An in-transit object (null system)
-// returns PUB_RESULT_NOT_FOUND. The original leaves the record's two pad bytes unset; here they are
-// zero.
+// maxHPLoss is the fraction of maximum hull hit points the object may lose.
+// Disabling protection resets the limit to 1. An in-transit object returns
+// PUB_RESULT_NOT_FOUND. The zero ID test uses the full value.
 // Retail: 0x06cf8700
-SERVER_API int __cdecl SetInvincible(unsigned int objID, bool invincible, bool playerCanDamage, float duration) {
+SERVER_API int __cdecl SetInvincible(unsigned int objID, bool invincible, bool playerCanDamage, float maxHPLoss) {
     if (objID == 0) return PUB_RESULT_INVALID_ARGUMENT;
     CSrvGameObject* obj = nullptr;
     CStarSystem* system = nullptr;
@@ -318,7 +318,7 @@ SERVER_API int __cdecl SetInvincible(unsigned int objID, bool invincible, bool p
     if (invincible) {
         cmd.Protect = true;
         cmd.FromPlayers = !playerCanDamage;
-        cmd.MaxHPLoss = duration;
+        cmd.MaxHPLoss = maxHPLoss;
     } else {
         cmd.Protect = false;
         cmd.FromPlayers = false;
@@ -328,10 +328,10 @@ SERVER_API int __cdecl SetInvincible(unsigned int objID, bool invincible, bool p
     return 0;
 }
 
-// As SetInvincible but with no branch and fromPlayers not inverted. Pad bytes zero, as in
-// SetInvincible.
+// Sets both protection flags independently and keeps the supplied loss limit even
+// when invincible is clear.
 // Retail: 0x06cf87f0
-SERVER_API int __cdecl SetInvincible2(unsigned int objID, unsigned char invincible, unsigned char fromPlayers, float duration) {
+SERVER_API int __cdecl SetInvincible2(unsigned int objID, unsigned char invincible, unsigned char fromPlayers, float maxHPLoss) {
     if (objID == 0) return PUB_RESULT_INVALID_ARGUMENT;
     CSrvGameObject* obj = nullptr;
     CStarSystem* system = nullptr;
@@ -342,7 +342,7 @@ SERVER_API int __cdecl SetInvincible2(unsigned int objID, unsigned char invincib
     cmd.Type = INVINCIBILITY_SCRIPT;
     cmd.Protect = invincible;
     cmd.FromPlayers = fromPlayers;
-    cmd.MaxHPLoss = duration;
+    cmd.MaxHPLoss = maxHPLoss;
     obj->SetInvincible(cmd);
     return 0;
 }
@@ -392,7 +392,7 @@ SERVER_API int __cdecl DrainShields(unsigned int objID) {
 // Live lookup. The orientation is the rotation of GetTransform.
 // Retail: 0x06cf8a80
 SERVER_API int __cdecl GetLocation(unsigned int objID, Vector& outPos, Matrix& outOrient) {
-    outPos.x = 0.0f; outPos.y = 0.0f; outPos.z = 0.0f;
+    outPos = {0.0f, 0.0f, 0.0f};
     if ((objID & FLIDMaker::ID_VALUE_MASK) == 0) return PUB_RESULT_INVALID_ARGUMENT;
     CSrvGameObject* obj = Server_LookupLiveObject(objID);
     if (!obj) return PUB_RESULT_NOT_FOUND;
@@ -405,8 +405,8 @@ SERVER_API int __cdecl GetLocation(unsigned int objID, Vector& outPos, Matrix& o
 // Retail: 0x06cf8b20
 SERVER_API int __cdecl GetMotion(unsigned int objID, Vector& outLinear, Vector& outAngular) {
 
-    outLinear.x = 0; outLinear.y = 0; outLinear.z = 0;
-    outAngular.x = 0; outAngular.y = 0; outAngular.z = 0;
+    outLinear = {0.0f, 0.0f, 0.0f};
+    outAngular = {0.0f, 0.0f, 0.0f};
     if ((objID & FLIDMaker::ID_VALUE_MASK) == 0) return PUB_RESULT_INVALID_ARGUMENT;
     CSrvGameObject* obj = Server_LookupLiveObject(objID);
     if (!obj) return PUB_RESULT_NOT_FOUND;
@@ -537,7 +537,7 @@ SERVER_API int __cdecl GetHardpoint(const unsigned int& objIDRef, const char* hp
 // Retail: 0x06cf8ed0
 SERVER_API int __cdecl GetRadius(const unsigned int& objIDRef, float& outRadius, Vector& outCenter) {
     outRadius = 0.0f;
-    outCenter.x = 0; outCenter.y = 0; outCenter.z = 0;
+    outCenter = {0.0f, 0.0f, 0.0f};
     if ((objIDRef & FLIDMaker::ID_VALUE_MASK) == 0) return PUB_RESULT_INVALID_ARGUMENT;
     CSrvGameObject* obj = Server_LookupLiveObject(objIDRef);
     if (!obj) return PUB_RESULT_NOT_FOUND;
@@ -549,7 +549,7 @@ SERVER_API int __cdecl GetRadius(const unsigned int& objIDRef, float& outRadius,
 // Retail: 0x06cf8f60
 SERVER_API int __cdecl GetBurnRadius(const unsigned int& objIDRef, float& outRadius, Vector& outCenter) {
     outRadius = 0.0f;
-    outCenter.x = 0; outCenter.y = 0; outCenter.z = 0;
+    outCenter = {0.0f, 0.0f, 0.0f};
     if ((objIDRef & FLIDMaker::ID_VALUE_MASK) == 0) return PUB_RESULT_INVALID_ARGUMENT;
     CSrvGameObject* obj = Server_LookupLiveObject(objIDRef);
     if (!obj) return PUB_RESULT_NOT_FOUND;
@@ -799,7 +799,7 @@ SERVER_API int __cdecl GetCargoSpaceOccupied(const unsigned int& objIDRef, unsig
     if (obj == nullptr) return PUB_RESULT_NOT_FOUND;
     CObject* const raw = obj->Cobj();
     CShip* const shipObj = ObjectCast<CShip>(raw, CObject::CLASS_SHIP);
-    Archetype::CShipArchetype const* const arch = (Archetype::CShipArchetype const*)shipObj->GetArchetype();
+    Archetype::CShipArchetype const* const arch = static_cast<Archetype::CShipArchetype const*>(shipObj->GetArchetype());
     double const remaining = shipObj->GetCargoHoldRemaining();
     outOccupied = (unsigned int)(long long)(arch->HoldSize - remaining);
     return 0;
@@ -882,7 +882,7 @@ SERVER_API int __cdecl GetTerminalInfo(const unsigned int& objIDRef, int index, 
         static_cast<Archetype::CEqObjArchetype const*>(cobj->GetArchetype());
     if ((unsigned int)index >= arch->DockingSpheres.size()) return -3;
     Archetype::CEqObjArchetype::DockingSphere const& sphere = arch->DockingSpheres[index];
-    SafeStrcpy(outInfo.Name, 0x20, sphere.HardpointName.c_str());
+    SafeStrcpy(outInfo.Name, (int)sizeof(outInfo.Name), sphere.HardpointName.c_str());
     outInfo.Type = sphere.Type;
     return 0;
 }
@@ -911,7 +911,7 @@ SERVER_API int __cdecl GetArchetypeID(const unsigned int& goodID, unsigned int& 
 
 // Solars only, whose type bits lie within the jump gate, airlock gate and jump hole bits.
 // Retail: 0x06cf9a40
-SERVER_API int __cdecl GetJumpTarget(const unsigned int& objIDRef, unsigned int& outTarget1, unsigned int& outTarget2) {
+SERVER_API int __cdecl GetJumpTarget(const unsigned int& objIDRef, unsigned int& outSystemID, unsigned int& outGateID) {
     if ((objIDRef & FLIDMaker::ID_VALUE_MASK) == 0) return PUB_RESULT_INVALID_ARGUMENT;
     CSrvGameObject* const obj = Server_LookupLiveObject(objIDRef);
     if (obj == nullptr) return PUB_RESULT_NOT_FOUND;
@@ -919,10 +919,10 @@ SERVER_API int __cdecl GetJumpTarget(const unsigned int& objIDRef, unsigned int&
     if (raw == nullptr || !IsObjectClass(raw, CObject::CLASS_SOLAR))
         return -1;
     CSolar* const cs = static_cast<CSolar*>(raw);
-    unsigned int otype = cs->GetType();
-    if ((otype & (OBJ_JUMP_GATE | OBJ_AIRLOCK_GATE | OBJ_JUMP_HOLE)) != otype) return -1;
-    outTarget1 = cs->GetDestSystem();
-    outTarget2 = cs->GetDestGate().ID;
+    unsigned int typeBits = cs->GetType();
+    if ((typeBits & (OBJ_JUMP_GATE | OBJ_AIRLOCK_GATE | OBJ_JUMP_HOLE)) != typeBits) return -1;
+    outSystemID = cs->GetDestSystem();
+    outGateID = cs->GetDestGate().ID;
     return 0;
 }
 
@@ -960,7 +960,7 @@ SERVER_API int __cdecl RequestSpaceScript(const unsigned int& objIDRef, const Ve
 }
 
 // Negative or NaN radius/clearance -> PUB_RESULT_INVALID_ARGUMENT. Each outer pass scans up to
-// 0x400 objects within R (falling back to a scan with radius -1.0f over the planets when nothing is
+// 1024 objects within R (falling back to a scan with radius -1.0f over the planets when nothing is
 // found), then tries up to 10 random offsets of radius R placed by selectionType; an offset
 // collides when (distance - object radius) - clearance <= 0. After 10 collisions R doubles and the
 // outer pass repeats. An invalid selectionType returns the current result
@@ -974,20 +974,20 @@ SERVER_API int __cdecl GetEmptyPos(const unsigned int& systemIDRef, const Transf
     if (!(startRadius >= 0.0f)) return result;
     if (!(clearance >= 0.0f)) return result;
     float radius = startRadius;
-    unsigned int ids[0x400];
+    unsigned int ids[MAX_SCAN_OBJECTS];
     bool empty = false;
     do {
         unsigned int count = 0;
         CStarSystem* system = SysDB_LookupSystem(systemIDRef);
         if (system != nullptr)
-            count = system->ScanObjects(ids, 0x400, &baseTransform.translation, radius,
+            count = system->ScanObjects(ids, MAX_SCAN_OBJECTS, &baseTransform.translation, radius,
                                          0xffffffff);
         if (count == 0) {
             float const noRadius = -1.0f;
             count = 0;
             system = SysDB_LookupSystem(systemIDRef);
             if (system != nullptr)
-                count = system->ScanObjects(ids, 0x400, &baseTransform.translation,
+                count = system->ScanObjects(ids, MAX_SCAN_OBJECTS, &baseTransform.translation,
                                              noRadius, OBJ_PLANET);
         }
         int attempts = 0;
@@ -1083,21 +1083,21 @@ SERVER_API int __cdecl IsPosEmpty(const unsigned int& systemIDRef, const Vector&
     float searchRadius = radius;
     int result = -1;
     bool hit = false;
-    unsigned int count2 = 0;
+    unsigned int planetCount = 0;
     CStarSystem* system = SysDB_LookupSystem(systemIDRef);
     if (system == nullptr) {
         outEmpty = true;
         return result;
     }
-    unsigned int ids[0x400];
-    unsigned int const count1 =
-        system->ScanObjects(ids, 0x400, &pos, searchRadius, 0xffffffff);
-    if (count1 == 0) {
+    unsigned int ids[MAX_SCAN_OBJECTS];
+    unsigned int const nearbyCount =
+        system->ScanObjects(ids, MAX_SCAN_OBJECTS, &pos, searchRadius, 0xffffffff);
+    if (nearbyCount == 0) {
         searchRadius = -1.0f;
         system = SysDB_LookupSystem(systemIDRef);                      // looked up again
         if (system != nullptr) {
-            count2 = system->ScanObjects(ids, 0x400, &pos, searchRadius, OBJ_PLANET);
-            for (unsigned int index = 0; index < count2; ++index) {
+            planetCount = system->ScanObjects(ids, MAX_SCAN_OBJECTS, &pos, searchRadius, OBJ_PLANET);
+            for (unsigned int index = 0; index < planetCount; ++index) {
                 Vector other = {0.0f, 0.0f, 0.0f};
                 float otherRadius = 0.0f;
                 unsigned int const id = ids[index];
@@ -1121,7 +1121,7 @@ SERVER_API int __cdecl IsPosEmpty(const unsigned int& systemIDRef, const Vector&
         }
     }
     result = 0;
-    if (count1 != 0 || (count2 != 0 && hit)) {
+    if (nearbyCount != 0 || (planetCount != 0 && hit)) {
         outEmpty = false;
         return result;
     }

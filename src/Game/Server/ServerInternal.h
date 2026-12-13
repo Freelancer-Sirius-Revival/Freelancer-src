@@ -35,7 +35,7 @@ void PlayerDB_LeaveSystem(PlayerData& slot, unsigned int sessionID);
 // PlayerDB.cpp
 void PlayerDB_LeaveBase(PlayerData& slot, unsigned int sessionID);
 
-// PubReputation.cpp: the vibe-ID bitmap allocator PlayerData::SelectCharacter calls before
+// PubReputation.cpp: the vibe-ID bitmap allocator PlayerData::ApplySavedCharacter calls before
 // Reputation::Vibe::Alloc.
 void Server_VibeID_Alloc(unsigned int* outID);
 
@@ -72,10 +72,11 @@ extern "C" int __cdecl Server_ControllerSetTimer(unsigned int flid, unsigned int
 extern "C" bool __cdecl Server_ControllerExists(const unsigned int& flid);
 unsigned int Server_ControllerCreate(const char* dllPath, const char* instanceName, void* parms,
                                      unsigned int priority);
+// Queues destruction for the next controller tick.
 void Server_ControllerDestroy(unsigned int flid);
 
-// dlls.cpp (Dlls.cpp): the client DLL and the controller list, driven by
-// IServerImpl::Startup / Shutdown / Update.
+// Dlls.cpp supplies the client DLL and controller list used by
+// IServerImpl::Startup, Shutdown and ElapseTime.
 IClient* Server_LoadClientDll(const char* modulePath);
 void Server_FreeClientDll();
 IChatClient* Server_GetLoadedChatClientInterface();
@@ -94,6 +95,7 @@ void Server_PhysicsUpdate(float dt);
 void Server_StepSystems(float dt);
 
 // pubMisc.cpp (PubMisc.cpp)
+// Dispatches expired one-shot timers after controller heartbeats.
 void Server_TimerFiring(float dt);
 
 // IServerImpl.cpp

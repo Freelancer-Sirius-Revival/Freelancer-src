@@ -287,7 +287,7 @@ public:
     // An out-of-range position throws std::out_of_range.
     void Set(unsigned int position, bool value);
 
-    // The NPC pool's scan: returns the bit index + 1, or -1 when every bit is
+    // The shared player and NPC pool returns the bit index + 1, or -1 when every bit is
     // taken.
     int Allocate();
 
@@ -404,6 +404,7 @@ public:
     void UnloadBase(unsigned int sessionID, unsigned int id);
     void EnterLocation(unsigned int sessionID, unsigned int id);
     void ExitLocation(unsigned int sessionID, unsigned int id);
+    // A full request subscribes and sends the initial lists once. A partial request unsubscribes.
     void BaseInfo(unsigned int sessionID, unsigned int id, bool full);
     void LocationInfo(unsigned int sessionID, unsigned int id, bool full);
 

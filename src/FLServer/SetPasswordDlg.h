@@ -1,5 +1,5 @@
 // The "Set Password" dialog (dialog 0x8f): sets an account's password through
-// Players.SetAccountPassword, then shows COperationCompleteDlg.
+// g_Players.SetAccountPassword, then shows COperationCompleteDlg.
 //
 // Retail: FLServer.exe, class CSetPasswordDlg.
 
@@ -21,7 +21,7 @@ public:
 
 private:
 	CRichEditCtrl m_PasswordEdit; // CONTROL_PASSWORD
-	CAccount* m_Account;          // set by the creator before DoModal
+	CAccount* m_Account;          // OnOK expects an account here, but the dialog has no caller
 
 protected:
 	virtual void DoDataExchange(CDataExchange* dx);

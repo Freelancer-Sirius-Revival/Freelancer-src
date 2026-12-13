@@ -42,6 +42,7 @@ IdentityTable::IdentityTable(const ServerSettings& settings, std::map<unsigned l
 {
 }
 
+// Keep the page total in sync when an entry gains or loses its listing.
 void IdentityTable::SetListed(HostEntry& entry, bool listed)
 {
     if (entry.Listed == listed)
@@ -116,6 +117,7 @@ void IdentityTable::Pass(RecordIterator record)
              previous.c_str(), data.Holder.c_str(), oldest.Serial);
 }
 
+// Resolve an expired hold first. Passing the identity can erase its record.
 void IdentityTable::Attach(HostEntry& entry, unsigned long connectionNumber)
 {
     entry.Listed = true;
@@ -148,6 +150,7 @@ void IdentityTable::Attach(HostEntry& entry, unsigned long connectionNumber)
     LogEvent("entry %llu of connection %lu not listed: its server identity is held by %s", entry.Serial, connectionNumber, data.Holder.c_str());
 }
 
+// The caller keeps the entry alive while its identity changes or its listing ends.
 void IdentityTable::Detach(const HostEntry& entry)
 {
     if (!entry.Listed)

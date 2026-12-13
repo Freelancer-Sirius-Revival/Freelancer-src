@@ -56,12 +56,12 @@ IClient* Server_LoadClientDll(const char* modulePath) {
     typedef IChatClient* (__cdecl *GetChatClientInterfaceFn)();
     // A DLL without one of the exports (a wrong path in the data) leaves that interface null,
     // as a DLL that does not load leaves both.
-    GetClientInterfaceFn pfn = (GetClientInterfaceFn)GetProcAddress(s_ClientDll, "GetClientInterface");
-    if (pfn != nullptr)
-        s_LoadedClientInterface = pfn();
-    GetChatClientInterfaceFn pfn2 = (GetChatClientInterfaceFn)GetProcAddress(s_ClientDll, "GetChatClientInterface");
-    if (pfn2 != nullptr)
-        s_LoadedChatClientInterface = pfn2();
+    GetClientInterfaceFn getClientInterface = (GetClientInterfaceFn)GetProcAddress(s_ClientDll, "GetClientInterface");
+    if (getClientInterface != nullptr)
+        s_LoadedClientInterface = getClientInterface();
+    GetChatClientInterfaceFn getChatClientInterface = (GetChatClientInterfaceFn)GetProcAddress(s_ClientDll, "GetChatClientInterface");
+    if (getChatClientInterface != nullptr)
+        s_LoadedChatClientInterface = getChatClientInterface();
     return s_LoadedClientInterface;
 }
 
@@ -147,8 +147,8 @@ namespace
         node->Next = node;
     }
 
-    // Deferred-create drain, shared by the heartbeat walk and by the broadcast arm of
-    // Server_ControllerDispatch (the original inlines it in both places).
+    // After the outermost heartbeat or broadcast, inserts deferred controllers by unsigned
+    // priority. Direct creation compares priorities as signed integers.
     void Server_ControllerDrainDeferred() {
         ControllerNode* cur = s_DeferredListSentinel.Next;
         while (cur != &s_DeferredListSentinel) {

@@ -158,7 +158,7 @@ void CStarSystem::Init(unsigned int systemID)
     }
 }
 
-// See StarSystem.h.
+// Shares client solars and asteroid fields in single player. Multiplayer loads them from disk.
 // Retail: 0x06d06ed0
 void CStarSystem::Load()
 {
@@ -224,7 +224,7 @@ void CStarSystem::Load()
     Server_ControllerDispatch(0, pub::Controller::Message::SYSTEM_LOADED, &eventData);
 }
 
-// See StarSystem.h.
+// Clears Loaded before notifying controllers and releasing the system's objects.
 // Retail: 0x06d07130
 void CStarSystem::Shutdown()
 {
@@ -241,7 +241,7 @@ void CStarSystem::Shutdown()
     Unload();
 }
 
-// See StarSystem.h.
+// Wraps the client's solars and retains a separate reference for each server wrapper.
 // Retail: 0x06d07170
 void CStarSystem::LoadSolars()
 {
@@ -278,8 +278,8 @@ void CStarSystem::LoadSolars()
 }
 
 // ===========================================================================
-// CStarSystem::Unload: single player only, after the SYSTEM_UNLOADED event, when the last
-// player leaves a system. See the declaration for the order.
+// Wrapper disposal during system unload.
+// Each list releases its objects before freeing its nodes.
 // ===========================================================================
 
 // Helpers local to this file.
@@ -293,7 +293,7 @@ namespace
     }
 } // namespace
 
-// See StarSystem.h.
+// Loads the system if needed, adds an observer and synchronises existing objects.
 // Retail: 0x06d07e20
 void CStarSystem::AddPlayer(unsigned int sessionID)
 {
@@ -387,7 +387,7 @@ void CStarSystem::SyncSolarsToPlayer(unsigned int sessionID)
                                                false);
             g_ClientInterface->SendServerSetReputation(sessionID, rep);
 
-            // Each functioning gun's target. No CEGun::cast: the traverser's mask
+            // Each functioning gun's target. No CEGun::Cast: the traverser's mask
             // already selects guns.
             EquipTraverser walk(EQUIP_TYPE_GUN);
             for (CEquip* equip = solar->GetEquipManager().Traverse(walk);
@@ -550,7 +550,7 @@ void CStarSystem::RemovePlayer(unsigned int sessionID)
     }
 }
 
-// See StarSystem.h.
+// Flushes visits before announcing the exit. Single player also unloads the system.
 // Retail: 0x06d087f0
 void CStarSystem::PlayerSwitchedOut(unsigned int sessionID, unsigned int destSystemID)
 {
@@ -578,7 +578,7 @@ void CStarSystem::PlayerSwitchedOut(unsigned int sessionID, unsigned int destSys
     Unload();
 }
 
-// See StarSystem.h.
+// Updates remote physics, then forwards the sample to observers other than the sender.
 // Retail: 0x06d0bbc0
 void CStarSystem::SPObjUpdate(SPObjUpdateInfo const& info, unsigned int sessionID)
 {
@@ -631,7 +631,7 @@ unsigned int CStarSystem::CountPlayers(unsigned int excludeID) const
     return count;
 }
 
-// See StarSystem.h.
+// Ships take the first slots in the output buffer. Solars fill the remaining space.
 // Retail: 0x06d0bcd0
 unsigned int CStarSystem::ScanObjects(unsigned int* outIDs, unsigned int maxCount, Vector const* pos,
                                       float radius, unsigned int typeMask)
@@ -653,17 +653,17 @@ unsigned int CStarSystem::ScanObjects(unsigned int* outIDs, unsigned int maxCoun
         return count;
     }
 
-    ISpatialPartition* const bucket = GetBucket(0xfdff);
+    ISpatialPartition* const bucket = GetBucket(OBJ_SOLAR_NO_WAYPOINT_MASK);
     if (bucket == nullptr)
         return count;
 
-    // Up to 0x800 hits; the query's return value is not used, the count is read back from
+    // Up to 2048 hits; the query's return value is not used, the count is read back from
     // the block.
     Geometry::Sphere sphere;
     sphere.center = *pos;
     sphere.radius = radius;
     SpatialQueryResult found;
-    found.Capacity = 0x800;
+    found.Capacity = (unsigned)_countof(found.Items);
     found.Count = 0;
     bucket->QuerySphere(&sphere, &found);
 
@@ -732,12 +732,12 @@ void CStarSystem::SendChangedAffiliations()
 // updated (n + 1) / 2 times.
 void CStarSystem::UpdateNearShips(float step)
 {
-    ISpatialPartition* const bucket = GetBucket(0xfdff);
+    ISpatialPartition* const bucket = GetBucket(OBJ_SOLAR_NO_WAYPOINT_MASK);
     if (bucket == nullptr)
         return;
 
     SpatialQueryResult scan;
-    scan.Capacity = 0x800;
+    scan.Capacity = (unsigned)_countof(scan.Items);
     scan.Count = 0;
 
     ISpatialPartition* const partition = bucket;
@@ -1015,7 +1015,7 @@ void CStarSystem::StepPhysics(float curStep)
     ProcessCollisions();
 }
 
-// See StarSystem.h.
+// Matches the solar nickname ID in list order.
 // Retail: 0x06d0c7e0
 CSrvGameObject* CStarSystem::FindSolar(unsigned int const* nicknameID) const
 {
@@ -1124,6 +1124,7 @@ namespace
     }
 } // namespace
 
+// Releases observers before objects, then shuts down physics after the asteroid fields.
 // Retail: 0x06d072c0
 void CStarSystem::Unload()
 {

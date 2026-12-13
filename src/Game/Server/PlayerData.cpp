@@ -309,7 +309,7 @@ PlayerData::PlayerData()
     BaseCostume.AccessoryCount = 0;
     Voice[0] = '\0';
     // Not written by the original: zeroed for determinism only.
-    for (int accessory = 0; accessory < 8; ++accessory) {
+    for (int accessory = 0; accessory < (int)COSTUME_ACCESSORY_CAPACITY; ++accessory) {
         ComCostume.AccessoryIDs[accessory] = 0;
         BaseCostume.AccessoryIDs[accessory] = 0;
     }
@@ -370,7 +370,7 @@ namespace
     }
 } // namespace
 
-// PlayerData::BuildCharacterSet -- only caller: CharacterInfoReq, when its bool is false.
+// Saves and leaves the selected multiplayer character before building the sorted list.
 // Retail: 0x06d499c0
 void PlayerData::BuildCharacterSet(CharacterSet& out) {
     // IsMPServer() twice, as in the original: an MP server with a selected character
@@ -461,7 +461,7 @@ void PlayerData::BuildCharacterSet(CharacterSet& out) {
     SaveFailureCount = 0;
 }
 
-// PlayerData::DestroyCharacter -- only caller IServerImpl::DestroyCharacter.
+// Deselects the current character before checking whether the save can be deleted.
 // Retail: 0x06d49f60
 bool PlayerData::DestroyCharacter(CharacterID const& id, unsigned int sessionID) {
     // Deleting the selected character deselects it first.
@@ -511,6 +511,7 @@ bool PlayerData::DestroyCharacter(CharacterID const& id, unsigned int sessionID)
     return true;
 }
 
+// Only a multiplayer server requires an explicit selection.
 // Retail: 0x06d4a1e0
 bool PlayerData::HasSelectedCharacter() const
 {
@@ -526,6 +527,7 @@ namespace
     const wchar_t CHAT_BAD_NAME[] = L">>>BAD   NAME<<<";
 } // namespace
 
+// Borrows the reputation name or returns the static fallback.
 // Retail: 0x06d4eda0
 const wchar_t* PlayerData::GetCharacterName() const
 {
@@ -791,13 +793,13 @@ void PlayerData::SetGroupMission(unsigned int missionID, unsigned int setBy) {
 }
 
 // PlayerData::FlushPendingVisits -- commits the pending visit queue (VisitedStates) into
-// the persistent visit map (VisitMap), adding the "committed" bit 0x08 and ORing in the
+// the persistent visit map (VisitMap), adding VISIT_EQUIPMENT and ORing in the
 // same key's existing flags.
 // Retail: 0x06d4b450
 void PlayerData::FlushPendingVisits() {
     for (size_t index = 0; index < VisitedStates.size(); ++index) {
         const PlayerData::VisitedState& pending = VisitedStates[index];
-        unsigned char flags = (unsigned char)(pending.VisitFlags | 0x08);
+        unsigned char flags = (unsigned char)(pending.VisitFlags | VISIT_EQUIPMENT);
 
         std::map<unsigned int, unsigned char>::iterator found =
             VisitMap.find(pending.SystemID);
@@ -1152,6 +1154,7 @@ bool PlayerData::EquipmentNotSoldOnBase() const {
     return false;
 }
 
+// A reported session stays blocked from saving until teardown.
 bool PlayerData::CheckForCheats() {
     if (SinglePlayer())
         return false;
@@ -1240,6 +1243,7 @@ void PlayerData::SetShipArch(unsigned int shipArch) {
     Server_ControllerDispatch(0, pub::Controller::Message::PLAYER_SHIP_ARCH_SET, &ClientID);
 }
 
+// Updates an existing item and reports the worth change to controllers only.
 // Retail: 0x06d4f170
 void PlayerData::ModifyEquipment(unsigned short id, CacheString const& hardpoint, int count,
                                   float health, unsigned char equipped) {
@@ -1277,6 +1281,7 @@ void PlayerData::SetRelativeHealth(float relativeHealth, bool notify) {
     }
 }
 
+// Assigns missing IDs before sending the replacement equipment list to the client.
 // Retail: 0x06d4eeb0
 void PlayerData::LoadEquipment(EquipDescList const& newList) {
     if (!EquipGateOpen())
@@ -1304,6 +1309,7 @@ unsigned short PlayerData::NextEquipID() {
     return EquipIDGenerator.CreateEquipID();
 }
 
+// Reuses the matching cargo stack's ID for combinable goods outside mission cargo.
 // Retail: 0x06d4efc0
 unsigned short PlayerData::AddEquipment(unsigned int archID, CacheString const& hardpoint,
                                          int count, float health, unsigned char equipped,
@@ -1349,6 +1355,7 @@ unsigned short PlayerData::AddEquipment(unsigned int archID, CacheString const& 
     return equipID;
 }
 
+// The notify flag controls only the client packet. Controllers also hear about failed removals.
 // Retail: 0x06d4f100
 void PlayerData::RemoveEquipment(unsigned short id, int count, bool notify) {
     if (!EquipGateOpen())
@@ -1456,6 +1463,7 @@ void PlayerData::ResetTotalEarned() {
     TotalEarned = TotalEquipmentValue();
 }
 
+// Keeps the ship and its equipment as they were on base entry for subsequent comparisons.
 // Retail: 0x06d4fc30
 void PlayerData::SnapshotEquipment() {
     EquipSnapshotArch = ShipArchetype;

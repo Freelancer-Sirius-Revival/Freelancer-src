@@ -21,6 +21,7 @@ namespace
     HANDLE s_StopEvent = nullptr;       // set by the console handler
     HANDLE s_StoppedEvent = nullptr;    // set when the shutdown is complete
 
+    // Let the main thread stop the server. On console close, allow up to four seconds for cleanup.
     BOOL WINAPI HandleConsoleControl(DWORD type)
     {
         SetEvent(s_StopEvent);
