@@ -1,6 +1,6 @@
 ---
 title: Star system configuration (New York, Li01)
-summary: Li01 illustrates how system INI sections define objects, NPC traffic, travel routes and environmental effects.
+summary: Match New York's INI zones to patrol routes, NPC spawn locations, trade lanes and environmental effects.
 audience:
   - modders
   - contributors
@@ -19,11 +19,11 @@ depends_on: []
 pipeline_test: false
 ---
 
-## System overview
+## New York zones and NPC traffic
 
-New York's `DATA/UNIVERSE/SYSTEMS/LI01/li01.ini` defines 140 objects, 414 zones, 36 encounter parameter entries, four light sources, nine asteroid and debris fields and two nebulae.
+New York has 414 zones, yet most NPC traffic appears close to the player. The maps match the zones in `DATA/UNIVERSE/SYSTEMS/LI01/li01.ini` to patrol paths, trade lanes and exclusion areas. A recorded flight past Newark shows where ships spawn and which ones remain after the player moves on.
 
-NPC traffic does not fill the system. Content keeps a bubble of ships around each player: every 3 seconds it looks at the zones the player is in and may spawn one formation, most often just outside 2.5 km from him, and every second it runs down the lifetime of each NPC ship that is farther than 2.5 km from every player. Patrol paths, trade lanes, dock launches and mission scripts decide where in that bubble a formation appears and where it flies.
+By default, the population manager checks nearby zones every three seconds. New formations often appear just outside 2,500 m. Ships far from every player lose lifetime unless a trade lane keeps them active. The guide also traces the system's 140 objects, 36 encounter parameter entries, four lights, nine asteroid and debris fields and two nebulae to their readers.
 
 :::media media/system-anatomy/system_zones_annotated.png
 caption: New York from above with the 414 zones of li01.ini outlined by kind: the 267 path cylinders in grey, population zones in green, the fields of the Badlands (south) and around Pittsburgh (north-east) in orange, the 8 trade lane zones and the lane rings in cyan, the 56 random mission spheres dashed in yellow, 38 exclusion zones in red, the 7 damage zones in magenta

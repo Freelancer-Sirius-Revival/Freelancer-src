@@ -3,7 +3,7 @@ title: Effects and lights
 summary: Alchemy particles, explosions, fuses, beams and lighting in space and on bases.
 icon: effect
 order: 12
-guides: [dormant-features]
+guides: [alchemy-effects, object-lights-and-beam-lights, dormant-features]
 ---
 Particle effects are Alchemy effects: alchemy.dll reads `.ale` effect libraries ([[AlchemyImpl::CFXEffectLibrary]]) and updates and draws their node trees ([[AlchemyImpl::CAlchemy]]). The client wraps each running effect in a [[CEffectBase]] attached to a game object, picked by nickname from the effect archetypes ([[EffectArch]]). Explosions, hit effects and fuse actions start such effects; lights are engine lights the client places for systems, bases and equipment.
 

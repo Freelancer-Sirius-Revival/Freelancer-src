@@ -225,6 +225,7 @@ export interface UsedByEntry {
 
 export interface SymbolRecord {
   id: string;
+  typeSymbolId?: string;
   name: string;
   qualifiedName: string;
   kind: string;
@@ -269,6 +270,16 @@ export interface FileOutlineEntry {
   isDefinition: boolean;
 }
 
+export type SourceFile = [path: string, module: string, lines: number];
+
+export interface ExternalInfo {
+  library: string;
+  header: string;
+  description: string;
+  url?: string;
+  signature: string;
+}
+
 export interface FileDetail {
   schemaVersion: number;
   path: string;
@@ -285,6 +296,8 @@ export interface FileDetail {
   /** Guides that show the file in an excerpt or link to it (absent in older data). */
   guides?: { slug: string; title: string }[];
   spans: [number, number, number, string][];
+  externals?: [number, number, number, string][];
+  externalInfo?: Record<string, ExternalInfo>;
   content: string;
 }
 
@@ -405,6 +418,17 @@ export interface GuideMermaidAnchor {
   target: string;
   name: string;
   module: string;
+}
+
+export interface GuideMissionBranchBlock {
+  type: 'mission-branch';
+  code: string;
+  name: string;
+  target: string;
+  radius: number;
+  objective: string;
+  watched: string;
+  branches: { name: string; state: 'ON' | 'OFF'; caption: string }[];
 }
 
 export interface GuideMermaidBlock {
@@ -541,6 +565,7 @@ export type GuideBlock =
   | GuideMarkdownBlock
   | GuideExcerptBlock
   | GuideMermaidBlock
+  | GuideMissionBranchBlock
   | GuideMediaBlock
   | GuideFrameBlock;
 

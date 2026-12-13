@@ -50,7 +50,7 @@ There is no floating-point syntax: a value such as `1.5` reads as 1. Where a D3D
 ## 2. Start-up sequence and the sections that drive it
 
 1. `DALib::Startup` loads the file (above) with `SetINIConfig(path, 0)`.
-2. `CFCOManager::LoadConfiguration` ([DACOM.cpp](../../src/Engine/DACOM/DACOM.cpp#L591)) reads `[DACOM]` and then loads the DLLs in `[Libraries]`. It runs once per process.
+2. `CFCOManager::LoadConfiguration` ([DACOM.cpp](../../src/Engine/DACOM/DACOM.cpp#L593)) reads `[DACOM]` and then loads the DLLs in `[Libraries]`. It runs once per process.
 3. `DALib::Startup` creates the `SystemContainer`, which reads `[System]` and creates the listed components (section 5).
 4. The engine (`EngBase`) reads `[Engine]`; the render manager (`RendComp`) reads `[RenderManager]` (sections 6, 7). Each component reads its own section when it initialises (sections 8 to 13).
 
@@ -60,24 +60,24 @@ Failures in a component are logged and skipped rather than aborting, unless note
 
 ## 3. `[DACOM]`
 
-Read by `CFCOManager::LoadConfiguration` ([DACOM.cpp](../../src/Engine/DACOM/DACOM.cpp#L591)).
+Read by `CFCOManager::LoadConfiguration` ([DACOM.cpp](../../src/Engine/DACOM/DACOM.cpp#L593)).
 
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
-| `DllPath` | path | none (empty: `SearchPath` uses its default order: exe directory, system directories, `PATH`) | Directory searched for the DLLs named in `[Libraries]`. An absolute value (first character `\` or `/`, or second character `:`) is used as is. Any other value is relative to the **directory of the executable**: leading `.\` (or `./`) segments are skipped and each leading `..\` (or `../`) climbs one directory, then the remainder is appended (`.\` gives the exe directory itself). A relative value that starts with `.` but is not one of those forms (for example `.x` or a lone `.`) never advances and **hangs** (retail behaviour). | [DACOM.cpp](../../src/Engine/DACOM/DACOM.cpp#L607) |
-| `IgnoreDACOMEnv` | bool | false | Controls whether the environment variable `DACOM` may replace `DllPath`. A value whose first four characters are `true` (case-insensitive, so `trueish` also counts) ignores the variable. A value that does not start with `false` and whose `atoi` is non-zero (for example `1`) also ignores it. Everything else, including `yes` and an empty value, leaves the variable active. | [DACOM.cpp](../../src/Engine/DACOM/DACOM.cpp#L673) |
+| `DllPath` | path | none (empty: `SearchPath` uses its default order: exe directory, system directories, `PATH`) | Directory searched for the DLLs named in `[Libraries]`. An absolute value (first character `\` or `/`, or second character `:`) is used as is. Any other value is relative to the **directory of the executable**: leading `.\` (or `./`) segments are skipped and each leading `..\` (or `../`) climbs one directory, then the remainder is appended (`.\` gives the exe directory itself). A relative value that starts with `.` but is not one of those forms (for example `.x` or a lone `.`) never advances and **hangs** (retail behaviour). | [DACOM.cpp](../../src/Engine/DACOM/DACOM.cpp#L609) |
+| `IgnoreDACOMEnv` | bool | false | Controls whether the environment variable `DACOM` may replace `DllPath`. A value whose first four characters are `true` (case-insensitive, so `trueish` also counts) ignores the variable. A value that does not start with `false` and whose `atoi` is non-zero (for example `1`) also ignores it. Everything else, including `yes` and an empty value, leaves the variable active. | [DACOM.cpp](../../src/Engine/DACOM/DACOM.cpp#L675) |
 
-**Environment variable `DACOM`.** Unless ignored as above, if the process environment contains `DACOM`, its text **replaces** `DllPath` entirely (it is used verbatim as the search directory, whatever the INI said). It is read with `getenv("DACOM")` ([DACOM.cpp](../../src/Engine/DACOM/DACOM.cpp#L684)); there is no other environment variable.
+**Environment variable `DACOM`.** Unless ignored as above, if the process environment contains `DACOM`, its text **replaces** `DllPath` entirely (it is used verbatim as the search directory, whatever the INI said). It is read with `getenv("DACOM")` ([DACOM.cpp](../../src/Engine/DACOM/DACOM.cpp#L686)); there is no other environment variable.
 
 ---
 
 ## 4. `[Libraries]`
 
-Loaded by `CFCOManager::LoadLibraries` ([DACOM.cpp](../../src/Engine/DACOM/DACOM.cpp#L706)) and `AddLibrary` ([DACOM.cpp](../../src/Engine/DACOM/DACOM.cpp#L416)).
+Loaded by `CFCOManager::LoadLibraries` ([DACOM.cpp](../../src/Engine/DACOM/DACOM.cpp#L708)) and `AddLibrary` ([DACOM.cpp](../../src/Engine/DACOM/DACOM.cpp#L418)).
 
 | Entry | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
-| one DLL per line | bare word | none | Repeatable and ordered: the DLLs are loaded in file order, and the order is observable (a module's factories are registered from its `DllMain`; later sections create components by name from them). The first word of the line is the name; anything after the first blank, tab or `;` is cut. The name must carry its extension (`ReadFile.dll`) because no default extension is added, and cannot contain spaces. It is resolved with `SearchPathA(DllPath, name)`: a bare name is searched in `DllPath`; a name given as an absolute path is used as is. The file in `bin\` lists bare names and sets `DllPath = .\`, which resolves to the executable's directory, so the DLLs built from `src/` are the ones loaded. A name that is not found logs "unable to find dll" and is skipped; a DLL that fails to load logs "unable to load dll" and is skipped. The component manager is considered initialised when at least one DLL loaded. Lines are read into a 260-byte buffer. | [DACOM.cpp](../../src/Engine/DACOM/DACOM.cpp#L706) |
+| one DLL per line | bare word | none | Repeatable and ordered: the DLLs are loaded in file order, and the order is observable (a module's factories are registered from its `DllMain`; later sections create components by name from them). The first word of the line is the name; anything after the first blank, tab or `;` is cut. The name must carry its extension (`ReadFile.dll`) because no default extension is added, and cannot contain spaces. It is resolved with `SearchPathA(DllPath, name)`: a bare name is searched in `DllPath`; a name given as an absolute path is used as is. The file in `bin\` lists bare names and sets `DllPath = .\`, which resolves to the executable's directory, so the DLLs built from `src/` are the ones loaded. A name that is not found logs "unable to find dll" and is skipped; a DLL that fails to load logs "unable to load dll" and is skipped. The component manager is considered initialised when at least one DLL loaded. Lines are read into a 260-byte buffer. | [DACOM.cpp](../../src/Engine/DACOM/DACOM.cpp#L708) |
 
 If the section is missing the manager logs "[Libraries] group not found" and stays uninitialised (`SetINIConfig` still reports success, so `DALib::Startup` goes on without any library). **No fallback**: a name that cannot be resolved through `DllPath` is never looked up anywhere else.
 
@@ -85,11 +85,11 @@ If the section is missing the manager logs "[Libraries] group not found" and sta
 
 ## 5. `[System]`
 
-Read by `CSystemContainer::LoadSystemComponents` ([SystemContainer.cpp](../../src/Engine/System/SystemContainer.cpp#L283)).
+Read by `CSystemContainer::LoadSystemComponents` ([SystemContainer.cpp](../../src/Engine/System/SystemContainer.cpp#L285)).
 
 | Entry | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
-| `Name` or `Name = extra` | component name + optional text | none | One system component per line, in order; an absent section means no components. Each name is passed to `CreateInstance` as an aggregate description together with the optional text after `=`. A line that is empty or whose first character is `;` is skipped; the name is cut at the first blank or tab. The result of every line is logged as a notice (`OK` or `FAILED`); a failed component is dropped and the next line is still processed. After the last line all components are initialised (`Initialize`), and a component whose initialisation fails is removed. The line buffer is 256 characters. Names are the component names registered by the loaded libraries and are not validated. | [SystemContainer.cpp](../../src/Engine/System/SystemContainer.cpp#L283) |
+| `Name` or `Name = extra` | component name + optional text | none | One system component per line, in order; an absent section means no components. Each name is passed to `CreateInstance` as an aggregate description together with the optional text after `=`. A line that is empty or whose first character is `;` is skipped; the name is cut at the first blank or tab. The result of every line is logged as a notice (`OK` or `FAILED`); a failed component is dropped and the next line is still processed. After the last line all components are initialised (`Initialize`), and a component whose initialisation fails is removed. The line buffer is 256 characters. Names are the component names registered by the loaded libraries and are not validated. | [SystemContainer.cpp](../../src/Engine/System/SystemContainer.cpp#L285) |
 
 The component that is created reads the `extra` text. The only component documented here that uses it is the render pipeline `DirectX9` (RP9): `DirectX9 = MySection` makes RP9 read its settings from `[MySection]`; without it the section is `RenderPipeline` ([RP9.cpp](../../src/Engine/RP9/RP9.cpp#L885)).
 

@@ -636,6 +636,8 @@ BOOL CFLServerApp::OnIdle(LONG count)
 	return CWinApp::OnIdle(count);
 }
 
+// Pumping messages while waiting for the server can reenter shutdown. Mark it in progress before
+// the first wait.
 // Retail: 0x0040b510
 bool CFLServerApp::BeginShutdown()
 {

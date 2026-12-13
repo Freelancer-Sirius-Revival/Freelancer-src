@@ -7,6 +7,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from tools.explorer.generator.external_calls import add_external_spans
 from tools.explorer.generator.guides import (
     AnchorResolver,
     build_and_validate_guides,
@@ -242,6 +243,53 @@ caption: Target update
         self.assertNotIn("%% anchor", mermaids[0]["code"])
         self.assertIn("src/Game/Common/Objects/Ship.cpp", guide["linkedFiles"])
         self.assertIn(excerpts[0]["file"], guide["linkedFiles"])
+
+    def test_mission_branch_uses_ini_values_and_checks_trigger_links(self):
+        guide_p = self.root / "docs/architecture/mission.md"
+        guide_p.parent.mkdir(parents=True, exist_ok=True)
+        source = """---
+title: Trigger branch
+summary: Compare two states
+audience: [modders]
+symbols: [CShip]
+---
+Before
+```mission-branch
+[Trigger]
+nickname = near
+Cnd_DistShip = inside, Player, Ring, 1500
+Act_SetNNObj = stop
+Act_ActTrig = early
+Act_ActTrig = late
+
+[Trigger]
+nickname = early
+Cnd_WatchTrigger = line, ON
+Act_DeactTrig = late
+; outcome = Skip the next line.
+
+[Trigger]
+nickname = late
+Cnd_WatchTrigger = line, OFF
+Act_DeactTrig = early
+; outcome = Continue.
+```
+After
+"""
+        guide_p.write_text(source, encoding="utf-8")
+        guide, errors = parse_and_validate_guide(self.root, guide_p, self.resolver)
+        self.assertEqual(errors, [])
+        before, graph, after = guide["blocks"]
+        self.assertEqual((before["content"], after["content"]), ("Before", "After"))
+        self.assertEqual(graph["type"], "mission-branch")
+        self.assertEqual((graph["radius"], graph["watched"], graph["objective"]), (1500, "line", "stop"))
+        self.assertEqual(graph["branches"][0], {"name": "early", "state": "ON", "caption": "Skip the next line."})
+        for key in ("line, OFF", "Act_ActTrig = early", "Act_DeactTrig = late", "1500", "```\nAfter"):
+            with self.subTest(key=key):
+                guide_p.write_text(source.replace(key, "invalid"), encoding="utf-8")
+                guide, errors = parse_and_validate_guide(self.root, guide_p, self.resolver)
+                self.assertIsNone(guide)
+                self.assertIn("mission-branch", str(errors[0]))
 
     def test_broken_excerpt_inline_and_mermaid_fail_with_diagnostics(self):
         guide_p = self.root / "docs/architecture/test-bad.md"
@@ -950,6 +998,29 @@ void ReadDebrisArch(INIReader* reader)
             self.assertFalse(by_key["direct_key"]["occurrences"][0]["sectionInferred"])
 
 
+class TestExternalCalls(unittest.TestCase):
+    def test_external_calls_preserve_project_symbols_and_skip_macro_expansions(self):
+        payload = {"content": "abort();\nPostQuitMessage(-1);\nQUIT();\nabort();"}
+        calls = {
+            (1, 1, "abort", "corecrt_terminate.h", "void ()"),
+            (2, 1, "PostQuitMessage", "winuser.h", "void (int)"),
+            (3, 1, "PostQuitMessage", "winuser.h", "void (int)"),
+            (4, 1, "abort", "corecrt_terminate.h", "void ()"),
+        }
+        add_external_spans(payload, calls, {(4, 1): (5, "Local::abort")})
+        self.assertEqual(payload["externals"], [[1, 1, 5, "abort"], [2, 1, 15, "PostQuitMessage"]])
+        self.assertEqual(payload["externalInfo"]["abort"]["library"], "C runtime")
+        self.assertIn("WM_QUIT", payload["externalInfo"]["PostQuitMessage"]["description"])
+
+    def test_external_columns_use_utf16_and_require_exact_tokens(self):
+        prefix = "/* \U0001f600 */ "
+        payload = {"content": prefix + "abort();\nabort_handler();"}
+        calls = {(line, col, "abort", "stdlib.h", "void ()")
+                 for line, col in [(1, len(prefix.encode()) + 1), (2, 1)]}
+        add_external_spans(payload, calls, {})
+        self.assertEqual(payload["externals"], [[1, 10, 5, "abort"]])
+
+
 class TestShardFormats(unittest.TestCase):
     def test_symbol_bucket_is_stable_and_case_folded(self):
         # Values pinned against the UI's symbolBucket (web/src/lib/data.ts).
@@ -1143,6 +1214,7 @@ struct CEEngine
                             "parentUsr": "c:@S@CEEngine",
                             "parentLoc": f"{hdr_rel}:26:8",
                             "displayName": "Cast(void *)",
+                            "typeUsr": "c:@S@CEEngine",
                         },
                         {
                             "key": "c:@S@CEEngine@F@Cast#2",
@@ -1183,6 +1255,7 @@ struct CEEngine
                 self.assertNotIn("(unnamed", sid)
                 self.assertNotIn(":\\", sid)
 
+            self.assertEqual(syms["CEEngine::Cast"]["typeSymbolId"], "CEEngine")
             self.assertIn("Rp9TextureHandle::CubeTexture", syms)
             self.assertEqual(syms["Rp9TextureHandle::CubeTexture"]["parentId"], "Rp9TextureHandle")
             self.assertEqual(syms["Rp9TextureHandle::CubeTexture"]["docComment"], "Cube map texture handle.")
@@ -1466,6 +1539,7 @@ public:
                 file_json["docComment"],
                 "The power plant and the engine: CEPower and CEEngine.\n\nSecond summary paragraph.",
             )
+            self.assertEqual(json.loads((out_dir / "files.json").read_bytes()), [[hdr, "Common", 16]])
             self.assertEqual(file_json["retailOrigin"], "Common.dll, classes CEPower and CEEngine.")
 
             sym_shard = _symbol_shard(out_dir, "CEEngine")

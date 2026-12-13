@@ -716,6 +716,8 @@ void CBaseRichTextWin::SetNormSize(float width, float height)
     m_ScrollBarH->SetTransform(&placed);
 }
 
+// Keep the projected pixel dimensions separate from the rounded bitmap size. Small changes in
+// screen coverage can reuse the same bitmap.
 // Retail: 0x00579e90
 void CBaseRichTextWin::EnsureSurface()
 {

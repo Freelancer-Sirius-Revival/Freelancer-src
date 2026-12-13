@@ -107,7 +107,7 @@ Every key of `[Data]` names a file (or, for `bases`, a loading step). The values
 
 Loading happens in two passes over the same section:
 
-1. `DataConfig::Startup` ([DataConfig.cpp](../../src/Game/Common/Core/DataConfig.cpp)) runs on **both** client and server. It handles the keys marked *both* below. It is reference-counted: a second call only increments the counter and does not re-read the file. After the loop it also loads the binary `AI\state_graph.db` from the Data folder (not an INI file). On the client a progress callback sees every value first and can abort the load.
+1. `DataConfig::Startup` ([DataConfig.cpp](../../src/Game/Common/Core/DataConfig.cpp)) runs on **both** client and server. It handles the keys marked *both* below. It is reference-counted: a second call only increments the counter and does not re-read the file. After the loop it also loads the text file `AI\state_graph.db` from the Data folder as a table of behaviour weights. On the client a progress callback sees every value first and can abort the load.
 2. The client then runs `LoadClientINIData` ([DataConfigProgress.cpp](../../src/Freelancer/Client/Core/DataConfigProgress.cpp)) for the keys marked *client*. `gate_tunnels` and `jump_effect` are captured earlier by `DisplaySettings::LoadStartupConfig` and loaded by their own modules later.
 
 | Key | Count in `bin\freelancer.ini` | Side | What the file holds | Loader | Documented in |

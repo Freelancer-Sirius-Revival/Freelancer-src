@@ -493,6 +493,8 @@ void CNNPreferences::MarkKeyMapDirtyAndReload()
     FillKeyRows((int)m_KeyScroll->SetProperty(SCROLL_PROP_GET_VALUE, 0, 0));
 }
 
+// Handle hover help before the page transition and confirmation checks. Those checks can block
+// clicks while tooltips still respond.
 // Retail: 0x004ac0a0
 intptr_t CNNPreferences::SetProperty(int msg, uintptr_t a, uintptr_t b)
 {

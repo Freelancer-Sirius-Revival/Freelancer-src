@@ -734,6 +734,49 @@ def _process_prose_images(
     return "".join(parts)
 
 
+def _mission_branch(code: str) -> dict:
+    """Read the three INI sections used by the distance and watch-trigger diagram."""
+    preamble, *sections = code.split("[Trigger]")
+    if preamble.strip() or len(sections) != 3:
+        raise ValueError("expected one distance trigger and two watch triggers")
+
+    def values(section: str, key: str) -> list[str]:
+        return re.findall(rf"^{key}[ \t]*=[ \t]*(.+?)\s*$", section, re.MULTILINE)
+
+    def one(section: str, key: str) -> str:
+        matches = values(section, key)
+        if len(matches) != 1:
+            raise ValueError(f"expected exactly one {key} entry")
+        return matches[0]
+
+    root, *watchers = sections
+    condition = one(root, "Cnd_DistShip")
+    match = re.fullmatch(r"inside,\s*Player,\s*([^, ]+),\s*([1-9]\d*)", condition)
+    if not match:
+        raise ValueError("expected Cnd_DistShip = inside, Player, <object>, <metres>")
+    target, radius = match.groups()
+    branches = []
+    watched = None
+    names = [one(section, "nickname") for section in watchers]
+    if len(set(names)) != 2 or sorted(values(root, "Act_ActTrig")) != sorted(names):
+        raise ValueError("Act_ActTrig must activate both watch triggers")
+    for section, name, other in zip(watchers, names, reversed(names)):
+        trigger, _, state = one(section, "Cnd_WatchTrigger").partition(",")
+        if watched and watched != trigger.strip():
+            raise ValueError("both branches must watch the same trigger")
+        watched = trigger.strip()
+        if other not in values(section, "Act_DeactTrig"):
+            raise ValueError(f"{name} must deactivate {other}")
+        branches.append({"name": name, "state": state.strip(), "caption": one(section, "; outcome")})
+    if not watched or {branch["state"] for branch in branches} != {"ON", "OFF"}:
+        raise ValueError("expected ON and OFF branches of Cnd_WatchTrigger")
+    return {
+        "type": "mission-branch", "code": code, "name": one(root, "nickname"),
+        "target": target, "radius": int(radius), "objective": one(root, "Act_SetNNObj"),
+        "watched": watched, "branches": branches,
+    }
+
+
 def parse_and_validate_guide(
     repo_root: Path,
     guide_path: Path,
@@ -782,6 +825,20 @@ def parse_and_validate_guide(
         fm = FENCE_RE.match(raw)
         if fm and not in_code_fence:
             lang = fm.group(1).lower()
+            if lang == "mission-branch":
+                flush_md()
+                start = i + 1
+                i = start
+                while i < len(body_lines) and body_lines[i].strip() != "```":
+                    i += 1
+                try:
+                    if i == len(body_lines):
+                        raise ValueError("unterminated mission-branch block")
+                    blocks.append(_mission_branch("\n".join(body_lines[start:i])))
+                except ValueError as exc:
+                    errors.append(ValidationError(guide_rel, line_no, lang, str(exc)))
+                i += 1
+                continue
             if lang == "mermaid":
                 flush_md()
                 start_ln = line_no

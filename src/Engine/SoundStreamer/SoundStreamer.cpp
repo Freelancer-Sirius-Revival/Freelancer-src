@@ -365,6 +365,8 @@ int DACOM_API CSoundStreamer::InitializeDevice(StreamerInitDesc* desc)
     return 1;
 }
 
+// Drop the lock while waiting for the worker. After two seconds cleanup proceeds even if the
+// worker has yet to exit.
 void CSoundStreamer::ShutdownDevice()
 {
     if (g_Streamer == nullptr)

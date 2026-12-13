@@ -296,6 +296,8 @@ namespace
     }
 } // namespace
 
+// Changed bones mark their vertices in m_FaceFlags. Blend each marked vertex once, then copy its
+// position and normal to every remapped destination.
 // Retail: 0x065f6bf0
 unsigned char CMeshArchetype::Skin(FLODHolder* holder, DeformVBDesc* vb, unsigned char force)
 {

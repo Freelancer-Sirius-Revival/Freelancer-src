@@ -1,6 +1,6 @@
 ---
-title: Object lighting and beam bolt effects
-summary: Light selection, beam attachment and cleanup when an object is destroyed.
+title: Beam light crash fix and per-object lighting
+summary: The decomp fixes a crash when beam lights outlive their bolts. Compare four and eight light slots in the same scene.
 audience:
   - contributors
   - modders
@@ -14,9 +14,11 @@ depends_on:
 pipeline_test: false
 ---
 
-## Lighting overview
+## Beam light lifetime and the original crash
 
-The client selects Direct3D 9 fixed-function lights for each object. The original prioritizes system lights, often leaving no room for bolts or explosions in its four slots. The decomp defaults to eight slots (`[Lighting] object_light_count` in `decomp_extended.ini`) and removes effect lights (`lgt_effect` in `effects.ini`) when their bolts expire.
+In the original game, adding `lgt_effect` to a beam in `effects.ini` can crash the client when the bolt hits something or expires. The light animation can keep asking for the position of an object the game has already freed. The decomp fixes this by detaching the light before releasing the object ([CB-055](../retail_bugs_fixed.md)).
+
+A separate setting controls which lights reach a surface. The Badlands comparison shows why only three of six explosion lights reach the ship with the original four slots and how the decomp's eight-slot default changes the result. The Newark comparison isolates the light a passing bolt casts on the station deck.
 
 ## Lights per object
 
@@ -74,13 +76,13 @@ alt: The player's ship from behind above Newark Station's deck, firing towards t
 recipe: tools/harnesses/fl_probe/scenarios/scene_beam_lights_newark.ini
 :::
 
-### Dangling light references
+### Dangling light references in the original client
 
 A bolt lasts less than a second. Its light animation can last longer, depending on `lightanim.ini`. After impact or expiry, [[CGameLight::Tick]] can request a transform through freed instance callbacks. This can crash the client or attach the light to another object that reused the instance record.
 
-### Light cleanup on object destruction
+### Decomp fix for light cleanup on object destruction
 
-The client destructor calls [[CGameLight::DetachInstance]] before releasing the object. It clears references to the instance and its children, then disables the affected lights or detaches their animations.
+The decomp calls [[CGameLight::DetachInstance]] before releasing the object. It clears references to the instance and its children, then disables the affected lights or detaches their animations.
 
 :::excerpt CGameLight::DetachInstance
 caption: Light cleanup before instance release

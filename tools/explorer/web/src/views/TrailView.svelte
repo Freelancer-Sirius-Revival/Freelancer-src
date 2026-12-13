@@ -2,7 +2,7 @@
   import Icon from '../components/Icon.svelte';
   import { atlasInline, atlasMarkdown } from '../lib/atlas';
   import { loadAtlasTrail, loadFileDetail } from '../lib/data';
-  import { highlightCppLines, type CodeSpan } from '../lib/highlight';
+  import { highlightCppLines, codeSpans } from '../lib/highlight';
   import { fileHref, moduleHref, navigate, subjectHref, symbolHref, trailHref } from '../lib/router';
   import type { AtlasTrail } from '../lib/types';
   import type { Theme } from '../lib/theme';
@@ -50,13 +50,7 @@
       .join('\n');
     loadFileDetail(exc.file)
       .then((file) => {
-        const spans = new Map<number, CodeSpan[]>();
-        for (const [ln, col, len, sid] of file.spans) {
-          if (ln < exc.startLine || ln > exc.endLine || col <= indent) continue;
-          const arr = spans.get(ln) ?? [];
-          arr.push({ col: col - indent, len, symbolId: sid });
-          spans.set(ln, arr);
-        }
+        const spans = codeSpans(file, exc.startLine, exc.endLine, indent);
         return highlightCppLines(code, t, spans, exc.startLine);
       })
       .catch(() => highlightCppLines(code, t, undefined, exc.startLine))
@@ -75,6 +69,7 @@
   }
 
   function onKey(e: KeyboardEvent) {
+    if (e.target instanceof Element && e.target.closest('[role="dialog"]')) return;
     const tag = (e.target as HTMLElement | null)?.tagName;
     if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
     if (e.key === 'ArrowRight') go(index + 2);

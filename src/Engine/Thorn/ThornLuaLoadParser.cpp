@@ -1795,6 +1795,8 @@ namespace
         FdumpLuaError(__LINE__, message);
     }
 
+    // A script start selects sound or motion from the primary entity. A path animation can become
+    // an attachment according to the secondary entity type.
     // Retail: 0x06f25340
     void ForeachEvent()
     {

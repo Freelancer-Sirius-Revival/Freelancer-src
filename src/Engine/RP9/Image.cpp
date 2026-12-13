@@ -1366,6 +1366,8 @@ HRESULT Rp9LoadSurfaceFromFileInMemory(IDirect3DSurface9* dstSurface,
                                     filter, colorKey);
 }
 
+// DDS textures keep the source format when supported. A short mip chain stops the upload at the
+// first incomplete level and still returns the texture.
 HRESULT Rp9CreateTextureFromFileInMemory(IDirect3DDevice9* device,
                                          LPCVOID srcData,
                                          UINT srcDataSize,

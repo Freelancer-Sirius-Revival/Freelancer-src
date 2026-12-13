@@ -965,6 +965,8 @@ void CPosQuatTypedChannel::ScaledFrame(unsigned char last, Vector* out)
     out->z = scaled.z * TranslationScale;
 }
 
+// When a step wraps, add the motion on each side of the loop boundary. This excludes the jump
+// between the last and first positions.
 // Retail: 0x0661bd30
 unsigned long CPosQuatTypedChannel::Step(Vector* out, float dt)
 {

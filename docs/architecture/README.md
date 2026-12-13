@@ -78,6 +78,14 @@ flowchart LR
 - Every `%% anchor <nodeId> -> <symbolOrFile>` line is validated against the extracted model.
 - The comment lines are stripped before Mermaid renders the diagram; the explorer binds click handlers on each anchored node to open the corresponding symbol or file page.
 
+### Mission trigger branches
+
+A fenced `mission-branch` block embeds a distance slider and a watched trigger's state selector. See [Mission triggers, objectives and dialogue](mission-scripting.md) for a complete example. Use three decoded `[Trigger]` sections with the original key spelling.
+
+1. Start with `Cnd_DistShip = inside, Player, <object>, <metres>`, one `Act_SetNNObj` and an `Act_ActTrig` for each watcher. Use a positive integer distance without a timer.
+2. Provide two `Cnd_WatchTrigger` sections that test the same trigger for `ON` and `OFF`. Each must deactivate the other with `Act_DeactTrig`.
+3. Add a `; outcome = ...` comment to each watcher describing its effect. The viewer highlights the matching branch for a single heartbeat. It does not execute the rest of the script.
+
 ### Images and video (`:::media` and inline images)
 
 Store visual assets (diagrams, screenshots, animated GIFs, and short video clips) under `docs/architecture/media/<guide-slug>/...`. Supported image formats are `.png`, `.webp`, `.jpg`, `.jpeg`, `.svg`, and `.gif` (`mediaKind: "image"`). Supported video formats are `.webm` and `.mp4` (`mediaKind: "video"`).

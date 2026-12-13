@@ -1,6 +1,6 @@
 ---
 title: Random mission spawn fixes
-summary: Population exclusion spheres and vignette exclusion zones affect NPC traffic and mission availability.
+summary: Compare the original and fixed rules for suppressing traffic and choosing mission locations.
 audience:
   - contributors
   - modders
@@ -15,11 +15,11 @@ depends_on: []
 pipeline_test: false
 ---
 
-## Spawn defects
+## Traffic suppression and mission placement bugs
 
-In Content.dll, [[CSpacePop]] spawns NPC traffic from nearby zones. Random missions select a marked objective zone and exclude ambient traffic around the battle while a player is nearby.
+In the original game, a mission can suppress NPC traffic at the same coordinates in another star system. A second bug lets the mission generator choose a hole in an asteroid field as a mission site because its name contains `vignette`. The maps compare the locations affected by each bug before and after the fixes.
 
-The original game has a defect in each: an exclusion sphere records no system, so it suppresses traffic at the same coordinates in every system; and every zone whose nickname contains `vignette` counts as a lawful mission zone, the holes that vignettes cut into asteroid fields included. The decomp fixes both behind two `[Fixes]` keys of `decomp_extended.ini`, `population_sphere_per_system` and `mission_zones_skip_exclusions`, both on by default ([retail_bugs_fixed.md](../retail_bugs_fixed.md), GA-054 and GA-055). The Systems page for [Random missions and population](#/atlas/random-missions-and-population) lists the code around them.
+Both fixes are enabled by default in `decomp_extended.ini` under `[Fixes]`. `population_sphere_per_system` confines [[CSpacePop]] exclusions to their own system. `mission_zones_skip_exclusions` filters out exclusion zones when selecting objectives. See [GA-054 and GA-055](../retail_bugs_fixed.md) and [Random missions and population](#/atlas/random-missions-and-population).
 
 ## Exclusion spheres
 

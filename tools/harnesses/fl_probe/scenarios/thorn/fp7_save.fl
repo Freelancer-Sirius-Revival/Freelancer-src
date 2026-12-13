@@ -1,0 +1,35 @@
+[Player]
+name = fl_probe_pilot
+rank = 0
+Description = SpacePilot
+money = 2000
+voice = trent_voice
+costume = trent
+com_costume = trent
+system = FP7_system
+pos = 3254, 1354, -21807
+rotate = 0, 0, 0
+ship_archetype = li_fighter
+equip = ge_lf_engine_01
+equip = shield01_mark02_lf, HpShield01
+equip = li_fighter_power01
+equip = ge_s_scanner_01
+equip = ge_s_tractor_01
+house = 0.91, li_n_grp
+house = 0.65, li_p_grp
+
+[Time]
+seconds = 0
+
+[StoryInfo]
+ship_bought = false
+Mission = GenericMission, ..\fl_probe_msn\fp7_camera.ini
+MissionNum = 1
+
+[Group]
+nickname = li_n_grp
+ids_name = 196846
+ids_info = 66200
+ids_short_name = 196895
+rep = 0.91, li_n_grp
+rep = 0.91, li_p_grp

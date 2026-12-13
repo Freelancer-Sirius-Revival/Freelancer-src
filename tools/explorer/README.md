@@ -42,6 +42,9 @@ Optional `serve` flags:
 - **Search** opens with `/`. Results prioritize exact full names, then short names and prefixes.
 - **Referencing files** on a symbol page can be filtered by path or module. **Preview** shows the source around each reference.
 - **Source files** accept a line number or range such as `40-55` in the sticky header. You can also click a line number and Shift-click another. The URL includes the selection and preserves the link back to the guide or trail.
+- **Definition previews** open when you hover over or focus a linked symbol. Press `F2` to scroll inside a preview and `Esc` to dismiss it. Jump to the declaration, definition, type or a referencing file. Clicking the original link still opens its symbol page.
+- **Library calls** with dotted underlines show the compiler signature, header and a short description. The offline descriptions cover selected Windows and C runtime calls. For example, open `src/Engine/DACOM/DACOM.cpp` and compare `PostQuitMessage` and `abort` inside `DefaultDump`.
+- **Source folders** open from the path above the code. Select `Engine` to see its immediate subfolders and files across modules.
 
 ## Validating architecture guides (fast check)
 

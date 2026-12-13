@@ -67,7 +67,7 @@ lgt_radius = 12
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
 | `nickname` | str (whole value) | - | Entry key (case-insensitive). | [L261](../../src/Freelancer/Client/Common/Graphics/VisEffectArch.cpp#L261) |
-| `effect_crc` | int (`atoi`) | 0 | Stored unchanged (the name suggests the CRC of the alchemy effect it plays; the loader does not check it). | [L271](../../src/Freelancer/Client/Common/Graphics/VisEffectArch.cpp#L271) |
+| `effect_crc` | int (`atoi`) | 0 | Case-sensitive Alchemy hash of the effect name inside the ALE. [CreateAlchemyNodes](../../src/Freelancer/Client/Space/Effects/ParticleEffect.cpp#L185) uses the 32-bit pattern, including for negative INI values. | [L271](../../src/Freelancer/Client/Common/Graphics/VisEffectArch.cpp#L271) |
 | `has_alpha` | bool | false | Effect uses alpha blending. | [L275](../../src/Freelancer/Client/Common/Graphics/VisEffectArch.cpp#L275) |
 | `alchemy` | str (whole value), max 259 chars | empty | Path of the alchemy effect library (`.ale`) the effect comes from. | [L279](../../src/Freelancer/Client/Common/Graphics/VisEffectArch.cpp#L279) |
 | `textures` | str (whole value) | - | One texture-library name per key; repeatable, the names are kept in order. Each is resolved when the effect is first loaded; one that cannot be loaded logs "[VisEffect] ...: Failed to load texture library: %s. Removing from txm list." and is dropped. | [L285](../../src/Freelancer/Client/Common/Graphics/VisEffectArch.cpp#L285), [L866](../../src/Freelancer/Client/Common/Graphics/VisEffectArch.cpp#L866) |

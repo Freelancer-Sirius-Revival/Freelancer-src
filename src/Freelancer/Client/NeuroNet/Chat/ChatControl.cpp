@@ -459,6 +459,8 @@ void CChatControl::RefreshCounts()
     m_BroadcastList->SetItemCount(channels, 0);
 }
 
+// Disabled channels keep their place in the scrolling list. Their rows show the inactive style
+// and accept neither hover nor selection.
 // Retail: 0x00465110
 void CChatControl::FillBroadcast(int firstItem, unsigned visibleRows)
 {

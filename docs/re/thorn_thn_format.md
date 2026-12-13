@@ -136,7 +136,7 @@ Common properties: `duration`, `flags`, `event_flags`, `param_curve`, `pcurve_pe
 | 18 | `START_FLR_HEIGHT_ANIM` | `floor_height`, `target_part`, `target_type` directly in the event properties |
 | 19 | `SUBTITLE` | `strid` |
 
-Before creation, an event of type 6 whose primary entity has type 1–8 is turned into `ATTACH_ENTITY`. The generic `START = 23` becomes `START_SOUND` for SOUND and `START_MOTION` for the other types. `PROPERTY_ANIM = 0` does not denote this generic START.
+The loader converts `START_PATH_ANIMATION` to `ATTACH_ENTITY` if the **secondary** entity has type 1–8. For a camera following a path, put the camera first and the `MOTION_PATH` (type 11) second. The generic `START = 23` becomes `START_SOUND` for SOUND and `START_MOTION` for the other types. `PROPERTY_ANIM = 0` does not denote this generic START.
 
 In the event's `spatialprops`, `pos`, `axisrot = {angle, axis}`, `q_orient = {x,y,z,w}` and a three-column `orient` are allowed. When `q_orient` is present the matrix `orient` is not read. The targets use `ROOT = 0`, `HARDPOINT = 1`, `PART = 2`.
 

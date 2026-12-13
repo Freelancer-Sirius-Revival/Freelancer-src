@@ -253,6 +253,8 @@ bool UTFWalker::CloseHandle(UTFHandle* handle)
     return true;
 }
 
+// Only the last path component is a search mask. Resolve the directory once and keep the
+// enumeration state in a slot for subsequent matches.
 int UTFWalker::FindFirst(const char* pattern, WIN32_FIND_DATAA* out, unsigned long baseValue)
 {
     const unsigned char* node = nullptr;

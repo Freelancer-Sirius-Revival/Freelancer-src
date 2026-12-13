@@ -4410,6 +4410,7 @@ int __cdecl HookSendComm(unsigned int sender, unsigned int target, unsigned int 
 
 // Ships that got a directive, sampled by the trace_positions option (at most 16).
 std::vector<unsigned int> g_TracedShips;
+void RecordNpcGoto(unsigned int ship, const float* destination);
 
 int __cdecl HookSubmitDirective(unsigned int ship, void* op) {
     if (g_TracedShips.size() < 16 &&
@@ -4436,6 +4437,9 @@ int __cdecl HookSubmitDirective(unsigned int ship, void* op) {
     if (haveGoto) {
         float f[0x68 / 4];
         std::memcpy(f, gotoWords, sizeof(f));
+        if (result == 1 && gotoWords[3] == 1) {  // OP_R_TYPE_ACCEPTED, GOTO_KIND_POINT
+            RecordNpcGoto(ship, f + 4);
+        }
         len += std::snprintf(msg + len, sizeof(msg) - len,
                              ",\"goto_kind\":%d,\"dest\":[%.0f,%.0f,%.0f],\"max_speed\":%.1f,\"tether_object\":%u,\"tether_near\":%.0f,\"tether_far\":%.0f",
                              static_cast<int>(gotoWords[3]), f[4], f[5], f[6], f[0x54 / 4],
@@ -17413,6 +17417,11 @@ void SceneOnContentLoaded(HMODULE content) {
 
 // ---- Markers and annotations ----
 
+struct TrackPoint {
+    ULONGLONG ms;
+    float pos[3];
+};
+
 struct SceneMarker {
     std::string id;
     std::string kind;
@@ -17425,6 +17434,11 @@ struct SceneMarker {
     int offsetX = 40;
     int offsetY = -40;
     bool labels = false;
+    // npc_route locks onto one ship. The points are accepted GotoVec orders and
+    // sampled server positions, both in world space so the camera can move.
+    unsigned int npcId = 0;
+    std::vector<std::array<float, 3>> waypoints;
+    std::vector<std::array<float, 3>> flightPath;
     std::vector<std::string> hardpoints;
     std::string control;
     std::vector<std::string> types;  // kind effects: the effect types shown
@@ -17450,6 +17464,8 @@ struct SceneMarker {
     double newSeconds = 0.0;  // kind ships: ships created in the last that many seconds
     COLORREF newColor = RGB(255, 255, 255);
     ULONGLONG setMs = 0;      // the probe clock when the marker was set (spawn_points, track)
+    std::vector<TrackPoint> cameraTrack;  // camera_track: recorded until a probe camera takes over
+    int tickSeconds = 0;
     // kind ships: labels = type (the ship archetype's name) or faction_type (faction and type).
     std::string labelMode;
     std::string labelsSkip;   // kind ships, solars: no label for nicknames or names that match
@@ -17488,6 +17504,18 @@ struct SceneAnnotations {
 };
 
 SceneAnnotations g_SceneAnnotations;
+
+void RecordNpcGoto(unsigned int ship, const float* destination) {
+    bool recorded = false;
+    for (SceneMarker& m : g_SceneAnnotations.markers) {
+        if (m.npcId == ship && ship != 0 && m.waypoints.size() < 256) {
+            m.waypoints.push_back({destination[0], destination[1], destination[2]});
+            recorded = true;
+        }
+    }
+    if (recorded) CountGameEvent("npc_goto");
+}
+
 bool g_VideoAnnotate = false;
 // Legend entries a marker adds while it is drawn (ships with color_by = faction); they follow
 // the annotation's own legend lines.
@@ -18890,15 +18918,33 @@ void DrawSceneZones(ScenePainter& p, const SceneMarker& m) {
 }
 
 // The player's positions every half second since the first track marker was set.
-struct TrackPoint {
-    ULONGLONG ms;
-    float pos[3];
-};
 std::vector<TrackPoint> g_PlayerTrack;
 bool g_PlayerTrackOn = false;
 
-// Per frame: the positions of newly announced NPC ships and the player's track.
+// Start at the first game camera frame inside the optional start sphere. The probe camera
+// can then show the recorded path from outside without adding its own position to the trail.
+void RecordCameraTrack(SceneMarker& marker) {
+    if (g_SceneCamera.mode != "game") return;
+    PatchActiveCamera();
+    if (!g_SceneView.valid || g_TotalFrames - g_SceneView.frame > 1) return;
+    const ULONGLONG now = ProbeClockMs();
+    auto& track = marker.cameraTrack;
+    if (track.size() >= 100000 || (!track.empty() && now - track.back().ms < 50)) return;
+    const float* pos = g_SceneView.position;
+    if (track.empty() && !marker.at.empty()) {
+        double start[3];
+        if (!ScenePoint(marker.at, start)) return;
+        const double x = start[0] - pos[0], y = start[1] - pos[1], z = start[2] - pos[2];
+        if (x * x + y * y + z * z > marker.radius * marker.radius) return;
+    }
+    track.push_back({now, {pos[0], pos[1], pos[2]}});
+}
+
+// Per frame: the positions of newly announced NPC ships and flight tracks.
 void SceneTrackTick() {
+    for (SceneMarker& marker : g_SceneAnnotations.markers) {
+        if (marker.kind == "camera_track") RecordCameraTrack(marker);
+    }
     if (!ResolveTraceExports() || g_TraceFns.getLocation == nullptr) {
         return;
     }
@@ -18907,6 +18953,18 @@ void SceneTrackTick() {
         ++c.tries;
         float rot[9] = {};
         c.located = ObjectLocationGuarded(c.id, c.pos, rot);
+    }
+    for (SceneMarker& m : g_SceneAnnotations.markers) {
+        if (!m.npcId || m.flightPath.size() >= 10000) continue;
+        std::array<float, 3> pos;
+        float rot[9] = {};
+        if (!ObjectLocationGuarded(m.npcId, pos.data(), rot)) continue;
+        if (!m.flightPath.empty()) {
+            const auto& last = m.flightPath.back();
+            const float dx = pos[0] - last[0], dy = pos[1] - last[1], dz = pos[2] - last[2];
+            if (dx * dx + dy * dy + dz * dz < 1.0f) continue;
+        }
+        m.flightPath.push_back(pos);
     }
     if (!g_PlayerTrackOn) {
         return;
@@ -19255,8 +19313,56 @@ void DrawPositionGap(ScenePainter& p, const double client[3], const double serve
     SceneTag(p, p.width / 2 - 120, p.height - 132, distance, RGB(255, 255, 255));
 }
 
+void DrawNpcRoute(ScenePainter& p, const SceneMarker& m) {
+    if (!m.npcId || m.flightPath.empty()) return;
+    const auto project = [](const std::array<float, 3>& point, double& x, double& y) {
+        const double world[] = {point[0], point[1], point[2]};
+        return ProjectScenePoint(world, x, y);
+    };
+    double x, y;
+    std::vector<POINT> path;
+    for (const auto& pos : m.flightPath) {
+        if (project(pos, x, y)) path.push_back({LONG(x), LONG(y)});
+    }
+    if (path.size() >= 2) {
+        p.Pen(RGB(0, 0, 0), m.width + 2);
+        Polyline(p.dc, path.data(), int(path.size()));
+        p.Pen(m.color, m.width);
+        Polyline(p.dc, path.data(), int(path.size()));
+        p.Dot(path.front().x, path.front().y, 6, m.color);
+    }
+    for (size_t i = 0; i < m.waypoints.size(); ++i) {
+        if (!project(m.waypoints[i], x, y) || !p.OnScreen(x, y)) continue;
+        const bool latest = i + 1 == m.waypoints.size();
+        const COLORREF color = latest ? m.freshColor : RGB(205, 217, 230);
+        p.Circle(x, y, 13, color, 3);
+        p.Dot(x, y, 4, color);
+        SceneTag(p, int(x) - 68, int(y) + (latest ? -70 : 23), "GotoVec " + std::to_string(i + 1), color);
+    }
+
+    // Read the active behavior separately: an accepted order doesn't prove
+    // which behavior is currently flying the ship.
+    using FnBehaviorId = int(__cdecl*)(unsigned int);
+    using FnBehaviorName = const char*(__cdecl*)(int);
+    const auto getId = reinterpret_cast<FnBehaviorId>(
+        GetProcAddress(GetModuleHandleA("server.dll"), "?GetBehaviorID@AI@pub@@YAHI@Z"));
+    const auto getName = reinterpret_cast<FnBehaviorName>(
+        GetProcAddress(GetModuleHandleA("common.dll"), "?GetBehaviorName@BehaviorTypes@@YAPBDH@Z"));
+    if (!getId || !getName || !project(m.flightPath.back(), x, y) || !p.OnScreen(x, y)) return;
+    const int id = getId(m.npcId);
+    const char* name = id >= 0 ? getName(id) : nullptr;
+    if (!name) return;
+    const int tx = int(x) + m.offsetX, ty = int(y) + m.offsetY;
+    p.Line(x + m.offsetX * 0.25, y + m.offsetY * 0.25, tx, ty, m.color, 2);
+    SceneTag(p, tx, ty - 19, (m.text.empty() ? "" : m.text + "   |   ") + "Behavior: " + name, m.color);
+}
+
 void DrawSceneMarker(ScenePainter& p, const SceneMarker& m) {
     const std::string kind = m.kind;
+    if (kind == "npc_route") {
+        DrawNpcRoute(p, m);
+        return;
+    }
     if (kind == "model_points") return;  // Drawn together by DrawModelPoints.
     if (kind == "position_gap") {
         double client[3], server[3];
@@ -19467,21 +19573,33 @@ void DrawSceneMarker(ScenePainter& p, const SceneMarker& m) {
         g_SceneCounts[m.id + "_all"] = all;
         return;
     }
-    if (kind == "track") {
-        // The player's flight since the marker was set, a line through the positions taken
-        // every half second.
+    if (kind == "track" || kind == "camera_track") {
+        const auto& track = kind == "track" ? g_PlayerTrack : m.cameraTrack;
         std::vector<POINT> line;
-        for (const TrackPoint& t : g_PlayerTrack) {
+        int nextTick = 0;
+        std::vector<std::pair<POINT, int>> ticks;
+        for (const TrackPoint& t : track) {
             if (t.ms < m.setMs) continue;
             const double w[3] = {t.pos[0], t.pos[1], t.pos[2]};
             if (!ProjectScenePoint(w, x, y)) continue;
             line.push_back({static_cast<LONG>(x), static_cast<LONG>(y)});
+            if (m.tickSeconds > 0 && t.ms - track.front().ms >= 1000ULL * nextTick) {
+                ticks.emplace_back(line.back(), nextTick);
+                nextTick += m.tickSeconds;
+            }
         }
         if (line.size() >= 2) {
-            p.Pen(RGB(0, 0, 0), m.width + 2, PS_DOT);
+            const int style = kind == "track" ? PS_DOT : PS_SOLID;
+            p.Pen(RGB(0, 0, 0), m.width + 2, style);
             Polyline(p.dc, line.data(), static_cast<int>(line.size()));
-            p.Pen(m.color, m.width, PS_DOT);
+            p.Pen(m.color, m.width, style);
             Polyline(p.dc, line.data(), static_cast<int>(line.size()));
+            for (const auto& tick : ticks) {
+                const POINT& pt = tick.first;
+                p.Dot(pt.x, pt.y, 6, m.color);
+                p.Label(pt.x + m.offsetX, pt.y + m.offsetY, std::to_string(tick.second) + " s", m.color,
+                        p.smallFont, pt.x, pt.y);
+            }
             if (!m.text.empty()) {
                 p.Label(line.front().x + 8, line.front().y - 10, ExpandSceneText(m.text), m.color, p.smallFont);
             }
@@ -21332,6 +21450,12 @@ void RunSceneStep(const ProbeStep& step) {
         m.dim = std::atof(StepValue(step, "dim", "0.4").c_str());
         m.feather = std::atof(StepValue(step, "feather", "40").c_str());
         m.setMs = ProbeClockMs();
+        if (m.kind == "camera_track") {
+            m.tickSeconds = std::atoi(StepValue(step, "tick_seconds", "0").c_str());
+        }
+        if (m.kind == "npc_route" && !IsMultiplayerClient()) {
+            m.npcId = SceneObjectOf(m.at);
+        }
         if (m.kind == "track") {
             g_PlayerTrackOn = true;
         }

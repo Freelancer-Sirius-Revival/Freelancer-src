@@ -597,6 +597,8 @@ void CNNGroupControl::ClearMembersAndRequests()
     m_Requests.clear();
 }
 
+// Joining a group clears all outstanding invitations. When another player joins, only that
+// player's invitation is cleared.
 // Retail: 0x00463630
 void CNNGroupControl::HandleInviteMessage(void const* buffer, unsigned sizeBytes)
 {

@@ -432,6 +432,8 @@ struct SphereMaterialSlot
         tex[vertex * 2 + 1] = (float)t;
     }
 
+    // Odd levels insert a shorter row halfway between each pair of full rows. Its vertices form
+    // the cell centres for the extra subdivision.
     // Retail: 0x06c2c690
     void Tessellate(float radius, int face, int level, unsigned long inBaseVertex,
                     unsigned long /*Count*/, RpVertexSrcDesc* desc)

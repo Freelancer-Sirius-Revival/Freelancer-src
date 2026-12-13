@@ -207,6 +207,8 @@ void CConnectionTable::Clear()
     m_Events.clear();
 }
 
+// Per-address limits turn away the newcomer. At the global pending limit, make room for it among
+// the existing connections.
 CConnectionTable::Verdict CConnectionTable::Connect(void* connection, const std::string& address,
                                                     unsigned long now)
 {
@@ -310,6 +312,8 @@ void CConnectionTable::Closed(void* connection)
     }
 }
 
+// Measure the login deadline from creation. Queue close requests here so the caller can process
+// them after the scan.
 void CConnectionTable::Tick(unsigned long now)
 {
     if (m_Settings.m_LoginSeconds > 0)

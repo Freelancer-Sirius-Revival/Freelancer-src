@@ -1,0 +1,125 @@
+---
+title: Mission triggers, objectives and dialogue
+summary: Change when the first story mission marks a trade lane and how King responds if the player gets there early.
+audience:
+  - modders
+  - contributors
+symbols:
+  - CMissionScript::LoadTriggerSection
+  - CMissionScript::DispatchTriggerEvent
+  - CCndDistShip::Matches
+  - CCndWatchTrigger::Matches
+  - CActSetNNObj::Execute
+---
+
+In the first story mission, the player's distance from trade lane ring 146 affects King's dialogue. If the player gets closer than 2,000 metres before King finishes line 0380, the mission marks the ring as the objective and skips his follow-up line. In `DATA/MISSIONS/M01A/m01a.ini`, the same trigger controls both changes.
+
+## Mission start and trigger activation
+
+A fresh mission starts the triggers with `InitState = ACTIVE`. M01A has two. `bse_play_2xe` waits for the player to enter Manhattan. `tr_initialize_init` immediately activates `tr_fp7_cam`, which waits for `Cnd_SpaceEnter` before starting the [Freeport 7 camera sequence](#/guide/thorn-scenes).
+
+```ini
+[Trigger]
+nickname = tr_initialize_init
+InitState = ACTIVE
+Cnd_True = no_params
+Act_ActTrig = tr_fp7_cam
+```
+
+Put `nickname` first. [[CMissionScript::LoadTriggerSection]] passes the remaining keys to [[Trigger::Load]]. Use one `Cnd_` line per trigger. A second condition replaces the first, so to require two events in sequence, have the first trigger activate a second one. A trigger without a condition gets left out.
+
+[[CMissionScript::ActivateTrigger]] tests the condition immediately. `Cnd_True` passes even without an event. A distance check needs a server heartbeat, so it waits on the active list. Once a condition passes, [[CMissionScript::DispatchTriggerEvent]] runs the actions in file order. `Act_ActTrig` queues another trigger for activation after the current pass. If two actions queue separate triggers, their IDs determine activation order. To guarantee a sequence, chain them.
+
+## Ship labels and patrol orders
+
+Once the last Order fighter is gone, `d_order` starts a patrol and enables the trade lane checks. These are selected lines from that trigger.
+
+```ini
+[Trigger]
+nickname = d_order
+system = Li01
+Cnd_Destroyed = lbl_order, -1, ALL_IGNORE_LANDING
+Act_SpawnShip = csvX
+Act_SpawnShip = csvY
+Act_GiveObjList = csvY, ol_patrol_path
+Act_ActTrig = dst_P1_TL1_early
+Act_ActTrig = com_0380
+```
+
+The Order fighters share `label = lbl_order`. The count `-1` makes [[CCndDestroyed::Matches]] wait for the last member of that group. A separate trigger, `d_mostorderites`, uses `3` to react after three losses. If you add another fighter with that label, the patrol waits for it too.
+
+For the patrol leader, follow these names through the mission files.
+
+| Entry | Purpose |
+| --- | --- |
+| `[MsnShip] csvY` | Sets the spawn position and selects `NPC = repair2`. |
+| `[NPC] repair2` | Supplies the affiliation and `npc_ship_arch = MSN01a_Repair_Ship`. |
+| `[NPCShipArch] MSN01a_Repair_Ship` | Selects the `ge_repair` hull and `TRANSPORT` state graph in `M01A/npcships.ini`. The mission's `npc_ship_file` key points to this file. |
+| `[ObjList] ol_patrol_path` | After a one-second delay, forms up with `csvX` and follows `GotoVec` and `GotoSpline` orders. |
+
+Spawn both ships before assigning the patrol. To change the route, edit the [NPC orders](#/guide/npc-ai) in `ol_patrol_path`. To change the player's destination, edit the `[NNObjective]` instead.
+
+## Ring distance and King's dialogue
+
+`d_order` enables two independent checks. `dst_P1_TL1_early` tracks distance to the ring. `com_0380` waits for the end of King's line `DX_M01_0380_KING`, sent by `tm_kingmusings`. An active trigger can be waiting **before** the line starts.
+
+Move the slider across 2,000 m. Exactly 2,000 m still leaves the trigger waiting. Below that distance, switch `com_0380` from `ACTIVE` to `COMPLETE` to compare arrival before and after the line ends. Each setting tests one heartbeat with the distance trigger armed. Expand **Trigger definitions** for the three sections from M01A.
+
+```mission-branch
+[Trigger]
+nickname = dst_P1_TL1_early
+system = Li01
+Cnd_DistShip = inside, Player, Li01_Trade_Lane_Ring_146, 2000
+Act_SetNNObj = mlog_stop
+Act_ActTrig = wt_chk0380_on
+Act_ActTrig = wt_chk0380_off
+
+[Trigger]
+nickname = wt_chk0380_on
+system = Li01
+Cnd_WatchTrigger = com_0380, ON
+Act_DeactTrig = wt_chk0380_off
+Act_DeactTrig = tm_morebackstory
+Act_DeactTrig = com_0380
+Act_DeactTrig = com_0390
+Act_ActTrig = com_waitfor0380_p1early
+; outcome = Wait for line 0380 to finish, then continue to the lane without line 0390.
+
+[Trigger]
+nickname = wt_chk0380_off
+system = Li01
+Cnd_WatchTrigger = com_0380, OFF
+Act_DeactTrig = wt_chk0380_on
+; outcome = Leave the existing dialogue sequence alone. If line 0380 finished, King can still send line 0390.
+```
+
+[[CCndWatchTrigger::Matches]] treats `ACTIVE` as `ON`. Both `COMPLETE` and `INACTIVE` count as `OFF`. To require proof that a trigger fired, test `COMPLETE` explicitly. Each watcher disables its counterpart so the change to `com_0380` cannot make both branches run.
+
+:::excerpt CCndWatchTrigger::Matches
+from: if \(m_WantedState == ID_STATE_ON
+to: return state == TRIGGER_STATE_INACTIVE
+caption: ON and OFF tests in Content.dll
+:::
+
+On the early path, `com_waitfor0380_p1early` takes over the same `Cnd_CommComplete` check. On the regular path, `com_0380` starts `tm_morebackstory`, which waits one second and sends line 0390. Both paths eventually activate `dst_P1_TL_arriv` and `dst_kingteach1`. If you replace line 0380, update `Act_SendComm` and **both** completion checks. [[CCndCommComplete::Matches]] compares the last text ID of the finished communication.
+
+## Objective marker and approach radius
+
+```ini
+[NNObjective]
+nickname = mlog_stop
+state = HIDDEN
+type = rep_inst, Li01, 21835, 24835, -30552, 263, -26859, Li01_Trade_Lane_Ring_146
+```
+
+`Act_SetNNObj = mlog_stop` clears the current navigation path, hides the previous objectives and shows this one. [[CNNObjectiveRepInst::Parse]] reads the marker coordinates and target label separately. [[CCndDistShip::Matches]] measures between the actual objects in the same system. Moving the marker coordinates alone leaves the trigger radius centred on ring 146.
+
+To show the marker earlier, change only the fourth `Cnd_DistShip` argument in `dst_P1_TL1_early` from `2000` to `3000`. At 2,500 m the early check now passes, but `dst_P1_TL_arriv` still waits for the player to get closer than 2,000 m. To move the whole encounter, also review the escort's distance check, the `outside` checks in King's reminders and the target of `Act_NagDistLeaving`.
+
+## Trigger debugging and saved games
+
+- **No distance response.** Check the activating `Act_ActTrig` and search for `Act_DeactTrig` with the same nickname. In M01A, `dst_king_TL1_early` and `com_0390` can each cancel the early check. The trigger's `system` key does not enforce a system filter.
+- **Previous objectives disappear.** [[CActSetNNObj::Execute]] hides all objectives before showing the requested one. Check the nickname against its `[NNObjective]` section.
+- **A new starting trigger never runs after loading.** [[CMissionScript::SaveMissionState]] writes active trigger IDs and condition data to `[TriggerSave]`. [[CMissionScript::LoadMissionState]] replaces the initial trigger list when it reads the first saved trigger. Test changes to nicknames or `InitState` from a save before mission start.
+
+The [mission trigger execution trail](#/trail/a-mission-trigger-fires) follows server messages through the controller. The [condition](#/tree/mission-conditions) and [action](#/tree/mission-actions) trees link to individual parsers.

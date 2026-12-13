@@ -1,8 +1,9 @@
 <script lang="ts">
   import { tick } from 'svelte';
+  import SourcePath from '../components/SourcePath.svelte';
   import { loadAtlasTrail, loadFileDetail, loadGuideDetail } from '../lib/data';
   import { guideHeadings } from '../lib/guide-headings';
-  import { highlightCppLines, type CodeSpan } from '../lib/highlight';
+  import { highlightCppLines, codeSpans } from '../lib/highlight';
   import { isRestoring } from '../lib/scroll-memory';
   import { fileHref, guideHref, moduleHref, subsystemHref, symbolHref, trailHref } from '../lib/router';
   import type { AtlasTrail, FileDetail, GuideDetail } from '../lib/types';
@@ -121,16 +122,7 @@
     const t = theme;
     if (!d) return;
     let cancelled = false;
-    const spansMap = new Map<number, CodeSpan[]>();
-    for (const [ln, col, len, sid] of d.spans) {
-      let arr = spansMap.get(ln);
-      if (!arr) {
-        arr = [];
-        spansMap.set(ln, arr);
-      }
-      arr.push({ col, len, symbolId: sid });
-    }
-    highlightCppLines(d.content, t, spansMap, 1).then((lines) => {
+    highlightCppLines(d.content, t, codeSpans(d)).then((lines) => {
       if (cancelled) return;
       highlightedLines = lines;
     });
@@ -204,12 +196,13 @@
     <div class="card-body">
       <div class="file-head">
         <div>
-          <h1 class="mono" style="margin: 0 0 0.25rem; word-break: break-word;">{detail.path}</h1>
+          <h1 class="mono" style="margin: 0 0 0.25rem; word-break: break-word;"><SourcePath path={detail.path} /></h1>
           <div class="muted">
             Module <a href={moduleHref(detail.module)} class="mono">{detail.module}</a>
             · {detail.lines.toLocaleString()} lines
             · {detail.outline.length} symbols in outline
             · {detail.spans.length.toLocaleString()} clickable symbol references
+            {#if detail.externals?.length} · {detail.externals.length.toLocaleString()} external references{/if}
           </div>
         </div>
         <div style="display: flex; gap: 0.35rem; flex-wrap: wrap;">
@@ -319,7 +312,7 @@
 
     <section class="card code-card">
       <div class="card-header code-head">
-        <span class="mono code-path">{detail.path}</span>
+        <span class="mono code-path"><SourcePath path={detail.path} /></span>
         <span class="code-hint">Shift-click a second line to select a range</span>
         <form onsubmit={(e) => { e.preventDefault(); if (rangeField) goToRange(rangeField); }}>
           <input class="input mono" aria-label="Line number or range" placeholder="12-24"

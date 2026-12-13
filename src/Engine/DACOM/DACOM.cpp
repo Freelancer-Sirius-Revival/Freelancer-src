@@ -113,6 +113,8 @@ namespace
     // Set when the user answers Ignore to a warning dialog.
     bool s_IgnoreWarnings = false;
 
+    // Every message reaches the debugger. Ignore suppresses later warning dialogs only. Errors
+    // still prompt, and Retry breaks into the debugger.
     // Installed into g_Fdump by DllMain. The original returns int (0, or 1 after Retry); the
     // g_Fdump pointer type returns void, so the value is dropped.
     // Retail: 0x065b30e0

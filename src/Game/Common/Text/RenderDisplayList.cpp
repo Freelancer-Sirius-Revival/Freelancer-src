@@ -80,6 +80,8 @@ namespace CmnText
     }
 }
 
+// Expand referenced lists in place. Keep a whole line until its maximum ascent and descent are
+// known so mixed fonts share a baseline.
 // Retail: 0x06326600
 bool __cdecl LayoutRichText(CTextRenderContext& ctx, RenderDisplayList const& rdl, int maxWidth, RenderDisplayList& outRdl, int originH, int originV, bool singleLine, int* outHeight, bool wordWrap)
 {

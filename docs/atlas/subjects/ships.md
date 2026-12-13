@@ -3,7 +3,7 @@ title: Ships
 summary: Ship archetypes, loadouts and client and server representations.
 icon: ship
 order: 1
-guides: [ship-anatomy, scene-rendering-frame-anatomy]
+guides: [ship-anatomy, alchemy-effects, scene-rendering-frame-anatomy]
 ---
 A ship is a [[CShip]] of Common.dll: an object that carries equipment ([[CEqObj]]) with a physics body, steering, thrust power, targets and trade-lane state. Both sides build it from the same [[Archetype::CShipArchetype]] and loadout; the server wraps it in a [[CSrvShip]], the client in a [[CClientShipGameobj]] that adds models, effects and sounds.
 

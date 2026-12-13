@@ -228,6 +228,8 @@ void MiscUtilAppendRepInstanceName(int repID, wchar_t** cursor, wchar_t* end)
     *cursor += length;
 }
 
+// Resolve placeholders by type and index. Missing values consume the placeholder without adding
+// text, and nested strings share the remaining output space.
 // Retail: 0x0041c970
 int FmtStr::Sprintf(wchar_t* dest, int destChars) const
 {

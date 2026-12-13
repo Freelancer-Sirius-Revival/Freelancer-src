@@ -2,6 +2,7 @@ export type Route =
   | { view: 'overview'; process?: string }
   | { view: 'module'; module: string }
   | { view: 'subsystem'; module: string; path: string }
+  | { view: 'folder'; path: string }
   | {
       view: 'file';
       path: string;
@@ -49,6 +50,9 @@ export function parseHash(hash: string): Route {
       module: decodeURIComponent(rest.slice(0, slash)),
       path: decodeURIComponent(rest.slice(slash + 1)),
     };
+  }
+  if (path.startsWith('folder/')) {
+    return { view: 'folder', path: decodeURIComponent(path.slice('folder/'.length)) };
   }
   if (path.startsWith('file/')) {
     const filePath = decodeURIComponent(path.slice('file/'.length));
@@ -128,6 +132,8 @@ export function routeToHash(route: Route): string {
       return route.path
         ? `#/subsystem/${encodeURIComponent(route.module)}/${encodeURIComponent(route.path)}`
         : `#/subsystem/${encodeURIComponent(route.module)}`;
+    case 'folder':
+      return '#/folder/' + route.path.split('/').map(encodeURIComponent).join('/');
     case 'file': {
       const encoded = route.path
         .split('/')
@@ -219,6 +225,10 @@ export function treeHref(slug: string): string {
 
 export function symbolHref(symbolId: string): string {
   return routeToHash({ view: 'symbol', symbolId });
+}
+
+export function folderHref(path: string): string {
+  return routeToHash({ view: 'folder', path });
 }
 
 export function moduleHref(moduleName: string): string {

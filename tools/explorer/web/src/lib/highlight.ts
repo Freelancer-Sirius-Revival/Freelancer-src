@@ -1,5 +1,6 @@
 import type { HighlighterCore, ThemedToken, ThemeRegistration } from 'shiki/core';
 import type { Theme } from './theme';
+import type { FileDetail } from './types';
 import { symbolHref } from './router';
 
 let highlighterPromise: Promise<HighlighterCore> | null = null;
@@ -91,10 +92,30 @@ function escapeHtml(text: string): string {
     .replace(/"/g, '&quot;');
 }
 
-export interface CodeSpan {
+interface CodeSpan {
   col: number; // 1-based column
   len: number;
   symbolId: string;
+  externalFile?: string;
+}
+
+/** Source, implementations and trail excerpts share the same clickable identifiers. */
+export function codeSpans(file: FileDetail, start = 1, end = Infinity, indent = 0) {
+  const spans = new Map<number, CodeSpan[]>();
+  function add(rows: FileDetail['spans'], externalFile?: string) {
+    for (const [ln, col, len, symbolId] of rows) {
+      if (ln < start || ln > end || col <= indent) continue;
+      const line = spans.get(ln) ?? [];
+      line.push({ col: col - indent, len, symbolId, externalFile });
+      spans.set(ln, line);
+    }
+  }
+  add(file.spans);
+  if (file.externals?.length) {
+    add(file.externals, file.path);
+    for (const line of spans.values()) line.sort((a, b) => a.col - b.col);
+  }
+  return spans;
 }
 
 /**
@@ -151,11 +172,10 @@ export async function highlightCppLines(
           }
           if (sEnd > sStart) {
             const seg = text.slice(sStart - tokStart, sEnd - tokStart);
-            const href = symbolHref(sp.symbolId);
-            const title = escapeHtml(sp.symbolId);
-            parts.push(
-              `<a class="code-sym-link" href="${href}" title="${title}"${colorStyle ? ` style="${colorStyle}"` : ''}>${escapeHtml(seg)}</a>`
-            );
+            const attr = `class="code-sym-link" data-symbol="${escapeHtml(sp.symbolId)}" aria-haspopup="dialog" style="${colorStyle}"`;
+            parts.push(sp.externalFile
+              ? `<button type="button" ${attr} data-external-file="${escapeHtml(sp.externalFile)}">${escapeHtml(seg)}</button>`
+              : `<a ${attr} href="${symbolHref(sp.symbolId)}">${escapeHtml(seg)}</a>`);
             cursor = sEnd;
           }
         }

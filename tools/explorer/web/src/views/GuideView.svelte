@@ -3,6 +3,7 @@
   import FrameViewer from '../components/FrameViewer.svelte';
   import Lightbox, { type LightboxItem } from '../components/Lightbox.svelte';
   import MermaidDiagram from '../components/MermaidDiagram.svelte';
+  import MissionBranch from '../components/MissionBranch.svelte';
   import { loadGuideDetail } from '../lib/data';
   import { guideHeadings, renderGuideMarkdown, sectionOfBlock } from '../lib/guide-headings';
   import { highlightCppLines } from '../lib/highlight';
@@ -45,8 +46,8 @@
     if (!current) return links;
     const counts = new Map<string, number>();
     current.blocks.forEach((b, i) => {
-      if (b.type !== 'media' && b.type !== 'mermaid' && b.type !== 'frame') return;
-      const kind = b.type === 'media' ? b.mediaKind : b.type === 'mermaid' ? 'diagram' : 'frame';
+      if (b.type === 'markdown' || b.type === 'excerpt') return;
+      const kind = b.type === 'media' ? b.mediaKind : b.type === 'frame' ? 'frame' : 'diagram';
       const n = (counts.get(kind) ?? 0) + 1;
       counts.set(kind, n);
       const title = sectionOfBlock(current, i)?.text ?? current.title;
@@ -273,6 +274,8 @@
             </div>
           {:else if blk.type === 'mermaid'}
             <div id="visual-{idx}"><MermaidDiagram code={blk.code} anchors={blk.anchors} {theme} /></div>
+          {:else if blk.type === 'mission-branch'}
+            <div id="visual-{idx}"><MissionBranch block={blk} /></div>
           {:else if blk.type === 'excerpt'}
             <div class="excerpt-box card">
               <div class="card-header">

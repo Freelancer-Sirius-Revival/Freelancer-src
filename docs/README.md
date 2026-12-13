@@ -66,7 +66,11 @@ pages next to the source.
 | [architecture/d3d8-to-d3d9-pipeline-rp9.md](architecture/d3d8-to-d3d9-pipeline-rp9.md) | Guide: how RP9.dll implements the Direct3D 8 render pipeline on Direct3D 9. |
 | [architecture/scene-rendering-frame-anatomy.md](architecture/scene-rendering-frame-anatomy.md) | Guide: three space frames from the update to the screen, stage by stage. |
 | [architecture/system-anatomy.md](architecture/system-anatomy.md) | Guide: a star system taken apart: zones by kind, patrol paths, where ships are created around the player, exclusion zones, trade lanes. |
-| [architecture/ship-anatomy.md](architecture/ship-anatomy.md) | Guide: a ship taken apart: hardpoints, mounted equipment, the collision hull and its groups, a wing breaking off, power. |
+| [architecture/ship-anatomy.md](architecture/ship-anatomy.md) | Defender hardpoints, installed equipment, collision groups and wing separation. |
+| [architecture/alchemy-effects.md](architecture/alchemy-effects.md) | Swap wing trails in the INI files or shorten them in an ALE editor. |
+| [architecture/mission-scripting.md](architecture/mission-scripting.md) | Test how distance to a trade lane affects King's dialogue and the objective marker in M01A. |
+| [architecture/thorn-scenes.md](architecture/thorn-scenes.md) | Follow the FP7 opening scene from a mission action to camera movement in a Thorn script. |
+| [architecture/npc-ai.md](architecture/npc-ai.md) | Trace NPC orders from an objective list to waypoints, steering and pilot behaviour. |
 | [architecture/random-mission-spawn-fixes.md](architecture/random-mission-spawn-fixes.md) | Guide: random missions, population spheres and vignette zones, with the fixes to where a mission is placed. |
 | [architecture/object-lights-and-beam-lights.md](architecture/object-lights-and-beam-lights.md) | Guide: how many lights an object receives and how a bolt gets a light. |
 | [architecture/netcode-ship-updates.md](architecture/netcode-ship-updates.md) | Guide: how a client reports its ship's position and how the updates are paced. |

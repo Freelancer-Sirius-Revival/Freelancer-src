@@ -1014,6 +1014,8 @@ namespace
     }
 } // namespace
 
+// Korean input temporarily forces composition messages. Keep the requested support level so a
+// subsequent language change can restore it.
 int IMEUI_ProcessMessage(HWND window, UINT messageID, WPARAM messageParam, LPARAM messageData, BOOL* handled)
 {
     *handled = FALSE;

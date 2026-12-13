@@ -210,6 +210,8 @@ void __cdecl StopMovie()
     }
 }
 
+// Only the alternate playback path expands names without a drive prefix against the current
+// directory and folds parent directory references.
 long __cdecl PlayMovie(HWND hwnd, bool fullscreen, const char* path)
 {
     if (g_StateFlag == APPROACH_STANDARD)

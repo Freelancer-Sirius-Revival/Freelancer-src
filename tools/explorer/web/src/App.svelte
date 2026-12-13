@@ -1,12 +1,14 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import Navbar from './components/Navbar.svelte';
+  import SymbolPreview from './components/SymbolPreview.svelte';
   // Each view is its own chunk, so a page loads only the code it shows (the graph and diagram
   // libraries come with the views that draw them).
   const views = {
     overview: () => import('./views/OverviewView.svelte'),
     module: () => import('./views/ModuleView.svelte'),
     subsystem: () => import('./views/SubsystemView.svelte'),
+    folder: () => import('./views/FolderView.svelte'),
     file: () => import('./views/FileView.svelte'),
     symbol: () => import('./views/SymbolView.svelte'),
     search: () => import('./views/SearchView.svelte'),
@@ -97,6 +99,8 @@
     {#await views.module() then { default: ModuleView }}<ModuleView moduleName={route.module} />{/await}
   {:else if route.view === 'subsystem'}
     {#await views.subsystem() then { default: SubsystemView }}<SubsystemView moduleName={route.module} subPath={route.path} />{/await}
+  {:else if route.view === 'folder'}
+    {#await views.folder() then { default: FolderView }}<FolderView path={route.path} />{/await}
   {:else if route.view === 'file'}
     {#await views.file() then { default: FileView }}
       <FileView
@@ -130,3 +134,7 @@
     {#await views.tree() then { default: TreeView }}<TreeView slug={route.slug} />{/await}
   {/if}
 </main>
+
+{#if route.view === 'file' || route.view === 'symbol' || route.view === 'trail'}
+  <SymbolPreview {theme} />
+{/if}
