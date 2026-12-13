@@ -31,13 +31,6 @@ The original game includes 70 developer options but omits their editing menu. Ot
 
 Only the decomp reads `[Developer]`. Omitting the section preserves the original defaults.
 
-:::media media/dormant-features/title_nav_map.png
-caption: The nav map of the New York system with [Developer] nav_map_zone_outlines and nav_map_teleport: every zone of the system as a red outline, and the amber TELEPORT TO? above the system name
-alt: The game in space near Planet Manhattan with the nav map open in the middle; the system map is covered with red rings and rectangles, and amber text TELEPORT TO? sits above NEW YORK
-symbols: [CNNNavMap::DrawZoneOutlines, CNNNavMap::MouseEvent]
-recipe: tools/harnesses/fl_probe/scenarios/scene_nav_map.ini
-:::
-
 ## Developer switch parsing
 
 Each dormant feature in the first group waits on a value that the original sets once to zero and never changes: a member that only the constructor writes, a byte in the data segment with readers and no writer, or a table of defaults. The decomp replaces each such zero with the value of a key. Three readers take the keys: the client reads its keys once at start-up, Content.dll reads `missions_cannot_fail` when it creates the first mission script, and FLServer.exe reads `server_traffic_panes` when it creates its window.
@@ -71,7 +64,7 @@ The client's reader fills the flags that the nav map, the menu pages and the opt
 :::excerpt LoadDeveloperSwitches
 from: if \(reader.IsValue\("nav_map_teleport"\)\)
 to: g_UIPageLayoutFrames = ReadSwitch\(reader\);
-caption: The client's [Developer] keys and the flags they fill
+caption: Client flags set by [Developer] options
 :::
 
 `bin\freelancer.ini` carries the section commented out, one line per key. Every switch that is on writes a notice line such as `Developer: nav_map_teleport is on` to `FLSpew.txt`. The full reference of the keys, with their limits in single player and multiplayer, is [developer_switches.md](../developer_switches.md).
@@ -91,30 +84,25 @@ option = INVERSE MOUSE, 1
 
 ### Nav map teleport: `nav_map_teleport`
 
-The nav map has a text control `NavMapDebugText` with the string "TELEPORT TO?" (string id `IDS_TELEPORT_TO`, 0x4d2) and a branch of its mouse handler that moves the player's ship to the clicked point. Both depend on `m_DebugTeleportMode`. The original stores 0 to it in the constructor, at every opening of the map and after a teleport, and nowhere stores 1. In the decomp the show handler [[CNNNavMap::ProcessMessage]] stores the key's value at every opening.
+Opening the map with `[Developer] nav_map_teleport = true` arms one teleport. [[CNNNavMap::ProcessMessage]] sets `m_DebugTeleportMode` and the map displays `NavMapDebugText` (`IDS_TELEPORT_TO`, 0x4d2). The original client clears this flag on opening and never sets it.
 
-While the mode is on, the first click on the system map (a release that does not end a drag) moves the ship there instead of opening the object tools. [[CNNNavMap::MouseEvent]] converts the map point to system coordinates with the map's scale and calls `BeamObject` with the ship's own orientation; the mode then ends until the map opens again:
+:::media media/dormant-features/teleport_prompt.png
+caption: A click moves the ship and clears TELEPORT TO? above the system name. Reopening the map arms the next teleport.
+alt: New York map before and after a click. The amber prompt disappears and Player Ship appears at the destination.
+recipe: tools/harnesses/fl_probe/scenarios/scene_nav_teleport.ini
+:::
+
+[[CNNNavMap::MouseEvent]] ignores a release that ends a drag. A click converts the cursor position to system coordinates and calls `BeamObject` with the ship's current orientation.
 
 :::excerpt CNNNavMap::MouseEvent
 from: The debug beam
 to: m_DebugText->Hide\(\);
-caption: The teleport: the map point divided by the map scale, the ship beamed there, the mode ended
+caption: Map coordinates converted to a destination in world space
 :::
 
-The ship lands where the click points on the map: the map's north is -z, both axes have the map's own scale, and the height is 0, the plane of the map. Nothing tests the target: the ship can land inside a planet, a station or a sun. A map that shows another system gives a point that is used in the current system. In multiplayer the client moves its own ship and the new position reaches the server as an ordinary position update, so on someone else's server the switch is cheating; the decomp's server logs a jump beyond cruise speed (`[AntiCheat] teleport_margin` of `decomp_extended.ini`).
+Map north is negative Z. The destination uses Y = 0 in the current system, even when viewing another system. There is no collision check, so the destination can be inside an object.
 
-:::media media/dormant-features/teleport.mp4
-caption: [Developer] nav_map_teleport in motion: F6 opens the nav map with TELEPORT TO?, a click on empty space of the system map east of Planet Manhattan, and the ship is 30 km away when the map closes
-alt: A clip: the ship near Planet Manhattan, the nav map opens, a click on the map, the map closes and the ship is in open space
-symbols: [CNNNavMap::MouseEvent]
-recipe: tools/harnesses/fl_probe/scenarios/scene_nav_teleport.ini
-:::
-
-:::media media/dormant-features/teleport_after.png
-caption: The same teleport from above, north up: the arrow runs from the start near Planet Manhattan to the ship, 30,253 m east and a little south of it. The ship arrives at height 0, the plane of the map
-alt: A view from above with Planet Manhattan at the upper left and a yellow arrow labelled teleport, 30253 m running east to a green callout on the ship
-recipe: tools/harnesses/fl_probe/scenarios/scene_nav_teleport.ini
-:::
+In multiplayer the client sends a normal position update. The decomp server logs jumps above its configured speed threshold (`[AntiCheat] teleport_margin` in `decomp_extended.ini`).
 
 ### Zone outlines on the system map: `nav_map_zone_outlines`
 
@@ -138,7 +126,7 @@ The menu screens made of `PAGE_*` page files (server list, character selection a
 The frames show where each element's box lies, the hit area of a text button included. The frame is drawn before the element's own visibility tests, so hidden elements get a frame as well. On the server list page the frames appear round the buttons, the server description box and the list area; the page's titles and column headings show none.
 
 :::media media/dormant-features/layout_frames_pair.png
-caption: The server list page: left stock, right with [Developer] menu_layout_frames. Red frames lie round the buttons, the server description box and the list area; the titles and column headings of this page get none. The row below magnifies the lower left of both pages
+caption: Server list with menu_layout_frames off and on. Red outlines identify control bounds.
 alt: The multiplayer server list page twice with a magnified row below; in the magnified right half thin red rectangles outline the Main Menu button, the server description box and the corner of the server table, in the left half there are none
 symbols: [UIPageDrawLayoutFrame, CUITextMsgButton::Draw]
 recipe: tools/harnesses/fl_probe/scenarios/scene_layout_frames.ini
@@ -176,7 +164,7 @@ The client keeps a table of 71 rows of developer options: a name, a default, and
 | Entry | Default | What another value does |
 |---|---|---|
 | `INVERSE MOUSE` | 0 | 1: mouse flight with the vertical axis inverted. The stock Controls screen has no such option. |
-| `HUD` | 1 | 0: the gauges, the contact list's rows, the target brackets and the cruise bar are not drawn; the corner panels, the weapons list and the NeuroNet buttons stay. With `[INTERFACE]` also 0 the space view shows no interface (the tube clip below). |
+| `HUD` | 1 | 0: the gauges, the contact list's rows, the target brackets and the cruise bar are not drawn; the corner panels, the weapons list and the NeuroNet buttons stay. With `[INTERFACE]` also 0 the space view shows no interface. |
 | `TARGET WINDOW LOCK` | 0 | 1: the target view looks at the target in the target's own frame. |
 | `AMBIENT` | 0 | n: n is added to each channel of the system's ambient light (cut at 255). |
 | `LIKE_PETAL` | 0 | 1: base rooms without characters and ships. |
@@ -210,7 +198,7 @@ Even with data that attaches it, the original shows nothing. Alchemy's mesh appe
 :::excerpt src/Freelancer/Client/Common/Graphics/FLFXMesh.cpp
 from: if \(s_FixEffectMeshName\)
 to: FXMeshPathFormat\(&path, FX_MESH_PATH_FORMAT, name\);
-caption: The mesh factory formats the appearance's mesh name with [Fixes] effect_mesh_name
+caption: Mesh name formatting with the effect mesh fix enabled
 :::
 
 With the fix, three entries attach the tube to both lane openings of every New York (Li01) ring. An `[Effect]` makes the visual effect an equipment effect, an `[AttachedFX]` makes it equipment, and two lines in the rings' loadout mount it on the hardpoints `HpRightLane` and `HpLeftLane`, the centres of the ring's two lane openings (local y +252 m and -254 m, their z axis along the lane):
@@ -253,13 +241,6 @@ symbols: [AlchemyImpl::CFXMeshAppearance::EmitOne]
 recipe: tools/harnesses/fl_probe/scenarios/scene_fx_mesh_tube.ini
 :::
 
-:::media media/dormant-features/tube_orbit.mp4
-caption: One orbit around ring 147 in 8 s, 1200 m away: the tube's animated texture through both lane openings, with the staged data above and [Developer] option = HUD, 0 and [INTERFACE], 0 for a view without interface
-alt: A clip circling a trade lane ring; two translucent yellow and violet tubes run through its upper and lower openings, with Planet Manhattan and the sun passing behind
-symbols: [AlchemyImpl::CFXMeshAppearance::EmitOne]
-recipe: tools/harnesses/fl_probe/scenarios/scene_fx_mesh_tube_orbit.ini
-:::
-
 The effect file `intro_volcanoplanet.ale` also has mesh appearances; they are described under the unfinished features below.
 
 ### God Mode and the hidden difficulty row
@@ -277,7 +258,7 @@ Three ways reach it:
 - The command line flag `+G` (or `-G`): [[CLoginMgr::Login]] sends 0.0 at every single-player login, whatever the options hold.
 
 :::media media/dormant-features/difficulty_row.png
-caption: The Performance page with the difficulty row moved into row 1 of [video], set to God Mode with two clicks on its left arrow
+caption: Difficulty control restored to the first row of Performance settings
 alt: The Options screen's Performance page; a yellow frame marks the second row, DIFFICULTY, whose slider reads God Mode, with a callout DIFFICULTY_SCALE
 symbols: [Server::IServerImpl::ReqDifficultyScale]
 recipe: tools/harnesses/fl_probe/scenarios/scene_difficulty_row.ini
@@ -339,7 +320,7 @@ These have parts in the code and in the data, and the rest is missing in the ori
 | Lightning bolts in nebulae | A `[Lightning]` section of a nebula file is read by [[NebulaLightning::LoadINI]]; [[NebulaLightning::Draw]] draws bolt segments | Nothing loads the bolt texture, builds the segments or advances the countdown. No stock nebula has the section. |
 | Mission debug texts | 16 `Act_DebugMsg` lines in the missions M01A, M04, M05 and M06 ("Player getting too far from juni.", "All random encounters destroyed") | [[CActDebugMsg::Execute]] returns without showing the text. |
 | Developer options without a reader | `PHYS WIRES`, `PHYS SPHERES`, `SHIELDS`, `DISPLAY SHIP IDS`, `LIGHTS_DEBUG` and 19 more rows of the option table | The code that would draw or do them; setting them has no effect. |
-| The main menu's asteroid ring | `DATA\SCRIPTS\INTRO\intro_volcanoplanet.thn` creates three effects `Intro_volcanoplanet_sun_asteroids` with mesh appearances (meshes `beryl_asteroid10`, `beryl_asteroid90`, `beryl_asteroid30`) on the volcano planet | The script's events start the volcanic glows, the storm and the sun, and never these three. With `[Fixes] effect_mesh_name` the names would resolve to `fx\misc\beryl_asteroid*.3db`, which do not exist. |
+| Main menu asteroid ring | `DATA\SCRIPTS\INTRO\intro_volcanoplanet.thn` creates three effects `Intro_volcanoplanet_sun_asteroids` with mesh appearances (meshes `beryl_asteroid10`, `beryl_asteroid90`, `beryl_asteroid30`) on the volcano planet | The script's events start the volcanic glows, the storm and the sun, and never these three. With `[Fixes] effect_mesh_name` the names would resolve to `fx\misc\beryl_asteroid*.3db`, which do not exist. |
 | Debug packets | Codecs for `DBGCREATESHIP`, `DBGLOADSYSTEM`, `DBGCONSOLE`, `DBGFREESYSTEM` and others | No client sends them; the server logs "... encountered in release mode" and does nothing. |
 | A death penalty in multiplayer | The stock `freelancer.ini` has `death_penalty = 100` in `[Server]` | FLServer.exe tests the key name and discards the value. |
 
@@ -348,13 +329,7 @@ These have parts in the code and in the data, and the rest is missing in the ori
 :::excerpt NebulaLightning::Draw
 from: Nothing unless Active
 to: return;
-caption: The lightning draw returns while nothing has loaded its texture
-:::
-
-:::media media/dormant-features/intro_volcano.png
-caption: The main menu's volcano planet scene as shipped: the script creates the three asteroid ring effects on the planet and starts only the volcanic glows, the storm and the sun
-alt: The main menu with its five buttons on the left and a dark volcanic planet with orange lava fields at the lower right, a small moon and a bright sun above
-recipe: tools/harnesses/fl_probe/scenarios/scene_intro_volcano.ini
+caption: Lightning rendering exits early when the texture is missing
 :::
 
 ## Feature settings and data files
@@ -373,7 +348,7 @@ Several switches give an advantage: the teleport, `missions_cannot_fail`, `DISAB
 
 ## Related pages
 
-- Atlas subjects: [HUD and interface](#/atlas/hud-and-interface), [Effects and lights](#/atlas/effects-and-lights), [Missions and the story script](#/atlas/missions-and-story), [Network and the server](#/atlas/network-and-server).
+- Related systems: [HUD and interface](#/atlas/hud-and-interface), [Effects and lights](#/atlas/effects-and-lights), [Missions and the story script](#/atlas/missions-and-story), [Network and the server](#/atlas/network-and-server).
 - The [trade lane trail](#/trail/riding-a-trade-lane) follows a ship through the rings that carry the tube.
 - [developer_switches.md](../developer_switches.md): every `[Developer]` key and every entry of the option table.
 - [retail_bugs_fixed.md](../retail_bugs_fixed.md): the fix of the effect mesh name (CB-176). [deviations.md](../deviations.md): `allow_multiple_instances`.

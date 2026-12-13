@@ -217,7 +217,7 @@ sequenceDiagram
 :::excerpt ZonePopulation::RollSpawnChance
 from: unsigned int limit = \*maxDensity;
 to: \(double\)chance;
-caption: The spawn chance: free places of the density limit over the zone's repop_time, against rand()
+caption: Spawn probability from unused density and zone repopulation settings
 :::
 
 With no ship near, the chance per 3 s pass is `density / repop_time`:
@@ -261,8 +261,6 @@ caption: 40 s from above while the player flies south beside the Manhattan lane,
 recipe: tools/harnesses/fl_probe/scenarios/scene_spawn_bubble.ini
 :::
 
-In the run of the clip the heartbeat cruise formations were created 2,500 to 2,600 m from the point the player reached 5 s later (the wingmen a few tens of metres from their leader), and two formations 7 and 9 km away were trade lane arrivals, whose leaders went straight into the lane (an `InstantTradelane` directive).
-
 ### Patrol paths
 
 A patrol path is a chain of cylinder zones that share a `path_label`. Li01 has 55 paths, 51 with `usage = patrol` and 4 with `usage = trade`, built from 267 cylinders 750 m in radius. `navy6` is ten cylinders, 183 km in all, closed into a loop through the east of the system:
@@ -289,7 +287,7 @@ faction = li_n_grp, 1
 The leader of a formation with `behavior = patrol_path` spawns on a random leg of its zone's path, at least 2,500 m from the player (200 m for an arrival), found by a walk of 15 steps of 200 m along the leg, and then flies the path from point to point.
 
 :::media media/system-anatomy/patrol_navy6_annotated.png
-caption: The ten cylinder zones of navy6 from above, numbered by their `path_label` index; the arrows point to the end each leg is left by, and from zone 10 the path returns to zone 1
+caption: Navy6 patrol order across ten cylindrical zones
 alt: Ten yellow bands forming a closed loop east of the sun, numbered 1 to 10 with arrows along each
 recipe: tools/harnesses/fl_probe/scenarios/scene_system_overview.ini
 :::
@@ -307,7 +305,7 @@ Story missions create their ships and solars from their scripts (`Act_SpawnShip`
 A population exclusion sphere is a point, a radius and, in the decomp, a system. Story scripts add them with `Act_RandomPopSphere ... off` and remove them with `... on`; a random mission adds a 10,000 m sphere around its target or main battle once a player comes within 10 km ([[CRmProximityTrigger]]). A heartbeat or arrival pass stops when the player is inside one, and every spawn point must lie outside all of them:
 
 :::excerpt SpacePopSpheresOfSystem
-caption: The spheres that apply in a system: with population_sphere_per_system those recorded for it and those of no system
+caption: Population exclusion spheres by system
 :::
 
 Other spheres that keep spawns out: the 2,500 m around the player and around every other player's ship, the 300 m clearance around every ship, and the zones with `density = 0`. `[NpcSpawn] exclusion_spheres = false` lets spawns into all spheres.
@@ -325,7 +323,7 @@ Ambient ships live only near players. Each NPC ship has a lifetime: 48 s for an 
 :::excerpt CSystemInfo::GetNpcShipLifeRate
 from: radius = 2500\.0f;
 to: return 15\.0f;
-caption: The lifetime runs down at 1 per second at the persist distance, 1 more per 100 m beyond it, at most 15
+caption: NPC lifetime decay by distance from the player
 :::
 
 | Distance from the nearest player | Rate | A full 48 s lifetime lasts |
@@ -339,20 +337,14 @@ In single player a ship within 4,000 m in the player's 70 degree view cone keeps
 The server also limits the work it does for the objects that remain. [[CStarSystem::UpdateNearShips]] runs the AI, guns, fuses and timers only of objects within 10,000 m of a player's ship and of the solars with queued dock requests (`[Server] object_update_radius`); a multiplayer server steps the physics of a system only while it has players ([[CStarSystem::Update]]). A loaded system stays loaded on a multiplayer server; a single-player server shuts the system down when the player docks.
 
 :::media media/system-anatomy/ships_track_annotated.png
-caption: A flight of about 100 s from beside Planet Manhattan's docking ring, 10 km west past Newark Station and 15 km back east-south-east across the trade lane, seen from above one second after its end. The white dots mark where each of the 26 NPC ships created during the flight appeared: along the way, near where the player was heading. At the end seven ships of the last formations, labelled by faction and ship type, are near the player; the others have expired behind him
+caption: White dots mark 33 NPC spawns along the Newark route. Seven ships remained near the player at the end.
 alt: A dotted track from a start point west, then diagonally south-east past Newark Station and across the lane rings, white dots around it, labelled ship boxes of two factions inside the cyan circle around the end point
 recipe: tools/harnesses/fl_probe/scenarios/scene_system_overview.ini
 :::
 
 :::media media/system-anatomy/ships_player_annotated.png
-caption: 6 km around the player at the same moment: the 2,500 m spawn sphere (cyan) and the 1,875 m limit of an arrival pass (orange); the two formations near the player were created during the second leg of the flight
-alt: Two circles around the player's ship, labelled boxes of two formations near the circles and white dots just outside the outer circle
-recipe: tools/harnesses/fl_probe/scenarios/scene_system_overview.ini
-:::
-
-:::media media/system-anatomy/ships_system_annotated.png
-caption: The whole system at the same moment, for context: the area of the flight picture (dashed) beside Planet Manhattan. All seven NPC ships of the system are near the player
-alt: The map of New York with the lane rings and named solars and a dashed circle around Planet Manhattan and Newark Station
+caption: Cyan marks the 2,500 m spawn radius. Orange marks the 1,875 m arrival limit.
+alt: Two circles around the player's ship, labelled formation boxes near the circles and white dots just outside the outer circle
 recipe: tools/harnesses/fl_probe/scenarios/scene_system_overview.ini
 :::
 
@@ -391,7 +383,7 @@ loadout = trade_lane_ring_li_01
 Entering a lane is a dock request at the first ring; Content grants it ([[HandleTradelaneRequest]]) and a [[CLaneAction]] carries the ship from ring to ring at 2,500 m/s (`[TradeLane] travel_speed`), so one 7.5 km leg takes 3 s at full speed. The [trade lane trail](#/trail/riding-a-trade-lane) follows that path through the code.
 
 :::media media/system-anatomy/lane_rings_annotated.png
-caption: The lane from Planet Manhattan: ring 148 from 1.8 km north-east of it and the lane beyond it to ring 149, 7,500 m away, 60 s after the player stopped 3 km east of ring 149; the boxes are NPC ships coloured by faction
+caption: Manhattan trade lane between rings 148 and 149. Faction colours identify nearby NPCs.
 alt: A trade lane ring with its four arms at the right, a line labelled 7499 m from it to a second ring far to the left, the player's ship and NPC ship boxes beyond it
 recipe: tools/harnesses/fl_probe/scenarios/scene_lane_environment.ini
 :::
@@ -411,12 +403,12 @@ A `dock_ring` has two docking spheres of 40 m (`HpDockMountA`, `HpDockMountB`) a
 :::excerpt src/Freelancer/Client/Space/Environment/StarSys.cpp
 from: else if \(reader\.IsHeader\("Background"\)\)
 to: SpaceDustSetSystemDust\(&dust\);
-caption: The star sphere's three meshes and the system dust from the system file
+caption: Star sphere meshes and system dust settings
 :::
 
-- **The star sphere.** `[Background]` names three meshes: `basic_stars`, `complex_stars` and `nebulae` (Li01: `starsphere_stars_basic.cmp`, `starsphere_li01_stars.cmp`, `starsphere_li01.cmp`). [[StarSphereBackground::Render]] draws the loaded ones in the order basic stars, complex stars, nebulae; the detail setting chooses which are loaded: above 0.75 the nebulae and the complex stars, above 0.5 the nebulae and the basic stars, below that the nebulae alone, at 0.001 or less none.
-- **The sun.** The `[Object]` `Sun_Li01` has the solar archetype `sun_2000` (radius 2,000 m) and `star = med_white_sun`, an entry of `DATA/SOLAR/stararch.ini` that names the glow, centre, lens flare, lens glow and spines and a radius of 3,000 m. [[CStarSphere]] draws them. The `[Sun]` keys of `decomp_extended.ini` fade them out in a lane, behind a nebula or behind an asteroid field.
-- **The lights.** Li01 has four `[LightSource]` sections: `System_LIGHT`, a white directional light of 120,000 m range near the sun, and three point lights at Manhattan, Pittsburgh and Pittsburgh's moon (ranges 8,000, 5,000 and 3,000 m). `System_LIGHT` has `atten_curve = DYNAMIC_DIRECTION`: a directional light with a curve takes its direction from its own position to each object it lights ([[CEngineLight::ComputeDirection]]), so every object is lit from the sun's side. [[StarSysApplyObjectLighting]] gives each object the ambient colour of `[Ambient]` and up to eight of the lights in reach, largest range first; the [lighting guide](#/guide/object-lights-and-beam-lights) explains the count, and [deviations.md](../deviations.md#client-an-object-is-lit-by-up-to-8-lights) records it as a difference from the original's four.
+- **Star sphere meshes.** `[Background]` names three meshes: `basic_stars`, `complex_stars` and `nebulae` (Li01: `starsphere_stars_basic.cmp`, `starsphere_li01_stars.cmp`, `starsphere_li01.cmp`). [[StarSphereBackground::Render]] draws the loaded ones in the order basic stars, complex stars, nebulae; the detail setting chooses which are loaded: above 0.75 the nebulae and the complex stars, above 0.5 the nebulae and the basic stars, below that the nebulae alone, at 0.001 or less none.
+- **Sun rendering.** The `[Object]` `Sun_Li01` has the solar archetype `sun_2000` (radius 2,000 m) and `star = med_white_sun`, an entry of `DATA/SOLAR/stararch.ini` that names the glow, centre, lens flare, lens glow and spines and a radius of 3,000 m. [[CStarSphere]] draws them. The `[Sun]` keys of `decomp_extended.ini` fade them out in a lane, behind a nebula or behind an asteroid field.
+- **System light sources.** Li01 has four `[LightSource]` sections: `System_LIGHT`, a white directional light of 120,000 m range near the sun, and three point lights at Manhattan, Pittsburgh and Pittsburgh's moon (ranges 8,000, 5,000 and 3,000 m). `System_LIGHT` has `atten_curve = DYNAMIC_DIRECTION`: a directional light with a curve takes its direction from its own position to each object it lights ([[CEngineLight::ComputeDirection]]), so every object is lit from the sun's side. [[StarSysApplyObjectLighting]] gives each object the ambient colour of `[Ambient]` and up to eight of the lights in reach, largest range first; the [lighting guide](#/guide/object-lights-and-beam-lights) explains the count, and [deviations.md](../deviations.md#client-an-object-is-lit-by-up-to-8-lights) records it as a difference from the original's four.
 - **Nebulae and asteroid fields.** Each `[Nebula]` and `[Asteroids]` section loads its field file into its zone; a nebula whose zone the system does not have is logged and left out.
 - **Dust and music.** `[Dust]` names the dust of open space; a zone with `spacedust` brings its own dust, faded in with the immersion. `[Music]` names the space, danger and battle tracks; a zone with `music` plays its own track.
 
@@ -480,7 +472,7 @@ The `fl_probe` harness (`tools/harnesses/README.md`) made every picture in a sin
 
 ## Related
 
-- Atlas: [Random missions and population](#/atlas/random-missions-and-population), [Flight, cruise, trade lanes and docking](#/atlas/flight-and-docking), [Effects and lights](#/atlas/effects-and-lights).
+- Systems: [Random missions and population](#/atlas/random-missions-and-population), [Flight, cruise, trade lanes and docking](#/atlas/flight-and-docking), [Effects and lights](#/atlas/effects-and-lights).
 - Trails: [a ship spawns](#/trail/spawning-a-ship), [riding a trade lane](#/trail/riding-a-trade-lane), [docking at a base](#/trail/docking-at-a-base).
 - Trees: [objects](#/tree/objects), [server objects](#/tree/server-objects), [client objects](#/tree/client-objects), [random mission machines](#/tree/random-mission-machines).
 - Guides: [random mission spawn fixes](#/guide/random-mission-spawn-fixes), [object lights and beam lights](#/guide/object-lights-and-beam-lights), [frame anatomy](#/guide/scene-rendering-frame-anatomy).

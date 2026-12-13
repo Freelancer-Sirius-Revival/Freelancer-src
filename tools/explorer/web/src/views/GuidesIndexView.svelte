@@ -1,115 +1,132 @@
-<script lang="ts">
-  import { loadGuidesIndex } from '../lib/data';
-  import { guideHref } from '../lib/router';
-  import type { GuideIndex } from '../lib/types';
-
-  let index = $state<GuideIndex | null>(null);
-  let error = $state<string | null>(null);
-  let audienceFilter = $state('all');
-
-  $effect(() => {
-    loadGuidesIndex()
-      .then((d) => { index = d; })
-      .catch((e) => { error = e instanceof Error ? e.message : String(e); });
-  });
-
-  let filtered = $derived(
-    index
-      ? index.guides.filter(
-          (g) => audienceFilter === 'all' || g.audience.includes(audienceFilter)
-        )
-      : []
-  );
+<script module lang="ts">
+  // Keep the search when the reader returns from a guide.
+  let filters = $state({ query: '', kind: 'All' });
 </script>
 
-<div class="breadcrumbs">
-  <a href="#/overview">Architecture</a>
-  <span class="sep">/</span>
-  <span>Guides</span>
-</div>
+<script lang="ts">
+  import { loadGuideDetail, loadGuidesIndex } from '../lib/data';
+  import { guideHeadings } from '../lib/guide-headings';
+  import { guideHref } from '../lib/router';
+  import type { GuideIndexEntry } from '../lib/types';
 
-<section class="card hud" style="margin-bottom: 1.5rem;">
-  <div class="card-body">
-    <div style="display:flex; justify-content: space-between; align-items: flex-end; gap: 1rem 2rem; flex-wrap: wrap;">
-      <div>
-        <span class="eyebrow amber">Guides</span>
-        <h1 class="page-title">Architecture guides</h1>
-      </div>
-      <div style="display: flex; flex-wrap: wrap; gap: 8px;">
-        {#each [['all', 'All audiences'], ['contributors', 'Contributors'], ['modders', 'Modders']] as [id, lbl]}
-          <button class="btn" class:active={audienceFilter === id} onclick={() => { audienceFilter = id; }}>
-            {lbl}
-          </button>
-        {/each}
-      </div>
-    </div>
+  async function describe(entry: GuideIndexEntry) {
+    // The detail cache is shared with the article. Keep the index usable if a file is missing.
+    const guide = await loadGuideDetail(entry.slug).catch(() => null);
+    const blocks = guide?.blocks ?? [];
+    const preview = blocks.find(b => b.type === 'media' && b.mediaKind === 'image');
+    const counts = {
+      Diagrams: blocks.filter(b => b.type === 'mermaid').length,
+      Videos: blocks.filter(b => b.type === 'media' && b.mediaKind === 'video').length,
+      Frames: blocks.filter(b => b.type === 'frame').length,
+    };
+    return {
+      ...entry,
+      preview: preview?.type === 'media' ? preview.src : null,
+      sections: guide ? guideHeadings(guide) : [],
+      names: guide?.linkedSymbols ?? entry.symbols,
+      formats: Object.entries(counts).filter(([, count]) => count > 0),
+    };
+  }
+
+  let entries = $state.raw<Awaited<ReturnType<typeof describe>>[]>();
+  let error = $state('');
+  $effect(() => {
+    loadGuidesIndex()
+      .then(index => Promise.all(index.guides.map(describe)))
+      .then(result => { entries = result; })
+      .catch(e => { error = String(e); });
+  });
+
+  let query = $derived(filters.query.trim().toLowerCase());
+  function matches(text: string) {
+    return text.toLowerCase().includes(query);
+  }
+  let results = $derived((entries ?? [])
+    .filter(g => filters.kind === 'All' || g.formats.some(([kind]) => kind === filters.kind))
+    .map(g => ({
+      ...g,
+      headings: query ? g.sections.filter(h => matches(h.text)) : [],
+      symbolsFound: query ? g.names.filter(matches) : [],
+    }))
+    .filter(g => matches(g.title) || matches(g.summary) || g.headings.length || g.symbolsFound.length));
+</script>
+
+<section class="card card-body hud">
+  <h1>Architecture guides</h1>
+  <div class="controls">
+    <input class="input" type="search" bind:value={filters.query}
+      placeholder="Find a guide, section or symbol" aria-label="Find a guide, section or symbol" />
+    {#each ['All', 'Diagrams', 'Videos', 'Frames'] as kind}
+      <button class="btn" class:active={filters.kind === kind} aria-pressed={filters.kind === kind}
+        onclick={() => { filters.kind = kind; }}>{kind}</button>
+    {/each}
   </div>
 </section>
 
 {#if error}
   <div class="notice-banner">{error}</div>
-{:else if !index}
-  <p class="muted">Loading guides…</p>
-{:else if filtered.length === 0}
-  <div class="card card-body muted">No guides match the current filter.</div>
+{:else if !entries}
+  <p class="muted">Loading guides...</p>
 {:else}
+  <div class="status muted" role="status">
+    {results.length} of {entries.length} guides
+    {#if filters.query || filters.kind !== 'All'}
+      <button class="btn" onclick={() => { filters.query = ''; filters.kind = 'All'; }}>Clear filters</button>
+    {/if}
+  </div>
   <div class="guide-grid">
-    {#each filtered as gd}
-      <a class="card guide-card" href={guideHref(gd.slug)}>
-        <div class="card-body">
-          <span class="eyebrow">Guide</span>
-          <div style="display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0.6rem 0 0.75rem;">
-            {#if gd.pipelineTest}
-              <span class="badge badge-tp">Pipeline test fixture</span>
-            {/if}
-            {#each gd.audience as a}
-              <span class="badge badge-neutral">{a}</span>
-            {/each}
-            <span class="badge badge-dll">{gd.symbolCount} validated symbols</span>
+    {#each results as g (g.slug)}
+      <article class="card">
+        <a href={guideHref(g.slug)}>
+          {#if g.preview}
+            <img src="./data/guides/{g.preview}" alt="" loading="lazy" />
+          {/if}
+          <div class="description">
+            {#if g.pipelineTest}<span class="badge badge-tp">Pipeline test fixture</span>{/if}
+            <h2>{g.title}</h2>
+            <p>{g.summary}</p>
           </div>
-          <h2 class="guide-title">{gd.title}</h2>
-          <p class="guide-summary">{gd.summary}</p>
-          <div style="display: flex; flex-wrap: wrap; gap: 0.4rem;">
-            {#each gd.symbols as sym}
-              <span class="badge badge-neutral mono">{sym}</span>
+        </a>
+        {#if g.headings.length || g.symbolsFound.length}
+          <div class="matches">
+            {#each g.headings.slice(0, 3) as h}
+              <a href={guideHref(g.slug, h.id)}>{h.text}</a>
+            {/each}
+            {#each g.symbolsFound.slice(0, 2) as name}
+              <span class="mono">{name}</span>
             {/each}
           </div>
-        </div>
-      </a>
+        {/if}
+        <footer class="muted">
+          <span>{g.symbolCount} symbols</span>
+          {#each g.formats as [kind, count]}
+            <span>{count} {(count === 1 ? kind.slice(0, -1) : kind).toLowerCase()}</span>
+          {/each}
+        </footer>
+      </article>
     {/each}
   </div>
 {/if}
 
 <style>
-  .page-title {
-    margin: 0.35rem 0 0.5rem;
-    font-size: var(--fs-title);
-  }
+  h1 { margin: 0 0 1rem; font-size: var(--fs-title); }
+  .controls, .status, footer { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+  input { flex: 1 1 18rem; min-width: 0; }
+  .status { min-height: 3.75rem; justify-content: space-between; }
   .guide-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, 380px), 1fr));
-    gap: 1.5rem;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr));
+    gap: 1.25rem;
   }
-  .guide-card {
-    display: block;
-    color: var(--text);
-    transition: border-color 0.15s ease;
-  }
-  .guide-card:hover {
-    text-decoration: none;
-    color: var(--text);
-    border-color: var(--accent);
-  }
-  .guide-title {
-    margin: 0 0 0.5rem;
-    font-size: var(--fs-h2);
-  }
-  .guide-card:hover .guide-title {
-    color: var(--accent-strong);
-  }
-  .guide-summary {
-    margin: 0 0 0.9rem;
-    color: var(--text-lead);
-    font-size: var(--fs-body);
-  }
+  article { display: flex; flex-direction: column; overflow: hidden; }
+  article:hover, article:focus-within { border-color: var(--accent); }
+  article > a { flex: 1; color: var(--text); text-decoration: none; }
+  img { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: contain; background: var(--bg-muted); }
+  .description { padding: 1.15rem; }
+  h2 { margin: 0 0 .5rem; font-size: var(--fs-h2); }
+  a:hover h2 { color: var(--accent-strong); }
+  p { color: var(--text-lead); margin: 0; }
+  .matches { display: grid; gap: .35rem; padding: 0 1.15rem 1rem; overflow-wrap: anywhere; }
+  footer { padding: .8rem 1.15rem; gap: .3rem 1rem; border-top: 1px solid var(--border-soft); }
+  footer, .matches { font-size: var(--fs-sm); }
 </style>

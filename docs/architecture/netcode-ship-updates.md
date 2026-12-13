@@ -24,18 +24,10 @@ pipeline_test: false
 ## Synchronization overview
 
 - Clients simulate their own ships. The server simulates NPCs and sends nearby object updates to each client.
-- Both directions use one packet, `UPDATEOBJECT`, 28 bytes: the object id, the position, the orientation, the throttle, a behavior byte and a timestamp.
-- There is no fixed update rate. The sender runs the same prediction the receivers run and sends an update when the prediction is more than 2 m or about 29 degrees off, or when it has sent nothing for 5 s (then 10 s, 20 s and so on while nothing else asks for an update). For objects far from the player who receives them the server lets the prediction drift further, up to 20 m from 5 km on.
-- A receiving client moves the ship between updates by dead reckoning: a curve through the last three samples, onto which the drawn ship is blended each time a sample arrives.
-- The server checks a player's update, moves its own copy of the player's ship with it and passes it on to every other player in the system that has the ship.
-- A client sees NPCs within 2500 m of its ship, other players within 5000 m and group mates within 10000 m. Beyond that the server removes the object from the client.
-- In single player none of this runs: the client and the server share the same objects.
-
-:::media media/netcode-ship-updates/server_and_client_view.png
-caption: One moment as the client draws it and as the server has it: three NPC ships near Planet Manhattan, multiplayer on one machine with 250 ms added to every message the client receives. The client draws each ship (green) 16 m to 18 m behind the position the server holds for it at the same moment (red); at loopback latency without the added delay the two boxes lie a few metres apart
-alt: Three small ships flying right below a planet, each with a green box on the ship and a red box some way ahead of it, joined by red lines labelled 18 m, 16 m and 17 m
-recipe: tools/harnesses/fl_probe/scenarios/scene_netcode_views.ini
-:::
+- Both directions use the 28-byte `UPDATEOBJECT` packet. It carries an object ID, position, orientation, throttle, behaviour index and timestamp.
+- The sender predicts what the receiver will display. A position error above 2 m or a rotation error above roughly 29 degrees normally triggers an update. Beyond 5 km the server allows up to 20 m of position error.
+- Between reports the receiver extrapolates from up to three samples. A new report corrects the prediction gradually.
+- Single player shares objects between client and server and skips network replication.
 
 ## Player and NPC simulation ownership
 
@@ -90,7 +82,7 @@ An orientation component therefore arrives in steps of 1/127. The server's updat
 :::excerpt ClientObjDB_UpdateRemotePhysics
 from: bool const syncDue
 to: GetPlayerConnectionID\(\)\);
-caption: The sync test decides; the update carries the ship's position, orientation, clock, throttle and behavior index
+caption: Ship synchronization checks and outgoing movement fields
 :::
 
 `CheckForSync` asks four questions in order and answers yes at the first that holds:
@@ -107,7 +99,7 @@ The scale grows with the distance between two positions the caller passes. The c
 :::excerpt CRemotePhysicsSimulation::CheckForSync
 from: if \(m_SimulationTime > m_SyncBackoff\)
 to: blendScale = 10.0;
-caption: The time test with its doubling backoff, and the scale of the tolerances
+caption: Update tolerances and exponential backoff
 :::
 
 ```mermaid
@@ -144,12 +136,12 @@ The original client sends an update only when the sync test asks for one. With t
 :::excerpt PaceShipUpdate
 from: bool const turned
 to: return block->SendPending \|\| due;
-caption: The paced decision: the four reasons, then the shortest interval
+caption: Four update triggers and the minimum send interval
 :::
 
 The turn threshold in degrees is `15 × √(top turn rate) / √(radius)`, at most 30, where the top turn rate is the ship's steering torque divided by its angular drag (the averages of the X and Y values of `steering_torque` and `angular_drag` in `shiparch.ini`), converted from radians to degrees per second, and the radius is the ship's in metres ([[ShipTurnThreshold]]). A ship with a value that is not positive uses 30 degrees.
 
-Without pacing, two updates can be a frame apart, and the curve every receiver fits through its last three samples follows each small difference between samples taken milliseconds apart. Pacing keeps the samples at least 40 ms apart and adds the 2 s heartbeat. The key changes only when the client sends; the packet is the same, so a paced client plays on any server.
+Without pacing, consecutive updates can arrive one frame apart. The receiver fits a trajectory through three samples, so small differences between closely spaced positions can distort its prediction. Pacing keeps the samples at least 40 ms apart and adds the 2 s heartbeat. The key changes only when the client sends; the packet is the same, so a paced client plays on any server.
 
 ## Server processing of ship updates
 
@@ -209,11 +201,11 @@ caption: Phase 3: out of view, owned by a player, or tested against the client's
 | Another player's ship and objects | 5000 m | `[Visibility] player_view_distance` |
 | A group mate's ship and objects | 10000 m | `[Visibility] group_view_distance` |
 
-An object that leaves the distance is destroyed on the client with the kind "vanish" and created again with a new create packet when it comes back. With `[Visibility] object_events_in_view_only = true` (the default) the client hears of damage, comms, explosions, jumps and group changes only for objects within these distances.
+An object that leaves the distance is destroyed on the client with the kind "vanish" and created again with a new create packet when it comes back. With `[Visibility] object_events_in_view_only = true` (the default) the client receives notifications of damage, comms, explosions, jumps and group changes only for objects within these distances.
 
 :::media media/netcode-ship-updates/view_distances_overview.png
-caption: Near Planet Manhattan from above, 6 km around the player's ship, about 30 s after the launch with random population on: the 6 NPC ships within 2,500 m exist on the client (green); 6 more ships the server has farther out are not created on it (grey). The 5,000 m sphere is the distance for other players' ships
-alt: A top-down view with a yellow circle of 2,500 m and a cyan circle of 5,000 m around the player; green boxes inside the yellow circle, grey boxes labelled server only outside it
+caption: NPC replication starts within 2,500 m of the player. Other players have a 5,000 m range.
+alt: Overhead view of client and server ship positions near Planet Manhattan.
 recipe: tools/harnesses/fl_probe/scenarios/scene_netcode_views.ini
 :::
 
@@ -240,41 +232,45 @@ Before every create, destroy and update, the observer asks RemoteClient.dll how 
 The receiving client looks the object up and hands the sample to its controller; a ship also takes the throttle (engine effects follow it) and the behavior byte:
 
 :::excerpt IClientImpl::SendCommonUpdateObject
-caption: The client's handler of UPDATEOBJECT
+caption: Client processing of UPDATEOBJECT
 :::
 
-[[CRemotePhysicsSimulation::RemoteUpdate]] feeds three [[CDeadReckonedVector]] objects: one for the position and one each for the ship's X and Y axes, taken from the orientation.
+[[CRemotePhysicsSimulation::RemoteUpdate]] tracks position and the ship's local X and Y axes in three [[CDeadReckonedVector]] instances.
 
-- **The curve.** [[CDeadReckonedVector::AddSample]] fits the curve `P(t) = P0 + V·t + ½·A·t²` through the three newest samples, spaced by their timestamps, with `t = 0` at the newest. When the three samples turn back on themselves (the path bends by more than 90 degrees at the middle one) or two of them coincide, it uses the straight line through the two newest instead.
-- **The blend.** A new sample does not move the drawn ship at once. For a short window, the time between the two newest samples' timestamps (at most 0.25 s on the straight-line path), the ship follows a second curve from where it is drawn now onto the new curve; after the window it follows the new curve itself ([[CDeadReckonedVector::Doit]]).
-- **The orientation.** The two axis curves are normalised every step and rebuilt into an orthonormal frame, from which [[CRemotePhysicsSimulation::Doit]] takes the quaternion.
-- **The clock.** Each sample starts the curve's clock at 0 when it arrives. The timestamp only spaces the samples; the time the sample spent on the way is not added.
+- **Motion prediction.** [[CDeadReckonedVector::AddSample]] fits `P(t) = P0 + V*t + A*t*t/2` to the three newest samples. If two coincide or the path turns more than 90 degrees at the middle sample, it extrapolates along the line through the newest two.
+- **Correction after an update.** [[CDeadReckonedVector::Doit]] moves the rendered ship smoothly from its current position onto the revised path. The transition lasts one sample interval, capped at 0.25 s for linear extrapolation.
+- **Rotation reconstruction.** [[CRemotePhysicsSimulation::Doit]] normalises the predicted axes, rebuilds an orthonormal frame and converts it to a quaternion.
+- **Sample timing.** Timestamps determine the spacing between samples. Prediction starts at `t = 0` on receipt, so it excludes network transit time.
 
-The server's observer runs the same code for each of its records, so it knows how far each client's picture of an NPC has drifted.
+The server runs the same prediction per observer to estimate how far each client's NPC positions have drifted.
+
+### Player turns between outgoing reports
+
+The client responds immediately to steering input. Until the next movement report arrives, the server continues predicting motion from the previous reports. Limiting reports to one per second makes this error visible during turns.
 
 :::media media/netcode-ship-updates/trailing_marker.mp4
-caption: The server's copy of the player's ship (red) between updates, with the client's updates held back to one a second for the demonstration: the player steers left and right at full throttle while a hostile weapons platform fires, and the copy runs on its curve, away from the ship (green), until the next update pulls it back
+caption: Watch the gap in metres as the player alternates left and right turns. The cyan circle follows local physics. The orange square tracks server prediction.
 recipe: tools/harnesses/fl_probe/scenarios/scene_netcode_trailing.ini
 :::
 
 :::media media/netcode-ship-updates/trailing_pair.png
-caption: The same manoeuvre in two runs, 5 s into it: with the updates as the client sends them the server's copy is 0.7 m from the ship, with one update a second let through 98 m
-alt: Two chase views of a small ship below the weapons platform; on the left the green and red boxes overlap, on the right a red line of 98 m joins the ship to a red box far to its right
+caption: Five seconds into the same turn, the position gap was 1.5 m at the normal rate and 102.3 m at one report per second.
+alt: Normal client updates on the left and one outgoing report per second on the right. Each panel shows the measured distance between positions.
 recipe: tools/harnesses/fl_probe/scenarios/scene_netcode_trailing.ini
 :::
 
 ## Latency and lost packets
 
-- **Nothing is skipped.** Every game message is sent guaranteed and in order ([[CDPClient::Send]], [[CDPServer::SendTo]]). DirectPlay resends a lost datagram, and the messages after it wait for it. Loss shows as a late update, and the updates queued behind it arrive together.
-- **Ships trail by the transit time.** A sample is carried forward from the moment it arrives, so the drawn ship is the sender's ship as it was when the update left, carried forward by the time since the update arrived: it lags the real one by the time the update spent on the way. For another player's ship that is the way to the server, the wait for the server's next tick (up to 33 ms) and the way to the receiving client. With 150 ms in all, a ship at 100 m/s is drawn about 15 m behind where its owner sees it.
-- **Without updates the curve runs on.** While no sample arrives, a ship that was turning keeps curving the same way, and one that was speeding up keeps speeding up; the acceleration part of the curve grows with the square of the time. When the next sample arrives the blend brings the drawn ship back onto it.
-- **A full link delays creates and updates.** Above the bandwidth gate the server holds back whatever is left for that tick, creates of objects that came into view included.
+- **Ordered delivery.** [[CDPClient::Send]] and [[CDPServer::SendTo]] request guaranteed, ordered delivery. If DirectPlay retransmits a lost datagram, later messages wait and may arrive together.
+- **Transit delay.** A remote player's update travels to the server, waits up to 33 ms for a server tick and travels to the receiving client. At 100 m/s, 150 ms of delay puts a ship about 15 m behind its current position.
+- **Prediction during gaps.** Without a new report the receiver continues the last estimated turn or acceleration. The acceleration term grows with time squared. The next report starts a gradual correction.
+- **Bandwidth limits.** When a connection reaches the bandwidth threshold, the server defers remaining updates and newly visible object records.
 
-The player's own ship is not affected: it moves by the client's own physics, and the server corrects nothing.
+Local flight still responds immediately. In the comparison below, incoming NPC updates arrive late while the server continues simulating the NPC normally.
 
 :::media media/netcode-ship-updates/latency_pair.png
-caption: One NPC ship, followed by the same camera in one run: left at loopback latency, where the client draws it 3.9 m behind the position the server holds for it; right 5.5 s after 250 ms were added to every message the client receives, where it is drawn 40 m behind. The row below magnifies the ship
-alt: Two views of the same small ship in flight with a magnified row below; on the left the green and red boxes nearly coincide with a 3.9 m label, on the right a red line of 40 m leads from the ship to a red box ahead of it
+caption: Incoming delay affects where the client draws an NPC. Both panels follow the same ship before and after the probe adds 250 ms to inbound messages.
+alt: Two views of one NPC with client and server position markers and a world-space distance readout.
 recipe: tools/harnesses/fl_probe/scenarios/scene_netcode_views.ini
 :::
 
@@ -305,7 +301,7 @@ The decomp's server places its copy where the client starts the launch ([[Launch
 :::excerpt Server::IServerImpl::PlayerLaunch
 from: LAUNCH above carries the launch point
 to: ClientLaunchStart\(sys
-caption: The copy starts where the client starts the launch; LAUNCH has already gone out with the launch point
+caption: LAUNCH supplies the starting position for server prediction
 :::
 
 `LAUNCH` carries the launch point either way, so the launching client is unchanged, and every packet keeps its form and order; the position of the copy differs, and with it the position in a watching player's `CREATESHIP`. The server's checks do not measure the motion of a ship in the 10 s after a launch.
@@ -344,11 +340,11 @@ A larger view distance sends more creates and updates to every client; the bandw
 
 ## Differences from the original
 
-- **The throttle.** The original client never writes the throttle into its update, so the packet carries whatever the memory held, in practice 0, and the other players' clients give the ship that throttle. The decomp sends the ship's throttle, 0 under engine kill (CB-137 in [retail_bugs_fixed.md](../retail_bugs_fixed.md), also listed in [deviations.md](../deviations.md); no key).
+- **Throttle replication.** The original client never writes the throttle into its update, so the packet carries whatever the memory held, in practice 0, and the other players' clients give the ship that throttle. The decomp sends the ship's throttle, 0 under engine kill (CB-137 in [retail_bugs_fixed.md](../retail_bugs_fixed.md), also listed in [deviations.md](../deviations.md); no key).
 - **Paced updates.** The original client sends an update only when the sync test asks, so a steadily flying ship goes many seconds without one and its copies on the server and on other clients get out of step. The decomp's client paces its updates: at least one every 2 s, one when engine kill is switched or the ship has turned noticeably, and none sooner than 40 ms after the last (750 ms in a trade lane). Always on, no key (CB-202). The pacing and the throttle correction above are the multiplayer update fix of FLSharp, the plugin collection that Freelancer: HD Edition ships and switches on; [hd_edition.md](../hd_edition.md) lists both.
-- **The server's checks.** The original server applies every update it receives. The decomp's drops updates for objects that are not the sender's ship and updates with invalid values, and logs speeds and jumps ([security.md](../security.md)).
+- **Movement validation.** The original server applies every update it receives. The decomp's drops updates for objects that are not the sender's ship and updates with invalid values, and logs speeds and jumps ([security.md](../security.md)).
 - **View distances.** The three distances are the original's values, now keys; `object_events_in_view_only = false` is new.
-- **The launch hand-over.** The original server places its copy of a ship that launches from a docking ring at the launch point, 240 m ahead of where the client starts the ship, and the copy and every watching player's view of the ship jump back at the first update. The decomp's server places the copy where the client starts the launch (GA-211, `[Fixes] launch_copy_on_path`, on by default).
+- **Launch position synchronisation.** The original server places its copy of a ship that launches from a docking ring at the launch point, 240 m ahead of where the client starts the ship, and the copy and every watching player's view of the ship jump back at the first update. The decomp's server places the copy where the client starts the launch (GA-211, `[Fixes] launch_copy_on_path`, on by default).
 
 The packet is byte for byte the original's in both directions, and a decomp client plays on an original server.
 

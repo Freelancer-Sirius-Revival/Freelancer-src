@@ -39,6 +39,21 @@
   let hasFrameBlock = $derived(guide?.blocks.some((b) => b.type === 'frame') ?? false);
   // Table of contents: the headings of levels 2 and 3.
   let tocHeadings = $derived(guide ? guideHeadings(guide).filter((h) => h.depth === 2 || h.depth === 3) : []);
+  let visuals = $derived.by(() => {
+    const links: { id: string; kind: string; title: string }[] = [];
+    const current = guide;
+    if (!current) return links;
+    const counts = new Map<string, number>();
+    current.blocks.forEach((b, i) => {
+      if (b.type !== 'media' && b.type !== 'mermaid' && b.type !== 'frame') return;
+      const kind = b.type === 'media' ? b.mediaKind : b.type === 'mermaid' ? 'diagram' : 'frame';
+      const n = (counts.get(kind) ?? 0) + 1;
+      counts.set(kind, n);
+      const title = sectionOfBlock(current, i)?.text ?? current.title;
+      links.push({ id: 'visual-' + i, kind: kind[0].toUpperCase() + kind.slice(1) + ' ' + n, title });
+    });
+    return links;
+  });
   let activeHeading = $state<string | null>(null);
   let contentsOpen = $state(false);
   // The list stands beside the guide from 1200 px (1560 px for a guide with a frame viewer,
@@ -52,22 +67,27 @@
     excerptHtml = {};
     error = null;
     lightbox = null;
+    let cancelled = false;
+    contentsOpen = false;
     loadGuideDetail(slug)
-      .then((d) => { guide = d; })
-      .catch((e) => { error = e instanceof Error ? e.message : String(e); });
+      .then((d) => { if (!cancelled) guide = d; })
+      .catch((e) => { if (!cancelled) error = e instanceof Error ? e.message : String(e); });
+    return () => { cancelled = true; };
   });
 
   $effect(() => {
     const gd = guide;
     const t = theme;
     if (!gd) return;
+    let cancelled = false;
     gd.blocks.forEach((blk, idx) => {
       if (blk.type === 'excerpt') {
         highlightCppLines(blk.code, t, undefined, blk.startLine).then((lines) => {
-          excerptHtml = { ...excerptHtml, [idx]: lines };
+          if (!cancelled) excerptHtml = { ...excerptHtml, [idx]: lines };
         });
       }
     });
+    return () => { cancelled = true; };
   });
 
   // A section named in the address is scrolled to when the guide is drawn. Excerpts, diagrams
@@ -197,14 +217,6 @@
         </div>
       {/if}
 
-      <span class="eyebrow">Guide</span>
-      <div style="display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0.6rem 0 0.9rem;">
-        {#each guide.audience as a}
-          <span class="badge badge-neutral">{a}</span>
-        {/each}
-        <span class="badge badge-neutral mono">{guide.sourcePath}</span>
-      </div>
-
       <h1 class="guide-title">{guide.title}</h1>
       <p class="guide-summary">{guide.summary}</p>
 
@@ -226,6 +238,22 @@
         </details>
       {/if}
 
+      {#if visuals.length}
+        <select class="input visual-jump" aria-label="Jump to a visual example"
+          onchange={(event) => {
+            const id = event.currentTarget.value;
+            event.currentTarget.selectedIndex = 0;
+            if (!id) return;
+            window.location.hash = guideHref(slug, id);
+            followSection(id);
+          }}>
+          <option value="">Visual examples ({visuals.length})</option>
+          {#each visuals as link}
+            <option value={link.id}>{link.kind} / {link.title}</option>
+          {/each}
+        </select>
+      {/if}
+
       {#if guide.symbols.length > 0}
         <div class="sym-bar">
           <span class="eyebrow">Key symbols</span>
@@ -244,7 +272,7 @@
               {@html renderGuideMarkdown(guide, idx, (id) => guideHref(slug, id))}
             </div>
           {:else if blk.type === 'mermaid'}
-            <MermaidDiagram code={blk.code} anchors={blk.anchors} {theme} />
+            <div id="visual-{idx}"><MermaidDiagram code={blk.code} anchors={blk.anchors} {theme} /></div>
           {:else if blk.type === 'excerpt'}
             <div class="excerpt-box card">
               <div class="card-header">
@@ -279,7 +307,7 @@
               </div>
             </div>
           {:else if blk.type === 'media'}
-            <figure class="media-box card">
+            <figure id="visual-{idx}" class="media-box card">
               <div class="media-viewport">
                 {#if blk.mediaKind === 'video'}
                   <video
@@ -350,10 +378,11 @@
               {/if}
             </figure>
           {:else if blk.type === 'frame'}
-            <FrameViewer block={blk} {theme} />
+            <div id="visual-{idx}"><FrameViewer block={blk} {theme} /></div>
           {/if}
         {/each}
       </div>
+      <p class="muted mono" style="overflow-wrap: anywhere">{guide.sourcePath}</p>
     </div>
   </article>
   {#if sideToc}
@@ -481,6 +510,8 @@
       padding: 1.25rem 1rem 1.5rem;
     }
   }
+  .visual-jump { max-width: 100%; margin-bottom: 1rem; }
+  .guide-body > [id] { scroll-margin-top: calc(var(--nav-height) + 16px); }
   .guide-title {
     margin: 0 0 0.6rem;
     font-size: var(--fs-guide-h1);

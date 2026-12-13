@@ -102,6 +102,31 @@ def _sample_files():
     }
 
 
+class DocumentationRefreshTests(unittest.TestCase):
+    def test_newer_guide_and_media(self):
+        import os
+        from tools.explorer.generator.cli import _docs_changed
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            docs = root / "docs/architecture"
+            docs.mkdir(parents=True)
+            guide = docs / "test.md"
+            image = docs / "capture.png"
+            guide.touch()
+            image.touch()
+            self.assertTrue(_docs_changed(root, root))
+            overview = root / "overview.json"
+            overview.touch()
+            stamp = overview.stat().st_mtime + 10
+            os.utime(overview, (stamp, stamp))
+            self.assertFalse(_docs_changed(root, root))
+            for path in (guide, image, docs):
+                os.utime(path, (stamp + 1, stamp + 1))
+                self.assertTrue(_docs_changed(root, root))
+                os.utime(path, (stamp - 1, stamp - 1))
+
+
 class TestAnchorResolver(unittest.TestCase):
     def setUp(self):
         self.resolver = AnchorResolver(_sample_symbols(), _sample_files())
@@ -1234,7 +1259,7 @@ struct CEEngine
                 "directIncludes": [],
                 "decls": [cls, _method_decl(usr, f"{hdr}:9:10", False, f"{hdr}:5:7")],
                 "usrsig": [["c:@S@IServerImpl", [f"{hdr}:5:7"]], [usr, [f"{hdr}:9:10"]]],
-                "refs": [[usr, [f"{hdr}:9:10"], [f"{caller_cpp}:30:5"]]],
+                "refs": [[usr, [f"{hdr}:9:10"], [f"{caller_cpp}:{n}:5" for n in range(30, 60)]]],
                 "usrinfo": [],
                 "bases": [],
             }
@@ -1253,6 +1278,7 @@ struct CEEngine
                 ["RemoteServer::IServerImpl::FireWeapon", "rpclocal::IServerImpl::FireWeapon"],
             )
             self.assertEqual([u["file"] for u in remote["usedBy"]], [caller_cpp])
+            self.assertEqual(remote["usedBy"][0]["lines"], list(range(30, 60)))
             self.assertEqual(local["usedBy"], [])
 
     def test_static_include_resolution_for_guarded_headers(self):

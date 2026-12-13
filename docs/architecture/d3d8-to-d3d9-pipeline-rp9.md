@@ -75,13 +75,6 @@ recipe: tools/harnesses/fl_probe/scenarios/space_save_pilot.ini
 
 For CPU backbuffer inspection, [[CDirectX9::LockBuffer]] requires `SWAP_FLAG_LOCKABLE_BACKBUFFER` (`LOCKABLE_BACKBUFFER = true`). When unset, `LockBuffer` logs a warning and returns `GR_GENERIC`. When set, it creates a `D3DPOOL_SYSTEMMEM` offscreen plain surface, copies swap chain `0`'s back buffer via `GetRenderTargetData` (full frame) or [[Rp9LoadSurfaceFromSurface]] (window-override sub-rectangle), and locks the system-memory surface with `D3DLOCK_READONLY` until [[CDirectX9::UnlockBuffer]] releases it.
 
-:::media media/d3d8-to-d3d9-pipeline-rp9/space-flight-wireframe.mp4
-caption: Live 960x540 30 fps capture during a banked maneuver and plasma fire in New York space. Calling IRenderPipeline::SetRenderState toggles D3DRS_FILLMODE between D3DFILL_SOLID and D3DFILL_WIREFRAME across active frames while CDirectX9::LockBuffer reads back each pre-present backbuffer frame ahead of CDirectX9::SwapBuffers.
-alt: Video recording of a Starflier banking above Planet Manhattan while firing twin plasma bolts as fill mode toggles from solid shading to wireframe and back to solid shading
-symbols: [CDirectX9::SetRenderState, Rp9RenderStateCache, CDirectX9::LockBuffer, CDirectX9::SwapBuffers]
-recipe: tools/harnesses/fl_probe/scenarios/space_flight_video.ini
-:::
-
 ```mermaid
 flowchart TD
   Startup["CDirectX9::Startup"] --> Caps["CDirectX9::ApplyDeviceCaps"]

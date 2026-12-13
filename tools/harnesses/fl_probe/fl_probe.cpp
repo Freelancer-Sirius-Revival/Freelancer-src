@@ -18960,8 +18960,149 @@ bool SceneRoundPoint(const std::string& spec, const ScenePainter& p, double out[
     return found;
 }
 
+// A locator is an octahedron centred on a live model point. Project all six vertices
+// through the capture camera so the facets turn with the ship.
+void DrawSceneLocator(ScenePainter& p, const double world[3], const float rot[9], double radius, COLORREF color) {
+    POINT vertices[6];
+    double depth[6];
+    for (int i = 0; i < 6; ++i) {
+        const double offset = i % 2 ? -radius : radius;
+        double v[3];
+        for (int j = 0; j < 3; ++j) v[j] = world[j] + rot[3 * j + i / 2] * offset;
+        double x, y;
+        if (!ProjectScenePoint(v, x, y, &depth[i])) return;
+        vertices[i] = {static_cast<LONG>(x), static_cast<LONG>(y)};
+    }
+    std::vector<std::pair<double, int>> order;
+    for (int f = 0; f < 8; ++f)
+        order.emplace_back(-(depth[f & 1] + depth[2 + ((f >> 1) & 1)] + depth[4 + (f >> 2)]), f);
+    std::sort(order.begin(), order.end());
+    p.Pen(RGB(9, 15, 26), 1);
+    for (const auto& face : order) {
+        const int f = face.second;
+        POINT tri[] = {vertices[f & 1], vertices[2 + ((f >> 1) & 1)], vertices[4 + (f >> 2)]};
+        const int light = (f & 2 ? -60 : 38) + (f & 1 ? -25 : 15) + (f & 4 ? -15 : 10);
+        auto shade = [light](int c) { return (std::min)(255, (std::max)(0, c + light)); };
+        HBRUSH brush = CreateSolidBrush(RGB(shade(GetRValue(color)), shade(GetGValue(color)), shade(GetBValue(color))));
+        HGDIOBJ old = SelectObject(p.dc, brush);
+        Polygon(p.dc, tri, 3);
+        SelectObject(p.dc, old);
+        DeleteObject(brush);
+    }
+}
+
+void SceneTag(ScenePainter& p, int x, int y, const std::string& text, COLORREF accent) {
+    SelectObject(p.dc, p.labelFont);
+    const std::wstring w = SceneWide(text);
+    SIZE size = {};
+    GetTextExtentPoint32W(p.dc, w.c_str(), static_cast<int>(w.size()), &size);
+    x = (std::max)(8, (std::min)(x, p.width - int(size.cx) - 36));
+    y = (std::max)(8, (std::min)(y, p.height - int(size.cy) - 22));
+    RECT r = {x, y, x + size.cx + 28, y + size.cy + 14};
+    HBRUSH panel = CreateSolidBrush(RGB(9, 18, 30));
+    FillRect(p.dc, &r, panel);
+    DeleteObject(panel);
+    r.right = r.left + 5;
+    HBRUSH stripe = CreateSolidBrush(accent);
+    FillRect(p.dc, &r, stripe);
+    DeleteObject(stripe);
+    p.Text(x + 16, y + 6, text, RGB(242, 248, 255), p.labelFont);
+}
+
+// Lay out each side as a group, including points from different marker steps.
+void DrawModelPoints(ScenePainter& p, const std::vector<SceneMarker>& markers) {
+    struct Anchor {
+        double world[3], x, y;
+        float rot[9];
+        COLORREF color;
+        std::string text;
+        double radius;
+    };
+    std::vector<Anchor> sides[2];
+    for (const SceneMarker& m : markers) {
+        if (m.kind != "model_points") continue;
+        for (const auto& name : m.hardpoints) {
+            Anchor a = {};
+            if (!ScenePoint(m.at + "@" + name, a.world, a.rot) || !ProjectScenePoint(a.world, a.x, a.y) ||
+                !p.OnScreen(a.x, a.y)) continue;
+            a.text = name;
+            a.color = m.color;
+            a.radius = m.radius > 0 ? m.radius : 0.25;
+            sides[a.x >= p.width / 2].push_back(a);
+        }
+    }
+    for (auto& side : sides) {
+        std::sort(side.begin(), side.end(), [](const Anchor& a, const Anchor& b) { return a.y < b.y; });
+        const bool right = &side == &sides[1];
+        const int column = right ? p.width - 255 : 36;
+        // A shorter assignment untangles intersecting leader lines. Both endpoints
+        // stay in the same column so labels cannot cross the model.
+        auto row = [&](size_t i) { return int((i + 1) * p.height / (side.size() + 1)); };
+        const int elbow = right ? column - 45 : column + 265;
+        auto length = [&](size_t i, size_t j) {
+            return std::hypot(side[i].x - elbow, side[i].y - row(j));
+        };
+        for (size_t pass = 0; pass < side.size(); ++pass) {
+            bool changed = false;
+            for (size_t i = 0; i < side.size(); ++i) {
+                for (size_t j = i + 1; j < side.size(); ++j) {
+                    if (length(i, j) + length(j, i) + 0.01 < length(i, i) + length(j, j)) {
+                        std::swap(side[i], side[j]);
+                        changed = true;
+                    }
+                }
+            }
+            if (!changed) break;
+        }
+        for (size_t i = 0; i < side.size(); ++i) {
+            const Anchor& a = side[i];
+            const int y = row(i);
+            const int end = right ? column : column + 220;
+            p.Line(a.x, a.y, elbow, y, a.color, 2);
+            p.Line(elbow, y, right ? end : column + 42, y, a.color, 2);
+            SceneTag(p, column, y - 19, a.text, a.color);
+        }
+    }
+    for (const auto& side : sides)
+        for (const auto& a : side) DrawSceneLocator(p, a.world, a.rot, a.radius, a.color);
+}
+
+// Both endpoints describe the same ship at capture time. The screen-space gap
+// depends on the camera, so measure the separation before projection.
+void DrawPositionGap(ScenePainter& p, const double client[3], const double server[3]) {
+    double x, y, sx, sy;
+    if (!ProjectScenePoint(client, x, y) || !ProjectScenePoint(server, sx, sy)) return;
+    const COLORREF local = RGB(70, 220, 255), remote = RGB(255, 176, 65);
+    const double dx = server[0] - client[0], dy = server[1] - client[1], dz = server[2] - client[2];
+    char distance[64];
+    std::snprintf(distance, sizeof(distance), "Position gap   %.1f m", std::sqrt(dx*dx + dy*dy + dz*dz));
+    const int sign = sx > p.width - 300 ? -1 : 1;
+    const int cx = int(x) - 88, cy = int(y) + 84;
+    const int rx = int(sx) + sign * 88, ry = int(sy) - 84;
+    p.Line(x, y, sx, sy, RGB(255, 255, 255), 3);
+    p.Line(x, y, cx, cy, local);
+    p.Line(sx, sy, rx, ry, remote);
+    p.Circle(x, y, 15, local, 3);
+    p.Box(sx, sy, 9, remote);
+    SceneTag(p, cx - 160, cy - 18, "Client position", local);
+    SceneTag(p, rx - (sign < 0 ? 160 : 0), ry - 18, "Server position", remote);
+    SceneTag(p, p.width / 2 - 120, p.height - 132, distance, RGB(255, 255, 255));
+}
+
 void DrawSceneMarker(ScenePainter& p, const SceneMarker& m) {
     const std::string kind = m.kind;
+    if (kind == "model_points") return;  // Drawn together by DrawModelPoints.
+    if (kind == "position_gap") {
+        double client[3], server[3];
+        if (m.at == "camera_target") {
+            const unsigned int id = SceneObjectOf(g_SceneCamera.target);
+            if (id && ScenePoint(g_SceneCamera.target, client) && ScenePoint("server:" + std::to_string(id), server))
+                DrawPositionGap(p, client, server);
+        } else if (ScenePoint(m.at, client) && ScenePoint(m.to, server)) {
+            DrawPositionGap(p, client, server);
+        }
+        return;
+    }
     if (kind == "surface") {
         DrawSceneSurface(p, m);
         return;
@@ -19487,6 +19628,15 @@ void DrawSceneMarker(ScenePainter& p, const SceneMarker& m) {
                    m.color, p.labelFont);
         }
         return;
+    } else if (kind == "locator") {
+        float rot[9] = {1,0,0,0,1,0,0,0,1};
+        if (!ScenePoint(m.at, world, rot)) return;
+        if (!m.text.empty()) {
+            p.Line(x, y, x + m.offsetX, y + m.offsetY, m.color);
+            SceneTag(p, int(x) + m.offsetX - 40, int(y) + m.offsetY - 18, m.text, m.color);
+        }
+        DrawSceneLocator(p, world, rot, m.radius > 0 ? m.radius : 0.65, m.color);
+        return;
     } else if (kind != "label") {
         return;
     }
@@ -19610,6 +19760,7 @@ void ComposeAnnotationsInto(uint8_t* bgra, uint32_t width, uint32_t height, bool
     for (const SceneMarker& m : a.markers) {
         if (m.kind != "dim") DrawSceneMarker(p, m);
     }
+    DrawModelPoints(p, a.markers);
     if (scalePx > 0) {
         const int x0 = scaleBox.left + 12;
         const int y0 = scaleBox.bottom - 30;

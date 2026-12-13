@@ -30,17 +30,18 @@ Optional `extract` flags:
 Optional `serve` flags:
 - `--port 8080`: bind a specific localhost port (default `0` picks a free port).
 - `--no-browser`: start the server without launching a browser tab.
-- `--extract-if-missing`: run `extract` first when `overview.json` is not present.
+- `--extract-if-missing`: run `extract` first when `overview.json` is missing or files under `docs/architecture` or `docs/atlas` have changed.
 
 ## Reading in the explorer
 
-- **Back, Forward and reload** return to the place on the page where it was left; a link followed opens its page at the top (or at the line or section it names).
-- **Guides** show their contents list beside the text from 1200 px window width (1560 px for a guide with a frame dissection); narrower windows show it folded under the summary. The current section is marked while reading.
-- **Diagrams** fit the available space by default. Use **+** and **?** to zoom, **Actual size** for 100%, and **Fit** to restore automatic sizing. Drag with the middle mouse button to pan.
-- **Pictures** open enlarged on a click: fitted to the window, at actual size with a click on the picture or `Z` (drag to pan), `←` and `→` to the previous and next picture of the guide, `Esc` to close.
-- **Clips** load when they come near the screen and play while they are in view; a clip the reader paused stays paused.
-- **Search** lists a result whose full name is the query first (the class `CShip` before its constructor), then exact short names, then prefixes; the matched part of each name is marked. `/` focuses the search field.
-- The generator records the pixel size of every guide picture and clip (PNG, JPEG, GIF, WebP, MP4 headers, `generator/media_size.py`), so pages keep their layout while media loads.
+- **Guides** searches titles, summaries, section headings and linked symbols. Choose **Visual examples** in a guide to jump to a diagram, image, clip or frame.
+- **Trace draws** opens the finished frame. Pick a point, then choose a draw to inspect its call stack and render state. The probe groups pixels into mask cells. A match means at least one pixel in the cell changed during that draw, even if a later draw covered it.
+- **Compare** splits the selected draw or stage and the finished frame. Drag the divider or use the arrow keys.
+- **Diagrams** have zoom, fit and actual size controls. Drag with the middle mouse button to pan.
+- **Pictures** open enlarged. Press `Z` for actual size, drag to pan, use the arrow keys to browse and press `Esc` to close.
+- **Search** opens with `/`. Results prioritize exact full names, then short names and prefixes.
+- **Referencing files** on a symbol page can be filtered by path or module. **Preview** shows the source around each reference.
+- **Source files** accept a line number or range such as `40-55` in the sticky header. You can also click a line number and Shift-click another. The URL includes the selection and preserves the link back to the guide or trail.
 
 ## Validating architecture guides (fast check)
 
@@ -52,9 +53,9 @@ python -m tools.explorer.generator validate-guides
 
 (`validate-stories` remains accepted as a compatibility alias.) If extracted symbol shards already exist under `tools/explorer/web/public/data/`, validation runs in under two seconds. Otherwise it runs the cached libclang extraction first. Pass `--reparse` to force re-checking against current sources.
 
-## Atlas: subjects, trails, family trees and module texts
+## Systems: subjects, trails, family trees and module texts
 
-The Atlas section of the explorer browses the code by subject. Its content is Markdown with front matter under `docs/atlas/`, written by hand and checked against the code model:
+Systems groups the code by game feature. Its content is Markdown with front matter under `docs/atlas/`, written by hand and checked against the code model:
 
 - `subjects/<slug>.md`: one subject (front matter `title`, `summary`, `icon`, `order`, optional `guides`). Two or three sentences, then `## Entry points` with 5 to 10 lines `- [[Symbol or file]]: why`, `## Modules` with lines `- Module: text`, and `## Data files` with lines `- PATH [Section] [Section]: text`; each `[Section]` must be an INI section the code reads (the INI index).
 - `trails/<slug>.md`: a walk along a run-time path (front matter `title`, `summary`, `icon`, `subjects`). Each `## Step` heading is one step with one or two sentences and exactly one `:::excerpt` block (a symbol or file with `from` / `to` patterns, as in the guides, at most 40 lines). Step headings are plain text.
@@ -103,7 +104,7 @@ tools/explorer/
     model_builder.py           Sharded versioned JSON model assembler
     guides.py                  Markdown guide parser, excerpt/media/frame resolver, anchor validator
     media_size.py              Pixel size of guide pictures and clips from their file headers
-    atlas.py                   Atlas content parser and validator (docs/atlas/) and its data/atlas/ output
+    atlas.py                   Systems content parser and validator (docs/atlas/) and its data/atlas/ output
     cli.py                     CLI entry point (`extract`, `validate-guides`, `validate-atlas`, `serve`)
     tests/                     Unit tests
   web/                         Vite + TypeScript + Svelte 5 frontend source

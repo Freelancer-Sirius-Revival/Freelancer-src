@@ -19,7 +19,7 @@ pipeline_test: false
 
 In Content.dll, [[CSpacePop]] spawns NPC traffic from nearby zones. Random missions select a marked objective zone and exclude ambient traffic around the battle while a player is nearby.
 
-The original game has a defect in each: an exclusion sphere records no system, so it suppresses traffic at the same coordinates in every system; and every zone whose nickname contains `vignette` counts as a lawful mission zone, the holes that vignettes cut into asteroid fields included. The decomp fixes both behind two `[Fixes]` keys of `decomp_extended.ini`, `population_sphere_per_system` and `mission_zones_skip_exclusions`, both on by default ([retail_bugs_fixed.md](../retail_bugs_fixed.md), GA-054 and GA-055). The Atlas subject [Random missions and population](#/atlas/random-missions-and-population) lists the code around them.
+The original game has a defect in each: an exclusion sphere records no system, so it suppresses traffic at the same coordinates in every system; and every zone whose nickname contains `vignette` counts as a lawful mission zone, the holes that vignettes cut into asteroid fields included. The decomp fixes both behind two `[Fixes]` keys of `decomp_extended.ini`, `population_sphere_per_system` and `mission_zones_skip_exclusions`, both on by default ([retail_bugs_fixed.md](../retail_bugs_fixed.md), GA-054 and GA-055). The Systems page for [Random missions and population](#/atlas/random-missions-and-population) lists the code around them.
 
 ## Exclusion spheres
 
@@ -36,7 +36,7 @@ caption: A vignette's sphere around its target ships, recorded with the mission'
 The spheres live in one list, `g_SpacePopExclusionSpheres`. Each record holds a centre, a radius and, in the decomp, the system it was added for (`SystemID`; 0 for a story mission's sphere). [[SpacePopSpheresOfSystem]] gives the spheres that apply in a system: with the fix those of that system and those of no system, without it every sphere.
 
 :::excerpt SpacePopSpheresOfSystem
-caption: The spheres that apply in a system
+caption: Population exclusion spheres by system
 :::
 
 ### Traffic exclusion rules
@@ -97,7 +97,7 @@ caption: A vignette's exclusion zone is no lawful mission zone with the fix
 :::excerpt src/Game/Content/Universe/SystemZoneEnumerator.cpp
 from: A zone that cuts an exclusion out of an asteroid field or a nebula
 to: return ContainsNoCase\(nickname, "exclusion"\);
-caption: The test for an exclusion zone
+caption: Exclusion zone detection
 :::
 
 ### New London mission offers

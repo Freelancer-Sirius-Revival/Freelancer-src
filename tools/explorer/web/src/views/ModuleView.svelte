@@ -1,4 +1,5 @@
 <script lang="ts">
+  import PagedList from '../components/PagedList.svelte';
   import Icon from '../components/Icon.svelte';
   import { atlasInline, atlasMarkdown, refHref, refIcon } from '../lib/atlas';
   import { loadAtlasModuleIntro, loadModuleDetail } from '../lib/data';
@@ -14,13 +15,15 @@
   let intro = $state<AtlasModuleIntro | null>(null);
 
   $effect(() => {
+    symFilter = '';
+    symKindFilter = 'all';
     detail = null;
     error = null;
     intro = null;
     const name = moduleName;
     loadModuleDetail(name)
-      .then((d) => { detail = d; })
-      .catch((e) => { error = e instanceof Error ? e.message : String(e); });
+      .then((d) => { if (name === moduleName) detail = d; })
+      .catch((e) => { if (name === moduleName) error = e instanceof Error ? e.message : String(e); });
     loadAtlasModuleIntro(name).then((d) => {
       if (name === moduleName) intro = d;
     });
@@ -31,8 +34,8 @@
     const q = symFilter.trim().toLowerCase();
     return detail.symbols
       .filter((s) => symKindFilter === 'all' || s.kind === symKindFilter)
-      .filter((s) => !q || s.name.toLowerCase().includes(q) || s.file.toLowerCase().includes(q))
-      .slice(0, 200);
+      .filter((s) => !q || s.name.toLowerCase().includes(q) ||
+        s.file.toLowerCase().includes(q) || s.retailAddress?.toLowerCase().includes(q));
   });
 </script>
 
@@ -256,47 +259,45 @@
 
   <section class="card" style="margin-top: 1.5rem;">
     <div class="card-header">
-      <h2>Top-Level Symbols ({detail.symbols.length.toLocaleString()})</h2>
+      <h2>Top-level symbols ({filteredSymbols.length.toLocaleString()})</h2>
       <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
         <select class="input" bind:value={symKindFilter} aria-label="Filter symbol kind">
           <option value="all">All kinds</option>
-          <option value="class">class</option>
-          <option value="struct">struct</option>
-          <option value="enum">enum</option>
-          <option value="function">function</option>
-          <option value="var">global var</option>
-          <option value="typedef">typedef</option>
+          {#each [...new Set(detail.symbols.map(s => s.kind))].sort() as kind}
+            <option value={kind}>{kind}</option>
+          {/each}
         </select>
-        <input class="input" type="search" placeholder="Filter symbols..." bind:value={symFilter} />
+        <input class="input" type="search" aria-label="Filter symbols" placeholder="Name, file or address" bind:value={symFilter} />
       </div>
     </div>
-    <div style="overflow-x: auto;">
-      <table class="data-table">
-        <thead>
-          <tr>
-            <th>Symbol</th>
-            <th>Kind</th>
-            <th>Declared in</th>
-            <th>Retail</th>
-            <th>Refs</th>
-          </tr>
-        </thead>
-        <tbody>
-          {#each filteredSymbols as s}
-            <tr>
-              <td class="mono"><a href={symbolHref(s.symbolId)}>{s.name}</a></td>
-              <td><span class="badge badge-neutral">{s.kind}</span></td>
-              <td class="mono"><a href={fileHref(s.file, s.line)}>{s.file}:{s.line}</a></td>
-              <td class="mono faint">{s.retailAddress ?? '—'}</td>
-              <td>{s.refCount}</td>
-            </tr>
-          {/each}
-        </tbody>
-      </table>
-      {#if detail.symbols.length > 200 && !symFilter}
-        <p class="faint" style="padding: 0.6rem 1rem; margin: 0;">Showing top 200 symbols by reference count. Use the filter box above to narrow results.</p>
-      {/if}
-    </div>
+    <PagedList items={filteredSymbols} label="symbols" filter={symKindFilter + '/' + symFilter}>
+      {#snippet children(rows)}
+        <div style="overflow-x: auto;">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Symbol</th>
+                <th>Kind</th>
+                <th>Declared in</th>
+                <th>Retail</th>
+                <th>Refs</th>
+              </tr>
+            </thead>
+            <tbody>
+              {#each rows as s}
+                <tr>
+                  <td class="mono"><a href={symbolHref(s.symbolId)}>{s.name}</a></td>
+                  <td><span class="badge badge-neutral">{s.kind}</span></td>
+                  <td class="mono"><a href={fileHref(s.file, s.line)}>{s.file}:{s.line}</a></td>
+                  <td class="mono faint">{s.retailAddress ?? '—'}</td>
+                  <td>{s.refCount}</td>
+                </tr>
+              {/each}
+            </tbody>
+          </table>
+        </div>
+      {/snippet}
+    </PagedList>
   </section>
 {/if}
 

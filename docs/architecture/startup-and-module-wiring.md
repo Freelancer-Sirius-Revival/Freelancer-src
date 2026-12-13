@@ -35,13 +35,6 @@ pipeline_test: false
 
 The game never calls `Server.dll` by name. It calls the interface [[IServer]], and the server answers through the interface [[IClient]]. In single player the game loads `rpclocal.dll`, which loads `Server.dll` into the game's own process and hands every call to the other side within the frame. In multiplayer the game loads `RemoteServer.dll`, which turns every call into a packet; DirectPlay carries the packet to `FLServer.exe`, where `RemoteClient.dll` turns it back into the same call on the same `Server.dll`.
 
-:::media media/startup-and-module-wiring/two_programs.png
-caption: A multiplayer game on one machine: the game in space near Planet Manhattan (left) and the dedicated server's window in its console view (right), about 11 s after the launch. The game reaches the server through RemoteServer.dll and DirectPlay at 127.0.0.1; the server's console ends with the start-up lines and the player's login
-alt: Left a chase view of a ship in space with the game's HUD, labelled freelancer.exe; right FLServer's console window full of green log lines, labelled FLServer.exe; between them a double-headed arrow labelled with the IServer and IClient calls that travel as packets
-symbols: [IServer, IClient, CRemoteServerImpl]
-recipe: tools/harnesses/fl_probe/scenarios/scene_two_programs.ini
-:::
-
 ## Executables and DLLs
 
 Each program finds its modules in three ways: through its import table when it starts, by name from a settings file, and as DACOM components from the engine's library list. The table lists every module of the two programs and how each one comes into the process.
@@ -222,24 +215,24 @@ Two consequences for a modder. The ini files decide which DLL answers a name: a 
 
 [[WinMain]] and [[InitializeEngine]] run the start-up in one fixed order. Each step needs what the steps before it set up.
 
-1. **The program folder.** `WinMain` creates the mutex `FreelancerClient` and changes the current folder to the folder of the EXE. Every relative path from here on starts there: `DACOM.INI`, `[DACOM] DllPath = .\` and the data path `..\DATA`. When `..\DATA\CHARACTERS\ANIMATIONS\FACIALMALE.ANM` is missing, the game starts `FLServer.exe` and exits. A second game exits unless `[Developer] allow_multiple_instances` is set.
-2. **The licence and the error callbacks.** The EULA dialog of `EBUEula.dll`; the fatal-error and warning functions that DALib calls; COM; `atexit` registers the shutdown; `resources.dll` is loaded.
-3. **The settings.** The command line, then `freelancer.ini` with the data path ([[DisplaySettings::LoadStartupConfig]]), then `decomp_extended.ini` ([[DecompExtended::LoadAtStart]]), so that every later step sees the decomp's settings.
-4. **The logs.** [[ErrorHandler::Activate]] creates the log channels of `freelancer.ini` `[Error]` (in the stock file `freelancer_messages.log` and message boxes for errors and asserts) and installs them as the `FDUMP` hook of `dacom.dll`; [[OpenSpewLog]] opens `FLSpew.txt` in the user's local application data. From here on the `FDUMP` lines of every module go to these channels.
-5. **The login settings.** [[CLoginMgr::LoadConfig]] reads `[Freelancer] local_server`, `[ListServer]` and `[Login]`.
-6. **The window.** The window class `Freelancer` and [[CreateGameWindow]]. The window has to exist before the engine, because the sound device starts with its handle.
-7. **The engine.** [[DALib::Startup]] with the window: `DACOM.INI`, the libraries, the system container, the sound device, the `Engine` component. [[SendEngineSettings]] then hands the decomp's settings to the engine DLLs, which are loaded now.
-8. **The data folder.** [[DALib::OpenData]] creates the `FileSystem` component of `ReadFile.dll` on the data path. `InitializeEngine` checks that the file system and seven components are there (hardpoints, renderer, texture library, material library, vertex buffers, material batcher, and Alchemy, whose absence is only reported) and stops with an `FDUMP` error otherwise.
-9. **The device.** [[StartupRenderPipeline]] starts the render pipeline; `PerfOptions.ini` gives the saved display mode; the low-machine warning may ask the player to confirm; [[SelectStartRenderMode]] creates the Direct3D 9 device in the mode of `[Display] mode` or the command line.
-10. **The pictures.** The intro movies ([[PlayStartupMovies]], off unless `[Startup] play_movies = true`), the start-up picture, the loading screen.
-11. **The game data.** `CreateID("Freelancer")` starts the id maker; [[DataConfig::Startup]] reads every `[Data]` line of `freelancer.ini` (universe, archetypes, equipment, loadouts, effects and the rest) and the AI state graph; [[LoadClientINIData]] reads the client's own data lines and loads the six resource DLLs of `[Resources]`.
-12. **The interface.** The window manager of the interface, the interface sounds, the `PreInit` of the four client states (main menu, base, space, mission briefing), fonts, chat and tooltips.
-13. **The first state and the loop.** The main menu, or with `[Login]` a direct login into a saved game ([[ComputeInitialEnvironment]]), then the frame loop.
+1. **Client working directory.** `WinMain` creates the mutex `FreelancerClient` and sets the working directory to the executable directory. Every relative path from here on starts there: `DACOM.INI`, `[DACOM] DllPath = .\` and the data path `..\DATA`. When `..\DATA\CHARACTERS\ANIMATIONS\FACIALMALE.ANM` is missing, the game starts `FLServer.exe` and exits. A second game exits unless `[Developer] allow_multiple_instances` is set.
+2. **EULA and error handlers.** The client opens the licence dialog from `EBUEula.dll`, installs DALib error and warning callbacks, initializes COM, registers shutdown with `atexit` and loads `resources.dll`.
+3. **Client configuration order.** Command-line parsing comes first. [[DisplaySettings::LoadStartupConfig]] reads the data path from `freelancer.ini`, then [[DecompExtended::LoadAtStart]] reads `decomp_extended.ini`.
+4. **Log channels.** [[ErrorHandler::Activate]] creates the log channels of `freelancer.ini` `[Error]` (in the stock file `freelancer_messages.log` and message boxes for errors and asserts) and installs them as the `FDUMP` hook of `dacom.dll`; [[OpenSpewLog]] opens `FLSpew.txt` in the user's local application data. From here on the `FDUMP` lines of every module go to these channels.
+5. **Login and list server settings.** [[CLoginMgr::LoadConfig]] reads `[Freelancer] local_server`, `[ListServer]` and `[Login]`.
+6. **Game window creation.** The client registers the `Freelancer` window class and calls [[CreateGameWindow]]. Sound initialization needs the resulting window handle.
+7. **DACOM startup.** [[DALib::Startup]] reads `DACOM.INI`, loads the libraries and initializes the system container, sound device and `Engine` component. [[SendEngineSettings]] passes the decomp settings to the loaded DLLs.
+8. **Game data filesystem.** [[DALib::OpenData]] creates the `FileSystem` component of `ReadFile.dll` on the data path. `InitializeEngine` checks that the file system and seven components are there (hardpoints, renderer, texture library, material library, vertex buffers, material batcher, and Alchemy, whose absence is only reported) and stops with an `FDUMP` error otherwise.
+9. **Graphics device creation.** [[StartupRenderPipeline]] starts the pipeline. After the saved mode check in `PerfOptions.ini` and any hardware warning, [[SelectStartRenderMode]] creates the Direct3D 9 device using `[Display] mode` or the command-line override.
+10. **Intro movies and loading screens.** [[PlayStartupMovies]] runs the intro only when `[Startup] play_movies = true`. The startup image and loading screen follow.
+11. **Archetype and data loading.** `CreateID("Freelancer")` starts the id maker; [[DataConfig::Startup]] reads every `[Data]` line of `freelancer.ini` (universe, archetypes, equipment, loadouts, effects and the rest) and the AI state graph; [[LoadClientINIData]] reads the client's own data lines and loads the six resource DLLs of `[Resources]`.
+12. **UI initialization.** The client sets up the window manager and UI sounds, calls `PreInit` for the main menu, base, space and mission briefing states, then initializes fonts, chat and tooltips.
+13. **Initial client state and frame loop.** [[ComputeInitialEnvironment]] selects the main menu or a saved game specified in `[Login]` before the frame loop starts.
 
 :::excerpt WinMain
 from: if \(InitializeEngine
 to: TickClientFrame\(deltaSeconds\)
-caption: The end of WinMain: the engine, the first client state and the frame loop
+caption: WinMain startup sequence and client frame loop
 :::
 
 `Server.dll` is not part of this order. It is loaded when the player starts a game: [[MenuNavState::StartSinglePlayer]] marks the session as single player and calls [[ConnectToServer]], which calls [[StartServer]]. Joining a multiplayer server goes through the same function. Loading a saved game in single player shuts the local server down and starts it again ([[ShutdownServerConnection]], then [[ConnectAndLogin]]).
@@ -247,7 +240,7 @@ caption: The end of WinMain: the engine, the first client state and the frame lo
 :::excerpt StartServer
 from: if \(SinglePlayer\(\)\)
 to: SetMultiPlayer\(true\)
-caption: The game chooses its server module once per connection
+caption: Server module selection at connection time
 :::
 
 `Server.dll` then runs its own start-up inside the game's process: the client module, [[DataConfig::Startup]] (counted: the data the game loaded stays and the call only raises the count), the world settings of `[Freelancer] initial_world`, the controllers of `[Initial SP DLLs]`, the bases and the players. The game's start-up order is also listed in [re/winmain.md](../re/winmain.md).
@@ -256,13 +249,13 @@ caption: The game chooses its server module once per connection
 
 [[CFLServerApp::InitInstance]] runs on the program's main thread; the long part, the start of the world, runs on a thread of its own so that the window stays responsive.
 
-1. **The licence and the window.** The EULA dialog; the warning callback for DALib; `ServerResources.dll` as the source of menus and dialogs; [[SetIsMPServer]] marks the process as a multiplayer server; `RICHED20.DLL` for the console; `resources.dll`; the crash handler; the frame window with its two views.
-2. **The settings.** The `freelancer.ini` beside the EXE becomes the ini path, `RemoteClient.dll` the client module ([[ServerControl]]).
-3. **The engine.** [[DALib::Startup]] without a window and with `DACOMsrv.ini`.
-4. **The data folder and the resources.** [[CFLServerApp::ReadFreelancerINI]] reads `freelancer.ini` and then `SrvLocal-freelancer.ini` beside it: `[Freelancer] data path` opens the file system, `AppGUID` and `[ListServer]` go to the list server settings, `[Resources]` loads the resource DLLs. Then `decomp_extended.ini`.
-5. **The configuration dialog.** Name, description, password, players, PvP; saved as `FLServer.cfg`. With `/c` on the command line the saved file is taken without the dialog.
-6. **The world.** [[StartupThreadProc]] calls `Startup` of `Server.dll`: the client module `RemoteClient.dll`, the data, the world settings, the controllers of `[Initial MP DLLs]`, the saved world state, the bases, the players. Its last step, `Startup` of `RemoteClient.dll`, starts hosting the DirectPlay session.
-7. **The threads.** When the start-up thread has finished, [[CFLServerApp::OnServerStartupFinished]] starts the server thread ([[ServerThreadProc]]) and, when the server reports to a list server, the list server thread; it hands the session name, the password and the answer to host enumeration to `RemoteClient.dll`.
+1. **Server licence and window setup.** The EULA dialog; the warning callback for DALib; `ServerResources.dll` as the source of menus and dialogs; [[SetIsMPServer]] marks the process as a multiplayer server; `RICHED20.DLL` for the console; `resources.dll`; the crash handler; the frame window with its two views.
+2. **Server configuration files.** [[ServerControl]] uses `freelancer.ini` beside the executable and selects `RemoteClient.dll` as the client module.
+3. **Headless DACOM startup.** [[DALib::Startup]] uses `DACOMsrv.ini` without a game window.
+4. **Server data and resources.** [[CFLServerApp::ReadFreelancerINI]] reads `freelancer.ini` and then `SrvLocal-freelancer.ini` beside it: `[Freelancer] data path` opens the file system, `AppGUID` and `[ListServer]` go to the list server settings, `[Resources]` loads the resource DLLs. Then `decomp_extended.ini`.
+5. **FLServer.cfg options.** The dialog saves the server name, description, password, player limit and PvP setting. The `/c` option loads the saved configuration without opening the dialog.
+6. **Server world initialization.** [[StartupThreadProc]] calls `Startup` of `Server.dll`: the client module `RemoteClient.dll`, the data, the world settings, the controllers of `[Initial MP DLLs]`, the saved world state, the bases, the players. Its last step, `Startup` of `RemoteClient.dll`, starts hosting the DirectPlay session.
+7. **Server worker threads.** When the start-up thread has finished, [[CFLServerApp::OnServerStartupFinished]] starts the server thread ([[ServerThreadProc]]) and, when the server reports to a list server, the list server thread; it hands the session name, the password and the answer to host enumeration to `RemoteClient.dll`.
 
 The two orders side by side. The step numbers of the lists above are in brackets.
 
@@ -464,16 +457,16 @@ The game's frame, in order:
 
 - **Time.** [[UpdateClientTiming]] measures the frame and waits until 1/`max_fps` seconds have passed (`[Graphics] max_fps`, 200 frames per second by default). A frame counts at most 1 s, however long it took.
 - **Input.** [[PumpMessages]] drains the DirectInput mouse queue and the window messages; the key map turns keys into commands.
-- **The frame function.** [[TickClientFrame]] advances the global clock, handles a lost connection in multiplayer, updates the interface windows, runs [[TickLocalServer]] and then the current client state. Each state (menu, base, space, briefing) begins, draws and presents its own picture inside its `Update`.
-- **The server's step in single player.** `ElapseTime` of `Server.dll` gets the frame time: the star systems that have players step their objects and AI, the controllers of `Content.dll` get their heartbeat, and the timers fire. While the pause screen or a modal dialog is up in single player, the game skips this step and the simulation half of the space frame.
-- **The space frame.** [[CSpaceApp::Update]] updates the game objects, the animations and the physics of the current system ([[PhySys::Update]]), resolves collisions, moves the camera, then draws the scene and the HUD and presents. In single player this is the one physics step of the world; the server's systems skip theirs.
+- **Client frame timing.** [[TickClientFrame]] advances the global clock, handles a lost connection in multiplayer, updates the interface windows, runs [[TickLocalServer]] and then the current client state. Each state (menu, base, space, briefing) begins, draws and presents its own picture inside its `Update`.
+- **Single-player server simulation.** `ElapseTime` of `Server.dll` gets the frame time: the star systems that have players step their objects and AI, the controllers of `Content.dll` get their heartbeat, and the timers fire. While the pause screen or a modal dialog is up in single player, the game skips this step and the simulation half of the space frame.
+- **In-flight updates.** [[CSpaceApp::Update]] updates the game objects, the animations and the physics of the current system ([[PhySys::Update]]), resolves collisions, moves the camera, then draws the scene and the HUD and presents. In single player this is the one physics step of the world; the server's systems skip theirs.
 
 The server's tick, in [[ServerThreadProc]]:
 
 :::excerpt ServerThreadProc
 from: while \(g_ServerRunning != 0\)
 to: GiveClientRunPermission\(\);
-caption: The server thread: one Update and one ElapseTime per tick, 1/30 s apart
+caption: Server ticks call Update and ElapseTime every 1/30 s
 :::
 
 `ElapseTime` of `Server.dll` is the same function in both modes:
@@ -510,11 +503,11 @@ The server's 30 ticks a second (`s_ServerFramePeriod`, 1/30 s), the 0.2 s cap of
 
 ## Differences from the original
 
-- **The render pipeline.** `RP9.dll` (Direct3D 9) takes the place of `rp8.dll` under the same component name `DirectX9`; see [the RP9 guide](#/guide/d3d8-to-d3d9-pipeline-rp9).
-- **The settings file.** `decomp_extended.ini` is read at the start of both programs, before the logs, the window and the engine in the game, and its values are handed to the engine DLLs once they are loaded ([[SendEngineSettings]]). The original has no such file.
+- **Direct3D 9 pipeline.** `RP9.dll` (Direct3D 9) takes the place of `rp8.dll` under the same component name `DirectX9`; see [the RP9 guide](#/guide/d3d8-to-d3d9-pipeline-rp9).
+- **Shared settings.** `decomp_extended.ini` is read at the start of both programs, before the logs, the window and the engine in the game, and its values are handed to the engine DLLs once they are loaded ([[SendEngineSettings]]). The original has no such file.
 - **Defaults at start.** The intro movies are skipped and the game starts in a borderless window; [deviations.md](../deviations.md#defaults-that-differ-from-the-original) lists the keys that restore the original's behaviour.
-- **The single-instance guard** can be switched off ([deviations.md](../deviations.md#client-single-instance-guard-can-be-switched-off-in-freelancerini)).
-- **The server's libraries.** `dacomsrv.ini` does not list `DebugLib.dll`, which the original's server loads and never uses ([deviations.md](../deviations.md#flserver-debuglibdll-is-not-built-and-not-loaded)).
+- **Client instance locking** can be switched off ([deviations.md](../deviations.md#client-single-instance-guard-can-be-switched-off-in-freelancerini)).
+- **Dedicated server dependencies.** `dacomsrv.ini` does not list `DebugLib.dll`, which the original's server loads and never uses ([deviations.md](../deviations.md#flserver-debuglibdll-is-not-built-and-not-loaded)).
 - **rpclocal's packets** have no field-by-field encoders, because nothing in single player encodes them ([deviations.md](../deviations.md#rpclocal-the-packet-classes-have-no-field-by-field-encode-and-decode)).
 - **Mixing modules.** The decomp's modules and the original's cannot be loaded together: export names, ordinals and the layout of standard library objects differ ([dll_inventory.md](../dll_inventory.md#plugins-and-mods-built-for-the-original)).
 
@@ -535,7 +528,7 @@ The order of the start-up steps, of the frame and of the teardown is the origina
 
 ## Related pages
 
-- Atlas: [Network and the server](#/atlas/network-and-server), [Data files and archetypes](#/atlas/data-files-and-archetypes), [Missions and story](#/atlas/missions-and-story); the module pages of [freelancer.exe](#/module/Freelancer), [FLServer.exe](#/module/FLServer), [dacom](#/module/dacom), [DALib](#/module/DALib), [rpclocal](#/module/rpclocal), [Server](#/module/Server) and [Content](#/module/Content).
+- Systems: [Network and the server](#/atlas/network-and-server), [Data files and archetypes](#/atlas/data-files-and-archetypes), [Missions and story](#/atlas/missions-and-story); the module pages of [freelancer.exe](#/module/Freelancer), [FLServer.exe](#/module/FLServer), [dacom](#/module/dacom), [DALib](#/module/DALib), [rpclocal](#/module/rpclocal), [Server](#/module/Server) and [Content](#/module/Content).
 - Trails: [Spawning a ship](#/trail/spawning-a-ship), [Firing a gun](#/trail/firing-a-gun), [A mission trigger fires](#/trail/a-mission-trigger-fires).
 - Guides: [ship updates on the wire](#/guide/netcode-ship-updates), [who decides what, client or server](#/guide/netcode-authority), [the RP9 render pipeline](#/guide/d3d8-to-d3d9-pipeline-rp9), [one space frame](#/guide/scene-rendering-frame-anatomy).
 - Documents: [dll_inventory.md](../dll_inventory.md), [re/server.md](../re/server.md), [re/rpclocal.md](../re/rpclocal.md), [re/dacom.md](../re/dacom.md), [re/winmain.md](../re/winmain.md), [deviations.md](../deviations.md), [security.md](../security.md).

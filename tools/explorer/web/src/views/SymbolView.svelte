@@ -1,4 +1,6 @@
 <script lang="ts">
+  import PagedList from '../components/PagedList.svelte';
+  import ReferencePreview from '../components/ReferencePreview.svelte';
   import Icon from '../components/Icon.svelte';
   import { kindIcon } from '../lib/icons';
   import { loadAtlasIndex, loadAtlasSymbolIcons, loadFileDetail, loadSymbol } from '../lib/data';
@@ -16,6 +18,13 @@
   } = $props();
 
   let sym = $state<SymbolRecord | null>(null);
+  let referenceFilter = $state('');
+  let previewFile = $state('');
+  let references = $derived.by(() => {
+    const query = referenceFilter.trim().toLowerCase();
+    return sym?.usedBy.filter(u => !query || u.file.toLowerCase().includes(query) ||
+      u.module.toLowerCase().includes(query)) ?? [];
+  });
   let loading = $state(true);
   let notFound = $state(false);
   let error = $state<string | null>(null);
@@ -27,7 +36,7 @@
   loadAtlasSymbolIcons().then((m) => { symbolIcons = m; });
   loadAtlasIndex().then((d) => { atlasIndex = d; }).catch(() => {});
 
-  // Atlas icon and subject of the symbol, or of the class it belongs to.
+  // Systems icon and subject of the symbol, or of the class it belongs to.
   let atlasEntry = $derived(sym ? symbolIcons[sym.id] ?? (sym.parentId ? symbolIcons[sym.parentId] : undefined) : undefined);
   let symIcon = $derived(sym ? (symbolIcons[sym.id]?.[0] ?? kindIcon(sym.kind)) : 'class');
   let subjects = $derived.by(() => {
@@ -53,6 +62,8 @@
     notFound = false;
     error = null;
     sym = null;
+    previewFile = '';
+    referenceFilter = '';
     let cancelled = false;
     loadSymbol(targetId)
       .then((res) => {
@@ -153,9 +164,9 @@
 
 <div class="breadcrumbs">
   {#if crumbSubject}
-    <a href="#/atlas" class="crumb-icon"><Icon name="atlas" /> Atlas</a>
+    <a href="#/atlas" class="crumb-icon"><Icon name="atlas" /> Systems</a>
     <span class="sep">/</span>
-    <a href={subjectHref(crumbSubject.slug)} class="crumb-icon" title="Atlas subject">
+    <a href={subjectHref(crumbSubject.slug)} class="crumb-icon" title="Game system">
       <Icon name={crumbSubject.icon} /> {crumbSubject.title}
     </a>
   {:else}
@@ -192,7 +203,7 @@
             <span class="badge badge-dll kind-badge"><Icon name={symIcon} size={15} />{sym.kind}</span>
             {#if !crumbSubject}
               {#each subjects as subject (subject.slug)}
-                <a class="badge badge-neutral kind-badge" href={subjectHref(subject.slug)} title="Atlas subject">
+                <a class="badge badge-neutral kind-badge" href={subjectHref(subject.slug)} title="Game system">
                   <Icon name={subject.icon} size={14} />{subject.title}
                 </a>
               {/each}
@@ -510,34 +521,41 @@
 
   <section class="card">
     <div class="card-header">
-      <h2>Referencing files ({sym.usedBy.length} file{sym.usedBy.length === 1 ? '' : 's'})</h2>
+      <h2>Referencing files ({references.length} of {sym.usedBy.length})</h2>
+      {#if sym.usedBy.length}
+        <input type="search" class="input" placeholder="Filter by file or module"
+          aria-label="Filter referencing files" bind:value={referenceFilter} />
+      {/if}
     </div>
-    {#if sym.usedBy.length === 0}
-      <p class="muted" style="padding: 1rem 1.5rem;">No referencing files recorded in parsed translation units.</p>
-    {:else}
-      <div style="overflow-x: auto;">
-        <table class="data-table">
-          <thead>
-            <tr><th>Module</th><th>File</th><th>Count</th><th>Lines</th></tr>
-          </thead>
-          <tbody>
-            {#each sym.usedBy.slice(0, 150) as u}
-              <tr>
-                <td><a class="badge badge-neutral mono" href={moduleHref(u.module)}>{u.module}</a></td>
-                <td class="mono"><a href={fileHref(u.file, u.lines[0])}>{u.file}</a></td>
-                <td>{u.count}</td>
-                <td class="mono lines-cell">
-                  {#each u.lines.slice(0, 10) as ln}
-                    <a href={fileHref(u.file, ln)} class="line-pill">:{ln}</a>
-                  {/each}
-                  {#if u.lines.length > 10}<span class="faint">…</span>{/if}
-                </td>
-              </tr>
-            {/each}
-          </tbody>
-        </table>
-      </div>
-    {/if}
+    <PagedList items={references} filter={referenceFilter} label="referencing files" size={30}>
+      {#snippet children(rows)}
+        {#each rows as u (u.file)}
+          <div class="reference">
+            <div class="reference-head">
+              <a class="badge badge-neutral mono" href={moduleHref(u.module)}>{u.module}</a>
+              <a class="mono ref-path" href={fileHref(u.file, u.lines[0])}>{u.file}</a>
+              <span class="muted">{u.count} {u.count === 1 ? 'line' : 'lines'}</span>
+              <button class="btn" aria-expanded={previewFile === u.file}
+                onclick={() => { previewFile = previewFile === u.file ? '' : u.file; }}>
+                {previewFile === u.file ? 'Close' : 'Preview'}
+              </button>
+            </div>
+            {#if previewFile === u.file}
+              <ReferencePreview entry={u} />
+            {:else}
+              <div class="lines-cell">
+                {#each u.lines.slice(0, 10) as ln}
+                  <a href={fileHref(u.file, ln)} class="line-pill mono">:{ln}</a>
+                {/each}
+                {#if u.count > 10}
+                  <button class="btn" onclick={() => { previewFile = u.file; }}>+{u.count - 10} more</button>
+                {/if}
+              </div>
+            {/if}
+          </div>
+        {/each}
+      {/snippet}
+    </PagedList>
   </section>
 {/if}
 
@@ -621,6 +639,9 @@
   .access-group h3 {
     margin: 0 0 0.5rem;
   }
+  .reference { padding: .8rem 1rem; border-top: 1px solid var(--border-soft); }
+  .reference-head { display: flex; align-items: center; flex-wrap: wrap; gap: .6rem; margin-bottom: .5rem; }
+  .ref-path { flex: 1 1 15rem; overflow-wrap: anywhere; }
   .lines-cell {
     display: flex;
     flex-wrap: wrap;

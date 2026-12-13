@@ -27,12 +27,6 @@ Common.dll builds the same [[CShip]] on both sides, with physics controllers, an
 
 The Liberty Navy Defender uses archetype `li_elite` and loadout `li_n_li_elite_loadout01`. The dealer sells the player package `le_package`.
 
-:::media media/ship-anatomy/ship_title.png
-caption: The Liberty Navy Defender at rest near Planet Manhattan, from the front left
-alt: A dark blue fighter with swept wings, seen from the front left and slightly above
-recipe: tools/harnesses/fl_probe/scenarios/scene_ship_anatomy.ini
-:::
-
 ## Ship archetype readers
 
 The `[Ship]` section of `li_elite` holds 68 lines of keys. [[Archetype::LoadShips]] creates an [[Archetype::CShipArchetype]] for it and hands each key down a chain of `Read` functions: [[Archetype::CShipArchetype::Read]] passes it to [[Archetype::CEqObjArchetype::Read]] first, which passes it to [[Archetype::CRootArchetype::Read]] first; a key no class takes goes to the client companion, an [[Archetype::CCliShipArchetype]] that only the client creates. The [archetype trail](#/trail/reading-a-ship-archetype) follows this path step by step. The server loads the same file without a companion factory, so the client-only keys are read and dropped there.
@@ -131,14 +125,14 @@ A hardpoint is a named frame (a position and an orientation) inside one part of 
 The model has hardpoints the archetype never names (`HpCloak01`, `HpRadar01`), and the `hp_type` lines name a gun class per hardpoint without any code checking a mounted item against them when the ship is built. The classes matter in two places: the ship preview of the equipment dealer ([[CShipViewControl]]) marks the free hardpoints whose class fits the selected gun or shield generator, and the server's check [[PlayerData::EquipmentExceedsShipSpecs]] compares the best gun and shield class of a player's equipment with the best the hull declares. Loadouts are not checked: the Navy loadout mounts the class 4 gun `li_gun01_mark04` on `HpWeapon03` and `HpWeapon04`, which take classes 1 to 3.
 
 :::media media/ship-anatomy/hardpoints_equipment_annotated.png
-caption: The hardpoints for equipment, from below, in front and to the left: guns, turret and torpedo (red), shield generator and bubble (blue), engine nozzles and thruster (orange), droppers (magenta)
-alt: The Defender from below with coloured circles and the names of its weapon, shield, engine and dropper hardpoints
+caption: Equipment mounts seen from below. HpWeapon05 exists on the model but the Navy loadout leaves it empty.
+alt: Coloured 3D markers identify attachment points on the underside of the Defender. Lines connect each marker to its model name.
 recipe: tools/harnesses/fl_probe/scenarios/scene_ship_anatomy.ini
 :::
 
 :::media media/ship-anatomy/hardpoints_other_annotated.png
-caption: The other hardpoints, from above, behind and to the right: lights (yellow), contrails (cyan), cockpit camera and pilot (white), damage points (grey)
-alt: The Defender from above and behind with the names of its light, contrail, cockpit and damage-point hardpoints
+caption: Effect anchors and damage caps seen from above. HpContrail and HpDocklight attach to the wing tips.
+alt: Rear view of the Defender with labelled markers on wings, spoiler and cockpit.
 recipe: tools/harnesses/fl_probe/scenarios/scene_ship_anatomy.ini
 :::
 
@@ -154,8 +148,8 @@ Every line of the loadout becomes an [[EquipDesc]]; [[CEqObj::AddEquippedItem]] 
 | `armor_scale_2` | [[CEArmor]] | internal | `hit_pts_scale` 1.3689 |
 | `npc_shield01_mark03` | [[CEShieldGenerator]] | `HpShield01` | `max_capacity` 1124, `regeneration_rate` 1 per second, offline below 15 %, back after 12 s |
 | `ge_s_thruster_01` | [[CEThruster]] | `HpThruster01` | `max_force` 72000, `power_usage` 165 per second |
-| `li_gun01_mark03`, 3 x `li_gun01_mark04` | [[CEGun]] | `HpWeapon01` to `04` | one barrel each, `refire_delay` 0.12 s, `power_usage` 7.78 and 9.88 per shot |
-| `li_turret02_mark01` | [[CEGun]] | `HpTurret01` | `refire_delay` 0.5 s, `power_usage` 20.38 per shot, `auto_turret` |
+| `li_gun01_mark03`, 3 x `li_gun01_mark04` | [[CEGun]] | `HpWeapon01` to `04` | one barrel each, `refire_delay` 0.12 s |
+| `li_turret02_mark01` | [[CEGun]] | `HpTurret01` | `refire_delay` 0.5 s, `auto_turret` |
 | `ge_s_cm_01` and 20 flares | [[CECounterMeasureDropper]], cargo | `HpCM01` | |
 | `LargeWhiteSpecial`, 4 x `SlowSmallBlue`, 2 x `DockingLightRedSmall` | [[CELightEquip]] | lights | |
 | 2 x `contrail01` | [[CEAttachedFX]] | `HpContrail01`, `02` | the `li_contrail` effect, scaled by the throttle |
@@ -174,12 +168,6 @@ Every gun, turret, torpedo, shield, thruster and dropper hardpoint of the Defend
 
 The shield is the exception among the external items. The generator on `HpShield01` holds capacity; the shield itself, a [[CEShield]] made by [[CEqObj::LinkShields]] from `shield_link`, is the bubble model `li_elite_shield.3db` on `HpMount`. Its `.sur` is about 20.5 m wide, 10.5 m high and 21.6 m long and becomes a phantom: a body that reports what enters it without pushing back.
 
-:::media media/ship-anatomy/equipment_annotated.png
-caption: The mounted equipment of the Navy loadout at its hardpoints; the engine, power plant, scanner, tractor and armor are internal
-alt: The Defender with callouts naming each mounted gun, the turret, shield generator, shield bubble, thruster, dropper and the engine nozzle
-recipe: tools/harnesses/fl_probe/scenarios/scene_ship_anatomy.ini
-:::
-
 ## Collision hull
 
 `li_elite.sur` holds one record per part that collides, keyed by the CRC of the part's name. Each record is a list of chunks:
@@ -187,7 +175,7 @@ recipe: tools/harnesses/fl_probe/scenarios/scene_ship_anatomy.ini
 :::excerpt src/Game/Common/Physics/PhyArch.cpp
 from: if \(CallDacomStricmp\(chunkTag, "surf"\) == 0\)
 to: current.NotFixed = 0;
-caption: The chunks of one part in a .sur file: the surface, its extents and the free-part flag
+caption: Surface data, extents and hardpoints in a .sur part record
 :::
 
 | Part | Extents (m) | Surface | Hardpoints listed |
@@ -199,21 +187,11 @@ caption: The chunks of one part in a .sur file: the surface, its extents and the
 | Engine02 | part frame | 2004 bytes | `HpThruster01` |
 | Engine01 | part frame | 604 bytes | none |
 
-The canopy and the bay doors have no record and never collide. The root's surface covers the whole ship, wings included: [[PhySys::BuildIVPReal]] builds one body from it, and the other parts join the ship's part map without bodies of their own (they have no `!fxd` chunk, so `PhySys_BuildInstanceIVP_Real` keeps them with the ship). The surface is made of 20 convex pieces with 466 triangles, and each piece carries an id: 3 pieces with 104 triangles carry the root's, one piece each carries the id of the five other parts, and 12 pieces carry the CRC of a hardpoint (`HpWeapon01` to `05`, `HpTurret01`, `HpTorpedo01`, `HpShield01`, `HpThruster01`, `HpCM01`, `HpMine01`, `HpMount`), 12 to 16 triangles each for the equipment hardpoints and 100 for `HpMount`. The part map turns the id of a piece that is hit into a part or a piece of equipment. When a part is gone, [[PhySys::CPhySurfaceManager]] hides its pieces from collisions and rays. A part's own record (the wing's two pieces, wing and gun) becomes the body of the part when it breaks off and `PhySys_SplitInstance` makes it an object of its own.
+[[PhySys::BuildIVPReal]] builds one rigid body from the root surface, including both wings. It has 466 triangles across 20 convex pieces, compared with 1,307 triangles in the level 0 model. The canopy and bay doors have no collision records.
 
-The collision hull is coarser than the visible model: 466 triangles in 20 convex pieces against 1307 triangles of the model at level 0. The piece of `HpMount` is as large as the shield bubble and encloses the whole ship. Shots and collisions meet the collision hull, and the id of the piece that is hit decides which sub-object takes the damage: the hull, a collision group or a piece of equipment.
+Each piece identifies the damage recipient. Three belong to the root, five to detachable parts and twelve to hardpoints. The `HpMount` piece encloses the ship at shield radius. [[PhySys::CPhySurfaceManager]] excludes missing parts from collisions and ray tests.
 
-:::media media/ship-anatomy/hull_side_annotated.png
-caption: The 20 pieces of the root record of li_elite.sur drawn over the ship (green), the piece of HpMount around it (blue)
-alt: A green wireframe of convex pieces over the ship, inside a blue wireframe ellipsoid
-recipe: tools/harnesses/fl_probe/scenarios/scene_ship_anatomy.ini
-:::
-
-:::media media/ship-anatomy/hull_top_annotated.png
-caption: The same hull from above: the wing pieces follow the wings, the HpMount piece takes the outline of the shield bubble
-alt: The collision hull from above, nose up, a blue twelve-sided outline around the green pieces
-recipe: tools/harnesses/fl_probe/scenarios/scene_ship_anatomy.ini
-:::
+Attached parts have no `!fxd` chunk, so `PhySys_BuildInstanceIVP_Real` keeps them in the ship's part map. On separation, `PhySys_SplitInstance` builds an independent body from the detached part's record. A wing's record includes its gun.
 
 ## Detachable collision groups
 
@@ -225,15 +203,9 @@ Three `[CollisionGroup]` sections follow the `li_elite` section. Each names a pa
 | `Port_Wing` | 5 | `Li_port_wing_lod1` | 267 | yes | true | `li_elite_dmg_port_wing_cap` at `DpPortwing` | `debris_small_ship`, mass 5 |
 | `Spoiler` | 6 | `Li_Spoiler_lod1` | 400 | yes | true | `li_elite_dmg_Spoiler_cap` at `DpSpoiler` | `debris_small_ship`, mass 5 |
 
-:::media media/ship-anatomy/groups_side_annotated.png
-caption: The pieces of the hull coloured by the id they carry: root (grey), port wing (green), starboard wing (cyan), spoiler (yellow), engine parts (orange), equipment hardpoints (red), HpMount (blue)
-alt: The collision hull in seven colours, from the front left
-recipe: tools/harnesses/fl_probe/scenarios/scene_ship_anatomy.ini
-:::
-
 :::media media/ship-anatomy/groups_top_annotated.png
-caption: The same pieces from above, nose up: each gun has a red piece of its own on the wing or the nose
-alt: The coloured collision hull from above
+caption: Each collision piece belongs to a part or an equipment mount. The blue envelope belongs to HpMount.
+alt: Top view of the in-game ship with hull pieces in grey, wings in green and cyan, spoiler in yellow, engines in orange and equipment mounts in red.
 recipe: tools/harnesses/fl_probe/scenarios/scene_ship_anatomy.ini
 :::
 
@@ -326,34 +298,21 @@ flowchart LR
   %% anchor Strafe -> CStrafeEngine
 ```
 
-## Hit points, shield and power
+## Hull and shield damage
 
 The hull has 1600 hit points (`hit_pts`). Armor does not add points; the server divides hull and group damage by its `hit_pts_scale`, so the Navy Defender with `armor_scale_2` takes 2190 points of damage. The three hull fuses `intermed_damage_smallship01` to `03` light when the hull falls to 400, 200 and 133 hit points. Each piece of external equipment has hit points of its own (750 and 1026 for the two gun types, 1000 for the thruster), and on a player's ship `PLAYER_ATTACHED_EQUIP_HIT_PTS_SCALE` (5) applies to them.
 
 The shield bubble's capacity is the sum of its generators' `max_capacity`. [[CEShieldGenerator::Update]] adds `regeneration_rate` per second while the shield is below full and the power pool can pay `rebuild_power_draw` (10 per second); below the `offline_threshold` the shield goes down and comes back after `offline_rebuild_time`.
 
-The power plant fills two stores: the power pool for guns, shield and engine, and the thrust capacitor for thruster and strafing. With the player's `li_elite_power01` the pool holds 1500 and refills at 157 per second, while one `li_gun01_mark04` firing every 0.12 s draws 82 per second: two such guns firing together draw 165 per second and empty the pool in about three minutes. The Navy's four guns and turret draw about 350 per second; on `li_elite_power01` they empty it within 10 s. The thruster draws 165 per second from a capacitor of 1000 that refills at 100 per second, which gives about 15 s of thrust from full. The Navy's `infinite_power` refills 50000 per second and never runs dry.
-
-:::media media/ship-anatomy/power_drain.mp4
-caption: The four guns and the turret of the Navy loadout firing on li_elite_power01: the power gauge (framed) runs down within 10 s
-recipe: tools/harnesses/fl_probe/scenarios/scene_ship_power.ini
-:::
-
-:::media media/ship-anatomy/power_pair.png
-caption: The power gauge before the first shot and after 10 s of fire, magnified in the row below
-alt: Two views from the chase camera with the gauge window framed, and below them the gauge magnified: its top row full on the left and empty on the right
-recipe: tools/harnesses/fl_probe/scenarios/scene_ship_power.ini
-:::
-
 ## Lights, engine effects, cockpit and camera
 
 Lights, contrails and engine effects exist only on the client, as effect wrappers that [[CClientGameobj::CreateEquipFX]] makes for each piece of equipment. The engine wrapper attaches the engine's `flame_effect` and, for an NPC, its `trail_effect` (`trail_effect_player` on the player's ship) to each exhaust nozzle that [[CEEngine::CEEngine]] found: `HpEngine01` and `HpEngine02`, the names it builds from `num_exhaust_nozzles = 2`. The lights blink as their `[Light]` sections say; a light with `always_on = false`, such as the two red `DockingLightRedSmall`, starts switched off.
 
-The cockpit view sits at `HpCockpit`, 5.5 m ahead of the origin. The chase camera starts from the same hardpoint and adds `camera_offset`: 8 m up and 34 m back, which puts it 8 m above and 28.5 m behind the origin, close to the model's `HpCockpitEx` at (0, 7, 34.5), which the camera does not read. The pilot model `generic_pilot` sits at `HpPilot`.
+The chase camera starts at `HpCockpit`, 5.5 m forward of the model origin. It adds `camera_offset` in ship coordinates. The pilot model attaches to `HpPilot`.
 
 :::media media/ship-anatomy/camera_offsets_annotated.png
-caption: From the port side: the cockpit camera at HpCockpit and the chase camera 8 m above and 34 m behind it
-alt: The Defender from the side with a yellow box at its nose, a cyan box above and behind it and a line between them
+caption: Chase camera placement uses HpCockpit plus 8 m up and 34 m aft. HpCockpitEx is unused.
+alt: Port view with separate markers for the cockpit, model origin, chase camera and unused HpCockpitEx. Cyan lines measure both components of the offset.
 recipe: tools/harnesses/fl_probe/scenarios/scene_ship_anatomy.ini
 :::
 
@@ -438,6 +397,6 @@ With stock data a ship is built, flies and breaks apart as in the original. The 
 
 ## Related
 
-- Atlas: [Ships](#/atlas/ships), [Physics and collision](#/atlas/physics-and-collision), [Equipment and weapons](#/atlas/equipment-and-weapons).
+- Systems: [Ships](#/atlas/ships), [Physics and collision](#/atlas/physics-and-collision), [Equipment and weapons](#/atlas/equipment-and-weapons).
 - Trails: [an ini file becomes a ship archetype](#/trail/reading-a-ship-archetype), [a ship spawns on the server and appears on a client](#/trail/spawning-a-ship), [firing a gun](#/trail/firing-a-gun).
 - Guides: [scene rendering, one space frame](#/guide/scene-rendering-frame-anatomy) for how the parts and levels of detail are drawn.

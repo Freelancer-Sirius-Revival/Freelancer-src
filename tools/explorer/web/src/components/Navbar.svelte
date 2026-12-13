@@ -48,8 +48,10 @@
       loadAtlasSymbolIcons().then((m) => { symbolIcons = m; });
     }
     await searchEngine.ensureCore();
+    if (query.trim() !== q) return;
     if (isRetailAddressQuery(q)) {
       await searchEngine.ensureRetail();
+      if (query.trim() !== q) return;
       retailHits = searchEngine.searchRetail(q);
     } else {
       retailHits = [];
@@ -146,7 +148,7 @@
         href="#/atlas"
         class:active={route.view === 'atlas' || route.view === 'subject' || route.view === 'trail' || route.view === 'tree'}
       >
-        Atlas
+        Systems
       </a>
       <a href="#/guides" class:active={route.view === 'guides' || route.view === 'guide'}>
         Guides
@@ -157,8 +159,8 @@
       <div class="search-wrap" class:shown={searchShown}>
         <input
           bind:this={inputEl}
-          bind:value={query}
-          oninput={onInput}
+          value={query}
+          oninput={(e) => { query = e.currentTarget.value; void onInput(); }}
           onkeydown={onKeydown}
           onfocus={() => { if (query.trim()) open = true; }}
           onblur={() => setTimeout(() => { open = false; searchShown = false; }, 180)}

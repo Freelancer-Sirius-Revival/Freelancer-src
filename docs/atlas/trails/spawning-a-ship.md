@@ -62,7 +62,7 @@ to: cs->Init\(parms\);
 
 ## System registration
 
-The wrapper enters the system and joins its list of ships. Every player's [[CObserver]] in the system but the owner hears of the new ship through `CreateShipForPlayer`, which starts tracking it.
+The wrapper enters the system and joins its list of ships. For each other player in the system, `CreateShipForPlayer` starts tracking the ship through that player's [[CObserver]].
 
 :::excerpt CStarSystem::CreateShip
 from: wrapper->EnterSystem\(this, nullptr\);

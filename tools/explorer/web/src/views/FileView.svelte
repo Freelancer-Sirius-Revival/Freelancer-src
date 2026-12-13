@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { tick, untrack } from 'svelte';
+  import { tick } from 'svelte';
   import { loadAtlasTrail, loadFileDetail, loadGuideDetail } from '../lib/data';
   import { guideHeadings } from '../lib/guide-headings';
   import { highlightCppLines, type CodeSpan } from '../lib/highlight';
@@ -77,18 +77,29 @@
   );
   let otherGuides = $derived((detail?.guides ?? []).filter((g) => g.slug !== fromGuide));
 
-  function lineHref(line: number): string {
-    if (fromTrail) return fileHref(filePath, line, undefined, { trail: fromTrail, step: fromStep });
-    return fileHref(filePath, line, undefined, fromGuide ? { guide: fromGuide, section: fromSection } : undefined);
+  let rangeField = $state<HTMLInputElement>();
+  let rangeInput = $state('');
+  let includedFilter = $state('');
+  let includedBy = $derived(detail?.includedBy.filter(path =>
+    path.toLowerCase().includes(includedFilter.trim().toLowerCase())) ?? []);
+
+  function lineHref(line: number, end?: number): string {
+    if (fromTrail) return fileHref(filePath, line, end, { trail: fromTrail, step: fromStep });
+    return fileHref(filePath, line, end, fromGuide ? { guide: fromGuide, section: fromSection } : undefined);
   }
 
   $effect(() => {
+    rangeField?.setCustomValidity('');
+    rangeInput = highlightLine ? [highlightLine, highlightEndLine].filter(Boolean).join('-') : '';
     activeLine = highlightLine;
     activeEndLine = highlightEndLine;
   });
 
   $effect(() => {
     const targetPath = filePath;
+    includedFilter = '';
+    outlineFilter = '';
+    outlineOpen = false;
     detail = null;
     highlightedLines = [];
     error = null;
@@ -119,16 +130,9 @@
       }
       arr.push({ col, len, symbolId: sid });
     }
-    highlightCppLines(d.content, t, spansMap, 1).then(async (lines) => {
+    highlightCppLines(d.content, t, spansMap, 1).then((lines) => {
       if (cancelled) return;
       highlightedLines = lines;
-      const targetLine = untrack(() => activeLine);
-      if (targetLine && !isRestoring()) {
-        await tick();
-        if (cancelled) return;
-        const el = document.getElementById(`L${targetLine}`);
-        el?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      }
     });
     return () => {
       cancelled = true;
@@ -153,14 +157,27 @@
     return detail.outline.filter((o) => o.name.toLowerCase().includes(q) || o.kind.toLowerCase().includes(q));
   });
 
-  function jumpToLine(line: number) {
-    activeLine = line;
-    activeEndLine = undefined;
-    window.location.hash = lineHref(line);
-    tick().then(() => {
-      const el = document.getElementById(`L${line}`);
-      el?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    });
+  function jumpToLine(line: number, end = line) {
+    const first = Math.min(line, end);
+    const last = Math.max(line, end);
+    const href = lineHref(first, last);
+    if (location.hash === href) {
+      document.getElementById('L' + first)?.scrollIntoView({ block: 'center' });
+    } else {
+      location.hash = href;
+    }
+  }
+
+  function goToRange(input: HTMLInputElement) {
+    const match = /^(\d+)(?:\s*-\s*(\d+))?$/.exec(rangeInput.trim());
+    const first = Number(match?.[1]);
+    const last = Number(match?.[2] ?? first);
+    if (!detail || !first || !last || Math.max(first, last) > detail.lines) {
+      input.setCustomValidity('Enter a line or range between 1 and ' + detail?.lines + '.');
+      input.reportValidity();
+      return;
+    }
+    jumpToLine(first, last);
   }
 </script>
 
@@ -223,13 +240,16 @@
           {#if detail.includedBy.length === 0}
             <p class="faint">Not included by any other parsed src/ file.</p>
           {:else}
+            {#if detail.includedBy.length > 10}
+              <input class="input" type="search" aria-label="Filter including files"
+                placeholder="Filter including files" bind:value={includedFilter} />
+            {/if}
             <ul class="inc-list">
-              {#each detail.includedBy.slice(0, 120) as inc}
+              {#each includedBy as inc}
                 <li class="mono"><a href={fileHref(inc)}>{inc}</a></li>
+              {:else}
+                <li>No matching files.</li>
               {/each}
-              {#if detail.includedBy.length > 120}
-                <li class="faint">… and {detail.includedBy.length - 120} more files</li>
-              {/if}
             </ul>
           {/if}
         </details>
@@ -300,16 +320,13 @@
     <section class="card code-card">
       <div class="card-header code-head">
         <span class="mono code-path">{detail.path}</span>
-        <span class="code-hint">Underlined names open their symbol page</span>
-        {#if activeLine}
-          <span class="badge badge-neutral mono">
-            {#if activeEndLine && activeEndLine > activeLine}
-              Lines {activeLine}–{activeEndLine}
-            {:else}
-              Line {activeLine}
-            {/if}
-          </span>
-        {/if}
+        <span class="code-hint">Shift-click a second line to select a range</span>
+        <form onsubmit={(e) => { e.preventDefault(); if (rangeField) goToRange(rangeField); }}>
+          <input class="input mono" aria-label="Line number or range" placeholder="12-24"
+            bind:this={rangeField} bind:value={rangeInput}
+            oninput={(e) => e.currentTarget.setCustomValidity('')} />
+          <button class="btn" type="submit">Go</button>
+        </form>
       </div>
       <div class="code-scroll">
         {#if highlightedLines.length === 0}
@@ -322,7 +339,12 @@
                 {@const isHighlighted = Boolean(activeLine && ln >= activeLine && ln <= (activeEndLine ?? activeLine))}
                 <tr id="L{ln}" class:highlighted={isHighlighted}>
                   <td class="ln">
-                    <a href={lineHref(ln)} onclick={(e) => { e.preventDefault(); jumpToLine(ln); }}>{ln}</a>
+                    <a href={lineHref(ln)} title="Shift-click to extend selection"
+                      onclick={(e) => {
+                        if (e.ctrlKey || e.metaKey || e.altKey) return;
+                        e.preventDefault();
+                        jumpToLine(ln, e.shiftKey ? activeLine : ln);
+                      }}>{ln}</a>
                   </td>
                   <td class="code-line">{@html html || ' '}</td>
                 </tr>
@@ -506,6 +528,10 @@
     background: var(--bg-elev);
     flex-wrap: nowrap;
   }
+  .code-head form { display: flex; gap: .35rem; margin-left: auto; }
+  .code-head input { width: 8em; }
+  .inc-grid input { max-width: 100%; }
+  .inc-list li { overflow-wrap: anywhere; }
   .code-path {
     min-width: 0;
     overflow: hidden;
@@ -524,9 +550,7 @@
     .code-hint {
       display: none;
     }
-    .code-head :global(.badge) {
-      margin-left: auto;
-    }
+    .code-head { padding: .4rem .6rem; }
   }
   .code-scroll {
     overflow-x: auto;

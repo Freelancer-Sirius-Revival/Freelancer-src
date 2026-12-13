@@ -7,6 +7,15 @@
   let index = $state<AtlasIndex | null>(null);
   let error = $state<string | null>(null);
 
+  let search = $state('');
+  let query = $derived(search.trim().toLowerCase());
+  function matches(...fields: string[]) {
+    return fields.some(field => field.toLowerCase().includes(query));
+  }
+  let subjects = $derived(index?.subjects.filter(s => matches(s.title, s.summary)) ?? []);
+  let trails = $derived(index?.trails.filter(t => matches(t.title, t.summary, ...t.subjects.map(s => s.title))) ?? []);
+  let trees = $derived(index?.trees.filter(t => matches(t.title, t.summary, t.rootName)) ?? []);
+
   $effect(() => {
     loadAtlasIndex()
       .then((d) => { index = d; })
@@ -17,72 +26,84 @@
 <div class="breadcrumbs">
   <a href="#/overview">Architecture</a>
   <span class="sep">/</span>
-  <span class="crumb-icon"><Icon name="atlas" /> Atlas</span>
+  <span class="crumb-icon"><Icon name="atlas" /> Systems</span>
 </div>
 
 <section class="card hud head">
   <div class="card-body">
-    <span class="eyebrow amber">Atlas</span>
     <h1 class="page-title">Game systems</h1>
+    <input type="search" class="input" bind:value={search} aria-label="Filter game systems"
+      placeholder="Find a subject, execution trail or root class" />
   </div>
 </section>
+
+{#if index && !subjects.length && !trails.length && !trees.length}
+  <p role="status">No matching systems. <button class="btn" onclick={() => { search = ''; }}>Clear search</button></p>
+{/if}
 
 {#if error}
   <div class="notice-banner">Could not load the atlas: {error}. Run <code>python -m tools.explorer.generator extract</code>.</div>
 {:else if !index}
   <p class="muted">Loading atlas…</p>
 {:else}
-  <h2 class="group-title" id="subjects">Subjects</h2>
-  <div class="tile-grid">
-    {#each index.subjects as s}
-      <a class="card tile" href={subjectHref(s.slug)}>
-        <span class="tile-icon"><Icon name={s.icon} size={44} /></span>
-        <span class="tile-text">
-          <span class="tile-title">{s.title}</span>
-          <span class="tile-summary">{s.summary}</span>
-        </span>
-      </a>
-    {/each}
-  </div>
-
-  <h2 class="group-title" id="trails">Execution trails</h2>
-  <div class="list-grid">
-    {#each index.trails as t}
-      <a class="card row-card" href={trailHref(t.slug)}>
-        <span class="row-icon"><Icon name={t.icon} size={28} /></span>
-        <span class="row-text">
-          <span class="row-title">{t.title}</span>
-          <span class="row-summary">{t.summary}</span>
-          <span class="row-meta">
-            <span class="badge badge-neutral">{t.stepCount} steps</span>
-            {#each t.subjects as sub}
-              <span class="badge badge-dll"><Icon name={sub.icon} size={13} />&nbsp;{sub.title}</span>
-            {/each}
+  {#if subjects.length}
+    <h2 class="group-title" id="subjects">Subjects</h2>
+    <div class="tile-grid">
+      {#each subjects as s}
+        <a class="card tile" href={subjectHref(s.slug)}>
+          <span class="tile-icon"><Icon name={s.icon} size={44} /></span>
+          <span class="tile-text">
+            <span class="tile-title">{s.title}</span>
+            <span class="tile-summary">{s.summary}</span>
           </span>
-        </span>
-      </a>
-    {/each}
-  </div>
+        </a>
+      {/each}
+    </div>
+  {/if}
 
-  <h2 class="group-title" id="trees">Class hierarchies</h2>
-  <div class="list-grid">
-    {#each index.trees as t}
-      <a class="card row-card" href={treeHref(t.slug)}>
-        <span class="row-icon"><Icon name={t.icon} size={28} /></span>
-        <span class="row-text">
-          <span class="row-title">{t.title}</span>
-          <span class="row-summary">{t.summary}</span>
-          <span class="row-meta">
-            <span class="badge badge-neutral mono">{t.rootName}</span>
-            <span class="badge badge-neutral">{t.nodeCount} classes</span>
+  {#if trails.length}
+    <h2 class="group-title" id="trails">Execution trails</h2>
+    <div class="list-grid">
+      {#each trails as t}
+        <a class="card row-card" href={trailHref(t.slug)}>
+          <span class="row-icon"><Icon name={t.icon} size={28} /></span>
+          <span class="row-text">
+            <span class="row-title">{t.title}</span>
+            <span class="row-summary">{t.summary}</span>
+            <span class="row-meta">
+              <span class="badge badge-neutral">{t.stepCount} steps</span>
+              {#each t.subjects as sub}
+                <span class="badge badge-dll"><Icon name={sub.icon} size={13} />&nbsp;{sub.title}</span>
+              {/each}
+            </span>
           </span>
-        </span>
-      </a>
-    {/each}
-  </div>
+        </a>
+      {/each}
+    </div>
+  {/if}
+
+  {#if trees.length}
+    <h2 class="group-title" id="trees">Class hierarchies</h2>
+    <div class="list-grid">
+      {#each trees as t}
+        <a class="card row-card" href={treeHref(t.slug)}>
+          <span class="row-icon"><Icon name={t.icon} size={28} /></span>
+          <span class="row-text">
+            <span class="row-title">{t.title}</span>
+            <span class="row-summary">{t.summary}</span>
+            <span class="row-meta">
+              <span class="badge badge-neutral mono">{t.rootName}</span>
+              <span class="badge badge-neutral">{t.nodeCount} classes</span>
+            </span>
+          </span>
+        </a>
+      {/each}
+    </div>
+  {/if}
 {/if}
 
 <style>
+  .head input { width: min(100%, 32rem); }
   .head {
     margin-bottom: 2rem;
   }

@@ -27,8 +27,8 @@ Each client simulates its own ship and gun rounds and reports positions, hits, c
 The split makes the player's own flying and shooting take effect at once on his screen, and it spares the server the rounds of every player's guns. Its costs are lag effects (the shooter's picture decides a hit, NPCs shoot at where the server last heard a ship was) and trust: the original server acts on whatever a client reports. The decomp's server tests each report against its own data, ignores reports that a stock client cannot send, and logs reports whose rates, ranges or speeds exceed what the server computes. It keeps the original's cheat detector, which runs when a player leaves a base.
 
 :::media media/netcode-authority/fight_deciders.png
-caption: Multiplayer, Li01: the player fires at a hostile weapons platform under the game's camera. The player's rounds (green, 12 in view) exist only on his client, which decides their hits and reports them; the platform's rounds (red, 3 in view) are simulated on the server, which decides their hits, and the client draws copies of them
-alt: A chase view of the player's ship firing; green circles mark its rounds flying ahead, red circles mark the platform's rounds on the left, with a callout on one of each
+caption: Player rounds (green) use client hit detection. For platform rounds (red), the server checks for a hit and sends the result to the client.
+alt: Green and red callouts identify who checks each projectile for impact.
 recipe: tools/harnesses/fl_probe/scenarios/scene_netcode_fight.ini
 :::
 
@@ -101,10 +101,10 @@ flowchart LR
 
 ## Latency and server workload
 
-- **No wait for the player's own actions.** The ship turns, accelerates and collides on the player's machine in the same frame as the input. The fire key launches the rounds at once ([Firing a gun](#/trail/firing-a-gun) follows one shot), and a round that touches a target on the screen counts as a hit. Nothing a player does himself in space waits for a round trip to the server.
-- **Little work and traffic per player for the server.** The server runs no rounds for players' guns (below); it learns of a hit through one short report. A player's ship needs no physics of its own on the server: its server copy follows the position reports. What the server sends to each player is limited by that player's link: the observer that decides what a client is told ([[CObserver::Update]]) stops adding records when the link is 90% saturated (`BANDWIDTH_CEILING`). [The guide on ship updates](#/guide/netcode-ship-updates) describes the position reports and the updates in detail.
+- **Local input response.** The client handles steering, acceleration, collisions and [gunfire](#/trail/firing-a-gun) in the input frame. A player can register a hit before the server receives the report.
+- **Server workload.** The server receives player movement and hit reports instead of simulating each player's flight and gun rounds. [[CObserver::Update]] stops adding records when a connection reaches 90% of its bandwidth limit (`BANDWIDTH_CEILING`). See [Ship position synchronisation](#/guide/netcode-ship-updates).
 
-The price is that the server takes the client's word for the events the client decides. The original server acts on each report without a test; the decomp's tests are described under [server validation](#server-validation-in-the-decomp).
+The original server accepts client reports without validation. The decomp adds [server checks](#server-validation-in-the-decomp).
 
 ## Player and NPC hit detection
 
@@ -149,7 +149,7 @@ The server's gun creates rounds only for its own shots, and only in multiplayer.
 :::excerpt CSrvGun::Fire
 from: if \(launcher->Fire\(target\) != FIRE_OK\)
 to: LaunchBullets\(target\);
-caption: The server's own shot: the shared launcher rules, then server rounds (multiplayer only)
+caption: Server-side launcher checks and multiplayer projectile creation
 :::
 
 A player's shot takes [[CSrvGun::FireUnchecked]], which creates no bullet. [[CSrvLauncher::UseAmmo]] requires an intact launcher and enough ammunition and draws ammunition and power; the refire delay and the other rules of [[CELauncher::CanFire]] are the client's to apply.
@@ -179,7 +179,7 @@ Missiles and torpedoes are server objects for every shooter: [[CSrvGun::FireUnch
 :::excerpt CSrvGuided::OnCollision
 from: A player-owned object
 to: return;
-caption: The server leaves a missile's hit on a player's object to that player's client
+caption: Missile impacts on player-owned objects are checked by the owning client
 :::
 
 Mines, countermeasures and their explosions are server objects as well.
@@ -219,7 +219,7 @@ The small asteroids that break when shot are created by each client around its o
 :::excerpt CCliDynamicAsteroidGameobj::OnCollision
 from: double const roll
 to: unsigned const quantity
-caption: The drop chance and the count are drawn on the miner's client
+caption: Mining client rolls for drop probability and quantity
 :::
 
 The server creates the loot it is told of ([[CStarSystem::SpawnMinedLoot]]). The decomp's server tests that the report fits the place and a lootable zone ([[AntiCheat::AcceptMineAsteroid]]); the chance itself it cannot see, so it measures how often a player reports against how often his guns can fire.
@@ -229,8 +229,8 @@ The server creates the loot it is told of ([[CStarSystem::SpawnMinedLoot]]). The
 Docking is the server's decision in multiplayer. The client's dock request goes to `Content.dll`, which grants a port and puts the ship in the solar's dock queue ([Docking at a base](#/trail/docking-at-a-base)); the server lands the ship when its mount point is inside the port's docking sphere. A docking ring's ports are spheres of 40 m around `HpDockMountA` and `HpDockMountB` (`dock_ring` in `DATA/SOLAR/solararch.ini`). The stock client sends its own landing report only in single player; the decomp's server takes one in multiplayer only from a ship that is in a dock queue and inside the docking sphere, and lands it at that solar's base ([[Server::IServerImpl::Dock]]).
 
 :::media media/netcode-authority/dock_sphere.png
-caption: Planet Manhattan's docking ring from the side, the player's ship 153 m from the landing port on its approach after a dock request (single player; the geometry is the same in multiplayer). The docking spheres of 40 m around HpDockMountA and HpDockMountB lie side by side between the ring's arms; in multiplayer the server lands a ship of its dock queue once the ship's mount point is inside the sphere of its port
-alt: A docking ring seen from the side with two overlapping cyan circles between its arms, and a small ship marked you to the left with a yellow arrow labelled 153 m pointing into the circles
+caption: Planet Manhattan has two ports. A queued ship must bring its mount point inside the assigned 40 m sphere before the server lands it.
+alt: Two cyan spheres mark HpDockMountA and HpDockMountB. The approaching ship is 357 m away.
 recipe: tools/harnesses/fl_probe/scenarios/scene_dock_sphere.ini
 :::
 
@@ -269,17 +269,13 @@ Chat passes through the server ([[Server_SubmitChat]]), which puts the sender's 
 
 ### Latency and hit detection
 
-Every client sees the other ships where they were a moment ago: at least the time a position report takes to reach the server and come back out, plus the time between reports. Each side decides with the picture it has.
+Movement reports arrive after the ship has moved. The position used for hit detection depends on who fired.
 
-- **A player shooting another player** hits the target where the shooter's screen shows it. The target may have turned away on his own screen and still take the hit. The decomp's range test allows for this: it logs a hit only when the target is farther than twice the gun's range plus 100 m (`[AntiCheat] hit_range_margin` 100%).
-- **An NPC shooting a player** aims and hits on the server, at the server's copy of the ship, which trails the ship on the player's screen. On the player's screen an NPC's round can pass the ship while the server counts a hit, or touch it while the server counts a miss. The player's own screen has no say: the client's copy of an NPC round only plays effects.
-- **Zones and tractor beams** use the server's copy as well, so a ship that has just left a radiation field on its own screen can still take its damage until the next position report reaches the server.
+- **Player fire.** The shooter's client checks against the target it draws. A turn on the target's own screen may still be in transit. At the default `[AntiCheat] hit_range_margin` of 100%, the decomp logs hits beyond twice the gun range plus 100 m.
+- **NPC fire.** The server checks its predicted player position. The local projectile supplies visual effects, so a visible near miss can still register as a hit.
+- **Zone damage and tractor beams.** Both use the server position. Damage can continue after the player appears to leave a radiation field.
 
-:::media media/netcode-authority/server_copy_lag.png
-caption: The server's copy of the player's ship (red) 98 m from the ship as the player's client flies it (green), while the hostile weapons platform above them fires. For the picture only one of the client's position reports a second is let through; with every report sent the gap in the same manoeuvre stays under 2 m at loopback latency. The platform aims at and hits the server's copy
-alt: A chase view of a small ship in the middle with a green box, a red box 98 m to its right joined by a red line, the weapons platform's four turrets above
-recipe: tools/harnesses/fl_probe/scenarios/scene_netcode_trailing.ini
-:::
+The [ship synchronization comparison](#/guide/netcode-ship-updates) measures this gap during identical turns at two update rates.
 
 ### Trust in client reports
 
@@ -300,7 +296,7 @@ The hit report shows both kinds side by side. A hit by a ship that is not the se
 :::excerpt AntiCheat::AcceptMunitionCollision
 from: bool const ownShipAttacks
 to: return false;
-caption: The ownership test of a hit report
+caption: Ownership checks for incoming hit reports
 :::
 
 No finding disconnects a player. Every check leaves a stock client's game as the original plays it, and the checks run only on a multiplayer server. [security.md](../security.md) describes every check, the log lines and their limits; [network_hardening.md](../network_hardening.md) gives each report with the original's behaviour and the decomp's test.
@@ -330,6 +326,6 @@ The decomp has no key that moves a decision from one side to the other: the spli
 
 ## Related pages
 
-- Atlas: [Network and the server](#/atlas/network-and-server), [Projectiles, damage and shields](#/atlas/projectiles-damage-and-shields); trails [Firing a gun](#/trail/firing-a-gun), [Buying a commodity](#/trail/buying-a-commodity), [Docking at a base](#/trail/docking-at-a-base); the [server object tree](#/tree/server-objects).
+- Systems: [Network and the server](#/atlas/network-and-server), [Projectiles, damage and shields](#/atlas/projectiles-damage-and-shields); trails [Firing a gun](#/trail/firing-a-gun), [Buying a commodity](#/trail/buying-a-commodity), [Docking at a base](#/trail/docking-at-a-base); the [server object tree](#/tree/server-objects).
 - Guide: [ship updates on the wire](#/guide/netcode-ship-updates).
 - Documents: [security.md](../security.md), [network_hardening.md](../network_hardening.md), [retail_bugs_fixed.md](../retail_bugs_fixed.md).

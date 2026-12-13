@@ -3,6 +3,7 @@
 </script>
 
 <script lang="ts">
+  import { drawsAtPoint, type FramePoint } from '../lib/frame-pick';
   import { tick } from 'svelte';
   import { loadFrameCapture } from '../lib/data';
   import {
@@ -54,12 +55,52 @@
 
   // Selection, view and playback; the transitions are the functions of lib/frame-nav.ts.
   let nav = $state<FrameNavState>({ drawIdx: 0, stageId: null, mode: 'draw', playing: false });
+  let inspecting = $state(false);
+  let point = $state<FramePoint | null>(null);
+  let picked = $state<Awaited<ReturnType<typeof drawsAtPoint>> | null>(null);
+  let pickError = $state(false);
+
+  $effect(() => {
+    const capture = data;
+    const target = point;
+    picked = null;
+    pickError = false;
+    if (!capture || !target) return;
+    const controller = new AbortController();
+    drawsAtPoint(capture, target, bundleAssetUrl, controller.signal)
+      .then(result => { if (!controller.signal.aborted) picked = result; })
+      .catch(() => { if (!controller.signal.aborted) pickError = true; });
+    return () => controller.abort();
+  });
+
+  function pickAt(x: number, y: number) {
+    if (!data) return;
+    point = {
+      x: Math.max(0, Math.min(data.capture.width - 1, Math.floor(x))),
+      y: Math.max(0, Math.min(data.capture.height - 1, Math.floor(y))),
+    };
+  }
+
+  function movePoint(e: KeyboardEvent) {
+    if (!data || !e.key.startsWith('Arrow')) return;
+    e.preventDefault();
+    e.stopPropagation();
+    const { width, height, thumbWidth, thumbHeight } = data.capture;
+    const dx = Number(e.key === 'ArrowRight') - Number(e.key === 'ArrowLeft');
+    const dy = Number(e.key === 'ArrowDown') - Number(e.key === 'ArrowUp');
+    pickAt((point?.x ?? width / 2) + dx * Math.ceil(width / thumbWidth),
+           (point?.y ?? height / 2) + dy * Math.ceil(height / thumbHeight));
+  }
+
+  let compare = $state(false);
+  let split = $state(50);
   let showMask = $state(false);
   let showBbox = $state(false);
   let collapsedStages = $state<Record<string, boolean>>({});
 
   let selectedIdx = $derived(nav.drawIdx);
   let viewMode = $derived<FrameViewMode>(nav.mode);
+  let canCompare = $derived(viewMode !== 'video' && viewMode !== 'frame');
   let playing = $derived(nav.playing);
 
   const preloadedUrls = new Set<string>();
@@ -467,6 +508,7 @@
         const tag = target.tagName;
         const inputType = tag === 'INPUT' ? (target as HTMLInputElement).type : '';
         if (
+          target.classList.contains('fv-split') ||
           tag === 'TEXTAREA' ||
           tag === 'SELECT' ||
           target.isContentEditable ||
@@ -823,6 +865,25 @@
           {/if}
 
           <div class="fv-mode-pills fv-whole-pills" role="group" aria-label="Whole frame">
+            <button type="button" class="btn fv-btn-sm"
+              class:active={inspecting} aria-pressed={inspecting}
+              onclick={() => {
+                inspecting = !inspecting;
+                if (inspecting) {
+                  compare = false;
+                  setView('frame');
+                } else point = null;
+              }}>Trace draws</button>
+            {#if canCompare}
+              <button
+                type="button"
+                class="btn fv-btn-sm"
+                class:active={compare}
+                aria-pressed={compare}
+                onclick={() => { compare = !compare; }}
+                title="Drag the divider to compare with the finished frame"
+              >Compare</button>
+            {/if}
             <button
               type="button"
               class="btn fv-btn-sm fv-btn-frame"
@@ -876,7 +937,7 @@
                   aria-label={mainImageAlt}
                 ></div>
               {/if}
-              {#if viewMode !== 'draw' || selectedDraw}
+              {#if (viewMode !== 'draw' || selectedDraw) && !(compare && canCompare && split < 25)}
                 <span
                   class="fv-view-tag"
                   class:fv-tag-stage={viewMode === 'stage' || viewMode === 'start'}
@@ -912,6 +973,33 @@
                   style="left: {bx * 100}%; top: {by * 100}%; width: {bw * 100}%; height: {bh * 100}%;"
                   aria-hidden="true"
                 ></div>
+              {/if}
+              {#if inspecting && viewMode === 'frame'}
+                <button class="fv-picker" aria-label="Select a location on the finished frame. Arrow keys move the marker."
+                  onkeydown={movePoint}
+                  onclick={(e) => {
+                    if (!data) return;
+                    const rect = e.currentTarget.getBoundingClientRect();
+                    const { width, height } = data.capture;
+                    if (!e.detail) pickAt(point?.x ?? width / 2, point?.y ?? height / 2);
+                    else pickAt((e.clientX - rect.left) * width / rect.width, (e.clientY - rect.top) * height / rect.height);
+                  }}></button>
+              {/if}
+              {#if point}
+                <span class="fv-marker" aria-hidden="true"
+                  style:left={(point.x + 0.5) / data.capture.width * 100 + '%'}
+                  style:top={(point.y + 0.5) / data.capture.height * 100 + '%'}></span>
+              {/if}
+              {#if compare && canCompare}
+                <div class="fv-comparison" style:--split={split + '%'}>
+                  <img class="fv-main-img" src={bundleAssetUrl(data.capture.final)}
+                    alt="Finished frame" style="clip-path: inset(0 0 0 var(--split));" />
+                  {#if split <= 75}
+                    <span class="fv-view-tag fv-tag-frame">Finished frame</span>
+                  {/if}
+                  <input class="fv-split" type="range" min="0" max="100" bind:value={split}
+                    aria-label="Comparison divider" aria-valuetext="{split}% selected, {100 - split}% finished frame" />
+                </div>
               {/if}
             </div>
           {/if}
@@ -950,6 +1038,39 @@
             </span>
           {/if}
         </div>
+
+        {#if inspecting}
+          <div class="fv-trace">
+            {#if viewMode !== 'frame'}
+              <button class="btn fv-btn-sm" onclick={() => setView('frame')}>Pick another point</button>
+            {/if}
+            <span role="status">
+              {#if !point}
+                Select a point on the finished frame to find draws that changed it.
+              {:else if pickError}
+                Could not read the capture masks.
+              {:else if !picked}
+                Checking draw masks...
+              {:else}
+                {picked.hits.length} {picked.hits.length === 1 ? 'draw' : 'draws'} changed the
+                {picked.width}&times;{picked.height} region at ({point.x}, {point.y}).
+                {#if picked.hits.length > 1}Latest first.{/if}
+                {#if picked.missing}{picked.missing} masks unavailable.{/if}
+              {/if}
+            </span>
+            {#if picked?.hits.length}
+              <div class="fv-hits">
+                {#each picked.hits as index}
+                  {@const draw = draws[index]}
+                  <button class="btn fv-btn-sm" class:active={viewMode === 'draw' && selectedIdx === index}
+                    onclick={() => selectDraw(index)}>
+                    #{draw.n} / {draw.stage} / {draw.stack[0]?.function || draw.api}
+                  </button>
+                {/each}
+              </div>
+            {/if}
+          </div>
+        {/if}
 
         <!-- Grouped draw call list -->
         <div class="fv-draw-list-wrap">
@@ -1489,6 +1610,70 @@
     border-color: var(--amber);
     color: #ffcf8a;
   }
+  .fv-picker {
+    position: absolute;
+    inset: 0;
+    background: transparent;
+    border: 0;
+    cursor: crosshair;
+  }
+  .fv-picker:focus-visible { outline: 2px solid var(--accent); outline-offset: -3px; }
+  .fv-marker {
+    position: absolute;
+    z-index: 6;
+    width: 18px;
+    height: 18px;
+    transform: translate(-50%, -50%);
+    border-radius: 50%;
+    border: 2px solid #ffce63;
+    box-shadow: 0 0 0 1px #000, inset 0 0 0 1px #000;
+    pointer-events: none;
+  }
+  .fv-trace {
+    padding: .6rem .75rem;
+    background: var(--accent-soft);
+    font-size: var(--fs-sm);
+  }
+  .fv-hits { display: flex; flex-wrap: wrap; gap: .35rem; max-height: 9rem; overflow: auto; margin-top: .5rem; }
+  .fv-hits button { max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
+  .fv-comparison, .fv-split {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+  .fv-comparison .fv-view-tag { left: auto; right: 8px; }
+  .fv-comparison::after {
+    content: '';
+    position: absolute;
+    inset: 0 auto 0 var(--split);
+    border-left: 2px solid white;
+    box-shadow: 0 0 4px #000;
+    pointer-events: none;
+    z-index: 4;
+  }
+  .fv-comparison::before {
+    content: '\2194';
+    position: absolute;
+    top: 50%;
+    left: clamp(15px, var(--split), 100% - 15px);
+    transform: translate(-50%, -50%);
+    background: #080f1c;
+    color: white;
+    border: 1px solid white;
+    border-radius: 50%;
+    width: 28px;
+    line-height: 28px;
+    text-align: center;
+    z-index: 5;
+    pointer-events: none;
+  }
+  .fv-split {
+    margin: 0;
+    opacity: 0;
+    cursor: ew-resize;
+  }
+  .fv-comparison:focus-within::after { border-color: var(--amber); border-width: 4px; }
   .fv-mask-canvas {
     position: absolute;
     inset: 0;

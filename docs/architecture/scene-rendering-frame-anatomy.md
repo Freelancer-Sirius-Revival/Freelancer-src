@@ -28,19 +28,14 @@ The harness recorded three 1600x900 frames in New York (Li01). Badlands combat t
 Six modules handle 3D rendering. `freelancer.exe` decides what is visible and in which order ([[CGameCamera]], the draw buckets in [[src/Freelancer/Client/Space/SceneObjDraw.cpp]], [[CClientGameobj]], the base rooms, effects, HUD and interface). `EngBase.dll` holds the instance tree ([[EngBase::CEngineObject]]). `RendComp.dll` culls instances, picks a level of detail and hands mesh parts to their materials ([[CRenderManager]]). `Deformable2.dll` draws skinned characters ([[CDeformInstance::DrawParts]]). `Shading.dll` and `flmaterials.dll` set render state and issue the draw ([[CMaterial]], [[CMaterialBatcher]], [[CEnvMapMaterial]]). `alchemy.dll` builds particle geometry ([[AlchemyImpl::CAlchemy]]). All of them draw through [[IRenderPipeline]] and [[IRPDraw]], which `RP9.dll` implements on Direct3D 9; the [RP9 guide](#/guide/d3d8-to-d3d9-pipeline-rp9) describes that layer, and this guide stops at its entry points.
 
 :::frame media/scene-rendering-frame-anatomy/li01-badlands/frame.json
-caption: The main frame: a fight inside the Badlands nebula of New York, 305 draw calls in 11 stages
+caption: Badlands combat frame inside the New York nebula
 recipe: tools/harnesses/fl_probe/scenarios/scene_anatomy_badlands.ini
 stage: s05
 :::
 
 :::media media/scene-rendering-frame-anatomy/li01-badlands/final_annotated.png
-caption: The same frame with the effects the probe found on the screen: 31 bolts (yellow), 3 shield hits (cyan) and a ship's explosion with its debris (orange); the target view at the bottom left shows the targeted Rogue's wireframe
+caption: Visible effects in the Badlands combat frame
 alt: A fighter's chase view inside a purple nebula with dark asteroids, bolts, shield hits and an exploding ship, with markers
-recipe: tools/harnesses/fl_probe/scenarios/scene_anatomy_badlands.ini
-:::
-
-:::media media/scene-rendering-frame-anatomy/li01-badlands/assembly.mp4
-caption: The main frame assembled draw by draw: each stage's last picture is held, the draws between are sampled
 recipe: tools/harnesses/fl_probe/scenarios/scene_anatomy_badlands.ini
 :::
 
@@ -51,7 +46,7 @@ recipe: tools/harnesses/fl_probe/scenarios/scene_anatomy_badlands.ini
 :::excerpt CSpaceApp::Update
 from: const bool sceneBegun = BeginClientRenderFrame
 to: EndClientRenderScene\(\)
-caption: The render bracket of the in-space frame in CSpaceApp::Update
+caption: In-flight rendering in CSpaceApp::Update
 :::
 
 A space frame has two clears:
@@ -111,7 +106,7 @@ caption: DrainBucket draws one sorted bucket; the far bucket turns the depth tes
 :::excerpt DrainMeshAndAsteroids
 from: DrainBucket\(cam, 0, false\);\s*$
 to: DrawCloudsPanels\(cam\);
-caption: The path of DrainMeshAndAsteroids for a camera inside a nebula
+caption: DrainMeshAndAsteroids with the camera inside a nebula
 :::
 
 ## Badlands combat frame
@@ -162,7 +157,7 @@ caption: Stage s02: the pixels the ships' draws changed, bright and outlined; ev
 alt: The main frame darkened except the ships
 :::
 
-### s03 and s04: the asteroid field and the cloud puffs (draws 164–191)
+### s03 and s04: Asteroid field and the cloud puffs (draws 164–191)
 
 [[CliAsteroidTickFields]] ticks every asteroid field the camera is in. [[CliAsteroid::DrawNearField]] draws the rocks of the field's cubes around the camera ([[CliAsteroid::DrawCube]], 17 draws) and [[CliDynamicAsteroid::Draw]] the small drifting rocks of `[DynamicAsteroids]` (10 draws), all from the dynamic vertex buffer (`DrawIndexedPrimitiveVB`), lit, fogged and depth-tested. The asteroids come after the ships, so a rock in front of a ship is tested against the ship's depth and covers it.
 
@@ -184,7 +179,7 @@ caption: Stage s05: the effects; the long streaks are the bolts of draw 240
 alt: The main frame darkened except the effects, bolts and the explosion
 :::
 
-### s06 to s11: the HUD (draws 242–305)
+### s06 to s11: HUD (draws 242–305)
 
 The depth clear starts the HUD. [[CHUDCamera::DrawScene]] calls [[HUDElementListRender]]; here [[CHUDTargetableObjects::Render]] draws the target reticle, the off-screen contact arrows and the target's bars (s06, five draws through [[Win3DEnd]]), and [[Win3DImmedBatchFlushAll]] draws the queued immediate-mode batch (s07). [[Win3DDrawAll]] then draws the interface roots by `DrawLayer` and `DrawSubLayer`, after [[Win3DBeginDraw]] has turned lighting, texturing, culling, the depth test and fog off and set batcher bin 1 to draw at once. Control meshes ([[CNNStaticControl::Draw]], [[CWinControl::DrawStaticMesh]]) go through [[CClientMeshHolder::SubmitWin3DEngineInstance]] to [[CRenderManager::RenderInstance]], the same mesh path as the scene.
 
@@ -200,13 +195,13 @@ alt: The main frame darkened except the wireframe in the target panel
 The player's ship idles 9.5 km from Planet Manhattan, turned so that the planet and the sun are both in view. A Liberty Navy dreadnought and two wings of three fighters fly towards the planet, and King, the leader of the first wing, is speaking: the comm window at the top left shows his face. This frame takes the path outside any nebula.
 
 :::frame media/scene-rendering-frame-anatomy/li01-planet/frame.json
-caption: The quiet frame: Planet Manhattan, the sun, a dreadnought and a comm call, 335 draw calls in 13 stages
+caption: Planet Manhattan, the sun, a dreadnought and a comm call
 recipe: tools/harnesses/fl_probe/scenarios/scene_anatomy_planet.ini
 stage: s03
 :::
 
 :::media media/scene-rendering-frame-anatomy/li01-planet/final_annotated.png
-caption: The quiet frame with its objects named: the planet's surface and atmosphere are stages s03 and s04, the ships s05, the sun's corona and spikes s07
+caption: Visible objects and atmosphere layers near Manhattan
 alt: Planet Manhattan with the sun's flare at its edge, a dreadnought in front of it and King's face in the comm window
 recipe: tools/harnesses/fl_probe/scenarios/scene_anatomy_planet.ini
 :::
@@ -234,7 +229,7 @@ recipe: tools/harnesses/fl_probe/scenarios/scene_anatomy_planet.ini
 :::excerpt CBackdropMaterial::DrawBackdrop
 from: FlmRenderStateRestore depth\(
 to: depthFunction.Active = true;
-caption: The star sphere override forces depth off around the wrapped material
+caption: Star sphere meshes and system dust settings
 :::
 
 Draws 1–10 are opaque and lit (`R5G6B5` textures); draws 11–15 blend, four of them additively (`SRCALPHA`/`ONE`). [[DrainBucket2Special]] then sets the far plane to 250000 and drains bucket 2 with the depth test and depth writes off before each node: far asteroid band pieces ([[CFZItemAsteroidField::Draw]], [[CliAsteroid::DrawFarPiece]], [[AsteroidBand::DrawPiece]]) and the fog shell of a distant nebula ([[CFZItemNebula::Draw]], [[CNebulaEffect::DrawFogShell]], [[CNebulaEffect::DrawFillSheets]]). Both go through the immediate-mode emulator in [[src/Freelancer/Client/Common/Graphics/OpenGL.cpp]], whose [[Win3DEnd]] issues `DrawPrimitive` and `DrawIndexedPrimitiveUp`. Four of the eleven far draws change no pixel.
@@ -256,7 +251,7 @@ alt: The quiet frame darkened except the planet's atmosphere
 
 The rest of bucket 0 is the ships, nearer than the planet's surface: the dreadnought, the six fighters and the player's ship, 150 draws in the opaque state of the main frame's s02 but without fog. The effects stage is short in a quiet scene: ten Alchemy draws for the engine plumes and contrails, and the `effects` screen quads (draw 259).
 
-### s07: the sun (draws 260–263)
+### s07: Sun (draws 260–263)
 
 The sun is not drawn with the scene's objects. After the effects, [[CGameCamera::DrawScene]] calls [[CGameCamera::ScaleEnvironmentEffects]], which runs [[CSpaceCamera::EnvFXBeginCockpitPass]] and [[CSpaceCamera::EnvFXEndCockpitPass]] when the effects, sun and sun-effects options are all on. The first draws every star of the system's star list: [[CStarSphere::Draw]] draws the spikes of `med_white_sun` (draw 260) and the corona ([[SunEffectBody::DrawCorona]], draws 261 and 262). The second draws the lens flare ([[CStarSphere::DrawFlare]], draw 263). All four blend additively with the depth test off, so the sun's light lies over the planet's edge.
 
@@ -265,7 +260,7 @@ caption: Stage s07: the sun's spikes, corona and flare, drawn after the effects 
 alt: The quiet frame darkened except the sun's spikes and corona
 :::
 
-### s10 and s11: the comm window (draws 274–284)
+### s10 and s11: Comm window (draws 274–284)
 
 A comm call adds a face to the HUD. [[CHUD_Receiver::Draw]] draws the comm window, and [[CommChannel::DrawPortrait]] draws the speaker's head into a 98x98 viewport at the window's place (the viewport event after draw 273). The head is a skinned character mesh: seven of the stage's eleven draws come from [[CDeformable::Draw]] and [[CDeformInstance::DrawParts]], the path of the characters in a base. [[CommDrawStatic]] lays the window's static over the face (draw 285).
 
@@ -274,13 +269,13 @@ A comm call adds a face to the HUD. [[CHUD_Receiver::Draw]] draws the comm windo
 Docked at a base, the client state is the base's game flow, and its frame is drawn by [[UpdateGameflowBaseFrame]]. It has no star sphere, no buckets and no effects pass; the room draws itself, and the interface panes cover it.
 
 :::frame media/scene-rendering-frame-anatomy/li01-bar/frame.json
-caption: The bar of Planet Manhattan with the job board open, 189 draw calls in 5 stages
+caption: Planet Manhattan bar with the job board open
 recipe: tools/harnesses/fl_probe/scenarios/scene_anatomy_bar.ini
 stage: s01
 :::
 
 :::media media/scene-rendering-frame-anatomy/li01-bar/final_annotated.png
-caption: The bar with the job board (NN_MissionVendor) and the navigation bar (NavBar) framed; the first offer is selected
+caption: Job board and navigation controls in the Manhattan bar
 alt: The Manhattan bar behind the job board, which lists five offers and the description of the first
 recipe: tools/harnesses/fl_probe/scenarios/scene_anatomy_bar.ini
 :::
@@ -288,7 +283,7 @@ recipe: tools/harnesses/fl_probe/scenarios/scene_anatomy_bar.ini
 :::excerpt UpdateGameflowBaseFrame
 from: if \(BeginClientRenderFrame\(\)\)
 to: PresentClientRenderFrame\(\);
-caption: The base frame: clear, room, depth clear, interface, fade
+caption: Base rendering order from room clear to interface fade
 :::
 
 | Stage | Draws | What is drawn | Submitted from |
@@ -299,19 +294,19 @@ caption: The base frame: clear, room, depth clear, interface, fade
 | `s04` | 167–168 | The NeuroNet buttons and the immediate-mode batch | [[NNMontageFlushButtons]], [[Win3DImmedBatchFlushAll]] |
 | `s05` | 169–189 | Text and mouse cursor | [[UIOverlayPrepPipeline]], [[MouseFrameUpdate]] |
 
-### s01: the room (draws 1–122)
+### s01: Room (draws 1–122)
 
 [[DrawClientLocation]] reaches [[CRoomRuntime::Draw]]. It applies the room camera, turns the depth test, depth writes, culling and blending on, and gathers the room's lights ([[CRoomRuntime::CollectLights]]) and fog before the first object; then it draws every room object by layer, opaque first, translucent second, effects last:
 
 :::excerpt CRoomRuntime::Draw
 from: CollectLights\(m_Camera\);
 to: RoomBatcherEnd\(\);
-caption: The opaque pass of a base room, by layer
+caption: Opaque room geometry by layer
 :::
 
 Of the 122 draws, 48 are the room's meshes and props ([[CRoomRuntime::DrawObject]] through [[CRenderManager::RenderInstance]]), 67 are the body parts of the bar's characters, skinned by `Deformable2.dll` ([[CDeformable::Draw]], [[CDeformInstance::DrawParts]]), and 7 are the characters' blob shadows ([[CCharacterObject::DrawOpaque]] through `DrawFixedShadows`), blended with depth writes off. All are lit by the room's lights and fogged. 22 of them change no pixel of the final picture.
 
-### s02 to s05: the interface panes (draws 123–189)
+### s02 to s05: Interface panes (draws 123–189)
 
 The depth clear after draw 122 separates the room from the interface. [[Win3DDrawAll]] draws the navigation bar and the job board ([[CNNMissionVendor::Draw]]): its frames and rows are meshes through [[CClientMeshHolder::SubmitWin3DEngineInstance]] like the HUD in space, the picture next to the offer list is one screen quad of a 1024x256 `A1R5G5B5` image ([[CBaseRichTextWin::Draw]], s03), and the offer list, the description and the reward are text ([[UIOverlayPrepPipeline]], s05).
 
@@ -367,7 +362,7 @@ caption: One material bind, submit and teardown per face group in CFVMeshPart::D
 `Shading.dll` creates materials by type name. [[CMaterialLibrary::ParseMaterialMap]] reads `[MaterialMap]`, which renames types and assigns classes by material name. [[CMaterialBatcher::ParseBatchedMaterials]] reads `[BatchedMaterials]`; matching materials are wrapped in a [[CBatchedMaterial]]. Every Shading material ends in [[CMaterial::SubmitKernel]]:
 
 :::excerpt CMaterial::SubmitKernel
-caption: The common draw routine of Shading materials
+caption: Shared draw routine for Shading materials
 :::
 
 The batcher has two bins. [[CBatchedMaterial::ApplyVerify]] puts a material in bin 1 when its render flags report alpha blending, otherwise in bin 0. [[CMaterialBatcher::Submit]] draws at once when the bin's order key is negative and otherwise queues the draw; [[CMaterialBatcher::FlushAll]] later binds each material once and draws its records. Bin 0 has order key -1. Bin 1 queues during the scene and [[DrainBucket]] flushes it after every node; [[SpaceEffectsDrawFrame]] and [[Win3DBeginDraw]] set its key to -1.
