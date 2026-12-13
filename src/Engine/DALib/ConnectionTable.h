@@ -73,7 +73,7 @@ public:
     void LoggedIn(void* connection);
     // The connection is gone; an event that names it is dropped.
     void Closed(void* connection);
-    // Closes the connections whose login time has run out and ends the blocks that are over.
+    // Queue close requests for expired login deadlines and lift expired blocks.
     void Tick(unsigned long now);
     // Appends the events since the last call to events.
     void TakeEvents(std::vector<CEvent>& events);

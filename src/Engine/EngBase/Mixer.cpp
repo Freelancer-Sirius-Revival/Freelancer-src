@@ -17,8 +17,7 @@ namespace
 static_assert(sizeof(Quaternion) == 4 * sizeof(float), "quaternion transport is four floats");
 static_assert(sizeof(Matrix) == 9 * sizeof(float), "matrix transport is nine floats");
 
-// The FDUMP flags and source path of MixerWalkPlayback's "Unknown data type!" report.
-const int MIXER_FDUMP_FATAL = 0x100000;
+// The source path of MixerWalkPlayback's "Unknown data type!" report.
 const char* const MIXER_FDUMP_FILE =
     "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\EngBase\\Anim\\AnimComponent.cpp";
 
@@ -229,6 +228,8 @@ unsigned long CMixerBlend::Tick(float dt)
     return 0;
 }
 
+// Pop the newer input first but evaluate the older one first. If either input is a
+// leaf, its channel interpolates the two values.
 // Retail: 0x0661d160
 void CMixerBlend::Evaluate(float* out, MixerStack* stack)
 {
@@ -361,12 +362,12 @@ Vector* CMixerBlend::SampleDisplacement(Vector* out, float dt)
     return out;
 }
 
-// The pose tail of CAnimationObject::MixerBlendAttach.
+// Convert the two displacements to a starting velocity and a change in velocity.
 void CMixerBlend::SetPoseCurve(const Vector* rate, const Vector& predicted)
 {
     PoseRate = *rate;
 
-    // Scaled1/Scaled2 are rounded to float; component 0 stays in double.
+    // scaled1 and scaled2 are rounded to float; component 0 stays in double.
     const double inv = (double)InvDuration;
     PoseRate.x = (float)(inv * PoseRate.x);
     PoseRate.y = (float)(inv * PoseRate.y);
@@ -378,6 +379,7 @@ void CMixerBlend::SetPoseCurve(const Vector* rate, const Vector& predicted)
     PoseCtrl.z = (float)((double)scaled2 - PoseRate.z);
 }
 
+// Capture the joint parameters or object pose to use as a fixed blend input.
 // Retail: 0x0661d5b0
 CMixerOverlay::CMixerOverlay(const AnimBindOut* desc)
 {
@@ -579,22 +581,23 @@ void CAnimationObject::MixerWalkPlayback(const AnimBindOut* desc, MixerList* lis
     // The original copies the list into a 0x140-slot stack array with no bound test, so a longer
     // list overruns the stack. Here a longer list moves to a heap copy; up to 0x140 nodes the
     // stack array is used.
-    CMixerNode* stackSnapshot[0x140];
+    const long SNAPSHOT_CAPACITY = 0x140;
+    CMixerNode* stackSnapshot[SNAPSHOT_CAPACITY];
     std::vector<CMixerNode*> longSnapshot;
     long snapshotCount = 0;
     CMixerNode* cursor = list->Head;
     while (cursor != nullptr)
     {
-        if (snapshotCount == 0x140)
-            longSnapshot.assign(stackSnapshot, stackSnapshot + 0x140);
-        if (snapshotCount >= 0x140)
+        if (snapshotCount == SNAPSHOT_CAPACITY)
+            longSnapshot.assign(stackSnapshot, stackSnapshot + SNAPSHOT_CAPACITY);
+        if (snapshotCount >= SNAPSHOT_CAPACITY)
             longSnapshot.push_back(cursor);
         else
             stackSnapshot[snapshotCount] = cursor;
         snapshotCount += 1;
         cursor = cursor->Next;
     }
-    CMixerNode* const* const snapshot = snapshotCount > 0x140 ? longSnapshot.data() : stackSnapshot;
+    CMixerNode* const* const snapshot = snapshotCount > SNAPSHOT_CAPACITY ? longSnapshot.data() : stackSnapshot;
 
     long index = 0;
     while (index < snapshotCount)
@@ -664,7 +667,7 @@ void CAnimationObject::MixerWalkPlayback(const AnimBindOut* desc, MixerList* lis
                         back->Time = 0.0f;
                         // The original sets bit 0 and clears bit 1 of an uncleared byte; bits
                         // 2..7 are never read, so here they start at zero.
-                        back->Flags = 1;
+                        back->Flags = MIXER_FLAG_KEEP;
                         back->InvDuration = (float)(1.0 / (double)back->Duration);
                         leaf->Typed->ApplyFromArchetype();
                         list->Unlink(node);
@@ -702,7 +705,7 @@ void CAnimationObject::MixerWalkPlayback(const AnimBindOut* desc, MixerList* lis
             kind = 0;
         else
         {
-            FdumpAt(MIXER_FDUMP_FATAL, MIXER_FDUMP_FILE, 0x3D0, "Unknown data type!\n");
+            FdumpAt(FDUMP_FATAL, MIXER_FDUMP_FILE, 0x3D0, "Unknown data type!\n");
             kind = (unsigned long)index;            // the loop counter, as in the original
         }
 
@@ -737,6 +740,8 @@ void CAnimationObject::MixerWalkPlayback(const AnimBindOut* desc, MixerList* lis
     }
 }
 
+// Attach a channel once per target. A positive duration blends from the previous
+// value. Otherwise the new leaf replaces the list.
 // Retail: 0x06616090
 void CAnimationObject::MixerBlendAttach(CTypedChannel* typed, float duration, unsigned long flags)
 {
@@ -836,6 +841,7 @@ void CAnimationObject::MixerBlendAttach(CTypedChannel* typed, float duration, un
     blend->SetPoseCurve(rate, predicted);
 }
 
+// Remove a channel while preserving the pose needed by any later blend.
 // Retail: 0x06615ec0
 void CAnimationObject::MixerUnbindTyped(CTypedChannel* typed)
 {
@@ -865,7 +871,7 @@ void CAnimationObject::MixerUnbindTyped(CTypedChannel* typed)
             CMixerOverlay* overlay = new CMixerOverlay(&entry->first);
             list->InsertBefore(leaf->Next, overlay);
             if (overlay->Next != nullptr)
-                static_cast<CMixerBlend*>(overlay->Next->Next)->Flags |= 1;
+                static_cast<CMixerBlend*>(overlay->Next->Next)->Flags |= MIXER_FLAG_KEEP;
         }
         else if (after != nullptr && after->Type == CMixerNode::BLEND_NODE)
         {
@@ -958,7 +964,7 @@ unsigned long DACOM_API CAnimationObject::MixerWalkAll(float dt)
     while (channel != m_Channels->end())
     {
         CTypedChannel* typed = *channel;
-        if ((typed->PlayState & PLAY_STATE_PLAYING) != 0 && ((typed->PlayFlags >> 2) & 1) == 0)
+        if ((typed->PlayState & PLAY_STATE_PLAYING) != 0 && (typed->PlayFlags & CHANNEL_HOLD_FLAG) == 0)
         {
             if (typed->Tick(dt) == 1)
             {
@@ -971,6 +977,7 @@ unsigned long DACOM_API CAnimationObject::MixerWalkAll(float dt)
     return 0;
 }
 
+// Set the position on the channels and on every matching object overlay.
 // Retail: 0x06612a70
 void AnimPlayback::WriteOverlayPos(const Vector* pos, MixerDescMap* inner)
 {
@@ -1035,6 +1042,7 @@ void AnimPlayback::WriteOverlayOrient(const Matrix* mat, MixerDescMap* inner)
     }
 }
 
+// Offset both the channels and the saved poses of their object overlays.
 // Retail: 0x06612c60
 void AnimPlayback::AddOverlayPos(const Vector* delta, MixerDescMap* inner)
 {

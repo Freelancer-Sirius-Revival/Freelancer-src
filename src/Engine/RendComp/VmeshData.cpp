@@ -71,7 +71,7 @@ VmeshData* VMeshDataLoad(IFileSystem* file, const char* name)
 
     VmeshData* data = (new VmeshData)->Construct(name, size);
     data->Header = reinterpret_cast<VmeshDataHeader*>(bytes);
-    if ((data->Header->Flags & 1) == 0)
+    if ((data->Header->Flags & VMESH_FACEGROUP_RELATIVE_INDICES) == 0)
     {
         char message[0x2000];
         std::sprintf(message, "mesh in old format: %s", name);
@@ -174,6 +174,7 @@ namespace
         (unsigned int)(sizeof(FVF_CHANNEL_TABLE) / sizeof(FVF_CHANNEL_TABLE[0]));
 } // namespace
 
+// Texture channels test the number of coordinate sets. Other channels use a bit mask.
 bool VMeshChannelPresent(unsigned long fvf, unsigned int channelID)
 {
     bool present = false;
@@ -240,8 +241,8 @@ bool VMeshFillChannelRecord(const VmeshDataHeader* header, unsigned long vertexS
     if (!VMeshChannelPresent(fvf, channelID))
         return false;
     const unsigned int stride = FvfStride(fvf);
-    const unsigned char* vertices = (const unsigned char*)header + 0x10 +
-                                    (unsigned long)header->FaceGroups * 0xC +
+    const unsigned char* vertices = (const unsigned char*)header + sizeof(VmeshDataHeader) +
+                                    (unsigned long)header->FaceGroups * sizeof(VmeshFacegroup) +
                                     (unsigned long)header->Indices * 2;
     out->Pointer = (unsigned char*)(vertices + vertexStart * stride +
                                               VMeshChannelByteOffset(fvf, channelID));
@@ -262,7 +263,7 @@ namespace
         if (!VMeshFillChannelRecord(header, vertexStart, vertexCount, channelID, &record))
             return;
 
-        out->Base = (const unsigned char*)record.Pointer;
+        out->Base = static_cast<const unsigned char*>(record.Pointer);
         out->ByteSize = record.ElemBytes;
         out->Stride = record.Stride;
         out->Count = record.VertexCount;
@@ -294,6 +295,7 @@ namespace
     std::map<unsigned long, VmeshData*> s_VmeshDataMap;
 } // namespace
 
+// Look up by CRC alone. The returned mesh is borrowed.
 // Retail: 0x06c2e720
 VmeshData* VMeshDataFind(const NameKey* key)
 {

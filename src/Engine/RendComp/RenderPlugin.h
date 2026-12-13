@@ -1,4 +1,4 @@
-// The base class of the g_TriMesh and g_SphereMesh render plugins: the IRenderComponent plumbing, the
+// The base class of the TriMesh and SphereMesh render plugins: the IRenderComponent plumbing, the
 // instance map with its last-hit cache and the tick helpers.
 //
 // Methods that touch CTriMeshAnim are defined in TriMesh.cpp; CSphereMeshPlugin
@@ -22,7 +22,7 @@ static int IrcHandleOk(void* handle)
     return 1;
 }
 
-// The QueryGeometry test: the mode is argument a, the flags b, the out pointer d.
+// Modes 0 and 2 request triangle counts. Mode 3 requests the vertex count.
 static int QueryGeometryCanWrite(int queryMode, unsigned long flags, void* out)
 {
     if (queryMode != 0 && queryMode != 2 && queryMode != 3)
@@ -142,6 +142,7 @@ public:
         return 0;
     }
 
+    // The base implementation checks the request only. Each mesh plugin supplies its own counts.
     int DACOM_API QueryGeometry(void* handle, int /*Lod*/, void* queryMode, void* flags,
                                 void* /*C*/, int* out, void* /*E*/) override
     {
@@ -168,7 +169,7 @@ public:
         return 1;
     }
 
-    // As in g_SphereMesh, whose split always fails: 0 either way.
+    // As in SphereMesh, whose split always fails: 0 either way.
     int DACOM_API SplitByPlane(void* handle, float* /*Plane*/, void* /*PlaneDBits*/,
                                void** /*OutFront*/, void** /*OutBack*/, void* /*Flags*/,
                                void* /*F*/) override
@@ -178,6 +179,6 @@ public:
         return 0;
     }
 
-    // g_SphereMesh overrides it. Defined in TriMesh.cpp, after CTriMeshAnim.
+    // SphereMesh overrides it. Defined in TriMesh.cpp, after CTriMeshAnim.
     int DACOM_API BindMeshInstance(InstanceIndex instID, void* handle) override;
 };

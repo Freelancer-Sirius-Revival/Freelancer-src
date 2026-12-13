@@ -311,7 +311,7 @@ struct AnimPlayback
     // Defined in Anim.cpp.
     void CloneTypedChannels(AnimNameEntry* entry);
 
-    // Defined in Anim.cpp.
+    // True when none of the sampled channels belongs to a mixer.
     unsigned long FilterTyped(IChannel* filter);
 
     // Defined in Anim.cpp.
@@ -340,12 +340,12 @@ struct AnimPlayback
     // Defined in Anim.cpp.
     void SetTypedTime(float time);
 
-    // Defined in Anim.cpp.
+    // Current time of the longest bound channel, or -1 if none bound.
     float StoredDuration();
 
     void WriteOverlayOrient(const Matrix* mat, MixerDescMap* inner);
 
-    // Defined in Anim.cpp.
+    // Discard the channels that cannot bind to the target.
     void BindTracks(EngineInstance* root, void* sink, void* sinkContext);
 };
 
@@ -439,7 +439,7 @@ public:
     unsigned long DACOM_API EvalStored(unsigned long playbackID) override;
     unsigned long DACOM_API ApplyChannels(unsigned long playbackID) override;
     unsigned long DACOM_API StopPlayback(unsigned long playbackID) override;
-    unsigned long DACOM_API StopChannels(unsigned long playbackID, void* unused) override;
+    unsigned long DACOM_API StopChannels(unsigned long playbackID, void* time) override;
     float DACOM_API GetStoredDuration(unsigned long playbackID) override;
     unsigned long DACOM_API FilterObjects(void* filter) override;
     unsigned long DACOM_API HasObject(unsigned long playbackID, void* object) override;

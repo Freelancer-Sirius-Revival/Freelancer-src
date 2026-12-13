@@ -316,8 +316,10 @@ namespace
     char s_ConvSeqMessage[0x100];
     char s_ConvIndexedMessage[0x100];
 
-    // Generic conversions retain the unchecked byte walk for texture channels.
+    // Both generic paths follow the FVF count up to eight, even though the descriptor declares
+    // only two texture streams. Keep the original byte walk.
 
+    // Each channel has its own indices. Copy the source byte count and advance by the destination size.
     // Retail: 0x06d21450
     void ConvIndexedGeneric(unsigned char* dst, unsigned int dstFvf, const RpVertexSrcDesc* src,
                             unsigned int startVertex, unsigned int count)
@@ -349,7 +351,8 @@ namespace
         const unsigned long* texIdx[8] = {};
         for (unsigned int index = 0; index < srcTexCount && index < 8; ++index)
         {
-            const RpVertexStream* set = reinterpret_cast<const RpVertexStream*>(base + 0x40 + index * 0x14);
+            const RpVertexStream* set = reinterpret_cast<const RpVertexStream*>(
+                base + offsetof(RpVertexSrcDesc, Tex) + index * sizeof(RpVertexStream));
             texBase[index] = set->Base;
             texByteSize[index] = set->ByteSize;
             texStride[index] = set->Stride;
@@ -403,6 +406,7 @@ namespace
         }
     }
 
+    // Advance each source by its own stride. Missing channels leave the destination bytes intact.
     // Retail: 0x06d2230f
     void ConvSeqGeneric(unsigned char* dst, unsigned int dstFvf, const RpVertexSrcDesc* src,
                         unsigned int startVertex, unsigned int count)
@@ -433,7 +437,8 @@ namespace
         unsigned int texByteSize[8] = {};
         for (unsigned int index = 0; index < srcTexCount && index < 8; ++index)
         {
-            const RpVertexStream* set = reinterpret_cast<const RpVertexStream*>(base + 0x40 + index * 0x14);
+            const RpVertexStream* set = reinterpret_cast<const RpVertexStream*>(
+                base + offsetof(RpVertexSrcDesc, Tex) + index * sizeof(RpVertexStream));
             texByteSize[index] = set->ByteSize;
             texStride[index] = set->Stride;
             const unsigned char* setBase = set->Base;
@@ -529,6 +534,7 @@ namespace
         ConvIndexedGeneric,
     };
 
+    // The two-coordinate layout shares the last block of entries with three coordinates.
     unsigned int Rp9FvfJumpIndex(unsigned int fvf)
     {
         // The original's index formula (the same for both jump tables).
@@ -599,13 +605,13 @@ namespace
     }
 } // namespace
 
+// startVertex offsets both source and destination. Unsupported combinations still return GR_OK.
 // Retail: 0x06d114c5
 Genresult DACOM_API CDirectX9::CopyVertexData(void* destination, unsigned int dstFvf,
                                            const RpVertexSrcDesc* src,
                                            unsigned int startVertex, unsigned int count)
 {
-    // The FVF conversion dispatch; always returns GR_OK.
-    unsigned char* dst = (unsigned char*)destination;
+    unsigned char* dst = static_cast<unsigned char*>(destination);
 
     // No test of destination, src or count (a zero count reaches the converters, which copy
     // nothing).

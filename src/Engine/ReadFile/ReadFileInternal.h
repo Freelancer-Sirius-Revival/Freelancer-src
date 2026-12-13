@@ -164,8 +164,7 @@ private:
     // ones in the low 31 bits of their first dword (plus 4).
     const char* RecordName(const unsigned char* record) const;
 
-    // The start record of slots 6 and 9: handle 0 and -1 mean the root record, a handle
-    // whose record is null (released) falls back to the root record too.
+    // GetAttributes and Open start at the root for 0, NO_FILE_HANDLE or a released handle.
     const unsigned char* ResolveBase(unsigned long baseValue) const;
 
     const unsigned char* FindChild(const char* name, const unsigned char* directory) const;
@@ -374,7 +373,7 @@ public:
     // Copies the path into the root path, and the root has no sealed prefix.
     void SetRootFromPath(const char* path)
     {
-        std::strncpy(m_RootPath, path, 0x108);
+        std::strncpy(m_RootPath, path, sizeof(m_RootPath));
         m_PathPrefix = 0;
     }
 
@@ -493,6 +492,7 @@ public:
 
     // *out = m_ParentFileSystem (no out check), AddRef it when set, return 0.
     int DACOM_API GetParentFileSystem(IFileSystem** out) override;
+    // Each UTF child forwards to its parent. The root has no parent and this path has no null check.
     int DACOM_API InvokeLockedCallback(unsigned long arg0, unsigned long callback, unsigned long arg1) override
     {
         return m_ParentFileSystem->InvokeLockedCallback(arg0, callback, arg1);
@@ -592,7 +592,7 @@ public:
     int DACOM_API GetParentFileSystem(IFileSystem** out) override;
     int DACOM_API GetFilePosition(unsigned long handle, unsigned long* highOut) override;
 
-    // A real write, not the base failure stub.
+    // A short write can succeed. Check the returned byte count.
     int DACOM_API Write(unsigned long handle, const void* buffer, unsigned long size,
                          unsigned long* bytesWritten, const void* positionOverride) override;
     int DACOM_API SetEndOfFile(unsigned long) override;
@@ -665,7 +665,7 @@ public:
         std::memset(m_PathText, 0, sizeof(m_PathText));
     }
 
-    // The vector frees itself here.
+    // Release the child file systems in reverse search order.
     ~CSearchPathInstance();
 
     // "1.11_ISearchPath" and "1.11_IComponentFactory" both resolve to this.
@@ -683,7 +683,7 @@ public:
 
     void OpenSearchPathSlot(size_t slot, char* segment);
 
-    // Copy m_PathText.
+    // The byte count includes the terminator when nonzero.
     int DACOM_API GetPath(char* dest, unsigned long maxChars) override;
 
     // Slots are released from the last to the first.

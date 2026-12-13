@@ -181,6 +181,7 @@ void Rp9LightManager::Initialize()
     s_DirtyLights.reserve(0x40);
 }
 
+// Only a new record borrows the caller's light data. Reusing a handle keeps its existing data.
 int Rp9LightManager::FindOrCreate(unsigned long handle, const D3DLIGHT8* data)
 {
     Rp9LightRecord record;
@@ -201,6 +202,7 @@ int Rp9LightManager::FindOrCreate(unsigned long handle, const D3DLIGHT8* data)
     return result.first->second.D3DIndex;
 }
 
+// Leave a hole in the queue so the remaining lights flush in order.
 bool Rp9LightManager::Remove(unsigned long handle)
 {
     std::map<unsigned long, Rp9LightRecord>::iterator it = s_LightRecords.find(handle);
@@ -246,6 +248,7 @@ bool Rp9LightManager::Update(unsigned long handle)
     return true;
 }
 
+// Enabling an unknown light reserves an index even before the caller supplies light data.
 bool Rp9LightManager::SetEnable(unsigned long handle, int enable)
 {
     Rp9LightRecord* record = LightFind(handle);
@@ -261,6 +264,7 @@ bool Rp9LightManager::SetEnable(unsigned long handle, int enable)
     return true;
 }
 
+// Keep the requested lights across a device reset and mark their stored data for resubmission.
 void Rp9LightManager::Reset()
 {
     s_DirtyLights.clear();
@@ -280,6 +284,7 @@ void Rp9LightManager::Reset()
     }
 }
 
+// Send changed data before enabling each light. The first failure discards the rest of the queue.
 HRESULT Rp9LightManager::Flush(IDirect3DDevice9* device)
 {
     HRESULT result = 0;
@@ -391,6 +396,7 @@ bool Rp9RenderStateCache::MarkDirty(unsigned int stateID, unsigned long value)
     return entry.Generation == m_Generation;
 }
 
+// Apply the last value of each state in first-request order. A failed write does not stop the rest.
 void Rp9RenderStateCache::Flush(IDirect3DDevice9* device)
 {
     for (unsigned long index = 0; index < m_DirtyCount; ++index)
@@ -403,6 +409,7 @@ void Rp9RenderStateCache::Flush(IDirect3DDevice9* device)
     ResetGeneration();
 }
 
+// Submitting the transform clears the apply marker. A failed submission can be retried.
 void Rp9TransformCache::Commit(IDirect3DDevice9* device, D3DTRANSFORMSTATETYPE type)
 {
     if (m_Committed != 0)
@@ -413,6 +420,7 @@ void Rp9TransformCache::Commit(IDirect3DDevice9* device, D3DTRANSFORMSTATETYPE t
     m_Committed = hr >= 0 ? 1 : 0;
 }
 
+// Failed device reads return zero and leave the entry invalid for a later retry.
 unsigned long Rp9DeviceStateCaches::ReadTextureStageState(IDirect3DDevice9* device,
                                                          unsigned long stage,
                                                          unsigned long type)
@@ -457,6 +465,7 @@ void Rp9StreamCache::SelectIndices(Rp9IB* buffer, unsigned int inBaseVertex)
     }
 }
 
+// Transpose the rotation and put translation in the last row for Direct3D.
 void Rp9TransformCache::StoreAffine(const Transform* xform)
 {
     m_Matrix._11 = xform->rotation.e[0][0];

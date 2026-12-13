@@ -49,8 +49,8 @@ namespace
         return INVALID_INSTANCE;
     }
 
-    // Reads the file Name into a malloc'd buffer at *Out and returns the CRC32 of its text.
-    // No checks.
+    // The track owns the allocated name. If the file cannot be opened, hash the
+    // previous value of *out instead.
     // Retail: 0x06611290
     unsigned long ReadUTFNameCRC(IFileSystem* fileSystem, const char* name, char** out)
     {
@@ -70,7 +70,7 @@ namespace
     }
 } // namespace
 
-// No checks.
+// Replace the track's archetype only if the Channel node opens.
 // Retail: 0x06611350
 void AnimTrack::LoadChannelNode(IFileSystem* fileSystem)
 {
@@ -111,7 +111,7 @@ namespace
     unsigned long s_EventMapLength = 0;
 } // namespace
 
-// Retail returns 1, which no caller reads.
+// Retain the longest channel for duration queries. The first channel wins ties.
 // Retail: 0x06611440
 void AnimNameEntry::LoadScriptMaps(const char* scriptName, IFileSystem* fileSystem)
 {
@@ -228,7 +228,7 @@ unsigned long LoadAnimScriptNames(CAnimScript* script, IFileSystem* fileSystem)
             desc.FindHandle = (unsigned long)findHandle;
             IFileSystem* nestedFs = nullptr;
             fileSystem->CreateInstance(&desc, (void**)&nestedFs);
-            if (((findData.dwFileAttributes >> 4) & 1) != 0)
+            if ((findData.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) != 0)
             {
                 AnimNameEntry* entry =
                     InsertAnimName(script, DACOM_CRC::GetCRC32(findData.cFileName));
@@ -279,6 +279,7 @@ AnimNameEntry* FindAnimName(CAnimScript* script, unsigned long crc)
     return &it->second;
 }
 
+// Skip names already loaded and stop the subset at the first null name.
 unsigned long LoadAnimScriptsByNameList(CAnimScript* script, IFileSystem* fileSystem,
                                        const char** names, int count)
 {
@@ -295,7 +296,7 @@ unsigned long LoadAnimScriptsByNameList(CAnimScript* script, IFileSystem* fileSy
             break;
         }
         char message[0x2000];
-        if ((fileSystem->GetPathAttributes(name) & 0x10) == 0)
+        if ((fileSystem->GetPathAttributes(name) & FILE_ATTRIBUTE_DIRECTORY) == 0)
         {
             FormatFdumpText(message,"Unknown or old style animation \"%s\". Skipping.\n", name);
             FdumpAt(FDUMP_WARNING, FDUMP_FILE_ANIM, 0x193, message);
@@ -323,6 +324,7 @@ unsigned long LoadAnimScriptsByNameList(CAnimScript* script, IFileSystem* fileSy
     return 0;
 }
 
+// Create a stopped playback channel for each track, sharing its archetype.
 // Retail: 0x06611f90
 void AnimPlayback::CloneTypedChannels(AnimNameEntry* entry)
 {
@@ -342,6 +344,7 @@ void AnimPlayback::CloneTypedChannels(AnimNameEntry* entry)
     }
 }
 
+// Return 1 if no non-base channel in this playback belongs to a mixer.
 // Retail: 0x06612250
 unsigned long AnimPlayback::FilterTyped(IChannel* filter)
 {
@@ -373,6 +376,7 @@ unsigned long AnimPlayback::HasTyped(void* object)
     return 0;
 }
 
+// Use the first vector or position-quaternion channel in track order.
 // Retail: 0x066122d0
 unsigned long AnimPlayback::TouchMappedTyped(Vector* outPos, Vector* outSampledPos)
 {
@@ -381,7 +385,7 @@ unsigned long AnimPlayback::TouchMappedTyped(Vector* outPos, Vector* outSampledP
     {
         CTypedChannel* typed = *cursor;
         const unsigned long type = typed->GetType();
-        if ((type & 2) != 0)
+        if ((type & TYPED_TYPE_VECTOR) != 0)
         {
             typed->TouchMapped(outPos, outSampledPos);
             return 1;
@@ -408,6 +412,8 @@ bool FindAnimHandle(unsigned long key)
 // Helpers local to this file.
 namespace
 {
+    // Match joints by child name and parent CRC. Object tracks fall back to the root.
+    // Set already when a registered handle prevents binding.
     // Retail: 0x06612320
     unsigned char BindTrackTarget(AnimBindOut* out, EngineInstance* root, AnimTrack* track,
                                  void* sink, void* sinkContext, unsigned char* already)
@@ -465,6 +471,7 @@ namespace
     }
 } // namespace
 
+// Discard unbound channels and use the longest surviving one for playback time.
 // Retail: 0x066124e0
 void AnimPlayback::BindTracks(EngineInstance* root, void* sink, void* sinkContext)
 {
@@ -602,7 +609,7 @@ unsigned long AnimPlayback::EvalTyped(unsigned long flags, float start, float sp
     BitCopy(header.TranslationScale, translationScaleBits);
     header.PlayTransform = transform;
     unsigned long result = 0;
-    if ((flags & 1) != 0 && Typed.size() != 0)
+    if ((flags & PLAY_FLAG_REVERSE) != 0 && Typed.size() != 0)
         result = PlaybackDurationsDiffer(this);
     return PlaybackBindAll(this, &header, result);
 }
@@ -707,6 +714,7 @@ float AnimPlayback::StoredDuration()
     return LongestTyped->Time;
 }
 
+// Exclude the instance from later track binding. Repeated registration succeeds.
 unsigned long RegisterAnimHandle(unsigned long key)
 {
     if (key == 0xFFFFFFFF)

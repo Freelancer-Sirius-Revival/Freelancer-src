@@ -20,8 +20,8 @@ void CMaterialBatcher::ResetScratch()
     delete[] m_ScratchBuffer;
     m_ScratchBuffer = nullptr;
     m_BufferSize = 0;
-    m_FrameValue = 0;
-    m_PendingFrameValue = 0;
+    m_ScratchOffset = 0;
+    m_ScratchResetOffset = 0;
 }
 
 // Retail: 0x06eca560
@@ -34,16 +34,16 @@ void CMaterialBatcher::InitializeScratch(unsigned long size)
         m_ScratchBuffer = new unsigned char[size];
         m_BufferSize = size;
     }
-    m_FrameValue = 0;
-    m_PendingFrameValue = 0;
+    m_ScratchOffset = 0;
+    m_ScratchResetOffset = 0;
 }
 
 // Retail: 0x06eca620
 void* CMaterialBatcher::AllocateScratch(unsigned long size)
 {
     // Integer pointer arithmetic; the cursor wraps at 32 bits.
-    const uintptr_t address = (uintptr_t)m_ScratchBuffer + m_FrameValue;
-    m_FrameValue += size;
+    const uintptr_t address = (uintptr_t)m_ScratchBuffer + m_ScratchOffset;
+    m_ScratchOffset += size;
     return (void*)address;
 }
 
@@ -185,6 +185,7 @@ namespace
         return depth;
     }
 
+    // Negate the supplied depth or average the transformed Z values of the whole position stream.
     float ComputeBatchDepth(const BatchRecord& record)
     {
         if ((record.Flags & MATERIAL_SUBMIT_SORT_DEPTH) != 0)
@@ -301,11 +302,11 @@ CMaterialBatcher::CMaterialBatcher()
       m_BufferSize(0),
       m_Bin1SortOrder(0),
       m_SelectedBin(nullptr),
-      m_CachedInterface(nullptr),
+      m_Events(nullptr),
       m_RecordTag(nullptr),
       m_RecordTagContext(nullptr),
-      m_FrameValue(0),
-      m_PendingFrameValue(0),
+      m_ScratchOffset(0),
+      m_ScratchResetOffset(0),
       m_Controller(this),
       m_ControllingUnknown(&m_Controller)
 {
@@ -363,6 +364,7 @@ namespace
     // The two keyed reads in StartupFromOuter() share this buffer.
     char s_BatcherProfileValue[0x400];
 
+    // The fallback query returns the parser pointer bits on failure, even after releasing it.
     unsigned long ReadBatcherProfileUnsigned(ICOManager* manager, IProfileParser* initialParser,
                                             const char* key, unsigned long defaultValue)
     {
@@ -417,6 +419,7 @@ namespace
     }
 } // namespace
 
+// Borrow the pipeline interfaces and load the batch rules. Bin zero starts in immediate mode.
 // Retail: 0x06ec85d0
 Genresult CMaterialBatcher::StartupFromOuter()
 {
@@ -483,7 +486,7 @@ Genresult CMaterialBatcher::StartupFromOuter()
     m_Bins[0].reset(firstBin);
     m_Bins[0]->RecordCount = 0;
     m_Bins[0]->OrderKey = -1;
-    m_Bins[0]->SortKind = 1;
+    m_Bins[0]->SortKind = BATCH_SORT_STATE;
     m_BinOrder[1] = 1;
     BatchBin* secondBin = new BatchBin();
     m_Bins[1].release();
@@ -492,7 +495,7 @@ Genresult CMaterialBatcher::StartupFromOuter()
     m_Bins[1]->OrderKey = 1;
     m_Bins[1]->SortKind = m_Bin1SortOrder;
     m_SelectedBin = m_Bins[0].get();
-    m_PendingFrameValue = m_FrameValue;
+    m_ScratchResetOffset = m_ScratchOffset;
     if (parser != nullptr)
         parser->Release();
     return GR_OK;
@@ -579,8 +582,8 @@ namespace
 void CMaterialBatcher::FlushOne(BatchBin* bin, unsigned char clear)
 {
     // Both callbacks run even for an empty bin.
-    if (m_CachedInterface != nullptr)
-        m_CachedInterface->BeginFlush(clear);
+    if (m_Events != nullptr)
+        m_Events->BeginFlush(clear);
     switch (bin->SortKind)
     {
     case BATCH_SORT_STATE:
@@ -600,8 +603,8 @@ void CMaterialBatcher::FlushOne(BatchBin* bin, unsigned char clear)
         break;
     }
     // Reload after the callback and processing: either can change this member.
-    if (m_CachedInterface != nullptr)
-        m_CachedInterface->EndFlush(clear);
+    if (m_Events != nullptr)
+        m_Events->EndFlush(clear);
 }
 
 // Triangle sorting works within each record after the records are ordered. Each triangle takes
@@ -671,9 +674,9 @@ void CMaterialBatcher::ProcessQueuedBin(BatchBin* bin)
                                         record.VertexBufferListing.BaseVertex, 0, 0) < 0)
                 record.Flags &= ~(unsigned long)MATERIAL_SUBMIT_USE_BUFFERS;
         }
-        int stateValue = 1;
-        m_Pipeline->GetPipelineState(Render::PIPELINE_STATE_VIEWSPACE_LIGHTS, &stateValue);
-        if (stateValue != 0)
+        int viewSpaceLights = 1;
+        m_Pipeline->GetPipelineState(Render::PIPELINE_STATE_VIEWSPACE_LIGHTS, &viewSpaceLights);
+        if (viewSpaceLights != 0)
             m_Pipeline->SetModelview(&record.Combined);
         else
         {
@@ -687,16 +690,16 @@ void CMaterialBatcher::ProcessQueuedBin(BatchBin* bin)
             active = item.Batched;
             active->Bind(&record.Context);
         }
-        if (m_CachedInterface != nullptr && (record.RecordTag == nullptr || activeRecordTag != record.RecordTag))
+        if (m_Events != nullptr && (record.RecordTag == nullptr || activeRecordTag != record.RecordTag))
         {
-            m_CachedInterface->BeginRecord(item.Material, record.RecordTag, record.RecordTagContext);
+            m_Events->BeginRecord(item.Material, record.RecordTag, record.RecordTagContext);
             activeRecordTag = record.RecordTag;
         }
         previousContext = &record.Context;
         active->Submit(previousContext, record.PrimType, record.Start, record.Count,
                       record.IBStart, record.IndexSpan, record.Flags);
-        if (m_CachedInterface != nullptr)
-            m_CachedInterface->EndRecord(item.Material, record.RecordTag, record.RecordTagContext);
+        if (m_Events != nullptr)
+            m_Events->EndRecord(item.Material, record.RecordTag, record.RecordTagContext);
     }
     if (previousContext != nullptr)
         active->Teardown(previousContext);
@@ -753,6 +756,7 @@ Genresult DACOM_API CMaterialBatcher::SetBinSortKind(unsigned long index, void* 
     return GR_OK;
 }
 
+// Negative keys bypass the queue. Rebuild the flush order from the remaining bins.
 // Retail: 0x06ec9190
 Genresult DACOM_API CMaterialBatcher::SetBinOrder(unsigned long index, long key)
 {
@@ -809,6 +813,7 @@ Genresult DACOM_API CMaterialBatcher::FlushBin(unsigned long index, unsigned cha
     return GR_OK;
 }
 
+// Rewind scratch storage only after the last bin when clearing the queues.
 // Retail: 0x06ec9350
 Genresult DACOM_API CMaterialBatcher::FlushAll(unsigned char clear)
 {
@@ -826,10 +831,11 @@ Genresult DACOM_API CMaterialBatcher::FlushAll(unsigned char clear)
             ClearBin(bin);
     }
     if (clear != 0)
-        m_FrameValue = m_PendingFrameValue;
+        m_ScratchOffset = m_ScratchResetOffset;
     return GR_OK;
 }
 
+// Draw immediately for a negative bin key. Otherwise copy the streams unless the caller keeps them.
 // Retail: 0x06ec9570
 Genresult DACOM_API CMaterialBatcher::Submit(IMaterial* material, MaterialSubmitContext* context, unsigned long primType,
                                               unsigned long start, unsigned long count,
@@ -873,11 +879,11 @@ Genresult DACOM_API CMaterialBatcher::Submit(IMaterial* material, MaterialSubmit
     record.Context.Inst = source->Inst;
     record.Context.MaterialContext = source->MaterialContext;
     record.Context.ReplacedMaterial = source->ReplacedMaterial;
-    const Transform* matrixA = source->World;
-    const Transform* matrixB = source->View;
-    static CI3DMathEngine* gBatchMathEngine = nullptr;
+    const Transform* world = source->World;
+    const Transform* view = source->View;
+    static CI3DMathEngine* s_BatchMathEngine = nullptr;
     Transform combined;
-    MathEngineCached(gBatchMathEngine)->MulTransform(combined, *matrixB, *matrixA);
+    MathEngineCached(s_BatchMathEngine)->MulTransform(combined, *view, *world);
     const unsigned long queuedFlags = record.Flags;
     record.Combined = combined;
     // Retail re-reads World/View after the math call.
@@ -916,7 +922,7 @@ Genresult DACOM_API CMaterialBatcher::ClearBins()
 {
     for (unsigned long index = 0; index < 2; ++index)
         ClearBin(m_Bins[index].get());
-    m_FrameValue = m_PendingFrameValue;
+    m_ScratchOffset = m_ScratchResetOffset;
     return GR_OK;
 }
 
@@ -926,13 +932,13 @@ Genresult DACOM_API CMaterialBatcher::NoOp(void* /*arg*/)
     return GR_OK;
 }
 
+// Publish the replacement before taking its reference, then release the old listener.
 // Retail: 0x06ec99f0
 Genresult DACOM_API CMaterialBatcher::SetEvents(void* newValue)
 {
-    // AddRef the new value, store it, Release the old one.
     IMaterialBatcherEvents* newRef = static_cast<IMaterialBatcherEvents*>(newValue);
-    IMaterialBatcherEvents* old = m_CachedInterface;
-    m_CachedInterface = newRef;
+    IMaterialBatcherEvents* old = m_Events;
+    m_Events = newRef;
     if (newRef != nullptr)
         newRef->AddRef();
     if (old != nullptr)
@@ -944,10 +950,10 @@ Genresult DACOM_API CMaterialBatcher::SetEvents(void* newValue)
 Genresult DACOM_API CMaterialBatcher::GetEvents(void* arg)
 {
     // Hand out the current pointer, then read the member again for AddRef.
-    IMaterialBatcherEvents* initial = m_CachedInterface;
+    IMaterialBatcherEvents* initial = m_Events;
     *static_cast<IMaterialBatcherEvents**>(arg) = initial;
     if (initial != nullptr)
-        m_CachedInterface->AddRef();
+        m_Events->AddRef();
     return GR_OK;
 }
 

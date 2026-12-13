@@ -1,9 +1,9 @@
-// The g_RegExp component: Henry Spencer's regexp (compile and execute) behind the IRegExp interface,
+// The RegExp component: Henry Spencer's regexp (compile and execute) behind the IRegExp interface,
 // with its component factory.
 //
 // RegisterRegExpComponent registers the factory with the component manager; DllMain calls it.
 //
-// Retail: dacom.dll, the g_RegExp component.
+// Retail: dacom.dll, the RegExp component.
 
 #include "DACOMInternal.h"
 #include "LuaProfile/LuaProfile.h"
@@ -22,7 +22,7 @@
 namespace
 {
     // ---------------------------------------------------------------------------------------
-    // g_RegExp component: Henry Spencer's regexp (regcomp / regexec) behind IRegExp
+    // Henry Spencer's regexp compiler and matcher behind IRegExp
 
     // Node opcodes (OP(p) = p[0]; NEXT offset in p[1..2], big-endian; operand from p+3).
     enum RegexOpcode : char
@@ -87,6 +87,7 @@ namespace
 
     char* RegOperand(char* node) { return node + 3; }
 
+    // Follow the relative link backwards for REG_OP_BACK and forwards for all other nodes.
     // Retail: 0x065b5a00
     char* RegNext(char* node)
     {
@@ -118,6 +119,7 @@ namespace
         return ret;
     }
 
+    // Count one byte on the sizing pass and emit it on the second pass.
     // Retail: 0x065b5380
     void RegC(char byte)
     {
@@ -617,7 +619,8 @@ namespace
     // modern CRT's range assertion cannot fire. Same result for ASCII.
     bool RegIsWordChar(char ch) { return isalnum((unsigned char)ch) != 0 || ch == '_'; }
 
-    // The matcher proper.
+    // Try alternatives in order and shorten greedy repetitions on failure.
+    // Record capture boundaries only when the rest of the pattern matches.
     // Retail: 0x065b55f0
     int RegMatch(char* program)
     {
@@ -822,7 +825,7 @@ namespace
         }
     }
 
-    // The g_RegExp object: the compiled program, the last subject and match result, and a
+    // The RegExp object: the compiled program, the last subject and match result, and a
     // scratch buffer for CopyCapture.
     class CRegExp final : public IRegExp
     {
@@ -884,6 +887,7 @@ namespace
             return m_Program != nullptr;
         }
 
+        // Captures point into the caller's subject until the next search or recompile.
         // Retail: 0x065b5b00
         int DACOM_API Search(const char* subjectIn) override
         {
@@ -894,6 +898,8 @@ namespace
             return m_MatchResult;
         }
 
+        // A null buffer requests scratch space owned by this object. For a caller's buffer,
+        // size limits the bytes copied and excludes the trailing NUL.
         // Retail: 0x065b5b30
         char* DACOM_API CopyCapture(int index, char* buffer, int size, int skip, int nullOnFail) override
         {

@@ -80,8 +80,8 @@ protected:
     TexBlock* m_TexBlocks;        // +18
     unsigned long m_TexCount;      // +1C
     D3DMATERIAL8 m_Material;       // +20  Diffuse.a is the opacity
-    unsigned char m_Alphablend;   // +64  "Oc"
-    unsigned char m_Alphatest;    // +65
+    unsigned char m_AlphaBlend;   // +64  "Oc"
+    unsigned char m_AlphaTest;    // +65
 
     CMaterial();
 

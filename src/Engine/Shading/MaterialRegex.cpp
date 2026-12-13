@@ -144,7 +144,7 @@ namespace
             {
                 if ((branchFlags & REGEX_HAS_WIDTH) == 0)
                     flags &= ~(unsigned int)REGEX_HAS_WIDTH;
-                flags |= branchFlags & REGEX_STARTS_PROGRAM;
+                flags |= branchFlags & REGEX_STARTS_OPTIONAL;
                 if (*m_Parse != '|' && *m_Parse != '\n')
                     break;
                 ++m_Parse;
@@ -183,7 +183,7 @@ namespace
                     return NULL_NODE;
                 flags |= pieceFlags & REGEX_HAS_WIDTH;
                 if (previous == NULL_NODE)
-                    flags |= pieceFlags & REGEX_STARTS_PROGRAM;
+                    flags |= pieceFlags & REGEX_STARTS_OPTIONAL;
                 else
                     PatchTail(previous, piece);
                 previous = piece;
@@ -209,7 +209,7 @@ namespace
             }
             if ((atomFlags & REGEX_HAS_WIDTH) == 0 && quantifier != '?')
                 return NULL_NODE;
-            flags = quantifier == '+' ? REGEX_HAS_WIDTH : REGEX_STARTS_PROGRAM;
+            flags = quantifier == '+' ? REGEX_HAS_WIDTH : REGEX_STARTS_OPTIONAL;
             if (quantifier == '*')
             {
                 if ((atomFlags & REGEX_SIMPLE) != 0)
@@ -271,7 +271,7 @@ namespace
                 unsigned int groupFlags;
                 const int group = CompileExpression(true, groupFlags);
                 if (group != NULL_NODE)
-                    flags |= groupFlags & (REGEX_HAS_WIDTH | REGEX_STARTS_PROGRAM);
+                    flags |= groupFlags & (REGEX_HAS_WIDTH | REGEX_STARTS_OPTIONAL);
                 return group;
             }
             case '[':
@@ -589,7 +589,7 @@ std::unique_ptr<MaterialRegex> MaterialRegex::Compile(const char* pattern)
             result->m_StartCharacter = program[node + 3];
         else if (program[node] == REGEX_BOL)
             result->m_Anchored = true;
-        if ((flags & REGEX_STARTS_PROGRAM) != 0)
+        if ((flags & REGEX_STARTS_OPTIONAL) != 0)
         {
             while (node != NULL_NODE)
             {

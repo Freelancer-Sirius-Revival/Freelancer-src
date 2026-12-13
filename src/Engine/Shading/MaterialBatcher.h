@@ -123,11 +123,11 @@ private:
     std::unique_ptr<BatchBin> m_Bins[2];
     unsigned long m_BinOrder[2];
     BatchBin* m_SelectedBin;
-    IMaterialBatcherEvents* m_CachedInterface; // SetEvents, GetEvents; reference counted
+    IMaterialBatcherEvents* m_Events; // SetEvents, GetEvents; reference counted
     void* m_RecordTag;                 // not reference counted
     void* m_RecordTagContext;                 // not reference counted
-    unsigned long m_FrameValue;
-    unsigned long m_PendingFrameValue;
+    unsigned long m_ScratchOffset;
+    unsigned long m_ScratchResetOffset;
     CMaterialBatcherController m_Controller; // non-delegating unknown
     IDAComponent* m_ControllingUnknown; // the outer, else m_Controller; separate from m_Outer
 

@@ -17,6 +17,7 @@ CDPMsgList::CDPMsgList()
 // The copy constructor and operator= are the compiler's memberwise ones (implicit): they copy the
 // list, then the CRITICAL_SECTION bitwise, then the event handle.
 
+// The list frees its nodes only. The caller must drain and dispose of the messages.
 // Retail: 0x065c4240
 CDPMsgList::~CDPMsgList()
 {
@@ -43,6 +44,7 @@ void CDPMsgList::WaitForMsg(unsigned long timeoutMs)
     WaitForSingleObject(m_EmptyEvent, timeoutMs);
 }
 
+// Wake waiters even with no messages, as CDPServer does during shutdown.
 // Retail: 0x065c45c0
 void CDPMsgList::SetEmptyEvent()
 {
@@ -86,7 +88,8 @@ CDPMessage* CDPMsgList::PeekNextMsg()
     return result;
 }
 
-// Lock dest before this; extraction does not reset the source list event.
+// Lock the destination first and move this sender's messages in order.
+// Extraction leaves the source event unchanged even if the list becomes empty.
 // Retail: 0x065c4420
 void CDPMsgList::ExtractMsgs(unsigned long id, CDPMsgList& dest)
 {

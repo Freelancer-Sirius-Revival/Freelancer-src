@@ -95,6 +95,8 @@ namespace
     }
 } // namespace
 
+// Load the system interfaces before the engine. A missing container still allows
+// engine creation, and the host decides whether to continue after an audio failure.
 // Retail: 0x065c1160
 bool __cdecl DALib::Startup(HWND hwnd, const char* iniPath)
 {

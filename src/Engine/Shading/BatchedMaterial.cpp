@@ -41,6 +41,7 @@ unsigned long DACOM_API CBatchedFace::Release()
     return owner->Release();
 }
 
+// Keep the inner controller and borrow its material. A failed creation still returns GR_OK.
 // Retail: 0x06eb4380
 Genresult DACOM_API CBatchedFace::CreateInnerMaterial(void* name)
 {
@@ -114,6 +115,7 @@ Genresult DACOM_API CBatchedFace::Teardown(MaterialSubmitContext* context)
     return inner->Teardown(context);
 }
 
+// Draw immediately through the inner material to bypass the queue.
 Genresult DACOM_API CBatchedFace::Submit(MaterialSubmitContext* context, unsigned long primType, unsigned long start,
                                         unsigned long count, unsigned long ibStart, unsigned long indexSpan,
                                         unsigned long flags)
@@ -259,6 +261,7 @@ Genresult DACOM_API CBatchedMaterial::LoadFromFileSystem(IFileSystem* fileSystem
     return m_Inner->LoadFromFileSystem(fileSystem);
 }
 
+// A failed bin write clears the cached bin before the inner material saves its properties.
 Genresult DACOM_API CBatchedMaterial::SaveProperties(IFileSystem* fileSystem)
 {
     if (m_Inner == nullptr)
@@ -268,6 +271,7 @@ Genresult DACOM_API CBatchedMaterial::SaveProperties(IFileSystem* fileSystem)
     return m_Inner->SaveProperties(fileSystem);
 }
 
+// Use the inner material's translucency bit to choose a bin when none was supplied.
 // Retail: 0x06eb40f0
 Genresult DACOM_API CBatchedMaterial::ApplyVerify(void* context, float extra)
 {
@@ -306,6 +310,7 @@ Genresult DACOM_API CBatchedMaterial::Teardown(MaterialSubmitContext* context)
     return m_Inner->Teardown(context);
 }
 
+// Queue the inner material. The optional depth key is the negated view-space Z of its origin.
 // Retail: 0x06eb4180
 Genresult DACOM_API CBatchedMaterial::Submit(MaterialSubmitContext* context, unsigned long primType, unsigned long start, unsigned long count, unsigned long ibStart, unsigned long indexSpan, unsigned long flags)
 {
@@ -322,14 +327,14 @@ Genresult DACOM_API CBatchedMaterial::Submit(MaterialSubmitContext* context, uns
         const MaterialSubmitContext* submitContext = context;
         const Transform* view = submitContext->View;
         const Vector* translation = &submitContext->World->translation;
-        static CI3DMathEngine* gBatchedMathEngine = nullptr;
+        static CI3DMathEngine* s_BatchedMathEngine = nullptr;
         flags |= MATERIAL_SUBMIT_SORT_DEPTH;
         Vector transformed;
-        MathEngineCached(gBatchedMathEngine)->TransformXform(transformed, *view, *translation);
+        MathEngineCached(s_BatchedMathEngine)->TransformXform(transformed, *view, *translation);
         const float depth = -transformed.z;
         depthBits = BitCast<unsigned long>(depth);
     }
-    // Retail re-reads Batcher and Inner after the math call.
+    // Retail re-reads m_Batcher and m_Inner after the math call.
     return m_Batcher->Submit(m_Inner, context, primType, start, count, ibStart, indexSpan,
                                                          (void*)depthBits, flags);
 }

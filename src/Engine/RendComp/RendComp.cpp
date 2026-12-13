@@ -36,6 +36,8 @@ void ReleaseIf(IDAComponent* object)
         object->Release();
 }
 
+// Return the original view and world pointers for material submission. The extra transform
+// only affects the combined modelview sent with view-space lighting.
 void PipelineApplySubmit(ICamera* camera, InstanceIndex inst, const void* extraXform,
                          const Transform** outCameraView, const Transform** outWorld)
 {
@@ -110,6 +112,7 @@ Vector* TransformPoint3(Vector* dest, const Transform* xform, const Vector* poin
 namespace
 {
     template <typename FactoryType>
+    // Assume DACOM is available and release the factory immediately after registration.
     void RegisterFactoryUnchecked(const char* name, const char* iid)
     {
         FactoryType* factory = new (std::nothrow) FactoryType(name != nullptr ? name : iid);
@@ -122,6 +125,7 @@ namespace
     }
 
     template <typename FactoryType>
+    // Leave the factory reference with the caller even when DACOM is unavailable.
     FactoryType* RegisterFactoryChecked(const char* name, const char* iid)
     {
         FactoryType* factory = new FactoryType(name != nullptr ? name : iid);
@@ -160,7 +164,7 @@ namespace
         factory->Release();
     }
 
-    // Registers VMesh, then g_VMeshLibrary and g_VMeshWire, and only then releases
+    // Registers VMesh, then VMeshLibrary and VMeshWire, and only then releases
     // its own factory.
     // Retail: 0x06c2dae0
     void RegisterVMesh()

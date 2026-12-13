@@ -1,5 +1,5 @@
 // Declarations of the material animation service: animation data (CImaData), playing
-// instances (CImaInstance) and the IMatAnimLibrary component that owns them.
+// instances (CImaInstance) and the IMatAnimLibrary component that creates them.
 //
 // Retail: Shading.dll, MaterialAnimation.
 
@@ -51,7 +51,7 @@ public:
 
 private:
     CImaData* m_Data;
-    float m_Time;
+    float m_Time; // seconds within m_Frame
     unsigned long m_Frame;
     // Links of the tick list.
     CImaInstance* m_Next;

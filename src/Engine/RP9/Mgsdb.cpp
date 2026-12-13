@@ -125,6 +125,7 @@ bool MgsdbRecordSet::Find(const char* name, char* out, size_t outSize) const
     return false;
 }
 
+// Copy the settings in order. Later values replace earlier ones under the same name.
 // Retail: 0x06d27cd7
 void MgsdbReplay(MgsdbRecordSet* target, const MgsdbRecordSet* source)
 {
@@ -279,6 +280,7 @@ bool MgsdbDatabase::Load(const char* path, const Rp9Identifier8* ident,
 
 // ---- scanner ----
 
+// A carriage return ends the line. Consume a following line feed if present.
 // Retail: 0x06d22ed0
 void MgsdbDatabase::SkipLine()
 {
@@ -347,6 +349,7 @@ int MgsdbDatabase::ReadHexDigit()
     return -1;
 }
 
+// Read decimal or a lowercase 0x prefix and up to eight hex digits. Errors return 0xFFFFFFFF.
 // Retail: 0x06d234a6
 unsigned long MgsdbDatabase::ReadNumber()
 {
@@ -887,8 +890,7 @@ bool MgsdbDatabase::ReadPropertySets()
                 delete set;
                 return false;
             }
-            // A second definition of the same name replaces the earlier set, which is freed
-            // (nothing else holds it: "propertyset" uses copy its records).
+            // A repeated definition replaces the set. Earlier uses retain their copied records.
             MgsdbRecordSet*& slot = m_PropertySets[name];
             delete slot;
             slot = set;
@@ -1043,13 +1045,15 @@ bool MgsdbDatabase::ReadTrailingApplyToAll()
     return true;
 }
 
-// Reads flags and property sets while tracking nested IF states.
+// A false outer condition suppresses nested flags and property sets. MaxOverallGraphicDetail
+// still applies to the live set even inside a skipped block.
 // Retail: 0x06d27198
 bool MgsdbDatabase::ReadBlock(MgsdbRecordSet* target)
 {
+    enum IfState { IF_OUTSIDE, IF_ACTIVE, IF_SKIPPED };
     int stack[0x100];
     int depth = 0;
-    int state = 0;
+    int state = IF_OUTSIDE;
     bool first = true;
     do
     {
@@ -1116,12 +1120,12 @@ bool MgsdbDatabase::ReadBlock(MgsdbRecordSet* target)
             }
             if (result == MGSDB_TRUE)
             {
-                if (state != 2)
-                    state = 1;
+                if (state != IF_SKIPPED)
+                    state = IF_ACTIVE;
             }
             else if (result == nullptr)
             {
-                state = 2;
+                state = IF_SKIPPED;
             }
             else
             {
@@ -1141,7 +1145,7 @@ bool MgsdbDatabase::ReadBlock(MgsdbRecordSet* target)
             state = stack[depth];
             continue;
         }
-        if (state != 0 && state != 1)
+        if (state != IF_OUTSIDE && state != IF_ACTIVE)
             continue;
         if (Match("propertyset"))
         {
@@ -1173,7 +1177,7 @@ bool MgsdbDatabase::ReadBlock(MgsdbRecordSet* target)
             return false;
         }
     } while (m_Cursor < m_End);
-    if (state == 0 && depth == 0)
+    if (state == IF_OUTSIDE && depth == 0)
         return true;
     SetError("Bad IF/ENDIF");
     return false;

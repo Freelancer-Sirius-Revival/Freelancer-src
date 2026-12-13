@@ -33,6 +33,7 @@ CDosFileSystem::CDosFileSystem()
     m_RootPath[1] = '\0';
 }
 
+// Only the singleton accepts a parent. Directory instances resolve paths under their root.
 // Retail: 0x06b74470
 Genresult DACOM_API CDosFileSystem::CreateInstance(ComponentDesc* desc, void** instance)
 {
@@ -69,10 +70,11 @@ Genresult DACOM_API CDosFileSystem::CreateInstance(ComponentDesc* desc, void** i
 
 void CDosFileSystem::AdoptDirectoryRoot(const char* path)
 {
-    CopyPath(m_RootPath, 264, path);
-    m_PathPrefix = SealDirectoryPathPrefix(m_RootPath, 264);
+    CopyPath(m_RootPath, sizeof(m_RootPath), path);
+    m_PathPrefix = SealDirectoryPathPrefix(m_RootPath, sizeof(m_RootPath));
 }
 
+// Wrap the supplied parent handle or open a new file or directory by path.
 Genresult CDosFileSystem::CreateOnSingleton(FileSystemDesc* fsDesc, void** created)
 {
     CDosFileSystem* child = new (std::nothrow) CDosFileSystem();
@@ -117,6 +119,7 @@ Genresult CDosFileSystem::CreateOnSingleton(FileSystemDesc* fsDesc, void** creat
     return (Genresult)(0xFFFFFFFA);
 }
 
+// Open directories and explicit DOS files here. Let DACOM select the other file types.
 Genresult CDosFileSystem::CreateRelative(FileSystemDesc* fsDesc, void** created)
 {
     char resolved[0x105];

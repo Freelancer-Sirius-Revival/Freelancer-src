@@ -150,8 +150,8 @@ struct EngineInstance
     EngineJointBlock Relative;  // 0x17 dwords, EngBase/EngBase.h
     float JointState[7];
     unsigned char WorldDirty;
-    float Extent;
-    Vector ExtentVec;
+    float Extent;       // Cached subtree radius, -1 when invalidated.
+    Vector ExtentVec;   // Sphere center in local coordinates.
     ArchetypeChild* PartChild;
 
 private:
@@ -162,11 +162,11 @@ private:
 
 public:
 
-    // Count joint-state floats from Values, starting at float First. Defined in EngineObject.cpp.
+    // Copy count values into JointState starting at first.
     void StoreJointState(unsigned long first, const float* values, unsigned long count);
     void SetFirstJointState(float value) { JointState[0] = value; }
 
-    // Defined in EngineObject.cpp.
+    // Read the instance's own bounding sphere through its callbacks.
     void TransformExtra(float* outExtent, Vector* outVec);
 
     // Defined in EngineObject.cpp.

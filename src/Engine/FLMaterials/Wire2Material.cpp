@@ -47,6 +47,7 @@ CWire2Material::CWire2Material()
     SeedWhiteMaterial();
 }
 
+// Verify twice and report only the second result.
 // Retail: 0x066fc0d0
 Genresult DACOM_API CWire2Material::ApplyVerify(void* /*Context*/, float /*Extra*/)
 {

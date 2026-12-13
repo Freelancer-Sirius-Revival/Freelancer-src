@@ -20,6 +20,7 @@ DPNetCodec::~DPNetCodec()
     inflateEnd(&m_InflateStream);
 }
 
+// Skip small messages without updating the previous compressed size.
 // Retail: 0x065c10b0
 bool DPNetCodec::Compress(const void* input, unsigned int inputSize, void* output, unsigned int outputCapacity)
 {
@@ -36,6 +37,7 @@ bool DPNetCodec::Compress(const void* input, unsigned int inputSize, void* outpu
     return result == Z_STREAM_END;
 }
 
+// Only a complete stream succeeds. The client delivers the original bytes on failure.
 // Retail: 0x065c1110
 bool DPNetCodec::Decompress(const void* input, unsigned int inputSize, void* output, unsigned int outputCapacity)
 {

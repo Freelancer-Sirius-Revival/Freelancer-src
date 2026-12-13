@@ -34,6 +34,7 @@ namespace
         }
     }
 
+    // Each entry starts at -1 until a referenced vertex or stream element marks it for compaction.
     long* TriMeshNewMap(unsigned long count)
     {
         long* map = (long*)new unsigned char[count * 4];
@@ -41,6 +42,7 @@ namespace
         return map;
     }
 
+    // Remap vertex indices and stream elements separately. The destination packs elements without padding.
     // Retail: 0x06c26c70
     void TriMeshCompactStream(const RpVertexStream* source, long sourceVertexCount, RpVertexStream* dest,
                               unsigned long destVertexCount, unsigned long destElementCount,
@@ -223,6 +225,7 @@ int CTriMeshArch::PrivatizeCursorGroup()
     return 0;
 }
 
+// Compact the groups still using the shared descriptor. Free its streams if every group is private.
 // Retail: 0x06c26630
 int CTriMeshArch::ShareGroupVertices(bool all)
 {
@@ -278,6 +281,8 @@ namespace
     }
 } // namespace
 
+// Combine private groups only when all formats and flags agree. A lone group transfers its
+// streams directly to the archetype.
 // Retail: 0x06c25140
 int CTriMeshArch::CompactVertices()
 {
@@ -434,6 +439,7 @@ int CTriMeshArch::CompactVertices()
 // Plane split (IRenderComponent::SplitByPlane)
 // ---------------------------------------------------------------------------------------
 
+// Only a strictly positive plane test puts a corner in front. Points on the plane count as back.
 // Retail: 0x06c27ba0
 unsigned long TriMeshGroup::ClassifyTriangle(int triangle, const float* plane, float planeD) const
 {
@@ -466,6 +472,7 @@ unsigned long TriMeshGroup::ClassifyTriangle(int triangle, const float* plane, f
     return (side2 == 2) ? TRI_MESH_TRIANGLE_BACK_FRONT_BACK : TRI_MESH_TRIANGLE_BACK_FRONT_FRONT;
 }
 
+// Copy matching triangles in source order, then make the selected geometry private.
 // Retail: 0x06c27b00
 void TriMeshGroup::CopyTriangles(const TriMeshGroup* source, const unsigned long* classes, unsigned long wanted, unsigned long count)
 {
@@ -485,6 +492,8 @@ void TriMeshGroup::CopyTriangles(const TriMeshGroup* source, const unsigned long
     PrivatizeVertices();
 }
 
+// Temporarily expand strips for classification. Both output meshes must contain geometry
+// or both are discarded.
 // Retail: 0x06c24d00
 int CTriMeshArch::SplitByPlane(const float* plane, float planeD, unsigned char splitFlags,
                                CTriMeshArch** outFront, CTriMeshArch** outBack)
@@ -621,8 +630,8 @@ int CTriMeshArch::SplitByPlane(const float* plane, float planeD, unsigned char s
     {
         frontArch->CompactVertices();
         backArch->CompactVertices();
-        frontArch->m_Flags = 1;
-        backArch->m_Flags = 1;
+        frontArch->m_Flags = TRI_MESH_ARCH_LOADED;
+        backArch->m_Flags = TRI_MESH_ARCH_LOADED;
         frontArch->m_Name[0] = '\0';
         backArch->m_Name[0] = '\0';
         return 0;
@@ -724,6 +733,7 @@ namespace
     }
 } // namespace
 
+// Split each mixed triangle at the midpoint of one edge and emit one triangle per side.
 // The original averages element [2] of the 2-float UVs for the second tex0 / tex1 midpoint
 // component; here [1] is averaged. The original also gives new clip vertices the position
 // midpoint as their normal, and so does this code.
@@ -837,11 +847,11 @@ void TriMeshGroup::ClipStraddling(TriMeshGroup* front, TriMeshGroup* back, const
         const unsigned char* p[3];
         for (int index = 0; index < 3; ++index)
             p[index] = TriMeshStreamElement(&sourceDesc->Position, corner[index]);
-        const float* PL = (const float*)p[edgeLeft];
-        const float* PR = (const float*)p[edgeRight];
-        midPosition[0] = TriMeshHalfSum(PL[0], PR[0]);
-        midPosition[1] = TriMeshHalfSum(PL[1], PR[1]);
-        midPosition[2] = TriMeshHalfSumStored(PL[2], PR[2]);
+        const float* leftPosition = (const float*)p[edgeLeft];
+        const float* rightPosition = (const float*)p[edgeRight];
+        midPosition[0] = TriMeshHalfSum(leftPosition[0], rightPosition[0]);
+        midPosition[1] = TriMeshHalfSum(leftPosition[1], rightPosition[1]);
+        midPosition[2] = TriMeshHalfSumStored(leftPosition[2], rightPosition[2]);
         if (cut == 2)
         {
             positionA[0] = p[0]; positionA[1] = mid; positionA[2] = p[2];
@@ -872,10 +882,10 @@ void TriMeshGroup::ClipStraddling(TriMeshGroup* front, TriMeshGroup* back, const
             const unsigned char* t[3];
             for (int index = 0; index < 3; ++index)
                 t[index] = TriMeshStreamElement(&sourceDesc->Tex[0], corner[index]);
-            const float* TL = (const float*)t[edgeLeft];
-            const float* TR = (const float*)t[edgeRight];
-            midTex0[0] = TriMeshHalfSum(TL[0], TR[0]);
-            midTex0[1] = TriMeshHalfSum(TL[1], TR[1]);
+            const float* leftUV = (const float*)t[edgeLeft];
+            const float* rightUV = (const float*)t[edgeRight];
+            midTex0[0] = TriMeshHalfSum(leftUV[0], rightUV[0]);
+            midTex0[1] = TriMeshHalfSum(leftUV[1], rightUV[1]);
             if (cut == 2)
             {
                 tex0A[0] = t[0]; tex0A[1] = midT0; tex0A[2] = t[2];
@@ -891,10 +901,10 @@ void TriMeshGroup::ClipStraddling(TriMeshGroup* front, TriMeshGroup* back, const
             const unsigned char* t[3];
             for (int index = 0; index < 3; ++index)
                 t[index] = TriMeshStreamElement(&sourceDesc->Tex[1], corner[index]);
-            const float* TL = (const float*)t[edgeLeft];
-            const float* TR = (const float*)t[edgeRight];
-            midTex1[0] = TriMeshHalfSum(TL[0], TR[0]);
-            midTex1[1] = TriMeshHalfSum(TL[1], TR[1]);
+            const float* leftUV = (const float*)t[edgeLeft];
+            const float* rightUV = (const float*)t[edgeRight];
+            midTex1[0] = TriMeshHalfSum(leftUV[0], rightUV[0]);
+            midTex1[1] = TriMeshHalfSum(leftUV[1], rightUV[1]);
             if (cut == 2)
             {
                 tex1A[0] = t[0]; tex1A[1] = midT1; tex1A[2] = t[2];

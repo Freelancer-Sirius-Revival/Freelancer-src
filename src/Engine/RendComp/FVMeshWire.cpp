@@ -1,4 +1,4 @@
-// The g_VMeshWire component: archetypes that hold the wire (line) data of a mesh and draw it
+// The VMeshWire component: archetypes that hold the wire (line) data of a mesh and draw it
 // as lines through IRPDraw.
 //
 // Retail: RendComp.dll, Src\RendComp\VMesh\VMeshWire.cpp.
@@ -69,6 +69,7 @@ public:
         return m_Blob;
     }
 
+    // Use the shared mesh vertices with the wire's own indices in the scratch buffer.
     int DACOM_API Draw() override
     {
         NameKey key;
@@ -110,7 +111,7 @@ public:
     }
 };
 
-// The g_VMeshWire engine component: a map from archetype to its wire wrapper, aggregatable
+// The VMeshWire engine component: a map from archetype to its wire wrapper, aggregatable
 // through a non-delegating unknown.
 class CFVMeshWire : public IEngineComponent
 {
@@ -276,6 +277,7 @@ unsigned long DACOM_API CFVMeshWire::CInner::Release()
     return 0;
 }
 
+// The wrapper owns the entire VWireData leaf. A failed read leaves the VMeshWire node open.
 int DACOM_API CFVMeshWire::CreateArchetype(ArchetypeIndex archetype, IFileSystem* fileSystem)
 {
     IFileSystem* file = fileSystem;

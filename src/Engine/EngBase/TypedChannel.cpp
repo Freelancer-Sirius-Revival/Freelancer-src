@@ -67,6 +67,8 @@ namespace
     }
 } // namespace
 
+// Set the object reference frame. Unless LOOP_FLAG_BIND_AS_AT_START is set, a
+// nonzero start time offsets the sampled position to match the requested origin.
 unsigned long CPosQuatTypedChannel::BindHeader(const PlayHeader* header)
 {
     CTypedChannel::BindHeader(header);
@@ -167,8 +169,8 @@ namespace
     }
 } // namespace
 
-// Shared by the base, vector, quaternion and position-quaternion channels; the scalar channel
-// calls it first.
+// Store the target before checking whether the channel payload fits it. Owner-driven
+// channels skip this size check.
 // Retail: 0x0661adc0
 unsigned long CTypedChannel::BindMap(unsigned long* map, void* bind)
 {
@@ -209,6 +211,7 @@ unsigned long CTypedChannel::BindMap(unsigned long* map, void* bind)
     return bytes == 0x1C ? 1 : 0;
 }
 
+// Remember the joint type so revolute channels can interpolate across the angle wrap.
 // Retail: 0x0661b830
 unsigned long CScalarTypedChannel::BindMap(unsigned long* map, void* bind)
 {
@@ -224,27 +227,28 @@ unsigned long CScalarTypedChannel::BindMap(unsigned long* map, void* bind)
 
 unsigned long CTypedChannel::GetType()
 {
-    return 8;
+    return TYPED_TYPE_BASE;
 }
 
 // Retail: 0x0661b870
 unsigned long CScalarTypedChannel::GetType()
 {
-    return 1;
+    return TYPED_TYPE_SCALAR;
 }
 
 // Retail: 0x0661d040
 unsigned long CVectorTypedChannel::GetType()
 {
-    return 2;
+    return TYPED_TYPE_VECTOR;
 }
 
 // Retail: 0x0661b940
 unsigned long CQuatTypedChannel::GetType()
 {
-    return 4;
+    return TYPED_TYPE_QUAT;
 }
 
+// For revolute joints, adjust the target by one turn when the difference exceeds pi.
 // Retail: 0x0661b8a0
 unsigned long CScalarTypedChannel::InterpolatePose(float* out, const float* a, const float* b, double alpha)
 {
@@ -274,6 +278,7 @@ unsigned long CScalarTypedChannel::InterpolatePose(float* out, const float* a, c
     return (unsigned long)((size_t)out);
 }
 
+// Scale the interpolated rotation by blending from the identity quaternion.
 // Retail: 0x0661b950
 unsigned long CQuatTypedChannel::InterpolatePose(float* out, const float* left, const float* right, double alpha)
 {
@@ -298,6 +303,7 @@ unsigned long CQuatTypedChannel::InterpolatePose(float* out, const float* left, 
     return (unsigned long)((size_t)out);
 }
 
+// Apply both translation factors after interpolation, keeping each axis's rounding.
 // Retail: 0x0661cfa0
 unsigned long CVectorTypedChannel::InterpolatePose(float* out, const float* a, const float* b, double alpha)
 {
@@ -354,8 +360,7 @@ unsigned long CTypedChannel::InterpolatePose(float* out, const float* left, cons
 
 unsigned long CTypedChannel::CopySampled(float* out)
 {
-    void* a = out;
-    (void)a;
+    (void)out;
     return 0;
 }
 
@@ -378,7 +383,7 @@ unsigned long CTypedChannel::Step(Vector* out, float dt)
     return 0;
 }
 
-// Header[0] is the start time.
+// Accept the special start times -1, 0 and -2 without consulting the archetype.
 // Retail: 0x0661af70
 unsigned long DACOM_API CTypedChannel::TimePlayable(const float* time)
 {
@@ -567,9 +572,11 @@ unsigned long CTypedChannel::Tick(float dt)
     Archetype->GetFlags(&flags);
     if (flags == CHANNEL_FLAG_SCALAR_ONLY)
     {
-        float keys[0x40][2];
+        const unsigned long KEY_CAPACITY = 0x40; // ChannelKeyBatch::Keys
+        float keys[KEY_CAPACITY][2];
         unsigned long keyCount = 0;
-        result = Collect(oldTime, Time, COLLECT_INCLUDE_START | COLLECT_INCLUDE_END, &keys[0][0], 0x40, &keyCount);
+        result = Collect(oldTime, Time, COLLECT_INCLUDE_START | COLLECT_INCLUDE_END,
+                         &keys[0][0], KEY_CAPACITY, &keyCount);
         if (keyCount == 0)
             return result;
         IChannelSink* sink = static_cast<IChannelSink*>(BindOut.Sink);
@@ -693,6 +700,7 @@ unsigned long CTypedChannel::Tick(float dt)
     return result;
 }
 
+// Offset the current scaled sample to the requested position without changing time.
 // Retail: 0x0661caf0
 unsigned long CPosQuatTypedChannel::SetOverlayPos(const Vector* target)
 {
@@ -741,6 +749,7 @@ unsigned long CPosQuatTypedChannel::InterpolatePose(float* out, const float* lef
     return BitCast<unsigned long>(quat.x);
 }
 
+// Scale only the rotation here. Object translation is scaled when the pose is applied.
 // Retail: 0x0661ba60
 unsigned long CPosQuatTypedChannel::Interpolate(float* out, const float* left, const float* right, double alpha)
 {
@@ -757,6 +766,7 @@ unsigned long CPosQuatTypedChannel::Interpolate(float* out, const float* left, c
     return BitCast<unsigned long>(slerped.z);
 }
 
+// Transform object samples into world space. Joint samples stay in local coordinates.
 // Retail: 0x0661bb10
 unsigned long CPosQuatTypedChannel::Apply(const float* left, const float* right, double alpha)
 {
@@ -794,6 +804,7 @@ unsigned long CPosQuatTypedChannel::Apply(const float* left, const float* right,
     return BitCast<unsigned long>(sample->Quat.z);
 }
 
+// A time of -1 selects the end and -2 keeps the current time.
 // Retail: 0x0661afe0
 unsigned long CTypedChannel::SetTime(float time)
 {
@@ -820,7 +831,7 @@ unsigned long CTypedChannel::SetTime(float time)
 // Retail: 0x0661cf90
 unsigned long CPosQuatTypedChannel::GetType()
 {
-    return 6;
+    return TYPED_TYPE_POS_QUAT;
 }
 
 // Copies the sampled float and returns its bits. No null checks.
@@ -863,6 +874,7 @@ unsigned long CPosQuatTypedChannel::CopySampled(float* out)
     return (unsigned long)((size_t)(out + 3));
 }
 
+// Reapply an already posed channel after shifting its reference position.
 // Retail: 0x0661c6d0
 unsigned long CPosQuatTypedChannel::AddOverlayPos(const Vector* add)
 {
@@ -881,6 +893,7 @@ float* CPosQuatTypedChannel::GetSampled()
     return &m_AppliedPos.x;
 }
 
+// Return the unscaled local position and the same point in the object's reference frame.
 // Retail: 0x0661c5c0
 unsigned long CPosQuatTypedChannel::TouchMapped(Vector* outPos, Vector* outSampledPos)
 {
@@ -927,6 +940,7 @@ void CPosQuatTypedChannel::SampleXform(float time, const float** keyA, const flo
     Acquire3DMathEngine()->TransformMatrix(*xformed, m_Orientation, v);
 }
 
+// Estimate velocity from two positions dt apart. Only the sign of Rate selects the direction.
 // Retail: 0x0661c320
 unsigned long CPosQuatTypedChannel::UpdateDeltaRate(float dt)
 {
@@ -1052,6 +1066,7 @@ unsigned long CPosQuatTypedChannel::Step(Vector* out, float dt)
     return (unsigned long)((size_t)out);
 }
 
+// Rotate the reference frame around the current sampled position and refresh the applied pose.
 // Retail: 0x0661cc40
 unsigned long CPosQuatTypedChannel::SetOverlayExtra(const Matrix* orient)
 {

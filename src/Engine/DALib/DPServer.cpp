@@ -166,8 +166,8 @@ namespace
             LeaveCriticalSection(&m_Lock);
         }
 
-        // Runs the rules of time. Appends the connections to close to closes and the log lines
-        // to lines.
+        // Collect pending disconnects and log lines so DispatchMsgs can process them
+        // after releasing the lock.
         void Tick(std::vector<CDPClientProxy*>& closes, std::vector<std::string>& lines)
         {
             EnterCriticalSection(&m_Lock);
@@ -365,7 +365,7 @@ void CDPServer::GetHostAddresses()
     if (m_Server == nullptr || m_NumHostAddresses != 0)
         return;
 
-    m_NumHostAddresses = 64;
+    m_NumHostAddresses = sizeof(m_HostAddresses) / sizeof(m_HostAddresses[0]);
     if (FAILED(m_Server->GetLocalHostAddresses(m_HostAddresses, &m_NumHostAddresses, 0)))
     {
         m_NumHostAddresses = 0;
@@ -424,7 +424,7 @@ bool CDPServer::BeginHosting(unsigned int port)
         return false;
     deviceAddr->SetSP(&CLSID_DP8SP_TCPIP);
     if (port != 0)
-        deviceAddr->AddComponent(L"port", &port, sizeof(port), 2 /*DPNA_DATATYPE_DWORD*/);
+        deviceAddr->AddComponent(L"port", &port, sizeof(port), DPNA_DATATYPE_DWORD);
 
     IDirectPlay8Address* devices[1] = {deviceAddr};
     const HRESULT hr = m_Server->Host(&m_AppDesc, devices, 1, nullptr, nullptr, nullptr, 0);
@@ -437,6 +437,7 @@ bool CDPServer::BeginHosting(unsigned int port)
     return true;
 }
 
+// Close DirectPlay but leave m_Hosting and the cached addresses intact.
 // Retail: 0x065c5140
 void CDPServer::StopHosting()
 {
@@ -451,8 +452,8 @@ void CDPServer::GetPort(std::vector<unsigned long>& ports)
     for (DWORD i = 0; i < m_NumHostAddresses; ++i)
     {
         unsigned long port = 0;
-        DWORD size = 4;
-        DWORD type = 2;
+        DWORD size = sizeof(port);
+        DWORD type = DPNA_DATATYPE_DWORD;
         m_HostAddresses[i]->GetComponentByName(L"port", &port, &size, &type);
         ports.push_back(port);
     }
@@ -517,6 +518,7 @@ unsigned int CDPServer::GetSendQBytes(CDPClientProxy* proxy)
     return numBytes;
 }
 
+// Copy the payload for future host queries. A null pointer clears the response size.
 // Retail: 0x065c5500
 bool CDPServer::SetEnumResponse(void* data, unsigned long size)
 {
@@ -599,8 +601,7 @@ long __stdcall CDPServer::HandleDPServerMsg(void* userContext, unsigned long mes
     {
         DPNMSG_INDICATE_CONNECT* const msg = static_cast<DPNMSG_INDICATE_CONNECT*>(msgData);
         CDPClientProxy* proxy = self->CreateClientProxy();
-        // A connect the limits on connections that have not logged in refuse gets a failure:
-        // DirectPlay creates no player, and the client's connect fails.
+        // Reject the connection before DirectPlay creates a player.
         if (proxy == nullptr || !s_ConnectionGate.Admit(proxy, ConnectAddress(msg->pAddressPlayer)))
         {
             delete proxy;
@@ -660,6 +661,8 @@ long __stdcall CDPServer::HandleDPServerMsg(void* userContext, unsigned long mes
     return result;
 }
 
+// Dispatch queued messages before applying login deadlines so pending logins count.
+// Update the surviving proxies' send histories last.
 // Retail: 0x065c4940
 void CDPServer::DispatchMsgs()
 {

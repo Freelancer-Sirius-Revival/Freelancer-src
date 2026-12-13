@@ -92,8 +92,8 @@ struct Rp9VB
     unsigned long Flags;
     unsigned long Fvf;
     unsigned long Count;
-    unsigned long Used;
-    unsigned long Locked;
+    unsigned long Used;    // byte offset of the next dynamic lock
+    unsigned long Locked;  // mapped address, zero while unlocked
     Rp9VB* Next;
     Rp9VB* Prev;
     unsigned long LockStartVertex; // the last lock's start, in vertices
@@ -110,8 +110,8 @@ struct Rp9IB
     void* LockedBits;
     Rp9IB* Next;
     Rp9IB* Prev;
-    unsigned long Cursor;
-    unsigned long Capacity;
+    unsigned long Cursor;    // next dynamic lock, in 16-bit indices
+    unsigned long Capacity;  // number of 16-bit indices
 };
 
 // The buffer handle -1 names a buffer of the renderer instead of a created one: the scratch
@@ -598,8 +598,7 @@ private:
     char m_MgsdbPath[0x80];
     unsigned long m_DisplayPfIndex; // display pfenum, the adapter format of format checks
     unsigned long m_BbPfIndex;
-    // The mode the buffers were created with; format holds the colour bits, swapExtra whether the
-    // swap effect is flip or copy.
+    // Saved for recovery. ColorBpp reflects the selected format and SwapFlip keeps the request.
     RenderMode m_Mode;
     HWND m_Hwnd;
     int m_WindowX;

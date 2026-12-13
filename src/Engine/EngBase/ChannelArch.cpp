@@ -81,8 +81,7 @@ Genresult DACOM_API CChannelArchetypeObject::GetDuration(float* out)
     return GR_OK;
 }
 
-// The time of frame Index, as every sampler reads it. A negative SampleRate means each frame
-// carries its own time stamp.
+// A negative m_SampleRate means each frame carries its own timestamp.
 double CChannelArchetypeObject::FrameTime(unsigned long index) const
 {
     if (!((double)m_SampleRate >= 0.0))
@@ -94,7 +93,7 @@ double CChannelArchetypeObject::FrameTime(unsigned long index) const
     return (double)((unsigned long long)index) * (double)m_SampleRate;
 }
 
-// No checks.
+// Find the upper frame for interpolation, stopping at the last frame.
 // Retail: 0x0661d820
 unsigned long CChannelArchetypeObject::FrameIndexAt(float time) const
 {
@@ -151,7 +150,7 @@ namespace
     }
 } // namespace
 
-// No null check of this.
+// Read the packed frame block and expand it before computing the last frame's time.
 // Retail: 0x0661d8d0
 Genresult DACOM_API CChannelArchetypeObject::Load(IFileSystem* fileSystem)
 {
@@ -166,10 +165,10 @@ Genresult DACOM_API CChannelArchetypeObject::Load(IFileSystem* fileSystem)
         return (Genresult)0xFFFFFFFA;
     unsigned long header[3];
     unsigned long bytesRead = 0;
-    const int headerOk = fileSystem->Read((unsigned long)headerHandle, header, 0xC,
+    const int headerOk = fileSystem->Read((unsigned long)headerHandle, header, sizeof(header),
                                   &bytesRead, 0);
     fileSystem->CloseFile((unsigned long)headerHandle);
-    if (headerOk == 0 || bytesRead != 0xC)
+    if (headerOk == 0 || bytesRead != sizeof(header))
         return (Genresult)0xFFFFFFFA;
 
     m_FrameCount = header[0];
@@ -252,7 +251,7 @@ namespace
     }
 } // namespace
 
-// Called only from Load.
+// Expand the shared scratch data into a private block and update the flags and stride.
 // Retail: 0x0661db70
 void CChannelArchetypeObject::DecompressFrames()
 {
@@ -401,7 +400,7 @@ void CChannelArchetypeObject::DecompressFrames()
         else if (comp4)
         {
             // X and Y stay on the FPU, Z is rounded to float, W is stored as float and the FPU
-            // value multiplied by it. Only the first output uses the unrounded Mid.
+            // value multiplied by it. Only the first output uses the unrounded mid.
             const double x = ChannelUnpackShort(src);
             const double y = ChannelUnpackShort(src + 2);
             const float z = (float)(ChannelUnpackShort(src + 4));
@@ -427,6 +426,8 @@ void CChannelArchetypeObject::DecompressFrames()
     m_Frames = out;
 }
 
+// Return borrowed frame payloads and the fraction between them. At the end both
+// pointers refer to the last frame.
 // Retail: 0x0661e1a0
 Genresult DACOM_API CChannelArchetypeObject::Sample(float time, const unsigned char** outA,
                                                      const unsigned char** outB, float* alpha)
@@ -470,6 +471,7 @@ Genresult DACOM_API CChannelArchetypeObject::GetFrame(unsigned char last, const 
     return GR_OK;
 }
 
+// Count all exact matches. Report overflow if the time and key pairs exceed capacity.
 // Retail: 0x0661e310
 Genresult DACOM_API CChannelArchetypeObject::CollectAt(float time, float* outKeys,
                                                         unsigned long capacity, unsigned long* count)
@@ -514,6 +516,8 @@ namespace
     const float CHANNEL_TIME_EPS_POS = 1.0000000116860974e-07f;
 } // namespace
 
+// Collect keys strictly between the endpoints in playback order. Count every key
+// even when only the first capacity pairs fit.
 // Retail: 0x0661e400
 Genresult DACOM_API CChannelArchetypeObject::CollectRange(float time0, float time1, float* outKeys,
                                                           unsigned long capacity, unsigned long* count)
@@ -581,6 +585,8 @@ Genresult DACOM_API CChannelArchetypeObject::CollectRange(float time0, float tim
     return GR_OK;
 }
 
+// Also return the frame times. The fraction uses the rounded lower time and the
+// full upper time.
 // Retail: 0x0661e670
 Genresult DACOM_API CChannelArchetypeObject::SamplePair(float time, const unsigned char** outLo,
                                                          const unsigned char** outHi, float* timeLo,

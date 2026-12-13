@@ -36,6 +36,7 @@ namespace
     }
 } // namespace
 
+// Create a script for all names under Animation. The caller releases it with CloseScript.
 void* DACOM_API CAnimationObject::OpenScript(IFileSystem* fileSystem)
 {
     CAnimScript* script = AllocAnimScript();
@@ -99,7 +100,7 @@ unsigned long DACOM_API CAnimationObject::RemoveScriptNames(void* inScript, cons
         if (!RemoveAnimNameByCRC(script, DACOM_CRC::GetCRC32(name)))
         {
             char message[0x2000];
-            FormatFdumpText(message,"Failed to remove animation \"%s\".\n", name);
+            FormatFdumpText(message, "Failed to remove animation \"%s\".\n", name);
             FdumpAt(FDUMP_WARNING, FDUMP_FILE_ANIM, 0x1D8, message);
         }
     }
@@ -116,6 +117,7 @@ unsigned long DACOM_API CAnimationObject::GetScriptNameCount(void* inScript, uns
     return 0;
 }
 
+// Return the remaining reference count, or the handle value for an invalid script.
 Genresult DACOM_API CAnimationObject::CloseScript(void* inScript)
 {
     CAnimScript* script = static_cast<CAnimScript*>(inScript);
@@ -158,6 +160,7 @@ unsigned long DACOM_API CAnimationObject::StopChannels(unsigned long playbackID,
     return 0;
 }
 
+// Read the current time of the longest bound channel.
 float DACOM_API CAnimationObject::GetStoredDuration(unsigned long playbackID)
 {
     AnimPlayback* playback = nullptr;
@@ -166,6 +169,7 @@ float DACOM_API CAnimationObject::GetStoredDuration(unsigned long playbackID)
     return playback->StoredDuration();
 }
 
+// Return 1 for a valid playback with no sampled channels in a mixer. filter holds its ID.
 unsigned long DACOM_API CAnimationObject::FilterObjects(void* filter)
 {
     unsigned long playbackID = (unsigned long)((size_t)filter);
@@ -207,6 +211,7 @@ unsigned long DACOM_API CAnimationObject::PlayScript(void* inScript, InstanceInd
     return id;
 }
 
+// Detach and destroy one playback by ID and release its reference to the script.
 Genresult DACOM_API CAnimationObject::DestroyScript(void* inScript)
 {
     unsigned long playbackID = (unsigned long)((size_t)inScript);
@@ -228,6 +233,7 @@ Genresult DACOM_API CAnimationObject::DestroyScript(void* inScript)
     return GR_OK;
 }
 
+// Sample the local position once and stop all channels after a successful evaluation.
 // Retail: 0x06614b30
 unsigned char DACOM_API CAnimationObject::Eval(unsigned long playbackID, Vector* outSampledPos,
                                                unsigned long flags, float time, float speed,
@@ -314,6 +320,7 @@ unsigned long DACOM_API CAnimationObject::ApplyChannels(unsigned long playbackID
     return 0;
 }
 
+// Visit names in ascending CRC order.
 Genresult DACOM_API CAnimationObject::EnumScriptNames(AnimNameProc callback, void* inScript, void* context)
 {
     CAnimScript* script = static_cast<CAnimScript*>(inScript);
@@ -330,6 +337,7 @@ Genresult DACOM_API CAnimationObject::EnumScriptNames(AnimNameProc callback, voi
     return GR_OK;
 }
 
+// Pass the callback a new reference to each channel of this animation.
 Genresult DACOM_API CAnimationObject::FindScriptName(AnimChannelProc callback, void* inScript, const char* name,
                                                      void* context)
 {
@@ -383,6 +391,7 @@ unsigned long DACOM_API CAnimation2Facet::SetOverlayExtra(unsigned long playback
     return 0;
 }
 
+// Read the optional root height by script and name. The output is untouched on failure.
 unsigned long DACOM_API CAnimationObject::GetNamedDurationOut(void* inScript, const char* name, float* out)
 {
     CAnimScript* script = static_cast<CAnimScript*>(inScript);
@@ -443,6 +452,7 @@ float DACOM_API CAnimationObject::GetScriptDuration(void* script)
     return duration;
 }
 
+// Return the borrowed name pointer as a dword if the entry still belongs to the script.
 unsigned long DACOM_API CAnimationObject::GetFirstInstanceField(unsigned long playbackID,
                                                                unsigned long* out)
 {
@@ -463,6 +473,7 @@ unsigned long DACOM_API CAnimationObject::GetFirstInstanceField(unsigned long pl
     return 0;
 }
 
+// Read the optional root height through the playback's name entry.
 unsigned long DACOM_API CAnimationObject::GetDurationIfNamed(unsigned long playbackID, float* out)
 {
     AnimPlayback* playback = nullptr;
@@ -476,6 +487,7 @@ unsigned long DACOM_API CAnimationObject::GetDurationIfNamed(unsigned long playb
     return 1;
 }
 
+// Look up a typed channel by its binding and return its pointer as a dword.
 unsigned long DACOM_API CAnimationObject::FindObject(unsigned long playbackID, void* query)
 {
     AnimPlayback* playback = nullptr;
@@ -573,7 +585,7 @@ CTypedChannel* CAnimationObject::FindTypedChannel(unsigned long key)
     return *it;
 }
 
-// A miss leaves Out untouched.
+// Return a reference to the channel archetype. A miss leaves out untouched.
 // Retail: 0x06615d80
 unsigned long DACOM_API CAnimationChannelFacet::GetObject(unsigned long key, void** out)
 {
@@ -616,7 +628,7 @@ unsigned long DACOM_API CAnimationChannelFacet::Play(unsigned long key, float* t
     const PlayHeader* header = reinterpret_cast<const PlayHeader*>(time);
     const unsigned long bound = typed->TryBindIfTimeValid(header);
     typed->StorePlayingBit(bound);
-    const unsigned char playing = typed->PlayState & 1;
+    const unsigned char playing = typed->PlayState & PLAY_STATE_PLAYING;
     if (playing != 0)
         animation->MixerBlendAttach(typed, header->BlendDuration, header->LoopFlags);
     return playing;
@@ -735,7 +747,7 @@ unsigned long* DACOM_API CAnimationChannelFacet::GetHeader(unsigned long* out, u
 {
     CAnimationObject* animation = static_cast<CAnimationObject*>(this);
     unsigned long defaultObject[4];
-    defaultObject[0] = 2;
+    defaultObject[0] = BIND_KIND_ROOT;
     defaultObject[1] = 0;
     defaultObject[2] = 0;
     defaultObject[3] = 0xFFFFFFFF;
@@ -806,6 +818,7 @@ unsigned long DACOM_API CAnimationObject::EnumFsScripts(AnimNameProc callback, I
     return 0;
 }
 
+// Return zero for a matching name and -1 for a miss or invalid argument.
 unsigned long DACOM_API CAnimationObject::HasScriptName(void* inScript, const char* name)
 {
     CAnimScript* script = static_cast<CAnimScript*>(inScript);
@@ -830,7 +843,7 @@ unsigned long DACOM_API CAnimationObject::Release()
     return m_Controller->Release();
 }
 
-// Shared engine cache; g_Engine2 has its own QI output slot.
+// Cache the two engine interfaces separately without retaining their references.
 CEngineObject* g_AnimEngine = nullptr;
 // Variables local to this file.
 namespace
@@ -853,6 +866,7 @@ Genresult DACOM_API CAnimationObject::Initialize()
     return GR_OK;
 }
 
+// Visit the playback's bound channels until the callback returns zero.
 unsigned long DACOM_API CAnimationObject::EnumObjects(AnimObjectProc callback, unsigned long playbackID,
                                                        void* context)
 {
@@ -882,6 +896,7 @@ unsigned long DACOM_API CAnimationObject::HasHandle(unsigned long key, unsigned 
     return 0;
 }
 
+// Remove a registered handle and return zero. A missing handle returns -1.
 unsigned long DACOM_API CAnimationObject::HasAnyHandle(unsigned long key)
 {
     if (!FindAnimHandle(key))
@@ -909,7 +924,7 @@ void CAnimationObject::DestroyLists()
     m_Playbacks = nullptr;
 }
 
-// No checks of Desc / Out.
+// Set up the playback, channel and mixer containers before attaching the controller.
 // Retail: 0x0661a750
 Genresult DACOM_API CAnimationFactory::CreateInstance(ComponentDesc* desc, void** out)
 {
@@ -988,7 +1003,7 @@ unsigned long DACOM_API CAnimationInner::AddRef()
     return m_RefCount;
 }
 
-// Same shape as CHardpointInner::Release.
+// The final inner reference owns the animation object and all three containers.
 // Retail: 0x0661a940
 unsigned long DACOM_API CAnimationInner::Release()
 {

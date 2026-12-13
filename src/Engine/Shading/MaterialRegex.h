@@ -34,12 +34,12 @@ enum RegexOpcode
 // First byte of every compiled program.
 enum { REGEX_MAGIC = 0x9c };
 
-// Properties of a compiled piece (the Flags out-parameters of the compiler).
+// Properties of a compiled piece (the flags out-parameters of the compiler).
 enum RegexPieceFlag
 {
     REGEX_HAS_WIDTH = 0x1, // matches at least one character
     REGEX_SIMPLE = 0x2,   // a single-character operand, so STAR / PLUS can repeat it
-    REGEX_STARTS_PROGRAM = 0x4, // starts with a fixed string or anchor (search hint)
+    REGEX_STARTS_OPTIONAL = 0x4, // a leading * or ? permits a search for a required literal
 };
 
 // Private Shading regexp program; no retail CRT or container layout crosses a DLL.

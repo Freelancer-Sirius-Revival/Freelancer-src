@@ -78,6 +78,8 @@ CUTFFileSystem::CUTFFileSystem()
     m_CurrentPath[0] = '\\';
 }
 
+// Close the current node before releasing the parent and archive owner.
+// Only the archive itself owns the walker and any Win32 mapping.
 CUTFFileSystem::~CUTFFileSystem()
 {
     if (m_OpenNodeHandle != nullptr)
@@ -138,6 +140,8 @@ UTFHandle* CUTFFileSystem::RootHandle() const
     return m_OwnRootHandle;
 }
 
+// The registered factory opens an archive. An existing archive or clone creates
+// another view rooted at the requested node.
 Genresult DACOM_API CUTFFileSystem::CreateInstance(ComponentDesc* desc, void** instance)
 {
     *instance = nullptr;
@@ -202,6 +206,7 @@ Genresult DACOM_API CUTFFileSystem::CreateInstance(ComponentDesc* desc, void** i
     return result;
 }
 
+// Keep the directory separator just beyond the clone's path prefix.
 void CUTFFileSystem::SetOwnPath(const char* path, UTFHandle* handle)
 {
     size_t length = std::strlen(path);
@@ -220,6 +225,8 @@ void CUTFFileSystem::SetOwnPath(const char* path, UTFHandle* handle)
     m_OwnPath[m_OwnPathPrefix] = '\\';
 }
 
+// Borrow the buffer supplied by the parent or map the file for reading.
+// Release any resources that OpenArchive did not take over.
 Genresult CUTFFileSystem::OpenArchiveFromDesc(FileSystemDesc* desc, const char* openPath,
                                      IDataBuffer* dataBuffer, void** created)
 {
@@ -278,6 +285,7 @@ Genresult CUTFFileSystem::OpenArchiveFromDesc(FileSystemDesc* desc, const char* 
     return result;
 }
 
+// Select the walker by record size and transfer the file and view before initializing it.
 Genresult CUTFFileSystem::OpenArchive(FileSystemDesc* desc, UTFArchiveMap* map, void** out)
 {
     UTFHeader header;
@@ -332,6 +340,7 @@ Genresult CUTFFileSystem::OpenArchive(FileSystemDesc* desc, UTFArchiveMap* map, 
     return GR_OK;
 }
 
+// Share the archive walker and retain both the immediate parent and the archive owner.
 Genresult CUTFFileSystem::CloneAtNode(FileSystemDesc* desc, void** created)
 {
     UTFWalker* activeW = ActiveWalker();
@@ -366,6 +375,7 @@ Genresult CUTFFileSystem::CloneAtNode(FileSystemDesc* desc, void** created)
     return GR_OK;
 }
 
+// Clones report a suffix of their creation path. OpenNode changes m_CurrentPath separately.
 int DACOM_API CUTFFileSystem::GetCurrentPath(unsigned long maxChars, char* out)
 {
     if (m_ParentFileSystem == nullptr)
@@ -391,6 +401,7 @@ int DACOM_API CUTFFileSystem::ResolvePath(char* dest, const char* src, unsigned 
     return JoinRoot(m_CurrentPath, src, dest, (long)destChars);
 }
 
+// Replace the current handle and path only after the new node opens.
 int DACOM_API CUTFFileSystem::OpenNode(const char* name)
 {
     UTFHandle* root = RootHandle();
@@ -429,6 +440,7 @@ int DACOM_API CUTFFileSystem::OpenNode(const char* name)
     return 1;
 }
 
+// Handle zero selects the root of this view, even after OpenNode.
 UTFHandle* CUTFFileSystem::ResolveHandle(unsigned long handle) const
 {
     if (handle == 0)
@@ -447,6 +459,7 @@ unsigned long DACOM_API CUTFFileSystem::GetSize(unsigned long handle, unsigned l
     return utfHandle->Size();
 }
 
+// FILE_END counts backwards from the node size. An out-of-range seek leaves the cursor alone.
 int DACOM_API CUTFFileSystem::SeekFile(unsigned long handle, unsigned long offLow, unsigned long*,
                      unsigned long origin)
 {
@@ -511,6 +524,7 @@ int DACOM_API CUTFFileSystem::GetPathAttributes(const char* path)
     return attributes;
 }
 
+// Forward nonzero handles to the parent. The archive itself reports access denied.
 int DACOM_API CUTFFileSystem::GetFilePosition(unsigned long handle, unsigned long* highOut)
 {
     if (m_ParentFileSystem == nullptr || handle == 0)
@@ -524,6 +538,7 @@ int DACOM_API CUTFFileSystem::GetFilePosition(unsigned long handle, unsigned lon
     return result;
 }
 
+// Closing a mapping token removes only the token. Other handles go back to the walker.
 int DACOM_API CUTFFileSystem::CloseFile(unsigned long handle)
 {
     if (handle == NO_FILE_HANDLE)
@@ -561,12 +576,14 @@ int DACOM_API CUTFFileSystem::CloseFile(unsigned long handle)
     return activeW->CloseHandle(utfHandle) ? 1 : 0;
 }
 
+// Advance the node cursor before clamping the copy to the archive view.
+// A partial read succeeds if at least one byte is copied.
 int DACOM_API CUTFFileSystem::Read(unsigned long handle, void* buffer, unsigned long size,
                    unsigned long* bytesRead, unsigned long /*Extra*/)
 {
     if (buffer == nullptr || size == 0)
     {
-        m_LastError = 0x57;
+        m_LastError = ERROR_INVALID_PARAMETER;
         return 0;
     }
     UTFHandle* utfHandle = ResolveHandle(handle);
@@ -585,10 +602,11 @@ int DACOM_API CUTFFileSystem::Read(unsigned long handle, void* buffer, unsigned 
     if ((archive->GetFileHandle() == INVALID_HANDLE_VALUE && archive->GetMappedView() == nullptr) ||
         archive->m_Walker == nullptr)
     {
-        m_LastError = 0x1E;
+        m_LastError = ERROR_READ_FAULT;
         return 0;
     }
-    const unsigned long dataSection = ReadUTFDword(archive->m_Walker->GetView(), 0x24);
+    const unsigned long dataSection =
+        ReadUTFDword(archive->m_Walker->GetView(), offsetof(UTFHeader, DataOffset));
     const unsigned long position = utfHandle->Position;
     const unsigned long fileOff = dataSection + utfHandle->DataOffset() + position;
     unsigned long end = position + size;
@@ -599,7 +617,7 @@ int DACOM_API CUTFFileSystem::Read(unsigned long handle, void* buffer, unsigned 
     unsigned long count = end - position;
     if (fileOff > archive->GetMappedSize())
     {
-        m_LastError = 0x1E;
+        m_LastError = ERROR_READ_FAULT;
         return 0;
     }
     if (count > archive->GetMappedSize() - fileOff)
@@ -608,13 +626,14 @@ int DACOM_API CUTFFileSystem::Read(unsigned long handle, void* buffer, unsigned 
     archive->SetMappedPos(fileOff + count);
     if (count == 0)
     {
-        m_LastError = 0x1E;
+        m_LastError = ERROR_READ_FAULT;
         return 0;
     }
     *bytesRead = count;
     return 1;
 }
 
+// Only clones issue mapping tokens. Each token is the address of a list entry.
 int DACOM_API CUTFFileSystem::CreateMapping(unsigned long fileKey, unsigned long, unsigned long protect,
                      unsigned long, unsigned long, unsigned long)
 {
@@ -638,6 +657,7 @@ int DACOM_API CUTFFileSystem::CreateMapping(unsigned long fileKey, unsigned long
     return (int)((unsigned long)(&m_MapTokens.back()));
 }
 
+// Return a pointer into the owner's mapping at the node data offset plus offLow.
 int DACOM_API CUTFFileSystem::MapFileView(unsigned long token, unsigned long access, unsigned long,
                      unsigned long offLow, unsigned long byteCount)
 {
@@ -674,7 +694,7 @@ int DACOM_API CUTFFileSystem::MapFileView(unsigned long token, unsigned long acc
         m_LastError = ERROR_ACCESS_DENIED;
         return 0;
     }
-    const unsigned long dataSection = ReadUTFDword(activeW->GetView(), 0x24);
+    const unsigned long dataSection = ReadUTFDword(activeW->GetView(), offsetof(UTFHeader, DataOffset));
     const unsigned long fileOff = dataSection + utfHandle->DataOffset();
     return (int)(
         (unsigned long)(static_cast<const char*>(m_ArchiveOwner->GetMappedView())) +
@@ -701,6 +721,7 @@ int DACOM_API CUTFFileSystem::UnmapFileView(unsigned long)
     return 0;
 }
 
+// Use the current open node directly when available. Otherwise resolve from the root.
 int DACOM_API CUTFFileSystem::OpenByDesc(FileSystemDesc* desc)
 {
     UTFWalker* activeW = ActiveWalker();
@@ -750,6 +771,7 @@ int DACOM_API CUTFFileSystem::SetEndOfFile(unsigned long)
     return 0;
 }
 
+// Search beneath the current open node or, if none is open, the view's root.
 int DACOM_API CUTFFileSystem::FindFirst(const char* pattern, WIN32_FIND_DATAA* findData)
 {
     UTFWalker* activeW = ActiveWalker();

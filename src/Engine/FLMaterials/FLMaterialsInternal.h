@@ -18,7 +18,7 @@
 struct IEngine;
 
 // Registration uses this opaque token; callers remove const explicitly.
-static const void* g_RegisterPriority = (void*)0x80000000;
+static const void* REGISTER_PRIORITY = (void*)0x80000000;
 
 static const char* const NAME_GLASS_MATERIAL = "GlassMaterial";
 static const char* const NAME_HIGH_GLASS_MATERIAL = "HighGlassMaterial";
@@ -47,16 +47,16 @@ Genresult FlmCreateAppearanceInstance(EngineComponentDesc* desc, void** instance
 
 // The visible geometry counters: CVisibleCounterMaterial::Submit adds to them,
 // CountVisibleGeometry resets and reads them.
-extern unsigned long g_VisibleCounterA;
-extern unsigned long g_VisibleCounterB;
-extern unsigned long g_VisibleCounterC;
+extern unsigned long g_VisibleSubmissionCount;
+extern unsigned long g_VisibleIndexCount;
+extern unsigned long g_VisibleVertexCount;
 void FlmVisibleCounterReset();
 void FlmVisibleCounterCopy(unsigned long* out3);
 
 // Borrowed engine outer component cached by g_FLAppearance initialization.
 extern IEngine* g_FlmEngineOuter;
 
-// Look up the root-instance fade value; leave out untouched on a miss.
+// Look up the root instance's fade value or environment texture name; leave out untouched on a miss.
 bool FlmLookupIDValue(int id, void** out);
 
 // One texture of a material: CMaterialImpl::Initialize allocates one per texture-name
@@ -250,7 +250,7 @@ public:
 protected:
     CColorizeMaterial();
 
-    float m_ColorizeExtraW;               // alpha component: render flags and base opacity
+    float m_ColorizeAmbientAlpha;               // alpha component: render flags and base opacity
     unsigned long m_ColorizeOptionsFlags; // raw "Options" flags word
 };
 
@@ -290,7 +290,7 @@ protected:
     ~CEnvMapMaterial() noexcept(false);
 
     unsigned long m_EnvMapTextureRecord;  // retained texture record
-    unsigned long m_EnvMapFlag;
+    unsigned long m_EnvMapGlass;
     unsigned long m_EnvMapResolvedHandle; // stage texture handle resolved by Bind and reused by Submit
     unsigned long m_EnvMapTexNameCRC;     // CRC of the texture name retained in m_EnvMapTextureRecord
 };
@@ -518,7 +518,7 @@ protected:
     ~CHUDAnimMaterial() noexcept(false);
 
     IImaInstance* m_MatAnim;
-    unsigned long m_HUDAnimFlag;
+    unsigned long m_HUDAnimEnabled;
     IMaterialLibrary* m_MaterialLibrary; // borrowed from the outer container
 };
 
@@ -611,8 +611,7 @@ void FlmAssignStringRaw(void** slot, const unsigned long* value);
 
 void FlmAssignInterfaceRaw(void** slot, IDAComponent* newIface);
 
-// Type-nine properties use descriptor-owned sub-blocks.
-// Sub-block setters take the new type and a pointer to the untagged payload.
+// Integer and mode values travel in the pointer bits. Floats and vectors use a pointer to the data.
 void FlmSetDescriptorSubBlockValue(unsigned long* subBlock, int newType, const void* valuePtr);
 
 // Holds a queried interface and releases it at scope exit, also when an exception unwinds.

@@ -44,8 +44,7 @@ namespace
     const char FDUMP_FMT[] = "%s(%d) : %s:General:%s";
 } // namespace
 
-// __FILE__ strings of the original FDUMP sites: this one and the g_Src* constants of the RP9
-// sources.
+// Original source path used by FDUMP across the pipeline.
 const char SRC_RP_DX8[] =
     "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\RenderPipeline\\DX8\\rp_dx8.cpp";
 
@@ -303,6 +302,7 @@ namespace
         }
     }
 
+    // Accept yes/no and true/false as numbers. An x or X in the token selects hexadecimal.
     unsigned long ReadProfileNumber(ICOManager* dacom, IProfileParser* held, const char* section,
                                     const char* key, unsigned long defaultValue, unsigned long* out)
     {
@@ -367,14 +367,14 @@ namespace
         ReleaseStartupParser(&parser);
     }
 
-    struct FZFormatRow
+    struct DepthFormatRow
     {
         D3DFORMAT Format;
         int ZBits;
         int StencilBits;
     };
 
-    const FZFormatRow Z_TABLE[] = {
+    const DepthFormatRow Z_TABLE[] = {
         {D3DFMT_D16, 0x10, 0}, {D3DFMT_D32, 0x20, 0},
         {D3DFMT_D15S1, 0x0F, 1}, {D3DFMT_D24S8, 0x18, 8},
         {D3DFMT_D24X8, 0x18, 0}, {D3DFMT_D24X4S4, 0x18, 4},
@@ -488,6 +488,7 @@ namespace
     }
 } // namespace
 
+// Keep the requested default for future devices and apply the supported value to all current stages.
 void __cdecl Rp9SetTextureStageDefault(unsigned long d3d8Type, unsigned long value)
 {
     s_StageDefaultOverrides[d3d8Type] = value;
@@ -633,7 +634,7 @@ namespace
 
     // The HRESULT's symbolic name from Rp9HrToString (Image.cpp), truncated into a static
     // 0x80-byte buffer, where the original asks D3DXGetErrorStringA for its text.
-    // RP9-GAP: codes Rp9HrToString does not know read "Unknown" where D3DX 8.1 had its own wording.
+    // RP9-GAP: Rp9HrToString prints unknown codes in hex where D3DX 8.1 had its own wording.
     char s_HrText[0x80];
     // Retail: 0x06d2b964
     const char* HrToText(HRESULT hr)
@@ -681,6 +682,7 @@ unsigned long DACOM_API CRp9Inner::AddRef()
     return m_RefCount;
 }
 
+// The last inner reference destroys the pipeline and frees the factory allocation.
 unsigned long DACOM_API CRp9Inner::Release()
 {
     if (m_RefCount > 0)
@@ -734,6 +736,7 @@ unsigned long DACOM_API CRp9Factory::Release()
     return left;
 }
 
+// Construct the pipeline in zeroed storage and connect the aggregate before reading its section.
 Genresult DACOM_API CRp9Factory::CreateInstance(ComponentDesc* desc, void** instance)
 {
     Genresult result = GR_OK;
@@ -957,6 +960,7 @@ HRESULT CDirectX9::EnumAdapterMode(UINT adapter, UINT index, D3DDISPLAYMODE* out
     return D3DERR_INVALIDCALL;
 }
 
+// Allocate one mode array per adapter. ShutdownPipeline releases the arrays.
 void CDirectX9::EnumAdapters()
 {
     const UINT count = m_D3D->GetAdapterCount();
@@ -991,14 +995,14 @@ unsigned long CDirectX9::QueryVidMem()
 {
     static const GUID IID_DIRECT_DRAW7 = {
         0x15e65ec0, 0x3b9c, 0x11d2, {0xb9, 0x2f, 0x00, 0x60, 0x97, 0x97, 0xea, 0x5b}};
-    static const GUID direct3D7IID = {
+    static const GUID IID_DIRECT3D7 = {
         0xf5049e77, 0x4861, 0x11d2, {0xa4, 0x07, 0x00, 0xa0, 0xc9, 0x06, 0x29, 0xa8}};
     IDirectDraw7* draw = nullptr;
     // Only the retained Direct3D7 interface's IUnknown::Release contract is needed.
     IUnknown* direct3D7 = nullptr;
     HRESULT hr = DirectDrawCreateEx(nullptr, (void**)&draw, IID_DIRECT_DRAW7, nullptr);
     if (SUCCEEDED(hr))
-        hr = draw->QueryInterface(direct3D7IID, (void**)&direct3D7);
+        hr = draw->QueryInterface(IID_DIRECT3D7, (void**)&direct3D7);
     unsigned long best = 0;
     if (SUCCEEDED(hr))
     {
@@ -1103,7 +1107,7 @@ void CDirectX9::ApplyMgsdbFlags(MgsdbDatabase* db)
     if (MgsdbHasFlag(db, "Disable1600x1200"))
     {
         Rp9Fdump(FDUMP_NOTICE, 0x428, "NOTICE", "MGS: 1600x1200 (and above) DISABLED");
-        m_Ability[Render::DEVICE_ABILITY_BAD_MODE] = 0x640;
+        m_Ability[Render::DEVICE_ABILITY_BAD_MODE] = 1600;
     }
     if (MgsdbHasFlag(db, "Bad4444"))
     {
@@ -1202,7 +1206,7 @@ void CDirectX9::ApplyAbilityOverrides()
 // Retail: 0x06d020ab
 void CDirectX9::ApplyDeviceCaps(const Rp9Caps8* caps)
 {
-    memset(m_Ability, 0, 0x14 * sizeof(unsigned long));
+    memset(m_Ability, 0, sizeof(m_Ability));
     m_Ability[Render::DEVICE_ABILITY_VIDEO_MEMORY] = m_VidMem;
     // The gamma caps' bit values, tested in RasterCaps as in the original (see Render/Slots.h).
     m_Ability[Render::DEVICE_ABILITY_FULLSCREEN_GAMMA] = (caps->RasterCaps & D3DPRASTERCAPS_ANISOTROPY) != 0;
@@ -1258,17 +1262,18 @@ void CDirectX9::ApplyDeviceCaps(const Rp9Caps8* caps)
     ApplyAbilityOverrides();
 }
 
-// The D3DFMT_D* numbers are the same in D3D8 and D3D9.
+// Keep both bit counts within the request. Prefer more stencil bits, then more depth bits.
+// Return the chosen counts through wantedZ and wantedS.
 // Retail: 0x06d159ff
 D3DFORMAT CDirectX9::PickDepthFormat(D3DFORMAT adapterFormat, D3DFORMAT backBufferFormat,
                                      int* wantedZ, int* wantedS)
 {
-    const FZFormatRow* best = nullptr;
+    const DepthFormatRow* best = nullptr;
     int bestSDelta = 0x64;
     int bestZDelta = 0x64;
     for (unsigned int index = 0; index < sizeof(Z_TABLE) / sizeof(Z_TABLE[0]); ++index)
     {
-        const FZFormatRow* row = &Z_TABLE[index];
+        const DepthFormatRow* row = &Z_TABLE[index];
         const int zDelta = *wantedZ - row->ZBits;
         const int sDelta = *wantedS - row->StencilBits;
         if (sDelta < 0 || zDelta < 0)
@@ -1343,6 +1348,7 @@ FormatClassNode* CDirectX9::FindFormatClass(unsigned int key)
     return nullptr;
 }
 
+// Growing the catalogue moves the nodes. Their candidate arrays stay in place.
 FormatClassNode* CDirectX9::FindOrInsertFormatClass(unsigned int key)
 {
     FormatClassNode* existing = FindFormatClass(key);
@@ -1421,6 +1427,7 @@ unsigned int CDirectX9::ResolvePixelFormatByComponents(unsigned int bpp, unsigne
     return 0;
 }
 
+// Ordinary colour formats have no class key. Higher IDs map to D3D codes or already hold a key.
 unsigned int CDirectX9::FormatClassKeyFromPfID(unsigned int pfID)
 {
     const int signedValue = (int)pfID;
@@ -1711,7 +1718,7 @@ int CDirectX9::PipelineStateValue(int id)
     return (int)(m_PipelineStates[id].Value);
 }
 
-// The value of pipeline-state 6 (BROKEN_MULTITEXTURE).
+// The stage at this index terminates the active stages and must be disabled.
 unsigned long CDirectX9::StageCount()
 {
     return m_PipelineStates[Render::PIPELINE_STATE_BROKEN_MULTITEXTURE].Value;
@@ -1801,7 +1808,7 @@ void CDirectX9::ApplyIdentityTransforms()
     }
 }
 
-// D3DVIEWPORT9 has the D3DVIEWPORT8 layout.
+// Send the rectangle before the depth range. Both cache flags remain clear.
 void CDirectX9::ApplyDeviceViewport()
 {
     // Successful initialization leaves both cache validity bytes clear.
@@ -2217,7 +2224,7 @@ Genresult DACOM_API CDirectX9::GetPipelineState(int id, int* out)
     return GR_OK;
 }
 
-// The record keeps the D3D8 shape (Rp9Adapter).
+// The D3D8-shaped copy borrows the adapter's Modes array until ShutdownPipeline.
 // Retail: 0x06d082d1
 Genresult DACOM_API CDirectX9::GetDeviceInfo(void* adapterOut)
 {
@@ -2240,7 +2247,7 @@ Genresult DACOM_API CDirectX9::QueryDeviceAbility(unsigned int index, unsigned l
         NeedStartup("query_device_ability() called outside of startup/shutdown", 1788);
     if (ready != GR_OK)
         return ready;
-    if (index > 0x14 || out == nullptr)
+    if (index > RP9_ABILITY_COUNT || out == nullptr)
         return GR_INVALID_PARMS;
     // The ability array is 0x14 words; as in the original, index 0x14 reads the Cached value
     // of render-state entry 0, the word that follows the array there.
@@ -2263,6 +2270,7 @@ Genresult DACOM_API CDirectX9::GetDisplayModeCount(unsigned int* out)
     return GR_OK;
 }
 
+// Write the mode record before rejecting a width disabled by the hardware database.
 Genresult DACOM_API CDirectX9::GetDisplayModeEnum(unsigned int index, void* out)
 {
     const Genresult ready =
@@ -2287,6 +2295,7 @@ Genresult DACOM_API CDirectX9::GetDisplayModeEnum(unsigned int index, void* out)
     return GR_OK;
 }
 
+// Take the first allowed match for dimensions and colour depth regardless of refresh rate.
 Genresult DACOM_API CDirectX9::SelectMode(const RenderMode* mode, unsigned int* outIndex)
 {
     const Genresult ready = NeedStartup("select_mode() called outside of startup/shutdown", 1906);
@@ -2320,6 +2329,8 @@ Genresult DACOM_API CDirectX9::SelectMode(const RenderMode* mode, unsigned int* 
     return GR_OK;
 }
 
+// Release the previous default-pool resources before choosing the mode. Create or reset the
+// device and save the resulting mode for recovery.
 // Retail: 0x06d08811
 Genresult DACOM_API CDirectX9::CreateBuffers(HWND hwnd, const RenderMode* mode, RenderMode* outMode)
 {
@@ -2650,6 +2661,7 @@ Genresult DACOM_API CDirectX9::DestroyGPUResources()
     return GR_OK;
 }
 
+// Clear one rectangle when supplied. The depth state holds the float bit pattern.
 Genresult DACOM_API CDirectX9::ClearBuffers(unsigned long flags, const void* rects)
 {
     const Genresult ready = NeedBuffers(
@@ -2679,6 +2691,7 @@ Genresult DACOM_API CDirectX9::ClearBuffers(unsigned long flags, const void* rec
     return (Genresult)(hr);
 }
 
+// Apply windowed gamma before presenting. Device loss can trigger recovery with the saved mode.
 // Retail: 0x06d09d28
 Genresult DACOM_API CDirectX9::SwapBuffers()
 {
@@ -2747,6 +2760,7 @@ Genresult DACOM_API CDirectX9::EndScene()
     return (Genresult)(hr);
 }
 
+// count measures indices. The most recent successful index binding supplies the base vertex.
 // Retail: 0x06d111e1
 Genresult DACOM_API CDirectX9::DrawIndexedPrimitive(unsigned long prim, unsigned int minIndex,
                                                     unsigned int numVertices,
@@ -2790,11 +2804,12 @@ Genresult DACOM_API CDirectX9::GetModeBlob(unsigned long* outAdapter, RenderMode
         NeedStartup("create_buffers() called outside of startup/shutdown", 2357);
     if (ready != GR_OK)
         return ready;
-    *(unsigned long*)(outAdapter) = m_AdapterIndex;
+    *outAdapter = m_AdapterIndex;
     *outMode = m_Mode;
     return (Genresult)(m_AdapterIndex);
 }
 
+// The returned pixels belong to a read-only system-memory copy held until UnlockBuffer.
 // Retail: 0x06d09f96
 Genresult DACOM_API CDirectX9::LockBuffer(void* out)
 {
@@ -2994,6 +3009,7 @@ Genresult DACOM_API CDirectX9::SetViewportRect(int x, int y, int w, int h)
     return (Genresult)(hr);
 }
 
+// A device read refreshes both the rectangle and depth range. Failure returns a zero rectangle.
 Genresult DACOM_API CDirectX9::GetViewportRect(int* outX, int* outY, int* outW, int* outH)
 {
     if (m_Device == nullptr)
@@ -3153,6 +3169,7 @@ Genresult DACOM_API CDirectX9::GetView(Transform* out12)
     return GR_OK;
 }
 
+// Store the combined transform as world. View-space lighting determines which matrix flips Z.
 // Retail: 0x06d0bb58
 Genresult DACOM_API CDirectX9::SetModelview(const Transform* m12)
 {
@@ -3245,6 +3262,8 @@ Genresult DACOM_API CDirectX9::GetProjection(float* out16)
     return GR_OK;
 }
 
+// With view-space lights the camera transform goes into the world matrix. Otherwise it goes
+// into the view matrix.
 // Retail: 0x06d0c57c
 Genresult DACOM_API CDirectX9::SetLookat(float eyeX, float eyeY, float eyeZ, float atX, float atY,
                                          float atZ, float upX, float upY, float upZ)
@@ -3355,6 +3374,7 @@ Genresult DACOM_API CDirectX9::SetOrtho(float left, float right, float bottom, f
     return GR_OK;
 }
 
+// The tangent takes the full supplied angle in degrees. Reversed depth ranges are accepted.
 Genresult DACOM_API CDirectX9::SetPerspective(float fovDeg, float aspect, float nearPlane,
                                               float farPlane)
 {
@@ -3513,6 +3533,7 @@ Genresult DACOM_API CDirectX9::SetRenderState(D3DRENDERSTATETYPE state, int valu
     return GR_OK;
 }
 
+// Read the requested value, including any change still waiting for the next draw.
 Genresult DACOM_API CDirectX9::GetRenderState(D3DRENDERSTATETYPE state, int* out)
 {
     const Genresult ready = NeedBuffers(
@@ -3523,6 +3544,8 @@ Genresult DACOM_API CDirectX9::GetRenderState(D3DRENDERSTATETYPE state, int* out
     return GR_OK;
 }
 
+// Flush a test vertex format and check the final disabled stage. Stage failures return before
+// the stream cache reset.
 Genresult DACOM_API CDirectX9::VerifyState()
 {
     if ((m_DeviceReady & DEVICE_READY_BUFFERS) == 0)
@@ -3638,6 +3661,7 @@ Genresult DACOM_API CDirectX9::DrawPrimitiveVB(unsigned long prim, void* vb, uns
     return (Genresult)result;
 }
 
+// Copy the caller's 16-bit indices into the scratch ring and draw from the returned offset.
 Genresult DACOM_API CDirectX9::DrawIndexedPrimitiveVB(unsigned long prim, void* vb,
                                                      unsigned int baseVertex, unsigned int numVerts,
                                                      const void* indices, unsigned int indexCount,
@@ -3766,6 +3790,7 @@ Genresult DACOM_API CDirectX9::VBMgrReleaseAll()
     return GR_OK;
 }
 
+// Select the shared buffer for this format. BaseVertex locates the lock in that buffer.
 Genresult DACOM_API CDirectX9::LockVertexMemory(unsigned int fvf, unsigned int count, VertexMemoryLock* out)
 {
     Rp9VB* wrapper = FindOrInsertPoolVB(fvf);
@@ -3821,6 +3846,7 @@ Genresult DACOM_API CDirectX9::GetGammaEnable()
     return GR_OK;
 }
 
+// Only selected channels are filled before the whole ramp is passed to Direct3D.
 Genresult DACOM_API CDirectX9::SetGammaFunction(unsigned int channelMask, float gamma,
                                                 float brightness, float contrast, float bias)
 {
@@ -3889,6 +3915,7 @@ Genresult DACOM_API CDirectX9::SetGammaRamp(unsigned int channelMask, const unsi
     return GR_OK;
 }
 
+// Read one channel from the device, independently of the windowed gamma copy.
 // Retail: 0x06d15757
 Genresult DACOM_API CDirectX9::GetGammaRamp(unsigned int channel, unsigned short* outRamp)
 {

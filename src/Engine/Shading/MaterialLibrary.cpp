@@ -76,6 +76,7 @@ unsigned long DACOM_API CFLibraryAggregate::Release()
     return m_Owner->Release();
 }
 
+// An embedded library starts its owning batcher, which calls InitializeBase after scratch allocation.
 Genresult DACOM_API CFLibraryAggregate::Initialize()
 {
     if (m_Owner->m_OwnerBatcher != nullptr)
@@ -126,10 +127,10 @@ CMaterialLibrary::CMaterialLibrary()
     m_RemapScratch[0] = '\0';
 }
 
+// Discard groups and rules but leave the CRC map intact. The original returns failure.
 // Retail: 0x06ecc270
 Genresult CMaterialLibrary::ClearRuntime()
 {
-    // Clears the map rules and the groups; m_CRCMap stays.
     m_MapRules.clear();
     m_Groups.clear();
     return (Genresult)-1;
@@ -160,6 +161,7 @@ unsigned long DACOM_API CMaterialLibrary::Release()
     return m_ControllingUnknown->Release();
 }
 
+// Insert at the front so later rules take precedence.
 // Retail: 0x06ecd1d0
 Genresult DACOM_API CMaterialLibrary::AddMapRule(int key, const char* pattern, const char* typeName)
 {
@@ -183,6 +185,7 @@ Genresult DACOM_API CMaterialLibrary::AddMapRule(int key, const char* pattern, c
     return GR_OK;
 }
 
+// Match the stored pattern text exactly. RemapType evaluates the regular expression.
 // Retail: 0x06ecd360
 Genresult DACOM_API CMaterialLibrary::FindMapRule(int key, const char* pattern, void* /*unused*/,
                                                   char* outType)
@@ -199,6 +202,7 @@ Genresult DACOM_API CMaterialLibrary::FindMapRule(int key, const char* pattern, 
     return GR_GENERIC;
 }
 
+// Use the first matching name or type pattern and leave the output untouched on a miss.
 Genresult DACOM_API CMaterialLibrary::RemapType(const char* name, const char* type,
                                                 void* /*unused*/, char* outType)
 {
@@ -242,9 +246,10 @@ Genresult DACOM_API CMaterialLibrary::AllocateGroup(unsigned long* outID)
     return GR_OK;
 }
 
-Genresult DACOM_API CMaterialLibrary::LoadFromFileSystem(IFileSystem* fileSystem, void* extra)
+// Enumerate the child nodes regardless of the stored count. Only a requested group retains members.
+Genresult DACOM_API CMaterialLibrary::LoadFromFileSystem(IFileSystem* fileSystem, void* groupIDOut)
 {
-    unsigned long* outGroupID = (unsigned long*)extra;
+    unsigned long* outGroupID = static_cast<unsigned long*>(groupIDOut);
     IFileSystem* files = fileSystem;
     const char* sourceFile = "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\Shading\\Materials\\MaterialLibrary.cpp";
     if (fileSystem == nullptr)
@@ -368,6 +373,7 @@ Genresult DACOM_API CMaterialLibrary::UnsupportedOperation(void* /*arg1*/, void*
     return (Genresult)0xFFFFFFF9;
 }
 
+// Group zero removes entries held only by the library. Other groups release each membership first.
 // Retail: 0x06ecccf0
 Genresult DACOM_API CMaterialLibrary::DeleteGroup(int groupID)
 {
@@ -418,6 +424,7 @@ Genresult DACOM_API CMaterialLibrary::DeleteGroup(int groupID)
     return GR_OK;
 }
 
+// Group zero visits the whole CRC map. Individual verification failures are ignored.
 Genresult DACOM_API CMaterialLibrary::ApplyVerifyGroup(int groupID, void* context, float extra)
 {
     if (groupID == -1)
@@ -443,6 +450,7 @@ Genresult DACOM_API CMaterialLibrary::ApplyVerifyGroup(int groupID, void* contex
     return GR_OK;
 }
 
+// Group zero visits the whole CRC map. Other groups resolve in membership order.
 Genresult DACOM_API CMaterialLibrary::ResolveTexturesGroup(int groupID, float delta)
 {
     if (groupID == -1)
@@ -528,6 +536,7 @@ MaterialGroup* CMaterialLibrary::FindGroup(unsigned long id)
     return it == m_Groups.end() ? nullptr : &it->second;
 }
 
+// An existing name CRC wins regardless of type. The caller receives a reference.
 Genresult DACOM_API CMaterialLibrary::FindOrCreate(const char* name, const char* type,
                                                   IDAComponent* aggregateOuter, IMaterial** out)
 {
@@ -558,6 +567,7 @@ Genresult DACOM_API CMaterialLibrary::FindMaterialByCRC(const NameKey* query, IM
     return GR_OK;
 }
 
+// A group retains the registered material when the CRC already exists.
 Genresult DACOM_API CMaterialLibrary::AddMaterial(int groupID, const NameKey* record, IMaterial* material)
 {
     const unsigned long crc = record->CRC;
@@ -589,6 +599,7 @@ Genresult DACOM_API CMaterialLibrary::AddMaterial(int groupID, const NameKey* re
     return GR_OK;
 }
 
+// Group zero drops the library reference. A nonzero group removes only its first matching membership.
 Genresult DACOM_API CMaterialLibrary::RemoveMaterial(unsigned long groupID, const NameKey* record)
 {
     const unsigned long crc = record->CRC;
@@ -677,6 +688,7 @@ Genresult DACOM_API CMaterialLibrary::GetGroupMaterialCount(unsigned long groupI
     return GR_OK;
 }
 
+// Return a retained material in CRC order for group zero or membership order otherwise.
 // Retail: 0x06ecd990
 Genresult DACOM_API CMaterialLibrary::EnumGroupMaterial(unsigned long groupID, unsigned long index,
                                                          IMaterial** out)
@@ -763,7 +775,7 @@ public:
         m_CapacityBytes = 0;
     }
 
-    // Releases the old storage and takes Data, full, with Bytes of capacity.
+    // Replace the old storage with a full buffer of the supplied byte count.
     void ReplaceStorage(unsigned char* data, unsigned long bytes)
     {
         delete[] m_Data;
@@ -914,6 +926,7 @@ unsigned long GetMaterialGlobalRecordValue(unsigned long index)
     return GlobalMaterialRecords().Record(index)->Value;
 }
 
+// Grow the table if necessary and mark the record active.
 // Retail: 0x06ecdaa0
 Genresult DACOM_API CMaterialLibrary::SetGlobalRecord(unsigned long index,
                                                        const unsigned long* value)
@@ -932,6 +945,7 @@ Genresult DACOM_API CMaterialLibrary::SetGlobalRecord(unsigned long index,
     return GR_OK;
 }
 
+// Change the value alone, leaving the active flag and table size unchanged.
 // Retail: 0x06ecdc10
 Genresult DACOM_API CMaterialLibrary::SetGlobalRecordValue(unsigned long index,
                                                             const unsigned long* value)
@@ -1016,6 +1030,7 @@ MaterialLibraryRecord* CMaterialLibrary::CreateGenericRecord(const char* name, c
     return record;
 }
 
+// Apply batch rules to the remapped type. The unwrapped fallback recalculates the CRC from nameCopy.
 // Retail: 0x06ec9aa0
 MaterialLibraryRecord* DACOM_API CMaterialLibrary::CreateAfterMap(const char* name, const char* type,
                                                                 unsigned char remap,
@@ -1024,7 +1039,6 @@ MaterialLibraryRecord* DACOM_API CMaterialLibrary::CreateAfterMap(const char* na
     if (m_OwnerBatcher == nullptr)
         return CreateGenericRecord(name, type, remap, aggregateOuter);
 
-    // A batch rule selects the BatchedMaterial wrapper after the ordinary type remapping.
     const unsigned long crc = DACOM_CRC::GetCRC32(name);
     char nameCopy[0x40];
     std::strncpy(nameCopy, name, sizeof(nameCopy));
@@ -1105,6 +1119,7 @@ MaterialLibraryRecord* DACOM_API CMaterialLibrary::CreateAfterMap(const char* na
     return record;
 }
 
+// The last equals sign starts the replacement type. A separate first one ends the optional selector.
 // Retail: 0x06ecbfe0
 Genresult CMaterialLibrary::ParseMaterialMap()
 {

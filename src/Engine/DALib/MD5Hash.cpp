@@ -222,6 +222,7 @@ bool CMD5Hash::CalcValue()
     return true;
 }
 
+// Format the four state words in the object's own buffer.
 // Retail: 0x065c69b0
 const char* CMD5Hash::AsString()
 {
@@ -229,7 +230,7 @@ const char* CMD5Hash::AsString()
     return m_StringValue;
 }
 
-// No NULL check.
+// Read only the state words. A partial conversion leaves the remaining words intact.
 // Retail: 0x065c69e0
 void CMD5Hash::FromString(const char* text)
 {

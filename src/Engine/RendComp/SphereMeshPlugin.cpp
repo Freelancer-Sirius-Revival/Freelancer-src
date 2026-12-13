@@ -1,6 +1,6 @@
-// The g_SphereMesh render plugin: the sphere archetype with its material hooks (CSphereHandle),
+// The SphereMesh render plugin: the sphere archetype with its material hooks (CSphereHandle),
 // the animated instance (CSphereAnim), CSphereMeshPlugin, which creates and draws them, and the
-// g_SphereMesh factory's CreateInstance.
+// SphereMesh factory's CreateInstance.
 //
 // CSphereMeshPlugin derives from CRenderPlugin (RenderPlugin.h) and keeps its own instance map.
 //
@@ -36,7 +36,7 @@ void __cdecl RendCompSetSphereDetailByDistance(bool byDistance)
 }
 
 // ---------------------------------------------------------------------------------------
-// g_SphereMesh (retail FDUMP path Src\RendComp\SphereMesh\SphereMeshArchetype.cpp).
+// SphereMesh (retail FDUMP path Src\RendComp\SphereMesh\SphereMeshArchetype.cpp).
 // ---------------------------------------------------------------------------------------
 
 // Sphere archetype and material hooks.
@@ -109,6 +109,7 @@ public:
         return (Reset() >= 0) ? 0 : -1;
     }
 
+    // Read the radius and material names. The seventh material can supply the atmosphere scale.
     // Retail: 0x06c2aa50
     int Load(IFileSystem* file, IRenderPipeline* /*Pipeline*/, IVertexBufferManager* /*VBManager*/,
              IMaterialLibrary* inLibrary)
@@ -308,6 +309,8 @@ namespace
     // it and it is not exported, so it stays 0.
     unsigned char s_SphereNoAtmosphere = 0;
 
+    // Rotate the positive-Z patch to each face. Face 2 uses a float angle for sine and
+    // a double angle for cosine.
     void SphereFaceRotation(Transform& out, int face, float halfPi)
     {
         double cosValue = 1.0;
@@ -752,8 +755,7 @@ public:
 
 private:
     CHook m_Hook;
-    // Bit 1: rebuild requested (SetMaxTessellationLevel / SetRadius / RequestRebuild);
-    // UpdateLevel clears it and sets bit 0 after a rebuild.
+    enum SphereFlag : unsigned long { SPHERE_TESSELLATED = 1, SPHERE_REBUILD_REQUESTED = 2 };
     unsigned long m_Flags;
     // Archetype radius (Set/GetRadius); the tessellation radius and the level formula's scale.
     float m_Radius;
@@ -837,6 +839,7 @@ public:
         return 0;
     }
 
+    // Borrow the archetype and retain a separate material reference for each instance slot.
     // Retail: 0x06c2b230
     int Init(CSphereHandle* inArch, InstanceIndex inInstID)
     {
@@ -875,6 +878,7 @@ public:
         return 0;
     }
 
+    // Refresh the instance slots from the archetype even after a failed material lookup.
     int HookUpMaterials()
     {
         if (m_Arch == nullptr)
@@ -895,6 +899,8 @@ public:
         return 0;
     }
 
+    // Choose the subdivision level from the scaled distance and radius. Rebuild only the first
+    // slot's geometry, which all faces share.
     // Retail: 0x06c2c430
     void UpdateLevel(float distance)
     {
@@ -907,7 +913,7 @@ public:
             level = m_LevelMin;
         if (!g_SphereDetailByDistance || m_LevelMax < level)
             level = m_LevelMax;
-        if (m_CachedLevel == level && (m_Flags & 2) == 0)
+        if (m_CachedLevel == level && (m_Flags & SPHERE_REBUILD_REQUESTED) == 0)
             return;
 
         m_CachedLevel = level;
@@ -934,11 +940,13 @@ public:
         m_Desc.Normal.ByteSize = 0xC;
         m_Desc.Tex[0].Stride = 8;
         m_Desc.Tex[0].ByteSize = 8;
-        m_Flags = (m_Flags & ~2ul) | 1ul;
+        m_Flags = (m_Flags & ~SPHERE_REBUILD_REQUESTED) | SPHERE_TESSELLATED;
         m_Desc.Normal.Count = m_Desc.SrcCount;
         m_Desc.Tex[0].Count = m_Desc.SrcCount;
     }
 
+    // Draw the face most aligned with the camera direction and its visible neighbours. A material
+    // override suppresses the separate atmosphere pass.
     bool Draw(ICamera* camera, const Transform* mat, IMaterial* override)
     {
         if (m_Arch == nullptr || m_InstID == INVALID_INSTANCE_INDEX)
@@ -1223,7 +1231,7 @@ public:
     int DACOM_API SetMaxTessellationLevel(int value) override
     {
         m_LevelMax = value;
-        m_Flags |= 2;
+        m_Flags |= SPHERE_REBUILD_REQUESTED;
         return 0;
     }
 
@@ -1238,7 +1246,7 @@ public:
     int DACOM_API SetRadius(float value) override
     {
         m_Radius = value;
-        m_Flags |= 2;
+        m_Flags |= SPHERE_REBUILD_REQUESTED;
         return 0;
     }
 
@@ -1249,11 +1257,11 @@ public:
         return 0;
     }
 
-    // Returns -1; the argument is not read.
+    // Schedule a rebuild on the next draw even though the result is -1.
     // Retail: 0x06c2c360
     int DACOM_API RequestRebuild(void* /*Arg*/) override
     {
-        m_Flags |= 2;
+        m_Flags |= SPHERE_REBUILD_REQUESTED;
         return -1;
     }
 
@@ -1287,6 +1295,7 @@ public:
         return -1;
     }
 
+    // A valid empty slot succeeds with null. The caller releases any returned material.
     // Retail: 0x06c2c3e0
     int DACOM_API GetMaterial(int index, IMaterial** out) override
     {
@@ -1325,7 +1334,7 @@ public:
     }
 
     // The lookup over the sphere map: cached key -> m_HitCount++, else map find and on a hit
-    // the cache is set. The caller bumps m_LookupCount, as for the g_TriMesh map.
+    // the cache is set. The caller bumps m_LookupCount, as for the TriMesh map.
     CSphereAnim* FindSphereCached(void* instID)
     {
         if (m_LastHit != 0 && m_LastHitKey == instID)
@@ -1359,6 +1368,7 @@ public:
     {
     }
 
+    // Set the scaled bounds before checking for another LOD that already owns this instance.
     int DACOM_API CreateMeshInstance(InstanceIndex instID, void* handle) override
     {
         if (handle == nullptr || handle == (void*)HANDLE_FAIL)
@@ -1424,10 +1434,11 @@ public:
     {
         if (handle == nullptr || handle == (void*)HANDLE_FAIL)
             return 0;
-        delete (CSphereHandle*)handle;
+        delete static_cast<CSphereHandle*>(handle);
         return 0;
     }
 
+    // The archetype reports zero geometry. Tessellation belongs to the instance.
     int DACOM_API QueryGeometry(void* handle, int /*Lod*/, void* queryMode, void* flags,
                                 void* /*C*/, int* out, void* /*E*/) override
     {
@@ -1441,6 +1452,7 @@ public:
         return 1;
     }
 
+    // Include the atmosphere scale. A negative or unordered radius gives an empty box.
     int DACOM_API GetBounds(void* handle, float /*Lod*/, float* out) override
     {
         if (IrcHandleOk(handle) == 0)
