@@ -4,7 +4,7 @@
   import Icon from '../components/Icon.svelte';
   import { kindIcon } from '../lib/icons';
   import { loadAtlasIndex, loadAtlasSymbolIcons, loadFileDetail, loadSymbol } from '../lib/data';
-  import { highlightCppLines, type CodeSpan } from '../lib/highlight';
+  import { highlightCppLines, codeSpans } from '../lib/highlight';
   import { fileHref, guideHref, moduleHref, navigate, subjectHref, symbolHref } from '../lib/router';
   import type { AtlasIndex, AtlasSymbolIcons, FieldMember, MethodMember, SymbolRecord } from '../lib/types';
   import type { Theme } from '../lib/theme';
@@ -110,17 +110,7 @@
         if (cancelled) return;
         const allLines = file.content.split(/\r?\n/);
         const codeSlice = allLines.slice(startLine - 1, endLine).join('\n');
-        const spansMap = new Map<number, CodeSpan[]>();
-        for (const [ln, col, len, sid] of file.spans) {
-          if (ln < startLine || ln > endLine) continue;
-          let arr = spansMap.get(ln);
-          if (!arr) {
-            arr = [];
-            spansMap.set(ln, arr);
-          }
-          arr.push({ col, len, symbolId: sid });
-        }
-        const lines = await highlightCppLines(codeSlice, t, spansMap, startLine);
+        const lines = await highlightCppLines(codeSlice, t, codeSpans(file, startLine, endLine), startLine);
         if (!cancelled) bodyLines = lines;
       })
       .catch((e) => {
@@ -222,13 +212,18 @@
             {/if}
           </div>
           <h1 class="mono sym-title">
-            {#if sym.returnType}<span class="faint">{sym.returnType} </span>{/if}
+            {#if sym.returnType}
+              {#if sym.typeSymbolId}<a href={symbolHref(sym.typeSymbolId)}>{sym.returnType}</a>{:else}<span class="faint">{sym.returnType}</span>{/if}
+              {' '}
+            {/if}
             {sym.displayName && sym.qualifiedName.includes('::')
               ? `${sym.qualifiedName.slice(0, sym.qualifiedName.lastIndexOf('::') + 2)}${sym.displayName}`
               : (sym.displayName || sym.qualifiedName)}
           </h1>
           {#if sym.type && !sym.displayName}
-            <div class="mono muted" style="margin-top: 0.25rem; font-size: var(--fs-sm);">Type: {sym.type}</div>
+            <div class="mono muted" style="margin-top: 0.25rem; font-size: var(--fs-sm);">
+              Type: {#if sym.typeSymbolId}<a href={symbolHref(sym.typeSymbolId)}>{sym.type}</a>{:else}{sym.type}{/if}
+            </div>
           {/if}
         </div>
       </div>

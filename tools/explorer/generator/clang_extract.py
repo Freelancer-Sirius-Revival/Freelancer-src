@@ -23,7 +23,7 @@ from pathlib import Path
 
 from .projects import ModuleSpec, TranslationUnitSpec, to_posix_rel
 
-CACHE_FORMAT_VERSION = 2
+CACHE_FORMAT_VERSION = 3
 
 # libclang cursor kinds we record as declarations
 DECL_KINDS = {
@@ -236,6 +236,9 @@ def _load_libclang(dll_path: str | None = None):
         ("clang_CXXMethod_isConst", c_uint, [CXCursor]),
         ("clang_getCursorType", CXType, [CXCursor]),
         ("clang_getCursorResultType", CXType, [CXCursor]),
+        ("clang_getTypeDeclaration", CXCursor, [CXType]),
+        ("clang_getPointeeType", CXType, [CXType]),
+        ("clang_getArrayElementType", CXType, [CXType]),
         ("clang_getTypeSpelling", CXString, [CXType]),
         ("clang_isReference", c_uint, [c_int]),
         ("clang_isExpression", c_uint, [c_int]),
@@ -515,6 +518,8 @@ def _parse_single_tu(job: tuple) -> dict:
     tu_refs: dict[str, list[str]] = {}
     decls_out = res["decls"]
 
+    external_calls = set()
+
     def add_ref(r: CXCursor, where: str):
         rk = lib.clang_getCursorKind(r)
         if rk == 49:  # overloaded decl ref
@@ -525,6 +530,14 @@ def _parse_single_tu(job: tuple) -> dict:
             return
         rp, rl, rc = cursor_loc(r)
         if not under_src(rp):
+            # Keep system calls separate from project symbols. The compiler resolves
+            # shadowing, namespaces and overloads before we look at source tokens.
+            if rk == 8 and rp:
+                name = _cxstr(lib, lib.clang_getCursorSpelling(r))
+                header = Path(rp).name
+                signature = _cxstr(lib, lib.clang_getTypeSpelling(lib.clang_getCursorType(r)))
+                if name and header:
+                    external_calls.add((where, name, header, signature))
             return
         usr = _cxstr(lib, lib.clang_getCursorUSR(r))
         if not usr:
@@ -590,6 +603,17 @@ def _parse_single_tu(job: tuple) -> dict:
 
         if k in (6, 9, 20, 36):
             d["type"] = _cxstr(lib, lib.clang_getTypeSpelling(lib.clang_getCursorType(c)))
+
+        if k in (6, 9, 8, 21, 26, 30):
+            ty = lib.clang_getCursorType(c) if k in (6, 9) else lib.clang_getCursorResultType(c)
+            # Follow pointers, references and arrays, preserving named typedefs.
+            while ty.kind in (101, 103, 104, 112, 114, 115):
+                ty = (lib.clang_getPointeeType(ty) if ty.kind in (101, 103, 104)
+                      else lib.clang_getArrayElementType(ty))
+            if ty.kind >= 100:
+                target = lib.clang_getTypeDeclaration(ty)
+                if not lib.clang_Cursor_isNull(target):
+                    d["typeUsr"] = _cxstr(lib, lib.clang_getCursorUSR(target))
 
         if k in (21, 25):
             if lib.clang_CXXMethod_isVirtual(c):
@@ -685,6 +709,8 @@ def _parse_single_tu(job: tuple) -> dict:
     lib.clang_visitChildren(lib.clang_getTranslationUnitCursor(tu), cb, None)
     lib.clang_disposeTranslationUnit(tu)
     lib.clang_disposeIndex(index)
+
+    res["externalCalls"] = sorted(external_calls)
 
     for usr, sites in tu_sites.items():
         sig = sorted(sites)

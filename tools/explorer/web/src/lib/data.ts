@@ -13,6 +13,7 @@ import type {
   RetailIndex,
   SearchItem,
   SearchShard,
+  SourceFile,
   GuideDetail,
   GuideIndex,
   SymbolRecord,
@@ -59,6 +60,7 @@ export function loadModuleDetail(moduleName: string): Promise<ModuleDetail> {
 function hydrateSymbol(raw: Partial<SymbolRecord>): SymbolRecord {
   return {
     id: raw.id ?? '',
+    typeSymbolId: raw.typeSymbolId,
     name: raw.name ?? '',
     qualifiedName: raw.qualifiedName ?? raw.name ?? '',
     kind: raw.kind ?? '',
@@ -118,6 +120,19 @@ export function loadFileDetail(filePath: string): Promise<FileDetail> {
     .map((seg) => encodeURIComponent(seg))
     .join('/');
   return fetchJson<FileDetail>(`files/${encoded}.json`);
+}
+
+export async function loadSourceFiles(): Promise<SourceFile[]> {
+  try {
+    return await fetchJson<SourceFile[]>('files.json');
+  } catch {
+    // Older indexes list the complete source tree only in the individual module shards.
+    const { modules } = await loadOverview();
+    const details = await Promise.all(modules.map(m =>
+      loadModuleDetail(m.name).catch(() => loadModuleDetail(m.name.toLowerCase()))
+    ));
+    return details.flatMap(m => m.files.map((f): SourceFile => [f.path, m.name, f.lines]));
+  }
 }
 
 const SEARCH_ID_PREFIX: Record<string, string> = { module: 'mod:', file: 'file:', ini_key: 'ini:', ini_section: 'ini:' };

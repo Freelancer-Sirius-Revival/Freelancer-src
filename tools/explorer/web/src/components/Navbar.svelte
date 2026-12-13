@@ -141,7 +141,7 @@
       <Logo size={36} />
     </a>
     <nav class="nav-links" aria-label="Main navigation">
-      <a href="#/overview" class:active={route.view === 'overview' || route.view === 'module' || route.view === 'subsystem'}>
+      <a href="#/overview" class:active={route.view === 'overview' || route.view === 'module' || route.view === 'subsystem' || route.view === 'folder'}>
         Architecture
       </a>
       <a

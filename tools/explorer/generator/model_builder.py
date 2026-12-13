@@ -13,6 +13,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from . import SCHEMA_VERSION
+from .external_calls import add_external_spans
 from .ini_extract import build_ini_index
 from .projects import (
     FileRecord,
@@ -494,7 +495,11 @@ def assemble_model(
     def canon(p: str) -> str:
         return canonical_file.get(p.lower(), p)
 
+    external_calls: dict[str, set[tuple]] = defaultdict(set)
     for r in tu_results:
+        for location, name, header, signature in r.get("externalCalls", ()):
+            path, line, col = _parse_loc(location)
+            external_calls[canon(path)].add((line, col, name, header, signature))
         mod = r["module"]
         for src_f, dst_f in r.get("directIncludes", ()):
             sf, df = canon(src_f), canon(dst_f)
@@ -616,6 +621,7 @@ def assemble_model(
                 "kind": first["kind"],
                 "parent": first["parent"],
                 "parentKind": first["parentKind"],
+                "typeUsr": first.get("typeUsr"),
                 "parentUsr": first["parentUsr"],
                 "parentLoc": first["parentLoc"],
                 "decls": [],
@@ -931,6 +937,11 @@ def assemble_model(
         ent = entities[ekey]
         sid = ekey_to_symid[ekey]
         sym = symbols[sid]
+
+        # Only link types whose declaration identifies one project symbol.
+        targets = usr_to_sids.get(ent["typeUsr"], ())
+        if len(targets) == 1 and targets[0] != sid:
+            sym["typeSymbolId"] = targets[0]
 
         # Bases & derived
         for bk, bname, is_ext, acc in ent["basesRaw"]:
@@ -1462,6 +1473,7 @@ def assemble_model(
         "symbolToModule": symbol_to_module,
         "fileOutlines": file_outlines,
         "fileSpans": file_spans,
+        "externalCalls": external_calls,
         "directIncludes": direct_includes,
         "includedBy": included_by,
         "retailIndex": retail_index,
@@ -1522,6 +1534,9 @@ def write_model_shards(
     sizes: dict[str, int] = {}
     overview = dict(model["overview"])
     overview["symbolBuckets"] = SYMBOL_BUCKETS
+    sizes["files.json"] = dump_json(
+        out_data_dir / "files.json", [[path, fr.module, fr.lines] for path, fr in sorted(files.items())]
+    )
     sizes["overview.json"] = dump_json(out_data_dir / "overview.json", overview)
     stale_map = out_data_dir / "symbol_map.json"
     if stale_map.is_file():
@@ -1551,7 +1566,7 @@ def write_model_shards(
         }
         for k in (
             "isThirdParty", "parentId", "definition", "body", "access",
-            "virtual", "pureVirtual", "static", "const", "type", "returnType",
+            "virtual", "pureVirtual", "static", "const", "type", "returnType", "typeSymbolId",
             "displayName", "offset", "size", "enumValue", "docComment", "retailAddress",
             "bases", "derived", "overrides", "overriddenBy", "fields",
             "methods", "nestedTypes", "enumerators", "usedBy", "guides",
@@ -1600,6 +1615,7 @@ def write_model_shards(
             "spans": spans,
             "content": content,
         }
+        add_external_spans(payload, model.get("externalCalls", {}).get(rel_p, set()), spans_dict)
         out_file = files_dir / (rel_p + ".json")
         file_bytes += dump_json(out_file, payload)
         written_files += 1
