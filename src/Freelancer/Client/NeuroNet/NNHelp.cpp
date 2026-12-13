@@ -73,7 +73,7 @@ namespace
 
     // The label of a player waypoint's info text, before its number ([Waypoint]
     // player_waypoint_label_ids).
-    int s_PlayerWaypointLabelIds = IDS_PLAYER_WAYPOINT;
+    int s_PlayerWaypointLabelIDs = IDS_PLAYER_WAYPOINT;
 
     // The attitude line of a player of the player's group reads "GROUP MEMBER"
     // ([InfoCard] group_member_attitude).
@@ -85,7 +85,7 @@ namespace
                            "The information window gives GROUP MEMBER (string 1551) as the "
                            "attitude of a player of the player's group instead of his attitude "
                            "towards the player."),
-        DecompExtended::Int("Waypoint", "player_waypoint_label_ids", &s_PlayerWaypointLabelIds,
+        DecompExtended::Int("Waypoint", "player_waypoint_label_ids", &s_PlayerWaypointLabelIDs,
                           0x465, DecompExtended::SIDE_CLIENT, "string id",
                           "Label of a player waypoint's information text, followed by the "
                           "waypoint's number.")
@@ -129,8 +129,7 @@ namespace
 
     DecompExtended::Registration s_InfoCardFixKeysRegistration(INFO_CARD_FIX_KEYS);
 
-    // The id of the ship's target, kept by Create between its head and its text; nothing else
-    // reads or writes them.
+    // Create saves the target ID and a pending flag while it builds the controls.
     unsigned s_NNHelpPendingTargetID = 0;
     unsigned char s_NNHelpPendingTarget = 0;
 
@@ -287,12 +286,14 @@ namespace
     };
 } // namespace
 
+// Sort by localized equipment name, keeping the original order of equal names.
 // Retail: 0x00475dd0
 void NNHelpSortGoodsByName(std::list<ClientMarketGood const*>* goods)
 {
     int const count = (int)goods->size();
     std::vector<NNHelpNameSortRecord> records((size_t)count);
-    std::vector<wchar_t> names((size_t)count * 0x40);
+    constexpr int NAME_CHARS = 64;
+    std::vector<wchar_t> names((size_t)count * NAME_CHARS);
 
     // Per node, in list order -- the record {entry, i} and the equipment's name (empty without
     // one).
@@ -305,11 +306,11 @@ void NNHelpSortGoodsByName(std::list<ClientMarketGood const*>* goods)
         records[index].NameIndex = index;
         Archetype::CEquipmentArchetype const* const equip =
             Archetype::GetEquipment(Good2Arch(entry->Info.GoodID));
-        wchar_t* const name = &names[(size_t)index * 0x40];
+        wchar_t* const name = &names[(size_t)index * NAME_CHARS];
         if (equip == nullptr)
             name[0] = L'\0';
         else
-            GetIDsStringWWithRawFallback((unsigned)equip->IDsName, name, 0x40);
+            GetIDsStringWWithRawFallback((unsigned)equip->IDsName, name, NAME_CHARS);
     }
 
     // Bubble passes until one makes no swap.
@@ -321,8 +322,8 @@ void NNHelpSortGoodsByName(std::list<ClientMarketGood const*>* goods)
         {
             NNHelpNameSortRecord& a = records[pair];
             NNHelpNameSortRecord& b = records[pair + 1];
-            if (_wcsicmp(&names[(size_t)a.NameIndex * 0x40],
-                         &names[(size_t)b.NameIndex * 0x40]) <= 0)
+            if (_wcsicmp(&names[(size_t)a.NameIndex * NAME_CHARS],
+                         &names[(size_t)b.NameIndex * NAME_CHARS]) <= 0)
                 continue;
 
             NNHelpNameSortRecord const saved = a;
@@ -337,6 +338,7 @@ void NNHelpSortGoodsByName(std::list<ClientMarketGood const*>* goods)
         goods->push_back(records[out].Entry);
 }
 
+// Build one market for all requested sections so they share the same price variation.
 // Retail: 0x00476080
 void NNHelpAppendBaseGoods(RenderDisplayList* card, unsigned baseID, unsigned char commoditiesFlag,
                            unsigned char equipment, unsigned char ships)
@@ -357,7 +359,7 @@ void NNHelpAppendBaseGoods(RenderDisplayList* card, unsigned baseID, unsigned ch
     {
         AppendSectionTitle(*card, IDS_SHIPS_FOR_SALE);
         std::list<ClientMarketGood const*> goods;
-        ClientMarketCollectCategory(&market, &goods, 3);
+        ClientMarketCollectCategory(&market, &goods, GOOD_CATEGORY_SHIP);
         int listed = 0;
         for (std::list<ClientMarketGood const*>::iterator it = goods.begin(); it != goods.end();
              ++it)
@@ -380,7 +382,7 @@ void NNHelpAppendBaseGoods(RenderDisplayList* card, unsigned baseID, unsigned ch
         // here at or below their good_buy price.
         AppendSectionTitle(*card, IDS_COMMODITIES_SELLING);
         std::list<ClientMarketGood const*> commodities;
-        ClientMarketCollectCategory(&market, &commodities, 0);
+        ClientMarketCollectCategory(&market, &commodities, GOOD_CATEGORY_COMMODITY);
         NNHelpSortGoodsByName(&commodities);
         int listed = 0;
         for (std::list<ClientMarketGood const*>::iterator it = commodities.begin();
@@ -433,7 +435,7 @@ void NNHelpAppendBaseGoods(RenderDisplayList* card, unsigned baseID, unsigned ch
 
     AppendSectionTitle(*card, IDS_EQUIPMENT_FOR_SALE);
     std::list<ClientMarketGood const*> goods;
-    ClientMarketCollectCategory(&market, &goods, 1);
+    ClientMarketCollectCategory(&market, &goods, GOOD_CATEGORY_EQUIPMENT);
     NNHelpSortGoodsByName(&goods);
     int listed = 0;
     for (std::list<ClientMarketGood const*>::iterator it = goods.begin(); it != goods.end();
@@ -454,6 +456,7 @@ void NNHelpAppendBaseGoods(RenderDisplayList* card, unsigned baseID, unsigned ch
         LoadIDsIntoRdl(IDS_NONE_DASHED, *card);
 }
 
+// Remember the target before creating the controls. Without a target, describe the location.
 // Retail: 0x00474b90
 bool CNNHelp::Create(CWin3D* newParent, void* data)
 {
@@ -685,6 +688,7 @@ bool CNNHelp::Create(CWin3D* newParent, void* data)
     return CWin3D::Create(newParent, data);
 }
 
+// Hiding the information window destroys it and its children.
 // Retail: 0x00475430
 bool CNNHelp::ProcessMessage(unsigned msg, unsigned a, unsigned b)
 {
@@ -709,6 +713,7 @@ intptr_t CNNHelp::SetProperty(int msg, uintptr_t a, uintptr_t b)
     return 0;
 }
 
+// Visit flags determine how much of the target's information the player can see.
 // Retail: 0x004754a0
 void CNNHelp::ShowObjectInfo(IObjRW* object)
 {
@@ -859,7 +864,7 @@ void CNNHelp::ShowObjectInfo(IObjRW* object)
             {
                 if (userWaypoint != 0)
                 {
-                    GetIDsStringWWithRawFallback((unsigned)s_PlayerWaypointLabelIds, g_NNTextScratchA,
+                    GetIDsStringWWithRawFallback((unsigned)s_PlayerWaypointLabelIDs, g_NNTextScratchA,
                                                  capacity);
                     wcscat(g_NNTextScratchB, g_NNTextScratchA);
                     FormatPlayerWaypointNumber(g_NNTextScratchA, waypointIndex);

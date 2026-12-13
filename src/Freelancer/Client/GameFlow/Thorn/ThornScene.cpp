@@ -71,6 +71,7 @@ void GFFogSetOn(unsigned char on)
     g_GFFog.On = (on != 0 && slider) ? 1 : 0;
 }
 
+// Table fog additionally requires device support for W fog.
 // Retail: 0x00454700
 bool GFFogIsActive()
 {
@@ -275,6 +276,7 @@ Genresult DACOM_API CThornScene::SetReverb(unsigned int environment, float volum
     return GR_OK;
 }
 
+// Without a sound manager this still succeeds and leaves all four outputs untouched.
 // Retail: 0x004547c0
 Genresult DACOM_API CThornScene::GetReverb(unsigned int* outEnvironment, float* outVolume,
                                            float* outDecay, float* outDamping)
@@ -293,6 +295,7 @@ InstanceIndex CThornScene::GetEngineInstance()
     return (intptr_t)(-1);
 }
 
+// The float interface carries raw integer colour bits in both directions.
 // Retail: 0x00453ec0
 Genresult DACOM_API CThornScene::SetAmbient(float const* rgb3)
 {

@@ -28,9 +28,6 @@ namespace
 {
     char const ENGINE_CHARACTER_H[] = "cmn\\EngineCharacter.h";
 
-    // The accessory holders of a body (EngineCharacterBody::m_Accessories).
-    int const ACCESSORY_HOLDER_COUNT = 4;
-
     // The text of a string; empty when it holds none.
     char const* CStrOrEmpty(std::string const& text)
     {
@@ -48,6 +45,7 @@ namespace
 // EngineCharacterBodyDesc
 // ============================================================================================
 
+// The deformable takes the body first even though Costume stores the head first.
 // Retail: 0x004c9f00
 EngineCharacterBodyDesc::EngineCharacterBodyDesc(Costume const& source)
 {
@@ -68,7 +66,6 @@ EngineCharacterBodyDesc::EngineCharacterBodyDesc(Costume const& source)
     m_Count = 0;
     m_Entries = &m_Entry[0];
 
-    // partIDs[1] as type 0, in front of whatever is there.
     unsigned long const bodyID = source.PartIDs[COSTUME_BODY];
     CostumeDescriptions const* descs = GetCostumeDescriptions();
     if (bodyID != 0)
@@ -87,11 +84,10 @@ EngineCharacterBodyDesc::EngineCharacterBodyDesc(Costume const& source)
                 ShiftPartsUp();
                 slot = 0;
             }
-            SetPart(slot, 0, path);
+            SetPart(slot, BODYPART_BODY, path);
         }
     }
 
-    // partIDs[0] as type 1, appended.
     unsigned long const headID = source.PartIDs[COSTUME_HEAD];
     descs = GetCostumeDescriptions();
     if (headID != 0)
@@ -104,11 +100,10 @@ EngineCharacterBodyDesc::EngineCharacterBodyDesc(Costume const& source)
         if (old < PART_CAPACITY)
         {
             m_Count = old + 1;
-            SetPart(old, 1, path);
+            SetPart(old, BODYPART_HEAD, path);
         }
     }
 
-    // partIDs[2] as type 2 through AddPart.
     unsigned long const leftHandID = source.PartIDs[COSTUME_LEFT_HAND];
     descs = GetCostumeDescriptions();
     if (leftHandID != 0)
@@ -117,10 +112,9 @@ EngineCharacterBodyDesc::EngineCharacterBodyDesc(Costume const& source)
         Bodypart const* const found = descs->FindBodypart(BODYPART_LEFT_HAND, leftHandID);
         if (found != nullptr)
             path = CStrOrEmpty(found->Mesh);
-        AddPart(2, path);
+        AddPart(BODYPART_LEFT_HAND, path);
     }
 
-    // partIDs[3] as type 3, appended.
     unsigned long const rightHandID = source.PartIDs[COSTUME_RIGHT_HAND];
     descs = GetCostumeDescriptions();
     if (rightHandID == 0)
@@ -134,7 +128,7 @@ EngineCharacterBodyDesc::EngineCharacterBodyDesc(Costume const& source)
     if (old < PART_CAPACITY)
     {
         m_Count = old + 1;
-        SetPart(old, 3, path);
+        SetPart(old, BODYPART_RIGHT_HAND, path);
     }
 }
 
@@ -145,7 +139,7 @@ void EngineCharacterBodyDesc::AddPart(int typeID, char const* path)
     if (slot >= PART_CAPACITY)
         return;
     m_Count = slot + 1;
-    if (typeID == 0 && slot != 0)
+    if (typeID == BODYPART_BODY && slot != 0)
     {
         ShiftPartsUp();
         slot = 0;
@@ -169,6 +163,7 @@ void EngineCharacterBodyDesc::SetPart(int index, int typeID, char const* path)
     record.TypeID = typeID;
 }
 
+// Each copied entry must point into its new slot before the old slot is overwritten.
 // Retail: 0x004ca2f0
 void EngineCharacterBodyDesc::ShiftPartsUp()
 {
@@ -186,6 +181,7 @@ void EngineCharacterBodyDesc::ShiftPartsUp()
     }
 }
 
+// Keep each part's material library loaded for the duration of CreateAlias.
 // Retail: 0x004ca3c0
 void* EngineCharacterBodyDesc::CreateDeformable()
 {
@@ -243,6 +239,7 @@ EngineCharacterAccessoryLink::~EngineCharacterAccessoryLink()
     MaterialPaths.Capacity = nullptr;
 }
 
+// Return the loaded instance even if the hardpoints fail to connect.
 // Retail: 0x004c9e20
 InstanceIndex EngineCharacterAccessoryLink::Connect(long bone)
 {
@@ -281,12 +278,12 @@ EngineCharacterBody::EngineCharacterBody()
 {
     // The holders are built by their member initialisers (instance -1, both material slots
     // null). The names are emptied twice, as in the original.
-    for (int index = 0; index < 4; ++index)
+    for (int index = 0; index < PLAYBACK_SLOT_COUNT; ++index)
         EmptyName(m_AnimNames[index]);
     // Identity rotation, zero position.
     TransformSetIdentity(m_RootTransform);
     m_Deformable = nullptr;
-    for (int index = 0; index < 4; ++index)
+    for (int index = 0; index < PLAYBACK_SLOT_COUNT; ++index)
     {
         EmptyName(m_AnimNames[index]);
         m_AnimIDs[index] = -1;
@@ -306,7 +303,7 @@ void EngineCharacterBody::StopAnimations()
     if (m_Deformable == nullptr)
         return;
     DALib::g_Deform->DestroyAll(m_Deformable);
-    for (int index = 0; index < 4; ++index)
+    for (int index = 0; index < PLAYBACK_SLOT_COUNT; ++index)
     {
         if (m_AnimIDs[index] != -1)
         {
@@ -320,7 +317,7 @@ void EngineCharacterBody::StopAnimations()
 void EngineCharacterBody::Reset()
 {
     StopAnimations();
-    for (int index = 0; index < 4; ++index)
+    for (int index = 0; index < ACCESSORY_HOLDER_COUNT; ++index)
         m_Accessories[index].Release();
     if (m_Deformable != nullptr)
     {
@@ -350,6 +347,7 @@ Transform* EngineCharacterBody::GetRootTransform(Transform* out) const
     return out;
 }
 
+// Advance the mixer and root instance together. Free the slots when the last playback ends.
 // Retail: 0x004cba60
 void EngineCharacterBody::Advance(float dt)
 {
@@ -374,7 +372,7 @@ void EngineCharacterBody::Advance(float dt)
     if (running != 0)
         return;
 
-    for (int index = 0; index < 4; ++index)
+    for (int index = 0; index < PLAYBACK_SLOT_COUNT; ++index)
     {
         EmptyName(m_AnimNames[index]);
         m_AnimIDs[index] = -1;
@@ -400,7 +398,7 @@ bool EngineCharacterBody::Build(Costume const& key)
     CMeshHolder* holder = &m_Accessories[0];
     for (int index = 0; index < (int)key.AccessoryCount; ++index, ++holder)
     {
-        if (index >= ACCESSORY_HOLDER_COUNT)
+        if (index >= EngineCharacterBody::ACCESSORY_HOLDER_COUNT)
             break;
         Accessory const* const found = descs->FindAccessory(key.AccessoryIDs[index]);
         if (found == nullptr)
@@ -447,7 +445,7 @@ bool EngineCharacterBody::PlayAnimation(char const* name, unsigned time, float b
 
     // The first slot whose id is -1.
     int slot = -1;
-    for (int index = 0; index < 4; ++index)
+    for (int index = 0; index < PLAYBACK_SLOT_COUNT; ++index)
     {
         if (m_AnimIDs[index] == -1)
         {
@@ -511,6 +509,7 @@ EngineCharacterCache::~EngineCharacterCache()
     }
 }
 
+// Cache failed builds too. A matching costume returns null until the cache is cleared.
 // Retail: 0x004c9a80
 EngineCharacterBody* EngineCharacterCache::FindOrCreate(Costume const& key)
 {
@@ -549,7 +548,7 @@ EngineCharacterBody* EngineCharacterCache::FindOrCreate(Costume const& key)
     CMeshHolder* holder = &body->m_Accessories[0];
     for (int index = 0; index < (int)key.AccessoryCount; ++index, ++holder)
     {
-        if (index >= ACCESSORY_HOLDER_COUNT)
+        if (index >= EngineCharacterBody::ACCESSORY_HOLDER_COUNT)
             break;
         Accessory const* const found = descs->FindAccessory(key.AccessoryIDs[index]);
         if (found == nullptr)

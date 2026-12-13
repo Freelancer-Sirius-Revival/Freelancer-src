@@ -46,7 +46,7 @@ private:
     unsigned char m_SkipWeightTest;  // +0x1B  IMesh path weight cull gate
 
 public:
-    // Zero-init one entry (Build runs it on every element of a new array).
+    // Start active with a white tag. Build sets m_SkipWeightTest separately.
     void Construct();
 
     // Free one entry's vertex/index buffers.
@@ -55,7 +55,7 @@ public:
     // g_VMeshWire path: weld part verts through TransformXform.
     void BuildFromWire(IVMeshWire* wire, Transform const* xform);
 
-    // IMesh path: walk groups, weld positions (channel 0x100).
+    // IMesh path: test edge angles and weld the positions referenced by each edge.
     unsigned BuildFromMesh(IMesh* mesh, Transform const* xform);
 
     // Call BuildFromMesh twice; store the first return in m_IndexCount.
@@ -95,7 +95,7 @@ public:
     void ClearHiddenActive();
 
     // Activate part, optionally retag vertices; recurse children if asked.
-    // Returns true if the instance was found in the cache.
+    // Returns true if the instance or any requested descendant was found.
     bool ActivatePart(InstanceIndex instance, bool recurseChildren, unsigned tag);
 
     // Draw the active parts as one line list (XYZ + diffuse tag), untextured and unlit. Caller:

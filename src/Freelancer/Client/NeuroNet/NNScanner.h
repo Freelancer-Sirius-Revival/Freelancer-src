@@ -20,7 +20,7 @@ public:
     // After CNNInventory::Create succeeds, set the scan title, hide unused controls and
     // switch to the commodity filter. USER_CANCEL is registered even on failure.
     bool Create(CWin3D* newParent, void* data) override;
-    // Close when the scan can no longer stand, otherwise the child walk
+    // Close when the scanner can no longer stay open. Otherwise update the children
     // and the rows of the scanned cargo.
     void Update() override;
     // WIN_MSG_HIDE plays UI_SOUND_END_SCAN and closes the window; anything else goes to
@@ -32,7 +32,7 @@ public:
     // True; CNNInventory reads it to tell the scan window apart.
     bool IsScanner() override;
 
-    // USER_CANCEL closes the window.
+    // USER_CANCEL closes the window when the HUD accepts mouse input.
     bool OnEvent(unsigned msgID) override;
 
 private:

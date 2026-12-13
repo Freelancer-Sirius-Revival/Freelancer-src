@@ -162,6 +162,7 @@ CWin3D* CNNPlayerInfoFactory::Create(CWin3D* parent, void* payload)
     return window;
 }
 
+// Opening the sheet marks the configured factions as visited on the server.
 CNNPlayerInfo::CNNPlayerInfo(unsigned char payloadByte)
     : m_CloseButton(nullptr)
     , m_PlayerStatsTitle(nullptr)
@@ -271,9 +272,9 @@ bool CNNPlayerInfo::Create(CWin3D* newParent, void* data)
         // as a float for the rest.
         double const rowY = (double)(-0.01f) -
                             (double)row * (double)0.068f;
-        float const rowYf = (float)rowY;
+        float const roundedRowY = (float)rowY;
 
-        sprintf(controlName,"PlayerInfoFactionFrame%d", row);
+        sprintf(controlName, "PlayerInfoFactionFrame%d", row);
         {
             Vector const position = {-0.231f,               
                                      (float)(rowY + (double)0.149f),
@@ -284,11 +285,11 @@ bool CNNPlayerInfo::Create(CWin3D* newParent, void* data)
                 NO_COMMAND, WIRE_EDGE_DEFAULT);
         }
 
-        sprintf(controlName,"PlayerInfoFactionName%d", row);
+        sprintf(controlName, "PlayerInfoFactionName%d", row);
         {
             Vector const position = {
                 -0.22500001f,                        
-                (float)((double)rowYf + (double)0.16f),
+                (float)((double)roundedRowY + (double)0.16f),
                 0.0f};
             m_FactionNames[row] = CreateTextControl(controlName, "ItemName", &position, nullptr,
                                                     0.358f, 0.04f, 1.5f, NO_TEXT, FONT_ALIGN_CENTER,
@@ -297,11 +298,11 @@ bool CNNPlayerInfo::Create(CWin3D* newParent, void* data)
 
         // Shared by both bars.
         float const barY =
-            (float)((double)rowYf + (double)0.134f);
+            (float)((double)roundedRowY + (double)0.134f);
         Vector const half = {0.061f, 0.014f, 0.0f};
         Vector const zero = {0.0f, 0.0f, 0.0f};
 
-        sprintf(controlName,"PlayerInfoUnfriendlyBar%d", row);
+        sprintf(controlName, "PlayerInfoUnfriendlyBar%d", row);
         {
             Vector const position = {-0.292f, barY, 0.0f};
             m_UnfriendlyBars[row] = CreateStaticControl(
@@ -316,7 +317,7 @@ bool CNNPlayerInfo::Create(CWin3D* newParent, void* data)
         m_UnfriendlyBars[row]->SetProperty(STATIC_PROP_COLOURS, reinterpret_cast<uintptr_t>(colour),
                                          reinterpret_cast<uintptr_t>(colour));
 
-        sprintf(controlName,"PlayerInfofriendlyBar%d", row);
+        sprintf(controlName, "PlayerInfofriendlyBar%d", row);
         {
             Vector const position = {-0.17040001f, barY, 0.0f}; // one ulp below -0.1704f
             m_FriendlyBars[row] = CreateStaticControl(
@@ -351,14 +352,14 @@ bool CNNPlayerInfo::Create(CWin3D* newParent, void* data)
             float const pairY = (float)(
                 (double)0.19f - (double)y - (double)0.03f);
 
-            sprintf(controlName,"PlayerInfoHeading%d", pair);
+            sprintf(controlName, "PlayerInfoHeading%d", pair);
             Vector const headingPosition = {0.19f, pairY, 0.0f};
             CWinControl* const heading = CreateTextControl(
                 controlName, "ItemName", &headingPosition, nullptr, 0.358f, 0.04f, 1.5f, ids,
                 FONT_ALIGN_START, NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
             m_StatHeadings[pair] = heading;
 
-            sprintf(controlName,"PlayerInfoStat%d", pair);
+            sprintf(controlName, "PlayerInfoStat%d", pair);
             Vector const statPosition = {0.38f, pairY, 0.0f};
             m_StatValues[pair] = CreateTextControl(controlName, "ItemName", &statPosition, nullptr,
                                                    0.188f, 0.04f, 1.5f, NO_TEXT, FONT_ALIGN_START,
@@ -387,6 +388,7 @@ bool CNNPlayerInfo::Create(CWin3D* newParent, void* data)
     return CWin3D::Create(newParent, data);
 }
 
+// Map clicks to scrolled faction rows and switch between statistics and a faction card.
 // Retail: 0x004a80e0
 intptr_t CNNPlayerInfo::SetProperty(int msg, uintptr_t a, uintptr_t b)
 {
@@ -435,6 +437,7 @@ intptr_t CNNPlayerInfo::SetProperty(int msg, uintptr_t a, uintptr_t b)
     return 0;
 }
 
+// Hiding the sheet removes it from the bar and destroys the window tree.
 // Retail: 0x00475430
 bool CNNPlayerInfo::ProcessMessage(unsigned msg, unsigned a, unsigned b)
 {
@@ -448,6 +451,7 @@ bool CNNPlayerInfo::ProcessMessage(unsigned msg, unsigned a, unsigned b)
     return true;
 }
 
+// Only HUD draws advance the timer for requesting fresh statistics.
 // Retail: 0x004a8200
 void CNNPlayerInfo::Draw()
 {
@@ -521,7 +525,7 @@ void CNNPlayerInfo::Draw()
                 (double)halfX +
                 (double)(halfX + halfX) * (double)faction.Attitude);
             pipe->SetRenderState(D3DRS_ZENABLE, 1);
-            pipe->SetRenderState(D3DRS_ZFUNC, 8);
+            pipe->SetRenderState(D3DRS_ZFUNC, D3DCMP_ALWAYS);
             pipe->SetRenderState(D3DRS_ZWRITEENABLE, 1);
             BindBarFrame(bar);
             Win3DVertex3f(x, halfY, 0.001f);
@@ -540,7 +544,7 @@ void CNNPlayerInfo::Draw()
                 (double)halfX -
                 (double)(halfX + halfX) * (double)faction.Attitude);
             pipe->SetRenderState(D3DRS_ZENABLE, 1);
-            pipe->SetRenderState(D3DRS_ZFUNC, 8);
+            pipe->SetRenderState(D3DRS_ZFUNC, D3DCMP_ALWAYS);
             pipe->SetRenderState(D3DRS_ZWRITEENABLE, 1);
             BindBarFrame(bar);
             Win3DVertex3f(-x, halfY, 0.001f);
@@ -550,7 +554,7 @@ void CNNPlayerInfo::Draw()
             Win3DEnd();
         }
 
-        pipe->SetRenderState(D3DRS_ZFUNC, 4);
+        pipe->SetRenderState(D3DRS_ZFUNC, D3DCMP_LESSEQUAL);
         DALib::g_Renderer->RenderInstance(Win3DGetCamera(), bar->GetMeshHolder().EngineInstance, 1.0f, 0,
                                nullptr, nullptr);
     }
@@ -566,15 +570,16 @@ void CNNPlayerInfo::Draw()
     m_StatsRequestTimer = (float)(timer - 1.0);
     unsigned request = 0;
     g_Server->RequestPlayerStats(GetPlayerConnectionID(),
-                                 reinterpret_cast<unsigned char*>(&request), 4);
+                                 reinterpret_cast<unsigned char*>(&request), (int)sizeof(request));
 }
 
+// Sort by increasing attitude, adding ten to the player's own faction for comparison only.
 // Retail: 0x004a8750
 void CNNPlayerInfo::SortFactions()
 {
     unsigned const affiliation = PlayerAffiliation();
 
-    // Bubble sort; the affiliation's key is 10.0f higher, compared in x87 extended precision. A pair swaps only when the first is greater (not when equal or unordered).
+    // Equal and unordered pairs keep their order.
     bool sorted = false;
     while (!sorted)
     {
@@ -600,6 +605,7 @@ void CNNPlayerInfo::SortFactions()
     }
 }
 
+// Rebuild the kill totals and the list of known factions from the server reply.
 // Retail: 0x004a8820
 void CNNPlayerInfo::OnPlayerStats(PlayerStatsHeader const* stats,
                                  PlayerStatsShipKills const* shipKills,
@@ -719,6 +725,7 @@ void CNNPlayerInfo::ShowFactionInfocard(int row)
     m_FactionInfoCard->SetScrollOrigin(0, 0);
 }
 
+// Give the dealer the reputation table only when the player sheet is closed.
 // Retail: 0x004a8e40
 void NNPlayerInfoOnPlayerStats(PlayerStatsHeader const* stats, PlayerStatsShipKills const* shipKills,
                                Reputation::Relation const* reputations)

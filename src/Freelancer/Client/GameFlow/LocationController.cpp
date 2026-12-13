@@ -162,6 +162,7 @@ namespace
     };
     static FLocationControllerTeardown s_LocationControllerTeardown;
 
+    // Only the first room after base entry can start non-looping music and ambience.
     // Retail: 0x0043bab0
     void ApplyLocationAudio(unsigned locationID)
     {
@@ -172,7 +173,6 @@ namespace
             return;
         RoomData* const room = entry->Room;
 
-        // Unless s_LocationKeepAudio is set, a non-looping music / ambience is cleared.
         unsigned musicID = room->Music.ID;
         unsigned ambientID = room->Ambient.ID;
         if (!s_LocationKeepAudio)
@@ -716,10 +716,10 @@ namespace
     }
 } // namespace
 
+// Update the cache first, then look up the room again to refresh the live character.
 // Retail: 0x0043abf0
 void UpsertClientLocationRoomCharacter(CharacterProperties const& character)
 {
-    // The room entry is looked up a second time for the room runtime's update.
     FLocationRoomState* const state = FindClientLocationRoomState(character.RoomID);
     if (state != nullptr)
         state->Characters.Upsert(character);
@@ -956,6 +956,7 @@ void ResetClientLocationController()
     s_LocationInTransition = false;
 }
 
+// Apply a queued change once its delay expires, then start the new audio if requested.
 // Retail: 0x00439540
 void TickClientLocationController(float deltaSeconds)
 {
@@ -970,7 +971,6 @@ void TickClientLocationController(float deltaSeconds)
     {
         return;
     }
-    // A change to a location that is no room of any base is refused.
     if (LookupClientLocationRoom(pending) == nullptr)
     {
         g_Fdump(FDUMP_ERROR,
@@ -982,7 +982,7 @@ void TickClientLocationController(float deltaSeconds)
         return;
     }
     ChangeClientLocation(pending);
-    // s_LocationPendingRoom is re-read after the change.
+    // Re-read the queued room after the change.
     if (s_LocationPendingAudio)
         ApplyLocationAudio(s_LocationPendingRoom);
     s_LocationPendingRoom = 0;
@@ -998,6 +998,7 @@ void QueueClientLocationChange(unsigned location, float delay, bool withAudio)
     s_LocationPendingDelay = delay;
 }
 
+// Use the server start room when supplied, otherwise the start room from the base file.
 // Retail: 0x0043b290
 void EnterClientLocationBase(unsigned baseID)
 {
@@ -1011,8 +1012,7 @@ void EnterClientLocationBase(unsigned baseID)
         LoadLocationBase(entry, baseID);
     entry->RefCount += 1;
 
-    // The start location the server set, else BaseData's own. The base is looked up again each
-    // time, as in the original.
+    // Look up the base again on each read.
     unsigned startLocation = FindLocationBaseEntry(baseID)->Runtime->StartLocationID;
     if (startLocation == 0)
     {
@@ -1050,6 +1050,7 @@ void SetClientLocationBase(unsigned baseID)
     entry->RefCount += 1;
 }
 
+// Release the old room before entering the new one. Crossing bases also replaces the nav bar.
 // Retail: 0x0043b6b0
 void ChangeClientLocation(unsigned location)
 {
@@ -1139,6 +1140,7 @@ void ChangeClientLocation(unsigned location)
     s_LocationInTransition = false;
 }
 
+// Release the current room before unloading its base and dropping the navigation bar.
 // Retail: 0x0043b3e0
 void LeaveClientLocationBase()
 {

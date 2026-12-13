@@ -303,7 +303,7 @@ namespace
         pool->LiveCount += 1;
     }
 
-    // The body ScreenQuadBeginBatchFrame runs after EnsureBatchContainer.
+    // Match by texture alone. Reusing a node keeps its original blend mode.
     // Retail: 0x004045d0
     ScreenQuadBatchNode* ScreenQuadBatchContainer::BeginBatch(unsigned long const* frame,
                                                               ScreenQuadBlend blendMode, bool find)
@@ -429,7 +429,7 @@ namespace
         out->v = v;
     }
 
-    // No argument is null-checked.
+    // Draw the axis-aligned records first and the rotated vertices last.
     // Retail: 0x004042c0
     void ScreenQuadBatchNode::Flush(IRenderPipeline* pipe, IVertexBufferManager* vbm,
                                     IRPIndexBuffer* ib, IRPDraw* draw)
@@ -544,6 +544,7 @@ ScreenQuadRenderStateSaver::~ScreenQuadRenderStateSaver()
     Pipe->SetRenderState((D3DRENDERSTATETYPE)State, Saved);
 }
 
+// Return 0 for rejection, 1 for an unchanged span and -1 after clipping either edge.
 // Retail: 0x00404670
 int ScreenQuadClip1D(float* edge0, float* edge1, float* attr0, float* attr1, float lo, float hi,
                      float span)
@@ -656,11 +657,12 @@ namespace
     }
 } // namespace
 
+// Success means the flare passed both culls, even if neither quad reaches the batch.
 // Retail: 0x004038f0
 unsigned char ScreenQuadEnqueueFlare(ICamera* cam, Vector const* position, ColorRGB const* bulbColor,
                                      ColorRGB const* glowColor, float bulbSize, float glowSize)
 {
-    // No argument is null-checked.
+    // Draw the axis-aligned records first and the rotated vertices last.
     Transform const* const view = cam->GetViewTransform();
     CI3DMathEngine* const math = AcquireScreenQuadMath();
     Vector camSpace;
@@ -736,6 +738,7 @@ void ScreenQuadAppendRecord(ScreenQuadRecord const& record)
     AppendRecordToNode(EnsureBatchContainer()->Current, record);
 }
 
+// Clip axis-aligned icons to the viewport. Rotated icons require all four corners inside.
 // Retail: 0x004034a0
 void ScreenQuadEnqueueIcon(ICamera* cam, float const* position, unsigned long argb, float size,
                            float angle, int /*Unused*/)
@@ -863,13 +866,14 @@ void ScreenQuadEnqueueIcon(ICamera* cam, float const* position, unsigned long ar
 // Starts at -1; never written again.
 unsigned long g_ScreenQuadCurrentListKey = 0xffffffff;
 
+// Drain one material list and switch back to the default key, leaving other lists queued.
 // Retail: 0x00403ea0
 void ScreenQuadFlush(IRenderPipeline* pipe, unsigned long key)
 {
     // Three savers on the caller's pipeline, restored in reverse order at the end.
-    ScreenQuadRenderStateSaver const saverA(pipe, D3DRS_CLIPPING, FALSE);
-    ScreenQuadRenderStateSaver const saverB(pipe, D3DRS_AMBIENT, -1);
-    ScreenQuadRenderStateSaver const saverC(pipe, D3DRS_CULLMODE, D3DCULL_NONE);
+    ScreenQuadRenderStateSaver const clipping(pipe, D3DRS_CLIPPING, FALSE);
+    ScreenQuadRenderStateSaver const ambient(pipe, D3DRS_AMBIENT, -1);
+    ScreenQuadRenderStateSaver const culling(pipe, D3DRS_CULLMODE, D3DCULL_NONE);
 
     pipe->SetRenderState(D3DRS_LIGHTING, 0);
     pipe->SetRenderState(D3DRS_SPECULARENABLE, 0);
@@ -933,6 +937,7 @@ void ScreenQuadFlush(IRenderPipeline* pipe, unsigned long key)
 // are drawn with stage 0 MAGFILTER / MINFILTER forced to point.
 unsigned char g_BigImageTilePointFilter = 1;
 
+// Flush each visible tile immediately and restore the saved filters even after clipping.
 // Retail: 0x00404720
 void __cdecl ScreenQuadDrawBigImageTile(void* textureHandle, unsigned long packedColor,
                                         float* destXy, float* uvQuad)
@@ -941,9 +946,9 @@ void __cdecl ScreenQuadDrawBigImageTile(void* textureHandle, unsigned long packe
     Win3DPushProjection();
     Win3DSetOrtho2D();
 
-    ScreenQuadRenderStateSaver const saverA(DALib::g_Pipeline, D3DRS_CLIPPING, FALSE);
-    ScreenQuadRenderStateSaver const saverB(DALib::g_Pipeline, D3DRS_AMBIENT, -1);
-    ScreenQuadRenderStateSaver const saverC(DALib::g_Pipeline, D3DRS_CULLMODE, D3DCULL_NONE);
+    ScreenQuadRenderStateSaver const clipping(DALib::g_Pipeline, D3DRS_CLIPPING, FALSE);
+    ScreenQuadRenderStateSaver const ambient(DALib::g_Pipeline, D3DRS_AMBIENT, -1);
+    ScreenQuadRenderStateSaver const culling(DALib::g_Pipeline, D3DRS_CULLMODE, D3DCULL_NONE);
 
     DALib::g_Pipeline->SetRenderState(D3DRS_LIGHTING, 0);
     DALib::g_Pipeline->SetRenderState(D3DRS_SPECULARENABLE, 0);
@@ -980,8 +985,8 @@ void __cdecl ScreenQuadDrawBigImageTile(void* textureHandle, unsigned long packe
         DALib::g_Pipeline->SetTextureStageState(0, D3DTSS_MINFILTER, D3DTEXF_POINT);
     }
 
-    ScreenQuadRenderStateSaver const saverD(DALib::g_Pipeline, D3DRS_ZFUNC, D3DCMP_ALWAYS);
-    ScreenQuadRenderStateSaver const saverE(DALib::g_Pipeline, D3DRS_ZWRITEENABLE, FALSE);
+    ScreenQuadRenderStateSaver const depthFunc(DALib::g_Pipeline, D3DRS_ZFUNC, D3DCMP_ALWAYS);
+    ScreenQuadRenderStateSaver const depthWrite(DALib::g_Pipeline, D3DRS_ZWRITEENABLE, FALSE);
 
     ScreenQuadSetMaterialKey(DACOM_CRC::GetCRC32("image"));
 
@@ -1047,6 +1052,7 @@ void __cdecl ScreenQuadDrawBigImageTile(void* textureHandle, unsigned long packe
     Win3DPopProjection();
 }
 
+// A subpixel half-width rejects the icon after writing the extents but before its centre.
 // Retail: 0x00403350
 unsigned char ScreenQuadProjectObjectExtent(ICamera* cam, float const* position, float size,
                                             float* outScreenX, float* outScreenY,

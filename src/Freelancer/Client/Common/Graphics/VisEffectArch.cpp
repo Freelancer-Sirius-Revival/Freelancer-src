@@ -33,8 +33,6 @@ namespace
 {
     static const float COLOR_SCALE = 0.003921569f; // 1/255
     static const float BRIGHT_MIN = 0.01f;
-    static const unsigned BRIGHT_MIN_BITS = 0x3c23d70a; // 0.01f
-    static const unsigned ONE_BITS = 0x3f800000;       // 1.0f
 
     // The EffectArch registry, keyed by the nickname's CreateID (unsigned compare), holding
     // operator-new'd EffectArchs.
@@ -310,6 +308,7 @@ unsigned EffectArch::FlagsDword() const
            ((unsigned)FlagsHigh[2] << 24);
 }
 
+// Count only new [Effect] entries. Reloading an existing nickname leaves the count unchanged.
 // Retail: 0x0040eac0
 int EffectArchLoadINI(char const* path, bool reload)
 {
@@ -495,8 +494,8 @@ bool EffectArch::ParseValue(INIReader* reader)
             return true;
         }
         size_t len = strlen(name);
-        if (len >= 0x20)
-            len = 0x1f;
+        if (len >= sizeof(LgtEffect))
+            len = sizeof(LgtEffect) - 1;
         memcpy(LgtEffect, name, len);
         LgtEffect[len] = '\0';
         LgtEffectLen = (unsigned)len;
@@ -527,8 +526,8 @@ bool EffectArch::ParseValue(INIReader* reader)
     return true;
 }
 
-// A reload's copy of an [Effect] merged into the registered one: every field that differs is
-// warned about, then copied.
+// Reload the primary visual, sound, light and flags. Keep the effect type, generic visual
+// and beam from the original definition.
 // Retail: 0x0040e6e0
 void EffectArch::Merge(EffectArch const* incoming)
 {
@@ -561,8 +560,8 @@ void EffectArch::Merge(EffectArch const* incoming)
         g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s: 'lgt_effect.name' changed to %s.",
               EFFECT_ARCH_CPP, 0x97, LgtEffect, incoming->LgtEffect);
         size_t len = strlen(incoming->LgtEffect);
-        if (len >= 0x20)
-            len = 0x1f;
+        if (len >= sizeof(LgtEffect))
+            len = sizeof(LgtEffect) - 1;
         memmove(LgtEffect, incoming->LgtEffect, len);
         LgtEffect[len] = '\0';
         LgtEffectLen = (unsigned)len;
@@ -686,25 +685,21 @@ void BeamEffectArch::Clamp()
 
     if (IntensityScale0 < BRIGHT_MIN)
     {
-        unsigned bits = BRIGHT_MIN_BITS;
-        IntensityScale0 = *reinterpret_cast<float*>(&bits);
+        IntensityScale0 = BRIGHT_MIN;
     }
     else if (IntensityScale0 > 1.0f)
     {
-        unsigned bits = ONE_BITS;
-        IntensityScale0 = *reinterpret_cast<float*>(&bits);
+        IntensityScale0 = 1.0f;
     }
 
     if (IntensityScale1 < BRIGHT_MIN)
     {
-        unsigned bits = BRIGHT_MIN_BITS;
-        IntensityScale1 = *reinterpret_cast<float*>(&bits);
+        IntensityScale1 = BRIGHT_MIN;
         return;
     }
     if (IntensityScale1 > 1.0f)
     {
-        unsigned bits = ONE_BITS;
-        IntensityScale1 = *reinterpret_cast<float*>(&bits);
+        IntensityScale1 = 1.0f;
     }
 }
 
@@ -913,6 +908,7 @@ VisEffectArch::~VisEffectArch()
     }
 }
 
+// Every call adds a reference. Only a successful first load returns true.
 // Retail: 0x0042e080
 bool VisEffectArch::AddRef()
 {
@@ -961,6 +957,7 @@ bool VisEffectArch::Release()
     return true;
 }
 
+// Reuse a known handle even at zero references. A new handle requires the file to open.
 // Retail: 0x00401160
 int ALELibLoad(char const* aleName)
 {
@@ -1012,6 +1009,7 @@ int ALELibLoad(char const* aleName)
     return handle;
 }
 
+// Keep the library registered at zero references so later loads can reuse it.
 // Retail: 0x00401300
 int ALELibRelease(int handle)
 {
@@ -1040,6 +1038,7 @@ int ALELibRelease(int handle)
     return count;
 }
 
+// Report each library still in use and clear the registry without resetting the handle counter.
 // Retail: 0x00401380
 int ALELibShutdown()
 {

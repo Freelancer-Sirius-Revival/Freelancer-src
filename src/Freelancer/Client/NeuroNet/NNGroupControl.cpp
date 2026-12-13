@@ -267,10 +267,10 @@ bool CNNGroupControl::Create(CWin3D* newParent, void* data)
         Vector const attachOffset = {-0.23f, 0.035f + 0.2f, 0.0f};
         m_AttentionTitle = CreateRichTextWin("AttentionTitle", 0.46f, 0.035f, &attachOffset,
                                              RICH_TEXT_NO_AUTO_SCROLLBAR);
-        CStyleNode style1(TEXT_STYLE_BODY);
-        m_AttentionTitle->AppendNode(style1);
-        CStyleNode style2(TEXT_STYLE_SCREEN_TITLE);
-        m_AttentionTitle->AppendNode(style2);
+        CStyleNode bodyStyle(TEXT_STYLE_BODY);
+        m_AttentionTitle->AppendNode(bodyStyle);
+        CStyleNode titleStyle(TEXT_STYLE_SCREEN_TITLE);
+        m_AttentionTitle->AppendNode(titleStyle);
         CRDLRefNode ref(m_Texts[NN_GROUP_TEXT_ATTENTION_REQUIRED]);
         m_AttentionTitle->AppendNode(ref);
     }
@@ -289,6 +289,7 @@ bool CNNGroupControl::Create(CWin3D* newParent, void* data)
     return true;
 }
 
+// Hide detaches the window. Both transitions refresh the request display.
 // Retail: 0x00462a40
 bool CNNGroupControl::ProcessMessage(unsigned msg, unsigned a, unsigned b)
 {
@@ -310,6 +311,7 @@ bool CNNGroupControl::ProcessMessage(unsigned msg, unsigned a, unsigned b)
     return CWinControl::ProcessMessage(msg, a, b);
 }
 
+// Expire hidden requests oldest first and tell the server about expired trades.
 // Retail: 0x00462ab0
 void CNNGroupControl::UpdateInactive()
 {
@@ -320,8 +322,8 @@ void CNNGroupControl::UpdateInactive()
         std::list<NNGroupRequest>::iterator it = m_Requests.begin();
         while (it != m_Requests.end())
         {
-            // An unsigned age above 20000 ms expires the request.
-            if ((unsigned)(nowMs - it->TimestampMs) <= 0x4e20)
+            // At exactly 20 seconds the request is still valid.
+            if ((unsigned)(nowMs - it->TimestampMs) <= 20000u)
                 break;
             if (it->From.ID != CHAT_ID_NONE.ID && it->ShipID != 0)
                 g_Server->StopTradeRequest(it->From.ID & 0xffff);
@@ -336,6 +338,7 @@ void CNNGroupControl::UpdateInactive()
     CWin3D::UpdateInactive();
 }
 
+// Refresh the displayed name when the chat channel table changes.
 // Retail: 0x00462ba0
 void CNNGroupControl::Update()
 {
@@ -347,6 +350,7 @@ void CNNGroupControl::Update()
     CWin3D::Update();
 }
 
+// Accept and decline consume the displayed request. Closing leaves it pending.
 // Retail: 0x00462bd0
 intptr_t CNNGroupControl::SetProperty(int msg, uintptr_t a, uintptr_t b)
 {
@@ -428,6 +432,7 @@ intptr_t CNNGroupControl::SetProperty(int msg, uintptr_t a, uintptr_t b)
     return CWinControl::SetProperty(msg, a, b);
 }
 
+// Show the oldest request here or signal it on the main button while hidden.
 // Retail: 0x00462e30
 void CNNGroupControl::RefreshRequestDisplay()
 {
@@ -524,13 +529,14 @@ void CNNGroupControl::RefreshRequestDisplay()
         }
     }
 
-    // m_BtnLeave shows while the group has members.
+    // Enable Leave while the group has members.
     if (!m_GroupMembers.empty())
         m_BtnLeave->Flags |= WIN3D_ACTIVE;
     else
         m_BtnLeave->Flags &= ~WIN3D_ACTIVE;
 }
 
+// Queue one request per ship even when the sender has no name for the chat notice.
 // Retail: 0x004632f0
 void CNNGroupControl::AddTradeRequest(unsigned shipID)
 {
@@ -602,7 +608,7 @@ void CNNGroupControl::ClearMembersAndRequests()
 // Retail: 0x00463630
 void CNNGroupControl::HandleInviteMessage(void const* buffer, unsigned sizeBytes)
 {
-    if (sizeBytes != 8)
+    if (sizeBytes != sizeof(NNGroupWireMessage))
     {
         GroupNotice(0x8df, "Received mis-sized invite message.\n");
         return;

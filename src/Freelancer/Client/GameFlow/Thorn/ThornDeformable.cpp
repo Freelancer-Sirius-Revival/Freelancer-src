@@ -209,8 +209,7 @@ Genresult DACOM_API CThornDeformable::DisconnectHardpoints(void* descArg)
     return GR_OK;
 }
 
-// Unlike the Compound's, the answer is converted into the script frame; an unknown
-// target type answers the origin / identity.
+// Convert the result to script coordinates. Unknown types start from the world origin and identity.
 // Retail: 0x00452730
 Genresult DACOM_API CThornDeformable::GetHardpointXform(int targetType, char const* name,
                                                         Transform* out)
@@ -364,6 +363,7 @@ Genresult DACOM_API CThornDeformable::StartIk(void* descArg, Vector* position, M
     return GR_GENERIC;
 }
 
+// Release the matching slot even if StartAim failed. Only a started aim needs StopAim.
 // Retail: 0x00452a30
 Genresult DACOM_API CThornDeformable::StopIk(void* descArg)
 {
@@ -395,6 +395,7 @@ Genresult DACOM_API CThornDeformable::StopIk(void* descArg)
     return result;
 }
 
+// Update the world-space target in place. StartAim received pointers into this slot.
 // Retail: 0x00452680
 Genresult DACOM_API CThornDeformable::UpdateIk(void* descArg, Vector* position, Matrix* orientation)
 {
@@ -487,20 +488,20 @@ void CThornDeformable::Stop()
     {
         m_Character->LightGroup = 0;
         m_Character->Layer = 0;
-        m_Character->RenderMode = 0;
+        m_Character->RenderMode = ROOM_RENDER_MESH;
     }
     m_Character->ResetScriptState(GetOwner()->GetOwnScript());
 }
 
 // Hands out the character's voice id and the character itself.
 // Retail: 0x00452df0
-bool CThornDeformable::FindActor(char const* inActorName, void** outActorField, CCharacterObject** outActor)
+bool CThornDeformable::FindActor(char const* inActorName, void** outVoiceID, CCharacterObject** outActor)
 {
     if (inActorName == nullptr)
         return false;
     if (_stricmp(m_ActorName, inActorName) != 0)
         return false;
-    *outActorField = reinterpret_cast<void*>((uintptr_t)m_Character->GetProps().VoiceID);
+    *outVoiceID = reinterpret_cast<void*>((uintptr_t)m_Character->GetProps().VoiceID);
     *outActor = m_Character;
     return true;
 }

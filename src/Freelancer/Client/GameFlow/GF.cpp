@@ -76,7 +76,7 @@ namespace
     // the base frame answers CLIENT_STATE_MISSION_BRIEFING
     bool s_GameflowMissionBriefing = false;
     // the base frame answers CLIENT_STATE_LAUNCHING, once
-    bool s_GameflowStateFive = false;
+    bool s_GameflowLaunchPending = false;
     float s_GameflowMsRemainder = 0.0f;        // the tick's sub-millisecond rest
     // The arrival caption's delay in milliseconds. Zeroed by EnterGameflowBase before it is read
     // there; its only other writer is GFScriptSequence::AddScript (SetGameflowArrivalDelayMs).
@@ -325,7 +325,7 @@ namespace
         SetClientMouseCursorDrawFlag(1);
     }
 
-    // The base frame: tick, draw, sound, and the next state code.
+    // A launch request takes precedence over a mission briefing for this frame.
     // Retail: 0x00558c10
     int UpdateGameflowBaseFrame()
     {
@@ -370,9 +370,9 @@ namespace
         int result = CLIENT_STATE_STAY;
         if (s_GameflowMissionBriefing)
             result = CLIENT_STATE_MISSION_BRIEFING;
-        if (s_GameflowStateFive)
+        if (s_GameflowLaunchPending)
         {
-            s_GameflowStateFive = false;
+            s_GameflowLaunchPending = false;
             result = CLIENT_STATE_LAUNCHING;
         }
         return result;
@@ -465,6 +465,7 @@ namespace
         return true;
     }
 
+    // Stop hotspot tracking and send a leave event to the current target.
     // Retail: 0x00437260
     void CGF::Slot05()
     {
@@ -534,15 +535,14 @@ namespace
         m_FirstFramePending = 0;
     }
 
+    // The first update enters the base. Frame timing comes from the client clock.
     // Retail: 0x004372e0
     int CGF::Update(float deltaSeconds)
     {
-        // The argument is not read.
         (void)deltaSeconds;
         CGF* const state = this;
         if (state->m_FirstFramePending == 1)
         {
-            // The first frame enters the base.
             state->m_FirstFramePending = 0;
             RefreshLoadingProgress();
             // The NN system (NN_MainButton and the voice init).
@@ -601,10 +601,12 @@ namespace
     // See ResetEngineInstanceCache in GF.h.
     struct EngineInstanceCache
     {
+        static const int CAPACITY = 256;
+
         // Retail: 0x00434920
         EngineInstanceCache()
         {
-            for (int index = 0; index < 0x100; ++index)
+            for (int index = 0; index < CAPACITY; ++index)
             {
                 Handles[index] = INVALID_ARCHETYPE_INDEX;
                 Entries[index] = nullptr;
@@ -629,7 +631,7 @@ namespace
                 Archetype::ReleaseMaterialEntrySlot(&Entries[index]);
                 DALib::g_Engine->ReleaseHandle(Handles[index]);
             }
-            for (int index = 0; index < 0x100; ++index)
+            for (int index = 0; index < CAPACITY; ++index)
             {
                 Handles[index] = INVALID_ARCHETYPE_INDEX;
                 Entries[index] = nullptr;
@@ -637,8 +639,8 @@ namespace
             Count = 0;
         }
 
-        ArchetypeIndex Handles[0x100];
-        Archetype::CliMaterialEntry* Entries[0x100];
+        ArchetypeIndex Handles[CAPACITY];
+        Archetype::CliMaterialEntry* Entries[CAPACITY];
         int Count;
     };
 
@@ -675,6 +677,7 @@ bool ShutdownGameflow()
     return ReportLeakedHotspots();
 }
 
+// A zero location selects the start room. Entry from the intro skips the landing and caption.
 // Retail: 0x005588a0
 bool EnterGameflowBase(unsigned baseID, unsigned locationID, bool fromIntro)
 {
@@ -700,7 +703,7 @@ bool EnterGameflowBase(unsigned baseID, unsigned locationID, bool fromIntro)
     s_GameflowMsRemainder = 0.0f;
     RefreshLoadingProgress();
     s_GameflowMissionBriefing = false;
-    s_GameflowStateFive = false;
+    s_GameflowLaunchPending = false;
     RoomControlSetLandingPending(fromIntro ? 0 : 1);
     // The LocationController's keep-audio flag, which the next ApplyClientLocationAudio reads
     // and clears.
@@ -766,6 +769,7 @@ void SetGameflowArrivalDelayMs(unsigned delayMs)
     s_GameflowArrivalDelayMs = delayMs;
 }
 
+// Pass zero frame time through the second frame after this request.
 // Retail: 0x00558bf0
 void HoldGameflowTime()
 {
@@ -773,9 +777,9 @@ void HoldGameflowTime()
 }
 
 // Retail: 0x00558c00
-void RequestGameflowStateFive()
+void RequestGameflowLaunch()
 {
-    s_GameflowStateFive = true;
+    s_GameflowLaunchPending = true;
 }
 
 // Retail: 0x0043d590

@@ -36,10 +36,13 @@ struct GFCameraSlot
 // The whole pool: 256 slots, their priorities and flags, and the active slot.
 struct GFCameraPool
 {
-    GFCameraSlot Slots[0x100];
-    int Priority[0x100];               // -1 when free
-    unsigned char CanBeActive[0x100];
-    unsigned char Occupied[0x100];
+    static const int SLOT_COUNT = 256;
+    static const int EMPTY_PRIORITY = -256;
+
+    GFCameraSlot Slots[SLOT_COUNT];
+    int Priority[SLOT_COUNT];               // -1 when free
+    unsigned char CanBeActive[SLOT_COUNT];
+    unsigned char Occupied[SLOT_COUNT];
     int ActiveIndex;                   // -1 when none
 
     // Every slot back to the defaults, every priority -1, both byte arrays 0, no active slot
@@ -82,8 +85,8 @@ struct CThornCamera : CThornComponent
 
     // ICameraControl (CameraSlot4, SetAspect, CameraSlot9 and GetAspect keep the defaults)
     Genresult DACOM_API SetFov(const float* fov) override;
-    Genresult DACOM_API SetNear(const float* nearObject) override;
-    Genresult DACOM_API SetFar(const float* farObject) override;
+    Genresult DACOM_API SetNear(const float* nearPlane) override;
+    Genresult DACOM_API SetFar(const float* farPlane) override;
     Genresult DACOM_API GetFov(float* outFov) override;
     Genresult DACOM_API GetNear(float* outNear) override;
     Genresult DACOM_API GetFar(float* outFar) override;
@@ -115,8 +118,8 @@ struct CThornCameraReference : CThornReference
 
     // ICameraControl
     Genresult DACOM_API SetFov(const float* fov) override;
-    Genresult DACOM_API SetNear(const float* nearObject) override;
-    Genresult DACOM_API SetFar(const float* farObject) override;
+    Genresult DACOM_API SetNear(const float* nearPlane) override;
+    Genresult DACOM_API SetFar(const float* farPlane) override;
     Genresult DACOM_API GetFov(float* outFov) override;
     Genresult DACOM_API GetNear(float* outNear) override;
     Genresult DACOM_API GetFar(float* outFar) override;

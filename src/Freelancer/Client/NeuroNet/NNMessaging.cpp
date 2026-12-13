@@ -94,10 +94,9 @@ namespace
         {
             Source = handle;
         }
-        // Category 5: voice.
         if (Source != nullptr)
         {
-            SetClientSoundSourceType(Source, 5);
+            SetClientSoundSourceType(Source, SOUND_SOURCE_VOICE_DUCKED);
         }
     }
 
@@ -138,6 +137,7 @@ void NNVoiceInit()
     s_NNVoiceProfile = LookupClientVoice(s_NNVoiceID);
 }
 
+// Drop one finished or unplayed line per frame, even when the letterbox blocked playback.
 // Retail: 0x00489e00
 void NNVoiceTick(float unused)
 {

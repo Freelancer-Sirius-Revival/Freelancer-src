@@ -737,9 +737,9 @@ void CTexturePanels::DrawPiece(ICamera* camera, int pieceIndex)
     RenderStateRestorer saveZFunc(D3DRS_ZFUNC);
     saveZFunc.Pipeline->SetRenderState((D3DRENDERSTATETYPE)saveZFunc.State, D3DCMP_LESSEQUAL);
 
-    // The linear filter call never reads its argument.
-    Win3DSetTextureFilterLinear(nullptr);
-    Win3DSetTextureFilterPoint();
+    // The original restores wrapping immediately after clamping both axes.
+    Win3DClampTextureCoordinates(nullptr);
+    Win3DWrapTextureCoordinates();
 
     // The zone-local camera position goes into a scratch the loop overwrites before anything
     // reads it.

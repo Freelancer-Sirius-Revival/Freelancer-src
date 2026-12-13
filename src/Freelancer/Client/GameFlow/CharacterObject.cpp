@@ -134,8 +134,8 @@ void CharacterLODSet::BuildDeformable(Bodypart const* const* bodyParts)
         childLODLimit = 3;
     }
 
-    DeformPartDesc entries[4];
-    for (int index = 0; index < 4; ++index)
+    DeformPartDesc entries[BODYPART_TYPE_COUNT];
+    for (int index = 0; index < BODYPART_TYPE_COUNT; ++index)
     {
         entries[index].LODCount = 0;
         entries[index].LODs = nullptr;
@@ -147,26 +147,26 @@ void CharacterLODSet::BuildDeformable(Bodypart const* const* bodyParts)
 
     // One entry per bodypart with a mesh; with FileSystem and Name zeroed Deformable2 opens
     // the part by Path.
-    DeformLODDesc lodSlots[4][16];
-    char paths[4][0x400];
+    DeformLODDesc lodSlots[BODYPART_TYPE_COUNT][MAX_LODS_PER_PART];
+    char paths[BODYPART_TYPE_COUNT][0x400];
     int count = 0;
-    for (int index = 0; index < 4; ++index)
+    for (int index = 0; index < BODYPART_TYPE_COUNT; ++index)
     {
         Bodypart const* const part = bodyParts[index];
         if (part == nullptr || part->Mesh.empty())
             continue;
         strcpy(paths[count], GetFullFilename(part->Mesh.c_str()));
-        for (int lod = 0; lod < 16; ++lod)
+        for (int lod = 0; lod < MAX_LODS_PER_PART; ++lod)
         {
             lodSlots[count][lod].FileSystem = nullptr;
             lodSlots[count][lod].Name = nullptr;
         }
-        entries[count].LODCount = 16;
+        entries[count].LODCount = MAX_LODS_PER_PART;
         entries[count].LODs = lodSlots[count];
         entries[count].Field08 = 0;
         entries[count].Path = paths[count];
         entries[count].Flags = partFlags;
-        entries[count].LODLimit = (index == 0) ? 0xFFFFFFFF : childLODLimit;
+        entries[count].LODLimit = (index == BODYPART_BODY) ? 0xFFFFFFFF : childLODLimit;
         ++count;
     }
 
@@ -176,8 +176,8 @@ void CharacterLODSet::BuildDeformable(Bodypart const* const* bodyParts)
     RefreshLoadingProgress();
 
     // A material-library reference per bodypart mesh while the body loads.
-    Archetype::CliMaterialEntry* materials[4];
-    for (int index = 0; index < 4; ++index)
+    Archetype::CliMaterialEntry* materials[BODYPART_TYPE_COUNT];
+    for (int index = 0; index < BODYPART_TYPE_COUNT; ++index)
     {
         Bodypart const* const part = bodyParts[index];
         if (part == nullptr || part->Mesh.empty())
@@ -190,7 +190,7 @@ void CharacterLODSet::BuildDeformable(Bodypart const* const* bodyParts)
     DALib::g_Deform->Create(&Instance, &table, nullptr, nullptr, nullptr);
     RefreshLoadingProgress();
 
-    for (int index = 0; index < 4; ++index)
+    for (int index = 0; index < BODYPART_TYPE_COUNT; ++index)
     {
         Bodypart const* const part = bodyParts[index];
         if (part == nullptr || part->Mesh.empty())
@@ -203,7 +203,7 @@ void CharacterLODSet::BuildDeformable(Bodypart const* const* bodyParts)
     // LOD's switch distance (DetailSwitchTable::GetSwitchDistance(fraction * 100.0)); the
     // last one is the table's distance at 0. A part without a mesh gets 0 and no table.
     int entryIndex = 0;
-    for (int index = 0; index < 4; ++index)
+    for (int index = 0; index < BODYPART_TYPE_COUNT; ++index)
     {
         Bodypart const* const part = bodyParts[index];
         if (part == nullptr || part->Mesh.empty())
@@ -219,11 +219,11 @@ void CharacterLODSet::BuildDeformable(Bodypart const* const* bodyParts)
             DetailSwitchTable* const detailSwitchTable = part->SwitchTable;
             float const fraction = (float)(
                 (double)entries[entryIndex].LODs[lod].Fraction * 100.0);
-            SwitchObject[index][lod] = detailSwitchTable->GetSwitchDistance(fraction);
+            SwitchDistances[index][lod] = detailSwitchTable->GetSwitchDistance(fraction);
             Tables[index] = detailSwitchTable;
         }
         if (Counts[index] > 0)
-            SwitchObject[index][Counts[index] - 1] = part->SwitchTable->GetSwitchDistance(0.0f);
+            SwitchDistances[index][Counts[index] - 1] = part->SwitchTable->GetSwitchDistance(0.0f);
         ++entryIndex;
     }
 }
@@ -328,7 +328,7 @@ CCharacterObject::CCharacterObject(CRoomRuntime* inOwner, CharacterDesc const& d
     : CRoomObject(inOwner)
 {
     m_LOD.Instance = nullptr;
-    for (int index = 0; index < 4; ++index)
+    for (int index = 0; index < BODYPART_TYPE_COUNT; ++index)
     {
         m_LOD.Counts[index] = 0;
         m_LOD.Tables[index] = nullptr;
@@ -336,7 +336,7 @@ CCharacterObject::CCharacterObject(CRoomRuntime* inOwner, CharacterDesc const& d
     m_Hotspot = nullptr;
     m_Role = CHARACTER_ROLE_NONE;
     m_Placement = nullptr;
-    for (int index = 0; index < 4; ++index)
+    for (int index = 0; index < BODYPART_TYPE_COUNT; ++index)
         m_LODIDs[index] = -1;
     for (int index = 0; index < MAX_ACCESSORIES; ++index)
     {
@@ -393,7 +393,7 @@ CCharacterObject::~CCharacterObject()
         if (m_LOD.Instance != nullptr)
             DALib::g_Deform->Destroy(m_LOD.Instance);
         m_LOD.Instance = nullptr;
-        for (index = 0; index < 4; ++index)
+        for (index = 0; index < BODYPART_TYPE_COUNT; ++index)
         {
             m_LOD.Counts[index] = 0;
             m_LOD.Tables[index] = nullptr;
@@ -407,6 +407,7 @@ CCharacterObject::~CCharacterObject()
     // The members' destructors and ~CRoomObject follow.
 }
 
+// Build the room character and advance its idle sequence by a random offset.
 // Retail: 0x00444290
 void CCharacterObject::Load(CharacterDesc const& desc)
 {
@@ -459,12 +460,12 @@ void CCharacterObject::Load(CharacterDesc const& desc)
         if (s_SharedCharacterLOD.Instance == nullptr)
             s_SharedCharacterLOD.BuildDeformable(bodyParts);
         m_LOD.Instance = s_SharedCharacterLOD.Instance;
-        for (index = 0; index < 4; ++index)
+        for (index = 0; index < BODYPART_TYPE_COUNT; ++index)
         {
             m_LOD.Counts[index] = s_SharedCharacterLOD.Counts[index];
             m_LOD.Tables[index] = s_SharedCharacterLOD.Tables[index];
-            for (int lod16 = 0; lod16 < 16; ++lod16)
-                m_LOD.SwitchObject[index][lod16] = s_SharedCharacterLOD.SwitchObject[index][lod16];
+            for (int lod = 0; lod < CharacterLODSet::MAX_LODS_PER_PART; ++lod)
+                m_LOD.SwitchDistances[index][lod] = s_SharedCharacterLOD.SwitchDistances[index][lod];
         }
     }
 
@@ -607,6 +608,7 @@ void CCharacterObject::SetFloorHeight(float value)
     m_PoseDirty = 1;
 }
 
+// Resume the idle sequence after a takeover and update the pose and hover text.
 // Retail: 0x004449d0
 void CCharacterObject::Update(double deltaSeconds)
 {
@@ -669,7 +671,7 @@ void CCharacterObject::Update(double deltaSeconds)
     CSpaceCamera* const cam = Win3DGetCamera();
     Vector local;
     cam->ScreenToNearPlane(local, (float)m_Hotspot->ScreenRect.Left,
-                           (float)(m_Hotspot->ScreenRect.Top + -0x1e));
+                           (float)(m_Hotspot->ScreenRect.Top - 30));
     Matrix camOrientation = cam->WorldXform.rotation;
     Vector world;
     Win3DTransformByMatrix(world, camOrientation, local);
@@ -689,6 +691,7 @@ void CCharacterObject::Update(double deltaSeconds)
     NNToolTipFeedHover(&info);
 }
 
+// Pack LOD choices in mesh order, skipping parts with no levels.
 // Retail: 0x00444f90
 void CCharacterObject::PickLods(ICamera* camera)
 {
@@ -718,7 +721,7 @@ void CCharacterObject::PickLods(ICamera* camera)
     // 100% switch distance, one LOD coarser, or past the last: the first part keeps its last LOD,
     // the others none. The picks are packed.
     int written = 0;
-    for (int part = 0; part < 4; ++part)
+    for (int part = 0; part < BODYPART_TYPE_COUNT; ++part)
     {
         int const count = m_LOD.Counts[part];
         if (count <= 0)
@@ -731,7 +734,7 @@ void CCharacterObject::PickLods(ICamera* camera)
         int index = 0;
         for (index = 0; index < count; ++index)
         {
-            if (!(m_LOD.SwitchObject[part][index] < adjusted))
+            if (!(m_LOD.SwitchDistances[part][index] < adjusted))
                 break;
         }
         if (index < count)
@@ -744,8 +747,8 @@ void CCharacterObject::PickLods(ICamera* camera)
                 {
                     if (index + 1 < count)
                         pick = index + 1;
-                    else if (part == 0)
-                        pick = m_LOD.Counts[0] - 1;
+                    else if (part == BODYPART_BODY)
+                        pick = m_LOD.Counts[BODYPART_BODY] - 1;
                     else
                         pick = -1;
                 }
@@ -754,10 +757,11 @@ void CCharacterObject::PickLods(ICamera* camera)
         m_LODIDs[written] = pick;
         ++written;
     }
-    for (; written < 4; ++written)
+    for (; written < BODYPART_TYPE_COUNT; ++written)
         m_LODIDs[written] = -1;
 }
 
+// The room camera controls picking and visibility even when another camera draws the body.
 // Retail: 0x00445150
 void CCharacterObject::DrawOpaque(ICamera* camera)
 {
@@ -833,6 +837,7 @@ void CCharacterObject::RestartOwnScript()
     m_OwnScriptPlaying = 1;
 }
 
+// Bind a looping idle sequence to this character in the placement frame.
 // Retail: 0x00445340
 GFScriptSequence* CCharacterObject::CreateOwnScript(char const* scriptName, unsigned char spatial)
 {
@@ -877,7 +882,7 @@ GFScriptSequence* CCharacterObject::CreateOwnScript(char const* scriptName, unsi
     // This character in the mirror; the sequence binds the mirror's first.
     sequence->AddScript(scriptName, SCRIPT_ENTRY_PLAIN, &frame, engine);
     sequence->AddMirror(this, nullptr);
-    sequence->SetBindMode(1);
+    sequence->SetBindMode(SCRIPT_BIND_MIRROR_FIRST);
     sequence->SetOwnScript(1);
     sequence->SetLoop(1);
     sequence->SetLetterbox(0);
@@ -991,6 +996,7 @@ void CCharacterObject::OnHotspotLeave(unsigned long /*cookie*/, int const* /*poi
     NNToolTipHideGlobal();
 }
 
+// Record the faction visit before the navigation bar gets a chance to take the click.
 // Retail: 0x00445c10
 void CCharacterObject::OnHotspotClick(unsigned long cookie, int const* point)
 {
@@ -1046,6 +1052,7 @@ void CCharacterObject::TakeOverForScript(unsigned char keepOwnScript)
     NoUpdate = 1;
 }
 
+// A temporary takeover ends here. Update restarts the idle sequence on the next active frame.
 // Retail: 0x00445540
 void CCharacterObject::ResetScriptState(unsigned char release)
 {
@@ -1131,11 +1138,10 @@ void CCharacterObject::ReplaceProps(CharacterProperties const& props)
     m_Props = props;
 }
 
+// The next voice token, even for another character, overwrites the returned name.
 // Retail: 0x00445720
 char const* CCharacterObject::ResolveBgcsContextToken(char const* templateName) const
 {
-    // Every exit returns s_BgcsContextBuffer.
-
     int const gender = GetCostumeDescriptions()->GetCostumeGender(m_Props.Cost);
     if (gender == GENDER_MALE)
         strcpy(s_BgcsContextBuffer, "gcs_ml_");
@@ -1218,7 +1224,7 @@ void ReleaseSharedCharacterLOD()
     if (s_SharedCharacterLOD.Instance != nullptr)
         DALib::g_Deform->Destroy(s_SharedCharacterLOD.Instance);
     s_SharedCharacterLOD.Instance = nullptr;
-    for (int index = 0; index < 4; ++index)
+    for (int index = 0; index < BODYPART_TYPE_COUNT; ++index)
     {
         s_SharedCharacterLOD.Counts[index] = 0;
         s_SharedCharacterLOD.Tables[index] = nullptr;
@@ -1242,6 +1248,7 @@ CCharacterObject* CreateCharacterObject(CharacterProperties const& props, CharPl
     return character;
 }
 
+// Bind the room actors to the dialogue sequence. Dealer scenes also count as transitions.
 // Retail: 0x00435dd0
 void StartCharacterBehaviorScript(CCharacterObject* character, CRoomRuntime* room,
                                   CharPlaceInfo const* placement, unsigned behaviorKey,
@@ -1282,15 +1289,15 @@ void StartCharacterBehaviorScript(CCharacterObject* character, CRoomRuntime* roo
 
     // BindSingleCharacter set -- this character alone, bound as the mirror's first;
     // clear -- the listed characters by key under their names, bound by name.
-    int bindMode = 0;
+    int bindMode = SCRIPT_BIND_SEQUENCE;
     if (behavior->BindSingleCharacter != 0)
     {
         sequence->AddMirror(character, nullptr);
-        bindMode = 1;
+        bindMode = SCRIPT_BIND_MIRROR_FIRST;
     }
     else
     {
-        bindMode = 2;
+        bindMode = SCRIPT_BIND_MIRROR_BY_NAME;
         for (index = 0; index < behavior->IDArrayCount; ++index)
         {
             char const* const name = behavior->StringArray[index];

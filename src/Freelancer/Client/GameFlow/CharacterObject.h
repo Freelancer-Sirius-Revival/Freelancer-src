@@ -10,6 +10,7 @@
 // by the GameFlow script spawn for a DEFORMABLE entity no room character stands in for.
 
 #include "Common/Csys.h"
+#include "Common/Costume.h"
 #include "Hotspot.h"
 #include "RoomControl.h"
 
@@ -22,10 +23,12 @@ struct ICamera;
 // ReleaseSharedCharacterLOD releases.
 struct CharacterLODSet
 {
+    static const int MAX_LODS_PER_PART = 16;
+
     void* Instance;                   // the IDeformable instance
-    int Counts[4];                    // the LOD count of each bodypart (0 = no part)
-    float SwitchObject[4][16];              // each LOD's switch distance
-    DetailSwitchTable* Tables[4];     // the bodypart's DetailSwitchTable
+    int Counts[BODYPART_TYPE_COUNT];  // no levels for a missing bodypart
+    float SwitchDistances[BODYPART_TYPE_COUNT][MAX_LODS_PER_PART];
+    DetailSwitchTable* Tables[BODYPART_TYPE_COUNT];     // the bodypart's DetailSwitchTable
 
     // Build the deformable from the four bodyparts (0 body, 1 head,
     // 2 left hand, 3 right hand) and read back its LOD switch table.
@@ -84,7 +87,7 @@ enum CharacterScriptState : int
 {
     CHARACTER_SCRIPT_OWN = 0,       // its own idle script may run
     CHARACTER_SCRIPT_TAKEN_OVER = 1, // a sequence took the character (TakeOverForScript)
-    CHARACTER_SCRIPT_RELEASED = 2,  // released without release (ResetScriptState)
+    CHARACTER_SCRIPT_RELEASED = 2,  // Update resumes the idle script
 };
 
 // CCharacterObject::m_Role, from the placement's setpoint segment (Load).
@@ -178,7 +181,7 @@ private:
     CharacterProperties m_Props;         // the server's record
     CharPlaceInfo* m_Placement;
     int m_PlacementIndex;                // -1 = not on a room placement
-    int m_LODIDs[4];                     // PickLods's pick per part, -1 = none
+    int m_LODIDs[BODYPART_TYPE_COUNT];  // packed in mesh order, -1 = none
     long m_AccessoryInstances[MAX_ACCESSORIES];      // -1 = none
     CHardpointSummary m_AccessoryHardpoints[MAX_ACCESSORIES];
     int m_AccessoryCount;

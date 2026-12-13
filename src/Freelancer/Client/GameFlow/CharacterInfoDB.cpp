@@ -68,6 +68,7 @@ CharacterInfoDB::~CharacterInfoDB()
     }
 }
 
+// A known script takes a reference even if its file fails to open.
 // Retail: 0x00434d10
 void* CharacterInfoDB::AcquireScript(unsigned id)
 {
@@ -131,10 +132,10 @@ void CharacterInfoDB::ReleaseScriptByName(char const* name)
     ReleaseScript(CreateID(name));
 }
 
+// The first file to supply a script ID wins.
 // Retail: 0x00434f40
 void CharacterInfoDB::AddScript(char const* name, std::string const* file)
 {
-    // The result of the unique insert is not looked at.
     unsigned const id = CreateID(name);
     CharacterScript script;
     script.Name = name;
@@ -205,6 +206,7 @@ void CharacterInfoDB::QueueScript(char const* name)
     m_Queued.push_back(&it->second);
 }
 
+// Load names in batches from one file at a time. Every queued use takes a reference.
 // Retail: 0x004353a0
 void CharacterInfoDB::FlushQueuedScripts()
 {
@@ -215,11 +217,10 @@ void CharacterInfoDB::FlushQueuedScripts()
             return;
         }
 
-        // One pass. The first entry picks the file; entries of another file stay. Up to 0x100
-        // matching entries leave the queue with a reference each, and the names of the ones
-        // nobody held yet are collected.
+        // Only names that need loading count towards the batch limit.
+        int const MAX_NEW_NAMES = 256;
         std::string const* file = nullptr;
-        char const* names[0x100];
+        char const* names[MAX_NEW_NAMES];
         int count = 0;
         std::list<CharacterScript*>::iterator it = m_Queued.begin();
         while (it != m_Queued.end())
@@ -234,7 +235,7 @@ void CharacterInfoDB::FlushQueuedScripts()
                 ++it;
                 continue;
             }
-            if (count >= 0x100)
+            if (count >= MAX_NEW_NAMES)
             {
                 break;
             }
@@ -306,6 +307,7 @@ void PreloadCharacterScripts()
     }
 }
 
+// Keep the file index and pending queue when discarding the loaded animations.
 // Retail: 0x00435630
 void CharacterInfoDB::ResetScripts()
 {

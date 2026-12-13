@@ -53,10 +53,8 @@ public:
     void Load(CostumeDescriptions const* descs);
     // A known name is queued for FlushQueuedScripts.
     void QueueScript(char const* name);
-    // The queue in rounds -- per round every queued script of the first entry's
-    // file (at most 0x100) takes a reference and leaves the queue, and the ones that were not
-    // loaded yet are added to m_AnimScript in one AddScriptNames call (a warning to the debug
-    // log when the file does not open).
+    // Each pass takes references for scripts from the first queued file until it has
+    // 256 new names to load or reaches the end. A failed open leaves the references in place.
     void FlushQueuedScripts();
 
     // The three containers of s_CharacterInfoDB emptied and m_AnimScript closed. Callers:

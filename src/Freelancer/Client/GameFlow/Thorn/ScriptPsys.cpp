@@ -129,6 +129,7 @@ Genresult DACOM_API CThornPsys::Tick(int deltaMs)
     return GR_OK;
 }
 
+// Keep the last script value even without an effect. A live effect uses it as outer time.
 // Retail: 0x00454070
 Genresult DACOM_API CThornPsys::SetSparam(float value)
 {

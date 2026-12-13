@@ -14,9 +14,9 @@
 #include <stdint.h>
 #include <vector>
 #include "Common/ColorRGB.h"
+#include "Common/RoomData.h"
 
 struct ICamera;
-class RoomData;
 class BaseData;
 struct IRenderPipeline;
 
@@ -253,6 +253,13 @@ struct CRoomRuntime : public CRoomObject, public CEventHandler
     unsigned char HasStartScriptRan() const { return m_SceneFlags[ROOM_START_SCRIPT_RAN]; }
 
 private:
+    static const int CHARACTER_SLOTS = 64;
+    static const int PROP_SLOTS = 128;
+    static const int LIGHT_SLOTS = 128;
+    static const int FLASHLIGHT_SLOTS = 512;
+    static const int CONTROLLER_SLOTS = 128;
+    static const int ROOM_SCENE_SLOTS = 16;
+
     unsigned m_BaseID;                   // the room load's base argument
     unsigned m_RoomID;                    // the room load's room argument
     BaseData* m_LocationBase;             // the BaseData of m_BaseID
@@ -263,12 +270,12 @@ private:
     unsigned long m_MainScript;           // loaded into m_Scripts when not -1
     AnimScriptSet m_Scripts;
     // The playback of each room animation (StartAnimations), -1 when it has none.
-    unsigned long m_AnimationPlaybacks[0x20]; // all -1 at first
+    unsigned long m_AnimationPlaybacks[RoomData::ANIMATION_SLOTS]; // all -1 at first
     // One light wrapper per RoomData light (Create).
-    GFLightWrapper* m_RoomLights[0x80];
+    GFLightWrapper* m_RoomLights[LIGHT_SLOTS];
     int m_RoomLightCount;
     // The per-frame light list CollectLights builds (at most 0x80).
-    GFLightWrapper* m_FrameLights[0x80];
+    GFLightWrapper* m_FrameLights[LIGHT_SLOTS];
     int m_FrameLightCount;
     ColorRGB m_FrameAmbient;              // the RoomData ambient colour, or 0 in single-light mode
     int m_SingleLightIndex;               // index into m_RoomLights for single-light mode
@@ -277,31 +284,31 @@ private:
     std::vector<RoomCharPlacement> m_Placements;
     // Indexed by RoomSceneFlag.
     unsigned char m_SceneFlags[4];
-    CCharacterObject* m_Characters[0x40];    // the room's characters (UpdateCharacter)
+    CCharacterObject* m_Characters[CHARACTER_SLOTS];    // the room's characters (UpdateCharacter)
     // The room's props: LoadProps appends one CObjectProp per enabled RoomData prop record,
     // AddProp appends one more, FindProp finds one by name.
-    CObjectProp* m_Props[0x80];
+    CObjectProp* m_Props[PROP_SLOTS];
     int m_PropCount;
     // The room's FlashLight objects (LoadFlashlights fills them from the RoomData
     // FlashLightSet records); Draw hands them to DrawFlashlightFlares.
-    FlashLight* m_Flashlights[0x200];
+    FlashLight* m_Flashlights[FLASHLIGHT_SLOTS];
     int m_FlashlightCount;
     RoomShipPadTable m_ShipPads;
     // The room's "scene =" scripts StartScenes collects by type (ambient, traffic, once),
     // malloc'd paths, each with a flag byte (1 for the room's own records) and a count.
-    char* m_SceneAmbient[0x10];
-    unsigned char m_SceneAmbientFlag[0x10];
+    char* m_SceneAmbient[ROOM_SCENE_SLOTS];
+    unsigned char m_SceneAmbientSoundsUseFade[ROOM_SCENE_SLOTS];
     int m_SceneAmbientCount;
-    char* m_SceneTraffic[0x10];
-    unsigned char m_SceneTrafficFlag[0x10];
+    char* m_SceneTraffic[ROOM_SCENE_SLOTS];
+    unsigned char m_SceneTrafficSoundsUseFade[ROOM_SCENE_SLOTS];
     int m_SceneTrafficCount;
-    char* m_SceneOnce[0x10];
-    unsigned char m_SceneOnceFlag[0x10];
+    char* m_SceneOnce[ROOM_SCENE_SLOTS];
+    unsigned char m_SceneOnceSoundsUseFade[ROOM_SCENE_SLOTS];
     int m_SceneOnceCount;
     // The room buttons BuildButtons builds from the RoomData hotspots (one per hotspot whose
     // behavior is HOTSPOT_EXIT_DOOR .. HOTSPOT_FRONT_DESK) and their count
     // (RoomControlHotspot.h).
-    CRoomButton* m_Controllers[0x80];
+    CRoomButton* m_Controllers[CONTROLLER_SLOTS];
     int m_ControllerCount;
     // The room camera move (TrackCamera starts it, UpdateCameraMove runs it, SnapCamera /
     // ClearCameraMoving stop it). To* is where the camera goes (from a RoomData camera), From*
@@ -336,9 +343,9 @@ public:
     void DrawObject(CRoomObject* object);
 
     // With the SHADOWS option, "shadow_glare" and the room's shadow light on:
-    // IFLAppearance::DrawFixedShadows (flag set) or DrawFadingShadows with the camera and the
+    // IFLAppearance::DrawFixedShadows (fixedShadow set) or DrawFadingShadows with the camera and the
     // dword pair {instance, the bits of height (the floor height)}.
-    void DrawShadow(unsigned long instance, float height, unsigned char flag);
+    void DrawShadow(unsigned long instance, float height, unsigned char fixedShadow);
 
     // Fog enable, scene ambient and the lights for object. CCharacterObject's draw calls it
     // directly.
@@ -387,8 +394,7 @@ public:
     bool TrackScriptCamera(int stepForward, RoomCameraDoneCallback done, void* doneContext, void* b,
                            unsigned char repeatIfThere);
 
-    // Sets ROOM_START_SCRIPT_REQUESTED: the room update runs the room characters' start script
-    // again. Caller: the Gf script sequence stop.
+    // Ask Update to check for a character start script if the room has yet to do so.
     void RequestCharacterScripts();
 
     // The room's scene scripts started (StartScenes) as Gf script sequences, then the character
@@ -403,37 +409,21 @@ public:
     // dithering off.
     void Draw();
 
-    // Defined in RoomControl.cpp.
+    // ClearButtons initialises the slots. DeleteButtons releases the live controllers.
     void ClearButtons();
-
-    // Defined in RoomControl.cpp.
     void DeleteButtons();
-
-    // Defined in RoomControl.cpp.
     void LoadProps();
-
-    // Defined in RoomControl.cpp.
     void DeleteCharacter(int slot);
 
-    // Defined in RoomControl.cpp.
+    // The last character with an autoplay behaviour wins.
     bool FindStartScript(int* outCharacterKey, int* outBehaviorKey);
 
-    // Defined in RoomControl.cpp.
+    // Play room scenes first. An autoplay behaviour suppresses the usual entry sequences.
     void StartScenes();
-
-    // Defined in RoomControl.cpp.
     void UpdateButtons(float delta);
-
-    // Defined in RoomControl.cpp.
     void StartAnimations();
-
-    // Defined in RoomControlHotspot.cpp.
     void BuildButtons();
-
-    // Defined in RoomControl.cpp.
     void LoadFlashlights();
-
-    // Defined in RoomControl.cpp.
     void CollectLights(ICamera* /*Camera*/);
 
     // RoomShipPadTable::HasLandingScript on m_ShipPads: the room has a player ship pad and its

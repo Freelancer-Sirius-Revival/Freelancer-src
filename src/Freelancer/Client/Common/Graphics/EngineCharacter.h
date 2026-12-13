@@ -49,15 +49,11 @@ struct EngineCharacterPartPath
 
 struct EngineCharacterBodyDesc
 {
-    // The eight entries {0,0,0,0,0,-1} and eight empty paths, m_Count = 0,
-    // m_Entries = &m_Entry[0]; then the Costume's four bodyparts in the order
-    // partIDs[1] (type 0, inserted at the front), partIDs[0] (type 1), partIDs[2] (type 2, through
-    // AddPart) and partIDs[3] (type 3). A zero id is skipped; an id the costume table does
-    // not know still takes a slot, with an empty path.
+    // Fill the table in BodypartType order. Skip zero ids and leave the path empty for
+    // any other id missing from the costume descriptions.
     explicit EngineCharacterBodyDesc(Costume const& source);
 
-    // Adds a part; with typeID 0 and parts already present it goes in front (ShiftPartsUp).
-    // Full (8) -> nothing.
+    // The body goes before any parts already present. A full table stays unchanged.
     void AddPart(int typeID, char const* path);
     // Fill slot index: the path (<= 0x7f chars, a null path
     // stores ""), DALib::g_DataFileSystem and the path pointer in the pair, entry {1, &pair, 0, 0, 1}, the
@@ -178,9 +174,11 @@ private:
     friend class EngineCharacterCache;
 
     void* m_Deformable;                // IDeformable instance
-    CMeshHolder m_Accessories[4];        // one per accessory
-    FixedString<0x80> m_AnimNames[4];        // the script each playback slot runs
-    int m_AnimIDs[4];                    // playback ids, -1 = free
+    static const int ACCESSORY_HOLDER_COUNT = 4;
+    static const int PLAYBACK_SLOT_COUNT = 4;
+    CMeshHolder m_Accessories[ACCESSORY_HOLDER_COUNT];        // one per accessory
+    FixedString<0x80> m_AnimNames[PLAYBACK_SLOT_COUNT];        // the script each playback slot runs
+    int m_AnimIDs[PLAYBACK_SLOT_COUNT];                    // playback ids, -1 = free
     float m_AnimRate;
     Transform m_RootTransform;          // last root-bone transform read
 

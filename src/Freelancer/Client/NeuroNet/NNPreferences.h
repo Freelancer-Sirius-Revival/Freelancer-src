@@ -42,6 +42,11 @@ enum PrefPage
     PREF_PAGE_ESCAPE = 6
 };
 
+constexpr int PREF_PAGE_BUTTON_COUNT = 6;
+constexpr int PREF_KEY_ROWS = 13;
+constexpr int PREF_KEY_SEPARATORS = PREF_KEY_ROWS + 1;
+constexpr int PREF_OPTION_ROWS = 14;
+
 // One optlist.ini row; LoadOptList initialises every int to -1 and every byte to 0.
 struct PrefOption
 {
@@ -64,7 +69,7 @@ enum KeyBindingKind
     KEY_BINDING_NONE = 0,           // no command
     KEY_BINDING_PRIMARY_ONLY = 1,
     KEY_BINDING_PRIMARY_AND_ALT = 2,  // has an alternate binding
-    KEY_BINDING_NO_PRIMARY = 3       // only the alternate is bound
+    KEY_BINDING_NO_PRIMARY = 3       // no primary binding found
 };
 
 // One key map row -- the primary and the alternate binding and the command data.
@@ -125,9 +130,6 @@ public:
     // The machine-score seeding of the graphics defaults.
     static bool SeedGraphicsDefaults();
 
-    // SetRowsHidden for the file-local helpers.
-    void SetRowsHiddenPublic(bool hide) { SetRowsHidden(hide); }
-
     bool IsClosed() const { return m_Closed != 0; }
 
 private:
@@ -141,17 +143,17 @@ private:
     // The original has two pointers here that nothing writes or reads.
     CNNTextControl* m_Title;           // "Screen Title"
     CWinControl* m_CloseButton;        // "PreferencesCloseButton" (in game only)
-    CNNButtonControl* m_PageButtons[6]; // keymap, interface, Video, Audio, Credits, MainMenu
-    CNNTextControl* m_PageTexts[6];    // the same order
-    CNNTextControl* m_CommandRows[13]; // "ICommand_Row%d"
-    CNNTextControl* m_KeyRows[13];     // "IKey_Row%d"
-    CNNTextControl* m_KeyAltRows[13];  // "IKey_alt_Row%d"
-    CWireStaticControl* m_StaticRows[14]; // "Istatics_Row%d"
-    CWireButtonControl* m_KeyBtnRows[13];    // "IBtn_Row%d"
-    CWireButtonControl* m_KeyAltBtnRows[13]; // "IBtn_alt_Row%d"
+    CNNButtonControl* m_PageButtons[PREF_PAGE_BUTTON_COUNT]; // keymap, interface, Video, Audio, Credits, MainMenu
+    CNNTextControl* m_PageTexts[PREF_PAGE_BUTTON_COUNT];    // the same order
+    CNNTextControl* m_CommandRows[PREF_KEY_ROWS]; // "ICommand_Row%d"
+    CNNTextControl* m_KeyRows[PREF_KEY_ROWS];     // "IKey_Row%d"
+    CNNTextControl* m_KeyAltRows[PREF_KEY_ROWS];  // "IKey_alt_Row%d"
+    CWireStaticControl* m_StaticRows[PREF_KEY_SEPARATORS]; // "Istatics_Row%d"
+    CWireButtonControl* m_KeyBtnRows[PREF_KEY_ROWS];    // "IBtn_Row%d"
+    CWireButtonControl* m_KeyAltBtnRows[PREF_KEY_ROWS]; // "IBtn_alt_Row%d"
     CUIScroll* m_KeyScroll;            // "keymap_scroll"
-    CNNTextControl* m_KeyColumn1;
-    CNNTextControl* m_KeyColumn2;
+    CNNTextControl* m_PrimaryKeyHeading;
+    CNNTextControl* m_SecondaryKeyHeading;
     // The group tabs: two arrays of four of which three are used (the original walks both with
     // one pointer).
     CWireButtonControl* m_GroupButtons[4]; // "IGroup_Btn_Row%d"
@@ -168,25 +170,25 @@ private:
     std::vector<PrefOption> m_VideoOptions;  // PREF_PAGE_VIDEO
     // The original has a vector here that is constructed and destroyed only.
     CUIScroll* m_VideoModeCycle;       // "video_mode_cycle"
-    CWireStaticControl* m_VideoBox;
-    CWireStaticControl* m_VideoBox2;   // "video_mode_box2"
+    CWireStaticControl* m_VideoTextFrame;
+    CWireStaticControl* m_VideoCycleFrame;   // "video_mode_box2"
     CNNTextControl* m_VideoModeText;
-    CNNTextControl* m_OptTitleText[14];
-    CNNTextControl* m_OptText[14];
-    CNNButtonControl* m_OptToggle[14];
-    CNNTextControl* m_OptToggleText[14];
-    CUIScroll* m_OptScroll[14];
-    CNNTextControl* m_ScrollTextLeft[14];
-    CNNTextControl* m_ScrollTextRight[14];
-    CNNTextControl* m_SmallText[14];
-    CWireButtonControl* m_SmallButton[14];
-    CNNTextControl* m_SmallButtonText[14];
+    CNNTextControl* m_OptTitleText[PREF_OPTION_ROWS];
+    CNNTextControl* m_OptText[PREF_OPTION_ROWS];
+    CNNButtonControl* m_OptToggle[PREF_OPTION_ROWS];
+    CNNTextControl* m_OptToggleText[PREF_OPTION_ROWS];
+    CUIScroll* m_OptScroll[PREF_OPTION_ROWS];
+    CNNTextControl* m_ScrollTextLeft[PREF_OPTION_ROWS];
+    CNNTextControl* m_ScrollTextRight[PREF_OPTION_ROWS];
+    CNNTextControl* m_SmallText[PREF_OPTION_ROWS];
+    CWireButtonControl* m_SmallButton[PREF_OPTION_ROWS];
+    CNNTextControl* m_SmallButtonText[PREF_OPTION_ROWS];
     CWireStaticControl* m_StaticBar;
     CWireButtonControl* m_CancelButton;
     CNNTextControl* m_CancelText;
     CWireButtonControl* m_DefaultsButton;
     CNNTextControl* m_DefaultsText;
-    float m_Snapshot[14];
+    float m_Snapshot[PREF_OPTION_ROWS];
     CRichTextWin* m_CreditsText;
     int m_CurPage;
     int m_ReqPage;
@@ -197,7 +199,7 @@ private:
     unsigned char m_Dirty;
     unsigned char m_Creating;
     unsigned char m_ConfirmMode;     // the "apply changes?" dialog
-    unsigned char m_PausedGame;
+    unsigned char m_CursorDrawFlag;   // restored on closing the in-game window
     unsigned char m_KeyCapture;
     unsigned char m_VideoConfirm;
     KeyRow m_CaptureRow;
@@ -284,11 +286,11 @@ private:
     void RefreshRows(int id);
     void SetSliderOption(int id, int value, int row);
     // The original takes no height.
-    bool TryApplyVideoMode(int width, int height, unsigned char b32);
+    bool TryApplyVideoMode(int width, int height, unsigned char color32);
     void SetToggleOption(int id, int value, int row);
     void UpdateDirty(int id, float value);
     void ShowRowTip(int row);
-    void ProbeModes(int arg);
+    void ProbeModes(int unused);
     void ShowConfirmDialog(bool show);
     void CancelChanges();
     // The dialog hide + row restore sequence.

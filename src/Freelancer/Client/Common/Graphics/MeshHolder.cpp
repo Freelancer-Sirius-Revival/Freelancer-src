@@ -134,6 +134,7 @@ void CClientMeshHolder::ReleaseWithAnim()
         Release();
 }
 
+// Return the mesh load result even if creating the instance fails.
 // Retail: 0x00420dd0
 bool CMeshHolder::Load(char const* path, char const* auxPath)
 {
@@ -178,6 +179,7 @@ bool CMeshHolder::Load(char const* path, char const* auxPath)
     return ok;
 }
 
+// Replace only the supplied material slots without releasing their previous entries.
 // Retail: 0x00420f30
 void CMeshHolder::SetMaterials(char const* path, char const* auxPath)
 {
@@ -272,17 +274,19 @@ void CMeshHolder::Update()
     DALib::g_Engine->UpdateInstance(EngineInstance, 0, nullptr);
 }
 
+// Alpha occupies the fifth user float. Leave the fourth untouched.
 // Retail: 0x004a1af0
 void CClientMeshHolder::SetColor(unsigned char const* rgba)
 {
     // The float 1/255, widened to double. m_UserFloats[3] is not written.
-    double const inv255 = (double)0.003921568859368563f;
-    m_UserFloats[0] = (float)((double)rgba[0] * inv255);
-    m_UserFloats[1] = (float)((double)rgba[1] * inv255);
-    m_UserFloats[2] = (float)((double)rgba[2] * inv255);
-    m_UserFloats[4] = (float)((double)rgba[3] * inv255);
+    double const INV255 = (double)0.003921568859368563f;
+    m_UserFloats[0] = (float)((double)rgba[0] * INV255);
+    m_UserFloats[1] = (float)((double)rgba[1] * INV255);
+    m_UserFloats[2] = (float)((double)rgba[2] * INV255);
+    m_UserFloats[4] = (float)((double)rgba[3] * INV255);
 }
 
+// Reuse an existing archetype if possible. Only a fresh load can enter the model cache here.
 // Retail: 0x0059ec80
 bool CClientMeshHolder::LoadFromPath(char const* relPath, char const* materialPath,
                                      bool registerCache)
@@ -344,6 +348,7 @@ bool CClientMeshHolder::LoadFromPath(char const* relPath, char const* materialPa
     return result;
 }
 
+// Keep the archetype handle in the cache along with any materials loaded here.
 // Retail: 0x0059e980
 bool Win3DModelCachePreload(char const* path, char const* auxPath)
 {
@@ -425,6 +430,7 @@ void Win3DModelCacheClear()
     s_Win3DModelCache.clear();
 }
 
+// Success indicates a bound instance regardless of the renderer's result.
 // Retail: 0x0059f0d0
 bool CClientMeshHolder::QueryAABB(ClientMeshAABB* outAABB)
 {

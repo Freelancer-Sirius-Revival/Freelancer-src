@@ -942,9 +942,9 @@ namespace
         RenderStateSaveAndSet(&alphaTest, RS_ALPHA_TEST_ENABLE, 0);
 
         Win3DBindTexture(shape->GetGPUHandle(0));
-        unsigned char filterToken = 0;                    // the token both filter calls get
-        Win3DSetTextureFilterLinear(&filterToken);
-        Win3DSetTextureFilterPoint();
+        unsigned char token = 0; // The clamp call returns this address unchanged.
+        Win3DClampTextureCoordinates(&token);
+        Win3DWrapTextureCoordinates();
         Win3DColor4Ubv(s_CurrentCursor->m_Color);
 
         // Select the blend mode from m_Blend.

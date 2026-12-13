@@ -72,9 +72,11 @@ void GFScript::Spawn()
     for (int index = 0; index < count; ++index)
     {
         ThornEntitySnap const* const snap = EntitySnap(m_Engine, index);
-        unsigned char const reference = (unsigned char)(snap->Flags & 1);
-        unsigned char const flagBit1 = (unsigned char)((snap->Flags >> 1) & 1);
-        unsigned char const flagBit2 = (unsigned char)((snap->Flags >> 2) & 1);
+        unsigned char const reference = (unsigned char)(snap->Flags & THORN_ENTITY_FLAG_REFERENCE);
+        unsigned char const litAmbient =
+            (unsigned char)((snap->Flags & THORN_ENTITY_FLAG_LIT_AMBIENT) != 0);
+        unsigned char const litDynamic =
+            (unsigned char)((snap->Flags & THORN_ENTITY_FLAG_LIT_DYNAMIC) != 0);
         unsigned char fog = 1;
         if (ThornGetUserString(m_Engine, index, "nofog") != nullptr)
             fog = 0;
@@ -153,7 +155,7 @@ void GFScript::Spawn()
         }
 
         if (object != nullptr)
-            object->SetFlags(flagBit1, flagBit2, fog, runningLights);
+            object->SetFlags(litAmbient, litDynamic, fog, runningLights);
         m_Spawned[index] = object;
     }
 
@@ -179,7 +181,7 @@ void GFScript::Spawn()
         if (object == nullptr)
             continue;
         ThornEntitySnap const* const snap = EntitySnap(m_Engine, index);
-        unsigned char const reference = (unsigned char)(snap->Flags & 1);
+        unsigned char const reference = (unsigned char)(snap->Flags & THORN_ENTITY_FLAG_REFERENCE);
         if (object->IsBackgroundSound() || reference != 0)
             continue;
 
@@ -270,7 +272,7 @@ void GFScript::ApplySpecialMarker(ThornEntitySnap const* snap, CThornComponent* 
 // Retail: 0x0044d810
 CThornComponent* GFScript::SpawnMarker(ThornEntitySnap const* snap)
 {
-    if ((snap->Flags & 1) == 0)
+    if ((snap->Flags & THORN_ENTITY_FLAG_REFERENCE) == 0)
     {
         CThornMarker* const marker = new CThornMarker(m_Frame, this, snap);
         SetGeoPose(marker, &snap->Pos, &snap->Orient);
@@ -305,7 +307,7 @@ CThornComponent* GFScript::SpawnMarker(ThornEntitySnap const* snap)
 // Retail: 0x0044d9b0
 CThornComponent* GFScript::SpawnMonitor(ThornEntitySnap const* snap)
 {
-    if ((snap->Flags & 1) != 0)
+    if ((snap->Flags & THORN_ENTITY_FLAG_REFERENCE) != 0)
         return nullptr;
     CThornCamera* const camera = new CThornCamera(m_Frame, this, snap);
     camera->Register(GetRoomRuntimeRoomCamera(m_Room), m_Priority, 1);
@@ -394,12 +396,13 @@ CThornComponent* GFScript::SpawnCameraReference(ThornEntitySnap const* snap)
     return camera;
 }
 
+// A missing player ship skips the entity. A missing referenced prop still gets a controller.
 // Retail: 0x0044dd80
 CThornComponent* GFScript::SpawnCompound(int index, ThornEntitySnap const* snap)
 {
     int const petalCategory =
         PetalInterfaceDatabase::GetCategory(ThornGetUserString(m_Engine, index, "category"));
-    if (petalCategory == 1 && _stricmp(snap->TemplateName, "PlayerShip") == 0 &&
+    if (petalCategory == PETAL_CATEGORY_SPACESHIP && _stricmp(snap->TemplateName, "PlayerShip") == 0 &&
         GFObjectShip() == nullptr)
     {
         return nullptr;
@@ -431,10 +434,11 @@ CThornComponent* GFScript::SpawnCompound(int index, ThornEntitySnap const* snap)
     return compound;
 }
 
+// Save the player pose before the final spawn pass applies the script position.
 // Retail: 0x0044ded0
 CThornComponent* GFScript::SpawnDeformable(int index, ThornEntitySnap const* snap)
 {
-    if ((snap->Flags & 1) != 0)
+    if ((snap->Flags & THORN_ENTITY_FLAG_REFERENCE) != 0)
         return nullptr;
 
     char* actor = nullptr;
@@ -479,11 +483,11 @@ CThornComponent* GFScript::SpawnDeformable(int index, ThornEntitySnap const* sna
 // Retail: 0x0044e030
 CThornComponent* GFScript::SpawnSound(int index, ThornEntitySnap const* snap)
 {
-    if ((snap->Flags & 1) != 0)
+    if ((snap->Flags & THORN_ENTITY_FLAG_REFERENCE) != 0)
         return nullptr;
 
     CThornSound* const sound = new CThornSound(m_Frame, this, snap);
-    unsigned char const spatial = (unsigned char)((snap->Flags >> 1) & 1);
+    unsigned char const spatial = (unsigned char)((snap->Flags & THORN_ENTITY_FLAG_SOUND_SPATIAL) != 0);
     char const* templateObject = snap->TemplateName;
     unsigned char voice = 0;
     size_t const prefixLength = strlen("VoiceProfile");
@@ -538,7 +542,7 @@ CThornComponent* GFScript::SpawnLightReference(ThornEntitySnap const* snap)
 // Retail: 0x0044e340
 CThornComponent* GFScript::SpawnPsys(ThornEntitySnap const* snap)
 {
-    if ((snap->Flags & 1) != 0)
+    if ((snap->Flags & THORN_ENTITY_FLAG_REFERENCE) != 0)
         return nullptr;
     CThornPsys* const psys = new CThornPsys(m_Frame, this, snap);
     psys->BindVisEffect(snap->TemplateName);
@@ -567,7 +571,7 @@ void GFScript::ResolveCompoundTarget(int index, CRoomObject** outObject, long* o
     *outUseScene = 0;
 
     ThornEntitySnap const* const snap = EntitySnap(m_Engine, index);
-    if ((snap->Flags & 1) != 0)
+    if ((snap->Flags & THORN_ENTITY_FLAG_REFERENCE) != 0)
     {
         CObjectProp* const prop = m_Room->FindProp(snap->Name);
         if (prop == nullptr)
@@ -579,14 +583,14 @@ void GFScript::ResolveCompoundTarget(int index, CRoomObject** outObject, long* o
         *outObject = prop;
         *outInstance = prop->GetEngineInstance();
         *outAnimScript = reinterpret_cast<void*>((uintptr_t)prop->GetMainScript());
-        *outCategory = 6;
+        *outCategory = PETAL_CATEGORY_PROP;
         *outUseScene = 0;
         return;
     }
 
     *outCategory =
         PetalInterfaceDatabase::GetCategory(ThornGetUserString(m_Engine, index, "category"));
-    if (*outCategory == 1 && _stricmp(snap->TemplateName, "PlayerShip") == 0)
+    if (*outCategory == PETAL_CATEGORY_SPACESHIP && _stricmp(snap->TemplateName, "PlayerShip") == 0)
     {
         CObjectShip* const ship = GFObjectShip();
         // A missing ship (no player ship in the room) is reported, and the target stays
@@ -604,14 +608,14 @@ void GFScript::ResolveCompoundTarget(int index, CRoomObject** outObject, long* o
         return;
     }
 
-    int const oldCategory = *outCategory;
-    *outCategory = 6;
+    int const meshCategory = *outCategory;
+    *outCategory = PETAL_CATEGORY_PROP;
     *outUseScene = 1;
     ThornEntitySnap const* const propSnap = EntitySnap(m_Engine, index); // read again, as in the original
     PropData data;
     data.TemplateObject = propSnap->TemplateName;
     data.Name = propSnap->Name;
-    data.Type = oldCategory;
+    data.Type = meshCategory;
     data.Pos = propSnap->Pos;
     data.Orient = propSnap->Orient;
     char const* const loadout = ThornGetUserString(m_Engine, index, "loadout");
@@ -671,16 +675,16 @@ CCharacterObject* GFScript::ResolveCharacter(ThornEntitySnap const* snap, char c
         return character;
     }
 
-    if (m_BindMode == 1)
+    if (m_BindMode == SCRIPT_BIND_MIRROR_FIRST)
     {
         character = m_Mirror->First();
     }
-    else if (m_BindMode == 2)
+    else if (m_BindMode == SCRIPT_BIND_MIRROR_BY_NAME)
     {
         if (actor != nullptr)
             character = m_Mirror->Find(actor);
     }
-    else if (m_BindMode != 0)
+    else if (m_BindMode != SCRIPT_BIND_SEQUENCE)
     {
         g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", SCRIPT_FILE, 0x382,
               "Invalid character binding method\n");

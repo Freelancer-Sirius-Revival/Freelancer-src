@@ -17,7 +17,7 @@
 //   s_FadeTarget         where the level is heading
 //   s_FadeSpeed          level units per second: 1 / duration
 //   s_FadeDuration       the duration the speed was derived from; 1.0f at startup
-//   s_FadeSkipStep       set by every setter; makes the next tick advance by zero seconds
+//   s_FadeSkipStep       set when starting an animated fade; makes the next tick advance by zero seconds
 //   s_FadeColour         the colour faded to, as three floats
 //   FADE_DEFAULT_COLOUR  the colour the setters reset to -- all zero, and nothing ever writes
 //                        it, so "fade to black" is literal
@@ -48,14 +48,13 @@ void FadeIn(bool startOpaque);
 // Fade OUT (target 1) over one second from a clear screen, resetting the colour.
 void FadeOut();
 
-// The same two fades with a colour and a duration. A duration that is not strictly positive
-// is ignored and the previous one kept -- the guard is `duration > 0`, so zero and negatives
-// both fall through to the old value.
+// A positive duration overrides the default of one second. FadeInColoured with
+// startOpaque false defaults to the previous duration instead.
 void FadeInColoured(const float* colour3, float duration, bool startOpaque);
 void FadeOutColoured(const float* colour3, float duration);
 
 // Advances the level. Two quirks worth knowing, both reproduced:
-//   * the first tick after any setter advances by ZERO seconds (s_FadeSkipStep), so a fade
+//   * the first tick of a newly requested fade advances by ZERO seconds (s_FadeSkipStep), so a fade
 //     never eats the frame it was started on;
 //   * every other tick is clamped to 0.1 seconds, so a long stall cannot jump the fade.
 void UpdateFade(float deltaSeconds);

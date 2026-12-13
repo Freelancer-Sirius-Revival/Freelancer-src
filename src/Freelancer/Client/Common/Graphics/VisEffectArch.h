@@ -121,8 +121,7 @@ struct EffectArch
     // every key it knows (a failed lookup included), false otherwise.
     bool ParseValue(INIReader* reader);
 
-    // A reload's copy of an [Effect] merged into the registered one: every field that differs
-    // is warned about, then copied.
+    // Warn and replace changed primary visual, sound, light and flag values on reload.
     void Merge(EffectArch const* incoming);
 
     // The colour bytes from LgtColorR on (R, G, B, A).

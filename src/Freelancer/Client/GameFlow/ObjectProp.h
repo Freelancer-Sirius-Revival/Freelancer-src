@@ -9,6 +9,8 @@
 #include "EngBase/IEngineInstance.h"
 #include "AnimScriptSet.h"
 #include "Common/Csys.h"
+#include "Common/PetalInterfaceDatabase.h"
+#include "Common/EquipDesc.h"
 #include "Space/Effects/FlashLight.h"
 #include "RoomControl.h"
 
@@ -25,7 +27,7 @@ struct PropData
 
     std::string TemplateObject;   // the archetype / PetalDB nickname (or a "$..." indirection)
     std::string Name;       // the entity name (the room finds props by it)
-    // PetalCategory (Fuse.h): PETAL_CATEGORY_ROOM, PETAL_CATEGORY_EQUIPMENT_CART and
+    // PetalCategory (PetalInterfaceDatabase.h): PETAL_CATEGORY_ROOM, PETAL_CATEGORY_EQUIPMENT_CART and
     // PETAL_CATEGORY_PROP from PetalDB, the others archetypes.
     int Type;
     Vector Pos;
@@ -65,12 +67,12 @@ private:
     // Load the mesh the description names, place it.
     void Load(PropData const& data);
     // Load a PetalDB record's mesh with its extra materials.
-    void LoadPetal(void const* record, char const* templateObject);
+    void LoadPetal(PetalInterfaceDatabase::PetalRecord const* record, char const* templateObject);
     // The nickname id of templateObject; "$..." names one of the
     // current base's ship / terrain nicknames.
     unsigned ResolveTemplate(char const* templateObject);
     // Attach a ship loadout's equipment.
     void LoadLoadout(char const* loadoutName);
     // Attach one loadout item.
-    void AttachEquipment(void const* item, CHardpointSummary* summary);
+    void AttachEquipment(EquipDesc const* item, CHardpointSummary* summary);
 };

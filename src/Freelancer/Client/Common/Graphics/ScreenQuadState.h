@@ -50,7 +50,8 @@ struct ScreenQuadRenderStateSaver
     ScreenQuadRenderStateSaver& operator=(ScreenQuadRenderStateSaver const&) = delete;
 };
 
-// 1D interval clip against [lo, hi), interpolating a paired attr.
+// Interpolate the paired attribute as each edge is clipped. Return 0 for rejection,
+// 1 for an unchanged interval or -1 for a clipped interval.
 int ScreenQuadClip1D(float* edge0, float* edge1, float* attr0, float* attr1, float lo, float hi,
                      float span);
 
@@ -67,10 +68,9 @@ void ScreenQuadResetDrawBatchCache();
 // ScreenQuadBeginBatchFrame.
 extern unsigned long const SCREEN_QUAD_DEFAULT_FRAME[TEXTURE_FRAME_WORDS];
 
-// A light's flare at position through cam: 0 when it is not in front of the near plane (depth z * 0.999) or both horizontal radii (size * near * x-scale-over-near /
-// -depth) are below 1, otherwise 1 after up to two viewport-clipped squares (bulb, then glow;
-// each only above one pixel and with a colour that is not black) in the current container's
-// current node with its UV rect. Colours are RGB in 0..1.
+// Return 0 if the flare fails the near-plane test or both horizontal radii fall below
+// one pixel. Otherwise try the bulb and glow in order, then return 1. Each quad needs
+// a radius above one pixel and a converted RGB sum above one. Colours are RGB in 0..1.
 struct ICamera;
 struct ColorRGB;
 class Vector;
@@ -102,7 +102,6 @@ void ScreenQuadAppendRecord(ScreenQuadRecord const& record);
 // |angle| <= 1e-5 an axis-aligned record clipped to the viewport (ScreenQuadClip1D on both
 // axes), otherwise four rotated vertices, dropped whole when any falls outside the viewport.
 // argb is a D3DCOLOR. The sixth argument is never read.
-struct ICamera;
 void ScreenQuadEnqueueIcon(ICamera* cam, float const* position, unsigned long argb, float size,
                            float angle, int unused);
 

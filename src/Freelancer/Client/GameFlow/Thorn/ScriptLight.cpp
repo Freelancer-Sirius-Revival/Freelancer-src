@@ -105,6 +105,7 @@ void GFLightWrapperDestroy(GFLightWrapper** field)
     *field = nullptr;
 }
 
+// Rank directional lights first. Other lights lose score with squared distance relative to range.
 // Retail: 0x005586f0
 bool GFLightScore(D3DLight8 const* light, Vector const* lightPos3, Vector const* dir3,
                   float const* pos3, float /*Radius*/, float* outScore)
@@ -156,6 +157,7 @@ bool GFLightScore(D3DLight8 const* light, Vector const* lightPos3, Vector const*
     return true;
 }
 
+// Insert ties ahead of earlier lights. The limit applies only after sorting every candidate.
 // Retail: 0x00557170
 void GFLightsSelectNearest(GFLightWrapper* const* list, int count, float const* pos3,
                            float radius, unsigned char group, int maxCount,
@@ -205,17 +207,20 @@ void GFLightsSelectNearest(GFLightWrapper* const* list, int count, float const* 
         *inOutCount = maxCount;
 }
 
+// The initial count tells the selector how many scratch entries to clear.
 // Retail: 0x005572b0
 void GFLightsApplyNearest(GFLightWrapper* const* list, int count, InstanceIndex instance,
                           unsigned char group, ICamera* camera)
 {
     const Vector* pos = DALib::g_Engine->GetInstancePosition(instance);
-    // Radius 10000, at most 4 lights, 0x40-entry arrays with the in/out count seeded to 0x40.
-    CEngineLight* lights[0x40];
-    float scores[0x40];
-    int selected = 0x40;
+    int const CANDIDATE_SLOTS = 64;
+    int const MAX_APPLIED_LIGHTS = 4;
+    CEngineLight* lights[CANDIDATE_SLOTS];
+    float scores[CANDIDATE_SLOTS];
+    int selected = CANDIDATE_SLOTS;
     float const posCopy[3] = {pos->x, pos->y, pos->z};
-    GFLightsSelectNearest(list, count, posCopy, 10000.0f, group, 4, lights, scores, &selected);
+    GFLightsSelectNearest(list, count, posCopy, 10000.0f, group, MAX_APPLIED_LIGHTS,
+                          lights, scores, &selected);
     EngineLightApplyList(lights, (unsigned)selected, camera, nullptr);
 }
 

@@ -99,6 +99,7 @@ void NNMissionMessageDestroy()
 
 unsigned char g_NNStoryStarKeepPending = 0;
 
+// Initialize the maps and voice profile even when the caller skips the button bar.
 // Retail: 0x0045a100
 void NNSystemInit(bool createMainButton)
 {
@@ -113,6 +114,7 @@ void NNSystemInit(bool createMainButton)
     NNVoiceInit();
 }
 
+// Tear down the bar before the maps and reset the story star before removing the banner.
 // Retail: 0x0045a140
 void NNSystemShutdown()
 {
@@ -133,6 +135,7 @@ void NNSystemShutdown()
     NNMissionMessageDestroy();
 }
 
+// Forward unclaimed input to mouse flight in space or give a hint while docked.
 // Retail: 0x0045a270
 void NNMainButtonOnUnclaimedMouse(unsigned msg, unsigned wParam, unsigned lParam)
 {
@@ -177,6 +180,7 @@ void NNMainButtonOnUnclaimedMouse(unsigned msg, unsigned wParam, unsigned lParam
     NNVoiceEnqueue(NN_VOICE_CLICK_ON_CHARACTERS_ID, 0);
 }
 
+// Return the old cursor flag so the closing dialog can restore it.
 // Retail: 0x004a7670
 unsigned char NNModalPauseGame()
 {

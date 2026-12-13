@@ -474,11 +474,11 @@ namespace Archetype
         }
     } // namespace (reopened below): PushMaterialPathPair has a caller outside this file
 
-        // Insert-at-end for a material path list. The buffer comes from new[]; a caller that
+        // Record the optional texture size limit alongside the material library path. The buffer comes from new[]; a caller that
         // owns the list frees Begin with delete[].
         // Retail: 0x0040d830
         void PushMaterialPathPair(CliVc6Vector<CliMaterialPathPair>* vec, char const* path,
-                                  unsigned arg)
+                                  unsigned sizeLimit)
         {
             if (vec == nullptr)
                 return;
@@ -512,7 +512,7 @@ namespace Archetype
             }
 
             vec->End->Path = path;
-            vec->End->LibraryID = arg;
+            vec->End->TextureSizeLimit = sizeLimit;
             vec->End += 1;
         }
 
@@ -641,11 +641,11 @@ namespace Archetype
         // As in the original, reader is not tested for null.
         if (reader->IsValue("material_library"))
         {
-            int libID = -1;
+            int sizeLimit = -1;
             if (!reader->IsValueEmpty(2))
-                libID = reader->GetValueInt(2);
+                sizeLimit = reader->GetValueInt(2);
             char const* path = StringAlloc(reader->GetValueString(), true);
-            PushMaterialPathPair(&m_MaterialPaths, path, (unsigned)libID);
+            PushMaterialPathPair(&m_MaterialPaths, path, (unsigned)sizeLimit);
             return true;
         }
 
@@ -870,7 +870,7 @@ namespace Archetype
             while (pair != pairEnd)
             {
                 CliMaterialEntry* entry =
-                    ResolveMaterialEntry(pair->Path, forceApply, pair->LibraryID);
+                    ResolveMaterialEntry(pair->Path, forceApply, pair->TextureSizeLimit);
                 if (entry != nullptr)
                     PushResolvedEntry(entry);
                 pair += 1;

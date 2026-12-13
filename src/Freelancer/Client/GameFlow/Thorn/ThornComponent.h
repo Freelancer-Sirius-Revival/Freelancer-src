@@ -27,7 +27,7 @@ static_assert(sizeof(void*) == 4, "the facet offsets of the QI table (0x005cca20
 // The "not implemented" answer of the default facet functions. DACOM.h has no name for it.
 static const Genresult THORN_SLOT_NOT_IMPLEMENTED = (Genresult)0xFFFFFFF9;
 
-// The answer of a camera / light reference whose referenced entity is missing.
+// Result for a reference whose target is missing.
 static const Genresult THORN_REFERENCE_MISSING = (Genresult)(-1);
 
 struct CThornComponent : ICompoundControl,
@@ -94,8 +94,8 @@ struct CThornComponent : ICompoundControl,
     Genresult DACOM_API SetFov(const float* fov) override;
     Genresult DACOM_API CameraSlot4(void* arg) override;
     Genresult DACOM_API SetAspect(const float* aspect) override;
-    Genresult DACOM_API SetNear(const float* nearObject) override;
-    Genresult DACOM_API SetFar(const float* farObject) override;
+    Genresult DACOM_API SetNear(const float* nearPlane) override;
+    Genresult DACOM_API SetFar(const float* farPlane) override;
     Genresult DACOM_API GetFov(float* outFov) override;
     Genresult DACOM_API CameraSlot9(void* arg) override;
     Genresult DACOM_API GetAspect(float* outAspect) override;
@@ -144,8 +144,8 @@ struct CThornComponent : ICompoundControl,
     virtual void Stop();
     // The script's spawned table. Base: nothing.
     virtual void SetSpawnTable(CThornComponent** table, int count);
-    // The actor named actorName, if this entity is it. Base: false.
-    virtual bool FindActor(char const* actorName, void** outActorField, CCharacterObject** outActor);
+    // Return the actor and its voice ID, passed through a pointer-sized slot.
+    virtual bool FindActor(char const* actorName, void** outVoiceID, CCharacterObject** outActor);
     // The engine instance the entity moves.
     virtual InstanceIndex GetEngineInstance() = 0;
     // The effects pass (GFScript::DrawEffects, per spawned entity). Base: nothing.

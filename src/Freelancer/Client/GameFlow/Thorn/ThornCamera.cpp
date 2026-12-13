@@ -48,7 +48,7 @@ GFCameraPool::~GFCameraPool()
 
 void GFCameraPool::Reset()
 {
-    for (int index = 0; index < 0x100; ++index)
+    for (int index = 0; index < SLOT_COUNT; ++index)
     {
         ResetSlot(Slots[index]);
         Priority[index] = -1;
@@ -58,16 +58,17 @@ void GFCameraPool::Reset()
     ActiveIndex = -1;
 }
 
+// A new monitor takes over only if it outranks the active one. Ties keep the current view.
 // Retail: 0x00450580
 int GFCameraPool::Allocate(int slotPriority, CRoomCamera* camera, unsigned char slotCanBeActive)
 {
     int slot = 0;
-    for (slot = 0; slot < 0x100; ++slot)
+    for (slot = 0; slot < SLOT_COUNT; ++slot)
     {
         if (Occupied[slot] == 0)
             break;
     }
-    if (slot == 0x100)
+    if (slot == SLOT_COUNT)
         return -1;
 
     ResetSlot(Slots[slot]);
@@ -76,8 +77,7 @@ int GFCameraPool::Allocate(int slotPriority, CRoomCamera* camera, unsigned char 
     CanBeActive[slot] = slotCanBeActive;
     Occupied[slot] = 1;
 
-    // An empty pool compares against -0x100 (signed).
-    int activePriority = -0x100;
+    int activePriority = EMPTY_PRIORITY;
     if (ActiveIndex != -1)
         activePriority = Priority[ActiveIndex];
     if (slotCanBeActive != 0 && slotPriority > activePriority)
@@ -85,6 +85,7 @@ int GFCameraPool::Allocate(int slotPriority, CRoomCamera* camera, unsigned char 
     return slot;
 }
 
+// When the active slot goes away, restore the winning view immediately. Ties favour lower slots.
 // Retail: 0x00450680
 void GFCameraPool::Free(int slot)
 {
@@ -98,8 +99,8 @@ void GFCameraPool::Free(int slot)
         return;
 
     int best = -1;
-    int bestPriority = -0x100;
-    for (int index = 0; index < 0x100; ++index)
+    int bestPriority = EMPTY_PRIORITY;
+    for (int index = 0; index < SLOT_COUNT; ++index)
     {
         if (Occupied[index] == 0 || CanBeActive[index] == 0)
             continue;
@@ -264,13 +265,13 @@ Genresult DACOM_API CThornCamera::SetFov(const float* fov)
 }
 
 // Retail: 0x00450b80
-Genresult DACOM_API CThornCamera::SetNear(const float* nearObject)
+Genresult DACOM_API CThornCamera::SetNear(const float* nearPlane)
 {
     if (m_PoolSlot < 0)
         return GR_OK;
     GFCameraSlot& slot = PoolSlotAt(m_PoolSlot);
     float value;
-    value = *nearObject;
+    value = *nearPlane;
     slot.ZNear = value;
     if (m_PoolSlot == g_GFCameraPool.ActiveIndex)
         slot.Camera->SetZNearValue(&value);
@@ -278,13 +279,13 @@ Genresult DACOM_API CThornCamera::SetNear(const float* nearObject)
 }
 
 // Retail: 0x00450bc0
-Genresult DACOM_API CThornCamera::SetFar(const float* farObject)
+Genresult DACOM_API CThornCamera::SetFar(const float* farPlane)
 {
     if (m_PoolSlot < 0)
         return GR_OK;
     GFCameraSlot& slot = PoolSlotAt(m_PoolSlot);
     float value;
-    value = *farObject;
+    value = *farPlane;
     slot.ZFar = value;
     if (m_PoolSlot == g_GFCameraPool.ActiveIndex)
         slot.Camera->SetZFarValue(&value);
@@ -396,19 +397,19 @@ Genresult DACOM_API CThornCameraReference::SetFov(const float* fov)
 }
 
 // Retail: 0x00450f30
-Genresult DACOM_API CThornCameraReference::SetNear(const float* nearObject)
+Genresult DACOM_API CThornCameraReference::SetNear(const float* nearPlane)
 {
     if (GetTarget() == nullptr)
         return ReportInvalidReference(GetName(), 0x267);
-    return GetTarget()->SetNear(nearObject);
+    return GetTarget()->SetNear(nearPlane);
 }
 
 // Retail: 0x00450f80
-Genresult DACOM_API CThornCameraReference::SetFar(const float* farObject)
+Genresult DACOM_API CThornCameraReference::SetFar(const float* farPlane)
 {
     if (GetTarget() == nullptr)
         return ReportInvalidReference(GetName(), 0x274);
-    return GetTarget()->SetFar(farObject);
+    return GetTarget()->SetFar(farPlane);
 }
 
 // Retail: 0x00450fd0

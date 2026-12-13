@@ -69,8 +69,7 @@ public:
     // USER_CANCEL closes the window except in NN_LOAD_SAVE_MODE_STORY_STAR.
     bool OnEvent(unsigned msgID) override;
 
-    // Save under the edit box's name (or a generated one); an existing save of
-    // that name asks first (the confirm dialog, LOAD_SAVE_CONFIRM_OVERWRITE).
+    // Ask before overwriting the selected save. Editing its name creates a new save.
     void SaveGame();
     // Rebuild the list from a fresh character list.
     void RefreshSaveList();
@@ -104,7 +103,7 @@ private:
     int m_Mode;
     // The question the open confirm dialog asks (LoadSaveConfirm).
     int m_ConfirmMode;
-    // Main menu confirmed: Update closes the window and posts USER_EXIT_GAME.
+    // Main menu confirmed: Update posts USER_EXIT_GAME and closes the window.
     unsigned char m_ExitToMainMenu;
     // USER_ENTER saves only when set; Draw sets it once m_ListRefreshed is.
     unsigned char m_SaveAllowed;
@@ -153,7 +152,7 @@ private:
 // story star (NN_LOAD_SAVE_MODE_STORY_STAR).
 void OpenNNLoadSave(int mode);
 
-// The text a save is listed under: the descripStrID string loaded into g_NNLoadSaveText (an
+// The text a save is listed under: the DescripStrID string loaded into g_NNLoadSaveText (an
 // error logged on a miss, the buffer returned either way), else the Description string.
 // Callers: RefreshSaveList and code outside the NeuroNet.
 wchar_t const* NNLoadSaveEntryText(CharacterSet::CharacterInfo const* info);

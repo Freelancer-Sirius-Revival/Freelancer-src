@@ -46,7 +46,7 @@ struct CThornDeformable : CThornComponent
 
     // CThornComponent
     void Stop() override;
-    bool FindActor(char const* inActorName, void** outActorField,
+    bool FindActor(char const* inActorName, void** outVoiceID,
                    CCharacterObject** outActor) override;
     InstanceIndex GetEngineInstance() override;
     void SetScene(CThornScene* scene) override;

@@ -53,7 +53,7 @@ enum PlayerStatSlot
 class CNNPlayerInfo : public CWinControl
 {
 public:
-    // Also gives the "li_p_grp" group the visit flags 0x41 (told to the server) and sets
+    // Also gives the configured groups the visit flags 0x41 (told to the server) and sets
     // g_NNPlayerInfo. payloadByte is the factory payload's low byte.
     explicit CNNPlayerInfo(unsigned char payloadByte);
     // Clears g_NNPlayerInfo (no test that it is this one).
@@ -81,9 +81,8 @@ public:
     // Bubble passes over the faction rows until one swaps nothing,
     // ascending by attitude, the player's own affiliation (multiplayer) counted 10 higher.
     void SortFactions();
-    // The infocard of the faction in row (not tested against
-    // the count): the title becomes its name, the statistics are hidden, the card and its close
-    // button shown. Nothing without rows or without an infocard.
+    // Replace the statistics with the selected faction card if the row still exists and
+    // the faction has an infocard.
     void ShowFactionInfocard(int row);
 
 private:

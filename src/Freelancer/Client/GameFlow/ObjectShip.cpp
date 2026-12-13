@@ -180,6 +180,7 @@ void ObjectShipEngineFX::Start(unsigned archID, float inLifetime, InstanceIndex 
     Update(0.0f);
 }
 
+// After expiry, keep updating the particles until the effect reports completion.
 // Retail: 0x00446d90
 void ObjectShipEngineFX::Update(float delta)
 {
@@ -321,6 +322,7 @@ void CObjectShip::Load(ObjectShipDesc const& desc)
     RunningLights = 0;
 }
 
+// Replace the model and its hardpoint resources, then apply the player's damage and loadout.
 // Retail: 0x00447210
 void CObjectShip::RebuildModel()
 {
@@ -388,6 +390,7 @@ void CObjectShip::BuildHardpointArrays()
     }
 }
 
+// Move sounds and flames with their hardpoints before advancing the model animation.
 // Retail: 0x004473a0
 void CObjectShip::Update(double deltaSeconds)
 {
@@ -509,6 +512,7 @@ void CObjectShip::StartEngineEffects()
     }
 }
 
+// Stop emission now. Update releases each effect once its remaining particles finish.
 // Retail: 0x00447f00
 void CObjectShip::StopEngineEffects()
 {
@@ -554,7 +558,7 @@ void CObjectShip::StartEngineSound()
             const Vector* const loopAt = DALib::g_Engine->GetInstancePosition(loop.Instance);
             SoundPlayKey loopKey;
             loopKey.Offset = 0;
-            loopKey.Flags = 3;
+            loopKey.Flags = MakeSoundKeyFlags(0, 1, 1);
             loopKey.Position = *loopAt;
             loopKey.AttenuationDB = 0.0f;
             // A source the slot still holds (a repeated start, or an earlier engine) is
@@ -572,7 +576,7 @@ void CObjectShip::StartEngineSound()
             const Vector* const rumbleAt = DALib::g_Engine->GetInstancePosition(rumble.Instance);
             SoundPlayKey rumbleKey;
             rumbleKey.Offset = 0;
-            rumbleKey.Flags = 3;
+            rumbleKey.Flags = MakeSoundKeyFlags(0, 1, 1);
             rumbleKey.Position = *rumbleAt;
             rumbleKey.AttenuationDB = 0.0f;
             if (rumble.Source != nullptr)
@@ -586,6 +590,7 @@ void CObjectShip::StartEngineSound()
     }
 }
 
+// Let each source finish its current pass. The hardpoint retains its reference.
 // Retail: 0x004481b0
 void CObjectShip::StopEngineSound()
 {
@@ -661,6 +666,7 @@ void CObjectShip::UnmountEquipment(int removeResult, unsigned /*ArchId*/, unsign
         m_Visuals.Detach(index);
 }
 
+// With a launch sequence, defer the mission briefing until the stop callback.
 // Retail: 0x00447cd0
 void CObjectShip::PlayLaunchScript()
 {
@@ -673,7 +679,7 @@ void CObjectShip::PlayLaunchScript()
     Csys frame;
     frame.SetIdentity();
     sequence->AddScript(m_LaunchScript, SCRIPT_ENTRY_PLAIN, &frame, nullptr);
-    sequence->SetBindMode(0);
+    sequence->SetBindMode(SCRIPT_BIND_SEQUENCE);
     sequence->SetLetterbox(1);
     sequence->SetFade(1);
     sequence->SetApplySpatial(1);
@@ -685,7 +691,7 @@ void CObjectShip::PlayLaunchScript()
     sequence->SetCallbackB(nullptr);
     sequence->Play();
     m_ScriptState = SHIP_SCRIPT_LAUNCHING;
-    RequestGameflowStateFive();
+    RequestGameflowLaunch();
 }
 
 // Retail: 0x00447c30
@@ -698,7 +704,7 @@ void CObjectShip::PlayLandingScript(char const* script)
     Csys frame;
     frame.SetIdentity();
     sequence->AddScript(script, SCRIPT_ENTRY_PLAIN, &frame, nullptr);
-    sequence->SetBindMode(0);
+    sequence->SetBindMode(SCRIPT_BIND_SEQUENCE);
     sequence->SetLetterbox(1);
     sequence->SetApplySpatial(1);
     sequence->SetRestoreCamera(1);
@@ -820,6 +826,7 @@ void CDealerShipObject::DrawOpaque(ICamera* /*Camera*/)
 // Free functions
 // ---------------------------------------------------------------------------------------
 
+// Remove destroyed parts before finding the surviving hardpoints for damage meshes.
 // Retail: 0x004482b0
 void GFShipApplyCollisionDamage(InstanceIndex instancePtr)
 {
@@ -926,6 +933,7 @@ void GFShipPlaceOnMount(InstanceIndex instance, Csys const* frame)
     DALib::g_Engine->UpdateInstance(instance, 0, nullptr);
 }
 
+// Express the ship root in hardpoint coordinates. A missing hardpoint gives the identity.
 // Retail: 0x004478c0
 Csys GFShipMountOffset(CHardpointSummary const* summary, char const* hpName, InstanceIndex rootInstance)
 {

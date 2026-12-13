@@ -25,9 +25,9 @@ struct EquipDescVector; // EquipDesc.h
 
 namespace Archetype
 {
-    // Insert-at-end for a material path list.
+    // Record the optional texture size limit alongside the material library path.
     void PushMaterialPathPair(CliVc6Vector<CliMaterialPathPair>* vec, char const* path,
-                              unsigned arg);
+                              unsigned sizeLimit);
 
     // The companion (ICliObj) fields and methods other client code reads: the envmap material
     // name (CacheString), the material path list, and the explicit-parameter LOD recompute.

@@ -49,7 +49,7 @@ struct GFScriptSequence
     void StartEntry(int index);
     // The room camera saved, the scripts' animations / audio flags gathered.
     void Setup();
-    // Once: location change, player / camera / audio restored, animations released, callback.
+    // Restore the room only when staying there. Release animations before the stop callback.
     void StopPlayback(unsigned char arg);
     // The multiplayer group offer was answered (IClient): the mission offer sequence cleared;
     // with the offer dialog up it is closed and the script resumes.
@@ -73,14 +73,14 @@ struct GFScriptSequence
     void SetPropDetached(InstanceIndex instance, unsigned char detached);
     // Append {character, charName}. Caller: GFScript::ResolveCharacter.
     void AddCharacter(CCharacterObject* character, char const* charName);
-    // The first character named CharName (stricmp), or null
+    // The first character named charName (stricmp), or null
     // (null for a null name).
     CCharacterObject* FindCharacter(char const* charName) const;
-    // How many entries ahead the next one of Kinds is.
+    // Offset to the first later entry of a requested kind, or past the end.
     int FindNextOfKinds(int const* kinds, int kindCount) const;
     // The entry that follows the current one.
     int NextEntryIndex() const;
-    // Advance by Ms; true once the sequence is done.
+    // Advance by ms and return true once the sequence is done.
     bool Update(int ms);
     // The current script restarted (GFScript::Restart), playing again.
     void RestartCurrent();
@@ -137,7 +137,7 @@ private:
     unsigned char m_RestoreCamera;  // 1: the room camera restored at the stop
     unsigned char m_DuckAmbient;    // the room ambience faded out while playing
     unsigned char m_DuckMusic;      // the room music faded out while playing
-    unsigned char m_DuckSlow;       // the slow (config) fade instead of an instant one
+    unsigned char m_DuckSlow;       // use the fixed ducking rate in place of the configured rate
     // -> GFScript::m_SoundsUseFade; CGFScriptManager::Update refreshes the sounds only when set.
     unsigned char m_SoundsUseFade;
     unsigned char m_RestorePlayer;  // 1: the player character's pose restored at the stop

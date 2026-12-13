@@ -21,7 +21,7 @@ CWinfactory<CNNScanner> g_NNScannerFactory("NN_Scanner");
 namespace
 {
     // Whether the scan window may open or stay open; OpenNNScanner and Update both test it.
-    bool NNScannerMayStand()
+    bool CanShowScanner()
     {
         if (GetPlayerObjRW() == nullptr)
             return false;
@@ -53,6 +53,7 @@ CNNScanner::~CNNScanner()
     // The member and base destructors do all of it.
 }
 
+// Reuse the inventory window in commodity mode with the player's controls hidden.
 // Retail: 0x004b6d40
 bool CNNScanner::Create(CWin3D* newParent, void* data)
 {
@@ -87,11 +88,12 @@ bool CNNScanner::Create(CWin3D* newParent, void* data)
     return ok;
 }
 
+// Rebuild the filtered cargo rows. A changed row count triggers a second pass.
 // Retail: 0x004b6e30
 void CNNScanner::Update()
 {
     // ProcessMessage(WIN_MSG_HIDE) deletes this.
-    if (!NNScannerMayStand())
+    if (!CanShowScanner())
     {
         ProcessMessage(WIN_MSG_HIDE, 0, 0);
         return;
@@ -109,13 +111,13 @@ void CNNScanner::Update()
     }
 
     // One FillItemRow per scanned item; the first that answers true is the selection.
-    int counter = 0;
+    int rowCount = 0;
     EquipDesc const* selected = nullptr;
     for (std::list<EquipDesc>::const_iterator it = m_ScannedCargo.begin();
          it != m_ScannedCargo.end(); ++it)
     {
         EquipDesc const& desc = *it;
-        bool const isSelected = FillItemRow(&counter, desc.ArchID, GetItemFilterMode(&desc),
+        bool const isSelected = FillItemRow(&rowCount, desc.ArchID, GetItemFilterMode(&desc),
                                              desc.Count, 0, 0, 0, 0, 0, 1, 0, 0);
         if (selected == nullptr && isSelected)
             selected = &desc;
@@ -129,30 +131,30 @@ void CNNScanner::Update()
         infoArchID = selected->ArchID;
     ShowInfoCard(infoArchID, 0);
 
-    UpdateRowVisibility(counter);
+    UpdateRowVisibility(rowCount);
 
     // The original then calls an empty function on a member; it is left out.
 
-    if (counter != m_LastRowCount)
+    if (rowCount != m_LastRowCount)
     {
         m_SelectedIndex = -1;
         if (m_InventoryScroll != nullptr)
-            m_InventoryScroll->SetProperty(SCROLL_PROP_SET_RANGE, 0, (uintptr_t)(counter - 1));
+            m_InventoryScroll->SetProperty(SCROLL_PROP_SET_RANGE, 0, (uintptr_t)(rowCount - 1));
 
         // Pull the first row back so the page ends at the list's end (unsigned compares).
         if (m_FirstRow != 0
-            && (unsigned)(m_FirstRow + NN_INVENTORY_ROWS) > (unsigned)counter)
+            && (unsigned)(m_FirstRow + NN_INVENTORY_ROWS) > (unsigned)rowCount)
         {
-            if ((unsigned)counter > (unsigned)NN_INVENTORY_ROWS)
-                m_FirstRow = counter - NN_INVENTORY_ROWS;
+            if ((unsigned)rowCount > (unsigned)NN_INVENTORY_ROWS)
+                m_FirstRow = rowCount - NN_INVENTORY_ROWS;
             else
                 m_FirstRow = 0;
             if (m_InventoryScroll != nullptr)
                 m_InventoryScroll->SetProperty(SCROLL_PROP_SET_VALUE, (uintptr_t)(m_FirstRow * 10), 0);
         }
 
-        m_LastRowCount = counter;
-        Update(); // recursively
+        m_LastRowCount = rowCount;
+        Update();
     }
 
     // The damage bars hidden (no null test).
@@ -175,6 +177,7 @@ bool CNNScanner::ProcessMessage(unsigned msg, unsigned a, unsigned b)
     return CNNInventory::ProcessMessage(msg, a, b);
 }
 
+// Copy the cargo and update immediately before forwarding the property to the inventory.
 // Retail: 0x004b7050
 intptr_t CNNScanner::SetProperty(int msg, uintptr_t a, uintptr_t b)
 {
@@ -188,7 +191,7 @@ intptr_t CNNScanner::SetProperty(int msg, uintptr_t a, uintptr_t b)
     }
     else if (msg == INV_SCANNER_PROP_SET_CARGO)
     {
-        // The clear runs first, so A == &m_ScannedCargo leaves the list empty, as in retail.
+        // The clear runs first, so a == &m_ScannedCargo leaves the list empty, as in retail.
         m_Ship.ShipArchID = (unsigned)b;
         m_ScannedCargo.Clear();
         EquipDescList const* const source = reinterpret_cast<EquipDescList const*>(a);
@@ -222,12 +225,13 @@ bool CNNScanner::OnEvent(unsigned msgID)
     return true;
 }
 
+// Ask the bar to close its panel before testing whether the scanner can open.
 // Retail: 0x004b6b60
 void OpenNNScanner(EquipDescList const* cargo, unsigned shipArchID)
 {
     NNMainButtonOnModalOpen(); // before any test
 
-    if (!NNScannerMayStand())
+    if (!CanShowScanner())
         return;
 
     CWin3D* const created = WinFactoryCreate("NN_Scanner", "NN_Scanner", nullptr, nullptr);

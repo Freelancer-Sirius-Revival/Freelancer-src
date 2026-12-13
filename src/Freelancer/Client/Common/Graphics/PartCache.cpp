@@ -88,16 +88,16 @@ namespace
     std::set<unsigned> s_ReportedBadWires;
 
     // Logs a wire whose indices do not fit its mesh, once per VMeshData CRC.
-    void LogBadWire(unsigned meshCrc, unsigned meshVertex, unsigned meshVertices,
+    void LogBadWire(unsigned meshCRC, unsigned meshVertex, unsigned meshVertices,
                     unsigned remapCount)
     {
-        if (!s_ReportedBadWires.insert(meshCrc).second)
+        if (!s_ReportedBadWires.insert(meshCRC).second)
             return;
         g_Fdump(FDUMP_ERROR,
               "%s(%d) : *** ERROR: VMeshWire of VMeshData 0x%08x uses vertex %u of a mesh with "
               "%u vertices or more than its %u remapped vertices; the part is left out of the "
               "wireframe\n",
-              PART_CACHE_SOURCE, __LINE__, meshCrc, meshVertex, meshVertices, remapCount);
+              PART_CACHE_SOURCE, __LINE__, meshCRC, meshVertex, meshVertices, remapCount);
     }
 } // namespace
 
@@ -200,29 +200,29 @@ void PartCacheEntry::BuildFromWire(IVMeshWire* wire, Transform const* xform)
         return;
 
     unsigned fvf = meshHeader->Fvf;
-    unsigned extraPos = 0;
+    unsigned positionBytes = 0;
     if ((fvf & D3DFVF_XYZB4) == D3DFVF_XYZB4)
-        extraPos = 0x1C;
+        positionBytes = 0x1C;
     else if ((fvf & D3DFVF_XYZRHW) == D3DFVF_XYZRHW)
-        extraPos = 0x10;
+        positionBytes = 0x10;
     else if ((fvf & D3DFVF_XYZ) == D3DFVF_XYZ)
-        extraPos = 0xC;
+        positionBytes = 0xC;
 
-    unsigned extraUV2 = 0;
+    unsigned normalBytes = 0;
     if ((fvf & D3DFVF_NORMAL) != 0)
-        extraUV2 = 0xC;
+        normalBytes = 0xC;
 
-    unsigned extraTail = 0;
+    unsigned colourBytes = 0;
     if ((fvf & D3DFVF_DIFFUSE) != 0)
-        extraTail = 4;
+        colourBytes = 4;
     if ((fvf & D3DFVF_SPECULAR) != 0)
-        extraTail += 4;
+        colourBytes += 4;
 
     int texBytes = FvfTexcoordBlockBytes(fvf);
-    unsigned stride = (unsigned)texBytes + extraTail + extraUV2 + extraPos;
+    unsigned stride = (unsigned)texBytes + colourBytes + normalBytes + positionBytes;
 
     m_Vertices = static_cast<PartCacheVertex*>(
-        operator new((std::size_t)m_VertexCount << 4));
+        operator new((std::size_t)m_VertexCount * sizeof(PartCacheVertex)));
     m_IndexCount = partHeader->Count;
     m_Indices = static_cast<unsigned short*>(
         operator new((std::size_t)m_IndexCount * 2));
@@ -235,13 +235,13 @@ void PartCacheEntry::BuildFromWire(IVMeshWire* wire, Transform const* xform)
     unsigned short faceGroups = meshHeader->FaceGroups;
     unsigned short meshIndices = meshHeader->Indices;
     unsigned char const* vertexPool =
-        headerBytes + 0x10
+        headerBytes + sizeof(VmeshDataHeader)
         + ((unsigned)meshIndices + (unsigned)faceGroups * 6) * 2U;
 
     unsigned short compacted = 0;
     unsigned indexIter = 0;
     unsigned short const* partIndices =
-        reinterpret_cast<unsigned short const*>(partBytes + 0x10);
+        reinterpret_cast<unsigned short const*>(partBytes + sizeof(VwireDataHeader));
 
     if (m_IndexCount != 0)
     {
@@ -290,8 +290,8 @@ void PartCacheEntry::BuildFromWire(IVMeshWire* wire, Transform const* xform)
     operator delete(remap);
 }
 
-// Run twice: a counting pass (no index buffer yet) and a filling pass. The cell* locals are
-// out-arguments the code never reads.
+// Count accepted edge indices on the first pass. On the second, weld their vertices
+// and write the remapped index pairs.
 // Retail: 0x00406230
 unsigned PartCacheEntry::BuildFromMesh(IMesh* mesh, Transform const* xform)
 {
@@ -309,14 +309,14 @@ unsigned PartCacheEntry::BuildFromMesh(IMesh* mesh, Transform const* xform)
         mesh->OpenFaceGroup(0, MESH_OPEN_READ);
         mesh->OpenFaceGroupChannels(MESH_CHANNEL_EDGE_INDICES);
 
-        void* cellB4c = nullptr;
-        void* cellB48 = nullptr;
+        void* positionStride = nullptr;
+        void* positionSize = nullptr;
         unsigned vertCap = 0;
-        mesh->GetFaceGroupData(MESH_CHANNEL_EDGE_INDICES, reinterpret_cast<void**>(&positions), &cellB4c, &cellB48,
-                     reinterpret_cast<void**>(&vertCap));
+        mesh->GetFaceGroupData(MESH_CHANNEL_EDGE_INDICES, reinterpret_cast<void**>(&positions),
+                               &positionStride, &positionSize, reinterpret_cast<void**>(&vertCap));
 
         m_Vertices = static_cast<PartCacheVertex*>(
-            operator new((std::size_t)vertCap << 4));
+            operator new((std::size_t)vertCap * sizeof(PartCacheVertex)));
         mesh->CloseFaceGroup();
         remap = static_cast<unsigned short*>(
             operator new((std::size_t)vertCap * 2));
@@ -341,22 +341,24 @@ unsigned PartCacheEntry::BuildFromMesh(IMesh* mesh, Transform const* xform)
             mesh->CloseFaceGroup();
             return 0;
         }
-        mesh->LockFaceGroupChannels(0x180);
+        mesh->LockFaceGroupChannels(MESH_CHANNEL_EDGE_INDICES | MESH_CHANNEL_EDGE_ANGLES);
 
         float* weights = nullptr;
-        void* cellB58 = nullptr;
-        void* cellB54 = nullptr;
-        void* cellB50 = nullptr;
-        mesh->GetFaceGroupData(MESH_CHANNEL_EDGE_ANGLES, reinterpret_cast<void**>(&weights), &cellB58, &cellB54, &cellB50);
+        void* weightStride = nullptr;
+        void* weightSize = nullptr;
+        void* weightCount = nullptr;
+        mesh->GetFaceGroupData(MESH_CHANNEL_EDGE_ANGLES, reinterpret_cast<void**>(&weights),
+                               &weightStride, &weightSize, &weightCount);
 
         unsigned short* weightIndex = nullptr;
-        void* cellB5c = nullptr;
-        mesh->GetFaceGroupIndices(0x100, reinterpret_cast<void**>(&weightIndex), &cellB5c);
+        void* weightIndexCount = nullptr;
+        mesh->GetFaceGroupIndices(MESH_CHANNEL_EDGE_ANGLES, reinterpret_cast<void**>(&weightIndex),
+                                  &weightIndexCount);
 
         unsigned short* rawIndices = nullptr;
         unsigned indexCount = 0;
-        mesh->GetFaceGroupIndices(0x80, reinterpret_cast<void**>(&rawIndices),
-                     reinterpret_cast<void**>(&indexCount));
+        mesh->GetFaceGroupIndices(MESH_CHANNEL_EDGE_INDICES, reinterpret_cast<void**>(&rawIndices),
+                                  reinterpret_cast<void**>(&indexCount));
 
         // Fewer than two indices, no pairs.
         if ((indexCount & 0xFFFFFFFE) != 0)
@@ -518,6 +520,7 @@ bool PartCache::ActivatePart(InstanceIndex instance, bool recurseChildren, unsig
     return foundFlag;
 }
 
+// Cache the hierarchy in the root's identity pose, then restore its original transform.
 // Retail: 0x00405b10
 bool PartCache::Build(InstanceIndex instance, unsigned tag)
 {
@@ -684,6 +687,7 @@ namespace
     }
 } // namespace
 
+// Merge active parts into a single line list, rebasing each part's indices as it is copied.
 // Retail: 0x00406510
 void PartCache::Draw(ICamera* camera, Transform const* xform)
 {
@@ -700,10 +704,10 @@ void PartCache::Draw(ICamera* camera, Transform const* xform)
     RpVertexSrcDesc source;
     source.Flags = RP_VERTEX_SRC_INTERLEAVED;
     source.Position.ByteSize = 0xc;
-    source.Position.Stride = 0x10;
+    source.Position.Stride = sizeof(PartCacheVertex);
     source.Position.IndexArray = nullptr;
     source.Diffuse.ByteSize = 4;
-    source.Diffuse.Stride = 0x10;
+    source.Diffuse.Stride = sizeof(PartCacheVertex);
     source.Diffuse.IndexArray = nullptr;
     source.SrcFvf = D3DFVF_XYZ | D3DFVF_DIFFUSE;
     unsigned indexTotal = 0;
@@ -764,7 +768,7 @@ void PartCache::Draw(ICamera* camera, Transform const* xform)
         source.Diffuse.Count = entry->m_VertexCount;
         source.SrcCount = entry->m_VertexCount;
         unsigned char* const dest =
-            (unsigned char*)lockOut.Vertices + stride * (int)vertexTotal;
+            static_cast<unsigned char*>(lockOut.Vertices) + stride * (int)vertexTotal;
         DALib::g_VertexBuffer->CopyVertexData(
             dest, lockOut.Listing.Fvf, &source, 0, entry->m_VertexCount);
         vertexTotal += entry->m_VertexCount;
@@ -800,12 +804,13 @@ void PartCache::Draw(ICamera* camera, Transform const* xform)
     }
 
     // D3DPT_LINELIST over everything placed above.
-    DALib::g_Pipeline->DrawIndexedPrimitiveVB(2, lockOut.Listing.VertexBuffer,
+    DALib::g_Pipeline->DrawIndexedPrimitiveVB(D3DPT_LINELIST, lockOut.Listing.VertexBuffer,
                                             (unsigned)lockOut.Listing.BaseVertex, vertexTotal,
                                             m_MergedIndices, indexTotal, 0);
     PartDrawApplyStates(DALib::g_Pipeline, PART_DRAW_COLOUR_VERTEX_OFF);
 }
 
+// Clamp the root to its last level. Children allow one level beyond their last.
 // Retail: 0x00402580
 int BindRendererLods(InstanceIndex instance, int preferredLOD, RendererLODMap* saved)
 {
@@ -861,6 +866,7 @@ int BindRendererLods(InstanceIndex instance, int preferredLOD, RendererLODMap* s
     return largestMax;
 }
 
+// Restore each saved LOD, clamping it to the last level currently available.
 // Retail: 0x00402720
 void ApplyRendererDetailQueue(InstanceIndex /*UnusedInstance*/, RendererLODMap const* saved)
 {

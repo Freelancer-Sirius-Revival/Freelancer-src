@@ -137,7 +137,7 @@ void CEngineLight::SoftCameraRewriteLight(ICamera* camera, Vector const* dirWorl
         m_D3d.Direction.z = -camDir.z;
     }
 
-    DALib::g_Pipeline->SetLight(&m_D3d, (const D3DLIGHT8*)&m_D3d);
+    DALib::g_Pipeline->SetLight(&m_D3d, reinterpret_cast<D3DLIGHT8 const*>(&m_D3d));
 }
 
 // Shared by the destructor and CEngineLight::Disable: unlink from the global light list and
@@ -154,7 +154,7 @@ void CEngineLight::UnlinkFromList()
     DALib::g_Pipeline->SetLightEnable(&m_D3d, 0);
 }
 
-// The destructor body.
+// Remove the pipeline light after unlinking it from the current selection.
 void CEngineLight::DestructLightBody()
 {
     unsigned char const was = m_Flags;
@@ -209,6 +209,7 @@ CEngineLight::CEngineLight(int lightType)
     m_ColorCurvePeriod = 0.f;
 }
 
+// Keep the current transform. Only an unregistered light takes the source type.
 // Retail: 0x00411120
 void CEngineLight::SetLight(D3DLight8 const* source)
 {
@@ -297,6 +298,7 @@ void CEngineLight::SetOrientation(Matrix const* orient)
     PushLightUpdate();
 }
 
+// Register once. ApplyNearby decides when to link the enabled light into the list.
 // Retail: 0x00410dd0
 bool CEngineLight::Enable()
 {
@@ -371,6 +373,7 @@ void EngineLightDelete(CEngineLight* light)
     delete light;
 }
 
+// Unlink the light but keep its pipeline registration for the next Enable.
 // Retail: 0x00410e20
 void CEngineLight::Disable()
 {
@@ -576,14 +579,15 @@ FLightCurveName* FLightCurveName::Init(char const* source)
         return this;
     }
     unsigned length = (unsigned)strlen(source);
-    if (length >= 0x80)
-        length = 0x7f;
+    if (length >= sizeof(Text))
+        length = sizeof(Text) - 1;
     memcpy(Text, source, length);
     Text[length] = '\0';
     this->Len = length;
     return this;
 }
 
+// Ambient lights use the attenuation graph for their ambient contribution.
 // Retail: 0x00411d90
 void CEngineLight::SetAttenCurve(char const* graphName)
 {
@@ -645,6 +649,7 @@ void CEngineLight::SetColorCurve(char const* graphName, float period)
     m_Flags = (unsigned char)(m_Flags | LIGHT_FLAG_HAS_CURVE);
 }
 
+// A recognised [LightSource] key counts as handled even if its graph is missing.
 // Retail: 0x00411690
 bool CEngineLight::ReadValue(char const* name, char const* value)
 {
@@ -795,6 +800,7 @@ bool CEngineLight::AffectsPoint(float const* point3, float extraRadius) const
     return reach * reach > distSq;
 }
 
+// Apply the repeating colour curve before the distance attenuation.
 // Retail: 0x00410850
 bool CEngineLight::GetEffectiveColor(float dist, float* outColor3)
 {
@@ -840,11 +846,11 @@ bool CEngineLight::GetEffectiveColor(float dist, float* outColor3)
     return modified;
 }
 
+// Point lights and curved spot or directional lights aim at the sample point when supplied.
 // Retail: 0x00411370
 Vector* CEngineLight::ComputeDirection(Vector* outDir3, float const* point, float* outDist)
 {
-    // No null tests.
-    int const type = this->m_Type;
+    int const type = m_Type;
     bool const towardPoint =
         (type == LIGHT_POINT) ||
         (((m_Flags & LIGHT_FLAG_HAS_CURVE) != 0) && (type == LIGHT_DIRECTIONAL || type == LIGHT_SPOT));
@@ -876,6 +882,7 @@ Vector* CEngineLight::ComputeDirection(Vector* outDir3, float const* point, floa
     return outDir3;
 }
 
+// Sample without changing the pipeline. Ambient lights add to the caller's running total.
 // Retail: 0x00410960
 bool CEngineLight::Sample(float const* point, float* outDir3, float* inOutAmbient3,
                           float* outColor3)
@@ -946,6 +953,7 @@ void CEngineLight::LinkIntoRegisteredList()
     DALib::g_Pipeline->SetLightEnable(&m_D3d, 1);
 }
 
+// Update the light for one object and keep it linked only while lit.
 // Retail: 0x004104e0
 bool CEngineLight::ApplyNearby(ICamera* camera, float const* pos3, ColorRGB* inOutAmbient)
 {
@@ -1109,6 +1117,7 @@ namespace
     DecompExtended::Registration s_LightingKeysRegistration(LIGHTING_KEYS, UpdateAmbientByteScale);
 } // namespace
 
+// Replace the previous selection and add ambient contributions to the current room light.
 // Retail: 0x004102c0
 void EngineLightApplyList(CEngineLight* const* lights, unsigned count, ICamera* camera,
                           float const* pos3)

@@ -77,14 +77,14 @@ namespace
     // Retail: 0x004f6ac0
     void FXMeshPathFormat(FXMeshPath* out, char const* format, ...)
     {
-        char buffer[0x20];
+        char buffer[sizeof(FXMeshPath::Text)];
         va_list args;
         va_start(args, format);
         vsprintf(buffer, format, args);
         va_end(args);
         size_t length = strlen(buffer);
-        if (length >= 0x20)
-            length = 0x1f;
+        if (length >= sizeof(out->Text))
+            length = sizeof(out->Text) - 1;
         memcpy(out->Text, buffer, length);
         out->Text[length] = '\0';
         out->Length = (unsigned)length;
@@ -196,6 +196,7 @@ namespace
         return GR_OK;
     }
 
+    // Test the particle against the depth buffer without writing to it.
     // Retail: 0x004f6970
     Genresult DACOM_API CFLFXMesh::Render(void* camera)
     {
@@ -212,10 +213,10 @@ namespace
         return GR_OK;
     }
 
+    // Release the primary material and engine instance. The holder keeps the auxiliary material.
     // Retail: 0x004f6a70
     Genresult DACOM_API CFLFXMesh::Destroy()
     {
-        // The auxiliary material entry is left alone.
         Archetype::ReleaseMaterialEntrySlot(&m_MaterialEntry);
         if (EngineInstance != INVALID_INSTANCE_INDEX)
         {
@@ -287,6 +288,7 @@ namespace
         return 0;
     }
 
+    // Allocation and load failures return GR_OK and leave the caller's mesh pointer untouched.
     // Retail: 0x004f6810
     Genresult DACOM_API CFLFXMeshFactory::CreateMesh(void* /*meshID*/, void* meshName,
                                                Vector const* position, IFxMesh** out)
