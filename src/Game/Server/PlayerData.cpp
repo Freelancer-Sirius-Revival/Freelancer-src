@@ -301,7 +301,7 @@ PlayerData::PlayerData()
       TradeRequestPartner(0), InboundTradeRequests(), ShipObjectID(0),
       LastBaseID(0), Account(nullptr), SavedCharacters(), CreatedShipID(0),
       CharID(0), ExitedBaseID(0) {
-    for (int part = 0; part < 4; ++part) {
+    for (int part = 0; part < COSTUME_PART_COUNT; ++part) {
         ComCostume.PartIDs[part] = 0;
         BaseCostume.PartIDs[part] = 0;
     }
@@ -392,7 +392,7 @@ void PlayerData::BuildCharacterSet(CharacterSet& out) {
         }
 
         if (owner.TradeOffer != nullptr)
-            GetServerInterface()->TerminateTrade(sessionID, 4);
+            GetServerInterface()->TerminateTrade(sessionID, TRADE_END_INTERRUPTED);
     }
 
     char restartName[MAX_PATH];
@@ -614,7 +614,7 @@ void PlayerData::DeselectCharacter(unsigned int sessionID) {
     }
 
     if (owner.TradeOffer != nullptr)
-        GetServerInterface()->TerminateTrade(sessionID, 4);
+        GetServerInterface()->TerminateTrade(sessionID, TRADE_END_INTERRUPTED);
 
     Server_ControllerDispatch(0, pub::Controller::Message::PLAYER_LOGOUT, &sessionID);
 
@@ -668,7 +668,7 @@ bool PlayerData::SelectCharacter(CharacterID const& id, unsigned int sessionID) 
             }
 
             if (owner.TradeOffer != nullptr)
-                GetServerInterface()->TerminateTrade(sessionID, 4);
+                GetServerInterface()->TerminateTrade(sessionID, TRADE_END_INTERRUPTED);
 
             // Re-selecting the same character skips the player-list removal.
             if (id != SelectedCharacter) {
@@ -1513,5 +1513,5 @@ void PlayerData::CancelTradeRequest(bool dropPartnerEntry) {
 void PlayerData::TerminateTrade() {
     if (TradeOffer == nullptr)
         return;
-    GetServerInterface()->TerminateTrade(ClientID, 0);
+    GetServerInterface()->TerminateTrade(ClientID, TRADE_END_CANCELLED);
 }

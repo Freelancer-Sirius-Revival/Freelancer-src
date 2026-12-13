@@ -39,6 +39,20 @@ struct RetailVector {
     }
 };
 
+// Reasons sent by IServer::TerminateTrade and the corresponding client notification.
+enum TradeEndReason : int
+{
+    TRADE_END_CANCELLED = 0,
+    TRADE_END_COMPLETED = 1,
+    TRADE_END_INVALID_REQUEST = 2,
+    TRADE_END_VALIDATION_FAILED = 3,
+    TRADE_END_INTERRUPTED = 4,
+    TRADE_END_INSUFFICIENT_SPACE = 5,
+    TRADE_END_PARTNER_BUSY = 6,
+};
+
+int const DEFAULT_GAME_SERVER_PORT = 14041;
+
 // IServer::Startup's parameters. Server.dll's Startup passes them to PlayerDB::Init,
 // LoadLibrary(ModulePath), DataConfig::startup(INIPath) and IClient::Startup; rpclocal's
 // Startup copies ModulePath.

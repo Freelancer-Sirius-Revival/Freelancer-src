@@ -339,10 +339,10 @@ void IServerImpl::PlayerLaunch(unsigned int shipID, unsigned int sessionID) {
     // The com_ costume; the accessory loop count is signed. A count above the accessory
     // slots is cut to COSTUME_ACCESSORY_CAPACITY.
     req.VibeGroupID = p->RepVibe;
-    req.CostumeHead = p->ComCostume.PartIDs[0];
-    req.CostumeBody = p->ComCostume.PartIDs[1];
-    req.CostumeLeftHand = p->ComCostume.PartIDs[2];
-    req.CostumeRightHand = p->ComCostume.PartIDs[3];
+    req.CostumeHead = p->ComCostume.PartIDs[COSTUME_HEAD];
+    req.CostumeBody = p->ComCostume.PartIDs[COSTUME_BODY];
+    req.CostumeLeftHand = p->ComCostume.PartIDs[COSTUME_LEFT_HAND];
+    req.CostumeRightHand = p->ComCostume.PartIDs[COSTUME_RIGHT_HAND];
     req.CostumeAccessoryCount = (int)p->ComCostume.AccessoryCount;
     if (req.CostumeAccessoryCount > (int)COSTUME_ACCESSORY_CAPACITY)
         req.CostumeAccessoryCount = (int)COSTUME_ACCESSORY_CAPACITY;
@@ -1140,24 +1140,24 @@ void Server_LandPlayer(unsigned int baseID, unsigned int sessionID) {
 void IServerImpl::InitiateTrade(unsigned int sessionID, unsigned int targetID) {
     PlayerSlot* const target = PlayerDB_GetPlayer(targetID);
     if (!target) {
-        TerminateTrade(sessionID, 2);
+        TerminateTrade(sessionID, TRADE_END_INVALID_REQUEST);
         return;
     }
     if (target->TradeRequestPartner != sessionID) {
-        TerminateTrade(sessionID, 2);
+        TerminateTrade(sessionID, TRADE_END_INVALID_REQUEST);
         return;
     }
     if (sessionID == targetID) {
-        TerminateTrade(sessionID, 2);
+        TerminateTrade(sessionID, TRADE_END_INVALID_REQUEST);
         return;
     }
 
     PlayerSlot* const p = &g_Players[sessionID];            // raw
     if (p->TradeOffer != nullptr)
-        TerminateTrade(sessionID, 4);                     // falls through
+        TerminateTrade(sessionID, TRADE_END_INTERRUPTED); // falls through
 
     if (target->TradeOffer != nullptr) {
-        g_ClientInterface->SendCommonPlayerTradeTerminateTrade(sessionID, 6);
+        g_ClientInterface->SendCommonPlayerTradeTerminateTrade(sessionID, TRADE_END_PARTNER_BUSY);
         return;
     }
 
@@ -1227,11 +1227,11 @@ void IServerImpl::AcceptTrade(unsigned int sessionID, bool accepted) {
     if (!offer->GetAccepted()) return;
 
     if (offer->GetMoneyOffered() > (unsigned long)own.GetCash()) {
-        TerminateTrade(sessionID, 3);
+        TerminateTrade(sessionID, TRADE_END_VALIDATION_FAILED);
         return;
     }
     if (partnerOffer->GetMoneyOffered() > (unsigned long)partner.GetCash()) {
-        TerminateTrade(sessionID, 3);
+        TerminateTrade(sessionID, TRADE_END_VALIDATION_FAILED);
         return;
     }
 
@@ -1260,7 +1260,7 @@ void IServerImpl::AcceptTrade(unsigned int sessionID, bool accepted) {
     for (it = ownItems.begin(); it != ownItems.end(); ++it) {
         EquipDesc const* const hit = ownCargo.FindMatchingCargo(it->ArchID, it->Count, it->Health);
         if (hit == nullptr) {
-            TerminateTrade(sessionID, 3);
+            TerminateTrade(sessionID, TRADE_END_VALIDATION_FAILED);
             return;
         }
         ownCargo.RemoveEquipmentItem(hit->ID, it->Count);
@@ -1270,7 +1270,7 @@ void IServerImpl::AcceptTrade(unsigned int sessionID, bool accepted) {
     for (it = partnerItems.begin(); it != partnerItems.end(); ++it) {
         EquipDesc const* const hit = partnerCargo.FindMatchingCargo(it->ArchID, it->Count, it->Health);
         if (hit == nullptr) {
-            TerminateTrade(sessionID, 3);
+            TerminateTrade(sessionID, TRADE_END_VALIDATION_FAILED);
             return;
         }
         partnerCargo.RemoveEquipmentItem(hit->ID, it->Count);
@@ -1285,7 +1285,7 @@ void IServerImpl::AcceptTrade(unsigned int sessionID, bool accepted) {
     // ship in space.
     Archetype::CShipArchetype* const ownShipArch = Archetype::GetShip(own.GetShipArchetype());
     if (ownShipArch == nullptr) {
-        TerminateTrade(sessionID, 3);
+        TerminateTrade(sessionID, TRADE_END_VALIDATION_FAILED);
         return;
     }
     float const ownHold = (float)(int)ownShipArch->HoldSize;
@@ -1294,7 +1294,7 @@ void IServerImpl::AcceptTrade(unsigned int sessionID, bool accepted) {
                         - partnerOfferVolume + ownOfferVolume;
     Archetype::CShipArchetype* const partnerShipArch = Archetype::GetShip(partner.GetShipArchetype());
     if (partnerShipArch == nullptr) {
-        TerminateTrade(sessionID, 3);
+        TerminateTrade(sessionID, TRADE_END_VALIDATION_FAILED);
         return;
     }
     float const partnerHold = (float)(int)partnerShipArch->HoldSize;
@@ -1302,11 +1302,11 @@ void IServerImpl::AcceptTrade(unsigned int sessionID, bool accepted) {
                                              (double)partner.GetEquipment().GetCargoSpaceOccupied())
                             - ownOfferVolume + partnerOfferVolume;
     if (ownFree < 0 || partnerFree < 0) {
-        TerminateTrade(sessionID, 5);
+        TerminateTrade(sessionID, TRADE_END_INSUFFICIENT_SPACE);
         return;
     }
     if (ownShip == nullptr || partnerShip == nullptr) {
-        TerminateTrade(sessionID, 3);
+        TerminateTrade(sessionID, TRADE_END_VALIDATION_FAILED);
         return;
     }
 
@@ -1338,7 +1338,7 @@ void IServerImpl::AcceptTrade(unsigned int sessionID, bool accepted) {
     shipSystem->SendRemoteCargoUpdate(ownObj);
     shipSystem->SendRemoteCargoUpdate(partnerObj);
 
-    TerminateTrade(sessionID, 1);
+    TerminateTrade(sessionID, TRADE_END_COMPLETED);
 }
 
 // Any change clears both sides' Accepted and is echoed to both players.
@@ -1348,7 +1348,7 @@ void IServerImpl::SetTradeMoney(unsigned int sessionID, unsigned long money) {
     if (!p) return;
     CPlayerTradeOffer* const offer = p->TradeOffer;
     if (offer == nullptr) {
-        TerminateTrade(sessionID, 2);
+        TerminateTrade(sessionID, TRADE_END_INVALID_REQUEST);
         return;
     }
     CPlayerTradeOffer* const partnerOffer = offer->GetTargetOffer();
@@ -1369,7 +1369,7 @@ void IServerImpl::AddTradeEquip(unsigned int sessionID, const EquipDesc& equip) 
     if (!p) return;
     CPlayerTradeOffer* const offer = p->TradeOffer;
     if (offer == nullptr) {
-        TerminateTrade(sessionID, 2);
+        TerminateTrade(sessionID, TRADE_END_INVALID_REQUEST);
         return;
     }
     CPlayerTradeOffer* const partnerOffer = offer->GetTargetOffer();
@@ -1390,7 +1390,7 @@ void IServerImpl::DelTradeEquip(unsigned int sessionID, const EquipDesc& equip) 
     if (!p) return;
     CPlayerTradeOffer* const offer = p->TradeOffer;
     if (offer == nullptr) {
-        TerminateTrade(sessionID, 2);
+        TerminateTrade(sessionID, TRADE_END_INVALID_REQUEST);
         return;
     }
     CPlayerTradeOffer* const partnerOffer = offer->GetTargetOffer();
@@ -1427,7 +1427,7 @@ void IServerImpl::RequestTrade(unsigned int sessionID, unsigned int targetID) {
 void IServerImpl::StopTradeRequest(unsigned int sessionID) {
     PlayerSlot* const p = PlayerDB_GetPlayer(sessionID);
     if (!p) return;
-    g_ClientInterface->SendCommonPlayerTradeTerminateTrade(sessionID, 0);
+    g_ClientInterface->SendCommonPlayerTradeTerminateTrade(sessionID, TRADE_END_CANCELLED);
     g_Players[sessionID].CancelTradeRequest(true);
 }
 

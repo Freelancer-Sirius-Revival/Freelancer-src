@@ -229,7 +229,7 @@ bool CNNPause::Create(CWin3D* newParent, void* data)
         m_ButtonBox[index]->SetProperty(WIN_PROP_TOOL_TIP, toolTipIDs, 0);
     }
 
-    DrawLayer = 0x64;
+    DrawLayer = NN_LAYER_PANEL;
     DrawSubLayer = 6;
     m_CursorDrawFlag = NNModalPauseGame();
     HUDPushInputFocus(this);

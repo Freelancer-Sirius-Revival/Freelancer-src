@@ -104,6 +104,17 @@ enum Win3DMessage : unsigned
     WIN_MSG_HIDE = 0xef02,             // CWinControl: hidden; the NeuroNet panels close on it
 };
 
+// Shared DrawLayer values of the NeuroNet panels and dialogs.
+enum NNDrawLayer : unsigned
+{
+    NN_LAYER_BACKGROUND = 99,
+    NN_LAYER_PANEL = 100,
+    NN_LAYER_HOVERED_ROW = 101,
+    NN_LAYER_CLICKED_ROW = 102,
+    NN_LAYER_DETAIL_TEXT = 103,
+    NN_LAYER_DIALOG = 110,
+};
+
 // Flag bits of CWin3D::Flags (+0x6c).
 enum Win3DFlags : unsigned char
 {

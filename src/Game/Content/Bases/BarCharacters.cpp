@@ -157,10 +157,10 @@ BarOffer::~BarOffer()
 BarCharacterDesc::BarCharacterDesc()
 {
     PlayerID = 0;
-    Appearance.PartIDs[0] = 0;
-    Appearance.PartIDs[1] = 0;
-    Appearance.PartIDs[2] = 0;
-    Appearance.PartIDs[3] = 0;
+    Appearance.PartIDs[COSTUME_HEAD] = 0;
+    Appearance.PartIDs[COSTUME_BODY] = 0;
+    Appearance.PartIDs[COSTUME_LEFT_HAND] = 0;
+    Appearance.PartIDs[COSTUME_RIGHT_HAND] = 0;
     Appearance.AccessoryCount = 0;
     Placement = -1;
     Role.Clear();

@@ -366,10 +366,10 @@ RPCServerCostumeBlock* RPCServerCostumeBlock::FromCostume(const Costume& source)
     block->LeftHand = 0;
     block->Body = 0;
     block->Head = 0;
-    block->Body = source.PartIDs[1];
-    block->Head = source.PartIDs[0];
-    block->LeftHand = source.PartIDs[2];
-    block->RightHand = source.PartIDs[3];
+    block->Body = source.PartIDs[COSTUME_BODY];
+    block->Head = source.PartIDs[COSTUME_HEAD];
+    block->LeftHand = source.PartIDs[COSTUME_LEFT_HAND];
+    block->RightHand = source.PartIDs[COSTUME_RIGHT_HAND];
     // A count above the accessory slots is cut to COSTUME_ACCESSORY_CAPACITY, a negative count
     // gives none; with the address space exhausted the block carries no accessories.
     block->Count = (int)source.AccessoryCount;
@@ -534,10 +534,10 @@ void RPCServerCharacterRecord::FillInfo(CharacterSet::CharacterInfo* dest) const
         const RPCServerCostumeBlock* block = blocks[which];
         if (block == nullptr) continue;
         Costume& out = *costumes[which];
-        out.PartIDs[1] = block->Body;
-        out.PartIDs[0] = block->Head;
-        out.PartIDs[3] = block->RightHand;
-        out.PartIDs[2] = block->LeftHand;
+        out.PartIDs[COSTUME_BODY] = block->Body;
+        out.PartIDs[COSTUME_HEAD] = block->Head;
+        out.PartIDs[COSTUME_RIGHT_HAND] = block->RightHand;
+        out.PartIDs[COSTUME_LEFT_HAND] = block->LeftHand;
         out.AccessoryCount = (unsigned int)block->Count;
         unsigned int* outIDs = &out.AccessoryIDs[0];
         for (unsigned int index = 0; index < (unsigned int)block->Count; ++index) {

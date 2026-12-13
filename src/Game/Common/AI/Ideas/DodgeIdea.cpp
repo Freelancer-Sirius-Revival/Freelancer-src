@@ -332,7 +332,7 @@ int CDodgeIdea::Update(float deltaTime)
 
     // While the afterburner-damage timer (timer 4) runs, the thrusters stay on at full
     // throttle; afterwards they are switched off once.
-    if (sys->Timers.IsTimer4Active())
+    if (sys->Timers.IsAfterburnerDamageTimerActive())
     {
         m_DamageAfterburner = 1;
         sys->Thrust.SetThrustersActive(true);
@@ -369,7 +369,7 @@ int CDodgeIdea::Update(float deltaTime)
                                  0.0f, 0.3926991f /* pi/8 */, true);
         axisThrottle = limited;
 
-        if (sys->Timers.IsTimer5Active())
+        if (sys->Timers.IsRollDamageTimerActive())
             axisThrottle = TransformVectorByMatrix(*IfaceOrientation(sys), Vector{ 0.0f, 0.0f, 1.0f });
 
         sys->Thrust.SetAxisThrottle(axisThrottle);
@@ -430,7 +430,7 @@ int CDodgeIdea::Update(float deltaTime)
                                  0.0f, 0.3926991f /* pi/8 */, true);
         axisThrottle = limited;
 
-        if (sys->Timers.IsTimer5Active())
+        if (sys->Timers.IsRollDamageTimerActive())
             axisThrottle = TransformVectorByMatrix(*IfaceOrientation(sys), Vector{ 0.0f, 0.0f, 1.0f });
 
         sys->Thrust.SetAxisThrottle(axisThrottle);

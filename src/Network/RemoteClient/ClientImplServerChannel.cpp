@@ -1183,10 +1183,10 @@ void CClientImpl::SendServerSendComm(unsigned int clientID, unsigned int senderI
     packet->SenderID = senderID;
     packet->ReceiverID = receiverID;
     packet->VoiceID = voiceID;
-    packet->Body.PartIDs[0] = commCostume.PartIDs[0];
-    packet->Body.PartIDs[1] = commCostume.PartIDs[1];
-    packet->Body.PartIDs[2] = commCostume.PartIDs[2];
-    packet->Body.PartIDs[3] = commCostume.PartIDs[3];
+    packet->Body.PartIDs[COSTUME_HEAD] = commCostume.PartIDs[COSTUME_HEAD];
+    packet->Body.PartIDs[COSTUME_BODY] = commCostume.PartIDs[COSTUME_BODY];
+    packet->Body.PartIDs[COSTUME_LEFT_HAND] = commCostume.PartIDs[COSTUME_LEFT_HAND];
+    packet->Body.PartIDs[COSTUME_RIGHT_HAND] = commCostume.PartIDs[COSTUME_RIGHT_HAND];
     // The costume and the packet have the same number of accessory slots; a negative
     // (high-bit) count gives none.
     unsigned int accessoryCount = commCostume.AccessoryCount;

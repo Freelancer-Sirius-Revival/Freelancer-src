@@ -36,10 +36,10 @@ CContentNpcShipParams::CContentNpcShipParams()
 {
     Pilot.Clear();
     Position = {0.0f, 0.0f, 0.0f};
-    CommCostume.PartIDs[0] = 0;
-    CommCostume.PartIDs[1] = 0;
-    CommCostume.PartIDs[2] = 0;
-    CommCostume.PartIDs[3] = 0;
+    CommCostume.PartIDs[COSTUME_HEAD] = 0;
+    CommCostume.PartIDs[COSTUME_BODY] = 0;
+    CommCostume.PartIDs[COSTUME_LEFT_HAND] = 0;
+    CommCostume.PartIDs[COSTUME_RIGHT_HAND] = 0;
     CommCostume.AccessoryCount = 0;
     MatrixSetIdentity(Orientation);
 }
@@ -210,10 +210,10 @@ CContentNpcShip::CContentNpcShip(CContentNpcShipParams const* params)
         info.Cargo.Append(copy);
     }
 
-    info.CostumeHead = params->CommCostume.PartIDs[0];
-    info.CostumeBody = params->CommCostume.PartIDs[1];
-    info.CostumeLeftHand = params->CommCostume.PartIDs[2];
-    info.CostumeRightHand = params->CommCostume.PartIDs[3];
+    info.CostumeHead = params->CommCostume.PartIDs[COSTUME_HEAD];
+    info.CostumeBody = params->CommCostume.PartIDs[COSTUME_BODY];
+    info.CostumeLeftHand = params->CommCostume.PartIDs[COSTUME_LEFT_HAND];
+    info.CostumeRightHand = params->CommCostume.PartIDs[COSTUME_RIGHT_HAND];
     // A count above the accessory slots is cut to COSTUME_ACCESSORY_CAPACITY.
     info.CostumeAccessoryCount = (int)params->CommCostume.AccessoryCount;
     if (info.CostumeAccessoryCount > (int)COSTUME_ACCESSORY_CAPACITY)

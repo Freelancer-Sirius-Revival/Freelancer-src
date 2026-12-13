@@ -59,7 +59,7 @@ void RegKeyStack::PopClose()
 // Retail: 0x00568830
 HKEY RegKeyStack::Open(char const* subKey, REGSAM access)
 {
-    if (m_Depth <= 0 || m_Keys[m_Depth - 1] == nullptr || m_Depth >= 32)
+    if (m_Depth <= 0 || m_Keys[m_Depth - 1] == nullptr || m_Depth >= (int)_countof(m_Keys))
         return nullptr;
     HKEY key = nullptr;
     if (RegOpenKeyExA(m_Keys[m_Depth - 1], subKey, 0, access, &key) != ERROR_SUCCESS)
@@ -72,7 +72,7 @@ HKEY RegKeyStack::Open(char const* subKey, REGSAM access)
 // Inline in the character and server tables of the select pages.
 HKEY RegKeyStack::Create(char const* subKey, REGSAM access)
 {
-    if (m_Depth <= 0 || m_Keys[m_Depth - 1] == nullptr || m_Depth >= 32)
+    if (m_Depth <= 0 || m_Keys[m_Depth - 1] == nullptr || m_Depth >= (int)_countof(m_Keys))
         return nullptr;
     HKEY key = nullptr;
     DWORD disposition = 0;

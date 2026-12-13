@@ -331,7 +331,7 @@ void CBuzzBehavior::NotifyFormationLeader(bool breakApart, float breakTime, bool
 
 // Runs one tick of the buzz against the current target and keeps the result in m_UpdateResult.
 // Outside the pass-by stage, a target aligned ahead within m_FastPathRange takes the fast path;
-// otherwise the stages run. An active timer 0 finishes the tick.
+// otherwise the stages run. The evade-break damage timer ends the tick when active.
 // Retail: 0x062c62a0
 int CBuzzBehavior::Update()
 {
@@ -357,7 +357,7 @@ int CBuzzBehavior::Update()
     else
         result = FlyStages(self, target, handle);
 
-    if (CheckNavHelperTimeout(m_SysMgr))
+    if (IsEvadeBreakDamageTimerActive(m_SysMgr))
         result = BEHAVIOR_UPDATE_FINISHED;
 
     m_UpdateResult = result;
@@ -721,19 +721,19 @@ Matrix const& CBuzzBehavior::FetchNavCandidateBasis(SystemManager* sysMgr)
 }
 
 // The three timer probes (the timer table's getters).
-bool CBuzzBehavior::CheckNavHelperTimeout(SystemManager* sysMgr)
+bool CBuzzBehavior::IsEvadeBreakDamageTimerActive(SystemManager* sysMgr)
 {
-    return sysMgr->Timers.IsTimer0Active();
+    return sysMgr->Timers.IsEvadeBreakDamageTimerActive();
 }
 
 bool CBuzzBehavior::IsRollDamageTimerActive(SystemManager* sysMgr)
 {
-    return sysMgr->Timers.IsTimer5Active();
+    return sysMgr->Timers.IsRollDamageTimerActive();
 }
 
 bool CBuzzBehavior::IsAfterburnerDamageTimerActive(SystemManager* sysMgr)
 {
-    return sysMgr->Timers.IsTimer4Active();
+    return sysMgr->Timers.IsAfterburnerDamageTimerActive();
 }
 
 // AngleToBasisZColumn3 (VectorOps.h). The lead point is the own SelfTarget.CachedPos itself,

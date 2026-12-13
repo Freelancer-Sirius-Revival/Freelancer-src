@@ -62,7 +62,7 @@ bool CNNNetworkOperation::Create(CWin3D* newParent, void* data)
     FontString* const font = m_ExitText->GetFontString();
     font->EnableMultiLine();
 
-    DrawLayer = 0x6e;
+    DrawLayer = NN_LAYER_DIALOG;
     DrawSubLayer = 6;
     m_CursorDrawFlag = NNModalPauseGame();
     Win3DSetKeyFocus(this);

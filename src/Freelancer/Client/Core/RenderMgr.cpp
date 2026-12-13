@@ -25,6 +25,7 @@
 #include "DALib/DALib.h"
 #include "Decomp/EngineSettings.h"
 #include "Render/IRenderPipeline.h"
+#include "Render/Slots.h"
 #include "Shading/Shading.h"
 
 #include <float.h>
@@ -769,7 +770,7 @@ bool SetRenderModeWithFallback(HWND hwnd, const RenderMode* mode)
 // With a sized mode
 // the ladder is {mode size and ColorBpp, 800x600 at that ColorBpp, 800x600x16}; without one the
 // first rung is 800x600x16, or 1024x768x32 on an adapter reporting more than 16 MB of video
-// memory (QueryDeviceAbility 3, >> 20) and ability 4. DepthBpp is always "any".
+// memory in MiB and hardware geometry support. DepthBpp is always "any".
 // Retail: 0x00424dd0
 bool SelectInitialRenderMode(HWND hwnd, const RenderMode* mode, char fullscreen)
 {
@@ -796,20 +797,20 @@ bool SelectInitialRenderMode(HWND hwnd, const RenderMode* mode, char fullscreen)
         // local.Width/Height/ColorBpp stay unset: every rung below writes them.
         local.Fullscreen = fullscreen;
         unsigned long videoMemory = 0;
-        DALib::g_Pipeline->QueryDeviceAbility(3, &videoMemory);
-        width = 0x320;
-        height = 0x258;
+        DALib::g_Pipeline->QueryDeviceAbility(Render::DEVICE_ABILITY_VIDEO_MEMORY, &videoMemory);
+        width = 800;
+        height = 600;
         format = 0x10;
         videoMemory >>= 20;
         if (videoMemory >= 0x11)
         {
-            unsigned long ability4 = 0;
-            DALib::g_Pipeline->QueryDeviceAbility(4, &ability4);
+            unsigned long hardwareGeometry = 0;
+            DALib::g_Pipeline->QueryDeviceAbility(Render::DEVICE_ABILITY_GEOMETRY, &hardwareGeometry);
             format = 0x20;
-            if (ability4 != 0)
+            if (hardwareGeometry != 0)
             {
-                width = 0x400;
-                height = 0x300;
+                width = 1024;
+                height = 768;
             }
         }
         // Decomp-only: full screen with no saved [Display] size on a 32-bit capable adapter,
@@ -828,8 +829,8 @@ bool SelectInitialRenderMode(HWND hwnd, const RenderMode* mode, char fullscreen)
 
     const unsigned rungs[3][3] = {
         {width, height, (unsigned)format},
-        {0x320, 0x258, (unsigned)format},
-        {0x320, 0x258, 0x10},
+        {800, 600, (unsigned)format},
+        {800, 600, 0x10},
     };
     local.DepthBpp = -1;
     bool ok = false;

@@ -1564,10 +1564,10 @@ bool CRmRuntimeMachine::SpawnSolar(RmSolarSpawn* solar)
     if (solar->CostumeID != 0)
     {
         pub::GF::GetCostumeByID((int)solar->CostumeID, solarCostume);
-        info.CostumeHead = solarCostume.PartIDs[0];
-        info.CostumeBody = solarCostume.PartIDs[1];
-        info.CostumeLeftHand = solarCostume.PartIDs[2];
-        info.CostumeRightHand = solarCostume.PartIDs[3];
+        info.CostumeHead = solarCostume.PartIDs[COSTUME_HEAD];
+        info.CostumeBody = solarCostume.PartIDs[COSTUME_BODY];
+        info.CostumeLeftHand = solarCostume.PartIDs[COSTUME_LEFT_HAND];
+        info.CostumeRightHand = solarCostume.PartIDs[COSTUME_RIGHT_HAND];
         for (int index = 0; index < 8; ++index)
             info.CostumeAccessory[index] = solarCostume.AccessoryIDs[index];
         info.CostumeAccessoryCount = (int)solarCostume.AccessoryCount;

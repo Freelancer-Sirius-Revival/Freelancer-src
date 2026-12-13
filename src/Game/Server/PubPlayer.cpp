@@ -629,13 +629,13 @@ SERVER_API int __cdecl SetMoneyNeededToNextRank(unsigned int playerID, int money
 
 // SetMonkey / SetRobot / SetTrent write the session costume (BaseCostume) and send
 // nothing. The literals are nickname ids (CreateID hashes); SetMonkey touching only
-// PartIDs[0] is as in the original.
+// PartIDs[COSTUME_HEAD] is as in the original.
 // Retail: 0x06d56600
 SERVER_API int __cdecl SetMonkey(unsigned int playerID) {
     if (!g_Players.IsValid(playerID)) return PUB_RESULT_NOT_FOUND;
     PlayerSlot* p = PlayerDB_GetPlayer(playerID);
     if (!p) return PUB_RESULT_NOT_FOUND;
-    p->BaseCostume.PartIDs[0] = 0x88db0044;
+    p->BaseCostume.PartIDs[COSTUME_HEAD] = 0x88db0044;
     return 0;
 }
 
@@ -644,10 +644,10 @@ SERVER_API int __cdecl SetRobot(unsigned int playerID) {
     if (!g_Players.IsValid(playerID)) return PUB_RESULT_NOT_FOUND;
     PlayerSlot* p = PlayerDB_GetPlayer(playerID);
     if (!p) return PUB_RESULT_NOT_FOUND;
-    p->BaseCostume.PartIDs[0] = 0;
-    p->BaseCostume.PartIDs[1] = 0x8dffc147;
-    p->BaseCostume.PartIDs[2] = 0x9dc4c883;
-    p->BaseCostume.PartIDs[3] = 0x93582d4f;
+    p->BaseCostume.PartIDs[COSTUME_HEAD] = 0;
+    p->BaseCostume.PartIDs[COSTUME_BODY] = 0x8dffc147;
+    p->BaseCostume.PartIDs[COSTUME_LEFT_HAND] = 0x9dc4c883;
+    p->BaseCostume.PartIDs[COSTUME_RIGHT_HAND] = 0x93582d4f;
     return 0;
 }
 

@@ -661,16 +661,19 @@ Genresult DACOM_API CDirectX9::PrintScreen(void* parentFileSystem, const char* f
         const char* Extension;
         unsigned long Format;
     };
-    const PrintScreenFormat formats[7] = {{".BMP", D3DXIFF_BMP}, {".JPG", D3DXIFF_JPG}, {".TGA", D3DXIFF_TGA}, {".PNG", D3DXIFF_PNG},
-                                           {".DDS", D3DXIFF_DDS}, {".PPM", D3DXIFF_PPM}, {".DIB", D3DXIFF_DIB}};
-    const int formatCount = 7;
+    const PrintScreenFormat formats[] = {
+        {".BMP", D3DXIFF_BMP}, {".JPG", D3DXIFF_JPG}, {".TGA", D3DXIFF_TGA},
+        {".PNG", D3DXIFF_PNG}, {".DDS", D3DXIFF_DDS}, {".PPM", D3DXIFF_PPM},
+        {".DIB", D3DXIFF_DIB},
+    };
+    const int FORMAT_COUNT = _countof(formats);
     int formatIndex = 0;
-    for (formatIndex = 0; formatIndex < formatCount; ++formatIndex)
+    for (formatIndex = 0; formatIndex < FORMAT_COUNT; ++formatIndex)
     {
         if (_stricmp(extension, formats[formatIndex].Extension) == 0)
             break;
     }
-    if (formatIndex >= formatCount)
+    if (formatIndex >= FORMAT_COUNT)
     {
         _snprintf(text, sizeof(text), "couldnt find appropriate extension for %s", fileName);
         text[sizeof(text) - 1] = '\0';

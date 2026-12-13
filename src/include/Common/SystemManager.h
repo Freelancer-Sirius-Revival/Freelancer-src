@@ -346,12 +346,12 @@ public:
     ~SystemManagerTimerTable();
 
     // The Active byte of m_Timers[0..5] (+0x28 + 0x10 * N). SystemManagerTimerTable.cpp.
-    bool IsTimer0Active() const;
-    bool IsTimer1Active() const;
-    bool IsTimer2Active() const;
-    bool IsTimer3Active() const;
-    bool IsTimer4Active() const;
-    bool IsTimer5Active() const;
+    bool IsEvadeBreakDamageTimerActive() const;
+    bool IsEvadeDodgeMoreDamageTimerActive() const;
+    bool IsBrakeReverseDamageTimerActive() const;
+    bool IsEngineKillFaceDamageTimerActive() const;
+    bool IsAfterburnerDamageTimerActive() const;
+    bool IsRollDamageTimerActive() const;
 
     // m_ObjectDB->FindByID(id), returned only when the found object's GetID()
     // equals *id; null when *id is 0, m_ObjectDB is null or nothing is found.

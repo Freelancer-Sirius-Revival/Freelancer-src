@@ -309,7 +309,7 @@ bool CNNNews::Create(CWin3D* newParent, void* data)
                                         RICH_TEXT_AUTO_SCROLLBAR);
     }
 
-    DrawLayer = 0x64;
+    DrawLayer = NN_LAYER_PANEL;
     SetOffset(0.0f, 0.0f, 0.0f);
     SetPosition(&Placement.translation);
 
@@ -635,13 +635,13 @@ void CNNNews::Draw()
     int const hoveredRow = m_Hovered - m_ScrollOffset;
     for (CWin3D* child = m_ChildHead; child != nullptr; child = child->GetNextSibling())
     {
-        child->DrawLayer = 0x64;
+        child->DrawLayer = NN_LAYER_PANEL;
         if (m_Hovered >= 0)
         {
             CWinControl const* const control = child->AsWinControl();
             if (control == RowControl(m_IconFrames, hoveredRow) ||
                 control == RowControl(m_HeadlineBoxes, hoveredRow))
-                child->DrawLayer = 0x65;
+                child->DrawLayer = NN_LAYER_HOVERED_ROW;
         }
         if (m_Clicked < 0)
             continue;
@@ -649,13 +649,13 @@ void CNNNews::Draw()
         CWinControl const* const control = child->AsWinControl();
         if (control == RowControl(m_IconFrames, selectedRow) ||
             control == RowControl(m_HeadlineBoxes, selectedRow))
-            child->DrawLayer = 0x66;
+            child->DrawLayer = NN_LAYER_CLICKED_ROW;
     }
 
     // Only the box column is joined.
     CWireStaticControl::JoinColumn(m_HeadlineBoxes, NEWS_ROWS);
-    m_Background->DrawLayer = 0x63;
-    m_StoryText->DrawLayer = 0x67;
+    m_Background->DrawLayer = NN_LAYER_BACKGROUND;
+    m_StoryText->DrawLayer = NN_LAYER_DETAIL_TEXT;
 
     CWinControl::Draw();
     NNMontageFlushButtons();

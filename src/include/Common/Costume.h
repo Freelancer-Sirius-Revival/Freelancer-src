@@ -130,25 +130,43 @@ struct COMMON_API Accessory  // retail: accessory
     std::list<std::string> Materials;
 };
 
+// CostumeEntry follows the body-part type table, with body before head.
+enum BodypartType : int
+{
+    BODYPART_BODY,
+    BODYPART_HEAD,
+    BODYPART_LEFT_HAND,
+    BODYPART_RIGHT_HAND,
+    BODYPART_TYPE_COUNT,
+};
+
+// Costume stores the head first, then the body.
+enum CostumePartSlot : int
+{
+    COSTUME_HEAD,
+    COSTUME_BODY,
+    COSTUME_LEFT_HAND,
+    COSTUME_RIGHT_HAND,
+    COSTUME_PART_COUNT,
+};
+
+unsigned int const COSTUME_ACCESSORY_CAPACITY = 8;
+
 // The value of the costume map, as CostumeDescriptions::LoadCostumes builds it and GetCostume /
 // GetCostumeGender(id) read it. No nickname is stored.
 struct CostumeEntry  // retail: costume
 {
     unsigned ID;
     int Gender;                         // the first non-zero part sex
-    Bodypart const* Parts[4];           // indexed by body-part type (body/head/lhand/rhand)
-    Accessory const* Accessories[8];
+    Bodypart const* Parts[BODYPART_TYPE_COUNT];
+    Accessory const* Accessories[COSTUME_ACCESSORY_CAPACITY];
     unsigned AccessoryCount;
 };
 
-// The accessory slots of a Costume, and of the costume fields of the create records.
-unsigned int const COSTUME_ACCESSORY_CAPACITY = 8;
-
-// Shared runtime costume: head/body/left hand/right hand IDs. Bodypart TypeIds are
-// body/head/left hand/right hand, so TypeIds 0/1 must be swapped when converting.
+// Shared runtime costume.
 struct Costume
 {
-    unsigned PartIDs[4];
+    unsigned PartIDs[COSTUME_PART_COUNT];
     unsigned AccessoryIDs[COSTUME_ACCESSORY_CAPACITY];
     unsigned AccessoryCount;
 
@@ -164,8 +182,10 @@ struct Costume
     // Compares the four parts, the accessory count, then that many accessories.
     bool operator==(Costume const& other) const
     {
-        if (PartIDs[0] != other.PartIDs[0] || PartIDs[1] != other.PartIDs[1] ||
-            PartIDs[2] != other.PartIDs[2] || PartIDs[3] != other.PartIDs[3])
+        if (PartIDs[COSTUME_HEAD] != other.PartIDs[COSTUME_HEAD] ||
+            PartIDs[COSTUME_BODY] != other.PartIDs[COSTUME_BODY] ||
+            PartIDs[COSTUME_LEFT_HAND] != other.PartIDs[COSTUME_LEFT_HAND] ||
+            PartIDs[COSTUME_RIGHT_HAND] != other.PartIDs[COSTUME_RIGHT_HAND])
             return false;
         if (AccessoryCount != other.AccessoryCount)
             return false;
@@ -186,10 +206,10 @@ struct Costume
     // accessories. A named member, so that a plain assignment still copies the whole record.
     void CopyFrom(Costume const* from)
     {
-        PartIDs[0] = from->PartIDs[0];
-        PartIDs[1] = from->PartIDs[1];
-        PartIDs[2] = from->PartIDs[2];
-        PartIDs[3] = from->PartIDs[3];
+        PartIDs[COSTUME_HEAD] = from->PartIDs[COSTUME_HEAD];
+        PartIDs[COSTUME_BODY] = from->PartIDs[COSTUME_BODY];
+        PartIDs[COSTUME_LEFT_HAND] = from->PartIDs[COSTUME_LEFT_HAND];
+        PartIDs[COSTUME_RIGHT_HAND] = from->PartIDs[COSTUME_RIGHT_HAND];
         AccessoryCount = from->AccessoryCount;
         if ((int)AccessoryCount < 0)
             AccessoryCount = 0;
@@ -262,7 +282,7 @@ private:
     // The four bodypart maps (indexed by type), the accessories and the costumes. Every map
     // holds its record by value (the finds return the mapped value's address); the destructor
     // only runs the member destructors.
-    std::map<unsigned, Bodypart> m_Bodyparts[4];
+    std::map<unsigned, Bodypart> m_Bodyparts[BODYPART_TYPE_COUNT];
     std::map<unsigned, Accessory> m_Accessories;
     std::map<unsigned, CostumeEntry> m_Costumes;
 };

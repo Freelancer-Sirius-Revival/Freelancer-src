@@ -2318,12 +2318,12 @@ void CActSendComm::Parse(INIReader& reader)
         if (!reader.IsValueEmpty(6))
         {
             if (_stricmp(reader.GetValueString(6), "NO_HEAD") != 0)
-                m_SpeakerCostume.PartIDs[0] =
-                    (unsigned int)pub::GF::GetBodyPart(reader.GetValueString(6), 1);
+                m_SpeakerCostume.PartIDs[COSTUME_HEAD] =
+                    (unsigned int)pub::GF::GetBodyPart(reader.GetValueString(6), BODYPART_HEAD);
             else
-                m_SpeakerCostume.PartIDs[0] = 0;
-            m_SpeakerCostume.PartIDs[1] =
-                (unsigned int)pub::GF::GetBodyPart(reader.GetValueString(7), 0);
+                m_SpeakerCostume.PartIDs[COSTUME_HEAD] = 0;
+            m_SpeakerCostume.PartIDs[COSTUME_BODY] =
+                (unsigned int)pub::GF::GetBodyPart(reader.GetValueString(7), BODYPART_BODY);
             int index = 8;
             // Retail stores every further value, so a ninth accessory overwrites
             // AccessoryCount and the next ones land past the costume; the decomp stops at the
@@ -2380,7 +2380,7 @@ bool CActSendComm::Execute()
     else if (receiverID == m_Mission->PlayerState->GetShipID() && receiverMasked == 0)
         commDuration = 1.0f;
 
-    if (m_SpeakerCostume.PartIDs[0] != 0)
+    if (m_SpeakerCostume.PartIDs[COSTUME_HEAD] != 0)
         system->SendComm(senderID, receiverID, m_TextID, m_VoiceID, m_CaptionIDs, &m_SpeakerCostume,
                          commDuration);
     else
@@ -2420,12 +2420,12 @@ void CActEtherComm::Parse(INIReader& reader)
     if (value < -1 || value == 0 || value > 10)
         m_Duration = -1;
     if (_stricmp(reader.GetValueString(5), "NO_HEAD") != 0)
-        m_SpeakerCostume.PartIDs[0] =
-            (unsigned int)pub::GF::GetBodyPart(reader.GetValueString(5), 1);
+        m_SpeakerCostume.PartIDs[COSTUME_HEAD] =
+            (unsigned int)pub::GF::GetBodyPart(reader.GetValueString(5), BODYPART_HEAD);
     else
-        m_SpeakerCostume.PartIDs[0] = 0;
-    m_SpeakerCostume.PartIDs[1] =
-        (unsigned int)pub::GF::GetBodyPart(reader.GetValueString(6), 0);
+        m_SpeakerCostume.PartIDs[COSTUME_HEAD] = 0;
+    m_SpeakerCostume.PartIDs[COSTUME_BODY] =
+        (unsigned int)pub::GF::GetBodyPart(reader.GetValueString(6), BODYPART_BODY);
     int index = 7;
     // Retail stores every further value, so a ninth accessory overwrites
     // AccessoryCount and the next ones land past the costume; the decomp stops at the eight

@@ -34,7 +34,7 @@ bool CBlockingDialog::Create(CWin3D* newParent, void* data)
 {
     MouseSetCursor("Arrow", false);
 
-    DrawLayer = 0x64;
+    DrawLayer = NN_LAYER_PANEL;
     DrawSubLayer = 6;
     CursorDrawFlag = NNModalPauseGame();
     Win3DSetKeyFocus(this);

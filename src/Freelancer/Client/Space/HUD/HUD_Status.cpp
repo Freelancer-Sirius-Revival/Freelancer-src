@@ -2083,7 +2083,7 @@ bool CHUD_Status::OnEvent(unsigned msgID)
         int count = 0;
         // The original stores with no bound into its 24-slot buffer; here collection stops at
         // 24.
-        while (equip != nullptr && count < 24)
+        while (equip != nullptr && count < (int)_countof(ids))
         {
             ids[count] = equip->GetID();
             ++count;

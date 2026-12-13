@@ -786,10 +786,10 @@ bool CSolar::ReadObj(INIReader& reader, Archetype::CSolarArchetype*& outArch, Cr
             Costume* costumeOut = &parms.SpaceCostume;
             if (!reader.IsValueEmpty(0) && reader.GetValueString(0)[0] != '\0')
             {
-                Bodypart const* head = costumes->FindBodypart(1, reader.GetValueString(0));
+                Bodypart const* head = costumes->FindBodypart(BODYPART_HEAD, reader.GetValueString(0));
                 if (head != nullptr)
                 {
-                    costumeOut->PartIDs[0] = head->ID;
+                    costumeOut->PartIDs[COSTUME_HEAD] = head->ID;
                 }
                 else
                 {
@@ -799,10 +799,10 @@ bool CSolar::ReadObj(INIReader& reader, Archetype::CSolarArchetype*& outArch, Cr
             }
             if (!reader.IsValueEmpty(1) && reader.GetValueString(1)[0] != '\0')
             {
-                Bodypart const* body = costumes->FindBodypart(0, reader.GetValueString(1));
+                Bodypart const* body = costumes->FindBodypart(BODYPART_BODY, reader.GetValueString(1));
                 if (body != nullptr)
                 {
-                    costumeOut->PartIDs[1] = body->ID;
+                    costumeOut->PartIDs[COSTUME_BODY] = body->ID;
                 }
                 else
                 {
@@ -828,7 +828,7 @@ bool CSolar::ReadObj(INIReader& reader, Archetype::CSolarArchetype*& outArch, Cr
                 accessorySlots[slot] = acc->ID;
                 ++costumeOut->AccessoryCount;
             }
-            if (costumeOut->PartIDs[1] == 0)
+            if (costumeOut->PartIDs[COSTUME_BODY] == 0)
             {
                 g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: space costume malformed %s",
                       "E:\\FL\\Scratch\\Source\\Common\\CSolar.cpp", 0x27c, reader.GetValueString());

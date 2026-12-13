@@ -137,7 +137,8 @@ int CFaceBehavior::OnEvaluateReadiness(float unused)
                                            (double)v.x * v.x;
                     if (speedSq > 2500.0)
                     {
-                        result = sys->Timers.IsTimer3Active() ? BEHAVIOR_READINESS_SELECT : BEHAVIOR_READINESS_WEIGHTED;
+                        result = sys->Timers.IsEngineKillFaceDamageTimerActive()
+                            ? BEHAVIOR_READINESS_SELECT : BEHAVIOR_READINESS_WEIGHTED;
                     }
                 }
             }

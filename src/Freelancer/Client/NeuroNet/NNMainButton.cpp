@@ -632,7 +632,7 @@ void CNNMainButton::OpenPanel(CWinControl* button, int panelID)
     // An open trade ends.
     if (g_NNTrade != nullptr)
     {
-        g_Server->TerminateTrade(GetPlayerConnectionID(), 0);
+        g_Server->TerminateTrade(GetPlayerConnectionID(), TRADE_END_CANCELLED);
         g_NNTrade->SetProperty(WIN_MSG_HIDE, 0, 0);
     }
 

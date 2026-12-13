@@ -1958,10 +1958,10 @@ void CHUD_Receiver::Dispatch(CommSlot* slot, CommMessage* msg)
 
     bool const toPlayer = IsPlayerObjRwID(msg->Receiver);
     bool const fromPlayer = IsPlayerObjRwID(msg->Sender);
-    bool const noCostume = msg->SenderCostume.PartIDs[0] == 0 &&
-                            msg->SenderCostume.PartIDs[1] == 0 &&
-                            msg->SenderCostume.PartIDs[2] == 0 &&
-                            msg->SenderCostume.PartIDs[3] == 0 &&
+    bool const noCostume = msg->SenderCostume.PartIDs[COSTUME_HEAD] == 0 &&
+                            msg->SenderCostume.PartIDs[COSTUME_BODY] == 0 &&
+                            msg->SenderCostume.PartIDs[COSTUME_LEFT_HAND] == 0 &&
+                            msg->SenderCostume.PartIDs[COSTUME_RIGHT_HAND] == 0 &&
                             msg->SenderCostume.AccessoryCount == 0;
     bool const letterbox = IsLetterboxVisible();
     if (toPlayer && !fromPlayer && !noCostume && !letterbox)
@@ -2039,7 +2039,7 @@ void HUDCommPreloadCostume(Costume const* speakerCostume)
     if (g_EngineCharacterCache.FindOrCreate(*speakerCostume) == nullptr)
     {
         g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: Failed to load costume %d/%d\n", HUD_COMM_CPP, 0x119,
-              speakerCostume->PartIDs[1], speakerCostume->PartIDs[0]);
+              speakerCostume->PartIDs[COSTUME_BODY], speakerCostume->PartIDs[COSTUME_HEAD]);
     }
 }
 

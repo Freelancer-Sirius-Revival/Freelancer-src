@@ -69,12 +69,12 @@ EngineCharacterBodyDesc::EngineCharacterBodyDesc(Costume const& source)
     m_Entries = &m_Entry[0];
 
     // partIDs[1] as type 0, in front of whatever is there.
-    unsigned long const id1 = source.PartIDs[1];
+    unsigned long const bodyID = source.PartIDs[COSTUME_BODY];
     CostumeDescriptions const* descs = GetCostumeDescriptions();
-    if (id1 != 0)
+    if (bodyID != 0)
     {
         char const* path = nullptr;
-        Bodypart const* const found = descs->FindBodypart(0, id1);
+        Bodypart const* const found = descs->FindBodypart(BODYPART_BODY, bodyID);
         if (found != nullptr)
             path = CStrOrEmpty(found->Mesh);
         int const old = m_Count;
@@ -92,12 +92,12 @@ EngineCharacterBodyDesc::EngineCharacterBodyDesc(Costume const& source)
     }
 
     // partIDs[0] as type 1, appended.
-    unsigned long const id0 = source.PartIDs[0];
+    unsigned long const headID = source.PartIDs[COSTUME_HEAD];
     descs = GetCostumeDescriptions();
-    if (id0 != 0)
+    if (headID != 0)
     {
         char const* path = nullptr;
-        Bodypart const* const found = descs->FindBodypart(1, id0);
+        Bodypart const* const found = descs->FindBodypart(BODYPART_HEAD, headID);
         if (found != nullptr)
             path = CStrOrEmpty(found->Mesh);
         int const old = m_Count;
@@ -109,25 +109,25 @@ EngineCharacterBodyDesc::EngineCharacterBodyDesc(Costume const& source)
     }
 
     // partIDs[2] as type 2 through AddPart.
-    unsigned long const id2 = source.PartIDs[2];
+    unsigned long const leftHandID = source.PartIDs[COSTUME_LEFT_HAND];
     descs = GetCostumeDescriptions();
-    if (id2 != 0)
+    if (leftHandID != 0)
     {
         char const* path = nullptr;
-        Bodypart const* const found = descs->FindBodypart(2, id2);
+        Bodypart const* const found = descs->FindBodypart(BODYPART_LEFT_HAND, leftHandID);
         if (found != nullptr)
             path = CStrOrEmpty(found->Mesh);
         AddPart(2, path);
     }
 
     // partIDs[3] as type 3, appended.
-    unsigned long const id3 = source.PartIDs[3];
+    unsigned long const rightHandID = source.PartIDs[COSTUME_RIGHT_HAND];
     descs = GetCostumeDescriptions();
-    if (id3 == 0)
+    if (rightHandID == 0)
         return;
 
     char const* path = nullptr;
-    Bodypart const* const found = descs->FindBodypart(3, id3);
+    Bodypart const* const found = descs->FindBodypart(BODYPART_RIGHT_HAND, rightHandID);
     if (found != nullptr)
         path = CStrOrEmpty(found->Mesh);
     int const old = m_Count;
@@ -526,10 +526,10 @@ EngineCharacterBody* EngineCharacterCache::FindOrCreate(Costume const& key)
 
     // Only the first Count accessory ids are copied.
     EngineCharacterCacheNode node;
-    node.CostumeKey.PartIDs[0] = key.PartIDs[0];
-    node.CostumeKey.PartIDs[1] = key.PartIDs[1];
-    node.CostumeKey.PartIDs[2] = key.PartIDs[2];
-    node.CostumeKey.PartIDs[3] = key.PartIDs[3];
+    node.CostumeKey.PartIDs[COSTUME_HEAD] = key.PartIDs[COSTUME_HEAD];
+    node.CostumeKey.PartIDs[COSTUME_BODY] = key.PartIDs[COSTUME_BODY];
+    node.CostumeKey.PartIDs[COSTUME_LEFT_HAND] = key.PartIDs[COSTUME_LEFT_HAND];
+    node.CostumeKey.PartIDs[COSTUME_RIGHT_HAND] = key.PartIDs[COSTUME_RIGHT_HAND];
     node.CostumeKey.AccessoryCount = key.AccessoryCount;
     for (unsigned index = 0; (int)index < (int)key.AccessoryCount;
          ++index)

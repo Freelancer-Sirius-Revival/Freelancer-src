@@ -1128,7 +1128,7 @@ void IBehaviorManager::UpdateBehaviorTick(float dt)
     // behavior they would switch to is already current. Skipped while a directive is armed.
     if (!directiveArmed)
     {
-        if (m_Sys->Timers.IsTimer3Active() && m_CurrentBehaviorIndex != BEHAVIOR_FACE)
+        if (m_Sys->Timers.IsEngineKillFaceDamageTimerActive() && m_CurrentBehaviorIndex != BEHAVIOR_FACE)
             reevaluate = true;
         if (m_Sys->Timers.HasMissileReactionTarget() && m_CurrentBehaviorIndex != BEHAVIOR_EVADE)
             reevaluate = true;

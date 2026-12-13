@@ -321,10 +321,10 @@ CClientShipGameobj* SpawnPlayerShip()
 
     // The player's com costume.
     unsigned const* const comParts = GetPlayerComCostumeParts();
-    parms.SpaceCostume.PartIDs[0] = comParts[0];
-    parms.SpaceCostume.PartIDs[1] = comParts[1];
-    parms.SpaceCostume.PartIDs[2] = comParts[2];
-    parms.SpaceCostume.PartIDs[3] = comParts[3];
+    parms.SpaceCostume.PartIDs[COSTUME_HEAD] = comParts[0];
+    parms.SpaceCostume.PartIDs[COSTUME_BODY] = comParts[1];
+    parms.SpaceCostume.PartIDs[COSTUME_LEFT_HAND] = comParts[2];
+    parms.SpaceCostume.PartIDs[COSTUME_RIGHT_HAND] = comParts[3];
     parms.SpaceCostume.AccessoryCount = GetPlayerComCostumeAccessoryCount();
     unsigned const* const comAccessories = GetPlayerComCostumeAccessories();
     for (int index = 0; index < (int)parms.SpaceCostume.AccessoryCount; ++index)

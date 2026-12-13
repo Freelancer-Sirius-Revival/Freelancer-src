@@ -284,7 +284,19 @@ protected:
     int m_HoveredCargoVolume;
     float m_JettisonCooldown;           // counted down by Update
     // The original has an int here that ResetFields() zeroes; nothing reads it.
-    CWinControl* m_QuantityControl[8];   // ShowQuantityControls
+    enum JettisonControl : int
+    {
+        JETTISON_TITLE,
+        JETTISON_SLIDER,
+        JETTISON_LABEL,
+        JETTISON_EDIT,
+        JETTISON_CANCEL_BUTTON,
+        JETTISON_CANCEL_TEXT,
+        JETTISON_ACCEPT_BUTTON,
+        JETTISON_ACCEPT_TEXT,
+        JETTISON_CONTROL_COUNT,
+    };
+    CWinControl* m_QuantityControl[JETTISON_CONTROL_COUNT];
     int m_JettisonQuantity;
     int m_JettisonMaxQuantity;
     // "Infocard_Title": paired with m_InfoCardInfo in ShowQuantityControls.

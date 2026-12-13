@@ -530,7 +530,7 @@ void IClientImpl::SendCommonPlayerTradeTerminateTrade(unsigned int /*clientID*/,
 {
     if (g_NNTrade != nullptr)
     {
-        if (reason == 1)
+        if (reason == TRADE_END_COMPLETED)
         {
             CClientGameobj* const found = ClientObjDB_FindObject(GetPlayerCharacterID(), 1);
             if (found != nullptr)

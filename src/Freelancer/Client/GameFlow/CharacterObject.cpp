@@ -435,11 +435,15 @@ void CCharacterObject::Load(CharacterDesc const& desc)
 
     // The head is costume part 0, the body part 1.
     CostumeDescriptions const* const descs = GetCostumeDescriptions();
-    Bodypart const* bodyParts[4];
-    bodyParts[1] = descs->FindBodypart(1, m_Props.Cost.PartIDs[0]);
-    bodyParts[0] = descs->FindBodypart(0, m_Props.Cost.PartIDs[1]);
-    bodyParts[2] = descs->FindBodypart(2, m_Props.Cost.PartIDs[2]);
-    bodyParts[3] = descs->FindBodypart(3, m_Props.Cost.PartIDs[3]);
+    Bodypart const* bodyParts[BODYPART_TYPE_COUNT];
+    bodyParts[BODYPART_HEAD] =
+        descs->FindBodypart(BODYPART_HEAD, m_Props.Cost.PartIDs[COSTUME_HEAD]);
+    bodyParts[BODYPART_BODY] =
+        descs->FindBodypart(BODYPART_BODY, m_Props.Cost.PartIDs[COSTUME_BODY]);
+    bodyParts[BODYPART_LEFT_HAND] =
+        descs->FindBodypart(BODYPART_LEFT_HAND, m_Props.Cost.PartIDs[COSTUME_LEFT_HAND]);
+    bodyParts[BODYPART_RIGHT_HAND] =
+        descs->FindBodypart(BODYPART_RIGHT_HAND, m_Props.Cost.PartIDs[COSTUME_RIGHT_HAND]);
     Accessory const* accessories[MAX_ACCESSORIES];
     int index = 0;
     for (index = 0; index < (int)m_Props.Cost.AccessoryCount; ++index)

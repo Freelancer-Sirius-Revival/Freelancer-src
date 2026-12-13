@@ -44,10 +44,10 @@ bool SpawnWorldSolarFromObjectSection(INIReader& reader)
     CSolar::CreateParms parms{};
     parms.DockingBaseID = 0;
     parms.VibeID = 0xffffffff;
-    parms.SpaceCostume.PartIDs[0] = 0;
-    parms.SpaceCostume.PartIDs[1] = 0;
-    parms.SpaceCostume.PartIDs[2] = 0;
-    parms.SpaceCostume.PartIDs[3] = 0;
+    parms.SpaceCostume.PartIDs[COSTUME_HEAD] = 0;
+    parms.SpaceCostume.PartIDs[COSTUME_BODY] = 0;
+    parms.SpaceCostume.PartIDs[COSTUME_LEFT_HAND] = 0;
+    parms.SpaceCostume.PartIDs[COSTUME_RIGHT_HAND] = 0;
     parms.SpaceCostume.AccessoryCount = 0;
     parms.VoiceID = 0;
     parms.NicknameSrc.Clear();

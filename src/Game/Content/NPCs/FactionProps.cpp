@@ -847,10 +847,10 @@ void __cdecl CFactionProps::LoadFactionProps(INIReader* reader)
             {
                 // The accessory slots are not cleared.
                 Costume appearance;
-                appearance.PartIDs[0] = 0;
-                appearance.PartIDs[1] = 0;
-                appearance.PartIDs[2] = 0;
-                appearance.PartIDs[3] = 0;
+                appearance.PartIDs[COSTUME_HEAD] = 0;
+                appearance.PartIDs[COSTUME_BODY] = 0;
+                appearance.PartIDs[COSTUME_LEFT_HAND] = 0;
+                appearance.PartIDs[COSTUME_RIGHT_HAND] = 0;
                 appearance.AccessoryCount = 0;
                 ParseSpaceCostume(&appearance, reader);
                 props.SpaceCostumes.insert(props.SpaceCostumes.end(), 1, appearance);

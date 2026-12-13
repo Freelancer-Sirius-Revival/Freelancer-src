@@ -116,8 +116,8 @@ private:
     // field of its own.
     void AcquireLockEffects();
 
-    // The timer table's IsTimer0Active, IsTimer5Active and IsTimer4Active.
-    static bool CheckNavHelperTimeout(SystemManager* sysMgr);
+    // Damage timers read from the system manager.
+    static bool IsEvadeBreakDamageTimerActive(SystemManager* sysMgr);
     static bool IsRollDamageTimerActive(SystemManager* sysMgr);
     static bool IsAfterburnerDamageTimerActive(SystemManager* sysMgr);
 

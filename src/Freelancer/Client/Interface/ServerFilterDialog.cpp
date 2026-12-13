@@ -191,20 +191,25 @@ void CServerFilterDialog::ReadControls()
     if (m_Target == nullptr)
         return;
     int state = 0;
-    m_Rows[0].Check->SetProperty(BUTTON_TOGGLE_PROP_GET_STATE, reinterpret_cast<uintptr_t>(&state), 0);
+    m_Rows[SERVER_FILTER_PING].Check->SetProperty(
+        BUTTON_TOGGLE_PROP_GET_STATE, reinterpret_cast<uintptr_t>(&state), 0);
     m_Target->FilterPing = (unsigned char)(state == 0);
-    m_Rows[1].Check->SetProperty(BUTTON_TOGGLE_PROP_GET_STATE, reinterpret_cast<uintptr_t>(&state), 0);
+    m_Rows[SERVER_FILTER_KNOWN].Check->SetProperty(
+        BUTTON_TOGGLE_PROP_GET_STATE, reinterpret_cast<uintptr_t>(&state), 0);
     m_Target->FilterKnown = (unsigned char)(state == 0);
-    m_Rows[2].Check->SetProperty(BUTTON_TOGGLE_PROP_GET_STATE, reinterpret_cast<uintptr_t>(&state), 0);
+    m_Rows[SERVER_FILTER_VERSION].Check->SetProperty(
+        BUTTON_TOGGLE_PROP_GET_STATE, reinterpret_cast<uintptr_t>(&state), 0);
     m_Target->FilterVersion = (unsigned char)(state == 0);
-    m_Rows[3].Check->SetProperty(BUTTON_TOGGLE_PROP_GET_STATE, reinterpret_cast<uintptr_t>(&state), 0);
+    m_Rows[SERVER_FILTER_PASSWORD].Check->SetProperty(
+        BUTTON_TOGGLE_PROP_GET_STATE, reinterpret_cast<uintptr_t>(&state), 0);
     m_Target->FilterPassword = (unsigned char)(state == 0);
-    m_Rows[4].Check->SetProperty(BUTTON_TOGGLE_PROP_GET_STATE, reinterpret_cast<uintptr_t>(&state), 0);
+    m_Rows[SERVER_FILTER_LAN].Check->SetProperty(
+        BUTTON_TOGGLE_PROP_GET_STATE, reinterpret_cast<uintptr_t>(&state), 0);
     m_Target->FilterLan = (unsigned char)(state == 0);
 
     // The ping box's first 15 characters into the maximum; the minimum back to 0.
     wchar_t text[0x10];
-    m_Rows[0].Edit->GetText(text, 0x10);
+    m_Rows[SERVER_FILTER_PING].Edit->GetText(text, _countof(text));
     m_Target->PingMax = (unsigned)MsvcrtWtoi(text);
     m_Target->PingMin = 0;
 }
@@ -215,15 +220,15 @@ void CServerFilterDialog::WriteControls()
     // BUTTON_TOGGLE_PROP_SET_STATE with the enable flag (the toggle turns a zero into state 1).
     if (m_Target == nullptr)
         return;
-    m_Rows[0].Check->SetProperty(BUTTON_TOGGLE_PROP_SET_STATE, m_Target->FilterPing, 0);
-    m_Rows[1].Check->SetProperty(BUTTON_TOGGLE_PROP_SET_STATE, m_Target->FilterKnown, 0);
-    m_Rows[2].Check->SetProperty(BUTTON_TOGGLE_PROP_SET_STATE, m_Target->FilterVersion, 0);
-    m_Rows[3].Check->SetProperty(BUTTON_TOGGLE_PROP_SET_STATE, m_Target->FilterPassword, 0);
-    m_Rows[4].Check->SetProperty(BUTTON_TOGGLE_PROP_SET_STATE, m_Target->FilterLan, 0);
+    m_Rows[SERVER_FILTER_PING].Check->SetProperty(BUTTON_TOGGLE_PROP_SET_STATE, m_Target->FilterPing, 0);
+    m_Rows[SERVER_FILTER_KNOWN].Check->SetProperty(BUTTON_TOGGLE_PROP_SET_STATE, m_Target->FilterKnown, 0);
+    m_Rows[SERVER_FILTER_VERSION].Check->SetProperty(BUTTON_TOGGLE_PROP_SET_STATE, m_Target->FilterVersion, 0);
+    m_Rows[SERVER_FILTER_PASSWORD].Check->SetProperty(BUTTON_TOGGLE_PROP_SET_STATE, m_Target->FilterPassword, 0);
+    m_Rows[SERVER_FILTER_LAN].Check->SetProperty(BUTTON_TOGGLE_PROP_SET_STATE, m_Target->FilterLan, 0);
 
     wchar_t text[0x10];
     _ultow(m_Target->PingMax, text, 10);
-    m_Rows[0].Edit->SetText(text, nullptr);
+    m_Rows[SERVER_FILTER_PING].Edit->SetText(text, nullptr);
 }
 
 void CServerFilterDialog::Close()
@@ -288,8 +293,8 @@ bool CServerFilterDialog::Create(CWin3D* newParent, void* data)
 
     WriteControls();
     CaptureMouse();
-    if (m_Rows[0].Edit != nullptr)
-        m_Rows[0].Edit->Activate();
+    if (m_Rows[SERVER_FILTER_PING].Edit != nullptr)
+        m_Rows[SERVER_FILTER_PING].Edit->Activate();
     return true;
 }
 
@@ -338,7 +343,7 @@ bool CServerFilterDialog::ProcessMessage(unsigned msg, unsigned a, unsigned b)
     if (msg == WIN_MSG_ENTER)
     {
         // The ping box finished.
-        CRichTextEditWin* const data = m_Rows[0].Edit;
+        CRichTextEditWin* const data = m_Rows[SERVER_FILTER_PING].Edit;
         if (reinterpret_cast<uintptr_t>(data) == (uintptr_t)a)
         {
             if (data != nullptr)

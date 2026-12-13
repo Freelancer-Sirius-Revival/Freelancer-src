@@ -213,7 +213,7 @@ bool UIPageDesc::LoadFromFile(char const* fullPath)
         // reads an unset value, here it starts at zero.
         float msgExtraFloat = 0.0f;
 
-        while (fgets(line, 0x100, file) != nullptr)
+        while (fgets(line, sizeof(line), file) != nullptr)
         {
             // Skip '#', leading whitespace (isspace on the sign-extended char) and lines
             // without a first token.

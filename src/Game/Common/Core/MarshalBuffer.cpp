@@ -562,7 +562,7 @@ CGoodDescList MarshalBuffer::GetGoodDescList()
 // Retail: 0x06313590
 void MarshalBuffer::PutCostume(const Costume& c)
 {
-    for (int index = 0; index < 4; ++index)
+    for (int index = 0; index < COSTUME_PART_COUNT; ++index)
         PutFLID(c.PartIDs[index]);
     PutFLID(c.AccessoryCount);
     for (int index = 0; index < (int)c.AccessoryCount; ++index)
@@ -578,7 +578,7 @@ Costume MarshalBuffer::GetCostume()
     Costume c;
     memset(&c, 0, sizeof(c));
     unsigned int scratch = 0;
-    for (int index = 0; index < 4; ++index)
+    for (int index = 0; index < COSTUME_PART_COUNT; ++index)
     {
         scratch = 0;
         if (m_Remaining >= 4)

@@ -454,10 +454,10 @@ MissionSolar::MissionSolar()
     MatrixSetIdentity(Orientation);
     Position = {0.0f, 0.0f, 0.0f};
     // The accessories are left as they are.
-    SpaceCostume.PartIDs[0] = 0;
-    SpaceCostume.PartIDs[1] = 0;
-    SpaceCostume.PartIDs[2] = 0;
-    SpaceCostume.PartIDs[3] = 0;
+    SpaceCostume.PartIDs[COSTUME_HEAD] = 0;
+    SpaceCostume.PartIDs[COSTUME_BODY] = 0;
+    SpaceCostume.PartIDs[COSTUME_LEFT_HAND] = 0;
+    SpaceCostume.PartIDs[COSTUME_RIGHT_HAND] = 0;
     SpaceCostume.AccessoryCount = 0;
 }
 

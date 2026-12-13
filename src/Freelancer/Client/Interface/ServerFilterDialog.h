@@ -43,7 +43,15 @@ struct ServerFilterDialogRow
     CRichTextEditWin* Edit = nullptr;  // null unless the row description has one
 };
 
-int const SERVER_FILTER_ROW_COUNT = 5;
+enum ServerFilterRow : int
+{
+    SERVER_FILTER_PING,
+    SERVER_FILTER_KNOWN,
+    SERVER_FILTER_VERSION,
+    SERVER_FILTER_PASSWORD,
+    SERVER_FILTER_LAN,
+    SERVER_FILTER_ROW_COUNT,
+};
 
 
 class CServerFilterDialog : public CWinControl  // retail: ServerFilterDialog
