@@ -1,7 +1,7 @@
 // The WavLib WAV reader linked into SoundManager.dll: RIFF/WAVE parsing of a file mapped through
 // an IFileSystem, and whole-file ACM decoding of compressed sounds.
 //
-// WavLibLoad hands the PCM to an CWavSink while the mapping is still open. Sink and entry point
+// WavLibLoad hands the PCM to a CWavSink while the mapping is still open. Sink and entry point
 // are declared in SoundManagerInternal.h; CSoundArchetype::FillFromWav is the caller. FDUMP
 // sites report the retail source path of wavlib.cpp.
 //
@@ -14,6 +14,7 @@
 
 #include <cstdlib>
 #include <cstring>
+#include <mmsystem.h>
 #include <mmreg.h>
 #include <msacm.h>
 #include <stdint.h>
@@ -204,11 +205,11 @@ unsigned char WavLibLoad(IFileSystem* fileSystem, CWavSink* sink)
     map.Cursor = 0;
     if (fileSystem == nullptr || !s_LoadWaves)
         return 0;
-    map.Handle = fileSystem->CreateMapping(0, 0, 2, 0, 0, 0);
+    map.Handle = fileSystem->CreateMapping(0, 0, PAGE_READONLY, 0, 0, 0);
     if (map.Handle == -1)
         return 0;
     map.View = reinterpret_cast<const unsigned char*>((uintptr_t)(unsigned int)(
-        fileSystem->MapFileView((unsigned long)map.Handle, 4, 0, 0, 0)));
+        fileSystem->MapFileView((unsigned long)map.Handle, FILE_MAP_READ, 0, 0, 0)));
     map.Size = fileSystem->GetSize(0, 0);
     map.Cursor = 0;
     if (map.View == nullptr)
@@ -217,7 +218,8 @@ unsigned char WavLibLoad(IFileSystem* fileSystem, CWavSink* sink)
     if (riff == nullptr)
         return 0;
     map.Cursor += 0xC;
-    if (riff->fcc != 0x46464952 || riff->fccListType != 0x45564157) // "RIFF" / "WAVE"
+    if (riff->fcc != mmioFOURCC('R', 'I', 'F', 'F') ||
+        riff->fccListType != mmioFOURCC('W', 'A', 'V', 'E'))
         return 0;
     // A chunk pointer addresses its 8-byte header; the last chunk of each kind wins.
     const RIFFCHUNK* fmtChunk = nullptr;
@@ -231,13 +233,13 @@ unsigned char WavLibLoad(IFileSystem* fileSystem, CWavSink* sink)
             break;
         map.Cursor += 8;
         const unsigned long id = chunk->fcc;
-        if (id == 0x74636166) // "fact"
+        if (id == mmioFOURCC('f', 'a', 'c', 't'))
             factChunk = reinterpret_cast<const RiffDwordChunk*>(chunk);
-        else if (id == 0x6D697274) // "trim"
+        else if (id == mmioFOURCC('t', 'r', 'i', 'm'))
             trimChunk = reinterpret_cast<const RiffDwordChunk*>(chunk);
-        else if (id == 0x20746D66) // "fmt "
+        else if (id == mmioFOURCC('f', 'm', 't', ' '))
             fmtChunk = chunk;
-        else if (id == 0x61746164) // "data"
+        else if (id == mmioFOURCC('d', 'a', 't', 'a'))
             dataChunk = chunk;
         // No even-size padding; the signed sum is clamped to [0, mapped size].
         long next = (long)(chunk->cb + map.Cursor);

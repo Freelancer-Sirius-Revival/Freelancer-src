@@ -43,7 +43,7 @@ void MovieUnlock(int index)
     LeaveCriticalSection(s_MovieLockTable[index]);
 }
 
-// Create the CRITICAL_SECTION on first use, then enter it.
+// Allocate before locking the table, then check whether another thread filled the slot.
 // Retail: 0x06ad237a
 void MovieLock(int index)
 {

@@ -137,8 +137,7 @@ namespace
         // outHandle receives a pointer to the render pipeline's 8-byte texture wrapper, not an
         // IDirect3DTexture8. Every call passes one level and no flags.
         return pipeline->CreateTexture((int)width, (int)height,
-                                                   reinterpret_cast<unsigned int*>(format), 1, 0,
-                                                   outHandle);
+                                       reinterpret_cast<unsigned int*>(format), 1, 0, outHandle);
     }
 
     Genresult DestroyTexture(IRenderPipeline* pipeline, void* handle)
@@ -251,7 +250,8 @@ namespace
             return GR_OK;
         }
 
-        // Returns 0 for an empty source rect, otherwise m_TilesX, as the original does.
+        // A null or empty source selects the whole image. Visit tiles by column and return
+        // the column count, or zero if the resulting source has no area.
         // Retail: 0x06f82060
         Genresult DACOM_API Draw(const RECT* src, const RECT* dest) override
         {
@@ -284,7 +284,7 @@ namespace
             if (srcH == 0)
                 return 0;
 
-            // Integer division on the x87 stack, then rounded to float.
+            // Divide the integer extents in floating point, then round each scale to float.
             float destX = (float)dest->left;
             const float scaleX = (float)((double)(dest->right - dest->left) / (double)srcW);
             const float scaleY = (float)((double)(dest->bottom - dest->top) / (double)srcH);
@@ -416,7 +416,7 @@ namespace
             const unsigned long tileH = m_AbilityMaxHeight;
             const long fullX = (long)(width / tileW);
             const long fullY = (long)(height / tileH);
-            const unsigned long bpp = FormatBytes(format);
+            const unsigned long bytesPerPixel = FormatBytes(format);
             if (m_TileCount == 0)
                 return GR_OK;
 
@@ -429,7 +429,7 @@ namespace
                 col = 0;
                 while (col < fullX)
                 {
-                    const unsigned char* tilePixels = base + tileW * bpp * col + tileH * row * pitch;
+                    const unsigned char* tilePixels = base + tileW * bytesPerPixel * col + tileH * row * pitch;
                     if (SetTextureLevelData(m_Pipeline, m_Handles[index], tileW, tileH, pitch, format,
                                             tilePixels) != GR_OK)
                     {
@@ -442,7 +442,7 @@ namespace
                 const unsigned long remX = width % tileW;
                 if (remX != 0)
                 {
-                    const unsigned char* tilePixels = base + tileW * bpp * col + tileH * row * pitch;
+                    const unsigned char* tilePixels = base + tileW * bytesPerPixel * col + tileH * row * pitch;
                     if (SetTextureLevelData(m_Pipeline, m_Handles[index], remX, tileH, pitch, format,
                                             tilePixels) != GR_OK)
                     {
@@ -460,7 +460,7 @@ namespace
             col = 0;
             while (col < fullX)
             {
-                const unsigned char* tilePixels = base + tileW * bpp * col + tileH * row * pitch;
+                const unsigned char* tilePixels = base + tileW * bytesPerPixel * col + tileH * row * pitch;
                 if (SetTextureLevelData(m_Pipeline, m_Handles[index], tileW, remY, pitch, format,
                                         tilePixels) != GR_OK)
                 {
@@ -473,7 +473,7 @@ namespace
             const unsigned long remX = width % tileW;
             if (remX == 0)
                 return GR_OK;
-            const unsigned char* tilePixels = base + tileW * bpp * col + tileH * row * pitch;
+            const unsigned char* tilePixels = base + tileW * bytesPerPixel * col + tileH * row * pitch;
             if (SetTextureLevelData(m_Pipeline, m_Handles[index], remX, remY, pitch, format,
                                     tilePixels) != GR_OK)
             {
@@ -530,6 +530,7 @@ namespace
         }
 
     private:
+        // Try the requested format first. If conversion fails, retry in the source's own format.
         int LoadFromImageSource(IBigImageSource* imageSource, unsigned long* srcFormat)
         {
             unsigned long sourceFormat = (unsigned long)(PixelFormatFromD3D(0));
@@ -541,35 +542,37 @@ namespace
             if (imageSource->GetSize(&width, &height) != GR_OK)
                 return 0;
 
-            const unsigned long srcBpp = FormatBytes(srcFormat);
-            const unsigned long altBpp = FormatBytes(&sourceFormat);
+            const unsigned long requestedBytesPerPixel = FormatBytes(srcFormat);
+            const unsigned long nativeBytesPerPixel = FormatBytes(&sourceFormat);
 
             // Preserve wrapped byte sizing and the existing C-runtime allocation pair.
-            void* buffer = std::malloc(srcBpp * width * height);
+            void* buffer = std::malloc(requestedBytesPerPixel * width * height);
             unsigned long copiedFormat = 0;
             CopyDword(&copiedFormat, srcFormat);
             int result = 0;
-            if (imageSource->CopyPixels(copiedFormat, buffer, srcBpp * width, 0) == GR_OK)
+            if (imageSource->CopyPixels(copiedFormat, buffer, requestedBytesPerPixel * width, 0) == GR_OK)
             {
-                result = CreateTiles(srcFormat, srcFormat, buffer, width, height, srcBpp * width);
+                result = CreateTiles(srcFormat, srcFormat, buffer, width, height, requestedBytesPerPixel * width);
             }
             else
             {
                 std::free(buffer);
-                buffer = std::malloc(altBpp * width * height);
+                buffer = std::malloc(nativeBytesPerPixel * width * height);
                 CopyDword(&copiedFormat, &sourceFormat);
-                if (imageSource->CopyPixels(copiedFormat, buffer, altBpp * width, 0) != GR_OK)
+                if (imageSource->CopyPixels(copiedFormat, buffer, nativeBytesPerPixel * width, 0) != GR_OK)
                 {
                     std::free(buffer);
                     return 0;
                 }
-                result = CreateTiles(srcFormat, &sourceFormat, buffer, width, height, altBpp * width);
+                result = CreateTiles(srcFormat, &sourceFormat, buffer, width, height, nativeBytesPerPixel * width);
             }
             if (buffer != nullptr)
                 std::free(buffer);
             return result;
         }
 
+        // Choose a texture from srcFormat and read pixels in dstFormat. Allocate tiles in row
+        // order, padding partial edges to powers of two or to squares as the device requires.
         // Retail: 0x06f81180
         int CreateTiles(unsigned long* srcFormat, unsigned long* dstFormat, const void* pixels,
                         unsigned long width, unsigned long height, unsigned long pitch)
@@ -586,7 +589,7 @@ namespace
             const unsigned long countY = (unsigned long)fullY + ((height % tileH != 0) ? 1u : 0u);
             m_TileCount = countY * countX;
             m_Height = height;
-            const unsigned long bpp = FormatBytes(dstFormat);
+            const unsigned long bytesPerPixel = FormatBytes(dstFormat);
             if (m_TileCount == 0)
                 return 1;
 
@@ -604,7 +607,7 @@ namespace
                 col = 0;
                 while (col < fullX)
                 {
-                    const unsigned char* tilePixels = base + tileW * bpp * col + tileH * row * pitch;
+                    const unsigned char* tilePixels = base + tileW * bytesPerPixel * col + tileH * row * pitch;
                     if (CreateTexture(m_Pipeline, (long)tileW, (long)tileH,
                                       &m_FormatID, &m_Handles[index]) != GR_OK)
                     {
@@ -626,7 +629,7 @@ namespace
                 const unsigned long remX = width % tileW;
                 if (remX != 0)
                 {
-                    const unsigned char* tilePixels = base + tileW * bpp * col + tileH * row * pitch;
+                    const unsigned char* tilePixels = base + tileW * bytesPerPixel * col + tileH * row * pitch;
                     if (m_AbilitySquareOnly != 0)
                     {
                         if (CreateTexture(m_Pipeline, (long)tileW, (long)tileH,
@@ -662,7 +665,7 @@ namespace
                 col = 0;
                 while (col < fullX)
                 {
-                    const unsigned char* tilePixels = base + tileW * bpp * col + tileH * row * pitch;
+                    const unsigned char* tilePixels = base + tileW * bytesPerPixel * col + tileH * row * pitch;
                     if (m_AbilitySquareOnly != 0)
                     {
                         if (CreateTexture(m_Pipeline, (long)tileW, (long)tileH,
@@ -693,7 +696,7 @@ namespace
                 const unsigned long remX = width % tileW;
                 if (remX != 0)
                 {
-                    const unsigned char* tilePixels = base + tileW * bpp * col + tileH * row * pitch;
+                    const unsigned char* tilePixels = base + tileW * bytesPerPixel * col + tileH * row * pitch;
                     if (m_AbilitySquareOnly != 0)
                     {
                         // The square side is the larger of RoundUpPot(remX) and potY, by
@@ -731,6 +734,8 @@ namespace
             return 1;
         }
 
+        // Clip each tile to the source rectangle. Excluded rows keep their U coordinates
+        // because Draw reads each column's width from its first row.
         void RebuildUV(const RECT* src)
         {
             unsigned long col = 0;
@@ -849,6 +854,7 @@ namespace
     public:
         CBigImageFactory() : CDacomComponentFactory(Render::Factory::BIG_IMAGE) {}
 
+        // Upload all tiles before handing the image to the caller.
         // Retail: 0x06f823f0
         Genresult DACOM_API CreateInstance(ComponentDesc* desc, void** out) override
         {

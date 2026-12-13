@@ -22,9 +22,13 @@ public:
     // `void* const` (const pointer to mutable data) keeps the exported signature of the
     // original. The body only reads data; callers holding const data cast it.
     bool AddData(void* const data, unsigned long length);
+    // Finalize the digest in place by appending padding and the original bit count.
     bool CalcValue();
+    // Format four hyphen-separated hexadecimal words in the object's own buffer.
     const char* AsString();
+    // Read state words only. A partial conversion leaves the remaining words intact.
     void FromString(const char* text);
+    // Compare only the four state words.
     bool Compare(CMD5Hash& other);
 
     // The four state words as bytes.

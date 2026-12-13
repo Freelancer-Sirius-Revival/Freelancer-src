@@ -60,7 +60,7 @@ inline Genresult QueryInterfaceTable(void* object, const InterfaceEntry* table, 
     {
         if (std::strcmp(table[index].InterfaceID, iid) != 0)
             continue;
-        unsigned char* const base = (unsigned char*)object;
+        unsigned char* const base = static_cast<unsigned char*>(object);
         const unsigned long offset = table[index].Offset;
         IDAComponent* face;
         if ((offset & INTERFACE_ENTRY_INDIRECT) != 0)
@@ -75,10 +75,8 @@ inline Genresult QueryInterfaceTable(void* object, const InterfaceEntry* table, 
     return GR_INTERFACE_UNSUPPORTED;
 }
 
-// The count step of the DACOM self-deleting Release: a non-zero count is decremented; when it
-// reaches 0 it is set back to 1, so that a Release during the object's teardown cannot reach 0
-// again, and the result is true: the caller destroys the object and returns 0. Otherwise the
-// caller returns the count.
+// Decrement a nonzero count. At zero, restore the original's count of one for teardown
+// and tell the caller to destroy the object and return zero.
 inline bool DacomReleaseReachesZero(unsigned long& refCount)
 {
     if (refCount != 0)
@@ -99,7 +97,7 @@ struct ComponentDesc  // retail: DACOMDESC
 };
 
 // 0x14: an aggregated component. The outer component controls identity (null when the component
-// is not aggregated); innerOut receives the component's inner unknown.
+// is not aggregated); InnerOut receives the component's inner unknown.
 struct AggregatedComponentDesc : ComponentDesc  // retail: AGGDESC
 {
     IDAComponent* Outer;      // +0x08
@@ -125,7 +123,10 @@ typedef int(__cdecl* ComponentEnumCallback)(IDAComponent* factory, const char* n
 // The component manager singleton that DACOM_Acquire returns.
 struct ICOManager : IDAComponent
 {
+    // Try factories in priority order until one returns GR_OK. A missing descriptor or name
+    // or the exact name "COManager" requests the manager itself.
     virtual Genresult DACOM_API CreateInstance(ComponentDesc* desc, void** instance) = 0;
+    // Higher unsigned priorities come first. The newest factory wins a tie.
     virtual Genresult DACOM_API RegisterComponent(IDAComponent* factory, const char* name,
                                                   void* priority) = 0;
     // A null name searches every registration.
@@ -136,6 +137,7 @@ struct ICOManager : IDAComponent
     virtual Genresult DACOM_API AddLibrary(const char* dllName) = 0;
     virtual Genresult DACOM_API RemoveLibrary(const char* dllName) = 0;
     virtual Genresult DACOM_API Shutdown() = 0;
+    // With flag 2 the input contains the INI text itself. The result reports parsing only.
     virtual Genresult DACOM_API SetINIConfig(const char* iniPath, unsigned int flags) = 0;
 };
 
@@ -197,6 +199,7 @@ typedef void(__cdecl* FatalErrorDisplayFn)(const char* text);
 
 extern "C"
 {
+    // Construct the singleton on first use and return it without adding a reference.
     ICOManager* DACOM_Acquire();
     Genresult __cdecl DACOM_GetDllVersion(const char* module, unsigned int* major,
                                           unsigned int* minor, unsigned int* build);

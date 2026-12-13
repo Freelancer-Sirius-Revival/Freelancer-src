@@ -89,6 +89,7 @@ struct CStoryOnLoadCreateParms final : pub::Controller::CCreateParms
     char GenericMissionPath[0x3c];
 };
 
+// Look up the controller name without regard to case. Release the result with DestroyInstance.
 extern "C" IDLL* __cdecl CreateInstance(unsigned int controllerID, char const* name,
                                         void const* parms);
 extern "C" void __cdecl DestroyInstance(IDLL* instance);

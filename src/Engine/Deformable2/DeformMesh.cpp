@@ -31,6 +31,8 @@ namespace
     std::map<unsigned long, CDeformMesh*> s_MeshCache;
 } // namespace
 
+// Return one reference to the shared mesh. A cache hit keeps the original skinning choice.
+// If the DFM tables fail to load, try the engine's VMesh interface.
 // Retail: 0x065f26f0
 CDeformMesh* LoadDeformMesh(FLODHolder* holder, IFileSystem* meshFs, const char* name,
                             unsigned char skinned)
@@ -58,20 +60,18 @@ CDeformMesh* LoadDeformMesh(FLODHolder* holder, IFileSystem* meshFs, const char*
         archName.Name = name;
         archName.CRC = DACOM_CRC::GetCRC32(name);
         ArchetypeIndex handle = g_Engine->CreateArchetypeHandle(&archName, meshFs);
-        IVMeshPart* library = nullptr;
-        // This query ABI accepts the const IID as an opaque mutable token.
-        if (g_Engine->QueryEngineComponent((int)((intptr_t)handle),
-                                           IID_IVMeshLibrary,
-                                           (void**)(&library)) < 0)
+        IVMeshPart* meshPart = nullptr;
+        if (g_Engine->QueryEngineComponent(handle, IID_IVMeshLibrary,
+                                           reinterpret_cast<void**>(&meshPart)) < 0)
         {
             g_Engine->ReleaseHandle(handle);
         }
         else
         {
-            result = new CVmeshWrapper(name, handle, library);
+            result = new CVmeshWrapper(name, handle, meshPart);
         }
-        if (library != nullptr)
-            library->Release();
+        if (meshPart != nullptr)
+            meshPart->Release();
     }
 
     if (result == nullptr)
@@ -97,6 +97,7 @@ void CDeformMesh::AddRef()
     m_RefCount += 1;
 }
 
+// The cache holds no reference. Remove the entry before destroying the last copy.
 // Retail: 0x065f28f0
 int CDeformMesh::Release()
 {

@@ -96,9 +96,11 @@ void Skeleton::DestroyHandles()
 namespace
 {
     // Set by RegisterBoneLinkCallback while AttachSkeleton creates the skeleton instance.
-    bool (__cdecl* g_BoneLinkFn)(InstanceIndex, int, FLODHolder*) = nullptr;
+    bool (__cdecl* s_BoneLinkFn)(InstanceIndex, int, FLODHolder*) = nullptr;
 } // namespace
 
+// Read bone transforms in file order. Temporarily use the part's file system as the engine
+// search path when creating the skeleton archetype.
 // Retail: 0x065f1100
 bool Skeleton::Load(const char* name, IFileSystem* fs)
 {
@@ -222,7 +224,7 @@ CBoneRuntime* FLODHolder::BindOneBoneRuntime(int index, InstanceIndex boneInst)
 {
     CBoneRuntime* slot = &m_BoneSlots[index];
     unsigned char flags = slot->Flags;
-    flags = (unsigned char)(((index == 0) ^ flags) & 1 ^ flags);
+    flags = (unsigned char)(((index == 0) ^ flags) & BONE_FLAG_TRACK_SETTERS ^ flags);
     slot->Flags = flags;
     slot->Source = &m_Skeleton->Bones[index];
     g_Engine->SetInstanceTransform(boneInst, slot);
@@ -276,12 +278,13 @@ namespace
 
     void RegisterBoneLinkCallback(bool (__cdecl* fn)(InstanceIndex, int, FLODHolder*), FLODHolder* holder)
     {
-        g_BoneLinkFn = fn;
+        s_BoneLinkFn = fn;
         s_BoneLinkHolder = holder;
     }
 } // namespace
 
-// Always returns 1.
+// Bind bones through the engine callback during root creation, then create any missing
+// instances separately. Even a failed root creation returns success.
 // Retail: 0x065f1550
 unsigned char FLODHolder::AttachSkeleton(Skeleton* skel)
 {
@@ -322,7 +325,7 @@ unsigned char FLODHolder::AttachSkeleton(Skeleton* skel)
             ArchetypeIndex archHandle = m_Skeleton->Bones[boneIndex].Archetype;
             InstanceIndex boneInst = g_Engine->CreateInstance(archHandle, nullptr);
             CBoneRuntime* slot = BindOneBoneRuntime(boneIndex, boneInst);
-            slot->Flags = (unsigned char)(slot->Flags | 1u);
+            slot->Flags = (unsigned char)(slot->Flags | (unsigned int)BONE_FLAG_TRACK_SETTERS);
         }
         boneIndex += 1;
     }
@@ -357,7 +360,7 @@ void DACOM_API CBoneRuntime::SetPosition(long /*Inst*/, Vector const& pos)
 {
     Vector* const dest = &LocalTransform.translation;
     *dest = pos;
-    if ((Flags & 1) != 0)
+    if ((Flags & BONE_FLAG_TRACK_SETTERS) != 0)
         Flags = (unsigned char)(Flags | BONE_FLAG_POSE_CHANGED);
 }
 
@@ -374,7 +377,7 @@ void DACOM_API CBoneRuntime::SetOrientation(long /*Inst*/, Matrix const& orient)
 {
     const unsigned char flags = this->Flags;
     LocalTransform.rotation = orient;
-    if ((flags & 1) != 0)
+    if ((flags & BONE_FLAG_TRACK_SETTERS) != 0)
         this->Flags = (unsigned char)(flags | BONE_FLAG_POSE_CHANGED);
 }
 
@@ -397,7 +400,7 @@ void DACOM_API CBoneRuntime::SetTransform(long /*Inst*/, Transform const& xform)
 {
     const unsigned char flags = this->Flags;
     LocalTransform = xform;
-    if ((flags & 1) != 0)
+    if ((flags & BONE_FLAG_TRACK_SETTERS) != 0)
         this->Flags = (unsigned char)(flags | BONE_FLAG_POSE_CHANGED);
 }
 
@@ -431,6 +434,7 @@ unsigned long DACOM_API CBoneRuntime::GetInstanceFlags(long /*Inst*/) const
     return 0;
 }
 
+// Report only the first change since skinning, excluding bones tracked by their setters.
 // Retail: 0x065f17b0
 bool DACOM_API CBoneRuntime::JointChanged(long /*Inst*/)
 {
@@ -439,7 +443,7 @@ bool DACOM_API CBoneRuntime::JointChanged(long /*Inst*/)
         return false;
     flags = (unsigned char)(flags | BONE_FLAG_POSE_CHANGED);
     this->Flags = flags;
-    return ((~flags) & 1) != 0;
+    return ((~flags) & BONE_FLAG_TRACK_SETTERS) != 0;
 }
 
 // Retail: 0x065f17d0
@@ -658,7 +662,7 @@ namespace
 {
     const char* const RATE_CHARSET = "0123456789truefalsynoxTRUEFALSYNOX+-";
 
-    // The DeformRate value parse of ApplyCreateInstanceInit.
+    // DeformRate accepts decimal, hexadecimal and boolean values.
     unsigned long ParseDeformRateValue(char* text)
     {
         const size_t span = strspn(text, RATE_CHARSET);
@@ -699,6 +703,7 @@ namespace
     }
 } // namespace
 
+// Retain the system container, read the skin update interval and cache a borrowed engine.
 // Retail: 0x065f1900
 Genresult CDeformableObject::ApplyCreateInstanceInit(EngineComponentDesc* desc)
 {
@@ -779,6 +784,7 @@ IRPIndexBuffer* g_IndexBuffer = nullptr;
 
 // --- IEngineComponent ---
 
+// Retain the render resources and borrow the animation, channel and renderer interfaces.
 // Retail: 0x065f1bf0
 int DACOM_API CDeformable::Initialize()
 {
@@ -820,9 +826,9 @@ int DACOM_API CDeformable::Initialize()
 // Retail: 0x065f1dc0
 int DACOM_API CDeformable::CreateInstance(InstanceIndex instance, ArchetypeIndex archetype)
 {
-    if (g_BoneLinkFn == nullptr)
+    if (s_BoneLinkFn == nullptr)
         return GR_OK;
-    return g_BoneLinkFn(instance, archetype, s_BoneLinkHolder);
+    return s_BoneLinkFn(instance, archetype, s_BoneLinkHolder);
 }
 
 // Helpers local to this file.
@@ -853,6 +859,7 @@ Genresult DACOM_API CDeformable::Destroy(void* inInstance)
     return GR_OK;
 }
 
+// Play on the first part's root, falling back to the instance's default script context.
 Genresult DACOM_API CDeformable::Play(void* instance, int* out, void* name, void* extra,
                                                void* argC, void* argD, void* argE, void* argF,
                                                void* argG, void* argH, void* script)
@@ -868,6 +875,7 @@ Genresult DACOM_API CDeformable::Play(void* instance, int* out, void* name, void
     return GR_OK;
 }
 
+// Adjust the playback overlay to hold the selected joint in place.
 Genresult DACOM_API CDeformable::PlayAlt(void* instance, int* out, void* name, void* extra,
                                                 void* argC, void* argD, void* argE, void* argF,
                                                 void* argG, void* argH, InstanceIndex joint)
@@ -883,6 +891,7 @@ Genresult DACOM_API CDeformable::PlayAlt(void* instance, int* out, void* name, v
     return GR_OK;
 }
 
+// Clear both playback and aim entries while keeping the character's parts.
 Genresult DACOM_API CDeformable::DestroyAll(void* instance)
 {
     CDeformInstance* deformInstance = static_cast<CDeformInstance*>(instance);
@@ -901,6 +910,7 @@ Genresult DACOM_API CDeformable::DestroyHandle(void* instance, int handle)
     return GR_OK;
 }
 
+// Return the list node as the handle for StopAim.
 // Retail: 0x065f1fe0
 Genresult DACOM_API CDeformable::StartAim(void* instance, void** out, unsigned char* aimDesc,
                                                  void* blendDuration)
@@ -917,6 +927,7 @@ Genresult DACOM_API CDeformable::StartAim(void* instance, void** out, unsigned c
     return GR_OK;
 }
 
+// Mark the aim stopped. The list retains the event until its channel leaves the mixer.
 // Retail: 0x065f2010
 Genresult DACOM_API CDeformable::StopAim(void* instance, void* node)
 {
@@ -929,6 +940,8 @@ Genresult DACOM_API CDeformable::StopAim(void* instance, void* node)
     return GR_OK;
 }
 
+// Select each part's mesh and advance the shared skin timer. A mesh change brings the
+// next skin update forward for every part.
 // Retail: 0x065f2040
 Genresult DACOM_API CDeformable::SetLOD(void* instance, float dt, int* lodIDs)
 {
@@ -944,12 +957,12 @@ Genresult DACOM_API CDeformable::SetLOD(void* instance, float dt, int* lodIDs)
         index += 1;
     }
     if (changed != 0)
-        deformInstance->RateCookie = -1.0f;
-    const double remaining = (double)deformInstance->RateCookie - (double)dt;
-    deformInstance->RateCookie = (float)remaining;
+        deformInstance->TimeUntilSkin = -1.0f;
+    const double remaining = (double)deformInstance->TimeUntilSkin - (double)dt;
+    deformInstance->TimeUntilSkin = (float)remaining;
     if (!(remaining < 0.0) && remaining != 0.0)
         return GR_OK;
-    deformInstance->RateCookie = g_DeformRate;
+    deformInstance->TimeUntilSkin = g_DeformRate;
     int part = 0;
     while (part < deformInstance->PartCount)
     {
@@ -994,6 +1007,7 @@ Genresult DACOM_API CDeformable::GetFirstBone(void* instance, int* out)
     return GR_OK;
 }
 
+// Use the supplied X and Z for every animation. The last animation's height sets the root Y.
 // Retail: 0x065f20f0
 Genresult DACOM_API CDeformable::SetPosePos(void* instance, const Vector* pos)
 {
@@ -1002,24 +1016,24 @@ Genresult DACOM_API CDeformable::SetPosePos(void* instance, const Vector* pos)
         return GR_GENERIC;
     deformInstance->SweepExpiredList();
     Vector vec = *pos;
-    unsigned char hit = 0;
+    unsigned char foundAnimation = 0;
     IkListNode* node = deformInstance->ListHead;
     while (node != nullptr)
     {
-        if (node->Active == 0)
+        if (node->Kind == IK_NODE_ANIMATION)
         {
             const unsigned long handle =
                 (unsigned long)((ptrdiff_t)node->Event);
-            float duration;
-            Vector mappedA;
-            Vector mappedB;
-            mappedA = {0.0f, 0.0f, 0.0f};
-            mappedB = {0.0f, 0.0f, 0.0f};
+            float rootHeight;
+            Vector sampledPos;
+            Vector mappedPos;
+            sampledPos = {0.0f, 0.0f, 0.0f};
+            mappedPos = {0.0f, 0.0f, 0.0f};
             double sum = 0.0;
-            if (g_Animation->GetDurationIfNamed(handle, &duration) != 0)
+            if (g_Animation->GetPlaybackRootHeight(handle, &rootHeight) != 0)
             {
-                g_Animation->TouchMapped(handle, &mappedB, &mappedA);
-                sum = (double)duration + (double)mappedA.y;
+                g_Animation->TouchMapped(handle, &mappedPos, &sampledPos);
+                sum = (double)rootHeight + (double)sampledPos.y;
             }
             else
                 sum = (double)deformInstance->RootHeightOffset + 0.0;
@@ -1030,17 +1044,18 @@ Genresult DACOM_API CDeformable::SetPosePos(void* instance, const Vector* pos)
             overlayPos.y = y;
             overlayPos.z = pos->z;
             g_Animation->SetOverlayPos(handle, &overlayPos);
-            hit = 1;
+            foundAnimation = 1;
         }
         node = node->Next;
     }
-    if (hit == 0)
+    if (foundAnimation == 0)
         vec.y = deformInstance->RootHeightOffset + deformInstance->BaseHeight;
     g_Engine->SetInstancePosition(FirstBoneInstance(deformInstance),
                                   &vec);
     return GR_OK;
 }
 
+// Update the animation overlays before setting the root orientation.
 // Retail: 0x065f2110
 Genresult DACOM_API CDeformable::SetPoseOri(void* instance, const Matrix* ori)
 {
@@ -1050,7 +1065,7 @@ Genresult DACOM_API CDeformable::SetPoseOri(void* instance, const Matrix* ori)
     IkListNode* node = deformInstance->ListHead;
     while (node != nullptr)
     {
-        if (node->Active == 0)
+        if (node->Kind == IK_NODE_ANIMATION)
             g_Animation->SetOverlayExtra(
                 (unsigned long)((ptrdiff_t)node->Event),
                 ori);
@@ -1071,6 +1086,7 @@ Genresult DACOM_API CDeformable::GetOffset(void* instance, float* out)
     return GR_OK;
 }
 
+// Adjust each animation overlay by the difference between the requested and current root Y.
 // Retail: 0x065f2150
 Genresult DACOM_API CDeformable::SetHeight(void* instance, float height)
 {
@@ -1082,34 +1098,34 @@ Genresult DACOM_API CDeformable::SetHeight(void* instance, float height)
     IkListNode* node = deformInstance->ListHead;
     while (node != nullptr)
     {
-        if (node->Active == 0)
+        if (node->Kind == IK_NODE_ANIMATION)
         {
             const unsigned long handle =
                 (unsigned long)((ptrdiff_t)node->Event);
-            float duration = 0.0f;
+            float rootHeight = 0.0f;
             float base = 0.0f;
-            float add = 0.0f;
-            float ref = 0.0f;
-            if (g_Animation->GetDurationIfNamed(handle, &duration) != 0)
+            float sampledY = 0.0f;
+            float currentY = 0.0f;
+            if (g_Animation->GetPlaybackRootHeight(handle, &rootHeight) != 0)
             {
-                Vector mappedA;
-                Vector mappedB;
-                mappedA = {0.0f, 0.0f, 0.0f};
-                mappedB = {0.0f, 0.0f, 0.0f};
-                g_Animation->TouchMapped(handle, &mappedA, &mappedB);
-                base = duration;
-                add = mappedB.y;
-                ref = mappedA.y;
+                Vector mappedPos;
+                Vector sampledPos;
+                mappedPos = {0.0f, 0.0f, 0.0f};
+                sampledPos = {0.0f, 0.0f, 0.0f};
+                g_Animation->TouchMapped(handle, &mappedPos, &sampledPos);
+                base = rootHeight;
+                sampledY = sampledPos.y;
+                currentY = mappedPos.y;
             }
             else
             {
                 base = deformInstance->RootHeightOffset;
-                add = 0.0f;
-                ref = deformInstance->PartArray[0].LOD->GetBoneSlots()[0].LocalTransform.translation.y;
+                sampledY = 0.0f;
+                currentY = deformInstance->PartArray[0].LOD->GetBoneSlots()[0].LocalTransform.translation.y;
             }
-            const double delta = (((double)base + (double)add) +
+            const double delta = (((double)base + (double)sampledY) +
                                   (double)deformInstance->BaseHeight) -
-                                 (double)ref;
+                                 (double)currentY;
             if (std::fabs(delta) > FLT_EPSILON)
             {
                 Vector vec = {0.0f, (float)delta, 0.0f};
@@ -1121,6 +1137,7 @@ Genresult DACOM_API CDeformable::SetHeight(void* instance, float height)
     return GR_OK;
 }
 
+// Prune expired animation and aim entries before reporting the count.
 // Retail: 0x065f2170
 Genresult DACOM_API CDeformable::GetListCount(void* instance, int* out)
 {
@@ -1136,6 +1153,7 @@ Genresult DACOM_API CDeformable::GetListCount(void* instance, int* out)
     return GR_OK;
 }
 
+// Copy both animation handles and aim event pointers in list order without pruning.
 // Retail: 0x065f21a0
 Genresult DACOM_API CDeformable::CopyList(void* instance, int* out)
 {
@@ -1163,6 +1181,7 @@ Genresult DACOM_API CDeformable::WalkHardpoints(void* instance, void* userFn, vo
     return GR_OK;
 }
 
+// Report the lowest LOD index and sum geometry, binding and skinning counts across parts.
 // Retail: 0x065f21f0
 Genresult DACOM_API CDeformable::GetMeshStats(void* instance, unsigned int* out)
 {
@@ -1207,6 +1226,7 @@ Genresult DACOM_API CDeformable::GetMeshStats(void* instance, unsigned int* out)
     return GR_OK;
 }
 
+// Keep the first part's center and extend its radius to enclose every part.
 Genresult DACOM_API CDeformable::GetBoundSphere(void* instance, float* outRadius,
                                                       Vector* outCenter)
 {

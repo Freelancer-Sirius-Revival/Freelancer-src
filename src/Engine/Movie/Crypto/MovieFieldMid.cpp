@@ -126,7 +126,8 @@ long __stdcall Movie_LoadFieldOne(unsigned int* work, int* fieldHolder, unsigned
     return 1;
 }
 
-// The unit path folds any nonzero StoreFieldUnit result to 1.
+// A zero tail denotes the unit. Otherwise scale the two groups by the inverse tail
+// squared and cubed, respectively.
 // Retail: 0x06ac75d0
 long __stdcall Movie_ScalePairByTail(unsigned int* first, unsigned int* second, int* fieldHolder, unsigned int* scratch)
 {
@@ -166,8 +167,7 @@ long __stdcall Movie_ScalePairByTail(unsigned int* first, unsigned int* second, 
     return 1;
 }
 
-// A use count that is not positive is rejected. More than 0x12 queued records (unsigned)
-// runs Movie_AdvanceFieldRecordStates.
+// Both slots must still be in use. Flush the queue if it needs room for two records.
 // Retail: 0x06ac7680
 void __stdcall Movie_RecordWindowSumDiff(unsigned int* sumSlot, unsigned int* diffSlot, int first, int second, MovieExponentState* state)
 {
@@ -199,7 +199,7 @@ void __stdcall Movie_RecordWindowSumDiff(unsigned int* sumSlot, unsigned int* di
     {
         if (Movie_FieldElementIsUnit((int)diffSlot, fieldHolder) == 0)
         {
-            if ((unsigned int)state->RecordCount > 0x12)
+            if ((unsigned int)state->RecordCount > MOVIE_QUEUE_RECORD_COUNT - 2)
             {
                 Movie_AdvanceFieldRecordStates(state);
             }
@@ -356,12 +356,14 @@ namespace
     }
 } // namespace
 
+// The sign selects addition or subtraction. Binary fields still mix the temporary values
+// on several failure paths.
 // Retail: 0x06ac78a0
 long __stdcall Movie_AddFieldElements(unsigned int* left, unsigned int* right, unsigned int* dest, int sign, unsigned int* fieldHolder)
 {
     int* field = (int*)fieldHolder[0];
     int kind = field[2];
-    int kind23 = 0;
+    int binaryField = 0;
     int count;
     unsigned int* leftHigh;
     unsigned int* rightHigh;
@@ -372,18 +374,18 @@ long __stdcall Movie_AddFieldElements(unsigned int* left, unsigned int* right, u
     int* holder = (int*)fieldHolder;
     if (kind == 2 || kind == 3)
     {
-        kind23 = 1;
+        binaryField = 1;
     }
     count = field[0];
     leftHigh = left + count;
     rightHigh = right + count;
-    if (kind != 1 && kind23 == 0)
+    if (kind != 1 && binaryField == 0)
     {
         return 0;
     }
     if (sign != 1 && sign != -1)
     {
-        if (kind23 == 0)
+        if (binaryField == 0)
         {
             return 0;
         }
@@ -405,14 +407,14 @@ long __stdcall Movie_AddFieldElements(unsigned int* left, unsigned int* right, u
     {
         if (Movie_CopyFieldGroups(rightHigh, tempA, 1, field) == 0)
         {
-            if (kind23 == 0)
+            if (binaryField == 0)
             {
                 return 0;
             }
             return Movie_MixBinaryElements(left, right, dest, fieldHolder, field, count, tempA, tempB, tempC, 0);
         }
     }
-    else if (kind23 != 0)
+    else if (binaryField != 0)
     {
         if (Movie_AddFieldLimbs(right, rightHigh, tempA, field) == 0)
         {
@@ -429,7 +431,7 @@ long __stdcall Movie_AddFieldElements(unsigned int* left, unsigned int* right, u
         {
             return Movie_Flag(StoreFieldUnit(dest, holder));
         }
-        if (kind23 == 0)
+        if (binaryField == 0)
         {
             unsigned int* factor = ((MovieFieldRecord*)fieldHolder)->Left;
             if (Movie_AddFieldLimbs(leftHigh, leftHigh, tempA, field) == 0)
@@ -470,19 +472,19 @@ long __stdcall Movie_AddFieldElements(unsigned int* left, unsigned int* right, u
     }
     if (Movie_AddFieldLimbs(leftHigh, tempA, tempC, field) == 0)
     {
-        if (kind23 == 0)
+        if (binaryField == 0)
         {
             return 0;
         }
         return Movie_MixBinaryElements(left, right, dest, fieldHolder, field, count, tempA, tempB, tempC, 0);
     }
-    if (kind23 != 0 && Movie_AddFieldLimbs(tempC, right, tempC, field) == 0)
+    if (binaryField != 0 && Movie_AddFieldLimbs(tempC, right, tempC, field) == 0)
     {
         return Movie_MixBinaryElements(left, right, dest, fieldHolder, field, count, tempA, tempB, tempC, 0);
     }
     if (Movie_SubtractFieldLimbs(left, right, tempA, field) == 0)
     {
-        if (kind23 == 0)
+        if (binaryField == 0)
         {
             return 0;
         }
@@ -490,13 +492,13 @@ long __stdcall Movie_AddFieldElements(unsigned int* left, unsigned int* right, u
     }
     if (Movie_MultiplyAfterUnary(tempC, tempA, tempB, (unsigned int*)field) == 0)
     {
-        if (kind23 == 0)
+        if (binaryField == 0)
         {
             return 0;
         }
         return Movie_MixBinaryElements(left, right, dest, fieldHolder, field, count, tempA, tempB, tempC, 0);
     }
-    if (kind23 == 0)
+    if (binaryField == 0)
     {
         return Movie_FinishKind1Add(left, right, dest, field, count, tempA, tempB, tempC);
     }
@@ -602,7 +604,7 @@ long __stdcall Movie_NegateFieldPair(unsigned int* source, unsigned int* dest, i
     return 1;
 }
 
-// Kind 1 builds 0x1B * right^3 and (left+left)^2, then left * that sum + the cube, and rejects a zero.
+// Kind 1 rejects a pair when 4 * left^3 + 27 * right^3 is zero.
 // Kinds 2 and 3 reject a zero right. Success copies both inputs over those temporaries.
 // record[0] = fieldWords is stored before the copies and is left in place if a copy returns 0.
 // Retail: 0x06ac8200
@@ -614,7 +616,7 @@ long __stdcall Movie_CommitFieldPair(unsigned int* left, unsigned int* right, un
     unsigned int* high = ((MovieFieldRecord*)record)->Right;
     if (kind == 1)
     {
-        if (Movie_SetFieldFromSigned(0x1b, high, field) == 0)
+        if (Movie_SetFieldFromSigned(27, high, field) == 0)
         {
             return 0;
         }
@@ -670,19 +672,19 @@ long __stdcall Movie_CommitFieldPair(unsigned int* left, unsigned int* right, un
 // The shift comes from the highest set bit of (gap | 1), which cannot be zero.
 // Movie_FillByteBuffer rewrites that dword until the top bits fit in the gap.
 // Retail: 0x06ac8300
-unsigned int __stdcall Movie_DrawBoundedLimb(unsigned int minuend, unsigned int subtrahend)
+unsigned int __stdcall Movie_DrawBoundedLimb(unsigned int minimum, unsigned int maximum)
 {
     unsigned int gap;
     unsigned int mixed;
     unsigned long bitIndex;
     unsigned int shift;
     unsigned int drawn;
-    if (subtrahend < minuend)
+    if (maximum < minimum)
     {
         g_MovieGraphCode = 0x2d;
-        return minuend;
+        return minimum;
     }
-    gap = subtrahend - minuend;
+    gap = maximum - minimum;
     mixed = gap | 1;
     bitIndex = 0;
     _BitScanReverse(&bitIndex, mixed);
@@ -693,7 +695,7 @@ unsigned int __stdcall Movie_DrawBoundedLimb(unsigned int minuend, unsigned int 
         drawn = mixed >> shift;
     }
     while (drawn > gap);
-    return drawn + minuend;
+    return drawn + minimum;
 }
 
 // CompareLimbs against the dword 1. A non-positive result, or a zero top limb, zeros dest and

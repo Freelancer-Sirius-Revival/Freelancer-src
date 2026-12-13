@@ -51,11 +51,13 @@ enum SoundArchetypeFlag
 
 struct ISoundManagerStatus : IDAComponent
 {
+    // Write the borrowed play key, status flags and DirectSound capability flags as three words.
     virtual Genresult DACOM_API GetInstanceStatus(int index, void* out) = 0;
 };
 
 struct ISoundArchetype : IDAComponent
 {
+    // Write four 16-bit words for channel count, bytes per sample, sample rate and block alignment.
     virtual Genresult DACOM_API GetFormat(void* out) = 0;
     virtual Genresult DACOM_API GetSamples(void* out) = 0;         // unsupported, FDUMP only
     virtual unsigned long DACOM_API GetNumFrames() = 0;
@@ -65,6 +67,7 @@ struct ISoundArchetype : IDAComponent
     virtual Genresult DACOM_API SetSamples(void* a, void* b) = 0;  // unsupported, FDUMP only
     virtual Genresult DACOM_API SetGain(float gain) = 0;
     virtual unsigned long DACOM_API IsReady() = 0;                 // always 1
+    // Return the loop end as well as writing both endpoints.
     virtual Genresult DACOM_API GetLoopRange(unsigned long* start,
                                              unsigned long* end) = 0;
 };
@@ -73,15 +76,11 @@ struct ISoundArchetype : IDAComponent
 // in through AttachPlayKey and the mixer then calls back into it every tick to ask where the
 // sound is, how loud, how far, whether it is still alive.
 //
-// THE CALLING CONVENTION IS MIXED, like IMaterial: MarkStarted through GetApplyMode are
-// DACOM_API, the methods after them __thiscall. Only freelancer.exe calls the __thiscall
-// methods; the sound manager uses only the first group.
+// The mixer calls the DACOM_API methods through GetApplyMode. Only freelancer.exe calls
+// the __thiscall methods that follow.
 //
-// THE BASE CLASS DOES NOT IMPLEMENT THE 3D METHODS. In Sound::Source and Sound::StreamedSource
-// GetPosition, GetConeAngles, GetConeOrientation, GetConeOutsideVolume and GetVelocity answer
-// "unsupported" (0xFFFFFFF9); only Sound::Source3D has real bodies. The mixer guards every one
-// of those calls with Is3d(), so this is not a behavioural difference, but the decomp mirrors it:
-// CSoundSource answers "unsupported" and CSpatialSource overrides.
+// CSoundSource reports the spatial getters as unsupported. CSpatialSource supplies them,
+// and CThrusterSoundSource supplies a position for exterior sound.
 struct ISoundSource : IDAComponent
 {
     // GetStartTick runs it first: when the sound has flag 0x4 without 0x10 it asks
@@ -90,14 +89,13 @@ struct ISoundSource : IDAComponent
     virtual unsigned long DACOM_API MarkStarted() = 0;
     // Unless flag 0x10 is set, calls MarkStarted, then returns the tick the sound started on.
     virtual unsigned long DACOM_API GetStartTick() = 0;
-    // True while the source's active field is non-zero.
+    // True while the source has a node in the playing list.
     virtual unsigned char DACOM_API IsActive() = 0;
-    // True only for the spatial (3D) source class; the original answers it by class, not by a
-    // flag.
+    // CSpatialSource always returns true. Thruster sources follow their exterior flag.
     virtual unsigned char DACOM_API Is3d() = 0;
     // Bit 0 of the source's flag byte.
     virtual unsigned char DACOM_API IsLooping() = 0;
-    // Forwards to the archetype's first method; every caller passes nothing but the object.
+    // Return the archetype's sound manager ID.
     virtual int DACOM_API GetArchID() = 0;
     // The per-source attenuation in dB.
     virtual Genresult DACOM_API GetAttenuation(float* out) = 0;
@@ -130,12 +128,12 @@ struct ISoundSource : IDAComponent
     // In the original GetEaxEnvironment, GetSoundMode and GetApplyMode share one body that
     // answers "unsupported".
 
-    // Start / alternate start / stop / offset.
+    // The extra argument is an offset in milliseconds. The playing list holds a reference until Stop.
     virtual unsigned char __thiscall Start(void* arch, int extra) = 0;
-    // Always fails.
+    // CStreamedSource opens a stream here. The base implementation returns zero.
     virtual unsigned char __thiscall AltStart(void* arch) = 0;
     virtual void __thiscall Stop() = 0;
-    // Stores offset, or clock - offset when flag 0x10 is set.
+    // Backdate a latched tick by offset milliseconds. Streamed sources reject restarts here.
     virtual void __thiscall SetStartOffset(int offset) = 0;
 
     // Stores the pause tick, then stops the instance buffer.
@@ -144,8 +142,7 @@ struct ISoundSource : IDAComponent
     virtual void __thiscall Resume() = 0;
     // Pause timestamp != 0; pausing at clock zero still reports false.
     virtual unsigned long __thiscall IsPaused() = 0;
-    // Returns false when the looping bit is set, which squares with the sound manager handing
-    // looping buffers DSBPLAY_LOOPING. Update calls it.
+    // Looping suppresses the base time check. A stream can still finish on fade or stream status.
     virtual unsigned char __thiscall IsFinished() = 0;
     virtual unsigned long __thiscall GetDurationMs() = 0;
     // Writes the mixer score, keeping x87 rounding and unordered comparisons.
@@ -167,12 +164,11 @@ struct ISoundSource : IDAComponent
     virtual void __thiscall SetPitch(float pitch) = 0;
     virtual int __thiscall GetAttachHandle() = 0;
 
-    // Always false.
+    // Only a streamed source can finish fading when its attenuation reaches the target.
     virtual unsigned char __thiscall IsFadedOut() = 0;
     virtual ~ISoundSource() {}
-    // Sound::Source3D integrates the velocity into the position by deltaSeconds, then calls
-    // ComputeMixerScore with listener and returns the logical NOT of IsFinished. The base class
-    // body is the same minus the integration.
+    // Score the source and report whether it still plays. Attached spatial sources advance
+    // their local position before scoring. Streamed sources also update their fades.
     virtual unsigned char __thiscall Update(const Vector* listener, float deltaSeconds) = 0;
 };
 
@@ -197,6 +193,8 @@ struct ISoundListenerPose : IDAComponent
 // DACOM_API methods unless noted.
 struct ISoundManager : IDAComponent
 {
+    // Read channels, sample rate and block size from words 0, 2 and 3. GetPcmFormat also
+    // fills word 1 with the block size divided by the channel count.
     virtual Genresult DACOM_API SetPcmFormat(unsigned short* fmt) = 0;
     virtual Genresult DACOM_API GetPcmFormat(unsigned short* fmt) = 0;
     virtual Genresult DACOM_API SetMasterGain(float gain) = 0;
@@ -207,6 +205,7 @@ struct ISoundManager : IDAComponent
     virtual unsigned long DACOM_API GetSpeakerConfig() = 0;
     virtual Genresult DACOM_API SetEaxPreview(int env, float vol, float decay,
                                               float damp) = 0;
+    // Write volume, decay and damping as raw float bits. Return the damping bits.
     virtual Genresult DACOM_API GetEaxPreview(unsigned long* env, unsigned long* vol,
                                               unsigned long* decay,
                                               unsigned long* damp) = 0;
@@ -218,11 +217,11 @@ struct ISoundManager : IDAComponent
     virtual Genresult DACOM_API SetDistanceFactor(float value) = 0;
     virtual Genresult DACOM_API SetDopplerFactor(float value) = 0;
     virtual Genresult DACOM_API SetRolloffFactor(float value) = 0;
-    // The next four return no status but the (last) out pointer, as the original does.
+    // The next four return their last output pointer as a Genresult.
     // GetOrientationSpace writes (front, up) as SetOrientation took them (the stored front
     // negated back); GetOrientationMatrix writes columns (right, up, front), the inverse of
     // SetOrientationFromMatrix.
-    virtual Genresult DACOM_API GetOrientationSpace(Vector* pos, Vector* vel) = 0;
+    virtual Genresult DACOM_API GetOrientationSpace(Vector* front, Vector* up) = 0;
     virtual Genresult DACOM_API GetOrientationMatrix(Matrix* out9) = 0;
     virtual Genresult DACOM_API GetListenerPosition(Vector* out) = 0;
     virtual Genresult DACOM_API GetListenerVelocity(Vector* out) = 0;
@@ -248,26 +247,35 @@ struct ISoundManager : IDAComponent
     virtual int DACOM_API CreateArchetypeFromWav(IDAComponent* fileSystem,
                                                  unsigned long archFlags) = 0;
     virtual Genresult DACOM_API DestroyArchetype(int id) = 0;
+    // Return a reference to ISoundArchetype on success.
     virtual Genresult DACOM_API QueryArchetype(int id, void** out) = 0;
+    // Retain the source and insert before index, appending when index is past the list.
     virtual Genresult DACOM_API AttachPlayKey(ISoundSource* playKey,
                                               unsigned long index) = 0;
+    // Unlink the matching instance first, then release every occurrence of the key.
     virtual Genresult DACOM_API DetachPlayKey(ISoundSource* playKey) = 0;
+    // Zero count destroys all instances. A null key leaves earlier replacements attached.
     virtual Genresult DACOM_API ReplaceAttachedList(void** keys, unsigned long count) = 0;
     virtual unsigned long DACOM_API GetAttachedCount() = 0;
     virtual unsigned long DACOM_API GetPlayingCount() = 0;
     virtual Genresult DACOM_API StartupDevice(HWND hwnd, unsigned long flags) = 0;
     virtual Genresult DACOM_API ShutdownDevice() = 0;
+    // The caller owns a reference on success.
     virtual Genresult DACOM_API GetDirectSound(IDirectSound** out) = 0;
     virtual unsigned long DACOM_API GetTickCountSlot() = 0;
+    // Leave the first word untouched and report free hardware buffers when a device exists.
     virtual Genresult GetDeviceSnapshot(void* out) = 0;
+    // Allocate channels in attachment order, counting existing instances against the limit.
     virtual Genresult DACOM_API MixerTick(ISoundListenerPose* listener) = 0;
     virtual Genresult DACOM_API StopInstanceBuffer(ISoundSource* playKey) = 0;
     virtual Genresult DACOM_API PlayInstanceBuffer(ISoundSource* playKey) = 0;
+    // On a hit, write the format and return the remaining reference count.
     virtual Genresult DACOM_API GetArchetypeFormat(void* id, void* out) = 0;
     virtual Genresult DACOM_API GetArchetypeSamples(void* id, void* out) = 0;
     virtual unsigned long DACOM_API GetArchetypeFrames(void* id) = 0;
     virtual float DACOM_API GetArchetypeGain(void* id) = 0;
     virtual unsigned long DACOM_API GetArchetypeChannels(void* id) = 0;
+    // Log the unsupported operation and return GR_OK.
     virtual Genresult DACOM_API SetArchetypeSamples(void* a, void* b, void* c) = 0;
     virtual unsigned long DACOM_API GetArchetypeReady(void* id) = 0;
 };

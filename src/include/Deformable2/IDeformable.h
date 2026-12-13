@@ -69,28 +69,33 @@ struct DeformPartTable
 // IDeformable, the interface of Deformable2.dll's deformable meshes (docs/re/deformable2.md).
 struct IDeformable : IDAComponent
 {
+    // Load the parts and write the loaded LOD counts and fractions back to the table.
     virtual Genresult DACOM_API Create(void** outInstance, DeformPartTable* parts, void* forwardSink,
                                        void* defaultScript, void* arg5) = 0;
     // Always returns -1.
     virtual Genresult DACOM_API CreateUnused(void* a, void* b, void* c, void* d, void* e,
                                               void* f, void* g) = 0;
+    // Forward to Create with the same arguments.
     virtual Genresult DACOM_API CreateAlias(void** outInstance, DeformPartTable* parts,
                                             void* forwardSink, void* defaultScript, void* arg5) = 0;
     virtual Genresult DACOM_API Destroy(void* instance) = 0;
+    // Write the animation handle to out. A handle of -1 indicates failure.
     virtual Genresult DACOM_API Play(void* instance, int* out, void* name, void* extra, void* argC,
                                       void* argD, void* argE, void* argF, void* argG, void* argH,
                                       void* script) = 0;
+    // Start a chain animation for the specified joint and return its handle through out.
     virtual Genresult DACOM_API PlayAlt(void* instance, int* out, void* name, void* extra,
                                           void* argC, void* argD, void* argE, void* argF,
                                           void* argG, void* argH, InstanceIndex joint) = 0;
     virtual Genresult DACOM_API DestroyAll(void* instance) = 0;
     virtual Genresult DACOM_API DestroyHandle(void* instance, int handle) = 0;
+    // Read a DeformAimDesc and its trailing joint IDs. Pass the returned node to StopAim.
     virtual Genresult DACOM_API StartAim(void* instance, void** out, unsigned char* aimDesc,
                                           void* blendDuration) = 0;
     virtual Genresult DACOM_API StopAim(void* instance, void* node) = 0;
     virtual Genresult DACOM_API Unused13(void* a) = 0;
     virtual Genresult DACOM_API Unused14(void* a) = 0;
-    // Dt precedes the per-part LOD array.
+    // Select one LOD per part. A change or an expired timer marks every part for skinning.
     virtual Genresult DACOM_API SetLOD(void* instance, float dt, int* lodIDs) = 0;
     virtual Genresult DACOM_API Draw(void* instance, void* camera, void* unusedB, void* renderArg,
                                        int* outLOD, unsigned int flags) = 0;
@@ -103,7 +108,9 @@ struct IDeformable : IDAComponent
     virtual Genresult DACOM_API Unused23(void* a, void* b) = 0;
     virtual Genresult DACOM_API SetHeight(void* instance, float height) = 0;
     virtual Genresult DACOM_API Unused25(void* a, void* b, void* c, void* d) = 0;
+    // Remove expired events before counting the remaining entries.
     virtual Genresult DACOM_API GetListCount(void* instance, int* out) = 0;
+    // Copy one event pointer per entry as an int, in list order.
     virtual Genresult DACOM_API CopyList(void* instance, int* out) = 0;
     virtual Genresult DACOM_API Unused28(void* a, void* b) = 0;
     virtual Genresult DACOM_API Unused29(void* a, void* b, void* c, void* d, void* e, void* f,
@@ -113,9 +120,11 @@ struct IDeformable : IDAComponent
     virtual Genresult DACOM_API Unused32(void* a, void* b) = 0;
     virtual Genresult DACOM_API Unused33(void* a, void* b, void* c) = 0;
     virtual Genresult DACOM_API Unused34(void* a, void* b, void* c, void* d) = 0;
+    // Read the instance's base height.
     virtual Genresult DACOM_API GetOffset(void* instance, float* out) = 0;
     virtual Genresult DACOM_API WalkHardpoints(void* instance, void* userFn,
                                                void* userData) = 0;
+    // Fill nine words of mesh statistics, starting with the part count.
     virtual Genresult DACOM_API GetMeshStats(void* instance, unsigned int* out) = 0;
     virtual Genresult DACOM_API GetBoundSphere(void* instance, float* outRadius,
                                                  Vector* outCenter) = 0;

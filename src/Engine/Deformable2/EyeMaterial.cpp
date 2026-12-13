@@ -40,6 +40,7 @@ namespace
         return (unsigned long)((uintptr_t)pointer);
     }
 
+    // Map a failed file operation to E_FAIL.
     Genresult MaterialFsResult(bool ok)
     {
         return (Genresult)(((unsigned long)(ok ? 1 : 0) - 1) & 0x80004005);
@@ -49,8 +50,8 @@ namespace
     {
         desc->Init(key, FILE_SYSTEM_NAME);
         desc->Implementation = "UTF";
-        desc->Access = 0xC0000000;
-        desc->Creation = 2;
+        desc->Access = GENERIC_READ | GENERIC_WRITE;
+        desc->Creation = CREATE_ALWAYS;
     }
 
     // *out = the dword only when the read answered non-zero with all 4 bytes.
@@ -124,6 +125,7 @@ namespace
         return MaterialFsResult(ok);
     }
 
+    // Size zero reads the entire node. The caller receives the allocated block even on a short read.
     Genresult MaterialFsReadBlock(IFileSystem* fs, const char* key, unsigned long size,
                                   char** out)
     {
@@ -204,7 +206,7 @@ namespace
         return MaterialFsResult(ok);
     }
 
-    // which 0 -> flags & 3, 1 -> (flags >> 2) & 3, else 0.
+    // The low two bits of Dt_flags select U addressing and the next two select V.
     // Retail: 0x065fe590
     unsigned long MaterialAddressModeBits(unsigned long flags, int which)
     {
@@ -250,6 +252,7 @@ MaterialParamValue::~MaterialParamValue()
     Clear();
 }
 
+// Release the owned payload and clear only the first word. The type stays intact.
 // Retail: 0x065fe5c0
 void MaterialParamValue::Clear()
 {
@@ -293,6 +296,7 @@ void MaterialParamValue::DupString(const char* src)
     std::memcpy(copy, src, length);
 }
 
+// Retain the replacement before releasing the old component, even if they are the same.
 // Retail: 0x065fe930
 void MaterialParamValue::SwapCom(IDAComponent* newCom)
 {
@@ -342,6 +346,7 @@ MaterialParamValue& MaterialParamValue::operator=(const MaterialParamValue& src)
     return *this;
 }
 
+// Integer and mode arguments carry the value directly. Float and vector arguments point to it.
 // Retail: 0x065ffab0
 void MaterialParamValue::Set(int inType, unsigned long arg)
 {
@@ -475,6 +480,7 @@ CEyeMaterialImpl::~CEyeMaterialImpl()
     m_Name = nullptr;
 }
 
+// Borrow the outer component's render interfaces and apply the parameter defaults.
 // Retail: 0x065fe1b0
 Genresult DACOM_API CEyeMaterialImpl::Initialize(IDAComponent* outer)
 {
@@ -517,6 +523,7 @@ Genresult DACOM_API CEyeMaterialImpl::Initialize(IDAComponent* outer)
     return GR_OK;
 }
 
+// Apply readable properties in table order. Failed reads leave the previous values in place.
 // Retail: 0x065fe320
 Genresult DACOM_API CEyeMaterialImpl::LoadFromFileSystem(IFileSystem* fileSystem)
 {
@@ -585,6 +592,8 @@ Genresult DACOM_API CEyeMaterialImpl::LoadFromFileSystem(IFileSystem* fileSystem
     return GR_OK;
 }
 
+// Write each property independently, preserving unrelated bits of the shared Dt_flags word.
+// Continue after a failed write and report failure at the end.
 // Retail: 0x065fe680
 Genresult DACOM_API CEyeMaterialImpl::SaveProperties(IFileSystem* fileSystem)
 {
@@ -693,6 +702,7 @@ Genresult DACOM_API CEyeMaterialImpl::SaveProperties(IFileSystem* fileSystem)
     return result;
 }
 
+// Check the pipeline with the material bound, without a face group's UV transform.
 // Retail: 0x065fe960
 Genresult DACOM_API CEyeMaterialImpl::ApplyVerify(void* /*Context*/, float /*Extra*/)
 {
@@ -703,6 +713,7 @@ Genresult DACOM_API CEyeMaterialImpl::ApplyVerify(void* /*Context*/, float /*Ext
     return result;
 }
 
+// Refresh animated textures only. Setup caches single-frame textures.
 // Retail: 0x065fe9a0
 Genresult DACOM_API CEyeMaterialImpl::ResolveTextures(float /*Delta*/)
 {
@@ -750,6 +761,8 @@ Genresult DACOM_API CEyeMaterialImpl::Teardown(MaterialSubmitContext* context)
     return GR_OK;
 }
 
+// Try the bound buffers first when requested, then the supplied vertex buffer, then a
+// copy of the source vertices in temporary vertex memory.
 // Retail: 0x065fea00
 Genresult DACOM_API CEyeMaterialImpl::Submit(MaterialSubmitContext* context, unsigned long primType,
                                           unsigned long start, unsigned long count,
@@ -830,6 +843,7 @@ Genresult DACOM_API CEyeMaterialImpl::Submit(MaterialSubmitContext* context, uns
                                             ctx->Indices + ibStart, indexSpan, 0);
 }
 
+// Keep a lower-case copy of at most 63 characters.
 // Retail: 0x065fec10
 Genresult DACOM_API CEyeMaterialImpl::SetName(const char* inName)
 {
@@ -946,6 +960,7 @@ Genresult DACOM_API CEyeMaterialImpl::GetParameterValue(unsigned long index, voi
     return GR_OK;
 }
 
+// Report validation failures only. The return value of StoreParameterValue is ignored.
 // Retail: 0x065ff1f0
 Genresult DACOM_API CEyeMaterialImpl::SetParameterValue(unsigned long index, void* value)
 {
@@ -971,6 +986,7 @@ Genresult __thiscall CEyeMaterialImpl::ApplyInitialRenderStates(void* /*Arg*/)
     return GR_OK;
 }
 
+// Diffuse opacity takes precedence. At full opacity a one-bit alpha texture stays opaque.
 Genresult CEyeMaterialImpl::UpdateTranslucency()
 {
     m_Translucent = m_Material.Diffuse.a < 1.0f ? 1 : 0;
@@ -1001,6 +1017,7 @@ Genresult CEyeMaterialImpl::UpdateTranslucency()
     return 1;
 }
 
+// Create each replacement playback group before releasing its predecessor, then check alpha.
 // Retail: 0x065ff250
 Genresult __thiscall CEyeMaterialImpl::Setup()
 {
@@ -1048,6 +1065,7 @@ Genresult __thiscall CEyeMaterialImpl::Setup()
     return UpdateTranslucency();
 }
 
+// Only float and vector components have range checks. NaNs pass both comparisons.
 // Retail: 0x065ff470
 bool __thiscall CEyeMaterialImpl::ValueWithinDeclaredRange(unsigned long /*Index*/, void* entry,
                                                         void* value)
@@ -1081,6 +1099,7 @@ bool __thiscall CEyeMaterialImpl::ValueWithinDeclaredRange(unsigned long /*Index
     return true;
 }
 
+// A diffuse colour change also replaces ambient. An opacity change updates blending.
 // Retail: 0x065ff550
 Genresult __thiscall CEyeMaterialImpl::StoreParameterValue(unsigned long index, void* entry,
                                                         void* value)
@@ -1258,6 +1277,7 @@ namespace
         {0, 0}
     };
 
+    // Test both offsets against the dead zone before clamping. Only U rounds to float first.
     bool EyeUVClampPair(const UVDeformRecord* record, const Vector* in, float* outU,
                         float* outV)
     {
@@ -1303,6 +1323,8 @@ unsigned long DACOM_API CEyeMaterial::Release()
     return m_Controlling->Release();
 }
 
+// Translate the first texture using the eye bone's Z axis in parent space. Count only
+// transforms that exceed the dead zone.
 // Retail: 0x065fff20
 Genresult DACOM_API CEyeMaterial::Bind(MaterialSubmitContext* context)
 {
@@ -1363,6 +1385,7 @@ Genresult DACOM_API CEyeMaterial::Bind(MaterialSubmitContext* context)
     return GR_OK;
 }
 
+// Disable the eye transform after each group, even when Bind skipped the offset.
 // Retail: 0x06600270
 Genresult DACOM_API CEyeMaterial::Teardown(MaterialSubmitContext* context)
 {
@@ -1377,7 +1400,7 @@ Genresult DACOM_API CEyeMaterial::Teardown(MaterialSubmitContext* context)
 // Retail: 0x065ffef0
 Genresult DACOM_API CEyeMaterial::GetRenderFlags(unsigned long* out)
 {
-    *out = m_Translucent != 0 ? 0xAu : 0x8u;
+    *out = m_Translucent != 0 ? (0x8u | MATERIAL_RENDER_TRANSLUCENT) : 0x8u;
     return GR_OK;
 }
 
@@ -1387,31 +1410,49 @@ const char* __thiscall CEyeMaterial::ClassName()
     return EYE_MATERIAL_NAME;
 }
 
+// Build the shared defaults on first use. Wrap and both address modes share one file key.
 // Retail: 0x065ff750
 unsigned long __thiscall CEyeMaterial::GetParameterTable(void** outBase)
 {
-    static MaterialParamDesc table[10];
-    if (table[0].Value.Type == MATERIAL_PARAM_NONE)
+    static MaterialParamDesc s_Table[EYE_MATERIAL_PARAM_COUNT];
+    if (s_Table[EYE_MATERIAL_AMBIENT].Value.Type == MATERIAL_PARAM_NONE)
     {
         const unsigned long ones = PointerToDword(PARAM_ONES);
         const unsigned long zeros = PointerToDword(PARAM_ZEROS);
-        table[0].Init(MATERIAL_PARAM_VECTOR3, 0, "Ac", "Ambient Color", PARAM_NO_DESCRIPTION, ones, zeros, ones);
-        table[1].Init(MATERIAL_PARAM_VECTOR3, 0, "Dc", "Diffuse Color", PARAM_NO_DESCRIPTION, ones, zeros, ones);
-        table[2].Init(MATERIAL_PARAM_VECTOR3, 0, "Ec", "Emissive Color", PARAM_NO_DESCRIPTION, zeros, zeros, ones);
-        table[3].Init(MATERIAL_PARAM_VECTOR3, 0, "Sc", "Specular Color", PARAM_NO_DESCRIPTION, zeros, zeros, ones);
-        table[4].Init(MATERIAL_PARAM_FLOAT, 0, "Sp", "Specular Power", PARAM_NO_DESCRIPTION, zeros, zeros, ones);
-        table[5].Init(MATERIAL_PARAM_FLOAT, 0, "Oc", "Opacity ", PARAM_NO_DESCRIPTION, ones, zeros, ones);
-        table[6].Init(MATERIAL_PARAM_TEXTURE_NAME, 0, "Dt_name", "Texture Name", PARAM_NO_DESCRIPTION,
-                      PointerToDword(TEXTURE_NAME_NONE), 0, 0);
-        table[7].Init(MATERIAL_PARAM_WRAP_MODE, 0, "Dt_flags", "Texture Wrap Mode", PARAM_NO_DESCRIPTION, 4, 0, 0);
-        table[8].Init(MATERIAL_PARAM_ADDRESS_MODE, MATERIAL_PARAM_FLAG_ADDRESS_U, "Dt_flags", "Texture U Address Mode", PARAM_NO_DESCRIPTION, 2,
-                      0, 0);
-        table[9].Init(MATERIAL_PARAM_ADDRESS_MODE, MATERIAL_PARAM_FLAG_ADDRESS_V, "Dt_flags", "Texture V Address Mode", PARAM_NO_DESCRIPTION, 2,
-                      0, 0);
+        s_Table[EYE_MATERIAL_AMBIENT].Init(
+            MATERIAL_PARAM_VECTOR3, 0, "Ac", "Ambient Color",
+            PARAM_NO_DESCRIPTION, ones, zeros, ones);
+        s_Table[EYE_MATERIAL_DIFFUSE].Init(
+            MATERIAL_PARAM_VECTOR3, 0, "Dc", "Diffuse Color",
+            PARAM_NO_DESCRIPTION, ones, zeros, ones);
+        s_Table[EYE_MATERIAL_EMISSIVE].Init(
+            MATERIAL_PARAM_VECTOR3, 0, "Ec", "Emissive Color",
+            PARAM_NO_DESCRIPTION, zeros, zeros, ones);
+        s_Table[EYE_MATERIAL_SPECULAR].Init(
+            MATERIAL_PARAM_VECTOR3, 0, "Sc", "Specular Color",
+            PARAM_NO_DESCRIPTION, zeros, zeros, ones);
+        s_Table[EYE_MATERIAL_SPECULAR_POWER].Init(
+            MATERIAL_PARAM_FLOAT, 0, "Sp", "Specular Power",
+            PARAM_NO_DESCRIPTION, zeros, zeros, ones);
+        s_Table[EYE_MATERIAL_OPACITY].Init(
+            MATERIAL_PARAM_FLOAT, 0, "Oc", "Opacity ",
+            PARAM_NO_DESCRIPTION, ones, zeros, ones);
+        s_Table[EYE_MATERIAL_TEXTURE_NAME].Init(
+            MATERIAL_PARAM_TEXTURE_NAME, 0, "Dt_name", "Texture Name",
+            PARAM_NO_DESCRIPTION, PointerToDword(TEXTURE_NAME_NONE), 0, 0);
+        s_Table[EYE_MATERIAL_TEXTURE_WRAP].Init(
+            MATERIAL_PARAM_WRAP_MODE, 0, "Dt_flags", "Texture Wrap Mode",
+            PARAM_NO_DESCRIPTION, 4, 0, 0);
+        s_Table[EYE_MATERIAL_TEXTURE_ADDRESS_U].Init(
+            MATERIAL_PARAM_ADDRESS_MODE, MATERIAL_PARAM_FLAG_ADDRESS_U, "Dt_flags", "Texture U Address Mode",
+            PARAM_NO_DESCRIPTION, 2, 0, 0);
+        s_Table[EYE_MATERIAL_TEXTURE_ADDRESS_V].Init(
+            MATERIAL_PARAM_ADDRESS_MODE, MATERIAL_PARAM_FLAG_ADDRESS_V, "Dt_flags", "Texture V Address Mode",
+            PARAM_NO_DESCRIPTION, 2, 0, 0);
     }
     if (outBase != nullptr)
-        *outBase = table;
-    return 10;
+        *outBase = s_Table;
+    return EYE_MATERIAL_PARAM_COUNT;
 }
 
 // Retail: 0x065ffe60
@@ -1514,6 +1555,7 @@ void BindEyeMaterials(IMaterialLibrary* materialLib)
                                                        EYE_MATERIAL_NAME);
 }
 
+// Report allocation failure only. The component manager's result is ignored.
 // Retail: 0x065fdfd0
 bool RegisterEyeMaterialFactory()
 {

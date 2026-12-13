@@ -15,9 +15,8 @@
 // The methods:
 //   QueryInterface  the owner's NonDelegatingQueryInterface.
 //   AddRef          ++m_RefCount, returned.
-//   Release         a saturating decrement; at zero the count is parked at 1, so that a Release
-//                   during the owner's teardown cannot destroy it twice, the owner is destroyed
-//                   (when the back pointer is set) and 0 returned.
+//   Release         At zero, restore the count to one before destroying the owner, if present.
+//                   Return zero after teardown.
 template <typename Owner>
 class CDacomInnerUnknown final : public IDAComponent
 {

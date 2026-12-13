@@ -224,8 +224,7 @@ namespace
         return control;
     }
 
-    // Bytes actually consumed in the 0xE00 gather buffer. An early exit keeps the
-    // remaining count as it was at the exit.
+    // Return the bytes left in the gather buffer, including on early exits.
     unsigned int CollectEntropy(unsigned char* entropy, const unsigned char* seed, unsigned int seedLength)
     {
         unsigned int remaining = 0xE00;
@@ -302,7 +301,7 @@ namespace
         }
         if (s_ComputerNameLength == 0)
         {
-            nameSize = 0x10;
+            nameSize = sizeof(s_ComputerName);
             if (GetComputerNameA(reinterpret_cast<LPSTR>(s_ComputerName), reinterpret_cast<LPDWORD>(&nameSize)) != 0)
             {
                 s_ComputerNameLength = nameSize;
@@ -322,7 +321,7 @@ namespace
         }
         if (s_UserNameLength == 0)
         {
-            userSize = 0x101;
+            userSize = sizeof(s_UserName);
             if (GetUserNameA(reinterpret_cast<LPSTR>(s_UserName), reinterpret_cast<LPDWORD>(&userSize)) != 0)
             {
                 s_UserNameLength = userSize - 1;
@@ -438,7 +437,7 @@ namespace
         return mixed;
     }
 
-    // Stirs Data into the pool. When the cursor is not below the capacity, refills
+    // Stirs data into the pool. When the cursor is not below the capacity, refills
     // the RC4 box from 0x100 gathered bytes and clears those bytes. Returns the
     // byte count written, 0 on a failed stir or refill, or 1 after forcing the
     // caller's count to 0 when the unsigned remainder exceeds the capacity.
@@ -585,6 +584,7 @@ namespace
     }
 } // namespace
 
+// Both seed arguments are optional as a pair. The fill status is discarded.
 // Retail: 0x06acca95
 void __stdcall GenerateRngBytes(unsigned int* seed, unsigned int* seedLength, unsigned char* output, unsigned int length)
 {
@@ -605,11 +605,12 @@ void __stdcall GenerateRngBytes(unsigned int* seed, unsigned int* seedLength, un
 }
 
 // work is 0x251c bytes: the square first, the shift slot at byte 0x100, the product scratch at byte 0x200.
-// Square becomes P*P - (Q<<2). The loop walks exponent bits from (bit length - 2) down to 0.
+// Start with u = 1 and v = p for a nonzero exponent. Each remaining bit doubles the
+// sequence index, then a set bit advances it once more.
 // Retail: 0x06acd2b0
-void __stdcall LadderLucasModulo(unsigned int* first, unsigned int* second, unsigned int* third, unsigned int count, unsigned int* fourth, unsigned int* fifth, unsigned int* context)
+void __stdcall LadderLucasModulo(unsigned int* p, unsigned int* q, unsigned int* exponent, unsigned int count, unsigned int* u, unsigned int* v, unsigned int* context)
 {
-    int bitLength = LimbBitLength(reinterpret_cast<int>(third), (int)count);
+    int bitLength = LimbBitLength(reinterpret_cast<int>(exponent), (int)count);
     unsigned int limbCount = context[0x40];
     unsigned char* work = reinterpret_cast<unsigned char*>(Movie_AllocateBlock(0x251c));
     unsigned int byteCount;
@@ -620,25 +621,25 @@ void __stdcall LadderLucasModulo(unsigned int* first, unsigned int* second, unsi
     if (work == 0)
     {
         byteCount = limbCount * 4;
-        ZeroBytes(reinterpret_cast<unsigned char*>(fourth), byteCount);
-        ZeroBytes(reinterpret_cast<unsigned char*>(fifth), byteCount);
+        ZeroBytes(reinterpret_cast<unsigned char*>(u), byteCount);
+        ZeroBytes(reinterpret_cast<unsigned char*>(v), byteCount);
         return;
     }
     if (bitLength == 0)
     {
-        Movie_AddModulo(context + 0x451, context + 0x451, fifth, context);
-        ZeroLimbs(fourth, limbCount);
+        Movie_AddModulo(context + 0x451, context + 0x451, v, context);
+        ZeroLimbs(u, limbCount);
         Movie_FreeBlock(work);
         return;
     }
     byteCount = limbCount * 4;
-    CopyBytes(reinterpret_cast<unsigned char*>(fifth), reinterpret_cast<unsigned char*>(first), byteCount);
-    CopyBytes(reinterpret_cast<unsigned char*>(fourth), reinterpret_cast<unsigned char*>(context + 0x451), byteCount);
+    CopyBytes(reinterpret_cast<unsigned char*>(v), reinterpret_cast<unsigned char*>(p), byteCount);
+    CopyBytes(reinterpret_cast<unsigned char*>(u), reinterpret_cast<unsigned char*>(context + 0x451), byteCount);
     square = reinterpret_cast<unsigned int*>(work);
     shifted = reinterpret_cast<unsigned int*>(work + 0x100);
     product = reinterpret_cast<unsigned int*>(work + 0x200);
-    Movie_ShiftModulo(second, 2, shifted, context);
-    Movie_MultiplyModulo(first, first, square, context, product);
+    Movie_ShiftModulo(q, 2, shifted, context);
+    Movie_MultiplyModulo(p, p, square, context, product);
     Movie_SubtractModulo(square, shifted, square, context);
     bitIndex = bitLength - 1;
     while (bitIndex != 0)
@@ -647,23 +648,23 @@ void __stdcall LadderLucasModulo(unsigned int* first, unsigned int* second, unsi
         unsigned int bitWord;
         --bitIndex;
         index = (unsigned int)bitIndex;
-        Movie_MultiplyModulo(fourth, fourth, shifted, context, product);
+        Movie_MultiplyModulo(u, u, shifted, context, product);
         Movie_MultiplyModulo(shifted, square, shifted, context, product);
-        Movie_MultiplyModulo(fourth, fifth, fourth, context, product);
-        Movie_MultiplyModulo(fifth, fifth, fifth, context, product);
-        Movie_AddModulo(fifth, shifted, fifth, context);
-        Movie_ShiftModulo(fifth, -1, fifth, context);
-        bitWord = third[index >> 5];
+        Movie_MultiplyModulo(u, v, u, context, product);
+        Movie_MultiplyModulo(v, v, v, context, product);
+        Movie_AddModulo(v, shifted, v, context);
+        Movie_ShiftModulo(v, -1, v, context);
+        bitWord = exponent[index >> 5];
         if (((bitWord >> (index & 0x1f)) & 1) == 0)
             continue;
 
-        Movie_MultiplyModulo(square, fourth, shifted, context, product);
-        Movie_MultiplyModulo(first, fourth, fourth, context, product);
-        Movie_AddModulo(fourth, fifth, fourth, context);
-        Movie_ShiftModulo(fourth, -1, fourth, context);
-        Movie_MultiplyModulo(first, fifth, fifth, context, product);
-        Movie_AddModulo(fifth, shifted, fifth, context);
-        Movie_ShiftModulo(fifth, -1, fifth, context);
+        Movie_MultiplyModulo(square, u, shifted, context, product);
+        Movie_MultiplyModulo(p, u, u, context, product);
+        Movie_AddModulo(u, v, u, context);
+        Movie_ShiftModulo(u, -1, u, context);
+        Movie_MultiplyModulo(p, v, v, context, product);
+        Movie_AddModulo(v, shifted, v, context);
+        Movie_ShiftModulo(v, -1, v, context);
     }
     Movie_FreeBlock(work);
 }

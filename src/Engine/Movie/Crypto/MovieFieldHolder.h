@@ -28,29 +28,29 @@ struct MovieFieldHolder
 
     // Under the lock, frees the context when it is nonzero. The pointer is not
     // cleared.
-    void  ReleaseFieldContext();
+    void ReleaseFieldContext();
 
     // EnterCriticalSection, HresultIfNonZero, Leave.
-    long  HresultIfNonZeroLocked();
+    long HresultIfNonZeroLocked();
 
     // MapFieldLimbs under the lock.
-    long  MapFieldLimbsLocked(unsigned int* inLimbs, unsigned int* seed, unsigned int* outLimbs);
+    long MapFieldLimbsLocked(unsigned int* inLimbs, unsigned int* seed, unsigned int* outLimbs);
 
     // RecoverFieldLimbs under the lock.
-    long  RecoverFieldLimbsLocked(unsigned int* baseLimbs, unsigned int* groups, unsigned int* outWords);
+    long RecoverFieldLimbsLocked(unsigned int* baseLimbs, unsigned int* groups, unsigned int* outWords);
 
 private:
     // Allocates a MovieFieldContext and fills it, or stores 0.
-    void  AllocateFieldContext();
+    void AllocateFieldContext();
 
     // E_FAIL when there is no context, else 0.
-    long  HresultIfNonZero();
+    long HresultIfNonZero();
 
     // Four groups of five limbs into outLimbs.
-    long  MapFieldLimbs(unsigned int* inLimbs, unsigned int* seed, unsigned int* outLimbs);
+    long MapFieldLimbs(unsigned int* inLimbs, unsigned int* seed, unsigned int* outLimbs);
 
     // Inverse of the map; HRESULT from the low-half store.
-    long  RecoverFieldLimbs(unsigned int* baseLimbs, unsigned int* groups, unsigned int* outWords);
+    long RecoverFieldLimbs(unsigned int* baseLimbs, unsigned int* groups, unsigned int* outWords);
 
     MovieFieldContext* m_Context; // a new MovieFieldContext, or 0
 };

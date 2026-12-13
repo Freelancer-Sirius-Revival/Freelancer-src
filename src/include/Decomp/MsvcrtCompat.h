@@ -8,13 +8,6 @@
 
 #pragma once
 
-// Retail modules import atoi/atol/_wtoi from the system MSVCRT.DLL. Those are the classic
-// atox.c/wtox.c loops: skip whitespace, one optional sign, then total = 10*total + digit with NO
-// overflow check, so the 32-bit total wraps modulo 2^32. The decomp links the UCRT, whose
-// atoi/_wtoi saturate to INT_MAX/INT_MIN. Data files store 32-bit hash ids in decimal (e.g.
-// ShipArchetype = 2806013121) and retail reads them back through that wrap; the UCRT would clamp
-// them to 0x7fffffff.
-//
 // The system msvcrt.dll, over every byte / every BMP code unit:
 //   atoi/atol: "2806013121" -> -1488954175, "4294967296" -> 0, "-2806013121" -> 1488954175,
 //              "99999999999" -> 1215752191. Whitespace is exactly 0x09-0x0d and 0x20;
@@ -74,6 +67,7 @@ inline bool MsvcrtIsWideSpace(wchar_t c)
            code == 0x2029 || code == 0x202f || code == 0x205f || code == 0x3000;
 }
 
+// Use the original CRT's wide spaces and decimal digits with the same wrap as MsvcrtAtoi.
 inline int MsvcrtWtoi(wchar_t const* text)
 {
     wchar_t c = *text;

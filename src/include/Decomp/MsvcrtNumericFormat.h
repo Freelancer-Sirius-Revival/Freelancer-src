@@ -1,5 +1,5 @@
-// Selected VC6 numeric formatting contracts (legacy printf null termination, locale-free
-// conversions) that Lua and CNumberStringChild depend on.
+// VC6 numeric formatting for Lua and CNumberStringChild. Both use the current locale's
+// decimal separator.
 //
 // Options are kept local because changing the module-wide UCRT policy would affect other users.
 
@@ -12,8 +12,7 @@
 #include <stdarg.h>
 #include <locale.h>
 
-/* Selected VC6 numeric contracts used by Lua and CNumberStringChild.
- * Keep options local: changing the module-wide UCRT policy affects other users. */
+// Use three-digit exponents and leave a full buffer unterminated.
 static int MsvcrtLegacyVsnprintf(char* buffer, size_t count, char const* format, va_list args)
 {
     return __stdio_common_vsprintf(
@@ -33,6 +32,7 @@ static int MsvcrtLegacySnprintf(char* buffer, size_t count, char const* format, 
     return result;
 }
 
+// Round up on a discarded 5. Carrying past the leading digit shifts the decimal point.
 static void MsvcrtRoundDigits(char* digits, int keep, int* point)
 {
     int index;
@@ -52,6 +52,7 @@ static void MsvcrtRoundDigits(char* digits, int keep, int* point)
     }
 }
 
+// Detect infinity and NaN from the exponent bits.
 static int MsvcrtIsSpecial(double value)
 {
     uint64_t bits;
@@ -59,6 +60,7 @@ static int MsvcrtIsSpecial(double value)
     return (bits & UINT64_C(0x7ff0000000000000)) == UINT64_C(0x7ff0000000000000);
 }
 
+// Round to 16 significant digits before choosing fixed or exponential notation.
 static void MsvcrtFormatLuaNumber(char* buffer, double value)
 {
     char digits[32];

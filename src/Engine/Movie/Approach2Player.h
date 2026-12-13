@@ -23,14 +23,14 @@ struct Approach2String
     uint32_t Capacity;
 
     // VC6 string tidy. freeBuffers == 0 only zeros the fields.
-    void  Release(char freeBuffers);
+    void Release(char freeBuffers);
     // VC6 basic_string grow.
-    void  Grow(uint32_t size);
+    void Grow(uint32_t size);
 
 private:
     // The rest of Grow: copies the old text into block, frees or detaches the old allocation
     // and installs block with capacity.
-    void  GrowInstall(uint8_t* block, uint32_t capacity);
+    void GrowInstall(uint8_t* block, uint32_t capacity);
 };
 
 // The base of the approach-2 player; every method after the destructor aborts the runtime.

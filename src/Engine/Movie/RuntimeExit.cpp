@@ -107,7 +107,7 @@ void MovieRuntimeError(unsigned int code)
     if (s_MovieErrorMode == 1 || (s_MovieErrorMode == 0 && s_MovieAppType == 1))
     {
         DWORD written = 0;
-        HANDLE err = GetStdHandle((DWORD)-12);
+        HANDLE err = GetStdHandle(STD_ERROR_HANDLE);
         WriteFile(err, text, (DWORD)strlen(text), &written, nullptr);
         return;
     }
@@ -183,6 +183,7 @@ namespace
         }
     }
 
+    // Run the non-null entries in forward order. The onexit callbacks run in reverse.
     void MovieCallInitterm(void (__cdecl** begin)(), void (__cdecl** end)())
     {
         void (__cdecl** cursor)() = begin;
@@ -252,7 +253,7 @@ void MovieExit(int code)
     MovieDoExit((unsigned int)code, 1, 0);
 }
 
-// __amsg_exit.
+// Report the runtime error and exit with status 255.
 // Retail: 0x06acff18
 void MovieAmsgExit(int runtimeError)
 {

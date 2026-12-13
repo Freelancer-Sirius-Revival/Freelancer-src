@@ -54,6 +54,7 @@ namespace
         s_InvSqrtTable[0x200] = 0xFF;
     }
 
+    // Use the exponent and table byte as a first guess, then apply two Newton steps.
     float TableInvSqrt(float x)
     {
         union
@@ -174,6 +175,7 @@ namespace
         dst.e[2][2] = source.e[2][2];
     }
 
+    // Apply the scale to each cofactor as it is written, one column at a time.
     void WriteAdjugate(Matrix& dst, const Matrix& source, float scale)
     {
         dst.e[0][0] = (source.e[1][1] * source.e[2][2] - source.e[1][2] * source.e[2][1]) * scale;
@@ -230,6 +232,7 @@ namespace
 
     typedef float (FastDot::*FastDotKernel)(const Vector* vec);
 
+    // The three digits of the kernel index stand for zero (Z), one (O) or general (G).
     int ClassifyLane(float x)
     {
         if (x == 0.0f)
@@ -570,6 +573,7 @@ namespace
         *dst = (dot.*dot.kernel)(src) + *addend;
     }
 
+    // Select the row's kernel and the number of arithmetic operations it saves per vector.
     // Retail: 0x06f71af0
     void BindFastDot(FastDot& dot, float a, float b, float c)
     {
@@ -581,6 +585,7 @@ namespace
         dot.kernel = FAST_DOT_KERNELS[kernelID];
     }
 
+    // Use specialized kernels only when the three rows together save at least four operations.
     void TransformListFast(Vector* dst, const Matrix& mat, const Vector* source, int count,
                            const Vector* translation)
     {
@@ -604,7 +609,7 @@ namespace
                 const float z = src->z;
                 if (translation != nullptr)
                 {
-                    // The FIRST row adds X/Z/Y; rows 1/2 add Z/Y/X.
+                    // Row 0 adds X/Z/Y. Rows 1 and 2 add Z/Y/X.
                     // Each destination is written before reading the next row.
                     out->x = ((x * mat.e[0][0] + z * mat.e[0][2]) +
                               y * mat.e[0][1]) + translation->x;
@@ -616,7 +621,9 @@ namespace
                 else
                 {
                     // Z/Y/X addition order, one final float store.
-                    *out = {(z * mat.e[0][2] + y * mat.e[0][1]) + x * mat.e[0][0], (z * mat.e[1][2] + y * mat.e[1][1]) + x * mat.e[1][0], (z * mat.e[2][2] + y * mat.e[2][1]) + x * mat.e[2][0]};
+                    *out = {(z * mat.e[0][2] + y * mat.e[0][1]) + x * mat.e[0][0],
+                            (z * mat.e[1][2] + y * mat.e[1][1]) + x * mat.e[1][0],
+                            (z * mat.e[2][2] + y * mat.e[2][1]) + x * mat.e[2][0]};
                 }
                 ++src;
                 ++out;
@@ -660,6 +667,7 @@ struct CMathEngine final : CI3DMathEngine, IComponentFactory
     unsigned long DACOM_API AddRef() override { return 1; }
     unsigned long DACOM_API Release() override { return 1; }
 
+    // The factory returns its own math interface for an unspecified implementation or x86.
     Genresult DACOM_API CreateInstance(ComponentDesc* desc, void** instance) override
     {
         if (instance == nullptr)
@@ -682,6 +690,7 @@ struct CMathEngine final : CI3DMathEngine, IComponentFactory
         return GR_OK;
     }
 
+    // Leave the unscaled adjugate in dst when the determinant fails the threshold test.
     Genresult DACOM_API Inverse(Matrix& dst, const Matrix& source) override
     {
         const float determinant = Det(source);
@@ -905,6 +914,7 @@ struct CMathEngine final : CI3DMathEngine, IComponentFactory
         return GR_OK;
     }
 
+    // Multiply the source vector by the quaternion on the left and its conjugate on the right.
     Genresult DACOM_API TransformQuat(Vector& dst, const Quaternion& quat, const Vector& source) override
     {
         const float dotVv = quat.x * quat.x + quat.y * quat.y + quat.z * quat.z;
@@ -998,6 +1008,7 @@ struct CMathEngine final : CI3DMathEngine, IComponentFactory
         return GR_OK;
     }
 
+    // An exact zero translation selects the matrix path, which has its own addition order.
     // Retail: 0x06f71fb0
     Genresult DACOM_API TransformListXform(Vector* dst, const Transform& xform, const Vector* source,
                                            int count) override
@@ -1025,6 +1036,7 @@ struct CMathEngine final : CI3DMathEngine, IComponentFactory
         return TransformListMatrix(dst, transposed, source, count);
     }
 
+    // Rotate the negative translation once for the whole list.
     Genresult DACOM_API InverseTransformList(Vector* dst, const Transform& xform, const Vector* source,
                                              int count) override
     {
@@ -1151,6 +1163,7 @@ struct CMathEngine final : CI3DMathEngine, IComponentFactory
         return GR_OK;
     }
 
+    // Scale products by two divided by the quaternion's squared length.
     // Retail: 0x06f723c0
     Genresult DACOM_API QuaternionToMatrix(Matrix& dst, const Quaternion& quat) override
     {
@@ -1250,6 +1263,7 @@ struct CMathEngine final : CI3DMathEngine, IComponentFactory
         return GR_OK;
     }
 
+    // Blend toward b or -b according to the dot product, then normalize the linear blend.
     // Retail: 0x06f724d0
     Genresult DACOM_API QuatSlerp(Quaternion& dst, const Quaternion& a, const Quaternion& b, float t) override
     {
@@ -1360,6 +1374,8 @@ struct CMathEngine final : CI3DMathEngine, IComponentFactory
         return GR_OK;
     }
 
+    // Compute w from a separate expansion of the determinant. On failure, write all outputs
+    // without dividing by the determinant.
     Genresult DACOM_API GeneralInverse(Transform& dst, float& w, const Transform& source) override
     {
         const float determinant = source.rotation.e[0][0] * (source.rotation.e[1][1] * source.rotation.e[2][2] -
@@ -1411,6 +1427,7 @@ struct CMathEngine final : CI3DMathEngine, IComponentFactory
 
 CMathEngine* g_Engine = nullptr;
 
+// Build the shared engine and its reciprocal square root table before registration.
 BOOL WINAPI DllMain(HINSTANCE module, DWORD reason, LPVOID /*Reserved*/)
 {
     if (reason != DLL_PROCESS_ATTACH)

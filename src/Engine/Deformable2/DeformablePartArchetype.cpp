@@ -63,11 +63,11 @@ namespace
         if (node->Handle == -1)
             return;
         node->Size = node->Fs->GetSize((unsigned long)node->Handle, 0);
-        node->Mapping = node->Fs->CreateMapping((unsigned long)node->Handle, 0, 2, 0, 0, 0);
+        node->Mapping = node->Fs->CreateMapping((unsigned long)node->Handle, 0, PAGE_READONLY, 0, 0, 0);
         if (node->Mapping == -1)
             return;
         node->View = (void*)((uintptr_t)((unsigned int)(
-            node->Fs->MapFileView((unsigned long)node->Mapping, 4, 0, 0, 0))));
+            node->Fs->MapFileView((unsigned long)node->Mapping, FILE_MAP_READ, 0, 0, 0))));
     }
 
     const char* const FDUMP_FILE_DEFORMABLE_PART_ARCHETYPE =
@@ -77,6 +77,7 @@ namespace
 // Return to the parent UTF node after loading a child.
 const char* const PARENT_NODE = "..";
 
+// Read groups in file order. Even a failed material lookup consumes a group slot.
 // Retail: 0x065f7760
 bool CMeshArchetype::LoadFaceGroups(IFileSystem* fs)
 {
@@ -325,6 +326,8 @@ namespace
     }
 } // namespace
 
+// Interleave positions and normals, then split the flat bone and weight chains into
+// per-vertex ranges using Point_bone_count.
 // Retail: 0x065f7e80
 bool CMeshArchetype::LoadGeometry(IFileSystem* fs)
 {
@@ -474,6 +477,7 @@ void MappedFileNode::Init(IFileSystem* fileSystem)
     View = nullptr;
 }
 
+// Leave any opened handles for Close, including on mapping or view failure.
 // Retail: 0x065f8390
 int MappedFileNode::Map(const char* nodeName, unsigned long findHandle)
 {
@@ -484,16 +488,17 @@ int MappedFileNode::Map(const char* nodeName, unsigned long findHandle)
     if (Handle == -1)
         return -8;
     Size = Fs->GetSize((unsigned long)Handle, 0);
-    Mapping = Fs->CreateMapping((unsigned long)Handle, 0, 2, 0, 0, 0);
+    Mapping = Fs->CreateMapping((unsigned long)Handle, 0, PAGE_READONLY, 0, 0, 0);
     if (Mapping == -1)
         return -6;
     View = (void*)((uintptr_t)((unsigned int)(
-        Fs->MapFileView((unsigned long)Mapping, 4, 0, 0, 0))));
+        Fs->MapFileView((unsigned long)Mapping, FILE_MAP_READ, 0, 0, 0))));
     if (View != nullptr)
         return 0;
     return -1;
 }
 
+// Use the UV bone ID count as the row count for all nine streams.
 // Retail: 0x065f8480
 bool CMeshArchetype::LoadUVDeformTables(IFileSystem* fs)
 {
@@ -638,9 +643,11 @@ void CMeshArchetype::BuildBoneVertexLists(FLODHolder* holder, IFileSystem* fs)
 // Constants local to this file.
 namespace
 {
-    const unsigned long PARSE_TAG_UTF = D3DFVF_XYZ | D3DFVF_NORMAL | D3DFVF_TEX1;
+    const unsigned long DEFORM_VERTEX_FORMAT = D3DFVF_XYZ | D3DFVF_NORMAL | D3DFVF_TEX1;
 } // namespace
 
+// Build both directions of the skinning lookup, from bones to vertices and from vertices
+// to output slots.
 // Retail: 0x065f89e0
 bool CMeshArchetype::LoadTables(FLODHolder* holder, IFileSystem* fs)
 {
@@ -654,10 +661,10 @@ bool CMeshArchetype::LoadTables(FLODHolder* holder, IFileSystem* fs)
     BuildVertexRemap();
     BuildBoneVertexLists(holder, fs);
 
-    m_FaceFlagCount = m_VertexCount;
-    m_FaceFlags = new unsigned char[(size_t)m_FaceFlagCount];
-    std::memset(m_FaceFlags, 0, (size_t)m_FaceFlagCount);
-    m_ParseTag = PARSE_TAG_UTF;
+    m_VertexFlagCount = m_VertexCount;
+    m_VertexDirtyFlags = new unsigned char[(size_t)m_VertexFlagCount];
+    std::memset(m_VertexDirtyFlags, 0, (size_t)m_VertexFlagCount);
+    m_VertexFormat = DEFORM_VERTEX_FORMAT;
     return true;
 }
 
@@ -665,7 +672,7 @@ bool CMeshArchetype::LoadTables(FLODHolder* holder, IFileSystem* fs)
 CMeshArchetype::CMeshArchetype(const char* name)
     : CDeformMesh(name)
 {
-    m_ParseTag = 0;
+    m_VertexFormat = 0;
     m_PointIndexCount = 0;
     m_PointIndices = nullptr;
     m_FaceGroupCount = 0;
@@ -676,8 +683,8 @@ CMeshArchetype::CMeshArchetype(const char* name)
     m_SkinPairs = nullptr;
     m_SkinTable = nullptr;
     m_BoneVerts = nullptr;
-    m_FaceFlags = nullptr;
-    m_FaceFlagCount = 0;
+    m_VertexDirtyFlags = nullptr;
+    m_VertexFlagCount = 0;
     m_SkinnedVertexCount = 0;
     m_SkinnedBoneCount = 0;
     m_EyeUVTransformCount = 0;
@@ -768,8 +775,8 @@ CMeshArchetype::~CMeshArchetype()
     m_RemapFinish = nullptr;
     m_RemapCapacity = nullptr;
 
-    delete[] m_FaceFlags;
-    m_FaceFlags = nullptr;
+    delete[] m_VertexDirtyFlags;
+    m_VertexDirtyFlags = nullptr;
     m_PointIndices = nullptr;
     m_Vertices = nullptr;
     m_SkinPairs = nullptr;
@@ -800,7 +807,7 @@ unsigned char CDeformMesh::FillIndexBuffer(DeformIBDesc* /*Ib*/)
 
 // Retail: 0x065f8cc0
 unsigned char CDeformMesh::Skin(FLODHolder* /*Holder*/, DeformVBDesc* /*Vb*/,
-                                unsigned char /*bForce*/)
+                                unsigned char /*force*/)
 {
     return 0;
 }
@@ -817,6 +824,7 @@ CDeformMesh::~CDeformMesh()
 {
 }
 
+// Cache the sphere of the undeformed mesh. The final pass expands only its radius.
 // Retail: 0x065f8d00
 unsigned char CMeshArchetype::GetBoundSphere(float* outRadius, Vector* outCenter)
 {
@@ -937,12 +945,12 @@ unsigned char CMeshArchetype::GetBoundSphere(float* outRadius, Vector* outCenter
     return 1;
 }
 
-// No tests.
+// Positions and normals share an index stream. Texture coordinates use their own indices.
 // Retail: 0x065f90c0
 void CMeshArchetype::FillStreamDesc(RpVertexSrcDesc* out)
 {
     std::memset(out, 0, sizeof(RpVertexSrcDesc));
-    out->SrcFvf = m_ParseTag;
+    out->SrcFvf = m_VertexFormat;
     out->Flags = RP_VERTEX_SRC_INTERLEAVED | RP_VERTEX_SRC_INDEXED;
     out->SrcCount = m_PointIndexCount;
     out->Position.Base = (const unsigned char*)m_Vertices;

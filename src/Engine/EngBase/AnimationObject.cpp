@@ -392,7 +392,7 @@ unsigned long DACOM_API CAnimation2Facet::SetOverlayExtra(unsigned long playback
 }
 
 // Read the optional root height by script and name. The output is untouched on failure.
-unsigned long DACOM_API CAnimationObject::GetNamedDurationOut(void* inScript, const char* name, float* out)
+unsigned long DACOM_API CAnimationObject::GetNamedRootHeight(void* inScript, const char* name, float* out)
 {
     CAnimScript* script = static_cast<CAnimScript*>(inScript);
     if (!IsValidAnimScript(script))
@@ -474,7 +474,7 @@ unsigned long DACOM_API CAnimationObject::GetFirstInstanceField(unsigned long pl
 }
 
 // Read the optional root height through the playback's name entry.
-unsigned long DACOM_API CAnimationObject::GetDurationIfNamed(unsigned long playbackID, float* out)
+unsigned long DACOM_API CAnimationObject::GetPlaybackRootHeight(unsigned long playbackID, float* out)
 {
     AnimPlayback* playback = nullptr;
     if (FindPlayback(playbackID, &playback) == 0)
@@ -897,7 +897,7 @@ unsigned long DACOM_API CAnimationObject::HasHandle(unsigned long key, unsigned 
 }
 
 // Remove a registered handle and return zero. A missing handle returns -1.
-unsigned long DACOM_API CAnimationObject::HasAnyHandle(unsigned long key)
+unsigned long DACOM_API CAnimationObject::UnregisterHandle(unsigned long key)
 {
     if (!FindAnimHandle(key))
         return 0xFFFFFFFF;

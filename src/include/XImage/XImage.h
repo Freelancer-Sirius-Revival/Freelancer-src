@@ -27,7 +27,8 @@ struct IBigImageSource : IDAComponent
     virtual Genresult DACOM_API GetFormat(unsigned long* format) = 0;
 };
 
-// destXy has four floats, uvQuad has eight; textureHandle is an opaque RP8 handle.
+// destXy gives left, bottom, right and top with a half-pixel offset. uvQuad holds four UV pairs.
+// The image owns the texture handle. destXy is valid only during the call.
 typedef void(__cdecl* BigImageDrawTileFn)(void* textureHandle, unsigned long packedColor,
                                          float* destXy, float* uvQuad);
 
@@ -55,12 +56,17 @@ struct IBigImage2 : IDAComponent
     // Its purpose and return contract in the original are not known; never called in the tree.
     virtual Genresult DACOM_API NoOp(void* a, void* b) = 0;
 
+    // A null or empty source selects the whole image. Draw visits tiles by column.
     virtual Genresult DACOM_API Draw(const RECT* src, const RECT* dest) = 0;
     virtual Genresult DACOM_API GetSize(unsigned long* width, unsigned long* height) = 0;
+    // Store the low byte of alpha times 255. The return value precedes the byte mask.
     virtual Genresult DACOM_API SetAlpha(float alpha) = 0;
+    // Pack RGB with the high byte set to 0xff, so Draw's OR with alpha leaves it opaque.
     virtual Genresult DACOM_API SetColor(const float* rgb) = 0;              // three floats
     virtual unsigned long DACOM_API GetTileCount() = 0;
+    // Return a borrowed texture handle and the bounds of the whole image.
     virtual Genresult DACOM_API GetTile(int index, void** outHandle, RECT* outRect) = 0;
+    // Replace pixels in the existing tiles. Dimensions must match and pitch counts bytes per row.
     virtual Genresult DACOM_API SetFromBuffer(const void* pixels, unsigned long* format,
                                               unsigned long width, unsigned long height,
                                               unsigned long pitch) = 0; // -2 on bad parameters

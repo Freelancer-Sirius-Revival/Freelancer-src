@@ -8,15 +8,17 @@
 #include <stdint.h>
 #include <windows.h>
 
+// V6 tracks free size classes across 32 individually committed parts of a 1 MB region.
 struct MovieSbhGroup
 {
     uint32_t BitmapLo;
     uint32_t BitmapHi;
-    uint32_t CommitMap;
+    uint32_t CommitMap; // set bits mark uncommitted parts
     uint8_t* Region;
     uint8_t* Header;
 };
 
+// V5 keeps one descriptor per 4 MB region in a circular list.
 struct MovieOldSbhDesc
 {
     MovieOldSbhDesc* Next;
@@ -25,7 +27,7 @@ struct MovieOldSbhDesc
     uint32_t* CommitCursor;
     uint8_t* Region;
     uint8_t* RegionLimit;
-    uint32_t PageInfo[0x800];
+    uint32_t PageInfo[0x800]; // pairs of free unit count and smallest failed request per page
     uint32_t PastEnd[2];
 };
 

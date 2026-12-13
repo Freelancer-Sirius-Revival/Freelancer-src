@@ -88,14 +88,14 @@ namespace
         DSSPEAKER_MONO,                             // 0 rejected by SetSpeakerConfig
         DSSPEAKER_HEADPHONE,                        // 1
         DSSPEAKER_STEREO,                           // 2
-        DSSPEAKER_COMBINED(DSSPEAKER_STEREO, 5),    // 3
-        DSSPEAKER_COMBINED(DSSPEAKER_STEREO, 10),   // 4
-        DSSPEAKER_COMBINED(DSSPEAKER_STEREO, 20),   // 5
-        DSSPEAKER_COMBINED(DSSPEAKER_STEREO, 180),  // 6
+        DSSPEAKER_COMBINED(DSSPEAKER_STEREO, DSSPEAKER_GEOMETRY_MIN),     // 3
+        DSSPEAKER_COMBINED(DSSPEAKER_STEREO, DSSPEAKER_GEOMETRY_NARROW),  // 4
+        DSSPEAKER_COMBINED(DSSPEAKER_STEREO, DSSPEAKER_GEOMETRY_WIDE),    // 5
+        DSSPEAKER_COMBINED(DSSPEAKER_STEREO, DSSPEAKER_GEOMETRY_MAX),     // 6
         DSSPEAKER_QUAD,                             // 7
         DSSPEAKER_SURROUND,                         // 8
         DSSPEAKER_5POINT1,                          // 9
-        7,                                          // 10 DSSPEAKER_7POINT1
+        DSSPEAKER_7POINT1,                          // 10
     };
 
     // The original calls through the DACOM FDUMP hook unconditionally; DACOM sets it to its
@@ -372,10 +372,10 @@ namespace
         long bits = *reinterpret_cast<long*>(&distSq);
         bits = 0x5F3759DF - (bits >> 1);
         const float y = *reinterpret_cast<float*>(&bits);
-        const double YD = y;
-        const double XD = distSq;
-        const double half = ((YD * YD) * XD) * (double)0.5f;
-        return (float)((((double)1.5f - half) * YD) * XD);
+        const double inverseDistance = y;
+        const double squaredDistance = distSq;
+        const double half = ((inverseDistance * inverseDistance) * squaredDistance) * (double)0.5f;
+        return (float)((((double)1.5f - half) * inverseDistance) * squaredDistance);
     }
 
     // Used by MixerApplyInstance, only when DistSq > MinDistSq:
@@ -507,6 +507,7 @@ namespace
         s_InstanceCount = 0;
     }
 
+    // Retain the source interfaces but copy the notification handle without duplicating it.
     // Retail: 0x06ee10a0
     void AssignInstancePayload(SoundInstanceNode* dest, const SoundInstanceNode* src)
     {
@@ -576,7 +577,7 @@ namespace
         for (;;)
         {
             EnterCriticalSection(&s_InstanceLock);
-            const unsigned long allocBytes = s_InstanceCount * 4 + 4u;
+            const unsigned long allocBytes = s_InstanceCount * sizeof(HANDLE) + sizeof(HANDLE);
             handles = static_cast<HANDLE*>(operator new(allocBytes));
             memset(handles, 0, allocBytes);
             unsigned long count = 0;
@@ -684,8 +685,10 @@ void __cdecl SoundManagerSetGlobalFocus(bool globalFocus)
         s_Ds3DCreateFlags &= ~(unsigned long)DSBCAPS_GLOBALFOCUS;
 }
 
+// Select hardware by attachment order. A change of location requires the mixer to restart
+// an existing buffer.
 // Retail: 0x06ee5f00
-unsigned char CSoundManager::MaybeMigrateHwSw(SoundInstanceNode* node, unsigned long hwUsed)
+unsigned char CSoundManager::MaybeMigrateHwSw(SoundInstanceNode* node, unsigned long attachedIndex)
 {
     unsigned long flags = node->StatusFlags;
     if ((flags & (INSTANCE_SOFTWARE | INSTANCE_FREQUENCY)) != 0)
@@ -705,30 +708,30 @@ unsigned char CSoundManager::MaybeMigrateHwSw(SoundInstanceNode* node, unsigned 
     if (is3d != 0)
     {
         if ((m_CapsFlags & SOUND_FLAG_HW3D) != 0 && node->DistSq < node->MaxDistSq &&
-            hwUsed < m_FreeHwMixingBuffers)
+            attachedIndex < m_FreeHwMixingBuffers)
             node->StatusFlags |= INSTANCE_WANT_HARDWARE;
     }
     else if ((m_CapsFlags & SOUND_FLAG_ALL2D_IN_SOFTWARE) == 0 && (m_CapsFlags & SOUND_FLAG_HW2D) != 0 &&
-             hwUsed < m_FreeHwMixingBuffers)
+             attachedIndex < m_FreeHwMixingBuffers)
     {
         node->StatusFlags |= INSTANCE_WANT_HARDWARE;
     }
     flags = node->StatusFlags;
-    const unsigned char need = (unsigned char)(((flags >> 3) ^ flags) & 1);
-    if (need == 0)
+    const unsigned char needsRestart = (unsigned char)(((flags >> 3) ^ flags) & 1);
+    if (needsRestart == 0)
         return 0;
     flags &= ~INSTANCE_HARDWARE;
     node->StatusFlags = flags;
-    if (s_DisplayExtraDebug != 0 && hwUsed > m_FreeHwMixingBuffers)
+    if (s_DisplayExtraDebug != 0 && attachedIndex > m_FreeHwMixingBuffers)
     {
         char line[0x2000];
         Fdump(FDUMP_NOTICE, 0xC2B,
               FormatFdumpText(
                   line, "Had to remove HW instance of arch %d with priority %d greater than %d.\n",
-                  node->PlayKey->GetArchID(), (int)hwUsed,
+                  node->PlayKey->GetArchID(), (int)attachedIndex,
                   (int)m_FreeHwMixingBuffers));
     }
-    return need;
+    return needsRestart;
 }
 
 // Retail: 0x06ee11f0
@@ -863,6 +866,7 @@ Genresult DACOM_API CSoundArchetype::GetLoopRange(unsigned long* start, unsigned
     return (Genresult)m_LoopEnd;
 }
 
+// Replace the shared sample buffer. Loop bounds are in frames until an instance is created.
 // Retail: 0x06ee1330
 Genresult CSoundArchetype::FillFromPcm(const unsigned short* fmt8, unsigned long byteCount,
                                        unsigned long inLoopStart, unsigned long inLoopEnd,
@@ -933,7 +937,7 @@ Genresult CSoundArchetype::FillFromPcm(const unsigned short* fmt8, unsigned long
         m_Buffer = nullptr;
         return GR_GENERIC;
     }
-    // A failed upload keeps Buffer.
+    // A failed upload keeps m_Buffer.
     if (UploadSoundBuffer(m_Buffer, samples, byteCount) < 0)
         return GR_GENERIC;
     m_SamplesReady = 1;
@@ -1161,6 +1165,7 @@ unsigned long DACOM_API CSoundManager::Release()
     return m_Controlling->Release();
 }
 
+// The manager takes its bit count from the fourth word and ignores the second.
 Genresult DACOM_API CSoundManager::SetPcmFormat(unsigned short* fmt)
 {
     m_SampleRate = fmt[2];
@@ -1194,7 +1199,7 @@ Genresult DACOM_API CSoundManager::SetMaxChannels(unsigned long count)
 
 Genresult DACOM_API CSoundManager::SetSpeakerConfig(unsigned long index)
 {
-    if (m_DirectSound == nullptr || index < 1 || index >= 0xB)
+    if (m_DirectSound == nullptr || index < 1 || index >= _countof(SPEAKER_TABLE))
         return GR_GENERIC;
     m_DirectSound->SetSpeakerConfig(SPEAKER_TABLE[index]);
     return GR_OK;
@@ -1210,6 +1215,7 @@ unsigned long DACOM_API CSoundManager::GetMaxChannels()
     return m_MaxChannels;
 }
 
+// Return the table index, or 12 for an unavailable or unrecognised configuration.
 unsigned long DACOM_API CSoundManager::GetSpeakerConfig()
 {
     if (m_DirectSound == nullptr)
@@ -1218,7 +1224,7 @@ unsigned long DACOM_API CSoundManager::GetSpeakerConfig()
     if (m_DirectSound->GetSpeakerConfig(&config) < 0)
         return 0xC;
     unsigned long index = 0;
-    while (index < 0xB)
+    while (index < _countof(SPEAKER_TABLE))
     {
         if (SPEAKER_TABLE[index] == config)
             return index;
@@ -1227,6 +1233,7 @@ unsigned long DACOM_API CSoundManager::GetSpeakerConfig()
     return 0xC;
 }
 
+// Save the previous EAX settings on first use so ShutdownDevice can restore them.
 // Retail: 0x06ee2100
 Genresult DACOM_API CSoundManager::SetEaxPreview(int env, float vol, float decay, float damp)
 {
@@ -1426,21 +1433,21 @@ Genresult DACOM_API CSoundManager::SetRolloffFactor(float value)
 }
 
 // Retail: 0x06ee2730
-Genresult DACOM_API CSoundManager::GetOrientationSpace(Vector* pos, Vector* vel)
+Genresult DACOM_API CSoundManager::GetOrientationSpace(Vector* front, Vector* up)
 {
     // Undoes SetOrientation's negation of Front.
     const float scale = (float)m_CoordScale;
-    pos->x = m_Front.x;
-    pos->y = m_Front.y;
-    pos->z = m_Front.z * scale;
-    pos->x = -pos->x;
-    pos->y = -pos->y;
-    pos->z = -pos->z;
-    vel->x = m_Up.x;
-    vel->y = m_Up.y;
-    vel->z = m_Up.z * scale;
+    front->x = m_Front.x;
+    front->y = m_Front.y;
+    front->z = m_Front.z * scale;
+    front->x = -front->x;
+    front->y = -front->y;
+    front->z = -front->z;
+    up->x = m_Up.x;
+    up->y = m_Up.y;
+    up->z = m_Up.z * scale;
     // Returns the second out pointer, as the original does.
-    return (Genresult)reinterpret_cast<uintptr_t>(vel);
+    return (Genresult)reinterpret_cast<uintptr_t>(up);
 }
 
 // Retail: 0x06ee25f0
@@ -1643,6 +1650,7 @@ Genresult DACOM_API CSoundManager::EaxSetPrimary(GUID* set, unsigned long prop, 
     return result;
 }
 
+// The caller owns a reference on success.
 // Retail: 0x06ee31d0
 CSoundArchetype* CSoundManager::LookupArchetype(int id)
 {
@@ -1659,6 +1667,7 @@ CSoundArchetype* CSoundManager::LookupArchetype(int id)
     return nullptr;
 }
 
+// On success the map takes the caller's reference.
 int CSoundManager::InsertArchetype(CSoundArchetype* archetype)
 {
     if (archetype == nullptr)
@@ -1884,6 +1893,8 @@ void CSoundManager::MixerApplyEax(SoundInstanceNode* node)
     propertySet->Release();
 }
 
+// Apply the source settings to the duplicate buffer. Without a DirectSound 3D interface,
+// compute attenuation and pan from the listener pose here.
 // Retail: 0x06ee64c0
 unsigned char CSoundManager::MixerApplyInstance(SoundInstanceNode* node)
 {
@@ -1891,21 +1902,20 @@ unsigned char CSoundManager::MixerApplyInstance(SoundInstanceNode* node)
     // here. No null checks on the play key or the buffer.
     ISoundSource* playKey = node->PlayKey;
 
-    // The value is handed to every DS3D setter as dwApply as-is, so mode 0 means
-    // DS3D_DEFERRED (the mixer commits) and mode 1 DS3D_IMMEDIATE.
-    unsigned long apply = 1;
+    // The play key and DirectSound use opposite values for immediate and deferred updates.
+    unsigned long apply = DS3D_DEFERRED;
     unsigned long applyMode = 0;
     const int applyHr = playKey->GetApplyMode(&applyMode);
     if (applyHr >= 0)
     {
         if (applyMode == 0)
-            apply = 1;
+            apply = DS3D_DEFERRED;
         else if (applyMode == 1)
-            apply = 0;
+            apply = DS3D_IMMEDIATE;
         else
         {
             Fdump(FDUMP_WARNING, 0xD1A, "Invalid apply mode specified");
-            apply = 1;
+            apply = DS3D_DEFERRED;
         }
     }
 
@@ -2034,10 +2044,10 @@ unsigned char CSoundManager::MixerApplyInstance(SoundInstanceNode* node)
             long clientPan = 0;
             if (playKey->GetPan(&clientPan) >= 0)
             {
-                if (clientPan < -10000)
-                    clientPan = -10000;
-                else if (clientPan > 10000)
-                    clientPan = 10000;
+                if (clientPan < DSBPAN_LEFT)
+                    clientPan = DSBPAN_LEFT;
+                else if (clientPan > DSBPAN_RIGHT)
+                    clientPan = DSBPAN_RIGHT;
                 long currentPan = 0;
                 node->Buffer->GetPan(&currentPan);
                 if (clientPan != currentPan)
@@ -2115,9 +2125,8 @@ unsigned char CSoundManager::OneShotAlreadyExpired(ISoundSource* playKey)
 // Retail: 0x06ee6e20
 void CSoundManager::ApplyListenerFromSource(ISoundListenerPose* pose)
 {
-    // Only MixerTick calls it, and it skips a null pose. The position and velocity
-    // calls share one vector and the three factor calls share one float, so a failed getter
-    // hands the next setter whatever the previous getter left there.
+    // Position and velocity share one vector. The three factors share one float.
+    // Each successful getter can see the value left by the preceding call.
     Vector inFront;
     Vector inUp;
     inFront = {0.0f, 0.0f, 1.0f};
@@ -2139,6 +2148,8 @@ void CSoundManager::ApplyListenerFromSource(ISoundListenerPose* pose)
     ApplyListener();
 }
 
+// Convert elapsed milliseconds to a pitch-adjusted byte offset. Return whether MixerTick
+// should issue Play after positioning the buffer.
 // Retail: 0x06ee6b70
 unsigned char CSoundManager::MixerSetStartOffset(SoundInstanceNode* node)
 {
@@ -2208,6 +2219,7 @@ unsigned char CSoundManager::MixerSetStartOffset(SoundInstanceNode* node)
     return (unsigned char)((~(unsigned char)status) & 1);
 }
 
+// Duplicate the shared buffer and retain the play key for the new instance.
 // Retail: 0x06ee60e0
 SoundInstanceNode* CSoundManager::CreateInstanceFromKey(ISoundSource* playKey)
 {
@@ -2264,11 +2276,11 @@ SoundInstanceNode* CSoundManager::CreateInstanceFromKey(ISoundSource* playKey)
         dup->QueryInterface(IID_DIRECT_SOUND3D_BUFFER_RETAIL, reinterpret_cast<void**>(&node->Buffer3d));
         if (node->Buffer3d != nullptr)
         {
-            node->StatusFlags |= INSTANCE_INSTANCE3D;
+            node->StatusFlags |= INSTANCE_3D_BUFFER;
             node->Is3DCache = 1;
         }
         else
-            node->StatusFlags &= ~INSTANCE_INSTANCE3D;
+            node->StatusFlags &= ~INSTANCE_3D_BUFFER;
     }
 
     if ((caps.dwFlags & DSBCAPS_CTRLFREQUENCY) != 0)
@@ -2615,6 +2627,7 @@ void CSoundManager::DumpDeviceNotices()
     Fdump(FDUMP_NOTICE, 0xBE0, FormatFdumpText(line, "SoundMgr:Max channels set to %d.\n", m_MaxChannels));
 }
 
+// Fall back to the default device, probe hardware support and start the primary buffer.
 // Retail: 0x06ee5730
 Genresult CSoundManager::CreateDirectSound()
 {
@@ -2741,6 +2754,8 @@ Genresult CSoundManager::CreateDirectSound()
     return GR_OK;
 }
 
+// Apply audio profile overrides before opening DirectSound. Speaker selection follows
+// creation of the primary buffer.
 // Retail: 0x06ee3670
 Genresult DACOM_API CSoundManager::StartupDevice(HWND hwnd, unsigned long inFlags)
 {
@@ -3045,7 +3060,7 @@ Genresult DACOM_API CSoundManager::StartupDevice(HWND hwnd, unsigned long inFlag
     s_DisplayExtraDebug = value;
 
     // The 32-bit product is converted as unsigned.
-    ReadProfileInt(dacom, cached, "SoundManager", "max3DPan", 0x64, &value);
+    ReadProfileInt(dacom, cached, "SoundManager", "max3DPan", 100, &value);
     m_Max3DPan = (float)(unsigned long long)(value * 100);
 
     if (CreateDirectSound() < 0)
@@ -3056,6 +3071,7 @@ Genresult DACOM_API CSoundManager::StartupDevice(HWND hwnd, unsigned long inFlag
     return GR_OK;
 }
 
+// Start the shared notification thread on first use and arm an event at the loop end.
 // Retail: 0x06ee1a40
 unsigned char CSoundManager::SetupInstanceNotify(SoundInstanceNode* node)
 {
@@ -3121,8 +3137,7 @@ Genresult DACOM_API CSoundManager::ShutdownDevice()
             node = next;
         }
     }
-    // Drain the attached list; the play keys are NOT released (AttachPlayKey's AddRef is only
-    // undone by DetachPlayKey).
+    // Shutdown frees the attached nodes without releasing their play keys.
     if (m_AttachedCount != 0)
     {
         AttachedNode* attached = m_AttachedSentinel->Next;
@@ -3162,6 +3177,7 @@ Genresult DACOM_API CSoundManager::ShutdownDevice()
     return GR_OK;
 }
 
+// Return a reference the caller must release.
 // Retail: 0x06ee4a90
 Genresult DACOM_API CSoundManager::GetDirectSound(IDirectSound** out)
 {
@@ -3223,7 +3239,7 @@ Genresult DACOM_API CSoundManager::MixerTick(ISoundListenerPose* listenerPose)
     // Listener pose, prune detached instances, per attached key (active /
     // expired / start tick, pose and range cull, create into the pending list), splice, apply,
     // commit, play.
-    unsigned char dirty = 0;
+    unsigned char instancesChanged = 0;
     m_CurrentTickMs = GetTickCount();
     if (listenerPose != nullptr)
         ApplyListenerFromSource(listenerPose);
@@ -3236,13 +3252,13 @@ Genresult DACOM_API CSoundManager::MixerTick(ISoundListenerPose* listenerPose)
         {
             EnterCriticalSection(&s_InstanceLock);
             UnlinkInstance(node);
-            dirty = 1;
+            instancesChanged = 1;
             LeaveCriticalSection(&s_InstanceLock);
         }
         node = next;
     }
 
-    unsigned long created = 0;
+    unsigned long channelsUsed = 0;
     unsigned long attachedIndex = 0;
     {
         // The attached head always exists; the original does not test it.
@@ -3251,7 +3267,7 @@ Genresult DACOM_API CSoundManager::MixerTick(ISoundListenerPose* listenerPose)
         {
             ISoundSource* playKey = attached->PlayKey;
             unsigned char skip = 0;
-            if (created >= m_MaxChannels)
+            if (channelsUsed >= m_MaxChannels)
                 skip = 1;
             else if (playKey->IsActive() == 0)
                 skip = 1;
@@ -3268,8 +3284,8 @@ Genresult DACOM_API CSoundManager::MixerTick(ISoundListenerPose* listenerPose)
                     // The notice is emitted inside the lock.
                     EnterCriticalSection(&s_InstanceLock);
                     UnlinkInstance(existing);
-                    dirty = 1;
-                    if (created >= m_MaxChannels)
+                    instancesChanged = 1;
+                    if (channelsUsed >= m_MaxChannels)
                         NoticeArch(0x980,
                                    "Had to stop instance of arch %d because max channels was exceeded.\n",
                                    playKey);
@@ -3279,7 +3295,7 @@ Genresult DACOM_API CSoundManager::MixerTick(ISoundListenerPose* listenerPose)
                                    playKey);
                     LeaveCriticalSection(&s_InstanceLock);
                 }
-                else if (created >= m_MaxChannels)
+                else if (channelsUsed >= m_MaxChannels)
                     NoticeArch(0x98C,
                                "Ignoring instance of arch %d because max channels was exceeded.\n",
                                playKey);
@@ -3300,12 +3316,12 @@ Genresult DACOM_API CSoundManager::MixerTick(ISoundListenerPose* listenerPose)
                     {
                         EnterCriticalSection(&s_InstanceLock);
                         UnlinkInstance(existing);
-                        dirty = 1;
+                        instancesChanged = 1;
                         LeaveCriticalSection(&s_InstanceLock);
                     }
                     else
                     {
-                        ++created;
+                        ++channelsUsed;
                         existing->AttachedIndex = attachedIndex;
                         if (MaybeMigrateHwSw(existing, attachedIndex) != 0)
                         {
@@ -3320,7 +3336,7 @@ Genresult DACOM_API CSoundManager::MixerTick(ISoundListenerPose* listenerPose)
                     SoundInstanceNode* createdNode = CreateInstanceFromKey(playKey);
                     if (createdNode != nullptr)
                     {
-                        ++created;
+                        ++channelsUsed;
                         createdNode->AttachedIndex = attachedIndex;
                         MaybeMigrateHwSw(createdNode, attachedIndex);
                         LinkPendingInstance(createdNode);
@@ -3332,11 +3348,11 @@ Genresult DACOM_API CSoundManager::MixerTick(ISoundListenerPose* listenerPose)
         }
     }
 
-    // Dirty is set before the re-check under the lock.
+    // instancesChanged is set before the re-check under the lock.
     if (m_InstanceEmbeddedCount != 0)
     {
         EnterCriticalSection(&s_InstanceLock);
-        dirty = 1;
+        instancesChanged = 1;
         if (m_InstanceEmbeddedCount != 0)
             SplicePendingInstances();
         LeaveCriticalSection(&s_InstanceLock);
@@ -3379,7 +3395,7 @@ Genresult DACOM_API CSoundManager::MixerTick(ISoundListenerPose* listenerPose)
         if (hr < 0)
         {
             char line[0x2000];
-            if (hr == (HRESULT)0x88780096)
+            if (hr == DSERR_BUFFERLOST)
                 Fdump(FDUMP_ERROR, 0xA17, "Sound buffer was lost!");
             if (locFlags == DSBPLAY_LOCHARDWARE)
             {
@@ -3427,7 +3443,7 @@ Genresult DACOM_API CSoundManager::MixerTick(ISoundListenerPose* listenerPose)
         node = next;
     }
 
-    if (dirty != 0)
+    if (instancesChanged != 0)
         SetEvent(s_MixerEvent);
 
     return GR_OK;

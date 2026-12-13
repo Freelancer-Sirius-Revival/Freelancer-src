@@ -38,7 +38,9 @@ namespace DALib
     // Startup reads the DACOM INI, queries the system container's interfaces, starts the sound
     // manager and the streamer, then the engine and the effect library.
     DALIB_API bool __cdecl Startup(HWND hwnd, const char* iniPath);
+    // Open the DOS file system at dataPath and store it in g_DataFileSystem.
     DALIB_API void __cdecl OpenData(const char* dataPath);
     DALIB_API void __cdecl CloseData();
+    // The host must call CloseData separately to release g_DataFileSystem.
     DALIB_API void __cdecl Shutdown(HWND hwnd);
 }

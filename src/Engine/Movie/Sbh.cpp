@@ -21,11 +21,13 @@ namespace
     MovieSbhGroup* MovieSbhGrow();
     int MovieSbhCommit(MovieSbhGroup* group);
 
+    // Each bitmap numbers its entries from the most significant bit.
     uint32_t MovieSbhMask(int index)
     {
         return 0x80000000 >> (index & 0x1F);
     }
 
+    // Clear the group bit only when the last region runs out of blocks in this class.
     void MovieSbhClearBit(MovieSbhGroup* group, uint8_t* header, int region, int bit)
     {
         uint32_t clear = ~MovieSbhMask(bit);
@@ -52,6 +54,7 @@ namespace
         }
     }
 
+    // Count regions with a nonempty free list for this size class.
     void MovieSbhSetBit(MovieSbhGroup* group, uint8_t* header, int region, int bit)
     {
         uint32_t set = MovieSbhMask(bit);
@@ -199,7 +202,7 @@ namespace
     }
 } // namespace
 
-// V6 small-block allocate.
+// Split a free block from its high end. The low bit in both size words marks it in use.
 // Retail: 0x06ad442d
 void* MovieSbhAlloc(unsigned int size)
 {
@@ -359,7 +362,7 @@ MovieSbhGroup* MovieSbhFind(void* block)
     return nullptr;
 }
 
-// Return a V6 block to its size class.
+// Merge adjacent free blocks. Keep the latest empty region committed for reuse.
 // Retail: 0x06ad4104
 void MovieSbhFree(MovieSbhGroup* group, void* block)
 {

@@ -36,11 +36,11 @@ void __stdcall Movie_AdvanceFieldRecordStates(MovieExponentState* state)
         return;
     }
 
-    // local400, local300 and local200: 0x100, 0x100 and 0x200 bytes.
+    // Two single groups of scratch followed by the pair to commit.
     unsigned int work[64 + 64 + 128];
-    unsigned int* local400 = work;
-    unsigned int* local300 = work + 64;
-    unsigned int* local200 = work + 128;
+    unsigned int* scratchA = work;
+    unsigned int* scratchB = work + 64;
+    unsigned int* resultPair = work + 128;
     int liveCount = 0;
     if (recordCount != 0)
     {
@@ -57,7 +57,7 @@ void __stdcall Movie_AdvanceFieldRecordStates(MovieExponentState* state)
             unsigned int* at2N = atN + limbCount;
             unsigned int* at3N = at2N + limbCount;
             int stepOk = 0;
-            // State 1 copies the second limb group. State 2 subtracts.
+            // State 1 copies the third limb group. State 2 subtracts.
             // Any other state zeros the buffer; that call's result is ignored.
             if (recordState == 1)
             {
@@ -170,7 +170,7 @@ void __stdcall Movie_AdvanceFieldRecordStates(MovieExponentState* state)
             if (state->Success != 0 &&
                 Movie_FieldUnaryByKind(
                     state->Inverses[liveCount - 1],
-                    local300,
+                    scratchB,
                     (unsigned int*)field) != 0)
             {
                 unary = 1;
@@ -185,14 +185,14 @@ void __stdcall Movie_AdvanceFieldRecordStates(MovieExponentState* state)
                     int step = 0;
                     if (state->Success != 0 &&
                         Movie_MultiplyFieldLimbs(
-                            local300,
+                            scratchB,
                             state->Inverses[down - 1],
                             state->Inverses[down],
                             (unsigned int*)field) != 0 &&
                         Movie_MultiplyFieldLimbs(
-                            local300,
+                            scratchB,
                             state->Denominators[down],
-                            local300,
+                            scratchB,
                             (unsigned int*)field) != 0)
                     {
                         step = 1;
@@ -204,7 +204,7 @@ void __stdcall Movie_AdvanceFieldRecordStates(MovieExponentState* state)
 
             int stored = 0;
             if (state->Success != 0 &&
-                Movie_CopyFieldGroups(local300, state->Inverses[0], 1, field) != 0)
+                Movie_CopyFieldGroups(scratchB, state->Inverses[0], 1, field) != 0)
             {
                 stored = 1;
             }
@@ -247,10 +247,10 @@ void __stdcall Movie_AdvanceFieldRecordStates(MovieExponentState* state)
         else if (stateSlot == 0)
         {
             if (result != 0 &&
-                Movie_MultiplyFieldLimbs(selected, selected, local400, (unsigned int*)field) != 0 &&
-                Movie_MultiplyFieldLimbs(record, local400, local200, (unsigned int*)field) != 0 &&
-                Movie_MultiplyFieldLimbs(selected, local400, local400, (unsigned int*)field) != 0 &&
-                Movie_MultiplyFieldLimbs(atN, local400, local200 + limbCount, (unsigned int*)field) != 0)
+                Movie_MultiplyFieldLimbs(selected, selected, scratchA, (unsigned int*)field) != 0 &&
+                Movie_MultiplyFieldLimbs(record, scratchA, resultPair, (unsigned int*)field) != 0 &&
+                Movie_MultiplyFieldLimbs(selected, scratchA, scratchA, (unsigned int*)field) != 0 &&
+                Movie_MultiplyFieldLimbs(atN, scratchA, resultPair + limbCount, (unsigned int*)field) != 0)
             {
                 result = 1;
                 enterSlot = 1;
@@ -272,39 +272,39 @@ void __stdcall Movie_AdvanceFieldRecordStates(MovieExponentState* state)
             int mathOk = 0;
             if (recordState == 2)
             {
-                if (result != 0 && Movie_SubtractFieldLimbs(atN, at3N, local400, field) != 0)
+                if (result != 0 && Movie_SubtractFieldLimbs(atN, at3N, scratchA, field) != 0)
                 {
-                    mathOk = Movie_MultiplyFieldLimbs(selected, local400, local400, (unsigned int*)field);
+                    mathOk = Movie_MultiplyFieldLimbs(selected, scratchA, scratchA, (unsigned int*)field);
                 }
             }
             else if (mode != 0)
             {
                 if (result != 0 &&
-                    Movie_MultiplyFieldLimbs(atN, selected, local400, (unsigned int*)field) != 0)
+                    Movie_MultiplyFieldLimbs(atN, selected, scratchA, (unsigned int*)field) != 0)
                 {
-                    mathOk = Movie_AddFieldLimbs(record, local400, local400, field);
+                    mathOk = Movie_AddFieldLimbs(record, scratchA, scratchA, field);
                 }
             }
             else if (result != 0 &&
-                Movie_MultiplyFieldLimbs(record, record, local400, (unsigned int*)field) != 0 &&
-                Movie_AddFieldLimbs(local400, local400, local300, field) != 0 &&
-                Movie_AddFieldLimbs(local400, local300, local400, field) != 0 &&
-                Movie_AddFieldLimbs(local400, ((MovieFieldRecord*)outer)->Left, local400, field) != 0 &&
-                Movie_MultiplyFieldLimbs(local400, selected, local400, (unsigned int*)field) != 0)
+                Movie_MultiplyFieldLimbs(record, record, scratchA, (unsigned int*)field) != 0 &&
+                Movie_AddFieldLimbs(scratchA, scratchA, scratchB, field) != 0 &&
+                Movie_AddFieldLimbs(scratchA, scratchB, scratchA, field) != 0 &&
+                Movie_AddFieldLimbs(scratchA, ((MovieFieldRecord*)outer)->Left, scratchA, field) != 0 &&
+                Movie_MultiplyFieldLimbs(scratchA, selected, scratchA, (unsigned int*)field) != 0)
             {
                 mathOk = 1;
             }
             if (mathOk != 0)
             {
-                mathOk = Movie_MultiplyFieldLimbs(local400, local400, local300, (unsigned int*)field);
+                mathOk = Movie_MultiplyFieldLimbs(scratchA, scratchA, scratchB, (unsigned int*)field);
             }
             if (mode != 0)
             {
                 if (mathOk != 0 &&
-                    Movie_AddFieldLimbs(local400, local300, local300, field) != 0 &&
-                    Movie_SubtractFieldLimbs(local300, ((MovieFieldRecord*)outer)->Left, local300, field) != 0 &&
-                    Movie_SubtractFieldLimbs(local300, record, local300, field) != 0 &&
-                    Movie_SubtractFieldLimbs(local300, at2N, local200, field) != 0)
+                    Movie_AddFieldLimbs(scratchA, scratchB, scratchB, field) != 0 &&
+                    Movie_SubtractFieldLimbs(scratchB, ((MovieFieldRecord*)outer)->Left, scratchB, field) != 0 &&
+                    Movie_SubtractFieldLimbs(scratchB, record, scratchB, field) != 0 &&
+                    Movie_SubtractFieldLimbs(scratchB, at2N, resultPair, field) != 0)
                 {
                     mathOk = 1;
                 }
@@ -314,8 +314,8 @@ void __stdcall Movie_AdvanceFieldRecordStates(MovieExponentState* state)
                 }
             }
             else if (mathOk != 0 &&
-                Movie_SubtractFieldLimbs(local300, record, local300, field) != 0 &&
-                Movie_SubtractFieldLimbs(local300, at2N, local200, field) != 0)
+                Movie_SubtractFieldLimbs(scratchB, record, scratchB, field) != 0 &&
+                Movie_SubtractFieldLimbs(scratchB, at2N, resultPair, field) != 0)
             {
                 mathOk = 1;
             }
@@ -324,9 +324,9 @@ void __stdcall Movie_AdvanceFieldRecordStates(MovieExponentState* state)
                 mathOk = 0;
             }
             if (mathOk != 0 &&
-                Movie_SubtractFieldLimbs(local200, record, local300, field) != 0 &&
-                Movie_MultiplyFieldLimbs(local400, local300, local300, (unsigned int*)field) != 0 &&
-                Movie_AddFieldLimbs(atN, local300, local200 + limbCount, field) != 0)
+                Movie_SubtractFieldLimbs(resultPair, record, scratchB, field) != 0 &&
+                Movie_MultiplyFieldLimbs(scratchA, scratchB, scratchB, (unsigned int*)field) != 0 &&
+                Movie_AddFieldLimbs(atN, scratchB, resultPair + limbCount, field) != 0)
             {
                 result = 1;
             }
@@ -351,7 +351,7 @@ void __stdcall Movie_AdvanceFieldRecordStates(MovieExponentState* state)
                     *counter = *counter - 1;
                     if (result != 0 && recordState != 4)
                     {
-                        Movie_CommitFieldSlot(local200, slot, state, sign);
+                        Movie_CommitFieldSlot(resultPair, slot, state, sign);
                     }
                 }
                 else
@@ -466,8 +466,8 @@ int __stdcall Movie_AllocateFieldRecord(MovieExponentState* state)
 }
 
 // high is limbs + 2 * field[0].
-// A nonzero zero-test result is returned as is. Slot 0 returns 0.
-// A high half equal to the field's One goes to Movie_CommitFieldSlot. Otherwise a new record
+// A zero third group returns success before the slot check.
+// A third group equal to the field's One goes to Movie_CommitFieldSlot. Otherwise a new record
 // gets state 1, the slot and the sign, and the three limb groups are copied into it.
 // Retail: 0x06ac6a90
 long __stdcall Movie_QueueOrCommitFieldLimbs(unsigned int* limbs, unsigned int slot, MovieExponentState* state, unsigned int sign)
@@ -512,7 +512,7 @@ long __stdcall Movie_QueueOrCommitFieldLimbs(unsigned int* limbs, unsigned int s
     return 0;
 }
 
-// Multiplies two paired values. A zero high half copies the other
+// Multiplies two paired values. A zero tail copies the other
 // operand (5 groups) and returns that copy's result. Otherwise the halves are
 // squared or copied into scratch at n..6n, and field[2] >= 2 selects the
 // product formula (signed compare).
@@ -777,10 +777,10 @@ int __stdcall Movie_ExponentiateByWindow(unsigned int* base, unsigned int* expon
     for (;;)
     {
         int usedWidth = width;
-        int doReal = 0;
+        int evaluate = 0;
         if (width == 8 && dest != 0)
         {
-            doReal = 1;
+            evaluate = 1;
             usedWidth = bestWidth;
         }
         unsigned int span = 1u << (unsigned int)usedWidth;
@@ -791,7 +791,7 @@ int __stdcall Movie_ExponentiateByWindow(unsigned int* base, unsigned int* expon
         int multiplyCount = (int)(half - 1);
         int extra = 0;
         unsigned int accum = 0;
-        if (doReal != 0)
+        if (evaluate != 0)
         {
             unsigned int* high = Movie_ExponentSlot(work, half - 1);
             Movie_EvaluateWindow(base, context[0x40], work, (unsigned char*)(work + 0x145), dispatch);
@@ -818,7 +818,7 @@ int __stdcall Movie_ExponentiateByWindow(unsigned int* base, unsigned int* expon
             unsigned int quarter = window >> 2;
             if ((quarter & 1) == 0)
             {
-                if (doReal != 0)
+                if (evaluate != 0)
                 {
                     unsigned int* slot = Movie_ExponentSlot(work, quarter - half);
                     unsigned int* high = Movie_ExponentSlot(work, half - 1);
@@ -828,7 +828,7 @@ int __stdcall Movie_ExponentiateByWindow(unsigned int* base, unsigned int* expon
             }
             else
             {
-                if (doReal != 0)
+                if (evaluate != 0)
                 {
                     unsigned int* slot = Movie_ExponentSlot(work, quarter >> 1);
                     Movie_MultiplyTermsModulo(slot, slot + 0x145, slot, slot + 0x145, dest, context, work + 0x53c0);
@@ -840,7 +840,7 @@ int __stdcall Movie_ExponentiateByWindow(unsigned int* base, unsigned int* expon
         }
         else if ((window & 3) == 2)
         {
-            if (doReal != 0)
+            if (evaluate != 0)
             {
                 unsigned int* high = Movie_ExponentSlot(work, half - 1);
                 unsigned int* slot = Movie_ExponentSlot(work, (window >> 1) - span);
@@ -877,7 +877,7 @@ int __stdcall Movie_ExponentiateByWindow(unsigned int* base, unsigned int* expon
                     squareCount = (int)((unsigned int)squareCount + steps);
                     while (steps != 0)
                     {
-                        if (doReal != 0)
+                        if (evaluate != 0)
                         {
                             Movie_MultiplyModulo(dest, dest, dest, context, work + 0x53c0);
                         }
@@ -885,7 +885,7 @@ int __stdcall Movie_ExponentiateByWindow(unsigned int* base, unsigned int* expon
                         --steps;
                     }
                 }
-                if (doReal != 0)
+                if (evaluate != 0)
                 {
                     unsigned int index = accum >> (zeros + 1);
                     unsigned int* slot = Movie_ExponentSlot(work, index);
@@ -899,7 +899,7 @@ int __stdcall Movie_ExponentiateByWindow(unsigned int* base, unsigned int* expon
                 squareCount = squareCount + extra;
                 while (extra != 0)
                 {
-                    if (doReal != 0)
+                    if (evaluate != 0)
                     {
                         Movie_MultiplyModulo(dest, dest, dest, context, work + 0x53c0);
                     }

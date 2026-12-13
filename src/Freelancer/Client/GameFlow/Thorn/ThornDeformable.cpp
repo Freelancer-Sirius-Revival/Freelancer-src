@@ -147,7 +147,7 @@ Genresult DACOM_API CThornDeformable::StopMotion(void* descArg)
     {
         long const part = m_Character->FindPart(desc->LockedBone);
         if (part != -1)
-            DALib::g_Anim->HasAnyHandle((unsigned long)part);
+            DALib::g_Anim->UnregisterHandle((unsigned long)part);
     }
 
     // The original uses the slot in front of m_Motions when no slot matches (over the reference

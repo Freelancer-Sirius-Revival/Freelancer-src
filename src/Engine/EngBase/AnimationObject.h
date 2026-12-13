@@ -37,7 +37,7 @@ struct AnimNameEntry
     struct CChannelArchetypeObject* LongestChannel = nullptr;
     // Set to 1 once a "Root height" file was read.
     unsigned long HasRootHeight = 0;
-    // The "Root height" float, read back by GetNamedDurationOut and GetDurationIfNamed.
+    // The "Root height" float, read back by GetNamedRootHeight and GetPlaybackRootHeight.
     float RootHeight = 0.0f;
     char* Name = nullptr;                    // _strdup'd
     std::vector<AnimTrack> Tracks;          // in file order
@@ -446,8 +446,8 @@ public:
     unsigned long DACOM_API TouchMapped(unsigned long playbackID, Vector* outPos,
                                         Vector* outSampledPos) override;
     unsigned long DACOM_API GetFirstInstanceField(unsigned long playbackID, unsigned long* out) override;
-    unsigned long DACOM_API GetDurationIfNamed(unsigned long playbackID, float* out) override;
-    unsigned long DACOM_API GetNamedDurationOut(void* script, const char* name, float* out) override;
+    unsigned long DACOM_API GetPlaybackRootHeight(unsigned long playbackID, float* out) override;
+    unsigned long DACOM_API GetNamedRootHeight(void* script, const char* name, float* out) override;
     unsigned long DACOM_API FindObject(unsigned long playbackID, void* query) override;
     unsigned long DACOM_API MixerWalk(unsigned long key, float dt) override;  // Mixer.cpp
     unsigned long DACOM_API MixerWalkAll(float dt) override;                  // Mixer.cpp
@@ -462,7 +462,7 @@ public:
                                          void* context) override;
     unsigned long DACOM_API RegisterHandle(unsigned long key) override;
     unsigned long DACOM_API HasHandle(unsigned long key, unsigned char* out) override;
-    unsigned long DACOM_API HasAnyHandle(unsigned long key) override;
+    unsigned long DACOM_API UnregisterHandle(unsigned long key) override;
 
     // IAggregateComponent.
     Genresult DACOM_API Initialize() override;

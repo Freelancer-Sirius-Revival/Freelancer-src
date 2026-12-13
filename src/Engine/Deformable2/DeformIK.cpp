@@ -60,7 +60,7 @@ void SvdMatrix::Transpose(SvdMatrix* out) const
 // SvdMatrix-shaped vectors; MulVec writes its row count into Count.
 struct IkVec
 {
-    float Cell[12];
+    float Cell[SVD_MAX_DIM];
     int Count;
 };
 
@@ -74,7 +74,7 @@ struct IkDlsJacobian
 static_assert(offsetof(IkDlsJacobian, j) == 0x24, "the Jacobian sits right after the scratch");
 
 // The locals both solvers share. Nothing in the frame is cleared: as in the original, the
-// Jacobian, the vectors, TargetPos / TargetMat when their flag is clear and Held3 before the
+// Jacobian, the vectors, TargetPos / TargetMat when their flag is clear and JointStep before the
 // first unlocked joint hold whatever was there.
 struct IkDlsFrame
 {
@@ -92,7 +92,7 @@ struct IkDlsFrame
     Vector TargetPos;        // m_TargetPosition, copied when Pos
     Matrix TargetMat;        // m_TargetOrientation, copied when Ori
     Quaternion TargetQ;
-    Vector Held3;
+    Vector JointStep;
     IkDlsJacobian Block;
     SvdMatrix JtJ;
     SvdMatrix Jt;
@@ -125,6 +125,7 @@ namespace
     // Shared scratch used by the SVD scalar operations.
     float s_SvdSqrArg = 0.0f;
 
+    // Scale by the larger magnitude before squaring the ratio to compute the hypotenuse.
     // Retail: 0x065f9e00
     double SvdPythag(float left, float right)
     {
@@ -187,11 +188,12 @@ namespace
     }
 } // namespace
 
-// Golub-Reinsch SVD.
+// Golub-Reinsch SVD replaces a with the left singular vectors. The singular values go
+// into w and the right singular vectors into v. Return zero on failure to converge.
 // Retail: 0x065f9f00
 unsigned char SvdMatrix::SvdCmp(float* a, float* w, float* v)
 {
-    float rv1[12];
+    float rv1[SVD_MAX_DIM];
     float g = 0.0f;
     float anorm = 0.0f;
     double scale = 0.0;
@@ -422,15 +424,15 @@ unsigned char SvdMatrix::SvdCmp(float* a, float* w, float* v)
         i -= 1;
     }
 
-    // Diagonalisation, k from n-1 down, its from 1.
+    // Diagonalise from the last singular value to the first.
     int k = m_ColCount - 1;
     while (k >= 0)
     {
-        int its = 1;
+        int iteration = 1;
         for (;;)
         {
             // l from k down. |rv1[l]| negligible -> no cancellation;
-            // |W[l-1]| negligible (or l ran below 0) -> cancellation with this l.
+            // |w[l-1]| negligible (or l ran below 0) -> cancellation with this l.
             bool cancel = true;
             int nm = k - 1;
             l = k;
@@ -448,7 +450,7 @@ unsigned char SvdMatrix::SvdCmp(float* a, float* w, float* v)
             }
             if (cancel && l <= k)
             {
-                // c is stored as float, s stays double.
+                // cosValue rounds to float while sinValue stays double.
                 float cosValue = 0.0f;
                 double sinValue = 1.0;
                 for (int row = l; row <= k; ++row)
@@ -485,7 +487,7 @@ unsigned char SvdMatrix::SvdCmp(float* a, float* w, float* v)
                 }
                 break;
             }
-            if (its == SVD_MAX_ITER)
+            if (iteration == SVD_MAX_ITER)
                 return 0;
 
             // Shift from the bottom 2x2 minor.
@@ -552,8 +554,8 @@ unsigned char SvdMatrix::SvdCmp(float* a, float* w, float* v)
             w[k] = x;
             rv1[l] = 0.0f;
             rv1[k] = f;
-            its += 1;
-            if (its > SVD_MAX_ITER)
+            iteration += 1;
+            if (iteration > SVD_MAX_ITER)
                 break;
         }
         k -= 1;
@@ -606,13 +608,14 @@ void SvdMatrix::MulABt(const SvdMatrix* right, SvdMatrix* out) const
     }
 }
 
+// Ignore singular values below 1e-6. Even if the SVD fails to converge, use its partial result.
 // Retail: 0x065fadb0
 void SvdMatrix::PseudoInverse(SvdMatrix* out)
 {
     out->m_RowCount = m_ColCount;
     out->m_ColCount = m_RowCount;
     const int n = m_ColCount;
-    float w[12];
+    float w[SVD_MAX_DIM];
     int index = 0;
     while (index < n)
     {
@@ -690,6 +693,7 @@ namespace
         *dest = *src;
     }
 
+    // Align the first selected axis with dir and use the parent frame to fix the other axes.
     // Retail: 0x065fb100
     void IkLookAt(Matrix* out, const Vector* dir, const Matrix* parent, unsigned char flags)
     {
@@ -790,7 +794,7 @@ namespace
     }
 } // namespace
 
-// The single-joint body of Apply; bone is the joint's GetInstanceRelative result.
+// Convert the target orientation or look direction to parent space before applying limits.
 void CIkEvent::SolveSingleJoint(IkApplyGate* gate, const EngineJointBlock* bone)
 {
     const InstanceIndex joint = gate->Joint;
@@ -864,8 +868,8 @@ void CIkEvent::SolveSingleJoint(IkApplyGate* gate, const EngineJointBlock* bone)
     IkCopy4(m_Quats, &q);
 }
 
-// EngBase calls it on the channel owner with the sampled value, the channel key, the bind
-// descriptor and the time.
+// Solve once on the first joint callback of a round. Each channel reads its own quaternion.
+// A stopped event supplies the current joint parameters instead.
 // Retail: 0x065fb540
 int DACOM_API CIkEvent::Apply(float* outQuat, unsigned long channelKey, void* bindDesc, float time)
 {
@@ -917,7 +921,8 @@ int DACOM_API CIkEvent::Apply(float* outQuat, unsigned long channelKey, void* bi
 // Helpers local to this file.
 namespace
 {
-    // Returns out.
+    // If an angle exceeds its limits, prefer the alternate Euler solution on a tie.
+    // Rebuild the matrix only if an angle still needs clamping.
     // Retail: 0x065fb900
     Matrix* IkEulerClamp(Matrix* out, const EngineJointBlock* bone, const Matrix* mat)
     {
@@ -984,6 +989,7 @@ namespace
     // 2^-19, written out exactly.
     const float IK_GIMBAL_EPS = 1.9073486328125e-06f;
 
+    // Choose one of two Euler solutions. Near gimbal lock, fix roll at zero.
     // Retail: 0x065fbb90
     void IkEulerExtract(float* outYaw, float* outPitch, float* outRoll, const Matrix* mat,
                         bool alt)
@@ -1041,6 +1047,7 @@ namespace
     // The double 1e-5.
     const double IK_EXP_EPS = 1.0e-5;
 
+    // Convert a half-angle vector to a quaternion, using identity for negligible lengths.
     // Retail: 0x065fbd30
     void IkQuatExp(Quaternion* out, const Vector* axis)
     {
@@ -1058,6 +1065,8 @@ namespace
         out->z = (float)(scale * (double)axis->z);
     }
 
+    // Choose the sign of the second quaternion for the shorter rotation and return the full
+    // rotation vector from the first to the second.
     // Retail: 0x065fbdf0
     void IkQuatLog(Vector* out, const Quaternion* quatA, const Quaternion* quatB)
     {
@@ -1095,6 +1104,7 @@ namespace
 } // namespace
 
 
+// Destroy the owned channels before freeing their joint data.
 // Retail: 0x065fbf40
 CIkEvent::~CIkEvent()
 {
@@ -1298,7 +1308,7 @@ void SvdMatrix::Damp(float damp)
 namespace
 {
 
-    // The rest pull, run when m_AimFlags bit 7 is clear.
+    // Pull unlocked joints towards the rotations captured at bind time.
     void IkDlsFillRestPull(CIkEvent* event, int jointIters, Matrix* rest9, float* pull)
     {
         float* cursor = pull + 1;
@@ -1332,8 +1342,8 @@ namespace
                                              *vec);
     }
 
-    // The trial step over the first jointIters joints.
-    void IkDlsStepJoints(CIkEvent* event, int jointIters, const float* delta, Vector* held3)
+    // Locked joints reuse the last unlocked joint's rotation step without consuming a delta.
+    void IkDlsStepJoints(CIkEvent* event, int jointIters, const float* delta, Vector* jointStep)
     {
         const float* cursor = delta + 2;
         int joint = 0;
@@ -1342,13 +1352,13 @@ namespace
             const EngineJointBlock* bone = g_Engine->GetInstanceRelative(event->GetJointIDs()[joint]);
             if (event->GetLockBytes()[joint] == 0)
             {
-                *held3 = {cursor[-2], cursor[-1], cursor[0]};
+                *jointStep = {cursor[-2], cursor[-1], cursor[0]};
                 cursor += 3;
             }
             Vector axis;
-            axis.x = (float)((double)held3->x * 0.5);
-            axis.y = (float)((double)held3->y * 0.5);
-            axis.z = (float)((double)held3->z * 0.5);
+            axis.x = (float)((double)jointStep->x * 0.5);
+            axis.y = (float)((double)jointStep->y * 0.5);
+            axis.z = (float)((double)jointStep->z * 0.5);
             Quaternion stepQ;
             IkQuatExp(&stepQ, &axis);
             Matrix stepM;
@@ -1380,7 +1390,8 @@ namespace
         return sum;
     }
 
-    // One round after the Jacobian is built; returns whether to run another.
+    // Solve the damped normal equations. The halved step controls accumulated progress only,
+    // leaving the trial joint deltas unscaled. Return whether to rebuild the Jacobian.
     bool IkDlsRound(IkDlsFrame* frame, CIkEvent* event)
     {
         frame->Block.j.Transpose(&frame->Jt);
@@ -1447,7 +1458,7 @@ namespace
 
             Vector oldEnd;
             IkCopy3(&oldEnd, end);
-            IkDlsStepJoints(event, frame->JointIters, frame->Delta.Cell, &frame->Held3);
+            IkDlsStepJoints(event, frame->JointIters, frame->Delta.Cell, &frame->JointStep);
             if (frame->Pos)
             {
                 const Vector* const newEnd = &s_IkNewPos[frame->EndIndex];
@@ -1487,7 +1498,7 @@ namespace
     }
 } // namespace
 
-// Apply calls it for a chain of two or more joints when IK_STATE_SPHERE_AXIS is clear.
+// Without a sphere axis, a position-only target omits the final joint's rotation.
 // Retail: 0x065fc000
 void CIkEvent::SolveDls()
 {
@@ -1525,17 +1536,17 @@ void CIkEvent::SolveDls()
         IkCopy3(&frame.TargetPos, m_TargetPosition);
     if (frame.Ori)
         IkCopy9(&frame.TargetMat, m_TargetOrientation);
-    bool need = false;
+    bool positionOffTarget = false;
     if (frame.Pos)
     {
         const Vector* const end = &s_IkCurPos[frame.EndIndex];
         const double dx = (double)frame.TargetPos.x - (double)end->x;
         const double dy = (double)frame.TargetPos.y - (double)end->y;
         const double dz = (double)frame.TargetPos.z - (double)end->z;
-        need = std::sqrt((dz * dz + dy * dy) + dx * dx) > 0.001;
+        positionOffTarget = std::sqrt((dz * dz + dy * dy) + dx * dx) > 0.001;
     }
     IkMathMatrixToQuat(&frame.TargetQ, &frame.TargetMat);
-    if (!need)
+    if (!positionOffTarget)
     {
         if (!frame.Ori)
             return;
@@ -1573,7 +1584,7 @@ void CIkEvent::SolveDls()
                     IkDlsWriteSkew(cells, col, arm.x, arm.y, arm.z);
             }
             if (frame.Ori && m_LockBytes[link - 1] == 0)
-                IkDlsWriteIdentity(cells, col + 12 * frame.PosDim);
+                IkDlsWriteIdentity(cells, col + SVD_MAX_DIM * frame.PosDim);
             if (m_LockBytes[link - 1] == 0)
                 col += 3;
             link += 1;
@@ -1582,7 +1593,8 @@ void CIkEvent::SolveDls()
     IkDlsWriteQuats(this, frame.JointIters);
 }
 
-// Apply calls it for a chain of two or more joints when IK_STATE_SPHERE_AXIS is set.
+// The sphere-axis variant includes the final rotation even for position-only targets.
+// The last link reads m_JointIDs[m_JointCount] for position targets, one past the array.
 // Retail: 0x065fce60
 void CIkEvent::SolveDlsAlt()
 {
@@ -1613,7 +1625,7 @@ void CIkEvent::SolveDlsAlt()
         IkCopy3(&frame.TargetPos, m_TargetPosition);
     if (frame.Ori)
         IkCopy9(&frame.TargetMat, m_TargetOrientation);
-    bool need = false;
+    bool positionOffTarget = false;
     if (frame.Pos)
     {
         const Vector* const end = &s_IkCurPos[frame.EndIndex];
@@ -1623,10 +1635,10 @@ void CIkEvent::SolveDlsAlt()
         const double x = (double)fx;
         const double y = (double)fy;
         const double z = (double)fz;
-        need = std::sqrt((y * y + z * z) + x * x) > 0.001;
+        positionOffTarget = std::sqrt((y * y + z * z) + x * x) > 0.001;
     }
     IkMathMatrixToQuat(&frame.TargetQ, &frame.TargetMat);
-    if (!need)
+    if (!positionOffTarget)
     {
         if (!frame.Ori)
             return;
@@ -1655,7 +1667,7 @@ void CIkEvent::SolveDlsAlt()
                     IkDlsWriteSkew(cells, col, arm.x, arm.y, arm.z);
             }
             if (frame.Ori && m_LockBytes[link - 1] == 0)
-                IkDlsWriteIdentity(cells, col + 12 * frame.PosDim);
+                IkDlsWriteIdentity(cells, col + SVD_MAX_DIM * frame.PosDim);
             if (m_LockBytes[link - 1] == 0)
                 col += 3;
             link += 1;

@@ -89,7 +89,7 @@ namespace
     DWORD s_CompositionBackgrounds[5] = {};
     bool s_Finalizing = false;
     bool s_SyntheticKey = false;
-    BYTE s_CompositionAttributes[256] = {};
+    BYTE s_CompositionAttributes[MAX_COMPSTRING_SIZE] = {};
 } // namespace
 PfnSendcharFn g_SendChar = NULL;
 PfnSendkeyFn g_SendKey = NULL;
@@ -189,6 +189,7 @@ namespace
     PfnUnlockimccFn s_UnlockImcc = NULL;
 } // namespace
 
+// Capture the window's input context once. It stays detached until a box gains focus.
 bool IMEUI_Initialize(HWND window, bool disabled)
 {
     g_MessageWindow = window;
@@ -237,6 +238,7 @@ bool IMEUI_Initialize(HWND window, bool disabled)
     return s_CapturedContextFlag && g_Initialized && !s_Disabled;
 }
 
+// Attach or detach the saved context only on the original message window.
 void IMEUI_SetState(bool state)
 {
     if (!g_Initialized || !g_Window)
@@ -292,6 +294,7 @@ IMEState IMEUI_GetState()
     return s_IMEState;
 }
 
+// Remember the requested level across Korean input and finish any pending composition.
 void IMEUI_SetSupportLevel(DWORD level)
 {
     if (!g_Initialized)
@@ -334,6 +337,7 @@ void IMEUI_SetInsertMode(bool insert)
     }
 }
 
+// Match the key behind VK_PROCESSKEY against the IME shortcut table.
 bool IMEUI_IgnoreHotKey(const MSG* message)
 {
     if (!(g_Initialized && message && (message->message == WM_KEYDOWN || message->message == WM_SYSKEYDOWN)))
@@ -391,6 +395,7 @@ void IMEUI_SetScreenSize(int width, int height)
     }
 }
 
+// Only level 2 still has text to send. Callbacks can reenter before cancellation finishes.
 void IMEUI_FinalizeString(bool sendMsg)
 {
     if (!g_Initialized || !g_Window)
@@ -423,6 +428,7 @@ void IMEUI_FinalizeString(bool sendMsg)
 // Helpers local to this file.
 namespace
 {
+    // Prefer the input box callback. The ANSI fallback also sends the terminating byte.
     void SendComposition()
     {
         if (g_SendChar)
@@ -445,6 +451,7 @@ namespace
     }
 } // namespace
 
+// Refresh the symbol, candidate orientation and lead byte table when the layout changes.
 void IMEUI_CheckLanguage()
 {
     static HKL previousLayout = NULL;
@@ -487,6 +494,7 @@ void IMEUI_CheckLanguage()
         s_LeadBytes[index] = (BYTE)IsDBCSLeadByteEx(s_CodePage, (BYTE)index);
 }
 
+// Build the page containing the selection. Recognized Simplified Chinese IMEs page by text length.
 void IMEUI_UpdateCandidateList(HWND window)
 {
     HIMC context = ImmGetContext(window);
@@ -517,7 +525,7 @@ void IMEUI_UpdateCandidateList(HWND window)
     }
     else
     {
-        g_CandidatePageSize = list->dwPageSize < 10 ? list->dwPageSize : 10;
+        g_CandidatePageSize = list->dwPageSize < MAX_CANDLIST ? list->dwPageSize : MAX_CANDLIST;
         start = (list->dwSelection / g_CandidatePageSize) * g_CandidatePageSize;
     }
     if (LOWORD(g_Language) == LANG_ID_CHINESE_SIMPLIFIED && !GetIMEID(0))
@@ -576,6 +584,7 @@ struct IMETypingInfoW
 static_assert(offsetof(IMETypingInfoW, Length) == 0x60, "typing record W Length");
 static_assert(offsetof(IMETypingInfoW, Error) == 0x64, "typing record W Error");
 
+// Reuse the candidate slots for reading characters and highlight the first error.
 void IMEUI_GetReadingString(HWND window)
 {
     DWORD id = GetIMEID(0);
@@ -615,7 +624,14 @@ void IMEUI_GetReadingString(HWND window)
         case IME_ID_CHT_4_4:
             privateObject = static_cast<BYTE*>(s_LockImcc(privateHandle));
             record = *reinterpret_cast<BYTE**>(privateObject + 0x18);
-            if (record) { const IMEReadingRecord4* reading4 = reinterpret_cast<const IMEReadingRecord4*>(record); length = reading4->Length; error = reading4->Error; text = reading4->Reading; unicode = true; }
+            if (record)
+            {
+                const IMEReadingRecord4* reading4 = reinterpret_cast<const IMEReadingRecord4*>(record);
+                length = reading4->Length;
+                error = reading4->Error;
+                text = reading4->Reading;
+                unicode = true;
+            }
             break;
         case IME_ID_CHS_4_1:
         {
@@ -649,7 +665,13 @@ void IMEUI_GetReadingString(HWND window)
             privateObject = static_cast<BYTE*>(s_LockImcc(privateHandle));
             record = *reinterpret_cast<BYTE**>(privateObject + 0x0c);
             if (record) record = *reinterpret_cast<BYTE**>(record + 0x20);
-            if (record) { const IMETypingInfoA* typing = reinterpret_cast<const IMETypingInfoA*>(record); length = typing->Length; error = typing->Error; text = typing->Reading; }
+            if (record)
+            {
+                const IMETypingInfoA* typing = reinterpret_cast<const IMETypingInfoA*>(record);
+                length = typing->Length;
+                error = typing->Error;
+                text = typing->Reading;
+            }
             break;
         case IME_ID_CHT_5_1:
         case IME_ID_CHT_5_2:
@@ -657,7 +679,14 @@ void IMEUI_GetReadingString(HWND window)
             privateObject = static_cast<BYTE*>(s_LockImcc(privateHandle));
             record = *reinterpret_cast<BYTE**>(privateObject + 4);
             if (record) record = *reinterpret_cast<BYTE**>(record + 0x18);
-            if (record) { const IMETypingInfoW* typing = reinterpret_cast<const IMETypingInfoW*>(record); length = typing->Length; error = typing->Error; text = typing->Reading; unicode = true; }
+            if (record)
+            {
+                const IMETypingInfoW* typing = reinterpret_cast<const IMETypingInfoW*>(record);
+                length = typing->Length;
+                error = typing->Error;
+                text = typing->Reading;
+                unicode = true;
+            }
             break;
         }
         for (int index = 0; index < 4; ++index) g_Candidates[index][0] = 0;
@@ -696,7 +725,7 @@ void IMEUI_GetReadingString(HWND window)
     ImmReleaseContext(window, context);
     g_ShowReading = true;
     if (s_HorizontalReading) AssembleReading();
-    g_CandidatePageSize = 10;
+    g_CandidatePageSize = MAX_CANDLIST;
 }
 
 DWORD IMEUI_GetCodePage()
@@ -709,7 +738,7 @@ namespace
 {
     DWORD s_LastCaretTick = 0;
     bool s_CaretVisible = false;
-    wchar_t s_RenderedComposition[256] = {};
+    wchar_t s_RenderedComposition[MAX_COMPSTRING_SIZE] = {};
 
     void DrawCompositionCaret(int x, int y, int height)
     {
@@ -800,7 +829,7 @@ namespace
             int lineX = g_Position.x;
             int lineY = g_Position.y;
             wchar_t* line = s_RenderedComposition;
-            while (*line && line - s_RenderedComposition < 256)
+            while (*line && line - s_RenderedComposition < MAX_COMPSTRING_SIZE)
             {
                 s_CompositionFont->SetPosition(lineX, lineY);
                 s_CompositionFont->Draw(line);
@@ -831,7 +860,7 @@ namespace
         s_CompositionFont->GetTextExtent(L"0", &digitWidth, &maxHeight);
         s_CompositionFont->GetTextExtent(L" ", &spaceWidth, &maxHeight);
         int padding = (unsigned)(spaceWidth + 1) >> 1;
-        int widths[10];
+        int widths[MAX_CANDLIST];
         int totalWidth = 0;
         if (g_ShowReading && s_HorizontalReading)
             s_CompositionFont->GetTextExtent(g_Reading, &maxWidth, &maxHeight);
@@ -892,7 +921,7 @@ namespace
             int leftWidth = -1;
             if (g_ReadingSelection >= 0)
             {
-                wchar_t prefix[256];
+                wchar_t prefix[MAX_COMPSTRING_SIZE];
                 wcscpy(prefix, g_Reading);
                 prefix[g_ReadingSelection + 1] = 0;
                 int rightWidth;
@@ -912,7 +941,7 @@ namespace
 
             s_CompositionFont->SetPosition(textX + leftWidth, innerY);
             s_CompositionFont->SetColor(inverseColor);
-            wchar_t selected[256];
+            wchar_t selected[MAX_COMPSTRING_SIZE];
             wcscpy(selected, g_Reading);
             selected[g_ReadingSelection + 1] = 0;
             s_CompositionFont->Draw(selected + g_ReadingSelection);
@@ -943,6 +972,7 @@ namespace
     }
 } // namespace
 
+// A separate pass can draw level 3 backgrounds before the boxes. Candidates follow the toolbar.
 void IMEUI_Render(bool drawComposition, bool showToolbar)
 {
     if (!g_Initialized || !g_Enabled || !s_CompositionFont || (!drawComposition && !showToolbar)) return;
@@ -963,7 +993,7 @@ namespace
     {
         HIMC context = ImmGetContext(window);
         if (!context) return;
-        wchar_t text[256];
+        wchar_t text[MAX_COMPSTRING_SIZE];
         if (messageData & GCS_RESULTSTR)
         {
             DWORD size = GetComposition(context, GCS_RESULTSTR, text, 256);
@@ -996,7 +1026,7 @@ namespace
                         if (index < length) g_Candidates[index][1] = 0;
                     }
                     memset(g_Composition, 0, 8);
-                    g_CandidatePageSize = 10;
+                    g_CandidatePageSize = MAX_CANDLIST;
                     g_ShowReading = true;
                     UpdateReadingOrientation(0);
                     if (s_HorizontalReading) AssembleReading();
@@ -1143,6 +1173,7 @@ int IMEUI_ProcessMessage(HWND window, UINT messageID, WPARAM messageParam, LPARA
 // Helpers local to this file.
 namespace
 {
+    // The original tests uppercase X twice, so only 0X introduces hexadecimal.
     int ParseUnsigned(const char* text)
     {
         if (!text) return 0;
@@ -1169,6 +1200,7 @@ namespace
         return (int)result;
     }
 
+    // Cache the combined version and language at index zero and the low version word at one.
     DWORD GetIMEID(unsigned index)
     {
         if (index > 1) return 0;
@@ -1267,10 +1299,12 @@ namespace
         SendKey(VK_RIGHT, (unsigned)(wcslen(g_Composition) - g_CompositionCursor));
     }
 
+    // Backspace over text sent to the box. In overwrite mode leave room for the replacement
+    // and move the caret back over the retained characters.
     // Retail: 0x06714360
     void RemoveComposition(HWND window, bool all, int newLength)
     {
-        if (g_SupportLevel != 3) return;
+        if (g_SupportLevel != IME_SUPPORT_SEND_COMPOSITION) return;
         int length = (int)wcslen(g_Composition);
         MoveCompositionCaretToEnd();
         if (all || g_InsertMode) newLength = 0;
@@ -1316,6 +1350,8 @@ namespace
         if (!g_VerticalCandidates) *destination++ = L' ';
         *destination = 0;
     }
+
+    // Return the byte size of a wide candidate list. The caller owns the malloc buffer.
     DWORD AllocateCandidates(HIMC context, DWORD index, CANDIDATELIST** output)
     {
         DWORD size = s_UnicodeIME ? ImmGetCandidateListW(context, index, NULL, 0) : ImmGetCandidateListA(context, index, NULL, 0);
@@ -1353,6 +1389,7 @@ namespace
         return unicodeSize;
     }
 
+    // String results count bytes. The ANSI converter takes capacity in wide characters.
     LONG GetComposition(HIMC context, DWORD kind, void* output, DWORD capacity)
     {
         if (s_UnicodeIME) return ImmGetCompositionStringW(context, kind, output, capacity);
@@ -1394,7 +1431,7 @@ namespace
         DWORD version = id & 0xffff0000;
         char keyName[260];
         lstrcpyA(keyName, "software\\microsoft\\windows\\currentversion\\");
-        lstrcatA(keyName, version < 0x05010000 ? "TINTLGNT" : "MSTCIPH");
+        lstrcatA(keyName, version < IME_VERSION_5_1 ? "TINTLGNT" : "MSTCIPH");
         HKEY key;
         if (RegOpenKeyExA(HKEY_CURRENT_USER, keyName, 0, KEY_READ, &key) != ERROR_SUCCESS)
             return;
@@ -1405,12 +1442,14 @@ namespace
         if (RegQueryValueExA(key, "keyboard mapping", NULL, &type, reinterpret_cast<BYTE*>(&mapping), &size) == ERROR_SUCCESS)
         {
             BYTE value = (BYTE)mapping;
-            if ((version <= 0x05000000 && (value == 0x22 || value == 0x23)) || ((version == 0x05010000 || version == 0x05020000) && value >= 0x22 && value <= 0x24))
+            if ((version <= IME_VERSION_5_0 && (value == 0x22 || value == 0x23)) ||
+                ((version == IME_VERSION_5_1 || version == IME_VERSION_5_2) && value >= 0x22 && value <= 0x24))
                 s_HorizontalReading = true;
         }
         RegCloseKey(key);
     }
 
+    // Turn the selected candidate index into an offset in the horizontal reading string.
     void AssembleReading()
     {
         g_ReadingSelection = -1;
@@ -1422,6 +1461,7 @@ namespace
         }
     }
 } // namespace
+// The argument is true on deactivation, when the floating language bar is restored.
 void IMEUI_SetActive(bool inactive)
 {
     static bool previousInactive = true;

@@ -132,7 +132,7 @@ void __stdcall Movie_MultiplyFactorModulo(unsigned int* source, unsigned int* fa
     Movie_MultiplyWindows(aligned, rightMark, factor, factorTail, product, dispatch);
     ReduceLimbsModulo(product, limbCount << 1, modulus[0x44], dest, modulus, scratch);
 }
-// Multiplies the four terms the caller already laid out, then reduces.
+// Multiply two precomputed windows and reduce. Each window comes with its sign bytes.
 // Retail: 0x06ac42e0
 void __stdcall Movie_MultiplyTermsModulo(unsigned int* termA, unsigned int* termB, unsigned int* termC, unsigned int* termD, unsigned int* dest, unsigned int* modulus, unsigned int* scratch)
 {
@@ -337,7 +337,7 @@ void __cdecl Movie_InitForProcessor()
 {
     SYSTEM_INFO info;
     GetSystemInfo(&info);
-    if (info.dwProcessorType != 0x182 && info.dwProcessorType != 0x1e6 && info.wProcessorLevel >= 6)
+    if (info.dwProcessorType != PROCESSOR_INTEL_386 && info.dwProcessorType != PROCESSOR_INTEL_486 && info.wProcessorLevel >= 6)
     {
         FillWindowTable(0xc);
     }
@@ -351,7 +351,7 @@ void __cdecl Movie_InitForProcessor()
 // Retail: 0x06ac4f80
 void* __stdcall Movie_AllocateBlock(unsigned int size)
 {
-    void* block = LocalAlloc(0, size);
+    void* block = LocalAlloc(LMEM_FIXED, size);
     if (block == 0)
     {
         g_MovieGraphCode = 0x2b;

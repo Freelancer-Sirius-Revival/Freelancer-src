@@ -6,8 +6,7 @@
 // units: IClientS.cpp holds the space side, IClientImpl.cpp everything else (the game-flow mirror
 // forwards, the player-state / chat / trade block, the login forwards and three shared stubs).
 //
-// The first argument of every slot is the client (connection) id, which almost no receiver
-// reads.
+// Most message handlers ignore their first argument, the client connection ID.
 //
 // Retail: freelancer.exe, class IClientImpl.
 
@@ -23,7 +22,7 @@ class IClientImpl : public IClient, public IChatClient
 public:
     IClientImpl();
 
-    // IClient, in slot order (IClient.h names each slot and its retail address).
+    // IClient methods in interface order.
     void SendCommonFireWeapon(unsigned int clientID, const FireWeaponInfo& info) override;
     void SendCommonActivateEquip(unsigned int clientID, const ActivateEquipInfo& info) override;
     void SendCommonActivateCruise(unsigned int clientID, const ActivateCruiseInfo& info) override;
@@ -34,6 +33,7 @@ public:
     void SendCommonStopTradeLane(unsigned int clientID, unsigned int shipID, unsigned int tradelaneRing1,
                                  unsigned int tradelaneRing2) override;
     void SendCommonJettisonCargo(unsigned int clientID, const JettisonCargoInfo& info) override;
+    // The executable ignores raw packets here. Its handlers receive decoded calls.
     void PushToClient(unsigned int clientID, CDAPacket* packet) override;
     bool Startup(unsigned int maxPlayers, unsigned int port) override;
     void OnConnect(unsigned int clientID) override;
@@ -112,6 +112,7 @@ public:
                                         const ServerSetMissionObjectivesInfo& info) override;
     void SendServerSetMissionObjectiveState(const unsigned int& clientID,
                                             const ServerMissionObjectiveStateInfo& info) override;
+    // Answer the save request with MissionSaveB on the local server interface.
     void SendServerMissionSaveA(unsigned int clientID, unsigned long missionID) override;
     void SendServerMarkObj(const unsigned int& clientID, unsigned int objectID, int markType) override;
     void SendServerCfgInterfaceNotification(const unsigned int& clientID,
@@ -182,7 +183,7 @@ public:
     // The original has one more member here that the constructor zeroes; nothing reads it.
 };
 
-// Only the Client data object crosses this boundary; the class has no export attribute.
+// Only the g_Client data object crosses this boundary; the class has no export attribute.
 #if defined(FREELANCER_EXPORTS)
 #define FREELANCER_CLIENT_DATA_API __declspec(dllexport)
 #else

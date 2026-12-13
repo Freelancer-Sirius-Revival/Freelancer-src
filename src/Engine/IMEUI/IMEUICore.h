@@ -1,4 +1,4 @@
-// Declarations of the IME engine of imeui.dll: the ImeUi_* functions that drive IMM32 and the
+// Declarations of the IME engine of imeui.dll: the IMEUI_* functions that drive IMM32 and the
 // Text Services Framework, and the callbacks the focus manager registers for drawing and key
 // output.
 //

@@ -30,8 +30,7 @@ namespace
 // Enumerate FileSystem children using the published ReadFile contract.
 int FsFindFirst(IFileSystem* fs, const char* pattern, WIN32_FIND_DATAA* findData)
 {
-    return fs->FindFirst(pattern,
-                      findData);
+    return fs->FindFirst(pattern, findData);
 }
 
 int FsFindNext(IFileSystem* fs, int finder, WIN32_FIND_DATAA* findData)
@@ -56,6 +55,7 @@ CVmeshWrapper::~CVmeshWrapper()
     }
 }
 
+// Take ownership of the engine handle and retain a separate reference to the VMesh part.
 // Retail: 0x065fdcc0
 CVmeshWrapper::CVmeshWrapper(const char* name, ArchetypeIndex handle, IVMeshPart* part)
     : CDeformMesh(name)
@@ -107,13 +107,14 @@ namespace
     unsigned long s_VmeshPaletteSkinning = 1;
 } // namespace
 
+// Load the bone palette from world slot one, using view space when lighting requires it.
 // Retail: 0x065fdd10
 unsigned char CVmeshWrapper::Draw(ICamera* camera, DeformPart* part)
 {
     FLODHolder* const holder = part->LOD;
     const Transform* const view = camera->GetViewTransform();
-    int haveView = 1;
-    g_Pipeline->GetPipelineState(Render::PIPELINE_STATE_VIEWSPACE_LIGHTS, &haveView);
+    int viewSpaceLights = 1;
+    g_Pipeline->GetPipelineState(Render::PIPELINE_STATE_VIEWSPACE_LIGHTS, &viewSpaceLights);
     if (m_VMeshPart == nullptr)
         return 1;
     if (s_VmeshPaletteSkinning != 0 && holder->GetBindCursor() > 0)
@@ -122,7 +123,7 @@ unsigned char CVmeshWrapper::Draw(ICamera* camera, DeformPart* part)
         do
         {
             CBoneRuntime* const bone = &holder->GetBoneSlots()[worldIndex - 1];
-            if (haveView != 0)
+            if (viewSpaceLights != 0)
             {
                 Transform composed;
                 AcquireMathEngine()->MulTransform(composed,

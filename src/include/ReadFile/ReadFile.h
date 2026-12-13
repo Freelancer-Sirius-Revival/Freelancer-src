@@ -108,6 +108,7 @@ struct IFileSystem : IComponentFactory
     virtual int DACOM_API CreateNode(const char* name, unsigned long security) = 0;
     virtual int DACOM_API RemoveNode(unsigned long name) = 0;
     virtual int DACOM_API GetCurrentPath(unsigned long maxChars, char* out) = 0;
+    // Change the current directory or UTF node for subsequent relative opens.
     virtual int DACOM_API OpenNode(const char* name) = 0;
     virtual int DACOM_API RemoveFile(unsigned long name) = 0;
     virtual int DACOM_API CopyFileTo(unsigned long existingName, unsigned long newName,
@@ -120,6 +121,7 @@ struct IFileSystem : IComponentFactory
     virtual int DACOM_API GetFilePosition(unsigned long handle, unsigned long* highOut) = 0;
     virtual void DACOM_API GetFileSysPath(char* out, unsigned long maxChars) = 0;
     virtual int DACOM_API GetAccessFlags() = 0;
+    // A non-null result in out carries a reference for the caller.
     virtual int DACOM_API GetParentFileSystem(IFileSystem** out) = 0;
     // The four FailOperation methods have no known contract; every implementation returns -1
     // and nothing in the tree calls them.
@@ -144,6 +146,7 @@ struct IDataBuffer : IDAComponent
 
 struct ISearchPath : IComponentFactory
 {
+    // Replace the search roots while keeping the original path text for GetPath.
     virtual int DACOM_API SetPath(const char* pathList) = 0;
     virtual int DACOM_API GetPath(char* dest, unsigned long maxChars) = 0;
 };
