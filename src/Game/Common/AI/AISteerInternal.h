@@ -140,14 +140,8 @@ bool RayTransformedBoxNearestHit(Vector const& rayOrigin, Vector const& rayDir,
                                             Transform const& xform, float const* aabbMinMax,
                                             Vector* outPoint, bool* outStartsInside);
 
-// Builds an orthonormal basis {out1, out2,
-// dir} from a single direction vector dir (in/out -- normalized in place
-// first unless alreadyNormalized is set), using the classic "zero out
-// whichever of X/Y has the LARGER absolute value" single-vector basis
-// construction: out1's other two components are built from the fast inverse square
-// root of the sum of squares of Z plus whichever of X/Y was KEPT, making
-// out1 unit-length and perpendicular to dir; out2 = cross(dir, out1)
-// completes the basis. Only caller is RaySegmentCapsuleIntersect.
+// Normalize dir in place unless alreadyNormalized is set. Use Z and the larger of
+// |X| and |Y| to construct out1, then take dir cross out1 for out2.
 void BuildPerpendicularBasis(Vector* out1, Vector* out2, Vector* dir, bool alreadyNormalized);
 
 // Ray vs capsule: a constant-radius cylinder over axis range [0, |segDir|]
@@ -196,16 +190,9 @@ bool PointInCapsule(Vector const& point, float radius, Vector const& segStart, V
 // acos). Returns double: the original returns the value unrounded on the x87 stack.
 double ClampedDot3(Vector const& a, Vector const& b);
 
-// Classic continuous (swept) sphere-vs-sphere
-// earliest-time-of-impact test over a single linear time step: sphere A
-// moves from a0 to a1 (radius radiusA), sphere B moves from b0 to b1 (radius
-// radiusB). relPos0 = b0-a0, relVel = (b1-b0)-(a1-a0) (relative displacement
-// over the step); solves |relPos0 + t*relVel|^2 = (radiusA+radiusB)^2 for the
-// smaller root of the resulting quadratic. Already-overlapping-at-t=0 short-
-// circuits to *outT=0/true. A near-zero relative-velocity-squared (<0.01) or
-// negative discriminant reports *outT=-1/false (no collision this step).
-// Returns false (with a valid *outT) if the computed earliest-impact t itself
-// is negative (the collision, if any, already happened before this step).
+// The displacements a1-a0 and b1-b0 define one time unit. A hit can lie beyond t=1.
+// Initial overlap gives t=0. A negative discriminant or too little relative motion
+// gives t=-1. A negative first root also reports a miss but retains the root.
 bool SweptSphereCollisionTime(float radiusA, Vector const& a0, Vector const& a1,
                                           float radiusB, Vector const& b0, Vector const& b1, float* outT);
 
@@ -362,24 +349,12 @@ double EstimateLeadInterceptDistance(AITarget* elem, IObjInspect const* targetIf
 // Returns the value unrounded (double); callers compare or round it themselves.
 double GetSignedRadialClearanceToPoint(AITarget* elem, Vector const& point);
 
-// The first argument is the candidate, the second the reference.
-//
-// Returns true iff BOTH of:
-//   1. dot(refForward, targetForward) > 0.0f -- the two objects' facings
-//      point into the same half-space. The original builds each forward vector as
-//      the negated MatrixColumn2 of the object's own GetTransform; negating both sides
-//      leaves the dot product unchanged, so the decomp skips the two negations.
-//   2. dot(normalize(targetPos - refPos), -refForward) < cosThreshold, with
-//      the cosine clamped to [-1, +1]. At the one live call site
-//      cosThreshold is 0.0f, i.e. "the target is in the reference's forward
-//      half-space". A direction shorter than 0.01f degenerates to the zero
-//      vector, which makes the dot product 0.0f and therefore fails a 0.0f threshold.
-// Both objects' cached positions are refreshed through the usual PosValid /
-// GetPhysicalRadius idiom before step 2.
-bool IsTargetCoAlignedAndAhead(AITarget* target, AITarget* reference, float cosThreshold);
+// Both callers pass zero. The candidate must trail the reference and head in the same
+// general direction. A negligible separation gives a zero dot and fails the strict test.
+bool IsTargetCoAlignedAndBehind(AITarget* target, AITarget* reference, float cosThreshold);
 
 
-// The AITarget sibling of Behavior_GetIfaceMaxScalarAttribute (Behavior.cpp): where that
+// The AITarget sibling of Behavior_GetObjectExtent (Behavior.cpp): where that
 // one re-queries the interface every call, this one goes through the record's PosValid
 // cache. Returns the larger of the object's physical radius (CachedRadius, refreshed
 // through RefreshPos) and its atmosphere range (GetAtmosphereRange). The compare is
@@ -398,7 +373,7 @@ void GetNegatedIfaceDirection(Vector* outDir, IObjInspect const* iface);
 // |IObjInspect::GetVelocity()| of iface, 0.0f on null iface.
 // Returns double: the original leaves the square root unrounded on the x87 stack, and
 // every caller compares that unrounded value.
-double GetIfaceVectorMagnitude(IObjInspect const* iface);
+double GetIfaceSpeed(IObjInspect const* iface);
 
 // Sole caller is EstimateLeadInterceptDistance, which passes elem's CachedCorners as
 // outCorners.
@@ -439,7 +414,7 @@ void TransformBoundingBoxCorners(Transform const& xform, Vector const& minimum,
 //      multiplies the reciprocal by 0.0f to get it).
 //   7. Result = Rotate(elem's Transform, direction) -- rotation only, no
 //      translation, so this stays a pure direction.
-// Freelancer's local frame is X=right, Y=up, Z=forward, so step 6 is a purely
+// Freelancer's local frame is X=right, Y=up, -Z=forward, so step 6 is a purely
 // lateral sidestep away from the obstacle -- consistent with the caller being on
 // the obstacle-avoidance path.
 Vector* ComputeShapeBiasedAvoidDirection(Vector* out, AITarget* elem, IObjInspect* target);
@@ -511,15 +486,19 @@ Vector* LimitAxisThrottleForTurn(Vector& out, IObjInspect const* obj, Vector com
                                             float referenceAngle, bool bankBlend);
 
 // ----------------------------------------------------------------------------
-// ComputeBankedSteeringFrame.
-//
+// Input space of ComputeBankedSteeringFrame's bank vector. Output is always in world space.
+enum BankVectorSpace : unsigned char
+{
+    BANK_VECTOR_LOCAL = 0,
+    BANK_VECTOR_WORLD = 1,
+};
+
 // elem is SystemManager::SelfTarget (its Iface and its cached type flags). targetDir is
 // the desired facing, workingFrame (in/out) the ship's orientation, bankVector
-// (in/out) the bank state, mode selects whether bankVector is first taken
-// into the iface's local frame (TransposeTransform) or used as is.
+// (in/out) the bank state, mode its input space (BankVectorSpace).
 //
 // Returns false without touching workingFrame / bankVector when the flags
-// lack OBJ_FIGHTER | OBJ_FREIGHTER or (mode != 0) the frame is already within 0.98 of
+// lack OBJ_FIGHTER | OBJ_FREIGHTER or (BANK_VECTOR_WORLD) the frame is already within 0.98 of
 // the iface forward. Otherwise workingFrame is always rebuilt by
 // BuildOrientationBasis and bankVector re-expressed through the iface
 // transform; the return value says whether the steer branch ran (targetDir

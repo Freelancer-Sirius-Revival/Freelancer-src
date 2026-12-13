@@ -49,8 +49,8 @@ protected:
 // "Tether" fields: an optional object the ship keeps company with. Its id is watched by the
 // behaviour's proximity watcher (ProximityWatcher::Init), which caps the speed by the near /
 // far ranges and reports zone changes through CContentCallback::TetherObjectEvent (Content's
-// Cnd_TetherBroke). The cruise ratio is a float stored in an integer field (0 = derive it from
-// the two ships' speeds).
+// Cnd_TetherBroke). A zero cruise ratio lets the behavior derive it from
+// the two ships' speeds.
 //
 // Each op has a default constructor, a copy constructor and the virtual Validate(). The
 // CDirective* ops are classes, the three CSet*Params structs. The goto, follow and dock ops,

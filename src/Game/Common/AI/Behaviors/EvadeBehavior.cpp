@@ -118,6 +118,7 @@ int CEvadeBehavior::PickDodgeStyle()
     return DODGE_STYLE_CORKSCREW;
 }
 
+// Draw both manoeuvre styles on engagement, before deciding which one to fly.
 // Retail: 0x062c8260
 void CEvadeBehavior::OnEngage()
 {
@@ -170,23 +171,23 @@ void CEvadeBehavior::OnEngage()
         m_DodgeConeCos = -X87CosF(1.0471975803375244);
     }
 
-    // The break-away fate: same weighted pick, strict less-than: r < Reverse gives
+    // The break-away style: same weighted pick, strict less-than: r < Reverse gives
     // BREAK_STYLE_REVERSE, r < Outrun + Reverse BREAK_STYLE_OUTRUN, otherwise
     // BREAK_STYLE_SIDEWAYS.
-    int fate;
+    int breakStyle;
     {
         float const sum = (float)(((double)b.EvadeBreakStyleWeightOutrun +
                                               b.EvadeBreakStyleWeightSideways) +
                                              b.EvadeBreakStyleWeightReverse);
         double const r = (double)std::rand() * sum * RAND_SCALE;
         if (r < b.EvadeBreakStyleWeightReverse)
-            fate = BREAK_STYLE_REVERSE;
+            breakStyle = BREAK_STYLE_REVERSE;
         else if (r < (double)b.EvadeBreakStyleWeightOutrun + b.EvadeBreakStyleWeightReverse)
-            fate = BREAK_STYLE_OUTRUN;
+            breakStyle = BREAK_STYLE_OUTRUN;
         else
-            fate = BREAK_STYLE_SIDEWAYS;
+            breakStyle = BREAK_STYLE_SIDEWAYS;
     }
-    m_BreakAway.SetBreakStyle(fate);
+    m_BreakAway.SetBreakStyle(breakStyle);
     m_BreakAway.SetAttemptReverseTime(b.EvadeBreakAttemptReverseTime);
     m_BreakAway.SetReverseDistance(b.EvadeBreakReverseDistance);
     m_BreakAway.SetTurnThrottle(b.EvadeBreakTurnThrottle);
@@ -227,6 +228,7 @@ void CEvadeBehavior::OnDisengage()
     CBehavior::OnDisengage();
 }
 
+// An incoming missile takes priority over formation restrictions and the hostile scan.
 // Retail: 0x062c7ab0
 int CEvadeBehavior::OnEvaluateReadiness(float unused)
 {
@@ -262,7 +264,7 @@ int CEvadeBehavior::OnEvaluateReadiness(float unused)
         if (victim != nullptr)
         {
             // Strictly greater.
-            if (GetIfaceVectorMagnitude(WatchedObject(m_EvadedWatcher)) > 1.0f &&
+            if (GetIfaceSpeed(WatchedObject(m_EvadedWatcher)) > 1.0f &&
                 WatchedOutsideCone(m_EvadedWatcher, m_OwnerContext, m_EvadeConeCos))
             {
                 // Is the watched object's target this very ship?
@@ -275,8 +277,9 @@ int CEvadeBehavior::OnEvaluateReadiness(float unused)
             }
 
             // ... or one of this ship's formation followers.
-            IObjRW* followers[0x10];
-            int const count = m_OwnerContext->GetFormationFollowers(followers, 0x10);
+            int const FOLLOWER_CAPACITY = 16;
+            IObjRW* followers[FOLLOWER_CAPACITY];
+            int const count = m_OwnerContext->GetFormationFollowers(followers, FOLLOWER_CAPACITY);
             for (int index = 0; index < count; ++index)
             {
                 IObjRW* const follower = followers[index];
@@ -298,6 +301,7 @@ int CEvadeBehavior::OnEvaluateReadiness(float unused)
     return m_Readiness;
 }
 
+// Break damage can skip the dodge phase. The extra dodge flag stays set until disengagement.
 // Retail: 0x062c7d00
 void CEvadeBehavior::PostUpdate()
 {
@@ -415,7 +419,7 @@ int CEvadeBehavior::OnUpdate()
 
         m_Dodge.Update(m_DeltaTime);
 
-        if (IsWithinInterceptRangeOfIface(&sys->SelfTarget,WatchedObject(m_EvadedWatcher), 50.0f))
+        if (IsWithinInterceptRangeOfIface(&sys->SelfTarget, WatchedObject(m_EvadedWatcher), 50.0f))
             m_Afterburner.Update(m_DeltaTime);
         else
             m_Afterburner.Commit();
@@ -483,6 +487,7 @@ int CEvadeBehavior::OnUpdate()
     }
 }
 
+// Without a directive, evade the closest hostile in the pilot's activation range.
 // Retail: 0x062c8630
 bool CEvadeBehavior::OnApplyDirective(pub::AI::CBaseOp const* directiveOp)
 {

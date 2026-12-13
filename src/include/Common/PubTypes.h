@@ -66,7 +66,7 @@ enum TerminalType  // retail: TERMINAL_TYPE
 
 // pub::AI::Personality::FormationUseStruct::FormationExitMode, the [FormationBlock]
 // formation_exit_mode keyword Content's pilot-personality loader maps (default 5);
-// CBaseFollowerBehavior::UpdateTickPayload switches on it.
+// CBaseFollowerBehavior::UpdateFormationExit switches on it.
 enum FormationExitMode
 {
     FORMATION_EXIT_BREAK_AWAY_FROM_CENTER = 0,             // BREAK_AWAY_FROM_CENTER

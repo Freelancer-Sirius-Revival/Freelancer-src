@@ -60,6 +60,7 @@ int CDrasticEvadeBehavior::OnEvaluateReadiness(float unused)
     return result;
 }
 
+// The expiry tick clears the nudge or reverse throttle before finishing.
 // Retail: 0x062c8800
 int CDrasticEvadeBehavior::OnUpdate()
 {

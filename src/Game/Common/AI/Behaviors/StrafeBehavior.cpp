@@ -96,6 +96,7 @@ bool CStrafeBehavior::SetContext(IObjRW* owner, IBehaviorManager* manager, Syste
     return ok;
 }
 
+// Validate the order's target here. Each tick uses the target manager's current selection.
 // Retail: 0x062c96e0
 bool CStrafeBehavior::OnApplyDirective(pub::AI::CBaseOp const* directiveOp)
 {
@@ -147,6 +148,7 @@ int CStrafeBehavior::OnEvaluateReadiness(float unused)
     return result;
 }
 
+// Estimate the distance needed to turn through a right angle, with an extra second of travel.
 // Retail: 0x062ca1e0
 void CStrafeBehavior::OnEngage()
 {
@@ -203,6 +205,7 @@ void CStrafeBehavior::OnDisengage()
     CBehavior::OnDisengage();
 }
 
+// Use the first ray hit to judge when to break off, falling back to the target distance.
 // Retail: 0x062c9d20
 int CStrafeBehavior::OnUpdate()
 {
@@ -248,7 +251,7 @@ int CStrafeBehavior::OnUpdate()
         // m_Move's throttle by the unrounded bearing to the target, split at pi/8 (>= and
         // unordered take m_TurnThrottle).
         double const bearing = BearingAngleToIface(m_OwnerContext, target);
-        if (bearing < 0.39269909262657166)
+        if (bearing < (double)(PI_FLOAT / 8.0f))
             m_Move.SetThrottle(m_AttackThrottle);
         else
             m_Move.SetThrottle(m_TurnThrottle);
@@ -260,11 +263,11 @@ int CStrafeBehavior::OnUpdate()
         Vector ahead{ 0.0f, 0.0f, 0.0f };
         Acquire3DMathEngine()->TransformXform(ahead, xform, local);
 
-        // A ray 10000 units backward from ahead.
+        // Cast from ahead of the ship along its heading (the negated z column).
         Matrix const& orientation = sys->SelfTarget.Iface->GetOrientation();
         Vector const column2 = MatrixColumn2(orientation);
-        Vector const backward{ -column2.x, -column2.y, -column2.z };
-        Vector const reach{ backward.x * 10000.0f, backward.y * 10000.0f, backward.z * 10000.0f };
+        Vector const heading{ -column2.x, -column2.y, -column2.z };
+        Vector const reach{ heading.x * 10000.0f, heading.y * 10000.0f, heading.z * 10000.0f };
         Vector const rayEnd{ ahead.x + reach.x, ahead.y + reach.y, ahead.z + reach.z };
 
         // The PhySys system id via the manager's object database; one hit at most.
@@ -309,14 +312,14 @@ int CStrafeBehavior::OnUpdate()
         // Only a strictly negative facing dot continues.
         Matrix const& orientation = sys->SelfTarget.Iface->GetOrientation();
         Vector const column2 = MatrixColumn2(orientation);
-        Vector const backward{ -column2.x, -column2.y, -column2.z };
-        double const facing = ((double)backward.z * toward.z
-                               + (double)backward.y * toward.y)
-                            + (double)backward.x * toward.x;
+        Vector const heading{ -column2.x, -column2.y, -column2.z };
+        double const facing = ((double)heading.z * toward.z
+                               + (double)heading.y * toward.y)
+                            + (double)heading.x * toward.x;
         if (facing < 0.0)
         {
             // The target's extent + m_StrafeDistance, strictly less than length.
-            double const reach = (double)Behavior_GetIfaceMaxScalarAttribute(target) +
+            double const reach = (double)Behavior_GetObjectExtent(target) +
                                  (double)m_StrafeDistance;
             if (reach < (double)length)
                 SelectStrafePoint(STRAFE_MODE_ATTACK, target);
@@ -350,7 +353,7 @@ void CStrafeBehavior::SelectStrafePoint(StrafeMode mode, IObjInspect const* targ
         Vector const targetPos = target->GetPosition();
 
         // max(physical radius, atmosphere range).
-        float const targetExtent = Behavior_GetIfaceMaxScalarAttribute(target);
+        float const targetExtent = Behavior_GetObjectExtent(target);
 
         Vector const delta{ selfPos.x - targetPos.x, selfPos.y - targetPos.y, selfPos.z - targetPos.z };
 
@@ -367,7 +370,7 @@ void CStrafeBehavior::SelectStrafePoint(StrafeMode mode, IObjInspect const* targ
         // >= and unordered take the else arm.
         if (distance < targetExtent)
         {
-            m_StrafeDir = RandomSphereConstrainedRange(toTarget, 0.0f, 0.15707964f);
+            m_StrafeDir = RandomSphereConstrainedRange(toTarget, 0.0f, PI_FLOAT / 20.0f);
         }
         else
         {
@@ -377,7 +380,7 @@ void CStrafeBehavior::SelectStrafePoint(StrafeMode mode, IObjInspect const* targ
                                   toTarget.z * 0.0f - toTarget.x * 0.0f,
                                   toTarget.x - toTarget.y * 0.0f };
             NormalizeByVectorLengthX87(m_StrafeDir);
-            m_StrafeDir = RandomSphereConstrainedRange(m_StrafeDir, 0.0f, 0.34906587f);
+            m_StrafeDir = RandomSphereConstrainedRange(m_StrafeDir, 0.0f, PI_FLOAT / 9.0f);
         }
 
         // Flatten to the horizontal plane and renormalise.
@@ -431,13 +434,13 @@ void CStrafeBehavior::SelectStrafePoint(StrafeMode mode, IObjInspect const* targ
 
                 Transform const& selfXform = selfExternal->GetTransform();
                 Vector const column2 = MatrixColumn2(selfXform.rotation);
-                Vector backward{ 0.0f, 0.0f, 0.0f };
-                backward = -column2;
+                Vector heading{ 0.0f, 0.0f, 0.0f };
+                heading = -column2;
 
                 // Summed in double against 0.2; only strictly greater aims at
                 // the subtarget.
                 double const facing =
-                    ((double)backward.z * toward.z + (double)backward.y * toward.y) + (double)backward.x * toward.x;
+                    ((double)heading.z * toward.z + (double)heading.y * toward.y) + (double)heading.x * toward.x;
                 if (facing > 0.2)
                     m_StrafePoint = subCenter;
             }

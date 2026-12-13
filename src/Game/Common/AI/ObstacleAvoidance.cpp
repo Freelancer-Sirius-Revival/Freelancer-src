@@ -33,9 +33,12 @@ using namespace CmnAiSteer;
 // Helpers local to this file.
 namespace
 {
+    int const MAX_SPIRAL_HITS = 8;
+    unsigned const CELESTIAL_BODY_MASK = OBJ_MOON | OBJ_PLANET | OBJ_SUN;
+
     // A 25-entry all-zero table that ObstacleAvoidance::Update shuffles once and nothing ever
     // reads; the only observable effect is the 50 rand() calls of the first tick.
-    unsigned s_AvoidIndexTable[25] = {};
+    unsigned s_AvoidIndexTable[ObstacleAvoidance::SLOT_COUNT] = {};
     unsigned s_AvoidIndexTableShuffled = 0;
 
     // The largest avoidance radius of an obstacle that is still flown around, and the part of
@@ -77,7 +80,7 @@ namespace
 ObstacleAvoidance::ObstacleAvoidance()
 {
     // Built inside PathfindManager's constructor; the slot constructor only zeroes Timer.
-    for (int index = 0; index < 25; ++index)
+    for (int index = 0; index < ObstacleAvoidance::SLOT_COUNT; ++index)
     {
         Slots[index].Timer = 0.0f;
     }
@@ -91,7 +94,7 @@ void ObstacleAvoidance::ResetContact()
     Active = 0;
     HasContact = 0;
     ContactObjectID = 0;
-    ContactCloseRate = 0.0f;
+    ContactTimeEstimate = 0.0f;
     ContactTimer = 0.0f;
 }
 
@@ -113,8 +116,9 @@ void ObstacleAvoidance::AttachOwner(IBehaviorManager* newOwner)
     Breadth = (spanX > spanY) ? spanX : spanY;
 }
 
+// Scale the avoidance response by estimated time to contact, with a quadratic ramp from 1 to 5 seconds.
 // Retail: 0x062df2d0
-float ObstacleAvoidance::GetCloseRateScale() const
+float ObstacleAvoidance::GetContactTimeScale() const
 {
     if (Active == 0)
     {
@@ -125,16 +129,16 @@ float ObstacleAvoidance::GetCloseRateScale() const
     {
         return 1.0f;
     }
-    if (ContactCloseRate > 5.0)
+    if (ContactTimeEstimate > 5.0)
     {
         return 0.8f;
     }
-    if (ContactCloseRate < 1.0)
+    if (ContactTimeEstimate < 1.0)
     {
         return 0.4f;
     }
     // pow with the double 2.0.
-    double const excess = ((double)ContactCloseRate - 1.0) * 0.25;
+    double const excess = ((double)ContactTimeEstimate - 1.0) * 0.25;
     return (float)(std::pow(excess, 2.0) * 0.4f + 0.4f);
 }
 
@@ -187,7 +191,7 @@ namespace
     // difference is compared with 0 for each clamp.
     void AgeTimers(ObstacleAvoidance& avoidance, float dt)
     {
-        for (int index = 0; index < 25; ++index)
+        for (int index = 0; index < ObstacleAvoidance::SLOT_COUNT; ++index)
         {
             ObstacleAvoidance::Slot& entry = avoidance.Slots[index];
             if (!(entry.Timer > 0.0f))
@@ -229,7 +233,7 @@ namespace
         Vector const probeEnd{ frame.Nose.x + probeOffset.x, frame.Nose.y + probeOffset.y,
                                frame.Nose.z + probeOffset.z };
 
-        return PhySys::FindRayCollisions(avoidance.PhysSystemID, frame.Nose, probeEnd, hits, 8);
+        return PhySys::FindRayCollisions(avoidance.PhysSystemID, frame.Nose, probeEnd, hits, MAX_SPIRAL_HITS);
     }
 
     // One-time XOR shuffle of the all-zero, never-read table: 50 rand() calls on the first tick.
@@ -238,10 +242,10 @@ namespace
         if (s_AvoidIndexTableShuffled != 0)
             return;
 
-        for (int round = 0; round < 25; ++round)
+        for (int round = 0; round < ObstacleAvoidance::SLOT_COUNT; ++round)
         {
-            int const a = (std::rand() * 25) >> 15;
-            int const b = (std::rand() * 25) >> 15;
+            int const a = (std::rand() * ObstacleAvoidance::SLOT_COUNT) >> 15;
+            int const b = (std::rand() * ObstacleAvoidance::SLOT_COUNT) >> 15;
             s_AvoidIndexTable[a] ^= s_AvoidIndexTable[b];
             s_AvoidIndexTable[b] ^= s_AvoidIndexTable[a];
             s_AvoidIndexTable[a] ^= s_AvoidIndexTable[b];
@@ -392,9 +396,9 @@ namespace
         float lowest = 100000000.0f;
         int lowestStep = -1;
         int cursor = avoidance.CursorIndex;
-        for (int step = 0; step < 25; ++step, ++cursor)
+        for (int step = 0; step < ObstacleAvoidance::SLOT_COUNT; ++step, ++cursor)
         {
-            ObstacleAvoidance::Slot& candidate = avoidance.Slots[cursor % 25];
+            ObstacleAvoidance::Slot& candidate = avoidance.Slots[cursor % ObstacleAvoidance::SLOT_COUNT];
             if (candidate.Timer <= 0.0f)
             {
                 avoidance.CursorIndex = step;
@@ -476,11 +480,11 @@ namespace
                                        + (double)toContact.x * toContact.x;
         if (speed > 1.0f)
         {
-            avoidance.ContactCloseRate = (float)(InlineFastLength(contactLengthSq) / speed);
+            avoidance.ContactTimeEstimate = (float)(InlineFastLength(contactLengthSq) / speed);
         }
         else
         {
-            avoidance.ContactCloseRate = 0.0f;
+            avoidance.ContactTimeEstimate = 0.0f;
         }
 
         // The unrounded |Dot| is tested against 0.999; the float image feeds the turn angle.
@@ -522,6 +526,7 @@ namespace
     }
 } // namespace
 
+// A blocked spiral probe triggers three cone rays. Recent hits contribute to the escape heading.
 // Retail: 0x062de490
 void ObstacleAvoidance::Update(float dt)
 {
@@ -583,7 +588,7 @@ void ObstacleAvoidance::Update(float dt)
         frame.LookAhead = 750.0f;
     }
 
-    PhySys::RayHit hits[8];
+    PhySys::RayHit hits[MAX_SPIRAL_HITS];
     int const hitCount = CastSpiralProbe(*this, frame, spiralAngle, hits);
 
     // Hits of the ship's own type are ignored. GetType stores 0 into ownType first on every
@@ -623,6 +628,7 @@ void ObstacleAvoidance::Update(float dt)
     SteerAlongEscape(*this, frame, escape, speed);
 }
 
+// Give the direction away from each hit twice the weight of its surface normal.
 // Retail: 0x062de2a0
 bool ObstacleAvoidanceAverageActiveDirection(ObstacleAvoidance::Slot const* slots,
                                               Transform const& ship,
@@ -630,7 +636,7 @@ bool ObstacleAvoidanceAverageActiveDirection(ObstacleAvoidance::Slot const* slot
 {
     Vector sum{ 0.0f, 0.0f, 0.0f };
     int count = 0;
-    for (int index = 0; index < 25; ++index)
+    for (int index = 0; index < ObstacleAvoidance::SLOT_COUNT; ++index)
     {
         ObstacleAvoidance::Slot const& entry = slots[index];
 
@@ -752,92 +758,92 @@ namespace
     }
 } // namespace
 
-// See AISteer.h for the algorithm.
+// Turn the ray from the obstacle midpoint towards the destination to find a point on the capsule.
 // Retail: 0x062dbfb0
 int NudgeObstaclePathPoint(ObstacleAvoidance::Slot const& candidate, Vector const& point,
-                                       Transform const& obstacle, Vector* outPoint, bool extraCheck)
+                                       Transform const& ship, Vector* outPoint, bool checkHeading)
 {
     Vector const midpoint = Add(candidate.Point, Scale(candidate.Direction, 0.5f));
-    Vector const& obstaclePos = obstacle.translation;
+    Vector const& shipPosition = ship.translation;
 
     // Scaled by the unrounded reciprocal of the LengthX87 length.
-    Vector dirToObstacle = Sub(obstaclePos, midpoint);
+    Vector toShip = Sub(shipPosition, midpoint);
     {
-        double const inv = 1.0 / LengthX87(dirToObstacle);
-        dirToObstacle.x = (float)(dirToObstacle.x * inv);
-        dirToObstacle.y = (float)(dirToObstacle.y * inv);
-        dirToObstacle.z = (float)(dirToObstacle.z * inv);
+        double const inv = 1.0 / LengthX87(toShip);
+        toShip.x = (float)(toShip.x * inv);
+        toShip.y = (float)(toShip.y * inv);
+        toShip.z = (float)(toShip.z * inv);
     }
 
     // Against the candidate's capsule.
     Vector hitPoint0;
-    if (!RaySegmentCapsuleFirstHit(midpoint, dirToObstacle, candidate.Timer, candidate.Point, candidate.Direction, &hitPoint0))
-        return 3;
+    if (!RaySegmentCapsuleFirstHit(midpoint, toShip, candidate.Timer, candidate.Point, candidate.Direction, &hitPoint0))
+        return PathfindManager::OBSTACLE_PHASE_PATH_CLEAR;
 
     // The unrounded length is compared with 1.0f; the division normalises by the float image.
-    Vector obstacleDir = Sub(obstaclePos, midpoint);
-    double const distToObstacle = std::sqrt(LenSqZyx(obstacleDir));
-    if (distToObstacle < 1.0)
-        return 1;
-    obstacleDir /= (float)distToObstacle;
+    Vector shipDirection = Sub(shipPosition, midpoint);
+    double const shipDistance = std::sqrt(LenSqZyx(shipDirection));
+    if (shipDistance < 1.0)
+        return PathfindManager::OBSTACLE_PHASE_TOO_CLOSE;
+    shipDirection /= (float)shipDistance;
 
     Vector pointDir = Sub(point, midpoint);
     double const distPointToMid = std::sqrt(LenSqZyx(pointDir));
     if (distPointToMid < 1.0)
-        return 1;
+        return PathfindManager::OBSTACLE_PHASE_TOO_CLOSE;
     pointDir /= (float)distPointToMid;
 
     // This length is never rounded to float.
-    Vector obstacleToPointDir = Sub(point, obstaclePos);
-    double const distPointToObstacle = std::sqrt(LenSqZyx(obstacleToPointDir));
-    if (distPointToObstacle < 1.0)
-        return 1;
+    Vector shipToPointDirection = Sub(point, shipPosition);
+    double const distanceToPoint = std::sqrt(LenSqZyx(shipToPointDirection));
+    if (distanceToPoint < 1.0)
+        return PathfindManager::OBSTACLE_PHASE_TOO_CLOSE;
     {
-        double const inv = 1.0 / distPointToObstacle;
-        obstacleToPointDir.x = (float)(obstacleToPointDir.x * inv);
-        obstacleToPointDir.y = (float)(obstacleToPointDir.y * inv);
-        obstacleToPointDir.z = (float)(obstacleToPointDir.z * inv);
+        double const inv = 1.0 / distanceToPoint;
+        shipToPointDirection.x = (float)(shipToPointDirection.x * inv);
+        shipToPointDirection.y = (float)(shipToPointDirection.y * inv);
+        shipToPointDirection.z = (float)(shipToPointDirection.z * inv);
     }
 
-    double const alignDot = ((double)pointDir.z * obstacleDir.z + (double)pointDir.y * obstacleDir.y) +
-                            (double)obstacleDir.x * pointDir.x;
+    double const alignDot = ((double)pointDir.z * shipDirection.z + (double)pointDir.y * shipDirection.y) +
+                            (double)shipDirection.x * pointDir.x;
     if (alignDot > 0.9f)
     {
-        if (!extraCheck)
-            return 1;
-        // -column 2 of the obstacle's rotation; NaN returns 1.
-        Vector const negForward{ -obstacle.rotation.e[0][2], -obstacle.rotation.e[1][2], -obstacle.rotation.e[2][2] };
-        double const facingDot = ((double)negForward.z * obstacleToPointDir.z + (double)negForward.y * obstacleToPointDir.y) +
-                                 (double)negForward.x * obstacleToPointDir.x;
+        if (!checkHeading)
+            return PathfindManager::OBSTACLE_PHASE_TOO_CLOSE;
+        // -column 2 of the ship's rotation; NaN returns 1.
+        Vector const shipForward{ -ship.rotation.e[0][2], -ship.rotation.e[1][2], -ship.rotation.e[2][2] };
+        double const facingDot = ((double)shipForward.z * shipToPointDirection.z + (double)shipForward.y * shipToPointDirection.y) +
+                                 (double)shipForward.x * shipToPointDirection.x;
         if (!(facingDot < 0.85f))
-            return 1;
+            return PathfindManager::OBSTACLE_PHASE_TOO_CLOSE;
     }
 
     // B's fast length runs on the unrounded B; A's on its float image, times 1.2f.
     float const lenSqA = (float)LenSqZyx(Sub(hitPoint0, midpoint));
-    double const lenSqB = LenSqZyx(Sub(obstaclePos, midpoint));
+    double const lenSqB = LenSqZyx(Sub(shipPosition, midpoint));
     double const approxDistA = InlineFastLength((double)lenSqA) * 1.2f;
     double const approxDistB = InlineFastLength(lenSqB);
     if (approxDistA < approxDistB)
-        return 2;
+        return PathfindManager::OBSTACLE_PHASE_NO_REROUTE;
 
     // C is rounded to float; not-greater (and NaN) hands point straight back.
-    Vector const pointToObstacle = Sub(point, obstaclePos);
-    float const lenSqC = (float)LenSqZyx(pointToObstacle);
+    Vector const shipToPoint = Sub(point, shipPosition);
+    float const lenSqC = (float)LenSqZyx(shipToPoint);
     if (!(FastInvSqrtNewton(lenSqC) * lenSqC > 100.0f))
     {
         *outPoint = point;
         return 0;
     }
 
-    // Swing obstacleDir 0.3 rad toward pointDir and cast again, straight into *outPoint.
-    Vector const rotatedDir = RotateTowardBySlerp(obstacleDir, pointDir, 0.3f);
+    // Swing shipDirection 0.3 rad toward pointDir and cast again, straight into *outPoint.
+    Vector const rotatedDir = RotateTowardBySlerp(shipDirection, pointDir, 0.3f);
     if (!RaySegmentCapsuleFirstHit(midpoint, rotatedDir, candidate.Timer, candidate.Point, candidate.Direction, outPoint))
-        return 3;
+        return PathfindManager::OBSTACLE_PHASE_PATH_CLEAR;
     return 0;
 }
 
-// A PathfindManager member in the original that never reads `this`.
+// Reuse a deflection slot for a world-space capsule, storing its radius in Timer.
 // Retail: 0x062dbbe0
 bool ResolveObstacleCandidateSlot(IObjRW* candidate, ObstacleAvoidance::Slot& outSlot)
 {
@@ -927,6 +933,7 @@ bool ResolveObstacleCandidateSlot(IObjRW* candidate, ObstacleAvoidance::Slot& ou
     return true;
 }
 
+// Among obstacle capsules containing the ship, choose the one whose midpoint is nearest the target.
 // Retail: 0x062dc840
 PathfindManager::ObstaclePhase PathfindManager::ClassifyObstaclePhase()
 {
@@ -949,28 +956,29 @@ PathfindManager::ObstaclePhase PathfindManager::ClassifyObstaclePhase()
     if (behaviorIndex == BEHAVIOR_FORMATION)
         return OBSTACLE_PHASE_NO_OBSTACLE;
 
-    int const lookaheadBehaviors[6] = { BEHAVIOR_BUZZ, BEHAVIOR_TRAIL, BEHAVIOR_EVADE,
+    int const LOOKAHEAD_BEHAVIORS[] = { BEHAVIOR_BUZZ, BEHAVIOR_TRAIL, BEHAVIOR_EVADE,
                                         BEHAVIOR_LARGE_SHIP, BEHAVIOR_STRAFE,
                                         BEHAVIOR_DRASTIC_EVADE };
-    bool flagA = false;
-    for (int index = 0; index < 6; ++index)
+    int const LOOKAHEAD_COUNT = (int)(sizeof(LOOKAHEAD_BEHAVIORS) / sizeof(LOOKAHEAD_BEHAVIORS[0]));
+    bool useLookahead = false;
+    for (int index = 0; index < LOOKAHEAD_COUNT; ++index)
     {
-        if (lookaheadBehaviors[index] == behaviorIndex)
+        if (LOOKAHEAD_BEHAVIORS[index] == behaviorIndex)
         {
-            flagA = true;
+            useLookahead = true;
             break;
         }
     }
 
     Transform const* const shipXform = ResolveShipTransform(owner);
 
-    // No target (unordered keeps it): look 2000 ahead of the ship, or give up without flagA.
+    // With no target, only the lookahead behaviors can substitute a point 2000 units ahead.
     double const targetLenSq = ((double)workingTarget.x * workingTarget.x +
                                 (double)workingTarget.y * workingTarget.y) +
                                (double)workingTarget.z * workingTarget.z;
     if (targetLenSq < 1.0)
     {
-        if (!flagA)
+        if (!useLookahead)
         {
             m_BlendEnabled = false;
             return OBSTACLE_PHASE_NO_OBSTACLE;
@@ -1000,8 +1008,8 @@ PathfindManager::ObstaclePhase PathfindManager::ClassifyObstaclePhase()
 
     SpatialQueryResult nearby;
     nearby.Count = 0;
-    nearby.Capacity = 0x800;
-    ISpatialPartition* const bucket = owner->GetObjectDB()->GetBucket(7);
+    nearby.Capacity = (unsigned)(sizeof(nearby.Items) / sizeof(nearby.Items[0]));
+    ISpatialPartition* const bucket = owner->GetObjectDB()->GetBucket(CELESTIAL_BODY_MASK);
     if (bucket != nullptr)
     {
         Geometry::Sphere query;
@@ -1010,6 +1018,7 @@ PathfindManager::ObstaclePhase PathfindManager::ClassifyObstaclePhase()
         bucket->QuerySphere(&query, &nearby);
     }
 
+    int const DEFLECTION_SLOT_COUNT = (int)(sizeof(m_DeflectionSlots) / sizeof(m_DeflectionSlots[0]));
     // Pass 0 walks the scan list (OBSTACLE_SOLAR_TYPE_MASK), pass 1 the sphere query (moons,
     // planets and suns). A candidate id missing from m_RecentObstacleIDs takes the next
     // deflection slot, refilled by ResolveObstacleCandidateSlot.
@@ -1031,18 +1040,18 @@ PathfindManager::ObstaclePhase PathfindManager::ClassifyObstaclePhase()
             else
             {
                 candidate = static_cast<IObjRW*>(nearby.Items[index]);
-                typeMask = OBJ_MOON | OBJ_PLANET | OBJ_SUN;
+                typeMask = CELESTIAL_BODY_MASK;
             }
 
             unsigned type = 0;
             candidate->GetType(type);
             if ((type & typeMask) == 0)
                 continue;
-            bool const candidateClose = (type & (OBJ_MOON | OBJ_PLANET | OBJ_SUN)) != 0;
+            bool const isCelestialBody = (type & CELESTIAL_BODY_MASK) != 0;
 
             unsigned const candidateID = candidate->GetID();
             ObstacleAvoidance::Slot* slotPtr = nullptr;
-            for (int cached = 0; cached < 8; ++cached)
+            for (int cached = 0; cached < DEFLECTION_SLOT_COUNT; ++cached)
             {
                 if (m_RecentObstacleIDs[cached] == candidateID)
                 {
@@ -1052,7 +1061,7 @@ PathfindManager::ObstaclePhase PathfindManager::ClassifyObstaclePhase()
             }
             if (slotPtr == nullptr)
             {
-                int const next = ((int)m_NextDeflectionSlot + 1) % 8;   // signed remainder
+                int const next = ((int)m_NextDeflectionSlot + 1) % DEFLECTION_SLOT_COUNT;
                 m_NextDeflectionSlot = (unsigned)next;
                 slotPtr = &m_DeflectionSlots[next];
                 ResolveObstacleCandidateSlot(candidate, *slotPtr);
@@ -1063,7 +1072,7 @@ PathfindManager::ObstaclePhase PathfindManager::ClassifyObstaclePhase()
                 continue;
 
             double const scaled = (double)slotPtr->Timer * s_CircumventMarginScale;
-            float const floor = (candidateClose && flagA) ? 750.0f : 250.0f;
+            float const floor = (isCelestialBody && useLookahead) ? 750.0f : 250.0f;
             float const margin = ((double)floor > scaled) ? floor : (float)scaled;
 
             // The running sum is not rounded in between.
@@ -1112,9 +1121,9 @@ PathfindManager::ObstaclePhase PathfindManager::ClassifyObstaclePhase()
     m_HasCachedObstacle = true;
     unsigned winnerType = 0;
     bestCandidate->GetType(winnerType);
-    bool const hasCloseFlags = (winnerType & (OBJ_MOON | OBJ_PLANET | OBJ_SUN)) != 0;
+    bool const winnerIsCelestialBody = (winnerType & CELESTIAL_BODY_MASK) != 0;
 
-    if (hasCloseFlags)
+    if (winnerIsCelestialBody)
     {
         // The squared distance is rounded to float before the fast length.
         Vector const& winnerPos = bestCandidate->GetPosition();
@@ -1127,8 +1136,8 @@ PathfindManager::ObstaclePhase PathfindManager::ClassifyObstaclePhase()
         if (InlineFastLength(lenSqF) <= (double)range)
             m_Reaction.CloseEncounter = true;
 
-        // With flagA, a ship target farther than 500 replaces workingTarget.
-        if (flagA)
+        // Lookahead behaviors can substitute a ship target farther than 500 units away.
+        if (useLookahead)
         {
             IObjRW* target = nullptr;
             owner->OwnerObject()->GetTarget(target);
@@ -1203,7 +1212,7 @@ PathfindManager::ObstaclePhase PathfindManager::ClassifyObstaclePhase()
         return nudge == 0 ? commitReaction(outPoint) : (ObstaclePhase)nudge;
     }
 
-    if (hasCloseFlags)
+    if (winnerIsCelestialBody)
     {
         // Ray from the ship toward workingTarget against the larger of radius and atmosphere
         // range plus 200.
@@ -1240,6 +1249,7 @@ PathfindManager::ObstaclePhase PathfindManager::ClassifyObstaclePhase()
     return nudge == 0 ? commitReaction(outPoint) : (ObstaclePhase)nudge;
 }
 
+// Hold a new deflection as the starting direction for a four-second turn back towards the target.
 // Retail: 0x062dc590
 void PathfindManager::UpdateHeadingBlend(float dt)
 {

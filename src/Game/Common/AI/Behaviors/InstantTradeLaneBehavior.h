@@ -86,10 +86,10 @@ public:
     // m_EntranceRing set, cancels the lane request (RequestCancel(REQUEST_EVENT_TRADELANE, ...)).
     void HandleTargetEvent(BehaviorManagerEvent const* event);
 
-    // The answer to the lane request. arg3 != -1: m_LaneRequestActive = 1,
+    // The answer to the lane request. extra != -1: m_LaneRequestActive = 1,
     // m_LaneState = ITL_STATE_ENTER. Otherwise m_LaneState = ITL_STATE_FAILED and, with
     // m_LaneRequestActive set, the same RequestCancel as HandleTargetEvent.
-    bool OnResult(int param1, int param2, int arg3) override;
+    bool OnResult(int requestType, int response, int extra) override;
 
 private:
     // ItlState: the state Update switches on.

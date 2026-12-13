@@ -26,7 +26,6 @@ extern "C"
 namespace
 {
     const char STATE_GRAPH_SOURCE[] = "E:\\FL\\Scratch\\Source\\Common\\Ai\\pubStateGraph.cpp";
-    const unsigned STATE_GRAPH_STRIDE = 0x72c;
 
     int s_StateGraphCount = 0;
     IStateGraph* s_StateGraphs = nullptr;
@@ -59,6 +58,7 @@ void __cdecl pub::StateGraph::Free()
     }
 }
 
+// The file must supply one row and column per registered behavior, in behavior ID order.
 // Retail: 0x062df5d0
 void __cdecl pub::StateGraph::LoadFromFile(char const* path)
 {
@@ -87,7 +87,7 @@ void __cdecl pub::StateGraph::LoadFromFile(char const* path)
     // operator new does. Only Weights and ID are initialised; Type and Name are left as
     // allocated.
     s_StateGraphCount = graphCount;
-    unsigned const bytes = (unsigned)graphCount * STATE_GRAPH_STRIDE;
+    unsigned const bytes = (unsigned)graphCount * (unsigned)sizeof(IStateGraph);
     s_StateGraphs = static_cast<IStateGraph*>(::operator new(bytes, std::nothrow));
     if (s_StateGraphs != nullptr)
     {

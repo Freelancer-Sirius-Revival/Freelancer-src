@@ -8,7 +8,8 @@
 // Retail: Common.dll.
 
 #include "Common/SystemManager.h"
-#include "Behavior.h" // SystemManagerTimerTable::IsMissileWithinEvade*Time declarations
+#include "Behavior.h"
+#include "Common/DamageList.h"
 #include "Common/IObjInspectImpl.h"
 #include "Common/IObjDB.h"
 #include "Common/AISteer.h"
@@ -24,6 +25,7 @@
 #include "Common/Spatial.h"
 #include "Math/X87Trig.h"
 
+#include <cfloat>
 #include <cmath>
 #include <cstdlib>
 #include <cstdint>
@@ -145,12 +147,11 @@ bool SystemManagerTimerTable::GetOwnScanList(ScanList const*& outList, unsigned 
     return result == 0;
 }
 
-// See Behavior.h. Each needs m_BestValueSoFar > 0, then is true on less or equal (false on
-// greater or unordered).
+// Only a positive impact time at or below the threshold triggers a reaction.
 // Retail: 0x062e8910
 bool SystemManagerTimerTable::IsMissileWithinEvadeBreakTime() const
 {
-    float const best = m_BestValueSoFar;
+    float const best = m_MinMissileImpactTime;
     if (!(best > 0.0f))
         return false;
     return best <= m_Owner->PersonalityData.MissileReaction.EvadeBreakMissileReactionTime;
@@ -159,7 +160,7 @@ bool SystemManagerTimerTable::IsMissileWithinEvadeBreakTime() const
 // Retail: 0x062e8940
 bool SystemManagerTimerTable::IsMissileWithinEvadeSlideTime() const
 {
-    float const best = m_BestValueSoFar;
+    float const best = m_MinMissileImpactTime;
     if (!(best > 0.0f))
         return false;
     return best <= m_Owner->PersonalityData.MissileReaction.EvadeSlideMissileReactionTime;
@@ -168,7 +169,7 @@ bool SystemManagerTimerTable::IsMissileWithinEvadeSlideTime() const
 // Retail: 0x062e8970
 bool SystemManagerTimerTable::IsMissileWithinEvadeAfterburnTime() const
 {
-    float const best = m_BestValueSoFar;
+    float const best = m_MinMissileImpactTime;
     if (!(best > 0.0f))
         return false;
     return best <= m_Owner->PersonalityData.MissileReaction.EvadeAfterburnMissileReactionTime;
@@ -185,8 +186,8 @@ void SystemManagerTimerTable::Construct()
     m_Targets = AITargetVector{};
     m_Built = 0;
     m_KeepCache = 0;
-    m_DecayRate = 0.0f;
-    m_Level = 0.0f;
+    m_MaxCombinedHealth = 0.0f;
+    m_DamageLevel = 0.0f;
     Reserved0xDC = 0;
     Gap0xF0 = 0;
 
@@ -209,7 +210,7 @@ void SystemManagerTimerTable::Construct()
     m_ListHeadNode = node;
     m_ListCount = 0;
 
-    m_BestValueSoFar = 3.402823466e38f; // FLT_MAX
+    m_MinMissileImpactTime = FLT_MAX;
 }
 
 // Called by IBehaviorManager's destructor on the timer list, a std::list whose node is
@@ -254,7 +255,7 @@ void SystemManagerTimerTable::AppendTimerListEntry(void* source)
     if (source == nullptr)
         return;
 
-    // The m_ObjectDB set by SystemManager::SetSharedListHead; not null-tested, as in retail.
+    // The m_ObjectDB set by SystemManager::SetObjectDB; not null-tested, as in retail.
     BehaviorMissileLaunchedEvent const* const launch = static_cast<BehaviorMissileLaunchedEvent const*>(source);
     IObjRW* const candidate = m_ObjectDB->FindByID(&launch->MissileID);
 
@@ -286,26 +287,18 @@ void SystemManagerTimerTable::AppendTimerListEntry(void* source)
     scratch.Set(nullptr);
 }
 
-// candidate is the BehaviorDamageEvent of IBehaviorManager::OnEvent case 0.
+// Collisions and zone damage do not trigger damage reactions.
 // Retail: 0x062e86d0
-void SystemManagerTimerTable::AccumulateTimerLevel(void* candidate)
+void SystemManagerTimerTable::AccumulateTimerLevel(void* eventData)
 {
-    // Only the parameter is tested; m_Owner and its SelfTarget.Iface are dereferenced blind.
-    if (candidate == nullptr)
+    if (eventData == nullptr)
         return;
-    BehaviorDamageEvent const* const damage = static_cast<BehaviorDamageEvent const*>(candidate);
-
-    int const currentID = (int)m_Owner->SelfTarget.Iface->GetID();
-
-    int const candidateID = (int)damage->ObjID;
-    int const candidateState = damage->Cause;
-
-    if (candidateID == currentID && 1 < candidateState && candidateState < 8)
-    {
-        float value;
-        value = damage->Damage;
-        m_Level += value;
-    }
+    BehaviorDamageEvent const* const damage = static_cast<BehaviorDamageEvent const*>(eventData);
+    int const ownerID = (int)m_Owner->SelfTarget.Iface->GetID();
+    int const damagedID = (int)damage->ObjID;
+    int const cause = damage->Cause;
+    if (damagedID == ownerID && (int)DamageCause::GUN <= cause && cause <= (int)DamageCause::MINE)
+        m_DamageLevel += damage->Damage;
 }
 
 // The original re-tests best > 0 before each of the three compares; the answer cannot
@@ -314,7 +307,7 @@ void SystemManagerTimerTable::AccumulateTimerLevel(void* candidate)
 // Retail: 0x062e8870
 bool SystemManagerTimerTable::HasMissileReactionTarget() const
 {
-    float const best = m_BestValueSoFar;
+    float const best = m_MinMissileImpactTime;
     if (!(best > 0.0f))
         return false;
 
@@ -323,7 +316,7 @@ bool SystemManagerTimerTable::HasMissileReactionTarget() const
            best <= reaction.EvadeAfterburnMissileReactionTime;
 }
 
-// m_DecayRate is the maximum shield plus the maximum hit points.
+// m_MaxCombinedHealth is the maximum shield plus the maximum hit points.
 // Retail: 0x062e6c60
 bool SystemManagerTimerTable::Arm(SystemManager* owner)
 {
@@ -351,14 +344,14 @@ bool SystemManagerTimerTable::Arm(SystemManager* owner)
 
     m_Built = 0;
     m_KeepCache = 0;
-    m_DecayRate = maxShield + maxHitPts;
+    m_MaxCombinedHealth = maxShield + maxHitPts;
 
     return true;
 }
 
 // ============================================================================
 // Rebuilds the timer thresholds from the personality. Each slot gets
-// TriggerThreshold = <percent> * m_DecayRate and Duration = <time> (1.0f for slots 0-2).
+// TriggerThreshold = <percent> * m_MaxCombinedHealth and Duration = <time> (1.0f for slots 0-2).
 // ============================================================================
 // Retail: 0x062e72d0
 bool SystemManagerTimerTable::RefreshTimerThresholdsFromPersonality()
@@ -371,7 +364,7 @@ bool SystemManagerTimerTable::RefreshTimerThresholdsFromPersonality()
     pub::AI::Personality::DamageReactionStruct const& d = p.DamageReaction;
     pub::AI::Personality::FormationUseStruct const& f = p.FormationParams;
 
-    float const scale = m_DecayRate;
+    float const scale = m_MaxCombinedHealth;
 
     SustainedThresholdTimer* const timers = this->m_Timers;
 
@@ -416,7 +409,7 @@ bool SystemManagerTimerTable::RefreshTimerThresholdsFromPersonality()
 // The nearest closing candidate within EvadeMissileDistance wins; the tail then
 // computes a time-to-impact estimate:
 //     BestDistance / (|CandidateVel| - |OwnerVel| * dot(norm OwnerVel, norm CandidateVel))
-// kept unrounded, and commits it to m_BestValueSoFar only when strictly less than
+// kept unrounded, and commits it to m_MinMissileImpactTime only when strictly less than
 // the previous value and strictly greater than zero (unordered fails both).
 // SystemManagerTimerTable::HasMissileReactionTarget compares that against three
 // MissileReaction time thresholds. The owner's GetVelocity is called twice in the tail, as
@@ -427,12 +420,12 @@ void SystemManagerTimerTable::UpdateCandidateScan(float /*UnusedArg*/)
 {
     m_BestCandidateWatcher.Set(nullptr);
 
-    float const NO_CANDIDATE = 3.402823466e38f;      // FLT_MAX
+    float const NO_CANDIDATE = FLT_MAX;
 
     // Only m_ListCount is tested; m_Owner is dereferenced unguarded inside the loop.
     if (m_ListCount == 0)
     {
-        m_BestValueSoFar = NO_CANDIDATE;
+        m_MinMissileImpactTime = NO_CANDIDATE;
         return;
     }
 
@@ -440,7 +433,7 @@ void SystemManagerTimerTable::UpdateCandidateScan(float /*UnusedArg*/)
     SystemManagerTimerListNode* cur = head->Next;
     if (cur == head)
     {
-        m_BestValueSoFar = NO_CANDIDATE;
+        m_MinMissileImpactTime = NO_CANDIDATE;
         return;
     }
 
@@ -516,7 +509,7 @@ void SystemManagerTimerTable::UpdateCandidateScan(float /*UnusedArg*/)
     // m_Owner and its Iface are dereferenced blind below.
     if (!found)
     {
-        m_BestValueSoFar = NO_CANDIDATE;
+        m_MinMissileImpactTime = NO_CANDIDATE;
         return;
     }
 
@@ -545,12 +538,12 @@ void SystemManagerTimerTable::UpdateCandidateScan(float /*UnusedArg*/)
     double const closingRate = candidateSpeed - ownerSpeed * dot;
     double const estimate = bestDistance / closingRate;
 
-    if (estimate < m_BestValueSoFar && estimate > 0.0)
-        m_BestValueSoFar = (float)estimate;
+    if (estimate < m_MinMissileImpactTime && estimate > 0.0)
+        m_MinMissileImpactTime = (float)estimate;
 }
 
 // ============================================================================
-// deltaTime is passed through to the candidate scan, which does not read it.
+// All reactions test the same damage level before it decays.
 // ============================================================================
 // Retail: 0x062e7010
 void SystemManagerTimerTable::Update(float deltaTime)
@@ -559,25 +552,25 @@ void SystemManagerTimerTable::Update(float deltaTime)
 
     // Every timer slot steps against the current level.
     for (int slot = 0; slot < TIMER_CHANNEL_COUNT; ++slot)
-        (void)m_Timers[slot].Update(deltaTime, m_Level);
+        (void)m_Timers[slot].Update(deltaTime, m_DamageLevel);
 
-    // Decay only while the old m_Level is positive. The unrounded difference is tested, so
+    // Decay only while the old m_DamageLevel is positive. The unrounded difference is tested, so
     // only a strictly negative result clamps to 0.
-    if (!(m_Level > 0.0f))
+    if (!(m_DamageLevel > 0.0f))
         return;
 
-    double const newLevel = m_Level -
-        (double)m_DecayScale * m_DecayRate * deltaTime;
-    m_Level = (float)newLevel;
+    double const newLevel = m_DamageLevel -
+        (double)m_DecayScale * m_MaxCombinedHealth * deltaTime;
+    m_DamageLevel = (float)newLevel;
     if (newLevel < 0.0)
-        m_Level = 0.0f;
+        m_DamageLevel = 0.0f;
 }
 
 using namespace CmnAiSteer;
 
 // ============================================================================
 // FindClosestObstacleToAvoid, the "pick the obstacle worth dodging" scan, and
-// HasTargetInForwardArc.
+// HasHostileInMineCone.
 // ============================================================================
 
 
@@ -601,7 +594,8 @@ namespace
     }
 } // namespace
 
-// See AISteerInternal.h for the reject tests and the two geometry arms.
+// Sweep boxes for asteroids and formation mates, spheres for other contacts. Return the
+// nearest predicted collision by current distance, regardless of impact time.
 // Retail: 0x062e7a30
 IObjInspect* SystemManagerTimerTable::FindClosestObstacleToAvoid(unsigned excludeID,
                                                                  unsigned typeMask)
@@ -638,11 +632,11 @@ IObjInspect* SystemManagerTimerTable::FindClosestObstacleToAvoid(unsigned exclud
         return nullptr;
 
     // ---- the look-ahead horizon ----
-    // `stopping distance / speed + 6 seconds` is a time; reach is how far the ship travels in
+    // `acceleration distance / speed + 6 seconds` is a time; reach is how far the ship travels in
     // it. lookAheadTime is the rounded value, but reachSq is built from the unrounded time and
     // rounded once.
     double const lookAheadTimeExact =
-        (double)(Behavior_QueryChainedRadiusEffect(sys->OwnerObject(), 0.0f,
+        (double)(Behavior_GetAccelerationDistance(sys->OwnerObject(), 0.0f,
                                                               THRUST_EQUIP_TRADELANE)) / speed
         + 6.0;
     float const lookAheadTime = (float)lookAheadTimeExact;
@@ -871,8 +865,9 @@ IObjInspect* SystemManagerTimerTable::FindClosestObstacleToAvoid(unsigned exclud
     return result;
 }
 
+// Look behind the ship for a hostile on a nearly parallel course within mine range.
 // Retail: 0x062e8400
-bool SystemManagerTimerTable::HasTargetInForwardArc(float maxAngle, float maxRange)
+bool SystemManagerTimerTable::HasHostileInMineCone(float maxAngle, float maxRange)
 {
     // The loop re-reads End on every pass.
     AITargetVector* const list = BuildAITargetList();
@@ -885,6 +880,7 @@ bool SystemManagerTimerTable::HasTargetInForwardArc(float maxAngle, float maxRan
         AITarget* const own = &m_Owner->SelfTarget;
         own->RefreshPos();
 
+        // The vector points from the contact to us. A positive dot puts it behind us.
         Vector d;
         d.x = own->CachedPos.x - elem->CachedPos.x;
         d.y = own->CachedPos.y - elem->CachedPos.y;
@@ -922,7 +918,7 @@ bool SystemManagerTimerTable::HasTargetInForwardArc(float maxAngle, float maxRan
         // Only a hostile attitude (<= -0.6f) goes on.
         float attitude;
         float reverseAttitude;
-        elem->GetCachedRange(&attitude, &reverseAttitude);
+        elem->GetCachedAttitudes(&attitude, &reverseAttitude);
         if (!(attitude <= -0.6f))
             continue;
 

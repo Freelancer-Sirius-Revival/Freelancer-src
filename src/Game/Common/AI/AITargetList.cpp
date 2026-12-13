@@ -56,7 +56,7 @@ unsigned AITarget::GetFlags()
 // The attitude pair towards the target (CachedAttitude, CachedReverseAttitude), queried on
 // first use and cached.
 // Retail: 0x062e6a80
-void AITarget::GetCachedRange(float* outLow, float* outHigh)
+void AITarget::GetCachedAttitudes(float* outAttitude, float* outReverseAttitude)
 {
     if (AttitudeValid == 0)
     {
@@ -82,8 +82,8 @@ void AITarget::GetCachedRange(float* outLow, float* outHigh)
         AttitudeValid = 1; // regardless of success/failure
     }
 
-    *outLow = CachedAttitude;
-    *outHigh = CachedReverseAttitude;
+    *outAttitude = CachedAttitude;
+    *outReverseAttitude = CachedReverseAttitude;
 }
 
 // The larger of the target's physical radius and its atmosphere range.
@@ -472,14 +472,14 @@ float SystemManagerTimerTable::GetClosestTrailingShipDistance()
             continue;
         }
 
-        if (!IsTargetCoAlignedAndAhead(elem, ownerElem, 0.0f))
+        if (!IsTargetCoAlignedAndBehind(elem, ownerElem, 0.0f))
         {
             continue;
         }
 
         float attitude = 0.0f;
         float reverseAttitude = 0.0f;
-        elem->GetCachedRange(&attitude, &reverseAttitude);
+        elem->GetCachedAttitudes(&attitude, &reverseAttitude);
         if (!(attitude <= HOSTILE_ATTITUDE_LOOSE))
         {
             continue;
@@ -531,7 +531,7 @@ IObjInspect* SystemManagerTimerTable::FindClosestHostileTarget(float maxClearanc
 
         float attitude = 0.0f;
         float reverseAttitude = 0.0f;
-        elem->GetCachedRange(&attitude, &reverseAttitude);
+        elem->GetCachedAttitudes(&attitude, &reverseAttitude);
         if (!(attitude <= HOSTILE_ATTITUDE_STRICT))
         {
             continue;

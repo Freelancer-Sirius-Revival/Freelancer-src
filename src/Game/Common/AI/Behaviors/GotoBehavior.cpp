@@ -146,7 +146,7 @@ int CGotoBehavior::OnEvaluateReadiness(float value)
     return result;
 }
 
-// The argument is unread.
+// Reject lane travel and certain ship manoeuvres. Loot bypasses the speed limit.
 // Retail: 0x062fda60
 EvaluateResult CGotoBehavior::Evaluate(unsigned int context)
 {
@@ -271,7 +271,7 @@ int CGotoBehavior::RunTick()
         // For the player, a watched object moving faster than 5 m/s ends the goto.
         if (self->Iface->IsPlayer() && IsDestinationMoving())
         {
-            ObjAffectOf(m_OwnerContext)->PlayShipVoice(2, 0);
+            ObjAffectOf(m_OwnerContext)->PlayShipVoice(SHIP_VOICE_GOTO_TARGET_MOVING, 0);
             return EndGoto(BEHAVIOR_UPDATE_ABORTED);
         }
 
@@ -368,7 +368,7 @@ bool CGotoBehavior::SteerTowardPoint(AITarget* self, float clearance)
 }
 
 // The watched destination object is gone: the goto fails. Retail disengages and reports twice,
-// the first time without leaving cruise; the player hears voice line 3 in between.
+// the first time without leaving cruise; a player ship gets the target-lost notice in between.
 int CGotoBehavior::EndWithLostDestination(AITarget* self)
 {
     m_StateFlags = (unsigned char)(m_StateFlags | BEHAVIOR_FLAG_DISENGAGE_REQUESTED);
@@ -377,7 +377,7 @@ int CGotoBehavior::EndWithLostDestination(AITarget* self)
     m_BehaviorMgr->SetDirectiveResult(BEHAVIOR_GOTO, pub::AI::DIRECTIVE_RESULT_FAILED);
 
     if (self->Iface->IsPlayer())
-        ObjAffectOf(m_OwnerContext)->PlayShipVoice(3, 0);
+        ObjAffectOf(m_OwnerContext)->PlayShipVoice(SHIP_VOICE_GOTO_TARGET_LOST, 0);
 
     return EndGoto(BEHAVIOR_UPDATE_ABORTED);
 }
@@ -621,9 +621,9 @@ bool CGotoBehavior::OnApplyDirective(pub::AI::CBaseOp const* directiveOp)
     case GOTO_KIND_OBJECT:
     {
         // Watch the object op.TargetID names.
-        IObjRW* const dest = static_cast<IObjRW*>(
-            objDB->FindVerifiedObject(reinterpret_cast<unsigned const*>(&m_GotoOp.TargetID)));
-        m_DestinationWatcher.Set(dest != nullptr ? static_cast<CWatchable const*>(dest) : nullptr);
+        IObjRW* const dest =
+            objDB->FindVerifiedObject(reinterpret_cast<unsigned const*>(&m_GotoOp.TargetID));
+        m_DestinationWatcher.Set(dest);
         m_Move.SetArrivalRange(m_ArrivalRange);
         IObjRW* const watched = WatchedObject(m_DestinationWatcher);
         m_Move.SetWatchObject(watched);
@@ -757,6 +757,7 @@ void CGotoBehavior::SetThrottle(float throttle)
     m_UserEngineOn = 1;
 }
 
+// Turning cruise off restores maximum throttle only if the player had requested cruise.
 // Retail: 0x062feb00
 void CGotoBehavior::SetCruise(bool on)
 {

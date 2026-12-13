@@ -87,8 +87,8 @@ private:
     bool IsSelfPlayer();
 
     // LAUNCH_STATE_PLAN_APPROACH: reads the launch target's dock hardpoints (GetDockHardpoints)
-    // into m_DockMount/m_DockMountBasis (xformA), m_DockPoint1/m_DockPoint1Basis (xformB) and
-    // m_DockPoint2/m_LaunchBasis (xformC). When m_OwnerContext->GetHardpoint("hpmount", ...)
+    // into m_DockMount/m_DockMountBasis (dock), m_DockPoint1/m_DockPoint1Basis (middle) and
+    // m_DockPoint2/m_LaunchBasis (outer). When m_OwnerContext->GetHardpoint("hpmount", ...)
     // succeeds, m_LaunchOffset is the hardpoint offset rotated into the owner's frame
     // (TransposeTransform) and becomes m_Move's offset.
     void ComputeLaunchApproachTransform();
@@ -97,32 +97,7 @@ private:
     // m_FlipHeadingOnExit, pi rotation of the three bases). Returns false only when the
     // watcher target is gone; the only caller ignores it.
     bool StartLaunchSequence();
-    // CMoveIdea::SetArrivalRange on m_Move.
-    void SetApproachSpeedParam(float value);
-    // CMoveIdea::SetMode on m_Move.
-    void ReleaseApproachStep(int flag);
-    // CMoveIdea::SetPosition on m_Move.
-    void SetApproachOffset(Vector const* offsetVector);
-    // CFaceIdea::CopyBasisFrom on m_Face: the 3x3 basis is copied in from the caller.
-    // LAUNCH_STATE_EXIT_BAY, LAUNCH_STATE_FLY_OUT and LAUNCH_STATE_TURN_AROUND.
-    void PushApproachBasisToSubObjectB(void const* srcVectorBlock);
-    // CMoveIdea::SetThrottleScale on m_Move.
-    void SetApproachThrottleScale(float scale);
-    // CMoveIdea::SetStopStyle on m_Move.
-    void SetApproachMode(int mode);
 
-    // CBaseIdea::Update / CBaseIdea::Commit on either idea.
-    int TickSubObject(CBaseIdea* subObject, float deltaTime);
-    void ReleaseSubObject(CBaseIdea* subObject);
-    // CFaceIdea::SetFacingTolerance on m_Face; LAUNCH_STATE_TURN_AROUND passes pi/8.
-    void SetHardpointCone(float angle);
-    // The engine throttle through m_SysMgr->Thrust; LAUNCH_STATE_FLY_OUT, when
-    // m_HalfThrottleOnExit is set.
-    void AdjustNavHelperThrottle(float value);
-
-
-public:
-private:
     CMoveIdea m_Move;
     CFaceIdea m_Face;
 
@@ -150,14 +125,14 @@ private:
     // StartLaunchSequence().
     // ------------------------------------------------------------------
     Vector m_LaunchOffset;             // The TransposeTransform result.
-    Vector m_DockPoint2;             // From xformC.
-    // xformC's basis; LAUNCH_STATE_FLY_OUT rotates it by pi in the (x, z) plane.
+    Vector m_DockPoint2;             // Outer hardpoint.
+    // Outer hardpoint's basis; LAUNCH_STATE_FLY_OUT rotates it by pi in the (x, z) plane.
     Vector m_LaunchBasis[3];
-    Vector m_DockPoint1;             // From xformB.
-    Vector m_DockPoint1Basis[3];    // xformB's basis.
-    Vector m_DockMount;             // From xformA.
-    Vector m_DockMountBasis[3];    // xformA's basis.
-    // 15 at first; LAUNCH_STATE_EXIT_BAY passes it to SetApproachThrottleScale().
+    Vector m_DockPoint1;             // Middle hardpoint.
+    Vector m_DockPoint1Basis[3];    // Middle hardpoint's basis.
+    Vector m_DockMount;             // Dock hardpoint.
+    Vector m_DockMountBasis[3];    // Dock hardpoint's basis.
+    // 15 at first; LAUNCH_STATE_EXIT_BAY passes it to m_Move.SetThrottleScale().
     float m_LaunchThrottleScale;
     unsigned char m_HalfThrottleOnExit;
     unsigned char m_FlipHeadingOnExit;

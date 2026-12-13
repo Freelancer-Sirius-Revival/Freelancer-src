@@ -41,7 +41,7 @@ CMoveIdea::CMoveIdea()
     , m_Watcher()
     , m_Position{}
     , m_Direction{}
-    , m_Mode(0)
+    , m_Mode(MOVE_MODE_ENGINE)
     , m_MaxThrustBearing(PI_FLOAT)
     , m_ArrivalRange(200.0f)
     , m_Throttle(1.0f)
@@ -55,6 +55,7 @@ CMoveIdea::CMoveIdea()
 {
 }
 
+// Cache the turn rate and full engine speed for the turn-circle estimate.
 // Retail: 0x062d4f20
 bool CMoveIdea::SetContext(IObjRW* inObject, SystemManager* inHandle, IBehaviorManager* inContext)
 {
@@ -80,6 +81,8 @@ bool CMoveIdea::SetContext(IObjRW* inObject, SystemManager* inHandle, IBehaviorM
     return true;
 }
 
+// Arrival and braking use the distance to the original target. Avoidance can redirect
+// thrust and force engine mode for this tick without changing that distance.
 // Retail: 0x062d4fa0
 int CMoveIdea::Update(float deltaTime)
 {
@@ -88,10 +91,7 @@ int CMoveIdea::Update(float deltaTime)
         return IDEA_RESULT_NO_TARGET;
     }
 
-    // Every steering path below returns IDEA_RESULT_RUNNING.
-    IdeaResult const result = IDEA_RESULT_RUNNING;
-
-    float bestDistSq = BitCast<float>(0x7effffffu);
+    float distanceSq = BitCast<float>(0x7effffffu);
 
     // Neither m_Handle nor the ship's interface is tested.
     AITarget* const nav = &m_Handle->SelfTarget;
@@ -111,14 +111,13 @@ int CMoveIdea::Update(float deltaTime)
 
     // Only object and point targets give a distance; the others keep the large starting
     // value.
-    CWatchable const* const rawBlock = m_Watcher.Target();
-    IObjRW const* const watchedOuter = ObjRwFromWatchable(rawBlock);
+    IObjRW const* const watched = WatchedObject(m_Watcher);
 
     if (m_TargetKind == MOVE_TARGET_OBJECT)
     {
         // The clearance squared in double, rounded to float once.
-        double const clearance = GetInterceptClearanceOfIface(nav, watchedOuter);
-        bestDistSq = (float)(clearance * clearance);
+        double const clearance = GetInterceptClearanceOfIface(nav, watched);
+        distanceSq = (float)(clearance * clearance);
     }
     else if (m_TargetKind == MOVE_TARGET_POINT)
     {
@@ -126,12 +125,12 @@ int CMoveIdea::Update(float deltaTime)
         double const dx = (double)lead.x - m_Position.x;
         double const dy = (double)lead.y - m_Position.y;
         double const dz = (double)lead.z - m_Position.z;
-        bestDistSq = (float)((dz * dz + dy * dy) + dx * dx);
+        distanceSq = (float)((dz * dz + dy * dy) + dx * dx);
     }
 
     // Arrive only on strictly less (NaN continues); the range is squared in double.
     float const range = m_ArrivalRange;
-    if (bestDistSq < (double)range * range)
+    if (distanceSq < (double)range * range)
     {
         Commit();
         return IDEA_RESULT_DONE;
@@ -140,16 +139,16 @@ int CMoveIdea::Update(float deltaTime)
     // The PathfindManager is read once and not tested.
     PathfindManager const* const pathfind = m_Context->GetPathfind();
 
-    bool const slotOverride = (((unsigned)pathfind->GetAvoidRecordKind() >> 1) & 1) != 0;
+    bool const useAvoidPoint = (pathfind->GetAvoidRecordKind() & AVOID_RECORD_POINT) != 0;
 
     Vector goal{ 0.0f, 0.0f, 0.0f };
-    if (slotOverride)
+    if (useAvoidPoint)
     {
         goal = pathfind->GetAvoidTargetPoint();
     }
     else if (m_TargetKind == MOVE_TARGET_OBJECT)
     {
-        GetIfacePositionOrZero(&goal, watchedOuter);
+        GetIfacePositionOrZero(&goal, watched);
     }
     else if (m_TargetKind == MOVE_TARGET_POINT)
     {
@@ -159,10 +158,10 @@ int CMoveIdea::Update(float deltaTime)
     {
         // A point 10000 units down the direction. z's product rounds to float first; x's and
         // y's stay in double until the add.
-        double const farValue = 10000.0;
-        float const farZ = (float)((double)m_Direction.z * farValue);
-        goal.x = (float)((double)m_Direction.x * farValue + lead.x);
-        goal.y = (float)((double)m_Direction.y * farValue + lead.y);
+        double const DIRECTION_DISTANCE = 10000.0;
+        float const farZ = (float)((double)m_Direction.z * DIRECTION_DISTANCE);
+        goal.x = (float)((double)m_Direction.x * DIRECTION_DISTANCE + lead.x);
+        goal.y = (float)((double)m_Direction.y * DIRECTION_DISTANCE + lead.y);
         goal.z = (float)((double)farZ + lead.z);
     }
 
@@ -170,15 +169,15 @@ int CMoveIdea::Update(float deltaTime)
     // through.
     if (m_Mode == MOVE_MODE_CRUISE && m_StopStyle != MOVE_STOP_FLY_THROUGH)
     {
-        double const threshold = 3.0 * 300.0;
-        if (threshold * threshold > (double)bestDistSq)
+        double const CRUISE_EXIT_DISTANCE = 3.0 * 300.0;
+        if (CRUISE_EXIT_DISTANCE * CRUISE_EXIT_DISTANCE > (double)distanceSq)
         {
             m_Mode = MOVE_MODE_ENGINE;
         }
     }
 
     // m_StopStyle picks the braking distance; MOVE_STOP_FLY_THROUGH leaves 0.
-    float speed = 0.0f;
+    float brakingDistance = 0.0f;
     if (m_StopStyle == MOVE_STOP_THROTTLE_CUT || m_StopStyle == MOVE_STOP_IDEA)
     {
         Vector const velocity = m_Handle->SelfTarget.Iface->GetVelocity();
@@ -186,42 +185,38 @@ int CMoveIdea::Update(float deltaTime)
 
         if (m_StopStyle == MOVE_STOP_THROTTLE_CUT)
         {
-            speed = Behavior_GetCoastDistance(m_Object, magnitude);
+            brakingDistance = Behavior_GetCoastDistance(m_Object, magnitude);
         }
         else
         {
             ThrustEquipType const type = (m_Mode == MOVE_MODE_TRADELANE) ? THRUST_EQUIP_TRADELANE : THRUST_EQUIP_ENGINE;
-            speed = Behavior_GetDistanceTravelled(m_Object, -1.0f, magnitude, 0.0f, type);
+            brakingDistance = Behavior_GetDistanceTravelled(m_Object, -1.0f, magnitude, 0.0f, type);
         }
     }
 
-    // In double; never stored.
-    double const scaledSpeed = (double)speed * 0.8f;
+    double const scaledBrakingDistance = (double)brakingDistance * 0.8f;
 
     // The mode for this tick, read after the cruise end above. An avoidance point from the
     // avoidance system, or one scaled below 1, forces engine mode.
-    int modeEff = m_Mode;
-    if (slotOverride)
+    int effectiveMode = m_Mode;
+    if (useAvoidPoint)
     {
-        if (pathfind->GetAvoidRecordSource() == AVOID_SOURCE_AVOIDANCE)
+        if (pathfind->GetAvoidRecordSource() == AVOID_SOURCE_AVOIDANCE ||
+            pathfind->GetAvoidPointScale() < 1.0f)
         {
-            modeEff = 0;
-        }
-        else if (pathfind->GetAvoidPointScale() < 1.0f)
-        {
-            modeEff = 0;
+            effectiveMode = MOVE_MODE_ENGINE;
         }
     }
 
-    // Gate and its square in double; NaN counts as not close.
-    double const gate = scaledSpeed + m_ArrivalRange;
-    bool const close = ((double)bestDistSq < gate * gate);
+    // Keep the braking range and its square in double. NaN skips braking.
+    double const brakingRange = scaledBrakingDistance + m_ArrivalRange;
+    bool const withinBrakingRange = (double)distanceSq < brakingRange * brakingRange;
 
     // Each mode arm asks for the velocity itself, as the original does. m_Handle is not
     // tested.
-    if (modeEff == 2)
+    if (effectiveMode == MOVE_MODE_CRUISE)
     {
-        if (close)
+        if (withinBrakingRange)
         {
             Vector const velocity = m_Handle->SelfTarget.Iface->GetVelocity();
             // Against 0.1 in double; NaN skips.
@@ -237,7 +232,7 @@ int CMoveIdea::Update(float deltaTime)
                 {
                     m_EmbeddedStop.Update(deltaTime);
                 }
-                return result;
+                return IDEA_RESULT_RUNNING;
             }
         }
 
@@ -251,19 +246,19 @@ int CMoveIdea::Update(float deltaTime)
         {
             m_Handle->Thrust.EngageCruise(false);
         }
-        return result;
+        return IDEA_RESULT_RUNNING;
     }
 
-    if (modeEff == 1)
+    if (effectiveMode == MOVE_MODE_TRADELANE)
     {
-        if (close)
+        if (withinBrakingRange)
         {
             Vector const velocity = m_Handle->SelfTarget.Iface->GetVelocity();
             if (VelocityMagnitude(velocity) > 0.1)                   // double 0.1
             {
                 Vector const zeroVector{ 0.0f, 0.0f, 0.0f };
                 m_Handle->Thrust.SetNudgeDirection(zeroVector);
-                return result;
+                return IDEA_RESULT_RUNNING;
             }
         }
 
@@ -275,15 +270,15 @@ int CMoveIdea::Update(float deltaTime)
                                 dir.y * m_Throttle,
                                 dir.z * m_Throttle };
         m_Handle->Thrust.SetNudgeDirection(scaledDir);
-        return result;
+        return IDEA_RESULT_RUNNING;
     }
 
-    if (modeEff != 0)
+    if (effectiveMode != MOVE_MODE_ENGINE)
     {
-        return result;
+        return IDEA_RESULT_RUNNING;
     }
 
-    if (close)
+    if (withinBrakingRange)
     {
         Vector const velocity = m_Handle->SelfTarget.Iface->GetVelocity();
         // This arm compares against the float 0.1f, not the double the other two arms use.
@@ -298,7 +293,7 @@ int CMoveIdea::Update(float deltaTime)
             {
                 m_EmbeddedStop.Update(deltaTime);
             }
-            return result;
+            return IDEA_RESULT_RUNNING;
         }
     }
 
@@ -308,18 +303,18 @@ int CMoveIdea::Update(float deltaTime)
     {
         m_Handle->Thrust.SetThrottle(0.0f, THROTTLE_MODE_ENGINE);
         m_Handle->Thrust.SetEngineActive(m_KillEngineOffBearing == 0);
-        return result;
+        return IDEA_RESULT_RUNNING;
     }
 
     // The smaller of m_Throttle and one candidate: with any avoidance record its point scale
     // (the whole kind is tested here, not the point bit), else the turn-circle estimate.
-    float speed2 = m_Throttle;
-    if (pathfind->GetAvoidRecordKind() != 0)
+    float engineThrottle = m_Throttle;
+    if (pathfind->GetAvoidRecordKind() != AVOID_RECORD_NONE)
     {
-        float const slotValue = pathfind->GetAvoidPointScale();
-        if (slotValue < speed2)
+        float const avoidScale = pathfind->GetAvoidPointScale();
+        if (avoidScale < engineThrottle)
         {
-            speed2 = slotValue;
+            engineThrottle = avoidScale;
         }
     }
     else
@@ -328,21 +323,20 @@ int CMoveIdea::Update(float deltaTime)
         double const cost = EstimateTurnCircleApproachCost(
             m_Object, goal,
             m_MaxAngularSpeedXY, m_MaxSpeed);
-        if (cost < (double)speed2)
+        if (cost < (double)engineThrottle)
         {
-            speed2 = (float)cost;
+            engineThrottle = (float)cost;
         }
     }
 
-    // Only this call's result is used: false (the gate refused) gives IDEA_RESULT_FAILED.
-    if (m_Handle->Thrust.SetThrottle(speed2, THROTTLE_MODE_ENGINE))
-    {
-        return result;
-    }
-    return IDEA_RESULT_FAILED;
+    // Only the engine path reports a refused throttle command.
+    if (!m_Handle->Thrust.SetThrottle(engineThrottle, THROTTLE_MODE_ENGINE))
+        return IDEA_RESULT_FAILED;
+    return IDEA_RESULT_RUNNING;
 }
 
-// Neither m_Handle nor m_Context is tested.
+// Release the avoidance exclusion on arrival. Fly-through and trade-lane moves keep
+// both throttles, but every move clears the nudge.
 // Retail: 0x062d56b0
 void CMoveIdea::Commit()
 {
@@ -399,13 +393,15 @@ void CMoveIdea::SetDirectionFrom(Matrix const* src)
     NormalizeX87(m_Direction);
 }
 
+// Exclude the watched object from avoidance while approaching it. A null object clears
+// both the exclusion and the cached destination.
 // Retail: 0x062d5760
-void CMoveIdea::SetWatchObject(IObjRW const* object2)
+void CMoveIdea::SetWatchObject(IObjRW const* object)
 {
     // The PathfindManager pointer is taken before the null test.
     PathfindManager* const pathfind = m_Context->GetPathfind();
 
-    if (object2 == nullptr)
+    if (object == nullptr)
     {
         m_TargetKind = MOVE_TARGET_NONE;
         m_Watcher.Set(nullptr);
@@ -415,7 +411,7 @@ void CMoveIdea::SetWatchObject(IObjRW const* object2)
     }
 
     m_TargetKind = MOVE_TARGET_OBJECT;
-    m_Watcher.Set(object2);
+    m_Watcher.Set(object);
 
     // Both read the watched object back from m_Watcher without a null test. The id goes
     // through a fresh GetPathfind(), the position through the pointer taken above.
@@ -426,7 +422,8 @@ void CMoveIdea::SetWatchObject(IObjRW const* object2)
     pathfind->SetCachedTargetPosition(pos.x, pos.y, pos.z);
 }
 
-// m_Handle is not tested.
+// Clear the old mode's control on a switch, except that entering cruise from engine
+// mode leaves the engine throttle alone.
 // Retail: 0x062d5980
 void CMoveIdea::SetMode(int newMode)
 {
@@ -478,8 +475,8 @@ void CMoveIdea::SetThrottle(float value)
     m_Throttle = value;
 }
 
-// Another mode passes value's bits as the thrust equipment type, as the original does; m_Mode
-// holds whatever CLaunchBehavior passes to SetMode.
+// Project the requested speed onto the current mode's throttle. For an unknown mode,
+// the original passes the speed bits as the thrust equipment type.
 // Retail: 0x062d5a20
 void CMoveIdea::SetThrottleScale(float value)
 {
@@ -524,7 +521,7 @@ void CMoveIdea::MoveToPoint(Vector const& pos)
 // SetMode(MOVE_MODE_CRUISE) written out: only trade-lane mode gets the zero nudge.
 void CMoveIdea::EnterCruiseMode()
 {
-    if (m_Mode != MOVE_MODE_CRUISE && m_Mode == MOVE_MODE_TRADELANE)
+    if (m_Mode == MOVE_MODE_TRADELANE)
     {
         Vector zeroDir{ 0.0f, 0.0f, 0.0f };
         m_Handle->Thrust.SetNudgeDirection(zeroDir);

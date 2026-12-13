@@ -21,6 +21,7 @@ CFreeFlightBehavior::~CFreeFlightBehavior()
 {
 }
 
+// Use a distant destination to keep Goto running under the player's steering input.
 // Retail: 0x062c6ee0
 void CFreeFlightBehavior::OnEngage()
 {

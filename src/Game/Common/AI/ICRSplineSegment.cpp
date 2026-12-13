@@ -47,6 +47,7 @@ Vector ICRSplineSegment::CalculateSplineVector(float t)
     return result;
 }
 
+// Normalize the chord around t, sampling beyond the segment when t is near an endpoint.
 // Retail: 0x06332bb0
 Vector ICRSplineSegment::CalculateSplineTangent(float t)
 {
@@ -69,6 +70,7 @@ Vector ICRSplineSegment::CalculateSplineTangent(float t)
     return result;
 }
 
+// Weight every chord by the parameter step and start the first chord at P0.
 // Retail: 0x06332c60
 void ICRSplineSegment::CalculateArclength()
 {
@@ -89,6 +91,7 @@ void ICRSplineSegment::CalculateArclength()
     }
 }
 
+// Integer division samples only the endpoints. This sum starts at P1 and omits the step factor.
 // Retail: 0x06332d30
 float ICRSplineSegment::GetSplineLength()
 {
@@ -111,6 +114,7 @@ float ICRSplineSegment::GetSplineLength()
     return total;
 }
 
+// Keep stepping until the squared distance first increases. There is no endpoint test.
 // Retail: 0x06332df0
 float ICRSplineSegment::GetTFromPoint(Vector const& point, float startT, float stepT)
 {
@@ -123,7 +127,7 @@ float ICRSplineSegment::GetTFromPoint(Vector const& point, float startT, float s
     double const startDx = (double)start.x - point.x;
     double const startDy = (double)start.y - point.y;
     double const startDz = (double)start.z - point.z;
-    float bestDist = (float)(startDx * startDx + startDz * startDz + startDy * startDy);
+    float bestDistanceSq = (float)(startDx * startDx + startDz * startDz + startDy * startDy);
 
     float t = startT;
     for (;;)
@@ -133,10 +137,10 @@ float ICRSplineSegment::GetTFromPoint(Vector const& point, float startT, float s
         double const dx = (double)v.x - point.x;
         double const dy = (double)v.y - point.y;
         double const dz = (double)v.z - point.z;
-        double const nextDist = dz * dz + dy * dy + dx * dx;
-        if (nextDist > bestDist)
+        double const nextDistanceSq = dz * dz + dy * dy + dx * dx;
+        if (nextDistanceSq > bestDistanceSq)
             break;
-        bestDist = (float)nextDist;
+        bestDistanceSq = (float)nextDistanceSq;
         t = nextT;
     }
     return t;

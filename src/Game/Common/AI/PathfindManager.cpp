@@ -106,11 +106,11 @@ PathfindManager::PathfindManager(IBehaviorManager* newOwner)
     m_ZoneProbePeriod = 1.0f;
 
     // Three phase offsets, rand() * (1/32768) * period, rand() called in this order.
-    m_ZoneProbeTimer = (float)std::rand() * 3.0517578e-05f * m_ZoneProbePeriod;
+    m_ZoneProbeTimer = (float)std::rand() * (1.0f / 32768.0f) * m_ZoneProbePeriod;
     m_AvoidanceTickPeriod = 0.5f;
-    m_AvoidanceTickTimer = (float)std::rand() * 3.0517578e-05f * m_AvoidanceTickPeriod;
+    m_AvoidanceTickTimer = (float)std::rand() * (1.0f / 32768.0f) * m_AvoidanceTickPeriod;
     m_AvoidRecordPeriod = 0.1f;
-    m_AvoidRecordTimer = (float)std::rand() * 3.0517578e-05f * m_AvoidRecordPeriod;
+    m_AvoidRecordTimer = (float)std::rand() * (1.0f / 32768.0f) * m_AvoidRecordPeriod;
 
     m_BlendAvoidNudge = false;
     m_ZoneProperties = 0;
@@ -151,7 +151,7 @@ void PathfindManager::SetObjectDB(IObjDB* objectDB)
 
     // The original runs the GetZoneDB()->GetID() pair twice and stores only the second result.
     // The zone database is the system's Universe::ISystem (the same chain
-    // CheckLauncherLineOfFireCached walks).
+    // SystemManagerGunGroupManager::IsLineOfFireBlocked walks).
     Universe::ISystem const* zoneDB = objectDB->GetZoneDB();
     (void)zoneDB->GetID();
     zoneDB = objectDB->GetZoneDB();
@@ -184,19 +184,20 @@ bool PathfindManager::GetUserZone(UserZone& outZone)
     return false;
 }
 
+// Disabling either form of avoidance clears the current record, even when only one bit is set.
 // Retail: 0x062dd3d0
 void PathfindManager::SetAvoidanceAllowed(int value, unsigned int mask)
 {
-    unsigned char const byte = (unsigned char)value;
+    unsigned char const allowed = (unsigned char)value;
     if ((mask & AVOIDANCE_POINT) != 0)
-        m_AvoidPointAllowed = byte;
-    unsigned int const bit0 = mask & AVOIDANCE_OBSTACLE_NUDGE;
-    if (bit0 != 0)
-        m_ObstacleNudgeAllowed = byte;
-    if (byte != 0)
+        m_AvoidPointAllowed = allowed;
+    unsigned int const nudgeMask = mask & AVOIDANCE_OBSTACLE_NUDGE;
+    if (nudgeMask != 0)
+        m_ObstacleNudgeAllowed = allowed;
+    if (allowed != 0)
         return;
 
-    if (bit0 != 0 && (m_AvoidRecordKind & AVOID_RECORD_NUDGE) != 0)
+    if (nudgeMask != 0 && (m_AvoidRecordKind & AVOID_RECORD_NUDGE) != 0)
     {
         Vector zero = {0.0f, 0.0f, 0.0f};
         m_Owner->GetSys()->Thrust.SetNudgeDirection(zero);
@@ -213,6 +214,7 @@ void PathfindManager::SetAvoidanceAllowed(int value, unsigned int mask)
     m_AvoidRecordSource = AVOID_SOURCE_NONE;
 }
 
+// The zone probe, steering record and contact scan each run on a separate timer.
 // Retail: 0x062dd760
 void PathfindManager::Update(float dt)
 {
@@ -254,7 +256,7 @@ void PathfindManager::Update(float dt)
     }
 
     // Idle, Launch, FreeFlight and no behavior drop the obstacle state.
-    if (behaviorIndex == BEHAVIOR_IDLE || behaviorIndex == BEHAVIOR_LAUNCH || behaviorIndex == BEHAVIOR_FREE_FLIGHT || behaviorIndex == -1)
+    if (behaviorIndex == BEHAVIOR_IDLE || behaviorIndex == BEHAVIOR_LAUNCH || behaviorIndex == BEHAVIOR_FREE_FLIGHT || behaviorIndex == BEHAVIOR_NONE)
     {
         m_Avoidance.ResetContact();
         m_Reaction.ResetState();
@@ -319,6 +321,7 @@ void PathfindManager::Update(float dt)
     (void)m_Owner->OwnerObject()->IsPlayer();
 }
 
+// A point to steer towards takes priority over a lateral nudge.
 // Retail: 0x062dd580
 void PathfindManager::RefreshAvoidance()
 {
@@ -382,6 +385,7 @@ void PathfindManager::RefreshAvoidance()
     m_AvoidRecordKind = AVOID_RECORD_NUDGE;
 }
 
+// Try the user zone, the current reaction heading and finally the last contact, in that order.
 // Retail: 0x062dda10
 PathfindManager::AvoidPointResult PathfindManager::SelectAvoidancePoint(Vector* outPoint,
                                                                        float* outScale,
@@ -454,7 +458,7 @@ PathfindManager::AvoidPointResult PathfindManager::SelectAvoidancePoint(Vector* 
     if (m_Avoidance.GetAvoidPoint(&point, &objectID) && objectID != (unsigned)m_AvoidExcludeID)
     {
         *outPoint = point;
-        *outScale = m_Avoidance.GetCloseRateScale();
+        *outScale = m_Avoidance.GetContactTimeScale();
         *outKind = AVOID_SOURCE_AVOIDANCE;
         m_LastAvoidPointKind = AVOID_SOURCE_AVOIDANCE;
         return AVOID_POINT_FOUND;
@@ -464,6 +468,7 @@ PathfindManager::AvoidPointResult PathfindManager::SelectAvoidancePoint(Vector* 
     return AVOID_POINT_NONE;
 }
 
+// Prefer a predicted collision from the scanner. Fall back to the last raycast contact.
 // Retail: 0x062de050
 int PathfindManager::SelectObstacleDirection(Vector* outDirection, IObjRW** outObstacle, unsigned excludeID)
 {
@@ -569,20 +574,8 @@ bool ZoneFrame::ClampPointToBoxSurface(Vector const* src, Vector* dst) const
     return wasOutside;
 }
 
-// Both user-zone probes start by fetching the owner position (GetIfacePositionOrZero) in
-// every mode. Mode 2 resolves m_Zone.TargetKey through the owner's object database and takes
-// the found object's position.
-
-// Is probePoint inside the volume? The original has a float* out-parameter it never touches;
-// it is dropped here.
-//   * A disabled probe admits everything, as in the original.
-//   * Mode 0 / 2: sphere at TargetPoint (mode 2 does not write the cache); a missing
-//     database or target returns false outright, ignoring Invert.
-//   * Mode 1: oriented box; the squared distance to the clamped point is negated when the
-//     point was not outside, and the point is inside iff that is < 0 (an interior point
-//     still moves one axis, so the test is not degenerate).
-//   * Mode >= 3: result stays false.
-//   * Invert flips the result.
+// Box zones test probePoint. Both sphere modes test the owner's position instead.
+// A missing target fails before inversion. A disabled zone admits every point.
 // Retail: 0x062db830
 bool PathfindManager::UserZoneContainsPoint(Vector const* probePoint)
 {
@@ -658,20 +651,9 @@ bool PathfindManager::UserZoneContainsPoint(Vector const* probePoint)
     return inside;
 }
 
-// "How far am I from the volume": returns 0 with a unit approach direction in *outDir, or 2
-// ("not applicable") on every rejection.
-//   * Disabled -> 2.
-//   * Mode 0: gate = |ownerPos - TargetPoint| - Radius, dir = normalize(TargetPoint - ownerPos).
-//   * Mode 1: the owner's own position is clamped to the box (the original runs the clamp
-//     twice with identical inputs; once here); gate = sqrt of the signed squared distance when
-//     it is > 0, else 0. dir = normalize(boxCenter - ownerPos).
-//   * Mode 2: refreshes (writes) TargetPoint from the live object, then as mode 0; a missing
-//     database or target -> 2.
-//   * Mode >= 3: the 0.0 gate fails both tests, so always 2; *outDir untouched.
-//   * Gate: Invert == 0 needs gate > 0 and writes dir; Invert != 0 needs gate < 0 and writes
-//     -dir.
-// Callers: SelectAvoidancePoint, CDodgeIdea, CBreakAwayIdea, CDodgeMissileIdea and
-// CTargetManager::UpdateAttackTargetOverride.
+// Return 0 and a direction towards the zone, or away from an inverted sphere.
+// Box distances clamp to zero inside, so an inverted box never supplies a direction.
+// Return 2 without writing outDir when no correction applies.
 // Retail: 0x062ddcd0
 int PathfindManager::GetUserZoneApproachDirection(Vector* outDir)
 {
@@ -684,7 +666,7 @@ int PathfindManager::GetUserZoneApproachDirection(Vector* outDir)
     int const mode = m_Zone.Mode;
 
     // The gate value stays in double until the final compare.
-    double gateValue = 0.0f;
+    double boundaryDistance = 0.0f;
     Vector dir = {0.0f, 0.0f, 0.0f};
 
     if (mode == pub::AI::CSetZoneBehaviorParams::ZONE_OBJECT)
@@ -709,7 +691,7 @@ int PathfindManager::GetUserZoneApproachDirection(Vector* outDir)
         float const by = ownerPos.y - target->y;
         float const bz = ownerPos.z - target->z;
         float const radius = m_Zone.Radius;
-        gateValue = std::sqrt(((double)by * by + (double)bz * bz) + (double)bx * bx) - radius;
+        boundaryDistance = std::sqrt(((double)by * by + (double)bz * bz) + (double)bx * bx) - radius;
 
         // No zero-length guard, as in the original.
         dir.x = target->x - ownerPos.x;
@@ -746,7 +728,7 @@ int PathfindManager::GetUserZoneApproachDirection(Vector* outDir)
 
         // A NaN gate is rejected below either way. The original evaluates the chain twice
         // with identical results; only the second run's sqrt, rounded to float, is kept.
-        gateValue = (signedSq > 0.0f) ? (float)std::sqrt(signedSq) : 0.0f;
+        boundaryDistance = (signedSq > 0.0f) ? (float)std::sqrt(signedSq) : 0.0f;
 
         // No zero-length guard, as in the original.
         dir.x = boxCenter->x - ownerPos.x;
@@ -760,13 +742,13 @@ int PathfindManager::GetUserZoneApproachDirection(Vector* outDir)
 
     if (m_Zone.Invert == 0)
     {
-        if (!(gateValue > 0.0f))
+        if (!(boundaryDistance > 0.0f))
             return 2;
         *outDir = dir;
         return 0;
     }
 
-    if (!(gateValue < 0.0f))
+    if (!(boundaryDistance < 0.0f))
         return 2;
     outDir->x = -dir.x;
     outDir->y = -dir.y;

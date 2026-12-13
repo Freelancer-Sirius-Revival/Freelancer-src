@@ -49,14 +49,12 @@ struct ObstacleAvoidance
     // Breadth = max(|max.x - min.x|, |max.y - min.y|).
     void AttachOwner(IBehaviorManager* newOwner);
 
-    // Active, HasContact, ContactObjectID, ContactCloseRate, ContactTimer = 0, in that
+    // Active, HasContact, ContactObjectID, ContactTimeEstimate, ContactTimer = 0, in that
     // order.
     void ResetContact();
 
-    // One candidate deflection direction. Timer counts down to 0 every tick
-    // (Update's decay loop); a slot is only overwritten once its timer has
-    // expired, so a heading that was just tried and failed isn't immediately
-    // retried on the very next attempt.
+    // A recent probe hit. PathfindManager also uses this layout for obstacle capsules,
+    // with radius, segment start and segment vector in place of timer, point and normal.
     struct Slot
     {
         float Timer;        // cooldown; > 0 while "reserved"
@@ -75,7 +73,8 @@ struct ObstacleAvoidance
     float Breadth;                       // max(|max.x - min.x|, |max.y - min.y|)
     float ElapsedTime;                   // running dt accumulator (drives the probe spiral angle)
 
-    Slot Slots[25];
+    static int const SLOT_COUNT = 25;
+    Slot Slots[SLOT_COUNT];
 
     int CursorIndex;                         // round-robin slot cursor for replacement
     unsigned char Active;                     // true while actively steering around a contact
@@ -89,7 +88,7 @@ struct ObstacleAvoidance
     Vector AvoidPoint;
     unsigned char HasContact;
     float ContactTimer;
-    float ContactCloseRate;
+    float ContactTimeEstimate;  // seconds to the contact at current speed, zero at speed <= 1
 
     // Per-frame tick: ages the 25 slot timers; with a
     // physics system bound and the ship moving, casts a ray from the nose along a slowly
@@ -98,9 +97,9 @@ struct ObstacleAvoidance
     // a slot, and the active slots are averaged into the escape direction.
     void Update(float dt);
 
-    // 1.0f unless Active with a watched owner; then by ContactCloseRate: > 5.0 -> 0.8f,
+    // 1.0f unless Active with a watched owner; then by ContactTimeEstimate: > 5.0 -> 0.8f,
     // < 1.0 -> 0.4f, otherwise ((rate - 1.0) * 0.25)^2 * 0.4f + 0.4f.
-    float GetCloseRateScale() const;
+    float GetContactTimeScale() const;
 
     // While Active: *outDirection = AvoidDirection,
     // *outObjectID = ContactObjectID, true; otherwise false with both untouched.
@@ -125,34 +124,11 @@ bool ObstacleAvoidanceAverageActiveDirection(ObstacleAvoidance::Slot const* slot
 // angle = 0.3f.
 Vector RotateTowardBySlerp(Vector const& from, Vector const& to, float angle);
 
-// candidate is a m_DeflectionSlots[] entry with Timer reused as the clearance radius
-// (Point = segment start, Direction = segment vector); obstacle is a Transform
-// (backward = -MatrixColumn2).
-//
-// Algorithm: builds midpoint = candidate.Point + 0.5*candidate.Direction,
-// then dirToObstacle = normalize(obstacle.translation - midpoint) (a real square root, not
-// the fast-length idiom used later); returns 3 ("path irrelevant to this obstacle") if a ray
-// from midpoint along dirToObstacle doesn't even intersect the candidate's own swept-capsule
-// volume (RaySegmentCapsuleFirstHit). Three more re-derived unit directions
-// (obstacleDir, pointDir, obstacleToPointDir -- all returning 1, "too
-// close/urgent", if their source distance is under 1 unit) feed a
-// "roughly-aligned" gate (dot(obstacleDir, pointDir) > 0.9, i.e. the obstacle
-// sits within ~25.8 degrees of the straight line to point) that returns 1
-// unless the caller opted into the extra orientation check (extraCheck) and
-// the obstacle's own -MatrixColumn2 (its "backward" direction) is more than
-// ~31.8 degrees off obstacleToPointDir (dot < 0.85) -- i.e. the obstacle is
-// facing roughly away from point, making the straight-line proximity less
-// concerning. Past that gate, a fast-length distance compare
-// (capsule-hit-to-midpoint * 1.2 vs obstacle-to-midpoint) returns 2
-// ("close enough already, no reroute needed") if the capsule's own surface
-// is closer than 1.2x the obstacle itself. Otherwise, if point is already
-// within a fast-length 100 units of the obstacle, *outPoint = point unchanged
-// (0, "use point as-is"); else RotateTowardBySlerp(obstacleDir, pointDir, 0.3f)
-// computes a nudged direction, and a second RaySegmentCapsuleFirstHit along it
-// produces the final *outPoint (0 on success, 3 if even the nudged direction misses
-// the capsule).
+// The candidate describes the obstacle capsule. Cast from its midpoint towards the ship,
+// then turn that ray towards the destination to find a deflection point. Return 0 when
+// outPoint is usable, otherwise the corresponding PathfindManager::ObstaclePhase.
 int NudgeObstaclePathPoint(ObstacleAvoidance::Slot const& candidate, Vector const& point,
-                                       Transform const& obstacle, Vector* outPoint, bool extraCheck);
+                                       Transform const& ship, Vector* outPoint, bool checkHeading);
 
 // A PathfindManager member in the original that never reads `this`; fills a deflection slot
 // (Timer = capsule radius, Point = segment start, Direction = segment vector) for an obstacle

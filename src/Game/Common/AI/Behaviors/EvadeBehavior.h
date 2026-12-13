@@ -88,10 +88,10 @@ private:
     // OnUpdate accumulates m_DeltaTime; SetContext/OnEngage zero it; OnEvaluateReadiness and
     // PostUpdate set it to m_DodgeTime.
     float m_Elapsed;
-    // Timers[0] (EvadeBreakDamageTrigger) active: m_Elapsed jumps to m_DodgeTime (skip the
+    // EvadeBreakDamageTrigger active: m_Elapsed jumps to m_DodgeTime (skip the
     // dodge).
     unsigned char m_BreakDamageTriggered;
-    // Timers[1] (EvadeDodgeMoreDamageTrigger) latch: dodge with 3x cone and shorter interval.
+    // EvadeDodgeMoreDamageTrigger triples the cone and adjusts the dodge interval.
     unsigned char m_DodgeMore;
     // The original has two more bytes here that only the constructor writes (zero); OnUpdate
     // tests them to skip the dodge mode or finish instead of the break mode, which never

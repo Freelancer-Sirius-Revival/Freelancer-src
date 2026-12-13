@@ -45,17 +45,16 @@ namespace
     }
 } // namespace
 
+// Use the reference axes to preserve roll when the up hint is absent or nearly parallel.
 // Retail: 0x062e1f40
 void BuildOrientationBasis(Matrix& out, Matrix const& reference, Vector const& forward, Vector const* upHint)
 {
-    // The original builds the basis in a zero-filled local and copies it whole into out on
-    // every path.
     Matrix result;
 
     Vector zRaw = -forward;
 
-    // Double 0.0001; leaves on less only (NaN goes on). The degenerate exit
-    // copies the all-zero local.
+    // A very short forward vector takes the early exit before any matrix entries
+    // have been assigned. The default Matrix constructor leaves them uninitialized.
     double const zRawSq = ((double)zRaw.y * zRaw.y + (double)zRaw.z * zRaw.z) + (double)zRaw.x * zRaw.x;
     if (zRawSq < 0.0001)
     {
@@ -222,7 +221,7 @@ bool BuildPerpendicularFrame(Vector const& direction, Matrix* outFrame, float do
     return true;
 }
 
-// See AISteerInternal.h.
+// Rotate about a random axis. Positive bank angles use the reference up axis before rolling.
 // Retail: 0x062e2630
 Matrix* BuildRandomSpreadFrame(Matrix& out, Matrix const& reference,
                                           float spreadAngle, float bankAngle)
@@ -372,24 +371,8 @@ namespace
 } // namespace
 
 // ---------------------------------------------------------------------------
-// command is one Vector passed by value; the function returns &out.
-//
-// obj is an IObjInspect (the caller passes the idea's own bound object), not a
-// SystemManager::ExternalIface; it reads GetAngularVelocity(), GetTransform() (only the
-// rotation is copied), GetAxisThrottle, GetTimeToAccelerateAngularly,
-// GetAngularDistanceTravelled and GetProjectedAxisThrottleXY.
-//
-// What it computes. command is decomposed into its three projections on
-// the object's own orientation columns (p0/p1/p2). The column-0/column-1 pair
-// -- the pitch/yaw plane -- is scaled by a ratio derived from how far the
-// object still has to turn (the angle between its column 2 and the target
-// frame's column 2) versus referenceAngle, then clamped down twice: once by the
-// throttle the object can actually deliver in that plane, once by
-// GetProjectedAxisThrottleXY. The column-2 part is scaled independently by
-// a bank/roll factor derived from the column-1 angle. out = plane*ratio + p2*zFactor.
-//
-// Constants: 0.01 (double) and 0.01f, 0.001 (double) and 0.001f, 0.98 (double), 0.4f,
-// 0.3926991f (pi/8), 2.5464790f (8/pi), 0.5f, 1.5707964 (pi/2, double), 1.0f, -1.0f, 0.0f.
+// Limit pitch and yaw together using the remaining turn angle and available throttle.
+// Scale roll independently using the angle between the two up axes.
 // Retail: 0x062e2c70
 Vector* LimitAxisThrottleForTurn(Vector& out, IObjInspect const* obj, Vector command,
                                             Matrix const* targetFrame, float turnAngle,
@@ -563,8 +546,7 @@ namespace
     }
 } // namespace
 
-// Every x87 sum, product, FSQRT / FCOS / FSIN and compare is kept in double;
-// a value is rounded to float only where retail stores a float.
+// The return value reports steering. Even a false result can update the frame and bank vector.
 // Retail: 0x062e37e0
 bool ComputeBankedSteeringFrame(AITarget* elem, Vector const& targetDir, Matrix& workingFrame, Vector& bankVector, unsigned char mode)
 {
@@ -577,10 +559,9 @@ bool ComputeBankedSteeringFrame(AITarget* elem, Vector const& targetDir, Matrix&
     Vector const frameForward = MatrixColumn2(workingFrame);
     Vector const ifaceForward = MatrixColumn2(elem->Iface->GetTransform().rotation);
 
-    // mode != 0: against 0.98f; greater, equal or unordered returns false, else
-    // bankVector is taken into the iface's local frame (TransposeTransform).
+    // A world-space bank vector needs a turn large enough to bank. Convert it to ship space.
     Vector bankLocal;
-    if (mode != 0)
+    if (mode != BANK_VECTOR_LOCAL)
     {
         double const aligned = ((double)frameForward.x * ifaceForward.x +
                                 (double)frameForward.z * ifaceForward.z) +
@@ -887,7 +868,7 @@ namespace CmnAiSteer
     }
 }
 
-// See AISteer.h for the steps.
+// Return the shortest turn in world space and optionally its angle in radians.
 // Retail: 0x062e28f0
 Vector TurnHelper::GetAngularThrottle(Matrix const& a, Matrix const& b, float* outAngle)
 {

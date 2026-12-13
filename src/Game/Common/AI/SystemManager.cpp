@@ -98,15 +98,16 @@ void SystemManager::ClearFormationLeaderWatcherIfTarget(int targetID)
     }
 }
 
+// Connecting a live ship invalidates its cached scan targets.
 // Retail: 0x062e68e0
-void SystemManager::SetSharedListHead(IObjDB* newHead)
+void SystemManager::SetObjectDB(IObjDB* objectDB)
 {
-    ObjectDB = newHead;
-    Timers.SetObjectDB(newHead);
+    ObjectDB = objectDB;
+    Timers.SetObjectDB(objectDB);
 
     // Timers.Owner is dereferenced with no null test, as in retail.
     SystemManager* ownerObject = Timers.GetOwner();
-    if (!IsWatcherLive(ownerObject->Watcher) || newHead == nullptr)
+    if (!IsWatcherLive(ownerObject->Watcher) || objectDB == nullptr)
         return;
 
     // Empty the cached AI target list so the next SystemManagerTimerTable::BuildAITargetList rebuilds it (retail
@@ -206,6 +207,7 @@ bool SystemManager::Init(IObjRW* object, IBehaviorManager* manager)
     return true;
 }
 
+// Refresh the per-tick caches and ship systems, then restore local settings if the leader is gone.
 // Retail: 0x062e66c0
 void SystemManager::Update(float dt)
 {

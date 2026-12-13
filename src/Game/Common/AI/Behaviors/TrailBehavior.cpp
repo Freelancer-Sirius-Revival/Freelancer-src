@@ -117,6 +117,7 @@ bool CTrailBehavior::SetContext(IObjRW* owner, IBehaviorManager* manager, System
     return ok;
 }
 
+// Prefer the current target on engagement. OnUpdate gives a live directive priority instead.
 // Retail: 0x062ca640
 void CTrailBehavior::OnEngage()
 {
@@ -184,6 +185,7 @@ void CTrailBehavior::OnDisengage()
     CBehavior::OnDisengage();
 }
 
+// A directive can qualify a slow target. Faster targets still face type and bearing checks.
 // Retail: 0x062ca820
 int CTrailBehavior::OnEvaluateReadiness(float unused)
 {
@@ -197,7 +199,7 @@ int CTrailBehavior::OnEvaluateReadiness(float unused)
         if (leader != nullptr)
         {
             // The speed of a fresh GetTarget(); less than 20 or unordered leaves.
-            if (GetIfaceVectorMagnitude(sys->Targeting.GetTarget()) >= 20.0f)
+            if (GetIfaceSpeed(sys->Targeting.GetTarget()) >= 20.0f)
             {
                 // An OBJ_CRUISER / OBJ_TRANSPORT / OBJ_CAPITAL leader gives up at once.
                 unsigned leaderType = 0;                            // the original leaves it unset
@@ -225,6 +227,7 @@ int CTrailBehavior::OnEvaluateReadiness(float unused)
     return m_Readiness;
 }
 
+// Retarget only after checking both the ship type and its current manoeuvre.
 // Retail: 0x062ca940
 EvaluateResult CTrailBehavior::Evaluate(unsigned int context)
 {
@@ -271,6 +274,7 @@ void CTrailBehavior::PostUpdate()
         m_MatchThrottle.SyncCruise(m_DeltaTime);
 }
 
+// Only NPCs trailing a target without a live directive run the break manoeuvre.
 // Retail: 0x062caa60
 int CTrailBehavior::OnUpdate()
 {
@@ -304,7 +308,7 @@ int CTrailBehavior::OnUpdate()
         leader = sys->Targeting.GetTarget();
         // An AI owner gives up on a target slower than 20 (unordered stays).
         if (!OwnShipIsPlayer(sys) && leader != nullptr &&
-            GetIfaceVectorMagnitude(sys->Targeting.GetTarget()) < 20.0f)
+            GetIfaceSpeed(sys->Targeting.GetTarget()) < 20.0f)
         {
             m_UpdateResult = BEHAVIOR_UPDATE_ABORTED;
             return BEHAVIOR_UPDATE_ABORTED;
@@ -427,9 +431,9 @@ int CTrailBehavior::OnUpdate()
     if (!OwnShipIsPlayer(sys))
         m_TrailDistance = TrailParamsOf(sys).TrailDistance;
     m_TrailOffset = static_cast<float>(
-        (double)Behavior_GetIfaceMaxScalarAttribute(leader) + m_TrailDistance);
+        (double)Behavior_GetObjectExtent(leader) + m_TrailDistance);
     m_TrailExtent = static_cast<float>(
-        (double)Behavior_GetIfaceMaxScalarAttribute(leader) + m_TrailOffset);
+        (double)Behavior_GetObjectExtent(leader) + m_TrailOffset);
 
     bool ownCruise = false;                                        // never read again
     m_OwnerContext->IsCruiseActive(ownCruise);
@@ -508,6 +512,7 @@ bool CTrailBehavior::OnApplyDirective(pub::AI::CBaseOp const* directiveOp)
     return false;
 }
 
+// Positive input on the third axis also changes the following distance.
 // Retail: 0x062cb170
 void CTrailBehavior::SetDirection(Vector const& dir)
 {

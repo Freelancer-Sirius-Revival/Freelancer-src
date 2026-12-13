@@ -140,6 +140,7 @@ void CDockBehavior::SlideStrafeBurst(StrafeDir dir)
         CBehavior::SlideStrafeBurst(dir);
 }
 
+// User steering is unavailable during alignment, spline travel and lane transit.
 // Retail: 0x062c3000
 bool CDockBehavior::IsClearanceState() const
 {
@@ -149,11 +150,12 @@ bool CDockBehavior::IsClearanceState() const
 }
 
 // Retail: 0x062c2fe0
-IObjRW* CDockBehavior::GetWatchedRawBlock() const
+IObjRW* CDockBehavior::GetWatchedTarget() const
 {
     return WatchedObject(m_TargetWatcher);
 }
 
+// Pause the approach while the dock target moves. A disrupted ring also warns the player.
 // Retail: 0x062c3b70
 int CDockBehavior::Update()
 {
@@ -165,7 +167,7 @@ int CDockBehavior::Update()
 
     // No owner or no watched object aborts. The original also tests the object behind the
     // watcher for null, which cannot be null once the watched pointer is not.
-    void const* watched = m_TargetWatcher.Target();
+    CWatchable const* watched = m_TargetWatcher.Target();
     if (m_OwnerContext == nullptr || watched == nullptr)
     {
         m_UpdateResult = BEHAVIOR_UPDATE_ABORTED;
@@ -174,9 +176,8 @@ int CDockBehavior::Update()
 
     IObjRW* const owner = m_OwnerContext;
 
-    // Player owner with m_TargetType bit 7: a dock target whose status is not strictly
-    // positive (unordered included) plays the owner's SHIP_VOICE_TRADE_LANE_DISRUPTED once.
-    if (owner->IsPlayer() && (signed char)(m_TargetType & 0xff) < 0)
+    // Warn the player once per disruption. Unordered status also counts as disrupted.
+    if (owner->IsPlayer() && (m_TargetType & OBJ_TRADELANE_RING) != 0)
     {
         IObjRW* const target = WatchedObject(m_TargetWatcher);
         float health = 1.0f;
@@ -228,7 +229,7 @@ bool CDockBehavior::CopyDockOp(pub::AI::CDirectiveDockOp* out) const
     return (m_StateFlags & BEHAVIOR_FLAG_DIRECTIVE_ACCEPTED) != 0;
 }
 
-// The IObjAffect::CRequestCB override: the answer to the dock or lane request.
+// A busy dock keeps the callback pending. A lane request advances only on PROCEED.
 // Retail: 0x062c53f0
 bool CDockBehavior::OnResult(int requestEvent, int response, int dockPortIndex)
 {
@@ -239,10 +240,7 @@ bool CDockBehavior::OnResult(int requestEvent, int response, int dockPortIndex)
 
         m_DockPortIndex = dockPortIndex;
 
-        CWatchable const* watched = m_TargetWatcher.Target();
-        bool const invalidBlock = (watched == nullptr);
-
-        if (invalidBlock || dockPortIndex == -1)
+        if (m_TargetWatcher.Target() == nullptr || dockPortIndex == -1)
         {
             EnterState(DOCK_STATE_FAILED);
             m_RequestPending = 0;
@@ -283,6 +281,7 @@ bool CDockBehavior::OnResult(int requestEvent, int response, int dockPortIndex)
 
 }
 
+// Express the ship's mount offset in its local frame for the final approach.
 // Retail: 0x062c31c0
 bool CDockBehavior::SetContext(IObjRW* owner, IBehaviorManager* manager, SystemManager* systemManager)
 {
@@ -336,6 +335,7 @@ bool CDockBehavior::SetContext(IObjRW* owner, IBehaviorManager* manager, SystemM
     return ok;
 }
 
+// Plan the approach before testing the player's request range.
 // Retail: 0x062c3720
 void CDockBehavior::RecomputeApproach()
 {
@@ -348,8 +348,7 @@ void CDockBehavior::RecomputeApproach()
     CBehavior::OnEngage();
 
     CWatchable const* watched = m_TargetWatcher.Target();
-    bool const invalidBlock = (watched == nullptr);
-    if (invalidBlock)
+    if (watched == nullptr)
     {
         EnterState(DOCK_STATE_FAILED);
         return;
@@ -368,10 +367,8 @@ void CDockBehavior::RecomputeApproach()
 
     SetAvoidanceAllowed(1, AVOIDANCE_OBSTACLE_NUDGE | AVOIDANCE_POINT);
 
-    // Bit 7 of the low byte set.
-    if ((signed char)m_TargetType < 0)
+    if ((m_TargetType & OBJ_TRADELANE_RING) != 0)
     {
-        // GetLaneStart on the watched object (or null).
         IObjInspect const* const watchedObj = ObjRwFromWatchable(watched);
         int const laneResult = m_OwnerContext->GetLaneStart(
             watchedObj, m_LaneNextRing,
@@ -386,9 +383,7 @@ void CDockBehavior::RecomputeApproach()
         m_DestOrient = LookMatrixYup(m_ApproachDirection);
         // PublishTargetID with the re-read watched object's id; on a null target this calls
         // through a null pointer, as in the original.
-        CWatchable const* const watched2 = m_TargetWatcher.Target();
-        IObjRW const* const obj2 = ObjRwFromWatchable(watched2);
-        m_Move.PublishTargetID(obj2->GetID());
+        m_Move.PublishTargetID(WatchedObject(m_TargetWatcher)->GetID());
     }
     else if ((m_TargetType & OBJ_JUMP_GATE) != 0)
     {
@@ -401,19 +396,18 @@ void CDockBehavior::RecomputeApproach()
     // Squared distances are compared against s_DockRequestRangeSq. Strictly closer continues
     // the approach (DOCK_STATE_GOTO); farther or unordered aborts (DOCK_STATE_FAILED).
     DockState nextState = DOCK_STATE_GOTO;
-    IObjInspect const* const threatObject = m_OwnerContext;
-    if (threatObject->IsPlayer())
+    IObjInspect const* const owner = m_OwnerContext;
+    if (owner->IsPlayer())
     {
         // Owner position first, then the object's (no null test).
-        CWatchable const* const watched3 = m_TargetWatcher.Target();
-        IObjRW const* const obj3 = ObjRwFromWatchable(watched3);
-        Vector const& threatPos = threatObject->GetPosition();
-        Vector const& watchedPos = obj3->GetPosition();
+        IObjRW const* const dockTarget = WatchedObject(m_TargetWatcher);
+        Vector const& ownerPos = owner->GetPosition();
+        Vector const& dockPos = dockTarget->GetPosition();
 
         // Kept on the x87 stack, hence double.
-        double const dx = (double)watchedPos.x - threatPos.x;
-        double const dy = (double)watchedPos.y - threatPos.y;
-        double const dz = (double)watchedPos.z - threatPos.z;
+        double const dx = (double)dockPos.x - ownerPos.x;
+        double const dy = (double)dockPos.y - ownerPos.y;
+        double const dz = (double)dockPos.z - ownerPos.z;
         double const distSq = dx * dx + dy * dy + dz * dz;
         if (!(distSq < s_DockRequestRangeSq))
         {
@@ -430,6 +424,7 @@ void CDockBehavior::RecomputeApproach()
     m_MaxApproachSpeed = 1000.0f;
 }
 
+// A lane exit and a pending lane request need separate cancellation steps.
 // Retail: 0x062c3910
 void CDockBehavior::Disengage()
 {
@@ -455,7 +450,7 @@ void CDockBehavior::Disengage()
         m_GotoDirective.NavPilotPtr = nullptr;
     }
 
-    if ((signed char)m_TargetType < 0)
+    if ((m_TargetType & OBJ_TRADELANE_RING) != 0)
     {
         m_Move.SetStopStyle(MOVE_STOP_FLY_THROUGH);
 
@@ -475,8 +470,9 @@ void CDockBehavior::Disengage()
     else
     {
         SystemManager* const sys = m_SysMgr;
-        int const level = (sys->SelfTarget.Iface->IsPlayer() && m_DockState == DOCK_STATE_GOTO) ? MOVE_STOP_FLY_THROUGH : MOVE_STOP_THROTTLE_CUT;
-        m_Move.SetStopStyle(level);
+        int const stopStyle = (sys->SelfTarget.Iface->IsPlayer() && m_DockState == DOCK_STATE_GOTO)
+            ? MOVE_STOP_FLY_THROUGH : MOVE_STOP_THROTTLE_CUT;
+        m_Move.SetStopStyle(stopStyle);
 
         if ((m_StateFlags & BEHAVIOR_FLAG_DISENGAGE_REQUESTED) == 0)
         {
@@ -507,8 +503,7 @@ void CDockBehavior::CancelOwnerRequest(int requestType)
     CWatchable const* const watched = m_TargetWatcher.Target();
     if (watched != nullptr)
     {
-        CWatchable const* const again = m_TargetWatcher.Target();
-        IObjRW const* const obj = ObjRwFromWatchable(again);
+        IObjRW const* const obj = WatchedObject(m_TargetWatcher);
         id = obj->GetID();
     }
     ObjAffectOf(m_OwnerContext)->RequestCancel(requestType, &id, 0);
@@ -619,17 +614,16 @@ void CDockBehavior::SubmitGotoDirective(Vector const& referencePoint)
     {
         // The watched object is not null-tested.
         op.GotoKind = GOTO_KIND_OBJECT;
-        CWatchable const* const watched = m_TargetWatcher.Target();
-        IObjRW const* const obj = ObjRwFromWatchable(watched);
+        IObjRW const* const obj = WatchedObject(m_TargetWatcher);
         op.TargetID = (int32_t)obj->GetID();
     }
 
     pilot->OnApplyDirective(&op);
 }
 
-// The argument is the manager's event, a type code and a payload.
+// Finish when the owner leaves the watched lane or the current system.
 // Retail: 0x062c54b0
-void CDockBehavior::OnWatchedObjectDestroyed(BehaviorManagerEvent const* event)
+void CDockBehavior::HandleDockEvent(BehaviorManagerEvent const* event)
 {
     int const typeCode = event->EventType;
     void const* const payload = event->Data;
@@ -643,8 +637,7 @@ void CDockBehavior::OnWatchedObjectDestroyed(BehaviorManagerEvent const* event)
         if (m_OwnerContext->GetID() !=
             lane->ShipID)
             return;
-        CWatchable const* const watched = m_TargetWatcher.Target();
-        IObjRW const* const obj = ObjRwFromWatchable(watched);
+        IObjRW const* const obj = WatchedObject(m_TargetWatcher);
         if (obj->GetID() != lane->EntranceID)
             return;
         m_TradeLaneExited = 1;
@@ -667,7 +660,7 @@ void CDockBehavior::OnWatchedObjectDestroyed(BehaviorManagerEvent const* event)
 }
 
 // The dock state machine's state-entry function. Called from RecomputeApproach(),
-// OnWatchedObjectDestroyed(), OnResult() and UpdateApproachTail().
+// HandleDockEvent(), OnResult() and UpdateApproachTail().
 // Radii set per state: 64.0f / 10.0f / 15.0f / 25.0f and m_DockPointRadius * 0.6; approach
 // speed caps 10.0f and s_DockBayApproachSpeed, otherwise 1000.0f.
 // Retail: 0x062c3d10
@@ -690,8 +683,7 @@ void CDockBehavior::EnterState(DockState newState)
     {
     case DOCK_STATE_GOTO:
     {
-        // m_BehaviorDispatchTable[2] is the Goto behavior; no null test.
-        m_GotoDirective.NavPilotPtr = m_BehaviorMgr->GetBehaviorDispatchTable()[2];
+        m_GotoDirective.NavPilotPtr = m_BehaviorMgr->GetBehaviorDispatchTable()[BEHAVIOR_GOTO];
 
         pub::AI::CDirectiveGotoOp op;
         op.ArrivalRange = s_DockApproachRange;
@@ -707,9 +699,8 @@ void CDockBehavior::EnterState(DockState newState)
             op.TetherObjectID = 0;
         }
 
-        // QueryHandleRange(&m_ProxWatcher, 0) is the far threshold unscaled.
         op.TetherNearRange = m_ProxWatcher.NearDistance;
-        op.TetherFarRange = QueryHandleRange(&m_ProxWatcher, 0);
+        op.TetherFarRange = GetTetherFarRange(&m_ProxWatcher, 0);
 
         if ((m_TargetType & (OBJ_JUMP_GATE | OBJ_TRADELANE_RING)) != 0)
         {
@@ -748,14 +739,14 @@ void CDockBehavior::EnterState(DockState newState)
             delta.y = (float)((double)sys->SelfTarget.CachedPos.y - m_DestPoint.y);
             delta.z = (float)((double)sys->SelfTarget.CachedPos.z - m_DestPoint.z);
 
-            // The watched object is not null-tested; Behavior_GetIfaceMaxScalarAttribute gives its
+            // The watched object is not null-tested; Behavior_GetObjectExtent gives its
             // size.
             IObjRW* const watched = WatchedObject(m_TargetWatcher);
             Matrix const& rot0 = watched->GetTransform().rotation;
             float const col0X = rot0.e[0][0];
             float const col0Y = rot0.e[1][0];
             float const col0Z = rot0.e[2][0];
-            double const size = Behavior_GetIfaceMaxScalarAttribute(watched);
+            double const size = Behavior_GetObjectExtent(watched);
 
             // Offset = column0 * Size * 2 * (1/3). x stays on the x87 stack; y and
             // z are rounded after the multiply by Size, and z once more after the doubling.
@@ -817,10 +808,10 @@ void CDockBehavior::EnterState(DockState newState)
             unsigned int const typeBits = m_TargetType;
             if ((typeBits & OBJ_TRADELANE_RING) != 0)
                 m_StandOffRadius = (float)(
-                    (double)Behavior_GetIfaceMaxScalarAttribute(watched) * 0.5);
+                    (double)Behavior_GetObjectExtent(watched) * 0.5);
             else if ((typeBits & OBJ_JUMP_GATE) != 0)
                 m_StandOffRadius = (float)(
-                    (double)Behavior_GetIfaceMaxScalarAttribute(watched) * oneThird);
+                    (double)Behavior_GetObjectExtent(watched) * oneThird);
         }
 
         // Reached from both branches.
@@ -839,7 +830,7 @@ void CDockBehavior::EnterState(DockState newState)
     case DOCK_STATE_OUTER_POINT:
         if ((m_TargetType & (OBJ_JUMP_GATE | OBJ_TRADELANE_RING)) != 0)
         {
-            m_Face.SetFacingTolerance(0.39269908f); // pi/8
+            m_Face.SetFacingTolerance(PI_FLOAT / 8.0f);
             m_Face.SetPosition(m_DestPoint);
             m_Move.SetPosition(m_DestPoint);
             m_Move.SetArrivalRange(10.0f);
@@ -887,7 +878,7 @@ void CDockBehavior::EnterState(DockState newState)
         m_Move.SetOffset(m_HPMountOffset);
         // Float radius times the double 0.6, rounded once.
         m_Move.SetArrivalRange((float)(
-            (double)m_DockPointRadius * ENTER_STATE9_RADIUS_SCALE));
+            (double)m_DockPointRadius * DOCK_POINT_RADIUS_SCALE));
 
         if ((m_TargetType & (OBJ_JUMP_GATE | OBJ_TRADELANE_RING)) != 0)
         {
@@ -899,7 +890,7 @@ void CDockBehavior::EnterState(DockState newState)
         {
             m_Move.SetMode(MOVE_MODE_ENGINE);
             m_Move.SetKillEngineOffBearing(0);
-            m_Move.SetMaxThrustBearing(0.34906587f); // pi/9, 20 degrees
+            m_Move.SetMaxThrustBearing(PI_FLOAT / 9.0f); // 20 degrees
             m_Move.SetStopStyle(MOVE_STOP_FLY_THROUGH);
             m_Face.SetPosition(m_DockPoint);
             return;
@@ -944,6 +935,7 @@ void CDockBehavior::EnterState(DockState newState)
     }
 }
 
+// Read the three dock hardpoints and test whether the ship can skip the middle one.
 // Retail: 0x062c50e0
 void CDockBehavior::RefreshApproachState()
 {
@@ -955,17 +947,17 @@ void CDockBehavior::RefreshApproachState()
 
     // GetDockHardpoints; the transforms are left uninitialised, as in the original.
     IObjInspect const* const obj = ObjRwFromWatchable(watched);
-    Transform xformA;
-    Transform xformB;
-    Transform xformC;
+    Transform dock;
+    Transform middle;
+    Transform outer;
     obj->GetDockHardpoints(m_DockPortIndex, &m_TerminalType,
-                             &xformA, &xformB, &xformC, &m_DockPointRadius);
-    m_DockPoint = xformA.translation;
-    m_DockOrient = xformA.rotation;
-    m_DestPoint = xformB.translation;
-    m_DestOrient = xformB.rotation;
-    m_InterceptPoint = xformC.translation;
-    m_InterceptOrient = xformC.rotation;
+                             &dock, &middle, &outer, &m_DockPointRadius);
+    m_DockPoint = dock.translation;
+    m_DockOrient = dock.rotation;
+    m_DestPoint = middle.translation;
+    m_DestOrient = middle.rotation;
+    m_InterceptPoint = outer.translation;
+    m_InterceptOrient = outer.rotation;
 
     m_StraightApproach = 0;
     if ((m_TargetType & (OBJ_STATION | OBJ_CAPITAL)) == 0)
@@ -1025,7 +1017,7 @@ int CDockBehavior::UpdateApproachTail()
 {
     // The result starts as BEHAVIOR_UPDATE_RUNNING and is stored on every exit.
     m_UpdateResult = BEHAVIOR_UPDATE_RUNNING;
-    AdvancePreamble();
+    UpdateApproachSpeedLimits();
 
     if (m_DockState == DOCK_STATE_GOTO)
     {
@@ -1086,7 +1078,7 @@ int CDockBehavior::UpdateApproachTail()
         // In the original's order; m_OwnerContext is not null-tested.
         if ((m_LaneNextRing == nullptr) &&
             !m_OwnerContext->IsPlayer() &&
-            ((char)m_TargetType < 0))
+            ((m_TargetType & OBJ_TRADELANE_RING) != 0))
         {
             EnterState(DOCK_STATE_DONE);
             m_UpdateResult = BEHAVIOR_UPDATE_RUNNING;
@@ -1126,15 +1118,15 @@ int CDockBehavior::UpdateApproachTail()
     }
     case DOCK_STATE_REQUEST:
     {
-        // The RequestEvent kind and target id are filled in only on the sign-bit branch.
-        int slotMode = REQUEST_EVENT_DOCK;
-        int targetQuery = 0;
-        if ((char)m_TargetType < 0)
+        // Only a lane request needs a second object ID.
+        int requestType = REQUEST_EVENT_DOCK;
+        unsigned int nextRingID = 0;
+        if ((m_TargetType & OBJ_TRADELANE_RING) != 0)
         {
             m_DockPoint = m_DestPoint;
             // m_LaneNextRing is not null-tested.
-            targetQuery = (int)m_LaneNextRing->GetID();
-            slotMode = REQUEST_EVENT_TRADELANE;
+            nextRingID = m_LaneNextRing->GetID();
+            requestType = REQUEST_EVENT_TRADELANE;
         }
         if (m_ApproachCleared != 0)
         {
@@ -1147,14 +1139,12 @@ int CDockBehavior::UpdateApproachTail()
         m_RequestPending = 1;
 
         // The docking object is not null-tested.
-        int const engineQuery = (int)WatchedObject(m_TargetWatcher)->GetID();
+        unsigned int const dockObjectID = WatchedObject(m_TargetWatcher)->GetID();
 
         // RequestEvent with our own CRequestCB base last. Result unused; no null test on
         // m_OwnerContext.
         (void)ObjAffectOf(m_OwnerContext)->RequestEvent(
-            slotMode, reinterpret_cast<unsigned const*>(&engineQuery),
-            reinterpret_cast<unsigned const*>(&targetQuery), 0,
-            this);
+            requestType, &dockObjectID, &nextRingID, 0, this);
         m_UpdateResult = BEHAVIOR_UPDATE_RUNNING;
         return m_UpdateResult;
     }
@@ -1199,7 +1189,7 @@ int CDockBehavior::UpdateApproachTail()
             return m_UpdateResult;
         }
         // GetFaceAngle against pi/16; unordered builds the spline.
-        if (!(m_SplineMove.GetFaceAngle() < 0.19634955f))
+        if (!(m_SplineMove.GetFaceAngle() < PI_FLOAT / 16.0f))
         {
             BuildFinalApproachSpline();
             m_UpdateResult = BEHAVIOR_UPDATE_RUNNING;
@@ -1215,7 +1205,7 @@ int CDockBehavior::UpdateApproachTail()
         (void)m_Face.Update(m_DeltaTime);
         int moveResult = m_Move.Update(m_DeltaTime);
 
-        if ((char)m_TargetType < 0)
+        if ((m_TargetType & OBJ_TRADELANE_RING) != 0)
         {
             if (moveResult != IDEA_RESULT_DONE)
             {
@@ -1235,8 +1225,8 @@ int CDockBehavior::UpdateApproachTail()
             (void)ObjAffectOf(m_OwnerContext)->SetTarget(nullptr, SUBOBJ_ID_NONE, -1);
 
             // A non-zero GoTradelane result enters DOCK_STATE_FAILED.
-            IObjRW* engineObj = WatchedObject(m_TargetWatcher);
-            if (ObjAffectOf(m_OwnerContext)->GoTradelane(engineObj, m_LaneNextRing, false, 0.0f) != 0)
+            IObjRW* entranceRing = WatchedObject(m_TargetWatcher);
+            if (ObjAffectOf(m_OwnerContext)->GoTradelane(entranceRing, m_LaneNextRing, false, 0.0f) != 0)
             {
                 EnterState(DOCK_STATE_FAILED);
                 return m_UpdateResult;
@@ -1359,7 +1349,7 @@ bool CDockBehavior::CheckCanProceed()
 // original: the compare uses the unrounded first result, the store the rounded second, and
 // only a strictly greater cap skips the store.
 // Retail: 0x062c47f0
-void CDockBehavior::AdvancePreamble()
+void CDockBehavior::UpdateApproachSpeedLimits()
 {
     float linearCap = m_MaxApproachSpeed;
     float angularCap = 1000.0f;
@@ -1477,19 +1467,17 @@ void CDockBehavior::BuildFinalApproachSpline()
 }
 
 // A double, as in the original.
-double const CDockBehavior::ENTER_STATE9_RADIUS_SCALE = 0.6;
-// handleField is the proximity watcher: its FarDistance, times its CruiseSpeedRatio when the
-// low byte of mode is set. The caller rounds the result to float.
+double const CDockBehavior::DOCK_POINT_RADIUS_SCALE = 0.6;
+// Only the low byte of the cruise flag selects the scaled range.
 // Retail: 0x062c2ad0
-float CDockBehavior::QueryHandleRange(void* handleField, int mode)
+float CDockBehavior::GetTetherFarRange(ProximityWatcher const* watcher, int cruise)
 {
-    DockProximityWatcher const* const watcher = static_cast<DockProximityWatcher const*>(handleField);
-    if ((unsigned char)mode != 0)
+    if ((unsigned char)cruise != 0)
         return (float)((double)watcher->FarDistance * watcher->CruiseSpeedRatio);
     return watcher->FarDistance;
 }
 
-// The argument is a pub::AI::CDirectiveDockOp. Always returns true.
+// Resolve the dock and tether separately. A missing dock requests disengagement.
 // Retail: 0x062c3370
 bool CDockBehavior::OnApplyDirective(pub::AI::CBaseOp const* directiveOp)
 {
@@ -1497,9 +1485,8 @@ bool CDockBehavior::OnApplyDirective(pub::AI::CBaseOp const* directiveOp)
     m_DockOp = *static_cast<pub::AI::CDirectiveDockOp const*>(directiveOp);
     m_DockState = DOCK_STATE_IDLE;
     m_TargetType = 0;
-    IObjRW* const dock = static_cast<IObjRW*>(
-        objDB->FindVerifiedObject(&m_DockOp.DockObjectID));
-    m_TargetWatcher.Set(dock != nullptr ? static_cast<CWatchable const*>(dock) : nullptr);
+    IObjRW* const dock = objDB->FindVerifiedObject(&m_DockOp.DockObjectID);
+    m_TargetWatcher.Set(dock);
     IObjRW* const watched = WatchedObject(m_TargetWatcher);
     if (watched == nullptr)
     {
@@ -1529,11 +1516,11 @@ bool CDockBehavior::OnApplyDirective(pub::AI::CBaseOp const* directiveOp)
         m_RequestedDockPortIndex = -1;
     }
 
-    IObjRW* const prox = static_cast<IObjRW*>(
-        objDB->FindVerifiedObject(reinterpret_cast<unsigned const*>(&m_DockOp.TetherObjectID)));
+    IObjRW* const prox =
+        objDB->FindVerifiedObject(reinterpret_cast<unsigned const*>(&m_DockOp.TetherObjectID));
     m_ProxWatcher.NearDistance = m_DockOp.TetherNearRange;
     m_ProxWatcher.FarDistance = m_DockOp.TetherFarRange;
-    m_ProxWatcher.TargetWatcher.Set(prox != nullptr ? static_cast<CWatchable const*>(prox) : nullptr);
+    m_ProxWatcher.TargetWatcher.Set(prox);
     m_ProxWatcher.ZoneFlags = 0;
     m_ProxWatcher.PrevZoneFlags = 0;
     IObjRW* const proxObj = WatchedObject(m_ProxWatcher.TargetWatcher);
@@ -1579,7 +1566,7 @@ void CDockBehavior::OnObjectLeftSystem(unsigned int leftID)
 }
 
 // Called only from CBaseFollowerBehavior::OnUpdate on its m_DockDelegate,
-// m_BehaviorDispatchTable[7].
+// m_BehaviorDispatchTable[BEHAVIOR_DOCK].
 // Retail: 0x062c50c0
 void CDockBehavior::SetDestPointOffset(Vector const& offset)
 {

@@ -98,6 +98,7 @@ FormationLeaderState::FormationLeaderState()
     m_ReleaseRequested = 0;
 }
 
+// Damage and missile threats can release this follower or tell the whole formation to break apart.
 // Retail: 0x062ebcb0
 void FormationLeaderState::Update(float dt)
 {
@@ -118,9 +119,9 @@ void FormationLeaderState::Update(float dt)
             IObjRW* const leader = ObjRwFromWatchable(watched);
             if (leader != nullptr)
             {
-                bool usingFlag = false;
-                (void)leader->IsUsingTradelane(&usingFlag);
-                if (!usingFlag)
+                bool usingTradeLane = false;
+                (void)leader->IsUsingTradelane(&usingTradeLane);
+                if (!usingTradeLane)
                     m_OrderPending = 0;
             }
         }
@@ -144,40 +145,38 @@ void FormationLeaderState::Update(float dt)
             m_BreakingFormation = 0;
     }
 
-    // The break-formation damage trigger (timer 9 of the timer table).
-    if (sys->Timers.GetTimers()[9].Active != 0 && active != 0 &&
+    if (sys->Timers.GetTimers()[SystemManagerTimerTable::TIMER_BREAK_FORMATION_DAMAGE].Active != 0 &&
+        active != 0 &&
         sys->FormationLeaders.m_LeaderSuppressed == 0)
     {
         if (IsWatcherLive(sys->FormationLeaders.m_FormationLeaderWatcher))
             m_BreakingFormation = 1;
     }
 
-    // The timer table's m_BestValueSoFar, against the missile-reaction times.
-    float const missileValue = sys->Timers.GetBestValueSoFar();
-    if (missileValue > 0.0f)
+    float const impactTime = sys->Timers.GetMinMissileImpactTime();
+    if (impactTime > 0.0f)
     {
         float const threshold = sys->Timers.GetOwner()->PersonalityData.FormationParams.BreakFormationMissileReactionTime;
-        if (missileValue <= threshold && active != 0 && sys->FormationLeaders.m_LeaderSuppressed == 0)
+        if (impactTime <= threshold && active != 0 && sys->FormationLeaders.m_LeaderSuppressed == 0)
         {
             if (IsWatcherLive(sys->FormationLeaders.m_FormationLeaderWatcher))
                 m_BreakingFormation = 1;
         }
     }
 
-    // The break-apart damage trigger (timer 10 of the timer table).
-    if (sys->Timers.GetTimers()[10].Active == 0)
+    if (sys->Timers.GetTimers()[SystemManagerTimerTable::TIMER_BREAK_APART_FORMATION_DAMAGE].Active == 0)
     {
         // Missile reaction, against the personality of the timer table's owner; unordered
         // fails. A failed test clears m_BreakApartNotified.
-        bool doPulse = false;
-        if (missileValue > 0.0f)
+        bool breakApart = false;
+        if (impactTime > 0.0f)
         {
             float const threshold =
                 sys->Timers.GetOwner()->PersonalityData.FormationParams.BreakApartFormationMissileReactionTime;
-            doPulse = missileValue <= threshold;
+            breakApart = impactTime <= threshold;
         }
 
-        if (!doPulse)
+        if (!breakApart)
         {
             m_BreakApartNotified = 0;
         }
@@ -277,7 +276,7 @@ bool FormationLeaderState::ComputeFormationFollowerEnvelope(FormationFollowerEnv
     // The record's own 32-entry scratch array.
     IObjRW** const followers = m_FollowerScratch;
     unsigned const count =
-        ship != nullptr ? (unsigned)ship->GetFormationFollowers(followers, 0x20) : 0;
+        ship != nullptr ? (unsigned)ship->GetFormationFollowers(followers, AI_FORMATION_FOLLOWER_CAPACITY) : 0;
 
     // Only an exactly-zero count is rejected, hence unsigned.
     if (count == 0)
@@ -287,7 +286,7 @@ bool FormationLeaderState::ComputeFormationFollowerEnvelope(FormationFollowerEnv
 
     // GetTransform is called once and read through the pointer for the whole loop.
     IObjInspect const* const ext = sys->SelfTarget.Iface;
-    Transform const* const hoistedXform = &ext->GetTransform();
+    Transform const* const ownerTransform = &ext->GetTransform();
 
     Vector ownerFacing = { 0.0f, 0.0f, 0.0f };
     GetNegatedIfaceDirection(&ownerFacing, sys->OwnerObject());
@@ -321,7 +320,7 @@ bool FormationLeaderState::ComputeFormationFollowerEnvelope(FormationFollowerEnv
 
         // Only the rotation is applied to the offset.
         Vector rotatedOffset;
-        Acquire3DMathEngine()->TransformMatrix(rotatedOffset, hoistedXform->rotation, formationOffset);
+        Acquire3DMathEngine()->TransformMatrix(rotatedOffset, ownerTransform->rotation, formationOffset);
 
         Vector const desiredPos = { rotatedOffset.x + sys->SelfTarget.CachedPos.x,
                                     rotatedOffset.y + sys->SelfTarget.CachedPos.y,
@@ -334,13 +333,13 @@ bool FormationLeaderState::ComputeFormationFollowerEnvelope(FormationFollowerEnv
                                desiredPos.z - followerPos.z };
 
         // A second, fresh GetTransform() call (the hoisted pointer is not reused here);
-        // the owner's backward axis.
+        // the owner's forward axis.
         Matrix const& r = ext->GetTransform().rotation;
-        Vector const ownerBack = { -r.e[0][2], -r.e[1][2], -r.e[2][2] };
+        Vector const ownerForward = { -r.e[0][2], -r.e[1][2], -r.e[2][2] };
 
         Vector deltaDir;
         VecNormalize3(&delta, &deltaDir);
-        double const cosine = ClampedDot3(deltaDir, ownerBack);
+        double const cosine = ClampedDot3(deltaDir, ownerForward);
 
         // The distance is stored rounded; the projection uses the unrounded one.
         double const distance = std::sqrt(((double)delta.z * delta.z +
@@ -518,6 +517,7 @@ void FormationLeaderState::SetFormationLeader(IObjRW* target)
     m_FormationLeaderWatcher.Set(target);
 }
 
+// Following oneself clears the follow target. Forward the resulting target to the ship.
 // Retail: 0x062ec970
 void FormationLeaderState::SetFollowLeader(IObjRW* target)
 {
@@ -568,6 +568,7 @@ void FormationLeaderState::SetFollowLeader(IObjRW* target)
     static_cast<IObjAffect*>(ownerObj)->SetFollowLeader(followLeader);
 }
 
+// Refresh the formation leader and announce an unexpected loss unless a release or jump explains it.
 // Retail: 0x062ec6b0
 void FormationLeaderState::SyncFormationLeader()
 {
@@ -702,7 +703,7 @@ bool FormationLeaderState::TryGetLeaderExitGateID(unsigned int* out) const
     return m_LeaderExitGateIDValid != 0;
 }
 
-// Gate B.
+// Only NPCs get a timed exit maneuver while breaking formation.
 // Retail: 0x062ecc00
 bool FormationLeaderState::IsWithinFormationExitTime() const
 {
@@ -715,8 +716,8 @@ bool FormationLeaderState::IsWithinFormationExitTime() const
     return m_BreakFormationTimer < sys->PersonalityData.FormationParams.FormationExitMaxTime;
 }
 
-// Gate A. Callers: CBuzzBehavior::EvaluateReadiness, the evade, face, strafe and trail
-// behaviors, and CBaseFollowerBehavior::OnUpdate.
+// Forced attack formation takes precedence during its active phase, except when the leader
+// is in the Face behavior. A ship already breaking formation gets time to finish its exit.
 // Retail: 0x062ecb20
 bool FormationLeaderState::FollowerDirectiveGateA() const
 {
@@ -750,7 +751,7 @@ bool FormationLeaderState::FollowerDirectiveGateA() const
         return false;
     if (m_BreakingFormation == 0)
         return false;
-    // Same test as gate B.
+    // Same test as IsWithinFormationExitTime.
     return m_BreakFormationTimer < sys->PersonalityData.FormationParams.FormationExitMaxTime;
 }
 
@@ -841,7 +842,7 @@ bool FormationLeaderState::IsIDAmongOwnerFormationFollowers(unsigned wantedID)
     if (ownerObj == nullptr)
         return false;
 
-    unsigned const count = (unsigned)ownerObj->GetFormationFollowers(m_FollowerScratch, 0x20);
+    unsigned const count = (unsigned)ownerObj->GetFormationFollowers(m_FollowerScratch, AI_FORMATION_FOLLOWER_CAPACITY);
     if (count == 0)
         return false;
 

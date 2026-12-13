@@ -64,7 +64,7 @@ public:
     void Disengage();
 
     // Run as OnEvaluateReadiness. While m_HeadAwayElapsed is below m_MaxTimeToHeadAway, a
-    // fighter or freighter target with FollowerDirectiveGateA() false gives
+    // target of a configured buzz type with FollowerDirectiveGateA() false gives
     // BEHAVIOR_READINESS_WEIGHTED, anything else BEHAVIOR_READINESS_NOT_READY; otherwise the
     // timer resets. m_Disabled forces BEHAVIOR_READINESS_DISABLED.
     int EvaluateReadiness();
@@ -105,10 +105,10 @@ private:
 
     // Sets the DodgeIdea's style and interval pair (the personality's dodge pair, or its slide
     // pair for the slide).
-    void SetDodgeFate(int fate, float interval, float intervalVariance);
+    void ConfigureDodge(int style, float interval, float intervalVariance);
 
-    // SetDodgeFate, then ticks the DodgeIdea.
-    void ApplySteeringFate(int fate, float interval, float intervalVariance);
+    // ConfigureDodge, then ticks the DodgeIdea.
+    void UpdateDodge(int style, float interval, float intervalVariance);
 
     // Points the FaceIdea and the MoveIdea at the current target
     // (TargetManager::GetTarget), ticks the FaceIdea, ticks or commits the afterburner by
@@ -123,15 +123,12 @@ private:
 
     // The orientation from GetTransform() of the target and of the own ship.
     static Matrix const& FetchHandleBasis(IObjInspect const* handle);
-    static Matrix const& FetchNavCandidateBasis(SystemManager* sysMgr);
+    static Matrix const& GetOwnerBasis(SystemManager* sysMgr);
 
     // The angle AngleToBasisZColumn3 measures from the own ship's orientation and cached
     // position to candidatePos. Returned unrounded, as the callers compare it.
-    static double ReadCandidateMetric(SystemManager* sysMgr, Vector const& candidatePos);
+    static double AngleToTarget(SystemManager* sysMgr, Vector const& candidatePos);
 
-public:
-
-private:
     CMoveIdea m_Move;
     CFaceIdea m_Face;
     CAfterburnerIdea m_Afterburner;

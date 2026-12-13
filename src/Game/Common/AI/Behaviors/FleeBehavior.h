@@ -56,9 +56,6 @@ private:
     // (Dock), m_FormationDelegate entry 10 (Formation).
     void RefreshDelegates();
 
-public:
-
-private:
     // "A flee is running": Perform latches it on the first tick and clears it when the
     // delegate finishes; OnEvaluateReadiness sets it when the leader's own manager is fleeing.
     unsigned char m_FleeActive;

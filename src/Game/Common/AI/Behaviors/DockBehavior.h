@@ -60,7 +60,7 @@ public:
     bool IsClearanceState() const;
 
     // Run as GetTarget and GetDockTarget: m_TargetWatcher's object, or null.
-    IObjRW* GetWatchedRawBlock() const;
+    IObjRW* GetWatchedTarget() const;
 
     // Run as OnUpdate: the early outs, the player owner's TradeLaneDisrupted voice latch
     // (m_LaneDisruptedNotified), release of both ideas while the target moves faster than
@@ -87,13 +87,13 @@ public:
     // CBehavior's own bodies, run only while a Goto pilot is attached.
     void SetAfterburner(bool on) override;
     void SlideStrafeBurst(StrafeDir dir) override;
-    void OnEvent(BehaviorManagerEvent const* event) override { OnWatchedObjectDestroyed(event); }
+    void OnEvent(BehaviorManagerEvent const* event) override { HandleDockEvent(event); }
 
     // Copies m_DockOp to *out and returns whether BEHAVIOR_FLAG_DIRECTIVE_ACCEPTED is set.
     // Only CFleeBehavior calls it.
     bool CopyDockOp(pub::AI::CDirectiveDockOp* out) const;
-    IObjRW const* GetTarget() override { return GetWatchedRawBlock(); }
-    IObjRW* GetDockTarget() override { return GetWatchedRawBlock(); }
+    IObjRW const* GetTarget() override { return GetWatchedTarget(); }
+    IObjRW* GetDockTarget() override { return GetWatchedTarget(); }
 
     // The IObjAffect::CRequestCB override: the answer to the dock or lane request. It moves on
     // through EnterState and RefreshApproachState.
@@ -108,8 +108,8 @@ public:
 
     // Run as OnEngage. Enters DOCK_STATE_FAILED when m_TargetWatcher has no object; otherwise
     // resets m_DockPortIndex and m_StraightApproach, sets m_BrakingDistance from the engine
-    // speed's coast distance times 1.4 and allows avoidance. For a lane target (sign bit of
-    // m_TargetType's low byte) it reads the lane start into m_LaneNextRing, m_DestPoint and
+    // speed's coast distance times 1.4 and allows avoidance. For a lane ring it
+    // reads the lane start into m_LaneNextRing, m_DestPoint and
     // m_ApproachDirection and builds m_DestOrient with LookMatrixYup; for a jump gate it
     // refreshes the approach state. A player owner 10000 or more from the target enters
     // DOCK_STATE_FAILED with SHIP_VOICE_DOCK_TOO_FAR, otherwise DOCK_STATE_GOTO follows; then
@@ -120,10 +120,10 @@ public:
     //   * DOCK_STATE_IDLE: returns unless m_ApproachCleared; else resets
     //     m_TerminalType/m_RequestedDockPortIndex/m_ApproachCleared and cancels the owner's
     //     dock request.
-    //   * Otherwise LockManeuvers(false) and releases the Goto pilot, then by m_TargetType's
-    //     sign bit: set -> fly-through stop style, the lane exit request gated by
+    //   * Otherwise LockManeuvers(false) and releases the Goto pilot, then for a lane ring
+    //     uses fly-through stop style, the lane exit request gated by
     //     m_InTradeLane/m_TradeLaneExited and the lane request cancel gated by
-    //     m_RequestPending; clear -> fly-through stop style for a player owner in
+    //     m_RequestPending. Other targets use fly-through stop style for a player owner in
     //     DOCK_STATE_GOTO, else throttle cut, and unless BEHAVIOR_FLAG_DISENGAGE_REQUESTED the
     //     resets and the dock request cancel.
     //   * Shared tail: clears m_RequestPending/m_InTradeLane, commits m_GotoDirective.Idea,
@@ -149,10 +149,10 @@ public:
     // watched object, sets m_TradeLaneExited and enters DOCK_STATE_DONE.
     // EVENT_OBJECT_LEFT_SYSTEM: when the own ship is the one that left, enters
     // DOCK_STATE_DONE. Any other event, or a non-matching id, is ignored.
-    void OnWatchedObjectDestroyed(BehaviorManagerEvent const* event);
+    void HandleDockEvent(BehaviorManagerEvent const* event);
 
     // The state entry; not a virtual. Callers: RecomputeApproach, OnResult,
-    // OnWatchedObjectDestroyed and UpdateApproachTail.
+    // HandleDockEvent and UpdateApproachTail.
     void EnterState(DockState newState);
 
 private:
@@ -163,12 +163,12 @@ private:
 
     // Computes this tick's linear and angular speed caps and pushes them into the three idea
     // sub-objects; see the .cpp.
-    void AdvancePreamble();
+    void UpdateApproachSpeedLimits();
     // The double 0.6, the multiplier EnterState() applies to m_DockPointRadius for
     // DOCK_STATE_DOCK_POINT.
-    static double const ENTER_STATE9_RADIUS_SCALE;
+    static double const DOCK_POINT_RADIUS_SCALE;
 
-    static float QueryHandleRange(void* handleField, int mode);
+    static float GetTetherFarRange(ProximityWatcher const* watcher, int cruise);
 
 
     // Disengage's three RequestCancel calls on the owner (requestType, the target id, 0).
@@ -199,7 +199,7 @@ private:
     pub::AI::CDirectiveDockOp m_DockOp;
 
     DockState m_DockState;    // Zeroed by the constructor; the EnterState() state.
-    // Zeroed by the constructor and cleared by the destructor. GetWatchedRawBlock() reads its
+    // Zeroed by the constructor and cleared by the destructor. GetWatchedTarget() reads its
     // watched pointer.
     BaseWatcher m_TargetWatcher;
     // The dock target's object type bits (OnApplyDirective); zeroed by the constructor.
@@ -278,11 +278,10 @@ private:
     // two zone flag words; OnApplyDirective rewrites all of it. Its CruiseSpeedRatio is the
     // op's TetherCruiseRatio when > 0, else the own cruise speed over the tether object's
     // engine speed, raised to at least 1.0f.
-    typedef ProximityWatcher DockProximityWatcher;
-    DockProximityWatcher m_ProxWatcher;
+    ProximityWatcher m_ProxWatcher;
 
     // The approach speed cap. EnterState() sets it on entry to 1000.0f ("no limit"), then to
-    // 10.0f (OUTER_POINT at a lane ring or gate) or 18.0f. AdvancePreamble min-clamps it
+    // 10.0f (OUTER_POINT at a lane ring or gate) or 18.0f. UpdateApproachSpeedLimits min-clamps it
     // against FormationFollowerEnvelope::Speed and ProximityWatcher::ComputeSpeedCap and feeds
     // it to the MoveIdea/SplineMoveIdea SetThrottleScale.
     float m_MaxApproachSpeed;

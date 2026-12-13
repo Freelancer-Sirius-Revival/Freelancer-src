@@ -66,7 +66,7 @@ protected:
     float m_ArrivalRange;             // Ctor 200.0f.
     float m_MaxSpeed;               // Ctor -1.0f; OnApplyDirective: m_GotoOp.MaxSpeed.
     float m_MaxThrottle;                // Ctor 1.0f.
-    // Update: (clearance > GOTO_CRUISE_MIN_CLEARANCE), taken once per goto; the cruise wish
+    // Update: (clearance > s_GotoCruiseMinClearance), taken once per goto; the cruise wish
     // when not forced.
     unsigned char m_FarEnoughToCruise;
     // Ctor/OnEngage 1: Update takes the cruise-range test once, then clears it.

@@ -60,7 +60,6 @@ namespace
     // The number of registered descriptors, and registry[id] = &descriptor, a fixed 21-entry
     // array. Static zero-initialisation clears both ahead of every dynamic initialiser in this
     // translation unit.
-    int const BEHAVIOR_REGISTRY_SIZE = 0x15;
     int s_BehaviorCount;
     CBehaviorTypeDesc* s_BehaviorRegistry[BEHAVIOR_REGISTRY_SIZE];
 } // namespace
@@ -72,8 +71,9 @@ public:
         : m_TypeID(inTypeID), m_NameLength(0)
     {
         int length = (int)strlen(inName);
-        if (length > 0x1F)
-            length = 0x1F;
+        int const MAX_NAME_LENGTH = (int)sizeof(m_Name) - 1;
+        if (length > MAX_NAME_LENGTH)
+            length = MAX_NAME_LENGTH;
         memcpy(m_Name, inName, (size_t)length);
         m_Name[length] = '\0';
         m_NameLength = length;

@@ -89,9 +89,7 @@ void CFormationBehavior::OnEngage()
     (void)m_OwnerContext->GetFormationOffset(m_FollowOffset);
     if (m_SysMgr->SelfTarget.Iface->IsPlayer())
     {
-        m_KeepThrottleOnCommit = 1;
-        m_MatchThrottle.SetKeepThrottleOnCommit(true);
-        m_Move.SetStopStyle(MOVE_STOP_FLY_THROUGH);
+        KeepThrottleAndFlyThrough();
     }
     m_DirectionSet = 0;
 }
@@ -107,7 +105,7 @@ void CFormationBehavior::OnDisengage()
     (void)ObjAffectOf(m_OwnerContext)->RequestCancel(REQUEST_EVENT_FORMATION, &id, -1);
 }
 
-// The argument is unread.
+// A follow order takes precedence over the formation leader.
 // Retail: 0x062cc030
 int CFormationBehavior::OnEvaluateReadiness(float value)
 {
@@ -120,8 +118,8 @@ int CFormationBehavior::OnEvaluateReadiness(float value)
     }
     else
     {
-        IObjRW* const defaultObject = rec->GetFormationLeader();
-        m_LeadWatcher.Set(defaultObject);
+        IObjRW* const formationLeader = rec->GetFormationLeader();
+        m_LeadWatcher.Set(formationLeader);
     }
     if (WatchedObject(m_LeadWatcher) != nullptr)
         result = BEHAVIOR_READINESS_WEIGHTED;
@@ -129,7 +127,7 @@ int CFormationBehavior::OnEvaluateReadiness(float value)
     return m_Readiness;
 }
 
-// The argument is unread.
+// Check whether the current target can lead this ship without forming a cycle.
 // Retail: 0x062cc0d0
 EvaluateResult CFormationBehavior::Evaluate(unsigned int context)
 {
@@ -152,13 +150,13 @@ EvaluateResult CFormationBehavior::Evaluate(unsigned int context)
     // Multiplayer, both player ships: their group ids must match.
     if (!SinglePlayer())
     {
-        CShip const* const a = ObjectCast<CShip>(owner->Cobject(), CObject::CLASS_SHIP);
-        CShip const* const b = ObjectCast<CShip>(target->Cobject(), CObject::CLASS_SHIP);
-        if (a != nullptr && b != nullptr && a->IsPlayer() && b->IsPlayer())
+        CShip const* const ownerShip = ObjectCast<CShip>(owner->Cobject(), CObject::CLASS_SHIP);
+        CShip const* const leaderShip = ObjectCast<CShip>(target->Cobject(), CObject::CLASS_SHIP);
+        if (ownerShip != nullptr && leaderShip != nullptr && ownerShip->IsPlayer() && leaderShip->IsPlayer())
         {
-            unsigned int const groupA = a->GroupID;
-            unsigned int const groupB = b->GroupID;
-            if (groupA == 0 || groupB == 0 || groupA != groupB)
+            unsigned int const ownerGroup = ownerShip->GroupID;
+            unsigned int const leaderGroup = leaderShip->GroupID;
+            if (ownerGroup == 0 || leaderGroup == 0 || ownerGroup != leaderGroup)
                 return EVAL_SKIP;
         }
     }
@@ -269,6 +267,7 @@ void CFormationBehavior::SetDirection(Vector const& dir)
     m_FaceAxis.z = -dir.z;
 }
 
+// Match throttle at the formation slot, but aim beyond it when the two ships face the same way.
 // Retail: 0x062cc470
 void CFormationBehavior::UpdateFollowerSteering()
 {

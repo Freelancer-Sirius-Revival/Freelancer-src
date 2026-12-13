@@ -84,13 +84,15 @@ enum RequestEventType
     REQUEST_EVENT_TRADELANE = 2,
 };
 
-// The ArgA of IObjAffect::PlayShipVoice: the client plays the player's ship voice line for it
-// (CClientShipGameobj::PlayShipVoice); the other values it is called with (2, 3, 4)
-// are ignored there.
+// First argument to IObjAffect::PlayShipVoice. The client ignores both goto
+// notices and the blocked cruise notice. It queues the other lines for the player.
 enum ShipVoiceNotice
 {
     SHIP_VOICE_DOCK_TOO_FAR = 0,
     SHIP_VOICE_TRADE_LANE_DISRUPTED = 1,
+    SHIP_VOICE_GOTO_TARGET_MOVING = 2,
+    SHIP_VOICE_GOTO_TARGET_LOST = 3,
+    SHIP_VOICE_CRUISE_BLOCKED = 4,
     SHIP_VOICE_FORMATION_LOST = 5,
 };
 

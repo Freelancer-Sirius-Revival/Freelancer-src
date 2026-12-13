@@ -144,8 +144,7 @@ struct DirectionPicker
     // personality keys.
     void SetWeights(float left, float right, float up, float down);
 
-    // The DodgeDirection drawn last, 0 before the first draw. GenericWeightedPick never draws
-    // it twice in a row.
+    // GenericWeightedPick gives the last DodgeDirection zero weight. 0 before the first draw.
     int LastDirection;
     // The odds of left, right, up and down; all 1 until SetWeights.
     float WeightLeft;

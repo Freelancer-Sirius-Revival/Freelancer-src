@@ -99,7 +99,7 @@ void ThrustManager::EngageCruise(bool engage)
 }
 
 // Retail: 0x062e92d0
-void ThrustManager::SetSteeringFallbackFlag(unsigned char value)
+void ThrustManager::SetAutoLevel(unsigned char value)
 {
     AutoLevel = value;
 }
@@ -113,7 +113,7 @@ bool ThrustManager::SetAutoAvoidance(bool on)
     return on;
 }
 
-// No null tests anywhere, as in retail.
+// Camera leveling, docking and formation flight can override the player's auto-level switch.
 // Retail: 0x062e92e0
 bool ThrustManager::CheckSteeringGate()
 {
@@ -223,6 +223,7 @@ void ThrustManager::SetThrustersActive(bool active)
     ObjAffectOf(Owner->OwnerObject())->ToggleThrusters(active, -1);
 }
 
+// An obstructed cruise request falls back to engine throttle and drops cruise.
 // Retail: 0x062e89a0
 bool ThrustManager::SetThrottle(float throttle, int mode)
 {
@@ -260,7 +261,7 @@ bool ThrustManager::SetThrottle(float throttle, int mode)
             bool tradeLaneNow = false;
             (void)Owner->OwnerObject()->IsCruiseActive(cruiseNow, tradeLaneNow);
 
-            if (!(cruiseNow && CruiseEngaged == 1))
+            if (!cruiseNow || CruiseEngaged != 1)
             {
                 ObjAffectOf(Owner->OwnerObject())->ToggleCruise(true, false, -1);
                 CruiseEngaged = 1;
@@ -282,7 +283,7 @@ bool ThrustManager::SetThrottle(float throttle, int mode)
     bool tradeLane = false;
     (void)Owner->OwnerObject()->IsCruiseActive(cruise, tradeLane);
 
-    if (!(!cruise && CruiseEngaged == 0))
+    if (cruise || CruiseEngaged != 0)
     {
         ObjAffectOf(Owner->OwnerObject())->ToggleCruise(false, false, -1);
         CruiseEngaged = 0;
@@ -294,6 +295,7 @@ bool ThrustManager::SetThrottle(float throttle, int mode)
     return true;
 }
 
+// Limit the world-space request to unit length before converting it to ship space.
 // Retail: 0x062e8ce0
 void ThrustManager::SetNudgeDirection(Vector const& worldDir)
 {
@@ -338,6 +340,7 @@ namespace
     float const NUDGE_ALIGNMENT_THRESHOLD = 0.99f;
 } // namespace
 
+// Blend a stronger request with the current nudge only when their directions nearly agree.
 // Retail: 0x062e8e60
 void ThrustManager::BlendNudgeDirection(Vector const& worldDir, float deltaTime)
 {
