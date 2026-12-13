@@ -214,6 +214,7 @@ ULONG __stdcall CGunConnection::Release()
     return count;
 }
 
+// The event queue gets its own allocator, separate from the transport allocator.
 // Retail: 0x100019e0
 HRESULT __stdcall CGunConnection::CreateQueue()
 {
@@ -344,7 +345,7 @@ long __stdcall CGunConnection::Disconnect()
         return GUN_E_CLOSED;
     m_Sink->Close();
     // Close has freed the glue and the client. Their end event normally clears these pointers;
-    // when it could not be queued the sink would keep them, and its destructor frees Field_0x04.
+    // when it could not be queued the sink would keep them, and its destructor frees m_Glue.
     m_Sink->ClearTransport();
     // The closed sink gets a release event behind its last event; OnTransportEvent deletes it
     // there. The original does not free the sink.
@@ -442,6 +443,7 @@ HRESULT __stdcall CGunConnection::OnMessage(Gun2::GUNQueueMessage* item)
     return result;
 }
 
+// Clears the pending flag before sending. A send failure does not stop dispatch.
 // Retail: 0x10007450
 HRESULT __stdcall CGunConnection::OnHostDataFlush()
 {
@@ -678,6 +680,7 @@ Done:
     return result;
 }
 
+// Only a successful ConnectEv post marks the connection ready to publish host data.
 // Retail: 0x100072b0
 HRESULT __stdcall CGunConnection::OnConInfoRes(CGunConInfoResMsg* message)
 {

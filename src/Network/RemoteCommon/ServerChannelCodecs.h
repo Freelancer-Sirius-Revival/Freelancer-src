@@ -100,10 +100,9 @@ void RPCServerBuildHardpointDictionary();
 
 struct EquipDescVector;
 
-// The senders' builder: one record per EquipDesc of source; all false keeps only the items
-// whose equipped byte is 0.
+// Append one record per item, skipping mounted equipment when includeEquipped is false.
 void RPCServerEquipHandleFromVector(const EquipDescVector* source,
-    RPCServerEquipHandle* handle, bool all);
+    RPCServerEquipHandle* handle, bool includeEquipped);
 // The receivers' converter: records -> EquipDesc elements.
 void RPCServerEquipVectorFromHandle(const RPCServerEquipHandle* handle,
     EquipDescVector* dest);
@@ -111,8 +110,7 @@ void RPCServerEquipVectorFromHandle(const RPCServerEquipHandle* handle,
 // Owned byte block {size, data}: GFSCRIPTBEHAVIOR, GFUPDATEMISSIONCOMPUTER and
 // GFUPDATENEWSBROADCAST hold the size first, GFUPDATEAMBIENTSCRIPT holds the data first. The
 // constructor zeroes both; the destructor frees a non-null data. Wire: dword size, size bytes.
-// Each class has its own Encode and Decode; the decoders differ between the DLLs (see
-// CServerBlobPacket::Decode).
+// Both DLLs use the same decoder here. The original differences are noted below.
 
 // Member order of the block, right after CDAPacket.
 template<bool dataFirst>

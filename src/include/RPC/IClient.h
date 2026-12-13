@@ -7,9 +7,9 @@
 // Retail: rpclocal.dll, class IClient.
 
 // Who exports GetClientInterface:
-//   * freelancer.exe. IServerImpl::Startup saves the caller module path from SStartupInfo,
+//   * freelancer.exe. IServerImpl::Startup saves the caller module path from StartupInfo,
 //     and IClient::Startup loads that module to obtain the real client interface.
-//   * rpclocal.dll, the copy Server.dll receives: Startup overwrites SStartupInfo.modulePath
+//   * rpclocal.dll, the copy Server.dll receives: Startup overwrites StartupInfo.ModulePath
 //     with rpclocal's own module path before calling Server::Startup.
 //
 // Almost every IClient method is a packet sender: it allocates a CDAPacket through the packet
@@ -187,7 +187,7 @@ virtual void SendCommonJettisonCargo(unsigned int clientID, const JettisonCargoI
     // GetClientInterface / GetChatClientInterface, forwards both of its own arguments to the
     // real IClient's Startup, then builds the packet factory.
     // RemoteClient.dll: CDPServer ctor, BeginHosting(port), SetMaxPlayers.
-    // Server.dll passes both from SStartupInfo.
+    // Server.dll passes both from StartupInfo.
     virtual bool Startup(unsigned int maxPlayers, unsigned int port) = 0;
     // In rpclocal a stub that does nothing. The same code backs three exported rpclocal
     // names: IServerImpl::GetServerStats (not virtual), IServerImpl::OnConnect and
@@ -209,7 +209,7 @@ virtual void SendServerCharSelectVerified(unsigned int clientID, const ServerCha
     // rpclocal: the real client's Shutdown, then frees that module and clears the cached
     // interface pointers. Mirrors IServerImpl::Shutdown.
     virtual void Shutdown() = 0;
-    // Client-side pump. rpclocal creates the CDAConnection, emits
+    // Client-side pump. rpclocal fetches the connection started by IServerImpl::Connect, emits
     // FLPACKET_SERVER_CONNECTRESPONSE once, then drains the client-to-server queue;
     // IServerImpl::Update calls it on Client. RemoteClient.dll's is CDPServer::DispatchMsgs.
     // Mirrors IServerImpl::Update. Returns 1 on every path, in rpclocal and in freelancer.exe's
@@ -233,10 +233,8 @@ virtual void SendServerSetShipArch(unsigned int clientID, unsigned int shipArchI
     // FLPACKET_SERVER_SETHULLSTATUS (channel 2, opcode 0x49)
     virtual void SendServerSetHullStatus(unsigned int clientID, float hullStatus) = 0;
     // FLPACKET_SERVER_SETCOLLISIONGROUPS (channel 2, opcode 0x48)
-    // Server.dll passes the player's collision group list from PlayerData; rpclocal's receiver
-    // passes the list inside the packet; freelancer.exe assigns it to its own collision group
-    // list. Nobody tests it for null. The mirror of IServerImpl::ReqCollisionGroups (a
-    // reference).
+    // The local receiver builds a temporary list from the packet. The client copies the
+    // collision groups into its own list.
     virtual void SendServerSetCollisionGroups(unsigned int clientID, const std::list<CollisionGroupDesc>& groups) = 0;
     // FLPACKET_SERVER_SETEQUIPMENT (channel 2, opcode 0x24)
 virtual void SendServerSetEquipment(unsigned int clientID, const EquipDescVector& equipment) = 0;

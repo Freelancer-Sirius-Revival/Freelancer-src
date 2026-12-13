@@ -31,6 +31,7 @@ unsigned long __stdcall GunMessageCodeFromName(const char* name)
     return 0;
 }
 
+// The new message takes ownership of the document. On failure it stays with the caller.
 // Retail: 0x10008f80
 CGunMessage* __stdcall GunCreateMessage(unsigned long type, CXmlDocument* document)
 {
@@ -130,6 +131,7 @@ HRESULT __stdcall GunParseMessage(const char* data, unsigned long size, CGunMess
     return result;
 }
 
+// Returns a GunAlloc copy of the cached UTF-8 text. The byte count includes the NUL.
 // Retail: 0x10008de0
 HRESULT __stdcall GunSerializeMessage(CGunMessage* message, char** bytes, unsigned long* length)
 {

@@ -168,8 +168,7 @@ ULONG __stdcall CGunQueue::Release()
 
 // The copy is made before the lock is taken. When no link can be taken the copy is
 // freed with FreeItem, which leaves a GUN_QUEUE_FLAG_KEEP_BODY body alone: the caller's message
-// is then neither
-// queued nor freed. The event is set when the list goes from empty to one item in signal mode.
+// is then neither queued nor freed. In signal mode the first item sets the event.
 // Retail: 0x1002f210
 HRESULT __stdcall CGunQueue::Post(const Gun2::GUNQueueMessage* item)
 {
@@ -281,6 +280,7 @@ HANDLE __stdcall CGunQueue::GetEvent()
     return m_Event;
 }
 
+// Counts include an item while its handler runs. The byte count uses each posted Size.
 // Retail: 0x1002f510
 HRESULT __stdcall CGunQueue::GetStats(unsigned long* stats)
 {
@@ -338,6 +338,8 @@ Gun2::GUNQueueMessage* CGunQueue::CopyItem(const Gun2::GUNQueueMessage* item)
     return copy;
 }
 
+// GUN_QUEUE_FLAG_COM_BODY takes precedence. With GUN_QUEUE_FLAG_KEEP_BODY alone,
+// the handler disposes of the body.
 // Retail: 0x1002f5d0
 void CGunQueue::FreeItem(Gun2::GUNQueueMessage* item)
 {

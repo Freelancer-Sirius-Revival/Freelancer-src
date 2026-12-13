@@ -83,6 +83,7 @@ void GunClockInit()
     QueryPerformanceCounter(&g_GunTransportClock.Base);
 }
 
+// Returns seconds. After more than a second, checks for drift against timeGetTime.
 double GunClockNow()
 {
     LARGE_INTEGER counter;
@@ -119,8 +120,7 @@ void __stdcall GunParseIPv4W(const wchar_t* text, unsigned char* out)
     out[3] = (unsigned char)parts[3];
 }
 
-// The host name is read into 0x80 bytes; the port's read reuses the size and type
-// variables the first read filled in.
+// The port has its own size in bytes. Both reads use the same type variable.
 // Retail: 0x100333f0
 HRESULT __stdcall GunAddressToHostPort(IDirectPlay8Address* address, GunHostPort* out)
 {
@@ -173,6 +173,7 @@ void* __stdcall GunCopyDpnMessage(const void* message, unsigned long size, GunMe
     return block;
 }
 
+// Reports a local close through the same queue as a DirectPlay termination.
 // Retail: 0x10033620
 void __stdcall GunPostTerminateSession(CGunEventQueue* queue)
 {
@@ -212,6 +213,7 @@ void GunEndpointList::DeleteAll()
     }
 }
 
+// Frees the nodes and sentinel. DeleteAll handles the endpoints separately.
 void GunEndpointList::Destroy()
 {
     if (m_Head == nullptr)
@@ -325,6 +327,7 @@ void __stdcall GunStripTransportRecords(const unsigned char** data, unsigned lon
     *size -= taken;
 }
 
+// For received packets, adds the queue delay in milliseconds to the probe value.
 // Retail: 0x10033810
 void GunOnLatencyRecord(const unsigned char* record, CGunDP8Client* client, GunRecordContext* context,
                         unsigned long time)

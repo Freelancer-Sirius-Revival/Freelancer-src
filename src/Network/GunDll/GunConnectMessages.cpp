@@ -72,6 +72,7 @@ HRESULT __stdcall CGunConnectMsg::Init(unsigned long cxIn, const wchar_t* protoV
     return S_OK;
 }
 
+// A missing ProtoVer leaves the version null. Otherwise the document owns the text.
 // Retail: 0x1000cc70
 HRESULT __stdcall CGunConnectMsg::Parse()
 {
@@ -430,6 +431,7 @@ HRESULT __stdcall CGunConInfoResMsg::Init(unsigned long cxIn, HRESULT hrIn, int 
     return result;
 }
 
+// A missing Time gives the connection event a time of zero.
 // Retail: 0x1000d670
 HRESULT __stdcall CGunConInfoResMsg::Parse()
 {

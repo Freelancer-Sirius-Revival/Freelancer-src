@@ -14,10 +14,8 @@
 // nothing. Eleven bodies serve the twelve types: SELECTCHARACTER and DESTROYCHAR share one.
 //
 // Each field goes through the ostream overload that matches its type in the original
-// (unsigned char, int, unsigned int, double, const void*). The three wide strings are
-// streamed through operator<<(const void*): VC6's ostream has no wchar_t const* overload,
-// so the dump prints the address of the account / character / pilot name, never its text.
-// As in the original.
+// (unsigned char, int, unsigned int, double, const void*). The wide account and new character
+// names and the narrow character ID go through operator<<(const void*), printing addresses.
 //
 // The trailing newline is a one-character C string, not std::endl.
 //

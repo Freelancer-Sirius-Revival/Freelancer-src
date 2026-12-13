@@ -10,7 +10,7 @@
 
 // Retail: 0x06b347e0
 unsigned int RPCGetFlattenedFmtStrSize(const FmtStr& text) {
-    unsigned int size = 6;
+    unsigned int size = sizeof(FmtStrFlat);
     for (const FmtStr::Val* node = text.GetHead(); node != nullptr; node = node->Next) {
         size += node->GetFlattenedSize();
     }
@@ -21,7 +21,7 @@ bool RPCFlatFmtStrFits(const unsigned char* data, unsigned int size) {
     return data == nullptr || FmtStrFlatSize(data, size) != 0;
 }
 
-// Works on the caller's existing marshal state.
+// A zero count ends the list. Any other 16-bit count sends every entry in the source list.
 // Retail: 0x06bda4e0 (RemoteServer), 0x06b3a180 (RemoteClient)
 unsigned int RPCWireEncodeCollisionGroups(RPCWireStream& stream,
     const std::list<CollisionGroupDesc>& groups) {
@@ -96,6 +96,7 @@ unsigned int RPCWireDecodeDwords(CDAPacket& packet, unsigned int* const* fields,
     return stream.Finish(outLength, false);
 }
 
+// The caller owns the returned block. Allocation failure leaves the body unread.
 // Retail: 0x06bec240 (RemoteServer), 0x06b4eb30 (RemoteClient)
 unsigned int RPCWireDecodeOwnedBlock(CDAPacket& packet, RPCWireStream& stream,
     unsigned int& blockSize, unsigned char*& data) {

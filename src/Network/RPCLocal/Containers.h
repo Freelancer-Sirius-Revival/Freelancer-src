@@ -194,12 +194,11 @@ private:
 // The handle's packet side is CRPCEquipListPacket::AssignEquipHandle / ExtractEquipHandle
 // (PacketClasses.h).
 
-// Fills handle from a retail std::vector<EquipDesc>. all false keeps only the items whose
-// EquipDesc::Equipped is 0 (the cargo filter). A record that cannot be allocated, copied or
-// linked (memory exhausted) is left out.
+// With includeEquipped false, only unequipped items enter the handle.
+// A record that cannot be allocated, copied or linked (memory exhausted) is left out.
 void RPCEquipHandleFromVector(RPCEquipWireHandle* handle,
                               const EquipDescVector* source,
-                              bool all);
+                              bool includeEquipped);
 
 // The inverse: rebuilds a std::vector<EquipDesc> out of a handle. The
 // storage behind Begin comes from one operator new; release it with
@@ -231,7 +230,7 @@ bool RPCEquipHandleFromList(RPCEquipWireHandle* handle, const EquipDescList& sou
 __declspec(dllexport) const RPCCollisionGroupList* RPCPacketCollisionGroups(const CDAPacket* packet);
 
 // The payload's list header is built by the concrete packet constructor
-// (CServerSetCollisionGroupsPacket / _CLIENT_REQCOLLISIONGROUPS in
+// (CServerSetCollisionGroupsPacket / CClientRequestCollisionGroupsPacket in
 // PacketClasses.h).
 
 // The list assignment into the payload is CRPCCollisionGroupPacket::AssignGroups
@@ -481,11 +480,9 @@ __declspec(dllexport) void RPCCollisionGroupListFromWire(std::list<CollisionGrou
 // ---------------------------------------------------------------------------
 // ch2 0x42 FLPACKET_SERVER_CREATESOLAR
 //
-// After the shared header the type carries two bytes, two flattened FmtStrs and the
-// reputation pair. The whole tail is inside an "if (!SinglePlayer())" on BOTH sides,
-// so in single player the six fields stay zero and the receiver never looks at them.
+// Destructible and MarkedBy travel in both modes. Only multiplayer sends the names and
+// reputation. In single player the receiver ignores the unset Affiliation and Attitude.
 //
-//   Destructible and MarkedBy copy straight across in both directions.
 //   GetAffiliation(VibeGroupID, Affiliation, false)
 //   AttitudeTowards(VibeGroupID, the record's attitude target, Attitude)
 //   GetName(VibeGroupID, nameA, nameB, &wide)  -- the wide name is DISCARDED here,
@@ -669,7 +666,7 @@ struct RPCCharacterInfoWireList {
     // builds the deep copy twice (once into a stack list, then again into the packet, each
     // hop allocating fresh records); every hop re-allocates, so one copy here produces
     // identical packet contents. The dummy node already stands: the packet constructor built
-    // it (CDAPCharacterInfo's constructor, PacketRegistry.cpp). False when the node cannot be
+    // it (CDAPCharacterInfo's constructor, PacketClasses.h). False when the node cannot be
     // allocated (memory exhausted); the record then stays the caller's.
     bool PushBack(RPCCharacterInfoWireRecord* record);
 
@@ -703,10 +700,10 @@ void RPCCharacterInfoRecordFromWire(CharacterSet::CharacterInfo* dest,
                                     const RPCCharacterInfoWireRecord* wire);
 
 // CClientDebugCreateShipPacket's constructor, with its identity quaternion, is in
-// PacketRegistry.cpp.
+// PacketClasses.h.
 
 // The PLAYER_TRADE packet's one non-zero default, an equipment archetype id of 0xffffffff,
-// is stored by CCommonPlayerTradePacket's constructor in PacketRegistry.cpp.
+// is stored by CCommonPlayerTradePacket's constructor in PacketClasses.h.
 
 // ===========================================================================
 // The flattened FmtStr (ch1 0x1b, ch2 0x29, 0x34, 0x35, 0x45)

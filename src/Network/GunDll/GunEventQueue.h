@@ -5,7 +5,7 @@
 //
 // Items are Gun2::GUNQueueMessage (GunDll.h): {flags, kind, word, size, body}. Post copies the
 // item (CopyItem), so it may live on the caller's stack: with GUN_QUEUE_FLAG_KEEP_BODY the body
-// pointer is kept as it is (a message, owned by the queue from then on), with flags 0 the Size
+// pointer is passed to the handler for disposal. With flags 0 the Size
 // bytes at Body are copied (a transport event) or, for Size 0, there is no body (the HostData
 // flush). GUN_QUEUE_FLAG_COM_BODY makes the body a COM object the queue AddRefs and Releases;
 // GUN_QUEUE_FLAG_FRONT puts the item at the front. A spin lock (InterlockedExchange, 50 spins,
@@ -28,12 +28,12 @@ constexpr unsigned long GUN_QUEUE_FLAG_FRONT = 1;     // queued at the front
 constexpr unsigned long GUN_QUEUE_FLAG_COM_BODY = 2;   // the body is AddRef'ed, then Released
 constexpr unsigned long GUN_QUEUE_FLAG_KEEP_BODY = 4;  // the body pointer is kept, never freed
 
-// Kinds of the items of a connection's event queue (Gun2::GUNQueueMessage::kind). The items of the
+// Kinds of the items of a connection's event queue (Gun2::GUNQueueMessage::Kind). The items of the
 // transport queue have the kinds GUN_TRANSPORT_RECEIVE and GUN_TRANSPORT_MESSAGE (GunDP8Client.h).
 enum GunQueueItemKind : unsigned long
 {
     GUN_QUEUE_ITEM_TRANSPORT_EVENT = 0, // a GunTransportEvent, copied by the queue
-    GUN_QUEUE_ITEM_MESSAGE = 1,         // a message, owned by the queue
+    GUN_QUEUE_ITEM_MESSAGE = 1,         // a message deleted by OnMessage
     GUN_QUEUE_ITEM_HOST_DATA_FLUSH = 2, // no body
 };
 
@@ -74,7 +74,7 @@ public:
     virtual HRESULT __stdcall SetSignalMode(bool signal) = 0;
     // The manual-reset event.
     virtual HANDLE __stdcall GetEvent() = 0;
-    // {items, bytes} waiting.
+    // Item and byte counts, including items still being handled.
     virtual HRESULT __stdcall GetStats(unsigned long* stats) = 0;
 };
 

@@ -55,7 +55,7 @@ static_assert(sizeof(ServerCharSelectVerifiedInfo) == 0x10,
 // IClient::SendServerActivateObject, FLPACKET_SERVER_ACTIVATEOBJECT (channel 2, opcode 0x0a).
 //
 // The argument is the wire payload: rpclocal's sender copies the three fields into the packet
-// and its receiver rebuilds them. Server.dll's StarSystem::AddPlayer builds one per set entry
+// and its receiver rebuilds them. Server.dll's CStarSystem::AddPlayer builds one per set entry
 // of CObject::GetActivateState in its multiplayer solar walk: {object id, 1, entry index}.
 // ---------------------------------------------------------------------------
 struct PayloadServerActivateObject {
@@ -70,7 +70,7 @@ struct PayloadServerActivateObject {
 // 0x22). The sender writes the fields in struct order; the receiver copies all nine dwords
 // into a file-static block and passes its address.
 //
-// Its only builder is Server.dll's StarSystem::ArriveShip: the ship's id, the jump object's
+// Its only builder is Server.dll's CStarSystem::ArriveShip: the ship's id, the jump object's
 // GetTypeBits() (0 when there is none), *Pos, and MatrixToQuaternion(*Orient).
 // ---------------------------------------------------------------------------
 struct PayloadServerSystemSwitchIn {
@@ -83,7 +83,7 @@ struct PayloadServerSystemSwitchIn {
 // ---------------------------------------------------------------------------
 // IClient::SendServerItemTractored, FLPACKET_SERVER_ITEMTRACTORED (channel 2, opcode 0x38).
 // The sender and the receiver copy it straight. Server.dll's only builder is
-// StarSystem::TractorLoot; UnitsTaken is the low word of the count.
+// CStarSystem::TractorLoot; UnitsTaken is the low word of the count.
 // ---------------------------------------------------------------------------
 struct PayloadServerItemTractored {
     unsigned int LootID;     // +0x00  loot object id
@@ -95,7 +95,7 @@ static_assert(sizeof(PayloadServerItemTractored) == 0x0c, "ITEMTRACTORED payload
 
 // ---------------------------------------------------------------------------
 // IClient::SendServerUseItem, FLPACKET_SERVER_USE_ITEM (channel 2, opcode 0x51). The sender and
-// the receiver copy it straight. Server.dll's only builder is StarSystem::UseItem; Count is the
+// the receiver copy it straight. Server.dll's only builder is CStarSystem::UseItem; Count is the
 // low word.
 // ---------------------------------------------------------------------------
 struct PayloadServerUseItem {
@@ -124,7 +124,7 @@ struct ServerLaunchInfo {
 // ---------------------------------------------------------------------------
 // IClient::SendCommonUpdateObject, FLPACKET_COMMON_UPDATEOBJECT (channel 1, opcode 0x01). The
 // argument struct; the wire payload PayloadCommonUpdateObject (rpclocal) holds the same fields
-// in another order. Server.dll's only builder is StarSystem::SPObjUpdate, copying the player's
+// in another order. Server.dll's only builder is CStarSystem::SPObjUpdate, copying the player's
 // SPObjUpdateInfo: Timestamp is its double timestamp narrowed to float, Throttle a raw bit
 // copy of its throttle (the wire and the client read it as a float), State its state byte.
 // ---------------------------------------------------------------------------
@@ -265,9 +265,9 @@ struct ServerMissionObjectiveStateInfo {
 // ---------------------------------------------------------------------------
 // IClient::SendServerBurnFuse, FLPACKET_SERVER_BURNFUSE (channel 2, opcode 0x41).
 //
-// EqObj::LightFuse builds it: the igniting source id, the object's own id, the fuse's
+// CSrvEqObj::LightFuse builds it: the igniting source id, the object's own id, the fuse's
 // IDString value, the sub-object, the ignition time, the lifetime and Lit = 1;
-// EqObj::UnlightFuse builds the same with Lit = 0. StarSystem reads ObjectID for its
+// CSrvEqObj::UnlightFuse builds the same with Lit = 0. CStarSystem reads ObjectID for its
 // visibility test and hands the record to IClient::SendServerBurnFuse; rpclocal's sender
 // (MarshalBurnFuse) copies every field up to Lit.
 // ---------------------------------------------------------------------------
@@ -408,14 +408,13 @@ static_assert(sizeof(ServerDestroyObjectInfo) == 0x08, "DESTROYOBJECT arg struct
 
 // ---------------------------------------------------------------------------
 // IClient::SendServerRepairObject, FLPACKET_SERVER_REPAIROBJECT (channel 2, opcode 0x3c).
-// The sender reads ObjectID, the word EquipID and Points; the receiver writes EquipID back as
-// a word and leaves the padding after it untouched. The wire shape is
-// PayloadServerRepairObject (Payloads.h).
+// The packet widens EquipID to a dword. The local receiver restores the word and zeroes
+// its padding, which the original leaves untouched.
 // ---------------------------------------------------------------------------
 struct ServerRepairObjectInfo {
     unsigned int ObjectID;
     unsigned short EquipID;
-    unsigned short Pad_0x06;    // the receiver never writes this half
+    unsigned short Pad_0x06;    // zeroed by the local receiver
     unsigned int Points;
 };
 
@@ -478,11 +477,11 @@ enum LoadHintKind : unsigned int
     LOAD_HINT_KIND_COSTUME = 1,
 };
 
-// The record StarSystem::SendMineExplosion fans out and Observer::SendMineExplosion hands to
+// The record CStarSystem::SendMineExplosion fans out and CObserver::SendMineExplosion hands to
 // IClient::SendServerExplodeAsteroidMine (FLPACKET_SERVER_EXPLODEASTEROIDMINE, whose payload
 // is these four dwords). Built by CSrvMedMine::Update: the mine's own id, then Direction
 // scaled by m_ExplosionOffset.
 struct MineExplosion {
-    unsigned int MineID;              // Observer::SendMineExplosion resolves it
+    unsigned int MineID;              // CObserver::SendMineExplosion resolves it
     Vector Offset;
 };

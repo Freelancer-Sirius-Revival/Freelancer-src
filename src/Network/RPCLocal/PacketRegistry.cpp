@@ -1,5 +1,4 @@
-// The 162 packet classes of rpclocal (constructor, destructor, factory and virtual methods of each
-// packet type) and the three registrators that add them to the packet factory's registry.
+// The three channel registration functions for the 162 packet classes in PacketClasses.h.
 //
 // Retail: rpclocal.dll, the CDAPacket classes.
 

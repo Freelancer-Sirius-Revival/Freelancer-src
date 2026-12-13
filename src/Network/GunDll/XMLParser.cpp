@@ -296,6 +296,7 @@ Cleanup:
     return result;
 }
 
+// An empty element closes immediately. An explicit end tag must match the opening name exactly.
 // Retail: 0x1001cec0
 HRESULT __stdcall CXmlSaxHandler::EndElement(wchar_t* name, unsigned long nameLength)
 {
@@ -524,6 +525,7 @@ int XMLLexer::ScanAfterSlash()
     return XML_TOKEN_ERROR;
 }
 
+// Leaves the closing quote for the next token, even when the value is empty.
 // Retail: 0x1002e4e0
 int XMLLexer::ScanValue()
 {
@@ -597,6 +599,7 @@ int XMLLexer::ScanContent()
     return XML_TOKEN_MORE;
 }
 
+// Consumes '<' here so the handler can overwrite it with the text terminator.
 // Retail: 0x1002e6a0
 int XMLLexer::ScanText()
 {
@@ -709,7 +712,7 @@ int XMLLexer::NextToken()
     return XML_TOKEN_ERROR;
 }
 
-// Whitespace, then one element; whatever follows the element is not read.
+// Accepts one element after optional whitespace. The lookahead token after it is ignored.
 // Retail: 0x1002e900
 HRESULT XMLLexer::Document()
 {
@@ -732,6 +735,7 @@ HRESULT XMLLexer::Element(int tokenIn)
     return ElementTail(m_Token);
 }
 
+// Saves the element name before the next token can overwrite it.
 // Retail: 0x1002e980
 HRESULT XMLLexer::ElementHead(int tokenIn)
 {
@@ -775,6 +779,7 @@ HRESULT XMLLexer::ElementTail(int tokenIn)
     return m_Handler->EndElement(nullptr, 0);
 }
 
+// Skips leading whitespace before text, a child element or the closing tag.
 // Retail: 0x1002eae0
 HRESULT XMLLexer::Content(int tokenIn)
 {
@@ -855,6 +860,7 @@ HRESULT XMLLexer::ChildElement(int tokenIn)
     }
 }
 
+// Whitespace must separate successive attributes. Trailing whitespace is optional.
 // Retail: 0x1002ec50
 HRESULT XMLLexer::AttrList(int tokenIn)
 {

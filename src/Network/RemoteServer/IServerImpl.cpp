@@ -1,7 +1,7 @@
 // RemoteServer's IServerImpl, the IServer the game calls to talk to a remote server: each method
-// serializes its arguments into a common or client packet and sends it. Also the packet
-// dispatch for received data. RemoteServer.dll runs in the game client, which loads it for every
-// multiplayer game; the server process talks to its clients through RemoteClient.dll.
+// serializes its arguments into a common or client packet and sends it. The game loads
+// RemoteServer.dll for every multiplayer game. The server talks to its clients through
+// RemoteClient.dll.
 //
 // Retail: RemoteServer.dll, class IServerImpl.
 
@@ -143,6 +143,7 @@ void IServerImpl::Login(const LoginInfo& info, unsigned int sessionID) {
     PushToServer(packet);
 }
 
+// The remote request has no body. The server dispatcher always passes false for sendEmpty.
 void IServerImpl::CharacterInfoReq(unsigned int sessionID, bool sendEmpty) {
     CDAPacket* packet = nullptr;
     if (m_PacketFactory->AllocateAs(FLPACKET_CLIENT_REQUESTCHARINFO, &packet) == 0) {
@@ -264,6 +265,7 @@ bool BuildEquipRecords(const EquipDescList& list, RPCServerEquipHandle& records)
 
 } // namespace
 
+// The server expects the full equipment list. Drop the request if either copy is incomplete.
 void IServerImpl::ReqEquipment(const EquipDescList& equipment, unsigned int sessionID) {
     CRequestEquipmentPacket* packet = nullptr;
     if (m_PacketFactory->AllocateAs(FLPACKET_CLIENT_REQEQUIPMENT, &packet) != 0)
@@ -399,9 +401,9 @@ void IServerImpl::GFGoodVaporized(const GFGoodVaporizedInfo& info, unsigned int 
     CGFGoodVaporizedPacket* packet = nullptr;
     if (m_PacketFactory->AllocateAs(FLPACKET_CLIENT_GFGOODVAPORIZED, &packet) != 0)
         return;
-    packet->Field_0x00 = info.Field_0x00;
-    packet->Field_0x04 = info.Field_0x04;
-    packet->Field_0x08 = info.Field_0x08;
+    packet->First = info.Field_0x00;
+    packet->Second = info.Field_0x04;
+    packet->Third = info.Field_0x08;
     PushToServer(packet);
 }
 
@@ -427,10 +429,10 @@ void IServerImpl::GFGoodBuy(const GFGoodBuyInfo& info, unsigned int sessionID) {
     CGFGoodBuyPacket* packet = nullptr;
     if (m_PacketFactory->AllocateAs(FLPACKET_CLIENT_GFGOODBUY, &packet) != 0)
         return;
-    packet->Field_0x00 = info.BaseID;
-    packet->Field_0x04 = info.Null04;
-    packet->Field_0x08 = info.GoodID;
-    packet->Field_0x0c = info.Count;
+    packet->First = info.BaseID;
+    packet->Second = info.Null04;
+    packet->Third = info.GoodID;
+    packet->Fourth = info.Count;
     PushToServer(packet);
 }
 
@@ -438,9 +440,9 @@ void IServerImpl::GFGoodSell(const GFGoodSellInfo& info, unsigned int sessionID)
     CGFGoodSellPacket* packet = nullptr;
     if (m_PacketFactory->AllocateAs(FLPACKET_CLIENT_GFGOODSELL, &packet) != 0)
         return;
-    packet->Field_0x00 = info.BaseID;
-    packet->Field_0x04 = info.GoodID;
-    packet->Field_0x08 = info.Count;
+    packet->First = info.BaseID;
+    packet->Second = info.GoodID;
+    packet->Third = info.Count;
     PushToServer(packet);
 }
 
@@ -464,8 +466,8 @@ void IServerImpl::LaunchComplete(unsigned int baseObjID, unsigned int objectID) 
     CLaunchCompletePacket* packet = nullptr;
     if (m_PacketFactory->AllocateAs(FLPACKET_CLIENT_LAUNCHCOMPLETE, &packet) != 0)
         return;
-    packet->Field_0x00 = baseObjID;
-    packet->Field_0x04 = objectID;
+    packet->First = baseObjID;
+    packet->Second = objectID;
     PushToServer(packet);
 }
 
@@ -473,8 +475,8 @@ void IServerImpl::JumpInComplete(unsigned int systemID, unsigned int objectID) {
     CJumpInCompletePacket* packet = nullptr;
     if (m_PacketFactory->AllocateAs(FLPACKET_CLIENT_JUMPINCOMPLETE, &packet) != 0)
         return;
-    packet->Field_0x00 = systemID;
-    packet->Field_0x04 = objectID;
+    packet->First = systemID;
+    packet->Second = objectID;
     PushToServer(packet);
 }
 
@@ -482,9 +484,9 @@ void IServerImpl::Hail(unsigned int objectID, unsigned int targetID, unsigned in
     CHailPacket* packet = nullptr;
     if (m_PacketFactory->AllocateAs(FLPACKET_CLIENT_HAIL, &packet) != 0)
         return;
-    packet->Field_0x00 = objectID;
-    packet->Field_0x04 = targetID;
-    packet->Field_0x08 = systemID;
+    packet->First = objectID;
+    packet->Second = targetID;
+    packet->Third = systemID;
     PushToServer(packet);
 }
 
@@ -618,10 +620,10 @@ void IServerImpl::CommComplete(unsigned int senderID, unsigned int receiverID, u
     CCommCompletePacket* packet = nullptr;
     if (m_PacketFactory->AllocateAs(FLPACKET_CLIENT_COMMCOMPLETE, &packet) != 0)
         return;
-    packet->Field_0x00 = senderID;
-    packet->Field_0x04 = receiverID;
-    packet->Field_0x08 = msgID;
-    packet->Field_0x0c = (unsigned int)result;
+    packet->First = senderID;
+    packet->Second = receiverID;
+    packet->Third = msgID;
+    packet->Fourth = (unsigned int)result;
     PushToServer(packet);
 }
 
@@ -636,8 +638,8 @@ void IServerImpl::SPScanCargo(const unsigned int& scannerID, const unsigned int&
     CCargoScanPacket* packet = nullptr;
     if (m_PacketFactory->AllocateAs(FLPACKET_CLIENT_CARGOSCAN, &packet) != 0)
         return;
-    packet->Field_0x00 = scannerID;
-    packet->Field_0x04 = targetID;
+    packet->First = scannerID;
+    packet->Second = targetID;
     PushToServer(packet);
 }
 
@@ -675,6 +677,7 @@ void IServerImpl::RTCDone(unsigned int sessionID, unsigned int rtcID) {
     PushToServer(packet);
 }
 
+// The packet borrows the buffer until PushToServer returns.
 void IServerImpl::SetWeaponGroup(unsigned int sessionID, unsigned char* data, int size) {
     CSetWeaponGroupPacket* packet = nullptr;
     if (m_PacketFactory->AllocateAs(FLPACKET_COMMON_SET_WEAPON_GROUP, &packet) != 0)
@@ -707,6 +710,7 @@ void IServerImpl::RequestPlayerStats(unsigned int sessionID, unsigned char* data
     PushToServer(packet);
 }
 
+// The reply carries the button choice with empty title and text blocks.
 void IServerImpl::PopUpDialog(unsigned int sessionID, unsigned int buttons) {
     CPopUpDialogPacket* packet = nullptr;
     if (m_PacketFactory->AllocateAs(FLPACKET_COMMON_POP_UP_DIALOG, &packet) != 0)
@@ -815,6 +819,7 @@ void IServerImpl::RequestTrade(unsigned int sessionID, unsigned int targetSessio
     PushToServer(packet);
 }
 
+// The client passes its own ID to withdraw an offer and the other player's ID to decline one.
 void IServerImpl::StopTradeRequest(unsigned int sessionID) {
     CPlayerTradePacket* packet = nullptr;
     if (m_PacketFactory->AllocateAs(FLPACKET_COMMON_PLAYER_TRADE, &packet) != 0)
@@ -856,6 +861,7 @@ void IServerImpl::Dock(const unsigned int& baseID, const unsigned int& sessionID
     PushToServer(packet);
 }
 
+// The base implementation does nothing. CRemoteServerImpl sends and releases the packet.
 void IServerImpl::PushToServer(CDAPacket* packet) {
     return;
 }

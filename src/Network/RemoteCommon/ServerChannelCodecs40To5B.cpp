@@ -6,6 +6,7 @@
 #include "ServerChannelCodecs.h"
 #include "ServerChannelCodecs40To5B.h"
 #include "Common/PubTypes.h"
+#include <cstddef>
 #include <cstdlib>
 #include <cwchar>
 #include <new>
@@ -382,8 +383,10 @@ namespace
     void RPCServerCopyDirectiveFields(void* destination, const void* source) {
         unsigned char* dst = static_cast<unsigned char*>(destination);
         const unsigned char* src = static_cast<const unsigned char*>(source);
-        std::memcpy(dst, src, 0x09);
-        std::memcpy(dst + 0x0c, src + 0x0c, 0x85);
+        constexpr unsigned int DELAY_OFFSET = offsetof(PayloadServerSetDirective, DelaySeconds);
+        std::memcpy(dst, src, offsetof(PayloadServerSetDirective, Pad_0x09));
+        std::memcpy(dst + DELAY_OFFSET, src + DELAY_OFFSET,
+                    offsetof(PayloadServerSetDirective, Pad_0x91) - DELAY_OFFSET);
     }
 } // namespace
 
@@ -432,10 +435,10 @@ unsigned int CServerSetDirectivePacket::Encode(unsigned char** bufferHolder,
     unsigned int capacity, unsigned int* outLength) {
     RPCWireStream stream(*this, bufferHolder, capacity);
     stream.PutHeader();
-    if (!stream.Reserve(0x94, PACKET_ENCODE_OVERFLOW)) return PACKET_ENCODE_OVERFLOW;
+    if (!stream.Reserve(sizeof(Directive), PACKET_ENCODE_OVERFLOW)) return PACKET_ENCODE_OVERFLOW;
     unsigned char* cached = MarshalBuffer();
     RPCServerCopyDirectiveFields(cached, &Directive);
-    SetMarshalBuffer(cached + 0x94);
+    SetMarshalBuffer(cached + sizeof(Directive));
     return stream.FinishEncodeSuccess(outLength);
 }
 
@@ -444,9 +447,9 @@ unsigned int CServerSetDirectivePacket::Encode(unsigned char** bufferHolder,
 unsigned int CServerSetDirectivePacket::Decode(const unsigned char* buffer,
     unsigned int size, unsigned int* outLength) {
     RPCWireStream stream(*this, const_cast<unsigned char*>(buffer), size);
-    if (!stream.Reserve(0x94, PACKET_DECODE_OVERRUN)) return MarshalError;
+    if (!stream.Reserve(sizeof(Directive), PACKET_DECODE_OVERRUN)) return MarshalError;
     RPCServerCopyDirectiveFields(&Directive, MarshalBuffer());
-    stream.CommitReadPointer(0x94);
+    stream.CommitReadPointer(sizeof(Directive));
     return stream.Finish(outLength, false);
 }
 
@@ -599,7 +602,7 @@ CServerSendCommPacket::~CServerSendCommPacket() {
     TextIDs = nullptr;
 }
 
-// The same in both DLLs. Part ids 2 and 3 are not sent. The accessory loop is bounded by the
+// The costume omits both hands. The accessory loop is bounded by the
 // signed count alone, re-read each pass: counts above 8 read on past AccessoryIDs into the
 // fields that follow and, from 15 on, past the packet (as in the original). The TextIDs loop
 // is bounded by the signed byte. The quantized byte is computed before its reservation.
@@ -683,14 +686,14 @@ unsigned int CServerSendCommPacket::Decode(const unsigned char* buffer,
         MarshalError = PACKET_DECODE_OVERRUN;
         return MarshalError;
     }
-    const unsigned int extraBytes = (unsigned int)(int)TextCount * 4;
+    const unsigned int textIDBytes = (unsigned int)(int)TextCount * 4;
     // RemoteClient's original checks the size without moving the cursor and returns
     // PACKET_NO_MEMORY on a failed allocation; RemoteServer's allocates without a check and
     // without a null test. Here both follow RemoteClient.
-    if (!RPCWireFits(*this, extraBytes)) MarshalError = PACKET_DECODE_OVERRUN;
+    if (!RPCWireFits(*this, textIDBytes)) MarshalError = PACKET_DECODE_OVERRUN;
     if (MarshalError != 0) return MarshalError;
     if (TextIDs != nullptr) ::operator delete(TextIDs);
-    TextIDs = static_cast<unsigned int*>(::operator new(extraBytes, std::nothrow));
+    TextIDs = static_cast<unsigned int*>(::operator new(textIDBytes, std::nothrow));
     if (TextIDs == nullptr) return PACKET_NO_MEMORY;
     for (int index = 0; index < (int)TextCount; ++index) {
         if (!stream.Get(&TextIDs[index], 4)) return MarshalError;
@@ -743,7 +746,7 @@ void CServerMiscObjUpdatePacket::SetMission(unsigned int inMissionID, unsigned i
     MissionSetBy = inMissionSetBy;
 }
 
-// The string's assign.
+// The text flag selects the message of the day, even for an empty string.
 // Retail: 0x06b45890
 void CServerMiscObjUpdatePacket::SetText(const std::wstring& source) {
     Flags |= MISC_OBJ_UPDATE_FLAG_TEXT;

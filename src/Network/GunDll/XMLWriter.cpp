@@ -54,6 +54,7 @@ HRESULT __cdecl GunXMLPrintf(wchar_t* buffer, int maxChars, int* length, const w
 
 // The new block has room for every replacement: (length + 5 * count) characters and
 // the NUL.
+// Returns the original pointer when no escaping is needed. The caller frees only a new copy.
 // Retail: 0x1002af80
 HRESULT __stdcall GunXMLEscape(const wchar_t* text, wchar_t** escaped)
 {

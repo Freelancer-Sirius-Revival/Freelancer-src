@@ -1,9 +1,6 @@
 // The server packet classes of ids 0x01..0x1f, with CHARACTERINFO's wire records (defined in
 // ServerChannelCodecs01To1F.cpp).
 //
-// Not standalone: included at the end of ServerChannelCodecs.h, whose includes and
-// declarations it relies on.
-//
 // Retail: RemoteClient.dll and RemoteServer.dll.
 
 #pragma once
@@ -128,9 +125,9 @@ public:
     unsigned int ActivateParam; // Activate-state index (IClientArgs.h).
 };
 
-// 0x0b FLPACKET_SERVER_LAND: three dwords, the constructor writes none of them.
+// 0x0b FLPACKET_SERVER_LAND carries the ship, dock and base IDs in that order.
 using CServerLandPacket = CDwordTriplePacket<FLPACKET_SERVER_LAND>;
-// 0x0d FLPACKET_SERVER_SETSTARTROOM: two dwords, the constructor writes neither.
+// 0x0d FLPACKET_SERVER_SETSTARTROOM carries the base ID followed by the room ID.
 using CServerSetStartRoomPacket = CDwordPairPacket<FLPACKET_SERVER_SETSTARTROOM>;
 
 // Single-dword lists: the constructor writes no payload field; the wire is one dword.
@@ -140,7 +137,7 @@ using CServerGFCompleteMissionComputerListPacket = CScalarPacket<FLPACKET_SERVER
 using CServerGFCompleteScriptBehaviorListPacket = CScalarPacket<FLPACKET_SERVER_GFCOMPLETESCRIPTBEHAVIORLIST, unsigned int, false>;
 using CServerGFCompleteAmbientScriptListPacket = CScalarPacket<FLPACKET_SERVER_GFCOMPLETEAMBIENTSCRIPTLIST, unsigned int, false>;
 
-// Dword pairs: the constructor writes no payload field; the wire is two dwords.
+// Each pair gives the base or room ID followed by the key of the entry to remove.
 using CServerGFDestroyNewsBroadcastPacket = CDwordPairPacket<FLPACKET_SERVER_GFDESTROYNEWSBROADCAST>;
 using CServerGFDestroyCharacterPacket = CDwordPairPacket<FLPACKET_SERVER_GFDESTROYCHARACTER>;
 using CServerGFDestroyMissionComputerPacket = CDwordPairPacket<FLPACKET_SERVER_GFDESTROYMISSIONCOMPUTER>;

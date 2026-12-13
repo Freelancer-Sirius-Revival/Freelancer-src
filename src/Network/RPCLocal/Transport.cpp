@@ -297,6 +297,7 @@ void RPCRecordEncodedPacket(unsigned int packetID, unsigned int length) {
     stats->OutAvgSize = stats->OutTotalBytes / stats->OutCount;
 }
 
+// The caller reports payload bytes. Statistics include the two header bytes.
 void RPCRecordDecodedPacket(unsigned int packetID, unsigned int length) {
     PacketWireStats* stats = RPCFindWireStats(packetID);
     // The decoder's own length excludes the two header bytes, so every term gets +2.

@@ -23,10 +23,11 @@ class IChatClient;
 #include "RPC/Packet.h"
 
 // See docs/re/rpclocal.md. rpclocal.dll is a bidirectional proxy, not a wrapper:
-//   * freelancer.exe asks it for IServer  -> IServerImpl serializes each call into a
+//   * freelancer.exe asks it for IServer  -> IServerImpl copies each call into a
 //     CDAPacket (channel 1 or 3) and pushes it through PushToServer;
-//   * Server.dll asks it for IClient      -> the IClient proxy serializes each call into a
+//   * Server.dll asks it for IClient      -> the IClient proxy copies each call into a
 //     CDAPacket (channel 1 or 2) and hands it to its packet send.
+// The queues pass packet pointers directly. Encode and Decode are unused here.
 // IServerImpl::Update drains the client-bound queue and RPCHandleIncomingPacket
 // re-dispatches each packet into the real IClient inside freelancer.exe (g_RealClient) or
 // the chat client (g_RealChatClient).

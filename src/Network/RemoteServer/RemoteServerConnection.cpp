@@ -112,7 +112,7 @@ private:
     // Written by OnDisconnect, DisConnect and SetActiveConnection; nothing in this module reads
     // either.
     bool m_Connected = false;
-    FLConnection m_ActiveConnection = (FLConnection)0;
+    FLConnection m_ActiveConnection = FLConnection::NONE;
 };
 
 extern "C" __declspec(dllexport) CRemoteServerImpl g_Server;
@@ -180,6 +180,7 @@ void CRemoteServerImpl::Shutdown()
     UnloadClientModule();
 }
 
+// Dispatch DirectPlay messages with a 100 ms timeout while the server has permission to run.
 // Retail: 0x06bd9c90
 int CRemoteServerImpl::Update()
 {

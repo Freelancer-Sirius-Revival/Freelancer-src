@@ -1,6 +1,6 @@
-// The 162 packet classes (and their four shared bases), one per packet type. Each class is
-// its constructor's stores, its destructor and its Dump; Encode and Decode are CDAPacket's. The member functions the classes declare are defined in PayloadChannel*.cpp,
-// Containers.cpp and PacketDump.cpp. Registered by PacketRegistry.cpp.
+// The 162 packet classes and their four shared bases. PacketRegistry.cpp registers them.
+// All inherit Encode and Decode from CDAPacket. Containers.cpp implements the list helpers
+// and PacketDump.cpp defines the Dump overrides.
 //
 // Retail: rpclocal.dll, the CDAPacket classes.
 
@@ -874,6 +874,7 @@ public:
         Wire.DisplayName = nullptr;
         Wire.Affiliation = NO_AFFILIATION;
     }
+    // Each relation is a separate allocation. The list helper frees only the nodes.
     ~CServerSetReputationPacket() override {
         // Frees every node's value first, testing each for null.
         RPCRelationNode* sentinel = Wire.Relations.Head;
@@ -915,6 +916,7 @@ public:
         Wire.NameSize = 0;
         RPCPacketBuildListSentinel(&Wire.Relations, sizeof(RPCRelationNode));
     }
+    // Releases the relation values before freeing the name and list nodes.
     ~CServerSetGroupFeelingsPacket() override {
         // Frees every node's value first, testing each for null.
         RPCRelationNode* sentinel = Wire.Relations.Head;
@@ -1015,6 +1017,7 @@ public:
 // FLPACKET_SERVER_SETDIRECTIVE -- id 0x2004e.
 class CServerSetDirectivePacket : public CDAPacket {
 public:
+    // The sender supplies DirectiveKind. The default dock port is -1 and no goto mode is set.
     CServerSetDirectivePacket() : CDAPacket(FLPACKET_SERVER_SETDIRECTIVE) {
         Wire.Field_0x04 = 0;
         Wire.DockApproachCleared = 0;
@@ -1166,6 +1169,7 @@ public:
         Wire.Count = 0;
         RPCPacketBuildListSentinel(&Wire.Objectives, sizeof(RPCMissionObjectiveNode));
     }
+    // Each objective owns its text. Free both before removing the list nodes.
     ~CServerSetMissionObjectivesPacket() override {
         // Every record, its text block before the record itself.
         RPCMissionObjectiveNode* sentinel = Wire.Objectives.Head;

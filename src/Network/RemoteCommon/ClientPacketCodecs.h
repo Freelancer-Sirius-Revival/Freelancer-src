@@ -203,7 +203,7 @@ public:
     unsigned char EventType;
     unsigned int ShipID;
     unsigned int TargetID;
-    // IServer::RequestCancel's third argument (a byte); it lands in DOCK_CANCEL msg[2], which
+    // The dispatcher sign-extends this byte for RequestCancel. It reaches DOCK_CANCEL msg[2], which
     // Content never reads.
     unsigned char Field_0x0c;
 };
@@ -548,6 +548,6 @@ public:
         return RPCPacketFactory<CClientLoginPacket>(outPacket);
     }
     wchar_t AccountName[256];
-    wchar_t Password[256]; // The meaning of the second login string is not known.
+    wchar_t Password[256]; // LoginInfo::Password
     unsigned char CreateFlag;
 };

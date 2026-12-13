@@ -35,6 +35,7 @@ void CSaveGamePacket::CopyDescription(const wchar_t* source, unsigned int count)
     DescriptionCount = count;
 }
 
+// The save request carries only the description. Its count includes the terminating wide zero.
 // Retail: 0x06be3920
 unsigned int CSaveGamePacket::Encode(unsigned char** bufferHolder,
     unsigned int capacity, unsigned int* outLength) {
@@ -721,6 +722,7 @@ void CItemChangePacketBase::CopyHardpoint(const void* data, unsigned int size) {
 }
 
 // The encoder of REQADDITEM; REQMODIFYITEM's has the same body.
+// The first field selects an archetype when adding an item and an equipment ID when modifying one.
 // Retail: 0x06be2d50
 unsigned int CItemChangePacketBase::EncodeFields(const unsigned int& selector,
     unsigned char** bufferHolder, unsigned int capacity, unsigned int* outLength) {
@@ -857,6 +859,7 @@ namespace
         return 0;
     }
 
+    // The caller owns a nonempty result. An empty string advances the count alone.
     unsigned int RPCDecodeWideString(CDAPacket& packet, wchar_t** value) {
         unsigned char* source = packet.MarshalBuffer();
         packet.MarshalCursor += 2;

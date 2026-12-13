@@ -252,7 +252,7 @@ void CClientImpl::DisconnectClient(unsigned int clientID)
     --m_NumClients;
     if (proxy != nullptr && !proxy->IsRefused())
         proxy->Refuse();
-    RemoteClientGetServer()->DisConnect(clientID, (FLConnection)0);
+    RemoteClientGetServer()->DisConnect(clientID, FLConnection::NONE);
 }
 
 int CClientImpl::Update()
@@ -321,6 +321,7 @@ void CClientImpl::Shutdown()
     m_Host = nullptr;
 }
 
+// Try the stack buffer first, then retry with the configured packet limit before dropping the packet.
 void CClientImpl::PushToClient(unsigned int clientID, CDAPacket* packet)
 {
     CDPClientProxy* proxy = FindProxy(clientID);
@@ -353,6 +354,7 @@ void CClientImpl::PushToClient(unsigned int clientID, CDAPacket* packet)
     packet->Release();
 }
 
+// CLoginMgr::OnAddHost reads the wide description immediately after the final narrow colon.
 void SetRemoteClientResponseData(bool allowPvp, bool allowNewPlayers,
     int serverVersion, const wchar_t* description, unsigned int serverID,
     const char* serverSignature)
@@ -412,6 +414,7 @@ IChatServer* RemoteClientGetChatServer()
     return s_LocalChatServer;
 }
 
+// Client IDs start at one. Zero has no proxy.
 // Retail: 0x06b39630
 CDPClientProxy* CClientImpl::FindProxy(unsigned int clientID) const
 {
@@ -469,6 +472,7 @@ void CRemoteClientProxy::OnDisconnect()
     g_Client.DisconnectClient(m_ClientID);
 }
 
+// Send the assigned ID before calling Server.dll, which can send more packets immediately.
 // Retail: 0x06b39350
 void CRemoteClientProxy::OnConnect(long result)
 {
@@ -570,6 +574,7 @@ void CRemoteClientProxy::OnReceive(unsigned char* data, unsigned long size)
     } while (remaining > 0);
 }
 
+// Write consecutive entries only for proxies that returned statistics.
 int GetClientStats(ClientStats* stats, int* count)
 {
     int written = 0;

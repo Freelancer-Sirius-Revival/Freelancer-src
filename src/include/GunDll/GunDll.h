@@ -70,16 +70,15 @@ namespace Gun2
     };
 
     // One row of a page as Freelancer reads it. The library builds a row from the attributes
-    // of a <Row> element in document order (the column count, then one text per column);
-    // Freelancer reads columns 1..5 without checking the count, in the order the list server
-    // sends them.
+    // of a <Row> element in document order (the column count, then one text per column).
+    // The original reads columns 1..5 unconditionally. CLoginMgr::Read skips incomplete rows.
     struct GUNServerRow
     {
-        unsigned long ColumnCount;     // +0x00 not read by freelancer.exe
+        unsigned long ColumnCount;     // +0x00 CLoginMgr::Read requires at least six columns
         const wchar_t* RowID;          // +0x04 column 0; not read by freelancer.exe
         const wchar_t* Name;           // +0x08 column 1, the host's GName
         const wchar_t* Description;    // +0x0c column 2, GameDesc
-        const wchar_t* Version;        // +0x10 column 3, GameV, read with _wtoi
+        const wchar_t* Version;        // +0x10 column 3, GameV, read with MsvcrtWtoi
         const wchar_t* GameOpts;       // +0x14 column 4, "ports:max:pw:pvp:new:sig:id"
         const wchar_t* Address;        // +0x18 column 5, dotted IPv4 text
     };
@@ -98,8 +97,7 @@ namespace Gun2
     // library posted to its event queue (a message is posted as {4, 1, 0, 0, message}).
     struct GUNQueueMessage
     {
-        // 4 in every item the library posts; bit 0 queues the item at the front; not read by
-        // readers
+        // 4 in every item passed to a reader. Bit 0 queues an item at the front.
         unsigned long Flags;
         // 1 for a message (0 transport event, 2 host data flush; those two never reach a
         // reader)
@@ -174,8 +172,9 @@ struct IGunConnection : public IUnknown
     // The object's deleting destructor, called by Release, is not part of the interface.
 };
 
-// {EEEEEE26}. Item 0 is the session, items 1..n are players; every change schedules one
-// HostData message, sent by the next DispatchQueue.
+// {EEEEEE26}. Item 0 is the session and items 1..n are players. Changes share one
+// pending flush until DispatchQueue runs. The decomp implements
+// CreateSession and SetProperty. Other methods check preconditions and return E_NOTIMPL.
 struct IGunHost : public IUnknown
 {
     // In this order: GUN_E_NOTINITIALIZED before IGunConnection::Initialize, E_INVALIDARG for a
@@ -207,7 +206,7 @@ struct IGunHost : public IUnknown
 };
 
 // {EEEEEE27}. Each method sends one request; GUN_E_NOTCONNECTED when not connected. The answer
-// arrives at the reader with the same cx.
+// arrives at the reader with the same cx. Only RequestPage sends a request in the decomp.
 struct IGunBrowser : public IUnknown
 {
     // ViewList -> ViewListRes.
@@ -224,7 +223,8 @@ struct IGunBrowser : public IUnknown
 
 // The four interfaces the game never queries, and the row helpers. Their method counts and
 // argument counts are the original's; the meaning of most arguments is not known, so they are
-// given as ArgumentN (a number or a pointer).
+// given as argumentN (a number or a pointer). The comments describe the original methods.
+// GunUnused.cpp checks their preconditions and returns E_NOTIMPL.
 
 // {EEEEEE22}.
 struct IGunHttp : public IUnknown

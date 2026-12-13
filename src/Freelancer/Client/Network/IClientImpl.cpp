@@ -132,6 +132,7 @@ void IClientImpl::SendServerCharSelectVerified(unsigned int /*clientID*/,
 // Player state
 // ---------------------------------------------------------------------------------------------
 
+// Only a multiplayer connection that reached OnConnect reports a drop to the waiting client.
 // Retail: 0x005a5a60
 void IClientImpl::DisconnectClient(unsigned int /*clientID*/)
 {
@@ -368,7 +369,7 @@ void IClientImpl::SendServerMissionSaveA(unsigned int clientID, unsigned long mi
 // Reputation / mission / stats
 // ---------------------------------------------------------------------------------------------
 
-// FLPACKET_SERVER_SETREPUTATION.
+// FLPACKET_SERVER_SETREPUTATION. Only single player replaces the names and relations.
 // Retail: 0x005a5ac0
 void IClientImpl::SendServerSetReputation(unsigned int /*clientID*/, const ServerSetReputationInfo& info)
 {
@@ -435,18 +436,18 @@ void IClientImpl::SendServerSetMissionObjectiveState(const unsigned int& /*clien
     BestPathSetObjectiveState(&info);
 }
 
-// FLPACKET_SERVER_MARKOBJ: the object in bucket 1, else 2, else 7; when found, its watch-list
-// flag is set for the player's connection.
+// FLPACKET_SERVER_MARKOBJ. Search ships, solars and loot in order. Set the watch-list flag for
+// the player's connection on the first match.
 // Retail: 0x005a5ed0
 void IClientImpl::SendServerMarkObj(const unsigned int& /*clientID*/, unsigned int objectID, int markType)
 {
-    CClientGameobj* found = ClientObjDB_FindObject(objectID, 1);
+    CClientGameobj* found = ClientObjDB_FindObject(objectID, (int)ClientGameobjKind::SHIP);
     if (found == nullptr)
     {
-        found = ClientObjDB_FindObject(objectID, 2);
+        found = ClientObjDB_FindObject(objectID, (int)ClientGameobjKind::SOLAR);
         if (found == nullptr)
         {
-            found = ClientObjDB_FindObject(objectID, 7);
+            found = ClientObjDB_FindObject(objectID, (int)ClientGameobjKind::LOOT);
             if (found == nullptr)
             {
                 return;
@@ -523,8 +524,7 @@ void IClientImpl::SendCommonPlayerTradeInitiateTrade(unsigned int /*clientID*/, 
     ChatGroupTradeRequestRemoved(shipID);
 }
 
-// A completed trade (Reason == 1) re-syncs the ship's cargo with the
-// player's equipment list; neither narrowed pointer is tested for null, as in the original.
+// A completed trade updates the ship's cargo from the player's equipment list if the ship exists.
 // Retail: 0x005a6070
 void IClientImpl::SendCommonPlayerTradeTerminateTrade(unsigned int /*clientID*/, int reason)
 {
@@ -532,7 +532,7 @@ void IClientImpl::SendCommonPlayerTradeTerminateTrade(unsigned int /*clientID*/,
     {
         if (reason == TRADE_END_COMPLETED)
         {
-            CClientGameobj* const found = ClientObjDB_FindObject(GetPlayerCharacterID(), 1);
+            CClientGameobj* const found = ClientObjDB_FindObject(GetPlayerCharacterID(), (int)ClientGameobjKind::SHIP);
             if (found != nullptr)
             {
                 // The player's id names no ship when the packet comes while the player has none
@@ -621,7 +621,7 @@ void IClientImpl::SendCommonPlayerTradeDelTradeEquip(unsigned int /*clientID*/, 
 // Retail: 0x005a61c0
 void IClientImpl::SendCommonPlayerTradeRequestTrade(unsigned int /*clientID*/, unsigned int shipID)
 {
-    CClientGameobj* const found = ClientObjDB_FindObject(shipID, 1);
+    CClientGameobj* const found = ClientObjDB_FindObject(shipID, (int)ClientGameobjKind::SHIP);
     if (found != nullptr && found->GetManagerKind() == ClientGameobjKind::SHIP)
     {
         CClientShipGameobj* const ship = static_cast<CClientShipGameobj*>(found);
@@ -630,11 +630,11 @@ void IClientImpl::SendCommonPlayerTradeRequestTrade(unsigned int /*clientID*/, u
     }
 }
 
-// The mirror of RequestTrade.
+// Clear the pending request even if the ship has already left the system.
 // Retail: 0x005a6200
 void IClientImpl::SendCommonPlayerTradeStopTradeRequest(unsigned int /*clientID*/, unsigned int shipID)
 {
-    CClientGameobj* const found = ClientObjDB_FindObject(shipID, 1);
+    CClientGameobj* const found = ClientObjDB_FindObject(shipID, (int)ClientGameobjKind::SHIP);
     if (found != nullptr && found->GetManagerKind() == ClientGameobjKind::SHIP)
     {
         CClientShipGameobj* const ship = static_cast<CClientShipGameobj*>(found);

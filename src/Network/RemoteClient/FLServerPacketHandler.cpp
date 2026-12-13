@@ -348,9 +348,9 @@ namespace
             {
                 const CGFGoodSellPacket* wire = static_cast<const CGFGoodSellPacket*>(packet);
                 GFGoodSellInfo info;
-                info.BaseID = wire->Field_0x00;
-                info.GoodID = wire->Field_0x04;
-                info.Count = wire->Field_0x08;
+                info.BaseID = wire->First;
+                info.GoodID = wire->Second;
+                info.Count = wire->Third;
                 server->GFGoodSell(info, clientID);
                 break;
             }
@@ -358,10 +358,10 @@ namespace
             {
                 const CGFGoodBuyPacket* wire = static_cast<const CGFGoodBuyPacket*>(packet);
                 GFGoodBuyInfo info;
-                info.BaseID = wire->Field_0x00;
-                info.Null04 = wire->Field_0x04;
-                info.GoodID = wire->Field_0x08;
-                info.Count = wire->Field_0x0c;
+                info.BaseID = wire->First;
+                info.Null04 = wire->Second;
+                info.GoodID = wire->Third;
+                info.Count = wire->Fourth;
                 server->GFGoodBuy(info, clientID);
                 break;
             }
@@ -534,7 +534,7 @@ namespace
             case FLPacketOpcode(FLPACKET_CLIENT_CARGOSCAN):
             {
                 const CCargoScanPacket* wire = static_cast<const CCargoScanPacket*>(packet);
-                server->SPScanCargo(wire->Field_0x00, wire->Field_0x04, clientID);
+                server->SPScanCargo(wire->First, wire->Second, clientID);
                 break;
             }
             case FLPacketOpcode(FLPACKET_CLIENT_DBGCONSOLE):
@@ -593,8 +593,8 @@ namespace
             case FLPacketOpcode(FLPACKET_CLIENT_COMMCOMPLETE):
             {
                 const CCommCompletePacket* wire = static_cast<const CCommCompletePacket*>(packet);
-                server->CommComplete(wire->Field_0x00, wire->Field_0x04, wire->Field_0x08,
-                                     (CommResult)wire->Field_0x0c);
+                server->CommComplete(wire->First, wire->Second, wire->Third,
+                                     (CommResult)wire->Fourth);
                 break;
             }
             case FLPacketOpcode(FLPACKET_CLIENT_REQUESTNEWCHARINFO):
@@ -627,9 +627,9 @@ namespace
             {
                 const CGFGoodVaporizedPacket* wire = static_cast<const CGFGoodVaporizedPacket*>(packet);
                 GFGoodVaporizedInfo info;
-                info.Field_0x00 = wire->Field_0x00;
-                info.Field_0x04 = wire->Field_0x04;
-                info.Field_0x08 = wire->Field_0x08;
+                info.Field_0x00 = wire->First;
+                info.Field_0x04 = wire->Second;
+                info.Field_0x08 = wire->Third;
                 server->GFGoodVaporized(info, clientID);
                 break;
             }
@@ -646,13 +646,13 @@ namespace
             case FLPacketOpcode(FLPACKET_CLIENT_LAUNCHCOMPLETE):
             {
                 const CLaunchCompletePacket* wire = static_cast<const CLaunchCompletePacket*>(packet);
-                server->LaunchComplete(wire->Field_0x00, wire->Field_0x04);
+                server->LaunchComplete(wire->First, wire->Second);
                 break;
             }
             case FLPacketOpcode(FLPACKET_CLIENT_HAIL):
             {
                 const CHailPacket* wire = static_cast<const CHailPacket*>(packet);
-                server->Hail(wire->Field_0x00, wire->Field_0x04, wire->Field_0x08);
+                server->Hail(wire->First, wire->Second, wire->Third);
                 break;
             }
         
@@ -678,7 +678,7 @@ namespace
             case FLPacketOpcode(FLPACKET_CLIENT_JUMPINCOMPLETE):
             {
                 const CJumpInCompletePacket* wire = static_cast<const CJumpInCompletePacket*>(packet);
-                server->JumpInComplete(wire->Field_0x00, wire->Field_0x04);
+                server->JumpInComplete(wire->First, wire->Second);
                 break;
             }
             case FLPacketOpcode(FLPACKET_CLIENT_REQINVINCIBILITY):
@@ -713,6 +713,7 @@ namespace
     }
 } // namespace
 
+// Dispatch borrows the packet for the duration of the server call. This function releases it.
 void HandleClientPacket(unsigned int clientID, CDAPacket* packet)
 {
     DispatchClientPacket(clientID, packet);

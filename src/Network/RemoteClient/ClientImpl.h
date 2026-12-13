@@ -42,6 +42,7 @@ public:
     virtual void SendCommonStopTradeLane(unsigned int clientID, unsigned int shipID,
                                          unsigned int tradelaneRing1, unsigned int tradelaneRing2) override;
     virtual void SendCommonJettisonCargo(unsigned int clientID, const JettisonCargoInfo& info) override;
+    // Releases the packet after sending or dropping it. A null packet disconnects a known client.
     virtual void PushToClient(unsigned int clientID, CDAPacket* packet) override;
     virtual bool Startup(unsigned int maxPlayers, unsigned int port) override;
     virtual void OnConnect(unsigned int clientID) override;

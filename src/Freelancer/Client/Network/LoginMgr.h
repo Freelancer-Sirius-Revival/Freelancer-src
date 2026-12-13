@@ -94,7 +94,7 @@ struct FLoginHistory
     // True on every path: every record written back as Login1..LoginN, then Login(N+1)..
     // deleted until a delete fails.
     bool Save();
-    // lower_bound(id); true when that node exists and its key is not greater.
+    // Whether this server has a login record.
     bool Contains(unsigned int id) const;
     // Records[id]: inserts a default record when id is absent.
     FLoginRecord& GetRecord(unsigned int id);
@@ -180,8 +180,7 @@ public:
     // The Gun's queue and Update, DispatchMsgs(-1), PingServers; true once a second at most
     // while m_ServerListChanged is set, which it then clears.
     bool PumpServerList();
-    // Out = every server Filter (may be null) accepts, then sorted
-    // with Compare when it is not null.
+    // The result borrows entries from m_Servers. Both filter and compare are optional.
     void GetFilteredServers(std::vector<ServerInfo*>& out, ServerCompareFn compare,
                             CServerFilter const* filter);
     // Erase the first m_PendingDirectServers entry with EnumInFlight set that matches server
@@ -257,7 +256,6 @@ private:
 public:
     COwnerList<CharacterSet::CharacterInfo> Characters; // filled by CharacterSelectReceiveCharacterInfo
     // The original has a dword here that nothing writes or reads.
-public:
     unsigned int SaveFailureCount;
 private:
     float m_CharacterInfoTimeout;
@@ -307,7 +305,6 @@ enum ServerWaitResult : int
     SERVER_WAIT_NAME_REFUSED = 4,    // CreateNewCharacter only: no character came back
 };
 
-// Pump the server until *response is set, the connection drops or the
-// timeout (spTimeout in single player, mpTimeout otherwise) runs out; a connect error recorded
-// by HandleConnectError ends it too.
+// Pump the server for up to spTimeout seconds. In multiplayer, show a cancellable dialog
+// after mpTimeout seconds. Both timeouts count from the start of the request.
 ServerWaitResult WaitForServerResponse(unsigned char* response, float mpTimeout, float spTimeout);

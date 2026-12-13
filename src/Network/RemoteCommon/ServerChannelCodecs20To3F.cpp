@@ -382,6 +382,7 @@ CServerRequestSpaceScriptPacket::~CServerRequestSpaceScriptPacket() {
     if (Name != nullptr) ::operator delete(Name);
 }
 
+// An empty name leaves the previous name intact. A replacement includes its terminator.
 // Retail: 0x06b44240
 void CServerRequestSpaceScriptPacket::SetName(const char* source, unsigned int length) {
     if (length == 0 || source == nullptr) return;
@@ -516,6 +517,7 @@ CServerSetMissionObjectivesPacket::~CServerSetMissionObjectivesPacket() {
     Objectives.clear();
 }
 
+// The packet takes ownership of the record and its flattened text.
 // Retail: 0x06b44e20
 void CServerSetMissionObjectivesPacket::PushObjective(RPCServerMissionObjectiveRecord* record) {
     if (record == nullptr) return;
@@ -766,6 +768,7 @@ CServerSetReputationPacket::~CServerSetReputationPacket() {
     Relations.clear();
 }
 
+// The count includes the terminator. The original allocates four bytes per wide character.
 // Retail: 0x06b3f670
 void CServerSetReputationPacket::SetDisplayName(const wchar_t* source, unsigned int length) {
     if (source == nullptr || length == 0) return;
@@ -779,7 +782,7 @@ void CServerSetReputationPacket::SetDisplayName(const wchar_t* source, unsigned 
 
 // Flags is rebuilt on every encode: Affiliation != -1 sets the low byte of
 // MaskAffiliation; in single player a non-zero DisplayNameLength sets MaskDisplayName, a
-// non-zero first dword of either flattened block sets MaskNames (both blocks are read
+// non-zero mad-lib ID in either flattened block sets MaskNames (the blocks are read
 // without a null test, reproduced on purpose), and a non-zero list size sets
 // MaskRelationsWord when it is above 0xff (signed compare), MaskRelationsByte otherwise.
 // The relation count is the list size only in single player (0 otherwise). The presence
@@ -798,13 +801,13 @@ unsigned int CServerSetReputationPacket::Encode(unsigned char** bufferHolder,
         if (DisplayNameLength != 0) {
             Flags = (unsigned char)(Flags | (unsigned char)MaskDisplayName);
         }
-        unsigned int firstA;
-        unsigned int firstB;
-        std::memcpy(&firstA, NameA.Data, sizeof(firstA));
-        bool names = firstA != 0;
+        unsigned int madLibIDA;
+        unsigned int madLibIDB;
+        std::memcpy(&madLibIDA, NameA.Data, sizeof(madLibIDA));
+        bool names = madLibIDA != 0;
         if (!names) {
-            std::memcpy(&firstB, NameB.Data, sizeof(firstB));
-            names = firstB != 0;
+            std::memcpy(&madLibIDB, NameB.Data, sizeof(madLibIDB));
+            names = madLibIDB != 0;
         }
         if (names) {
             Flags = (unsigned char)(Flags | (unsigned char)MaskNames);
@@ -985,8 +988,7 @@ unsigned int CServerSetGroupFeelingsPacket::Encode(unsigned char** bufferHolder,
 // The name: RemoteClient's original checks the room first and returns PACKET_NO_MEMORY on a
 // failed allocation; RemoteServer's allocates first with no null test; here the room is
 // tested first. Then a u16 count the encoder never writes (reproduced on purpose) and per
-// relation an untested allocation (the original leaks it on a failure; here it is linked
-// first).
+// relation a new record linked before its fields are read, so the packet owns partial records.
 // Retail: 0x06bdd150 (RemoteServer), 0x06b43b10 (RemoteClient)
 unsigned int CServerSetGroupFeelingsPacket::Decode(const unsigned char* buffer,
     unsigned int size, unsigned int* outLength) {

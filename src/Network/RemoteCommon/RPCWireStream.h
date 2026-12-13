@@ -36,6 +36,7 @@ struct RPCWireStats {
 
 RPCWireStats* RPCFindRemoteWireStats(unsigned int packetID);
 
+// Encoded lengths include the two-byte header. Decoded lengths count only the body.
 inline void RPCWireRecord(unsigned int packetID, unsigned int length, bool encode) {
     RPCWireStats& stats = *RPCFindRemoteWireStats(packetID);
     if (encode) {
@@ -157,6 +158,7 @@ public:
 
     void CommitReadPointer(unsigned int width) { m_Packet.MarshalPtr += width; }
 
+    // Only successful packets publish their length and contribute to statistics.
     unsigned int Finish(unsigned int* outLength, bool encode) {
         if (m_Packet.MarshalError != 0) return m_Packet.MarshalError;
         *outLength = m_Packet.MarshalCursor;
@@ -278,49 +280,49 @@ template<unsigned int id, bool zeroFields = false>
 class CDwordPairPacket : public CDAPacket {
 public:
     CDwordPairPacket() : CDAPacket(id) {
-        if (zeroFields) { Field_0x00 = 0; Field_0x04 = 0; }
+        if (zeroFields) { First = 0; Second = 0; }
     }
     unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
         unsigned int* outLength) override {
-        const unsigned int* fields[2] = { &Field_0x00, &Field_0x04 };
+        const unsigned int* fields[2] = { &First, &Second };
         return RPCWireEncodeDwords(*this, fields, 2u, bufferHolder, capacity, outLength);
     }
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
         unsigned int* outLength) override {
-        unsigned int* fields[2] = { &Field_0x00, &Field_0x04 };
+        unsigned int* fields[2] = { &First, &Second };
         return RPCWireDecodeDwords(*this, fields, 2u, buffer, size, outLength);
     }
     static int Factory(CDAPacket** outPacket) {
         return RPCPacketFactory<CDwordPairPacket>(outPacket);
     }
-    // The meaning of the fields depends on the packet id; their names are not known.
-    unsigned int Field_0x00;
-    unsigned int Field_0x04;
+    // Fields appear in wire order. Their meaning depends on the packet ID.
+    unsigned int First;
+    unsigned int Second;
 };
 
 template<unsigned int id, bool zeroFields = false>
 class CDwordTriplePacket : public CDAPacket {
 public:
     CDwordTriplePacket() : CDAPacket(id) {
-        if (zeroFields) { Field_0x00 = 0; Field_0x04 = 0; Field_0x08 = 0; }
+        if (zeroFields) { First = 0; Second = 0; Third = 0; }
     }
     unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
         unsigned int* outLength) override {
-        const unsigned int* fields[3] = { &Field_0x00, &Field_0x04, &Field_0x08 };
+        const unsigned int* fields[3] = { &First, &Second, &Third };
         return RPCWireEncodeDwords(*this, fields, 3u, bufferHolder, capacity, outLength);
     }
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
         unsigned int* outLength) override {
-        unsigned int* fields[3] = { &Field_0x00, &Field_0x04, &Field_0x08 };
+        unsigned int* fields[3] = { &First, &Second, &Third };
         return RPCWireDecodeDwords(*this, fields, 3u, buffer, size, outLength);
     }
     static int Factory(CDAPacket** outPacket) {
         return RPCPacketFactory<CDwordTriplePacket>(outPacket);
     }
-    // The meaning of the fields depends on the packet id; their names are not known.
-    unsigned int Field_0x00;
-    unsigned int Field_0x04;
-    unsigned int Field_0x08;
+    // Fields appear in wire order. Their meaning depends on the packet ID.
+    unsigned int First;
+    unsigned int Second;
+    unsigned int Third;
 };
 
 template<unsigned int id>
@@ -329,22 +331,22 @@ public:
     CDwordQuadPacket() : CDAPacket(id) {}
     unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
         unsigned int* outLength) override {
-        const unsigned int* fields[4] = { &Field_0x00, &Field_0x04, &Field_0x08, &Field_0x0c };
+        const unsigned int* fields[4] = { &First, &Second, &Third, &Fourth };
         return RPCWireEncodeDwords(*this, fields, 4u, bufferHolder, capacity, outLength);
     }
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
         unsigned int* outLength) override {
-        unsigned int* fields[4] = { &Field_0x00, &Field_0x04, &Field_0x08, &Field_0x0c };
+        unsigned int* fields[4] = { &First, &Second, &Third, &Fourth };
         return RPCWireDecodeDwords(*this, fields, 4u, buffer, size, outLength);
     }
     static int Factory(CDAPacket** outPacket) {
         return RPCPacketFactory<CDwordQuadPacket>(outPacket);
     }
-    // The meaning of the fields depends on the packet id; their names are not known.
-    unsigned int Field_0x00;
-    unsigned int Field_0x04;
-    unsigned int Field_0x08;
-    unsigned int Field_0x0c;
+    // Fields appear in wire order. Their meaning depends on the packet ID.
+    unsigned int First;
+    unsigned int Second;
+    unsigned int Third;
+    unsigned int Fourth;
 };
 
 template<unsigned int id>

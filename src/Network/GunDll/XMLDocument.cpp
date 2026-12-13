@@ -193,6 +193,7 @@ HRESULT __stdcall CXmlDocument::GetAttrInt(FXMLNode* node, const char* name, int
     return result;
 }
 
+// The original returns the conversion status and leaves the caller's GUID untouched.
 // Retail: 0x1001d380
 HRESULT __stdcall CXmlDocument::GetAttrGUID(FXMLNode* node, const char* name, GUID* guid)
 {
@@ -219,6 +220,7 @@ HRESULT __stdcall CXmlDocument::GetAttrHex(FXMLNode* node, const char* name, int
     return result;
 }
 
+// Reads the hexadecimal HR field the same way GetAttrHex reads Cx.
 // Retail: 0x1001d400
 HRESULT __stdcall CXmlDocument::GetAttrHex2(FXMLNode* node, const char* name, int* value)
 {
@@ -296,6 +298,7 @@ HRESULT __stdcall CXmlDocument::GetChildByName(FXMLNode* node, const char* name,
     return GUN_E_XML_NOTFOUND;
 }
 
+// A null buffer requests the length. Both passes omit element text and keep attributes.
 // Retail: 0x1001d620
 HRESULT __stdcall CXmlDocument::Serialize(wchar_t* buffer, int maxChars, int* length)
 {
@@ -408,6 +411,7 @@ HRESULT __stdcall CXmlDocument::SetText(CXmlDocument* document, wchar_t* text)
     return S_OK;
 }
 
+// Appends children in document order so that row lists retain their order.
 // Retail: 0x1001d980
 HRESULT __stdcall CXmlDocument::AddNode(CXmlDocument* document, FXMLNode** nodeOut, FXMLNode* parent, char* name,
                                         unsigned long attrCount, char** names, wchar_t** values)

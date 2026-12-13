@@ -310,15 +310,15 @@ namespace
     // and whether the packet takes ownership (OwnsBuffer, see PayloadCommonBuffer).
     // ===========================================================================
     bool MarshalBufferCommon(PayloadCommonBuffer& payload, const unsigned int* args,
-                             unsigned int argCount, bool copy, unsigned char owns) {
+                             unsigned int argCount, bool copyBuffer, unsigned char ownsBuffer) {
         PayloadCommonBuffer wire;
         wire.Buffer = reinterpret_cast<void*>(args[1]);
         wire.Size = args[2];
-        wire.OwnsBuffer = owns;
+        wire.OwnsBuffer = ownsBuffer;
         wire.Pad_0x09[0] = 0;
         wire.Pad_0x09[1] = 0;
         wire.Pad_0x09[2] = 0;
-        if (copy) {
+        if (copyBuffer) {
             wire.Buffer = RPCCopyIntoPacketBlock(reinterpret_cast<const void*>(args[1]), args[2]);
             if (wire.Buffer == nullptr) {
                 return false;
@@ -459,31 +459,31 @@ namespace
         // args[1] is every sender's 2nd explicit argument, args[2] the 3rd where there is one.
         // Both senders always hand over a zero-filled array of at least three
         // (SendTradePacket's marshalled[4], RPCSendTradeToServer's args[3]).
-        const unsigned int a1 = args[1];
-        const unsigned int a2 = args[2];
+        const unsigned int shipOrReason = args[1];
+        const unsigned int tradeValue = args[2];
 
         switch (wire.SubType) {
         case PLAYER_TRADE_INITIATE_TRADE:
         case PLAYER_TRADE_REQUEST_TRADE:
         case PLAYER_TRADE_STOP_TRADE_REQUEST:
-            wire.ShipID = a1;
+            wire.ShipID = shipOrReason;
             break;
         case PLAYER_TRADE_TERMINATE_TRADE:
-            wire.Reason = a1;
+            wire.Reason = shipOrReason;
             break;
         case PLAYER_TRADE_SET_TRADE_MONEY:
-            wire.ShipID = a1;
-            wire.Money = a2;
+            wire.ShipID = shipOrReason;
+            wire.Money = tradeValue;
             break;
         case PLAYER_TRADE_ACCEPT_TRADE:
-            wire.ShipID = a1;
-            wire.Accepted = (unsigned char)(a2 & 0xff);
+            wire.ShipID = shipOrReason;
+            wire.Accepted = (unsigned char)(tradeValue & 0xff);
             break;
         case PLAYER_TRADE_ADD_TRADE_EQUIP:   // EquipDesc, status included
         case PLAYER_TRADE_DEL_TRADE_EQUIP: { // EquipDesc, status NOT written
             // Direct loads off the caller's EquipDesc; DEL_TRADE_EQUIP skips the float.
-            wire.ShipID = a1;
-            const EquipDesc* desc = reinterpret_cast<const EquipDesc*>(a2);
+            wire.ShipID = shipOrReason;
+            const EquipDesc* desc = reinterpret_cast<const EquipDesc*>(tradeValue);
             wire.EquipArchID = desc->ArchID;
             wire.EquipCount = (unsigned int)desc->Count;
             wire.EquipID = desc->ID;
@@ -498,6 +498,7 @@ namespace
         return RPCPayloadWrite(packet.Wire, wire);
     }
 
+    // Only adding equipment restores its status. Removal keeps the default health.
     bool DeliverPlayerTrade(const CCommonPlayerTradePacket& packet, IClient* client,
                             IChatClient*) {
         const PayloadCommonPlayerTrade& wire = packet.Wire;
@@ -606,8 +607,7 @@ namespace
     // ch1 op 0x1b FLPACKET_COMMON_POP_UP_DIALOG
     //
     // Both FmtStrs are flattened through the COMMON.DLL exports (see the flattened-FmtStr
-    // section in Payloads.h). The size loop costs 0x17 for tag 0x4e and 7 for every other
-    // tag.
+    // section in Payloads.h). GetFlattenedSize includes nested strings recursively.
     //
     // Arguments: args[0] session id (never serialized), args[1]/args[2] FmtStr*, args[3] the
     // Buttons dword.
@@ -647,6 +647,7 @@ namespace
     // ===========================================================================
     // ch1 op 0x1d FLPACKET_COMMON_TRACTOROBJECTS
     // ===========================================================================
+    // The packet owns a copy of the target IDs until delivery completes.
     bool MarshalTractorObjects(CCommonTractorObjectsPacket& packet,
                                const unsigned int* args, unsigned int argCount) {
         const TractorObjectsInfo* info = reinterpret_cast<const TractorObjectsInfo*>(args[1]);
@@ -748,6 +749,7 @@ const RPCPayloadCodec COMMON_PACKET_CODECS[] = {
 const unsigned int COMMON_PACKET_CODEC_COUNT =
     (unsigned int)(sizeof(COMMON_PACKET_CODECS) / sizeof(COMMON_PACKET_CODECS[0]));
 
+// Looks up client-bound calls on the common and server channels. Channel 3 has its own table.
 extern "C" __declspec(dllexport) const RPCPayloadCodec* RPCFindPayloadCodec(unsigned int channel, unsigned int opcode) {
     if (channel == PACKET_CHANNEL_COMMON) {
         for (unsigned int i = 0; i < COMMON_PACKET_CODEC_COUNT; ++i) {

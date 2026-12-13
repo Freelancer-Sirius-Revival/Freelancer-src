@@ -1,6 +1,6 @@
-// IServerImpl, the half of rpclocal.dll that freelancer.exe calls: each of its serializing slots
-// builds a packet and hands it to PushToServer, and Update() drains the server-bound queue into
-// Server.dll. Startup, Shutdown, ElapseTime, Connect and DisConnect call Server.dll directly.
+// IServerImpl queues calls from freelancer.exe for Server.dll. Update delivers replies to
+// the client before RPCClientPump processes the calls queued for the server.
+// Startup, Shutdown, ElapseTime, Connect and DisConnect call Server.dll directly.
 //
 // Retail: rpclocal.dll, RPCLocal\RPCServer.cpp, class IServerImpl.
 
@@ -20,7 +20,7 @@
 // Retail rpclocal is a bidirectional RPC proxy: freelancer.exe asks it for IServer,
 // Server.dll asks it for IClient, and every call in either direction becomes a CDAPacket on
 // one of three channels. The transport is in Transport.{h,cpp}, the 162 packet types in
-// PacketRegistry.cpp, the exported 126-slot IClient in LocalClientProxy.cpp and
+// PacketClasses.h, the exported 126-slot IClient in LocalClientProxy.cpp and
 // HandlePacket below.
 //
 // All 81 serializing IServerImpl methods (those that allocate a packet) build a packet and
@@ -125,12 +125,9 @@ namespace
     }
 
     // ---------------------------------------------------------------------------
-    // The buffer family in the IServer direction differs from the IClient direction (which
-    // stores the caller's raw pair, docs/re/packet_format_quirks.md): the IServerImpl senders
-    // for 0x13, 0x16, 0x18, 0x17, 0x19, 0x1c and 0x1a copy the bytes into a packet-owned block
-    // (Buffer), store the length (Size) and set the owns flag (OwnsBuffer = 1); retail
-    // allocates only when the slot is still empty. SET_WEAPON_GROUP stores the raw pair
-    // without the flag, so the shared MarshalSetWeaponGroup is correct for it.
+    // Server-bound packets copy seven of the eight buffers. SET_WEAPON_GROUP borrows the
+    // caller's bytes. REQUEST_BEST_PATH and REQUEST_PLAYER_STATS copy in both directions,
+    // so only the five remaining types need this override.
     // ---------------------------------------------------------------------------
     template<typename PacketType>
     bool MarshalServerBoundBufferCopy(PacketType& packet, const unsigned int* args,
@@ -224,11 +221,12 @@ namespace
         RPCSendToServer(self, channel, opcode, args, argCount, nullptr);
     }
 
-    // FLPACKET_COMMON_PLAYER_TRADE: eight messages under one opcode, told apart by the
-    // sub-type bitmask that opens the payload. MarshalPlayerTrade takes { subType, a1, a2 }; on this side a1 is often
-    // zero, because the IServerImpl senders write fewer fields than their IClient twins.
-    void RPCSendTradeToServer(IServerImpl* self, unsigned int subType, unsigned int a1, unsigned int a2) {
-        const unsigned int args[3] = { subType, a1, a2 };
+    // Eight trade messages share one opcode. The first slot after the subtype supplies
+    // the ID or, for termination, the reason.
+    // The last slot carries money, acceptance or an EquipDesc pointer when needed.
+    void RPCSendTradeToServer(IServerImpl* self, unsigned int subType, unsigned int shipOrReason,
+                              unsigned int tradeValue) {
+        const unsigned int args[3] = { subType, shipOrReason, tradeValue };
         RPCSendToServer(self, PACKET_CHANNEL_COMMON, FLPacketOpcode(FLPACKET_COMMON_PLAYER_TRADE), args, 3, nullptr);
     }
 
@@ -296,6 +294,7 @@ void IServerImpl::JettisonCargo(unsigned int playerID, const JettisonCargoInfo& 
 }
 
 // === Core lifecycle (NOT serialized -- direct Server.dll calls) ===
+// Saves the client module path and gives Server.dll the proxy path for callbacks.
 // Retail: 0x06d8f1e0
 bool IServerImpl::Startup(const StartupInfo& info) {
     // strncpy into the 0x104-byte g_CallerModulePath with n = the whole buffer, so a path of
@@ -804,6 +803,7 @@ void IServerImpl::RTCDone(unsigned int sessionID, unsigned int rtcID) {
     const unsigned int args[2] = { sessionID, rtcID };
     RPCSendToServer(this, PACKET_CHANNEL_CLIENT, FLPacketOpcode(FLPACKET_CLIENT_RTCDONE), args, 2);
 }
+// The queue borrows the caller's buffer until the server processes this packet.
 // Retail: 0x06d8dfb0
 void IServerImpl::SetWeaponGroup(unsigned int sessionID, unsigned char* data, int size) {
     // The one buffer-family member that stores the caller's pointer on this side too, so the
@@ -897,7 +897,6 @@ void IServerImpl::InitiateTrade(unsigned int sessionID, unsigned int targetSessi
 }
 // Retail: 0x06d8e410
 void IServerImpl::TerminateTrade(unsigned int sessionID, int reason) {
-    // The reason goes in as MarshalPlayerTrade's a1.
     (void)sessionID;
     RPCSendTradeToServer(this, PLAYER_TRADE_TERMINATE_TRADE, (unsigned int)reason, 0);
 }
@@ -931,11 +930,9 @@ void IServerImpl::RequestTrade(unsigned int sessionID, unsigned int targetSessio
     (void)sessionID;
     RPCSendTradeToServer(this, PLAYER_TRADE_REQUEST_TRADE, targetSessionID, 0);
 }
+// The packet carries the session ID in the slot normally used for the trade target.
 // Retail: 0x06d8e620
 void IServerImpl::StopTradeRequest(unsigned int sessionID) {
-    // Its one argument goes into the target-id field -- the only place in the module where a
-    // session id reaches the wire. The receiver passes it on
-    // instead of its own session id.
     RPCSendTradeToServer(this, PLAYER_TRADE_STOP_TRADE_REQUEST, sessionID, 0);
 }
 
