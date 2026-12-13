@@ -10,6 +10,8 @@
    copyright (c) 1993-2002 The Geometry Center        
 
    frequently used code goes into geom.c
+
+   Modified by OpenAI Codex on 2026-12-13 to clarify comments for the IVP build.
 */
    
 #include "qhull_a.h"
@@ -444,7 +446,6 @@ realT qh_divzero (realT numer, realT denom, realT mindenom1, boolT *zerodiv) {
     if (qh DELAUNAY),
       computes projected area instead for last coordinate
     assumes facet->normal exists
-    projecting tricoplanar facets to the hyperplane does not appear to make a difference
   
   design:
     if simplicial
@@ -487,13 +488,12 @@ realT qh_facetarea (facetT *facet) {
   qh_facetarea_simplex( dim, apex, vertices, notvertex, toporient, normal, offset )
     return area for a simplex defined by 
       an apex, a base of vertices, an orientation, and a unit normal
-    if simplicial or tricoplanar facet, 
+    if simplicial,
       notvertex is defined and it is skipped in vertices
   
   returns:
     computes area of simplex projected to plane [normal,offset]
-    returns 0 if vertex too far below plane (qh WIDEfacet)
-      vertex can't be apex of tricoplanar facet
+    for a ridge, returns 0 if a vertex is too far below the plane (qh WIDEfacet)
   
   notes:
     if (qh DELAUNAY),
@@ -842,7 +842,8 @@ boolT qh_inthresholds (coordT *normal, realT *angle) {
  
   returns:
     joggles points at qh.first_point/qh.num_points
-    copies data to qh.input_points/qh.input_malloc if first time
+    on the first call, save the original pointer and ownership in qh.input_points
+      and qh.input_malloc. Each attempt joggles that input into qh.first_point.
     determines qh.JOGGLEmax if it was zero
     if qh.DELAUNAY
       computes the Delaunay projection of the joggled points
@@ -1178,7 +1179,7 @@ void qh_maxsimplex (int dim, setT *maxpoints, pointT *points, int numpoints, set
   >-------------------------------</a><a name="minabsval">-</a>
   
   qh_minabsval( normal, dim )
-    return minimum absolute value of a dim vector
+    despite the name, return the largest absolute component, or 0 for an empty vector
 */
 realT qh_minabsval (realT *normal, int dim) {
   realT minval= 0;
@@ -1197,7 +1198,7 @@ realT qh_minabsval (realT *normal, int dim) {
 /*-<a                             href="qh-geom.htm#TOC"
   >-------------------------------</a><a name="mindiff">-</a>
   
-  qh_mindif( vecA, vecB, dim )
+  qh_mindiff( vecA, vecB, dim )
     return index of min abs. difference of two vectors
 */
 int qh_mindiff (realT *vecA, realT *vecB, int dim) {
@@ -1252,10 +1253,10 @@ boolT qh_orientoutside (facetT *facet) {
     accounts for qh.JOGGLEmax
 
   see:
-    qh_maxouter(), qh_check_bestdist(), qh_check_points()
+    qh_maxouter(), qh_check_maxout()
 
   notes:
-    outerplaner or innerplane may be NULL
+    outerplane or innerplane may be NULL
     
     includes qh.DISTround for actual points
     adds another qh.DISTround if testing with floating point arithmetic
@@ -1373,8 +1374,7 @@ void qh_printpoints (FILE *fp, char *string, setT *points) {
     project input points using qh.lower_bound/upper_bound and qh DELAUNAY
     if qh.lower_bound[k]=qh.upper_bound[k]= 0, 
       removes dimension k 
-    if halfspace intersection
-      removes dimension k from qh.feasible_point
+    leaves qh.feasible_point unchanged for halfspace intersections
     input points in qh first_point, num_points, input_dim
 
   returns:
@@ -1587,7 +1587,7 @@ void qh_srand( int seed) {
   >-------------------------------</a><a name="randomfactor">-</a>
   
   qh_randomfactor()
-    return a random factor within qh.RANDOMmax of 1.0
+    return a random factor within qh.RANDOMfactor of 1.0
 
   notes:
     qh.RANDOMa/b are defined in global.c

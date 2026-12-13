@@ -11,6 +11,8 @@
    see qhull_a.h for internal functions
 
    copyright (c) 1993-2002 The Geometry Center        
+
+   Modified by OpenAI Codex on 2026-12-13 to clarify comments for the IVP build.
 */
 
 #include "qhull_a.h" 
@@ -43,7 +45,7 @@
       use qh_addpoint()
       
     if qh.GETarea
-      qh_produceoutput() returns qh.totarea and qh.totvol via qh_getarea()
+      qh_produce_output() returns qh.totarea and qh.totvol via qh_getarea()
 
   design:
     record starting time
@@ -117,7 +119,7 @@ void qh_qhull (void) {
     if checkdist, 
       check that point is above facet.
       if point is not outside of the hull, uses qh_partitioncoplanar()
-      assumes that facet is defined by qh_findbestfacet()
+      qh_findbest() starts its search at the supplied facet
     else if facet specified,
       assumes that point is above facet (major damage if below)
     for Delaunay triangulations, 
@@ -126,19 +128,15 @@ void qh_qhull (void) {
 
   returns:
     returns False if user requested an early termination
-     qh.visible_list, newfacet_list, delvertex_list, NEWfacets may be defined
+     qh.visible_list, newfacet_list, del_vertices, NEWfacets may be defined
     updates qh.facet_list, qh.num_facets, qh.vertex_list, qh.num_vertices
     clear qh.maxoutdone (will need to call qh_check_maxout() for facet->maxoutside)
     if unknown point, adds a pointer to qh.other_points
       do not deallocate the point's coordinates
   
   notes:
-    assumes point is near its best facet and not at a local minimum of a lens
-      distributions.  Use qh_findbestfacet to avoid this case.
-    uses qh.visible_list, qh.newfacet_list, qh.delvertex_list, qh.NEWfacets
-
-  see also:
-    qh_triangulate() -- triangulate non-simplicial facets
+    start near the best facet to avoid a local minimum on lens distributions
+    uses qh.visible_list, qh.newfacet_list, qh.del_vertices, qh.NEWfacets
 
   design:
     check point in qh.first_point/.num_points
@@ -285,8 +283,9 @@ boolT qh_addpoint (pointT *furthest, facetT *facet, boolT checkdist) {
   
   qh_build_withrestart()
     allow restarts due to qh.JOGGLEmax while calling qh_buildhull()
-    qh.FIRSTpoint/qh.NUMpoints is point array
-        it may be moved by qh_joggleinput()
+    qh_joggleinput() writes a working copy of the input to qh.first_point.
+    IVP requests C-0 even with QJ, so qh.PREmerge prevents qh_precision()
+    from restarting here. IVP retries by calling qh_new_qhull() again.
 */
 void qh_build_withrestart (void) {
   int restart;
@@ -417,8 +416,8 @@ void qh_buildhull(void) {
 
   returns:
     tracks progress with qh.lastreport
-    updates qh.furthest_id (-3 if furthest is NULL)
-    also resets visit_id, vertext_visit on wrap around
+    a NULL furthest leaves qh.RANDOMdist off and qh.furthest_id unchanged
+    otherwise update qh.furthest_id and reset visit_id and vertex_visit near overflow
 
   see:
     qh_tracemerging()
@@ -537,7 +536,7 @@ void qh_errexit2(int exitcode, facetT *facet, facetT *otherfacet) {
     updates qh.max_outside, qh.max_vertex, facet->maxoutside
 
   see:
-    similar to qh_delpoint()
+    qh_makenewfacets() uses the visible list to build the cone
 
   design:
     move facet to qh.visible_list at end of qh.facet_list
@@ -874,8 +873,8 @@ void qh_partitionall(setT *vertices, pointT *points, int numpoints){
       searches new facets instead of using qh_findbest()
 
   returns:
-    qh.max_ouside updated
-    if qh.KEEPcoplanar or qh.KEEPinside
+    may increase qh.max_outside
+    if qh.KEEPcoplanar, qh.KEEPnearinside or qh.KEEPinside
       point assigned to best coplanarset
   
   notes:
@@ -892,9 +891,6 @@ void qh_partitionall(setT *vertices, pointT *points, int numpoints){
         update qh.max_outside
       else
         append point one before end of coplanar set
-    else if point is clearly outside of qh.max_outside and bestfacet->coplanarset
-    and bestfacet is more than perpendicular to facet
-      repartition the point using qh_findbest() -- it may be put on an outsideset
     else
       update qh.max_outside
 */
@@ -1063,8 +1059,8 @@ void qh_partitionpoint (pointT *point, facetT *facet) {
   qh_partitionvisible( allpoints, numoutside )
     partitions points in visible facets to qh.newfacet_list
     qh.visible_list= visible facets
-    for visible facets
-      1st neighbor (if any) points to a horizon facet or a new facet
+    follow each visible facet's f.replace chain to a surviving facet
+    if the chain ends in NULL, start at qh.newfacet_list
     if allpoints (not used),
       repartitions coplanar points
 

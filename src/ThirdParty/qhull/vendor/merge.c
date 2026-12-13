@@ -21,6 +21,8 @@
    vertex->neighbors not set until the first merge occurs
 
    copyright (c) 1993-2002 The Geometry Center        
+
+   Modified by OpenAI Codex on 2026-12-13 to clarify comments for the IVP build.
 */
 
 #include "qhull_a.h"
@@ -108,7 +110,7 @@ void qh_premerge (vertexT *apex, realT maxcentrum, realT maxangle) {
 
   returns:
     if first call (qh.visible_list != qh.facet_list), 
-      builds qh.facet_newlist, qh.newvertex_list
+      builds qh.newfacet_list, qh.newvertex_list
     deleted facets added to qh.visible_list with facet->visible
     qh.visible_list == qh.facet_list
 
@@ -190,14 +192,14 @@ void qh_postmerge (char *reason, realT maxcentrum, realT maxangle,
     set othermerge if already merged facets (for qh_reducevertices)
     if vneighbors
       tests vertex neighbors for convexity at end
-    qh.facet_mergeset lists the non-convex ridges in qh_newfacet_list
+    qh.facet_mergeset lists the non-convex ridges in qh.newfacet_list
     qh.degen_mergeset is defined
     if qh.MERGEexact && !qh.POSTmerging, 
       does not merge coplanar facets
 
   returns:
     deleted facets added to qh.visible_list with facet->visible
-    deleted vertices added qh.delvertex_list with vertex->delvertex
+    deleted vertices queued in qh.del_vertices with vertex->deleted set
   
   notes:
     unless !qh.MERGEindependent, 
@@ -315,7 +317,7 @@ void qh_all_merges (boolT othermerge, boolT vneighbors) {
     allocate merge entry
     if regular merge
       append to qh.facet_mergeset
-    else if degenerate merge and qh.facet_mergeset is all degenerate
+    else if degenerate merge and qh.degen_mergeset is empty or ends in MRGdegen
       append to qh.degen_mergeset 
     else if degenerate merge
       prepend to qh.degen_mergeset 
@@ -666,7 +668,7 @@ void qh_degen_redundant_facet (facetT *facet) {
   >-------------------------------</a><a name="degen_redundant_neighbors">-</a>
   
   qh_degen_redundant_neighbors( facet, delfacet,  )
-    append degenerate and redundant neighbors to facet_mergeset
+    queue degenerate and redundant neighbors in qh.degen_mergeset
     if delfacet, 
       only checks neighbors of both delfacet and facet
     also checks current facet for degeneracy
@@ -1489,7 +1491,7 @@ void qh_mark_dupridges(facetT *facetlist) {
 
   returns:
     neighbor sets updated
-    appends degenerate facets to qh.facet_mergeset
+    appends degenerate facets to qh.degen_mergeset
   
   notes:
     won't cause redundant facets since vertex inclusion is the same
@@ -1890,12 +1892,9 @@ void qh_mergecycle_all (facetT *facetlist, boolT *wasmerge) {
       each facet->f.replace == newfacet
       
     newfacet moved to end of qh.facet_list
-      makes newfacet a newfacet (get's facet1->id if it was old)
+      keeps its id and sets newfacet->newfacet
       sets newfacet->newmerge
       clears newfacet->center (unless merging into a large facet)
-      clears newfacet->tested and ridge->tested for facet1
-      
-    adds neighboring facets to facet_mergeset if redundant or degenerate
 
   design:
     make newfacet a new facet and set its flags
@@ -2949,12 +2948,11 @@ boolT qh_reducevertices (void) {
     vertices have full vertex->neighbors 
 
   returns:
-    returns true if find a redundant vertex
-      deletes vertex (vertex->deleted)
+    replacement vertex or NULL. On success, queue vertex in qh.del_vertices.
   
   notes:
     only needed if vertex->delridge and hull_dim >= 4
-    may add degenerate facets to qh.facet_mergeset
+    may add degenerate facets to qh.degen_mergeset
     doesn't change vertex->neighbors or create redundant facets
 
   design:
@@ -3104,14 +3102,12 @@ vertexT *qh_rename_sharedvertex (vertexT *vertex, facetT *facet) {
   >-------------------------------</a><a name="renameridgevertex">-</a>
   
   qh_renameridgevertex( ridge, oldvertex, newvertex )
-    renames oldvertex as newvertex in ridge
-
-  returns:
-  
+    replace oldvertex in sorted order. An odd shift reverses the ridge orientation.
+    If the ridge already contains newvertex, delete the ridge.
   design:
     delete oldvertex from ridge
     if newvertex already in ridge
-      copy ridge->noconvex to another ridge if possible
+      copy ridge->nonconvex to another ridge if possible
       delete the ridge
     else
       insert newvertex into the ridge

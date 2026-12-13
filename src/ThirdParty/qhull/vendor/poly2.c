@@ -9,6 +9,8 @@
    frequently used code is in poly.c
 
    copyright (c) 1993-2002, The Geometry Center
+
+   Modified by OpenAI Codex on 2026-12-13 to clarify comments for the IVP build.
 */
 
 #include "qhull_a.h"
@@ -56,7 +58,7 @@ void qh_addhash (void* newelem, setT *hashtable, int hashsize, unsigned hash) {
       and qh.KEEPnearinside (before it was -DISTround)
 
   see also:
-    qh_check_bestdist()
+    qh_findbest(), qh_nearcoplanar()
 
   design:
     if qh.min_vertex is needed
@@ -852,8 +854,10 @@ void qh_delvertex (vertexT *vertex) {
 /*-<a                             href="qh-poly.htm#TOC"
   >-------------------------------</a><a name="facet3vertex">-</a>
   
-  qh_facet3vertex(  )
-    return temporary set of 3-d vertices in qh_ORIENTclock order
+  qh_facet3vertex( facet )
+    return the 3-d vertices in boundary order for qh_ORIENTclock
+    IVP uses this order for the signed area and frees the temporary set with
+    qh_settempfree(). The vertices still belong to the hull.
 
   design:
     if simplicial facet
@@ -1013,7 +1017,7 @@ int qh_findgood (facetT *facetlist, int goodhorizon) {
     apply other constraints for good facets (used by qh.PRINTgood)
     if qh.GOODvertex 
       facet includes (>0) or doesn't include (<0) point as vertex
-      if last good facet and ONLYgood, prints warning and continues
+      if this would exclude the last good facet, warn and return before clearing it
     if qh.SPLITthresholds
       facet->normal matches threshold, or if none, the closest one
     calls qh_findgood
@@ -1127,16 +1131,9 @@ void qh_furthestnext (void /* qh facet_list */) {
   >-------------------------------</a><a name="furthestout">-</a>
   
   qh_furthestout( facet )
-    make furthest outside point the last point of outsideset
-
-  returns:
-    updates facet->outsideset
-    clears facet->notfurthest
-    sets facet->furthestdist
-
-  design:
-    determine best point of outsideset
-    make it the last point of outsideset
+    recompute facet->furthestdist for a nonempty outside set and clear notfurthest
+    FOREACHpoint_ leaves point NULL. The delete and append use point, so the
+    set keeps its order even when bestpoint differs from the last point.
 */
 void qh_furthestout (facetT *facet) {
   pointT *point, **pointp, *bestpoint= NULL;
@@ -1180,9 +1177,8 @@ void qh_infiniteloop (facetT *facet) {
   
   qh_initbuild()
     initialize hull and outside sets with point array
-    qh.FIRSTpoint/qh.NUMpoints is point array
-    if qh.GOODpoint
-      adds qh.GOODpoint to initial hull
+    qh.first_point holds qh.num_points points
+    with qh.ONLYgood, a positive qh.GOODvertex can add a vertex to the initial hull
 
   returns:
     qh_facetlist with initial hull
@@ -1511,7 +1507,7 @@ vertexT *qh_isvertex (pointT *point, setT *vertices) {
     make new facets from point and qh.visible_list
 
   returns:
-    qh.newfacet_list= list of new facets with hyperplanes and ->newfacet
+    qh.newfacet_list holds the new facets. qh_makenewplanes() runs next.
     qh.newvertex_list= list of vertices in new facets with ->newlist set
     
     if (qh.ONLYgood)
@@ -1522,7 +1518,7 @@ vertexT *qh_isvertex (pointT *point, setT *vertices) {
       sets qh.NEWfacets
       new facets attached to horizon facets and ridges
       for visible facets, 
-        visible->r.replace is corresponding new facet
+        visible->f.replace is corresponding new facet
 
   see also: 
     qh_makenewplanes() -- make hyperplanes for facets
@@ -1598,8 +1594,7 @@ vertexT *qh_makenewfacets (pointT *point /*visible_list*/) {
       for each possible facet in qh.hash_table
         if it is a matching facet and pass 2
           make match 
-	  unless tricoplanar, mark match for merging (qh_MERGEridge)
-          [e.g., tricoplanar RBOX s 1000 t993602376 | QHULL C-1e-3 d Qbb FA Qt]
+          mark match for merging (qh_MERGEridge)
         if it is a matching facet and pass 1
           test if this is a better match
       if pass 1,
@@ -2046,7 +2041,7 @@ setT *qh_pointvertex (void /*qh facet_list*/) {
     prepend facet to the start of a facetlist
 
   returns:
-    increments qh.numfacets
+    increments qh.num_facets
     updates facetlist, qh.facet_list, facet_next
   
   notes:

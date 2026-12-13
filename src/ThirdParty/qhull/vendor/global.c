@@ -11,6 +11,8 @@
    see qhull_a.h for internal functions
 
    copyright (c) 1993-2002, The Geometry Center
+
+   Modified by OpenAI Codex on 2026-12-13 to clarify comments for the IVP build.
  */
 
 #include "qhull_a.h"
@@ -399,7 +401,7 @@ void qh_init_A (FILE *infile, FILE *outfile, FILE *errfile, int argc, char *argv
 
     qh.qhull_command
       is the option string.
-      It is defined by qh_init_B(), qh_qhull_command(), or qh_initflags
+      It is set by qh_init_qhull_command() or qh_initflags().
 
   returns:
     if qh.PROJECTinput or (qh.DELAUNAY and qh.PROJECTdelaunay)
@@ -1325,7 +1327,8 @@ void qh_initqhull_buffers (void) {
 
   returns:
     sets qh.first_point, num_points, input_dim, hull_dim and others
-    seeds random number generator (seed=1 if tracing)
+    seeds the generator again after the 1000 test draws
+    IVP omits QR, so each qh_new_qhull() call starts with seed 1
     modifies qh.hull_dim if ((qh.DELAUNAY and qh.PROJECTdelaunay) or qh.PROJECTinput)
     adjust user flags as needed
     also checks DIM3 dependencies and constants
@@ -1592,10 +1595,10 @@ available for 4-d output (ignored).  Could use 'GDn' instead.\n");
       (see numsizes below)
 
   returns:
-    mem.c already for qh_memalloc/qh_memfree (errors if called beforehand)
+    qh_memalloc and qh_memfree can now use the size tables
 
   notes:
-    qh_produceoutput() prints memsizes
+    qh_produce_output() prints memsizes
 
 */
 void qh_initqhull_mem (void) {

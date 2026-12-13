@@ -7,6 +7,8 @@
    see qh-stat.htm and stat.h
 
    copyright (c) 1993-2002, The Geometry Center
+
+   Modified by OpenAI Codex on 2026-12-13 to clarify comments for the IVP build.
 */
 
 #include "qhull_a.h"
@@ -25,7 +27,8 @@ qhstatT qh_qhstat;   /* add "={0}" if this causes a compiler error */
   >-------------------------------</a><a name="allstatA">-</a>
   
   qh_allstatA()
-    define statistics in groups of 20
+    register groups A through I in print order. qhstat.id maps each slot
+    to its statistic, so two slots can refer to the same counter.
 
   notes:
     (otherwise, 'gcc -O2' uses too much memory)
@@ -462,11 +465,9 @@ void qh_initstatistics (void) {
 /*-<a                             href="qh-stat.htm#TOC"
   >-------------------------------</a><a name="newstats">-</a>
   
-  qh_newstats(  )
-    returns True if statistics for zdoc
-
-  returns:
-    next zdoc
+  qh_newstats( index, nextindex )
+    return True if this group has an unprinted statistic with a changed value
+    set *nextindex to the next group heading or qhstat.next
 */
 boolT qh_newstats (int index, int *nextindex) {
   boolT isnew= False;

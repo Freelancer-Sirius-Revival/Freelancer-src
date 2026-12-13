@@ -50,7 +50,7 @@ Retail's copy: for the calls the game makes, the two DLLs produce the same bytes
 
 ### Purpose
 
-IVP builds a convex ledge from a set of points in `IVP_SurfaceBuilder_Pointsoup::convert_pointsoup_to_compact_ledge_internal` (`src/ThirdParty/IVP/ivp_compact_builder/ivp_surface_builder_pointsoup.cpp`). It calls `qh_new_qhull` in three dimensions with the options `qhull Qs Pp C-0 W1e-14 E1.0e-18`. After a failure it calls it again with `qhull Qs QJ%G C-0 Pp W1e-14 E1.0e-18`, with a joggle that starts at 1e-12 and grows by a factor of 1.2 up to 0.02. `try_to_build_convex_ledge_from_qhull_result` turns every facet into a plane of the ledge and reads its vertices with `qh_facet3vertex`.
+IVP builds a convex ledge from a set of points in `IVP_SurfaceBuilder_Pointsoup::convert_pointsoup_to_compact_ledge_internal` (`src/ThirdParty/IVP/ivp_compact_builder/ivp_surface_builder_pointsoup.cpp`). It calls `qh_new_qhull` in three dimensions with the options `qhull Qs Pp C-0 W1e-14 E1.0e-18`. If qhull fails, IVP retries with `qhull Qs QJ%G C-0 Pp W1e-14 E1.0e-18`, starting with a joggle of `1e-12f`. If conversion to a ledge fails, IVP can also retry with a reduced set of points. A failed joggled call or a conversion that removes no points updates the joggle to `(float)(((double)Joggle + 1e-12f) * 1.2f)`. Retries stop when it reaches `0.02f`. `try_to_build_convex_ledge_from_qhull_result` turns every facet into a plane of the ledge and reads its vertices with `qh_facet3vertex`.
 
 The game reaches this for two shapes:
 
@@ -74,7 +74,7 @@ Upstream: every source file in `src/ThirdParty/qhull/vendor` differs from the qh
 - Features that retail lacks are removed: triangulated output (`Qt`, `qh_triangulate`), `qh_findbesthorizon`, `qh_check_output` and `qh_check_points`, the options `Q10`, `Q11` and `QTn`, and their statistics (`global.c`, `poly2.c`, `stat.h`).
 - Functions follow retail's form: among others `qh_findbest`, `qh_findbestnew` and `qh_sharpnewfacets` (`geom.c`, `geom2.c`), and the outside distance that 2002.1 computes in the macro `qh_DISToutside` (`user.h`).
 - Constants: `qh_MAXnarrow` is -0.98 and `qh_WARNnarrow` -0.9999; `qh_CPUclock` and `qh_SECticks` are 1, so qhull never calls `clock` (`user.h`).
-- Floating-point order: `qh_distplane` sums the products from the highest coordinate down and adds the offset last, and `qh_randomfactor` multiplies by the folded constant (`geom.c`).
+- Floating-point order: `qh_distplane` sums the products from the highest coordinate down and adds the offset last (`geom.c`). `qh_randomfactor` in `geom2.c` multiplies by `RANDOMa`, which `global.c` computes during initialization.
 - Messages: most error reports go to `ivp_message` (declared in `mem.h`) in place of `fprintf(qh ferr, ...)`. `qh_errexit` skips the report when `qh ferr` is null, which it is for the game's calls.
 - The version string.
 
@@ -87,7 +87,7 @@ Retail's copy: the game passes the same two option lines as retail. The comments
 ### Open points
 
 - The decomp's qhull is not compared with retail's copy function by function beyond the adjustments recorded in the comments. This is judged not to matter for the game: the only inputs are a pyramid of five points and the eight corners of a box.
-- The joggled retry uses qhull's random numbers (`qh_RANDOMint`, the CRT's `rand`); their seed is not compared with retail's. The retry runs only when the first call fails.
+- For joggled retries, `qh_RANDOMtype 5` selects qhull's Park–Miller generator (`qh_rand` in `geom2.c`). Its seed has not been compared with retail's.
 
 ## Lua
 
@@ -120,7 +120,7 @@ Upstream (Lua 3.2.2), Thorn's copy:
 - `lib/lstrlib.c`: the range check of `strchar` lets equal and unordered values pass, as retail does.
 - `lapi.c`, `lstring.c`, `ltable.c`, `ltm.c`: comments with retail addresses and renamed helpers.
 
-Luaprofile's copy: `include/lua.h` (the version), `ldo.c` and `lvm.c` (as in Thorn), `llex.c` (the `$if` name test uses the CRT character class mask 0x103), `lbuiltin.c` (a compile-time check of the 34 base functions) and `lparser.c`. `lparser.c` is the parser of both DLLs: a number constant matches an existing one when the two are equal or unordered, and `code_number` converts as retail does. The other files of luaprofile's copy are unchanged from 3.2.2.
+Luaprofile's copy: `include/lua.h` (the version), `ldo.c` and `lvm.c` (as in Thorn), `llex.c` (the `$if` name test uses the CRT character class mask 0x103), `lbuiltin.c` (a compile-time check of the 34 base functions) and `lparser.c`. `lparser.c` is the parser of both DLLs: a number constant matches an existing one when the two are equal or unordered, and `code_number` converts as retail does. Both copies also correct the comment for `LEOP` in `lopcodes.h` to show the inclusive comparison (`<=`). The other files of luaprofile's copy are unchanged from 3.2.2.
 
 Retail's copy: the floating-point differences that remain are in [deviations.md](deviations.md#thorn-shading-ivp-network-codecs-sound-floating-point-code-in-c-that-differs-only-on-inputs-or-x87-modes-the-game-does-not-produce) (`lobject.c`, `lvm.c`, `math_sqrt` in `lmathlib.c`). The number formatting is in [crt_compat.md](crt_compat.md), "Behaviour that is reproduced", and Lua's `io_date` under "Places where a difference can matter".
 
