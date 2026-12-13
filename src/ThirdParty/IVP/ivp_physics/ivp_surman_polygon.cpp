@@ -109,6 +109,7 @@ IVP_SurfaceManager_Polygon::~IVP_SurfaceManager_Polygon()
 {
 }
 
+// Use the root's terminal or hull ledge when available. Otherwise the caller must search the tree.
 // Retail: 0x0634ad40
 IVP_Compact_Ledge* IVP_SurfaceManager_Polygon::get_single_convex()
 {
@@ -136,11 +137,9 @@ float* IVP_SurfaceManager_Polygon::get_mass_center(float* OutVec3)
 // *radius_dev = float(d + max_factor_surface_deviation * upper_limit_radius * 0.004f), the
 // deviation byte loaded as a 64-bit integer.
 // Retail: 0x0634acb0
-void IVP_SurfaceManager_Polygon::get_radius_and_radius_dev_to_given_center(void* Param1, float* Param2, float* Param3)
+void IVP_SurfaceManager_Polygon::get_radius_and_radius_dev_to_given_center(void* CenterPoint, float* OutRadius, float* OutRadiusDev)
 {
-    const IVP_U_Point* Center = static_cast<const IVP_U_Point*>(Param1);
-    float* OutRadius = Param2;
-    float* OutRadiusDev = Param3;
+    const IVP_U_Point* Center = static_cast<const IVP_U_Point*>(CenterPoint);
 
     const double Dx = (double)(compact_surface->mass_center[0]) - Center->k[0];
     const double Dy = (double)(compact_surface->mass_center[1]) - Center->k[1];
@@ -156,9 +155,9 @@ void IVP_SurfaceManager_Polygon::get_radius_and_radius_dev_to_given_center(void*
 
 // Three dword copies of rotation_inertia.
 // Retail: 0x0634ac90
-void IVP_SurfaceManager_Polygon::get_rotation_inertia(void* Param1)
+void IVP_SurfaceManager_Polygon::get_rotation_inertia(void* OutInertia)
 {
-    float* Out = static_cast<float*>(Param1);
+    float* Out = static_cast<float*>(OutInertia);
     Out[0] = compact_surface->rotation_inertia[0];
     Out[1] = compact_surface->rotation_inertia[1];
     Out[2] = compact_surface->rotation_inertia[2];
@@ -168,8 +167,8 @@ void IVP_SurfaceManager_Polygon::get_rotation_inertia(void* Param1)
 // ledge tree: from the surface root when no root ledge is given, otherwise from the two sons
 // of the root ledge's own tree node (ledge + ledge->LedgetreeNodeOffset).
 // Retail: 0x0634ab90
-void IVP_SurfaceManager_Polygon::get_all_ledges_within_radius(const float* Center3, float Radius, void* Param3,
-                                                              void* /*Param4*/, void* /*Param5*/,
+void IVP_SurfaceManager_Polygon::get_all_ledges_within_radius(const float* Center3, float Radius, void* RootLedgePtr,
+                                                              void* /*OtherObject*/, void* /*OtherSingleLedge*/,
                                                               IVP_SurfaceManager_OutList* OutList)
 {
     FIVP_LedgeRadiusQuery Query;
@@ -182,7 +181,7 @@ void IVP_SurfaceManager_Polygon::get_all_ledges_within_radius(const float* Cente
     Query.Min[1] = (float)((double)(Center3[1]) - Radius);
     Query.Min[2] = (float)((double)(Center3[2]) - Radius);
 
-    const IVP_Compact_Ledge* RootLedge = static_cast<const IVP_Compact_Ledge*>(Param3);
+    const IVP_Compact_Ledge* RootLedge = static_cast<const IVP_Compact_Ledge*>(RootLedgePtr);
     if (RootLedge == nullptr)
     {
         Query.CollectLedgesWithinRadius(compact_surface->get_compact_ledge_tree_root(), Center3, Radius, OutList);
@@ -204,9 +203,9 @@ void IVP_SurfaceManager_Polygon::get_all_terminal_ledges(IVP_SurfaceManager_OutL
 // An IVP_Ray_Solver_Os on the stack, then check_ray_against_compact_surface on the
 // surface -- the non-virtual compact-surface entry.
 // Retail: 0x0634ab60
-void IVP_SurfaceManager_Polygon::insert_all_ledges_hitting_ray(IVP_Ray_Solver* Param1, IVP_Real_Object* Param2)
+void IVP_SurfaceManager_Polygon::insert_all_ledges_hitting_ray(IVP_Ray_Solver* RaySolver, IVP_Real_Object* Object)
 {
-    IVP_Ray_Solver_Os RaySolverOs(Param1, Param2);
+    IVP_Ray_Solver_Os RaySolverOs(RaySolver, Object);
     RaySolverOs.check_ray_against_compact_surface(compact_surface);
 }
 

@@ -66,7 +66,7 @@ IVP_Hull_Manager::~IVP_Hull_Manager()
 {
 }
 
-// No null test on the entries pointer, as in the original.
+// Each deletion callback must remove its listener before the next minimum is read.
 // Retail: 0x063521f0
 void IVP_Hull_Manager::WalkActiveEntries()
 {
@@ -103,7 +103,7 @@ void IVP_Hull_Manager::DrainAndShift()
     Pool.PoolMinKey += NegDeltaA;
     OuterValueAtLastEdit = 0.0f;
     InnerValueAtLastEdit = 0.0f;
-    AccumulatedDeltaA += NegDeltaA;
+    OuterValueAtNextPsi += NegDeltaA;
 }
 
 // ----------------------------------------------------------------------------
@@ -272,6 +272,7 @@ uint16_t IVP_Priority_Pool::Insert(void* Payload, float Key)
 
 // ----------------------------------------------------------------------------
 // ----------------------------------------------------------------------------
+// Unlinks the slot from both lists and recycles it. The payload remains with the caller.
 // Retail: 0x06363280
 void IVP_Priority_Pool::Remove(uint16_t Slot)
 {

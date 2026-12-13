@@ -14,8 +14,8 @@
 #include "../ivp_physics/ivp_real_object.h"
 #include "../ivp_physics/ivp_surman_polygon.h"
 
-// Every distance test below keeps its differences, squares and sums on the x87 stack (double)
-// and only compares.
+// The sphere tests compare squared distances in double. The core test first
+// stores the centre difference in a float vector.
 
 // Helpers local to this file.
 namespace
@@ -76,8 +76,8 @@ namespace
     }
 } // namespace
 
-// Copies the record, then walks the OV tree from the tree manager's
-// CurrentRoot with a cubic half-size of Radius.
+// Append candidates from the sphere's bounding cube. The polygon test stops
+// at the requested tree depth, so even an inner node can supply a hit.
 // Retail: 0x06350740
 void IVP_Sphere_Object_Query::collect_objects(const FIVP_Sphere_Query_Record* Record, IVP_Environment* Environment)
 {

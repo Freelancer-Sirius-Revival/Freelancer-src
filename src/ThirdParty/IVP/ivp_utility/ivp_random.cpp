@@ -11,6 +11,7 @@ namespace
     unsigned g_IVP_FastRandomSeed = 1;
 } // namespace
 
+// Advance the shared seed and map its low 16 bits into [0, 1).
 // Retail: 0x0635a9e0
 float IVP_FastRandomFloat()
 {

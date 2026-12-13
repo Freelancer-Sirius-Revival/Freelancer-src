@@ -108,6 +108,8 @@ namespace
     }
 } // namespace
 
+// Link the pair before solving. An invalid result may immediately unlink it
+// through the mindist's virtual handler.
 // Retail: 0x0634e9f0
 void IVP_Mindist_Manager::insert_exact_mindist(IVP_Ledge_Mindist* Mindist)
 {
@@ -220,11 +222,7 @@ void IVP_Mindist_Manager::insert_invalid_mindist(IVP_Ledge_Mindist* Mindist)
     IVP_PushSynapseNode(IVP_SynapseSlotB(Mindist), &Mindist->synapse[1].l_obj->invalid_synapse_list_head);
 }
 
-// ---------------------------------------------------------------------------
-// The linking half of insert_exact_mindist without its narrow-phase pass and
-// event scheduling. Callers: insert_lazy_mindist, the recursive mindist and
-// one other.
-// ---------------------------------------------------------------------------
+// Restore exact tracking without running the narrow phase or scheduling an event.
 // Retail: 0x0634e8a0
 void IVP_Mindist_Manager::insert_exact_mindist_no_recalc(IVP_Ledge_Mindist* Mindist)
 {
@@ -245,10 +243,7 @@ void IVP_Mindist_Manager::insert_exact_mindist_no_recalc(IVP_Ledge_Mindist* Mind
         ActiveMindists.Add(Mindist);
 }
 
-// ---------------------------------------------------------------------------
-// The inverse of insert_invalid_mindist. Callers: the IVP_Ledge_Mindist
-// destructor and one other.
-// ---------------------------------------------------------------------------
+// Unlink the pair from the invalid list and both objects' invalid synapse lists.
 // Retail: 0x0634ffa0
 void IVP_Mindist_Manager::remove_invalid_mindist(IVP_Ledge_Mindist* Mindist)
 {
@@ -282,21 +277,9 @@ void IVP_Mindist_Manager::remove_hull_mindist(IVP_Ledge_Mindist* Mindist)
     Mindist->synapse[1].l_obj->hull_manager.PoolRemove(static_cast<uint16_t>(Mindist->synapse[1].HullPoolSlot));
 }
 
-// ---------------------------------------------------------------------------
-// The library's recalc_exact_mindist.
-//   After the narrow phase: no mindist_function -> invalidate on a
-//   recalc_result, done.
-//   Otherwise value = CombinedRadius when invalid, else a strictly positive
-//   SeparationGap leaves the phantoms and returns, else value = -Gap.
-//   Phantom: object 0's; if both objects have one, return; when object 0's is
-//   null, object 1's is taken (the original does not test it; here the call
-//   returns when it is null).
-//   A recursive mindist with phantom client_data 1 is invalidated; otherwise
-//   (unless already in the phantoms) add to phantoms, DetachMindist and
-//   insert_hull_mindist(value + exit_policy_extra_radius).
-// Callers: recalc_all_exact_wheel_mindist, recalc_all_exact_mindists and one
-// other.
-// ---------------------------------------------------------------------------
+// Recheck the current features. A separated phantom leaves its volume.
+// For a new overlap with one phantom, switch to hull tracking with the
+// phantom's exit margin or hand the pair to the recursive handler.
 // Retail: 0x06350460
 void IVP_Mindist_Manager::recalc_exact_mindist(IVP_Ledge_Mindist* Mindist)
 {
@@ -310,10 +293,10 @@ void IVP_Mindist_Manager::recalc_exact_mindist(IVP_Ledge_Mindist* Mindist)
         return;
     }
 
-    float Value;
+    float Overlap;
     if ((Flags & IVP_Mindist_Base::RECALC_RESULT_MASK) != 0)
     {
-        Value = Mindist->CombinedRadius;
+        Overlap = Mindist->CombinedRadius;
     }
     else if (Mindist->SeparationGap > 0.0f)
     {
@@ -323,7 +306,7 @@ void IVP_Mindist_Manager::recalc_exact_mindist(IVP_Ledge_Mindist* Mindist)
     }
     else
     {
-        Value = -Mindist->SeparationGap;
+        Overlap = -Mindist->SeparationGap;
     }
 
     const IVP_Controller_Phantom* const Phantom0 = Mindist->synapse[0].l_obj->controller_phantom;
@@ -342,7 +325,7 @@ void IVP_Mindist_Manager::recalc_exact_mindist(IVP_Ledge_Mindist* Mindist)
             return;
     }
 
-    const float Slack = (float)((double)(Value) + Phantom->exit_policy_extra_radius);
+    const float Slack = (float)((double)(Overlap) + Phantom->exit_policy_extra_radius);
     const int32_t PhantomFlag = static_cast<int32_t>(reinterpret_cast<intptr_t>(Phantom->client_data));
 
     if (Mindist->is_recursive() != 0 && PhantomFlag == 1)
@@ -396,10 +379,10 @@ namespace
 
         ++Object->environment->sim_unit_mem->State;
         IVP_ListManager* FrictionSystem = nullptr;
-        int32_t HavingNew = 0;
+        int32_t CreatedContact = 0;
         IVP_Contact_Point* const Cp =
-            Mindist->try_to_generate_managed_friction(&FrictionSystem, &HavingNew, nullptr, 1);
-        if (HavingNew == 1)
+            Mindist->try_to_generate_managed_friction(&FrictionSystem, &CreatedContact, nullptr, 1);
+        if (CreatedContact == 1)
         {
             IVP_Contact_Point* const Old = Node->get_contact_point();
             const float SavedRecalcTimeBase = Old->LastRecalcTimeBase;

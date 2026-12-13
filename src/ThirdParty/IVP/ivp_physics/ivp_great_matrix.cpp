@@ -107,6 +107,7 @@ IVP_Great_Matrix_Many_Zero::IVP_Great_Matrix_Many_Zero()
     Columns = 0;
 }
 
+// Tests the row's lower bound with a relative tolerance. Excess response is allowed.
 // Retail: 0x06366070
 int IVP_Great_Matrix_Many_Zero::TestResultRow(int Row) const
 {
@@ -121,6 +122,7 @@ int IVP_Great_Matrix_Many_Zero::TestResultRow(int Row) const
     return 1;
 }
 
+// Eliminates from the aligned block containing the pivot and updates the right-hand side.
 // Retail: 0x063660d0
 void IVP_Great_Matrix_Many_Zero::AddMultipleLine(int First, int Second, float Factor)
 {
@@ -133,6 +135,7 @@ void IVP_Great_Matrix_Many_Zero::AddMultipleLine(int First, int Second, float Fa
                                                (double)(DesiredVector[Second]));
 }
 
+// Overwrites the matrix and right-hand side during elimination and back substitution.
 // Retail: 0x06366180
 int IVP_Great_Matrix_Many_Zero::SolveGreatMatrixManyZero()
 {
@@ -146,6 +149,7 @@ void IVP_Great_Matrix_Many_Zero::AlignMatrixValues()
     MatrixValues = reinterpret_cast<float*>((reinterpret_cast<uintptr_t>(MatrixValues) + 0xc) & ~static_cast<uintptr_t>(0xF));
 }
 
+// Swaps the largest absolute pivot into place. A tie keeps the first pivot seen.
 // Retail: 0x063661b0
 void IVP_Great_Matrix_Many_Zero::FindPivotInColumn(int Col)
 {
@@ -173,6 +177,7 @@ void IVP_Great_Matrix_Many_Zero::ExchangeRows(int RowA, int RowB)
     DesiredVector[RowB] = Tmp;
 }
 
+// Eliminates below the diagonal, skipping columns whose pivot is too small.
 // Retail: 0x063662a0
 void IVP_Great_Matrix_Many_Zero::TransformToLowerNullTriangle()
 {
@@ -192,6 +197,8 @@ void IVP_Great_Matrix_Many_Zero::TransformToLowerNullTriangle()
     }
 }
 
+// Back-substitutes in DesiredVector. A near-zero pivot with a large residual clears
+// ResultVector and fails the solve.
 // Retail: 0x06366340
 int IVP_Great_Matrix_Many_Zero::SolveLowerNullMatrix()
 {
@@ -221,6 +228,8 @@ int IVP_Great_Matrix_Many_Zero::SolveLowerNullMatrix()
     return 1;
 }
 
+// Extracts the active rows and columns. Sorted indices make the last index enough
+// to recognize a contiguous prefix.
 // Retail: 0x06366420
 void IVP_Great_Matrix_Many_Zero::FillFromBiggerMatrix(IVP_Great_Matrix_Many_Zero const* Big, int const* Indices, int Count)
 {
@@ -289,6 +298,7 @@ int IVP_Incr_L_U_Matrix::NormalizeRowL(int Row)
     return 1;
 }
 
+// Scales the matching L row as well so the transformed right-hand side follows the pivot.
 // Retail: 0x06367960
 int IVP_Incr_L_U_Matrix::NormalizeRowU(int Row)
 {
@@ -308,6 +318,7 @@ int IVP_Incr_L_U_Matrix::NormalizeRowU(int Row)
     return 1;
 }
 
+// Swaps whole L rows and the U blocks beginning at the pivot block.
 // Retail: 0x06367a60
 void IVP_Incr_L_U_Matrix::ExchangeRowsLU(int RowA, int RowB)
 {
@@ -318,6 +329,7 @@ void IVP_Incr_L_U_Matrix::ExchangeRowsLU(int RowA, int RowB)
     SwapBlocks(AlignDown16(LA), AlignDown16(LMatrix + AlignedRowLen * RowB), FloatsAboveBlock(LA) + NSub);
 }
 
+// Pivots on the largest magnitude in the remaining column, carrying L along with U.
 // Retail: 0x06367b40
 void IVP_Incr_L_U_Matrix::PivotInColumnU(int Col)
 {
@@ -336,6 +348,7 @@ void IVP_Incr_L_U_Matrix::PivotInColumnU(int Col)
         ExchangeRowsLU(Col, Pivot);
 }
 
+// Applies the elimination to both matrices and explicitly clears the eliminated U entry.
 // Retail: 0x06367bb0
 void IVP_Incr_L_U_Matrix::SubtractRowLU(int Src, int Dst, float Factor)
 {
@@ -351,6 +364,7 @@ void IVP_Incr_L_U_Matrix::SubtractRowLU(int Src, int Dst, float Factor)
     UMatrix[AlignedRowLen * Dst + Src] = 0.0f;
 }
 
+// Eliminates the departing variable's column from L before the matrix shrinks.
 // Retail: 0x06367d00
 void IVP_Incr_L_U_Matrix::SubtractRowLZero(int Src, int Dst, float Factor)
 {
@@ -361,6 +375,8 @@ void IVP_Incr_L_U_Matrix::SubtractRowLZero(int Src, int Dst, float Factor)
     LDst[Src] = 0.0f;
 }
 
+// Reduces U to an upper triangle with a unit diagonal. L records the same operations
+// on the identity so it can transform each right-hand side.
 // Retail: 0x06367db0
 int IVP_Incr_L_U_Matrix::FactorFull()
 {
@@ -391,6 +407,7 @@ int IVP_Incr_L_U_Matrix::FactorFull()
     return NormalizeRowU(NSub - 1) != 0 ? 1 : 0;
 }
 
+// Appends the supplied row and column. NSub grows even if the new pivot fails.
 // Retail: 0x06367e90
 int IVP_Incr_L_U_Matrix::AddNewRowAndColumn()
 {
@@ -414,6 +431,8 @@ int IVP_Incr_L_U_Matrix::AddNewRowAndColumn()
     return NormalizeRowU(NSub - 1);
 }
 
+// Swaps the departing variable to the end and restores triangular form.
+// A failed update still shrinks NSub so the caller can rebuild the smaller system.
 // Retail: 0x06367f80
 int IVP_Incr_L_U_Matrix::RemoveRowAndColumn(int Index)
 {
@@ -493,6 +512,7 @@ void IVP_Incr_L_U_Matrix::MultVecWithL()
     }
 }
 
+// Back-substitutes in TempVec using the unit diagonal and copies each result to OutVec.
 // Retail: 0x063681d0
 void IVP_Incr_L_U_Matrix::SolveUpperTriangle()
 {
@@ -508,6 +528,7 @@ void IVP_Incr_L_U_Matrix::SolveUpperTriangle()
     }
 }
 
+// Applies the stored row operations to InputVec and solves the triangular system.
 // Retail: 0x06368230
 void IVP_Incr_L_U_Matrix::SolveLU()
 {
@@ -529,6 +550,7 @@ void IVP_Incr_L_U_Matrix::SubtractRowL(int Src, int Dst, float Factor)
 // IVP_Linear_Constraint_Solver
 // ============================================================================
 
+// Computes the acceleration change outside the active set for a unit force on the next variable.
 // Retail: 0x06366590
 void IVP_Linear_Constraint_Solver::UpdateDeltaAccelOfInactives()
 {
@@ -559,6 +581,7 @@ void IVP_Linear_Constraint_Solver::ComputeResidual()
     }
 }
 
+// Checks for zero residual on active rows and agreement with Accel on all other rows.
 // Retail: 0x06366670
 int IVP_Linear_Constraint_Solver::SolutionIsCorrect()
 {
@@ -602,7 +625,8 @@ void IVP_Linear_Constraint_Solver::AllocateMemory(IVP_U_Memory* Mem)
     SubSolverMat.ResultVector = static_cast<float*>(Mem->GetMem(AlignedSize * 4));
 }
 
-// Returns FullSolveLc's result.
+// Solves for nonnegative X and A * X - B, with at least one zero in each corresponding pair.
+// B and X include the padding up to AlignedSize. Returns 1 on success.
 // Retail: 0x063669b0
 int IVP_Linear_Constraint_Solver::InitAndSolveLc(float* A, float* B, float* X, int N, int NumActives, IVP_U_Memory* Mem)
 {
@@ -665,6 +689,7 @@ int IVP_Linear_Constraint_Solver::InitAndSolveLc(float* A, float* B, float* X, i
     return Result;
 }
 
+// Keeps the active dimension current even when the factors need rebuilding.
 // Retail: 0x06366b10
 void IVP_Linear_Constraint_Solver::RemoveVariableFromLU(int Index)
 {
@@ -677,6 +702,7 @@ void IVP_Linear_Constraint_Solver::RemoveVariableFromLU(int Index)
     LuMatrix.NSub = LuMatrix.NSub - 1;
 }
 
+// Adds the newest active variable to the factors, or just updates their size if invalid.
 // Retail: 0x06366b50
 void IVP_Linear_Constraint_Solver::AddVariableToLU()
 {
@@ -694,6 +720,8 @@ void IVP_Linear_Constraint_Solver::AddVariableToLU()
         SubSolverStatus = SUB_SOLVER_LU_FAILED;
 }
 
+// Cycles two indices at fixed strides in the active set and the tail beyond IgnoredPos.
+// This permutation consumes no random numbers.
 // Retail: 0x06366c00
 void IVP_Linear_Constraint_Solver::DoALittleRandomPermutation()
 {
@@ -720,6 +748,7 @@ void IVP_Linear_Constraint_Solver::DoALittleRandomPermutation()
     ExchangeActivesInactives(FirstPermuteInactive + Ignored + 1, SecondPermuteInactive + Ignored + 1);
 }
 
+// Moves active variables with negligible or negative force to the inactive set.
 // Retail: 0x06366cb0
 void IVP_Linear_Constraint_Solver::MoveNotNecessaryActivesToInactives()
 {
@@ -742,6 +771,8 @@ void IVP_Linear_Constraint_Solver::IncreaseStepCount(int* StepCount)
     *StepCount = *StepCount + 1;
 }
 
+// Processes one ignored variable at a time. A step ends when a force or acceleration
+// reaches zero. Repeated small steps or residual drift trigger a fresh solve.
 // Retail: 0x06366d20
 int IVP_Linear_Constraint_Solver::FullSolveLc()
 {
@@ -944,6 +975,7 @@ ResetCountdown:
     goto NextVariable;
 }
 
+// Swaps positions and updates the inverse permutation for both variables.
 // Retail: 0x06367130
 void IVP_Linear_Constraint_Solver::ExchangeActivesInactives(int IndexA, int IndexB)
 {
@@ -955,6 +987,7 @@ void IVP_Linear_Constraint_Solver::ExchangeActivesInactives(int IndexA, int Inde
     VariableIsFoundAt[VarA] = IndexB;
 }
 
+// Advances force and acceleration, then clamps active forces and inactive accelerations to zero from below.
 // Retail: 0x06367160
 void IVP_Linear_Constraint_Solver::UpdateStepVectors(float StepLen)
 {
@@ -977,6 +1010,8 @@ void IVP_Linear_Constraint_Solver::UpdateStepVectors(float StepLen)
     }
 }
 
+// Solves for the active force changes that offset a unit force on the next variable.
+// Falls back to Gaussian elimination when the incremental factors are invalid.
 // Retail: 0x06367210
 int IVP_Linear_Constraint_Solver::GetFDelta()
 {
@@ -1018,6 +1053,7 @@ int IVP_Linear_Constraint_Solver::GetFDelta()
     return Result;
 }
 
+// Rebuilds the factors and right-hand side in the current active order.
 // Retail: 0x063673a0
 int IVP_Linear_Constraint_Solver::SetupLUFromActives()
 {
@@ -1051,6 +1087,7 @@ void IVP_Linear_Constraint_Solver::SortActivesByX()
     }
 }
 
+// Restores the trial forces and recomputes their accelerations, forcing active rows to zero.
 // Retail: 0x06367480
 void IVP_Linear_Constraint_Solver::StartFromResetX()
 {
@@ -1071,6 +1108,7 @@ void IVP_Linear_Constraint_Solver::StartFromResetX()
     }
 }
 
+// Tries the suggested active prefix, dropping negative forces one at a time before iteration.
 // Retail: 0x06367520
 void IVP_Linear_Constraint_Solver::StartWithActives(int NumActives)
 {
@@ -1126,6 +1164,7 @@ void IVP_Linear_Constraint_Solver::StartWithActives(int NumActives)
     LuMatrix.NSub = 0;
 }
 
+// Rebuilds the trial solution from the active set and retries if negative forces remove variables.
 // Retail: 0x06367660
 int IVP_Linear_Constraint_Solver::Restart()
 {
@@ -1175,6 +1214,8 @@ void IVP_Linear_Constraint_Solver::MoveVariableToEnd(int Index)
         ExchangeActivesInactives(Prev, Next);
 }
 
+// Returns the count of active variables moved to the tail for negative force.
+// Near-zero forces become inactive without forcing another restart.
 // Retail: 0x06367800
 int IVP_Linear_Constraint_Solver::RemoveInvalidActives()
 {

@@ -1,8 +1,5 @@
-// ILua and IProfileParser: the Lua interface and the profile-parser interface of luaprofile.dll,
-// shared with dacom's native INI parser, with the tagged value they pass.
-//
-// FLuaTaggedValue is a tag plus a union; tag 9 carries a String, and the inactive union bytes are
-// outside the contract.
+// LuaProfile exposes ILua and shares IProfileParser with DACOM's INI parser.
+// FLuaTaggedValue carries arguments and results for ILua only.
 //
 // Retail: luaprofile.dll.
 
@@ -11,7 +8,7 @@
 #include "DACOM/DACOM.h"
 
 
-// Tag 9 carries String; inactive union bytes are outside the source-level contract.
+// Tags 5, 6 and 9 select FloatValue, Number and String. Only the active payload is defined.
 struct FLuaTaggedValue
 {
     unsigned int Tag;
@@ -27,7 +24,7 @@ struct FLuaTaggedValue
     } Payload;
 };
 
-// The Lua interface: InvokeGlobal calls a Lua global by name.
+// InvokeGlobal calls a Lua global by name. The caller owns the returned string copy.
 struct ILua : IDAComponent
 {
     virtual Genresult DACOM_API InvokeGlobal(const char* name, FLuaTaggedValue* outValue,

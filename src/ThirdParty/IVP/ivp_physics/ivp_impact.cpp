@@ -138,7 +138,7 @@ void IVP_Mindist_Do_Impact(IVP_Ledge_Mindist* Mindist, IVP_Real_Object* ObjA, IV
     IVP_Core* const CoreB = ObjB->core;
     IVP_Core* const CoreA = ObjA->core;
     IVP_Simulation_Unit* const SimUnitNotDestroy =
-        (IVP_SignedLowByte(ObjA->flags) < 8) ? CoreB->OwningSimUnit : CoreA->OwningSimUnit;
+        (IVP_SignedLowByte(ObjA->flags) < IVP_MT_NOT_SIM) ? CoreB->OwningSimUnit : CoreA->OwningSimUnit;
 
     IVP_ListManager* Fs;
     int32_t HavingNewDist;
@@ -305,7 +305,7 @@ void IVP_Impact_System::synchronize_core_if_simulated(IVP_Core* Core)
 }
 
 // ---------------------------------------------------------------------------
-// n_elems read once, elems re-read every pass.
+// Marks the core as pushed and adds its other pairs that still have live contacts.
 // ---------------------------------------------------------------------------
 // Retail: 0x063590e0
 void IVP_Impact_System::add_pushed_core_with_pairs_except(IVP_Core* Core, IVP_ListManager_CorePairEntry* PairNot)
@@ -437,7 +437,8 @@ void IVP_Impact_System::clear_processed_state_of_core_dists(IVP_Core* Core)
 }
 
 // ---------------------------------------------------------------------------
-// The event sim's sim_unit is never written. Delta > 1e-10 is an
+// Restores untouched cores, integrates pushed cores to the next PSI and commits
+// their hull events before rechecking distances. The event sim's sim_unit is never written. Delta > 1e-10 is an
 // ordered compare (NaN takes the environment's step).
 // ---------------------------------------------------------------------------
 // Retail: 0x063596b0

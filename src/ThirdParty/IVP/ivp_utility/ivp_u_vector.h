@@ -33,6 +33,7 @@ public:
     {
     }
 
+    // Clear and Realloc treat Buffer as heap storage unless it immediately follows this header.
     IVP_U_Vector(T** Buffer, int Size)
         : memsize((unsigned short)Size)
         , n_elems(0)
@@ -108,6 +109,7 @@ public:
         return Index;
     }
 
+    // Preserve order by closing the gap. Index must name a live slot.
     void RemoveAt(int Index)
     {
         n_elems--;
@@ -117,6 +119,7 @@ public:
         }
     }
 
+    // Fill the gap with the last pointer when callers allow the order to change.
     void RemoveAtAndAllowSort(int Index)
     {
         n_elems--;

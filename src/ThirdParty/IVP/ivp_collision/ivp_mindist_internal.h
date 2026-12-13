@@ -48,7 +48,7 @@ namespace
 
 // ---------------------------------------------------------------------------
 // The insert half of the library's insert_hull_mindist.
-// Per synapse: key = float(hull_manager.AccumulatedDeltaA + slack), inserted
+// Per synapse: key = float(hull_manager.OuterValueAtNextPsi + slack), inserted
 // into the hull pool. No spread is written (unlike
 // IVP_RefreshHullKeysAndSpread).
 // ---------------------------------------------------------------------------
@@ -59,7 +59,7 @@ inline void IVP_InsertHullMindistKeys(IVP_Ledge_Mindist* M, float SlackA, float 
     {
         IVP_Synapse_Real* const Syn = &M->synapse[I];
         IVP_Hull_Manager& Hull = Syn->l_obj->hull_manager;
-        const float Key = (float)((double)(Hull.AccumulatedDeltaA) + ((I == 0) ? SlackA : SlackB));
+        const float Key = (float)((double)(Hull.OuterValueAtNextPsi) + ((I == 0) ? SlackA : SlackB));
         Syn->HullPoolSlot = Hull.PoolInsert(static_cast<IVP_Listener_Hull*>(Syn), Key);
     }
 }

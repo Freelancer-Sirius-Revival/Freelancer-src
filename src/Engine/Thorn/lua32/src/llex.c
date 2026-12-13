@@ -71,9 +71,7 @@ void luaX_token2str (int token, char *s) {
 
 
 static void luaX_invalidchar (LexState *ls, int c) {
-  /* Retail FUN_06f51e60: format the offending byte as 0x%02X and route it
-  ** through the normal syntax-error path.  Keep this binding beside the
-  ** implementation so the parser audit cannot lose the owner. */
+  /* Retail FUN_06f51e60 reports the offending byte in hexadecimal. */
   char buff[8];
   sprintf(buff, "0x%02X", c);
   luaX_syntaxerror(ls, "invalid control char", buff);
@@ -120,6 +118,7 @@ static void skipspace (LexState *LS) {
 }
 
 
+/* Test the literal conditions nil and 1 before looking up global names. */
 static int checkcond (LexState *LS, char *buff) {
   static char *opts[] = {"nil", "1", NULL};
   int i = luaL_findstring(buff, opts);
@@ -162,12 +161,7 @@ static void ifskip (LexState *LS) {
 }
 
 
-/*
-** Process one Thorn source directive.  This is deliberately kept separate
-** from inclinenumber: retail consumes a directive only after consuming the
-** newline, and then runs the same state machine for every nested directive
-** encountered while skipping a false branch.
-*/
+/* Even in a skipped branch, nested $if and $else directives update the skip state. */
 static void processpragma (LexState *LS, char *buff, int skip) {
   static char *pragmas [] =
     {"debug", "nodebug", "endinput", "end", "ifnot", "if", "else", NULL};
@@ -218,6 +212,7 @@ static void processpragma (LexState *LS, char *buff, int skip) {
 }
 
 
+/* Only a dollar sign immediately following the newline starts a directive. */
 static void inclinenumber (LexState *LS) {
   next(LS);  /* skip '\n' */
   ++LS->linenumber;

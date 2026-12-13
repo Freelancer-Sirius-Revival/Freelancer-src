@@ -98,9 +98,7 @@ static TaggedString *newone_s (char *str, long l, unsigned long h) {
 }
 
 static TaggedString *newone_u (char *buff, int tag, unsigned long h) {
-  /* Retail FUN_06f4f040: userdata record, hash/tag/value initialization and
-  ** one GC-accounting block.  TaggedString is the modern owner of that
-  ** record; no retail aggregate layout crosses this file boundary. */
+  /* Retail FUN_06f4f040 counts each userdata record as one GC block. */
   TaggedString *ts = luaM_new(TaggedString);
   ts->u.d.v = buff;
   ts->u.d.tag = (tag == LUA_ANYTAG) ? 0 : tag;
@@ -112,6 +110,7 @@ static TaggedString *newone_u (char *buff, int tag, unsigned long h) {
   return ts;
 }
 
+/* Probe past deleted entries (EMPTY) to find any existing copy before reusing a slot. */
 static TaggedString *insert_s (char *str, long l, stringtable *tb) {
   TaggedString *ts;
   unsigned long h = hash_s(str, l);
@@ -141,6 +140,7 @@ static TaggedString *insert_s (char *str, long l, stringtable *tb) {
 }
 
 
+/* LUA_ANYTAG matches the same pointer with any existing tag. */
 static TaggedString *insert_u (void *buff, int tag, stringtable *tb) {
   TaggedString *ts;
   unsigned long h = (unsigned long)buff;

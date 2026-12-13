@@ -100,6 +100,7 @@ static __declspec(noinline) double Expten (unsigned int Exponent) {
 }
 
 
+/* Parse the magnitude after the caller handles the sign. A negative result signals an error. */
 __declspec(noinline) double luaO_str2d (char *Text) {  /* LUA_NUMBER */
   double Mantissa = 0.0;
   unsigned int PointBits = 0;
@@ -139,6 +140,7 @@ __declspec(noinline) double luaO_str2d (char *Text) {  /* LUA_NUMBER */
 }
 
 
+/* The lexer and chunk loader store the result even when the validity test fails. */
 __declspec(noinline) int LuaParseStoredNumber (char *Text, double *Number) {
   double Parsed = luaO_str2d(Text);
   *Number = Parsed;
@@ -147,6 +149,7 @@ __declspec(noinline) int LuaParseStoredNumber (char *Text, double *Number) {
 }
 
 
+/* VM coercion keeps the original object on failure and applies the sign only on success. */
 __declspec(noinline) int LuaParseSignedNumberObject (char *Text, int Sign,
                                                   TObject *Object) {
   double Parsed = luaO_str2d(Text);

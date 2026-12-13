@@ -182,6 +182,7 @@ FCollisionIndexTable::~FCollisionIndexTable()
     }
 }
 
+// Keep each collision's back-index in sync with its new vector slot.
 // Retail: 0x063505a0
 void IVP_SwapCollisionSlots(IVP_U_Vector<IVP_Collision>* Vector, int32_t IndexA, int32_t IndexB)
 {
@@ -201,6 +202,8 @@ void IVP_SwapCollisionSlots(IVP_U_Vector<IVP_Collision>* Vector, int32_t IndexA,
         B->IndexInElement1 = IndexA;
 }
 
+// Reuse records for matching ledge pairs. Keep new records separate until
+// all obsolete records have removed themselves through their delegator.
 // Retail: 0x0634e0b0
 void IVP_Create_Exact_Mindists(IVP_Real_Object* Object0, IVP_Real_Object* Object1, float ScanRadius,
                                IVP_U_Vector<IVP_Collision>* Mindists,

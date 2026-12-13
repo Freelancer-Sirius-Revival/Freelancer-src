@@ -530,9 +530,9 @@ bool __cdecl PhySys::BeamBodyToWorldPose(IVP_Real_Object* referenceBodyOrNull, I
     // ---- Widen the hull margin, in retail's write order ----
     IVP_Hull_Manager& hull = object->hull_manager;
     // x87: one extended sum, rounded at the stores.
-    float const newOuter = (float)((double)hull.AccumulatedDeltaA + 0.01f);
+    float const newOuter = (float)((double)hull.OuterValueAtNextPsi + 0.01f);
     hull.OuterGradient = 0.0f;
-    hull.AccumulatedDeltaA = newOuter;
+    hull.OuterValueAtNextPsi = newOuter;
     hull.InnerGradient = 0.0f;
     hull.OuterValueAtLastEdit = newOuter;
 
@@ -546,7 +546,7 @@ bool __cdecl PhySys::BeamBodyToWorldPose(IVP_Real_Object* referenceBodyOrNull, I
     int guard = 100;
     // The difference goes to the listener as a float but is compared unrounded (a tiny
     // negative value would round to -0.0f). The loop continues while it is negative or NaN.
-    double excessExact = (double)hull.Pool.PoolMinKey - hull.AccumulatedDeltaA;
+    double excessExact = (double)hull.Pool.PoolMinKey - hull.OuterValueAtNextPsi;
     float excess = (float)excessExact;
     while (!(excessExact >= 0.0))
     {
@@ -559,7 +559,7 @@ bool __cdecl PhySys::BeamBodyToWorldPose(IVP_Real_Object* referenceBodyOrNull, I
         if (guardBeforeDecrement < 0)
             break;
 
-        excessExact = (double)hull.Pool.PoolMinKey - hull.AccumulatedDeltaA;
+        excessExact = (double)hull.Pool.PoolMinKey - hull.OuterValueAtNextPsi;
         excess = (float)excessExact;
     }
 

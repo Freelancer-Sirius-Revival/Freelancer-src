@@ -203,9 +203,8 @@ static int codesize (int arg) {
 }
 
 
-/* Thorn.dll retail address binding: FUN_06f53050.
- * This is the complete instruction insertion path: grow the code vector,
- * move the tail, update pc, and encode the widened operand. */
+/* Patch a two-byte placeholder and return the number of bytes inserted.
+** Thorn.dll retail address binding: FUN_06f53050. */
 static int fix_opcode (LexState *ls, int pc, OpCode op, int arg) {
   int tomove = codesize(arg)-2;
   if (tomove > 0) {  /* need to open space? */
@@ -266,8 +265,8 @@ static void code_string (LexState *ls, TaggedString *s) {
 
 
 #define LIM 20
+/* Reuse a matching number from the last LIM constants, or append a new one. */
 static int real_constant (FuncState *fs, const real *Number) {
-  /* check whether 'r' has appeared within the last LIM entries */
   TObject *cnt = fs->f->consts;
   int c = fs->f->nconsts;
   int lim = c < LIM ? 0 : c-LIM;
@@ -288,6 +287,7 @@ static int real_constant (FuncState *fs, const real *Number) {
 }
 
 
+/* Encode small integers directly. Other values normally use the constant table. */
 /* Retail 06f53f11..06f53f59. */
 static void code_number (LexState *ls, const real *Number) {
   real Absolute = *Number;
@@ -352,6 +352,7 @@ static void add_localvar (LexState *ls, TaggedString *name) {
 }
 
 
+/* Locals become visible to the debugger only after their initializers. */
 /* Thorn.dll retail address binding: FUN_06f52d60. */
 static void correctvarlines (LexState *ls, int nvars) {
   FuncState *fs = ls->fs;
@@ -432,6 +433,7 @@ static void adjuststack (LexState *ls, int n) {
 }
 
 
+/* Once the caller knows how many results it needs, patch the pending CALL. */
 /* Thorn.dll retail address binding: FUN_06f52f20. */
 static void close_exp (LexState *ls, int pc, int nresults) {
   if (pc > 0) {  /* expression is an open function call? */
@@ -446,6 +448,7 @@ static void close_exp (LexState *ls, int pc, int nresults) {
 }
 
 
+/* Only the last expression can supply multiple values to an assignment. */
 /* Thorn.dll retail address binding: FUN_06f52f60. */
 static void adjust_mult_assign (LexState *ls, int nvars, listdesc *d) {
   int diff = d->n - nvars;
@@ -577,9 +580,8 @@ static void func_onstack (LexState *ls, FuncState *func) {
 }
 
 
-/* Thorn.dll retail address binding: FUN_06f526d0.
- * The modern Lua32 FuncState carries the same linked parser state, proto
- * root, initial code bytes, debug flag and GC protection semantics. */
+/* Keep the new prototype on the Lua stack until close_func so the collector sees it.
+** Thorn.dll retail address binding: FUN_06f526d0. */
 static void init_state (LexState *ls, FuncState *fs, TaggedString *source) {
   TProtoFunc *f = luaF_newproto();
   fs->prev = ls->fs;  /* linked list of funcstates */
@@ -602,6 +604,7 @@ static void init_state (LexState *ls, FuncState *fs, TaggedString *source) {
 }
 
 
+/* Finish the prototype and resume the enclosing function. */
 /* Thorn.dll retail address binding: FUN_06f527d0. */
 static void close_func (LexState *ls) {
   FuncState *fs = ls->fs;
@@ -832,6 +835,7 @@ static int stat (LexState *ls) {
   }
 }
 
+/* Reserve space for a jump or table size whose operand is not yet known. */
 static int SaveWord (LexState *ls) {
   int res = ls->fs->pc;
   check_pc(ls->fs, JMPSIZE);
@@ -1265,6 +1269,7 @@ static void decinit (LexState *ls, listdesc *d) {
 }
 
 
+/* Store right to left. Return the number of table and index slots left to pop. */
 static int assignment (LexState *ls, vardesc *v, int nvars) {
   int left = 0;
   checklimit(ls, nvars, MAXVARSLH, "variables in a multiple assignment");
@@ -1317,6 +1322,7 @@ static void constructor (LexState *ls) {
   fix_opcode(ls, pc, CREATEARRAY, nelems);
 }
 
+/* A leading name can start a list expression or supply a record key. */
 static void part (LexState *ls, constdesc *cd) {
   switch (ls->token) {
     case ';': case '}':  /* part -> empty */

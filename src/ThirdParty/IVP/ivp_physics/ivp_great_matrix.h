@@ -74,7 +74,7 @@ public:
     float* TempVec;
     float* MultVec;
     int    AlignedRowLen;
-    int    NSub;
+    int    NSub;           // current active matrix dimension
 
     int NormalizeRowL(int Row);
     int NormalizeRowU(int Row);
@@ -109,9 +109,9 @@ public:
     float* FullA;                 // NVariables rows, AlignedSize stride
     float* FullB;
     float* Residual;              // = LuMatrix.TempVec
-    float* FullX;
+    float* FullX;                 // solution in original variable order
     float* DeltaF;
-    float* Accel;
+    float* Accel;                 // running estimate of A * X - B
     float* DeltaAccel;
     float* ResetX;
     float* ResetAccel;
@@ -119,9 +119,9 @@ public:
     int*   VariableIsFoundAt;     // inverse permutation
     int    NVariables;
     int    AlignedSize;
-    int    RActives;
+    int    RActives;              // active prefix length
     int    AlignedSubSize;
-    int    IgnoredPos;
+    int    IgnoredPos;            // first variable still awaiting classification in the permutation
     int    Field_0x50;            // zeroed by InitAndSolveLc, never read
     int    SubSolverCalls;        // incremented each time the Gauss sub-solver is used
     int    FirstPermuteIndex;

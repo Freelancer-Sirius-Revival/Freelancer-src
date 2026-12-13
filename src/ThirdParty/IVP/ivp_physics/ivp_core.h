@@ -57,7 +57,7 @@ struct IVP_Core_AxisLock
     void*        Field_0x00;      // never read by either user
     IVP_Core_AxisLock_Owner* Owner;
 
-    IVP_U_Matrix LockFrame;       // column [AxisIndex] is what both users read
+    IVP_U_Matrix LockFrame;       // IVP_ApplyContactReactionPair reads column AxisIndex
     IVP_U_Point  ContactPoint;    // world-space contact position, written by IVP_ApplyContactReactionPair
     float        ContactImpulse;  // written by IVP_ApplyContactReactionPair (0 on the in-cone path)
     IVP_Time     LastUpdateTime;  // copied from IVP_Environment::current_time
@@ -122,8 +122,8 @@ public:
     // DAngularLimitFactor = 0.5f / it. Written by SetRadius()
     // (from IVP_Real_Object::init_core_rest_state_and_damping) and grown when objects join a core.
     float UpperLimitRadius;                   // +0x04
-    // +0x08: IVP's max_surface_deviation, the largest distance from the centre to the
-    // surface: MaxSurfaceRotSpeed = AbsOmega * it (IVP_Calc_Next_PSI_Solver::calc_psi_rotation_axis).
+    // +0x08: Lever arm bounding surface speed along the contact normal.
+    // IVP_Calc_Next_PSI_Solver::calc_psi_rotation_axis multiplies it by AbsOmega.
     float MaxSurfaceDeviation;                // +0x08
     IVP_Environment* Environment;             // +0x0C: Simulation environment
 
@@ -157,9 +157,8 @@ public:
     // pointer here directly.
     void* ObjectHashMap;                     // +0x5C
     uint32_t MovementState;                  // +0x60: Movement type / state enum
-    // +0x64: a pending-impact refcount (signed word): FinalizeImpact
-    // adds 1 - TypeCode(Flags) per core, CommitCoreVelocityImmediate
-    // decrements it.
+    // +0x64: Per-step impact count. FinalizeImpact adds 1 - TypeCode(Flags)
+    // for each core and subtracts one from a core whose commit it defers.
     int16_t PendingImpactCount;              // +0x64
     int16_t Pad66;                           // +0x66: unidentified
     IVP_Time TimeOfLastPsi;                  // +0x68: Timestamp of last simulation step (8 bytes)
@@ -180,7 +179,7 @@ public:
     // +0xB4
     Vector PosWorldFCore;                    // +0xB4: Position in world coordinates
     float PadC0;                             // +0xC0: Padding
-    Vector DeltaWorldFCore;                  // +0xC4: Position delta step in world space
+    Vector DeltaWorldFCore;                  // +0xC4: World velocity used to advance PosWorldFCore
     float PadD0;                             // +0xD0: Padding
 
     // +0xD4
@@ -441,7 +440,8 @@ public:
     void apply_velocity_damping(float DeltaTime, const Vector* RotDampVec, float SpeedDampValue);
 
     // Dispatcher for apply_velocity_damping() above: when
-    // MovementState low byte >= IVP_MT_SLOW, fudges RotSpeedDamp/SpeedDamp by +0.1f
+    // g_IvpSlowMotionExtraDamping is enabled and MovementState low byte >= IVP_MT_SLOW,
+    // adds 0.1f to RotSpeedDamp and SpeedDamp
     // before damping; otherwise uses them raw.
     void damp_velocities(float DeltaTime);
 

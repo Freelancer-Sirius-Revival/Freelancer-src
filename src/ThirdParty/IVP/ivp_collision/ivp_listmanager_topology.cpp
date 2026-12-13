@@ -98,12 +98,9 @@ void IVP_Contact_Point::UnlinkFromObjects()
         this->Synapse2.l_obj->mindist_list = Synapse2.next;
 }
 
-// ---------------------------------------------------------------------------
-// ---------------------------------------------------------------------------
-// Same four phases as IVP_Simulation_Unit::find_disconnected_core, keyed by
-// CorePairEntries. Phases 3/4 iterate backward and overwrite the running
-// result on every match (no early exit), so with 3+ disconnected groups the
-// returned core differs from a forward-first-mismatch search.
+// Rebuild the groups of movable cores. Both backward scans keep their last
+// match, so the first movable core is the reference and the first core
+// outside its group determines which group to split off.
 // Retail: 0x063557e0
 IVP_Core* IVP_ListManager::FindDisconnectedCore()
 {
@@ -357,8 +354,8 @@ void IVP_ListManager::ClearAllCorePairBudgets()
         CorePairEntries.ElementAt(i)->IntegratedAntiEnergy = 0;
 }
 
-// ---------------------------------------------------------------------------
-// ---------------------------------------------------------------------------
+// Damp the stored budget even for locked pairs. Deduct only the energy
+// actually used by the impulses and add it to the environment total.
 // Retail: 0x06355cc0
 void IVP_ListManager_CorePairEntry::TickBudget()
 {
@@ -384,9 +381,8 @@ void IVP_ListManager_CorePairEntry::TickBudget()
     IntegratedAntiEnergy -= Consumed;
 }
 
-// ---------------------------------------------------------------------------
-// Everything on the x87 stack.
-// ---------------------------------------------------------------------------
+// Compute the impulse for the requested energy change. The original takes
+// the absolute value of the discriminant before the square root.
 // Retail: 0x06355d20
 double IVP_SolveContactAxisRoot(float A, float B, float C, float D)
 {
@@ -396,9 +392,8 @@ double IVP_SolveContactAxisRoot(float A, float B, float C, float D)
     return Root * (1.0 / Sum);
 }
 
-// ---------------------------------------------------------------------------
-// float(X*X*C) is rounded to float; everything else stays on the x87 stack.
-// ---------------------------------------------------------------------------
+// Compute the energy lost when relative motion along one axis stops.
+// Only the X squared term is rounded before the final subtraction.
 // Retail: 0x06355d60
 double IVP_SolveContactAxisEnergySplit(float A, float B, float C, float D, float E)
 {
@@ -417,7 +412,7 @@ double IVP_SolveContactAxisEnergySplit(float A, float B, float C, float D, float
 //      swapped into CoreA.
 //   2. LinearAxis = normalised (CY.Speed - CX.Speed),
 //      LinearSpeed = its length.
-//   3-4. SpinSpeed = length of the normalised world spin delta
+//   3-4. SpinSpeed = length of the world spin delta before normalisation
 //      (MWorldFCore vmult RotSpeed).
 //   5. SpinAxisA = CX vimult delta; SpinAxisB = CY vimult -delta.
 //   6. Per side, the length of RotInertia * axis; below 1e-10f
@@ -546,11 +541,11 @@ void IVP_PairContactAxisSetup::ComputeEnergies()
     SpinEnergy = (float)(IVP_SolveContactAxisEnergySplit(
         SpinSpeed, AxisInertiaA, AxisInertiaB, InvAxisInertiaA, InvAxisInertiaB));
 
-    const double Result2 = IVP_SolveContactAxisEnergySplit(
+    const double UnroundedLinearEnergy = IVP_SolveContactAxisEnergySplit(
         LinearSpeed, MassA, MassB, InvMassA, InvMassB);
-    LinearEnergy = (float)(Result2);
+    LinearEnergy = (float)(UnroundedLinearEnergy);
 
-    EnergySum = (float)(Result2 + SpinEnergy);
+    EnergySum = (float)(UnroundedLinearEnergy + SpinEnergy);
 }
 
 // ---------------------------------------------------------------------------
@@ -561,24 +556,24 @@ void IVP_PairContactAxisSetup::ComputeEnergies()
 void IVP_PairContactAxisSetup::ApplyImpulses(float Scale)
 {
     // Each root's fourth argument and each result is rounded to float.
-    const float Temp1 = (float)(IVP_SolveContactAxisRoot(
+    const float SpinImpulse = (float)(IVP_SolveContactAxisRoot(
         SpinSpeed, InvAxisInertiaA, InvAxisInertiaB, Scale * SpinEnergy));
-    const float Temp2 = (float)(IVP_SolveContactAxisRoot(
+    const float LinearImpulse = (float)(IVP_SolveContactAxisRoot(
         LinearSpeed, InvMassA, InvMassB, Scale * LinearEnergy));
 
     IVP_Core* CoreA = this->CoreA;
     if ((CoreA->Flags & IVP_CORE_PHYSICAL_UNMOVEABLE) == 0)
     {
-        // X stays on the x87 stack.
-        const double X = (double)(Temp2) * InvMassA;
-        CoreA->SpeedChange.z = (float)(X * LinearAxis[2] + CoreA->SpeedChange.z);
-        CoreA->SpeedChange.x = (float)(X * LinearAxis[0] + CoreA->SpeedChange.x);
-        CoreA->SpeedChange.y = (float)(X * LinearAxis[1] + CoreA->SpeedChange.y);
+        // LinearDeltaA stays on the x87 stack.
+        const double LinearDeltaA = (double)(LinearImpulse) * InvMassA;
+        CoreA->SpeedChange.z = (float)(LinearDeltaA * LinearAxis[2] + CoreA->SpeedChange.z);
+        CoreA->SpeedChange.x = (float)(LinearDeltaA * LinearAxis[0] + CoreA->SpeedChange.x);
+        CoreA->SpeedChange.y = (float)(LinearDeltaA * LinearAxis[1] + CoreA->SpeedChange.y);
 
-        const double Y = (double)(Temp1) * InvAxisInertiaA;
-        CoreA->RotSpeedChange.z = (float)(Y * SpinAxisA[2] + CoreA->RotSpeedChange.z);
-        CoreA->RotSpeedChange.x = (float)(Y * SpinAxisA[0] + CoreA->RotSpeedChange.x);
-        CoreA->RotSpeedChange.y = (float)(Y * SpinAxisA[1] + CoreA->RotSpeedChange.y);
+        const double SpinDeltaA = (double)(SpinImpulse) * InvAxisInertiaA;
+        CoreA->RotSpeedChange.z = (float)(SpinDeltaA * SpinAxisA[2] + CoreA->RotSpeedChange.z);
+        CoreA->RotSpeedChange.x = (float)(SpinDeltaA * SpinAxisA[0] + CoreA->RotSpeedChange.x);
+        CoreA->RotSpeedChange.y = (float)(SpinDeltaA * SpinAxisA[1] + CoreA->RotSpeedChange.y);
     }
 
     // The linear axis is negated in place.
@@ -587,20 +582,20 @@ void IVP_PairContactAxisSetup::ApplyImpulses(float Scale)
     LinearAxis[2] = LinearAxis[2] * -1.0f;
 
     IVP_Core* CoreB = this->CoreB;
-    // Unlike X, X2 is rounded to float.
-    const float X2 = Temp2 * InvMassB;
-    CoreB->SpeedChange.z = (float)((double)(LinearAxis[2]) * X2 + CoreB->SpeedChange.z);
-    CoreB->SpeedChange.x = (float)((double)(LinearAxis[0]) * X2 + CoreB->SpeedChange.x);
-    CoreB->SpeedChange.y = (float)((double)(LinearAxis[1]) * X2 + CoreB->SpeedChange.y);
+    // Unlike LinearDeltaA, LinearDeltaB is rounded to float.
+    const float LinearDeltaB = LinearImpulse * InvMassB;
+    CoreB->SpeedChange.z = (float)((double)(LinearAxis[2]) * LinearDeltaB + CoreB->SpeedChange.z);
+    CoreB->SpeedChange.x = (float)((double)(LinearAxis[0]) * LinearDeltaB + CoreB->SpeedChange.x);
+    CoreB->SpeedChange.y = (float)((double)(LinearAxis[1]) * LinearDeltaB + CoreB->SpeedChange.y);
 
-    const double Y2 = (double)(Temp1) * InvAxisInertiaB;
-    CoreB->RotSpeedChange.z = (float)(Y2 * SpinAxisB[2] + CoreB->RotSpeedChange.z);
-    CoreB->RotSpeedChange.x = (float)(Y2 * SpinAxisB[0] + CoreB->RotSpeedChange.x);
-    CoreB->RotSpeedChange.y = (float)(Y2 * SpinAxisB[1] + CoreB->RotSpeedChange.y);
+    const double SpinDeltaB = (double)(SpinImpulse) * InvAxisInertiaB;
+    CoreB->RotSpeedChange.z = (float)(SpinDeltaB * SpinAxisB[2] + CoreB->RotSpeedChange.z);
+    CoreB->RotSpeedChange.x = (float)(SpinDeltaB * SpinAxisB[0] + CoreB->RotSpeedChange.x);
+    CoreB->RotSpeedChange.y = (float)(SpinDeltaB * SpinAxisB[1] + CoreB->RotSpeedChange.y);
 }
 
-// ---------------------------------------------------------------------------
-// ---------------------------------------------------------------------------
+// Limit the impulse budget to a tenth of the pair's relative energy.
+// Return the amount consumed, or zero when that energy is negligible.
 // Retail: 0x063561c0
 float IVP_ListManager_CorePairEntry::ComputeAndApplyContactAxisImpulse(float Budget)
 {
@@ -643,9 +638,9 @@ namespace
     //   IVP_SYNAPSE_POLY: same owning triangle.
     //   IVP_SYNAPSE_BALL: always matches.
     // Retail: 0x06356740
-    inline bool IVP_CompareSideFeature(uint16_t RecordSideHash, const void* RecordSideFeature, int16_t SlotShapeType, const void* SlotFeature)
+    inline bool IVP_CompareSideFeature(uint16_t RecordSideStatus, const void* RecordSideFeature, int16_t SlotShapeType, const void* SlotFeature)
     {
-        const int8_t Kind = static_cast<int8_t>(RecordSideHash & 0xFF);
+        const int8_t Kind = static_cast<int8_t>(RecordSideStatus & 0xFF);
         if (Kind != SlotShapeType)
             return false;
 
@@ -762,6 +757,8 @@ IVP_ListManager::IVP_ListManager(IVP_Environment* EnvironmentIn)
         ++CtxListCount;
     }
 
+    // Unlink the contact without clearing its owner or links. InsertCtx replaces
+    // all three fields when moving it to another system.
     // Retail: 0x0634b8d0
     void IVP_ListManager::RemoveCtx(IVP_Contact_Point* Node)
     {
@@ -931,6 +928,7 @@ IVP_ListManager::IVP_ListManager(IVP_Environment* EnvironmentIn)
         }
     }
 
+    // Transfer contacts and core registrations, then delete Other.
     // Retail: 0x063555b0
     void IVP_ListManager::MergeFrom(IVP_ListManager* Other)
     {

@@ -15,7 +15,7 @@ IVP_Collision_Filter_Coll_Group_Ident::IVP_Collision_Filter_Coll_Group_Ident(int
 {
 }
 
-// Compares the first 8 bytes of each object's name, its group tag.
+// Suppresses collisions only for matching nonempty group tags, compared up to eight bytes.
 // Retail: 0x0634bc60
 int32_t IVP_Collision_Filter_Coll_Group_Ident::check_objects_for_collision_detection(IVP_Real_Object* A,
                                                                                      IVP_Real_Object* B)

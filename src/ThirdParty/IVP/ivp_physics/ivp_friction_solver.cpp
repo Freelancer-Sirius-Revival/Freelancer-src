@@ -133,6 +133,7 @@ IVP_Friction_Solver::IVP_Friction_Solver(IVP_ListManager* FrictionSystem, const 
     DistChangeMat.AlignMatrixValues();
 }
 
+// Numbers the contacts in list order and attaches each side's friction record to its solver row.
 // Retail: 0x06368970
 void IVP_Friction_Solver::SetupCoordsMindists(IVP_ListManager* FrictionSystem)
 {
@@ -160,6 +161,8 @@ void IVP_Friction_Solver::SetupCoordsMindists(IVP_ListManager* FrictionSystem)
     }
 }
 
+// Builds one column per contact from the response of both cores to a unit normal impulse.
+// Returns the number of row indices written to ActiveIsAtPos.
 // Retail: 0x06368a30
 int IVP_Friction_Solver::CalcSolverPSI(IVP_ListManager* FrictionSystem, int* ActiveIsAtPos)
 {
@@ -297,6 +300,7 @@ int IVP_Friction_Solver::CalcSolverPSI(IVP_ListManager* FrictionSystem, int* Act
     return TotalActives;
 }
 
+// Scales the matrix and right-hand side separately and saves the conversion back to impulses.
 // Retail: 0x06368410
 void IVP_Friction_Solver::NormizeConstraintEqu()
 {
@@ -366,6 +370,7 @@ void IVP_Friction_Solver::NormizeConstraintEqu()
     }
 }
 
+// Tries the active rows' solution in the full matrix. Even a rejected trial writes ResultVector.
 // Retail: 0x06368300
 int IVP_Friction_Solver::TestGaussSolutionSuggestion(const float* Values, const int* Indices, int Count, IVP_U_Memory* Mem)
 {
@@ -410,6 +415,8 @@ void IVP_Friction_Solver::ScaleResultVector()
     }
 }
 
+// Tries the active contacts first, then the full complementarity problem.
+// Commits the resulting speed changes only if the energy gain stays within bounds.
 // Retail: 0x06368560
 void IVP_Friction_Solver::SolveLinearEquationAndPush(IVP_ListManager* FrictionSystem, int* ActiveIsAtPos, int TotalActives,
                                                      IVP_U_Memory* Mem)
@@ -471,6 +478,8 @@ void IVP_Friction_Solver::SolveLinearEquationAndPush(IVP_ListManager* FrictionSy
     FrictionSystem->ConfirmComplexPushes();
 }
 
+// Accumulates pending velocity changes and updates contact history. Only positive impulses
+// produce friction pressure.
 // Retail: 0x063687b0
 void IVP_Friction_Solver::DoResultingPushes(IVP_ListManager* FrictionSystem)
 {
@@ -566,6 +575,7 @@ void IVP_Friction_Solver::DoResultingPushes(IVP_ListManager* FrictionSystem)
 // IVP_ListManager friction methods (Ipion's IVP_Friction_System)
 // ============================================================================
 
+// Deletes the contact and unregisters each core that loses its last contact in this system.
 // Retail: 0x06355490
 void IVP_ListManager::RemoveDistFromSystem(IVP_Contact_Point* Dist)
 {
@@ -608,6 +618,7 @@ void IVP_ListManager::RemoveDistFromSystem(IVP_Contact_Point* Dist)
     }
 }
 
+// Counts only the leading run of negative history values after sorting.
 // Retail: 0x06368540
 int IVP_ListManager::GetNumSupposedActiveFrDists() const
 {
@@ -623,8 +634,7 @@ int IVP_ListManager::GetNumSupposedActiveFrDists() const
     return Count;
 }
 
-// First is always the earlier node (ReorderMindistsForComplex's argument
-// order).
+// Swaps adjacent contacts. First must immediately precede Second.
 // Retail: 0x06368e20
 void IVP_ListManager::ExchangeFrDists(IVP_Contact_Point* First, IVP_Contact_Point* Second)
 {
@@ -646,6 +656,7 @@ void IVP_ListManager::ExchangeFrDists(IVP_Contact_Point* First, IVP_Contact_Poin
     Second->ListManagerListNext = First;
 }
 
+// Sorts by signed impulse history, preserving the order of contacts with equal values.
 // Retail: 0x06368e60
 void IVP_ListManager::ReorderMindistsForComplex()
 {
@@ -676,6 +687,7 @@ void IVP_ListManager::ReorderMindistsForComplex()
     }
 }
 
+// Drops broken and distant contacts and moves eligible fast-piling pairs to the front.
 // Retail: 0x06368d80
 void IVP_ListManager::RecheckFrDistsBeforeSolve()
 {
@@ -704,9 +716,9 @@ void IVP_ListManager::RecheckFrDistsBeforeSolve()
                                  (double)(G_IVP_MindistSettings.friction_dist);
             if (!(Limit >= (double)(Dist->GapDistance)))
             {
-                // Both original cores share Flags bit 0 or 1: move to the head.
+                // Both friction cores share a fast-piling bit.
                 const unsigned Shared = Dist->Synapse2.l_obj->friction_core->Flags & Dist->Synapse1.l_obj->friction_core->Flags;
-                if ((Shared & 0x3) != 0)
+                if ((Shared & IVP_CORE_FAST_PILING_ALLOWED) != 0)
                 {
                     RemoveCtx(Dist);
                     InsertCtx(Dist);
@@ -736,6 +748,7 @@ int IVP_ListManager::CoreIsInAtMostOneDynamicPair(IVP_Core* Core) const
     return Count > 1 ? 0 : 1;
 }
 
+// Enables fast piling on dynamic cores and stops those in multiple dynamic pairs.
 // Retail: 0x06368f00
 void IVP_ListManager::StaticFrOversizedMatrixPanic()
 {
@@ -755,6 +768,7 @@ void IVP_ListManager::StaticFrOversizedMatrixPanic()
     }
 }
 
+// Solves the normal impulses together unless more than 150 contacts need a matrix.
 // Retail: 0x06368f60
 void IVP_ListManager::DoPushesDistanceKeepers(const IVP_Event_Sim* EventSim)
 {
@@ -783,6 +797,7 @@ void IVP_ListManager::DoPushesDistanceKeepers(const IVP_Event_Sim* EventSim)
     Mem->reset_chunks();
 }
 
+// Includes pending changes so the caller can test a proposed impulse before committing it.
 // Retail: 0x063690b0
 double IVP_ListManager::KineticEnergyOfSystem() const
 {
@@ -812,6 +827,7 @@ void IVP_ListManager::ConfirmComplexPushes()
     }
 }
 
+// Discards pending velocity changes. The pressure and history updates remain in place.
 // Retail: 0x06369190
 void IVP_ListManager::UndoComplexPushes()
 {
@@ -821,6 +837,7 @@ void IVP_ListManager::UndoComplexPushes()
     }
 }
 
+// Uses a fixed gravity of 9.81 for the energy allowance, independent of the environment.
 // Retail: 0x063691b0
 double IVP_ListManager::MaxEnergyGain() const
 {

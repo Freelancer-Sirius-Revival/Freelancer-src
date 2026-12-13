@@ -76,7 +76,7 @@ IVP_Compact_Ledge_Generator::~IVP_Compact_Ledge_Generator()
 }
 
 // Numbers the distinct points, builds one compact triangle per
-// triangle, keys every edge in edge_hash by its 4-byte unit index
+// triangle and maps each edge pointer in edge_hash to its 4-byte unit index
 // (i * 4 + 1 + k), then stores each edge's opposite offset as the difference
 // of unit indices. Returns (n_points + n_triangles + 1) * 16.
 // Retail: 0x0637a330

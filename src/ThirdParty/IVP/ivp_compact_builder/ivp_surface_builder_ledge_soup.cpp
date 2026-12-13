@@ -179,11 +179,11 @@ void IVP_SurfaceBuilder_Ledge_Soup::ComputeNodeListBounds(const IVP_U_Vector<Bui
         const BuildNode* node = nodes[i];
         const double Scaled = kExtentScale * node->Radius;                           // kept unrounded
 
-        const float TermX = (float)((double)(node->Octant[0]) * Scaled);
+        const float TermX = (float)((double)(node->BoxSizes[0]) * Scaled);
         const float MinX = (float)((double)(node->Center[0]) - TermX);
-        const float TermY = (float)((double)(node->Octant[1]) * Scaled);
+        const float TermY = (float)((double)(node->BoxSizes[1]) * Scaled);
         const float MinY = (float)((double)(node->Center[1]) - TermY);
-        const double TermZ = Scaled * (double)(node->Octant[2]);                    // kept unrounded
+        const double TermZ = Scaled * (double)(node->BoxSizes[2]);                    // kept unrounded
         const float MinZ = (float)((double)(node->Center[2]) - TermZ);
         const float MaxX = (float)((double)(TermX) + node->Center[0]);
         const float MaxY = (float)((double)(TermY) + node->Center[1]);
@@ -249,7 +249,7 @@ void IVP_SurfaceBuilder_Ledge_Soup::ComputeLedgeBounds(const IVP_Compact_Ledge* 
 //     d. Class-wide bbox grows by the leaf's sphere. Only the first test
 //        (min X) uses the unrounded len; the other five reload the float
 //        radius. Min stores on less or unordered, max only on greater.
-//     e. scaled = Radius * 0.004f, unrounded; octant[k] =
+//     e. scaled = Radius * 0.004f, unrounded; BoxSizes[k] =
 //        byte(ftol((max[k] - Center[k]) / scaled)) + 1.
 //     f. Ledge = ledge, Child0 = Child1 = 0, ScratchIndex = s;
 //        m_LeafByteTotal += 0x28; scratch[s] = {s-1, s+1, node}.
@@ -311,11 +311,11 @@ void IVP_SurfaceBuilder_Ledge_Soup::BuildLeafNodes()
         const double CandMaxZ = (double)(node->Radius) + node->Center[2];
         if (CandMaxZ > m_BBoxMax.Z) m_BBoxMax.Z = (float)(CandMaxZ);
 
-        // Octant bytes, ratio and division on the x87 stack.
+        // Encoded box half-extents, ratio and division on the x87 stack.
         const double Scaled = (double)(node->Radius) * kExtentScale;
-        node->Octant[0] = static_cast<uint8_t>(static_cast<uint8_t>(RetailFtol(((double)(LedgeMax.k[0]) - node->Center[0]) / Scaled)) + 1);
-        node->Octant[1] = static_cast<uint8_t>(static_cast<uint8_t>(RetailFtol(((double)(LedgeMax.k[1]) - node->Center[1]) / Scaled)) + 1);
-        node->Octant[2] = static_cast<uint8_t>(static_cast<uint8_t>(RetailFtol(((double)(LedgeMax.k[2]) - node->Center[2]) / Scaled)) + 1);
+        node->BoxSizes[0] = static_cast<uint8_t>(static_cast<uint8_t>(RetailFtol(((double)(LedgeMax.k[0]) - node->Center[0]) / Scaled)) + 1);
+        node->BoxSizes[1] = static_cast<uint8_t>(static_cast<uint8_t>(RetailFtol(((double)(LedgeMax.k[1]) - node->Center[1]) / Scaled)) + 1);
+        node->BoxSizes[2] = static_cast<uint8_t>(static_cast<uint8_t>(RetailFtol(((double)(LedgeMax.k[2]) - node->Center[2]) / Scaled)) + 1);
 
         m_LeafByteTotal += 0x28;
         node->Ledge = ledge;
@@ -388,9 +388,9 @@ IVP_Compact_Ledgetree_Node* IVP_SurfaceBuilder_Ledge_Soup::CompileNode(BuildNode
     dest->center[1] = source->Center[1];
     dest->center[2] = source->Center[2];
     dest->radius = source->Radius;
-    dest->box_sizes[0] = source->Octant[0];
-    dest->box_sizes[1] = source->Octant[1];
-    dest->box_sizes[2] = source->Octant[2];
+    dest->box_sizes[0] = source->BoxSizes[0];
+    dest->box_sizes[1] = source->BoxSizes[1];
+    dest->box_sizes[2] = source->BoxSizes[2];
     dest->free_0 = 0;
 
     if (source->Child0 != nullptr)
@@ -458,7 +458,8 @@ void IVP_SurfaceBuilder_Ledge_Soup::FreeBuildState()
     }
 }
 
-// Dispatch on the list's n_elems: == 1 returns elems[0].
+// Builds a binary tree by splitting at the mean center on each axis and comparing
+// the combined box volumes. A single leaf needs no split.
 //
 // Shared internal-node setup:
 //  - ComputeNodeListBounds(list, &m_BBoxMin, &m_BBoxMax): the class-wide
@@ -471,7 +472,7 @@ void IVP_SurfaceBuilder_Ledge_Soup::FreeBuildState()
 //    ScratchIndex = 0, Center and m_Unknown10 = the four values of center
 //    (the fourth is uninitialised in the original -- 0 here, see the body),
 //    Ledge = 0.
-//  - octant[k] = byte(ftol((max[k] - center[k]) / scaled)) + 1, ratio on
+//  - BoxSizes[k] = byte(ftol((max[k] - center[k]) / scaled)) + 1, ratio on
 //    the x87 stack (divided by the float `scaled`).
 // n_elems == 2: two empty local vectors A / B get elems[0] / elems[1],
 // Child0 = recurse(A), Child1 = recurse(B), ++m_SplitNodeCount, both vectors
@@ -533,9 +534,9 @@ IVP_SurfaceBuilder_Ledge_Soup::BuildNode* IVP_SurfaceBuilder_Ledge_Soup::SplitBu
     std::memcpy(&node->m_Unknown10, &Center.k[3], sizeof(node->m_Unknown10));
     node->Ledge = nullptr;
 
-    node->Octant[0] = static_cast<uint8_t>(static_cast<uint8_t>(RetailFtol(((double)(ScratchMax->k[0]) - Center.k[0]) / Scaled)) + 1);
-    node->Octant[1] = static_cast<uint8_t>(static_cast<uint8_t>(RetailFtol(((double)(ScratchMax->k[1]) - Center.k[1]) / Scaled)) + 1);
-    node->Octant[2] = static_cast<uint8_t>(static_cast<uint8_t>(RetailFtol(((double)(ScratchMax->k[2]) - Center.k[2]) / Scaled)) + 1);
+    node->BoxSizes[0] = static_cast<uint8_t>(static_cast<uint8_t>(RetailFtol(((double)(ScratchMax->k[0]) - Center.k[0]) / Scaled)) + 1);
+    node->BoxSizes[1] = static_cast<uint8_t>(static_cast<uint8_t>(RetailFtol(((double)(ScratchMax->k[1]) - Center.k[1]) / Scaled)) + 1);
+    node->BoxSizes[2] = static_cast<uint8_t>(static_cast<uint8_t>(RetailFtol(((double)(ScratchMax->k[2]) - Center.k[2]) / Scaled)) + 1);
 
     if (list.n_elems == 2)
     {
@@ -803,7 +804,7 @@ void IVP_SurfaceBuilder_Ledge_Soup::MergeLedgesIntoSurface()
     m_Ledges.Clear();
 }
 
-// Compile()'s fourth callee. Header packing:
+// Packs the ledges and optional shared points before the tree array.
 // max_deviation_and_size = ((dataBytes + splitNodeBytes + header size) << 8) |
 // the low byte already there (uninitialised: ivp_malloc_aligned does not
 // zero; kept as in the original). offset_ledgetree_root = dataBytes + header
@@ -821,11 +822,11 @@ bool IVP_SurfaceBuilder_Ledge_Soup::BuildCompactSurface()
     // m_LeafNodes only when options[2] == 0.
     if (options[2] == 0)
     {
-        const int32_t CountC = m_LeafNodes.Len();
-        if (CountC > 0)
+        const int32_t LeafNodeCount = m_LeafNodes.Len();
+        if (LeafNodeCount > 0)
         {
-            totalNodeCount = CountC;
-            for (int32_t i = 0; i < CountC; ++i)
+            totalNodeCount = LeafNodeCount;
+            for (int32_t i = 0; i < LeafNodeCount; ++i)
             {
                 const IVP_Compact_Ledge* ledge = m_LeafNodes.elems[i]->Ledge;
                 byteTotal += (ledge->SizeAndFlags >> 8) << 4;
@@ -835,11 +836,11 @@ bool IVP_SurfaceBuilder_Ledge_Soup::BuildCompactSurface()
     }
 
     // m_HullNodes always.
-    const int32_t CountB = m_HullNodes.Len();
-    if (CountB > 0)
+    const int32_t HullNodeCount = m_HullNodes.Len();
+    if (HullNodeCount > 0)
     {
-        totalNodeCount += CountB;
-        for (int32_t i = 0; i < CountB; ++i)
+        totalNodeCount += HullNodeCount;
+        for (int32_t i = 0; i < HullNodeCount; ++i)
         {
             const IVP_Compact_Ledge* ledge = m_HullNodes.elems[i]->Ledge;
             byteTotal += (ledge->SizeAndFlags >> 8) << 4;
@@ -1393,8 +1394,7 @@ void IVP_SurfaceBuilder_Ledge_Soup::ApplyMassPropertyHeader()
     Blob->max_deviation_and_size = PackedSizeAndFlags;
 }
 
-// while (Node) { if (Node->ledge) { OutLedges.Add(ledge); return; }
-// if (Node->Child0) recurse(Child0); Node = Node->Child1; }.
+// Visits the left subtree first and stops descending each branch at its first ledge.
 // Retail: 0x0636a190
 void IVP_SurfaceBuilder_Ledge_Soup::CollectNodeLedges(IVP_U_Vector<IVP_Compact_Ledge>& OutLedges, const BuildNode* Node)
 {
@@ -1433,6 +1433,7 @@ void IVP_SurfaceBuilder_Ledge_Soup::BuildRootConvexHull()
     m_HullNodes.Add(Root);
 }
 
+// Returns the aligned surface to the caller. By default the merge frees each input ledge.
 // Retail: 0x0636a0b0
 void* IVP_SurfaceBuilder_Ledge_Soup::Compile(const void* options)
 {

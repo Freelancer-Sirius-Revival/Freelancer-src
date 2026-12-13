@@ -268,6 +268,7 @@ void IVP_Core::add_object(IVP_Real_Object* Object)
     Objects.Add(Object);
 }
 
+// Removing the last object detaches the core from its simulation unit and deletes the core.
 // Retail: 0x06346f20
 void IVP_Core::remove_object(IVP_Real_Object* Object)
 {
@@ -418,6 +419,7 @@ void IVP_Core::update_time_of_last_motion()
     TimeOfLastLongMotion.time_offset = Frac;
 }
 
+// Starts the next step at the current orientation with zero linear motion and speed bounds.
 // Retail: 0x06346e70
 void IVP_Core::synchronize_simulation_time_snapshot(float DeltaTime, float InvDeltaTime)
 {
@@ -516,7 +518,7 @@ void IVP_Core::calc_speed_at_object_position(const Vector* LeverArmOS, Vector* O
     calc_point_speed_ws(LeverArmOS, &Speed, &RotSpeed, OutWorldSpeed);
 }
 
-// See the header.
+// Computes the angular change in core space and the linear change in world space.
 // Retail: 0x06346cf0
 void IVP_Core::calc_impulse_deltas(const Vector* LeverArmOS, const Vector* PointImpulseOS,
                                     const Vector* PointImpulseWS,
@@ -1120,7 +1122,7 @@ void IVP_Core::apply_velocity_damping(float DeltaTime, const Vector* RotDampVec,
     Speed.z = (float)(Fs * Speed.z);
 }
 
-// MovementState's signed low byte >= IVP_MT_SLOW damps
+// With extra damping enabled, a signed movement byte >= IVP_MT_SLOW damps
 // with RotSpeedDamp + 0.1f per axis and SpeedDamp + 0.1f (one rounding each);
 // otherwise passes &RotSpeedDamp and SpeedDamp unchanged. Both paths call
 // apply_velocity_damping() with DeltaTime.
@@ -1129,11 +1131,11 @@ void IVP_Core::damp_velocities(float DeltaTime)
 {
     if (g_IvpSlowMotionExtraDamping && !(static_cast<int8_t>(MovementState & 0xFFu) < IVP_MT_SLOW))
     {
-        Vector FudgedRotDamp;
-        FudgedRotDamp.x = RotSpeedDamp.x + 0.1f;
-        FudgedRotDamp.y = RotSpeedDamp.y + 0.1f;
-        FudgedRotDamp.z = RotSpeedDamp.z + 0.1f;
-        apply_velocity_damping(DeltaTime, &FudgedRotDamp, SpeedDamp + 0.1f);
+        Vector ExtraRotDamp;
+        ExtraRotDamp.x = RotSpeedDamp.x + 0.1f;
+        ExtraRotDamp.y = RotSpeedDamp.y + 0.1f;
+        ExtraRotDamp.z = RotSpeedDamp.z + 0.1f;
+        apply_velocity_damping(DeltaTime, &ExtraRotDamp, SpeedDamp + 0.1f);
     }
     else
     {
@@ -1219,7 +1221,7 @@ void IVP_Core::clear_objects_vector()
     Objects.Clear();
 }
 
-// The sole caller calls it per core of a sim unit with Environment->current_time
+// The simulation unit checks each core at Environment->current_time
 // and puts the result into MovementState's low byte.
 //
 // Two "has this core moved enough" checks, each comparing a squared position
@@ -1235,15 +1237,14 @@ void IVP_Core::clear_objects_vector()
 //      PosWorldFCore, TimeOfLastMotion=int/frac-split(CurrentTimeBase+
 //      CurrentTimeOffset), same idiom as update_time_of_last_motion), THEN
 //      fall through into the long-term check below (no return here).
-//   2. Else (both short-term deltas small): return 2 if elapsed time since
-//      the (unchanged) TimeOfLastMotion is <= Environment->freeze_check_dtime,
-//      else return 3.
+//   2. With little short-term motion, return IVP_MT_SLOW until freeze_check_dtime
+//      elapses. Then return IVP_MT_CALM if g_IvpFreezeRestingCores allows it.
 //   3. Long-term check (reached only via step 1's fallthrough): if EITHER
 //      long-term delta exceeds its threshold, update the long-term
 //      checkpoint (QLastLongMotion=QWorldFCore, PosLastLongMotion=
-//      PosWorldFCore, TimeOfLastLongMotion=int/frac-split(...)) and return 1
-//      unconditionally. Else, return 1 if elapsed time since the (unchanged)
-//      TimeOfLastLongMotion is <= 4.0f, else return 3.
+//      PosWorldFCore, TimeOfLastLongMotion=int/frac-split(...)) and return
+//      IVP_MT_MOVING. Otherwise return IVP_MT_CALM after four seconds at the
+//      same checkpoint and IVP_MT_MOVING until then.
 //
 // Decomp-local name.
 // Retail: 0x063478f0
@@ -1283,7 +1284,7 @@ int IVP_Core::classify_motion_state(float CurrentTimeBase, float CurrentTimeOffs
         // (2 always when g_IvpFreezeRestingCores is off).
         const double Elapsed = (((double)(CurrentTimeBase) - TimeOfLastMotion.time_base) + CurrentTimeOffset) -
                                TimeOfLastMotion.time_offset;
-        return !(Elapsed > Environment->freeze_check_dtime) || !g_IvpFreezeRestingCores ? 2 : 3;
+        return !(Elapsed > Environment->freeze_check_dtime) || !g_IvpFreezeRestingCores ? IVP_MT_SLOW : IVP_MT_CALM;
     }
 
     // Short-term checkpoint. Sum = offset + base stays on
@@ -1320,7 +1321,7 @@ int IVP_Core::classify_motion_state(float CurrentTimeBase, float CurrentTimeOffs
         const double LongElapsed =
             (((double)(CurrentTimeBase) - TimeOfLastLongMotion.time_base) + CurrentTimeOffset) -
             TimeOfLastLongMotion.time_offset;
-        return !(LongElapsed > LongElapsedThreshold) ? 1 : 3;
+        return !(LongElapsed > LongElapsedThreshold) ? IVP_MT_MOVING : IVP_MT_CALM;
     }
 
     // Long-term checkpoint from the same Sum.
@@ -1330,7 +1331,7 @@ int IVP_Core::classify_motion_state(float CurrentTimeBase, float CurrentTimeOffs
     PosLastLongMotion.z = PosWorldFCore.z;
     TimeOfLastLongMotion.time_base = SumIntPart;
     TimeOfLastLongMotion.time_offset = SumFrac;
-    return 1;
+    return IVP_MT_MOVING;
 }
 
 // MindistEventStamp = Environment->mindist_event_stamp (raw dword), then
@@ -1348,7 +1349,7 @@ void IVP_Core::notify_objects_and_cache_env_field()
     }
 }
 
-// See the header.
+// Wakes a sleeping unit or refreshes its motion times. Fixed cores are skipped.
 // Retail: 0x06347d80
 void IVP_Core::wake_or_ensure_simulation()
 {
@@ -1372,6 +1373,7 @@ void IVP_Core::ensure_objects_in_simulation()
     }
 }
 
+// Releases the cache slot for reuse by clearing both links.
 // Retail: 0x0634d510
 void IVP_Real_Object_Free_Cache_Object(IVP_Real_Object* Object)
 {
@@ -1383,6 +1385,7 @@ void IVP_Real_Object_Free_Cache_Object(IVP_Real_Object* Object)
     }
 }
 
+// Stops the core, rechecks overlaps and advances each hull with its old gradients.
 // Retail: 0x06347040
 void IVP_Core::freeze_simulation_core()
 {
@@ -1421,6 +1424,7 @@ void IVP_Core::freeze_simulation_core()
     }
 }
 
+// Notifies each object's own listeners before the environment listeners.
 // Retail: 0x0634b590
 void IVP_Core::fire_event_object_frozen()
 {

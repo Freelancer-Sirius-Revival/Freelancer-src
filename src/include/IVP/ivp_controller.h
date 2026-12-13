@@ -3,7 +3,7 @@
 // IVP_Controller_Golem) that the game's physics controllers derive from.
 //
 // Public header (src/ThirdParty/IVP/ivp_physics/ivp_controller.h only includes it): Common.dll exports
-// classes built on these bases (CRemotePhysicsController, PhySys::Controller, the engine
+// classes built on these bases (CRemotePhysicsController, PhySys::CController, the engine
 // controllers) and Server.dll dynamic_casts CObject::GolemController, so the hierarchy is a
 // cross-DLL contract.
 //
@@ -16,7 +16,7 @@
 #include "../../ThirdParty/IVP/ivp_physics/ivp_core.h"  // IVP_Time, passed by value to reset_time
 
 // The third-party Ipion IVP_Controller family as Common.dll / Server.dll carry it. There are
-// two branches under IVP_Controller: IVP_Controller_Dependent (PhySys::Controller and every
+// two branches under IVP_Controller: IVP_Controller_Dependent (PhySys::CController and every
 // Freelancer controller built on it -- CShip, the equipment controllers, Server's Mine and
 // Guided) and IVP_Controller_Independent -> IVP_Controller_Motion -> IVP_Controller_Golem (the
 // golem controllers FLControllerGolem and CRemotePhysicsController; the latter also derives
@@ -45,7 +45,7 @@ public:
 };
 
 // IVP's controller-priority enum, the return type of get_controller_priority; a global-scope
-// enum. Values are the original's, names the IVP SDK's: PhySys::Controller returns 1500
+// enum. Values are the original's, names the IVP SDK's: PhySys::CController returns 1500
 // (IVP_CP_MOTION); the friction system's controllers (IVP_ListManager in ivp_mindist.h) give 0
 // for the static friction handle, 600 for the friction system itself and 2000 for the energy
 // handle.
@@ -79,20 +79,20 @@ public:
     // Named after Ipion's IVP_Controller::reset_time(IVP_Time offset): the friction system's
     // override (IVP_ListManager) is Ipion's IVP_Friction_System::reset_time loop exactly --
     // pairs backward, dists backward, each dist's own time stamp rebased by the offset.
-    // PhySys::Controller and Server.dll's Mine / Guided keep this empty inline default; it is
+    // PhySys::CController and Server.dll's Mine / Guided keep this empty inline default; it is
     // not pure. The argument is one IVP_Time passed by value: IVP_Controller_Golem's override
     // subtracts its two floats from the two halves of its stored IVP_Time, then re-normalises
     // the pair.
     virtual void reset_time(IVP_Time Delta) { (void)Delta; }
 
     // Named by the six exported overrides (CEEngine, CEThruster, CNudgeEngine, CShip,
-    // CSteering, CStrafeEngine). Pure in PhySys::Controller, so every concrete controller
+    // CSteering, CStrafeEngine). Pure in PhySys::CController, so every concrete controller
     // overrides it; IVP_Controller_Golem's override is FLControllerGolem's force integrator
     // (FLControllerGolem.cpp). Its only caller is the per-PSI controller loop in
     // ivp_simulation_unit.cpp.
     virtual void do_simulation_controller(IVP_Event_Sim* EventSim, IVP_U_Vector<IVP_Core>* CoreList) = 0;
 
-    // PhySys::Controller's override returns 1500.
+    // Simulation runs higher priorities first. PhySys::CController returns 1500.
     virtual IVP_CONTROLLER_PRIORITY get_controller_priority() = 0;
 
     // The golem family's core_is_going_to_be_deleted_event and PhySys::RCEnd (on the
@@ -105,10 +105,10 @@ class Vector;
 struct FLControllerGolemParms;  // the stack-built tuning block, src/Game/Common/Physics/PhySysInternal.h
 
 // ============================================================================
-// IVP_Controller_Dependent -- the direct base of PhySys::Controller.
+// IVP_Controller_Dependent -- the direct base of PhySys::CController.
 // ============================================================================
 // Adds no virtual function, overrides only the destructor and has no data members.
-// Header-only on purpose: Server.dll derives Mine/Guided from PhySys::Controller and does
+// Header-only on purpose: Server.dll derives Mine/Guided from PhySys::CController and does
 // not link the IVP sources (they are compiled into Common.dll), as the original Server.dll
 // carries its own copies of this family's inline defaults.
 class IVP_Controller_Dependent : public IVP_Controller
@@ -122,7 +122,7 @@ public:
 // ============================================================================
 // What it contributes is get_associated_controlled_cores, shared by every controller built on it
 // (Motion, Golem, FLControllerGolem, CRemotePhysicsController and three other IVP
-// controllers). PhySys::Controller's branch (Dependent) returns its own per-object vector
+// controllers). PhySys::CController's branch (Dependent) returns its own per-object vector
 // there instead. No data members.
 class IVP_Controller_Independent : public IVP_Controller
 {
@@ -210,9 +210,11 @@ public:
 
     virtual ~IVP_Controller_Golem();
 
+    // Store the position, velocity and their time stamp, then request a core wakeup.
     void set_target_position(Vector const& InTargetPosition, Vector const& InTargetSpeed,
                              IVP_Time const& Time);
 
+    // A null rotation delta disables angular extrapolation. Both paths request a wakeup.
     void set_target_quaternion(IVP_U_Quat const* InTargetQuat, IVP_Time const& Time,
                                IVP_U_Quat const* InTargetRotQuatOrNull, float DeltaTime);
 

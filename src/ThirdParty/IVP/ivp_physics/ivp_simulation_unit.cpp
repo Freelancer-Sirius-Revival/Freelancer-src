@@ -1,6 +1,6 @@
 // Implementation of IVP_Simulation_Unit (ivp_simulation_unit.h): stepping a group of cores
 // together, the per-controller buckets, finding and splitting disconnected core groups, merging,
-// rebalancing, and the motion and sleep bookkeeping. The unit manager is in ivp_environment.cpp.
+// rebalancing, and the motion and sleep bookkeeping. IVP_Sim_Units_Manager also lives here.
 //
 // Retail: Common.dll (Ipion physics), IVP_Simulation_Unit.
 
@@ -21,7 +21,7 @@
 // ============================================================================
 // Retail: 0x06348e10
 IVP_Simulation_Unit::IVP_Simulation_Unit()
-    : State(8)
+    : State(IVP_MT_NOT_SIM)
     , Prev(nullptr) // decomp-only: the original leaves Prev/Next uninitialized
     , Next(nullptr)
 {
@@ -252,6 +252,7 @@ void IVP_Simulation_Unit::add_core_to_controller_bucket(IVP_Controller* Controll
     Bucket->Cores.Add(Core);
 }
 
+// Starting with empty buckets, group the cores by controller and sort for reverse dispatch.
 // Retail: 0x063487f0
 void IVP_Simulation_Unit::rebuild_controller_buckets()
 {
@@ -285,7 +286,7 @@ void IVP_Simulation_Unit::clear_controller_buckets()
     ControllerBuckets.Clear();
 }
 
-// See the header.
+// Return the master of the first group disconnected from core zero, or null if all are connected.
 // Retail: 0x06348ad0
 IVP_Core* IVP_Simulation_Unit::find_disconnected_core()
 {
@@ -320,7 +321,7 @@ IVP_Core* IVP_Simulation_Unit::find_disconnected_core()
 
     // The first core's master is taken with no count test (an empty unit
     // reads elems[0], as retail); the first core with another master is
-    // returned.
+    // found. Return its master.
     IVP_Core* const FirstMaster = IVP_Core_UnionFindGetFather(this->Cores.elems[0]);
     for (int32_t I = 0; I < static_cast<int32_t>(this->Cores.n_elems); ++I)
     {
@@ -333,8 +334,8 @@ IVP_Core* IVP_Simulation_Unit::find_disconnected_core()
     return nullptr;
 }
 
-// Peels one connected group per pass into a new unit; the
-// PendingMaster / NeedsAnotherPass carry across passes, as in retail.
+// Move one connected group per pass to a new unit. If several groups remain,
+// the first one left behind becomes the target of the next pass.
 // Retail: 0x06348960
 void IVP_Simulation_Unit::split_off_core_group(IVP_Core* TargetMaster)
 {
@@ -384,6 +385,7 @@ void IVP_Simulation_Unit::split_off_core_group(IVP_Core* TargetMaster)
     }
 }
 
+// Split disconnected groups into separate units and rebuild this unit's remaining buckets.
 // Retail: 0x06348aa0
 void IVP_Simulation_Unit::rebalance()
 {
@@ -396,6 +398,7 @@ void IVP_Simulation_Unit::rebalance()
     }
 }
 
+// Transfer each core and unlink Source. The caller still owns Source and its vectors.
 // Retail: 0x06348c10
 void IVP_Simulation_Unit::absorb_cores_from(IVP_Simulation_Unit* Source)
 {
@@ -415,6 +418,7 @@ void IVP_Simulation_Unit::absorb_cores_from(IVP_Simulation_Unit* Source)
     Environment->sim_units_manager->rem_sim_unit_from_manager(Source);
 }
 
+// Rebuild controller buckets over the combined core list after unlinking Source.
 // Retail: 0x06348c60
 void IVP_Simulation_Unit::merge_from(IVP_Simulation_Unit* Source)
 {
@@ -470,9 +474,8 @@ void IVP_Simulation_Unit::swap_controller_buckets(int i, int j)
     ControllerBuckets.elems[j] = Bi;
 }
 
-// Insertion sort by get_controller_priority() (signed). When
-// [i],[i+1] are out of order they swap, then the moved element bubbles back
-// while still greater than its left neighbour.
+// Stable ascending sort by signed priority. The PSI loop runs backwards,
+// so the highest priority runs first and ties run in reverse insertion order.
 // Retail: 0x063492c0
 void IVP_Simulation_Unit::sort_controller_buckets_by_priority()
 {
@@ -586,6 +589,7 @@ int IVP_Simulation_Unit::update_motion_and_maybe_sleep(IVP_Environment* Environm
     return 1;
 }
 
+// Rebuild connectivity after a core or controller change, splitting the unit if needed.
 // Retail: 0x063495c0
 void IVP_Simulation_Unit::rebalance_and_clear_topology_flag()
 {
@@ -753,7 +757,7 @@ void IVP_Simulation_Unit::simulate_single_sim_unit_psi(IVP_Event_Sim* EventSim, 
 // IVP_Sim_Units_Manager::simulate_sim_units_psi. Builds the IVP_Event_Sim
 // (sim_unit is set per unit) and runs simulate_single_sim_unit_psi over the
 // active list in the original's order: the next three units are fetched
-// before each call, and the last three run newest first -- for units
+// before each call, and the last three run in reverse list order. For units
 // A,B,C,D,E the order is A, B, E, D, C.
 // ============================================================================
 // Retail: 0x063499c0

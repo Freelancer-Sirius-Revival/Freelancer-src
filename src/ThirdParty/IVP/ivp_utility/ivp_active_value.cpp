@@ -59,7 +59,7 @@ IVP_U_Active_Value::~IVP_U_Active_Value()
 // IVP_U_Active_Float / IVP_U_Active_Int
 // ============================================================================
 
-// Every member starts at zero.
+// The base copies the name. The value starts at zero with no manager or listeners.
 // Retail: 0x06361e80
 IVP_U_Active_Float::IVP_U_Active_Float(const char* NameIn)
     : IVP_U_Active_Value(NameIn)
@@ -284,6 +284,7 @@ IVP_U_Active_Value_Manager::~IVP_U_Active_Value_Manager()
     SearchTemplate = nullptr;
 }
 
+// An environment-owned manager deletes itself during the environment's shutdown callback.
 // Retail: 0x063616a0
 void IVP_U_Active_Value_Manager::EnvironmentWillBeDeleted(IVP_Environment* Environment)
 {
@@ -294,6 +295,7 @@ void IVP_U_Active_Value_Manager::EnvironmentWillBeDeleted(IVP_Environment* Envir
     }
 }
 
+// Take one reference only after accepting a nonempty, unique name.
 // Retail: 0x06361860
 void IVP_U_Active_Value_Manager::InsertActiveFloat(IVP_U_Active_Float* Value)
 {
@@ -375,6 +377,7 @@ void IVP_U_Active_Value_Manager::AddDelayedFloat(IVP_U_Active_Float_Delayed* Val
     }
 }
 
+// Queue a single notification even when the value changes several times.
 // Retail: 0x06361a50
 void IVP_U_Active_Value_Manager::AddDelayedInt(IVP_U_Active_Int_Delayed* Value)
 {
@@ -384,7 +387,7 @@ void IVP_U_Active_Value_Manager::AddDelayedInt(IVP_U_Active_Int_Delayed* Value)
     }
 }
 
-// Lowest index first, n_elems re-read after each call.
+// Drain floats before ints. Re-reading each count lets callbacks append to the current pass.
 // Retail: 0x06361aa0
 void IVP_U_Active_Value_Manager::FireDelayed()
 {
@@ -400,6 +403,7 @@ void IVP_U_Active_Value_Manager::FireDelayed()
     DelayedInts.Clear();
 }
 
+// Register the two built-in floats, retaining the clock for per-PSI updates.
 // Retail: 0x063617b0
 void IVP_U_Active_Value_Manager::InitActiveValuesGeneric()
 {
@@ -409,6 +413,7 @@ void IVP_U_Active_Value_Manager::InitActiveValuesGeneric()
     InsertActiveFloat(CurrentTime);
 }
 
+// Notify clock listeners immediately, before draining the queued changes.
 // Retail: 0x06361b30
 void IVP_U_Active_Value_Manager::RefreshPsiActiveValues(IVP_Environment* Environment)
 {
@@ -420,6 +425,7 @@ void IVP_U_Active_Value_Manager::RefreshPsiActiveValues(IVP_Environment* Environ
     FireDelayed();
 }
 
+// Return the existing float or create it with Value. The lookup borrows Name only during the probe.
 // Retail: 0x06361b80
 IVP_U_Active_Float* IVP_U_Active_Value_Manager::GetActiveFloat(const char* Name, float Value)
 {
@@ -435,6 +441,7 @@ IVP_U_Active_Float* IVP_U_Active_Value_Manager::GetActiveFloat(const char* Name,
     return Created;
 }
 
+// Return null for a duplicate float name, leaving the existing value untouched.
 // Retail: 0x06361c20
 IVP_U_Active_Float* IVP_U_Active_Value_Manager::CreateActiveFloat(const char* Name, float Value)
 {
@@ -450,6 +457,7 @@ IVP_U_Active_Float* IVP_U_Active_Value_Manager::CreateActiveFloat(const char* Na
     return Created;
 }
 
+// Use Value only when creating a missing integer.
 // Retail: 0x06361d60
 IVP_U_Active_Int* IVP_U_Active_Value_Manager::GetActiveInt(const char* Name, int32_t Value)
 {
@@ -465,6 +473,7 @@ IVP_U_Active_Int* IVP_U_Active_Value_Manager::GetActiveInt(const char* Name, int
     return Created;
 }
 
+// Return null for a duplicate integer name, leaving the existing value untouched.
 // Retail: 0x06361cc0
 IVP_U_Active_Int* IVP_U_Active_Value_Manager::CreateActiveInt(const char* Name, int32_t Value)
 {

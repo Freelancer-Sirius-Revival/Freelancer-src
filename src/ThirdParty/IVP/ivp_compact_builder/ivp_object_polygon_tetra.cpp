@@ -60,6 +60,7 @@ void IVP_Triangle::calc_hesse()
     tmp_hesse.normize_plane();
 }
 
+// Finds the reversed edge on the back of this face, if that face exists.
 // Retail: 0x06378a40
 IVP_Tri_Edge* IVP_Tri_Edge::other_side()
 {
@@ -185,6 +186,7 @@ int32_t P_Sur_2D_Line::point_lies_to_the_left(const P_Sur_2D_Point* Point) const
     return 1;
 }
 
+// Matches either direction. A null B tests only whether A is an endpoint.
 // Retail: 0x06378b40
 int32_t P_Sur_2D_Line::has_points(const P_Sur_2D_Point* A, const P_Sur_2D_Point* B) const
 {
@@ -222,7 +224,7 @@ double P_Sur_2D_Line::dist_to_point(const P_Sur_2D_Point* Point) const
     return Hesse / std::sqrt(Len2);
 }
 
-// The dominant axis is x when |dx| > 1e-10f, else y when
+// The test uses x when |dx| > 1e-10f, else y when
 // |dy| > 1e-10f, else the result is 0. On that axis: sign = +1 when delta > 0
 // else -1 (an int multiply), v = (p - s) * sign; v <= 1e-4f (or unordered)
 // -> 0; v >= float(|delta|) - 1e-4f -> 0; otherwise 1.
@@ -596,6 +598,7 @@ const char* P_Sur_2D::calc_line_representation()
     return nullptr;
 }
 
+// Follows the outline until the first marked point and counts newly marked points.
 // Retail: 0x063793d0
 int32_t P_Sur_2D::mark_point_chain(P_Sur_2D_Point* Point)
 {
@@ -638,7 +641,7 @@ double P_Sur_2D::sum_quad_dists(const IVP_U_Point* P0, const IVP_U_Point* P1, co
 // must not cross any other line, and no line start may lie strictly left of
 // the base and both sides. An accepted ear becomes a 2D triangle (base.start,
 // apex, base.end), the base line is deleted, a line equal to a new side is
-// deleted (it cancels) or else the side is added at the head.
+// deleted (it cancels) or else the reversed side is added at the head.
 // Retail: 0x06379460
 const char* P_Sur_2D::calc_triangle_representation()
 {
@@ -1227,7 +1230,8 @@ IVP_Triangle* IVP_Object_Polygon_Tetra::make_double_triangle(IVP_Poly_Point* P1,
 // without a partner takes the front triangle whose hesse normal gives the
 // smallest dot product below -1e-6f (the running minimum is stored as a
 // float; a NaN dot also replaces it) and the two are
-// paired both ways. With no such triangle the partner stays null.
+// paired both ways. A later choice can overwrite the reverse link. With no
+// qualifying triangle the partner stays null.
 // Retail: 0x0637a240
 void IVP_Object_Polygon_Tetra::pair_pierce_triangles()
 {

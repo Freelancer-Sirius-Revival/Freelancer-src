@@ -66,27 +66,25 @@ public:
     // Writes a 3-float vector through OutVec3 and returns it.
     virtual float* get_mass_center(float* OutVec3) = 0;
 
-    // Three arguments. The default traps; IVP_SurfaceManager_Polygon
-    // implements it as (const IVP_U_Point* In, float* OutA, float* OutB), see
-    // IVP_Real_Object::init_core_rest_state_and_damping. Parameter types stay generic.
-    virtual void get_radius_and_radius_dev_to_given_center(void* Param1, float* Param2, float* Param3) = 0;
+    // Polygon queries take an IVP_U_Point in object space and return radius and
+    // surface deviation about that center. The default implementation traps.
+    virtual void get_radius_and_radius_dev_to_given_center(void* CenterPoint, float* OutRadius, float* OutRadiusDev) = 0;
 
-    // One argument. As above: the polygon manager writes an IVP_U_Point
-    // through it.
-    virtual void get_rotation_inertia(void* Param1) = 0;
+    // The polygon manager writes the three components of the inertia vector.
+    virtual void get_rotation_inertia(void* OutInertia) = 0;
 
     // Six arguments; the default is a sphere-overlap collect.
-    virtual void get_all_ledges_within_radius(const float* Center3, float Radius, void* Param3,
-                                              void* Param4, void* Param5,
+    virtual void get_all_ledges_within_radius(const float* Center3, float Radius, void* RootLedgePtr,
+                                              void* OtherObject, void* OtherSingleLedge,
                                               IVP_SurfaceManager_OutList* OutList) = 0;
 
     virtual void get_all_terminal_ledges(IVP_SurfaceManager_OutList* OutList) = 0;
 
-    virtual void insert_all_ledges_hitting_ray(IVP_Ray_Solver* Param1, IVP_Real_Object* Param2) = 0;
+    virtual void insert_all_ledges_hitting_ray(IVP_Ray_Solver* RaySolver, IVP_Real_Object* Object) = 0;
 
     // Empty base defaults (not pure).
-    virtual void add_reference_to_ledge(IVP_Compact_Ledge* Param1);
-    virtual void remove_reference_to_ledge(IVP_Compact_Ledge* Param1);
+    virtual void add_reference_to_ledge(IVP_Compact_Ledge* Ledge);
+    virtual void remove_reference_to_ledge(IVP_Compact_Ledge* Ledge);
 
     // Pure in the base yet with a body: a pure virtual destructor with a
     // definition.
@@ -96,7 +94,7 @@ public:
     virtual int32_t get_type() = 0;
 };
 
-// The module's one concrete implementation. "_Default" is a decomp name: it
+// The ball's surface manager. "_Default" is a decomp name: it
 // backs the module's single static instance, which IVP_Ball installs. The
 // original name is not known.
 class IVP_SurfaceManager_Default : public IVP_SurfaceManager
@@ -107,13 +105,13 @@ public:
 
     IVP_Compact_Ledge*   get_single_convex() override;
     float*  get_mass_center(float* OutVec3) override;
-    void    get_radius_and_radius_dev_to_given_center(void* Param1, float* Param2, float* Param3) override;
-    void    get_rotation_inertia(void* Param1) override;
-    void    get_all_ledges_within_radius(const float* Center3, float Radius, void* Param3,
-                                         void* Param4, void* Param5,
+    void    get_radius_and_radius_dev_to_given_center(void* CenterPoint, float* OutRadius, float* OutRadiusDev) override;
+    void    get_rotation_inertia(void* OutInertia) override;
+    void    get_all_ledges_within_radius(const float* Center3, float Radius, void* RootLedgePtr,
+                                         void* OtherObject, void* OtherSingleLedge,
                                          IVP_SurfaceManager_OutList* OutList) override;
     void    get_all_terminal_ledges(IVP_SurfaceManager_OutList* OutList) override;
-    void    insert_all_ledges_hitting_ray(IVP_Ray_Solver* Param1, IVP_Real_Object* Param2) override;
+    void    insert_all_ledges_hitting_ray(IVP_Ray_Solver* RaySolver, IVP_Real_Object* Object) override;
     int32_t get_type() override;
 
     // A zero-filled 0x20-byte block, 16-byte aligned, from the module's

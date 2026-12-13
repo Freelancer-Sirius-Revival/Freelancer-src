@@ -110,7 +110,7 @@ IVP_Cluster::IVP_Cluster(IVP_Environment* Environment)
     object_type = IVP_CLUSTER;
 }
 
-// Deletes first_object until it reads null.
+// Each child's destructor unlinks it, advancing first_object.
 // Retail: 0x06345790
 IVP_Cluster::~IVP_Cluster()
 {
@@ -133,6 +133,7 @@ void IVP_Cluster::add_object(IVP_Object* Object)
     Object->parent = this;
 }
 
+// Unlinks the object without clearing its own parent or sibling pointers.
 // Retail: 0x06345820
 void IVP_Cluster::remove_object(IVP_Object* Object)
 {
@@ -235,9 +236,9 @@ IVP_Real_Object::IVP_Real_Object(IVP_Cluster* Father, IVP_SurfaceManager* Surfac
 // the x87 stack. DTime equal to 0 or unordered copies the core's quaternion and
 // position; otherwise the quaternion is interpolated with Alpha =
 // float(DTime * IDeltaTime) and the position extrapolated with the unrounded
-// DTime. Both WorldTransform.vv and Secondary get the position.
+// DTime. Both WorldTransform.vv and CorePositionWs get the position.
 // Tails: (a) unless shift_core_f_object is zero, vv = M * shift_core_f_object + vv
-// (Secondary keeps the core position); (b) with q_core_f_object, Quat =
+// (CorePositionWs keeps the core position); (b) with q_core_f_object, Quat =
 // Quat * q_core_f_object inlined in retail's summation order, then the rows
 // are rebuilt.
 // Retail: 0x0634d640
@@ -270,9 +271,9 @@ void IVP_NarrowPhaseCacheSlot::refresh()
         WorldTransform.vv.z = (float)(DTime * Core->DeltaWorldFCore.z + Core->PosWorldFCore.z);
     }
 
-    Secondary.x = WorldTransform.vv.x;
-    Secondary.y = WorldTransform.vv.y;
-    Secondary.z = WorldTransform.vv.z;
+    CorePositionWs.x = WorldTransform.vv.x;
+    CorePositionWs.y = WorldTransform.vv.y;
+    CorePositionWs.z = WorldTransform.vv.z;
 
     Quat.set_matrix(&WorldTransform);
 
@@ -333,6 +334,7 @@ IVP_NarrowPhaseCacheSlot* IVP_Cache_Object_Manager::get_cache_object(IVP_Real_Ob
     return Slot;
 }
 
+// Pins the slot until release. Simulated objects refresh it on the first access of each new step.
 // Retail: 0x06353510
 IVP_NarrowPhaseCacheSlot* IVP_Real_Object::ResolveNarrowPhaseCacheSlot()
 {
@@ -460,6 +462,7 @@ void IVP_Real_Object::unlink_contact_points(bool bSilently)
     }
 }
 
+// Enabling rebuilds the OV element. Disabling also drops contacts without waking the cores.
 // Retail: 0x06344d50
 void IVP_Real_Object::enable_collision_detection(bool bEnable)
 {
@@ -501,6 +504,7 @@ IVP_Controller_Phantom* IVP_Real_Object::convert_to_phantom(const IVP_Template_P
     return Phantom;
 }
 
+// Disables collision detection during the conversion and restores it only for the exact enabled flag.
 // Retail: 0x06345eb0
 int32_t IVP_Real_Object::convert_phantom_to_object()
 {
@@ -540,8 +544,7 @@ void IVP_Real_Object::recalc_exact_mindists()
     }
 }
 
-// Next link read before the calls; the mindist manager is
-// re-read for every mindist that moves.
+// Move resolved intrusions back to the exact list. Save the next link before unlinking.
 // Retail: 0x06345460
 void IVP_Real_Object::recalc_invalid_mindists()
 {
@@ -604,7 +607,7 @@ void IVP_Real_Object::TeardownMindistListenersAndCandidates()
     }
 }
 
-// The hull manager destructor and ~IVP_Object follow.
+// Notify listeners after removing contacts but before detaching from each distinct core.
 // Retail: 0x06345300
 IVP_Real_Object::~IVP_Real_Object()
 {
@@ -666,7 +669,7 @@ IVP_Real_Object::~IVP_Real_Object()
 }
 
 // ============================================================================
-// IVP_Real_Object::get_m_world_f_object_at_transform
+// Interpolate the core pose, then apply the object's translation and rotation in core space.
 // ============================================================================
 // Retail: 0x06345850
 void IVP_Real_Object::get_m_world_f_object_at_transform(IVP_Time Time, IVP_U_Matrix* OutMatrix)
@@ -801,7 +804,7 @@ void IVP_Real_Object::calc_at_time_AT(IVP_U_Quat* OutQuat, IVP_U_Point* OutPosit
 }
 
 // ============================================================================
-// IVP_Real_Object::EnsureInSimulation. Movement byte 8 enqueues friction_core
+// IVP_Real_Object::EnsureInSimulation. IVP_MT_NOT_SIM enqueues friction_core
 // (add_revive_core); anything else updates core's time of last motion. No
 // pointer is tested. Callers: the three async_ methods below, PhySys and the
 // core.
@@ -809,7 +812,7 @@ void IVP_Real_Object::calc_at_time_AT(IVP_U_Quat* OutQuat, IVP_U_Point* OutPosit
 // Retail: 0x06346170
 void IVP_Real_Object::EnsureInSimulation()
 {
-    if (static_cast<uint8_t>(flags) == 8)
+    if (static_cast<uint8_t>(flags) == IVP_MT_NOT_SIM)
     {
         environment->add_revive_core(friction_core);
         return;
@@ -818,7 +821,7 @@ void IVP_Real_Object::EnsureInSimulation()
 }
 
 // ============================================================================
-// The IVP_Real_Object methods PhySys calls. None tests a pointer, as in retail.
+// The IVP_Real_Object methods PhySys calls.
 // ============================================================================
 
 // Retail: 0x06344d30
@@ -921,9 +924,8 @@ void IVP_Real_Object::ReviveFrictionCoreIfSleeping()
 }
 
 // ============================================================================
-// IVP_Real_Object::ApplyLocalCsys. NewLocalCsys is the object's frame
-// expressed in its core's frame (an IVP_U_Matrix). Its inverse ("core from
-// object") gives shift_core_f_object (translation) and q_core_f_object
+// NewLocalCsys is the core's frame expressed in object space.
+// Its inverse ("core from object") gives shift_core_f_object (translation) and q_core_f_object
 // (rotation). The original tests the pre-inversion diagonal for the identity
 // fast path; the transpose of an exact identity is identical, so that is
 // equivalent.
@@ -1034,12 +1036,12 @@ IVP_SurfaceManager::~IVP_SurfaceManager()
 // the derived class inherits. The original's linker folds both, with every
 // other empty one-argument member function, into one bare "ret 4".
 // Retail: 0x062ed730
-void IVP_SurfaceManager::add_reference_to_ledge(IVP_Compact_Ledge* /*Param1*/)
+void IVP_SurfaceManager::add_reference_to_ledge(IVP_Compact_Ledge* /*Ledge*/)
 {
 }
 
 // Retail: 0x062ed730
-void IVP_SurfaceManager::remove_reference_to_ledge(IVP_Compact_Ledge* /*Param1*/)
+void IVP_SurfaceManager::remove_reference_to_ledge(IVP_Compact_Ledge* /*Ledge*/)
 {
 }
 
@@ -1084,14 +1086,14 @@ float* IVP_SurfaceManager_Default::get_mass_center(float* OutVec3)
 
 // Traps.
 // Retail: 0x063623f0
-void IVP_SurfaceManager_Default::get_radius_and_radius_dev_to_given_center(void* /*Param1*/, float* /*Param2*/, float* /*Param3*/)
+void IVP_SurfaceManager_Default::get_radius_and_radius_dev_to_given_center(void* /*CenterPoint*/, float* /*OutRadius*/, float* /*OutRadiusDev*/)
 {
     IVP_CoreTrap();
 }
 
 // Traps; the original shares this body with several unrelated classes.
 // Retail: 0x0634dc00
-void IVP_SurfaceManager_Default::get_rotation_inertia(void* /*Param1*/)
+void IVP_SurfaceManager_Default::get_rotation_inertia(void* /*OutInertia*/)
 {
     IVP_CoreTrap();
 }
@@ -1101,8 +1103,8 @@ void IVP_SurfaceManager_Default::get_rotation_inertia(void* /*Param1*/)
 // GeometryBlock.
 // Retail: 0x06362400
 void IVP_SurfaceManager_Default::get_all_ledges_within_radius(const float* Center3, float Radius,
-                                                           void* /*Param3*/, void* /*Param4*/,
-                                                           void* /*Param5*/,
+                                                           void* /*RootLedgePtr*/, void* /*OtherObject*/,
+                                                           void* /*OtherSingleLedge*/,
                                                            IVP_SurfaceManager_OutList* OutList)
 {
     const double DistanceSq = ((double)(Center3[0]) * Center3[0] +
@@ -1126,7 +1128,7 @@ void IVP_SurfaceManager_Default::get_all_terminal_ledges(IVP_SurfaceManager_OutL
 
 // Traps.
 // Retail: 0x063624a0
-void IVP_SurfaceManager_Default::insert_all_ledges_hitting_ray(IVP_Ray_Solver* /*Param1*/, IVP_Real_Object* /*Param2*/)
+void IVP_SurfaceManager_Default::insert_all_ledges_hitting_ray(IVP_Ray_Solver* /*RaySolver*/, IVP_Real_Object* /*Object*/)
 {
     IVP_CoreTrap();
 }
@@ -1251,8 +1253,8 @@ void IVP_Real_Object::init_core_rest_state_and_damping(IVP_Environment* Environm
     }
     else if (ObjectType == IVP_POLYGON)
     {
-        // D = |Inner.center - centre|; writes D + Inner.radius to the first
-        // output and D + kind * radius * 0.004f to the second. No null test on
+        // D = distance from the selected center to the surface mass center. Add
+        // D to both the surface radius and the decoded deviation. No null test on
         // surface_manager.
         surface_manager->get_radius_and_radius_dev_to_given_center(
             const_cast<IVP_U_Point*>(&LocalCsys.vv), &SurfaceRadius, &MaxSurfaceDeviationValue);
@@ -1491,7 +1493,7 @@ void IVP_Real_Object::disable_simulation()
     Core->OwningSimUnit->update_motion_and_maybe_sleep(Core->Environment);
 }
 
-// The next synapse is read before the mindist is touched.
+// Only pairs with different core event stamps need another solve and possible rescheduling.
 // Retail: 0x06344f50
 void IVP_Real_Object::recheck_mindists_of_other_cores()
 {
@@ -1613,9 +1615,9 @@ void IVP_Merge_Object_Into_Core(IVP_Real_Object* Host, IVP_Real_Object* Object, 
 }
 
 // The object leaves its core (which is deleted when it held only this object)
-// for a new core at its cached pose, keeping the old surface speed and
-// rotation speed, then gets a fresh PSI matrix and its mindists rechecked.
-// The hull manager's gradients are zeroed and AccumulatedDeltaA /
+// for a new core at its cached pose. Only a simulated old core passes on its
+// surface and rotation speeds and triggers the PSI and mindist updates.
+// The hull manager's gradients are zeroed and OuterValueAtNextPsi /
 // OuterValueAtLastEdit grow by |shift_core_f_object|. DeltaPsi > 1e-10f
 // (ordered) picks {DeltaPsi, 1/DeltaPsi}, else the environment's step.
 // Retail: 0x06343940
@@ -1699,8 +1701,8 @@ void IVP_Split_Object_From_Core(IVP_Real_Object* Object, const IVP_RealObjectCon
     IVP_Hull_Manager& Hull = Object->hull_manager;
     Hull.OuterGradient = 0.0f;
     Hull.InnerGradient = 0.0f;
-    const float Value = (float)((double)(ShiftLength) + Hull.AccumulatedDeltaA);
-    Hull.AccumulatedDeltaA = Value;
+    const float Value = (float)((double)(ShiftLength) + Hull.OuterValueAtNextPsi);
+    Hull.OuterValueAtNextPsi = Value;
     Hull.OuterValueAtLastEdit = Value;
 
     IVP_Event_Sim EventSim;

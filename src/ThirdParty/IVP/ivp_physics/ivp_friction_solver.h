@@ -43,7 +43,7 @@ public:
                                     IVP_U_Memory* Mem);
 
     // Scales the matrix by 1/max(diagonal) and the right-hand side
-    // by 1/max|rhs|, leaving the product of the two back-scales in ImpulseScale.
+    // by 1/max|rhs|. ImpulseScale converts the solution back to impulse units.
     void NormizeConstraintEqu();
 
     // Seeds ResultVector from the Gauss sub-solution and checks it;

@@ -75,7 +75,7 @@ namespace
     // rebase the manager once its reset time (an int) is behind its edit time.
     void CheckHullSynapsesAndReset(IVP_Hull_Manager* Hull)
     {
-        double Delta = (double)(Hull->Pool.PoolMinKey) - Hull->AccumulatedDeltaA;
+        double Delta = (double)(Hull->Pool.PoolMinKey) - Hull->OuterValueAtNextPsi;
         float DeltaStored = (float)(Delta);
         int32_t LoopsLeft = 100;
         if (!(Delta >= GIvpZero))
@@ -96,7 +96,7 @@ namespace
                 {
                     break;
                 }
-                Delta = (double)(Hull->Pool.PoolMinKey) - Hull->AccumulatedDeltaA;
+                Delta = (double)(Hull->Pool.PoolMinKey) - Hull->OuterValueAtNextPsi;
                 DeltaStored = (float)(Delta);
                 if (Delta >= GIvpZero)
                 {
@@ -115,6 +115,8 @@ namespace
     }
 } // namespace
 
+// Advances the core with its previous velocity and predicts the next orientation.
+// Queues hulls whose predicted travel crosses the nearest limit.
 // Retail: 0x06351310
 void IVP_Calc_Next_PSI_Solver::calc_next_PSI_matrix(IVP_Event_Sim* EventSim, IVP_U_Vector<IVP_Hull_Manager>* ActiveHullManagers)
 {
@@ -270,7 +272,7 @@ void IVP_Calc_Next_PSI_Solver::calc_next_PSI_matrix(IVP_Event_Sim* EventSim, IVP
         // hull_value_next_psi = gradient * delta_time + hull_value_last_vpsi (stored as a
         // float, the unrounded value is compared).
         const double NextValue = (double)(HullGradient) * DeltaTime + Hull->OuterValueAtLastEdit;
-        Hull->AccumulatedDeltaA = (float)(NextValue);
+        Hull->OuterValueAtNextPsi = (float)(NextValue);
 
         if (!((double)(Hull->Pool.PoolMinKey) - NextValue >= GIvpZero))
         {
@@ -279,12 +281,13 @@ void IVP_Calc_Next_PSI_Solver::calc_next_PSI_matrix(IVP_Event_Sim* EventSim, IVP
     }
 }
 
+// Computes the step quaternion in core space. The precession path also updates RotSpeed.
 // Retail: 0x06351700
 void IVP_Calc_Next_PSI_Solver::calc_rotation_matrix(float DeltaTime, IVP_U_Quat* QCoreFCore)
 {
     IVP_Core* Core = core;
 
-    if ((Core->Flags & IVP_CORE_ROT_INERTIAS_ARE_EQUAL) == 0 && Core->Environment->sim_substate != 5)
+    if ((Core->Flags & IVP_CORE_ROT_INERTIAS_ARE_EQUAL) == 0 && Core->Environment->sim_substate != IVP_Environment::PSI_IDLE)
     {
         Vector& RotSpeed = Core->RotSpeed;
         const IVP_U_Point* RotSpeedPoint = reinterpret_cast<const IVP_U_Point*>(&RotSpeed);
@@ -400,6 +403,7 @@ void IVP_Calc_Next_PSI_Solver::calc_rotation_matrix(float DeltaTime, IVP_U_Quat*
     QCoreFCore->set_rot_vector(reinterpret_cast<const IVP_U_Point*>(&Core->RotSpeed), DeltaTime);
 }
 
+// Derives the world rotation axis and the surface speed bound used for hull growth.
 // Retail: 0x06351a50
 void IVP_Calc_Next_PSI_Solver::calc_psi_rotation_axis(const IVP_U_Quat* QCoreFCore)
 {
@@ -450,6 +454,8 @@ void IVP_Calc_Next_PSI_Solver::calc_psi_rotation_axis(const IVP_U_Quat* QCoreFCo
     Core->MaxSurfaceRotSpeed = (float)((double)(Core->AbsOmega) * Core->MaxSurfaceDeviation);
 }
 
+// Moves the core directly and clears its linear velocity. Repeated moves skip the
+// explicit overlap recheck but still fire hull events.
 // Retail: 0x06351b90
 void IVP_Calc_Next_PSI_Solver::set_transformation(const IVP_U_Quat* Rotation, const IVP_U_Point* Position, int bOptimizeForRepeatedCalls)
 {
@@ -529,15 +535,15 @@ void IVP_Calc_Next_PSI_Solver::set_transformation(const IVP_U_Quat* Rotation, co
     {
         IVP_Real_Object* Object = Core->Objects.elems[Index];
         IVP_Hull_Manager* Hull = &Object->hull_manager;
-        const float Value = (float)((double)(Growth) + Hull->AccumulatedDeltaA);
+        const float Value = (float)((double)(Growth) + Hull->OuterValueAtNextPsi);
         Hull->OuterGradient = 0.0f;
-        Hull->AccumulatedDeltaA = Value;
+        Hull->OuterValueAtNextPsi = Value;
         Hull->InnerGradient = 0.0f;
         Hull->OuterValueAtLastEdit = Value;
         Hull->InnerValueAtLastEdit = (float)((double)(Distance) + Hull->InnerValueAtLastEdit);
 
-        // An object whose movement state byte is >= 8.
-        if (IVP_SignedLowByte(Object->flags) >= 8)
+        // Sleeping and static objects need an explicit cache refresh.
+        if (IVP_SignedLowByte(Object->flags) >= IVP_MT_NOT_SIM)
         {
             IVP_Real_Object_Free_Cache_Object(Object);
             Object->recalc_exact_mindists();
@@ -558,6 +564,7 @@ void IVP_Calc_Next_PSI_Solver::set_transformation(const IVP_U_Quat* Rotation, co
     Core->MaxSurfaceRotSpeed = 0.0f;
 }
 
+// Advances cores in reverse order and collects hull managers for a separate pass.
 // Retail: 0x06351eb0
 void IVP_Calc_Next_PSI_Solver::commit_all_calc_next_PSI_matrix(IVP_Environment* Environment,
                                                                IVP_U_Vector<IVP_Core>* CoresWhichNeedCalcNextPsi,
@@ -588,6 +595,7 @@ void IVP_Calc_Next_PSI_Solver::commit_all_calc_next_PSI_matrix(IVP_Environment* 
     }
 }
 
+// Fires pending hull events in reverse manager order, rebasing each manager as needed.
 // Retail: 0x06351f80
 void IVP_Calc_Next_PSI_Solver::commit_all_hull_managers(IVP_Environment* /*Environment*/,
                                                         IVP_U_Vector<IVP_Hull_Manager>* ActiveHullManagers)

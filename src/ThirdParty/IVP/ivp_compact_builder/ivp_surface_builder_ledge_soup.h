@@ -61,7 +61,7 @@ private:
         // IVP_U_Point (uninitialised in the original, 0 here).
         uint32_t m_Unknown10;
         float Radius;           // +0x14
-        uint8_t Octant[3];      // +0x18..+0x1a: per-axis octant/bucket-split classification bytes (0..2).
+        uint8_t BoxSizes[3];    // +0x18..+0x1a: box half-extents in units of Radius * 0.004, truncated then incremented.
         uint8_t m_Pad1b;        // +0x1b: unused pad byte (CompileNode writes 0 to the compiled copy's byte).
         // +0x1c: the source ledge until MergeLedgesIntoSurface repoints it at its copy inside the compiled
         // blob; null on split nodes without a hull.
@@ -173,7 +173,7 @@ private:
     static void ComputeLedgeBounds(const IVP_Compact_Ledge* ledge, float outMin[3], float outMax[3]);
 
     // One leaf BuildNode per ledge (center = bbox midpoint,
-    // radius = distance to the max corner, 3 octant bytes), linked into a
+    // radius = distance to the max corner, 3 encoded box half-extents), linked into a
     // fresh m_BuildTreeScratch; grows m_BBoxMin / m_BBoxMax over every leaf
     // sphere and, with more than one ledge, sets m_SplitAxis.
     void BuildLeafNodes();
@@ -224,8 +224,8 @@ private:
 
     // Walks m_LeafNodes then m_HullNodes, copying each node's
     // ledge into the blob via CopyLedgeIntoSurface() and repointing the
-    // node at the copy; frees the source ledges when m_CompileOptions[1]
-    // == 1 (the default), then clears m_Ledges.
+    // node at the copy. Always frees the source hull. Frees copied leaf
+    // ledges when m_CompileOptions[1] == 1 (the default), then clears m_Ledges.
     void MergeLedgesIntoSurface();
 
     // Allocates the blob (m_SplitNodeCount ledgetree nodes plus

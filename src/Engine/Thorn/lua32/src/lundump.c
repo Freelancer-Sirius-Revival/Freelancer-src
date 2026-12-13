@@ -91,8 +91,7 @@ static int LoadInt (ZIO* Z, char* message)
 
 static Byte* LoadCode (ZIO* Z)
 {
- /* Retail FUN_06f54fb0: allocate size+PAD, read the complete code block,
-  ** validate ENDCODE, then write the two-byte terminator/padding state. */
+ /* Retail FUN_06f54fb0 checks the final opcode before adding PAD bytes of ENDCODE. */
  int size=LoadInt(Z,"code too long (%ld bytes) in %s");
  Byte* b=luaM_malloc(size+PAD);
  LoadBlock(b,size,Z);
@@ -101,6 +100,7 @@ static Byte* LoadCode (ZIO* Z)
  return b;
 }
 
+/* The stored size includes the terminator. Zero denotes a missing string. */
 static TaggedString* LoadTString (ZIO* Z)
 {
  long size=LoadLong(Z);
@@ -182,6 +182,7 @@ static void LoadSignature (ZIO* Z)
  if (*s!=0) luaL_verror("bad signature in %s",zname(Z));
 }
 
+/* A zero number size selects text constants. Otherwise check the native format. */
 static int LoadHeader (ZIO* Z)
 {
  int version,sizeofR;

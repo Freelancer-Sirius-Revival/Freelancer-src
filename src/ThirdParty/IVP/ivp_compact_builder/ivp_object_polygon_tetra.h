@@ -124,7 +124,7 @@ public:
     double dist_to_point(const P_Sur_2D_Point* Point) const;
     // Unnormalized signed distance.
     double hesse_dist_to_point(const P_Sur_2D_Point* Point) const;
-    // The point lies strictly inside the line's extent (dominant axis).
+    // The point lies strictly inside the line's extent (x preferred over y).
     int32_t point_lies_in_interval(const P_Sur_2D_Point* Point) const;
     // Two collinear lines overlap.
     int32_t overlaps_with_line(const P_Sur_2D_Line* Other) const;
@@ -189,7 +189,8 @@ public:
     // back side copies; returns an error text or null.
     const char* make_triangles();
     void free_triangles();
-    // Pairs every front triangle with the most anti-parallel one.
+    // An unpaired front triangle seeks the most nearly opposite front normal.
+    // The chosen face may already have a partner.
     void pair_pierce_triangles();
 
     // A triangle and its reversed copy over three points.

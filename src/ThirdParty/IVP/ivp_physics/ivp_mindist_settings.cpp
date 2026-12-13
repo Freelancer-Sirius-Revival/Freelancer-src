@@ -28,6 +28,8 @@ void IVP_Mindist_Settings::SetEventNudgeEpsScale(float Value)
     EventNudgeEpsScale = Value;
 }
 
+// Rebuilds collision, friction and impact thresholds from the same tolerance.
+// The ramp starts flat because both endpoints receive the same distance.
 // Retail: 0x0634da50
 void IVP_Mindist_Settings::SetCollisionTolerance(float D)
 {

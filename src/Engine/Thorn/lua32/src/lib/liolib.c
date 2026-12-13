@@ -43,6 +43,7 @@ int pclose();
 
 
 
+/* Success returns null userdata. Failure returns nil, the error text and errno. */
 static void pushresult (int i) {
   if (i)
     lua_pushuserdata(NULL);
@@ -97,6 +98,7 @@ static FILE *getnonullfile (int arg) {
 }
 
 
+/* Consume an explicit handle if present. Otherwise use the current input or output. */
 static FILE *getfileparam (char *name, int *arg) {
   FILE *f = getfile(*arg);
   if (f) {
@@ -211,6 +213,7 @@ static void io_appendto (void) {
 #define NEED_OTHER (EOF-1)  /* just some flag different from EOF */
 
 
+/* Braces consume matched input without appending it to the result. */
 static int read_pattern (FILE *f, char *p) {
   int inskip = 0;  /* {skip} level */
   int c = NEED_OTHER;
@@ -411,6 +414,7 @@ static void io_getenv (void) {
 }
 
 
+/* The Windows clock counts milliseconds. Lua reports seconds. */
 static void io_clock (void) {
   clock_t Ticks = clock();
   double Seconds = (double)Ticks * 0.001;
@@ -472,6 +476,7 @@ static void io_debug (void) {
 #define MAXSRC		60
 
 
+/* Send the message and active Lua call stack to _ALERT. */
 static void errorfb (void) {
   char buff[MAXMESSAGE];
   int level = 1;  /* skip level 0 (it's this function) */

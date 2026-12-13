@@ -212,8 +212,8 @@ int IVP_Ray_Solver::check_ray_against_box(const float* Min, const float* Max)
     return 0;
 }
 
-// Ray against a sphere of radius extra_radius around the ball's cached world
-// position.
+// Report the first forward intersection for rays starting on or outside
+// the ball. This test has no upper distance check against ray_length.
 // Retail: 0x0634a600
 void IVP_Ray_Solver::check_ray_against_ball(IVP_Real_Object* Ball)
 {
@@ -391,6 +391,8 @@ IVP_Ray_Solver_Os::IVP_Ray_Solver_Os(IVP_Ray_Solver* RaySolver, IVP_Real_Object*
     ray_center_point.k[2] = (float)(Half * ray_normized_direction.k[2] + ray_start_point.k[2]);
 }
 
+// Report at most one hit per ledge. Test a two-sided triangle from either
+// side. For a convex hull, walk from a facing plane to the entry triangle.
 // Retail: 0x06349fd0
 int IVP_Ray_Solver_Os::check_ray_against_compact_ledge_os(const IVP_Compact_Ledge* Ledge)
 {

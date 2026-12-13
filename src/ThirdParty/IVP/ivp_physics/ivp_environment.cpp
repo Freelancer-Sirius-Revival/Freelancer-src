@@ -289,7 +289,7 @@ IVP_Cache_Object_Manager::IVP_Cache_Object_Manager(int32_t NumberOfCacheObjects)
     next_free_index = 0;
 }
 
-// N is re-read from the member each pass.
+// Unlinks each object's cache slot before releasing the slot array.
 // Retail: 0x0634d5f0
 IVP_Cache_Object_Manager::~IVP_Cache_Object_Manager()
 {
@@ -526,12 +526,12 @@ void IVP_Environment::fire_event_PSI()
     }
 }
 
-// IVP_Environment::simulate_psi. The IVP_Time argument is never
-// read.
+// Steps all units before committing hull events. Recomputes exact distances before
+// rescheduling their events. Uses the environment clock and ignores the time argument.
 // Retail: 0x0634d090
 void IVP_Environment::simulate_psi(IVP_Time /*current_sim_time*/)
 {
-    sim_substate = 0;
+    sim_substate = PSI_SIMULATE_UNITS;
 
     if (event_queue.n_elems != 0)
     {
@@ -559,16 +559,16 @@ void IVP_Environment::simulate_psi(IVP_Time /*current_sim_time*/)
 
     IVP_Calc_Next_PSI_Solver::commit_all_calc_next_PSI_matrix(this, &ActiveCores, &ActiveHullManagers);
 
-    sim_substate = 2;
+    sim_substate = PSI_COMMIT_HULLS;
     IVP_Calc_Next_PSI_Solver::commit_all_hull_managers(this, &ActiveHullManagers);
 
-    sim_substate = 3;
+    sim_substate = PSI_RECALC_MINDISTS;
     mindist_manager->recalc_all_exact_mindists();
 
-    sim_substate = 4;
+    sim_substate = PSI_RECALC_EVENTS;
     mindist_manager->recalc_all_exact_mindists_events();
 
-    sim_substate = 5;
+    sim_substate = PSI_IDLE;
 }
 
 // ============================================================================
@@ -826,11 +826,12 @@ IVP_Anomaly_Manager::~IVP_Anomaly_Manager()
 // IVP_Environment's constructor and its callees.
 // ############################################################################
 
+// Clears the statistics block starting at statistics_owner before the full environment clear.
 // Retail: 0x063505f0
-void* IVP_Environment_Init_Block34(void* block34)
+void* IVP_Environment_Init_Block34(void* Statistics)
 {
-    std::memset(block34, 0, 0x54);
-    return block34;
+    std::memset(Statistics, 0, 0x54);
+    return Statistics;
 }
 
 // ============================================================================
@@ -1029,7 +1030,7 @@ void IVP_Event_Manager::simulate_time_events(IVP_Sim_Unit_Manager* TimeManager, 
 
 // ----------------------------------------------------------------------------
 // Runs events until the PSI event comes up a second time; no until-time and
-// no Mode test.
+// no Mode test. The second PSI stays in the queue for the next call.
 // ----------------------------------------------------------------------------
 // Retail: 0x063607c0
 void IVP_Event_Manager::simulate_variable_time_step(IVP_Sim_Unit_Manager* TimeManager, IVP_Environment* Environment,
@@ -1069,7 +1070,7 @@ void IVP_Event_Manager::simulate_variable_time_step(IVP_Sim_Unit_Manager* TimeMa
 }
 
 // ----------------------------------------------------------------------------
-// IVP_Time_Event_PSI::simulate_time_event: the PSI advance.
+// Rebases queued times, runs the physics step and schedules this event again.
 // ----------------------------------------------------------------------------
 // Retail: 0x06360ad0
 void IVP_Time_Event_PSI::simulate_time_event(IVP_Environment* Environment)
@@ -1116,6 +1117,7 @@ void IVP_Time_Event_PSI::simulate_time_event(IVP_Environment* Environment)
     TimeManager->ScheduleListener(this, Environment->next_psi_time_base, Environment->next_psi_time_offset);
 }
 
+// Advances the cache stamp even when the time itself stays the same.
 // Retail: 0x0634ccd0
 void IVP_Environment::set_current_time(float TimeHi, float TimeLo)
 {
@@ -1125,6 +1127,7 @@ void IVP_Environment::set_current_time(float TimeHi, float TimeLo)
 }
 
 
+// The interval gate sees the requested target time before the step duration is clamped.
 // Retail: 0x0634cc80
 void IVP_Environment::simulate_dtime(float DeltaTime)
 {
@@ -1161,6 +1164,7 @@ IVP_Ball* IVP_Environment::create_ball(const float* BallRadius,
     return new IVP_Ball(get_root_cluster(), BallRadius, Template, Rotation, Position);
 }
 
+// Keeps the environment's gravity magnitude and its controller's vector in sync.
 // Retail: 0x0634cb20
 void IVP_Environment::set_gravity(const IVP_U_Point* Gravity)
 {
@@ -1183,6 +1187,7 @@ void IVP_Standard_Gravity_Controller::set_grav_vector(const IVP_U_Point* Gravity
     grav_vec.z = Gravity->z;
 }
 
+// Damps velocity and commits pending impulses before adding gravity.
 // Cores with IVP_CORE_PINNED set are skipped. The three sums are
 // formed in double and stored in the order z, x, y.
 // Retail: 0x06349530
@@ -1234,6 +1239,7 @@ IVP_Range_Manager::IVP_Range_Manager(IVP_Environment* Environment, int32_t bInDe
 {
 }
 
+// Splits one look-ahead distance between the two objects using their surface speed bounds.
 // Retail: 0x063603e0
 void IVP_Range_Manager::get_coll_range_intra_objects(const IVP_Real_Object* Object0, const IVP_Real_Object* Object1,
                                                      float* Range0, float* Range1)
@@ -1326,6 +1332,7 @@ void IVP_PerformanceCounter_Simple::start_pcount()
     CurrentElement = 0;
 }
 
+// Charges elapsed microseconds to the previous element before switching to Element.
 // Retail: 0x063602e0
 void IVP_PerformanceCounter_Simple::pcount(int32_t Element)
 {
@@ -1429,7 +1436,7 @@ IVP_Environment* IVP_Environment::construct(IVP_Environment_Manager* Registry,
     std::memset(this, 0, sizeof(IVP_Environment));
     IVP_Freeze_Manager_Init(&freeze_check_dtime);
 
-    sim_substate = 5;
+    sim_substate = PSI_IDLE;
     // The statistics block's first member is a back-pointer to the owner.
     statistics_owner = this;
 
@@ -1582,7 +1589,7 @@ IVP_Environment* IVP_Environment::construct(IVP_Environment_Manager* Registry,
     // Builds the construction template on the stack, passes it to create_ball
     // and tears it down again.
     {
-        float Bias = 1.0f;
+        float StaticBallRadius = 1.0f;
 
         IVP_RealObjectConstructionTemplate Template;
         Template.set_long_name("static_object");
@@ -1611,7 +1618,7 @@ IVP_Environment* IVP_Environment::construct(IVP_Environment_Manager* Registry,
         Position.k[2] = 0.0f;
 
         // Null orientation means identity.
-        static_object = create_ball(&Bias, &Template, nullptr, &Position);
+        static_object = create_ball(&StaticBallRadius, &Template, nullptr, &Position);
 
         // The template's destructor runs at scope exit.
     }

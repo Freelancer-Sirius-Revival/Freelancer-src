@@ -50,7 +50,7 @@ namespace
 // "not owned" flag in its top byte.
 //
 // The Robin Hood carry/swap order and the backward-shift deletion's
-// wraparound refDist follow the original exactly; do not simplify.
+// wraparound lastSlotIdeal follow the original exactly; do not simplify.
 //
 // The original's RemoveElem writes through a null pointer when the element is
 // absent; here it returns null, as FindElem does.
@@ -103,8 +103,8 @@ void IVP_VHash::Rehash(int NewSize)
 }
 
 // Doubles the table (to 2*mask+2) at 50% load, then the Robin
-// Hood insert: at each occupied slot the incoming entry displaces a resident
-// that sits closer to its ideal bucket, and the resident is carried forward.
+// Hood insert. Compare ideal bucket indices directly even on wraparound.
+// A smaller incoming index displaces the resident, which is carried forward.
 // HashIndex is already | 0x80000000.
 // Retail: 0x063523d0
 void IVP_VHash::AddElem(void* Elem, unsigned HashIndex)
@@ -126,16 +126,16 @@ void IVP_VHash::AddElem(void* Elem, unsigned HashIndex)
     NElemsAndFlags = ReplaceLow24PreserveTopByte(NElemsAndFlags, (NElemsAndFlags + 1) & 0xffffffu);
 
     void* residentValue = slot->Elem;
-    unsigned curIdx = idx;
+    unsigned carryIdeal = idx;
     while (residentValue != nullptr)
     {
         unsigned residentHash = slot->HashIndex;
         unsigned residentIdeal = residentHash & mask2;
-        if (static_cast<int>(curIdx) < static_cast<int>(residentIdeal))
+        if (static_cast<int>(carryIdeal) < static_cast<int>(residentIdeal))
         {
             slot->Elem = value;
             slot->HashIndex = hash;
-            curIdx = residentIdeal;
+            carryIdeal = residentIdeal;
             value = residentValue;
             hash = residentHash;
         }
@@ -182,10 +182,10 @@ void* IVP_VHash::RemoveElem(void* Elem, unsigned HashIndex)
     unsigned mask = static_cast<unsigned>(SizeMm);
     NElemsAndFlags = ReplaceLow24PreserveTopByte(NElemsAndFlags, (NElemsAndFlags - 1) & 0xffffffu);
 
-    unsigned refDist = mask;
+    unsigned lastSlotIdeal = mask;
     if (buckets[mask].Elem != nullptr)
     {
-        refDist = buckets[mask].HashIndex & mask;
+        lastSlotIdeal = buckets[mask].HashIndex & mask;
     }
 
     unsigned vacant = idx;
@@ -196,8 +196,8 @@ void* IVP_VHash::RemoveElem(void* Elem, unsigned HashIndex)
         bool doShift = false;
         if (static_cast<int>(vacant) < static_cast<int>(scan))
         {
-            if (((static_cast<int>(refDist) <= static_cast<int>(scanIdeal)) &&
-                 (scanIdeal != refDist || static_cast<int>(scan) < static_cast<int>(scanIdeal))) ||
+            if (((static_cast<int>(lastSlotIdeal) <= static_cast<int>(scanIdeal)) &&
+                 (scanIdeal != lastSlotIdeal || static_cast<int>(scan) < static_cast<int>(scanIdeal))) ||
                 (static_cast<int>(scanIdeal) <= static_cast<int>(vacant)))
             {
                 doShift = true;
@@ -209,7 +209,7 @@ void* IVP_VHash::RemoveElem(void* Elem, unsigned HashIndex)
             {
                 break;
             }
-            if (static_cast<int>(refDist) <= static_cast<int>(scanIdeal))
+            if (static_cast<int>(lastSlotIdeal) <= static_cast<int>(scanIdeal))
             {
                 doShift = true;
             }
@@ -290,6 +290,7 @@ IVP_VHash_Store::IVP_VHash_Store(int InSize)
     ElemsStore = static_cast<IVP_VHash_Store_Slot*>(calloc(static_cast<size_t>(InSize), sizeof(IVP_VHash_Store_Slot)));
 }
 
+// Release only the slot array, leaving the keys, values and any preallocated buffer to the caller.
 // Retail: 0x06352620
 IVP_VHash_Store::~IVP_VHash_Store()
 {
@@ -337,7 +338,7 @@ void IVP_VHash_Store::AddElem(void* Key, void* Value)
 
 // Raw Robin Hood insert (HashIndex has its top bit set). The
 // carried entry starts as (Key, Value, HashIndex) and is swapped with each
-// resident that sits closer to its ideal bucket.
+// resident whose ideal bucket has a larger index, even on wraparound.
 // Retail: 0x06352720
 void IVP_VHash_Store::AddElem(void* Key, void* Value, unsigned HashIndex)
 {
@@ -388,8 +389,8 @@ void* IVP_VHash_Store::RemoveElem(void* Key)
     return RemoveElem(Key, hash);
 }
 
-// Raw backward-shift erase; returns the removed value, or null when the key is
-// absent.
+// Return the removed value, or null on a miss. The last vacancy keeps its value,
+// so FindElem probes through it and Rehash can copy it with a null key.
 // Retail: 0x06352830
 void* IVP_VHash_Store::RemoveElem(void* Key, unsigned HashIndex)
 {
@@ -419,10 +420,10 @@ void* IVP_VHash_Store::RemoveElem(void* Key, unsigned HashIndex)
     NElems = NElems - 1;
 
     unsigned vacant = foundIdx;
-    unsigned refDist = mask;
+    unsigned lastSlotIdeal = mask;
     if (buckets[mask].key != nullptr)
     {
-        refDist = buckets[mask].hash & mask;
+        lastSlotIdeal = buckets[mask].hash & mask;
     }
     unsigned scan = (vacant + 1) & mask;
     IVP_VHash_Store_Slot* scanSlot = &buckets[scan];
@@ -432,8 +433,8 @@ void* IVP_VHash_Store::RemoveElem(void* Key, unsigned HashIndex)
         bool doShift = false;
         if (static_cast<int>(vacant) < static_cast<int>(scan))
         {
-            if (((static_cast<int>(refDist) <= static_cast<int>(scanIdeal)) &&
-                 (scanIdeal != refDist || static_cast<int>(scan) < static_cast<int>(scanIdeal))) ||
+            if (((static_cast<int>(lastSlotIdeal) <= static_cast<int>(scanIdeal)) &&
+                 (scanIdeal != lastSlotIdeal || static_cast<int>(scan) < static_cast<int>(scanIdeal))) ||
                 (static_cast<int>(scanIdeal) <= static_cast<int>(vacant)))
             {
                 doShift = true;
@@ -445,7 +446,7 @@ void* IVP_VHash_Store::RemoveElem(void* Key, unsigned HashIndex)
             {
                 break;
             }
-            if (static_cast<int>(refDist) <= static_cast<int>(scanIdeal))
+            if (static_cast<int>(lastSlotIdeal) <= static_cast<int>(scanIdeal))
             {
                 doShift = true;
             }

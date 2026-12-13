@@ -38,9 +38,8 @@ namespace
         return Node->radius;
     }
 
-    // The "does FeatureA or FeatureB win" decision shared by RecalcWinnerLedgePair and
-    // exact_mindist_went_invalid: A flagged (SizeAndFlags & 3) and B not -> B (0); both
-    // flagged -> the larger ledgetree-node radius (ties to A); else A (1).
+    // WinnerFlag indexes the tree to descend. Choose the only hull with children,
+    // or the larger hull if both have children. Ties go to synapse 1.
     int32_t RecalcWinnerFlag(const IVP_Compact_Edge* FeatureA, const IVP_Compact_Edge* FeatureB)
     {
         const IVP_Compact_Ledge* LedgeA = FeatureA->GetCompactLedge();
@@ -66,9 +65,7 @@ namespace
 // ---------------------------------------------------------------------------
 // IVP_Complex_Mindist
 // ---------------------------------------------------------------------------
-// The hull pool is the IVP_Priority_Pool inside each object's hull manager
-// (ivp_real_object.h).
-
+// Start without a selected subtree. The first recursive update sets WinnerFlag.
 // Retail: 0x06362ab0
 IVP_Complex_Mindist::IVP_Complex_Mindist(IVP_Environment* Environment, IVP_Collision_Delegator* Delegator)
     : IVP_Ledge_Mindist(Environment, Delegator)
@@ -90,11 +87,8 @@ IVP_Complex_Mindist::~IVP_Complex_Mindist()
     ClearChildren();
 }
 
-// The caller insert_lazy_mindist passes the manager; it is not read. Over the
-// spawn cap -> return; else WinnerFlag, the intra-object collision range
-// (get_coll_range_intra_objects), status STATUS_HULL_RECURSIVE,
-// SpawnOrDeferChild(R0 + R1). No DetachMindist and no insert_hull_mindist here
-// (unlike do_impact / exact_mindist_went_invalid).
+// The lazy insertion path already has a hull entry. Select a subtree and
+// create children without detaching the parent or inserting it again.
 // Retail: 0x06362840
 void IVP_Complex_Mindist::RecalcWinnerLedgePair(IVP_Mindist_Manager* /*Manager*/)
 {
@@ -112,28 +106,9 @@ void IVP_Complex_Mindist::RecalcWinnerLedgePair(IVP_Mindist_Manager* /*Manager*/
     SpawnOrDeferChild((float)((double)(Range0) + Range1));
 }
 
-// This class's do_impact override, dispatched by UpdatePerTick. A and B are
-// ShapeTypeA and ShapeTypeB.
-//   Over the spawn cap -> hand-off.
-//   "Hand-off" = a direct call of the base IVP_Ledge_Mindist::do_impact,
-//     skipping the epilogue.
-//   A outside IVP_SYNAPSE_POINT..IVP_SYNAPSE_BALL -> null-store trap -> epilogue.
-//   A = IVP_SYNAPSE_POINT / IVP_SYNAPSE_BALL: B out of range -> trap;
-//     B = IVP_SYNAPSE_POINT / IVP_SYNAPSE_BALL -> hand-off;
-//     B = IVP_SYNAPSE_EDGE FeatureB's own bit 31 (unmasked), B = IVP_SYNAPSE_POLY
-//     FeatureB's triangle bit 31 (masked): set -> WinnerFlag 1, clear ->
-//     hand-off.
-//   A = IVP_SYNAPSE_EDGE: B = IVP_SYNAPSE_POINT / IVP_SYNAPSE_BALL FeatureA's
-//     triangle bit 31: set -> 0, clear -> hand-off. B = IVP_SYNAPSE_EDGE: own
-//     bits of B then A:
-//     B clear & A set -> 0, both clear -> hand-off, B set & A clear -> 1,
-//     both set -> radius(ledgeA) <= radius(ledgeB) or unordered -> 1,
-//     A > B -> 0.
-//     Any other B -> null-store trap -> epilogue.
-//   A = IVP_SYNAPSE_POLY: FeatureA's triangle bit 31: set -> 0, clear -> hand-off.
-//   Epilogue: DetachMindist (env's manager), the intra-object
-//     range, insert_hull_mindist(R0 + R1), status STATUS_HULL_RECURSIVE,
-//     SpawnOrDeferChild(R0 + R1).
+// Resolve the impact on this pair unless a flagged feature requires descending
+// into its hull. For two piercing edges descend into the larger hull, choosing
+// synapse 1 on ties. Above the spawn limit always resolve on this pair.
 // Retail: 0x06362650
 void IVP_Complex_Mindist::do_impact()
 {
@@ -224,9 +199,8 @@ void IVP_Complex_Mindist::do_impact()
     SpawnOrDeferChild((float)((double)(Range0) + Range1));
 }
 
-// Over the spawn cap -> detach and insert_invalid_mindist; else
-// RecalcWinnerFlag and the do_impact epilogue, with DetachMindist on the
-// ARGUMENT rather than the environment's manager.
+// An invalid pair can still be resolved by its children. Above the spawn
+// limit leave it on the supplied manager's invalid list instead.
 // Retail: 0x06362920
 void IVP_Complex_Mindist::exact_mindist_went_invalid(IVP_Mindist_Manager* Manager)
 {
@@ -249,11 +223,8 @@ void IVP_Complex_Mindist::exact_mindist_went_invalid(IVP_Mindist_Manager* Manage
     SpawnOrDeferChild((float)((double)(Range0) + Range1));
 }
 
-// With w = WinnerFlag: the losing side's ledge
-// is the single ledge, the winning side's the root, and IVP_Create_Exact_Mindists
-// re-synchronises Children with this object's IVP_Collision_Delegator base as
-// delegator; the change in count goes to change_spawned_mindist_count. As in the
-// original, w is not range-checked (the recalc family writes 0 / 1 before calling).
+// Keep the other ledge fixed and refresh the children under the selected root.
+// Report only the change in the number of children to the delegator.
 // Retail: 0x06362c70
 void IVP_Complex_Mindist::SpawnOrDeferChild(float Radius)
 {
@@ -386,6 +357,7 @@ int32_t IVP_Complex_Mindist::get_spawned_mindist_count()
     return SpawnedMindistCount;
 }
 
+// Count descendants locally and propagate the change up the delegator chain.
 // Retail: 0x06362ea0
 void IVP_Complex_Mindist::change_spawned_mindist_count(int32_t Change)
 {

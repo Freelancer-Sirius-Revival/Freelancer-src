@@ -109,14 +109,14 @@ void IVP_Controller_Reconcile_Associated_Cores(IVP_Environment* const* Environme
 
     IVP_Simulation_Unit* PrevSimUnit = nullptr;
     bool MergeHappened = false;
-    int MovementByteAcc = 8;
+    int MovementByteAcc = IVP_MT_NOT_SIM;
 
     for (int i = static_cast<int>(Cores->n_elems) - 1; i >= 0; --i)
     {
         IVP_Core* Core = Cores->ElementAt(i);
         if ((Core->Flags & IVP_CORE_PHYSICAL_UNMOVEABLE) != 0)
         {
-            continue; // dying/invalid core -- skipped entirely, not even re-registered
+            continue; // Fixed cores do not join the controller's simulation unit.
         }
 
         MovementByteAcc &= static_cast<int8_t>(Core->MovementState & 0xFF);
@@ -151,7 +151,7 @@ void IVP_Controller_Reconcile_Associated_Cores(IVP_Environment* const* Environme
         PrevSimUnit->rebuild_controller_buckets();
     }
 
-    if (MovementByteAcc < 8)
+    if (MovementByteAcc < IVP_MT_NOT_SIM)
     {
         PrevSimUnit->revive_if_sleeping(*EnvironmentPtrHolder);
     }
@@ -178,6 +178,7 @@ IVP_U_Vector<IVP_Core>* IVP_Controller_Independent::get_associated_controlled_co
     return &G_IndependentControlledCores;
 }
 
+// Registers the controller with the body's core after setting the initial target and limits.
 // Retail: 0x06342c80
 IVP_Controller_Motion::IVP_Controller_Motion(IVP_Real_Object* InBody,
                                              IVP_Controller_Motion_Parms const& Parms)
@@ -244,7 +245,7 @@ void IVP_Controller_Motion::core_is_going_to_be_deleted_event(IVP_Core* DeletedC
     delete this;
 }
 
-// IVP_Controller_Motion's priority, below PhySys::Controller's IVP_CP_MOTION (1500).
+// IVP_Controller_Motion's priority, below PhySys::CController's IVP_CP_MOTION (1500).
 // No IVP_CONTROLLER_PRIORITY enumerator is confirmed for 500.
 constexpr IVP_CONTROLLER_PRIORITY MOTION_CONTROLLER_PRIORITY = (IVP_CONTROLLER_PRIORITY)500;
 

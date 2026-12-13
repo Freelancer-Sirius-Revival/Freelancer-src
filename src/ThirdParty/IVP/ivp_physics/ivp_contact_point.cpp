@@ -93,11 +93,6 @@ namespace
         Out[3] = Values[3] * Factors[3];
     }
 
-    inline float Ivp_ReactionFloatAt(const unsigned char* Base, int Offset)
-    {
-        return *reinterpret_cast<const float*>(Base + Offset);
-    }
-
     // ((A.z*B.z + A.y*B.y) + A.x*B.x), returned unrounded.
     // Retail: 0x0628be40
     inline double Ivp_ReactionDotZYX(const float* A, const float* B)
@@ -130,39 +125,39 @@ namespace
     }
 
     // Builds up to three rows (tangent 0, tangent 1, aux axis) of the core's
-    // reaction to a unit impulse along the axis at posRef and accumulates their
+    // reaction to a unit impulse along the axis at ContactPointWS and accumulates their
     // products into the context's sums.
     // Retail: 0x063658f0
     void
-    ReactionFrameAccumulateCore(IVP_Friction_Basis_Context* thisPtr, const float* posRef, IVP_Core* structPtr,
+    ReactionFrameAccumulateCore(IVP_Friction_Basis_Context* Ctx, const float* ContactPointWS, IVP_Core* Core,
                                 float* basis1, float* basis2, float sign)
     {
-        const float* TangentDir0 = thisPtr->TangentDir0;
-        const IVP_U_Matrix3* const Rotation = &structPtr->MWorldFCore;
-        thisPtr->LastCoreRotation = Rotation;
-        const float* Weight = &structPtr->InvRotInertia.x; // [3] is InvMass
-        const float* RotSpeed = &structPtr->RotSpeed.x;
-        const float* Speed = &structPtr->Speed.x;
-        float* const SumA00 = &thisPtr->A[0][0];
-        float* const SumA01 = &thisPtr->A[0][1];
-        float* const SumA02 = &thisPtr->A[0][2];
-        float* const SumA11 = &thisPtr->A[1][1];
-        float* const SumA12 = &thisPtr->A[1][2];
-        float* const SumA22 = &thisPtr->A[2][2];
-        float* const SumV0 = &thisPtr->RelVel[0];
-        float* const SumV1 = &thisPtr->RelVel[1];
-        float* const SumV2 = &thisPtr->RelVel[2];
+        const float* TangentDir0 = Ctx->TangentDir0;
+        const IVP_U_Matrix3* const Rotation = &Core->MWorldFCore;
+        Ctx->LastCoreRotation = Rotation;
+        const float* Weight = &Core->InvRotInertia.x; // [3] is InvMass
+        const float* RotSpeed = &Core->RotSpeed.x;
+        const float* Speed = &Core->Speed.x;
+        float* const SumA00 = &Ctx->A[0][0];
+        float* const SumA01 = &Ctx->A[0][1];
+        float* const SumA02 = &Ctx->A[0][2];
+        float* const SumA11 = &Ctx->A[1][1];
+        float* const SumA12 = &Ctx->A[1][2];
+        float* const SumA22 = &Ctx->A[2][2];
+        float* const SumV0 = &Ctx->RelVel[0];
+        float* const SumV1 = &Ctx->RelVel[1];
+        float* const SumV2 = &Ctx->RelVel[2];
 
-        // posRef - core position, rounded to three floats.
+        // ContactPointWS - core position, rounded to three floats.
         IVP_U_Point Delta;
-        Delta.k[0] = (float)((double)(posRef[0]) - Ivp_ReactionFloatAt(reinterpret_cast<unsigned char*>(structPtr), 0x124));
-        Delta.k[1] = (float)((double)(posRef[1]) - Ivp_ReactionFloatAt(reinterpret_cast<unsigned char*>(structPtr), 0x128));
-        Delta.k[2] = (float)((double)(posRef[2]) - Ivp_ReactionFloatAt(reinterpret_cast<unsigned char*>(structPtr), 0x12c));
+        Delta.k[0] = (float)((double)(ContactPointWS[0]) - Core->MWorldFCore.vv.k[0]);
+        Delta.k[1] = (float)((double)(ContactPointWS[1]) - Core->MWorldFCore.vv.k[1]);
+        Delta.k[2] = (float)((double)(ContactPointWS[2]) - Core->MWorldFCore.vv.k[2]);
 
         // --- row 0 (tangent 0) ---
         {
             double R0, R1, R2;
-            Ivp_ReactionRow(structPtr, Delta.k, TangentDir0, R0, R1, R2);
+            Ivp_ReactionRow(Core, Delta.k, TangentDir0, R0, R1, R2);
             basis1[0] = (float)(R0);
             const float B1Y = (float)(R1);
             basis1[3] = 1.0f;
@@ -190,7 +185,7 @@ namespace
             *SumV0 = (float)((LinearPart + AngularPart) * sign + *SumV0);
         }
 
-        const float* TangentDir1 = thisPtr->TangentDir1;
+        const float* TangentDir1 = Ctx->TangentDir1;
         if (TangentDir1 == nullptr)
             return;
 
@@ -199,7 +194,7 @@ namespace
         float* const Basis2Row1 = basis2 + 4;
         {
             double R0, R1, R2;
-            Ivp_ReactionRow(structPtr, Delta.k, TangentDir1, R0, R1, R2);
+            Ivp_ReactionRow(Core, Delta.k, TangentDir1, R0, R1, R2);
             Basis1Row1[0] = (float)(R0);
             Basis1Row1[1] = (float)(R1);
             Basis1Row1[2] = (float)(R2);
@@ -223,7 +218,7 @@ namespace
 
             // rot_speed . row1 (z, y, x) + speed . tangent1 (z, y, x); tangent1 is read
             // again from the context.
-            const float* TangentDir1Reload = thisPtr->TangentDir1;
+            const float* TangentDir1Reload = Ctx->TangentDir1;
             const double AngularPart = ((double)(Basis1Row1[2]) * RotSpeed[2] +
                                         (double)(Basis1Row1[1]) * RotSpeed[1]) +
                                        (double)(Basis1Row1[0]) * RotSpeed[0];
@@ -233,7 +228,7 @@ namespace
             *SumV1 = (float)((AngularPart + LinearPart) * sign + *SumV1);
         }
 
-        const float* AuxAxis = thisPtr->AuxAxis;
+        const float* AuxAxis = Ctx->AuxAxis;
         if (AuxAxis == nullptr)
             return;
 
@@ -266,30 +261,30 @@ namespace
     // Basis2[0] with +1.0f, core1 -> Basis1[1] / Basis2[1] with -1.0f.
     // Retail: 0x06365d50
     void
-    ReactionFrameInit(IVP_Friction_Basis_Context* thisPtr, IVP_Core* posA, IVP_Core* posB, const Vector* structShared,
+    ReactionFrameInit(IVP_Friction_Basis_Context* Ctx, IVP_Core* CoreA, IVP_Core* CoreB, const Vector* ContactPointWS,
                       const float* tangentDir0, const float* tangentDir1, const float* auxAxis)
     {
-        thisPtr->TangentDir0 = tangentDir0;
-        thisPtr->TangentDir1 = tangentDir1;
-        thisPtr->AuxAxis = auxAxis;
+        Ctx->TangentDir0 = tangentDir0;
+        Ctx->TangentDir1 = tangentDir1;
+        Ctx->AuxAxis = auxAxis;
 
         if (tangentDir1 != nullptr) {
-            std::memset(thisPtr->A, 0, sizeof(thisPtr->A));   // 12 dwords
-            thisPtr->RelVel[0] = 0.0f;
-            thisPtr->RelVel[1] = 0.0f;
-            thisPtr->RelVel[2] = 0.0f;
+            std::memset(Ctx->A, 0, sizeof(Ctx->A));   // 12 dwords
+            Ctx->RelVel[0] = 0.0f;
+            Ctx->RelVel[1] = 0.0f;
+            Ctx->RelVel[2] = 0.0f;
         } else {
-            thisPtr->A[0][0] = 0.0f;
-            thisPtr->RelVel[0] = 0.0f;
+            Ctx->A[0][0] = 0.0f;
+            Ctx->RelVel[0] = 0.0f;
         }
 
-        if (posA != 0) {
-            ReactionFrameAccumulateCore(thisPtr, &structShared->x, posA,
-                                        thisPtr->Basis1[0], thisPtr->Basis2[0], 1.0f);
+        if (CoreA != 0) {
+            ReactionFrameAccumulateCore(Ctx, &ContactPointWS->x, CoreA,
+                                        Ctx->Basis1[0], Ctx->Basis2[0], 1.0f);
         }
-        if (posB != 0) {
-            ReactionFrameAccumulateCore(thisPtr, &structShared->x, posB,
-                                        thisPtr->Basis1[1], thisPtr->Basis2[1], -1.0f);
+        if (CoreB != 0) {
+            ReactionFrameAccumulateCore(Ctx, &ContactPointWS->x, CoreB,
+                                        Ctx->Basis1[1], Ctx->Basis2[1], -1.0f);
         }
     }
 
@@ -312,42 +307,42 @@ namespace
     // which is rounded to float.
     // Retail: 0x06365df0
     void
-    ReactionFrameApplyImpulse(IVP_Friction_Basis_Context* thisPtr, IVP_Core* structA, IVP_Core* structB,
+    ReactionFrameApplyImpulse(IVP_Friction_Basis_Context* Ctx, IVP_Core* CoreA, IVP_Core* CoreB,
                               const float* impulse)
     {
-        if (structA != nullptr)
+        if (CoreA != nullptr)
         {
-            const float InvMassA = structA->InvMass;
-            float* const SpeedA = &structA->Speed.x;
-            float* const RotSpeedA = &structA->RotSpeed.x;
-            const float* TangentDir0 = thisPtr->TangentDir0;
+            const float InvMassA = CoreA->InvMass;
+            float* const SpeedA = &CoreA->Speed.x;
+            float* const RotSpeedA = &CoreA->RotSpeed.x;
+            const float* TangentDir0 = Ctx->TangentDir0;
 
             // speed += tangent0 * float(inv_mass*impulse[0]).
             const float Scale0 = (float)((double)(InvMassA) * impulse[0]);
             Ivp_ReactionAddScaled(SpeedA, TangentDir0, Scale0);
 
             // inv_mass*impulse[1] kept extended; tangent1 has no null check.
-            const float* TangentDir1 = thisPtr->TangentDir1;
+            const float* TangentDir1 = Ctx->TangentDir1;
             Ivp_ReactionAddScaled(SpeedA, TangentDir1, (double)(InvMassA) * impulse[1]);
 
             // rot_speed += impulse[0] * basis2 row 0, then impulse[1] * row 1.
-            Ivp_ReactionAddScaled(RotSpeedA, &thisPtr->Basis2[0][0], impulse[0]);
-            Ivp_ReactionAddScaled(RotSpeedA, &thisPtr->Basis2[0][4], impulse[1]);
+            Ivp_ReactionAddScaled(RotSpeedA, &Ctx->Basis2[0][0], impulse[0]);
+            Ivp_ReactionAddScaled(RotSpeedA, &Ctx->Basis2[0][4], impulse[1]);
         }
 
-        if (structB != nullptr)
+        if (CoreB != nullptr)
         {
-            const double InvMassB = structB->InvMass;
-            float* const SpeedB = &structB->Speed.x;
-            float* const RotSpeedB = &structB->RotSpeed.x;
+            const double InvMassB = CoreB->InvMass;
+            float* const SpeedB = &CoreB->Speed.x;
+            float* const RotSpeedB = &CoreB->RotSpeed.x;
 
             // -(inv_mass*impulse[0]) kept extended, times tangent0.
-            Ivp_ReactionAddScaled(SpeedB, thisPtr->TangentDir0, -(InvMassB * impulse[0]));
+            Ivp_ReactionAddScaled(SpeedB, Ctx->TangentDir0, -(InvMassB * impulse[0]));
             // -(inv_mass*impulse[1]), times tangent1.
-            Ivp_ReactionAddScaled(SpeedB, thisPtr->TangentDir1, -(InvMassB * impulse[1]));
+            Ivp_ReactionAddScaled(SpeedB, Ctx->TangentDir1, -(InvMassB * impulse[1]));
             // rot_speed += -impulse[i] * basis2 row i of core1.
-            Ivp_ReactionAddScaled(RotSpeedB, &thisPtr->Basis2[1][0], -(double)(impulse[0]));
-            Ivp_ReactionAddScaled(RotSpeedB, &thisPtr->Basis2[1][4], -(double)(impulse[1]));
+            Ivp_ReactionAddScaled(RotSpeedB, &Ctx->Basis2[1][0], -(double)(impulse[0]));
+            Ivp_ReactionAddScaled(RotSpeedB, &Ctx->Basis2[1][4], -(double)(impulse[1]));
         }
     }
 } // namespace
@@ -412,7 +407,7 @@ namespace
     }
 
     // ========================================================================
-    // The single-body ("SolverMode == 1") half of IVP_ListManager::ClampFrictionCone's
+    // The single-direction ("SolverMode == 1") half of IVP_ListManager::ClampFrictionCone's
     // per-dist dispatch, and the exact one-dimensional counterpart of
     // IVP_ApplyContactReactionPair below: instead of solving a 2x2 row in a
     // tangent-plane basis, it solves ONE scalar impulse magnitude along a
@@ -427,7 +422,7 @@ namespace
     //      velocity of each body at its own contact point (Owner->CoordOS[N]).
     //   4. Denominator = sum over both bodies of the point-velocity response
     //      to a unit impulse of +-Direction along itself -- the standard
-    //      scalar effective mass. Body 0 gets +1, body 1 gets -1
+    //      scalar inverse effective mass. Body 0 gets +1, body 1 gets -1
     //      (the sign flips at the end of each iteration, so the flip happens
     //      even for a skipped kinematic body).
     //   5. If Denominator <= 1e-10f nothing is applied.
@@ -568,7 +563,7 @@ namespace
     //  * AXIS-LOCK PATH -- taken only when Owner->ContactCores[0] has an
     //    AxisLock (see ivp_core.h), Owner->ContactCores[1] is null, and either
     //    the next dist of the system (ListManagerListNext) is null
-    //    or its NowFrictionPressure is exactly 0. It replaces Owner's
+    //    or its NowFrictionPressure is zero or unordered. It replaces Owner's
     //    own tangent pair with a basis built from the locked axis (column
     //    AxisIndex of the lock frame, rotated into world space by the
     //    OPPOSING core's MWorldFCore), solves in that basis instead, refreshes
@@ -858,6 +853,7 @@ namespace
         return Out;
     }
 
+    // Moves the two spans toward their mean along the line joining the contacts.
     // With the original's x87 rounding points (extended kept as double, float at
     // each store):
     //   Sign = -1 unless A->Synapse1.l_obj->core == B->Synapse1.l_obj->core;
@@ -931,7 +927,9 @@ namespace
         AccumForB->z = AccumForB->z + DeltaB.z;
     }
 
-    //   n = pair->AttachedCtx.n_elems; Copy = arena->GetMem(n*4).
+    // Accumulates corrections for nearly parallel or antiparallel contact normals
+    // before applying any of them to the stored spans.
+    //   n = Pair->AttachedCtx.n_elems; Copy = arena->GetMem(n*4).
     //   Weight = float(1.0 / (n + 1e-10f)), one rounding.
     //   Accum = _alloca(n * 16); from the top, Copy[i] = elems[i] and
     //     Accum[i].xyz = 0.
@@ -1367,7 +1365,7 @@ namespace
 //   Per dist, top to bottom: the clamp above, then SolverMode == 1 ->
 //     IVP_ApplyContactReactionSingle, else IVP_ApplyContactReactionPair whose
 //     return is added into a float sum.
-//   Sum > 0 (ordered) -> IntegratedAntiEnergy += sum, one rounding.
+//   Only a positive correctionSum increases IntegratedAntiEnergy.
 // Retail: 0x06354c10
 void IVP_ListManager::ClampFrictionCone(const IVP_Event_Sim* EventSim)
 {

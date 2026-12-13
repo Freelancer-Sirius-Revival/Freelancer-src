@@ -38,8 +38,8 @@ struct IVP_Ray_Solver_Template
 class IVP_Ray_Hit_Listener
 {
 public:
-    // Called with (object, ledge, triangle, hit distance, hit surface normal in the
-    // object's space). The ball path passes ledge = triangle = nullptr.
+    // Polygon hits supply an object-space normal. Ball hits supply a world-space
+    // normal and null ledge and triangle pointers.
     virtual void add_hit_object(IVP_Real_Object* Object, const IVP_Compact_Ledge* Ledge,
                                 const IVP_Compact_Triangle* Triangle, float HitDist,
                                 IVP_U_Point* HitSurfaceNormal) = 0;

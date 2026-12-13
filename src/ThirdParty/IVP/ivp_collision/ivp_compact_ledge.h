@@ -142,10 +142,9 @@ public:
         return TriInfo & 0x0FFF;
     }
 
-    // Bits [23:12] of TriInfo (as read by IVP_WalkPiercingTriangleChain): the classic IVP
-    // pierce_index, a triangle index into the same ledge. The classic
-    // material_index:7 / is_virtual:1 sub-fields inside these bits are not
-    // confirmed and not modeled.
+    // The ledge generator stores the pierce partner's triangle index in bits
+    // 12 through 23. The material tag occupies bits 24 through 30. Recursive
+    // impact tests read bit 31 separately from the edge's piercing flag.
     inline uint32_t GetPierceIndex() const
     {
         return (TriInfo >> 12) & 0x0FFF;

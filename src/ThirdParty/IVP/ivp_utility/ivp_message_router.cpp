@@ -39,6 +39,7 @@ void IVP_Message_Router::Print(int32_t Category, const char* Text)
     printf("%s", Text);
 }
 
+// Callers supply a nonnegative category. Retail checks only the upper bound.
 // Retail: 0x06392220
 int32_t IVP_Message_Router::IsCategoryEnabled(int32_t Category) const
 {
@@ -57,7 +58,7 @@ int32_t IVP_Message_Router::IsCategoryEnabled(int32_t Category) const
     return 1;
 }
 
-// Vsprintf into a 0x1000-byte stack buffer, then Print.
+// Callers check the category before calling Report. Print receives the formatted text directly.
 // Retail: 0x06392250
 void IVP_Message_Router::Report(int32_t Category, const char* Format, ...)
 {

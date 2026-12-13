@@ -231,7 +231,8 @@ void IVP_Impact_Solver::PopulateEffectiveMasses(const Vector* NormalWS)
     }
 }
 
-// Returned unrounded (x87 ST0).
+// Estimates the normal impulse from closing speed and twice the reduced mass.
+// The caller takes a tenth of the unrounded estimate for each trial step.
 // Retail: 0x06358630
 double IVP_Impact_Solver::CalcImpulseNeeded2()
 {
@@ -476,6 +477,7 @@ void IVP_Impact_Solver::CommitCoreVelocityImmediate(int32_t CoreIndex)
     }
 }
 
+// Stores the difference from the live velocities for the next commit.
 // Retail: 0x06358270
 void IVP_Impact_Solver::CommitCoreVelocityDeferred(int32_t CoreIndex)
 {
@@ -629,7 +631,8 @@ namespace
     }
 } // namespace
 
-// Only caller: IVP_Impact_Solver_Long_Term::DoImpactLongTerm.
+// Resolves the impact on working velocities that include both cores' pending changes.
+// FinalizeImpact clears the output slot of a core whose velocity change is deferred.
 // Retail: 0x063578a0
 void IVP_Impact_Solver::DoImpactSystem(IVP_Core* CoresOut[2], int32_t bAllowDeferred, int32_t ImpactCounter,
                                        float RescueSpeedAddon)

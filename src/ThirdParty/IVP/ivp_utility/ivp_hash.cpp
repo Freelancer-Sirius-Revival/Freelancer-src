@@ -81,6 +81,7 @@ IVP_Hash::~IVP_Hash()
     }
 }
 
+// Return the newest byte-for-byte match or the default supplied at construction.
 // Retail: 0x06356ac0
 unsigned IVP_Hash::Find(const void* Key)
 {
@@ -98,8 +99,7 @@ unsigned IVP_Hash::Find(const void* Key)
     return DefaultValue;
 }
 
-// Head insert with no duplicate check (a repeated key shadows
-// and leaks the earlier node, as in the original).
+// A repeated key shadows the old node, which stays linked until destruction.
 // Retail: 0x06356b40
 void IVP_Hash::Add(const void* Key, unsigned Value)
 {

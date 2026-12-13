@@ -163,7 +163,7 @@ public:
     IVP_U_Vector<IVP_U_Active_Float_Delayed> DelayedFloats;
     IVP_U_Vector<IVP_U_Active_Int_Delayed> DelayedInts;
     IVP_U_Active_Terminal_Double* CurrentTime;             // "current_time"
-    // Lookup key whose Name is set per lookup.
+    // Borrows the caller's name during each lookup. Reset it before the template can free it.
     IVP_U_Active_Value* SearchTemplate;
 
     explicit IVP_U_Active_Value_Manager(int32_t DeleteOnEnvDeleteIn);
@@ -194,8 +194,8 @@ public:
     // A new named float, or null if the name
     // exists. DECOMP-LOCAL NAME.
     virtual IVP_U_Active_Float* CreateActiveFloat(const char* Name, float Value);
-    // DECOMP-LOCAL NAME.
+    // The named integer, created if missing. DECOMP-LOCAL NAME.
     virtual IVP_U_Active_Int* GetActiveInt(const char* Name, int32_t Value);
-    // DECOMP-LOCAL NAME.
+    // A new named integer, or null if the name exists. DECOMP-LOCAL NAME.
     virtual IVP_U_Active_Int* CreateActiveInt(const char* Name, int32_t Value);
 };
