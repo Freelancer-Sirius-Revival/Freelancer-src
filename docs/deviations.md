@@ -1,20 +1,14 @@
 # Deviations from the original
 
-This page lists every way the decomp behaves differently from the original game, as a player, a server owner or a modder meets it. The entries run from the most noticeable to the least: what every player sees at the first start, the modern improvements and defect fixes that are always on, the settings whose defaults differ from the original, the changes that current Windows needs, the parts that differ because the original's form cannot be rebuilt, and last the places where the decomp gives a defined result where the original's is undefined. Comments in `src/` refer to the entries by their heading.
+This page compares the original Freelancer with a fresh installation of the decomp. For example, the original starts in exclusive full screen and plays the opening movies. The decomp opens a borderless window at desktop resolution and goes straight to the main menu.
 
-What never differs from the original: the values both sides of a multiplayer game must agree on, the gameplay numbers, the economy, the AI and the physics, and the bytes of packets and save files. A decomp client plays on an original server, and an original client plays on a decomp server.
+- [Default settings](#defaults-that-differ-from-the-original) compare the two games and give the INI values for restoring the original behaviour.
+- The [weapon group example](#weapon-group-controls) shows how the same actions can leave you with different saved groups.
+- [Always-on improvements](#always-on-modern-improvements) and [fixes](#fixes-always-on-and-opt-in) explain which changes are built in and which require a switch.
 
-Differences that are a matter of preference, visual/performance trade-off or mod compatibility are settings of `decomp_extended.ini`, the decomp's own settings file (reference: [ini/decomp_extended.md](ini/decomp_extended.md)). Each such entry names the key and the value that gives the original's behaviour. Improvements and bug fixes where keeping the original's broken or 2003-era behaviour has no practical benefit are always on without a key, so that `decomp_extended.ini` and the source stay manageable.
+The default changes leave the economy, AI, physics, save format and multiplayer protocol compatible with the original. A decomp client can play on an original server and vice versa.
 
-Not on this page:
-
-- Defects of the original that the decomp corrects: [retail_bugs_fixed.md](retail_bugs_fixed.md). Fixes that alter vanilla gameplay balance, AI behaviour or previously hidden stock art have a key in `[Fixes]` of `decomp_extended.ini` (off by default); all other fixes are always on.
-- Defects of the original that the decomp keeps: [retail_bugs_kept.md](retail_bugs_kept.md).
-- Quirks of the original's packet format, which the decomp keeps so that it stays compatible with original servers and clients: [re/packet_format_quirks.md](re/packet_format_quirks.md).
-- Differences of binary interface: modern `std::` containers in place of the VC6 ones, other structure sizes, and export names and ordinals that differ where a type is declared differently. A module built for the original program files therefore does not work with the decomp; see [dll_inventory.md](dll_inventory.md#plugins-and-mods-built-for-the-original).
-- Differences of source form that give the same result: [code_style.md](code_style.md#forms-that-give-the-same-result).
-
-An entry says what the original does (with the address in the original program file), what the decomp does (with the file in `src/`), what a run shows, and why.
+For individual defects, see [fixed bugs](retail_bugs_fixed.md) and [retained bugs](retail_bugs_kept.md). Technical references cover [packet format quirks](re/packet_format_quirks.md), [why original binary plugins are incompatible](dll_inventory.md#plugins-and-mods-built-for-the-original) and [source changes with identical results](code_style.md#forms-that-give-the-same-result). Comments in `src/` refer to entries here by heading.
 
 ## Player-visible changes
 
@@ -39,7 +33,7 @@ In both windowed modes RP9 applies the gamma ramp in a pixel shader 2.0 pass bef
 Always on; no setting.
 Module: freelancer.exe / Client.
 
-The original only knows 4:3:
+The original offers only 4:3 resolutions.
 
 - The settings page holds five fixed 4:3 resolutions, each at 16 and 32 bit (`Create`, `FUN_004a9790`, `0x004a982f..0x004a98bc`). The selection is identified by width and colour depth.
 - It accepts a device mode only when `Width * 3 == Height * 4` (`FUN_004af120`).
@@ -47,7 +41,7 @@ The original only knows 4:3:
 
 On a wide screen the picture therefore loses its top and bottom, and the Win3D interface (camera `DAT_0067dbf8`) is cropped.
 
-The decomp does this:
+The decomp adapts the camera, resolution list and interface to the screen.
 
 - Hor+ cameras. The stored horizontal half-angle means the angle at 4:3 of the same height. A camera whose viewport covers the whole surface width widens the tangent by `surface aspect / (4/3)` (`src/Freelancer/Client/Core/Widescreen.h`). The inverse conversions divide by the same factor. HUD window viewports (target, comm, nav map, preview) are not wider than the surface and keep the original's maths. The letterbox keeps the full width and cuts only the height. At an aspect wider than 1.85 the bars do not go negative.
 - The interface stays 4:3 in the centre, scaled by height. Code that tied its scale to the surface width takes `WidescreenEquivalentSurfaceWidth` instead. This covers font selection (`FUN_00416110`, `FUN_00416f50` and their cache key), the HUD bands (`FUN_004d5410`), contact captions, the steering circle, lead markers, the ticker, the nav map and the cursor. The loading picture is drawn 4:3 in the centre.
@@ -72,20 +66,19 @@ Known limits:
 
 ### Always-on modern improvements
 
-Always on; no setting.
-Modules: freelancer.exe, RendComp.dll, FLServer.exe.
-
-These behaviours differ from the original without a key in `decomp_extended.ini`. Each corrects a 2003 hardware workaround or an interface inconsistency where keeping the original behaviour offers no practical benefit to players or modders, so a toggle would only add noise to the configuration file and branches to the source:
+These changes to the client, renderer and server are built in. There are no switches for them in `decomp_extended.ini`.
 
 - **First-start CPU speed test skipped** (`src/Freelancer/Client/Core/PerfOptions.cpp`). The original benchmarks the CPU at first start and lowers graphics options on slow 2003 processors; the decomp skips the test and rates every machine as fast. *Why:* every PC that runs Windows 10/11 far exceeds the 2003 threshold, and running a 2003 speed loop only delays start-up and risks misclassifying modern CPUs.
 - **Base and cutscene frame-rate cap removed** (`src/Freelancer/Client/GameFlow/GF.cpp`). The original caps bases and base cutscenes at 20 or 30 frames per second from the performance slider; the decomp removes that cap (the overall `[Graphics] max_fps` cap still applies). *Why:* the 20/30 fps cap was a 2003 fill-rate workaround that makes base scenes stutter on modern displays.
 - **Planets and suns keep their finest tessellation** (`src/Engine/RendComp/SphereMeshPlugin.cpp`). The original reduces sphere mesh detail with distance; the decomp always draws spheres at their finest tessellation level. *Why:* modern GPUs draw full-detail spheres at negligible cost, and removing distance-based drops eliminates visible silhouette popping.
 - **Mouse wheel scrolls lists, info cards and chat history** (`src/Freelancer/Client/Interface/Win3D.cpp`, `ScrollControl.h`, `UIScroll.h`). The original ignores the mouse wheel over lists and info cards; the decomp scrolls the list under the cursor. *Why:* standard desktop UI input that conflicts with no other binding on those screens.
-- **Load and save buttons take clicks over their whole width** (`src/Freelancer/Client/NeuroNet/NNLoadSave.cpp`). The original uses a clickable half-width of 0.089, narrower than the visible button; the decomp uses 0.13. *Why:* a mis-sized hit box on the load/save page is purely an interface defect.
+- **Load and save buttons take clicks over their whole width** (`src/Freelancer/Client/NeuroNet/NNLoadSave.cpp`). In the original, clicks near the edges of a visible button can miss. The decomp increases the clickable half-width from 0.089 to 0.13.
+- **Save names and timestamps** (`NNLoadSave.cpp`). The original reserves a fixed width for the date and time. A four-digit year can push the minutes out of view. The decomp makes room for the timestamp and shortens long names with an ellipsis in the list. The full name stays in the save.
+- **Text input indicator.** The original shows a grey circle beside text fields even when the input method editor (IME) is inactive. The decomp hides the idle circle. When entering text with an IME, for example Chinese characters, you still see the active mode and candidate list.
 - **Sub-target buttons shown for every ship with sub-targets** (`src/Freelancer/Client/Space/HUD/HUDTarget.cpp`). The original hides the target panel's previous/next sub-target arrows for non-capital ships even when they carry targetable equipment; the decomp shows them for any ship with live sub-targets. *Why:* fighters and freighters have targetable weapons and thrusters that can already be cycled by key, so showing the arrows makes the target panel consistent.
 - **Ships filter of the contact list lists other players** (`src/Freelancer/Client/Space/HUD/HUD_ContactList.cpp`). The original omits other players under the Ships filter (showing them only under Important and All); the decomp lists them under Ships as well. *Why:* other players fly ships, and hiding them under the Ships filter is surprising in multiplayer.
 - **Player information page shows worth in multiplayer** (`src/Freelancer/Client/NeuroNet/NNPlayerInfo.cpp`). The original hides net worth on the player information page in multiplayer; the decomp shows it in both single player and multiplayer. *Why:* the value is already known to the client and useful to multiplayer players.
-- **Consistent group-member and trade-request display** (`src/Freelancer/Client/Space/Environment/StarSys.cpp`, `ClientShipGameobj.cpp`, `HUDTargetableObjects.cpp`, `NNHelp.cpp`). Hostile group mates are shown and treated as neutral (contact and cursor colour, attack marks, battle music, information window and target-nearest-enemy), the targeting cursor over a group mate or a player who asked to trade takes the contact list's pink or purple colour, and the information window displays `GROUP MEMBER` as a group mate's attitude. *Why:* group mates are temporary allies; showing them as red enemies in the HUD, battle music and nearest-enemy key conflicts with group play.
+- **Consistent group-member and trade-request display** (`src/Freelancer/Client/Space/Environment/StarSys.cpp`, `ClientShipGameobj.cpp`, `HUDTargetableObjects.cpp`, `NNHelp.cpp`). In the original, a player who joins your group can still appear as an enemy because of their reputation. The decomp treats hostile group mates as neutral (contact and cursor colour, attack marks, battle music, information window and target-nearest-enemy). The targeting cursor over a group mate or a player who asked to trade takes the contact list's pink or purple colour, and the information window displays `GROUP MEMBER` as a group mate's attitude. *Why:* group mates are temporary allies; showing them as red enemies in the HUD, battle music and nearest-enemy key conflicts with group play.
 - **Crash handler skips `dxdiag.exe`** (`src/Freelancer/Client/Core/Main.cpp`, `src/FLServer/CrashReport.cpp`). On an unhandled exception the original runs `dxdiag.exe` for up to 60 s to attach a hardware dump to Dr. Watson; the decomp skips spawning `dxdiag.exe`. *Why:* on current Windows `dxdiag` stalls process exit for several seconds to write a file that nothing sends anywhere.
 
 Several internal mechanisms of the original (such as 24-bit TGA loading, asteroid cube-id range validation, resting-object freezing in physics, view-filtered object events, asteroid cube frustum culling and blend-state switching, saving costume accessories, nav map clamping and filter hiding) also have no toggles: they match the original's behaviour, and disabling them only breaks rendering, physics, networking or save integrity.
@@ -94,68 +87,101 @@ Several internal mechanisms of the original (such as 24-bit TGA loading, asteroi
 
 Module: freelancer.exe, RP9.dll.
 
-Without a `decomp_extended.ini`, or without these 31 keys in it (plus `[Display] mode` above and `[Lighting] object_light_count` below, for 33 client settings in total), the decomp uses the values below. Each line names the key and the value that restores the original's behaviour. Unlike the always-on improvements above, each of these settings stays configurable because players, server owners or modders can reasonably want either value (for example intro movies, anti-aliasing or texture filtering on older hardware or back-buffer captures, HUD pacing and formatting preferences, chat limits, screenshot format, or sound channel budgets). The list runs from the most to the least noticeable change.
+The tables compare 31 settings with the original game. Together with display mode and the number of lights per object, these make 33 client defaults that differ. You can change any of them independently of the server.
 
-- Intro movies at start are skipped: `[Startup] play_movies = true` restores them.
-- The picture is drawn with 4 samples per pixel (anti-aliasing): `[Graphics] multisample_count = 0`. A count the card does not offer for the display mode falls back to the highest lower count it offers, or to none; each fallback is logged.
-- Textures are filtered anisotropically when magnified: `[Graphics] texture_mag_filter = linear`.
-- Textures are filtered anisotropically when minified: `[Graphics] texture_min_filter = linear`.
-- The degree of anisotropy is 16, lowered to the card's maximum: `[Graphics] max_anisotropy = 1`. A card without anisotropic filtering uses linear filtering.
-- Mipmap levels are blended (trilinear filtering), on every texture stage: `[Graphics] texture_mip_filter = point`. The original sets the first stage to point at every frame start, and its `MipFilterControlCallback` performance option forces point; in the decomp both follow the key.
-- MULTIPLAYER goes to the server list without the online-play notice: `[MainMenu] show_online_notice = true`.
-- Escape skips even the cutscenes the story marks unskippable: `[Cinematics] escape_skips_all = false`.
-- The target panel shows the target's name at once instead of typing it out: `[TargetPanel] name_typewriter = true`.
-- The weapon list refreshes every 0.1 s instead of every second: `[StatusPanel] refresh_interval = 1`.
-- [Weapon group presets](#weapon-group-controls) keep manual changes temporary. Set `[WeaponGroups] explicit_assignment = false` to edit the active group automatically.
-- The HUD shows one group number per weapon. Set `[StatusPanel] show_weapon_groups = false` to hide the column.
-- The contact list is rebuilt every 1.5 s instead of every 3 s: `[ContactList] rebuild_interval = 3`.
-- The contact list shows ranges up to 999 km instead of "Far" from 100 km: `[ContactList] range_far_limit = 99999`.
-- The speed read-out shows speeds up to 99999 instead of dashes above 999: `[Gauges] speed_text_max = 999`.
-- The speed read-out in cruise shows speeds above 300: `[Gauges] cruise_speed_text_cap = 300`.
-- The mouse wheel zooms the ship previews, 3 m per notch: `[ShipPreview] zoom_speed = 0`.
-- Chat messages take up to 127 characters instead of 80: `[Chat] input_max_chars = 80`.
-- The chat history keeps 127 messages instead of 32: `[Chat] history_lines = 32`.
-- Ctrl+Up and Ctrl+Down recall sent chat lines instead of switching the chat target: `[Chat] input_history_keys = false`.
-- Ships, equipment and solars switch models at three times the original distances. Set `[Graphics] lod_range_scale = 1` for the original ranges.
-- The default space draw range is 60 km. Set `[Space] default_draw_range = 20000` for 20 km. A system's `space_farclip` still takes precedence.
-- The renderer collects objects within 30 km of the camera. Set `[Space] object_query_range = 10000` for 10 km.
-- Particle and beam effects use three times their original visibility distances. Set `[Effects] distance_scale = 1` to restore them.
-- Asteroid fields use three times the original fill distance at each detail setting. Set `[Asteroids] distance_scale = 1` to restore it.
-- Characters in bases and cutscenes keep their detail 15 times farther away: `[Graphics] character_detail_scale = 1`.
-- Screenshots are written as PNG instead of BMP: `[Screenshots] format = bmp`.
-- Highlighted menu texts pulse smoothly instead of blinking: `[Interface] smooth_text_blink = false`.
-- The open nav map asks for the group's positions every second instead of every 30 s: `[NavMap] group_position_poll_interval = 30`.
-- The RADIO key hails the target: `[Controls] radio_key_hails = false`.
-- The total sound elements slider goes up to 120 sounds instead of 32: `[Sound] sound_elements_max = 32`.
+To restore an original behaviour, find the section in [decomp_extended.ini](ini/decomp_extended.md) and set the key shown in the last column. For example, to watch the opening movies, set `play_movies = true` under `[Startup]`. A missing or commented-out key uses the decomp default unless a mod supplies a value.
+
+**Menus, previews and sound**
+
+| Feature | Original Freelancer | Decomp default | Setting for original behaviour |
+|---|---|---|---|
+| Startup | Plays the introductory movies before the main menu. | Opens the main menu directly. | `[Startup] play_movies = true` |
+| Multiplayer | Shows an online-play notice before the server list. | Opens the server list directly. | `[MainMenu] show_online_notice = true` |
+| Escape during a cutscene | Skips a scene only if the story allows it. | Skips any cutscene. | `[Cinematics] escape_skips_all = false` |
+| Highlighted menu text | Blinks on and off. | Fades in and out smoothly. | `[Interface] smooth_text_blink = false` |
+| Ship previews | The mouse wheel leaves the camera in place. | Each notch moves the camera 3 m closer or farther away. | `[ShipPreview] zoom_speed = 0` |
+| Screenshots | Saves BMP files. | Saves PNG files. | `[Screenshots] format = bmp` |
+| Total sound elements | The slider allows up to 32 simultaneous sounds. | The slider allows up to 120. | `[Sound] sound_elements_max = 32` |
+
+**Flight controls and instruments**
+
+| Feature | Original Freelancer | Decomp default | Setting for original behaviour |
+|---|---|---|---|
+| Target name | Appears one letter at a time. | Appears in full immediately. | `[TargetPanel] name_typewriter = true` |
+| RADIO key (P by default) | Has no effect. Use the comm button in the target panel to hail a ship. | Hails the targeted ship, just like the button. | `[Controls] radio_key_hails = false` |
+| Weapon list | Refreshes once per second. | Refreshes ten times per second. | `[StatusPanel] refresh_interval = 1` |
+| [Weapon groups](#weapon-group-controls) | Toggling a weapon also edits the active group. | Only Assign Weapon Group saves a selection in flight. | `[WeaponGroups] explicit_assignment = false` |
+| Weapon numbers | Each number identifies a weapon slot. There is no group indicator. | A smaller digit beside the slot identifies one group. | `[StatusPanel] show_weapon_groups = false` |
+| Contact list | Rebuilds every 3 seconds. | Rebuilds every 1.5 seconds. | `[ContactList] rebuild_interval = 3` |
+| Contact distance | Replaces the distance with "Far" from 99,999 m. | Shows a number until 999,999 m. | `[ContactList] range_far_limit = 99999` |
+| Speed display | Shows dashes above 999 m/s. | Shows numbers up to 99,999 m/s. | `[Gauges] speed_text_max = 999` |
+| Cruise speed display | Reads 300 m/s even if the ship is travelling faster. | Reports the higher speed up to 99,999 m/s. | `[Gauges] cruise_speed_text_cap = 300` |
+
+Both speed settings affect the read-out only. The ship accelerates and flies at the same speeds in both games.
+
+**Multiplayer and chat**
+
+| Feature | Original Freelancer | Decomp default | Setting for original behaviour |
+|---|---|---|---|
+| Group positions | While open, the nav map asks the server for positions every 30 seconds. | Requests positions once per second. | `[NavMap] group_position_poll_interval = 30` |
+| Chat input | Accepts 80 characters per message. | Accepts 127 characters. | `[Chat] input_max_chars = 80` |
+| Chat history | Keeps the last 32 messages. | Keeps the last 127 messages. | `[Chat] history_lines = 32` |
+| Ctrl+Up and Ctrl+Down | Change the chat recipient, as Up and Down do. | Recall sent lines matching the text before the cursor. Up and Down still change the recipient. | `[Chat] input_history_keys = false` |
+
+**Viewing distance and model detail**
+
+| Feature | Original Freelancer | Decomp default | Setting for original behaviour |
+|---|---|---|---|
+| Space camera | The far clipping plane cuts off the view at 20 km by default. | The default is 60 km. A system's `space_farclip` overrides either value. | `[Space] default_draw_range = 20000` |
+| Object search | The renderer looks for nearby objects within 10 km of the camera. | Searches within 30 km. | `[Space] object_query_range = 10000` |
+| Ships, equipment and stations | Switch to simpler models at distances specified in the game data. | The client triples those distances before applying the detail option. | `[Graphics] lod_range_scale = 1` |
+| Particles and beams | Disappear beyond the effect's visibility distance. | Remain visible up to three times that distance. | `[Effects] distance_scale = 1` |
+| Asteroid fields | The detail setting controls how far around the camera the game fills the field with asteroids. | Fills three times as far at each setting. | `[Asteroids] distance_scale = 1` |
+| Characters in bases and cutscenes | Use simpler models as the camera moves away. | Keep the same detail up to 15 times farther away. | `[Graphics] character_detail_scale = 1` |
+
+The camera limit alone does not determine when an object appears. For example, a ship 40 km away is inside the default 60 km view but outside the 30 km search for nearby objects.
+
+**Image quality**
+
+| Feature | Original Freelancer | Decomp default | Setting for original behaviour |
+|---|---|---|---|
+| Smoothing polygon edges | No multisample anti-aliasing. | Requests four samples per pixel. | `[Graphics] multisample_count = 0` |
+| Enlarged textures | Uses linear filtering. | Requests anisotropic filtering. | `[Graphics] texture_mag_filter = linear` |
+| Reduced textures | Uses linear filtering. | Requests anisotropic filtering to preserve detail on angled surfaces. | `[Graphics] texture_min_filter = linear` |
+| Anisotropy | Uses a limit of 1, so there is no extra filtering at shallow angles. | Requests up to 16x anisotropic filtering. | `[Graphics] max_anisotropy = 1` |
+| Mipmaps (smaller copies of a texture) | Picks the nearest size. The change can appear as a line across a surface. | Blends neighbouring sizes on every texture stage. | `[Graphics] texture_mip_filter = point` |
+
+If the graphics card cannot provide four samples, the client logs the fallback and uses the highest lower count available or disables multisampling. It also caps anisotropy at the card's limit and uses linear filtering if anisotropic filtering is unavailable. Materials with their own filters keep them.
 
 ![Newark Station's tower and docking deck seen at a steep angle, and below them the tower's face magnified four times: on the right its panel lines are sharp, on the left blurred](media/deviations/graphics_defaults_pair.png)
 
 Newark Station from 700 m with the original's values of the filtering and detail keys (left) and the decomp's defaults (right), and below them the tower's face magnified: anisotropic and trilinear filtering keep the texture detail of surfaces seen at a steep angle. Anti-aliasing is not in either picture: the pictures are read back from the frame, which needs a back buffer without multisampling.
 
-None of these keys has to match between client and server; each one changes only the client that reads it.
-
 ### Weapon group controls
 
-On launch, the game activates group 1 if it exists. Otherwise it keeps the ship's initial selection
-without creating a group. You can change that selection in flight without overwriting a preset.
+A weapon group is a numbered selection of weapons on your ship. The original game has six slots for groups. The number beside a weapon in the original HUD identifies its slot on the ship, so it cannot tell you which group is active.
 
-| Control | Effect |
-|---|---|
-| Toggle a weapon in the HUD or with its key | Changes the current selection and clears the yellow group indicator. |
-| Assign Weapon Group | Saves the current selection in the chosen slot. The active selection stays as it was. |
-| Activate Weapon Group | Restores that slot's saved selection. Activating the same group again undoes temporary changes. |
-| Fire Weapon Group | Uses that group for this command and leaves the current selection alone. |
+**Original Freelancer.** On launch the game activates group 1, creating it from the current selection if necessary. Toggling a weapon immediately changes the active group. Switching groups also writes the current selection back to the group you leave. You can overwrite a group without ever pressing Assign.
 
-For example, activate group 1, toggle two weapons off and assign the result to group 2. Activating
-group 1 brings both weapons back. Activating group 2 recalls the smaller selection.
+**Decomp default.** On launch the game activates group 1 if it exists. Otherwise it keeps the ship's initial selection without creating a group. You can try a different selection in flight and return to the saved one.
 
-The small digit to the left of the weapon number is **yellow** for the active group. Otherwise it
-shows the most recently used group containing that weapon in **grey**. If several groups qualify
-and none has been used yet, the lowest number wins. An empty space means no group contains it.
+| Control | Original Freelancer | Decomp default |
+|---|---|---|
+| Toggle a weapon | Changes both the current selection and the active group. | Changes the current selection and clears the yellow group indicator. |
+| Assign Weapon Group | Copies the current selection into the chosen group without switching to it. | Same. This is the only command that saves a selection in flight. |
+| Activate Weapon Group | Saves the outgoing selection and loads the chosen group. | Loads the chosen group. Activating it again discards temporary changes. |
+| Fire Weapon Group | Uses the group for this command without activating it. | Same. |
 
-With `[WeaponGroups] explicit_assignment = false`, the game creates group 1 on launch if needed.
-Each manual change updates the active group, and switching groups saves the previous selection.
-Mounting or removing equipment follows the same inventory rules in either mode.
+**Example.** Start with weapons A, B and C in group 1. Activate group 1, turn C off and use Assign Weapon Group 2. Now activate group 1 again.
+
+- In the original, C stays off. Turning it off already edited group 1, so both groups contain A and B.
+- With the decomp defaults, C comes back on. Group 1 still contains A, B and C. Group 2 contains A and B.
+
+The decomp adds one small digit to the left of the weapon slot. **Yellow** marks membership in the active group. Otherwise the digit is **grey** and shows the most recently used group containing that weapon. If none has been used yet, the lowest group number wins. A blank means the weapon belongs to no group. Assigning or firing a group can change a grey digit without making that group active.
+
+Set `[WeaponGroups] explicit_assignment = false` for automatic editing and `[StatusPanel] show_weapon_groups = false` to hide the extra digit. These settings are independent. Automatic editing still fixes [CB-072](retail_bugs_fixed.md), where the original could load group 1 on launch but write later edits into the group active on the previous flight. Mounting or removing equipment follows the same inventory rules in either mode.
+
+The original weapon list shows ammunition without a countdown. The decomp keeps that default. Set `[StatusPanel] show_refire_delay = true` to display the remaining seconds for delays of at least one second.
 
 ### Client: an object is lit by up to 8 lights
 
@@ -174,10 +200,18 @@ See the guide [Object lights and beam lights](architecture/object-lights-and-bea
 
 ## Fixes: always on and opt-in
 
-The decomp corrects defects of the original; [retail_bugs_fixed.md](retail_bugs_fixed.md) is the canonical list of every fix and its visible effect. Fixes are divided by whether a player or server owner has a reason to keep the original's behaviour:
+The [full list of fixes](retail_bugs_fixed.md) describes the original behaviour, the correction and where you can see the difference.
 
-- **Always on (no key):** every fix whose key column in [retail_bugs_fixed.md](retail_bugs_fixed.md) is `-`. This covers crashes, hangs and memory corruption, fixes where game data already specifies the intended effect or sound (including mod-data-only fixes such as `CB-175` player ship lights and `CB-176` effect mesh loading), clear HUD and info-card defects, and server bugs with no gameplay trade-off. None changes vanilla balance or hides intended art, and exposing toggles for them only adds branches and unused keys.
-- **Opt-in `[Fixes]` keys (5 keys, all off by default):** `nebula_shell_untinted`, `npc_loot_scan_skips_unwanted`, `npc_attack_candidate_check`, `turret_aim_wraparound` and `ammo_per_barrel`. Each changes vanilla gameplay balance, NPC combat or looting behaviour, or stock nebula visuals that were always invisible in the original; [retail_bugs_kept.md](retail_bugs_kept.md#kept-by-default-a-fixes-key-switches-the-fix-on) explains why each stays off unless explicitly enabled.
+**Always-on fixes.** A dash in the key column means the fix is built in. These include crashes, hangs, memory corruption, missing effects and sounds, interface defects and server bugs.
+**Optional fixes.** These five switches under `[Fixes]` are off by default. Both games behave as described in the middle column until you enable a switch. See [retained bugs](retail_bugs_kept.md#kept-by-default-a-fixes-key-switches-the-fix-on) for the effects on gameplay and artwork.
+
+| Key | Original Freelancer and decomp default | When enabled |
+|---|---|---|
+| `nebula_shell_untinted` | If a nebula has no tint for the boundary around a clear area, the boundary is usually invisible. | Draws the boundary without a tint. Faint clouds appear in five stock nebulas in Ku02 and Ku04. |
+| `npc_loot_scan_skips_unwanted` | An NPC stops searching at the first crate it cannot or does not want to collect. | The NPC checks the remaining crates too. |
+| `npc_attack_candidate_check` | In multiplayer, skipping a player who already has enough attackers can leave the next player exempt from the same check. | Applies the limit to that player too. |
+| `turret_aim_wraparound` | As a target crosses behind a turret, the game can count the turret as aligned while it is still turning. | Checks the angle across that boundary correctly. |
+| `ammo_per_barrel` | A multi-barrel launcher consumes one round for the whole volley. | Each projectile costs one round. |
 
 ## Needed on current Windows
 
