@@ -310,8 +310,8 @@ struct CDeformable : IDeformable, IEngineComponent
                                   InstanceIndex joint) override;
     Genresult DACOM_API DestroyAll(void* instance) override;
     Genresult DACOM_API DestroyHandle(void* instance, int handle) override;
-    Genresult DACOM_API StartAim(void* instance, void** out, unsigned char* aimDesc,
-                                  void* blendDuration) override;
+    Genresult DACOM_API StartAim(void* instance, void** out, const DeformAimDesc* aimDesc,
+                                  float blendDuration) override;
     Genresult DACOM_API StopAim(void* instance, void* node) override;
     Genresult DACOM_API Unused13(void* a) override;
     Genresult DACOM_API Unused14(void* a) override;
@@ -584,9 +584,8 @@ enum IkStateFlag
     IK_STATE_SPHERE_AXIS = 0x2, // the DLS solve takes the sphere-axis variant (SolveDlsAlt)
 };
 
-struct IkApplyGate;
-
-// IK event owns its typed channels and serves as their owner callback.
+// Each joint channel borrows this event as its owner callback. StopAim releases the
+// joint registrations, but the event stays alive until the mixer lets go of its first channel.
 struct CIkEvent : IChannelOwner
 {
     CIkEvent() {}            // AllocAimEvent sets the fields
@@ -594,7 +593,7 @@ struct CIkEvent : IChannelOwner
     CIkEvent(const CIkEvent&) = delete;
     CIkEvent& operator=(const CIkEvent&) = delete;
 
-    int DACOM_API Apply(float* sampled, unsigned long channelKey, void* bindDesc,
+    int DACOM_API Apply(float* sampled, unsigned long channelKey, const ChannelBinding* binding,
                         float time) override;
 
 private:
@@ -603,7 +602,7 @@ private:
     Matrix* m_BindMats;        // one per joint
     int m_StartJoint;
     int m_EndJoint;
-    void** m_Channels;
+    unsigned long* m_ChannelKeys; // one IChannel key per joint, in chain order
     Quaternion* m_Quats;       // one per joint
     Vector* m_TargetPosition;         // DeformAimDesc::TargetPos
     Matrix* m_TargetOrientation;         // DeformAimDesc::TargetOrient
@@ -640,20 +639,8 @@ public:
     bool SetJointCount(unsigned int jointCount);
 
     // The single-joint path of Apply. Defined in DeformIK.cpp.
-    void SolveSingleJoint(IkApplyGate* gate, const EngineJointBlock* bone);
+    void SolveSingleJoint(InstanceIndex joint, const EngineJointBlock* bone);
 };
-
-// Apply's bind descriptor argument: EngBase's bind descriptor of the typed channel. +0x00 skip
-// DLS (the channel kind, 0 = joint); +0x0C the joint the solve reads.
-struct IkApplyGate
-{
-    int SkipFlag;
-    void* Sink;           // +0x04 the channel's sink (PlayScript's), not read here
-    void* SinkContext;    // +0x08 the sink's context, not read here
-    int Joint;    // +0x0C
-};
-
-static_assert(offsetof(IkApplyGate, Joint) == 0x0C, "IK apply gate +C");
 
 // Material-context VB listing followed by its allocation capacity.
 struct DeformVBDesc
@@ -749,7 +736,7 @@ public:
     void SweepExpiredList();
 
     // Defined in DeformInstance.cpp.
-    IkListNode* AllocAimEvent(const unsigned char* desc, void* blendDuration);
+    IkListNode* AllocAimEvent(const DeformAimDesc* aim, float blendDuration);
 
     // Defined in DeformInstance.cpp.
     void ConstructBody();

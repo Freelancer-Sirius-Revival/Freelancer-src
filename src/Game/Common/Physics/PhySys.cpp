@@ -200,11 +200,11 @@ namespace CmnPhySys
             // Other joint types keep the parent's pose.
             engine->SetInstanceMatrix(child, &local);
 
-            // Read the instance extent (flags 1) and write it back.
+            // Writing the child's sphere back invalidates the cached bounds up to the root.
             float extent;
             Vector extentVector;
-            engine->GetInstanceExtent(child, 1, &extent, &extentVector);
-            engine->SetInstanceExtent(child, 1, extent, &extentVector);
+            engine->GetInstanceExtent(child, INSTANCE_EXTENT_SELF, &extent, &extentVector);
+            engine->SetInstanceExtent(child, INSTANCE_EXTENT_SELF, extent, &extentVector);
 
             PhySys_UpdateJointedChildren(child, object);
         }

@@ -912,8 +912,8 @@ Genresult DACOM_API CDeformable::DestroyHandle(void* instance, int handle)
 
 // Return the list node as the handle for StopAim.
 // Retail: 0x065f1fe0
-Genresult DACOM_API CDeformable::StartAim(void* instance, void** out, unsigned char* aimDesc,
-                                                 void* blendDuration)
+Genresult DACOM_API CDeformable::StartAim(void* instance, void** out, const DeformAimDesc* aimDesc,
+                                                 float blendDuration)
 {
     CDeformInstance* deformInstance = static_cast<CDeformInstance*>(instance);
     // Only the instance is tested.

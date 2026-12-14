@@ -18,11 +18,11 @@ enum IkAimFlag
     IK_AIM_POSITION_TARGET = 0x20,    // position target
     IK_AIM_ORIENTATION_TARGET = 0x40, // orientation target (TargetOrient is a matrix)
     IK_AIM_NO_CLAMP = 0x80,           // no rest pull and no joint-limit clamp
+    IK_AIM_KEEP_OUTGOING = 0x100,     // preserve the outgoing animation during the aim
 };
 
-// Aim event parameters; target pointers are borrowed. IDeformable::StartAim takes it as raw
-// bytes; the receiver does not read Name and reads LockCount int joint ids that follow the
-// struct (freelancer passes 0).
+// The event borrows the target position and orientation until StopAim. LockCount joint IDs
+// follow this record in memory. The game passes zero and leaves all joints unlocked.
 struct DeformAimDesc
 {
     char const* Name;
@@ -90,8 +90,8 @@ struct IDeformable : IDAComponent
     virtual Genresult DACOM_API DestroyAll(void* instance) = 0;
     virtual Genresult DACOM_API DestroyHandle(void* instance, int handle) = 0;
     // Read a DeformAimDesc and its trailing joint IDs. Pass the returned node to StopAim.
-    virtual Genresult DACOM_API StartAim(void* instance, void** out, unsigned char* aimDesc,
-                                          void* blendDuration) = 0;
+    virtual Genresult DACOM_API StartAim(void* instance, void** out, const DeformAimDesc* aimDesc,
+                                          float blendDuration) = 0;
     virtual Genresult DACOM_API StopAim(void* instance, void* node) = 0;
     virtual Genresult DACOM_API Unused13(void* a) = 0;
     virtual Genresult DACOM_API Unused14(void* a) = 0;

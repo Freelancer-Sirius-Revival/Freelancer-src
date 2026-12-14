@@ -173,24 +173,24 @@ unsigned char EngineInstance::ConnectChild(EngineInstance* child, const unsigned
     return 1;
 }
 
-// Only caller: SetInstanceExtent.
+// Changing a part invalidates its whole subtree sphere. Replacing the cached subtree
+// sphere invalidates only its ancestors.
 // Retail: 0x0661ece0
-void EngineInstance::SetExtentAndInvalidate(float extent, const Vector* vec, unsigned char xform)
+void EngineInstance::SetExtentAndInvalidate(float extent, const Vector* center, unsigned char selfOnly)
 {
-    if (xform != 0)
+    if (selfOnly != 0)
     {
-        Callbacks->SetCenteredRadius((long)this, extent, *vec);
-        InvalidateExtentChain(xform);
+        Callbacks->SetCenteredRadius((long)this, extent, *center);
+        InvalidateExtentChain(selfOnly);
         return;
     }
     this->Extent = extent;
-    ExtentVec = *vec;
+    ExtentVec = *center;
     InvalidateExtentChain(0);
 }
 
-// The transform's GetCenteredRadius. No checks.
 // Retail: 0x0661ed40
-void EngineInstance::TransformExtra(float* outExtent, Vector* outVec)
+void EngineInstance::GetOwnExtent(float* outExtent, Vector* outVec)
 {
     Callbacks->GetCenteredRadius((long)this, outExtent, outVec);
 }
@@ -234,7 +234,7 @@ void EngineInstance::ComputeInstanceExtent(unsigned char recursive, float* outEx
 {
     if (recursive == 0)
     {
-        TransformExtra(outExtent, outVec);
+        GetOwnExtent(outExtent, outVec);
         return;
     }
     if (Extent > 0.0f)
@@ -247,7 +247,7 @@ void EngineInstance::ComputeInstanceExtent(unsigned char recursive, float* outEx
     const Transform* worldXf = &Callbacks->GetTransform((long)this);
     float ownR = 0.0f;
     Vector ownLocal;
-    TransformExtra(&ownR, &ownLocal);
+    GetOwnExtent(&ownR, &ownLocal);
     float ownWorld[3];
     Acquire3DMathEngine()->TransformXform(*reinterpret_cast<Vector*>(ownWorld),
                                                   *worldXf,
@@ -1534,26 +1534,26 @@ namespace
         // Always through the interface on both sides. No tests. The original leaves the two
         // locals of the centered radius pair uninitialised; here they start at zero.
         dest->SetTransform((long)instance, source->GetTransform((long)instance));
-        float extra = 0.0f;
-        Vector extraVec = {0.0f, 0.0f, 0.0f};
-        source->GetCenteredRadius((long)instance, &extra, &extraVec);
-        dest->SetCenteredRadius((long)instance, extra, extraVec);
+        float radius = 0.0f;
+        Vector center = {0.0f, 0.0f, 0.0f};
+        source->GetCenteredRadius((long)instance, &radius, &center);
+        dest->SetCenteredRadius((long)instance, radius, center);
         const unsigned long user = source->GetInstanceFlags((long)instance);
         dest->SetInstanceFlags((long)instance, user);
     }
 } // namespace
 
-// A null transform requests engine-owned storage. Copy the old state before destroying it.
+// Caller callbacks are borrowed. Install the new ownership flag before checking for reuse,
+// but free the old storage according to the saved flag after its final callback.
 // Retail: 0x066218d0
 Genresult DACOM_API CEngineObject::SetInstanceTransform(InstanceIndex inInstance, IEngineInstance* transform)
 {
     EngineInstance* instance = reinterpret_cast<EngineInstance*>(inInstance);
-    IEngineInstance* newTransform = transform;
     if (instance == INVALID_INSTANCE || instance == nullptr)
         return GR_OK;
     const unsigned long oldFlags = instance->Flags;
     IEngineInstance* old = instance->Callbacks;
-    IEngineInstance* attached = newTransform;
+    IEngineInstance* attached = transform;
     if (attached == nullptr)
     {
         instance->Flags = oldFlags | INSTANCE_FLAG_OWNED_TRANSFORM;
@@ -1637,7 +1637,7 @@ Genresult DACOM_API CEngineObject::SetInstanceExtent(InstanceIndex inInstance, u
     EngineInstance* instance = reinterpret_cast<EngineInstance*>(inInstance);
     if (instance == INVALID_INSTANCE || instance == nullptr)
         return GR_OK;
-    instance->SetExtentAndInvalidate(extent, center, (unsigned char)(flags & 1));
+    instance->SetExtentAndInvalidate(extent, center, (unsigned char)(flags & INSTANCE_EXTENT_SELF));
     return GR_OK;
 }
 
@@ -1664,7 +1664,7 @@ Genresult DACOM_API CEngineObject::GetInstanceExtent(InstanceIndex inInstance, u
         outCenter->x = 0.0f;
         return GR_OK;
     }
-    if ((flags & 1) != 0)
+    if ((flags & INSTANCE_EXTENT_SELF) != 0)
     {
         instance->ComputeInstanceExtent(0, outExtent, outCenter);
         return GR_OK;
@@ -1798,18 +1798,18 @@ void CEngineObject::FanoutUpdateInstance(EngineInstance* instance, void* arg)
         AsEngineComponent(node->Object)->UpdateInstance((InstanceIndex)instance, arg);
 }
 
-// Bit 1 invokes component updates. Bit 0 limits the walk to this instance.
+// Components see the updated parent before its children receive their world transforms.
 // Retail: 0x06621ea0
 void CEngineObject::UpdateInstanceTree(EngineInstance* instance, unsigned long flags, void* arg)
 {
-    if ((flags & 2) == 2)
+    if ((flags & INSTANCE_UPDATE_COMPONENTS) != 0)
         FanoutUpdateInstance(instance, arg);
-    if ((flags & 1) == 1)
+    if ((flags & INSTANCE_UPDATE_SELF_ONLY) != 0)
         return;
     EngineInstance* child = instance->FirstChild;
     while (child != nullptr)
     {
-        // Every child is composed; flag 8 only gates the ancestor pass in UpdateInstance.
+        // Skipping the ancestor pass still updates each descendant.
         child->ComposeWorld();
         UpdateInstanceTree(child, flags, arg);
         child = child->NextSibling;
@@ -1836,7 +1836,7 @@ Genresult DACOM_API CEngineObject::UpdateInstance(InstanceIndex inInstance, unsi
     EngineInstance* instance = reinterpret_cast<EngineInstance*>(inInstance);
     if (!IsValidInstance(instance))
         return GR_OK;
-    if ((flags & 8) == 0)
+    if ((flags & INSTANCE_UPDATE_SKIP_ANCESTORS) == 0)
         EngineComposeAncestors(instance);
     UpdateInstanceTree(instance, flags, arg);
     return GR_OK;

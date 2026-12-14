@@ -1,10 +1,10 @@
 # Deformable2.dll
 
-Deformable2 combines the skeleton, animation, deformable meshes and character materials. DACOM registers the `Deformable` component, and EngBase attaches it as a child engine component. The shared interfaces and part descriptions are in `src/include/EngBase/EngBase.h`. The internal models are in `src/Engine/Deformable2/`. EyeMaterial is a separate `IMaterial` implementation in the same module.
+Deformable2 combines the skeleton, animation, deformable meshes and character materials. DACOM registers the `Deformable` component, and EngBase attaches it as a child engine component. [IDeformable.h](../../src/include/Deformable2/IDeformable.h) defines the part and aim descriptions. [EngBase.h](../../src/include/EngBase/EngBase.h) defines the channel bindings and playback parameters. The internal models are in `src/Engine/Deformable2/`. EyeMaterial is a separate `IMaterial` implementation in the same module.
 
 ## Component and dependencies
 
-`CDeformableObject` implements `IDeformable` and `IEngineComponent`. The outer QueryInterface, AddRef and Release go to the controlling component. The nested `CDeformableInner : IDAComponent` serves the non-delegating side of aggregation. The factory creates the component. `IDeformable::Create` creates a separate `CDeformInstance` with parts and a queue of animation and IK events.
+`CDeformableObject` inherits the `IDeformable` and `IEngineComponent` implementations from `CDeformable`. The outer QueryInterface, AddRef and Release go to the controlling component. The nested `CDeformableInner : IDAComponent` serves the non-delegating side of aggregation. The factory creates the component. `IDeformable::Create` creates a separate `CDeformInstance` with parts and a queue of animation and IK events.
 
 The constructor acquires the system container and the engine. Initialization connects the render pipeline (`IRenderPipeline`), the material library, the VB and IB managers, animation, channels and the RendComp renderer. Each cache has its own ownership rule. Some QueryInterface results are released at once, and the pointers stay borrowed. Changing such fields to concrete types adds no references and does not extend the lifetime of objects.
 
@@ -35,9 +35,13 @@ When drawing, `MaterialSubmitContext` links the geometry, the VB listing, the wo
 
 ## Animation and IK
 
-`CDeformInstance : IChannelSink` receives channel notifications and forwards them to the sink that the caller stored. Typed `IkListNode` entries link events. The payload is either an animation handle or a `CIkEvent`. Removing a node frees the corresponding event or animation in the order of the original.
+`CDeformInstance` keeps animation handles and inverse kinematics (IK) events in one list. It forwards channel notifications to the caller's sink. `DeformRate` comes from the DACOM profile and is stored in the instance cookie.
 
-Each IK event owns its typed channels and receives their callbacks. The single-joint branch and the DLS solvers use EngBase and 3DMathEngine transforms, shared static current and trial poses, and an SVD pseudo-inverse matrix. Float storage and double intermediate computations are kept apart as in the original. `DeformRate` is set through the DACOM profile and is part of the instance cookie.
+When a Thorn scene asks a character to aim at a target, `StartIk` passes the transition duration in seconds to `StartAim`. The event borrows the target position and orientation until `StopAim`.
+
+1. `AllocAimEvent` creates one quaternion channel per joint. Aim flag `0x100` becomes mixer flag `0x80`, allowing a [blend back to the previous animation](engbase.md#animation-playback-and-mixing).
+2. The first `CIkEvent::Apply` callback in each round solves the chain. A single joint uses `SolveSingleJoint`. Longer chains use damped least squares and an SVD pseudo-inverse. Each callback uses its channel key to pick one quaternion from the solution.
+3. `StopAimNode` unregisters the joints immediately. The mixer can still call the event during the transition. A stopped event returns the current joint parameters without solving again. `SweepExpiredList` deletes the stopped event once its first channel has left the mixer.
 
 ## Memory
 

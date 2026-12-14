@@ -227,14 +227,13 @@ namespace
         object->SetPosition(position);
         object->SetOrientation(orientation);
 
-        // With an engine instance, read the instance extent (flags 1) and write the same values
-        // back, then update the jointed children. Retail reuses the position copy as the vector
-        // buffer for both calls.
+        // Writing the sphere back invalidates the cached bounds up to the root.
+        // Retail reuses the position copy for the sphere centre.
         if (object->GetIndex() != -1)
         {
             float extent;
-            DALib::g_Engine->GetInstanceExtent(object->GetIndex(), 1, &extent, &position);
-            DALib::g_Engine->SetInstanceExtent(object->GetIndex(), 1, extent, &position);
+            DALib::g_Engine->GetInstanceExtent(object->GetIndex(), INSTANCE_EXTENT_SELF, &extent, &position);
+            DALib::g_Engine->SetInstanceExtent(object->GetIndex(), INSTANCE_EXTENT_SELF, extent, &position);
             PhySys_UpdateJointedChildren(object->GetIndex(), object);
         }
 

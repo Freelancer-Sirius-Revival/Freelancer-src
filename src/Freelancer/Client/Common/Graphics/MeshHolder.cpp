@@ -222,7 +222,7 @@ namespace
 float CMeshHolder::GetBoundingSphere(Vector* outCenter) const
 {
     float radius = 0.0f;
-    DALib::g_Engine->GetInstanceExtent(EngineInstance, 0, &radius, outCenter);
+    DALib::g_Engine->GetInstanceExtent(EngineInstance, INSTANCE_EXTENT_SUBTREE, &radius, outCenter);
     const Transform* const instanceXform = DALib::g_Engine->GetInstanceTransform(EngineInstance);
     Vector world;
     MathEngineCached(s_MeshHolderMathEngine)->TransformXform(world, *instanceXform, *outCenter);

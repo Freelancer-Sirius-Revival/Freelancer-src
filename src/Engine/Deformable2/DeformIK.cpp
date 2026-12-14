@@ -795,9 +795,8 @@ namespace
 } // namespace
 
 // Convert the target orientation or look direction to parent space before applying limits.
-void CIkEvent::SolveSingleJoint(IkApplyGate* gate, const EngineJointBlock* bone)
+void CIkEvent::SolveSingleJoint(InstanceIndex joint, const EngineJointBlock* bone)
 {
-    const InstanceIndex joint = gate->Joint;
     const Matrix* parentRot = g_Engine->GetInstanceOrientation(g_Engine->GetInstanceParent(joint));
     Matrix local;
     IkCopy9(&local, parentRot);
@@ -871,16 +870,14 @@ void CIkEvent::SolveSingleJoint(IkApplyGate* gate, const EngineJointBlock* bone)
 // Solve once on the first joint callback of a round. Each channel reads its own quaternion.
 // A stopped event supplies the current joint parameters instead.
 // Retail: 0x065fb540
-int DACOM_API CIkEvent::Apply(float* outQuat, unsigned long channelKey, void* bindDesc, float time)
+int DACOM_API CIkEvent::Apply(float* outQuat, unsigned long channelKey, const ChannelBinding* binding, float time)
 {
-    int matchID = (int)channelKey;
-    IkApplyGate* gate = static_cast<IkApplyGate*>(bindDesc);
     (void)time;
     if ((m_StateFlags & IK_STATE_STOPPED) != 0)
     {
         for (int index = 0; index < m_JointCount; ++index)
         {
-            if ((int)m_Channels[index] != matchID)
+            if (m_ChannelKeys[index] != channelKey)
                 continue;
 
             g_Engine->GetJointParams(
@@ -893,11 +890,11 @@ int DACOM_API CIkEvent::Apply(float* outQuat, unsigned long channelKey, void* bi
 
     const int oldTick = m_ApplyTick;
     m_ApplyTick = oldTick + 1;
-    if (oldTick == 0 && gate->SkipFlag == 0)
+    if (oldTick == 0 && binding->Kind == BIND_KIND_JOINT)
     {
-        const EngineJointBlock* bone = g_Engine->GetInstanceRelative(gate->Joint);
+        const EngineJointBlock* bone = g_Engine->GetInstanceRelative(binding->Instance);
         if (m_JointCount == 1)
-            SolveSingleJoint(gate, bone);
+            SolveSingleJoint(binding->Instance, bone);
         else if ((m_StateFlags & IK_STATE_SPHERE_AXIS) != 0)
             SolveDlsAlt();
         else
@@ -909,7 +906,7 @@ int DACOM_API CIkEvent::Apply(float* outQuat, unsigned long channelKey, void* bi
 
     for (int index = 0; index < m_JointCount; ++index)
     {
-        if ((int)m_Channels[index] == matchID)
+        if (m_ChannelKeys[index] == channelKey)
         {
             IkCopy4(reinterpret_cast<Quaternion*>(outQuat), &m_Quats[index]);
             return 0;
@@ -1111,15 +1108,14 @@ CIkEvent::~CIkEvent()
     int index = 0;
     while (index < m_JointCount)
     {
-        g_Channel->Destroy(
-            (unsigned long)((ptrdiff_t)m_Channels[index]));
+        g_Channel->Destroy(m_ChannelKeys[index]);
         index += 1;
     }
     m_JointCount = 0;
     delete[] (unsigned char*)m_JointIDs;
     m_JointIDs = nullptr;
-    delete[] (unsigned char*)m_Channels;
-    m_Channels = nullptr;
+    delete[] (unsigned char*)m_ChannelKeys;
+    m_ChannelKeys = nullptr;
     delete[] m_Quats;
     m_Quats = nullptr;
     delete[] m_BindMats;

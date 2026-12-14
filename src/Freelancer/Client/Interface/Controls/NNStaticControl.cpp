@@ -424,7 +424,7 @@ void CNNStaticControl::Draw()
     // The draw scale: "force_radius" over the instance's radius; 0 keeps 1.0.
     float radius = 0.0f;
     Vector centre;
-    DALib::g_Engine->GetInstanceExtent(m_MeshHolder.EngineInstance, 0, &radius, &centre);
+    DALib::g_Engine->GetInstanceExtent(m_MeshHolder.EngineInstance, INSTANCE_EXTENT_SUBTREE, &radius, &centre);
     float scale = 1.0f;
     if (m_ForceRadius != 0.0f)
         scale = m_ForceRadius / radius;

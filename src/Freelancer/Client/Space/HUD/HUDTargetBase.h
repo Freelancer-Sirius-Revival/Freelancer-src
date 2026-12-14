@@ -43,9 +43,8 @@ struct HUDInstanceBounds
     Vector Max;
     Vector Min;
 
-    // The root sphere (extent flag 0, centre through the instance transform, then
-    // InverseTransform by xform) gives Min = c - r, Max = c + r. ExpandChildren folds in each
-    // direct child.
+    // Start with the subtree sphere in xform's local coordinates, then expand
+    // the box to include the child parts.
     HUDInstanceBounds(InstanceIndex instance, Transform const* xform, bool includeShieldParts);
 
     // The original has no such constructor: CShipViewControl::SetInstance fills Max / Min
@@ -97,9 +96,8 @@ struct HUDSpherePick
     // Origin = from, Dir = normalize(to - from), the rest reset.
     void Setup(Vector const* from, Vector const* to);
 
-    // Recursive: children first (any hit makes the result true), then this instance: its
-    // extent flag 1 sphere through HUDRaySphereClosest; accepted when the cosine is above 0.5,
-    // the ray-to-sphere gap is <= slack and (no hit yet or -cosine < BestKey).
+    // Test children before their parent, using each part's own sphere. Among hits
+    // within slack and with cosine above 0.5, prefer the closest alignment.
     bool Test(InstanceIndex instance, float slack);
 };
 

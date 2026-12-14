@@ -104,7 +104,7 @@ void CObjectProp::Update(double deltaSeconds)
     if (RunningLights != 0)
         m_Flashlights.Update(m_Hardpoints, delta);
     DALib::g_Anim->MixerWalk((unsigned long)m_Instance, delta);
-    DALib::g_Engine->UpdateInstance(m_Instance, 2, AsOpaqueDword(delta));
+    DALib::g_Engine->UpdateInstance(m_Instance, INSTANCE_UPDATE_COMPONENTS, AsOpaqueDword(delta));
 }
 
 // Retail: 0x00443870

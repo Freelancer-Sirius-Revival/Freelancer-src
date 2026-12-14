@@ -696,7 +696,7 @@ void CShipViewControl::Update()
             // {turned, centre}; the ship moved by half its offset from the centre.
             float radius;
             Vector centre;
-            DALib::g_Engine->GetInstanceExtent(m_Instance, 0, &radius, &centre);
+            DALib::g_Engine->GetInstanceExtent(m_Instance, INSTANCE_EXTENT_SUBTREE, &radius, &centre);
             turned.translation = centre;
             Vector along;
             along.x = radius * axis.x;
@@ -905,7 +905,7 @@ void CShipViewControl::SetInstance(long newInstance, bool fixedDistance)
     Transform xform = *DALib::g_Engine->GetInstanceTransform(handle);
     float radius = 0.0f;
     Vector centre;
-    DALib::g_Engine->GetInstanceExtent(handle, 0, &radius, &centre);
+    DALib::g_Engine->GetInstanceExtent(handle, INSTANCE_EXTENT_SUBTREE, &radius, &centre);
     // The transform is fetched again, and the point goes through the HUD target code's math
     // engine, not this file's.
     Vector world;
@@ -943,7 +943,7 @@ void CShipViewControl::SetInstance(long newInstance, bool fixedDistance)
     // Plus the length of the extent centre; s_FixedCameraDistance when fixed.
     float extentRadius = m_FramingRadius;
     Vector extentCentre;
-    DALib::g_Engine->GetInstanceExtent(m_Instance, 0, &extentRadius, &extentCentre);
+    DALib::g_Engine->GetInstanceExtent(m_Instance, INSTANCE_EXTENT_SUBTREE, &extentRadius, &extentCentre);
     m_FramingRadius = sqrtf(extentCentre.y * extentCentre.y + extentCentre.z * extentCentre.z +
                      extentCentre.x * extentCentre.x) +
                       m_FramingRadius;
@@ -1069,7 +1069,7 @@ bool CShipViewControl::LoadMesh(char const* path, char const* materialPath, bool
     // Move the ship so that its sphere centre sits at the origin of the framed transform.
     float radius;
     Vector extentCentre;
-    DALib::g_Engine->GetInstanceExtent(m_Instance, 0, &radius, &extentCentre);
+    DALib::g_Engine->GetInstanceExtent(m_Instance, INSTANCE_EXTENT_SUBTREE, &radius, &extentCentre);
     Transform framed = *DALib::g_Engine->GetInstanceTransform(m_Instance);
     Vector delta;
     delta.x = extentCentre.x - framed.translation.x;
@@ -1118,7 +1118,7 @@ void CShipViewControl::SelectInstance(long newSelection, bool flag, int unused)
     m_SelInstance = newSelection;
     float radius;
     Vector centre;
-    DALib::g_Engine->GetInstanceExtent(newSelection, 0, &radius, &centre);
+    DALib::g_Engine->GetInstanceExtent(newSelection, INSTANCE_EXTENT_SUBTREE, &radius, &centre);
     m_SelRadius = radius;
     m_SelExtent = radius;
     const ArchetypeIndex arch = DALib::g_Engine->GetInstanceArchetype(newSelection);

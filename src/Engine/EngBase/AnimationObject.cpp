@@ -181,7 +181,7 @@ unsigned long DACOM_API CAnimationObject::FilterObjects(void* filter)
 }
 
 // Sink / SinkContext become every bound channel's IChannelSink and its context
-// (AnimBindOut::Sink / SinkContext); a root-bound (event) track needs a sink.
+// (ChannelBinding::Sink / SinkContext); a root-bound (event) track needs a sink.
 // Retail: 0x06614920
 unsigned long DACOM_API CAnimationObject::PlayScript(void* inScript, InstanceIndex inRoot, const char* name,
                                                       void* sink, void* sinkContext)
@@ -488,13 +488,12 @@ unsigned long DACOM_API CAnimationObject::GetPlaybackRootHeight(unsigned long pl
 }
 
 // Look up a typed channel by its binding and return its pointer as a dword.
-unsigned long DACOM_API CAnimationObject::FindObject(unsigned long playbackID, void* query)
+unsigned long DACOM_API CAnimationObject::FindObject(unsigned long playbackID, const ChannelBinding* binding)
 {
     AnimPlayback* playback = nullptr;
     if (FindPlayback(playbackID, &playback) == 0)
         return 0xFFFFFFFF;
-    return (unsigned long)(
-        playback->FindTypedByHeader(static_cast<const AnimBindOut*>(query)));
+    return (unsigned long)playback->FindTypedByBinding(binding);
 }
 
 // Constants local to this file.
@@ -507,11 +506,10 @@ namespace
 } // namespace
 
 // The shared tail of IChannel::CreateTyped and CreateFromObject.
-unsigned long CAnimationObject::BindAndInsertChannel(CTypedChannel* typed, void* bindA, void* bindB,
+unsigned long CAnimationObject::BindAndInsertChannel(CTypedChannel* typed, const ChannelBinding* binding, long mixerKey,
                                                     unsigned char freeOnRefusal)
 {
-    const unsigned long bound =
-        typed->BindMap((unsigned long*)bindA, bindB);
+    const unsigned long bound = typed->BindMap(binding, mixerKey);
     if ((bound & 0xFF) == 0)
     {
         if (freeOnRefusal == 0)
@@ -527,7 +525,7 @@ unsigned long CAnimationObject::BindAndInsertChannel(CTypedChannel* typed, void*
 
 // Retail: 0x06615950
 unsigned long DACOM_API CAnimationChannelFacet::CreateTyped(void* owner, unsigned long type,
-                                                            void* bindA, void* bindB)
+                                                            const ChannelBinding* binding, long mixerKey)
 {
     CAnimationObject* animation = static_cast<CAnimationObject*>(this);
     if (owner == nullptr)
@@ -537,7 +535,7 @@ unsigned long DACOM_API CAnimationChannelFacet::CreateTyped(void* owner, unsigne
         FdumpAt(FDUMP_FATAL, FDUMP_FILE_ANIM_COMPONENT, 0x44D, "Unknown data type!\n");
         // After the fatal report the owner is used as a channel, as in the original.
         const unsigned long bound =
-            static_cast<CTypedChannel*>(owner)->BindMap((unsigned long*)bindA, bindB);
+            static_cast<CTypedChannel*>(owner)->BindMap(binding, mixerKey);
         if ((bound & 0xFF) == 0)
         {
             CTypedChannel* const channel = static_cast<CTypedChannel*>(owner);
@@ -549,13 +547,12 @@ unsigned long DACOM_API CAnimationChannelFacet::CreateTyped(void* owner, unsigne
         return (unsigned long)((size_t)owner);
     }
     CTypedChannel* typed = NewTypedChannelWithOwner(type, static_cast<IChannelOwner*>(owner));
-    return animation->BindAndInsertChannel(typed, bindA, bindB, 1);
+    return animation->BindAndInsertChannel(typed, binding, mixerKey, 1);
 }
 
 // The type is the archetype's flags.
 // Retail: 0x06615b00
-unsigned long DACOM_API CAnimationChannelFacet::CreateFromObject(void* object, void* bindA,
-                                                                 void* bindB)
+unsigned long DACOM_API CAnimationChannelFacet::CreateFromObject(void* object, const ChannelBinding* binding, long mixerKey)
 {
     CAnimationObject* animation = static_cast<CAnimationObject*>(this);
     if (object == nullptr)
@@ -570,7 +567,7 @@ unsigned long DACOM_API CAnimationChannelFacet::CreateFromObject(void* object, v
         return 0xFFFFFFFF;
     }
     CTypedChannel* typed = NewTypedChannelWithArchetype(type, archetype);
-    return animation->BindAndInsertChannel(typed, bindA, bindB, 0);
+    return animation->BindAndInsertChannel(typed, binding, mixerKey, 0);
 }
 
 // The channel-set lookup each IChannel method makes.
@@ -617,15 +614,14 @@ unsigned long DACOM_API CAnimationChannelFacet::Destroy(unsigned long key)
 // Rebind the channel with the caller's play header; the play bit follows the bind result, and a
 // playing channel joins its mixer.
 // Retail: 0x06616430
-unsigned long DACOM_API CAnimationChannelFacet::Play(unsigned long key, float* time)
+unsigned long DACOM_API CAnimationChannelFacet::Play(unsigned long key, const ChannelPlayHeader* header)
 {
     CAnimationObject* animation = static_cast<CAnimationObject*>(this);
-    if (key == 0xFFFFFFFF || time == nullptr)
+    if (key == 0xFFFFFFFF || header == nullptr)
         return 0;
     CTypedChannel* typed = animation->FindTypedChannel(key);
     if (typed == nullptr)
         return 0;
-    const PlayHeader* header = reinterpret_cast<const PlayHeader*>(time);
     const unsigned long bound = typed->TryBindIfTimeValid(header);
     typed->StorePlayingBit(bound);
     const unsigned char playing = typed->PlayState & PLAY_STATE_PLAYING;
@@ -647,9 +643,8 @@ unsigned long DACOM_API CAnimationChannelFacet::StopGraph(unsigned long key)
     return 1;
 }
 
-// The channel's current Time, despite the method's name.
 // Retail: 0x06616550
-float DACOM_API CAnimationChannelFacet::GetDuration(unsigned long key)
+float DACOM_API CAnimationChannelFacet::GetTime(unsigned long key)
 {
     CAnimationObject* animation = static_cast<CAnimationObject*>(this);
     CTypedChannel* typed = animation->FindTypedChannel(key);
@@ -658,15 +653,15 @@ float DACOM_API CAnimationChannelFacet::GetDuration(unsigned long key)
     return typed->Time;
 }
 
-// CTypedChannel::SetTime.
+// Seek without reattaching the channel to the mixer.
 // Retail: 0x066165d0
-unsigned long DACOM_API CAnimationChannelFacet::Blend(unsigned long key, float duration)
+unsigned long DACOM_API CAnimationChannelFacet::SetTime(unsigned long key, float time)
 {
     CAnimationObject* animation = static_cast<CAnimationObject*>(this);
     CTypedChannel* typed = animation->FindTypedChannel(key);
     if (typed == nullptr)
         return 0;
-    return typed->SetTime(duration);
+    return typed->SetTime(time);
 }
 
 // The dword goes to CTypedChannel::Scale.
@@ -743,19 +738,12 @@ unsigned long DACOM_API CAnimationChannelFacet::InMixer(unsigned long key)
 
 // Out always receives 16 bytes, the defaults on a miss.
 // Retail: 0x066169b0
-unsigned long* DACOM_API CAnimationChannelFacet::GetHeader(unsigned long* out, unsigned long key)
+ChannelBinding* DACOM_API CAnimationChannelFacet::GetBinding(ChannelBinding* out, unsigned long key)
 {
     CAnimationObject* animation = static_cast<CAnimationObject*>(this);
-    unsigned long defaultObject[4];
-    defaultObject[0] = BIND_KIND_ROOT;
-    defaultObject[1] = 0;
-    defaultObject[2] = 0;
-    defaultObject[3] = 0xFFFFFFFF;
-    const unsigned long* source = defaultObject;
+    const ChannelBinding unbound = {BIND_KIND_ROOT, nullptr, nullptr, INVALID_INSTANCE_INDEX};
     CTypedChannel* typed = animation->FindTypedChannel(key);
-    if (typed != nullptr)
-        source = (const unsigned long*)(typed->BindDesc());
-    std::memcpy(out, source, sizeof(defaultObject));
+    *out = typed != nullptr ? *typed->BindDesc() : unbound;
     return out;
 }
 

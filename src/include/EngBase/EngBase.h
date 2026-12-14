@@ -90,6 +90,21 @@ enum RelatedInstanceFlags : unsigned long
     RELATED_CHILDREN = 1,
 };
 
+// SetInstanceExtent and GetInstanceExtent distinguish a part from the whole assembly.
+enum InstanceExtentFlags : unsigned long
+{
+    INSTANCE_EXTENT_SUBTREE = 0,
+    INSTANCE_EXTENT_SELF = 1,
+};
+
+// UpdateInstance normally composes the parent chain and then walks the descendants.
+enum InstanceUpdateFlags : unsigned long
+{
+    INSTANCE_UPDATE_SELF_ONLY = 0x1,      // skip descendants
+    INSTANCE_UPDATE_COMPONENTS = 0x2,     // call each component before visiting children
+    INSTANCE_UPDATE_SKIP_ANCESTORS = 0x8,
+};
+
 struct IEngine : IDAComponent
 {
     virtual Genresult DACOM_API LoadEngineComponents(IDAComponent* systemContainer) = 0;
@@ -149,12 +164,14 @@ struct IEngine : IDAComponent
     // Return the part name and CRC. A root instance has no part name.
     virtual NameKey* DACOM_API GetInstanceName(NameKey* out,
                                                    InstanceIndex instance) = 0;
-    // Compose ancestors first unless bit 3 is set, then update the instance tree.
+    // InstanceUpdateFlags select the transform walk and component callbacks.
     virtual Genresult DACOM_API UpdateInstance(InstanceIndex instance, unsigned long flags,
                                               void* arg) = 0;
-    // Copy the old state to the replacement callbacks. Null requests engine-owned storage.
+    // The engine borrows caller-supplied callbacks until replacement or destruction.
+    // Passing null installs an engine-owned transform with a copy of the previous state.
     virtual Genresult DACOM_API SetInstanceTransform(InstanceIndex instance,
                                                      IEngineInstance* callbacks) = 0;
+    // The returned pointer is borrowed from the instance.
     virtual Genresult DACOM_API GetInstanceTransformObject(InstanceIndex instance,
                                                            IEngineInstance** out) = 0;
     virtual Genresult DACOM_API QueryInstance(InstanceIndex instance, const char* iid,
@@ -162,7 +179,7 @@ struct IEngine : IDAComponent
     virtual Genresult DACOM_API SetInstanceUserData(InstanceIndex instance,
                                                     void* value) = 0;
     virtual void* DACOM_API GetInstanceUserData(InstanceIndex instance) = 0;
-    // The bounding sphere (radius, centre in the instance's frame).
+    // InstanceExtentFlags select the part or subtree sphere. Both centres are local.
     virtual Genresult DACOM_API SetInstanceExtent(InstanceIndex instance, unsigned long flags,
                                                  float extent, const Vector* center) = 0;
     virtual Genresult DACOM_API GetInstanceExtent(InstanceIndex instance, unsigned long flags,
@@ -271,6 +288,8 @@ inline float FloatFromOpaqueDword(void* value)
     return BitCast<float>(value);
 }
 
+struct ChannelBinding;
+
 // IAnimation2 enumeration callbacks (EngBase calls them through these types and ignores their
 // result, EnumObjects excepted).
 // EnumScriptNames / EnumFsScripts: one script or animation name.
@@ -337,7 +356,7 @@ struct IAnimation2 : IDAComponent
     virtual unsigned long DACOM_API GetNamedRootHeight(void* script, const char* name,
                                                          float* out) = 0;
     // Look up a typed channel by its binding and return its pointer as a dword.
-    virtual unsigned long DACOM_API FindObject(unsigned long playbackID, void* query) = 0;
+    virtual unsigned long DACOM_API FindObject(unsigned long playbackID, const ChannelBinding* binding) = 0;
     // Advance mixers for a binding key, either the playback root or a channel cookie.
     virtual unsigned long DACOM_API MixerWalk(unsigned long key, float dt) = 0;
     virtual unsigned long DACOM_API MixerWalkAll(float time) = 0;
@@ -362,10 +381,57 @@ struct IAnimation2 : IDAComponent
 
 using CIAnimation = IAnimation2;
 
+// Channel sample types accepted by IChannel::CreateTyped.
+static const unsigned long TYPED_TYPE_SCALAR = 1;
+static const unsigned long TYPED_TYPE_VECTOR = 2;
+static const unsigned long TYPED_TYPE_QUAT = 4;
+static const unsigned long TYPED_TYPE_POS_QUAT = 6;
+static const unsigned long TYPED_TYPE_BASE = 8;
+
+// A channel drives a joint, an object transform or an event sink.
+static const unsigned long BIND_KIND_JOINT = 0;
+static const unsigned long BIND_KIND_OBJECT = 1;
+static const unsigned long BIND_KIND_ROOT = 2;
+
+// Playback and mixer options in ChannelPlayHeader::LoopFlags.
+static const unsigned long LOOP_FLAG_LOOP = 0x2;
+static const unsigned long LOOP_FLAG_PING_PONG = 0x4;
+static const unsigned long LOOP_FLAG_POSE_AXIS_X = 0x8;
+static const unsigned long LOOP_FLAG_POSE_AXIS_Y = 0x10;
+static const unsigned long LOOP_FLAG_POSE_AXIS_Z = 0x20;
+static const unsigned long LOOP_FLAG_BIND_AS_AT_START = 0x40; // use the initial reference frame
+static const unsigned long LOOP_FLAG_KEEP_OUTGOING = 0x80;
+
+struct IChannelSink;
+
+// EngBase copies the binding. The sink and its context belong to the caller.
+struct ChannelBinding
+{
+    unsigned long Kind;     // BIND_KIND_*
+    IChannelSink* Sink;
+    void* SinkContext;
+    InstanceIndex Instance;
+};
+static_assert(sizeof(ChannelBinding) == 16 && offsetof(ChannelBinding, Instance) == 12,
+              "EngBase channel binding layout");
+
+struct ChannelPlayHeader
+{
+    float StartTime;         // -1 starts at the end, -2 resumes at the current time
+    unsigned long LoopFlags;
+    float Rate;              // negative for reverse playback
+    float BlendDuration;     // seconds to crossfade from the previous pose
+    float Scale;
+    float TranslationScale;
+    const Transform* PlayTransform; // optional reference frame for position and rotation
+};
+static_assert(sizeof(ChannelPlayHeader) == 28 && offsetof(ChannelPlayHeader, BlendDuration) == 12,
+              "EngBase channel playback layout");
+
 // Owner callbacks receive samples, channel key, bind descriptor and time.
 struct IChannelOwner
 {
-    virtual int DACOM_API Apply(float* sampled, unsigned long channelKey, void* bindDesc,
+    virtual int DACOM_API Apply(float* sampled, unsigned long channelKey, const ChannelBinding* binding,
                                 float time) = 0;
 };
 // Keys an event channel (CHANNEL_FLAG_SCALAR_ONLY) crossed in one tick: CTypedChannel::Collect
@@ -390,28 +456,28 @@ struct IChannelSink
 
 struct IChannel : IDAComponent
 {
-    virtual unsigned long DACOM_API CreateTyped(void* owner, unsigned long type, void* bindA,
-                                                  void* bindB) = 0;
+    virtual unsigned long DACOM_API CreateTyped(void* owner, unsigned long type,
+                                           const ChannelBinding* binding, long mixerKey) = 0;
     // Use the channel archetype's flags to select the channel type.
-    virtual unsigned long DACOM_API CreateFromObject(void* object, void* bindA,
-                                                     void* bindB) = 0;
+    virtual unsigned long DACOM_API CreateFromObject(void* object, const ChannelBinding* binding, long mixerKey) = 0;
     virtual unsigned long DACOM_API Destroy(unsigned long key) = 0;
     // Return a reference to the channel archetype. A miss leaves out untouched.
     virtual unsigned long DACOM_API GetObject(unsigned long key, void** out) = 0;
-    // The time pointer addresses the entire play header. A playing channel joins its mixer.
-    virtual unsigned long DACOM_API Play(unsigned long key, float* time) = 0;
+    // A successful bind attaches the channel to its mixer.
+    virtual unsigned long DACOM_API Play(unsigned long key, const ChannelPlayHeader* header) = 0;
     // Apply the current pose before clearing the play bit.
     virtual unsigned long DACOM_API StopGraph(unsigned long key) = 0;
-    virtual float DACOM_API GetDuration(unsigned long key) = 0;
-    virtual unsigned long DACOM_API Blend(unsigned long key, float duration) = 0;
+    // Current playback time in seconds, or -1 for an unknown channel.
+    virtual float DACOM_API GetTime(unsigned long key) = 0;
+    virtual unsigned long DACOM_API SetTime(unsigned long key, float time) = 0;
     // Store the channel scale as raw float bits. GetUser returns its float value.
     virtual Genresult DACOM_API SetUser(unsigned long key, unsigned long user) = 0;
     virtual float DACOM_API GetUser(unsigned long key) = 0;
     virtual Genresult DACOM_API SetOverlayPos(unsigned long key, const Vector* pos) = 0;
     virtual Genresult DACOM_API SetOverlayExtra(unsigned long key, const Matrix* extra) = 0;
     virtual unsigned long DACOM_API InMixer(unsigned long key) = 0;
-    // Hidden result buffer precedes Key and receives the 16-byte bind descriptor.
-    virtual unsigned long* DACOM_API GetHeader(unsigned long* out, unsigned long key) = 0;
+    // An unknown channel returns an unbound root descriptor.
+    virtual ChannelBinding* DACOM_API GetBinding(ChannelBinding* out, unsigned long key) = 0;
     virtual Genresult DACOM_API AddOverlayPos(unsigned long key, const Vector* delta) = 0;
     // Write zero for a negative playback rate and one otherwise.
     virtual Genresult DACOM_API GetMapped(unsigned long key, unsigned char* out) = 0;

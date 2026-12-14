@@ -500,7 +500,7 @@ float CObject::GetPhysicalRadiusR(Vector& outCenter) const
     // Otherwise the engine extent, its centre transformed to world by the 3DMathEngine. No
     // null tests.
     float radius = 0.0f;
-    DALib::g_Engine->GetInstanceExtent(m_EngineInstanceID, 0, &radius, &outCenter);
+    DALib::g_Engine->GetInstanceExtent(m_EngineInstanceID, INSTANCE_EXTENT_SUBTREE, &radius, &outCenter);
     CI3DMathEngine* const math = Acquire3DMathEngine();
     Vector world;
     math->TransformXform(world, GetTransform(), outCenter);

@@ -415,7 +415,7 @@ namespace
     // Match joints by child name and parent CRC. Object tracks fall back to the root.
     // Set already when a registered handle prevents binding.
     // Retail: 0x06612320
-    unsigned char BindTrackTarget(AnimBindOut* out, EngineInstance* root, AnimTrack* track,
+    unsigned char BindTrackTarget(ChannelBinding* out, EngineInstance* root, AnimTrack* track,
                                  void* sink, void* sinkContext, unsigned char* already)
     {
         *already = 0;
@@ -424,7 +424,7 @@ namespace
             out->Kind = 0;
             out->Sink = nullptr;
             out->SinkContext = nullptr;
-            out->Instance = nullptr;
+            out->Instance = 0;
             return 0;
         }
         out->SinkContext = sinkContext;
@@ -445,8 +445,8 @@ namespace
             if (track->ParentCRC != g_AnimEngine->GetInstanceName(&nameOut, (InstanceIndex)parent)->CRC)
                 return 0;
             out->Kind = BIND_KIND_JOINT;
-            out->Instance = inst;
-            out->Sink = sink;
+            out->Instance = (InstanceIndex)inst;
+            out->Sink = static_cast<IChannelSink*>(sink);
             return 1;
         }
         if (track->ParentCRC != 0)
@@ -459,14 +459,14 @@ namespace
             *already = mapped ? 1 : 0;
             if (mapped)
                 return 0;
-            out->Instance = inst;
+            out->Instance = (InstanceIndex)inst;
             out->Kind = BIND_KIND_OBJECT;
-            out->Sink = sink;
+            out->Sink = static_cast<IChannelSink*>(sink);
             return 1;
         }
-        out->Instance = root;
+        out->Instance = (InstanceIndex)root;
         out->Kind = BIND_KIND_ROOT;
-        out->Sink = sink;
+        out->Sink = static_cast<IChannelSink*>(sink);
         return sink != nullptr ? 1 : 0;
     }
 } // namespace
@@ -486,19 +486,17 @@ void AnimPlayback::BindTracks(EngineInstance* root, void* sink, void* sinkContex
     AnimTrack* track = Name->Tracks.data();
     while (cursor != this->Typed.end())
     {
-        AnimBindOut bind;
+        ChannelBinding bind;
         bind.Kind = BIND_KIND_ROOT;
         bind.Sink = nullptr;
         bind.SinkContext = nullptr;
-        bind.Instance = INVALID_INSTANCE;
+        bind.Instance = INVALID_INSTANCE_INDEX;
         unsigned char already = 0;
         unsigned char bound = BindTrackTarget(&bind, root, track, sink, sinkContext, &already);
         if (bound != 0)
         {
             CTypedChannel* typed = *cursor;
-            bound = (unsigned char)(
-                typed->BindMap(
-                    (unsigned long*)(&bind), root));
+            bound = (unsigned char)typed->BindMap(&bind, (InstanceIndex)root);
         }
         if (bound != 0)
         {
@@ -552,7 +550,7 @@ void AnimPlayback::BindTracks(EngineInstance* root, void* sink, void* sinkContex
 namespace
 {
     // Rebind every channel with one play header (shared by EvalTyped and EvalStoredTyped).
-    unsigned long PlaybackBindAll(AnimPlayback* playback, const PlayHeader* header,
+    unsigned long PlaybackBindAll(AnimPlayback* playback, const ChannelPlayHeader* header,
                                   unsigned long result)
     {
         unsigned long index = 0;
@@ -596,13 +594,11 @@ unsigned long AnimPlayback::EvalTyped(unsigned long flags, float start, float sp
                                        unsigned long blendDurationBits, unsigned long scaleBits,
                                        unsigned long translationScaleBits, const ::Transform* transform)
 {
-    // Flags bit 0 means reverse.
     const long sign = (flags & PLAY_FLAG_REVERSE) == 0 ? 1 : -1;
-    const float rate = (float)(std::fabs((double)speed) *
-                                          (double)sign);
-    PlayHeader header;
+    const float rate = (float)(std::fabs((double)speed) * (double)sign);
+    ChannelPlayHeader header;
     header.StartTime = start;
-    header.LoopFlags = flags & 0xFE;
+    header.LoopFlags = flags & CHANNEL_LOOP_FLAGS_MASK;
     header.Rate = rate;
     BitCopy(header.BlendDuration, blendDurationBits);
     BitCopy(header.Scale, scaleBits);
@@ -624,10 +620,9 @@ unsigned long AnimPlayback::EvalStoredTyped()
         return 0xFFFFFFFF;
     }
     CTypedChannel* longest = LongestTyped;
-    const float start = -2.0f;
-    PlayHeader header;
-    header.StartTime = start;
-    header.LoopFlags = longest->LoopFlags & 0xFE;
+    ChannelPlayHeader header;
+    header.StartTime = CHANNEL_TIME_RESUME;
+    header.LoopFlags = longest->LoopFlags & CHANNEL_LOOP_FLAGS_MASK;
     header.Rate = longest->Rate;
     header.BlendDuration = 0.0f;
     BitCopy(header.Scale, longest->GetScaleBits()); // may hold a SetUser dword
@@ -664,23 +659,23 @@ void AnimPlayback::ApplyTyped()
 // Match on the bind descriptor (CTypedChannel::BindOut). BIND_KIND_JOINT and BIND_KIND_OBJECT
 // compare the instance, BIND_KIND_ROOT the sink; other kinds never match.
 // Retail: 0x06612940
-CTypedChannel* AnimPlayback::FindTypedByHeader(const AnimBindOut* header)
+CTypedChannel* AnimPlayback::FindTypedByBinding(const ChannelBinding* binding)
 {
     unsigned long index = 0;
     while (index < this->Typed.size())
     {
         CTypedChannel* typed = this->Typed[index];
-        const AnimBindOut* desc = typed->BindDesc();
-        if (desc->Kind == header->Kind)
+        const ChannelBinding* desc = typed->BindDesc();
+        if (desc->Kind == binding->Kind)
         {
             if (desc->Kind == BIND_KIND_JOINT || desc->Kind == BIND_KIND_OBJECT)
             {
-                if (desc->Instance == header->Instance)
+                if (desc->Instance == binding->Instance)
                     return typed;
             }
             else if (desc->Kind == BIND_KIND_ROOT)
             {
-                if (desc->Sink == header->Sink)
+                if (desc->Sink == binding->Sink)
                     return typed;
             }
         }

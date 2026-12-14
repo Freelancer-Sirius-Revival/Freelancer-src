@@ -310,13 +310,13 @@ COMMON_API void __cdecl Add(int playbackID)
     CObject* lastInstance = nullptr;
     for (std::vector<void*>::const_iterator chanIt = channels.begin(); chanIt != channels.end(); ++chanIt)
     {
-        unsigned long header[4];
-        DALib::g_Channel->GetHeader(header, (unsigned long)*chanIt);
-        if (header[0] != 0)
+        ChannelBinding binding;
+        DALib::g_Channel->GetBinding(&binding, (unsigned long)*chanIt);
+        if (binding.Kind != BIND_KIND_JOINT)
             continue;
-        CObject* const inst = static_cast<CObject*>(DALib::g_Engine->GetInstanceUserData(header[3]));
+        CObject* const inst = static_cast<CObject*>(DALib::g_Engine->GetInstanceUserData(binding.Instance));
         lastInstance = inst;
-        if (inst->GetIndex() == (int)header[3])   // no null test
+        if (inst->GetIndex() == binding.Instance)   // no null test
         {
             entry.Members.push_back(inst);
         }

@@ -55,7 +55,8 @@ The components in `[Engine]` are set in `bin/DACOM.INI` (Animation, Hardpoint, D
 - An archetype is identified by the CRC of its name (`ArchetypeName{Text, Crc}`; `Crc == 0` makes the lookup return `-1`). The archetype map is `std::map<unsigned long, ArchetypeHandle*>` keyed by CRC. Handle `0x38`: name +4, CRC +0x10, `RefCount` +0x14, children +0x1C. The free-block pools (`{size, head, limit 0x40, count}`) for handles (0x38), instances (0xEC) and own transforms (0x48) are as in the original.
 - `CreateCompoundArchetype`: when `Crc == 0`, the name is generated as `anonymous-%d` until the CRC is unique. Loading a compound archetype (slot 12) creates a nested `FileSystem` with `DataPath = "Cmpnd"` and reads `Root`, `Part*` and `Cons` through nested UTF file systems of ReadFile. If `Cmpnd` fails, the node is loaded as a `.3db` leaf through `IEngineComponent`.
 - Instance tree: `IEngine::CreateJoint` and `DestroyJoint` link parent and child. They maintain the map of hierarchy roots (`std::map<long, EngineInstance*>`, keyed by handle), the lookup cache and the hit counters. A lone instance is not inserted into the map. World computation (`FUN_0661f250`): the local matrix of the joint is multiplied by the world matrix of the parent through `CI3DMathEngine`. The world matrix is written only to `transform+4`.
-- There are exactly seven joint types, all FK: Fixed, Prismatic, Revolute, Cylindrical, Spherical, Translation and Loose. EngBase has no IK solver (it has no strings or code for one). The angular parameters `0.5` in the jump table are a half-angle and not a degree conversion.
+- EngBase computes forward kinematics for seven joint types (Fixed, Prismatic, Revolute, Cylindrical, Spherical, Translation and Loose). The angular factor `0.5` gives the half-angle. [Deformable2](deformable2.md#animation-and-ik) solves inverse kinematics.
+- `GetInstanceExtent` returns a part's own bounding sphere with `INSTANCE_EXTENT_SELF` and includes its descendants with `INSTANCE_EXTENT_SUBTREE`. After moving a joint, physics writes the part's sphere back unchanged. This invalidates the cached bounds from that part up to the root.
 - `IEngine::EnumerateArchetypeChildren` calls the callback as cdecl `(parentHandle, childHandle, 0, context)`. `freelancer.exe` (`ArchLod`) depends on this order.
 - The original calls `OpenNode("..")` (`DAT_0662a03c`) to return to the parent directory when reading `Hardpoints/<type>` and animation maps. `"."` does not go up a level (see [readfile.md](readfile.md)).
 
@@ -82,17 +83,26 @@ Frames with flags `& 0x1F0` are unpacked into the shared realloc pool `DAT_0662b
 - 0x80: axis-angle.
 - 0x100: four shorts, scale `1/2(3-|q|^2)`.
 
-Uncompressed frames use `malloc`. Quaternions are WXYZ everywhere. The `"Event map"` node is skipped when a script is loaded (EngBase has no events). `"Root height"` is read through the search handle.
+Uncompressed frames use `malloc`. Quaternions are WXYZ everywhere. The script loader reads `"Root height"` and skips the `"Event map"` node. Scalar-only channels deliver keys crossed during a tick through `IChannelSink::OnKeys`.
 
-## Animation and the mixer
+## Animation playback and mixing
 
-- Playback: `std::map<long, AnimPlayback>` (`Animation+0x14`). The playback identifier starts at `0xED` from the counter `Animation+0x10`. The `IAnimation2` methods that take a "script" (duration, `DestroyScript`, `FilterObjects`) work on the playback identifier. Animation names are a list sorted by CRC.
-- Mixer: `Animation+0x3C` is a map keyed by binding. It holds lists of nodes of the types leaf (0x18), blend (0x48) and overlay (0x34). Nodes are ticked through the vtable of the node. The time step is `Dt*Weight`. The scale of the type-6 family is `Scale*Field_0x30`, without the weight. The easing table index (256 values `(1-cos(i*pi/255))*0.5`) is `ftol(floor(InvDuration*Time*255))`, taken from the time of the blend node. Details of the numeric paths are in the comments in `src/Engine/EngBase/Mixer.cpp`.
-- Passing over the end of a clip (wrap): `LoopFlags & 2` and a time position outside `[0, Duration]` are taken into account. The step is `(EndA - Now) + (L*F - EndB)`.
+`Animation+0x14` maps playback IDs to `AnimPlayback` records. IDs start at `0xED`. The script arguments to `DestroyScript`, `FilterObjects` and the duration query are playback IDs. Animation names are sorted by CRC.
+
+`IChannel::GetTime` reads the playhead. `IChannelArchetype::GetDuration` returns the clip length. A start time of `-1` seeks to the end and `-2` preserves the current time. Each tick advances time by `dt * Rate`. Reverse playback uses a negative rate. For a looping translation, the step adds the motion up to the boundary and the motion after the restart, excluding the jump between endpoints.
+
+`Animation+0x3C` groups channels by mixer root and binding. A list can contain a leaf (0x18), blend (0x48) or overlay (0x34).
+
+1. `MixerWalkAll` clears each channel's tick marker. The mixer marks channels as it visits them. A second pass advances only playing channels the mixer missed.
+2. With a positive blend duration, the incoming channel fades in over the previous pose. The index `floor(InvDuration * Time * 255)` selects a weight from a 256-entry table of `(1 - cos(i * pi / 255)) / 2`. Position and orientation channels (type 6) scale translation by `Scale * TranslationScale` independently of the blend weight.
+3. By default, finishing the blend discards the outgoing channel from the list. `LOOP_FLAG_KEEP_OUTGOING` leaves it available for a fade back when the incoming channel ends. With no previous channel, the mixer starts from an overlay and clears this flag.
+
+See [Mixer.cpp](../../src/Engine/EngBase/Mixer.cpp) for the list operations and [TypedChannel.cpp](../../src/Engine/EngBase/TypedChannel.cpp) for sampling.
 
 ## Differences from the original and known gaps
 
 - Containers are modern `std::map`, `std::list` and `std::set` in place of the MSVC6 trees. The archetype name is a `_strdup`, and the original uses `basic_string`.
+- For forward playback with a finite playhead and a NaN clip duration, `CTypedChannel::Collect` takes the end-of-clip path. The original comparison at `0x0661b228` continues collecting keys instead. No stock clip is known to trigger this difference.
 - Some functions are not fully compared with the original: the mixer paths `0x0661b120...0x0661d8d0`, the bounding-volume cache `0x0661ed90` and the size of the Sphere node.
 - `IEngine` slot 34 (bounding volume): without `CI3DMathEngine`, the vectors are copied without transformation.
 - ReadFile handles `CreateInstance` for nested UTF archives. The nested file system's `IEngineComponent` handles meshes. The client handles Thorn menu setup after spawning.

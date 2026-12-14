@@ -146,7 +146,7 @@ float CClientSolarGameobj::GetPhysicalRadiusAndCenter(Vector& center)
     {
         float radius = 0.0f;
         long const inst = GetIndex();
-        DALib::g_Engine->GetInstanceExtent(inst, 0,
+        DALib::g_Engine->GetInstanceExtent(inst, INSTANCE_EXTENT_SUBTREE,
                                          &radius, &center);
         Transform const& xform = GetTransform();
         Vector world;

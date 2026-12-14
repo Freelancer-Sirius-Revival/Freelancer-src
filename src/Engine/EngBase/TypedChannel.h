@@ -17,13 +17,13 @@ struct CTypedChannel
     explicit CTypedChannel(struct CChannelArchetypeObject* newArchetype);
 
     virtual unsigned long Interpolate(float* out, const float* left, const float* right, double alpha);
-    virtual unsigned long BindHeader(const PlayHeader* header);
+    virtual unsigned long BindHeader(const ChannelPlayHeader* header);
     virtual unsigned long Apply(const float* left, const float* right, double alpha);
     virtual unsigned long InterpolatePose(float* out, const float* left, const float* right, double alpha);
     virtual unsigned long SetTime(float time);
     virtual unsigned long GetType();
     virtual unsigned long CopySampled(float* out);
-    virtual unsigned long BindMap(unsigned long* map, void* bind);
+    virtual unsigned long BindMap(const ChannelBinding* binding, long mixerKey);
     virtual unsigned long SetOverlayPos(const Vector* pos);
     virtual unsigned long SetOverlayExtra(const Matrix* extra);
     virtual unsigned long AddOverlayPos(const Vector* delta);
@@ -32,30 +32,25 @@ struct CTypedChannel
     virtual unsigned long UpdateDeltaRate(float dt);
     virtual unsigned long Step(Vector* out, float dt);
 
-    IChannelOwner* Owner;                           // +0x04
-    AnimBindOut BindOut;                             // +0x08 kind, sink, sink context, instance (-1 unbound)
-    void* Bind;                                      // +0x18
-    float Time;                                      // +0x1C
-    // header[1] as BindHeader stores it; LOOP_FLAG_LOOP, LOOP_FLAG_PING_PONG and the mixer bits.
-    unsigned long LoopFlags;                         // +0x20
-    struct CChannelArchetypeObject* Archetype;       // +0x24
-    // Signed playback rate: Time advances by Dt * Rate, < 0 plays backwards, ping-pong negates it.
-    float Rate;                                      // +0x28 (header[2])
-    float Scale;                                     // +0x2C (header[4])
-    // Additional scale for vector samples and object translations.
-    float TranslationScale;                          // +0x30 (header[5])
-    unsigned long PlayFlags;                         // +0x34
-    // PLAY_STATE_PLAYING is set from TryBindIfTimeValid's result by IChannel::Play, tested by
-    // IChannel::StopGraph and the standalone pass of MixerWalkAll, cleared by CloneTypedChannels.
-    unsigned char PlayState;                         // +0x38
+    IChannelOwner* Owner;                      // +0x04 borrowed, drives channels without an archetype
+    ChannelBinding BindOut;                    // +0x08
+    long MixerRoot;                            // +0x18 groups channels under one mixer key
+    float Time;                                // +0x1C
+    unsigned long LoopFlags;                   // +0x20 loop and mixer options from ChannelPlayHeader
+    struct CChannelArchetypeObject* Archetype; // +0x24 held until ReleaseArchetype
+    float Rate;                                // +0x28 negative for reverse playback
+    float Scale;                               // +0x2C
+    float TranslationScale;                    // +0x30 additional scale for translations
+    unsigned long PlayFlags;                   // +0x34 CHANNEL_STATE_* bits
+    unsigned char PlayState;                   // +0x38 PLAY_STATE_PLAYING controls standalone playback
 
     // Scale holds any dword a caller stores, bit for bit.
     unsigned long GetScaleBits() const { return BitCast<unsigned long>(Scale); }
     void SetScaleBits(unsigned long bits) { BitCopy(Scale, bits); }
-    // Bit 0 of PlayState takes bit 0 of Bound; the other bits stay.
+    // A failed bind clears the playing bit without disturbing the rest of the state.
     void StorePlayingBit(unsigned long bound)
     {
-        PlayState = (unsigned char)(((PlayState ^ (unsigned char)bound) & 1) ^ PlayState);
+        PlayState = (unsigned char)((PlayState & ~PLAY_STATE_PLAYING) | (bound & PLAY_STATE_PLAYING));
     }
     void StopPlaying() { PlayState &= ~PLAY_STATE_PLAYING; }
     void ReleaseArchetype()
@@ -75,24 +70,19 @@ struct CTypedChannel
     unsigned long DACOM_API TimePlayable(const float* time);
 
     // Defined in TypedChannel.cpp.
-    unsigned long DACOM_API TryBindIfTimeValid(const PlayHeader* header);
+    unsigned long DACOM_API TryBindIfTimeValid(const ChannelPlayHeader* header);
 
     // Append event keys in playback order and advance Time across loop boundaries.
     unsigned long Collect(float t0, float t1, unsigned long mode, float* buf, unsigned long cap,
                           unsigned long* count);
 
     // The 16-byte bind descriptor.
-    AnimBindOut* BindDesc()
+    ChannelBinding* BindDesc()
     {
         return &BindOut;
     }
 
-    // The mixer-map key: Bind read as a signed int, the key CAnimationObject::MixerFindKey looks
-    // up.
-    long MixerKey() const
-    {
-        return (long)(ptrdiff_t)Bind;
-    }
+    long MixerKey() const { return MixerRoot; }
 
 private:
     // Called by both constructors. Defined in TypedChannel.cpp.
@@ -112,7 +102,7 @@ struct CScalarTypedChannel : CTypedChannel
     unsigned long InterpolatePose(float* out, const float* left, const float* right, double alpha) override;
     unsigned long GetType() override;
     unsigned long CopySampled(float* out) override;
-    unsigned long BindMap(unsigned long* map, void* bind) override;
+    unsigned long BindMap(const ChannelBinding* binding, long mixerKey) override;
     float* GetSampled() override;
 
 private:
@@ -161,7 +151,7 @@ struct CPosQuatTypedChannel : CTypedChannel
     explicit CPosQuatTypedChannel(struct CChannelArchetypeObject* newArchetype);
 
     unsigned long Interpolate(float* out, const float* left, const float* right, double alpha) override;
-    unsigned long BindHeader(const PlayHeader* header) override;
+    unsigned long BindHeader(const ChannelPlayHeader* header) override;
     unsigned long Apply(const float* left, const float* right, double alpha) override;
     unsigned long InterpolatePose(float* out, const float* left, const float* right, double alpha) override;
     unsigned long GetType() override;

@@ -107,11 +107,11 @@ void MixerSlerpQuat(float* out, const float* a, const float* b, float t)
     std::memcpy(out, &result, sizeof(result));
 }
 
-// Sets CHANNEL_BLEND_FLAG in PlayFlags on a leaf that is about to be dropped.
+// Sets CHANNEL_STATE_AT_END in PlayFlags on a leaf that is about to be dropped.
 void MixerMarkDropped(CMixerNode* node)
 {
     if (node->Type == CMixerNode::LEAF_NODE)
-        static_cast<CMixerLeaf*>(node)->Typed->PlayFlags |= CHANNEL_BLEND_FLAG;
+        static_cast<CMixerLeaf*>(node)->Typed->PlayFlags |= CHANNEL_STATE_AT_END;
 }
 } // namespace
 
@@ -381,16 +381,16 @@ void CMixerBlend::SetPoseCurve(const Vector* rate, const Vector& predicted)
 
 // Capture the joint parameters or object pose to use as a fixed blend input.
 // Retail: 0x0661d5b0
-CMixerOverlay::CMixerOverlay(const AnimBindOut* desc)
+CMixerOverlay::CMixerOverlay(const ChannelBinding* desc)
 {
     InitNode(CMixerNode::OVERLAY_NODE);
     if (desc->Kind == BIND_KIND_JOINT)
     {
-        const EngineJointBlock* relative = g_AnimEngine->GetInstanceRelative((InstanceIndex)desc->Instance);
+        const EngineJointBlock* relative = g_AnimEngine->GetInstanceRelative(desc->Instance);
         if (relative != nullptr)
         {
             m_Count = MixerJointValueCount(relative->Type);
-            g_AnimEngine->GetJointParams((InstanceIndex)desc->Instance, 0, m_Values);
+            g_AnimEngine->GetJointParams(desc->Instance, 0, m_Values);
         }
         // A null Relative leaves Count unset, as in the original.
         return;
@@ -398,11 +398,11 @@ CMixerOverlay::CMixerOverlay(const AnimBindOut* desc)
     if (desc->Kind == BIND_KIND_OBJECT)
     {
         m_Count = MIX_KIND_POS_QUAT;
-        const Vector* position = g_AnimEngine->GetInstancePosition((InstanceIndex)desc->Instance);
+        const Vector* position = g_AnimEngine->GetInstancePosition(desc->Instance);
         m_Values[0] = position->x;
         m_Values[1] = position->y;
         m_Values[2] = position->z;
-        const Matrix* orientation = g_AnimEngine->GetInstanceOrientation((InstanceIndex)desc->Instance);
+        const Matrix* orientation = g_AnimEngine->GetInstanceOrientation(desc->Instance);
         CI3DMathEngine* math = Acquire3DMathEngine();
         Quaternion quat;
         math->MatrixToQuaternion(quat,
@@ -451,12 +451,12 @@ Vector* CMixerOverlay::SampleDisplacement(Vector* out, float dt)
 
 // Kind and Instance compare signed, Sink unsigned.
 // Retail: 0x06612b20
-bool AnimBindLess::operator()(const AnimBindOut& left, const AnimBindOut& right) const
+bool AnimBindLess::operator()(const ChannelBinding& left, const ChannelBinding& right) const
 {
     if (left.Kind != right.Kind)
         return (long)left.Kind < (long)right.Kind;
     if (left.Kind == BIND_KIND_JOINT || left.Kind == BIND_KIND_OBJECT)
-        return (ptrdiff_t)left.Instance < (ptrdiff_t)right.Instance;
+        return left.Instance < right.Instance;
     if (left.Kind == BIND_KIND_ROOT)
         return (size_t)left.Sink < (size_t)right.Sink;
     return false;
@@ -575,7 +575,7 @@ void CAnimationObject::MixerDestroyAll()
 
 // Snapshot one bind key's node list, then tick every node and finish the blends that complete.
 // Retail: 0x066152d0
-void CAnimationObject::MixerWalkPlayback(const AnimBindOut* desc, MixerList* list, float dt)
+void CAnimationObject::MixerWalkPlayback(const ChannelBinding* desc, MixerList* list, float dt)
 {
 
     // The original copies the list into a 0x140-slot stack array with no bound test, so a longer
@@ -611,10 +611,10 @@ void CAnimationObject::MixerWalkPlayback(const AnimBindOut* desc, MixerList* lis
                 if ((blend->Flags & MIXER_FLAG_POSE) != 0)
                 {
                     CTypedChannel* prevTyped = static_cast<CMixerLeaf*>(blend->Prev)->Typed;
-                    const Vector* position = g_AnimEngine->GetInstancePosition((InstanceIndex)desc->Instance);
+                    const Vector* position = g_AnimEngine->GetInstancePosition(desc->Instance);
                     prevTyped->SetOverlayPos(position);
                 }
-                if ((blend->Flags & MIXER_FLAG_KEEP) != 0)
+                if ((blend->Flags & MIXER_FLAG_DROP_OUTGOING) != 0)
                 {
                     CMixerNode* outer = blend->Prev->Prev;
                     if (outer->Type == CMixerNode::BLEND_NODE)
@@ -667,7 +667,7 @@ void CAnimationObject::MixerWalkPlayback(const AnimBindOut* desc, MixerList* lis
                         back->Time = 0.0f;
                         // The original sets bit 0 and clears bit 1 of an uncleared byte; bits
                         // 2..7 are never read, so here they start at zero.
-                        back->Flags = MIXER_FLAG_KEEP;
+                        back->Flags = MIXER_FLAG_DROP_OUTGOING;
                         back->InvDuration = (float)(1.0 / (double)back->Duration);
                         leaf->Typed->ApplyFromArchetype();
                         list->Unlink(node);
@@ -695,7 +695,7 @@ void CAnimationObject::MixerWalkPlayback(const AnimBindOut* desc, MixerList* lis
         unsigned long kind = 0;
         if (desc->Kind == BIND_KIND_JOINT)
         {
-            const EngineJointBlock* relative = g_AnimEngine->GetInstanceRelative((InstanceIndex)desc->Instance);
+            const EngineJointBlock* relative = g_AnimEngine->GetInstanceRelative(desc->Instance);
             if (relative != nullptr)
                 kind = MixerJointValueCount(relative->Type);
         }
@@ -713,16 +713,16 @@ void CAnimationObject::MixerWalkPlayback(const AnimBindOut* desc, MixerList* lis
         stack.Evaluate(out, kind);
 
         if (desc->Kind == BIND_KIND_JOINT)
-            g_AnimEngine->SetJointParams((InstanceIndex)desc->Instance, 0, out);
+            g_AnimEngine->SetJointParams(desc->Instance, 0, out);
         else if (desc->Kind == BIND_KIND_OBJECT)
         {
             const PosQuatSample* const pose = reinterpret_cast<const PosQuatSample*>(out);
-            g_AnimEngine->SetInstancePosition((InstanceIndex)desc->Instance, &pose->Pos);
+            g_AnimEngine->SetInstancePosition(desc->Instance, &pose->Pos);
             Matrix mat;
             CI3DMathEngine* math = Acquire3DMathEngine();
             math->QuaternionToMatrix(mat,
                                      pose->Quat);
-            g_AnimEngine->SetInstanceOrientation((InstanceIndex)desc->Instance, &mat);
+            g_AnimEngine->SetInstanceOrientation(desc->Instance, &mat);
         }
     }
 
@@ -749,7 +749,7 @@ void CAnimationObject::MixerBlendAttach(CTypedChannel* typed, float duration, un
     if (inner == nullptr)                                        // tested as in the original
         return;
 
-    AnimBindOut* desc = typed->BindDesc();
+    ChannelBinding* desc = typed->BindDesc();
     MixerDescMap::iterator entry = inner->find(*desc);
     if (entry == inner->end())
     {
@@ -820,9 +820,9 @@ void CAnimationObject::MixerBlendAttach(CTypedChannel* typed, float duration, un
     blend->Duration = duration;
     // The original sets bit 0 and clears bit 1 of an uncleared byte; bits 2..7 are never read
     // and start at zero here.
-    blend->Flags = MIXER_FLAG_KEEP;
+    blend->Flags = MIXER_FLAG_DROP_OUTGOING;
     if ((flags & LOOP_FLAG_KEEP_OUTGOING) != 0)
-        blend->Flags &= ~MIXER_FLAG_KEEP;
+        blend->Flags &= ~MIXER_FLAG_DROP_OUTGOING;
     list->Append(blend);
     list->BlendDuration = duration;
 
@@ -834,7 +834,7 @@ void CAnimationObject::MixerBlendAttach(CTypedChannel* typed, float duration, un
     Vector predicted;
     leaf->SampleDisplacement(&predicted, duration);
     blend->Flags |= MIXER_FLAG_POSE;
-    const Vector* start = g_AnimEngine->GetInstancePosition((InstanceIndex)typed->BindOut.Instance);
+    const Vector* start = g_AnimEngine->GetInstancePosition(typed->BindOut.Instance);
     blend->PoseStart = *start;
     Vector anchorOut;
     const Vector* rate = anchor->SampleDisplacement(&anchorOut, duration);
@@ -871,7 +871,7 @@ void CAnimationObject::MixerUnbindTyped(CTypedChannel* typed)
             CMixerOverlay* overlay = new CMixerOverlay(&entry->first);
             list->InsertBefore(leaf->Next, overlay);
             if (overlay->Next != nullptr)
-                static_cast<CMixerBlend*>(overlay->Next->Next)->Flags |= MIXER_FLAG_KEEP;
+                static_cast<CMixerBlend*>(overlay->Next->Next)->Flags |= MIXER_FLAG_DROP_OUTGOING;
         }
         else if (after != nullptr && after->Type == CMixerNode::BLEND_NODE)
         {
@@ -930,11 +930,11 @@ unsigned long DACOM_API CAnimationObject::MixerWalk(unsigned long inKey, float d
 // Retail: 0x066157f0
 unsigned long DACOM_API CAnimationObject::MixerWalkAll(float dt)
 {
-    // Clear CHANNEL_HOLD_FLAG ("ticked this frame") on every channel.
+    // Mixer leaves mark the channels they tick. The standalone pass skips these channels.
     TypedChannelSet::iterator channel = m_Channels->begin();
     while (channel != m_Channels->end())
     {
-        (*channel)->PlayFlags &= ~CHANNEL_HOLD_FLAG;
+        (*channel)->PlayFlags &= ~CHANNEL_STATE_TICKED;
         ++channel;
     }
 
@@ -964,7 +964,7 @@ unsigned long DACOM_API CAnimationObject::MixerWalkAll(float dt)
     while (channel != m_Channels->end())
     {
         CTypedChannel* typed = *channel;
-        if ((typed->PlayState & PLAY_STATE_PLAYING) != 0 && (typed->PlayFlags & CHANNEL_HOLD_FLAG) == 0)
+        if ((typed->PlayState & PLAY_STATE_PLAYING) != 0 && (typed->PlayFlags & CHANNEL_STATE_TICKED) == 0)
         {
             if (typed->Tick(dt) == 1)
             {

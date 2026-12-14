@@ -77,30 +77,6 @@ protected:
 // The invalid script handle as a script pointer.
 CAnimScript* const INVALID_ANIM_SCRIPT = reinterpret_cast<CAnimScript*>((ptrdiff_t)-1);
 
-// Bind descriptor: kind, sink, context token and target instance.
-struct AnimBindOut
-{
-    // BIND_KIND_JOINT, BIND_KIND_OBJECT or BIND_KIND_ROOT (event channels only)
-    unsigned long Kind;
-    void* Sink;                 // IChannelSink*: PlayScript's sink
-    void* SinkContext;          // PlayScript's sink context
-    EngineInstance* Instance;
-};
-
-// The seven-dword play header AnimPlayback::EvalTyped / EvalStoredTyped build and
-// CTypedChannel::BindHeader takes; IChannel::Play passes the caller's own.
-struct PlayHeader
-{
-    float StartTime;            // [0] TimePlayable accepts -1, 0, -2 or a time in range
-    unsigned long LoopFlags;    // [1] CTypedChannel::LoopFlags
-    float Rate;                 // [2] signed playback rate, CTypedChannel::Rate
-    float BlendDuration;        // [3] the mixer blend time (MixerBlendAttach)
-    float Scale;                // [4] CTypedChannel::Scale
-    float TranslationScale;     // [5] CTypedChannel::TranslationScale
-    const ::Transform* PlayTransform; // [6] TYPED_TYPE_POS_QUAT only: 3x3 orientation + translation, or null
-};
-static_assert(sizeof(PlayHeader) == 7 * 4, "play header is seven dwords");
-
 #include "TypedChannel.h"  // the mixer below needs CTypedChannel
 
 // Animation mixer: bind-key and descriptor maps hold linked evaluation nodes.
@@ -208,7 +184,7 @@ struct CMixerBlend : CMixerNode
     float Time;
     float Duration;
     float InvDuration;
-    // MIXER_FLAG_KEEP: drop the outgoing side when done (MixerWalkPlayback);
+    // MIXER_FLAG_DROP_OUTGOING: drop the outgoing side when done (MixerWalkPlayback);
     // MIXER_FLAG_POSE: carry the root's position through the blend.
     unsigned char Flags;
     // The bound instance's position when the blend was attached
@@ -237,7 +213,7 @@ private:
     float m_Values[7];
 
 public:
-    explicit CMixerOverlay(const AnimBindOut* desc);
+    explicit CMixerOverlay(const ChannelBinding* desc);
 
     unsigned long GetCount() const { return m_Count; }
     const float* GetValues() const { return m_Values; }
@@ -273,10 +249,10 @@ public:
 // The inner map's ordering.
 struct AnimBindLess
 {
-    bool operator()(const AnimBindOut& left, const AnimBindOut& right) const;
+    bool operator()(const ChannelBinding& left, const ChannelBinding& right) const;
 };
 
-using MixerDescMap = std::map<AnimBindOut, MixerList, AnimBindLess>;
+using MixerDescMap = std::map<ChannelBinding, MixerList, AnimBindLess>;
 // The outer key compares as a signed int, as in the original.
 using MixerKeyMap = std::map<long, MixerDescMap>;
 
@@ -335,7 +311,7 @@ struct AnimPlayback
     unsigned long EvalStoredTyped();
 
     // Defined in Anim.cpp.
-    CTypedChannel* FindTypedByHeader(const AnimBindOut* header);
+    CTypedChannel* FindTypedByBinding(const ChannelBinding* binding);
 
     // Defined in Anim.cpp.
     void SetTypedTime(float time);
@@ -363,21 +339,21 @@ struct CAnimation2Facet : IAnimation2
 // The IChannel facet of CAnimationObject.
 struct CAnimationChannelFacet : IChannel
 {
-    unsigned long DACOM_API CreateTyped(void* owner, unsigned long type, void* bindA,
-                                        void* bindB) override;
-    unsigned long DACOM_API CreateFromObject(void* object, void* bindA, void* bindB) override;
+    unsigned long DACOM_API CreateTyped(void* owner, unsigned long type,
+                                   const ChannelBinding* binding, long mixerKey) override;
+    unsigned long DACOM_API CreateFromObject(void* object, const ChannelBinding* binding, long mixerKey) override;
     unsigned long DACOM_API Destroy(unsigned long key) override;
     unsigned long DACOM_API GetObject(unsigned long key, void** out) override;
-    unsigned long DACOM_API Play(unsigned long key, float* time) override;
+    unsigned long DACOM_API Play(unsigned long key, const ChannelPlayHeader* header) override;
     unsigned long DACOM_API StopGraph(unsigned long key) override;
-    float DACOM_API GetDuration(unsigned long key) override;
-    unsigned long DACOM_API Blend(unsigned long key, float duration) override;
+    float DACOM_API GetTime(unsigned long key) override;
+    unsigned long DACOM_API SetTime(unsigned long key, float time) override;
     Genresult DACOM_API SetUser(unsigned long key, unsigned long user) override;
     float DACOM_API GetUser(unsigned long key) override;
     Genresult DACOM_API SetOverlayPos(unsigned long key, const Vector* pos) override;
     Genresult DACOM_API SetOverlayExtra(unsigned long key, const Matrix* extra) override;
     unsigned long DACOM_API InMixer(unsigned long key) override;
-    unsigned long* DACOM_API GetHeader(unsigned long* out, unsigned long key) override;
+    ChannelBinding* DACOM_API GetBinding(ChannelBinding* out, unsigned long key) override;
     Genresult DACOM_API AddOverlayPos(unsigned long key, const Vector* delta) override;
     Genresult DACOM_API GetMapped(unsigned long key, unsigned char* out) override;
 };
@@ -448,7 +424,7 @@ public:
     unsigned long DACOM_API GetFirstInstanceField(unsigned long playbackID, unsigned long* out) override;
     unsigned long DACOM_API GetPlaybackRootHeight(unsigned long playbackID, float* out) override;
     unsigned long DACOM_API GetNamedRootHeight(void* script, const char* name, float* out) override;
-    unsigned long DACOM_API FindObject(unsigned long playbackID, void* query) override;
+    unsigned long DACOM_API FindObject(unsigned long playbackID, const ChannelBinding* binding) override;
     unsigned long DACOM_API MixerWalk(unsigned long key, float dt) override;  // Mixer.cpp
     unsigned long DACOM_API MixerWalkAll(float dt) override;                  // Mixer.cpp
     void* DACOM_API CreateEmptyScript() override;
@@ -476,7 +452,7 @@ public:
     MixerDescMap* MixerFindOrAddKey(long key);
     void MixerDestroyAll();                           // the mixer-map part of DestroyLists
     // Does not read this.
-    void MixerWalkPlayback(const AnimBindOut* desc, MixerList* list, float dt);
+    void MixerWalkPlayback(const ChannelBinding* desc, MixerList* list, float dt);
     void MixerBlendAttach(CTypedChannel* typed, float duration, unsigned long flags);
     void MixerUnbindTyped(CTypedChannel* typed);
 
@@ -484,7 +460,7 @@ public:
     // are public.
     unsigned char FindPlayback(unsigned long key, AnimPlayback** out);
     // The shared tail IChannel::CreateTyped and CreateFromObject inline.
-    unsigned long BindAndInsertChannel(CTypedChannel* typed, void* bindA, void* bindB,
+    unsigned long BindAndInsertChannel(CTypedChannel* typed, const ChannelBinding* binding, long mixerKey,
                                        unsigned char freeOnRefusal);
     // The channel-set lookup the IChannel methods inline: the channel whose pointer is Key, or
     // null for the key 0xFFFFFFFF or a key not in the set.

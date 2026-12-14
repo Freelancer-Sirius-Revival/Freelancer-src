@@ -846,7 +846,7 @@ int DACOM_API CRenderManager::RenderInstance(void* cameraArg, InstanceIndex inst
 
     float radius = 0.0f;
     Vector center;
-    g_Engine->GetInstanceExtent(inst, 1, &radius, &center);
+    g_Engine->GetInstanceExtent(inst, INSTANCE_EXTENT_SELF, &radius, &center);
     if (radius < 0.001)
         radius = 1.0f;
     Vector worldCenter;

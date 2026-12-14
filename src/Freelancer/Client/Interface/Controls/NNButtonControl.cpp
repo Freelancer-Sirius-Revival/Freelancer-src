@@ -142,7 +142,7 @@ namespace
             {
                 // No instance test, as in the original.
                 Vector centre;
-                DALib::g_Engine->GetInstanceExtent(button->GetMeshHolder().EngineInstance, 1, &size,
+                DALib::g_Engine->GetInstanceExtent(button->GetMeshHolder().EngineInstance, INSTANCE_EXTENT_SELF, &size,
                                                  &centre);
             }
         }

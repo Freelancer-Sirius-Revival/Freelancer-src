@@ -234,7 +234,7 @@ void CAttachedEquip::ComputeBoundingSphere(float& outRadius, Vector& outCenter) 
 {
     // The root instance's extent.
     long root = GetRootIndex();
-    DALib::g_Engine->GetInstanceExtent(root, 0, &outRadius,
+    DALib::g_Engine->GetInstanceExtent(root, INSTANCE_EXTENT_SUBTREE, &outRadius,
                                      &outCenter);
 }
 

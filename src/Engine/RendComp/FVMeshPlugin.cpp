@@ -141,13 +141,13 @@ public:
         float radius;
         BitCopy(radius, handle);
         Vector center;
-        g_Engine->GetInstanceExtent(instID, 1, &radius, &center);
+        g_Engine->GetInstanceExtent(instID, INSTANCE_EXTENT_SELF, &radius, &center);
         if (!(radius <= 0.0f))
             return 1;
 
         center = part->GetRef()->Center;
         radius = part->GetRef()->Radius;
-        g_Engine->SetInstanceExtent(instID, 1, radius, &center);
+        g_Engine->SetInstanceExtent(instID, INSTANCE_EXTENT_SELF, radius, &center);
         return 1;
     }
 

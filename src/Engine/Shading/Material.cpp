@@ -2331,7 +2331,7 @@ Genresult CAtmosphereMaterial::SubmitAtmosphereLock(MaterialSubmitContext* conte
     float radius = 1.0f;
     if (submitContext->MaterialContext != nullptr)
         (static_cast<IEngine*>(submitContext->MaterialContext))->GetInstanceExtent(
-            submitContext->Inst, 0, &radius, &center);
+            submitContext->Inst, INSTANCE_EXTENT_SUBTREE, &radius, &center);
     const float radiusOverScale = (float)((double)radius / m_Scale);
     MathEngineCached(s_MathEngine)->MulTransform(temporary, view, world);
     const Transform viewWorld = temporary;

@@ -41,14 +41,9 @@ struct ArchetypeHandle
     std::vector<ConstraintRecord> Constraints;
 
     explicit ArchetypeHandle(const ArchetypeName* source);
-
-    // Defined in EngineObject.cpp.
     unsigned long AddRef(CEngineObject* engine);
-
-    // Defined in EngineObject.cpp.
     unsigned long Release(CEngineObject* engine);
 
-    // Defined in EngineObject.cpp.
     ArchetypeChild* FindChildByCRC(unsigned long crc);
 };
 
@@ -62,14 +57,8 @@ struct EngBaseFreeList
     void* FreeHead;
     long FreeLimit;
     long FreeCount;
-
-    // Defined in EngineObject.cpp.
     void* Alloc();
-
-    // Defined in EngineObject.cpp.
     void Free(void* element);
-
-    // Defined in EngineObject.cpp.
     void Drain();
 };
 
@@ -125,7 +114,6 @@ private:
     unsigned long m_InstanceFlags;
 
 public:
-    // Defined in EngineObject.cpp.
     void Free();
 };
 
@@ -134,7 +122,7 @@ public:
 struct EngineInstance
 {
     unsigned long Flags;
-    // An owned CInstanceTransform (INSTANCE_FLAG_OWNED_TRANSFORM) or a caller's
+    // Only INSTANCE_FLAG_OWNED_TRANSFORM permits the engine to free these callbacks.
     IEngineInstance* Callbacks;
     ArchetypeHandle* Archetype;
     ArchetypeHandle* ParentArchetype;
@@ -155,9 +143,7 @@ struct EngineInstance
     ArchetypeChild* PartChild;
 
 private:
-    // Defined in EngineObject.cpp.
     unsigned long ApplyJointToLocal(unsigned char force);
-    // Defined in EngineObject.cpp.
     void InitInstanceMatrix();
 
 public:
@@ -167,27 +153,13 @@ public:
     void SetFirstJointState(float value) { JointState[0] = value; }
 
     // Read the instance's own bounding sphere through its callbacks.
-    void TransformExtra(float* outExtent, Vector* outVec);
-
-    // Defined in EngineObject.cpp.
+    void GetOwnExtent(float* outExtent, Vector* outVec);
     unsigned char ConnectChild(EngineInstance* child, const unsigned long* payload);
-
-    // Defined in EngineObject.cpp.
     unsigned char InvalidateExtentChain(unsigned char fromThis);
-
-    // Defined in EngineObject.cpp.
-    void SetExtentAndInvalidate(float extent, const Vector* vec, unsigned char xform);
-
-    // Defined in EngineObject.cpp.
+    void SetExtentAndInvalidate(float extent, const Vector* center, unsigned char selfOnly);
     unsigned char UnlinkChild(EngineInstance* node);
-
-    // Defined in EngineObject.cpp.
     unsigned char ComposeWorld();
-
-    // Defined in EngineObject.cpp.
     void ComputeInstanceExtent(unsigned char recursive, float* outExtent, Vector* outVec);
-
-    // Defined in EngineObject.cpp.
     EngineInstance* Init(ArchetypeHandle* handle);
 };
 
@@ -291,31 +263,16 @@ public:
     void* DACOM_API FindArchetypeChild(ArchetypeIndex handle, ArchetypeIndex childHandle) override;
     // Its purpose is not known.
     unsigned long DACOM_API RejectOperation(void* a, void* b) override;
-
-    // Defined in EngineObject.cpp.
     void Construct();
-
-    // Defined in EngineObject.cpp.
     void Destruct();
-
-    // Defined in EngineObject.cpp.
     ArchetypeHandle* LookupArchetype(ArchetypeName* name);
-
-    // Defined in EngineObject.cpp.
     void DestroyInstanceBody(EngineInstance* instance);
-
-    // Defined in EngineObject.cpp.
     Genresult LinkCmpndPartHandle(const char* name, IFileSystem* cmpndFs, unsigned long findHandle,
                                   IFileSystem* parentFs, ArchetypeChild* child);
-
-    // Defined in EngineObject.cpp.
     Genresult ParseCmpndChildren(ArchetypeHandle* handle, IFileSystem* cmpndFs, IFileSystem* parentFs);
-
-    // Defined in EngineObject.cpp.
     EngineInstance* CreateInstanceTree(ArchetypeHandle* handle, IEngineInstance* callbacks);
 
 private:
-    // Defined in EngineObject.cpp.
     void UpdateInstanceTree(EngineInstance* instance, unsigned long flags, void* arg);
 
     // Steps shared by several methods (EngineObject.cpp).

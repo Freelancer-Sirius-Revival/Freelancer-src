@@ -322,7 +322,7 @@ void ArchGroup::GetBoundingSphere(float& outRadius, Vector& outCenter) const
     // The original leaves the outputs unset; every GetInstanceExtent path writes both.
     float rootExtent = 0.0f;
     Vector rootLocal = { 0.0f, 0.0f, 0.0f };
-    DALib::g_Engine->GetInstanceExtent(rootInst, 1, &rootExtent, &rootLocal);
+    DALib::g_Engine->GetInstanceExtent(rootInst, INSTANCE_EXTENT_SELF, &rootExtent, &rootLocal);
 
     // The root transform is copied; the tail reuses the copy.
     Transform const rootXform =
@@ -354,7 +354,7 @@ void ArchGroup::GetBoundingSphere(float& outRadius, Vector& outCenter) const
         // The radius output is pre-zeroed, the centre output is not.
         float childExtent = 0.0f;
         Vector childLocal;
-        DALib::g_Engine->GetInstanceExtent(child, 1, &childExtent, &childLocal);
+        DALib::g_Engine->GetInstanceExtent(child, INSTANCE_EXTENT_SELF, &childExtent, &childLocal);
 
         Transform const* const childXform =
             DALib::g_Engine->GetInstanceTransform(child);

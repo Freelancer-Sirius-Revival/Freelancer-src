@@ -345,12 +345,13 @@ Genresult DACOM_API CThornDeformable::StartIk(void* descArg, Vector* position, M
     }
     if (desc->MoveTo != 0)
         aimDesc.Flags |= IK_AIM_POSITION_TARGET;
-    if ((signed char)(eventFlags & 0xff) < 0)
-        aimDesc.Flags |= 0x100;
+    // PointAt can add IK_AIM_NO_CLAMP above. Only the original event bit also keeps
+    // the outgoing animation in the mixer.
+    if ((eventFlags & IK_AIM_NO_CLAMP) != 0)
+        aimDesc.Flags |= IK_AIM_KEEP_OUTGOING;
 
     Genresult const result = DALib::g_Deform->StartAim(
-        m_Character->GetLOD().Instance, &aim.Handle, reinterpret_cast<unsigned char*>(&aimDesc),
-        AsOpaqueDword(desc->TransitionDuration));
+        m_Character->GetLOD().Instance, &aim.Handle, &aimDesc, desc->TransitionDuration);
     m_Character->AddAimHandle(aim.Handle);
     if (result == 0)
     {

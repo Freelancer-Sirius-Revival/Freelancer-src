@@ -57,7 +57,7 @@ bool WinButtonProjectedRect(CClientMeshHolder* holder, float* outRect4)
 
     float radius = 0.0f;
     Vector center;
-    DALib::g_Engine->GetInstanceExtent(holder->EngineInstance, 0, &radius, &center);
+    DALib::g_Engine->GetInstanceExtent(holder->EngineInstance, INSTANCE_EXTENT_SUBTREE, &radius, &center);
     const Vector* const pos = DALib::g_Engine->GetInstancePosition(holder->EngineInstance);
     Vector world;
     world.x = center.x + pos->x;

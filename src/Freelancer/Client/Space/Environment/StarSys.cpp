@@ -626,7 +626,7 @@ void StarSphereLayer::Load()
         {
             float extent = 0.0f;
             Vector center = {0.0f, 0.0f, 0.0f};
-            DALib::g_Engine->GetInstanceExtent(Holder.EngineInstance, 0, &extent,
+            DALib::g_Engine->GetInstanceExtent(Holder.EngineInstance, INSTANCE_EXTENT_SUBTREE, &extent,
                                              &center);
             Holder.SetPosition(&center);
             Holder.Update();

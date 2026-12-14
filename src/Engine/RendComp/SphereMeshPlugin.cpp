@@ -1370,7 +1370,7 @@ public:
         float extent = sphere->Radius;
         if (0.0f <= sphere->Radius)
             extent = sphere->Scale * sphere->Radius;
-        g_Engine->SetInstanceExtent(instID, 1, extent, &center);
+        g_Engine->SetInstanceExtent(instID, INSTANCE_EXTENT_SELF, extent, &center);
         // A non-multi insert; the returned iterator is never end(), so the original's == end
         // branch (Reset on the instance, return 0) cannot run. An instID already mapped (a
         // model whose LOD levels name the sphere plugin twice) keeps its old node, and the new

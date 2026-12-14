@@ -223,7 +223,7 @@ HUDInstanceBounds::HUDInstanceBounds(InstanceIndex instance, Transform const* xf
     // The root part's sphere.
     float radius = 0.0f;
     Vector center;
-    DALib::g_Engine->GetInstanceExtent(instance, 0, &radius, &center);
+    DALib::g_Engine->GetInstanceExtent(instance, INSTANCE_EXTENT_SUBTREE, &radius, &center);
     Transform const* const instanceXform = InstanceTransform(instance);
     Vector world;
     HUDTargetMath()->TransformXform(world, *instanceXform, center);
@@ -316,7 +316,7 @@ void HUDInstanceBounds::ExpandChildren(InstanceIndex instance, Transform const* 
 float HUDInstanceBounds::GetPartSphere(InstanceIndex instance, Vector* outCenter) const
 {
     float radius = 0.0f;
-    DALib::g_Engine->GetInstanceExtent(instance, 0, &radius, outCenter);
+    DALib::g_Engine->GetInstanceExtent(instance, INSTANCE_EXTENT_SUBTREE, &radius, outCenter);
     Transform const* const xform = InstanceTransform(instance);
     Vector world;
     HUDTargetMath()->TransformXform(world, *xform, *outCenter);
@@ -429,10 +429,10 @@ bool HUDSpherePick::Test(InstanceIndex instance, float slack)
         child = DALib::g_Engine->GetRelatedInstance(instance, RELATED_CHILDREN, child);
     }
 
-    // Then this instance's extent-flag-1 sphere.
+    // Test this part alone. The children have already been checked.
     float radius;
     Vector center;
-    DALib::g_Engine->GetInstanceExtent(instance, 1, &radius, &center);
+    DALib::g_Engine->GetInstanceExtent(instance, INSTANCE_EXTENT_SELF, &radius, &center);
     Transform const* const xform = InstanceTransform(instance);
     Vector rayPoint;
     Vector surfacePoint;

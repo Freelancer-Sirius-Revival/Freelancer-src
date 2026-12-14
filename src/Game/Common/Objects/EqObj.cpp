@@ -1034,7 +1034,7 @@ void CEqObj::ComputeExplosionDmgBoundingSphere(float& outRadius, Vector& outCent
     // The AABB starts as the root sphere's extent.
     float rootRadius;
     Vector rootLocal;
-    DALib::g_Engine->GetInstanceExtent(instance, 1, &rootRadius, &rootLocal);
+    DALib::g_Engine->GetInstanceExtent(instance, INSTANCE_EXTENT_SELF, &rootRadius, &rootLocal);
     Vector rootWorld;
     math->TransformXform(rootWorld, xform, rootLocal);
     float minX = rootWorld.x - rootRadius;
@@ -1057,7 +1057,7 @@ void CEqObj::ComputeExplosionDmgBoundingSphere(float& outRadius, Vector& outCent
 
         float childRadius;
         Vector childLocal;
-        DALib::g_Engine->GetInstanceExtent(child, 1, &childRadius, &childLocal);
+        DALib::g_Engine->GetInstanceExtent(child, INSTANCE_EXTENT_SELF, &childRadius, &childLocal);
         Transform const& childXform =
             *DALib::g_Engine->GetInstanceTransform(child);
         Geometry::Sphere sphere;

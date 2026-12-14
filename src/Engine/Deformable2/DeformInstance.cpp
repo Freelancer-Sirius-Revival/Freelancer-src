@@ -630,13 +630,7 @@ int CDeformInstance::PlayAnimChain(void* name, void* extra, void* argC, void* ar
 
     const InstanceIndex stop = FirstBoneInstance(this);
 
-    // EngBase's channel bind descriptor {Kind, Sink, SinkContext, Instance}.
-    unsigned long query[4];
-    query[0] = 0;
-    query[1] = 0;
-    query[2] = 0;
-    query[3] = 0xFFFFFFFF;
-
+    ChannelBinding query = {BIND_KIND_JOINT, nullptr, nullptr, INVALID_INSTANCE_INDEX};
     std::vector<const EngineJointBlock*> relatives;
     std::vector<Quaternion> chainQuats;
     InstanceIndex cursor = joint;
@@ -644,8 +638,8 @@ int CDeformInstance::PlayAnimChain(void* name, void* extra, void* argC, void* ar
     {
         const InstanceIndex parent = g_Engine->GetInstanceParent(cursor);
         relatives.push_back(g_Engine->GetInstanceRelative(cursor));
-        query[3] = (unsigned long)((ptrdiff_t)cursor);
-        const unsigned long channel = g_Animation->FindObject(play, query);
+        query.Instance = cursor;
+        const unsigned long channel = g_Animation->FindObject(play, &query);
         IChannelArchetype* archetype = nullptr;
         g_Channel->GetObject(channel, (void**)(&archetype));
         unsigned long flags = 0;
@@ -663,9 +657,9 @@ int CDeformInstance::PlayAnimChain(void* name, void* extra, void* argC, void* ar
     }
     const int chainCount = (int)(chainQuats.size());
 
-    query[3] = (unsigned long)((ptrdiff_t)stop);
-    query[0] = 1;
-    const unsigned long rootChannel = g_Animation->FindObject(play, query);
+    query.Instance = stop;
+    query.Kind = BIND_KIND_OBJECT;
+    const unsigned long rootChannel = g_Animation->FindObject(play, &query);
     IChannelArchetype* rootArchetype = nullptr;
     g_Channel->GetObject(rootChannel, (void**)(&rootArchetype));
     unsigned long rootFlags = 0;
@@ -817,8 +811,7 @@ void CDeformInstance::SweepExpiredList()
         {
             CIkEvent* event = node->Event;
             if ((event->m_StateFlags & IK_STATE_STOPPED) != 0 &&
-                (unsigned char)(g_Channel->InMixer((unsigned long)(
-                    (ptrdiff_t)event->m_Channels[0]))) == 0)
+                (unsigned char)g_Channel->InMixer(event->m_ChannelKeys[0]) == 0)
                 drop = true;
         }
         else if (g_Animation->FilterObjects(node->Event) != 0)
@@ -951,30 +944,11 @@ void IkMathQuatToMatrix(Matrix* out, const Quaternion* quat)
                                             *quat);
 }
 
-// The StartAim descriptor AllocAimEvent reads is DeformAimDesc (IDeformable.h); its first member
-// is not read, RootPart is the chain root (the walk stops there), EndPart the end joint (the walk
-// starts there), TargetPos the point or direction, TargetOrient the orientation target. LockCount
-// joint ids follow the struct.
-
-// The seven-dword play header IChannel::Play reads (EngBase's FPlayHeader).
-struct IkPlayHeader
-{
-    float StartTime;             // [0]
-    unsigned long LoopFlags;     // [1]
-    float Rate;                  // [2]
-    void* BlendDuration;         // [3] the blend time slot; AllocAimEvent passes its blendDuration
-    float Scale;                 // [4]
-    float TranslationScale;      // [5]
-    const ::Transform* PlayTransform; // [6]
-};
-static_assert(sizeof(IkPlayHeader) == 7 * 4, "play header is seven dwords");
-
 // Register joints from the end up to the excluded root, then create channels in reverse
 // order. The event borrows the target pointers.
 // Retail: 0x065f5400
-IkListNode* CDeformInstance::AllocAimEvent(const unsigned char* desc, void* blendDuration)
+IkListNode* CDeformInstance::AllocAimEvent(const DeformAimDesc* aim, float blendDuration)
 {
-    const DeformAimDesc* const aim = reinterpret_cast<const DeformAimDesc*>(desc);
     int rootInstance = -1;
     if (PartArray != nullptr)
         rootInstance = (int)((ptrdiff_t)(PartArray[0].LOD->GetBoneSlots()[0].Instance));
@@ -1049,7 +1023,7 @@ IkListNode* CDeformInstance::AllocAimEvent(const unsigned char* desc, void* blen
     event->m_JointIDs = (int*)new unsigned char[count4];
     if (count > 0)
         std::memcpy(event->m_JointIDs, &jointIDs[0], count4);
-    event->m_Channels = (void**)new unsigned char[count4];
+    event->m_ChannelKeys = (unsigned long*)new unsigned char[count4];
     event->m_Quats = new Quaternion[count];
     event->m_AimFlags = aim->Flags;
     event->m_StartJoint = aim->RootPart;
@@ -1066,28 +1040,23 @@ IkListNode* CDeformInstance::AllocAimEvent(const unsigned char* desc, void* blen
         return INVALID_AIM_NODE;
     }
 
-    IkPlayHeader playHeader;
+    ChannelPlayHeader playHeader;
     playHeader.StartTime = 0.0f;
-    playHeader.LoopFlags = (aim->Flags >> 1) & 0x80;
+    playHeader.LoopFlags = (aim->Flags & IK_AIM_KEEP_OUTGOING) != 0 ? LOOP_FLAG_KEEP_OUTGOING : 0;
     playHeader.Rate = 1.0f;
     playHeader.BlendDuration = blendDuration;
     playHeader.Scale = 1.0f;
     playHeader.TranslationScale = 1.0f;
     playHeader.PlayTransform = nullptr;
-    unsigned long createCookie[4];
-    createCookie[0] = 0;
-    createCookie[1] = 0;
-    createCookie[2] = 0;
-    createCookie[3] = (unsigned long)-1;
+    ChannelBinding binding = {BIND_KIND_JOINT, nullptr, nullptr, INVALID_INSTANCE_INDEX};
     for (int index = 0; index < count; ++index)
     {
         const int jointID = jointIDs[index];
         const InstanceIndex jointInstance = jointID;
-        createCookie[3] = (unsigned long)jointID;
-        const unsigned long key = g_Channel->CreateTyped(
-            event, 4, createCookie, (void*)((ptrdiff_t)rootInstance));
-        event->m_Channels[index] = (void*)((ptrdiff_t)key);
-        g_Channel->Play(key, reinterpret_cast<float*>(&playHeader));
+        binding.Instance = jointInstance;
+        const unsigned long key = g_Channel->CreateTyped(event, TYPED_TYPE_QUAT, &binding, rootInstance);
+        event->m_ChannelKeys[index] = key;
+        g_Channel->Play(key, &playHeader);
 
         const EngineJointBlock* relative = g_Engine->GetInstanceRelative(jointInstance);
         // (hi + lo) * 0.5 in double, rounded to float once.

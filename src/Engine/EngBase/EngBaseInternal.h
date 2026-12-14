@@ -83,43 +83,28 @@ static const unsigned long MIX_KIND_SCALAR = 1;
 static const unsigned long MIX_KIND_VEC3 = 3;
 static const unsigned long MIX_KIND_QUAT = 4;
 static const unsigned long MIX_KIND_POS_QUAT = 7;
-// CTypedChannel::GetType() / the creation switch of NewTypedChannelWithOwner: scalar, vector,
-// quaternion, position + orientation, and the bare base class (no sampled value).
-static const unsigned long TYPED_TYPE_SCALAR = 1;
-static const unsigned long TYPED_TYPE_VECTOR = 2;
-static const unsigned long TYPED_TYPE_QUAT = 4;
-static const unsigned long TYPED_TYPE_POS_QUAT = 6;
-static const unsigned long TYPED_TYPE_BASE = 8;
-// AnimBindOut::Kind: what the channel is bound to.
-static const unsigned long BIND_KIND_JOINT = 0;
-static const unsigned long BIND_KIND_OBJECT = 1;
-static const unsigned long BIND_KIND_ROOT = 2;
-// CTypedChannel::LoopFlags (header[1]): bit 1 loop, bit 2 ping-pong; the mixer reads bits 3..5
-// as the axis of a pose blend that survives (MixerStack::Evaluate) and bit 7 on attach. Bit 6
-// makes CPosQuatTypedChannel::BindHeader take its reference frame as for a play from time 0
-// (the play transform or the instance's current one) instead of from the sampled key.
-static const unsigned long LOOP_FLAG_LOOP = 0x2;
-static const unsigned long LOOP_FLAG_PING_PONG = 0x4;
-static const unsigned long LOOP_FLAG_POSE_AXIS_X = 0x8;
-static const unsigned long LOOP_FLAG_POSE_AXIS_Y = 0x10;
-static const unsigned long LOOP_FLAG_POSE_AXIS_Z = 0x20;
-static const unsigned long LOOP_FLAG_BIND_AS_AT_START = 0x40;
-static const unsigned long LOOP_FLAG_KEEP_OUTGOING = 0x80;
+// Two time values also act as commands when a channel is rebound.
+static const float CHANNEL_TIME_END = -1.0f;
+static const float CHANNEL_TIME_RESUME = -2.0f;
+static const unsigned long CHANNEL_LOOP_FLAGS_MASK = 0xfe;
+
 // CTypedChannel::PlayState bit 0: the channel is playing (IChannel::Play sets it, StopGraph
 // and the mixer pass clear it).
 static const unsigned long PLAY_STATE_PLAYING = 0x1;
-// IChannel::Play flags: bit 0 plays backwards (the remaining bits become LoopFlags).
+// EvalTyped folds reverse into the signed rate before passing the header to IChannel::Play.
 static const unsigned long PLAY_FLAG_REVERSE = 0x1;
 // CTypedChannel::Collect's Mode: sample the first key time (T0) and / or the last (T1)
 // themselves as well as the keys between them.
 static const unsigned long COLLECT_INCLUDE_START = 0x1;
 static const unsigned long COLLECT_INCLUDE_END = 0x2;
 static const float SHORT_TO_UNIT = 3.051851e-05f;
-static const unsigned long MIXER_FLAG_KEEP = 0x1;
+static const unsigned long MIXER_FLAG_DROP_OUTGOING = 0x1;
 static const unsigned long MIXER_FLAG_POSE = 0x2;
-static const unsigned long CHANNEL_PLAY_FLAG = 0x1;
-static const unsigned long CHANNEL_BLEND_FLAG = 0x2;
-static const unsigned long CHANNEL_HOLD_FLAG = 0x4;
+
+// PlayState controls standalone playback. These flags describe the current pose and tick.
+static const unsigned long CHANNEL_STATE_POSE_APPLIED = 0x1; // ApplyFromArchetype froze the pose
+static const unsigned long CHANNEL_STATE_AT_END = 0x2;       // sample the endpoint in the direction of play
+static const unsigned long CHANNEL_STATE_TICKED = 0x4;       // skip the standalone pass this frame
 
 // The first playback id IAnimation2::PlayScript hands out.
 static const unsigned long ANIM_FIRST_PLAYBACK_ID = 0xED;
