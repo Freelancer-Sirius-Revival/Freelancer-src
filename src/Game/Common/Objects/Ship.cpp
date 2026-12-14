@@ -924,8 +924,6 @@ bool CShip::GenerateFollowOffset(IObjInspect const* inspect, Transform& outOffse
 // Retail: 0x062b1810
 unsigned CShip::GetTradelaneEntranceRing()
 {
-    // No lane action, no ring. The original repeats the null test after the cast from IAction
-    // to CLaneAction; ActionDB::Find returns null or a live action, so one test is enough.
     IAction* const action = m_Actions.Find("LaneAction");
     if (action == nullptr)
         return 0;
@@ -958,12 +956,14 @@ float CShip::GetTradelaneSpeed()
 
 // Mark the ship as travelling before the action takes control.
 // Retail: 0x062b1960
-int CShip::GoTradelane(IObjInspect const* entranceRing, IObjInspect const* exitRing,
-                        IObjRW* tradelaneObj, bool fastExit, float speed)
+int CShip::GoTradelane(IObjInspect const* entranceRing, IObjInspect const* secondRing,
+                        IObjRW* tradelaneObj, bool midLane, float spawnOffset)
 {
-    // The action goes to ActionDB::Add with no null test.
+    // Spawn placement already applied the offset. The controller starts
+    // from the ship's actual position, so applying it again would move it twice.
+    (void)spawnOffset;
     m_UsingTradelane = 1;
-    m_Actions.Add(new CLaneAction(entranceRing, exitRing, tradelaneObj, fastExit, speed));
+    m_Actions.Add(new CLaneAction(entranceRing, secondRing, tradelaneObj, midLane));
     return 0;
 }
 
@@ -1997,8 +1997,7 @@ void CShip::StopTradelane()
     // IAction is CLaneAction's second base, after PhySys::CController.
     CLaneAction* laneAct = static_cast<CLaneAction*>(lane);
     m_UsingTradelane = 0;
-    // Stop(1) skips the behaviour dispatch that Stop(0) makes on the tradelane target.
-    laneAct->Stop(1);
+    laneAct->Stop(true);
 }
 
 // Ask the controller to leave the lane and send an exit event to each following ship.
@@ -2011,9 +2010,6 @@ void CShip::RequestExitTradelane()
         return;
     static_cast<CLaneAction*>(lane)->RequestExit();
 
-    // Every follow follower with a behaviour manager gets an EVENT_TRADELANE event (and a
-    // warning is logged per follower). The payload's padding byte after FastExit is never
-    // written.
     for (std::vector<ObjRWWatcher>::const_iterator it = m_FollowFollowers.begin(); it != m_FollowFollowers.end(); ++it)
     {
         IObjRW* const followerRW = it->Get();
@@ -2026,8 +2022,8 @@ void CShip::RequestExitTradelane()
         BehaviorTradelaneEvent payload;
         payload.EnteringLane = 0;
         payload.ExitRequested = 1;
-        payload.FastExit = 0;
-        payload.Speed = 0.0f;
+        payload.MidLane = 0;
+        payload.SpawnOffset = 0.0f;
         payload.Field_0x08 = 0;
         payload.ShipID = GetID();
         payload.EntranceID = 0;

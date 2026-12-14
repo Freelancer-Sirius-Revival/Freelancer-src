@@ -62,13 +62,22 @@ void StreamingSound::Start()
         m_State = STREAM_PRIMING;
 }
 
+long StreamingSound::FocusOffset = 0;
+
+void StreamingSound::ApplyBufferVolume()
+{
+    if (m_Buffer == nullptr)
+        return;
+    long const volume = m_Volume + FocusOffset;
+    m_Buffer->SetVolume(volume < DSBVOLUME_MIN ? DSBVOLUME_MIN : volume);
+}
+
 // The value is stored before the buffer test.
 // Retail: 0x06ef1d50
 void StreamingSound::SetVolume(long value)
 {
     m_Volume = value;
-    if (m_Buffer != nullptr)
-        m_Buffer->SetVolume(value);
+    ApplyBufferVolume();
 }
 
 // As SetVolume, for the pan.
@@ -747,7 +756,7 @@ unsigned char StreamingSound::Pump()
     // No buffer test.
     if (m_State == STREAM_PRIMING || m_State == STREAM_PLAYING || m_State == STREAM_DRAINING)
     {
-        m_Buffer->SetVolume(m_Volume);
+        ApplyBufferVolume();
         m_Buffer->SetPan(m_Pan);
         return 1;
     }
@@ -993,7 +1002,7 @@ bool StreamingSound::LoadWav(IDirectSound* directSound, float gain)
     m_EmittedPcm = 0;
     m_DecodeRead = 0;
     m_DecodeFilled = 0;
-    m_Buffer->SetVolume(m_Volume);
+    ApplyBufferVolume();
     m_Buffer->SetPan(m_Pan);
     m_State = STREAM_READY;
     m_BufferReady = 1;

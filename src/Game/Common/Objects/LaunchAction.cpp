@@ -155,7 +155,7 @@ void CLaunchAction::OnDirectiveComplete(int completedBehavior, int directiveResu
     CObject* docked = const_cast<CObject*>(dock->Cobject());
 
     // Called through the possibly-null narrowing, as in the original.
-    EqObjOrNull(docked)->SetControlExclusion(0);
+    EqObjOrNull(docked)->SetControlExclusion(CONTROL_EXCLUSION_NONE);
 
     {
         ObjAffectOf(dock)->LaunchComplete(m_BaseObj->GetID());
@@ -199,7 +199,8 @@ void CLaunchAction::Start()
 
         bm->SetDirectiveCallback(this);
 
-        EqObjOrNull(docked)->SetControlExclusion(6);
+        // The launch behavior still needs its AI tick to fly out of the bay.
+        EqObjOrNull(docked)->SetControlExclusion(CONTROL_EXCLUSION_SCRIPTED_LAUNCH);
 
         // A Launch behavior directive; the priority is CBaseOp::Priority, zeroed by the
         // CDirectiveLaunchOp constructor.
@@ -215,7 +216,7 @@ void CLaunchAction::Start()
     // Immediate physical launch.
     docked->EnableCollisionsR(false);
 
-    EqObjOrNull(docked)->SetControlExclusion(7);
+    EqObjOrNull(docked)->SetControlExclusion(CONTROL_EXCLUSION_ALL);
 
     ObjAffectOf(dock)->SetThrottle(0.0f);
 
@@ -343,7 +344,7 @@ bool CLaunchAction::Update(float /*dt*/)
     // No null test on docked.
     docked->EnableCollisionsR(true);
 
-    EqObjOrNull(docked)->SetControlExclusion(0);
+    EqObjOrNull(docked)->SetControlExclusion(CONTROL_EXCLUSION_NONE);
 
     {
         ObjAffectOf(dock)->LaunchComplete(m_BaseObj->GetID());

@@ -101,25 +101,19 @@ struct BehaviorManagerEvent
     void* Data;        // per-case payload
 };
 
-// The EVENT_TRADELANE payload of IBehaviorManager::OnEvent. Server.dll's
-// StarSystem::NotifyGoTradelane builds it for a ship entering a lane and NotifyStopTradelane
-// for one leaving it (FastExit, Speed and ExitID 0). The byte after FastExit is never written.
+// Followers receive their leader's lane entry, exit request and departure.
 struct BehaviorTradelaneEvent
 {
-    // 1 entering a lane (NotifyGoTradelane), 0 leaving it (NotifyStopTradelane);
-    // CBaseFollowerBehavior::OnEvent treats 0 as "left the lane".
     unsigned char EnteringLane;
-    // 0 at both Server sites; 1 only from CShip::RequestExitTradelane, which sends it to the
-    // followers: a follower whose leader it names then requests its own exit.
-    unsigned char ExitRequested;
-    unsigned char FastExit;
-    float Speed;
+    unsigned char ExitRequested;  // leave with the leader before the next ring
+    unsigned char MidLane;        // join immediately instead of docking
+    float SpawnOffset;  // metres from the first ring for a formation spawned in transit
     // Always 0 (the Server sites, CShip::RequestExitTradelane, the client's two builders); no
     // reader.
     unsigned int Field_0x08;
     unsigned int ShipID;
     unsigned int EntranceID;
-    unsigned int ExitID;
+    unsigned int ExitID;  // on entry, the adjacent ring that sets the direction
 };
 
 // The EVENT_DAMAGE_TAKEN payload of IBehaviorManager::OnEvent ("this object took damage");

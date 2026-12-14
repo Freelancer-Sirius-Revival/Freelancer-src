@@ -733,7 +733,7 @@ int CEqObj::Update(float dt, unsigned flags)
 
     // The original brackets the tick with two calls to an empty function.
     if (m_BehaviorMgr != nullptr && !weaponsOfflineDestroyed && (flags & NO_BEHAVIOR) == 0 &&
-        (m_ControlExclusion & 1) == 0)
+        (m_ControlExclusion & CONTROL_EXCLUSION_BEHAVIOR) == 0)
     {
         m_BehaviorMgr->UpdateBehaviorTick(dt);
     }

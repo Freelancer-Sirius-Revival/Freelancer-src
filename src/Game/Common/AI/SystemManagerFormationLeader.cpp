@@ -84,13 +84,13 @@ FormationLeaderState::FormationLeaderState()
     m_OrderPending = 0;
     m_LeaderExitGateIDValid = 0;
     m_LeaderExitGateID = 0;
-    m_OrderCommitDirectly = 0;
+    m_OrderMidLane = 0;
 
     m_LeaderDockTargetIDValid = 0;
     m_LeaderDockTargetID = 0;
-    m_OrderLaneParam = 0.0f;
-    m_OrderObjectID = 0;
-    m_OrderSecondObjectID = 0;
+    m_OrderSpawnOffset = 0.0f;
+    m_OrderEntranceRingID = 0;
+    m_OrderNextRingID = 0;
     m_LeaderIdleFormation = 0;
     m_ForceAttackFormation = 0;
     m_LeaderSuppressed = 0;
@@ -473,7 +473,7 @@ void FormationLeaderState::ClearLeaderStateBytes()
     m_LeaderDockTargetIDValid = 0;
     m_BreakingFormation = 0;
     m_LeaderIdleFormation = 0;
-    m_OrderCommitDirectly = 0;
+    m_OrderMidLane = 0;
     m_ForceAttackFormation = 0;
     m_BreakApartNotified = 0;
 }
@@ -658,28 +658,25 @@ unsigned char FormationLeaderState::TryGetLeaderDockTargetID(unsigned int* out) 
     return valid;
 }
 
-// Sole call site: IBehaviorManager::OnEvent case 4.
 // Retail: 0x062ec5d0
-void FormationLeaderState::SetDirectiveOrder(unsigned char orderPending, unsigned int orderObjectID, unsigned int orderSecondObjectID,
-                                                  unsigned char orderCommitDirectly, float orderLaneParam)
+void FormationLeaderState::SetDirectiveOrder(unsigned char orderPending, unsigned int entranceRingID,
+                                              unsigned int nextRingID, unsigned char midLane, float spawnOffset)
 {
     m_OrderPending = orderPending;
-    m_OrderObjectID = orderObjectID;
-    m_OrderSecondObjectID = orderSecondObjectID;
-    m_OrderCommitDirectly = orderCommitDirectly;
-    m_OrderLaneParam = orderLaneParam;
+    m_OrderEntranceRingID = entranceRingID;
+    m_OrderNextRingID = nextRingID;
+    m_OrderMidLane = midLane;
+    m_OrderSpawnOffset = spawnOffset;
 }
 
-// Packs the order into the caller's FollowerDirectiveOrder block. Sole call site:
-// CBaseFollowerBehavior::OnUpdate.
 // Retail: 0x062ec610
 void FormationLeaderState::GetDirectiveOrder(FollowerDirectiveOrder* out) const
 {
-    out->DockObjectID = m_OrderObjectID;
-    out->SecondaryObjectID = m_OrderSecondObjectID;
+    out->EntranceRingID = m_OrderEntranceRingID;
+    out->NextRingID = m_OrderNextRingID;
     out->OrderPending = m_OrderPending;
-    out->MidLane = m_OrderCommitDirectly;
-    out->MaxRange = m_OrderLaneParam;
+    out->MidLane = m_OrderMidLane;
+    out->SpawnOffset = m_OrderSpawnOffset;
 }
 
 // Callers: IBehaviorManager::OnEvent case 3 and CBaseFollowerBehavior::OnUpdate.

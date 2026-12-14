@@ -1330,10 +1330,10 @@ void CObjListInstantTradelane::Parse(INIReader* reader)
     Op.TradeLaneID = pub::GetNicknameID(reader->GetValueString(0));
     if (reader->IsValueEmpty(1))
     {
-        Op.ExitRingID = 0;
+        Op.NextRingID = 0;
         return;
     }
-    Op.ExitRingID = (int32_t)pub::GetNicknameID(reader->GetValueString(1));
+    Op.NextRingID = pub::GetNicknameID(reader->GetValueString(1));
 }
 
 // Same body as CObjListDock::GetType, so CObjListInstantTradelane reports OBJLIST_DOCK.
@@ -1348,8 +1348,8 @@ void CObjListInstantTradelane::SetLane(unsigned int const* tradeLaneID, float of
                                        unsigned int const* nextRingID)
 {
     Op.TradeLaneID = *tradeLaneID;
-    Op.ExitRingID = (int32_t)(*nextRingID);
-    Op.LaneSpeed = offset;
+    Op.NextRingID = *nextRingID;
+    Op.SpawnOffset = offset;
 }
 
 // Calls IsNpcShip() and drops the result, as in the original. Without a launch object (or

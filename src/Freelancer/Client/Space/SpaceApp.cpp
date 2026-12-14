@@ -143,11 +143,9 @@ void CSpaceApp::UpdateSpaceDocking()
 {
     if (m_SpaceReady != 0)
     {
-        // Once the ship is no longer excluded from control bit 4 the launch is over --
-        // m_SpaceReady drops and, unless m_ScriptCameraLatch holds it, the camera goes back to
-        // "player" (no attach target).
+        // A script can retain the camera after the launch cinematic ends.
         CEqObj* const eqObj = PlayerEqObj(CObject::CLASS_SHIP);
-        if (eqObj != nullptr && !eqObj->IsControlExcluded(4))
+        if (eqObj != nullptr && !eqObj->IsControlExcluded(CONTROL_EXCLUSION_CINEMATIC))
         {
             m_SpaceReady = 0;
             if (m_ScriptCameraLatch == 0)
@@ -201,7 +199,7 @@ void CSpaceApp::UpdateSpaceDocking()
                     SetLetterboxTarget(1.0f, 3.0f);
                     SetClientMouseCursorDrawFlag(0);
                 }
-                eqObj->SetControlExclusion(4);
+                eqObj->SetControlExclusion(CONTROL_EXCLUSION_CINEMATIC);
             }
         }
     }
@@ -634,11 +632,9 @@ void CSpaceApp::ArmDeathCamera()
     death->RestartShake();
     death->DriftSpeed = 1.0f;
 
-    // The player's object narrowed to a CEqObj; control exclusion 3 set unless
-    // it already is.
     CEqObj* const eqObj = PlayerEqObj(CObject::CLASS_EQ_OBJ);
-    if (eqObj != nullptr && !eqObj->IsControlExcluded(3))
-        eqObj->SetControlExclusion(3);
+    if (eqObj != nullptr && !eqObj->IsControlExcluded(CONTROL_EXCLUSION_FLIGHT))
+        eqObj->SetControlExclusion(CONTROL_EXCLUSION_FLIGHT);
 
     // The player's object is re-read.
     SwitchCameraMode("death", GetPlayerObjRW());
@@ -1130,10 +1126,9 @@ void CSpaceApp::Destroy()
     g_NNScreenUp = false;
     m_DockingActive = 0;
 
-    // The player's ship CEqObj; when control exclusion 7 is set it is cleared (0).
     CEqObj* const eqObj = PlayerEqObj(CObject::CLASS_SHIP);
-    if (eqObj != nullptr && eqObj->IsControlExcluded(7))
-        eqObj->SetControlExclusion(0);
+    if (eqObj != nullptr && eqObj->IsControlExcluded(CONTROL_EXCLUSION_ALL))
+        eqObj->SetControlExclusion(CONTROL_EXCLUSION_NONE);
 
     m_CameraReady = 0;
 

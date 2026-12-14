@@ -8,6 +8,7 @@
 // Client\cmn\RenderMgr.cpp.
 
 #include "Globals.h"
+#include "EngineSettings.h"
 #include "RenderMgr.h"
 #include "IMEUI/IMEUI.h"
 #include "Common/Mouse.h"
@@ -95,6 +96,7 @@ namespace
         if (g_RenderSurfaceFullscreen && !s_AppActive && active)
             g_RenderPostCreate = false;
         s_AppActive = active;
+        UpdateAudioFocus(active);
         MouseSetEnabled(active, (int)g_RenderSurfaceWidth,
                         (int)g_RenderSurfaceHeight, RenderMgrHoldsCursor());
         RenderMgrUpdateCursorClip();

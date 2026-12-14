@@ -172,6 +172,7 @@ struct SoundInstanceNode
     Vector Direction;               // listener -> source
     unsigned char Is3DCache;
     unsigned long LastStartTick;
+    long ForegroundVolume; // before the window focus adjustment
 };
 
 struct AttachedNode

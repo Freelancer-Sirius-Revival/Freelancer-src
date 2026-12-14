@@ -44,6 +44,14 @@ namespace
 
     // Initialised by every CSoundManager constructor, deleted by every destructor.
     CRITICAL_SECTION s_InstanceLock;
+    bool s_InstanceLockReady = false;
+    long s_FocusOffset = 0;
+
+    long BufferVolume(long foreground)
+    {
+        long const adjusted = foreground + s_FocusOffset;
+        return adjusted < DSBVOLUME_MIN ? DSBVOLUME_MIN : adjusted;
+    }
     // The global instance list. The original builds the head node in a static initializer at
     // DLL load and registers the list teardown through _onexit; InstanceListInit below does both.
     SoundInstanceNode s_InstanceSentinel;
@@ -465,6 +473,7 @@ namespace
         node->Direction = {};
         node->Is3DCache = 0;
         node->LastStartTick = 0;
+        node->ForegroundVolume = 0;
     }
 
     // Retail: 0x06ee11a0
@@ -536,6 +545,7 @@ namespace
         dest->Direction = src->Direction;
         dest->Is3DCache = src->Is3DCache;
         dest->LastStartTick = src->LastStartTick;
+        dest->ForegroundVolume = src->ForegroundVolume;
     }
 
     // Retail: 0x06ee1080
@@ -676,6 +686,24 @@ namespace
         DSBUFFERDESC Desc;
     };
 } // namespace
+
+// Single player may stop ticking immediately on deactivation. Update buffers already
+// playing here, including looping sources, without restarting the mixer.
+void __cdecl SoundManagerSetFocusOffset(long offset)
+{
+    if (s_FocusOffset == offset)
+        return;
+    s_FocusOffset = offset;
+    if (!s_InstanceLockReady)
+        return;
+    EnterCriticalSection(&s_InstanceLock);
+    for (SoundInstanceNode* node = s_InstanceSentinel.Next; node != &s_InstanceSentinel; node = node->Next)
+    {
+        if (node->Buffer != nullptr)
+            node->Buffer->SetVolume(BufferVolume(node->ForegroundVolume));
+    }
+    LeaveCriticalSection(&s_InstanceLock);
+}
 
 void __cdecl SoundManagerSetGlobalFocus(bool globalFocus)
 {
@@ -1066,6 +1094,7 @@ CSoundManager::CSoundManager()
     m_InstanceSentinel->Prev = m_InstanceSentinel;
     m_InstanceEmbeddedCount = 0;
     InitializeCriticalSection(&s_InstanceLock);
+    s_InstanceLockReady = true;
     memset(m_DeviceIDString, 0, sizeof(m_DeviceIDString));
     m_Front = {0.0f, 0.0f, 1.0f};
     m_Up = {0.0f, 1.0f, 0.0f};
@@ -1081,6 +1110,7 @@ CSoundManager::~CSoundManager()
 {
     // In the original's order; ReleaseCom is the member-container teardown.
     ShutdownDevice();
+    s_InstanceLockReady = false;
     DeleteCriticalSection(&s_InstanceLock);
     CloseHandle(s_MixerEvent);
     if (m_Parser != nullptr)
@@ -2093,7 +2123,8 @@ unsigned char CSoundManager::MixerApplyInstance(SoundInstanceNode* node)
         volume = 0.0;
     else if (volume < -10000.0)
         volume = -10000.0;
-    const long wantVolume = (long)Ftol32(volume);
+    node->ForegroundVolume = (long)Ftol32(volume);
+    const long wantVolume = BufferVolume(node->ForegroundVolume);
     long currentVolume = 0;
     node->Buffer->GetVolume(&currentVolume);
     if (wantVolume != currentVolume)

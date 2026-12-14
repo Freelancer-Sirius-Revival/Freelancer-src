@@ -20,6 +20,19 @@ enum ObjActivateResult
     OBJ_ACTIVATE_NO_CHANGE = 2,
 };
 
+// IsControlExcluded tests whether any requested bit is set.
+// Only combined masks test 0x02. Scripted launches keep the behavior tick
+// running so the launch directive can steer the ship.
+enum ControlExclusion
+{
+    CONTROL_EXCLUSION_NONE = 0,
+    CONTROL_EXCLUSION_BEHAVIOR = 1,
+    CONTROL_EXCLUSION_FLIGHT = 3,  // trade lane or death camera
+    CONTROL_EXCLUSION_CINEMATIC = 4,
+    CONTROL_EXCLUSION_SCRIPTED_LAUNCH = 6,
+    CONTROL_EXCLUSION_ALL = 7,
+};
+
 struct COMMON_API CEqObj : public CSimple
 {
     // Creation parameters of a CEqObj, extending CSimple::CreateParms.

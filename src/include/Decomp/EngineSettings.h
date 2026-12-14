@@ -51,4 +51,8 @@ extern "C"
     // SoundStreamer.dll: DSBCAPS_GLOBALFOCUS in the flags of the stream buffers created after
     // the call.
     ENGINE_SETTINGS_API void __cdecl SoundStreamerSetGlobalFocus(bool globalFocus);
+
+    // Nonpositive DirectSound volume offset, in hundredths of a decibel.
+    ENGINE_SETTINGS_API void __cdecl SoundManagerSetFocusOffset(long offset);
+    ENGINE_SETTINGS_API void __cdecl SoundStreamerSetFocusOffset(long offset);
 }

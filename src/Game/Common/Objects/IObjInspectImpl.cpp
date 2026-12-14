@@ -1452,9 +1452,7 @@ int IObjInspectImpl::GetLaneStart(IObjInspect const* ring, IObjInspect const*& i
 // Retail: 0x062c0e30
 int IObjInspectImpl::GetLaneDirection(Transform const& xform, bool* outDir) const
 {
-    // Lane rings only. The ring centre is the physical-radius centre, or the position when
-    // that fails. Float differences, column 2 of the ring's transform; NaN writes false. No
-    // null test on outDir.
+    // Approach direction uses the physical centre, which can differ from the model origin.
     if (m_Object == nullptr || !IsObjectClass(m_Object, CObject::CLASS_SOLAR))
         return -4;
     if (!static_cast<CSolar const*>(m_Object)->IsLaneRing())
@@ -1479,22 +1477,21 @@ int IObjInspectImpl::GetLaneDirection(Transform const& xform, bool* outDir) cons
 // Retail: 0x062c0f20
 int IObjInspectImpl::GetRingSide(Transform const& xform, bool* outSide) const
 {
-    // As GetLaneDirection, but the differences stay unrounded and the sign test is "greater
-    // than". No null test on outSide.
+    // The client compares this sign across rings to detect a crossing.
     if (m_Object == nullptr || !IsObjectClass(m_Object, CObject::CLASS_SOLAR))
         return -4;
     if (!static_cast<CSolar const*>(m_Object)->IsLaneRing())
         return -4;
 
     Matrix const& rot = GetTransform().rotation;
-    float const m02 = rot.e[0][2];
-    float const m12 = rot.e[1][2];
-    float const m22 = rot.e[2][2];
+    float const normalX = rot.e[0][2];
+    float const normalY = rot.e[1][2];
+    float const normalZ = rot.e[2][2];
     Vector const& pos = GetPosition();
     double const dx = (double)xform.translation.x - pos.x;
     double const dy = (double)xform.translation.y - pos.y;
     double const dz = (double)xform.translation.z - pos.z;
-    double const dot = (m22 * dz + dy * m12) + dx * m02;
+    double const dot = (normalZ * dz + dy * normalY) + dx * normalX;
     *outSide = (dot > 0.0);
     return 0;
 }

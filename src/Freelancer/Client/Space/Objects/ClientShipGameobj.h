@@ -12,8 +12,8 @@
 // Bits of CClientShipGameobj::m_TradeLaneShipFlags, kept by TradeLaneRingRuntime.cpp.
 enum TradeLaneShipFlag
 {
-    TRADE_LANE_FLAG_SIDE_KEY = 0x1,   // the ring node's side key; picks the side of the ring's lane hardpoint
-    TRADE_LANE_FLAG_RING_SIDE = 0x2,  // the ship's side of the exit ring (GetRingSide)
+    TRADE_LANE_FLAG_FORWARD = 0x1,  // next_ring and HpRightLane
+    TRADE_LANE_FLAG_APPROACH_POSITIVE_Z = 0x2,  // initial side of the second ring's plane
     TRADE_LANE_FLAG_TRAVEL_FX = 0x20, // the travel effect was started (once)
     TRADE_LANE_FLAG_TUNNEL_FX = 0x40, // the player's tunnel companion (TradeLaneTunnelCompanion) is running
     TRADE_LANE_FLAG_RIDING = 0x80    // the ship is riding the lane
@@ -81,8 +81,8 @@ public:
     int RequestEvent(int requestType, unsigned const* targetID, unsigned const* secondID,
                 int flag, CRequestCB* callback) override;
     int RequestCancel(int requestType, unsigned const* targetID, int arg3) override;
-    int GoTradelane(IObjInspect const* entranceRing, IObjInspect const* exitRing,
-                     bool fastExit, float speed) override;
+    int GoTradelane(IObjInspect const* entranceRing, IObjInspect const* secondRing,
+                     bool midLane, float spawnOffset) override;
     int StopTradelane() override;
     int PlayShipVoice(int notice, int unused) override;
     int LaunchComplete(unsigned baseObjID) override;

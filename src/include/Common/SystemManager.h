@@ -812,15 +812,14 @@ struct FormationFollowerEnvelope
     unsigned char CruiseAllowed; // ComputeFormationFollowerEnvelope writes it, CGotoBehavior reads it
 };
 
-// The order block FormationLeaderState::GetDirectiveOrder copies out of m_OrderObjectID,
-// m_OrderSecondObjectID, m_OrderPending, m_OrderCommitDirectly and m_OrderLaneParam.
+// A follower receives the first leg of its leader's trade lane route.
 struct FollowerDirectiveOrder
 {
-    unsigned int DockObjectID;      // dock candidate id, -> CDirectiveDockOp::DockObjectID
-    unsigned int SecondaryObjectID;      // second object id, -> CDirectiveDockOp::NextRingID
+    unsigned int EntranceRingID;
+    unsigned int NextRingID;
     unsigned char OrderPending;
-    unsigned char MidLane;     // 1 = commit without the range test; GoTradelane's bool
-    float MaxRange;             // GoTradelane's 4th argument
+    unsigned char MidLane;  // skip the approach even outside the ring radius
+    float SpawnOffset;
 };
 
 int const AI_FORMATION_FOLLOWER_CAPACITY = 32;
@@ -847,24 +846,20 @@ private:
     float m_FormationNarrowAngle;
     float m_FormationWideAngle;
     // The original has a float here that the constructor sets to 200.0f; nothing reads it.
-    // m_OrderObjectID, m_OrderSecondObjectID, m_OrderLaneParam, m_OrderPending and
-    // m_OrderCommitDirectly: the order SetDirectiveOrder stores and GetDirectiveOrder copies
-    // out (the FollowerDirectiveOrder of CBaseFollowerBehavior::OnUpdate).
-    unsigned m_OrderObjectID;               // the dock candidate's id
-    unsigned m_OrderSecondObjectID;         // a second object's id
+    unsigned m_OrderEntranceRingID;
+    unsigned m_OrderNextRingID;
     // The gate the formation leader left the system by (0 = none); m_LeaderExitGateIDValid
     // marks it.
     unsigned m_LeaderExitGateID;
     // The formation leader's dock target (dock request to a station / docking ring).
     unsigned m_LeaderDockTargetID;
-    float m_OrderLaneParam;                 // the lane event's speed, GoTradelane's 4th argument
-    // The original has a byte here that SetFormationLeader and SetFollowLeader clear; nothing reads it.
+    float m_OrderSpawnOffset;
     unsigned char m_OrderPending;          // Update clears it once the leader leaves the lane
     unsigned char m_LeaderExitGateIDValid;
     unsigned char m_LeaderDockTargetIDValid;
     unsigned char m_BreakingFormation;     // drives m_BreakFormationTimer
     unsigned char m_LeaderIdleFormation;   // SyncFormationLeader: the leader's directive is {1, 0}
-    unsigned char m_OrderCommitDirectly;
+    unsigned char m_OrderMidLane;
     unsigned char m_ForceAttackFormation;  // SetForceAttackFormation; JobParams.ForceAttackFormation copies
     unsigned char m_BreakApartNotified;    // Update's one-shot leader notification latch
     unsigned char m_LeaderSuppressed;      // SuppressCurrentLeader; hides both leaders
@@ -901,13 +896,9 @@ public:
     // m_LeaderDockTargetIDValid.
     unsigned char TryGetLeaderDockTargetID(unsigned int* out) const;
 
-    // Stores the five arguments into the matching m_Order* members -- the order block
-    // GetDirectiveOrder copies out.
-    void SetDirectiveOrder(unsigned char orderPending, unsigned int orderObjectID, unsigned int orderSecondObjectID, unsigned char orderCommitDirectly,
-                           float orderLaneParam);
-
-    // Copies m_OrderObjectID / m_OrderSecondObjectID / m_OrderPending /
-    // m_OrderCommitDirectly / m_OrderLaneParam into *out.
+    // A leader's departure clears the pending order for followers still approaching.
+    void SetDirectiveOrder(unsigned char orderPending, unsigned int entranceRingID, unsigned int nextRingID,
+                           unsigned char midLane, float spawnOffset);
     void GetDirectiveOrder(FollowerDirectiveOrder* out) const;
 
     // m_LeaderExitGateID = value, m_LeaderExitGateIDValid = (value != 0).

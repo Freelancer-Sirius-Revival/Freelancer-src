@@ -8,3 +8,5 @@
 // the engine DLLs, so InitializeEngine calls this once they are loaded; later changes go out
 // through the keys' changed function.
 void SendEngineSettings();
+
+void UpdateAudioFocus(bool active);

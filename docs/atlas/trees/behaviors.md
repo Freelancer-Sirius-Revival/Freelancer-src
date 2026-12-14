@@ -24,7 +24,7 @@ Each tick, the ship's [[IBehaviorManager]] sends commands to one active behavior
 - [[CFreeFlightBehavior]] (cruise): allows the player to steer without a fixed destination.
 - [[CGuideBehavior]] (mission): leads the player along a course and waits for the escort.
 - [[CIdleBehavior]] (ai): holds the ship idle.
-- [[CInstantTradeLaneBehavior]] (lane): puts an NPC ship into a lane at the entrance ring and out at the exit.
+- [[CInstantTradeLaneBehavior]] (lane): puts an NPC directly into a lane, skipping the docking approach and acceleration.
 - [[CLargeShipBehavior]] (ship): movement of capital ships, clear of the other ships' spheres.
 - [[CLaunchBehavior]] (dock): the fly-out after launching from a base, with shields down and a time limit.
 - [[CLootBehavior]] (loot): flies to the nearest loot that no other ship has claimed and collects it.

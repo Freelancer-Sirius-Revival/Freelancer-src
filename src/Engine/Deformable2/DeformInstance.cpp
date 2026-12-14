@@ -811,7 +811,7 @@ void CDeformInstance::SweepExpiredList()
         {
             CIkEvent* event = node->Event;
             if ((event->m_StateFlags & IK_STATE_STOPPED) != 0 &&
-                (unsigned char)g_Channel->InMixer(event->m_ChannelKeys[0]) == 0)
+                g_Channel->InMixer(event->m_ChannelKeys[0]) == 0)
                 drop = true;
         }
         else if (g_Animation->FilterObjects(node->Event) != 0)

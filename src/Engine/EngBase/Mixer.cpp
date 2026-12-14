@@ -904,14 +904,14 @@ void CAnimationObject::MixerUnbindTyped(CTypedChannel* typed)
 // Walk every mixer list under one bind key -- a playback's root, or the cookie an IChannel
 // caller bound with. Not a playback id.
 // Retail: 0x06616800
-unsigned long DACOM_API CAnimationObject::MixerWalk(unsigned long inKey, float dt)
+void DACOM_API CAnimationObject::MixerWalk(unsigned long inKey, float dt)
 {
     const long key = (long)inKey;
     if (key == -1)
-        return 0;
+        return;
     MixerDescMap* inner = MixerFindKey(key);
     if (inner == nullptr)
-        return 0;
+        return;
     MixerDescMap::iterator entry = inner->begin();
     while (entry != inner->end())
     {
@@ -923,7 +923,6 @@ unsigned long DACOM_API CAnimationObject::MixerWalk(unsigned long inKey, float d
     }
     if (inner->empty())
         m_Mixers->erase(key);
-    return 0;
 }
 
 // Every mixer list, then every playing channel no mixer leaf ticked.

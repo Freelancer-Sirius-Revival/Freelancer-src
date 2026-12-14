@@ -344,15 +344,15 @@ struct CAnimationChannelFacet : IChannel
     unsigned long DACOM_API CreateFromObject(void* object, const ChannelBinding* binding, long mixerKey) override;
     unsigned long DACOM_API Destroy(unsigned long key) override;
     unsigned long DACOM_API GetObject(unsigned long key, void** out) override;
-    unsigned long DACOM_API Play(unsigned long key, const ChannelPlayHeader* header) override;
-    unsigned long DACOM_API StopGraph(unsigned long key) override;
+    unsigned char DACOM_API Play(unsigned long key, const ChannelPlayHeader* header) override;
+    unsigned char DACOM_API StopGraph(unsigned long key) override;
     float DACOM_API GetTime(unsigned long key) override;
-    unsigned long DACOM_API SetTime(unsigned long key, float time) override;
+    unsigned char DACOM_API SetTime(unsigned long key, float time) override;
     Genresult DACOM_API SetUser(unsigned long key, unsigned long user) override;
     float DACOM_API GetUser(unsigned long key) override;
     Genresult DACOM_API SetOverlayPos(unsigned long key, const Vector* pos) override;
     Genresult DACOM_API SetOverlayExtra(unsigned long key, const Matrix* extra) override;
-    unsigned long DACOM_API InMixer(unsigned long key) override;
+    unsigned char DACOM_API InMixer(unsigned long key) override;
     ChannelBinding* DACOM_API GetBinding(ChannelBinding* out, unsigned long key) override;
     Genresult DACOM_API AddOverlayPos(unsigned long key, const Vector* delta) override;
     Genresult DACOM_API GetMapped(unsigned long key, unsigned char* out) override;
@@ -425,7 +425,7 @@ public:
     unsigned long DACOM_API GetPlaybackRootHeight(unsigned long playbackID, float* out) override;
     unsigned long DACOM_API GetNamedRootHeight(void* script, const char* name, float* out) override;
     unsigned long DACOM_API FindObject(unsigned long playbackID, const ChannelBinding* binding) override;
-    unsigned long DACOM_API MixerWalk(unsigned long key, float dt) override;  // Mixer.cpp
+    void DACOM_API MixerWalk(unsigned long key, float dt) override;  // Mixer.cpp
     unsigned long DACOM_API MixerWalkAll(float dt) override;                  // Mixer.cpp
     void* DACOM_API CreateEmptyScript() override;
     unsigned long DACOM_API AddScriptNames(void* script, IFileSystem* fileSystem, const char** names,

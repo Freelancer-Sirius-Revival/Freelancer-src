@@ -81,7 +81,7 @@ These changes to the client, renderer and server are built in. There are no swit
 
 Module: freelancer.exe, RP9.dll.
 
-The tables compare 31 settings with the original game. Together with display mode and the number of lights per object, these make 33 client defaults that differ. You can change any of them independently of the server.
+The tables compare 32 settings with the original game. Together with display mode and the number of lights per object, these make 34 client defaults that differ. You can change any of them independently of the server.
 
 To restore an original behaviour, find the section in [decomp_extended.ini](ini/decomp_extended.md) and set the key shown in the last column. For example, to watch the opening movies, set `play_movies = true` under `[Startup]`. A missing or commented-out key uses the decomp default unless a mod supplies a value.
 
@@ -101,6 +101,7 @@ To restore an original behaviour, find the section in [decomp_extended.ini](ini/
 
 | Feature | Original Freelancer | Decomp default | Setting for original behaviour |
 |---|---|---|---|
+| Trade lane entry sound | Can play while the ship is still turning towards the ring. | Waits until the player joins the lane. | `[Fixes] tradelane_entry_timing = false` |
 | Target name | Appears one letter at a time. | Appears in full immediately. | `[TargetPanel] name_typewriter = true` |
 | RADIO key (P by default) | Has no effect. Use the comm button in the target panel to hail a ship. | Hails the targeted ship, just like the button. | `[Controls] radio_key_hails = false` |
 | Weapon list | Refreshes once per second. | Refreshes ten times per second. | `[StatusPanel] refresh_interval = 1` |
@@ -151,6 +152,12 @@ If the graphics card cannot provide four samples, the client logs the fallback a
 
 Newark Station from 700 m with the original filtering and detail settings (left) and the decomp defaults (right). The enlargements show how anisotropic and trilinear filtering preserve the tower's panel lines at a steep angle. Both captures omit anti-aliasing because reading back the frame requires a back buffer without multisampling.
 
+### Background audio
+
+Original Freelancer mutes the game when another window has focus. The decomp keeps this default. To hear the game at half the normal signal level, set `inactive_volume = 0.5` under `[Sound]` in `decomp_extended.ini`. Use `1` for full volume or `0` for silence. Returning to the game restores the original mix.
+
+An explicit `inactive_volume` overrides `mute_when_inactive`. Existing configurations with `mute_when_inactive = false` still play at full volume when the new key is absent. Single-player pause and rendering settings are independent of volume.
+
 ### Weapon group controls
 
 A weapon group is a numbered selection of weapons on your ship. The original game has six slots for groups. The number beside a weapon in the original HUD identifies its slot on the ship, so it cannot tell you which group is active.
@@ -196,6 +203,8 @@ See the guide [Object lights and beam lights](architecture/object-lights-and-bea
 The [full list of fixes](retail_bugs_fixed.md) describes the original behaviour, the correction and where you can see the difference.
 
 **Always-on fixes.** A dash in the key column means the fix is built in. These include crashes, hangs, memory corruption, missing effects and sounds, interface defects and server bugs.
+
+**Trade lane entry.** Set `[Fixes] tradelane_entry_timing = false` to restore the original sound timing.
 
 **Optional fixes.** These five switches under `[Fixes]` are off by default. Both games behave as described in the middle column until you enable a switch. See [retained bugs](retail_bugs_kept.md#kept-by-default-a-fixes-key-switches-the-fix-on) for the effects on gameplay and artwork.
 

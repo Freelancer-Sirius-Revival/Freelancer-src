@@ -1676,33 +1676,29 @@ int CClientShipGameobj::RequestCancel(int requestType, unsigned const* targetID,
     return 0;
 }
 
-// Return -4 without an exit ring. Start lane effects after sending the accepted request.
+// Start local motion first, send the initial ring pair to the server, then start the effects.
 // Retail: 0x00546e90
-int CClientShipGameobj::GoTradelane(IObjInspect const* entranceRing, IObjInspect const* exitRing,
-                                     bool fastExit, float speed)
+int CClientShipGameobj::GoTradelane(IObjInspect const* entranceRing, IObjInspect const* secondRing,
+                                     bool midLane, float spawnOffset)
 {
-    // Only the exit ring is tested.
-    if (exitRing == nullptr)
+    if (secondRing == nullptr)
         return -4;
 
-    // No null test on the narrowed CShip.
     IObjRW* const self = static_cast<IObjRW*>(this);
     CShip* const ship = ObjectCast<CShip>(m_Object, CObject::CLASS_SHIP);
-    if (ship->GoTradelane(entranceRing, exitRing, self, fastExit, speed) != 0)
+    if (ship->GoTradelane(entranceRing, secondRing, self, midLane, spawnOffset) != 0)
         return OBJ_RESULT_REFUSED;
 
-    // The ids are read in this order.
     GoTradelaneInfo info;
     info.ObjectID = self->GetID();
     info.TradelaneRing1 = entranceRing->GetID();
-    info.TradelaneRing2 = exitRing->GetID();
-    info.MidLane = fastExit;
+    info.TradelaneRing2 = secondRing->GetID();
+    info.MidLane = midLane;
     GetLocalServerInterface()->GoTradelane(GetPlayerConnectionID(), info);
 
-    // TradeLaneShipGoHandler's result is not used.
     CClientGameobj* const entranceGo = ClientObjDB_FindObject(entranceRing->GetID(), (int)ClientGameobjKind::SOLAR);
-    CClientGameobj* const exitGo = ClientObjDB_FindObject(exitRing->GetID(), (int)ClientGameobjKind::SOLAR);
-    TradeLaneShipGoHandler(this, entranceGo, exitGo);
+    CClientGameobj* const secondGo = ClientObjDB_FindObject(secondRing->GetID(), (int)ClientGameobjKind::SOLAR);
+    TradeLaneShipGoHandler(this, entranceGo, secondGo);
     return 0;
 }
 
@@ -1720,8 +1716,8 @@ int CClientShipGameobj::StopTradelane()
     BehaviorTradelaneEvent block;
     block.EnteringLane = 0;
     block.ExitRequested = 0;
-    block.FastExit = 0;
-    block.Speed = 0.0f;
+    block.MidLane = 0;
+    block.SpawnOffset = 0.0f;
     block.Field_0x08 = 0;
     block.ShipID = GetID();
     block.EntranceID = ship->GetTradelaneEntranceRing();
@@ -1938,7 +1934,7 @@ void CClientShipGameobj::SetJumpState(int state)
         if (m_JumpState == JUMP_STATE_ARRIVED &&
             static_cast<IObjRW*>(this) == GetPlayerObjRW())
         {
-            ObjectCast<CShip>(m_Object, CObject::CLASS_SHIP)->SetControlExclusion(0);
+            ObjectCast<CShip>(m_Object, CObject::CLASS_SHIP)->SetControlExclusion(CONTROL_EXCLUSION_NONE);
             g_NNScreenUp = false;
         }
         break;
@@ -1949,13 +1945,12 @@ void CClientShipGameobj::SetJumpState(int state)
             m_JumpEffect->StartJumpOut();
         if (static_cast<IObjRW*>(this) == GetPlayerObjRW())
             CSpaceApp::RequestCameraMode("player");
-        // Control exclusion 7 (after a 0 when 7 is already set).
         if (static_cast<IObjRW*>(this) == GetPlayerObjRW())
         {
             CShip* const ship = ObjectCast<CShip>(m_Object, CObject::CLASS_SHIP);
-            if (ship->IsControlExcluded(7))
-                ship->SetControlExclusion(0);
-            ship->SetControlExclusion(7);
+            if (ship->IsControlExcluded(CONTROL_EXCLUSION_ALL))
+                ship->SetControlExclusion(CONTROL_EXCLUSION_NONE);
+            ship->SetControlExclusion(CONTROL_EXCLUSION_ALL);
             g_NNScreenUp = true;
         }
         // Every ship drops its target.
@@ -1985,7 +1980,7 @@ void CClientShipGameobj::SetJumpState(int state)
         if (ship->Release() != 1)
         {
             ship->SetOwnerPlayer(0);
-            ship->SetControlExclusion(0);
+            ship->SetControlExclusion(CONTROL_EXCLUSION_NONE);
         }
         break;
     }

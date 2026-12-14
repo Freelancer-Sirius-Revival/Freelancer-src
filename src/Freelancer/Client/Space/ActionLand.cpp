@@ -58,12 +58,11 @@ CAction_Land::CAction_Land(CClientShipGameobj* inShip, CEqObj* dock)
     CObject* const object = m_Gameobj->GetObject();
     CShip* const ship = ObjectCast<CShip>(object, CObject::CLASS_SHIP);
 
-    // Control exclusion 7 -- with a SetControlExclusion(0) first when 7 is already excluded.
     PhySys::CController::Register(this, ship);
     ship->EnableCollisionsR(false);
-    if (ship->IsControlExcluded(7))
-        ship->SetControlExclusion(0);
-    ship->SetControlExclusion(7);
+    if (ship->IsControlExcluded(CONTROL_EXCLUSION_ALL))
+        ship->SetControlExclusion(CONTROL_EXCLUSION_NONE);
+    ship->SetControlExclusion(CONTROL_EXCLUSION_ALL);
 
     // Launch point 0: the position is dropped, the orientation kept.
     m_BaseID = dock->GetDockTarget();

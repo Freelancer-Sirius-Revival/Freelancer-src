@@ -1116,13 +1116,12 @@ void IClientImpl::SendServerSystemSwitchOut(unsigned int /*clientID*/, const Ser
         }
     }
 
-    // Any ship but the player's: owned by this connection and control exclusion 1 (no null
-    // test on the narrowed CEqObj).
+    // Take ownership of the other ships and suspend their AI during the jump.
     if (!IsPlayerGameobj(ship))
     {
         ship->SetOwnerPlayer(GetPlayerConnectionID());
         CEqObj* const shipEq = ObjectCast<CEqObj>(ship->GetObject(), CObject::CLASS_EQ_OBJ);
-        shipEq->SetControlExclusion(1);
+        shipEq->SetControlExclusion(CONTROL_EXCLUSION_BEHAVIOR);
     }
 
     // A jump gate or jump hole -> the jump out through it; otherwise the system switch

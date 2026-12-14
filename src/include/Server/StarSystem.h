@@ -872,8 +872,8 @@ public:
     // Controller event TRADELANE_ENTER, CShip::UseTradelane(true), the unowned ships'
     // behaviors, SendCommonGoTradeLane. Callers: IServerImpl::GoTradelane and
     // CSrvShip::GoTradelane.
-    void NotifyGoTradelane(unsigned int shipID, unsigned int entranceID, unsigned int exitID,
-                             bool fastExit, float speed);
+    void NotifyGoTradelane(unsigned int shipID, unsigned int entranceID, unsigned int secondRingID,
+                             bool midLane, float spawnOffset);
     // Controller event TRADELANE_EXIT, CShip::UseTradelane(false), the unowned ships'
     // behaviors, SendCommonStopTradeLane. Callers: IServerImpl::StopTradelane and
     // CSrvShip::StopTradelane.

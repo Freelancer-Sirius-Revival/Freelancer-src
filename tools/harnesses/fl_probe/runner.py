@@ -115,7 +115,10 @@ def build_probe(force: bool = False) -> Path:
     pdb_path = BUILD_DIR / "fl_probe.pdb"
     lib_path = BUILD_DIR / "fl_probe.lib"
 
-    sources = [cpp_path, *PACKAGE_DIR.glob("*.h")]
+    channel_cpp = PACKAGE_DIR / "channel_probe.cpp"
+    channel_obj = BUILD_DIR / "channel_probe.obj"
+    sources = [cpp_path, channel_cpp, *PACKAGE_DIR.glob("*.h"),
+               *REPO_ROOT.glob("src/include/EngBase/*.h")]
     newest_source = max(p.stat().st_mtime for p in sources)
     if not force and dll_path.is_file() and dll_path.stat().st_mtime >= newest_source:
         return dll_path
@@ -125,9 +128,11 @@ def build_probe(force: bool = False) -> Path:
     build_cmd.write_text(
         "@echo off\r\n"
         f'call "{vcvars}" >nul || exit /b 1\r\n'
+        f'cl /nologo /c /std:c++17 /arch:IA32 /MD /O2 /W4 /Z7 /EHsc /D_ITERATOR_DEBUG_LEVEL=1 '
+        f'/I"{REPO_ROOT / "src/include"}" /Fo"{channel_obj}" "{channel_cpp}" || exit /b 1\r\n'
         "cl /nologo /LD /std:c++17 /arch:IA32 /fp:precise /MD /O2 /Oy- /W4 /Zi "
         "/DWIN32 /D_CRT_SECURE_NO_WARNINGS /D_ITERATOR_DEBUG_LEVEL=1 /EHsc "
-        f'/Fo"{obj_path}" /Fd"{pdb_path.with_name("vc_" + pdb_path.name)}" "{cpp_path}" '
+        f'/Fo"{obj_path}" /Fd"{pdb_path.with_name("vc_" + pdb_path.name)}" "{cpp_path}" "{channel_obj}" '
         # The linker's PDB next to the DLL: the fault log names the probe's own functions.
         f'/Fe"{dll_path}" /link /DEBUG /OPT:REF /OPT:ICF /PDB:"{pdb_path}" /IMPLIB:"{lib_path}"\r\n',
         encoding="ascii",
@@ -1111,7 +1116,7 @@ def copy_if_newer(src: Path, dst: Path) -> None:
 
 
 def prepare_staging(probe_dll: Path, login_char: str | None, repo_bin: Path, intro_movies: bool = False,
-                    lockable: bool = True) -> Path:
+                    lockable: bool = True, client_dlls: dict[str, Path] | None = None) -> Path:
     if not (repo_bin / "freelancer.exe").is_file():
         raise FileNotFoundError(f"Game binaries folder has no freelancer.exe: {repo_bin}")
     STAGING_DIR.mkdir(parents=True, exist_ok=True)
@@ -1134,15 +1139,26 @@ def prepare_staging(probe_dll: Path, login_char: str | None, repo_bin: Path, int
     # and time stamp cannot mix.
     source_marker = staging_bin / ".bin_source"
     source_text = str(repo_bin.resolve())
+    if client_dlls:
+        source_text += "\n" + "\n".join(str(path.resolve()) for path in client_dlls.values())
     same_source = source_marker.is_file() and source_marker.read_text(encoding="utf-8") == source_text
 
+    # An interrupted mixed run must not let the next normal run reuse a retail DLL.
+    if not same_source:
+        source_marker.unlink(missing_ok=True)
+    for name in client_dlls or {}:
+        (staging_bin / name).with_suffix(".pdb").unlink(missing_ok=True)
     runtime_suffixes = {".exe", ".dll", ".pdb"}
     runtime_exact = {"flconfigdatabase.txt", "newplayer.fl", "mpnewcharacter.fl"}
     for entry in repo_bin.iterdir():
         if not entry.is_file():
             continue
         low = entry.name.lower()
-        if entry.suffix.lower() in runtime_suffixes or low in runtime_exact:
+        if client_dlls and low in client_dlls:
+            shutil.copy2(client_dlls[low], staging_bin / entry.name)
+        elif client_dlls and low.endswith(".pdb") and low[:-4] + ".dll" in client_dlls:
+            continue
+        elif entry.suffix.lower() in runtime_suffixes or low in runtime_exact:
             if same_source:
                 copy_if_newer(entry, staging_bin / entry.name)
             else:
@@ -2122,6 +2138,7 @@ def run_scenario(
     disturb: bool = False,
     settings: list[str] | None = None,
     window_flag: bool = True,
+    client_dlls: dict[str, Path] | None = None,
 ) -> dict[str, Any]:
     scenario_path = scenario_path.resolve()
     other_processes = report_other_game_processes()
@@ -2153,6 +2170,8 @@ def run_scenario(
     idle_checks = [(k[len("idle."):], v) for k, v in checks if k.startswith("idle.")]
     checks = [(k, v) for k, v in checks if not k.startswith(("server.", "idle."))]
     multiplayer = probe_meta.get("multiplayer", "").strip().lower() == "true"
+    if multiplayer and client_dlls:
+        raise ValueError("Retail client component comparisons require a single-player scenario")
     mp_port = int(probe_meta.get("mp_port", str(MP_DEFAULT_PORT)))
     if multiplayer and probe_meta.get("save_file", "").strip():
         raise ValueError("A multiplayer scenario has no save_file; the server holds the character.")
@@ -2244,7 +2263,7 @@ def run_scenario(
 
     intro_movies = probe_meta.get("intro_movies", "").strip().lower() == "true"
     lockable = probe_meta.get("lockable_backbuffer", "true").strip().lower() != "false"
-    staging_bin = prepare_staging(probe_dll, char_name, repo_bin, intro_movies, lockable)
+    staging_bin = prepare_staging(probe_dll, char_name, repo_bin, intro_movies, lockable, client_dlls)
     # freelancer_ini lines: the staged freelancer.ini (the client's, in multiplayer also the
     # server's) and, with lines for one side only, the server's own file.
     server_ini: Path | None = None
@@ -3039,9 +3058,46 @@ def parse_packet_ids(values: list[str] | None) -> set[int]:
     return ids
 
 
+# Restrict substitution to client components with compatible DACOM interfaces. Both runs
+# use the same executable, data, server, clock and scenario. Never edit the installed game.
+RETAIL_CLIENT_MODULES = ("EngBase", "Deformable2", "x86math")
+
+
+def compare_client_modules(args: argparse.Namespace) -> int:
+    build = (args.bin[0] if args.bin else REPO_ROOT / "bin").resolve()
+    modules = list(dict.fromkeys(args.module or ["EngBase"]))
+    replacements = {name.lower() + ".dll": args.retail_client / "EXE" / (name + ".dll")
+                    for name in modules}
+    for name, original in replacements.items():
+        if not original.is_file() or not (build / name).is_file():
+            raise FileNotFoundError(f"Need {name} in both {original.parent} and {build}")
+        if file_digest(original) == file_digest(build / name):
+            raise ValueError(f"{name} is identical in both folders")
+        print(f"{name}: retail {file_digest(original)}, decomp {file_digest(build / name)}")
+    runs = []
+    for label, dlls in [("retail", replacements), ("decomp", {})]:
+        run = run_for_trace(args.scenario, build, label, args.expect, args.force_build, args.set, dlls)
+        loaded = {ev["name"].lower() for ev in read_probe_events(Path(run["log"]))
+                  if ev.get("event") == "game_module"}
+        for name in replacements:
+            expected = dlls.get(name, build / name)
+            if name not in loaded or file_digest(STAGING_DIR / "bin" / name) != file_digest(expected):
+                raise RuntimeError(f"{label}: cannot verify that the game loaded the requested {name}")
+        runs.append(run)
+        print(f"{label}: passed {run['passed']}, trace {run['trace']['path']}")
+        if not run["passed"]:
+            print(describe_failed_checks(run))
+    same, report = compare_runs(*runs, parse_tolerance(args.tolerance), set(args.ignore_event),
+                                parse_packet_ids(args.packet_vary))
+    print(report)
+    return 0 if same and all(run["passed"] for run in runs) else 1
+
+
 def run_for_trace(scenario: Path, bin_dir: Path | None, label: str, expect_set: str | None,
-                  force_build: bool = False, overrides: list[str] | None = None) -> dict[str, Any]:
+                  force_build: bool = False, overrides: list[str] | None = None,
+                  client_dlls: dict[str, Path] | None = None) -> dict[str, Any]:
     summary = run_scenario(
+        client_dlls=client_dlls,
         scenario_path=scenario,
         force_build=force_build,
         bin_dir=bin_dir,
@@ -3194,7 +3250,7 @@ def run_suite(bins: list[Path | None], names: list[str], expect_set: str | None,
 # runs the quick pass and the scenarios of its area; the full pass runs every scenario with a
 # tier except `compat` and `guide`; `compat` and `guide` run only on their own.
 PASS_AREAS = ("crash", "missions", "settings", "mp")
-PASS_OWN = ("compat", "guide")
+PASS_OWN = ("compat", "engine", "guide")
 PASS_NAMES = ("quick",) + PASS_AREAS + ("full",) + PASS_OWN
 # The expectation set a pass applies where a scenario has it: the checks of the current build
 # (a scenario's `pass_expect` names another).
@@ -3339,8 +3395,12 @@ def main(argv: list[str] | None = None) -> int:
         help="Run a scenario on two binary folders and compare the gameplay traces.",
     )
     p_cmp.add_argument("scenario", type=Path, help="Path to scenario .ini file (with trace = true).")
-    p_cmp.add_argument("--bin", type=Path, action="append", required=True,
-                       help="Binary folder; give it twice (A, then B).")
+    p_cmp.add_argument("--bin", type=Path, action="append", default=[],
+                       help="Two binary folders (A, B), or one decomp build with --retail-client.")
+    p_cmp.add_argument("--retail-client", type=Path, metavar="INSTALL",
+                       help="Compare selected original client DLLs in the decomp host with the same build alone.")
+    p_cmp.add_argument("--module", choices=RETAIL_CLIENT_MODULES, action="append",
+                       help="Original component for run A (repeatable, default EngBase).")
     p_cmp.add_argument("--expect", default=None, help="[expect.<name>] set applied to both runs.")
     p_cmp.add_argument("--tolerance", default=None, help=tolerance_help)
     p_cmp.add_argument("--ignore-event", action="append", default=[],
@@ -3448,6 +3508,12 @@ def main(argv: list[str] | None = None) -> int:
                          set(args.ignore_event), overrides, args.force_build, args.exact)
 
     if args.command == "compare":
+        if args.retail_client:
+            if len(args.bin) > 1:
+                parser.error("--retail-client takes at most one --bin")
+            return compare_client_modules(args)
+        if args.module:
+            parser.error("--module requires --retail-client")
         if len(args.bin) != 2:
             parser.error("compare needs --bin twice (A and B)")
         tolerance = parse_tolerance(args.tolerance)

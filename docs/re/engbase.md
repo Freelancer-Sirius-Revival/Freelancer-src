@@ -97,6 +97,10 @@ Uncompressed frames use `malloc`. Quaternions are WXYZ everywhere. The script lo
 2. With a positive blend duration, the incoming channel fades in over the previous pose. The index `floor(InvDuration * Time * 255)` selects a weight from a 256-entry table of `(1 - cos(i * pi / 255)) / 2`. Position and orientation channels (type 6) scale translation by `Scale * TranslationScale` independently of the blend weight.
 3. By default, finishing the blend discards the outgoing channel from the list. `LOOP_FLAG_KEEP_OUTGOING` leaves it available for a fade back when the incoming channel ends. With no previous channel, the mixer starts from an overlay and clears this flag.
 
+In the original Win32 interface, `Play`, `StopGraph`, `SetTime` and `InMixer` return a single byte. Only `AL` holds the result. `IChannelOwner::Apply` receives the owner in `ECX` and four arguments on the stack. The sink callbacks use DACOM's `__stdcall` convention. `MixerWalk` has no defined return value.
+
+[Compare playback with the original DLL](../../tools/harnesses/README.md#retail-client-components) to check callback times, mixer membership and the binding after a seek or stop.
+
 See [Mixer.cpp](../../src/Engine/EngBase/Mixer.cpp) for the list operations and [TypedChannel.cpp](../../src/Engine/EngBase/TypedChannel.cpp) for sampling.
 
 ## Differences from the original and known gaps

@@ -490,7 +490,7 @@ void CStarSystem::SendComm(unsigned int senderID, unsigned int receiverID, unsig
 // narrowing). Pass 2 sends GOTRADELANE to every player but the owner who can see the ship.
 // Retail: 0x06d0df40
 void CStarSystem::NotifyGoTradelane(unsigned int shipID, unsigned int entranceID,
-                                     unsigned int exitID, bool fastExit, float speed)
+                                     unsigned int secondRingID, bool midLane, float spawnOffset)
 {
     unsigned int skipPlayer = 0;
     SystemListNode* node = nullptr;
@@ -506,7 +506,7 @@ void CStarSystem::NotifyGoTradelane(unsigned int shipID, unsigned int entranceID
             pub::Controller::TradelaneMessage msg;
             msg.ShipID = shipID;
             msg.EntranceRingID = entranceID;
-            msg.ExitRingID = exitID;
+            msg.ExitRingID = secondRingID;
             msg.SystemID = m_SystemInfo->NicknameID;
             Server_ControllerDispatch(0, pub::Controller::Message::TRADELANE_ENTER, &msg);
             CObject* const raw = obj->GetCObject();
@@ -525,12 +525,12 @@ void CStarSystem::NotifyGoTradelane(unsigned int shipID, unsigned int entranceID
         // One pad byte is never written.
         BehaviorTradelaneEvent payload;
         payload.EntranceID = entranceID;
-        payload.FastExit = (unsigned char)fastExit;
-        payload.Speed = speed;
+        payload.MidLane = (unsigned char)midLane;
+        payload.SpawnOffset = spawnOffset;
         payload.ExitRequested = 0;
         payload.EnteringLane = 1;
         payload.Field_0x08 = 0;
-        payload.ExitID = exitID;
+        payload.ExitID = secondRingID;
         payload.ShipID = shipID;
         BehaviorManagerEvent laneEvent;
         laneEvent.EventType = BehaviorManagerEvent::EVENT_TRADELANE;
@@ -541,8 +541,8 @@ void CStarSystem::NotifyGoTradelane(unsigned int shipID, unsigned int entranceID
     GoTradelaneInfo record = {};
     record.ObjectID = shipID;
     record.TradelaneRing1 = entranceID;
-    record.TradelaneRing2 = exitID;
-    record.MidLane = fastExit;
+    record.TradelaneRing2 = secondRingID;
+    record.MidLane = midLane;
     for (CObserver& view : m_Players)
     {
         if (skipPlayer == view.GetPlayerID())
@@ -595,8 +595,8 @@ void CStarSystem::NotifyStopTradelane(unsigned int shipID, unsigned int entrance
         // The "left the lane" form; one pad byte is never written.
         BehaviorTradelaneEvent payload;
         payload.EntranceID = entranceID;
-        payload.FastExit = 0;
-        payload.Speed = 0.0f;
+        payload.MidLane = 0;
+        payload.SpawnOffset = 0.0f;
         payload.ExitID = 0;
         payload.EnteringLane = 0;
         payload.ExitRequested = 0;

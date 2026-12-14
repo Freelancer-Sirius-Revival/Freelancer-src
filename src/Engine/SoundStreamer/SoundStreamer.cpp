@@ -9,6 +9,8 @@
 // Retail: SoundStreamer.dll, Src\SoundStreamer\SoundStreamer.cpp.
 
 #include "SoundStreamerInternal.h"
+#define ENGINE_SETTINGS_EXPORTS
+#include "Decomp/EngineSettings.h"
 #include "ReadFile/ReadFile.h"
 
 #include <cstring>
@@ -671,6 +673,31 @@ Genresult DACOM_API CSoundStreamer::StartStream(void* handle)
     stream->Pump();
     LeaveCriticalSection(&m_Lock);
     return 1;
+}
+
+void __cdecl SoundStreamerSetFocusOffset(long offset)
+{
+    if (s_Streamer != nullptr)
+        s_Streamer->SetFocusOffset(offset);
+    else
+        StreamingSound::FocusOffset = offset;
+}
+
+// The decoder thread can move streams between lists and recreate their buffers.
+void CSoundStreamer::SetFocusOffset(long offset)
+{
+    EnterCriticalSection(&m_Lock);
+    if (StreamingSound::FocusOffset != offset)
+    {
+        StreamingSound::FocusOffset = offset;
+        for (StreamingSound** scan = m_ActiveBegin; scan != m_ActiveEnd; ++scan)
+            if (*scan != nullptr)
+                (*scan)->ApplyBufferVolume();
+        for (StreamingSound** scan = m_PendingBegin; scan != m_PendingEnd; ++scan)
+            if (*scan != nullptr)
+                (*scan)->ApplyBufferVolume();
+    }
+    LeaveCriticalSection(&m_Lock);
 }
 
 Genresult DACOM_API CSoundStreamer::SetVolume(void* handle, long volume)

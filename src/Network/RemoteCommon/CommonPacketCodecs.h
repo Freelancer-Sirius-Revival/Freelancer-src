@@ -219,7 +219,7 @@ private:
     unsigned int m_ObjectID;
     unsigned int m_TradelaneRing1;
     unsigned int m_TradelaneRing2;
-    unsigned char m_MidLane; // GoTradelaneInfo::MidLane, both senders pass GoTradelane's fastExit
+    unsigned char m_MidLane; // instant entry skips the approach
 };
 
 class CJettisonCargoPacket : public CDAPacket {

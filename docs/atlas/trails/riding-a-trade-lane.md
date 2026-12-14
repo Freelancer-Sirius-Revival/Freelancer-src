@@ -17,7 +17,7 @@ to: requestType = REQUEST_EVENT_TRADELANE;
 
 ## Request forwarding to Content
 
-After [[Server::IServerImpl::RequestEvent]] has checked the owner, [[CSrvShip::RequestEvent]] dispatches a `TRADELANE_REQUEST` with the ship, the entrance ring and the ring at the end.
+After [[Server::IServerImpl::RequestEvent]] has checked the owner, [[CSrvShip::RequestEvent]] dispatches a `TRADELANE_REQUEST` with the ship and the first two rings. Despite its name, `EndRingID` identifies the next ring along the route.
 
 :::excerpt CSrvShip::RequestEvent
 from: if \(requestType == REQUEST_EVENT_TRADELANE\)
@@ -57,7 +57,7 @@ to: m_RequestPending = 1;
 
 :::excerpt CClientShipGameobj::GoTradelane
 from: CShip\* const ship = ObjectCast<CShip>
-to: TradeLaneShipGoHandler\(this, entranceGo, exitGo\);
+to: TradeLaneShipGoHandler\(this, entranceGo, secondGo\);
 :::
 
 ## Lane action activation
@@ -69,11 +69,22 @@ to: TradeLaneShipGoHandler\(this, entranceGo, exitGo\);
 
 ## Physics control
 
-The [[CLaneAction]] constructor calculates the entrance and exit rings' coordinate frames. [[CLaneAction::InitializeApproach]] selects the initial speed, disables collisions and pilot input, and registers the lane action as the ship's physics controller.
+[[CLaneAction]] uses the first two rings to choose a direction. Travel towards `next_ring` uses `HpRightLane`. The reverse route uses `HpLeftLane`. [[CLaneAction::InitializeApproach]] disables collisions and registers the controller.
+
+A docking ship starts at its approach speed. With default settings it aligns over the first three seconds and gains 312.5 m/s each second until it reaches 2,500 m/s. An NPC using [[CInstantTradeLaneBehavior]] skips alignment and acceleration. If it joins on the last segment, braking applies immediately.
 
 :::excerpt CLaneAction::InitializeApproach
 from: IObjRW\* const traveller = TradelaneObj\(\);
-to: m_CapturedShipPos = traveller->GetPosition\(\);
+to: m_EntryPathPos = traveller->GetPosition\(\);
+:::
+
+## NPC formation placement
+
+For an NPC formation that spawns in transit, [[PlaceOnTradeLane]] places the leader along the first segment. `[NpcSpawn] tradelane_arrival_offset` sets that distance in metres (3,750 by default). In zones ahead of the player the offset is zero. For example, lowering the offset to 2,750 m places the formation 1 km closer to the first ring. Travel speed comes from `[TradeLane] travel_speed`.
+
+:::excerpt PlaceOnTradeLane
+from: float const offset =
+to: AddLeaderDirective\(&leader, directive\);
 :::
 
 ## Entry replication
@@ -85,7 +96,9 @@ to: m_CapturedShipPos = traveller->GetPosition\(\);
 
 ## Ring-to-ring movement
 
-Each physics step, [[CLaneAction::do_simulation_controller]] projects the ship's position onto the segment between rings. At the end of each segment the controller targets the next ring or starts the exit sequence. A damaged ring ahead forces the ship to exit halfway along the segment.
+Each physics step, [[CLaneAction::do_simulation_controller]] projects the ship onto the current segment and advances its position directly. To measure travel speed, use [[CShip::GetTradelaneSpeed]] or compare successive positions. Physics velocity can stay near zero throughout the ride.
+
+If the next ring is damaged, the ship breaks away once it reaches the halfway point. Otherwise passing the ring starts the next segment.
 
 :::excerpt CLaneAction::do_simulation_controller
 from: if \(m_LaneState == LANE_SPIN_UP \|\| m_LaneState == LANE_CRUISE
@@ -93,6 +106,8 @@ to: m_LaneState = LANE_LEAVING;
 :::
 
 ## Exit and control transfer
+
+On the last segment, speed falls with distance travelled, reaching 400 m/s at the final ring by default. After crossing, the ship brakes at a constant rate until it returns to its approach speed. Instant entry uses 80 m/s as the exit target.
 
 [[CLaneAction::Stop]] unregisters the controller, gives the controls back, turns collisions on again, ends the lane on the ship and sets the throttle to full.
 

@@ -222,7 +222,7 @@ struct PayloadCommonGoTradelane {
     unsigned int ObjectID;
     unsigned int TradelaneRing1;
     unsigned int TradelaneRing2;
-    unsigned char MidLane;    // both builders pass GoTradelane's fastExit
+    unsigned char MidLane;    // instant entry skips the approach
     unsigned char Pad_0x0d[3];
 };
 

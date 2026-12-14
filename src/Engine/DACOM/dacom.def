@@ -1,4 +1,4 @@
-; dacom.dll exports the retail FDUMP hook as g_Fdump.
+; Both names refer to the same log callback. Original engine components import FDUMP.
 
 LIBRARY dacom
 EXPORTS
@@ -6,6 +6,7 @@ EXPORTS
     DACOM_GetDllVersion
     DACOM_GetVersion
     g_Fdump DATA
+    FDUMP=g_Fdump DATA
     ?GetCRC32@DACOM_CRC@@YAKPBD@Z
     ?GetCRC32@DACOM_CRC@@YAKPBD0@Z
     ?GetContinuedCRC32@DACOM_CRC@@YAKKPBD@Z

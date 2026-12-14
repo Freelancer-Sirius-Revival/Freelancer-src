@@ -1,9 +1,5 @@
-// The InstantTradeLane behavior: the state machine that puts an NPC ship into a trade lane at
-// its entrance ring and takes it out at the exit ring.
-//
-// The class is declared in InstantTradeLaneBehavior.h; it calls GoTradelane on the owner and
-// RequestExitTradelane on the ship.
-//
+// The AI requests instant entry and waits for the ship's exit event.
+// CLaneAction drives the ship in between.
 // Retail: Common.dll, Common\Ai\BehaviorClasses.cpp, class InstantTradeLaneBehavior.
 
 #include "InstantTradeLaneBehavior.h"
@@ -16,17 +12,15 @@ CInstantTradeLaneBehavior::CInstantTradeLaneBehavior(int inTypeID)
     : CBehavior(inTypeID)
     , m_LaneState(ITL_STATE_START)
     , m_EntranceRing(nullptr)
-    , m_ExitRing(nullptr)
+    , m_SecondRing(nullptr)
     , m_LaneStart()
-    , m_LaneEnd()
+    , m_LaneDirection()
     , m_InTradeLane(0)
-    , m_Flag55(0)
     , m_LaneRequestActive(0)
-    , m_LaneSpeed(0)
+    , m_SpawnOffset(0)
 {
 }
 
-// Only chains to ~CBehavior; this class owns no watchers.
 CInstantTradeLaneBehavior::~CInstantTradeLaneBehavior()
 {
 }
@@ -40,19 +34,18 @@ bool CInstantTradeLaneBehavior::SetContext(IObjRW* owner, IBehaviorManager* mana
     if (!installed)
         return installed;
 
-    m_Flag55 = 0;
     m_LaneRequestActive = 0;
     m_InTradeLane = 0;
     m_EntranceRing = nullptr;
-    m_ExitRing = nullptr;
-    m_LaneSpeed = 0;
+    m_SecondRing = nullptr;
+    m_SpawnOffset = 0;
 
     return installed;
 }
 
 // Prepare for lane entry with cruise and avoidance off.
 // Retail: 0x062cef10
-void CInstantTradeLaneBehavior::TurnOff()
+void CInstantTradeLaneBehavior::PrepareEntry()
 {
     if (m_OwnerContext == nullptr)
         return;
@@ -66,12 +59,10 @@ void CInstantTradeLaneBehavior::TurnOff()
 // Retail: 0x062cef40
 void CInstantTradeLaneBehavior::RequestExitTradeLane()
 {
-    // The null test gates the whole body, tail included.
     if (m_OwnerContext == nullptr)
         return;
 
     bool const wasInLane = (m_InTradeLane != 0);
-    m_Flag55 = 0;
     m_LaneRequestActive = 0;
     m_StateFlags |= BEHAVIOR_FLAG_DISENGAGE_REQUESTED;
 
@@ -83,9 +74,7 @@ void CInstantTradeLaneBehavior::RequestExitTradeLane()
 
         CShip* const ship = ObjectCast<CShip>(const_cast<CObject*>(obj), CObject::CLASS_SHIP);
 
-        // The original calls CShip::RequestExitTradelane even when the owner is no ship, with a
-        // null `this`; here it is called only for a ship, as
-        // CBaseFollowerBehavior::OnDisengage does.
+        // A directive can belong to a non-ship object.
         if (ship != nullptr)
             ship->RequestExitTradelane();
     }
@@ -107,8 +96,6 @@ int CInstantTradeLaneBehavior::UpdateMode()
 
         if (m_EntranceRing != nullptr)
         {
-            // The type is tested through the out-parameter; GetType's return value is
-            // discarded.
             unsigned entranceType = 0;
             m_EntranceRing->GetType(entranceType);
             if ((entranceType & OBJ_TRADELANE_RING) != 0)
@@ -123,11 +110,11 @@ int CInstantTradeLaneBehavior::UpdateMode()
     return mode;
 }
 
-// A 7-way switch on m_LaneState.
+// A failed entry reports failure on the next update. A missing neighbour
+// aborts the directive immediately, before the entry request.
 // Retail: 0x062cefb0
 int CInstantTradeLaneBehavior::Update()
 {
-    // The exit-tradelane bit is already set.
     if (m_StateFlags & BEHAVIOR_FLAG_DISENGAGE_REQUESTED)
     {
         m_UpdateResult = BEHAVIOR_UPDATE_FINISHED;
@@ -140,38 +127,34 @@ int CInstantTradeLaneBehavior::Update()
         return m_UpdateResult;
     }
 
-    // States above ITL_STATE_FAILED run like state 1.
     switch (m_LaneState)
     {
     case ITL_STATE_START:
     {
-        if (m_ExitRing == nullptr)
+        if (m_SecondRing == nullptr)
         {
-            IObjInspect const* outLane = nullptr;
+            IObjInspect const* secondRing = nullptr;
             int const laneResult = m_OwnerContext->GetLaneStart(
-                m_EntranceRing, outLane, m_LaneStart, m_LaneEnd);
+                m_EntranceRing, secondRing, m_LaneStart, m_LaneDirection);
 
-            // Zero is success.
             if (laneResult != 0)
             {
                 m_UpdateResult = BEHAVIOR_UPDATE_ABORTED;
                 return BEHAVIOR_UPDATE_ABORTED;
             }
-            m_ExitRing = outLane;
+            m_SecondRing = secondRing;
         }
 
         m_UpdateResult = BEHAVIOR_UPDATE_RUNNING;
         m_LaneState = ITL_STATE_ENTER;
         m_LaneRequestActive = 1;
-        m_Flag55 = 0;
         return BEHAVIOR_UPDATE_RUNNING;
     }
 
     case ITL_STATE_ENTER:
     {
-        int const enterResult = m_OwnerContext->GoTradelane(m_EntranceRing, m_ExitRing, true, m_LaneSpeed);
+        int const enterResult = m_OwnerContext->GoTradelane(m_EntranceRing, m_SecondRing, true, m_SpawnOffset);
 
-        // Zero is success; the failure path still returns BEHAVIOR_UPDATE_RUNNING.
         if (enterResult != 0)
         {
             m_UpdateResult = BEHAVIOR_UPDATE_RUNNING;
@@ -179,8 +162,7 @@ int CInstantTradeLaneBehavior::Update()
             return BEHAVIOR_UPDATE_RUNNING;
         }
 
-        // With a zero delay the owner's formation followers get the notification at once. No
-        // null test on the manager.
+        // Followers can join as soon as the leader enters.
         m_BehaviorMgr->QueueNotification(m_OwnerContext, FORMATION_NOTIFY_UPDATE_FORMATION, 0.0f);
 
         m_UpdateResult = BEHAVIOR_UPDATE_BUSY;
@@ -192,8 +174,7 @@ int CInstantTradeLaneBehavior::Update()
     case ITL_STATE_LEFT_LANE:
     case ITL_STATE_FAILED:
     {
-        // The result is picked before the virtual OnDisengage call and is not re-derived from
-        // m_LaneState afterwards.
+        // Save the result before OnDisengage can change the state.
         pub::AI::DirectiveResult const directiveResult = (m_LaneState == ITL_STATE_FAILED)
                                                              ? pub::AI::DIRECTIVE_RESULT_FAILED
                                                              : pub::AI::DIRECTIVE_RESULT_COMPLETED;
@@ -205,11 +186,9 @@ int CInstantTradeLaneBehavior::Update()
         return BEHAVIOR_UPDATE_FINISHED;
     }
 
-    case 1:
-    case 2:
     case ITL_STATE_IN_LANE:
     default:
-        // Still running.
+        // HandleTargetEvent advances the state when this ship leaves.
         m_UpdateResult = BEHAVIOR_UPDATE_RUNNING;
         return BEHAVIOR_UPDATE_RUNNING;
     }
@@ -224,9 +203,8 @@ bool CInstantTradeLaneBehavior::AttachDirective(pub::AI::CDirectiveInstantTradel
     SystemManagerTimerTable const* const timers = &m_SysMgr->Timers;
 
     m_EntranceRing = timers->FindVerifiedObject(&op->TradeLaneID);
-    m_ExitRing = timers->FindVerifiedObject(reinterpret_cast<unsigned const*>(&op->ExitRingID));
-
-    m_LaneSpeed = op->LaneSpeed;
+    m_SecondRing = timers->FindVerifiedObject(&op->NextRingID);
+    m_SpawnOffset = op->SpawnOffset;
 
     if (m_EntranceRing != nullptr)
         m_StateFlags |= BEHAVIOR_FLAG_DIRECTIVE_ACCEPTED;
@@ -240,14 +218,13 @@ bool CInstantTradeLaneBehavior::AttachDirective(pub::AI::CDirectiveInstantTradel
 // Retail: 0x062cf1d0
 void CInstantTradeLaneBehavior::HandleTargetEvent(BehaviorManagerEvent const* event)
 {
-    if (event->EventType != BehaviorManagerEvent::EVENT_TRADELANE ||
-        static_cast<BehaviorTradelaneEvent const*>(event->Data)->EnteringLane != 0)                         // no null test
+    if (event->EventType != BehaviorManagerEvent::EVENT_TRADELANE)
         return;
 
-    if (m_OwnerContext->GetID() != static_cast<BehaviorTradelaneEvent const*>(event->Data)->ShipID)
+    BehaviorTradelaneEvent const* const lane = static_cast<BehaviorTradelaneEvent const*>(event->Data);
+    if (lane->EnteringLane != 0 || m_OwnerContext->GetID() != lane->ShipID)
         return;
 
-    // Set regardless of m_EntranceRing; its null test gates only the cancel below.
     m_LaneState = ITL_STATE_LEFT_LANE;
 
     if (m_EntranceRing == nullptr)
@@ -257,12 +234,10 @@ void CInstantTradeLaneBehavior::HandleTargetEvent(BehaviorManagerEvent const* ev
     (void)m_OwnerContext->RequestCancel(REQUEST_EVENT_TRADELANE, &entranceID, 0);
 }
 
-// IObjAffect::CRequestCB override: the answer to the lane request.
+// A refusal cancels the pending request even if the ship has already joined.
 // Retail: 0x062cf150
 bool CInstantTradeLaneBehavior::OnResult(int /*requestType*/, int /*response*/, int extra)
 {
-    m_Flag55 = 0;
-
     if (extra != -1)
     {
         m_LaneRequestActive = 1;
@@ -272,20 +247,15 @@ bool CInstantTradeLaneBehavior::OnResult(int /*requestType*/, int /*response*/, 
 
     m_LaneState = ITL_STATE_FAILED;
 
-    // The original also tests m_Flag55 here, which is always zero at this point; only
-    // m_LaneRequestActive gates the block.
     if (m_LaneRequestActive != 0)
     {
-        // The same cancel as in HandleTargetEvent. The ring is null when a later directive
-        // names a ring that does not exist while this request is still open; the cancel is
-        // then skipped.
+        // A later directive may have replaced the entrance with an invalid ring.
         if (m_EntranceRing != nullptr)
         {
             unsigned entranceID = m_EntranceRing->GetID();
             (void)m_OwnerContext->RequestCancel(REQUEST_EVENT_TRADELANE, &entranceID, 0);
         }
 
-        m_Flag55 = 0;
         m_LaneRequestActive = 0;
     }
 

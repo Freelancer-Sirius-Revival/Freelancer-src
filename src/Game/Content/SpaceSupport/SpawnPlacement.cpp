@@ -69,7 +69,7 @@ namespace
     float s_PatrolPathStep = 200.0f;
     // The exclusion sphere around the request of a non-arriving patrol path leader.
     float s_PatrolPathMinDistance = 2500.0f;
-    // The distance past the entry ring at which a trade lane arrival leaves the lane.
+    // Distance from the first ring to the formation spawn point along the lane.
     float s_TradeLaneArrivalOffset = 3750.0f;
     // The cylinder of FindSphereSpawnPoint for cruise placements: its height is the height
     // band of the spawn points, its radius the reach of the destination.
@@ -125,9 +125,8 @@ namespace
             .AtLeast(0.0),
         DecompExtended::Float("NpcSpawn", "tradelane_arrival_offset", &s_TradeLaneArrivalOffset,
                             3750.0f, DecompExtended::SIDE_SERVER, "m",
-                            "Distance past the entry ring at which a formation arriving by trade "
-                            "lane leaves the lane (formations for the zones ahead of the player "
-                            "use 0)."),
+                            "Distance along the lane from the first ring to the formation spawn "
+                            "point. Formations in zones ahead of the player start at the ring."),
         DecompExtended::Int("NpcSpawn", "tradelane_entry_min_distance", &s_TradeLaneEntryDistance,
                           5000, DecompExtended::SIDE_SERVER, "m",
                           "Minimum distance from the spawn point "
@@ -738,28 +737,26 @@ namespace
         return lanes->begin() + pick;
     }
 
-    // The trade-lane arrival point. The ring lists
-    // of the lanes within 5000 of the request (in a lane zone of the heartbeat population at
-    // the ship: only lanes whose first ring is in that zone) are tried in random order; a
-    // lane's entry rings come from PickLaneEntry. The exit point is *offset beyond the entry
-    // ring along its z axis (or behind it, when the lane runs the other way) -- rejected when a
-    // ship travelling that way is within 15000 of it or, near a lane end, one left less than 7 s
-    // ago. On success *outRingID / *outNextRingID are the entry ring and the one before it,
-    // *outPosition is offset by 255 along the ring's local y axis (negative in reverse),
-    // *outOrientation the ring's orientation (turned
-    // around for the reverse direction). *outRingID stays 0 when no lane works.
+    // Pick a nearby ring pair with room for an arriving formation. Check traffic
+    // on the lane axis before placing the ship on the appropriate side of the ring.
+    // A zero first ring reports that no candidate passed.
     // Retail: 0x06f62f50
     void PickTradeLaneArrival(CSystemInfo* system, SystemZone* zone, SpawnRequest const* request,
                               unsigned int* outRingID, unsigned int* outNextRingID,
                               Vector* outPosition, Matrix* outOrientation, float const* offset)
     {
+        constexpr float LANE_SEARCH_RADIUS = 5000.0f;
+        constexpr double LANE_TRAFFIC_CLEARANCE = 15000.0;
+        constexpr float LANE_END_COOLDOWN = 7.0f;  // seconds
+        constexpr float LANE_SIDE_OFFSET = 255.0f;  // metres along the ring's local Y axis
+
         std::vector<std::vector<TradeLaneRing>> lanes;
         *outRingID = 0;
         bool inLaneZone;
         if (zone != nullptr && zone->Tradelane && request->ZoneList == SPAWN_ZONES_AT_SHIP)
         {
             inLaneZone = true;
-            system->FindTradeLaneRingListsNear(&request->Placement.Position, 5000.0f, &lanes);
+            system->FindTradeLaneRingListsNear(&request->Placement.Position, LANE_SEARCH_RADIUS, &lanes);
             std::vector<std::vector<TradeLaneRing>>::iterator lane = lanes.begin();
             while (lane != lanes.end())
             {
@@ -773,7 +770,7 @@ namespace
         else
         {
             inLaneZone = false;
-            system->FindTradeLaneRingListsNear(&request->Placement.Position, 5000.0f, &lanes);
+            system->FindTradeLaneRingListsNear(&request->Placement.Position, LANE_SEARCH_RADIUS, &lanes);
         }
         if (lanes.empty())
             return;
@@ -838,10 +835,10 @@ namespace
             local = {0.0f, 0.0f, forward ? -*offset : *offset};
             Vector rotated;
             GetSpaceMathEngine()->TransformMatrix(rotated, ringMatrix, local);
-            Vector exitPoint;
-            exitPoint.x = rotated.x + ringPosition.x;
-            exitPoint.y = rotated.y + ringPosition.y;
-            exitPoint.z = rotated.z + ringPosition.z;
+            Vector axisPoint;
+            axisPoint.x = rotated.x + ringPosition.x;
+            axisPoint.y = rotated.y + ringPosition.y;
+            axisPoint.z = rotated.z + ringPosition.z;
 
             int leaveDirection = direction;
             float const leaveTime =
@@ -849,14 +846,13 @@ namespace
             float shipDistance = 0.0f;
             int shipDirection = direction;
             bool reject = false;
-            // A ship within 15000 either way.
-            if (system->GetLaneShipDistance(&shipDirection, outRingID, &exitPoint, &shipDistance) &&
-                !(std::fabs((double)shipDistance) > 15000.0))
+            if (system->GetLaneShipDistance(&shipDirection, outRingID, &axisPoint, &shipDistance) &&
+                !(std::fabs((double)shipDistance) > LANE_TRAFFIC_CLEARANCE))
             {
                 reject = true;
             }
-            // Near a lane end, a ship left less than 7 s ago (a negative time accepts).
-            else if (nearLaneEnd && !(leaveTime >= 7.0f) && !(leaveTime < 0.0f))
+            // A negative time means there is no recent departure to wait for.
+            else if (nearLaneEnd && !(leaveTime >= LANE_END_COOLDOWN) && !(leaveTime < 0.0f))
             {
                 reject = true;
             }
@@ -866,32 +862,31 @@ namespace
                 continue;
             }
 
-            Vector lift;
-            lift.x = 0.0f;
+            Vector localOffset;
+            localOffset.x = 0.0f;
             if (forward)
             {
-                lift.y = 255.0f;
-                lift.z = -*offset;
+                localOffset.y = LANE_SIDE_OFFSET;
+                localOffset.z = -*offset;
                 *outOrientation = ringOrientation;
             }
             else
             {
-                // The ring's orientation with its first and third columns negated; the lift is
-                // taken from the ring's own orientation.
+                // Face the ship the other way but keep the offset in the original ring frame.
                 *outOrientation = ringOrientation;
                 for (int row = 0; row < 3; ++row)
                 {
                     outOrientation->e[row][0] = -ringOrientation.e[row][0];
                     outOrientation->e[row][2] = -ringOrientation.e[row][2];
                 }
-                lift.y = -255.0f;
-                lift.z = *offset;
+                localOffset.y = -LANE_SIDE_OFFSET;
+                localOffset.z = *offset;
             }
-            Vector lifted;
-            GetSpaceMathEngine()->TransformMatrix(lifted, ringMatrix, lift);
-            outPosition->x = lifted.x + ringPosition.x;
-            outPosition->y = lifted.y + ringPosition.y;
-            outPosition->z = lifted.z + ringPosition.z;
+            Vector worldOffset;
+            GetSpaceMathEngine()->TransformMatrix(worldOffset, ringMatrix, localOffset);
+            outPosition->x = worldOffset.x + ringPosition.x;
+            outPosition->y = worldOffset.y + ringPosition.y;
+            outPosition->z = worldOffset.z + ringPosition.z;
             return;
         }
     }
@@ -933,12 +928,8 @@ namespace
         }
     }
 
-    // Arrival method 1, out of a trade lane.
-    // PickTradeLaneArrival with the offset 0 for the zones ahead of the ship
-    // (SPAWN_ZONES_AHEAD), else 3750; the entry ring must be outside every exclusion sphere of
-    // the request. Plan kind SPAWN_PLAN_TRADELANE with both rings, the leader at the arrival
-    // point and orientation, and an OBJLIST_INSTANT_TRADELANE directive in front of the
-    // leader's list.
+    // Position the leader on the first segment before issuing InstantTradelane.
+    // The directive carries the same offset to followers.
     // Retail: 0x06f65d20
     bool PlaceOnTradeLane(SpawnRequest const* request, CSystemInfo* system, SystemZone* zone,
                           SpawnPlan* plan, std::list<CContentNpcShipParams>* blocks)

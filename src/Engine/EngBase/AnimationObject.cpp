@@ -614,7 +614,7 @@ unsigned long DACOM_API CAnimationChannelFacet::Destroy(unsigned long key)
 // Rebind the channel with the caller's play header; the play bit follows the bind result, and a
 // playing channel joins its mixer.
 // Retail: 0x06616430
-unsigned long DACOM_API CAnimationChannelFacet::Play(unsigned long key, const ChannelPlayHeader* header)
+unsigned char DACOM_API CAnimationChannelFacet::Play(unsigned long key, const ChannelPlayHeader* header)
 {
     CAnimationObject* animation = static_cast<CAnimationObject*>(this);
     if (key == 0xFFFFFFFF || header == nullptr)
@@ -632,7 +632,7 @@ unsigned long DACOM_API CAnimationChannelFacet::Play(unsigned long key, const Ch
 
 // A playing channel (PLAY_STATE_PLAYING) is posed where it stands and stops playing.
 // Retail: 0x066164d0
-unsigned long DACOM_API CAnimationChannelFacet::StopGraph(unsigned long key)
+unsigned char DACOM_API CAnimationChannelFacet::StopGraph(unsigned long key)
 {
     CAnimationObject* animation = static_cast<CAnimationObject*>(this);
     CTypedChannel* typed = animation->FindTypedChannel(key);
@@ -655,13 +655,13 @@ float DACOM_API CAnimationChannelFacet::GetTime(unsigned long key)
 
 // Seek without reattaching the channel to the mixer.
 // Retail: 0x066165d0
-unsigned long DACOM_API CAnimationChannelFacet::SetTime(unsigned long key, float time)
+unsigned char DACOM_API CAnimationChannelFacet::SetTime(unsigned long key, float time)
 {
     CAnimationObject* animation = static_cast<CAnimationObject*>(this);
     CTypedChannel* typed = animation->FindTypedChannel(key);
     if (typed == nullptr)
         return 0;
-    return typed->SetTime(time);
+    return (unsigned char)typed->SetTime(time);
 }
 
 // The dword goes to CTypedChannel::Scale.
@@ -714,7 +714,7 @@ Genresult DACOM_API CAnimationChannelFacet::SetOverlayExtra(unsigned long key, c
 
 // 1 when the channel is a leaf of its mixer list.
 // Retail: 0x066168f0
-unsigned long DACOM_API CAnimationChannelFacet::InMixer(unsigned long key)
+unsigned char DACOM_API CAnimationChannelFacet::InMixer(unsigned long key)
 {
     CAnimationObject* animation = static_cast<CAnimationObject*>(this);
     CTypedChannel* typed = animation->FindTypedChannel(key);

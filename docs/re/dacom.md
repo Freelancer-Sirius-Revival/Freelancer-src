@@ -42,7 +42,7 @@ EngBase, system, alchemy, rendcomp, rp8 (RP9 in the decomp), shading, sound and 
 
 ## `FDUMP`
 
-The original DLL exports `FDUMP`. In this tree the corresponding export and function pointer are both named `g_Fdump` (see `src/Engine/DACOM/dacom.def`).
+The decomp exports the same callback pointer as `g_Fdump` and `FDUMP`. Original client DLLs import `FDUMP`. Both names follow changes to `g_Fdump` when the client installs its log handler (see `src/Engine/DACOM/dacom.def`).
 
 `DllMain` installs the default handler. It formats with `vsprintf` into a 0x1000 buffer and calls `OutputDebugStringA`. For levels 0, 1 and 2 (until Ignore is pressed) it shows a `MessageBoxA` "DACOM::STANDARD_DUMP" (Abort, Retry, Ignore):
 

@@ -163,6 +163,8 @@ public:
     void Stop();
     void Start();
     void SetVolume(long value);
+    void ApplyBufferVolume();
+    static long FocusOffset;
     void SetPan(long value);
     long QueryBufferVolume();
     long QueryBufferPan();
@@ -223,6 +225,7 @@ public:
     void ShutdownDevice();
     unsigned long PumpStreams();
     void MovePendingActive();
+    void SetFocusOffset(long offset);
     bool OpenOwnDirectSound();
 
 private:

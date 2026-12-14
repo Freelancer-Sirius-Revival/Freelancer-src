@@ -207,14 +207,14 @@ public:
     bool GenerateFollowOffset(IObjInspect const* inspect, Transform& outOffset) const;
     // Returns the tradelane entrance ring.
     unsigned GetTradelaneEntranceRing();  // retail: get_tradelane_entrance_ring
-    // Returns the tradelane exit ring.
+    // Last ring passed, or the entrance before the first crossing.
     unsigned GetTradelaneExitRing();  // retail: get_tradelane_exit_ring
     // Returns the tradelane speed.
     float GetTradelaneSpeed();  // retail: get_tradelane_speed
-    // Starts a tradelane jump.
+    // The first two rings determine the direction. Instant entry skips acceleration.
     // retail: go_tradelane
-    int GoTradelane(IObjInspect const* entranceRing, IObjInspect const* exitRing,
-                     IObjRW* tradelaneObj, bool fastExit, float speed);
+    int GoTradelane(IObjInspect const* entranceRing, IObjInspect const* secondRing,
+                     IObjRW* tradelaneObj, bool midLane, float spawnOffset);
     // Airlocks the ship into a base at the position and orientation.
     void AirlockIn(Vector const& pos, Matrix const& orient);  // retail: airlock_in
     // Closes the bay doors.

@@ -870,7 +870,7 @@ void CIkEvent::SolveSingleJoint(InstanceIndex joint, const EngineJointBlock* bon
 // Solve once on the first joint callback of a round. Each channel reads its own quaternion.
 // A stopped event supplies the current joint parameters instead.
 // Retail: 0x065fb540
-int DACOM_API CIkEvent::Apply(float* outQuat, unsigned long channelKey, const ChannelBinding* binding, float time)
+int CIkEvent::Apply(float* outQuat, unsigned long channelKey, const ChannelBinding* binding, float time)
 {
     (void)time;
     if ((m_StateFlags & IK_STATE_STOPPED) != 0)

@@ -874,17 +874,17 @@ int CSrvShip::RequestCancel(int requestType, unsigned const* targetID, int arg3)
     return 0;
 }
 
-// entranceRing is not null-tested; announced through NotifyGoTradelane.
+// Broadcast the initial pair of rings once the ship accepts the order.
 // Retail: 0x06d028c0
-int CSrvShip::GoTradelane(IObjInspect const* entranceRing, IObjInspect const* exitRing,
-                       bool fastExit, float speed)
+int CSrvShip::GoTradelane(IObjInspect const* entranceRing, IObjInspect const* secondRing,
+                       bool midLane, float spawnOffset)
 {
-    if (static_cast<CShip*>(m_Object)->GoTradelane(entranceRing, exitRing, this, fastExit, speed) != 0)
+    if (static_cast<CShip*>(m_Object)->GoTradelane(entranceRing, secondRing, this, midLane, spawnOffset) != 0)
         return OBJ_RESULT_REFUSED;
-    unsigned int const exitID = (exitRing != nullptr) ? exitRing->GetID() : 0;
+    unsigned int const secondRingID = (secondRing != nullptr) ? secondRing->GetID() : 0;
     unsigned int const entranceID = entranceRing->GetID();
     unsigned int const shipID = GetID();
-    GetOwnerSystem()->NotifyGoTradelane(shipID, entranceID, exitID, fastExit, speed);
+    GetOwnerSystem()->NotifyGoTradelane(shipID, entranceID, secondRingID, midLane, spawnOffset);
     return 0;
 }
 

@@ -167,10 +167,7 @@ struct GoTradelaneInfo {  // retail: XGoTradelane
     unsigned int ObjectID;        // compared against the player's ship id
     unsigned int TradelaneRing1;
     unsigned int TradelaneRing2;
-    // One byte, passed on by Server.dll's trade-lane start: copied unread into the type-4
-    // message it hands the other ships' IBehaviorManager and into the
-    // IClient::SendCommonGoTradeLane notification to the observing players. Nothing in
-    // Server.dll tests it; the name is the decomp's.
+    // Instant entry starts on the first segment. Observers skip the entrance cue.
     bool MidLane;
     unsigned char Pad_0x0d[3];
 };

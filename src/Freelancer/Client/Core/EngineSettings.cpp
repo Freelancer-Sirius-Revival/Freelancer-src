@@ -12,6 +12,7 @@
 #include "Common/DecompExtended.h"
 #include "Decomp/EngineSettings.h"
 
+#include <cmath>
 #include <windows.h>
 
 // Types and helpers local to this file.
@@ -45,6 +46,33 @@ namespace
 
     // The values; each starts at the one the engine DLL holds.
     bool s_MuteWhenInactive = true;
+    float s_InactiveVolume = 0.0f;
+    bool s_HasInactiveVolume = false;
+
+    // An explicit zero also overrides an older mute_when_inactive = false.
+    float InactiveVolume()
+    {
+        if (s_HasInactiveVolume)
+            return s_InactiveVolume;
+        return s_MuteWhenInactive ? 0.0f : 1.0f;
+    }
+
+    void InactiveVolumeChanged()
+    {
+        s_HasInactiveVolume = true;
+        SendEngineSettings();
+    }
+
+    const DecompExtended::Key INACTIVE_VOLUME_KEYS[] = {
+        DecompExtended::Float("Sound", "inactive_volume", &s_InactiveVolume, 0.0f,
+                              DecompExtended::SIDE_CLIENT, "",
+                              "Volume while another window has focus. 0 mutes the game, 0.5 halves "
+                              "the signal level and 1 keeps the normal volume. Overrides mute_when_inactive.")
+            .Range(0.0, 1.0),
+    };
+
+    DecompExtended::Registration s_InactiveVolumeRegistration(INACTIVE_VOLUME_KEYS, InactiveVolumeChanged);
+
     bool s_LoadSoundEffects = true;
     float s_SingleLodDrawDistance = 1000000.0f;
     int s_TextureMagFilter = TEXTURE_FILTER_ANISOTROPIC;
@@ -84,8 +112,8 @@ namespace
     const DecompExtended::Key ENGINE_KEYS[] = {
         DecompExtended::Bool("Sound", "mute_when_inactive", &s_MuteWhenInactive, true,
                            DecompExtended::SIDE_CLIENT,
-                           "Sound effects and music fall silent while the game window is not "
-                           "active."),
+                           "Legacy setting used only when inactive_volume is absent. "
+                           "True mutes background audio and false keeps full volume."),
         DecompExtended::Bool("Sound", "load_sound_effects", &s_LoadSoundEffects, true,
                            DecompExtended::SIDE_CLIENT,
                            "Sound effects, voices and interface sounds load; false leaves the "
@@ -142,6 +170,23 @@ namespace
     DecompExtended::Registration s_EngineKeysRegistration(ENGINE_KEYS, SendEngineSettings);
 } // namespace
 
+// DirectSound uses hundredths of a decibel. Keep the original mixer levels intact
+// so repeated switches between windows never compound the reduction.
+void UpdateAudioFocus(bool active)
+{
+    float const volume = InactiveVolume();
+    long const offset = active || volume <= 0.0f || volume >= 1.0f
+                            ? 0 : (long)std::round(2000.0 * std::log10((double)volume));
+    auto const effects = FindSetter<decltype(&SoundManagerSetFocusOffset)>(
+        "SoundManager.dll", "SoundManagerSetFocusOffset");
+    auto const music = FindSetter<decltype(&SoundStreamerSetFocusOffset)>(
+        "SoundStreamer.dll", "SoundStreamerSetFocusOffset");
+    if (effects != nullptr)
+        effects(offset);
+    if (music != nullptr)
+        music(offset);
+}
+
 // Hands every value to its engine DLL; a DLL that is not loaded yet is skipped.
 void SendEngineSettings()
 {
@@ -149,12 +194,13 @@ void SendEngineSettings()
         FindSetter<decltype(&SoundManagerSetGlobalFocus)>("SoundManager.dll",
                                                           "SoundManagerSetGlobalFocus");
     if (soundFocus != nullptr)
-        soundFocus(!s_MuteWhenInactive);
+        soundFocus(InactiveVolume() > 0.0f);
     decltype(&SoundStreamerSetGlobalFocus) const streamFocus =
         FindSetter<decltype(&SoundStreamerSetGlobalFocus)>("SoundStreamer.dll",
                                                            "SoundStreamerSetGlobalFocus");
     if (streamFocus != nullptr)
-        streamFocus(!s_MuteWhenInactive);
+        streamFocus(InactiveVolume() > 0.0f);
+    UpdateAudioFocus(ClientAppIsActive());
     decltype(&SoundManagerSetLoadWaves) const loadWaves =
         FindSetter<decltype(&SoundManagerSetLoadWaves)>("SoundManager.dll",
                                                         "SoundManagerSetLoadWaves");

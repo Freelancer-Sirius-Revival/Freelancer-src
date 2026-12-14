@@ -11,6 +11,7 @@
 #include <mswsock.h>
 #include <windows.h>
 #include <d3d9.h>
+#include <dsound.h>
 #define DIRECTINPUT_VERSION 0x0800
 #include <dinput.h>
 #include <mfapi.h>
@@ -60,6 +61,8 @@
 #pragma comment(lib, "user32.lib")
 #pragma comment(lib, "windowscodecs.lib")
 #pragma comment(lib, "ws2_32.lib")
+
+void ProbeChannelPlayback(void (*emit)(const char*));
 
 namespace {
 
@@ -455,6 +458,9 @@ struct ProbeConfig {
     // between `state` samples, trace_radius in metres around the player (negative: every ship
     // of the system).
     bool trace = false;
+    bool channelTrace = false;
+    bool laneTrace = false;
+    bool audioFocusTest = false;
     double traceInterval = 1.0;
     double traceRadius = 10000.0;
     // fault_log = true: a vectored exception handler logs fatal exceptions (heap corruption,
@@ -919,6 +925,12 @@ void ApplyProbeSetting(ProbeConfig& cfg, const std::string& key, const std::stri
         }
     } else if (key == "trace") {
         cfg.trace = ParseBool(val, false);
+    } else if (key == "audio_focus_test") {
+        cfg.audioFocusTest = ParseBool(val, false);
+    } else if (key == "lane_trace") {
+        cfg.laneTrace = ParseBool(val, false);
+    } else if (key == "channel_trace") {
+        cfg.channelTrace = ParseBool(val, false);
     } else if (key == "trace_interval") {
         const double sec = std::atof(val.c_str());
         if (sec > 0.0) cfg.traceInterval = sec;
@@ -4424,8 +4436,8 @@ int __cdecl HookSubmitDirective(unsigned int ship, void* op) {
     // +0x5C tether object, +0x60 / +0x64 tether near / far range.
     unsigned int gotoWords[0x68 / 4] = {};
     const bool haveGoto = haveOp && words[1] == 3 && ReadDwordsGuarded(op, gotoWords, 0x68 / 4);
-    // CDirectiveInstantTradelaneOp (op type 15): +0x0C trade lane ring, +0x10 exit ring,
-    // +0x14 lane speed (float bits).
+    // InstantTradelane carries the first two rings and the spawn offset in metres.
+    // Keep the historical exit_ring and lane_speed_* keys for saved traces.
     unsigned int laneWords[6] = {};
     const bool haveLane = haveOp && words[1] == 15 && ReadDwordsGuarded(op, laneWords, 6);
     const int result = g_OrigSubmitDirective(ship, op);
@@ -5090,6 +5102,8 @@ struct GameStateAccess {
     // The ship object (IObjRW) from its CWatchable: the CWatchable base's offset in IObjRW, and
     // the IObjInspect base's offset, whose first virtual function is GetPosition.
     long watchableInObjRW = -1;
+    long objRWInShip = -1;
+    long laneFlags = -1;
     long inspectInObjRW = -1;
     // The vtable slot of IObjInspect::GetTarget (the ship's selected target).
     long getTargetSlot = -1;
@@ -5353,6 +5367,10 @@ void ResolveGameState() {
             static_cast<uintptr_t>(PdbGlobalAddress(symHandle, base, "s_FadeAnimating")));
         sym->SizeOfStruct = sizeof(SYMBOL_INFO);
         sym->MaxNameLen = 255;
+        if (g_Config.laneTrace && SymGetTypeFromName(symHandle, base, "CClientShipGameobj", sym)) {
+            gs.objRWInShip = PdbBaseOffset(symHandle, base, sym->TypeIndex, L"IObjRW", 0);
+            gs.laneFlags = PdbMemberOffset(symHandle, base, sym->TypeIndex, L"m_TradeLaneFlags", 0);
+        }
         if (SymGetTypeFromName(symHandle, base, "IObjRW", sym)) {
             gs.watchableInObjRW = PdbBaseOffset(symHandle, base, sym->TypeIndex, L"CWatchable", 0);
             gs.inspectInObjRW = PdbBaseOffset(symHandle, base, sym->TypeIndex, L"IObjInspect", 0);
@@ -7200,6 +7218,34 @@ void NotePlayerChange(const unsigned int before[3], const unsigned int after[3])
     }
 }
 
+// The entry one-shot and the riding flag change independently. Sample both from
+// the local ship, even when the regular position trace is sampled less often.
+void TraceLaneEntry() {
+    const GameStateAccess& gs = g_GameState;
+    if (!gs.playerShipWatched || !*gs.playerShipWatched || gs.watchableInObjRW < 0 ||
+        gs.objRWInShip < 0 || gs.laneFlags < 0) {
+        return;
+    }
+    const uint8_t* ship = *gs.playerShipWatched - gs.watchableInObjRW - gs.objRWInShip;
+    const uint8_t* flags = ship + gs.laneFlags;
+    const bool riding = (flags[0] & 0x80) != 0;
+    const bool enter = (flags[1] & 2) != 0;
+    static bool wasRiding = false;
+    static bool played = false;
+    if (riding && !wasRiding) {
+        WriteGameEvent("\"event\":\"lane_join\"");
+        CountGameEvent("lane_join");
+    }
+    if (enter && !played) {
+        WriteGameEvent(std::string("\"event\":\"lane_enter_fx\",\"riding\":") + (riding ? "1" : "0"));
+        CountGameEvent("lane_enter_fx");
+    }
+    wasRiding = riding;
+    played = enter;
+}
+
+void TestAudioFocus();
+
 void TraceTickBody() {
     const TraceExports& fns = g_TraceFns;
     const unsigned int playerId = GamePlayerId();
@@ -7212,6 +7258,17 @@ void TraceTickBody() {
     }
     if (fns.getBase(playerId, player[2]) != 0) {
         player[2] = 0;
+    }
+    if (g_Config.audioFocusTest && player[0] != 0 && g_TotalFrames >= 90) {
+        g_Config.audioFocusTest = false;
+        TestAudioFocus();
+    }
+    if (g_Config.laneTrace && player[0] != 0) {
+        TraceLaneEntry();
+    }
+    if (g_Config.channelTrace && player[0] != 0) {
+        g_Config.channelTrace = false;
+        ProbeChannelPlayback([](const char* line) { WriteGameEvent(line); });
     }
     if (!g_TracePlayerKnown || std::memcmp(player, g_TracePlayer, sizeof(player)) != 0) {
         const unsigned int nowhere[3] = {};
@@ -9897,6 +9954,59 @@ bool g_InputHooksInstalled = false;
 
 WNDPROC g_OrigWndProc = nullptr;
 bool g_WndProcHooked = false;
+
+// Probe the same WM_ACTIVATEAPP handler that normally sees an Alt-Tab, without changing
+// the desktop foreground window. The probe's virtual input keeps the game active otherwise.
+void TestAudioFocus() {
+    if (!g_OrigWndProc || !g_Hwnd || !g_VirtualInputActive || g_RealActivation) {
+        WriteGameEvent("\"event\":\"audio_focus_error\",\"reason\":\"window\"");
+        return;
+    }
+    HANDLE symbols = reinterpret_cast<HANDLE>(static_cast<uintptr_t>(0x0F1F1F7F));
+    if (!SymInitialize(symbols, GetExeDir().c_str(), FALSE)) {
+        WriteGameEvent("\"event\":\"audio_focus_error\",\"reason\":\"symbols\"");
+        return;
+    }
+    struct AudioSettings {
+        const long* offset = nullptr;
+        const DWORD* flags = nullptr;
+    };
+    auto resolve = [&](const char* module, const char* offset, const char* flags) {
+        AudioSettings result;
+        HMODULE dll = GetModuleHandleA(module);
+        char path[MAX_PATH] = {};
+        MODULEINFO info = {};
+        if (dll && GetModuleFileNameA(dll, path, MAX_PATH) &&
+            K32GetModuleInformation(GetCurrentProcess(), dll, &info, sizeof(info))) {
+            DWORD64 base = SymLoadModuleEx(symbols, nullptr, path, nullptr, reinterpret_cast<uintptr_t>(dll),
+                                           info.SizeOfImage, nullptr, 0);
+            if (base) {
+                result.offset = reinterpret_cast<const long*>(static_cast<uintptr_t>(PdbGlobalAddress(symbols, base, offset)));
+                result.flags = reinterpret_cast<const DWORD*>(static_cast<uintptr_t>(PdbGlobalAddress(symbols, base, flags)));
+                SymUnloadModule64(symbols, base);
+            }
+        }
+        return result;
+    };
+    AudioSettings effects = resolve("SoundManager.dll", "s_FocusOffset", "s_Ds3DCreateFlags");
+    AudioSettings streams = resolve("SoundStreamer.dll", "StreamingSound::FocusOffset", "s_ExtraBufferFlags");
+    SymCleanup(symbols);
+    if (!effects.offset || !effects.flags || !streams.offset || !streams.flags) {
+        WriteGameEvent("\"event\":\"audio_focus_error\",\"reason\":\"sound_pdb\"");
+        return;
+    }
+    for (int active : {0, 1, 0, 1}) {
+        CallWindowProcA(g_OrigWndProc, g_Hwnd, WM_ACTIVATEAPP, active, 0);
+        char line[256];
+        std::snprintf(line, sizeof(line),
+                      "\"event\":\"audio_focus\",\"type\":\"%s\",\"effects\":%ld,\"streams\":%ld,"
+                      "\"global_effects\":%d,\"global_streams\":%d",
+                      active ? "active" : "inactive", *effects.offset, *streams.offset,
+                      (*effects.flags & DSBCAPS_GLOBALFOCUS) != 0, (*streams.flags & DSBCAPS_GLOBALFOCUS) != 0);
+        WriteGameEvent(line);
+    }
+    CountGameEvent("audio_focus");
+}
 bool g_InitialFocusPumped = false;
 
 int g_VirtMouseX = 800;

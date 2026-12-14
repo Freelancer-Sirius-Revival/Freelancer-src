@@ -298,12 +298,9 @@ public:
 class COMMON_API CDirectiveInstantTradelaneOp : public CBaseOp
 {
 public:
-    Uint    TradeLaneID;           // 0      tradelane to use (Validate: != 0)
-    // CInstantTradeLaneBehavior's exit ring (GoTradelane's second ring); 0 lets GetLaneStart
-    // find it.
-    int32_t ExitRingID;
-    // GoTradelane's speed (CInstantTradeLaneBehavior's lane speed).
-    float LaneSpeed;
+    Uint TradeLaneID;
+    Uint NextRingID;    // adjacent ring for the first leg, zero to infer it
+    float SpawnOffset;  // metres along the lane from TradeLaneID
 
     CDirectiveInstantTradelaneOp();
     CDirectiveInstantTradelaneOp(CDirectiveInstantTradelaneOp const& other);

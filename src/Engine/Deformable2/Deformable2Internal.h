@@ -593,7 +593,7 @@ struct CIkEvent : IChannelOwner
     CIkEvent(const CIkEvent&) = delete;
     CIkEvent& operator=(const CIkEvent&) = delete;
 
-    int DACOM_API Apply(float* sampled, unsigned long channelKey, const ChannelBinding* binding,
+    int Apply(float* sampled, unsigned long channelKey, const ChannelBinding* binding,
                         float time) override;
 
 private:

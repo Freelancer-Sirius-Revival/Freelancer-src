@@ -272,7 +272,9 @@ struct IObjInspect
 
     virtual int ScanCargo(IObjRW* scanner, EquipDescVector& outCargo) const = 0;
     virtual int EnumerateSubtargets(CSubtargetEnumerator* subtargetEnumerator) const = 0;
+    // Approach from local +Z selects next_ring. Uses the ring's physical centre.
     virtual int GetLaneDirection(Transform const& xform, bool* outDir) const = 0;
+    // True on the +Z side of the plane through the ring's model origin.
     virtual int GetRingSide(Transform const& xform, bool* outSide) const = 0;
     virtual int TraverseRings(Uint& outRing, bool forward) const = 0;
     virtual int IsUsingTradelane(bool* outUsing) const = 0;

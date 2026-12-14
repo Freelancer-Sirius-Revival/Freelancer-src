@@ -225,10 +225,10 @@ struct IObjAffect
     // Ship: clears the pending request and raises controller event 0x10 / 0x1a / 0x15 for
     // REQUEST_EVENT_DOCK / REQUEST_EVENT_FORMATION / REQUEST_EVENT_TRADELANE.
 
-    virtual int GoTradelane(IObjInspect const* entranceRing, IObjInspect const* exitRing,
-                             bool fastExit, float speed) = 0;
-    // Ship: CShip::GoTradelane(entranceRing, exitRing, <this IObjRW>, fastExit, speed), and on
-    // success notifies the system.
+    // The second ring selects the direction. Docking accelerates from the approach
+    // speed. Instant entry (midLane) starts on the segment at lane speed.
+    virtual int GoTradelane(IObjInspect const* entranceRing, IObjInspect const* secondRing,
+                             bool midLane, float spawnOffset) = 0;
 
     virtual int StopTradelane() = 0;
     // Ship: CShip::StopTradelane, then notifies the system with the entrance / exit rings.

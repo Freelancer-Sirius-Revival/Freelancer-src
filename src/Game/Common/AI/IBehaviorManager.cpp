@@ -1795,18 +1795,13 @@ void IBehaviorManager::OnEvent(BehaviorManagerEvent const* event)
 
     case BehaviorManagerEvent::EVENT_TRADELANE:
     {
-        // The current behavior's OnEvent runs unconditionally (entry not null-tested).
+        // Queue the leader's order before the current behavior handles the event.
         BehaviorTradelaneEvent const* const lane = static_cast<BehaviorTradelaneEvent const*>(data);
         IObjRW* const watched = m_Sys->FormationLeaders.GetCurrentLeader();
-        if (watched != nullptr)
+        if (watched != nullptr && watched->GetID() == lane->ShipID)
         {
-            if (watched->GetID() ==
-                lane->ShipID)
-                formation->SetDirectiveOrder(lane->EnteringLane,
-                                       lane->EntranceID,
-                                       lane->ExitID,
-                                       lane->FastExit,
-                                       lane->Speed);
+            formation->SetDirectiveOrder(lane->EnteringLane, lane->EntranceID, lane->ExitID,
+                                         lane->MidLane, lane->SpawnOffset);
         }
         m_BehaviorDispatchTable[m_CurrentBehaviorIndex]->OnEvent(event);
         return;

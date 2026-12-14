@@ -358,7 +358,7 @@ struct IAnimation2 : IDAComponent
     // Look up a typed channel by its binding and return its pointer as a dword.
     virtual unsigned long DACOM_API FindObject(unsigned long playbackID, const ChannelBinding* binding) = 0;
     // Advance mixers for a binding key, either the playback root or a channel cookie.
-    virtual unsigned long DACOM_API MixerWalk(unsigned long key, float dt) = 0;
+    virtual void DACOM_API MixerWalk(unsigned long key, float dt) = 0;
     virtual unsigned long DACOM_API MixerWalkAll(float time) = 0;
     virtual void* DACOM_API CreateEmptyScript() = 0;
     virtual unsigned long DACOM_API AddScriptNames(void* script, IFileSystem* fileSystem,
@@ -429,9 +429,10 @@ static_assert(sizeof(ChannelPlayHeader) == 28 && offsetof(ChannelPlayHeader, Ble
               "EngBase channel playback layout");
 
 // Owner callbacks receive samples, channel key, bind descriptor and time.
+// The owner is a C++ callback (this in ECX), unlike the DACOM sink below.
 struct IChannelOwner
 {
-    virtual int DACOM_API Apply(float* sampled, unsigned long channelKey, const ChannelBinding* binding,
+    virtual int Apply(float* sampled, unsigned long channelKey, const ChannelBinding* binding,
                                 float time) = 0;
 };
 // Keys an event channel (CHANNEL_FLAG_SCALAR_ONLY) crossed in one tick: CTypedChannel::Collect
@@ -464,18 +465,18 @@ struct IChannel : IDAComponent
     // Return a reference to the channel archetype. A miss leaves out untouched.
     virtual unsigned long DACOM_API GetObject(unsigned long key, void** out) = 0;
     // A successful bind attaches the channel to its mixer.
-    virtual unsigned long DACOM_API Play(unsigned long key, const ChannelPlayHeader* header) = 0;
+    virtual unsigned char DACOM_API Play(unsigned long key, const ChannelPlayHeader* header) = 0;
     // Apply the current pose before clearing the play bit.
-    virtual unsigned long DACOM_API StopGraph(unsigned long key) = 0;
+    virtual unsigned char DACOM_API StopGraph(unsigned long key) = 0;
     // Current playback time in seconds, or -1 for an unknown channel.
     virtual float DACOM_API GetTime(unsigned long key) = 0;
-    virtual unsigned long DACOM_API SetTime(unsigned long key, float time) = 0;
+    virtual unsigned char DACOM_API SetTime(unsigned long key, float time) = 0;
     // Store the channel scale as raw float bits. GetUser returns its float value.
     virtual Genresult DACOM_API SetUser(unsigned long key, unsigned long user) = 0;
     virtual float DACOM_API GetUser(unsigned long key) = 0;
     virtual Genresult DACOM_API SetOverlayPos(unsigned long key, const Vector* pos) = 0;
     virtual Genresult DACOM_API SetOverlayExtra(unsigned long key, const Matrix* extra) = 0;
-    virtual unsigned long DACOM_API InMixer(unsigned long key) = 0;
+    virtual unsigned char DACOM_API InMixer(unsigned long key) = 0;
     // An unknown channel returns an unbound root descriptor.
     virtual ChannelBinding* DACOM_API GetBinding(ChannelBinding* out, unsigned long key) = 0;
     virtual Genresult DACOM_API AddOverlayPos(unsigned long key, const Vector* delta) = 0;

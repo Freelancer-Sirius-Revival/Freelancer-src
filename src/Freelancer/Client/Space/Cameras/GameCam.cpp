@@ -489,10 +489,6 @@ namespace
     // The visit-byte bit of an object never to be marked visited (VisitFlag leaves it unnamed).
     constexpr unsigned char VISIT_NEVER = 0x80;
 
-    // The control-exclusion bit of a cinematic (landing sets all bits): the letterbox is shown
-    // and the fire latch drops.
-    constexpr unsigned CONTROL_EXCLUSION_CINEMATIC = 4;
-
     // The arrival caption names the zones with an ids_name that the player's ship enters and
     // leaves ([ArrivalText] show_zone_names, zone_names_caps), and the zones the ship was in at
     // the last check and their system.

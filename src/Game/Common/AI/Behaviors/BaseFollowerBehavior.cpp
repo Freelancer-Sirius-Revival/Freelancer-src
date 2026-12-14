@@ -269,35 +269,30 @@ int CBaseFollowerBehavior::OnUpdate()
     }
     else if (order.OrderPending != 0)
     {
-        // The candidate is not null-tested.
-        IObjInspect const* const candidate =
-            sys->Timers.FindVerifiedObject(&order.DockObjectID);
-        float candidateRadius = 0.0f;
-        Vector candidateCenter = { 0.0f, 0.0f, 0.0f };
-        candidate->GetPhysicalRadius(candidateRadius, candidateCenter);
+        // Instant entry skips the approach. For ordinary docking, only a
+        // follower inside the entrance ring's radius can join immediately.
+        IObjInspect const* const entranceRing = sys->Timers.FindVerifiedObject(&order.EntranceRingID);
+        float ringRadius = 0.0f;
+        Vector ringCenter = { 0.0f, 0.0f, 0.0f };
+        entranceRing->GetPhysicalRadius(ringRadius, ringCenter);
 
-        bool commitDirectly = (order.MidLane == 1);
-        if (!commitDirectly)
+        bool joinNow = (order.MidLane == 1);
+        if (!joinNow)
         {
             // Refresh the cached physical centre unless this frame already did.
             sys->SelfTarget.RefreshPos();
-            // Kept on the x87 stack, so double; ((dz*dz + dx*dx) + dy*dy) in the original's order.
-            double const dx = (double)sys->SelfTarget.CachedPos.x - candidateCenter.x;
-            double const dy = (double)sys->SelfTarget.CachedPos.y - candidateCenter.y;
-            double const dz = (double)sys->SelfTarget.CachedPos.z - candidateCenter.z;
+            double const dx = (double)sys->SelfTarget.CachedPos.x - ringCenter.x;
+            double const dy = (double)sys->SelfTarget.CachedPos.y - ringCenter.y;
+            double const dz = (double)sys->SelfTarget.CachedPos.z - ringCenter.z;
             double const distance = std::sqrt((dz * dz + dx * dx) + dy * dy);
-            // ">=-or-unordered" issues the dock directive; commit only strictly inside.
-            commitDirectly = (distance < candidateRadius);
+            joinNow = (distance < ringRadius);
         }
 
-        if (commitDirectly)
+        if (joinNow)
         {
-            // GoTradelane on the owner's IObjAffect base.
-            IObjRW* const secondary = sys->Timers.FindVerifiedObject(&order.SecondaryObjectID);
+            IObjRW* const nextRing = sys->Timers.FindVerifiedObject(&order.NextRingID);
             IObjAffect* const affect = owner;
-            int const committed =
-                affect->GoTradelane(candidate, secondary,
-                                     order.MidLane != 0, order.MaxRange);
+            int const committed = affect->GoTradelane(entranceRing, nextRing, order.MidLane != 0, order.SpawnOffset);
             if (committed != 0)
             {
                 m_UpdateResult = BEHAVIOR_UPDATE_RUNNING;
@@ -308,13 +303,11 @@ int CBaseFollowerBehavior::OnUpdate()
             return BEHAVIOR_UPDATE_BUSY;
         }
 
-        // m_DockDelegate is not null-tested on this path.
         {
             pub::AI::CDirectiveDockOp op;
-            op.DockObjectID = order.DockObjectID;
-            op.NextRingID = order.SecondaryObjectID;
+            op.DockObjectID = order.EntranceRingID;
+            op.NextRingID = order.NextRingID;
             m_DockDelegate->OnApplyDirective(&op);
-            // The offset goes into the delegate's m_DestPointOffset.
             Vector const offset = GetRotatedOffset();
             static_cast<CDockBehavior*>(m_DockDelegate)->SetDestPointOffset(offset);
             m_DockDelegate->OnEngage();

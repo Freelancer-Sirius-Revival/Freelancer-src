@@ -76,7 +76,7 @@
      - `pub::Controller::_SendMessage`: event named after the message (`guide_not_followed`, `lead_object` (also counted as `lead_object.progress_<n>` by its progress value), `tether_object`, `player_mission_changed`, `mission_start`, ...; `controller_message` for ids outside 0x1000..0x1011), with `controller` and `msg`. Decoded payloads: `guide_not_followed` has `ship_id`, `no_fail`, `fail_text_id`, `fail_text_id_hex`; `lead_object` has `ship_id`, `watched_id`, `progress`, `value`; `tether_object` has `ship_id`, `watched_id`, `released`; `player_mission_changed` has `mission_controller`, `player_id`.
      - `pub::Player::DisplayMissionMessage`: event `mission_message` with `type` (`failure`, `success`, `objective`, `history`, ...), `type_id`, `text_id` / `text_id_hex` (the mad-lib id of the FmtStr, i.e. the displayed text id), `has_values`, `broadcast`.
      - `pub::SpaceObj::SendComm`: event `send_comm` with `sender`, `target`, `voice`, `line_count`, `first_line`, `duration`.
-     - `pub::AI::SubmitDirective`: event `submit_directive` with `ship_id`, `op_type`, `priority`, `result`; a goto op (`op_type` 3) adds `goto_kind`, `dest`, `max_speed`, `tether_object`, `tether_near`, `tether_far`. An InstantTradelane op (`op_type` 15) also writes an `instant_tradelane` event with `ship_id`, `lane_id` (the trade lane ring), `exit_ring`, `lane_speed_bits` / `lane_speed_hex` (the lane speed's float bits) and `result`.
+     - `pub::AI::SubmitDirective`: event `submit_directive` with `ship_id`, `op_type`, `priority`, `result`; a goto op (`op_type` 3) adds `goto_kind`, `dest`, `max_speed`, `tether_object`, `tether_near`, `tether_far`. An InstantTradelane op (`op_type` 15) also writes an `instant_tradelane` event with `ship_id`, `lane_id` (the trade lane ring), `exit_ring` (the next ring), `lane_speed_bits` / `lane_speed_hex` (the spawn offset in metres, stored as raw float bits) and `result`.
      - `pub::SetTimer`: event `set_timer` with `controller`, `timer_id`, `user_data`, `timeout` (the gameplay trace leaves out `user_data`, which is often a heap address).
    - The `content_hooks` event records the Content.dll base address and which of the five imports were patched.
    - `npc_ship_created` also logs `ship_id`. With `[probe] trace_positions` set, a `positions` event lists the player ship and the ships named in `submit_directive` with their positions; with `trace_npc_comm` also set, it adds `npc_comm` with `muted` and `lines_left` of each `CContentNpcShip` announced by `npc_ship_created`.
@@ -383,7 +383,7 @@ guide_not_followed.fail_text_id = 0x44160000
 - GotoVec steps (virtual clock, unpaced, null render device; the waits are game time): `wait_event submit_directive` (King's GotoVec), `wait_state npc_comm = unmuted` (King's comm mute has ended), full throttle west (TETHER_EXIT_FAR, then its repeats), `wait_event tether_object` count 2 (90 s), `wait_event mission_message.failure` with `on_timeout = continue` (130 s: the failure comes with the fix and not without it), quit. With the GA-053 fix lines 3 to 5 follow 30 s apart, and the fifth line sends `GUIDE_NOT_FOLLOWED` about 124 s after the tether broke; without it the count stops at 3. A run at normal speed (`--set virtual_clock_pace=realtime`) gives the same sequence and intervals (lines 1800 frames apart, `GUIDE_NOT_FOLLOWED` 250 frames after the fifth): the comm lines end by game time.
 - Return steps (`s302_gotovec_return.ini`, same clock settings): the mission script (`s302/s302_gotovec_return_msn.ini`) sends the player's ship 1.2 km west 11 s after King's spawn and makes it follow King 80 s after the spawn. `wait_event send_comm` count 3, `wait_event tether_object` count 4 (TETHER_ENTER_FAR), 75 s wait (the time in which no `GUIDE_NOT_FOLLOWED` may come), quit. The count goes from 5 to 2 and back to 5; no `GUIDE_NOT_FOLLOWED` follows.
 - Expected values: the Guide variant reports the float bits of 600.0 (`0x44160000`) for a build without the S3-02 change (`[expect.before]`) and `1`, shown as text `0x5462`, for a build with it (`[expect.after]`). The GotoVec variant expects exactly two `tether_object` and two `send_comm` events and no `guide_not_followed` or failure message for a build without the GA-053 fix (`[expect.before]`), and five of each, one `guide_not_followed` with fail text 23175 and the failure message 23175 for a build with it (`[expect.after]`). The return variant expects four or five `tether_object` and `send_comm` events and neither `guide_not_followed` nor a failure message.
-- Lane variant (`s302_lane.ini`, virtual clock, null render device, about 4 s of game time): `s302/s302_lane_msn.ini` turns random population off and launches a Liberty Navy fighter (`lane_wing`) from Planet Manhattan's docking ring `Dock_Ring_Li01_01`, which puts it in the docking list until it has cleared the ring. 1 s later a second one (`lane_lead`) spawns in space with the objective list `MakeNewFormation = fighter_li_n, lane_wing` and `InstantTradelane = Li01_Trade_Lane_Ring_147`; 1 s after that `Act_Destroy = lane_lead, EXPLODE` makes `lane_wing` the new leader, which takes over the leader's InstantTradelane directive and submits it. Expected values: the first `instant_tradelane` event (the leader's) names ring `Li01_Trade_Lane_Ring_147` (2256660417) with lane speed bits 0 for any build; the second (the new leader's) names `Dock_Ring_Li01_01` (2755957258) with lane speed bits 1 for a build without the S3-02 change (`[expect.before]`) and the leader's ring with bits 0 for a build with it (`[expect.after]`).
+- Lane variant (`s302_lane.ini`, virtual clock, null render device, about 4 s of game time): `s302/s302_lane_msn.ini` turns random population off and launches a Liberty Navy fighter (`lane_wing`) from Planet Manhattan's docking ring `Dock_Ring_Li01_01`, which puts it in the docking list until it has cleared the ring. 1 s later a second one (`lane_lead`) spawns in space with the objective list `MakeNewFormation = fighter_li_n, lane_wing` and `InstantTradelane = Li01_Trade_Lane_Ring_147`; 1 s after that `Act_Destroy = lane_lead, EXPLODE` makes `lane_wing` the new leader, which takes over the leader's InstantTradelane directive and submits it. Expected values: the first `instant_tradelane` event (the leader's) names ring `Li01_Trade_Lane_Ring_147` (2256660417) with spawn offset bits 0 for any build; the second (the new leader's) names `Dock_Ring_Li01_01` (2755957258) with spawn offset bits 1 for a build without the S3-02 change (`[expect.before]`) and the leader's ring with bits 0 for a build with it (`[expect.after]`).
 
 ### Crash Offset Scenarios (`scenarios/crash_*.ini`)
 
@@ -472,7 +472,8 @@ Each scenario lists its tiers in `[probe] tier`. Use `pass <name> [<name> ...]` 
 | `missions` | quick + `regress_*`, `s302_*`, `pop_sphere_system`, `rm_vignette_zones`, `rm_job_board` | mission scripts and Content |
 | `settings` | quick + `decompext_*`, `space_light_count_4` | the `decomp_extended.ini` loader |
 | `mp` | quick + `mp_*`, `decompext_mp_*` | server and network code |
-| `full` | every scenario with a tier except `compat` and `guide` (adds `space_light_count`) | before a merge commit of a wave; after changes to packet handling, physics, save files or start-up order |
+| `full` | every scenario with a tier except `compat`, `engine` and `guide` (adds `space_light_count`) | before a merge commit of a wave; after changes to packet handling, physics, save files or start-up order |
+| `engine` | `client_channels`, `client_lane_entry`, `client_audio_focus` | after changes to playback, lane entry effects or background audio |
 | `compat` | `compat_original_server` | on request and before a release; never part of the other passes |
 | `guide` | `scene_*`, `space_flight_video`, `space_frame_dissect`, `menu_rp9_wireframe`, `space_save_pilot` | the pictures and clips of the guides |
 
@@ -491,6 +492,30 @@ When you select multiple areas, the runner runs `quick` once, then each area in 
 On the Release build of 2026-12-11 14:39: quick+mp+settings 20 scenarios in 956 s (mp has 13 scenarios with the four `mp_detector_*` and `mp_position_updates`, which takes 165 s), compat 66 s.
 
 `quick_space.ini` loads `regress/li01_space_save.fl` (Li01 near Planet Manhattan) with the virtual clock paced to real time and the session's render device, waits for `entered_space`, runs 3 s of game time, takes one screenshot (optional, skipped without a display adapter) and quits; the run fails on a fault, a failed heap check, an unexpected refused network attempt or an exit code other than 0.
+
+### Retail client components
+
+`compare --retail-client` runs a single-player scenario twice in the decomp client. Run A loads selected original DLLs from the installation's `EXE` folder. Run B uses the decomp versions. Both runs use the same executable, local data, save and server. This isolates differences in one component. Code inside the original `Freelancer.exe` requires separate verification.
+
+```powershell
+$probe = "tools/harnesses/fl_probe"
+python -I $probe compare "$probe/scenarios/client_channels.ini" --retail-client "C:\Games\Freelancer"
+python -I $probe compare "$probe/scenarios/crash_base_npcs.ini" --retail-client "C:\Games\Freelancer" --module EngBase --module Deformable2
+```
+
+`--module` accepts `EngBase` (default), `Deformable2` and `x86math`. Use `--bin` once to select a decomp build. The runner stages copies, prints the DLL hashes, checks which components loaded and reports the first trace difference. No files change in the original installation. Matching gameplay events alone say little about individual poses.
+
+`client_channels.ini` creates a private mixer and samples an owner-driven channel. Check `channel_sample` for the playhead, callback time and count, binding and mixer membership. At twice normal speed, a 0.125 s tick advances the playhead to 0.25 s. Stopping leaves the channel in the mixer. Destruction removes it.
+
+### Client audio tests
+
+```powershell
+python -I tools/harnesses/fl_probe pass engine
+python -I tools/harnesses/fl_probe run tools/harnesses/fl_probe/scenarios/client_lane_entry.ini --setting "[Fixes] tradelane_entry_timing = false" --expect original
+python -I tools/harnesses/fl_probe run tools/harnesses/fl_probe/scenarios/client_audio_focus.ini --setting "[Sound] inactive_volume = 0.5" --expect half
+```
+
+`lane_trace` records `lane_enter_fx` when the player's entry effect starts and `lane_join` when the ride starts. Both come from the client ship's flags. `audio_focus_test` sends the window two deactivation and reactivation cycles without switching desktop windows. It checks the DirectSound flags and volume offsets in both sound DLLs. These tests require the build's PDBs. They do not capture audio samples.
 
 ### Comparing Runs and Builds
 
