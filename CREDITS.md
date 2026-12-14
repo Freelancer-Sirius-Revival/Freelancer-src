@@ -11,8 +11,7 @@
 Most of the reverse-engineering work of the initial decompilation was done with Claude Opus 5.5
 at high reasoning effort.
 
-The further work used mainly Claude Fable 5.2, Claude Opus 5.5 and Claude Sonnet 5.5, and to a
-small extent Gemini 4 Neon, all at high or extra-high reasoning effort.
+The further work used mainly Claude Fable 5.2, Claude Opus 5.5 and Claude Sonnet 5.5, and to smaller extents Gemini 4 Neon and GPT 6.3 Astra, all at high or extra-high reasoning effort.
 
 ## Freelancer: HD Edition
 
