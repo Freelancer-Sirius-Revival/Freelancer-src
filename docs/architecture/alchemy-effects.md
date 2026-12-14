@@ -1,6 +1,6 @@
 ---
 title: Alchemy effects for wing trails and ship explosions
-summary: How Freelancer maps equipment and explosions through INI definitions into Alchemy (.ale) emitters, appearances, throttle ramps and particle draws.
+summary: Trace a wing trail and an explosion from INI nicknames to Alchemy emitters, particle lifetimes and draw calls.
 cover: media/alchemy-effects/cover.svg
 audience:
   - modders
@@ -17,7 +17,7 @@ symbols:
 
 ## From INI nicknames to Alchemy draws
 
-Every visual effect starts as an INI string (`particles =` on an equipment item, or `effect =` on an explosion) and passes through two indirection tables before reaching an `.ale` node graph. Using the Defender's wing contrails and a Rogue fighter's explosion as worked examples, the sections below trace how nicknames select `.ale` files, how throttle drives emitter curves, and how particles submit to the renderer.
+The Defender's wing trails shorten as particles fade. A Rogue fighter's explosion leaves a flare long after the hull breaks apart. Both effects use two INI lookups. Equipment or explosion data selects an `[Effect]`, then `vis_effect` selects the `[VisEffect]` that points to an `.ale` file. The emitters in that file control how often particles appear and how long they last.
 
 ```mermaid
 flowchart LR
@@ -122,7 +122,7 @@ Restore the original loadout and `vis_effect = li_contrail`, then open `DATA/FX/
 
 With `use_throttle = true`, [[src/Freelancer/Client/Space/Effects/ClientEquipFX.cpp|the equipment update]] passes the ship's throttle to [[CParticleEffect::SetIntensity]]. Alchemy calls this input **outer time**. Here it ranges from 0 to 1. Each outer key selects a track that can itself vary with the emitter's age in seconds.
 
-The four outer keys of `Emitter_Frequency` on node 1 explain why a test at half throttle can be misleading. Each frequency track has one value.
+Node 1 has four throttle keys for `Emitter_Frequency`. Each sets a constant emission rate for that throttle setting.
 
 | Throttle input | Particles per second before LOD scaling |
 |---|---|
@@ -143,7 +143,7 @@ To reproduce the comparison, change the **value** of the only `Emitter_InitLifeS
 
 ## Rogue fighter explosion
 
-To trace a one-shot explosion rather than a continuous contrail, open the Badlands combat frame capture below (`scene_anatomy_badlands.ini`, where a Liberty Rogue fighter `fc_lr_pi_fighter_d1` breaks up in the upper left). Switch to stage `s05`, select draw **192** and step through **194** with **Mask** on. Hexagonal rings, a bright flare and a small cluster of sparks appear over fragments that were already present in `s02`.
+In the Badlands capture (`scene_anatomy_badlands.ini`), a Liberty Rogue fighter (`fc_lr_pi_fighter_d1`) breaks apart in the upper left. Select stage `s05`, turn on **Mask** and step from draw **192** through **194**. Hexagonal rings, a bright flare and sparks appear over fragments already visible in `s02`.
 
 :::frame media/scene-rendering-frame-anatomy/li01-badlands/frame.json
 caption: Draws 192–194 build the explosion. Draws 223 and 224 add the two long trails stretching to the lower right.
@@ -153,7 +153,7 @@ stage: s05
 
 ### Replacing the flash in the INI files
 
-The mission spawns `fc_lr_pi_fighter_d1`. In `DATA/MISSIONS/npcships.ini` that NPC uses `ship_archetype = pi_fighter`. The name changes twice on the way to Alchemy.
+In `DATA/MISSIONS/npcships.ini`, `fc_lr_pi_fighter_d1` uses `ship_archetype = pi_fighter`. Follow the ship's explosion entry to find the particle effect.
 
 | File under `DATA` | Section | Link |
 |---|---|---|
@@ -187,7 +187,7 @@ to: nullptr\);
 caption: The client starts a one-shot effect at the blast position with the ship's orientation and velocity.
 :::
 
-That short action lifetime leaves time for much longer particle animations. Restore `gf_explosion_co_ship01` and inspect the four `FxSphereEmitter` nodes in its ALE. Their names share the prefix `gf_explosion_co_ship01`.
+Particles can outlive the explosion action. Restore `gf_explosion_co_ship01` and inspect the four `FxSphereEmitter` nodes in its ALE. Their names share the prefix `gf_explosion_co_ship01`.
 
 | Emitter suffix | Texture | Timing in the original ALE |
 |---|---|---|
@@ -208,7 +208,7 @@ In this capture, draws 192–239 use `SRCALPHA` and `ONE`. Draw 240 switches to 
 
 [[EffectArch::ParseValue]] resolves `vis_effect` as it reads the INI. In `freelancer.ini`, the `[Data]` entry for `fx\misc\misc_ale.ini` therefore precedes `fx\effects.ini`. A message that an effect “couldn't find [VisEffect]” points to a nickname or load order problem.
 
-Once the effect starts, [[CParticleEffect::CreateAlchemyNodes]] uses a different key.
+At runtime, [[CParticleEffect::CreateAlchemyNodes]] identifies the effect inside the file by CRC.
 
 :::excerpt CParticleEffect::CreateAlchemyNodes
 from: unsigned long const key
@@ -222,7 +222,7 @@ To check a hash tool, enter `li_contrail`. Alchemy's CRC table gives `40189439`.
 
 ## Throttle-dependent effects in the original client
 
-Beyond the wing-trail throttle scale above, two always-on engine fixes change how throttle-dependent `.ale` ramps and emitter transforms render compared with the original client ([EN-021 and EN-022](../retail_bugs_fixed.md)).
+The decomp fixes two throttle-dependent rendering bugs in the original client ([EN-021 and EN-022](../retail_bugs_fixed.md)). Both fixes are always active.
 
 | Original symptom | Always-on fix and code path |
 |---|---|

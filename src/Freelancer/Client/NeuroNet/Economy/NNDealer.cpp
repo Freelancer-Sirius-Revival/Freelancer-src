@@ -147,10 +147,10 @@ namespace
                            "English in every language version of the game."),
         DecompExtended::Bool("EquipmentDealer", "require_capable_hardpoint",
                            &s_RequireCapableHardpoint, true, DecompExtended::SIDE_CLIENT,
-                           "Under the weapons and equipment filters a good no hardpoint of the "
-                           "ship can take is greyed and refused; false leaves the refusal to "
-                           "require_free_hardpoint, and with both false it goes into the cargo "
-                           "hold."),
+                           "Grey out and reject items without a compatible "
+                           "hardpoint in the weapons and equipment tabs. If "
+                           "disabled, require_free_hardpoint still applies. "
+                           "Disable both to allow purchases into the cargo hold."),
         DecompExtended::Bool("EquipmentDealer", "require_free_hardpoint", &s_RequireFreeHardpoint,
                            true, DecompExtended::SIDE_CLIENT,
                            "Under the weapons and equipment filters a good whose hardpoints are "

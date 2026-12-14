@@ -4,21 +4,21 @@ summary: Vectors, transforms, quaternions, splines and floating-point precision.
 icon: math
 order: 17
 ---
-The game's math types are [[Vector]], [[Matrix]], [[Quaternion]] and [[Transform]]. Heavy operations go through the 3D math engine component of x86math.dll ([[CI3DMathEngine]]); Common adds coordinate systems ([[Csys]]) and the Catmull-Rom splines of the AI, and Thorn its own spline paths for cut scenes. Where results feed physics or comparisons the decomp keeps the float behaviour of the original, with helpers such as [[X87Cos]] and [[MsvcrtAtof]].
+Freelancer uses [[Vector]], [[Matrix]], [[Quaternion]] and [[Transform]] throughout the game. The math engine in x86math.dll ([[CI3DMathEngine]]) handles expensive operations. Common.dll adds coordinate systems ([[Csys]]) and Catmull-Rom splines for AI. Thorn has its own spline paths for cutscenes. Where precision affects physics or comparisons, [[X87Cos]] and [[MsvcrtAtof]] preserve the original floating-point results.
 
 ## Entry points
-- [[Vector]]: the three-float vector of the whole game.
+- [[Vector]]: three floating-point coordinates.
 - [[Matrix]]: the 3x3 rotation matrix.
 - [[Quaternion]]: rotations in packets and in the physics.
 - [[Transform]]: a rotation and a position.
-- [[CI3DMathEngine]]: the 3D math engine interface: matrix, transform, quaternion and vector operations.
+- [[CI3DMathEngine]]: matrix, transform, quaternion and vector operations.
 - [[Csys]]: a coordinate system with conversions between frames.
-- [[ICRSplineSegment]]: one Catmull-Rom segment: evaluation, arc length and parameter search.
+- [[ICRSplineSegment]]: evaluates a Catmull-Rom segment, calculates arc length and searches for parameters.
 - [[X87Cos]]: a cosine with the precision of the original's x87 code.
-- [[MsvcrtAtof]]: decimal text to double exactly as the original's runtime does, for ini values.
+- [[MsvcrtAtof]]: converts decimal INI values to doubles with the original runtime's precision.
 
 ## Modules
 - x86math: the math engine component and the math headers in `src/include/Math`.
 - Common: [[Csys]], the splines of the AI and the vector helpers.
-- Thorn: the spline paths and parametric curves of cut scenes.
+- Thorn: spline paths and parametric curves for cutscenes.
 - alchemy: the numeric kernels of the particle engine.

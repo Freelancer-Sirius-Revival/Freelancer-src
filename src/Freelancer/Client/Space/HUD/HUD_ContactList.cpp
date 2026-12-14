@@ -103,8 +103,8 @@ namespace
             .AtLeast(0.0),
         DecompExtended::Double("Hud", "player_name_drop", &g_PlayerNameDrop, 0.004,
                              DecompExtended::SIDE_CLIENT, "interface units",
-                             "How far a player's name sits lower than other names, in the contact "
-                             "list rows and in the target window's name lines."),
+                             "Vertical offset below other names for player "
+                             "names in the contact list and target panel."),
         DecompExtended::Float("ContactList", "rebuild_interval", &s_RebuildSeconds, 1.5f,
                             DecompExtended::SIDE_CLIENT, "s",
                             "Time between two rebuilds of the contact list (which objects it "
@@ -120,16 +120,16 @@ namespace
             .AtLeast(0.0),
         DecompExtended::Int("ContactList", "range_metres_limit", &s_RangeMetresLimit, 2000,
                           DecompExtended::SIDE_CLIENT, "m",
-                          "A range below this shows in whole metres; from it on in kilometres.")
+                          "Display shorter distances in metres. At this distance, switch to kilometres.")
             .AtLeast(0.0),
         DecompExtended::Int("ContactList", "range_decimal_limit", &s_RangeDecimalLimit, 10000,
                           DecompExtended::SIDE_CLIENT, "m",
-                          "A kilometre range below this shows one decimal (5.2K); from it on "
-                          "whole kilometres (12K).")
+                          "Round kilometre readings to whole kilometres (12K) at this "
+                          "distance. Shorter readings use one decimal place (5.2K).")
             .AtLeast(0.0),
         DecompExtended::Int("ContactList", "range_far_limit", &s_RangeFarLimit, 999999,
                           DecompExtended::SIDE_CLIENT, "m",
-                          "A range from this on shows as the far text instead of a number.")
+                          "Replace the numeric distance with 'Far' at this range.")
             .AtLeast(0.0),
         DecompExtended::Bool("ContactList", "important_shows_ships", &s_ImportantShowsShips, true,
                            DecompExtended::SIDE_CLIENT,
@@ -146,13 +146,13 @@ namespace
                            "freighters, miners, transports, capital ships or nomads)."),
         DecompExtended::Bool("ContactList", "all_players_show_faction", &s_AllPlayersShowFaction,
                            false, DecompExtended::SIDE_CLIENT,
-                           "Every player's row starts with the faction short name; otherwise "
-                           "only a player on the watch list gets it."),
+                           "Prefix every player's name with their faction abbreviation. "
+                           "Otherwise only players on the watch list get the prefix."),
         DecompExtended::Enum("ContactList", "initial_filter", &s_InitialFilter,
                            CONTACT_FILTER_IMPORTANT, CONTACT_FILTER_NAMES,
                            DecompExtended::SIDE_CLIENT,
-                           "Filter the contact list starts on whenever it is created: important, "
-                           "ships, solars, loot or all."),
+                           "Default filter when the "
+                           "contact list opens."),
     };
 
     DecompExtended::Registration s_ContactListKeysRegistration(CONTACT_LIST_KEYS);

@@ -1,6 +1,6 @@
 # Client configuration: window definitions, HUD and UI lookup tables
 
-This page documents the INI files that lay out and drive the client's 3D user-interface windows: the window-definition format (`navbar.ini` and the control classes it can instantiate), the HUD element file `hud.ini`, and the small lookup tables for rollover help, info cards, knowledge and button icons. Keyboard, options, display, fonts, cursors, cameras and start-up files are in [client-ui-config.md](client-ui-config.md); shape databases (`[Texture]`/`[Shape]`) in [client-audio-misc.md](client-audio-misc.md#5-shape-databases-texture-and-shape).
+The client builds the base navigation bar from `navbar.ini` and the in-flight display from `hud.ini`. Separate tables supply tooltips, info cards, map discoveries and button icons. See [client configuration](client-ui-config.md) for input, display, fonts, cursors, cameras and startup, and [shape databases](client-audio-misc.md#5-shape-databases-texture-and-shape) for texture regions.
 
 ## File location / how it is found
 
@@ -43,8 +43,9 @@ Rules:
 
 * The file is opened with `open(path, false)`: a missing file or a missing `[BaseFrame]` section ends loading silently.
 * `[BaseFrame]` is found with `find_header` and must be the section whose values are read first. Its keys configure the window itself (table 1.1).
-* **Every later section** (in file order) creates a child control. The section **name becomes the child's name** (truncated to 31 characters). The scan looks for a `class_name` value in the section; the first one found selects the class and the factory is invoked with the reader positioned *after* that line, so **`class_name` must be the first key of the section**: any key written before it is skipped, any key after it is read by the control's own parser (section 2). Sections without `class_name` (for example `[NavBar]`, section 3) create nothing.
-* `class_name` is matched **case-sensitively** against the registered window factories (below). An unknown class name is silently ignored (no child, no message).
+* After `[BaseFrame]`, each section can create one child control. The section name becomes the child's name, truncated to 31 characters.
+* **Put `class_name` first.** The loader skips earlier keys. The first `class_name` selects a registered factory, and the control parses the remaining lines (section 2).
+* Class names are **case-sensitive**. An unknown or missing `class_name` silently skips child creation. The separate `[NavBar]` section (section 3) uses this behaviour.
 
 Registered `class_name` values (`WINFACTORY` statics): `BlockingDialog`, `ButtonControl`, `CargoBarControl`, `ChatControl`, `ChatTextInputDisplay`, `EditControl`, `MissionLogMoveFromNNWindow`, `MissionLogMoveToNNWindow`, `MissionObjectiveWindow`, `MsgWin`, `NN_ArrivalText`, `NN_CommodityByBase`, `NN_Confirm`, `NN_Dealer`, `NN_Error`, `NN_Exit`, `NN_GroupControl`, `NN_Help`, `NN_Inventory`, `NN_LoadSave`, `NN_MainButton`, `NN_MissionVendor`, `NN_NetworkOperation`, `NN_News`, `NN_OfferDialog`, `NN_Pause`, `NN_PlayerInfo`, `NN_Preferences`, `NN_Prompt`, `NN_Repair`, `NN_Scanner`, `NN_ShipTrader`, `NN_Trade`, `NavBar`, `NeuroNetMissionMessage`, `NeuroNetNavMap`, `NeuroNetStoryStar`, `RichTextButtonControl`, `RichTextEditWin`, `RichTextWin`, `RichTextWireButtonControl`, `Rollover`, `ScrollControl`, `ServerFilterDialog`, `ShipViewControl`, `StaticControl`, `TextControl`, `ToggleButtonControl`, `ToolTip`, `UICycle`, `UIFastTable`, `UIListBox`, `UIRichTextWin`, `UIScroll`, `UIScrollTable`, `UIShipViewControl`, `UIStaticText`, `UITable`, `UITextEdit`, `UITextMsgButton`, `UIWinDeform`, `UIWinObject`, `WinControl`, `WireButtonControl`, `WireStaticControl` (each is a `WINFACTORY<T>` static, see [WinFactory.h](../../src/Freelancer/Client/Interface/WinFactory.h); the case-sensitive lookup is `WinFactoryCreate` in [WinFactory.cpp](../../src/Freelancer/Client/Interface/WinFactory.cpp#L74)).
 
@@ -66,7 +67,7 @@ Only the classes in section 2 read keys from the definition section. All other c
 
 ## 2. Control sections
 
-Each class below is created when a section has `class_name = <Class>`; keys after it are read until the end of the section. All unknown keys are ignored. `hardpoint = <name>` in every class means: attach to the hardpoint called `<name>` on the **parent** control's mesh (the control's position follows that hardpoint); a parent that is not a window control, or a hardpoint that does not exist, leaves the attachment at the identity transform.
+Each control reads the keys after `class_name = <Class>` until the end of its section, ignoring unknown keys. Set `hardpoint = <name>` to attach the control to a hardpoint on the **parent's** mesh. The control follows that hardpoint as it moves. The attachment uses the identity transform if the parent is not a window control or the hardpoint is missing.
 
 ### 2.1 `ButtonControl`, `ToggleButtonControl`, `RichTextButtonControl`
 
@@ -135,7 +136,7 @@ All three use the same parser ([NNButtonControl.cpp:323](../../src/Freelancer/Cl
 | `back_mesh`, `nextb_mesh`, `prevb_mesh`, `thumb_mesh` | string | none | Model of the part. | [ScrollControl.cpp:603](../../src/Freelancer/Client/Interface/Controls/ScrollControl.cpp#L603) |
 | `back_offset`, `nextb_offset`, `prevb_offset` | vector | `0, 0, 0` | Part position relative to its hardpoint. | [ScrollControl.cpp:607](../../src/Freelancer/Client/Interface/Controls/ScrollControl.cpp#L607) |
 | `thumb_offset0`, `thumb_offset1` | vector | `0, 0, 0` | Thumb position at the start and end of the track. | [ScrollControl.cpp:680](../../src/Freelancer/Client/Interface/Controls/ScrollControl.cpp#L680) |
-| `back_hp`, `nextb_hp`, `prevb_hp`, `thumb_hp0`, `thumb_hp1` | string | identity | Hardpoint name on the parent the control is created for; the part is attached to it. | [ScrollControl.cpp:613](../../src/Freelancer/Client/Interface/Controls/ScrollControl.cpp#L613) |
+| `back_hp`, `nextb_hp`, `prevb_hp`, `thumb_hp0`, `thumb_hp1` | string | identity | Parent hardpoint where this part attaches. | [ScrollControl.cpp:613](../../src/Freelancer/Client/Interface/Controls/ScrollControl.cpp#L613) |
 | `back_mouse`, `nextb_mouse`, `prevb_mouse`, `thumb_mouse` | vector | `0, 0, 0` | Half-extents of the part's click box. | [ScrollControl.cpp:620](../../src/Freelancer/Client/Interface/Controls/ScrollControl.cpp#L620) |
 | `back_no_mesh_render`, `nextb_no_mesh_render`, `prevb_no_mesh_render`, `thumb_no_mesh_render` | flag | off | Do not draw the part's model. | [ScrollControl.cpp:624](../../src/Freelancer/Client/Interface/Controls/ScrollControl.cpp#L624) |
 | `min_range` | number → int | `0` | Lowest value. | [ScrollControl.cpp:712](../../src/Freelancer/Client/Interface/Controls/ScrollControl.cpp#L712) |
@@ -176,7 +177,7 @@ All three use the same parser ([NNButtonControl.cpp:323](../../src/Freelancer/Cl
 | `rect_color` | number ×4 | HUD chrome colour | R, G, B, A, each **`0 ... 1`** (multiplied by 255 and truncated). | [ShipViewControl.cpp:476](../../src/Freelancer/Client/Interface/Controls/ShipViewControl.cpp#L476) |
 | `wire_color` | number ×4 | HUD chrome colour | R, G, B, A, each `0 ... 1`. | [ShipViewControl.cpp:488](../../src/Freelancer/Client/Interface/Controls/ShipViewControl.cpp#L488) |
 
-The colour convention differs between controls: `CargoBarControl` colours are `0 ... 255`, `ShipViewControl` colours are `0 ... 1`.
+Use `0 ... 255` for `CargoBarControl` colours and `0 ... 1` for `ShipViewControl` colours.
 
 ---
 
@@ -233,7 +234,7 @@ A section name that no element accepts logs `HUD - unknown INI entry` and is ski
 | `win_size` | number, number | `0.2, 0.2` | Window width and height. | [HUDComm.cpp:743](../../src/Freelancer/Client/Space/HUD/HUDComm.cpp#L743) |
 | `fly_time` | number | `0.5` | Fly time of the window opening animation (stored as given; not validated). | [HUDComm.cpp:749](../../src/Freelancer/Client/Space/HUD/HUDComm.cpp#L749) |
 | `static` | flag | on | Show the static/noise overlay on the portrait. | [HUDComm.cpp:754](../../src/Freelancer/Client/Space/HUD/HUDComm.cpp#L754) |
-| `speaker_offset` | – | – | Obsolete: logs a warning telling to use the two keys below; no effect. | [HUDComm.cpp:1570](../../src/Freelancer/Client/Space/HUD/HUDComm.cpp#L1570) |
+| `speaker_offset` | – | – | Obsolete. The client ignores this key and warns you to use the two offsets below. | [HUDComm.cpp:1570](../../src/Freelancer/Client/Space/HUD/HUDComm.cpp#L1570) |
 | `male_speaker_offset` | vector | `0, 0, 0` | Position of a male speaker's head model. | [HUDComm.cpp:1577](../../src/Freelancer/Client/Space/HUD/HUDComm.cpp#L1577) |
 | `female_speaker_offset` | vector | `0, 0, 0` | Position of a female speaker's head model. | [HUDComm.cpp:1584](../../src/Freelancer/Client/Space/HUD/HUDComm.cpp#L1584) |
 | `speaker_rotate` | number ×3 | zero rotation | Euler angles of the speaker model (units as consumed by `EulerMatrix`; not validated). | [HUDComm.cpp:1591](../../src/Freelancer/Client/Space/HUD/HUDComm.cpp#L1591) |
@@ -261,7 +262,7 @@ A section name that no element accepts logs `HUD - unknown INI entry` and is ski
 
 ## 5. Lookup tables
 
-The first three tables share a shape: one section with a repeated `map` key (`ButtonMontage.ini` in §5.4 uses page/texture metadata plus mesh-path keys). A missing file leaves the table empty.
+Each of the first three files contains a single section with repeated `map` keys. `ButtonMontage.ini` (5.4) uses page and texture settings with mesh paths as keys. A missing file leaves its table empty.
 
 ### 5.1 `interface\Rollover.ini` — `[RolloverTable]`
 

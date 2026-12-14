@@ -1,10 +1,10 @@
 # gundll.dll: the list server library
 
-`gundll.dll` is the library through which a dedicated server registers with a list server and a client fetches the server list. It is a client library of the MSN Gaming Zone "GUN 2" service. Its version resource names Microsoft Corporation, the product "MSN Gaming Zone", the file description "GUN Dll" and the version 0.50.142.1; the file's time stamp is 2002-05-14. Its result texts speak of the Zone services ZoneTech, ZoneAuth and ZoneMatch.
+Dedicated servers use `gundll.dll` to register with a list server. Clients use the same DLL to fetch the server list. Microsoft originally developed the library for the MSN Gaming Zone "GUN 2" service. Its version resource names Microsoft Corporation, the product "MSN Gaming Zone", the file description "GUN Dll" and the version 0.50.142.1; the file's time stamp is 2002-05-14. Its status messages refer to the Zone services ZoneTech, ZoneAuth and ZoneMatch.
 
 The library is one in-process COM object that connects over DirectPlay 8 to a list server and exchanges XML text messages with it. The service it was written for also has accounts, friends lists, chat rooms and other parts; Freelancer uses only the connection, the host registration and the server list.
 
-The decomp is `src/Network/GunDll/`. The interfaces as callers see them are in `src/include/GunDll/GunDll.h`, the type codes, element and attribute names and result codes in `src/include/GunDll/Protocol.h`. Both programs load the library by the path `..\exe\gundll.dll`, relative to the folder they run in. The built file is `gundll.dll` in the output folder of its configuration; the Release build also copies it to the repository's `EXE\` folder, which is what the path names for a game started from an output folder. The copy's target folder is the build property `FlGunDllGameDir`. The wire protocol is specified in [list_server_protocol.md](list_server_protocol.md).
+The implementation is in `src/Network/GunDll/`. `src/include/GunDll/GunDll.h` declares the public interfaces. `src/include/GunDll/Protocol.h` defines message types, element and attribute names and result codes. Both programs load the library by the path `..\exe\gundll.dll`, relative to the folder they run in. Each build writes `gundll.dll` to its configuration's output folder. The Release build also copies the DLL to the repository's `EXE\` folder so the same relative path works from any output folder. The copy's target folder is the build property `FlGunDllGameDir`. The wire protocol is specified in [list_server_protocol.md](list_server_protocol.md).
 
 ## Original file
 
@@ -54,7 +54,7 @@ The caller implements `Gun2::IGUNQueueRead` with one method, `long __stdcall Rea
 
 ## Structure of the decomp
 
-One source file per part of the original, in the original's address order. The ranges are those of the original.
+The table maps source files to address ranges in the original DLL.
 
 | Files | Contents | Original |
 |---|---|---|
@@ -77,17 +77,23 @@ The layouts the game reads (the message header, PageRes and its rows) are checke
 
 ## Scope
 
-Rebuilt in full is everything the game reaches: the class factory and exports, the object with all nine vtables, `Initialize`, `Connect`, `Disconnect`, `GetStatus`, `GetLastError`, `DispatchQueue`, `IGunHost::CreateSession` and `SetProperty` with the HostData difference, `IGunBrowser::RequestPage`, the handshake with its cryptography, the XML reader and writer, the DirectPlay 8 client transport, and the message classes on these paths: Connect, ConInfo, ConnectRes, ConInfoRes, HostData, HostDataRes, Page, PageRes and the three local events.
+The decomp implements all code paths that Freelancer uses, including the class factory and exports, the object with all nine vtables, `Initialize`, `Connect`, `Disconnect`, `GetStatus`, `GetLastError`, `DispatchQueue`, `IGunHost::CreateSession` and `SetProperty` with the HostData difference, `IGunBrowser::RequestPage`, the handshake with its cryptography, the XML reader and writer, the DirectPlay 8 client transport, and the message classes on these paths: Connect, ConInfo, ConnectRes, ConInfoRes, HostData, HostDataRes, Page, PageRes and the three local events.
 
-Answering with a defined failure: the methods of the HTTP, account, chat, friends and row helper interfaces; `IGunHost` `DestroySession`, `AddPlayer`, `RemovePlayer`, `GetPlayerCount`, `EnumPlayers`, `GetProperty`, `DeleteProperty`, `GetPropertyCount`, `EnumProperties`; `IGunBrowser` `RequestViewList`, `RequestHeaderRow`, `RequestRowPage`. Each has the original's slot and pops the original's number of bytes, checks the precondition the original checks first (not initialised `0xC1120008`, not connected `0xC1120405`, no session, a null argument) and then returns `E_NOTIMPL` (`0x80004001`). The DirectPlay server and peer transports, the host glue and the WinINet code are not built; nothing in the library's client path reaches them.
+Several unused interfaces and methods have stubs.
 
-Received messages of other types. The original's factory (`0x10008f80`) builds one of 174 classes from the element name. The decomp builds the eight classes it rebuilds as themselves and every other type as a generic message:
+- All HTTP, account, chat, friends and row helper methods.
+- `IGunHost` methods `DestroySession`, `AddPlayer`, `RemovePlayer`, `GetPlayerCount`, `EnumPlayers`, `GetProperty`, `DeleteProperty`, `GetPropertyCount` and `EnumProperties`.
+- `IGunBrowser` methods `RequestViewList`, `RequestHeaderRow` and `RequestRowPage`.
+
+Each stub preserves its original vtable slot and stack cleanup. It checks the original precondition first (uninitialized `0xC1120008`, disconnected `0xC1120405`, missing session or null argument). If the check succeeds, the stub returns `E_NOTIMPL` (`0x80004001`). The DirectPlay server and peer transports, the host glue and the WinINet code are not built; nothing in the library's client path reaches them.
+
+The original factory (`0x10008f80`) selects one of 174 message classes by XML element name. The decomp implements eight specific classes and uses a generic message for the remaining classes.
 
 - The same type code at `+0x08`, the ready flag set, the parsed document, and the header the original's base class reads (none, Cx, or Cx and HR, with the same rules: required, hexadecimal). The object is 0x3c bytes; everything behind the header is zero.
 - A caller can see: the fields behind the header read zero; a message whose class in the original refuses it for a missing or malformed field is delivered with its header; serialising it writes `<Element header />`.
 - A caller cannot see a difference in the type code, the ready flag, Cx and HR, or in which elements are dropped: an unknown element name is dropped with `0xC112000E`, a known name without a class (ConnectEv, DisconnectEv, GetNews and a few others) with `0x8007000E`, as in the original.
 
-Both of the game's readers read at most the type code of such a message.
+Both Freelancer message readers inspect only the type code of a generic message.
 
 ## Threads and locks
 
@@ -105,13 +111,13 @@ These are the original's behaviours with a list server that does not answer as e
 - **Reconnects after a refused handshake.** An HR below 0 in ConnectRes or ConInfoRes sets status 4 without an event and leaves the DirectPlay connection open. The wrapper reconnects at once; `Connect` closes the open connection first, and that connection's end event, handled by the next `DispatchQueue`, sets status 3 while the new connection runs, so the wrapper connects again. The client opens two new DirectPlay connections per refused handshake, without a pause, while the server list page is shown; the rate is bounded by the round trip to the server. The dedicated server makes three connections and loads the library once per cycle of about 4 to 6 s, about one connection every 1.5 to 2 s, for as long as the server refuses.
 - **16-bit message lengths.** The size of a received DirectPlay message is read as 16 bits (`0x1002fc44`): a message of 64 KB or more is handled as its first (size modulo 65536) bytes, which normally fail the test for the closing NUL. The send takes the low 16 bits of a message's length (`0x10033c10`, `0x1002fb08`): a longer text goes out cut, and a length whose low 16 bits are 0 or `0xfff4..0xffff` makes the send write through a null buffer (`0x1002fb34`). Only the game's own messages are sent, and the HostData of the dedicated server stays below 1.5 KB.
 - **Base cryptographic provider.** The key exchange always uses "Microsoft Base Cryptographic Provider v1.0" (`PROV_RSA_FULL`) with the per-user key container "Gun2Key", created with `CRYPT_NEWKEYSET` when it does not exist. On current Windows this provider imports RSA public keys of 384 to 1024 bits only; a larger key fails with `NTE_BAD_LEN` and the client stays in status 1. The library takes any key blob `CryptImportKey` accepts; a private key blob sent as the server's key is stored by the provider in the user's "Gun2Key" container.
-- **HostDataRes is not looked at.** Its HR has no effect (`0x100073ea`), and a HostData that fails to send is not sent again until the next change.
+- **Ignored HostDataRes replies.** Its HR has no effect (`0x100073ea`), and a HostData that fails to send is not sent again until the next change.
 - The result codes of the transport: a connect refused by the server reaches the caller as `E_ACCESSDENIED`, any other connect failure as `0xC1120401`; the end of a session gives status 3 with `0xC112040C..0xC112040F` by reason.
 
 ## Differences from the original
 
 - The parts the decomp does not rebuild, and the generic message: [deviations.md](../deviations.md#gundlldll-interfaces-and-message-types-the-game-never-reaches-are-not-rebuilt).
-- Where the original reads or writes out of bounds, frees twice, leaks or does not return for what a list server can send, and the decomp does not: entries EN-200 to EN-204 of [retail_bugs_fixed.md](../retail_bugs_fixed.md).
+- Entries EN-200 to EN-204 in [retail_bugs_fixed.md](../retail_bugs_fixed.md) cover out-of-bounds access, double frees, leaks and hangs when processing list server responses.
 - The checks on what a list server sends, with their effect on a stock list server: [network_hardening.md](../network_hardening.md#list-server-library-and-server-list).
 - The sink of a closed connection and the host tables are freed; the original frees neither. `Disconnect` (`0x10002aa0`) clears the pointer to the sink without deleting it, and the end event deletes only the current sink (`0x10006f62`). The decomp's `Disconnect` queues a release event for the closed sink behind the events the close has queued for it, and deletes the sink when that event is handled; the destructor deletes the sinks of the release events still queued and frees the host tables (`+0x8c`, `+0x90`), which the original's destructor (`0x100016c0`) leaves. Nothing on the wire or in the events a reader receives changes.
 - The kept behaviours above: [retail_bugs_kept.md](../retail_bugs_kept.md).

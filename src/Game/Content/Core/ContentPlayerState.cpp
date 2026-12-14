@@ -53,8 +53,8 @@ namespace
     const DecompExtended::Key PLAYER_STATE_KEYS[] = {
         DecompExtended::Bool("Bar", "npc_records_per_base", &s_BarNpcRecordsPerBase, true,
                            DecompExtended::SIDE_SERVER,
-                           "A bar character's talk count and mission state are kept per base; "
-                           "false shares them across every base the character stands in."),
+                           "Track conversations and mission progress separately at each "
+                           "base. Disable to share the same NPC's state across bases."),
     };
 
     DecompExtended::Registration s_PlayerStateKeysRegistration(PLAYER_STATE_KEYS);

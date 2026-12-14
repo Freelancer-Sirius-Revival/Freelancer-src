@@ -2,10 +2,10 @@
 module: RemoteClient
 subjects: [network-and-server]
 ---
-Server.dll loads RemoteClient for multiplayer sessions. [[CClientImpl]] turns each `IClient` call into a packet for a remote client, and the packet handler decodes what clients send into `IServer` calls. The packet codecs of `src/Network/RemoteCommon` are compiled into this DLL and into RemoteServer.dll.
+Server.dll loads RemoteClient for multiplayer sessions. [[CClientImpl]] encodes outgoing `IClient` calls as packets. The packet handler decodes incoming client requests into `IServer` calls. RemoteClient.dll and RemoteServer.dll both compile the packet codecs in `src/Network/RemoteCommon`.
 
 ## Entry points
-- [[CClientImpl]]: the remote `IClient`: one sender per server call.
+- [[CClientImpl]]: sends `IClient` calls to remote clients.
 - [[DispatchClientPacket]]: decodes a client's packet into an `IServer` call.
-- [[CFireWeaponPacket]]: one codec of the shared packet code.
+- [[CFireWeaponPacket]]: example of a shared packet codec.
 - [[src/Network/RemoteClient/Transport.cpp]]: the transport to the clients.

@@ -1,14 +1,14 @@
 # FLServer.exe and Server.dll configuration
 
-This page lists every place where the dedicated server (`FLServer.exe`) and the game-logic library (`Server.dll`, also used as the local server in single player) read INI-style files or other start-up configuration: `DACOMsrv.ini`, `freelancer.ini` (and its `SrvLocal-` twin), `InitialWorld.ini`, the character save files (`.fl`), new-character templates, fuse files, system/asteroid-field files opened on the server side, and the command line. Engine settings inside `DACOMsrv.ini` are described in [engine-dacom.md](engine-dacom.md); the shared `[Data]` table is in [freelancer-ini.md](freelancer-ini.md); the reader itself is in [parsers.md](parsers.md).
+The dedicated server uses `FLServer.exe` for startup settings and `Server.dll` for world data, controllers, characters and game rules. Single player runs the same `Server.dll` inside the client. See [DACOM settings](engine-dacom.md), the [shared data file list](freelancer-ini.md) and [INI parsing rules](parsers.md) for settings shared with other modules.
 
-**File location / how it is found.** `FLServer.exe` computes the ini path from its own location: `ServerControl.SetINIPath(<path of FLServer.exe>)` keeps the directory and sets the file names `freelancer.ini` and `SrvLocal-freelancer.ini` in the same directory ([ServerControl.cpp:103](../../src/FLServer/ServerControl.cpp#L103)). `DACOMsrv.ini` is passed to `DALib::Startup(NULL, "DACOMsrv.ini")` ([FLServerApp.cpp:595](../../src/FLServer/FLServerApp.cpp#L595)) and resolved by the DACOM loader (current directory). `Server.dll` receives the `freelancer.ini` path from the host in `SStartupInfo.IniPath` ([IServerImpl.cpp:753](../../src/Game/Server/IServerImpl.cpp#L753)); for the single-player local server the host is the game client and the path is the client's `freelancer.ini`.
+`ServerControl.SetINIPath(<path of FLServer.exe>)` looks for `freelancer.ini` and `SrvLocal-freelancer.ini` beside `FLServer.exe` ([ServerControl.cpp:103](../../src/FLServer/ServerControl.cpp#L103)). `DALib::Startup(NULL, "DACOMsrv.ini")` ([FLServerApp.cpp:595](../../src/FLServer/FLServerApp.cpp#L595)) loads `DACOMsrv.ini` from the working directory. `Server.dll` receives the `freelancer.ini` path from the host in `SStartupInfo.IniPath` ([IServerImpl.cpp:753](../../src/Game/Server/IServerImpl.cpp#L753)). In single player, the client supplies the path to its own `freelancer.ini`.
 
 ---
 
 ## `DACOMsrv.ini` (FLServer only)
 
-`FLServer.exe` starts the DACOM engine from `DACOMsrv.ini` instead of `DACOM.INI` ([FLServerApp.cpp:595](../../src/FLServer/FLServerApp.cpp#L595)); a failure to start returns from `InitInstance` and the server does not run. The file has the same grammar and sections as the client's `DACOM.INI` and is consumed only by the engine modules (`[DACOM]`, `[Libraries]`, `[System]`, `[Engine]`, `[RenderManager]`): see [engine-dacom.md](engine-dacom.md). No server code reads any key from it directly. The file `bin\dacomsrv.ini` starts with `@include FL_Dev.ini`; that file does not exist in the repository and a missing include is silently ignored.
+`FLServer.exe` starts the DACOM engine from `DACOMsrv.ini` instead of `DACOM.INI` ([FLServerApp.cpp:595](../../src/FLServer/FLServerApp.cpp#L595)). If DACOM fails to start, `InitInstance` returns without starting the server. Only engine modules read these settings. The `[DACOM]`, `[Libraries]`, `[System]`, `[Engine]` and `[RenderManager]` sections use the [client's DACOM syntax](engine-dacom.md). The file `bin\dacomsrv.ini` starts with `@include FL_Dev.ini`; that file does not exist in the repository and a missing include is silently ignored.
 
 ---
 
@@ -19,17 +19,17 @@ This page lists every place where the dedicated server (`FLServer.exe`) and the 
 | Section | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|---|
 | `[Freelancer]` | `Data path` | str (whole value) | none | Data directory; opened with `DALib::OpenData` as the game's data root (`DALib::g_DataFileSystem`). The file in `bin\` spells it `data path`; matching is case-insensitive. | [L816](../../src/FLServer/FLServerApp.cpp#L816) |
-| `[Freelancer]` | `AppGUID` | GUID text `{xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx}` | all zero | Application GUID that the server's connection to the list server names; `FLServer.exe` uses it for nothing else. A list server hosts its session with this GUID (the stock value is `{A690F026-26F0-4E57-ACA0-ECF868E48D21}`). Parsed by `ParseGUID` (the all-zero text gives a zero GUID). | [L821](../../src/FLServer/FLServerApp.cpp#L821) |
-| `[ListServer]` | `hostname` | str (whole value) | `localhost` | Host name or address of the Gun (list) server the server reports to. The connection is made by the list server library `gundll.dll` (see [gundll.md](../re/gundll.md)); a replacement list server needs only this key changed. | [L832](../../src/FLServer/FLServerApp.cpp#L832) |
+| `[Freelancer]` | `AppGUID` | GUID text `{xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx}` | all zero | `FLServer.exe` uses this GUID only to connect to the list server. It must match the GUID of the session the list server hosts (the stock value is `{A690F026-26F0-4E57-ACA0-ECF868E48D21}`). Parsed by `ParseGUID` (the all-zero text gives a zero GUID). | [L821](../../src/FLServer/FLServerApp.cpp#L821) |
+| `[ListServer]` | `hostname` | str (whole value) | `localhost` | Host name or address of the Gun list server. [`gundll.dll`](../re/gundll.md) uses it to report the game server. To switch list servers on the same port, change only this key. | [L832](../../src/FLServer/FLServerApp.cpp#L832) |
 | `[ListServer]` | `port` | float truncated to int (`[0]`) | 39304 (0x9988) | UDP port of the list server (DirectPlay 8). Not range-checked; the library uses its low 16 bits. | [L836](../../src/FLServer/FLServerApp.cpp#L836) |
-| `[Server]` | `death_penalty` | - | - | The key is tested and the answer discarded, as in retail; it has no effect in this decomp. (`name` and `description` are commented out in the file in `bin\` and are not read anywhere; the server name and description come from the start-up dialog.) | [L847](../../src/FLServer/FLServerApp.cpp#L847) |
+| `[Server]` | `death_penalty` | - | - | Both retail and the decomp ignore `death_penalty`. The commented `name` and `description` keys in `bin\freelancer.ini` also have no effect. Set those values in the startup dialog. | [L847](../../src/FLServer/FLServerApp.cpp#L847) |
 | `[Resources]` | `DLL` | str (whole value) | none | Resource DLL loaded with `LoadLibraryA` and registered for string lookup (`AddResourceDll`). Repeated keys load several. | [L854](../../src/FLServer/FLServerApp.cpp#L854) |
 
 The function returns whether a `Data path` was found; the start-up code does not use the result.
 
 ### Other start-up configuration that is not INI
 
-* **Command line** ([FLServerCommandLineInfo.cpp:48](../../src/FLServer/FLServerCommandLineInfo.cpp#L48)). A switch introduced by `-` or `/`; the letter is case-insensitive. A value that is rejected is logged and ignored.
+* **Command line** ([FLServerCommandLineInfo.cpp:48](../../src/FLServer/FLServerCommandLineInfo.cpp#L48)). Start each switch with `-` or `/`. Letters are case-insensitive. The server logs and ignores invalid values.
 
   | Switch | Argument | Effect (default) |
   |---|---|---|
@@ -70,7 +70,7 @@ Source: [IServerImpl.cpp:753](../../src/Game/Server/IServerImpl.cpp#L753).
 
 Source: [Dlls.cpp:319](../../src/Game/Server/Dlls.cpp#L319).
 
-The section matching the running mode is used: `[Initial SP DLLs]` when `SinglePlayer()` is true, otherwise `[Initial MP DLLs]`. The other section is skipped. They list the **controller DLLs** (the mission/AI/population modules, all in `Content.dll` in the shipped configuration) in creation order.
+The server reads `[Initial SP DLLs]` in single player and `[Initial MP DLLs]` in multiplayer. Each section lists the controller DLLs in creation order. The stock configuration uses `Content.dll` for missions, AI and population.
 
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
@@ -115,9 +115,9 @@ A missing initial-world file is not reported at the open call.
 | `file` | str (whole value, up to 255 chars) | empty | Asteroid-field file, relative to the data directory. | [L244](../../src/Game/Server/Space/SrvAsteroid.cpp#L244) |
 | `zone` | str (whole value, up to 63 chars) | empty | Nickname of the zone the field fills. | [L252](../../src/Game/Server/Space/SrvAsteroid.cpp#L252) |
 
-If either value is empty the section is silently skipped. A field whose zone does not exist in the system is left out with an error in the log.
+The server silently skips sections missing either value. If `zone` names a zone outside this system or one that does not exist, the server logs an error and skips the field.
 
-`SrvAsteroidField::Load` ([SrvAsteroid.cpp:348](../../src/Game/Server/Space/SrvAsteroid.cpp#L348)) then opens the field file and makes a first pass over its `[Field]` section(s), reading these keys as **integers** (the number is parsed as a float and truncated, so `0.5` becomes 0):
+`SrvAsteroidField::Load` ([SrvAsteroid.cpp:348](../../src/Game/Server/Space/SrvAsteroid.cpp#L348)) opens the field file and reads each `[Field]` section. The server parses these values as floats and truncates them to **integers**, so `0.5` becomes 0.
 
 | Key | Type | Default | Meaning | Source |
 |---|---|---|---|---|
@@ -125,7 +125,7 @@ If either value is empty the section is silently skipped. A field whose zone doe
 | `fill_dist` | int | 0 | Distance around the player within which cubes are populated. (The value of the file is always applied, so an absent key gives 0.) | [L366](../../src/Game/Server/Space/SrvAsteroid.cpp#L366) |
 | `empty_cube_frequency` | int | 0 | Share of empty cubes; truncated to an integer on the server. | [L368](../../src/Game/Server/Space/SrvAsteroid.cpp#L368) |
 
-and then re-reads the file from the start with `AsteroidField::Load` for the `[Cube]`, `[Exclusion Zones]` and `[LootableZone]` sections ([archetypes-ships-solars-asteroids.md](archetypes-ships-solars-asteroids.md#asteroid-field-files-asteroidfieldload)).
+`AsteroidField::Load` reads the file again for `[Cube]`, `[Exclusion Zones]` and `[LootableZone]` ([archetypes-ships-solars-asteroids.md](archetypes-ships-solars-asteroids.md#asteroid-field-files-asteroidfieldload)).
 
 ---
 
@@ -192,8 +192,8 @@ Each section reads `at_t` plus the keys below; unknown keys are ignored. Names a
 
 Character saves, `Restart.fl`, `AutoSave.fl`, the new-character templates (`NewCharacter.fl`, `MPNewCharacter.fl`) and `NewPlayer.fl` are INI **text** parsed by `Server.dll` with `INIReader::OpenMemory` (`FLS1` XOR-scrambled or plain text; `FLSG` rejected; BINI not recognised).
 
-The canonical `[Player]` key table, container scrambling details, and template placeholder table live in [saves-and-initial-world.md](saves-and-initial-world.md). Server-side notes:
+See [save files and templates](saves-and-initial-world.md) for the `[Player]` keys, file encoding and template placeholders.
 
 - **Locations.** Character saves live at `<hash>.fl` under `<user data>\Accts[\MultiPlayer]\<account directory>` alongside `Restart.fl` and `AutoSave.fl`; templates (`NewCharacter.fl`, `MPNewCharacter.fl`, `NewPlayer.fl`) are read beside the executable (`bin\`).
 - **Reading `[Player]`.** `PlayerData::LoadSaveRecord` ([CharacterFile.cpp:334](../../src/Game/Server/CharacterFile.cpp#L334)) reads only `[Player]` sections (passing the reader on to controllers via `PLAYER_LOAD`); `PlayerDB::ReadCharacterName` ([PlayerDB.cpp:1186](../../src/Game/Server/PlayerDB.cpp#L1186)) scans only `name` from the first `[Player]` section to populate the character list.
-- **New-character templates.** `PlayerData::CreateNewCharacter` ([CharacterFile.cpp:1671](../../src/Game/Server/CharacterFile.cpp#L1671)) fills placeholders from `[Data] NewCharDB` ([world-data.md](world-data.md)). Only when **all four** choices (faction, package, home base, pilot) are missing is no file created; an unreadable or `FLSG` template writes an empty file. `PlayerDB::CreateRestartFile` ([PlayerDB.cpp:1331](../../src/Game/Server/PlayerDB.cpp#L1331)) copies `NewPlayer.fl` to `Restart.fl` and appends the initial-world file.
+- **New-character templates.** `PlayerData::CreateNewCharacter` ([CharacterFile.cpp:1671](../../src/Game/Server/CharacterFile.cpp#L1671)) fills placeholders from `[Data] NewCharDB` ([world-data.md](world-data.md)). If all four lookups fail (faction, package, home base and pilot), the server creates no file. An unreadable or `FLSG` template leaves an empty file. `PlayerDB::CreateRestartFile` ([PlayerDB.cpp:1331](../../src/Game/Server/PlayerDB.cpp#L1331)) copies `NewPlayer.fl` to `Restart.fl` and appends the initial-world file.

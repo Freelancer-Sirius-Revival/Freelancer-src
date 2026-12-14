@@ -78,9 +78,9 @@ namespace
             .Range(-1.0, 1.0),
         DecompExtended::Float("Follow", "ring_radius", &s_FollowRingRadius, 50.0f,
                             DecompExtended::SIDE_BOTH, "m per ring",
-                            "Distance from the leader's axis of a following ship's place, per "
-                            "ring; four followers share a ring, ring n sits n times this far "
-                            "out.")
+                            "Radial spacing between rings of followers around "
+                            "the leader's axis. Each ring holds four ships. "
+                            "Ring n has a radius of n times this value.")
             .AtLeast(0.0),
         DecompExtended::Bool("Cruise", "compensates_zone_drag", &s_CruiseCompensatesZoneDrag, true,
                            DecompExtended::SIDE_MUST_MATCH,

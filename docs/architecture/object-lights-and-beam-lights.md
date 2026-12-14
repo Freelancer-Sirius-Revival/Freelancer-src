@@ -1,6 +1,6 @@
 ---
 title: Beam light crash fix and per-object lighting
-summary: How the client selects up to 8 dynamic lights per object, detaches lights on object destruction to prevent the retail beam-light crash, and layers lit geometry with additive effects.
+summary: See why beams with attached lights could crash the original client and how increasing the light limit changes nearby surfaces.
 cover: media/object-lights-and-beam-lights/cover.svg
 audience:
   - contributors
@@ -18,7 +18,7 @@ pipeline_test: false
 
 In the original game, adding `lgt_effect` to a beam in `effects.ini` can crash the client when the bolt hits something or expires. The light animation can keep asking for the position of an object the game has already freed. The decomp fixes this by detaching the light before releasing the object ([CB-055](../retail_bugs_fixed.md)).
 
-Two separate decisions determine whether you see that light. The animation must still be active, and the surface it illuminates must have a free light slot. The Newark deck isolates the first effect. Six simultaneous explosions in the Badlands show the slot limit.
+A visible light needs both a running animation and a free light slot on the surface it illuminates. The Newark deck shows when the light switches off. Six simultaneous explosions in the Badlands show what happens when the ship runs out of slots.
 
 ## Beam light lifetime at Newark Station
 
@@ -56,7 +56,7 @@ frame = 21, 0, 0, 0, 0
 
 ### Object destruction and light cleanup
 
-[[GameLightTickAll]] updates the light on the game light list. In the original client, [[CGameLight::Tick]] can request a transform through freed callbacks after impact or expiry. If another object reuses the same instance record, the light can follow that object instead.
+[[GameLightTickAll]] updates all active lights. In the original client, [[CGameLight::Tick]] can request a transform through freed callbacks after impact or expiry. If another object reuses the same instance record, the light can follow that object instead.
 
 The decomp calls [[CGameLight::DetachInstance]] in [[src/Freelancer/Client/Space/Objects/GameObj.cpp]] before releasing the instance. It checks the instance and its descendants. Detaching an animation also disables its light, so the deck loses the illumination as soon as the bolt disappears.
 

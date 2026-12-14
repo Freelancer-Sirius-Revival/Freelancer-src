@@ -1,19 +1,12 @@
 # Mission
 
-The decomp rebuilds the Freelancer client, dedicated server and engine as C++ source code that
-can be read, built with current tools and changed.
+Freelancer Decomp reconstructs the client, dedicated server and engine in readable C++.
+Developers can build, inspect and modify the game with current tools.
 
-What stays as in the original:
+The project preserves Freelancer 1.1 gameplay values, economy, AI and physics by default.
+Clients and servers must agree on simulation values and exchange the same packet formats.
+The decomp also preserves the save format, so players can keep their existing saves.
 
-- the gameplay: the numbers of the game data and of the code, the economy, the AI and the
-  physics;
-- every value that both sides of a multiplayer game must agree on;
-- the bytes of network packets and of save files, so that a decomp client plays on a server of
-  the original game.
-
-Within these bounds the code is written in the form that reads best, and it may differ from the
-original's code, data layouts and exported names. The decomp fixes bugs of the original, runs on
-current Windows, contains the functions of the community modification Freelancer: HD Edition,
-checks the network input of the server, and defaults a set of settings to modern values. Every
-difference that a player, server owner or modder meets is listed in
-[deviations.md](deviations.md).
+For readability, the implementation can differ in source structure, memory layout and exported
+names. The [comparison with the original](deviations.md) covers bug fixes, Windows support,
+features from Freelancer: HD Edition, server checks and changes to default settings.

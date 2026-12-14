@@ -2,8 +2,8 @@
 module: flmaterials
 subjects: [rendering, effects-and-lights]
 ---
-flmaterials extends Shading.dll with material classes of Freelancer's models and the appearance component that draws backdrops, star spheres and similar.
+flmaterials adds Freelancer model materials to Shading.dll and draws backdrops and star spheres through its appearance component.
 
 ## Entry points
-- [[CMaterialImpl]]: the base of the game materials.
+- [[CMaterialImpl]]: base class for game materials.
 - [[CFLAppearance]]: the appearance component.

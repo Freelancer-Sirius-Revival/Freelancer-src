@@ -123,11 +123,11 @@ namespace
                            "FLSpew.txt."),
         DecompExtended::Int("Graphics", "adapter", &s_AdapterIndex, 0, DecompExtended::SIDE_CLIENT,
                           "adapter number",
-                          "Display adapter (monitor) the game renders on, 0 the main one; a "
-                          "number without an adapter uses 0. Full screen and the borderless "
-                          "window show on that monitor; a framed window stays where Windows "
-                          "places it. The video memory check at "
-                          "start-up measures the main adapter whatever this says.")
+                          "Monitor for fullscreen and borderless modes. "
+                          "Use 0 for the primary display. Invalid indices "
+                          "fall back to 0. Windows positions framed "
+                          "windows independently. The startup memory "
+                          "test always checks the primary adapter.")
             .AtLeast(0.0),
         DecompExtended::Int("Graphics", "multisample_count", &s_MultiSampleCount, 4,
                           DecompExtended::SIDE_CLIENT, "samples per pixel",

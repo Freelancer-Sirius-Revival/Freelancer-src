@@ -1,6 +1,6 @@
 # `.thn` scene schema
 
-`.thn` is an executable Lua 3.2 chunk that produces the globals `duration`, `entities` and `events`. The input can be source text or Lua bytecode; saving a scene produces Lua text. VM integration, the shared load context, native objects and factories are described in [thorn.md](thorn.md).
+Thorn executes each `.thn` file as Lua 3.2 source or bytecode. Scripts define an `entities` table and can supply `duration` and `events`. Saving a scene always produces Lua text. VM integration, the shared load context, native objects and factories are described in [thorn.md](thorn.md).
 
 ## Binary header
 
@@ -38,7 +38,7 @@ events = {
 | `start_time` of a SCENE/SUB_SCENE entity | seconds; the native value is milliseconds |
 | `pcurve_period`, IDs, types and flags | numbers, not multiplied by 1000 |
 
-`start_time` inside an event is a field of specific types. It is not the first element of the event, and no time conversion applies to all types. `events` may be absent; `entities` must be a table. Traversal uses `foreach`, so the table keys are not native entity handles or event IDs.
+The first element schedules the event. Some event types also define a `start_time` property with its own conversion rules. Thorn traverses the tables with `foreach` and assigns native entity handles and event IDs independently of the Lua keys.
 
 ## Entities
 
@@ -59,7 +59,7 @@ events = {
 | 12 | `DELETED` |
 | 13 | `PSYS` |
 
-In the shared Lua namespace, the name `HARDPOINT` has the value `1` (for `target_type`) after registration. A hardpoint entity needs the numeric `type = 8`. The constant of the same name is not this ID. A `DELETED` entity is not created on load.
+Use **`type = 8`** for a hardpoint entity. The registered Lua constant `HARDPOINT` equals `1` and applies to `target_type`. The loader skips `DELETED` entities.
 
 | Common field | Form |
 |---|---|
@@ -73,7 +73,7 @@ In the shared Lua namespace, the name `HARDPOINT` has the value `1` (for `target
 
 `pos = {x, y, z}`. `orient = {{c0x, c0y, c0z}, {c1x, c1y, c1z}, {c2x, c2y, c2z}}` gives the **three columns** of the matrix. Loading an entity's spatial properties reads `pos` and `orient`; `q_orient` and `axisrot` belong to the spatial event.
 
-| Type | Own properties |
+| Type | Type-specific properties |
 |---|---|
 | COMPOUND, DEFORMABLE | `compoundprops = { floor_height = number }` |
 | CAMERA, MONITOR | `cameraprops = { fovh, hvaspect, nearplane, farplane }` |
@@ -113,7 +113,7 @@ An event has the form `{ start, type, {"primary", "secondary"}, properties }`. T
 
 Common properties: `duration`, `flags`, `event_flags`, `param_curve`, `pcurve_period`. A missing `duration` inside the properties table sets `USE_SCRIPT_DURATION`; an explicitly given `flags` then replaces this mask.
 
-| ID | Type name | Own property keys |
+| ID | Type name | Event-specific keys |
 |---|---|---|
 | 0 | `UNDEFINED_EVENT` | the event is not created |
 | 1 | `USER_EVENT` | `user_event_string` |
@@ -165,7 +165,7 @@ param_curve = {
 }
 ```
 
-Each point contains four numbers. The format does not name their components, so do not rename the last two to tangents. `CLSID` is the name of the DACOM factory. It is not the display name of the curve.
+Each point contains four unnamed numbers. The format leaves the meaning of the last two unspecified, so avoid labelling them as tangents. Set `CLSID` to the registered DACOM factory name.
 
 Curve factory names: `CatmullRomPCurve`, `ThornParamCurve`, `LinearPCurve`, `ThornLPCurve`, `SmoothPCurve`, `StepPCurve`, `RampUpPCurve`, `RampDownPCurve`, `BumpOutPCurve`, `BumpInPCurve`, `FreeFormPCurve`.
 

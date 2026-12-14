@@ -1,10 +1,10 @@
 # Weapon equipment sections and hardpoint-type names
 
-This page documents the equipment sections that describe weapons and projectiles (`Gun`, `MineDropper`, `CounterMeasureDropper`, `Munition`, `Mine`, `CounterMeasure`) and the table of hardpoint-type names that guns, shield generators, munitions and ships accept. The keys shared by all records are in [archetypes-and-equipment.md](archetypes-and-equipment.md); ships are in [archetypes-ships-solars-asteroids.md](archetypes-ships-solars-asteroids.md).
+The equipment files define launchers and their projectiles in separate sections. Ships, guns, munitions and shield generators share a table of hardpoint types. See [equipment](archetypes-and-equipment.md) for shared keys and [ships](archetypes-ships-solars-asteroids.md) for mounting rules.
 
-**File location / how it is found.** These sections live in the equipment files listed by the repeated `equipment` key of `freelancer.ini` `[Data]` (in `bin\freelancer.ini`: `equipment\weapon_equip.ini` and `equipment\prop_equip.ini` among others); the loader is `Archetype::LoadEquipment` and accepts any equipment section in any of those files ([freelancer-ini.md](freelancer-ini.md)). Sections and keys are case-insensitive. Value notation (`int`, `float`, `bool`, `id`, `cstr`) is explained in [archetypes-and-equipment.md](archetypes-and-equipment.md#value-notation-used-on-these-pages).
+**File locations.** Each `equipment` entry in [freelancer.ini](freelancer-ini.md) under `[Data]` names a file. Examples in `bin\freelancer.ini` include `equipment\weapon_equip.ini` and `equipment\prop_equip.ini`. `Archetype::LoadEquipment` accepts all equipment sections in any of these files and ignores case in section and key names. See [value notation](archetypes-and-equipment.md#value-notation-used-on-these-pages).
 
-Weapon dependency order matters: a `Gun`'s `projectile_archetype` and a `Munition`'s `motor` are plain ids that are resolved when the weapon range is computed or the weapon is used, not while the file is read, but `inherit` and `loot_appearance` are resolved while reading (the target must already be loaded).
+**Load order.** References in `inherit` and `loot_appearance` must point to records already loaded. The game resolves `projectile_archetype` and `motor` IDs later, when calculating range or using the equipment.
 
 ## Launcher keys (`Gun`, `MineDropper`, `CounterMeasureDropper`)
 
@@ -36,7 +36,7 @@ Launcher keys plus:
 | `gun_elevation` | float `[0]` min, float `[1]` max, degrees | 0, 0 (limits not valid) | Same rule as `gun_azimuth`. | [L304](../../src/Game/Common/Archetypes/ArchetypeWeapons.cpp#L304) |
 | `hp_gun_type` | list of hardpoint-type names (`str[0..n]`) | empty list | Hardpoint types the gun fits, one per parameter up to the first empty one. A name that is not in the table is skipped silently. Repeated keys **append**. An empty list means the built-in list of 23 types (`hp_gun`, `hp_gun_special_1..10`, `hp_turret_special_1..10`, `hp_torpedo_special_1..2`). | [L316](../../src/Game/Common/Archetypes/ArchetypeWeapons.cpp#L316) |
 
-The *effective* hardpoint type reported for a gun is `hp_turret` when `auto_turret` is true, otherwise "none" when `projectile_archetype` is empty, else the `HpType` of its `Munition` (looked up through `projectile_archetype`, with no check for a missing record).
+A gun with `auto_turret = true` reports `hp_turret`. Otherwise it reports "none" for an empty `projectile_archetype` or uses the referenced `Munition` record's `HpType`. The lookup assumes that record exists.
 
 ## `[CounterMeasureDropper]`
 
@@ -64,7 +64,7 @@ Launcher keys plus:
 
 Source: [L558](../../src/Game/Common/Archetypes/ArchetypeWeapons.cpp#L558).
 
-Projectile keys plus the following. Object type is preset to `BULLET`.
+Munitions accept the shared projectile keys. Their default object type is `BULLET`.
 
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
@@ -100,7 +100,7 @@ hp_type = hp_torpedo
 
 Source: [L781](../../src/Game/Common/Archetypes/ArchetypeWeapons.cpp#L781).
 
-Projectile keys plus (object type preset to `MINE`):
+Mines accept the shared projectile keys. Their default object type is `MINE`.
 
 | Key | Type | Default | Meaning | Source |
 |---|---|---|---|---|
@@ -114,7 +114,7 @@ Projectile keys plus (object type preset to `MINE`):
 
 Source: [L868](../../src/Game/Common/Archetypes/ArchetypeWeapons.cpp#L868).
 
-Projectile keys plus:
+Countermeasures accept the shared projectile keys and three additional settings.
 
 | Key | Type | Default | Meaning | Source |
 |---|---|---|---|---|

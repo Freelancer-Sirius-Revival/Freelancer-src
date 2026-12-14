@@ -58,13 +58,13 @@ namespace
     const DecompExtended::Key RANDOM_MISSION_VIGNETTE_KEYS[] = {
         DecompExtended::Float("RandomMission", "ship_spawn_range", &s_RmShipSpawnRange, 2500.0f,
                             DecompExtended::SIDE_SERVER, "m",
-                            "Distance from a random mission's pre-battle or main battle at which "
-                            "a player makes its ships spawn.")
+                            "Spawn mission ships when the player comes within this "
+                            "distance of a preliminary encounter or the main battle.")
             .AtLeast(0.0),
         DecompExtended::Float("RandomMission", "solar_spawn_range", &s_RmSolarSpawnRange, 7500.0f,
                             DecompExtended::SIDE_SERVER, "m",
-                            "Distance from a random mission's main battle at which a player makes "
-                            "its solars spawn.")
+                            "Spawn mission structures when the player comes "
+                            "within this distance of the main battle.")
             .AtLeast(0.0),
         DecompExtended::Float("RandomMission", "combat_area_radius", &g_RmCombatAreaRadius, 3500.0f,
                             DecompExtended::SIDE_SERVER, "m",
@@ -74,8 +74,8 @@ namespace
             .AtLeast(0.0),
         DecompExtended::Float("RandomMission", "combat_area_margin", &s_RmCombatAreaMargin, 250.0f,
                             DecompExtended::SIDE_SERVER, "m",
-                            "A player leaves a random mission's combat area this far outside its "
-                            "radius and is back in it this far inside.")
+                            "Distance the player must travel beyond the combat "
+                            "boundary to leave the area or back inside it to return.")
             .AtLeast(0.0),
         DecompExtended::Float("RandomMission", "return_to_battle_tick", &s_RmReturnToBattleTick,
                             5.0f, DecompExtended::SIDE_SERVER, "s",

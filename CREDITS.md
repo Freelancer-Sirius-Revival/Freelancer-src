@@ -3,8 +3,8 @@
 ## Authors
 
 - **Giperion**: initial decompilation.
-- **chaosgrid**: further work: refactoring, naming, documentation, review of the differences from
-  the original, bug fixes and network hardening.
+- **chaosgrid**: refactoring, naming, documentation, comparison with the original game,
+  bug fixes and network hardening.
 
 ## AI models
 
@@ -15,13 +15,11 @@ The further work used mainly Claude Fable 5.2, Claude Opus 5.5 and Claude Sonnet
 
 ## Freelancer: HD Edition
 
-The decomp contains the features of the byte patches and plugins of the community mod
-"Freelancer: HD Edition", written as the decomp's own code; [docs/hd_edition.md](docs/hd_edition.md)
-lists them. The names below are written as the mod's credits file, its list of byte patches
-(`FLDOCS/BinaryEdits.patch`) and the plugins' licences write them. The byte patches carry no
-licence: the mod's repository has no licence file.
+The decomp reimplements [features from Freelancer: HD Edition](docs/hd_edition.md) in C++.
+Contributor names follow the mod's credits, patch list (`FLDOCS/BinaryEdits.patch`) and
+plugin licences. The mod's repository provides no licence file for the byte patches.
 
-| Author | What the decomp draws on | Licence of the source |
+| Author | Contribution | Licence of the source |
 |---|---|---|
 | BC46 (C.S. Melis in FLSharp's licence) | The FLSharp plugin: its fixes and settings. Most byte patches of the mod, among them the machine speed test, the frame wait, the nav bar and trade button flicker, the clickable areas of the main menu and the load and save page, the sub-target buttons, the large address space and the DPI awareness. With others: the gamma range (with adoxa), linear mipmaps (with Claude), countermeasures (with Venemon), the cutscene frame rate (with FriendlyFire), the server's asteroid cubes (with Aingar) and the cyrillic_chat plugin (with DF and OutCast). | FLSharp: MIT; cyrillic_chat: MIT |
 | Jason Hood (adoxa) | `jflp.dll` 1.27: Alt+Enter, server information of other versions, sector letter first, roll in mouse flight, diagonal strafing, extra equipment stats, level of detail in widescreen. The plugins Call Sign, Console (word editing), Hail, HUDless, Story Factions, Territory, Turret Zoom, Wheel Scroll and Zone. Byte patches: turning planets, the sound elements slider, unencrypted saves, worth in multiplayer, the target name typing effect, the online notice, sphere detail, the level requirements, anti-aliasing, sound while inactive; with others the borderless window (with Laz) and running while inactive (with Cannon). | plugins: "These plugins may be freely used by any mod." (the author's plugin page); `jflp.dll`: none stated |
@@ -47,10 +45,8 @@ of byte patches also names Rimshot and Whiskas, for patches the decomp does not 
 
 ## The Starport wiki lists
 
-Two pages of The Starport's knowledge base, written by many members of the community, are sources
-of the decomp. The names are those of the pages' author columns, in the pages' spelling; names
-that differ only in spelling stay separate where the pages do not show that they belong to one
-person.
+The project uses two community references from The Starport. The lists below preserve
+each page's author names and spelling, including variants that may refer to the same person.
 
 ### Crash Offsets
 
@@ -80,9 +76,9 @@ Xerx, Zephyer.
 
 ## Reports
 
-- Skotty [FLSR] reported the two defects of the random missions that entries GA-054 (per-system
-  population exclusion spheres) and GA-055 (skipping exclusion zones for lawful random missions) of
-  [docs/retail_bugs_fixed.md](docs/retail_bugs_fixed.md) correct.
+- Skotty [FLSR] reported two random mission bugs involving population exclusion spheres
+  (GA-054) and exclusion zones for lawful missions (GA-055). See the
+  [bug reports and fixes](docs/retail_bugs_fixed.md).
 
 ## Libraries and fonts
 
@@ -90,7 +86,7 @@ Xerx, Zephyer.
 
 - zlib 1.3.1, by Jean-loup Gailly and Mark Adler, with MiniZip by Gilles Vollant, Even Rouault and
   Mathias Svensson: the network compression of `DALib.dll`.
-- Qhull, by The Geometry Center of the University of Minnesota: convex hulls of the physics.
+- Qhull, by The Geometry Center of the University of Minnesota: convex hulls for collision detection.
 - Lua 3.2.2, by TeCGraf, PUC-Rio: the scene scripts of Thorn.
 - Ipion Virtual Physics: the physics engine, rebuilt from the original's code.
 - The code explorer: the fonts Barlow and Barlow Semi Condensed (The Barlow Project Authors) and
@@ -135,24 +131,24 @@ The extension framework for the Freelancer server.
 - Also credited in its README: BeagleRush, Nekomaru.
 - Contributors to the repository: dsyalex, IrateRedKite, josbyte.
 
-### The list server protocol
+### List server protocol
 
-The rebuilt list server library and the description of its protocol were checked against public
-community material on the protocol. The names are those the sources use; some are handles. None of
-these people took part in this project.
+The project used these community sources to check the rebuilt list server library and
+protocol description. The people credited here published independent work and had no
+direct involvement in the decomp.
 
-- Posts in the thread "Freelancer network protocols" of The Starport forum: ariaxu (recordings of
-  a dedicated server's registration traffic), Crazy, w0dk4, Cannon, Omicron and Alex.; and
-  M0tah and adoxa, in a Starport thread on client changes to the server list's version check.
-- The community list server fllistserver.com, operated by Crazy, through which original clients
-  and servers find each other after a change of the host name in `freelancer.ini`.
-- open-zone by algr000, an open ZoneMatch server for Dungeon Siege over DirectPlay 8, whose
-  description of the same message family was compared.
+- In The Starport's "Freelancer network protocols" thread, ariaxu shared recordings of
+  dedicated server registration traffic. Crazy, w0dk4, Cannon, Omicron and Alex. also
+  contributed to the discussion.
+- M0tah and adoxa discussed the client's server list version check in a separate Starport thread.
+- Crazy operates fllistserver.com, a community list server that original clients and servers
+  can use by changing the hostname in `freelancer.ini`.
+- algr000's open-zone project documents the same message family for Dungeon Siege's
+  ZoneMatch server over DirectPlay 8.
 
-## The original game
+## Original game
 
 Freelancer was developed by Digital Anvil and published by Microsoft in 2003.
 
-The list server library `gundll.dll` is Microsoft's: its version resource names Microsoft
-Corporation as the company, "MSN Gaming Zone" as the product and "GUN Dll" as the file, version
-0.50.142.1.
+Microsoft's list server library `gundll.dll` identifies itself as "GUN Dll" version
+0.50.142.1 for "MSN Gaming Zone" by Microsoft Corporation.

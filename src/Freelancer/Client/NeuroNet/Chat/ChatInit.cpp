@@ -79,8 +79,8 @@ namespace
             .Range(1.0, 1024.0),
         DecompExtended::Int("Chat", "recent_lines", &s_ChatRecentLines, 33,
                           DecompExtended::SIDE_CLIENT, "messages",
-                          "Most messages the recent chat on screen shows; 0 shows none. It "
-                          "cannot show more than history_lines.")
+                          "Maximum messages visible in recent chat, capped "
+                          "at history_lines. Set to 0 to hide recent chat.")
             .Range(0.0, 1024.0),
         DecompExtended::Int("Chat", "display_time", &s_ChatDisplayTimeMs, 10000,
                           DecompExtended::SIDE_CLIENT, "ms",
@@ -106,8 +106,8 @@ namespace
             .AtLeast(0.0),
         DecompExtended::Int("Chat", "input_max_chars", &s_ChatInputMaxChars, 127,
                           DecompExtended::SIDE_CLIENT, "characters",
-                          "Most characters a chat message takes. The server joins the sender's "
-                          "name and the message in a 1024-byte buffer, which sets the limit.")
+                          "Maximum characters per chat message. The server stores the "
+                          "sender's name and message together in a 1024-byte buffer.")
             .Range(1.0, 400.0),
     };
 

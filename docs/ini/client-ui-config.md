@@ -1,6 +1,6 @@
 # Client configuration: key map, preferences, performance options, startup, fonts, cursors, cameras
 
-This page documents the INI files that the Freelancer client (`freelancer.exe`) reads for input, the options screens, display and performance settings, start-up and login, fonts, mouse cursors and cameras. The files that end users normally edit (`UserKeyMap.ini`, `PerfOptions.ini`, the client part of `Freelancer.ini`) are described first and most carefully; window-control, HUD and lookup-table files are in [client-ui-config-windows.md](client-ui-config-windows.md), sound and miscellaneous tables in [client-audio-misc.md](client-audio-misc.md).
+Edit `UserKeyMap.ini` for personal key bindings, `PerfOptions.ini` for graphics, sound and gameplay preferences, and `Freelancer.ini` for startup, login and data paths. The client also reads separate font, cursor and camera definitions. See [window and HUD settings](client-ui-config-windows.md) and [sound and effect tables](client-audio-misc.md) for related files.
 
 ## File location / how it is found
 
@@ -150,7 +150,9 @@ Only commands that still have at least one binding are written, and `key` is alw
 | `[KeyCmd]` / `nickname` | string | Selects the existing command with this nickname (first match). If the name is unknown, no command is selected and the `key` lines of that section are ignored. A later `nickname` in the same section re-selects. | [KeyMap.cpp:327](../../src/Freelancer/Client/Interface/KeyMap.cpp#L327) |
 | `[KeyCmd]` / `key` (repeated) | see key syntax | Appended to the selected command. `ids_name`, `ids_info` and `state` are **not read** from the user map. | [KeyMap.cpp:331](../../src/Freelancer/Client/Interface/KeyMap.cpp#L331) |
 
-As soon as the first header is the correct `[KeyMap=1.1]`, **every command's bindings from the base map are erased** before the user sections are applied. A hand-written user file therefore replaces the whole key map: any command that is not listed has no key afterwards. A file that has the header but no `[KeyCmd]` section unbinds everything. A missing file (or a wrong first header) changes nothing. On the Key page, *Defaults* reloads the base map as if it were a user map, and *Cancel* reloads the user file, falling back to the base map when the user file contains no `[KeyCmd]` section ([NNPreferences.cpp:756](../../src/Freelancer/Client/NeuroNet/NNPreferences.cpp#L756)).
+**A valid `UserKeyMap.ini` replaces all default bindings.** When the first header matches `[KeyMap=1.1]`, the loader clears the base bindings before reading the commands. Omitted commands become unbound. A header alone clears every binding. A missing file or incorrect first header leaves the base map intact.
+
+On the Key page, *Defaults* reads the base file as a user map. *Cancel* reloads the user file, falling back to the base map if the file has no `[KeyCmd]` sections ([NNPreferences.cpp:756](../../src/Freelancer/Client/NeuroNet/NNPreferences.cpp#L756)).
 
 Keys the in-game Key page refuses to bind (virtual-key codes `0x10` Shift, `0x11` Ctrl, `0x12` Alt, `0x1B` Esc, `0x70` F1, `0x5B`/`0x5C` Windows keys, and `-1`, mouse button index 0) are only filtered by the UI; a hand-edited file is not checked ([NNPreferences.cpp:72](../../src/Freelancer/Client/NeuroNet/NNPreferences.cpp#L72)).
 
@@ -205,14 +207,14 @@ A line with a **single** parameter is a section header row (caption only). Param
 
 Stores the player's graphics, sound and gameplay-comfort settings. Read once at engine start (`LoadPerfOptions`, [PerfOptions.cpp:480](../../src/Freelancer/Client/Core/PerfOptions.cpp#L480), called from [EngineInit.cpp:400](../../src/Freelancer/Client/Core/EngineInit.cpp#L400)) and rewritten by `SavePerfOptions` ([PerfOptions.cpp:588](../../src/Freelancer/Client/Core/PerfOptions.cpp#L588)) at start-up and whenever the Options screen is left or confirmed. Path: `<user directory>\PerfOptions.ini`.
 
-The file is trusted only as a whole. It is rejected — all options revert to defaults and the first-run seeding (`optlist.ini` defaults plus the hardware probe) runs again — when:
+If any of these checks fail, the client discards the entire file and recalculates defaults from `optlist.ini` and the hardware probe.
 
-* `[PerfVersion] version` is missing or `< 5.0`;
-* a recognised `[PerfOptions]` value is negative;
-* `[PerfCount] count` does not equal the number of **recognised** keys found in `[PerfOptions]`;
-* the file cannot be opened.
+* The file must open successfully.
+* `[PerfVersion]` must precede `[PerfOptions]` and specify `version` of at least `5.0`.
+* All recognised values in `[PerfOptions]` must be non-negative.
+* `[PerfCount] count` must match the number of **recognised** entries in `[PerfOptions]`. The count section can appear anywhere in the file.
 
-Section order matters: `[PerfVersion]` must come **before** `[PerfOptions]` (otherwise the version is still unset, the `[PerfOptions]` section stops the scan and the file is rejected), and `[PerfCount]` anywhere before the end of the file. Example (synthetic):
+The following example abbreviates the list of options.
 
 ```ini
 [PerfVersion]
@@ -256,7 +258,7 @@ The `IDS` column is the string-resource id that `optlist.ini` rows use to refer 
 | `mouse_speed` | 0x5dd | Clamped to `0 ... 1`, mouse speed factor `v * 1.75 + 0.25` ([Mouse.cpp:1458](../../src/Freelancer/Client/Common/Mouse.cpp#L1458)) |
 | `gamma_ramp` | 0x534 | Values `>= 0`: render gamma = `v + 1.0`; negative values do nothing ([RenderMgr.cpp:403](../../src/Freelancer/Client/Core/RenderMgr.cpp#L403)) |
 | `DitherControl` | 0x67f | Dithering on when `v >= 0.3` ([RenderMgr.cpp:413](../../src/Freelancer/Client/Core/RenderMgr.cpp#L413)) |
-| `MipFilterControlCallback` | – | Sets the mip-filter flag to 1 whatever the value ([RenderMgr.cpp:422](../../src/Freelancer/Client/Core/RenderMgr.cpp#L422)) |
+| `MipFilterControlCallback` | – | The original client forces point filtering. The decomp ignores this option and uses `[Graphics] texture_mip_filter` ([RenderMgr.cpp:422](../../src/Freelancer/Client/Core/RenderMgr.cpp#L422)) |
 | `TurnSensitivity` | 0x614 | Passed to the player ship's behaviour manager (`set_turn_sensitivity`) ([PerfOptions.cpp:196](../../src/Freelancer/Client/Core/PerfOptions.cpp#L196)) |
 | `generic_effect_perf` | 0x5cb | Stored as `1.0 - v`; effect types whose `priority` is `>=` this level are drawn (see `[EffectType]` in [client-audio-misc.md](client-audio-misc.md#4-effect-types-and-lod-effecttype-effectlod)) |
 | `Nebula` | 0x57d | Global nebula detail (`NebulaApplyGlobalDetail`, [NebulaEffect.cpp](../../src/Freelancer/Client/Space/Environment/NebulaEffect.cpp)) |
@@ -281,7 +283,7 @@ The `IDS` column is the string-resource id that `optlist.ini` rows use to refer 
 | `general_graphics` | – | Stored as an integer (`ftol`); follows the graphics preset slider |
 | `advanced_graphics` | – | Flag: `v != 0` |
 | `default_graphics` | – | Stored as an integer (`ftol`); machine-probe result (see below) |
-| `skip_transition_scripts` | 0x5d7 | `1.0` = transition scripts enabled (played), the Options row "TRANSITION SCRIPTS" ENABLED. The skip latch is set when the value is below `0.5`; the latch makes skippable transition script sequences and room camera moves jump to their end. The key name reads inverted, the behaviour is as described |
+| `skip_transition_scripts` | 0x5d7 | `1.0` enables TRANSITION SCRIPTS in Options. Values below `0.5` skip eligible transition scripts and room camera movements by jumping to the final frame. |
 | `enable_tooltips` | 0x578 | `v > 0.5` (default on) |
 | `enable_rollover` | 0x579 | `v > 0.5` (default on) |
 | `cockpit` | 0x5da | `v > 0.5` shows the cockpit view |
@@ -295,10 +297,12 @@ The `IDS` column is the string-resource id that `optlist.ini` rows use to refer 
 Without `PerfOptions.ini`, or with a rejected one, `SeedGraphicsDefaults` ([NNPreferences.cpp:2079](../../src/Freelancer/Client/NeuroNet/NNPreferences.cpp#L2079), retail `FUN_004a9380`), in this order:
 
 1. `optlist.ini` is read on a bare Options object in seed mode. For every `option` line the matching performance option takes `Default * 0.01` as its value (`FUN_004afd80`, `PrefOption::ParseLine`), and every option whose value differs from its applied value is applied (cockpit 0.01, skip latch set, difficulty 0.02, the rest 0.0 or the percentage).
-2. `ProbeMachineGraphicsLevel` ([NNPreferences.cpp:2086](../../src/Freelancer/Client/NeuroNet/NNPreferences.cpp#L2086)) returns a score in `{0.25, 0.5, 0.6, 0.75, 1.0}` derived from hardware transform-and-light support, video memory and CPU speed. `default_graphics` and `general_graphics` are set to it, `advanced_graphics` to 0.
+2. `ProbeMachineGraphicsLevel` ([NNPreferences.cpp:2086](../../src/Freelancer/Client/NeuroNet/NNPreferences.cpp#L2086)) scores hardware transform and lighting support and video memory (`0.5`, `0.75` or `1.0`). The original CPU speed test could lower this to `0.25` or `0.6`. The decomp skips that test. The client sets `default_graphics` and `general_graphics` to the score and `advanced_graphics` to 0.
 3. The row cascade (`ApplyPercent`, `FUN_004b0370`) walks every row of `[Interface]`, `[Audio]` and `[Video]` in file order and sets each row that has a default through the Options screen's own setter: a slider takes `Default * 0.01`, a toggle takes `1.0` when `Default > 0.999` and `0.0` otherwise, the difficulty row takes `Default * 0.5`. Then the graphics preset (row `0x767`) is applied with the probe score, which drives every `[Video]` row that has a preset range.
 
-Step 3 overwrites the step 1 values before anything reads them (no frame has run) and before `PerfOptions.ini` is written, so the `0.01` and `0.02` of step 1 are never observed. Only rows `0x534` (gamma) and `0x657` (environment maps) on a device without the matching ability return early in their setter and keep the step 1 value, which is right for the stock data (0.30 and 1.00). A first-run player ends with cockpit on (`1.00`), transition scripts enabled (`skip_transition_scripts = 1.00`) and `DIFFICULTY_SCALE = 1.00` ("Average"), and those values are what the file stores. Later runs read the file verbatim, so the values persist; the Interface "Defaults" button (cockpit, skip) or the Video one (difficulty) sets them back to the same numbers.
+The client finishes step 3 before rendering a frame or saving `PerfOptions.ini`. Players therefore see the cockpit and transition scripts enabled (`1.00`) and Average difficulty (`DIFFICULTY_SCALE = 1.00`). The temporary `0.01` and `0.02` values never appear in the file. On unsupported hardware the gamma (`0x534`) and environment map (`0x657`) setters return early, leaving their original values of 0.30 and 1.00.
+
+Later runs load these saved values directly. *Defaults* restores cockpit and transition settings on the Interface page and difficulty on the Video page.
 
 ---
 
@@ -445,7 +449,7 @@ Not validated. The game cameras (`CockpitCamera`, `ThirdPersonCamera`, `TurretCa
 
 ### 7.2 Cockpit files
 
-The cockpit file name comes from the ship archetype: the client-side ship key `cockpit = <path>` ([CliArch.cpp:1106](../../src/Freelancer/Client/Common/CliArch.cpp#L1106), see [client-world-fx-archetypes.md](client-world-fx-archetypes.md)), resolved relative to Data. When the ship has no cockpit, the game logs `ship has no cockpit definition` and uses `cockpits\cockpit.ini` ([CockpitLoad.cpp:77](../../src/Freelancer/Client/Space/CockpitLoad.cpp#L77)). The one file is read by four loaders in turn; each takes its own section and ignores the others.
+The cockpit file name comes from the ship archetype: the client-side ship key `cockpit = <path>` ([CliArch.cpp:1106](../../src/Freelancer/Client/Common/CliArch.cpp#L1106), see [client-world-fx-archetypes.md](client-world-fx-archetypes.md)), resolved relative to Data. When the ship has no cockpit, the game logs `ship has no cockpit definition` and uses `cockpits\cockpit.ini` ([CockpitLoad.cpp:77](../../src/Freelancer/Client/Space/CockpitLoad.cpp#L77)). Four camera loaders read the same file in sequence. Each uses only its own section.
 
 **First person** — `CFirstPersonCamera::Load` ([FirstPersonCamera.cpp:454](../../src/Freelancer/Client/Space/Cameras/FirstPersonCamera.cpp#L454)). A missing file logs a warning but loading goes on. A section `[Camera]` logs `no longer supported`.
 

@@ -74,9 +74,9 @@ namespace
     const DecompExtended::Key CHARACTER_KEYS[] = {
         DecompExtended::Float("Graphics", "character_detail_scale", &s_CharacterDetailScale, 15.0f,
                               DecompExtended::SIDE_CLIENT, "factor",
-                              "Factor on the distances at which the characters of bases and "
-                              "cutscenes switch to a coarser level of detail and stop being "
-                              "drawn: above 1 they keep their detail farther away.")
+                              "Scale the distances at which characters in bases "
+                              "and cutscenes switch to simpler models or disappear. "
+                              "Higher values preserve detail farther away.")
             .AtLeast(0.01),
     };
 

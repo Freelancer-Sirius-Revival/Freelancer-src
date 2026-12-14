@@ -1,11 +1,11 @@
 # Server stack: Server.dll, rpclocal, RemoteServer/RemoteClient, FLServer
 
-In Freelancer the client and the game logic talk through two abstract interfaces:
+The client and server communicate through two abstract interfaces.
 
-- `IServer` (client to server): 92 methods plus `PushToServer`.
+- `IServer` (client to server) has 92 methods. Each `IServerImpl` adds `PushToServer`.
 - `IClient` (server to client): 126 slots.
 
-Single player runs the server in the same process. The network game plays the same calls over DirectPlay 8.
+Single player runs the server in the same process. Multiplayer sends the same calls over DirectPlay 8.
 
 The packet protocol is in [rpclocal.md](rpclocal.md).
 
@@ -19,7 +19,9 @@ Slots, argument layouts and addresses in the original are in the `src/include/` 
 | `RemoteClient.dll` | `src/Network/RemoteClient/` | Loaded by the **server**: `IClient`/`IChatClient` over DirectPlay (remote clients) |
 | `FLServer.exe` | `src/FLServer/` | MFC shell of the dedicated server |
 
-The DLL names can mislead: `RemoteServer` is on the client side and `RemoteClient` is on the server side. In the original both are built from one code base (`Network\FLServerPacketHandler.cpp`) with complementary sets of `#define`s. The decomp has a source directory for each. The shared codecs are in `src/Network/RemoteCommon/` and are compiled into both DLLs as separate units, with one version of each decoder for both. Where the two original copies differ, the decomp takes the copy of the DLL that decodes the packet, and the allocation tests of `RemoteClient`'s copies everywhere. Neither is a DACOM component (they are not registered in `COManager`). Both are ordinary DLLs with exports.
+Each remote DLL represents the other end of the connection. The client loads `RemoteServer`, and the server loads `RemoteClient`. Both use ordinary DLL exports and bypass DACOM's `COManager`.
+
+The original builds both DLLs from `Network\FLServerPacketHandler.cpp` with different `#define` settings. The decomp gives each DLL its own source directory. Both compile the same codecs from `src/Network/RemoteCommon/`. When the original implementations differ, the decomp follows the receiving DLL's decoder and uses `RemoteClient`'s allocation checks throughout.
 
 ## Server.dll
 
@@ -37,7 +39,7 @@ Game objects and databases (`PlayerDB`, `CObject`/`CEqObj`/`CShip`, `DataConfig`
 
 Important fields of `SStartupInfo` (size `0x214`): `+0x000` module path (`0x104` bytes), `+0x208` maximum players, `+0x210` `AllowPvp` and `+0x211` `AllowNewPlayers`. The server uses them for damage between players and for account creation.
 
-`Update` in Server is only a heartbeat. `ElapseTime` pushes the physics.
+`Server.dll` uses `Update` for its heartbeat and `ElapseTime` to advance the physics simulation.
 
 Initial state in single player: `Restart.fl` is assembled from the `NewPlayer.fl` template next to the exe and the `initialworld.ini` of the current `DATA`. It is then reused. Changing the DATA set does not recreate it. Jump-hole locks are stored in `[locked_gates]` and `[mPlayer]` and belong to a particular set of missions. Static objects are indestructible because of their `SUBOBJ_ID_ROOT` hull, which comes from `CEqObj::InstToSubobjID`.
 
@@ -60,11 +62,11 @@ freelancer.exe  (ServerConnect.cpp)
   every frame: IServer::Update, ElapseTime
 ```
 
-What follows from this:
+**Startup requirements and failure handling**
 
 1. Both the exe and rpclocal export `GetClientInterface`. This is intended.
 2. `ModulePath` is at offset `+0x000`.
-3. The `rpclocal` of the original cannot be mixed with the decomp's `Server.dll`; both come from the same build and are loaded from the program folder.
+3. Load `rpclocal` and `Server.dll` from the same build in the program folder. The original `rpclocal` is incompatible with the decomp's `Server.dll`.
 4. A failed `IClient::Startup` does not stop the start-up of the server. rpclocal's own `IServer::Startup` returns `false` only when `Server.dll` cannot be loaded or its `Startup` returns `false`.
 
 `IServerImpl::Update` (rpclocal) does these steps each frame:
@@ -131,7 +133,7 @@ FLServer.exe is an MFC application (dynamic MFC 14, multibyte, in the decomp) wi
 `PlayerData::serialize_to_file` (`FUN_06d4ccd0` in the original, `.text:06d4ccd0..06d4ea4f`, `RET 0xc`: `FileName`, `Description`, `DescripStrId`; decomp `src/Game/Server/CharacterFile.cpp`) writes the character file. The file format and the other files are described in [saves-and-initial-world.md](../ini/saves-and-initial-world.md).
 
 - The file is `key = value` text (`fprintf` through `.rdata:s_%s_=_%s_06d6b578`). The magic is `"FLS1"` (`.rdata:06d6b30c`), followed by the XOR-encoded text.
-- The function does not write when the cheat check fired.
+- If the original cheat detector flags the character, the server skips the save.
 - The position and orientation of the player's ship (`.text:06d4d635..06d4d6aa`) come from `IObjInspect` slot 0 in single player. Otherwise they come from `cobject()` (only for `(ObjectClass & 0x503) == 0x503`), then `__RTDynamicCast` to `CRemotePhysicsController` (`.text:06d4d672`). The decomp uses `dynamic_cast<CRemotePhysicsController*>` in `src/Game/Server/CharacterFile.cpp`. When the cast fails, the locals are not written (the original zeroes them at `.text:06d4d427..06d4d43d`).
 - `FUN_06d4ccd0` does not create the account directory. When `fopen` fails, it logs an FDUMP (`PlayerDB.cpp` `0xad4`) and returns `AL = 0` (`.text:06d4cf96..06d4cfb1`). Four calls of `COMMON.DLL::BuildDirectory` in `PlayerDB` create the directory (`.text:06d511b6`, `06d51944`, `06d524da`, `06d53ee0`); the decomp's `PlayerDB` creates it the same way.
 

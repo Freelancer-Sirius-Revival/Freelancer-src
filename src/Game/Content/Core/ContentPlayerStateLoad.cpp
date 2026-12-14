@@ -52,8 +52,8 @@ namespace
     const DecompExtended::Key RANK_KEYS[] = {
         DecompExtended::Int("Rank", "max_level", &s_RankMaxLevel, 40, DecompExtended::SIDE_SERVER,
                           "level",
-                          "Highest rank a ptough_graph_pt line of [PlayerToughnessScale] gives; "
-                          "higher levels are lowered to it.")
+                          "Cap ranks from [PlayerToughnessScale] "
+                          "ptough_graph_pt entries at this level.")
             .AtLeast(1.0),
         DecompExtended::Bool("Rank", "from_worth", &s_RankFromWorth, true,
                            DecompExtended::SIDE_SERVER,

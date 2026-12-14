@@ -1,16 +1,23 @@
 # Freelancer Code Explorer
 
-Interactive static web explorer for the Freelancer C++ codebase: process/module dependency graph, subsystem trees, syntax-highlighted source with clickable symbol links, class hierarchies, cross-module symbol references, mechanically extracted INI data keys, retail address lookup, and build-validated architecture guides with interactive draw-by-draw frame dissections.
+Use the Code Explorer to follow a C++ symbol across modules, inspect a class hierarchy or
+look up an address from Freelancer 1.1. The Explorer links source files to INI keys,
+architecture guides and frame captures that show individual draw calls.
 
 ## Quick start (offline, no Node.js or pip packages required)
 
-The compiled web UI shell is committed under `tools/explorer/ui/`, and the Python generator uses only the Python standard library plus Visual Studio's bundled `libclang.dll`.
+Double-click `tools/explorer/open.bat`. On first launch the script indexes the source code,
+starts a local HTTP server on `127.0.0.1` and opens your browser.
 
-Double-click `tools/explorer/open.bat`. If the code model has not been extracted yet, it runs extraction automatically, then starts a local HTTP server on `127.0.0.1` and opens your browser.
+The repository includes the compiled interface in `tools/explorer/ui/`. The generator uses
+the Python standard library and Visual Studio's `libclang.dll`.
 
-**Docs** opens the repository documentation inside the Explorer. Search by title or file path, follow section links, or open a source reference at its line. Architecture articles open in **Guides** and the subject pages live in **Systems**. The generator copies Markdown from `docs/`, `docs/re/`, `docs/ini/`, the guide format page, referenced project files and images to `data/documents/`. Edit the originals in the repository. The launcher refreshes the copy when files change.
+Open **Docs** to search by title or path, follow section links or jump to a source line.
+**Guides** contains the architecture articles. **Systems** groups the code by feature.
+Edit the original Markdown under `docs/`. The launcher refreshes the local copy in
+`data/documents/`, including linked project files and images.
 
-**Or from a terminal at the repository root (`fl-decomp/`):**
+To run the same steps manually, open a terminal in the repository root.
 
 ```powershell
 # 1. Extract the code model and validate guides (cached per TU under tools/explorer/.cache/tu/)
@@ -20,15 +27,18 @@ python -m tools.explorer.generator extract
 python -m tools.explorer.generator serve
 ```
 
-`extract` parses with MSVC-compatible arguments (`BASE_CLANG_ARGS` and `MSVC_TOLERANCE_ARGS` in `clang_extract.py`) and lists every translation unit that libclang does not parse cleanly; one named in `KNOWN_PARSE_ERRORS` is printed with its reason, any other as `NEW` with its first diagnostic.
+`extract` uses MSVC-compatible arguments (`BASE_CLANG_ARGS` and `MSVC_TOLERANCE_ARGS` in
+`clang_extract.py`). For each translation unit that fails to parse, the command prints
+the reason from `KNOWN_PARSE_ERRORS` or marks it `NEW` and prints the first diagnostic.
 
-Optional `extract` flags:
+**Extraction options**
+
 - `--jobs N`: set parallel libclang worker count (defaults to `cpu_count - 2`).
 - `--only Common,Server`: extract only a subset of modules for fast iteration.
 - `--out DIR`: write JSON shards to a custom directory (default: `tools/explorer/web/public/data`).
 - `--cache DIR`: override per-TU cache directory.
 
-Optional `serve` flags:
+**Server options**
 - `--port 8080`: bind a specific localhost port (default `0` picks a free port).
 - `--no-browser`: start the server without launching a browser tab.
 - `--extract-if-missing`: run `extract` first when `overview.json` is missing or files under `docs/architecture` or `docs/atlas` have changed, and refresh `data/documents/` when repository reference docs have changed.
@@ -66,7 +76,12 @@ Systems groups the code by game feature. Its content is Markdown with front matt
 - `trees/<slug>.md`: a class family tree (front matter `title`, `summary`, `icon`, `root`, `subjects`, optional `max_depth` and `exclude`). The tree is built from the extracted inheritance below `root`; `## Classes` holds one line per class, `- [[Class]] (icon): what it adds over its parent`. A note for a class outside the tree is an error; a class without a note is a warning.
 - `modules/<Module>.md`: the entry points of a module page (front matter `module`, `subjects`). A paragraph on what the module is for, then `## Entry points` with `- [[Symbol or file]]: note` lines.
 
-Inline `[[...]]` references work as in the guides. Icons are the SVG files in `web/src/icons/` (24x24, strokes in `currentColor`, the accent detail in a group of class `a`); a name that is not a file there is an error. Every symbol, file, line range, guide slug, subject slug, module and INI section the content names is resolved; an error names the content file and line. `extract` runs the check and fails on an error; the fast check against the extracted data is:
+Systems pages use the same `[[...]]` links as guides. Store 24?24 SVG icons in
+`web/src/icons/`. Use `currentColor` for strokes and class `a` for the accent group.
+
+During extraction the generator checks icon names, symbols, files, line ranges, guide and
+subject IDs, modules and INI sections. An invalid reference stops extraction and reports
+the file and line. To check the existing index, run either command below.
 
 ```powershell
 python -m tools.explorer.generator validate-atlas            # check only
@@ -81,7 +96,7 @@ python -m unittest discover -s tools/explorer/generator/tests -v
 
 ## Developing the web UI (Node.js 20+ required only when editing `tools/explorer/web/src/`)
 
-Only needed if you modify the Svelte/TypeScript frontend:
+Run these commands from the repository root when changing the Svelte or TypeScript source.
 
 ```powershell
 npm --prefix tools/explorer/web install

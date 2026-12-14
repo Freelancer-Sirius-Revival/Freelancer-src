@@ -61,8 +61,8 @@ namespace
     const DecompExtended::Key CINEMATICS_KEYS[] = {
         DecompExtended::Bool("Cinematics", "escape_skips_all", &s_EscapeSkipsAll, true,
                            DecompExtended::SIDE_CLIENT,
-                           "Escape skips every playing letterboxed sequence, also those the "
-                           "story marks unskippable; false skips only the skippable ones."),
+                           "Allow Escape to skip any letterboxed cutscene. "
+                           "Disable to respect the mission's skip restrictions."),
     };
 
     DecompExtended::Registration s_CinematicsKeysRegistration(CINEMATICS_KEYS);

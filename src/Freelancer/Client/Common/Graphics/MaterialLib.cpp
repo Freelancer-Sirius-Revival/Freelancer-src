@@ -78,9 +78,9 @@ namespace Archetype
         const DecompExtended::Key MATERIAL_KEYS[] = {
             DecompExtended::Int("Graphics", "low_detail_texture_size", &s_LowDetailTextureSize, 128,
                               DecompExtended::SIDE_CLIENT, "pixels",
-                              "Largest width and height of a model texture while the high detail "
-                              "textures option is off; a larger texture loads halved until it "
-                              "fits. 0 loads every texture at full size.")
+                              "Maximum texture width and height with high detail textures "
+                              "disabled. Halve larger textures repeatedly until they "
+                              "fit. Set to 0 to load all textures at full size.")
                 .AtLeast(0.0),
         };
 

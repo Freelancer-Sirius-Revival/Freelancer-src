@@ -2,13 +2,13 @@
 module: Common
 subjects: [ships, equipment-and-weapons, physics-and-collision, data-files-and-archetypes, ai-and-npcs]
 ---
-Both client and server load Common.dll. It holds the objects of space ([[CObject]] and its tree), the archetypes read from the data files, equipment, the AI behaviors, the physics on Ipion, the universe with its systems, bases and zones, reputation, and the ini reader. Code here runs the same on both sides, so a ship flies the same on the server and on the client.
+Common.dll provides the same ship simulation to the client and server. It defines space objects ([[CObject]] and its subclasses), equipment, AI behaviors and Ipion physics. Its INI reader loads archetypes, systems, bases, zones and reputation data.
 
 ## Entry points
-- [[DataConfig::Startup]]: reads the data list of `freelancer.ini` and every loader behind it.
-- [[CObject]]: the base of every object in space.
-- [[CShip]]: the ship object.
-- [[Archetype::CRootArchetype]]: the base of the archetypes.
-- [[IBehaviorManager]]: the AI of a ship.
-- [[CPhysicalSystem]]: the physics world of a system.
-- [[INIReader]]: the reader of text and binary ini files.
+- [[DataConfig::Startup]]: reads the data file list in `freelancer.ini` and calls the corresponding loaders.
+- [[CObject]]: base class for all objects in space.
+- [[CShip]]: ship simulation.
+- [[Archetype::CRootArchetype]]: base class for all archetypes.
+- [[IBehaviorManager]]: ship AI.
+- [[CPhysicalSystem]]: physics simulation for one star system.
+- [[INIReader]]: parses text and binary INI files.

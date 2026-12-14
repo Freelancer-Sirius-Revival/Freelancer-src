@@ -2,9 +2,9 @@
 module: gundll
 subjects: [network-and-server]
 ---
-Dedicated servers register and clients fetch server lists through gundll over DirectPlay 8 with XML documents in its messages.
+Dedicated servers use gundll to register with a list server. Clients use it to retrieve the server list. Both exchange XML messages over DirectPlay 8.
 
 ## Entry points
 - [[CGunConnection]]: the connection object behind `IGunConnection`.
 - [[CGunDP8Client]]: the DirectPlay 8 transport.
-- [[src/Network/GunDll/XMLParser.cpp]]: the XML reader of its messages.
+- [[src/Network/GunDll/XMLParser.cpp]]: parses XML messages.

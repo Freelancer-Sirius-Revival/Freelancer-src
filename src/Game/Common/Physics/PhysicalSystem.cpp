@@ -73,8 +73,8 @@ namespace
     const DecompExtended::Key PHYSICS_KEYS[] = {
         DecompExtended::Float("Physics", "collision_tolerance", &s_CollisionTolerance, 0.01f,
                             DecompExtended::SIDE_MUST_MATCH, "m",
-                            "Collision tolerance of the physics; the contact, friction and impact "
-                            "distances follow from it. Changes how contacts feel everywhere.")
+                            "Base distance used to calculate contact, friction and "
+                            "impact thresholds throughout the physics simulation.")
             .Range(0.0001, 1.0),
         DecompExtended::Bool("Physics", "slow_motion_extra_damping", &g_IvpSlowMotionExtraDamping,
                            true, DecompExtended::SIDE_MUST_MATCH,

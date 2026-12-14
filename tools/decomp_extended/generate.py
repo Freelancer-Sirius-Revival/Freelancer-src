@@ -413,47 +413,55 @@ def doc_text(keys):
     lines = [
         "# decomp_extended.ini",
         "",
-        "`decomp_extended.ini` holds values that the original game keeps in its code: distances, "
-        "speeds, times and limits that modders change by patching the binaries. Only the decomp "
-        "reads it. Without the file or without a key every value is the default the tables below "
-        "give. Most defaults are the original's values; [deviations.md](../deviations.md#defaults-that-differ-from-the-original) "
-        "(along with `[Display] mode` and `[Lighting] object_light_count`) lists every key whose "
-        "default differs from the original.",
+        "Use `decomp_extended.ini` to adjust settings such as distances, speeds and time limits. "
+        "Freelancer 1.1 hardcodes these values. The decomp uses the defaults below for any "
+        "missing keys. See [differences from the "
+        "original](../deviations.md#defaults-that-differ-from-the-original) for changed defaults, "
+        "including display mode and object lighting.",
         "",
-        "*File location:* `decomp_extended.ini` in the data folder, beside the EXE "
-        "(`freelancer.exe`, `FLServer.exe`), or both. When both exist both are read: the data "
-        "folder's first, then the one beside the EXE, whose values take precedence for a key both "
-        "set (a mod ships its values in the data folder, a player overrides them beside the EXE). "
-        "A rejected value in the file beside the EXE leaves the data folder's value. Errors name "
-        "the file they are in. The line `decomp_extended = <name or path>` in `[Data]` of "
-        "`freelancer.ini` is optional: it names another file, a relative name looked for in the "
-        "same two folders and read in the same order, an absolute path read alone; "
-        "`decomp_extended = none` or an empty value reads no file. A log line at start names the "
-        "files read (full paths), or says that none was found. "
-        "The template [bin/decomp_extended.ini](../../bin/decomp_extended.ini) lists every key at its "
-        "default, commented out; read as it is, it overrides nothing.",
+        "**File locations and overrides**",
         "",
-        "*Value syntax and validation* (names are case-insensitive; repeated keys use the last line; "
-        "out-of-range, wrong-type, or unknown entries are logged once via `FDUMP` and keep the default):",
+        "The game reads `decomp_extended.ini` from the data folder first, then applies overrides "
+        "from the file beside `freelancer.exe` or `FLServer.exe`. A mod can supply defaults in "
+        "`DATA`. To override one setting, uncomment the key in the [local "
+        "template](../../bin/decomp_extended.ini) and edit its value. An invalid override leaves "
+        "the data folder's value in effect.",
         "",
-        "- **Numbers** (`int`, `float`): plain numbers in the unit given below.",
-        "- **`bool`**: `true` or `false`.",
-        "- **`text`**: raw text without quotes.",
-        "- **`colour`**: `r, g, b` or `r, g, b, a` (0–255 per channel; omitting alpha keeps the default alpha).",
-        "- **`enum` / `flags`**: one name (or comma-separated names, or empty for `flags`) from the Range column.",
-        "- **`int list`**: comma-separated whole numbers.",
-        "- ***Read by* / *must match***: names which side reads the key; *must match* means client and server each read their own file and must agree.",
+        "To change the filename, set `decomp_extended = <name or path>` under `[Data]` in "
+        "`freelancer.ini`. A relative path uses both folders in the same order. An absolute path "
+        "loads only that file. Set the value to `none` or leave it empty to skip both files.",
         "",
-        "*When it is read:* once, at process start. "
-        "`freelancer.exe` reads it right after `[Freelancer] data path`, before the error log, "
-        "the spew log, the window, the engine DLLs and the performance options; `FLServer.exe` "
-        "reads it once it has opened the data folder. A DLL that loads later takes the values "
-        "when it loads. Its log lines reach the game's log once the log is set up "
-        "(`[Error]` in `freelancer.ini`; on the server, when the server starts).",
+        "**Syntax and validation**",
         "",
-        "This page, the template and `src/Game/Common/Core/DecompExtendedNames.inc` are written by "
-        "`tools/decomp_extended/generate.py` from the key tables in the code "
-        "([DecompExtended.h](../../src/include/Common/DecompExtended.h)).",
+        "Names are case-insensitive. If a key appears more than once, the last entry wins. The "
+        "game logs unknown keys, invalid types and out-of-range values once via `g_Fdump`. Invalid "
+        "entries leave the previous value or default in effect.",
+        "",
+        "- Enter numbers (`int`, `float`) in the units shown in the table.",
+        "- Use `true` or `false` for `bool` and unquoted text for `text`.",
+        "- For `colour`, enter `r, g, b` or `r, g, b, a` with values from 0 to 255. Omit alpha to "
+        "keep its default.",
+        "- For `enum`, choose one name from the Range column. For `flags`, enter comma-separated "
+        "names or leave the value empty.",
+        "- For `int list`, separate whole numbers with commas.",
+        "",
+        "**Client and server settings**",
+        "",
+        "The *Read by* column identifies which process uses the setting. For *must match* "
+        "entries, set the same value on the client and the server.",
+        "",
+        "Restart after editing. The client reads settings immediately after `[Freelancer] data "
+        "path`, before it creates the window, loads engine DLLs or applies performance options. "
+        "The server reads settings after opening the data folder. DLLs loaded later receive their "
+        "values at load time.",
+        "",
+        "The startup log lists the full paths of loaded files or reports that no file was found. "
+        "Errors identify the affected file. Early messages appear once logging starts (`[Error]` "
+        "in `freelancer.ini` on the client, server startup on FLServer).",
+        "",
+        "`tools/decomp_extended/generate.py` builds this reference, the template and "
+        "`src/Game/Common/Core/DecompExtendedNames.inc` from the [key "
+        "declarations](../../src/include/Common/DecompExtended.h).",
         "",
         "## Sections",
         "",
@@ -476,12 +484,10 @@ def doc_text(keys):
 
 def template_text(keys):
     lines = [
-        "; decomp_extended.ini: the decomp's own settings for values the original keeps in its code.",
-        "; Reference: docs\\ini\\decomp_extended.md. Read from the data folder and from beside the EXE;",
-        "; when both exist, the values beside the EXE take precedence. [Data] decomp_extended in",
-        "; freelancer.ini can name another file or switch it off (none). Every key below is commented",
-        "; out at its default, so this file overrides nothing as it is; remove the ';' in front of a",
-        "; key to change it.",
+        "; Uncomment a key and edit its value to override the default. Restart to apply changes.",
+        "; The game reads DATA first, then applies overrides from the file beside the executable.",
+        "; To change the filename or disable loading (none), set decomp_extended under [Data]",
+        "; in freelancer.ini. See docs\\ini\\decomp_extended.md for the full settings reference.",
         "; Written by tools\\decomp_extended\\generate.py from the key tables in the code.",
     ]
     for section, section_keys in sections(keys):

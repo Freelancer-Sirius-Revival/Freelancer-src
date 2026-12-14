@@ -5,18 +5,18 @@ icon: effect
 order: 12
 guides: [alchemy-effects, object-lights-and-beam-lights, dormant-features]
 ---
-Particle effects are Alchemy effects: alchemy.dll reads `.ale` effect libraries ([[AlchemyImpl::CFXEffectLibrary]]) and updates and draws their node trees ([[AlchemyImpl::CAlchemy]]). The client wraps each running effect in a [[CEffectBase]] attached to a game object, picked by nickname from the effect archetypes ([[EffectArch]]). Explosions, hit effects and fuse actions start such effects; lights are engine lights the client places for systems, bases and equipment.
+Explosions, hits and fuse actions can start particle effects. The client looks up an [[EffectArch]] by nickname and attaches a [[CEffectBase]] instance to the game object. In alchemy.dll, [[AlchemyImpl::CFXEffectLibrary]] reads `.ale` libraries and [[AlchemyImpl::CAlchemy]] updates and draws the effect nodes. The client also places lights for systems, bases and equipment.
 
 ## Entry points
-- [[CEffectBase]]: the base of the client's effects: reference count, attachment to an object, world transform.
-- [[EffectArch]]: one effect archetype of the effects ini files.
-- [[FindEffectArch]]: the lookup of an effect archetype by id.
+- [[CEffectBase]]: tracks references, object attachment and world transform for client effects.
+- [[EffectArch]]: effect definition from an INI file.
+- [[FindEffectArch]]: looks up an effect archetype by ID.
 - [[CParticleEffect]]: the family of Alchemy particle effects on the client.
-- [[AlchemyImpl::CAlchemy]]: the effect engine: node trees, update, draw.
+- [[AlchemyImpl::CAlchemy]]: updates and draws effect trees.
 - [[AlchemyImpl::CFXEffectLibrary]]: loads `.ale` files and creates effects from them.
-- [[CAction_Explode]]: an exploding object: effects, debris and shatter.
-- [[ClientFuseDB]]: the client's fuses, the effect side of destroyed parts.
-- [[CEngineLight]]: a light for the engine: the Direct3D light and its attenuation curve.
+- [[CAction_Explode]]: handles explosion effects, debris and shattering.
+- [[ClientFuseDB]]: client effects for destroyed parts.
+- [[CEngineLight]]: Direct3D light and its attenuation curve.
 
 ## Modules
 - Freelancer: effects in `src/Freelancer/Client/Space/Effects`, effect archetypes and lights in `src/Freelancer/Client/Common/Graphics`.

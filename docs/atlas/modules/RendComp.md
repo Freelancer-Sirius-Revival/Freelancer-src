@@ -2,7 +2,7 @@
 module: RendComp
 subjects: [rendering]
 ---
-[[CRenderManager]] loads the mesh plugins, culls instances, picks levels of detail and hands mesh parts to their materials. The plugins are the VMesh, sphere and tri-mesh formats.
+[[CRenderManager]] loads plugins for VMesh, sphere and tri-mesh models. It culls instances, selects levels of detail and passes mesh parts to their materials for drawing.
 
 ## Entry points
 - [[CRenderManager]]: the renderer.

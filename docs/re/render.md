@@ -4,13 +4,13 @@
 
 Materials, textures and their factories are described in [shading.md](shading.md). Effects and particles are in [alchemy.md](alchemy.md).
 
-Facts about single functions, and their addresses in the original, are in the comments at each function in `src/Engine/RP9`, `src/Engine/RendComp`, `src/Engine/Shading`, `src/Engine/FLMaterials` and `src/Engine/XImage`. The slot headers are in `src/include/Render/`. The deliberate differences in behaviour from the original are in [deviations.md](../deviations.md), the defects of the original that the decomp corrects are in [retail_bugs_fixed.md](../retail_bugs_fixed.md), and those it keeps are in [retail_bugs_kept.md](../retail_bugs_kept.md).
+Function comments in `src/Engine/RP9`, `src/Engine/RendComp`, `src/Engine/Shading`, `src/Engine/FLMaterials` and `src/Engine/XImage` include original addresses. The interface headers in `src/include/Render/` document vtable slots.
 
-The pipeline built from `src/` is `RP9.dll`, which does the work of the original's `rp8.dll` on Direct3D 9 (described in [rp9.md](rp9.md)). The tree has no Direct3D 8 project.
+The only pipeline built from `src/` is `RP9.dll`, the [Direct3D 9 pipeline](rp9.md). It replaces the original Direct3D 8 implementation in `rp8.dll`. See [intentional changes](../deviations.md), [fixed defects](../retail_bugs_fixed.md) and [preserved defects](../retail_bugs_kept.md).
 
 ## Composition
 
-| DLL | Sources | What it does |
+| DLL | Sources | Responsibility |
 |-----|---------|--------------|
 | `RP9.dll` | `src/Engine/RP9/` | Direct3D 9 wrapper (retail's `rp8.dll` is the Direct3D 8 original): device, textures, VB/IB, states, lights, draw. The `DirectX9` factory |
 | `Shading.dll` | `src/Engine/Shading/` | Texture and material libraries, batcher, material animation — see [shading.md](shading.md) |
@@ -48,7 +48,7 @@ On the client, `[System]` has no separate `MaterialLibrary` entry. The material 
 
 The next table shows which component requests which interfaces in `Initialize`. The interface names are those of the `IID_` constants in `src/include/DACOM/IIDs.h`. The IID string of the pipeline is `1.11_IRenderPipeline8B`.
 
-| Component | Takes |
+| Component | Interfaces requested during initialization |
 |-----------|-------|
 | `DALib` | `IRenderPipeline` (then, from the pipeline, `IRPDraw`, `IRPIndexBuffer`, `IRPVertexBuffer`) and `IVertexBufferManager` from the container |
 | `RenderManager` | from the parent `IRenderPipeline`, `IVertexBufferManager`, `IMaterialLibrary`; from the pipeline `IRPVertexBuffer`, `IRPIndexBuffer`, `IRPDraw`; from itself `IEngine`. A miss on `IVertexBufferManager`, VB/IB/Draw or `IEngine` makes `Initialize` return `-1`; without `IMaterialLibrary` it only writes `FDUMP` |
@@ -60,7 +60,7 @@ The next table shows which component requests which interfaces in `Initialize`. 
 
 A single `DirectX9` object (`CDirectX9`, `src/Engine/RP9/RP9Internal.h`) provides eight interfaces at once. Each is its own sub-object with its own vtable: `IRenderPipeline`, `IVertexBufferManager`, `IRPDraw`, `IRPIndexBuffer`, `IRPVertexBuffer`, `IGammaControl`, `IRPTexture` and `IAggregateComponent`.
 
-The main interface has 77 slots. Slot names, signatures and addresses in the original are in `src/include/Render/IRenderPipeline.h` and in the `// RP8: <class>::<name>` comments on the members in `src/Engine/RP9/RP9.cpp`, `StateCache.cpp`, `Texture.cpp`, `VertexConvert.cpp` and `Buffers.cpp`. The name of a method in the original is known only where the body of the original function contains an `FDUMP` string with it. For the differences between Direct3D 9 and what `rp8.dll` does with Direct3D 8, see [rp9.md](rp9.md).
+The main interface has 77 slots. Slot names, signatures and addresses in the original are in `src/include/Render/IRenderPipeline.h` and in the `// RP8: <class>::<name>` comments on the members in `src/Engine/RP9/RP9.cpp`, `StateCache.cpp`, `Texture.cpp`, `VertexConvert.cpp` and `Buffers.cpp`. Original method names are known only when they appear in an `FDUMP` string inside the function. For the differences between Direct3D 9 and what `rp8.dll` does with Direct3D 8, see [rp9.md](rp9.md).
 
 Device lifecycle:
 
@@ -74,7 +74,7 @@ The `[RenderPipeline]` keys configure the device: `DeviceId`, `DeviceType`, the 
 
 `QueryDeviceAbility(index)` reads the capabilities. ximage uses the indices 5, 6 and 7 (`TEXTURE_SQUARE_ONLY`, `TEXTURE_MAX_WIDTH`, `TEXTURE_MAX_HEIGHT`). Cubemap loading checks `TEXTURE_CUBEMAPS`.
 
-Things to know before editing RP9 code:
+**RP9 implementation details**
 
 - **Textures.** A texture handle is an 8-byte wrapper `{IDirect3DTexture9* | cube, kind}` (`Rp9TextureHandle`). File loading (`IRPTexture`) goes through `src/Engine/RP9/Image.*`. It replaces the D3DX 8.1 that the original links statically (the original has no `d3dx8.dll` import). The decomp needs no D3DX library or DLL. The file bytes are read through the supplied `IFileSystem` (map and view) and are not copied.
 - **States.** Requests for render and texture-stage states are deferred and merged in `FlushDrawState` before every draw, as in the original. `GetPipelineState` reads a separate mirror and does not read the queue. The light manager (`StateCache`) works as in the original: light entries, a pool of 64 indices and a deferred `LightEnable`.
@@ -93,7 +93,7 @@ Before submit, the plugin sets the matrices. If pipeline state 7 (`VIEWSPACE_LIG
 
 The material is found by the CRC of its name in `IMaterialLibrary` (`FindMaterialByCRC`, which does not create one). When the plugin claims an archetype, it loads `Texture library` and `Material library` from the same UTF.
 
-Who draws GPU primitives:
+**Submitting primitives to the GPU**
 
 - `VMesh` and `SphereMesh` do not draw primitives themselves. The submit slot (10) of the material goes to pipeline slot 72 (`DrawIndexedPrimitiveVB`). If the submit has the flag `0x100` set (`VMesh` adds `0x10C`), it goes to `IRPDraw` slot 3.
 - Only `VMeshWire` (wireframe and collision, primitive `2`) and the client callback of `BigImage` (screen tiles) call `IRPDraw` directly.
@@ -119,7 +119,7 @@ After the header come the facegroups of 0xC bytes (material CRC, vertex range, i
 
 ## ximage: BigImage
 
-The module does not decode files. Shading reads TGA and DDS, and the decoded raster arrives ready.
+Shading decodes TGA and DDS files before passing the raster to ximage.
 
 `BigImage` accepts a raster (a raw buffer or an `IBigImageSource`) and cuts it into tiles by the device limits (`QueryDeviceAbility` 6 and 7). Without `TEXTURE_SQUARE_ONLY`, the trailing tiles are rounded up to a power of two. It creates one texture per tile through the pipeline (`CreateTexture`, `SetTextureLevelData`) and stores UV quads (8 floats per tile).
 

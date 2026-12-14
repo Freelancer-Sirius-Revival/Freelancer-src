@@ -1,8 +1,10 @@
 # AI personalities, encounters, factions, NPC ships and loot
 
-This page documents the INI-style tables that the Content module (`Content.dll`, source in `src/Game/Content/`) reads to drive NPC behaviour: pilot personalities, formations, encounter parameter files, random encounters, faction properties, NPC ship archetypes and loot tables. All files use the common `INI_Reader` grammar and exist as binary (BINI) or plain-text INI; the reader makes no difference between the two (see [parsers.md](parsers.md)).
+NPC ships combine an archetype, loadout and pilot personality. Encounter files determine which ships spawn together, while faction and loot tables control their affiliations and cargo drops. `Content.dll` (`src/Game/Content/`) reads both text and binary (BINI) files through [`INI_Reader`](parsers.md).
 
-**File location / how it is found.** Every file on this page is opened with `OpenContentDataINI(relativePath, reader)` ([DataPath.cpp](../../src/Game/Content/Core/DataPath.cpp#L16)): the relative name (backslash separators) is joined to the Data directory, which is the `data path` entry of `freelancer.ini` section `[Freelancer]` (see [freelancer-ini.md](freelancer-ini.md)); no `[Data]` key lists these files, the names are literals in code. The fixed-name tables are loaded once, when the `GameSupport` controller is constructed, by `LoadContentGameTables` ([GameTables.cpp](../../src/Game/Content/Core/GameTables.cpp#L37)). A file that cannot be opened is not reported: the loader runs on an unopened reader and finds no sections. Encounter parameter files are the exception: their names come from the system files (see [systems-and-bases.md](systems-and-bases.md)).
+**File locations.** [OpenContentDataINI](../../src/Game/Content/Core/DataPath.cpp#L16) resolves each relative path against `[Freelancer] data path` in [freelancer.ini](freelancer-ini.md). Use backslashes. The code defines the fixed paths directly, so these files have no `[Data]` entry. [System files](systems-and-bases.md) supply the encounter parameter paths.
+
+[LoadContentGameTables](../../src/Game/Content/Core/GameTables.cpp#L37) runs once during `GameSupport` construction to read the fixed tables. Missing files produce empty tables without a warning.
 
 ## Conventions used by every table below
 
@@ -30,14 +32,16 @@ This page documents the INI-style tables that the Content module (`Content.dll`,
 
 ## 1. Pilot personalities: `missions\pilots_population.ini`, `missions\pilots_story.ini`
 
-Both files are read by the same function, `LoadPilotPersonalities` ([PilotPersonalities.cpp:1010](../../src/Game/Content/NPCs/PilotPersonalities.cpp#L1010)), population file first, story file second. A file is a flat list of sections:
+[LoadPilotPersonalities](../../src/Game/Content/NPCs/PilotPersonalities.cpp#L1010) loads `pilots_population.ini` before `pilots_story.ini`. Both files use the same structure.
 
 * 16 **block sections** that each describe one behaviour module (`[EvadeDodgeBlock]`, `[EvadeBreakBlock]`, `[BuzzHeadTowardBlock]`, `[BuzzPassByBlock]`, `[TrailBlock]`, `[StrafeBlock]`, `[EngineKillBlock]`, `[RepairBlock]`, `[GunBlock]`, `[MineBlock]`, `[MissileBlock]`, `[DamageReactionBlock]`, `[MissileReactionBlock]`, `[CountermeasureBlock]`, `[FormationBlock]`, `[JobBlock]`);
 * `[Pilot]` sections that name one block of each kind.
 
-Each block starts from the default values of the matching `pub::AI::Personality` sub-structure (constructors in [Personality.cpp](../../src/Game/Common/AI/Personality.cpp#L38); the "Default" columns below are those constructor values), then applies the keys it finds. A block is stored under `CreateID(nickname)`; a block without `nickname`, or with a nickname that is already stored, is discarded (first definition wins, per block kind). Because the files are loaded in a fixed order, a nickname defined in `pilots_population.ini` cannot be redefined in `pilots_story.ini`.
+The loader starts each block with its `pub::AI::Personality` [constructor defaults](../../src/Game/Common/AI/Personality.cpp#L38), then applies the INI values. Every block needs a `nickname`. For each block type the loader keeps only the first definition of `CreateID(nickname)`. A story block therefore cannot override a population block with the same type and nickname.
 
-Conventions in the block tables: **deg** = the file value is in degrees and is multiplied by pi/180 on load (the default is given in degrees too); "weight key" = `key = NAME, weight` where `NAME` is one of the listed words (case-insensitive, an unlisted word is ignored) and `weight` is value 1 as float; `trueFalse` = the text rule `TRUE` -> true, `FALSE` -> false, **any other text -> true** (case-insensitive, value 0). Every block also accepts `nickname` (string, hashed id of the block).
+- **deg** marks angles in degrees, including defaults. The loader multiplies file values by pi/180.
+- **weight key** takes `key = NAME, weight`. The loader ignores unknown names, matches listed names case-insensitively and reads the weight as a float.
+- **trueFalse** checks value 0 case-insensitively. Only `FALSE` disables the option. `TRUE` and **all other text** enable it.
 
 ### 1.1 `[EvadeDodgeBlock]`
 
@@ -260,7 +264,7 @@ A "toughness word" is `EASIEST` (0), `EASY` (1), `EQUAL` (2), `HARD` (3) or `HAR
 | `attack_preference` | repeated: class word, range, weapons | see `attack_order` | Value 0 ship class word, value 1 float range, value 2 text containing any of `GUNS` (1), `GUIDED` (2), `UNGUIDED` (4), `TORPEDO` (8), tested on the upper-cased text. `UNGUIDED` also contains `GUIDED`, so it sets both bits 2 and 4. The n-th occurrence fills record n; at most 12 records. An unknown class word leaves that record as it was; the list is always terminated after the record just processed. |
 | `attack_subtarget_order` | list of words | `ANYTHING` | Separators space, comma, tab. Words: `ANYTHING` (6), `GUNS` (0), `TURRETS` (1), `LAUNCHERS` (2), `TOWERS` (3), `ENGINES` (4), `HULL` (5); unknown words are skipped. The list is not length-checked. |
 | `field_targeting` | string | `ALWAYS` (3) | `NEVER` (0), `LOW_DENSITY` (1), `HIGH_DENSITY` (2), `ALWAYS` (3); any other text -> 1. |
-| `force_attack_formation` | trueFalse | false | Also marks the value as "set": a job that sets it overrides the pilot's earlier value, a job that does not leaves it. |
+| `force_attack_formation` | trueFalse | false | An explicit value overrides the pilot's setting. Omitting the key preserves it. |
 | `allow_player_targeting` | trueFalse | true | |
 
 ### 1.10 `[Pilot]`
@@ -303,7 +307,9 @@ pos = 60, 0, -40
 
 ## 3. Encounter parameter files
 
-An encounter parameter file defines what a zone can spawn. The file name is given by the `[EncounterParameters]` section of a system file (second value line, see [systems-and-bases.md](systems-and-bases.md#31-encounterparameters)), the path is relative to the Data path, and the file is parsed by the constructor of `EncounterParameters` ([EncounterParameters.cpp:312](../../src/Game/Content/Encounters/EncounterParameters.cpp#L312)) once per `[EncounterParameters]` entry. The file must contain at least one `[EncounterFormation]` section; without one the code indexes an empty array (undefined behaviour, as in retail). A zone then selects an encounter with `encounter = id, level, chance` (see [systems-and-bases.md](systems-and-bases.md#34-zone-sections-systemzoneenumeratorcpp-and-zonepopulationcpp)).
+A zone selects a spawn with [`encounter = id, level, chance`](systems-and-bases.md#34-zone-sections-systemzoneenumeratorcpp-and-zonepopulationcpp). In the system file, the second line of [`[EncounterParameters]`](systems-and-bases.md#31-encounterparameters) gives the path relative to the data folder. [EncounterParameters](../../src/Game/Content/Encounters/EncounterParameters.cpp#L312) parses the file once per entry.
+
+Include at least one `[EncounterFormation]` section. Without one, both versions of the game index an empty array, which is undefined behaviour.
 
 ### 3.1 `[EncounterFormation]`
 
@@ -343,11 +349,11 @@ If the file has no `permutation` key, one permutation containing every formation
 
 ## 4. Random encounters
 
-A random encounter is a scripted ambush with a "populator" (when it triggers) and a parameter object (what it creates). A **mission file** declares it as an `[MsnRandEnc]` section ([missions.md](missions.md)). **Save data** declares it as a `[RandomEncounter]` section.
+A random encounter is a scripted ambush. The populator determines when the ambush starts, and the parameter object specifies what spawns. [Missions](missions.md) store the settings in `[MsnRandEnc]` and saves use `[RandomEncounter]`.
 
-In both, the mission code reads `nickname` and `encounter_type`. `encounter_type` selects the populator: `TL_Attack` (case-insensitive, attack on a trade lane) or `SP_Attack` (attack in open space). Any other value keeps the previous objects.
+The mission loader reads `nickname` and `encounter_type`. The type selects either a [trade lane ambush](../../src/Game/Content/Encounters/RandomEncounters.cpp#L1208) (`TL_Attack`, case-insensitive) or an [open-space ambush](../../src/Game/Content/Encounters/RandomEncounters.cpp#L1444) (`SP_Attack`). Unknown types leave the previous objects unchanged.
 
-The populator then reads the same section again with the keys below ([TL: RandomEncounters.cpp:1208](../../src/Game/Content/Encounters/RandomEncounters.cpp#L1208), [SP: :1444](../../src/Game/Content/Encounters/RandomEncounters.cpp#L1444)). The reader state is saved and restored, so the pass of the mission loader is not affected. The same objects write these keys back when a game is saved.
+The populator rereads the section, then restores the reader position so the mission loader can continue. The same objects write these keys to the save file.
 
 ### 4.1 Keys shared by `TL_Attack` and `SP_Attack`
 
@@ -398,7 +404,7 @@ The `[KillableSolar]` and `[critical_loot]` tables loaded by the random-mission 
 
 Source: [FactionProps.cpp:746](../../src/Game/Content/NPCs/FactionProps.cpp#L746).
 
-One section per faction. A section is stored under the group of the most recent `affiliation` key (the variable is not reset between sections, so a section without `affiliation` reuses the previous section's group, initially 0); two tables are filled (properties and name tables) and a second section for the same group is dropped (first definition wins). Defaults come from the constructor at [FactionProps.cpp:232](../../src/Game/Content/NPCs/FactionProps.cpp#L232).
+Use one section per faction and set `affiliation` in each. If you omit it, the section reuses the previous faction ID (initially 0). Only the first section for each faction populates the property and name tables. See [FactionProps.cpp:232](../../src/Game/Content/NPCs/FactionProps.cpp#L232) for defaults.
 
 | Key | Type | Default | Meaning / allowed values |
 |---|---|---|---|
@@ -472,9 +478,9 @@ Read by the `Story` launcher controller at construction ([StoryLauncher.cpp:33](
 |---|---|---|---|
 | `nickname` | id | none | Record id. |
 | `base_appr` | string | none | Costume nickname (`GetCostumeID`); if it resolves, the whole appearance is copied from it. Later `head`/`body`/... lines overwrite single parts. |
-| `head` | string | 0 | Head body part. |
-| `body` | string | 0 | Body body part. |
-| `lefthand`, `righthand` | string | 0 | Hand body parts. |
+| `head` | string | 0 | Head model. |
+| `body` | string | 0 | Body model. |
+| `lefthand`, `righthand` | string | 0 | Left and right hand models. |
 | `accessory` | string | - | Repeatable accessory nickname; the count grows per line. |
 | `voice` | string | 0 | Voice nickname (`GetVoiceID`). |
 | `individual_name` | int | 0 | Resource id of the character's name. |
@@ -484,7 +490,7 @@ Read by the `Story` launcher controller at construction ([StoryLauncher.cpp:33](
 
 Source: [NpcArchetypes.cpp:367](../../src/Game/Content/NPCs/NpcArchetypes.cpp#L367).
 
-Mission files ([missions.md](missions.md)) declare actors with `[NPC]`; `LoadMsnNpc` reads these keys. The function's "has a nickname" result is not tested by its caller: the record is stored under its nickname id (first definition wins), a record without a nickname is stored under id 0.
+Mission files ([missions.md](missions.md)) declare actors with `[NPC]`; `LoadMsnNpc` reads these keys. The caller ignores the return value and stores unnamed records under ID 0. For each ID, the first definition wins.
 
 | Key | Type | Default | Meaning |
 |---|---|---|---|
@@ -507,7 +513,7 @@ The file is read twice, with a `reset()` in between: `[mLootProps]` sections by 
 
 ### 7.1 `[mLootProps]`
 
-Describes how many units of a good drop from a destroyed NPC. A good with no record uses the records whose nicknames are exactly `default_commodity` or `default_equipment` (no null check: those two records must exist).
+Describes how many units of a good drop from a destroyed NPC. Always define `default_commodity` and `default_equipment`. The loader uses these fallbacks for unlisted goods without checking whether they exist.
 
 | Key | Type | Default | Meaning |
 |---|---|---|---|

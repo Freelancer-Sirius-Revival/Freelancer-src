@@ -2,20 +2,20 @@
 
 DALib links DACOM components together and gives shared access to the engine, sound, renderer and file system interfaces. The public declarations are in `src/include/DALib/DALib.h`, `Net.h` and `MD5Hash.h`. The implementations are in `src/Engine/DALib/`.
 
-Initialization obtains interfaces through SystemContainer, then sets up sound, the engine and the effects library. Global references are released in a fixed order. The result of the last Release is kept between calls, so that remaining references can be checked. Exported type names and static members are kept. Interfaces use the shared component headers. The open-data descriptor keeps its own size.
+At startup, DALib queries SystemContainer for the interfaces and initializes sound, the engine and the effects library. At shutdown it releases global references in a fixed order and retains the last `Release` result between calls to check for outstanding references. Exported type names and static members are unchanged. Interfaces use shared component headers. The open-data descriptor retains its own size.
 
-DirectPlay notifications are placed into synchronized queues and handed to the game handlers during DispatchMsgs. Received DirectPlay buffers are returned through ReturnBuffer. Copied enumeration replies and outgoing data have separate malloc and free ownership. The registry of server-side client proxies is shared by the module and is not kept per server. zlib streams are created when first used, independently for receiving and sending, and are reset after each operation.
+`DispatchMsgs` delivers queued DirectPlay notifications to game handlers. DALib synchronizes the queues and returns received buffers through `ReturnBuffer`. Copied enumeration replies and outgoing data use separate `malloc` and `free` allocations. All servers in the module share one registry of client proxies. DALib creates separate zlib streams for sending and receiving on first use and resets them after each operation.
 
 ## Sending on the server
 
 On the server, `CDPClientProxy::Send` queues a copy of each message. `SendMsgs` (`0x065c3730`) sends the queue in blocks.
 
 - Whole messages are packed into a batch of up to `0x400` bytes. A message that does not fit sends the batch first.
-- A block goes out deflated when the deflated size is less than or equal to the raw size, and raw otherwise. The compressor refuses blocks under `0x20` bytes.
-- Nothing on the wire marks a deflated block. The client tries to inflate every block into `0x7fff` bytes and takes it raw when that fails.
+- The server sends compressed data only when compression does not increase the block size. Blocks under `0x20` bytes always go out uncompressed.
+- The protocol has no compression flag. The client tries to decompress each block into a `0x7fff`-byte buffer. If decompression fails, it uses the original bytes.
 - A message larger than a batch goes out on its own. From `0x7fff` bytes it goes out raw. Below that it goes out deflated or raw as above, preceded by a zero-length send of the empty batch. Every message of `0x401..0x7ffe` bytes therefore follows a zero-length send.
-- Each send result becomes the connected flag of the proxy, and nothing sets it back. After one failed send the proxy sends nothing more, while `Send` keeps queueing and counting.
-- The messages of a batch whose send fails are lost, because they have already left the queue. A message that is sent on its own and whose send fails is lost too.
+- Each send updates the proxy's connection flag. A failure clears the flag permanently. After one failed send the proxy sends nothing more, while `Send` keeps queueing and counting.
+- The proxy removes messages from the queue before sending. A failed send loses the entire batch or individual message.
 
 ## GUN wrapper and MD5
 

@@ -54,8 +54,8 @@ namespace
                            "regardless."),
         DecompExtended::Text("Story", "ship_purchase_reputation_group",
                            s_ShipPurchaseReputationGroup, "gd_bh_grp", DecompExtended::SIDE_SERVER,
-                           "Group nickname whose reputation ship_purchase_sets_reputation and "
-                           "chapter 23 set; a name that is no group sets nothing."),
+                           "Faction affected by ship_purchase_sets_reputation and the "
+                           "chapter 23 reputation change. Unknown nicknames have no effect."),
         DecompExtended::Float("Story", "ship_purchase_reputation", &s_ShipPurchaseReputation,
                             -0.2f, DecompExtended::SIDE_SERVER, "feeling",
                             "Reputation the player gets with ship_purchase_reputation_group.")

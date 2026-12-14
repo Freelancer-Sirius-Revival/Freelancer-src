@@ -1,18 +1,18 @@
 ---
 title: Mission script actions
-summary: CAct and the Act_ actions of a mission ini's [Trigger] sections: one class per key, from spawning ships and arming triggers to comms, objectives, reputation, cameras and nags.
+summary: Each Act_ key in a mission trigger maps to a CAct subclass that performs one action.
 icon: mission
 root: CAct
 subjects: [missions-and-story]
 ---
-When the condition of a `[Trigger]` matches, the trigger runs its actions in list order. [[Trigger::Load]] creates one object per `Act_` key and lets it parse the rest of the line; `Execute` then does the work through the [mission object](#/tree/mission-objects) and the `pub::` calls of the server. The conditions are in the [condition tree](#/tree/mission-conditions).
+[[Trigger::Load]] creates one object per `Act_` key and lets it parse the arguments. When the [condition](#/tree/mission-conditions) matches, the trigger calls each action's `Execute` method in script order. Actions use the [mission object](#/tree/mission-objects) and the server's `pub::` functions.
 
 ## Classes
-- [[CAct]] (mission): the base: the owning mission and trigger, `Parse` and `Execute`.
+- [[CAct]] (mission): tracks the owning mission and trigger and defines `Parse` and `Execute`.
 - [[CActActTrig]] (mission): activates another trigger of the mission.
 - [[CActAddAmbient]] (station): starts an ambient script in a room of a base and records it in the mission.
 - [[CActAddRTC]] (render): starts a real-time cutscene and adds it to the mission.
-- [[CActAdjAcct]] (economy): adds an amount to the player's cash, or takes it with a negative amount.
+- [[CActAdjAcct]] (economy): adjusts the player's credits. Negative amounts deduct credits.
 - [[CActAdjHealth]] (shield): changes the relative health of every object with a label, kept between 0 and 1.
 - [[CActCallThorn]] (effect): runs a Thorn script on an object or at a position.
 - [[CActChangeState]] (mission): sets the mission's desired state, succeed or fail, with its text.
@@ -21,14 +21,14 @@ When the condition of a `[Trigger]` matches, the trigger runs its actions in lis
 - [[CActDebugMsg]] (file): holds a debug text that is never shown.
 - [[CActDestroy]] (gun): destroys a labelled object, with an explosion or silently.
 - [[CActDisableEnc]] (fleet): turns a `[MsnRandEnc]` encounter of the mission off.
-- [[CActDisableFriendlyFire]] (shield): adds labels to the mission's list of labels without friendly fire.
+- [[CActDisableFriendlyFire]] (shield): disables friendly fire for objects with the specified labels.
 - [[CActDisableTradelane]] (lane): shuts a trade lane ring down by draining its shields.
 - [[CActDockRequest]] (dock): makes the first player's ship request docking at an object.
 - [[CActEnableEnc]] (fleet): turns a `[MsnRandEnc]` encounter of the mission on.
 - [[CActEnableManeuver]] (thruster): allows or forbids one maneuver of the player's ship.
 - [[CActEtherComm]] (sound): sends a comm without a sender object to a labelled ship.
 - [[CActForceLand]] (dock): lands the player on a base.
-- [[CActGcsClamp]] (sound): turns the clamp on the radio chatter (GCS) of the space population on or off.
+- [[CActGcsClamp]] (sound): limits or restores ambient NPC radio chatter (GCS).
 - [[CActGiveMb]] (ai): gives a mission NPC a `[MetaBehavior]`.
 - [[CActGiveNNObjs]] (mission): renumbers the mission objectives.
 - [[CActGiveObjList]] (ai): gives a mission NPC, or the player, an `[ObjList]` of directives.
@@ -40,27 +40,27 @@ When the condition of a `[Trigger]` matches, the trigger runs its actions in lis
 - [[CActLockManeuvers]] (thruster): locks or unlocks the maneuvers of the player's ship.
 - [[CActMarkObj]] (hud): marks or unmarks objects for the player.
 - [[CActMovePlayer]] (ship): moves the player to a position within a radius.
-- [[CActNNIDs]] (mission): shows the player a text as an objective or as a history message.
+- [[CActNNIDs]] (mission): displays text as an objective or a mission history entry.
 - [[CActNNPath]] (atlas): points the player's neural net path at a position or a named system object.
 - [[CActNagClamp]] (sound): mutes or unmutes the comms of the mission NPCs and sets the mission's nag clamp.
-- [[CActNagDistLeaving]] (sound): adds a nag that speaks when the player leaves the mission area around a label or position.
-- [[CActNagDistTowards]] (sound): adds a nag that speaks while the player does not fly toward a target and fails the mission after the last one.
-- [[CActNagGreet]] (sound): adds a nag that greets the player after a launch.
-- [[CActNagOff]] (sound): removes a nag of the mission.
+- [[CActNagDistLeaving]] (sound): plays a warning when the player leaves the area around a labelled object or position.
+- [[CActNagDistTowards]] (sound): repeats a reminder until the player approaches the target. Ignoring the final reminder fails the mission.
+- [[CActNagGreet]] (sound): schedules a greeting after launch.
+- [[CActNagOff]] (sound): cancels a mission reminder.
 - [[CActPilotParams]] (pilot): sets the flee mode of a mission NPC's pilot.
 - [[CActPlayMusic]] (sound): sets the player's music tracks, or cancels them.
 - [[CActPlayNN]] (sound): sends the player a neural net message.
 - [[CActPlaySoundEffect]] (sound): plays a sound effect for the player.
 - [[CActPlayerCanDock]] (dock): allows or forbids the player to dock, with a list of exceptions.
 - [[CActPlayerCanTradelane]] (lane): allows or forbids the player to use trade lanes, with a list of exceptions.
-- [[CActPlayerEnemyClamp]] (fleet): sets the enemy clamp of the player's ship, a minimum and a maximum.
+- [[CActPlayerEnemyClamp]] (fleet): sets the minimum and maximum enemy counts for the player's ship.
 - [[CActPlayerForm]] (fleet): puts the player's ship and a mission NPC into a formation.
 - [[CActPobjIdle]] (ai): gives the player's ship an idle directive.
 - [[CActPopUpDialog]] (ui): shows the player a pop-up dialog.
 - [[CActRandomPop]] (fleet): turns the random space population on or off.
 - [[CActRandomPopSphere]] (fleet): adds or removes a sphere that keeps the random population out.
-- [[CActRelocateForm]] (fleet): moves the formation of a mission NPC to a new placement.
-- [[CActRelocateShip]] (ship): moves a labelled object to a new placement.
+- [[CActRelocateForm]] (fleet): relocates a mission NPC's formation.
+- [[CActRelocateShip]] (ship): relocates a labelled object.
 - [[CActRemoveAmbient]] (station): stops an ambient script that an earlier action started.
 - [[CActRemoveCargo]] (cargo): removes a mission loot item from the player's cargo.
 - [[CActRemoveRTC]] (render): removes a real-time cutscene from the mission.
@@ -78,12 +78,12 @@ When the condition of a `[Trigger]` matches, the trigger runs its actions in lis
 - [[CActSetNNState]] (mission): sets the state of a neural net objective.
 - [[CActSetOffer]] (mission): sets the text of the mission offer.
 - [[CActSetOrient]] (physics): turns a labelled object to a new orientation in place.
-- [[CActSetPriority]] (ai): sets the script priority of every NPC of a label.
+- [[CActSetPriority]] (ai): sets script priority for all NPCs with a given label.
 - [[CActSetRep]] (economy): sets the reputation of the player or of a labelled object with a faction.
 - [[CActSetShipAndLoadout]] (ship): gives the player a new ship and loadout.
 - [[CActSetTitle]] (mission): sets the mission title.
 - [[CActSetVibe]] (economy): sets the attitude between two labelled objects.
-- [[CActSetVibeLbl]] (economy): sets the attitude between every mission NPC or solar of one label and every one of another.
+- [[CActSetVibeLbl]] (economy): sets attitudes between all NPCs and solars with two specified labels.
 - [[CActSetVibeLblToShip]] (economy): sets the attitude of every object of a label toward a labelled ship.
 - [[CActSetVibeOfferBaseHack]] (station): sets a base's attitude toward the player to friendly.
 - [[CActSetVibeShipToLbl]] (economy): sets the attitude of a labelled ship toward every object of a label.

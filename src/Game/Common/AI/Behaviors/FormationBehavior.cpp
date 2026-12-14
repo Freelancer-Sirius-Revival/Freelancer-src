@@ -61,9 +61,9 @@ namespace
             .Range(-1.0, 1.0),
         DecompExtended::Bool("Group", "formation_with_hostile_members",
                            &s_FormationWithHostileGroupMembers, false, DecompExtended::SIDE_CLIENT,
-                           "In multiplayer the player can join the formation of a member of his "
-                           "group whose reputation makes him hostile; false refuses a hostile "
-                           "leader as the original does."),
+                           "Allow players to join a group member's formation "
+                           "even if faction reputation makes the leader "
+                           "hostile. The original game refuses these requests."),
     };
 
     DecompExtended::Registration s_FormationKeysRegistration(FORMATION_KEYS);

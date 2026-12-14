@@ -1,22 +1,24 @@
 # C runtime and STL: matching the behaviour of the original
 
-The 2003 binaries of the original game link against the system `MSVCRT.DLL`, `MSVCP60.DLL` or `CRTDLL.DLL` (VC6), or contain a statically compiled VC6 STL. The decomp is built with a current MSVC and uses the UCRT and the current STL.
+Freelancer 1.1 uses `MSVCRT.DLL`, `MSVCP60.DLL`, `CRTDLL.DLL` or a statically linked
+Visual C++ 6 STL, depending on the module. The decomp uses the current MSVC toolchain and UCRT.
 
-Calls of the same name do not always behave the same way. These behaviours differ: number parsing and printing, rounding, container capacity, the failure path of `operator new`, argument validation and locale tables.
+A runtime change can alter a ship ID, a Lua table key or a number on the HUD. For example,
+the original `atoi` wraps on overflow, while UCRT clamps to the nearest signed limit.
+The decomp reproduces the original results wherever gameplay depends on them.
 
-Where a game value depends on such behaviour (a hash ID, text on the HUD, a Lua string key), the decomp reproduces the behaviour of the original. It does not reproduce the binary interface.
-
-Binary compatibility with the original DLLs is not a goal. The `std::string` layouts, the stream vtables, the copy-on-write counters and the private MSVCP60 methods are not reproduced. The decomp's DLLs use the current STL between them.
+All rebuilt DLLs use the current STL. Their binary interfaces differ from the original in
+`std::string` layouts, stream vtables, copy-on-write counters and private MSVCP60 methods.
 
 ## Modules
 
-| What | Where |
+| Compatibility functions | Source |
 |---|---|
 | `MsvcrtAtoi`, `MsvcrtWtoi` (+ `MsvcrtWideCharToDigit`, `MsvcrtIsWideSpace`) | `src/include/Decomp/MsvcrtCompat.h` |
 | `MsvcrtAtof` (decimal branch, integer mantissa) | `src/Game/Common/Core/MsvcrtAtof.{h,cpp}` |
 | `MsvcrtLegacyVsnprintf`, `MsvcrtFormatLuaNumber`, `MsvcrtNumericVsnprintf` | `src/include/Decomp/MsvcrtNumericFormat.h` |
 
-Where they are used:
+**Call sites**
 
 - `MsvcrtAtoi`, `MsvcrtWtoi`: every place where the original calls the old runtime's `atoi` / `atol` / `_wtoi` / `_wtol`. Where the original calls something else (`strtoul`, its own parser), the decomp calls the same. The current `atoi` appears only in decomp-only code whose values stay far from the overflow: the keyboard code page test in `KeyMap.cpp` and the territory caption ranges in `NNArrivalText.cpp`.
 - `MsvcrtAtof`: Common `ValueNum`, the decimal branch of `ParseNumber`, and the conversion of BINI strings to float.
@@ -60,7 +62,7 @@ These match, and must not be changed: `rand`/`srand` (4 seeds x 100,000 values),
 
 ## STL and C++ runtime
 
-Selected bodies of the statically compiled STL and of MSVCP60, compared with the current `std::`, give these results that matter for maintenance:
+The following comparisons cover selected VC6 STL and MSVCP60 functions.
 
 - **`vector<T>` growth.** The original takes `size + max(size, 1)`. The current STL takes `max(new, cap + cap/2)`. Contents and insertion of an element of the same vector match. Capacity and the size of the allocator request differ. Capacity on its own does not change game logic. Code that depends on the `c_str()` or `data()` address after growth must be checked separately.
 - **Allocation failure.** The original `operator new` (MSVCRT) returns null. The current one throws `bad_alloc`. The original's compiler therefore tests the result of every `new` expression for null before it runs the constructor, and stores null when the allocation failed. The decomp does not reproduce these tests: with the current `operator new` the null case does not occur, and the process ends at the failed allocation. Where a failed allocation must be survived, for example for a size that comes from network input, the code allocates with `new (std::nothrow)` and tests the result. On an exception, VC6 `string::_Grow` repeats the allocation with `(request+2)*width`. A vector of the original in the empty state, with a null from the allocator, skips the store and leaves wrong bounds. This state is not reproduced. Any other failure policy is a deliberate deviation.
@@ -72,23 +74,23 @@ Selected bodies of the statically compiled STL and of MSVCP60, compared with the
 
 ## Places where a difference can matter
 
-These are known uses of a function whose behaviour differs. Defects of the original that the decomp corrects are in [retail_bugs_fixed.md](retail_bugs_fixed.md), those it keeps are in [retail_bugs_kept.md](retail_bugs_kept.md), and the intended differences are in [deviations.md](deviations.md).
+For known gameplay effects, see [fixed bugs](retail_bugs_fixed.md), [retained bugs](retail_bugs_kept.md) and [intentional differences](deviations.md).
 
 - `CRichTextEditWin::OnChar` (`0057ceb0`): UCRT `iswcntrl(U+00AD)` is true. The original goes on to the filter and the insertion.
 - Thorn's Lua `io_date` (`liolib.c`, original `06f55f30`): `strftime("%c")` gives a different format by default.
 - Common `FUN_06328f20` / `SplitTextAtSize`: `iswspace(U+0085)` changes the wrap boundary.
 - `setlocale` in Thorn accepts current aliases (`en-US`, `.UTF8`). The old runtime refuses them.
 
-It is not known whether each difference can be reached with the shipped data and scripts.
+Some cases may require modified data or scripts.
 
 ## Comparison method
 
 The measurements compare two runtimes on one machine: the system 32-bit `C:\Windows\SysWOW64\msvcrt.dll` (7.0.19041.x), `msvcp60.dll` and `crtdll.dll`, against MSVC 19.44 / UCRT (`/MD`, `/arch:IA32`, `/fp:precise`). The system MSVCRT is updated together with Windows, so it is not identical to the one of 2003.
 
-A CRT or STL function that a module of the original calls, and that this page does not cover yet, is checked in three steps:
+Use these steps to check another CRT or STL function.
 
 1. A separate Win32 executable, built as an MSBuild project, loads the system MSVCRT and MSVCP60 as the reference and compares them with the current runtime on test vectors: boundary values, `errno`, `endptr` and state. Objects of one runtime are never passed to the other, and their `FILE` objects and heaps stay apart.
-2. The code of the original that uses the result decides whether a difference matters. A difference that this code cannot reach is not a defect of the game.
+2. Trace the original caller to determine whether the difference can affect the game.
 3. Where the code depends on the difference, a helper in `src/include/Decomp/Msvcrt*.h` or `src/Game/Common/Core` reproduces the original's behaviour, and the call is compared with the original again.
 
 ## Limits of the coverage

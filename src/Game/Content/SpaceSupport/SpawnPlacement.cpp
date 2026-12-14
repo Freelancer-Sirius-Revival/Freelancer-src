@@ -114,8 +114,8 @@ namespace
             .AtLeast(0.0),
         DecompExtended::Float("NpcSpawn", "patrol_path_step", &s_PatrolPathStep, 200.0f,
                             DecompExtended::SIDE_SERVER, "m",
-                            "Step of the 15-step walk along a patrol path that looks for the "
-                            "spawn point of a patrol_path leader.")
+                            "Distance between the 15 positions checked along "
+                            "a patrol path when placing a patrol_path leader.")
             .AtLeast(0.0),
         DecompExtended::Float("NpcSpawn", "patrol_path_min_distance", &s_PatrolPathMinDistance,
                             2500.0f, DecompExtended::SIDE_SERVER, "m",
@@ -130,9 +130,9 @@ namespace
                             "use 0)."),
         DecompExtended::Int("NpcSpawn", "tradelane_entry_min_distance", &s_TradeLaneEntryDistance,
                           5000, DecompExtended::SIDE_SERVER, "m",
-                          "Nearest distance from the spawn point of a trade lane ring that "
-                          "becomes the entry ring of a formation arriving by trade lane; nearer "
-                          "rings are passed over.")
+                          "Minimum distance from the spawn point "
+                          "to the entry ring for an arriving "
+                          "formation. The game skips closer rings.")
             .AtLeast(0.0),
         DecompExtended::Float("NpcSpawn", "cruise_band_height", &s_CruiseBandHeight, 500.0f,
                             DecompExtended::SIDE_SERVER, "m",
@@ -141,8 +141,8 @@ namespace
             .AtLeast(0.0),
         DecompExtended::Float("NpcSpawn", "cruise_destination_radius", &s_CruiseDestinationRadius,
                             2000.0f, DecompExtended::SIDE_SERVER, "m",
-                            "Horizontal reach around the player of the point a cruising "
-                            "formation flies to after it appears.")
+                            "Maximum horizontal distance from the player to the "
+                            "destination of a newly spawned cruise formation.")
             .AtLeast(0.0),
         DecompExtended::Bool("NpcSpawn", "spawn_height_band", &s_SpawnHeightBand, true,
                            DecompExtended::SIDE_SERVER,

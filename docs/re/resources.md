@@ -1,10 +1,8 @@
 # Resource DLLs
 
-The texts of the game are stored in resource DLLs that contain no code: string tables, the
-infocards as HTML resources, and the menus and dialogs of the dedicated server. The programs use
-the eight resource DLLs of the original game as they are; the solution does not build them. The
-texts that the decomp adds are in a ninth DLL of its own, `DecompResources.dll`, which the
-solution builds.
+Freelancer stores localized text, HTML infocards and the dedicated server's menus and dialogs in
+eight resource DLLs. These DLLs contain no executable code. The decomp uses the installed
+versions unchanged and builds a ninth DLL, `DecompResources.dll`, for its own text.
 
 ## Original resource DLLs
 
@@ -19,28 +17,28 @@ solution builds.
 | `misctextinfo2.dll` | `[Resources]` | 6 | multiplayer interface texts and other texts |
 | `serverresources.dll` | `InitInstance` of `FLServer.exe`, by name | - | the menus, dialogs and strings of the server's window |
 
-A string id is the index of its DLL times 65536 plus the id inside the DLL. The client keeps the
-loaded DLLs in the order of the table (`RegisterIDsResourceModule`, `src/Freelancer/Client/Common/Fonts/IDsStrings.cpp`);
-a DLL that fails to load keeps its index with a null handle, so the ids of the DLLs after it stay
-the same. A text is looked up with `FindResourceExA` in the string table of the DLL, and an
-infocard as a resource of type 23 (`RT_HTML`) with the same id. The server keeps its own list in
-the same order (`AddResourceDll`, `src/FLServer/ResourceStrings.cpp`) and installs
-`serverresources.dll` as the resource handle of its MFC window.
+A string ID combines the DLL index and the resource ID within that DLL
+(`index * 65536 + resource ID`). The client registers DLLs in table order
+(`RegisterIDsResourceModule`, `src/Freelancer/Client/Common/Fonts/IDsStrings.cpp`).
+A failed load leaves a null handle at that index so later IDs stay valid.
+
+The client uses `FindResourceExA` to look up a string or the corresponding infocard
+(type 23, `RT_HTML`). The server registers the same DLLs in the same order
+(`AddResourceDll`, `src/FLServer/ResourceStrings.cpp`). Its MFC window uses
+`serverresources.dll` as its resource handle.
 
 ### Resource origins
 
-The eight DLLs are files of the game installation's `EXE` folder. A game installation that
-carries other versions of them, such as those of Jason's Freelancer Patch or Freelancer: HD
-Edition, shows that version's texts.
+The eight DLLs come from the installed game's `EXE` folder. If a mod such as Jason's
+Freelancer Patch or Freelancer: HD Edition replaces them, the game displays the mod's text.
 
-- **Repository build.** The set-up copies the eight DLLs from the `EXE` folder of a Freelancer
-  installation into `bin\` (see the README, "Installing and running"). The Debug and DebugASan
-  builds copy them from `bin\` into `bin_debug\` and `binasan\` together with the settings files
-  (`src/copy_dev_ini.py`); a DLL that is not in `bin\` is skipped.
-- **Release archive.** The archive carries none of the eight. Its programs are copied into the
-  `EXE` folder of an installation, where the installation's own resource DLLs stay in place.
+- **Repository build.** Copy the eight DLLs to `bin\` during setup (see "Installing and running"
+  in the README). Debug and DebugASan builds run `src/copy_dev_ini.py` to copy the settings and
+  available DLLs to `bin_debug\` and `binasan\`. The script skips missing DLLs.
+- **Release archive.** Installing the release in `EXE` leaves the eight DLLs in place. The archive
+  excludes them.
 
-Two texts of the stock game depend on the version of the DLLs:
+**Text differences between versions**
 
 - The mission log shows the waypoint hint after the objective of 101 story mission steps,
   because the objective's text in the original's `resources.dll` ends in the placeholder `%M`,
@@ -52,11 +50,10 @@ Two texts of the stock game depend on the version of the DLLs:
   Jason's Freelancer Patch lack these entries. The stock data lists no base for the news item,
   so no base shows it.
 
-When `resources.dll` is not in the program's folder, `freelancer.exe` and `FLServer.exe` end the
-start with a message box that names the file, the folder and the set-up step;
-`FLServer.exe` does the same for `serverresources.dll`
-(`DecompStrings::RequireResourceDll`). The other six DLLs are loaded through `[Resources]`: the
-texts of a missing one stay empty, and the client writes the failed load to its log.
+If `resources.dll` is missing, both programs stop at startup and display the file name,
+expected folder and setup instructions. `FLServer.exe` also requires `serverresources.dll`
+(`DecompStrings::RequireResourceDll`). The other six DLLs load through `[Resources]`.
+If a DLL fails to load, its text stays blank and the client logs the failure.
 
 ## DecompResources.dll
 
@@ -67,16 +64,15 @@ and the decomp's version in the main menu. The project builds the DLL with no en
 `src/Game/Resources/ResourceDll.props` sets the resource compiler to UTF-8 (`rc.exe /c65001`),
 so a script holds characters outside ASCII directly.
 
-The DLL is not listed in `[Resources]`: the next free index there, 7, is the one that mods such
-as Freelancer: HD Edition give their own resource DLL. The programs load `DecompResources.dll` by name, as a data file, from the
-folder of their own exe file at start (`DecompStrings::LoadAtStart`, called by `WinMain` and by
-the server's `InitInstance`, which shows one of its texts when a resource DLL is missing).
+Mods such as Freelancer: HD Edition use index 7, the next free slot in `[Resources]`.
+To keep that slot available, `DecompStrings::LoadAtStart` loads `DecompResources.dll` by name
+as a data file from the executable's folder. Both `WinMain` and the server's `InitInstance`
+call this function. The server uses one of these strings to report missing resource DLLs.
 
 ### Lookup
 
-Each text is a constant in `src/include/Decomp/DecompStrings.h`: its id in the DLL and its
-English text. The code shows a text through one function, `DecompStrings::Get`
-(`src/Game/Common/Core/DecompStrings.cpp` in `Common.dll`):
+Each constant in `src/include/Decomp/DecompStrings.h` contains an ID and an English fallback.
+Call `DecompStrings::Get` (`src/Game/Common/Core/DecompStrings.cpp` in `Common.dll`) to retrieve a string.
 
 ```cpp
     swprintf(g_NNTextScratchB, 0x1000,
@@ -84,13 +80,11 @@ English text. The code shows a text through one function, `DecompStrings::Get`
              (int)(feelingRequired * 100.0f));
 ```
 
-`Get` returns the DLL's text, or the built-in English text when the DLL is missing, when the
-entry is missing or empty, or when the DLL's text has other printf placeholders than the English
-one. Placeholders are compared in their order, each from its `%` to its conversion letter;
-`%%` is a literal percent sign and no placeholder. A translation with a wrong `%` therefore shows
-the English text and never makes the formatting read an argument that is not there. Each text
-is looked up once and kept until the process ends. Without the DLL the game shows the same
-English texts.
+`Get` caches each string for the life of the process. It falls back to English if the DLL or entry
+is missing, the entry is empty or the translation changes the printf placeholders.
+
+Each placeholder runs from `%` to its conversion letter. Order matters. `%%` is a literal percent
+sign. This check prevents a malformed translation from reading a nonexistent argument.
 
 | Id | Constant | Shown |
 |---|---|---|
@@ -102,8 +96,7 @@ English texts.
 | 15 | `MENU_VERSION_SUFFIX` | the decomp's version after the game's in the main menu |
 | 16 | `RESOURCE_DLL_MISSING` | message box when a resource DLL of the original is missing |
 
-A new text gets a constant with the next id in `DecompStrings.h` and an entry with the same id
-and text in the script.
+To add a string, assign the next ID in `DecompStrings.h` and add the same ID and text to the resource script.
 
 ### Adding a translation
 
@@ -120,6 +113,5 @@ STRINGTABLE
 }
 ```
 
-Windows takes the block of the user's display language and otherwise the English one. An id that
-the translated block leaves out shows the built-in English text. The translated text keeps the
-placeholders of the English one in the same order.
+Windows selects the user's display language when available and falls back to English.
+Missing IDs use the built-in English text. Keep all placeholders in the same order as in English.

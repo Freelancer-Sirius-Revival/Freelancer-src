@@ -181,12 +181,12 @@ namespace
             .AtLeast(0.0),
         DecompExtended::Int("Gauges", "speed_text_max", &s_SpeedTextMax, 99999,
                           DecompExtended::SIDE_CLIENT, "m/s",
-                          "Highest speed the speed read-out shows as a number; above it shows "
-                          "dashes."),
+                          "Display dashes "
+                          "above this speed."),
         DecompExtended::Float("Gauges", "cruise_speed_text_cap", &s_CruiseSpeedTextCap, 99999.0f,
                             DecompExtended::SIDE_CLIENT, "m/s",
-                            "While cruise is active, a forward speed above this shows as this "
-                            "value.")
+                            "Cap the displayed forward speed during "
+                            "cruise. The ship's actual speed is unchanged.")
             .AtLeast(0.0),
     };
 

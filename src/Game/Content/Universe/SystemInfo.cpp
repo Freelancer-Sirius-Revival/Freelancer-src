@@ -808,27 +808,27 @@ namespace
     const DecompExtended::Key NPC_LIFE_KEYS[] = {
         DecompExtended::Float("NpcLife", "persist_distance_sp", &s_NpcPersistDistanceSp, 2500.0f,
                             DecompExtended::SIDE_SERVER, "m",
-                            "Single player: distance from the player within which an NPC ship "
-                            "never runs out of lifetime; beyond it the lifetime runs out faster "
-                            "the farther the ship is.")
+                            "In single player, NPC lifetimes stop counting "
+                            "down within this radius of the player. Outside "
+                            "it, the countdown accelerates with distance.")
             .AtLeast(0.0),
         DecompExtended::Float("NpcLife", "persist_distance_mp", &s_NpcPersistDistanceMp, 2500.0f,
                             DecompExtended::SIDE_SERVER, "m",
-                            "Multiplayer: distance from any player within which an NPC ship "
-                            "never runs out of lifetime; beyond it the lifetime runs out faster "
-                            "the farther the ship is.")
+                            "In multiplayer, NPC lifetimes stop counting "
+                            "down within this radius of any player. Outside "
+                            "it, the countdown accelerates with distance.")
             .AtLeast(0.0),
         DecompExtended::Float("NpcLife", "lane_end_persist_distance_sp",
                             &s_NpcLaneEndPersistDistanceSp, 4000.0f, DecompExtended::SIDE_SERVER,
                             "m",
-                            "Single player: distance from the end ring of a trade lane the "
-                            "player travels within which an NPC ship never runs out of lifetime.")
+                            "Keep NPCs alive within this radius of the exit ring while "
+                            "the player travels through the trade lane in single player.")
             .AtLeast(0.0),
         DecompExtended::Float("NpcLife", "lane_end_persist_distance_mp",
                             &s_NpcLaneEndPersistDistanceMp, 4000.0f, DecompExtended::SIDE_SERVER,
                             "m",
-                            "Multiplayer: distance from the end ring of a trade lane a player "
-                            "travels within which an NPC ship never runs out of lifetime.")
+                            "Keep NPCs alive within this radius of the exit ring while "
+                            "any player travels through the trade lane in multiplayer.")
             .AtLeast(0.0),
     };
 

@@ -43,9 +43,9 @@ namespace
             .AtLeast(0.0),
         DecompExtended::Bool("Market", "stock_from_market_file", &s_StockFromMarketFile, false,
                            DecompExtended::SIDE_CLIENT,
-                           "Such a good's stock is the maximum stock of its market entry in "
-                           "place of default_stock. The client refills it at every docking; "
-                           "the server does not count stock."),
+                           "Use the maximum stock in each market entry "
+                           "instead of default_stock. The client restocks "
+                           "on docking. The server does not track stock."),
     };
 
     DecompExtended::Registration s_MarketKeysRegistration(MARKET_KEYS);

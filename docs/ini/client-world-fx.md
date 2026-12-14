@@ -1,10 +1,10 @@
 # Client world, space and FX configuration (system file, star, asteroid, nebula)
 
-This page documents how the game client (`freelancer.exe`) reads the parts of the per-system INI file that describe what the player sees in space, and the files that file points at: the star archetype file (`solar\StarArch.ini`), asteroid field files and nebula files. Visual-effect archetypes, jump/gate effects, light animations and client fuses are in [client-world-fx-effects.md](client-world-fx-effects.md); the client-side keys of archetype records (`ICliObj::Read`, `[LOD]`) are in [client-world-fx-archetypes.md](client-world-fx-archetypes.md).
+Each system INI file controls the sky, music, lighting and objects visible in space. The client also loads star definitions from `solar\StarArch.ini` and separate files for asteroid fields and nebulae. See [visual effects](client-world-fx-effects.md) for jump sequences, light animations and fuses, and [client archetype keys](client-world-fx-archetypes.md) for `ICliObj::Read` and `[LOD]`.
 
-**File location / how it is found.** The system file is the file named by `file =` in the matching `[system]` block of `universe.ini`. `Universe::GetFilename` resolves it relative to the directory of `universe.ini` (see [world-data.md](world-data.md) and [systems-and-bases.md](systems-and-bases.md)). The client opens it when the player enters a system (`StarSysEnter`, [StarSys.cpp:848](../../src/Freelancer/Client/Space/Environment/StarSys.cpp#L848)).
+**File locations.** In `universe.ini`, each `[system]` block specifies its system INI with `file =`. `Universe::GetFilename` resolves it relative to the directory of `universe.ini` (see [world-data.md](world-data.md) and [systems-and-bases.md](systems-and-bases.md)). The client opens it when the player enters a system (`StarSysEnter`, [StarSys.cpp:848](../../src/Freelancer/Client/Space/Environment/StarSys.cpp#L848)).
 
-Files that the system file points at are resolved against the data path (`GetFileSysPath(.., DALib::g_DataFileSystem)`, `[Freelancer] data path` in [freelancer-ini.md](freelancer-ini.md)). These are `[Asteroids] file`, `[Nebula] file` and `[Object] ring`. Absolute paths are accepted there. `[TexturePanels] file` entries are resolved with `GetFullFilename`, which always joins the data path and has no shortcut for absolute paths. `solar\StarArch.ini` is a literal name, also under the data path.
+The client resolves referenced files against the data path (`GetFileSysPath(.., DALib::g_DataFileSystem)`, `[Freelancer] data path` in [freelancer-ini.md](freelancer-ini.md)). These are `[Asteroids] file`, `[Nebula] file` and `[Object] ring`. Absolute paths are accepted there. `[TexturePanels] file` entries are resolved with `GetFullFilename`, which always joins the data path and has no shortcut for absolute paths. `solar\StarArch.ini` is a literal name, also under the data path.
 
 Every reader uses `INI_Reader` ([parsers.md](parsers.md)). Every file may therefore be text or BINI, header and key names are case-insensitive, and repeated keys and sections are all delivered in file order.
 
@@ -86,7 +86,16 @@ At the start of each `[Background]` section all three layer names are reset to t
 | `complex_stars` | str (whole value) | empty | Complex star layer (layer 2). | [L394](../../src/Freelancer/Client/Space/Environment/StarSys.cpp#L394) |
 | `file` | str (whole value) | empty | Alias: writes layer 2, exactly like `complex_stars`; the last of the two keys in the file wins. | [L398](../../src/Freelancer/Client/Space/Environment/StarSys.cpp#L398) |
 
-Which layers are drawn follows the star-sphere detail setting ([StarSys.cpp:730](../../src/Freelancer/Client/Space/Environment/StarSys.cpp#L730)): detail above 0.75 draws nebulae and complex stars, above 0.5 nebulae and basic stars, otherwise nebulae only; 0.001 or less draws nothing. The layers are drawn in the order basic, complex, nebulae. The whole sphere can also be switched off by game options 0x19 / 0x1a.
+The [star-sphere detail setting](../../src/Freelancer/Client/Space/Environment/StarSys.cpp#L730) controls which layers appear.
+
+| Detail | Visible layers |
+|---|---|
+| Up to 0.001 | None |
+| Above 0.001 through 0.5 | Nebulae |
+| Above 0.5 through 0.75 | Basic stars and nebulae |
+| Above 0.75 | Complex stars and nebulae |
+
+The renderer draws basic stars first, then complex stars, then nebulae. Options 0x19 and 0x1a can disable the entire sphere.
 
 ### 1.6 `[Dust]`
 
@@ -126,7 +135,7 @@ Graph names are defined by `[IGraph]` sections of `igraph.ini` (see [client-audi
 | `jump_effect` | id (`str`) | 0 (uses `jump_effect_default`) | Nickname of a `[JumpGateEffect]` block of the jump-effect file ([client-world-fx-effects.md](client-world-fx-effects.md)). | [L367](../../src/Freelancer/Client/Space/Objects/ClientSolarGameobj.cpp#L367) |
 | `star` | str (whole value) | - | Nickname of a `[star]` block of `solar\StarArch.ini` (section 2). Creates a star sphere for this object. | [L371](../../src/Freelancer/Client/Space/Objects/ClientSolarGameobj.cpp#L371) |
 
-After the keys the object looks up the nebula that contains it (no key involved).
+The object determines which nebula contains it after parsing. No INI key controls this lookup.
 
 ### 1.9 `[TexturePanels]`
 
@@ -166,7 +175,7 @@ zone = Zone_Demo_nebula
 
 An object gets a visible star when its `[Object]` has `star = <nickname>` (section 1.8). The client loads `solar\StarArch.ini` as a shape library at the start of every space entry (`LoadSolarStarArchINI`, [StarSphere.cpp:2515](../../src/Freelancer/Client/Space/Environment/StarSphere.cpp#L2515)); the same file also holds the `[star]`, `[star_glow]`, `[lens_glow]`, `[lens_flare]` and `[spines]` records described here, read by `CStarSphere::Load` ([StarSphere.cpp:1472](../../src/Freelancer/Client/Space/Environment/StarSphere.cpp#L1472)). Shape names used below are `[Shape]` names of that same file (format in [client-audio-misc.md](client-audio-misc.md#5-shape-databases-texture-and-shape)).
 
-**Record lookup rule (all five record types).** The file is scanned header by header. For a header of the right name the reader looks for the **first `nickname` key** of the block and compares its value with the requested nickname (case-insensitive). If it differs the block is abandoned; if it matches, only the keys **after** `nickname` are applied. A key placed before `nickname` is therefore never used, and `nickname` should be the first key. Only the first matching block is read. Nothing is logged for a missing record or file.
+**Put `nickname` first in all five record types.** For each section of the requested type, the reader compares only the first `nickname`, ignoring case. It applies the keys after the first matching nickname, skips earlier keys and ignores later definitions. Missing records or files produce no warning.
 
 ### 2.1 `[star]`
 
@@ -338,10 +347,8 @@ Moving asteroids that are spawned around the camera ([CliDynamicAsteroid::ParseI
 | `placement_radius` | float | 150 | Radius around the camera in which asteroids are placed; an inner radius of 70% of it is derived. | [L421](../../src/Freelancer/Client/Space/Environment/CliDynamicAsteroidGameobj.cpp#L421) |
 | `max_velocity` | float | 50 | Upper bound of the random linear speed. | [L428](../../src/Freelancer/Client/Space/Environment/CliDynamicAsteroidGameobj.cpp#L428) |
 | `max_angular_velocity` | float | 5 | Upper bound of the random spin. | [L432](../../src/Freelancer/Client/Space/Environment/CliDynamicAsteroidGameobj.cpp#L432) |
-| `color_shift` | float ×3 | `1, 1, 1` | Per-channel colour multiplier applied to the asteroids. | [L436](../../src/Freelancer/Client/Space/Environment/CliDynamicAsteroidGameobj.cpp#L436) |
-| `zone` | string | the field's zone | Zone nickname in the active system where the pool spawns (read in a second pass by the parent; an unknown zone logs `linked to missing Zone`). | [CliAsteroid.cpp:617](../../src/Freelancer/Client/Space/Environment/CliAsteroid.cpp#L617) |
-| `color_shift` | float x3 | `1, 1, 1` | Per-channel multiplier of the tint. | [L436](../../src/Freelancer/Client/Space/Environment/CliDynamicAsteroidGameobj.cpp#L436) |
-| `zone` | str (whole value) | field zone | Zone nickname of this system in which the asteroids live; read from the same section by the field loader, the last valid one wins and a miss logs "DynamicAsteroids, linked to missing Zone (%s)". Without a valid `zone` the field's own zone is used. | [CliAsteroid.cpp:617](../../src/Freelancer/Client/Space/Environment/CliAsteroid.cpp#L617) |
+| `color_shift` | float x3 | `1, 1, 1` | Per-channel multiplier for the asteroid tint. | [L436](../../src/Freelancer/Client/Space/Environment/CliDynamicAsteroidGameobj.cpp#L436) |
+| `zone` | str (whole value) | field zone | The field loader reads the spawn zone in a second pass. The last valid zone wins. Unknown names log "DynamicAsteroids, linked to missing Zone (%s)". Without a valid name, asteroids spawn in the field's own zone. | [CliAsteroid.cpp:617](../../src/Freelancer/Client/Space/Environment/CliAsteroid.cpp#L617) |
 
 Example (synthetic):
 
@@ -367,7 +374,7 @@ Loaded by `CNebulaEffect::Load(file, zone)` ([NebulaEffect.cpp:621](../../src/Fr
 | Section | Purpose |
 |---|---|
 | `[TexturePanels]` | Shape libraries for the nebula. |
-| `[Exterior]` | The puffy "bits" that form the outside of the cloud. |
+| `[Exterior]` | Cloud sprites that form the nebula's outer surface. |
 | `[Clouds]` | One cloud layer of puff sprites inside the nebula (repeatable; each creates a layer). |
 | `[Fog]` | Fog parameters inside the nebula. |
 | `[Lightning]`, `[BackgroundLightning]`, `[DynamicLightning]` | Three independent lightning effects. |
@@ -487,7 +494,7 @@ Whole-nebula lightning ([NebulaLightning::LoadINI, L1319](../../src/Freelancer/C
 
 ### 4.9 `[Exclusion Zones]`
 
-[ParseExclusionZonesSection, L498](../../src/Freelancer/Client/Space/Environment/NebulaEffect.cpp#L498). This section header has exactly this spelling (with the space). The keys form a small state machine: `exclusion` adds a zone, and the keys that follow it (`fog_far`, `zone_shell`, then the three shell keys) describe that zone. Those keys are **ignored** if no `exclusion` has been accepted in the current section, and the three shell keys are ignored unless a `zone_shell` has produced a shell.
+[ParseExclusionZonesSection, L498](../../src/Freelancer/Client/Space/Environment/NebulaEffect.cpp#L498). This section header has exactly this spelling (with the space). Place `exclusion` before `fog_far` and `zone_shell`. These settings apply to the last valid zone in the section. The remaining three keys apply only after `zone_shell` successfully loads a mesh.
 
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
@@ -496,7 +503,7 @@ Whole-nebula lightning ([NebulaLightning::LoadINI, L1319](../../src/Freelancer/C
 | `zone_shell` | str (whole value) | none | Mesh name (model archetype) of the shell drawn around the zone. A shell mesh already loaded for this nebula is reused; a mesh that cannot be loaded leaves no shell. | [L530](../../src/Freelancer/Client/Space/Environment/NebulaEffect.cpp#L530) |
 | `shell_scalar` | float | 1.0 | Scale of the shell; values below 1.0 are raised to 1.0. | [L581](../../src/Freelancer/Client/Space/Environment/NebulaEffect.cpp#L581) |
 | `max_alpha` | float | 1.0 | Maximum alpha of the shell; values above 1.0 are lowered to 1.0. | [L590](../../src/Freelancer/Client/Space/Environment/NebulaEffect.cpp#L590) |
-| `exclusion_tint` | float x3 (/255) | `0, 0, 0`; `1, 1, 1` with `[Fixes] nebula_shell_untinted` of [decomp_extended.ini](decomp_extended.md) (default off) | Tint of the shell; each channel is capped at 1.0. A black shell is not seen, so a shell without this key shows only with the fix on. | [L599](../../src/Freelancer/Client/Space/Environment/NebulaEffect.cpp#L599) |
+| `exclusion_tint` | float x3 (/255) | `0, 0, 0`; `1, 1, 1` with `[Fixes] nebula_shell_untinted` of [decomp_extended.ini](decomp_extended.md) (default off) | Tint of the shell; each channel is capped at 1.0. Without this key, the shell defaults to invisible black. Enabling the fix makes untinted shells visible. | [L599](../../src/Freelancer/Client/Space/Environment/NebulaEffect.cpp#L599) |
 
 Example (synthetic):
 

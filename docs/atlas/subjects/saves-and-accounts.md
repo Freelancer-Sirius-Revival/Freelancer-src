@@ -4,15 +4,15 @@ summary: Accounts, login, character records, autosaves and mission state.
 icon: save
 order: 16
 ---
-The server keeps one [[PlayerData]] per connected client: account, selected character, ship, cargo, cash, reputation and visits. Characters are ini files in the account's folder; [[PlayerData::SaveGame]] and the autosave write them with [[CSaveGameWriter]], and the character select reads them back. The client holds its account as an MD5-hashed key ([[CPlayerAccount]]); the server's [[PlayerDB]] logs accounts in and out.
+The server keeps a [[PlayerData]] record for each client, including account, character, ship, cargo, credits, reputation and visits. [[PlayerData::SaveGame]] and autosave use [[CSaveGameWriter]] to write character INI files in the account folder. Character selection reads them back. The client stores an MD5 hash of the account key in [[CPlayerAccount]]. On the server, [[PlayerDB]] handles login and logout.
 
 ## Entry points
 - [[PlayerData]]: the record of one connected client on the server.
-- [[PlayerDB]]: the player database: login, logout, character creation and deletion.
-- [[PlayerDB::Login]]: refuses an account already logged in, else loads its data.
-- [[PlayerData::SaveGame]]: saves a character, under a free name when none is given.
-- [[PlayerData::AutoSave]]: the autosave.
-- [[CSaveGameWriter]]: writes a character as ini sections and keys.
+- [[PlayerDB]]: manages login, logout, character creation and deletion.
+- [[PlayerDB::Login]]: rejects duplicate logins and loads the account on success.
+- [[PlayerData::SaveGame]]: saves a character and chooses an unused filename if necessary.
+- [[PlayerData::AutoSave]]: saves the current character automatically.
+- [[CSaveGameWriter]]: writes character data as INI sections and keys.
 - [[PlayerData::LoadSaveRecord]]: parses a character file.
 - [[CPlayerAccount]]: the client's account key.
 - [[CMissionScript::SaveMissionState]]: how a running mission writes its state into the save.

@@ -40,10 +40,10 @@ namespace
     const DecompExtended::Key ASTEROID_FIELD_KEYS[] = {
         DecompExtended::Float("AsteroidField", "near_field_margin_scale", &s_NearFieldMarginScale,
                             1.74f, DecompExtended::SIDE_MUST_MATCH, "factor",
-                            "A point is near an asteroid field, so that the field fills its "
-                            "asteroid cubes round it, within the zone's radius plus (cube_size + "
-                            "fill_dist) times this. Larger values fill cubes farther out (more "
-                            "work per frame).")
+                            "Generate asteroid cubes around a point "
+                            "within the zone radius plus (cube_size "
+                            "+ fill_dist) times this factor. Larger "
+                            "margins increase the work per frame.")
             .AtLeast(0.0),
     };
 

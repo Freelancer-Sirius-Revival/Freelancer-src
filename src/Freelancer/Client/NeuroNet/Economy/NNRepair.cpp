@@ -77,8 +77,8 @@ namespace
                            "the client computes; servers that forbid it need their own check."),
         DecompExtended::Float("Repair", "equipment_cost_fraction", &s_EquipmentRepairFraction, 0.3f,
                             DecompExtended::SIDE_CLIENT, "fraction of the price",
-                            "Repair cost of an item of equipment: its market price times this, "
-                            "times its damage (1 - health) and its count.")
+                            "Repair cost equals market price times this fraction, "
+                            "the damage fraction (1 - health) and the item count.")
             .AtLeast(0.0),
         DecompExtended::Bool("Repair", "list_unnamed_equipment", &s_ListUnnamedEquipment, false,
                            DecompExtended::SIDE_CLIENT,

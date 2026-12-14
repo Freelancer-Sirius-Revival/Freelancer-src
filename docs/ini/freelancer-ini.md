@@ -1,8 +1,14 @@
 # freelancer.ini
 
-`freelancer.ini` is the master configuration file of the game. It names the data folder, the resource DLLs, the server and list-server settings, the error-log channels and, in its `[Data]` section, every other INI file that the client and the server load at start-up.
+Use `freelancer.ini` to configure the data folder, resource DLLs, server connections and log channels. Its `[Data]` section determines which game files load at startup and in what order.
 
-**File location / how it is found.** The client opens `Freelancer.ini` in its current working directory (the name is compiled in; no command-line switch changes it). The dedicated server (`FLServer.exe`) opens `freelancer.ini` in the directory of its executable and, additionally, a file called `SrvLocal-freelancer.ini` beside it, which goes through the same reader. In single-player the server runs inside the client process and is handed the client's path, so one file serves both. The file is text and is read with `INI_Reader` (see [parsers.md](parsers.md): case-insensitive names, `;` comments, repeated keys delivered in order). The copy used by this repository is `bin\freelancer.ini`; the Debug and ASan builds copy it into their own output folder.
+**File locations**
+
+- The client always reads `Freelancer.ini` from the working directory. Single player shares this path with the in-process server.
+- The dedicated server reads `freelancer.ini` and `SrvLocal-freelancer.ini` beside `FLServer.exe` using the same reader.
+- Edit `bin\freelancer.ini` in this repository. Debug and ASan builds copy it to their output folders.
+
+[`INI_Reader`](parsers.md) reads this text file, ignores case in names, recognises `;` comments and processes repeated keys in file order.
 
 ## Section readers
 
@@ -32,7 +38,7 @@ Sections not listed here (for example the commented-out `[;Display]` block of th
 
 ## `[Developer]`
 
-The decomp ships `bin\freelancer.ini` with the `[Developer]` header active and all keys commented out. Uncomment only the keys you want to enable. The keys and what each does are described in [developer_switches.md](../developer_switches.md).
+The decomp ships `bin\freelancer.ini` with the `[Developer]` header active and all keys commented out. Uncomment only the keys you want to enable. See [developer switches](../developer_switches.md) for examples.
 
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
@@ -42,7 +48,7 @@ The decomp ships `bin\freelancer.ini` with the `[Developer]` header active and a
 | `run_when_inactive` | bool | `false` | Client. A windowed single-player game keeps running while its window is inactive. | same |
 | `menu_layout_frames` | bool | `false` | Client. Red frames round the elements of the `PAGE_*` menu screens. | same |
 | `option` | `<name>, <int>` (repeated) | none | Client. Sets the value of an entry of the developer option table. | same |
-| `missions_cannot_fail` | bool | `false` | Content.dll (the server side of the process). Story missions drop every request to fail. | [Developer.cpp](../../src/Game/Content/Core/Developer.cpp) |
+| `missions_cannot_fail` | bool | `false` | Content.dll (the server side of the process). Ignores requests to mark story missions as failed. | [Developer.cpp](../../src/Game/Content/Core/Developer.cpp) |
 | `server_traffic_panes` | bool | `false` | FLServer.exe only. Five traffic panes in the status bar of the server window (traffic, connects, throughput, packets out, packets in). | [MainFrame.cpp](../../src/FLServer/MainFrame.cpp) |
 
 ## `[Startup]`
@@ -103,14 +109,14 @@ After this section the client also opens a fixed channel `FLSpew.txt` in the per
 
 ## `[Data]`
 
-Every key of `[Data]` names a file (or, for `bases`, a loading step). The values are file names relative to the Data path. **The order of the lines is the load order**, and several loaders depend on it: archetype ID tables are shared between client and server and must stay in the same order on both, `solar` must come before `universe`, and `effects = fx\effect_types.ini` and `beam_effects.ini` must come before the other effect files. Key names are case-insensitive. Keys that neither dispatcher knows are silently ignored.
+**List files in load order.** The client and server must load archetype tables in the same order to assign matching IDs. Place `solar` before `universe`, and list `effects = fx\effect_types.ini` and `beam_effects.ini` before other effect files.
 
-Loading happens in two passes over the same section:
+Each key specifies a path relative to the data folder except `bases`, which marks when to load base files. The two passes below ignore case in key names and silently skip unknown keys.
 
 1. `DataConfig::Startup` ([DataConfig.cpp](../../src/Game/Common/Core/DataConfig.cpp)) runs on **both** client and server. It handles the keys marked *both* below. It is reference-counted: a second call only increments the counter and does not re-read the file. After the loop it also loads the text file `AI\state_graph.db` from the Data folder as a table of behaviour weights. On the client a progress callback sees every value first and can abort the load.
 2. The client then runs `LoadClientINIData` ([DataConfigProgress.cpp](../../src/Freelancer/Client/Core/DataConfigProgress.cpp)) for the keys marked *client*. `gate_tunnels` and `jump_effect` are captured earlier by `DisplaySettings::LoadStartupConfig` and loaded by their own modules later.
 
-| Key | Count in `bin\freelancer.ini` | Side | What the file holds | Loader | Documented in |
+| Key | Count in `bin\freelancer.ini` | Side | Contents | Loader | Documented in |
 |---|---|---|---|---|---|
 | `solar` | 1 | both | Solar-object archetypes (planets, stations, gates, ...) | `Archetype::LoadSolar` | [archetypes-ships-solars-asteroids.md](archetypes-ships-solars-asteroids.md) |
 | `universe` | 1 | both | `universe.ini`: the list of star systems and bases and the files that describe them | `Universe::Startup` | [world-data.md](world-data.md) |
@@ -122,7 +128,7 @@ Loading happens in two passes over the same section:
 | `loadouts` | 4 | both | Default ship and solar loadouts | `Loadout::Load` | [goods-loadouts-constants.md](goods-loadouts-constants.md) |
 | `bodyparts` | 1 | both | Character body-part definitions | `LoadBodypartDescriptions` | [world-data.md](world-data.md) |
 | `costumes` | 1 | both | Character costume definitions | `LoadCostumeDescriptions` | [world-data.md](world-data.md) |
-| `bases` | 1, **no value** | both | Not a file: the key's position sets *when* the base files named by `universe.ini` are loaded. | `BaseDataListLoad` | [world-data.md](world-data.md) |
+| `bases` | 1, **no value** | both | Loads the base files listed in `universe.ini` at this point. | `BaseDataListLoad` | [world-data.md](world-data.md) |
 | `goods` | 5 | both | Trade goods and prices (commodities, equipment, ships) | `GoodListLoad` | [goods-loadouts-constants.md](goods-loadouts-constants.md) |
 | `markets` | 3 | both | What each base sells (misc, ships, commodities) | `BaseDataListLoadMarketData` | [world-data.md](world-data.md) |
 | `PetalDB` | 1 | both | Petal (interface) database | `PetalDBLoad` | [world-data.md](world-data.md) |
@@ -149,7 +155,7 @@ The client passes an object factory to `DataConfig::Startup`, so the archetype f
 
 ### Keys in the retail file that the decomp ignores
 
-The retail `freelancer.ini` carries a few more `[Data]` lines that the decomp's dispatchers do not know and therefore skip: `fonts_dir` (directory for in-process font files), `concave` (`concave.ini`) and `stars` (`solar\StarArch.ini`). The star-arch file is nevertheless loaded, from a **fixed name** (`solar\StarArch.ini`) in the space-scene code rather than through the `stars` key. After the `[Data]` pass the client also loads the fixed-name `audio\SoundCFG.ini` (see [client-audio-misc.md](client-audio-misc.md)).
+The decomp ignores three original `[Data]` keys, `fonts_dir` (font directory), `concave` (`concave.ini`) and `stars`. The client loads `solar\StarArch.ini` by its fixed path when preparing the space scene. It also loads [`audio\SoundCFG.ini`](client-audio-misc.md) by its fixed path after processing `[Data]`.
 
 ## Example
 
@@ -198,7 +204,7 @@ log = $Text, 65536, 5
 log = $Text, 'c'
 ```
 
-Differences between the copy in `bin\` and the retail file: the copy in `bin\` uses `path = .` in the two DLL sections (retail `..\dlls\bin`), points `hostname` at a community list server, and leaves out the commented `[;Display]` block, `fonts_dir`, `concave`, `stars` and the commented milestone-snapshot lines. The `[Error]` section of the copy in `bin\` adds a first `log` line that writes every message to `freelancer_messages.log`.
+The repository copy uses `path = .` in both DLL sections. The original points to `..\dlls\bin`. The decomp also sets `hostname` to a community list server and adds a first `[Error]` channel that records all messages in `freelancer_messages.log`. It omits `[;Display]`, `fonts_dir`, `concave`, `stars` and the commented milestone snapshots.
 
 ## See also
 

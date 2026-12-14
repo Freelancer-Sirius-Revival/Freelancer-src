@@ -1,16 +1,25 @@
 # Mission support tables: RTC scripts, voices, generic scripts, NPC records, story data
 
-Supporting INI files read by `Content.dll` for the mission layer: bar RTC scripts (`[CharacterEncounter]`), named story NPCs, generic bar scripts and their per-voice exclusions, voice line durations and voice properties, the player toughness (rank) table, the base NPC offer records (`bribe`/`know`/`rumor`) and the story stage names. Mission scripts themselves are in [missions.md](missions.md).
+`Content.dll` uses these tables to place story characters, choose bar scenes and dialogue, time voice lines and set rank thresholds. The tables also define which offers and rumors an NPC can give at each story stage. See [mission scripts](missions.md) for the triggers that start encounters.
 
 ## File location / how it is found
 
-All files are opened with `OpenContentDataINI(relative path)` ([DataPath.cpp:16](../../src/Game/Content/Core/DataPath.cpp#L16)), i.e. relative to the Data directory from `freelancer.ini` ([freelancer-ini.md](freelancer-ini.md)). The fixed-name tables are loaded once at start-up by `LoadContentGameTables` ([GameTables.cpp:37](../../src/Game/Content/Core/GameTables.cpp#L37)) in this order: `audio\voices_space_male.ini`, `audio\voices_space_female.ini`, `audio\voices_recognizable.ini` (each read twice: once for `[Voice]`/`[Sound]`, once for `[mVoiceProp]`), `missions\empathy.ini`, `missions\voice_properties.ini`, `missions\formations.ini`, `missions\pilots_*.ini`, `missions\npcships*.ini`, `missions\faction_prop.ini`, `equipment\commodities_per_faction.ini`, `missions\shipclasses.ini`, `ships\shiparch.ini` (second pass), `missions\lootprops.ini`, `scripts\GCS\GCSExcl.ini`, `missions\PTough.ini`, `missions\RankDiff.ini`, `missions\news.ini`. The open result is not tested: a missing file just loads nothing. Entries covered by this document: voices, voice_properties, GCSExcl, PTough; the rest are described in [ai-and-encounters.md](ai-and-encounters.md), [random-missions.md](random-missions.md) and [systems-and-bases.md](systems-and-bases.md). `missions\specific_npc.ini` is loaded by the `StoryLauncher` controller ([StoryLauncher.cpp:33](../../src/Game/Content/Missions/StoryLauncher.cpp#L33)) and `scripts\gcs\genericScripts.ini` by the base-support controller ([BaseSupport.cpp:200](../../src/Game/Content/Bases/BaseSupport.cpp#L200)).
+The loader opens files relative to the Data directory with `OpenContentDataINI(relative path)` ([DataPath.cpp:16](../../src/Game/Content/Core/DataPath.cpp#L16)). [`freelancer.ini`](freelancer-ini.md) sets this directory. At startup, `LoadContentGameTables` ([GameTables.cpp:37](../../src/Game/Content/Core/GameTables.cpp#L37)) loads the following files once, in order.
 
-Parsing is by `INI_Reader` (see [parsers.md](parsers.md)); keys and headers are case-insensitive, repeated keys are all delivered.
+1. `audio\voices_space_male.ini`, `audio\voices_space_female.ini`, `audio\voices_recognizable.ini`. Each file gets two passes, first for `[Voice]` and `[Sound]`, then for `[mVoiceProp]`.
+2. `missions\empathy.ini`, `missions\voice_properties.ini`, `missions\formations.ini`, `missions\pilots_*.ini`, `missions\npcships*.ini`, `missions\faction_prop.ini`.
+3. `equipment\commodities_per_faction.ini`, `missions\shipclasses.ini`, `ships\shiparch.ini` (second pass), `missions\lootprops.ini`.
+4. `scripts\GCS\GCSExcl.ini`, `missions\PTough.ini`, `missions\RankDiff.ini`, `missions\news.ini`.
+
+The loader silently skips missing files. For tables other than voices, voice properties, `GCSExcl` and `PTough`, see [AI and encounters](ai-and-encounters.md), [random missions](random-missions.md) and [systems and bases](systems-and-bases.md).
+
+`missions\specific_npc.ini` is loaded by the `StoryLauncher` controller ([StoryLauncher.cpp:33](../../src/Game/Content/Missions/StoryLauncher.cpp#L33)) and `scripts\gcs\genericScripts.ini` by the base-support controller ([BaseSupport.cpp:200](../../src/Game/Content/Bases/BaseSupport.cpp#L200)).
+
+[`INI_Reader`](parsers.md) matches keys and headers without regard to case and returns every occurrence of a repeated key.
 
 ## RTC scripts (`[CharacterEncounter]` files)
 
-A "real-time cutscene" script drives a bar character: where it stands, which Thorn scripts it plays and what it offers. Files are started by `Act_AddRTC` and by the story ctor (`Mission_01b`: `missions\m01a\M001a_s006x_Li01_02_nrml.ini`, `missions\m01a\rtc_success.ini`). Parser: `CharacterEncounter::Load` ([RTCScripts.cpp:46](../../src/Game/Content/Bases/RTCScripts.cpp#L46)). If the file cannot be opened nothing is loaded.
+A real-time cutscene (RTC) script sets a bar character's position, Thorn scripts and mission offer. `Act_AddRTC` starts a script during a mission. The `Mission_01b` constructor also starts `missions\m01a\M001a_s006x_Li01_02_nrml.ini` and `missions\m01a\rtc_success.ini`. `CharacterEncounter::Load` reads each script ([RTCScripts.cpp:46](../../src/Game/Content/Bases/RTCScripts.cpp#L46)). If the file cannot be opened nothing is loaded.
 
 ### `[CharacterEncounter]`
 
@@ -74,7 +83,7 @@ Valid `set_segment` names ([GenericScripts.cpp:64](../../src/Game/Content/Bases/
 
 ## `GCSExcl.ini`
 
-`scripts\GCS\GCSExcl.ini` lists scripts a given voice must not be given. Read by `LoadGcsExclusions` ([GenericScripts.cpp:746](../../src/Game/Content/Bases/GenericScripts.cpp#L746)); only `[GCS_Exclusions]` sections are read.
+`scripts\GCS\GCSExcl.ini` excludes specific scripts for each voice. `LoadGcsExclusions` ([GenericScripts.cpp:746](../../src/Game/Content/Bases/GenericScripts.cpp#L746)) reads only `[GCS_Exclusions]` sections.
 
 | Key / entry | Values (positional) | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|---|
@@ -99,14 +108,14 @@ Read from the same three voice files **and** from `missions\voice_properties.ini
 
 | Key / entry | Values (positional) | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|---|
-| `voice` | 0: voice nickname | str | none | Selects the record. **Must be the first key** of the section: later keys write through the record that `voice` created (a section without `voice` dereferences a null record, as retail). | [L121](../../src/Game/Content/Comms/Voices.cpp#L121) |
+| `voice` | 0: voice nickname | str | none | **Put `voice` first.** Later keys need the record it selects. Without `voice`, both retail and the decomp dereference a null pointer. | [L121](../../src/Game/Content/Comms/Voices.cpp#L121) |
 | `gender` | 0 | str | no flag | `male` (case-insensitive) sets flag 0x1; `female` (**case-sensitive**) sets 0x2; other words do nothing. | [L148](../../src/Game/Content/Comms/Voices.cpp#L148) |
 | `supports_roles` | 0...: role words | str | none | Case-sensitive words, each ORs flags: `combat_lev_1` 0x4000, `combat_lev_2` 0x4, `combat_lev_3` 0xc004, `scan` 0x8, `hail_hailee` 0x10, `hail_dock` 0x20, `dockrequest_dock` 0x40, `dockrequest_docker` 0x80, `behavior` 0x100, `misc_chatter` 0x200, `fidget` 0x400, `combat_dock` 0x800, `random_mission_ship` 0x1000, `mission_commission` 0x2000. Other words are ignored. | [L157](../../src/Game/Content/Comms/Voices.cpp#L157) |
 | `permutation_count` | 0: message nickname<br>1: count | nick<br>int | none | How many variants (permutations) of that message exist for the voice; a repeated nickname keeps the first count. | [L193](../../src/Game/Content/Comms/Voices.cpp#L193) |
 
 ## `PTough.ini`
 
-`missions\PTough.ini` maps a player's net worth to his rank ("toughness"). Read by `LoadPlayerToughnessScale` ([ContentPlayerStateLoad.cpp:129](../../src/Game/Content/Core/ContentPlayerStateLoad.cpp#L129)): only the first `[PlayerToughnessScale]` section is read.
+`missions\PTough.ini` maps net worth to player rank ("toughness"). `LoadPlayerToughnessScale` ([ContentPlayerStateLoad.cpp:129](../../src/Game/Content/Core/ContentPlayerStateLoad.cpp#L129)) reads only the first `[PlayerToughnessScale]` section.
 
 | Key / entry | Values (positional) | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|---|
@@ -118,7 +127,7 @@ These keys appear inside the `[GF_NPC]` sections of `missions\mBases.ini` (see [
 
 ## Story stage names
 
-Names used by `rumor`/`rumor_type2` and by `RankDiff.ini` (`rank_diff`); the table is `CONTENT_STAGE_NAMES` ([ContentStageNames.cpp:11](../../src/Game/Content/Core/ContentStageNames.cpp#L11)). Values are the story stage numbers (the same numbers appear in `MissionNum` of the save game). Matching is case-insensitive.
+The NPC keys `rumor` and `rumor_type2` and the `rank_diff` key in `RankDiff.ini` use the names in `CONTENT_STAGE_NAMES` ([ContentStageNames.cpp:11](../../src/Game/Content/Core/ContentStageNames.cpp#L11)). Names are case-insensitive. The values match `MissionNum` in saved games.
 
 | Name | Value | Name | Value | Name | Value |
 |---|---|---|---|---|---|

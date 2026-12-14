@@ -32,8 +32,9 @@ always enabled.
 
 ## Weapon group controls
 
-Group 1 activates on launch if it exists. Otherwise the ship keeps its initial selection.
-Toggling a weapon changes the current selection without editing a saved group.
+In Freelancer 1.1, toggling a weapon also edits the active group. The decomp keeps those
+changes temporary until you assign them. At launch the game activates group 1 if it exists.
+Otherwise it keeps the ship's initial selection.
 
 - **Assign Weapon Group** saves the current selection in a slot without activating it.
 - **Activate Weapon Group** recalls that slot. Activate it again to undo temporary changes.
@@ -89,7 +90,8 @@ also includes the Code Explorer and illustrated guides to the engine, controls a
 - Fixed-function lighting supports up to eight lights per object. Physics calculations
   can differ from the original in the last bits of intermediate angles.
 - Multiplayer uses IPv4. The dedicated server checks incoming packets and player reports.
-  Kicks and bans remain manual. See `docs/security.md` for the scope of these checks.
+  Administrators can kick or ban players manually. See `docs/security.md` for the checks
+  that can also disconnect a client.
 - The original server's developer library `DebugLib.dll` is omitted. Unused account,
   chat room and friends functions in `gundll.dll` remain unimplemented.
 

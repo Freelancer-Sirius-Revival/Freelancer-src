@@ -1,6 +1,6 @@
 ---
 title: Game loop and in-flight updates
-summary: How one frame runs in freelancer.exe and FLServer.exe: frame timing, input, local or remote server ticks, ship updates, IVP physics, audio and presentation.
+summary: Follow mouse input through one client frame and compare single-player simulation with the dedicated server's 30 Hz update loop.
 cover: media/game-loop/cover.svg
 audience:
   - contributors
@@ -28,7 +28,7 @@ pipeline_test: false
 
 ## Client frame order
 
-Move the mouse during flight and the client reads the input near the start of the frame. It calculates the new steering direction **after** it has moved the ship, just before drawing the scene. The next simulation update can use that direction. Following one trip through [[WinMain]] shows where input takes effect, which work runs on the server and how the client can keep simulating even when it skips a picture.
+The client reads mouse input near the start of each frame but calculates the steering direction **after** moving the ship. The new direction takes effect on the next simulation update. One iteration of the main loop in [[WinMain]] shows how input, server updates and rendering fit together.
 
 :::excerpt WinMain
 from: for \(;;\)
@@ -66,10 +66,10 @@ flowchart TB
 
 After the state returns, [[TickClientFrame]] checks for a pending quit or a queued character load. A queued load takes precedence over the state's return value. [[EnterClientState]] handles the transition. If no active state remains, the client posts `WM_QUIT` for the message pump.
 
-The diagram below puts single-player and multiplayer frame cadence side by side, including the one-frame mouse steering feedback loop and the DirectPlay bridge to `FLServer`:
+In single player, the local server advances with the client. In multiplayer, FLServer runs its own clock.
 
 :::media media/game-loop/frame_timing.svg
-caption: Single-player shares one thread and caps each physics step at 99.9 ms without carrying overflow; multiplayer decouples the client loop from FLServer's 30 Hz tick and accumulates short frames past 5.1 ms. In both modes, mouse steering is computed after physics and takes effect on the next frame.
+caption: Single player caps each physics step at 99.9 ms and discards excess time. Multiplayer accumulates short frames until the interval exceeds 5.1 ms. Both modes apply mouse steering on the next frame.
 alt: Two-lane timing diagram comparing single-player and multiplayer frame steps, showing the one-frame mouse steering feedback loop and DirectPlay network bridge.
 symbols: [WinMain, TickLocalServer, CSpaceApp::Update, CPhysicalSystem::Update, UpdateMouseFlightDirection]
 :::
@@ -121,7 +121,7 @@ flowchart TB
   %% anchor Timers -> Server_TimerFiring
 ```
 
-In single player, the client-bound queue drains **before** the server handles requests. A reply queued during that handling waits for the next client-bound drain. In multiplayer, [[ServerThreadProc]] in `FLServer.exe` targets 30 updates per second and passes the measured interval to [[Server::IServerImpl::ElapseTime]]. Raising the client's frame cap leaves that server loop unchanged.
+In single player, the client processes incoming messages **before** the local server handles requests. Replies from that server update wait until the client next processes messages. In multiplayer, [[ServerThreadProc]] in `FLServer.exe` targets 30 updates per second and passes the measured interval to [[Server::IServerImpl::ElapseTime]]. Raising the client's frame cap leaves the server rate unchanged.
 
 [[Server_StepSystems]] visits the active players and updates each distinct system once. Two players in New York share one [[CStarSystem::Update]]. It updates objects, removes deferred objects and processes docking. In multiplayer it divides long intervals into steps of at most 200 ms and calls [[CStarSystem::StepPhysics]] while players remain. After all steps, each player's [[CObserver::Update]] gets the full interval to decide which changes to send.
 
@@ -153,7 +153,7 @@ to: ClientObjDB_ProcessCollisions\(
 caption: Object and animation updates precede physics. The client moves beams separately before delivering collisions.
 :::
 
-[[PhySys::Update]] finds the active system's [[CPhysicalSystem::Update]]. This is where the time passed into the frame can diverge from the time used for motion. Consider a **150 ms frame**, starting with an empty physics accumulator.
+[[PhySys::Update]] calls [[CPhysicalSystem::Update]] for the active system. After a **150 ms frame**, an initially empty physics accumulator produces different results in each mode.
 
 | Mode | Time passed to [[CPhysicalSystem::SimulateStep]] |
 |---|---|

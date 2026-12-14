@@ -1,12 +1,12 @@
 # Mission script files (Content.dll)
 
-This document describes the INI-style mission scripts that `Content.dll` loads when a story mission, a "GenericMission", or a scripted scene starts: the `[Mission]` header, the mission-local NPC/ship/solar/loot tables, objectives, dialogs, meta-behaviors and the `[Trigger]` engine. Trigger conditions (`Cnd_*`), trigger actions (`Act_*`) and the `[ObjList]` directives have their own files (see [Related files](#related-files)).
+`Content.dll` loads an INI script when a story mission, `GenericMission` or scripted scene starts. `[Mission]` sets the title, offer and reward. Other sections define characters, ships, solar objects, loot, objectives and dialogue. Each `[Trigger]` combines one condition with the actions to run when it becomes true.
 
-Everything below describes the source in `src/Game/Content/`. Where the code does not validate a value this is stated; allowed-value lists are only given where the code compares against them.
+The tables follow `src/Game/Content/` and list accepted values where the code checks them. See [related files](#related-files) for individual trigger conditions (`Cnd_*`), actions (`Act_*`) and NPC orders (`[ObjList]`).
 
 ## File location / how it is found
 
-* Mission script paths are **relative to the game Data directory** (the `[Freelancer] data path` directory from `freelancer.ini`, see [freelancer-ini.md](freelancer-ini.md)). They are opened with `OpenContentDataINI(relativePath, reader)` ([DataPath.cpp:16](../../src/Game/Content/Core/DataPath.cpp#L16)): `pub::GetDataPath()->GetFileSysPath(dataDir, 0x104)`, then `_makepath(fullPath, nullptr, dataDir, relativePath, nullptr)` and `reader->Open(fullPath, false)`. A missing file is not an error at this level; several callers ignore the return value and simply load nothing.
+* Mission script paths are **relative to the game Data directory** (the `[Freelancer] data path` directory from `freelancer.ini`, see [freelancer-ini.md](freelancer-ini.md)). They are opened with `OpenContentDataINI(relativePath, reader)` ([DataPath.cpp:16](../../src/Game/Content/Core/DataPath.cpp#L16)): `pub::GetDataPath()->GetFileSysPath(dataDir, 0x104)`, then `_makepath(fullPath, nullptr, dataDir, relativePath, nullptr)` and `reader->Open(fullPath, false)`. Several callers ignore the return value and silently skip missing files.
 * Story missions have hard-coded paths ([StoryMissions.cpp](../../src/Game/Content/Missions/StoryMissions.cpp)):
 
   | Mission controller | Path (relative to Data) |
@@ -17,19 +17,20 @@ Everything below describes the source in `src/Game/Content/`. Where the code doe
   | `GenericMission` | taken from the save game: the second value of `Mission = GenericMission, <path>` in `[StoryInfo]` ([Story.cpp:383](../../src/Game/Content/Missions/Story.cpp#L383)); the path is passed through unchanged and is not validated |
 
 * RTC scripts (`Act_AddRTC` targets, `missions\m01a\M001a_s006x_Li01_02_nrml.ini`, `missions\m01a\rtc_success.ini`) are a different file type, see [missions-support.md](missions-support.md#rtc-scripts-characterencounter-files).
-* Parsing is done by `INI_Reader` (Common.dll, text or BINI): keys and headers are case-insensitive, repeated keys are all delivered in file order, values are comma separated and indexed from 0. See [parsers.md](parsers.md). Mission scripts are read **positionally** (`get_value_*(index)`), not by name, for every trigger entry.
+* [`INI_Reader`](parsers.md) in Common.dll accepts text or BINI, matches headers and keys without regard to case, and returns repeated keys in file order. Trigger parsers read comma-separated arguments by position with `get_value_*(index)`.
 
 ## Conventions used in the tables
 
 * **Index** `0`, `1`, ... is the position of the comma-separated value on the line. `empty(i)` means `is_value_empty(i)` (value absent or blank).
 * **Types**: `int` = `get_value_int` (an `atoi`-style parse; `12.7` becomes `12`), `float` = `get_value_float` (the engine's `ParseNumber`; see [parsers.md](parsers.md)), `bool` = `get_value_bool` (exactly `true`/`1`/`false`/`0`, anything else logs "Invalid bool value" and reads as false), `str` = `GetValueString`, `id` = a string hashed with `CreateID` (case-insensitive hash), `nick` = a string resolved by `pub::GetNicknameID` (same hash, used for solar/object nicknames defined elsewhere).
-* **Label** = a mission-local name. A label is resolved at run time (`GetLabelObjectID` / `GetLabelShipID`) against, in order of use: the literal `Player`, `[MsnShip]`/`[MsnFormation]` ship nicknames, `[MsnSolar]` nicknames, `[MsnLoot]` nicknames, and every extra `label =` value attached to those records. Several records may share one label; actions and conditions with a group label then apply to every member.
-* **TString<N>** = fixed buffers: a name longer than `N-1` characters is silently truncated (`TString<0x30>` = 47 chars, `TString<0x20>` = 31, `TString<0x40>` = 63, `TString<0x80>` = 127).
-* "Default" is the value the object has when the key is absent (constructor/static initializer); the INI parser has no default mechanism of its own.
+* A **label** names an object or group in this mission. At run time, `GetLabelObjectID` and `GetLabelShipID` check `Player`, `[MsnShip]` and `[MsnFormation]` ship nicknames, `[MsnSolar]` nicknames, `[MsnLoot]` nicknames, then extra `label =` entries. Give several records the same label to apply group actions and conditions to every member.
+
+* **`TString<N>`** silently truncates names at `N-1` characters (`TString<0x30>` = 47 chars, `TString<0x20>` = 31, `TString<0x40>` = 63, `TString<0x80>` = 127).
+* If a key is absent, the object keeps the **default** set by its constructor or static initializer. The parser supplies no defaults.
 
 ## Load order inside a mission file
 
-`CMissionScript::LoadMission` ([MissionScript.cpp:912](../../src/Game/Content/Missions/MissionScript.cpp#L912)) first calls the base `CMissionObject::LoadMission` ([MissionObjectLoad.cpp:586](../../src/Game/Content/Missions/MissionObjectLoad.cpp#L586)), which walks every header in file order and handles the headers in the table below; then it resets the reader and walks the file a second time for `[Trigger]`, `[NPC]` and `[Dialog]` (costume pre-registration). Unknown headers are skipped silently by both passes.
+`CMissionScript::LoadMission` ([MissionScript.cpp:912](../../src/Game/Content/Missions/MissionScript.cpp#L912)) first calls the base `CMissionObject::LoadMission` ([MissionObjectLoad.cpp:586](../../src/Game/Content/Missions/MissionObjectLoad.cpp#L586)), which processes the first-pass sections in file order. The script loader then rewinds to read `[Trigger]`, `[NPC]` and `[Dialog]` (to register costumes). Both passes silently skip unknown headers.
 
 | Header | Pass | Meaning | Section |
 |---|---|---|---|
@@ -117,7 +118,9 @@ A solar object the mission places in space. Parsed by `LoadMissionSolarValues` (
 
 ## `[MsnShip]` / `[MsnFormation]`
 
-Both headers use the same parser (`LoadMissionShipValues`, [MissionObjectLoad.cpp:269](../../src/Game/Content/Missions/MissionObjectLoad.cpp#L269)): each header creates a **group** record; ship-level keys write to a template ship slot that is the group's last ship. A `formation =` or `ship =` key *removes* that template slot and turns the group into a formation / reference group, after which later ship-level keys are not meaningful (the code does not guard this and writes through a null slot, as retail does; do not put ship-level keys after `ship =` / `formation =`).
+Both headers use the same parser (`LoadMissionShipValues`, [MissionObjectLoad.cpp:269](../../src/Game/Content/Missions/MissionObjectLoad.cpp#L269)). Each section creates a group with a template ship in its last slot. Ship settings apply to that template.
+
+**Put all ship settings before `formation =` or `ship =`.** Either key removes the template and turns the group into a formation or a set of references to existing ships. Both retail and the decomp try to write through a null pointer if a ship setting follows.
 
 | Key / entry | Values (positional) | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|---|
@@ -146,7 +149,7 @@ A random tradelane/space attack encounter owned by the mission. Keys read by `CM
 | Key / entry | Values (positional) | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|---|
 | `nickname` | 0: name | str (31), id | empty | Name used by `Act_EnableEnc` / `Act_DisableEnc` and by the save game. | [L616](../../src/Game/Content/Missions/MissionObjectLoad.cpp#L616) |
-| `encounter_type` | 0: type | str | none | `TL_Attack` (case-insensitive; creates the `TLParams`/`TLPzr` objects) or `SP_Attack` (`SPParams`/`SPPzr`). Any other value keeps the previous objects (which are null on a fresh record, so the section then has no usable encounter). **The populator object reads all remaining keys of the section itself**, so `encounter_type` must come after `nickname`, and all keys that follow belong to the encounter parameter grammar documented in [ai-and-encounters.md](ai-and-encounters.md). | [L621](../../src/Game/Content/Missions/MissionObjectLoad.cpp#L621) |
+| `encounter_type` | 0: type | str | none | `TL_Attack` (case-insensitive; creates the `TLParams`/`TLPzr` objects) or `SP_Attack` (`SPParams`/`SPPzr`). Any other value keeps the previous objects (which are null on a fresh record, so the section then has no usable encounter). **Put `nickname` before `encounter_type`.** The populator reads every subsequent key as an [encounter parameter](ai-and-encounters.md). | [L621](../../src/Game/Content/Missions/MissionObjectLoad.cpp#L621) |
 
 ## `[NNObjective]`
 
@@ -180,7 +183,9 @@ Scripted comm conversation, started by `Act_StartDialog`. Read by `MissionDialog
 |---|---|---|---|---|---|
 | `nickname` | 0: name | id | n/a | Dialog id (`CreateID`), referenced by `Act_StartDialog`. Must be the first line. | [MissionObjectLoad.cpp:689](../../src/Game/Content/Missions/MissionObjectLoad.cpp#L689) |
 | `system` | 0: system nickname | str | none | System in which the dialog may run. If the player is in another system `Act_StartDialog` fails; without `system` the dialog does nothing. | [MissionDialogs.cpp:54](../../src/Game/Content/Missions/MissionDialogs.cpp#L54) |
-| `line` | 0: speaker label, 1: target label, 2: comm text nickname | str, str, nick | n/a | One line of the conversation. Lines are grouped by speaker (value 0 and value 1 may be `Player` or a mission name/label; at start time each speaker and target must resolve to a ship or solar in the dialog's system or `Act_StartDialog` fails). Every line remembers the comm id of the previous `line` in the file (0 for the first line of the section); a line whose predecessor id is 0 is a "first line", and the last first-line visited (speakers are visited in the dialog's internal speaker order) is spoken at once (0.5 s, or 1.0 s when the target is a player ship) while the other lines are queued on their speakers. | [MissionDialogs.cpp:27](../../src/Game/Content/Missions/MissionDialogs.cpp#L27) |
+| `line` | 0: speaker label, 1: target label, 2: comm text nickname | str, str, nick | n/a | One line of dialogue. Use `Player`, a mission name or a label for each participant. `Act_StartDialog` fails unless both speaker and target resolve to ships or solar objects in the specified system. | [MissionDialogs.cpp:27](../../src/Game/Content/Missions/MissionDialogs.cpp#L27) |
+
+The game groups lines by speaker. Each line records the previous line's comm ID in file order, starting with 0. A previous ID of 0 marks a possible opening line. The game scans speakers in internal order and plays the last such line it finds after 0.5 seconds (1 second for a player target). It queues the remaining lines on their speakers.
 
 Pass 2 ([MissionScript.cpp:912](../../src/Game/Content/Missions/MissionScript.cpp#L912)) additionally scans every `line` whose value 1 is `Player` (case-insensitive) and registers the costume of the speaker (value 0) with the mission so it can be shown in the player's comm window.
 
@@ -219,7 +224,7 @@ The whole source line is kept by the guide (`GetLinePtr`) so that the save game 
 
 ## `[Trigger]`
 
-The mission's rule engine. **One `[Trigger]` section defines one trigger.** Parsed by `CMissionScript::LoadTriggerSection` ([MissionScript.cpp:318](../../src/Game/Content/Missions/MissionScript.cpp#L318)) and `Trigger::Load` ([MissionScript.cpp:259](../../src/Game/Content/Missions/MissionScript.cpp#L259)). The first `nickname` in the section starts the trigger and the rest of the section is consumed by `Trigger::Load`; a second `nickname` inside the same section is therefore ignored, and keys before `nickname` are ignored (except `State`, which is read and dropped). If a trigger with the same nickname already exists the whole section is skipped.
+Use a separate `[Trigger]` section for each trigger and put `nickname` first. The parsers are `CMissionScript::LoadTriggerSection` ([MissionScript.cpp:318](../../src/Game/Content/Missions/MissionScript.cpp#L318)) and `Trigger::Load` ([MissionScript.cpp:259](../../src/Game/Content/Missions/MissionScript.cpp#L259)). `Trigger::Load` ignores additional `nickname` lines. Keys before the first `nickname` have no effect, even `State`, which the loader reads and discards. If another section already defines that nickname, the loader skips the whole section.
 
 | Key / entry | Values (positional) | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|---|
@@ -228,12 +233,16 @@ The mission's rule engine. **One `[Trigger]` section defines one trigger.** Pars
 | `repeatable` | 0 | bool | false | `true` re-arms the trigger after it fires; `false` has no effect. | [MissionScript.cpp:305](../../src/Game/Content/Missions/MissionScript.cpp#L305) |
 | `system` | - | - | - | Recognised and ignored. | [MissionScript.cpp:312](../../src/Game/Content/Missions/MissionScript.cpp#L312) |
 | `State` (in the section, before `nickname`) | 0 | str | - | Evaluated with `MissionStateFromName` and the result discarded. | [MissionScript.cpp:360](../../src/Game/Content/Missions/MissionScript.cpp#L360) |
-| `Cnd_*` | per condition | | | **Trigger condition.** Exactly one is used: a later `Cnd_*` line replaces the earlier one (the earlier object is leaked, not deleted). A trigger without `Cnd_*` is left out with an error in the log, so every trigger needs one. The condition decides which game events wake the trigger (heartbeat, object destroyed, ...). | [conditions](missions-conditions.md) |
+| `Cnd_*` | per condition | | | **Use exactly one condition.** It determines which events wake the trigger. A second `Cnd_*` replaces the first and leaks the previous object. With no condition, the loader logs an error and skips the trigger. | [conditions](missions-conditions.md) |
 | `Act_*` | per action | | | **Actions executed when the condition holds**, in file order. Any number; each line adds one action. | [actions](missions-actions.md) |
 
-Action and condition names are matched with `stricmp`, in a fixed order, the first match wins (lists at [MissionScript.cpp:109](../../src/Game/Content/Missions/MissionScript.cpp#L109) and [MissionScript.cpp:167](../../src/Game/Content/Missions/MissionScript.cpp#L167)). A key that is neither of those nor one of the entries above is ignored silently. Parameters of a `Cnd_*` or `Act_*` line are read with the positional getters of that entry's `Parse`; extra values are ignored, missing values read as empty/0.
+The loader uses `stricmp` and takes the first match in the condition and action tables ([MissionScript.cpp:109](../../src/Game/Content/Missions/MissionScript.cpp#L109) and [MissionScript.cpp:167](../../src/Game/Content/Missions/MissionScript.cpp#L167)). The loader silently skips unknown keys. Each condition or action reads arguments by position in `Parse`, ignoring extras and treating missing values as empty strings or zero.
 
-Trigger life cycle (not configurable): when a trigger is activated (`InitState = ACTIVE` at mission start, `Act_ActTrig`) its condition's `OnActivate` runs and the condition is tested once with no event; a true condition completes the trigger at once. After that the condition is tested on each message listed in its event table (heartbeat for polled conditions, a specific message for event conditions). When it matches, all actions run in order and the trigger becomes `COMPLETE` (or `ACTIVE` again if `repeatable`).
+Trigger processing follows a fixed sequence.
+
+1. `InitState = ACTIVE` at mission start or `Act_ActTrig` activates the trigger. The game calls the condition's `OnActivate` and tests it once without an event.
+2. If the condition is already true, the actions run immediately. Otherwise the game tests the condition each time a matching message arrives. Polled conditions use the heartbeat.
+3. Once the condition is true, the game runs every action in file order. The trigger becomes `COMPLETE` unless `repeatable` returns it to `ACTIVE`.
 
 ## Related files
 

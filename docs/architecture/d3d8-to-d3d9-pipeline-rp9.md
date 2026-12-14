@@ -1,6 +1,6 @@
 ---
 title: Frame rendering and Direct3D 9 translation
-summary: How the client builds and renders a space or base frame layer by layer, and how RP9.dll translates Direct3D 8 state, buffers and materials to Direct3D 9.
+summary: Follow a draw call from scene selection to Direct3D 9 in captured frames from Manhattan, the Badlands and a bar.
 cover: media/d3d8-to-d3d9-pipeline-rp9/cover.svg
 audience:
   - contributors
@@ -30,7 +30,7 @@ depends_on: []
 pipeline_test: false
 ---
 
-Freelancer still asks for Direct3D 8 render states. In the decomp, `RP9.dll` translates those requests for a Direct3D 9 device. Planet Manhattan's atmosphere shows why the timing matters. Four draws blend the atmosphere over the surface without writing depth. The very next draw needs depth writes back on for a ship.
+Freelancer still requests Direct3D 8 render states. In the decomp, `RP9.dll` translates them for a Direct3D 9 device. Near Planet Manhattan, four draws blend the atmosphere over the surface with depth writes disabled. RP9 must restore depth writes before drawing the ship in the next call.
 
 ## Manhattan frame dissection
 
@@ -63,11 +63,11 @@ caption: The material saves two depth states, draws a face and restores both val
 
 ### Deferred state changes in RP9
 
-Draw 95 records `ZWRITEENABLE = 0`. Draws 96–98 show no state changes, even though the material restores the previous value after **each** face. The explanation is in [[Rp9RenderStateCache::MarkDirty]].
+Draw 95 records `ZWRITEENABLE = 0`. Although the material restores the previous value after each face, draws 96–98 show no change. [[Rp9RenderStateCache::MarkDirty]] records each modified state only once before a draw.
 
 1. [[CDirectX9::SetRenderState]] records the requested value in `Pending`. [[CDirectX9::GetRenderState]] reads that value immediately. `Cached` holds the last value applied to the device.
-2. After draw 95 the material requests writes on. Before draw 96 it requests writes off again. The same state occupies one entry in the dirty list.
-3. At draw 96, [[CDirectX9::FlushDrawState]] finds that `Pending` and `Cached` both say off. It skips the device write. At draw 99 the restored value survives until the flush, so RP9 enables writes.
+2. The material enables depth writes after draw 95 and disables them again before draw 96. Both requests update a single entry in the dirty list.
+3. At draw 96, [[CDirectX9::FlushDrawState]] skips the device write because `Pending` and `Cached` both indicate disabled. At draw 99 the two values differ, so RP9 enables depth writes.
 
 :::excerpt Rp9RenderStateCache::Flush
 caption: Each dirty state reaches the device only if its final value differs from the cached value.
@@ -232,7 +232,7 @@ The public contracts remain in [[src/include/SDK/D3D8Min.h]] and [[src/include/R
 
 ### Draw calls by buffer type
 
-These are counts from the three captured frames. A call can change no colour pixels and still count as a submission. For example, 22 of the 122 room draws in the bar have an empty mask.
+The table counts all draw calls, including those that change no colour pixels. For example, 22 of the 122 room draws in the bar have an empty mask.
 
 | RP9 entry point | Input | Manhattan | Badlands | Bar |
 |---|---|---|---|---|
@@ -311,7 +311,7 @@ Two RP9 behaviours affect comparisons between a capture and the game window.
 
 ## Reproducing the frame captures
 
-The probe records the call stack, render state, textures, transforms, viewport and colour changes at each draw. Clears and viewport switches appear as events. The viewer groups successive draws into stages when the caller or rendering setup changes. A mask records a change in a small area of the image at that step. It cannot say which earlier pixels survive later draws.
+The probe records the call stack, render state, textures, transforms, viewport and colour changes for each draw. Clears and viewport switches appear as events. The viewer starts a new stage when the caller or rendering setup changes. Each mask shows which areas changed at that step, even if a later draw covers them.
 
 Run the scenario for the desired frame with a built client and probe.
 

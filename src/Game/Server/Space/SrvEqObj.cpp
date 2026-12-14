@@ -127,9 +127,9 @@ namespace
         DecompExtended::Float("Equipment", "heal_item_round_up_fraction",
                             &s_HealItemRoundUpFraction, 0.05f, DecompExtended::SIDE_SERVER,
                             "fraction of one item",
-                            "Nanobots and shield batteries: the missing hit points are divided by "
-                            "one item's, and one more item is used when the rest is above this "
-                            "fraction of an item. 0 uses an item for any rest.")
+                            "After applying whole nanobots or shield batteries, use "
+                            "one more if the remaining damage exceeds this fraction of "
+                            "one item's capacity. Set to 0 to repair any remainder.")
             .Range(0.0, 1.0),
     };
 

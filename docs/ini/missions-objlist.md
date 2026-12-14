@@ -1,10 +1,10 @@
 # `[ObjList]` directives (NPC objectives)
 
-`[ObjList]` sections define named lists of AI directives (go here, follow that, dock, ...) that mission ships execute in order. A list is attached to a ship with `init_objectives =` in `[MsnShip]`, `Act_GiveObjList`, or `Act_SpawnShip`/`Act_SpawnShipRel`, and is also what the game writes back into save games as `[MObjective]` when a ship is mid-script.
+An `[ObjList]` names a sequence of orders for an NPC ship. The ship executes the directives in file order. Assign the list with `init_objectives` in `[MsnShip]` or with `Act_GiveObjList`, `Act_SpawnShip` or `Act_SpawnShipRel`. If the player saves mid-sequence, the game records the orders in `[MObjective]`.
 
 ## File location / how it is found
 
-`[ObjList]` sections live in mission script files (see [missions.md](missions.md#file-location--how-it-is-found)); the same parser also reads `[MObjective]` sections of save games ([missions-saves.md](missions-saves.md)). The section loader is `LoadObjList` ([MissionObjList.cpp:207](../../src/Game/Content/Missions/MissionObjList.cpp#L207)); each directive is a key of the section and is parsed positionally by that directive class's `Parse`. Key names are matched case-insensitively in the table order below ([MissionObjList.cpp:177](../../src/Game/Content/Missions/MissionObjList.cpp#L177)); an unknown key is skipped silently.
+`LoadObjList` reads both `[ObjList]` in [mission scripts](missions.md#file-location--how-it-is-found) and `[MObjective]` in [saved games](missions-saves.md) ([MissionObjList.cpp:207](../../src/Game/Content/Missions/MissionObjList.cpp#L207)). Each key names a directive. Its `Parse` function reads the arguments by position. The loader matches keys in table order, ignoring case ([MissionObjList.cpp:177](../../src/Game/Content/Missions/MissionObjList.cpp#L177)). It silently skips unknown keys.
 
 Every directive keeps the **entire source line** (up to 255 characters) so that it can be saved again verbatim.
 
@@ -18,12 +18,23 @@ Every directive keeps the **entire source line** (up to 255 characters) so that 
 
 ## Conventions
 
-* Targets named in a directive (ship names, solar names, labels, `Player`) are resolved **at execution time** in the ship's current system. A name that does not resolve ends the directive immediately (the ship goes on to the next one); there is no error.
-* "Kind" values: `goto` (no flags), `goto_no_cruise` (forbid cruise), `goto_cruise` (force cruise). Any other word is treated like `goto`.
-* Several numbers that look like they could be floats are read with `get_value_int` (an `atoi`-style parse), so a decimal fraction is **truncated**: `GotoVec`, `Guide`, `GuideShip`, `Follow`, `Trail`, `Dock`, `StayInRange`/`StayOutOfRange` (sphere form). Where a value is read as float it is marked `float`.
-* Op fields are given by the member names of the op records in `include/Common/DirectiveOps.h` (`CDirectiveGotoOp`, `CDirectiveDockOp`, `CDirectiveGuideOp`, ...); the few members whose meaning is not known keep a name made of `Field_` and the hex offset (for example `Field_AC`). Constructor defaults of the underlying op records ([include/Common/PubAI.h](../../src/include/Common/PubAI.h)) are quoted where relevant. The directive Goto op validates `ArrivalRange >= 0` and `TetherFarRange >= TetherNearRange`.
-* A ship that starts a `GotoShip`, `GotoSpline`, `GotoVec`, `Follow`, `Guide` or `GuideShip` directive (any NPC ship but those of the space populator, and not one that is muted already) is muted for 10 seconds and its call-back counter is set to 5. Each comm line it plays because the ship it leads or tethers to (normally `Player`) falls behind or strays (`bc_exit_far_teth`, `bc_goto_neg`, `bc_follow_neg`, `bc_follow_flat`, `bc_follow_pos_app_off`) counts down when it has played; a tether or lead event that mutes the ship again resets the counter. Such a line comes back every 30 s while the status holds (a player who stays outside the tether fails the mission about two minutes after leaving it); the repeat stops when the ship's directive ends or is replaced, or when the ship is in combat when the line is due. At 0 the mission fails with the **failure text id** of the ship's first directive, or 1 when the ship has no directive or its first directive is none of these six: 1 (the default; `Follow` has no value for it) is text 21602, "You failed to follow your guide.  Mission failed."; any other number is the text id itself. `Guide` and `GuideShip` report the type of `GotoVec`, so for them the game takes the bits of the float `TetherFarRange` (value 12 or 10) as the text id and never reads their own value. See [ContentNpcShip.cpp:691](../../src/Game/Content/NPCs/ContentNpcShip.cpp#L691).
-* A directive that sets a `priority` (see `SetPriority`) uses it for all following directives; the default priority of a ship is used when none is set.
+* The game looks up targets (ships, solars, labels and `Player`) **when the ship starts the directive**, in that ship's current system. If it cannot find the target, the ship silently skips to the next directive.
+* `goto_no_cruise` forbids cruise and `goto_cruise` forces it. `goto` and unrecognised values leave both flags clear.
+* `get_value_int` truncates decimal fractions like `atoi`. Check the integer fields in `GotoVec`, `Guide`, `GuideShip`, `Follow`, `Trail`, `Dock` and the sphere forms of `StayInRange` and `StayOutOfRange` before entering fractional coordinates or ranges.
+* Field names come from the operation records in `include/Common/DirectiveOps.h` (`CDirectiveGotoOp`, `CDirectiveDockOp`, `CDirectiveGuideOp`, etc.). Unknown fields use `Field_` and the hexadecimal offset, as in `Field_AC`. Defaults come from the constructors in [include/Common/PubAI.h](../../src/include/Common/PubAI.h). Goto operations check `ArrivalRange >= 0` and `TetherFarRange >= TetherNearRange`.
+* `SetPriority` applies to subsequent directives. Until then the ship uses its default priority.
+
+### Guide warnings and mission failure
+
+A player who falls behind a guide and stays outside the tether can fail the mission in about two minutes. When an NPC starts `GotoShip`, `GotoSpline`, `GotoVec`, `Follow`, `Guide` or `GuideShip`, the game mutes the NPC for 10 seconds and sets its warning counter to five. This excludes ships created by the space populator and NPCs already muted.
+
+When the ship the NPC leads or tethers to (usually `Player`) falls behind or strays, the NPC repeats a warning every 30 seconds. Each completed line reduces the counter by one (`bc_exit_far_teth`, `bc_goto_neg`, `bc_follow_neg`, `bc_follow_flat`, `bc_follow_pos_app_off`). A tether or lead event that mutes the NPC again resets the counter. Warnings stop when the directive ends or changes, or if the NPC is in combat when a warning is due.
+
+At zero the mission fails. [ContentNpcShip.cpp:691](../../src/Game/Content/NPCs/ContentNpcShip.cpp#L691) chooses the message from the NPC's **first directive**.
+
+* Failure text ID 1 selects text 21602, "You failed to follow your guide.  Mission failed." Other IDs refer directly to the corresponding text.
+* The default is 1 if the NPC has no directive, its first directive is outside the six listed above, or the directive is `Follow`, which has no failure text field.
+* `Guide` and `GuideShip` report their type as `GotoVec`. The game interprets the bits of the float `TetherFarRange` (value 12 or 10 respectively) as the text ID and ignores the configured failure text.
 
 ## Directives
 
@@ -48,21 +59,21 @@ Every directive keeps the **entire source line** (up to 255 characters) so that 
 | `MakeNewFormation` | 0: formation nickname<br>1...: member names or `ADD_FOLLOWERS` | id<br>str (47) | none | Forms this ship and the named ships into the formation from `formations.ini`. `ADD_FOLLOWERS` (case-insensitive) sets a flag; every other word, including `Player`, is a member name. If the formation id is unknown the line is ignored. | [L1113](../../src/Game/Content/Missions/MissionObjList.cpp#L1113) |
 | `FollowPlayer` | 0: formation nickname<br>1...: ship names | id<br>str (47) | none | Orders each named ship to follow this ship at the offset between its formation slot and the leader's slot (follow distance 1000.0). Up to *slot count + 1* values are read (empty ones skipped); an unknown formation or one without slots makes the line a no-op. | [L1200](../../src/Game/Content/Missions/MissionObjList.cpp#L1200) |
 | `SetPriority` | 0: priority | str | unchanged | `NORMAL` -> 1, `ALWAYS_EXECUTE` -> 0; other words keep the previous value. | [L928](../../src/Game/Content/Missions/MissionObjList.cpp#L928) |
-| `SetLifeTime` | 0: seconds | int | 0 | Sets the ship's (and its formation mates') life time. | [L908](../../src/Game/Content/Missions/MissionObjList.cpp#L908) |
+| `SetLifeTime` | 0: seconds | int | 0 | Sets the lifetime of the ship and its formation mates. | [L908](../../src/Game/Content/Missions/MissionObjList.cpp#L908) |
 | `StayInRange` | `x,y,z,radius [,bool]` **or** `name,radius [,bool]` **or** box form | float/int | see text | Keep the ship inside a sphere/box (see below). | [L1033](../../src/Game/Content/Missions/MissionObjList.cpp#L1033) |
 | `StayOutOfRange` | same as `StayInRange` | | | Keep the ship outside the sphere/box. | [L1066](../../src/Game/Content/Missions/MissionObjList.cpp#L1066) |
-| `WaitForPlayerManeuver` | 0: behavior name | str (max 31 chars) | empty | The name is stored in the directive's op (unchecked `strcpy` into a 32-byte buffer: longer names overflow; not validated against any list). The step itself finishes when the player's ship is running the formation behavior and is in the same formation as this ship. | [L1452](../../src/Game/Content/Missions/MissionObjList.cpp#L1452) |
+| `WaitForPlayerManeuver` | 0: behavior name | str (max 31 chars) | empty | The directive finishes when the player runs the formation behavior in this ship's formation. The parser stores the name without validating it. Keep it to 31 bytes because `strcpy` copies it into a 32-byte buffer without checking the length. | [L1452](../../src/Game/Content/Missions/MissionObjList.cpp#L1452) |
 
 ### Zone directives (`StayInRange` / `StayOutOfRange`)
 
-Shared parser `ParseZone` ([MissionObjList.cpp:984](../../src/Game/Content/Missions/MissionObjList.cpp#L984)). Let `i` be the running index, starting at 0.
+Use `StayInRange = x, y, z, radius` for a fixed sphere or `StayInRange = object_name, radius` to centre it on an object. The object name must resolve when the directive starts. `StayOutOfRange` accepts the same forms.
 
-1. If value 5 is present: **box form**. Values 0..2 are the box minimum (float), values 3..5 the maximum (float); `i` becomes 6.
-2. Then, if value 3 is present (which is always true after a box): **sphere form** - values `i`, `i+1`, `i+2` are the centre (ints), `i+3` the radius (int); `i += 4`. Otherwise **object form** - value `i` is an object name (47 chars), value `i+1` the radius (int); `i += 2`.
-3. If value `i` is present and not true (`get_value_bool`), the directive's invert mode is set to 2 (otherwise it stays 0 for `StayInRange`, 1 for `StayOutOfRange`).
+Both directives call `ParseZone` ([MissionObjList.cpp:984](../../src/Game/Content/Missions/MissionObjList.cpp#L984)). The parser starts at index `i = 0`. A box also triggers the sphere parser because the second check always tests the original value 3.
 
-In practice the useful lines are `StayInRange = x, y, z, radius` and `StayInRange = object_name, radius`. The object form needs the name to resolve at execution time.
+1. If value 5 exists, the parser reads the box minimum from values 0..2 and the maximum from 3..5 as floats. It sets `i = 6`.
+2. If value 3 exists, the parser reads three integer centre coordinates starting at `i` and an integer radius at `i+3`, then advances four places. Otherwise it reads an object name (47 characters) and an integer radius, then advances two places.
+3. If the next value exists and `get_value_bool` returns false, the parser sets the invert mode to 2. Otherwise the mode stays at 0 for `StayInRange` or 1 for `StayOutOfRange`.
 
 ### Not readable from the INI
 
-`CObjListTractorBeam` (directive type 0x19) and the type numbers 0x17/0x18 have no INI key; the tractor-beam directive is only created by the engine.
+`CObjListTractorBeam` (directive type 0x19) and the type numbers 0x17/0x18 have no INI key. Only the engine creates the tractor-beam directive.

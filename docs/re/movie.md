@@ -1,12 +1,12 @@
 # movie.dll
 
-`movie.dll` is a standalone (non-DACOM) DLL that plays the intro movies. It has seven cdecl `MediaPlayer::*` exports. Read this page if you change the movie playback at client startup.
+`movie.dll` plays the intro movies through DirectShow. The decomp skips these movies by default. To enable them, set `[Startup] play_movies = true` in [decomp_extended.ini](../ini/decomp_extended.md).
 
-The decomp is `src/Engine/Movie/`. The exports are declared in `src/include/Movie/Movie.h`. `PlayStartupMovies` in `src/Freelancer/Client/Core/EngineInit.cpp` calls six of them when `[Startup] play_movies` of [decomp_extended.ini](../ini/decomp_extended.md) is on (default off) through the import library `movie.lib`: `SetApproach`, `Startup`, `PlayMovie`, `UpdateMovie`, `StopMovie` and `Shutdown`. The exe of the original imports them statically in the same way.
+This standalone DLL loads independently of DACOM. The implementation is in `src/Engine/Movie/`. The public header `src/include/Movie/Movie.h` declares seven cdecl `MediaPlayer::*` exports. As in the original executable, `PlayStartupMovies` in `src/Freelancer/Client/Core/EngineInit.cpp` uses six statically imported functions from `movie.lib` — `SetApproach`, `Startup`, `PlayMovie`, `UpdateMovie`, `StopMovie` and `Shutdown`.
 
 Function addresses and globals are in the comments at the definitions in `src/Engine/Movie/`. The big-number, random-stream and hash library behind the `IWMAuthorizer` (field arithmetic, RC4, MD4, SHA-1) is in `src/Engine/Movie/Crypto/`.
 
-The path that is used is approach 0 (DirectShow). `SetApproach` ignores its argument and always sets 0.
+`SetApproach` ignores its argument and always selects DirectShow (approach 0).
 
 - `PlayMovie` builds a `CLSID_FilterGraph` and `CLSID_WMAsfReader` graph (`IFileSourceFilter::Load`, `EnumPins` and `Render`, `IMediaControl::Run`). It returns while the movie is still playing.
 - The window is subclassed (notification `0x8001`; Shift and Escape end the movie). After that the COM objects are released and the window procedure is restored.

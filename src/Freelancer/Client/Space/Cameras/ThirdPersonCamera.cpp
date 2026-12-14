@@ -64,8 +64,8 @@ namespace
                            "otherwise it keeps the current state."),
         DecompExtended::Float("Camera", "chase_look_ahead_time", &s_ChaseLookAheadTime, 0.05f,
                             DecompExtended::SIDE_CLIENT, "s",
-                            "The chase camera looks ahead of the ship by the ship's speed "
-                            "times this (metres per m/s)."),
+                            "The chase camera looks ahead by the "
+                            "ship's speed multiplied by this time."),
     };
 
     DecompExtended::Registration s_ThirdPersonKeysRegistration(THIRD_PERSON_KEYS);

@@ -2,9 +2,7 @@
 
 `EngBase.dll` is the animation and scene core: archetypes and instance trees, their transforms, animation channels and attachment points (hardpoints). It underlies `IEngine`, `IAnimation2`, `IChannel`, `IHardpoint` and `IEngineComponent`.
 
-Addresses and details of single functions and slots are in the comments at the functions in `src/Engine/EngBase/`.
-
-The decomp is `src/Engine/EngBase/`:
+Function comments in `src/Engine/EngBase/` document original addresses and interface slots.
 
 - `EngBase.cpp`: the factories and the module entry.
 - `EngineObject.cpp`, `Anim.cpp`, `AnimationObject.cpp`, `Mixer.cpp`.
@@ -18,7 +16,7 @@ The public interfaces are in `src/include/EngBase/EngBase.h`.
 
 ## Components and their registration
 
-`DllMain` registers four factories. After `RegisterComponent`, the factory is `Release`d. The factories are `Animation` (priority `0x40000000`), `ChannelArchetype` (`0x80000000`), `Hardpoint` (`0x80000000`) and `Engine` (`0x40000000`). A factory is a `0xC`-byte object `{vtable, refcount, name}`.
+`DllMain` registers four factories. It calls `Release` on each factory after `RegisterComponent`. The factories are `Animation` (priority `0x40000000`), `ChannelArchetype` (`0x80000000`), `Hardpoint` (`0x80000000`) and `Engine` (`0x40000000`). A factory is a `0xC`-byte object `{vtable, refcount, name}`.
 
 | Component | AGGDESC | Object |
 |-----------|---------|--------|
@@ -35,7 +33,7 @@ The extended `0x18` descriptor is used for components from `[Engine]`:
 - `+0x10`: the value after `=` (may be NULL).
 - `+0x14`: `ISystemContainer`.
 
-Animation and Hardpoint factory: if `desc+8 == 0`, the controlling unknown is the inner object of the object itself. Otherwise the inner object is written to `*desc+0xC`. The hook after the constructor always returns 0.
+In the Animation and Hardpoint factories, `desc+8 == 0` makes the inner object its own controlling unknown. Otherwise the inner object is written to `*desc+0xC`. The hook after the constructor always returns 0.
 
 Inner `QueryInterface` of Animation: `IAnimation2` and `IAnimation` give +0, `IChannel` gives +8, `IRootData` gives +0xC, and `IAggregateComponent` gives +4. Hardpoint: `IHardpoint` gives +0, and `IEngineComponent` and `IAggregateComponent` give +4 (the same facet). Facets at an offset from the start of the object are implemented by `this -= N` thunks.
 
@@ -44,7 +42,7 @@ Inner `QueryInterface` of Animation: `IAnimation2` and `IAnimation` give +0, `IC
 1. If it is already initialised, it exits. A null `ISystemContainer` produces a NOTICE through `FDUMP`.
 2. It queries `ICOManager` for `"1.11_IProfileParser"`. A failure gives ERROR and `-1`. Hardpoint and Animation in `DALib` are then null.
 3. `OpenSection("Engine", 3)`, then `ReadLine` by index (buffer 0x100). An empty section is a success. The original does not call `CloseSection`.
-4. For each line: name token (and the value after `=`), AGGDESC `0x18`, `CreateInstance`, NOTICE "aggregation of '%s' [%s] returned %s". The inner object (`*Outer`) is added to the list of all components (+0x4C). The Engine's `QueryInterface` walks this list. The inner object goes in, because otherwise QI would recurse back into the Engine.
+4. For each line: name token (and the value after `=`), AGGDESC `0x18`, `CreateInstance`, NOTICE "aggregation of '%s' [%s] returned %s". The inner object (`*Outer`) is added to the list of all components (+0x4C). The Engine's `QueryInterface` walks this list. Storing the outer object here would make `QueryInterface` recurse into the Engine.
 5. Pass 2: QI `IAggregateComponent` on each node and `Initialize`. On failure, WARNING, and the node is dropped from the list (name and pointer are zeroed; the original does not `Release`).
 6. Pass 3: for the remaining nodes, QI `IEngineComponent` (with an immediate `Release`). On success the node goes into the separate list at +0x58 (non-owning pointer). Hardpoint implements `IEngineComponent`, and Animation does not.
 
@@ -59,7 +57,7 @@ The components in `[Engine]` are set in `bin/DACOM.INI` (Animation, Hardpoint, D
 - Instance tree: `IEngine::CreateJoint` and `DestroyJoint` link parent and child. They maintain the map of hierarchy roots (`std::map<long, EngineInstance*>`, keyed by handle), the lookup cache and the hit counters. A lone instance is not inserted into the map. World computation (`FUN_0661f250`): the local matrix of the joint is multiplied by the world matrix of the parent through `CI3DMathEngine`. The world matrix is written only to `transform+4`.
 - There are exactly seven joint types, all FK: Fixed, Prismatic, Revolute, Cylindrical, Spherical, Translation and Loose. EngBase has no IK solver (it has no strings or code for one). The angular parameters `0.5` in the jump table are a half-angle and not a degree conversion.
 - `IEngine::EnumerateArchetypeChildren` calls the callback as cdecl `(parentHandle, childHandle, 0, context)`. `freelancer.exe` (`ArchLod`) depends on this order.
-- The string `".."` at `DAT_0662a03c` is the argument of `OpenNode` with which the original climbs back out of the `Hardpoints/<type>` hierarchy directory and while walking the animation maps. `"."` does not go up a level (see [readfile.md](readfile.md)).
+- The original calls `OpenNode("..")` (`DAT_0662a03c`) to return to the parent directory when reading `Hardpoints/<type>` and animation maps. `"."` does not go up a level (see [readfile.md](readfile.md)).
 
 ## Hardpoint
 
@@ -97,5 +95,5 @@ Uncompressed frames use `malloc`. Quaternions are WXYZ everywhere. The `"Event m
 - Containers are modern `std::map`, `std::list` and `std::set` in place of the MSVC6 trees. The archetype name is a `_strdup`, and the original uses `basic_string`.
 - Some functions are not fully compared with the original: the mixer paths `0x0661b120...0x0661d8d0`, the bounding-volume cache `0x0661ed90` and the size of the Sphere node.
 - `IEngine` slot 34 (bounding volume): without `CI3DMathEngine`, the vectors are copied without transformation.
-- Other modules provide these parts: the nested UTF `CreateInstance` is ReadFile, the mesh part is the `IEngineComponent` of the nested file system, and the post-spawn of the Thorn menu is the client.
+- ReadFile handles `CreateInstance` for nested UTF archives. The nested file system's `IEngineComponent` handles meshes. The client handles Thorn menu setup after spawning.
 - `IEngine` slots 41 and 43 and `IEngineComponent` slots 7-12 do nothing in the original, and the decomp matches this. Slot 57 always returns `-1`.

@@ -96,19 +96,19 @@ namespace
     const DecompExtended::Key SCENE_DRAW_KEYS[] = {
         DecompExtended::Float("Space", "default_draw_range", &s_DefaultDrawRange,
                             DEFAULT_DRAW_RANGE, DecompExtended::SIDE_CLIENT, "m",
-                            "Draw range of a system whose ini sets no space_farclip: ships and "
-                            "small solars beyond it are not drawn. The far clip is this plus "
-                            "1000. "
-                            "In multiplayer this gives the player ships and solars drawn farther "
-                            "away in systems without space_farclip; servers that forbid it need "
-                            "their own check.")
+                            "Maximum draw distance for ships and "
+                            "small solars in systems without "
+                            "space_farclip. The camera far plane "
+                            "is 1000 m farther out. Multiplayer "
+                            "servers that restrict visibility "
+                            "must enforce their own limit.")
             .AtLeast(0.0),
         DecompExtended::Float("Space", "object_query_range", &s_ObjDBFillRange, 30000.0f,
                             DecompExtended::SIDE_CLIENT, "m",
-                            "Radius around the camera within which ships and solars are "
-                            "collected for drawing each frame. "
-                            "In multiplayer this gives the player ships and solars drawn farther "
-                            "away; servers that forbid it need their own check.")
+                            "Search radius around the camera for "
+                            "ships and solars to draw each frame. "
+                            "Multiplayer servers that restrict "
+                            "visibility must enforce their own limit.")
             .AtLeast(0.0),
         DecompExtended::Float("Space", "distant_far_plane", &g_DistantFarPlane, 250000.0f,
                             DecompExtended::SIDE_CLIENT, "m",
@@ -121,10 +121,10 @@ namespace
             .AtLeast(1000.0),
         DecompExtended::Bool("Space", "clamp_field_far_plane", &s_ClampFieldFarPlane, true,
                            DecompExtended::SIDE_CLIENT,
-                           "Deep inside a nebula the far plane its fog gives is cut back to the "
-                           "system's far clip; otherwise the nebula's far plane is kept. "
-                           "In multiplayer this gives the player a longer view deep inside a "
-                           "nebula when off; servers that forbid it need their own check."),
+                           "Limit the fog distance deep inside a nebula "
+                           "to the system's far clip. Disabling this "
+                           "can increase visibility. Multiplayer "
+                           "servers must enforce their own limits."),
     };
 
     DecompExtended::Registration s_SceneDrawKeysRegistration(SCENE_DRAW_KEYS);
@@ -641,9 +641,9 @@ namespace
     const DecompExtended::Key LIGHTING_KEYS[] = {
         DecompExtended::Int("Lighting", "object_light_count", &s_ObjectLightCount,
                           MAX_OBJECT_LIGHTS, DecompExtended::SIDE_CLIENT, "lights",
-                          "Most lights that light one object at a time: the system's light "
-                          "sources and the effect lights in reach, largest range first. Weapon "
-                          "and explosion lights have the smallest range and are left out first.")
+                          "Maximum lights per object. The client prioritises nearby "
+                          "system and effect lights by range, longest first. "
+                          "Short-range lights from shots and explosions drop out first.")
             .Range(1.0, (double)MAX_OBJECT_LIGHTS),
     };
 

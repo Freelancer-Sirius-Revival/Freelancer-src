@@ -144,8 +144,8 @@ namespace
                            "column empty."),
         DecompExtended::Int("MainMenu", "version_format_ids", &g_VersionFormatIds, IDS_VERSION_FORMAT,
                           DecompExtended::SIDE_CLIENT, "string id",
-                          "Format of the version line of the main menu and the server list; "
-                          "the string has to hold two %d (major and minor version).")
+                          "Format string for the main menu and server list version. "
+                          "Include two %d placeholders for the major and minor numbers.")
             .Range(0.0, 1048575.0),
         DecompExtended::Int("MainMenu", "intro_bases", &s_IntroBaseCount, 3,
                           DecompExtended::SIDE_CLIENT, "bases",

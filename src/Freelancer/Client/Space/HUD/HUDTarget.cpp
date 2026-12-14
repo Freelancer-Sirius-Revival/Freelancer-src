@@ -107,16 +107,16 @@ namespace
             .AtLeast(0.0),
         DecompExtended::Bool("TargetPanel", "name_typewriter", &s_NameTypewriter, false,
                            DecompExtended::SIDE_CLIENT,
-                           "The target panel types the target's name and sub-target name out "
-                           "at 20 ms per character; false shows them whole at once."),
+                           "Reveal target and sub-target names one character every "
+                           "20 ms. Disable to display full names immediately."),
         DecompExtended::Float("TargetPanel", "animation_time", &s_PanelAnimationSeconds, 0.3f,
                             DecompExtended::SIDE_CLIENT, "s",
                             "Length of the target panel's minimize and maximize animation.")
             .Range(0.01, 10.0),
         DecompExtended::Float("TargetPanel", "subtarget_flash_duration", &s_SubTargetFlashSeconds,
                             0.6f, DecompExtended::SIDE_CLIENT, "s",
-                            "Length of the shrinking red bracket round a newly selected "
-                            "sub-target in the target panel's view.")
+                            "Time the red bracket takes to shrink "
+                            "around a newly selected sub-target.")
             .Range(0.01, 10.0),
         DecompExtended::Float("Targeting", "max_target_distance", &s_MaxTargetDistanceSquared,
                             10000.0f, DecompExtended::SIDE_CLIENT, "m",

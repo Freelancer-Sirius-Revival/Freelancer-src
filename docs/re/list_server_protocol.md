@@ -1,10 +1,8 @@
 # List server protocol
 
-This page specifies what the list server library `gundll.dll` puts on the wire and what it accepts, so that a list server can be written from it. The library is described in [gundll.md](gundll.md). The original library and the rebuilt one behave the same on the wire; everything below holds for both.
+The dedicated server (`FLServer.exe`) registers with a list server. The game client requests the server list. Both use [gundll.dll](gundll.md) and the same handshake. The original and rebuilt libraries use the same wire format.
 
-Both programs of the game are clients of the list server: the dedicated server (`FLServer.exe`) registers itself, the game client fetches the list. Both connect with the same library and the same handshake. The project's list server, written from this page, is described in [listserver.md](../listserver.md).
-
-Statements marked **inferred** are not read from the client's code. They describe what a list server has to do, or what the original list server presumably did, as far as the client allows a conclusion. The section [Protocol assumptions](#protocol-assumptions) collects them.
+This reference documents the messages both libraries send and accept. The decomp's [list server](../listserver.md) implements this protocol. Statements marked **inferred** describe likely behaviour of the original list server based on the client code. See [Protocol assumptions](#protocol-assumptions) for the limits of that evidence.
 
 Addresses in this page are those of the original `gundll.dll` unless another module is named.
 
@@ -12,7 +10,7 @@ Addresses in this page are those of the original `gundll.dll` unless another mod
 
 - **DirectPlay 8, client and server, over UDP.** The library creates an `IDirectPlay8Client` and connects through the TCP/IP service provider (`CLSID_DP8SP_TCPIP {EBFE7BA0-628D-11D2-AE0F-006097B01411}`). The list server is a DirectPlay 8 server (`IDirectPlay8Server`) of a client/server session. There is no traffic outside DirectPlay; the library opens a UDP socket only to find a free local port, and closes it at once.
 - **Host and port.** Both programs take them from `freelancer.ini`, section `[ListServer]`, keys `hostname` and `port` (see [freelancer-ini.md](../ini/freelancer-ini.md)). The `freelancer.ini` in `bin\` names port 2300. The host text is converted to UTF-16 in the ANSI code page (at most 64 characters) and given to DirectPlay as the address component `hostname`, so DirectPlay resolves names. The local port is any free UDP port.
-- **Application.** The connect names the application GUID `{A690F026-26F0-4E57-ACA0-ECF868E48D21}`: the client has it built in, the dedicated server takes `[Freelancer] AppGUID` of `freelancer.ini`, which is this GUID in the stock file. The instance GUID is `GUID_NULL`. A list server hosts its session with this application GUID; any session name.
+- **Application.** The connection request specifies the application GUID `{A690F026-26F0-4E57-ACA0-ECF868E48D21}`: the client has it built in, the dedicated server takes `[Freelancer] AppGUID` of `freelancer.ini`, which is this GUID in the stock file. The instance GUID is `GUID_NULL`. A list server hosts its session with this application GUID; any session name.
 - **Connect parameters** (`0x10030610`): application description of 0x48 bytes with `DPNSESSION_CLIENT_SERVER`, no password, no security descriptor, no credentials, no user connect data, asynchronous. The library sets no DirectPlay capabilities: connect retries, keep-alives and the time-out of a dead link are DirectPlay's defaults.
 - **Accepting.** Accept every connect without a password. Send no reply data with the accept: the client reads connect reply data as transport records and messages, and hands such messages to the game before the "connected" event. A refused connect reaches the game as `E_ACCESSDENIED` (status 4), any other connect failure as `0xC1120401`.
 - **One message per DirectPlay message.** A message is one XML element as UTF-8 text with a terminating NUL byte. There is no binary header and no length field. Several elements in one DirectPlay message are not split: the client reads the first and ignores the rest.
@@ -52,13 +50,13 @@ Type codes are `0xSDKK`: S the service (1 connection, 7 hosting and browsing), D
 | `0x7104` | `Page` | client to server | `Cx`, `Vid`, `PageNo`, `Num`, `Str` | client |
 | `0x7204` | `PageRes` | server to client | `Cx`, `HR`, `Cnt`, `Vid`, `VIdx`, `VTotal`; `<Row/>` per row | client |
 
-The local events ConnectEv (`0x1300`), DisconnectEv (`0x1301`) and ConnectFailedEv (`0x1302`) never travel. The full table of element names (184 entries) is `GUN_MESSAGE_NAMES` in `src/include/GunDll/Protocol.h`; the fields of every class are in `src/Network/GunDll/GunMessageTable.h`. An element the client does not know is dropped (`0xC112000E`); a known element of another service reaches the game's reader, which ignores it. Neither affects the connection.
+ConnectEv (`0x1300`), DisconnectEv (`0x1301`) and ConnectFailedEv (`0x1302`) are local events. They never cross the network. The full table of element names (184 entries) is `GUN_MESSAGE_NAMES` in `src/include/GunDll/Protocol.h`; the fields of every class are in `src/Network/GunDll/GunMessageTable.h`. An element the client does not know is dropped (`0xC112000E`); a known element of another service reaches the game's reader, which ignores it. Neither affects the connection.
 
 The game never sends the other browsing requests `ViewList` (`0x7102`), `HdrRow` (`0x7103`) or `RowPg` (`0x7105`), nor any account, friends or chat request.
 
 ## Handshake
 
-After DirectPlay reports the connect complete, the client and the server exchange four messages. The status the game sees is 1 (connecting) until the client has received ConInfoRes.
+Once DirectPlay connects, the client and server exchange four messages. The game displays status 1 (connecting) until the client receives ConInfoRes.
 
 ### 1. Connect (client)
 
@@ -154,7 +152,7 @@ The dedicated server, once it is connected, calls `CreateSession(server name)` a
 
 ## Server list (Page and PageRes)
 
-The client sends, when it is connected and the player asks for the Internet server list:
+Opening the Internet server list sends this request once the client connects.
 
 ```
 <Page Cx="0x0" Vid="101" PageNo="0" Num="0" Str="" />
@@ -172,7 +170,7 @@ The client sends, when it is connected and the player asks for the Internet serv
 - `Cx` and `HR` are required by the client's reader; a PageRes without them is dropped. `Vid`, `VIdx` and `VTotal` are optional (0 when absent). `Cnt` is not read: the row count is the number of `Row` children. Children with other names are skipped. The game reads none of `Cx`, `HR`, `Vid`, `VIdx`, `VTotal` and treats every PageRes as the answer to its current request.
 - **A row** is built from the attributes of a `Row` element in document order; their names are not looked at (the original writer names every column `A`). The game uses columns 1 to 5:
 
-| Column | Content | What the game does with it |
+| Column | Content | Client use |
 |---|---|---|
 | 0 | any text, for example a row id | not read |
 | 1 | `GName` | the server name in the list |
@@ -208,7 +206,7 @@ The client sends, when it is connected and the player asks for the Internet serv
 
 ## Protocol assumptions
 
-These are not read from the client's code; they follow from what the client accepts, or describe the original list server's behaviour as far as it can be concluded.
+The client code establishes which responses it accepts. The following details of the original list server remain uncertain.
 
 - The page size, the order of the rows and the meaning of column 0 in the original server. The client sorts and filters its list itself; `Str` (a filter) is always empty. Pages of 1 to 40 rows and up to 16 KB, rows in registration order and a decimal number in column 0 work with both libraries.
 - Expiry of entries. The client shows no sign of a time limit: the dedicated server never sends an update and keeps its connection open, so the entry presumably lives as long as that connection.

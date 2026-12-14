@@ -1,31 +1,26 @@
 # INI reference
 
-Freelancer is configured almost entirely through INI-style files: the engine (`DACOM.INI`), the
-master game file (`freelancer.ini`) and several thousand data tables that `freelancer.ini` and
-other data files point at.
+Freelancer reads engine settings from `DACOM.INI`, game settings from `freelancer.ini` and
+content from thousands of linked data tables. Each reference page lists the sections and keys
+the code reads, their types, defaults and allowed values, and the source files that parse them.
 
-For every place where the code reads such a file, this folder documents which sections and keys
-are read, with their type, default and allowed values, and which source file reads them.
+Start with [INI parsers](parsers.md) for text and binary (BINI) formats, comments, `@include`,
+positional values and path resolution.
 
-The pages describe the source in `src/`. Where the code does not validate a value, the
-page says *not validated*. Meanings that could only be inferred from names or from the surrounding
-code are marked as such. Full shipped game data files are not reproduced; examples are short and
-synthetic (except single-line call patterns in `missions-conditions.md` and `missions-actions.md`).
-
-Start with [parsers.md](parsers.md). It explains the two parsers, the text and binary (BINI)
-formats, the comment and `@include` syntax, positional values and how file paths are resolved.
-All other pages assume it.
+*Not validated* means the parser accepts the value without checking it. The reference flags
+interpretations inferred from names or surrounding code. Examples use synthetic data except for
+single-line calls in `missions-conditions.md` and `missions-actions.md`.
 
 ## Contents
 
-| Area | Page | What it covers |
+| Area | Page | Topics |
 |------|------|----------------|
 | Parsing | [parsers.md](parsers.md) | `INI_Reader` and the DACOM `IProfileParser`; value parsing rules; path resolution |
 | Engine | [engine-dacom.md](engine-dacom.md) | `DACOM.INI` / `dacomsrv.ini`: `[Libraries]`, `DllPath`, `DACOM` env var, and the sections of every engine module |
 | Master file | [freelancer-ini.md](freelancer-ini.md) | `freelancer.ini`: every section/key and the `[Data]` file lists |
-| Decomp | [decomp_extended.md](decomp_extended.md) | `decomp_extended.ini`: the decomp's own settings: values the original keeps in its code, the `[Fixes]` keys, display and interface options |
+| Decomp | [decomp_extended.md](decomp_extended.md) | `decomp_extended.ini` settings for hardcoded game values, optional `[Fixes]` settings, display and interface |
 | State | [saves-and-initial-world.md](saves-and-initial-world.md) | `InitialWorld.ini`, `.fl` save games, new-character templates |
-| Discovery | [data-driven-files.md](data-driven-files.md) | INI files that are only found because another INI names them |
+| Discovery | [data-driven-files.md](data-driven-files.md) | Files loaded through references in other INI files |
 | World | [world-data.md](world-data.md) | `universe.ini`, systems (Common side), bases, rooms, markets, costumes, new character, fuses, reputation |
 | Archetypes | [archetypes-and-equipment.md](archetypes-and-equipment.md) | archetype loader, `inherit`, equipment sections |
 | | [archetypes-weapons.md](archetypes-weapons.md) | guns, munitions, mines, countermeasures; hardpoint-type names |
@@ -47,11 +42,11 @@ All other pages assume it.
 
 - Each page starts with its purpose and a *File location* paragraph (file name, how the path is built).
 - Key tables use the columns **Key · Type · Default · Meaning / allowed values · Source**; *Source*
-  links to the reading code.
+  links to the code that parses the key.
 - Positional values (comma-separated lists read by index) are listed in index order.
 - Keys that may repeat (one line per entry) are called out in the page text.
 
 ## Keeping it current
 
-When you add or change an INI read in `src/`, update the page of its area in the same change.
-The pages describe what the code does. They are not checked against every data file in a running game.
+Update the corresponding reference page whenever you change how `src/` reads an INI file.
+These pages document the implementation. Runtime testing does not cover every data file.

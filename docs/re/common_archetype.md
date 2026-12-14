@@ -2,7 +2,7 @@
 
 An archetype is a game-data record (ship, solar, equipment, asteroid, explosion). `Common.dll` reads it from INI files during `DataConfig::Startup` and keeps it in databases keyed by `CreateID(nickname)`.
 
-This page describes the file formats, the rules for inserting into the databases, and the interface to the client "companions" (`ICliObj`) that crosses the boundary between `Common.dll` and `freelancer.exe`.
+On the client, `freelancer.exe` supplies an `ICliObj` companion for each record. It stores client-specific data such as materials, models and camera settings.
 
 Code: `src/include/Common/Archetype.h`, `src/include/Common/ICliObjFactory.h`, `src/Game/Common/Archetypes/Archetype*.cpp` and `ArchetypeLoader.cpp` in the same directory. The client side is described in [freelancer_cliobj.md](freelancer_cliobj.md).
 
@@ -29,7 +29,7 @@ Each class reports `GetClassType()` (the `AClass*` enumeration in the header; 0 
 
 ## `ArchDB` databases
 
-There is one database per kind: `g_ShipDB`, `g_SolarDB`, `g_AsteroidDB`, `g_DynamicAsteroidDB`, `g_SimpleDB`, `g_EquipmentDB`, `g_MotorDB` and `g_ExplosionDB`. The key is `unsigned` = `CreateID(nickname)` = `CRootArchetype::Nickname`. Two records with the same name and different kinds do not conflict. A ship and a gun with the same nickname live in different databases.
+There is one database per kind: `g_ShipDB`, `g_SolarDB`, `g_AsteroidDB`, `g_DynamicAsteroidDB`, `g_SimpleDB`, `g_EquipmentDB`, `g_MotorDB` and `g_ExplosionDB`. The key is `unsigned` = `CreateID(nickname)` = `CRootArchetype::Nickname`. A ship and a gun can share a nickname because they use separate databases.
 
 | Situation on insert | Result |
 |---|---|
@@ -40,7 +40,7 @@ There is one database per kind: `g_ShipDB`, `g_SolarDB`, `g_AsteroidDB`, `g_Dyna
 
 On a miss, `Get*` (`GetShip`, `GetEquipment`, and others) writes `ArchDB::Get(%u|%s) failed` and returns `nullptr`. `GetExplosion` and the internal `Find` are silent.
 
-For the compression of network IDs, a vector "large ID <-> 16-bit small ID" is maintained (`LargeIDToSmallID` and `SmallIDToLargeID`). Simple, Ship, Solar, Asteroid, DynamicAsteroid and Motor enter it. Equipment and Explosion do not. `Archetype::Free` does not clear the vector.
+To compress network IDs, `LargeIDToSmallID` and `SmallIDToLargeID` use a vector to map full IDs to 16-bit IDs and back. The vector includes Simple, Ship, Solar, Asteroid, DynamicAsteroid and Motor. It excludes Equipment and Explosion. `Archetype::Free` does not clear the vector.
 
 ## Loaders
 
@@ -67,7 +67,7 @@ Common keys of `CRootArchetype::Read`: `nickname`, `DA_archetype` and `attachmen
 
 `EqObj`: `docking_camera`, `docking_sphere`, `fuse`, `shield_link` (nick, hardpoint, generator hardpoint, and others) and `nomad`.
 
-`[CollisionGroup]`: `obj`, `type` (19 names: Fin, ..., Starboard_Arm), `hit_pts`, `separable`, `destroy_parent`, `root_health_proxy`, `parent_impulse` and `child_impulse`, `mass`, `rotation_inertia`, `separation_explosion`, `debris_type`, `explosion_resistance`, `dmg_hp` and `dmg_obj`, `fuse`, `linked_equip`. Groups receive IDs starting at 4 (the counter starts at 3 and is incremented with `++` before the ID is handed out).
+`[CollisionGroup]`: `obj`, `type` (19 names: Fin, ..., Starboard_Arm), `hit_pts`, `separable`, `destroy_parent`, `root_health_proxy`, `parent_impulse` and `child_impulse`, `mass`, `rotation_inertia`, `separation_explosion`, `debris_type`, `explosion_resistance`, `dmg_hp` and `dmg_obj`, `fuse`, `linked_equip`. The counter starts at 3 and increments (`++`) before assignment, so the first group ID is 4.
 
 `[Motor]`: `nickname`, `accel`, `lifetime`, `delay` (defaults 15, 1.5 and 0).
 

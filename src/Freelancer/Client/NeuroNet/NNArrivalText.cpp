@@ -113,12 +113,12 @@ namespace
     const DecompExtended::Key ARRIVAL_TEXT_KEYS[] = {
         DecompExtended::Bool("ArrivalText", "typewriter", &s_ArrivalTypewriter, true,
                            DecompExtended::SIDE_CLIENT,
-                           "The arrival caption types itself out letter by letter; off, it "
-                           "appears whole."),
+                           "Display the arrival caption one letter at a time. "
+                           "Disable to show the full caption immediately."),
         DecompExtended::Bool("ArrivalText", "show_system_arrival", &s_ShowSystemArrival, true,
                            DecompExtended::SIDE_CLIENT,
-                           "A caption names the system on arrival in space. Base arrival "
-                           "captions stay."),
+                           "Show the system name on entering space. "
+                           "Base arrival captions are independent."),
         DecompExtended::Bool("ArrivalText", "show_region", &s_ArrivalShowsRegion, true,
                            DecompExtended::SIDE_CLIENT,
                            "The system arrival caption of the original systems names the region "

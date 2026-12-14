@@ -1,25 +1,18 @@
 # Features of Freelancer: HD Edition in the decomp
 
-"Freelancer: HD Edition" (HD Edition) is a community mod of Freelancer
-(<https://github.com/FLHDE/freelancer-hd-edition>). Besides new art and corrected game data, it
-changes the game in two ways: byte patches of the original program files, listed in the mod's
-`FLDOCS/BinaryEdits.patch`, and plugin DLLs that the game loads at start: FLSharp, flplusplus,
-`jflp.dll` (the DLL of Jason's Freelancer Patch) and a number of smaller plugins.
+[Freelancer: HD Edition](https://github.com/FLHDE/freelancer-hd-edition) changes the original
+game through binary patches (`FLDOCS/BinaryEdits.patch`) and plugins including FLSharp,
+flplusplus and Jason's Freelancer Patch (`jflp.dll`).
 
-The features of these patches and plugins are integrated into the decomp. Each one is written as
-the decomp's own code, at the place of the original function it changes. The decomp contains no
-art, data or DLL of the mod and loads none of its plugins: a plugin built for the original program
-files does not work with the decomp ([dll_inventory.md](dll_inventory.md), "Plugins and mods built
-for the original"). The comparison on this page is with the mod's repository as of
-29 November 2026. The authors of the features are named in [CREDITS.md](../CREDITS.md).
+The decomp implements many of these changes directly in C++. The mod's artwork, game data
+and DLLs remain separate. [Plugins built for the original game](dll_inventory.md#plugins-and-mods-built-for-the-original)
+are incompatible with the rebuilt binaries.
 
-Settings are keys of `decomp_extended.ini`; [ini/decomp_extended.md](ini/decomp_extended.md)
-describes every key in full. Each fix has an entry with the original's defect and the change in
-[retail_bugs_fixed.md](retail_bugs_fixed.md), under the id the tables below give.
+This comparison uses HD Edition as of 29 November 2026. See [contributors](../CREDITS.md),
+the [settings reference](ini/decomp_extended.md) and the [bug list](retail_bugs_fixed.md)
+for individual credits, configuration details and fix IDs.
 
 ## Fixes that are always on
-
-These fixes correct a defect of the original without a setting.
 
 | Defect of the original | From | Entry |
 |---|---|---|
@@ -31,22 +24,22 @@ These fixes correct a defect of the original without a setting.
 | A player waypoint in another system counts as reached; the nav map's waypoint and route buttons take the player's own marker as the clicked item. | FLSharp `waypoint_fixes` | CB-131 |
 | The process does not end when a modal loop, such as the disconnect dialog, receives the quit message. | FLSharp `quit_message_fix` | CB-132 |
 | The server filter dialog crashes the game when the server list page is gone after the dialog closes. | FLSharp `server_filter_crash_fix` | CB-133 |
-| While the server filter dialog is open, the time of the frame before it drives every frame. | FLSharp `server_filter_speed_fix` | CB-134 |
-| The load menu crashes on a save whose ship the game data does not know. | FLSharp `save_crash_fix` | CB-135 |
+| The server filter dialog reuses the previous frame's duration for every frame while open. | FLSharp `server_filter_speed_fix` | CB-134 |
+| The load menu crashes if a save refers to a ship missing from the installed game data. | FLSharp `save_crash_fix` | CB-135 |
 | After a launch, the ship's auto-level and level camera disagree with the HUD toggles. | FLSharp `flight_controls_fix` | CB-136 |
 | The client's position update carries no throttle value; the decomp sends the ship's throttle, 0 under engine kill. | FLSharp `better_updates` (engine state) | CB-137 |
 | The client sends a position update only when its prediction is off, with a backoff that lets many seconds pass; the copies of the ship on the server and on other clients get out of step. The decomp paces the updates: at least every 2 s, on engine kill and turns, at most every 40 ms (750 ms in a trade lane). | FLSharp `better_updates` (update pacing) | CB-202 |
 | The server calls into a DLL of `freelancer.ini` that failed to load. | FLSharp `freelancer_dll_crash_fix` | GA-131 |
-| A dealer clicked while the camera still moves from an earlier click opens at once, during the move. | FLSharp `dealer_menu_open_fix` | CB-160 |
-| A dealer character clicked during a room transition is held, and the held click can crash the game when the transition ends. | FLSharp `dealer_crash_fix` | CB-161 |
-| The server's cheat check disconnects a player who buys the ship he flies again, because the ship package's equipment is not sold on the base by itself. | FLSharp `ship_buy_kick_fix` | GA-160 |
+| Clicking another dealer during a camera transition opens the menu before the camera arrives. | FLSharp `dealer_menu_open_fix` | CB-160 |
+| The client queues clicks on dealers during room transitions. Processing a queued click can crash the game. | FLSharp `dealer_crash_fix` | CB-161 |
+| Repurchasing the current ship can trigger a false cheat detection if the base sells its equipment only as part of the ship package. | FLSharp `ship_buy_kick_fix` | GA-160 |
 | The base information lists write the spaces before their first item in the title style. | FLSharp `base_info_spacing_fix` | CB-162 |
 | Taking the mouse in a window moves the Windows cursor to the window's centre. | FLSharp `mouse_warp_fix` | CB-163 |
 | The full-screen cursor starts in the top left corner. | FLSharp `mouse_pos_fix` | CB-164 |
 | The information window, mission messages and comm captions cut pilot names at 23 characters. | FLSharp `pilot_names_fix` | CB-165 |
 | The third-person camera jumps for one frame when the view switches to it. | FLSharp `camera_switch_fix` | CB-166 |
 | The maneuver panel is drawn with its buttons unset for a few frames after an undock. | FLSharp `maneuver_frame_fix` | CB-167 |
-| The info card of the inventory and dealer lists shows another item after the rows change or a purchase sells a good out. | FLSharp `equip_stat_flicker_fix` | CB-168 |
+| Inventory and dealer infocards can show the wrong item after the list changes or an item sells out. | FLSharp `equip_stat_flicker_fix` | CB-168 |
 | The sub-target keys act while the panel's sub-target buttons are hidden and write into the contact list. | FLSharp `sub_target_fix` | CB-169 |
 | The formation list key switches the panel to the formation list when the player's ship flies in no formation. | FLSharp `formation_list_fix` | CB-170 |
 | The Request to Trade button is drawn twice while the target panel moves or scales. | FLSharp `target_trade_blink_fix` | CB-171 |
@@ -60,7 +53,7 @@ These fixes correct a defect of the original without a setting.
 | A ship of no faction shows an empty faction in the information window. | FLSharp `blank_faction_fix` | CB-139 |
 | A shield generator's card gives its full capacity, including the part below its offline threshold. | FLSharp `shield_capacity_fix` | CB-173 |
 | The third-person camera follows the ship faster at a higher frame rate. | FLSharp `camera_motion_fix` | CB-174 |
-| The lights of the player's own ship do not light what is near it. | FLSharp `player_lights_fix` | CB-175 |
+| The player's ship lights fail to illuminate nearby objects. | FLSharp `player_lights_fix` | CB-175 |
 
 ## Fixes with a key in `[Fixes]`
 
@@ -73,10 +66,9 @@ One FLSharp fix changes gameplay balance, so it keeps an opt-in key in the `[Fix
 
 ## Settings keys
 
-Each function below is a key of `decomp_extended.ini`. The column "HD Edition" gives the value
-that matches the mod as it installs: a byte patch it applies or a setting of its plugin's file.
-"Installer option" marks a function that the mod's installer offers as a choice; a dash marks a
-key without a counterpart setting.
+**Default** gives the value in `decomp_extended.ini`. **HD Edition** gives the equivalent
+patch or plugin setting. An installer option depends on the choices made during installation.
+A dash means there is no corresponding setting.
 
 ### From the byte patches
 
@@ -90,7 +82,7 @@ key without a counterpart setting.
 | `[Graphics] texture_mag_filter`, `texture_min_filter`, `max_anisotropy` | anisotropic, anisotropic, 16 | Texture filters. | installer option |
 | `[Graphics] frame_cap_sleep` | true | The frame-rate cap sleeps 1 ms between its checks of the time. | false |
 | `[Cinematics] escape_skips_all` | true | Escape skips every letterboxed sequence, also those the story marks unskippable. | installer option |
-| `[Chat] input_max_chars` | 127 | Most characters of a chat message. | 127 |
+| `[Chat] input_max_chars` | 127 | Maximum characters per chat message. | 127 |
 | `[Chat] history_lines` | 127 | Lines of the chat history window. | 127 |
 | `[Dealer] rank_requirement` | true | Goods above the player's rank cannot be bought; false allows them. | installer option (false) |
 | `[Interface] smooth_text_blink` | true | Highlighted texts pulse smoothly. | true |
@@ -125,12 +117,10 @@ monitor").
 
 ### From flplusplus
 
-flplusplus's `lod_scale` multiplies three things at once: the draw range of a system without
-`space_farclip` (20000 m in the original), the radius within which objects are collected for
-drawing (10000 m) and the level-of-detail distances of the archetypes. The decomp has a key for
-each; HD Edition's `lod_scale = 15` corresponds to the HD Edition values of `lod_range_scale`,
-`default_draw_range` and `object_query_range` below. Its `pbubble_scale` is `[Effects]
-distance_scale`.
+The flplusplus plugin applies one `lod_scale` multiplier to three distances. The decomp
+provides separate controls for model detail, the default system draw range (originally 20 km)
+and the object search radius (originally 10 km). HD Edition uses a multiplier of 15, which
+gives 300 km and 150 km respectively. Its `pbubble_scale` corresponds to `[Effects] distance_scale`.
 
 | Key | Default | Function | HD Edition |
 |---|---|---|---|
@@ -155,10 +145,10 @@ distance_scale`.
 
 | Key | Default | Function | HD Edition |
 |---|---|---|---|
-| `[Dealer] show_reputation_requirement` | false | The dealers' message for a good whose reputation the base does not meet names the required reputation. | installer option (true) |
+| `[Dealer] show_reputation_requirement` | false | Dealers show the reputation required to buy an unavailable item. | installer option (true) |
 | `[Group] formation_with_hostile_members` | false | The player can join the formation of a group member who is hostile to him. | true |
 | `[Mouse] hide_cursor_outside_window` | false | In a window the game's cursor is hidden outside it, which stops the cursor flickering at the edge. | true |
-| `[Lighting] object_light_count` | 8 | Most lights that light one object; 8 is the highest value. | 10 |
+| `[Lighting] object_light_count` | 8 | Maximum simultaneous lights per object. The decomp supports up to 8. | 10 |
 
 ### From the other plugins
 
@@ -175,7 +165,7 @@ distance_scale`.
 | `[Reputation] story_factions` | the story factions of the stock game | Factions the reputation screen does not list. Read by client and server. | Story Factions | the list of the mod's `storyfactions.ini` |
 | `[Chat] input_history_keys` | true | Ctrl+Up and Ctrl+Down step through the lines sent in the chat input. | Console | - |
 
-`intro_bases` 4 needs data with four intro bases, as the mod's data has.
+Set `intro_bases = 4` only if the installed data defines four intro bases, as HD Edition does.
 
 ## Features without a key
 
@@ -209,7 +199,7 @@ or change nothing until they are used or until the data contains the file they r
   are Cyrillic; other layouts are unchanged.
 - **Test sounds** (FLSharp `more_test_sounds`): the interface and ambience volume sliders that a
   mod's options data adds play and stop their test sounds as the other volume sliders do.
-- **Fonts of the data** (flplusplus): the font files named in the `[FontFiles]` section of the
+- **Custom fonts** (flplusplus): the font files named in the `[FontFiles]` section of the
   data's `fonts.ini` are loaded for the game alone, so a mod's fonts need no installation.
 - **Territory captions** (Territory): a data folder with `universe\territory.ini` gets the system
   arrival captions that file defines, with the house's name for the systems of a house.
@@ -249,11 +239,13 @@ or change nothing until they are used or until the data contains the file they r
 
 ## HD Edition's settings as keys
 
-These lines of `decomp_extended.ini` give the client settings of the tables above that differ from
-the decomp's defaults (omitting mod-data-only keys such as `intro_bases = 4` / `story_factions`,
-loopback-only `[ServerList] direct_servers`, and `[Docking] max_request_distance`, which takes a
-plain float rather than a boolean unlimited flag; add `[MainMenu] new_intro_each_visit = true` as
-well to randomize the intro scene on each menu visit):
+This example applies the HD Edition overrides that work with standard game data.
+It omits `intro_bases = 4` and `story_factions`, which depend on the mod's files,
+and the local server entry in `[ServerList] direct_servers`. The decomp requires a numeric
+`[Docking] max_request_distance` and has no unlimited option.
+
+For a new random scene each time you visit the main menu, also set
+`new_intro_each_visit = true` under `[MainMenu]`.
 
 ```ini
 [Graphics]
@@ -326,10 +318,12 @@ explosion_hull_falloff = false
 
 ![Planet Manhattan and Newark Station seen from 13 km, and below two framed places magnified: on the right, with HD Edition's values, ships, trade lane rings and docking rings appear there](media/hd_edition/distance_keys_pair.png)
 
-Planet Manhattan and Newark Station from 13 km with the original distances (left) and with HD Edition's values of `lod_range_scale`, `default_draw_range`, `object_query_range` and `[Effects] distance_scale` (right). The rows below the two views magnify the framed places: the ships, trade lane rings and docking rings that appear only on the right are more than 10 km from the camera, beyond the original 10 km query radius. The current default is 30 km.
+Both views show Planet Manhattan and Newark Station from 13 km. The left uses Freelancer 1.1
+distances. The right uses HD Edition values for `lod_range_scale`, `default_draw_range`,
+`object_query_range` and `[Effects] distance_scale`. The enlarged areas show ships and rings
+outside the original 10 km search radius. The decomp defaults to 30 km.
 
-In multiplayer, the client keys of the distance scales, `roll_in_mouse_flight`,
-`diagonal_strafe` and `wheel_zoom` give the player something the stock game does not allow; their
-descriptions in the reference say what. `slow_motion_extra_damping` must have the same value on
-the server and every client. The keys marked "Read by the server" take effect on the server that
-the game connects to, which in single player is the game's own.
+In multiplayer, higher draw distances, mouse-flight roll, diagonal strafing and turret zoom
+can give players an advantage. Check the server rules before changing these settings.
+All clients and the server must agree on `slow_motion_extra_damping`. Server settings apply
+on the host, including the local server in single player.

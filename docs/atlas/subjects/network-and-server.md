@@ -5,16 +5,16 @@ icon: network
 order: 14
 guides: [netcode-ship-updates, netcode-authority, startup-and-module-wiring, dormant-features]
 ---
-The game and the server talk only through two interfaces: the client calls [[IServer]], the server calls [[IClient]]. In single player rpclocal.dll connects them in the same process; in multiplayer RemoteServer.dll in the client and RemoteClient.dll in the server turn each call into a packet over DirectPlay. Server.dll runs the world: [[Server::IServerImpl]] receives the calls, each [[CStarSystem]] simulates its objects, and each player's [[CObserver]] decides what that player's client is told.
+The client calls [[IServer]] and the server calls [[IClient]]. In single player, rpclocal.dll passes these calls within one process. In multiplayer, RemoteServer.dll on the client and RemoteClient.dll on the server exchange packets over DirectPlay. In Server.dll, [[Server::IServerImpl]] handles requests and each [[CStarSystem]] simulates its objects. A separate [[CObserver]] for each player selects which updates to send.
 
 ## Entry points
-- [[IServer]]: the calls the client makes into the server.
-- [[IClient]]: the calls the server makes into the client.
-- [[Server::IServerImpl]]: the server's side of IServer: login, characters, bases, trade and the in-space calls.
-- [[CStarSystem]]: one star system on the server: its objects, players and update.
-- [[CObserver::Update]]: what a player's client is told each frame: create, update and destroy records within its bandwidth.
+- [[IServer]]: client requests to the server.
+- [[IClient]]: server messages to the client.
+- [[Server::IServerImpl]]: handles login, character selection, base visits, trade and flight requests.
+- [[CStarSystem]]: updates objects and players in one system.
+- [[CObserver::Update]]: selects create, update and destroy messages within each client's bandwidth budget.
 - [[CClientImpl]]: RemoteClient.dll's IClient, which turns server calls into packets.
-- [[CFireWeaponPacket]]: one packet codec, with the packed encoding of multiplayer.
+- [[CFireWeaponPacket]]: example of a packed multiplayer packet codec.
 - [[PlayerDB]]: the connected players, their accounts and characters.
 - [[Server_ControllerDispatch]]: hands server events to the controller DLLs such as Content.
 

@@ -47,9 +47,9 @@ namespace
             .Range(-1.0, 1.0),
         DecompExtended::Float("Bar", "bribe_target_reputation", &g_BarBribeTargetReputation, 0.6f,
                             DecompExtended::SIDE_SERVER, "reputation",
-                            "Reputation a bar bribe raises the player to with its faction; a "
-                            "bribe is offered only below it, and its price is the bribe's cost "
-                            "times ten times the raise.")
+                            "A bribe raises faction reputation to this value. The "
+                            "offer appears only below the target and costs the "
+                            "base bribe price times ten times the reputation gain.")
             .Range(-1.0, 1.0),
     };
 

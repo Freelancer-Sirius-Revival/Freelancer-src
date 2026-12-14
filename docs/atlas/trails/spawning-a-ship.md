@@ -8,7 +8,7 @@ Server.dll creates the NPC ship in its star system. When the ship enters a playe
 
 ## Encounter spawn decision
 
-Zone population in Content picks an encounter for a zone. [[EncounterParameters::Spawn]] checks the archetypes and the density limits, builds one block of parameters per ship of the formation and asks the system to create them, either in space or launching from a dock.
+Content.dll selects an encounter for the zone. [[EncounterParameters::Spawn]] checks ship archetypes and density limits, prepares parameters for each ship in the formation and requests either a space spawn or a dock launch.
 
 :::excerpt EncounterParameters::Spawn
 from: std::list<CContentNpcShipParams> blocks;
@@ -17,7 +17,7 @@ to: system->CreateNpcShips\(&blocks, 0, &ships\);
 
 ## Content ship record
 
-[[CSystemInfo::CreateNpcShip]] queues a ship that launches from a dock; any other becomes a [[CContentNpcShip]] in the system's list of space objects, announced to Content's controllers with `NPC_SHIP_CREATED`.
+[[CSystemInfo::CreateNpcShip]] queues ships awaiting a dock launch. Otherwise it adds a [[CContentNpcShip]] to the system's object list and sends `NPC_SHIP_CREATED` to Content's controllers.
 
 :::excerpt CSystemInfo::CreateNpcShip
 from: // The ship takes System from the block.
@@ -35,7 +35,7 @@ to: info.ControllerID = GetControllerID\(\);
 
 ## Request validation and ID allocation
 
-[[pub::SpaceObj::Create]] refuses an unknown archetype and leaves out an unknown loadout. It builds the equipment list, allocates an object id and hands the request to the star system.
+[[pub::SpaceObj::Create]] rejects unknown archetypes and skips unknown loadouts. It builds the equipment list, allocates an object ID and sends the request to the star system.
 
 :::excerpt src/Game/Server/Space/PubSpace.cpp
 from: SubObjectID::EquipIDMaker equipIDs;
@@ -44,7 +44,7 @@ to: system->CreateShip\(request\);
 
 ## System object creation
 
-[[CStarSystem::CreateShip]] makes a [[CSrvShip]], the server's wrapper from the [server object tree](#/tree/server-objects), and the [[CShip]] of Common.dll from the archetype. The create parameters carry the id, owner, position, orientation, velocity, costume and voice.
+[[CStarSystem::CreateShip]] creates a [[CShip]] from the archetype and a [[CSrvShip]] wrapper in the [server object tree](#/tree/server-objects). Creation parameters include the ID, owner, position, orientation, velocity, costume and voice.
 
 :::excerpt CStarSystem::CreateShip
 from: Archetype::CShipArchetype\* const arch = Archetype::GetShip
@@ -53,7 +53,7 @@ to: parms.Velocity = copy.Velocity;
 
 ## Equipment installation
 
-The loadout's items and the request's extra equipment go into the parameters together with the collision groups, and [[CShip::Init]] builds the ship: equipment, guns that need no ammunition switched on, thrust power from the power plants, steering and docking points.
+The server combines the loadout, extra equipment and collision groups in the creation parameters. [[CShip::Init]] installs equipment, enables guns that require no ammunition, calculates thrust power from the power plants and initializes steering and docking points.
 
 :::excerpt CStarSystem::CreateShip
 from: CopyLoadout\(parms.Equipment
@@ -71,7 +71,7 @@ to: view.CreateShipForPlayer
 
 ## Observer visibility check
 
-In multiplayer [[CObserver::Update]] walks the tracked objects the client does not have yet. For a ship the player can see it fills a [[CShipCreateInfo]] from the [[CShip]] and sends `CREATESHIP`, followed by the ship's targets.
+In multiplayer, [[CObserver::Update]] checks tracked objects that the client has yet to receive. When a ship enters view, the observer builds a [[CShipCreateInfo]] from the [[CShip]] and sends `CREATESHIP`, followed by the ship's targets.
 
 :::excerpt CObserver::Update
 from: // CREATESHIP: the CShipCreateInfo filled
@@ -80,7 +80,7 @@ to: SendShipTargets\(playerID, ship\);
 
 ## CREATESHIP serialization
 
-On the server `IClient` is RemoteClient.dll. [[CClientImpl::SendServerCreateShip]] packs the record into a `CServerCreateShipPacket`, with the reputation group's names and attitude outside single player.
+RemoteClient.dll implements `IClient` on the multiplayer server. [[CClientImpl::SendServerCreateShip]] packs the record into a `CServerCreateShipPacket` with the reputation group's names and attitude.
 
 :::excerpt CClientImpl::SendServerCreateShip
 from: CServerCreateShipPacket\* packet = nullptr;
@@ -89,7 +89,7 @@ to: packet->GroupID
 
 ## Client packet decoding
 
-In the client RemoteServer.dll receives the packet, reads it back into a [[CShipCreateInfo]], sets the names and attitude of the ship's reputation group and calls the game's `IClient`.
+On the client, RemoteServer.dll decodes the packet into a [[CShipCreateInfo]], sets the reputation group's names and attitude, then calls the game's `IClient`.
 
 :::excerpt RPCHandleServerPacket
 from: static CShipCreateInfo gCreateShipInfo;
@@ -98,7 +98,7 @@ to: client->SendServerCreateShip
 
 ## Client object creation
 
-[[IClientImpl::SendServerCreateShip]] makes a [[CClientShipGameobj]]. In single player the CObject already exists in the shared object database and is found by id; in multiplayer [[MultiplayerCreateShip]] creates it. The companion meshes are loaded and the object is registered.
+[[IClientImpl::SendServerCreateShip]] creates a [[CClientShipGameobj]]. In single player the client looks up the existing `CObject` by ID in the shared database. In multiplayer, [[MultiplayerCreateShip]] creates it. The client then loads the companion meshes and registers the object.
 
 :::excerpt IClientImpl::SendServerCreateShip
 from: CClientShipGameobj\* const go = new CClientShipGameobj\(\);
@@ -107,7 +107,7 @@ to: ClientObjDB_RegisterGameobj\(go, false\);
 
 ## Shared ship initialization
 
-[[MultiplayerCreateShip]] fills the same `CShip::CreateParms` from the record and calls [[CShip::Init]], the code the server ran. `PhySys::RCBegin` starts the remote physics that follow the server's updates.
+[[MultiplayerCreateShip]] reconstructs `CShip::CreateParms` from the record and calls the same [[CShip::Init]] method as the server. `PhySys::RCBegin` starts the local simulation that follows server updates.
 
 :::excerpt MultiplayerCreateShip
 from: parms.Equipment = equipment;

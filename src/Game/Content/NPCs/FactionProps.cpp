@@ -198,9 +198,9 @@ namespace
     const DecompExtended::Key REPUTATION_LIMIT_KEYS[] = {
         DecompExtended::Double("Reputation", "max_reputation", &s_ReputationChangeLimit, 0.9,
                              DecompExtended::SIDE_SERVER, "reputation",
-                             "Highest reputation (and, negated, lowest) that kills, damage, "
-                             "bribes, mission rewards and empathy can take a faction standing "
-                             "to; a reputation that is set directly is not limited.")
+                             "Cap the resulting faction reputation from kills, damage, "
+                             "bribes, mission rewards and empathy at plus or minus "
+                             "this value. Direct assignments bypass the limit.")
             .Range(0.0, 1.0),
     };
 

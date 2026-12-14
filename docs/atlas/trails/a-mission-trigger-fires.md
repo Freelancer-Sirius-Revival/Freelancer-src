@@ -4,11 +4,11 @@ summary: MISSION_START activates the initial triggers. Matching server events ru
 icon: mission
 subjects: [missions-and-story, random-missions-and-population]
 ---
-Story missions and the generic scripted missions of Content.dll are lists of triggers. A trigger holds one `Cnd_` condition, the messages it listens for and a list of `Act_` actions; every condition and action class is in the [condition tree](#/tree/mission-conditions) and the [action tree](#/tree/mission-actions), the missions in the [mission object tree](#/tree/mission-objects).
+Content.dll runs story and generic scripted missions as lists of triggers. Each trigger watches specific messages, checks one `Cnd_` condition and runs a list of `Act_` actions. See the class hierarchies for [conditions](#/tree/mission-conditions), [actions](#/tree/mission-actions) and [missions](#/tree/mission-objects).
 
 ## Mission INI parsing
 
-A script mission reads its ini with [[CMissionScript::LoadMissionINI]]. [[CMissionScript::LoadMission]] lets the base class read ships, solars, formations and objectives, then reads the `[Trigger]`, `[NPC]` and `[Dialog]` sections.
+[[CMissionScript::LoadMissionINI]] opens the mission INI. [[CMissionScript::LoadMission]] delegates ships, solars, formations and objectives to the base class, then reads the `[Trigger]`, `[NPC]` and `[Dialog]` sections.
 
 :::excerpt CMissionScript::LoadMission
 from: CMissionObject::LoadMission\(reader\);
@@ -17,7 +17,7 @@ to: continue;
 
 ## Trigger creation
 
-[[CMissionScript::LoadTriggerSection]] turns the nickname into an id, reads the rest with [[Trigger::Load]] and files the trigger in the trigger map. A trigger without a condition is left out; one whose `InitState` is `ACTIVE` is remembered for the start.
+[[CMissionScript::LoadTriggerSection]] converts the nickname to an ID, calls [[Trigger::Load]] and stores the result in the trigger map. It skips triggers without a condition and records those with `InitState = ACTIVE` for startup.
 
 :::excerpt CMissionScript::LoadTriggerSection
 from: triggerID = CreateID\(nickname\);
@@ -26,7 +26,7 @@ to: m_InitiallyActive.insert
 
 ## Condition and action class lookup
 
-[[Trigger::Load]] looks each key up in two tables. A `Cnd_` key creates the condition, lets it parse its arguments and adds the messages the condition listens for; an `Act_` key adds an action.
+[[Trigger::Load]] looks up keys in two tables. A `Cnd_` key creates a condition, parses its arguments and registers the messages it needs. Each `Act_` key adds an action.
 
 :::excerpt Trigger::Load
 from: for \(int index = 0; index < \(int\)\(sizeof\(CND_FACTORY\)
@@ -44,7 +44,7 @@ to: Cnd_DistVec"
 
 ## Initial trigger activation
 
-On `MISSION_START` the script activates the triggers marked `ACTIVE`. [[CMissionScript::ActivateTrigger]] probes the condition once at once; a condition already true runs its actions, and any other trigger joins the active list.
+On `MISSION_START`, the script activates all triggers marked `ACTIVE`. [[CMissionScript::ActivateTrigger]] immediately checks each condition. If it already holds, the actions run immediately. Otherwise the trigger joins the active list.
 
 :::excerpt CMissionScript::ActivateTrigger
 from: Trigger& trigger = found->second;
@@ -53,7 +53,7 @@ to: m_ActiveTriggers.push_back\(found\);
 
 ## Server event dispatch
 
-The server sends its events to Content's controllers through `Server_ControllerDispatch`. The mission is a controller: [[CMissionObject::HandleMessage]] calls [[CMissionScript::HandleMissionMessage]], which handles some messages itself and passes the others to the triggers.
+The server sends events to Content.dll through `Server_ControllerDispatch`. For missions, [[CMissionObject::HandleMessage]] calls [[CMissionScript::HandleMissionMessage]], which handles some messages directly and forwards others to the triggers.
 
 :::excerpt CMissionScript::HandleMissionMessage
 from: case Message::CARGO_SCANNED:
@@ -62,7 +62,7 @@ to: DispatchTriggerEvent\(&eventID, messageParms\);
 
 ## Base docking event
 
-`BASE_ENTER`, which [[Server::IServerImpl::BaseEnter]] dispatches when a player enters a base, goes through [[CMissionScript::OnBaseEnter]]: it starts the base scenes of the mission and then dispatches the event to the triggers.
+When a player enters a base, [[Server::IServerImpl::BaseEnter]] sends `BASE_ENTER`. [[CMissionScript::OnBaseEnter]] starts any mission scenes at that base and forwards the event to the triggers.
 
 :::excerpt CMissionScript::OnBaseEnter
 from: if \(m_NeedsObjectiveRenumber != 0\)
@@ -71,7 +71,7 @@ to: DispatchTriggerEvent\(&eventID, baseEnter\);
 
 ## Active trigger evaluation
 
-[[CMissionScript::DispatchTriggerEvent]] walks the active triggers. A trigger that listens for the message asks its condition; when the condition matches, the trigger completes and runs every action in order. A repeatable trigger re-arms; a completed one leaves the list.
+[[CMissionScript::DispatchTriggerEvent]] checks each active trigger that listens for this message. When the condition matches, the trigger runs its actions in order. Repeatable triggers rearm. Others leave the list.
 
 :::excerpt CMissionScript::DispatchTriggerEvent
 from: bool listens = false;
@@ -80,28 +80,28 @@ to: activeIt = m_ActiveTriggers.erase\(activeIt\);
 
 ## Message matching
 
-Most conditions compare an id of the message with the one they parsed. `Cnd_BaseEnter` matches the entered base, or any base when its argument was not an id.
+Most conditions compare an ID in the message with the ID from the script. `Cnd_BaseEnter` matches a specific base, or any base if the argument was not an ID.
 
 :::excerpt CCndBaseEnter::Matches
 :::
 
 ## Mission ship spawning
 
-`Act_SpawnShip` finds the mission ship group by name, restores the hit points, applies the objective list, position and name the action gives and spawns the group through [[CMissionObject::SpawnMissionShipGroup]].
+`Act_SpawnShip` looks up a mission ship group by name, restores its hit points and applies the specified objective list, position and name. [[CMissionObject::SpawnMissionShipGroup]] then creates the ships.
 
 :::excerpt CActSpawnShip::Execute
 :::
 
 ## Next trigger activation
 
-`Act_ActTrig` does not activate its trigger at once: [[CActActTrig::Execute]] adds it to the pending activations, which [[CMissionScript::DispatchTriggerEvent]] drains after the walk, so a chain of triggers never changes the list it is walking.
+For `Act_ActTrig`, [[CActActTrig::Execute]] queues the next trigger. [[CMissionScript::DispatchTriggerEvent]] processes the queue after checking all active triggers. This keeps the list stable during iteration.
 
 :::excerpt CActActTrig::Execute
 :::
 
 ## Mission completion
 
-`Act_ChangeState` sets the desired state of the mission. After the message, [[CMissionScript::ApplyDesiredMissionState]] runs the failure or the success: the mission message on the player's screen, the removal of the mission's objects and, for a story mission, the next chapter of the story.
+`Act_ChangeState` requests a new mission state. After processing the message, [[CMissionScript::ApplyDesiredMissionState]] displays success or failure, removes mission objects and handles progression to the next story chapter.
 
 :::excerpt CMissionScript::ApplyDesiredMissionState
 :::

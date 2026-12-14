@@ -2,7 +2,7 @@
 module: SoundManager
 subjects: [sound-and-voice]
 ---
-SoundManager uses DirectSound for short sound effects, the 3D listener and sources, EAX reverb and the sound archetypes of the engine.
+SoundManager manages the engine's sound archetypes and uses DirectSound for short effects, the 3D listener, sound sources and EAX reverb.
 
 ## Entry points
 - [[CSoundManager]]: the sound-effect component.

@@ -50,8 +50,8 @@ namespace
     const DecompExtended::Key TEXT_CONTROL_KEYS[] = {
         DecompExtended::Bool("Interface", "typing_sound", &s_TypingSound, true,
                            DecompExtended::SIDE_CLIENT,
-                           "Typed-out texts (arrival captions, target names) play the looped "
-                           "typing sound while they type; false types them silently."),
+                           "Loop the typing sound while arrival captions "
+                           "and target names appear letter by letter."),
         DecompExtended::Bool("Interface", "smooth_text_blink", &s_SmoothTextBlink, true,
                            DecompExtended::SIDE_CLIENT,
                            "A blinking text (such as the highlighted buttons of the menus) "

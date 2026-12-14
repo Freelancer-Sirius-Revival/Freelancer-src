@@ -1,8 +1,8 @@
 # Client archetype companions (`Archetype::ICliObj`)
 
-Every archetype record that `Common.dll` loads on the client gets a "companion". This is a client-side object with data that only `freelancer.exe` needs: materials and LODs, hit effects, ship camera settings, sounds and equipment lights.
+Each client archetype has an `ICliObj` companion. It stores materials, levels of detail (LODs), hit effects, ship camera settings, sounds and equipment lights separately from the shared record in `Common.dll`.
 
-The factory and all companions are code of the exe (`src/Freelancer/Client/Common/CliArch.*`, with the LOD ranges in `Graphics/ArchLod.*` and the material cache in `Graphics/MaterialLib.*`; `Client\cmn\CliArch.cpp`, `ArchLod.cpp` and `MaterialLib.cpp` in the original). Only the `ICliObj` interfaces (`src/include/Common/Archetype.h`) and `ICliObjFactory` (`src/include/Common/ICliObjFactory.h`) cross the boundary between the exe and Common. [common_archetype.md](common_archetype.md) describes the Common side: which `typeID` belongs to which section, and when which slot is called.
+`freelancer.exe` implements the factory and all companions (`src/Freelancer/Client/Common/CliArch.*`, with the LOD ranges in `Graphics/ArchLod.*` and the material cache in `Graphics/MaterialLib.*`; `Client\cmn\CliArch.cpp`, `ArchLod.cpp` and `MaterialLib.cpp` in the original). Only the `ICliObj` interfaces (`src/include/Common/Archetype.h`) and `ICliObjFactory` (`src/include/Common/ICliObjFactory.h`) cross the boundary between the exe and Common. [common_archetype.md](common_archetype.md) maps each INI section to a `typeID` and explains when Common calls each slot.
 
 The exe has another `Cli*` family: runtime objects in space (`CClientEquip`, `CCliGunFX`, `CCliLauncherFX`, `SpaceDust`, and others; `Client\Space\*.cpp` in the original). These are live objects and not `Root+0x04` companions (see [equip_fx_factory.md](equip_fx_factory.md)).
 
@@ -19,7 +19,7 @@ ICliObj
 ICliObjFactory ── CliFactory     singleton (DAT_006164a0), slot 0 = Create(TypeId, ICliObj**)
 ```
 
-RTTI and `__RTDynamicCast` in `Inherit` confirm the class names. The factory creates an object of the size that belongs to the `typeID` (list in common_archetype.md):
+RTTI and `__RTDynamicCast` in `Inherit` confirm the class names. The `typeID` determines the size of the object the factory creates (see [type IDs](common_archetype.md)).
 
 - `CCliShipArchetype` and `CCliSolarArchetype`: 0x88.
 - `CCliEngineArchetype`: 0xAC.
@@ -49,7 +49,7 @@ In the decomp, every class of the original is its own class (`CCliShipArchetype`
 | 11 | `ReleaseResources` — release the resolved materials, then `ReleaseHitEffects` |
 | 12, 13 | `LoadHitEffects`, `ReleaseHitEffects` — walk the distance records |
 
-The names of slots 2–13 are the decomp's own, because the PE has no strings. The call sites in `Archetype::Load*` confirm the roles.
+The original executable has no names for slots 2–13. The decomp names them after their use in `Archetype::Load*`.
 
 ## Base (`CCliObjArchetype`, 0x54 bytes)
 
@@ -84,7 +84,7 @@ The decomp reproduces a quirk of the original: if `Root` is not loaded, recomput
 6. `CRootArchetype::Load` calls `Load(mode)`.
 7. `CRootArchetype::FreeResources` calls `FreeResources` and `Release`.
 
-The record copy `CRootArchetype::operator=` must call `AddRef` on the new companion and `Release` on the old one. Otherwise the first heir destroys the companion of the donor.
+The record copy `CRootArchetype::operator=` must call `AddRef` on the new companion and `Release` on the old one. Otherwise, destroying the first record that inherits from the donor also destroys the donor's companion.
 
 ## Known gaps
 

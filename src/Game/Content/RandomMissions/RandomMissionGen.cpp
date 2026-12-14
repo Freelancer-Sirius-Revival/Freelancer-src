@@ -1654,16 +1654,16 @@ namespace
                               s_RmFormationSizeWeightsSp, &s_RmFormationSizeWeightCountSp,
                               "0, 0, 3, 9, 6, 2, 1, 1, 1", DecompExtended::SIDE_SERVER,
                               "weight per ship count",
-                              "Single player: the chance weight of a random mission ship group "
-                              "of each size, from 0 ships on; sizes past the list are not picked. "
-                              "npcranktodiff.ini gives the sizes a rank can have.")
+                              "Relative weights for single-player formation sizes, starting "
+                              "at zero ships. Larger sizes than the list covers are excluded. "
+                              "npcranktodiff.ini limits the available sizes by rank.")
             .Range(0.0, 1000000.0),
         DecompExtended::IntList("RandomMission", "formation_size_weights_mp",
                               s_RmFormationSizeWeightsMp, &s_RmFormationSizeWeightCountMp,
                               "0, 0, 2, 3, 9, 6, 4, 2, 1", DecompExtended::SIDE_SERVER,
                               "weight per ship count",
-                              "Multiplayer: the chance weight of a random mission ship group of "
-                              "each size, from 0 ships on; sizes past the list are not picked.")
+                              "Relative weights for multiplayer formation sizes, starting "
+                              "at zero ships. The server excludes sizes beyond the list.")
             .Range(0.0, 1000000.0),
         DecompExtended::Float("RandomMission", "assassinate_target_distance",
                             &s_RmAssassinateTargetDistance, 6000.0f, DecompExtended::SIDE_SERVER,

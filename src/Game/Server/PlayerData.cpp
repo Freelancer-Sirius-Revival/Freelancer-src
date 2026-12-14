@@ -63,9 +63,9 @@ namespace
             .Squared(),
         DecompExtended::Int("Economy", "max_cash", &s_MaxCash, 999999999,
                           DecompExtended::SIDE_SERVER, "credits",
-                          "Most credits a player can hold; also the cap of the net worth the "
-                          "multiplayer cheat check compares. At most 1073741823, so that two "
-                          "capped sums still fit a signed 32-bit number.")
+                          "Maximum player balance and net worth used by the multiplayer "
+                          "cheat detector. The upper limit of 1073741823 keeps the "
+                          "sum of two capped amounts within a signed 32-bit integer.")
             .Range(0.0, 1073741823.0),
         DecompExtended::Bool("Saves", "reuse_restart_file", &s_ReuseRestartFile, true,
                            DecompExtended::SIDE_SERVER,

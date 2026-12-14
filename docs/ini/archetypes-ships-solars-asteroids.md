@@ -1,10 +1,18 @@
 # Ship, solar and asteroid archetypes, collision groups, asteroid fields
 
-This page documents `[Ship]`, `[Solar]`, `[Asteroid]`, `[AsteroidMine]`, `[DynamicAsteroid]` and `[CollisionGroup]` sections of the archetype files, the system-file `[Object]` section read through the solar archetypes (`CSolar::ReadObj`), the object-reputation pass over the same sections, and the asteroid-field files read by Common.dll and the server. Keys of every record (`nickname`, `type`, `hit_pts`, ...) and the value notation are in [archetypes-and-equipment.md](archetypes-and-equipment.md); hardpoint-type names are in [archetypes-weapons.md](archetypes-weapons.md#hardpoint-type-names).
+Archetypes define the properties shared by every ship, solar object or asteroid of a given type. System files place individual objects and asteroid fields. For common keys such as `nickname`, `type` and `hit_pts`, see [archetype records](archetypes-and-equipment.md) and [hardpoint types](archetypes-weapons.md#hardpoint-type-names).
 
-**File location / how it is found.** `freelancer.ini` `[Data]` keys ([freelancer-ini.md](freelancer-ini.md)): `ships` (`bin\freelancer.ini`: `ships\shiparch.ini` and `ships\rtc_shiparch.ini`) -> `Archetype::LoadShips`; `solar` (`solar\solararch.ini`) -> `LoadSolar`; `asteroids` (`solar\asteroidarch.ini`) -> `LoadAsteroids`. Asteroid-field files are named by the `[Asteroids] file =` key of each system file ([client-world-fx.md](client-world-fx.md) and [server.md](server.md)). The system `[Object]` sections are part of the per-system files listed in `universe.ini`.
+**File locations.** The `[Data]` keys in [freelancer.ini](freelancer-ini.md) select the loaders. The paths below come from `bin\freelancer.ini`.
 
-Because `inherit` and `CollisionGroup` act on records that were just read, section order inside the file matters: a donor must be defined before the record that inherits it, and a `[CollisionGroup]` belongs to the nearest preceding `[Ship]` / `[Solar]`.
+| Key | Files | Loader |
+|---|---|---|
+| `ships` | `ships\shiparch.ini`, `ships\rtc_shiparch.ini` | `Archetype::LoadShips` |
+| `solar` | `solar\solararch.ini` | `LoadSolar` |
+| `asteroids` | `solar\asteroidarch.ini` | `LoadAsteroids` |
+
+`universe.ini` lists the system files. Each system defines individual objects in `[Object]` sections and references asteroid fields through `[Asteroids] file`. See [client effects](client-world-fx.md) and [server settings](server.md).
+
+Define a parent archetype before referencing it with `inherit`. Each `[CollisionGroup]` belongs to the nearest preceding `[Ship]` or `[Solar]`.
 
 ## Keys shared by `Ship` and `Solar` (`CEqObjArchetype::Read`)
 
@@ -39,7 +47,7 @@ docking_sphere = berth, HpDockMountA, 2, Sc_open dock A
 
 Source: [ArchetypeShips.cpp:918](../../src/Game/Common/Archetypes/ArchetypeShips.cpp#L918).
 
-`Root` + `EqObj` keys plus the following. A ship also carries a *CommReferrable* part.
+Ships accept `Root` and `EqObj` keys plus the ship settings below. Each ship also has a *CommReferrable* component.
 
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
@@ -66,13 +74,13 @@ Source: [ArchetypeShips.cpp:918](../../src/Game/Common/Archetypes/ArchetypeShips
 
 ### Ship `inherit`
 
-`inherit = <ship nickname>` ([ArchetypeLoader.cpp:301](../../src/Game/Common/Archetypes/ArchetypeLoader.cpp#L301)): the donor is looked up (hash of the value) among the ships already loaded; a miss logs `ArchDB::Get(...) failed` and the warning "'inherit' failed. couldn't find %s" and the line is ignored. A hit overwrites the record being read with: all `Root` fields, the docking spheres, a clone of the donor's collision groups, `msg_id_prefix`, `bay_door_anim`, `HP_bay_surface`, `HP_bay_external`, `HP_tractor_source`, `ids_info1..3`, `ship_class`, `num_exhaust_nozzles`, `hold_size`, `linear_drag`, `angular_drag`, `steering_torque`, `nudge_force`, `strafe_force`, `strafe_power_usage`, `max_bank_angle`, the `hp_type` list, `nanobot_limit`, `shield_battery_limit`. The record's own nickname is kept. **Not copied:** `fuse`, `shield_link`, `nomad`, `docking_camera`. Everything read before the `inherit` line is lost; keys after it override.
+`inherit = <ship nickname>` ([ArchetypeLoader.cpp:301](../../src/Game/Common/Archetypes/ArchetypeLoader.cpp#L301)): the donor is looked up (hash of the value) among the ships already loaded; a failed lookup logs `ArchDB::Get(...) failed` and the warning "'inherit' failed. couldn't find %s" and the line is ignored. On success, the loader copies all `Root` fields, the docking spheres, a clone of the donor's collision groups, `msg_id_prefix`, `bay_door_anim`, `HP_bay_surface`, `HP_bay_external`, `HP_tractor_source`, `ids_info1..3`, `ship_class`, `num_exhaust_nozzles`, `hold_size`, `linear_drag`, `angular_drag`, `steering_torque`, `nudge_force`, `strafe_force`, `strafe_power_usage`, `max_bank_angle`, the `hp_type` list, `nanobot_limit`, `shield_battery_limit`. The ship keeps its own nickname. The loader skips `fuse`, `shield_link`, `nomad` and `docking_camera`. Place overrides **after** `inherit`, since inherited values overwrite earlier settings.
 
 ## `[Solar]`
 
 Source: [ArchetypeShips.cpp:814](../../src/Game/Common/Archetypes/ArchetypeShips.cpp#L814).
 
-`Root` + `EqObj` keys plus:
+Solar objects such as stations and jump gates accept `Root` and `EqObj` keys in addition to the following settings.
 
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
@@ -123,7 +131,7 @@ Describes one destructible/detachable part of the nearest preceding record ([Arc
 | `fuse` | `[0]` fuse id, `[1]` float, `[2]` float | none | Group damage fuse, repeated keys append; same parameter semantics as the object-level `fuse` above. | [L534](../../src/Game/Common/Archetypes/ArchetypeShips.cpp#L534) |
 | `linked_equip` | `[0]` equipment-kind name, `[1]` float | kind 0, health 0.0 | Ties the part's health to an equipment class. `[0]` (case-insensitive): `scanner` 0x80000, `engine` 0x20000, `weapon` 0x80, `shield` 0x100, `thruster` 0x400, `power` 0x40000, `light` 0x1, `tractor` 0x100000, `attached_fx` 0x2, `internal_fx` 0x400000, `tradelane` 0x800000, `repairdroid` 0x200000, `cloaking_device` 0x1000, `armor` 0x1000000; any other value gives 0. | [L543](../../src/Game/Common/Archetypes/ArchetypeShips.cpp#L543) |
 
-**`dmg_hp` / `dmg_obj` pairing.** The two key pairs fill a list of (hardpoint, object) entries in order: a `dmg_hp` fills the hardpoint of the last entry if that entry has none yet, otherwise it starts a new entry; `dmg_obj` fills the object of the last entry if it has none, otherwise starts a new one. At the end of the section every entry that lacks the hardpoint or the object is "unmatched": a warning "Unmatched dmg_obj or dmg_hp values for Group[%s]. No damage objects will be attached." (resp. `group_dmg_*`) is logged and the **whole list is discarded**. The same applies independently to the `group_dmg_*` list.
+**Pairing damage entries.** Each `dmg_hp` names a hardpoint and each `dmg_obj` an object. Either key fills its slot in the last pair if available, or starts a new pair. If even one pair is incomplete at the end of the section, the loader **discards the entire list** and logs "Unmatched dmg_obj or dmg_hp values for Group[%s]. No damage objects will be attached." It checks the `group_dmg_*` list separately using the corresponding warning.
 
 ## System-file `[Object]` sections through the solar archetypes (`CSolar::ReadObj`)
 
@@ -192,7 +200,9 @@ Keys apply to the **most recent** `exclusion` line of the section; `exclude_bill
 
 ### `[LootableZone]`
 
-Dynamic-loot description attached to a zone. Defaults of a fresh entry: loot counts 1..1, asteroid difficulty 100, dynamic difficulty 1, ids 0. The entry is used only if `dynamic_loot_container` or `dynamic_loot_commodity` was given; it is attached to the zone named by `zone` (and remembered in the field's loot-zone list), else to the field's own zone, else the error "loot zone information attached to asteroid field (%s) that has no zone" is logged. The keys `asteroid_loot_container`, `asteroid_loot_commodity`, `asteroid_loot_count` and `asteroid_loot_difficulty` are tested by the retail code but have no effect.
+Set `dynamic_loot_container` or `dynamic_loot_commodity` to enable dynamic loot. The loader adds the specified `zone` to the field's loot-zone list, falling back to the field's own zone. If neither exists, it logs "loot zone information attached to asteroid field (%s) that has no zone".
+
+New records default to a count of 1..1, asteroid difficulty 100, dynamic difficulty 1 and IDs of 0. The original game recognises `asteroid_loot_container`, `asteroid_loot_commodity`, `asteroid_loot_count` and `asteroid_loot_difficulty` but ignores their values.
 
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|

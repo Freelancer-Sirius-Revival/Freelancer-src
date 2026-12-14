@@ -1,13 +1,13 @@
 # DACOM (dacom.dll)
 
-`dacom.dll` is the root of the whole architecture. It contains the component manager `COManager` (`ICOManager`), the factory registry, the library loader driven by `DACOM.INI`, the built-in INI parser (`IProfileParser`) and the emergency output `FDUMP`. This page is meant for anyone who changes module loading or INI parsing.
+`dacom.dll` loads the libraries listed in `DACOM.INI` and registers their component factories. It provides the component manager `COManager` (`ICOManager`), a built-in INI parser (`IProfileParser`) and a diagnostic output handler (`FDUMP`).
 
-The decomp is `src/Engine/DACOM/`:
+The implementation is in `src/Engine/DACOM/`.
 
 - `DACOM.cpp`: the manager, the library loader, the CRC and `DllMain`.
 - `INIParser.cpp`: the built-in INI parser and its factories.
 - `RegExp.cpp`: the `RegExp` component.
-- `DACOMInternal.h`: what they share.
+- `DACOMInternal.h`: shared declarations.
 
 The public ABI is `src/include/DACOM/DACOM.h`. Addresses and slots of single functions are in the comments at the functions in those files.
 
@@ -19,20 +19,20 @@ The public ABI is `src/include/DACOM/DACOM.h`. Addresses and slots of single fun
 
 ## `IProfileParser` implementations
 
-The built-in parser of dacom answers `IProfileParser`. `luaprofile.dll` does not.
+DACOM's built-in parser implements `IProfileParser`.
 
 `COManager::COManager` (`065b1f80`) registers the factories `"ProfileParser"` and `"ProfileParser2"` with priority `0x80000000`. It creates `ProfileParser2` as an aggregated object (outer = `COManager`). `COManager+0x28` is its `IProfileParser*`, and `+0x2c` is the inner `IUnknown`.
 
 `COManager::QueryInterface` (`065b2090`) answers `"1.11_ICOManager"` itself. It hands every other request to the inner `IUnknown`, which knows `"1.11_IProfileParser"` and `"1.11_IProfileParser2"`.
 
-EngBase, system, alchemy, rendcomp, rp8 (RP9 in the decomp), shading, sound and deformable2 obtain the parser through `DACOM_Acquire()->QueryInterface`. They do not use `CreateInstance`. The parser factories (`065b4750`) accept only the extended descriptor `{0x14, name, outer, …}`. A plain 8-byte AGGDESC gives `-3`.
+EngBase, system, alchemy, rendcomp, rp8 (RP9 in the decomp), shading, sound and deformable2 obtain the parser through `DACOM_Acquire()->QueryInterface`. They do not use `CreateInstance`. The parser factories (`065b4750`) accept only the extended descriptor `{0x14, name, outer, …}`. An 8-byte AGGDESC returns `-3`.
 
-`luaprofile.dll` registers only `"ILua"`. No module of the original creates such a component, and the original does not load it (it is not in `[Libraries]`). It is not in the decomp's `bin/DACOM.INI` either.
+`luaprofile.dll` registers only `"ILua"`. No original module creates this component. Both the original `[Libraries]` list and the decomp's `bin/DACOM.INI` omit the DLL.
 
 ## Library loading
 
 - `DllPath` comes from `[DACOM]` in the INI. An absolute value (`\`, `/`, `X:`) is used as it is. A relative value is built from the exe directory, and leading `..\` go up. `DllPath = .\` gives the exe directory. If `IgnoreDACOMEnv` is not `true`, the `DACOM` environment variable overrides `DllPath`.
-- `AddLibrary` looks up the name only with `SearchPathA(DllPath, name, …)`. There are no fallback paths. A name that is not found gives an error through `FDUMP` and `-1`. A `LoadLibrary` error gives `-2`. On success, `{HMODULE, name}` is written to the library list. While the DLL is loading, its name (without extension) is in `COManager+0x30` and tags the components that it registers from `DllMain`.
+- `AddLibrary` looks up the name only with `SearchPathA(DllPath, name, …)`. There are no fallback paths. If the search fails, `AddLibrary` reports the error through `FDUMP` and returns `-1`. A `LoadLibrary` failure returns `-2`. On success, `{HMODULE, name}` is written to the library list. While the DLL is loading, its name (without extension) is in `COManager+0x30` and tags the components that it registers from `DllMain`.
 
 ## Component registry
 
@@ -50,7 +50,7 @@ The original DLL exports `FDUMP`. In this tree the corresponding export and func
 - Retry executes `INT3`.
 - Ignore at level 2 stops showing warnings.
 
-Common.dll (`ErrorHandler::Activate`) then replaces the default handler in `g_Fdump` with its own handler. The default handler of the decomp returns `void`, and the one of the original returns `int` 0.
+Common.dll (`ErrorHandler::Activate`) then replaces the default handler in `g_Fdump` with its own handler. The decomp's default handler returns `void`. The original returned 0 as an `int`.
 
 ## `RegExp` component
 

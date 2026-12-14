@@ -2,8 +2,8 @@
 module: Deformable2
 subjects: [rendering]
 ---
-Deformable2 manages character meshes, including skeletons, bones, parts and levels of detail, the animation and inverse kinematics events of one character, and the eye material.
+Deformable2 manages character skeletons, bones, mesh parts, levels of detail and the eye material. Each character has its own animation and inverse kinematics events.
 
 ## Entry points
 - [[CDeformInstance]]: one deformable character.
-- [[CMeshArchetype]]: the deformable mesh of a part.
+- [[CMeshArchetype]]: mesh data for one character part.

@@ -111,12 +111,12 @@ namespace
             .AtLeast(0.0),
         DecompExtended::Int("StatusPanel", "nanobot_count_max", &s_NanobotCountMax, 999,
                           DecompExtended::SIDE_CLIENT, "count",
-                          "Highest nanobot count the panel shows; a larger count shows as this.")
+                          "Maximum displayed nanobot count. Higher counts still display this value.")
             .AtLeast(0.0),
         DecompExtended::Int("StatusPanel", "battery_count_max", &s_BatteryCountMax, 999,
                           DecompExtended::SIDE_CLIENT, "count",
-                          "Highest shield battery count the panel shows; a larger count shows "
-                          "as this.")
+                          "Maximum displayed shield battery count. "
+                          "Higher counts still display this value.")
             .AtLeast(0.0),
         DecompExtended::Bool("StatusPanel", "nanobot_button_clickable", &s_NanobotButtonClickable,
                            true, DecompExtended::SIDE_CLIENT,
@@ -163,9 +163,9 @@ namespace
                            "Otherwise show the most recently used group in grey."),
         DecompExtended::Bool("StatusPanel", "show_refire_delay", &s_ShowRefireDelay, false,
                            DecompExtended::SIDE_CLIENT,
-                           "The weapon list shows the seconds until each weapon with a refire "
-                           "delay of 1 s or more can fire again, after its ammunition count "
-                           "(12--3.5); the list refreshes every refresh_interval."),
+                           "Show a countdown after the ammunition count for delays of "
+                           "at least one second. For example, 12--3.5 means 12 rounds "
+                           "and 3.5 seconds remaining. Updates follow refresh_interval."),
     };
 
     DecompExtended::Registration s_StatusKeysRegistration(STATUS_KEYS);

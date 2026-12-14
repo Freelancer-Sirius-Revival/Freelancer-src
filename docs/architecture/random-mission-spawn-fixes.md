@@ -1,6 +1,6 @@
 ---
 title: Random mission offers and spawns
-summary: How job-board random missions select zones, build offers and spawn encounters, and how the decomp fixes cross-system traffic suppression and asteroid-clearing spawns.
+summary: Trace a mission board offer to its first encounter and see why the original could suppress traffic in another star system.
 cover: media/random-mission-spawn-fixes/cover.svg
 audience:
   - contributors
@@ -68,7 +68,7 @@ After the briefing, [[CDestroyMission::CreateRuntimeMachines]] builds the encoun
 
 In the original game, a mission can suppress NPC traffic at the same coordinates in another star system. A second bug lets the mission generator choose a hole in an asteroid field as a mission site because its name contains `vignette`. The maps compare the locations affected by each bug before and after the fixes.
 
-Both fixes are always on in the decomp without a setting: [[CSpacePop]] confines random-mission exclusion spheres to their own system, and [[SystemZone::Parse]] filters out exclusion zones when selecting objectives. See [GA-054 and GA-055](../retail_bugs_fixed.md) and [Random missions and population](#/atlas/random-missions-and-population).
+Both fixes are always active. [[CSpacePop]] limits each random mission's exclusion spheres to its own system. [[SystemZone::Parse]] excludes asteroid clearings from automatic objective selection. See [GA-054 and GA-055](../retail_bugs_fixed.md) and [random missions and population](#/atlas/random-missions-and-population).
 
 ## Exclusion spheres
 
@@ -90,7 +90,7 @@ caption: Population exclusion spheres by system
 
 ### Traffic exclusion rules
 
-[[CSpacePop::HandleMessage]] checks for traffic on each heartbeat for players outside trade lanes ([[CSpacePop::PopulatePlayers]]), on launch or system entry ([[CSpacePop::PopulateAround]]) and at the far end of a lane when a player enters it ([[CSpacePop::PopulateAtLaneEnd]]). The checks affect both the player who prompts a spawn and the position chosen for each ship.
+[[CSpacePop::HandleMessage]] checks for new traffic on each heartbeat outside trade lanes ([[CSpacePop::PopulatePlayers]]) and after launch or system entry ([[CSpacePop::PopulateAround]]). When a player enters a lane, it also checks the far end ([[CSpacePop::PopulateAtLaneEnd]]). Exclusion rules apply to both the player's position and each proposed spawn point.
 
 :::excerpt CSpacePop::PopulateZones
 from: The position must be outside every exclusion sphere of the system
@@ -183,7 +183,7 @@ Both fixes run on the server side. Neither changes packets or saves.
 
 ## Probe scenarios
 
-The [probe harness](../../tools/harnesses/README.md) verifies the fixed behaviour (the comparison pairs above were captured against the original behaviour):
+These [probe scenarios](../../tools/harnesses/README.md) compare the original behavior with the fixes.
 
 - `scene_spawn_pair.ini` uses `pop_sphere` to call [[SpacePopAddExclusionSphere]]. The `ships` marker with `fresh = true` distinguishes new arrivals from ships already present.
 - `scene_rm_zones.ini` records calls to `pub::Zone::GetSystem` inside `PickObjectiveZone` and displays the selected zones with `rm_offers`.

@@ -80,8 +80,8 @@ namespace
     const DecompExtended::Key STARTUP_KEYS[] = {
         DecompExtended::Bool("Startup", "play_movies", &s_PlayStartupMovies, false,
                            DecompExtended::SIDE_CLIENT,
-                           "The movies that the [Startup] movie_file lines of freelancer.ini "
-                           "name (the intro movies) play at start; false skips them."),
+                           "Play the intro videos listed under [Startup] "
+                           "as movie_file entries in freelancer.ini."),
     };
 
     DecompExtended::Registration s_StartupKeysRegistration(STARTUP_KEYS);

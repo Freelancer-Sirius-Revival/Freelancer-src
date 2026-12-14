@@ -45,9 +45,9 @@ namespace
     const DecompExtended::Key GENERIC_SCRIPT_KEYS[] = {
         DecompExtended::Float("Bar", "offer_min_reputation", &s_BarOfferMinReputation, 0.0f,
                             DecompExtended::SIDE_SERVER, "reputation",
-                            "Reputation with a bar character's faction from which it offers "
-                            "missions and rumours; -1 makes every bar character offer them. "
-                            "Bartenders and shop keepers offer regardless.")
+                            "Minimum faction reputation for a bar NPC to offer "
+                            "missions and rumours. Set to -1 for all NPCs. "
+                            "Bartenders and shopkeepers ignore this limit.")
             .Range(-1.0, 1.0),
     };
 

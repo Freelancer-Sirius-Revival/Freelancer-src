@@ -229,17 +229,17 @@ namespace
     const DecompExtended::Key EQUIPMENT_LIGHT_KEYS[] = {
         DecompExtended::Float("EquipmentLights", "flare_glow_scale", &s_FlareGlowScale, 1.0f,
                             DecompExtended::SIDE_CLIENT, "factor",
-                            "Factor on the glow colour of a light equipment's flare (running "
-                            "lights) where its flare cone does not fade it. A glow colour "
-                            "component above 1 after it overflows.")
+                            "Scale the glow colour of running lights "
+                            "where the flare cone does not attenuate "
+                            "it. Colour channels above 1 overflow.")
             .AtLeast(0.0),
         DecompExtended::Bool("EquipmentLights", "light_sources_on_every_ship",
                            &s_LightSourcesOnEveryShip, false, DecompExtended::SIDE_CLIENT,
-                           "The light equipment of every ship is a light source that lights "
-                           "what is near it (a spot light with lightsource_cone, else a point "
-                           "light; the light source does not blink). False leaves the light "
-                           "equipment of other ships as flares only while the player's ship "
-                           "lights its surroundings."),
+                           "Let equipment lights on all ships illuminate nearby "
+                           "surfaces. With lightsource_cone they act as "
+                           "spotlights, otherwise as point lights. Illumination "
+                           "stays steady even if the flare blinks. By default "
+                           "only the player's ship lights its surroundings."),
     };
 
     DecompExtended::Registration s_EquipmentLightKeysRegistration(EQUIPMENT_LIGHT_KEYS);

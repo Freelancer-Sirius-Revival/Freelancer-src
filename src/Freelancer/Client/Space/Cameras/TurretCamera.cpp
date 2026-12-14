@@ -53,11 +53,11 @@ namespace
     const DecompExtended::Key TURRET_CAMERA_KEYS[] = {
         DecompExtended::Float("TurretView", "camera_pitch_max", &s_PitchMaxDegrees, 60.0f,
                             DecompExtended::SIDE_CLIENT, "degrees",
-                            "Highest pitch the turret camera turns up to.")
+                            "Maximum upward angle of the turret camera.")
             .Range(0.0, 90.0),
         DecompExtended::Float("TurretView", "camera_pitch_min", &s_PitchMinDegrees, -60.0f,
                             DecompExtended::SIDE_CLIENT, "degrees",
-                            "Lowest pitch the turret camera turns down to.")
+                            "Lower pitch limit of the turret camera.")
             .Range(-90.0, 0.0),
     };
 
@@ -86,7 +86,7 @@ namespace
                            "check."),
         DecompExtended::Float("TurretView", "wheel_zoom_max_distance", &s_WheelZoomMaxDistance,
                             200000.0f, DecompExtended::SIDE_CLIENT, "m",
-                            "Farthest the wheel_zoom moves the turret camera behind the ship.")
+                            "Maximum distance behind the ship when wheel_zoom is enabled.")
             .AtLeast(0.0),
         DecompExtended::Bool("TurretView", "wheel_zoom_inverse", &s_WheelZoomInverse, false,
                            DecompExtended::SIDE_CLIENT,

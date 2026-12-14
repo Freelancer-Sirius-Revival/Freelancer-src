@@ -1,14 +1,14 @@
 # Shading: textures, materials, FLAppearance
 
-This page covers the two DLLs that together provide materials to the client: `Shading.dll` (texture and material libraries, the batcher, material animation, base material types) and `flmaterials.dll` (the Freelancer game materials and the `FLAppearance` component). For the layout of the whole stack and the pipeline, see [render.md](render.md).
+`Shading.dll` manages texture and material libraries, batching, animation and base material types. `flmaterials.dll` adds Freelancer-specific materials and the `FLAppearance` component. See [render.md](render.md) for the full rendering pipeline.
 
-Facts about single functions, slots and addresses in the original are in the comments at the functions in `src/Engine/Shading` and `src/Engine/FLMaterials`. The deliberate differences in behaviour from the original are in [deviations.md](../deviations.md), the defects of the original that the decomp corrects are in [retail_bugs_fixed.md](../retail_bugs_fixed.md), and those it keeps are in [retail_bugs_kept.md](../retail_bugs_kept.md).
+Function comments in `src/Engine/Shading` and `src/Engine/FLMaterials` include original addresses and vtable slots. See [intentional changes](../deviations.md), [fixed defects](../retail_bugs_fixed.md) and [preserved defects](../retail_bugs_kept.md).
 
 Sources: `src/Engine/Shading/` and `src/Engine/FLMaterials/`. The public interfaces are `src/include/Render/IMaterial.h`, `IBatchedMaterial.h`, `IFLAppearance.h` and `Shading.h`. `Deformable2.dll` implements its own `EyeMaterial` of the same interface (`src/Engine/Deformable2/EyeMaterial.*`).
 
 ## Model: fixed-function pipeline
 
-`shading.dll` and `flmaterials.dll` contain no HLSL and no vertex or pixel shaders. When a material is bound, it sets Direct3D states through the pipeline (`SetMaterial`, `SetRenderState`, `SetTextureStageState`, `SetTextureStageTexture`, `SetTextureStageTransform`). On submit it calls draw.
+`shading.dll` and `flmaterials.dll` contain no HLSL and no vertex or pixel shaders. When a material is bound, it sets Direct3D states through the pipeline (`SetMaterial`, `SetRenderState`, `SetTextureStageState`, `SetTextureStageTexture`, `SetTextureStageTransform`). Submitting the material issues the draw call.
 
 The material type takes the place of a "technique". It is the name of a registered DACOM factory (`DcDt`, `Nebula`, `NomadMaterial`, and others).
 
@@ -39,7 +39,7 @@ All material factories require an `AGGDESC` of size `0x14` with the type name at
 
 ## `IMaterial` interface
 
-The interface is declared once (`Render/IMaterial.h`) and has 32 slots. Shading, flmaterials and Deformable2 implement it. RendComp, Alchemy and the client call it. The slot order follows the vtables of the original. The slot names describe what the slots do, because the original does not publish names. The names and signatures are in `src/include/Render/IMaterial.h`.
+`src/include/Render/IMaterial.h` declares all 32 slots in the original vtable order. The original omits method names, so the decomp names them by function. Shading, flmaterials and Deformable2 implement the interface. RendComp, Alchemy and the client call it.
 
 Main lifecycle:
 
@@ -79,7 +79,7 @@ It loads from the UTF node `Texture library` (`.txm`). For each child entry it r
 
 TGA levels are uploaded in the original pixel format (with a palette for 8-bit) through `CreateTexture` and `SetTextureLevelData`.
 
-The entries of one load form a group with an increasing number. An entry can be animated (several frames, FPS, frame rectangles: "Texture count", "Frame count", "Frame rects"). The library then keeps the playback state separate from the canonical entry.
+Each load creates a new group with a sequential ID. An entry can be animated (several frames, FPS, frame rectangles: "Texture count", "Frame count", "Frame rects"). The library then keeps the playback state separate from the canonical entry.
 
 A table chooses the pixel format. It is filled with 8 default rows and the `TextureFormatMaps` section from the INI (FourCC and mask pairs give an internal format id; `DXT1–5`, `DAOP`, `DAOT`, `DAAA`, `DAAL`, `DAA1`, `DAA4`, `DAA8`). The keys `[TextureLibrary] TEXTURE_LOD_LOAD` and `TEXTURE_LOD_LOAD_MIN` limit the loaded levels.
 

@@ -4,7 +4,7 @@
 
 For the overall picture of the modules and the connection sequence, see [server.md](server.md).
 
-Where things are:
+**Source files**
 
 - The registry of all packet types: `src/Network/RPCLocal/PacketRegistry.cpp`.
 - Payload layouts: `Payloads.h`, `PayloadChannel1.cpp`, `PayloadChannel2.cpp` and `PayloadChannel3.cpp`.
@@ -12,11 +12,11 @@ Where things are:
 - Containers: `Containers.{h,cpp}`.
 - Slots: the headers and the comments in the code.
 
-The quirks of the wire format of the original that the decomp keeps are in [packet_format_quirks.md](packet_format_quirks.md). The deliberate differences in behaviour from the original are in [deviations.md](../deviations.md). See [fixed defects](../retail_bugs_fixed.md) and [preserved defects](../retail_bugs_kept.md).
+See [packet compatibility](packet_format_quirks.md), [intentional changes](../deviations.md), [fixed defects](../retail_bugs_fixed.md) and [preserved defects](../retail_bugs_kept.md).
 
 ## Local RPC responsibilities
 
-The `rpclocal.dll` of the original is a two-way proxy, not a thin wrapper around `Server.dll`.
+The original `rpclocal.dll` routes calls in both directions through two packet queues.
 
 - `freelancer.exe` gets an `IServer`. In almost every method, the `IServerImpl` of rpclocal serializes the call into a packet and puts it on the client-to-server queue (`PushToServer`, vtable `+0x170`). The exceptions go straight into `Server.dll`: `Startup`, `Shutdown`, `ElapseTime`, `Connect` and `DisConnect`.
 - `Server.dll` gets an `IClient`, which is an object of rpclocal (`GetClientInterface`, 126 slots). Each slot puts a packet on the server-to-client queue. Slot 9 (`+0x24`) is `PushToClient`.
@@ -51,7 +51,7 @@ In single player, packets are not turned into bytes. The queue stores pointers (
 
 There are 162 `FLPACKET_*` types in total. Three registrars register them: `RPCRegisterCommonPackets` (`FUN_06d9ace0`, channel 1), `RPCRegisterServerPackets` (`FUN_06d9bc80`, channel 2) and `RPCRegisterClientPackets` (`FUN_06d9f100`, channel 3). The registry is kept in `CPacketFactory` (`RegisterType(packetID, name, factory)`). It is created at `Startup` and shared by all instances in the DLL.
 
-The table from opcode to `IClient` or `IServer` slot is not stored separately. It is the code of the dispatchers: `IServerImpl.cpp` (`HandlePacket`, server to client) and `PayloadChannel3.cpp` (`RPCDispatchToServer`). Each case there is the `deliver` column of the codec of the corresponding type.
+The dispatchers map opcodes directly to `IClient` or `IServer` slots. `HandlePacket` in `IServerImpl.cpp` handles server-to-client calls. `RPCDispatchToServer` in `PayloadChannel3.cpp` handles the reverse direction. Each case corresponds to the packet codec's `deliver` entry.
 
 ## Delivery
 
@@ -62,7 +62,7 @@ The table from opcode to `IClient` or `IServer` slot is not stored separately. I
   - ch2 `SETEQUIPMENT`, `SETCARGO` and `REMOTEOBJECTCARGOUPDATE` use `EquipDescVector` (`RPCEquipHandleFromVector` and `RPCEquipVectorFromHandle`, `Containers.cpp`). Equipment is interned through the real `EquipDesc` and `StringAlloc`.
   - ch3 `REQEQUIPMENT` and `REQCARGO` use `EquipDescList`. `REQCOLLISIONGROUPS` uses `std::list<CollisionGroupDesc>`. `DAMAGEOBJECT` holds the Common `DamageList` (`Payloads.h`). `MISCOBJUPDATE` holds `std::wstring` and `std::vector<unsigned int>` (`IClient.h`: `SendServerMiscObjUpdateMotd`, `SendServerMiscObjUpdateFormation`).
   - The list nodes (0x0c, 0x10 and 0x14 bytes) and the 4-byte handle are wire layouts. They do not replace Common types; the collision-group node holds Common's `CollisionGroupDesc`. The 0x18 equipment record `RPCEquipWireRecord` is declared once for rpclocal and the remote DLLs, in `src/include/RPC/EquipWireRecord.h`.
-- **Wire format.** The decomp reproduces every quirk of the packet format of the original, because both ends of a connection must agree on the bytes. The quirks are listed in [packet_format_quirks.md](packet_format_quirks.md).
+- **Wire format.** Both endpoints must agree on the byte layout, including the original game's [packet format quirks](packet_format_quirks.md).
 - **Threading.** The run permissions (`GiveServerRunPermission` and `WaitForClientRunPermission`) are ordinary `Common.dll` imports. The order of the `Update` steps is described in [server.md](server.md).
 
 ## Gaps

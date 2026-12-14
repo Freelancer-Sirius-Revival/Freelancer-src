@@ -1,6 +1,6 @@
 ---
 title: Mission triggers, objectives and dialogue
-summary: How mission scripts use triggers, conditions, actions, object lists, dialogue waits and navigation objectives, illustrated with a checkpoint flight and M01A.
+summary: Script a checkpoint flight, then trace the triggers that coordinate King's dialogue, patrol orders and objectives in M01A.
 cover: media/mission-scripting/cover.svg
 audience:
   - modders
@@ -14,7 +14,7 @@ symbols:
   - CActSetNNObj::Execute
 ---
 
-A story mission in `Content.dll` is a flat list of `[Trigger]` sections in a mission INI file. Each active trigger watches one `Cnd_` condition and, when it fires, runs its `Act_` actions—spawning ships, issuing `[ObjList]` orders, updating NeuroNet objectives, or activating follow-up triggers. The checkpoint flight below shows the mechanics in isolation before tracing them inside M01A.
+Content.dll runs story missions through `[Trigger]` sections in a mission INI file. Each active trigger watches one `Cnd_` condition. When the condition matches, the trigger runs its `Act_` actions in order. A checkpoint flight shows how one trigger changes a pilot's orders. In the first story mission (M01A), the same mechanism coordinates ship spawns, dialogue and NeuroNet objectives.
 
 ## Sample mission with a checkpoint
 
@@ -66,7 +66,7 @@ Cnd_True = no_params
 Act_ActTrig = tr_fp7_cam
 ```
 
-Put `nickname` first. [[CMissionScript::LoadTriggerSection]] passes the remaining keys to [[Trigger::Load]]. Use one `Cnd_` line per trigger. A second condition replaces the first, so to require two events in sequence, have the first trigger activate a second one. A trigger without a condition gets left out.
+Put `nickname` first. [[CMissionScript::LoadTriggerSection]] passes the remaining keys to [[Trigger::Load]]. A trigger needs one `Cnd_` line. Without one, the loader skips the trigger. A second condition replaces the first. To require two events in sequence, have the first trigger activate a second one.
 
 [[CMissionScript::ActivateTrigger]] tests the condition immediately. `Cnd_True` passes even without an event. A distance check needs a server heartbeat, so it waits on the active list. Once a condition passes, [[CMissionScript::DispatchTriggerEvent]] runs the actions in file order. `Act_ActTrig` queues another trigger for activation after the current pass. If two actions queue separate triggers, their IDs determine activation order. To guarantee a sequence, chain them.
 

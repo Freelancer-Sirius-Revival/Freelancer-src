@@ -1,34 +1,26 @@
 # Code style
 
-This page describes how the decomp's source code is written and how it is changed. The
-decomp is this project's code, rebuilt function by function from the original game; "the
-original" is the game as shipped, version 1.1. The rules hold for the whole tree except the
-third-party source kept in it (the physics library IVP, Lua, zlib, qhull), which keeps its
-own names and form.
+These conventions apply to the reconstructed Freelancer 1.1 source. Third-party libraries
+(IVP, Lua, zlib and qhull) retain their own naming and formatting conventions.
 
 ## Behaviour every change keeps
 
-A change to the code keeps what the game does. These stay exact:
+Readability changes must preserve observable behaviour. Keep the following unchanged.
 
-- the bytes written to packets and files;
-- floating-point results that feed an integer conversion, a comparison, the physics state, a
-  packet or a file;
-- the order of calls and writes that other code can observe;
-- when objects are created and destroyed;
-- gameplay values, the economy, AI and physics.
+- Packet and file contents
+- Floating-point results used in integer conversions, comparisons, physics state, packets or files
+- Observable call and write order
+- Object lifetimes
+- Gameplay parameters, economy, AI and physics
 
-A cleanup changes the form of the code and nothing else. A bug found during a cleanup stays as
-it is in that change; its fix is a change of its own (see [Fixes](#fixes)).
+If you find a bug during cleanup, submit the [fix](#fixes) separately.
 
 ### Forms that give the same result
 
-Where two forms give the same result, the code uses the more readable one, also where the
-compiled code then differs from the original's or from the previous build's: other registers,
-another stack layout, another order of basic blocks, a helper inlined or called, stores of
-independent values in another order, a test of a pointer that cannot be null, a call of another
-virtual function that has the same single implementation. Comparing the compiled functions
-before and after a change finds unintended differences; each difference is read and explained,
-and a difference alone is no reason to undo a change.
+Prefer the clearest equivalent C++. Compare the compiled functions before and after the
+change and account for each difference. Register allocation, stack layout, block order and
+inlining can change without affecting behaviour. The same applies to independent stores,
+redundant null checks and calls that resolve to the same implementation.
 
 The original's machine code calls `CClientEquippedObj::FireWeapons` by its address. No class of
 the object overrides the function, so the decomp writes an ordinary virtual call
@@ -47,17 +39,15 @@ than virtual dispatch would, as in an override that calls its base
     CGameCamera::DrawScene(layerFlags, param2);
 ```
 
-Floating-point code is written in plain C++. Where an exact plain form exists, it is used.
-Where a result is only ever used as a float (a camera path, an interpolation, a colour, a
-volume) and exactness would need inline assembly, a small difference in the last bits is
-accepted; each such place is listed in [deviations.md](deviations.md) with the largest
-difference measured.
+Use plain C++ for floating-point calculations whenever it produces the exact result. For
+float-only results such as camera paths, colours and volume, small rounding differences are
+acceptable if exact reproduction would require inline assembly. Record the largest measured
+difference in [deviations.md](deviations.md).
 
 ## Names
 
-One convention holds for every name the decomp's source declares, including names the
-original's source spelled differently and names that a DLL exports. All modules are built
-from this source together, so an exported name changes on both sides at once.
+Apply these rules to all project symbols, including DLL exports. Rebuilding the modules
+together updates both sides of each exported interface.
 
 1. **Classes and records.** A record with a virtual function or a polymorphic base is a class
    and is named `C` and a capitalised name (`CShip`, `CDPClient`). Every other record has a
@@ -143,20 +133,18 @@ namespace
 extern bool g_NNScreenUp;
 ```
 
-A function, member or parameter gets a real name only when its purpose is known from the code
-that writes it, the code that reads it and the original function. A member whose purpose is
-not known keeps a placeholder made from its offset (`Field_0x10`), with a comment saying what
-writes it and whether anything reads it. A rename covers the declaration, the definition, every
-use and every comment in one change.
+Choose a name only when the original function and its callers establish the purpose.
+For an unknown field, keep an offset placeholder such as `Field_0x10` and document which
+code writes and reads it. Update declarations, definitions, uses and comments together.
 
-Three schemes keep apart names that the rules alone would make equal:
+**Resolving name conflicts**
 
 - the classes of the namespace `Archetype` end in `Archetype` (`Archetype::CShipArchetype`,
   beside Common's `CShip`);
 - Server.dll's game object classes carry `Srv` after the `C` (`CSrvShip`);
 - a type that a method of the same name would hide ends in `Info` (`ActivateCruiseInfo`).
 
-Outside the convention:
+**Naming exceptions**
 
 - names declared by Windows, DirectX, the C++ standard library and the source of other parties,
   and the member names those interfaces require (`begin`, `size`, `QueryInterface`);
@@ -214,18 +202,13 @@ The start of `src/Freelancer/Client/Space/Effects/GateTunnel.cpp`:
 
 ## Comments
 
-A comment says what the code does, or why it looks unusual: behaviour of the original kept on
-purpose, a type or an order chosen for exact floating-point results, a difference from the
-original, a known bug that is kept or fixed. Comments are short, in the present tense, one idea
-per sentence. They say what the reader cannot see from the code: who owns an object and how
-long it lives, units and ranges, whether a number counts bytes or elements, conditions, side
-effects, and why an order matters. A comment that repeats the declaration or the code is left
-out.
+Use short, present-tense comments to explain details the code leaves implicit. Useful examples
+include ownership, lifetime, units, valid ranges, side effects, order dependencies and deliberate
+differences from Freelancer 1.1. Omit comments that repeat the declaration or implementation.
 
-These do not belong in a comment: history and dates, how a fact was found or proved, addresses
-of single instructions or data, member offsets, sizes of classes, virtual table slots,
-instruction text, and compiler mechanics. Offsets and sizes are written only on packet and file
-records and on records still handled as raw memory (see [Types and casts](#types-and-casts)).
+Keep research history, dates, instruction and data addresses, vtable slots, assembly and
+compiler details out of comments. Record sizes and offsets only for packet layouts, file
+formats and records accessed as raw memory (see [Types and casts](#types-and-casts)).
 
 - A header says what a class is for, what a function does where its name does not say it, and
   what a member holds. It contains no addresses.
@@ -295,12 +278,11 @@ A float conversion of a double sum that keeps `static_cast`, around an inner con
 
 ### Size and offset asserts
 
-Size and offset asserts (`static_assert` on `sizeof` and `offsetof`) exist for the records whose
-bytes are fixed from outside the source (packet records, file records and records of an outside
-interface) and for records that code still handles as raw memory. Every other record is free to
-change its layout and has none. Handling a record as raw memory (numeric offsets from a base
-pointer, literal byte counts, casts between record types, opaque byte arrays) is a defect: such
-code is converted to named members, and the record's asserts go with the conversion.
+Use `static_assert` on `sizeof` and `offsetof` for externally fixed layouts (packets,
+file records and external interfaces) and for records still accessed as raw memory.
+Replace numeric offsets, literal byte counts, casts between record types and opaque byte
+arrays with named members. Remove the assertions once no external or raw access depends
+on the layout.
 
 A packet record with its offsets, its float fields typed as `Vector` and its asserts
 (`src/include/RPC/IClientArgs.h`):
@@ -360,9 +342,8 @@ getter and setter that only read and store it. Member functions that stay:
   private data (`GetEquipManager`);
 - the functions of a pointer the class owns and whose lifetime its member functions manage.
 
-A trivial accessor is defined inline in the class body. A direct write becomes a call of a
-function that does more than the write only where the original calls or inlines that function
-at that place.
+Define trivial accessors inline in the class. Replace a direct write with a setter that has
+side effects only if the original code called or inlined that setter at the same point.
 
 `CWin3D` keeps its flags in the public field `Flags`; its named operations set two bits in one
 write (`src/Freelancer/Client/Interface/Win3D.h`):
@@ -397,11 +378,10 @@ the members of an anonymous union; their uses from outside the class are found b
 
 ### Unused members and code
 
-A data member that the original writes and nothing reads is removed. A one-line comment at its
-place says what the original holds there; a call with an effect in the removed store stays as a
-statement. Packet and file records, records still handled as raw memory and members with
-exported accessors keep such members. A member that only spells out padding the compiler
-inserts anyway is removed without a comment.
+Remove fields that the original code writes but never reads. Leave a one-line comment
+describing the original field and preserve any side effects of the assignment. Keep fields
+in packet and file records, raw memory layouts and exported accessors. Remove redundant
+padding fields without a comment.
 
 ```cpp
     unsigned long m_Extra;
@@ -442,10 +422,9 @@ where an object of the block would be destroyed later than before.
 
 ### Steps and repeated blocks
 
-A block that a function repeats, and a step that a comment of a long function names, is a
-function of its own, named for what it does. A helper that only its own file uses is in the
-file's unnamed namespace; a step that works on a class's data is a private member function. The
-steps are called in the order the code ran them before.
+Extract repeated blocks and distinct steps of long functions into named helpers. Place
+file-local helpers in the unnamed namespace. Use private methods for operations on class
+data. Preserve the original execution order.
 
 ```cpp
 // Retail: 0x00428040
@@ -544,10 +523,9 @@ shared factor (`src/Freelancer/Client/Common/CliArch.cpp`):
 
 ## Fixes
 
-The original has bugs. The decomp fixes some and keeps others:
-[retail_bugs_fixed.md](retail_bugs_fixed.md) and [retail_bugs_kept.md](retail_bugs_kept.md)
-list them, and [deviations.md](deviations.md) lists every other way the decomp behaves
-differently. A difference only in source form or compiled code is listed nowhere.
+Record gameplay changes in [fixed bugs](retail_bugs_fixed.md), [retained bugs](retail_bugs_kept.md)
+or [other differences](deviations.md). Omit changes that affect only the source or generated
+machine code.
 
 - A fix is a change of its own, separate from any cleanup. The bug is first checked against the
   original's machine code and the stock game data; some apparent bugs are behaviour that other
@@ -640,10 +618,8 @@ A numeric key with a range (`src/Freelancer/Client/NeuroNet/Chat/ChatInit.cpp`):
 
 ## Libraries and system parts
 
-The code rebuilds the original's mechanisms: its data structures, its calls through the module
-interfaces and its order of steps. A function that names an address of the original follows
-that function. Where the decomp uses another library or system part than the original, the
-place is documented: the Direct3D 9 renderer in [re/rp9.md](re/rp9.md), the libraries of other
-parties in [third_party.md](third_party.md), the C runtime in [crt_compat.md](crt_compat.md),
-and the other differences in [deviations.md](deviations.md). A part of the original that the
-decomp does not rebuild is listed in deviations.md as well.
+Follow the original function's data structures, module calls and execution order when
+reconstructing a function from its address. Document library replacements in the relevant
+reference for [Direct3D 9](re/rp9.md), [third-party libraries](third_party.md) or
+[the C runtime](crt_compat.md). Record other differences and omitted components in
+[deviations.md](deviations.md).

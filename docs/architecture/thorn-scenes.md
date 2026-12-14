@@ -1,6 +1,6 @@
 ---
 title: Thorn cutscenes and camera animation
-summary: How Thorn (.thn) Lua scripts drive cutscenes—launching from missions, moving cameras along motion paths, tracking look-at targets and returning control to flight.
+summary: How mission triggers start Thorn (.thn) cutscenes, how Lua events control camera motion and tracking, and how to return to flight.
 cover: media/thorn-scenes/cover.svg
 audience:
   - modders
@@ -50,7 +50,7 @@ caption: CScriptCamera ticks Thorn playback and transforms the animated camera i
 Thorn evaluates all active events in a script against one shared clock (`m_Script->TickPlayback`). In `m01a_fp7_01.thn`, the camera move, the rising target marker and the `LOOK_AT` attachment all start at `0 s` and overlap for different durations:
 
 :::media media/thorn-scenes/timeline.svg
-caption: Parallel tracks in m01a_fp7_01.thn: the camera travels along Path_shot1 for 35 s while Lookat_FP7 rises during the first 20 s and stays tracked for 47.967 s.
+caption: In m01a_fp7_01.thn, the camera follows Path_shot1 for 35 s. It tracks Lookat_FP7 for 47.967 s, including the first 20 s while the marker rises.
 alt: Horizontal timeline chart showing SET_CAMERA at 0 s, START_PATH_ANIMATION from 0 to 35 s, START_SPATIAL_PROP_ANIM from 0 to 20 s, and ATTACH_ENTITY LOOK_AT from 0 to 47.967 s.
 symbols: [CThornEvent::TickPathAnim, CThornEvent::TickAttachEntity, CThornEvent::TickSpatialPropAnim]
 :::
@@ -91,7 +91,7 @@ caption: Path_shot1 samples a local position at the curve progress and transform
 ## Camera aim and vertical framing
 
 :::media media/thorn-scenes/shot1.mp4
-caption: Full 35-second sweep of Camera_shot1 approaching Freeport 7 while Lookat_FP7 tilts upward over the first 20 s (captured at the probe's 20 fps / 50 ms virtual clock; the convoy is omitted so the station and tower framing stay clear).
+caption: Camera_shot1 approaches Freeport 7 for 35 s and tilts up for the first 20 s. The probe omits the convoy to keep the tower visible and advances the clock by 50 ms per frame (20 fps).
 alt: Video of Camera_shot1 sweeping around Freeport 7 and tilting up toward the central tower.
 symbols: [CScriptCamera::Update, CThornEvent::TickPathAnim, CThornEvent::TickAttachEntity]
 recipe: tools/harnesses/fl_probe/scenarios/scene_thorn_camera.ini

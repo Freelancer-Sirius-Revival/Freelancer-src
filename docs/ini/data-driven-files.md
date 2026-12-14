@@ -1,8 +1,8 @@
 # INI files that are found through other INI files
 
-Most INI files of the game are not listed anywhere in code or in `freelancer.ini`: their names are written *inside other data files*, and the reader opens whatever name it finds. This page lists those files, the key that names them, and the code that opens them. The keys and sections inside each file are described in the page that owns the subject.
+Many INI files refer to other files. For example, `universe.ini` lists each system file, and the system file then lists asteroid fields and nebulae. The table maps each reference to the key and loader that follow it.
 
-**How they are found.** The referencing key holds a path. It is resolved relative to the Data folder (see [File path resolution](parsers.md#file-path-resolution) in [parsers.md](parsers.md)) unless the table says otherwise; the one exception is the system files named in `universe.ini`, which are relative to the folder of `universe.ini`. Nothing validates that the target exists beyond the reader's own `open` result: a file that cannot be opened is skipped silently (a few readers log an error). Files whose names are literals in the source are *not* in this table; they are described with their subject (see [freelancer-ini.md](freelancer-ini.md) for the `[Data]` list, and the sibling pages for fixed-name files).
+[Paths](parsers.md#file-path-resolution) usually start in the data folder. System paths start in the folder containing `universe.ini`. Most readers silently skip files they cannot open, though some log an error. For fixed paths, see the relevant subsystem reference or the [`[Data]` list](freelancer-ini.md).
 
 ## Data-driven references
 
@@ -23,7 +23,7 @@ Most INI files of the game are not listed anywhere in code or in `freelancer.ini
 | HUD shape table `interface\HUD\hud_txm.ini` | `interface\hud.ini`, `[HUD]` | `shapes` | `LoadHUDElementsFromINI` in [HUD.cpp](../../src/Freelancer/Client/Space/HUD/HUD.cpp), which feeds `ShapeDB::Load` |
 | DACOM includes of the development version of the original: `FL_Dev.ini`, `FL_DevOnlyLibs.ini` | `DACOM.INI` / `dacomsrv.ini` | `@include <file>` | the DACOM parser, [INIParser.cpp](../../src/Engine/DACOM/INIParser.cpp). A missing include is ignored silently. The file `bin\dacomsrv.ini` still starts with `@include FL_Dev.ini`, a file that does not exist in `bin`. |
 
-Each target file is read with the ordinary `INI_Reader` (text or BINI), except the DACOM includes. The files that every one of the rows above produces are listed here only by the key that names them; the layout of the files themselves is described in:
+Except for DACOM includes, the files use [`INI_Reader`](parsers.md) and support both text and BINI. The following references describe the individual file formats.
 
 * system, base and room files: [world-data.md](world-data.md) (Common's view) and [systems-and-bases.md](systems-and-bases.md) (Content's view)
 * encounter parameters: [ai-and-encounters.md](ai-and-encounters.md)
@@ -34,7 +34,7 @@ Each target file is read with the ordinary `INI_Reader` (text or BINI), except t
 
 ## Fixed-name files that are generated at run time
 
-Three tables are *written* by Content and read back by name: `Universe\systems_shortest_path.ini`, `Universe\shortest_legal_path.ini` and `Universe\shortest_illegal_path.ini`. Content writes them with a hard-coded relative path `..\data\Universe\...` (relative to the working directory, not to the configured data path) when it rebuilds its system-connection tables, and reads them with `OpenContentDataINI`. See [systems-and-bases.md](systems-and-bases.md).
+When Content.dll rebuilds the system route tables, it writes `systems_shortest_path.ini`, `shortest_legal_path.ini` and `shortest_illegal_path.ini` under `..\data\Universe\` relative to the **working directory**. It reads them back through `OpenContentDataINI` using the configured data path. See [systems and bases](systems-and-bases.md).
 
 ## Files with no reader in the source
 
@@ -42,7 +42,7 @@ These INI files of the original game data have no reader in `src`: `concave.ini`
 
 ## Modules without INI files and non-INI formats
 
-Several modules mention `.ini` in their sources only as part of other words (for example `.Init(`); none of them reads configuration:
+Some modules receive settings from their host or use other configuration formats.
 
 * Engine and support libraries without any INI access: `ximage`, `x86math`, `ReadFile`, `SoundStreamer`, `flmaterials`, `Thorn`, `IVP`, `qhull`, `zlib`, `imeui`, `movie`, `Editor`.
 * Networking: `RemoteClient`, `RemoteServer`, `RemoteCommon` and `rpclocal` take their settings from the `SStartupInfo` structure the client or server fills in, not from files.

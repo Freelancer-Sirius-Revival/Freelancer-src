@@ -1,6 +1,6 @@
 ---
 title: NPC flight orders, state graphs and pilot personalities
-summary: How NPC pilots choose manoeuvres from state_graph.db weight tables, order priorities, pilot personality blocks and leader/escort formation roles.
+summary: Compare identical NPC ships to see how state graph weights, order priority and formation roles affect pilot decisions.
 cover: media/npc-ai/cover.svg
 audience:
   - modders
@@ -16,7 +16,7 @@ symbols:
   - GetPilotPersonality
 ---
 
-Two Defenders with the same hull, loadout and pilot personality can behave completely differently once a target turns hostile—one peels into a close firing pass while the other sits still and shoots. Three data layers cause that split: the **state graph** (`state_graph.db`), **order priority**, and **pilot personality** blocks.
+Two identical Defenders turn hostile. One flies past the player at close range while the other fires from a standstill. In this example, only the **state graph** (`state_graph.db`) differs. **Order priority** controls whether the pilot can abandon a route. **Pilot personality** settings shape the manoeuvre itself.
 
 ## Hostile contact with two different state graphs
 
@@ -57,7 +57,7 @@ For the first flight, start at row **7**. Read column **2** to see whether `Buzz
 | FIGHTER LEADER · Goto | 0.20 | 0.05 | 0.50 | 0.50 | 0.05 |
 | FIGHTER ESCORT · Goto | 0.00 | 0.00 | 0.00 | 0.00 | 0.00 |
 
-`TRANSPORT` has no transition from `Idle` to `Buzz`. For `FIGHTER`, `Trail` has ten times the weight of `Buzz`. Why did the ship choose `Buzz`? [[CTrailBehavior::OnEvaluateReadiness]] needs the target to move at least 20 m/s for an uncommanded pursuit. The player is stationary. [[CBuzzBehavior::EvaluateReadiness]] accepts a fighter or freighter target even at rest. Once `Buzz` starts, use row **2** for the next decision.
+`TRANSPORT` has no transition from `Idle` to `Buzz`. For `FIGHTER`, `Trail` has ten times the weight of `Buzz`, but [[CTrailBehavior::OnEvaluateReadiness]] requires the target to move at least 20 m/s for an uncommanded pursuit. The stationary player rules out `Trail`. [[CBuzzBehavior::EvaluateReadiness]] accepts a stationary fighter or freighter. Once `Buzz` starts, the next decision uses row **2**.
 
 ## Readiness checks and weighted choices
 
@@ -143,7 +143,7 @@ Place `SetPriority` **before** the flight order. [[CObjListSetPriority::Execute]
 | `deliver` | `ALWAYS_EXECUTE` (0) | Forces the ordered behaviour and suppresses the regular timer check while it runs. |
 | `investigate` | `NORMAL` (1) | Allows the regular check. The `Goto` row offers `Buzz` at 0.20. The active order puts `Goto` back in the draw at 0.001. |
 
-[[IBehaviorManager::AdvanceBehaviorTimers]] schedules a check every three seconds. `Idle` asks every tick. A busy manoeuvre suppresses the check, while a finished or aborted one requests it. That is why the patrol can keep flying briefly after the attitude change. If only `Buzz` and `Goto` are ready, [[IBehaviorManager::DrawWeightedBehavior]] gives `Buzz` about a 99.5% chance of winning that draw, from `0.20 / (0.20 + 0.001)`.
+[[IBehaviorManager::AdvanceBehaviorTimers]] schedules a check every three seconds. `Idle` requests a check every tick. A busy manoeuvre suppresses the timer, while completion or cancellation requests a new check. The patrol may therefore stay on course briefly after becoming hostile. If only `Buzz` and `Goto` are ready, [[IBehaviorManager::DrawWeightedBehavior]] gives `Buzz` a `0.20 / (0.20 + 0.001)` chance of selection, about 99.5%.
 
 [[CActGiveObjList::Execute]] starts a fresh list at priority 0. [[CContentShipBase::SetDirectives]] cancels the previous list, so put consecutive waypoints together. [[CContentShipBase::OnDirectiveComplete]] advances the queue even on failure. If a mission depends on actual arrival, check the ship's distance in a trigger.
 

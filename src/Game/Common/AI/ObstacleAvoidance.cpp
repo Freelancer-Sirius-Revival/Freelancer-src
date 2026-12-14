@@ -55,8 +55,8 @@ namespace
             .AtLeast(100.0),
         DecompExtended::Float("AI", "circumvent_margin_scale", &s_CircumventMarginScale, 0.15f,
                             DecompExtended::SIDE_BOTH, "factor of the obstacle radius",
-                            "Margin kept around an obstacle that is flown around, as a part of "
-                            "its radius; at least 250 m, 750 m for planets and suns.")
+                            "Clearance around obstacles as a fraction of their radius. The "
+                            "minimum is 750 m for planets and suns and 250 m for other objects.")
             .AtLeast(0.0),
     };
 

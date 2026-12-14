@@ -66,20 +66,20 @@ namespace
             .AtLeast(0.0),
         DecompExtended::Float("ShipPreview", "zoom_speed", &s_PreviewZoomSpeed, 3.0f,
                             DecompExtended::SIDE_CLIENT, "m per wheel notch",
-                            "Distance one notch of the mouse wheel moves the camera of a ship "
-                            "preview (ship dealer, ship trader, inventory) towards the ship, "
-                            "the other way away from it; 0 leaves the wheel to the interface.")
+                            "Camera movement per wheel notch in dealer "
+                            "and inventory ship previews. Set to 0 "
+                            "to let the interface handle scrolling.")
             .AtLeast(0.0),
         DecompExtended::Bool("ShipPreview", "zoom_inverse", &s_PreviewZoomInverse, false,
                            DecompExtended::SIDE_CLIENT,
-                           "The mouse wheel zooms a ship preview the other way round."),
+                           "Reverse the mouse wheel direction in ship previews."),
         DecompExtended::Float("ShipPreview", "zoom_min_distance", &s_PreviewZoomMinDistance,
                             0.0f, DecompExtended::SIDE_CLIENT, "m",
-                            "Nearest the wheel zoom brings the camera to the ship's centre; "
-                            "below 0 the camera passes through the ship."),
+                            "Minimum zoom distance from the ship's centre. "
+                            "Negative values let the camera pass through the ship."),
         DecompExtended::Float("ShipPreview", "zoom_max_distance", &s_PreviewZoomMaxDistance,
                             100.0f, DecompExtended::SIDE_CLIENT, "m",
-                            "Farthest the wheel zoom moves the camera from the ship's centre."),
+                            "Maximum zoom distance from the ship's centre."),
     };
 
     DecompExtended::Registration s_ShipPreviewKeysRegistration(SHIP_PREVIEW_KEYS);

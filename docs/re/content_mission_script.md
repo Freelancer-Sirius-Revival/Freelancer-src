@@ -1,8 +1,8 @@
 # Story mission machine (`[Trigger]`, `Cnd_*`, `Act_*`)
 
-The story missions of the campaign (`Mission_01a` … `Mission_13`, `GenericMission`) are INI scripts, `DATA\MISSIONS\M01A\m01a.ini` … `M13\m13.ini`. One trigger engine runs all of them.
+One trigger engine runs the campaign missions (`Mission_01a` through `Mission_13`) and `GenericMission`. The campaign scripts run from `DATA\MISSIONS\M01A\m01a.ini` through `M13\m13.ini`.
 
-This page describes the script format and the structure of the engine (TU21 and TU38 in [content.md](content.md)). The arguments of each opcode are in [missions-conditions.md](../ini/missions-conditions.md) and [missions-actions.md](../ini/missions-actions.md).
+See [Content.dll](content.md) for the engine's translation units (TU21 and TU38). The [condition](../ini/missions-conditions.md) and [action](../ini/missions-actions.md) references list the arguments for each opcode.
 
 Code: `src/Game/Content/Missions/MissionScript.*`, `MissionCnd.*`, `MissionAct.*`, `MissionNag.*`, `MissionObject.*`, `MissionObjectLoad.cpp`, `MissionObjectSpawn.cpp`, `MissionPlayer.cpp`, `MissionNNPath.*`, `MissionObjective.*`, `MissionObjectSave.cpp`, `MissionDialogs.*` and `src/Game/Content/Bases/RTCScripts.*`.
 
@@ -20,7 +20,7 @@ The mission class is a descendant of `IDLL` with a 31-slot table:
 - Slot 28 broadcasts `0x100F` (`NpcSystemEnterMessage`) to the triggers.
 - Slot 30 tracks the mission state and calls back into `Story`.
 
-The descendants (`Mission_*`) differ in the destructor. For `01a` and `01b` they also differ in the message handler of slot 21. Each constructor opens its own INI (`Missions\M0N\m0N.ini`; for `GenericMission` the path comes from `CreateParms`) through `pub::GetDataPath` and `INI_Reader`, and calls the parser.
+Each `Mission_*` subclass has its own destructor. `01a` and `01b` also override the message handler in slot 21. Each constructor opens its own INI (`Missions\M0N\m0N.ini`; for `GenericMission` the path comes from `CreateParms`) through `pub::GetDataPath` and `INI_Reader`, and calls the parser.
 
 `DestroyMission` (a random mission) shares only the base controller with the story missions (slot 0, the object maps). It has no triggers. It has a `CStateMachineGroup` and a generator.
 
@@ -52,7 +52,7 @@ Cnd_Destroyed = escort, 1, EXPLODE
 Act_ChangeState = FAIL, 21960
 ```
 
-- There is no `cond` key. The condition is a `Cnd_*` key (one per trigger). The actions are `Act_*` keys (any number, executed in the order written). The other keys are `nickname` (id = `CreateID`), `system`, `repeatable` and `InitState`. Key names are compared case-insensitively (`Act_Ethercomm` is the same as `Act_EtherComm`). Unknown keys are skipped without a message.
+- Each trigger uses one `Cnd_*` key and any number of `Act_*` keys. The engine executes actions in file order and ignores `cond`. The other keys are `nickname` (id = `CreateID`), `system`, `repeatable` and `InitState`. Key names are compared case-insensitively (`Act_Ethercomm` is the same as `Act_EtherComm`). Unknown keys are skipped without a message.
 - Triggers are kept in a map by id. The active ones are in a list. The trigger states are `ACTIVE`, `INACTIVE` (the default) and `COMPLETE`. Message `0x1000` activates the triggers with `InitState = ACTIVE`. `Act_ActTrig` and `Act_DeactTrig` enable and disable a trigger by nickname. `Cnd_WatchTrigger` waits for another trigger.
 - A condition subscribes to a set of dispatcher message ids. For example, `Cnd_Destroyed` subscribes to the destruction of an object. When `Matches` is true, the `Act_*` list is executed. The key `repeatable` sets whether the trigger repeats. Deferred actions (`Act_ActTrig` with a delay, `Cnd_Timer`) tick on message `0x20`.
 - The `State` value of `Act_ChangeState` is the token `FAIL`, `SUCCEED` or `NO_STATE` (the numbers 0, 1 and 2; anything else is `-1`). It sets the desired state of the mission (`MissionState`, written to saves as `MissionStateNum`). Slot 30 shows the success or failure message according to the value, and reports the completion code to `Story`.
@@ -72,15 +72,15 @@ Act_ChangeState = FAIL, 21960
 | `Mission_05` | 16 | 17 | `Mission_12` | 37 | 38 |
 | `Mission_06` | 19 | 20 | `Mission_13` | 40 | 41 |
 
-The `Story` message handler picks the continuation by the completion code:
+`Story` uses the completion code to advance the campaign.
 
 - Code 2 (`01a`): chapters 3 and 4, and an immediate launch of `Mission_01b`.
-- Code 4 (`01b`): "wait for money" (chapter 5).
-- Codes 8, 11, 14, 17 and 26: the next number (9, 12, 15, 18 and 27), waiting for money.
+- Code 4 (`01b`): chapter 5, which waits for the required net worth.
+- Codes 8, 11, 14, 17 and 26: the next number (9, 12, 15, 18 and 27), waiting for the required net worth.
 - Codes 20, 29, 32, 35 and 38: the next chapter and an immediate launch of `Mission_07`, `10`, `11`, `12` and `13`.
 - Code 23: chapter 24 (wait).
 - Code 41: chapter 42 (the campaign is over).
 
-"Money" is the `delta_worth` threshold from a table indexed by the number. The indices 5, 9, 12, 15, 18, 24 and 27 hold 3500, 5200, 7000, 10000, 16000, 36000 and 30000. The indices 21, 30, 33, 36, 39 and 42 hold 0. The `Story` heartbeat launches `Mission_02` … `Mission_13` from the "money" numbers 5, 9, 12, 15, 18, 21, 24, 27, 30, 33, 36 and 39 (see [content.md](content.md)).
+`Story` looks up the `delta_worth` threshold by chapter number. The indices 5, 9, 12, 15, 18, 24 and 27 hold 3500, 5200, 7000, 10000, 16000, 36000 and 30000. The indices 21, 30, 33, 36, 39 and 42 hold 0. The `Story` heartbeat launches `Mission_02` … `Mission_13` at chapters 5, 9, 12, 15, 18, 21, 24, 27, 30, 33, 36 and 39 (see [content.md](content.md)).
 
-Within a single mission, the script "stages" are trigger nicknames and `MissionState`. They are not `MissionNum` values.
+`MissionNum` tracks the campaign chapter. Trigger nicknames and `MissionState` track progress within each mission.

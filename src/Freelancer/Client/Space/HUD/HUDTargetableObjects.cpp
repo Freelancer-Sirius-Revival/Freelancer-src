@@ -191,8 +191,8 @@ namespace
                            "draws none."),
         DecompExtended::Bool("ContactMarkers", "mark_objects", &s_MarkObjects, true,
                            DecompExtended::SIDE_CLIENT,
-                           "Objects in space get contact records; false leaves every object "
-                           "without one, so none gets a bracket, lead mark or name label."),
+                           "Create contact records for objects in space. Disabling "
+                           "this removes brackets, lead marks and name labels."),
         DecompExtended::Float("ContactMarkers", "player_name_distance", &s_PlayerNameDistance,
                             3000.0f, DecompExtended::SIDE_CLIENT, "m",
                             "Distance within which another player's ship shows its name above "

@@ -1,12 +1,16 @@
 # Developer switches: the `[Developer]` section of freelancer.ini
 
-The original game contains features that are complete in its code and that it never switches on. The section `[Developer]` of `freelancer.ini` switches a set of them on. The section exists only in the decomp; the original has no such section and does not read it.
+Freelancer 1.1 includes developer tools such as map teleportation and menu layout frames, but
+ships without a menu to enable them. The decomp adds a `[Developer]` section to `freelancer.ini`.
 
-- Every key is absent by default. An absent key, or a key set to `false`, gives the behaviour of the original.
-- Key names are lower case with underscores. Section and key names are compared without regard to case, as everywhere in the file (see [ini/parsers.md](ini/parsers.md)).
-- The client reads its keys once at start-up. Content.dll reads `missions_cannot_fail` once per process, when the first mission script is created. FLServer.exe reads `server_traffic_panes` once, when its window is created. A change takes effect at the next start.
-- In `bin\freelancer.ini`, remove the leading `;` from each key you want to enable. The `[Developer]` header is already active.
-- In the client, each of the switches `nav_map_teleport`, `nav_map_zone_outlines`, `run_when_inactive` and `menu_layout_frames` that is on writes one notice line to `FLSpew.txt` (in `%LOCALAPPDATA%\Freelancer`), for example `Developer: nav_map_teleport is on`. Each accepted `option` line writes `Developer: option <name> is <value>`; an `option` line that is not accepted writes one warning line. `missions_cannot_fail` writes its notice in the process that reads it; FLServer.exe writes it to its console and, when started with `-l<file>`, to that log file. `server_traffic_panes` writes its notice there as well, after the line "Loading initial data..." (at log level 3 or higher; the default is 4). `allow_multiple_instances` writes no notice: it is read before the log is opened.
+In `bin\freelancer.ini`, uncomment the switches you want and restart the game or server.
+The section header is already active. The template leaves every switch off.
+[Section and key names](ini/parsers.md) are case-insensitive.
+
+The client reads its settings at startup. Content.dll reads `missions_cannot_fail` when it
+creates the first mission script. FLServer reads `server_traffic_panes` when it creates its window.
+
+**Example configuration**
 
 ```ini
 [Developer]
@@ -21,22 +25,34 @@ option = INVERSE MOUSE, 1
 option = HUD, 0
 ```
 
+**Startup messages**
+
+- Check `%LOCALAPPDATA%\Freelancer\FLSpew.txt` for enabled client switches, for example
+  `Developer: nav_map_teleport is on`. Each `option` line produces a confirmation
+  (`Developer: option <name> is <value>`) or a warning. The client reads
+  `allow_multiple_instances` before opening the log.
+- The process running the mission logs `missions_cannot_fail`. FLServer writes to its console
+  and to the file specified by `-l<file>`. The `server_traffic_panes` message follows
+  "Loading initial data..." at log level 3 or higher (default 4).
+
 ## Multiplayer
 
-Each switch acts only in the process that reads it. The client keys change what this client does and computes; `missions_cannot_fail` changes what the process that runs the missions does, which in multiplayer is the server. No packet carries a switch or an option value. Using a switch that gives an advantage (`nav_map_teleport`, `missions_cannot_fail`, `option = DISABLE_COLLIDE`, the display switches that show or hide objects) on someone else's server is cheating.
+Each process reads its own settings. The game never sends these switches over the network.
+For example, only the server can enable `missions_cannot_fail` in multiplayer. Using developer
+switches to gain an advantage on someone else's server is cheating.
 
 ## Keys
 
 | Key | What it does | Original address | Single player / multiplayer | Limits |
 |---|---|---|---|---|
 | `allow_multiple_instances` | Several clients run on one machine. Without the key a second client exits with code 1. | single-instance mutex `FreelancerClient`, `0x005b2f87..0x005b2fac` | Client. The decomp decides right after `WinMain` has changed to the program folder, where it reads the key; the original decides before that. See [deviations.md](deviations.md). | The clients share the user folder (saves, `PerfOptions.ini`, `FLSpew.txt`). |
-| `nav_map_teleport` | Each time a nav map opens, it shows "TELEPORT TO?". The first click on the system map (a click, not a drag; in space, not docked) moves the player's ship to that point of the map plane, with its orientation and velocity kept, and the mode ends until the map opens again. While the mode is on, that click does not open the object tools. The nav map of the mission briefing window is opened the same way and shows the text as well. | nav map flag `+0x818`, stored at `0x00494627`; click handler `0x00497fa7` | Client. In multiplayer the client moves its own ship; the new position travels as an ordinary position update. | The ship can land inside a planet, station, sun or field. A map that shows another system gives a point that is used in the current system. Trade lane travel and autopilot continue from the new point. Mission triggers on the way are skipped. |
+| `nav_map_teleport` | Opening the nav map displays "TELEPORT TO?", including during mission briefings. In space, the first click on the system map moves the ship to that point on the map plane and preserves orientation and velocity. This click replaces the object tools. Dragging does not trigger teleportation. Reopen the map to teleport again. | nav map flag `+0x818`, stored at `0x00494627`; click handler `0x00497fa7` | Client. In multiplayer the client moves its own ship; the new position travels as an ordinary position update. | The ship can land inside a planet, station, sun or field. A map that shows another system gives a point that is used in the current system. Trade lane travel and autopilot continue from the new point. Mission triggers on the way are skipped. |
 | `nav_map_zone_outlines` | Every zone of the current system is drawn on the system map as thin red outlines: spheres and ellipsoids as rings, boxes as their top rectangle, cylinders as their side rectangle. | nav map flag `+0x898`, stored at `0x0048e337`; drawing `0x0049aa30` | Client, display only. | Many lines in systems with many zones. Zone extents that the stock map does not show become visible. |
 | `run_when_inactive` | A windowed single-player game keeps simulating and drawing while inactive (including loading screens). The original's flag only kept simulation running without drawing; the mouse is still released when unfocused. | `DAT_0067a438`, read at `0x005b2667` | Client, windowed single player only (see notes below; `[Display] draw_when_inactive` covers multiplayer too). | The game continues while away, including combat. |
-| `missions_cannot_fail` | Every request of a story mission to set the mission to "failed" is dropped (the action `Act_ChangeState` with `FAIL`, the countdown warnings, friendly fire). Requests to succeed pass. Random missions are not affected. | mission script flag `+0x2b0`, stored at `0x06eb7793`, tested at `0x06eb9730` (content.dll) | Read by Content.dll from the `freelancer.ini` next to the program that runs it, when the first mission script is created; the file is read into memory, so the read draws no loading screen frame. Single player: the same file as the client. Multiplayer: the server's file counts; a client's key has no effect on a server. FLServer.exe also reads `SrvLocal-freelancer.ini` for its own settings; Content.dll does not, so the key has no effect there. The stock `[Initial MP DLLs]` starts no story missions, so the key has an effect on a server only if its operator adds them. | A mission that can only go on through its failure stays where it is. A save made in that state keeps it. |
+| `missions_cannot_fail` | Suppresses story mission failures from `Act_ChangeState` with `FAIL`, countdown warnings and friendly fire. Success conditions and random missions still work. | mission script flag `+0x2b0`, stored at `0x06eb7793`, tested at `0x06eb9730` (content.dll) | Read by Content.dll from the `freelancer.ini` next to the program that runs it, when the first mission script is created; the file is read into memory, so the read draws no loading screen frame. Single player: the same file as the client. Multiplayer: the server's file counts; a client's key has no effect on a server. FLServer.exe also reads `SrvLocal-freelancer.ini` for its own settings; Content.dll does not, so the key has no effect there. The stock `[Initial MP DLLs]` starts no story missions, so the key has an effect on a server only if its operator adds them. | Missions that require failure to progress can stall. Saving preserves that state. |
 | `menu_layout_frames` | A red frame round each element (text, text button, list, mesh, character preview) of the `PAGE_*` menu screens: server list, character selection and creation, account selection, credits. | `DAT_0067dbc4`, read at `0x00599ce0`, `0x0059a310`, `0x0059a6a0`, `0x0059ab6c`, `0x0059bda0` | Client, display only. | The frame is drawn before the element's own tests of its visibility and of `[INTERFACE]`. The frame code leaves texturing, culling, depth test and blending switched off for the element's own drawing that follows; the original does the same. |
 | `server_traffic_panes` | Adds five traffic panes to FLServer's status bar alongside message and uptime: traffic (`%.2f kbi, %.2f kbo`), `Connects: %02d`, throughput (`%03.2f kbp/s`), `PktOut: %05d`, and `PktIn: %05d`. Connects the original's five unwired status handlers using placeholder IDs `0xe706`, `0xe708..0xe70b` of `ServerResources.dll`. | `CMainFrame::OnUpdateTraffic` `0x004121a0`..`OnUpdatePacketsIn` `0x00412430`; `OnTimer` `0x00412670` (FLServer.exe) | Dedicated server (`FLServer.exe`) only; read from `freelancer.ini` beside FLServer.exe when the window is created. | Counters sum per-client DirectPlay guaranteed traffic (drop on disconnect; throughput wraps if a client leaves; sampling stops with 0 or >16 clients). See sizing notes below. |
-| `option` | `option = <name>, <value>`: sets the value of the entry of the developer option table with that name. One line per entry; several lines for one name: the last one counts. See below. | descriptor table `0x006143b8`, values `0x00679be8`, accessor `0x005792b0` | Client. | Depends on the entry. |
+| `option` | Use one `option = <name>, <value>` line per setting. The last value for each name wins. | descriptor table `0x006143b8`, values `0x00679be8`, accessor `0x005792b0` | Client. | Depends on the entry. |
 
 ### Notes on `run_when_inactive` and `server_traffic_panes`
 
@@ -45,18 +61,22 @@ Each switch acts only in the process that reads it. The client keys change what 
 
 ## Developer option table
 
-The original keeps a table of 71 rows (70 entries; one entry has two rows) of developer options: name, value, and whether the row is a group header. The menu that edited it is not in the game, so every entry keeps the value from the table. About 200 places in the game test these values.
+The original game reads 70 options from 71 table rows. One option appears twice. Each row
+stores a name, value and group flag. About 200 places in the game read the table, but the
+original game omits the editing menu.
 
-- `option = <name>, <value>` sets the value of every row with that name before any of these places reads it.
-- The name is the table's own spelling, compared without regard to case: blanks inside the name count (`INVERSE MOUSE`), the brackets of the group headers are part of the name (`[INTERFACE]`).
-- The value is an integer (32 bits), read as `atoi` reads it (`0x10` is 0). It is stored as given; what the reading code does with it is listed below.
-- A line with an unknown name, or with a missing or empty value (`option = HUD` or `option = HUD,`), is ignored and writes one warning line to `FLSpew.txt`.
+- Use `option = <name>, <value>` to update all matching rows before the first read.
+- Names ignore case but preserve spaces (`INVERSE MOUSE`) and brackets (`[INTERFACE]`).
+- Values are 32-bit integers parsed by `atoi`. For example, `0x10` parses as zero.
+- Unknown names and missing values (`option = HUD` or `option = HUD,`) produce a warning in
+  `FLSpew.txt`. The game ignores the line.
 
 ### Entries with a reader
 
-Index, name and default as in the table. A group header (`[...]`) is tested together with the entries under it; setting a header to 0 switches the whole group off. "Off" means: the thing is not drawn or not done. Values other than those listed are not used by the original; where a place tests a value with "above 0" or "not 0", such values act as described for that test.
+The table uses the original indices, names and defaults. Set a group header to 0 to disable the
+whole group. Some checks accept any nonzero or positive value, as indicated below.
 
-| Index | Name | Default | What a value does |
+| Index | Name | Default | Effect |
 |---|---|---|---|
 | 0x06 | `[INTERFACE]` | 1 | 0: no interface controls, no HUD, no mouse cursor, no text windows. |
 | 0x08 | `TEXT` | 1 | 0: font strings off. |
@@ -105,13 +125,23 @@ Index, name and default as in the table. A group header (`[...]`) is tested toge
 | 0x44 | `USE_DYN_VB` | 1 | A value other than 1: dynamic vertex buffers off. |
 | 0x45 | `COPY_TO_DYN_VB` | 1 | A value other than 1: copying into dynamic vertex buffers off. |
 
-`DISABLE_COLLIDE`: while the value is not 0, the client switches off the collisions of the player's current ship, and of everything attached to it, whenever those of the ship or of its shield are on. The shield switches its own collisions on again each time it comes back online; the next update of the ship switches them off. So the setting holds for every ship of the session and comes back after anything that switches the collisions on again (the end of a launch from a base, the exit from a trade lane, a new ship after death or after buying one). The original's own reader takes the value the first time it runs and acts only on a later change, so in the original a changed default alone has no effect.
+**Collision checks**
 
-What follows is stated from the code. A ship without collisions is not in the physics collision tree, so it collides with no ship, station or planet, and shots found by rays through that tree do not hit it in the process that computes them. The ship's own update looks for atmospheres and sun coronas only while the ship collides, so with the switch the ship gets no atmosphere or corona warning or effect. Collision damage is reported to the server by the client that detects the collision, in single player to the server in the same process; this client detects no collision of its ship, so the ship takes no collision damage. In single player the whole game is computed in the client's process, so the switch applies to the whole game. In multiplayer it changes only what this client computes; what the server and the other clients compute for the ship is not changed by it. Whether explosion damage (missiles, mines) reaches the ship is not established.
+With `DISABLE_COLLIDE` set to a nonzero value, the client disables collisions for the current
+ship and its attachments on each update. This also covers a recharged shield, launch, trade lane
+exit, respawn and ship replacement. The original code only reacts to changes after the first
+read, so editing the original default alone has no effect.
+
+The following behaviour comes from the code. Without a physics collision entry, the ship
+avoids collisions and local ray hits. The client skips atmosphere and corona checks and
+reports no collision damage. Single player runs the entire simulation locally. In multiplayer
+the server and other clients continue their own checks. Explosion damage remains unverified.
 
 ### Entries without a reader
 
-Nothing reads these entries; a value set for them has no effect: `[OUTLINES]`, `PHYS WIRES`, `PHYS SPHERES`, `SHIELDS`, `PHANTOMS`, `HOTSPOTS`, `BUTTONS`, `AUTO OPEN TARGET WINDOW`, `DISPLAY SHIP IDS`, `DISPLAY INTERFACE TIMING`, `DISPLAY PLAYER STATS`, `SWITCHING TARGETS CLEARS MANEUVER`, `VOL_MUSIC`, `VOL_VOICE`, `VOL_SFX`, `VOL_INTERFACE`, `VOL_AMBIENCE`, `VOICE PROFILE OFFSET`, `[MISC]`, `DETAIL_LEVELS`, `CHAR_PLACES`, `LIGHTS_DEBUG`, `COMM_LOG`, `[ALCHEMY_DEBUG]`.
+The game ignores the following options even when you set them.
+
+ `[OUTLINES]`, `PHYS WIRES`, `PHYS SPHERES`, `SHIELDS`, `PHANTOMS`, `HOTSPOTS`, `BUTTONS`, `AUTO OPEN TARGET WINDOW`, `DISPLAY SHIP IDS`, `DISPLAY INTERFACE TIMING`, `DISPLAY PLAYER STATS`, `SWITCHING TARGETS CLEARS MANEUVER`, `VOL_MUSIC`, `VOL_VOICE`, `VOL_SFX`, `VOL_INTERFACE`, `VOL_AMBIENCE`, `VOICE PROFILE OFFSET`, `[MISC]`, `DETAIL_LEVELS`, `CHAR_PLACES`, `LIGHTS_DEBUG`, `COMM_LOG`, `[ALCHEMY_DEBUG]`.
 
 ## Source
 

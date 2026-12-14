@@ -2,7 +2,7 @@
 module: ximage
 subjects: [rendering]
 ---
-ximage splits large rasters, such as intro screens, into texture tiles within the device limits and draws them.
+ximage divides large images such as intro screens into tiles that fit the graphics device's texture limits, then draws the tiles.
 
 ## Entry points
-- [[CBigImage]]: the big image component.
+- [[CBigImage]]: tiled image rendering.

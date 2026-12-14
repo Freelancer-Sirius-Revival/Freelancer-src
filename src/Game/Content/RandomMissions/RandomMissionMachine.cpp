@@ -1010,8 +1010,8 @@ namespace
             .AtLeast(2.0),
         DecompExtended::Float("RandomMission", "wave_spawn_distance", &s_RmWaveSpawnDistance,
                             2625.0f, DecompExtended::SIDE_SERVER, "m",
-                            "Start radius of the search for a free place for every ship group of "
-                            "a random mission after the first.")
+                            "Initial search radius for a clear spawn "
+                            "location for each wave after the first.")
             .AtLeast(0.0),
         DecompExtended::Float("RandomMission", "npc_leash_range", &g_RmNpcLeashRange, 2000.0f,
                             DecompExtended::SIDE_SERVER, "m",

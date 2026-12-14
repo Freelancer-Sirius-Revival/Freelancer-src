@@ -5,27 +5,27 @@ icon: data
 order: 15
 guides: [startup-and-module-wiring]
 ---
-Almost all game content is read from ini files below `DATA`, in text or binary (BINI) form. [[DataConfig::Startup]] walks the `[Data]` list of `freelancer.ini` and hands each file to its loader; the loaders read sections with [[INIReader]] and fill archetype databases keyed by name ids from [[CreateID]]. Client and server read the same files; the client adds a companion per archetype for models and sounds.
+Freelancer stores most game data in text or binary (BINI) files under `DATA`. [[DataConfig::Startup]] calls the loaders listed in the `[Data]` section of `freelancer.ini`. Each loader reads sections through [[INIReader]] and indexes archetypes by the nickname IDs that [[CreateID]] generates. Both sides load the same files. The client adds a companion object for each archetype's models and sounds.
 
 ## Entry points
 - [[DataConfig::Startup]]: reads `[Data]` and calls the loaders in order.
-- [[INIReader]]: reads text or binary ini files through one interface.
-- [[CreateID]]: turns a nickname into the id everything is keyed by.
+- [[INIReader]]: reads text or binary INI files through one interface.
+- [[CreateID]]: converts a nickname to a numeric ID.
 - [[Archetype::CRootArchetype]]: the base of all archetypes and the keys they share.
-- [[Archetype::LoadEquipment]]: the loader of the equipment files, one archetype class per section name.
-- [[Archetype::ArchDB::Insert]]: files an archetype under its nickname.
+- [[Archetype::LoadEquipment]]: selects an equipment archetype class by section name.
+- [[Archetype::ArchDB::Insert]]: indexes an archetype by nickname.
 - [[Loadout::Load]]: reads the loadouts.
-- [[Universe::Startup]]: reads the universe: systems, bases and their files.
+- [[Universe::Startup]]: loads systems, bases and their data files.
 - [[GetFileSysPath]]: resolves a data path against the data folder.
 
 ## Modules
-- Common: the loaders in `src/Game/Common/Archetypes`, the reader in `src/Game/Common/INI`, ids in [[src/Game/Common/Core/FLIDMaker.cpp]], the universe in `src/Game/Common/Universe`.
+- Common: the loaders in `src/Game/Common/Archetypes`, the reader in `src/Game/Common/INI`, IDs in [[src/Game/Common/Core/FLIDMaker.cpp]], the universe in `src/Game/Common/Universe`.
 - Freelancer: the client companions ([[src/Freelancer/Client/Common/CliArch.cpp]]) and the `[Data]` keys only the client reads.
-- dacom: the DACOM ini parser of the engine DLLs.
-- Server: the `pub::` lookups of ids and nicknames for scripts.
+- dacom: INI parser for the engine DLLs.
+- Server: `pub::` functions for looking up IDs and nicknames in scripts.
 
 ## Data files
-- EXE/freelancer.ini [Data]: the list of data files and the loaders they go to.
+- EXE/freelancer.ini [Data]: data files and their loaders.
 - DATA/SHIPS/shiparch.ini [Ship]: ship archetypes.
 - DATA/SOLAR/solararch.ini [Solar]: solar archetypes.
 - DATA/SOLAR/asteroidarch.ini [Asteroid] [DynamicAsteroid]: asteroid archetypes.

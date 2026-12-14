@@ -1,8 +1,8 @@
 ﻿# Common.dll: shared game data and object library
 
-`Common.dll` is the shared runtime of the client and the server. It contains identifiers, INI reading, loading of all game tables (archetypes, goods, universe, reputation, costumes, rooms), the object model of ships and equipment, a wrapper over the physics, and the AI interface shared with Server and Content.
+The client and server both use `Common.dll` to generate IDs, read INI files and load game data (archetypes, goods, the universe, reputation, costumes and rooms). The library defines ships and equipment, wraps the physics engine and exposes a shared AI interface to Server and Content.
 
-Facts about single functions, and the address of every function in the original, are in the comments at the functions in `src/Game/Common`. See [fixed defects](../retail_bugs_fixed.md) and [preserved defects](../retail_bugs_kept.md).
+Function comments in `src/Game/Common` include implementation details and original addresses. See [fixed defects](../retail_bugs_fixed.md) and [preserved defects](../retail_bugs_kept.md).
 
 Related pages: [common_archetype.md](common_archetype.md) (archetypes and client companions), [common_physys.md](common_physys.md) (physics), [cross_dll_protocol.md](../cross_dll_protocol.md). The `IBehaviorManager` and `IObjInspect` interfaces are declared in `src/include/Common/IBehaviorManager.h` and `IObjInspect.h` (both reached through `IObjInspectImpl.h`).
 
@@ -12,11 +12,11 @@ Related pages: [common_archetype.md](common_archetype.md) (archetypes and client
 - Free functions are `__cdecl` and class methods are `__thiscall`. DACOM `__stdcall` is not used here.
 - The public interface is in flat headers `src/include/Common/<Subsystem>.h` (`COMMON_API`). Declarations that are shared only between several translation units of one subsystem are in `<Subsystem>Internal.h`, next to those files in the subdirectory of `src/Game/Common/`.
 - The decomp does not reproduce the VC6 STL layouts or the heap of the original. Containers are modern. Field offsets are kept wherever other modules read them; `static_assert` checks them where code still handles the record as raw memory. Offsets that lie after a container are correct only with the `std::` size in Debug and with `_ITERATOR_DEBUG_LEVEL=1` in Release (see `src/Directory.Build.targets`).
-- `DllMain` initialises nothing (`DisableThreadLibraryCalls`). The real startup is the calls `Async::Startup`, `Timing::Init`, `DataConfig::Startup` and `PhySys::Startup` from the exe or Server.
+- `DllMain` only disables thread notifications (`DisableThreadLibraryCalls`). The executable or Server initializes Common by calling `Async::Startup`, `Timing::Init`, `DataConfig::Startup` and `PhySys::Startup`.
 
 ## Source layout
 
-There is one translation unit per class of the original, or a small group that the original keeps in one `.cpp`. The files are grouped in subdirectories of `src/Game/Common/`: `Core`, `Ini`, `Text`, `Archetypes`, `Bases`, `Universe`, `Reputation`, `Objects`, `Equipment`, `Physics` and `AI` (with `AI/Behaviors` and `AI/Ideas`). The table below names files without the subdirectory.
+Each translation unit covers one class or a group of classes that shared a `.cpp` file in the original game. The files are grouped in subdirectories of `src/Game/Common/`: `Core`, `Ini`, `Text`, `Archetypes`, `Bases`, `Universe`, `Reputation`, `Objects`, `Equipment`, `Physics` and `AI` (with `AI/Behaviors` and `AI/Ideas`). The table below names files without the subdirectory.
 
 | Subsystem | `src/Game/Common/` files |
 |---|---|
@@ -35,10 +35,10 @@ There is one translation unit per class of the original, or a small group that t
 
 `DataConfig::Startup(iniPath, ICliObjFactory*, CProgressCB*)` opens `freelancer.ini` and its `[Data]` section, and calls a loader for every key.
 
-- **The load order is the order of the lines in the INI.** The dispatcher is a chain of `is_value` tests, which are case-insensitive. The original puts `solar` before `universe` because `Universe` looks at the `OBJECT_TYPE` of solars.
+- **DataConfig processes keys in file order.** The dispatcher is a chain of `is_value` tests, which are case-insensitive. The original puts `solar` before `universe` because `Universe` looks at the `OBJECT_TYPE` of solars.
 - A return value of `0` is success. `1` means that `CProgressCB` asked to abort the loading.
 - A repeated `startup` only increments the reference count.
-- `CProgressCB` is called for every `[Data]` value before the dispatcher. The client uses it to load `HUD=`, fonts and sounds, which Common does not know. The client passes an `ICliObjFactory`. Server passes `nullptr`.
+- DataConfig calls `CProgressCB` before dispatching each `[Data]` value. The client uses this callback to handle `HUD=`, fonts and sounds outside Common. The client passes an `ICliObjFactory`. Server passes `nullptr`.
 - After a successful `open`, `AI\state_graph.db` is always loaded.
 
 | `[Data]` key | Loader | Note |
@@ -71,13 +71,13 @@ DataConfig ignores the other keys (`fonts`, `sounds`, `voices`, `effects`, `HUD`
 
 - Section and key names are compared case-insensitively.
 - The parameters of a value are a comma-separated list (`GetValueString(i)`). `is_value_empty(i)` checks for an empty parameter.
-- The pointer from `GetValueString` is valid only until the next `read_value()`. Loaders must copy strings at once. Costumes and rooms failed because of this.
+- The pointer from `GetValueString` is valid only until the next `read_value()`. Loaders must copy strings before reading the next value. Reusing the pointer previously broke costume and room loading.
 - The original writes into several 0x100-byte buffers without bounds. The decomp keeps whole strings and truncates only beyond large limits (see the comments on the buffers in `src/Game/Common/INI/INIReader.cpp`).
 - The field layout of `INI_Reader` is that of the original: the text half at `+0`, the BINI half at `+0x1428`, the format flag at `+0x1564`. The sizes differ.
 
 ## File system and paths
 
-`GetFileSysPath(dest, relOrAbs, IFileSystem*)` works like this:
+`GetFileSysPath(dest, relOrAbs, IFileSystem*)` resolves paths using three rules.
 
 - `nullptr` gives an empty string.
 - A path that starts with `\` or with `X:` is copied as it is. `/` does not make a path absolute.
@@ -115,7 +115,7 @@ See [common_archetype.md](common_archetype.md) for details. In short:
 - `[Base]`: `nickname`, `file`, `system`, `strid_name`, `BGCS_base_run_by`, `ship_*`, `terrain_*`, `autosave_forbidden`.
 - `[System]`: `nickname`, `file`, `pos`/`real_pos`, `NavMapScale`, `visit`, `msg_id_prefix`, `strid_name`, `ids_info`.
 
-For every system, its `file=` is opened (relative to the universe directory). It holds these sections:
+For each system, the loader resolves `file=` relative to the universe directory and reads two sections.
 
 - `[Zone]`: `nickname`, `pos`, `rotate`, `shape` (sphere, ellipsoid, box, cylinder, ring or mesh), `size`, `edge_fraction`, `property_flags`, `drag_modifier`, `damage`, `interference`, `music`, `spacedust`, `path_label`, `visit`, `ids_name`/`ids_info`.
 - `[Object]`: `nickname`, `archetype`, `pos`, `base`, `dock_with`, `goto`, `reputation`, `next_ring`/`prev_ring`, `star`, `visit`.
@@ -171,7 +171,7 @@ Old sections and keys (`mesh`, `background_script*`, `[Light]`, `[Fog]`, and oth
 | 0x64 | int |
 | 0x73 | string |
 
-`RenderDisplayList` is a list of `RDLNode` nodes (`CTextNode`, `TRANode`, `CPositionNode`, `CJustifyNode`, `CImageNode`, `CStyleNode`, `CClipNode`, `RDLRefNode`, and others). They are executed on `TextRenderContext` and `CDeviceTRC` (GDI). The styles are the `StyleCollection` registry. `BinaryRDLReader/Writer` and `XMLReader/Writer` are abstract interfaces.
+`RenderDisplayList` is a list of `RDLNode` nodes (`CTextNode`, `TRANode`, `CPositionNode`, `CJustifyNode`, `CImageNode`, `CStyleNode`, `CClipNode`, `RDLRefNode`, and others). They are executed on `TextRenderContext` and `CDeviceTRC` (GDI). `StyleCollection` stores the registered styles. `BinaryRDLReader/Writer` and `XMLReader/Writer` are abstract interfaces.
 
 ## Parsing and matrix helpers
 
@@ -204,7 +204,7 @@ Content supplies its own `CContentCallback` (see [content.md](content.md)). Serv
 
 ## Network-related code and miscellaneous
 
-Common has no transport. The transport is in `rpclocal`, `RemoteClient` and `Server`. Common contains:
+`rpclocal`, `RemoteClient` and `Server` handle transport. Common supplies the shared data structures and helpers.
 
 - `MarshalBuffer`: a serialisation buffer of 0x18 bytes with put and get for primitives, strings, `FmtStr` and costumes.
 - `StateMachine*` and `MessageHandler`: a two-state machine and a message router on `IMessageRouter`.

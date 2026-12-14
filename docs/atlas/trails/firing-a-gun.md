@@ -4,7 +4,7 @@ summary: Client input and FIREWEAPON packets initiate firing. Hit reports drive 
 icon: gun
 subjects: [equipment-and-weapons, projectiles-damage-and-shields, network-and-server]
 ---
-The client fires its own guns at once and draws the shots; the server checks the request, fires the same launchers, tells the other players, and applies the damage when a client reports a hit. The server applies the damage on the wrappers of the [server object tree](#/tree/server-objects).
+The client draws the player's shots immediately. The server checks the request, simulates firing and notifies other players. When a client reports a hit, the server applies damage through [server object wrappers](#/tree/server-objects).
 
 ## Fire input latch
 
@@ -17,7 +17,7 @@ to: break;
 
 ## Active gun selection
 
-[[CHUDCamera::Update]] fires while the latch is up. The first frame after the key changes fires every active launcher (a null list); later frames build a list of the active guns whose munition has no seeker, so holding the key does not empty the missile racks.
+[[CHUDCamera::Update]] checks the input flag each frame. On the first frame it passes a null list, which selects all active launchers. Subsequent frames include only active guns with unguided ammunition, so holding the key doesn't exhaust the missile supply.
 
 :::excerpt CHUDCamera::Update
 from: if \(s_HUDFireChanged != 0\)
@@ -26,7 +26,7 @@ to: firing->FireWeapons\(hardpointIDs
 
 ## Client launcher requests
 
-[[CClientEquippedObj::FireWeapons]] finds the effect wrapper of each requested launcher. With an aim point the wrapper's `TryFire` decides; each launcher that fires adds its id to the [[FireWeaponInfo]] record, which goes to the server through `IServer::FireWeapon` when it is not empty.
+[[CClientEquippedObj::FireWeapons]] looks up each launcher's effect wrapper and calls `TryFire` with the aim point. It records successful launcher IDs in [[FireWeaponInfo]] and sends a nonempty record through `IServer::FireWeapon`.
 
 :::excerpt CClientEquippedObj::FireWeapons
 from: CELauncher\* const launch = CELauncher::Cast\(launcher->GetEquip\(\)\);
@@ -53,7 +53,7 @@ to: return 1;
 
 ## FIREWEAPON serialization
 
-In multiplayer `IServer` is the remote stub of RemoteServer.dll: its [[RemoteServer::IServerImpl::FireWeapon]] allocates a [[CFireWeaponPacket]] and pushes it to the server. The encoder packs the aim point into small, medium or full-size components and drops the count byte for a single hardpoint.
+In multiplayer, [[RemoteServer::IServerImpl::FireWeapon]] in RemoteServer.dll creates and sends a [[CFireWeaponPacket]]. The encoder uses small, medium or full-size components for the aim point and omits the count byte for a single hardpoint.
 
 :::excerpt CFireWeaponPacket::Encode
 from: stream.PutHeader\(\);
@@ -62,7 +62,7 @@ to: return stream.FinishEncodeSuccess
 
 ## Ownership validation
 
-On the server the packet handler of the RemoteClient module decodes the packet and calls the server's [[Server::IServerImpl::FireWeapon]]. It accepts only a ship that belongs to the sender, ends a trade in progress and hands the hardpoint list to the server object.
+RemoteClient.dll decodes the packet and calls [[Server::IServerImpl::FireWeapon]]. The server verifies that the sender owns the ship, ends any trade in progress and passes the hardpoint list to the ship.
 
 :::excerpt Server::IServerImpl::FireWeapon
 :::
@@ -78,7 +78,7 @@ to: launcher->FireForward\(sourceClient\);
 
 ## Shot replication
 
-[[CStarSystem::NotifyFireWeapon]] sends the record to every player of the system who can see the shooter, except the one who fired. Their clients run [[CClientEquippedObj::FireWeapons]] in its branch for another player's shot and draw the rounds themselves.
+[[CStarSystem::NotifyFireWeapon]] informs other players in the system who can see the shooter. Their clients call [[CClientEquippedObj::FireWeapons]] to draw the rounds locally.
 
 :::excerpt CStarSystem::NotifyFireWeapon
 from: FireWeaponInfo info;
@@ -87,7 +87,7 @@ to: g_ClientInterface->SendCommonFireWeapon
 
 ## Client hit report
 
-Collision of rounds is computed on the client. When a round of the player's own ship hits something, [[CClientBeamGameobj::ReportCollisionToServer]] sends the munition archetype, the attacker, the object and sub-object that were hit and the hit point.
+The client detects collisions for its own rounds. [[CClientBeamGameobj::ReportCollisionToServer]] reports the munition archetype, attacker, target object and component, and impact point.
 
 :::excerpt CClientBeamGameobj::ReportCollisionToServer
 from: SPMunitionCollisionInfo info;
@@ -96,7 +96,7 @@ to: SPMunitionCollision\(info
 
 ## Server damage list
 
-[[Server::IServerImpl::SPMunitionCollision]] passes the report through [[AntiCheat::AcceptMunitionCollision]]. [[CStarSystem::MunitionCollision]] then turns it into a [[MunitionImpact]], sets the cause and the inflictor of a [[DamageList]] and lets the target fill and apply it.
+[[Server::IServerImpl::SPMunitionCollision]] checks the report through [[AntiCheat::AcceptMunitionCollision]]. [[CStarSystem::MunitionCollision]] converts an accepted report to a [[MunitionImpact]] and records the cause and source in a [[DamageList]]. The target calculates and applies the damage.
 
 :::excerpt CStarSystem::MunitionCollision
 from: MunitionImpact impact;

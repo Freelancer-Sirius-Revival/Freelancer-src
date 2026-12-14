@@ -1,6 +1,6 @@
 # EquippedObj: client equipment FX
 
-For every piece of equipment, the client game object of a ship or solar creates a small notifier wrapper (`CClientEquip`) and puts it into the list of the object (`+0xb8`, count at `+0xbc`). The game object is `CClientGameobj` (`src/Freelancer/Client/Space/Objects/GameObj.h`, `src/Freelancer/Client/Space/Objects/GameObj.cpp`; `Client\Space\EquippedObj.cpp` in the original). The wrappers react to equipment events (firing, a hit, switching on), are updated every frame, and play sounds, lights and particles.
+Each ship or solar on the client has a list of `CClientEquip` wrappers, one per equipment item (`+0xb8`, count at `+0xbc`). The game object is `CClientGameobj` (`src/Freelancer/Client/Space/Objects/GameObj.h`, `src/Freelancer/Client/Space/Objects/GameObj.cpp`; `Client\Space\EquippedObj.cpp` in the original). The wrappers react to equipment events (firing, a hit, switching on), are updated every frame, and play sounds, lights and particles.
 
 Decomp files, under `src/Freelancer/Client/Space/`:
 
@@ -13,7 +13,7 @@ Decomp files, under `src/Freelancer/Client/Space/`:
 ## Structure
 
 - The object stores a `CEqObj*` (`+0x10`) and accepts equipment only if `(ObjectClass & 0x103) == 0x103`. A list node is `{Next, Prev, Wrapper*}`.
-- A wrapper is a descendant of `CClientEquip`. Slot 0 is the notification (`INotify`), slot 1 is the deleting destructor, and slot 2 is `bool Update(float)`. The update of the object calls slot 2 of every wrapper. On a `false` answer it calls the destructor and unlinks the node. In the decomp the base is `CClientEquip : INotify`, the node is `EquipFXListNode`, and the per-type tables are ordinary virtual overrides.
+- A wrapper is a descendant of `CClientEquip`. Slot 0 is the notification (`INotify`), slot 1 is the deleting destructor, and slot 2 is `bool Update(float)`. On each update, the object calls slot 2 on every wrapper. If a wrapper returns `false`, the object destroys it and unlinks the node. In the decomp the base is `CClientEquip : INotify`, the node is `EquipFXListNode`, and the per-type tables are ordinary virtual overrides.
 - **Rebuild** (`CClientGameobj::RebuildEquipFX`) does these steps:
   1. Clear the list.
   2. Walk all equipment of the ship and call `CClientGameobj::CreateEquipFX(id)` for each piece.
@@ -62,9 +62,9 @@ Equipment lights enter the common effects hierarchy (`CEffectBase`), go through 
 5. Effect activation (`CClientBeamGameobj::ActivateEffects`).
 6. `CBeamEffect::Start`.
 
-The client entry of firing is `CClientEquippedObj::HandleEquipMsg` (operations `0x18` for fire and `0x19` for equipment activation). `CClientEquippedObj::ShipPreprocessEquipUpdate` calls it, and `CClientEquippedObj::ShipHandleEquipUpdate` calls that. The server side is `IServerImpl::FireWeapon`.
+On the client, `CClientEquippedObj::ShipHandleEquipUpdate` calls `CClientEquippedObj::ShipPreprocessEquipUpdate`, which dispatches to `CClientEquippedObj::HandleEquipMsg` (`0x18` for fire and `0x19` for equipment activation). The server side is `IServerImpl::FireWeapon`.
 
 ## Known gaps
 
-- The ammo of the launchers of the player is taken out of the inventory item after each shot (`CCliLauncherFX::TryFire`, through `RemovePlayerEquip` in `Core/Player.cpp`).
-- Where the decomp still differs from the original in this area, the comments at the functions in `ClientEquipFX.cpp`, `CliLauncher.cpp`, `GameObj.cpp` and `EquippedObj.cpp` say so. See [fixed defects](../retail_bugs_fixed.md) and [preserved defects](../retail_bugs_kept.md).
+- The client deducts ammunition from the player's inventory after each shot (`CCliLauncherFX::TryFire`, through `RemovePlayerEquip` in `Core/Player.cpp`).
+- Function comments in `ClientEquipFX.cpp`, `CliLauncher.cpp`, `GameObj.cpp` and `EquippedObj.cpp` document remaining differences from the original. See [fixed defects](../retail_bugs_fixed.md) and [preserved defects](../retail_bugs_kept.md).

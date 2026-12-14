@@ -1,8 +1,8 @@
 # INI parsing
 
-Freelancer reads configuration through two separate INI parsers: `INI_Reader` in Common (used for all game data, `freelancer.ini`, save games), and the DACOM `IProfileParser` built into `dacom.dll` (used only for `DACOM.INI` / `dacomsrv.ini`). This page describes both parsers, how file paths are resolved, and the conventions the other pages in this folder use to describe keys.
+Freelancer reads `freelancer.ini`, game data and saves with Common.dll's `INIReader` (`INI_Reader` in retail). `dacom.dll` uses its own `IProfileParser` for `DACOM.INI` and `DACOMsrv.ini`. Only DACOM supports `@include`.
 
-The project never calls the Win32 profile API (`GetPrivateProfileString` and friends); there are exactly two parser implementations. `luaprofile.dll` implements the same `IProfileParser` COM interface on top of Lua globals, but it is not an INI reader.
+Neither parser calls the Win32 profile API (`GetPrivateProfileString`). `luaprofile.dll` also implements `IProfileParser`, but reads Lua globals.
 
 ## Parsers by file type
 
@@ -11,26 +11,25 @@ The project never calls the Win32 profile API (`GetPrivateProfileString` and fri
 | `INI_Reader` (text and BINI) | `freelancer.ini`, every file listed in its `[Data]` section, every file found by name inside another INI, `InitialWorld.ini`, `.fl` save and template files (text only) | [INIReader.cpp](../../src/Game/Common/INI/INIReader.cpp), [TextFile.cpp](../../src/Game/Common/INI/TextFile.cpp), declared in [INIReader.h](../../src/include/Common/INIReader.h) |
 | DACOM `IProfileParser` | `DACOM.INI` (client) and `DACOMsrv.ini` (server), plus the engine modules that query it for their own sections (see [engine-dacom.md](engine-dacom.md)) | `INILexer` / `INIDatabase` in [INIParser.cpp](../../src/Engine/DACOM/INIParser.cpp) |
 
-Modules that never read INI files at all: ximage, x86math, ReadFile, RemoteClient, RemoteServer, RemoteCommon, rpclocal, Editor, Thorn, IVP, qhull, zlib, SoundStreamer, flmaterials, imeui, movie (no `INI_Reader` or `IProfileParser` use in their sources).
+No INI parser calls appear in ximage, x86math, ReadFile, RemoteClient, RemoteServer, RemoteCommon, rpclocal, Editor, Thorn, IVP, qhull, zlib, SoundStreamer, flmaterials, imeui, movie.
 
-Two more INI-shaped inputs are *not* read by either parser:
+The render pipeline uses a separate parser in [Mgsdb.cpp](../../src/Engine/RP9/Mgsdb.cpp) for the hardware compatibility rules in `flconfigdatabase.txt`. The `[RenderPipeline] MGSDB` setting in `DACOM.INI` supplies its path.
 
-* `flconfigdatabase.txt` (hardware-quirk list of the render pipeline, path from `[RenderPipeline] MGSDB` in `DACOM.INI`) has its own private parser in [Mgsdb.cpp](../../src/Engine/RP9/Mgsdb.cpp) and its own syntax.
-* Output-only files: the client writes `PerfOptions.ini`, the server writes `.fl` saves, and Content generates three path tables (see [data-driven-files.md](data-driven-files.md) and [saves-and-initial-world.md](saves-and-initial-world.md)).
+The client writes `PerfOptions.ini`, the server writes [.fl saves](saves-and-initial-world.md), and Content generates [three path tables](data-driven-files.md).
 
 ## `INI_Reader`
 
 ### Opening a file and detecting the format
 
-* `Open(path, fatal)` maps the file into memory. If the first 12 bytes form a valid `BINI` header (magic `BINI`, and `StringTableOffset` smaller than the file size) the reader switches to the binary half; anything else is read as text. There is no extension check and no separate "open as text" call. The `Version` field is not validated (retail data files carry `1`).
-* A file that cannot be opened returns `false`; with `fatal = true` the reader first calls the host's fatal-error hook (error code 200). Every call site in the decomp passes `false` except the key-map loader in the client.
+* `Open(path, fatal)` maps the file into memory. If the first 12 bytes form a valid `BINI` header (magic `BINI`, and `StringTableOffset` smaller than the file size) the reader decodes binary records. Otherwise it reads text. The file extension has no effect, and there is no separate call to force text mode. The `Version` field is not validated (retail data files carry `1`).
+* `Open` returns `false` on failure. With `fatal = true`, it first calls the host's fatal-error hook (error code 200). Every call site in the decomp passes `false` except the key-map loader in the client.
 * `open_memory(buffer, bytes)` opens a copy of a memory block and is **always text**; BINI data is never recognised there. It is used for `.fl` save/template contents after they have been decoded (see [saves-and-initial-world.md](saves-and-initial-world.md)). A null buffer or zero length returns `false`.
 * One reader object can be rewound with `reset()`, searched with `find_header(name)` (which rewinds first), and its position can be saved and restored with `get_state` / `set_state`. Server code uses the latter to scan a save for `[Time]` and then continue from where it was.
-* In the whole data set, 1251 of the 1252 INI files in the retail `DATA` folder are BINI; only `InitialWorld.ini` is text. `DATA` is not part of this repository.
+* Of the 1,252 INI files in the retail `DATA` folder, 1,251 are BINI. Only `InitialWorld.ini` uses text. `DATA` is not part of this repository.
 
 ### Iteration model
 
-Every reader function in the project follows the same shape:
+The following pseudocode uses retail names. In the decomp, look for `INIReader`, `Open`, `ReadHeader`, `IsHeader`, `ReadValue`, `IsValue` and getters such as `GetValueInt`.
 
 ```
 INI_Reader Reader;
@@ -44,9 +43,9 @@ if (Reader.open(Path, false))
 
 * `ReadHeader()` advances to the next section and returns `false` at end of file. Values of the previous section that were not consumed are skipped.
 * `read_value()` advances to the next key of the current section and returns `false` when the section ends. In text mode the section ends at the next line whose first non-blank character is `[`, which is left for the following `ReadHeader()`.
-* Some readers do not test the section name or key name at all and read **positionally**: "first value line is X, second is Y". Those places are called out in the per-file pages (for example the `[Group]` blocks of `InitialWorld.ini`).
+* Some readers identify values **by position**, ignoring the section or key name. In these files, such as the `[Group]` blocks of `InitialWorld.ini`, line order matters.
 * Matching with `is_header` / `is_value` is **case-insensitive** (DACOM's `stricmp`). Repeated sections and repeated keys are all delivered, in file order; whether a later one overrides an earlier one or they accumulate is decided by each reader and noted on the page for that file. There is no built-in default mechanism: "default when missing" means whatever the destination variable was initialised to.
-* Keys that no reader recognises are silently ignored in most readers (a few log "unknown ini parameter", which is compiled out in the retail binary and in the decomp).
+* Most readers silently ignore unknown keys. A few call a logger for "unknown ini parameter", but retail and the decomp both compile out that message.
 
 ### Text grammar
 
@@ -63,7 +62,7 @@ if (Reader.open(Path, false))
 
 ### Parameters and getters
 
-Parameters are comma separated; the getters take a zero-based position. Leading and trailing blanks of each field are trimmed. A missing field gives `""` / `0` / `0.0` (text) — in BINI mode a missing field additionally pops up a `MessageBox` titled "ERROR" ("header [..] value .. missing parameter N") and then returns the same neutral value.
+Getters number comma-separated fields from zero and trim leading and trailing blanks. Missing fields return `""`, `0` or `0.0`. In BINI mode, the reader first displays a `MessageBox` titled "ERROR" with the message "header [..] value .. missing parameter N".
 
 | Call | Text file | BINI file |
 |---|---|---|
@@ -78,9 +77,7 @@ Parameters are comma separated; the getters take a zero-based position. Leading 
 | `GetVector()` | `get_value_float(0..2)` | same |
 | `GetLinePtr()` | `"key = params"` | `"key = joined params"` |
 
-Notes:
-
-* `GetValueString` returns a pointer into a shared static buffer; callers must copy before the next getter call. Several readers rely on this (for example the `[Error] log` reader copies the name first).
+* `GetValueString` returns a pointer into a shared static buffer. Copy the string before calling another getter. Several readers rely on this (for example the `[Error] log` reader copies the name first).
 * `get_value_int` uses an `atoi` that **wraps modulo 2^32** like the 2003 MSVCRT, so hashed IDs written as large decimals (for example `2926089285`) round-trip into an `unsigned int`. It does not understand hex (`0x10` reads as 0) and ignores a fractional part (`1.5` reads as 1).
 * The BINI file header lets typed values round-trip: integer, float and string parameters are stored with their type, so none of the text-number rules below apply to BINI data.
 
@@ -102,12 +99,12 @@ The standalone function `ValueNum(text, index)` in the same file is different: i
 
 ### Known hazards
 
-* Retail's shared buffers are fixed-size (0x100 bytes for the BINI join and line buffers, 0x400 for text names); retail overruns them on very long values. The decomp enlarges or bounds some of them, so extremely long values are an unsupported area rather than a contract.
+* Retail's shared buffers are fixed-size (0x100 bytes for the BINI join and line buffers, 0x400 for text names); retail overruns them on very long values. The decomp enlarges some buffers and adds bounds checks, but very long values can still be truncated.
 * On a BINI reader, `is_value`, `get_name_ptr` and `GetNumParameters` called while no value is current (before the first `read_value`, or after it returned `false`) dereference null, in retail and in the decomp. The typed getters (`get_value_*`) return a neutral value instead.
 
 ## DACOM `IProfileParser`
 
-The DACOM component manager owns a built-in INI database. It is loaded exactly once at start-up and then queried through the COM interface `IProfileParser` (obtained with `QueryInterface` on the manager). It is used by the engine DLLs to read their own sections of `DACOM.INI`.
+The DACOM component manager loads its INI database once at startup. Engine DLLs call `QueryInterface` on the manager to obtain `IProfileParser` and read their sections of `DACOM.INI`.
 
 | Aspect | Behaviour |
 |---|---|
@@ -121,9 +118,9 @@ The DACOM component manager owns a built-in INI database. It is loaded exactly o
 
 Loading order of the configuration file (`DALib::Startup(hwnd, iniPath)`, see [DALib.cpp](../../src/Engine/DALib/DALib.cpp)):
 
-1. An explicit path wins: the client passes none, the server passes `DACOMsrv.ini`.
-2. Otherwise `DACOM.INI` in the current working directory if it is readable.
-3. Otherwise `DACOM.INI` in the directory of `DALib.dll`.
+1. Use the supplied path. The server passes `DACOMsrv.ini` and the client leaves it unset.
+2. Without an explicit path, try `DACOM.INI` in the working directory.
+3. If that file is unreadable, try `DACOM.INI` next to `DALib.dll`.
 
 If loading fails, start-up stops with "ERROR: creating DACOM with INI file". After parsing, the DACOM manager reads `[DACOM]` (`DllPath`, `IgnoreDACOMEnv`) and loads every line of `[Libraries]`. A `DllPath` that is not absolute is resolved against the **executable's** directory (leading `.\` and `..\` are handled). Unless `IgnoreDACOMEnv` is true (`true` or any non-zero number; `false` or `0` keeps the environment variable active), the environment variable `DACOM` replaces `DllPath` if it is set. The full key list is in [engine-dacom.md](engine-dacom.md).
 
@@ -149,5 +146,5 @@ Relevant sources: [CmnMisc.cpp](../../src/Game/Common/Core/CmnMisc.cpp), [DataPa
 * "Allowed values" are only listed when the code compares against a fixed set (`stricmp` chains, tables, enums). Where the code does not validate, the page says "not validated" rather than guessing.
 * **Repeated** means the key may appear several times in one section and every occurrence is used; **last wins** or **first wins** is written explicitly when a later or earlier occurrence replaces the rest.
 * **Source** is a relative link to the file that contains the reader. Names of functions are given when a file has several readers.
-* Examples are short and synthetic. The retail `DATA` folder is copyrighted and is not part of the repository, so the pages describe formats and keys instead of reproducing data.
+* Examples illustrate individual keys. The repository excludes the copyrighted retail `DATA` folder.
 * All INI keys and section names are case-insensitive unless a page says otherwise. Nickname strings are lower-cased by `CreateID` before they are hashed (names longer than 255 bytes are truncated), so IDs derived from nicknames are case-insensitive too. Other value comparisons (`stricmp` or `strcmp`) are noted where they matter.

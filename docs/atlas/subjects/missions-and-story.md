@@ -5,17 +5,17 @@ icon: mission
 order: 7
 guides: [mission-scripting, thorn-scenes, npc-ai, dormant-features]
 ---
-The story is a chain of mission controllers in Content.dll. Each story mission is a [[CMissionScript]] that reads its mission ini: ships, solars, objective lists, dialogs and triggers. A trigger waits for controller messages from the server, tests its condition and runs its actions; one action ends the mission and the story starts the next chapter.
+Content.dll runs the campaign through a series of mission controllers. For each chapter, [[CMissionScript]] reads ships, solars, objective lists, dialogue and triggers from a mission INI file. Each trigger checks its condition against incoming server messages. When the condition matches, the trigger runs its actions. An action can end the mission so the story controller can start the next chapter.
 
 ## Entry points
-- [[CMissionScript]]: a script mission: its triggers, timers, mission state and the messages it handles.
+- [[CMissionScript]]: tracks triggers, timers and mission state and handles messages.
 - [[Trigger::Load]]: how one `[Trigger]` section becomes a condition and a list of actions.
 - [[CMissionScript::DispatchTriggerEvent]]: the loop that tests the active triggers against a message.
-- [[CMissionObject]]: the base of mission controllers: players, ships, solars and loot of the mission.
-- [[CMissionObject::SpawnMissionShipGroup]]: how a mission's ship group becomes NPC ships.
+- [[CMissionObject]]: base class for mission controllers, tracking players, ships, solars and loot.
+- [[CMissionObject::SpawnMissionShipGroup]]: creates NPC ships from a mission group.
 - [[CStory]]: the story controller that starts and saves the chapters.
-- [[CActSpawnShip]]: one of the actions, spawning a mission ship.
-- [[CCndBaseEnter]]: one of the conditions, matching a base being entered.
+- [[CActSpawnShip]]: spawns a mission ship.
+- [[CCndBaseEnter]]: checks whether a player entered a base.
 
 ## Modules
 - Content: the mission and story code in `src/Game/Content/Missions`.

@@ -1,15 +1,17 @@
 # Client companion keys of archetype records (`ICliObj::Read`, `[LOD]`)
 
-Archetype files (ships, solars, asteroids, equipment, explosions) are read by Common's archetype loader ([archetypes-and-equipment.md](archetypes-and-equipment.md)). In the client every record also carries a **companion** object (`Archetype::ICliObj`, created by the client's factory) that holds the data only the client needs: effect and sound references, cockpit and camera parameters, LOD ranges, light parameters. This page lists the keys the companions understand and the `[LOD]` section. The system-file readers are in [client-world-fx.md](client-world-fx.md), the effects these keys refer to are in [client-world-fx-effects.md](client-world-fx-effects.md).
+The [Common.dll archetype loader](archetypes-and-equipment.md) reads shared ship, solar, asteroid, equipment and explosion data. On the client, the factory creates an additional object for each record. This **companion** (`Archetype::ICliObj`) stores effects, sounds, camera and cockpit settings, light parameters and level-of-detail (LOD) ranges.
 
-**File location / how it is found.** The same files and `[Data]` keys as the archetype records (`equipment`, `solar`, `ships`, `asteroids`, `explosions`; see [freelancer-ini.md](freelancer-ini.md)), read through `INI_Reader` ([parsers.md](parsers.md)). Nothing is read by the client from a separate file. Notation (`str`, `id`, `float`, ...) is explained in [client-world-fx.md](client-world-fx.md#notation); `id` values here are nicknames of effects (`[Effect]`), sounds or meshes, hashed with `CreateID`, and **their existence is not checked when the key is read**.
+**File locations.** The client reads these settings from the same archetype files through [`INI_Reader`](parsers.md). See the `[Data]` keys `equipment`, `solar`, `ships`, `asteroids` and `explosions` in [freelancer.ini](freelancer-ini.md).
+
+In the [value notation](client-world-fx.md#notation) below, `id` means an [effect](client-world-fx-effects.md), sound or mesh nickname hashed with `CreateID`. The loader accepts the nickname without checking that the target exists. See [system files](client-world-fx.md) for settings on individual objects.
 
 ## Client companion lookup
 
 * While a record's section is being read, Common offers every key to the record class first (`CRootArchetype::Read` and the leaf classes, [Archetype.cpp:455](../../src/Game/Common/Archetypes/Archetype.cpp#L455)). Only a key that the record class does **not** consume falls through to `Companion->Read(reader)` ([Archetype.cpp:529](../../src/Game/Common/Archetypes/Archetype.cpp#L529)). A key that Common already handles (for example `ids_info`) therefore never reaches the companion even if the companion code also tests it.
 * Each companion class first calls its base class, so the generic keys of section 2 are accepted by every record kind. A key nobody consumes is ignored without a message by the client (what the loader does with the `false` result is described in [archetypes-and-equipment.md](archetypes-and-equipment.md)).
 * A `[LOD]` section is not read by Common: the loader hands it to the companion of the last record that was inserted successfully ([ArchetypeLoader.cpp:444](../../src/Game/Common/Archetypes/ArchetypeLoader.cpp#L444)), so it must follow the record it belongs to.
-* Records marked "inherit" copy the donor's companion fields too, so a key given in the donor is inherited ([archetypes-and-equipment.md](archetypes-and-equipment.md)).
+* `inherit` also copies the parent record's companion fields ([archetypes-and-equipment.md](archetypes-and-equipment.md)).
 
 The companion class is chosen by the section kind ([CCliObjFactoryArchetype::Create, CliArch.cpp:2966](../../src/Freelancer/Client/Common/CliArch.cpp#L2966)):
 
@@ -70,7 +72,7 @@ MinSpecLOD = 1
 | `LODranges`, `MinSpecLOD` | see section 1 | - | Same as in a `[LOD]` block. | [L651](../../src/Freelancer/Client/Common/CliArch.cpp#L651) |
 | `distance_render` | float | -1 | Stored (and copied by `inherit`), but no code in `src/` reads it back. Not validated. | [L654](../../src/Freelancer/Client/Common/CliArch.cpp#L654) |
 | `envmap_material` | str (whole value) | empty | Name of the environment-map material; a non-empty value enables environment mapping for the model ([ObjectShip.cpp:363](../../src/Freelancer/Client/GameFlow/ObjectShip.cpp#L363)). | [L660](../../src/Freelancer/Client/Common/CliArch.cpp#L660) |
-| `surface_hit_effects` | float, then ids (`str[1..]`) | - | `surface_hit_effects = <threshold>, <effect>, <effect>, ...`: one record per key (repeatable). The effects are `[Effect]` nicknames. The record is chosen by comparing a damage value (the damage of a collision, or the `hull_damage` of a munition that hits the object) with the thresholds: the records are scanned in file order and the last one whose threshold is not above the value is used, so list them in ascending order; a value below the first threshold plays nothing; one effect of the chosen record is picked at random ([CliArch.cpp:975](../../src/Freelancer/Client/Common/CliArch.cpp#L975), [GameObj.cpp:595](../../src/Freelancer/Client/Space/Objects/GameObj.cpp#L595)). | [L666](../../src/Freelancer/Client/Common/CliArch.cpp#L666) |
+| `surface_hit_effects` | float, then ids (`str[1..]`) | - | `surface_hit_effects = <threshold>, <effect>, <effect>, ...`: one record per key (repeatable). The effects are `[Effect]` nicknames. List thresholds in ascending order. The client uses collision damage or the incoming munition's `hull_damage` to find the last threshold at or below that damage. It plays one random effect from that record, or none if the damage falls below the first threshold ([CliArch.cpp:975](../../src/Freelancer/Client/Common/CliArch.cpp#L975), [GameObj.cpp:595](../../src/Freelancer/Client/Space/Objects/GameObj.cpp#L595)). | [L666](../../src/Freelancer/Client/Common/CliArch.cpp#L666) |
 
 ## 3. `[Ship]`
 
@@ -182,7 +184,7 @@ MinSpecLOD = 1
 | `bulb_size` | float | 1.0 | Size of the bulb sprite. | [L1755](../../src/Freelancer/Client/Common/CliArch.cpp#L1755) |
 | `glow_size` | float | 1.0 | Size of the glow sprite. | [L1761](../../src/Freelancer/Client/Common/CliArch.cpp#L1761) |
 | `blink_duration` | float | 0.3 | Duration of a blink. | [L1767](../../src/Freelancer/Client/Common/CliArch.cpp#L1767) |
-| `flare_cone` | float x2 (degrees) | cosines `-1, -1` | Two cone angles; the cosine of value 1 and of value 0 are stored. | [L1773](../../src/Freelancer/Client/Common/CliArch.cpp#L1773) |
+| `flare_cone` | float x2 (degrees) | cosines `-1, -1` | Two cone angles. The loader stores their cosines in reverse order. | [L1773](../../src/Freelancer/Client/Common/CliArch.cpp#L1773) |
 | `lightsource_cone` | float | 180 | Cone angle of the light source (degrees, stored unchanged). | [L1784](../../src/Freelancer/Client/Common/CliArch.cpp#L1784) |
 
 ## 11. `[Tractor]`

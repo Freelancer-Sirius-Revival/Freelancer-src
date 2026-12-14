@@ -2,8 +2,8 @@
 module: imeui
 subjects: [hud-and-interface]
 ---
-imeui handles Chinese, Japanese and Korean text entry through Windows input methods. It manages input boxes, the focus manager and the drawing of composition and candidate windows.
+imeui handles Chinese, Japanese and Korean text entry through Windows input methods. It tracks input focus and draws the composition and candidate windows for text fields.
 
 ## Entry points
 - [[IMEFocus]]: the input focus manager.
-- [[CInputBox]]: the base of the input boxes.
+- [[CInputBox]]: base class for text fields.

@@ -2,9 +2,9 @@
 module: Shading
 subjects: [rendering]
 ---
-Shading manages the texture library, the material library that creates materials by type name, material animation, and the batcher that queues and sorts material submits.
+Shading manages textures, creates materials by type name and animates them. Its batcher queues and sorts draw requests by material.
 
 ## Entry points
 - [[CTextureLibrary]]: loads and serves textures.
 - [[CMaterialLibrary]]: loads and creates materials.
-- [[CMaterialBatcher]]: batches material submits.
+- [[CMaterialBatcher]]: groups draw requests by material.

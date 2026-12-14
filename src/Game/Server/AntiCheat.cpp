@@ -59,13 +59,13 @@ namespace
     const DecompExtended::Key ANTI_CHEAT_KEYS[] = {
         DecompExtended::Bool("AntiCheat", "log_measured", &s_LogMeasured, true,
                            DecompExtended::SIDE_SERVER,
-                           "Logs a client whose hit rate, hit range, mining rate, speed, position "
-                           "jumps or trade distance exceed what the server computes by more than "
-                           "the margin of that measure. Such reports are never refused."),
+                           "Log reports that exceed the server's tolerance for hit "
+                           "rate, hit range, mining rate, speed, position changes or "
+                           "trade distance. The server still accepts these reports."),
         DecompExtended::Double("AntiCheat", "hit_rate_margin", &s_HitRateMargin, 100.0,
                              DecompExtended::SIDE_SERVER, "percent",
-                             "Hits of the player's own shots over ten seconds beyond the shots "
-                             "its launchers can fire before the rate is logged.")
+                             "Percentage by which reported hits may exceed the number of shots the "
+                             "ship can fire in ten seconds before the server logs the discrepancy.")
             .AtLeast(0.0),
         DecompExtended::Double("AntiCheat", "hit_range_margin", &s_HitRangeMargin, 100.0,
                              DecompExtended::SIDE_SERVER, "percent",
@@ -75,32 +75,32 @@ namespace
             .AtLeast(0.0),
         DecompExtended::Double("AntiCheat", "mining_rate_margin", &s_MiningRateMargin, 100.0,
                              DecompExtended::SIDE_SERVER, "percent",
-                             "Mining reports over ten seconds beyond the shots the player's "
-                             "launchers can fire before the rate is logged.")
+                             "Percentage by which mining reports may exceed the number of shots the "
+                             "ship can fire in ten seconds before the server logs the discrepancy.")
             .AtLeast(0.0),
         DecompExtended::Double("AntiCheat", "speed_margin", &s_SpeedMargin, 100.0,
                              DecompExtended::SIDE_SERVER, "percent",
-                             "Average speed of a player ship over two seconds beyond the cruise "
-                             "speed before it is logged. Trade lanes and the seconds after a "
-                             "launch, a jump or a lane are not measured.")
+                             "Tolerance above cruise speed for the two-second "
+                             "average. The server skips trade lanes and the first "
+                             "few seconds after a launch, jump or lane exit.")
             .AtLeast(0.0),
         DecompExtended::Double("AntiCheat", "teleport_margin", &s_TeleportMargin, 100.0,
                              DecompExtended::SIDE_SERVER, "percent",
-                             "Distance between two position reports of a player ship beyond "
-                             "cruise speed times the time between them (plus 50 m) before the "
-                             "jump is logged.")
+                             "Tolerance for movement between position reports. The "
+                             "server compares the distance with cruise speed times "
+                             "elapsed time and allows an extra 50 m before logging.")
             .AtLeast(0.0),
         DecompExtended::Double("AntiCheat", "trade_distance_margin", &s_TradeDistanceMargin, 100.0,
                              DecompExtended::SIDE_SERVER, "percent",
-                             "Distance between two trading ships beyond 1500 m when the trade "
-                             "completes before it is logged. 1500 m is the default of the "
-                             "client's [Trade] max_distance; the server expects its clients to "
-                             "keep that value.")
+                             "Tolerance above 1500 m when a trade "
+                             "completes. The server logs larger "
+                             "distances and assumes the client uses "
+                             "the default [Trade] max_distance.")
             .AtLeast(0.0),
         DecompExtended::Float("AntiCheat", "mining_report_distance", &s_MiningReportDistance,
                             2000.0f, DecompExtended::SIDE_SERVER, "m",
-                            "Farthest a mined asteroid may lie from the reporting ship and outside "
-                            "the lootable zone it was mined in; a report beyond it is ignored.")
+                            "Maximum distance from the reported asteroid to the ship and from the "
+                            "asteroid to its loot zone. The server ignores reports beyond this limit.")
             .AtLeast(0.0),
     };
 

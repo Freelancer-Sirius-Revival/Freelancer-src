@@ -1,18 +1,18 @@
 ---
 title: Client object classes
-summary: CClientGameobj and the game objects of freelancer.exe that hold a CObject on the client and add its models, effects, sounds and calls to the server.
+summary: CClientGameobj subclasses add rendering, audio and server requests to shared game objects.
 icon: render
 root: CClientGameobj
 subjects: [ships, rendering, effects-and-lights]
 ---
-On the client every object in space has a game object that holds the shared [[CObject]] and adds what only the client needs: effects, sounds, explosions, drawing and the calls the player's ship sends to the server. The tree follows the [object tree](#/tree/objects).
+For each [[CObject]] in space the client creates a wrapper to draw the model, play sounds and effects, handle explosions and send player requests to the server. These classes mirror the [shared object hierarchy](#/tree/objects).
 
 ## Classes
-- [[CClientGameobj]] (class): the base: the object, its effect list, sounds, hit effects, nebula fog and draw submission.
+- [[CClientGameobj]] (class): tracks the object, sounds, effects, impacts and nebula fog and submits draw calls.
 - [[CCliDynamicAsteroidGameobj]] (physics): a free-flying rock placed near the camera, faded and recycled.
 - [[CCliMedAsteroidGameobj]] (physics): one live asteroid of an active field cube.
 - [[CClientDebrisGameobj]] (effect): a flying wreck piece that explodes or vanishes at the end of its life.
-- [[CClientSimpleGameobj]] (class): the game object of a simple object; it adds no data.
+- [[CClientSimpleGameobj]] (class): wraps simple objects without adding fields.
 - [[CClientEquippedObj]] (gun): adds equipment effects, fuses, gun sub-targets and the weapon and equipment calls.
 - [[CClientShipGameobj]] (ship): adds jumps, docking, trade lanes, the pilot mesh and the ship's requests to the server.
 - [[CClientSolarGameobj]] (station): adds stars, jump gate effects and the waypoint marker of a solar.

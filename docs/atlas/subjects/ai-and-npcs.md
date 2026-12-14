@@ -5,27 +5,27 @@ icon: ai
 order: 6
 guides: [npc-ai, mission-scripting]
 ---
-Every ship has an [[IBehaviorManager]]: it holds the current directive, picks one of about twenty behaviors and ticks it. Behaviors such as goto, dock, buzz or evade derive from [[CBehavior]]; the manager's [[SystemManager]] holds the targeting, gun groups, thrust and formation state they share. The same code flies NPCs on the server and the player's maneuvers on the client; pilot personalities and state graphs set the numbers.
+Each ship's [[IBehaviorManager]] tracks its current directive and updates one of about twenty behaviors per tick. Goto, dock, buzz and evade all derive from [[CBehavior]]. They share targeting, gun groups, thrust and formation state through [[SystemManager]]. Pilot personalities set parameters and state graphs weight the choices. The same code controls NPCs on the server and player maneuvers on the client.
 
 ## Entry points
-- [[IBehaviorManager]]: the per-ship owner of behaviors, the directive and the notification queue.
-- [[CBehavior]]: the base of the behaviors, with the helpers that ask the thrust model.
-- [[CGotoBehavior]]: flying to a point or an object, the behavior most others use.
+- [[IBehaviorManager]]: manages behaviors, directives and notifications for one ship.
+- [[CBehavior]]: base class for behaviors, with helpers for querying the thrust model.
+- [[CGotoBehavior]]: flies to a point or object. Most behaviors use it.
 - [[CDockBehavior]]: docking and trade-lane entry.
-- [[SystemManager]]: the shared state behind the manager: targets, gun groups, thrust, formation.
+- [[SystemManager]]: shared targeting, gun groups, thrust and formation state.
 - [[CTargetManager]]: picks the attack target from the candidates.
 - [[PathfindManager]]: the path and obstacle state of a ship.
 - [[pub::StateGraph::LoadFromFile]]: loads the state graphs that weigh the behaviors against each other.
 
 ## Modules
-- Common: the whole AI in `src/Game/Common/AI`, the behaviors in `src/Game/Common/AI/Behaviors`.
+- Common: AI in `src/Game/Common/AI`, the behaviors in `src/Game/Common/AI/Behaviors`.
 - Server: the `pub::AI` exports that scripts and Content use to give ships directives and personalities.
 - Content: the NPC ships, their pilots and the guides that drive patrols in `src/Game/Content/Guides`.
 - Freelancer: the player's behavior manager behind the maneuver bar.
 
 ## Data files
-- DATA/MISSIONS/pilots_population.ini [Pilot] [GunBlock] [JobBlock] [EvadeDodgeBlock]: pilot personalities of the population.
-- DATA/MISSIONS/pilots_story.ini [Pilot]: pilot personalities of the story ships.
-- DATA/MISSIONS/npcships.ini [NPCShipArch]: NPC ship types: ship, loadout, level and pilot.
+- DATA/MISSIONS/pilots_population.ini [Pilot] [GunBlock] [JobBlock] [EvadeDodgeBlock]: pilots for ambient traffic.
+- DATA/MISSIONS/pilots_story.ini [Pilot]: pilots for story missions.
+- DATA/MISSIONS/npcships.ini [NPCShipArch]: ship, loadout, level and pilot for each NPC type.
 - DATA/MISSIONS/formations.ini [Formation]: formation positions.
 - DATA/AI/state_graph.db: text tables of behaviour weights for leaders and escorts.

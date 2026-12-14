@@ -1,8 +1,10 @@
 # Archetype files and equipment sections
 
-The archetype loader (`Archetype::LoadEquipment`, `LoadSolar`, `LoadShips`, `LoadAsteroids`, `LoadSimples` in Common.dll) reads the "template" records that every game object is created from. This page describes how those files are walked, the keys shared by every record (`Root`), and the sections that describe non-weapon equipment plus `[Motor]` and `[Explosion]`. Weapons are in [archetypes-weapons.md](archetypes-weapons.md), ships/solars/asteroids in [archetypes-ships-solars-asteroids.md](archetypes-ships-solars-asteroids.md), goods/loadouts/constants in [goods-loadouts-constants.md](goods-loadouts-constants.md).
+An archetype is a template shared by all game objects of the same kind. Common.dll reads these templates through `Archetype::LoadEquipment`, `LoadSolar`, `LoadShips`, `LoadAsteroids` and `LoadSimples`. This reference covers shared `Root` keys, non-weapon equipment, `[Motor]` and `[Explosion]`.
 
-**File location / how it is found.** All files are listed in `freelancer.ini` `[Data]` and resolved against the data path (`GetFileSysPath(.., nullptr)`), see [freelancer-ini.md](freelancer-ini.md). The `[Data]` key selects the loader ([DataConfig.cpp:56](../../src/Game/Common/Core/DataConfig.cpp#L56)); repeated keys are loaded in file order, and the order matters (see "Cross-record references" below).
+See also [weapons](archetypes-weapons.md), [ships, solars and asteroids](archetypes-ships-solars-asteroids.md) and [goods, loadouts and constants](goods-loadouts-constants.md).
+
+**File locations.** The `[Data]` section of [freelancer.ini](freelancer-ini.md) lists the files. `GetFileSysPath(.., nullptr)` resolves paths relative to the data folder. Each key [selects a loader](../../src/Game/Common/Core/DataConfig.cpp#L56). The loader processes repeated keys in file order, which affects cross-record references.
 
 | `[Data]` key | Loader | Sections understood |
 |---|---|---|
@@ -26,13 +28,17 @@ Any other section name in these files is skipped without a message ([ArchetypeLo
 | `id` | `CreateID(string)` | 32-bit hash of the text (lower-cased first, text truncated at 255 chars, null gives 0). Records are stored and looked up by this hash, so nicknames are case-insensitive and two names with the same hash collide. Used for every "nickname" and every reference to another record. |
 | `cstr` | `StringAlloc(text, flag)` | Text interned in the process string pool; no interpretation. |
 
-"Default" is the value assigned by the record constructor; there is no generic default mechanism. A key that is absent leaves the default, a repeated scalar key keeps the last occurrence. Whether a value is range-checked is stated per key; if nothing is said, it is not validated.
+The **Default** column lists constructor values. Omitting a key preserves the default. For repeated scalar keys the last value wins. Values have no range checks unless specified.
 
 ## Loader behaviour (all archetype files)
 
-* A record is created at its `[Section]` header and filled by calling `read()` on every key in order. Keys the record class does not know are offered to the **client companion** object (`ICliObj::Read`, client only; the keys it consumes are in [client-world-fx-archetypes.md](client-world-fx-archetypes.md)). Whether an unknown key is reported is decided there; on the server (no companion) it is silently ignored for `Ship`/`Solar` and equipment (`SinglePlayer()` is called and its result dropped), and for `Asteroid`/`DynamicAsteroid`/`Motor`/`Explosion` the result is not examined at all.
-* `[LOD]` sections after a record are handed to the companion of the **last successfully inserted** record; they are not read by Common.
-* A record needs a `nickname`. Without one the insert fails ("Loaded '%s' has no nickname .. not adding to database"). Duplicate nicknames: `Equipment`, `Asteroid`, `DynamicAsteroid`: the first record wins, the later section is dropped silently. `Ship`: the first wins and a warning "nickname = %s value is not unique" is logged. `Solar`: the existing record is updated from the duplicate through `CRootArchetype::Redefine` plus `toughness` (ids_name, ids_info, hit_pts, explosion_arch, explosion_resistance, mass, rotation_inertia, toughness), the rest of the duplicate is ignored. `Simple`: first wins plus a warning. (The "reload" arm that redefines duplicates is never selected by `DataConfig`.)
+* The loader creates a record at each `[Section]` header and calls `read()` for each key in file order. On the client, [`ICliObj::Read`](client-world-fx-archetypes.md) handles unrecognised keys and decides which to report.
+* On the server, unknown keys in `Ship`, `Solar` and equipment records are silently ignored. The loader calls `SinglePlayer()` and discards the result. For `Asteroid`, `DynamicAsteroid`, `Motor` and `Explosion` it never checks the return value of `read()`.
+* The client companion for the **last successfully inserted record** reads subsequent `[LOD]` sections. Common.dll skips them.
+* Records without a `nickname` fail with "Loaded '%s' has no nickname .. not adding to database".
+* For repeated nicknames, the loader keeps the first `Equipment`, `Asteroid`, `DynamicAsteroid`, `Ship` or `Simple` record. Only `Ship` and `Simple` produce warnings. The ship warning reads "nickname = %s value is not unique".
+* A duplicate `Solar` updates only ids_name, ids_info, hit_pts, explosion_arch, explosion_resistance, mass, rotation_inertia and toughness. The loader calls `CRootArchetype::Redefine` and then copies `toughness`. `DataConfig` never selects the separate reload path for duplicates.
+
 * An empty result ("contains no new definitions") logs a warning naming the file for `equipment`, `solar`, `ships`, `asteroids`, `explosions`, `loadouts`.
 * `Archetype::LoadEquipment` also creates the shared `BEAM_ARCH` engine archetype after every file, whether or not the file opened.
 
@@ -45,7 +51,9 @@ Any other section name in these files is skipped without a message ([ArchetypeLo
 
 ### Cross-record references
 
-References are resolved when the key is read, not afterwards: `inherit`, `loot_appearance`, `pod_appearance` (equipment) and `inherit` (ships/solars/asteroids) look the target up in what has been loaded so far. A target defined later in the same file, or in a later `[Data]` entry, is not found (the lookup logs `ArchDB::Get(...) failed` and the reference stays empty). References that are only stored as an `id` (`explosion_arch`, `projectile_archetype`, `motor`, `loadout`, ...) are resolved later at use time.
+Define a parent before using `inherit`. Equipment also needs earlier definitions for `loot_appearance` and `pod_appearance`. A target defined later in the file or in a later `[Data]` entry fails the lookup (`ArchDB::Get(...) failed`) and leaves the reference empty.
+
+The game resolves references stored only as an `id`, such as `explosion_arch`, `projectile_archetype`, `motor` and `loadout`, when it first uses them.
 
 ## Keys of every record (`CRootArchetype::Read`)
 
@@ -324,4 +332,4 @@ Explosion records are stored by nickname in a map ([ArchetypeLoader.cpp:724](../
 
 ## `[Simple]` records
 
-`[Simple]` (in `ships\shiparch.ini` and `fx\explosions.ini`) is a plain `Root` record: it accepts the `Root` keys above only (plus whatever the client companion reads). Duplicates: the first wins and a warning is logged ([ArchetypeLoader.cpp:171](../../src/Game/Common/Archetypes/ArchetypeLoader.cpp#L171)).
+In `ships\shiparch.ini` and `fx\explosions.ini`, a `[Simple]` section accepts only `Root` keys and client companion settings. [ArchetypeLoader.cpp:171](../../src/Game/Common/Archetypes/ArchetypeLoader.cpp#L171) keeps the first definition and warns about duplicates.

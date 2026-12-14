@@ -54,11 +54,11 @@ namespace
     const DecompExtended::Key WINDOW_KEYS[] = {
         DecompExtended::Bool("Display", "draw_when_inactive", &s_DrawWhenInactive, false,
                            DecompExtended::SIDE_CLIENT,
-                           "A game in a window keeps drawing while the window is inactive, in "
-                           "single player and multiplayer; single player keeps its simulation "
-                           "running as well. A full-screen game stops as before. freelancer.ini "
-                           "[Developer] run_when_inactive does the same for single player only; "
-                           "a multiplayer picture stops with it."),
+                           "Keep rendering while a windowed game is in "
+                           "the background. Single player also keeps "
+                           "simulating. Exclusive full screen still pauses. "
+                           "The [Developer] run_when_inactive switch in "
+                           "freelancer.ini affects single player only."),
     };
 
     DecompExtended::Registration s_WindowKeysRegistration(WINDOW_KEYS);

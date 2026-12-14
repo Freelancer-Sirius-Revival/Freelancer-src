@@ -5,23 +5,23 @@ icon: physics
 order: 4
 guides: [game-loop, flight-response, netcode-ship-updates, ship-anatomy]
 ---
-Each star system has one physics world, a [[CPhysicalSystem]] around an Ipion (IVP) environment in Common.dll. Objects get bodies built from the collision surfaces of their models; engines, steering and lane rides are controllers ([[PhySys::CController]]) that push those bodies every physics step. Remote objects on a client follow the server through [[CRemotePhysicsSimulation]].
+Common.dll creates a [[CPhysicalSystem]] for each star system. It wraps an Ipion (IVP) environment and builds physics bodies from each model's collision surfaces. Engine, steering and trade lane controllers derive from [[PhySys::CController]] and apply forces each physics step. The client uses [[CRemotePhysicsSimulation]] to follow server updates for remote objects.
 
 ## Entry points
-- [[CPhysicalSystem]]: one star system's physics: bodies, the simulation step, collision events and ray queries.
+- [[CPhysicalSystem]]: manages bodies, simulation steps, collisions and ray queries within one system.
 - [[PhySys::Update]]: one simulation step of a system.
 - [[PhySys::BuildIVPReal]]: builds the body of an object from its collision surfaces.
-- [[PhySys::CController]]: the base of everything that pushes a body each step.
-- [[CEEngine]]: the engine, an equipment that is also a controller: thrust, cruise and drag.
+- [[PhySys::CController]]: base class for physics controllers.
+- [[CEEngine]]: engine equipment that controls thrust, cruise and drag.
 - [[CSteering]]: the steering controller that turns the ship.
 - [[PhyArch::LoadSurfaces]]: reads the `.sur` collision surfaces of a model.
-- [[Collision::CalcCollisionDamage]]: the damage of an impact between two objects.
+- [[Collision::CalcCollisionDamage]]: calculates damage when two objects collide.
 - [[PhySys::RCBegin]]: starts the remote correction that keeps a client's copy on the server's path.
 
 ## Modules
-- Common: the physics layer in `src/Game/Common/Physics` and the controllers among the equipment.
-- Server: collision damage between objects and the per-system update of the worlds.
-- Freelancer: remote physics for objects other players and the server move.
+- Common: the physics layer in `src/Game/Common/Physics` and equipment controllers.
+- Server: collision damage and physics updates for each system.
+- Freelancer: local simulation of objects controlled by other players or the server.
 
 ## Data files
 - DATA/constants.ini [PhySysConsts] [EngineEquipConsts]: physics and engine constants.

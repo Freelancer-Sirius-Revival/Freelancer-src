@@ -1,6 +1,6 @@
 ---
 title: Flight speed, chase camera and space dust
-summary: How engine thrust, drag, speed-dependent chase camera lag and space dust zones work together to shape ship flight and boost feel.
+summary: Calculate the Defender's top speed and compare the effects of camera lag and dust streaks during a boost.
 cover: media/flight-response/cover.svg
 audience:
   - modders
@@ -15,7 +15,7 @@ symbols:
   - SpaceDustUpdate
 ---
 
-When the Defender boosts, the ship shrinks on screen and white streaks run past the cockpit. Three systems contribute. The physics simulation moves the ship, the chase camera pulls back as speed rises, and the client draws dust around the camera. You can change either visual cue without changing the flight path.
+When the Defender boosts, the ship shrinks on screen and white streaks run past the cockpit. The chase camera pulls back as speed rises, and the client draws dust around the camera. You can change either visual cue without changing the flight path.
 
 ## Camera distance during a boost
 
@@ -59,7 +59,7 @@ In straight flight outside a drag zone, the engine pushes forward and drag oppos
 
 For a slower response at the same top speed, adjust mass in `shiparch.ini`. For a faster ship, adjust `max_force` in `DATA/EQUIPMENT/engine_equip.ini`. Lowering the engine's `linear_drag` also raises top speed, but it changes how quickly the ship slows after you release boost. Editing a shared engine affects every loadout that uses it. Keep physics values consistent on clients and server.
 
-[[CShip::CollectForceComponents]] collects thrust and linear drag for engine, thruster, cruise, and trade-lane modes. [[CShip::Update]] computes active linear drag separately — summing hull `linear_drag`, active engine drag (omitted on engine kill because `engine->IsActive()` is false), and cruise drag (`CEEngine::GetCruiseDrag()` adds global `CRUISE_DRAG = 3` from `DATA/constants.ini` onto `engineArch->LinearDrag`), multiplying directly by the current zone's `drag_modifier`, and setting IVP linear damping from drag divided by mass. The [ship physics section](#/guide/ship-anatomy?section=physics-body-and-controllers) includes the cruise, strafe and steering values.
+[[CShip::CollectForceComponents]] calculates thrust and drag for engine, thruster, cruise and trade lane modes. [[CShip::Update]] separately calculates damping for the IVP physics engine. It starts with hull `linear_drag` and adds engine drag while `engine->IsActive()` is true. Engine kill leaves only hull drag. In cruise, `CEEngine::GetCruiseDrag()` adds `CRUISE_DRAG = 3` from `DATA/constants.ini` to `engineArch->LinearDrag`. The game multiplies total drag by the current zone's `drag_modifier` and divides by mass to obtain damping. See [ship physics](#/guide/ship-anatomy?section=physics-body-and-controllers) for cruise, strafe and steering values.
 
 ```mermaid
 flowchart LR
@@ -109,4 +109,4 @@ The system INI selects an effect with `[Dust] spacedust`. [[SpaceDustSetSystemDu
 
 [[SpaceDustUpdate]] places the effect **60 m ahead of the camera**. Above 0.75 dust detail it also tests that point against the [system's zones](#/guide/system-anatomy). The smallest matching zone with `spacedust` supplies a local effect. A zero `spacedust_maxparticles` selects the fallback of 50. The client fades the previous zone effect as the new one takes over.
 
-This explains two common surprises when editing a field. The camera can sample a zone before the ship reaches it, and setting both system amounts to zero still leaves zone effects at high detail. The [wing ribbons](#/guide/alchemy-effects) have their own emitters and remain visible in either case.
+The camera can sample a zone before the ship reaches it. Even with both system amounts set to zero, local zone effects remain visible at high detail. The [wing trails](#/guide/alchemy-effects) use separate emitters.

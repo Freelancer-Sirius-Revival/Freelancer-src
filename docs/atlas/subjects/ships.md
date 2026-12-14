@@ -5,17 +5,17 @@ icon: ship
 order: 1
 guides: [ship-anatomy, alchemy-effects, flight-response]
 ---
-A ship is a [[CShip]] of Common.dll: an object that carries equipment ([[CEqObj]]) with a physics body, steering, thrust power, targets and trade-lane state. Both sides build it from the same [[Archetype::CShipArchetype]] and loadout; the server wraps it in a [[CSrvShip]], the client in a [[CClientShipGameobj]] that adds models, effects and sounds.
+In Common.dll, [[CShip]] extends [[CEqObj]] with flight controls, steering, thrust, targeting and trade lane state. Client and server build the same equipped ship and physics body from an [[Archetype::CShipArchetype]] and a loadout. The server wraps the ship in [[CSrvShip]]. The client adds models, effects and sounds through [[CClientShipGameobj]].
 
 ## Entry points
 - [[CShip]]: flight controls, targets and trade lane state.
-- [[CShip::Init]]: builds a ship from its create parameters, the same code on client and server.
-- [[Archetype::CShipArchetype]]: the values of one `[Ship]` section of `shiparch.ini`: handling, hold size, bay and nozzles.
-- [[CEqObj]]: the base of ships and solars: equipment manager, collision groups, docking and fuses.
-- [[CStarSystem::CreateShip]]: where the server creates a ship in a system and tells the players.
-- [[CSrvShip]]: the server's wrapper: per-frame update, launch, throttle input, jettison, formation.
-- [[CClientShipGameobj]]: the client's game object of a ship: jumps, docking, trade lanes and the calls it sends to the server.
-- [[IClientImpl::SendServerCreateShip]]: the client side of a ship appearing.
+- [[CShip::Init]]: initializes the ship on both client and server.
+- [[Archetype::CShipArchetype]]: handling, hold size, bay and nozzles from a `[Ship]` section in `shiparch.ini`.
+- [[CEqObj]]: base class for ships and solars, with equipment, collision groups, docking and fuses.
+- [[CStarSystem::CreateShip]]: creates a ship on the server and notifies players.
+- [[CSrvShip]]: server updates, launch, throttle input, jettison and formation.
+- [[CClientShipGameobj]]: handles jumps, docking, trade lanes and client requests to the server.
+- [[IClientImpl::SendServerCreateShip]]: handles ship creation messages on the client.
 - [[CShip::Update]]: the per-frame update of a ship in Common.
 
 ## Modules

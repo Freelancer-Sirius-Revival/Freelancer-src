@@ -1,15 +1,15 @@
 ---
 title: Random mission state machines
-summary: CMessageHandler and the state machines a random mission runs as: the mission's machine group, one runtime machine per offer, the sub-machines that track spawned ships, solars and loot, the triggers and the offer components.
+summary: Random missions use CMessageHandler subclasses to track offers, objectives, ships, solars and loot.
 icon: fleet
 root: CMessageHandler
 subjects: [random-missions-and-population]
 ---
-A random mission is a group of state machines that send each other messages through a router. [[CDestroyMission]] is the group; for each offer it adds a [[CRmVignetteMachine]], which owns three sub-machines for the objects it spawns and arms triggers that move it from state to state. The offer components hold the comms and objectives of each part of the offer. The mission side of [[CRandomMissionObject]] is in the [mission object tree](#/tree/mission-objects).
+[[CDestroyMission]] creates a [[CRmVignetteMachine]] for each offer. Three subordinate state machines track ships, solars and loot. They exchange messages through a router, and triggers advance the mission. Offer components supply dialogue and objectives for each stage. See the [mission object hierarchy](#/tree/mission-objects) for the controller behind [[CRandomMissionObject]].
 
 ## Classes
-- [[CMessageHandler]] (network): the base: registers with a message router and sends messages to other handlers at once or delayed.
-- [[CRmOfferComponent]] (mission): one part of an offer: its comm sequences, the objectives and the resolution of speakers and listeners of a line.
+- [[CMessageHandler]] (network): registers with the router and sends immediate or delayed messages.
+- [[CRmOfferComponent]] (mission): stores dialogue and objectives for one stage and identifies each line's speaker and listener.
 - [[CRmShipComponent]] (ship): the hostile and friendly ship groups of an offer, with their objective position.
 - [[CRmTargetShipComponent]] (gun): adds how the assassination target's group ends: after a time, a ship count or a health percentage.
 - [[CRmSolarComponent]] (station): the solars of an offer, with their objective position.
@@ -21,12 +21,12 @@ A random mission is a group of state machines that send each other messages thro
 - [[CRmTrigger]] (mission): adds arming, firing once or again after a delay, and the fired message to its owner.
 - [[CRmProximityLeaveTrigger]] (cruise): fires once no player ship of the system is within a radius of a point.
 - [[CRmProximityTrigger]] (cruise): fires when a player ship of the system comes within a radius of a point.
-- [[CRmShipCountTrigger]] (fleet): fires once at most a number of the hostile ship records are alive.
-- [[CRmShipHealthTrigger]] (shield): fires when the health of the ships of one kind falls to a percentage.
+- [[CRmShipCountTrigger]] (fleet): fires when the number of surviving hostile ships falls to or below a threshold.
+- [[CRmShipHealthTrigger]] (shield): fires when ships of a specified type reach a health threshold.
 - [[CRmTimerTrigger]] (mission): fires a number of seconds after it is armed.
 - [[CStateMachineGroup]] (ai): adds a list of member machines that it passes each event to, and their removal.
 - [[CRandomMissionObject]] (fleet): the mission controller as a machine group, with the mission's players, reputation changes and objectives.
 - [[CDestroyMission]] (gun): adds the mission's states, a runtime machine per offer, the reward and the fail reasons.
 - [[CRmMachineGroup]] (ai): adds members kept by id, some only until the next state change.
-- [[CRmRuntimeMachine]] (mission): the machine of one offer: three sub-machines, the objectives, the spawning of ships, solars and loot, the start states.
+- [[CRmRuntimeMachine]] (mission): manages one offer's three subordinate machines, objectives, initial states and spawns.
 - [[CRmVignetteMachine]] (fleet): adds the states of a vignette: pre-battle, target battle, approach, main battle and critical loot.

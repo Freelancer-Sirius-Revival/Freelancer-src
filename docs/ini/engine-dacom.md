@@ -1,8 +1,14 @@
 # DACOM.INI / dacomsrv.ini: engine configuration
 
-This document is the full reference for the engine configuration file that the DACOM component manager loads at start-up (`DACOM.INI` for the client, `DACOMsrv.ini` for the server): the file grammar, how the file is found, which DLLs it loads, and every `[Section]` and key that the engine modules read through the built-in `IProfileParser`. It also compares the development files in `bin\` with what the code actually reads.
+DACOM uses `DACOM.INI` on the client and `dacomsrv.ini` on the server to load DLLs and initialise engine components. **Edit the copies in `bin\`.** The build runs `src/copy_dev_ini.py` to generate the `bin_debug\` and `binasan\` copies, replacing absolute paths to `bin\` with the output directory.
 
-**File location / how it is found.** The client calls `DALib::Startup(window, nullptr)`, which uses `DACOM.INI` in the current working directory if it is readable, and otherwise `DACOM.INI` in the directory of `DALib.dll`. The server (`FLServer.exe`) calls `DALib::Startup(NULL, "DACOMsrv.ini")`, a path relative to the working directory. An explicit path is passed straight to `SetINIConfig`. If the file cannot be loaded `DALib::Startup` fails. In this repository the development copies live in `bin\` (`DACOM.INI`, `dacomsrv.ini`); the `bin_debug\` and `binasan\` copies are generated from them by `src/copy_dev_ini.py`, which rewrites the absolute path of the repository's `bin\` directory to the output directory, so only `bin\*.ini` should be edited. Game data configuration (`freelancer.ini`, `[Data]`) is a different file and a different parser, see [freelancer-ini.md](freelancer-ini.md) and [parsers.md](parsers.md).
+**Startup paths**
+
+* The client calls `DALib::Startup(window, nullptr)`. It looks for a readable `DACOM.INI` in the working directory, then beside `DALib.dll`.
+* `FLServer.exe` calls `DALib::Startup(NULL, "DACOMsrv.ini")` relative to the working directory.
+* `DALib::Startup` passes explicit paths directly to `SetINIConfig` and fails if the file cannot load.
+
+Game data uses [freelancer.ini](freelancer-ini.md) and a [separate parser](parsers.md).
 
 Source files: [DACOM.cpp](../../src/Engine/DACOM/DACOM.cpp), [INIParser.cpp](../../src/Engine/DACOM/INIParser.cpp), [DALib.cpp](../../src/Engine/DALib/DALib.cpp), and the code that reads each section (listed below). "Not validated" means the code applies no range or enumeration check to the value.
 
@@ -29,8 +35,10 @@ The parser is the engine's own: `INILexer` ([INIParser.cpp](../../src/Engine/DAC
 
 **Lookup rules.**
 
-* Sections are kept sorted by name; duplicate sections are **kept**, a new one landing behind equal ones. `OpenSection` returns the first match, i.e. the earliest in parse order, so a second `[Name]` block in the same file is never seen by the code that reads the section (an `@include`d section that is parsed earlier wins over a later one in the including file).
-* `ReadLine(section, index, buffer, size)` returns the n-th line of the section (0-based, in file order, duplicates included) as `key = value` or as the bare key. `GetString(section, key, buffer, size)` returns the value of the **first** line whose key matches (case-insensitive) and its length as the result; the result is 0 when the key is absent **and when it is present with an empty value** (`Key =`), so the code that reads it cannot tell the two apart. A bare key (no `=`) found by `GetString` yields an empty string with a result of 0 as well.
+* The parser sorts sections by name and keeps duplicates in parse order. `OpenSection` returns the **first** match, even if it comes from an earlier `@include`.
+* `ReadLine(section, index, buffer, size)` returns one line by zero-based index as `key = value` or a bare key. Lines retain file order and duplicates.
+* `GetString(section, key, buffer, size)` copies the **first** matching value and returns its length. Matching ignores case. Missing keys, bare keys and empty values (`Key =`) all return 0.
+
 * `OpenSection` only answers when its flags argument is 3 (every caller passes 3).
 * A second, private interface `IProfileParser2` (load from memory, enumerate sections and keys) exists inside `dacom.dll`; it is used only by `SetINIConfig` with flag 2 (the argument is then the INI text itself). The repository's `luaprofile.dll` is an alternative `IProfileParser` implementation (section 14).
 
@@ -198,7 +206,7 @@ Read by `CDirectX9::PopulateFormatCatalog` ([RP9.cpp](../../src/Engine/RP9/RP9.c
 
 ## 9. `[SoundManager]` and `[AudioProperties]`
 
-Read in `CSoundManager::StartupDevice` ([SoundManager.cpp](../../src/Engine/SoundManager/SoundManager.cpp#L2760)). Many defaults are the *current value of a flag bit*, which comes from the start-up flags the caller passes: `DALib::Startup` calls `StartupDevice` with `SOUND_FLAG_HW2D | SOUND_FLAG_HW3D | SOUND_FLAG_RIGHT_HANDED | SOUND_FLAG_ALG_LIGHT` (0x113), i.e. software algorithm `LIGHT`, right-handed coordinates, 3D hardware and 2D hardware enabled, and no `useEAX` / `createAll2DInSoftware` / `useNoHW`; the defaults below are computed for that call. Integer keys use the retail integer parser (1.1).
+Read in `CSoundManager::StartupDevice` ([SoundManager.cpp](../../src/Engine/SoundManager/SoundManager.cpp#L2760)). `DALib::Startup` passes `SOUND_FLAG_HW2D | SOUND_FLAG_HW3D | SOUND_FLAG_RIGHT_HANDED | SOUND_FLAG_ALG_LIGHT` (0x113) to `StartupDevice`. These flags set the defaults below. They enable 2D and 3D hardware, select the `LIGHT` software algorithm and use right-handed coordinates. `useEAX`, `createAll2DInSoftware` and `useNoHW` start disabled. Integer keys use the retail integer parser (1.1).
 
 ### 9.1 `[SoundManager]`
 
@@ -349,13 +357,13 @@ The server loads the same parser and component manager, so every section above a
 
 **Present and read:** `[DACOM] IgnoreDACOMEnv` and `DllPath`; `[Libraries]` (`ReadFile`, `x86math`, `EngBase`, `system`, `RP9`, `SoundStreamer`, `SoundManager`, `Deformable2`, `Thorn`, `Shading`, `RendComp`, `alchemy`, `ximage`, `flmaterials`); `[System]` (`VMeshLibrary`, `DirectX9`, `SoundManager`, `SoundStreamer`, `TextureLibrary`, `MaterialAnimation`, `MaterialBatcher`, `Alchemy`, `FxRuntime`); `[Engine]` (`Animation`, `Hardpoint`, `Deformable`, `RenderManager`, `FLAppearance`, `VMeshWire`); `[RenderManager]` (`VMesh`, `TriMesh`, `SphereMesh`); `[TriMesh] tristrips`; `[RenderPipeline]` (`MGSDB`, `ALPHAREF`, `ALPHATESTENABLE`, `ALPHAFUNC`, `LOCALVIEWER`, `zfunc`, `HARDWARE_VERTEXPROCESSING`, `USE_SYSLOCK`, `HANDLE_SWAPLOSS`); `[SoundManager]` (`createAll2DInSoftware`, `3D_SW_Algorithm`, `use2DHW`, `use3DHW`, `maxSoundChannels`, `FORCE_FREQ_CONTROL_TO_SW`, `max3DPan`); all nine `[Alchemy]` keys; `[BatchedMaterials]` and `[MaterialMap]`.
 
-**Settings in `bin/DACOM.INI`.** `HARDWARE_VERTEXPROCESSING = true` has no effect beyond the default (hardware is chosen unless the software/mixed keys are set). `HANDLE_SWAPLOSS = false` and `USE_SYSLOCK = false` override the defaults 1 and 0 respectively. The `[Alchemy]` pool sizes override the 1000 default for seven of the eight pools (only `FxBasicAppearance.poolSize` repeats it); `FxOrientedAppearance.poolSize = 0` removes that pool.
+**Settings in `bin/DACOM.INI`.** `HARDWARE_VERTEXPROCESSING = true` has no effect beyond the default (hardware is chosen unless the software/mixed keys are set). `HANDLE_SWAPLOSS = false` overrides the default of 1. `USE_SYSLOCK = false` repeats the default of 0. The `[Alchemy]` pool sizes override the 1000 default for seven of the eight pools (only `FxBasicAppearance.poolSize` repeats it); `FxOrientedAppearance.poolSize = 0` removes that pool.
 
 **Read by the code but absent from the file in `bin\`** (the defaults in this document apply): `[Deformable] DeformRate`; `[MaterialBatcher] BufferSize`, `Bin1SortOrder`; `[TextureLibrary]`; `[TextureFormatMaps]`; `[TextureFormatClasses]`; the whole `[AudioProperties]` section; in `[SoundManager]`: `deviceID`, `useNoHW`, `rightHandedCoordinates`, `speakerConfiguration`, `ALLOW_HW_TO_SW`, `ALLOW_SW_TO_HW`, `NEVER_SET_START_POS`, `DISPLAY_EXTRA_DEBUG_INFO`; in `[RenderPipeline]` every key not listed above (device flags, pipeline properties, ability overrides and the remaining render states).
 
-**Present in the file in `bin\` but never read** by this code: nothing at section level. Of the retail file's commented lines, `DEVICE_GAMMA`, `LOCAKABLE_BACKBUFFER` (misspelt) and `Alchemy.maxVertices` / `Alchemy.maxIndices` are not read even if uncommented. The components named in `[System]` (`VMeshLibrary`, `MaterialAnimation`, `FxRuntime` among them) are only requested by name; if no loaded library registers a name, a "FAILED" notice is logged and the line is skipped.
+**Ignored settings.** The engine recognises every active section in `bin\DACOM.INI`. Of the retail file's commented lines, `DEVICE_GAMMA`, `LOCAKABLE_BACKBUFFER` (misspelt) and `Alchemy.maxVertices` / `Alchemy.maxIndices` are not read even if uncommented. The components named in `[System]` (`VMeshLibrary`, `MaterialAnimation`, `FxRuntime` among them) are only requested by name; if no loaded library registers a name, a "FAILED" notice is logged and the line is skipped.
 
-**Not read from DACOM.INI at all.** The performance options of the client (`PerfOptions.ini`), `freelancer.ini` and all game data do not go through this parser; `JFLP.dll` and `HudShift.dll` must not be added to `[Libraries]` of `bin/DACOM.INI` (they patch fixed addresses of the retail binaries).
+The client reads `PerfOptions.ini`, `freelancer.ini` and the game data separately. Keep `JFLP.dll` and `HudShift.dll` out of `[Libraries]` in `bin/DACOM.INI`. Both patch fixed addresses in the original binaries.
 
 ## See also
 

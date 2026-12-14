@@ -5,17 +5,17 @@ icon: hud
 order: 10
 guides: [dormant-features]
 ---
-All of the client's interface is a tree of [[CWin3D]] objects. NeuroNet controls derive from [[CWinControl]], which draws a mesh and its child controls; HUD elements derive from [[CHUDItem]] and are created from `hud.ini`. Key commands arrive as events through [[CEventHandler]] and the key map; the base screens, dealers, nav map and menus are controls of the same tree.
+The client builds menus, base screens, dealers and the nav map from a tree of [[CWin3D]] objects. NeuroNet controls derive from [[CWinControl]], which draws a mesh and its children. The client creates HUD elements derived from [[CHUDItem]] using `hud.ini`. [[CEventHandler]] dispatches commands from the key map.
 
 ## Entry points
-- [[CWin3D]]: the root of the interface: the object tree, mouse capture and hover, drawing and messages.
+- [[CWin3D]]: manages the interface tree, mouse capture, hover, drawing and messages.
 - [[CWinControl]]: the mesh-backed control every NeuroNet window and button derives from.
 - [[CHUDItem]]: the base of the in-flight HUD elements.
-- [[CHUD_Status]]: the player-status panel: weapon list, repair and battery counts.
+- [[CHUD_Status]]: displays the weapon list, repair kit and battery counts.
 - [[CHUDTargetableObjects]]: the overlay of target brackets, the aim point and alerts.
 - [[CHUD_Maneuvers]]: the maneuver bar and its key commands.
 - [[CEventHandler]]: registration and dispatch of key commands and input events.
-- [[CNNNavMap]]: the navigation map of the NeuroNet.
+- [[CNNNavMap]]: NeuroNet navigation map.
 - [[CWinFactory]]: creates a control by class name.
 
 ## Modules
@@ -28,4 +28,4 @@ All of the client's interface is a tree of [[CWin3D]] objects. NeuroNet controls
 - DATA/INTERFACE/keymap.ini [KeyCmd] [KeyMap]: the key commands and their default keys.
 - DATA/INTERFACE/infocardmap.ini [InfocardMapTable]: which infocard belongs to which name.
 - DATA/INTERFACE/knowledgemap.ini [KnowledgeMapTable]: what the nav map shows as known.
-- DATA/INTERFACE/rollover.ini [RolloverTable]: the tool tips of the interface.
+- DATA/INTERFACE/rollover.ini [RolloverTable]: interface tooltips.

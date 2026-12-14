@@ -5,14 +5,14 @@ icon: cruise
 order: 5
 guides: [system-anatomy, flight-response]
 ---
-Flying is input on the client turned into throttle and steering of the player's [[CShip]], which the engine and steering controllers apply. The maneuvers of the HUD give the player's ship the same behaviors NPCs fly: docking and lane entry are dock behaviors that ask the server for a port; Content answers from its dock queues, and lane rides and launches are actions of Common.dll that take over the physics.
+The client converts player input into throttle and steering commands for [[CShip]]. The HUD uses the same maneuvers as NPCs. To dock or enter a trade lane, the ship requests a port from the server. Content.dll manages the queues. Common.dll takes over ship motion during lane travel and launch.
 
 ## Entry points
-- [[CHUD_Maneuvers]]: the maneuver bar: goto, dock, formation and cruise as directives of the player's ship.
-- [[CDockBehavior]]: the dock behavior: approach, request, dock points and lane entry.
-- [[HandleDockRequest]]: Content's answer to a dock request and its queue of waiting ships.
-- [[CSrvEqObj::ProcessDockQueue]]: the station's bay that lands a ship inside its docking sphere.
-- [[CLaneAction]]: the controller that carries a ship from ring to ring of a trade lane.
+- [[CHUD_Maneuvers]]: issues goto, dock, formation and cruise directives from the maneuver bar.
+- [[CDockBehavior]]: approach, port requests, docking points and lane entry.
+- [[HandleDockRequest]]: handles docking requests and queues ships.
+- [[CSrvEqObj::ProcessDockQueue]]: lands a queued ship once it enters the port's docking sphere.
+- [[CLaneAction]]: moves a ship between trade lane rings.
 - [[CLaunchAction]]: the controller of a ship leaving a dock.
 - [[CEEngine]]: the engine with its cruise charge and speed.
 - [[CHUDCamera::Update]]: the in-flight camera that reads steering and fire input each frame.
@@ -26,5 +26,5 @@ Flying is input on the client turned into throttle and steering of the player's 
 ## Data files
 - DATA/EQUIPMENT/engine_equip.ini [Engine]: thrust, cruise charge time and cruise speed.
 - DATA/constants.ini [EngineEquipConsts]: engine constants.
-- DATA/UNIVERSE/SYSTEMS/LI01/li01.ini [Object]: the solars of a system, lane rings and docking stations among them.
+- DATA/UNIVERSE/SYSTEMS/LI01/li01.ini [Object]: system objects, including lane rings and docking stations.
 - DATA/SOLAR/solararch.ini [Solar]: the docking spheres of each solar model.

@@ -52,8 +52,8 @@ namespace
     const DecompExtended::Key DOCKING_KEYS[] = {
         DecompExtended::Float("Docking", "hostile_attitude", &g_DockHostileAttitude, -0.6f,
                             DecompExtended::SIDE_SERVER, "attitude",
-                            "Attitude of a dock target towards a ship at or below which it "
-                            "refuses the ship (players and NPCs).")
+                            "Refuse docking when the target's attitude towards the approaching "
+                            "ship is at or below this value. Applies to players and NPCs.")
             .Range(-1.0, 1.0),
         DecompExtended::Bool("Docking", "jump_gates_ignore_reputation", &s_JumpGatesIgnoreReputation,
                            true, DecompExtended::SIDE_SERVER,

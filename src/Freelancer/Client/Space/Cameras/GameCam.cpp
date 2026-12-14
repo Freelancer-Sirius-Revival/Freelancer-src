@@ -104,12 +104,12 @@ namespace
                            "off; servers that forbid it need their own check."),
         DecompExtended::Float("Camera", "hull_hit_shake", &s_HullHitShake, 0.02f,
                             DecompExtended::SIDE_CLIENT, "radians",
-                            "Camera shake amplitude a hull hit sets; it decays by 0.001 per "
-                            "frame.")
+                            "Initial camera shake after a hull hit. "
+                            "The amplitude drops by 0.001 per frame.")
             .AtLeast(0.0),
         DecompExtended::Float("Camera", "shield_hit_shake", &s_ShieldHitShake, 0.005f,
                             DecompExtended::SIDE_CLIENT, "radians",
-                            "Camera shake amplitude a shield hit raises a smaller shake to.")
+                            "Minimum camera shake amplitude after a shield hit.")
             .AtLeast(0.0),
         DecompExtended::Bool("Controls", "held_fire_launches_missiles", &s_HeldFireLaunchesMissiles,
                            false, DecompExtended::SIDE_CLIENT,
@@ -504,9 +504,9 @@ namespace
     const DecompExtended::Key ZONE_NAME_KEYS[] = {
         DecompExtended::Bool("ArrivalText", "show_zone_names", &s_ShowZoneNames, false,
                            DecompExtended::SIDE_CLIENT,
-                           "The arrival caption names each zone with a name (nebulae, asteroid "
-                           "fields) the player's ship enters or leaves: 'Entering <zone>', "
-                           "'Leaving <zone>'. Checked once a second."),
+                           "Show 'Entering <zone>' or 'Leaving <zone>' "
+                           "for named zones such as nebulae and asteroid "
+                           "fields. The client checks once per second."),
         DecompExtended::Bool("ArrivalText", "zone_names_caps", &s_ZoneNamesCaps, false,
                            DecompExtended::SIDE_CLIENT,
                            "The show_zone_names captions are in capitals, as the system arrival "

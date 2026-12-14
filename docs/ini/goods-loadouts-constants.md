@@ -1,10 +1,10 @@
 # constants.ini, goods files and loadout files
 
-This page documents three data tables read by Common.dll: the global tuning constants (`constants.ini`), the trade goods (`[Good]` sections of the `goods` files) and the equipment loadouts (`[Loadout]` sections). Archetype definitions that these tables refer to are described in [archetypes-and-equipment.md](archetypes-and-equipment.md); value notation (`int`, `float`, `bool`, `id`, `cstr`) is explained there.
+Common.dll reads gameplay constants from `constants.ini`, trade goods from `[Good]` sections and equipment lists from `[Loadout]` sections. See [archetypes and equipment](archetypes-and-equipment.md) for the referenced object definitions and value types.
 
-**File location / how it is found.** All three are listed in `freelancer.ini` `[Data]` ([freelancer-ini.md](freelancer-ini.md)) and resolved against the data path:
+**File locations.** The `[Data]` section of [freelancer.ini](freelancer-ini.md) lists all three file types. Paths are relative to the data folder.
 
-| `[Data]` key | Dev-ini value(s) | Reader |
+| `[Data]` key | Paths in `bin\freelancer.ini` | Reader |
 |---|---|---|
 | `constants` | `constants.ini` | `ReadConstants` ([Constants.cpp:374](../../src/Game/Common/Core/Constants.cpp#L374)) |
 | `goods` (repeated) | `equipment\goods.ini`, `engine_good.ini`, `misc_good.ini`, `st_good.ini`, `weapon_good.ini` | `GoodInfoList::Load` ([GoodList.cpp:598](../../src/Game/Common/Archetypes/GoodList.cpp#L598)) |
@@ -16,7 +16,9 @@ Section and key names are case-insensitive (see [parsers.md](parsers.md)). Per-b
 
 ## constants.ini
 
-A missing/unopenable file makes `ReadConstants` return false without a message; otherwise every recognised section is applied. Within every section **except** `[CollisionConsts]`, a key that is not in the section's table logs "Unknown Constant definition: <line>". Each constant has a built-in default; a key that is absent leaves it. Only the first value (`[0]`) of a scalar key is used. Sections can be repeated; later keys overwrite earlier ones.
+If `ReadConstants` cannot open the file, it returns false without logging an error. Otherwise it applies all recognised sections in order. Unknown keys log "Unknown Constant definition: <line>" except in `[CollisionConsts]`.
+
+Missing keys retain their built-in defaults. Scalar keys use only the first parameter (`[0]`). Repeated sections can override earlier settings.
 
 Types: `float` (`get_value_float`), `int` (float parsed, then truncated toward zero), `double`, `id` (`CreateID` of the whole value).
 
@@ -30,7 +32,7 @@ Source: [Constants.cpp:374](../../src/Game/Common/Core/Constants.cpp#L374).
 | `TestString` | str (whole value, at most 127 chars) | `sample` | Read, never used. | [L378](../../src/Game/Common/Core/Constants.cpp#L378) |
 | `COLLISION_DAMAGE_FACTOR` | float | 0.25 | Global scale of collision damage. | [L269](../../src/Game/Common/Core/Constants.cpp#L269) |
 | `LOOT_OWNER_SAFE_TIME` | float | 1.0 | Seconds the dropper cannot pick up its own loot. | [L270](../../src/Game/Common/Core/Constants.cpp#L270) |
-| `LOOT_UNSEEN_LIFE_TIME` | float | 60.0 | Lifetime of loot nobody can see. | [L272](../../src/Game/Common/Core/Constants.cpp#L272) |
+| `LOOT_UNSEEN_LIFE_TIME` | float | 60.0 | Countdown in seconds. A player within `LOOT_UNSEEN_RADIUS` resets it when the server checks nearby ships. | [L272](../../src/Game/Common/Core/Constants.cpp#L272) |
 | `LOOT_UNSEEN_RADIUS` | float | 2500.0 | Radius of the "seen" test for loot. | [L272](../../src/Game/Common/Core/Constants.cpp#L272) |
 | `MUSIC_CROSS_FADE_DELAY` | float | 30.0 | Music cross-fade delay. | [L273](../../src/Game/Common/Core/Constants.cpp#L273) |
 | `JETTISONED_CARGO_VELOCITY` | float | 10.0 | Speed of jettisoned cargo. | [L274](../../src/Game/Common/Core/Constants.cpp#L274) |
@@ -152,9 +154,9 @@ max_impact_speed = 250
 
 A goods file is a sequence of `[Good]` sections ([GoodList.cpp:598](../../src/Game/Common/Archetypes/GoodList.cpp#L598)). An unopenable file logs "Cannot open goods file". A `[GoodType]` section is obsolete and logs a warning; other sections are ignored. All goods files are merged into one global list. Prices are stored as `float`.
 
-**Order dependence.** `good_buy_price`, `bad_buy_price`, `good_sell_price`, `bad_sell_price` are **multipliers applied to the `price` read so far**, so they must appear after `price`. `price` fills any of the four derived prices that are still 0 with `price * 0.95` (good buy, bad sell) and `price * 1.05` (bad buy, good sell).
+**Set `price` before the multipliers.** The loader calculates `good_buy_price`, `bad_buy_price`, `good_sell_price` and `bad_sell_price` from the current price as it reads them. For derived prices still at zero, `price` sets good buys and bad sales to 95% of the base price, bad buys and good sales to 105%.
 
-A `[Good]` whose `nickname` already exists in the global list is abandoned at that key: the rest of its keys are not read, and an empty record is still added to the list.
+If `nickname` already exists in the global list, the loader skips the remaining keys but still adds an empty record.
 
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
@@ -202,13 +204,13 @@ Rules ([Loadout.cpp:134](../../src/Game/Common/Archetypes/Loadout.cpp#L134)):
 * Only the **first** `nickname` of a section counts; later `nickname` lines are ignored. A second `[Loadout]` with an already-used nickname **replaces** the earlier content (the item list is cleared and refilled).
 * `equip` and `cargo` lines before `nickname` are left out with an error in the log.
 * Items receive consecutive ids in file order.
-* The key `archetype` is tested and ignored. All other keys are ignored.
+* The loader ignores `archetype` and any unrecognised keys.
 
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
 | `nickname` | id (whole value) | none | Loadout key. | [L150](../../src/Game/Common/Archetypes/Loadout.cpp#L150) |
 | `equip` | `[0]` equipment, optional `[1]` hardpoint, optional `[2]` float health | - | Mounted item. `[0]` is the archetype nickname (hashed) **or** a decimal id: a value that parses as a non-zero integer is used as the id (note that `atoi` accepts a leading number, so a nickname such as `2fast` would be read as 2), else it is hashed. Without `[1]` the item sits in the cargo bay (`BAY`, "internal"); with `[1]` it is mounted on that hardpoint. `[2]` is the health (default 1.0). Marked as equipped. | [L180](../../src/Game/Common/Archetypes/Loadout.cpp#L180), [reader L73](../../src/Game/Common/Archetypes/Loadout.cpp#L73) |
-| `cargo` | `[0]` item, optional `[1]` int count, optional `[2]` hardpoint, optional `[3]` float health, optional `[4]` bool mission | count 1, health 1.0, mission false | Not-mounted cargo. `[0]` as for `equip`. `[2]` empty means the cargo bay. **If `[2]` parses as a non-zero number, the rest of the line (hardpoint, health, mission) is ignored.** If the item's good is `combinable` and sits in the cargo bay, an earlier entry of the same archetype is merged (counts added, health folded); if that earlier entry differs in mission flag or hardpoint, the merge loop of the original code never terminates, so avoid mixing. | [L186](../../src/Game/Common/Archetypes/Loadout.cpp#L186), [reader L99](../../src/Game/Common/Archetypes/Loadout.cpp#L99) |
+| `cargo` | `[0]` item, optional `[1]` int count, optional `[2]` hardpoint, optional `[3]` float health, optional `[4]` bool mission | count 1, health 1.0, mission false | Unmounted cargo. `[0]` as for `equip`. `[2]` empty means the cargo bay. **If `[2]` parses as a non-zero number, the rest of the line (hardpoint, health, mission) is ignored.** If the item's good is `combinable` and sits in the cargo bay, an earlier entry of the same archetype is merged (counts added, health folded); if that earlier entry differs in mission flag or hardpoint, the merge loop of the original code never terminates, so avoid mixing. | [L186](../../src/Game/Common/Archetypes/Loadout.cpp#L186), [reader L99](../../src/Game/Common/Archetypes/Loadout.cpp#L99) |
 | `archetype` | - | - | Tested and ignored. | [L197](../../src/Game/Common/Archetypes/Loadout.cpp#L197) |
 
 Example (synthetic):

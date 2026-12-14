@@ -1,8 +1,8 @@
 # Architecture guides
 
-This directory holds written architecture guides rendered by the Freelancer Code Explorer (`tools/explorer/`). Extracted facts (modules, files, symbols, inheritance, cross-references, INI keys, retail addresses) live in the generator output; explanations live here as Markdown files and are joined with the extracted model at build time.
+The [Code Explorer](../../tools/explorer/README.md) combines these Markdown guides with generated modules, files, symbols, class hierarchies, cross-references, INI keys and original addresses.
 
-Every code reference in a guide is anchored by symbol name or repository file path, never by line number. The build resolves every anchor against the current source tree and fails if any symbol, file, or excerpt pattern no longer matches.
+Link code by symbol name or repository path. The build checks each reference against the current source and reports missing symbols, files and excerpt patterns.
 
 ## Guide format
 
@@ -25,7 +25,7 @@ pipeline_test: false
 ---
 ```
 
-Required front-matter fields:
+The first four fields are required.
 - `title`: short article title.
 - `summary`: one-sentence summary shown on the guide index page.
 - `audience`: list containing one or more of `contributors`, `modders`.
@@ -102,7 +102,7 @@ recipe: tools/explorer/captures/example.py
 :::
 ```
 
-- The path after `:::media` must be relative to `docs/architecture/` and live inside `docs/architecture/` (external URLs and `..` paths escaping `docs/architecture/` are rejected).
+- Use a path relative to `docs/architecture/` after `:::media`. External URLs and paths outside this directory are invalid.
 - `caption:` (optional) displays a caption below the viewer.
 - `alt:` (optional) sets alternative text; when omitted, it falls back to `caption` or the file name.
 - `symbols:` (optional) accepts an inline `[SymA, SymB]` list or a YAML `- SymA` list, resolving each anchor and linking the guide from those symbol pages.
@@ -122,12 +122,12 @@ stage: s03
 :::
 ```
 
-- The target path after `:::frame` must point to a `frame.json` file relative to `docs/architecture/` inside `docs/architecture/`.
+- Point `:::frame` to a `frame.json` file under `docs/architecture/` using a path relative to that directory.
 - `caption:` (optional) displays a caption below the frame viewer.
 - `recipe:` (optional) names a repository-relative capture scenario or script path, validated to exist on disk.
 - `stage:` (optional) selects the initially active stage id; the generator verifies that the id exists in `stages`.
-- Validation checks that `kind` is `"fl-frame-capture"`, `schemaVersion` is `1`, `capture.drawCount` and `capture.stageCount` match `draws` and `stages`, every referenced asset (`capture.final`, `capture.assemblyVideo` when non-null, each `stage.image`, and each `draw.thumb` and `draw.mask`) is relative inside the bundle directory and exists on disk, and no string in `frame.json` contains an absolute or drive-letter host path.
-- At build time, the generator resolves stack frame `function` names (falling back to `file` and `line` when needed) and stage `dominantCallers` against the extracted symbol model, publishes an enriched copy of `frame.json` with `symbolId` links to the output `guides/` directory without modifying the source file, copies all bundle assets, and adds resolved symbols to guide backlinks.
+- Validation requires `kind` to be `"fl-frame-capture"` and `schemaVersion` to be `1`. The counts in `capture.drawCount` and `capture.stageCount` must match `draws` and `stages`. Paths for `capture.final`, non-null `capture.assemblyVideo`, each `stage.image` and every `draw.thumb` and `draw.mask` must point to existing files inside the bundle. All paths in `frame.json` must be relative and omit host drive letters.
+- The generator resolves stack frame `function` names and stage `dominantCallers` against the symbol index. It can fall back to `file` and `line`. It copies assets to `guides/`, adds `symbolId` links to the output copy of `frame.json` and links each symbol back to the guide. Source files stay unchanged.
 
 ## Article template
 
@@ -143,9 +143,9 @@ Use headings that identify the subject in the table of contents, such as **Ship 
 
 All guides follow the repository's documentation style:
 
-- Write in sober, plain technical prose in the present tense.
+- Use the present tense. Name the component that performs an action and explain the result. Define unfamiliar game terms when they first appear.
 - State facts with their condition and effect ("When `flags` contains `NO_DYNAMICS`, `Update` skips waking the controller").
-- Do not write storytelling, narrative framing, rhetorical contrasts ("not X, but Y", "unlike modern engines"), or emphasis words ("crucial", "powerful", "cleanly", "interestingly").
+- Omit narrative framing, rhetorical questions and praise. Introduce a change by explaining how the original game behaved and what a player or modder will notice.
 - Do not write history, dates, or how a fact was discovered.
 - Refer to symbols by their current names in `src/`. Mention original names or addresses only when stating what the original binary does.
 

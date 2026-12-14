@@ -2,7 +2,7 @@
 
 ## Purpose
 
-`RP9.dll` exists only in the decomp. It does the work of `rp8.dll`, the Direct3D 8 render pipeline of the original, on Direct3D 9, and it is the only render pipeline in `src/`. It answers the same IIDs as `rp8.dll` (`RenderPipeline8B`, `VertexBufferManager`, `RPDraw`, `RPIndexBuffer`, `RPVertexBuffer`, `GammaControl`, `RPTexture`, `AggregateComponent`). It reads the same `[RenderPipeline]` section with the same keys. It registers as the `DirectX9` component (`RP9_COMPONENT_NAME`, priority `0x40000000`). The users (exe, Shading, flmaterials, alchemy, Deformable2, RendComp, ximage) look up interfaces by IID and do not know which Direct3D version is behind them.
+`RP9.dll` translates Freelancer's Direct3D 8 rendering calls to Direct3D 9. It is the only render pipeline in `src/`. It implements the same interfaces as the original `rp8.dll` (`RenderPipeline8B`, `VertexBufferManager`, `RPDraw`, `RPIndexBuffer`, `RPVertexBuffer`, `GammaControl`, `RPTexture`, `AggregateComponent`). It reads the same `[RenderPipeline]` section with the same keys. It registers as the `DirectX9` component (`RP9_COMPONENT_NAME`, priority `0x40000000`). The client, Shading, flmaterials, alchemy, Deformable2, RendComp and ximage request interfaces by IID, independent of the Direct3D version.
 
 Build: `RP9.vcxproj` is part of the solution and builds `RP9.dll` into `bin\`, `bin_debug\` and `binasan\`. The client has no code specific to Direct3D 9 and draws through the interfaces of the original pipeline.
 
@@ -12,7 +12,7 @@ Runtime selection: `bin/DACOM.INI` lists `RP9.dll` in `[Libraries]` and `DirectX
 
 ## Relation to rp8.dll
 
-- `rp8.dll` is the reference. RP9 behaves like `rp8.dll`. The functions in `src/Engine/RP9/RP9.cpp` and in the files beside it (`StateCache.cpp`: the state caches and the light manager; `Texture.cpp`: the texture slots, texture stages and texture loading; `VertexConvert.cpp`: the vertex conversions; `Buffers.cpp`: the vertex and index buffers) follow the order of the module of the original within each file. Each has a `// RP8: <class>::<name>` line that names the function of the original that it mirrors. `Mgsdb.*` holds its database of hardware quirks.
+- The functions in `src/Engine/RP9/RP9.cpp` and in the files beside it (`StateCache.cpp`: the state caches and the light manager; `Texture.cpp`: the texture slots, texture stages and texture loading; `VertexConvert.cpp`: the vertex conversions; `Buffers.cpp`: the vertex and index buffers) follow the original function order within each file. Each has a `// RP8: <class>::<name>` line that names the function of the original that it mirrors. `Mgsdb.*` holds its database of hardware quirks.
 - On this page "RP8" means `rp8.dll` of the original.
 - Comments with `rp8.dll` addresses refer to the D3D8 module of the original. They do not claim that the D3D9 calls are the same as in the original.
 - Places where D3D9 cannot reproduce `rp8.dll` exactly are marked `// RP9-GAP:` (list below).
@@ -28,7 +28,7 @@ Runtime selection: `bin/DACOM.INI` lists `RP9.dll` in `[Libraries]` and `DirectX
 ## Render pipeline object and data
 
 - The object layout differs from the original. There are no `0x230C` static_asserts. The raw offsets of RP8 became named fields (`m_ScratchIB` is node +0x14C, `PipelineStates_[14]` is slots +0x354, `m_VBList` and `m_IBList` are +0x22E4 and +0x22F0). Some aliases of RP8 that look like mistakes are kept: `GetPipelineState(0xE)` reads `Ability_[0]`, and `QueryDeviceAbility(0x14)` reads the `Cached` render state 0.
-- Everything goes out in the D3D8 form: the 0x520-byte `GetDeviceInfo` record (`Rp9Identifier8`, `D3DDISPLAYMODE`, `Rp9Caps8` and 4 dwords, `Rp9D3d8Types.h`), the 10-dword mode block, `D3DLIGHT8` and `D3DMATERIAL8`, and `_D3DXIMAGE_INFO` (7 dwords, the layout of D3DX8 and D3DX9).
+- RP9 preserves the D3D8 layout for the 0x520-byte `GetDeviceInfo` record (`Rp9Identifier8`, `D3DDISPLAYMODE`, `Rp9Caps8` and 4 dwords, `Rp9D3d8Types.h`), the 10-dword mode block, `D3DLIGHT8` and `D3DMATERIAL8`, and `_D3DXIMAGE_INFO` (7 dwords, the layout of D3DX8 and D3DX9).
 - The caches of the render states (256) and the texture stages (8×29) use D3D8 numbering. `Get*` answers exactly as RP8. The translation happens only when sending to the device.
 
 ## D3D8 to D3D9 translation table
@@ -72,7 +72,7 @@ D3D8 `ZBIAS` is an integer from 0 to 16 in driver units. D3D9 `DEPTHBIAS` is a f
 
 `ZBits` is the depth of the automatic buffer (`DepthFormatZBits`, dword 5 of the mode block): D16 gives 1/65536, D24* gives 1/16777216, and D32 gives 2^-32.
 
-The minus sign is there because a larger ZBIAS pulls geometry closer, while a positive DEPTHBIAS pushes it away. `create_buffers` sets `ZBits` before the default states are applied. This is the only numerical approximation in the module.
+The conversion reverses the sign because increasing ZBIAS pulls geometry closer while positive DEPTHBIAS pushes it away. `create_buffers` sets `ZBits` before the default states are applied. This is the only numerical approximation in the module.
 
 ## Display mode order
 

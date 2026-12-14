@@ -1,8 +1,8 @@
 # Client visual effects, light animations, gate/jump effects and fuses
 
-This page documents the client-side effect configuration files: the effect archive files named by `[Data] effects` (`[Effect]`, `[VisEffect]`, `[BeamSpear]`, `[BeamBolt]`, `[EffectType]`, `[EffectLOD]`), `fx\lightanim.ini`, the gate tunnel file (`[Data] gate_tunnels`), the jump effect file (`[Data] jump_effect`) and the fuse files (`[Data] fuses`) as the client reads them. The system-file, star, asteroid and nebula readers are in [client-world-fx.md](client-world-fx.md); the client-side keys of archetype records (which reference effects by nickname) are in [client-world-fx-archetypes.md](client-world-fx-archetypes.md).
+An `[Effect]` nickname links a visual effect to its sound and lighting. [Archetypes](client-world-fx-archetypes.md) and timed scripts called fuses can reference that nickname. The client also loads jump sequences, tunnel textures and `fx\lightanim.ini`. See [system visuals](client-world-fx.md) for stars, asteroids and nebulae.
 
-**File location / how it is found.** All files are resolved against the data path (`GetFileSysPath(.., nullptr)`, see [freelancer-ini.md](freelancer-ini.md)). Which file is read comes from `freelancer.ini [Data]`:
+**File locations.** The `[Data]` section of [freelancer.ini](freelancer-ini.md) lists the effect files. `GetFileSysPath(.., nullptr)` resolves each path relative to the data folder.
 
 | `[Data]` key | Read by | When |
 |---|---|---|
@@ -17,7 +17,7 @@ A file that does not open is skipped silently by all of these loaders (no messag
 
 ## 1. Effect archive files (`[Data] effects`)
 
-`EffectArchLoadINI` reads one file as a flat list of sections in file order and dispatches on the header; unknown headers are skipped. All references between sections are resolved **while the key is read**, so the target must already be loaded: an earlier section of the same file or an earlier `effects` file (and, for `snd_effect`, an earlier `sounds` file in `[Data]`). A `[VisEffect]` or beam therefore has to precede the `[Effect]` that names it.
+**Define visuals before referencing them.** `EffectArchLoadINI` reads sections in file order and skips unknown headers. Put each `[VisEffect]` or beam before the `[Effect]` that references it, either in the same file or in an earlier `effects` file. For `snd_effect`, list the corresponding `sounds` file first in `[Data]`. The client looks up `lgt_effect` when the effect runs.
 
 | Header | Reader | Purpose |
 |---|---|---|
@@ -45,7 +45,7 @@ A file that does not open is skipped silently by all of these loaders (no messag
 | `lgt_radius` | float | 0 | Light radius. | [L514](../../src/Freelancer/Client/Common/Graphics/VisEffectArch.cpp#L514) |
 | `lgt_color` | byte x3 (`float[0..2]`) | `255, 255, 255` | Light RGB, 0..255 (low 8 bits of the truncated value). | [L519](../../src/Freelancer/Client/Common/Graphics/VisEffectArch.cpp#L519) |
 
-Built-in effect type names (47; index = position in this list): `EFT_NONE`, `EFT_EXPLOSION_SMALL`, `EFT_EXPLOSION_MEDIUM`, `EFT_EXPLOSION_LARGE`, `EFT_EXPLOSION_DEBRIS`, `EFT_EXPLOSION_SHIP`, `EFT_EXPLOSION_MISSILE`, `EFT_EXPLOSION_MINE`, `EFT_MUZZLE_FLASH`, `EFT_MUZZLE_LARGE_FLASH`, `EFT_MISSILE_DRIVE`, `EFT_WEAPON_PROJ`, `EFT_WEAPON_LARGE_PROJ`, `EFT_WEAPON_IMPACT`, `EFT_WEAPON_LARGE_IMPACT`, `EFT_WEAPON_COUNTER_MEASURE`, `EFT_WEAPON_MINE`, `EFT_DAMAGE_HULL`, `EFT_DAMAGE_LARGE_SHIELD`, `EFT_DAMAGE_SHIELD`, `EFT_DAMAGE_CRUISE`, `EFT_DAMAGE_SMOKE`, `EFT_DAMAGE_LARGE_SMOKE`, `EFT_DEBRIS_TRAIL`, `EFT_ENGINE_CONTRAIL`, `EFT_ENGINE_TRAIL`, `EFT_ENGINE_LARGE_TRAIL`, `EFT_ENGINE_FIRE`, `EFT_ENGINE_LARGE_FIRE`, `EFT_ENGINE_THRUSTER`, `EFT_EQUIP_CLOAK`, `EFT_EQUIP_LARGE_CLOAK`, `EFT_EQUIP_ATTACHED`, `EFT_EQUIP_ATTACHED_LARGE`, `EFT_EQUIP_ATTACHED_INSANELY_LARGE`, `EFT_MISC_DUST`, `EFT_MOTION_DUST`, `EFT_JUMP_EFFECTS`, `EFT_JUMP_GATE_EFFECTS`, `EFT_LANE_ACTIVE`, `EFT_LANE_TUBE`, `EFT_LANE_SHIP`, `EFT_LANE_SHIP_TRAVEL`, `EFT_CUSTOM_EFFECTS`, `EFT_CODE_PROJ_EFFECT`, `EFT_TRACTORBEAM`, `EFT_FLASHLIGHT` ([EffectTypes.cpp:61](../../src/Freelancer/Client/Space/Effects/EffectTypes.cpp#L61)). The numeric defaults of each type live in that table, not in the data files.
+Built-in effect type names (47; index = position in this list): `EFT_NONE`, `EFT_EXPLOSION_SMALL`, `EFT_EXPLOSION_MEDIUM`, `EFT_EXPLOSION_LARGE`, `EFT_EXPLOSION_DEBRIS`, `EFT_EXPLOSION_SHIP`, `EFT_EXPLOSION_MISSILE`, `EFT_EXPLOSION_MINE`, `EFT_MUZZLE_FLASH`, `EFT_MUZZLE_LARGE_FLASH`, `EFT_MISSILE_DRIVE`, `EFT_WEAPON_PROJ`, `EFT_WEAPON_LARGE_PROJ`, `EFT_WEAPON_IMPACT`, `EFT_WEAPON_LARGE_IMPACT`, `EFT_WEAPON_COUNTER_MEASURE`, `EFT_WEAPON_MINE`, `EFT_DAMAGE_HULL`, `EFT_DAMAGE_LARGE_SHIELD`, `EFT_DAMAGE_SHIELD`, `EFT_DAMAGE_CRUISE`, `EFT_DAMAGE_SMOKE`, `EFT_DAMAGE_LARGE_SMOKE`, `EFT_DEBRIS_TRAIL`, `EFT_ENGINE_CONTRAIL`, `EFT_ENGINE_TRAIL`, `EFT_ENGINE_LARGE_TRAIL`, `EFT_ENGINE_FIRE`, `EFT_ENGINE_LARGE_FIRE`, `EFT_ENGINE_THRUSTER`, `EFT_EQUIP_CLOAK`, `EFT_EQUIP_LARGE_CLOAK`, `EFT_EQUIP_ATTACHED`, `EFT_EQUIP_ATTACHED_LARGE`, `EFT_EQUIP_ATTACHED_INSANELY_LARGE`, `EFT_MISC_DUST`, `EFT_MOTION_DUST`, `EFT_JUMP_EFFECTS`, `EFT_JUMP_GATE_EFFECTS`, `EFT_LANE_ACTIVE`, `EFT_LANE_TUBE`, `EFT_LANE_SHIP`, `EFT_LANE_SHIP_TRAVEL`, `EFT_CUSTOM_EFFECTS`, `EFT_CODE_PROJ_EFFECT`, `EFT_TRACTORBEAM`, `EFT_FLASHLIGHT` ([EffectTypes.cpp:61](../../src/Freelancer/Client/Space/Effects/EffectTypes.cpp#L61)). That table supplies each type's numeric defaults.
 
 Example (synthetic):
 
@@ -189,7 +189,7 @@ texture = demo_tunnel_shape
 
 ### 4.1 `[JumpGateEffect]`
 
-Up to five "glow rings" are created on the gate at timed moments. **State carries over between sections of the same file:** the record is not cleared between `[JumpGateEffect]` sections except for the nickname, the ring effect/hardpoint ids, `jump_tunnel_effect` and `jump_tunnel`; the three per-ring counters are never reset. A later section that omits a key therefore inherits the earlier section's value for it.
+A gate can display up to five glow rings at specified times. **Most values carry over between sections in the same file.** The loader resets only the nickname, ring effect IDs, hardpoint IDs, `jump_tunnel_effect` and `jump_tunnel`. It retains all three ring counters. Set timing and colour keys explicitly to prevent unintended inheritance.
 
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
@@ -238,9 +238,9 @@ jump_in_effect = demo_jump_in
 
 ## 5. Client fuses (`[Data] fuses`)
 
-A fuse is a timed script that attaches effects, explosions and impulses to an object when it burns (for example when a ship is dying). The same files are read by the server for its own actions ([server.md](server.md)); the client recognises only the action sections below and silently skips every other header. The database is keyed by the fuse `name` id; a fuse whose name already exists is ignored (the first one wins).
+A fuse schedules effects, explosions and impulses on an object. For example, a ship's destruction sequence can start an explosion and then emit smoke. The [server](server.md) reads its own actions from the same file. The client skips unrecognised actions and keeps only the first fuse for each `name` ID.
 
-File layout: a `[fuse]` section starts a fuse; every following section up to the next `[fuse]` is an action of that fuse ([CClientFuse::Read, ClientFuse.cpp:90](../../src/Freelancer/Client/Space/Effects/ClientFuse.cpp#L90), [ClientFuseDB::LoadFile, L884](../../src/Freelancer/Client/Space/Effects/ClientFuse.cpp#L884)). Actions are kept sorted by their trigger time `at_t`.
+Each `[fuse]` owns the action sections up to the next `[fuse]` ([CClientFuse::Read, ClientFuse.cpp:90](../../src/Freelancer/Client/Space/Effects/ClientFuse.cpp#L90), [ClientFuseDB::LoadFile, L884](../../src/Freelancer/Client/Space/Effects/ClientFuse.cpp#L884)). Actions are kept sorted by their trigger time `at_t`.
 
 ### 5.1 `[fuse]` and keys common to all actions
 
@@ -300,7 +300,7 @@ These are implemented in Common ([Fuse.cpp:261](../../src/Game/Common/Archetypes
 
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
-| `fuse` | id (`str`) | empty | Name of another fuse of the client database; it is loaded together with this one. | [L800](../../src/Freelancer/Client/Space/Effects/ClientFuse.cpp#L800) |
+| `fuse` | id (`str`) | empty | Name of another client fuse to load alongside this one. | [L800](../../src/Freelancer/Client/Space/Effects/ClientFuse.cpp#L800) |
 
 Example (synthetic):
 

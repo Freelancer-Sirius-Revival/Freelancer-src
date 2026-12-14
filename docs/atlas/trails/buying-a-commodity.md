@@ -4,11 +4,11 @@ summary: Purchase, cargo and cash requests link the dealer interface to server p
 icon: economy
 subjects: [economy-and-trading, network-and-server, saves-and-accounts]
 ---
-The commodity dealer sends the server three requests in a row: the purchase, the item for the hold and the change of cash. The server keeps the player's cargo and money; in multiplayer it prices the purchase itself.
+A purchase sends three requests to the server in order. The first records the purchase, the second adds cargo and the third deducts credits. In multiplayer, the server verifies the price before updating the balance.
 
 ## Dealer buy command
 
-The NeuroNet commodity dealer is a pair of inventory lists, the dealer's and the player's. The buy button ends in [[CNNInventory::BuyFromDealer]], which caps the count at the stock the client knows, lowers that stock and asks the server for the purchase.
+The NeuroNet commodity dealer shows the dealer's stock and the player's inventory. Clicking Buy calls [[CNNInventory::BuyFromDealer]], which limits the quantity to available stock, updates the local count and requests the purchase.
 
 :::excerpt CNNInventory::BuyFromDealer
 from: ClientMarket\* const market = GetClientLocationBaseMarket
@@ -24,7 +24,7 @@ to: ClientMarketRequestBuy\(market, GetClientLocationCurrentBase\(\), goodID, co
 
 ## Goods and pricing
 
-A commodity goes into the cargo bay through [[ReqAddPlayerCargo]]. Then [[ReqPlayerSpendCash]] asks for the price: the package price of the market entry times the count. The client marks the trade as pending until the server answers.
+[[ReqAddPlayerCargo]] requests delivery to the cargo bay. [[ReqPlayerSpendCash]] requests a deduction equal to the market entry's package price times the quantity. The trade stays pending until the server replies.
 
 :::excerpt CNNInventory::BuyFromDealer
 from: // The other dealers: into the hold, no voice.
@@ -33,21 +33,21 @@ to: m_TradePending = 1;
 
 ## Cargo request
 
-[[ReqAddPlayerCargo]] is one of the small request functions of the player module. It names the cargo bay as the hardpoint, the count and the health, unmounted.
+[[ReqAddPlayerCargo]] specifies the quantity and health, marks the goods as unmounted and sets the hardpoint to the cargo bay.
 
 :::excerpt ReqAddPlayerCargo
 :::
 
 ## Purchase tracking
 
-[[Server::IServerImpl::GFGoodBuy]] tells [[AntiCheat::OnGoodBuy]] about the purchase and dispatches `GF_GOOD_BUY` to the controllers. In multiplayer the purchase is remembered so that the cash request that follows can be priced.
+[[Server::IServerImpl::GFGoodBuy]] calls [[AntiCheat::OnGoodBuy]] and sends `GF_GOOD_BUY` to the controllers. In multiplayer, the server records the purchase to price the subsequent cash request.
 
 :::excerpt Server::IServerImpl::GFGoodBuy
 :::
 
 ## Cargo addition
 
-[[Server::IServerImpl::ReqAddItem]] works only while the player is docked in multiplayer. [[PlayerData::AddEquipment]] stacks a combinable good onto the cargo already held or gives it a new id.
+In multiplayer, [[Server::IServerImpl::ReqAddItem]] requires the player to be docked. [[PlayerData::AddEquipment]] combines stackable goods with existing cargo or assigns a new item ID.
 
 :::excerpt Server::IServerImpl::ReqAddItem
 :::
@@ -63,7 +63,7 @@ to: PLAYER_WORTH_CHANGED
 
 ## Server price calculation
 
-[[Server::IServerImpl::ReqChangeCash]] lets [[AntiCheat::CashChange]] decide the amount. Right after a purchase at the player's base for a good the base sells, the amount is the server's unit price times the count; a claim that differs is written to the log.
+[[Server::IServerImpl::ReqChangeCash]] calls [[AntiCheat::CashChange]] to calculate the amount. For a purchase from the current base's market, the server multiplies its unit price by the quantity and logs any discrepancy with the client's request.
 
 :::excerpt AntiCheat::CashChange
 from: if \(buy.Active && buy.Contained\)
@@ -79,7 +79,7 @@ to: int const amount = -\(int\)cost;
 
 ## Dealer display refresh
 
-On the client [[IClientImpl::SendServerSetAddItem]] adds the item to the player's equipment list and [[IClientImpl::SendServerSetCash]] sets the credits the interface shows. The dealer lists refresh from both.
+[[IClientImpl::SendServerSetAddItem]] updates the client's inventory. [[IClientImpl::SendServerSetCash]] updates the displayed balance. The dealer refreshes its lists using both updates.
 
 :::excerpt IClientImpl::SendServerSetCash
 :::

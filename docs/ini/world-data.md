@@ -1,20 +1,23 @@
 # World-data INI files read by Common.dll
 
-This document lists the INI-style files that `Common.dll` itself parses when the game world is built: the `[Data]` dispatcher, `universe.ini` and the system files it points at, base and room files, market lists, costumes and body parts, new-character templates, fuse and petal queues, the weapon-modifier table, reputation groups, the real-time-cutscene performance slider and the error-log routing. For every file the sections, keys, value types, defaults and repeat behaviour are given as the source code reads them.
+When the game builds the world, `Common.dll` follows the entries in [`freelancer.ini`](freelancer-ini.md) to load systems, zones, bases, rooms, markets, costumes, character templates and reputation groups. The same file lists the data tables for effects and cutscenes and contains the client's `[Error]` log settings.
 
-**File location / how it is found.** Every file below is reached from the `[Data]` section of `freelancer.ini` (see [freelancer-ini.md](freelancer-ini.md)) except `[Error]`, which sits in `freelancer.ini` itself. `DataConfig::Startup` walks `[Data]` in file order and, for each key it knows, resolves the value with `GetFileSysPath(..., nullptr)` (a relative value is joined to the root of the `[Freelancer] data path` file system, a value starting with `\` or having `:` as its second character is used as is). Most files are BINI in the retail data and plain text in mods; `INI_Reader` accepts both (see [parsers.md](parsers.md)). Key and section names are compared case-insensitively. A key that appears twice is delivered twice, in file order; each reader below says whether the later value overrides, is ignored or appends. "Not validated" means the code applies no range or enumeration check.
+`DataConfig::Startup` reads `[Data]` in file order. `GetFileSysPath(..., nullptr)` resolves relative paths against `[Freelancer] data path`. Paths beginning with `\` or with `:` as their second character pass through unchanged.
 
-Conventions used in the tables: `id` = text hashed with `CreateID` (32-bit nickname hash); `MakeID` = the 16-bit hash used for faction/group names; "whole value" = `GetValueString()` without index, i.e. all comma-separated parameters joined (commas included); `[n]` = comma-separated parameter number n (`get_value_*(n)`), counted from 0.
+[`INI_Reader`](parsers.md) accepts both binary BINI (most retail data) and plain text (common in mods). It matches section and key names without regard to case and returns every occurrence of a repeated key. Individual loaders decide whether to append, replace or ignore the next value.
 
-Examples in this document are synthetic and are not copied from the game data.
+* `id` means a 32-bit nickname hash from `CreateID`. Factions and groups use the 16-bit `MakeID` hash.
+* "Whole value" means `GetValueString()` returns all parameters, including commas. `[n]` means `get_value_*(n)`, counting from zero.
+* "Not validated" means the loader checks neither the range nor the set of permitted values.
+* Examples use synthetic data.
 
 ---
 
 ## 1. `[Data]` dispatcher (`DataConfig`)
 
-`DataConfig::Startup(iniPath, factory, progress)` opens `freelancer.ini` (path supplied by the caller), reads every `[Data]` section it finds (several are allowed), and for each key in order optionally calls an application progress callback with the whole value (a non-zero answer aborts the load), then dispatches. Unknown keys are ignored (the client has a second dispatcher for UI/effect keys, see [client-world-fx.md](client-world-fx.md) and [client-ui-config.md](client-ui-config.md)). Afterwards [PubStateGraph.cpp](../../src/Game/Common/AI/PubStateGraph.cpp) reads the names, types and numeric weights in `AI\state_graph.db` as whitespace-separated text. A second `startup` call only increments a reference count and returns.
+`DataConfig::Startup(iniPath, factory, progress)` opens the caller's `freelancer.ini` and reads all `[Data]` sections in sequence. Before processing each key, it passes the whole value to the optional progress callback. A nonzero return stops loading. Unknown keys are ignored (the client has a second dispatcher for UI/effect keys, see [client-world-fx.md](client-world-fx.md) and [client-ui-config.md](client-ui-config.md)). Afterwards [PubStateGraph.cpp](../../src/Game/Common/AI/PubStateGraph.cpp) reads the names, types and numeric weights in `AI\state_graph.db` as whitespace-separated text. A second `startup` call only increments a reference count and returns.
 
-Because the keys are processed in file order, the order matters: `universe` must precede `bases` (the base list is built from the universe's bases), and `goods` and `bases` must precede `markets` (market lines look up good and base nicknames at load time).
+**Put `universe` before `bases`, and both `goods` and `bases` before `markets`.** The base list depends on the universe. Each market entry looks up its base and goods as soon as the loader reads it.
 
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
@@ -47,9 +50,9 @@ markets  = equipment\market_b.ini
 
 ## 2. `universe.ini` and the system files (`Universe`)
 
-`Universe::Startup(path)` is reference counted: the file is only parsed when the count is zero. It resolves `path` against the data path, creates a DOS file system rooted at the directory of `universe.ini` (the "universe directory"), then parses the file. Zero systems after parsing logs "could not create universe". The universe tables (systems, bases, zones, gates) are cleared before every real load.
+`Universe::Startup(path)` loads the universe only when the reference count is zero. It clears the system, base, zone and gate tables, resolves `path` against the Data directory and creates a DOS file system rooted in the folder containing `universe.ini`.
 
-Header names tested while walking `universe.ini`: `Time`, `System`, `Base`. Any other header is skipped silently.
+The loader reads `[Time]`, `[System]` and `[Base]` and silently skips all other headers. If it finds no systems, it logs "could not create universe".
 
 ### 2.1 `[Time]`
 
@@ -74,7 +77,7 @@ Repeated blocks add systems; a block whose `nickname` hashes to an id that alrea
 | `pos` | float x,y[,z] | previous block's position | `[0]`,`[1]` required, `[2]` optional (0.0 when empty). Map position of the system. | same |
 | `real_pos` | float x,y,z | see `pos` | `[0..2]`; writes the same position field as `pos`, so whichever of the two appears last in the block wins. | same |
 
-The position of a block that has no `pos`/`real_pos` is whatever the previous `[System]` block left (retail leaves the field unconstructed; the decomp carries it over).
+Specify `pos` or `real_pos` in every `[System]`. If both are missing, the decomp carries over the previous system's position. Retail leaves the field uninitialised.
 
 ### 2.3 `[Base]` (universe base list)
 
@@ -91,11 +94,12 @@ The position of a block that has no `pos`/`real_pos` is whatever the previous `[
 
 ### 2.4 System file (`Systems\Xx01\Xx01.ini`, as read by Common)
 
-`LoadSystemFile` opens the file named by `[System] file =` and makes three passes:
+`LoadSystemFile` opens the file named by `[System] file` and reads it twice.
 
-1. every `[Object]` section is read for the reputation "vibe" table (`LoadObjectVibesFromSystemINI`, table below);
-2. the reader is rewound and `[Zone]`, `[Music]` and `[Object]` sections are read for universe data;
-3. other headers are ignored by Common (they belong to the server, the Content module and the client, see [systems-and-bases.md](systems-and-bases.md)).
+1. `LoadObjectVibesFromSystemINI` reads each `[Object]` for the reputation table.
+2. The loader rewinds and reads `[Zone]`, `[Music]` and `[Object]` for universe data.
+
+Common leaves other headers to the server, Content and client. See [systems and bases](systems-and-bases.md).
 
 **`[Zone]`** (one per zone; read by `ReadZoneValues`). A zone with an empty nickname id is dropped; a second zone with an equal id is silently discarded.
 
@@ -135,7 +139,7 @@ The position of a block that has no `pos`/`real_pos` is whatever the previous `[
 | `visit` | int | 0 | `[0]`, 8-bit. | same |
 | `goto` | id | none | `[0]` target system nickname; each occurrence records a gate edge (first insertion per nickname wins); one connection record is added to the system for every `[Object]` that contains a `goto`. | same |
 
-**`[Object]` as read for the reputation table** (`LoadOneObjectSection`). The decomp reads the whole section so `infocard_ids`/`ids_info` and `archetype` are never dropped after `ids_name`, `nickname` and `group` (retail bug CO-027; see [archetypes-ships-solars-asteroids.md](archetypes-ships-solars-asteroids.md) and [retail_bugs_fixed.md](../retail_bugs_fixed.md)). A section without `nickname` is skipped.
+**`[Object]` as read for the reputation table** (`LoadOneObjectSection`). Retail stopped reading after it found `ids_name`, `nickname` and `group`, so it could miss later `infocard_ids`, `ids_info` and `archetype` lines. The decomp reads the whole section and skips objects without `nickname`. See [solar archetypes](archetypes-ships-solars-asteroids.md) and [retail bug CO-027](../retail_bugs_fixed.md).
 
 | Key | Type | Default | Meaning | Source |
 |---|---|---|---|---|
@@ -208,15 +212,15 @@ file = rooms\xx01_deck.ini
 | 6 | price multiplier | float | 1.0 | Stored price = `(int)(good base price * multiplier)`. |
 | 7 | read and discarded | float | n/a | |
 
-The line is kept only if at least one of: min inventory, max inventory, type, multiplier, level, rep differs from its default.
+Set at least one inventory limit, transaction type, price multiplier, level or reputation requirement to a nondefault value. Otherwise the loader discards the line.
 
 ---
 
 ## 5. Room files (`RoomData`)
 
-Opened by `RoomData::ReadFromINI(path)` (data-path relative; an unopenable file is silently an empty room). `enumerate_CharacterPlacement_ini` reopens the same file and hands every `[CharacterPlacement]` block to a callback (used by the client's NPC placement). Headers are matched case-insensitively. Many sections and keys are *obsolete*: they are recognised and only log a warning or error (shown as "obsolete" below).
+`RoomData::ReadFromINI(path)` opens room files relative to the Data directory. If opening fails, it silently returns an empty room. For NPC placement, `enumerate_CharacterPlacement_ini` reopens the file and passes each `[CharacterPlacement]` to a client callback.
 
-Header dispatch:
+Headers are case-insensitive. Obsolete sections and keys only produce warnings or errors.
 
 | Header | Handling | Source |
 |---|---|---|
@@ -262,7 +266,7 @@ Defaults come from `RoomData::Clear()`: both loop flags true, ambient colour (1,
 
 ### 5.4 `[CharacterPlacement]`
 
-Does not create a placement; it gives an existing setpoint-derived placement its start script.
+This section assigns a start script to an existing placement. Define its setpoint in the room's Thorn scene first.
 
 | Key | Type | Default | Meaning | Source |
 |---|---|---|---|---|
@@ -317,7 +321,7 @@ Each block appends a flashlight group (`Mode` 1 for `FlashlightSet`, 2 for `Flas
 
 ### 6.1 `[Data] bodyparts` (`CostumeDescriptions::LoadBodyparts`)
 
-An unopenable file logs an error. The file is a sequence of sections; the loader remembers the most recent sex and the most recent `[DetailSwitchTable]`, which apply to the body-part sections that follow them.
+Body parts inherit `sex` and `[DetailSwitchTable]` from the most recent definitions. The loader logs an error if it cannot open the file.
 
 | Section | Handling | Source |
 |---|---|---|
@@ -354,7 +358,7 @@ An unopenable file logs an error. The file is a sequence of sections; the loader
 | `body_hardpoint` | string | empty | Hardpoint on the character it attaches to. | same |
 | `material_library` | string | none | Repeatable; each line appends one material library. | same |
 
-A second accessory with an equal id keeps the first.
+For duplicate accessory IDs, the loader keeps the first definition.
 
 ### 6.4 `[Body]`, `[Head]`, `[LeftHand]`, `[RightHand]`
 
@@ -364,11 +368,11 @@ A second accessory with an equal id keeps the first.
 | `mesh` | string | none | Mesh name. A part with an empty `nickname` or empty `mesh` is dropped silently. | same |
 | `multilevel` | any | n/a | Obsolete: warning only. | same |
 
-A part with an id already present in the same type keeps the first one.
+Within each body-part type, the first definition of an ID wins.
 
 ### 6.5 `[Data] costumes` (`CostumeDescriptions::LoadCostumes`)
 
-An unopenable file logs an error. Headers other than `Costume` log a warning and are skipped. The block's key/value pairs, in order:
+The loader logs an error if it cannot open the file. It reads only `[Costume]` sections and warns about other headers.
 
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
@@ -382,7 +386,7 @@ A costume whose id already exists keeps the first definition. Warning texts alwa
 
 ## 7. New-character templates (`[Data] NewCharDB`)
 
-Read by `NewChar::CDatabase::Load`. An unopenable file logs an error and returns false. A record whose id already exists is ignored (the first stays). All ids are `CreateID` hashes.
+`NewChar::CDatabase::Load` uses `CreateID` hashes and keeps the first record for each ID. If it cannot open the file, it logs an error and returns false.
 
 **`[Faction]`**
 
@@ -425,7 +429,7 @@ Any other header or key is ignored.
 
 ## 8. Petal database (`[Data] PetalDB`)
 
-`PetalInterfaceDatabase::LoadFromINI`. An unopenable file logs an error. Only the `ObjectTable` header is read; other headers are skipped. The key name selects the category (case-insensitive): `room` (category 0), `cart` (equipment cart), `prop`. Any other key logs "Invalid category", but its value is still parsed and then dropped.
+`PetalInterfaceDatabase::LoadFromINI` reads only `[ObjectTable]` sections and logs an error if it cannot open the file. Use `room` (category 0), `cart` (equipment cart) or `prop` as the key. Case does not matter. For unknown keys, the parser logs "Invalid category", reads the value and discards it.
 
 | Key | Type | Default | Meaning | Source |
 |---|---|---|---|---|
@@ -435,12 +439,7 @@ Any other header or key is ignored.
 
 ## 9. Reputation groups (`[Data] Groups`, `InitialWorld.ini`)
 
-`Reputation::Startup(path)` reads only the group *definitions* from the text file `InitialWorld.ini` (also the new-game seed, see [saves-and-initial-world.md](saves-and-initial-world.md)). Only `[Group]` headers are read; other headers are ignored. The block is parsed **by position, not by key name** apart from two checks:
-
-1. the first value line, whatever its key, is the group nickname (up to 15 characters; id = `MakeID(nickname)`);
-2. the second value line, whatever its key, is `ids_name` (`[0]`, integer);
-3. the third value line is `ids_info` if its key is `ids_info`, otherwise `ids_info = 0` (the line is consumed either way);
-4. the fourth value line is `ids_short_name` if its key is `ids_short_name`, otherwise 0.
+`Reputation::Startup(path)` reads the faction definitions in [`InitialWorld.ini`](saves-and-initial-world.md). It skips headers other than `[Group]`. **Keep the four lines in the order shown.** The loader reads the first two by position regardless of the key names. It consumes lines three and four even if the key names are wrong, in which case the corresponding IDs stay at 0.
 
 | Position | Expected key | Type | Default | Meaning | Source |
 |---|---|---|---|---|---|
@@ -455,13 +454,13 @@ Remaining lines of the block (for example `rep`) are ignored by `Startup`. The `
 |---|---|---|---|---|
 | `rep` | float, nickname | none | Repeatable `rep = value, other_group`: the group's feeling toward `other_group` (`MakeID`). A pair already present keeps its first value. A `[Group]` block with no `rep` line logs "save game has corrupted reputation data"; a group name that matches no loaded group skips its lines. | [Reputation.cpp](../../src/Game/Common/Reputation/Reputation.cpp#L240) |
 
-The saver writes the same block shape (`nickname`, then one `rep = <value>, <group>` per relation) through the save-game writer.
+Saved games store `nickname` followed by one `rep = <value>, <group>` line per relation.
 
 ---
 
 ## 10. Fuse files (`[Data] fuses`)
 
-Common only queues the (resolved) paths in `FuseDB::s_FuseINIFiles`; no file is opened here. The server (`ServerFuseDB::LoadFile`) and the client (`ClientFuseDB::LoadFile`) later open each queued file; the actions they define are described in [server.md](server.md) and [client-world-fx-effects.md](client-world-fx-effects.md). What Common itself contributes to the format are the base-class value readers:
+Common queues the resolved paths in `FuseDB::s_FuseINIFiles` and provides the shared readers below. The [server](server.md) (`ServerFuseDB::LoadFile`) and [client](client-world-fx-effects.md) (`ClientFuseDB::LoadFile`) open the queued files later and parse their own actions.
 
 | Section.Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
@@ -474,7 +473,7 @@ Common only queues the (resolved) paths in `FuseDB::s_FuseINIFiles`; no file is 
 
 ## 11. Weapon-modifier table (`[Data] WeaponModDB`)
 
-`WeaponModDBLoad`. An unopenable file logs an error. Only `[WeaponType]` headers are read; each block starts with no "current" weapon type.
+`WeaponModDBLoad` reads only `[WeaponType]` sections. Each section starts with no type selected. The loader logs an error if it cannot open the file.
 
 | Key | Type | Default | Meaning | Source |
 |---|---|---|---|---|
@@ -487,14 +486,16 @@ Example (synthetic): `shield_mod = shield_type_a, 0.75`.
 
 ## 12. Real-time-cutscene performance slider (`[Data] RtcSlider`)
 
-`RtcSlider::Load(path)`. An unopenable file logs an error. A header other than `RtcSlider` logs a warning and is skipped. A value line whose key is neither `set` nor `set_less` logs a warning.
+`RtcSlider::Load(path)` reads `set` and `set_less` in `[RtcSlider]` sections. It warns about other headers and keys and logs an error if it cannot open the file.
 
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
 | `set` | name, float | none | Repeatable `set = feature, threshold`. Both parameters required (else a warning, line ignored). The feature is enabled when the slider value is greater than or equal to the threshold. The first definition of a name wins. | [RtcSlider.cpp](../../src/Game/Common/Core/RTCSlider.cpp#L107) |
 | `set_less` | name, float | none | As `set`, but the feature is enabled when the slider value is strictly below the threshold. | same |
 
-A feature name with no entry is reported as a warning at query time and treated as enabled. Retail checked `fps_20_cap` and `fps_30_cap` for a base frame cap (20/30 fps, else `[Graphics] max_fps`, default 200); the decomp removes the 20/30 fps base cap ([deviations.md](../deviations.md#always-on-modern-improvements)). Room files may reference setting names as priorities (section 5); no check is made that a name exists.
+Room files can use slider setting names as priorities (section 5). The loader accepts any name. Looking up an undefined feature later logs a warning and treats it as enabled.
+
+Retail used `fps_20_cap` and `fps_30_cap` to limit frame rates on bases to 20 or 30 fps. The [decomp removes those limits](../deviations.md#always-on-modern-improvements). Only `[Graphics] max_fps` (default 200) applies.
 
 ---
 
@@ -504,9 +505,13 @@ A feature name with no entry is reported as a warning at query time and treated 
 
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
-| `log` | list | none | Repeatable `log = where[, kind[, severity]]`, one log channel per line (channels are pushed to the front of the list, except `$Window` channels, which are appended). `[0]` where: `$Text` (debugger output), `$Window` (message box, case-insensitive match on the `$` names) or any other text = file name, opened with `"wb"` (truncated). Longer than 127 characters is cut. `[1]` kind, default -1 (all kinds): a number or a quoted character such as `'c'` (character literals are accepted by the number parser); it is compared with the message flags shifted right by 4. `[2]` severity limit, default 100: messages whose severity (the low nibble of the message flags; 1 = error, 2 = warning, 3 = notice in the flags the code uses) is numerically above the limit are dropped. Neither `[1]` nor `[2]` is validated. A channel that cannot be activated (file cannot be opened) is dropped. | [ErrorHandler.cpp](../../src/Game/Common/Core/ErrorHandler.cpp#L369) |
+| `log` | list | none | Repeatable `log = where[, kind[, severity]]`. Each line adds a channel at the front of the list, except `$Window` channels, which go at the end. | [ErrorHandler.cpp](../../src/Game/Common/Core/ErrorHandler.cpp#L369) |
 
-Example (synthetic):
+* **Destination** (`[0]`). Use `$Text` for debugger output or `$Window` for a message box. Any other text names a log file. The two special names are case-insensitive. The loader truncates destinations to 127 characters, opens files in `"wb"` mode (erasing existing contents) and drops a channel if opening fails.
+* **Kind** (`[1]`, default -1 for all kinds). A number or quoted character such as `'c'` matches the message flags shifted right by four bits.
+* **Severity** (`[2]`, default 100). The low four bits of the flags encode severity. Errors are 1, warnings 2 and notices 3. The channel drops messages above the limit.
+
+Neither numeric filter is validated. In this example the message box shows only errors, while the file receives all message kinds.
 
 ```ini
 [Error]

@@ -5,15 +5,15 @@ icon: render
 order: 11
 guides: [game-loop, thorn-scenes, alchemy-effects, d3d8-to-d3d9-pipeline-rp9]
 ---
-freelancer.exe decides what is visible and in which order; the engine DLLs draw it. Objects are instances of [[EngBase::CEngineObject]]; [[CRenderManager]] in RendComp.dll culls them, picks a level of detail and hands mesh parts such as [[CFVMeshPart]] to their materials; Shading.dll and flmaterials.dll set render state and batch the draws; RP9.dll implements [[IRenderPipeline]] on Direct3D 9 ([[CDirectX9]]).
+freelancer.exe selects visible objects and sets the draw order. [[EngBase::CEngineObject]] manages model instances. In RendComp.dll, [[CRenderManager]] culls instances, selects a level of detail and submits mesh parts such as [[CFVMeshPart]] to their materials. Shading.dll and flmaterials.dll set render state and batch draw calls. RP9.dll implements [[IRenderPipeline]] using Direct3D 9 ([[CDirectX9]]).
 
 ## Entry points
-- [[CGameCamera::DrawScene]]: the camera's draw of the world in space.
+- [[CGameCamera::DrawScene]]: renders the space scene from the current camera.
 - [[CClientGameobj::SubmitDraw]]: how one game object submits its instance for drawing.
-- [[EngBase::CEngineObject]]: the engine component: archetypes, instances and the joint tree.
-- [[CRenderManager]]: the renderer: mesh plugins, culling and levels of detail.
-- [[CFVMeshPart]]: one part of a mesh: hook-up to materials, prepare and draw.
-- [[CMaterialBatcher]]: queues and sorts the submits of batched materials.
+- [[EngBase::CEngineObject]]: archetypes, instances and joint hierarchy.
+- [[CRenderManager]]: mesh plugins, culling and level selection.
+- [[CFVMeshPart]]: binds materials, prepares and draws one mesh part.
+- [[CMaterialBatcher]]: queues and sorts draw requests by material.
 - [[IRenderPipeline]]: the interface every draw goes through.
 - [[CDirectX9]]: the Direct3D 9 implementation of the pipeline.
 
@@ -27,5 +27,5 @@ freelancer.exe decides what is visible and in which order; the engine DLLs draw 
 - Deformable2: the deformable meshes of characters.
 
 ## Data files
-- DATA/FX/effect_types.ini [EffectType]: the draw order classes of effects.
+- DATA/FX/effect_types.ini [EffectType]: draw order by effect type.
 - DATA/SOLAR/stararch.ini [star] [star_glow] [lens_flare]: the stars and their glows.

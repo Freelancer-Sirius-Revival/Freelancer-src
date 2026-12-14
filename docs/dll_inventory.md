@@ -1,12 +1,18 @@
 # Freelancer DLL inventory
 
-This page lists the modules of the client and server: what each original DLL does, where its code is in the decomp, and whether the decomp rebuilds it.
+Use the tables to locate each client and server module in the source tree. **Decomp** marks
+modules built from source. **None** marks modules the project does not rebuild. See the
+[module notes](re/) for implementation details and [cross-DLL calls](cross_dll_protocol.md)
+for interface conventions.
 
-Details of a module are in `docs/re/<module>.md`, where such a page exists. Facts about single functions are in the comments at the functions. Calls through the vtable of another module are described in [cross_dll_protocol.md](cross_dll_protocol.md).
+`bin/DACOM.INI` sets `DllPath = .\` and loads the modules in `[Libraries]` from `bin\`.
+Use the rebuilt modules together. The game still needs the original [resource DLLs](#resource-dlls)
+and licence dialog. The repository excludes the original `FL_DevOnlyLibs.ini`.
 
-Status: **decomp** means the module is built from the sources named in its row. **none** means the decomp does not rebuild it.
-
-The original DLLs with code are never loaded; the original's resource DLLs, which hold only texts and dialogs, are used as shipped (see [Resource DLLs](#resource-dlls)). `bin/DACOM.INI` sets `DllPath = .\`, and every `[Libraries]` entry points into `bin\`. The original game lists its libraries in `[Libraries]` of its own `DACOM.INI`. The file `FL_DevOnlyLibs.ini` of the original is not in the repository. The list server library `gundll.dll` is not in `[Libraries]`: both programs load it by the path `..\exe\gundll.dll`. Every configuration builds `gundll.dll` into its own output folder (`bin\`, `bin_debug\`, `binasan\`). For a game started from one of these folders the path names the repository's `EXE\` folder, to which the Release build copies its library; the Debug and DebugASan games load that Release copy. In a game installation, where the program folder is itself named `EXE`, the path names the program folder, and the library is there with the other files of `bin\`.
+Both programs load `..\exe\gundll.dll` directly. Each configuration builds a copy in its
+own output folder, but only Release copies it to the repository's `EXE\` folder. Debug and
+DebugASan therefore load the Release copy too. An installed game loads the DLL from its own
+`EXE\` folder.
 
 ## Engine (the DACOM chain, order as in `[Libraries]`)
 
@@ -33,7 +39,7 @@ The original DLLs with code are never loaded; the original's resource DLLs, whic
 | `movie.dll` | intro video (`MediaPlayer::*`, WM ASF Reader graph) | `src/Engine/Movie` | decomp |
 | `imeui.dll` | IME UI (CJK) | `src/Engine/IMEUI` | decomp |
 
-`IVP` (physics) and `qhull` are part of the `Common` build; the libraries of other parties are described in [third_party.md](third_party.md). The interfaces shared between modules are in `src/include/`.
+`IVP` (physics) and `qhull` are part of the `Common` build; see [third-party libraries](third_party.md) for details. The interfaces shared between modules are in `src/include/`.
 
 ## Client, game world, server
 
@@ -68,26 +74,34 @@ More in [resources.md](re/resources.md).
 
 ## Plugins and mods built for the original
 
-A module built for the original game's program files does not work with the decomp and must not be added to its library lists. This applies to server plugins and hook libraries, and to client mods that are DLLs (`jflp.dll`, `HudShift.dll` above). Mods that consist of data files only (ini files, models, textures, sounds) are not affected.
+Use data mods (INI files, models, textures and sounds) with the decomp. Loading a binary
+plugin built for Freelancer 1.1 can crash the game. This affects server plugins, hook libraries
+and client mods such as `jflp.dll` and `HudShift.dll`.
 
-Three things differ, and each alone is enough:
+- **Code addresses.** A patch written for a fixed address in Freelancer 1.1 can overwrite
+  unrelated instructions in the rebuilt module.
+- **Export names and ordinals.** New names such as `PlayerDB::Logout` (originally
+  `PlayerDB::logout`) and changes to parameter types alter exported symbols. The rebuilt
+  `Common.dll` retains 1,155 of 3,859 original export names. `Server.dll` retains 377 of 524.
+  A missing name prevents loading. An import by ordinal can call the wrong function because
+  the ordinal depends on the alphabetical order of the exports.
+- **Standard library objects.** A string occupies 16 bytes in the original library and
+  28 bytes in the current one. A list iterator grew from 4 to 12 bytes. A function that
+  exchanges strings, lists, vectors or maps across DLLs requires matching layouts even
+  when its exported name is unchanged.
 
-- **Code addresses.** Such modules patch bytes at fixed addresses of the original program files and replace entries of its tables. The decomp's files have other addresses, so a patch overwrites unrelated code.
-- **Export names and ordinals.** The decomp's modules export other names than the original's. Functions and classes follow the decomp's naming rules (`PlayerDB::Logout`, where the original exports `PlayerDB::logout`), and several parameter types are declared differently (`wchar_t`, `bool`, `float` and standard library types). Of the 3859 names that the original `Common.dll` exports, 1155 exist in the decomp's `Common.dll`; of the 524 names of `Server.dll`, 377. The ordinals differ as well, because an ordinal follows from the alphabetical order of the module's own name list. A module that imports a missing name is not loaded. A module that imports by ordinal is loaded and calls another function.
-- **Standard library objects.** Strings, lists, vectors and maps of the original's 1998 standard library have another size and layout than those of the current one (a string has 16 bytes there and 28 here; a list iterator 4 and 12). A function that takes or returns such an object cannot be called correctly from a module built for the original, whatever its name.
-
-For the same reasons the decomp's modules and the original's cannot be mixed: all of them come from one build.
+Use one build for all game modules.
 
 ## Client startup order
-
-The client starts in this order:
 
 1. `freelancer.exe` `WinMain` calls `DALib::Startup`, which reads `DACOM.INI` and loads `[Libraries]`.
 2. It opens the `FileSystem` and checks that the components are present (`IHardpoint`, `IRenderer`, `ITextureLibrary`, `IMaterialLibrary`, `IAlchemy`, `IMaterialBatcher`).
 3. The render pipeline (RP9) is initialised.
 4. The resource DLLs named in `freelancer.ini` are loaded.
 
-The server module and the Content modules are not part of the start-up. They are loaded each time a game starts (a new game, a loaded game or a connection to a server), and at start-up only when `[Login]` in `freelancer.ini` names a login and a character:
+The client loads server and content modules when starting a session (new game, saved game
+or multiplayer connection). This happens during startup only if `[Login]` in
+`freelancer.ini` specifies both a login and a character.
 
 1. `StartServer` loads the server module: in single player the module named by `local_server` in `[Freelancer]` (`rpclocal.dll`, which loads `Server.dll`), in multiplayer `RemoteServer.dll`.
 2. In single player, the `Startup` of `Server.dll` reads the game data through `DataConfig` and loads the Content modules listed in `[Initial SP DLLs]`.
@@ -95,7 +109,9 @@ The server module and the Content modules are not part of the start-up. They are
 
 ## Address ranges of the retail modules
 
-These are the address ranges of the original program files at their preferred load addresses (image bases), taken from their PE headers. An address in the comments and documents is an address in this range of its module; find the row whose range contains it. The ranges of some modules overlap, because the original's image bases collide: Windows loads such a module at another address, but the addresses in the comments are always those of the image base.
+Source comments use the preferred image base from each original PE header. Find the range
+containing the address and check the module name. Some ranges overlap because multiple
+modules request the same image base. Windows may relocate a DLL at runtime.
 
 | Module | ImageBase | End | Size |
 |--------|-----------|-----|------|

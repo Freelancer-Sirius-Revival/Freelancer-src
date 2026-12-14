@@ -1,19 +1,16 @@
 # Freelancer Decomp
 
-The source code of **Freelancer** (Digital Anvil / Microsoft, 2003): the game client, the
-dedicated server and the engine DLLs, rebuilt in C++ from the program files of the original
-game. In these pages, "the decomp" is this rebuilt code and the programs built from it, and "the
-original" is the game as it was shipped, version 1.1.
+Freelancer Decomp reconstructs the **Freelancer** client, dedicated server and engine DLLs
+in C++ from the original game binaries (Digital Anvil / Microsoft, 2003). It runs on Windows
+10 and 11 and requires game data from an existing installation.
 
-The decomp builds with a current Visual Studio and runs on Windows 10 and 11. It plays with the
-game data of an installed Freelancer: the repository contains no game data.
-
-Documentation: [docs/README.md](docs/README.md).
+The [documentation](docs/README.md) calls this project "the decomp" and uses "original" or
+"retail" for Freelancer 1.1.
 
 ## Prerequisites
 
-- An installed copy of Freelancer, for its `DATA` folder (a modded `DATA` folder works as well)
-  and the eight resource DLLs of its `EXE` folder, which hold the game's texts.
+- A Freelancer installation with the `DATA` folder and eight resource DLLs in `EXE`.
+  You can use modded game data. The repository excludes the game data.
 - Visual Studio 2026 (platform toolset v145) with the *Desktop development with C++* workload,
   the *C++ MFC for latest v145 build tools (x86 & x64)* component (the dedicated server's window
   uses MFC) and a Windows 10 or 11 SDK. No DirectX SDK is needed. Everything builds as 32-bit.
@@ -37,11 +34,10 @@ msbuild src\Freelancer.sln -t:Build -p:Configuration=Release -p:Platform=Win32
 | Debug | `bin_debug\` |
 | DebugASan | `binasan\` (with AddressSanitizer) |
 
-`bin\` also holds the settings files the programs start with: `DACOM.INI`, `dacomsrv.ini`,
+Edit the configuration files in `bin\`. These include `DACOM.INI`, `dacomsrv.ini`,
 `freelancer.ini`, `flconfigdatabase.txt`, `NewPlayer.fl`, `MPNewCharacter.fl` and the
-template `decomp_extended.ini`. These are the files to edit; the Debug and DebugASan builds copy
-them, with the paths adjusted, and with them the original's resource DLLs that the set-up puts
-into `bin\` (see below).
+`decomp_extended.ini` template. Debug and DebugASan builds adjust the paths and copy these
+files and the resource DLLs to their output folders.
 
 ## Installing and running
 
@@ -59,82 +55,68 @@ set this up:
   Freelancer installation, replacing the original program files there. The installation's own
   resource DLLs stay in place, and its `DATA` folder is then `..\DATA`.
 
-Every module the programs load is built from `src\`, apart from two parts of the original that
-are used unchanged: the eight resource DLLs, which hold the game's texts, infocards, menus and
-dialogs and come from the installation's `EXE` folder, and `EBUEula.dll`, the licence dialog
-(from the repository root, or the installation root). The texts of the decomp's own features are
-in `DecompResources.dll`, which the solution builds; without it the programs show the same texts
-in English ([docs/re/resources.md](docs/re/resources.md)). The multiplayer server list library `gundll.dll` is loaded from `..\EXE\gundll.dll`: in a
-game installation that is the program folder; for the repository, the Release build copies the
-library to `EXE\`.
+The client and server reuse the original resource DLLs for text, infocards, menus and dialogs.
+They also load `EBUEula.dll` from the repository or installation root for the licence dialog.
+The solution builds [DecompResources.dll](docs/re/resources.md) for new interface text.
+If the DLL is missing, the programs display the English text.
 
-`src\ListServer` builds `listserver.exe`, a list server with which dedicated servers register
-and from which clients fetch the server list ([docs/listserver.md](docs/listserver.md)). The game
-does not need it.
+The multiplayer server browser loads `..\EXE\gundll.dll`. In a game installation this is
+already the program folder. In the repository the Release build copies the DLL to `EXE\`.
+
+The optional [list server](docs/listserver.md) in `src\ListServer` builds `listserver.exe`.
+Dedicated servers register with it so players can find them in the multiplayer browser.
 
 ## Differences from the original
 
-The gameplay is the original's: the numbers, the economy, the AI and the physics are unchanged,
-and so are the bytes of network packets and save files. The differences a player, server owner
-or modder meets:
+The default gameplay values, economy, AI and physics follow Freelancer 1.1. The decomp
+preserves the original network packet and save file formats.
 
-- **Modern defaults and always-on improvements.** The game starts in a borderless window that
-  covers the monitor at the desktop's resolution (`[Display] mode`; exclusive full screen and a
-  framed window are the other modes). 33 client settings (including `[Display] mode`,
-  `[Lighting] object_light_count`, and the 31 settings under [Defaults that differ from the original](docs/deviations.md#defaults-that-differ-from-the-original))
-  default to modern values and can be set back to the original's values, while unconditional
-  improvements (such as windowed gamma, mouse-wheel list scrolling and removing the 2003 CPU speed
-  test and base frame-rate cap) are always on. [docs/deviations.md](docs/deviations.md) lists all of
-  them and explains why.
-- **Bugs of the original are fixed.** Bug fixes with no gameplay or art trade-off are always on
-  without a toggle; the 5 fixes that alter vanilla balance, AI behaviour or previously hidden
-  stock nebula visuals are opt-in keys in `[Fixes]` of `decomp_extended.ini`, off by default
-  ([docs/deviations.md](docs/deviations.md#fixes-always-on-and-opt-in)).
-  [docs/retail_bugs_fixed.md](docs/retail_bugs_fixed.md) lists every fix, and
-  [docs/retail_bugs_kept.md](docs/retail_bugs_kept.md) the bugs that are kept on purpose.
-- **Features of Freelancer: HD Edition are part of the code.** The features of the patches
-  and plugins of this community modification are written into the decomp as its own code. No
-  art, data or plugin of HD Edition is used ([docs/hd_edition.md](docs/hd_edition.md); its
-  authors are named in [CREDITS.md](CREDITS.md)).
-- **Widescreen.** The cameras widen the view on screens wider than 4:3, and the interface stays
-  in its 4:3 proportions ([docs/deviations.md](docs/deviations.md)).
-- **Security checks.** The server checks packets and the reports of logged-in clients, and
-  limits connections that have not logged in. It adds no automatic kick or ban; kicking and
-  banning by hand from the server's accounts dialog work as in the original
-  ([docs/security.md](docs/security.md)).
-- **Current Windows.** Direct3D 9 in place of Direct3D 8, and the other changes the program
-  needs to run on Windows 10 and 11 ([docs/deviations.md](docs/deviations.md)).
+- **Display.** The client uses Direct3D 9 and starts in a borderless window at desktop
+  resolution. Widescreen cameras show more to the sides while the interface keeps its 4:3
+  proportions. Set `[Display] mode` to `fullscreen` or `window` for the other modes.
+- **Defaults.** You can restore the original values for [33 client settings](docs/deviations.md#defaults-that-differ-from-the-original).
+  Windowed gamma correction and mouse-wheel scrolling are built in. The client skips the
+  startup CPU benchmark and removes the separate frame rate cap at bases.
+- **Bug fixes.** Most [fixes](docs/retail_bugs_fixed.md) are always active. Five
+  [optional fixes](docs/deviations.md#fixes-always-on-and-opt-in) affect game balance, AI
+  or nebula visuals. Enable them individually under `[Fixes]`. See also
+  [bugs retained for compatibility](docs/retail_bugs_kept.md).
+- **Community features.** The project reimplements features from
+  [Freelancer: HD Edition](docs/hd_edition.md) in C++. The mod's artwork, game data and
+  plugins remain separate. See [credits](CREDITS.md).
+- **Server checks.** FLServer validates network packets and player reports and limits
+  pending logins. The [server guide](docs/security.md) explains when the server logs a
+  report, rejects a request or disconnects a player.
 
 ## Settings file
 
-`decomp_extended.ini` holds the decomp's own settings: values the original keeps in its code
-(distances, speeds, times, limits), the opt-in fixes of `[Fixes]`, and the display and interface
-options. It has 517 keys in 108 sections. The programs read it from the data folder and from
-beside the EXE; where both files set a key, the value beside the EXE counts, so a mod ships its
-values in `DATA` and a player overrides them in the program folder. A key that is not set keeps
-its default. `bin\decomp_extended.ini` is a template with every key commented out at its
-default. The reference of every key is [docs/ini/decomp_extended.md](docs/ini/decomp_extended.md).
+Use `decomp_extended.ini` to adjust display options, interface behaviour, gameplay limits
+and values that Freelancer 1.1 hardcodes. The [settings reference](docs/ini/decomp_extended.md)
+lists 517 keys in 108 sections.
+
+The game reads `DATA\decomp_extended.ini` first, then applies overrides from the file beside
+the executable. To override a mod setting, uncomment the corresponding key in the local
+template and change its value. Keys missing from both files use the built-in defaults.
 
 ## Compatibility
 
-- A decomp client plays on a server of the original game.
-- Mods that consist of data files (ini files, models, textures, sounds) work.
-- Plugins and patches built for the original program files do not load or do not work: server
-  plugins, hook libraries and client DLL mods. The decomp's modules export other names and have
-  other code addresses than the original's ([docs/dll_inventory.md](docs/dll_inventory.md)).
+- The decomp client can join an original Freelancer server.
+- Data mods can supply INI files, models, textures and sounds.
+- [Binary plugins and patches](docs/dll_inventory.md) that depend on the original code
+  addresses or exported names are incompatible. This includes server plugins, hook libraries
+  and client DLL mods.
 
 ## Code explorer
 
-`tools\explorer` is a web page for reading the code: the modules and their dependencies, the
-source with links between symbols, class hierarchies, the ini keys the code reads, the addresses
-of the original, and architecture guides. It runs locally with Python
-([tools/explorer/README.md](tools/explorer/README.md)).
+Run the [Code Explorer](tools/explorer/README.md) locally with Python to browse source files,
+follow symbol references and inspect module dependencies, class hierarchies, INI keys and
+original code addresses. The architecture guides link directly to the relevant code.
 
 ## Repository layout
 
 ```
 src\          the Visual Studio solution (Freelancer.sln) and all source code
-bin\          the Release build, the settings files and the resource DLLs of the set-up
+bin\          Release binaries, configuration files and resource DLLs
 EXE\          gundll.dll, copied here by the Release build
 docs\         documentation
 tools\        the code explorer, the settings file generator and the test harness

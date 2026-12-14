@@ -5,26 +5,26 @@ icon: economy
 order: 9
 guides: [netcode-authority]
 ---
-Goods are listed once ([[CGoodInfo]] in the good list) and each base has a market of base goods with prices and stock ([[BaseData]], [[MarketGoodInfo]]). The NeuroNet dealers on the client show those markets and send the purchase, the cargo and the cash change to the server, which keeps the player's credits and items in [[PlayerData]]; in multiplayer the server prices the purchase itself.
+[[CGoodInfo]] defines each good once. [[BaseData]] and [[MarketGoodInfo]] track local prices and stock at each base. The client's NeuroNet dealer screens display the market and send purchase, cargo and credit updates to the server. In multiplayer, the server calculates the purchase price and updates inventory and credits in [[PlayerData]].
 
 ## Entry points
-- [[CGoodInfo]]: one good: its category, archetype, nominal price, the addons of a ship package and the ammunition packed with a gun.
-- [[GoodList::FindByID]]: the lookup of a good by id.
-- [[BaseData]]: one base: its rooms and its market.
-- [[MarketGoodInfo]]: one good of a base market: the price after the base's multiplier, stock limits and whether the base buys, sells or both.
+- [[CGoodInfo]]: category, archetype, base price, ship package extras and bundled ammunition.
+- [[GoodList::FindByID]]: looks up a good by ID.
+- [[BaseData]]: rooms and market at one base.
+- [[MarketGoodInfo]]: local price after applying the base multiplier, stock limits and buy/sell rules.
 - [[CNNInventory::BuyFromDealer]]: the client's purchase from a dealer.
 - [[ClientMarketGetPrice]]: the price the client shows for a good at a base.
-- [[PlayerData::AdjustCash]]: the server's change of the player's credits.
-- [[AntiCheat::CashChange]]: the server's own price of a purchase in multiplayer.
+- [[PlayerData::AdjustCash]]: updates the player's balance on the server.
+- [[AntiCheat::CashChange]]: checks multiplayer purchase prices.
 
 ## Modules
 - Common: goods in [[src/Game/Common/Archetypes/GoodList.cpp]] and bases and markets in [[src/Game/Common/Bases/BaseData.cpp]].
 - Freelancer: the dealer and trade screens in `src/Freelancer/Client/NeuroNet/Economy`.
 - Server: cash, cargo and the trade checks in [[src/Game/Server/PlayerData.cpp]] and [[src/Game/Server/AntiCheat.cpp]].
-- Content: base characters and the mission vendors of the bars.
+- Content: base characters and mission vendors in bars.
 
 ## Data files
 - DATA/EQUIPMENT/goods.ini [Good]: commodities and ship packages; the other `*_good.ini` files list equipment goods.
-- DATA/EQUIPMENT/market_commodities.ini [BaseGood]: what each base sells and buys, at which price factor.
+- DATA/EQUIPMENT/market_commodities.ini [BaseGood]: local buy and sell lists and price multipliers.
 - DATA/EQUIPMENT/market_ships.ini [BaseGood]: the ships each base sells.
 - DATA/UNIVERSE/universe.ini [Base]: the bases of the universe and their files.

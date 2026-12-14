@@ -1,10 +1,8 @@
 # Retail packet format: quirks to preserve
 
-The decomp stays compatible with retail servers and clients. Both ends of a connection must agree on the bytes, so every asymmetry of the retail wire format is reproduced. Do not fix them. A fix on one side alone puts bytes on the wire, or reads bytes from it, that the other end does not expect. What a receiver does with a malformed packet is a separate matter. It can be made safer without changing the format.
+Original and rebuilt clients and servers must agree on every byte in a packet. Some original encoders and decoders handle the same field differently. Changing just one end would break compatibility. Receivers can still validate malformed packets without changing the format.
 
-The decomp preserves these packet quirks for retail compatibility. The packet model is in [rpclocal.md](rpclocal.md).
-
-Conventions:
+See [rpclocal.md](rpclocal.md) for the packet model.
 
 - Addresses without a module name are in `rpclocal.dll` of the original.
 - The decomp code is in `src/Network/RPCLocal/`. Its comments (`Containers.cpp`, `Transport.cpp`, `PayloadChannel*.cpp`) carry the addresses too. The decomp's rpclocal has no field-by-field encoders and decoders (see [deviations.md](../deviations.md), "rpclocal: the packet classes have no field-by-field Encode and Decode"), so a quirk of the original's encoders and decoders has no rpclocal code to point at.
@@ -19,7 +17,7 @@ Conventions:
 
 ### 1.2 Delivery: always through the queue, some from file-level statics
 
-There is no synchronous delivery. All types go through the queue, as in retail. Retail delivers some types from `.data` objects, so they are not reentrant there either. The decomp keeps file-level statics for them (see ch2 section 3.1 and ch3 `LOGIN` and `CREATENEWCHAR`).
+Both versions queue all packets. The original uses shared `.data` objects for some packet types, so delivery is not reentrant. The decomp preserves this behaviour with file-level statics (see ch2 section 3.1 and ch3 `LOGIN` and `CREATENEWCHAR`).
 
 ### 1.3 Session id passed by reference
 
@@ -41,7 +39,7 @@ Packet slot `+0x0c` (`Dump(std::ostream&)`): 12 of the 162 types have a body, th
 
 ### 1.7 Bytes retail never writes
 
-Where retail leaves padding or the tail of a field uninitialised, the decomp writes zeros. It is described in [deviations.md](../deviations.md#all-modules-indeterminate-stack-bytes-are-written-as-zeros), which lists the places where such bytes reach the wire. The wire size and the bytes that retail does write are the same.
+The decomp zeroes unused padding and field tails. The packet size and all bytes written by the original stay the same. See [deviations.md](../deviations.md#all-modules-indeterminate-stack-bytes-are-written-as-zeros) for the affected fields.
 
 ## 2. Channel 1 (`FLPACKET_COMMON_*`, both directions)
 
@@ -89,7 +87,7 @@ ch2 `0x02 LOGINRESPONSE`, `0x06 DESTROYOBJECT`, `0x0a ACTIVATEOBJECT`, `0x21 SYS
 
 ### 3.3 `0x08 CHARSELECTVERIFIED`
 
-`payload+0x04` is neither written nor read by anyone.
+Both the encoder and decoder skip `payload+0x04`.
 
 ### 3.4 `0x28 CREATELOOT`: the swap of `record+0x2c` / `record+0x30`
 
@@ -143,4 +141,4 @@ The string decoder takes `wcslen` of a copy with a terminator (`06d992d2`) — a
 
 ## Source comment references
 
-A comment next to code that reproduces one of these quirks states what retail does at the address and that the decomp matches it. It points here for the reason (`docs/re/packet_format_quirks.md`). Each quirk is listed in the section of its channel and packet type.
+Source comments record the original address and behaviour. This reference (`docs/re/packet_format_quirks.md`) groups those comments by channel and packet type.

@@ -1,6 +1,6 @@
 ---
 title: Multiplayer client and server authority
-summary: Which multiplayer events the client decides versus the server (weapons, movement, collisions, docking, trade) and what the decomp server validates.
+summary: Learn which events the client simulates, which decisions the server makes and how the decomp validates reports.
 cover: media/netcode-authority/cover.svg
 audience:
   - contributors
@@ -35,46 +35,46 @@ recipe: tools/harnesses/fl_probe/scenarios/scene_netcode_fight.ini
 
 ## Authority by event
 
-The [server checks](../security.md) mark dropped reports as *ignored* and accepted reports as *logged*. Both generate log entries.
+In the table, *ignored* means the [server checks](../security.md) reject a report. *Logged* means the server accepts the report and records the discrepancy, subject to the logging settings.
 
 | Event | Authority | Recipients | Server checks |
 |---|---|---|---|
-| A player's ship flies | That player's client (its own physics) | Server (position reports), which passes them to the players who see the ship | Ignored: a report for a ship not the sender's, a position, time or orientation that is not a valid number. Logged: speed over 2 s and steps between reports above cruise speed. The ship is destroyed beyond `[Server] max_distance_from_origin`. |
+| Player movement | The player's client | The server relays positions to nearby players. | Rejects invalid position, time or orientation values and reports for other ships. Logs excessive speed over two seconds or between updates. Destroys ships beyond `[Server] max_distance_from_origin`. |
 | An NPC flies | Server (AI and physics) | The clients that see it | - |
-| A player fires a gun | That player's client, at once | Server, which passes the shot to the players who see the ship | Ignored: a ship not the sender's. The server requires the launcher and its ammunition and draws both. |
-| A player's gun round hits | The shooter's client | Server (hit report), which applies the damage | Ignored: neither the attacker nor the hit object is the sender's; a munition none of the ship's launchers fires. Logged: hit rate, distance to the target, impact point. |
-| An NPC's gun round hits | Server (its own rounds) | Clients (damage); they draw the round as a picture only | - |
-| A missile or torpedo hits | Server; a direct hit on a player's ship is reported by that player's client | Clients | Ignored: a report on an object not the sender's. Logged: a shooter that carries no launcher of that munition. |
+| Player gunfire | The player's client | The server notifies players who can see the ship. | Verifies ownership, checks the launcher and ammunition and deducts ammunition and power. |
+| Player projectile hit | The shooter's client | The server applies damage. | Rejects unrelated hits and ammunition that the firing player cannot use. Checks hit rate, range and impact point. |
+| NPC projectile hit | Server | Clients display projectiles and receive damage updates. | - |
+| Missile or torpedo impact | Server, except direct hits on player ships | The affected player's client reports direct hits to the server. | Rejects reports for other players' ships. Logs discrepancies between launcher and munition types. |
 | A missile, mine or countermeasure explodes | Server | Clients | - |
-| A player's ship collides | That player's client (damage from speeds and masses) | Server | Ignored: an object not the sender's; a damage that is not a finite, non-negative number. |
+| Player collision | The player's client, using speed and mass | Server | Rejects reports for other objects and negative or non-finite damage values. |
 | Two NPC objects collide | Server | Clients | - |
-| A Badlands asteroid destroys a ship | The ship owner's client | Server | Ignored: an object not the sender's. |
+| Destruction by a Badlands asteroid | The ship owner's client | Server | Rejects reports for other objects. |
 | A damaging zone (radiation, cloud) hurts a ship | Server, from its copy of the ship's position | Clients | - |
 | Shield, hull and equipment damage; destruction | Server | Clients that see the object | - |
 | Loot drops from a wreck | Server | Clients | - |
-| A tractor beam picks up loot | Server (range, hold space, the pull) | Clients | Ignored: a ship not the sender's. |
-| A mined asteroid drops loot | The miner's client (asteroid, chance, count) | Server, which creates the loot | Ignored: another system or a base, a position far from the ship, loot or a count that no zone there drops. Logged: report rate. |
-| A ship docks | Server (dock queue, docking sphere) | Client | Ignored: a landing report while the ship is outside a granted docking sphere. |
+| A tractor beam picks up loot | Server (range, hold space, the pull) | Clients | The server ignores requests for another player's ship. |
+| Asteroid mining | The miner's client selects the asteroid, rolls for loot and determines quantity. | The server creates the loot. | Checks system, location, loot type, quantity and report rate. |
+| A ship docks | Server (dock queue, docking sphere) | Client | The server ignores landing reports outside the assigned docking sphere. |
 | A ship launches | Server (launch point, new ship) | Clients | - |
-| A ship enters a trade lane | The player's client announces it | Server, which passes it on | Ignored: a ship not the sender's. |
-| A purchase or sale at a base | Client computes the price; server prices what it can | Server, which sets cash and items | Replaced or capped and logged where the server can price; see [Cash](../security.md#cash). |
-| Equipment, cargo and hull health while docked | Client's claim | Server, which stores it | The original cheat detector at the next launch; a hull that heals without a payment is logged. |
-| Two players trade | Server (money and items it holds, hold space) | Both clients | Logged: distance between the ships above 1500 m. |
+| A ship enters a trade lane | The player's client announces it | Server, which passes it on | The server ignores requests for another player's ship. |
+| Purchases and sales at a base | The client proposes a price. The server verifies it when possible. | The server updates credits and inventory. | The server [recalculates or caps amounts](../security.md#cash) and logs discrepancies. |
+| Equipment, cargo and hull health while docked | Client | The server stores the reported values. | The original cheat detector checks the next launch. The server logs unexplained increases in hull health. |
+| Player trade | Server | Both clients | Checks funds, inventory and cargo space. Monitors distance against the 1,500 m trade limit plus tolerance. |
 | Missions (offers, objectives, rewards) | Server (`Content.dll`) | Clients | - |
 | Chat and groups | Server (routes chat, keeps groups) | Clients | The sender of a chat line is the connection it came on. |
 
-The same split as a picture: the reports cross from the client side to the server, where the decomp's tests sit in front of the code that applies them.
+The server validates incoming reports before applying their effects to the simulation.
 
 ```mermaid
 flowchart LR
-  subgraph CL["The player's client decides"]
+  subgraph CL["Client simulation"]
     Fly["Own ship's flight"]
-    Hit["Hits of own gun rounds"]
+    Hit["Hits from player gunfire"]
     Own["Missile hits and collisions on own ship"]
     Mine["Mined asteroid drops"]
-    Base["Prices, equipment, hull in a base"]
+    Base["Prices, equipment and hull at a base"]
   end
-  subgraph SV["The server decides"]
+  subgraph SV["Server simulation"]
     Test["AntiCheat tests"]
     Apply["Damage, destruction, loot"]
     Npc["NPC flight, NPC rounds, blasts, zones"]
@@ -105,11 +105,11 @@ flowchart LR
 - **Local input response.** The client handles steering, acceleration, collisions and [gunfire](#/trail/firing-a-gun) in the input frame. A player can register a hit before the server receives the report.
 - **Server workload.** The server receives player movement and hit reports instead of simulating each player's flight and gun rounds. [[CObserver::Update]] stops adding records when a connection reaches 90% of its bandwidth limit (`BANDWIDTH_CEILING`). See [Ship position synchronisation](#/guide/netcode-ship-updates).
 
-The original server accepts client reports without validation. The decomp adds [server checks](#server-validation-in-the-decomp).
+The decomp adds [validation](#server-validation-in-the-decomp) to reports the original server trusted.
 
 ## Player and NPC hit detection
 
-A player's gun round exists on the clients only. The shooter's client fires, draws the rounds and finds the hit; the server applies it:
+For player gunfire, clients simulate the rounds. The shooter's client detects the hit and sends a report to the server, which applies damage.
 
 ```mermaid
 sequenceDiagram
@@ -118,17 +118,17 @@ sequenceDiagram
   participant O as Other clients
   C->>C: fire key: launcher rules, rounds drawn
   C->>S: FIREWEAPON (hardpoints, aim point)
-  S->>S: launcher and ammunition drawn, no round created
+  S->>S: Check launcher, deduct ammunition and power
   S->>O: FIREWEAPON (players who see the ship)
-  O->>O: rounds drawn as pictures
-  C->>C: a round touches the target on this screen
+  O->>O: Draw projectiles
+  C->>C: Detect collision with target
   C->>S: SPMUNITIONCOLLISION (munition, attacker, object, point)
   S->>S: AntiCheat test, damage list applied
   S->>C: DAMAGEOBJECT
   S->>O: DAMAGEOBJECT
 ```
 
-An NPC's gun round exists on the server, and every client draws a copy of it:
+For NPC gunfire, the server simulates the rounds and detects collisions. Clients draw local copies.
 
 ```mermaid
 sequenceDiagram
@@ -145,7 +145,7 @@ sequenceDiagram
   S->>O: DAMAGEOBJECT
 ```
 
-The server's gun creates rounds only for its own shots, and only in multiplayer. [[CSrvGun::Fire]], the path of an NPC's or a turret's shot, applies the launcher rules and then launches either guided munitions or bullets:
+In multiplayer the server creates bullets only for shots it initiates. [[CSrvGun::Fire]] applies the launcher checks for NPCs and turrets, then creates the guided munition or bullets.
 
 :::excerpt CSrvGun::Fire
 from: if \(launcher->Fire\(target\) != FIRE_OK\)
@@ -153,13 +153,13 @@ to: LaunchBullets\(target\);
 caption: Server-side launcher checks and multiplayer projectile creation
 :::
 
-A player's shot takes [[CSrvGun::FireUnchecked]], which creates no bullet. [[CSrvLauncher::UseAmmo]] requires an intact launcher and enough ammunition and draws ammunition and power; the refire delay and the other rules of [[CELauncher::CanFire]] are the client's to apply.
+For a player shot, [[CSrvGun::FireUnchecked]] skips bullet creation. [[CSrvLauncher::UseAmmo]] checks launcher integrity and ammunition, then deducts ammunition and power. The client handles refire delays and the other [[CELauncher::CanFire]] rules.
 
 :::excerpt CSrvGun::FireUnchecked
-caption: A client's shot: ammunition used, a guided munition launched, no bullets
+caption: The server tracks ammunition and creates guided projectiles for player shots.
 :::
 
-On the client every round runs the same collision code. In multiplayer only a round of the player's own ship reports its hit ([[CClientBeamGameobj::ReportCollisionToServer]]); the rounds of NPCs and of other players play their hit effects and stay silent:
+All rounds use the same client collision code. In multiplayer, [[CClientBeamGameobj::ReportCollisionToServer]] reports hits only for the local player's rounds. Rounds from NPCs and other players produce visual effects locally.
 
 :::excerpt CClientBeamGameobj::ReportCollisionToServer
 from: if \(!SinglePlayer\(\)\)
@@ -167,15 +167,15 @@ to: return;
 caption: Only the shooter's client reports a gun hit
 :::
 
-On the server a round of its own reports to the same function that a client's hit report reaches. [[CSrvBullet::OnCollision]] fills the same record a client sends and hands it to [[CStarSystem::MunitionCollision]], which builds the damage list:
+[[CSrvBullet::OnCollision]] records server-detected hits in the same format as client reports. Both paths call [[CStarSystem::MunitionCollision]] to build the damage list.
 
 :::excerpt CSrvBullet::OnCollision
-caption: A server round's hit, filled into the record of a client's hit report
+caption: Server and client hits share the same impact record.
 :::
 
 ## Missiles, mines and blasts
 
-Missiles and torpedoes are server objects for every shooter: [[CSrvGun::FireUnchecked]] launches the guided munition of a player's launcher on the server as well. The server steers them, and their proximity fuses and blasts happen there ([[CSrvGuided::Destroy]], [[CStarSystem::Explode]]); a blast damages every object in its radius, players' ships included. A missile's direct hit on a ship that a player owns is the exception: [[CSrvGuided::OnCollision]] leaves it to that player's client, which reports it ([[CClientGuidedGameobj::ReportCollisionToServer]]).
+The server simulates missiles and torpedoes for all shooters. [[CSrvGun::FireUnchecked]] creates guided projectiles for player shots. The server steers them, checks their proximity fuses and applies blast damage to all objects in range through [[CSrvGuided::Destroy]] and [[CStarSystem::Explode]]. For a direct hit on a player ship, [[CSrvGuided::OnCollision]] defers to the owner's client, which reports the impact through [[CClientGuidedGameobj::ReportCollisionToServer]].
 
 :::excerpt CSrvGuided::OnCollision
 from: A player-owned object
@@ -187,11 +187,11 @@ Mines, countermeasures and their explosions are server objects as well.
 
 ## Collisions and hazards
 
-A collision between a player's ship and anything else (an NPC, an asteroid, a station, another player) is decided by that player's client. [[CClientGameobj::ReportCollisionToServer]] computes the damage from the two speeds and masses and reports it only when the object hit belongs to the local player. The server does the opposite: [[CSrvGameObject::OnCollision]] handles collisions between its own objects and skips any whose partner is a player's object.
+The player's client detects collisions with NPCs, asteroids, stations and other players. [[CClientGameobj::ReportCollisionToServer]] calculates damage from the speeds and masses of both objects and reports only damage to locally owned objects. On the server, [[CSrvGameObject::OnCollision]] handles collisions between server objects and skips collisions involving player objects.
 
-The large asteroids of the Badlands destroy a ship outright; the ship owner's client reports that too ([[CCliMedAsteroidGameobj::ReportCollisionToServer]]).
+A large Badlands asteroid destroys a ship on contact. The ship owner's client reports the destruction through [[CCliMedAsteroidGameobj::ReportCollisionToServer]].
 
-Damaging zones (radiation fields, the clouds of some nebulas) are the server's: [[CSrvShip::TickZoneDamage]] adds the zone's damage rate times the ship's immersion in the zone at every step and, after the ship's first second in space, applies the sum whenever it exceeds 1% of the ship's total hit points. The position it uses is the server's copy of the ship, which follows the client's reports. `[Damage] armor_reduces_zone_damage` (default true) decides whether armour reduces this damage.
+The server calculates damage from radiation and nebula clouds using its latest estimate of the ship's position. Each tick, [[CSrvShip::TickZoneDamage]] multiplies the zone's damage rate by the ship's immersion and adds the result to a running total. After the first second in space, the server applies accumulated damage whenever it exceeds 1% of the ship's hit points. By default `[Damage] armor_reduces_zone_damage` lets armour reduce this damage.
 
 ## Movement and position
 
@@ -199,15 +199,15 @@ In multiplayer, the owning client runs physics for its own ship and sends positi
 
 ## Damage, destruction and loot
 
-All damage is applied on the server, whoever decided the hit: [[CStarSystem::MunitionCollision]] and [[CStarSystem::CollisionDamage]] build a [[DamageList]], the target's wrapper fills it (a shield that is up takes a munition's whole hit; otherwise the hull, a part or a piece of equipment; the [server object tree](#/tree/server-objects) holds the wrappers) and applies it. The server sends the list to every client that sees the object ([[CObserver::DamageObject]]), destroys an object whose hit points are gone and tells the clients ([[CObserver::OnObjectDestroyed]]). A client changes no hit points of its own: the health bars a player sees are the server's numbers, one round trip after the hit.
+The server applies all damage. [[CStarSystem::MunitionCollision]] and [[CStarSystem::CollisionDamage]] build a [[DamageList]]. The target's [server wrapper](#/tree/server-objects) assigns projectile damage to an active shield or, if the shield is down, to the hull, a part or equipment. [[CObserver::DamageObject]] sends the result to clients in view. If the object runs out of hit points, [[CObserver::OnObjectDestroyed]] announces its destruction. Health bars reflect the server's values, so a client-reported hit takes a round trip to appear.
 
 With PvP off in FLServer's configuration dialog (`g_AllowPvp`), [[CStarSystem::MunitionCollision]], [[CStarSystem::CollisionDamage]] and [[CStarSystem::Explode]] drop damage from a player's object to another player's object.
 
-Loot is the server's from start to end. A wreck drops its loot on the server ([[CSrvEqObj::DropLoot]]); a tractor beam is driven on the server, whose [[CETractor::VerifyTarget]] tests the distance against the tractor's range and the hold space against the server's copy of the ship. When the beam has pulled a crate in ([[CSrvTractor::Notify]]), [[CStarSystem::TractorLoot]] moves it into the cargo and tells the clients.
+The server creates wreck loot through [[CSrvEqObj::DropLoot]]. For tractor beams, [[CETractor::VerifyTarget]] checks range and available cargo space. Once [[CSrvTractor::Notify]] confirms pickup, [[CStarSystem::TractorLoot]] transfers the crate to the hold and notifies clients.
 
 ## Mining
 
-The small asteroids that break when shot are created by each client around its own camera; the server has none of them. When a round of the player's own ship breaks one, the client draws the chance of a drop against the zone's `dynamic_loot_difficulty` and the count between its `dynamic_loot_count` minimum and maximum, and reports the result ([[CCliDynamicAsteroidGameobj::OnCollision]]):
+Each client creates small, breakable asteroids near its camera. When a local shot destroys one, [[CCliDynamicAsteroidGameobj::OnCollision]] rolls for a drop using the zone's `dynamic_loot_difficulty`, selects a quantity within `dynamic_loot_count` and reports the result.
 
 :::excerpt CCliDynamicAsteroidGameobj::OnCollision
 from: double const roll
@@ -215,11 +215,11 @@ to: unsigned const quantity
 caption: Mining client rolls for drop probability and quantity
 :::
 
-The server creates the loot it is told of ([[CStarSystem::SpawnMinedLoot]]). The decomp's server tests that the report fits the place and a lootable zone ([[AntiCheat::AcceptMineAsteroid]]); the chance itself it cannot see, so it measures how often a player reports against how often the ship's guns can fire.
+[[AntiCheat::AcceptMineAsteroid]] checks the location and loot against nearby zones before [[CStarSystem::SpawnMinedLoot]] creates the drop. The server cannot reproduce the client's random roll, so it compares the report rate with the ship's firing rate.
 
 ## Docking, launching and trade lanes
 
-Docking is the server's decision in multiplayer. The client's dock request goes to `Content.dll`, which grants a port and puts the ship in the solar's dock queue ([Docking at a base](#/trail/docking-at-a-base)); the server lands the ship when its mount point is inside the port's docking sphere. A docking ring's ports are spheres of 40 m around `HpDockMountA` and `HpDockMountB` (`dock_ring` in `DATA/SOLAR/solararch.ini`). The stock client sends its own landing report only in single player; the decomp's server takes one in multiplayer only from a ship that is in a dock queue and inside the docking sphere, and lands it at that solar's base ([[Server::IServerImpl::Dock]]).
+In multiplayer, `Content.dll` assigns a port and adds the ship to the [docking queue](#/trail/docking-at-a-base). The server lands the ship when its mount point enters the assigned docking sphere. A docking ring has two 40 m spheres centred on `HpDockMountA` and `HpDockMountB` (`dock_ring` in `DATA/SOLAR/solararch.ini`). The original client sends landing reports only in single player. In multiplayer, [[Server::IServerImpl::Dock]] checks both the queue and the assigned sphere and uses the base associated with the port.
 
 :::media media/netcode-authority/dock_sphere.png
 caption: Planet Manhattan has two ports. A queued ship must bring its mount point inside the assigned 40 m sphere before the server lands it.
@@ -227,11 +227,11 @@ alt: Two cyan spheres mark HpDockMountA and HpDockMountB. The approaching ship i
 recipe: tools/harnesses/fl_probe/scenarios/scene_dock_sphere.ini
 :::
 
-Launching is the server's as well: [[Server::IServerImpl::PlayerLaunch]] takes the launch point from the base, creates the ship from the character the server holds and gives it launch invincibility; the client then flies the launch itself, and [the guide on ship updates](#/guide/netcode-ship-updates) describes where the server's copy of the ship starts. A trade lane trip starts with the client's announcement; the server checks that the ship is the sender's, passes the lane on to the other players and stops measuring the ship's speed while it is in the lane.
+[[Server::IServerImpl::PlayerLaunch]] selects the base's launch point, creates the ship from the saved character and grants temporary invincibility. The client flies the launch. See [ship updates](#/guide/netcode-ship-updates) for the initial position of the server's copy. At trade lane entry, the client reports the lane. The server verifies ownership, notifies other players and pauses speed measurements during transit.
 
 ## Trading, cash and cargo at a base
 
-Inside a base the client drives trade. For a purchase it sends the server three requests in a row: the purchase, the item for the hold and the change of cash ([Buying a commodity](#/trail/buying-a-commodity)). The original server applies the amount the client asks for. The decomp's server remembers the purchase and, for a good the base sells at a fixed price, charges its own price:
+When a player [buys a commodity](#/trail/buying-a-commodity), the client sends three requests in order. It records the purchase, requests the cargo and asks the server to deduct credits. The original server accepts the client's amount. The decomp records the purchase and calculates its own total for goods sold at a fixed price.
 
 ```mermaid
 sequenceDiagram
@@ -248,13 +248,13 @@ sequenceDiagram
   S->>C: SETCASH (the server's balance)
 ```
 
-Sales are paid at the server's price for stackable goods and capped for other items; a ship purchase sets the balance, capped at what the old ship and equipment are worth. Repairs, the used price of an item up to its cap, and the equipment, cargo and hull a docked client reports are the client's numbers; [security.md](../security.md#cash) lists each case. Trades between two players are the server's: [[Server::IServerImpl::AcceptTrade]] completes a trade only when both players hold the money and the goods offered and both holds have room.
+The server calculates resale prices for stackable goods and caps payments for other items. It also caps the balance after buying a ship. The client still calculates repairs and used prices within those limits and reports equipment, cargo and hull health. See [transaction checks](../security.md#cash) for details. For player trades, [[Server::IServerImpl::AcceptTrade]] verifies funds, ownership and available cargo space on both sides.
 
 ## Equipment, missions, chat and groups
 
-Equipment is mounted in a base on the client, which tells the server the new list ([[Server::IServerImpl::ReqEquipment]], [[Server::IServerImpl::ReqAddItem]]); the server stores it as reported. The test comes at the next launch, from the original cheat detector (below).
+While docked, the client updates mounted equipment through [[Server::IServerImpl::ReqEquipment]] and [[Server::IServerImpl::ReqAddItem]]. The server stores the reported list. The original cheat detector checks it at launch.
 
-Missions run on the server, in `Content.dll` ([A mission trigger fires](#/trail/a-mission-trigger-fires)): the offers on the job board, the objectives, the kills that count (from the server's own destruction events), and the rewards. The client contributes its acceptance, an abort, the end of a cutscene and the end of a comm line.
+On the server, `Content.dll` manages mission offers, objectives, confirmed kills and rewards through [mission triggers](#/trail/a-mission-trigger-fires). The client reports acceptance, cancellation and the end of cutscenes and dialogue.
 
 Chat passes through the server ([[Server_SubmitChat]]), which puts the sender's character name in front of the text and routes it to the private, local, system, universe or group recipients. The sender is the connection the packet came on, so a player cannot speak under another name. Groups are kept on the server; `[Group] max_members` (8) and `[Group] block_invites_on_mission` (true) set their limits.
 
@@ -272,19 +272,19 @@ The [ship synchronization comparison](#/guide/netcode-ship-updates) compares nor
 
 ### Trust in client reports
 
-The server cannot see what a client does not tell it. A collision, a Badlands asteroid or a missile's direct hit that the ship's own client never reports never happens on the server. A report the client does send says what the client decided: a hit at the range and rate the client claims, a position at the speed the client claims, a drop the client says it rolled. The original server acts on each of these as it arrives, and on reports a stock client never sends, such as damage to another player's object. The decomp's server narrows what a report can do to what a stock client sends; it measures the rest, logs it and leaves the judgement to the server's owner.
+The server relies on the ship owner's client to report collision damage, Badlands asteroid destruction and direct missile hits. Without a report, the server cannot reconstruct these events. The original server also trusted the reported movement, hits and mining results. The decomp rejects reports that contradict server data and logs unusual measurements for administrators to review.
 
 ## Server validation in the decomp
 
-The tests sit at the start of each handler, in [[src/Game/Server/AntiCheat.cpp]] ([[AntiCheat::AcceptMunitionCollision]], [[AntiCheat::AcceptObjCollision]], [[AntiCheat::AcceptMineAsteroid]], [[AntiCheat::AcceptObjUpdate]], [[AntiCheat::QueuedDockBase]], [[AntiCheat::CashChange]]). Each finding is one of three kinds:
+Each handler calls a check in [[src/Game/Server/AntiCheat.cpp]] before processing the report. The main checks cover hits ([[AntiCheat::AcceptMunitionCollision]]), collisions ([[AntiCheat::AcceptObjCollision]]), mining ([[AntiCheat::AcceptMineAsteroid]]), movement ([[AntiCheat::AcceptObjUpdate]]), docking ([[AntiCheat::QueuedDockBase]]) and transactions ([[AntiCheat::CashChange]]).
 
-| Kind | What it is | What the server does |
+| Category | Meaning | Server response |
 |---|---|---|
-| Impossible | A report that the server's own data rules out for a stock client: an object that is not the sender's, a munition its ship does not carry, a system it is not in, a loot table that does not exist there, a number that is not a number | Ignores the report and logs it |
-| Measured | A rate, range, speed or distance more than its margin above what the server computes | Keeps the report and logs it while `log_measured` is on |
-| Observed | A report the server cannot rule out for a stock client, or a cash claim it corrects | Keeps the report, or applies its own amount, and logs it |
+| Impossible | The report contradicts ownership, equipment, system or loot data, or contains an invalid number. | Rejects and logs the report. |
+| Measured | A rate, speed or distance exceeds the calculated limit plus a tolerance. | Accepts the report and logs it if `log_measured` is enabled. |
+| Observed | The report could be legitimate, or the server calculated a different transaction amount. | Logs the discrepancy and accepts the report or substitutes the calculated amount. |
 
-The hit report shows both kinds side by side. A hit by a ship that is not the sender's on an object that is not the sender's is ignored; a hit with a munition none of the ship's launchers fires is ignored; the rest is measured:
+For example, the server rejects a hit if the sender owns neither the attacker nor the target. For shots from the sender's own ship, it also checks whether the ship carries a compatible launcher. Valid reports still contribute to rate and distance measurements.
 
 :::excerpt AntiCheat::AcceptMunitionCollision
 from: bool const ownShipAttacks
@@ -292,15 +292,15 @@ to: return false;
 caption: Ownership checks for incoming hit reports
 :::
 
-No finding disconnects a player. Every check leaves a stock client's game as the original plays it, and the checks run only on a multiplayer server. [security.md](../security.md) describes every check, the log lines and their limits; [network_hardening.md](../network_hardening.md) gives each report with the original's behaviour and the decomp's test.
+These multiplayer checks preserve compatibility with the original client and do not disconnect players. See [server logs](../security.md) for reporting limits and [packet validation](../network_hardening.md) for the individual checks.
 
 ## Original cheat detector
 
-The original server has one test of its own: when it saves a character while the player is on a base, it compares what the player holds with what the base sells and with what the character had at base entry ([[PlayerData::CheckForCheats]]). That save happens at every launch from a base, at a disconnect while docked and at a server shutdown while docked. It finds equipment better than the ship's hardpoints take, ships or items this base does not sell, a worth above the worth at base entry plus the cash the server paid since, and more cargo than the hold takes. On a finding it writes `Possible cheating detected` to the log and to `cheaters.log`, tells every player and disconnects the player. The decomp keeps it and adds one line that names the worth surplus and the added items; [security.md](../security.md#original-cheat-detector) has the details.
+Both versions run [[PlayerData::CheckForCheats]] when saving a docked character at launch, disconnect or server shutdown. It checks equipment compatibility, local availability, cargo capacity and changes in net worth since arrival, allowing for payments the server made during the visit. If a check fails, the server logs `Possible cheating detected` in the server log and `cheaters.log`, alerts all players and disconnects the affected player. The decomp also logs excess value and newly acquired items. See [original cheat detector](../security.md#original-cheat-detector).
 
 ## Single player
 
-Single player runs the same server inside the game's process, connected through `rpclocal.dll`. The split differs in two places. The server creates no rounds for any gun ([[CSrvGun::Fire]] launches bullets only in multiplayer), and the client reports every round's hit, an NPC's as well, so all gun hits are decided by the client. The report tests of `AntiCheat.cpp` and the server's cash computation do not run.
+Single player hosts the server inside the client process and passes messages through `rpclocal.dll`. [[CSrvGun::Fire]] creates bullets only in multiplayer, so the single-player client reports every gun hit, including NPC hits. The multiplayer report checks in `AntiCheat.cpp` and server-side price calculations are disabled.
 
 ## Multiplayer settings
 
@@ -315,7 +315,7 @@ Single player runs the same server inside the game's process, connected through 
 | `[Group] max_members`, `block_invites_on_mission` | Server | Group size and the mission rule |
 | `[Trade] max_distance`, `[Market] max_good_price` | Client | The server expects the defaults (1500 m, 9 999 999 credits); other values produce log lines on a decomp server |
 
-The decomp has no key that moves a decision from one side to the other: the split is part of the packets both sides exchange, and a decomp client plays on an original server and the reverse.
+The packet format determines which side handles each event. This division is fixed to keep decomp clients and servers compatible with their original counterparts.
 
 ## Related pages
 

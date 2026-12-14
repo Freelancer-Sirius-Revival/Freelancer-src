@@ -1,6 +1,6 @@
 # Mission trigger actions (`Act_*`)
 
-Reference for the 85 actions a `[Trigger]` section can contain. A trigger may hold any number of `Act_*` lines; they run in file order when the trigger's condition becomes true. Parameters are read **positionally** from the comma-separated values of the line by each action's `Parse` function.
+When a `[Trigger]` condition becomes true, the mission runs its `Act_*` lines in file order. Each trigger accepts any number of actions. The 85 actions below use comma-separated arguments, which each action's `Parse` function reads by position.
 
 ## File location / how it is found
 
@@ -12,7 +12,8 @@ Reference for the 85 actions a `[Trigger]` section can contain. A trigger may ho
 * "Quaternion W,X,Y,Z" values are normalised and converted to a matrix at load time; an all-zero quaternion is not guarded.
 * Words listed for a value are the only ones the code compares (`stricmp`, case-insensitive unless noted); an unknown word silently keeps the default. There is no error message.
 * An action without values (`Act_GiveNNObjs`, `Act_PobjIdle`, `Act_RevertCam`) is written with the single placeholder value `no_params` in the stock missions; its `Parse` reads no value, so the text is not interpreted.
-* The column "Example from the stock missions" is a value line taken verbatim from the story mission files (`Missions\M01a\m01a.ini`, `Missions\M01b\m01b.ini`, `Missions\M02\m02.ini` ... `Missions\M13\m13.ini`), without the key name. A key that none of these files uses says so. The key names are matched case-insensitively, so the files spell some of them differently from the first column; such a spelling is named under the example with the number of lines that use it.
+* The examples reproduce values from the original campaign (`Missions\M01a\m01a.ini`, `Missions\M01b\m01b.ini` and `Missions\M02\m02.ini` through `Missions\M13\m13.ini`). Add the key from the first column. Key names ignore case. Alternate spellings and usage counts appear below the examples.
+
 * The stock missions do not use `Act_PilotParams`, `Act_PlayNN`, `Act_PlayerForm`, `Act_RelocateForm`, `Act_RepChangeRequest`, `Act_SetFlee` and `Act_SpawnShipRel`.
 * Where a bool is described with the word "true", the underlying `get_value_bool` accepts exactly `true`/`1`/`false`/`0` (see [parsers.md](parsers.md)).
 * Most actions return success even when their target does not exist; the cases that return failure (which only matters for the trigger bookkeeping) are not described.
@@ -35,10 +36,10 @@ Reference for the 85 actions a `[Trigger]` section can contain. A trigger may ho
 |---|---|---|---|---|---|---|
 | `Act_SetTitle` | 0: string id | int | 0 | Sets the mission title text and re-sends the objectives. | `21800` | [L599](../../src/Game/Content/Missions/MissionAct.cpp#L599) |
 | `Act_SetOffer` | 0: string id | int | 0 | Sets the mission offer text; unless the id is 0 or 1 it is also shown to the player (message type 8). Re-sends objectives. | `21805` | [L574](../../src/Game/Content/Missions/MissionAct.cpp#L574) |
-| `Act_SetNNObj` | 0: objective nickname<br>1: kind (optional) | id<br>str | 0<br>0x3a | Makes the `[NNObjective]` the single visible objective (cancels any NN path, hides all others, makes this one visible). Kind selects the state code: `OBJECTIVE` = 0x11a, `HISTORY` = 0x12a, `OBJECTIVE_HISTORY` = 0x13a; absent or other word = 0x3a. | `mlog_job` | [L995](../../src/Game/Content/Missions/MissionAct.cpp#L995) |
+| `Act_SetNNObj` | 0: objective nickname<br>1: kind (optional) | id<br>str | 0<br>0x3a | Cancels the navigation route and hides every objective except the specified `[NNObjective]`. Kind selects the state code: `OBJECTIVE` = 0x11a, `HISTORY` = 0x12a, `OBJECTIVE_HISTORY` = 0x13a; absent or other word = 0x3a. | `mlog_job` | [L995](../../src/Game/Content/Missions/MissionAct.cpp#L995) |
 | `Act_SetNNState` | 0: objective nickname<br>1: state | id<br>str | 0<br>4 | `ACTIVE` = 1, `INACTIVE` = 4, `COMPLETE` = 3, `FAILED` = 2; other words keep 4. (Value 1 is read even when absent, which gives 4.) | `mlog_21845, ACTIVE` | [L1031](../../src/Game/Content/Missions/MissionAct.cpp#L1031) |
 | `Act_SetNNHidden` | 0: objective nickname or `all`<br>1: hidden | id<br>bool | 0<br>visible | `all` hides every objective. Otherwise cancels the NN path and shows (`false`) / hides (`true`) that objective; value 1 is read even when absent (an empty value reads as `false`, i.e. show). | `mlog_21855, true` | [L963](../../src/Game/Content/Missions/MissionAct.cpp#L963) |
-| `Act_NNIds` | 0: string id<br>1: kind (optional) | int<br>str | 1<br>9 | Shows a text to the player: `OBJECTIVE` = message type 7, `HISTORY` = 8, `OBJECTIVE_HISTORY` = 9 (default 9). | `30000, HISTORY` | [L1072](../../src/Game/Content/Missions/MissionAct.cpp#L1072) |
+| `Act_NNIds` | 0: string id<br>1: kind (optional) | int<br>str | 1<br>9 | Displays a message of the specified type. `OBJECTIVE` = message type 7, `HISTORY` = 8, `OBJECTIVE_HISTORY` = 9 (default 9). | `30000, HISTORY` | [L1072](../../src/Game/Content/Missions/MissionAct.cpp#L1072) |
 | `Act_NNPath` | 0: travel string id<br>1: target string id<br>2,3,4: x,y,z (form A)<br>5: system nickname (form A, optional)<br>2: object label (form B)<br>3: system nickname (form B) | int<br>int<br>float<br>str<br>str (47)<br>str | 0<br>0<br>0,0,0<br>current system | Starts the "NN path": a guided route with objective text. **Form A** (value 4 present): the target is the position `x,y,z`; value 5, if present, names its system, else the player's current system. **Form B** (value 4 empty, value 2 present): value 2 is an object label; if value 3 (system) is present the object's position is looked up by enumerating that system (0,0,0 if not found), otherwise the position is left at 0,0,0 and resolved from the label while the path runs. `Act_SetNNObj` and `Act_SetNNHidden` (non-`all`) cancel the path. | `22210, 22210, dock_ring_Li01_01, Li01` | [L2850](../../src/Game/Content/Missions/MissionAct.cpp#L2850) |
 | `Act_MarkObj` | 0: label<br>1: mode | str (47)<br>int | empty<br>0 | `pub::Player::MarkObj` on the object(s) with that label: mode 1 marks (and remembers the name for saves), 0 unmarks; other values are passed to the engine and the bookkeeping returns failure. | `escort, 1` | [L2161](../../src/Game/Content/Missions/MissionAct.cpp#L2161) |
 | `Act_PopUpDialog` | 0: title string id<br>1: text string id<br>2: buttons (optional) | int<br>int<br>str | 1<br>1<br>0 | Shows a pop-up. Buttons: `YES_NO` = 3, `YES_NO_LATER` = 7, `CLOSE` = 8; absent/other = 0. The player's answer is tested with `Cnd_PopUpDialog`. | `21891, 21925, CLOSE`<br>Also written `Act_Popupdialog` in 16 of 18 uses. | [L1772](../../src/Game/Content/Missions/MissionAct.cpp#L1772) |
@@ -77,8 +78,8 @@ Reference for the 85 actions a `[Trigger]` section can contain. A trigger may ho
 
 | Key / entry | Values (positional) | Type | Default | Meaning / allowed values | Example from the stock missions | Source |
 |---|---|---|---|---|---|---|
-| `Act_GiveObjList` | 0: NPC name or `Player`<br>1: `[ObjList]` nickname | str (47)<br>id | -<br>0 | Gives the NPC the directive list (it loses its guide). | `fp7base_escort1, ol_fp7_goto_convoy1` | [L2017](../../src/Game/Content/Missions/MissionAct.cpp#L2017) |
-| `Act_GiveMB` | 0: NPC name<br>1: `[MetaBehavior]` nickname | str (47)<br>id | -<br>0 | Gives the NPC the first guide of the list. | `quint, mb_to_Leeds` | [L1978](../../src/Game/Content/Missions/MissionAct.cpp#L1978) |
+| `Act_GiveObjList` | 0: NPC name or `Player`<br>1: `[ObjList]` nickname | str (47)<br>id | -<br>0 | Replaces the NPC's current guide with the specified list of orders. | `fp7base_escort1, ol_fp7_goto_convoy1` | [L2017](../../src/Game/Content/Missions/MissionAct.cpp#L2017) |
+| `Act_GiveMB` | 0: NPC name<br>1: `[MetaBehavior]` nickname | str (47)<br>id | -<br>0 | Assigns the first guide in the `[MetaBehavior]` list to the NPC. | `quint, mb_to_Leeds` | [L1978](../../src/Game/Content/Missions/MissionAct.cpp#L1978) |
 | `Act_PobjIdle` | none | - | - | Sends an idle directive to the player's ship. | `no_params`<br>Also written `Act_PObjIdle` in 6 of 42 uses. | [L556](../../src/Game/Content/Missions/MissionAct.cpp#L556) |
 | `Act_PlayerForm` | 0: formation nickname<br>1: NPC name | id<br>str (47) | none<br>empty | Forms the player and the NPC into the formation from `formations.ini`. | Not used in the stock missions. | [L2920](../../src/Game/Content/Missions/MissionAct.cpp#L2920) |
 | `Act_SetPriority` | 0: label<br>1: priority | id<br>str | 0<br>0 | `NORMAL` -> 1, `ALWAYS_EXECUTE` -> 0, other words 0; applied to NPCs with the label. | `lbl_friends, NORMAL` | [L1821](../../src/Game/Content/Missions/MissionAct.cpp#L1821) |
@@ -103,16 +104,14 @@ Reference for the 85 actions a `[Trigger]` section can contain. A trigger may ho
 
 ## Nag actions
 
-A "nag" is a watcher object that belongs to a mission and is keyed by its nag id. It plays NPC or NN voice lines while the player ignores an instruction. All nag processing is suspended while `Act_NagClamp` is `true`. `Act_NagOff` removes a nag.
+A mission uses a "nag" to play an NPC or navigation reminder when the player ignores an instruction. Each reminder has an ID. `Act_NagOff` removes one reminder, while `Act_NagClamp = true` pauses all of them.
 
-The two distance nags share one engine:
+Both distance reminders use the same timing rules.
 
-1. When the player's ship is farther than `distance` from the target (the current position of an object, or a fixed point), a 20 s timer starts.
-2. At each timeout, if the player has moved less than 900 units closer since the last check and is still farther than `distance`, a line is played. The line is `nag_pos`, `nag_dst_ship`, `nag_dst_base`, `nag_dst_hole`, `nag_dst_gate` or `nag_dst_tl`, chosen from the type of the target, with the voice of the speaker.
-3. Every finished nag comm spends one of 4 nags. When they are exhausted, the mission is set to `FAIL` with the *fail text id*.
-4. The nag ends when the player docks with or enters the target (base, gate, hole or trade lane).
-
-If the speaker is flying in the formation of the player, no line is played.
+1. When the ship moves beyond `distance` from the target object or fixed point, a 20-second timer starts.
+2. At each timeout, the speaker reminds the player if the ship is still outside that distance and has moved less than 900 units closer since the last check. The target type selects `nag_pos`, `nag_dst_ship`, `nag_dst_base`, `nag_dst_hole`, `nag_dst_gate` or `nag_dst_tl`. A speaker in the player's formation stays silent.
+3. When the fourth reminder finishes playing, the mission enters `FAIL` and displays the *fail text id*.
+4. Docking at the target base or entering the target gate, jump hole or trade lane ends the reminder.
 
 | Key / entry | Values (positional) | Type | Default | Meaning / allowed values | Example from the stock missions | Source |
 |---|---|---|---|---|---|---|
@@ -127,7 +126,7 @@ If the speaker is flying in the formation of the player, no line is played.
 | Key / entry | Values (positional) | Type | Default | Meaning / allowed values | Example from the stock missions | Source |
 |---|---|---|---|---|---|---|
 | `Act_SendComm` | 0: sender label<br>1: receiver label (or `anyone`, `Player`)<br>2: comm text nickname<br>3: duration (optional)<br>4: voice nickname (optional)<br>5: comm type (optional, with 4)<br>6: head (optional)<br>7: body<br>8...: accessories | str (47)<br>str (47)<br>nick<br>int<br>str<br>int<br>str | -<br>-<br>0<br>-1<br>none<br>0 | Plays a comm from a ship in the player's system. Duration must be -1 or 1..10 (seconds); any other number (including 0) becomes -1, which means 0.5 s (1.0 s when the receiver is the player's ship). Values 4 onwards are only read when value 4 is present; value 6 `NO_HEAD` means no head part; a costume given here is registered with the mission when the receiver is `Player`. | `transport1, escort, DX_M01_0560_TRANSPORT1` | [L2299](../../src/Game/Content/Missions/MissionAct.cpp#L2299) |
-| `Act_EtherComm` | 0: voice nickname<br>1: comm type<br>2: receiver label<br>3: comm text nickname<br>4: duration<br>5: head (or `NO_HEAD`)<br>6: body<br>7...: accessories | str<br>int<br>str (47)<br>nick<br>int<br>str | 0<br>0<br>empty<br>0<br>-1 | A comm that comes from nowhere (no sender ship). All values are read (none optional); the duration rule is as for `Act_SendComm`. | `M01a_newark, 196773, Player, DX_M01_0140_STATION_NEWARK, -1, br_captain_head, li_rockford_body`<br>Also written `Act_Ethercomm` in 93 of 236 uses. | [L2411](../../src/Game/Content/Missions/MissionAct.cpp#L2411) |
+| `Act_EtherComm` | 0: voice nickname<br>1: comm type<br>2: receiver label<br>3: comm text nickname<br>4: duration<br>5: head (or `NO_HEAD`)<br>6: body<br>7...: accessories | str<br>int<br>str (47)<br>nick<br>int<br>str | 0<br>0<br>empty<br>0<br>-1 | Plays a message without a sender ship. All parameters are required. Duration follows the `Act_SendComm` rules. | `M01a_newark, 196773, Player, DX_M01_0140_STATION_NEWARK, -1, br_captain_head, li_rockford_body`<br>Also written `Act_Ethercomm` in 93 of 236 uses. | [L2411](../../src/Game/Content/Missions/MissionAct.cpp#L2411) |
 | `Act_PlayNN` | 0: message nickname | nick | 0 | Plays a navigation-network voice message. | Not used in the stock missions. | [L495](../../src/Game/Content/Missions/MissionAct.cpp#L495) |
 | `Act_PlaySoundEffect` | 0: sound nickname | nick | 0 | Plays a sound effect for the player. | `depot_wallah_srtc` | [L515](../../src/Game/Content/Missions/MissionAct.cpp#L515) |
 | `Act_PlayMusic` | 0,1,2,3: track nicknames<br>4: float (optional)<br>5: bool (optional) | nick<br>float<br>bool | 0,0,0,0<br>-1.0<br>false | Sets the player's music (`pub::Audio::SetMusic`, a 4-id + float + flag record). Values 0..3 are the space, danger, battle and override music; value 4 is the fade and value 5 the play-once flag. A value that is empty or the word `none` leaves its slot (or, for 4 and 5, the default) unchanged. If value 0 is empty or the word `no_params` the music is cancelled instead (`pub::Audio::CancelMusic`). | `none, none, none, music_srtc_initial_cue, 3` | [L1119](../../src/Game/Content/Missions/MissionAct.cpp#L1119) |
@@ -141,7 +140,7 @@ If the speaker is flying in the formation of the player, no line is played.
 
 ## Random population and space clamps
 
-These switch global flags of the space-population manager. They are reset to their defaults when the mission ends, and written to `[MissionState]` (`random_pop`, `tradelane_attacks`, `att_clamp`, `gcs_clamp`, `hostile_clamp`; the saved `scan_clamp` has no action of its own).
+These actions change the global population settings until the mission ends. Saves record the settings in `[MissionState]` (`random_pop`, `tradelane_attacks`, `att_clamp`, `gcs_clamp`, `hostile_clamp`; the saved `scan_clamp` has no action of its own).
 
 | Key / entry | Values (positional) | Type | Default | Meaning / allowed values | Example from the stock missions | Source |
 |---|---|---|---|---|---|---|

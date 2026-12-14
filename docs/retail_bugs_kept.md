@@ -1,27 +1,25 @@
 # Retail bugs kept in the decomp
 
-This page lists defects and oddities of the original game that the decomp reproduces on purpose.
-Everything described here is the behaviour of the original game, and the decomp with its default
-settings does the same. Defects that the decomp corrects are in [retail_bugs_fixed.md](retail_bugs_fixed.md).
-Places where the decomp defines what the original leaves undefined, or behaves differently from it for
-another reason, are in [deviations.md](deviations.md). Quirks of the packet format are in
-[re/packet_format_quirks.md](re/packet_format_quirks.md). Defects that nothing in the game can
-reach, and code that behaves correctly although it looks wrong, are not listed.
+The decomp preserves the following Freelancer 1.1 behaviours by default. Changing them
+could affect gameplay, visuals, multiplayer compatibility or existing mods. Each entry
+explains the trade-off and uses the same ID scheme as the [bug fixes](retail_bugs_fixed.md).
 
-The entries are grouped by the reason they are kept. The identifiers are of the same series as
-those on [retail_bugs_fixed.md](retail_bugs_fixed.md); each identifier has one entry on the two pages.
+See [other differences](deviations.md) for cases where the original behaviour was undefined
+and [packet formats](re/packet_format_quirks.md) for protocol details.
 
 ## Kept by default: a `[Fixes]` key switches the fix on
 
-Five fixes of [retail_bugs_fixed.md](retail_bugs_fixed.md) have a key in the `[Fixes]` section of `decomp_extended.ini` that is off by default; `true` switches the fix on at the next start. The table of that page describes each defect and fix.
+To enable one of these five [fixes](retail_bugs_fixed.md), set its key to `true` under
+`[Fixes]` in `decomp_extended.ini` and restart the game or server. The first three changes
+have not been tested in a running game.
 
-- CO-001, `npc_loot_scan_skips_unwanted`: NPCs with a tractor beam would collect every wanted crate in range, so the player would lose more dropped loot to NPCs. It changes NPC behaviour and has not been tried in a running game.
-- CO-011, `npc_attack_candidate_check`: in multiplayer with several players, NPCs would spread their attacks slightly more evenly between players. It changes NPC behaviour and has not been tried in a running game.
-- CO-015, `turret_aim_wraparound`: NPC turrets with an unlimited yaw joint would fire less while the player crosses behind their mount; the original fires while the barrel is still up to 40 degrees (the muzzle cone) off the target. It changes combat and has not been tried in a running game.
+- CO-001, `npc_loot_scan_skips_unwanted`: NPCs with a tractor beam would collect every wanted crate in range, so the player would lose more dropped loot to NPCs.
+- CO-011, `npc_attack_candidate_check`: in multiplayer with several players, NPCs would spread their attacks slightly more evenly between players.
+- CO-015, `turret_aim_wraparound`: NPC turrets with an unlimited yaw joint would fire less while the player crosses behind their mount; the original fires while the barrel is still up to 40 degrees (the muzzle cone) off the target.
 - GA-132, `ammo_per_barrel`: multi-barrel launchers would use their ammunition two or more times as fast, a change of balance.
 - CB-177, `nebula_shell_untinted`: the exclusion zone shells of five stock nebulas in Ku02 and Ku04 have always been invisible; drawn untinted they lay whitish, mottled wisps over the whole view.
 
-## Kept because a fix changes how the game looks or plays
+## Gameplay and visual differences
 
 | Id | Module, function | Original | When it shows | Why kept |
 |---|---|---|---|---|
@@ -33,21 +31,19 @@ Five fixes of [retail_bugs_fixed.md](retail_bugs_fixed.md) have a key in the `[F
 | XS-011 | Common.dll, `SystemManagerGunGroupManager::Retarget` (`src/Game/Common/AI/SystemManagerGunGroups.cpp`) | `FUN_062e9ae0` asks a new target for its object type and discards the result. The member at `+0x10` (`TargetType`), which three fire-control readers test for the loot and asteroid bits, is never written. | Stock game: the loot and asteroid handling of NPC gun groups never applies, so NPCs aim at loot and static asteroids with their normal spread and readiness and may fire missiles, torpedoes, cruise disruptors and mines at them. | Storing the type changes NPC combat behaviour; how often NPC fire control targets loot or asteroids in stock play was not established. |
 | CO-028 | Common.dll, `GetDirectionMatrix` (`src/Game/Common/Physics/Csys.cpp`) | `06303c10` (`06303cf9..06303d16`) truncates the dot product of the transform's column 1 and the direction to an integer, takes the integer absolute value and compares it with 0.98, so column 1 is the reference axis unless the dot product is exactly 1 or -1 (column 0 then). | Used by the client for the placement of hit effects and by the HUD target view. For a direction nearly parallel to column 1 the matrix is built from that nearly parallel axis. | A fix is visible: for a target within about 11.5 degrees of the ship's up or down axis the HUD target view takes its roll from the ship's right axis and jumps in roll at the edge of that cone, and hit effects on top and bottom surfaces turn about their axis. It changes the orientation that every user of the exported function gets for nearly parallel inputs. |
 
-## Kept because both ends of a connection must agree
+## Multiplayer packet compatibility
 
-The decomp stays compatible with original servers and clients, so the asymmetries of the original's
-packet format are reproduced. A fix on one side alone puts bytes on the wire that the other side
-does not expect. They are listed in [re/packet_format_quirks.md](re/packet_format_quirks.md),
-among them the pop-up dialog block size (GA-043, section 2.5 `0x1b POP_UP_DIALOG` there), the
-missing relation count of the group feelings packet (GA-045, section 3.6 `0x2b SETGROUPFEELINGS`)
-and the trade response that carries a pointer value (GA-042, `0x27 TRADERESPONSE` in section 4,
-channel 3).
+A change to the packet format on one side would break compatibility with original clients
+or servers. The [packet reference](re/packet_format_quirks.md) covers the pop-up dialog
+block size (GA-043, section 2.5, `0x1b POP_UP_DIALOG`), the missing relation count
+(GA-045, section 3.6, `0x2b SETGROUPFEELINGS`) and the pointer value in trade responses
+(GA-042, section 4, channel 3, `0x27 TRADERESPONSE`).
 
-## Kept so that the list server library answers every list server as the original does
+## List server compatibility
 
-The rebuilt list server library ([re/gundll.md](re/gundll.md)) is meant to be interchangeable
-with the original against any list server, the community's and a new one alike. The behaviours
-below show only with a list server that does not answer as expected, or over a long time.
+The rebuilt [list server library](re/gundll.md) preserves the original response handling
+and retry timing. Most differences would become visible only after a long session or an
+unexpected server response.
 
 | Id | Module, function | Original | When it shows | Why kept |
 |---|---|---|---|---|
@@ -56,7 +52,7 @@ below show only with a list server that does not answer as expected, or over a l
 | (none) | DALib `CGunWrapper::Update` (`src/Engine/DALib/GunWrapper.cpp`); gundll.dll `CGunConnection::OnTransportEvent` (`src/Network/GunDll/GunConnection.cpp`) | An `HR` below 0 in ConnectRes or ConInfoRes gives status 4 and leaves the DirectPlay connection open. The wrapper connects again at once; it waits 10 s only when `Connect` fails before any traffic. `Connect` closes the open connection, whose end event (`0x10006ee0`) sets status 3 while the new connection runs, and the wrapper connects again. | A list server that refuses the handshake: the client opens two new DirectPlay connections per refusal without a pause while the server list page is shown; the dedicated server about one connection every 1.5 to 2 s (three connections and one load of the library per cycle of 4 to 6 s). | The retry policy is the wrapper's and the library's defined behaviour, and the list server sees its connects. A pause on status 4 would also delay the retry after a failed DirectPlay connect; a lost link (status 3) is not affected. A list server that does not refuse handshakes never causes it. |
 | (none) | FLServer.exe, `CFLServerApp::UpdateGunReport`, `GunThreadProc` (`src/FLServer/FLServerApp.cpp`) | `0x0040c6f0` registers the server once per connection: the session name, `GameOpts` and `GameDesc`. Player counts are never sent. The stock server cannot change its settings while it runs, and every reconnect and the renewal every 13 hours register again through a new wrapper with the current values. | Always: the list server's entry keeps the values of the registration. The client asks each listed server directly for its player count and current settings, so its list is current all the same. | Updates would put messages on the wire that the original's list server never received; the client does not need them. |
 
-## Kept because it has no known effect and a fix carries a risk
+## Compatibility with modded solar objects
 
 | Id | Module, function | Original | When it shows | Why kept |
 |---|---|---|---|---|

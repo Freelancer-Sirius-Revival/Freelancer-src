@@ -1,14 +1,14 @@
 # imeui.dll
 
-`imeui.dll` is the IME (Input Method Editor) user-interface layer for CJK and multilingual text in the game. It provides the caret, the input buffer, the composition, reading and candidate windows, colours, fonts and the input-focus manager, on top of Windows IMM32 and TSF. This page is meant for anyone who changes input fields (chat, menu fields) or the handling of IME messages.
+`imeui.dll` supports Chinese, Japanese, Korean and other multilingual text entry in chat and menu fields. It uses Windows IMM32 and TSF to manage input method editor (IME) composition, readings and candidate lists. It also handles the caret, input buffer, colours, fonts and keyboard focus.
 
-The decomp is in `src/Engine/IMEUI/`. The public classes are in `src/include/IMEUI/IMEUI.h`. Whole classes are exported through `IMEUI_API`, so no `.def` is needed. Function addresses and notes on single functions are in the comments in `src/Engine/IMEUI/`.
+The implementation and original function addresses are in `src/Engine/IMEUI/`. The public header `src/include/IMEUI/IMEUI.h` exports whole classes through `IMEUI_API`, so the build needs no `.def` file.
 
 The original exports 85 names: constructors, destructors, assignment operators, vftables and class methods. The decomp is compared with them by class, method and number of arguments, without VC6 decoration or ordinals.
 
 ## Contents
 
-- `CCaret` is the blinking caret. Field `+4` is a DWORD `BlinkTimestamp` and not an HWND. The constructor ignores the input HWND. `UpdateCaret` takes composition, show and blink, tick overflow, and a strict excess of the blink interval into account.
+- `CCaret` is the blinking caret. Field `+4` is a DWORD `BlinkTimestamp` and not an HWND. The constructor ignores the input HWND. `UpdateCaret` checks composition, visibility, blinking and timer wraparound. It toggles the caret only after the elapsed time exceeds the blink interval.
 - `CInputBox` holds the text buffer, DBCS and UTF-16 input, navigation (`MoveCaret*`, `AddChar`, `DeleteChar`), the character filter, the caption and the margins.
 - `IMEInputBox : CInputBox` positions the composition, reading and candidate windows. It holds the font (`LOGFONT` and `HFONT`), the IME state and the toolbar.
 - `IMEFocus` is a singleton. It holds the list of registered fields, the message dispatcher (`WndProc`, `OnChar`, `OnKeyDown`, `OnLButtonDown`, `OnKillFocus`), the colours (`_IMEUI_APPEARANCE`) and `Draw`.
@@ -26,6 +26,6 @@ The virtual method tables of `IMEFocus`, `CInputBox` and `IMEInputBox` have 12, 
 
 ## Quirks of the original that are kept
 
-These are not replaced by defensive checks: shallow copying of buffers and of the font pointer in `CInputBox`, fixed array limits, and the `DeleteObject` call on a DC.
+`CInputBox` still makes shallow copies of the buffers and font pointer. The decomp also retains the fixed array limits and the original call to `DeleteObject` on a device context.
 
 The code is not tested with an installed input method editor for Chinese, Japanese or Korean.

@@ -61,9 +61,9 @@ namespace
     const DecompExtended::Key PARTICLE_EFFECT_KEYS[] = {
         DecompExtended::Float("Effects", "max_time_after_stop", &s_KillRunTime, 1.0f,
                             DecompExtended::SIDE_CLIENT, "s",
-                            "A particle effect that is stopped emits no more particles and "
-                            "is removed after this time at most, with the particles it still "
-                            "draws; a shorter remaining run time is kept.")
+                            "Maximum time that existing particles remain after "
+                            "emission stops. If the effect expires sooner, "
+                            "the client removes it at the original time.")
             .AtLeast(0.01),
     };
 

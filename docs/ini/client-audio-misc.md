@@ -1,6 +1,6 @@
 # Client configuration: sound, voices, effect types, shape databases and other tables
 
-This page documents the INI files the client reads for sound and voice archetypes, global audio settings, visual-effect type tables, texture shape databases, debris, dynamic asteroids, graphs and mission-created solar objects. Keyboard, options, display, fonts, cursors, cameras and start-up are in [client-ui-config.md](client-ui-config.md); window definitions and the HUD in [client-ui-config-windows.md](client-ui-config-windows.md); the rest of the effect and world files in [client-world-fx.md](client-world-fx.md).
+Client audio settings link sound and voice profiles to audio files. The tables below also cover effect detail, texture regions, debris, dynamic asteroids, graphs, mission bases and planetary rings. For other client settings, see [input and display](client-ui-config.md), [windows and HUD](client-ui-config-windows.md) and [system visuals](client-world-fx.md).
 
 ## File location / how it is found
 
@@ -193,9 +193,9 @@ The initial table (`G_EffectTypeTable`, [EffectTypes.cpp:61](../../src/Freelance
 
 ## 5. Shape databases (`[Texture]` and `[Shape]`)
 
-A *shape database* maps a shape name to a rectangle of a texture; the UI, HUD, cursors, star glows and many effects draw from them. One parser, `ShapeDB::Load(path, baseDir)` ([ShapeDB.cpp:310](../../src/Freelancer/Client/Common/Graphics/ShapeDB.cpp#L310)), reads all of them. When the base directory is given, the path is joined to it; otherwise it is used as is. A file that cannot be opened logs `unable to load ShapeDB file` and loads nothing. Shape names are compared case-insensitively and are limited to 23 characters; a name defined twice logs `shape name already found` and the **first** definition is kept. A shape lookup that finds nothing logs a `missing shape` warning at the point of use.
+A *shape database* assigns names to rectangular regions of a texture. The UI, HUD, cursors, star glows and visual effects use these regions. [ShapeDB::Load(path, baseDir)](../../src/Freelancer/Client/Common/Graphics/ShapeDB.cpp#L310) resolves paths against the supplied base directory, or uses the path unchanged if none is supplied. A failed load logs `unable to load ShapeDB file`.
 
-Files that are loaded as shape databases:
+Shape names are case-insensitive and limited to 23 characters. Duplicate names trigger `shape name already found` and keep the first definition. A missing shape triggers `missing shape` when the game requests it.
 
 | File | Named by | Source |
 |---|---|---|
@@ -210,7 +210,7 @@ Files that are loaded as shape databases:
 
 ### 5.1 `[Texture]` section (repeated)
 
-The keys form a small state machine and are processed in order. Typical use:
+Select the texture before naming a shape. Each `dim` applies to the immediately preceding shape.
 
 ```ini
 [Texture]
@@ -285,7 +285,7 @@ Applied by `TexShape::SetRect` ([ShapeDB.cpp:138](../../src/Freelancer/Client/Co
 
 `[Data] igraph = <file>`; `GraphLibraryLoad` ([GraphLibrary.cpp:361](../../src/Freelancer/Client/Common/Graphics/GraphLibrary.cpp#L361)). Defines named piecewise curves (`IGraph`) that other systems sample (colour-over-time and similar). **Errors in this file raise a Windows message box** (`unable to open IGraph file`, `invalid IGraph::ElemType`, `unknown IGraph parameter`, `unable to create IGraph object (duplicate?)`), so a typo is immediately visible.
 
-Each `[IGraph]` section has the shape `nickname`, `type`, then a list of `point` lines. The `type` line starts the point list: **every key after `type` must be `point`**, so `nickname` has to come first.
+In each `[IGraph]` section, put `nickname` first and `type` second. **Only `point` keys can follow `type`.**
 
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
@@ -307,7 +307,7 @@ Fixed name, relative to the Data path; loaded once, on first use ([MissionCreate
 | `ids_info` | number → int | none | String-resource id of the info card. | [MissionCreatedSolars.cpp:52](../../src/Freelancer/Client/Space/Environment/MissionCreatedSolars.cpp#L52) |
 | `pos` | number ×3 | none | System position `x, y, z`. | [MissionCreatedSolars.cpp:57](../../src/Freelancer/Client/Space/Environment/MissionCreatedSolars.cpp#L57) |
 
-A record is added **as soon as all three keys have been seen in the section** (in any order), and the "seen" flags are then reset, so one section can produce several records if the keys repeat. The last values of each key carry over between sections (they are not cleared), so a section that repeats only `base` reuses the previous `ids_info` and `pos` only if all three were seen again in it. Lookups return the first record with a given base.
+The loader creates a record as soon as it sees `base`, `ids_info` and `pos` in any order. Repeat all three keys to define another base in the same section. The loader retains previous values internally but resets the presence flags after each record and at the start of each section. A lone `base` line therefore creates no record. Lookups return the first match.
 
 ---
 
@@ -338,4 +338,4 @@ A solar object in a system file can name a ring with `ring = <zone nickname>, <f
 
 ### 10.3 `[Clouds]` (repeated)
 
-Adds a layer of cloud panels to the ring. The keys are those of a nebula `[Clouds]` section, parsed by the nebula code ([NebulaClouds.cpp:594](../../src/Freelancer/Client/Space/Environment/NebulaClouds.cpp#L594)); see [client-world-fx.md](client-world-fx.md). Each section creates one cloud layer.
+Each section adds one cloud layer to the ring. [NebulaClouds.cpp:594](../../src/Freelancer/Client/Space/Environment/NebulaClouds.cpp#L594) reads the same keys as a [nebula `[Clouds]` section](client-world-fx.md).

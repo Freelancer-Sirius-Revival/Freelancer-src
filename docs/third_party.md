@@ -1,6 +1,9 @@
 # Third-party libraries
 
-This page lists the third-party libraries in the game: the libraries built into or shipped with the retail program files, where each one is in the decomp, which version each side has, how the decomp's copy differs from the upstream release, and how it differs from retail's copy where such a difference could reach a packet, a file, the physics state or a script result. It also lists the libraries and system parts that the decomp uses in place of the original's, the third-party binaries that it uses as shipped, and the outside code of the code explorer. Module details are on the pages under [re/](re/). Differences that a run can observe are recorded in [deviations.md](deviations.md).
+Freelancer 1.1 and the decomp sometimes use different versions of the same library.
+The following comparisons cover local changes that can affect network packets, files,
+physics or script results. See the [module notes](re/) for implementation details and
+[behavioural differences](deviations.md) for observed effects.
 
 ## Summary
 
@@ -21,7 +24,7 @@ DALib's network codec `DPNetCodec` (`src/Engine/DALib/DPNetCodec.cpp`) holds one
 - Compression runs only on the server. `CDPClientProxy::SendMsgs` (`src/Engine/DALib/DPClientProxy.cpp`) packs queued messages into blocks of up to 0x400 bytes (a larger message below 0x7fff bytes forms its own block; one of 0x7fff bytes or more goes out raw), deflates each block and sends the deflated bytes when they are not longer than the block, the raw block otherwise. The bytes go into the DirectPlay packets to the client.
 - Decompression runs on the client. `CDPClient::DispatchMsgs` (`src/Engine/DALib/DPClient.cpp`) inflates every received block into a 0x7fff-byte buffer and passes the raw block on when `inflate` does not return `Z_STREAM_END`.
 
-No other code of the game calls zlib. No file, save or archive goes through it, and the gz and MiniZip functions of the DLL have no caller.
+Only the network code calls zlib. The game never uses the DLL's gz or MiniZip functions for saves, archives or other files.
 
 ### Retail
 
@@ -35,7 +38,12 @@ No other code of the game calls zlib. No file, save or archive goes through it, 
 
 Upstream: the files in `src/ThirdParty/zlib/vendor` are those of the zlib 1.3.1 release (`zlib-1.3.1.tar.gz`, MiniZip from its `contrib/minizip`) without changes. The local files are outside `vendor`: `zlib.def`, `ZlibVersion.c` and `zlib.rc`.
 
-Retail's copy: for the calls the game makes, the two DLLs produce the same bytes. Inputs of 32 to 32,766 bytes (19,848 inputs: random bytes, zeros, text, binary records, low-entropy bytes and runs), deflated through each DLL with the codec's sequence of calls and output sizes, give byte-identical output and the same return codes, and each DLL inflates the other's output back to the input. A decomp server therefore sends the same bytes as a retail server for the same block, and chooses between deflated and raw blocks in the same way. On the client, a raw block passes `inflate` in either version only if it forms a complete zlib stream with a matching Adler-32 checksum.
+Both versions produced identical compressed bytes and return codes for 19,848 test inputs
+ranging from 32 to 32,766 bytes. The sample included random data, zeros, text, binary records,
+low-entropy data and repeated bytes. The test used the game's call sequence and output sizes.
+Each library decompressed the other's output correctly, and both servers made the same choice
+between raw and compressed blocks. On the client, both versions accept a raw block as compressed
+data only if it forms a complete zlib stream with a matching Adler-32 checksum.
 
 ### Licence notice
 
@@ -43,7 +51,7 @@ Retail's copy: for the calls the game makes, the two DLLs produce the same bytes
 
 ### Open points
 
-- The equality of the compressed bytes rests on the sample above and is not shown for every input.
+- The comparison covers only the tested inputs.
 - The behaviour of the two `inflate` versions on malformed or truncated streams is not compared. The client reaches it only with a raw block or a damaged packet.
 
 ## qhull
@@ -52,7 +60,7 @@ Retail's copy: for the calls the game makes, the two DLLs produce the same bytes
 
 IVP builds a convex ledge from a set of points in `IVP_SurfaceBuilder_Pointsoup::convert_pointsoup_to_compact_ledge_internal` (`src/ThirdParty/IVP/ivp_compact_builder/ivp_surface_builder_pointsoup.cpp`). It calls `qh_new_qhull` in three dimensions with the options `qhull Qs Pp C-0 W1e-14 E1.0e-18`. If qhull fails, IVP retries with `qhull Qs QJ%G C-0 Pp W1e-14 E1.0e-18`, starting with a joggle of `1e-12f`. If conversion to a ledge fails, IVP can also retry with a reduced set of points. A failed joggled call or a conversion that removes no points updates the joggle to `(float)(((double)Joggle + 1e-12f) * 1.2f)`. Retries stop when it reaches `0.02f`. `try_to_build_convex_ledge_from_qhull_result` turns every facet into a plane of the ledge and reads its vertices with `qh_facet3vertex`.
 
-The game reaches this for two shapes:
+Freelancer builds only two shapes this way.
 
 - the default part, a pyramid of five points (`PhyArch::GetDefaultPart`, `src/Game/Common/Physics/PhySys.cpp`);
 - the box phantom, eight corners from the half extents (`PhySys::CreatePhantom`, `src/Game/Common/Physics/Phantom.cpp`).
@@ -78,7 +86,7 @@ Upstream: every source file in `src/ThirdParty/qhull/vendor` differs from the qh
 - Messages: most error reports go to `ivp_message` (declared in `mem.h`) in place of `fprintf(qh ferr, ...)`. `qh_errexit` skips the report when `qh ferr` is null, which it is for the game's calls.
 - The version string.
 
-Retail's copy: the game passes the same two option lines as retail. The comments record the adjusted functions one by one; a comparison of the whole library with retail's copy is not part of the tree.
+Both versions pass the same two option strings to qhull. Source comments identify each modified function.
 
 ### Licence notice
 
@@ -86,7 +94,7 @@ Retail's copy: the game passes the same two option lines as retail. The comments
 
 ### Open points
 
-- The decomp's qhull is not compared with retail's copy function by function beyond the adjustments recorded in the comments. This is judged not to matter for the game: the only inputs are a pyramid of five points and the eight corners of a box.
+- Only the functions identified in source comments have been compared individually. The game supplies only the five pyramid points and eight box corners.
 - For joggled retries, `qh_RANDOMtype 5` selects qhull's Park–Miller generator (`qh_rand` in `geom2.c`). Its seed has not been compared with retail's.
 
 ## Lua
@@ -156,7 +164,7 @@ None. `src/ThirdParty/IVP` has no licence file, and the file headers carry no th
 
 ### Open points
 
-- The version of the library in retail and its origin beyond the names in `common.dll` are not established.
+- The names in `common.dll` identify IVP, but its exact version and source remain unknown.
 
 ## Libraries and system parts that replace the original's
 
@@ -179,7 +187,9 @@ None. `src/ThirdParty/IVP` has no licence file, and the file headers carry no th
 
 ## Code explorer
 
-The code explorer (`tools/explorer`) is not part of the game. Its compiled web interface is in the repository under `tools/explorer/ui/`; the build (`tools/explorer/web/vite.config.ts`) bundles the npm packages of `tools/explorer/web/package.json` into it. The versions below are those of `tools/explorer/web/package-lock.json`. The page loads no code or font from another site.
+The Code Explorer runs separately from the game. The build in `tools/explorer/web/vite.config.ts`
+bundles the dependencies in `tools/explorer/web/package.json` into `tools/explorer/ui/`.
+The versions below come from `tools/explorer/web/package-lock.json`. All code and fonts load locally.
 
 ### Fonts
 
@@ -205,4 +215,6 @@ The font files are the packages' files without changes. The build copies each pa
 | `shiki` | syntax highlighting of code listings | 1.29.2 | MIT |
 | `minisearch` | the search | 7.2.0 | MIT |
 
-The packages' own dependencies are bundled with them, among them `d3` 7.9.2 (ISC), `katex` 0.16.47 (MIT) and `dompurify` 3.5.1 (MPL-2.0 or Apache-2.0), all three through `mermaid`. The bundle keeps the licence comments that the packages' code marks for keeping (`/*!`), such as DOMPurify's; the packages' licence files are not copied into `tools/explorer/ui/`.
+Mermaid also bundles `d3` 7.9.2 (ISC), `katex` 0.16.47 (MIT) and `dompurify` 3.5.1
+(MPL-2.0 or Apache-2.0). The bundle preserves licence comments marked `/*!`, including
+DOMPurify's notice. The build omits separate library licence files from `tools/explorer/ui/`.

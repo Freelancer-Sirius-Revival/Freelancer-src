@@ -41,8 +41,8 @@ namespace
     const DecompExtended::Key THRUST_KEYS[] = {
         DecompExtended::Float("AI", "max_cruise_throttle", &s_MaxCruiseThrottle, 1.2f,
                             DecompExtended::SIDE_BOTH, "fraction of cruise speed",
-                            "Highest cruise throttle an NPC or the player's autopilot flies at; "
-                            "every higher request is cut to it.")
+                            "Caps the cruise throttle requested "
+                            "by NPCs and the player's autopilot.")
             .AtLeast(0.0),
     };
 

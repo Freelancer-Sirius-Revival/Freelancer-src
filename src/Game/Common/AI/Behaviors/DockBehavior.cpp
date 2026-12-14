@@ -47,9 +47,9 @@ namespace
             .Squared(),
         DecompExtended::Float("Docking", "approach_range", &s_DockApproachRange, 1000.0f,
                             DecompExtended::SIDE_BOTH, "m",
-                            "Distance from the dock object at which a docking ship ends its "
-                            "flight there and starts the approach; the approach goes on while "
-                            "the ship stays within 1.05 times it.")
+                            "Distance from the docking target where the "
+                            "final approach starts. The ship stays on "
+                            "approach while within 1.05 times this distance.")
             .AtLeast(1.0),
         DecompExtended::Float("Docking", "bay_approach_speed", &s_DockBayApproachSpeed, 18.0f,
                             DecompExtended::SIDE_BOTH, "m/s",

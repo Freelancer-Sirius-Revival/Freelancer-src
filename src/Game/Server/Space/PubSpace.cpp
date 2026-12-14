@@ -66,10 +66,10 @@ namespace
     const DecompExtended::Key PUB_SPACE_KEYS[] = {
         DecompExtended::Bool("Missions", "play_space_scripts", &s_PlaySpaceScripts, true,
                            DecompExtended::SIDE_SERVER,
-                           "Missions play their in-space cutscenes (scripted camera, effects "
-                           "and sounds). Off: the server sends none; the mission's own steps "
-                           "round each cutscene (an invincible player ship, silent NPCs) still "
-                           "run."),
+                           "Play mission cutscenes in space, including camera "
+                           "movements, effects and audio. Disabling them "
+                           "leaves related mission actions active, such "
+                           "as temporary invulnerability and NPC silence."),
     };
 
     DecompExtended::Registration s_PubSpaceKeysRegistration(PUB_SPACE_KEYS);

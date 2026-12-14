@@ -4,11 +4,11 @@ summary: Docking requests pass through Content's port queue before approach and 
 icon: dock
 subjects: [flight-and-docking, ai-and-npcs, network-and-server]
 ---
-The player's ship flies the same dock behavior as an NPC; the server forwards the request to Content, which grants a dock port; the ship flies the approach, and the server lands it when it reaches the docking sphere.
+Players and NPCs share the same docking behavior. Content.dll assigns a port through the server. The ship flies the approach and the server lands it when it reaches the port's docking sphere.
 
 ## Dock directive
 
-The maneuver buttons of the HUD give the player's behavior manager a directive. For `BEHAVIOR_DOCK` [[CHUD_Maneuvers::RequestManeuver]] fills a dock directive with the target's id; with a target the maneuver is also sent to the server with `SetManeuver`.
+The HUD sends directives to the player's behavior manager. For `BEHAVIOR_DOCK`, [[CHUD_Maneuvers::RequestManeuver]] stores the target ID in the directive. If the ship has a target, it also sends the maneuver to the server through `SetManeuver`.
 
 :::excerpt CHUD_Maneuvers::RequestManeuver
 from: case BEHAVIOR_DOCK:
@@ -17,7 +17,7 @@ to: break;
 
 ## Port request
 
-[[CDockBehavior]] flies the approach in states. Close to the target it enters `DOCK_STATE_REQUEST`, waits in `DOCK_STATE_AWAIT_REPLY` and calls `RequestEvent` on its ship with itself as the callback; a trade-lane ring asks for a lane in the same way.
+Near the target, [[CDockBehavior]] enters `DOCK_STATE_REQUEST`, switches to `DOCK_STATE_AWAIT_REPLY` and calls the ship's `RequestEvent` with itself as the callback. Trade lane entry uses the same sequence.
 
 :::excerpt CDockBehavior::UpdateApproachTail
 from: case DOCK_STATE_REQUEST:
@@ -26,7 +26,7 @@ to: this\);
 
 ## Client request forwarding
 
-On the client the ship is a [[CClientShipGameobj]]. It keeps the callback and sends the request to the server with its own id, the target and the player's connection.
+[[CClientShipGameobj]] stores the callback on the client and sends the ship ID, target and player connection to the server.
 
 :::excerpt CClientShipGameobj::RequestEvent
 :::
@@ -42,7 +42,7 @@ to: return 0;
 
 ## Docking authorization
 
-Content's space support routes `DOCK_REQUEST` to [[HandleDockRequest]]. `TryStartDocking` picks a terminal and returns the host's answer; every answer but "no terminal" queues the station's radio line.
+Content.dll routes `DOCK_REQUEST` to [[HandleDockRequest]]. `TryStartDocking` selects a terminal and returns the station's response. Every response except "no terminal" queues a station radio message.
 
 :::excerpt HandleDockRequest
 from: unsigned int targetType = 0;
@@ -60,14 +60,14 @@ to: return response;
 
 ## Docking response
 
-`pub::SpaceObj::Dock` in Server.dll calls [[CSrvShip::RequestReturned]] and switches on the station's docking lights. A ship with a server-side callback hears it directly; a player's ship is told through `SendServerRequestReturned`.
+In Server.dll, `pub::SpaceObj::Dock` calls [[CSrvShip::RequestReturned]] and activates the station's docking lights. The server calls local callbacks directly and sends `SendServerRequestReturned` to the player's client.
 
 :::excerpt CSrvShip::RequestReturned
 :::
 
 ## Approach control
 
-On the client [[CClientShipGameobj::RequestReturned]] hands the answer to the pending callback. [[CDockBehavior::OnResult]] stores the dock port and moves on to the approach; for a jump gate or hole it goes straight to the outer point.
+[[CClientShipGameobj::RequestReturned]] passes the response to the pending callback on the client. [[CDockBehavior::OnResult]] records the port and starts the approach. At a jump gate or jump hole, the ship heads straight for the outer point.
 
 :::excerpt CDockBehavior::OnResult
 from: if \(requestEvent == REQUEST_EVENT_DOCK\)
@@ -76,7 +76,7 @@ to: EnterState\(DOCK_STATE_APPROACH\);
 
 ## Bay arrival detection
 
-Each tick [[CSrvEqObj::ProcessDockQueue]] checks the ships queued at the station's bays. A ship inside the docking sphere of its port completes the dock at a gate or hole, or is queued for landing at a base; mooring points do not land.
+Each tick, [[CSrvEqObj::ProcessDockQueue]] checks whether queued ships have entered their assigned docking spheres. A ship at a gate or hole completes docking. A ship at a station joins the landing queue unless it used a mooring point.
 
 :::excerpt CSrvEqObj::ProcessDockQueue
 from: int const port = it->Port;
@@ -85,7 +85,7 @@ to: GetOwnerSystem\(\)->QueueDock
 
 ## Landing notification
 
-When the system works through its dock queue, each player's [[CObserver]] drops the ship from its tracked objects. [[CObserver::OnObjectLanded]] autosaves a multiplayer character whose own ship landed and sends the land notice.
+As the system processes its docking queue, each [[CObserver]] stops tracking the landed ship. [[CObserver::OnObjectLanded]] sends the landing notification and autosaves the character when the player's own ship lands in multiplayer.
 
 :::excerpt CObserver::OnObjectLanded
 from: ServerLandInfo wire;
@@ -94,7 +94,7 @@ to: SendServerLand
 
 ## Client base transition
 
-[[IClientImpl::SendServerLand]] finds the ship and the dock. For the player's own ship [[EnterBaseFromDock]] stores the base and sets the next client state to `CLIENT_STATE_DOCKED`; the space state ends and the base rooms load.
+[[IClientImpl::SendServerLand]] identifies the ship and dock. For the player's ship, [[EnterBaseFromDock]] stores the base and sets the next state to `CLIENT_STATE_DOCKED`. The client then leaves space and loads the base rooms.
 
 :::excerpt IClientImpl::SendServerLand
 from: // With a dock: the player's ship

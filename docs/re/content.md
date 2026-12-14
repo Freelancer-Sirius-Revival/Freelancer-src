@@ -1,8 +1,8 @@
 # Content.dll: campaign and world game logic
 
-`Content.dll` contains the game logic on top of `Server.dll`: story missions and scripts, random missions, space and base population, NPC radio chatter (GCS), pilot behaviour, base data (`mbases.ini`) and player state. It is not a DACOM component. It is a set of Server "controllers".
+`Server.dll` loads `Content.dll` as a set of server controllers. They manage story scripts, random missions, population in space and at bases, NPC radio chatter (GCS), pilot behaviour, base data (`mbases.ini`) and player state. DACOM does not load these controllers.
 
-Facts about single functions, and their addresses in the original, are in the comments at the functions in `src/Game/Content` (module `Content.dll`, image base `0x06ea0000`).
+Function comments in `src/Game/Content` include original addresses for the module's image base (`0x06ea0000`).
 
 Mission script formats: [content_mission_script.md](content_mission_script.md) (state machine, `[Trigger]`) and [missions-conditions.md](../ini/missions-conditions.md) / [missions-actions.md](../ini/missions-actions.md) (arguments of `Cnd_*` and `Act_*`).
 
@@ -30,9 +30,9 @@ Mission script formats: [content_mission_script.md](content_mission_script.md) (
 | `GenericMission` | SP | — | — | Story mission from an arbitrary INI (path is `CreateParms+0xC`) |
 | `DestroyMission` | both | — | 1.0 s | Random "destroy" mission (offer at a base; 0x29C bytes) |
 
-The `[Initial SP DLLs]` and `[Initial MP DLLs]` of the original also contain the unused names `AISandbox` and `TestAutomation` (see above). `Story`, `Mission_*`, `GenericMission` and `DestroyMission` are not in those lists. They are created only on demand. The literal `"Mission_01a"` occurs once in Content, in `CreateInstance`. The first `Mission = Mission_01a` comes from the `NewPlayer.fl` template (see below).
+`Story`, `Mission_*`, `GenericMission` and `DestroyMission` are created on demand. The initial DLL lists omit them. The literal `"Mission_01a"` occurs once in Content, in `CreateInstance`. The first `Mission = Mission_01a` comes from the `NewPlayer.fl` template (see below).
 
-Content also hands Server and Common descendants of their classes, so virtual calls go from Common and Server into Content. These classes are `StateMachine`, `MessageHandler` and `SMEventData` (random missions, GCS), `CCommReferrable`, `pub::AI::CBaseOp` and `CBaseHint` (directives and guides), `pub::AI::Personality`, `pub::Reputation::CEnumerator` and `pub::System::CZoneEnumerator`. A function with no callers inside Content can therefore still be called from outside.
+Content implements subclasses of Server and Common types. Both modules can therefore call back into Content through virtual methods. These classes are `StateMachine`, `MessageHandler` and `SMEventData` (random missions, GCS), `CCommReferrable`, `pub::AI::CBaseOp` and `CBaseHint` (directives and guides), `pub::AI::Personality`, `pub::Reputation::CEnumerator` and `pub::System::CZoneEnumerator`. A function with no callers inside Content can therefore still be called from outside.
 
 ## Server to Content messages
 
@@ -60,7 +60,26 @@ A broadcast has `controllerId & 0x3FFFFFFF == 0` and goes to all loaded controll
 | 0x3A / 0x3B | system change (`SystemExitMessage` / `SystemEnterMessage`) | GameSupport; 0x3B — SpacePop |
 | 0x40 / 0x41 | save load/store after `Reputation` | GameSupport |
 
-Messages `0x1000` and above come from Content.dll. Controller 0 reaches every controller. To the story mission (`s_StoryMissionController`, from `Story`): `0x1000`, which activates the initial triggers of a mission. To SpaceSupport: `0x1002`, `0x1003`, `0x1004`, `0x100E`. To the NPC ship's own controller (`m_ControllerID`, set by whoever spawned the ship: a mission, the controller of an encounter, the space population): `0x1006`, `0x1008`, `0x100A`, `0x1011`. To the sending mission's own controller: `0x100C` (`CMissionObject`, `m_ControllerID`). To controller 0: `0x1001`, `0x1005`, `0x1007`, `0x1009`, `0x100B`, `0x100D`, `0x1010`. `0x100F` is never sent: the mission script makes it for its own trigger conditions. The payload records are in `src/include/Server/ControllerMessages.h`: `CombatStateMessage` (`0x1001`, the combat state with its `CSNType`), `NpcShipSystemMessage` (`0x1002`, `0x100A`), `ObjectPairMessage` (`0x1003`, `0x100E` "ship in sights"), `FleeRequestMessage` (`0x1004`), `DamageReputationMessage` (`0x1005`), `GuideNotFollowedMessage` (`0x1006`, the NPC ship played its fifth call-back comm line: the mission fails), `LeadObjectMessage` (`0x1008`), `FormationLeaderChangedMessage` (`0x1009`), `PlayerMissionChangedMessage` (`0x100B`), `RumorHeardMessage` (`0x100D`), `NpcSystemEnterMessage` (`0x100F`) and `TetherObjectMessage` (`0x1011`). `0x1007` carries a dock target id, `0x100C` a list of encounter ids and `0x1010` the address of the new NPC ship. No controller handles `0x1008`.
+Content.dll generates messages from `0x1000` onwards. Controller 0 broadcasts to every loaded controller. The NPC controller ID (`m_ControllerID`) comes from the mission, encounter or population controller that spawned the ship. Payload structures are in `src/include/Server/ControllerMessages.h`.
+
+| Message | Recipient | Payload or action |
+|---|---|---|
+| `0x1000` | Story mission (`s_StoryMissionController`) | `Story` activates the initial mission triggers. |
+| `0x1001` | Broadcast | `CombatStateMessage` with `CSNType` |
+| `0x1002`, `0x100A` | SpaceSupport, NPC controller respectively | `NpcShipSystemMessage` |
+| `0x1003`, `0x100E` | SpaceSupport | `ObjectPairMessage` (`0x100E` means "ship in sights") |
+| `0x1004` | SpaceSupport | `FleeRequestMessage` |
+| `0x1005` | Broadcast | `DamageReputationMessage` |
+| `0x1006` | NPC controller | `GuideNotFollowedMessage` after the NPC's fifth reminder. The mission fails. |
+| `0x1007` | Broadcast | Dock target ID |
+| `0x1008` | NPC controller | `LeadObjectMessage`. No controller handles it. |
+| `0x1009` | Broadcast | `FormationLeaderChangedMessage` |
+| `0x100B` | Broadcast | `PlayerMissionChangedMessage` |
+| `0x100C` | Sending mission (`CMissionObject`, `m_ControllerID`) | List of encounter IDs |
+| `0x100D` | Broadcast | `RumorHeardMessage` |
+| `0x100F` | Internal to the mission script | The script creates `NpcSystemEnterMessage` for trigger conditions without sending it to a controller. |
+| `0x1010` | Broadcast | Address of the new NPC ship |
+| `0x1011` | NPC controller | `TetherObjectMessage` |
 
 ## Story and campaign
 
@@ -77,8 +96,8 @@ Messages `0x1000` and above come from Content.dll. Controller 0 reaches every co
 
   On load (message 5) it creates a controller from the `Mission` field and sends it the messages `5` and `0x1000`.
 - The first mission of a new single-player save comes from the template `NewPlayer.fl` in `bin\` (encrypted `FLS1`). It contains `[StoryInfo] Mission = Mission_01a, MissionNum = 1, delta_worth = -1`. `Server.dll` (`PlayerDB::CreateRestartFile`) copies it into the new save. `InitialWorld.ini` has no part in the story.
-- The `Story` heartbeat launches the next chapter automatically when `delta_worth ≤ wealth` and no mission is alive. The numbers 5, 9, 12, 15, 18, 21, 24, 27, 30, 33, 36 and 39 launch `Mission_02` … `Mission_13` in this order.
-- The `Story` message handler makes the other transitions from the mission completion code. `01a` to `01b` is immediate. `M06` to `M07` and `M09` to `M13` are partly immediate, and the rest wait for money. `MissionNum = 42` means the campaign is over.
+- The `Story` heartbeat launches the next chapter automatically when `delta_worth ≤ wealth` and no mission is active. The numbers 5, 9, 12, 15, 18, 21, 24, 27, 30, 33, 36 and 39 launch `Mission_02` … `Mission_13` in this order.
+- The `Story` message handler makes the other transitions from the mission completion code. `01a` to `01b` is immediate. `M06` to `M07` and `M09` to `M13` are partly immediate, and other transitions wait until the player reaches the required net worth. `MissionNum = 42` means the campaign is over.
 
 Details of the mission state machine: [content_mission_script.md](content_mission_script.md).
 
@@ -116,7 +135,7 @@ Content does not import `IBehaviorManager::SetContentCallback`. Server calls it 
 
 Two Content AI classes inherit `CContentCallback`. It has ten slots: `follow_event`, `tether_object_event`, `lead_object_event`, `ship_in_sights_event`, `request_flee_destination`, `information_request`, `scan_state_change`, `combat_state_notification`, `combat_drift_event` and `get_creation_type`.
 
-- The system `[Object]` object overrides only `combat_state_notification`, which sends message `0x1001` (`CombatStateMessage`).
+- The class for a system's `[Object]` entry overrides only `combat_state_notification`, which sends message `0x1001` (`CombatStateMessage`).
 - The encounter ship overrides nine slots. `get_creation_type` reads an object field.
 - The other slots are Common no-ops (`get_creation_type` returns 3).
 

@@ -1,14 +1,14 @@
 # luaprofile.dll
 
-`luaprofile.dll` is a DACOM plugin with an embedded Lua 3.2. It registers a single component, `"ILua"`. In the original it takes no part in the game: it is not in `[Libraries]`, no module of the original creates `"ILua"`, and INI loading goes through the built-in parser of dacom.
+`luaprofile.dll` embeds Lua 3.2 and registers one DACOM component, `"ILua"`. The original `[Libraries]` list omits the plugin. DACOM has its own INI parser, and Thorn runs its own Lua interpreter.
 
-This page helps to tell this module apart from `IProfileParser` and from the Lua in Thorn. The decomp is `src/Engine/LuaProfile/` (with a separate private Lua VM in `src/Engine/LuaProfile/lua32/`). The public ABI is `src/include/LuaProfile/LuaProfile.h` (`IProfileParser`, `ILua`, `FLuaTaggedValue`, `SectionEnumCallback`). Addresses in the original are in the comments at the functions in `src/Engine/LuaProfile/LuaProfile.cpp`.
+The plugin is in `src/Engine/LuaProfile/`, with its private VM in `src/Engine/LuaProfile/lua32/`. The public ABI is `src/include/LuaProfile/LuaProfile.h` (`IProfileParser`, `ILua`, `FLuaTaggedValue`, `SectionEnumCallback`). Addresses in the original are in the comments at the functions in `src/Engine/LuaProfile/LuaProfile.cpp`.
 
 ## Role and boundaries
 
-- `DllMain` registers the `"ILua"` factory (priority `0x40000000`) and nothing else. There are no PE exports. The string `"ILua"` exists only in `luaprofile.dll` itself (across all PE files and INI files of the original). Nobody calls `CreateInstance("ILua")`. The decomp's `bin/DACOM.INI` does not load the library either.
+- `DllMain` registers the `"ILua"` factory (priority `0x40000000`) and nothing else. There are no PE exports. The string `"ILua"` exists only in `luaprofile.dll` itself (across all PE files and INI files of the original). No game module calls `CreateInstance("ILua")`. The decomp's `bin/DACOM.INI` does not load the library either.
 - `IProfileParser` is provided by the built-in parser of dacom (`ProfileParser2`, aggregated into `COManager`), see [dacom.md](dacom.md). `CreateInstance` selects a factory by the CRC of the name, so `"ILua"` is reachable only under its own name. The factories `"ProfileParser"` and `"ProfileParser2"` (priority `0x80000000`) are separate dacom components.
-- This VM is not Thorn. `src/Engine/Thorn/lua32/` is a different copy of Lua 3.2. It is also not a shared `lua_State`: every `ILua` instance creates its own `lua_State` (`lua_setstate(0)` and `lua_open`). A shared public header must not expose internals (`kRegisterPriority` conflicts with a constant in Shading).
+- Thorn uses the Lua 3.2 sources in `src/Engine/Thorn/lua32/`. Each `ILua` instance creates a separate `lua_State` (`lua_setstate(0)` and `lua_open`). A shared public header must not expose internals (`kRegisterPriority` conflicts with a constant in Shading).
 
 ## Object creation
 
@@ -20,7 +20,7 @@ This page helps to tell this module apart from `IProfileParser` and from the Lua
 
 This is the same layout as `SystemContainer`. The comment in `DACOM.h` about the "IID at `+8`" refers to a different descriptor.
 
-The result is the object base (the `ILua` facet at +0), not the parser facet. The parser is obtained through QI on the inner object: the `IProfileParser` facet is at `+4` and `IAggregateComponent` at `+8`. Out of memory gives `0xFFFFFFFC`. A wrong size or name gives `0xFFFFFFFD`.
+`CreateInstance` returns the `ILua` facet at offset +0. Call `QueryInterface` on the inner object to obtain `IProfileParser` at `+4` or `IAggregateComponent` at `+8`. Allocation failure returns `0xFFFFFFFC`. An invalid descriptor size or name returns `0xFFFFFFFD`.
 
 The object is `calloc(0x28)`. The constructor prepares the VM. It defines the Lua helpers `__get_profile_line(i)` and `__get_table_line(table, i)` (`next` and `nextvar`, 0-based index, only strings and numbers are counted). It registers the C callback `_ERRORMESSAGE`, which writes the string `"%s(%d) : ERROR:General:%s"` through `FDUMP`. The last `Release` closes the VM.
 

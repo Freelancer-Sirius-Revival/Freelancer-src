@@ -54,16 +54,16 @@ namespace Archetype
         const DecompExtended::Key ARCH_LOD_KEYS[] = {
             DecompExtended::Float("Graphics", "lod_range_scale", &s_LODRangeScale, 3.0f,
                                 DecompExtended::SIDE_CLIENT, "factor",
-                                "Factor on every LODranges distance of the ship, solar and "
-                                "equipment archetypes as they are read: above 1 the detailed "
-                                "models stay longer and objects are drawn farther away. The "
-                                "level of detail option does not scale these ranges as a "
-                                "whole: it scales only the distance at which a model's first "
-                                "level begins, and the far cut-off. When the option times a "
-                                "model's last range exceeds 15000 m while that range itself "
-                                "is below 15000 m, every range whose product with the option "
-                                "exceeds 15000 m is set to 15000 m, so the model is drawn out "
-                                "to 15000 m.")
+                                "Multiply all LODranges distances for "
+                                "ships, solars and equipment when loading "
+                                "the data. Values above 1 keep detailed "
+                                "models visible farther away. The detail "
+                                "slider normally scales only the start "
+                                "of the first level and the far cutoff. "
+                                "If the last range is below 15000 m but "
+                                "the slider would raise it above 15000 "
+                                "m, the game caps every range that "
+                                "would exceed 15000 m at that distance.")
                 .AtLeast(0.0),
         };
 

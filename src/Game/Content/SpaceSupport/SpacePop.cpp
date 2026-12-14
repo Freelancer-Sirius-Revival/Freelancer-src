@@ -69,8 +69,8 @@ namespace
             .AtLeast(0.0),
         DecompExtended::Float("SpacePop", "lane_end_populate_distance", &s_LaneEndPopulateDistance,
                             1200.0f, DecompExtended::SIDE_SERVER, "m",
-                            "Distance past a trade lane's end ring of the point that is "
-                            "populated when a player enters the lane."),
+                            "When the player enters a trade lane, the server "
+                            "populates an area this far beyond the exit ring."),
     };
 
     DecompExtended::Registration s_SpacePopKeysRegistration(SPACE_POP_KEYS);

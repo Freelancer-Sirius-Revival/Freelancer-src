@@ -1,8 +1,8 @@
 # Physics: `PhySys`, `CObject`, IVP
 
-In the original, Ipion Virtual Physics (IVP), statically linked into `Common.dll`, does the physics. `PhySys` is a thin layer between the game objects (`CObject`, `CShip`, `CBeam`, and others) and IVP.
+Freelancer uses Ipion Virtual Physics (IVP) to simulate movement and collisions. `PhySys` connects game objects such as `CObject`, `CShip` and `CBeam` to IVP.
 
-In the decomp, `PhySys` is in `src/Game/Common/Physics/PhySys*.cpp` and `Collision.cpp`, and the world is in `PhysicalSystem.cpp` in the same directory. IVP itself is a separate tree, `src/ThirdParty/IVP/`, linked into `Common.dll`. This page describes the structure of the layer. Addresses in the original and quirks of single functions are in the comments at the functions.
+The decomp keeps the wrapper in `src/Game/Common/Physics/PhySys*.cpp` and `Collision.cpp`. `PhysicalSystem.cpp` manages each star system's physics world. As in the original, `Common.dll` links IVP statically. The IVP sources are in `src/ThirdParty/IVP/`. Function comments include original addresses and implementation details.
 
 ## Physics world (`PhysicalSystem`)
 
@@ -29,10 +29,10 @@ In the decomp, `PhySys` is in `src/Game/Common/Physics/PhySys*.cpp` and `Collisi
 | `ivp_compact_builder` | compact hull builders (pointsoup, ledgesoup, polygon_convex) |
 | `ivp_utility` | hashes, vectors, memory, active values, message router |
 
-These names in the original and in Ipion correspond: `IVP_ListManager` is IVP_Friction_System. The contact point is `IVP_Contact_Point`, and its contact frame is `IVP_Impact_Solver_Long_Term` (0xd8). Both are declared in `ivp_mindist.h`. `IVP_Linear_Constraint_Solver` and `IVP_Great_Matrix_Many_Zero` (`ivp_physics/ivp_great_matrix.*`) are the linear friction solver (Dantzig-like).
+The original `IVP_ListManager` corresponds to Ipion's `IVP_Friction_System`. The contact point is `IVP_Contact_Point`, and its contact frame is `IVP_Impact_Solver_Long_Term` (0xd8). Both are declared in `ivp_mindist.h`. `IVP_Linear_Constraint_Solver` and `IVP_Great_Matrix_Many_Zero` (`ivp_physics/ivp_great_matrix.*`) are the linear friction solver (Dantzig-like).
 
 ## Known differences
 
-- There is no home-made solver beside IVP. Only IVP moves objects.
+- IVP handles all object motion. The decomp adds no separate solver.
 - The `Heap::Malloc` pools of the original are replaced by `new`. Containers are modern STL. `EquipManager` stores its lists by pointer.
 - The deliberate differences in behaviour from the original are in [deviations.md](../deviations.md). See [fixed defects](../retail_bugs_fixed.md) and [preserved defects](../retail_bugs_kept.md).

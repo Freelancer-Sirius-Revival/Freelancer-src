@@ -4,11 +4,11 @@ summary: Content authorizes entry. A lane action controls ship movement until ex
 icon: lane
 subjects: [flight-and-docking, physics-and-collision, ai-and-npcs]
 ---
-A trade lane is a chain of ring solars. Entering one is a dock at the first ring: the same dock behavior flies to the ring and asks for passage; once in the lane a lane action of Common.dll moves the ship along the rings instead of its engine.
+A trade lane connects a series of rings. The ship uses its normal docking behavior to approach the first ring and request entry. Once inside, a controller in Common.dll takes over from the ship's engine.
 
 ## Lane access request
 
-At a trade-lane ring [[CDockBehavior::UpdateApproachTail]] asks for `REQUEST_EVENT_TRADELANE` instead of a dock and names the next ring of the chain as the second id.
+At a trade lane ring, [[CDockBehavior::UpdateApproachTail]] requests `REQUEST_EVENT_TRADELANE` and supplies the next ring's ID as the second argument.
 
 :::excerpt CDockBehavior::UpdateApproachTail
 from: int requestType = REQUEST_EVENT_DOCK;
@@ -26,7 +26,7 @@ to: return 0;
 
 ## Lane authorization
 
-[[HandleTradelaneRequest]] answers only for a lane ring. A player whose route check fails is refused; every other ship gets `PROCEED` and the ring's radio line. The answer goes back through `pub::SpaceObj::LaneResponse`, and the ring is activated for the ship.
+[[HandleTradelaneRequest]] responds only to requests for lane rings. It denies entry if a player's route check fails. Other ships receive `PROCEED` and a radio message. The handler sends the result through `pub::SpaceObj::LaneResponse` and activates the ring for the ship.
 
 :::excerpt HandleTradelaneRequest
 from: if \(\(ringType & OBJ_TRADELANE_RING\) != 0\)
@@ -35,7 +35,7 @@ to: pub::SpaceObj::Activate\(request->RingID
 
 ## Client response handling
 
-[[CDockBehavior::OnResult]] handles the lane answer: on `PROCEED` it flies to the outer point of the ring with a small radius; on `ACCESS_DENIED` the dock fails.
+On `PROCEED`, [[CDockBehavior::OnResult]] directs the ship to the ring's outer point with a small arrival radius. `ACCESS_DENIED` cancels docking.
 
 :::excerpt CDockBehavior::OnResult
 from: if \(requestEvent != REQUEST_EVENT_TRADELANE\)
@@ -44,7 +44,7 @@ to: ^    return false;
 
 ## Lane entry point
 
-In `DOCK_STATE_DOCK_POINT` the behavior lines the ship up with the ring, drops the target and calls `GoTradelane` on its ship with the entrance ring and the next ring; then it waits in `DOCK_STATE_IN_TRADELANE`.
+In `DOCK_STATE_DOCK_POINT`, the ship aligns with the ring and clears its target. The behavior calls `GoTradelane` with the entrance and next rings, then waits in `DOCK_STATE_IN_TRADELANE`.
 
 :::excerpt CDockBehavior::UpdateApproachTail
 from: IObjRW\* entranceRing = WatchedObject\(m_TargetWatcher\);
@@ -53,7 +53,7 @@ to: m_RequestPending = 1;
 
 ## Server entry notification
 
-[[CClientShipGameobj::GoTradelane]] starts the lane on its [[CShip]], sends `GoTradelane` to the server and starts the ring effects of the client.
+[[CClientShipGameobj::GoTradelane]] starts lane travel on the local [[CShip]], sends `GoTradelane` to the server and starts the ring effects.
 
 :::excerpt CClientShipGameobj::GoTradelane
 from: CShip\* const ship = ObjectCast<CShip>
@@ -69,7 +69,7 @@ to: TradeLaneShipGoHandler\(this, entranceGo, exitGo\);
 
 ## Physics control
 
-The constructor of [[CLaneAction]] builds the frames of the entrance and exit rings. [[CLaneAction::InitializeApproach]] picks the starting speed, turns off the ship's collisions, excludes the pilot's controls and registers the action as the physics controller of the ship.
+The [[CLaneAction]] constructor calculates the entrance and exit rings' coordinate frames. [[CLaneAction::InitializeApproach]] selects the initial speed, disables collisions and pilot input, and registers the lane action as the ship's physics controller.
 
 :::excerpt CLaneAction::InitializeApproach
 from: IObjRW\* const traveller = TradelaneObj\(\);
@@ -78,14 +78,14 @@ to: m_CapturedShipPos = traveller->GetPosition\(\);
 
 ## Entry replication
 
-[[Server::IServerImpl::GoTradelane]] accepts only the sender's own ship, notes the lane for the cheat checks and lets the system announce it to the players who see the ship.
+[[Server::IServerImpl::GoTradelane]] checks ship ownership, records lane travel for anti-cheat checks and notifies players who can see the ship.
 
 :::excerpt Server::IServerImpl::GoTradelane
 :::
 
 ## Ring-to-ring movement
 
-Each physics step [[CLaneAction::do_simulation_controller]] projects the ship onto the leg between two rings. Past the end of a leg the next ring becomes the target; with no ring after it the action starts leaving. A damaged ring ahead forces the exit half way.
+Each physics step, [[CLaneAction::do_simulation_controller]] projects the ship's position onto the segment between rings. At the end of each segment the controller targets the next ring or starts the exit sequence. A damaged ring ahead forces the ship to exit halfway along the segment.
 
 :::excerpt CLaneAction::do_simulation_controller
 from: if \(m_LaneState == LANE_SPIN_UP \|\| m_LaneState == LANE_CRUISE

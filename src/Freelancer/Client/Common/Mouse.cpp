@@ -133,9 +133,9 @@ namespace
     const DecompExtended::Key MOUSE_WHEEL_KEYS[] = {
         DecompExtended::Bool("Mouse", "touchpad_scrolling", &s_TouchpadScrolling, false,
                            DecompExtended::SIDE_CLIENT,
-                           "The game also takes the wheel messages of its window, which carry "
-                           "the scrolling of touchpads that DirectInput does not see; the mouse "
-                           "wheel keeps working."),
+                           "Use Windows wheel events to support "
+                           "touchpads that DirectInput misses. "
+                           "Mouse wheel scrolling still works."),
         DecompExtended::Bool("Mouse", "confine_cursor", &s_ConfineCursor, false,
                            DecompExtended::SIDE_CLIENT,
                            "In a framed window the game's cursor stops at the window's edge; "

@@ -1,19 +1,19 @@
 ---
 title: User interface controls
-summary: CWinControl and the NeuroNet, HUD and page controls of freelancer.exe: buttons, text, rich text, scroll bars, the dealer and trade screens, dialogs and the HUD panels.
+summary: CWinControl subclasses implement NeuroNet windows, menu widgets, HUD panels and dealer screens.
 icon: ui
 root: CWinControl
 subjects: [hud-and-interface, economy-and-trading]
 ---
-[[CWinControl]] is the control of the client's [[CWin3D]] tree that draws a mesh and owns child controls. The NeuroNet windows, the HUD panels and the widgets of the menu pages all derive from it; each window builds its children in `Create` and answers messages from them.
+NeuroNet windows, HUD panels and menu widgets derive from [[CWinControl]]. Each control draws a mesh in the [[CWin3D]] tree, creates child controls in `Create` and handles their messages.
 
 ## Classes
-- [[CWinControl]] (ui): the base: a Win3D with a mesh, hardpoints for child controls, position and the creation of children.
-- [[CBaseRichTextWin]] (ui): adds rich text: lays a display list out into a memory surface and draws it as an image.
+- [[CWinControl]] (ui): stores mesh and position and creates child controls at hardpoints.
+- [[CBaseRichTextWin]] (ui): renders a rich text display list to an image in memory.
 - [[CRichTextWin]] (ui): a rich text window with its text set from outside.
 - [[CMsgWin]] (network): the chat message window.
-- [[CRichTextEditWin]] (ui): adds the keys and caret of an editable rich text.
-- [[CChatTextInputDisplay]] (network): the chat input line: target selection and sending the typed text.
+- [[CRichTextEditWin]] (ui): handles keyboard input and caret movement for rich text.
+- [[CChatTextInputDisplay]] (network): selects the chat recipient and sends messages.
 - [[CUITextEdit]] (ui): the edit field of the menu pages.
 - [[CUIRichTextWin]] (ui): the rich text widget of the menu pages.
 - [[CUITextMsgButton]] (ui): the text button of the menu pages.
@@ -36,9 +36,9 @@ subjects: [hud-and-interface, economy-and-trading]
 - [[CMissionLogMoveToNNWindow]] (mission): the story-star icon sliding to the mission log button.
 - [[CMissionLogMoveFromNNWindow]] (mission): the same icon sliding back out.
 - [[CMissionObjectiveWindow]] (mission): the fading banner with the current objective.
-- [[CNNArrivalText]] (ui): the caption of base and system that types itself out on arrival.
+- [[CNNArrivalText]] (ui): displays the base and system names one letter at a time on arrival.
 - [[CNNButtonControl]] (ui): the button: states, sounds, tool tip and input.
-- [[CNNRichTextButtonControl]] (ui): a button made by its own factory name, with nothing added.
+- [[CNNRichTextButtonControl]] (ui): shares the standard button implementation under a separate factory name.
 - [[CNNToggleButtonControl]] (ui): adds a second state with its own mesh, tool tip and sound.
 - [[CNNCommodityByBase]] (economy): which bases buy and sell a commodity, and at what price.
 - [[CNNConfirm]] (ui): the yes / no box.
@@ -46,7 +46,7 @@ subjects: [hud-and-interface, economy-and-trading]
 - [[CNNExit]] (ui): the quit confirmation.
 - [[CNNGroupControl]] (network): group invites and trade requests.
 - [[CNNHelp]] (ui): the information window and the base goods of an info card.
-- [[CNNInventory]] (cargo): the inventory: item rows, filters, info card, equipping and jettison; the base of the dealers.
+- [[CNNInventory]] (cargo): base class for dealer screens. Manages inventory rows, filters, info cards, equipping and jettisoning.
 - [[CNNDealer]] (economy): adds the dealer's market list, sorting, buy limits and the ship purchase.
 - [[CNNScanner]] (ai): the cargo scan window.
 - [[CNNLoadSave]] (save): the load and save window.
@@ -68,13 +68,13 @@ subjects: [hud-and-interface, economy-and-trading]
 - [[CNNTextControl]] (ui): a text label: font, text and input.
 - [[CNNEditControl]] (ui): adds typing, as in the quantity fields of dealer and inventory.
 - [[CNNTrade]] (economy): the trade between two players: both cargo lists and the offer.
-- [[CNavBar]] (station): the hotspot bar of a base: rooms, services and its slide and scale.
+- [[CNavBar]] (station): displays room and service buttons and animates the navigation bar.
 - [[CScrollControl]] (ui): the NeuroNet mesh scroll bar.
 - [[CServerFilterDialog]] (server): the filter box of the server list.
 - [[CShipViewControl]] (ship): the rotating ship preview with mounted equipment and hardpoint markers.
 - [[CUIShipViewControl]] (ship): the ship preview widget of the menu pages.
 - [[CUIScroll]] (ui): the scroll bar of the menu pages.
-- [[CUICycle]] (ui): the same object drawn as two arrows that step a value.
+- [[CUICycle]] (ui): displays two arrows to cycle through values.
 - [[CWireStaticControl]] (ui): a wire box: drawing and blinking.
 - [[CWireButtonControl]] (ui): adds the hit test and states of a button.
 - [[CRichTextWireButtonControl]] (ui): a wire button with a rich text caption.

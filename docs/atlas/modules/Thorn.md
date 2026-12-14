@@ -2,9 +2,9 @@
 module: Thorn
 subjects: [missions-and-story, rendering]
 ---
-Thorn loads `.thn` scripts through its Lua 3.2 interpreter into scenes of entities and events, plays them with spline paths and curves, and saves them again. The game uses it for the scenes of bases and story cut scenes.
+Thorn runs Lua 3.2 scripts (`.thn`) to create base scenes and story cutscenes. It loads and saves entities and events, then animates them along spline paths using timing curves.
 
 ## Entry points
-- [[ThornScene]]: a scene: entities, events and the per-frame tick.
+- [[ThornScene]]: scene entities, events and frame updates.
 - [[CScriptEngine]]: the script engine object.
 - [[src/Engine/Thorn/ThornLuaLoadParser.cpp]]: loading a `.thn` script through Lua.

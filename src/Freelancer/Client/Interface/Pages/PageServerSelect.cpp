@@ -55,9 +55,9 @@ namespace
     const DecompExtended::Key SERVER_LIST_KEYS[] = {
         DecompExtended::Bool("ServerList", "version_filter_starts_on", &s_VersionFilterStartsOn,
                            false, DecompExtended::SIDE_CLIENT,
-                           "The multiplayer server list opens the first time with its filter "
-                           "on servers of this client's version switched on; false starts it "
-                           "off. The filter dialog changes it as before."),
+                           "Initially show only servers matching "
+                           "the client's version. Players can "
+                           "change this in the filter dialog."),
     };
 
     DecompExtended::Registration s_ServerListKeysRegistration(SERVER_LIST_KEYS);

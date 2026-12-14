@@ -1,6 +1,6 @@
 ---
 title: Star system configuration (New York, Li01)
-summary: How star system INIs define objects, zones, patrol paths, ambient NPC population, trade lanes and environment effects, mapped across New York (Li01).
+summary: How New York (Li01) uses system INI entries to place objects, define zones, spawn patrols and traffic, connect trade lanes and render the environment.
 cover: media/system-anatomy/cover.svg
 audience:
   - modders
@@ -27,7 +27,7 @@ New York has 414 zones, yet most NPC traffic appears close to the player. The ma
 By default, the population manager checks nearby zones every three seconds. New formations often appear just outside 2,500 m. Ships far from every player lose lifetime unless a trade lane keeps them active. The guide also traces the system's 140 objects, 36 encounter parameter entries, four lights, nine asteroid and debris fields and two nebulae to their readers.
 
 :::media media/system-anatomy/system_zones_annotated.png
-caption: New York from above with the 414 zones of li01.ini outlined by kind: the 267 path cylinders in grey, population zones in green, the fields of the Badlands (south) and around Pittsburgh (north-east) in orange, the 8 trade lane zones and the lane rings in cyan, the 56 random mission spheres dashed in yellow, 38 exclusion zones in red, the 7 damage zones in magenta
+caption: All 414 zones in li01.ini. Grey marks 267 path cylinders, green population zones and orange the fields near Pittsburgh and in the Badlands. Cyan marks eight trade lane zones and their rings. Dashed yellow outlines mark 56 mission spheres, red 38 exclusion zones and magenta seven damage zones.
 alt: A top-down map of the system with hundreds of overlapping outlines in grey, green, orange, cyan, yellow, red and magenta, the planets, stations and gates named, a legend with the count of each kind
 recipe: tools/harnesses/fl_probe/scenarios/scene_system_overview.ini
 :::
@@ -50,7 +50,7 @@ recipe: tools/harnesses/fl_probe/scenarios/scene_system_overview.ini
 | `[Object]` | 140 | a solar: sun, planet, station, ring, gate, hole, wreck | Common, client, server, Content |
 | `[zone]` | 414 | a zone | Common, Content |
 
-The stock file is a binary INI (it starts with `BINI`); `INIReader` reads binary and text files alike, so a modder may replace it with a text file of the same sections.
+The stock file starts with `BINI`, the binary INI signature. `INIReader` also accepts a text file with the same sections.
 
 ```mermaid
 flowchart LR
@@ -72,11 +72,15 @@ flowchart LR
   %% anchor Solar -> SpawnWorldSolarFromObjectSection
 ```
 
-Common.dll reads every system file when the universe loads ([[CZone::ReadZoneValues]] for each `[zone]`); the zones of every system are known from the start. The other three readers work per system. The client reads the file when the player enters the system. The server loads a system when its first player arrives ([[CStarSystem::AddPlayer]]): a multiplayer server reads the `[Object]` sections itself in [[CStarSystem::Load]], while a single-player server wraps the solars the client already built, because both share one object database. The server's `SYSTEM_LOADED` event then makes Content read the file in [[CSystemInfo::LoadFull]]: the solar NPCs (the pilots, reputations and voices of the stations and rings), the zones with their population, the patrol paths and the trade lanes.
+`Common.dll` reads every system when the universe loads, calling [[CZone::ReadZoneValues]] for each `[zone]`. The other three readers load one system at a time.
+
+The client reads the file on entry. The server loads the system when its first player arrives ([[CStarSystem::AddPlayer]]). In multiplayer, [[CStarSystem::Load]] reads the `[Object]` sections. In single player, client and server share an object database, so the server wraps the solars the client already created.
+
+The server's `SYSTEM_LOADED` event calls [[CSystemInfo::LoadFull]] in `Content.dll`. It reads station and ring pilots, reputations and voices, along with zone populations, patrol paths and trade lanes.
 
 ### Objects
 
-An `[Object]` becomes a solar of the [object tree](#/tree/objects). Its archetype in `DATA/SOLAR/solararch.ini` gives the mesh, the type and the docking spheres; the object adds the place, the name, the faction (`reputation`), the base it leads to (`base`, `dock_with`), its pilot and loadout, and for gates and rings the links to other objects (`goto`, `prev_ring`, `next_ring`). Li01's 140 objects are:
+Each `[Object]` defines a solar in the [object hierarchy](#/tree/objects). Its archetype in `DATA/SOLAR/solararch.ini` supplies the mesh, type and docking spheres. The system file supplies the position, name, faction (`reputation`), base (`base`, `dock_with`), pilot and loadout. Gates and rings also link to other objects through `goto`, `prev_ring` and `next_ring`. Li01 has 140 objects.
 
 | Objects | Count | Archetype |
 |---|---|---|
@@ -107,13 +111,15 @@ loadout = docking_ring_li_01
 pilot = pilot_solar_easiest
 ```
 
-Planet Manhattan carries the base; the docking ring 4.2 km from its centre is where ships land on it (`dock_with`). The client builds each object in [[SpawnWorldSolarFromObjectSection]] through [[CSolar::ReadObj]], the same reader Common uses. In multiplayer [[CStarSystem::SyncSolarsToPlayer]] then sends the arriving player the damage of each static solar and creates the dynamic ones, the solars a mission spawned.
+Planet Manhattan hosts the base. Ships land through a docking ring 4.2 km from the planet's centre (`dock_with`). The client creates each solar in [[SpawnWorldSolarFromObjectSection]] using [[CSolar::ReadObj]], the same reader as Common. In multiplayer, [[CStarSystem::SyncSolarsToPlayer]] sends the arriving player damage updates for static solars and creates dynamic solars spawned by missions.
 
 ## Zones
 
-A zone is a volume with keys. Its shape is `SPHERE`, `ELLIPSOID`, `BOX`, `CYLINDER` or `RING` (and `MESH` in the reader), placed by `pos` and `rotate` and sized by `size`. Li01 uses 267 cylinders (the path zones), 113 spheres, 19 ellipsoids and 15 boxes. One key changes how a zone's effect starts: `edge_fraction` is the outer part of the zone in which its effect ramps from 0 at the surface to full strength ([[Universe::IZone]] `GetImmersion`).
+Each `[zone]` defines a volume with `pos`, `rotate`, `size` and a shape. The reader accepts `SPHERE`, `ELLIPSOID`, `BOX`, `CYLINDER`, `RING` and `MESH`. Li01 uses 267 cylinders for paths, 113 spheres, 19 ellipsoids and 15 boxes.
 
-Every module reads only its own keys from a `[zone]`. The table sorts the keys by who reads them.
+`edge_fraction` sets the width of the region where the effect increases from zero at the boundary to full strength. `GetImmersion` on [[Universe::IZone]] returns the strength at a given position.
+
+Each module reads a different set of `[zone]` keys.
 
 | Kind | Keys | Read by | What they do |
 |---|---|---|---|
@@ -126,11 +132,11 @@ Every module reads only its own keys from a `[zone]`. The table sorts the keys b
 | Mission | `mission_type`, `vignette_type`, a nickname containing `vignette` | Content | A place a random mission may use |
 | Name and map | `ids_name`, `ids_info`, `visit` | Common, client | Name, infocard and nav map visibility |
 
-The stock files also carry `toughness`, `pop_type`, `faction_weight`, `attack_ids`, `lane_id`, `tradelane_down`, `sort` and `comment`. No code of the game reads them; they are left over from the editor that wrote the files.
+The game ignores the editor fields `toughness`, `pop_type`, `faction_weight`, `attack_ids`, `lane_id`, `tradelane_down`, `sort` and `comment`.
 
 ### Physical zones
 
-The server finds the smallest zone with a physical effect that holds the ship ([[CSimple::UpdateZones]]) and applies its damage once at least a second has passed and the damage adds up to more than 1 % of the ship's hit points ([[CSrvShip::TickZoneDamage]]). Li01 has seven damage zones:
+[[CSimple::UpdateZones]] considers zones with physical effects and selects the smallest one containing the ship. [[CSrvShip::TickZoneDamage]] applies accumulated damage once at least a second has passed and damage exceeds 1 % of hull hit points. Li01 has seven damage zones.
 
 | Zone | Shape | Damage per second |
 |---|---|---|
@@ -138,15 +144,19 @@ The server finds the smallest zone with a physical effect that holds the ship ([
 | `Zone_Li01_Manhattan_death`, `_Pittsburgh_death`, `_Maine_death` | spheres 50 to 100 m larger than the planets | 2,000,000 |
 | `Zone_li01_badlands_radiation`, `1`, `2` | spheres of 1,200 to 2,000 m in the Badlands | 40 to 50, with interference 0.4 to 0.5 |
 
-The death zones also set `density = 0`: while such a zone is the smallest zone at the player, no traffic spawns around the ship (see below).
+Death zones also set `density = 0`. When a death zone is the smallest zone containing the player, no ambient traffic spawns around the ship.
 
 ### Asteroid fields, nebulae and exclusion zones
 
-An `[Asteroids]` or `[Nebula]` section names a field file and the zone it fills. The field file lists exclusion zones, and the client leaves the asteroids and the fog out of them. Li01's Badlands asteroid field `li01_badlands_asteroids.ini` excludes 14 zones: the low-density part of the field, a jump hole, the gate to Iw03, a trade lane zone, two stations and four `ZONE_Li01_vignetteNN_exclusion` zones cut for random missions. Seven 850 m spheres `Zone_Li01_Exclusion_Tradelane_NNN` keep the Pittsburgh debris field off the lane rings that cross it. The rendering of the Badlands nebula fog and puffs is part of the [Direct3D 9 frame dissection](#/guide/d3d8-to-d3d9-pipeline-rp9) (nebula `[Lightning]` is incomplete and never renders; see [Dormant features](#/guide/dormant-features)).
+Each `[Asteroids]` or `[Nebula]` section names a field file and a zone. The client omits asteroids and fog from the exclusion zones listed in the field file.
+
+The Badlands file `li01_badlands_asteroids.ini` lists 14 exclusions. They include the low-density region, a jump hole, the gate to Iw03, a trade lane zone, two stations and four `ZONE_Li01_vignetteNN_exclusion` clearings for random missions. Seven `Zone_Li01_Exclusion_Tradelane_NNN` spheres of radius 850 m keep Pittsburgh debris clear of lane rings.
+
+See the [Direct3D 9 frame dissection](#/guide/d3d8-to-d3d9-pipeline-rp9) for Badlands fog and puffs. Nebula `[Lightning]` is incomplete and never renders ([Dormant features](#/guide/dormant-features)).
 
 ### Population keys
 
-A zone with population keys spawns encounters. This is the eastern Badlands zone:
+The eastern Badlands zone defines the following encounters.
 
 ```ini
 [zone]
@@ -165,7 +175,7 @@ encounter = area_bh_assault, 4, 0.04
 faction = gd_bh_grp, 1
 ```
 
-[[ZonePopulation::ParseValue]] reads each `encounter = name, level, chance` line: the name is an `[EncounterParameters]` entry of the system (here `missions\encounters\area_scout.ini`), the level picks the ships' difficulty, the chance is the encounter's weight when one is drawn. The `faction` lines after it say which factions fly it and with which weight. An encounter whose name has no `[EncounterParameters]` in the system is logged and left out together with its faction lines.
+[[ZonePopulation::ParseValue]] reads `encounter = name, level, chance`. The name selects an `[EncounterParameters]` entry, here `missions\encounters\area_scout.ini`. The level sets ship difficulty and the chance sets the encounter's relative weight. Subsequent `faction` lines name the participating factions and their weights. If the entry is missing, the loader logs the error and skips the encounter and its factions.
 
 | Key | Meaning |
 |---|---|
@@ -179,7 +189,7 @@ faction = gd_bh_grp, 1
 
 ## NPC spawning
 
-Content.dll's population controller, [[CSpacePop]], works per player. It has two entry points: a heartbeat every 3 s for the traffic around each player in flight, and an arrival pass when a player launches, jumps in or enters a trade lane, which fills the surroundings at once.
+[[CSpacePop]] in `Content.dll` checks traffic around each player in flight every 3 s. A separate arrival pass fills nearby zones immediately when a player launches, jumps into a system or enters a trade lane.
 
 ```mermaid
 sequenceDiagram
@@ -205,15 +215,15 @@ sequenceDiagram
 
 ### Eligible population zones
 
-[[CollectSpacePopZones]] builds three lists from the player's position:
+[[CollectSpacePopZones]] groups zones by their position relative to the player.
 
-- The zones at the ship: every path zone the ship is in, and of the other populated zones only the smallest (a trade lane zone counts as smallest). Any of them with `density = 0` blocks the population for this pass.
-- The near zones: `population_additive` zones within 2,000 m (`[SpacePop] near_zone_distance`), at most 20.
-- The zones ahead (single player only): `population_additive` zones of a 70 by 55 degree view cone 4,000 m deep. They spawn for a point 5,000 m ahead of the ship with a third of their density.
+- **At the ship.** Include every path zone containing the ship and the smallest other populated zone. A trade lane zone counts as smallest. Any selected zone with `density = 0` blocks this pass.
+- **Nearby.** Include up to 20 `population_additive` zones within 2,000 m (`[SpacePop] near_zone_distance`).
+- **Ahead, single player only.** Include `population_additive` zones in a 70 by 55 degree view cone extending 4,000 m. Use a point 5,000 m ahead of the ship and one third of each zone's density.
 
 ### Formation spawn probability
 
-[[CSpacePop::PopulateZones]] gives each zone in turn a roll until one formation has spawned, so a player gets at most one drawn formation per heartbeat. The limit is the largest density of the zones at the ship. [[ZonePopulation::RollSpawnChance]] counts the NPC ships near the spawn point and turns the free places into a chance:
+[[CSpacePop::PopulateZones]] tries each zone in turn and stops after the first formation spawns. The highest density among zones at the ship sets the population limit. [[ZonePopulation::RollSpawnChance]] counts nearby NPC ships and converts the remaining capacity into a spawn probability.
 
 :::excerpt ZonePopulation::RollSpawnChance
 from: unsigned int limit = \*maxDensity;
@@ -230,11 +240,13 @@ With no ship near, the chance per 3 s pass is `density / repop_time`:
 | `Zone_Li01_Badlands_Nebula` | 5 | 20 | 0.25 | 12 s |
 | `Zone_Li01_path_navy6_1` (a patrol path) | 3 | 90 | 0.033 | 90 s |
 
-After a successful roll [[ZonePopulation::Populate]] draws encounters by their chance until one spawns. [[EncounterParameters::Spawn]] then skips, in single player, formations of factions hostile to the player while a mission has set the hostile clamp to 0, keeps to `max_battle_size` and `relief_time`, and refuses a formation that would break a `density_restriction` ([[EncounterParameters::CheckDensityRestrictions]]).
+After a successful roll, [[ZonePopulation::Populate]] selects encounters by weight until one spawns. [[EncounterParameters::Spawn]] enforces `max_battle_size`, `relief_time` and `density_restriction` ([[EncounterParameters::CheckDensityRestrictions]]). In single player it also skips hostile factions while a mission sets the hostile clamp to 0.
 
 ### NPC spawning on arrival
 
-When the player launches, arrives through a gate or hole, or enters a trade lane, [[CSpacePop::PopulateArrival]] fills the zones at once: the density budget is shared among the zones by their `repop_time`, and each zone spawns formations ([[ZonePopulation::PopulateUpTo]]) until its share is reached. For a trade lane the pass runs 1,200 m past the lane's far end ring, where the player will come out (`[SpacePop] lane_end_populate_distance`). In single player the leader of an arrival formation starts with 76 s of lifetime, so it is still there when the player looks around.
+On launch, arrival through a gate or hole, or trade lane entry, [[CSpacePop::PopulateArrival]] divides the population limit among zones according to `repop_time`. [[ZonePopulation::PopulateUpTo]] spawns formations until each zone reaches its share.
+
+For trade lanes the arrival point lies 1,200 m beyond the last ring (`[SpacePop] lane_end_populate_distance`). In single player, formation leaders start with a 76 s lifetime on arrival.
 
 ### Formation placement
 
@@ -247,18 +259,18 @@ An encounter file names the arrival methods of each formation (`arrival = all, -
 | Cruise | `cruise` | Heartbeat: on a sphere of 2,500 to 2,550 m around where the player will be in 5 s, within 250 m of his height. Arrival: 100 to 1,875 m from the player |
 | Buzz | `buzz` | 2,500 m from the player, flying past him |
 
-[[PlaceCruising]] shows the cruise case. The player's own 2,500 m sphere, a 2,500 m sphere around every other player's ship and every population exclusion sphere are spheres the spawn point must be outside of; a candidate point must also keep about 300 m from every ship:
+For a heartbeat spawn, [[PlaceCruising]] rejects points inside any population exclusion sphere or within 2,500 m of any player. The point must also clear every ship by about 300 m.
 
 :::excerpt PlaceCruising
 from: radius = \(float\)\(\(double\)rand\(\) \* RAND_SCALE \* 50\.0 \+ s_SpawnRadius\);
 to: spheres\.push_back\(around\);
-caption: A heartbeat cruise formation is placed on a sphere just outside the 2,500 m sphere around the player
+caption: Cruise formations spawn between 2,500 and 2,550 m from the player's predicted position on a heartbeat.
 :::
 
-The 2,500 m are also the distance within which a multiplayer client sees NPC ships (`[Visibility] npc_view_distance`), so heartbeat ships come into view at the edge of the bubble.
+Multiplayer clients see NPCs within 2,500 m (`[Visibility] npc_view_distance`), so these ships enter view near the visibility limit.
 
 :::media media/system-anatomy/spawn_bubble.mp4
-caption: 40 s from above while the player flies south beside the Manhattan lane, with a heartbeat of 1 s (`[SpacePop] heartbeat_interval`) instead of 3 s: new formations (white rings) appear at the 2,500 m sphere, white dots mark where each NPC ship was created
+caption: During this 40 s flight south along the Manhattan lane, the test uses a 1 s heartbeat instead of 3 s ([SpacePop] heartbeat_interval). White rings mark new formations near 2,500 m. White dots mark individual NPC spawn positions.
 recipe: tools/harnesses/fl_probe/scenarios/scene_spawn_bubble.ini
 :::
 
@@ -283,9 +295,9 @@ encounter = patrolp_assault, 2, 0.29
 faction = li_n_grp, 1
 ```
 
-[[CSystemInfo::BuildPatrolPaths]] sorts the zones by label, and the [[PatrolPath]] constructor takes them in index order and joins the two ends of each cylinder (its centre plus and minus half its length along the cylinder axis) into one polyline; a path whose last point meets its first is a loop. Rings, gates, stations and holes within 5,000 m of a path point become the dock targets of the ships on it (`[PatrolPath] dock_object_distance`).
+[[CSystemInfo::BuildPatrolPaths]] groups cylinders by label. The [[PatrolPath]] constructor joins their endpoints in index order. Each endpoint lies half a cylinder length from the centre along its axis. Matching first and last points close the loop. Ships can dock at rings, gates, stations and holes within 5,000 m of a path point (`[PatrolPath] dock_object_distance`).
 
-The leader of a formation with `behavior = patrol_path` spawns on a random leg of its zone's path, at least 2,500 m from the player (200 m for an arrival), found by a walk of 15 steps of 200 m along the leg, and then flies the path from point to point.
+For `behavior = patrol_path`, the game picks a random leg and searches along it in 15 steps of 200 m. The formation leader must spawn at least 2,500 m from the player (200 m on arrival), then flies from point to point.
 
 :::media media/system-anatomy/patrol_navy6_annotated.png
 caption: Navy6 patrol order across ten cylindrical zones
@@ -295,7 +307,11 @@ recipe: tools/harnesses/fl_probe/scenarios/scene_system_overview.ini
 
 ### Trade lane traffic and lane attacks
 
-The lane zones' encounters (`tradelane_trade_transport`, `tradelane_trade_freighter`, `tradelane_armored_prisoner` in Li01) have `arrival = tradelane` and `behavior = trade`: transports come out of a lane and fly on to targets near the lane's far end and from there to its other end or to another lane within 20 km. When a player enters a lane, [[CSystemInfo::SpawnTradeLaneAttack]] may send a hostile formation against the lane ahead of the ship. The lane rolls at most once every 180 s, with the largest `tradelane_attack` share among the hostile patrol zones near its rings as the chance (Li01's path zones carry 5 to 60 %). The ring is drawn among those at least two rings ahead of the player with no player within 5,000 m, and the attackers appear 1,400 m from it along the lane (`[TradeLaneAttack] attacker_distance`). A mission turns lane attacks off with `Act_RpopTLAttacksEnabled`.
+Li01's `tradelane_trade_transport`, `tradelane_trade_freighter` and `tradelane_armored_prisoner` encounters use `arrival = tradelane` and `behavior = trade`. Transports leave a lane and visit targets near its far end. They can then return to the opposite end or move to another lane within 20 km.
+
+On lane entry, [[CSystemInfo::SpawnTradeLaneAttack]] may send a hostile formation ahead of the player. Each lane rolls at most once every 180 s. The probability is the highest `tradelane_attack` value among nearby hostile patrol zones (5 to 60 % in Li01).
+
+The target ring must be at least two rings ahead, with no player within 5,000 m. Attackers spawn 1,400 m from the ring along the lane (`[TradeLaneAttack] attacker_distance`). Missions can disable attacks with `Act_RpopTLAttacksEnabled`.
 
 ### Mission spawns
 
@@ -303,19 +319,23 @@ Story missions create their ships and solars from their scripts (`Act_SpawnShip`
 
 ### Population exclusion spheres
 
-A population exclusion sphere is a point, a radius and, in the decomp, a system ([[SpacePopSpheresOfSystem]]). Story scripts add them with `Act_RandomPopSphere ... off` and remove them with `... on`; a random mission adds a 10,000 m sphere around its target or main battle once a player comes within 10 km ([[CRmProximityTrigger]]). A heartbeat or arrival pass stops when the player is inside one, and every spawn point must lie outside all of them; see [Random mission spawn fixes](#/guide/random-mission-spawn-fixes) for the system-scoping fix (GA-054) and source excerpt.
+A population exclusion sphere blocks heartbeat and arrival passes for players inside it. Spawn points must also fall outside every sphere. Story scripts create a sphere with `Act_RandomPopSphere ... off` and remove it with `... on`. Once a player comes within 10 km, [[CRmProximityTrigger]] adds a sphere of radius 10,000 m around the random mission target or main battle.
 
-Other spheres that keep spawns out: the 2,500 m around the player and around every other player's ship, the 300 m clearance around every ship, and the zones with `density = 0`. `[NpcSpawn] exclusion_spheres = false` lets spawns into all spheres.
+In the decomp, [[SpacePopSpheresOfSystem]] limits each sphere to its own system. See [Random mission spawn fixes](#/guide/random-mission-spawn-fixes) for GA-054 and the source excerpt.
+
+Other restrictions include the 2,500 m radius around players, 300 m clearance around ships and zones with `density = 0`. `[NpcSpawn] exclusion_spheres = false` disables sphere checks.
 
 :::media media/system-anatomy/exclusion_gap_annotated.png
-caption: A population exclusion sphere of 1,200 m added 2,500 m east of a stationary player, then 180 s of a test zone of density 40 with a heartbeat of 1 s: the points where NPC ships were created (white) lie on the 2,500 m sphere around the player, and none lies inside the exclusion sphere
+caption: No white spawn points fall inside the 1,200 m exclusion sphere 2,500 m east of the stationary player. The test ran for 180 s with density 40 and a 1 s heartbeat.
 alt: A cyan circle around the player ringed with white dots except where an orange circle overlaps it on the right, NPC ships scattered inside
 recipe: tools/harnesses/fl_probe/scenarios/scene_exclusion_gap.ini
 :::
 
 ## NPC lifetimes and despawning
 
-Ambient ships live only near players. Each NPC ship has a lifetime: 48 s for an encounter ship (twice the formation's `longevity`, 24 by default), 76 s for the leader of a single-player arrival. Every second [[CSystemInfo::UpdateNpcShipLives]] refills it while a player is within 2,500 m (`[NpcLife] persist_distance_sp`, `_mp`), while the ship is within 4,000 m of the end ring of a lane a player travels or within 2,500 m of that lane, and while the ship itself is in a lane. Otherwise it runs down, faster with the distance:
+Encounter ships start with 48 s of lifetime, twice the default formation `longevity` of 24. A single-player arrival leader starts with 76 s. Every second [[CSystemInfo::UpdateNpcShipLives]] resets the timer for ships within 2,500 m of a player (`[NpcLife] persist_distance_sp`, `persist_distance_mp`) and ships in a trade lane.
+
+When a player travels in a lane, ships within 2,500 m of that lane or 4,000 m of its final ring also keep their lifetime. Otherwise the timer counts down faster with distance.
 
 :::excerpt CSystemInfo::GetNpcShipLifeRate
 from: radius = 2500\.0f;
@@ -329,9 +349,11 @@ caption: NPC lifetime decay by distance from the player
 | 3,000 m | 6 | 8 s |
 | 3,900 m and more | 15 | 3.2 s |
 
-In single player a ship within 4,000 m in the player's 70 degree view cone keeps its lifetime too, and a ship the player has targeted does not expire. A formation expires as a whole, and a ship whose lifetime is up is removed. When the single player docks, every NPC ship of the system goes ([[CSystemInfo::DestroyObjectsIfUnoccupied]]); mission objects flagged for removal vanish once no player is within 10 km ([[CSystemInfo::DestroyFlaggedObjectsAwayFromPlayers]]).
+In single player, ships within 4,000 m in the player's 70 degree view cone keep their lifetime. Targeted ships never expire. The server removes expired ships and treats a formation as one unit.
 
-The server also limits the work it does for the objects that remain. [[CStarSystem::UpdateNearShips]] runs the AI, guns, fuses and timers only of objects within 10,000 m of a player's ship and of the solars with queued dock requests (`[Server] object_update_radius`); a multiplayer server steps the physics of a system only while it has players ([[CStarSystem::Update]]). A loaded system stays loaded on a multiplayer server; a single-player server shuts the system down when the player docks.
+Docking in single player removes every NPC ship in the system ([[CSystemInfo::DestroyObjectsIfUnoccupied]]). [[CSystemInfo::DestroyFlaggedObjectsAwayFromPlayers]] removes flagged mission objects once no player is within 10 km.
+
+[[CStarSystem::UpdateNearShips]] runs AI, guns, fuses and timers for objects within 10,000 m of a player (`[Server] object_update_radius`) and for solars with pending dock requests. Multiplayer servers keep systems loaded but only advance physics in occupied systems ([[CStarSystem::Update]]). In single player, docking shuts down the system.
 
 :::media media/system-anatomy/ships_track_annotated.png
 caption: White dots mark 33 NPC spawns along the Newark route. Seven ships remained near the player at the end.
@@ -377,7 +399,7 @@ reputation = li_p_grp
 loadout = trade_lane_ring_li_01
 ```
 
-Entering a lane is a dock request at the first ring; Content grants it ([[HandleTradelaneRequest]]) and a [[CLaneAction]] carries the ship from ring to ring at 2,500 m/s (`[TradeLane] travel_speed`), so one 7.5 km leg takes 3 s at full speed. The [trade lane trail](#/trail/riding-a-trade-lane) follows that path through the code.
+A ship requests docking at the first ring. [[HandleTradelaneRequest]] grants entry and [[CLaneAction]] moves the ship between rings at 2,500 m/s (`[TradeLane] travel_speed`). A 7.5 km leg takes 3 s at full speed. See the [trade lane trail](#/trail/riding-a-trade-lane).
 
 :::media media/system-anatomy/lane_rings_annotated.png
 caption: Manhattan trade lane between rings 148 and 149. Faction colours identify nearby NPCs.
@@ -403,21 +425,21 @@ to: SpaceDustSetSystemDust\(&dust\);
 caption: Star sphere meshes and system dust settings
 :::
 
-- **Star sphere meshes.** `[Background]` names three meshes: `basic_stars`, `complex_stars` and `nebulae` (Li01: `starsphere_stars_basic.cmp`, `starsphere_li01_stars.cmp`, `starsphere_li01.cmp`). [[StarSphereBackground::Render]] draws the loaded ones in the order basic stars, complex stars, nebulae; the detail setting chooses which are loaded: above 0.75 the nebulae and the complex stars, above 0.5 the nebulae and the basic stars, below that the nebulae alone, at 0.001 or less none.
+- **Star sphere meshes.** In Li01, `[Background]` assigns `basic_stars`, `complex_stars` and `nebulae` to `starsphere_stars_basic.cmp`, `starsphere_li01_stars.cmp` and `starsphere_li01.cmp` respectively. [[StarSphereBackground::Render]] draws loaded meshes in that order. Above 0.75 detail the client loads complex stars and nebulae. Between 0.5 and 0.75 it substitutes basic stars. At 0.5 or below it loads only nebulae, and at 0.001 or below it loads nothing.
 - **Sun rendering.** The `[Object]` `Sun_Li01` has the solar archetype `sun_2000` (radius 2,000 m) and `star = med_white_sun`, an entry of `DATA/SOLAR/stararch.ini` that names the glow, centre, lens flare, lens glow and spines and a radius of 3,000 m. [[CStarSphere]] draws them. The `[Sun]` keys of `decomp_extended.ini` fade them out in a lane, behind a nebula or behind an asteroid field.
 - **System light sources.** Li01 has four `[LightSource]` sections: `System_LIGHT`, a white directional light of 120,000 m range near the sun, and three point lights at Manhattan, Pittsburgh and Pittsburgh's moon (ranges 8,000, 5,000 and 3,000 m). `System_LIGHT` has `atten_curve = DYNAMIC_DIRECTION`: a directional light with a curve takes its direction from its own position to each object it lights ([[CEngineLight::ComputeDirection]]), so every object is lit from the sun's side. [[StarSysApplyObjectLighting]] gives each object the ambient colour of `[Ambient]` and up to eight lights. The client caps the [candidate list](#/guide/object-lights-and-beam-lights) before the final 3D range test. See [deviations.md](../deviations.md#client-an-object-is-lit-by-up-to-8-lights) for the change from the original four slots.
-- **Nebulae and asteroid fields.** Each `[Nebula]` and `[Asteroids]` section loads its field file into its zone; a nebula whose zone the system does not have is logged and left out.
-- **Dust and music.** `[Dust]` names the dust of open space; a zone with `spacedust` brings its own dust, faded in with the immersion. `[Music]` names the space, danger and battle tracks; a zone with `music` plays its own track.
+- **Nebulae and asteroid fields.** Each `[Nebula]` and `[Asteroids]` section assigns a field file to a zone. The client logs and skips nebulae with missing zones.
+- **Dust and music.** `[Dust]` defines dust in open space. A zone's `spacedust` fades in as the ship enters. `[Music]` selects the space, danger and battle tracks. A zone can override the track with `music`.
 
 :::media media/system-anatomy/environment_annotated.png
-caption: One frame west of Planet Manhattan looking towards the sun, with callouts on what li01.ini gives the client: the sun's star entry, the planet lit from the sun's side, its point light, the docking ring, lane ring 147 and the star sphere
+caption: View towards the sun from west of Planet Manhattan. Labels identify the sun's star entry, the planet's sunlit side and point light, the docking ring, lane ring 147 and the star sphere.
 alt: Planet Manhattan at the edge of the frame, the docking ring and a lane ring in front of it, the sun's glare to the left, labels with leader lines
 recipe: tools/harnesses/fl_probe/scenarios/scene_lane_environment.ini
 :::
 
 ## Random mission spawn fixes
 
-Job-board missions use zones whose nickname contains `vignette` (56 mission spheres and 13 600 m field-exclusion clearings in Li01). The decomp enables two always-on server fixes — scoping random-mission exclusion spheres to their own system (GA-054) and excluding `*_exclusion` clearings from mission selection (GA-055, [[SystemZone::Parse]]). See [Random mission spawn fixes](#/guide/random-mission-spawn-fixes) for the walkthrough and before/after maps.
+The original game considers every zone with `vignette` in its nickname for job-board missions. In Li01 that includes 56 mission spheres and 13 field clearings with a 600 m radius. The decomp excludes `*_exclusion` clearings from selection (GA-055, [[SystemZone::Parse]]) and limits exclusion spheres to their own system (GA-054). Both fixes are always active. See [Random mission spawn fixes](#/guide/random-mission-spawn-fixes) for before-and-after maps.
 
 ## System files and code settings
 
@@ -431,7 +453,7 @@ In the data:
 | `DATA/SOLAR/solararch.ini`, `stararch.ini` | Solar meshes, docking spheres, suns |
 | `DATA/SOLAR/ASTEROIDS/*.ini`, `NEBULA/*.ini` | Field contents and their exclusion zones |
 
-In `decomp_extended.ini` (all server-side unless noted; the reference is [decomp_extended.md](../ini/decomp_extended.md)):
+The following `decomp_extended.ini` settings apply to the server unless marked otherwise. See [decomp_extended.md](../ini/decomp_extended.md) for the full reference.
 
 | Section | Keys | Default |
 |---|---|---|
@@ -446,11 +468,13 @@ In `decomp_extended.ini` (all server-side unless noted; the reference is [decomp
 | `[JumpGate]` | `arrival_distance_behind`, `arrival_ring_radius` | 350 m, 500 m |
 | `[Zones]` | `allow_drag_modifier_below_one` (client and server, must match) | false |
 
-A larger `spawn_radius` with the same `npc_view_distance` makes heartbeat ships appear out of sight; a larger `persist_distance` keeps more ships alive and raises the server's load.
+Increasing `spawn_radius` without changing `npc_view_distance` makes ships spawn beyond view on a heartbeat. Increasing `persist_distance` keeps more ships alive and raises server load.
 
 ## Differences from the original
 
-The population, the placement and the lifetimes compute what the original computes, and the keys above default to the original's numbers. Apart from the two fixes, the decomp differs where the system data names something that is not there. The original faults on such data; the decomp logs it in `FLSpew.txt` and carries on: an `encounter` line that names no `[EncounterParameters]` of its system leaves the encounter out, a `patrol_path` encounter in a zone without a path is not placed on a path, and a formation whose first ship line rolls no ship is not spawned. [crash_offsets.md](../crash_offsets.md) lists each case with the original's crash offset.
+Population, placement and lifetime calculations use the original formulas and default values. Besides the two mission fixes, the decomp handles missing data that crashes the original. It logs the problem in `FLSpew.txt` and continues.
+
+An `encounter` with no matching `[EncounterParameters]` entry is skipped. A `patrol_path` encounter without a path skips path placement. If the first ship selection returns no ship, the formation never spawns. [crash_offsets.md](../crash_offsets.md) lists the original crash offsets.
 
 ## Related
 

@@ -257,8 +257,8 @@ namespace
                             "greater than minus this value is left out."),
         DecompExtended::Float("NavMap", "label_bottom_limit", &g_NavMapLabelBottomLimit, 0.192f,
                             DecompExtended::SIDE_CLIENT, "screen units",
-                            "An object name label is left out when its height less its y "
-                            "exceeds this value (it would stick out of the map's bottom)."),
+                            "Hide map labels that extend below the map. The client "
+                            "compares label height minus its y coordinate with this limit."),
         DecompExtended::Double("NavMap", "universe_map_stretch_x", &g_NavMapUniverseStretchX, 1.175,
                              DecompExtended::SIDE_CLIENT, "factor",
                              "Horizontal stretch of the universe map's background mesh and of "
@@ -335,8 +335,8 @@ namespace
             .AtLeast(0.0),
         DecompExtended::Float("NavMap", "group_position_poll_interval", &g_NavMapGroupPollSeconds,
                             1.0f, DecompExtended::SIDE_CLIENT, "s",
-                            "In multiplayer the open nav map asks the server for the group "
-                            "members' positions this often.")
+                            "Interval between requests for group members' "
+                            "positions while the multiplayer nav map is open.")
             .AtLeast(1.0),
         DecompExtended::Enum("NavMap", "universe_star_tint", &s_UniverseStarTint,
                            NAV_MAP_STAR_TINT_RANDOM, STAR_TINT_NAMES, DecompExtended::SIDE_CLIENT,

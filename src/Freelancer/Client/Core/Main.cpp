@@ -116,9 +116,9 @@ namespace
     const DecompExtended::Key DIRECT_SERVER_KEYS[] = {
         DecompExtended::Text("ServerList", "direct_servers", s_DirectServers, "",
                            DecompExtended::SIDE_CLIENT,
-                           "Servers, as host:port separated by commas, that the multiplayer "
-                           "server list asks directly at every start, as the -s switch of the "
-                           "command line does for one server.")
+                           "Comma-separated host:port entries to query directly "
+                           "whenever the multiplayer server browser starts. The "
+                           "-s command-line switch specifies a single server.")
             .List(),
     };
 

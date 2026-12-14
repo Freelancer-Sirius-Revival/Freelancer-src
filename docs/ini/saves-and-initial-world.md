@@ -1,8 +1,8 @@
 # Initial world, save games and new-character templates
 
-These files hold the *state* of the game rather than its static data: the start-of-game world (`InitialWorld.ini`), the per-character save files (`*.fl`) and the template files from which new characters and restart files are generated. All of them are INI **text** (not the binary BINI format), read with `INI_Reader`.
+`InitialWorld.ini` sets the starting faction relations and gate locks. Character templates supply the initial player data, and `.fl` saves record the state of each character. `INI_Reader` reads all three as INI text after any decoding.
 
-**File location / how it is found.**
+**File locations**
 
 | File | Where | Found by |
 |---|---|---|
@@ -13,7 +13,7 @@ These files hold the *state* of the game rather than its static data: the start-
 
 ## Container format of `.fl` files
 
-A save or template file is one of three things, told apart by its first four bytes (the same three-way test is used wherever a `.fl` file is read):
+All `.fl` loaders check the first four bytes to decide how to read the file.
 
 | First bytes | Meaning |
 |---|---|
@@ -21,13 +21,11 @@ A save or template file is one of three things, told apart by its first four byt
 | `FLSG` | rejected: the file is treated as unreadable. |
 | anything else | the file is plain INI text from byte 0. Hand-written templates such as `MPNewCharacter.fl` use this form. |
 
-After decoding, the text is parsed with `INIReader::OpenMemory`, so everything in [parsers.md](parsers.md) applies (this means `.fl` files can never be BINI). The `[Player]` reader additionally treats the value names `/*` and `*/` as a nested block-comment pair: while the depth is above zero all keys are skipped. Names and descriptions are stored as hexadecimal (see `name`, below).
+After decoding, `INIReader::OpenMemory` applies the [text parsing rules](parsers.md). It cannot read BINI. The `[Player]` reader also recognises `/*` and `*/` as keys that start and end nested comments. It skips all keys inside a comment. Saves store names and descriptions in hexadecimal (see `name` below).
 
 ## `InitialWorld.ini`
 
-The only text INI in the retail `DATA` folder. It describes the world as it is when a new game or a new multiplayer character starts: the faction groups with their mutual reputation, and which jump gates start locked. In a running game the same section names appear inside save files, because a save is written in this format too.
-
-It is read in four places:
+`InitialWorld.ini` is the only text INI in retail `DATA`. A new game or multiplayer character starts with the faction relations and gate locks defined here. Saves use the same section names to store subsequent changes.
 
 | Reader | When | What it reads |
 |---|---|---|
@@ -38,7 +36,7 @@ It is read in four places:
 
 ### `[Group]` (repeated, one per faction group)
 
-Group identity is read **positionally** by `Reputation::Startup`: the reader does not look at the key names of the first two lines and then expects the third and fourth by name.
+**Keep the first four lines in this order.** `Reputation::Startup` reads the first two by position and checks the key names only on the third and fourth.
 
 | Line (in this order) | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
@@ -48,7 +46,7 @@ Group identity is read **positionally** by `Reputation::Startup`: the reader doe
 | 4. `ids_short_name` | int | 0 | String-resource ID of the short name. Same rule as `ids_info`. | same |
 | `rep` (repeated) | `[float, string]` | none | `rep = <feeling>, <other group nickname>`: how this group feels about the other (a signed fraction; not range-checked). **Not read at start-up**; `LoadFeelings` reads them when a world or save is loaded. For each group the first `rep` toward a given other group wins. A group with no `rep` line logs "save game has corrupted reputation data". | `Reputation::LoadFeelings` |
 
-When a **save** is loaded, `LoadFeelings` locates each `[Group]` by its first line (again positionally: the *first value of the block*, whatever its key, is the nickname) and then reads only the `rep` keys. A `[Group]` whose nickname is not already known is skipped.
+When loading a save, `LoadFeelings` treats the first value in each `[Group]` as the nickname regardless of the key name. It skips unknown groups and reads only `rep` entries for known groups.
 
 ```ini
 [Group]
@@ -77,11 +75,11 @@ Jump gates and holes that are closed at the start of the game. Read by `LoadCont
 
 ### `[DynBaseInfo]` and `[DynSysInfo]`
 
-Read by `LoadDynBaseInfo` ([BaseDB.cpp](../../src/Game/Content/Bases/BaseDB.cpp)) and `LoadDynSysInfo` ([SystemInfo.cpp](../../src/Game/Content/Universe/SystemInfo.cpp)): the reader finds the section, takes the first `nickname` key, looks the object up and stops. The looked-up result is not used, and nothing in the decomp writes these sections (the matching save routines are empty loops, as in retail). Both loaders rebuild their base/system tables from the universe before scanning, so the sections can be absent. See also [systems-and-bases.md](systems-and-bases.md).
+Read by `LoadDynBaseInfo` ([BaseDB.cpp](../../src/Game/Content/Bases/BaseDB.cpp)) and `LoadDynSysInfo` ([SystemInfo.cpp](../../src/Game/Content/Universe/SystemInfo.cpp)). Both loaders rebuild their tables from the universe, then look up only the first `nickname` in the section and discard the result. You can omit both sections. Retail and the decomp leave the corresponding save loops empty. See also [systems-and-bases.md](systems-and-bases.md).
 
 ## Character save files (`[Player]`)
 
-A character file starts with a `[Player]` section; the single-player writer then appends `[mPlayer]`, mission sections, `[Time]` and `[Group]` blocks. Parsed by `PlayerData::LoadSaveRecord` ([CharacterFile.cpp](../../src/Game/Server/CharacterFile.cpp)) into a record that is later copied onto the live player. Several `[Player]` sections in one file are all read (the per-section defaults are reset for each) and the last values win. Keys unknown to the reader are skipped. Names are case-insensitive. A `[Player]` section is required: a file without one is rejected.
+Every character file needs a `[Player]` section. `PlayerData::LoadSaveRecord` ([CharacterFile.cpp](../../src/Game/Server/CharacterFile.cpp)) reads each `[Player]` section into a record later copied to the live player. It resets defaults for each section, so the last values win. Key names are case-insensitive. Unknown keys are ignored.
 
 Per-section defaults set at the start of every `[Player]`: position `0,0,0`, identity orientation, no system/base/location, empty description, `money = 1968`, `interface = 3`, empty weapon groups and visit table.
 
@@ -104,9 +102,9 @@ Per-section defaults set at the start of every `[Player]`: position `0,0,0`, ide
 | `pos` | `[float, float, float]` | 0,0,0 | Position in the system. | yes |
 | `rotate` | `[float, float, float]` | identity | Orientation as Euler angles, converted to a matrix. | yes |
 | `starting_ring` | id | none | Trade-lane ring nickname, hashed. | no |
-| `group` / `initial_rep` | string | none | Group nickname: the character's reputation relations are rebuilt from that group's current feelings toward every group (a feeling of 1.0 or more is clamped to 0.95). Used by templates; clears any `house` lines read earlier. | no |
+| `group` / `initial_rep` | string | none | Templates use the named group's standing with each faction as the character's initial reputation. Values of 1.0 or higher become 0.95. **This clears all earlier `house` entries.** | no |
 | `rep_group` | string | `""` | The character's own affiliation group. An empty value resolves the empty name. | yes |
-| `house` | `[float, string]` (repeated) | none | `house = <feeling>, <group nickname>`: one relation entry. | yes |
+| `house` | `[float, string]` (repeated) | none | `house = <feeling>, <group nickname>` sets the character's reputation with one faction. | yes |
 | `voice` | string (max 31 chars) | none | Voice nickname. | yes |
 | `<part>` and `com_<part>` | string | none | Costume parts of the worn costume and of the comm (conversation) costume. `<part>` is one of `body`, `head`, `lefthand`, `righthand` (looked up in the body-part table), `accessory` (repeated, looked up in the accessory table), `costume` (a whole costume nickname) or `hair` (obsolete: warns and is ignored). Matching is case-sensitive. A name the tables do not know warns and yields ID 0. | the four parts only |
 | `equip` | `[arch, hardpoint, health]` (repeated) | none | Mounted equipment. `arch` is a decimal ID or a nickname; an empty hardpoint makes the item internal; `health` is optional (float). | yes |
@@ -121,11 +119,13 @@ Per-section defaults set at the start of every `[Player]`: position `0,0,0`, ide
 | `interface` | int | 3 | Interface state value passed to the client; not validated. | yes |
 | `logid` | n/a | n/a | Tested and ignored. | no |
 
-Not validated: ranges of `rank`, `money`, counters and health values; whether a `base` and `location` belong together.
+The loader checks neither the ranges of `rank`, `money`, counters and health values nor whether `location` belongs to `base`.
 
 ### Sections the single-player server appends
 
-When the server saves in single-player it writes, after `[Player]`: the sections each Content controller adds for the player (the *PlayerSave* message), then `[Time]` and the `[Group]` blocks (`Reputation::Save`: a `nickname` line plus one `rep = <feeling>, <group>` line per relation), then the controllers' *SaveGame* output. On load the same reader is rewound for each controller that reads it, so section order does not matter. The sections below are read by Content; the full mission save formats belong to [missions-saves.md](missions-saves.md) (see also [missions.md](missions.md) and [random-missions.md](random-missions.md)).
+After `[Player]`, the server writes the Content controllers' *PlayerSave* sections, `[Time]`, one `[Group]` per faction, then the controllers' *SaveGame* sections. `Reputation::Save` writes the faction `nickname` followed by one `rep = <feeling>, <group>` line per relation.
+
+Each controller rewinds the reader on load. The order of sections **within** a controller can still matter. For example, `[NNObjective]` must follow `[MissionState]`. See the [mission save formats](missions-saves.md), [mission scripts](missions.md) and [random missions](random-missions.md) for details.
 
 | Section | Keys as read | Reader |
 |---|---|---|
@@ -149,7 +149,9 @@ When the server saves in single-player it writes, after `[Player]`: the sections
 
 ## New-character templates
 
-`PlayerData::CreateNewCharacter` ([CharacterFile.cpp](../../src/Game/Server/CharacterFile.cpp)) creates a new character by streaming a template (`NewCharacter.fl` in single-player, `MPNewCharacter.fl` in multiplayer) into the new save file, section by section, substituting placeholders on the way. The output file is named `<hash of the character name>.fl` in the account folder and is then encoded like any save. The character's faction, package, home base and pilot come from the `NewCharDB` table (see [world-data.md](world-data.md)); if all four lookups fail, no file is created, and if only some fail the output is an empty file and creation fails.
+`PlayerData::CreateNewCharacter` ([CharacterFile.cpp](../../src/Game/Server/CharacterFile.cpp)) copies `NewCharacter.fl` in single player or `MPNewCharacter.fl` in multiplayer, replacing placeholders in each section. It writes `<hash of the character name>.fl` in the account folder and encodes it like any other save.
+
+The faction, package, home base and pilot must all exist in [`NewCharDB`](world-data.md). If all four lookups fail, the game creates no file. If only some fail, character creation leaves an empty file.
 
 * Every line is copied as `key = value1, value2, ...`; a line with no value repeats the previous line's joined text (a retail quirk).
 * A **value** that starts with `%` and equals one of the placeholders below (case-insensitive) is replaced; anything else is copied unchanged.
@@ -180,12 +182,12 @@ house = 0.5, grp_a
 ## `Restart.fl` and `AutoSave.fl`
 
 * `Restart.fl` is created in an account folder by `PlayerDB::CreateRestartFile`: the decoded `NewPlayer.fl` template, followed by the full text of the initial-world file (`initial_world`), written as a normal encoded save.
-* `AutoSave.fl` is the name under which the single-player auto-save writes the current state; multiplayer auto-save writes the selected character's own file.
+* Single player saves automatically to `AutoSave.fl`. Multiplayer updates the selected character's own file.
 * Both names are reserved: they are recognised by name (case-insensitively) when the character list is built.
 
 ## Writers
 
-The only code that writes these formats is in the server and Content: `PlayerData::SerializeToFile` ([CharacterFile.cpp](../../src/Game/Server/CharacterFile.cpp)) for `[Player]`, `Server_SaveSinglePlayerState` for `[Time]` and `[Group]`, the `Save` routines of the Content controllers for the other sections, and `PlayerData::CreateNewCharacter` and `PlayerDB::CreateRestartFile` for templates. Every save is written to a text file first and then re-read, XOR-encoded and rewritten with the `FLS1` prefix; if the write reports an error the half-written file is deleted.
+The only code that writes these formats is in the server and Content: `PlayerData::SerializeToFile` ([CharacterFile.cpp](../../src/Game/Server/CharacterFile.cpp)) for `[Player]`, `Server_SaveSinglePlayerState` for `[Time]` and `[Group]`, the `Save` routines of the Content controllers for the other sections, and `PlayerData::CreateNewCharacter` and `PlayerDB::CreateRestartFile` for templates. The server first writes plain text. It reads the file back, applies XOR encoding and rewrites it with the `FLS1` prefix. If the write fails, it deletes the incomplete file.
 
 ## See also
 

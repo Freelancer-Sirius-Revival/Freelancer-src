@@ -4,7 +4,7 @@
 
 The format itself is described in [thorn_thn_format.md](thorn_thn_format.md).
 
-The sources are in `src/Engine/Thorn/`. The public interfaces are `src/include/Thorn/Thorn.h` and `Controls.h`. The addresses in the original and the exact arithmetic of each function are in the comments at the function. The deliberate differences in behaviour from the original are in [deviations.md](../deviations.md). See [fixed defects](../retail_bugs_fixed.md) and [preserved defects](../retail_bugs_kept.md). The rules for interfaces of other modules are in [cross_dll_protocol.md](../cross_dll_protocol.md).
+The implementation is in `src/Engine/Thorn/`. Function comments document original addresses and exact arithmetic. The public headers are `src/include/Thorn/Thorn.h` and `Controls.h`. See [intentional changes](../deviations.md), [fixed defects](../retail_bugs_fixed.md), [preserved defects](../retail_bugs_kept.md) and [cross-module interface rules](../cross_dll_protocol.md).
 
 | Part | Files |
 |------|-------|
@@ -29,7 +29,7 @@ Factories are registered when the DLL loads. The component name selects the fact
 
 The engine and spline factories support a controlling outer object and a separate inner unknown. The curve factories do not use the aggregation fields of the descriptor. The internal descriptor `FAGGDESC14` (`DACOM.h`) and the descriptor with an IID are different structures. Do not swap them because their sizes are equal.
 
-Who uses it:
+**Scene loading and playback**
 
 - `Common` creates `IScriptEngine` through DACOM and gives it the file system (`src/Game/Common/Bases/ThornScript.cpp`).
 - `RoomData` (`src/Game/Common/Bases/RoomData.cpp`) takes descriptors and properties from the engine to build a room, and then releases the engine.
@@ -41,7 +41,7 @@ Who uses it:
 
 The base library, math and I/O are available to scripts. The string library is not, except that it is part of the build for the I/O helper functions.
 
-The text parser is the same file as in `luaprofile` (`lparser_stub.c` includes `LuaProfile/lua32/src/lparser.c`). The VM and the state in Thorn are its own, and Thorn does not use `ILua` from luaprofile. `IProfileParser` (INI) does not take part in `.thn` either.
+The text parser is the same file as in `luaprofile` (`lparser_stub.c` includes `LuaProfile/lua32/src/lparser.c`). Thorn maintains its own VM and Lua state. Loading `.thn` files bypasses both luaprofile's `ILua` and the INI parser (`IProfileParser`).
 
 The boundary between Lua and C++:
 
@@ -88,7 +88,7 @@ Binding connects an entity created by the script to a DACOM object supplied by t
 
 Curve data is in three places: a map by signed ID (`ParamKeyStorage`), a key list for traversal and sorting (`m_EvaluationKeys`), and derived Hermite knots (`Knots_`).
 
-The wrapping period comes from the calling event. The public result is a `float`. Inside the decomp, the value between the evaluation and its user is passed as an extended value (`ThornExtendedProgress`). This is internal to the decomp and is not the layout of an object of the original.
+The calling event determines when the curve repeats. The public interface returns a `float`. Internally the decomp passes `ThornExtendedProgress` to preserve intermediate precision. This type is specific to the decomp.
 
 `CSplinePath` (`SplinePath.cpp`) stores control points separately from ghost points, lookup tables and orientation data. Changing the points or the OPEN/CLOSED mode requires a consistent rebuild. `IMotionPath` reads the path, and `IPersistString` loads and saves its string form. Both are facets of the same owner.
 

@@ -5,6 +5,6 @@ subjects: [data-files-and-archetypes]
 ReadFile supports plain files, UTF archives (the `.cmp`, `.3db`, `.vms`, `.txm` and other resource files), memory buffers and search paths, all behind one [[IFileSystem]] interface.
 
 ## Entry points
-- [[IFileSystem]]: the interface every file system answers.
-- [[CUTFFileSystem]]: a file system over a UTF archive.
-- [[CDosFileSystem]]: a file system over a folder.
+- [[IFileSystem]]: common interface for all file systems.
+- [[CUTFFileSystem]]: file access inside UTF archives.
+- [[CDosFileSystem]]: file access in local directories.

@@ -2,7 +2,7 @@
 
 `src/Freelancer/` builds into `freelancer.exe`. It contains the entry point, the window and message loop, the client state machine, the menu game flow (Gf\Script, Thorn scenes), the interface widgets (NeuroNet `NN_*`, `WinControl`), the HUD, space (cameras, rendering, client objects), sound, effects, and the connection to the server.
 
-Facts about single functions, and their addresses in the original (image base `0x00400000`), are in the comments at the functions in `src/Freelancer/Client/`. See [fixed defects](../retail_bugs_fixed.md) and [preserved defects](../retail_bugs_kept.md).
+Function comments in `src/Freelancer/Client/` include original addresses (image base `0x00400000`). See [fixed defects](../retail_bugs_fixed.md) and [preserved defects](../retail_bugs_kept.md).
 
 Rendering, materials, scenes and physics are in other modules (RP9, RendComp, Shading, Thorn, EngBase, alchemy, Common). The client gives them data and calls their interfaces.
 
@@ -13,7 +13,7 @@ Related pages: [freelancer_cliobj.md](freelancer_cliobj.md) (client companions o
 ## Startup and the main loop
 
 - `WinMain` (`Main.cpp`) does these steps in order: instance mutex, DATA check, licence dialog, `LoadStartupConfig` (`Config.cpp`), the decomp's settings file (`DecompExtended::LoadAtStart`, see [decomp_extended.md](../ini/decomp_extended.md)), the logs, window creation, `InitializeEngine` (`EngineInit.cpp`), and the loop (`MessagePump.cpp`).
-- `InitializeEngine` brings up `DALib`, the render pipeline and the buffers. It calls `DataConfig::Startup` with an `ICliObjFactory` and a `CProgressCB` (`DataConfigProgress.cpp`). The client handles the `[Data]` keys that Common does not know as they are read: fonts, sounds, voices, effects, HUD and `intro`. Then it shows the splash screen and plays the `[Startup]` movies through the statically imported `movie.dll` (`MediaPlayer::*`).
+- `InitializeEngine` brings up `DALib`, the render pipeline and the buffers. It calls `DataConfig::Startup` with an `ICliObjFactory` and a `CProgressCB` (`DataConfigProgress.cpp`). The callback handles client-specific `[Data]` keys for fonts, sounds, voices, effects, the HUD and `intro`. The client then displays the splash screen. If intro movies are enabled, it plays the `[Startup]` movies through the statically imported `movie.dll` (`MediaPlayer::*`).
 - **Client states** are objects `IEnvironment : IInputEvent` (15 slots, `IEnvironment.h`): `GF` (the base game flow, `GF.cpp`), `SpaceApp` (`SpaceApp.h`), `CIntroFocus` (`MenuNavState.cpp`) and `MissionBriefing` (`MissionBriefing.cpp`).
 - `EnterClientState(id, prev)` (`ClientState.cpp`) takes these ids: 1 exit, 2 space, 3 base (GF), 4 and 5 slot 10 of GF and SpaceApp (empty), 6 menu, 7 game load, 8 mission briefing. Other ids return the previous state. The next transition is set by `G_PendingClientStateId`.
 - **Frame.** `TickClientFrame` updates the timer (`FrameTimer.cpp`), the current state, lighting, the HUD and rendering. In the menu the state presents the frame itself (3D, then clear Z, then UI).
@@ -33,7 +33,7 @@ Related pages: [freelancer_cliobj.md](freelancer_cliobj.md) (client companions o
 - **NeuroNet (`NN_*`).** The window factories are `NN_MainButton`, `NN_Inventory`, `NN_Dealer`, `NN_Trade`, `NN_Repair`, `NN_NavMap`, `NN_Pause`, `NN_LoadSave`, `NN_Preferences`, `NN_Scanner`, `NN_News`, `NN_Exit`, `NN_Help` and others (`NN*.cpp`). The controls are `NNTextControl`, `NNStaticControl`, `NNButtonControl` and `NNGroupControl`. Button captions are drawn by `FontAtlas` and `FontImp`. `CFontStringChild::Rasterize` uses `ETO_OPAQUE`. Without it the letters of previous buttons stay in the shared bitmap.
 - **Nav map zone outlines.** `CNNNavMap::DrawZoneOutlines` (`NeuroNetNavMap` in the original, `FUN_0049aa30`, `NNNavMapZones.cpp`) draws every zone of the current system as a closed loop of thin red bands on the system view:
   - A sphere or ellipsoid is drawn as 16-point rings, a box as its four top corners, a cylinder as the rectangle of its side. Rings and meshes get no outline.
-  - It runs only while `m_DrawZoneOutlines` (`+0x898`) is set. The only store to that byte in the original is the zero in the constructor (`0048e337`), so the stock game never draws the outlines. The decomp's constructor stores the `freelancer.ini` key `[Developer] nav_map_zone_outlines` there (see [developer_switches.md](../developer_switches.md)).
+  - It runs only while `m_DrawZoneOutlines` (`+0x898`) is set. In the original, the constructor (`0048e337`) sets this byte to zero and nothing changes it, so zone outlines never appear. The decomp's constructor stores the `freelancer.ini` key `[Developer] nav_map_zone_outlines` there (see [developer_switches.md](../developer_switches.md)).
   - A second flag, also only zeroed (`+0xb48`, `m_OutlineObjectOrNebulaZonesOnly`), limits the outlines to object and nebula zones (property mask `0xffc0`).
 - **KeyMap.** The files are `interface/KeyMap.ini` and the user's `UserKeyMap.ini` (`KeyMap.cpp`). The controls settings page is part of `NN_Preferences` (`NNPreferences.*`, see [options_screen.md](options_screen.md)). `PerfOptions.cpp` is the registry of the performance options (`PerfOptions.ini` in the user directory; sections `[PerfVersion]`, `[PerfCount]`, `[PerfOptions]`, `[Display]`).
 - **Text.** `IDs*` and `InfocardMap` handle the IDS strings of the resource DLLs. `RichDisplay` and `UIRichTextWin` handle RDL text. `FontString` handles drawing: `FontString::Paint` takes the clip from the surface size and shifts the shadow by 1 or 2 pixels depending on the screen width. The `TextControl 0x23` property sets horizontal cropping (left and right, in pixels). The news ticker uses it.
@@ -58,11 +58,11 @@ The `HUD=` path is stored separately from the registry load. In widescreen mode 
 
 ## Space
 
-- **Entering a system.** `StarSys.cpp` reads the system INI (`[Object]`, `[Archetype]`, `[Nebula]`, stars) and builds the furniture scene. The head of the space connect, in `SpaceApp.cpp`, loads the jump-effect INI and the star archetypes first.
+- **Entering a system.** `SpaceApp.cpp` first loads the jump-effect INI and star archetypes. `StarSys.cpp` then reads the system INI (`[Object]`, `[Archetype]`, `[Nebula]`, stars) and builds the static scene.
 - In single player, Server's `CStarSystem::AddPlayer` sends `CREATESHIP` and `CREATELOOT` itself (`IClient` slots 47 and 48). `CREATESOLAR` is sent only in multiplayer.
-- Poses of foreign objects from the `UPDATEOBJECT` packet arrive only in multiplayer. In single player `CObserver::SendObjectUpdate` returns at once, because the objects share a process with the server.
+- Only multiplayer uses `UPDATEOBJECT` packets to update the positions and orientations of remote objects. In single player `CObserver::SendObjectUpdate` returns at once, because the objects share a process with the server.
 - Client game objects: `GameObj.h`, `GameObj.cpp` (`CClientGameobj`, 0xac bytes), `EquippedObj.cpp` (the equipped object), `ClientSolarGameobj.cpp` (the solar object derived from it, 0x208), `ClientShipGameobj.cpp` and `Munition.cpp` (projectiles, loot). The `IObjDB` registry is `ClientObjDB.cpp`. Player spawn is `PlayerSpawn.cpp`.
-- **Cameras.** The base class and the derived ones (`GameCam.cpp`, `*Camera.cpp`) are first, third, rear, turret, script, static, docking and death. Their parameters come from `shiparch.ini` and the `CCliShipArchetype` companion (`camera_offset`, angles, `camera_turn_look_ahead_slerp_amount`). The cockpit ini loaders are in `CockpitLoad.cpp`.
+- **Cameras.** `GameCam.cpp` defines the base class. The subclasses in `*Camera.cpp` implement first-person, third-person, rear, turret, script, static, docking and death cameras. Their parameters come from `shiparch.ini` and the `CCliShipArchetype` companion (`camera_offset`, angles, `camera_turn_look_ahead_slerp_amount`). The cockpit ini loaders are in `CockpitLoad.cpp`.
 - **Draw pass** (`SceneObjDraw.cpp`). The object queue is sorted by descending squared distance, far objects first. The sort is the MSVC6 `_Sort`: insertion sort for fewer than 17 elements, otherwise median-of-three, Hoare partitioning (strict comparisons, unstable) and a final insertion pass. Do not replace it with another sort. Every queue flush begins by setting the camera perspective again (`Win3DSetPerspective`). The flush order is meshes, asteroids (`Cli*Asteroid*.cpp`: field cubes, fading, immersion in the exclusion zone), nebulae, effects. `FUN_0051f950` is the mesh flush and the walk of the asteroid registry.
 - **Nebulae** (`NebulaEffect.cpp`, `JumpEffect.cpp` in the original). The `[Nebula]` section of the system INI creates a 0x2d0 object. The object loads the nebula file (`vtable[0](file, zone)`) and holds two trees: `+0x04` with nodes of 0x5c bytes, and `+0x38` with nodes of 0x18 bytes that hold meshes. It also holds the zone shell (`Exclusion::NebulaExclusionZone`) and lightning (billboard segments). Jump gates are in `GateTunnel.cpp`. Planet rings (`TexturePanels.cpp`) and the star glow (`StarSphere.cpp`) are separate classes and not part of a nebula.
 - **Lights and fog.** Equipment lights go through a shared batch queue of screen quads (vertices `XYZRHW | DIFFUSE | SPECULAR | TEX1`). The fog for additive effects is black. The choice between vertex fog and table fog (`FogApplyColorAndRange`) depends on `QueryDeviceAbility(13)` (the W-fog of the device), not on `GetPipelineState(13)`. With vertex fog the alpha is taken from `SPECULAR`, which the batch zeroes. With the wrong mode, glints are hidden even on nearby objects.
@@ -79,7 +79,7 @@ The single-player server runs in the client process (`Server.dll` and `rpclocal`
 
 The server answers `RequestCreateShip` by a direct call of `REQUESTCREATESHIPRESP` (slot 61), not by a controller message.
 
-`ConnectFlow.cpp` builds the connection. `Player.cpp` builds the equipment from `Loadout` and `EquipDescList`. `PlayerSpawn.cpp` handles the first space.
+`ConnectFlow.cpp` builds the connection. `Player.cpp` builds the equipment from `Loadout` and `EquipDescList`. `PlayerSpawn.cpp` handles the player's initial entry into space.
 
 ## Widescreen mode
 
@@ -89,9 +89,9 @@ The differences from the original are in the WIDESCREEN entry of [deviations.md]
 
 ## Original code ranges without a function entry
 
-The comments in the decomp refer to some ranges of `.text` of the original that are not entered as functions in its address table. The ranges and what is in them:
+Source comments refer to several `.text` ranges that lack a separate function entry in the original address table.
 
-| Range | What it is |
+| Address range | Contents |
 |---|---|
 | `0x00412e41..0x0041353f` | `FontString` vt+0x24 `Paint` (clip by surface size, 1–2 pixel shadow, left/right string cropping) |
 | `0x00504e5e..0x00504faf` | head of the nebula load (`Nebula` vt[0] `Load`) up to the section loop |
@@ -107,7 +107,7 @@ The comments in the decomp refer to some ranges of `.text` of the original that 
 
 ## Frame troubleshooting
 
-| Symptom on the frame | Where the cause is |
+| Rendering symptom | Module to check |
 |---|---|
 | No live `Csys` after slot 22 (`SET_CAMERA`, spatial) | Thorn.dll (IGeo 3/4) |
 | Fix/Cons joints, star sphere not at the origin | EngBase (IEngine 47/48) |
@@ -117,4 +117,4 @@ The comments in the decomp refer to some ranges of `.text` of the original that 
 
 ## Per-function notes
 
-- The per-function notes of the client are in the comments at the functions in `src/Freelancer/Client/`. They cover `CSpaceApp::Update`, camera placement, `JumpEffect` and tradelane FX. Where they disagree with this page, the comments are correct.
+For `CSpaceApp::Update`, camera placement, `JumpEffect` and trade lane effects, follow the comments in `src/Freelancer/Client/` if they differ from this overview.

@@ -42,8 +42,8 @@ namespace
     const DecompExtended::Key PACKET_KEYS[] = {
         DecompExtended::Int("Network", "max_server_packet_size", &s_MaxServerPacketSize, 102400,
                           DecompExtended::SIDE_SERVER, "bytes",
-                          "Largest packet the server sends to a client; a larger one (a character "
-                          "with very many cargo or visit entries) is not sent.")
+                          "Maximum size of an outgoing server packet. The server skips larger packets, "
+                          "for example character records with extensive cargo or visit lists.")
             .Range(10240.0, 16777216.0),
     };
 
@@ -61,42 +61,42 @@ namespace
 
     const DecompExtended::Key CONNECTION_KEYS[] = {
         DecompExtended::Int("Connections", "login_seconds", &s_LoginSeconds, 15, DecompExtended::SIDE_SERVER, "s",
-                          "Time a new connection has to log in, counted from the server's answer to its "
-                          "connect; a connection that has not logged in by then is closed. A stock "
-                          "client logs in right after that answer, once its server list page has "
-                          "closed. 0: no limit. A server reachable only on a LAN keeps 15 and sets the "
-                          "other limits of this section to 0.")
+                          "Login deadline after the server responds to a "
+                          "connection request. The original client logs "
+                          "in as soon as the server list closes. Set to 0 "
+                          "for no timeout. For LAN-only games, keep 15 "
+                          "and disable the other limits in this section.")
             .Range(0.0, 600.0),
         DecompExtended::Int("Connections", "max_pending_per_address", &s_MaxPendingPerAddress, 3,
                           DecompExtended::SIDE_SERVER, "connections",
-                          "Connections of one IP address that have not logged in yet; a further "
-                          "connect from the address is refused. An IPv6 address counts by its /64 "
-                          "prefix. 0: no limit. Suggested: 8 for a LAN party behind one public "
-                          "address, 0 for a server reachable only on a LAN.")
+                          "Maximum pending logins per IPv4 address or IPv6 "
+                          "/64 prefix. The server rejects additional "
+                          "connections. Use 8 for a LAN party sharing one "
+                          "public IP. Set to 0 to disable the limit on a LAN.")
             .Range(0.0, 128.0),
         DecompExtended::Int("Connections", "max_connections_per_address", &s_MaxConnectionsPerAddress, 16,
                           DecompExtended::SIDE_SERVER, "connections",
-                          "Connections of one IP address, logged in or not; a further connect from the "
-                          "address is refused. 0: no limit. Suggested: the number of players plus 4 for "
-                          "a LAN party behind one public address, 0 for a server reachable only on a "
-                          "LAN.")
+                          "Maximum connections per address, including pending "
+                          "logins. The server rejects additional connections. For "
+                          "players sharing one public address, allow the player "
+                          "count plus 4. Set to 0 to disable the limit on a LAN.")
             .Range(0.0, 128.0),
         DecompExtended::Int("Connections", "max_pending", &s_MaxPending, 16, DecompExtended::SIDE_SERVER,
                           "connections",
-                          "Connections of all addresses that have not logged in yet. A connect at the "
-                          "limit is accepted, and the oldest such connection of the address with the "
-                          "most of them is closed. 0: no limit. Suggested: 0 for a server reachable "
-                          "only on a LAN.")
+                          "Maximum pending logins across all addresses. At the "
+                          "limit the server accepts the new connection and closes "
+                          "the oldest pending one from the address with the "
+                          "most pending logins. Use 0 for no limit on a LAN.")
             .Range(0.0, 128.0),
         DecompExtended::Int("Connections", "block_after_timeouts", &s_BlockAfterTimeouts, 3,
                           DecompExtended::SIDE_SERVER, "connections",
-                          "Connections of one IP address closed by login_seconds within 60 s that block "
-                          "the address for block_seconds. 0: no block. Suggested: 0 for a LAN party "
-                          "behind one public address and for a server reachable only on a LAN.")
+                          "Number of login timeouts from one address in 60 seconds that "
+                          "triggers a block lasting block_seconds. Use 0 to disable "
+                          "blocks for LAN-only games or players sharing a public address.")
             .Range(0.0, 100.0),
         DecompExtended::Int("Connections", "block_seconds", &s_BlockSeconds, 60, DecompExtended::SIDE_SERVER, "s",
-                          "Time the connects of a blocked address are refused. Blocks are kept in "
-                          "memory only and end with the server.")
+                          "How long the server rejects new connections from a "
+                          "blocked address. Restarting the server clears all blocks.")
             .Range(10.0, 86400.0),
         DecompExtended::Bool("Connections", "signed_session", &s_SignedSession, true, DecompExtended::SIDE_SERVER,
                            "The session is DirectPlay's fast-signed session: a connect from a forged "
