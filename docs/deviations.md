@@ -106,8 +106,8 @@ Without a `decomp_extended.ini`, or without these 31 keys in it (plus `[Display]
 - Escape skips even the cutscenes the story marks unskippable: `[Cinematics] escape_skips_all = false`.
 - The target panel shows the target's name at once instead of typing it out: `[TargetPanel] name_typewriter = true`.
 - The weapon list refreshes every 0.1 s instead of every second: `[StatusPanel] refresh_interval = 1`.
-- In flight, **Assign Weapon Group** saves the current selection to a slot without switching to it. **Select Weapon Group** recalls that slot, even if it was the last one selected. Manual changes clear the yellow highlight and leave saved groups intact. On launch, group 1 is selected if it exists. Otherwise the ship keeps its initial selection without creating a group. Set `[WeaponGroups] explicit_assignment = false` for automatic group creation and editing. Dealer and inventory rules for mounting and removing equipment are unchanged.
-- A small number beside each weapon shows its selected group in yellow or its most recently used group in grey. Weapons without a group have no number. To hide the column, set `[StatusPanel] show_weapon_groups = false`.
+- [Weapon group presets](#weapon-group-controls) keep manual changes temporary. Set `[WeaponGroups] explicit_assignment = false` to edit the active group automatically.
+- The HUD shows one group number per weapon. Set `[StatusPanel] show_weapon_groups = false` to hide the column.
 - The contact list is rebuilt every 1.5 s instead of every 3 s: `[ContactList] rebuild_interval = 3`.
 - The contact list shows ranges up to 999 km instead of "Far" from 100 km: `[ContactList] range_far_limit = 99999`.
 - The speed read-out shows speeds up to 99999 instead of dashes above 999: `[Gauges] speed_text_max = 999`.
@@ -133,6 +133,29 @@ Without a `decomp_extended.ini`, or without these 31 keys in it (plus `[Display]
 Newark Station from 700 m with the original's values of the filtering and detail keys (left) and the decomp's defaults (right), and below them the tower's face magnified: anisotropic and trilinear filtering keep the texture detail of surfaces seen at a steep angle. Anti-aliasing is not in either picture: the pictures are read back from the frame, which needs a back buffer without multisampling.
 
 None of these keys has to match between client and server; each one changes only the client that reads it.
+
+### Weapon group controls
+
+On launch, the game activates group 1 if it exists. Otherwise it keeps the ship's initial selection
+without creating a group. You can change that selection in flight without overwriting a preset.
+
+| Control | Effect |
+|---|---|
+| Toggle a weapon in the HUD or with its key | Changes the current selection and clears the yellow group indicator. |
+| Assign Weapon Group | Saves the current selection in the chosen slot. The active selection stays as it was. |
+| Activate Weapon Group | Restores that slot's saved selection. Activating the same group again undoes temporary changes. |
+| Fire Weapon Group | Uses that group for this command and leaves the current selection alone. |
+
+For example, activate group 1, toggle two weapons off and assign the result to group 2. Activating
+group 1 brings both weapons back. Activating group 2 recalls the smaller selection.
+
+The small digit to the left of the weapon number is **yellow** for the active group. Otherwise it
+shows the most recently used group containing that weapon in **grey**. If several groups qualify
+and none has been used yet, the lowest number wins. An empty space means no group contains it.
+
+With `[WeaponGroups] explicit_assignment = false`, the game creates group 1 on launch if needed.
+Each manual change updates the active group, and switching groups saves the previous selection.
+Mounting or removing equipment follows the same inventory rules in either mode.
 
 ### Client: an object is lit by up to 8 lights
 

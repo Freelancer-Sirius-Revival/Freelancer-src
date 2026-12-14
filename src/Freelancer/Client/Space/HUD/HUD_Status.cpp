@@ -155,11 +155,11 @@ namespace
         DecompExtended::Bool("WeaponGroups", "explicit_assignment", &s_ExplicitGroupAssignment, true,
                            DecompExtended::SIDE_CLIENT,
                            "In flight, only Assign Weapon Group saves a selection. Toggling a weapon "
-                           "clears the yellow group indicator. Select Weapon Group restores the saved "
+                           "clears the yellow group indicator. Activate Weapon Group restores the saved "
                            "selection. Set to false to edit the selected group automatically."),
         DecompExtended::Bool("StatusPanel", "show_weapon_groups", &s_ShowWeaponGroups, true,
                            DecompExtended::SIDE_CLIENT,
-                           "Show one group number per weapon. Yellow marks the selected group. "
+                           "Show one group number per weapon. Yellow marks the active group. "
                            "Otherwise show the most recently used group in grey."),
         DecompExtended::Bool("StatusPanel", "show_refire_delay", &s_ShowRefireDelay, false,
                            DecompExtended::SIDE_CLIENT,

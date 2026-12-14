@@ -44,10 +44,12 @@ bin/dacomsrv.ini            EXE/dacomsrv.ini
 
 # Documents of this project.
 tools/release/README.txt    README.txt
+tools/release/RELEASE_NOTES.md RELEASE_NOTES.md
 README.md                   README.md
 LICENSE                     LICENSE
 CREDITS.md                  CREDITS.md
 docs/deviations.md          docs/deviations.md
+docs/developer_switches.md  docs/developer_switches.md
 docs/retail_bugs_fixed.md   docs/retail_bugs_fixed.md
 docs/retail_bugs_kept.md    docs/retail_bugs_kept.md
 docs/hd_edition.md          docs/hd_edition.md

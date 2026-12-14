@@ -917,7 +917,7 @@ This page, the template and `src/Game/Common/Core/DecompExtendedNames.inc` are w
 | `show_nanobot_icon` | bool | true | - | true, false | client | Shows the nanobot icon. | [HUD_Status.cpp](../../src/Freelancer/Client/Space/HUD/HUD_Status.cpp) |
 | `show_battery_icon` | bool | true | - | true, false | client | Shows the shield battery icon. | [HUD_Status.cpp](../../src/Freelancer/Client/Space/HUD/HUD_Status.cpp) |
 | `special_mode_captions` | bool | true | - | true, false | client | Shows the mouse flight, turret view and rear view captions and the key hint under them (the docking and trade lane captions stay). | [HUD_Status.cpp](../../src/Freelancer/Client/Space/HUD/HUD_Status.cpp) |
-| `show_weapon_groups` | bool | true | - | true, false | client | Show one group number per weapon. Yellow marks the selected group. Otherwise show the most recently used group in grey. | [HUD_Status.cpp](../../src/Freelancer/Client/Space/HUD/HUD_Status.cpp) |
+| `show_weapon_groups` | bool | true | - | true, false | client | Show one group number per weapon. Yellow marks the active group. Otherwise show the most recently used group in grey. | [HUD_Status.cpp](../../src/Freelancer/Client/Space/HUD/HUD_Status.cpp) |
 | `show_refire_delay` | bool | false | - | true, false | client | The weapon list shows the seconds until each weapon with a refire delay of 1 s or more can fire again, after its ammunition count (12--3.5); the list refreshes every refresh_interval. | [HUD_Status.cpp](../../src/Freelancer/Client/Space/HUD/HUD_Status.cpp) |
 
 ## `[Steering]`
@@ -1063,7 +1063,7 @@ This page, the template and `src/Game/Common/Core/DecompExtendedNames.inc` are w
 | Key | Type | Default | Unit | Range | Read by | Description | Declared in |
 |---|---|---|---|---|---|---|---|
 | `ammo_guns_join_on_mount` | bool | false | - | true, false | client | A gun mounted at a dealer or from the cargo hold joins the first weapon group also when its munition needs ammo (missile and torpedo launchers); guns whose munition needs none always join. | [NNInventory.cpp](../../src/Freelancer/Client/NeuroNet/Economy/NNInventory.cpp) |
-| `explicit_assignment` | bool | true | - | true, false | client | In flight, only Assign Weapon Group saves a selection. Toggling a weapon clears the yellow group indicator. Select Weapon Group restores the saved selection. Set to false to edit the selected group automatically. | [HUD_Status.cpp](../../src/Freelancer/Client/Space/HUD/HUD_Status.cpp) |
+| `explicit_assignment` | bool | true | - | true, false | client | In flight, only Assign Weapon Group saves a selection. Toggling a weapon clears the yellow group indicator. Activate Weapon Group restores the saved selection. Set to false to edit the selected group automatically. | [HUD_Status.cpp](../../src/Freelancer/Client/Space/HUD/HUD_Status.cpp) |
 
 ## `[Weapons]`
 

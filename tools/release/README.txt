@@ -1,21 +1,33 @@
 Freelancer Decomp 1.0
-The game, the dedicated server and the engine DLLs of Freelancer (2003), rebuilt in C++ from the
-original program files. It contains no game data and plays with an installed Freelancer.
 
-You need: an installed Freelancer, Windows 10 or 11, and the Microsoft Visual C++ Redistributable
-x86 (https://learn.microsoft.com/cpp/windows/latest-supported-vc-redist). Multiplayer also needs
-the Windows feature DirectPlay (Legacy Components).
+This archive contains the rebuilt game client, dedicated server and engine libraries.
+You need an installed copy of Freelancer for the game data and original text resources.
 
-1. Copy your Freelancer folder (the one with DATA, EXE and DLLS) to a new place, for example
-   C:\Games\Freelancer Decomp. Or, to use the installation itself, copy its EXE folder to
-   EXE.original first.
-2. Copy everything in this archive's EXE folder into that Freelancer folder's EXE folder and
-   replace the files there.
-3. Start EXE\freelancer.exe for the game, EXE\FLServer.exe for the dedicated server.
+Requirements
+- Windows 10 or 11
+- Microsoft Visual C++ Redistributable for x86
+  https://learn.microsoft.com/cpp/windows/latest-supported-vc-redist
+- DirectPlay under Windows Features > Legacy Components for multiplayer
 
-Settings: EXE\decomp_extended.ini lists every setting, commented out at its default. The programs
-also read a decomp_extended.ini in DATA; where both set a key, the one in EXE counts.
-Back to the original: delete the copy, or replace EXE with EXE.original.
-More: README.md (the full README), docs\ (differences, fixes, settings), LICENSES\, CREDITS.md.
-Source and all documents: https://github.com/chaosgrid/Freelancer-Decomp (links in the
-documents to source files and to documents not in this archive lead there).
+Installation
+1. Copy your Freelancer folder, including DATA, EXE and DLLS, to a new location such as
+   C:\Games\Freelancer Decomp. If you prefer to use the original installation, back up
+   its EXE folder as EXE.original first.
+2. Copy the contents of the archive's EXE folder into the game's EXE folder. Replace the
+   matching files and keep the other files in place.
+3. Start EXE\freelancer.exe to play or EXE\FLServer.exe to host a dedicated server.
+   The game shows DECOMP 1.0 in the main menu.
+
+To switch back, start the original installation or restore your EXE.original backup.
+
+Settings
+EXE\decomp_extended.ini lists each setting commented out at its default. If DATA and EXE
+both set a value, the one in EXE takes precedence. The [Developer] section in
+EXE\freelancer.ini is active. Uncomment only the switches you want and restart the game.
+
+Documentation
+RELEASE_NOTES.md covers display defaults, weapon group controls and compatibility.
+The docs folder includes the settings reference, developer switches and lists of fixes.
+See CREDITS.md and LICENSES for acknowledgements and licence terms.
+The full documentation, Code Explorer and source files are available in the repository.
+https://github.com/chaosgrid/Freelancer-Decomp
