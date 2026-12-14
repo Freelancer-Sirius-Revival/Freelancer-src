@@ -54,8 +54,6 @@ namespace
     // them.
     int s_ShipTraderClassIDs[4] = {0x39b, 0x39c, 0x39d, 0x39e};
 
-    // The "Select Ship" button opens the dealer ([ShipDealer] select_ship_button).
-    bool s_SelectShipButton = true;
     // The 3D view's spin, about the vertical, the side and the long axis ([ShipDealer]
     // preview_spin_yaw / _pitch / _roll).
     float s_PreviewSpinYaw = 0.0f;
@@ -68,11 +66,6 @@ namespace
     float s_PreviewRoll = 0.0f;
 
     const DecompExtended::Key SHIP_DEALER_KEYS[] = {
-        DecompExtended::Bool("ShipDealer", "select_ship_button", &s_SelectShipButton, true,
-                           DecompExtended::SIDE_CLIENT,
-                           "The ship dealer's \"Select Ship\" button opens the dealer with the "
-                           "selected ship; false makes the button do nothing (a double click on "
-                           "a buyable row still does)."),
         DecompExtended::Float("ShipDealer", "preview_spin_yaw", &s_PreviewSpinYaw, 0.0f,
                             DecompExtended::SIDE_CLIENT, "degrees per second",
                             "Turn rate of the ship in the ship dealer's view about its vertical "
@@ -696,7 +689,7 @@ intptr_t CNNShipTrader::SetProperty(int msg, uintptr_t a, uintptr_t b)
             CWin3D::DeleteTree(this);
             return 1;
         }
-        if (s_SelectShipButton && sender == m_BuyButton)
+        if (sender == m_BuyButton)
         {
             // The window closes and the NavBar opens the dealer with the selected row's order.
             int const index = m_RowIndices[m_Selected];

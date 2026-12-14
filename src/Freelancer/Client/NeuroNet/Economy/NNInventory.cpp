@@ -83,10 +83,8 @@ namespace
     constexpr unsigned IDS_TIP_BAD_SELL_PRICE = 0x41b;       // "This is rated a bad sell price on this base."
     constexpr unsigned IDS_TIP_AVERAGE_SELL_PRICE = 0x41c;   // "This is rated an average sell price on this base."
 
-    // Weapon and equipment rows add " (Class n)" to the name ([Inventory] class_in_item_name),
-    // with the number ([Inventory] class_number_in_item_name).
+    // Weapon and equipment rows add " (Class n)" to the name ([Inventory] class_in_item_name).
     bool s_ClassInItemName = true;
-    bool s_ClassNumberInItemName = true;
     // The rows' mount / unmount toggle ([Inventory] mount_toggle).
     bool s_MountToggle = true;
     // A mounted gun joins the first weapon group also when its munition needs ammo
@@ -124,10 +122,6 @@ namespace
                            DecompExtended::SIDE_CLIENT,
                            "Weapon and equipment rows of the inventory and dealer lists add "
                            "\" (Class n)\" to the item's name, n from its hardpoint type."),
-        DecompExtended::Bool("Inventory", "class_number_in_item_name", &s_ClassNumberInItemName,
-                           true, DecompExtended::SIDE_CLIENT,
-                           "The class text of class_in_item_name holds the number; false "
-                           "leaves \" (Class )\"."),
         DecompExtended::Bool("Inventory", "mount_toggle", &s_MountToggle, true,
                            DecompExtended::SIDE_CLIENT,
                            "Rows of the inventory list have a toggle that mounts or unmounts the "
@@ -2537,11 +2531,8 @@ bool CNNInventory::FillItemRow(int* counter, unsigned archID, int filterMode, in
                                                      g_NNTextScratchCapacity);
                         GetIDsStringWWithRawFallback(IDS_CLASS_OPEN, g_NNTextScratchA, g_NNTextScratchCapacity);
                         wcscat(g_NNTextScratchB, g_NNTextScratchA);
-                        if (s_ClassNumberInItemName)
-                        {
-                            swprintf(g_NNTextScratchA, g_NNTextScratchCapacity, L"%d", classNumber);
-                            wcscat(g_NNTextScratchB, g_NNTextScratchA);
-                        }
+                        swprintf(g_NNTextScratchA, g_NNTextScratchCapacity, L"%d", classNumber);
+                        wcscat(g_NNTextScratchB, g_NNTextScratchA);
                         GetIDsStringWWithRawFallback(IDS_CLASS_CLOSE, g_NNTextScratchA, g_NNTextScratchCapacity);
                         wcscat(g_NNTextScratchB, g_NNTextScratchA);
                         nameText->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(g_NNTextScratchB), 0);

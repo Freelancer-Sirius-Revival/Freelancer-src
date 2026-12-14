@@ -1,6 +1,7 @@
 ---
 title: Client and server startup
-summary: Follow startup from the two executables to the local and multiplayer routes into Server.dll.
+summary: How freelancer.exe and FLServer.exe initialize DACOM, load engine and game DLLs, and wire IServer and IClient across single-player and multiplayer transports.
+cover: media/startup-and-module-wiring/cover.svg
 audience:
   - contributors
   - modders

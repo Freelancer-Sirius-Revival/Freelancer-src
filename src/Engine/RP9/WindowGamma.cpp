@@ -1,12 +1,10 @@
-// The window gamma pass (WindowGamma.h) and its setter Rp9SetWindowGamma.
+// The window gamma pass (WindowGamma.h).
 //
 // Exists only in this project.
 
 #include "WindowGamma.h"
 #include "DACOM/DACOM.h"
 #include "Render/IRenderPipeline.h"
-#define ENGINE_SETTINGS_EXPORTS
-#include "Decomp/EngineSettings.h"
 
 #include "WindowGammaShader.h"
 
@@ -15,9 +13,6 @@
 // Types and helpers local to this file.
 namespace
 {
-    // [Display] window_gamma (Rp9SetWindowGamma).
-    bool s_WindowGamma = true;
-
     const DWORD PICTURE_VERTEX_FORMAT = D3DFVF_XYZRHW | D3DFVF_TEX1;
 
     struct PictureVertex
@@ -39,11 +34,6 @@ namespace
         object = nullptr;
     }
 } // namespace
-
-void __cdecl Rp9SetWindowGamma(bool enable)
-{
-    s_WindowGamma = enable;
-}
 
 CRp9WindowGamma::CRp9WindowGamma()
     : m_Identity(true)
@@ -86,7 +76,7 @@ void CRp9WindowGamma::SetRamp(const D3DGAMMARAMP& ramp, unsigned int channelMask
 // Sample a copy of the back buffer to avoid reading the current render target while drawing.
 void CRp9WindowGamma::Apply(IDirect3DDevice9* device)
 {
-    if (!s_WindowGamma || m_Identity || m_Failed || device == nullptr)
+    if (m_Identity || m_Failed || device == nullptr)
         return;
     if (!CreateDeviceObjects(device))
         return;

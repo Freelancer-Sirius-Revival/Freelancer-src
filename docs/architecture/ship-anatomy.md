@@ -1,6 +1,7 @@
 ---
 title: Liberty Defender ship data and simulation
-summary: Trace the Liberty Defender's equipment, camera position and detachable wings from model and INI data into the game.
+summary: How ship archetypes combine .cmp models, hardpoints, equipment loadouts, .sur collision hulls, detachable parts, physics controllers and camera mounts, walked through on the Liberty Defender.
+cover: media/ship-anatomy/cover.svg
 audience:
   - modders
   - contributors
@@ -97,7 +98,7 @@ flowchart LR
 | `Li_glass_lod1` | fixed, at the origin | - | none (the canopy) |
 | `baydoor01_lod1`, `baydoor02_lod1` | revolute (hinged), animated by `Sc_open baydoor` | - | none |
 
-The meshes of all parts sit in three mesh libraries, one per level of detail: 1307 triangles at level 0, 783 at level 1 and 264 at level 2 (the bay doors have two levels). The model's own switch distances (100 m and 1000 m) are replaced on the client by the archetype's `LODranges = 0, 75, 150, 1300`. [[Archetype::ReadLODValue]] multiplies each distance by `[Graphics] lod_range_scale` of `decomp_extended.ini` (default 1) as it reads the key, and `ApplyArchLODRanges` in [[src/Freelancer/Client/Common/Graphics/ArchLod.cpp]] hands the ranges to the renderer multiplied by 0.700208. The renderer compares these ranges with the distance times the tangent of the camera's horizontal half-angle, 35 degrees at 4:3 (tan 35 degrees = 0.700208), so the factor cancels and the ranges act as metres at the standard field of view: the Defender is not drawn beyond 1300 m. With `lod_range_scale = 0.06` the measured cut-off lies between 70 and 80 m (1300 x 0.06 = 78 m). A narrower field of view keeps the ship and its detailed levels out to a greater distance. With the level-of-detail option below 0.75 the levels below `MinSpecLOD` (1 when `LODranges` has three or more values) get an empty range: on low detail the Defender starts at level 1. A `[LOD]` section with `obj = <part>` gives one part its own ranges; `li_elite` has none, so all parts share one list.
+The meshes of all parts sit in three mesh libraries, one per level of detail: 1307 triangles at level 0, 783 at level 1 and 264 at level 2 (the bay doors have two levels). The model's own switch distances (100 m and 1000 m) are replaced on the client by the archetype's `LODranges = 0, 75, 150, 1300`. [[Archetype::ReadLODValue]] multiplies each distance by `[Graphics] lod_range_scale` of `decomp_extended.ini` (default 3) as it reads the key, and `ApplyArchLODRanges` in [[src/Freelancer/Client/Common/Graphics/ArchLod.cpp]] hands the ranges to the renderer multiplied by 0.700208. The renderer compares these ranges with the distance times the tangent of the camera's horizontal half-angle, 35 degrees at 4:3 (tan 35 degrees = 0.700208), so the factor cancels and the ranges act as metres at the standard field of view: the Defender switches meshes at 225 m and 450 m and disappears at 3900 m with the default scale. At the original scale of 1 the cut-off is 1300 m. With `lod_range_scale = 0.06` the measured cut-off lies between 70 and 80 m (1300 x 0.06 = 78 m). A narrower field of view keeps the ship and its detailed levels out to a greater distance. With the level-of-detail option below 0.75 the levels below `MinSpecLOD` (1 when `LODranges` has three or more values) get an empty range: on low detail the Defender starts at level 1. A `[LOD]` section with `obj = <part>` gives one part its own ranges; `li_elite` has none, so all parts share one list.
 
 ## Hardpoints
 
@@ -393,7 +394,7 @@ With stock data a ship is built, flies and breaks apart as in the original. The 
 - A `dmg_obj` that names no `[Simple]` archetype attaches nothing ([[ArchGroup::AttachDamageObjs]]).
 - A `.sur` part without a surface builds no body, and the ship's controllers are not attached to the missing body.
 
-`[Graphics] lod_range_scale` (default 1, the original's distances) is the one key that changes how this guide's ship looks.
+Set `[Graphics] lod_range_scale = 1` to use the original mesh switch distances.
 
 ## Related
 

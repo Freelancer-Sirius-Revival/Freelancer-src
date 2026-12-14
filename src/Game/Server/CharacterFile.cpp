@@ -792,26 +792,12 @@ namespace GlobalReputation = ::Reputation;
 // Helpers local to this file.
 namespace
 {
-    // Server_WriteCostume also writes the costume's accessories ([Saves]
-    // save_costume_accessories).
-    bool s_SaveCostumeAccessories = false;
-
-    const DecompExtended::Key CHARACTER_FILE_KEYS[] = {
-        DecompExtended::Bool("Saves", "save_costume_accessories", &s_SaveCostumeAccessories, false,
-                           DecompExtended::SIDE_SERVER,
-                           "Saved characters keep the accessories of their costume and comm "
-                           "costume as accessory and com_accessory lines; otherwise they are "
-                           "lost at the next save. Older builds and the original game read "
-                           "these lines too."),
-    };
-
-    DecompExtended::Registration s_CharacterFileKeysRegistration(CHARACTER_FILE_KEYS);
-
     // Writes one "<prefix><part>" key per body part via GetPartName; a zero part id, a
     // missed part or a null name skips the line. Note the body/head slot swap below. The
     // prefix is "" for the worn costume and "com_" for the comm costume; Server.dll has no
-    // literal "com_body". The writer is a CSaveGameWriter. With [Saves]
-    // save_costume_accessories one "<prefix>accessory" key per known accessory follows.
+    // literal "com_body". The writer is a CSaveGameWriter. One "<prefix>accessory" key per
+    // known accessory follows so saved characters keep their accessories (older builds and
+    // retail read these lines too).
     // Retail: 0x06d46930
     void Server_WriteCostume(ISave& save, char const* prefix, Costume const& cost) {
         CostumeDescriptions const* descriptions = GetCostumeDescriptions();
@@ -842,8 +828,6 @@ namespace
             save.WriteString(key, partName);
         }
 
-        if (!s_SaveCostumeAccessories)
-            return;
         for (unsigned int index = 0;
              index < cost.AccessoryCount && index < COSTUME_ACCESSORY_CAPACITY; ++index) {
             Accessory const* accessory = descriptions->FindAccessory(cost.AccessoryIDs[index]);

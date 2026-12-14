@@ -52,8 +52,6 @@
 #include <string.h>
 #include <wchar.h>
 
-bool g_FixWaypointNames = true;
-
 // Types and helpers local to this file.
 namespace
 {
@@ -116,20 +114,6 @@ namespace
     };
 
     DecompExtended::Registration s_TargetBaseKeysRegistration(TARGET_BASE_KEYS);
-
-    const DecompExtended::Key WAYPOINT_FIX_KEYS[] = {
-        DecompExtended::Bool("Fixes", "waypoint_names", &g_FixWaypointNames, true,
-                             DecompExtended::SIDE_CLIENT,
-                             "The original calls a waypoint Unknown Object in the target view "
-                             "and the information window, names a mission waypoint Waypoint, "
-                             "numbers a player waypoint by its place in the list and shows a "
-                             "random mission's waypoint without its objective. On, waypoints "
-                             "show their names, a mission waypoint is Mission Waypoint, a player "
-                             "waypoint shows its own number and a random mission's waypoint its "
-                             "objective."),
-    };
-
-    DecompExtended::Registration s_WaypointFixKeysRegistration(WAYPOINT_FIX_KEYS);
 
     // The 3DMathEngine this file acquires lazily in the HUDInstanceBounds helpers and
     // PickSubTarget.
@@ -678,15 +662,13 @@ bool HUDIsUnvisitedSolar(CSimple const* object)
 
 bool HUDIsUnknownTarget(CSimple const* object)
 {
-    if (g_FixWaypointNames && (object->GetType() & OBJ_WAYPOINT) != 0)
+    if ((object->GetType() & OBJ_WAYPOINT) != 0)
         return false;
     return HUDIsUnvisitedSolar(object);
 }
 
 unsigned HUDWaypointNameIDs(CObject const* object, unsigned name)
 {
-    if (!g_FixWaypointNames)
-        return name;
     if (name != IDS_WAYPOINT || object == nullptr || !IsObjectClass(object, CObject::CLASS_SIMPLE))
         return name;
     if ((static_cast<CSimple const*>(object)->GetType() & OBJ_WAYPOINT) == 0)

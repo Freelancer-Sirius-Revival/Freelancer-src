@@ -74,23 +74,6 @@ namespace
     };
 
     DecompExtended::Registration s_SpacePopKeysRegistration(SPACE_POP_KEYS);
-
-    // An exclusion sphere applies only in its system ([Fixes] population_sphere_per_system);
-    // off, at its coordinates in every system.
-    bool s_FixPopulationSpherePerSystem = true;
-
-    const DecompExtended::Key POP_SPHERE_FIX_KEYS[] = {
-        DecompExtended::Bool("Fixes", "population_sphere_per_system",
-                             &s_FixPopulationSpherePerSystem, true, DecompExtended::SIDE_SERVER,
-                             "The original keeps random NPC traffic out of a 10 km sphere around "
-                             "a random mission's targets at those coordinates in every system. "
-                             "On, the sphere applies only in the mission's system: in "
-                             "multiplayer, players in other systems near the same coordinates "
-                             "get traffic again. Story missions' spheres apply everywhere "
-                             "either way."),
-    };
-
-    DecompExtended::Registration s_PopSphereFixKeysRegistration(POP_SPHERE_FIX_KEYS);
 } // namespace
 
 unsigned int g_SpacePopControllerID = 0;
@@ -902,13 +885,12 @@ bool __cdecl SpacePopPositionIsExcluded(unsigned int systemID, Vector const* pos
 // Helpers local to this file.
 namespace
 {
-    // The record test of SpacePopAddExclusionSphere and SpacePopRemoveExclusionSphere: each
-    // coordinate within 0.01, then the radius within 1. With s_FixPopulationSpherePerSystem
-    // the system has to match as well.
+    // The record test of SpacePopAddExclusionSphere and SpacePopRemoveExclusionSphere: the
+    // system matches (GA-054), each coordinate within 0.01, then the radius within 1.
     bool SphereMatches(SpacePopExclusionSphere const& sphere, unsigned int systemID, float x,
                        float y, float z, float radius)
     {
-        if (s_FixPopulationSpherePerSystem && sphere.SystemID != systemID)
+        if (sphere.SystemID != systemID)
             return false;
         double const deltaX = (double)sphere.x - (double)x;
         if (!(deltaX * deltaX <= (double)0.0001f))
@@ -926,8 +908,6 @@ namespace
 
 std::vector<SpacePopExclusionSphere> SpacePopSpheresOfSystem(unsigned int systemID)
 {
-    if (!s_FixPopulationSpherePerSystem)
-        return g_SpacePopExclusionSpheres;
     std::vector<SpacePopExclusionSphere> spheres;
     for (size_t index = 0; index < g_SpacePopExclusionSpheres.size(); ++index)
     {

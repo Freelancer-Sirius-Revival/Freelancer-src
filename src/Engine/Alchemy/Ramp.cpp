@@ -9,8 +9,6 @@
 #include "FXBillboardAppearance.h"
 #include "MathKernels.h"
 #include "Decomp/BitCast.h"
-#define ENGINE_SETTINGS_EXPORTS
-#include "Decomp/EngineSettings.h"
 
 #include <intrin.h>
 #include <xmmintrin.h>
@@ -18,27 +16,6 @@
 #include <cmath>
 #include <cstring>
 #include <new>
-
-// Values freelancer.exe sets from decomp_extended.ini through the setters below.
-namespace
-{
-    // CRampColorRamp::EvalPacked weights the two outer keys by the eased segment position of
-    // the outer time ([Fixes] effect_colour_ramp_blend); off, by the particle's age.
-    bool s_FixEffectColourRampBlend = true;
-    // CFXAnimatedTransform::UpdateChannelFlags examines every key of a channel ([Fixes]
-    // effect_transform_all_keys); off, the first key on every pass.
-    bool s_FixEffectTransformAllKeys = true;
-} // namespace
-
-void __cdecl AlchemySetColourRampBlend(bool fix)
-{
-    s_FixEffectColourRampBlend = fix;
-}
-
-void __cdecl AlchemySetTransformAllKeys(bool fix)
-{
-    s_FixEffectTransformAllKeys = fix;
-}
 
 namespace AlchemyImpl
 {
@@ -1328,10 +1305,10 @@ namespace AlchemyImpl
         return out;
     }
 
-    // The same search with child->EvalPacked(innerTime). [Fixes] effect_colour_ramp_blend
-    // weights the two children by the eased segment position, from floor to next, as EvalRGB
-    // does. The original weights them by ftol(innerTime * 255), not the segment's u, with no
-    // mode switch, and blends from next towards floor.
+    // The same search with child->EvalPacked(innerTime). Weights the two children by the eased
+    // segment position, from floor to next, as EvalRGB does (EN-021). The original weights them
+    // by ftol(innerTime * 255), not the segment's u, with no mode switch, and blends from next
+    // towards floor.
     // Retail: 0x06241320
     unsigned long DACOM_API CRampColorRamp::EvalPacked(float outerTime, float innerTime)
     {
@@ -1364,58 +1341,44 @@ namespace AlchemyImpl
         const long redFloor = (long)((floor >> 16) & 0xFF);
         const long greenFloor = (long)((floor >> 8) & 0xFF);
         const long blueFloor = (long)(floor & 0xFF);
-        long red = 0;
-        long green = 0;
-        long blue = 0;
-        if (s_FixEffectColourRampBlend)
+        // The segment position of outerTime with the mode easing, as EvalRGB computes it;
+        // the span cannot be 0 here (the search ends with t(i) <= outerTime < t(i+1)).
+        // RAMP_MODE_EASE_IN_WHEN_FALLING and RAMP_MODE_EASE_IN_WHEN_RISING compare the
+        // byte sums where EvalRGB compares float sums.
+        const double floorTime = m_Keys.At(index).Time;
+        const double u = ((double)outerTime - floorTime) /
+                         ((double)m_Keys.At(index + 1).Time - floorTime);
+        const double one = RAMP_ONE;
+        double eased = u;
+        switch (m_Mode)
         {
-            // The segment position of outerTime with the mode easing, as EvalRGB computes it;
-            // the span cannot be 0 here (the search ends with t(i) <= outerTime < t(i+1)).
-            // RAMP_MODE_EASE_IN_WHEN_FALLING and RAMP_MODE_EASE_IN_WHEN_RISING compare the
-            // byte sums where EvalRGB compares float sums.
-            const double floorTime = m_Keys.At(index).Time;
-            const double u = ((double)outerTime - floorTime) /
-                             ((double)m_Keys.At(index + 1).Time - floorTime);
-            const double one = RAMP_ONE;
-            double eased = u;
-            switch (m_Mode)
-            {
-            case RAMP_MODE_EASE_IN:
-                eased = u * u;
-                break;
-            case RAMP_MODE_EASE_OUT:
-                eased = one - (one - u) * (one - u);
-                break;
-            case RAMP_MODE_EASE_IN_OUT:
-                eased = u * (((double)RAMP_THREE - (u + u)) * u);
-                break;
-            case RAMP_MODE_EASE_IN_WHEN_FALLING:
-            case RAMP_MODE_EASE_IN_WHEN_RISING:
-            {
-                const long sumNext = redNext + greenNext + blueNext;
-                const long sumFloor = redFloor + greenFloor + blueFloor;
-                const bool easeIn = (m_Mode == RAMP_MODE_EASE_IN_WHEN_FALLING)
-                                        ? (sumFloor > sumNext)
-                                        : (sumNext > sumFloor);
-                eased = easeIn ? u * u : one - (one - u) * (one - u);
-                break;
-            }
-            default:
-                break;
-            }
-            const long weight = RampFtol(eased * RAMP255);
-            red = (((redNext - redFloor) * weight) >> 8) + redFloor;
-            green = (((greenNext - greenFloor) * weight) >> 8) + greenFloor;
-            blue = (((blueNext - blueFloor) * weight) >> 8) + blueFloor;
-        }
-        else
+        case RAMP_MODE_EASE_IN:
+            eased = u * u;
+            break;
+        case RAMP_MODE_EASE_OUT:
+            eased = one - (one - u) * (one - u);
+            break;
+        case RAMP_MODE_EASE_IN_OUT:
+            eased = u * (((double)RAMP_THREE - (u + u)) * u);
+            break;
+        case RAMP_MODE_EASE_IN_WHEN_FALLING:
+        case RAMP_MODE_EASE_IN_WHEN_RISING:
         {
-            // The particle's age as the weight, from next towards floor.
-            const long w = RampFtol((double)innerTime * RAMP255);
-            red = (((redFloor - redNext) * w) >> 8) + redNext;
-            green = (((greenFloor - greenNext) * w) >> 8) + greenNext;
-            blue = (((blueFloor - blueNext) * w) >> 8) + blueNext;
+            const long sumNext = redNext + greenNext + blueNext;
+            const long sumFloor = redFloor + greenFloor + blueFloor;
+            const bool easeIn = (m_Mode == RAMP_MODE_EASE_IN_WHEN_FALLING)
+                                    ? (sumFloor > sumNext)
+                                    : (sumNext > sumFloor);
+            eased = easeIn ? u * u : one - (one - u) * (one - u);
+            break;
         }
+        default:
+            break;
+        }
+        const long weight = RampFtol(eased * RAMP255);
+        const long red = (((redNext - redFloor) * weight) >> 8) + redFloor;
+        const long green = (((greenNext - greenFloor) * weight) >> 8) + greenFloor;
+        const long blue = (((blueNext - blueFloor) * weight) >> 8) + blueFloor;
         return (((unsigned long)red << 16) & 0xFF0000) |
                (((unsigned long)green << 8) & 0xFF00) |
                ((unsigned long)blue & 0xFF);
@@ -2198,13 +2161,11 @@ namespace AlchemyImpl
     }
 
     // A channel's bit is set when every key still equals its default (s_ChannelDefaults;
-    // unordered counts as different). [Fixes] effect_transform_all_keys tests key keyIndex,
-    // so a channel whose later keys differ is evaluated; the original reads key 0 on every
-    // pass.
+    // unordered counts as different). Examines every key of the channel (EN-022); the original
+    // reads key 0 on every pass.
     // Retail: 0x06243850
     Genresult DACOM_API CFXAnimatedTransform::UpdateChannelFlags()
     {
-        const bool examineEveryKey = s_FixEffectTransformAllKeys;
         m_ChannelFlags = 0;
         unsigned long bit = 1;
         for (unsigned long index = 0; index < CHANNEL_COUNT; ++index)
@@ -2216,7 +2177,7 @@ namespace AlchemyImpl
             while (keyIndex < keyCount)
             {
                 IDAComponent* entryObject = nullptr;
-                child->GetKeyValue(examineEveryKey ? keyIndex : 0, &entryObject);
+                child->GetKeyValue(keyIndex, &entryObject);
                 IFxAnimatedSingle* entry = static_cast<IFxAnimatedSingle*>(entryObject);
                 const int entryKeyCount = entry->GetKeyCount();
                 float value = 0.0f;

@@ -1,6 +1,7 @@
 ---
 title: Alchemy effects for wing trails and ship explosions
-summary: Adjust the Defender's trails at different throttle settings and separate a Rogue fighter's explosion into flares, sparks, debris and light.
+summary: How Freelancer maps equipment and explosions through INI definitions into Alchemy (.ale) emitters, appearances, throttle ramps and particle draws.
+cover: media/alchemy-effects/cover.svg
 audience:
   - modders
   - contributors
@@ -14,7 +15,32 @@ symbols:
   - AlchemyImpl::AlDrawContext::Draw
 ---
 
-Two edits illustrate where the INI files hand control to Alchemy. Shortening a Defender's wing trails takes one change to particle lifetime in a `.ale` file. Replacing the flash when a Rogue fighter breaks up takes one INI line. Its debris, sound and light each have their own settings.
+Equipment and explosion INIs hand visual rendering to Alchemy (`.ale`) particle graphs by name and CRC. Using the Defender's wing trails and a Rogue fighter's explosion as worked examples, this guide traces how INI nicknames select `.ale` files, how throttle drives emitter curves, and how particles submit to the renderer.
+
+```mermaid
+flowchart LR
+  Data["Equipment / Explosion INI<br/>particles = / effect ="] --> Eff["[Effect] in effects*.ini<br/>vis_effect + sound + light"]
+  Eff --> Vis["[VisEffect] in *_ale.ini<br/>.ale path + effect_crc + .txm"]
+  Vis --> Ale["CFXEffectLibrary::LoadALE<br/>Node tree + Rec8 pairs"]
+  Ale --> Emit["Emitters<br/>Sample ramps by throttle &amp; age"]
+  Emit --> App["Appearances<br/>Build quads, beams or meshes"]
+  App --> Draw["AlDrawContext::Draw<br/>Depth test on, writes off"]
+  %% anchor Eff -> EffectArch::ParseValue
+  %% anchor Vis -> CParticleEffect::CreateAlchemyNodes
+  %% anchor Ale -> AlchemyImpl::CFXEffectLibrary::LoadALE
+  %% anchor Emit -> AlchemyImpl::CFXEmitterBase::UpdateEmitter
+  %% anchor Draw -> AlchemyImpl::AlDrawContext::Draw
+```
+
+### Alchemy node types
+
+[[src/Engine/Alchemy/ComponentFactory.cpp]] registers the node classes an `.ale` file can instantiate:
+
+| Role | Node names in `.ale` | Purpose |
+|---|---|---|
+| Emitters (3) | `FxSphereEmitter`, `FxConeEmitter`, `FxCubeEmitter` | Spawn particles inside a sphere, cone or box with ramped pressure, lifespan and frequency. |
+| Fields (7) | `FxAirField`, `FxGravityField`, `FxCollideField`, `FxRadialField`, `FxTurbulenceField`, `FLBeamField`, `FLDustField` | Modify live particles with drag, gravity, collisions, radial forces, turbulence or beam/dust rules. |
+| Appearances (8) | `FxBasicAppearance`, `FxParticleAppearance`, `FxRectAppearance`, `FxPerpAppearance`, `FxOrientedAppearance`, `FxMeshAppearance`, `FLDustAppearance`, `FLBeamAppearance` | Render particles as camera-facing sprites, oriented quads, ribbons/beams, dust streaks or `.3db` meshes. |
 
 ## Defender wing trails
 
@@ -194,9 +220,9 @@ To check a hash tool, enter `li_contrail`. Alchemy's CRC table gives `40189439`.
 
 ## Throttle-dependent effects in the original client
 
-If an ALE looks different in the original game and the decomp, check two `[Fixes]` settings in `decomp_extended.ini`. Both default to `true`. Switch one off at a time to reproduce the original behaviour with the same ALE ([EN-021 and EN-022](../retail_bugs_fixed.md)).
+Two always-on fixes change how throttle-dependent ALE effects render compared with the original client ([EN-021 and EN-022](../retail_bugs_fixed.md)).
 
-| Symptom | Setting and code path |
+| Original symptom | Always-on fix and code path |
 |---|---|
-| At half throttle, each puff of a Kusari battleship's engine glow turns from white to orange as it ages. | `effect_colour_ramp_blend` makes [[AlchemyImpl::CRampColorRamp::EvalPacked]] use the throttle input to interpolate between the outer colour keys. At half throttle the puffs stay pale peach. |
-| A Rheinland battleship's engine smoke stays at the nozzle even though the second key moves the emitter. | `effect_transform_all_keys` makes [[AlchemyImpl::CFXAnimatedTransform::UpdateChannelFlags]] examine every key before treating a channel as constant. At full throttle the smoke starts about 10 m farther along the emitter's Z axis. |
+| At half throttle, each puff of a Kusari battleship's engine glow turns from white to orange as it ages. | [[AlchemyImpl::CRampColorRamp::EvalPacked]] uses the throttle input to interpolate between the outer colour keys. At half throttle the puffs stay pale peach. |
+| A Rheinland battleship's engine smoke stays at the nozzle even though the second key moves the emitter. | [[AlchemyImpl::CFXAnimatedTransform::UpdateChannelFlags]] examines every key before treating a channel as constant. At full throttle the smoke starts about 10 m farther along the emitter's Z axis. |

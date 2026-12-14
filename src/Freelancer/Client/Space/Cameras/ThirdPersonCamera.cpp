@@ -70,21 +70,6 @@ namespace
 
     DecompExtended::Registration s_ThirdPersonKeysRegistration(THIRD_PERSON_KEYS);
 
-    // TurnAndPlace scales the camera's turn limits to the frame time ([Fixes]
-    // camera_motion_any_frame_rate); off, they apply per frame.
-    bool s_FixCameraMotionAnyFrameRate = true;
-
-    const DecompExtended::Key CAMERA_FIX_KEYS[] = {
-        DecompExtended::Bool("Fixes", "camera_motion_any_frame_rate",
-                             &s_FixCameraMotionAnyFrameRate, true, DecompExtended::SIDE_CLIENT,
-                             "The original limits the turn of the third-person camera per frame, "
-                             "so the camera follows the ship faster at a higher frame rate. On, "
-                             "the limits are scaled to the frame time: the camera sways at every "
-                             "frame rate as it does at 60 frames per second."),
-    };
-
-    DecompExtended::Registration s_CameraFixKeysRegistration(CAMERA_FIX_KEYS);
-
     // The math engine the cockpit cameras share, acquired on first use; the original repeats
     // the test before every engine call in Solve().
     CI3DMathEngine* CockpitMathEngine()
@@ -861,15 +846,10 @@ void CThirdPersonCamera::TurnAndPlace(Matrix& m, Matrix const* shipRot, Vector c
     // fraction dt / angle * W (1.0f for an angle not above 1e-4), capped by
     // m_AngularSlerpMultiplier -- which then also recomputes W from the rounded 1/dt. W is kept
     // in m_PrevAngularRate.
-    float angularAcceleration = m_AngularAcceleration;
-    float angularSlerpMultiplier = m_AngularSlerpMultiplier;
-    if (s_FixCameraMotionAnyFrameRate)
-    {
-        // Both limits are per frame at 60 frames per second; scaled to this frame's length.
-        const float frameScale = 60.0f * deltaSeconds;
-        angularAcceleration = m_AngularAcceleration * frameScale;
-        angularSlerpMultiplier = m_AngularSlerpMultiplier * frameScale;
-    }
+    // Both limits are per frame at 60 frames per second; scale to this frame's length (CB-174).
+    const float frameScale = 60.0f * deltaSeconds;
+    const float angularAcceleration = m_AngularAcceleration * frameScale;
+    const float angularSlerpMultiplier = m_AngularSlerpMultiplier * frameScale;
     const double invDt = 1.0f / (double)deltaSeconds;
     const float invDtStored = (float)invDt;
     double rate = invDt * angle;

@@ -1,6 +1,7 @@
 ---
 title: Ship position synchronization
-summary: Compare normal movement updates with two experiments that limit outgoing reports or delay incoming NPC positions.
+summary: How multiplayer synchronizes ship positions using UPDATEOBJECT packets, client update pacing, server observer view distances and dead reckoning.
+cover: media/netcode-ship-updates/cover.svg
 audience:
   - contributors
   - modders
@@ -23,9 +24,7 @@ pipeline_test: false
 
 ## Ship movement between reports
 
-A ship can turn on your screen while the server still predicts its previous course. This guide follows the 28-byte `UPDATEOBJECT` packet from the decision to send it through the receiver's position and rotation corrections.
-
-Two probe experiments isolate different causes of drift. The first caps outgoing player reports at **one per second for demonstration only**. The second adds 250 ms to incoming NPC updates. Normal flight uses movement-dependent timing, so a turn can trigger several reports per second.
+Each ship is simulated on one machine (the owner's client for a player ship, the server for an NPC) and replicated elsewhere via 28-byte `UPDATEOBJECT` packets and quadratic dead reckoning. This guide follows a report from the send decision through server validation, per-player view distances and receiver prediction, using two controlled probe runs (a 1 s outgoing cap and a 250 ms incoming delay) to show how drift develops.
 
 ## Player and NPC simulation ownership
 
@@ -199,7 +198,7 @@ caption: Phase 3: out of view, owned by a player, or tested against the client's
 | Another player's ship and objects | 5000 m | `[Visibility] player_view_distance` |
 | A group mate's ship and objects | 10000 m | `[Visibility] group_view_distance` |
 
-An object that leaves the distance is destroyed on the client with the kind "vanish" and created again with a new create packet when it comes back. With `[Visibility] object_events_in_view_only = true` (the default) the client receives notifications of damage, comms, explosions, jumps and group changes only for objects within these distances.
+An object that leaves the distance is destroyed on the client with the kind "vanish" and created again with a new create packet when it comes back. The client receives notifications of damage, comms, explosions, jumps and group changes only for objects within these distances.
 
 :::media media/netcode-ship-updates/view_distances_overview.png
 caption: NPC replication starts within 2,500 m of the player. Other players have a 5,000 m range.
@@ -297,7 +296,7 @@ When a player leaves a base, the server creates the ship at the launch point ([[
 
 The client's first update leaves after its first frame in space, with that frame's time as the timestamp (0.033 s). The original server seeds its copy at the launch point with timestamp 0 ([[CSrvGameObject::EnterSystem]]). From a docking ring the first update then lies 233 m behind the seed: [[CDeadReckonedVector::AddSample]] fits a straight line of about -7,000 m/s through the two samples, and the copy slides about 190 m backwards within a tenth of a second before the next updates bring it back onto the ship. A player who watches gets `CREATESHIP` from the copy at the launch point, then the update relayed unchanged; his client fits the same line, and the ship jumps back on his screen.
 
-The decomp's server places its copy where the client starts the launch ([[LaunchPathStart]], which uses the constants of the launch path), so that the first update continues from the copy's place. `[Fixes] launch_copy_on_path` (on by default, read by the server; GA-211 in [retail_bugs_fixed.md](../retail_bugs_fixed.md)) switches it; `false` gives the original's behaviour.
+The decomp's server always places its copy where the client starts the launch ([[LaunchPathStart]], which uses the constants of the launch path), so that the first update continues from the copy's place (GA-211 in [retail_bugs_fixed.md](../retail_bugs_fixed.md)).
 
 :::excerpt Server::IServerImpl::PlayerLaunch
 from: LAUNCH above carries the launch point
@@ -307,15 +306,13 @@ caption: LAUNCH supplies the starting position for server prediction
 
 `LAUNCH` carries the launch point either way, so the launching client is unchanged, and every packet keeps its form and order; the position of the copy differs, and with it the position in a watching player's `CREATESHIP`. The server's checks do not measure the motion of a ship in the 10 s after a launch.
 
-<!-- media: the server's copy (red) and the ship (green) during a launch from Planet Manhattan's ring, launch_copy_on_path false and true -->
+Measured with one client on one machine, the launch scene played: from Planet Manhattan's ring five launches before and after the fix and two launches in one session, from Newark Station's berths five each. The server's copy is followed over the 3 s after its seed (12 s at the berth, where the ship waits about 4 s before it flies out). A watching player's `CREATESHIP` holds the copy's position before the first update, and the update the server relays is the client's:
 
-Measured with one client on one machine, the launch scene played: from Planet Manhattan's ring five launches with each value and two launches in one session, from Newark Station's berths five with each value. The server's copy is followed over the 3 s after its seed (12 s at the berth, where the ship waits about 4 s before it flies out). A watching player's `CREATESHIP` holds the copy's position before the first update, and the update the server relays is the client's:
-
-| Launch | `launch_copy_on_path` | First update from the seed | The copy moves back | Copy to ship | Watching player's fit across `CREATESHIP` and the first update |
+| Launch | Server copy start | First update from the seed | The copy moves back | Copy to ship | Watching player's fit across `CREATESHIP` and the first update |
 |---|---|---|---|---|---|
-| Planet Manhattan's ring | false | 233.4 m behind, timestamp 0.033 s | 187 m to 194 m, nearly all within a tenth of a second, up to 108 m in one tick | 212 m to 229 m at the first update | -7,008 m/s |
-| Planet Manhattan's ring | true | 6.6 m ahead | never | 11 m to 22 m at most | 199 m/s |
-| Newark Station's berth | false and true | at the seed | never at the launch | 6 m to 8 m at most (37 m once, after both programs had stalled for 0.5 s) | 0 m/s |
+| Planet Manhattan's ring | original (launch point) | 233.4 m behind, timestamp 0.033 s | 187 m to 194 m, nearly all within a tenth of a second, up to 108 m in one tick | 212 m to 229 m at the first update | -7,008 m/s |
+| Planet Manhattan's ring | fixed (launch path start) | 6.6 m ahead | never | 11 m to 22 m at most | 199 m/s |
+| Newark Station's berth | both | at the seed | never at the launch | 6 m to 8 m at most (37 m once, after both programs had stalled for 0.5 s) | 0 m/s |
 
 ## Single player
 
@@ -332,7 +329,6 @@ Single player runs the same server and client code through rpclocal.dll, the in-
 | `[Visibility] npc_view_distance` | server | 2500 m | Distance within which a client gets NPC ships, solars and loot. |
 | `[Visibility] player_view_distance` | server | 5000 m | Distance within which a client gets another player's ship. |
 | `[Visibility] group_view_distance` | server | 10000 m | The same for group mates. |
-| `[Visibility] object_events_in_view_only` | server | true | Events only for objects within the view distances. |
 | `[Server] object_update_radius` | server | 10000 m | Distance from a player's ship within which the server runs objects. |
 | `[Server] max_distance_from_origin` | server | 750000 m | A player's update beyond it destroys the ship. |
 | `[AntiCheat] speed_margin`, `teleport_margin` | server | 100 % | Margins above cruise speed before the server logs a player's speed or step. |
@@ -344,8 +340,8 @@ A larger view distance sends more creates and updates to every client; the bandw
 - **Throttle replication.** The original client never writes the throttle into its update, so the packet carries whatever the memory held, in practice 0, and the other players' clients give the ship that throttle. The decomp sends the ship's throttle, 0 under engine kill (CB-137 in [retail_bugs_fixed.md](../retail_bugs_fixed.md), also listed in [deviations.md](../deviations.md); no key).
 - **Paced updates.** The original client sends an update only when the sync test asks, so a steadily flying ship goes many seconds without one and its copies on the server and on other clients get out of step. The decomp's client paces its updates: at least one every 2 s, one when engine kill is switched or the ship has turned noticeably, and none sooner than 40 ms after the last (750 ms in a trade lane). Always on, no key (CB-202). The pacing and the throttle correction above are the multiplayer update fix of FLSharp, the plugin collection that Freelancer: HD Edition ships and switches on; [hd_edition.md](../hd_edition.md) lists both.
 - **Movement validation.** The original server applies every update it receives. The decomp's drops updates for objects that are not the sender's ship and updates with invalid values, and logs speeds and jumps ([security.md](../security.md)).
-- **View distances.** The three distances are the original's values, now keys; `object_events_in_view_only = false` is new.
-- **Launch position synchronisation.** The original server places its copy of a ship that launches from a docking ring at the launch point, 240 m ahead of where the client starts the ship, and the copy and every watching player's view of the ship jump back at the first update. The decomp's server places the copy where the client starts the launch (GA-211, `[Fixes] launch_copy_on_path`, on by default).
+- **View distances.** The three distances are the original's values, now keys; object events remain restricted to objects within view as in the original.
+- **Launch position synchronisation.** The original server places its copy of a ship that launches from a docking ring at the launch point, 240 m ahead of where the client starts the ship, and the copy and every watching player's view of the ship jump back at the first update. The decomp's server always places the copy where the client starts the launch (GA-211, no key).
 
 The packet is byte for byte the original's in both directions, and a decomp client plays on an original server.
 

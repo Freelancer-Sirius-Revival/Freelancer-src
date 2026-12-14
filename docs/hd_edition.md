@@ -52,25 +52,24 @@ These fixes correct a defect of the original without a setting.
 | The Request to Trade button is drawn twice while the target panel moves or scales. | FLSharp `target_trade_blink_fix` | CB-171 |
 | The music test sound of the options does not play while background music that has ended is still bound. | FLSharp | CB-172 |
 | At exit the process waits for tens of seconds for the list server connection to close. | FLSharp `post_game_deadlock_fix` | CB-190 |
+| Waypoints are called Unknown Object in the target view and the information window; a player waypoint is numbered by its place in the list. | FLSharp `waypoint_name_fixes` | CB-141 |
+| A launcher's one-shot sound is damped by its number of barrels and played off the launcher. | FLSharp `projectiles_sound_fix` | CB-138 |
+| The muzzle flash plays at the first barrel only. | FLSharp `flash_particle_fix` | CB-142 |
+| The lights of a trade lane ring do not come back after the lane is disrupted. | FLSharp `trade_lane_lights_fix` | CB-140 |
+| A solar that a mission creates shows no infocard in the information window. | FLSharp `dynamic_solar_infocards` | CB-143 |
+| A ship of no faction shows an empty faction in the information window. | FLSharp `blank_faction_fix` | CB-139 |
+| A shield generator's card gives its full capacity, including the part below its offline threshold. | FLSharp `shield_capacity_fix` | CB-173 |
+| The third-person camera follows the ship faster at a higher frame rate. | FLSharp `camera_motion_fix` | CB-174 |
+| The lights of the player's own ship do not light what is near it. | FLSharp `player_lights_fix` | CB-175 |
 
 ## Fixes with a key in `[Fixes]`
 
-These fixes change what a player of the stock game sees or how it plays, so each has a key in
-the `[Fixes]` section ([reference](ini/decomp_extended.md#fixes)); false gives the original's
-behaviour. All of them come from FLSharp.
+One FLSharp fix changes gameplay balance, so it keeps an opt-in key in the `[Fixes]` section
+([reference](ini/decomp_extended.md#fixes)); false gives the original's behaviour.
 
 | Key | Default | Defect of the original | FLSharp switch | Entry |
 |---|---|---|---|---|
-| `waypoint_names` | true | Waypoints are called Unknown Object in the target view and the information window; a player waypoint is numbered by its place in the list. | `waypoint_name_fixes` | CB-141 |
-| `multi_barrel_fire_sound` | true | A launcher's one-shot sound is damped by its number of barrels and played off the launcher. | `projectiles_sound_fix` | CB-138 |
-| `muzzle_flash_every_barrel` | true | The muzzle flash plays at the first barrel only. | `flash_particle_fix` | CB-142 |
 | `ammo_per_barrel` | false | The server takes one round per shot, however many projectiles a multi-barrel launcher fires. Read by the server. | `projectiles_server_fix` | GA-132 |
-| `trade_lane_lights_restore` | true | The lights of a trade lane ring do not come back after the lane is disrupted. | `trade_lane_lights_fix` | CB-140 |
-| `mission_solar_infocards` | true | A solar that a mission creates shows no infocard in the information window. | `dynamic_solar_infocards` | CB-143 |
-| `blank_faction_name` | true | A ship of no faction shows an empty faction in the information window. | `blank_faction_fix` | CB-139 |
-| `shield_capacity_infocard` | true | A shield generator's card gives its full capacity, including the part below its offline threshold. | `shield_capacity_fix` | CB-173 |
-| `camera_motion_any_frame_rate` | true | The third-person camera follows the ship faster at a higher frame rate. | `camera_motion_fix` | CB-174 |
-| `player_ship_lights` | true | The lights of the player's own ship do not light what is near it. | `player_lights_fix` | CB-175 |
 
 ## Settings keys
 
@@ -84,34 +83,27 @@ key without a counterpart setting.
 | Key | Default | Function | HD Edition |
 |---|---|---|---|
 | `[Physics] slow_motion_extra_damping` | true | Slowly moving objects get extra damping and come to rest; false lets planets keep turning. Client and server must have the same value. | false |
-| `[Graphics] defaults_by_cpu_speed` | false | The graphics settings of the first start are lowered for a slow CPU; false skips the speed test. | false |
 | `[Graphics] low_detail_texture_size` | 128 | Largest texture size, in pixels, while the high detail textures option is off. | 8192 |
 | `[Graphics] gamma_min` | 1 | Display gamma at the lowest setting of the gamma slider. | 0.75 |
 | `[Graphics] texture_mip_filter` | linear | Filter between mipmap levels. | linear |
-| `[Graphics] sphere_detail_by_distance` | false | Planets and suns are tessellated less finely with distance. | false |
 | `[Graphics] multisample_count` | 4 | Anti-aliasing samples per pixel. | installer option |
 | `[Graphics] texture_mag_filter`, `texture_min_filter`, `max_anisotropy` | anisotropic, anisotropic, 16 | Texture filters. | installer option |
 | `[Graphics] frame_cap_sleep` | true | The frame-rate cap sleeps 1 ms between its checks of the time. | false |
-| `[Graphics] base_fps_cap_from_slider` | false | Bases and their cutscenes keep the frame-rate cap of the performance setting. | false |
 | `[Cinematics] escape_skips_all` | true | Escape skips every letterboxed sequence, also those the story marks unskippable. | installer option |
 | `[Chat] input_max_chars` | 127 | Most characters of a chat message. | 127 |
 | `[Chat] history_lines` | 127 | Lines of the chat history window. | 127 |
 | `[Dealer] rank_requirement` | true | Goods above the player's rank cannot be bought; false allows them. | installer option (false) |
-| `[Interface] load_save_button_half_width` | 0.13 | Half the clickable width of the load and save page's buttons. | 0.13 |
 | `[Interface] smooth_text_blink` | true | Highlighted texts pulse smoothly. | true |
 | `[NavMap] group_position_poll_interval` | 1 s | How often the nav map asks for the group members' positions. | 1 |
-| `[PlayerInfo] show_worth_in_multiplayer` | true | The player information page shows the worth in multiplayer. | true |
 | `[Sound] sound_elements_min`, `sound_elements_max` | 8, 120 | Range of the total sound elements slider. | 32, 120 |
 | `[Sound] interface_volume_follows_sfx`, `ambience_volume_follows_music` | true, true | The effects and music sliders also set the interface and ambience volumes. | installer option (false) |
 | `[Sound] mute_when_inactive` | true | Sound and music fall silent while the window is inactive. | installer option (false) |
 | `[Display] draw_when_inactive` | false | A game in a window keeps running while the window is inactive. | installer option (true) |
-| `[ContactList] ships_filter_shows_players` | true | The Ships filter lists other players. | true |
 | `[ContactList] range_far_limit` | 999999 m | Range from which the contact list shows Far. | 999999 |
 | `[ContactList] rebuild_interval` | 1.5 s | Time between rebuilds of the contact list. | 1.5 |
 | `[StatusPanel] refresh_interval` | 0.1 s | Time between refreshes of the weapon list. | 0.1 |
 | `[Gauges] speed_text_max`, `cruise_speed_text_cap` | 99999 m/s | Highest speeds the speed read-out shows. | 99999 |
 | `[TargetPanel] name_typewriter` | false | The target panel types the target's name out. | false |
-| `[TargetPanel] subtarget_buttons_capital_only` | false | The sub-target buttons show for capital ships only. | false |
 | `[Countermeasure] fire_with_weapons` | true | The fire weapons command also drops countermeasures. | false |
 | `[MainMenu] show_online_notice` | false | The online-play notice shows before multiplayer. | false |
 | `[Damage] explosion_hull_falloff` | true | Explosion damage to the hull falls off with distance; false gives large ships and bases the full damage. Read by the server. | false |
@@ -142,12 +134,12 @@ distance_scale`.
 
 | Key | Default | Function | HD Edition |
 |---|---|---|---|
-| `[Graphics] lod_range_scale` | 1 | Factor on the level-of-detail distances of ships, solars and equipment. | 15 |
-| `[Space] default_draw_range` | 20000 m | Draw range of a system without `space_farclip`. | 300000 |
-| `[Space] object_query_range` | 10000 m | Radius within which objects are collected for drawing. | 150000 |
-| `[Effects] distance_scale` | 1 | Factor on the distances from which effects are drawn. | 15 |
+| `[Graphics] lod_range_scale` | 3 | Factor on the level-of-detail distances of ships, solars and equipment. | 15 |
+| `[Space] default_draw_range` | 60000 m | Draw range of a system without `space_farclip`. | 300000 |
+| `[Space] object_query_range` | 30000 m | Radius within which objects are collected for drawing. | 150000 |
+| `[Effects] distance_scale` | 3 | Factor on the distances from which effects are drawn. | 15 |
 | `[Graphics] character_detail_scale` | 15 | Factor on the detail distances of characters in bases and cutscenes. | 15 |
-| `[Asteroids] distance_scale` | 1 | Factor on the fill distance of asteroid fields. | 1 |
+| `[Asteroids] distance_scale` | 3 | Factor on the fill distance of asteroid fields. | 1 |
 | `[Graphics] max_fps` | 200 | Frame-rate limit. | 200 |
 | `[Paths] user_folder`, `documents_folder`, `folders_beside_game` | Freelancer, My Games, false | Folders of saves and settings; folders beside the game. | Freelancer, -, false |
 | `[Paths] screenshot_folder` | FreelancerShots | Folder of the screenshots in the Pictures folder. | FreelancerShots |
@@ -165,9 +157,6 @@ distance_scale`.
 |---|---|---|---|
 | `[Dealer] show_reputation_requirement` | false | The dealers' message for a good whose reputation the base does not meet names the required reputation. | installer option (true) |
 | `[Group] formation_with_hostile_members` | false | The player can join the formation of a group member who is hostile to him. | true |
-| `[Group] hostile_members_shown_neutral` | true | Hostile members of the player's group are shown and treated as neutral. | true |
-| `[InfoCard] group_member_attitude` | true | The information window gives GROUP MEMBER as the attitude of a group member. | true |
-| `[Hud] player_cursor_colours` | true | The targeting cursor over another player takes the contact list's trade and group colours. | true |
 | `[Mouse] hide_cursor_outside_window` | false | In a window the game's cursor is hidden outside it, which stops the cursor flickering at the edge. | true |
 | `[Lighting] object_light_count` | 8 | Most lights that light one object; 8 is the highest value. | 10 |
 
@@ -176,10 +165,9 @@ distance_scale`.
 | Key | Default | Function | Plugin | HD Edition |
 |---|---|---|---|---|
 | `[Comm] player_faction`, `player_formation`, `player_number`, `player_second_number` | empty, 1, -1, 1 | The call sign NPCs give the player. Read by the server. | Call Sign | player, 1, 1, 1 |
-| `[StatusPanel] show_refire_delay` | true | The weapon list shows the seconds until a slow weapon can fire again. | DelayDisplay | true |
+| `[StatusPanel] show_refire_delay` | false | The weapon list shows the seconds until a slow weapon can fire again. | DelayDisplay | true |
 | `[TurretView] wheel_zoom`, `wheel_zoom_inverse`, `wheel_zoom_max_distance` | false, false, 200000 | The mouse wheel moves the turret view's camera. | Turret Zoom | true, true, 1000 |
 | `[MainMenu] intro_bases`, `new_intro_each_visit` | 3, false | Number of intro scenes the main menu picks from; a new pick on each visit. | MultiIntro | 4, true |
-| `[Interface] wheel_scrolls_lists` | true | The mouse wheel scrolls the list under the cursor. | Wheel Scroll | true |
 | `[ArrivalText] show_zone_names`, `zone_names_caps` | false, false | Captions when the ship enters or leaves a named zone. | Zone | true, true |
 | `[Hud] hide_key` | 0 (none) | A key that hides the HUD, then the cursor, then shows both. | HUDless | - |
 | `[Controls] radio_key_hails` | true | The RADIO key hails the target. | Hail | true |
@@ -191,9 +179,21 @@ distance_scale`.
 
 ## Functions without a key
 
-These functions change nothing until they are used or until the data contains the file they
-read.
+These functions are always on without a setting (see [deviations.md](deviations.md#always-on-modern-improvements)),
+or change nothing until they are used or until the data contains the file they read.
 
+- **Always-on byte-patch improvements** (byte patches): the first-start CPU speed test is skipped,
+  bases and cutscenes are not capped at 20 or 30 frames per second, planets and suns always keep
+  their finest tessellation, load and save buttons take clicks over their full width (half-width
+  0.13), the player information page shows worth in multiplayer, the contact list's Ships filter
+  lists other players, and the target panel's sub-target buttons show for every ship with
+  sub-targets.
+- **Group-member and trade-request display** (FLSharp): hostile members of the player's group are
+  shown and treated as neutral, the information window gives `GROUP MEMBER` as a group member's
+  attitude, and the targeting cursor over another player takes the contact list's pink (group) and
+  purple (trade request) colours.
+- **Mouse-wheel list scrolling** (Wheel Scroll plugin): the mouse wheel scrolls the list, info
+  card or chat history under the cursor.
 - **Alt+Enter** (`jflp.dll`) switches between a framed window and the display mode the game
   started in, the borderless window or full screen.
 - **Servers of another version** (`jflp.dll`): in the server list they can be selected and show
@@ -266,6 +266,12 @@ object_query_range = 150000
 [Effects]
 distance_scale = 15
 
+[Asteroids]
+distance_scale = 1
+
+[StatusPanel]
+show_refire_delay = true
+
 [Physics]
 slow_motion_extra_damping = false
 
@@ -317,7 +323,7 @@ explosion_hull_falloff = false
 
 ![Planet Manhattan and Newark Station seen from 13 km, and below two framed places magnified: on the right, with HD Edition's values, ships, trade lane rings and docking rings appear there](media/hd_edition/distance_keys_pair.png)
 
-Planet Manhattan and Newark Station from 13 km with the decomp's defaults (left) and with HD Edition's values of `lod_range_scale`, `default_draw_range`, `object_query_range` and `[Effects] distance_scale` (right). The rows below the two views magnify the framed places: the ships, trade lane rings and docking rings that appear only on the right are more than 10 km from the camera, beyond the default `object_query_range`.
+Planet Manhattan and Newark Station from 13 km with the original distances (left) and with HD Edition's values of `lod_range_scale`, `default_draw_range`, `object_query_range` and `[Effects] distance_scale` (right). The rows below the two views magnify the framed places: the ships, trade lane rings and docking rings that appear only on the right are more than 10 km from the camera, beyond the original 10 km query radius. The current default is 30 km.
 
 In multiplayer, the client keys of the distance scales, `roll_in_mouse_flight`,
 `diagonal_strafe` and `wheel_zoom` give the player something the stock game does not allow; their

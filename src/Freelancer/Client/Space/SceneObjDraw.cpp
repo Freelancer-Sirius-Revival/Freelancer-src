@@ -82,11 +82,11 @@ namespace
     constexpr unsigned DRAW_BUCKET_COUNT = 5;
     constexpr unsigned OBJ_DB_TYPE_MASK = OBJ_SOLAR_NO_WAYPOINT_MASK;
     // The ObjDB fill query radius.
-    float s_ObjDBFillRange = 10000.0f;
+    float s_ObjDBFillRange = 30000.0f;
     // DistSq threshold for the near/far bucket bit.
     constexpr float NEAR_BUCKET_DIST_SQ = 40000.0f;
     // The draw range SpaceResetFarClip sets.
-    constexpr float DEFAULT_DRAW_RANGE = 20000.0f;
+    constexpr float DEFAULT_DRAW_RANGE = 60000.0f;
     float s_DefaultDrawRange = DEFAULT_DRAW_RANGE;
     // The draw range (SpaceResetFarClip's default); the distance gate in EnqueueObject.
     float s_SpaceDrawRange = DEFAULT_DRAW_RANGE;
@@ -103,7 +103,7 @@ namespace
                             "away in systems without space_farclip; servers that forbid it need "
                             "their own check.")
             .AtLeast(0.0),
-        DecompExtended::Float("Space", "object_query_range", &s_ObjDBFillRange, 10000.0f,
+        DecompExtended::Float("Space", "object_query_range", &s_ObjDBFillRange, 30000.0f,
                             DecompExtended::SIDE_CLIENT, "m",
                             "Radius around the camera within which ships and solars are "
                             "collected for drawing each frame. "
@@ -226,7 +226,7 @@ namespace
     int s_FieldEnclosure = FIELD_ENCLOSURE_NONE;
     CNebulaEffect* s_FieldController = nullptr;
     float s_FieldRadiusSq = 0.0f;
-    // Seeded at load to the draw range squared, the draw range being 20000 by then.
+    // Seeded at load to the default draw range squared.
     float s_FieldBestScore = DEFAULT_DRAW_RANGE * DEFAULT_DRAW_RANGE;
     // The live star list lives in StarSphere.cpp (GetStarSphereList), filled from the solar ini
     // reader's "star" key.
@@ -236,7 +236,7 @@ namespace
     float s_DrawCtxZFar = 250000.0f;
     // The scene draw's second argument. Nothing reads it.
     unsigned s_DrawCtxParam2 = 0;
-    // The far clip: SpaceResetFarClip sets 1000+20000; the jump arm's SetNearFar far argument.
+    // SpaceResetFarClip sets the far clip 1000 m beyond the draw range.
     float s_SpaceDrawFar = 1000.0f + DEFAULT_DRAW_RANGE;
     // The scene draw's first argument.
     unsigned s_SceneLayerFlags = 0;
@@ -2085,7 +2085,7 @@ int SpaceCollectNearbyLights(CEngineLight** outSlots, int maxSlots, float const*
 // Retail: 0x00410130
 void SpaceResetFarClip()
 {
-    // Draw range s_DefaultDrawRange (20000), far clip 1000 + that.
+    // Allow 1000 m between the draw range and the far clip.
     s_SpaceDrawRange = s_DefaultDrawRange;
     s_SpaceDrawFar = 1000.0f + s_DefaultDrawRange;
 }

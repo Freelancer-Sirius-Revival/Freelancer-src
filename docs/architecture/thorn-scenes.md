@@ -1,6 +1,7 @@
 ---
 title: Thorn cutscenes and camera animation
-summary: Change the camera route, framing and timing of the first Freeport 7 shot in M01A.
+summary: How Thorn (.thn) Lua scripts drive cutscenes—launching from missions, moving cameras along motion paths, tracking look-at targets and returning control to flight.
+cover: media/thorn-scenes/cover.svg
 audience:
   - modders
   - contributors
@@ -36,7 +37,23 @@ Act_ActTrig = tr_fp7_cam_end
 | None | Uses `Player` and keeps the starting transform. |
 | `, 3600, 1000, -21000` | Uses `Player` and sets the origin to those integer coordinates with identity rotation. |
 
-The camera aims at a separate marker called `Lookat_FP7`. The script already places the shot in system coordinates. Supplying the station coordinates again would shift the whole shot. [[IClientImpl::SendServerRequestSpaceScript]] selects the starting transform and [[CScriptCamera::Update]] applies it to the animated camera each frame.
+The camera aims at a separate marker called `Lookat_FP7`. The script already places the shot in system coordinates. Supplying the station coordinates again would shift the whole shot. [[IClientImpl::SendServerRequestSpaceScript]] selects the starting transform and [[CScriptCamera::Update]] advances Thorn in whole milliseconds each frame, composing the script's local camera pose onto that origin:
+
+:::excerpt CScriptCamera::Update
+from: const int deltaMs
+to: base->MarkViewDirty\(\);
+caption: CScriptCamera ticks Thorn playback and transforms the animated camera into world space.
+:::
+
+## Parallel events and timeline
+
+Thorn evaluates all active events in a script against one shared clock (`m_Script->TickPlayback`). In `m01a_fp7_01.thn`, the camera move, the rising target marker and the `LOOK_AT` attachment all start at `0 s` and overlap for different durations:
+
+:::media media/thorn-scenes/timeline.svg
+caption: Parallel tracks in m01a_fp7_01.thn: the camera travels along Path_shot1 for 35 s while Lookat_FP7 rises during the first 20 s and stays tracked for 47.967 s.
+alt: Horizontal timeline chart showing SET_CAMERA at 0 s, START_PATH_ANIMATION from 0 to 35 s, START_SPATIAL_PROP_ANIM from 0 to 20 s, and ATTACH_ENTITY LOOK_AT from 0 to 47.967 s.
+symbols: [CThornEvent::TickPathAnim, CThornEvent::TickAttachEntity, CThornEvent::TickSpatialPropAnim]
+:::
 
 ## Camera path and control points
 
@@ -65,11 +82,18 @@ In `START_PATH_ANIMATION`, put the camera first and the path second. Reversing t
 
 To reshape the route, find the `MOTION_PATH` entity named `Path_shot1`. Its `pathprops.path_data` string starts with `OPEN` and alternates position triples with orientation quaternions. The first position is `{-236.642, -60.018, 365.302}`, rounded to three decimals. [[CThornEvent::TickPathAnim]] rotates that point by the path entity's `spatialprops.orient` and adds its `pos`, placing the camera near `{2721.359, 1357.490, -21798.830}`. Move the path entity to shift all four points together.
 
+:::excerpt CThornEvent::TickPathAnim
+from: const float percent = EvaluateControlBackedCurve
+to: Copy3\(&position, &worldPosition\);
+caption: Path_shot1 samples a local position at the curve progress and transforms it by the motion path entity's pose.
+:::
+
 ## Camera aim and vertical framing
 
-:::media media/thorn-scenes/shot1.png
-caption: Camera_shot1 looking towards the station during the approach. The probe leaves out the convoy so the tower and domes are easy to compare.
-alt: Freeport 7 seen from the moving camera, with the station tower above the centre of the frame.
+:::media media/thorn-scenes/shot1.mp4
+caption: Full 35-second sweep of Camera_shot1 approaching Freeport 7 while Lookat_FP7 tilts upward over the first 20 s (recorded at 20 fps, matching the 50 ms script step; the convoy is omitted so the station and tower framing stay clear).
+alt: Video of Camera_shot1 sweeping around Freeport 7 and tilting up toward the central tower.
+symbols: [CScriptCamera::Update, CThornEvent::TickPathAnim, CThornEvent::TickAttachEntity]
 recipe: tools/harnesses/fl_probe/scenarios/scene_thorn_camera.ini
 :::
 

@@ -58,9 +58,6 @@ static const unsigned long HANDLE_FAIL = 0xFFFFFFFF;
 // The far end of the one LOD range WalkPlugins gives an archetype a plugin claims
 // (RendCompSetSingleLodDistance).
 extern float g_SingleLodDistance;
-// UpdateLevel picks a sphere mesh's level by distance; false: always the highest
-// (RendCompSetSphereDetailByDistance).
-extern bool g_SphereDetailByDistance;
 
 // The six RendComp factories. All share CDacomComponentFactory's QueryInterface, AddRef and
 // Release; each has its own CreateInstance.

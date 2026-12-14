@@ -22,7 +22,6 @@
 #include "Common/DataConfig.h"
 #include "Common/ErrorHandler.h"
 #include "Common/CmnMisc.h"
-#include "Common/CrashReportKeys.h"
 #include "Common/DecompExtended.h"
 #include "Decomp/DecompStrings.h"
 #include "GameFlow/CharacterInfoDB.h"
@@ -135,50 +134,6 @@ namespace
             g_LoginMgr.AddDirectServer(hostPort);
     }
 
-    // Run "dxdiag.exe <temp>\dxdiag.txt", wait up to 60 s
-    // and, unless it timed out, append the report path to s_CrashReportFiles. Nothing without
-    // [Crash] run_dxdiag.
-    // Retail: 0x005a5390
-    void AppendDxDiagReport()
-    {
-        if (!CrashReport::g_RunDxDiag)
-            return;
-
-        STARTUPINFOA startupInfo;
-        memset(&startupInfo, 0, sizeof(startupInfo));
-        PROCESS_INFORMATION processInfo;
-        processInfo.hProcess = nullptr;
-        processInfo.hThread = nullptr;
-        processInfo.dwProcessId = 0;
-        startupInfo.cb = sizeof(startupInfo);
-        processInfo.dwThreadId = 0;
-
-        char reportPath[MAX_PATH];
-        GetTempPathA(MAX_PATH, reportPath);
-        strcat(reportPath, "dxdiag.txt");
-
-        char commandLine[0x104];
-        wsprintfA(commandLine, "dxdiag.exe %s", reportPath);
-        if (CreateProcessA(nullptr, commandLine, nullptr, nullptr, FALSE,
-                           CREATE_DEFAULT_ERROR_MODE | NORMAL_PRIORITY_CLASS, nullptr, nullptr,
-                           &startupInfo, &processInfo) == 0)
-            return;
-
-        if (WaitForSingleObject(processInfo.hProcess, 60000) != WAIT_TIMEOUT)
-        {
-            if (wcslen(s_CrashReportFiles) != 0)
-                wcscat(s_CrashReportFiles, L"|");
-            const size_t length = wcslen(s_CrashReportFiles);
-            MultiByteToWideChar(CP_UTF8, 0, reportPath, -1, s_CrashReportFiles + length,
-                                (int)(_countof(s_CrashReportFiles) - length));
-            // Retail's terminator lands 0x104 wchar past the old end, not after the
-            // appended text.
-            s_CrashReportFiles[length + 0x104] = L'\0';
-        }
-        CloseHandle(processInfo.hProcess);
-        CloseHandle(processInfo.hThread);
-    }
-
     // The unhandled-exception filter InstallClientCrashFilter installs. Breakpoint and
     // single-step are left to the next handler. Everything else: close a hosted DirectPlay
     // session, then hand the crash to Dr. Watson (dw15.exe, shipped next to freelancer.exe)
@@ -271,7 +226,8 @@ namespace
                             MultiByteToWideChar(CP_UTF8, 0, modulePath, -1,
                                                 block->ModuleFileName, MAX_PATH);
 
-                            AppendDxDiagReport();
+                            // The original runs dxdiag.exe here (up to 60 s); the decomp skips
+                            // it so a crash exits without hanging on dxdiag.
                             memcpy(block->AdditionalFiles, s_CrashReportFiles,
                                    wcslen(s_CrashReportFiles) * 2 + 2);
 

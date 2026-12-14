@@ -83,7 +83,6 @@ namespace
     bool s_ImportantShowsSolars = true;
     bool s_ImportantShowsHostileFreighters = true;
     bool s_ImportantShowsHostileFighters = true;
-    bool s_ShipsFilterShowsPlayers = true;
     bool s_AllPlayersShowFaction = false;
     int s_InitialFilter = CONTACT_FILTER_IMPORTANT;
 
@@ -145,10 +144,6 @@ namespace
                            &s_ImportantShowsHostileFighters, true, DecompExtended::SIDE_CLIENT,
                            "The Important filter lists hostile fighters (ships that are not "
                            "freighters, miners, transports, capital ships or nomads)."),
-        DecompExtended::Bool("ContactList", "ships_filter_shows_players", &s_ShipsFilterShowsPlayers,
-                           true, DecompExtended::SIDE_CLIENT,
-                           "The Ships filter lists other players too (Important and All always "
-                           "do)."),
         DecompExtended::Bool("ContactList", "all_players_show_faction", &s_AllPlayersShowFaction,
                            false, DecompExtended::SIDE_CLIENT,
                            "Every player's row starts with the faction short name; otherwise "
@@ -1337,11 +1332,10 @@ void CHUD_ContactList::AddShipContacts(IObjRW* player, Vector const& playerPos, 
             unsigned const typeBits = ship->GetType();
             if (ship->IsPlayer())
             {
-                // Other players, with "important" / "all" only, and "ships" with
-                // s_ShipsFilterShowsPlayers.
+                // Other players show under Important, Ships and All.
                 bool const playersShown =
                     m_FilterMode == CONTACT_FILTER_IMPORTANT || m_FilterMode == CONTACT_FILTER_ALL ||
-                    (m_FilterMode == CONTACT_FILTER_SHIPS && s_ShipsFilterShowsPlayers);
+                    m_FilterMode == CONTACT_FILTER_SHIPS;
                 if (!playersShown)
                 {
                     continue;

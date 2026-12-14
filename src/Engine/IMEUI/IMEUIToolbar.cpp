@@ -1,4 +1,4 @@
-// Draws the IME on/off symbol: a circle built from sixteen screen-space vertices and the symbol
+// Draws the active IME symbol: a circle built from sixteen screen-space vertices and the symbol
 // glyph, placed according to the appearance's symbol position.
 //
 // IMEUI_RenderToolbar is called by IMEUI_Render in IMEUICore.cpp.
@@ -20,7 +20,14 @@ void IMEUI_RenderToolbar(const IMEUIAPPEARANCE& appearance, const RECT& bounding
                         int screenWidth, int screenHeight, const IMEState& state,
                         const DWORD& language, const wchar_t* const& symbol)
 {
-    const bool active = state != IME_STATE_OFF;
+    // Retail draws a grey circle beside focused text fields even without an IME.
+    // Keep the phase reset so the next active symbol starts as before.
+    if (state == IME_STATE_OFF)
+    {
+        s_ToolbarPhase = 0;
+        return;
+    }
+
     const float diameter = (float)appearance.SymbolHeight;
     const double radius = (double)diameter * 0.5;
     IMEToolbarVertex vertices[16] = {};
@@ -56,20 +63,16 @@ void IMEUI_RenderToolbar(const IMEUIAPPEARANCE& appearance, const RECT& bounding
     }
     vertices[0].Rhw = 1.0f;
 
-    if (active)
+    // <= or unordered skips; greater advances exactly once, without catch-up.
+    if ((double)GetTickCount() - s_ToolbarLastTick > 250.0)
     {
-        // <= or unordered skips; greater advances exactly once, without catch-up.
-        if ((double)GetTickCount() - s_ToolbarLastTick > 250.0)
-        {
-            ++s_ToolbarPhase;
-            s_ToolbarLastTick = (double)GetTickCount();
-            if (s_ToolbarPhase > 13) s_ToolbarPhase = 0;
-        }
+        ++s_ToolbarPhase;
+        s_ToolbarLastTick = (double)GetTickCount();
+        if (s_ToolbarPhase > 13) s_ToolbarPhase = 0;
     }
-    else s_ToolbarPhase = 0;
 
     const float angleStep = 0.4487989246845245361328125f; // 2*pi/14
-    unsigned step = active ? s_ToolbarPhase : 0;
+    unsigned step = s_ToolbarPhase;
     for (unsigned index = 1; index < 16; ++index, ++step)
     {
         const double angle = (double)step * angleStep;
@@ -87,9 +90,7 @@ void IMEUI_RenderToolbar(const IMEUIAPPEARANCE& appearance, const RECT& bounding
     };
     for (unsigned index = 1; index < 16; ++index)
     {
-        unsigned color;
-        if (appearance.SymbolOnColor == 0 && active) color = rainbow[index - 1];
-        else color = active ? appearance.SymbolOnColor : appearance.SymbolOffColor;
+        const unsigned color = appearance.SymbolOnColor == 0 ? rainbow[index - 1] : appearance.SymbolOnColor;
         vertices[index].Color = alpha + color;
     }
     g_DrawFan(vertices, 16);
@@ -97,7 +98,7 @@ void IMEUI_RenderToolbar(const IMEUIAPPEARANCE& appearance, const RECT& bounding
     // SymbolHeight is read again after the callback; the Korean test uses the primary language
     // id (language & 0x3ff).
     double fontHeight = (double)appearance.SymbolHeight * 0.625f;
-    if ((language & 0x3ff) == LANG_KOREAN && active) fontHeight *= 0.800000011920928955078125f;
+    if ((language & 0x3ff) == LANG_KOREAN) fontHeight *= 0.800000011920928955078125f;
     CImeUiFont_Base* font = appearance.SymbolFont;
     if (!font) return;
     fontHeight *= 1.33333337306976318359375f;

@@ -32,7 +32,7 @@ Sections not listed here (for example the commented-out `[;Display]` block of th
 
 ## `[Developer]`
 
-Decomp-only; the original has no such section. `bin\freelancer.ini` carries it commented out. Every key is absent by default, and an absent key gives the behaviour of the original. The keys and what each does are described in [developer_switches.md](../developer_switches.md).
+The decomp ships `bin\freelancer.ini` with the `[Developer]` header active and all keys commented out. Uncomment only the keys you want to enable. The keys and what each does are described in [developer_switches.md](../developer_switches.md).
 
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
@@ -162,7 +162,7 @@ local_server = rpclocal.dll
 initial_world = InitialWorld.ini      ;relative to Data path
 AppGUID = {A690F026-26F0-4e57-ACA0-ECF868E48D21}
 
-;[Developer]                         ;decomp-only, see developer_switches.md
+[Developer]
 ;allow_multiple_instances = true
 ...
 

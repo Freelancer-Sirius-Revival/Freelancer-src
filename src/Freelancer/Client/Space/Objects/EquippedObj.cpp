@@ -62,30 +62,12 @@ namespace
 
     DecompExtended::Registration s_EquippedObjKeysRegistration(EQUIPPED_OBJ_KEYS);
 
-    // FireWeapons counts each launcher once for a shared one-shot sound ([Fixes]
-    // multi_barrel_fire_sound); off, by its projectiles per fire.
-    bool s_FixMultiBarrelFireSound = true;
-
-    const DecompExtended::Key FIRE_SOUND_FIX_KEYS[] = {
-        DecompExtended::Bool("Fixes", "multi_barrel_fire_sound", &s_FixMultiBarrelFireSound, true,
-                             DecompExtended::SIDE_CLIENT,
-                             "The original damps a launcher's one_shot_sound by its number of "
-                             "barrels, as if several launchers fired, and plays it off the "
-                             "launcher. On, each launcher counts once: a multi-barrel launcher "
-                             "plays the sound at full volume and at the launcher."),
-    };
-
-    DecompExtended::Registration s_FireSoundFixKeysRegistration(FIRE_SOUND_FIX_KEYS);
-
-    // A launcher's share of a one-shot sound that FireWeapons plays for several launchers.
-    // With s_FixMultiBarrelFireSound it is at most 1, so a multi-barrel launcher counts once:
-    // the sound is not damped as for several launchers, and the place it plays is the mean of
-    // the launchers' first barrels.
+    // A launcher's share of a one-shot sound that FireWeapons plays for several launchers: at
+    // most 1, so a multi-barrel launcher counts once (the sound is not damped as for several
+    // launchers, and the place it plays is the mean of the launchers' first barrels).
     int OneShotSoundShare(CELauncher* launch)
     {
-        if (s_FixMultiBarrelFireSound)
-            return launch->GetProjectilesPerFire() != 0 ? 1 : 0;
-        return (int)launch->GetProjectilesPerFire();
+        return launch->GetProjectilesPerFire() != 0 ? 1 : 0;
     }
 } // namespace
 

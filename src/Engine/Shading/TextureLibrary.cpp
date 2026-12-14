@@ -6,8 +6,6 @@
 // Retail: Shading.dll, Src\Shading\TextureLibrary\TextureLibrary.cpp and DX8TexLoader_inl.h.
 
 #include "TextureLibrary.h"
-#define ENGINE_SETTINGS_EXPORTS
-#include "Decomp/EngineSettings.h"
 #include "Decomp/MsvcrtCompat.h"
 #include "Render/Slots.h"
 
@@ -292,14 +290,8 @@ namespace
     static const unsigned char TGA_ORIGIN_TOP = 0x20;       // image descriptor bit 5: rows are stored top to bottom
     static const unsigned char TGA_ORIGIN_RIGHT = 0x10;     // image descriptor bit 4: columns are stored right to left
 
-    // A 24-bit TGA texture is created in the GPU format PickGPUFormat picks for a 24-bit
-    // source (ShadingSetTga24BitSourceFormat).
-    bool s_Tga24BitSourceFormat = true;
-
-    // The pixel format of the TGA's pixels. rgbAsRgba gives a colour image that is not 32-bit
-    // the 32-bit format.
-    bool GetTGASourceFormat(const unsigned char* blob, unsigned long* outFormat,
-                            bool rgbAsRgba = false)
+    // The pixel format of the TGA's pixels.
+    bool GetTGASourceFormat(const unsigned char* blob, unsigned long* outFormat)
     {
         const unsigned char type = blob[2] & 7;
         if (type == TGA_COLOR_MAPPED && blob[1] == 1)
@@ -309,8 +301,8 @@ namespace
         if (type == TGA_GRAYSCALE)
             return PixelFormatFind(outFormat, 8, 8, 0, 0, 0);
         const unsigned char bits = type == TGA_COLOR_MAPPED ? blob[7] : blob[16];
-        return bits == 32 || rgbAsRgba ? PixelFormatFind(outFormat, 32, 8, 8, 8, 8)
-                                       : PixelFormatFind(outFormat, 24, 8, 8, 8, 0);
+        return bits == 32 ? PixelFormatFind(outFormat, 32, 8, 8, 8, 8)
+                          : PixelFormatFind(outFormat, 24, 8, 8, 8, 0);
     }
 
     bool IsTGAHeaderSupported(const unsigned char* blob)
@@ -452,11 +444,6 @@ namespace
         return (unsigned int)(long long)value;
     }
 } // namespace
-
-void __cdecl ShadingSetTga24BitSourceFormat(bool keep)
-{
-    s_Tga24BitSourceFormat = keep;
-}
 
 // Use the source's TileRate until SetLocalRate supplies an override.
 // Retail: 0x06ebe5d0
@@ -1292,7 +1279,7 @@ Genresult CTextureLibrary::LoadTGATexture(IFileSystem* fileSystem, const char* n
     if (header == nullptr || maps[0].Size < TGA_HEADER_SIZE)
         TextureTGAWarning(__LINE__, "load_tga_mips: %s: has no readable MIP0; the texture is not "
                           "loaded", name);
-    else if (GetTGASourceFormat(header, &sourceFormat, !s_Tga24BitSourceFormat))
+    else if (GetTGASourceFormat(header, &sourceFormat))
     {
         unsigned long width = (short)ReadU16(header, 12);
         unsigned long height = (short)ReadU16(header, 14);

@@ -213,8 +213,7 @@ public:
     //   two players. A group mate outside the group radius also gets the stranger test.
     bool ShouldBeVisible(CSrvGameObject* obj);
 
-    // With object_events_in_view_only enabled, use CreatedOnClient for tracked objects
-    // owned by others. With the filter off, let every event through.
+    // Use CreatedOnClient for tracked objects owned by others; untracked objects use range.
     bool IsObjectVisible(CSrvGameObject* obj);
 
     // The same question by object id: true in single player; otherwise the id is

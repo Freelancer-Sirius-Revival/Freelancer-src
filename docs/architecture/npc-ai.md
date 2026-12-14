@@ -1,6 +1,7 @@
 ---
 title: NPC flight orders, state graphs and pilot personalities
-summary: See why two Liberty Defenders react differently to a hostile player and how to keep a scripted flight on course.
+summary: How NPC pilots choose manoeuvres from state_graph.db weight tables, order priorities, pilot personality blocks and leader/escort formation roles.
+cover: media/npc-ai/cover.svg
 audience:
   - modders
   - contributors
@@ -15,7 +16,7 @@ symbols:
   - GetPilotPersonality
 ---
 
-Two Liberty Defenders encounter a hostile player. One breaks off its route and the other holds course. Two in-game tests show how the **state graph** controls which manoeuvres a ship can try and how **order priority** lets the AI interrupt a route. To change how the ship flies a pass, follow the **pilot personality** settings for distance, turns and timing.
+An NPC ship's flight behaviour is driven by three layers: the **state graph** (`state_graph.db`) defines which manoeuvres can follow the current one, **order priority** controls whether combat interrupts a scripted route, and **pilot personality** blocks tune approach distances, turns and timing. Two side-by-side Liberty Defender tests below show how these layers change flight.
 
 ## Hostile contact with two different state graphs
 
@@ -87,6 +88,18 @@ flowchart TD
 
 A final score of **exactly 1** has special meaning. For example, `Buzz` to `Evade` has weight `1.00`. If [[CEvadeBehavior::OnEvaluateReadiness]] accepts it, that score bypasses the random draw. A zero in the table normally skips the check entirely. An active order can still enter the competition because its own column gets `0.001` **before** the zero check.
 
+:::excerpt IBehaviorManager::ScoreCandidateBehaviors
+from: float weight = m_StateGraph
+to: \+\+scoreCount;
+caption: Each candidate reads the current row of state_graph.db, injects 0.001 for an active directive, and polls OnEvaluateReadiness.
+:::
+
+:::excerpt IBehaviorManager::DrawWeightedBehavior
+from: double const unit
+to: int const chosen = m_BehaviorScores\[picked\]\.BehaviorIndex;
+caption: When no candidate scores 1.0, a prefix-sum weighted draw picks the next behaviour.
+:::
+
 ## Order priority on parallel routes
 
 Now both ships use the stock `FIGHTER` graph. They start on parallel routes with a speed limit of 40 m/s. Two seconds later a [mission trigger](#/guide/mission-scripting) makes both pilots hostile to the player. Watch the behaviour labels before the tracks diverge.
@@ -139,6 +152,19 @@ Place `SetPriority` **before** the flight order. [[CObjListSetPriority::Execute]
 Follow `pilot_military_med` into `DATA/MISSIONS/pilots_population.ini`. It inherits `pilot_military_easy` and replaces the gun and evade-dodge references. Its `buzz_head_toward_id`, `buzz_pass_by_id` and `job_id` still come from the parent. Changing the evade-dodge settings leaves the approach in a `Buzz` run untouched.
 
 [[CBuzzBehavior::RecomputeApproach]] draws the approach and pass styles when the ship enters `Buzz`. [[CBuzzBehavior::Update]] can take a shortcut when the ship is close behind an aligned target. Otherwise [[CBuzzBehavior::FlyStages]] works through these stages. The video label covers the entire manoeuvre.
+
+```mermaid
+flowchart LR
+  Enter["Enter Buzz<br/>RecomputeApproach"] --> Away["1. HeadAway<br/>Open to 375–625 m (≤5 s)"]
+  Away --> Toward["2. HeadToward<br/>Close &amp; weave to ≤200 m"]
+  Toward --> Pass["3. PassBy<br/>straight_by / break_away (2 s)"]
+  Pass --> Next["ReevaluateBehavior<br/>state_graph.db row 2"]
+  %% anchor Enter -> CBuzzBehavior::RecomputeApproach
+  %% anchor Away -> CBuzzBehavior::HeadAway
+  %% anchor Toward -> CBuzzBehavior::HeadToward
+  %% anchor Pass -> CBuzzBehavior::PassBy
+  %% anchor Next -> IBehaviorManager::ReevaluateBehavior
+```
 
 | Stage | Stock settings for this pilot | Effect |
 | --- | --- | --- |

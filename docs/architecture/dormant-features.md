@@ -1,6 +1,7 @@
 ---
 title: Dormant features and developer settings
-summary: Find which hidden features a developer switch enables, which need extra data and which still lack working code.
+summary: Unused developer options, hidden menus and unfinished features left in the original binaries—which work via [Developer] switches, which need data edits, and which lack code.
+cover: media/dormant-features/cover.svg
 audience:
   - modders
   - contributors
@@ -26,7 +27,7 @@ The original game contains 70 developer options but omits their editing menu. Th
 | Feature group | Requirements | Examples |
 |---|---|---|
 | Reachable with a switch | One line in `[Developer]` of `freelancer.ini` | nav map teleport, zone outlines, menu layout frames, missions that cannot fail, server traffic panes, the developer options |
-| Reachable with added data | A data file, a command line flag, or a `[Fixes]` key with data | the trade lane tube, God Mode, keys without a binding, the quick start, `turret_sound` |
+| Reachable with added data | A data file or a command line flag | the trade lane tube, God Mode, keys without a binding, the quick start, `turret_sound` |
 | Present but not reachable | Code that the shipped game also lacks | nebula lightning bolts, mission debug texts, the main menu's asteroid ring |
 
 Only the decomp reads `[Developer]`. Omitting the section preserves the original defaults.
@@ -67,7 +68,7 @@ to: g_UIPageLayoutFrames = ReadSwitch\(reader\);
 caption: Client flags set by [Developer] options
 :::
 
-`bin\freelancer.ini` carries the section commented out, one line per key. Every switch that is on writes a notice line such as `Developer: nav_map_teleport is on` to `FLSpew.txt`. The full reference of the keys, with their limits in single player and multiplayer, is [developer_switches.md](../developer_switches.md).
+In `bin\freelancer.ini`, the `[Developer]` header is already active. Uncomment the switches you want to use. Every switch that is on writes a notice line such as `Developer: nav_map_teleport is on` to `FLSpew.txt`. The full reference of the keys, with their limits in single player and multiplayer, is [developer_switches.md](../developer_switches.md).
 
 ```ini
 [Developer]
@@ -193,12 +194,12 @@ recipe: tools/harnesses/fl_probe/scenarios/scene_option_like_petal.ini
 
 `DATA\FX\MISC\gf_tlr_tube.ale` holds one effect: a single permanent particle (lifespan 1e8 s, speed 0) with a mesh appearance whose mesh name is `TLRtube`. `DATA\FX\MISC\tlrtube.3db` is that mesh: an animated energy tube with the material `tlr_energy` (texture `torus2b.tga`), 310 m across and 1257 m long along its z axis. `misc_ale.ini` lists the effect as the `[VisEffect]` `gf_TLR_tube`; no `[Effect]` of the stock data uses it, so no object of the game carries it.
 
-Even with data that attaches it, the original shows nothing. Alchemy's mesh appearance asks freelancer.exe's mesh factory for one mesh per particle and passes the mesh name ([[AlchemyImpl::CFXMeshAppearance::EmitOne]]); the factory never reads the name and formats the path `fx\misc\%s.3db` with a null pointer, so every load is `fx\misc\(null).3db` and fails. The decomp formats the name when `[Fixes] effect_mesh_name` of `decomp_extended.ini` is on, which is the default ([retail_bugs_fixed.md](../retail_bugs_fixed.md), CB-176):
+Even with data that attaches it, the original shows nothing. Alchemy's mesh appearance asks freelancer.exe's mesh factory for one mesh per particle and passes the mesh name ([[AlchemyImpl::CFXMeshAppearance::EmitOne]]); the factory never reads the name and formats the path `fx\misc\%s.3db` with a null pointer, so every load is `fx\misc\(null).3db` and fails. The decomp always formats the appearance's mesh name ([retail_bugs_fixed.md](../retail_bugs_fixed.md), CB-176):
 
 :::excerpt src/Freelancer/Client/Common/Graphics/FLFXMesh.cpp
-from: if \(s_FixEffectMeshName\)
+from: char const\* name = static_cast<char const\*>\(meshName\);
 to: FXMeshPathFormat\(&path, FX_MESH_PATH_FORMAT, name\);
-caption: Mesh name formatting with the effect mesh fix enabled
+caption: Mesh name formatting in the effect mesh factory
 :::
 
 With the fix, three entries attach the tube to both lane openings of every New York (Li01) ring. An `[Effect]` makes the visual effect an equipment effect, an `[AttachedFX]` makes it equipment, and two lines in the rings' loadout mount it on the hardpoints `HpRightLane` and `HpLeftLane`, the centres of the ring's two lane openings (local y +252 m and -254 m, their z axis along the lane):
@@ -235,7 +236,7 @@ flowchart LR
 The mesh then sits at the hardpoint, drawn with depth writes off for the particle's lifetime: a translucent tube through each opening, about 600 m out on either side of the ring.
 
 :::media media/dormant-features/tube_pair.png
-caption: gf_TLR_tube on the lane openings of trade lane ring 147 in New York, from 900 m: left without [Fixes] effect_mesh_name (fx\misc\(null).3db), right with it (fx\misc\TLRtube.3db), the staged data above attaching the effect
+caption: gf_TLR_tube on the lane openings of trade lane ring 147 in New York, from 900 m: left the original behaviour (fx\misc\(null).3db), right with the always-on fix (fx\misc\TLRtube.3db), the staged data above attaching the effect
 alt: The same view of a trade lane ring twice; on the right a translucent yellow and violet energy tube runs through both openings of the ring
 symbols: [AlchemyImpl::CFXMeshAppearance::EmitOne]
 recipe: tools/harnesses/fl_probe/scenarios/scene_fx_mesh_tube.ini
@@ -320,7 +321,7 @@ These have parts in the code and in the data, and the rest is missing in the ori
 | Lightning bolts in nebulae | A `[Lightning]` section of a nebula file is read by [[NebulaLightning::LoadINI]]; [[NebulaLightning::Draw]] draws bolt segments | Nothing loads the bolt texture, builds the segments or advances the countdown. No stock nebula has the section. |
 | Mission debug texts | 16 `Act_DebugMsg` lines in the missions M01A, M04, M05 and M06 ("Player getting too far from juni.", "All random encounters destroyed") | [[CActDebugMsg::Execute]] returns without showing the text. |
 | Developer options without a reader | `PHYS WIRES`, `PHYS SPHERES`, `SHIELDS`, `DISPLAY SHIP IDS`, `LIGHTS_DEBUG` and 19 more rows of the option table | The code that would draw or do them; setting them has no effect. |
-| Main menu asteroid ring | `DATA\SCRIPTS\INTRO\intro_volcanoplanet.thn` creates three effects `Intro_volcanoplanet_sun_asteroids` with mesh appearances (meshes `beryl_asteroid10`, `beryl_asteroid90`, `beryl_asteroid30`) on the volcano planet | The script's events start the volcanic glows, the storm and the sun, and never these three. With `[Fixes] effect_mesh_name` the names would resolve to `fx\misc\beryl_asteroid*.3db`, which do not exist. |
+| Main menu asteroid ring | `DATA\SCRIPTS\INTRO\intro_volcanoplanet.thn` creates three effects `Intro_volcanoplanet_sun_asteroids` with mesh appearances (meshes `beryl_asteroid10`, `beryl_asteroid90`, `beryl_asteroid30`) on the volcano planet | The script's events start the volcanic glows, the storm and the sun, and never these three. Even with mesh name formatting fixed, the names resolve to `fx\misc\beryl_asteroid*.3db`, which do not exist. |
 | Debug packets | Codecs for `DBGCREATESHIP`, `DBGLOADSYSTEM`, `DBGCONSOLE`, `DBGFREESYSTEM` and others | No client sends them; the server logs "... encountered in release mode" and does nothing. |
 | A death penalty in multiplayer | The stock `freelancer.ini` has `death_penalty = 100` in `[Server]` | FLServer.exe tests the key name and discards the value. |
 
@@ -337,7 +338,6 @@ caption: Lightning rendering exits early when the texture is missing
 | Where | Key or data | Effect |
 |---|---|---|
 | `freelancer.ini` `[Developer]` | `nav_map_teleport`, `nav_map_zone_outlines`, `menu_layout_frames`, `run_when_inactive`, `missions_cannot_fail`, `server_traffic_panes`, `option = <name>, <value>` | The switches of the first group ([developer_switches.md](../developer_switches.md)). `allow_multiple_instances` in the same section is the decomp's own and lets several clients run on one machine. |
-| `decomp_extended.ini` `[Fixes]` | `effect_mesh_name` (default true) | Effect mesh appearances load their mesh ([decomp_extended.md](../ini/decomp_extended.md#fixes)). |
 | `decomp_extended.ini` | `[Display] draw_when_inactive`, `[Hud] hide_key`, `[TargetPanel] switch_to_target_toggles_top_down`, `[Controls] diagonal_strafe` | Settings that build on the same parts: drawing in an inactive window, hiding the HUD by key, switching the target view, diagonal strafing. |
 | Data | `FX\effects.ini`, `EQUIPMENT\select_equip.ini`, `SOLAR\loadouts.ini` | The trade lane tube on the rings, as shown above. |
 | Data | `DATA\INTERFACE\optlist.ini`, `PerfOptions.ini` | The difficulty row, God Mode. |

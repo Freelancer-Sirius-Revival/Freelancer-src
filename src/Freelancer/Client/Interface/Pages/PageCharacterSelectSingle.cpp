@@ -272,6 +272,7 @@ bool CPageCharacterSelectSingle::Create(CWin3D* newParent, void* /*Payload*/)
             ++added;
         }
 
+        FitSaveListColumns(*m_CharSelDesc, *m_CharSelTime, m_CharSelTime->Placement.translation.z);
         m_CharScroll->SetRange(0.0f, (float)added);
         m_CharScroll->SetPage((float)VISIBLE_SAVE_ROWS);
         m_CharScroll->SetStep(1.0f);
@@ -693,6 +694,7 @@ void CPageCharacterSelectSingle::RefillLists()
         ++added;
     }
 
+    FitSaveListColumns(*m_CharSelDesc, *m_CharSelTime, m_CharSelTime->Placement.translation.z);
     m_CharScroll->SetRange(0.0f, (float)added);
     m_CharScroll->SetPage((float)VISIBLE_SAVE_ROWS);
     m_CharScroll->SetStep(1.0f);

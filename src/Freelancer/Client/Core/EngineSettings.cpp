@@ -1,5 +1,5 @@
 // The decomp_extended.ini keys of values the engine DLLs keep (RP9, RendComp, SoundManager,
-// SoundStreamer, Shading, alchemy). The engine DLLs do not link Common.dll, so their keys are
+// SoundStreamer). The engine DLLs do not link Common.dll, so their keys are
 // declared here; when the file changes one, the value goes to the DLL through the setter the DLL
 // exports (Decomp/EngineSettings.h). The file is read at process start, before DACOM loads the
 // engine DLLs ([Libraries] in dacom.ini); InitializeEngine hands the values over once they are
@@ -47,17 +47,14 @@ namespace
     bool s_MuteWhenInactive = true;
     bool s_LoadSoundEffects = true;
     float s_SingleLodDrawDistance = 1000000.0f;
-    bool s_SphereDetailByDistance = false;
     int s_TextureMagFilter = TEXTURE_FILTER_ANISOTROPIC;
     int s_TextureMinFilter = TEXTURE_FILTER_ANISOTROPIC;
     // The mip filter is g_RenderMipFilter (RenderMgr.cpp), which the frame start also sets on
     // the first texture stage.
     int s_MaxAnisotropy = DEFAULT_MAX_ANISOTROPY;
     bool s_LogStreamSourceErrors = true;
-    bool s_Tga24BitSourceFormat = true;
     int s_AdapterIndex = 0;
     int s_MultiSampleCount = 4;
-    bool s_WindowGamma = true;
 
     const DecompExtended::EnumName TEXTURE_FILTER_NAMES[] = {
         {"point", TEXTURE_FILTER_POINT},
@@ -100,10 +97,6 @@ namespace
                             "In multiplayer this gives the player planets and suns drawn farther "
                             "away; servers that forbid it need their own check.")
             .AtLeast(0.0),
-        DecompExtended::Bool("Graphics", "sphere_detail_by_distance", &s_SphereDetailByDistance,
-                           false, DecompExtended::SIDE_CLIENT,
-                           "Planets and suns are tessellated less finely the farther away they "
-                           "are; false always uses the finest level."),
         DecompExtended::Enum("Graphics", "texture_mag_filter", &s_TextureMagFilter,
                            TEXTURE_FILTER_ANISOTROPIC, TEXTURE_FILTER_NAMES,
                            DecompExtended::SIDE_CLIENT,
@@ -128,10 +121,6 @@ namespace
                            DecompExtended::SIDE_CLIENT,
                            "A failed vertex stream bind in the renderer is written to "
                            "FLSpew.txt."),
-        DecompExtended::Bool("Graphics", "tga_24bit_source_format", &s_Tga24BitSourceFormat, true,
-                           DecompExtended::SIDE_CLIENT,
-                           "24-bit TGA textures get the texture format the renderer picks for "
-                           "24-bit images; false gives them the 32-bit one."),
         DecompExtended::Int("Graphics", "adapter", &s_AdapterIndex, 0, DecompExtended::SIDE_CLIENT,
                           "adapter number",
                           "Display adapter (monitor) the game renders on, 0 the main one; a "
@@ -148,41 +137,9 @@ namespace
                           "count it offers is used, or none. Takes effect when the display mode "
                           "is set.")
             .Range(0.0, 16.0),
-        DecompExtended::Bool("Display", "window_gamma", &s_WindowGamma, true,
-                           DecompExtended::SIDE_CLIENT,
-                           "The gamma slider of the options takes effect in a window too: the "
-                           "picture is drawn through the gamma ramp before it is shown. Full "
-                           "screen uses the display's gamma ramp either way. false leaves a "
-                           "window without gamma, as the original does. Needs pixel shader 2.0; "
-                           "without it the renderer logs one line and the window stays without."),
     };
 
     DecompExtended::Registration s_EngineKeysRegistration(ENGINE_KEYS, SendEngineSettings);
-
-    // The fixes in alchemy.dll; each starts at the value alchemy.dll holds.
-    bool s_FixEffectColourRampBlend = true;
-    bool s_FixEffectTransformAllKeys = true;
-
-    const DecompExtended::Key EFFECT_FIX_KEYS[] = {
-        DecompExtended::Bool("Fixes", "effect_colour_ramp_blend", &s_FixEffectColourRampBlend,
-                             true, DecompExtended::SIDE_CLIENT,
-                             "The original blends the colour keys of an effect's colour ramp by "
-                             "the particle's age instead of the effect's time. On, the effect's "
-                             "time decides: the engine glow of the Kusari battleship takes one "
-                             "colour set by the throttle, where each puff of the original turns "
-                             "from white to orange as it ages. Other stock effects look the "
-                             "same."),
-        DecompExtended::Bool("Fixes", "effect_transform_all_keys", &s_FixEffectTransformAllKeys,
-                             true, DecompExtended::SIDE_CLIENT,
-                             "The original examines only the first key of each channel of an "
-                             "effect's animated transform, so a channel whose later keys move "
-                             "it stays still. On, every key is examined: the smoke of the "
-                             "Rheinland gunboat, cruiser and battleship engines starts farther "
-                             "behind the ship as the throttle rises."),
-    };
-
-    DecompExtended::Registration s_EffectFixKeysRegistration(EFFECT_FIX_KEYS,
-                                                             SendEngineSettings);
 } // namespace
 
 // Hands every value to its engine DLL; a DLL that is not loaded yet is skipped.
@@ -209,11 +166,6 @@ void SendEngineSettings()
                                                             "RendCompSetSingleLodDistance");
     if (lodDistance != nullptr)
         lodDistance(s_SingleLodDrawDistance);
-    decltype(&RendCompSetSphereDetailByDistance) const sphereDetail =
-        FindSetter<decltype(&RendCompSetSphereDetailByDistance)>(
-            "RendComp.dll", "RendCompSetSphereDetailByDistance");
-    if (sphereDetail != nullptr)
-        sphereDetail(s_SphereDetailByDistance);
 
     ApplyTextureStageDefault(D3D8_TSS_MAG_FILTER, s_TextureMagFilter, TEXTURE_FILTER_LINEAR);
     ApplyTextureStageDefault(D3D8_TSS_MIN_FILTER, s_TextureMinFilter, TEXTURE_FILTER_LINEAR);
@@ -232,25 +184,4 @@ void SendEngineSettings()
         FindSetter<decltype(&Rp9SetMultiSampleCount)>("RP9.dll", "Rp9SetMultiSampleCount");
     if (multiSampleCount != nullptr)
         multiSampleCount((unsigned long)s_MultiSampleCount);
-    decltype(&Rp9SetWindowGamma) const windowGamma =
-        FindSetter<decltype(&Rp9SetWindowGamma)>("RP9.dll", "Rp9SetWindowGamma");
-    if (windowGamma != nullptr)
-        windowGamma(s_WindowGamma);
-
-    decltype(&ShadingSetTga24BitSourceFormat) const tgaFormat =
-        FindSetter<decltype(&ShadingSetTga24BitSourceFormat)>(
-            "Shading.dll", "ShadingSetTga24BitSourceFormat");
-    if (tgaFormat != nullptr)
-        tgaFormat(s_Tga24BitSourceFormat);
-
-    decltype(&AlchemySetColourRampBlend) const colourRampBlend =
-        FindSetter<decltype(&AlchemySetColourRampBlend)>("alchemy.dll",
-                                                         "AlchemySetColourRampBlend");
-    if (colourRampBlend != nullptr)
-        colourRampBlend(s_FixEffectColourRampBlend);
-    decltype(&AlchemySetTransformAllKeys) const transformAllKeys =
-        FindSetter<decltype(&AlchemySetTransformAllKeys)>("alchemy.dll",
-                                                          "AlchemySetTransformAllKeys");
-    if (transformAllKeys != nullptr)
-        transformAllKeys(s_FixEffectTransformAllKeys);
 }

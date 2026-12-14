@@ -98,7 +98,7 @@ A missing initial-world file is not reported at the open call.
 ## System and base files on the server
 
 * `pub::BuildSystemReader` / `pub::BuildBaseReader` / `pub::System::EnumerateZones` only **open** the system file or base file for the calling controller DLL and hand the reader (or one reader per zone) to it; they read no key themselves ([PubMisc.cpp:576](../../src/Game/Server/PubMisc.cpp#L576), [:592](../../src/Game/Server/PubMisc.cpp#L592), [:376](../../src/Game/Server/Pub.cpp#L376)). The system file path is `universe.ini` `[system] file` made absolute against the universe directory (an unopenable file logs "missing System file"); the base file path is the data directory plus `[Base] file` (no message when it cannot be opened). See [systems-and-bases.md](systems-and-bases.md).
-* **Multiplayer system load** (`CStarSystem::Load`, [StarSystem.cpp:163](../../src/Game/Server/Space/StarSystem.cpp#L163)): the system file is opened and every `[Object]` section is created as a solar via `CSolar::ReadObj` (keys in [archetypes-ships-solars-asteroids.md](archetypes-ships-solars-asteroids.md#system-file-object-sections-through-the-solar-archetypes-csolarreadobj)). In single player the server reuses the solars and asteroid fields the client already built and reads nothing from the system file.
+* **Multiplayer system load** (`CStarSystem::Load`, [StarSystem.cpp:146](../../src/Game/Server/Space/StarSystem.cpp#L146)): the system file is opened and every `[Object]` section is created as a solar via `CSolar::ReadObj` (keys in [archetypes-ships-solars-asteroids.md](archetypes-ships-solars-asteroids.md#system-file-object-sections-through-the-solar-archetypes-csolarreadobj)). In single player the server reuses the solars and asteroid fields the client already built and reads nothing from the system file.
 
 ### Asteroid fields on the server
 
@@ -227,7 +227,7 @@ Only `[Player]` sections are read (other sections belong to the controller DLLs)
 
 `PlayerDB::ReadCharacterName` ([PlayerDB.cpp:1186](../../src/Game/Server/PlayerDB.cpp#L1186)) reads only `name` (same hex rule, same `/*` ... `*/` comment skipping) of the first `[Player]` section to build the character list; a file that cannot be loaded gives an empty name. After a load the selected character's reader is also given to the controllers as the `PLAYER_LOAD` message.
 
-### New-character templates  ([PlayerData::CreateNewCharacter, CharacterFile.cpp:1687](../../src/Game/Server/CharacterFile.cpp#L1687))
+### New-character templates  ([PlayerData::CreateNewCharacter, CharacterFile.cpp:1671](../../src/Game/Server/CharacterFile.cpp#L1671))
 
 `NewCharacter.fl` / `MPNewCharacter.fl` is copied section by section into the new character's file: every header and every `key = value` line is rewritten, with parameters re-joined by `, ` and substitutions applied. Placeholders are matched case-insensitively against the **whole parameter**; the ones the code knows are:
 

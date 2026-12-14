@@ -1,6 +1,7 @@
 ---
 title: Flight speed, chase camera and space dust
-summary: Compare identical Defender flights to separate the effects of thrust, camera movement and passing dust.
+summary: How engine thrust, drag, speed-dependent chase camera lag and space dust zones work together to shape ship flight and boost feel.
+cover: media/flight-response/cover.svg
 audience:
   - modders
   - contributors
@@ -39,6 +40,12 @@ The two runs differ only in `[Camera] chase_look_ahead_time` in `decomp_extended
 
 The camera pulls back farther for a moment when boost starts. The code tracks a second speed that can only rise at a limited rate. While the ship outruns that estimate, the difference accumulates as extra distance in `m_SpeedSlack`. As the estimate catches up, the extra distance decays. Setting the time to zero removes the steady contribution but leaves this transient movement.
 
+:::excerpt CThirdPersonCamera::TrackSpeed
+from: const double slackSum
+to: return \(float\)\(lookAheadBase \+ m_SpeedSlack\);
+caption: Extra camera distance (m_SpeedSlack) builds while acceleration outruns m_AccelerationLimit and decays once the smoothed speed catches up.
+:::
+
 ## Thrust, drag and top speed
 
 In straight flight outside a drag zone, the engine pushes forward and drag opposes velocity. At a steady speed the two forces balance. For the Defender's `ge_le_engine_01`, the engine contributes 599 units of linear drag and the hull contributes 1.
@@ -52,7 +59,28 @@ In straight flight outside a drag zone, the engine pushes forward and drag oppos
 
 For a slower response at the same top speed, adjust mass in `shiparch.ini`. For a faster ship, adjust `max_force` in `DATA/EQUIPMENT/engine_equip.ini`. Lowering the engine's `linear_drag` also raises top speed, but it changes how quickly the ship slows after you release boost. Editing a shared engine affects every loadout that uses it. Keep physics values consistent on clients and server.
 
-[[CShip::CollectForceComponents]] collects the force and drag for each equipment mode. [[CShip::Update]] sets the body's damping from drag divided by mass. Cruise uses its own target speed and drag. The [ship physics section](#/guide/ship-anatomy?section=physics-body-and-controllers) includes the cruise, strafe and steering values.
+[[CShip::CollectForceComponents]] collects the force and drag for each equipment mode. [[CShip::Update]] sets the body's damping from drag divided by mass. Cruise swaps normal engine drag for `cruise_drag` and targets cruise speed; engine kill sets engine thrust to zero and drops engine drag so the ship glides on hull drag (`linear_drag`) alone. The [ship physics section](#/guide/ship-anatomy?section=physics-body-and-controllers) includes the cruise, strafe and steering values.
+
+```mermaid
+flowchart LR
+  Mode["Flight mode"] --> Engine["Normal: engine thrust / (engine + hull drag)"]
+  Mode --> Boost["Thruster: (engine + thruster thrust) / (engine + hull drag)"]
+  Mode --> Cruise["Cruise: cruise thrust / (cruise + hull drag)"]
+  Mode --> Kill["Engine kill: 0 thrust / hull drag only (glide)"]
+  Engine --> Zone["Apply zone drag_modifier × immersion"]
+  Boost --> Zone
+  Cruise --> Zone
+  Kill --> Zone
+  Zone --> Body["CShip::Update sets IVP linear damping"]
+  %% anchor Mode -> CShip::CollectForceComponents
+  %% anchor Body -> CShip::Update
+```
+
+:::excerpt CShip::CollectForceComponents
+from: if \(thrustType == THRUST_EQUIP_ENGINE\)
+to: outLinearDrag = \(float\)\(\(double\)\(GetCurrentZone
+caption: Thrust and linear drag are summed per flight mode before hull drag and zone drag_modifier are applied.
+:::
 
 ## Camera lag in a turn
 
@@ -66,7 +94,7 @@ Pause during the bank at about 5 s. The hull has rolled while the view is still 
 | Follow a sudden turn more quickly | Increase `camera_angular_acceleration` to let the turn rate build faster. `camera_angular_slerp_multiplier` caps the fraction of the remaining angle covered in a step. |
 | Change the limits for yaw or pitch | Set `camera_horizontal_turn_angle`, `camera_vertical_turn_up_angle` and `camera_vertical_turn_down_angle` in degrees. The reader clamps each to 0–90. |
 
-The original applies the first two rotation limits once per frame. Higher frame rates let the camera catch up faster. The decomp enables `[Fixes] camera_motion_any_frame_rate` by default, multiplying both limits by 60 times the [frame duration](#/guide/game-loop) in seconds. At 60 fps the factor is one.
+The original applies the first two rotation limits once per frame. Higher frame rates let the camera catch up faster. The decomp always scales both limits by 60 times the [frame duration](#/guide/game-loop) in seconds (CB-174 in [retail_bugs_fixed.md](../retail_bugs_fixed.md)). At 60 fps the factor is one.
 
 ## Space dust and zone boundaries
 

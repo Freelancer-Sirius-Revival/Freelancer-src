@@ -1,6 +1,7 @@
 ---
 title: Star system configuration (New York, Li01)
-summary: Match New York's INI zones to patrol routes, NPC spawn locations, trade lanes and environmental effects.
+summary: How star system INIs define objects, zones, patrol paths, ambient NPC population, trade lanes and environment effects, mapped across New York (Li01).
+cover: media/system-anatomy/cover.svg
 audience:
   - modders
   - contributors
@@ -420,10 +421,10 @@ recipe: tools/harnesses/fl_probe/scenarios/scene_lane_environment.ini
 
 ## Random mission spawn fixes
 
-The random missions of the job boards use the zones whose nickname contains `vignette`: Li01 has 56 `zone_li01_destroy_vignette_NN` spheres of 10 km (17 with `mission_type = unlawful`, 6 with `unlawful, lawful`, the rest lawful) and 13 `ZONE_Li01_vignetteNN_exclusion` spheres of 600 m, the holes cut into the fields for them. Two `[Fixes]` keys of `decomp_extended.ini`, both on by default and read by the server, change where the missions go and where traffic stays away:
+The random missions of the job boards use the zones whose nickname contains `vignette`: Li01 has 56 `zone_li01_destroy_vignette_NN` spheres of 10 km (17 with `mission_type = unlawful`, 6 with `unlawful, lawful`, the rest lawful) and 13 `ZONE_Li01_vignetteNN_exclusion` spheres of 600 m, the holes cut into the fields for them. Two always-on server-side fixes change where the missions go and where traffic stays away:
 
-- `mission_zones_skip_exclusions`: the original makes every zone with `vignette` in its nickname a lawful mission zone, the exclusion holes included ([[SystemZone::Parse]]). On, a zone with an exclusion flag or `exclusion` in its nickname is no mission zone. In a measured run at Planet New London 44 objective zone picks with the key on landed in no exclusion zone; with it off picks landed in `ZONE_Br01_vignette18_exclusion`.
-- `population_sphere_per_system`: the original records a mission's 10 km population sphere without its system, so it keeps traffic out at the same coordinates in every system. On, the sphere applies in its own system; the spheres of story missions still apply everywhere.
+- **Skipping exclusion zones (GA-055):** the original makes every zone with `vignette` in its nickname a lawful mission zone, the exclusion holes included ([[SystemZone::Parse]]). In the decomp, a zone with an exclusion flag or `exclusion` in its nickname is no mission zone. In a measured run at Planet New London 44 objective zone picks landed in no exclusion zone, whereas the original picked `ZONE_Br01_vignette18_exclusion`.
+- **Per-system exclusion spheres (GA-054):** the original records a mission's 10 km population sphere without its system, so it keeps traffic out at the same coordinates in every system. In the decomp, the sphere applies only in its own system; the spheres of story missions still apply everywhere.
 
 The [random mission spawn guide](#/guide/random-mission-spawn-fixes) shows both with system overviews; [retail_bugs_fixed.md](../retail_bugs_fixed.md) lists them as GA-054 and GA-055.
 
@@ -453,7 +454,6 @@ In `decomp_extended.ini` (all server-side unless noted; the reference is [decomp
 | `[TradeLane]` | `travel_speed` (client and server) | 2,500 m/s |
 | `[JumpGate]` | `arrival_distance_behind`, `arrival_ring_radius` | 350 m, 500 m |
 | `[Zones]` | `allow_drag_modifier_below_one` (client and server, must match) | false |
-| `[Fixes]` | `population_sphere_per_system`, `mission_zones_skip_exclusions` | true, true |
 
 A larger `spawn_radius` with the same `npc_view_distance` makes heartbeat ships appear out of sight; a larger `persist_distance` keeps more ships alive and raises the server's load.
 

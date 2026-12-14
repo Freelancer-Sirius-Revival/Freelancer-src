@@ -43,9 +43,6 @@ CWinfactory<CNNRichTextButtonControl> g_RichTextButtonControlFactory("RichTextBu
 // Helpers local to this file.
 namespace
 {
-    // Whether a button with BUTTON_PULSE_WHEN_HOVERED pulses only while the mouse is over it
-    // ([Interface] pulse_only_while_hovered).
-    bool s_PulseOnlyWhileHovered = true;
     // The body colour of a selected (or lit while pressed) button, without and with
     // BUTTON_ACTION: bytes R, G, B, A ([Interface] button_selected_colour,
     // action_button_selected_colour).
@@ -53,11 +50,6 @@ namespace
     unsigned long s_ActionButtonSelectedColour = 0xFF00FFFF;
 
     const DecompExtended::Key BUTTON_KEYS[] = {
-        DecompExtended::Bool("Interface", "pulse_only_while_hovered", &s_PulseOnlyWhileHovered,
-                           true, DecompExtended::SIDE_CLIENT,
-                           "Buttons that pulse on mouse-over (the NeuroNet icons and others) "
-                           "pulse only while the mouse is over them; false makes them pulse "
-                           "all the time."),
         DecompExtended::Colour("Interface", "button_selected_colour", &s_ButtonSelectedColour,
                              DecompExtended::Rgba(255, 255, 0, 255), DecompExtended::COLOUR_RGBA,
                              DecompExtended::SIDE_CLIENT,
@@ -593,11 +585,10 @@ void CNNButtonControl::Draw()
         memcpy(body, &selected, sizeof(body));
     }
     else if ((m_ButtonBits & BUTTON_FOCUSED) != 0 ||
-             (((m_ButtonBits & BUTTON_HOVERED) != 0 || !s_PulseOnlyWhileHovered) &&
+             ((m_ButtonBits & BUTTON_HOVERED) != 0 &&
               (m_ButtonOptionBits & BUTTON_PULSE_WHEN_HOVERED) != 0))
     {
-        // Focused, or hovered (any time without pulse_only_while_hovered) with the hover pulse
-        // on: two pulse samples.
+        // Focused, or hovered with the hover pulse on: two pulse samples.
         unsigned long pulse = 0;
         NNUIPulseBlendARGB(&pulse);
         memcpy(body, &pulse, sizeof(body));

@@ -2,7 +2,7 @@
 
 This page documents how the game client (`freelancer.exe`) reads the parts of the per-system INI file that describe what the player sees in space, and the files that file points at: the star archetype file (`solar\StarArch.ini`), asteroid field files and nebula files. Visual-effect archetypes, jump/gate effects, light animations and client fuses are in [client-world-fx-effects.md](client-world-fx-effects.md); the client-side keys of archetype records (`ICliObj::Read`, `[LOD]`) are in [client-world-fx-archetypes.md](client-world-fx-archetypes.md).
 
-**File location / how it is found.** The system file is the file named by `file =` in the matching `[system]` block of `universe.ini`. `Universe::GetFilename` resolves it relative to the directory of `universe.ini` (see [world-data.md](world-data.md) and [systems-and-bases.md](systems-and-bases.md)). The client opens it when the player enters a system (`StarSysEnter`, [StarSys.cpp:849](../../src/Freelancer/Client/Space/Environment/StarSys.cpp#L849)).
+**File location / how it is found.** The system file is the file named by `file =` in the matching `[system]` block of `universe.ini`. `Universe::GetFilename` resolves it relative to the directory of `universe.ini` (see [world-data.md](world-data.md) and [systems-and-bases.md](systems-and-bases.md)). The client opens it when the player enters a system (`StarSysEnter`, [StarSys.cpp:848](../../src/Freelancer/Client/Space/Environment/StarSys.cpp#L848)).
 
 Files that the system file points at are resolved against the data path (`GetFileSysPath(.., DALib::g_DataFileSystem)`, `[Freelancer] data path` in [freelancer-ini.md](freelancer-ini.md)). These are `[Asteroids] file`, `[Nebula] file` and `[Object] ring`. Absolute paths are accepted there. `[TexturePanels] file` entries are resolved with `GetFullFilename`, which always joins the data path and has no shortcut for absolute paths. `solar\StarArch.ini` is a literal name, also under the data path.
 
@@ -24,21 +24,21 @@ Every reader uses `INI_Reader` ([parsers.md](parsers.md)). Every file may theref
 
 ## 1. System file: client reader (`StarSysLoadINI`)
 
-[StarSys.cpp:269](../../src/Freelancer/Client/Space/Environment/StarSys.cpp#L269). Two passes run on the same file:
+[StarSys.cpp:268](../../src/Freelancer/Client/Space/Environment/StarSys.cpp#L268). Two passes run on the same file:
 
-1. `PreloadSystemObjectArchetypes` ([L225](../../src/Freelancer/Client/Space/Environment/StarSys.cpp#L225)) reads only `[Object]` / `archetype =` and pins every named solar archetype until the load finishes.
+1. `PreloadSystemObjectArchetypes` ([L224](../../src/Freelancer/Client/Space/Environment/StarSys.cpp#L224)) reads only `[Object]` / `archetype =` and pins every named solar archetype until the load finishes.
 2. `StarSysLoadINI` walks every section once, in file order, and tests the header against the list below. Any other header (`[Zone]`, `[EncounterParameters]`, `[Music]`-like unknown names, ...) is skipped here; those are read by Common, Content and the server (see [world-data.md](world-data.md), [ai-and-encounters.md](ai-and-encounters.md), [systems-and-bases.md](systems-and-bases.md)).
 
 If the file cannot be opened the client logs the warning "unknown system (%s)" and goes on without reading anything. Every occurrence of a repeatable section (`[Object]`, `[LightSource]`, `[Asteroids]`, `[Nebula]`, `[Archetype]`, `[TexturePanels]`) is processed. Unknown keys inside a recognised section are ignored without a message except where noted.
 
 ### 1.1 `[SystemInfo]` (alias `[System]`)
 
-Both header spellings run the same code ([L287](../../src/Freelancer/Client/Space/Environment/StarSys.cpp#L287)).
+Both header spellings run the same code ([L286](../../src/Freelancer/Client/Space/Environment/StarSys.cpp#L286)).
 
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
-| `space_color` | byte x3 (`float[0..2]`) | `0, 0, 64` | RGB clear colour of space. | [L291](../../src/Freelancer/Client/Space/Environment/StarSys.cpp#L291) |
-| `space_farclip` | float | 21000 (draw range 20000 + 1000) | Far clip distance. Values below 1000 are raised to 1000; the draw range becomes the value minus 1000. | [L297](../../src/Freelancer/Client/Space/Environment/StarSys.cpp#L297), [SceneObjDraw.cpp:2097](../../src/Freelancer/Client/Space/SceneObjDraw.cpp#L2097) |
+| `space_color` | byte x3 (`float[0..2]`) | `0, 0, 64` | RGB clear colour of space. | [L290](../../src/Freelancer/Client/Space/Environment/StarSys.cpp#L290) |
+| `space_farclip` | float | 61000 (`[Space] default_draw_range` + 1000) | Far clip distance. Values below 1000 are raised to 1000; the draw range becomes the value minus 1000. | [L296](../../src/Freelancer/Client/Space/Environment/StarSys.cpp#L296), [SceneObjDraw.cpp:2097](../../src/Freelancer/Client/Space/SceneObjDraw.cpp#L2097) |
 
 The defaults for the far clip are re-applied (`SpaceResetFarClip`) at the start of every system load. The same section is also parsed by Common and Content (see [world-data.md](world-data.md)).
 
@@ -46,26 +46,26 @@ The defaults for the far clip are re-applied (`SpaceResetFarClip`) at the start 
 
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
-| `space` | id (`str`) | 0 | Nickname of the music track for ordinary flight. | [L307](../../src/Freelancer/Client/Space/Environment/StarSys.cpp#L307) |
-| `danger` | id (`str`) | 0 | Track when hostile ships are near. | [L309](../../src/Freelancer/Client/Space/Environment/StarSys.cpp#L309) |
-| `battle` | id (`str`) | 0 | Track during combat. | [L311](../../src/Freelancer/Client/Space/Environment/StarSys.cpp#L311) |
-| `explore` | (value unused) | - | Obsolete. Logs the warning "explore music is obsolete in system file %s, valid types are space, danger and battle". | [L313](../../src/Freelancer/Client/Space/Environment/StarSys.cpp#L313) |
+| `space` | id (`str`) | 0 | Nickname of the music track for ordinary flight. | [L306](../../src/Freelancer/Client/Space/Environment/StarSys.cpp#L306) |
+| `danger` | id (`str`) | 0 | Track when hostile ships are near. | [L308](../../src/Freelancer/Client/Space/Environment/StarSys.cpp#L308) |
+| `battle` | id (`str`) | 0 | Track during combat. | [L310](../../src/Freelancer/Client/Space/Environment/StarSys.cpp#L310) |
+| `explore` | (value unused) | - | Obsolete. Logs the warning "explore music is obsolete in system file %s, valid types are space, danger and battle". | [L312](../../src/Freelancer/Client/Space/Environment/StarSys.cpp#L312) |
 
-The three ids are zeroed each time a system is entered ([L861](../../src/Freelancer/Client/Space/Environment/StarSys.cpp#L861)) and are given to the music state machine ([L1015](../../src/Freelancer/Client/Space/Environment/StarSys.cpp#L1015)); a scripted override takes precedence, and a zone with a `music` key (zone property mask 0x400000) at the player's position replaces the `space` track. The nicknames are sound-archetype nicknames (see [client-audio-misc.md](client-audio-misc.md)); their existence is not checked at load time.
+The three ids are zeroed each time a system is entered ([L860](../../src/Freelancer/Client/Space/Environment/StarSys.cpp#L860)) and are given to the music state machine ([L1014](../../src/Freelancer/Client/Space/Environment/StarSys.cpp#L1014)); a scripted override takes precedence, and a zone with a `music` key (zone property mask 0x400000) at the player's position replaces the `space` track. The nicknames are sound-archetype nicknames (see [client-audio-misc.md](client-audio-misc.md)); their existence is not checked at load time.
 
 ### 1.3 `[Archetype]` (preload list)
 
-Pins archetypes and sounds so they are resident before the player arrives. The section is repeatable and every key may repeat; each occurrence adds one entry. Entries are released again when the system is left (`ReleaseSystemPreloads`, [L499](../../src/Freelancer/Client/Space/Environment/StarSys.cpp#L499)).
+Pins archetypes and sounds so they are resident before the player arrives. The section is repeatable and every key may repeat; each occurrence adds one entry. Entries are released again when the system is left (`ReleaseSystemPreloads`, [L498](../../src/Freelancer/Client/Space/Environment/StarSys.cpp#L498)).
 
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
-| `snd` | id (`str`) | - | Sound nickname to preload (client sound archetype). | [L325](../../src/Freelancer/Client/Space/Environment/StarSys.cpp#L325) |
-| `voice` | id (`str[0]`), id (`str[1]`) | - | `voice = <voice nickname>, <message nickname>`. A voice that does not exist logs "Voice %u is invalid"; a message that does not exist in that voice logs "Voice message %u is invalid for voice %u". | [L333](../../src/Freelancer/Client/Space/Environment/StarSys.cpp#L333), [L200](../../src/Freelancer/Client/Space/Environment/StarSys.cpp#L200) |
-| `ship` | id (`str`) | - | Ship archetype nickname. | [L343](../../src/Freelancer/Client/Space/Environment/StarSys.cpp#L343) |
-| `equipment` | id (`str`) | - | Equipment archetype nickname. | [L345](../../src/Freelancer/Client/Space/Environment/StarSys.cpp#L345) |
-| `simple` | id (`str`) | - | Simple (explosion/debris) archetype nickname. | [L347](../../src/Freelancer/Client/Space/Environment/StarSys.cpp#L347) |
-| `solar` | id (`str`) | - | Solar archetype nickname. | [L349](../../src/Freelancer/Client/Space/Environment/StarSys.cpp#L349) |
-| `asteroid` | id (`str`) | - | Asteroid archetype nickname. | [L351](../../src/Freelancer/Client/Space/Environment/StarSys.cpp#L351) |
+| `snd` | id (`str`) | - | Sound nickname to preload (client sound archetype). | [L324](../../src/Freelancer/Client/Space/Environment/StarSys.cpp#L324) |
+| `voice` | id (`str[0]`), id (`str[1]`) | - | `voice = <voice nickname>, <message nickname>`. A voice that does not exist logs "Voice %u is invalid"; a message that does not exist in that voice logs "Voice message %u is invalid for voice %u". | [L332](../../src/Freelancer/Client/Space/Environment/StarSys.cpp#L332), [L199](../../src/Freelancer/Client/Space/Environment/StarSys.cpp#L199) |
+| `ship` | id (`str`) | - | Ship archetype nickname. | [L342](../../src/Freelancer/Client/Space/Environment/StarSys.cpp#L342) |
+| `equipment` | id (`str`) | - | Equipment archetype nickname. | [L344](../../src/Freelancer/Client/Space/Environment/StarSys.cpp#L344) |
+| `simple` | id (`str`) | - | Simple (explosion/debris) archetype nickname. | [L346](../../src/Freelancer/Client/Space/Environment/StarSys.cpp#L346) |
+| `solar` | id (`str`) | - | Solar archetype nickname. | [L348](../../src/Freelancer/Client/Space/Environment/StarSys.cpp#L348) |
+| `asteroid` | id (`str`) | - | Asteroid archetype nickname. | [L350](../../src/Freelancer/Client/Space/Environment/StarSys.cpp#L350) |
 
 Any other key logs the warning "unknown (or old-style) preload archetype (<line>)". A name that is not a known archetype of that kind logs "Failed to preload archetype". Names are looked up in what the archetype files have already loaded ([archetypes-and-equipment.md](archetypes-and-equipment.md)).
 
@@ -73,30 +73,30 @@ Any other key logs the warning "unknown (or old-style) preload archetype (<line>
 
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
-| `color` | byte x3 (`float[0..2]`) | `0, 0, 0` | System ambient light RGB. The renderer adds the user's ambient game option (clamped at 255). | [L377](../../src/Freelancer/Client/Space/Environment/StarSys.cpp#L377), [L834](../../src/Freelancer/Client/Space/Environment/StarSys.cpp#L834) |
+| `color` | byte x3 (`float[0..2]`) | `0, 0, 0` | System ambient light RGB. The renderer adds the user's ambient game option (clamped at 255). | [L376](../../src/Freelancer/Client/Space/Environment/StarSys.cpp#L376), [L833](../../src/Freelancer/Client/Space/Environment/StarSys.cpp#L833) |
 
 ### 1.5 `[Background]` (star sphere meshes)
 
-At the start of each `[Background]` section all three layer names are reset to the empty string, so a section replaces the previous one completely ([L385](../../src/Freelancer/Client/Space/Environment/StarSys.cpp#L385)). Each value is the name of a mesh (model archetype) loaded as a star-sphere layer; a name that cannot be loaded logs the error "couldnt create starsphere %s" when the layer is first needed.
+At the start of each `[Background]` section all three layer names are reset to the empty string, so a section replaces the previous one completely ([L384](../../src/Freelancer/Client/Space/Environment/StarSys.cpp#L384)). Each value is the name of a mesh (model archetype) loaded as a star-sphere layer; a name that cannot be loaded logs the error "couldnt create starsphere %s" when the layer is first needed.
 
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
-| `nebulae` | str (whole value) | empty | Nebula layer (layer 0). | [L397](../../src/Freelancer/Client/Space/Environment/StarSys.cpp#L397) |
-| `basic_stars` | str (whole value) | empty | Basic star layer (layer 1). | [L393](../../src/Freelancer/Client/Space/Environment/StarSys.cpp#L393) |
-| `complex_stars` | str (whole value) | empty | Complex star layer (layer 2). | [L395](../../src/Freelancer/Client/Space/Environment/StarSys.cpp#L395) |
-| `file` | str (whole value) | empty | Alias: writes layer 2, exactly like `complex_stars`; the last of the two keys in the file wins. | [L399](../../src/Freelancer/Client/Space/Environment/StarSys.cpp#L399) |
+| `nebulae` | str (whole value) | empty | Nebula layer (layer 0). | [L396](../../src/Freelancer/Client/Space/Environment/StarSys.cpp#L396) |
+| `basic_stars` | str (whole value) | empty | Basic star layer (layer 1). | [L392](../../src/Freelancer/Client/Space/Environment/StarSys.cpp#L392) |
+| `complex_stars` | str (whole value) | empty | Complex star layer (layer 2). | [L394](../../src/Freelancer/Client/Space/Environment/StarSys.cpp#L394) |
+| `file` | str (whole value) | empty | Alias: writes layer 2, exactly like `complex_stars`; the last of the two keys in the file wins. | [L398](../../src/Freelancer/Client/Space/Environment/StarSys.cpp#L398) |
 
-Which layers are drawn follows the star-sphere detail setting ([StarSys.cpp:731](../../src/Freelancer/Client/Space/Environment/StarSys.cpp#L731)): detail above 0.75 draws nebulae and complex stars, above 0.5 nebulae and basic stars, otherwise nebulae only; 0.001 or less draws nothing. The layers are drawn in the order basic, complex, nebulae. The whole sphere can also be switched off by game options 0x19 / 0x1a.
+Which layers are drawn follows the star-sphere detail setting ([StarSys.cpp:730](../../src/Freelancer/Client/Space/Environment/StarSys.cpp#L730)): detail above 0.75 draws nebulae and complex stars, above 0.5 nebulae and basic stars, otherwise nebulae only; 0.001 or less draws nothing. The layers are drawn in the order basic, complex, nebulae. The whole sphere can also be switched off by game options 0x19 / 0x1a.
 
 ### 1.6 `[Dust]`
 
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
-| `spacedust` | str (whole value) | empty | Name of the system-wide space dust effect, handed to `SpaceDustSetSystemDust`. (The zone-level `spacedust` key is read by Common, see [world-data.md](world-data.md).) | [L409](../../src/Freelancer/Client/Space/Environment/StarSys.cpp#L409) |
+| `spacedust` | str (whole value) | empty | Name of the system-wide space dust effect, handed to `SpaceDustSetSystemDust`. (The zone-level `spacedust` key is read by Common, see [world-data.md](world-data.md).) | [L408](../../src/Freelancer/Client/Space/Environment/StarSys.cpp#L408) |
 
 ### 1.7 `[LightSource]`
 
-Each `[LightSource]` section creates one game light, feeds every key to the light parser below and then enables the light ([StarSys.cpp:414](../../src/Freelancer/Client/Space/Environment/StarSys.cpp#L414), `CGameLight::Load` [GameLight.cpp:663](../../src/Freelancer/Client/Common/Graphics/GameLight.cpp#L663)). Key names here are compared with a case-insensitive string compare; an unrecognised key is ignored without a message. Positional numbers are read with `atof` on the comma-separated value text (`ValueNum`, [INIReader.cpp:317](../../src/Game/Common/INI/INIReader.cpp#L317)), so hexadecimal and base-N forms that `get_value_float` accepts are **not** understood here.
+Each `[LightSource]` section creates one game light, feeds every key to the light parser below and then enables the light ([StarSys.cpp:413](../../src/Freelancer/Client/Space/Environment/StarSys.cpp#L413), `CGameLight::Load` [GameLight.cpp:663](../../src/Freelancer/Client/Common/Graphics/GameLight.cpp#L663)). Key names here are compared with a case-insensitive string compare; an unrecognised key is ignored without a message. Positional numbers are read with `atof` on the comma-separated value text (`ValueNum`, [INIReader.cpp:317](../../src/Game/Common/INI/INIReader.cpp#L317)), so hexadecimal and base-N forms that `get_value_float` accepts are **not** understood here.
 
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
@@ -118,7 +118,7 @@ Graph names are defined by `[IGraph]` sections of `igraph.ini` (client UI/config
 
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
-| `archetype` | solar nickname (`str`) | - | Pre-pass only: pins the solar archetype while the system loads. An unknown nickname logs the error "unknown Solar archetype (%s)" and is not guarded afterwards. | [StarSys.cpp:240](../../src/Freelancer/Client/Space/Environment/StarSys.cpp#L240) |
+| `archetype` | solar nickname (`str`) | - | Pre-pass only: pins the solar archetype while the system loads. An unknown nickname logs the error "unknown Solar archetype (%s)" and is not guarded afterwards. | [StarSys.cpp:239](../../src/Freelancer/Client/Space/Environment/StarSys.cpp#L239) |
 | `ring` | `str[0]`, `str[1]` | - | `ring = <zone nickname>, <ini file>`: creates a texture-panel ring around the named zone of this system, read from the INI file (data-path relative). Repeatable; each key creates one ring. A ring whose zone the system does not have is left out with an error in the log. The ring file format (`[TexturePanels]`, `[Exterior]`, `[Clouds]`) is read by `CTexturePanels::Load` ([TexturePanels.cpp:881](../../src/Freelancer/Client/Space/Environment/TexturePanels.cpp#L881)); see [client-ui-config.md](client-ui-config.md). | [L325](../../src/Freelancer/Client/Space/Objects/ClientSolarGameobj.cpp#L325) |
 | `burn_color` | float x3 | unset | Burn colour of the object, 0..255 per channel (divided by 255 on read). | [L344](../../src/Freelancer/Client/Space/Objects/ClientSolarGameobj.cpp#L344) |
 | `dock_script` | str (whole value) | empty | Stored as the object's dock script name; truncated to 259 characters. | [L356](../../src/Freelancer/Client/Space/Objects/ClientSolarGameobj.cpp#L356) |
@@ -132,14 +132,14 @@ After the keys the object looks up the nebula that contains it (no key involved)
 
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
-| `file` | str (whole value) | - | Shape-library INI (`[Texture]`/`[Shape]` records) added to the system's shape database. Repeatable; resolved with `GetFullFilename`. Format: [client-ui-config.md](client-ui-config.md). | [L431](../../src/Freelancer/Client/Space/Environment/StarSys.cpp#L431) |
+| `file` | str (whole value) | - | Shape-library INI (`[Texture]`/`[Shape]` records) added to the system's shape database. Repeatable; resolved with `GetFullFilename`. Format: [client-ui-config.md](client-ui-config.md). | [L430](../../src/Freelancer/Client/Space/Environment/StarSys.cpp#L430) |
 
 ### 1.10 `[Asteroids]`
 
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
-| `file` | str (whole value), max 255 chars | empty | Asteroid field INI (section 3), data-path relative. | [L448](../../src/Freelancer/Client/Space/Environment/StarSys.cpp#L448) |
-| `zone` | str (whole value), max 63 chars | empty | Nickname of the zone of this system that the field fills. The last `file` and the last `zone` of the section are used, so one section creates exactly one field. | [L450](../../src/Freelancer/Client/Space/Environment/StarSys.cpp#L450) |
+| `file` | str (whole value), max 255 chars | empty | Asteroid field INI (section 3), data-path relative. | [L447](../../src/Freelancer/Client/Space/Environment/StarSys.cpp#L447) |
+| `zone` | str (whole value), max 63 chars | empty | Nickname of the zone of this system that the field fills. The last `file` and the last `zone` of the section are used, so one section creates exactly one field. | [L449](../../src/Freelancer/Client/Space/Environment/StarSys.cpp#L449) |
 
 The first `[Asteroids]` section of a load also loads Common's asteroid data for the system (`CmnAsteroid::Load`). A zone that does not exist logs the error "AsteroidField (%s) linked to missing Zone (%s)" and the field is not loaded. The server and Common read the same section ([server.md](server.md), [world-data.md](world-data.md)).
 
@@ -147,8 +147,8 @@ The first `[Asteroids]` section of a load also loads Common's asteroid data for 
 
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
-| `file` | str (whole value), max 255 chars | - | Nebula INI (section 4), data-path relative. Every `file` key creates a new nebula object; if a section contains several, only the last one is loaded (the earlier ones are dropped without being freed). No `file` key means nothing is loaded. | [L464](../../src/Freelancer/Client/Space/Environment/StarSys.cpp#L464) |
-| `zone` | str (whole value), max 63 chars | empty | Nickname of the zone that bounds the nebula (last occurrence wins). A missing zone logs the error "Nebula linked to missing Zone (%s)"; the loader then continues without a guard. | [L471](../../src/Freelancer/Client/Space/Environment/StarSys.cpp#L471) |
+| `file` | str (whole value), max 255 chars | - | Nebula INI (section 4), data-path relative. Every `file` key creates a new nebula object; if a section contains several, only the last one is loaded (the earlier ones are dropped without being freed). No `file` key means nothing is loaded. | [L463](../../src/Freelancer/Client/Space/Environment/StarSys.cpp#L463) |
+| `zone` | str (whole value), max 63 chars | empty | Nickname of the zone that bounds the nebula (last occurrence wins). A missing zone logs the error "Nebula linked to missing Zone (%s)"; the loader then continues without a guard. | [L470](../../src/Freelancer/Client/Space/Environment/StarSys.cpp#L470) |
 
 Example (synthetic):
 
@@ -164,7 +164,7 @@ zone = Zone_Demo_nebula
 
 ## 2. Star archetypes: `solar\StarArch.ini`
 
-An object gets a visible star when its `[Object]` has `star = <nickname>` (section 1.8). The client loads `solar\StarArch.ini` as a shape library at the start of every space entry (`LoadSolarStarArchINI`, [StarSphere.cpp:2534](../../src/Freelancer/Client/Space/Environment/StarSphere.cpp#L2534)); the same file also holds the `[star]`, `[star_glow]`, `[lens_glow]`, `[lens_flare]` and `[spines]` records described here, read by `CStarSphere::Load` ([StarSphere.cpp:1483](../../src/Freelancer/Client/Space/Environment/StarSphere.cpp#L1483)). Shape names used below are `[Shape]` names of that same file (format in [client-ui-config.md](client-ui-config.md)).
+An object gets a visible star when its `[Object]` has `star = <nickname>` (section 1.8). The client loads `solar\StarArch.ini` as a shape library at the start of every space entry (`LoadSolarStarArchINI`, [StarSphere.cpp:2515](../../src/Freelancer/Client/Space/Environment/StarSphere.cpp#L2515)); the same file also holds the `[star]`, `[star_glow]`, `[lens_glow]`, `[lens_flare]` and `[spines]` records described here, read by `CStarSphere::Load` ([StarSphere.cpp:1472](../../src/Freelancer/Client/Space/Environment/StarSphere.cpp#L1472)). Shape names used below are `[Shape]` names of that same file (format in [client-ui-config.md](client-ui-config.md)).
 
 **Record lookup rule (all five record types).** The file is scanned header by header. For a header of the right name the reader looks for the **first `nickname` key** of the block and compares its value with the requested nickname (case-insensitive). If it differs the block is abandoned; if it matches, only the keys **after** `nickname` are applied. A key placed before `nickname` is therefore never used, and `nickname` should be the first key. Only the first matching block is read. Nothing is logged for a missing record or file.
 
@@ -174,72 +174,72 @@ Selected by the `star =` nickname of the object.
 
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
-| `nickname` | str (whole value) | - | Record key. | [L1511](../../src/Freelancer/Client/Space/Environment/StarSphere.cpp#L1511) |
-| `radius` | float | 1000 | Radius of the star in metres. | [L1524](../../src/Freelancer/Client/Space/Environment/StarSphere.cpp#L1524) |
-| `star_glow` | str (whole value) | built-in glow | Nickname of a `[star_glow]` block (outer glow billboard). Applied once: after one succeeds, later `star_glow` keys are ignored; a failed lookup can be retried by a later key. | [L1528](../../src/Freelancer/Client/Space/Environment/StarSphere.cpp#L1528) |
-| `star_center` | str (whole value) | none | Nickname of a `[star_glow]` block used as the bright centre. Every occurrence replaces the previous one; a failed lookup leaves no centre. | [L1534](../../src/Freelancer/Client/Space/Environment/StarSphere.cpp#L1534) |
-| `lens_glow` | str (whole value) | built-in body | Nickname of a `[lens_glow]` block (corona/body). Applied once, as for `star_glow`. | [L1556](../../src/Freelancer/Client/Space/Environment/StarSphere.cpp#L1556) |
-| `lens_flare` | str (whole value) | empty flare | Nickname of a `[lens_flare]` block. Applied once. | [L1551](../../src/Freelancer/Client/Space/Environment/StarSphere.cpp#L1551) |
-| `spines` | str (whole value) | empty | Nickname of a `[spines]` block. Applied once. | [L1561](../../src/Freelancer/Client/Space/Environment/StarSphere.cpp#L1561) |
-| `intensity_fade_in` | float | 1.0 | Seconds for the star to fade in; exactly 0 is replaced by 1e-7. | [L1566](../../src/Freelancer/Client/Space/Environment/StarSphere.cpp#L1566) |
-| `intensity_fade_out` | float | 1.0 | Seconds to fade out; exactly 0 becomes 1e-7. | [L1573](../../src/Freelancer/Client/Space/Environment/StarSphere.cpp#L1573) |
-| `zone_occlusion_fade_in` | float | 2.0 | Fade-in time of the sun's zone occlusion. With `[Fixes] sun_zone_occlusion_fade` of [decomp_extended.ini](decomp_extended.md) on (the default) the value is stored into the zone-occlusion fade-in field. Off, it is stored into the **intensity** fade-in field, as in the original, and the zone-occlusion field keeps 2.0. The zone-occlusion field is then tested for 0 and set to 1e-7. | [L1580](../../src/Freelancer/Client/Space/Environment/StarSphere.cpp#L1580) |
-| `zone_occlusion_fade_out` | float | 2.0 | The same for the fade-out fields, with the same key. | [L1593](../../src/Freelancer/Client/Space/Environment/StarSphere.cpp#L1593) |
+| `nickname` | str (whole value) | - | Record key. | [L1500](../../src/Freelancer/Client/Space/Environment/StarSphere.cpp#L1500) |
+| `radius` | float | 1000 | Radius of the star in metres. | [L1513](../../src/Freelancer/Client/Space/Environment/StarSphere.cpp#L1513) |
+| `star_glow` | str (whole value) | built-in glow | Nickname of a `[star_glow]` block (outer glow billboard). Applied once: after one succeeds, later `star_glow` keys are ignored; a failed lookup can be retried by a later key. | [L1517](../../src/Freelancer/Client/Space/Environment/StarSphere.cpp#L1517) |
+| `star_center` | str (whole value) | none | Nickname of a `[star_glow]` block used as the bright centre. Every occurrence replaces the previous one; a failed lookup leaves no centre. | [L1523](../../src/Freelancer/Client/Space/Environment/StarSphere.cpp#L1523) |
+| `lens_glow` | str (whole value) | built-in body | Nickname of a `[lens_glow]` block (corona/body). Applied once, as for `star_glow`. | [L1545](../../src/Freelancer/Client/Space/Environment/StarSphere.cpp#L1545) |
+| `lens_flare` | str (whole value) | empty flare | Nickname of a `[lens_flare]` block. Applied once. | [L1540](../../src/Freelancer/Client/Space/Environment/StarSphere.cpp#L1540) |
+| `spines` | str (whole value) | empty | Nickname of a `[spines]` block. Applied once. | [L1550](../../src/Freelancer/Client/Space/Environment/StarSphere.cpp#L1550) |
+| `intensity_fade_in` | float | 1.0 | Seconds for the star to fade in; exactly 0 is replaced by 1e-7. | [L1555](../../src/Freelancer/Client/Space/Environment/StarSphere.cpp#L1555) |
+| `intensity_fade_out` | float | 1.0 | Seconds to fade out; exactly 0 becomes 1e-7. | [L1562](../../src/Freelancer/Client/Space/Environment/StarSphere.cpp#L1562) |
+| `zone_occlusion_fade_in` | float | 2.0 | Fade-in time of the sun's zone occlusion. Stored into the zone-occlusion fade-in field (the original mistakenly stored it into the intensity fade-in field and left zone occlusion at 2.0; see CB-025 in [retail_bugs_fixed.md](../retail_bugs_fixed.md)). Exactly 0 is replaced by 1e-7. | [L1569](../../src/Freelancer/Client/Space/Environment/StarSphere.cpp#L1569) |
+| `zone_occlusion_fade_out` | float | 2.0 | The same for the fade-out field. | [L1577](../../src/Freelancer/Client/Space/Environment/StarSphere.cpp#L1577) |
 
 ### 2.2 `[star_glow]`
 
-Used for both `star_glow` and `star_center` ([StarSphere.cpp:2012](../../src/Freelancer/Client/Space/Environment/StarSphere.cpp#L2012)). Colours are plain floats (0..1), not 0..255.
+Used for both `star_glow` and `star_center` ([StarSphere.cpp:1993](../../src/Freelancer/Client/Space/Environment/StarSphere.cpp#L1993)). Colours are plain floats (0..1), not 0..255.
 
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
-| `nickname` | str (whole value) | - | Record key (see lookup rule). | [L2029](../../src/Freelancer/Client/Space/Environment/StarSphere.cpp#L2029) |
-| `shape` | str (whole value), max 31 chars | empty | Shape name in the StarArch shape library. | [L2041](../../src/Freelancer/Client/Space/Environment/StarSphere.cpp#L2041) |
-| `scale` | float | 1.0 | Size multiplier (times the star radius). | [L2054](../../src/Freelancer/Client/Space/Environment/StarSphere.cpp#L2054) |
-| `inner_color` | float x3 | `1, 1, 1` | Colour at the centre of the billboard. | [L2058](../../src/Freelancer/Client/Space/Environment/StarSphere.cpp#L2058) |
-| `outer_color` | float x3 | `1, 1, 1` | Colour at the rim. | [L2067](../../src/Freelancer/Client/Space/Environment/StarSphere.cpp#L2067) |
-| `alpha` | float | 1.0 | Opacity. | [L2076](../../src/Freelancer/Client/Space/Environment/StarSphere.cpp#L2076) |
+| `nickname` | str (whole value) | - | Record key (see lookup rule). | [L2010](../../src/Freelancer/Client/Space/Environment/StarSphere.cpp#L2010) |
+| `shape` | str (whole value), max 31 chars | empty | Shape name in the StarArch shape library. | [L2022](../../src/Freelancer/Client/Space/Environment/StarSphere.cpp#L2022) |
+| `scale` | float | 1.0 | Size multiplier (times the star radius). | [L2035](../../src/Freelancer/Client/Space/Environment/StarSphere.cpp#L2035) |
+| `inner_color` | float x3 | `1, 1, 1` | Colour at the centre of the billboard. | [L2039](../../src/Freelancer/Client/Space/Environment/StarSphere.cpp#L2039) |
+| `outer_color` | float x3 | `1, 1, 1` | Colour at the rim. | [L2048](../../src/Freelancer/Client/Space/Environment/StarSphere.cpp#L2048) |
+| `alpha` | float | 1.0 | Opacity. | [L2057](../../src/Freelancer/Client/Space/Environment/StarSphere.cpp#L2057) |
 
 ### 2.3 `[lens_glow]`
 
-[StarSphere.cpp:2090](../../src/Freelancer/Client/Space/Environment/StarSphere.cpp#L2090). After the block is read, the blended colour is recomputed from `inner_color`, `outer_color` and `interior_tween` and the corona geometry is rebuilt.
+[StarSphere.cpp:2071](../../src/Freelancer/Client/Space/Environment/StarSphere.cpp#L2071). After the block is read, the blended colour is recomputed from `inner_color`, `outer_color` and `interior_tween` and the corona geometry is rebuilt.
 
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
-| `nickname` | str (whole value) | - | Record key. | [L2107](../../src/Freelancer/Client/Space/Environment/StarSphere.cpp#L2107) |
-| `shape` | str (whole value), max 31 chars | empty | Shape name. | [L2119](../../src/Freelancer/Client/Space/Environment/StarSphere.cpp#L2119) |
-| `radius_scale` | float | 2.0 | Corona size relative to the star's on-screen size (multiplies the star's pixel scale). | [L2134](../../src/Freelancer/Client/Space/Environment/StarSphere.cpp#L2134) |
-| `inner_color` | float x3 | `1, 1, 1` | Inner colour (0..1). | [L2138](../../src/Freelancer/Client/Space/Environment/StarSphere.cpp#L2138) |
-| `outer_color` | float x3 | `1, 1, 1` | Outer colour (0..1). | [L2147](../../src/Freelancer/Client/Space/Environment/StarSphere.cpp#L2147) |
-| `glow_fade_in_seconds` | float | 0.25 | Fade-in time of the glow. | [L2156](../../src/Freelancer/Client/Space/Environment/StarSphere.cpp#L2156) |
-| `glow_fade_out_seconds` | float | 0.25 | Fade-out time. | [L2160](../../src/Freelancer/Client/Space/Environment/StarSphere.cpp#L2160) |
-| `interior_tween` | float | 0.5 | Blend factor between the inner and outer colour for the interior slots; also the inner/outer radius fraction of the interior ring. Not validated. | [L2164](../../src/Freelancer/Client/Space/Environment/StarSphere.cpp#L2164) |
-| `interior_ray_tween` | float | 1.0 | Scale applied to the on-screen offsets of the outer corona points (used from detail level 3). Not validated. | [L2168](../../src/Freelancer/Client/Space/Environment/StarSphere.cpp#L2168) |
-| `max_LOD` | float, converted to unsigned | 5 | Highest corona detail level; the active level is also lowered by the `SunEffect` performance setting. Not validated (negative values are undefined). | [L2172](../../src/Freelancer/Client/Space/Environment/StarSphere.cpp#L2172) |
+| `nickname` | str (whole value) | - | Record key. | [L2088](../../src/Freelancer/Client/Space/Environment/StarSphere.cpp#L2088) |
+| `shape` | str (whole value), max 31 chars | empty | Shape name. | [L2100](../../src/Freelancer/Client/Space/Environment/StarSphere.cpp#L2100) |
+| `radius_scale` | float | 2.0 | Corona size relative to the star's on-screen size (multiplies the star's pixel scale). | [L2115](../../src/Freelancer/Client/Space/Environment/StarSphere.cpp#L2115) |
+| `inner_color` | float x3 | `1, 1, 1` | Inner colour (0..1). | [L2119](../../src/Freelancer/Client/Space/Environment/StarSphere.cpp#L2119) |
+| `outer_color` | float x3 | `1, 1, 1` | Outer colour (0..1). | [L2128](../../src/Freelancer/Client/Space/Environment/StarSphere.cpp#L2128) |
+| `glow_fade_in_seconds` | float | 0.25 | Fade-in time of the glow. | [L2137](../../src/Freelancer/Client/Space/Environment/StarSphere.cpp#L2137) |
+| `glow_fade_out_seconds` | float | 0.25 | Fade-out time. | [L2141](../../src/Freelancer/Client/Space/Environment/StarSphere.cpp#L2141) |
+| `interior_tween` | float | 0.5 | Blend factor between the inner and outer colour for the interior slots; also the inner/outer radius fraction of the interior ring. Not validated. | [L2145](../../src/Freelancer/Client/Space/Environment/StarSphere.cpp#L2145) |
+| `interior_ray_tween` | float | 1.0 | Scale applied to the on-screen offsets of the outer corona points (used from detail level 3). Not validated. | [L2149](../../src/Freelancer/Client/Space/Environment/StarSphere.cpp#L2149) |
+| `max_LOD` | float, converted to unsigned | 5 | Highest corona detail level; the active level is also lowered by the `SunEffect` performance setting. Not validated (negative values are undefined). | [L2153](../../src/Freelancer/Client/Space/Environment/StarSphere.cpp#L2153) |
 
 ### 2.4 `[lens_flare]`
 
-[StarSphere.cpp:2306](../../src/Freelancer/Client/Space/Environment/StarSphere.cpp#L2306). The previous bead list is freed when the block is looked up, even if the lookup then fails.
+[StarSphere.cpp:2287](../../src/Freelancer/Client/Space/Environment/StarSphere.cpp#L2287). The previous bead list is freed when the block is looked up, even if the lookup then fails.
 
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
-| `nickname` | str (whole value) | - | Record key. | [L2325](../../src/Freelancer/Client/Space/Environment/StarSphere.cpp#L2325) |
-| `bead` | float x6 | - | One flare bead per key (repeatable). The six numbers are stored unchanged; the code does not name them. | [L2337](../../src/Freelancer/Client/Space/Environment/StarSphere.cpp#L2337) |
-| `min_radius` | float | 5.0 | Lower bound of the flare radius. | [L2344](../../src/Freelancer/Client/Space/Environment/StarSphere.cpp#L2344) |
-| `max_radius` | float | 800 | Upper bound of the flare radius. | [L2348](../../src/Freelancer/Client/Space/Environment/StarSphere.cpp#L2348) |
-| `shape` | str (whole value), max 31 chars | empty | Shape name of the bead texture. | [L2352](../../src/Freelancer/Client/Space/Environment/StarSphere.cpp#L2352) |
+| `nickname` | str (whole value) | - | Record key. | [L2306](../../src/Freelancer/Client/Space/Environment/StarSphere.cpp#L2306) |
+| `bead` | float x6 | - | One flare bead per key (repeatable). The six numbers are stored unchanged; the code does not name them. | [L2318](../../src/Freelancer/Client/Space/Environment/StarSphere.cpp#L2318) |
+| `min_radius` | float | 5.0 | Lower bound of the flare radius. | [L2325](../../src/Freelancer/Client/Space/Environment/StarSphere.cpp#L2325) |
+| `max_radius` | float | 800 | Upper bound of the flare radius. | [L2329](../../src/Freelancer/Client/Space/Environment/StarSphere.cpp#L2329) |
+| `shape` | str (whole value), max 31 chars | empty | Shape name of the bead texture. | [L2333](../../src/Freelancer/Client/Space/Environment/StarSphere.cpp#L2333) |
 
 ### 2.5 `[spines]`
 
-[StarSphere.cpp:2393](../../src/Freelancer/Client/Space/Environment/StarSphere.cpp#L2393). The spine list is freed when the block is looked up.
+[StarSphere.cpp:2374](../../src/Freelancer/Client/Space/Environment/StarSphere.cpp#L2374). The spine list is freed when the block is looked up.
 
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
-| `nickname` | str (whole value) | - | Record key. | [L2413](../../src/Freelancer/Client/Space/Environment/StarSphere.cpp#L2413) |
-| `radius_scale` | float | 1.0 | Multiplier applied to the first two numbers of every spine after the block is read. | [L2425](../../src/Freelancer/Client/Space/Environment/StarSphere.cpp#L2425) |
-| `shape` | str (whole value), max 31 chars | empty | Shape name. | [L2429](../../src/Freelancer/Client/Space/Environment/StarSphere.cpp#L2429) |
-| `min_radius` | float | 1.0 | Lower bound of the spine radius. | [L2444](../../src/Freelancer/Client/Space/Environment/StarSphere.cpp#L2444) |
-| `max_radius` | float | 1000 | Upper bound. | [L2448](../../src/Freelancer/Client/Space/Environment/StarSphere.cpp#L2448) |
-| `spine` | float x9 | - | One spine per key (repeatable), nine numbers stored in order (not named in the code). The spines are spread evenly around a circle in file order (angle `2*pi*index/count`). | [L2452](../../src/Freelancer/Client/Space/Environment/StarSphere.cpp#L2452) |
+| `nickname` | str (whole value) | - | Record key. | [L2394](../../src/Freelancer/Client/Space/Environment/StarSphere.cpp#L2394) |
+| `radius_scale` | float | 1.0 | Multiplier applied to the first two numbers of every spine after the block is read. | [L2406](../../src/Freelancer/Client/Space/Environment/StarSphere.cpp#L2406) |
+| `shape` | str (whole value), max 31 chars | empty | Shape name. | [L2410](../../src/Freelancer/Client/Space/Environment/StarSphere.cpp#L2410) |
+| `min_radius` | float | 1.0 | Lower bound of the spine radius. | [L2425](../../src/Freelancer/Client/Space/Environment/StarSphere.cpp#L2425) |
+| `max_radius` | float | 1000 | Upper bound. | [L2429](../../src/Freelancer/Client/Space/Environment/StarSphere.cpp#L2429) |
+| `spine` | float x9 | - | One spine per key (repeatable), nine numbers stored in order (not named in the code). The spines are spread evenly around a circle in file order (angle `2*pi*index/count`). | [L2433](../../src/Freelancer/Client/Space/Environment/StarSphere.cpp#L2433) |
 
 Example (synthetic):
 
@@ -291,7 +291,7 @@ Behaviour:
 | `ambient_increase` | float x3, truncated to bytes | `0, 0, 0` | Extra ambient added to bands (each /255 when applied). | [L450](../../src/Freelancer/Client/Space/Environment/CliAsteroid.cpp#L450) |
 | `empty_cube_frequency` | float | 0 | Fraction of cubes left empty; handed to the common field after loading (`set_empty_freq`). Not validated. | [L456](../../src/Freelancer/Client/Space/Environment/CliAsteroid.cpp#L456) |
 | `max_alpha` | float | 1.0 | Maximum alpha of the field's asteroids (the "full" alpha before fading). Not validated. | [L460](../../src/Freelancer/Client/Space/Environment/CliAsteroid.cpp#L460) |
-| `test_asteroid_placement` | presence only | off | The value is ignored. When present, the near-asteroid draw pass returns at once ([L1665](../../src/Freelancer/Client/Space/Environment/CliAsteroid.cpp#L1665)): the cube asteroids are not drawn (a placement-debug switch). | [L464](../../src/Freelancer/Client/Space/Environment/CliAsteroid.cpp#L464) |
+| `test_asteroid_placement` | presence only | off | The value is ignored. When present, the near-asteroid draw pass returns at once ([L1648](../../src/Freelancer/Client/Space/Environment/CliAsteroid.cpp#L1648)): the cube asteroids are not drawn (a placement-debug switch). | [L464](../../src/Freelancer/Client/Space/Environment/CliAsteroid.cpp#L464) |
 | `contains_fog_zone` | presence only | off | The value is ignored. When present and the camera is inside a nebula, the field's ambient pass takes its fog factor from that nebula ([L1190](../../src/Freelancer/Client/Space/Environment/CliAsteroid.cpp#L1190)). | [L468](../../src/Freelancer/Client/Space/Environment/CliAsteroid.cpp#L468) |
 
 ### 3.3 `[Band]` and `[ExclusionBand]`

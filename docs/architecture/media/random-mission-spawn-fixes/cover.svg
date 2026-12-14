@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" width="640" height="360">
+  <defs>
+    <pattern id="grid_randommissionspawnfixes" width="32" height="32" patternUnits="userSpaceOnUse">
+      <path d="M 32 0 L 0 0 0 32" fill="none" stroke="#132339" stroke-width="1"/>
+    </pattern>
+    <linearGradient id="bg_randommissionspawnfixes" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0b182c"/>
+      <stop offset="100%" stop-color="#050a12"/>
+    </linearGradient>
+    <linearGradient id="glow_randommissionspawnfixes" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#5cc8ff" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#5cc8ff" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <rect width="640" height="360" fill="url(#bg_randommissionspawnfixes)"/>
+  <rect width="640" height="360" fill="url(#grid_randommissionspawnfixes)"/>
+  <rect x="0" y="0" width="640" height="3" fill="#5cc8ff" opacity="0.65"/>
+  <!-- HUD corner brackets -->
+  <path d="M18 38 V18 H38 M602 18 H622 V38 M18 322 V342 H38 M602 342 H622 V322" fill="none" stroke="#5cc8ff" stroke-width="2" opacity="0.7"/>
+  <!-- Header row -->
+  <rect x="34" y="30" width="159" height="24" fill="url(#glow_randommissionspawnfixes)" stroke="#5cc8ff" stroke-width="1"/>
+  <text x="45" y="46.5" fill="#5cc8ff" font-family="ui-monospace, 'JetBrains Mono', Consolas, monospace" font-size="12.5" font-weight="600" letter-spacing="0.8">RANDOM MISSIONS</text>
+  <text x="604" y="46.5" text-anchor="end" fill="#7f93ad" font-family="ui-monospace, 'JetBrains Mono', Consolas, monospace" font-size="12">Content.dll · SpacePop</text>
+  <!-- Central schematic -->
+  <g transform="translate(38,84)">
+    <!-- Left panel: GA-054 Per-System Sphere -->
+    <rect x="0" y="0" width="268" height="192" fill="#0d1626" stroke="#5cc8ff" stroke-width="1.5"/>
+    <text x="16" y="26" fill="#a8e2ff" font-family="ui-monospace, Consolas, monospace" font-size="12" font-weight="600">GA-054 · SYSTEM-SCOPED SPHERE</text>
+    <circle cx="78" cy="112" r="46" fill="rgba(255,179,71,0.14)" stroke="#ffb347" stroke-width="1.5" stroke-dasharray="5 3"/>
+    <text x="78" y="116" text-anchor="middle" fill="#ffcf8a" font-family="ui-monospace, Consolas, monospace" font-size="12">Li02 10 km</text>
+    <line x1="138" y1="54" x2="138" y2="170" stroke="#1a2d47" stroke-width="1.5"/>
+    <circle cx="204" cy="112" r="46" fill="rgba(63,191,138,0.10)" stroke="#3fbf8a" stroke-width="1.5"/>
+    <circle cx="192" cy="98" r="3" fill="#9ef0c4"/>
+    <circle cx="218" cy="108" r="3" fill="#9ef0c4"/>
+    <circle cx="200" cy="128" r="3" fill="#9ef0c4"/>
+    <text x="204" y="176" text-anchor="middle" fill="#9ef0c4" font-family="ui-monospace, Consolas, monospace" font-size="11">Li01 spawns intact</text>
+
+    <!-- Right panel: GA-055 Exclusion Hole Filtered -->
+    <rect x="296" y="0" width="268" height="192" fill="#0d1626" stroke="#ffb347" stroke-width="1.5"/>
+    <text x="312" y="26" fill="#ffcf8a" font-family="ui-monospace, Consolas, monospace" font-size="12" font-weight="600">GA-055 · SKIP EXCLUSION ZONES</text>
+    <circle cx="430" cy="108" r="56" fill="rgba(92,200,255,0.08)" stroke="#3a5577" stroke-width="1.5"/>
+    <circle cx="430" cy="108" r="24" fill="#070d18" stroke="#ff7a6a" stroke-width="2" stroke-dasharray="4 3"/>
+    <path d="M418 96 L442 120 M442 96 L418 120" stroke="#ff7a6a" stroke-width="2"/>
+    <text x="430" y="178" text-anchor="middle" fill="#ffb3a8" font-family="ui-monospace, Consolas, monospace" font-size="11">*_vignetteN_exclusion skipped</text>
+  </g>
+  <!-- Footer telemetry bar -->
+  <line x1="34" y1="306" x2="606" y2="306" stroke="#1a2d47" stroke-width="1"/>
+  <text x="34" y="328" fill="#8ea3bd" font-family="ui-monospace, 'JetBrains Mono', Consolas, monospace" font-size="12">FIXES: GA-054 per-system exclusion spheres · GA-055 skip asteroid clearings for lawful jobs</text>
+</svg>

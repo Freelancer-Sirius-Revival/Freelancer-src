@@ -150,8 +150,6 @@ enum AttitudeClass
 // attitude towards the player. A missing object or failed query counts as neutral.
 struct IObjInspect;
 int GetAttitudeClass(IObjInspect const* target, IObjInspect const* viewer);
-// other is the ship of another player in the (multiplayer) group of playerShip.
+// other is the ship of another player in the (multiplayer) group of playerShip. Group members
+// count as neutral where reputation alone would make them hostile.
 bool IsPlayerGroupMember(IObjInspect const* playerShip, IObjInspect const* other);
-// IsPlayerGroupMember with [Group] hostile_members_shown_neutral set: other counts as neutral
-// where it would count as hostile. Callers: GetAttitudeClass, CClientShipGameobj::PickNextTarget.
-bool IsGroupMemberShownNeutral(IObjInspect const* playerShip, IObjInspect const* other);

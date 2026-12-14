@@ -109,7 +109,7 @@ enum TargetCursorVariant : int
 // When the cursor in use is one of the attitude cursors (friendly, neutral, hostile) or the fire
 // cursors (fire_friendly, fire_neutral, fire), it is replaced for this frame by a copy of
 // "neutral" or "fire_neutral" drawn in rgba (R, G, B, A bytes, the NeuroNet palette's layout).
-// Caller: CHUDTargetableObjects ([Hud] player_cursor_colours).
+// Caller: CHUDTargetableObjects.
 void MouseUseTargetCursorVariant(TargetCursorVariant variant, unsigned long rgba);
 
 // The software-cursor draw latch.

@@ -23,7 +23,6 @@
 #include <new>
 
 bool g_IvpSlowMotionExtraDamping = true;
-bool g_IvpFreezeRestingCores = true;
 
 // The Robin-Hood key -> value store behind IVP_Core::ObjectHashMap in
 // hashmap mode is IVP_VHash_Store: IVP_Core::remove_object below destroys it, and
@@ -1280,11 +1279,10 @@ int IVP_Core::classify_motion_state(float CurrentTimeBase, float CurrentTimeOffs
     if (!bShortMoved)
     {
         // ((t.base - last.base) + t.offset) - last.offset
-        // against Environment->freeze_check_dtime; not greater (or unordered) -> 2, else 3
-        // (2 always when g_IvpFreezeRestingCores is off).
+        // against Environment->freeze_check_dtime; not greater (or unordered) -> 2, else 3.
         const double Elapsed = (((double)(CurrentTimeBase) - TimeOfLastMotion.time_base) + CurrentTimeOffset) -
                                TimeOfLastMotion.time_offset;
-        return !(Elapsed > Environment->freeze_check_dtime) || !g_IvpFreezeRestingCores ? IVP_MT_SLOW : IVP_MT_CALM;
+        return !(Elapsed > Environment->freeze_check_dtime) ? IVP_MT_SLOW : IVP_MT_CALM;
     }
 
     // Short-term checkpoint. Sum = offset + base stays on

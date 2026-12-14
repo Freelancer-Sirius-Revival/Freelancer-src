@@ -5,7 +5,7 @@ The original game contains features that are complete in its code and that it ne
 - Every key is absent by default. An absent key, or a key set to `false`, gives the behaviour of the original.
 - Key names are lower case with underscores. Section and key names are compared without regard to case, as everywhere in the file (see [ini/parsers.md](ini/parsers.md)).
 - The client reads its keys once at start-up. Content.dll reads `missions_cannot_fail` once per process, when the first mission script is created. FLServer.exe reads `server_traffic_panes` once, when its window is created. A change takes effect at the next start.
-- `bin\freelancer.ini` carries the section commented out, one line of explanation per key.
+- In `bin\freelancer.ini`, remove the leading `;` from each key you want to enable. The `[Developer]` header is already active.
 - In the client, each of the switches `nav_map_teleport`, `nav_map_zone_outlines`, `run_when_inactive` and `menu_layout_frames` that is on writes one notice line to `FLSpew.txt` (in `%LOCALAPPDATA%\Freelancer`), for example `Developer: nav_map_teleport is on`. Each accepted `option` line writes `Developer: option <name> is <value>`; an `option` line that is not accepted writes one warning line. `missions_cannot_fail` writes its notice in the process that reads it; FLServer.exe writes it to its console and, when started with `-l<file>`, to that log file. `server_traffic_panes` writes its notice there as well, after the line "Loading initial data..." (at log level 3 or higher; the default is 4). `allow_multiple_instances` writes no notice: it is read before the log is opened.
 
 ```ini

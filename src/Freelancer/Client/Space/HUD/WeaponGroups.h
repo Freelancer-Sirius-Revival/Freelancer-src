@@ -3,7 +3,7 @@
 // The server keeps the groups as text, one "wg = %d, %s\n" line per hardpoint and then "\n"
 // (SendToServer, IServer::SetWeaponGroup), and hands the text back through a client callback
 // (ReadFromServer). Callers: CHUD_Status (SetShip, FindGroupIndex, StoreActive,
-// GetGroupEquipIDs, Activate, GetCurrent, SetCurrent), that callback and the NeuroNet
+// GetGroupMask, GetGroupEquipIDs, Activate, GetCurrent, SetCurrent), that callback and the NeuroNet
 // inventory (Clear, AddHardpoint, RemoveHardpoint).
 //
 // Retail: freelancer.exe, a static weapon groups object.
@@ -17,6 +17,9 @@
 
 struct CObject;
 struct IObjRW;
+
+// Six slots have select, assign and fire commands. The save uses zero-based ids.
+int const WEAPON_GROUP_COUNT = 6;
 
 // One group.
 struct WeaponGroup
@@ -38,6 +41,9 @@ public:
 
     // The index in m_Groups of the group with this id, -1 if none.
     int FindGroupIndex(int id) const;
+
+    // One bit per group containing this hardpoint, for the HUD.
+    unsigned GetGroupMask(char const* hardpoint) const;
 
     // Make group id (created when missing, emptied otherwise) hold the
     // hardpoints of the watched ship's active launchers, then SendToServer.
@@ -77,7 +83,7 @@ private:
     BaseWatcher m_Ship;                  // the ship whose launchers are grouped
     std::vector<WeaponGroup*> m_Groups;
     std::string m_Text;                  // the last text sent
-    int m_Current;
+    int m_Current;                       // -1 during a temporary selection
 
     // The watched ship's CObject: watched, IObjRW, IObjInspectImpl's CBase,
     // CBase::Cobject() -- a null anywhere gives null.

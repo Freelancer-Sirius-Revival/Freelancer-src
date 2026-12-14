@@ -29,7 +29,8 @@
 #include "Core/Widescreen.h"
 #include "Interface/EventHandler.h"
 #include "HUDTargetableObjects.h"
-#include "WeaponGroups.h"
+#include "Common/Fonts/FontImp.h"
+#include "Interface/Controls/TextWin.h"
 #include "Common/Fonts/IDsStrings.h"
 #include "Network/LoginMgr.h"
 #include "Interface/KeyMap.h"
@@ -94,7 +95,9 @@ namespace
     bool s_SpecialModeCaptions = true;
     float s_TractorAllRangeSquared = 1000.0f * 1000.0f;
     bool s_AutoLevelToggle = true;
-    bool s_ShowRefireDelay = true;
+    bool s_ShowRefireDelay = false;
+    bool s_ExplicitGroupAssignment = true;
+    bool s_ShowWeaponGroups = true;
 
     const DecompExtended::Key STATUS_KEYS[] = {
         DecompExtended::Float("StatusPanel", "refresh_interval", &s_RefreshSeconds, 0.1f,
@@ -149,7 +152,16 @@ namespace
                            true, DecompExtended::SIDE_CLIENT,
                            "In the turret view the steering keys turn the camera; otherwise "
                            "they steer the ship."),
-        DecompExtended::Bool("StatusPanel", "show_refire_delay", &s_ShowRefireDelay, true,
+        DecompExtended::Bool("WeaponGroups", "explicit_assignment", &s_ExplicitGroupAssignment, true,
+                           DecompExtended::SIDE_CLIENT,
+                           "In flight, only Assign Weapon Group saves a selection. Toggling a weapon "
+                           "clears the yellow group indicator. Select Weapon Group restores the saved "
+                           "selection. Set to false to edit the selected group automatically."),
+        DecompExtended::Bool("StatusPanel", "show_weapon_groups", &s_ShowWeaponGroups, true,
+                           DecompExtended::SIDE_CLIENT,
+                           "Show one group number per weapon. Yellow marks the selected group. "
+                           "Otherwise show the most recently used group in grey."),
+        DecompExtended::Bool("StatusPanel", "show_refire_delay", &s_ShowRefireDelay, false,
                            DecompExtended::SIDE_CLIENT,
                            "The weapon list shows the seconds until each weapon with a refire "
                            "delay of 1 s or more can fire again, after its ammunition count "
@@ -340,6 +352,17 @@ bool CHUD_Status::Create(CWin3D* newParent, void* data)
         "ui_window_open", nullptr, &m_HomePosition, nullptr, &openHalf, IDS_TIP_HUD_PLAYER_STATUS,
         NO_TOOL_TIP, NO_COMMAND);
     m_ToggleButton->SetProperty(BUTTON_PROP_SPIN, 1, 0);
+
+    if (s_ShowWeaponGroups)
+    {
+        IFont* const font = FindMenuFontImp("NavMap1280");
+        for (int group = 0; group < WEAPON_GROUP_COUNT; ++group)
+        {
+            wchar_t const digit[] = {(wchar_t)(L'1' + group), 0};
+            m_GroupDigits[group].SetFont(font);
+            m_GroupDigits[group].SetText(digit);
+        }
+    }
 
     // Ten rows. step = float(index * 0.018f). The number column is -0.199f - step; the name
     // and ammo columns are the double -0.199 - step, rounded once to float and reused. The
@@ -730,6 +753,67 @@ void CHUD_Status::Draw()
     CHUDTargetBase::Draw();
 }
 
+// Keep the most recently used groups first. Untouched groups stay in numerical order.
+void CHUD_Status::RememberWeaponGroup(int group)
+{
+    for (int i = 0; i < WEAPON_GROUP_COUNT; ++i)
+    {
+        if (m_GroupOrder[i] == group)
+        {
+            for (; i > 0; --i)
+                m_GroupOrder[i] = m_GroupOrder[i - 1];
+            m_GroupOrder[0] = group;
+            return;
+        }
+    }
+}
+
+// A direct group command leaves the selection alone. Prefer the selected group
+// for shared weapons, even if another group fired more recently.
+int CHUD_Status::DisplayedWeaponGroup(unsigned groups) const
+{
+    if (m_ActiveWeaponGroup >= 0 && (groups & (1u << m_ActiveWeaponGroup)))
+        return m_ActiveWeaponGroup;
+    for (int group : m_GroupOrder)
+    {
+        if (groups & (1u << group))
+            return group;
+    }
+    return -1;
+}
+
+// Use the number control's position and visibility so the digits follow the panel
+// without adding a separate mouse target for each group.
+void CHUD_Status::PostDraw()
+{
+    if (!s_ShowWeaponGroups || !m_Expanded || !m_ShowWeaponList || !m_GroupDigits[0].FontIface)
+        return;
+    if (!GetGameOption(GAME_OPT_INTERFACE_GROUP) || !GetGameOption(GAME_OPT_NEURONET) ||
+        !GetGameOption(GAME_OPT_DRAW_TEXT_CONTROLS))
+        return;
+
+    for (int row = 0; row < HUD_WEAPON_ROWS; ++row)
+    {
+        CNNTextControl const* const number = m_WeaponNumberText[row];
+        int const group = DisplayedWeaponGroup(m_RowGroups[row]);
+        if (group < 0 || !number->HasFlag(WIN3D_VISIBLE))
+            continue;
+
+        Vector point = number->Placement.translation;
+        point.x += 0.268f;
+        point.y += number->Offset.y - 0.002f;
+        point.z += number->Offset.z;
+        FontStringDrawOrigin origin = {};
+        TextWinProjectPoint(&point, &origin.x, &origin.y);
+        TextWinProjectExtent(0.0066f, 0.018f, point.z, &origin.Scale, &origin.Height);
+        origin.HorizontalAlign = FONT_ALIGN_CENTER;
+        origin.VerticalAlign = FONT_ALIGN_CENTER;
+        // Packed RGBA, as in the NeuroNet palette.
+        FontAtlasSetDrawColor(group == m_ActiveWeaponGroup ? 0xff75eaff : 0xffc2b9af);
+        origin.DrawChildren(&m_GroupDigits[group], 0.0f, 0.0f);
+    }
+}
+
 // Use the resolved view object as the ship for weapon groups.
 // Retail: 0x004db0d0
 void CHUD_Status::SetTarget(IObjRW* newTarget)
@@ -887,7 +971,7 @@ void CHUD_Status::OnScaleFinished()
     m_RefreshTimer = s_RefreshSeconds;
 }
 
-// Toggle the launcher, aim an active gun at the ship's target and save the current group.
+// A manual change leaves the preset intact unless automatic group editing is enabled.
 // Retail: 0x004db930
 void CHUD_Status::ToggleLauncher(unsigned short subID)
 {
@@ -927,7 +1011,15 @@ void CHUD_Status::ToggleLauncher(unsigned short subID)
         gun->SetTarget(targetObject, ship->GetSubTarget());
     }
 
-    g_WeaponGroups.StoreActive(g_WeaponGroups.GetCurrent());
+    if (s_ExplicitGroupAssignment)
+    {
+        m_ActiveWeaponGroup = -1;
+        g_WeaponGroups.SetCurrent(-1);
+    }
+    else
+    {
+        g_WeaponGroups.StoreActive(g_WeaponGroups.GetCurrent());
+    }
 }
 
 // Retail: 0x004db8f0
@@ -1126,23 +1218,18 @@ void CHUD_Status::Update()
             }
         }
 
-        // The first update with a live view object selects weapon group 0 -- stored from the
-        // active launchers when it does not exist yet.
+        // Launch with group 1 if it exists. In preset mode, a ship with no group 1
+        // keeps its initial selection until the player chooses or assigns a group.
         if (m_PendingWeaponGroupInit != 0 && WatchedObject(m_ViewObject) != nullptr)
         {
             m_PendingWeaponGroupInit = 0;
-            if (g_WeaponGroups.FindGroupIndex(0) == -1)
-            {
-                g_WeaponGroups.StoreActive(0);
-                g_WeaponGroups.SetCurrent(0);
-            }
-            else
-            {
-                // Group 0 also becomes the current group, the one a weapon switched on or off
-                // and the next group selection store into.
-                g_WeaponGroups.SetCurrent(0);
+            bool const hasFirstGroup = g_WeaponGroups.FindGroupIndex(0) != -1;
+            m_ActiveWeaponGroup = hasFirstGroup || !s_ExplicitGroupAssignment ? 0 : -1;
+            g_WeaponGroups.SetCurrent(m_ActiveWeaponGroup);
+            if (hasFirstGroup)
                 g_WeaponGroups.Activate(0);
-            }
+            else if (!s_ExplicitGroupAssignment)
+                g_WeaponGroups.StoreActive(0);
         }
 
         // With a live CHUDItem target, the rest runs once m_RefreshTimer plus the frame time
@@ -1479,6 +1566,8 @@ void CHUD_Status::ShowWeaponRows()
         for (;;)
         {
             HUDStatusWeapon const& weapon = m_Weapons[index];
+            if (s_ShowWeaponGroups)
+                m_RowGroups[row] = g_WeaponGroups.GetGroupMask(weapon.Hardpoint.c_str());
             STATUS_SCRATCH_LINE[0] = 0;
             GetIDsStringWWithRawFallback((unsigned)weapon.IDsName, STATUS_SCRATCH_LINE,
                                          g_NNTextScratchCapacity);
@@ -1526,6 +1615,7 @@ void CHUD_Status::ShowWeaponRows()
     // The rows left over are hidden.
     for (; row < HUD_WEAPON_ROWS; ++row)
     {
+        m_RowGroups[row] = 0;
         m_WeaponNumberText[row]->Hide();
         m_AmmoText[row]->Hide();
         m_WeaponText[row]->Hide();
@@ -1678,6 +1768,7 @@ void CHUD_Status::FireWeaponGroup(int group)
     }
     Vector aim;
     g_HUDTargetableObjects->GetAimPoint(&aim);
+    RememberWeaponGroup(group);
     if (group == m_ActiveWeaponGroup)
     {
         // The active group -- a null list fires every active launcher.
@@ -1938,12 +2029,14 @@ bool CHUD_Status::OnEvent(unsigned msgID)
     case USER_WEAPON_GROUP5:
     case USER_WEAPON_GROUP6:
     {
-        // Select weapon group 0..5 -- the current one is stored first.
+        // Re-selecting a preset also discards any temporary changes.
         int const group = (int)(msgID - USER_WEAPON_GROUP1);
-        g_WeaponGroups.StoreActive(g_WeaponGroups.GetCurrent());
+        if (!s_ExplicitGroupAssignment)
+            g_WeaponGroups.StoreActive(g_WeaponGroups.GetCurrent());
         g_WeaponGroups.SetCurrent(group);
         g_WeaponGroups.Activate(group);
         m_ActiveWeaponGroup = group;
+        RememberWeaponGroup(group);
         m_RefreshTimer = s_RefreshSeconds;
         return true;
     }
@@ -2009,6 +2102,7 @@ bool CHUD_Status::OnEvent(unsigned msgID)
         }
         Vector aim;
         g_HUDTargetableObjects->GetAimPoint(&aim);
+        RememberWeaponGroup(0);
         if (m_ActiveWeaponGroup == 0)
         {
             static_cast<IObjAffect*>(shooter)->FireWeapons(nullptr, 0, &aim,
@@ -2040,9 +2134,15 @@ bool CHUD_Status::OnEvent(unsigned msgID)
     case USER_ASSIGN_WEAPON_GROUP4:
     case USER_ASSIGN_WEAPON_GROUP5:
     case USER_ASSIGN_WEAPON_GROUP6:
+    {
         // Store the active launchers as weapon group 0..5.
-        g_WeaponGroups.StoreActive((int)(msgID - USER_ASSIGN_WEAPON_GROUP1));
+        int const group = (int)(msgID - USER_ASSIGN_WEAPON_GROUP1);
+        g_WeaponGroups.StoreActive(group);
+        RememberWeaponGroup(group);
+        if (s_ShowWeaponGroups)
+            m_RefreshTimer = s_RefreshSeconds;
         return true;
+    }
 
     case USER_REMAPPABLE_LEFT:
     case USER_REMAPPABLE_RIGHT:

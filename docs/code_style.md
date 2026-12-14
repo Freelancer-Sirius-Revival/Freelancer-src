@@ -557,38 +557,38 @@ differently. A difference only in source form or compiled code is listed nowhere
   nothing observable gets at most a comment at its place.
 - A guard against a null pointer, a failed allocation or an out-of-range count gets a comment at
   its place; deviations.md describes these guards as one group.
-- A fix that changes what the unmodified game shows, sounds like or how it plays, in a way a
-  player may want as the original has it (the look of an effect as its data describes it, the
-  behaviour of NPCs, a balance value), gets a `Bool` key in the section `[Fixes]` of
-  `decomp_extended.ini` (see [Settings keys](#settings-keys)). The code tests the key's variable
-  with an ordinary `if`; the other branch is the original's behaviour, written as plain code.
-  With every `[Fixes]` key set to `false`, the game behaves as the original at these places.
+- A fix that alters vanilla gameplay balance, AI behaviour or stock art that was always hidden in
+  the original gets a `Bool` key in the section `[Fixes]` of `decomp_extended.ini` (off by
+  default; see [Settings keys](#settings-keys)). The code tests the key's variable with an
+  ordinary `if`; the other branch is the original's behaviour, written as plain code. Fixes for
+  crashes, hangs, broken effect pipelines, UI defects and server bugs with no gameplay trade-off
+  are always on without a key ([deviations.md](deviations.md#fixes-always-on-and-opt-in)).
   The key's description says what the original does, what the fix does and what a player
   notices.
 
-The fix of the jump tunnel's colour, declared and tested in
-`src/Freelancer/Client/Space/Effects/GateTunnel.cpp`:
+The opt-in fix for untinted nebula exclusion zone shells, declared and tested in
+`src/Freelancer/Client/Space/Environment/NebulaEffect.cpp`:
 
 ```cpp
-    bool s_FixJumpTunnelBlue = true;
+    bool s_FixNebulaShellUntinted = false;
 
-    const DecompExtended::Key GATE_TUNNEL_KEYS[] = {
-        DecompExtended::Bool("Fixes", "jump_tunnel_blue", &s_FixJumpTunnelBlue, true,
+    const DecompExtended::Key NEBULA_FIX_KEYS[] = {
+        DecompExtended::Bool("Fixes", "nebula_shell_untinted", &s_FixNebulaShellUntinted, false,
                              DecompExtended::SIDE_CLIENT,
-                             "The original takes the blue of the jump tunnel's walls from its "
-                             "red colour curve, so the blue range of gate_tunnel.ini has no "
-                             "effect. On, the blue curve is used: the tunnel walls are a "
-                             "brighter blue, and the blue varies along the tunnel."),
+                             "A nebula's exclusion zone shell without an exclusion_tint line "
+                             "gets no colour in the original and is drawn black, so it does not "
+                             "show. On, it is drawn untinted: inside the exclusion zones of five "
+                             "Kusari nebulas (systems Ku02 and Ku04) whitish, mottled wisps "
+                             "cover the view."),
     };
 
-    DecompExtended::Registration s_GateTunnelKeysRegistration(GATE_TUNNEL_KEYS);
+    DecompExtended::Registration s_NebulaFixKeysRegistration(NEBULA_FIX_KEYS);
 ```
 
 ```cpp
-    // The curve of the blue offsets: the blue one with [Fixes] jump_tunnel_blue, else the red
-    // one, as the original samples it for blue as well and never reads the blue curve.
-    GateTunnelCurve const& blueOffsetCurve =
-        s_FixJumpTunnelBlue ? m_ColorOffsetB : m_ColorOffsetR;
+            // The tint of a section with no exclusion_tint line: black, which draws no
+            // shell; white with [Fixes] nebula_shell_untinted, which draws it untinted.
+            const float defaultTint = s_FixNebulaShellUntinted ? 1.0f : 0.0f;
 ```
 
 ## Settings keys
@@ -608,10 +608,10 @@ players, server owners or modders want to change becomes a key of `decomp_extend
   original has the constant.
 - A section name is capitalised words (`[Chat]`, `[AntiCheat]`). A key name is lower case with
   underscores and says what the value is (`history_lines`); a `[Fixes]` key names what the fix
-  corrects (`jump_tunnel_blue`). The unit is the one the file is written in; a distance that the
+  corrects (`nebula_shell_untinted`). The unit is the one the file is written in; a distance that the
   code compares squared is a plain distance in the file (`Squared`).
-- The default is the original's value, except for the `[Fixes]` keys that are on by default and
-  the modern defaults that [deviations.md](deviations.md) lists. A value that both sides of a multiplayer game must agree
+- The default is the original's value, except for the modern defaults that
+  [deviations.md](deviations.md) lists. A value that both sides of a multiplayer game must agree
   on is declared `SIDE_MUST_MATCH` and keeps the original's value.
 - The description is the text of the reference: what the value does and what a player notices,
   in plain sentences.

@@ -58,22 +58,6 @@ namespace
 
     DecompExtended::Registration s_EquipmentStatKeysRegistration(EQUIPMENT_STAT_KEYS);
 
-    // A shield generator's card shows the capacity above its offline threshold ([Fixes]
-    // shield_capacity_infocard); off, max_capacity.
-    bool s_FixShieldCapacityInfocard = true;
-
-    const DecompExtended::Key SHIELD_CARD_KEYS[] = {
-        DecompExtended::Bool("Fixes", "shield_capacity_infocard", &s_FixShieldCapacityInfocard,
-                             true, DecompExtended::SIDE_CLIENT,
-                             "The original gives a shield generator's max_capacity as its "
-                             "capacity in the inventory and dealer windows, while the shield "
-                             "goes offline when it falls to its offline_threshold. On, the card "
-                             "shows the capacity above that threshold, the part the shield can "
-                             "lose before it goes offline."),
-    };
-
-    DecompExtended::Registration s_ShieldCardKeysRegistration(SHIELD_CARD_KEYS);
-
     int FtolTrunc(float value)
     {
         // MSVCRT _ftol: convert toward zero.
@@ -272,15 +256,11 @@ namespace
         const HPAttachmentType hp = gen->GetHPType();
         EmitClassAndLevel(outRdl, hp, emitLabels, emitValues);
 
-        // With [Fixes] shield_capacity_infocard the capacity the shield can lose before it goes
-        // offline: max_capacity less its offline_threshold part cut to whole points.
-        float capacity = gen->MaxCapacity;
-        if (s_FixShieldCapacityInfocard)
-        {
-            capacity = gen->MaxCapacity - (float)(long)(gen->OfflineThreshold * gen->MaxCapacity);
-            if (capacity < 0.0f)
-                capacity = 0.0f;
-        }
+        // Show the capacity the shield can lose before it goes offline: max_capacity less its
+        // offline_threshold part cut to whole points (CB-173).
+        float capacity = gen->MaxCapacity - (float)(long)(gen->OfflineThreshold * gen->MaxCapacity);
+        if (capacity < 0.0f)
+            capacity = 0.0f;
         EmitIntStat(outRdl, IDS_SHIELD_CAPACITY, capacity, emitLabels, emitValues);
         EmitIntStat(outRdl, IDS_REGENERATION_RATE, gen->RegenerationRate, emitLabels, emitValues);
         EmitIntStat(outRdl, IDS_REGEN_POWER_DRAIN, gen->RebuildPowerDraw, emitLabels, emitValues);

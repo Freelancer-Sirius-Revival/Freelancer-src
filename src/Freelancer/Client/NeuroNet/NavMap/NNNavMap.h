@@ -796,7 +796,6 @@ extern bool g_NavMapStarHighlightMoves;     // universe_star_highlight_moves
 extern float g_NavMapSystemExtent;          // system_map_extent
 extern bool g_NavMapDrawTradeLanes;         // draw_trade_lanes
 extern float g_NavMapTradeLaneFrameSeconds; // trade_lane_frame_time
-extern bool g_NavMapClampItemsToMap;        // clamp_items_to_map
 extern float g_NavMapPlayerMarkerLimit;     // player_marker_limit
 extern float g_NavMapGroupPollSeconds;      // group_position_poll_interval
 

@@ -201,12 +201,12 @@ Files that are loaded as shape databases:
 |---|---|---|
 | `mouse.ini` (also holds `[Cursor]`, see [client-ui-config.md](client-ui-config.md#6-mouse-cursors-mouseini)) | fixed name | [Mouse.cpp:1348](../../src/Freelancer/Client/Common/Mouse.cpp#L1348) |
 | `Interface\ButtonTextures.ini` | fixed name | [ButtonMontage.cpp:59](../../src/Freelancer/Client/Interface/Controls/ButtonMontage.cpp#L59) |
-| `Interface\NeuroNet\NavMap\NewNavMap\NavMapTextures.ini` | fixed name | [NNNavMap.cpp:1366](../../src/Freelancer/Client/NeuroNet/NavMap/NNNavMap.cpp#L1366) |
+| `Interface\NeuroNet\NavMap\NewNavMap\NavMapTextures.ini` | fixed name | [NNNavMap.cpp:1352](../../src/Freelancer/Client/NeuroNet/NavMap/NNNavMap.cpp#L1352) |
 | `Interface\UI\UITextures.ini` | fixed name | [UIScroll.cpp:178](../../src/Freelancer/Client/Interface/UIPage/UIScroll.cpp#L178) |
-| `solar\StarArch.ini` | fixed name (the same file also carries star/lens-glow sections, see [client-world-fx.md](client-world-fx.md)) | [StarSphere.cpp:2545](../../src/Freelancer/Client/Space/Environment/StarSphere.cpp#L2545) |
+| `solar\StarArch.ini` | fixed name (the same file also carries star/lens-glow sections, see [client-world-fx.md](client-world-fx.md)) | [StarSphere.cpp:2526](../../src/Freelancer/Client/Space/Environment/StarSphere.cpp#L2526) |
 | the `shapes` file of `[HUD]` in `hud.ini` | [client-ui-config-windows.md](client-ui-config-windows.md#41-hud) | [HUD.cpp:484](../../src/Freelancer/Client/Space/HUD/HUD.cpp#L484) |
 | every `[Data] effect_shapes` file | `Freelancer.ini` | [DataConfigProgress.cpp:131](../../src/Freelancer/Client/Core/DataConfigProgress.cpp#L131), [ShapeDB.cpp:730](../../src/Freelancer/Client/Common/Graphics/ShapeDB.cpp#L730) |
-| every `file =` of a `[TexturePanels]` section in system, nebula and asteroid-field files | [systems-and-bases.md](systems-and-bases.md), [client-world-fx.md](client-world-fx.md) | [StarSys.cpp:431](../../src/Freelancer/Client/Space/Environment/StarSys.cpp#L431), [TexturePanels.cpp:913](../../src/Freelancer/Client/Space/Environment/TexturePanels.cpp#L913) |
+| every `file =` of a `[TexturePanels]` section in system, nebula and asteroid-field files | [systems-and-bases.md](systems-and-bases.md), [client-world-fx.md](client-world-fx.md) | [StarSys.cpp:430](../../src/Freelancer/Client/Space/Environment/StarSys.cpp#L430), [TexturePanels.cpp:913](../../src/Freelancer/Client/Space/Environment/TexturePanels.cpp#L913) |
 
 ### 5.1 `[Texture]` section (repeated)
 

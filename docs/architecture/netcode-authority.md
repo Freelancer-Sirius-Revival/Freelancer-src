@@ -1,6 +1,7 @@
 ---
 title: Multiplayer client and server authority
-summary: Trace multiplayer events from the machine that detects them to the server checks that decide the outcome.
+summary: Which multiplayer events the client decides versus the server (weapons, movement, collisions, docking, trade) and what the decomp server validates.
+cover: media/netcode-authority/cover.svg
 audience:
   - contributors
   - modders

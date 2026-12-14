@@ -1,6 +1,7 @@
 ---
 title: Mission triggers, objectives and dialogue
-summary: Run a timed flight with a checkpoint, then change when M01A marks a trade lane and skips a line of dialogue.
+summary: How mission scripts use triggers, conditions, actions, object lists, dialogue waits and navigation objectives, illustrated with a checkpoint flight and M01A.
+cover: media/mission-scripting/cover.svg
 audience:
   - modders
   - contributors
@@ -13,7 +14,7 @@ symbols:
   - CActSetNNObj::Execute
 ---
 
-A mission can change a ship's orders while it is still flying to a waypoint. In this example a timer sends King east. As soon as he enters a 50 m sphere, a second trigger sends him north. In the first story mission a similar distance check changes the player's objective and King's dialogue.
+Story missions in `Content.dll` are event-driven state machines built from `[Trigger]` sections in mission INI files. Each trigger watches one condition and runs a list of actions—spawning ships, issuing `[ObjList]` orders, updating objectives, or activating follow-up triggers—shown below with a checkpoint flight and the opening of M01A.
 
 ## Sample mission with a checkpoint
 
@@ -68,6 +69,21 @@ Act_ActTrig = tr_fp7_cam
 Put `nickname` first. [[CMissionScript::LoadTriggerSection]] passes the remaining keys to [[Trigger::Load]]. Use one `Cnd_` line per trigger. A second condition replaces the first, so to require two events in sequence, have the first trigger activate a second one. A trigger without a condition gets left out.
 
 [[CMissionScript::ActivateTrigger]] tests the condition immediately. `Cnd_True` passes even without an event. A distance check needs a server heartbeat, so it waits on the active list. Once a condition passes, [[CMissionScript::DispatchTriggerEvent]] runs the actions in file order. `Act_ActTrig` queues another trigger for activation after the current pass. If two actions queue separate triggers, their IDs determine activation order. To guarantee a sequence, chain them.
+
+```mermaid
+flowchart LR
+  Init["InitState = ACTIVE<br/>(or Act_ActTrig)"] --> Active["ACTIVE<br/>Polls 1 Cnd_ condition"]
+  Save["Save loaded<br/>[TriggerSave]"] -->|replaces InitState| Active
+  Active -->|Act_DeactTrig| Inactive["INACTIVE"]
+  Active -->|Cnd_ matches| Fire["DispatchTriggerEvent<br/>Run Act_ lines in file order"]
+  Fire -->|repeatable = true| Active
+  Fire -->|default one-shot| Done["COMPLETE"]
+  Fire -->|Act_ActTrig| Queue["Queued for next pass"]
+  Queue --> Active
+  %% anchor Init -> CMissionScript::ActivateTrigger
+  %% anchor Save -> CMissionScript::LoadMissionState
+  %% anchor Fire -> CMissionScript::DispatchTriggerEvent
+```
 
 ## Ship labels and patrol orders
 

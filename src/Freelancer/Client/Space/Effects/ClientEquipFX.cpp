@@ -238,36 +238,16 @@ namespace
                            "The light equipment of every ship is a light source that lights "
                            "what is near it (a spot light with lightsource_cone, else a point "
                            "light; the light source does not blink). False leaves the light "
-                           "equipment of the other ships as flares only; the player's ship "
-                           "lights its surroundings only with [Fixes] player_ship_lights, as the "
-                           "original never recognises it in time."),
+                           "equipment of other ships as flares only while the player's ship "
+                           "lights its surroundings."),
     };
 
     DecompExtended::Registration s_EquipmentLightKeysRegistration(EQUIPMENT_LIGHT_KEYS);
 
-    // CCliLightEquipFX::Activate recognises the player's ship by its id ([Fixes]
-    // player_ship_lights); off, by comparing it with GetPlayerObjRW, which never matches while
-    // the ship is created.
-    bool s_FixPlayerShipLights = true;
-
-    const DecompExtended::Key SHIP_LIGHT_FIX_KEYS[] = {
-        DecompExtended::Bool("Fixes", "player_ship_lights", &s_FixPlayerShipLights, true,
-                             DecompExtended::SIDE_CLIENT,
-                             "The original never recognises the player's ship when its light "
-                             "equipment is activated, so its lights do not light what is near "
-                             "it. On, the ship is recognised and its lights (spot lights with "
-                             "lightsource_cone, else point lights) light their surroundings."),
-    };
-
-    DecompExtended::Registration s_ShipLightFixKeysRegistration(SHIP_LIGHT_FIX_KEYS);
-
-    // Whether host is the player's ship. With s_FixPlayerShipLights by its id: while the ship is
-    // created, which is when its lights are activated, GetPlayerObjRW does not answer it yet.
-    // Otherwise by comparing it with GetPlayerObjRW.
+    // Whether host is the player's ship, checked by id (CB-175): while the ship is created,
+    // which is when its lights are activated, GetPlayerObjRW does not answer it yet.
     bool IsPlayerShipHost(IObjRW* host)
     {
-        if (!s_FixPlayerShipLights)
-            return host == GetPlayerObjRW();
         unsigned const hostID = host->GetID();
         return hostID != 0 && hostID == GetPlayerCharacterID();
     }
@@ -647,9 +627,8 @@ namespace
     // Retail: 0x00531cf0
     unsigned char CCliLightEquipFX::Activate()
     {
-        // The light becomes a light source on the player's ship (a raw pointer compare, which
-        // never matches while the ship is created; by id with [Fixes] player_ship_lights), with
-        // s_LightSourcesOnEveryShip on every ship.
+        // The light becomes a light source on the player's ship (matched by id; CB-175), and
+        // on every ship with s_LightSourcesOnEveryShip.
         void* const mem = EffectAlloc(sizeof(CCliEquipLight));
         CCliEquipLight* light = nullptr;
         if (mem != nullptr)

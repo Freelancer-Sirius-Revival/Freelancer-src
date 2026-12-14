@@ -28,13 +28,6 @@
 #include <string>
 #include <vector>
 
-bool g_SphereDetailByDistance = true;
-
-void __cdecl RendCompSetSphereDetailByDistance(bool byDistance)
-{
-    g_SphereDetailByDistance = byDistance;
-}
-
 // ---------------------------------------------------------------------------------------
 // SphereMesh (retail FDUMP path Src\RendComp\SphereMesh\SphereMeshArchetype.cpp).
 // ---------------------------------------------------------------------------------------
@@ -899,20 +892,12 @@ public:
         return 0;
     }
 
-    // Choose the subdivision level from the scaled distance and radius. Rebuild only the first
-    // slot's geometry, which all faces share.
+    // Always use the finest subdivision level (the original lowers it with distance). Rebuild
+    // only the first slot's geometry, which all faces share.
     // Retail: 0x06c2c430
-    void UpdateLevel(float distance)
+    void UpdateLevel(float /*distance*/)
     {
-        const double halfPi = PI_DOUBLE * 0.5;
-        const double ratio =
-            halfPi / std::acos(1.0 - (double)distance / (double)m_Radius);
-        const double log2 = std::log10(ratio) / std::log10(2.0);
-        int level = (int)(log2 + log2 + 0.5);
-        if (level < m_LevelMin)
-            level = m_LevelMin;
-        if (!g_SphereDetailByDistance || m_LevelMax < level)
-            level = m_LevelMax;
+        const int level = m_LevelMax;
         if (m_CachedLevel == level && (m_Flags & SPHERE_REBUILD_REQUESTED) == 0)
             return;
 

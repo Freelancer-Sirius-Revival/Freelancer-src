@@ -75,19 +75,6 @@ namespace
     };
 
     DecompExtended::Registration s_LauncherFxKeysRegistration(LAUNCHER_FX_KEYS);
-
-    // PlayMuzzleFX plays the flash particle at every barrel ([Fixes]
-    // muzzle_flash_every_barrel); off, at barrel 0 only.
-    bool s_FixMuzzleFlashEveryBarrel = true;
-
-    const DecompExtended::Key MUZZLE_FLASH_FIX_KEYS[] = {
-        DecompExtended::Bool("Fixes", "muzzle_flash_every_barrel", &s_FixMuzzleFlashEveryBarrel,
-                             true, DecompExtended::SIDE_CLIENT,
-                             "The original plays the muzzle flash of a gun or launcher at its "
-                             "first barrel only. On, every barrel flashes."),
-    };
-
-    DecompExtended::Registration s_MuzzleFlashFixKeysRegistration(MUZZLE_FLASH_FIX_KEYS);
 } // namespace
 
 // Retail: 0x0052dde0
@@ -424,8 +411,7 @@ void CCliLauncherFX::PlayMuzzleFX()
     if (companion->FlashParticle.IsEmpty())
         return;
 
-    if (s_FixMuzzleFlashEveryBarrel)
-        PlayBarrelFlashes(companion);
+    PlayBarrelFlashes(companion);
 
     // The previous muzzle effect goes.
     if (m_MuzzleEffect != nullptr)

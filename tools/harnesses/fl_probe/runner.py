@@ -893,17 +893,13 @@ def patch_freelancer_ini(src_text: str, login_char: str | None, intro_movies: bo
 
         out.append(raw_line)
 
-    out.append("")
-    out.append("[Developer]")
-    out.append("run_when_inactive = true")
-
     if login_char:
         out.append("")
         out.append("[Login]")
         out.append("name = SinglePlayer")
         out.append(f"char = {login_char}")
 
-    return "\r\n".join(out) + "\r\n"
+    return apply_ini_lines("\r\n".join(out), ["[Developer] run_when_inactive = true"])
 
 
 class _SocketAddress(ctypes.Structure):

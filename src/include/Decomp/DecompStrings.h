@@ -72,7 +72,7 @@ namespace DecompStrings
 
     // The decomp's version after the game's in the main menu's version line, with
     // DecompVersion::MAJOR and MINOR for the two %u (MenuNavState.cpp).
-    inline constexpr Text MENU_VERSION_SUFFIX = {15, L" DECOMP %u.%u"};
+    inline constexpr Text MENU_VERSION_SUFFIX = {15, L" - DECOMP %u.%u"};
 
     // The message box of RequireResourceDll, with the missing file's name and the program's
     // folder for the two %ls.

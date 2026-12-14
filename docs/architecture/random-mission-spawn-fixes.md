@@ -1,6 +1,7 @@
 ---
 title: Random mission offers and spawns
-summary: Follow a job from the mission board to the first encounter, then compare the fixes for traffic suppression and mission placement.
+summary: How job-board random missions select zones, build offers and spawn encounters, and how the decomp fixes cross-system traffic suppression and asteroid-clearing spawns.
+cover: media/random-mission-spawn-fixes/cover.svg
 audience:
   - contributors
   - modders
@@ -67,7 +68,7 @@ After the briefing, [[CDestroyMission::CreateRuntimeMachines]] builds the encoun
 
 In the original game, a mission can suppress NPC traffic at the same coordinates in another star system. A second bug lets the mission generator choose a hole in an asteroid field as a mission site because its name contains `vignette`. The maps compare the locations affected by each bug before and after the fixes.
 
-Both fixes are enabled by default in `decomp_extended.ini` under `[Fixes]`. `population_sphere_per_system` confines [[CSpacePop]] exclusions to their own system. `mission_zones_skip_exclusions` filters out exclusion zones when selecting objectives. See [GA-054 and GA-055](../retail_bugs_fixed.md) and [Random missions and population](#/atlas/random-missions-and-population).
+Both fixes are always on in the decomp without a setting: [[CSpacePop]] confines random-mission exclusion spheres to their own system, and [[SystemZone::Parse]] filters out exclusion zones when selecting objectives. See [GA-054 and GA-055](../retail_bugs_fixed.md) and [Random missions and population](#/atlas/random-missions-and-population).
 
 ## Exclusion spheres
 
@@ -81,7 +82,7 @@ to: m_AreaReached = 1;
 caption: A vignette's sphere around its target ships, recorded with the mission's system
 :::
 
-Each entry in `g_SpacePopExclusionSpheres` stores a centre and radius. The decomp also records a `SystemID`. With the fix enabled, [[SpacePopSpheresOfSystem]] returns spheres for the requested system plus story mission spheres (`SystemID = 0`). Disabling the fix returns every sphere.
+Each entry in `g_SpacePopExclusionSpheres` stores a centre and radius. The decomp also records a `SystemID`, so [[SpacePopSpheresOfSystem]] returns spheres for the requested system plus story mission spheres (`SystemID = 0`).
 
 :::excerpt SpacePopSpheresOfSystem
 caption: Population exclusion spheres by system
@@ -173,16 +174,16 @@ recipe: tools/harnesses/fl_probe/scenarios/scene_rm_zones.ini
 
 ## Differences from the original
 
-| Key (`[Fixes]` of `decomp_extended.ini`) | Default | With the key false |
+| Defect | Original | Decomp (always on) |
 |---|---|---|
-| `population_sphere_per_system` | true | A random mission's sphere applies at its coordinates in every system. |
-| `mission_zones_skip_exclusions` | true | Loading the universe marks even exclusion zones with `vignette` in the nickname as lawful. |
+| Cross-system exclusion spheres (GA-054) | A random mission's sphere applies at its coordinates in every system. | Each random mission's sphere records its system and applies only there; story mission spheres (`SystemID = 0`) still apply everywhere. |
+| Asteroid clearings as mission zones (GA-055) | Loading the universe marks even exclusion zones with `vignette` in the nickname as lawful. | Zones with an exclusion property flag or `exclusion` in their nickname are not made lawful mission zones by nickname. |
 
-Both keys belong to the server side. Neither changes packets or saves.
+Both fixes run on the server side. Neither changes packets or saves.
 
 ## Probe scenarios
 
-The [probe harness](../../tools/harnesses/README.md) runs each scenario with `--setting '[Fixes] <key> = false'` for the left panel and the default setting for the right.
+The [probe harness](../../tools/harnesses/README.md) verifies the fixed behaviour (the comparison pairs above were captured against the original behaviour):
 
 - `scene_spawn_pair.ini` uses `pop_sphere` to call [[SpacePopAddExclusionSphere]]. The `ships` marker with `fresh = true` distinguishes new arrivals from ships already present.
 - `scene_rm_zones.ini` records calls to `pub::Zone::GetSystem` inside `PickObjectiveZone` and displays the selected zones with `rm_offers`.

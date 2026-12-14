@@ -112,7 +112,6 @@ bool g_NavMapStarHighlightMoves = true;
 float g_NavMapSystemExtent = 112000.0f;
 bool g_NavMapDrawTradeLanes = true;
 float g_NavMapTradeLaneFrameSeconds = 0.06666667f;
-bool g_NavMapClampItemsToMap = true;
 float g_NavMapPlayerMarkerLimit = 112000.0f;
 float g_NavMapGroupPollSeconds = 1.0f;
 
@@ -139,10 +138,6 @@ namespace
     // ([NavMap] universe_star_tint).
     const int NAV_MAP_STAR_TINT_RANDOM = -1;
     int s_UniverseStarTint = NAV_MAP_STAR_TINT_RANDOM;
-
-    // The filter row stays hidden over a system without a map ([NavMap]
-    // hide_filters_when_unavailable).
-    bool s_HideFiltersWhenUnavailable = false;
 
     const DecompExtended::EnumName STAR_TINT_NAMES[] = {
         {"random", NAV_MAP_STAR_TINT_RANDOM},
@@ -333,10 +328,6 @@ namespace
                             0.06666667f, DecompExtended::SIDE_CLIENT, "s",
                             "Time per frame of the trade lane band animation on the system map.")
             .AtLeast(0.0),
-        DecompExtended::Bool("NavMap", "clamp_items_to_map", &g_NavMapClampItemsToMap, true,
-                           DecompExtended::SIDE_CLIENT,
-                           "Systems and objects beyond the map extent are pinned to the map's "
-                           "edge; false draws them where they are, outside the frame."),
         DecompExtended::Float("NavMap", "player_marker_limit", &g_NavMapPlayerMarkerLimit,
                             112000.0f, DecompExtended::SIDE_CLIENT, "map units",
                             "Beyond this distance from the map centre on either axis the player "
@@ -358,11 +349,6 @@ namespace
                               "Tool tips of the nav map's filter buttons, 6 values: physical, "
                               "political, patrol paths, legend, mineable zones, known bases.")
             .Range(0.0, 1048575.0),
-        DecompExtended::Bool("NavMap", "hide_filters_when_unavailable", &s_HideFiltersWhenUnavailable,
-                           false, DecompExtended::SIDE_CLIENT,
-                           "Opened over a system whose map is not available (\"NavMap not "
-                           "available\"), the nav map keeps its filter buttons hidden and shows "
-                           "only the universe button."),
     };
 
     DecompExtended::Registration s_NavMapKeysRegistration(NAV_MAP_KEYS, UpdateNavMapDerivedValues);
@@ -1251,13 +1237,13 @@ bool CNNNavMap::ProcessMessage(unsigned msg, unsigned a, unsigned b)
         // it takes freelancer.ini [Developer] nav_map_teleport (0 when absent).
         m_DebugTeleportMode = g_DevNavMapTeleport;
 
-        // The system view's filter row. Over a system whose map is not available it can stay
-        // hidden, leaving only the universe button ([NavMap] hide_filters_when_unavailable).
+        // The system view's filter row. Over a system whose map is not available it stays
+        // hidden, leaving only the universe button.
         if (m_ViewMode != NAV_MAP_VIEW_UNIVERSE)
         {
             m_UniverseButton->Show();
-            bool const showFilters = !s_HideFiltersWhenUnavailable ||
-                                     (m_CurrentSystem != nullptr && !IsSkippedSystem(m_CurrentSystem));
+            bool const showFilters =
+                m_CurrentSystem != nullptr && !IsSkippedSystem(m_CurrentSystem);
             if (showFilters)
             {
                 m_LabelButton->Show();

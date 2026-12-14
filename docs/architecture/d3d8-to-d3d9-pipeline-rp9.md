@@ -1,6 +1,7 @@
 ---
 title: Frame rendering and Direct3D 9 translation
-summary: Trace a planet, a ship and a comm portrait through the scene renderer and see which Direct3D 9 calls draw each layer.
+summary: How the client builds and renders a space or base frame layer by layer, and how RP9.dll translates Direct3D 8 state, buffers and materials to Direct3D 9.
+cover: media/d3d8-to-d3d9-pipeline-rp9/cover.svg
 audience:
   - contributors
   - modders
@@ -121,7 +122,7 @@ caption: Background rendering depends on the camera's position in the nebula and
 
 In the Manhattan capture the first 15 draws build the star sphere. [[DrainBucket2Special]] extends the far plane to 250,000 m and draws the distant asteroid band and nebula shell with depth testing off (16–26). [[DrainMeshAndAsteroids]] restores the near scene's depth settings. Stations and the docking ring precede the planet in the sorted list. For a planet, the sort key subtracts the squared radius from the squared distance to its centre.
 
-The `[Space] distant_far_plane` setting in `decomp_extended.ini` applies to distant passes. Ships still use the ordinary draw range. For a system with `space_farclip`, [[SpaceSetFarClip]] sets that range 1,000 m short of the far plane. Without it, [[SpaceResetFarClip]] uses `[Space] default_draw_range` (20,000 m by default).
+The `[Space] distant_far_plane` setting in `decomp_extended.ini` applies to distant passes. Ships still use the ordinary draw range. For a system with `space_farclip`, [[SpaceSetFarClip]] sets that range 1,000 m short of the far plane. Without it, [[SpaceResetFarClip]] uses `[Space] default_draw_range` (60,000 m by default).
 
 ### Ships, sun and comm portrait
 
@@ -301,10 +302,10 @@ Texture-stage changes follow a different path. In the Manhattan frame, draw 99 s
 
 [[EndClientRenderScene]] closes the scene. [[PresentClientRenderFrame]] reaches [[CDirectX9::SwapBuffers]]. In a window, RP9 translates `COPY_VSYNC` to `COPY` with interval `ONE` and uses `IMMEDIATE` for unsynchronised `COPY`. If `HANDLE_SWAPLOSS = 1` and both `Present` and `TestCooperativeLevel` return `D3DERR_DEVICELOST`, RP9 calls `CreateBuffers` with the saved mode.
 
-Two display settings in `decomp_extended.ini` affect comparisons between a capture and the game window. [[src/Freelancer/Client/Core/EngineSettings.cpp]] sends both to RP9.
+Two RP9 behaviours affect comparisons between a capture and the game window.
 
-- `[Display] window_gamma` applies gamma correction just before `Present` on devices supporting pixel shader 2.0. Disabling it restores the original windowed behaviour.
-- `[Graphics] multisample_count` requests four samples per pixel by default. RP9 chooses the highest count up to that request supported by both colour and depth formats. With `[RenderPipeline] LOCKABLE_BACKBUFFER = 1` in `DACOM.INI`, RP9 disables multisampling.
+- Windowed gamma correction (`WindowGamma.cpp`) is always on in windowed and borderless modes on devices supporting pixel shader 2.0, applying the gamma ramp just before `Present`.
+- `[Graphics] multisample_count` in `decomp_extended.ini` (sent to RP9 by [[src/Freelancer/Client/Core/EngineSettings.cpp]]) requests four samples per pixel by default. RP9 chooses the highest count up to that request supported by both colour and depth formats. With `[RenderPipeline] LOCKABLE_BACKBUFFER = 1` in `DACOM.INI`, RP9 disables multisampling.
 
 [[CDirectX9::LockBuffer]] requires the lockable flag. It copies the full target into system memory with `GetRenderTargetData`, or a subrectangle through [[Rp9LoadSurfaceFromSurface]] for a window override. The read-only pixels remain valid until [[CDirectX9::UnlockBuffer]]. [[CDirectX9::PrintScreen]] reads the front buffer separately.
 

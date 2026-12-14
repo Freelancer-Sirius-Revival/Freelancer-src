@@ -1159,7 +1159,7 @@ void CNNNavMap::PlaceItems()
                     NavMapReloadItemMesh(item, "NNM_SM_INFO_POSITION");
             }
         }
-        else if (g_NavMapClampItemsToMap)
+        else
         {
             // The rest clamped to the extents.
             if (item->Position.x > m_MapExtentX)

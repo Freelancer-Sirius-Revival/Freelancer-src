@@ -93,9 +93,9 @@ public:
         WinControlHalfExtentsFromMesh(&m_ThumbMouse, &m_ThumbHolder);
     }
     int GetValue() const { return m_Value; }
-    // The mouse wheel ([Interface] wheel_scrolls_lists): the value moved by lines button steps
-    // (negative toward the minimum) and reported as a button press reports it. False for a
-    // slider, which the wheel leaves alone.
+    // Mouse wheel scrolling: the value moved by lines button steps (negative toward the
+    // minimum) and reported as a button press reports it. False for a slider, which the wheel
+    // leaves alone.
     bool ScrollByWheel(int lines);
 
 private:

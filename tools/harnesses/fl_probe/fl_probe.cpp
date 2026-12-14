@@ -15247,7 +15247,16 @@ void AdvanceScenarioPreSwap(void* pipeline) {
         // retry_from, at most `retries` times; then wait_control_timeout fails the run as
         // wait_event_timeout does.
         if (step.action == StepAction::WaitControl) {
+            // Separate time spent animating from a long frame that delays the control.
+            // Sample once per frame, even when a fallback lookup spans several frames.
+            static LONGLONG previousQpc = 0;
+            static double maxFrameMs = 0.0;
+            const LONGLONG qpc = RealQpcNow();
+            const double frameMs = g_StepPhaseInitialized
+                ? static_cast<double>(qpc - previousQpc) * 1000.0 / g_QpcFrequency : 0.0;
+            previousQpc = qpc;
             if (!g_StepPhaseInitialized) {
+                maxFrameMs = 0.0;
                 g_StepPhaseInitialized = true;
                 g_StepTimerStarted = true;
                 g_StepStartMs = now;
@@ -15259,6 +15268,7 @@ void AdvanceScenarioPreSwap(void* pipeline) {
                     StartLookupAttempt(step, true);
                 }
             }
+            maxFrameMs = (std::max)(maxFrameMs, frameMs);
             bool present = false;
             if (g_StepSubPhase == 20) {
                 RegistryControl rc;
@@ -15308,14 +15318,15 @@ void AdvanceScenarioPreSwap(void* pipeline) {
             if (retrying) {
                 ++g_StepRetryCounts[step.order];
             }
-            char msg[480];
+            char msg[560];
             std::snprintf(msg, sizeof(msg),
                           "\"event\":\"%s\",\"step\":%d,\"state\":\"%s\",\"control\":\"%s\",\"control_parent\":\"%s\","
-                          "\"waited_s\":%.3f,\"lookups\":%d,\"retries\":%d,\"frame\":%d",
+                          "\"waited_s\":%.3f,\"last_frame_ms\":%.3f,\"max_frame_ms\":%.3f,"
+                          "\"lookups\":%d,\"retries\":%d,\"frame\":%d",
                           done ? "wait_control_done" : (retrying ? "wait_control_missed" : "wait_control_timeout"),
                           step.order, step.expectAbsent ? "absent" : "present",
                           JsonEscape(step.controlName).c_str(), JsonEscape(step.controlParent).c_str(), waitedSec,
-                          g_Lookup.attempt, g_StepRetryCounts[step.order], g_TotalFrames);
+                          frameMs, maxFrameMs, g_Lookup.attempt, g_StepRetryCounts[step.order], g_TotalFrames);
             WriteLogLine(msg);
             if (retrying) {
                 for (size_t i = 0; i < g_Config.steps.size(); ++i) {
@@ -19785,8 +19796,8 @@ void DrawSceneMarker(ScenePainter& p, const SceneMarker& m) {
             }
             ++shown;
             const double r = std::fabs(g_SceneView.xScale) * s.radius / depth;
-            // A sphere recorded for another system is dashed and named; whether it applies here
-            // depends on [Fixes] population_sphere_per_system.
+            // A sphere recorded for another system is dashed and named; the decomp always
+            // scopes random-mission spheres to their own system (GA-054).
             const bool otherSystem = s.system != 0 && s.system != system;
             const COLORREF color = m.color;
             p.Circle(x, y, r, color, 3, otherSystem ? PS_DASH : PS_SOLID);

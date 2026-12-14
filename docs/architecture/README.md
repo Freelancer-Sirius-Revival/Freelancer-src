@@ -30,6 +30,7 @@ Required front-matter fields:
 - `summary`: one-sentence summary shown on the guide index page.
 - `audience`: list containing one or more of `contributors`, `modders`.
 - `symbols`: list of primary symbol anchors this article explains. Each entry is validated against the extracted model and linked on the symbol page.
+- `cover` (optional): relative image path under `docs/architecture/` (for example `media/<slug>/cover.svg`) displayed as the 16:9 card cover on the Guides index and banner at the top of the guide.
 - `depends_on` (optional): list of guide slugs a reader should read first.
 - `pipeline_test` (optional, default `false`): marks a placeholder guide used only to exercise the build pipeline.
 

@@ -1,6 +1,7 @@
 ---
 title: Beam light crash fix and per-object lighting
-summary: See why the original client can crash when a beam carries a light and how the client chooses which lights reach a ship.
+summary: How the client selects up to 8 dynamic lights per object, detaches lights on object destruction to prevent the retail beam-light crash, and layers lit geometry with additive effects.
+cover: media/object-lights-and-beam-lights/cover.svg
 audience:
   - contributors
   - modders

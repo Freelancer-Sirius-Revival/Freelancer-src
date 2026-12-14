@@ -56,27 +56,6 @@ struct GroupPositionEntry {
 };
 static_assert(sizeof(GroupPositionEntry) == 0x18, "GroupPositionEntry is 0x18 bytes");
 
-// PlayerLaunch places the server's copy of a launching ship where the owner's client starts the
-// launch ([Fixes] launch_copy_on_path); off, at the launch point.
-bool s_FixLaunchCopyOnPath = true;
-
-const DecompExtended::Key LAUNCH_FIX_KEYS[] = {
-    DecompExtended::Bool("Fixes", "launch_copy_on_path", &s_FixLaunchCopyOnPath, true,
-                         DecompExtended::SIDE_SERVER,
-                         "In multiplayer the client of a player who launches from a docking "
-                         "ring starts the ship 240 m behind the launch point and moves it out "
-                         "along the launch path. The original server places its copy of the ship "
-                         "at the launch point, and at the client's first position report the "
-                         "copy slides about 190 m backwards within a tenth of a second; other "
-                         "players see the ship appear at the launch point and jump back the same "
-                         "way. On, the server places its copy where the client starts the "
-                         "launch, and the ship moves out of the ring for everyone as it does for "
-                         "its pilot. Launches from stations and capital ships start at the launch "
-                         "point either way."),
-};
-
-DecompExtended::Registration s_LaunchFixKeysRegistration(LAUNCH_FIX_KEYS);
-
 // Where the owner's client has a ship that launches from the object launchObjID of sys when the
 // launch starts, for a ship placed at shipPos with orientation shipOrient (LaunchPathStart).
 // Without a launch object the client starts the ship at shipPos.
@@ -329,8 +308,8 @@ void IServerImpl::PlayerLaunch(unsigned int shipID, unsigned int sessionID) {
 
     // LAUNCH above carries the launch point. In multiplayer the server's copy starts where the
     // owner's client starts the launch, so that the client's first position report continues
-    // from the copy's place ([Fixes] launch_copy_on_path).
-    if (s_FixLaunchCopyOnPath && !SinglePlayer())
+    // from the copy's place (GA-211).
+    if (!SinglePlayer())
         req.Position = ClientLaunchStart(sys, launchObjID, req.Position, launchOrient);
 
     // The zero velocities are stored again although the request already holds them.

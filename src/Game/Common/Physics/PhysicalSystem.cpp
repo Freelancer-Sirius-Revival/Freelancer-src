@@ -80,11 +80,6 @@ namespace
                            true, DecompExtended::SIDE_MUST_MATCH,
                            "Objects moving slowly get 0.1 extra linear and angular damping, so "
                            "they come to rest (ships, loot, planets alike)."),
-        DecompExtended::Bool("Physics", "freeze_resting_objects", &g_IvpFreezeRestingCores, true,
-                           DecompExtended::SIDE_MUST_MATCH,
-                           "Objects that have not moved for a while leave the simulation until "
-                           "something touches them; false keeps every object simulated (costs "
-                           "time)."),
     };
 
     DecompExtended::Registration s_PhysicsKeysRegistration(PHYSICS_KEYS, ApplyCollisionTolerance);

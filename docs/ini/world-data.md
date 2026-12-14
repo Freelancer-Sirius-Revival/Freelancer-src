@@ -515,7 +515,7 @@ log = $Window, -1, 1
 log = $Text, 65536, 5
 ```
 
-Besides `[Error]`, the client opens one extra fixed channel `FLSpew.txt` in the per-user local data folder (kind -1, severity 7) after reading the section ([Main.cpp](../../src/Freelancer/Client/Core/Main.cpp#L780)).
+Besides `[Error]`, the client opens one extra fixed channel `FLSpew.txt` in the per-user local data folder (kind -1, severity 7) after reading the section ([Main.cpp](../../src/Freelancer/Client/Core/Main.cpp#L736)).
 
 ---
 

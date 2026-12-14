@@ -79,10 +79,6 @@ namespace
     // Whether the ship name and sub-target name are typed out ([TargetPanel] name_typewriter).
     bool s_NameTypewriter = false;
 
-    // Whether a ship target shows the sub-target arrows only when it is a capital ship
-    // ([TargetPanel] subtarget_buttons_capital_only).
-    bool s_SubTargetButtonsCapitalOnly = false;
-
     // The length of the panel's minimize / maximize move and scale ([TargetPanel]
     // animation_time).
     float s_PanelAnimationSeconds = 0.3f;
@@ -113,11 +109,6 @@ namespace
                            DecompExtended::SIDE_CLIENT,
                            "The target panel types the target's name and sub-target name out "
                            "at 20 ms per character; false shows them whole at once."),
-        DecompExtended::Bool("TargetPanel", "subtarget_buttons_capital_only",
-                           &s_SubTargetButtonsCapitalOnly, false, DecompExtended::SIDE_CLIENT,
-                           "The previous and next sub-target buttons of the target panel show "
-                           "for capital ships only among ships; false shows them for every "
-                           "ship with sub-targets (fighters' weapons and equipment as well)."),
         DecompExtended::Float("TargetPanel", "animation_time", &s_PanelAnimationSeconds, 0.3f,
                             DecompExtended::SIDE_CLIENT, "s",
                             "Length of the target panel's minimize and maximize animation.")
@@ -1932,14 +1923,8 @@ void CHUDTarget::UpdateButtons(bool full)
     CObject* const viewCObject = CObjectOfObjRw(WatchedObject(m_ViewObject));
     CShip* const viewShip = ObjectCast<CShip>(viewCObject, CObject::CLASS_SHIP);
 
-    // The sub-target arrows: a view with live sub-targets, and a ship only with OBJ_CAPITAL
-    // (s_SubTargetButtonsCapitalOnly).
-    bool subTargets = WatchedObject(m_ViewObject) != nullptr && m_SubTargetCount > 0;
-    if (s_SubTargetButtonsCapitalOnly && viewShip != nullptr &&
-        (viewShip->GetType() & OBJ_CAPITAL) == 0)
-    {
-        subTargets = false;
-    }
+    // The sub-target arrows: shown for any view with live sub-targets.
+    bool const subTargets = WatchedObject(m_ViewObject) != nullptr && m_SubTargetCount > 0;
     uintptr_t const arrowHide = (subTargets && m_Expanded != 0) ? 0 : 1;
     if (m_PreviousButton != nullptr && full)
     {

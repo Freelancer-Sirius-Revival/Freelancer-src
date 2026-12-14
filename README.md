@@ -78,13 +78,16 @@ The gameplay is the original's: the numbers, the economy, the AI and the physics
 and so are the bytes of network packets and save files. The differences a player, server owner
 or modder meets:
 
-- **Settings with modern defaults.** The game starts in a borderless window that covers the
-  monitor at the desktop's resolution (`[Display] mode`; exclusive full screen and a framed
-  window are the other modes). 36 settings default to a modern value, and each can be set back
-  to the original's value. [docs/deviations.md](docs/deviations.md) lists them.
-- **Bugs of the original are fixed.** A fix that changes what is seen or played is switched by a
-  key in `[Fixes]` of `decomp_extended.ini`; most of these keys are on by default
-  ([docs/deviations.md](docs/deviations.md#fixes-on-by-default) gives the numbers).
+- **Modern defaults and always-on improvements.** The game starts in a borderless window that
+  covers the monitor at the desktop's resolution (`[Display] mode`; exclusive full screen and a
+  framed window are the other modes). 25 settings default to a modern value and can be set back
+  to the original's value, while unconditional improvements (such as windowed gamma, mouse-wheel
+  list scrolling and removing the 2003 CPU speed test and base frame-rate cap) are always on.
+  [docs/deviations.md](docs/deviations.md) lists all of them and explains why.
+- **Bugs of the original are fixed.** Bug fixes with no gameplay or art trade-off are always on
+  without a toggle; the 5 fixes that alter vanilla balance, AI behaviour or previously hidden
+  stock nebula visuals are opt-in keys in `[Fixes]` of `decomp_extended.ini`, off by default
+  ([docs/deviations.md](docs/deviations.md#fixes-always-on-and-opt-in)).
   [docs/retail_bugs_fixed.md](docs/retail_bugs_fixed.md) lists every fix, and
   [docs/retail_bugs_kept.md](docs/retail_bugs_kept.md) the bugs that are kept on purpose.
 - **Functions of Freelancer: HD Edition are part of the code.** The functions of the patches
@@ -103,8 +106,8 @@ or modder meets:
 ## Settings file
 
 `decomp_extended.ini` holds the decomp's own settings: values the original keeps in its code
-(distances, speeds, times, limits), the fixes of `[Fixes]`, and the display and interface
-options. It has 558 keys in 109 sections. The programs read it from the data folder and from
+(distances, speeds, times, limits), the opt-in fixes of `[Fixes]`, and the display and interface
+options. It has 517 keys in 108 sections. The programs read it from the data folder and from
 beside the EXE; where both files set a key, the value beside the EXE counts, so a mod ships its
 values in `DATA` and a player overrides them in the program folder. A key that is not set keeps
 its default. `bin\decomp_extended.ini` is a template with every key commented out at its

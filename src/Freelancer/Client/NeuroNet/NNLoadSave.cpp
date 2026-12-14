@@ -10,6 +10,8 @@
 #include "Common/Graphics/FadeToBlack.h"
 #include "Interface/EventHandler.h"
 #include "Common/Fonts/IDsStrings.h"
+#include "Common/Fonts/IFont.h"
+#include "Interface/Controls/TextWin.h"
 #include "Common/Mouse.h"
 #include "Network/LoginMgr.h"
 #include "Interface/Controls/NNButtonControl.h"
@@ -56,18 +58,9 @@ namespace
     char const CLOSE_MESH[] = "Interface\\NeuroNet\\Inventory\\x.3db";
     wchar_t const EMPTY_TEXT[] = L"";
 
-    // Half the width of the five page buttons' hit boxes.
-    float s_ButtonHalfWidth = 0.13f;
-
-    const DecompExtended::Key LOAD_SAVE_KEYS[] = {
-        DecompExtended::Float("Interface", "load_save_button_half_width", &s_ButtonHalfWidth,
-                            0.13f, DecompExtended::SIDE_CLIENT, "screen units",
-                            "Half the width of the area that takes clicks on each button of the "
-                            "load and save page.")
-            .AtLeast(0.0),
-    };
-
-    DecompExtended::Registration s_LoadSaveKeysRegistration(LOAD_SAVE_KEYS);
+    // Half the width of the five page buttons' hit boxes (retail 0.089 leaves the right half
+    // unclickable; 0.13 covers the full button width).
+    constexpr float s_ButtonHalfWidth = 0.13f;
 } // namespace
 
 // Retail: 0x00485960
@@ -777,6 +770,61 @@ void CNNLoadSave::SaveGame()
     m_ListRefreshed = 1;
 }
 
+// Both load screens and the save dialog use two adjacent lists with a shared
+// selection. Reserve the widest local date and time across all rows so scrolling
+// never moves the column boundary. Keep the outside edges and scrollbar fixed.
+void FitSaveListColumns(CUIListBoxBase& names, CUIListBoxBase& times, float depth)
+{
+    float pixelsPerUnit = 0.0f;
+    float height = 0.0f;
+    TextWinProjectExtent(1.0f, 0.0f, depth, &pixelsPerUnit, &height);
+    if (pixelsPerUnit <= 0.0f || names.Font == nullptr || times.Font == nullptr)
+        return;
+
+    int extent[2] = {};
+    int widest = 0;
+    for (int row = 0; row < times.ItemCount; ++row)
+    {
+        if (times.Items[row] == nullptr)
+            continue;
+        times.Font->MeasureString(extent, times.Items[row]->GetTextBuffer(), -1);
+        if (extent[0] > widest)
+            widest = extent[0];
+    }
+
+    // ListBox rounds the projected width down to whole pixels.
+    float const extra = (widest + 1) / pixelsPerUnit - times.Width;
+    if (extra > 0.0f && extra < names.Width)
+    {
+        names.Width -= extra;
+        times.Width += extra;
+        times.Placement.translation.x -= extra;
+    }
+
+    // Shorten only the displayed label. The edit box and the confirmation
+    // dialog still use the full description from the save record.
+    int const gap = names.Font->GetLineHeight() / 6;
+    int const available = (int)(names.Width * pixelsPerUnit) - gap;
+    names.Font->MeasureString(extent, L"...", -1);
+    int const prefixWidth = available - extent[0];
+    if (prefixWidth <= 0)
+        return;
+    for (int row = 0; row < names.ItemCount; ++row)
+    {
+        if (names.Items[row] == nullptr)
+            continue;
+        wchar_t const* const name = names.Items[row]->GetTextBuffer();
+        names.Font->MeasureString(extent, name, -1);
+        if (extent[0] > available)
+        {
+            int const count = names.Font->ProbeString(prefixWidth, name, -1);
+            std::wstring label(name, count);
+            label += L"...";
+            names.SetItemText(row, label.c_str());
+        }
+    }
+}
+
 // Use all listed characters to choose the next save number before limiting the visible list.
 // Retail: 0x004877f0
 void CNNLoadSave::RefreshSaveList()
@@ -853,6 +901,8 @@ void CNNLoadSave::RefreshSaveList()
         m_NameList.SetItemText(index, m_Entries[index].Name.c_str());
         m_TimeList.SetItemText(index, m_Entries[index].Time.c_str());
     }
+    FitSaveListColumns(m_NameList, m_TimeList, m_TimeListOffset[2]);
+    m_TimeListOffset[0] = m_NameListOffset[0] + m_NameList.Width;
 
     if (count - m_VisibleRows + 1 <= 1)
     {

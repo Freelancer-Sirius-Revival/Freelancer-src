@@ -24,22 +24,6 @@ namespace
         return ContentMathEngine();
     }
 
-    // SystemZone::Parse leaves an exclusion zone out of the lawful mission zones ([Fixes]
-    // mission_zones_skip_exclusions); off, every zone with "vignette" in its nickname is one.
-    bool s_FixMissionZonesSkipExclusions = true;
-
-    const DecompExtended::Key MISSION_ZONE_FIX_KEYS[] = {
-        DecompExtended::Bool("Fixes", "mission_zones_skip_exclusions",
-                             &s_FixMissionZonesSkipExclusions, true, DecompExtended::SIDE_SERVER,
-                             "The original makes every zone with vignette in its nickname a "
-                             "lawful random mission zone, also the 72 asteroid field exclusion "
-                             "zones of the vignettes. On, exclusion zones are left out: lawful "
-                             "random missions no longer sit in the holes cut into asteroid "
-                             "fields. Takes effect when the universe is loaded."),
-    };
-
-    DecompExtended::Registration s_MissionZoneFixKeysRegistration(MISSION_ZONE_FIX_KEYS);
-
     // True when text contains word, letters compared without case.
     bool ContainsNoCase(char const* text, char const* word)
     {
@@ -188,10 +172,8 @@ bool SystemZone::Parse(INIReader* reader, ZonePathLabel* pathLabel, bool loadEnc
             }
             else if (strstr(reader->GetValueString(), "vignette") != nullptr)
             {
-                // With s_FixMissionZonesSkipExclusions the exclusion zone of a vignette is no
-                // mission zone.
-                if (!s_FixMissionZonesSkipExclusions ||
-                    !IsExclusionZone(ZoneID, reader->GetValueString()))
+                // The exclusion zone of a vignette is no mission zone (GA-055).
+                if (!IsExclusionZone(ZoneID, reader->GetValueString()))
                     Lawful = true;
             }
         }

@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" width="640" height="360">
+  <defs>
+    <pattern id="grid_d3d8tod3d9pipelinerp9" width="32" height="32" patternUnits="userSpaceOnUse">
+      <path d="M 32 0 L 0 0 0 32" fill="none" stroke="#132339" stroke-width="1"/>
+    </pattern>
+    <linearGradient id="bg_d3d8tod3d9pipelinerp9" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0b182c"/>
+      <stop offset="100%" stop-color="#050a12"/>
+    </linearGradient>
+    <linearGradient id="glow_d3d8tod3d9pipelinerp9" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#5cc8ff" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#5cc8ff" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <rect width="640" height="360" fill="url(#bg_d3d8tod3d9pipelinerp9)"/>
+  <rect width="640" height="360" fill="url(#grid_d3d8tod3d9pipelinerp9)"/>
+  <rect x="0" y="0" width="640" height="3" fill="#5cc8ff" opacity="0.65"/>
+  <!-- HUD corner brackets -->
+  <path d="M18 38 V18 H38 M602 18 H622 V38 M18 322 V342 H38 M602 342 H622 V322" fill="none" stroke="#5cc8ff" stroke-width="2" opacity="0.7"/>
+  <!-- Header row -->
+  <rect x="34" y="30" width="105" height="24" fill="url(#glow_d3d8tod3d9pipelinerp9)" stroke="#5cc8ff" stroke-width="1"/>
+  <text x="45" y="46.5" fill="#5cc8ff" font-family="ui-monospace, 'JetBrains Mono', Consolas, monospace" font-size="12.5" font-weight="600" letter-spacing="0.8">RENDERING</text>
+  <text x="604" y="46.5" text-anchor="end" fill="#7f93ad" font-family="ui-monospace, 'JetBrains Mono', Consolas, monospace" font-size="12">RP9.dll · Direct3D 9</text>
+  <!-- Central schematic -->
+  <g transform="translate(54,88)">
+    <polygon points="28,142 222,102 362,142 168,182" fill="rgba(43,143,208,0.22)" stroke="#2b8fd0" stroke-width="1.5"/>
+    <polygon points="28,108 222,68 362,108 168,148" fill="rgba(63,191,138,0.20)" stroke="#3fbf8a" stroke-width="1.5"/>
+    <polygon points="28,74 222,34 362,74 168,114" fill="rgba(182,156,255,0.22)" stroke="#b69cff" stroke-width="1.5"/>
+    <polygon points="28,40 222,0 362,40 168,80" fill="rgba(255,179,71,0.22)" stroke="#ffb347" stroke-width="1.5"/>
+    <line x1="362" y1="40" x2="404" y2="40" stroke="#ffb347" stroke-width="1.5"/>
+    <text x="412" y="44" fill="#ffcf8a" font-family="ui-monospace, Consolas, monospace" font-size="12.5">HUD &amp; Win3D</text>
+    <line x1="362" y1="74" x2="404" y2="74" stroke="#b69cff" stroke-width="1.5"/>
+    <text x="412" y="78" fill="#d2c4ff" font-family="ui-monospace, Consolas, monospace" font-size="12.5">Alchemy &amp; Sun</text>
+    <line x1="362" y1="108" x2="404" y2="108" stroke="#3fbf8a" stroke-width="1.5"/>
+    <text x="412" y="112" fill="#9ef0c4" font-family="ui-monospace, Consolas, monospace" font-size="12.5">Planets &amp; Ships</text>
+    <line x1="362" y1="142" x2="404" y2="142" stroke="#5cc8ff" stroke-width="1.5"/>
+    <text x="412" y="146" fill="#a8e2ff" font-family="ui-monospace, Consolas, monospace" font-size="12.5">Star Sphere</text>
+    <text x="195" y="198" text-anchor="middle" fill="#5f7391" font-family="ui-monospace, Consolas, monospace" font-size="11.5">Depth clear before HUD · Deferred state flush</text>
+  </g>
+  <!-- Footer telemetry bar -->
+  <line x1="34" y1="306" x2="606" y2="306" stroke="#1a2d47" stroke-width="1"/>
+  <text x="34" y="328" fill="#8ea3bd" font-family="ui-monospace, 'JetBrains Mono', Consolas, monospace" font-size="12">TRANSLATION: D3D8 IRenderPipeline → Rp9RenderStateCache → IDirect3DDevice9</text>
+</svg>

@@ -1,5 +1,5 @@
 // FLServer.exe crash reporting: the unhandled-exception filter. It closes a hosted DirectPlay
-// session (CDPServer::CrashCleanup), runs dxdiag, and hands the crash report to Dr. Watson.
+// session (CDPServer::CrashCleanup) and hands the crash report to Dr. Watson.
 //
 // Non-MFC translation unit on purpose: no StdAfx.h, so Net.h and ErrorHandler.h
 // can be included without the MFC CObject clash. InstallCrashHandler is declared in
@@ -10,7 +10,6 @@
 #include "CrashReport.h"
 
 #include "DALib/Net.h"
-#include "Common/CrashReportKeys.h"
 #include "Common/ErrorHandler.h"
 #include "SDK/DwSharedMem.h"
 
@@ -22,60 +21,8 @@
 // Helpers local to this file.
 namespace
 {
-	// The '|'-separated list of files Dr. Watson attaches. In FLServer.exe only
-	// AppendDxDiagReport writes it, so it holds at most the dxdiag report.
-	wchar_t s_CrashReportFiles[0x410];
-
 	// The application name handed to Dr. Watson (0x80 wchar, the last one forced to zero).
 	wchar_t s_CrashAppName[0x80];
-
-	// Run "dxdiag.exe <temp>\dxdiag.txt", wait up to 60 s and, unless
-	// it timed out, append the report path to s_CrashReportFiles. Nothing without
-	// [Crash] run_dxdiag.
-	// Retail: 0x00408b70
-	void AppendDxDiagReport()
-	{
-		if (!CrashReport::g_RunDxDiag)
-			return;
-
-		STARTUPINFOA startupInfo;
-		memset(&startupInfo, 0, sizeof(startupInfo));
-		PROCESS_INFORMATION processInfo;
-		processInfo.hProcess = NULL;
-		processInfo.hThread = NULL;
-		processInfo.dwProcessId = 0;
-		startupInfo.cb = sizeof(startupInfo);
-		processInfo.dwThreadId = 0;
-
-		char reportPath[MAX_PATH];
-		GetTempPathA(MAX_PATH, reportPath);
-		strcat(reportPath, "dxdiag.txt");
-
-		char commandLine[0x104];
-		wsprintfA(commandLine, "dxdiag.exe %s", reportPath);
-		if (CreateProcessA(NULL, commandLine, NULL, NULL, FALSE,
-			CREATE_DEFAULT_ERROR_MODE | NORMAL_PRIORITY_CLASS, NULL, NULL, &startupInfo,
-			&processInfo) == 0)
-		{
-			return;
-		}
-
-		if (WaitForSingleObject(processInfo.hProcess, 60000) != WAIT_TIMEOUT)
-		{
-			if (wcslen(s_CrashReportFiles) != 0)
-			{
-				wcscat(s_CrashReportFiles, L"|");
-			}
-			size_t length = wcslen(s_CrashReportFiles);
-			MultiByteToWideChar(CP_UTF8, 0, reportPath, -1, s_CrashReportFiles + length,
-				(int)(0x410 - length));
-			// As in the original, the terminator lands 0x104 wchar past the old end, not after
-			// the appended text.
-			s_CrashReportFiles[length + 0x104] = L'\0';
-		}
-		CloseHandle(processInfo.hProcess);
-		CloseHandle(processInfo.hThread);
-	}
 
 	// The shared block the crash reporter reads, in bytes.
 	DWORD const CRASH_BLOCK_BYTES = sizeof(DwSharedMem);
@@ -182,9 +129,9 @@ namespace
 		GetModuleFileNameA(NULL, modulePath, MAX_PATH);
 		MultiByteToWideChar(CP_UTF8, 0, modulePath, -1, block->ModuleFileName, MAX_PATH);
 
-		AppendDxDiagReport();
-		memcpy(block->AdditionalFiles, s_CrashReportFiles,
-			(wcslen(s_CrashReportFiles) + 1) * sizeof(wchar_t));
+		// The original runs dxdiag.exe here (up to 60 s); the decomp skips it so a crash exits
+		// without hanging on dxdiag.
+		block->AdditionalFiles[0] = L'\0';
 
 		ErrorHandler::Deactivate();
 

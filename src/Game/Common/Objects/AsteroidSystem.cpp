@@ -59,8 +59,6 @@ namespace
 
     // ComputeCubeID's cell size per axis (x, y, z) as a power of two: 2^shift metres.
     int s_CubeIDCellShift[3] = {7, 7, 7};
-    // ComputeCubeID gives 0 (no cube) to a point outside the id's bit fields.
-    bool s_CubeIDRangeCheck = true;
 
     const DecompExtended::Key CUBE_ID_KEYS[] = {
         DecompExtended::IntList("AsteroidField", "cube_id_cell_shift", s_CubeIDCellShift, nullptr,
@@ -71,12 +69,6 @@ namespace
                               "Cubes in one cell share an id and only one of them is filled: "
                               "keep the cell at or below the fields' cube_size.")
             .Range(0.0, 31.0),
-        DecompExtended::Bool("AsteroidField", "cube_id_range_check", &s_CubeIDRangeCheck, true,
-                           DecompExtended::SIDE_MUST_MATCH,
-                           "On: asteroid cubes beyond the reach of the cube id (see "
-                           "cube_id_cell_shift) get no id and no asteroids. Off: they get an id "
-                           "whose high bits overflow into the neighbouring fields, so far cubes "
-                           "repeat the layouts of other cubes."),
     };
 
     DecompExtended::Registration s_CubeIDKeysRegistration(CUBE_ID_KEYS);
@@ -94,7 +86,7 @@ unsigned long __cdecl ComputeCubeID(Vector const& pos)
     unsigned gridY = (unsigned)std::abs(y) >> s_CubeIDCellShift[1];
     unsigned gridZ = (unsigned)std::abs(z) >> s_CubeIDCellShift[2];
 
-    if (s_CubeIDRangeCheck && (gridX >= 0x400 || gridY >= 0x200 || gridZ >= 0x400))
+    if (gridX >= 0x400 || gridY >= 0x200 || gridZ >= 0x400)
         return 0;
 
     if (x < 0)

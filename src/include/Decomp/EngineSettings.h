@@ -34,9 +34,6 @@ extern "C"
     // RP9.dll: the samples per pixel of the back buffer (2 to 16; 0 or 1 none), from the next
     // device creation or reset.
     ENGINE_SETTINGS_API void __cdecl Rp9SetMultiSampleCount(unsigned long count);
-    // RP9.dll: whether a game in a window draws its picture through the gamma ramp before it is
-    // presented (Direct3D applies the device ramp in exclusive full screen only).
-    ENGINE_SETTINGS_API void __cdecl Rp9SetWindowGamma(bool enable);
     // RP9.dll, a query: the monitor of the adapter the pipeline started on (an HMONITOR), null
     // before the first Startup.
     ENGINE_SETTINGS_API struct HMONITOR__* __cdecl Rp9GetAdapterMonitor();
@@ -44,8 +41,6 @@ extern "C"
     // RendComp.dll: the far end of the one LOD range an archetype claimed by a plugin gets
     // (sphere planets and suns), for archetypes registered after the call.
     ENGINE_SETTINGS_API void __cdecl RendCompSetSingleLodDistance(float distance);
-    // RendComp.dll: false tessellates sphere meshes at their highest level at any distance.
-    ENGINE_SETTINGS_API void __cdecl RendCompSetSphereDetailByDistance(bool byDistance);
 
     // SoundManager.dll: DSBCAPS_GLOBALFOCUS in the flags of the sound buffers created after the
     // call (audible while the window is inactive).
@@ -56,14 +51,4 @@ extern "C"
     // SoundStreamer.dll: DSBCAPS_GLOBALFOCUS in the flags of the stream buffers created after
     // the call.
     ENGINE_SETTINGS_API void __cdecl SoundStreamerSetGlobalFocus(bool globalFocus);
-
-    // Shading.dll: false gives a 24-bit TGA texture the GPU format of a 32-bit source.
-    ENGINE_SETTINGS_API void __cdecl ShadingSetTga24BitSourceFormat(bool keep);
-
-    // alchemy.dll: true blends the outer keys of an effect's ramp of colour ramps by the eased
-    // segment position of the outer time; false by the particle's age, as the original does.
-    ENGINE_SETTINGS_API void __cdecl AlchemySetColourRampBlend(bool fix);
-    // alchemy.dll: true examines every key of an animated transform channel when its channel
-    // flags are updated; false only the first, as the original does.
-    ENGINE_SETTINGS_API void __cdecl AlchemySetTransformAllKeys(bool fix);
 }

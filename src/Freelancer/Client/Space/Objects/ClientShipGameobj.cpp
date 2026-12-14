@@ -562,7 +562,7 @@ IObjRW* CClientShipGameobj::PickNextTarget(int connectionID)
         bool listed = false;
         if (!ship->IsEnemy(other))
             continue;
-        if (IsGroupMemberShownNeutral(this, other))
+        if (IsPlayerGroupMember(this, other))
             continue;
         if (other->IsDying())
             continue;

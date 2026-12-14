@@ -383,6 +383,7 @@ export interface GuideIndexEntry {
   slug: string;
   title: string;
   summary: string;
+  cover?: string | null;
   audience: string[];
   pipelineTest: boolean;
   dependsOn: string[];
@@ -581,6 +582,7 @@ export interface GuideDetail {
   sourcePath: string;
   title: string;
   summary: string;
+  cover?: string | null;
   audience: string[];
   pipelineTest: boolean;
   dependsOn: string[];

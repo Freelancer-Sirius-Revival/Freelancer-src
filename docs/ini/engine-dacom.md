@@ -43,7 +43,7 @@ Most modules copy the same routine to turn a value into a number (here called th
 3. Otherwise, if the text contains `x` or `X`, it is parsed with `strtoul(text, 0, 16)` (so `0x10` is read as hexadecimal 16).
 4. Otherwise it is parsed with the MSVCRT `atoi` (which wraps modulo 2^32 on overflow and returns 0 for text such as `Light`).
 
-There is no floating-point syntax: a value such as `1.5` reads as 1. Where a D3D state is float-typed, the value must be given as the raw IEEE-754 bit pattern in hexadecimal (the built-in defaults, e.g. `0x3F800000` for 1.0, are written that way). The sound reverb keys use a separate float parser (section 8.3). Implementations: [RP9.cpp](../../src/Engine/RP9/RP9.cpp#L306), [SoundManager.cpp](../../src/Engine/SoundManager/SoundManager.cpp#L191), [TextureLibrary.cpp](../../src/Engine/Shading/TextureLibrary.cpp#L51), [MaterialBatcher.cpp](../../src/Engine/Shading/MaterialBatcher.cpp#L368), [TriMesh.cpp](../../src/Engine/RendComp/TriMesh.cpp#L47), [AppearancePool.cpp](../../src/Engine/Alchemy/AppearancePool.cpp#L477), [Deformable.cpp](../../src/Engine/Deformable2/Deformable.cpp#L666).
+There is no floating-point syntax: a value such as `1.5` reads as 1. Where a D3D state is float-typed, the value must be given as the raw IEEE-754 bit pattern in hexadecimal (the built-in defaults, e.g. `0x3F800000` for 1.0, are written that way). The sound reverb keys use a separate float parser (section 8.3). Implementations: [RP9.cpp](../../src/Engine/RP9/RP9.cpp#L306), [SoundManager.cpp](../../src/Engine/SoundManager/SoundManager.cpp#L191), [TextureLibrary.cpp](../../src/Engine/Shading/TextureLibrary.cpp#L49), [MaterialBatcher.cpp](../../src/Engine/Shading/MaterialBatcher.cpp#L368), [TriMesh.cpp](../../src/Engine/RendComp/TriMesh.cpp#L47), [AppearancePool.cpp](../../src/Engine/Alchemy/AppearancePool.cpp#L477), [Deformable.cpp](../../src/Engine/Deformable2/Deformable.cpp#L666).
 
 ---
 
@@ -302,20 +302,20 @@ Read by `CMaterialLibrary::ParseMaterialMap` ([MaterialLibrary.cpp](../../src/En
 
 ### 12.4 `[TextureLibrary]`
 
-Read in the `CTextureLibrary` start-up ([TextureLibrary.cpp](../../src/Engine/Shading/TextureLibrary.cpp#L648)) with the retail integer parser. A retail comment in `DACOM.INI` states that the client's `PerfOptions.ini` overrides these settings (see [client-audio-misc.md](client-audio-misc.md)).
+Read in the `CTextureLibrary` start-up ([TextureLibrary.cpp](../../src/Engine/Shading/TextureLibrary.cpp#L635)) with the retail integer parser. A retail comment in `DACOM.INI` states that the client's `PerfOptions.ini` overrides these settings (see [client-audio-misc.md](client-audio-misc.md)).
 
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
-| `TEXTURE_LOD_LOAD` | int | 1 | Texture level-of-detail load mode (generic slot 0). | [TextureLibrary.cpp](../../src/Engine/Shading/TextureLibrary.cpp#L669) |
-| `TEXTURE_LOD_LOAD_MIN` | int | 0 | Smallest LOD edge to load (generic slot 4), e.g. 128. | [TextureLibrary.cpp](../../src/Engine/Shading/TextureLibrary.cpp#L677) |
+| `TEXTURE_LOD_LOAD` | int | 1 | Texture level-of-detail load mode (generic slot 0). | [TextureLibrary.cpp](../../src/Engine/Shading/TextureLibrary.cpp#L656) |
+| `TEXTURE_LOD_LOAD_MIN` | int | 0 | Smallest LOD edge to load (generic slot 4), e.g. 128. | [TextureLibrary.cpp](../../src/Engine/Shading/TextureLibrary.cpp#L664) |
 
 ### 12.5 `[TextureFormatMaps]` (optional)
 
-Read by `FormatMapLoadFromParser` ([TextureLibrary.cpp](../../src/Engine/Shading/TextureLibrary.cpp#L193)); not present in the file in `bin\`s. The library first installs eight built-in rows, then appends one row per line. A line with a key beginning `cle` (three characters compared) empties the table, built-in rows included.
+Read by `FormatMapLoadFromParser` ([TextureLibrary.cpp](../../src/Engine/Shading/TextureLibrary.cpp#L191)); not present in the file in `bin\`s. The library first installs eight built-in rows, then appends one row per line. A line with a key beginning `cle` (three characters compared) empties the table, built-in rows included.
 
 | Line | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
-| `f0:f1:f2:f3:f4:f5 = FOUR` | text line, repeatable | built-in rows | Left of `=`: six fields separated by blanks or `:`; each is a non-negative integer or `*` (match anything). Fields 0 to 3 are compared with the source format's bits per pixel, red bits, green bits and blue bits; fields 4 and 5 are both compared with its alpha bits, exactly as the code does. Right of `=`: the first four characters are the FourCC of the target format class (for example `DAOP`, `DAA1`, `DAA4`, `DAA8`, `DAOT`); it must be a known format FourCC, otherwise the row maps to "no format". `;` starts a comment. Rows are tried in order, the first match wins; DXT source formats map to themselves. A line with an empty right-hand side is ignored. | [TextureLibrary.cpp](../../src/Engine/Shading/TextureLibrary.cpp#L158) |
+| `f0:f1:f2:f3:f4:f5 = FOUR` | text line, repeatable | built-in rows | Left of `=`: six fields separated by blanks or `:`; each is a non-negative integer or `*` (match anything). Fields 0 to 3 are compared with the source format's bits per pixel, red bits, green bits and blue bits; fields 4 and 5 are both compared with its alpha bits, exactly as the code does. Right of `=`: the first four characters are the FourCC of the target format class (for example `DAOP`, `DAA1`, `DAA4`, `DAA8`, `DAOT`); it must be a known format FourCC, otherwise the row maps to "no format". `;` starts a comment. Rows are tried in order, the first match wins; DXT source formats map to themselves. A line with an empty right-hand side is ignored. | [TextureLibrary.cpp](../../src/Engine/Shading/TextureLibrary.cpp#L156) |
 
 ---
 

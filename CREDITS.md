@@ -81,9 +81,9 @@ Xerx, Zephyer.
 
 ## Reports
 
-- Skotty [FLSR] reported the two defects of the random missions that the fixes
-  `population_sphere_per_system` and `mission_zones_skip_exclusions` of `[Fixes]` correct
-  (entries GA-054 and GA-055 of [docs/retail_bugs_fixed.md](docs/retail_bugs_fixed.md)).
+- Skotty [FLSR] reported the two defects of the random missions that entries GA-054 (per-system
+  population exclusion spheres) and GA-055 (skipping exclusion zones for lawful random missions) of
+  [docs/retail_bugs_fixed.md](docs/retail_bugs_fixed.md) correct.
 
 ## Libraries and fonts
 

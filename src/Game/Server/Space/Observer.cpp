@@ -1021,10 +1021,6 @@ namespace
     float s_ViewRadiusSqStranger = 5000.0f * 5000.0f;
     float s_ViewRadiusSqGroupMate = 10000.0f * 10000.0f;
 
-    // IsObjectVisible holds back the events of objects this view's client does not have
-    // ([Visibility] object_events_in_view_only); off, it lets every event through.
-    bool s_ObjectEventsInViewOnly = true;
-
     const DecompExtended::Key VISIBILITY_KEYS[] = {
         DecompExtended::Float("Visibility", "npc_view_distance", &s_ViewRadiusSqUnowned, 2500.0f,
                             DecompExtended::SIDE_SERVER, "m",
@@ -1044,13 +1040,6 @@ namespace
                             "group mate; beyond it player_view_distance applies.")
             .AtLeast(0.0)
             .Squared(),
-        DecompExtended::Bool("Visibility", "object_events_in_view_only",
-                           &s_ObjectEventsInViewOnly, true, DecompExtended::SIDE_SERVER,
-                           "A multiplayer client hears of events (damage, comms, explosions, "
-                           "jumps, group changes) only for objects within its view distances. "
-                           "Off: every event of the system reaches every player in it, also for "
-                           "objects the client was never sent; network traffic grows with the "
-                           "system's population."),
     };
 
     DecompExtended::Registration s_VisibilityKeysRegistration(VISIBILITY_KEYS);
@@ -1134,8 +1123,6 @@ std::list<SystemTrackedObject*>::iterator CObserver::FindByPointer(CSrvGameObjec
 // Retail: 0x06cf73d0
 bool CObserver::IsObjectVisible(CSrvGameObject* obj)
 {
-    if (!s_ObjectEventsInViewOnly)
-        return true;
     if (obj == nullptr)
         return true;
     if (SinglePlayer())

@@ -1330,22 +1330,6 @@ void CClientGameobj::TradeLaneSolarActivate(bool activate, unsigned shipID)
 // Helpers local to this file.
 namespace
 {
-    // TradeLaneSolarLaneSwitch switches a ring's lights off and on with its lane ([Fixes]
-    // trade_lane_lights_restore); off, it clears and replays the lane effects, and the lights
-    // stay off.
-    bool s_FixTradeLaneLightsRestore = true;
-
-    const DecompExtended::Key TRADE_LANE_FIX_KEYS[] = {
-        DecompExtended::Bool("Fixes", "trade_lane_lights_restore", &s_FixTradeLaneLightsRestore,
-                             true, DecompExtended::SIDE_CLIENT,
-                             "The original removes the lights of a trade lane ring when the "
-                             "lane is disrupted and never brings them back. On, the lights go "
-                             "off while the lane is disrupted and on again when it is "
-                             "restored."),
-    };
-
-    DecompExtended::Registration s_TradeLaneFixKeysRegistration(TRADE_LANE_FIX_KEYS);
-
     // Switches every light of a lane ring (its CELightEquip) on or off.
     void SetLaneRingLights(CClientGameobj* solarGo, bool on)
     {
@@ -1389,22 +1373,9 @@ unsigned char TradeLaneSolarLaneSwitch(CClientGameobj* solarGo, unsigned char sh
     // CEShield sends its online flag with SHIELD_ONLINE_STATE_CHANGED.
     CliTradeLaneEquipFXStepDisruptionCount(wrapper, shieldOnline != 0);
 
-    if (s_FixTradeLaneLightsRestore)
-    {
-        // The ring's lights go off while the lane is disrupted and on again when it is
-        // restored.
-        SetLaneRingLights(solarGo, CliTradeLaneEquipFXDisruptionCount(wrapper) == 0);
-    }
-    else if (CliTradeLaneEquipFXDisruptionCount(wrapper) != 0)
-    {
-        // Only lane tubes are stopped, but Clear removes every node, including the lights.
-        wrapper->GetHost()->ClearEffects(EFT_LANE_TUBE);
-    }
-    else
-    {
-        // Restore the lane effects after the last disruption.
-        CliTradeLaneEquipFXAttachLaneEffects(wrapper);
-    }
+    // Switch the ring's lights off while the lane is disrupted and on again when restored
+    // (CB-140; retail calls ClearEffects(EFT_LANE_TUBE) which removes the lights permanently).
+    SetLaneRingLights(solarGo, CliTradeLaneEquipFXDisruptionCount(wrapper) == 0);
 
     // For the side-1 node, then the side-0 node, of this ring (looked up, never created):
     // Active is set while the lane is available. During disruption the node's tl_ring_active

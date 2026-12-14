@@ -15,8 +15,8 @@ public:
 
     // Replace the selected channels. An identity ramp turns the pass off.
     void SetRamp(const D3DGAMMARAMP& ramp, unsigned int channelMask);
-    // Draws the back buffer through the ramp. Does nothing without a ramp, with
-    // [Display] window_gamma off or after the pass could not be set up on this device.
+    // Draws the back buffer through the ramp. Does nothing without a ramp or after the pass
+    // could not be set up on this device.
     void Apply(IDirect3DDevice9* device);
     // Releases what a device reset needs released (the picture copy and the state block).
     void ReleaseResetObjects();

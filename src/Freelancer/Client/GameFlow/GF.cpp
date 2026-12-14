@@ -92,21 +92,6 @@ namespace
     // Stored by SetGameflowLocationBase; the MissionBriefing state's update reads it.
     unsigned s_GameflowLocationBase = 0;
 
-    // Whether a base caps the frame rate by the performance slider ([Graphics]
-    // base_fps_cap_from_slider).
-    bool s_BaseFpsCapFromSlider = false;
-
-    const DecompExtended::Key GAMEFLOW_KEYS[] = {
-        DecompExtended::Bool("Graphics", "base_fps_cap_from_slider", &s_BaseFpsCapFromSlider,
-                           false, DecompExtended::SIDE_CLIENT,
-                           "In a base, and in its cutscenes, the frame rate is capped at 20 or "
-                           "30 frames per second while the performance setting fps_20_cap or "
-                           "fps_30_cap of rtcslider.ini is in force; false keeps max_fps there "
-                           "as in space."),
-    };
-
-    DecompExtended::Registration s_GameflowKeysRegistration(GAMEFLOW_KEYS);
-
     // The shared first half of TrackHotspotMouseMove and TrackHotspotMouseButton, and
     // RefreshHoveredHotspot's body: finds the hotspot under point and moves the hover to it --
     // the old one gets Hovered = 0 and a leave, the new one Hovered = 1 and an enter, both with
@@ -736,8 +721,8 @@ bool EnterGameflowBase(unsigned baseID, unsigned locationID, bool fromIntro)
         NNArrivalTextShowBase(delaySeconds);
     }
     RefreshLoadingProgress();
-    SetClientFpsCap(s_BaseFpsCapFromSlider ? RtcSlider::GetFpsCap()
-                                           : RtcSlider::GetDefaultFpsCap());
+    // Keep max_fps in bases and cutscenes instead of capping to 20/30 FPS via RtcSlider.
+    SetClientFpsCap(RtcSlider::GetDefaultFpsCap());
     return true;
 }
 

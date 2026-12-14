@@ -271,6 +271,11 @@
 
       <h1 class="guide-title">{guide.title}</h1>
       {#if guide.summary}<p class="guide-summary">{guide.summary}</p>{/if}
+      {#if !isDoc && guide.cover}
+        <div class="guide-cover">
+          <img src="./data/guides/{guide.cover}" alt="" />
+        </div>
+      {/if}
       {#if indexPage}
         {#await loadDocumentIndex() then index}
           <div class="doc-search">
@@ -603,6 +608,19 @@
     margin: 0 0 1.25rem;
     color: var(--text-lead);
     font-size: var(--fs-lead);
+  }
+  .guide-cover {
+    margin: 0 0 1.4rem;
+    border: 1px solid var(--border);
+    background: var(--bg-muted);
+    overflow: hidden;
+  }
+  .guide-cover img {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 16 / 9;
+    object-fit: cover;
   }
   .sym-bar {
     display: flex;

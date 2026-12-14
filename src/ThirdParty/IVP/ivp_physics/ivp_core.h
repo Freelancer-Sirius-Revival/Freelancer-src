@@ -102,13 +102,10 @@ enum EIVP_MovementState
     IVP_MT_STATIC = 0x10,
 };
 
-// Decomp settings Common sets from decomp_extended.ini ([Physics], PhysicalSystem.cpp); both true
+// Decomp setting Common sets from decomp_extended.ini ([Physics], PhysicalSystem.cpp); true
 // by default.
 // A core in a slow movement state gets 0.1 extra linear and angular damping (damp_velocities).
 extern bool g_IvpSlowMotionExtraDamping;
-// A core that has not moved for freeze_check_dtime is classified calm and may freeze
-// (classify_motion_state).
-extern bool g_IvpFreezeRestingCores;
 
 // The physical state of one rigid body (or of several welded together): mass and
 // inertia, position, orientation, speeds, controllers and movement state.

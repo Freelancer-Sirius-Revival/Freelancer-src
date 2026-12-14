@@ -83,7 +83,7 @@ Two independent passes read every `[Object]` section.
 
 ### 3.4 Zone sections (`SystemZoneEnumerator.cpp` and `ZonePopulation.cpp`)
 
-For every zone the server enumerates, the reader is placed on that zone's section and `SystemZone::Parse` ([SystemZoneEnumerator.cpp:167](../../src/Game/Content/Universe/SystemZoneEnumerator.cpp#L167)) reads the rest of it. Keys it does not know are passed to the population parser `ZonePopulation::ParseValue` ([SystemZoneEnumerator.cpp:270](../../src/Game/Content/Universe/SystemZoneEnumerator.cpp#L270)) (only when encounters are loaded) and otherwise ignored. Zone geometry keys (`pos`, `rotate`, `shape`, `size`, `property_flags` and so on) belong to Common ([world-data.md](world-data.md)).
+For every zone the server enumerates, the reader is placed on that zone's section and `SystemZone::Parse` ([SystemZoneEnumerator.cpp:151](../../src/Game/Content/Universe/SystemZoneEnumerator.cpp#L151)) reads the rest of it. Keys it does not know are passed to the population parser `ZonePopulation::ParseValue` ([SystemZoneEnumerator.cpp:252](../../src/Game/Content/Universe/SystemZoneEnumerator.cpp#L252)) (only when encounters are loaded) and otherwise ignored. Zone geometry keys (`pos`, `rotate`, `shape`, `size`, `property_flags` and so on) belong to Common ([world-data.md](world-data.md)).
 
 | Key | Type | Default | Meaning / allowed values |
 |---|---|---|---|

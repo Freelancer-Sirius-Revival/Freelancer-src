@@ -70,23 +70,23 @@ Each class below is created when a section has `class_name = <Class>`; keys afte
 
 ### 2.1 `ButtonControl`, `ToggleButtonControl`, `RichTextButtonControl`
 
-All three use the same parser ([NNButtonControl.cpp:331](../../src/Freelancer/Client/Interface/Controls/NNButtonControl.cpp#L331)); `ToggleButtonControl` additionally uses `mesh2` as its second (toggled) model.
+All three use the same parser ([NNButtonControl.cpp:323](../../src/Freelancer/Client/Interface/Controls/NNButtonControl.cpp#L323)); `ToggleButtonControl` additionally uses `mesh2` as its second (toggled) model.
 
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
-| `mesh` | string | none | Button model. The same string (case-insensitive) is the key into `ButtonMontage.ini` (section 5.4): if a tile of that name exists the button is drawn from the icon montage. | [NNButtonControl.cpp:342](../../src/Freelancer/Client/Interface/Controls/NNButtonControl.cpp#L342), [NNButtonControl.cpp:447](../../src/Freelancer/Client/Interface/Controls/NNButtonControl.cpp#L447) |
-| `mesh2` | string | empty | Second model (used by `ToggleButtonControl`). | [NNButtonControl.cpp:347](../../src/Freelancer/Client/Interface/Controls/NNButtonControl.cpp#L347) |
-| `button_sound` | string | none | Name of a UI sound slot played by the button; an empty value is ignored; not validated. | [NNButtonControl.cpp:352](../../src/Freelancer/Client/Interface/Controls/NNButtonControl.cpp#L352) |
-| `event` | string | none | Ties the button to a game command. Recognised values (case-insensitive): `tractor`, `next`, `prev`, `next_subtarget`, `prev_subtarget`. Other values give the button no command and no tooltip. A recognised value also sets the tooltip. | [NNButtonControl.cpp:361](../../src/Freelancer/Client/Interface/Controls/NNButtonControl.cpp#L361), [NNButtonControl.cpp:192](../../src/Freelancer/Client/Interface/Controls/NNButtonControl.cpp#L192) |
-| `offset` | vector | `0, 0, 0` | Position relative to the parent (or hardpoint). | [NNButtonControl.cpp:373](../../src/Freelancer/Client/Interface/Controls/NNButtonControl.cpp#L373) |
-| `hardpoint` | string | none | See above. | [NNButtonControl.cpp:391](../../src/Freelancer/Client/Interface/Controls/NNButtonControl.cpp#L391) |
-| `mouse_size` | vector | `0, 0, 0` | Half-extents of the click box. | [NNButtonControl.cpp:406](../../src/Freelancer/Client/Interface/Controls/NNButtonControl.cpp#L406) |
-| `no_mesh_render` | flag | off | Do not draw the model (the montage icon or code draws instead). | [NNButtonControl.cpp:414](../../src/Freelancer/Client/Interface/Controls/NNButtonControl.cpp#L414) |
-| `action_button` | flag | off | Marks the button as an action button. | [NNButtonControl.cpp:420](../../src/Freelancer/Client/Interface/Controls/NNButtonControl.cpp#L420) |
-| `no_color_change` | flag | off | Do not tint the button on hover/press. | [NNButtonControl.cpp:426](../../src/Freelancer/Client/Interface/Controls/NNButtonControl.cpp#L426) |
-| `no_z_enable` | flag | off | Draw without depth test. | [NNButtonControl.cpp:432](../../src/Freelancer/Client/Interface/Controls/NNButtonControl.cpp#L432) |
-| `tooltip` | number → int | `0` | String-resource id of the tooltip. | [NNButtonControl.cpp:437](../../src/Freelancer/Client/Interface/Controls/NNButtonControl.cpp#L437) |
-| `tooltip2` | number → int | `0` | Second tooltip id (alternate state). | [NNButtonControl.cpp:442](../../src/Freelancer/Client/Interface/Controls/NNButtonControl.cpp#L442) |
+| `mesh` | string | none | Button model. The same string (case-insensitive) is the key into `ButtonMontage.ini` (section 5.4): if a tile of that name exists the button is drawn from the icon montage. | [NNButtonControl.cpp:334](../../src/Freelancer/Client/Interface/Controls/NNButtonControl.cpp#L334), [NNButtonControl.cpp:439](../../src/Freelancer/Client/Interface/Controls/NNButtonControl.cpp#L439) |
+| `mesh2` | string | empty | Second model (used by `ToggleButtonControl`). | [NNButtonControl.cpp:339](../../src/Freelancer/Client/Interface/Controls/NNButtonControl.cpp#L339) |
+| `button_sound` | string | none | Name of a UI sound slot played by the button; an empty value is ignored; not validated. | [NNButtonControl.cpp:344](../../src/Freelancer/Client/Interface/Controls/NNButtonControl.cpp#L344) |
+| `event` | string | none | Ties the button to a game command. Recognised values (case-insensitive): `tractor`, `next`, `prev`, `next_subtarget`, `prev_subtarget`. Other values give the button no command and no tooltip. A recognised value also sets the tooltip. | [NNButtonControl.cpp:353](../../src/Freelancer/Client/Interface/Controls/NNButtonControl.cpp#L353), [NNButtonControl.cpp:184](../../src/Freelancer/Client/Interface/Controls/NNButtonControl.cpp#L184) |
+| `offset` | vector | `0, 0, 0` | Position relative to the parent (or hardpoint). | [NNButtonControl.cpp:365](../../src/Freelancer/Client/Interface/Controls/NNButtonControl.cpp#L365) |
+| `hardpoint` | string | none | See above. | [NNButtonControl.cpp:383](../../src/Freelancer/Client/Interface/Controls/NNButtonControl.cpp#L383) |
+| `mouse_size` | vector | `0, 0, 0` | Half-extents of the click box. | [NNButtonControl.cpp:398](../../src/Freelancer/Client/Interface/Controls/NNButtonControl.cpp#L398) |
+| `no_mesh_render` | flag | off | Do not draw the model (the montage icon or code draws instead). | [NNButtonControl.cpp:406](../../src/Freelancer/Client/Interface/Controls/NNButtonControl.cpp#L406) |
+| `action_button` | flag | off | Marks the button as an action button. | [NNButtonControl.cpp:412](../../src/Freelancer/Client/Interface/Controls/NNButtonControl.cpp#L412) |
+| `no_color_change` | flag | off | Do not tint the button on hover/press. | [NNButtonControl.cpp:418](../../src/Freelancer/Client/Interface/Controls/NNButtonControl.cpp#L418) |
+| `no_z_enable` | flag | off | Draw without depth test. | [NNButtonControl.cpp:424](../../src/Freelancer/Client/Interface/Controls/NNButtonControl.cpp#L424) |
+| `tooltip` | number → int | `0` | String-resource id of the tooltip. | [NNButtonControl.cpp:429](../../src/Freelancer/Client/Interface/Controls/NNButtonControl.cpp#L429) |
+| `tooltip2` | number → int | `0` | Second tooltip id (alternate state). | [NNButtonControl.cpp:434](../../src/Freelancer/Client/Interface/Controls/NNButtonControl.cpp#L434) |
 
 ### 2.2 `StaticControl`
 

@@ -65,20 +65,6 @@ namespace
     float s_SpaceDustDetail = 1.0f;
     float s_GenericEffectPerf = 1.0f;
 
-    // Whether the graphics level of a first start rates the CPU by its clock speed
-    // ([Graphics] defaults_by_cpu_speed); false rates every CPU like one above 1000 MHz.
-    bool s_DefaultsByCpuSpeed = false;
-
-    const DecompExtended::Key PERF_OPTIONS_KEYS[] = {
-        DecompExtended::Bool("Graphics", "defaults_by_cpu_speed", &s_DefaultsByCpuSpeed, false,
-                           DecompExtended::SIDE_CLIENT,
-                           "The graphics settings the game picks without saved options (first "
-                           "start) are lowered for a CPU of 1000 MHz or less; false rates every "
-                           "CPU as fast and skips the speed test at the first start."),
-    };
-
-    DecompExtended::Registration s_PerfOptionsKeysRegistration(PERF_OPTIONS_KEYS);
-
     // ftol() truncates toward zero; retail relies on that everywhere below.
     int Ftol(float value)
     {
@@ -414,29 +400,9 @@ namespace
             }
         }
 
-        // Without s_DefaultsByCpuSpeed the CPU is not measured (the test takes 0.1 to 3 s).
-        float cpuScore;
-        int const machineSpeed = s_DefaultsByCpuSpeed ? Timing::GetMachineSpeed() : 0;
-        if (!s_DefaultsByCpuSpeed || machineSpeed > 1000)
-        {
-            cpuScore = 1.f;
-        }
-        else
-        {
-            // No HW T&L → 0.6; else 0.75.
-            if (abilityHwTnL == 0)
-                cpuScore = 0.6f;
-            else
-                cpuScore = 0.75f;
-
-            if (machineSpeed < 800)
-            {
-                if (machineSpeed < 700)
-                    cpuScore = 0.25f;
-                else
-                    cpuScore = 0.6f;
-            }
-        }
+        // Skip the original's 2003 CPU speed test (0.1 to 3 s, lowered graphics for <= 1000 MHz)
+        // and rate every modern CPU as fast (cpuScore = 1.0f).
+        float const cpuScore = 1.0f;
 
         if (gfxScore < cpuScore)
             return gfxScore;

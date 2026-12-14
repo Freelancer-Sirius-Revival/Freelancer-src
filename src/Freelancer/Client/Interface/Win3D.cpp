@@ -115,30 +115,15 @@ namespace
 
     DecompExtended::Registration s_Win3DKeysRegistration(WIN3D_KEYS);
 
-    // The mouse wheel scrolls the list or text under the cursor ([Interface]
-    // wheel_scrolls_lists), by WHEEL_SCROLL_LINES lines a notch.
-    bool s_WheelScrollsLists = true;
+    // The mouse wheel scrolls the list or text under the cursor by WHEEL_SCROLL_LINES lines a
+    // notch.
     constexpr int WHEEL_SCROLL_LINES = 2;
 
-    const DecompExtended::Key WIN3D_WHEEL_KEYS[] = {
-        DecompExtended::Bool("Interface", "wheel_scrolls_lists", &s_WheelScrollsLists, true,
-                           DecompExtended::SIDE_CLIENT,
-                           "The mouse wheel scrolls the list or text under the cursor by two "
-                           "lines a notch (dealer and inventory lists, the job board, info "
-                           "cards, the chat history and the other windows with a scroll bar). "
-                           "A window that uses the wheel itself (the ship preview) keeps it. In "
-                           "space the wheel works the throttle as before unless a window such as "
-                           "the inventory or the nav map is open."),
-    };
-
-    DecompExtended::Registration s_Win3DWheelKeysRegistration(WIN3D_WHEEL_KEYS);
-
-    // [Interface] wheel_scrolls_lists: the first visible scroll bar (not a slider) among the
-    // children of object and of each of its parents scrolls by one wheel event. False when
-    // there is none.
+    // The first visible scroll bar (not a slider) among the children of object and of each of
+    // its parents scrolls by one wheel event. False when there is none.
     bool ScrollListUnderWheel(CWin3D* object, int wheel)
     {
-        if (!s_WheelScrollsLists || wheel == 0)
+        if (wheel == 0)
             return false;
         int const lines = (wheel > 0) ? -WHEEL_SCROLL_LINES : WHEEL_SCROLL_LINES;
         for (CWin3D* level = object; level != nullptr; level = level->GetParent())

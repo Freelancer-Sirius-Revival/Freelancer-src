@@ -62,18 +62,11 @@ namespace
     char const UNFRIENDLY_BAR_MESH[] = "Interface\\NeuroNet\\Inventory\\PSTAT_grandienthate.3db";
     char const FRIENDLY_BAR_MESH[] = "Interface\\NeuroNet\\Inventory\\PSTAT_grandientlove.3db";
 
-    // Outside single player the worth row is shown (the next-level row stays hidden).
-    bool s_ShowWorthInMultiplayer = true;
-
     // The groups the constructor gives visit flags 0x41, separated by commas
     // ([PlayerInfo] always_listed_factions).
     char s_AlwaysListedFactions[0x100] = "li_p_grp";
 
     const DecompExtended::Key PLAYER_INFO_KEYS[] = {
-        DecompExtended::Bool("PlayerInfo", "show_worth_in_multiplayer", &s_ShowWorthInMultiplayer,
-                           true, DecompExtended::SIDE_CLIENT,
-                           "The player information page shows the player's worth in "
-                           "multiplayer too."),
         DecompExtended::Text("PlayerInfo", "always_listed_factions", s_AlwaysListedFactions,
                            "li_p_grp", DecompExtended::SIDE_CLIENT,
                            "Groups the reputation screen lists from the start, by nickname of "
@@ -86,7 +79,8 @@ namespace
 
     bool IsMultiplayerHiddenStat(unsigned stat)
     {
-        return stat == PLAYER_STAT_NEXT_LEVEL || (stat == PLAYER_STAT_WORTH && !s_ShowWorthInMultiplayer);
+        // Outside single player the worth row is shown (the next-level row stays hidden).
+        return stat == PLAYER_STAT_NEXT_LEVEL;
     }
 
     wchar_t const INT_FORMAT[] = L"%d";

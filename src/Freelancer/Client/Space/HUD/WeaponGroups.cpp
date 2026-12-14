@@ -106,6 +106,27 @@ int WeaponGroups::FindGroupIndex(int id) const
     return -1;
 }
 
+// Use the same case-insensitive hardpoint names as Activate. A save can list groups
+// out of order or omit empty slots.
+unsigned WeaponGroups::GetGroupMask(char const* hardpoint) const
+{
+    unsigned mask = 0;
+    for (WeaponGroup const* group : m_Groups)
+    {
+        if (group->ID < 0 || group->ID >= WEAPON_GROUP_COUNT)
+            continue;
+        for (std::string const& name : group->Hardpoints)
+        {
+            if (_stricmp(name.c_str(), hardpoint) == 0)
+            {
+                mask |= 1u << group->ID;
+                break;
+            }
+        }
+    }
+    return mask;
+}
+
 // Replace the group's hardpoint list and send all groups even if no ship is watched.
 // Retail: 0x004f5580
 void WeaponGroups::StoreActive(int id)

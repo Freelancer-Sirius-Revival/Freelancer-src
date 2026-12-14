@@ -8,6 +8,7 @@
 #include "Interface/EventHandler.h"
 #include "HUD.h"
 #include "HUDTarget.h"
+#include "WeaponGroups.h"
 #include "Interface/WinControl.h"
 
 #include <string>
@@ -95,13 +96,13 @@ public:
     void OnMoveFinished() override;
     void OnScaleFinished() override;
 
-    // Toggle launcher subID of the target, aim it when it is an active gun, then store the
-    // current weapon group.
+    // Toggle launcher subID and update the ship's temporary selection or current group.
     void ToggleLauncher(unsigned short subID);
 
     // Build the panel's controls.
     bool Create(CWin3D* newParent, void* data) override;
     void Draw() override;
+    void PostDraw() override;
 
     // Rebuild m_Weapons, clamp m_WeaponTopRow and colour the visible
     // rows (the active launcher's colour, pulsed under the cursor). Called by Draw.
@@ -169,9 +170,8 @@ public:
 
 private:
     unsigned char m_PendingWeaponGroupInit;
-    // The weapon group OnEvent USER_WEAPON_GROUP1..USER_WEAPON_GROUP6 selected last. Firing
-    // that group (FireWeaponGroup, OnEvent USER_FIRE_WEAPON_GROUP1) fires every active launcher
-    // instead of the group's list.
+    // Selected group (0..5), or -1 for a temporary selection. Only a selected
+    // group can use the ship's active launchers in place of its stored list.
     int m_ActiveWeaponGroup;
     CWinControl* m_WeaponText[HUD_WEAPON_ROWS];        // "WeaponText%d" (Create)
     CNNTextControl* m_WeaponNumberText[HUD_WEAPON_ROWS]; // "WeaponNumberText%d"
@@ -209,6 +209,13 @@ private:
     HUDStatusCaption m_Caption;     // filled by HUDBuildObjectCaption (Update)
     CWinControl* m_LootButton;        // "LootButton"
     std::vector<HUDStatusHPRow> m_HPRowCache;
+
+    // One shared digit per group, drawn beside each visible row that belongs to it.
+    FontString m_GroupDigits[WEAPON_GROUP_COUNT];
+    unsigned m_RowGroups[HUD_WEAPON_ROWS] = {};
+    int m_GroupOrder[WEAPON_GROUP_COUNT] = {0, 1, 2, 3, 4, 5};
+    void RememberWeaponGroup(int group);
+    int DisplayedWeaponGroup(unsigned groups) const;
 
     CHUD_Status(CHUD_Status const&) = delete;
     CHUD_Status& operator=(CHUD_Status const&) = delete;

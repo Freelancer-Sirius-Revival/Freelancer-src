@@ -1197,7 +1197,7 @@ namespace
     }
 } // namespace
 
-// After the flip, save the initial settings and check which display modes are available.
+// Reuse the display modes collected at window creation when the slide or flip finishes.
 // Retail: 0x004ae650
 void CNNPreferences::EnterInterfacePage()
 {
@@ -1221,7 +1221,6 @@ void CNNPreferences::EnterInterfacePage()
     m_Title->ShowAndActivate();
     SetTextIDs(m_Title, IDS_GENERAL_OPTIONS);
     SetRowsHidden(false);
-    ProbeModes(-1);
 }
 
 // After the flip, take a snapshot of the graphics settings for Cancel.
@@ -1504,6 +1503,16 @@ void CNNPreferences::HideVideoConfirmDialog()
         m_OptText[index]->SetProperty(TEXT_PROP_CLICKABLE, 1, 0);
 }
 
+namespace
+{
+    bool ReadDisplayMode(unsigned int index, PipelineDisplayMode& mode)
+    {
+        mode.Field14 = PixelFormatFromD3D(0);
+        mode.Format = PixelFormatFromD3D(0);
+        return DALib::g_Pipeline->GetDisplayModeEnum(index, &mode) == 0 && mode.Format != 1;
+    }
+} // namespace
+
 // A zero dimension accepts any size on that axis. A nonpositive depth uses out->ColorBpp.
 // Retail: 0x004af120
 bool CNNPreferences::FindVideoMode(RenderMode* out, int width, int height, int bpp) const
@@ -1516,13 +1525,8 @@ bool CNNPreferences::FindVideoMode(RenderMode* out, int width, int height, int b
     DALib::g_Pipeline->GetDisplayModeCount(&count);
     for (unsigned int index = 0; index < count; ++index)
     {
-        // Field14 then Format seeded with PixelFormatFromD3D(0).
         PipelineDisplayMode mode;
-        mode.Field14 = PixelFormatFromD3D(0);
-        mode.Format = PixelFormatFromD3D(0);
-        if (DALib::g_Pipeline->GetDisplayModeEnum(index, &mode) != 0)
-            continue;
-        if (mode.Format == 1)
+        if (!ReadDisplayMode(index, mode))
             continue;
         if (width != 0 && width != mode.Width)
             continue;
@@ -2498,19 +2502,36 @@ void CNNPreferences::ShowRowTip(int row)
 void CNNPreferences::ProbeModes(int)
 {
     // The argument is not read.
-    RenderMode mode = g_Display;
-    mode.Width = 0;
-    mode.Height = 0;
     unsigned long videoMemory = 0;
     DALib::g_Pipeline->QueryDeviceAbility(Render::DEVICE_ABILITY_VIDEO_MEMORY, &videoMemory);
     videoMemory >>= 20;
     m_BigVram = (unsigned char)(videoMemory >= 17);
+
+    // Enumerate the driver's modes once. The original rescans them for each entry,
+    // including the unused slots in the wider resolution table.
+    for (int index = 0; index < PREF_VIDEO_MODE_COUNT; ++index)
+        m_ModeAvail[index] = 0;
+    unsigned int count = 0;
+    DALib::g_Pipeline->GetDisplayModeCount(&count);
+    for (unsigned int index = 0; index < count; ++index)
+    {
+        PipelineDisplayMode mode;
+        if (!ReadDisplayMode(index, mode))
+            continue;
+        int const bpp = (int)PixelFormatGetDesc(mode.Format)->Bpp;
+        for (int slot = 0; slot < PREF_VIDEO_MODE_COUNT; ++slot)
+        {
+            PrefVideoMode const& entry = m_Modes[slot];
+            if (entry.Width == mode.Width && entry.Height == mode.Height && entry.Bpp == bpp)
+                m_ModeAvail[slot] = 1;
+        }
+    }
+
+    // Keep the control in menu order regardless of the driver's enumeration order.
     m_ModeCount = 0;
     for (int index = 0; index < PREF_VIDEO_MODE_COUNT; ++index)
     {
         m_CycleIndex[index] = -1;
-        m_ModeAvail[index] = (unsigned char)(
-            FindVideoMode(&mode, m_Modes[index].Width, m_Modes[index].Height, m_Modes[index].Bpp));
         if (m_ModeAvail[index] == 0)
             continue;
         // 32-bit modes need more than 16 MB of video memory.

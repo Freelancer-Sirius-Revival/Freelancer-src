@@ -21,7 +21,7 @@
     };
     return {
       ...entry,
-      preview: preview?.type === 'media' ? preview.src : null,
+      preview: entry.cover ?? (preview?.type === 'media' ? preview.src : null),
       sections: guide ? guideHeadings(guide) : [],
       names: guide?.linkedSymbols ?? entry.symbols,
       formats: Object.entries(counts).filter(([, count]) => count > 0),

@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 300" width="820" height="300">
+  <defs>
+    <pattern id="tg" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#132339" stroke-width="1"/>
+    </pattern>
+  </defs>
+  <rect width="820" height="300" fill="#070d18"/>
+  <rect width="820" height="300" fill="url(#tg)"/>
+  <rect x="0" y="0" width="820" height="2" fill="#5cc8ff" opacity="0.6"/>
+  <!-- Title -->
+  <text x="24" y="30" fill="#ffffff" font-family="system-ui, sans-serif" font-size="14" font-weight="600">m01a_fp7_01.thn — Parallel event timeline (seconds from Act_CallThorn)</text>
+  <!-- Time axis -->
+  <g transform="translate(215,52)">
+    <line x1="0" y1="0" x2="570" y2="0" stroke="#2a4568" stroke-width="1.5"/>
+    <!-- Ticks: 0s=0, 10s=110, 20s=220, 35s=385, 48s=528 -->
+    <g fill="#8ea3bd" font-family="ui-monospace, Consolas, monospace" font-size="11.5" text-anchor="middle">
+      <line x1="0" y1="-4" x2="0" y2="210" stroke="#1a2d47"/>
+      <text x="0" y="-9">0 s</text>
+      <line x1="110" y1="-4" x2="110" y2="210" stroke="#1a2d47"/>
+      <text x="110" y="-9">10 s</text>
+      <line x1="220" y1="-4" x2="220" y2="210" stroke="#3fbf8a" stroke-dasharray="4 3" opacity="0.5"/>
+      <text x="220" y="-9" fill="#9ef0c4">20 s</text>
+      <line x1="385" y1="-4" x2="385" y2="210" stroke="#5cc8ff" stroke-dasharray="4 3" opacity="0.5"/>
+      <text x="385" y="-9" fill="#a8e2ff">35 s</text>
+      <line x1="528" y1="-4" x2="528" y2="210" stroke="#ffb347" stroke-dasharray="4 3" opacity="0.5"/>
+      <text x="528" y="-9" fill="#ffcf8a">48 s</text>
+    </g>
+
+    <!-- Track 1: SET_CAMERA -->
+    <text x="-14" y="32" text-anchor="end" fill="#dbe7f5" font-family="ui-monospace, Consolas, monospace" font-size="12">SET_CAMERA</text>
+    <circle cx="0" cy="28" r="6" fill="#5cc8ff"/>
+    <text x="14" y="32" fill="#a8e2ff" font-family="ui-monospace, Consolas, monospace" font-size="11.5">Monitor_1 → Camera_shot1 (instant at 0 s)</text>
+
+    <!-- Track 2: START_PATH_ANIMATION -->
+    <text x="-14" y="78" text-anchor="end" fill="#dbe7f5" font-family="ui-monospace, Consolas, monospace" font-size="12">START_PATH_ANIMATION</text>
+    <rect x="0" y="60" width="385" height="28" fill="rgba(92,200,255,0.22)" stroke="#5cc8ff" stroke-width="1.5"/>
+    <text x="12" y="78" fill="#ffffff" font-family="ui-monospace, Consolas, monospace" font-size="11.5">Camera_shot1 along Path_shot1 (4 keys · start 0 → stop 1)</text>
+    <circle cx="0" cy="74" r="3.5" fill="#ffb347"/>
+    <circle cx="165" cy="74" r="3.5" fill="#ffb347"/>
+    <circle cx="285" cy="74" r="3.5" fill="#ffb347"/>
+    <circle cx="385" cy="74" r="3.5" fill="#ffb347"/>
+
+    <!-- Track 3: START_SPATIAL_PROP_ANIM -->
+    <text x="-14" y="124" text-anchor="end" fill="#dbe7f5" font-family="ui-monospace, Consolas, monospace" font-size="12">SPATIAL_PROP_ANIM</text>
+    <rect x="0" y="106" width="220" height="28" fill="rgba(63,191,138,0.22)" stroke="#3fbf8a" stroke-width="1.5"/>
+    <text x="12" y="124" fill="#9ef0c4" font-family="ui-monospace, Consolas, monospace" font-size="11.5">Lookat_FP7 Y: 1025 → 1114.4</text>
+    <line x1="220" y1="120" x2="528" y2="120" stroke="#3fbf8a" stroke-width="1.5" stroke-dasharray="4 4" opacity="0.5"/>
+    <text x="230" y="124" fill="#7f93ad" font-family="ui-monospace, Consolas, monospace" font-size="11">holds final Y</text>
+
+    <!-- Track 4: ATTACH_ENTITY (LOOK_AT) -->
+    <text x="-14" y="170" text-anchor="end" fill="#dbe7f5" font-family="ui-monospace, Consolas, monospace" font-size="12">ATTACH_ENTITY</text>
+    <rect x="0" y="152" width="528" height="28" fill="rgba(255,179,71,0.18)" stroke="#ffb347" stroke-width="1.5"/>
+    <text x="12" y="170" fill="#ffcf8a" font-family="ui-monospace, Consolas, monospace" font-size="11.5">LOOK_AT Lookat_FP7 (offset {0, -28, 0}) · active 47.967 s</text>
+
+    <!-- Track 5: Mission cuts -->
+    <text x="-14" y="210" text-anchor="end" fill="#8ea3bd" font-family="ui-monospace, Consolas, monospace" font-size="12">m01a.ini triggers</text>
+    <text x="0" y="210" fill="#b69cff" font-family="ui-monospace, Consolas, monospace" font-size="11.5">Later triggers (cam_nomad_intro, fp7_attacker_vibes, tr_fp7_cam_end) cut away before duration 74.5 s</text>
+  </g>
+</svg>

@@ -72,10 +72,10 @@ namespace
 
     // Factor on the fill distance of every asteroid field, on top of the detail setting
     // ([Asteroids] distance_scale).
-    float s_AsteroidDistanceScale = 1.0f;
+    float s_AsteroidDistanceScale = 3.0f;
 
     const DecompExtended::Key ASTEROID_DISTANCE_KEYS[] = {
-        DecompExtended::Float("Asteroids", "distance_scale", &s_AsteroidDistanceScale, 1.0f,
+        DecompExtended::Float("Asteroids", "distance_scale", &s_AsteroidDistanceScale, 3.0f,
                               DecompExtended::SIDE_CLIENT, "factor",
                               "Factor on the fill_dist of every asteroid field, on top of the "
                               "asteroid detail option: above 1 the static asteroids and the "
@@ -1458,24 +1458,10 @@ void CliAsteroid::MergeCubeMesh(int lod, char const* fieldINIRel)
 // Helpers local to this file.
 namespace
 {
-    // Read only by the near-field draw: the per-cube view test and the per-cube blend switch,
-    // and whether the near field is drawn at all.
-    bool s_AsteroidCubeViewTest = true;
-    bool s_AsteroidBlendSwitch = true;
+    // Whether the near field is drawn at all.
     bool s_DrawNearFieldAsteroids = true;
 
     const DecompExtended::Key ASTEROID_KEYS[] = {
-        DecompExtended::Bool("Asteroids", "cube_view_test", &s_AsteroidCubeViewTest, true,
-                           DecompExtended::SIDE_CLIENT,
-                           "Each asteroid cube of a field's near field is tested against the "
-                           "view and drawn only in it, and the cubes near the edge of the near "
-                           "field fade in; otherwise every cube in reach is drawn and none "
-                           "fades."),
-        DecompExtended::Bool("Asteroids", "blend_switch", &s_AsteroidBlendSwitch, true,
-                           DecompExtended::SIDE_CLIENT,
-                           "Each asteroid cube of a field's near field switches to blended "
-                           "render states while it fades in and to opaque ones otherwise; "
-                           "otherwise the cubes keep the render states the draw before left."),
         DecompExtended::Bool("Asteroids", "draw_near_field", &s_DrawNearFieldAsteroids, true,
                            DecompExtended::SIDE_CLIENT,
                            "The static asteroids around the camera in an asteroid field are "
@@ -1624,23 +1610,20 @@ namespace
 void CliAsteroid::DrawCube(D3DMATERIAL8 const* material, unsigned char* blendState, const VertexMemoryLock* desc)
 {
     IRenderPipeline* const pipe = DALib::g_Pipeline;
-    if (s_AsteroidBlendSwitch)
+    if (material->Diffuse.a < 1.0)
     {
-        if (material->Diffuse.a < 1.0)
+        if (*blendState == 0)
         {
-            if (*blendState == 0)
-            {
-                BillboardApplyRenderStates(pipe, RS_ASTEROID_BLEND);
-                pipe->SetRenderState(D3DRS_ALPHAREF, 5);
-                *blendState = 1;
-            }
+            BillboardApplyRenderStates(pipe, RS_ASTEROID_BLEND);
+            pipe->SetRenderState(D3DRS_ALPHAREF, 5);
+            *blendState = 1;
         }
-        else
-        {
-            BillboardApplyRenderStates(pipe, RS_ASTEROID_OPAQUE);
-            pipe->SetRenderState(D3DRS_ALPHAREF, 0x7f);
-            *blendState = 0;
-        }
+    }
+    else
+    {
+        BillboardApplyRenderStates(pipe, RS_ASTEROID_OPAQUE);
+        pipe->SetRenderState(D3DRS_ALPHAREF, 0x7f);
+        *blendState = 0;
     }
     pipe->SetMaterial(material);
     if (s_AsteroidSkipDraw != 0)
@@ -1829,8 +1812,7 @@ void CliAsteroid::DrawNearField(CSpaceCamera* cam)
     unsigned char playerCubeSeen = 0;
     unsigned char first = 1;
     VertexMemoryLock desc = {};
-    // The plane test's depth, read by the fade; without s_AsteroidCubeViewTest it stays 0 and
-    // no cube fades.
+    // The plane test's depth, read by the fade.
     double depth = 0.0;
 
     // Steps of m_CubeSize, re-read at every step; signed compares.
@@ -1845,39 +1827,36 @@ void CliAsteroid::DrawNearField(CSpaceCamera* cam)
                 Vector const delta = AsteroidSub(cubePos, nearPt);
                 ++visited;
 
-                if (s_AsteroidCubeViewTest)
+                // Kept unrounded; beyond the reach (strictly) -> next cube.
+                depth = fabs(AsteroidPlaneDot(negZ, delta));
+                if (depth > reach)
+                    continue;
+                double const inv = 1.0 / depth;
+
+                // Only a slope not within tanX (NaN included) tests a side plane: d0 for
+                // a positive slope, d1 otherwise; a dot ordered-less than 0 -> next cube.
+                double const slopeX = AsteroidPlaneDot(delta, col0) * inv;
+                if (!(tanX >= fabs(slopeX)))
                 {
-                    // Kept unrounded; beyond the reach (strictly) -> next cube.
-                    depth = fabs(AsteroidPlaneDot(negZ, delta));
-                    if (depth > reach)
+                    if (slopeX > 0.0)
+                    {
+                        if (AsteroidPlaneDot(d0, delta) < 0.0)
+                            continue;
+                    }
+                    else if (AsteroidPlaneDot(d1, delta) < 0.0)
                         continue;
-                    double const inv = 1.0 / depth;
+                }
 
-                    // Only a slope not within tanX (NaN included) tests a side plane: d0 for
-                    // a positive slope, d1 otherwise; a dot ordered-less than 0 -> next cube.
-                    double const slopeX = AsteroidPlaneDot(delta, col0) * inv;
-                    if (!(tanX >= fabs(slopeX)))
+                double const slopeY = AsteroidPlaneDot(delta, col1) * inv;
+                if (!(tanY >= fabs(slopeY)))
+                {
+                    if (slopeY > 0.0)
                     {
-                        if (slopeX > 0.0)
-                        {
-                            if (AsteroidPlaneDot(d0, delta) < 0.0)
-                                continue;
-                        }
-                        else if (AsteroidPlaneDot(d1, delta) < 0.0)
+                        if (AsteroidPlaneDot(d2, delta) < 0.0)
                             continue;
                     }
-
-                    double const slopeY = AsteroidPlaneDot(delta, col1) * inv;
-                    if (!(tanY >= fabs(slopeY)))
-                    {
-                        if (slopeY > 0.0)
-                        {
-                            if (AsteroidPlaneDot(d2, delta) < 0.0)
-                                continue;
-                        }
-                        else if (AsteroidPlaneDot(d3, delta) < 0.0)
-                            continue;
-                    }
+                    else if (AsteroidPlaneDot(d3, delta) < 0.0)
+                        continue;
                 }
 
                 if (!(Zone->GetImmersion(cubePos) > 0.001f))

@@ -158,24 +158,24 @@ Keys the in-game Key page refuses to bind (virtual-key codes `0x10` Shift, `0x11
 
 ## 2. Options screen definition: `keylist.ini` and `optlist.ini`
 
-Both files describe the rows of the in-game Options screen (class `CNNPreferences`). Both paths are hard-coded as `../Data/interface/keylist.ini` and `../Data/interface/optlist.ini`, relative to the **current directory** — they do not follow `data path` ([NNPreferences.cpp:76](../../src/Freelancer/Client/NeuroNet/NNPreferences.cpp#L76), [NNPreferences.cpp:2026](../../src/Freelancer/Client/NeuroNet/NNPreferences.cpp#L2026)). A file that cannot be opened logs `Could not open` and leaves the page empty.
+Both files describe the rows of the in-game Options screen (class `CNNPreferences`). Both paths are hard-coded as `../Data/interface/keylist.ini` and `../Data/interface/optlist.ini`, relative to the **current directory** — they do not follow `data path` ([NNPreferences.cpp:76](../../src/Freelancer/Client/NeuroNet/NNPreferences.cpp#L76), [NNPreferences.cpp:2030](../../src/Freelancer/Client/NeuroNet/NNPreferences.cpp#L2030)). A file that cannot be opened logs `Could not open` and leaves the page empty.
 
 ### 2.1 `keylist.ini`
 
-Read by `CNNPreferences::LoadKeyList` ([NNPreferences.cpp:1547](../../src/Freelancer/Client/NeuroNet/NNPreferences.cpp#L1547)): the three row lists are cleared, then the file is read.
+Read by `CNNPreferences::LoadKeyList` ([NNPreferences.cpp:1551](../../src/Freelancer/Client/NeuroNet/NNPreferences.cpp#L1551)): the three row lists are cleared, then the file is read.
 
 | Section | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|---|
-| `[Group]` | `group_num` | int | `-1` | Group slot the following rows belong to. The group captions have the slots `0 ... 2` (a caption is stored only for a group number in that range, see [deviations.md](../deviations.md), "Key list loader: the group name index is bounded"). Group `1` gets a fixed caption row first. | [NNPreferences.cpp:1567](../../src/Freelancer/Client/NeuroNet/NNPreferences.cpp#L1567) |
-| `[Group]` | `name` | int | none | String-resource id of the group's tab caption, stored in the slot given by `group_num` (so `group_num` must come first; a `name` before it, or with a group number outside `0 ... 2`, is ignored). | [NNPreferences.cpp:1569](../../src/Freelancer/Client/NeuroNet/NNPreferences.cpp#L1569) |
-| `[Key]` (repeated, one row each) | `id` | string | `-1` | A `[KeyCmd]` nickname from the key map, or the text `-1` for an empty spacer row. A name not found in the key map leaves the row empty. The row is added to the group set by the most recent `[Group]`. | [NNPreferences.cpp:1600](../../src/Freelancer/Client/NeuroNet/NNPreferences.cpp#L1600) |
-| `[Key]` | `name` | int | none | Read and discarded (the label comes from the key map's `ids_name`). | [NNPreferences.cpp:1614](../../src/Freelancer/Client/NeuroNet/NNPreferences.cpp#L1614) |
+| `[Group]` | `group_num` | int | `-1` | Group slot the following rows belong to. The group captions have the slots `0 ... 2` (a caption is stored only for a group number in that range, see [deviations.md](../deviations.md), "Key list loader: the group name index is bounded"). Group `1` gets a fixed caption row first. | [NNPreferences.cpp:1571](../../src/Freelancer/Client/NeuroNet/NNPreferences.cpp#L1571) |
+| `[Group]` | `name` | int | none | String-resource id of the group's tab caption, stored in the slot given by `group_num` (so `group_num` must come first; a `name` before it, or with a group number outside `0 ... 2`, is ignored). | [NNPreferences.cpp:1573](../../src/Freelancer/Client/NeuroNet/NNPreferences.cpp#L1573) |
+| `[Key]` (repeated, one row each) | `id` | string | `-1` | A `[KeyCmd]` nickname from the key map, or the text `-1` for an empty spacer row. A name not found in the key map leaves the row empty. The row is added to the group set by the most recent `[Group]`. | [NNPreferences.cpp:1604](../../src/Freelancer/Client/NeuroNet/NNPreferences.cpp#L1604) |
+| `[Key]` | `name` | int | none | Read and discarded (the label comes from the key map's `ids_name`). | [NNPreferences.cpp:1618](../../src/Freelancer/Client/NeuroNet/NNPreferences.cpp#L1618) |
 
-Rows are only added when the group number is `0 ... 3`. The row of the command with internal id `0x14` (`USER_PAUSE`) is shown non-editable when it has a label (see `AddKeyRow`, [NNPreferences.cpp:1626](../../src/Freelancer/Client/NeuroNet/NNPreferences.cpp#L1626)).
+Rows are only added when the group number is `0 ... 3`. The row of the command with internal id `0x14` (`USER_PAUSE`) is shown non-editable when it has a label (see `AddKeyRow`, [NNPreferences.cpp:1630](../../src/Freelancer/Client/NeuroNet/NNPreferences.cpp#L1630)).
 
 ### 2.2 `optlist.ini`
 
-Read by `CNNPreferences::LoadOptList` ([NNPreferences.cpp:1858](../../src/Freelancer/Client/NeuroNet/NNPreferences.cpp#L1858)); also read once in "seed mode" on a first run to compute default performance settings (`SeedGraphicsDefaults`, [NNPreferences.cpp:2075](../../src/Freelancer/Client/NeuroNet/NNPreferences.cpp#L2075)). Three sections, each a list of `option` lines:
+Read by `CNNPreferences::LoadOptList` ([NNPreferences.cpp:1862](../../src/Freelancer/Client/NeuroNet/NNPreferences.cpp#L1862)); also read once in "seed mode" on a first run to compute default performance settings (`SeedGraphicsDefaults`, [NNPreferences.cpp:2079](../../src/Freelancer/Client/NeuroNet/NNPreferences.cpp#L2079)). Three sections, each a list of `option` lines:
 
 | Section | Page |
 |---|---|
@@ -185,7 +185,7 @@ Read by `CNNPreferences::LoadOptList` ([NNPreferences.cpp:1858](../../src/Freela
 
 Each section is padded with blank rows to 15 rows when it has 14 or fewer `option` lines; a page shows 14 rows. Keys other than `option` are ignored.
 
-`option` (repeated, one row each) takes **positional** parameters ([NNPreferences.cpp:1790](../../src/Freelancer/Client/NeuroNet/NNPreferences.cpp#L1790)):
+`option` (repeated, one row each) takes **positional** parameters ([NNPreferences.cpp:1794](../../src/Freelancer/Client/NeuroNet/NNPreferences.cpp#L1794)):
 
 | Param | Type | Default | Meaning / allowed values |
 |---|---|---|---|
@@ -197,13 +197,13 @@ Each section is padded with blank rows to 15 rows when it has 14 or fewer `optio
 | 5 | int | `-1` | Preset range lower bound (only used for rows driven by the graphics preset, id `0x767`). |
 | 6 | int | `-1` | Preset range upper bound. |
 
-A line with a **single** parameter is a section header row (caption only). Parameters 5 and 6 are read only when the line has more than five parameters. Preset behaviour ([NNPreferences.cpp:2159](../../src/Freelancer/Client/NeuroNet/NNPreferences.cpp#L2159)): for a row with a preset range, a slider is set to `0` when the preset value is `<= min`, to `100` when `>= max`, and linearly in between; a toggle is switched on when `min <= value <= max`.
+A line with a **single** parameter is a section header row (caption only). Parameters 5 and 6 are read only when the line has more than five parameters. Preset behaviour ([NNPreferences.cpp:2163](../../src/Freelancer/Client/NeuroNet/NNPreferences.cpp#L2163)): for a row with a preset range, a slider is set to `0` when the preset value is `<= min`, to `100` when `>= max`, and linearly in between; a toggle is switched on when `min <= value <= max`.
 
 ---
 
 ## 3. `PerfOptions.ini` (user directory)
 
-Stores the player's graphics, sound and gameplay-comfort settings. Read once at engine start (`LoadPerfOptions`, [PerfOptions.cpp:514](../../src/Freelancer/Client/Core/PerfOptions.cpp#L514), called from [EngineInit.cpp:400](../../src/Freelancer/Client/Core/EngineInit.cpp#L400)) and rewritten by `SavePerfOptions` ([PerfOptions.cpp:622](../../src/Freelancer/Client/Core/PerfOptions.cpp#L622)) at start-up and whenever the Options screen is left or confirmed. Path: `<user directory>\PerfOptions.ini`.
+Stores the player's graphics, sound and gameplay-comfort settings. Read once at engine start (`LoadPerfOptions`, [PerfOptions.cpp:480](../../src/Freelancer/Client/Core/PerfOptions.cpp#L480), called from [EngineInit.cpp:400](../../src/Freelancer/Client/Core/EngineInit.cpp#L400)) and rewritten by `SavePerfOptions` ([PerfOptions.cpp:588](../../src/Freelancer/Client/Core/PerfOptions.cpp#L588)) at start-up and whenever the Options screen is left or confirmed. Path: `<user directory>\PerfOptions.ini`.
 
 The file is trusted only as a whole. It is rejected — all options revert to defaults and the first-run seeding (`optlist.ini` defaults plus the hardware probe) runs again — when:
 
@@ -237,19 +237,19 @@ depth_bpp= 24
 
 | Section | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|---|
-| `[PerfVersion]` | `version` | number | unset (= rejected) | File format version; accepted when `>= 5`. The game writes `5`. | [PerfOptions.cpp:545](../../src/Freelancer/Client/Core/PerfOptions.cpp#L545) |
-| `[PerfVersion]` | `SkipMachineWarnings` | bool | `false` | `true`/`1`/`false`/`0`. `true` suppresses the low-machine-specification warning dialog at start-up. The game writes `TRUE`/`FALSE`. | [PerfOptions.cpp:547](../../src/Freelancer/Client/Core/PerfOptions.cpp#L547) |
-| `[PerfCount]` | `count` | number → int | `0` | Must equal the number of recognised option keys in `[PerfOptions]` (the game writes 36). | [PerfOptions.cpp:558](../../src/Freelancer/Client/Core/PerfOptions.cpp#L558) |
-| `[PerfOptions]` | one key per option (below) | number | `0` until applied | One floating-point value per option, normally `0.0 ... 1.0`. **Option names are matched case-sensitively** and exactly. Unknown names are ignored and not counted. A negative value rejects the file. Repeated keys: each recognised occurrence counts towards `count`; the last value wins. Upper bounds are not validated. | [PerfOptions.cpp:574](../../src/Freelancer/Client/Core/PerfOptions.cpp#L574) |
-| `[Display]` | `size` | int, int | `0, 0` (auto) | Window client area or fullscreen width and height in pixels, two comma-separated parameters. Used at start-up as written, whether or not the Options screen lists it. Missing or `0, 0`: a fullscreen start uses the desktop resolution when the desktop is at least 800×600 and at least as wide as 4:3 and the device has more than 16 MB of video memory, otherwise 1024×768 or 800×600. | [PerfOptions.cpp:594](../../src/Freelancer/Client/Core/PerfOptions.cpp#L594) |
-| `[Display]` | `color_bpp` | int | `-1` | Colour depth in bits (the game writes `16`/`32`); `-1` = automatic. Not validated. | [PerfOptions.cpp:599](../../src/Freelancer/Client/Core/PerfOptions.cpp#L599) |
-| `[Display]` | `depth_bpp` | int | `-1` | Depth-buffer bits; `-1` = automatic. Not validated. | [PerfOptions.cpp:601](../../src/Freelancer/Client/Core/PerfOptions.cpp#L601) |
+| `[PerfVersion]` | `version` | number | unset (= rejected) | File format version; accepted when `>= 5`. The game writes `5`. | [PerfOptions.cpp:511](../../src/Freelancer/Client/Core/PerfOptions.cpp#L511) |
+| `[PerfVersion]` | `SkipMachineWarnings` | bool | `false` | `true`/`1`/`false`/`0`. `true` suppresses the low-machine-specification warning dialog at start-up. The game writes `TRUE`/`FALSE`. | [PerfOptions.cpp:513](../../src/Freelancer/Client/Core/PerfOptions.cpp#L513) |
+| `[PerfCount]` | `count` | number → int | `0` | Must equal the number of recognised option keys in `[PerfOptions]` (the game writes 36). | [PerfOptions.cpp:524](../../src/Freelancer/Client/Core/PerfOptions.cpp#L524) |
+| `[PerfOptions]` | one key per option (below) | number | `0` until applied | One floating-point value per option, normally `0.0 ... 1.0`. **Option names are matched case-sensitively** and exactly. Unknown names are ignored and not counted. A negative value rejects the file. Repeated keys: each recognised occurrence counts towards `count`; the last value wins. Upper bounds are not validated. | [PerfOptions.cpp:540](../../src/Freelancer/Client/Core/PerfOptions.cpp#L540) |
+| `[Display]` | `size` | int, int | `0, 0` (auto) | Window client area or fullscreen width and height in pixels, two comma-separated parameters. Used at start-up as written, whether or not the Options screen lists it. Missing or `0, 0`: a fullscreen start uses the desktop resolution when the desktop is at least 800×600 and at least as wide as 4:3 and the device has more than 16 MB of video memory, otherwise 1024×768 or 800×600. | [PerfOptions.cpp:560](../../src/Freelancer/Client/Core/PerfOptions.cpp#L560) |
+| `[Display]` | `color_bpp` | int | `-1` | Colour depth in bits (the game writes `16`/`32`); `-1` = automatic. Not validated. | [PerfOptions.cpp:565](../../src/Freelancer/Client/Core/PerfOptions.cpp#L565) |
+| `[Display]` | `depth_bpp` | int | `-1` | Depth-buffer bits; `-1` = automatic. Not validated. | [PerfOptions.cpp:567](../../src/Freelancer/Client/Core/PerfOptions.cpp#L567) |
 
 The defaults of `[Display]` are the values `InitializeEngine` sets before loading ([EngineInit.cpp:390](../../src/Freelancer/Client/Core/EngineInit.cpp#L390)). Command-line display switches are applied after the file ([Config.cpp:182](../../src/Freelancer/Client/Core/Config.cpp#L182)).
 
 ### 3.2 Performance option keys
 
-The `IDS` column is the string-resource id that `optlist.ini` rows use to refer to the option (`0` = no Options-screen row). "Applied by" describes what the value does as implemented; the registry is [PerfOptions.cpp:330](../../src/Freelancer/Client/Core/PerfOptions.cpp#L330). Written back only for options that have been applied at least once; written with two decimals (`name = 0.50`).
+The `IDS` column is the string-resource id that `optlist.ini` rows use to refer to the option (`0` = no Options-screen row). "Applied by" describes what the value does as implemented; the registry is [PerfOptions.cpp:316](../../src/Freelancer/Client/Core/PerfOptions.cpp#L316). Written back only for options that have been applied at least once; written with two decimals (`name = 0.50`).
 
 | Key | IDS | Applied by / meaning |
 |---|---|---|
@@ -257,18 +257,18 @@ The `IDS` column is the string-resource id that `optlist.ini` rows use to refer 
 | `gamma_ramp` | 0x534 | Values `>= 0`: render gamma = `v + 1.0`; negative values do nothing ([RenderMgr.cpp:403](../../src/Freelancer/Client/Core/RenderMgr.cpp#L403)) |
 | `DitherControl` | 0x67f | Dithering on when `v >= 0.3` ([RenderMgr.cpp:413](../../src/Freelancer/Client/Core/RenderMgr.cpp#L413)) |
 | `MipFilterControlCallback` | – | Sets the mip-filter flag to 1 whatever the value ([RenderMgr.cpp:422](../../src/Freelancer/Client/Core/RenderMgr.cpp#L422)) |
-| `TurnSensitivity` | 0x614 | Passed to the player ship's behaviour manager (`set_turn_sensitivity`) ([PerfOptions.cpp:210](../../src/Freelancer/Client/Core/PerfOptions.cpp#L210)) |
+| `TurnSensitivity` | 0x614 | Passed to the player ship's behaviour manager (`set_turn_sensitivity`) ([PerfOptions.cpp:196](../../src/Freelancer/Client/Core/PerfOptions.cpp#L196)) |
 | `generic_effect_perf` | 0x5cb | Stored as `1.0 - v`; effect types whose `priority` is `>=` this level are drawn (see `[EffectType]` in [client-audio-misc.md](client-audio-misc.md#4-effect-types-and-lod-effecttype-effectlod)) |
 | `Nebula` | 0x57d | Global nebula detail (`NebulaApplyGlobalDetail`, [NebulaEffect.cpp](../../src/Freelancer/Client/Space/Environment/NebulaEffect.cpp)) |
-| `SunEffect` | 0x5ca | `min(1, v * 1.33333)` scales the detail of every star's sun body ([PerfOptions.cpp:173](../../src/Freelancer/Client/Core/PerfOptions.cpp#L173)) |
+| `SunEffect` | 0x5ca | `min(1, v * 1.33333)` scales the detail of every star's sun body ([PerfOptions.cpp:159](../../src/Freelancer/Client/Core/PerfOptions.cpp#L159)) |
 | `Asteroids` | 0x57c | Global asteroid-field detail (`CliAsteroidApplyGlobalDetail`, [CliAsteroid.cpp](../../src/Freelancer/Client/Space/Environment/CliAsteroid.cpp)) |
 | `space_dust_detail` | 0x57a | Stored unchanged (default `1.0`) as the space-dust detail |
-| `star_sphere` | 0x57b | Star-sphere detail (`StarSphereApplyDetail`, [StarSys.cpp](../../src/Freelancer/Client/Space/Environment/StarSys.cpp#L731)) |
+| `star_sphere` | 0x57b | Star-sphere detail (`StarSphereApplyDetail`, [StarSys.cpp](../../src/Freelancer/Client/Space/Environment/StarSys.cpp#L730)) |
 | `AtmosphereMaterialConfig` | 0x5c9 | Material-library global record 1 is enabled when `v > 0.999` |
 | `HUDAnimConfig` | 0x65e | Material-library global record 4 is enabled when `v > 0.999` |
-| `level_of_detail` | 0x5d5 | `v < 0.75` selects the "low" mode; the LOD scale is `v * 2/3 + 0.5` (low) or `(v - 0.75) * 4 + 1` ([PerfOptions.cpp:299](../../src/Freelancer/Client/Core/PerfOptions.cpp#L299)) |
+| `level_of_detail` | 0x5d5 | `v < 0.75` selects the "low" mode; the LOD scale is `v * 2/3 + 0.5` (low) or `(v - 0.75) * 4 + 1` ([PerfOptions.cpp:285](../../src/Freelancer/Client/Core/PerfOptions.cpp#L285)) |
 | `use_environment_maps` | 0x657 | Kept only when `v > 0` **and** the video device reports environment-map ability; otherwise forced to `0` |
-| `high_detail_textures` | 0x658 | Thresholds on `v`: `> 0.6` (and enough video memory) high-detail textures, `> 0.5` pipeline state 4, `> 0.4` / `> 0.3` material-library records 0 / 2 ([PerfOptions.cpp:246](../../src/Freelancer/Client/Core/PerfOptions.cpp#L246)) |
+| `high_detail_textures` | 0x658 | Thresholds on `v`: `> 0.6` (and enough video memory) high-detail textures, `> 0.5` pipeline state 4, `> 0.4` / `> 0.3` material-library records 0 / 2 ([PerfOptions.cpp:232](../../src/Freelancer/Client/Core/PerfOptions.cpp#L232)) |
 | `sound_max_dist_scale` | 0x77a | Stored (sound distance scale slot) |
 | `sound_level_of_detail` | 0x77b | Sound LOD level `floor(2 * (1 - v))` |
 | `USE_3D_SOUNDS` | 0x77e | Stored (3D-sound slot) |
@@ -292,10 +292,10 @@ The `IDS` column is the string-resource id that `optlist.ini` rows use to refer 
 
 ### 3.3 First-run seeding
 
-Without `PerfOptions.ini`, or with a rejected one, `SeedGraphicsDefaults` ([NNPreferences.cpp:2075](../../src/Freelancer/Client/NeuroNet/NNPreferences.cpp#L2075), retail `FUN_004a9380`), in this order:
+Without `PerfOptions.ini`, or with a rejected one, `SeedGraphicsDefaults` ([NNPreferences.cpp:2079](../../src/Freelancer/Client/NeuroNet/NNPreferences.cpp#L2079), retail `FUN_004a9380`), in this order:
 
 1. `optlist.ini` is read on a bare Options object in seed mode. For every `option` line the matching performance option takes `Default * 0.01` as its value (`FUN_004afd80`, `PrefOption::ParseLine`), and every option whose value differs from its applied value is applied (cockpit 0.01, skip latch set, difficulty 0.02, the rest 0.0 or the percentage).
-2. `ProbeMachineGraphicsLevel` ([NNPreferences.cpp:2082](../../src/Freelancer/Client/NeuroNet/NNPreferences.cpp#L2082)) returns a score in `{0.25, 0.5, 0.6, 0.75, 1.0}` derived from hardware transform-and-light support, video memory and CPU speed. `default_graphics` and `general_graphics` are set to it, `advanced_graphics` to 0.
+2. `ProbeMachineGraphicsLevel` ([NNPreferences.cpp:2086](../../src/Freelancer/Client/NeuroNet/NNPreferences.cpp#L2086)) returns a score in `{0.25, 0.5, 0.6, 0.75, 1.0}` derived from hardware transform-and-light support, video memory and CPU speed. `default_graphics` and `general_graphics` are set to it, `advanced_graphics` to 0.
 3. The row cascade (`ApplyPercent`, `FUN_004b0370`) walks every row of `[Interface]`, `[Audio]` and `[Video]` in file order and sets each row that has a default through the Options screen's own setter: a slider takes `Default * 0.01`, a toggle takes `1.0` when `Default > 0.999` and `0.0` otherwise, the difficulty row takes `Default * 0.5`. Then the graphics preset (row `0x767`) is applied with the probe score, which drives every `[Video]` row that has a preset range.
 
 Step 3 overwrites the step 1 values before anything reads them (no frame has run) and before `PerfOptions.ini` is written, so the `0.01` and `0.02` of step 1 are never observed. Only rows `0x534` (gamma) and `0x657` (environment maps) on a device without the matching ability return early in their setter and keep the step 1 value, which is right for the stock data (0.30 and 1.00). A first-run player ends with cockpit on (`1.00`), transition scripts enabled (`skip_transition_scripts = 1.00`) and `DIFFICULTY_SCALE = 1.00` ("Average"), and those values are what the file stores. Later runs read the file verbatim, so the values persist; the Interface "Defaults" button (cockpit, skip) or the Video one (difficulty) sets them back to the same numbers.
@@ -453,7 +453,7 @@ The cockpit file name comes from the ship archetype: the client-side ship key `c
 
 After loading, the field of view of the cockpit camera must be 4:3 (`tan(half fovx) / tan(half fovy)` within 0.05 of 1.333) or `cockpit aspect ... is not PC-compatible?` is logged (warning only).
 
-**Third person** — `CThirdPersonCamera::Load` ([ThirdPersonCamera.cpp:924](../../src/Freelancer/Client/Space/Cameras/ThirdPersonCamera.cpp#L924)). No key is read. A `[ThirdPerson]` section logs `obsolete`; the chase-camera parameters come from the ship archetype (section 7.3). The same 4:3 check applies.
+**Third person** — `CThirdPersonCamera::Load` ([ThirdPersonCamera.cpp:904](../../src/Freelancer/Client/Space/Cameras/ThirdPersonCamera.cpp#L904)). No key is read. A `[ThirdPerson]` section logs `obsolete`; the chase-camera parameters come from the ship archetype (section 7.3). The same 4:3 check applies.
 
 **Turret** — `CTurretCamera::Load` ([TurretCamera.cpp:427](../../src/Freelancer/Client/Space/Cameras/TurretCamera.cpp#L427)). `[Turret]` logs `obsolete`.
 

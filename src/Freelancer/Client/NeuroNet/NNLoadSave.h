@@ -152,6 +152,9 @@ private:
 // story star (NN_LOAD_SAVE_MODE_STORY_STAR).
 void OpenNNLoadSave(int mode);
 
+// Fit both columns after filling the list, before the first draw.
+void FitSaveListColumns(CUIListBoxBase& names, CUIListBoxBase& times, float depth);
+
 // The text a save is listed under: the DescripStrID string loaded into g_NNLoadSaveText (an
 // error logged on a miss, the buffer returned either way), else the Description string.
 // Callers: RefreshSaveList and code outside the NeuroNet.

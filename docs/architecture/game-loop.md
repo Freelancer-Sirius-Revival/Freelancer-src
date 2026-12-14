@@ -1,6 +1,7 @@
 ---
 title: Game loop and in-flight updates
-summary: Trace a flight frame from mouse input through server messages, ship movement, camera and sound to the buffer swap.
+summary: How one frame runs in freelancer.exe and FLServer.exe: frame timing, input, local or remote server ticks, ship updates, IVP physics, audio and presentation.
+cover: media/game-loop/cover.svg
 audience:
   - contributors
   - modders
@@ -64,6 +65,12 @@ flowchart TB
 [[PumpMessages]] drains the DirectInput mouse queue through [[MouseDispatchEvents]]. It passes Windows messages through the input method and [[KeyMapRouteInputMessage]] before dispatching unclaimed messages to the window. By the time [[Win3DUpdateAll]] runs, the interface can use the current cursor position to decide which control is under the pointer.
 
 After the state returns, [[TickClientFrame]] checks for a pending quit or a queued character load. A queued load takes precedence over the state's return value. [[EnterClientState]] handles the transition. If no active state remains, the client posts `WM_QUIT` for the message pump.
+
+:::media media/game-loop/frame_timing.svg
+caption: Single-player shares one thread and caps each physics step at 99.9 ms without carrying overflow; multiplayer decouples the client loop from FLServer's 30 Hz tick and accumulates short frames past 5.1 ms. In both modes, mouse steering is computed after physics and takes effect on the next frame.
+alt: Two-lane timing diagram comparing single-player and multiplayer frame steps, showing the one-frame mouse steering feedback loop and DirectPlay network bridge.
+symbols: [WinMain, TickLocalServer, CSpaceApp::Update, CPhysicalSystem::Update, UpdateMouseFlightDirection]
+:::
 
 ## Frame time and pauses
 

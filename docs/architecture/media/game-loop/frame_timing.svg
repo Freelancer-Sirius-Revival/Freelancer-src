@@ -1,0 +1,98 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 360" width="860" height="360">
+  <defs>
+    <pattern id="glg" width="32" height="32" patternUnits="userSpaceOnUse">
+      <path d="M 32 0 L 0 0 0 32" fill="none" stroke="#132339" stroke-width="1"/>
+    </pattern>
+  </defs>
+  <rect width="860" height="360" fill="#070d18"/>
+  <rect width="860" height="360" fill="url(#glg)"/>
+  <rect x="0" y="0" width="860" height="2" fill="#ffb347" opacity="0.65"/>
+
+  <text x="24" y="30" fill="#ffffff" font-family="system-ui, sans-serif" font-size="14.5" font-weight="600">Single-player vs. multiplayer frame cadence and 1-frame steering latency</text>
+
+  <!-- LANE 1: SINGLE PLAYER -->
+  <g transform="translate(24,52)">
+    <rect x="0" y="0" width="812" height="122" fill="#0d1626" stroke="#1a2d47" stroke-width="1.5"/>
+    <rect x="0" y="0" width="812" height="26" fill="rgba(92,200,255,0.12)"/>
+    <text x="12" y="17.5" fill="#5cc8ff" font-family="ui-monospace, Consolas, monospace" font-size="12" font-weight="600">SINGLE PLAYER — one thread (freelancer.exe drives rpclocal → Server.dll)</text>
+
+    <g transform="translate(14,40)">
+      <rect x="0" y="0" width="96" height="44" fill="#070d18" stroke="#5cc8ff" stroke-width="1.5"/>
+      <text x="48" y="19" text-anchor="middle" fill="#fff" font-family="system-ui, sans-serif" font-size="12.5" font-weight="600">1. Input</text>
+      <text x="48" y="35" text-anchor="middle" fill="#8ea3bd" font-family="ui-monospace, Consolas, monospace" font-size="10.5">PumpMessages</text>
+
+      <path d="M96 22 H112" stroke="#5cc8ff" stroke-width="1.8"/>
+      <rect x="112" y="0" width="120" height="44" fill="#070d18" stroke="#ffb347" stroke-width="1.5"/>
+      <text x="172" y="19" text-anchor="middle" fill="#ffcf8a" font-family="system-ui, sans-serif" font-size="12.5" font-weight="600">2. Local Server</text>
+      <text x="172" y="35" text-anchor="middle" fill="#8ea3bd" font-family="ui-monospace, Consolas, monospace" font-size="10.5">rpclocal + AI</text>
+
+      <path d="M232 22 H248" stroke="#ffb347" stroke-width="1.8"/>
+      <rect x="248" y="0" width="132" height="44" fill="#070d18" stroke="#3fbf8a" stroke-width="1.5"/>
+      <text x="314" y="19" text-anchor="middle" fill="#9ef0c4" font-family="system-ui, sans-serif" font-size="12.5" font-weight="600">3. Ships + IVP</text>
+      <text x="314" y="35" text-anchor="middle" fill="#8ea3bd" font-family="ui-monospace, Consolas, monospace" font-size="10.5">≤99.9 ms (no carry)</text>
+
+      <path d="M380 22 H396" stroke="#3fbf8a" stroke-width="1.8"/>
+      <rect x="396" y="0" width="118" height="44" fill="#070d18" stroke="#5cc8ff" stroke-width="1.5"/>
+      <text x="455" y="19" text-anchor="middle" fill="#fff" font-family="system-ui, sans-serif" font-size="12.5" font-weight="600">4. Cam + Audio</text>
+      <text x="455" y="35" text-anchor="middle" fill="#8ea3bd" font-family="ui-monospace, Consolas, monospace" font-size="10.5">Mixer + HUD</text>
+
+      <path d="M514 22 H530" stroke="#5cc8ff" stroke-width="1.8"/>
+      <rect x="530" y="0" width="128" height="44" fill="rgba(255,179,71,0.16)" stroke="#ffb347" stroke-width="1.8"/>
+      <text x="594" y="19" text-anchor="middle" fill="#ffcf8a" font-family="system-ui, sans-serif" font-size="12.5" font-weight="600">5. Mouse Steer</text>
+      <text x="594" y="35" text-anchor="middle" fill="#ffcf8a" font-family="ui-monospace, Consolas, monospace" font-size="10.5">used NEXT frame</text>
+
+      <path d="M658 22 H674" stroke="#ffb347" stroke-width="1.8"/>
+      <rect x="674" y="0" width="110" height="44" fill="#070d18" stroke="#b69cff" stroke-width="1.5"/>
+      <text x="729" y="19" text-anchor="middle" fill="#d2c4ff" font-family="system-ui, sans-serif" font-size="12.5" font-weight="600">6. Draw+Swap</text>
+      <text x="729" y="35" text-anchor="middle" fill="#8ea3bd" font-family="ui-monospace, Consolas, monospace" font-size="10.5">RP9 Present</text>
+
+      <!-- Feedback arrow showing steering delay -->
+      <path d="M594 44 V66 H314 V48" fill="none" stroke="#ffb347" stroke-width="1.5" stroke-dasharray="5 3"/>
+      <polygon points="309,50 314,44 319,50" fill="#ffb347"/>
+      <text x="454" y="62" text-anchor="middle" fill="#ffcf8a" font-family="ui-monospace, Consolas, monospace" font-size="10.5">Steering computed after physics → applied in next frame's step 3</text>
+    </g>
+  </g>
+
+  <!-- LANE 2: MULTIPLAYER -->
+  <g transform="translate(24,190)">
+    <rect x="0" y="0" width="812" height="148" fill="#0d1626" stroke="#1a2d47" stroke-width="1.5"/>
+    <rect x="0" y="0" width="812" height="26" fill="rgba(182,156,255,0.14)"/>
+    <text x="12" y="17.5" fill="#d2c4ff" font-family="ui-monospace, Consolas, monospace" font-size="12" font-weight="600">MULTIPLAYER — decoupled clocks (client up to 200 fps · FLServer 30 Hz)</text>
+
+    <!-- Client strip -->
+    <text x="14" y="50" fill="#a8e2ff" font-family="ui-monospace, Consolas, monospace" font-size="11.5" font-weight="600">Client</text>
+    <g transform="translate(88,34)">
+      <rect x="0" y="0" width="118" height="28" fill="#070d18" stroke="#5cc8ff"/>
+      <text x="59" y="18" text-anchor="middle" fill="#dbe7f5" font-family="ui-monospace, Consolas, monospace" font-size="11">Input + DP8</text>
+      <rect x="128" y="0" width="184" height="28" fill="#070d18" stroke="#3fbf8a"/>
+      <text x="220" y="18" text-anchor="middle" fill="#9ef0c4" font-family="ui-monospace, Consolas, monospace" font-size="11">Own ship + IVP (&gt;5.1 ms acc)</text>
+      <rect x="322" y="0" width="170" height="28" fill="#070d18" stroke="#b69cff"/>
+      <text x="407" y="18" text-anchor="middle" fill="#d2c4ff" font-family="ui-monospace, Consolas, monospace" font-size="11">Steer → Draw → Reap</text>
+      <rect x="502" y="0" width="206" height="28" fill="rgba(255,179,71,0.16)" stroke="#ffb347"/>
+      <text x="605" y="18" text-anchor="middle" fill="#ffcf8a" font-family="ui-monospace, Consolas, monospace" font-size="11">UPDATEOBJECT → SwapBuffers</text>
+    </g>
+
+    <!-- Network arrows -->
+    <path d="M680 62 V88" stroke="#ffb347" stroke-width="1.5" stroke-dasharray="4 3"/>
+    <polygon points="675,86 680,94 685,86" fill="#ffb347"/>
+    <text x="670" y="81" text-anchor="end" fill="#ffcf8a" font-family="ui-monospace, Consolas, monospace" font-size="10.5">DirectPlay 8 (async)</text>
+
+    <path d="M148 94 V68" stroke="#5cc8ff" stroke-width="1.5" stroke-dasharray="4 3"/>
+    <polygon points="143,70 148,62 153,70" fill="#5cc8ff"/>
+    <text x="158" y="81" fill="#a8e2ff" font-family="ui-monospace, Consolas, monospace" font-size="10.5">server updates</text>
+
+    <!-- Server strip -->
+    <text x="14" y="112" fill="#ffcf8a" font-family="ui-monospace, Consolas, monospace" font-size="11.5" font-weight="600">FLServer</text>
+    <g transform="translate(88,94)">
+      <rect x="0" y="0" width="142" height="28" fill="#070d18" stroke="#ffb347"/>
+      <text x="71" y="18" text-anchor="middle" fill="#ffcf8a" font-family="ui-monospace, Consolas, monospace" font-size="11">Receive packets</text>
+      <rect x="152" y="0" width="208" height="28" fill="#070d18" stroke="#3fbf8a"/>
+      <text x="256" y="18" text-anchor="middle" fill="#9ef0c4" font-family="ui-monospace, Consolas, monospace" font-size="11">Systems + IVP (≤200 ms steps)</text>
+      <rect x="370" y="0" width="166" height="28" fill="#070d18" stroke="#5cc8ff"/>
+      <text x="453" y="18" text-anchor="middle" fill="#a8e2ff" font-family="ui-monospace, Consolas, monospace" font-size="11">CObserver::Update</text>
+      <rect x="546" y="0" width="162" height="28" fill="#070d18" stroke="#b69cff"/>
+      <text x="627" y="18" text-anchor="middle" fill="#d2c4ff" font-family="ui-monospace, Consolas, monospace" font-size="11">Heartbeats &amp; Timers</text>
+    </g>
+    <text x="88" y="138" fill="#8ea3bd" font-family="ui-monospace, Consolas, monospace" font-size="10.5">ServerThreadProc targets 33.3 ms ticks; RemoteServer::ElapseTime on client is a no-op.</text>
+  </g>
+</svg>
