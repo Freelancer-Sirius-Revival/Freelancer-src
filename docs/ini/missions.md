@@ -64,8 +64,8 @@ Mission character record (name, appearance, voice, ship archetype). Read by `Loa
 
 | Key / entry | Values (positional) | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|---|
-| `nickname` | 0: name | id | empty (record is then ignored by the loader's return value) | Key of the record; also the name `[MsnShip] npc =` refers to. | [NpcArchetypes.cpp:377](../../src/Game/Content/NPCs/NpcArchetypes.cpp#L377) |
-| `space_costume` | 0: head part, 1: body part, 2...: accessories | str | zeros | Costume shown in space comms. Names are resolved by `pub::GF::GetBodyPart` (head with type 1, body with type 0) and `pub::GF::GetAccessory`; accessories are read until the first empty value (no bound check). | [NpcArchetypes.cpp:383](../../src/Game/Content/NPCs/NpcArchetypes.cpp#L383) |
+| `nickname` | 0: name | id | 0 (caller ignores `LoadMsnNpc`'s return value and inserts under id 0) | Key of the record; also the name `[MsnShip] npc =` refers to. | [NpcArchetypes.cpp:377](../../src/Game/Content/NPCs/NpcArchetypes.cpp#L377) |
+| `space_costume` | 0: head part, 1: body part, 2...: accessories | str | zeros | Costume shown in space comms. Names are resolved by `pub::GF::GetBodyPart` (head with type 1, body with type 0) and `pub::GF::GetAccessory`; up to 8 accessories (`COSTUME_ACCESSORY_CAPACITY`) are stored. | [NpcArchetypes.cpp:383](../../src/Game/Content/NPCs/NpcArchetypes.cpp#L383) |
 | `voice` | 0: voice nickname | str | 0 | `pub::GetVoiceID`; names longer than 79 characters are truncated. | [NpcArchetypes.cpp:398](../../src/Game/Content/NPCs/NpcArchetypes.cpp#L398) |
 | `npc_ship_arch` | 0: `[NPCShipArch]` nickname | id | cleared | Ship/pilot template from `npcships.ini` (or the mission's `npc_ship_file`). | [NpcArchetypes.cpp:412](../../src/Game/Content/NPCs/NpcArchetypes.cpp#L412) |
 | `affiliation` | 0: faction nickname | str | `0xFFFFFFFF` | `pub::Reputation::GetReputationGroup`. | [NpcArchetypes.cpp:416](../../src/Game/Content/NPCs/NpcArchetypes.cpp#L416) |

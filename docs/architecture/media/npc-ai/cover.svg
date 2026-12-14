@@ -19,7 +19,7 @@
   <path d="M18 38 V18 H38 M602 18 H622 V38 M18 322 V342 H38 M602 342 H622 V322" fill="none" stroke="#3fbf8a" stroke-width="2" opacity="0.7"/>
   <!-- Header row -->
   <rect x="34" y="30" width="123" height="24" fill="url(#glow_npcai)" stroke="#3fbf8a" stroke-width="1"/>
-  <text x="45" y="46.5" fill="#3fbf8a" font-family="ui-monospace, 'JetBrains Mono', Consolas, monospace" font-size="12.5" font-weight="600" letter-spacing="0.8">AI & PILOTS</text>
+  <text x="45" y="46.5" fill="#3fbf8a" font-family="ui-monospace, 'JetBrains Mono', Consolas, monospace" font-size="12.5" font-weight="600" letter-spacing="0.8">AI &amp; PILOTS</text>
   <text x="604" y="46.5" text-anchor="end" fill="#7f93ad" font-family="ui-monospace, 'JetBrains Mono', Consolas, monospace" font-size="12">Common.dll · state_graph.db</text>
   <!-- Central schematic -->
   <g transform="translate(38,88)">
@@ -72,5 +72,5 @@
   </g>
   <!-- Footer telemetry bar -->
   <line x1="34" y1="306" x2="606" y2="306" stroke="#1a2d47" stroke-width="1"/>
-  <text x="34" y="328" fill="#8ea3bd" font-family="ui-monospace, 'JetBrains Mono', Consolas, monospace" font-size="12">DECISION: state_graph.db (21×21) × readiness → weighted draw → Buzz / Goto / Evade</text>
+  <text x="34" y="328" fill="#8ea3bd" font-family="ui-monospace, 'JetBrains Mono', Consolas, monospace" font-size="10.5">DECISION: state_graph.db (21×21) × readiness → weighted draw → Buzz / Goto / Evade</text>
 </svg>

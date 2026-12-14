@@ -2,7 +2,7 @@
 
 This page documents `[Ship]`, `[Solar]`, `[Asteroid]`, `[AsteroidMine]`, `[DynamicAsteroid]` and `[CollisionGroup]` sections of the archetype files, the system-file `[Object]` section read through the solar archetypes (`CSolar::ReadObj`), the object-reputation pass over the same sections, and the asteroid-field files read by Common.dll and the server. Keys of every record (`nickname`, `type`, `hit_pts`, ...) and the value notation are in [archetypes-and-equipment.md](archetypes-and-equipment.md); hardpoint-type names are in [archetypes-weapons.md](archetypes-weapons.md#hardpoint-type-names).
 
-**File location / how it is found.** `freelancer.ini` `[Data]` keys ([freelancer-ini.md](freelancer-ini.md)): `ships` (`bin\freelancer.ini`: `ships\shiparch.ini` and `ships\rtc_shiparch.ini`) -> `Archetype::LoadShips`; `solar` (`solar\solararch.ini`) -> `LoadSolar`; `asteroids` (`solar\asteroidarch.ini`) -> `LoadAsteroids`. Asteroid-field files are named by the `[Asteroids] file =` key of each system file ([systems-and-bases.md](systems-and-bases.md)). The system `[Object]` sections are part of the per-system files listed in `universe.ini`.
+**File location / how it is found.** `freelancer.ini` `[Data]` keys ([freelancer-ini.md](freelancer-ini.md)): `ships` (`bin\freelancer.ini`: `ships\shiparch.ini` and `ships\rtc_shiparch.ini`) -> `Archetype::LoadShips`; `solar` (`solar\solararch.ini`) -> `LoadSolar`; `asteroids` (`solar\asteroidarch.ini`) -> `LoadAsteroids`. Asteroid-field files are named by the `[Asteroids] file =` key of each system file ([client-world-fx.md](client-world-fx.md) and [server.md](server.md)). The system `[Object]` sections are part of the per-system files listed in `universe.ini`.
 
 Because `inherit` and `CollisionGroup` act on records that were just read, section order inside the file matters: a donor must be defined before the record that inherits it, and a `[CollisionGroup]` belongs to the nearest preceding `[Ship]` / `[Solar]`.
 
@@ -35,7 +35,9 @@ shield_link = demo_shield_01, HpShield01, HpShield01
 docking_sphere = berth, HpDockMountA, 2, Sc_open dock A
 ```
 
-## `[Ship]`  ([ArchetypeShips.cpp:918](../../src/Game/Common/Archetypes/ArchetypeShips.cpp#L918))
+## `[Ship]`
+
+Source: [ArchetypeShips.cpp:918](../../src/Game/Common/Archetypes/ArchetypeShips.cpp#L918).
 
 `Root` + `EqObj` keys plus the following. A ship also carries a *CommReferrable* part.
 
@@ -54,7 +56,7 @@ docking_sphere = berth, HpDockMountA, 2, Sc_open dock A
 | `nudge_force` | float | 0.0 | Side-thrust ("nudge") force. | [L983](../../src/Game/Common/Archetypes/ArchetypeShips.cpp#L983) |
 | `strafe_force` | float | 0.0 | Strafe force. | [L989](../../src/Game/Common/Archetypes/ArchetypeShips.cpp#L989) |
 | `strafe_power_usage` | float | 0.0 | Power draw of strafing. | [L995](../../src/Game/Common/Archetypes/ArchetypeShips.cpp#L995) |
-| `ids_info1`, `ids_info2`, `ids_info3` | int | 0 | Extra infocard string ids. | [L1001](../../src/Game/Common/Archetypes/ArchetypeShips.cpp#L1001), [L1001](../../src/Game/Common/Archetypes/ArchetypeShips.cpp#L1001), [L1007](../../src/Game/Common/Archetypes/ArchetypeShips.cpp#L1007) |
+| `ids_info1`, `ids_info2`, `ids_info3` | int | 0 | Extra infocard string ids. | [L1001](../../src/Game/Common/Archetypes/ArchetypeShips.cpp#L1001), [L1007](../../src/Game/Common/Archetypes/ArchetypeShips.cpp#L1007), [L1013](../../src/Game/Common/Archetypes/ArchetypeShips.cpp#L1013) |
 | `ship_class` | int | 0 | Ship class number; not validated. | [L1019](../../src/Game/Common/Archetypes/ArchetypeShips.cpp#L1019) |
 | `nanobot_limit` | int | -1 | Maximum number of nanobots; -1 = not set. | [L1025](../../src/Game/Common/Archetypes/ArchetypeShips.cpp#L1025) |
 | `shield_battery_limit` | int | -1 | Maximum number of shield batteries; -1 = not set. | [L1031](../../src/Game/Common/Archetypes/ArchetypeShips.cpp#L1031) |
@@ -66,7 +68,9 @@ docking_sphere = berth, HpDockMountA, 2, Sc_open dock A
 
 `inherit = <ship nickname>` ([ArchetypeLoader.cpp:301](../../src/Game/Common/Archetypes/ArchetypeLoader.cpp#L301)): the donor is looked up (hash of the value) among the ships already loaded; a miss logs `ArchDB::Get(...) failed` and the warning "'inherit' failed. couldn't find %s" and the line is ignored. A hit overwrites the record being read with: all `Root` fields, the docking spheres, a clone of the donor's collision groups, `msg_id_prefix`, `bay_door_anim`, `HP_bay_surface`, `HP_bay_external`, `HP_tractor_source`, `ids_info1..3`, `ship_class`, `num_exhaust_nozzles`, `hold_size`, `linear_drag`, `angular_drag`, `steering_torque`, `nudge_force`, `strafe_force`, `strafe_power_usage`, `max_bank_angle`, the `hp_type` list, `nanobot_limit`, `shield_battery_limit`. The record's own nickname is kept. **Not copied:** `fuse`, `shield_link`, `nomad`, `docking_camera`. Everything read before the `inherit` line is lost; keys after it override.
 
-## `[Solar]`  ([ArchetypeShips.cpp:814](../../src/Game/Common/Archetypes/ArchetypeShips.cpp#L814))
+## `[Solar]`
+
+Source: [ArchetypeShips.cpp:814](../../src/Game/Common/Archetypes/ArchetypeShips.cpp#L814).
 
 `Root` + `EqObj` keys plus:
 
@@ -80,7 +84,9 @@ docking_sphere = berth, HpDockMountA, 2, Sc_open dock A
 | `jump_out_hp` | cstr (whole value) | empty | Hardpoint ships jump out of. | [L845](../../src/Game/Common/Archetypes/ArchetypeShips.cpp#L845) |
 | `solar_radius` | float | 500.0 | Radius used for placement/atmosphere checks. | [L851](../../src/Game/Common/Archetypes/ArchetypeShips.cpp#L851) |
 
-## `[Asteroid]`, `[AsteroidMine]`, `[DynamicAsteroid]`  ([ArchetypeMisc.cpp:43](../../src/Game/Common/Archetypes/ArchetypeMisc.cpp#L43))
+## `[Asteroid]`, `[AsteroidMine]`, `[DynamicAsteroid]`
+
+Source: [ArchetypeMisc.cpp:43](../../src/Game/Common/Archetypes/ArchetypeMisc.cpp#L43).
 
 `[Asteroid]` and `[AsteroidMine]` are the same record type (object type preset to `ASTEROID`); `[DynamicAsteroid]` accepts only the `Root` keys. All three are loaded by `LoadAsteroids` from `solar\asteroidarch.ini`.
 
@@ -161,7 +167,7 @@ Before objects are created, Common walks the `[Object]` sections of the system f
 
 ## Asteroid field files (`AsteroidField::Load`)
 
-A field file is named by the `file` key of an `[Asteroids]` section in the system file, together with a `zone` key naming the zone it fills. The Common loader `AsteroidField::Load` ([AsteroidField.cpp:103](../../src/Game/Common/Objects/AsteroidField.cpp#L103)) is run by the server on the whole file ([server.md](server.md#asteroid-fields-on-the-server)) and by the client; the other sections of the file (`[Band]`, `[AsteroidBillboards]`, `[DynamicAsteroids]`, `[TexturePanels]`, `[properties]`) are client/visual and are documented in [world-data.md](world-data.md). Unrecognised sections are skipped.
+A field file is named by the `file` key of an `[Asteroids]` section in the system file, together with a `zone` key naming the zone it fills. The Common loader `AsteroidField::Load` ([AsteroidField.cpp:103](../../src/Game/Common/Objects/AsteroidField.cpp#L103)) is run by the server on the whole file ([server.md](server.md#asteroid-fields-on-the-server)) and by the client; the other sections of the file (`[Band]`, `[AsteroidBillboards]`, `[DynamicAsteroids]`, `[TexturePanels]`, `[properties]`) are client/visual and are documented in [client-world-fx.md](client-world-fx.md). Unrecognised sections are skipped.
 
 ### `[Cube]`
 

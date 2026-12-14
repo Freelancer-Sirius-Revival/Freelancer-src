@@ -6,47 +6,53 @@ A fix is either always on or has an opt-in key in the `[Fixes]` section of `deco
 
 The always-on fixes that change what a player of the stock game sees, hears or meets:
 
-- Effect, sound, HUD and server fixes (always on, no key): the brighter blue of the jump tunnel (CB-016), the sun's lens flare and glare fades (CB-025), the engine glow of the Kusari battleship (EN-021), the engine smoke of the Rheinland capital ships (EN-022), lights back on after a trade lane disruption (CB-140), waypoint names (CB-141), a muzzle flash at every barrel (CB-142), infocards of mission-created bases (CB-143), "Faction: None" (CB-139), the usable shield capacity in the info card (CB-173), the same camera sway at every frame rate (CB-174), the sound of multi-barrel launchers (CB-138), random NPC traffic near another system's random mission (GA-054), no lawful random missions in asteroid field holes (GA-055), objects near several players updated once per server step (GA-071), in multiplayer a ship that launches from a docking ring leaves it without a jump back on the server and on other players' screens (GA-211).
-- EN-050 hides the grey circle beside text fields when the input method editor (IME) is off.
+- EN-012: a few character meshes are no longer culled early at the screen edge.
+- EN-021, EN-022: the Kusari battleship's engine glow blends smoothly by throttle, and the Rheinland capital ships' engine smoke shifts along the emitter's Z axis with throttle.
+- EN-049: in a window the picture keeps waiting for the vertical blank after a display mode change.
+- EN-050: hides the grey circle beside text fields when the input method editor (IME) is off.
+- EN-205: GPUs with more than 4032 MB of VRAM no longer wrap the reported video memory counter and trigger false low-VRAM graphics downgrades.
+- CO-032: the multiplayer character list and chat player list sort prefix names (such as `Bob` before `Bob2`) consistently.
 - GA-002: a fleeing NPC trader far from its lane ring runs towards the ring.
 - GA-053: an escort with call-back lines calls a player who stays away every 30 s, and the fifth call fails the mission.
+- GA-054, GA-055: random-mission traffic exclusion spheres no longer suppress NPC traffic in other systems, and lawful random missions no longer select asteroid-field exclusion clearings.
 - GA-070: an NPC's dock request names the ship with a rolled member number after the dash.
+- GA-071: objects near several players in multiplayer are updated once per server step instead of once per player.
 - GA-073: in multiplayer a solar spawned at run time (a random mission's weapon platform) shows its gun shots, lights and effects.
 - GA-074: in multiplayer the server leaves the same asteroid cubes empty as the clients.
-- GA-160: in multiplayer a player who buys the ship he flies again is not kicked at undock.
-- GA-209: in multiplayer a player who buys a second ship in one base visit is not kicked at undock.
-- GA-210: in multiplayer a player who leaves random-mission loot with the ship dealer, or sells it, is not kicked at undock.
-- GA-202: a client that the server disconnects itself, for example on a kick, is counted once, and a player who connects right after is no longer dropped.
+- GA-160, GA-209, GA-210: in multiplayer, buying the same ship again, buying a second ship in one visit, or leaving/selling random-mission loot no longer triggers a false anti-cheat kick at undock.
+- GA-202: a client that the server disconnects itself (for example on a kick) is counted once, and a player who connects right after is no longer dropped.
 - GA-206: missiles of a multiplayer server stay within their turn rate and speed.
 - GA-207, GA-208: the server no longer hangs when an NPC on a goto guide is asked to flee, or when an NPC scans another that carries mission cargo.
-- CO-032: the multiplayer character list and the chat player list sort names that extend one another in another order.
-- EN-012: a few character meshes are no longer culled early at the screen edge.
-- EN-049: in a window the picture keeps waiting for the vertical blank after a display mode change.
+- GA-211: in multiplayer a ship launching from a docking ring leaves without jumping backwards on the server and on watching clients.
 - CA-021: a stale list highlight is cleared.
 - CA-026: the nav map shows every member of a group of three or more.
 - CA-030: in multiplayer, Respawn after the character was deleted or renamed on the server shows the character list instead of crashing.
-- CA-031 covers the Load Game and Save Game lists. Both show the minutes even with a four-digit year.
+- CA-031: Load Game and Save Game lists show minutes even with a four-digit year.
 - CB-003: a used item's listed price can differ by one credit.
+- CB-016: the jump tunnel uses its intended brighter blue colour curve.
 - CB-020: while single player is paused, every contact keeps its own bracket after an object was removed.
+- CB-025: the sun's lens flare and glare fade cleanly behind nebulae and asteroid fields.
 - CB-055: an explosion light whose object is removed before its animation ends no longer crashes the client; beam bolts can carry dynamic lights.
 - CB-070: the main menu entries light up and take clicks in a strip of the same height at every resolution.
-- CB-072 applies when automatic group editing is enabled. After launch, changes go into group 1 instead of the group selected on the previous flight.
+- CB-072: when automatic group editing is enabled, post-launch changes go into group 1 instead of the group selected on the previous flight.
 - CB-073: the location frame of a base no longer flickers when a dealer opens with transition scripts skipped.
 - CB-074: the trade button of the target panel no longer flashes up when the panel is maximized.
 - CB-131: a waypoint in another system is no longer removed when the ship reaches its coordinates, and the player's own nav map marker no longer sets a waypoint at the ship.
 - CB-132: closing the window while a dialog runs ends the game.
 - CB-134: the game no longer runs fast while the server filter dialog is open.
 - CB-136: after a launch or a load the ship's auto level and level camera follow the HUD toggles.
-- CB-137: in multiplayer other players see the ship's real throttle (engine effects).
-- CB-202: in multiplayer a ship's position reaches the server and the other players at a steady pace, so its copies no longer get out of step in steady flight.
-- CB-160: a dealer clicked twice opens.
-- CB-161: a dealer clicked during a room transition is not held for the end of the walk.
+- CB-137, CB-202: in multiplayer a ship sends its real throttle and paces position updates cleanly so remote copies stay in sync in steady flight.
+- CB-138, CB-142: multi-barrel launchers play their firing sound reliably and show a muzzle flash on every barrel.
+- CB-139, CB-141, CB-143, CB-173: HUD and info-card fixes — "Faction: None" instead of blank, mission waypoint names instead of "Unknown Object", mission-created base infocards, and usable shield capacity in equipment stats.
+- CB-140: trade lane lights switch back on after a disruption ends.
+- CB-160, CB-161: clicking a dealer twice or during a room transition opens cleanly without stalling.
 - CB-162: the first item of each list in a base's information is aligned with the others.
 - CB-163, CB-164: the cursor no longer jumps to the window's centre, and starts in full screen where the Windows cursor is.
 - CB-165: long NPC pilot names are shown whole.
-- CB-166, CB-167, CB-168, CB-171: no stutter on the switch to the third-person view, no flicker of the maneuver panel after an undock and of the item stats, no blink of the trade button.
+- CB-166, CB-167, CB-168, CB-171: no stutter on switching to third-person view, no flicker of the maneuver panel after undock or item stats, and no blink of the trade button.
 - CB-172: the music test sound plays after the base music has ended.
-- CB-190: the game ends after quitting, also within 45 s of leaving the multiplayer server list.
+- CB-174: third-person camera sway scales consistently at every frame rate.
+- CB-190: the game ends cleanly after quitting, even within 45 s of leaving the multiplayer server list.
 
 Ids are unique across this page and [retail_bugs_kept.md](retail_bugs_kept.md). The table is ordered by module.
 

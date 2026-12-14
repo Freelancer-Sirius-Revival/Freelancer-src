@@ -15,7 +15,9 @@ symbols:
   - AlchemyImpl::AlDrawContext::Draw
 ---
 
-Equipment and explosion INIs hand visual rendering to Alchemy (`.ale`) particle graphs by name and CRC. Using the Defender's wing trails and a Rogue fighter's explosion as worked examples, this guide traces how INI nicknames select `.ale` files, how throttle drives emitter curves, and how particles submit to the renderer.
+## From INI nicknames to Alchemy draws
+
+Every visual effect starts as an INI string (`particles =` on an equipment item, or `effect =` on an explosion) and passes through two indirection tables before reaching an `.ale` node graph. Using the Defender's wing contrails and a Rogue fighter's explosion as worked examples, the sections below trace how nicknames select `.ale` files, how throttle drives emitter curves, and how particles submit to the renderer.
 
 ```mermaid
 flowchart LR
@@ -141,7 +143,7 @@ To reproduce the comparison, change the **value** of the only `Emitter_InitLifeS
 
 ## Rogue fighter explosion
 
-In the Badlands capture, a Liberty Rogue fighter breaks up in the upper left. Open stage `s05`, select draw **192** and step through **194** with **Mask** on. Hexagonal rings, a bright flare and a small cluster of sparks appear over fragments that were already present in `s02`.
+To trace a one-shot explosion rather than a continuous contrail, open the Badlands combat frame capture below (`scene_anatomy_badlands.ini`, where a Liberty Rogue fighter `fc_lr_pi_fighter_d1` breaks up in the upper left). Switch to stage `s05`, select draw **192** and step through **194** with **Mask** on. Hexagonal rings, a bright flare and a small cluster of sparks appear over fragments that were already present in `s02`.
 
 :::frame media/scene-rendering-frame-anatomy/li01-badlands/frame.json
 caption: Draws 192–194 build the explosion. Draws 223 and 224 add the two long trails stretching to the lower right.
@@ -220,7 +222,7 @@ To check a hash tool, enter `li_contrail`. Alchemy's CRC table gives `40189439`.
 
 ## Throttle-dependent effects in the original client
 
-Two always-on fixes change how throttle-dependent ALE effects render compared with the original client ([EN-021 and EN-022](../retail_bugs_fixed.md)).
+Beyond the wing-trail throttle scale above, two always-on engine fixes change how throttle-dependent `.ale` ramps and emitter transforms render compared with the original client ([EN-021 and EN-022](../retail_bugs_fixed.md)).
 
 | Original symptom | Always-on fix and code path |
 |---|---|

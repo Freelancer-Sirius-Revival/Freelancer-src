@@ -59,19 +59,19 @@ In straight flight outside a drag zone, the engine pushes forward and drag oppos
 
 For a slower response at the same top speed, adjust mass in `shiparch.ini`. For a faster ship, adjust `max_force` in `DATA/EQUIPMENT/engine_equip.ini`. Lowering the engine's `linear_drag` also raises top speed, but it changes how quickly the ship slows after you release boost. Editing a shared engine affects every loadout that uses it. Keep physics values consistent on clients and server.
 
-[[CShip::CollectForceComponents]] collects the force and drag for each equipment mode. [[CShip::Update]] sets the body's damping from drag divided by mass. Cruise swaps normal engine drag for `cruise_drag` and targets cruise speed; engine kill sets engine thrust to zero and drops engine drag so the ship glides on hull drag (`linear_drag`) alone. The [ship physics section](#/guide/ship-anatomy?section=physics-body-and-controllers) includes the cruise, strafe and steering values.
+[[CShip::CollectForceComponents]] collects thrust and linear drag for engine, thruster, cruise, and trade-lane modes. [[CShip::Update]] computes active linear drag separately — summing hull `linear_drag`, active engine drag (omitted on engine kill because `engine->IsActive()` is false), and cruise drag (`CEEngine::GetCruiseDrag()` adds global `CRUISE_DRAG = 3` from `DATA/constants.ini` onto `engineArch->LinearDrag`), multiplying directly by the current zone's `drag_modifier`, and setting IVP linear damping from drag divided by mass. The [ship physics section](#/guide/ship-anatomy?section=physics-body-and-controllers) includes the cruise, strafe and steering values.
 
 ```mermaid
 flowchart LR
   Mode["Flight mode"] --> Engine["Normal: engine thrust / (engine + hull drag)"]
   Mode --> Boost["Thruster: (engine + thruster thrust) / (engine + hull drag)"]
-  Mode --> Cruise["Cruise: cruise thrust / (cruise + hull drag)"]
+  Mode --> Cruise["Cruise: cruise thrust / (engine + hull + CRUISE_DRAG)"]
   Mode --> Kill["Engine kill: 0 thrust / hull drag only (glide)"]
-  Engine --> Zone["Apply zone drag_modifier × immersion"]
+  Engine --> Zone["Multiply drag by zone drag_modifier"]
   Boost --> Zone
   Cruise --> Zone
   Kill --> Zone
-  Zone --> Body["CShip::Update sets IVP linear damping"]
+  Zone --> Body["CShip::Update sets IVP linear damping (drag / mass)"]
   %% anchor Mode -> CShip::CollectForceComponents
   %% anchor Body -> CShip::Update
 ```

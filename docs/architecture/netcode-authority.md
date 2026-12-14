@@ -28,8 +28,8 @@ In multiplayer, the shooter's client decides whether a player's gun round hits. 
 The examples follow movement, combat, docking and trade through the client and server. They show which reports the original server trusted and where the decomp rejects invalid requests or logs unusual rates, ranges and speeds.
 
 :::media media/netcode-authority/fight_deciders.png
-caption: Player rounds (green) use client hit detection. For platform rounds (red), the server checks for a hit and sends the result to the client.
-alt: Green and red callouts identify who checks each projectile for impact.
+caption: A player fighting a weapons platform: player rounds (green) use client hit detection, while platform rounds (red) are checked on the server and sent to the client.
+alt: A ship trading fire with a weapons platform; green and red callouts identify who checks each projectile for impact.
 recipe: tools/harnesses/fl_probe/scenarios/scene_netcode_fight.ini
 :::
 
@@ -195,15 +195,7 @@ Damaging zones (radiation fields, the clouds of some nebulas) are the server's: 
 
 ## Movement and position
 
-A player's client sends the position, orientation, throttle and a time stamp of its own ship ([[ClientObjDB_UpdateRemotePhysics]]) whenever the server's prediction of the ship would drift from where the ship is. The server feeds the report into the remote correction of its copy of the ship and passes it to every other player in the system:
-
-:::excerpt CStarSystem::SPObjUpdate
-from: PhySys::RCSet
-to: view.SendObjectUpdate
-caption: Position report processing and replication
-:::
-
-The server never corrects a player's position. NPCs, loot, missiles and every other object of the server are simulated on the server and sent to the clients, which move them between updates.
+In multiplayer, the owning client runs physics for its own ship and sends position, orientation, throttle and timestamp reports ([[ClientObjDB_UpdateRemotePhysics]]) whenever its trajectory diverges from prediction. [[CStarSystem::SPObjUpdate]] moves the server's copy via remote correction and relays the report to observing clients without ever correcting the owner's position; NPCs, loot and missiles are simulated on the server and dead-reckoned on clients. See [Ship position synchronization](#/guide/netcode-ship-updates) for the packet layout, `SPObjUpdate` excerpt, pacing rules and view distances.
 
 ## Damage, destruction and loot
 
@@ -223,7 +215,7 @@ to: unsigned const quantity
 caption: Mining client rolls for drop probability and quantity
 :::
 
-The server creates the loot it is told of ([[CStarSystem::SpawnMinedLoot]]). The decomp's server tests that the report fits the place and a lootable zone ([[AntiCheat::AcceptMineAsteroid]]); the chance itself it cannot see, so it measures how often a player reports against how often his guns can fire.
+The server creates the loot it is told of ([[CStarSystem::SpawnMinedLoot]]). The decomp's server tests that the report fits the place and a lootable zone ([[AntiCheat::AcceptMineAsteroid]]); the chance itself it cannot see, so it measures how often a player reports against how often the ship's guns can fire.
 
 ## Docking, launching and trade lanes
 
@@ -304,7 +296,7 @@ No finding disconnects a player. Every check leaves a stock client's game as the
 
 ## Original cheat detector
 
-The original server has one test of its own: when it saves a character while the player is on a base, it compares what the player holds with what the base sells and with what he had at base entry ([[PlayerData::CheckForCheats]]). That save happens at every launch from a base, at a disconnect while docked and at a server shutdown while docked. It finds equipment better than the ship's hardpoints take, ships or items this base does not sell, a worth above the worth at base entry plus the cash the server paid since, and more cargo than the hold takes. On a finding it writes `Possible cheating detected` to the log and to `cheaters.log`, tells every player and disconnects the player. The decomp keeps it and adds one line that names the worth surplus and the added items; [security.md](../security.md#original-cheat-detector) has the details.
+The original server has one test of its own: when it saves a character while the player is on a base, it compares what the player holds with what the base sells and with what the character had at base entry ([[PlayerData::CheckForCheats]]). That save happens at every launch from a base, at a disconnect while docked and at a server shutdown while docked. It finds equipment better than the ship's hardpoints take, ships or items this base does not sell, a worth above the worth at base entry plus the cash the server paid since, and more cargo than the hold takes. On a finding it writes `Possible cheating detected` to the log and to `cheaters.log`, tells every player and disconnects the player. The decomp keeps it and adds one line that names the worth surplus and the added items; [security.md](../security.md#original-cheat-detector) has the details.
 
 ## Single player
 

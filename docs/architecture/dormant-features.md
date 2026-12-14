@@ -160,7 +160,7 @@ recipe: tools/harnesses/fl_probe/scenarios/scene_traffic_panes.ini
 
 ### Developer options: `option = <name>, <value>`
 
-The client keeps a table of 71 rows of developer options: a name, a default, and whether the row is a group header such as `[EFFECTS]`. The table belongs to an in-game debug menu that is not in the shipped game, so every option keeps its default for the whole session. [[GetGameOption]] reads the values; the code calls it in about 180 places, for example "draw particles when `[EFFECTS]` and `PARTICLES` are on". An `option` line sets the value of every row of that name right after the defaults are set, before any reader runs. The entries a player notices most:
+The client keeps a table of 71 rows (70 distinct developer options; one entry has two rows): a name, a default, and whether the row is a group header such as `[EFFECTS]`. The table belongs to an in-game debug menu that is not in the shipped game, so every option keeps its default for the whole session. [[GetGameOption]] reads the values; the code calls it in about 180 places, for example "draw particles when `[EFFECTS]` and `PARTICLES` are on". An `option` line sets the value of every row of that name right after the defaults are set, before any reader runs. The entries a player notices most:
 
 | Entry | Default | What another value does |
 |---|---|---|
@@ -259,7 +259,7 @@ Three ways reach it:
 - The command line flag `+G` (or `-G`): [[CLoginMgr::Login]] sends 0.0 at every single-player login, whatever the options hold.
 
 :::media media/dormant-features/difficulty_row.png
-caption: Difficulty control restored to the first row of Performance settings
+caption: Difficulty control restored to the second row of Performance settings (replacing the blank spacer line after the first row).
 alt: The Options screen's Performance page; a yellow frame marks the second row, DIFFICULTY, whose slider reads God Mode, with a callout DIFFICULTY_SCALE
 symbols: [Server::IServerImpl::ReqDifficultyScale]
 recipe: tools/harnesses/fl_probe/scenarios/scene_difficulty_row.ini

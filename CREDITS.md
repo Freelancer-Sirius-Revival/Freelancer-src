@@ -16,7 +16,7 @@ small extent Gemini 4 Neon, all at high or extra-high reasoning effort.
 
 ## Freelancer: HD Edition
 
-The decomp contains the functions of the byte patches and plugins of the community mod
+The decomp contains the features of the byte patches and plugins of the community mod
 "Freelancer: HD Edition", written as the decomp's own code; [docs/hd_edition.md](docs/hd_edition.md)
 lists them. The names below are written as the mod's credits file, its list of byte patches
 (`FLDOCS/BinaryEdits.patch`) and the plugins' licences write them. The byte patches carry no

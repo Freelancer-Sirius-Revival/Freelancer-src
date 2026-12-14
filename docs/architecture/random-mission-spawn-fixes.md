@@ -170,7 +170,7 @@ recipe: tools/harnesses/fl_probe/scenarios/scene_rm_zones.ini
 | System INI, `[zone]` | `mission_type = lawful, unlawful` | Allows both kinds of employer to use the site. |
 | System INI, `[zone]` | `vignette_type` | Classifies the site as `field`, `exclusion` or open space. |
 | Asteroid field or nebula, `[Exclusion Zones]` | `exclusion = <zone>` | Cuts a clearing in the field. |
-| Mission script | `Act_RandomPopSphere = on, <x>, <y>, <z>, <radius>` | Adds a traffic exclusion sphere across all systems. Use `off` to remove it. |
+| Mission script | `Act_RandomPopSphere = <x>, <y>, <z>, <radius>, off` | Adds a traffic exclusion sphere across all systems. Use `on` to remove it. |
 
 ## Differences from the original
 

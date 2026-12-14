@@ -42,7 +42,7 @@
     <g transform="translate(310,22)">
       <rect x="0" y="0" width="252" height="72" fill="#0d1626" stroke="#5cc8ff" stroke-width="1.5"/>
       <text x="16" y="26" fill="#ffffff" font-family="system-ui, sans-serif" font-size="14" font-weight="600">CollectNearbyLights</text>
-      <text x="16" y="48" fill="#ffcf8a" font-family="ui-monospace, Consolas, monospace" font-size="11.5">● 4 retail slots  ● +4 decomp slots</text>
+      <text x="16" y="48" font-family="ui-monospace, Consolas, monospace" font-size="11"><tspan fill="#ffb347">● 4 retail</tspan><tspan fill="#8ea3bd">  </tspan><tspan fill="#5cc8ff">● +4 decomp slots</tspan></text>
       <text x="16" y="64" fill="#8ea3bd" font-family="ui-monospace, Consolas, monospace" font-size="11">Sorted by range → 3D AffectsPoint</text>
 
       <rect x="0" y="92" width="252" height="72" fill="#0d1626" stroke="#ffb347" stroke-width="1.5"/>
@@ -53,5 +53,5 @@
   </g>
   <!-- Footer telemetry bar -->
   <line x1="34" y1="306" x2="606" y2="306" stroke="#1a2d47" stroke-width="1"/>
-  <text x="34" y="328" fill="#8ea3bd" font-family="ui-monospace, 'JetBrains Mono', Consolas, monospace" font-size="12">SLOTS: 8 fixed-function D3D9 lights per object · CGameLight::DetachInstance on destroy</text>
+  <text x="34" y="328" fill="#8ea3bd" font-family="ui-monospace, 'JetBrains Mono', Consolas, monospace" font-size="10.5">SLOTS: 8 D3D9 lights per object · CGameLight::DetachInstance on projectile destroy</text>
 </svg>

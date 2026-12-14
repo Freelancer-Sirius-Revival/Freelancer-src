@@ -73,10 +73,10 @@
         {#if sym.definition && (sym.declaration.file !== loc.file || sym.declaration.line !== loc.line)}
           <a class="btn" href={fileHref(sym.declaration.file, sym.declaration.line)}>Declaration</a>
         {/if}
-        <a class="btn" href={symbolHref(sym.id)}>{isType ? 'Type' : 'Symbol'} in Explorer</a>
+        <a class="btn" href={symbolHref(sym.id)}>Open {isType ? 'type' : 'symbol'}</a>
         {#if sym.typeSymbolId && sym.typeSymbolId !== sym.id}
           <a class="btn" href={symbolHref(sym.typeSymbolId)} title={sym.typeSymbolId}>
-            {sym.returnType ? 'Return type' : 'Type'} in Explorer
+            Open {sym.returnType ? 'return type' : 'type'}
           </a>
         {/if}
       </div>

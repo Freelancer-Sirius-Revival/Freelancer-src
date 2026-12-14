@@ -27,6 +27,7 @@
   let iniIndex = $state<IniIndex | null>(null);
   let retailIndex = $state<RetailIndex | null>(null);
   let membersReady = $state(false);
+  let coreReady = $state(false);
   let loading = $state(true);
 
   $effect(() => {
@@ -36,15 +37,20 @@
   });
 
   async function initIndices() {
-    loading = true;
-    await searchEngine.ensureCore();
-    loading = false;
+    if (!coreReady) {
+      loading = true;
+      await searchEngine.ensureCore();
+      coreReady = true;
+      loading = false;
+    }
     runSearch();
     // Load member shard lazily
-    searchEngine.ensureMembers().then(() => {
-      membersReady = true;
-      runSearch();
-    });
+    if (!membersReady) {
+      searchEngine.ensureMembers().then(() => {
+        membersReady = true;
+        runSearch();
+      });
+    }
   }
 
   $effect(() => {
@@ -94,8 +100,13 @@
   let iniBrowseItems = $derived.by(() => {
     if (!iniIndex) return [];
     const q = query.trim().toLowerCase();
-    return iniIndex.items
-      .filter((i) => !q || i.name.toLowerCase().includes(q) || i.sections.some((s) => s.toLowerCase().includes(q)));
+    const qSection = q.replace(/^\[|\]$/g, '');
+    return iniIndex.items.filter(
+      (i) =>
+        !q ||
+        i.name.toLowerCase().includes(q) ||
+        (qSection.length > 0 && i.sections.some((s) => s.toLowerCase().includes(qSection)))
+    );
   });
 
   function itemHref(item: SearchItem): string {
@@ -219,10 +230,10 @@
   <section class="card" style="margin-bottom: 1.5rem;">
     <div class="card-header">
       <h2 class="mono">INI {selectedIniItem.kind === 'section' ? 'Section' : 'Key'}: {selectedIniItem.name}</h2>
-      <span class="badge badge-tp">Extracted (not curated)</span>
+      <span class="badge badge-neutral">Extracted (not curated)</span>
     </div>
     <div class="card-body" style="overflow-x:auto">
-      {#if iniIndex}
+      {#if iniIndex && tab !== 'ini'}
         <p class="faint" style="margin: 0 0 0.75rem; font-size: var(--fs-sm);">{iniIndex.disclaimer}</p>
       {/if}
       <table class="data-table">
@@ -261,7 +272,7 @@
   <section class="card">
     <div class="card-header">
       <h2>Extracted INI Sections & Keys {#if iniIndex}({iniIndex.uniqueSections} sections, {iniIndex.uniqueKeys} keys){/if}</h2>
-      <span class="badge badge-tp">Extracted (not curated)</span>
+      <span class="badge badge-neutral">Extracted (not curated)</span>
     </div>
     {#if !iniIndex}
       <p class="muted" style="padding: 1rem 1.5rem;">Loading INI index…</p>

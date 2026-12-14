@@ -2,7 +2,7 @@
 
 Most INI files of the game are not listed anywhere in code or in `freelancer.ini`: their names are written *inside other data files*, and the reader opens whatever name it finds. This page lists those files, the key that names them, and the code that opens them. The keys and sections inside each file are described in the page that owns the subject.
 
-**How they are found.** The referencing key holds a path. It is resolved relative to the Data folder (see "How file paths are found" in [parsers.md](parsers.md)) unless the table says otherwise; the one exception is the system files named in `universe.ini`, which are relative to the folder of `universe.ini`. Nothing validates that the target exists beyond the reader's own `open` result: a file that cannot be opened is skipped silently (a few readers log an error). Files whose names are literals in the source are *not* in this table; they are described with their subject (see [freelancer-ini.md](freelancer-ini.md) for the `[Data]` list, and the sibling pages for fixed-name files).
+**How they are found.** The referencing key holds a path. It is resolved relative to the Data folder (see [File path resolution](parsers.md#file-path-resolution) in [parsers.md](parsers.md)) unless the table says otherwise; the one exception is the system files named in `universe.ini`, which are relative to the folder of `universe.ini`. Nothing validates that the target exists beyond the reader's own `open` result: a file that cannot be opened is skipped silently (a few readers log an error). Files whose names are literals in the source are *not* in this table; they are described with their subject (see [freelancer-ini.md](freelancer-ini.md) for the `[Data]` list, and the sibling pages for fixed-name files).
 
 ## Data-driven references
 
@@ -40,7 +40,7 @@ Three tables are *written* by Content and read back by name: `Universe\systems_s
 
 These INI files of the original game data have no reader in `src`: `concave.ini` (in the Data root), `MISSIONS\factionsets.ini`, `MISSIONS\mshipprops.ini` and `INTERFACE\HUD\hudtarget.ini`. Their names do not occur as literals in the source, and no data file names them. The decomp does not read them. It is not known whether the original executable does (the `freelancer.ini` of the original lists `concave.ini`, see [freelancer-ini.md](freelancer-ini.md)).
 
-## Non-INI parsers
+## Modules without INI files and non-INI formats
 
 Several modules mention `.ini` in their sources only as part of other words (for example `.Init(`); none of them reads configuration:
 

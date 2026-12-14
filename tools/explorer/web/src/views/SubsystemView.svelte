@@ -11,9 +11,11 @@
   $effect(() => {
     detail = null;
     error = null;
+    let cancelled = false;
     loadModuleDetail(moduleName)
-      .then((d) => { detail = d; })
-      .catch((e) => { error = e instanceof Error ? e.message : String(e); });
+      .then((d) => { if (!cancelled) detail = d; })
+      .catch((e) => { if (!cancelled) error = e instanceof Error ? e.message : String(e); });
+    return () => { cancelled = true; };
   });
 
   let currentNode = $derived<SubsystemNode | null>(
@@ -54,16 +56,20 @@
   <a href="#/overview">Architecture</a>
   <span class="sep">/</span>
   <a href={moduleHref(moduleName)}>{moduleName}</a>
-  {#each crumbs as c}
+  {#each crumbs as c, idx}
     <span class="sep">/</span>
-    <a href={subsystemHref(moduleName, c.path)}>{c.label}</a>
+    {#if idx < crumbs.length - 1}
+      <a href={subsystemHref(moduleName, c.path)}>{c.label}</a>
+    {:else}
+      <span>{c.label}</span>
+    {/if}
   {/each}
 </div>
 
 {#if error}
   <div class="notice-banner">{error}</div>
 {:else if !detail}
-  <p class="muted">Loading subsystem…</p>
+  <p class="muted">Loading folder…</p>
 {:else}
   <section class="card hud" style="margin-bottom: 1.5rem;">
     <div class="card-body">
@@ -99,7 +105,15 @@
   <section class="card">
     <div class="card-header"><h2>Files in this folder ({directFiles.length})</h2></div>
     {#if directFiles.length === 0}
-      <p class="muted" style="padding: 1rem 1.5rem;">No files directly in this folder; inspect a subfolder above.</p>
+      <p class="muted" style="padding: 1rem 1.5rem;">
+        {#if !currentNode}
+          Folder <code class="mono">{subPath}</code> was not found in <code class="mono">{moduleName}</code>.
+        {:else if childNodes.length > 0}
+          No files directly in this folder; inspect a subfolder above.
+        {:else}
+          No files in this folder.
+        {/if}
+      </p>
     {:else}
       <table class="data-table">
         <thead>
@@ -111,7 +125,7 @@
               <td class="mono"><a href={fileHref(f.path)}>{f.path.split('/').pop()}</a></td>
               <td>
                 <span class="badge badge-neutral">{f.isHeader ? 'header' : 'source'}</span>
-                {#if f.isThirdParty}<span class="badge badge-tp">3p</span>{/if}
+                {#if f.isThirdParty}<span class="badge badge-tp">third-party</span>{/if}
               </td>
               <td>{f.lines.toLocaleString()}</td>
               <td>{f.symbolCount}</td>

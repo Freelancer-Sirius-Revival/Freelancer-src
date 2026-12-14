@@ -39,7 +39,7 @@ A dedicated server is listed with the address its connection to the list server 
 | `[Server]` | `bind` | empty | | a dotted IPv4 address to listen on; empty: every IPv4 adapter and `127.0.0.1` |
 | `[Server]` | `log` | empty | | log file, appended to; relative to the program's folder; empty: console only |
 | `[Server]` | `max_log_megabytes` | 64 | 1..4096 | size at which the log file is renamed to `<log>.old` (an earlier `.old` is replaced) and a new file is started |
-| `[Server]` | `signed_session` | 1 | 0..1 | 1: DirectPlay's fast-signed session; 0: an unsigned session (see "The session") |
+| `[Server]` | `signed_session` | 1 | 0..1 | 1: DirectPlay's fast-signed session; 0: an unsigned session (see [Session](#session)) |
 | `[Limits]` | `max_connections` | 1000 | 1..100000 | connections in total; a connect beyond it is refused |
 | `[Limits]` | `max_connections_per_address` | 16 | 1..100000 | connections from one IP address; a connect beyond it is refused |
 | `[Limits]` | `max_entries` | 1000 | 1..100000 | registered servers in total, listed or not; also the most server identities held without an entry |

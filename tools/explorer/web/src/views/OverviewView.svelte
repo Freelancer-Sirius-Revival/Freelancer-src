@@ -1,7 +1,7 @@
 <script lang="ts">
   import ModuleGraph from '../components/ModuleGraph.svelte';
   import { loadModuleDetail } from '../lib/data';
-  import { moduleHref, navigate, symbolHref } from '../lib/router';
+  import { moduleHref, navigate, routeToHash, symbolHref } from '../lib/router';
   import type { ModuleDetail, OverviewData, OverviewModule, ProcessInfo } from '../lib/types';
   import type { Theme } from '../lib/theme';
 
@@ -30,9 +30,36 @@
   let edgeError = $state<string | null>(null);
   let tableFilter = $state('');
 
+  function selectProcess(procId: string) {
+    selectedProcessId = procId;
+    const nextHash = routeToHash({ view: 'overview', process: procId === 'all' ? undefined : procId });
+    if (window.location.hash !== nextHash) {
+      history.replaceState(history.state, '', nextHash);
+    }
+    if (procId !== 'all') {
+      const proc = overview.processes.find((p) => p.id === procId);
+      if (proc) {
+        const allowed = new Set([
+          ...proc.linkedModules,
+          ...proc.dacomLibraries,
+          ...proc.runtimeLoadedModules,
+          ...proc.staticLibraries,
+        ]);
+        if (selectedModuleName && !allowed.has(selectedModuleName)) {
+          selectedModuleName = null;
+        }
+        if (selectedEdge && (!allowed.has(selectedEdge.source) || !allowed.has(selectedEdge.target))) {
+          selectedEdge = null;
+        }
+      }
+    }
+  }
+
   $effect(() => {
     if (initialProcess && overview.processes.some((p) => p.id === initialProcess)) {
       selectedProcessId = initialProcess;
+    } else if (!initialProcess) {
+      selectedProcessId = 'all';
     }
   });
 
@@ -133,11 +160,7 @@
     <div class="hero-main">
       <h1>Freelancer Architecture Overview</h1>
       <p class="hero-lead">
-        <a href="#/atlas">Game systems and execution trails</a>
-        <span aria-hidden="true"> / </span>
-        <a href="#/guides">Illustrated architecture guides</a>
-        <span aria-hidden="true"> / </span>
-        <a href="#/docs">Repository documentation</a>
+        Interactive dependency map of all {overview.stats.moduleCount} compiled binaries, linked symbols, and runtime module chains.
       </p>
     </div>
     <div class="stat-grid">
@@ -171,7 +194,7 @@
         <button
           class="btn"
           class:active={selectedProcessId === 'all'}
-          onclick={() => { selectedProcessId = 'all'; }}
+          onclick={() => selectProcess('all')}
         >
           All binaries ({overview.modules.length})
         </button>
@@ -179,7 +202,7 @@
           <button
             class="btn"
             class:active={selectedProcessId === proc.id}
-            onclick={() => { selectedProcessId = proc.id; }}
+            onclick={() => selectProcess(proc.id)}
           >
             {proc.name}
           </button>
@@ -301,7 +324,7 @@
             <dt>Project</dt>
             <dd class="mono">{selectedMod.projectFile}</dd>
             <dt>Size</dt>
-            <dd>{selectedMod.fileCount} files · {selectedMod.lineCount.toLocaleString()} lines · {selectedMod.tuCount} TUs</dd>
+            <dd>{selectedMod.fileCount} files · {selectedMod.lineCount.toLocaleString()} lines · <span title="Translation units">{selectedMod.tuCount} TUs</span></dd>
             <dt>Symbols</dt>
             <dd>{selectedMod.symbolCount.toLocaleString()} total ({selectedMod.classCount} types)</dd>
           </dl>
@@ -437,7 +460,7 @@
               <td>{overview.groups[m.group]?.label ?? m.group}</td>
               <td>
                 <span class="badge {badgeClass(m)}">{m.kind}</span>
-                {#if m.isThirdParty}<span class="badge badge-tp">3p</span>{/if}
+                {#if m.isThirdParty}<span class="badge badge-tp">third-party</span>{/if}
               </td>
               <td class="mono faint">{m.retailImageBase ?? '—'}</td>
               <td>{m.fileCount}</td>
@@ -478,7 +501,6 @@
     font-size: var(--fs-hero);
     line-height: var(--lh-tight);
     letter-spacing: var(--ls-heading);
-    text-transform: uppercase;
   }
   .hero-lead {
     margin: 0;

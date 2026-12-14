@@ -19,11 +19,11 @@ Because the keys are processed in file order, the order matters: `universe` must
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
 | `universe` | path | none | `universe.ini`; passed unresolved to `Universe::Startup`, which resolves it against the data path. The directory of this file becomes the root for the `file =` values of `[System]` blocks (section 2). | [DataConfig.cpp](../../src/Game/Common/Core/DataConfig.cpp#L60) |
-| `constants` | path | none | Constants file (`ReadConstants`); contents described in [data-driven-files.md](data-driven-files.md). | [DataConfig.cpp](../../src/Game/Common/Core/DataConfig.cpp#L65) |
-| `equipment`, `solar`, `ships`, `asteroids`, `explosions`, `loadouts` | path (repeatable) | none | Archetype files; each repeated key loads one more file. A warning "contains no new definitions" is logged when the loader reports zero new entries. See [archetypes-and-equipment.md](archetypes-and-equipment.md). (`explosions` goes to the simple-archetype loader.) | [DataConfig.cpp](../../src/Game/Common/Core/DataConfig.cpp#L69) |
+| `constants` | path | none | Constants file (`ReadConstants`); contents described in [goods-loadouts-constants.md](goods-loadouts-constants.md). | [DataConfig.cpp](../../src/Game/Common/Core/DataConfig.cpp#L65) |
+| `equipment`, `solar`, `ships`, `asteroids`, `explosions`, `loadouts` | path (repeatable) | none | Archetype and loadout files; each repeated key loads one more file. A warning "contains no new definitions" is logged when the loader reports zero new entries. See [archetypes-and-equipment.md](archetypes-and-equipment.md), [archetypes-ships-solars-asteroids.md](archetypes-ships-solars-asteroids.md) and [goods-loadouts-constants.md](goods-loadouts-constants.md). (`explosions` goes to the simple-archetype loader.) | [DataConfig.cpp](../../src/Game/Common/Core/DataConfig.cpp#L69) |
 | `bodyparts` / `costumes` | path | none | Section 6. | [DataConfig.cpp](../../src/Game/Common/Core/DataConfig.cpp#L110) |
 | `bases` | none | none | The value is not read. Presence triggers `BaseDataListLoad()`: one `BaseData` is built per base known to the universe, each reading its own base file (section 3). The retail file notes "bases has no filename but the key specifies the load order". | [DataConfig.cpp](../../src/Game/Common/Core/DataConfig.cpp#L120) |
-| `goods` | path | none | Goods list; see [archetypes-and-equipment.md](archetypes-and-equipment.md). | [DataConfig.cpp](../../src/Game/Common/Core/DataConfig.cpp#L124) |
+| `goods` | path | none | Goods list; see [goods-loadouts-constants.md](goods-loadouts-constants.md). | [DataConfig.cpp](../../src/Game/Common/Core/DataConfig.cpp#L124) |
 | `markets` | path (repeatable) | none | Market file, section 4. Each repeated key adds one more file to the same base-data list. | [DataConfig.cpp](../../src/Game/Common/Core/DataConfig.cpp#L128) |
 | `PetalDB` | path | none | Section 8. | [DataConfig.cpp](../../src/Game/Common/Core/DataConfig.cpp#L132) |
 | `Groups` | path | none | `InitialWorld.ini` as reputation-group list, section 9. (The file in `bin\` spells the key `groups`.) | [DataConfig.cpp](../../src/Game/Common/Core/DataConfig.cpp#L136) |
@@ -110,7 +110,7 @@ The position of a block that has no `pos`/`real_pos` is whatever the previous `[
 | `edge_fraction` | float | zone constructor value | `[0]`, clamped into 0.0..1.0 (below 0 gives 0, 1 or more gives 1). | same |
 | `property_flags` | int | 0 | `[0]` OR-ed into the zone's property bit field (repeats accumulate). | same |
 | `property_fog_color` | float r,g,b | zone constructor value | `[0..2]` in 0..255; each divided by 255. | same |
-| `drag_modifier` | float | 1.0 | `[0]`. A value below 1.0 logs an error naming the zone and file and is stored as 1.0. A value above 1.0 also sets property bit `0x80000`. | same |
+| `drag_modifier` | float | 1.0 | `[0]`. Unless `[Zones] allow_drag_modifier_below_one = true` in [decomp_extended.md](decomp_extended.md#zones), a value below 1.0 logs an error naming the zone and file and is stored as 1.0. A value above 1.0 also sets property bit `0x80000`. | same |
 | `damage` | float | 0 | `[0]`; a value above 0 sets bit `0x40000`. | same |
 | `interference` | float | 0 | `[0]`; any non-zero value sets bit `0x100000`. | same |
 | `music` | id | none | Whole value, hashed; sets bit `0x400000`. | same |
@@ -135,7 +135,7 @@ The position of a block that has no `pos`/`real_pos` is whatever the previous `[
 | `visit` | int | 0 | `[0]`, 8-bit. | same |
 | `goto` | id | none | `[0]` target system nickname; each occurrence records a gate edge (first insertion per nickname wins); one connection record is added to the system for every `[Object]` that contains a `goto`. | same |
 
-**`[Object]` as read for the reputation table** (`LoadOneObjectSection`). The loop stops reading a section as soon as `ids_name`, `nickname` and `group` are all set. A section without `nickname` is skipped.
+**`[Object]` as read for the reputation table** (`LoadOneObjectSection`). The decomp reads the whole section so `infocard_ids`/`ids_info` and `archetype` are never dropped after `ids_name`, `nickname` and `group` (retail bug CO-027; see [archetypes-ships-solars-asteroids.md](archetypes-ships-solars-asteroids.md) and [retail_bugs_fixed.md](../retail_bugs_fixed.md)). A section without `nickname` is skipped.
 
 | Key | Type | Default | Meaning | Source |
 |---|---|---|---|---|
@@ -160,7 +160,7 @@ One file per universe base, named by the `[Base] file =` value in `universe.ini`
 | `nickname` | ignored | n/a | Skipped without checking. | [BaseData.cpp](../../src/Game/Common/Bases/BaseData.cpp#L168) |
 | `start_room` | id | 0 | Whole value. The stored start-room id is `CreateID("<BASEID in hex>_<value>")`, i.e. the room nickname made unique per base. Missing (id stays 0) logs "No start room in base ini file". | same |
 | `price_variance` | float | 0.0 | `[0]`. Not validated. | same |
-| `ship_repair_cost` | float | 0.33 | `[0]`. Not validated. | same |
+| `ship_repair_cost` | float | 0.33 (`[Bases] default_ship_repair_cost`) | `[0]`. Not validated. | same |
 
 **`[Room]`** (`read_Room_block`, repeatable, one block per room).
 
@@ -461,14 +461,14 @@ The saver writes the same block shape (`nickname`, then one `rep = <value>, <gro
 
 ## 10. Fuse files (`[Data] fuses`)
 
-Common only queues the (resolved) paths in `FuseDB::s_FuseINIFiles`; no file is opened here. The server (`ServerFuseDB::LoadFile`) and the client (`ClientFuseDB::LoadFile`) later open each queued file; the actions they define are described in [server.md](server.md) and [client-world-fx.md](client-world-fx.md). What Common itself contributes to the format are the base-class value readers:
+Common only queues the (resolved) paths in `FuseDB::s_FuseINIFiles`; no file is opened here. The server (`ServerFuseDB::LoadFile`) and the client (`ClientFuseDB::LoadFile`) later open each queued file; the actions they define are described in [server.md](server.md) and [client-world-fx-effects.md](client-world-fx-effects.md). What Common itself contributes to the format are the base-class value readers:
 
 | Section.Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
 | `[fuse] name` | id | 0 | Whole value, hashed (the fuse nickname). | [Fuse.cpp](../../src/Game/Common/Archetypes/Fuse.cpp#L261) |
 | `[fuse] lifetime` | float | -1.0 | `[0]`, seconds; -1 means unlimited. | same |
 | `[fuse] death_fuse` | bool | false | `[0]`; text accepts exactly `true`/`1`/`false`/`0`, anything else logs an error. | same |
-| action `at_t` | float[, float] | -1.0 / -1.0 | `[0]` trigger time (seconds from ignition); an optional `[1]` turns it into a random range `[at_t, at_t_end]`, picked once with `rand()`. Consumed by every action subclass through `CFuseAction::ReadFuseActionValue`. | [Fuse.cpp](../../src/Game/Common/Archetypes/Fuse.cpp#L184) |
+| action `at_t` | float[, float] | -1.0 / -1.0 | `[0]` normalized burn progress in `[0, 1]` (burn advances by `dt / lifetime`); an optional `[1]` turns it into a random range `[at_t, at_t_end]`, picked once with `rand()`. Consumed by every action subclass through `CFuseAction::ReadFuseActionValue`. | [Fuse.cpp](../../src/Game/Common/Archetypes/Fuse.cpp#L184) |
 
 ---
 
@@ -494,7 +494,7 @@ Example (synthetic): `shield_mod = shield_type_a, 0.75`.
 | `set` | name, float | none | Repeatable `set = feature, threshold`. Both parameters required (else a warning, line ignored). The feature is enabled when the slider value is greater than or equal to the threshold. The first definition of a name wins. | [RtcSlider.cpp](../../src/Game/Common/Core/RTCSlider.cpp#L107) |
 | `set_less` | name, float | none | As `set`, but the feature is enabled when the slider value is strictly below the threshold. | same |
 
-A feature name with no entry is reported as a warning at query time and treated as enabled. `fps_20_cap` and `fps_30_cap` are looked up by name for the frame-rate cap (20 fps, then 30 fps, else 200). Room files may reference setting names as priorities (section 5); no check is made that a name exists.
+A feature name with no entry is reported as a warning at query time and treated as enabled. Retail checked `fps_20_cap` and `fps_30_cap` for a base frame cap (20/30 fps, else `[Graphics] max_fps`, default 200); the decomp removes the 20/30 fps base cap ([deviations.md](../deviations.md#always-on-modern-improvements)). Room files may reference setting names as priorities (section 5); no check is made that a name exists.
 
 ---
 
@@ -521,7 +521,7 @@ Besides `[Error]`, the client opens one extra fixed channel `FLSpew.txt` in the 
 
 ## 14. Keys present in the `bin\freelancer.ini` vs. what Common reads
 
-The `[Data]` section of `bin\freelancer.ini` also contains keys that Common's dispatcher does **not** handle (`effects`, `effect_shapes`, `intro`, `gate_tunnels`, `HUD`, `jump_effect`, `igraph`); those belong to the client dispatcher. Keys that Common handles and are present in the file in `bin\`: `universe`, `constants`, `equipment`, `solar`, `ships`, `asteroids`, `explosions`, `loadouts`, `bodyparts`, `costumes`, `bases`, `goods`, `markets`, `PetalDB`, `groups`, `fuses`, `WeaponModDB`, `NewCharDB`, `rtcslider`. The `[Error]` section of `bin\freelancer.ini` contains only `log` lines.
+The `[Data]` section of `bin\freelancer.ini` also contains client-only keys that Common's dispatcher does **not** handle (`fonts`, `rich_fonts`, `sounds`, `voices`, `effects`, `effect_shapes`, `debris`, `intro`, `HUD`, `igraph`, `gate_tunnels`, `jump_effect`); those belong to the client dispatcher. Keys that Common handles and are present in the file in `bin\`: `universe`, `constants`, `equipment`, `solar`, `ships`, `asteroids`, `explosions`, `loadouts`, `bodyparts`, `costumes`, `bases`, `goods`, `markets`, `PetalDB`, `groups`, `fuses`, `WeaponModDB`, `NewCharDB`, `rtcslider`. The `[Error]` section of `bin\freelancer.ini` contains only `log` lines.
 
 ## See also
 

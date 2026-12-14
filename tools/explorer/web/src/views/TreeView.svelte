@@ -19,9 +19,11 @@
     const target = slug;
     tree = null;
     error = null;
+    let cancelled = false;
     loadAtlasTree(target)
-      .then((d) => { tree = d; })
-      .catch((e) => { error = e instanceof Error ? e.message : String(e); });
+      .then((d) => { if (!cancelled) tree = d; })
+      .catch((e) => { if (!cancelled) error = e instanceof Error ? e.message : String(e); });
+    return () => { cancelled = true; };
   });
 
   let layout = $derived(tree ? layoutTree(tree.root, NODE_W, NODE_H, GAP_X, GAP_Y) : null);
@@ -57,13 +59,13 @@
 {#if error}
   <div class="notice-banner">{error}</div>
 {:else if !tree || !layout}
-  <p class="muted">Loading family tree…</p>
+  <p class="muted">Loading class hierarchy…</p>
 {:else}
   <section class="card hud head">
     <div class="card-body head-body">
       <span class="head-icon"><Icon name={tree.icon} size={48} /></span>
       <div class="head-text">
-        <span class="eyebrow amber">Family tree · {tree.nodeCount} classes</span>
+        <span class="eyebrow amber">Class hierarchy · {tree.nodeCount} classes</span>
         <h1 class="page-title">{tree.title}</h1>
         {#if tree.intro}<div class="intro prose">{@html atlasMarkdown(tree.intro)}</div>{/if}
         <p class="hint faint">

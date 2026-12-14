@@ -203,16 +203,18 @@ fixture = example_npc, placement_name, fidget_script, role
 |---|---|---|---|
 | `num_offers` | int min, int max | 0, 0 | Number of mission offers shown by the mission vendor. |
 
-### 5.4 `[GF_NPC]` (pass 2, [BaseDB.cpp:52](../../src/Game/Content/Bases/BaseDB.cpp#L52))
+### 5.4 `[GF_NPC]` (pass 2)
 
-A bar/base character. Stored under `CreateID(nickname)` (first definition wins). The loader computes whether the record is complete (nickname, a body from `body` or from a `base_appr` costume, a voice and an `individual_name`) but its caller does not test the result, so incomplete records are stored too. These keys are the character-description keys of [ai-and-encounters.md](ai-and-encounters.md#62-missionsspecific_npcini---npc-npcarchetypescpp158): `nickname`, `base_appr`, `head`, `body`, `lefthand`, `righthand`, `accessory`, `voice`, `individual_name`, `affiliation`. In addition:
+Source: [BaseDB.cpp:52](../../src/Game/Content/Bases/BaseDB.cpp#L52).
+
+A bar/base character. Stored under `CreateID(nickname)` (first definition wins). The loader computes whether the record is complete (nickname, a body from `body` or from a `base_appr` costume, a voice and an `individual_name`) but its caller does not test the result, so incomplete records are stored too. These keys are the character-description keys of [ai-and-encounters.md](ai-and-encounters.md#62-missionsspecific_npcini---npc): `nickname`, `base_appr`, `head`, `body`, `lefthand`, `righthand`, `accessory`, `voice`, `individual_name`, `affiliation`. In addition:
 
 | Key | Type | Default | Meaning |
 |---|---|---|---|
-| `misn` | string, float, float | none | Repeatable mission offer: value 0 mission type text (stored, not validated here), values 1 and 2 minimum and maximum difficulty, each clamped to 0..100. |
-| `bribe` | string, int, int | none | Repeatable. Value 0 reputation group nickname, value 1 cost, value 2 text id. Dropped if the group is unknown or the cost is 0. Offered while the player's standing with the group is below 0.6 ([BaseNpcRecords.cpp:64](../../src/Game/Content/Bases/BaseNpcRecords.cpp#L64)). |
+| `misn` | string, float, float | none | Repeatable mission offer: value 0 mission type text (stored, not validated here), values 1 and 2 minimum and maximum difficulty, each clamped to `0..[RandomMission] max_difficulty` (default 100 in [decomp_extended.md](decomp_extended.md#randommission)). |
+| `bribe` | string, int, int | none | Repeatable. Value 0 reputation group nickname, value 1 cost, value 2 text id. Dropped if the group is unknown or the cost is 0. Offered while the player's standing with the group is below `[Bar] bribe_target_reputation` (default 0.6; [BaseNpcRecords.cpp:64](../../src/Game/Content/Bases/BaseNpcRecords.cpp#L64)). |
 | `know` | int, int, int, int | none | Repeatable. Value 0 and value 1 are resource ids (value 1 is also the key under which the player's "already heard" record is kept), value 2 the price, value 3 the required reputation tier 0-3. Dropped when value 3 is 4 or more ([BaseNpcRecords.cpp:95](../../src/Game/Content/Bases/BaseNpcRecords.cpp#L95)). |
-| `rumor`, `rumor_type2` | string, string, int, ints... | none | Repeatable (both keys give the same record kind). Value 0 and value 1 are mission-stage names (first and last stage in which the rumour is told), value 2 the required reputation tier, values 3.. rumour ids (the decomp stores at most 8). Stage names are matched case-insensitively against a table of 43 names that run `base_0_rank`, `mission_01a_loaded`, `mission_01a_accepted`, ... `freetime_NN_MM`, ... `mission_end`; an unknown name keeps the previous value. Tier values are used as an index into a four-entry threshold table (0.0, 0.2, 0.4, 0.6) and are not validated ([BaseNpcRecords.cpp:105](../../src/Game/Content/Bases/BaseNpcRecords.cpp#L105), table at [ContentStageNames.cpp:11](../../src/Game/Content/Core/ContentStageNames.cpp#L11)). |
+| `rumor`, `rumor_type2` | string, string, int, ints... | none | Repeatable (both keys give the same record kind). Value 0 and value 1 are mission-stage names (first and last stage in which the rumour is told), value 2 the required reputation tier, values 3.. rumour ids (the decomp stores at most 8). Stage names are matched case-insensitively against a table of 42 named stages (`base_0_rank`, `mission_01a_loaded`, `mission_01a_accepted`, ... `freetime_NN_MM`, ... `mission_end`; slot 6 unused, followed by a null terminator); an unknown name keeps the previous value. Tier values index a four-entry threshold table (`[Bar] rumor_reputation_level_0..3`, defaults 0.0, 0.2, 0.4, 0.6) and are not validated ([BaseNpcRecords.cpp:105](../../src/Game/Content/Bases/BaseNpcRecords.cpp#L105), table at [ContentStageNames.cpp:11](../../src/Game/Content/Core/ContentStageNames.cpp#L11)). |
 | `room` | string | none | Repeatable; a room (location) nickname of this base (`FindLocation`) where the character may appear. |
 
 ### 5.5 `[mRoom]` (pass 2)
@@ -232,7 +234,7 @@ Read by `LoadNewsItems` ([BaseSupport.cpp:158](../../src/Game/Content/Bases/Base
 | Key | Type | Default | Meaning |
 |---|---|---|---|
 | `base` | string | none | Repeatable; base nickname (`GetBaseID`) the item is shown at; duplicates ignored. |
-| `rank` | string, string | stages 0 to 42 | First and last mission-stage name (same 43-name table as for rumours) between which the item is shown. An unknown name keeps the previous stage value. |
+| `rank` | string, string | stages 0 to 42 | First and last mission-stage name (same 42-stage table as for rumours) between which the item is shown. An unknown name keeps the previous stage value. |
 | `breaking` | flag | off | Presence alone sets the "breaking" flag; no value is read. |
 | `autoselect` | flag | off | Presence alone sets the "autoselect" flag. |
 | `icon` | string | category 0 | `critical` (1), `world` (2), `mission` (3), `system` (4), `faction` (5), `universe` (6); other text leaves the category. |
@@ -255,4 +257,4 @@ On `LOAD_GAME` the Content module receives a reader on the save text and calls `
 | `[DynBaseInfo]` | `nickname` | string | Base nickname (`GetBaseID`); first one per section only. |
 | `[DynSysInfo]` | `nickname` | string | System nickname (`GetSystemID`); first one per section only. |
 
-Related Content sections of the same save text (`[locked_gates]`, mission and player state) are covered in [missions.md](missions.md).
+Related Content sections of the same save text (`[locked_gates]`, mission and player state) are covered in [missions-saves.md](missions-saves.md) and [saves-and-initial-world.md](saves-and-initial-world.md).

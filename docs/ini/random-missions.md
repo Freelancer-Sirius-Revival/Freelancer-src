@@ -87,7 +87,7 @@ Loot items that the player is asked to destroy, tractor or return.
 | Key / entry | Values (positional) | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|---|
 | `faction` (in `[critical_loot]`) | 0...: faction nicknames, or `all` | str | none | Offering factions. | [RandomMissionLoot.cpp:453](../../src/Game/Content/RandomMissions/RandomMissionLoot.cpp#L453) |
-| `archetype` | 0 | str | 0 | Loot item (`pub::GetEquipmentID`). | [L302](../../src/Game/Content/RandomMissions/RandomMissionLoot.cpp#L302) |
+| `archetype` | 0 | str | 0 | Loot item (`pub::GetEquipmentID`). | [L470](../../src/Game/Content/RandomMissions/RandomMissionLoot.cpp#L470) |
 | `name` | 0: string id | int | 0 | Display name. | [L474](../../src/Game/Content/RandomMissions/RandomMissionLoot.cpp#L474) |
 | `why_desired` | 0, 1: string ids | int | 0, 0 | Two texts explaining why the loot is wanted. | [L478](../../src/Game/Content/RandomMissions/RandomMissionLoot.cpp#L478) |
 | `type` | 0...: `destroy`, `tractor`, `return` | str | none | Mission kinds the item may be used for (1, 2, 3); other words are ignored. | [L483](../../src/Game/Content/RandomMissions/RandomMissionLoot.cpp#L483) |
@@ -137,7 +137,7 @@ Words usable after a string id in `offer_text`, `objective_text`, `failure_text`
 `offer_text = <mode>, [singular|plural,] <string id>, PARAM, PARAM, ..., [singular|plural,] <string id>, ...` ([RandomMissionGen.cpp:658](../../src/Game/Content/RandomMissions/RandomMissionGen.cpp#L658)).
 
 * Value 0: `append` or `replace` (case-insensitive); anything else keeps `replace`. The flag is stored with the text; its use (append to / replace the text inherited from the parent node) is in the generator's text builder.
-* The rest is a list of entries of the form `[singular|plural,] <string id>, PARAM, PARAM, ...`. A token that parses to a **non-zero number** is the entry's string id; the words after it are parameter names (table below) and the first token that is not a parameter name ends the entry and is read again as the start of the next entry (so the next string id, or a `singular`/`plural` word, follows directly). `singular` / `plural` set the entry's form; any other non-numeric word before a string id is skipped.
+* The rest is a list of entries of the form `[singular|plural,] <string id>, PARAM, PARAM, ...`. A token that parses to a **non-zero number** is the entry's string id; the words after it are parameter names (see [Text parameters](#text-parameters) above) and the first token that is not a parameter name ends the entry and is read again as the start of the next entry (so the next string id, or a `singular`/`plural` word, follows directly). `singular` / `plural` set the entry's form; any other non-numeric word before a string id is skipped.
 * When the text is built, an entry is emitted if: form default (neither word) - always; `singular` - its parameters contain `OFFER_GROUP` and the offering faction has a singular nickname (`faction_prop.ini`), or else they contain `HOSTILE_GROUP` and the hostile faction is singular; `plural` - the same tests with "not singular". A `singular`/`plural` entry without a group parameter is never emitted.
 
 ### `objective_text`
@@ -167,7 +167,7 @@ Named groups of ship archetypes used by the encounter generator. Read by `LoadSh
 
 ## `ships\shiparch.ini` (second pass: mission properties)
 
-The archetype file is read a second time only for its `[Ship]` sections' mission properties (the rest of the file is documented in [archetypes-and-equipment.md](archetypes-and-equipment.md)). Read once ([RandomMissionDB.cpp:406](../../src/Game/Content/RandomMissions/RandomMissionDB.cpp#L406)).
+The archetype file is read a second time only for its `[Ship]` sections' mission properties (the rest of the file is documented in [archetypes-ships-solars-asteroids.md](archetypes-ships-solars-asteroids.md)). Read once ([RandomMissionDB.cpp:406](../../src/Game/Content/RandomMissions/RandomMissionDB.cpp#L406)).
 
 | Key / entry | Values (positional) | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|---|

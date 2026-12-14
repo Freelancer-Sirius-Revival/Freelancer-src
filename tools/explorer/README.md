@@ -44,7 +44,7 @@ Optional `serve` flags:
 - **Referencing files** on a symbol page can be filtered by path or module. **Preview** shows the source around each reference.
 - **Source files** accept a line number or range such as `40-55` in the sticky header. You can also click a line number and Shift-click another. The URL includes the selection and preserves the link back to the guide or trail.
 - **Definition previews** open when you hover over or focus a linked symbol. Press `F2` to scroll inside a preview and `Esc` to dismiss it. Jump to the declaration, definition, type or a referencing file. Clicking the original link still opens its symbol page.
-- **Library calls** with dotted underlines show the compiler signature, header and a short description. The offline descriptions cover selected Windows and C runtime calls. For example, open `src/Engine/DACOM/DACOM.cpp` and compare `PostQuitMessage` and `abort` inside `DefaultDump`.
+- **Library calls** with dotted underlines show the compiler signature, header and a short description. The offline descriptions cover selected Windows and C runtime calls.
 - **Source folders** open from the path above the code. Select `Engine` to see its immediate subfolders and files across modules.
 
 ## Validating architecture guides (fast check)
@@ -126,7 +126,7 @@ tools/explorer/
 
 ## Publishing to GitHub Pages
 
-The workflow `.github/workflows/explorer.yml` implements **option (a): full extraction in CI with caching**:
+The workflow `.github/workflows/explorer.yml` runs full extraction in CI with per-TU caching:
 
 1. Runs on `windows-latest`, which includes MSVC STL, ATL/MFC, and Windows 10/11 SDK headers.
 2. Locates `libclang.dll` from Visual Studio (or installs the PyPI `libclang` wheel if absent) and passes MSVC/SDK include paths explicitly via `-isystem`, so extraction does not require the v145 MSBuild toolset.

@@ -9,7 +9,7 @@ packet, is [network_hardening.md](network_hardening.md).
 ## Scope
 
 The decomp is a basic reimplementation of the game. Its server fixes the most glaring weaknesses of
-the original server and does not go deep. It refuses packets that would crash it or corrupt its
+the original server, but is not a full anti-cheat or administration suite. It refuses packets that would crash it or corrupt its
 memory, reports that let a client act on objects that are not its own, cash claims it can compute
 itself, and idle connections that would hold every player slot. A proper anti-cheat system, server
 management (kicking, banning, administration tools) and protection against attack traffic are out of
@@ -240,7 +240,7 @@ frame of a link carries a value of that link. A sender with a forged source addr
 no connection, and the per-address limits count real senders. The game packets are unchanged;
 DirectPlay's own frames carry the signature. Clients need DirectPlay of DirectX 9 or later, which
 every current Windows has; `freelancer.exe` uses the system's `dpnet.dll`, as `gundll.dll` does for
-the decomp's list server, which is signed as well ([listserver.md](listserver.md), "The session").
+the decomp's list server, which is signed as well ([listserver.md](listserver.md#session)).
 Whether clients that run on Wine's DirectPlay connect to a signed session is not known;
 `signed_session = false` gives the unsigned session of the original.
 

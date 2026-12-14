@@ -80,17 +80,19 @@ or modder meets:
 
 - **Modern defaults and always-on improvements.** The game starts in a borderless window that
   covers the monitor at the desktop's resolution (`[Display] mode`; exclusive full screen and a
-  framed window are the other modes). 25 settings default to a modern value and can be set back
-  to the original's value, while unconditional improvements (such as windowed gamma, mouse-wheel
-  list scrolling and removing the 2003 CPU speed test and base frame-rate cap) are always on.
-  [docs/deviations.md](docs/deviations.md) lists all of them and explains why.
+  framed window are the other modes). 33 client settings (including `[Display] mode`,
+  `[Lighting] object_light_count`, and the 31 settings under [Defaults that differ from the original](docs/deviations.md#defaults-that-differ-from-the-original))
+  default to modern values and can be set back to the original's values, while unconditional
+  improvements (such as windowed gamma, mouse-wheel list scrolling and removing the 2003 CPU speed
+  test and base frame-rate cap) are always on. [docs/deviations.md](docs/deviations.md) lists all of
+  them and explains why.
 - **Bugs of the original are fixed.** Bug fixes with no gameplay or art trade-off are always on
   without a toggle; the 5 fixes that alter vanilla balance, AI behaviour or previously hidden
   stock nebula visuals are opt-in keys in `[Fixes]` of `decomp_extended.ini`, off by default
   ([docs/deviations.md](docs/deviations.md#fixes-always-on-and-opt-in)).
   [docs/retail_bugs_fixed.md](docs/retail_bugs_fixed.md) lists every fix, and
   [docs/retail_bugs_kept.md](docs/retail_bugs_kept.md) the bugs that are kept on purpose.
-- **Functions of Freelancer: HD Edition are part of the code.** The functions of the patches
+- **Features of Freelancer: HD Edition are part of the code.** The features of the patches
   and plugins of this community modification are written into the decomp as its own code. No
   art, data or plugin of HD Edition is used ([docs/hd_edition.md](docs/hd_edition.md); its
   authors are named in [CREDITS.md](CREDITS.md)).
@@ -136,8 +138,8 @@ bin\          the Release build, the settings files and the resource DLLs of the
 EXE\          gundll.dll, copied here by the Release build
 docs\         documentation
 tools\        the code explorer, the settings file generator and the test harness
-EBUEula.dll   the licence dialog of the original game
-EULA.RTF      the licence text the dialog shows
+EBUEula.dll   the license dialog of the original game
+EULA.RTF      the license text the dialog shows
 ```
 
 ## License

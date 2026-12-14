@@ -1,4 +1,4 @@
-﻿﻿# Common.dll: shared game data and object library
+﻿# Common.dll: shared game data and object library
 
 `Common.dll` is the shared runtime of the client and the server. It contains identifiers, INI reading, loading of all game tables (archetypes, goods, universe, reputation, costumes, rooms), the object model of ships and equipment, a wrapper over the physics, and the AI interface shared with Server and Content.
 

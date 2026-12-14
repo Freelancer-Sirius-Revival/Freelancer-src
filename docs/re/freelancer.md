@@ -4,7 +4,7 @@
 
 Facts about single functions, and their addresses in the original (image base `0x00400000`), are in the comments at the functions in `src/Freelancer/Client/`. See [fixed defects](../retail_bugs_fixed.md) and [preserved defects](../retail_bugs_kept.md).
 
-Rendering, materials, scenes and physics are in other modules (RP8, RendComp, Shading, Thorn, EngBase, alchemy, Common). The client gives them data and calls their interfaces.
+Rendering, materials, scenes and physics are in other modules (RP9, RendComp, Shading, Thorn, EngBase, alchemy, Common). The client gives them data and calls their interfaces.
 
 File names below are given without their directory. The sources are in these subdirectories of `src/Freelancer/Client/`: `Common` (`Audio`, `Fonts`, `Graphics`), `Core`, `GameFlow` (`Thorn`), `Interface` (`Controls`, `Pages`, `UIPage`), `Network`, `NeuroNet` (`Chat`, `Dialogs`, `Economy`, `Missions`, `NavMap`) and `Space` (`Cameras`, `Effects`, `Environment`, `HUD`, `Objects`).
 
@@ -100,7 +100,7 @@ The comments in the decomp refer to some ranges of `.text` of the original that 
 | `0x00574380..0x0057490c` | menu `EnterState`: prologue, case table, case 1 (TypeSelect column, entering SP) |
 | `0x00574fbe..0x00575293` | case 18: `PageCharacterSelectSingle` |
 | `0x005753ac..0x0057542f` | `TextMsgButton::SetFlagsE4E5`, `Init` |
-| `0x0059a69e..0x0059a75f` | `UIListBox` debug frame of slot 13 (reads an unchanging `.bss` byte, equivalent to absent) |
+| `0x0059a69e..0x0059a75f` | `UIListBox` debug frame of slot 13 (unchanging `.bss` byte in retail; wired to `g_UIPageLayoutFrames` / `[Developer] menu_layout_frames` in the decomp) |
 | `0x005a1cb8..0x005a1d3f` | `TextWin::SetFont` |
 | `0x005b089a..0x005b09af` | `g_FatalErrorFn` handler |
 | `0x005b8220..0x005b82cf` | not code: 11 `DIOBJECTDATAFORMAT` records from `dinput8.lib` |

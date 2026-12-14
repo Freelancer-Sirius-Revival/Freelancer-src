@@ -157,7 +157,9 @@ power_usage = 20
 linear_drag = 0.4
 ```
 
-### `[Commodity]`  ([L1396](../../src/Game/Common/Archetypes/ArchetypeEquipment.cpp#L1396))
+### `[Commodity]`
+
+Source: [L1396](../../src/Game/Common/Archetypes/ArchetypeEquipment.cpp#L1396).
 
 | Key | Type | Default | Meaning | Source |
 |---|---|---|---|---|
@@ -165,7 +167,9 @@ linear_drag = 0.4
 | `loot_appearance` | equipment nickname | none (the commodity itself) | Equipment whose model is shown as loot. Resolved at read time (see cross-record references). | [helper L155](../../src/Game/Common/Archetypes/Archetype.cpp#L155), [call L1417](../../src/Game/Common/Archetypes/ArchetypeEquipment.cpp#L1417) |
 | `pod_appearance` | `CargoPod` nickname | none | Cargo pod record. Stored only if the found record is a `CargoPod`; any other class is ignored silently. | [L1420](../../src/Game/Common/Archetypes/ArchetypeEquipment.cpp#L1420) |
 
-### `[Power]`  ([L576](../../src/Game/Common/Archetypes/ArchetypeEquipment.cpp#L576))
+### `[Power]`
+
+Source: [L576](../../src/Game/Common/Archetypes/ArchetypeEquipment.cpp#L576).
 
 | Key | Type | Default | Meaning | Source |
 |---|---|---|---|---|
@@ -174,7 +178,9 @@ linear_drag = 0.4
 | `thrust_capacity` | float | 0.0 | Thruster energy capacity. | [L602](../../src/Game/Common/Archetypes/ArchetypeEquipment.cpp#L602) |
 | `thrust_charge_rate` | float | 0.0 | Thruster recharge rate. | [L608](../../src/Game/Common/Archetypes/ArchetypeEquipment.cpp#L608) |
 
-### `[Engine]`  ([L643](../../src/Game/Common/Archetypes/ArchetypeEquipment.cpp#L643))
+### `[Engine]`
+
+Source: [L643](../../src/Game/Common/Archetypes/ArchetypeEquipment.cpp#L643).
 
 | Key | Type | Default | Meaning | Source |
 |---|---|---|---|---|
@@ -186,13 +192,17 @@ linear_drag = 0.4
 | `indestructible` | bool | false | Engine cannot be destroyed. | [L691](../../src/Game/Common/Archetypes/ArchetypeEquipment.cpp#L691) |
 | `reverse_fraction` | float | 0.0 | Fraction of thrust available in reverse. | [L697](../../src/Game/Common/Archetypes/ArchetypeEquipment.cpp#L697) |
 
-### `[Armor]`  ([L735](../../src/Game/Common/Archetypes/ArchetypeEquipment.cpp#L735))
+### `[Armor]`
+
+Source: [L735](../../src/Game/Common/Archetypes/ArchetypeEquipment.cpp#L735).
 
 | Key | Type | Default | Meaning | Source |
 |---|---|---|---|---|
 | `hit_pts_scale` | float | 1.0 | Multiplier applied to the ship's hit points. | [L747](../../src/Game/Common/Archetypes/ArchetypeEquipment.cpp#L747) |
 
-### `[ShieldGenerator]`  ([L803](../../src/Game/Common/Archetypes/ArchetypeEquipment.cpp#L803))
+### `[ShieldGenerator]`
+
+Source: [L803](../../src/Game/Common/Archetypes/ArchetypeEquipment.cpp#L803).
 
 | Key | Type | Default | Meaning | Source |
 |---|---|---|---|---|
@@ -206,14 +216,18 @@ linear_drag = 0.4
 | `offline_threshold` | float | 0.0 | Capacity fraction at which the shield goes offline. | [L962](../../src/Game/Common/Archetypes/ArchetypeEquipment.cpp#L962) |
 | `hp_shield_type` | list of hardpoint-type names (`str[0..n]`) | empty list | Hardpoint types the generator can be mounted on, one per parameter until the first empty one. A name that is not in the hardpoint-type table is skipped silently. Repeated keys **append**. An empty list means "the built-in 34-entry list" (all `hp_*shield*` types). | [L968](../../src/Game/Common/Archetypes/ArchetypeEquipment.cpp#L968) |
 
-### `[Thruster]`  ([L1016](../../src/Game/Common/Archetypes/ArchetypeEquipment.cpp#L1016))
+### `[Thruster]`
+
+Source: [L1016](../../src/Game/Common/Archetypes/ArchetypeEquipment.cpp#L1016).
 
 | Key | Type | Default | Meaning | Source |
 |---|---|---|---|---|
 | `power_usage` | float | 0.0 | Power draw. | [L1040](../../src/Game/Common/Archetypes/ArchetypeEquipment.cpp#L1040) |
 | `max_force` | float | 0.0 | Thrust force. | [L1046](../../src/Game/Common/Archetypes/ArchetypeEquipment.cpp#L1046) |
 
-### `[Scanner]`  ([L1067](../../src/Game/Common/Archetypes/ArchetypeEquipment.cpp#L1067))
+### `[Scanner]`
+
+Source: [L1067](../../src/Game/Common/Archetypes/ArchetypeEquipment.cpp#L1067).
 
 | Key | Type | Default | Meaning | Source |
 |---|---|---|---|---|
@@ -221,39 +235,51 @@ linear_drag = 0.4
 | `range` | float | 1000.0 | Radar range. | [L1087](../../src/Game/Common/Archetypes/ArchetypeEquipment.cpp#L1087) |
 | `cargo_scan_range` | float | 0.0 | Cargo scan range. | [L1093](../../src/Game/Common/Archetypes/ArchetypeEquipment.cpp#L1093) |
 
-### `[Light]`  ([L1123](../../src/Game/Common/Archetypes/ArchetypeEquipment.cpp#L1123))
+### `[Light]`
+
+Source: [L1123](../../src/Game/Common/Archetypes/ArchetypeEquipment.cpp#L1123).
 
 | Key | Type | Default | Meaning | Source |
 |---|---|---|---|---|
 | `always_on` | bool | true | Light is permanently lit. | [L1136](../../src/Game/Common/Archetypes/ArchetypeEquipment.cpp#L1136) |
 | `docking_light` | bool | false | Light is a docking light. | [L1142](../../src/Game/Common/Archetypes/ArchetypeEquipment.cpp#L1142) |
 
-### `[Tractor]`  ([L1159](../../src/Game/Common/Archetypes/ArchetypeEquipment.cpp#L1159))
+### `[Tractor]`
+
+Source: [L1159](../../src/Game/Common/Archetypes/ArchetypeEquipment.cpp#L1159).
 
 | Key | Type | Default | Meaning | Source |
 |---|---|---|---|---|
 | `max_length` | float | 0.0 | Maximum beam length. | [L1171](../../src/Game/Common/Archetypes/ArchetypeEquipment.cpp#L1171) |
 | `reach_speed` | float | 100.0 | Speed at which the beam extends. | [L1176](../../src/Game/Common/Archetypes/ArchetypeEquipment.cpp#L1176) |
 
-### `[InternalFX]`  ([L1244](../../src/Game/Common/Archetypes/ArchetypeEquipment.cpp#L1244))
+### `[InternalFX]`
+
+Source: [L1244](../../src/Game/Common/Archetypes/ArchetypeEquipment.cpp#L1244).
 
 | Key | Type | Default | Meaning | Source |
 |---|---|---|---|---|
 | `use_animation` | cstr (whole value) | empty | Animation script played when the equipment is used. | [L1256](../../src/Game/Common/Archetypes/ArchetypeEquipment.cpp#L1256) |
 
-### `[RepairDroid]`  ([L1277](../../src/Game/Common/Archetypes/ArchetypeEquipment.cpp#L1277))
+### `[RepairDroid]`
+
+Source: [L1277](../../src/Game/Common/Archetypes/ArchetypeEquipment.cpp#L1277).
 
 | Key | Type | Default | Meaning | Source |
 |---|---|---|---|---|
 | `repair_rate` | float | 0.0 | Repair rate. | [L1289](../../src/Game/Common/Archetypes/ArchetypeEquipment.cpp#L1289) |
 
-### `[RepairKit]` and `[ShieldBattery]`  ([L1466](../../src/Game/Common/Archetypes/ArchetypeEquipment.cpp#L1466), [L1490](../../src/Game/Common/Archetypes/ArchetypeEquipment.cpp#L1490))
+### `[RepairKit]` and `[ShieldBattery]`
+
+Source: [L1466](../../src/Game/Common/Archetypes/ArchetypeEquipment.cpp#L1466), [L1490](../../src/Game/Common/Archetypes/ArchetypeEquipment.cpp#L1490).
 
 | Key | Type | Default | Meaning | Source |
 |---|---|---|---|---|
 | `loot_appearance` | equipment nickname | none (the item itself) | Equipment whose model is shown as loot (resolved at read time). | [helper L155](../../src/Game/Common/Archetypes/Archetype.cpp#L155), calls [L1471](../../src/Game/Common/Archetypes/ArchetypeEquipment.cpp#L1471), [L1495](../../src/Game/Common/Archetypes/ArchetypeEquipment.cpp#L1495) |
 
-### `[CloakingDevice]`  ([L1316](../../src/Game/Common/Archetypes/ArchetypeEquipment.cpp#L1316))
+### `[CloakingDevice]`
+
+Source: [L1316](../../src/Game/Common/Archetypes/ArchetypeEquipment.cpp#L1316).
 
 | Key | Type | Default | Meaning | Source |
 |---|---|---|---|---|

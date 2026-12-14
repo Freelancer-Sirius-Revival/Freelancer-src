@@ -54,7 +54,7 @@ One section per character role.
 | `head` | 0: body-part nickname | str | 0 | Head part (`pub::GF::GetBodyPart`, type 1). | [L169](../../src/Game/Content/NPCs/NpcArchetypes.cpp#L169) |
 | `body` | 0 | str | 0 | Body part (type 0). | [L175](../../src/Game/Content/NPCs/NpcArchetypes.cpp#L175) |
 | `lefthand`, `righthand` | 0 | str | 0 | Hand parts (types 2 and 3). | [L181](../../src/Game/Content/NPCs/NpcArchetypes.cpp#L181) |
-| `accessory` | 0: accessory nickname | str | none | Appends an accessory (repeatable, no bound check). | [L193](../../src/Game/Content/NPCs/NpcArchetypes.cpp#L193) |
+| `accessory` | 0: accessory nickname | str | none | Appends an accessory (repeatable, capped at 8 via `COSTUME_ACCESSORY_CAPACITY`). | [L193](../../src/Game/Content/NPCs/NpcArchetypes.cpp#L193) |
 | `voice` | 0: voice nickname | str | 0 | `pub::GetVoiceID`. | [L209](../../src/Game/Content/NPCs/NpcArchetypes.cpp#L209) |
 | `individual_name` | 0: string id | int | 0 | Display name. | [L214](../../src/Game/Content/NPCs/NpcArchetypes.cpp#L214) |
 | `affiliation` | 0: faction nickname | str | `0xFFFFFFFF` | Reputation group. | [L219](../../src/Game/Content/NPCs/NpcArchetypes.cpp#L219) |
@@ -110,17 +110,11 @@ Read from the same three voice files **and** from `missions\voice_properties.ini
 
 | Key / entry | Values (positional) | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|---|
-| `ptough_graph_pt` | 0: experience (net worth)<br>1: toughness (rank) | int, int | none | One graph point. Repeatable. The experience is forced to be non-decreasing (a smaller value is replaced by the previous maximum); the toughness is clamped to 1..40 (0x28). In multiplayer the table is extended past the last point by repeated `x + x/8` steps until it exceeds 999,999,999, with toughness equal to the table index. | [L145](../../src/Game/Content/Core/ContentPlayerStateLoad.cpp#L145) |
+| `ptough_graph_pt` | 0: experience (net worth)<br>1: toughness (rank) | int, int | none | One graph point. Repeatable. The experience is forced to be non-decreasing (a smaller value is replaced by the previous maximum); toughness is clamped to `1..[Rank] max_level` (default 40 in [decomp_extended.md](decomp_extended.md#rank)). In multiplayer the table is extended past the last point by repeated `x + x/8` steps until it exceeds 999,999,999, with toughness equal to the table index. | [L145](../../src/Game/Content/Core/ContentPlayerStateLoad.cpp#L145) |
 
 ## Base NPC records (`bribe`, `know`, `rumor`)
 
-These keys appear inside the `[GF_NPC]` sections of `missions\mBases.ini` (the section and its other keys - `misn`, `room`, appearance keys - belong to [systems-and-bases.md](systems-and-bases.md)); the parsers are in [BaseNpcRecords.cpp](../../src/Game/Content/Bases/BaseNpcRecords.cpp), the loop in `LoadBaseNpc` ([BaseDB.cpp:52](../../src/Game/Content/Bases/BaseDB.cpp#L52)). A record whose `Parse` returns false is **dropped silently**. Reputation levels (`level` below) index the threshold table 0.0, 0.2, 0.4, 0.6 ([BaseNpcRecords.cpp:23](../../src/Game/Content/Bases/BaseNpcRecords.cpp#L23)): the player's feeling towards the NPC's faction must be at least that value.
-
-| Key / entry | Values (positional) | Type | Default | Meaning / allowed values | Source |
-|---|---|---|---|---|---|
-| `bribe` | 0: faction nickname<br>1: cost<br>2: text id | str<br>int<br>int | - | The NPC offers to bribe the named faction's hostility away for `cost`. Dropped if the faction is unknown or the cost is 0. Offered only while the player's feeling towards the faction is below 0.6. Value 2 is the offer text (string-table id). | [L64](../../src/Game/Content/Bases/BaseNpcRecords.cpp#L64) |
-| `know` | 0: text id A<br>1: rumor/info id<br>2: price<br>3: level | int | - | The NPC sells information. Dropped if `level >= 4` (unsigned). Offered while the feeling reaches the level and the player does not yet know the item (rumor id in value 1). Value 2 is the price; values 0 and 1 are string-table ids. | [L95](../../src/Game/Content/Bases/BaseNpcRecords.cpp#L95) |
-| `rumor`, `rumor_type2` | 0: from stage<br>1: to stage<br>2: level<br>3...: rumor ids (until the first empty value) | str<br>str<br>int<br>int | see text | A rumor the NPC may tell between two story stages (names from [stage names](#story-stage-names), case-insensitive). A stage name that is not in the table reuses the previous lookup result (value 0: an indeterminate value; value 1: the result of value 0). `level` is **not validated** (an index >= 4 reads outside the threshold table). At most 8 ids fit in the record, but the loop has no bound check. The record always loads. Weight: 0x40 for a rumor bounded on both ends (from stage > 0 and to stage < 42), else `(level + 1) * 5`. | [L105](../../src/Game/Content/Bases/BaseNpcRecords.cpp#L105) |
+These keys appear inside the `[GF_NPC]` sections of `missions\mBases.ini` (see [systems-and-bases.md](systems-and-bases.md#54-gf_npc-pass-2) for the full `[GF_NPC]` section); the parsers are in [BaseNpcRecords.cpp](../../src/Game/Content/Bases/BaseNpcRecords.cpp). Reputation levels (`level` below) index `[Bar] rumor_reputation_level_0..3` (defaults `0.0, 0.2, 0.4, 0.6`), and bribes are offered below `[Bar] bribe_target_reputation` (default `0.6`). A `rumor`/`rumor_type2` entry stores at most **8** rumor IDs (bounds-checked in the decomp), with weight `0x40` when bounded on both ends (`from > 0` and `to < 42`) or `(level + 1) * 5` otherwise.
 
 ## Story stage names
 

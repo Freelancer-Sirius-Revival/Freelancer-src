@@ -38,10 +38,10 @@ The factory chooses the class by the `CEquip` type mask (`EEquipType`):
 | Thruster | `0x400` | `CCliThrusterEquipFX` | `0x20` |
 | CloakingDevice | `0x1000` | `CCliCloakEquipFX` | `0x10` |
 | Engine | `0x20000` | `CCliEngineEquipFX` | `0x60` |
-| Tractor | `0x100000` | `FCliTractorEquipFx` | `0x38` |
-| RepairDroid | `0x200000` | `FCliRepairDroidEquipFx` | `0x20` |
-| InternalFX | `0x400000` | `FCliInternalFxEquipFx` | `0x14` |
-| TradeLane | `0x800000` | `FCliTradeLaneEquipFx` | `0x34` |
+| Tractor | `0x100000` | `CCliTractorEquipFX` | `0x38` |
+| RepairDroid | `0x200000` | `CCliRepairDroidEquipFX` | `0x20` |
+| InternalFX | `0x400000` | `CCliInternalFXEquipFX` | `0x14` |
+| TradeLane | `0x800000` | `CCliTradeLaneEquipFX` | `0x34` |
 
 The weapon family (`CCliLauncherFX`, 0x40, the common base of mines, countermeasures and guns) has its own slots 3–5: `TryFire`, `FireBarrelAim` and `FireDirect`. Their only external caller is the firing dispatcher `CClientEquippedObj::FireWeapons`, which then plays the common "single" sounds once. The gun is `0x44`. At `+0x40` it holds the turret voice, which no destructor frees.
 

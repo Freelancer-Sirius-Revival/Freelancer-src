@@ -59,7 +59,7 @@ caption: An hp_type line becomes one entry of LegalHps: the class and its hardpo
 The `[CollisionGroup]`, `[Simple]` and `[LOD]` sections that follow a `[Ship]` belong to it; the loader numbers the collision groups from 4 upwards in the order they appear.
 
 ```mermaid
-flowchart LR
+flowchart TB
   Ini["shiparch.ini [Ship] li_elite"] --> Load["Archetype::LoadShips"]
   Load --> Read["Archetype::CShipArchetype::Read"]
   Load --> CliRead["Archetype::CCliShipArchetype::Read (client)"]
@@ -369,7 +369,7 @@ The plain arrows inside a box go from a class to the class derived from it. The 
 | Archetype | [[Archetype::CShipArchetype]] | the same, and the companion [[Archetype::CCliShipArchetype]]: materials, levels of detail, cockpit, camera, sounds, hit effects |
 | Model and `.sur` | loaded: parts, hardpoints, collision hull | loaded, and drawn |
 | [[CShip]] | built by [[CStarSystem::CreateShip]] from the loadout | built by [[MultiplayerCreateShip]] from the `CREATESHIP` record (archetype, equipment list, collision group health, position, velocity, throttle) |
-| Physics body and controllers | the authority | the same body and controllers; in multiplayer [[PhySys::RCBegin]] keeps the copies of other ships on the server's path |
+| Physics body and controllers | authoritative for NPCs; in multiplayer [[PhySys::RCBegin]] keeps the server's copy of a player ship on the client's reported path | authoritative for the local player's own ship; in multiplayer [[PhySys::RCBegin]] keeps copies of NPCs and other players on the server's path |
 | Equipment | [[CEquip]] objects with a [[CServerEquip]] listener each (gun fire, thrust, tractor) | [[CEquip]] objects with a [[CClientEquip]] effect wrapper each (flames, muzzle flashes, lights, shield bubble) |
 | Damage | decided by [[CSrvEqObj]]: hull, groups, equipment, shield, power | applied from `DAMAGEOBJECT` by [[IClientImpl::SendServerDamageObject]] |
 

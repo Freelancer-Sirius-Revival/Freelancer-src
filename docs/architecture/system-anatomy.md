@@ -138,11 +138,11 @@ The server finds the smallest zone with a physical effect that holds the ship ([
 | `Zone_Li01_Manhattan_death`, `_Pittsburgh_death`, `_Maine_death` | spheres 50 to 100 m larger than the planets | 2,000,000 |
 | `Zone_li01_badlands_radiation`, `1`, `2` | spheres of 1,200 to 2,000 m in the Badlands | 40 to 50, with interference 0.4 to 0.5 |
 
-The death zones also set `density = 0`: while such a zone is the smallest zone at the player, no traffic spawns around him (see below).
+The death zones also set `density = 0`: while such a zone is the smallest zone at the player, no traffic spawns around the ship (see below).
 
 ### Asteroid fields, nebulae and exclusion zones
 
-An `[Asteroids]` or `[Nebula]` section names a field file and the zone it fills. The field file lists exclusion zones, and the client leaves the asteroids and the fog out of them. Li01's Badlands asteroid field `li01_badlands_asteroids.ini` excludes 14 zones: the low-density part of the field, a jump hole, the gate to Iw03, a trade lane zone, two stations and four `ZONE_Li01_vignetteNN_exclusion` zones cut for random missions. Seven 850 m spheres `Zone_Li01_Exclusion_Tradelane_NNN` keep the Pittsburgh debris field off the lane rings that cross it. The rendering of the Badlands nebula, its fog, puffs and lightning, is part of the [Direct3D 9 frame dissection](#/guide/d3d8-to-d3d9-pipeline-rp9).
+An `[Asteroids]` or `[Nebula]` section names a field file and the zone it fills. The field file lists exclusion zones, and the client leaves the asteroids and the fog out of them. Li01's Badlands asteroid field `li01_badlands_asteroids.ini` excludes 14 zones: the low-density part of the field, a jump hole, the gate to Iw03, a trade lane zone, two stations and four `ZONE_Li01_vignetteNN_exclusion` zones cut for random missions. Seven 850 m spheres `Zone_Li01_Exclusion_Tradelane_NNN` keep the Pittsburgh debris field off the lane rings that cross it. The rendering of the Badlands nebula fog and puffs is part of the [Direct3D 9 frame dissection](#/guide/d3d8-to-d3d9-pipeline-rp9) (nebula `[Lightning]` is incomplete and never renders; see [Dormant features](#/guide/dormant-features)).
 
 ### Population keys
 
@@ -295,7 +295,7 @@ recipe: tools/harnesses/fl_probe/scenarios/scene_system_overview.ini
 
 ### Trade lane traffic and lane attacks
 
-The lane zones' encounters (`tradelane_trade_transport`, `tradelane_trade_freighter`, `tradelane_armored_prisoner` in Li01) have `arrival = tradelane` and `behavior = trade`: transports come out of a lane and fly on to targets near the lane's far end and from there to its other end or to another lane within 20 km. When a player enters a lane, [[CSystemInfo::SpawnTradeLaneAttack]] may send a hostile formation against the lane ahead of him. The lane rolls at most once every 180 s, with the largest `tradelane_attack` share among the hostile patrol zones near its rings as the chance (Li01's path zones carry 5 to 60 %). The ring is drawn among those at least two rings ahead of the player with no player within 5,000 m, and the attackers appear 1,400 m from it along the lane (`[TradeLaneAttack] attacker_distance`). A mission turns lane attacks off with `Act_RpopTLAttacksEnabled`.
+The lane zones' encounters (`tradelane_trade_transport`, `tradelane_trade_freighter`, `tradelane_armored_prisoner` in Li01) have `arrival = tradelane` and `behavior = trade`: transports come out of a lane and fly on to targets near the lane's far end and from there to its other end or to another lane within 20 km. When a player enters a lane, [[CSystemInfo::SpawnTradeLaneAttack]] may send a hostile formation against the lane ahead of the ship. The lane rolls at most once every 180 s, with the largest `tradelane_attack` share among the hostile patrol zones near its rings as the chance (Li01's path zones carry 5 to 60 %). The ring is drawn among those at least two rings ahead of the player with no player within 5,000 m, and the attackers appear 1,400 m from it along the lane (`[TradeLaneAttack] attacker_distance`). A mission turns lane attacks off with `Act_RpopTLAttacksEnabled`.
 
 ### Mission spawns
 
@@ -303,11 +303,7 @@ Story missions create their ships and solars from their scripts (`Act_SpawnShip`
 
 ### Population exclusion spheres
 
-A population exclusion sphere is a point, a radius and, in the decomp, a system. Story scripts add them with `Act_RandomPopSphere ... off` and remove them with `... on`; a random mission adds a 10,000 m sphere around its target or main battle once a player comes within 10 km ([[CRmProximityTrigger]]). A heartbeat or arrival pass stops when the player is inside one, and every spawn point must lie outside all of them:
-
-:::excerpt SpacePopSpheresOfSystem
-caption: Population exclusion spheres by system
-:::
+A population exclusion sphere is a point, a radius and, in the decomp, a system ([[SpacePopSpheresOfSystem]]). Story scripts add them with `Act_RandomPopSphere ... off` and remove them with `... on`; a random mission adds a 10,000 m sphere around its target or main battle once a player comes within 10 km ([[CRmProximityTrigger]]). A heartbeat or arrival pass stops when the player is inside one, and every spawn point must lie outside all of them; see [Random mission spawn fixes](#/guide/random-mission-spawn-fixes) for the system-scoping fix (GA-054) and source excerpt.
 
 Other spheres that keep spawns out: the 2,500 m around the player and around every other player's ship, the 300 m clearance around every ship, and the zones with `density = 0`. `[NpcSpawn] exclusion_spheres = false` lets spawns into all spheres.
 
@@ -421,12 +417,7 @@ recipe: tools/harnesses/fl_probe/scenarios/scene_lane_environment.ini
 
 ## Random mission spawn fixes
 
-The random missions of the job boards use the zones whose nickname contains `vignette`: Li01 has 56 `zone_li01_destroy_vignette_NN` spheres of 10 km (17 with `mission_type = unlawful`, 6 with `unlawful, lawful`, the rest lawful) and 13 `ZONE_Li01_vignetteNN_exclusion` spheres of 600 m, the holes cut into the fields for them. Two always-on server-side fixes change where the missions go and where traffic stays away:
-
-- **Skipping exclusion zones (GA-055):** the original makes every zone with `vignette` in its nickname a lawful mission zone, the exclusion holes included ([[SystemZone::Parse]]). In the decomp, a zone with an exclusion flag or `exclusion` in its nickname is no mission zone. In a measured run at Planet New London 44 objective zone picks landed in no exclusion zone, whereas the original picked `ZONE_Br01_vignette18_exclusion`.
-- **Per-system exclusion spheres (GA-054):** the original records a mission's 10 km population sphere without its system, so it keeps traffic out at the same coordinates in every system. In the decomp, the sphere applies only in its own system; the spheres of story missions still apply everywhere.
-
-The [random mission spawn guide](#/guide/random-mission-spawn-fixes) shows both with system overviews; [retail_bugs_fixed.md](../retail_bugs_fixed.md) lists them as GA-054 and GA-055.
+Job-board missions use zones whose nickname contains `vignette` (56 mission spheres and 13 600 m field-exclusion clearings in Li01). The decomp enables two always-on server fixes — scoping random-mission exclusion spheres to their own system (GA-054) and excluding `*_exclusion` clearings from mission selection (GA-055, [[SystemZone::Parse]]). See [Random mission spawn fixes](#/guide/random-mission-spawn-fixes) for the walkthrough and before/after maps.
 
 ## System files and code settings
 
@@ -460,15 +451,6 @@ A larger `spawn_radius` with the same `npc_view_distance` makes heartbeat ships 
 ## Differences from the original
 
 The population, the placement and the lifetimes compute what the original computes, and the keys above default to the original's numbers. Apart from the two fixes, the decomp differs where the system data names something that is not there. The original faults on such data; the decomp logs it in `FLSpew.txt` and carries on: an `encounter` line that names no `[EncounterParameters]` of its system leaves the encounter out, a `patrol_path` encounter in a zone without a path is not placed on a path, and a formation whose first ship line rolls no ship is not spawned. [crash_offsets.md](../crash_offsets.md) lists each case with the original's crash offset.
-
-## Image generation
-
-The `fl_probe` harness (`tools/harnesses/README.md`) made every picture in a single-player game in New York. The marker `zones` reads the system file itself and outlines each zone as its shape projects on the screen, coloured by the kind its keys give; the marker `ships` with `color_by = faction` colours each ship by its reputation group's affiliation; `spawn_points` marks where each ship announced by `NPC_SHIP_CREATED` was created and `track` the player's flight. Random population ran with seed 7, so another run shows other ships.
-
-- `scene_system_overview.ini`: the zone map and navy6 from the system file, then the test mission `sysanatomy/flight_msn.ini` sends the invulnerable ship on two cruise gotos (west past Newark Station, then across the trade lane); at the end of the flight the overview camera looks at the area of the flight, 6 km around the player and the whole system. The marker `ships` with `labels = faction_type` names each ship by faction and ship type; title, legend and caption sit in bands outside the game's picture (`annotate margin = true`).
-- `scene_spawn_bubble.ini`: the ship flies south at full throttle beside the lane with `[SpacePop] heartbeat_interval = 1`; the camera follows it from above.
-- `scene_exclusion_gap.ini`: a test zone (`sysanatomy/test_zone_li01.ini`, appended to `li01.ini`) and a heartbeat of 1 s keep formations coming around the stationary, invulnerable ship; the `pop_sphere` step adds the exclusion sphere through Content.dll's own function.
-- `scene_lane_environment.ini`: the ship waits 60 s beside the lane; then two free cameras.
 
 ## Related
 

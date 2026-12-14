@@ -405,14 +405,20 @@ def sections(keys):
 
 
 def doc_text(keys):
+    grouped = sections(keys)
+    toc_links = " · ".join(
+        "[`[%s]`](#%s)" % (sec, sec.lower())
+        for sec, _ in grouped
+    )
     lines = [
         "# decomp_extended.ini",
         "",
         "`decomp_extended.ini` holds values that the original game keeps in its code: distances, "
         "speeds, times and limits that modders change by patching the binaries. Only the decomp "
         "reads it. Without the file or without a key every value is the default the tables below "
-        "give. Most defaults are the original's values; the section \"Defaults that differ from "
-        "the original\" of [deviations.md](../deviations.md) lists the others.",
+        "give. Most defaults are the original's values; [deviations.md](../deviations.md#defaults-that-differ-from-the-original) "
+        "(along with `[Display] mode` and `[Lighting] object_light_count`) lists every key whose "
+        "default differs from the original.",
         "",
         "*File location:* `decomp_extended.ini` in the data folder, beside the EXE "
         "(`freelancer.exe`, `FLServer.exe`), or both. When both exist both are read: the data "
@@ -427,17 +433,16 @@ def doc_text(keys):
         "The template [bin/decomp_extended.ini](../../bin/decomp_extended.ini) lists every key at its "
         "default, commented out; read as it is, it overrides nothing.",
         "",
-        "Numbers are plain numbers in the unit given below; `bool` takes `true` or `false`; "
-        "`text` takes the text as it is, without quotes; `colour` takes `r, g, b` or "
-        "`r, g, b, a` with each component from 0 to 255, as the data files write colours (a "
-        "colour without alpha in its range keeps its alpha; `r, g, b` for a key with alpha keeps "
-        "the default's); `enum` takes one of the names in its range; `flags` takes any of the "
-        "names in its range separated by commas, or nothing; `int list` takes whole numbers "
-        "separated by commas. Names are not case-sensitive. A value outside its range, of the wrong type, or under an unknown section or key is logged "
-        "once through FDUMP as an error (file, section, key, value and what is allowed) and the "
-        "default stays. A key given twice takes the last line. *Read by* names the side that "
-        "uses the value; *must match* means client and server each read their own file and have "
-        "to hold the same value for the game to stay in step.",
+        "*Value syntax and validation* (names are case-insensitive; repeated keys use the last line; "
+        "out-of-range, wrong-type, or unknown entries are logged once via `FDUMP` and keep the default):",
+        "",
+        "- **Numbers** (`int`, `float`): plain numbers in the unit given below.",
+        "- **`bool`**: `true` or `false`.",
+        "- **`text`**: raw text without quotes.",
+        "- **`colour`**: `r, g, b` or `r, g, b, a` (0–255 per channel; omitting alpha keeps the default alpha).",
+        "- **`enum` / `flags`**: one name (or comma-separated names, or empty for `flags`) from the Range column.",
+        "- **`int list`**: comma-separated whole numbers.",
+        "- ***Read by* / *must match***: names which side reads the key; *must match* means client and server each read their own file and must agree.",
         "",
         "*When it is read:* once, at process start. "
         "`freelancer.exe` reads it right after `[Freelancer] data path`, before the error log, "
@@ -450,8 +455,12 @@ def doc_text(keys):
         "`tools/decomp_extended/generate.py` from the key tables in the code "
         "([DecompExtended.h](../../src/include/Common/DecompExtended.h)).",
         "",
+        "## Sections",
+        "",
+        toc_links,
+        "",
     ]
-    for section, section_keys in sections(keys):
+    for section, section_keys in grouped:
         lines.append("## `[%s]`" % section)
         lines.append("")
         lines.append("| Key | Type | Default | Unit | Range | Read by | Description | Declared in |")

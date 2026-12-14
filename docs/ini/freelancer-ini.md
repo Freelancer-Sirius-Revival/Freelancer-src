@@ -112,18 +112,18 @@ Loading happens in two passes over the same section:
 
 | Key | Count in `bin\freelancer.ini` | Side | What the file holds | Loader | Documented in |
 |---|---|---|---|---|---|
-| `solar` | 1 | both | Solar-object archetypes (planets, stations, gates, ...) | `Archetype::LoadSolar` | [archetypes-and-equipment.md](archetypes-and-equipment.md) |
+| `solar` | 1 | both | Solar-object archetypes (planets, stations, gates, ...) | `Archetype::LoadSolar` | [archetypes-ships-solars-asteroids.md](archetypes-ships-solars-asteroids.md) |
 | `universe` | 1 | both | `universe.ini`: the list of star systems and bases and the files that describe them | `Universe::Startup` | [world-data.md](world-data.md) |
-| `constants` | 1 | both | Global gameplay constants | `ReadConstants` | [archetypes-and-equipment.md](archetypes-and-equipment.md) |
+| `constants` | 1 | both | Global gameplay constants | `ReadConstants` | [goods-loadouts-constants.md](goods-loadouts-constants.md) |
 | `equipment` | 7 | both | Equipment archetypes (lights, engines, weapons, shields, tractors and so on); every file may contain any equipment section kind. A file that yields no new definitions logs a warning. | `Archetype::LoadEquipment` | [archetypes-and-equipment.md](archetypes-and-equipment.md) |
-| `ships` | 2 | both | Ship archetypes (`shiparch.ini`, `rtc_shiparch.ini`) | `Archetype::LoadShips` | [archetypes-and-equipment.md](archetypes-and-equipment.md) |
-| `asteroids` | 1 | both | Asteroid archetypes (`solar\asteroidarch.ini`) | `Archetype::LoadAsteroids` | [archetypes-and-equipment.md](archetypes-and-equipment.md) |
+| `ships` | 2 | both | Ship archetypes (`shiparch.ini`, `rtc_shiparch.ini`) | `Archetype::LoadShips` | [archetypes-ships-solars-asteroids.md](archetypes-ships-solars-asteroids.md) |
+| `asteroids` | 1 | both | Asteroid archetypes (`solar\asteroidarch.ini`) | `Archetype::LoadAsteroids` | [archetypes-ships-solars-asteroids.md](archetypes-ships-solars-asteroids.md) |
 | `explosions` | 1 | both | Explosion and debris archetypes (`fx\explosions.ini`) | `Archetype::LoadSimples` | [archetypes-and-equipment.md](archetypes-and-equipment.md) |
-| `loadouts` | 4 | both | Default ship and solar loadouts | `Loadout::Load` | [archetypes-and-equipment.md](archetypes-and-equipment.md) |
+| `loadouts` | 4 | both | Default ship and solar loadouts | `Loadout::Load` | [goods-loadouts-constants.md](goods-loadouts-constants.md) |
 | `bodyparts` | 1 | both | Character body-part definitions | `LoadBodypartDescriptions` | [world-data.md](world-data.md) |
 | `costumes` | 1 | both | Character costume definitions | `LoadCostumeDescriptions` | [world-data.md](world-data.md) |
 | `bases` | 1, **no value** | both | Not a file: the key's position sets *when* the base files named by `universe.ini` are loaded. | `BaseDataListLoad` | [world-data.md](world-data.md) |
-| `goods` | 5 | both | Trade goods and prices (commodities, equipment, ships) | `GoodListLoad` | [archetypes-and-equipment.md](archetypes-and-equipment.md) |
+| `goods` | 5 | both | Trade goods and prices (commodities, equipment, ships) | `GoodListLoad` | [goods-loadouts-constants.md](goods-loadouts-constants.md) |
 | `markets` | 3 | both | What each base sells (misc, ships, commodities) | `BaseDataListLoadMarketData` | [world-data.md](world-data.md) |
 | `PetalDB` | 1 | both | Petal (interface) database | `PetalDBLoad` | [world-data.md](world-data.md) |
 | `Groups` | 1 | both | Faction groups and their reputation matrix: points at `InitialWorld.ini` (the same file as `initial_world`) | `Reputation::Startup` | [saves-and-initial-world.md](saves-and-initial-world.md) |
@@ -136,16 +136,16 @@ Loading happens in two passes over the same section:
 | `rich_fonts` | 1 | client | Rich-text font definitions | `LoadRichFontsFromINI` | [client-ui-config.md](client-ui-config.md) |
 | `sounds` | 7 | client | Sound archetype tables (ambience, sfx, engines, interface, music, story, gameflow) | `LoadClientSoundArchINI` | [client-audio-misc.md](client-audio-misc.md) |
 | `voices` | 18 | client | Voice profiles and dialogue line tables | `LoadClientVoicesINI` | [client-audio-misc.md](client-audio-misc.md) |
-| `effects` | 12 | client | Visual-effect type tables and effect libraries; `effect_types.ini` and `beam_effects.ini` first | `EffectArchLoadINI` | [client-world-fx.md](client-world-fx.md) |
+| `effects` | 12 | client | Visual-effect type tables and effect libraries; `effect_types.ini` and `beam_effects.ini` first | `EffectArchLoadINI` | [client-world-fx-effects.md](client-world-fx-effects.md) |
 | `effect_shapes` | 1 | client | Texture-shape table for effects; queued and parsed at the end of engine start-up | `AddEffectShapesFile` | [client-audio-misc.md](client-audio-misc.md) |
-| `debris` | 1 | client | Debris archetypes: normally the same file as `explosions` | `LoadDebrisArchFile` | [archetypes-and-equipment.md](archetypes-and-equipment.md) |
+| `debris` | 1 | client | Debris archetypes: normally the same file as `explosions` | `LoadDebrisArchFile` | [client-audio-misc.md](client-audio-misc.md) |
 | `intro` | 1 | client | Intro screen configuration (`[Images]` section) | `LoadIntroConfigFromINI` | [client-ui-config.md](client-ui-config.md) |
-| `HUD` | 1 | client | HUD element list; the path is stored and the elements are built later | `SetHUDINIPath` | [client-ui-config.md](client-ui-config.md) |
+| `HUD` | 1 | client | HUD element list; the path is stored and the elements are built later | `SetHUDINIPath` | [client-ui-config-windows.md](client-ui-config-windows.md) |
 | `igraph` | 1 | client | Named keyframe curves (`[IGraph]` sections) that light sources refer to by nickname | `GraphLibraryLoad` | [client-audio-misc.md](client-audio-misc.md) |
-| `gate_tunnels` | 1 | client | Jump-gate tunnel effect parameters | `CGateTunnel::LoadINI` | [client-world-fx.md](client-world-fx.md) |
-| `jump_effect` | 1 | client | Jump effect parameters | `JumpEffectINILoad` | [client-world-fx.md](client-world-fx.md) |
+| `gate_tunnels` | 1 | client | Jump-gate tunnel effect parameters | `CGateTunnel::LoadINI` | [client-world-fx-effects.md](client-world-fx-effects.md) |
+| `jump_effect` | 1 | client | Jump effect parameters | `JumpEffectINILoad` | [client-world-fx-effects.md](client-world-fx-effects.md) |
 
-The client passes an object factory to `DataConfig::Startup`, so the archetype files marked *both* produce client-side subclasses with extra per-record keys (read through `Read`); the server passes none. See [archetypes-and-equipment.md](archetypes-and-equipment.md).
+The client passes an object factory to `DataConfig::Startup`, so the archetype files marked *both* produce client-side subclasses with extra per-record keys (read through `Read`); the server passes none. See [client-world-fx-archetypes.md](client-world-fx-archetypes.md).
 
 ### Keys in the retail file that the decomp ignores
 

@@ -16,7 +16,7 @@ symbols:
   - GetPilotPersonality
 ---
 
-An NPC ship's flight behaviour is driven by three layers: the **state graph** (`state_graph.db`) defines which manoeuvres can follow the current one, **order priority** controls whether combat interrupts a scripted route, and **pilot personality** blocks tune approach distances, turns and timing. Two side-by-side Liberty Defender tests below show how these layers change flight.
+Two Defenders with the same hull, loadout and pilot personality can behave completely differently once a target turns hostile—one peels into a close firing pass while the other sits still and shoots. Three data layers cause that split: the **state graph** (`state_graph.db`), **order priority**, and **pilot personality** blocks.
 
 ## Hostile contact with two different state graphs
 
@@ -65,22 +65,22 @@ For the first flight, start at row **7**. Read column **2** to see whether `Buzz
 
 ```mermaid
 flowchart TD
-  Row["Current row and formation role"] --> Check["Check each candidate"]
-  Order["Active order gives its own candidate 0.001"] --> Check
-  Check -->|Zero weight| Skip["Skip candidate"]
-  Check -->|Nonzero weight| Ready["Ask whether it can run"]
-  Ready -->|Unavailable| Skip
-  Ready -->|Weighted| Keep["Keep weight"]
-  Ready -->|Select| Force["Set score to 1"]
-  Skip --> Pick["Choose after all 21 columns"]
+  Row["Current row and formation role"] --> Loop["For each of the 21 candidate columns"]
+  Order["Active order injects 0.001 into its own column"] --> Loop
+  Loop -->|Zero weight| Next["Ignore column"]
+  Loop -->|Nonzero weight| Ready["Poll OnEvaluateReadiness"]
+  Ready -->|Unavailable| Next
+  Ready -->|Weighted| Keep["Record weighted score"]
+  Ready -->|Select| Force["Record score = 1.0"]
+  Loop -. after all 21 columns .-> Pick["ReevaluateBehavior chooses winner"]
   Keep --> Pick
   Force --> Pick
-  Pick -->|Any score of 1| Last["Last such column wins"]
+  Pick -->|Any score of 1.0| Last["Last such column wins"]
   Pick -->|Other positive scores| Draw["Weighted draw"]
   Pick -->|No positive scores| Default["Return to default behaviour"]
   %% anchor Row -> ResetFormationState
   %% anchor Order -> IBehaviorManager::ScoreCandidateBehaviors
-  %% anchor Check -> IBehaviorManager::ScoreCandidateBehaviors
+  %% anchor Loop -> IBehaviorManager::ScoreCandidateBehaviors
   %% anchor Ready -> CBuzzBehavior::EvaluateReadiness
   %% anchor Pick -> IBehaviorManager::ReevaluateBehavior
   %% anchor Draw -> IBehaviorManager::DrawWeightedBehavior

@@ -258,54 +258,6 @@ caption: Server module selection at connection time
 6. **Server world initialization.** [[StartupThreadProc]] calls `Startup` of `Server.dll`: the client module `RemoteClient.dll`, the data, the world settings, the controllers of `[Initial MP DLLs]`, the saved world state, the bases, the players. Its last step, `Startup` of `RemoteClient.dll`, starts hosting the DirectPlay session.
 7. **Server worker threads.** When the start-up thread has finished, [[CFLServerApp::OnServerStartupFinished]] starts the server thread ([[ServerThreadProc]]) and, when the server reports to a list server, the list server thread; it hands the session name, the password and the answer to host enumeration to `RemoteClient.dll`.
 
-The two orders side by side. The step numbers of the lists above are in brackets.
-
-```mermaid
-flowchart TB
-  subgraph Game["freelancer.exe"]
-    direction TB
-    G1["program folder, mutex, DATA check (1)"] --> G2["EULA, error callbacks, resources.dll (2)"]
-    G2 --> G3["freelancer.ini, decomp_extended.ini (3)"]
-    G3 --> G4["[Error] logs, FLSpew.txt (4, 5)"]
-    G4 --> G5["window (6)"]
-    G5 --> G6["DALib::Startup with DACOM.INI (7)"]
-    G6 --> G7["file system on ..\DATA (8)"]
-    G7 --> G8["render device (9)"]
-    G8 --> G9["movies, loading screen (10)"]
-    G9 --> G10["DataConfig::Startup, [Resources] (11)"]
-    G10 --> G11["interface, client states (12)"]
-    G11 --> G12["main menu, frame loop (13)"]
-    G12 -.-> G13["first game: StartServer<br/>rpclocal.dll, Server.dll, Content.dll"]
-  end
-  subgraph Server["FLServer.exe"]
-    direction TB
-    S1["EULA, ServerResources.dll, window (1)"] --> S2["ini path, client module RemoteClient.dll (2)"]
-    S2 --> S3["DALib::Startup with dacomsrv.ini (3)"]
-    S3 --> S4["data path, [Resources], decomp_extended.ini (4)"]
-    S4 --> S5["configuration dialog or /c (5)"]
-    S5 --> S6["start-up thread: Server.dll Startup<br/>data, Content.dll, world, hosting (6)"]
-    S6 --> S7["server thread at 30 ticks per second (7)"]
-  end
-  %% anchor G1 -> WinMain
-  %% anchor G3 -> DecompExtended::LoadAtStart
-  %% anchor G4 -> ErrorHandler::Activate
-  %% anchor G5 -> CreateGameWindow
-  %% anchor G6 -> DALib::Startup
-  %% anchor G7 -> DALib::OpenData
-  %% anchor G8 -> SelectStartRenderMode
-  %% anchor G9 -> PlayStartupMovies
-  %% anchor G10 -> DataConfig::Startup
-  %% anchor G11 -> InitializeEngine
-  %% anchor G12 -> TickClientFrame
-  %% anchor G13 -> StartServer
-  %% anchor S1 -> CFLServerApp::InitInstance
-  %% anchor S2 -> ServerControl
-  %% anchor S3 -> DALib::Startup
-  %% anchor S4 -> CFLServerApp::ReadFreelancerINI
-  %% anchor S6 -> StartupThreadProc
-  %% anchor S7 -> ServerThreadProc
-```
-
 The server logs through its own function [[ServerLogf]] into the console view and, with `/l<file>`, into a file. The game logs through `g_Fdump` into the channels of `[Error]` and `FLSpew.txt`. [re/server.md](../re/server.md#flserverexe) describes the server's threads, its configuration file and its log in detail.
 
 :::media media/startup-and-module-wiring/server_window_pair.png
@@ -332,45 +284,35 @@ Both stand-ins turn a call into a packet with the same channel and the same pack
 One shot of the player's gun, and the creation of a ship the server sends back, in both modes:
 
 ```mermaid
-flowchart LR
-  Fire["the game fires a gun<br/>CCliLauncherFX::FireBarrelAim"]
-  subgraph SPpath["single player, one process"]
-    direction LR
-    SPs["rpclocal IServerImpl::FireWeapon<br/>packet into the queue"] --> SPq["next frame: CLocalClientProxy::Update"]
-    SPq --> SPd["RPCDispatchToServer"]
+flowchart TB
+  Fire["Client fires gun<br/>CCliLauncherFX::FireBarrelAim"]
+  subgraph SPpath["Single player (in-process)"]
+    SPs["rpclocal IServerImpl::FireWeapon<br/>queue packet"] --> SPq["CLocalClientProxy::Update → RPCDispatchToServer"]
   end
-  subgraph MPpath["multiplayer, two processes"]
-    direction LR
-    MPs["RemoteServer IServerImpl::FireWeapon<br/>CFireWeaponPacket"] --> MPw["PushToServer: encode, DirectPlay"]
-    MPw --> MPr["next server tick: CClientImpl::Update"]
-    MPr --> MPd["HandleClientPacket"]
+  subgraph MPpath["Multiplayer (two processes)"]
+    MPs["RemoteServer IServerImpl::FireWeapon"] --> MPw["PushToServer: encode + DirectPlay"]
+    MPw --> MPr["CClientImpl::Update → HandleClientPacket"]
   end
   Srv["Server.dll IServerImpl::FireWeapon"]
   Fire --> SPs
   Fire --> MPs
-  SPd --> Srv
-  MPd --> Srv
+  SPq --> Srv
+  MPr --> Srv
   Back["Server.dll calls IClient::SendServerCreateShip"]
   Srv -.-> Back
-  Back --> SPb["rpclocal CLocalClientProxy<br/>packet into the queue"]
-  Back --> MPb["RemoteClient CClientImpl<br/>encode, DirectPlay"]
-  SPb --> SPh["next frame: rpclocal IServerImpl::Update"]
-  MPb --> MPh["next frame: RemoteServer DecodeReceivedPackets"]
-  SPh --> Recv["the game: IClientImpl::SendServerCreateShip"]
-  MPh --> Recv
+  Back --> SPb["rpclocal CLocalClientProxy<br/>queue → rpclocal IServerImpl::Update"]
+  Back --> MPb["RemoteClient CClientImpl<br/>encode → RemoteServer DecodeReceivedPackets"]
+  SPb --> Recv["Client: IClientImpl::SendServerCreateShip"]
+  MPb --> Recv
   %% anchor Fire -> CCliLauncherFX::FireBarrelAim
   %% anchor SPs -> rpclocal::IServerImpl::FireWeapon
-  %% anchor SPq -> CLocalClientProxy::Update
-  %% anchor SPd -> RPCDispatchToServer
+  %% anchor SPq -> RPCDispatchToServer
   %% anchor MPs -> RemoteServer::IServerImpl::FireWeapon
   %% anchor MPw -> CRemoteServerImpl::PushToServer
-  %% anchor MPr -> CClientImpl::Update
-  %% anchor MPd -> HandleClientPacket
+  %% anchor MPr -> HandleClientPacket
   %% anchor Srv -> Server::IServerImpl::FireWeapon
   %% anchor SPb -> CLocalClientProxy::SendServerCreateShip
   %% anchor MPb -> CClientImpl::SendServerCreateShip
-  %% anchor SPh -> rpclocal::IServerImpl::Update
-  %% anchor MPh -> CRemoteServerImpl::DecodeReceivedPackets
   %% anchor Recv -> IClientImpl::SendServerCreateShip
 ```
 
@@ -445,7 +387,7 @@ The server's 30 ticks a second (`s_ServerFramePeriod`, 1/30 s), the 0.2 s cap of
 
 ## Differences from the original
 
-- **Direct3D 9 pipeline.** `RP9.dll` (Direct3D 9) takes the place of `rp8.dll` under the same component name `DirectX9`; see [the RP9 guide](#/guide/d3d8-to-d3d9-pipeline-rp9).
+- **Direct3D 9 pipeline.** `RP9.dll` (Direct3D 9) takes the place of `rp8.dll` (which registered as `DirectX8`), keeping the same DACOM interface IIDs and `[RenderPipeline]` section; see [the RP9 guide](#/guide/d3d8-to-d3d9-pipeline-rp9).
 - **Shared settings.** `decomp_extended.ini` is read at the start of both programs, before the logs, the window and the engine in the game, and its values are handed to the engine DLLs once they are loaded ([[SendEngineSettings]]). The original has no such file.
 - **Defaults at start.** The intro movies are skipped and the game starts in a borderless window; [deviations.md](../deviations.md#defaults-that-differ-from-the-original) lists the keys that restore the original's behaviour.
 - **Client instance locking** can be switched off ([deviations.md](../deviations.md#client-single-instance-guard-can-be-switched-off-in-freelancerini)).

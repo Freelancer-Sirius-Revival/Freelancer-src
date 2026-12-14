@@ -26,22 +26,22 @@
     <rect x="0" y="0" width="176" height="196" fill="#0d1626" stroke="#3fbf8a" stroke-width="1.5"/>
     <rect x="0" y="0" width="176" height="32" fill="rgba(63,191,138,0.16)"/>
     <text x="14" y="21" fill="#9ef0c4" font-family="ui-monospace, Consolas, monospace" font-size="12" font-weight="600">SWITCH ONLY</text>
-    <text x="14" y="58" fill="#dbe7f5" font-family="ui-monospace, Consolas, monospace" font-size="11.5">nav_map_teleport</text>
-    <text x="14" y="84" fill="#dbe7f5" font-family="ui-monospace, Consolas, monospace" font-size="11.5">nav_map_zone_outlines</text>
-    <text x="14" y="110" fill="#dbe7f5" font-family="ui-monospace, Consolas, monospace" font-size="11.5">menu_layout_frames</text>
-    <text x="14" y="136" fill="#dbe7f5" font-family="ui-monospace, Consolas, monospace" font-size="11.5">missions_cannot_fail</text>
-    <text x="14" y="162" fill="#dbe7f5" font-family="ui-monospace, Consolas, monospace" font-size="11.5">server_traffic_panes</text>
-    <text x="14" y="184" fill="#7f93ad" font-family="ui-monospace, Consolas, monospace" font-size="11">option = &lt;name&gt;, &lt;n&gt;</text>
+    <text x="14" y="58" fill="#dbe7f5" font-family="ui-monospace, Consolas, monospace" font-size="11">nav_map_teleport</text>
+    <text x="14" y="84" fill="#dbe7f5" font-family="ui-monospace, Consolas, monospace" font-size="11">nav_map_zone_outlines</text>
+    <text x="14" y="110" fill="#dbe7f5" font-family="ui-monospace, Consolas, monospace" font-size="11">menu_layout_frames</text>
+    <text x="14" y="136" fill="#dbe7f5" font-family="ui-monospace, Consolas, monospace" font-size="11">missions_cannot_fail</text>
+    <text x="14" y="162" fill="#dbe7f5" font-family="ui-monospace, Consolas, monospace" font-size="11">server_traffic_panes</text>
+    <text x="14" y="184" fill="#7f93ad" font-family="ui-monospace, Consolas, monospace" font-size="10.5">option = &lt;name&gt;, &lt;n&gt;</text>
 
     <rect x="194" y="0" width="176" height="196" fill="#0d1626" stroke="#ffb347" stroke-width="1.5"/>
     <rect x="194" y="0" width="176" height="32" fill="rgba(255,179,71,0.16)"/>
     <text x="208" y="21" fill="#ffcf8a" font-family="ui-monospace, Consolas, monospace" font-size="12" font-weight="600">ADDED DATA / FLAG</text>
-    <text x="208" y="58" fill="#dbe7f5" font-family="ui-monospace, Consolas, monospace" font-size="11.5">gf_TLR_tube (.3db)</text>
-    <text x="208" y="84" fill="#dbe7f5" font-family="ui-monospace, Consolas, monospace" font-size="11.5">DIFFICULTY_SCALE (+G)</text>
-    <text x="208" y="110" fill="#dbe7f5" font-family="ui-monospace, Consolas, monospace" font-size="11.5">Unbound keymap cmds</text>
-    <text x="208" y="136" fill="#dbe7f5" font-family="ui-monospace, Consolas, monospace" font-size="11.5">[Login] char = AutoSave</text>
-    <text x="208" y="162" fill="#dbe7f5" font-family="ui-monospace, Consolas, monospace" font-size="11.5">turret_sound</text>
-    <text x="208" y="184" fill="#7f93ad" font-family="ui-monospace, Consolas, monospace" font-size="11">11 unused triggers</text>
+    <text x="208" y="58" fill="#dbe7f5" font-family="ui-monospace, Consolas, monospace" font-size="11">gf_TLR_tube (.3db)</text>
+    <text x="208" y="84" fill="#dbe7f5" font-family="ui-monospace, Consolas, monospace" font-size="11">DIFFICULTY_SCALE (+G)</text>
+    <text x="208" y="110" fill="#dbe7f5" font-family="ui-monospace, Consolas, monospace" font-size="11">Unbound keymap cmds</text>
+    <text x="208" y="136" fill="#dbe7f5" font-family="ui-monospace, Consolas, monospace" font-size="10.5">[Login] char = AutoSave</text>
+    <text x="208" y="162" fill="#dbe7f5" font-family="ui-monospace, Consolas, monospace" font-size="11">turret_sound</text>
+    <text x="208" y="184" fill="#7f93ad" font-family="ui-monospace, Consolas, monospace" font-size="10.5">11 unused triggers</text>
 
     <rect x="388" y="0" width="176" height="196" fill="#0d1626" stroke="#3a5577" stroke-width="1.5" stroke-dasharray="5 3"/>
     <rect x="388" y="0" width="176" height="32" fill="rgba(111,134,163,0.16)"/>
@@ -55,5 +55,5 @@
   </g>
   <!-- Footer telemetry bar -->
   <line x1="34" y1="306" x2="606" y2="306" stroke="#1a2d47" stroke-width="1"/>
-  <text x="34" y="328" fill="#8ea3bd" font-family="ui-monospace, 'JetBrains Mono', Consolas, monospace" font-size="12">GROUPS: 70 developer options · Nav teleport · Zone outlines · Layout frames · Tube mesh</text>
+  <text x="34" y="328" fill="#8ea3bd" font-family="ui-monospace, 'JetBrains Mono', Consolas, monospace" font-size="10.5">GROUPS: 70 dev options · Nav teleport · Zone outlines · Layout frames · Tube mesh</text>
 </svg>

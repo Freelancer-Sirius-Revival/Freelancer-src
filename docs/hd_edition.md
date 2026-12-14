@@ -1,4 +1,4 @@
-# Functions of Freelancer: HD Edition in the decomp
+# Features of Freelancer: HD Edition in the decomp
 
 "Freelancer: HD Edition" (HD Edition) is a community mod of Freelancer
 (<https://github.com/FLHDE/freelancer-hd-edition>). Besides new art and corrected game data, it
@@ -6,12 +6,12 @@ changes the game in two ways: byte patches of the original program files, listed
 `FLDOCS/BinaryEdits.patch`, and plugin DLLs that the game loads at start: FLSharp, flplusplus,
 `jflp.dll` (the DLL of Jason's Freelancer Patch) and a number of smaller plugins.
 
-The functions of these patches and plugins are integrated into the decomp. Each one is written as
+The features of these patches and plugins are integrated into the decomp. Each one is written as
 the decomp's own code, at the place of the original function it changes. The decomp contains no
 art, data or DLL of the mod and loads none of its plugins: a plugin built for the original program
 files does not work with the decomp ([dll_inventory.md](dll_inventory.md), "Plugins and mods built
 for the original"). The comparison on this page is with the mod's repository as of
-29 November 2026. The authors of the functions are named in [CREDITS.md](../CREDITS.md).
+29 November 2026. The authors of the features are named in [CREDITS.md](../CREDITS.md).
 
 Settings are keys of `decomp_extended.ini`; [ini/decomp_extended.md](ini/decomp_extended.md)
 describes every key in full. Each fix has an entry with the original's defect and the change in
@@ -177,9 +177,9 @@ distance_scale`.
 
 `intro_bases` 4 needs data with four intro bases, as the mod's data has.
 
-## Functions without a key
+## Features without a key
 
-These functions are always on without a setting (see [deviations.md](deviations.md#always-on-modern-improvements)),
+These features are always on without a setting (see [deviations.md](deviations.md#always-on-modern-improvements)),
 or change nothing until they are used or until the data contains the file they read.
 
 - **Always-on byte-patch improvements** (byte patches): the first-start CPU speed test is skipped,
@@ -219,9 +219,9 @@ or change nothing until they are used or until the data contains the file they r
   Windows. **DPI-aware** (byte patch): both programs are drawn at the display's real
   resolution on a scaled desktop. Both are described in [deviations.md](deviations.md#needed-on-current-windows).
 
-## Functions the decomp has in its own form
+## Features the decomp has in its own form
 
-| HD Edition function | In the decomp |
+| HD Edition feature | In the decomp |
 |---|---|
 | Widescreen of `jflp.dll` and the HUD positions of HUD Shift | The decomp's own widescreen: Hor+ cameras, the interface in 4:3 in the centre and the corner windows moved to the screen edges ([deviations.md](deviations.md), "Client: widescreen resolutions, Hor+ cameras"). |
 | A resolution list of up to 127 modes (FLSharp `better_resolutions`) | The options list the desktop's resolutions of its aspect ratio, up to 32, followed by the 4:3 resolutions of the original. |
@@ -249,8 +249,11 @@ or change nothing until they are used or until the data contains the file they r
 
 ## HD Edition's settings as keys
 
-These lines of `decomp_extended.ini` give the settings of the tables above that differ from the
-decomp's defaults:
+These lines of `decomp_extended.ini` give the client settings of the tables above that differ from
+the decomp's defaults (omitting mod-data-only keys such as `intro_bases = 4` / `story_factions`,
+loopback-only `[ServerList] direct_servers`, and `[Docking] max_request_distance`, which takes a
+plain float rather than a boolean unlimited flag; add `[MainMenu] new_intro_each_visit = true` as
+well to randomize the intro scene on each menu visit):
 
 ```ini
 [Graphics]

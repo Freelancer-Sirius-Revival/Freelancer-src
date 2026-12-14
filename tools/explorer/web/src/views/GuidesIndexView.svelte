@@ -7,34 +7,69 @@
   import { loadGuideDetail, loadGuidesIndex } from '../lib/data';
   import { guideHeadings } from '../lib/guide-headings';
   import { guideHref } from '../lib/router';
-  import type { GuideIndexEntry } from '../lib/types';
+  import type { GuideDetail, GuideIndexEntry } from '../lib/types';
 
-  async function describe(entry: GuideIndexEntry) {
-    // The detail cache is shared with the article. Keep the index usable if a file is missing.
-    const guide = await loadGuideDetail(entry.slug).catch(() => null);
+  type DescribedGuide = GuideIndexEntry & {
+    preview: string | null;
+    sections: { id: string; text: string; depth: number }[];
+    names: string[];
+    formats: [string, number][];
+  };
+
+  function fromIndex(entry: GuideIndexEntry, guide?: GuideDetail | null): DescribedGuide {
     const blocks = guide?.blocks ?? [];
-    const preview = blocks.find(b => b.type === 'media' && b.mediaKind === 'image');
-    const counts = {
-      Diagrams: blocks.filter(b => b.type === 'mermaid' || b.type === 'mission-branch').length,
-      Videos: blocks.filter(b => b.type === 'media' && b.mediaKind === 'video').length,
-      Frames: blocks.filter(b => b.type === 'frame').length,
-    };
+    const fallbackMedia = blocks.find(b => b.type === 'media' && b.mediaKind === 'image');
+    const counts = guide
+      ? {
+          Diagrams: blocks.filter(b => b.type === 'mermaid' || b.type === 'mission-branch').length,
+          Videos: blocks.filter(b => b.type === 'media' && b.mediaKind === 'video').length,
+          Frames: blocks.filter(b => b.type === 'frame').length,
+        }
+      : {
+          Diagrams: entry.counts?.diagrams ?? 0,
+          Videos: entry.counts?.videos ?? 0,
+          Frames: entry.counts?.frames ?? 0,
+        };
     return {
       ...entry,
-      preview: entry.cover ?? (preview?.type === 'media' ? preview.src : null),
+      preview: entry.cover ?? (fallbackMedia?.type === 'media' ? fallbackMedia.src : null),
       sections: guide ? guideHeadings(guide) : [],
       names: guide?.linkedSymbols ?? entry.symbols,
       formats: Object.entries(counts).filter(([, count]) => count > 0),
     };
   }
 
-  let entries = $state.raw<Awaited<ReturnType<typeof describe>>[]>();
+  let indexEntries = $state.raw<GuideIndexEntry[]>();
+  let entries = $state.raw<DescribedGuide[]>();
+  let detailsLoaded = $state(false);
   let error = $state('');
+
   $effect(() => {
+    let cancelled = false;
     loadGuidesIndex()
-      .then(index => Promise.all(index.guides.map(describe)))
-      .then(result => { entries = result; })
-      .catch(e => { error = String(e); });
+      .then((index) => {
+        if (cancelled) return;
+        indexEntries = index.guides;
+        entries = index.guides.map((e) => fromIndex(e));
+      })
+      .catch((e) => {
+        if (!cancelled) error = String(e);
+      });
+    return () => { cancelled = true; };
+  });
+
+  // Lazily fetch guide details only when the user types a search query so headings & all symbols match.
+  $effect(() => {
+    const q = filters.query.trim();
+    const list = indexEntries;
+    if (!q || !list || detailsLoaded) return;
+    let cancelled = false;
+    Promise.all(list.map((e) => loadGuideDetail(e.slug).catch(() => null))).then((details) => {
+      if (cancelled) return;
+      entries = list.map((e, i) => fromIndex(e, details[i]));
+      detailsLoaded = true;
+    });
+    return () => { cancelled = true; };
   });
 
   let query = $derived(filters.query.trim().toLowerCase());
@@ -51,6 +86,12 @@
     .filter(g => matches(g.title) || matches(g.summary) || g.headings.length || g.symbolsFound.length));
 </script>
 
+<div class="breadcrumbs">
+  <a href="#/overview">Architecture</a>
+  <span class="sep">/</span>
+  <span>Guides</span>
+</div>
+
 <section class="card card-body hud">
   <h1>Architecture guides</h1>
   <div class="controls">
@@ -66,7 +107,7 @@
 {#if error}
   <div class="notice-banner">{error}</div>
 {:else if !entries}
-  <p class="muted">Loading guides...</p>
+  <p class="muted">Loading guides…</p>
 {:else}
   <div class="status muted" role="status">
     {results.length} of {entries.length} guides
@@ -74,6 +115,9 @@
       <button class="btn" onclick={() => { filters.query = ''; filters.kind = 'All'; }}>Clear filters</button>
     {/if}
   </div>
+  {#if results.length === 0}
+    <p class="muted">No matching guides.</p>
+  {:else}
   <div class="guide-grid">
     {#each results as g (g.slug)}
       <article class="card">
@@ -82,7 +126,6 @@
             <img src="./data/guides/{g.preview}" alt="" loading="lazy" />
           {/if}
           <div class="description">
-            {#if g.pipelineTest}<span class="badge badge-tp">Pipeline test fixture</span>{/if}
             <h2>{g.title}</h2>
             <p>{g.summary}</p>
           </div>
@@ -106,6 +149,7 @@
       </article>
     {/each}
   </div>
+  {/if}
 {/if}
 
 <style>
@@ -121,7 +165,7 @@
   article { display: flex; flex-direction: column; overflow: hidden; }
   article:hover, article:focus-within { border-color: var(--accent); }
   article > a { flex: 1; color: var(--text); text-decoration: none; }
-  img { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: contain; background: var(--bg-muted); }
+  img { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: contain; background: var(--bg-muted); border-bottom: 1px solid var(--border-soft); }
   .description { padding: 1.15rem; }
   h2 { margin: 0 0 .5rem; font-size: var(--fs-h2); }
   a:hover h2 { color: var(--accent-strong); }

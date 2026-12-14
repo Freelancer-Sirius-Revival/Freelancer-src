@@ -3,7 +3,7 @@ title: Flight, cruise, trade lanes and docking
 summary: Steering, cruise, trade lanes, docking and launch.
 icon: cruise
 order: 5
-guides: [system-anatomy]
+guides: [system-anatomy, flight-response]
 ---
 Flying is input on the client turned into throttle and steering of the player's [[CShip]], which the engine and steering controllers apply. The maneuvers of the HUD give the player's ship the same behaviors NPCs fly: docking and lane entry are dock behaviors that ask the server for a port; Content answers from its dock queues, and lane rides and launches are actions of Common.dll that take over the physics.
 

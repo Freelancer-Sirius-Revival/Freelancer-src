@@ -33,7 +33,7 @@
   <div class="card-body">
     <h1 class="page-title">Game systems</h1>
     <input type="search" class="input" bind:value={search} aria-label="Filter game systems"
-      placeholder="Find a subject, execution trail or root class" />
+      placeholder="Find a system, execution trail or root class" />
   </div>
 </section>
 
@@ -42,12 +42,12 @@
 {/if}
 
 {#if error}
-  <div class="notice-banner">Could not load the atlas: {error}. Run <code>python -m tools.explorer.generator extract</code>.</div>
+  <div class="notice-banner">Could not load game systems: {error}. Run <code>python -m tools.explorer.generator extract</code>.</div>
 {:else if !index}
-  <p class="muted">Loading atlas…</p>
+  <p class="muted">Loading game systems…</p>
 {:else}
   {#if subjects.length}
-    <h2 class="group-title" id="subjects">Subjects</h2>
+    <h2 class="group-title" id="subjects">Systems</h2>
     <div class="tile-grid">
       {#each subjects as s}
         <a class="card tile" href={subjectHref(s.slug)}>

@@ -110,7 +110,7 @@ Each `[LightSource]` section creates one game light, feeds every key to the ligh
 | `atten_curve` | graph name (`str[0]`), optional type (`str[1]`) | none | `atten_curve = <graph>[, <type>]`. The optional second parameter is a light type (same words as `type`) applied first. The graph becomes the distance falloff curve (evaluated over `0..range`); on an `AMBIENT` light it is stored as the ambient curve instead. Unknown graph: message box. | [L764](../../src/Freelancer/Client/Common/Graphics/EngineLight.cpp#L764) |
 | `color_curve` | graph name (`str[0]`), number (`[1]`) | none | `color_curve = <graph>, <period seconds>`: the graph's colour multiplies the light colour over time; the time wraps at the period. Unknown graph: message box. | [L774](../../src/Freelancer/Client/Common/Graphics/EngineLight.cpp#L774) |
 
-Graph names are defined by `[IGraph]` sections of `igraph.ini` (client UI/config chunk: [client-ui-config.md](client-ui-config.md)).
+Graph names are defined by `[IGraph]` sections of `igraph.ini` (see [client-audio-misc.md](client-audio-misc.md#8-graph-library-igraph)).
 
 ### 1.8 `[Object]` (client half)
 
@@ -119,7 +119,7 @@ Graph names are defined by `[IGraph]` sections of `igraph.ini` (client UI/config
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
 | `archetype` | solar nickname (`str`) | - | Pre-pass only: pins the solar archetype while the system loads. An unknown nickname logs the error "unknown Solar archetype (%s)" and is not guarded afterwards. | [StarSys.cpp:239](../../src/Freelancer/Client/Space/Environment/StarSys.cpp#L239) |
-| `ring` | `str[0]`, `str[1]` | - | `ring = <zone nickname>, <ini file>`: creates a texture-panel ring around the named zone of this system, read from the INI file (data-path relative). Repeatable; each key creates one ring. A ring whose zone the system does not have is left out with an error in the log. The ring file format (`[TexturePanels]`, `[Exterior]`, `[Clouds]`) is read by `CTexturePanels::Load` ([TexturePanels.cpp:881](../../src/Freelancer/Client/Space/Environment/TexturePanels.cpp#L881)); see [client-ui-config.md](client-ui-config.md). | [L325](../../src/Freelancer/Client/Space/Objects/ClientSolarGameobj.cpp#L325) |
+| `ring` | `str[0]`, `str[1]` | - | `ring = <zone nickname>, <ini file>`: creates a texture-panel ring around the named zone of this system, read from the INI file (data-path relative). Repeatable; each key creates one ring. A ring whose zone the system does not have is left out with an error in the log. The ring file format (`[TexturePanels]`, `[Exterior]`, `[Clouds]`) is read by `CTexturePanels::Load` ([TexturePanels.cpp:881](../../src/Freelancer/Client/Space/Environment/TexturePanels.cpp#L881)); see [client-audio-misc.md](client-audio-misc.md). | [L325](../../src/Freelancer/Client/Space/Objects/ClientSolarGameobj.cpp#L325) |
 | `burn_color` | float x3 | unset | Burn colour of the object, 0..255 per channel (divided by 255 on read). | [L344](../../src/Freelancer/Client/Space/Objects/ClientSolarGameobj.cpp#L344) |
 | `dock_script` | str (whole value) | empty | Stored as the object's dock script name; truncated to 259 characters. | [L356](../../src/Freelancer/Client/Space/Objects/ClientSolarGameobj.cpp#L356) |
 | `voice` | id (`str`) | 0 | Voice nickname stored on the solar object. | [L360](../../src/Freelancer/Client/Space/Objects/ClientSolarGameobj.cpp#L360) |
@@ -132,7 +132,7 @@ After the keys the object looks up the nebula that contains it (no key involved)
 
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
-| `file` | str (whole value) | - | Shape-library INI (`[Texture]`/`[Shape]` records) added to the system's shape database. Repeatable; resolved with `GetFullFilename`. Format: [client-ui-config.md](client-ui-config.md). | [L430](../../src/Freelancer/Client/Space/Environment/StarSys.cpp#L430) |
+| `file` | str (whole value) | - | Shape-library INI (`[Texture]`/`[Shape]` records) added to the system's shape database. Repeatable; resolved with `GetFullFilename`. Format: [client-audio-misc.md](client-audio-misc.md#5-shape-databases-texture-and-shape). | [L430](../../src/Freelancer/Client/Space/Environment/StarSys.cpp#L430) |
 
 ### 1.10 `[Asteroids]`
 
@@ -164,7 +164,7 @@ zone = Zone_Demo_nebula
 
 ## 2. Star archetypes: `solar\StarArch.ini`
 
-An object gets a visible star when its `[Object]` has `star = <nickname>` (section 1.8). The client loads `solar\StarArch.ini` as a shape library at the start of every space entry (`LoadSolarStarArchINI`, [StarSphere.cpp:2515](../../src/Freelancer/Client/Space/Environment/StarSphere.cpp#L2515)); the same file also holds the `[star]`, `[star_glow]`, `[lens_glow]`, `[lens_flare]` and `[spines]` records described here, read by `CStarSphere::Load` ([StarSphere.cpp:1472](../../src/Freelancer/Client/Space/Environment/StarSphere.cpp#L1472)). Shape names used below are `[Shape]` names of that same file (format in [client-ui-config.md](client-ui-config.md)).
+An object gets a visible star when its `[Object]` has `star = <nickname>` (section 1.8). The client loads `solar\StarArch.ini` as a shape library at the start of every space entry (`LoadSolarStarArchINI`, [StarSphere.cpp:2515](../../src/Freelancer/Client/Space/Environment/StarSphere.cpp#L2515)); the same file also holds the `[star]`, `[star_glow]`, `[lens_glow]`, `[lens_flare]` and `[spines]` records described here, read by `CStarSphere::Load` ([StarSphere.cpp:1472](../../src/Freelancer/Client/Space/Environment/StarSphere.cpp#L1472)). Shape names used below are `[Shape]` names of that same file (format in [client-audio-misc.md](client-audio-misc.md#5-shape-databases-texture-and-shape)).
 
 **Record lookup rule (all five record types).** The file is scanned header by header. For a header of the right name the reader looks for the **first `nickname` key** of the block and compares its value with the requested nickname (case-insensitive). If it differs the block is abandoned; if it matches, only the keys **after** `nickname` are applied. A key placed before `nickname` is therefore never used, and `nickname` should be the first key. Only the first matching block is read. Nothing is logged for a missing record or file.
 
@@ -261,7 +261,7 @@ outer_color = 1, 0.5, 0.2
 
 ## 3. Asteroid field files (`[Asteroids] file =`)
 
-Loaded by `CliAsteroid::LoadFieldINI` ([CliAsteroid.cpp:477](../../src/Freelancer/Client/Space/Environment/CliAsteroid.cpp#L477)). The same file is read in full by several other readers: the server reads `[Field]` (`cube_size`, `fill_dist`, `empty_cube_frequency`) itself ([server.md](server.md)), and Common's `AsteroidField::Load` ([AsteroidField.cpp:103](../../src/Game/Common/Objects/AsteroidField.cpp#L103)) reads `[Cube]`, `[Exclusion Zones]` and `[LootableZone]` from the same open file after the client sections (see [archetypes-and-equipment.md](archetypes-and-equipment.md) and [server.md](server.md)). The `[DynamicAsteroids]` section is described in 3.5.
+Loaded by `CliAsteroid::LoadFieldINI` ([CliAsteroid.cpp:477](../../src/Freelancer/Client/Space/Environment/CliAsteroid.cpp#L477)). The same file is read in full by several other readers: the server reads `[Field]` (`cube_size`, `fill_dist`, `empty_cube_frequency`) itself ([server.md](server.md)), and Common's `AsteroidField::Load` ([AsteroidField.cpp:103](../../src/Game/Common/Objects/AsteroidField.cpp#L103)) reads `[Cube]`, `[Exclusion Zones]` and `[LootableZone]` from the same open file after the client sections (see [archetypes-ships-solars-asteroids.md](archetypes-ships-solars-asteroids.md) and [server.md](server.md)). The `[DynamicAsteroids]` section is described in 3.5.
 
 Behaviour:
 
@@ -333,11 +333,13 @@ Moving asteroids that are spawned around the camera ([CliDynamicAsteroid::ParseI
 
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
-| `asteroid` | str[0] | none | Nickname of a `[DynamicAsteroid]` archetype ([archetypes-and-equipment.md](archetypes-and-equipment.md)). A miss logs the warning "dynamic asteroid archetype (%s) not found" and nothing is spawned. | [L398](../../src/Freelancer/Client/Space/Environment/CliDynamicAsteroidGameobj.cpp#L398) |
+| `asteroid` | str[0] | none | Nickname of a `[DynamicAsteroid]` archetype ([archetypes-ships-solars-asteroids.md](archetypes-ships-solars-asteroids.md)). A miss logs the warning "dynamic asteroid archetype (%s) not found" and nothing is spawned. | [L398](../../src/Freelancer/Client/Space/Environment/CliDynamicAsteroidGameobj.cpp#L398) |
 | `count` | float, truncated to int | 10 | Number of simultaneously live asteroids; scaled by the asteroid detail setting (`count * scale + 0.5`, scale between 0.5 and 1) before use. | [L417](../../src/Freelancer/Client/Space/Environment/CliDynamicAsteroidGameobj.cpp#L417) |
 | `placement_radius` | float | 150 | Radius around the camera in which asteroids are placed; an inner radius of 70% of it is derived. | [L421](../../src/Freelancer/Client/Space/Environment/CliDynamicAsteroidGameobj.cpp#L421) |
 | `max_velocity` | float | 50 | Upper bound of the random linear speed. | [L428](../../src/Freelancer/Client/Space/Environment/CliDynamicAsteroidGameobj.cpp#L428) |
 | `max_angular_velocity` | float | 5 | Upper bound of the random spin. | [L432](../../src/Freelancer/Client/Space/Environment/CliDynamicAsteroidGameobj.cpp#L432) |
+| `color_shift` | float ×3 | `1, 1, 1` | Per-channel colour multiplier applied to the asteroids. | [L436](../../src/Freelancer/Client/Space/Environment/CliDynamicAsteroidGameobj.cpp#L436) |
+| `zone` | string | the field's zone | Zone nickname in the active system where the pool spawns (read in a second pass by the parent; an unknown zone logs `linked to missing Zone`). | [CliAsteroid.cpp:617](../../src/Freelancer/Client/Space/Environment/CliAsteroid.cpp#L617) |
 | `color_shift` | float x3 | `1, 1, 1` | Per-channel multiplier of the tint. | [L436](../../src/Freelancer/Client/Space/Environment/CliDynamicAsteroidGameobj.cpp#L436) |
 | `zone` | str (whole value) | field zone | Zone nickname of this system in which the asteroids live; read from the same section by the field loader, the last valid one wins and a miss logs "DynamicAsteroids, linked to missing Zone (%s)". Without a valid `zone` the field's own zone is used. | [CliAsteroid.cpp:617](../../src/Freelancer/Client/Space/Environment/CliAsteroid.cpp#L617) |
 

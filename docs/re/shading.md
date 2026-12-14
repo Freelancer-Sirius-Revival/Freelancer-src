@@ -74,7 +74,7 @@ The conventions follow from the calling side, because `RET n` alone does not dis
 It loads from the UTF node `Texture library` (`.txm`). For each child entry it reads one of these:
 
 - `MIPS`: DDS, DXT1–5 and uncompressed 16, 24 and 32 bit.
-- `MIP0..MIP9`: TGA types 2, 3, 10 and 11, 8 to 32 bit.
+- `MIP0..MIP9`: uncompressed TGA types 2 and 3, 8 to 32 bit (RLE-compressed types 10 and 11 are not decoded and are rejected).
 - `CUBE`: a cubemap, through the D3DX loader of `IRPTexture`.
 
 TGA levels are uploaded in the original pixel format (with a palette for 8-bit) through `CreateTexture` and `SetTextureLevelData`.

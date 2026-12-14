@@ -17,9 +17,11 @@
     const target = slug;
     trail = null;
     error = null;
+    let cancelled = false;
     loadAtlasTrail(target)
-      .then((d) => { trail = d; })
-      .catch((e) => { error = e instanceof Error ? e.message : String(e); });
+      .then((d) => { if (!cancelled) trail = d; })
+      .catch((e) => { if (!cancelled) error = e instanceof Error ? e.message : String(e); });
+    return () => { cancelled = true; };
   });
 
   let index = $derived(trail ? Math.min(Math.max(step, 1), trail.steps.length) - 1 : 0);
@@ -179,9 +181,13 @@
             <a class="btn step-btn next" href={trailHref(slug, index + 2)}>
               <span class="step-btn-text"><span class="faint">Next</span>{@html atlasInline(trail.steps[index + 1].title)}</span> →
             </a>
+          {:else if firstSubject}
+            <a class="btn step-btn next" href={subjectHref(firstSubject.slug)}>
+              <span class="step-btn-text"><span class="faint">End of the trail</span>Back to {firstSubject.title}</span> →
+            </a>
           {:else}
             <a class="btn step-btn next" href="#/atlas">
-              <span class="step-btn-text"><span class="faint">End of the trail</span>All trails</span> →
+              <span class="step-btn-text"><span class="faint">End of the trail</span>All systems</span> →
             </a>
           {/if}
         </div>

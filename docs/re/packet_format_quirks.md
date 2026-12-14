@@ -36,7 +36,7 @@ Packet slot `+0x0c` (`Dump(std::ostream&)`): 12 of the 162 types have a body, th
 ### 1.6 Shapes shared by several packets
 
 - **Blob decoders** of three different shapes are not unified: `LAB_06d978f0` / `LAB_06d97730` allocate unconditionally, `LAB_06da62d0` / `LAB_06da5bc0` reuse the buffer, `LAB_06db10e0` skips a zero counter. `LAB_06da5bc0` writes a NUL at `Buffer[Size]` into the reused buffer too (`06da5ca1`, a 1-byte overflow).
-- **Equipment decoder** (`FUN_06da2480`) leaks on a short buffer (`LAB_06da26dd`), calls `operator new(HardpointSize)` with zero without a check (`06da265c`) and silently loses an element when `operator new(0x18)` fails (`06da2510`).
+- **Equipment decoder** (`FUN_06da2480`): retail leaks on a short buffer (`LAB_06da26dd`), calls `operator new(HardpointSize)` with zero without a check (`06da265c`) and silently drops an element when `operator new(0x18)` fails (`06da2510`). The decomp's network codec (`src/Network/RemoteCommon/EquipmentCodecs.cpp`) frees partial allocations cleanly on a short buffer and checks allocations without changing the wire format ([network_hardening.md](../network_hardening.md)).
 - **Hardpoint vector growth.** Vectors grow one element at a time by the retail policy `Size + max(Size,1)` (`06da5682`, `06da5945..06da5a1f`).
 
 ### 1.7 Bytes retail never writes
@@ -116,7 +116,7 @@ Decoder: `operator new` (`06d97398`) *before* the bounds check (`06d973a3..06d97
 
 ### 3.9 `0x32 REQUESTSPACESCRIPT`
 
-Decode (`LAB_06d98850`): copies `Name` into a packet pointer (`06d98911`, `06d9891f`) that nobody allocated (the ctor `FUN_06d9db10` zeroes it).
+Retail Decode (`LAB_06d98850`): copies `Name` into a packet pointer (`06d98911`, `06d9891f`) that nobody allocated (the ctor `FUN_06d9db10` zeroes it). Fixed in the decomp's network codec (`src/Network/RemoteCommon/ServerChannelCodecs20To3F.cpp`, GA-072 in [retail_bugs_fixed.md](../retail_bugs_fixed.md) and [network_hardening.md](../network_hardening.md)) so the name buffer is allocated before copying.
 
 ### 3.10 `0x4e SETDIRECTIVE`
 
@@ -125,11 +125,11 @@ Retail does not write six padding bytes (wire+0x09..0x0b, +0x91..0x93).
 ### 3.11 `0x4f SENDCOMM`
 
 - `payload+0x54` is written (`06d890db`) and not read (`06d83083` pushes 0).
-- `payload+0x50` is quantized in two steps — `FMUL float 0.1f` and `FMUL double 255.0` (`06dad26d`, `06dad278`), the decoder multiplies by `1/25.5` (`06dad614`) and zero-extends the byte. Do not fold into a single constant. The reason for the two steps is not known. The explanation by x87 53-bit precision and the statement in `src/Directory.Build.props` (24-bit precision after `CreateDevice`) contradict each other.
+- `payload+0x50` is quantized in two steps — `FMUL float 0.1f` and `FMUL double 255.0` (`06dad26d`, `06dad278`), the decoder multiplies by `1/25.5` (`06dad614`) and zero-extends the byte. Do not fold into a single constant. Note that `FLServer.exe` never calls Direct3D `CreateDevice`, so x87 stays at 53-bit precision on the server (where `SENDCOMM` is encoded) while dropping to 24-bit on the client after `CreateDevice` (see `src/Directory.Build.props`).
 
 ### 3.12 `0x54 MISCOBJUPDATE`
 
-The string decoder takes `wcslen` of a copy with a terminator (`06d992d2`) — an embedded NUL truncates; the encoder sends all elements of `Ids` (`06d99023`), the decoder reads as many as the byte says (`06d9960d`); the string buffer is `malloc`/`free` without a test (`06d99271`).
+The string decoder takes `wcslen` of a copy with a terminator (`06d992d2`) — an embedded NUL truncates; the encoder sends all elements of `Ids` (`06d99023`), the decoder reads as many as the byte says (`06d9960d`). Retail's `malloc`/`free` without a null check (`06d99271`) is hardened in the decomp's network decoder (GA-201 in [retail_bugs_fixed.md](../retail_bugs_fixed.md) and [network_hardening.md](../network_hardening.md)).
 
 ## 4. Channel 3 (`FLPACKET_CLIENT_*`, client to server)
 

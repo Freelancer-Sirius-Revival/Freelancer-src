@@ -70,7 +70,7 @@
         </div>
       </div>
       <div class="meta-line faint mono">
-        Project: {detail.projectFile} · {detail.fileCount} files · {detail.lineCount.toLocaleString()} lines · {detail.tuCount} TUs · {detail.symbolCount.toLocaleString()} symbols
+        Project: {detail.projectFile} · {detail.fileCount} files · {detail.lineCount.toLocaleString()} lines · <span title="Translation units">{detail.tuCount} TUs</span> · {detail.symbolCount.toLocaleString()} symbols
       </div>
     </div>
   </section>
@@ -78,7 +78,7 @@
   {#if intro}
     <section class="card start-card">
       <div class="card-header">
-        <h2>Entry points</h2>
+        <h2>Overview</h2>
         {#if intro.subjects.length > 0}
           <div class="start-subjects">
             {#each intro.subjects as sub}
@@ -112,7 +112,7 @@
   <div class="two-col">
     <section class="card">
       <div class="card-header">
-        <h2>Subsystems ({detail.subsystems.length})</h2>
+        <h2>Folders ({detail.subsystems.length})</h2>
       </div>
       <div style="overflow-x: auto; max-height: 460px; overflow-y: auto;">
         {#if detail.subsystems.length === 0}

@@ -25,7 +25,7 @@ The game uses three interfaces: it creates the object as `IGunConnection` throug
 - Constructor: `LoadLibrary` of the path the caller gives, `DllGetClassObject(CLSID, IID_IClassFactory)`, `CreateInstance(IID_IGunConnection)`, `Initialize(&AppGuid, version text or "0", 0, "CD-KEY")`, `Connect(host, port)`.
 - `Update` (`0x065c5b50`): reads the status and does nothing unless the status is 4 or has changed. Status 2: `QueryInterface` for `IGunHost` and `IGunBrowser`. Status 3 or 4: `Connect` again once `timeGetTime()` has passed the retry time; when the status is 4 right after that `Connect` (a failure before any network traffic) the retry time becomes now plus 10 s, otherwise 0. Status 0 and 1: nothing; the wrapper has no time-out.
 - `Read` (`0x065c5b30`) returns 0 for every message.
-- Destructor: a worker thread with its own `CoInitialize` releases the host and browser interfaces, calls `Disconnect`, releases the connection and frees the library. `Shutdown` joins these threads.
+- Destructor: releases the host and browser interfaces, calls `Disconnect`, releases the connection and frees the library synchronously on the calling thread (`Shutdown` is a no-op; retail spawned a `CoInitialize` worker thread that could hang exit — see CB-190 in [retail_bugs_fixed.md](../retail_bugs_fixed.md)).
 
 ### Dedicated server
 

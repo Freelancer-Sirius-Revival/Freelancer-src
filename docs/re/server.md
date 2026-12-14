@@ -101,7 +101,7 @@ Rules for network packets:
 - Only the field codecs define the wire format. The VC6 container layout, the structure padding and the pointers do not reach the network. The decomp's containers are modern STL, with serialisation per element.
 - Quirks of the original that are kept on purpose:
   - The length of the second block of the dialog (`FmtStr::Flatten`) is declared, but the copy uses the length of the first.
-  - When a deal is accepted, the identifier is written into the incoming buffer and not read from it.
+  - When a deal is accepted, the client decoder (`RemoteServer`) writes the identifier into the incoming buffer rather than reading it; on the server (`RemoteClient`), where that write lands past the end of the message, the decomp only advances the cursor (see [packet_format_quirks.md](packet_format_quirks.md#24-0x12-player_trade) and [network_hardening.md](../network_hardening.md)).
   - The capacity of the character name differs: 24 characters in `RemoteClient`, 64 in `RemoteServer`. The decomp's packet has the 64 characters the client's sender fills; the decoder, which runs on the server, copies at most 24, as `RemoteClient` does (`CreateCharacterInfo::Name`).
   - In the receive loop of `RemoteClient` the pointer advances only by the header.
 - Buffer COMMON packets distinguish borrowing, transfer of ownership and copying. The length and the content go on the wire.

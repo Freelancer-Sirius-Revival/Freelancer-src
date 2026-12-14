@@ -4,7 +4,7 @@ This page specifies what the list server library `gundll.dll` puts on the wire a
 
 Both programs of the game are clients of the list server: the dedicated server (`FLServer.exe`) registers itself, the game client fetches the list. Both connect with the same library and the same handshake. The project's list server, written from this page, is described in [listserver.md](../listserver.md).
 
-Statements marked **inferred** are not read from the client's code. They describe what a list server has to do, or what the original list server presumably did, as far as the client allows a conclusion. The section "What is inferred" collects them.
+Statements marked **inferred** are not read from the client's code. They describe what a list server has to do, or what the original list server presumably did, as far as the client allows a conclusion. The section [Protocol assumptions](#protocol-assumptions) collects them.
 
 Addresses in this page are those of the original `gundll.dll` unless another module is named.
 
@@ -75,7 +75,7 @@ After DirectPlay reports the connect complete, the client and the server exchang
 ```
 
 - `Cx`: the value of Connect. The client copies it into ConInfo and does not test it.
-- `HR`: `0x0`. A value below 0 sets the client to status 4; see "What a list server must do".
+- `HR`: `0x0`. A value below 0 sets the client to status 4; see [List server compatibility requirements](#list-server-compatibility-requirements).
 - `Random`: any signed 32-bit decimal number, the server's part of the key derivation. Optional; 0 when absent.
 - `RSAKey`: required. Its value is a CryptoAPI `PUBLICKEYBLOB` in the 64-character coding: `BLOBHEADER {bType 0x06, bVersion 0x02, reserved 0, aiKeyAlg 0x0000a400 CALG_RSA_KEYX}`, `RSAPUBKEY {magic "RSA1", bitlen, pubexp}`, then the modulus, least significant byte first, `bitlen / 8` bytes. A ConnectRes without the child is dropped by the client's reader (`0xC1121C04`) and the client stays in status 1.
 

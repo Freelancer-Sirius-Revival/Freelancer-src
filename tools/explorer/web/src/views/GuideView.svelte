@@ -234,13 +234,17 @@
 <div class="breadcrumbs guide-crumbs" class:has-frame={hasFrameBlock}>
   <a href="#/overview">Architecture</a>
   <span class="sep">/</span>
-  {#if isDoc}
+  {#if indexPage}
+    <span>Docs</span>
+  {:else if isDoc}
     <a href="#/docs">Docs</a>
+    <span class="sep">/</span>
+    <span>{guide?.title ?? slug}</span>
   {:else}
     <a href="#/guides">Guides</a>
+    <span class="sep">/</span>
+    <span>{guide?.title ?? slug}</span>
   {/if}
-  <span class="sep">/</span>
-  <span>{guide?.title ?? slug}</span>
 </div>
 
 {#if error && /HTTP 404/.test(error)}
@@ -263,18 +267,22 @@
   {/if}
   <article class="guide-article card hud" class:has-frame={hasFrameBlock} bind:this={articleEl}>
     <div class="card-body">
-      {#if guide.pipelineTest}
-        <div class="notice-banner">
-          <strong>Pipeline test fixture:</strong> This article exercises the guide format, symbol validation, live code excerpts, media embeds, and anchored Mermaid diagrams for Phase 1. It will be replaced when Phase 2 guides are written.
-        </div>
-      {/if}
-
       <h1 class="guide-title">{guide.title}</h1>
       {#if guide.summary}<p class="guide-summary">{guide.summary}</p>{/if}
       {#if !isDoc && guide.cover}
-        <div class="guide-cover">
-          <img src="./data/guides/{guide.cover}" alt="" />
-        </div>
+        <button
+          type="button"
+          class="guide-cover"
+          onclick={() => {
+            lightbox = {
+              items: [{ src: `./data/guides/${guide!.cover}`, alt: `Overview schematic for ${guide!.title}`, caption: guide!.summary }],
+              index: 0,
+            };
+          }}
+          title="Click to enlarge schematic"
+        >
+          <img src="./data/guides/{guide.cover}" alt="Overview schematic for {guide.title}" />
+        </button>
       {/if}
       {#if indexPage}
         {#await loadDocumentIndex() then index}
@@ -284,7 +292,7 @@
             {#if filter.trim()}
               {@const query = filter.trim().toLowerCase()}
               <div class="doc-results">
-                {#each index.pages.filter(p => (p.title + ' ' + p.sourcePath).toLowerCase().includes(query)) as page}
+                {#each index.pages.filter(p => p.sourcePath !== 'docs/README.md' && (p.title + ' ' + p.sourcePath).toLowerCase().includes(query)) as page}
                   <a href={docHref(page.sourcePath)}>{page.title}<small class="mono muted">{page.sourcePath}</small></a>
                 {:else}
                   <p class="muted">No matching documents.</p>
@@ -610,17 +618,27 @@
     font-size: var(--fs-lead);
   }
   .guide-cover {
+    display: block;
+    width: 100%;
+    max-width: 720px;
+    padding: 0;
     margin: 0 0 1.4rem;
     border: 1px solid var(--border);
     background: var(--bg-muted);
     overflow: hidden;
+    cursor: zoom-in;
+    transition: border-color 0.15s ease;
+  }
+  .guide-cover:hover,
+  .guide-cover:focus-visible {
+    border-color: var(--accent);
   }
   .guide-cover img {
     display: block;
     width: 100%;
     height: auto;
     aspect-ratio: 16 / 9;
-    object-fit: cover;
+    object-fit: contain;
   }
   .sym-bar {
     display: flex;

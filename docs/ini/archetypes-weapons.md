@@ -21,7 +21,9 @@ All three sections are `Launcher` records: `Root` + `Equipment` + `CAttachedEqui
 
 `MineDropper` has no other keys.
 
-## `[Gun]`  ([ArchetypeWeapons.cpp:266](../../src/Game/Common/Archetypes/ArchetypeWeapons.cpp#L266))
+## `[Gun]`
+
+Source: [ArchetypeWeapons.cpp:266](../../src/Game/Common/Archetypes/ArchetypeWeapons.cpp#L266).
 
 Launcher keys plus:
 
@@ -36,7 +38,9 @@ Launcher keys plus:
 
 The *effective* hardpoint type reported for a gun is `hp_turret` when `auto_turret` is true, otherwise "none" when `projectile_archetype` is empty, else the `HpType` of its `Munition` (looked up through `projectile_archetype`, with no check for a missing record).
 
-## `[CounterMeasureDropper]`  ([L428](../../src/Game/Common/Archetypes/ArchetypeWeapons.cpp#L428))
+## `[CounterMeasureDropper]`
+
+Source: [L428](../../src/Game/Common/Archetypes/ArchetypeWeapons.cpp#L428).
 
 Launcher keys plus:
 
@@ -56,7 +60,9 @@ Launcher keys plus:
 | `force_gun_ori` | bool | false | Projectile takes the gun's orientation. | [L495](../../src/Game/Common/Archetypes/ArchetypeWeapons.cpp#L495) |
 | `loot_appearance` | equipment nickname | none (the projectile itself) | Equipment whose model is shown as loot (resolved at read time). | [helper L155](../../src/Game/Common/Archetypes/Archetype.cpp#L155), [call L501](../../src/Game/Common/Archetypes/ArchetypeWeapons.cpp#L501) |
 
-## `[Munition]`  ([L558](../../src/Game/Common/Archetypes/ArchetypeWeapons.cpp#L558))
+## `[Munition]`
+
+Source: [L558](../../src/Game/Common/Archetypes/ArchetypeWeapons.cpp#L558).
 
 Projectile keys plus the following. Object type is preset to `BULLET`.
 
@@ -90,7 +96,9 @@ lifetime = 6
 hp_type = hp_torpedo
 ```
 
-## `[Mine]`  ([L781](../../src/Game/Common/Archetypes/ArchetypeWeapons.cpp#L781))
+## `[Mine]`
+
+Source: [L781](../../src/Game/Common/Archetypes/ArchetypeWeapons.cpp#L781).
 
 Projectile keys plus (object type preset to `MINE`):
 
@@ -102,7 +110,9 @@ Projectile keys plus (object type preset to `MINE`):
 | `acceleration` | float | -1.0 | Acceleration. | [L804](../../src/Game/Common/Archetypes/ArchetypeWeapons.cpp#L804) |
 | `top_speed` | float | 40.0 | Maximum speed. | [L810](../../src/Game/Common/Archetypes/ArchetypeWeapons.cpp#L810) |
 
-## `[CounterMeasure]`  ([L868](../../src/Game/Common/Archetypes/ArchetypeWeapons.cpp#L868))
+## `[CounterMeasure]`
+
+Source: [L868](../../src/Game/Common/Archetypes/ArchetypeWeapons.cpp#L868).
 
 Projectile keys plus:
 
@@ -128,4 +138,4 @@ Table `HPTypeTable` ([Archetype.cpp:50](../../src/Game/Common/Archetypes/Archety
 | `hp_torpedo_special_1` | 0x24 | `hp_fighter_shield_special_1` ... `_10` | 0x25 ... 0x2e |
 | `hp_elite_shield_special_1` ... `_10` | 0x2f ... 0x38 | `hp_freighter_shield_special_1` ... `_10` | 0x39 ... 0x42 |
 
-The two torpedo specials are in swapped order (`_1` = 0x24, `_2` = 0x23). the value 0 is not in the table (a `Ship hp_type` whose name is missing is skipped).
+The two torpedo specials are in swapped order (`_1` = 0x24, `_2` = 0x23). The value 0 is not in the table (a `Ship hp_type` whose name is missing is skipped).

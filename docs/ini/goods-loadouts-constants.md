@@ -10,7 +10,7 @@ This page documents three data tables read by Common.dll: the global tuning cons
 | `goods` (repeated) | `equipment\goods.ini`, `engine_good.ini`, `misc_good.ini`, `st_good.ini`, `weapon_good.ini` | `GoodInfoList::Load` ([GoodList.cpp:598](../../src/Game/Common/Archetypes/GoodList.cpp#L598)) |
 | `loadouts` (repeated) | `ships\loadouts.ini`, `loadouts_special.ini`, `loadouts_utility.ini`, `solar\loadouts.ini` | `Loadout::Load` ([Loadout.cpp:134](../../src/Game/Common/Archetypes/Loadout.cpp#L134)) |
 
-Section and key names are case-insensitive (see [parsers.md](parsers.md)). Per-base market price tables (`market_*.ini`) are a different file type, see [systems-and-bases.md](systems-and-bases.md).
+Section and key names are case-insensitive (see [parsers.md](parsers.md)). Per-base market price tables (`market_*.ini`) are a different file type, see [world-data.md](world-data.md).
 
 ---
 
@@ -20,7 +20,9 @@ A missing/unopenable file makes `ReadConstants` return false without a message; 
 
 Types: `float` (`get_value_float`), `int` (float parsed, then truncated toward zero), `double`, `id` (`CreateID` of the whole value).
 
-### `[Constants]`  ([Constants.cpp:374](../../src/Game/Common/Core/Constants.cpp#L374))
+### `[Constants]`
+
+Source: [Constants.cpp:374](../../src/Game/Common/Core/Constants.cpp#L374).
 
 | Key | Type | Default | Meaning | Source |
 |---|---|---|---|---|
@@ -40,17 +42,23 @@ Types: `float` (`get_value_float`), `int` (float parsed, then truncated toward z
 | `FIRE_FAILED_SOUND` | id | `fire_dry` | Sound nickname. | [L282](../../src/Game/Common/Core/Constants.cpp#L282) |
 | `MAX_PLAYER_AMMO` | int | 50 | Ammunition cap of the player. | [L285](../../src/Game/Common/Core/Constants.cpp#L285) |
 
-### `[EngineEquipConsts]`  ([L402](../../src/Game/Common/Core/Constants.cpp#L402))
+### `[EngineEquipConsts]`
+
+Source: [L402](../../src/Game/Common/Core/Constants.cpp#L402).
 
 All `float` ([table L402](../../src/Game/Common/Core/Constants.cpp#L402)). Defaults: `CRUISING_SPEED` 300, `CRUISE_ACCEL_TIME` 5, `CRUISE_DRAG` 3, `CRUISE_DISRUPT_TIME` 0, `MAX_DELTA_FX_THROTTLE` 0.1, `MAX_ENGINE_FX_THROTTLE` 0.9, and 0 for `THROTTLE_STEADY_TIME`, `THROTTLE_ATTEN_MOD_RANGE`, `DELTA_THROTTLE_ATTEN_MOD_CHANGING`, `DELTA_THROTTLE_ATTEN_MOD_STEADY`, `CRUISE_STEADY_TIME`, `DELTA_CRUISE_ATTEN_MOD_STEADY`, `CRUISE_ATTEN_MOD_RANGE`. They tune the cruise engine speed/charge and the engine-sound throttle attenuation.
 
-### `[ShieldEquipConsts]`  ([L411](../../src/Game/Common/Core/Constants.cpp#L411))
+### `[ShieldEquipConsts]`
+
+Source: [L411](../../src/Game/Common/Core/Constants.cpp#L411).
 
 | Key | Type | Default | Meaning | Source |
 |---|---|---|---|---|
 | `HULL_DAMAGE_FACTOR` | float | 1.0 | Factor applied to damage that passes to the hull. | [L305](../../src/Game/Common/Core/Constants.cpp#L305) |
 
-### `[ThrusterEquipConsts]`  ([L420](../../src/Game/Common/Core/Constants.cpp#L420))
+### `[ThrusterEquipConsts]`
+
+Source: [L420](../../src/Game/Common/Core/Constants.cpp#L420).
 
 | Key | Type | Default | Meaning | Source |
 |---|---|---|---|---|
@@ -62,7 +70,9 @@ All `float` ([table L402](../../src/Game/Common/Core/Constants.cpp#L402)). Defau
 | `OUTSIDE_CONE_ANGLE` | float | 220 | Outer sound cone angle. | [L313](../../src/Game/Common/Core/Constants.cpp#L313) |
 | `OUTSIDE_CONE_ATTENUATION` | float | -10 | Attenuation outside the cone. | [L313](../../src/Game/Common/Core/Constants.cpp#L313) |
 
-### `[PhySysConsts]`  ([L431](../../src/Game/Common/Core/Constants.cpp#L431))
+### `[PhySysConsts]`
+
+Source: [L431](../../src/Game/Common/Core/Constants.cpp#L431).
 
 Physics tuning. `float` unless noted ([tables L431](../../src/Game/Common/Core/Constants.cpp#L431)).
 
@@ -94,7 +104,9 @@ Physics tuning. `float` unless noted ([tables L431](../../src/Game/Common/Core/C
 
 ("Golem" is the physics controller of a rigid body; "RMGR" the region manager; "RC" the remote-controlled-body correction.)
 
-### `[CommConsts]`  ([L465](../../src/Game/Common/Core/Constants.cpp#L465))
+### `[CommConsts]`
+
+Source: [L465](../../src/Game/Common/Core/Constants.cpp#L465).
 
 Voice/chatter audibility ([tables L465](../../src/Game/Common/Core/Constants.cpp#L465)).
 
@@ -111,7 +123,9 @@ Voice/chatter audibility ([tables L465](../../src/Game/Common/Core/Constants.cpp
 | `WALLA_START_ATTEN` | float | -8 |
 | `WALLA_PRIORITY_CUTOFF` | int | -4 |
 
-### `[CollisionConsts]`  ([Collision.cpp:23](../../src/Game/Common/Physics/Collision.cpp#L23))
+### `[CollisionConsts]`
+
+Source: [Collision.cpp:23](../../src/Game/Common/Physics/Collision.cpp#L23).
 
 Handled by `Collision::Load` (called from `ReadConstants` for this header). Unknown keys are ignored without a message.
 

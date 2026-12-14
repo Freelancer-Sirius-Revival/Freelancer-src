@@ -63,7 +63,7 @@ caption: Exhaust nozzle enumeration and initial activation in CEEngine::CEEngine
 
 ### Diagrams with symbol-linked nodes
 
-Use standard fenced `mermaid` code blocks (`flowchart` or `sequenceDiagram`) and attach symbol anchors with `%% anchor` comments:
+Use standard fenced `mermaid` code blocks (`flowchart`, `sequenceDiagram`, or `stateDiagram-v2`) and attach symbol anchors with `%% anchor` comments:
 
 ````markdown
 ```mermaid

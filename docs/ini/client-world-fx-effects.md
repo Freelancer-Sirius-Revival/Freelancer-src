@@ -7,7 +7,7 @@ This page documents the client-side effect configuration files: the effect archi
 | `[Data]` key | Read by | When |
 |---|---|---|
 | `effects` (repeatable) | `EffectArchLoadINI(path, false)` ([VisEffectArch.cpp:313](../../src/Freelancer/Client/Common/Graphics/VisEffectArch.cpp#L313)) via `LoadClientDataValue` ([DataConfigProgress.cpp:131](../../src/Freelancer/Client/Core/DataConfigProgress.cpp#L131)) | Client start-up, in the order the keys appear in `[Data]`. |
-| `effect_shapes` | queued, loaded into the effect shape library (format in [client-ui-config.md](client-ui-config.md)) | End of engine initialisation; the shape names of gate tunnel layers are looked up there. |
+| `effect_shapes` | queued, loaded into the effect shape library (format in [client-audio-misc.md](client-audio-misc.md#5-shape-databases-texture-and-shape)) | End of engine initialisation; the shape names of gate tunnel layers are looked up there. |
 | `gate_tunnels` | `CGateTunnel::LoadINI` ([GateTunnel.cpp:1018](../../src/Freelancer/Client/Space/Effects/GateTunnel.cpp#L1018)); the value is captured by `DisplaySettings::LoadStartupConfig` ([Config.cpp:120](../../src/Freelancer/Client/Core/Config.cpp#L120)) | At every system load of the player (space entry), before the system file is read ([SpaceApp.cpp:871](../../src/Freelancer/Client/Space/SpaceApp.cpp#L871)). |
 | `jump_effect` | `JumpEffectINILoad` ([JumpEffect.cpp:206](../../src/Freelancer/Client/Space/Effects/JumpEffect.cpp#L206)); value captured as above | Each time a system is entered, before the system file is read ([SpaceApp.cpp:771](../../src/Freelancer/Client/Space/SpaceApp.cpp#L771)). |
 | `fuses` (repeatable) | queued by Common (`FuseDB::AddFuseINIFile`), loaded by `ClientFuseDB::LoadAll` ([ClientFuse.cpp:876](../../src/Freelancer/Client/Space/Effects/ClientFuse.cpp#L876)); the server reads the same files ([server.md](server.md)) | At every system load of the player (space entry), before the system file is read ([SpaceApp.cpp:867](../../src/Freelancer/Client/Space/SpaceApp.cpp#L867)). |
@@ -97,35 +97,9 @@ Both headers use [LoadBeamSection, L149](../../src/Freelancer/Client/Common/Grap
 | `head_texture` | enum | mode 0 | Exactly `ball` selects mode 1; `star` or any other text selects mode 0 (case-sensitive). | [L791](../../src/Freelancer/Client/Common/Graphics/VisEffectArch.cpp#L791) |
 | `trail_texture` | enum | mode 0 | Exactly `thin` selects mode 1; `wide` or any other text selects mode 0 (case-sensitive). | [L801](../../src/Freelancer/Client/Common/Graphics/VisEffectArch.cpp#L801) |
 
-### 1.4 `[EffectType]`
+### 1.4 `[EffectType]` and `[EffectLOD]`
 
-[LoadEffectTypeSection, EffectTypes.cpp:149](../../src/Freelancer/Client/Space/Effects/EffectTypes.cpp#L149). Patches one row of the built-in type table. `nickname` selects the row (exact, case-sensitive match against the 47 names in section 1.1); an unknown name logs the warning "EffectTypes: unknown type" and the following keys **continue to modify the previous row** (or are ignored when there was none). Keys before the first valid `nickname` are ignored. This is the only reader on this page that reports an unknown key: it logs the error "EffectType (%s) has unknown parameter (%s)".
-
-| Key | Type | Default | Meaning / allowed values | Source |
-|---|---|---|---|---|
-| `nickname` | str (whole value) | - | Type name (see 1.1). | [L157](../../src/Freelancer/Client/Space/Effects/EffectTypes.cpp#L157) |
-| `priority` | float | per type | The effect is created in full detail while the generic-effects performance level (`generic_effect_perf` option) is at or below this value. | [L174](../../src/Freelancer/Client/Space/Effects/EffectTypes.cpp#L174) |
-| `generic_priority` | float | per type | Upper level up to which the `vis_generic` variant is used instead (see `vis_generic`). | [L176](../../src/Freelancer/Client/Space/Effects/EffectTypes.cpp#L176) |
-| `lod_type` | enum | per type | `EFT_LOD_TRAIL`, `EFT_LOD_WEAPON`, `EFT_LOD_SMALL`, `EFT_LOD_MEDIUM`, `EFT_LOD_LARGE` or `EFT_LOD_SMALL_DISTANT` (case-insensitive). `EFT_LOD_NONE` is not accepted; any other text leaves the value unchanged without a message. | [L178](../../src/Freelancer/Client/Space/Effects/EffectTypes.cpp#L178) |
-| `radius` | float | per type | Effect radius, also used for the screen-size LOD computation. A negative value logs "effect type (%s) has negative radius" and is replaced by 1.0. | [L191](../../src/Freelancer/Client/Space/Effects/EffectTypes.cpp#L191) |
-| `visibility` | enum | per type | `EXIST_OFFSCREEN` (case-insensitive) = the effect exists off screen; any other text = it does not. | [L204](../../src/Freelancer/Client/Space/Effects/EffectTypes.cpp#L204) |
-| `update` | enum | per type | `UPDATE_OFFSCREEN` (case-insensitive) = updated off screen; any other text = not. | [L210](../../src/Freelancer/Client/Space/Effects/EffectTypes.cpp#L210) |
-| `run_time` | float | per type | Run time in seconds; a negative value marks a continuous effect. | [L216](../../src/Freelancer/Client/Space/Effects/EffectTypes.cpp#L216) |
-| `fps` | float | per type | Update rate. | [L218](../../src/Freelancer/Client/Space/Effects/EffectTypes.cpp#L218) |
-| `pbubble` | float x2 | per type | Visibility distance bubble: the working distance is interpolated from the first value (full effects detail) to the second (lowest detail) by the effects performance setting. Far below near logs the warning "pbubble ranges backwards" but is kept. | [L220](../../src/Freelancer/Client/Space/Effects/EffectTypes.cpp#L220) |
-
-### 1.5 `[EffectLOD]`
-
-[LoadEffectLODSection, EffectTypes.cpp:245](../../src/Freelancer/Client/Space/Effects/EffectTypes.cpp#L245). The **first key must be `type`**; if it is missing the section is ignored without a message.
-
-| Key | Type | Default | Meaning / allowed values | Source |
-|---|---|---|---|---|
-| `type` | enum | - | `lod_type_trail`, `lod_type_weapon`, `lod_type_small`, `lod_type_medium`, `lod_type_large` or `lod_type_small_distant` (case-insensitive). Anything else logs "invalid LOD type (%s)" and drops the section. | [L249](../../src/Freelancer/Client/Space/Effects/EffectTypes.cpp#L249) |
-| `max_lod_screen_size` | float | -1.0 | On-screen size (radius / distance, scaled by the camera) at and above which the effect is at full LOD blend 1.0. Between `min_lod_screen_size` and this value the blend rises linearly. | [L273](../../src/Freelancer/Client/Space/Effects/EffectTypes.cpp#L273) |
-| `min_lod_screen_size` | float | -1.0 | On-screen size at which the LOD blend is 0. | [L275](../../src/Freelancer/Client/Space/Effects/EffectTypes.cpp#L275) |
-| `min_screen_size` | float | -1.0 | On-screen size at or below which the effect is not drawn at all. | [L277](../../src/Freelancer/Client/Space/Effects/EffectTypes.cpp#L277) |
-
-The `[EffectType]`/`[EffectLOD]` keys are also described by the chunk that owns `EffectTypes.cpp`; this table is verified against the same code.
+`EffectArchLoadINI` also dispatches `[EffectType]` (`LoadEffectTypeSection`, [EffectTypes.cpp:149](../../src/Freelancer/Client/Space/Effects/EffectTypes.cpp#L149)) and `[EffectLOD]` (`LoadEffectLODSection`, [EffectTypes.cpp:245](../../src/Freelancer/Client/Space/Effects/EffectTypes.cpp#L245)) from `[Data] effects` files. See [client-audio-misc.md](client-audio-misc.md#4-effect-types-and-lod-effecttype-effectlod) for both key tables and the built-in 47-row type table.
 
 ## 2. Light animations: `fx\lightanim.ini`
 
@@ -277,7 +251,7 @@ These are implemented in Common ([Fuse.cpp:261](../../src/Game/Common/Archetypes
 | `name` (`[fuse]`) | id (`str`) | empty | Fuse nickname (key of the database). | [Fuse.cpp:271](../../src/Game/Common/Archetypes/Fuse.cpp#L271) |
 | `lifetime` (`[fuse]`) | float | -1 | Duration in seconds; the burn progress advances by `dt / lifetime`. Not validated. | [Fuse.cpp:273](../../src/Game/Common/Archetypes/Fuse.cpp#L273) |
 | `death_fuse` (`[fuse]`) | bool | false | The fuse is a death fuse. | [Fuse.cpp:275](../../src/Game/Common/Archetypes/Fuse.cpp#L275) |
-| `at_t` (every action) | float, optional second float | 0 | Trigger time. With a second value the time is a random choice in the range `[first, second]`. Handled before the action's own keys. | [Fuse.cpp:184](../../src/Game/Common/Archetypes/Fuse.cpp#L184) |
+| `at_t` (every action) | float, optional second float | -1.0 / -1.0 | Normalized burn progress in `[0, 1]` (burn advances by `dt / lifetime`). With a second value, picks a random point in `[first, second]`. Handled before the action's own keys. | [Fuse.cpp:184](../../src/Game/Common/Archetypes/Fuse.cpp#L184) |
 
 ### 5.2 `[start_explosion]`
 
@@ -342,7 +316,7 @@ explosion = demo_ship_blast
 hardpoint = HpEngine01
 
 [start_effect]
-at_t = 0.5, 1.5
+at_t = 0.25, 0.75
 effect = demo_smoke
 attached = true
 hardpoint = HpEngine01

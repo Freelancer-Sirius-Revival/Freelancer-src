@@ -91,7 +91,7 @@ caption: Path_shot1 samples a local position at the curve progress and transform
 ## Camera aim and vertical framing
 
 :::media media/thorn-scenes/shot1.mp4
-caption: Full 35-second sweep of Camera_shot1 approaching Freeport 7 while Lookat_FP7 tilts upward over the first 20 s (recorded at 20 fps, matching the 50 ms script step; the convoy is omitted so the station and tower framing stay clear).
+caption: Full 35-second sweep of Camera_shot1 approaching Freeport 7 while Lookat_FP7 tilts upward over the first 20 s (captured at the probe's 20 fps / 50 ms virtual clock; the convoy is omitted so the station and tower framing stay clear).
 alt: Video of Camera_shot1 sweeping around Freeport 7 and tilting up toward the central tower.
 symbols: [CScriptCamera::Update, CThornEvent::TickPathAnim, CThornEvent::TickAttachEntity]
 recipe: tools/harnesses/fl_probe/scenarios/scene_thorn_camera.ini

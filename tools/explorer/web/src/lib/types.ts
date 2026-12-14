@@ -389,6 +389,11 @@ export interface GuideIndexEntry {
   dependsOn: string[];
   symbolCount: number;
   symbols: string[];
+  counts?: {
+    diagrams: number;
+    videos: number;
+    frames: number;
+  };
 }
 
 export interface GuideIndex {

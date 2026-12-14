@@ -166,7 +166,7 @@ Read by `CNNPreferences::LoadKeyList` ([NNPreferences.cpp:1551](../../src/Freela
 
 | Section | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|---|
-| `[Group]` | `group_num` | int | `-1` | Group slot the following rows belong to. The group captions have the slots `0 ... 2` (a caption is stored only for a group number in that range, see [deviations.md](../deviations.md), "Key list loader: the group name index is bounded"). Group `1` gets a fixed caption row first. | [NNPreferences.cpp:1571](../../src/Freelancer/Client/NeuroNet/NNPreferences.cpp#L1571) |
+| `[Group]` | `group_num` | int | `-1` | Group slot the following rows belong to. The group captions have the slots `0 ... 2` (out-of-range group indices are guarded; see [deviations.md](../deviations.md#all-modules-guards-against-faults-the-original-also-has)). Group `1` gets a fixed caption row first. | [NNPreferences.cpp:1571](../../src/Freelancer/Client/NeuroNet/NNPreferences.cpp#L1571) |
 | `[Group]` | `name` | int | none | String-resource id of the group's tab caption, stored in the slot given by `group_num` (so `group_num` must come first; a `name` before it, or with a group number outside `0 ... 2`, is ignored). | [NNPreferences.cpp:1573](../../src/Freelancer/Client/NeuroNet/NNPreferences.cpp#L1573) |
 | `[Key]` (repeated, one row each) | `id` | string | `-1` | A `[KeyCmd]` nickname from the key map, or the text `-1` for an empty spacer row. A name not found in the key map leaves the row empty. The row is added to the group set by the most recent `[Group]`. | [NNPreferences.cpp:1604](../../src/Freelancer/Client/NeuroNet/NNPreferences.cpp#L1604) |
 | `[Key]` | `name` | int | none | Read and discarded (the label comes from the key map's `ids_name`). | [NNPreferences.cpp:1618](../../src/Freelancer/Client/NeuroNet/NNPreferences.cpp#L1618) |
@@ -306,18 +306,22 @@ Step 3 overwrites the step 1 values before anything reads them (no frame has run
 
 `Freelancer.ini` is opened from the **current directory** by name; there is no command-line override of the path ([Config.cpp:48](../../src/Freelancer/Client/Core/Config.cpp#L48)). The same file also carries server, resource and data sections documented in [freelancer-ini.md](freelancer-ini.md); this section lists only what the client's start-up code reads. The client reads the file at least three times, in this order: `DisplaySettings::LoadStartupConfig`, `CLoginMgr::LoadConfig` (both in `WinMain`), then `LoadClientINIData` during engine initialisation.
 
-### 4.1 Start-up (`DisplaySettings::LoadStartupConfig`, [Config.cpp:41](../../src/Freelancer/Client/Core/Config.cpp#L41))
+### 4.1 Start-up
+
+Source: `DisplaySettings::LoadStartupConfig`, [Config.cpp:41](../../src/Freelancer/Client/Core/Config.cpp#L41).
 
 | Section | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|---|
 | `[Freelancer]` | `data path` | string | `..\Data` | Root of all game data. Truncated to 259 characters. | [Config.cpp:78](../../src/Freelancer/Client/Core/Config.cpp#L78) |
 | `[Startup]` | `movie_file` | string, **repeated, at most 3** | none | Start-up movies, played in file order when `[Startup] play_movies` of [decomp_extended.ini](decomp_extended.md) is on (default off). A fourth and later `movie_file` is ignored; the counter runs across all `[Startup]` sections. | [Config.cpp:99](../../src/Freelancer/Client/Core/Config.cpp#L99) |
-| `[Data]` | `gate_tunnels` | string | empty | File with the jump-tunnel layer definitions (`[gate_tunnel]`, see [client-world-fx.md](client-world-fx.md)). | [Config.cpp:120](../../src/Freelancer/Client/Core/Config.cpp#L120) |
-| `[Data]` | `jump_effect` | string | empty | File with the jump gate / jump ship effects (see [client-world-fx.md](client-world-fx.md)). | [Config.cpp:134](../../src/Freelancer/Client/Core/Config.cpp#L134) |
+| `[Data]` | `gate_tunnels` | string | empty | File with the jump-tunnel layer definitions (`[gate_tunnel]`, see [client-world-fx-effects.md](client-world-fx-effects.md)). | [Config.cpp:120](../../src/Freelancer/Client/Core/Config.cpp#L120) |
+| `[Data]` | `jump_effect` | string | empty | File with the jump gate / jump ship effects (see [client-world-fx-effects.md](client-world-fx-effects.md)). | [Config.cpp:134](../../src/Freelancer/Client/Core/Config.cpp#L134) |
 
 Command-line tokens `+Q`/`-Q` (quick start) and `+X`/`-X` (floating-point exception trap) are read in the same function; they are not INI keys.
 
-### 4.2 Login and list server (`CLoginMgr::LoadConfig`, [LoginMgr.cpp:1516](../../src/Freelancer/Client/Network/LoginMgr.cpp#L1516))
+### 4.2 Login and list server
+
+Source: `CLoginMgr::LoadConfig`, [LoginMgr.cpp:1516](../../src/Freelancer/Client/Network/LoginMgr.cpp#L1516).
 
 | Section | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|---|
@@ -341,7 +345,7 @@ Read by `LoadClientINIData` ([DataConfigProgress.cpp:175](../../src/Freelancer/C
 | `[Data]` | `rich_fonts` | `LoadRichFontsFromINI` | [section 5.2](#52-rich-fonts-file) |
 | `[Data]` | `sounds` | `LoadClientSoundArchINI` | [client-audio-misc.md](client-audio-misc.md#1-sound-archetypes-sound) |
 | `[Data]` | `voices` | `LoadClientVoicesINI` | [client-audio-misc.md](client-audio-misc.md#2-voice-profiles-voice-sound) |
-| `[Data]` | `effects` | `EffectArchLoadINI` | [client-world-fx.md](client-world-fx.md); `[EffectType]`/`[EffectLOD]` in [client-audio-misc.md](client-audio-misc.md#4-effect-types-and-lod-effecttype-effectlod) |
+| `[Data]` | `effects` | `EffectArchLoadINI` | [client-world-fx-effects.md](client-world-fx-effects.md); `[EffectType]`/`[EffectLOD]` in [client-audio-misc.md](client-audio-misc.md#4-effect-types-and-lod-effecttype-effectlod) |
 | `[Data]` | `effect_shapes` | queued, loaded at the end of engine start-up as a shape DB | [client-audio-misc.md](client-audio-misc.md#5-shape-databases-texture-and-shape) |
 | `[Data]` | `debris` | `LoadDebrisArchFile` | [client-audio-misc.md](client-audio-misc.md#6-debris-debris) |
 | `[Data]` | `intro` | `LoadIntroConfigFromINI` | [section 8](#8-intro-screen-configuration-data-intro) |
@@ -441,7 +445,7 @@ Not validated. The game cameras (`CockpitCamera`, `ThirdPersonCamera`, `TurretCa
 
 ### 7.2 Cockpit files
 
-The cockpit file name comes from the ship archetype: the client-side ship key `cockpit = <path>` ([CliArch.cpp:1106](../../src/Freelancer/Client/Common/CliArch.cpp#L1106), see [archetypes-and-equipment.md](archetypes-and-equipment.md)), resolved relative to Data. When the ship has no cockpit, the game logs `ship has no cockpit definition` and uses `cockpits\cockpit.ini` ([CockpitLoad.cpp:77](../../src/Freelancer/Client/Space/CockpitLoad.cpp#L77)). The one file is read by four loaders in turn; each takes its own section and ignores the others.
+The cockpit file name comes from the ship archetype: the client-side ship key `cockpit = <path>` ([CliArch.cpp:1106](../../src/Freelancer/Client/Common/CliArch.cpp#L1106), see [client-world-fx-archetypes.md](client-world-fx-archetypes.md)), resolved relative to Data. When the ship has no cockpit, the game logs `ship has no cockpit definition` and uses `cockpits\cockpit.ini` ([CockpitLoad.cpp:77](../../src/Freelancer/Client/Space/CockpitLoad.cpp#L77)). The one file is read by four loaders in turn; each takes its own section and ignores the others.
 
 **First person** — `CFirstPersonCamera::Load` ([FirstPersonCamera.cpp:454](../../src/Freelancer/Client/Space/Cameras/FirstPersonCamera.cpp#L454)). A missing file logs a warning but loading goes on. A section `[Camera]` logs `no longer supported`.
 
@@ -472,20 +476,7 @@ After loading, the field of view of the cockpit camera must be 4:3 (`tan(half fo
 
 ### 7.3 Ship archetype camera keys
 
-The chase (third-person) camera is tuned per ship in the ship archetype (`shiparch.ini` entries, read by the client's `CCliShipArchetype::Read`, [CliArch.cpp:1089](../../src/Freelancer/Client/Common/CliArch.cpp#L1089)). The angle clamp is in [CliArch.cpp:42](../../src/Freelancer/Client/Common/CliArch.cpp#L42) (`ShipCameraClampTurnAngle`, called from `CCliShipArchetype::Read`).
-
-| Key | Type | Default | Meaning / allowed values | Source |
-|---|---|---|---|---|
-| `cockpit` | string | empty | Cockpit file for the ship (section 7.2). | [CliArch.cpp:1106](../../src/Freelancer/Client/Common/CliArch.cpp#L1106) |
-| `camera_offset` | number, number | `0, 0` | Two parameters, stored as `camera_offset[0]`, `camera_offset[1]`; the chase camera builds its look offset as `{0, camera_offset[0], camera_offset[1]}` (y and z). Not validated. | [CliArch.cpp:1118](../../src/Freelancer/Client/Common/CliArch.cpp#L1118), [ThirdPersonCamera.h:40](../../src/Freelancer/Client/Space/Cameras/ThirdPersonCamera.h#L40) |
-| `camera_angular_slerp_multiplier` | number | `0.04` | Orientation-follow multiplier. | [CliArch.cpp:1125](../../src/Freelancer/Client/Common/CliArch.cpp#L1125) |
-| `camera_angular_acceleration` | number | `0.07` | Orientation-follow acceleration. | [CliArch.cpp:1131](../../src/Freelancer/Client/Common/CliArch.cpp#L1131) |
-| `camera_horizontal_turn_angle` | number (degrees) | `0.2` (stored value, radians) | Clamped to `0 ... 90` (a negative value becomes `0`, above 90 becomes `90`), then converted to radians. | [CliArch.cpp:1137](../../src/Freelancer/Client/Common/CliArch.cpp#L1137), [CliArch.cpp:42](../../src/Freelancer/Client/Common/CliArch.cpp#L42) |
-| `camera_vertical_turn_up_angle` | number (degrees) | `0.2` (stored value, radians) | Same clamp and conversion. | [CliArch.cpp:1143](../../src/Freelancer/Client/Common/CliArch.cpp#L1143) |
-| `camera_vertical_turn_down_angle` | number (degrees) | `0.2` (stored value, radians) | Same clamp and conversion. | [CliArch.cpp:1149](../../src/Freelancer/Client/Common/CliArch.cpp#L1149) |
-| `camera_turn_look_ahead_slerp_amount` | number | `0.5` | Stored unchanged. | [CliArch.cpp:1155](../../src/Freelancer/Client/Common/CliArch.cpp#L1155) |
-
-Defaults are the values set by the `CCliShipArchetype` constructor ([CliArch.cpp:1070](../../src/Freelancer/Client/Common/CliArch.cpp#L1070)). The other client ship keys read in the same function (`bay_doors_open_snd`, `bay_doors_close_snd`, `pilot_mesh`) are IDs created from a name with `CreateID`.
+The chase (third-person) camera is tuned per ship in `shiparch.ini` (`cockpit`, `camera_offset`, `camera_angular_slerp_multiplier`, `camera_angular_acceleration`, `camera_horizontal_turn_angle`, `camera_vertical_turn_up_angle`, `camera_vertical_turn_down_angle`, `camera_turn_look_ahead_slerp_amount`), read by `CCliShipArchetype::Read` ([CliArch.cpp:1089](../../src/Freelancer/Client/Common/CliArch.cpp#L1089)). See [client-world-fx-archetypes.md](client-world-fx-archetypes.md) for the complete table of client-side ship keys and defaults.
 
 ---
 

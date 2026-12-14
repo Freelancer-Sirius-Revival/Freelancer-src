@@ -43,7 +43,7 @@ Most modules copy the same routine to turn a value into a number (here called th
 3. Otherwise, if the text contains `x` or `X`, it is parsed with `strtoul(text, 0, 16)` (so `0x10` is read as hexadecimal 16).
 4. Otherwise it is parsed with the MSVCRT `atoi` (which wraps modulo 2^32 on overflow and returns 0 for text such as `Light`).
 
-There is no floating-point syntax: a value such as `1.5` reads as 1. Where a D3D state is float-typed, the value must be given as the raw IEEE-754 bit pattern in hexadecimal (the built-in defaults, e.g. `0x3F800000` for 1.0, are written that way). The sound reverb keys use a separate float parser (section 8.3). Implementations: [RP9.cpp](../../src/Engine/RP9/RP9.cpp#L306), [SoundManager.cpp](../../src/Engine/SoundManager/SoundManager.cpp#L191), [TextureLibrary.cpp](../../src/Engine/Shading/TextureLibrary.cpp#L49), [MaterialBatcher.cpp](../../src/Engine/Shading/MaterialBatcher.cpp#L368), [TriMesh.cpp](../../src/Engine/RendComp/TriMesh.cpp#L47), [AppearancePool.cpp](../../src/Engine/Alchemy/AppearancePool.cpp#L477), [Deformable.cpp](../../src/Engine/Deformable2/Deformable.cpp#L666).
+There is no floating-point syntax: a value such as `1.5` reads as 1. Where a D3D state is float-typed, the value must be given as the raw IEEE-754 bit pattern in hexadecimal (the built-in defaults, e.g. `0x3F800000` for 1.0, are written that way). The sound reverb keys use a separate float parser (section 9.2). Implementations: [RP9.cpp](../../src/Engine/RP9/RP9.cpp#L306), [SoundManager.cpp](../../src/Engine/SoundManager/SoundManager.cpp#L191), [TextureLibrary.cpp](../../src/Engine/Shading/TextureLibrary.cpp#L49), [MaterialBatcher.cpp](../../src/Engine/Shading/MaterialBatcher.cpp#L368), [TriMesh.cpp](../../src/Engine/RendComp/TriMesh.cpp#L47), [AppearancePool.cpp](../../src/Engine/Alchemy/AppearancePool.cpp#L477), [Deformable.cpp](../../src/Engine/Deformable2/Deformable.cpp#L666).
 
 ---
 
@@ -187,7 +187,7 @@ Notes:
 
 ### 8.5 `[TextureFormatClasses]` (optional)
 
-Read by `CDirectX9::PopulateFormatCatalog` ([RP9.cpp](../../src/Engine/RP9/RP9.cpp#L1442)); the section is optional and not present in the file in `bin\`s. It adjusts which pixel formats are tried, in order, for each texture class. Built-in classes are keyed by a four-character code: `DAOP`, `DAOT`, `DAA1`, `DAA4`, `DAA8`, `DXT1` to `DXT5`.
+Read by `CDirectX9::PopulateFormatCatalog` ([RP9.cpp](../../src/Engine/RP9/RP9.cpp#L1442)); the section is optional and not present in the file in `bin\`. It adjusts which pixel formats are tried, in order, for each texture class. Built-in classes are keyed by a four-character code: `DAOP`, `DAOT`, `DAA1`, `DAA4`, `DAA8`, `DXT1` to `DXT5`.
 
 | Line | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
@@ -302,7 +302,7 @@ Read by `CMaterialLibrary::ParseMaterialMap` ([MaterialLibrary.cpp](../../src/En
 
 ### 12.4 `[TextureLibrary]`
 
-Read in the `CTextureLibrary` start-up ([TextureLibrary.cpp](../../src/Engine/Shading/TextureLibrary.cpp#L635)) with the retail integer parser. A retail comment in `DACOM.INI` states that the client's `PerfOptions.ini` overrides these settings (see [client-audio-misc.md](client-audio-misc.md)).
+Read in the `CTextureLibrary` start-up ([TextureLibrary.cpp](../../src/Engine/Shading/TextureLibrary.cpp#L635)) with the retail integer parser. A retail comment in `DACOM.INI` states that the client's `PerfOptions.ini` overrides these settings (see [client-ui-config.md](client-ui-config.md)).
 
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
@@ -311,7 +311,7 @@ Read in the `CTextureLibrary` start-up ([TextureLibrary.cpp](../../src/Engine/Sh
 
 ### 12.5 `[TextureFormatMaps]` (optional)
 
-Read by `FormatMapLoadFromParser` ([TextureLibrary.cpp](../../src/Engine/Shading/TextureLibrary.cpp#L191)); not present in the file in `bin\`s. The library first installs eight built-in rows, then appends one row per line. A line with a key beginning `cle` (three characters compared) empties the table, built-in rows included.
+Read by `FormatMapLoadFromParser` ([TextureLibrary.cpp](../../src/Engine/Shading/TextureLibrary.cpp#L191)); not present in the file in `bin\`. The library first installs eight built-in rows, then appends one row per line. A line with a key beginning `cle` (three characters compared) empties the table, built-in rows included.
 
 | Line | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|

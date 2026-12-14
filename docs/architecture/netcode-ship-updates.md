@@ -22,9 +22,7 @@ depends_on: []
 pipeline_test: false
 ---
 
-## Ship movement between reports
-
-Each ship is simulated on one machine (the owner's client for a player ship, the server for an NPC) and replicated elsewhere via 28-byte `UPDATEOBJECT` packets and quadratic dead reckoning. This guide follows a report from the send decision through server validation, per-player view distances and receiver prediction, using two controlled probe runs (a 1 s outgoing cap and a 250 ms incoming delay) to show how drift develops.
+Each ship is simulated on one machine — the owning client for a player ship, the server for an NPC — and replicated elsewhere as 28-byte `UPDATEOBJECT` packets fed into quadratic dead reckoning. The probe runs below (a 1 s outgoing cap and a 250 ms incoming delay) show how spacing and latency turn into visible drift.
 
 ## Player and NPC simulation ownership
 
@@ -138,7 +136,7 @@ caption: Four update triggers and the minimum send interval
 
 The turn threshold in degrees is `15 × √(top turn rate) / √(radius)`, at most 30, where the top turn rate is the ship's steering torque divided by its angular drag (the averages of the X and Y values of `steering_torque` and `angular_drag` in `shiparch.ini`), converted from radians to degrees per second, and the radius is the ship's in metres ([[ShipTurnThreshold]]). A ship with a value that is not positive uses 30 degrees.
 
-Without pacing, consecutive updates can arrive one frame apart. The receiver fits a trajectory through three samples, so small differences between closely spaced positions can distort its prediction. Pacing keeps the samples at least 40 ms apart and adds the 2 s heartbeat. The key changes only when the client sends; the packet is the same, so a paced client plays on any server.
+Without pacing, consecutive updates can arrive one frame apart. The receiver fits a trajectory through three samples, so small differences between closely spaced positions can distort its prediction. Pacing keeps the samples at least 40 ms apart and adds the 2 s heartbeat. Pacing changes only when the client sends; the packet format is unchanged, so a decomp client plays on any server.
 
 ## Server processing of ship updates
 
@@ -294,7 +292,7 @@ When a player leaves a base, the server creates the ship at the launch point ([[
 | Docking ring (the planets' rings) | Moves the ship along a straight path for 3 s ([[CLaunchAction::do_simulation_controller]]), at 200 m/s slowing to 80 m/s, to 150 m ahead of the launch point. | 240 m behind the launch point, on the ship's z axis. A ring whose archetype has `docking_camera = 0` (none in the stock game) puts the ship at the path's end at once. |
 | Station berth, capital ship (Battleship Missouri is a station) | Gives the ship a launch directive; it waits a moment and flies itself out ([[CLaunchBehavior::Update]]). | At the launch point. |
 
-The client's first update leaves after its first frame in space, with that frame's time as the timestamp (0.033 s). The original server seeds its copy at the launch point with timestamp 0 ([[CSrvGameObject::EnterSystem]]). From a docking ring the first update then lies 233 m behind the seed: [[CDeadReckonedVector::AddSample]] fits a straight line of about -7,000 m/s through the two samples, and the copy slides about 190 m backwards within a tenth of a second before the next updates bring it back onto the ship. A player who watches gets `CREATESHIP` from the copy at the launch point, then the update relayed unchanged; his client fits the same line, and the ship jumps back on his screen.
+The client's first update leaves after its first frame in space, with that frame's time as the timestamp (0.033 s). The original server seeds its copy at the launch point with timestamp 0 ([[CSrvGameObject::EnterSystem]]). From a docking ring the first update then lies 233 m behind the seed: [[CDeadReckonedVector::AddSample]] fits a straight line of about -7,000 m/s through the two samples, and the copy slides about 190 m backwards within a tenth of a second before the next updates bring it back onto the ship. A watching player gets `CREATESHIP` from the copy at the launch point, then the update relayed unchanged; that client fits the same line, and the ship jumps backwards on screen.
 
 The decomp's server always places its copy where the client starts the launch ([[LaunchPathStart]], which uses the constants of the launch path), so that the first update continues from the copy's place (GA-211 in [retail_bugs_fixed.md](../retail_bugs_fixed.md)).
 
@@ -306,13 +304,13 @@ caption: LAUNCH supplies the starting position for server prediction
 
 `LAUNCH` carries the launch point either way, so the launching client is unchanged, and every packet keeps its form and order; the position of the copy differs, and with it the position in a watching player's `CREATESHIP`. The server's checks do not measure the motion of a ship in the 10 s after a launch.
 
-Measured with one client on one machine, the launch scene played: from Planet Manhattan's ring five launches before and after the fix and two launches in one session, from Newark Station's berths five each. The server's copy is followed over the 3 s after its seed (12 s at the berth, where the ship waits about 4 s before it flies out). A watching player's `CREATESHIP` holds the copy's position before the first update, and the update the server relays is the client's:
+Measured on Planet Manhattan's docking ring and Newark Station's berths over the first 3 s of flight (where a watching player's `CREATESHIP` receives the server's initial seed position):
 
-| Launch | Server copy start | First update from the seed | The copy moves back | Copy to ship | Watching player's fit across `CREATESHIP` and the first update |
+| Launch | Server copy start | First update from seed | Backwards jump | Max copy error | Observer initial velocity fit |
 |---|---|---|---|---|---|
-| Planet Manhattan's ring | original (launch point) | 233.4 m behind, timestamp 0.033 s | 187 m to 194 m, nearly all within a tenth of a second, up to 108 m in one tick | 212 m to 229 m at the first update | -7,008 m/s |
-| Planet Manhattan's ring | fixed (launch path start) | 6.6 m ahead | never | 11 m to 22 m at most | 199 m/s |
-| Newark Station's berth | both | at the seed | never at the launch | 6 m to 8 m at most (37 m once, after both programs had stalled for 0.5 s) | 0 m/s |
+| Planet Manhattan's ring | Original (launch point) | 233.4 m behind (at 0.033 s) | 187–194 m in 0.1 s | 212–229 m | -7,008 m/s |
+| Planet Manhattan's ring | Decomp (launch path start) | 6.6 m ahead | None | 11–22 m | 199 m/s |
+| Newark Station's berth | Both | At seed | None | 6–8 m | 0 m/s |
 
 ## Single player
 
@@ -341,7 +339,7 @@ A larger view distance sends more creates and updates to every client; the bandw
 - **Paced updates.** The original client sends an update only when the sync test asks, so a steadily flying ship goes many seconds without one and its copies on the server and on other clients get out of step. The decomp's client paces its updates: at least one every 2 s, one when engine kill is switched or the ship has turned noticeably, and none sooner than 40 ms after the last (750 ms in a trade lane). Always on, no key (CB-202). The pacing and the throttle correction above are the multiplayer update fix of FLSharp, the plugin collection that Freelancer: HD Edition ships and switches on; [hd_edition.md](../hd_edition.md) lists both.
 - **Movement validation.** The original server applies every update it receives. The decomp's drops updates for objects that are not the sender's ship and updates with invalid values, and logs speeds and jumps ([security.md](../security.md)).
 - **View distances.** The three distances are the original's values, now keys; object events remain restricted to objects within view as in the original.
-- **Launch position synchronisation.** The original server places its copy of a ship that launches from a docking ring at the launch point, 240 m ahead of where the client starts the ship, and the copy and every watching player's view of the ship jump back at the first update. The decomp's server always places the copy where the client starts the launch (GA-211, no key).
+- **Launch position synchronization.** The original server places its copy of a ship that launches from a docking ring at the launch point, 240 m ahead of where the client starts the ship, and the copy and every watching player's view of the ship jump back at the first update. The decomp's server always places the copy where the client starts the launch (GA-211, no key).
 
 The packet is byte for byte the original's in both directions, and a decomp client plays on an original server.
 
@@ -355,4 +353,10 @@ The packet is byte for byte the original's in both directions, and a decomp clie
 - [[src/Network/RemoteCommon/CommonPacketCodecs.cpp]]: the packet's bytes.
 - [[src/Freelancer/Client/Space/IClientS.cpp]]: the client's handlers of create, update and destroy.
 
-Related pages: [Multiplayer client and server authority](#/guide/netcode-authority), the [network and server subject](#/atlas/network-and-server), the [physics subject](#/atlas/physics-and-collision), the [server object tree](#/tree/server-objects), the trails on [spawning a ship](#/trail/spawning-a-ship), [firing a gun](#/trail/firing-a-gun), [docking](#/trail/docking-at-a-base) and [trade lanes](#/trail/riding-a-trade-lane), and [network_hardening.md](../network_hardening.md) for the checks on every packet.
+## Related
+
+- Guides: [Multiplayer client and server authority](#/guide/netcode-authority).
+- Systems: [Network and the server](#/atlas/network-and-server), [Physics and collision](#/atlas/physics-and-collision).
+- Trees: [Server object classes](#/tree/server-objects).
+- Trails: [Spawning a ship](#/trail/spawning-a-ship), [Firing a gun](#/trail/firing-a-gun), [Docking at a base](#/trail/docking-at-a-base), [Riding a trade lane](#/trail/riding-a-trade-lane).
+- Security: [network_hardening.md](../network_hardening.md) for the checks on every packet.

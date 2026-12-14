@@ -103,7 +103,7 @@ Fixed name `audio\SoundCFG.ini`, loaded at the end of `LoadClientINIData` ([Data
 
 ## 4. Effect types and LOD (`[EffectType]`, `[EffectLOD]`)
 
-These two sections live inside the visual-effects file named by `[Data] effects`; the other sections of that file (`[Effect]`, `[VisEffect]`, `[BeamSpear]`, `[BeamBolt]`) are described in [client-world-fx.md](client-world-fx.md). The dispatcher is `EffectArchLoadINI` ([VisEffectArch.cpp:313](../../src/Freelancer/Client/Common/Graphics/VisEffectArch.cpp#L313)); the parsers are in [EffectTypes.cpp](../../src/Freelancer/Client/Space/Effects/EffectTypes.cpp).
+These two sections live inside the visual-effects file named by `[Data] effects`; the other sections of that file (`[Effect]`, `[VisEffect]`, `[BeamSpear]`, `[BeamBolt]`) are described in [client-world-fx-effects.md](client-world-fx-effects.md). The dispatcher is `EffectArchLoadINI` ([VisEffectArch.cpp:313](../../src/Freelancer/Client/Common/Graphics/VisEffectArch.cpp#L313)); the parsers are in [EffectTypes.cpp](../../src/Freelancer/Client/Space/Effects/EffectTypes.cpp).
 
 ### 4.1 `[EffectType]`
 
@@ -206,7 +206,7 @@ Files that are loaded as shape databases:
 | `solar\StarArch.ini` | fixed name (the same file also carries star/lens-glow sections, see [client-world-fx.md](client-world-fx.md)) | [StarSphere.cpp:2526](../../src/Freelancer/Client/Space/Environment/StarSphere.cpp#L2526) |
 | the `shapes` file of `[HUD]` in `hud.ini` | [client-ui-config-windows.md](client-ui-config-windows.md#41-hud) | [HUD.cpp:484](../../src/Freelancer/Client/Space/HUD/HUD.cpp#L484) |
 | every `[Data] effect_shapes` file | `Freelancer.ini` | [DataConfigProgress.cpp:131](../../src/Freelancer/Client/Core/DataConfigProgress.cpp#L131), [ShapeDB.cpp:730](../../src/Freelancer/Client/Common/Graphics/ShapeDB.cpp#L730) |
-| every `file =` of a `[TexturePanels]` section in system, nebula and asteroid-field files | [systems-and-bases.md](systems-and-bases.md), [client-world-fx.md](client-world-fx.md) | [StarSys.cpp:430](../../src/Freelancer/Client/Space/Environment/StarSys.cpp#L430), [TexturePanels.cpp:913](../../src/Freelancer/Client/Space/Environment/TexturePanels.cpp#L913) |
+| every `file =` of a `[TexturePanels]` section in system, nebula and asteroid-field files | [client-world-fx.md](client-world-fx.md) | [StarSys.cpp:430](../../src/Freelancer/Client/Space/Environment/StarSys.cpp#L430), [TexturePanels.cpp:913](../../src/Freelancer/Client/Space/Environment/TexturePanels.cpp#L913) |
 
 ### 5.1 `[Texture]` section (repeated)
 
@@ -277,19 +277,7 @@ Applied by `TexShape::SetRect` ([ShapeDB.cpp:138](../../src/Freelancer/Client/Co
 
 ## 7. Dynamic asteroids (`[DynamicAsteroids]`)
 
-A `[DynamicAsteroids]` section sits inside an asteroid-field file (the rest of the field file, `[Field]`, `[Band]`, billboards and so on, is in [client-world-fx.md](client-world-fx.md)); it is dispatched from `ParseFieldSection` ([CliAsteroid.cpp:404](../../src/Freelancer/Client/Space/Environment/CliAsteroid.cpp#L404)) and parsed by `CliDynamicAsteroid::ParseINI` ([CliDynamicAsteroidGameobj.cpp:394](../../src/Freelancer/Client/Space/Environment/CliDynamicAsteroidGameobj.cpp#L394)). It configures a pool of asteroids that are spawned around the camera and recycled. A field can contain several such sections; each creates its own pool.
-
-| Key | Type | Default | Meaning / allowed values | Source |
-|---|---|---|---|---|
-| `asteroid` | string | none | Nickname of a *dynamic asteroid archetype* (hashed). Not found: warning `dynamic asteroid archetype ... not found` and the pool stays empty. | [CliDynamicAsteroidGameobj.cpp:398](../../src/Freelancer/Client/Space/Environment/CliDynamicAsteroidGameobj.cpp#L398) |
-| `count` | number → int | `10` | Pool size before detail scaling; the real pool is `int(count * detail_scale + 0.5)`, where the detail scale is `(1 - d) * 0.5 + d` for the global asteroid detail `d` (the `Asteroids` performance option, `1` by default, i.e. a scale between 0.5 and 1). Not validated (a negative value gives an invalid allocation). | [CliDynamicAsteroidGameobj.cpp:417](../../src/Freelancer/Client/Space/Environment/CliDynamicAsteroidGameobj.cpp#L417), [CliAsteroid.cpp:607](../../src/Freelancer/Client/Space/Environment/CliAsteroid.cpp#L607) |
-| `placement_radius` | number | `150` | Radius around the camera in which asteroids are placed; the inner radius is set to `0.7 *` this value (default inner `75`). | [CliDynamicAsteroidGameobj.cpp:421](../../src/Freelancer/Client/Space/Environment/CliDynamicAsteroidGameobj.cpp#L421) |
-| `max_velocity` | number | `50` | Upper bound of the random initial speed. | [CliDynamicAsteroidGameobj.cpp:428](../../src/Freelancer/Client/Space/Environment/CliDynamicAsteroidGameobj.cpp#L428) |
-| `max_angular_velocity` | number | `5` | Upper bound of the random spin. | [CliDynamicAsteroidGameobj.cpp:432](../../src/Freelancer/Client/Space/Environment/CliDynamicAsteroidGameobj.cpp#L432) |
-| `color_shift` | number ×3 | `1, 1, 1` | Per-channel colour multiplier applied to the asteroids. | [CliDynamicAsteroidGameobj.cpp:436](../../src/Freelancer/Client/Space/Environment/CliDynamicAsteroidGameobj.cpp#L436) |
-| `zone` | string | the field's zone | Zone nickname (in the active system) in which the pool spawns. Read in a second pass by the parent ([CliAsteroid.cpp:617](../../src/Freelancer/Client/Space/Environment/CliAsteroid.cpp#L617)); an unknown zone logs `linked to missing Zone`; with no valid `zone` the field's own zone is used. | [CliAsteroid.cpp:617](../../src/Freelancer/Client/Space/Environment/CliAsteroid.cpp#L617) |
-
-Dynamic asteroids are only simulated while the game option `DYN_ASTEROIDS` is on.
+`[DynamicAsteroids]` lives inside asteroid-field files (`CliDynamicAsteroid::ParseINI`, [CliDynamicAsteroidGameobj.cpp:394](../../src/Freelancer/Client/Space/Environment/CliDynamicAsteroidGameobj.cpp#L394)) and is documented alongside the rest of the asteroid-field sections in [client-world-fx.md](client-world-fx.md#35-dynamicasteroids). Dynamic asteroids are simulated only while the game option `DYN_ASTEROIDS` is on.
 
 ---
 
@@ -325,7 +313,7 @@ A record is added **as soon as all three keys have been seen in the section** (i
 
 ## 10. Planet-ring file (`CTexturePanels::Load`)
 
-A solar object in a system file can name a ring with `ring = <zone nickname>, <file>` ([ClientSolarGameobj.cpp:325](../../src/Freelancer/Client/Space/Objects/ClientSolarGameobj.cpp#L325), see [systems-and-bases.md](systems-and-bases.md)). The `<file>` is read by `CTexturePanels::Load` ([TexturePanels.cpp:881](../../src/Freelancer/Client/Space/Environment/TexturePanels.cpp#L881)); the zone must exist in the active system (without it the log reads `planet ring must have zone` and no ring is built). The ring is a flat band between the zone's two sizes, drawn as a mesh.
+A solar object in a system file can name a ring with `ring = <zone nickname>, <file>` ([ClientSolarGameobj.cpp:325](../../src/Freelancer/Client/Space/Objects/ClientSolarGameobj.cpp#L325), see [client-world-fx.md](client-world-fx.md#18-object-client-half)). The `<file>` is read by `CTexturePanels::Load` ([TexturePanels.cpp:881](../../src/Freelancer/Client/Space/Environment/TexturePanels.cpp#L881)); the zone must exist in the active system (without it the log reads `planet ring must have zone` and no ring is built). The ring is a flat band between the zone's two sizes, drawn as a mesh.
 
 ### 10.1 `[TexturePanels]`
 

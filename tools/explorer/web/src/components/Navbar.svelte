@@ -78,23 +78,29 @@
     return symbolHref(item.target);
   }
 
+  let matchedRetailHits = $derived(retailHits.slice(0, 3).filter((h) => Boolean(h.match)));
+  let totalNavItems = $derived(matchedRetailHits.length + results.length);
+
   function submitSearch() {
     const q = query.trim();
     if (!q) {
       navigate({ view: 'search', query: '' });
       return;
     }
-    if (open && retailHits.length > 0 && retailHits[0].match && activeIdx === 0) {
-      open = false;
-      navigate({ view: 'symbol', symbolId: retailHits[0].match.symbolId });
-      return;
-    }
-    if (open && results.length > 0) {
-      const idx = Math.max(0, Math.min(activeIdx, results.length - 1));
-      const chosen = results[idx];
-      open = false;
-      window.location.hash = itemHref(chosen);
-      return;
+    if (open && totalNavItems > 0) {
+      const idx = Math.max(0, Math.min(activeIdx, totalNavItems - 1));
+      if (idx < matchedRetailHits.length) {
+        const hit = matchedRetailHits[idx];
+        open = false;
+        navigate({ view: 'symbol', symbolId: hit.match!.symbolId });
+        return;
+      }
+      const chosen = results[idx - matchedRetailHits.length];
+      if (chosen) {
+        open = false;
+        window.location.hash = itemHref(chosen);
+        return;
+      }
     }
     open = false;
     navigate({ view: 'search', query: q });
@@ -109,10 +115,10 @@
     }
     if (e.key === 'ArrowDown') {
       e.preventDefault();
-      if (results.length > 0) activeIdx = (activeIdx + 1) % results.length;
+      if (totalNavItems > 0) activeIdx = (activeIdx + 1) % totalNavItems;
     } else if (e.key === 'ArrowUp') {
       e.preventDefault();
-      if (results.length > 0) activeIdx = (activeIdx - 1 + results.length) % results.length;
+      if (totalNavItems > 0) activeIdx = (activeIdx - 1 + totalNavItems) % totalNavItems;
     } else if (e.key === 'Enter') {
       e.preventDefault();
       submitSearch();
@@ -126,8 +132,10 @@
       if (e.key === '/') {
         e.preventDefault();
         searchShown = true;
-        inputEl?.focus();
-        inputEl?.select();
+        setTimeout(() => {
+          inputEl?.focus();
+          inputEl?.select();
+        }, 0);
       }
     };
     window.addEventListener('keydown', handler);
@@ -167,7 +175,7 @@
           onblur={() => setTimeout(() => { open = false; searchShown = false; }, 180)}
           type="search"
           class="input nav-search"
-          placeholder="Search symbols, files, INI keys, or 0x06295c40 / Common+35c40  (/)"
+          placeholder="Search symbols, files, INI keys, or 0x...  (/)"
           aria-label="Global search"
         />
         {#if open && (retailHits.length > 0 || results.length > 0)}
@@ -176,8 +184,10 @@
               <div class="dd-section">Retail address match (by function start)</div>
               {#each retailHits.slice(0, 3) as hit}
                 {#if hit.match}
+                  {@const rIdx = matchedRetailHits.indexOf(hit)}
                   <a
                     class="dd-item"
+                    class:selected={rIdx === activeIdx}
                     href={symbolHref(hit.match.symbolId)}
                     onmousedown={(e) => { e.preventDefault(); open = false; navigate({ view: 'symbol', symbolId: hit.match!.symbolId }); }}
                   >
@@ -199,7 +209,7 @@
               {#each results as item, i}
                 <a
                   class="dd-item"
-                  class:selected={i === activeIdx}
+                  class:selected={i + matchedRetailHits.length === activeIdx}
                   href={itemHref(item)}
                   onmousedown={(e) => { e.preventDefault(); open = false; window.location.hash = itemHref(item); }}
                 >

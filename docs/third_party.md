@@ -1,6 +1,6 @@
 # Third-party libraries
 
-This page lists the code of other parties in the game: the libraries built into or shipped with the retail program files, where each one is in the decomp, which version each side has, how the decomp's copy differs from the upstream release, and how it differs from retail's copy where such a difference could reach a packet, a file, the physics state or a script result. It also lists the libraries and system parts that the decomp uses in place of the original's, the binaries of other parties that it uses as shipped, and the outside code of the code explorer. Module details are on the pages under [re/](re/). Differences that a run can observe are recorded in [deviations.md](deviations.md).
+This page lists the third-party libraries in the game: the libraries built into or shipped with the retail program files, where each one is in the decomp, which version each side has, how the decomp's copy differs from the upstream release, and how it differs from retail's copy where such a difference could reach a packet, a file, the physics state or a script result. It also lists the libraries and system parts that the decomp uses in place of the original's, the third-party binaries that it uses as shipped, and the outside code of the code explorer. Module details are on the pages under [re/](re/). Differences that a run can observe are recorded in [deviations.md](deviations.md).
 
 ## Summary
 
@@ -152,7 +152,7 @@ The decomp's IVP is rebuilt from retail's code, so there is no upstream release 
 
 ### Licence notice
 
-None. `src/ThirdParty/IVP` has no licence file, and the file headers carry no notice of another party.
+None. `src/ThirdParty/IVP` has no licence file, and the file headers carry no third-party copyright notice.
 
 ### Open points
 

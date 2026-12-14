@@ -66,6 +66,8 @@ flowchart TB
 
 After the state returns, [[TickClientFrame]] checks for a pending quit or a queued character load. A queued load takes precedence over the state's return value. [[EnterClientState]] handles the transition. If no active state remains, the client posts `WM_QUIT` for the message pump.
 
+The diagram below puts single-player and multiplayer frame cadence side by side, including the one-frame mouse steering feedback loop and the DirectPlay bridge to `FLServer`:
+
 :::media media/game-loop/frame_timing.svg
 caption: Single-player shares one thread and caps each physics step at 99.9 ms without carrying overflow; multiplayer decouples the client loop from FLServer's 30 Hz tick and accumulates short frames past 5.1 ms. In both modes, mouse steering is computed after physics and takes effect on the next frame.
 alt: Two-lane timing diagram comparing single-player and multiplayer frame steps, showing the one-frame mouse steering feedback loop and DirectPlay network bridge.

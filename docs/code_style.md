@@ -3,7 +3,7 @@
 This page describes how the decomp's source code is written and how it is changed. The
 decomp is this project's code, rebuilt function by function from the original game; "the
 original" is the game as shipped, version 1.1. The rules hold for the whole tree except the
-source of other parties kept in it (the physics library IVP, Lua, zlib, qhull), which keeps its
+third-party source kept in it (the physics library IVP, Lua, zlib, qhull), which keeps its
 own names and form.
 
 ## Behaviour every change keeps

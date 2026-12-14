@@ -125,7 +125,7 @@ Not validated: ranges of `rank`, `money`, counters and health values; whether a 
 
 ### Sections the single-player server appends
 
-When the server saves in single-player it writes, after `[Player]`: the sections each Content controller adds for the player (the *PlayerSave* message), then `[Time]` and the `[Group]` blocks (`Reputation::Save`: a `nickname` line plus one `rep = <feeling>, <group>` line per relation), then the controllers' *SaveGame* output. On load the same reader is rewound for each controller that reads it, so section order does not matter. The sections below are read by Content; the semantics belong to the mission documents ([missions.md](missions.md), [random-missions.md](random-missions.md)).
+When the server saves in single-player it writes, after `[Player]`: the sections each Content controller adds for the player (the *PlayerSave* message), then `[Time]` and the `[Group]` blocks (`Reputation::Save`: a `nickname` line plus one `rep = <feeling>, <group>` line per relation), then the controllers' *SaveGame* output. On load the same reader is rewound for each controller that reads it, so section order does not matter. The sections below are read by Content; the full mission save formats belong to [missions-saves.md](missions-saves.md) (see also [missions.md](missions.md) and [random-missions.md](random-missions.md)).
 
 | Section | Keys as read | Reader |
 |---|---|---|
@@ -192,4 +192,4 @@ The only code that writes these formats is in the server and Content: `PlayerDat
 * [parsers.md](parsers.md) for the reader grammar and the `FileMap`/`open_memory` behaviour.
 * [server.md](server.md) for the server-side view of character files and templates.
 * [world-data.md](world-data.md) for the `NewCharDB` table and the reputation groups.
-* [missions.md](missions.md) for the meaning of the mission sections stored in a save.
+* [missions-saves.md](missions-saves.md) and [missions.md](missions.md) for the mission and trigger sections stored in a save.

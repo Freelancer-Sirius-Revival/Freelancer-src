@@ -11,6 +11,13 @@ RELATED_FILES = ("README.md", "CREDITS.md", "LICENSE", "tools/explorer/README.md
                  "tools/harnesses/README.md", "bin/decomp_extended.ini")
 
 
+# Disambiguate bundled files whose inferred title collides with a curated doc or view.
+TITLE_OVERRIDES = {
+    "bin/decomp_extended.ini": "decomp_extended.ini (template)",
+    "docs/architecture/README.md": "Architecture guides (authoring reference)",
+}
+
+
 def document_files(root: Path) -> list[Path]:
     resolved = root.resolve()
     docs = root / "docs"
@@ -55,6 +62,7 @@ def write_documents(root: Path, data: Path, *, only_if_changed: bool = False) ->
         else:
             title = path.name
             content = "```\n" + content + "\n```"
+        title = TITLE_OVERRIDES.get(name, title)
         pages.append({"sourcePath": name, "title": title})
         page = target.with_name(target.name + ".json")
         page.write_text(json.dumps({"title": title, "content": content}, ensure_ascii=False), encoding="utf-8")

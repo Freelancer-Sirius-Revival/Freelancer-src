@@ -9,8 +9,8 @@ are read, with their type, default and allowed values, and which source file rea
 
 The pages describe the source in `src/`. Where the code does not validate a value, the
 page says *not validated*. Meanings that could only be inferred from names or from the surrounding
-code are marked as such. The game data that ships with the game is not reproduced. Examples are
-short and made up.
+code are marked as such. Full shipped game data files are not reproduced; examples are short and
+synthetic (except single-line call patterns in `missions-conditions.md` and `missions-actions.md`).
 
 Start with [parsers.md](parsers.md). It explains the two parsers, the text and binary (BINI)
 formats, the comment and `@include` syntax, positional values and how file paths are resolved.

@@ -13,16 +13,16 @@ run it: the [README](../README.md) in the repository root.
 | Change a setting of the decomp | [ini/decomp_extended.md](ini/decomp_extended.md): every key of `decomp_extended.ini`, with type, default and range |
 | Know which ini files, sections and keys the code reads | [ini/README.md](ini/README.md) |
 | Know where the decomp differs from the original | [deviations.md](deviations.md): every difference, the largest first |
-| Know which bugs of the original are fixed, and which `[Fixes]` key switches each | [retail_bugs_fixed.md](retail_bugs_fixed.md) |
+| Know which bugs of the original are fixed (always-on and the 5 opt-in `[Fixes]` keys) | [retail_bugs_fixed.md](retail_bugs_fixed.md) |
 | Know which bugs of the original are kept, and why | [retail_bugs_kept.md](retail_bugs_kept.md) |
 | Look up a crash offset of the original game | [crash_offsets.md](crash_offsets.md): the community's list, the cause in the code and what the decomp does |
 | Run a server: what it checks, what it logs and what it does not do | [security.md](security.md) |
 | Look up the checks on each network packet | [network_hardening.md](network_hardening.md) |
-| Know which functions of Freelancer: HD Edition the decomp contains | [hd_edition.md](hd_edition.md) |
+| Know which features of Freelancer: HD Edition the decomp contains | [hd_edition.md](hd_edition.md) |
 | Switch on features the original contains but never switches on | [developer_switches.md](developer_switches.md): the `[Developer]` section of `freelancer.ini` |
 | Run a list server | [listserver.md](listserver.md) |
 | See the modules and where their source is | [dll_inventory.md](dll_inventory.md) |
-| Know which libraries of other parties the decomp contains, and which libraries and system parts replace the original's | [third_party.md](third_party.md) |
+| Know which third-party libraries the decomp contains, and which libraries and system parts replace the original's | [third_party.md](third_party.md) |
 | Change code | [code_style.md](code_style.md): the code style and the rules for changing code |
 | Call from one module into another | [cross_dll_protocol.md](cross_dll_protocol.md) |
 | Know where the current C runtime behaves differently from the 2003 one | [crt_compat.md](crt_compat.md) |

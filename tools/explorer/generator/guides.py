@@ -1244,6 +1244,11 @@ def build_and_validate_guides(
                 "dependsOn": g["dependsOn"],
                 "symbolCount": len(g["linkedSymbols"]),
                 "symbols": [x["name"] for x in g["symbols"][:8]],
+                "counts": {
+                    "diagrams": sum(1 for b in g["blocks"] if b["type"] in ("mermaid", "mission-branch")),
+                    "videos": sum(1 for b in g["blocks"] if b["type"] == "media" and b.get("mediaKind") == "video"),
+                    "frames": sum(1 for b in g["blocks"] if b["type"] == "frame"),
+                },
             }
             for g in compiled
         ],

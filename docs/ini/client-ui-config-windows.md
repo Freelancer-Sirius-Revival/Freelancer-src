@@ -261,7 +261,7 @@ A section name that no element accepts logs `HUD - unknown INI entry` and is ski
 
 ## 5. Lookup tables
 
-All four tables are tiny and share a shape: one section with a repeated `map` key. A missing file leaves the table empty.
+The first three tables share a shape: one section with a repeated `map` key (`ButtonMontage.ini` in §5.4 uses page/texture metadata plus mesh-path keys). A missing file leaves the table empty.
 
 ### 5.1 `interface\Rollover.ini` — `[RolloverTable]`
 

@@ -58,13 +58,17 @@ The function returns whether a `Data path` was found; the start-up code does not
 3. `Server_LoadInitialDlls(iniPath)` - `[Initial SP DLLs]` / `[Initial MP DLLs]`.
 4. Multiplayer only: `Server_LoadWorldState()` - reads the initial-world file named in step 2.
 
-### `[Freelancer] initial_world`  ([IServerImpl.cpp:753](../../src/Game/Server/IServerImpl.cpp#L753))
+### `[Freelancer] initial_world`
+
+Source: [IServerImpl.cpp:753](../../src/Game/Server/IServerImpl.cpp#L753).
 
 | Key | Type | Default | Meaning | Source |
 |---|---|---|---|---|
 | `initial_world` | str (whole value, up to 259 chars) | empty | File name of the initial world, relative to the data directory (`bin\freelancer.ini` uses `InitialWorld.ini`). The first occurrence wins; later ones are ignored. Used by `Server_LoadWorldState` (multiplayer start-up) and by the restart-file creation (see below). | [L760](../../src/Game/Server/IServerImpl.cpp#L760) |
 
-### `[Initial SP DLLs]` and `[Initial MP DLLs]`  ([Dlls.cpp:319](../../src/Game/Server/Dlls.cpp#L319))
+### `[Initial SP DLLs]` and `[Initial MP DLLs]`
+
+Source: [Dlls.cpp:319](../../src/Game/Server/Dlls.cpp#L319).
 
 The section matching the running mode is used: `[Initial SP DLLs]` when `SinglePlayer()` is true, otherwise `[Initial MP DLLs]`. The other section is skipped. They list the **controller DLLs** (the mission/AI/population modules, all in `Content.dll` in the shipped configuration) in creation order.
 
@@ -83,7 +87,9 @@ DLL = Content.dll, SpaceSupport, NORMAL
 DLL = Content.dll, SpacePop, LOWEST   ; priority tokens, comments after ';'
 ```
 
-### `[Time]` and reputation in `InitialWorld.ini` / save files  ([IServerImpl.cpp:87](../../src/Game/Server/IServerImpl.cpp#L87), [:776](../../src/Game/Server/IServerImpl.cpp#L776))
+### `[Time]` and reputation in `InitialWorld.ini` / save files
+
+Source: [IServerImpl.cpp:87](../../src/Game/Server/IServerImpl.cpp#L87), [:776](../../src/Game/Server/IServerImpl.cpp#L776).
 
 `Server_LoadWorldState` (multiplayer) opens `<data directory>\<initial_world>`. `Server_LoadSinglePlayerState` (single player, after a character is selected) uses the open reader of the character save file. Both perform the same three steps:
 
@@ -129,7 +135,9 @@ The repeated `[Data] fuses` keys (`bin\freelancer.ini`: `fx\fuse.ini` and `fx\fu
 
 **Structure.** A file is a series of `[fuse]` sections each followed by *action* sections, until the next `[fuse]` ([CServerFuse::Read, L80](../../src/Game/Server/ServerFuse.cpp#L80)). Headers other than `fuse` that appear outside a fuse are skipped. The fuse is stored under its `name`; if a fuse with the same name was already loaded the later one is discarded (first wins). An action section whose header is not in the list below is ignored. Actions are ordered by their trigger time `at_t`.
 
-### `[fuse]`  ([Fuse.cpp:261](../../src/Game/Common/Archetypes/Fuse.cpp#L261))
+### `[fuse]`
+
+Source: [Fuse.cpp:261](../../src/Game/Common/Archetypes/Fuse.cpp#L261).
 
 | Key | Type | Default | Meaning | Source |
 |---|---|---|---|---|
@@ -182,64 +190,10 @@ Each section reads `at_t` plus the keys below; unknown keys are ignored. Names a
 
 ## Character save files (`.fl`) and templates
 
-Character saves, `Restart.fl`, `AutoSave.fl`, the new-character templates and `NewPlayer.fl` are INI **text** parsed with `INIReader::OpenMemory`; the BINI format is not recognised for them. Details of how the files are written and which controller sections they contain: [saves-and-initial-world.md](saves-and-initial-world.md). This section lists what `Server.dll` itself reads.
+Character saves, `Restart.fl`, `AutoSave.fl`, the new-character templates (`NewCharacter.fl`, `MPNewCharacter.fl`) and `NewPlayer.fl` are INI **text** parsed by `Server.dll` with `INIReader::OpenMemory` (`FLS1` XOR-scrambled or plain text; `FLSG` rejected; BINI not recognised).
 
-**Container.** The first four bytes select the format ([CharacterFile.cpp:347](../../src/Game/Server/CharacterFile.cpp#L347)): `FLS1` = scrambled text (the rest of the file is XOR-ed byte by byte with a key derived from the string "Gene..." and the byte index, `mask = (key[i & 3] + i) | 0x80`; [SaveGame.cpp:47](../../src/Game/Server/SaveGame.cpp#L47)); `FLSG` = refused (the load fails); anything else = plain text from byte 0.
+The canonical `[Player]` key table, container scrambling details, and template placeholder table live in [saves-and-initial-world.md](saves-and-initial-world.md). Server-side notes:
 
-**Locations.** Character saves are `<hash>.fl` (the hash is derived from the character name) under `<user data>\Accts[\MultiPlayer]\<account directory>`; `Restart.fl` and `AutoSave.fl` are in the same directory. `NewCharacter.fl` (single player), `MPNewCharacter.fl` (multiplayer) and `NewPlayer.fl` are looked up **beside the executable** (`bin\`; the build copies `mpnewcharacter.fl`).
-
-### `[Player]` section keys  ([PlayerData::LoadSaveRecord, CharacterFile.cpp:334](../../src/Game/Server/CharacterFile.cpp#L334))
-
-Only `[Player]` sections are read (other sections belong to the controller DLLs). Keys marked "repeat" may appear many times. Text between lines whose key is `/*` and `*/` is skipped (nesting is counted). At the start of every `[Player]` section the position, orientation, system, base, location, description, `descrip_strid`, weapon groups and visited list are reset, money is set to 1968 and `interface` to 3.
-
-| Key | Type | Default | Meaning / allowed values | Source |
-|---|---|---|---|---|
-| `name` | hex text or plain text (whole value) | empty | Character name. If every character is a hex digit it is decoded as UTF-16 code units of four hex digits each (`0041` = `A`), otherwise it is read as plain multibyte text. | [L403](../../src/Game/Server/CharacterFile.cpp#L403) |
-| `description` | as `name` | empty | Save-game description. | [L409](../../src/Game/Server/CharacterFile.cpp#L409) |
-| `descrip_strid` | int | 0 | String id of a built-in description. | [L415](../../src/Game/Server/CharacterFile.cpp#L415) |
-| `tstamp` | int `[0]` high, int `[1]` low | 0, 0 | File-time stamp; both required, else both 0. | [L419](../../src/Game/Server/CharacterFile.cpp#L419) |
-| `ship_archetype` | decimal id **or** nickname (whole value) | none | Ship. A value that parses as a non-zero integer is the archetype id, otherwise it is hashed. Must precede `collision_group` lines. | [L429](../../src/Game/Server/CharacterFile.cpp#L429) |
-| `system` | system nickname | 0 | Current system; unknown name logs "invalid system name". | [L452](../../src/Game/Server/CharacterFile.cpp#L452) |
-| `base` | base nickname | 0 | Docked base; unknown name logs an error. | [L462](../../src/Game/Server/CharacterFile.cpp#L462) |
-| `last_base` | base nickname | not reset | Last base visited; unknown name logs an error. | [L472](../../src/Game/Server/CharacterFile.cpp#L472) |
-| `location` | int | 0 | Location id inside the base (a "Deck2" location is mapped to "Deck"). | [L482](../../src/Game/Server/CharacterFile.cpp#L482) |
-| `rank` | int | not reset | Player rank. | [L486](../../src/Game/Server/CharacterFile.cpp#L486) |
-| `group` or `initial_rep` | group nickname (whole value, 15 chars) | - | Builds the player's relations to every reputation group from the group's feelings; a feeling of 1.0 or more is replaced by 0.95. Clears earlier `house` entries. | [L490](../../src/Game/Server/CharacterFile.cpp#L490) |
-| `rep_group` | group nickname (`[0]`) | - | The player's own group; an empty value means the empty group. | [L500](../../src/Game/Server/CharacterFile.cpp#L500) |
-| `house` | float `[0]` feeling, str `[1]` group | - | Adds one reputation entry (repeat). | [L508](../../src/Game/Server/CharacterFile.cpp#L508) |
-| `voice` | str (whole value, 31 chars) | empty | Voice nickname. | [L517](../../src/Game/Server/CharacterFile.cpp#L517) |
-| `com_body`, `com_head`, `com_lefthand`, `com_righthand`, `com_accessory`, `com_costume` | str (whole value) | - | Comm-window costume: body/head/hand part names from `bodyparts.ini`, accessory name (repeat), or a whole costume nickname. Unknown parts log warnings. **Matching of these key names is case-sensitive.** `com_hair` logs "hair is no longer a valid bodypart". | [L220](../../src/Game/Server/CharacterFile.cpp#L220) |
-| `body`, `head`, `lefthand`, `righthand`, `accessory`, `costume`, `hair` | as above | - | The same keys without the `com_` prefix describe the in-base costume (`hair` is warned about and ignored). | [L221](../../src/Game/Server/CharacterFile.cpp#L221) |
-| `money` | float truncated to int | 1968 | Credits. | [L545](../../src/Game/Server/CharacterFile.cpp#L545) |
-| `num_kills`, `num_misn_successes`, `num_misn_failures` | float truncated to int | 0 | Statistics. | [L548](../../src/Game/Server/CharacterFile.cpp#L548) |
-| `pos` | float x3 | 0, 0, 0 | Position in space. | [L553](../../src/Game/Server/CharacterFile.cpp#L553) |
-| `rotate` | float x3, degrees | identity | Euler angles. | [L556](../../src/Game/Server/CharacterFile.cpp#L556) |
-| `starting_ring` | id (whole value) | 0 | Trade-lane ring the player starts in. | [L562](../../src/Game/Server/CharacterFile.cpp#L562) |
-| `equip`, `base_equip` | `[0]` item, optional `[1]` hardpoint, optional `[2]` health | - | Mounted equipment in space / at the base (repeat); same line format as a loadout `equip` ([goods-loadouts-constants.md](goods-loadouts-constants.md#loadout-files-loadout)). | [L564](../../src/Game/Server/CharacterFile.cpp#L564), [L566](../../src/Game/Server/CharacterFile.cpp#L566) |
-| `cargo`, `base_cargo` | `[0]` item, `[1]` count, `[2]` hardpoint, `[3]` health, `[4]` mission flag | - | Cargo in space / at the base (repeat); same format as a loadout `cargo`. | [L568](../../src/Game/Server/CharacterFile.cpp#L568), [L570](../../src/Game/Server/CharacterFile.cpp#L570) |
-| `collision_group`, `base_collision_group` | `[0]` group `obj` name, `[1]` float health | - | Damage state of one ship collision group (repeat). Before `ship_archetype`, or for a name the ship does not have, a warning is logged and the line is skipped. | [L572](../../src/Game/Server/CharacterFile.cpp#L572), [L574](../../src/Game/Server/CharacterFile.cpp#L574) |
-| `wg` | raw line | - | Weapon-group text; each line is appended with a newline (repeat). | [L576](../../src/Game/Server/CharacterFile.cpp#L576) |
-| `hull_status`, `base_hull_status` | float | not reset | Hull state in space / at the base. | [L580](../../src/Game/Server/CharacterFile.cpp#L580) |
-| `visit` | int `[0]` id, int `[1]` flags (8 bit) | - | Visited system/base/hole entry (repeat). | [L584](../../src/Game/Server/CharacterFile.cpp#L584) |
-| `interface` | int | 3 | Interface-state bits. | [L589](../../src/Game/Server/CharacterFile.cpp#L589) |
-| `log` | `[0]` mad-lib id, `[1]` count, then count x (data, tag, flags) | - | One mission-log entry (repeat). A tag of 0x21 starts a nested entry whose parameters follow in the same line. | [L591](../../src/Game/Server/CharacterFile.cpp#L591) |
-| `logid` | - | - | Tested and ignored. | [L596](../../src/Game/Server/CharacterFile.cpp#L596) |
-
-`PlayerDB::ReadCharacterName` ([PlayerDB.cpp:1186](../../src/Game/Server/PlayerDB.cpp#L1186)) reads only `name` (same hex rule, same `/*` ... `*/` comment skipping) of the first `[Player]` section to build the character list; a file that cannot be loaded gives an empty name. After a load the selected character's reader is also given to the controllers as the `PLAYER_LOAD` message.
-
-### New-character templates  ([PlayerData::CreateNewCharacter, CharacterFile.cpp:1671](../../src/Game/Server/CharacterFile.cpp#L1671))
-
-`NewCharacter.fl` / `MPNewCharacter.fl` is copied section by section into the new character's file: every header and every `key = value` line is rewritten, with parameters re-joined by `, ` and substitutions applied. Placeholders are matched case-insensitively against the **whole parameter**; the ones the code knows are:
-
-| Placeholder | Where | Replaced by |
-|---|---|---|
-| key `%%Package%%` | as a key name | The chosen package's `ship_archetype` line followed by an `equip = <id>, <hardpoint>` / `cargo = <id>, <count>` line for every item of the package's loadout (items whose archetype does not exist are skipped). |
-| `%%Name%%` | value | The character name in hex form. |
-| `%%Faction%%` | value | The faction's reputation group. |
-| `%%Money%%` | value | The package's starting money. |
-| `%%Base_Costume%%`, `%%Comm_Costume%%`, `%%Voice%%` | value | The chosen pilot's body costume, comm costume and voice. |
-| `%%Home_System%%`, `%%Home_Base%%` | value | The nickname of the home base's system / the home base. The placeholder text is left unchanged if the base or system is not found. |
-
-The faction/package/pilot/base data comes from the character database listed as `[Data] NewCharDB` ([data-driven-files.md](data-driven-files.md)). If any of the four choices is missing, no file is created; if the template cannot be opened or is a `FLSG` file an empty file is written. A key with no values reprints the previous key's joined value (retail behaviour).
-
-`NewPlayer.fl` is the template of `Restart.fl`: `PlayerDB::CreateRestartFile` copies it to `Restart.fl` and appends the whole text of the initial-world file ([PlayerDB.cpp:1331](../../src/Game/Server/PlayerDB.cpp#L1331)).
+- **Locations.** Character saves live at `<hash>.fl` under `<user data>\Accts[\MultiPlayer]\<account directory>` alongside `Restart.fl` and `AutoSave.fl`; templates (`NewCharacter.fl`, `MPNewCharacter.fl`, `NewPlayer.fl`) are read beside the executable (`bin\`).
+- **Reading `[Player]`.** `PlayerData::LoadSaveRecord` ([CharacterFile.cpp:334](../../src/Game/Server/CharacterFile.cpp#L334)) reads only `[Player]` sections (passing the reader on to controllers via `PLAYER_LOAD`); `PlayerDB::ReadCharacterName` ([PlayerDB.cpp:1186](../../src/Game/Server/PlayerDB.cpp#L1186)) scans only `name` from the first `[Player]` section to populate the character list.
+- **New-character templates.** `PlayerData::CreateNewCharacter` ([CharacterFile.cpp:1671](../../src/Game/Server/CharacterFile.cpp#L1671)) fills placeholders from `[Data] NewCharDB` ([world-data.md](world-data.md)). Only when **all four** choices (faction, package, home base, pilot) are missing is no file created; an unreadable or `FLSG` template writes an empty file. `PlayerDB::CreateRestartFile` ([PlayerDB.cpp:1331](../../src/Game/Server/PlayerDB.cpp#L1331)) copies `NewPlayer.fl` to `Restart.fl` and appends the initial-world file.

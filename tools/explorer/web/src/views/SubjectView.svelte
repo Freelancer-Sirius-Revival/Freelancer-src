@@ -14,9 +14,11 @@
     const target = slug;
     subject = null;
     error = null;
+    let cancelled = false;
     loadAtlasSubject(target)
-      .then((d) => { subject = d; })
-      .catch((e) => { error = e instanceof Error ? e.message : String(e); });
+      .then((d) => { if (!cancelled) subject = d; })
+      .catch((e) => { if (!cancelled) error = e instanceof Error ? e.message : String(e); });
+    return () => { cancelled = true; };
   });
 
   function iniHref(name: string, id: string): string {
@@ -36,13 +38,13 @@
 {#if error}
   <div class="notice-banner">{error}</div>
 {:else if !subject}
-  <p class="muted">Loading subject…</p>
+  <p class="muted">Loading system…</p>
 {:else}
   <section class="card hud head">
     <div class="card-body head-body">
       <span class="head-icon"><Icon name={subject.icon} size={64} /></span>
       <div class="head-text">
-        <span class="eyebrow amber">Subject</span>
+        <span class="eyebrow amber">Game system</span>
         <h1 class="page-title">{subject.title}</h1>
         <div class="intro prose">{@html atlasMarkdown(subject.intro)}</div>
       </div>
@@ -108,7 +110,7 @@
 
   {#if subject.trails.length > 0 || subject.trees.length > 0 || subject.guides.length > 0}
     <section class="card related">
-      <div class="card-header"><h2>Trails, trees and guides</h2></div>
+      <div class="card-header"><h2>Trails, class hierarchies and guides</h2></div>
       <div class="card-body related-grid">
         {#each subject.trails as t}
           <a class="related-item" href={trailHref(t.slug)}>
@@ -119,7 +121,7 @@
         {#each subject.trees as t}
           <a class="related-item" href={treeHref(t.slug)}>
             <Icon name="tree" size={20} />
-            <span><span class="related-kind">Family tree</span><span class="related-title">{t.title}</span><span class="related-summary">{t.summary}</span></span>
+            <span><span class="related-kind">Class hierarchy</span><span class="related-title">{t.title}</span><span class="related-summary">{t.summary}</span></span>
           </a>
         {/each}
         {#each subject.guides as g}

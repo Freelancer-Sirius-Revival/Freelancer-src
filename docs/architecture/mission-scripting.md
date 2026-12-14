@@ -14,7 +14,7 @@ symbols:
   - CActSetNNObj::Execute
 ---
 
-Story missions in `Content.dll` are event-driven state machines built from `[Trigger]` sections in mission INI files. Each trigger watches one condition and runs a list of actions—spawning ships, issuing `[ObjList]` orders, updating objectives, or activating follow-up triggers—shown below with a checkpoint flight and the opening of M01A.
+A story mission in `Content.dll` is a flat list of `[Trigger]` sections in a mission INI file. Each active trigger watches one `Cnd_` condition and, when it fires, runs its `Act_` actions—spawning ships, issuing `[ObjList]` orders, updating NeuroNet objectives, or activating follow-up triggers. The checkpoint flight below shows the mechanics in isolation before tracing them inside M01A.
 
 ## Sample mission with a checkpoint
 
@@ -49,7 +49,7 @@ The probe draws the sphere at the INI coordinates. It switches captions when it 
 The complete mission is `tools/harnesses/fl_probe/scenarios/mission/checkpoint.ini`. From the repository root, run the following command with a built game. The probe loads a test save and stages the mission in its own game directory.
 
 ```powershell
-python -I tools/harnesses/fl_probe run tools/harnesses/fl_probe/scenarios/scene_mission_checkpoint.ini --out-dir .agent-tools/checkpoint
+python -m tools.harnesses.fl_probe run tools/harnesses/fl_probe/scenarios/scene_mission_checkpoint.ini --out-dir <out-dir>
 ```
 
 To make King turn earlier, raise the final `Cnd_DistVec` value to `100` and change the scenario's `radius` to match. To keep the same turn point but delay departure, change only `Cnd_Timer`. A moving checkpoint needs `Cnd_DistShip` and a second object label in place of the three coordinates.
