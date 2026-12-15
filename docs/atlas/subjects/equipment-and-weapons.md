@@ -16,7 +16,7 @@ The ship's [[EquipManager]] stores each item as a [[CEquip]] instance created fr
 - [[EquipDesc]]: equipment or cargo record in saves and packets.
 - [[CSrvGun]]: server simulation of shots and guided munitions.
 - [[CCliGunFX]]: client rendering of muzzle effects and projectiles.
-- [[Loadout::Get]]: the loadouts that give ships and solars their starting equipment.
+- [[Loadout::Get]]: looks up starting equipment for ships and solars.
 
 ## Modules
 - Common: the equipment classes in `src/Game/Common/Equipment` and their archetypes in `src/Game/Common/Archetypes`.
@@ -26,7 +26,8 @@ The ship's [[EquipManager]] stores each item as a [[CEquip]] instance created fr
 
 ## Data files
 - DATA/EQUIPMENT/weapon_equip.ini [Gun] [Munition] [Motor] [MineDropper] [CloakingDevice]: guns, their rounds, missile motors, mine droppers and cloaks.
-- DATA/EQUIPMENT/engine_equip.ini [Engine]: engines, with their cruise values.
+- DATA/EQUIPMENT/engine_equip.ini [Engine]: engine thrust, drag and cruise charge time.
+- DATA/EQUIPMENT/light_equip.ini [Light]: running light colours, bulb size and glow.
 - DATA/EQUIPMENT/st_equip.ini [ShieldGenerator] [Thruster]: shield generators and thrusters.
 - DATA/EQUIPMENT/misc_equip.ini [Power] [Scanner] [Tractor] [CounterMeasureDropper]: power plants, scanners, tractor beams and countermeasure droppers.
 - DATA/EQUIPMENT/select_equip.ini [Armor] [CargoPod] [Shield]: armor upgrades, cargo pods and the shield sub-objects.

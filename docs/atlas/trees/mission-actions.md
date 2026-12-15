@@ -32,17 +32,17 @@ subjects: [missions-and-story]
 - [[CActGiveMb]] (ai): gives a mission NPC a `[MetaBehavior]`.
 - [[CActGiveNNObjs]] (mission): renumbers the mission objectives.
 - [[CActGiveObjList]] (ai): gives a mission NPC, or the player, an `[ObjList]` of directives.
-- [[CActHostileClamp]] (fleet): sets the hostile clamp of the space population.
-- [[CActInvulnerable]] (shield): makes the player, the objects of a label or a named system object invulnerable or vulnerable.
+- [[CActHostileClamp]] (fleet): when enabled, skips ambient encounters with factions whose standing is -0.6 or lower in single player.
+- [[CActInvulnerable]] (shield): toggles invulnerability for the player, a labelled group or a named system object.
 - [[CActJumper]] (dock): sets whether the mission NPCs of a label follow the player through jump gates.
 - [[CActLightFuse]] (effect): lights a fuse on a labelled object.
 - [[CActLockDock]] (dock): locks or unlocks a gate for the player or for everyone.
 - [[CActLockManeuvers]] (thruster): locks or unlocks the maneuvers of the player's ship.
 - [[CActMarkObj]] (hud): marks or unmarks objects for the player.
-- [[CActMovePlayer]] (ship): moves the player to a position within a radius.
+- [[CActMovePlayer]] (ship): moves the player within a specified radius of a point.
 - [[CActNNIDs]] (mission): displays text as an objective or a mission history entry.
 - [[CActNNPath]] (atlas): points the player's neural net path at a position or a named system object.
-- [[CActNagClamp]] (sound): mutes or unmutes the comms of the mission NPCs and sets the mission's nag clamp.
+- [[CActNagClamp]] (sound): mutes mission NPCs and pauses reminders, or restores both.
 - [[CActNagDistLeaving]] (sound): plays a warning when the player leaves the area around a labelled object or position.
 - [[CActNagDistTowards]] (sound): repeats a reminder until the player approaches the target. Ignoring the final reminder fails the mission.
 - [[CActNagGreet]] (sound): schedules a greeting after launch.
@@ -66,13 +66,13 @@ subjects: [missions-and-story]
 - [[CActRemoveRTC]] (render): removes a real-time cutscene from the mission.
 - [[CActRepChangeRequest]] (economy): arms the mission's reputation pop-up for a system and a list of groups.
 - [[CActRevertCam]] (render): returns the player's camera from a static camera.
-- [[CActRpopAttClamp]] (fleet): clamps the attacks of the random population.
+- [[CActRpopAttClamp]] (fleet): raises mutual attitudes between ambient ships and other ships to at least -0.59, just above the hostility threshold.
 - [[CActRpopTlAttacksEnabled]] (lane): turns trade lane attacks by the random population on or off.
 - [[CActSave]] (save): saves the player's game at a mission save point.
 - [[CActSendComm]] (sound): sends a comm from a labelled object to another, to the player or to anyone.
 - [[CActSetFlee]] (cruise): sets or clears where a mission NPC flees to.
 - [[CActSetInitialPlayerPos]] (ship): sets the player's start position and orientation.
-- [[CActSetLifeTime]] (ai): sets the lifetime of a mission NPC, or of every NPC of a label.
+- [[CActSetLifeTime]] (ai): sets a lifetime for one NPC or all NPCs with a given label.
 - [[CActSetNNHidden]] (mission): hides or shows a neural net objective, or every objective.
 - [[CActSetNNObj]] (mission): makes one objective the only visible one and sets its state.
 - [[CActSetNNState]] (mission): sets the state of a neural net objective.
@@ -84,9 +84,9 @@ subjects: [missions-and-story]
 - [[CActSetTitle]] (mission): sets the mission title.
 - [[CActSetVibe]] (economy): sets the attitude between two labelled objects.
 - [[CActSetVibeLbl]] (economy): sets attitudes between all NPCs and solars with two specified labels.
-- [[CActSetVibeLblToShip]] (economy): sets the attitude of every object of a label toward a labelled ship.
+- [[CActSetVibeLblToShip]] (economy): sets how every object with a given label regards one ship.
 - [[CActSetVibeOfferBaseHack]] (station): sets a base's attitude toward the player to friendly.
-- [[CActSetVibeShipToLbl]] (economy): sets the attitude of a labelled ship toward every object of a label.
+- [[CActSetVibeShipToLbl]] (economy): sets how one ship regards every object with a given label.
 - [[CActSpawnFormation]] (fleet): spawns a `[MsnFormation]` or `[MsnShip]` record, optionally at a new placement.
 - [[CActSpawnLoot]] (loot): spawns a `[MsnLoot]` record, optionally at a new placement.
 - [[CActSpawnShip]] (ship): spawns a `[MsnShip]` or `[MsnFormation]` record, optionally at a new placement and with other directives.

@@ -1,5 +1,5 @@
 ---
-title: Network and the server
+title: Networking and server simulation
 summary: IServer and IClient calls, local and network transports, observers and player records.
 icon: network
 order: 14
@@ -20,9 +20,9 @@ The client calls [[IServer]] and the server calls [[IClient]]. In single player,
 
 ## Modules
 - Server: the world simulation and IServerImpl in `src/Game/Server`.
-- rpclocal: the single-player bridge in `src/Network/RPCLocal`.
-- RemoteServer: the client's network side in `src/Network/RemoteServer`.
-- RemoteClient: the server's network side in `src/Network/RemoteClient`, with the packet codecs in `src/Network/RemoteCommon`.
+- rpclocal: single-player packet queues in `src/Network/RPCLocal`.
+- RemoteServer: encodes client requests and receives replies in `src/Network/RemoteServer`.
+- RemoteClient: decodes client requests and sends replies in `src/Network/RemoteClient`, with the packet codecs in `src/Network/RemoteCommon`.
 - DALib: the DirectPlay client and server ([[CDPClient]], [[CDPServer]]).
 - FLServer: the dedicated server window that hosts Server.dll.
 - Freelancer: the client's IClient in [[src/Freelancer/Client/Space/IClientS.cpp]] and [[src/Freelancer/Client/Network/IClientImpl.cpp]].

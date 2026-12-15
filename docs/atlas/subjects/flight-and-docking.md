@@ -13,9 +13,9 @@ The client converts player input into throttle and steering commands for [[CShip
 - [[HandleDockRequest]]: handles docking requests and queues ships.
 - [[CSrvEqObj::ProcessDockQueue]]: lands a queued ship once it enters the port's docking sphere.
 - [[CLaneAction]]: moves a ship between trade lane rings.
-- [[CLaunchAction]]: the controller of a ship leaving a dock.
-- [[CEEngine]]: the engine with its cruise charge and speed.
-- [[CHUDCamera::Update]]: the in-flight camera that reads steering and fire input each frame.
+- [[CLaunchAction]]: steers a departing ship clear of the dock.
+- [[CEEngine]]: tracks cruise charging and transitions into and out of cruise.
+- [[CHUDCamera::Update]]: reads steering and fire input each frame.
 
 ## Modules
 - Common: the dock behavior, the lane and launch actions and the engine.
@@ -24,7 +24,7 @@ The client converts player input into throttle and steering commands for [[CShip
 - Freelancer: the maneuver bar, the cameras and the lane ring effects.
 
 ## Data files
-- DATA/EQUIPMENT/engine_equip.ini [Engine]: thrust, cruise charge time and cruise speed.
-- DATA/constants.ini [EngineEquipConsts]: engine constants.
+- DATA/EQUIPMENT/engine_equip.ini [Engine]: thrust, drag and `cruise_charge_time` for each engine.
+- DATA/constants.ini [EngineEquipConsts]: `CRUISING_SPEED` and `CRUISE_ACCEL_TIME` apply to all ships.
 - DATA/UNIVERSE/SYSTEMS/LI01/li01.ini [Object]: system objects, including lane rings and docking stations.
 - DATA/SOLAR/solararch.ini [Solar]: the docking spheres of each solar model.

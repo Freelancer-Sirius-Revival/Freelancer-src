@@ -12,7 +12,7 @@ guides: [netcode-authority, engine-and-light-upgrades]
 - [[GoodList::FindByID]]: looks up a good by ID.
 - [[BaseData]]: rooms and market at one base.
 - [[MarketGoodInfo]]: local price after applying the base multiplier, stock limits and buy/sell rules.
-- [[CNNInventory::BuyFromDealer]]: the client's purchase from a dealer.
+- [[CNNInventory::BuyFromDealer]]: handles purchases on the dealer screen.
 - [[ClientMarketGetPrice]]: the price the client shows for a good at a base.
 - [[PlayerData::AdjustCash]]: updates the player's balance on the server.
 - [[AntiCheat::CashChange]]: checks multiplayer purchase prices.
@@ -24,7 +24,8 @@ guides: [netcode-authority, engine-and-light-upgrades]
 - Content: base characters and mission vendors in bars.
 
 ## Data files
-- DATA/EQUIPMENT/goods.ini [Good]: commodities and ship packages; the other `*_good.ini` files list equipment goods.
+- DATA/EQUIPMENT/goods.ini [Good]: commodities and ship packages. Equipment goods use separate `*_good.ini` files.
 - DATA/EQUIPMENT/market_commodities.ini [BaseGood]: local buy and sell lists and price multipliers.
+- DATA/EQUIPMENT/market_misc.ini [BaseGood]: equipment each base buys and sells.
 - DATA/EQUIPMENT/market_ships.ini [BaseGood]: the ships each base sells.
-- DATA/UNIVERSE/universe.ini [Base]: the bases of the universe and their files.
+- DATA/UNIVERSE/universe.ini [Base]: maps each base nickname to its data file.

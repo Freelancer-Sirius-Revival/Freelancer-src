@@ -5,17 +5,17 @@ icon: fleet
 order: 8
 guides: [system-anatomy, random-mission-spawn-fixes]
 ---
-Content.dll tracks zones, paths, lanes and objects in a [[CSystemInfo]] for each star system. It uses [[EncounterParameters::Spawn]] to create NPC formations in encounter zones near players. At bases, [[CRandomMissionGenerator]] follows a decision tree of mission templates (vignettes) to generate job offers. Accepted jobs run as destroy missions.
+Content.dll tracks zones, paths, lanes and objects in a [[CSystemInfo]] for each star system. It uses [[EncounterParameters::Spawn]] to create NPC formations in encounter zones near players. At bases, [[CRandomMissionGenerator]] follows a decision tree of mission templates (vignettes) to generate job offers. When a player accepts a job, [[CDestroyMission]] sets the waypoints and triggers encounters as the player approaches.
 
 ## Entry points
 - [[CSystemInfo]]: tracks zones, patrol paths, lanes, solars, players and objects in one system.
 - [[EncounterParameters::Spawn]]: spawns one encounter's formation in a zone, in space or out of a dock.
-- [[CSystemInfo::CreateNpcShip]]: creates an NPC ship.
+- [[CSystemInfo::CreateNpcShip]]: creates the ship that fills a formation slot.
 - [[CContentNpcShip]]: tracks an NPC ship's pilot, cargo, reputation and spawn type.
 - [[ZonePopulation::ParseValue]]: reads the encounter keys of a zone.
 - [[CRandomMissionGenerator]]: selects a mission vignette, difficulty and reward.
 - [[CRmVignetteNode]]: one node of the vignette tree in `vignetteparams.ini`.
-- [[CDestroyMission]]: controls an active random mission.
+- [[CDestroyMission]]: starts the mission state machines for the accepted offer.
 
 ## Modules
 - Content: encounters in `src/Game/Content/Encounters`, population and dock launches in `src/Game/Content/SpaceSupport`, random missions in `src/Game/Content/RandomMissions`, NPCs in `src/Game/Content/NPCs`.

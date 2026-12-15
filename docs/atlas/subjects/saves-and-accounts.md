@@ -4,18 +4,18 @@ summary: Accounts, login, character records, autosaves and mission state.
 icon: save
 order: 16
 ---
-The server keeps a [[PlayerData]] record for each client, including account, character, ship, cargo, credits, reputation and visits. [[PlayerData::SaveGame]] and autosave use [[CSaveGameWriter]] to write character INI files in the account folder. Character selection reads them back. The client stores an MD5 hash of the account key in [[CPlayerAccount]]. On the server, [[PlayerDB]] handles login and logout.
+After login, [[PlayerDB]] loads the account's character list. Selecting a character restores the ship, cargo, credits, reputation and visits into [[PlayerData]]. The server writes these values as INI sections in the account folder. In single player, autosaves go to `AutoSave.fl`. In multiplayer, they update the selected character's file.
 
 ## Entry points
-- [[PlayerData]]: the record of one connected client on the server.
+- [[PlayerData]]: holds the live state of one connected player.
 - [[PlayerDB]]: manages login, logout, character creation and deletion.
 - [[PlayerDB::Login]]: rejects duplicate logins and loads the account on success.
 - [[PlayerData::SaveGame]]: saves a character and chooses an unused filename if necessary.
-- [[PlayerData::AutoSave]]: saves the current character automatically.
+- [[PlayerData::AutoSave]]: checks base restrictions and pending skips in single player, or updates a valid character in multiplayer.
 - [[CSaveGameWriter]]: writes character data as INI sections and keys.
 - [[PlayerData::LoadSaveRecord]]: parses a character file.
-- [[CPlayerAccount]]: the client's account key.
-- [[CMissionScript::SaveMissionState]]: how a running mission writes its state into the save.
+- [[CPlayerAccount]]: stores the account name and signature as MD5 hashes on the client.
+- [[CMissionScript::SaveMissionState]]: records mission progress in the save.
 
 ## Modules
 - Server: the player record, saves and accounts in [[src/Game/Server/PlayerData.cpp]], [[src/Game/Server/PlayerDB.cpp]], [[src/Game/Server/CharacterFile.cpp]] and [[src/Game/Server/SaveGame.cpp]].
@@ -25,4 +25,4 @@ The server keeps a [[PlayerData]] record for each client, including account, cha
 
 ## Data files
 - DATA/CHARACTERS/newcharacter.ini [Pilot] [Package] [Faction]: what a new character starts with.
-- DATA/MISSIONS/mbases.ini [mBase]: the base characters and offers, stored with the player's visits.
+- DATA/UNIVERSE/universe.ini [Base]: `autosave_forbidden` prevents single-player autosaves at a base.

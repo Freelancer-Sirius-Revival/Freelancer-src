@@ -9,22 +9,24 @@ freelancer.exe selects visible objects and sets the draw order. [[EngBase::CEngi
 
 ## Entry points
 - [[CGameCamera::DrawScene]]: renders the space scene from the current camera.
-- [[CClientGameobj::SubmitDraw]]: how one game object submits its instance for drawing.
+- [[EnqueueObject]]: checks visibility and assigns objects to draw buckets.
+- [[DrainBucket2Special]]: draws distant objects with depth testing and writes disabled.
+- [[DrainMeshAndAsteroids]]: restores depth testing and orders nearby meshes, fog and asteroid fields.
+- [[CClientGameobj::SubmitDraw]]: submits one object instance to the renderer.
 - [[EngBase::CEngineObject]]: archetypes, instances and joint hierarchy.
 - [[CRenderManager]]: mesh plugins, culling and level selection.
 - [[CFVMeshPart]]: binds materials, prepares and draws one mesh part.
 - [[CMaterialBatcher]]: queues and sorts draw requests by material.
-- [[IRenderPipeline]]: the interface every draw goes through.
-- [[CDirectX9]]: the Direct3D 9 implementation of the pipeline.
+- [[CDirectX9]]: implements `IRenderPipeline` on Direct3D 9.
 
 ## Modules
-- Freelancer: the scene draw and draw queue in [[src/Freelancer/Client/Space/SceneObjDraw.cpp]], meshes and materials of the client in `src/Freelancer/Client/Common/Graphics`.
+- Freelancer: scene queues in [[src/Freelancer/Client/Space/SceneObjDraw.cpp]] and client meshes and materials in `src/Freelancer/Client/Common/Graphics`.
 - EngBase: engine instances, hardpoints and animation.
 - RendComp: the render manager and the mesh plugins.
 - Shading: materials, textures and the batcher.
 - flmaterials: the game's own materials and appearances.
 - RP9: the Direct3D 9 pipeline.
-- Deformable2: the deformable meshes of characters.
+- Deformable2: character mesh deformation.
 
 ## Data files
 - DATA/FX/effect_types.ini [EffectType]: draw order by effect type.

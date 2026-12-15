@@ -2,10 +2,11 @@
 module: rpclocal
 subjects: [network-and-server]
 ---
-In single player, rpclocal passes messages between freelancer.exe and Server.dll in the same process. It serializes the same `IServer` and `IClient` calls used in multiplayer into the original packet format.
+In single player, freelancer.exe and Server.dll share a process. Most `IServer` and `IClient` calls put a packet pointer on one of two queues. Each side reads the other side's packets directly from memory. Only the multiplayer transport encodes packets as bytes.
 
 ## Entry points
-- [[rpclocal::IServerImpl]]: the client's `IServer` in single player.
-- [[CLocalClientProxy]]: the server's `IClient` in single player.
-- [[rpclocal::RPCHandleIncomingPacket]]: the delivery of a packet to the server.
+- [[rpclocal::IServerImpl]]: queues client requests and delivers server replies during `Update`.
+- [[CLocalClientProxy]]: queues server notifications for the client.
+- [[rpclocal::RPCHandleIncomingPacket]]: dispatches a queued message to the game client's `IClient` or `IChatClient`.
+- [[RPCDispatchToServer]]: dispatches a queued request to Server.dll.
 - [[src/Network/RPCLocal/PayloadChannel2.cpp]]: the server-to-client packet types.

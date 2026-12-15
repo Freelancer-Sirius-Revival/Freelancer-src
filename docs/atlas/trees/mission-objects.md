@@ -14,6 +14,6 @@ Each mission receives server messages through the [[IDLL]] controller interface.
 - [[CGenericMission]] (mission): loads a mission INI path from the campaign save.
 - [[CMission01a]] (mission): the first story mission, with its own base-enter handling and save block.
 - [[CMission01b]] (mission): joins the group on the first base visit and starts a real-time cutscene.
-- [[CMission13]] (mission): the last story chapter; it adds an objective-history message on success.
+- [[CMission13]] (mission): adds a message to the objective history when the final chapter succeeds.
 - [[CRandomMissionObject]] (fleet): adds a state machine group, the mission's players, reputation changes and the path and player-count objectives.
-- [[CDestroyMission]] (gun): the random destroy mission: its states, a runtime machine per offer, the reward and the fail reasons.
+- [[CDestroyMission]] (gun): creates a state machine for each accepted offer and tracks rewards and failure conditions.

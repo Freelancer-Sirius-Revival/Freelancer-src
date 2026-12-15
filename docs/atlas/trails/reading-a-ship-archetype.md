@@ -33,7 +33,7 @@ from: FileMap temp;
 to: return true;
 :::
 
-## Section iteration
+## Ship and child sections
 
 [[Archetype::LoadShips]] creates an [[Archetype::CShipArchetype]] for each `[Ship]` section. On the client, the factory also creates a companion object. Subsequent `[CollisionGroup]`, `[LOD]`, `[Simple]` and `[Explosion]` sections belong to that ship.
 
@@ -42,7 +42,7 @@ from: if \(reader.IsHeader\("Ship"\)\)
 to: delete record;
 :::
 
-## Section values
+## Inheritance and overrides
 
 `ReadShipValues` processes keys in order. The `inherit` key copies values from a previously loaded ship. The archetype's `Read` method handles the remaining keys.
 
@@ -51,7 +51,7 @@ from: while \(reader.ReadValue\(\)\)
 to: continue;\s*$
 :::
 
-## Class-specific keys
+## Ship handling and hardpoints
 
 [[Archetype::CShipArchetype::Read]] delegates shared keys to its base classes. It then reads the bay door animation, bay and tractor hardpoints, exhaust nozzles, hold size, drag, steering torque, nudge and strafe force. [[INIReader::IsValue]] compares names case-insensitively.
 
@@ -69,7 +69,7 @@ from: if \(reader.IsValue\("nickname"\)\)
 to: IDsInfo = reader.GetValueInt
 :::
 
-## Client rendering keys
+## Cockpit and sound settings
 
 [[Archetype::CCliObjFactoryArchetype::Create]] creates an [[Archetype::CCliShipArchetype]] to read client-specific keys such as sounds and the cockpit file.
 

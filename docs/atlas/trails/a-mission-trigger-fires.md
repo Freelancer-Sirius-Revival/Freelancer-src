@@ -26,7 +26,7 @@ to: m_InitiallyActive.insert
 
 ## Condition and action class lookup
 
-[[Trigger::Load]] looks up keys in two tables. A `Cnd_` key creates a condition, parses its arguments and registers the messages it needs. Each `Act_` key adds an action.
+[[Trigger::Load]] looks up keys in two tables. Each `Act_` key appends an action. A `Cnd_` key replaces the current condition and registers its message types. If a trigger contains two conditions, only the last one is tested.
 
 :::excerpt Trigger::Load
 from: for \(int index = 0; index < \(int\)\(sizeof\(CND_FACTORY\)
