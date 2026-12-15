@@ -148,7 +148,7 @@ Death zones also set `density = 0`. When a death zone is the smallest zone conta
 
 ### Asteroid fields, nebulae and exclusion zones
 
-Each `[Asteroids]` or `[Nebula]` section names a field file and a zone. The client omits asteroids and fog from the exclusion zones listed in the field file.
+Each `[Asteroids]` or `[Nebula]` section names a field file and a zone. An asteroid exclusion can clear rocks while a nebula exclusion can extend visibility. See [asteroid fields, billboards and nebulae](#/guide/asteroid-fields-and-nebulae) for the two exclusion lists in Tau-37.
 
 The Badlands file `li01_badlands_asteroids.ini` lists 14 exclusions. They include the low-density region, a jump hole, the gate to Iw03, a trade lane zone, two stations and four `ZONE_Li01_vignetteNN_exclusion` clearings for random missions. Seven `Zone_Li01_Exclusion_Tradelane_NNN` spheres of radius 850 m keep Pittsburgh debris clear of lane rings.
 

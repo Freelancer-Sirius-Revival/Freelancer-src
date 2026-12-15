@@ -3,7 +3,7 @@ title: Equipment and weapons
 summary: Equipment archetypes, mounting, engines, shields and launcher behaviour.
 icon: gun
 order: 2
-guides: [ship-anatomy]
+guides: [ship-anatomy, engine-and-light-upgrades]
 ---
 The ship's [[EquipManager]] stores each item as a [[CEquip]] instance created from an equipment archetype. Guns, shields and thrusters attach to external hardpoints. The engine, power plant and cargo sit inside the hull. The server attaches a listener such as [[CSrvGun]] to each item. The client adds a visual effect wrapper such as [[CCliGunFX]].
 

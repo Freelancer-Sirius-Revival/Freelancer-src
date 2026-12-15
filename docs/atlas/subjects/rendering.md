@@ -3,7 +3,7 @@ title: Rendering
 summary: Draw order, engine instances, materials and the Direct3D 9 pipeline.
 icon: render
 order: 11
-guides: [game-loop, thorn-scenes, alchemy-effects, d3d8-to-d3d9-pipeline-rp9]
+guides: [game-loop, thorn-scenes, alchemy-effects, asteroid-fields-and-nebulae, d3d8-to-d3d9-pipeline-rp9]
 ---
 freelancer.exe selects visible objects and sets the draw order. [[EngBase::CEngineObject]] manages model instances. In RendComp.dll, [[CRenderManager]] culls instances, selects a level of detail and submits mesh parts such as [[CFVMeshPart]] to their materials. Shading.dll and flmaterials.dll set render state and batch draw calls. RP9.dll implements [[IRenderPipeline]] using Direct3D 9 ([[CDirectX9]]).
 

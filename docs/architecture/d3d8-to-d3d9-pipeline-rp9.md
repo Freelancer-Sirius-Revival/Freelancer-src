@@ -150,7 +150,7 @@ Inside the Badlands nebula, [[CGameCamera::DrawScene]] skips the star sphere and
 | 192–241 | The camera changes the fog colour to black for additive effects. [[SpaceEffectsDrawFrame]] draws particles, a batch of beams and the screen quads. |
 | 242–305 | After the depth clear, [[CHUDTargetableObjects::Render]] adds contact markers. [[CHUDTarget::DrawViewObject]] sets a 193 × 193 viewport for the target panel at draw 272. |
 
-In a system mod, `[Background]` selects the star sphere models. The nebula's `[Clouds]` section controls puff count, radius and shape. The asteroid field's `[Field]`, `[Cube]` and `[DynamicAsteroids]` sections control the two groups of rocks. See [system zones and fields](#/guide/system-anatomy) for their placement.
+See [asteroid fields, billboards and nebulae](#/guide/asteroid-fields-and-nebulae) to isolate the static meshes in Tau-31 and compare fog with cloud puffs in Tau-37. [System zones and fields](#/guide/system-anatomy) covers placement.
 
 ## Bar and job board frame dissection
 
