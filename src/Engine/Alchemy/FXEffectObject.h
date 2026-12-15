@@ -10,17 +10,6 @@
 
 namespace AlchemyImpl
 {
-    // The node-class mask IFxEffect::IsFinished / DestroyNodes take (CFXEffectObject::
-    // WalkNodesFlagged, DispatchFlagsToAlchemy): which of IGenericFx::GetIsEmitter /
-    // GetIsField / GetIsAppearance a node must answer.
-    enum FXNodeClass : unsigned long
-    {
-        FX_NODE_CLASS_EMITTER = 0x1,
-        FX_NODE_CLASS_FIELD = 0x2,
-        FX_NODE_CLASS_APPEARANCE = 0x4,
-        FX_NODE_CLASS_ALL = FX_NODE_CLASS_EMITTER | FX_NODE_CLASS_FIELD | FX_NODE_CLASS_APPEARANCE
-    };
-
     class CFXEffectObject final : public IFxEffect
     {
     public:
@@ -53,15 +42,10 @@ namespace AlchemyImpl
         // Finds the record with ID == id and sets *out to its node; a miss returns
         // GR_GENERIC.
         Genresult DACOM_API FindNodeByID(void* idRaw, void** out) override;
-        // An empty list returns 1. Otherwise a per-node class query (GetIsEmitter /
-        // GetIsField / GetIsAppearance), returning 0 on flags == 7 or on any query's out
-        // flag. See WalkNodesFlagged.
-        Genresult DACOM_API IsFinished(void* arg) override;
+        Genresult DACOM_API IsFinished(unsigned long nodeClasses) override;
         // Per-node {Id,Node} enumeration callback. See WalkNodesEnumerate.
         Genresult DACOM_API EnumerateNodes(void* callback, void* context) override;
-        // Destroy/free effect nodes by bitmask (1=emitters, 2=fields,
-        // 4=appearances, 7=all).
-        Genresult DACOM_API DestroyNodes(void* arg) override;
+        Genresult DACOM_API DestroyNodes(unsigned long nodeClasses) override;
         // SetNodeLODInput on every node. See WalkNodes.
         Genresult DACOM_API SetLODInput(float lodInput) override;
         // Combined bounding-sphere merge over the nodes' GetBoundingSphere spheres (Ritter
@@ -87,17 +71,7 @@ namespace AlchemyImpl
         Genresult WalkNodesAlchemy(Genresult (DACOM_API IAlchemy::*method)(void*, IDAComponent*),
                                    void* arg);
 
-        // Empty list → 1. Else per node (skipping m_TransformExtra's node, then any dead
-        // node): flags == 7 aborts (return 0) immediately; else each set bit in {1,2,4}
-        // calls GetIsEmitter / GetIsField / GetIsAppearance and aborts (return 0) if the
-        // callee sets the out flag. Falling through the whole list returns 1.
-        Genresult WalkNodesFlagged(unsigned long flags);
-
-        // flags != 7: the same GetIsEmitter / GetIsField / GetIsAppearance shape as
-        // WalkNodesFlagged but never aborts; a set out flag submits the node to
-        // IAlchemy::SubmitNode. flags == 7 submits the live root prefix, then destroys all
-        // node records and sets the count to 0 without freeing the capacity.
-        Genresult DispatchFlagsToAlchemy(unsigned long flags);
+        static bool MatchesNodeClass(IDAComponent* node, unsigned long nodeClasses);
 
         // For each node build a {Id, Node} pair and invoke the
         // caller-supplied callback(&pair, context) until it returns

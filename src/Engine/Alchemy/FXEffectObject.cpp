@@ -280,22 +280,10 @@ namespace AlchemyImpl
         return GR_GENERIC;
     }
 
-    // Retail: 0x0621fa80
-    Genresult DACOM_API CFXEffectObject::IsFinished(void* arg)
-    {
-        return WalkNodesFlagged((unsigned long)reinterpret_cast<unsigned int>(arg));
-    }
-
     // Retail: 0x0621fb50
     Genresult DACOM_API CFXEffectObject::EnumerateNodes(void* callback, void* context)
     {
         return WalkNodesEnumerate(callback, context);
-    }
-
-    // Retail: 0x0621fba0
-    Genresult DACOM_API CFXEffectObject::DestroyNodes(void* arg)
-    {
-        return DispatchFlagsToAlchemy((unsigned long)reinterpret_cast<unsigned int>(arg));
     }
 
     // Retail: 0x0621f880
@@ -378,34 +366,40 @@ namespace AlchemyImpl
         return outFlag;
     }
 
-    Genresult CFXEffectObject::WalkNodesFlagged(unsigned long flags)
+    bool CFXEffectObject::MatchesNodeClass(IDAComponent* node, unsigned long nodeClasses)
+    {
+        if ((nodeClasses & FX_NODE_CLASS_EMITTER) && CallNodeFlagSlot(node, &IGenericFx::GetIsEmitter))
+            return true;
+        if ((nodeClasses & FX_NODE_CLASS_FIELD) && CallNodeFlagSlot(node, &IGenericFx::GetIsField))
+            return true;
+        return (nodeClasses & FX_NODE_CLASS_APPEARANCE) && CallNodeFlagSlot(node, &IGenericFx::GetIsAppearance);
+    }
+
+    // The extra transform follows the effect and can outlive every visible node.
+    // Retail: 0x0621fa80
+    Genresult DACOM_API CFXEffectObject::IsFinished(unsigned long nodeClasses)
     {
         const unsigned long count = m_NodeCount;
-        FXEffectNodeRec* record = m_Nodes;
-        for (unsigned long index = 0; index < count; ++index, ++record)
+        for (unsigned long index = 0; index < count; ++index)
         {
-            if (m_TransformExtra != nullptr &&
-                record->Node == m_TransformExtra->Node)
+            IDAComponent* node = m_Nodes[index].Node;
+            if (m_TransformExtra != nullptr && node == m_TransformExtra->Node)
                 continue;
-            if ((unsigned char)AsFX(record->Node)->IsNodeDead() != 0)
+            if ((unsigned char)AsFX(node)->IsNodeDead() != 0)
                 continue;
-
-            if (flags == FX_NODE_CLASS_ALL)
-                return 0;
-            if ((flags & FX_NODE_CLASS_EMITTER) != 0 && CallNodeFlagSlot(record->Node, &IGenericFx::GetIsEmitter) != 0)
-                return 0;
-            if ((flags & FX_NODE_CLASS_FIELD) != 0 && CallNodeFlagSlot(record->Node, &IGenericFx::GetIsField) != 0)
-                return 0;
-            if ((flags & FX_NODE_CLASS_APPEARANCE) != 0 && CallNodeFlagSlot(record->Node, &IGenericFx::GetIsAppearance) != 0)
+            if (nodeClasses == FX_NODE_CLASS_ALL || MatchesNodeClass(node, nodeClasses))
                 return 0;
         }
         return 1;
     }
 
-    Genresult CFXEffectObject::DispatchFlagsToAlchemy(unsigned long flags)
+    // Full teardown hands the roots to Alchemy and discards the node records.
+    // A partial stop keeps the tree so the remaining nodes can finish.
+    // Retail: 0x0621fba0
+    Genresult DACOM_API CFXEffectObject::DestroyNodes(unsigned long nodeClasses)
     {
         FXEffectNodeRec* record = m_Nodes;
-        if (flags == FX_NODE_CLASS_ALL)
+        if (nodeClasses == FX_NODE_CLASS_ALL)
         {
             const unsigned long count = m_NodeCount;
             for (long index = 0; index < m_RootNodeCount &&
@@ -420,21 +414,11 @@ namespace AlchemyImpl
         }
         if (m_NodeCount == 0)
             return GR_OK;
-        // The original submits a node once per matching class test; a node has one class
-        // tag, so here it is submitted once.
         do
         {
             IDAComponent* node = record->Node;
-            if ((unsigned char)AsFX(node)->IsNodeDead() == 0)
-            {
-                if (((flags & FX_NODE_CLASS_EMITTER) != 0 &&
-                     CallNodeFlagSlot(record->Node, &IGenericFx::GetIsEmitter) != 0) ||
-                    ((flags & FX_NODE_CLASS_FIELD) != 0 &&
-                     CallNodeFlagSlot(record->Node, &IGenericFx::GetIsField) != 0) ||
-                    ((flags & FX_NODE_CLASS_APPEARANCE) != 0 &&
-                     CallNodeFlagSlot(record->Node, &IGenericFx::GetIsAppearance) != 0))
-                    g_EffectAlchemy->SubmitNode(node);
-            }
+            if ((unsigned char)AsFX(node)->IsNodeDead() == 0 && MatchesNodeClass(node, nodeClasses))
+                g_EffectAlchemy->SubmitNode(node);
             ++record;
         } while (record != m_Nodes + m_NodeCount);
         return GR_OK;

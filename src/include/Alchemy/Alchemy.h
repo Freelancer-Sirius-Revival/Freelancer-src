@@ -187,6 +187,15 @@ struct IFxEffectLibrary : IDAComponent
     virtual Genresult DACOM_API Initialize(ComponentDesc* desc) = 0;
 };
 
+// Combine node classes to select which parts of an effect to query or stop.
+enum FXNodeClass : unsigned long
+{
+    FX_NODE_CLASS_EMITTER = 0x1,
+    FX_NODE_CLASS_FIELD = 0x2,
+    FX_NODE_CLASS_APPEARANCE = 0x4,
+    FX_NODE_CLASS_ALL = FX_NODE_CLASS_EMITTER | FX_NODE_CLASS_FIELD | FX_NODE_CLASS_APPEARANCE
+};
+
 struct IFxEffect : IDAComponent
 {
     virtual Genresult DACOM_API SetTransform(unsigned long slot, const Transform* source) = 0;
@@ -201,10 +210,11 @@ struct IFxEffect : IDAComponent
     virtual Genresult DACOM_API Draw(void* arg) = 0;
     // Return the matching node without adding a reference. A miss leaves out untouched.
     virtual Genresult DACOM_API FindNodeByID(void* id, void** out) = 0;
-    virtual Genresult DACOM_API IsFinished(void* arg) = 0;
+    // Returns 1 when no live nodes of the selected classes remain.
+    virtual Genresult DACOM_API IsFinished(unsigned long nodeClasses) = 0;
     virtual Genresult DACOM_API EnumerateNodes(void* callback, void* context) = 0;
-    // Frees nodes by mask: 1 emitters, 2 fields, 4 appearances, 7 all.
-    virtual Genresult DACOM_API DestroyNodes(void* arg) = 0;
+    // Stop only emitters to let existing particles fade, or select all classes for teardown.
+    virtual Genresult DACOM_API DestroyNodes(unsigned long nodeClasses) = 0;
     // Forwards to every node's SetNodeLODInput.
     virtual Genresult DACOM_API SetLODInput(float lodInput) = 0;
     virtual Genresult DACOM_API GetBoundingSphere(void* arg) = 0;

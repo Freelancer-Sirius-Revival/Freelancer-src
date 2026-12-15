@@ -76,7 +76,7 @@ void FLightsCameraParticles::Destroy()
 {
     if (m_Effect == nullptr)
         return;
-    m_Effect->DestroyNodes(reinterpret_cast<void*>(7));
+    m_Effect->DestroyNodes(FX_NODE_CLASS_ALL);
     static_cast<IDAComponent*>(m_Effect)->Release();
     m_Effect = nullptr;
     m_Vis->Release();

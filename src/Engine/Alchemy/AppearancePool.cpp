@@ -411,9 +411,9 @@ namespace AlchemyImpl
             PoolComponentSlotOwner<IFxEffect> lifeOwner = {life};
             PoolComponentSlotOwner<IFxEffect> deathOwner = {death};
             if (*life != nullptr)
-                (*life)->DestroyNodes(reinterpret_cast<void*>(FX_NODE_CLASS_ALL));
+                (*life)->DestroyNodes(FX_NODE_CLASS_ALL);
             if (*death != nullptr)
-                (*death)->DestroyNodes(reinterpret_cast<void*>(FX_NODE_CLASS_ALL));
+                (*death)->DestroyNodes(FX_NODE_CLASS_ALL);
             deathOwner.Release();
             lifeOwner.Release();
         }

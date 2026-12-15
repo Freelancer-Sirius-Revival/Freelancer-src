@@ -138,10 +138,10 @@ float CParticleEffect::GetWorldPos(Vector* out)
 // Retail: 0x004f8110
 void CParticleEffect::CleanupAlchemy()
 {
-    // No test of DALib::g_Alchemy.
+    // Tear down the tree before detaching and releasing its transform node.
     if (m_FXEffect != nullptr)
     {
-        m_FXEffect->DestroyNodes(reinterpret_cast<void*>(7));
+        m_FXEffect->DestroyNodes(FX_NODE_CLASS_ALL);
         static_cast<IDAComponent*>(m_FXEffect)->Release();
         m_FXEffect = nullptr;
     }
@@ -303,41 +303,22 @@ unsigned char CParticleEffect::Start(EffectArch* effectArch)
 // Retail: 0x004f84d0
 void CParticleEffect::Kill()
 {
-    // The cruise effect shares it.
     if (m_FXEffect == nullptr)
     {
-        LinkToTypeList();
-        FreezeToWorld();
-        EffectFlags |= EFFECT_FLAG_DEACTIVATED;
+        CEffectBase::Kill();
         return;
     }
 
+    // Detach from the owner while particles fade. FreezeToWorld also deactivates
+    // an attached effect if its owner has already disappeared.
     LinkToTypeList();
+    FreezeToWorld();
 
-    if (EngineIndex != -1)
-    {
-        if (WatchedObject() == nullptr)
-        {
-            // The watched object is gone: dead, then on to the fade-out below. (The link is a
-            // no-op by now.)
-            LinkToTypeList();
-            FreezeToWorld();
-            EffectFlags |= EFFECT_FLAG_DEACTIVATED;
-        }
-        else
-        {
-            // Not marked dead: it keeps drawing while the alchemy effect winds down.
-            FreezeToWorld();
-        }
-    }
-
-    // The remaining run time outside [0, s_KillRunTime] is pinned to s_KillRunTime; a NaN is
-    // left alone.
     if (m_RunTime < 0.0f || m_RunTime > s_KillRunTime)
         m_RunTime = s_KillRunTime;
 
     // Stop emitting, let the live particles finish.
-    m_FXEffect->DestroyNodes(reinterpret_cast<void*>(1));
+    m_FXEffect->DestroyNodes(FX_NODE_CLASS_EMITTER);
 }
 
 // Retail: 0x004f8c20
@@ -495,16 +476,14 @@ unsigned char CParticleEffect::TickDraw(float dt, CSpaceCamera* cam)
             if (left <= 0.0)
                 finished = true;
         }
-        // With the ale bit (4), a finished IFxEffect also finishes it.
+        // Only appearances need to be gone for the effect to stop drawing.
         if (!finished && (flags & PARTICLE_FLAG_FX_CREATED) != 0 &&
-            (unsigned char)m_FXEffect->IsFinished(reinterpret_cast<void*>(4)) != 0)
+            (unsigned char)m_FXEffect->IsFinished(FX_NODE_CLASS_APPEARANCE) != 0)
             finished = true;
     }
     if (finished)
     {
-        LinkToTypeList();
-        FreezeToWorld();
-        EffectFlags |= EFFECT_FLAG_DEACTIVATED;
+        CEffectBase::Kill();
         return 0;
     }
 

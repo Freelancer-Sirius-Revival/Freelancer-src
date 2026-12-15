@@ -20,8 +20,7 @@ struct FLightsCameraParticles
     // success.
     bool Create(VisEffectArch* inVis);
 
-    // With an effect: DestroyNodes(7), Release, m_Effect = null, and m_Vis released and
-    // cleared. Without one, nothing.
+    // Stop all nodes before releasing the effect and its visual archetype.
     void Destroy();
 
     // With an effect and both the GAME_OPT_EFFECTS_GROUP and GAME_OPT_PARTICLES game options

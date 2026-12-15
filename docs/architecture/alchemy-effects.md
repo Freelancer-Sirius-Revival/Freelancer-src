@@ -133,6 +133,8 @@ Node 1 has four throttle keys for `Emitter_Frequency`. Each sets a constant emis
 
 At exactly half throttle the emitter stops adding points. Just above 54% it samples the wing's path about 30 times per second. At that rate the original lifetime covers roughly 12 samples per wing, the shorter one about three. Reducing the frequency instead spaces the points farther apart and can leave corners in turns.
 
+When the client stops a trail, [[CParticleEffect::Kill]] shuts off the emitters first. Existing points can still fade out, but the client limits the remaining effect time to one second by default. If a long trail disappears abruptly, check `max_time_after_stop` under `[Effects]` in `decomp_extended.ini` as well as the particle lifetime in the ALE.
+
 :::excerpt AlchemyImpl::CFXEmitterBase::UpdateEmitter
 from: m_Pressure = \(float\)set->PressureRamp
 to: \(float\)set->FrequencyRamp->Eval

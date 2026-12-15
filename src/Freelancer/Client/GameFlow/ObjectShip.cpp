@@ -213,15 +213,14 @@ void ObjectShipEngineFX::Update(float delta)
         if (remaining > 0.0 || remaining != remaining)
             return;
         if (Particles.GetEffect() != nullptr)
-            Particles.GetEffect()->DestroyNodes(reinterpret_cast<void*>(1));
+            Particles.GetEffect()->DestroyNodes(FX_NODE_CLASS_EMITTER);
         Stopping = 1;
         Lifetime = 0.0f;
         return;
     }
 
-    // Stopping: only the low byte of the result is tested.
-    Genresult const done = Particles.GetEffect()->IsFinished(reinterpret_cast<void*>(4));
-    if (((unsigned)done & 0xff) != 0)
+    // Keep the remaining particles visible until the last appearance expires.
+    if (Particles.GetEffect()->IsFinished(FX_NODE_CLASS_APPEARANCE) != 0)
         Particles.Destroy();
 }
 
@@ -520,7 +519,7 @@ void CObjectShip::StopEngineEffects()
     {
         ObjectShipEngineFX& fx = m_EngineFX[index];
         if (fx.Particles.GetEffect() != nullptr)
-            fx.Particles.GetEffect()->DestroyNodes(reinterpret_cast<void*>(1));
+            fx.Particles.GetEffect()->DestroyNodes(FX_NODE_CLASS_EMITTER);
         fx.Stopping = 1;
         fx.Lifetime = 0.0f;
     }

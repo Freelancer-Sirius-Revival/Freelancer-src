@@ -627,19 +627,17 @@ namespace AlchemyImpl
                 record->Age = dt + record->Age;
                 if (!(record->Age > record->Duration))
                     IntegrateRecord(record, dt);
-                else if ((unsigned char)(
-                             r->LifeEffect->IsFinished(reinterpret_cast<void*>(FX_NODE_CLASS_ALL))) == 0)
-                    r->LifeEffect->DestroyNodes(reinterpret_cast<void*>(FX_NODE_CLASS_EMITTER));
+                else if (r->LifeEffect->IsFinished(FX_NODE_CLASS_ALL) == 0)
+                    r->LifeEffect->DestroyNodes(FX_NODE_CLASS_EMITTER);
                 record = record->Next;
                 continue;
             }
-            if ((unsigned char)r->LifeEffect->IsFinished(reinterpret_cast<void*>(FX_NODE_CLASS_ALL)) == 0)
+            if (r->LifeEffect->IsFinished(FX_NODE_CLASS_ALL) == 0)
             {
                 record = record->Next;
                 continue;
             }
-            if (r->DeathEffect != nullptr &&
-                (unsigned char)r->DeathEffect->IsFinished(reinterpret_cast<void*>(FX_NODE_CLASS_ALL)) == 0)
+            if (r->DeathEffect != nullptr && r->DeathEffect->IsFinished(FX_NODE_CLASS_ALL) == 0)
             {
                 record = record->Next;
                 continue;
