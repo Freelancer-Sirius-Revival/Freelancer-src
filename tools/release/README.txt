@@ -26,7 +26,6 @@ both set a value, the one in EXE takes precedence. The [Developer] section in
 EXE\freelancer.ini is active. Uncomment only the switches you want and restart the game.
 
 Documentation
-RELEASE_NOTES.md covers display defaults, weapon group controls and compatibility.
 The docs folder includes the settings reference, developer switches and lists of fixes.
 See CREDITS.md and LICENSES for acknowledgements and licence terms.
 The full documentation, Code Explorer and source files are available in the repository.
