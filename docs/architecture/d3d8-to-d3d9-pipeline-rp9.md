@@ -34,7 +34,7 @@ Freelancer still requests Direct3D 8 render states. In the decomp, `RP9.dll` tra
 
 ## Manhattan frame dissection
 
-Select **End of stage s03**, then step through draws **95–99**. Watch the planet's rim change. **Mask** highlights the pixels changed by one draw. **Trace draws** lets you pick a spot on the finished frame and inspect earlier draws in that area, including ones covered later.
+The viewer groups consecutive draws into stages by caller and render state. Select **End of stage s03**, then step through draws **95–99** to see how the atmosphere changes the planet's rim. **Mask** highlights the pixels changed by one draw. **Trace draws** lets you pick a spot on the finished frame and inspect earlier draws in that area, including ones covered later.
 
 :::frame media/scene-rendering-frame-anatomy/li01-planet/frame.json
 caption: A 335-draw frame near Manhattan. Compare the surface at draw 94, atmosphere at 98 and ship geometry starting at 99.
@@ -108,11 +108,24 @@ flowchart TD
   %% anchor Present -> PresentClientRenderFrame
 ```
 
-### Star sphere and distant geometry
+### Near and distant draw buckets
 
-[[CGameCamera::SelectFieldControllers]] determines which nebula controls fog and whether the camera is fully inside it. In open space, [[StarSphereDraw]] draws the background before any object bucket. [[CFLAppearanceBase::DrawStarsphere]] uses the camera's orientation and zero translation so the sphere stays centred on the camera. [[CBackdropMaterial::DrawBackdrop]] disables depth tests and writes.
+At 90 km a planet can still be visible while a ship at the same distance disappears. Two separate checks determine which objects the camera draws.
 
-[[EnqueueObject]] checks visibility and distance with [[CClientGameobj::PickLOD]]. Beyond `s_SpaceDrawRange` only eligible solar objects enter the far bucket. Nearby objects normally enter bucket 0, and those in the controlling nebula enter bucket 1. Equipment-bearing objects with the `Nomad` archetype flag move up three buckets. [[SortBuckets]] sorts each bucket by squared distance, farthest first.
+1. **Object search.** The client normally looks for ships and small solars within **30 km** of the camera (`[Space] object_query_range`). It checks large solars and the current waypoint object separately. A ship 40 km away can miss the search even though it is inside the draw range.
+2. **Draw list selection.** [[EnqueueObject]] sorts candidates into lists called *buckets*. With the default **60 km draw range**, it rejects ships at 60 km or farther. A distant planet can enter bucket 2 if it passes the visibility and detail checks in [[CClientGameobj::PickLOD]] with the **250 km distant far plane**.
+
+:::media media/d3d8-to-d3d9-pipeline-rp9/draw-buckets.svg
+caption: Example distances in open space. Newark Station covers part of the planet, then the closer Liberty Defender covers part of the station.
+alt: A Defender at 2 km and Newark Station at 12 km enter bucket 0. At 90 km the planet enters bucket 2 and a second Defender is excluded. Draw order is star sphere, distant planet, station, then nearby ship.
+symbols: [EnqueueObject, SortBuckets, DrainBucket2Special, DrainMeshAndAsteroids]
+:::
+
+1. **Background.** [[StarSphereDraw]] draws the star sphere first. [[CFLAppearanceBase::DrawStarsphere]] follows the camera's rotation but ignores its translation, so the stars stay centred on the camera. [[CBackdropMaterial::DrawBackdrop]] disables depth tests and writes.
+2. **Distant geometry.** [[DrainBucket2Special]] draws bucket 2 with depth tests and writes off. The planet adds colour without leaving a depth value that could hide nearby objects.
+3. **Nearby geometry.** [[DrainMeshAndAsteroids]] restores the ordinary far plane and enables depth tests and writes. [[SortBuckets]] has already sorted each list farthest first, so the station draws before the ship in bucket 0.
+
+For a longer ship draw distance, check both the [search and draw ranges](../ini/decomp_extended.md#space). The distant far plane only affects the distant passes. In a system without `space_farclip`, [[SpaceResetFarClip]] uses `[Space] default_draw_range` and places the ordinary far plane 1 km beyond it. With `space_farclip`, [[SpaceSetFarClip]] uses that plane and sets the draw range 1 km short of it.
 
 :::excerpt CGameCamera::DrawScene
 from: SortBuckets\(\)
@@ -120,9 +133,9 @@ to: DrainMeshAndAsteroids\(cam\)
 caption: Background rendering depends on the camera's position in the nebula and the enabled scene layers.
 :::
 
-In the Manhattan capture the first 15 draws build the star sphere. [[DrainBucket2Special]] extends the far plane to 250,000 m and draws the distant asteroid band and nebula shell with depth testing off (16–26). [[DrainMeshAndAsteroids]] restores the near scene's depth settings. Stations and the docking ring precede the planet in the sorted list. For a planet, the sort key subtracts the squared radius from the squared distance to its centre.
+In the [Manhattan frame](#/guide/d3d8-to-d3d9-pipeline-rp9?section=manhattan-frame-dissection), compare **s01**, **s02** and **s03**. Draws 1–15 build the star sphere and 16–26 add the distant asteroid band and nebula shell. Manhattan itself is close enough for **bucket 0**. Its surface appears at draws 87–94, after the stations and docking ring. The near pass sorts planets by squared distance to the centre minus squared radius, so a large planet can draw after a station even when its centre is farther away.
 
-The `[Space] distant_far_plane` setting in `decomp_extended.ini` applies to distant passes. Ships still use the ordinary draw range. For a system with `space_farclip`, [[SpaceSetFarClip]] sets that range 1,000 m short of the far plane. Without it, [[SpaceResetFarClip]] uses `[Space] default_draw_range` (60,000 m by default).
+[[CGameCamera::SelectFieldControllers]] identifies the nebula controlling the fog. Objects in that fog normally use bucket 1. Equipment-bearing objects with the `Nomad` flag move from buckets 0 and 1 to 3 and 4 respectively. Fully inside the nebula, the camera skips the star sphere and distant geometry, as in the Badlands capture below.
 
 ### Ships, sun and comm portrait
 
@@ -308,19 +321,3 @@ Two RP9 behaviours affect comparisons between a capture and the game window.
 - `[Graphics] multisample_count` in `decomp_extended.ini` (sent to RP9 by [[src/Freelancer/Client/Core/EngineSettings.cpp]]) requests four samples per pixel by default. RP9 chooses the highest count up to that request supported by both colour and depth formats. With `[RenderPipeline] LOCKABLE_BACKBUFFER = 1` in `DACOM.INI`, RP9 disables multisampling.
 
 [[CDirectX9::LockBuffer]] requires the lockable flag. It copies the full target into system memory with `GetRenderTargetData`, or a subrectangle through [[Rp9LoadSurfaceFromSurface]] for a window override. The read-only pixels remain valid until [[CDirectX9::UnlockBuffer]]. [[CDirectX9::PrintScreen]] reads the front buffer separately.
-
-## Reproducing the frame captures
-
-The probe records the call stack, render state, textures, transforms, viewport and colour changes for each draw. Clears and viewport switches appear as events. The viewer starts a new stage when the caller or rendering setup changes. Each mask shows which areas changed at that step, even if a later draw covers them.
-
-Run the scenario for the desired frame with a built client and probe.
-
-```powershell
-python -m tools.harnesses.fl_probe run tools/harnesses/fl_probe/scenarios/scene_anatomy_planet.ini
-```
-
-| Scenario | Capture condition |
-|---|---|
-| `scene_anatomy_planet.ini` | Half a second after King's second comm line. |
-| `scene_anatomy_bar.ini` | Manhattan bar with the job board open and the first offer selected. |
-| `scene_anatomy_badlands.ini` | At least six bolts, one shield hit and a ship explosion or debris burst in view. Combat timing varies, so draw numbers can change on a new run. |

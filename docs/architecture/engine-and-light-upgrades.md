@@ -18,7 +18,7 @@ pipeline_test: false
 
 ## Engine upgrades on Manhattan
 
-Freelancer gives the Liberty Defender an engine when you buy the ship. The original markets never offer a replacement, but the equipment dealer can install one. With three INI edits, the Defender in this test went from **80 to 120 m/s** and charged for cruise in **two seconds instead of five**. The upgrade survived a save and reload. Trading the ship for a Patriot sold both engines.
+Freelancer gives the Liberty Defender an engine when you buy the ship. The original markets never offer a replacement, but the equipment dealer can install one. With three INI edits, the Defender in this single-player test went from **80 to 120 m/s** and charged for cruise in **two seconds instead of five**. The upgrade survived a save and reload. Trading the ship for a Patriot sold both engines.
 
 Running lights need a different control. In a separate test, mounting a single lamp through the same inventory tab removed all four running lights, the headlight and both docking lights. The dealer replaces everything in the same equipment class, even when each item has a separate mount.
 
@@ -209,7 +209,7 @@ symbols: [CNNInventory, CEPower, CEScanner, CETractor]
 | `ge_s_scanner_01` to `ge_s_scanner_02` | Radar range doubles from 2,500 to 5,000 m. Cargo scans still require a target within 2,000 m. [[CEScanner::GetRadarRange]] and [[CEScanner::GetCargoScanRange]] both account for interference. |
 | Copy `ge_s_tractor_01` and raise `max_length` from 1,500 to 2,200 | [[CETractor::GetRange]] uses the new reach. The arm still extends at the original `reach_speed` of 2,000. |
 
-The probe checked the inventory listings. The figures in this table come from the definitions and runtime formulas. The flight test measured the engine upgrade only.
+The inventory test confirmed that the dealer lists all three classes. The figures in the table come from the equipment definitions and runtime formulas. Only the engine upgrade was measured in flight.
 
 ## Running lights by hardpoint
 
@@ -249,7 +249,7 @@ recipe: tools/harnesses/fl_probe/equipment_comparison.py
 
 `SmallBlue` inherits its glow from `Blue`. In [[src/Freelancer/Client/Common/CliArch.cpp]], the client copies `color` into `glow_color` only if all three glow channels are still zero. The middle capture keeps the inherited blue glow. Set `glow_color` explicitly for the halo and `min_color` for the dim phase. See [light definitions](../ini/archetypes-and-equipment.md) for the other fields.
 
-### Why the internal mount switch removes seven lights
+### Internal mounts versus individual light hardpoints
 
 A 150-credit good for `SlowSmallBlue` stayed hidden because the stock lamp has no `ids_name` on the equipment itself. In a separate test, a new lamp with a temporary name on its `[Light]` definition, a priced good and `[Equipment] light_hp_type = internal` appeared in the cargo bay tab. The pilot bought one and clicked its mount switch.
 
@@ -272,7 +272,7 @@ A pair of contrails poses the same design problem. Both use `contrail01`, but `H
 
 ## Proposed dealer controls and server checks
 
-The following design would require client and server changes. The tests above used existing controls.
+An engine swap affects one slot. A light swap needs the exact hardpoint. The following proposals require changes to both the dealer interface and the server.
 
 **Engine trade-in.** Show the fitted engine and proposed replacement together, with the current hull's top speed, charge time and net price. Offer **Keep spare** and **Trade in**. The server should check that the resulting ship has one compatible engine, enough cargo space for any spare and enough cash. Rejecting every individual unmount would break the existing two-step swap.
 
@@ -288,13 +288,3 @@ flowchart TD
 ```
 
 **Multiplayer.** Send the server the old item ID, hardpoint, requested good and trade-in choice. The server should recheck ownership, base stock, price and mount compatibility against its current data. Apply the equipment and credit changes together. A stale selection should leave both unchanged. The existing save format already records a hardpoint per equipped item.
-
-## Probe setup
-
-The [probe](../../tools/harnesses/README.md) needs a built client and a local game installation. From the repository root, run the following command with FFmpeg on the path.
-
-```text
-python -m tools.harnesses.fl_probe.equipment_comparison --ffmpeg ffmpeg
-```
-
-The recipe stages the test data and disposable profiles, records the dealer and two flights, then captures three versions of the spoiler. The save, ship trade, additional inventory and seven-light checks were separate single-player runs. Multiplayer and the proposed controls remain untested.

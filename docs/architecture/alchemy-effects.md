@@ -15,18 +15,21 @@ symbols:
   - AlchemyImpl::AlDrawContext::Draw
 ---
 
-## From INI nicknames to Alchemy draws
+To swap the Defender's wing trails or the flash of a Rogue fighter's explosion, change `vis_effect` in the INI files. To shorten a trail or keep the flash visible after the hull breaks apart, edit the particle lifetime in the Alchemy file (`.ale`).
 
-The Defender's wing trails shorten as particles fade. A Rogue fighter's explosion leaves a flare long after the hull breaks apart. Both effects use two INI lookups. Equipment or explosion data selects an `[Effect]`, then `vis_effect` selects the `[VisEffect]` that points to an `.ale` file. The emitters in that file control how often particles appear and how long they last.
+## Effect definitions and particle rendering
+
+Equipment or explosion data selects an `[Effect]`. Its `vis_effect` names a `[VisEffect]` that supplies the Alchemy file, the effect's CRC and the textures. Changing this reference leaves the original sound and light settings intact.
 
 ```mermaid
-flowchart LR
-  Data["Equipment / Explosion INI<br/>particles = / effect ="] --> Eff["[Effect] in effects*.ini<br/>vis_effect + sound + light"]
-  Eff --> Vis["[VisEffect] in *_ale.ini<br/>.ale path + effect_crc + .txm"]
-  Vis --> Ale["CFXEffectLibrary::LoadALE<br/>Node tree + Rec8 pairs"]
-  Ale --> Emit["Emitters<br/>Sample ramps by throttle &amp; age"]
-  Emit --> App["Appearances<br/>Build quads, beams or meshes"]
-  App --> Draw["AlDrawContext::Draw<br/>Depth test on, writes off"]
+flowchart TD
+  Trail["Wing trail equipment"] -->|particles| Eff["[Effect]"]
+  Explosion["Ship explosion"] -->|effect| Eff
+  Eff -->|vis_effect| Vis["[VisEffect]"]
+  Eff --> Other["Optional sound and light"]
+  Vis --> Ale["Load the named effect from the .ale file"]
+  Ale --> Emit["Emit particles"]
+  Emit --> Draw["Draw sprites, beams or meshes"]
   %% anchor Eff -> EffectArch::ParseValue
   %% anchor Vis -> CParticleEffect::CreateAlchemyNodes
   %% anchor Ale -> AlchemyImpl::CFXEffectLibrary::LoadALE
@@ -36,7 +39,7 @@ flowchart LR
 
 ### Alchemy node types
 
-[[src/Engine/Alchemy/ComponentFactory.cpp]] registers the node classes an `.ale` file can instantiate:
+[[src/Engine/Alchemy/ComponentFactory.cpp]] registers three kinds of Alchemy nodes.
 
 | Role | Node names in `.ale` | Purpose |
 |---|---|---|
@@ -97,7 +100,7 @@ textures = fx\beam.txm
 
 To try the game's other contrail, change just `vis_effect = gf_contrail01` in the existing `[Effect]`. Its `[VisEffect]` already pairs `gf_contrail01.ale` with CRC `-167668398`. Leave `particles = li_contrail` in the equipment. This changes every use of that effect.
 
-For a **single wing** comparison, leave the original effect unchanged and add these sections to the indicated files. Replace only the `HpContrail02` entry in `li_n_li_elite_loadout01`. The other wing keeps the original trail. To use the new trail on both wings of this loadout, change the equipment name on `HpContrail01` too.
+To compare trails **on the same ship**, add these definitions and replace only the `HpContrail02` entry in `li_n_li_elite_loadout01`. Every ship that spawns with this Navy loadout keeps the original trail on `HpContrail01`. The player's [saved equipment](#/guide/engine-and-light-upgrades?section=save-records-before-and-after-the-switch) is separate.
 
 ```ini
 ; DATA/FX/effects.ini

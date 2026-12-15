@@ -1,6 +1,6 @@
 ---
 title: Multiplayer client and server authority
-summary: Learn which events the client simulates, which decisions the server makes and how the decomp validates reports.
+summary: Trace a hit from the firing client to the damage update, then inspect the server checks for movement, docking and trade.
 cover: media/netcode-authority/cover.svg
 audience:
   - contributors
@@ -25,8 +25,6 @@ pipeline_test: false
 
 In multiplayer, the shooter's client decides whether a player's gun round hits. The server checks impacts from NPC rounds and applies damage in both cases. This split explains how a shot can appear to miss on the target's screen and still cause damage.
 
-The examples follow movement, combat, docking and trade through the client and server. They show which reports the original server trusted and where the decomp rejects invalid requests or logs unusual rates, ranges and speeds.
-
 :::media media/netcode-authority/fight_deciders.png
 caption: A player fighting a weapons platform: player rounds (green) use client hit detection, while platform rounds (red) are checked on the server and sent to the client.
 alt: A ship trading fire with a weapons platform; green and red callouts identify who checks each projectile for impact.
@@ -35,35 +33,33 @@ recipe: tools/harnesses/fl_probe/scenarios/scene_netcode_fight.ini
 
 ## Authority by event
 
-In the table, *ignored* means the [server checks](../security.md) reject a report. *Logged* means the server accepts the report and records the discrepancy, subject to the logging settings.
+The [server checks](../security.md) can reject a report or accept it and log a discrepancy. Logging depends on the server settings.
 
 | Event | Authority | Recipients | Server checks |
 |---|---|---|---|
 | Player movement | The player's client | The server relays positions to nearby players. | Rejects invalid position, time or orientation values and reports for other ships. Logs excessive speed over two seconds or between updates. Destroys ships beyond `[Server] max_distance_from_origin`. |
-| An NPC flies | Server (AI and physics) | The clients that see it | - |
+| NPC movement | Server (AI and physics) | The clients that see it | - |
 | Player gunfire | The player's client | The server notifies players who can see the ship. | Verifies ownership, checks the launcher and ammunition and deducts ammunition and power. |
 | Player projectile hit | The shooter's client | The server applies damage. | Rejects unrelated hits and ammunition that the firing player cannot use. Checks hit rate, range and impact point. |
 | NPC projectile hit | Server | Clients display projectiles and receive damage updates. | - |
 | Missile or torpedo impact | Server, except direct hits on player ships | The affected player's client reports direct hits to the server. | Rejects reports for other players' ships. Logs discrepancies between launcher and munition types. |
-| A missile, mine or countermeasure explodes | Server | Clients | - |
+| Missile, mine or countermeasure explosion | Server | Clients | - |
 | Player collision | The player's client, using speed and mass | Server | Rejects reports for other objects and negative or non-finite damage values. |
-| Two NPC objects collide | Server | Clients | - |
+| NPC collision | Server | Clients | - |
 | Destruction by a Badlands asteroid | The ship owner's client | Server | Rejects reports for other objects. |
-| A damaging zone (radiation, cloud) hurts a ship | Server, from its copy of the ship's position | Clients | - |
+| Radiation and cloud damage | Server, from its copy of the ship's position | Clients | - |
 | Shield, hull and equipment damage; destruction | Server | Clients that see the object | - |
-| Loot drops from a wreck | Server | Clients | - |
-| A tractor beam picks up loot | Server (range, hold space, the pull) | Clients | The server ignores requests for another player's ship. |
+| Wreck loot | Server | Clients | - |
+| Tractor beam pickup | Server (range, hold space, the pull) | Clients | The server ignores requests for another player's ship. |
 | Asteroid mining | The miner's client selects the asteroid, rolls for loot and determines quantity. | The server creates the loot. | Checks system, location, loot type, quantity and report rate. |
-| A ship docks | Server (dock queue, docking sphere) | Client | The server ignores landing reports outside the assigned docking sphere. |
-| A ship launches | Server (launch point, new ship) | Clients | - |
-| A ship enters a trade lane | The player's client announces it | Server, which passes it on | The server ignores requests for another player's ship. |
+| Docking | Server (dock queue, docking sphere) | Client | The server ignores landing reports outside the assigned docking sphere. |
+| Launch | Server (launch point, new ship) | Clients | - |
+| Trade lane entry | The player's client announces it | Server, which passes it on | The server ignores requests for another player's ship. |
 | Purchases and sales at a base | The client proposes a price. The server verifies it when possible. | The server updates credits and inventory. | The server [recalculates or caps amounts](../security.md#cash) and logs discrepancies. |
 | Equipment, cargo and hull health while docked | Client | The server stores the reported values. | The original cheat detector checks the next launch. The server logs unexplained increases in hull health. |
 | Player trade | Server | Both clients | Checks funds, inventory and cargo space. Monitors distance against the 1,500 m trade limit plus tolerance. |
 | Missions (offers, objectives, rewards) | Server (`Content.dll`) | Clients | - |
 | Chat and groups | Server (routes chat, keeps groups) | Clients | The sender of a chat line is the connection it came on. |
-
-The server validates incoming reports before applying their effects to the simulation.
 
 ```mermaid
 flowchart LR
@@ -100,16 +96,9 @@ flowchart LR
   %% anchor Cash -> AntiCheat::CashChange
 ```
 
-## Latency and server workload
-
-- **Local input response.** The client handles steering, acceleration, collisions and [gunfire](#/trail/firing-a-gun) in the input frame. A player can register a hit before the server receives the report.
-- **Server workload.** The server receives player movement and hit reports instead of simulating each player's flight and gun rounds. [[CObserver::Update]] stops adding records when a connection reaches 90% of its bandwidth limit (`BANDWIDTH_CEILING`). See [Ship position synchronisation](#/guide/netcode-ship-updates).
-
-The decomp adds [validation](#server-validation-in-the-decomp) to reports the original server trusted.
-
 ## Player and NPC hit detection
 
-For player gunfire, clients simulate the rounds. The shooter's client detects the hit and sends a report to the server, which applies damage.
+The client processes [gunfire](#/trail/firing-a-gun) in the same frame as the player's input. It can show an impact immediately. The target's health bar changes only after the server sends the damage update.
 
 ```mermaid
 sequenceDiagram
@@ -195,11 +184,13 @@ The server calculates damage from radiation and nebula clouds using its latest e
 
 ## Movement and position
 
-In multiplayer, the owning client runs physics for its own ship and sends position, orientation, throttle and timestamp reports ([[ClientObjDB_UpdateRemotePhysics]]) whenever its trajectory diverges from prediction. [[CStarSystem::SPObjUpdate]] moves the server's copy via remote correction and relays the report to observing clients without ever correcting the owner's position; NPCs, loot and missiles are simulated on the server and dead-reckoned on clients. See [Ship position synchronization](#/guide/netcode-ship-updates) for the packet layout, `SPObjUpdate` excerpt, pacing rules and view distances.
+[[ClientObjDB_UpdateRemotePhysics]] sends the ship's position, orientation, throttle and timestamp. [[CStarSystem::SPObjUpdate]] moves the server's copy and relays the report to nearby clients. The owner keeps flying locally. For NPCs, loot and missiles, the server runs the simulation and clients predict motion between updates.
+
+[[CObserver::Update]] defers updates when a client's send queue backs up. The [queue threshold](#/guide/netcode-ship-updates?section=bandwidth-throttling) is an average of 1,800 pending bytes over three samples.
 
 ## Damage, destruction and loot
 
-The server applies all damage. [[CStarSystem::MunitionCollision]] and [[CStarSystem::CollisionDamage]] build a [[DamageList]]. The target's [server wrapper](#/tree/server-objects) assigns projectile damage to an active shield or, if the shield is down, to the hull, a part or equipment. [[CObserver::DamageObject]] sends the result to clients in view. If the object runs out of hit points, [[CObserver::OnObjectDestroyed]] announces its destruction. Health bars reflect the server's values, so a client-reported hit takes a round trip to appear.
+The server applies all damage. [[CStarSystem::MunitionCollision]] and [[CStarSystem::CollisionDamage]] build a [[DamageList]]. The target's [server wrapper](#/tree/server-objects) assigns projectile damage to an active shield or, if the shield is down, to the hull, a part or equipment. [[CObserver::DamageObject]] sends the result to clients in view. If the object runs out of hit points, [[CObserver::OnObjectDestroyed]] announces its destruction.
 
 With PvP off in FLServer's configuration dialog (`g_AllowPvp`), [[CStarSystem::MunitionCollision]], [[CStarSystem::CollisionDamage]] and [[CStarSystem::Explode]] drop damage from a player's object to another player's object.
 
@@ -268,7 +259,7 @@ Movement reports arrive after the ship has moved. The position used for hit dete
 - **NPC fire.** The server checks its predicted player position. The local projectile supplies visual effects, so a visible near miss can still register as a hit.
 - **Zone damage and tractor beams.** Both use the server position. Damage can continue after the player appears to leave a radiation field.
 
-The [ship synchronization comparison](#/guide/netcode-ship-updates) compares normal turns with a probe test that limits outgoing position reports to one per second.
+In the [same turn with two update rates](#/guide/netcode-ship-updates?section=demonstration-with-a-one-second-limit-on-outgoing-reports), the server's position estimate was 1.8 m off after five seconds of normal flight. Limiting reports to one per second for the test increased the error to 58.3 m.
 
 ### Trust in client reports
 
@@ -307,7 +298,7 @@ Single player hosts the server inside the client process and passes messages thr
 | Setting | Where | Effect |
 |---|---|---|
 | PvP | FLServer's configuration dialog (`FLServer.cfg`) | Off: no damage from a player's object to another player's object |
-| `[AntiCheat] log_measured`, `hit_rate_margin`, `hit_range_margin`, `mining_rate_margin`, `speed_margin`, `teleport_margin`, `trade_distance_margin` | Server's `decomp_extended.ini` | Whether and from where measured reports are logged ([reference](../ini/decomp_extended.md#anticheat)) |
+| `[AntiCheat] log_measured`, `hit_rate_margin`, `hit_range_margin`, `mining_rate_margin`, `speed_margin`, `teleport_margin`, `trade_distance_margin` | Server's `decomp_extended.ini` | Which measurements the server logs and how far they can exceed the normal limits ([reference](../ini/decomp_extended.md#anticheat)) |
 | `[AntiCheat] mining_report_distance` (2000 m) | Server | How far a mined asteroid may lie from the ship and its zone |
 | `[Server] max_distance_from_origin` (750 000 m) | Server | Distance from the system's centre beyond which a player's ship is destroyed |
 | `[Server] object_update_radius` (10 000 m) | Server | Distance from a player within which the server runs NPCs, guns and timers |
@@ -315,10 +306,4 @@ Single player hosts the server inside the client process and passes messages thr
 | `[Group] max_members`, `block_invites_on_mission` | Server | Group size and the mission rule |
 | `[Trade] max_distance`, `[Market] max_good_price` | Client | The server expects the defaults (1500 m, 9 999 999 credits); other values produce log lines on a decomp server |
 
-The packet format determines which side handles each event. This division is fixed to keep decomp clients and servers compatible with their original counterparts.
-
-## Related pages
-
-- Systems: [Network and the server](#/atlas/network-and-server), [Projectiles, damage and shields](#/atlas/projectiles-damage-and-shields); trails [Firing a gun](#/trail/firing-a-gun), [Buying a commodity](#/trail/buying-a-commodity), [Docking at a base](#/trail/docking-at-a-base); the [server object tree](#/tree/server-objects).
-- Guide: [ship updates on the wire](#/guide/netcode-ship-updates).
-- Documents: [security.md](../security.md), [network_hardening.md](../network_hardening.md), [retail_bugs_fixed.md](../retail_bugs_fixed.md).
+See [server objects](#/tree/server-objects) for the classes that handle these events. The [commodity purchase](#/trail/buying-a-commodity) and [docking](#/trail/docking-at-a-base) trails follow individual requests across the network.

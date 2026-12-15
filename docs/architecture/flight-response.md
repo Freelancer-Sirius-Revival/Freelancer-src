@@ -26,7 +26,7 @@ symbols: [CThirdPersonCamera::TrackSpeed, CThirdPersonCamera::Solve]
 recipe: tools/harnesses/fl_probe/scenarios/scene_flight_response.ini
 :::
 
-The two runs differ only in `[Camera] chase_look_ahead_time` in `decomp_extended.ini`. The probe replays the same inputs at 60 simulation frames per second. It samples positions every 0.1 s. The readout estimates speed from the displacement over 0.4 s, with shorter intervals at the ends. Both runs passed through the same recorded positions.
+Both runs pass through the same recorded positions. Only `[Camera] chase_look_ahead_time` in `decomp_extended.ini` changes. The speed readout averages motion over up to 0.4 s.
 
 [[CThirdPersonCamera::Attach]] takes the position of `HpCockpit` and the ship's `camera_offset` from `DATA/SHIPS/shiparch.ini`. On the [Liberty Defender](#/guide/ship-anatomy?section=lights-engine-effects-cockpit-and-camera), `camera_offset = 8, 34` puts the camera 8 m up and 34 m aft of the hardpoint at rest.
 
@@ -59,34 +59,27 @@ In straight flight outside a drag zone, the engine pushes forward and drag oppos
 
 For a slower response at the same top speed, adjust mass in `shiparch.ini`. For a faster ship, adjust `max_force` in `DATA/EQUIPMENT/engine_equip.ini`. Lowering the engine's `linear_drag` also raises top speed, but it changes how quickly the ship slows after you release boost. Editing a shared engine affects every loadout that uses it. To offer a faster engine separately, see [Equipment dealers and ship upgrades](#/guide/engine-and-light-upgrades). Keep physics values consistent on clients and server.
 
-[[CShip::CollectForceComponents]] calculates thrust and drag for engine, thruster, cruise and trade lane modes. [[CShip::Update]] separately calculates damping for the IVP physics engine. It starts with hull `linear_drag` and adds engine drag while `engine->IsActive()` is true. Engine kill leaves only hull drag. In cruise, `CEEngine::GetCruiseDrag()` adds `CRUISE_DRAG = 3` from `DATA/constants.ini` to `engineArch->LinearDrag`. The game multiplies total drag by the current zone's `drag_modifier` and divides by mass to obtain damping. See [ship physics](#/guide/ship-anatomy?section=physics-body-and-controllers) for cruise, strafe and steering values.
+### Engine kill and zone drag
 
-```mermaid
-flowchart LR
-  Mode["Flight mode"] --> Engine["Normal: engine thrust / (engine + hull drag)"]
-  Mode --> Boost["Thruster: (engine + thruster thrust) / (engine + hull drag)"]
-  Mode --> Cruise["Cruise: cruise thrust / (engine + hull + CRUISE_DRAG)"]
-  Mode --> Kill["Engine kill: 0 thrust / hull drag only (glide)"]
-  Engine --> Zone["Multiply drag by zone drag_modifier"]
-  Boost --> Zone
-  Cruise --> Zone
-  Kill --> Zone
-  Zone --> Body["CShip::Update sets IVP linear damping (drag / mass)"]
-  %% anchor Mode -> CShip::CollectForceComponents
-  %% anchor Body -> CShip::Update
-```
+[[CShip::Update]] divides total drag by mass to set damping in the IVP physics engine. At zero throttle, the active engine still contributes 599 units of drag. Killing the engine leaves only 1 unit of hull drag. This is why a Defender coasts so much farther with its engine off.
+
+Inside a zone with `drag_modifier = 2`, damping doubles. At full throttle the Defender settles at **40 m/s** instead of 80. Cruise still reaches **300 m/s**. [[CEEngine::GetCruiseThrust]] multiplies the target speed by the ship's drag, including the zone multiplier and the extra `CRUISE_DRAG = 3` from `DATA/constants.ini`. Set `[Cruise] compensates_zone_drag = false` on both client and server to let the same zone slow cruise to 150 m/s.
+
+When debugging a speed discrepancy, check which calculation you are reading. [[CShip::GetSpeed]] estimates top speed using [[CShip::CollectForceComponents]]. In a zone this estimate uses `base drag × (1 + drag_modifier × immersion)`. The physics update uses `base drag × drag_modifier` as soon as the zone applies. At full immersion in the example above, the estimate uses triple drag while the ship experiences double drag.
 
 :::excerpt CShip::CollectForceComponents
-from: if \(thrustType == THRUST_EQUIP_ENGINE\)
-to: outLinearDrag = \(float\)\(\(double\)\(GetCurrentZone
-caption: Thrust and linear drag are summed per flight mode before hull drag and zone drag_modifier are applied.
+from: float const baseDrag
+to: outLinearDrag\);
+caption: The speed estimate adds the zone contribution to the original drag.
 :::
+
+See [ship physics](#/guide/ship-anatomy?section=physics-body-and-controllers) for strafe and steering values.
 
 ## Camera lag in a turn
 
-Pause during the bank at about 5 s. The hull has rolled while the view is still catching up. [[CThirdPersonCamera::Solve]] starts from the ship's orientation. When camera levelling is active it also adjusts the up direction. [[CThirdPersonCamera::TurnAndPlace]] limits how quickly the view rotates, then uses that orientation to place the camera.
+Pause the boost video during the bank at about 5 s. The hull has rolled while the view is still catching up. [[CThirdPersonCamera::Solve]] starts from the ship's orientation. When camera levelling is active it also adjusts the up direction. [[CThirdPersonCamera::TurnAndPlace]] limits how quickly the view rotates, then uses that orientation to place the camera.
 
-[[Archetype::CCliShipArchetype::Read]] reads the following keys from the ship's `[Ship]` section. The old `[ThirdPerson]` section in the cockpit INI is obsolete.
+[[Archetype::CCliShipArchetype::Read]] reads the following keys from the ship's `[Ship]` section. It ignores the old `[ThirdPerson]` section in the cockpit INI.
 
 | Desired change | Ship setting |
 | --- | --- |
@@ -94,7 +87,7 @@ Pause during the bank at about 5 s. The hull has rolled while the view is still 
 | Follow a sudden turn more quickly | Increase `camera_angular_acceleration` to let the turn rate build faster. `camera_angular_slerp_multiplier` caps the fraction of the remaining angle covered in a step. |
 | Change the limits for yaw or pitch | Set `camera_horizontal_turn_angle`, `camera_vertical_turn_up_angle` and `camera_vertical_turn_down_angle` in degrees. The reader clamps each to 0–90. |
 
-The original applies the first two rotation limits once per frame. Higher frame rates let the camera catch up faster. The decomp always scales both limits by 60 times the [frame duration](#/guide/game-loop) in seconds (CB-174 in [retail_bugs_fixed.md](../retail_bugs_fixed.md)). At 60 fps the factor is one.
+The original applies `camera_angular_acceleration` and `camera_angular_slerp_multiplier` once per frame. Higher frame rates let the camera catch up faster. The decomp always scales both limits by 60 times the [frame duration](#/guide/game-loop) in seconds (CB-174 in [retail_bugs_fixed.md](../retail_bugs_fixed.md)). At 60 fps the factor is one.
 
 ## Space dust and zone boundaries
 

@@ -40,23 +40,27 @@ Cnd_DistVec = inside, King, -32700, 150, -26700, 50
 Act_GiveObjList = King, north
 ```
 
-`outbound` and `north` are separate `[ObjList]` sections, each with one `GotoVec`. The timer starts when `depart` becomes active. After four seconds King receives the first order and the mission starts checking his distance from the fixed point. On each heartbeat [[CCndDistVec::Matches]] compares the squared distance with the squared radius. King can cross the boundary between two checks.
+Four seconds after `spawn` activates `depart`, King receives the `outbound` order. The mission starts checking his distance from the checkpoint on each server heartbeat ([[CCndDistVec::Matches]]). Both orders come from `[ObjList]` sections in `tools/harnesses/fl_probe/scenarios/mission/checkpoint.ini`.
 
-The probe draws the sphere at the INI coordinates. It switches captions when it sees each new order for King. In this run the last position sample before the second order was 53 m from the centre and the next was 48 m away. The turn takes time because the [pilot still has to steer](#/guide/npc-ai).
+```ini
+[ObjList]
+nickname = outbound
+Avoidance = false
+GotoVec = goto_no_cruise, -32630, 150, -26700, 20, false, 50
 
-### Running the sample
-
-The complete mission is `tools/harnesses/fl_probe/scenarios/mission/checkpoint.ini`. From the repository root, run the following command with a built game. The probe loads a test save and stages the mission in its own game directory.
-
-```powershell
-python -m tools.harnesses.fl_probe run tools/harnesses/fl_probe/scenarios/scene_mission_checkpoint.ini --out-dir <out-dir>
+[ObjList]
+nickname = north
+Avoidance = false
+GotoVec = goto_no_cruise, -32730, 150, -26810, 20, false, 50
 ```
 
-To make King turn earlier, raise the final `Cnd_DistVec` value to `100` and change the scenario's `radius` to match. To keep the same turn point but delay departure, change only `Cnd_Timer`. A moving checkpoint needs `Cnd_DistShip` and a second object label in place of the three coordinates.
+**King turns about 120 m before his waypoint.** He flies east along the X axis. The near edge of the checkpoint is at X = -32750, 50 m before its centre and 120 m before the `outbound` destination at -32630. The two samples either side of the order change put him 53 m and 48 m from the centre. Entering the sphere replaces his order immediately. His [pilot AI](#/guide/npc-ai) still has to fly the turn.
+
+To move the turn 50 m earlier, change the radius in `Cnd_DistVec` from `50` to `100`. Update `radius` in `scene_mission_checkpoint.ini` to keep the yellow overlay aligned. Changing `Cnd_Timer` delays or advances departure without moving the checkpoint. For a moving checkpoint, use `Cnd_DistShip` with a second object label in place of the coordinates.
 
 ## Mission start and trigger activation
 
-In `DATA/MISSIONS/M01A/m01a.ini`, the same trigger system coordinates cutscenes, patrols and dialogue. A fresh mission starts the triggers with `InitState = ACTIVE`. M01A has two. `bse_play_2xe` waits for the player to enter Manhattan. `tr_initialize_init` immediately activates `tr_fp7_cam`, which waits for `Cnd_SpaceEnter` before starting the [Freeport 7 camera sequence](#/guide/thorn-scenes).
+On a fresh start, `DATA/MISSIONS/M01A/m01a.ini` activates two triggers marked `InitState = ACTIVE`. `bse_play_2xe` waits for the player to enter Manhattan. `tr_initialize_init` immediately activates `tr_fp7_cam`, which waits for `Cnd_SpaceEnter` before starting the [Freeport 7 camera sequence](#/guide/thorn-scenes).
 
 ```ini
 [Trigger]

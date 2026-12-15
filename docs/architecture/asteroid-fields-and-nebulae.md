@@ -16,7 +16,9 @@ symbols:
   - NebulaClouds
 ---
 
-A distant speck in Tau-31 can disappear as you approach it. Freelancer scatters flat, textured triangles called **billboards** in front of the camera. It places solid ice crystals separately, on a grid. Increasing the billboard count makes the horizon look busier without putting another obstacle in the flight path.
+The distant ice crystals in Tau-31 disappear as you approach them. These **billboards** are textured triangles scattered in front of the camera. The solid crystals occupy a separate grid, so increasing the billboard count adds no obstacles to the flight path.
+
+Nebulae also use different effects at a distance and up close. In Omicron Theta, textured sheets and patches form the outlines of three clouds. Inside the Malvinas cloud in Tau-37, fog limits how far you can see through the asteroid field.
 
 :::media media/asteroid-fields-and-nebulae/ice.mp4
 caption: Tau-31 (Bw10), same camera path at 240 m/s. Watch the large crystal pass overhead on the left. The right view hides only the static meshes. Distant specks and small drifting pieces remain.
@@ -85,9 +87,9 @@ shape = asteroid_ice_block
 size = 55, 75
 ```
 
-At full detail, [[AsteroidBillboardBlock::EnsureRocks]] allocates 800 slots. `start_dist` positions the sphere where the client scatters them. `fade_dist_percent` softens its outer edge. [[AsteroidBillboardBlock::PlaceRock]] replaces crystals that leave this volume as the camera moves. Some slots lie outside the view or fade out, which is why the frame contains fewer than 800 triangles.
+At full detail, [[AsteroidBillboardBlock::EnsureRocks]] allocates 800 slots in a sphere ahead of the camera. With `start_dist = 1000`, the sphere starts 1 km ahead and extends to about 5.67 km. `fade_dist_percent` softens its outer edge. [[AsteroidBillboardBlock::PlaceRock]] replaces crystals that leave the sphere as the camera moves. Only a fraction of the 800 slots appear on screen.
 
-The **near edge** depends on `fill_dist` and `cube_size`. [[CliAsteroid::ApplyDetail]] scales the fill distance by the detail slider and the decomp's `[Asteroids] distance_scale`. The captures use full asteroid detail and the original distance scale of 1.
+A billboard inside that sphere can still be invisible. [[CliAsteroid::ApplyDetail]] hides billboards up to the static mesh cutoff, which depends on `fill_dist`, the detail slider and the decomp's `[Asteroids] distance_scale`. The captures use full detail and the original scale of 1.
 
 | Depth along the camera direction | Original distances | Decomp default, scale 3 |
 |---|---:|---:|
@@ -95,7 +97,7 @@ The **near edge** depends on `fill_dist` and `cube_size`. [[CliAsteroid::ApplyDe
 | Static cells finish fading and billboards start to appear | 1,250 m | 3,750 m |
 | Billboard near fade ends | 1,625 m | 4,125 m |
 
-[[CliAsteroid::DrawNearField]] measures cell depth from a point 375 m behind the camera and adds the same margin to its cutoff. Measured from the camera, the mesh fades over the final half cube (150 m) before the fill distance. The billboard fade spans the next 375 m (`1.25 × cube_size`). Tripling the fill distance moves both transitions out by 2,500 m and leaves their widths unchanged.
+[[CliAsteroid::DrawNearField]] fades static cells over the last half cube (150 m). Billboards fade in over the next 375 m (`1.25 × cube_size`). Increasing `fill_dist` keeps both fades the same width but leaves less of the sphere visible. If the cutoff passes 5.67 km, no billboards appear with these settings.
 
 :::excerpt AsteroidBillboardBlock::FadeRock
 from: if \(depth < m_NearFadeEnd\)
@@ -129,7 +131,7 @@ To give a cloud a finer edge, try Napo's combination of smaller patches and a hi
 
 ## Tau-37 fog and cloud puffs
 
-In Tau-37 (`Ew01`), the Malvinas cloud and the mineable rocks share a centre at `-1789, 0, 17393`. They occupy two ellipsoids. The cloud extends 10 km along the Z axis and the rocks extend 8 km. An approach along that axis takes you through roughly 2 km of fog before you enter the asteroid zone. You can already see nearby rocks from outside it.
+In Tau-37 (`Ew01`), the Malvinas cloud and the mineable rocks share a centre at `-1789, 0, 17393`. They occupy two ellipsoids. Along the Z axis, the cloud extends 10 km from the centre and the rocks extend 8 km. At 300 m/s it takes about 6.7 seconds to cross the 2 km of fog between the two boundaries. Nearby rocks come into view before you cross the second boundary.
 
 :::media media/asteroid-fields-and-nebulae/cloud.mp4
 caption: Tau-37 (Ew01), approaching the Malvinas field at 300 m/s. The first rocks appear about three seconds before the camera crosses the asteroid zone boundary. The label tracks the camera position, calculated from the zone dimensions.

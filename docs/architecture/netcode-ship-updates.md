@@ -68,7 +68,9 @@ The client passes an [[SPObjUpdateInfo]] to `IServer::SPObjUpdate`. RemoteServer
 | `ThrottleBits` | the throttle from 0 to 1, 0 while engine kill is on | 1 byte, times 127 like the orientation |
 | `Timestamp` | seconds since the client created the ship, the sum of its frame times | a float, 4 bytes |
 
-Each orientation component has a resolution of 1/127. Server updates use the same packet layout ([[CommonUpdateObjectInfo]]), but their timestamps start when the receiving player enters the system. Client timestamps start when the client creates its ship. Receivers compare timestamps only for the same object.
+The original client leaves `ThrottleBits` uninitialised, so other players typically see zero throttle. The decomp fills this byte on every report ([CB-137](../retail_bugs_fixed.md)). This fix and the timing changes below follow FLSharp in [Freelancer HD Edition](../hd_edition.md). Both preserve compatibility with original clients and servers.
+
+Server updates use the same packet layout ([[CommonUpdateObjectInfo]]), but their timestamps start when the receiving player enters the system. Receivers compare timestamps only for the same object.
 
 ### Update timing
 
@@ -136,16 +138,16 @@ caption: Four update triggers and the minimum send interval
 
 [[ShipTurnThreshold]] computes the turn threshold in degrees as `15 × √(top turn rate) / √(radius)`, capped at 30°. The radius is in metres. To calculate top turn rate, divide the mean X and Y `steering_torque` by the mean X and Y `angular_drag` in `shiparch.ini`, then convert radians per second to degrees per second. Nonpositive inputs use the 30° fallback.
 
-The receiver fits a trajectory through three samples. If two arrive only one frame apart, tiny position differences can distort that prediction. The minimum interval separates the samples, and the two-second heartbeat limits drift. Both changes preserve the original packet format.
+The receiver fits a trajectory through three samples. If two arrive only one frame apart, tiny position differences can distort that prediction. The minimum interval separates the samples, and the two-second heartbeat limits drift.
 
 ## Server processing of ship updates
 
 [[ServerThreadProc]] targets 30 ticks per second (`s_ServerFramePeriod` is 1/30 s). At the start of each tick the server processes incoming packets before advancing the simulation.
 
-[[Server::IServerImpl::SPObjUpdate]] drops an update when:
+[[Server::IServerImpl::SPObjUpdate]] checks the sender and the reported position before moving the ship.
 
-- the object is not the sender's own ship, or the position, timestamp or orientation is not valid: not finite, or a quaternion whose length is not between 0.9 and 1.1 ([[AntiCheat::AcceptObjUpdate]], logged);
-- the position lies more than `[Server] max_distance_from_origin` (750000 m) from the system's origin; the server then destroys the ship ([[PlayerData::CheckPositionBound]]).
+- [[AntiCheat::AcceptObjUpdate]] rejects reports for another ship, non-finite values and orientation quaternions with lengths outside 0.9 to 1.1.
+- [[PlayerData::CheckPositionBound]] destroys the ship if the reported position exceeds `[Server] max_distance_from_origin` (750,000 m by default).
 
 `AcceptObjUpdate` compares average speed over two seconds and displacement between consecutive updates with cruise speed. It logs values beyond `[AntiCheat] speed_margin` or `teleport_margin` and still accepts the update. These measurements pause during trade lane travel and briefly after launch, lane travel, a jump or landing.
 
@@ -188,7 +190,7 @@ caption: When several NPCs need position corrections, the server updates the one
 
 ### View distances
 
-[[CObserver::ShouldBeVisible]] measures from the player's ship to the object:
+[[CObserver::ShouldBeVisible]] measures distance from the player's ship. The decomp makes the original distances configurable in [`decomp_extended.ini`](../ini/decomp_extended.md#visibility). Increasing them can bring more objects into view and fill the send queue sooner.
 
 | Object | Seen within | Key |
 |---|---|---|
@@ -220,7 +222,7 @@ The maximum distance between two unit vectors is 2.0. At 2,000 m or farther, tur
 
 ### Bandwidth throttling
 
-Before sending a create, destroy or update message, the observer checks the client's DirectPlay send queue through RemoteClient.dll. [[CDPClientProxy::UpdateQueueHistory]] samples queued bytes at most once per second and multiplies the last three samples' average by 0.0005. At 0.9 (1,800 bytes on average), the observer stops sending for this tick. Objects waiting longest for an update have priority next tick. The single-player transport always returns 0.
+Before sending a create, destroy or update message, the observer checks how many bytes are waiting for that client in the server's proxy and DirectPlay queues. [[CDPClientProxy::UpdateQueueHistory]] samples queued bytes at most once per second and multiplies the last three samples' average by 0.0005. An average of 1,800 bytes gives a score of 0.9, the cutoff for that tick. For example, one sample of 5,400 bytes and two samples of zero reach the same cutoff. Objects waiting longest for an update have priority next tick. The single-player transport always returns 0.
 
 ## Client dead reckoning
 
@@ -262,7 +264,7 @@ recipe: tools/harnesses/fl_probe/scenarios/scene_netcode_trailing.ini
 - **Ordered delivery.** [[CDPClient::Send]] and [[CDPServer::SendTo]] request guaranteed, ordered delivery. If DirectPlay retransmits a lost datagram, later messages wait and may arrive together.
 - **Transit delay.** A remote player's update travels to the server, waits up to 33 ms for a server tick and travels to the receiving client. At 100 m/s, 150 ms of delay puts a ship about 15 m behind its current position.
 - **Prediction during gaps.** Without a new report the receiver continues the last estimated turn or acceleration. The acceleration term grows with time squared. The next report starts a gradual correction.
-- **Bandwidth limits.** When a connection reaches the bandwidth threshold, the server defers remaining updates and newly visible object records.
+- **Bandwidth limits.** When a connection reaches the send queue threshold, the server defers remaining updates and newly visible object records.
 
 This second experiment delays **incoming NPC updates** by 250 ms. It uses normal outgoing player reports. The server continues simulating the NPC while the client waits for the delayed samples.
 
@@ -319,44 +321,3 @@ In single player, `rpclocal.dll` connects the client and server in one process. 
 - [[ClientObjDB_UpdateRemotePhysics]], [[CObserver::Update]] and [[Server::IServerImpl::SPObjUpdate]] return at once.
 - During `CREATESHIP`, [[CClientShipGameobj::Find]] looks up the server's [[CObject]] by ID. The client wraps this shared instance without exchanging positions.
 - [[CObserver::AddTrackedObject]] marks each object as created immediately. All objects count as visible.
-
-## Visibility and update settings
-
-| Key or file | Read by | Default | Effect |
-|---|---|---|---|
-| `[Visibility] npc_view_distance` | server | 2500 m | Distance within which a client gets NPC ships, solars and loot. |
-| `[Visibility] player_view_distance` | server | 5000 m | Distance within which a client gets another player's ship. |
-| `[Visibility] group_view_distance` | server | 10000 m | The same for group mates. |
-| `[Server] object_update_radius` | server | 10000 m | Distance from a player's ship within which the server runs objects. |
-| `[Server] max_distance_from_origin` | server | 750000 m | A player's update beyond it destroys the ship. |
-| `[AntiCheat] speed_margin`, `teleport_margin` | server | 100 % | Margins above cruise speed before the server logs a player's speed or step. |
-
-Increasing view distance sends more creation and update messages, so clients can reach the bandwidth limit sooner. The sync tolerances (2 m, 0.5 and 5 s), distance scaling (500 m, 0.002 and 10), server tick rate (30 Hz) and queue limit (0.9) are fixed in code. The [settings reference](../ini/decomp_extended.md) lists configurable values.
-
-## Differences from the original
-
-- **Throttle replication.** The original client leaves the throttle field uninitialized, so other players typically see zero throttle. The decomp sends the actual throttle, or zero during engine kill ([CB-137](../retail_bugs_fixed.md), [deviations](../deviations.md)).
-- **Paced updates.** The original sync test allows long gaps in steady flight and consecutive sends during turns. The decomp adds a two-second heartbeat, a minimum interval and extra checks for turns and engine kill (CB-202). Both pacing and throttle replication are always active and follow the FLSharp fixes included in [Freelancer HD Edition](../hd_edition.md).
-- **Movement validation.** The original server accepts every movement report. The decomp rejects invalid values and reports for other objects, then [logs unusual speeds and position changes](../security.md).
-- **View distances.** The decomp makes the original three distances configurable. Event delivery still depends on visibility.
-- **Launch position.** Starting at the correct end of the docking ring path eliminates the backwards jump other players saw at launch (GA-211, always on).
-
-The packet layout remains compatible in both directions. Decomp clients can join original servers.
-
-## Ship synchronization source files
-
-- [[src/Freelancer/Client/Space/Objects/ClientObjDB.cpp]]: the client's sync test, the paced updates and the update it sends.
-- [[src/Game/Common/Physics/RemotePhysics.cpp]] and [[src/Game/Common/Physics/DeadReckonedVector.cpp]]: the prediction, the sync test and the controller that moves a copy (Common.dll, used by the client and the server).
-- [[src/Game/Server/Space/IServerS.cpp]], [[src/Game/Server/Space/StarSystem.cpp]] and [[src/Game/Server/AntiCheat.cpp]]: server update handling, validation, forwarding and launch positions.
-- [[src/Game/Common/Objects/LaunchAction.cpp]]: the launch path a client flies from a docking ring, and where it starts.
-- [[src/Game/Server/Space/Observer.cpp]]: per-client updates, visibility and bandwidth limits.
-- [[src/Network/RemoteCommon/CommonPacketCodecs.cpp]]: the packet's bytes.
-- [[src/Freelancer/Client/Space/IClientS.cpp]]: the client's handlers of create, update and destroy.
-
-## Related
-
-- Guides: [Multiplayer client and server authority](#/guide/netcode-authority).
-- Systems: [Network and the server](#/atlas/network-and-server), [Physics and collision](#/atlas/physics-and-collision).
-- Trees: [Server object classes](#/tree/server-objects).
-- Trails: [Spawning a ship](#/trail/spawning-a-ship), [Firing a gun](#/trail/firing-a-gun), [Docking at a base](#/trail/docking-at-a-base), [Riding a trade lane](#/trail/riding-a-trade-lane).
-- Security: [network_hardening.md](../network_hardening.md) for the checks on every packet.

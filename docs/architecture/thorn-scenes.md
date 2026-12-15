@@ -1,6 +1,6 @@
 ---
 title: Thorn cutscenes and camera animation
-summary: How mission triggers start Thorn (.thn) cutscenes, how Lua events control camera motion and tracking, and how to return to flight.
+summary: Edit the Freeport 7 camera path, aim and shot timing, then learn how a mission can return control to the pilot.
 cover: media/thorn-scenes/cover.svg
 audience:
   - modders
@@ -37,7 +37,9 @@ Act_ActTrig = tr_fp7_cam_end
 | None | Uses `Player` and keeps the starting transform. |
 | `, 3600, 1000, -21000` | Uses `Player` and sets the origin to those integer coordinates with identity rotation. |
 
-The camera aims at a separate marker called `Lookat_FP7`. The script already places the shot in system coordinates. Supplying the station coordinates again would shift the whole shot. [[IClientImpl::SendServerRequestSpaceScript]] selects the starting transform and [[CScriptCamera::Update]] advances Thorn in whole milliseconds each frame, composing the script's local camera pose onto that origin:
+The script already places the camera and its target (`Lookat_FP7`) in system coordinates. Supplying the station coordinates again would shift the whole shot.
+
+[[IClientImpl::SendServerRequestSpaceScript]] selects the starting transform. Each frame, [[CScriptCamera::Update]] advances Thorn in whole milliseconds and applies that transform to the animated camera.
 
 :::excerpt CScriptCamera::Update
 from: const int deltaMs
@@ -45,9 +47,9 @@ to: base->MarkViewDirty\(\);
 caption: CScriptCamera ticks Thorn playback and transforms the animated camera into world space.
 :::
 
-## Parallel events and timeline
+## Camera event timing
 
-Thorn evaluates all active events in a script against one shared clock (`m_Script->TickPlayback`). In `m01a_fp7_01.thn`, the camera move, the rising target marker and the `LOOK_AT` attachment all start at `0 s` and overlap for different durations:
+Thorn measures each event's start time from the beginning of the script. In `m01a_fp7_01.thn`, three animations begin together. The target stops rising first, then the camera stops moving. The camera can continue tracking its target even after reaching the end of the path.
 
 :::media media/thorn-scenes/timeline.svg
 caption: In m01a_fp7_01.thn, the camera follows Path_shot1 for 35 s. It tracks Lookat_FP7 for 47.967 s, including the first 20 s while the marker rises.
@@ -58,7 +60,7 @@ symbols: [CThornEvent::TickPathAnim, CThornEvent::TickAttachEntity, CThornEvent:
 ## Camera path and control points
 
 :::media media/thorn-scenes/path.png
-caption: The probe runs the opening script without the later cuts. It records the moving camera, then switches to an overhead view. The camera reaches the second control point around 15 seconds and the last at 35.
+caption: Overhead view of the full path without the later camera cuts. The camera reaches the second control point around 15 seconds and the last at 35.
 alt: Freeport 7 and the curved camera approach, with timestamps from 0 to 35 seconds.
 symbols: [CThornEvent::TickPathAnim]
 recipe: tools/harnesses/fl_probe/scenarios/scene_thorn_camera.ini
@@ -85,13 +87,13 @@ To reshape the route, find the `MOTION_PATH` entity named `Path_shot1`. Its `pat
 :::excerpt CThornEvent::TickPathAnim
 from: const float percent = EvaluateControlBackedCurve
 to: Copy3\(&position, &worldPosition\);
-caption: Path_shot1 samples a local position at the curve progress and transforms it by the motion path entity's pose.
+caption: TickPathAnim converts a point on Path_shot1 from path coordinates to world coordinates.
 :::
 
 ## Camera aim and vertical framing
 
 :::media media/thorn-scenes/shot1.mp4
-caption: Camera_shot1 approaches Freeport 7 for 35 s and tilts up for the first 20 s. The probe omits the convoy to keep the tower visible and advances the clock by 50 ms per frame (20 fps).
+caption: Watch the tower as the camera approaches Freeport 7. The convoy is absent so the tower stays visible during the tilt.
 alt: Video of Camera_shot1 sweeping around Freeport 7 and tilting up toward the central tower.
 symbols: [CScriptCamera::Update, CThornEvent::TickPathAnim, CThornEvent::TickAttachEntity]
 recipe: tools/harnesses/fl_probe/scenarios/scene_thorn_camera.ini

@@ -18,7 +18,7 @@ pipeline_test: false
 
 In the original game, adding `lgt_effect` to a beam in `effects.ini` can crash the client when the bolt hits something or expires. The light animation can keep asking for the position of an object the game has already freed. The decomp fixes this by detaching the light before releasing the object ([CB-055](../retail_bugs_fixed.md)).
 
-A visible light needs both a running animation and a free light slot on the surface it illuminates. The Newark deck shows when the light switches off. Six simultaneous explosions in the Badlands show what happens when the ship runs out of slots.
+Even an active light can disappear from a surface if other lights fill the object's slots. In the Badlands example, the original four-slot limit lets only three of six simultaneous explosions light the ship.
 
 ## Beam light lifetime at Newark Station
 
@@ -32,7 +32,7 @@ recipe: tools/harnesses/fl_probe/scenarios/scene_beam_lights_newark.ini
 
 ### Visual effect and light animation
 
-The probe changes the existing `[Effect]` in `DATA/FX/effects.ini` and adds a `[LightAnim]` in `DATA/FX/lightanim.ini`. The animation deliberately runs for 21 seconds. The bolt lasts at most 0.8 seconds.
+The Newark comparison changes the existing `[Effect]` in `DATA/FX/effects.ini` and adds a `[LightAnim]` in `DATA/FX/lightanim.ini`. The animation deliberately runs for 21 seconds. The bolt lasts at most 0.8 seconds.
 
 ```ini
 ; DATA/FX/effects.ini
@@ -97,7 +97,7 @@ caption: The final test removes candidates from the capped list without searchin
 
 ## Lit geometry and additive particles in one frame
 
-This is a **separate Badlands encounter** with a single explosion at the upper left. Select draw **111** in `s02` and turn on **Mask** to locate a fragment. Compare it with draws **192–194** in `s05`. The fragment receives lighting while its mesh is drawn. The later flash adds colour to visible pixels around it.
+In this second Badlands encounter a single ship explodes at the upper left. Select draw **111** in `s02` and turn on **Mask** to locate a fragment. Compare it with draws **192–194** in `s05`. The fragment receives lighting while its mesh is drawn. The later flash adds colour to visible pixels around it.
 
 :::frame media/scene-rendering-frame-anatomy/li01-badlands/frame.json
 caption: Draw 111 has lighting and depth writes on. Draw 192 has both off and still tests against the depth of the debris.
@@ -107,7 +107,8 @@ stage: s02
 
 The viewer's `LIGHTING` flag shows whether a draw uses fixed-function lighting. The active light counts in the six-explosion comparison come from the probe's separate light counter. To change the rings or sparks themselves, see [Alchemy particle effects](#/guide/alchemy-effects).
 
-## Reproducing the lighting comparisons
+## Spotlight falloff in cutscenes
 
-- For Newark, run `scene_beam_lights_newark.ini` with `--set data_files=off` into the `stock` subdirectory, then with the staged light definition into its parent. Both runs use the same simulation timing.
-- For the explosions, run `scene_object_lights_explosions.ini` with `--setting "[Lighting] object_light_count = 4"` into the `four` subdirectory, then with the default eight slots into its parent. The expected peak counts are four and seven.
+Sharp bands across a face can come from a single spotlight. When Trent first meets Orillion on the Osiris, some Thorn lights use the same angle for the fully lit cone and its outer edge. That leaves no room for the light to fade. Increasing `object_light_count` has no effect on the edge.
+
+Following [BC46's lighting fix](../deviations.md#spotlight-falloff-in-base-interiors), [[CEngineLight::SetLight]] divides the inner angle by 1.75 when both angles are equal and positive. The outer edge stays where the script placed it.

@@ -18,7 +18,7 @@ symbols:
 
 Two identical Defenders turn hostile. One flies past the player at close range while the other fires from a standstill. In this example, only the **state graph** (`state_graph.db`) differs. **Order priority** controls whether the pilot can abandon a route. **Pilot personality** settings shape the manoeuvre itself.
 
-## Hostile contact with two different state graphs
+## FIGHTER and TRANSPORT responses to a stationary target
 
 Both Defenders use the Liberty Navy fighter `li_n_li_elite_d1-3` from `DATA/MISSIONS/npcships.ini`. The test mission copies its `[NPCShipArch]` twice, keeping the hull, loadout and `pilot = pilot_military_med`. One copy keeps `state_graph = FIGHTER`. The other gets `state_graph = TRANSPORT`. Neither ship has flight orders.
 
@@ -61,7 +61,7 @@ For the first flight, start at row **7**. Read column **2** to see whether `Buzz
 
 ## Readiness checks and weighted choices
 
-[[IBehaviorManager::ScoreCandidateBehaviors]] tests candidates in column order. Each behaviour reports whether it can run in the current situation. A weight of `0.05` can win every draw if nothing else is ready.
+[[IBehaviorManager::ScoreCandidateBehaviors]] tests candidates in column order. Each behaviour reports whether it can run in the current situation. Weights are relative. If `Buzz` is the only behaviour ready, it wins every draw even with a weight of `0.05`.
 
 ```mermaid
 flowchart TD
@@ -138,7 +138,7 @@ Act_SetVibe = courier, Player, REP_HOSTILE_MAXIMUM
 Act_SetVibe = patrol, Player, REP_HOSTILE_MAXIMUM
 ```
 
-Place `SetPriority` **before** the flight order. [[CObjListSetPriority::Execute]] changes the ship's priority and immediately advances to the next item. The probe recorded these two priority values on the submitted orders.
+Place `SetPriority` **before** the flight order. [[CObjListSetPriority::Execute]] changes the ship's priority and immediately advances to the next item.
 
 | List | Priority | Effect while flying |
 | --- | --- | --- |

@@ -1,0 +1,160 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"
+     width="1200" height="692" viewBox="0 0 1200 692" role="img" aria-labelledby="title description">
+  <title id="title">Near and distant draw buckets in open space</title>
+  <desc id="description">A ship at 2 km and station at 12 km enter bucket 0. At 90 km a visible planet enters bucket 2 and a ship is rejected. The renderer draws the star sphere, the distant planet without depth testing, then the station and ship with depth testing.</desc>
+  <defs>
+    <linearGradient id="space" x2="1" y2="1">
+      <stop stop-color="#0d1d32"/><stop offset="1" stop-color="#060e1a"/>
+    </linearGradient>
+    <radialGradient id="sky" cx=".28" cy=".45" r=".75">
+      <stop stop-color="#283955"/><stop offset=".65" stop-color="#0e1b31"/><stop offset="1" stop-color="#070e1a"/>
+    </radialGradient>
+    <radialGradient id="surface" cx=".18" cy=".22" r=".86">
+      <stop stop-color="#ffe2a1"/><stop offset=".43" stop-color="#df9757"/>
+      <stop offset=".75" stop-color="#945240"/><stop offset="1" stop-color="#432b38"/>
+    </radialGradient>
+    <radialGradient id="shade" cx=".12" cy=".22" r=".9">
+      <stop offset=".4" stop-color="#13132a" stop-opacity="0"/>
+      <stop offset="1" stop-color="#080f21" stop-opacity=".91"/>
+    </radialGradient>
+    <clipPath id="disc"><circle r="50"/></clipPath>
+    <g id="planet">
+      <circle r="53" fill="#ffb25d" opacity=".16"/>
+      <g clip-path="url(#disc)">
+        <circle r="50" fill="url(#surface)"/>
+        <g transform="rotate(-16)" fill="none" stroke="#ffe0a2">
+          <path d="M-55-27 Q0-5 55-27 M-54 9 Q0 32 54 9" opacity=".33" stroke-width="9"/>
+          <path d="M-55-31 Q0-10 55-31 M-55-17 Q0 2 55-17 M-55 28 Q0 47 55 28" opacity=".62" stroke-width="2"/>
+          <path d="M-55-6 Q0 16 55-6 M-55 21 Q0 41 55 21" stroke="#8c483a" opacity=".5" stroke-width="5"/>
+        </g>
+        <circle r="50" fill="url(#shade)"/>
+      </g>
+      <circle r="50" stroke="#ffce88" stroke-width="1.7" fill="none"/>
+    </g>
+    <!-- Liberty Defender, viewed from above. -->
+    <g id="wing">
+      <path d="M8 6 6 13 10 36 -2 32 -5 38 -22 29 -33 12 -29 6Z" fill="#32658c" stroke="#8fdcff" stroke-width="1.8"/>
+      <path d="M6 13 10 36 -2 32Z M6 13 -5 38 -22 29Z" fill="#78b8da"/>
+      <path d="M7 11 -2 32 M6 13 -21 29 M5 13 -29 17 M-6 36 -11 27" fill="none" stroke="#234666" stroke-width="1.5"/>
+      <path d="M-24 27 -17 25 -8 27 -10 30 -21 30Z" fill="#153351" stroke="#72c4e7"/>
+    </g>
+    <g id="ship" stroke-linejoin="round">
+      <path d="M-44-5 -62 0 -44 5" fill="#7adfff"/>
+      <path d="M-44-3 -55 0 -44 3" fill="#fff3cd"/>
+      <use xlink:href="#wing"/>
+      <use xlink:href="#wing" transform="scale(1 -1)"/>
+      <path d="M-39-10 -19-13 9-9 12-6 26-6 29-8 41-6 46-3 46 3 41 6 29 8 26 6 12 6 9 9 -19 13 -39 10Z"
+            fill="#44769b" stroke="#bceaff" stroke-width="1.8"/>
+      <path d="M44-2 37-5 31-4 33 0 31 4 37 5 44 2Z" fill="#0b2139"/>
+      <path d="M27-7 V7 M23-7 V7 M19-7 V7" stroke="#b6dff3" stroke-width="2.2"/>
+      <path d="M8-7 -17-11 -17 11 8 7Z" fill="#204567"/>
+      <path d="M-34-4 -17-7 -17 7 -34 4Z" fill="#9ac9df"/>
+      <path d="M-30-17 -38-17 -46-12 -46 12 -38 17 -30 17 -32 0Z" fill="#336284" stroke="#b5ecff" stroke-width="1.8"/>
+      <path d="M-36-8 H-42 M-36 8 H-42" stroke="#132e47" stroke-width="5"/>
+      <path d="M-34-16h3 M-34 16h3 M45 0h3" stroke="#ecfcff" stroke-width="3"/>
+    </g>
+    <!-- Newark Station, with its open cylindrical frame and tapered mast. -->
+    <g id="station" stroke-linejoin="round" stroke-width="1.5" stroke="#a9e3ff">
+      <path d="M-41 41V55L-33 48V41Z M-54-29V37L-48 40V-27Z M-26-26V39L-15 35V-28Z" fill="#5285a3"/>
+      <path d="M-54-28Q-33-19-14-26V-32Q-30-26-54-35Z
+               M-54-5Q-32 0-15-6V-1Q-32 6-54 1Z
+               M-54 35Q-34 42-15 33V39Q-31 48-54 40Z" fill="#94c2d6"/>
+      <path d="M-51-24V-6M-51 4V32M-21-19V-10M-21 7V32" stroke="#284461" stroke-dasharray="4 2"/>
+      <path d="M-24-2 -14-2 -11-8 9-12 39-9 43-6 43 2 37 6 29 22 33 23 32 26 21 24 21 21 25 21 17 10 -2 9 -13 3 -24 3Z" fill="#396687"/>
+      <path d="M-12-7 11-11 38-9 42-5 14-3Z" fill="#79a9c5" stroke="none"/>
+      <path d="M-8 2 22 5 41 1 M29 10 34 8 29 18" fill="none"/>
+      <path d="M22-7 47-53 52-52 43-24 41-6Z" fill="#477b9e"/>
+      <path d="M26-8 47-49 37-7Z" fill="#142f4b" stroke="none"/>
+      <path d="M44-53 56-51 M50-52V-62 M27 25V38" stroke-width="2"/>
+      <path d="M5-12V-16L13-17 17-15V-10L10-9Z" fill="#bbdbed"/>
+      <path d="M-5-1 35 1" stroke="#ffe0a2" stroke-width="2" stroke-dasharray="2 4"/>
+      <circle cx="50" cy="-62" r="2" fill="#ff956e" stroke="none"/>
+    </g>
+    <pattern id="stars" width="157" height="97" patternUnits="userSpaceOnUse">
+      <path d="M10 19h2 M81 32h3 M39 75h2 M127 54h2 M110 88h2 M52 10h1 M134 29h1 M70 91h1 M23 57h1 M92 67h1 M150 80h1" stroke="#c2dcff" stroke-width="2"/>
+      <path d="M49 36h9 M53.5 31.5v9" stroke="#fff4d3" stroke-width="1.5"/>
+    </pattern>
+    <g id="background">
+      <rect width="342" height="142" rx="8" fill="url(#sky)"/>
+      <rect width="342" height="142" rx="8" fill="url(#stars)" stroke="#34516b" stroke-width="2"/>
+    </g>
+    <g id="distant">
+      <use xlink:href="#background"/>
+      <use xlink:href="#planet" transform="translate(217 71) scale(1.23)"/>
+    </g>
+    <path id="arrow" d="M0 0h30m-10-10 10 10-10 10" stroke="#92acc6" stroke-width="3" fill="none"/>
+  </defs>
+  <rect width="1200" height="692" fill="url(#space)" rx="12"/>
+  <g font-family="Segoe UI, Arial, sans-serif" fill="#eaf4ff">
+    <text x="38" y="46" font-weight="600" font-size="29">Distance from the camera</text>
+    <text x="1162" y="44" text-anchor="end" fill="#a4b9d1" font-size="20">Open space  ·  Default ranges  ·  Schematic</text>
+
+    <!-- A distance comparison, with the two objects at 90 km on the same line. -->
+    <rect x="38" y="72" width="540" height="242" rx="8" fill="#103048" stroke="#296185"/>
+    <rect x="578" y="72" width="584" height="242" rx="8" fill="#30282a" stroke="#775239"/>
+    <path d="M578 69V325" stroke="#cfe4f8" stroke-dasharray="6 6" stroke-width="2"/>
+    <path d="M1162 74V325" stroke="#ffbf70" stroke-width="2"/>
+    <g font-size="21" font-weight="600" letter-spacing="1.1">
+      <text x="58" y="107" fill="#83dcff">NEAR   /   BUCKET 0</text>
+      <text x="602" y="107" fill="#ffc47d">DISTANT   /   BUCKET 2</text>
+    </g>
+    <g transform="translate(101 194)" stroke="#a9c7e1" stroke-width="2.5">
+      <path d="M27-9 94-53 V53 L27 9Z" fill="#86d8ff" stroke="none" opacity=".08"/>
+      <rect x="-29" y="-17" width="39" height="34" rx="4" fill="#0c1d32"/>
+      <path d="M10-7 27-16V16L10 7Z" fill="#678da7"/>
+      <circle cx="-10" r="6" fill="#93dcff" stroke="none"/>
+    </g>
+    <path d="M145 194H551" stroke="#5586a5" stroke-dasharray="4 7" stroke-width="2"/>
+    <use xlink:href="#ship" transform="translate(263 194)"/>
+    <use xlink:href="#station" transform="translate(442 194)"/>
+    <g text-anchor="middle" font-size="23">
+      <text x="101" y="270">Camera</text>
+      <text x="263" y="270">Defender</text>
+      <text x="442" y="270">Newark Station</text>
+      <g font-size="20" fill="#89dfff">
+        <text x="263" y="297">2 km</text><text x="442" y="297">12 km</text>
+      </g>
+    </g>
+    <g transform="translate(775 0)">
+      <path d="M0 196V295" stroke="#b48b60" stroke-dasharray="4 5" stroke-width="2"/>
+      <use xlink:href="#planet" transform="translate(0 164) scale(.81)"/>
+      <use xlink:href="#ship" transform="translate(0 258) scale(.77)" opacity=".55"/>
+      <path d="M-26 232 26 284M26 232-26 284" stroke="#ff9388" stroke-width="4"/>
+    </g>
+    <g font-size="23">
+      <text x="704" y="172" text-anchor="end" fill="#ffcf96">90 km</text>
+      <text x="704" y="266" text-anchor="end" fill="#ffcf96">90 km</text>
+      <text x="843" y="159" font-weight="600">Planet</text>
+      <text x="843" y="187" font-size="20" fill="#f3c593">Eligible for the distant pass</text>
+      <text x="843" y="253" font-weight="600">Defender</text>
+      <text x="843" y="281" font-size="20" fill="#ffada3">Outside the ship draw range</text>
+    </g>
+    <g font-size="21" font-weight="600">
+      <text x="578" y="353" text-anchor="middle">60 km  ·  Draw range</text>
+      <text x="1162" y="353" text-anchor="end" fill="#ffca89">250 km  ·  Distant far plane</text>
+    </g>
+
+    <!-- Successive views of the same pixels. -->
+    <path d="M38 380H1162" stroke="#344961" stroke-width="1.5"/>
+    <text x="38" y="422" font-weight="600" font-size="29">Draw order</text>
+    <use xlink:href="#background" x="38" y="446"/>
+    <use xlink:href="#arrow" x="390" y="517"/>
+    <use xlink:href="#distant" x="429" y="446"/>
+    <use xlink:href="#arrow" x="781" y="517"/>
+    <g transform="translate(820 446)">
+      <use xlink:href="#distant"/>
+      <use xlink:href="#station" transform="translate(151 66) scale(.94)"/>
+      <use xlink:href="#ship" transform="translate(88 87) rotate(-23) scale(1.02)"/>
+    </g>
+    <g font-size="24" font-weight="600">
+      <text x="38" y="626">1   Star sphere</text>
+      <text x="429" y="626" fill="#ffc47d">2   Planet</text>
+      <text x="820" y="626" fill="#83dcff">3   Station, then ship</text>
+    </g>
+    <g font-size="21" fill="#bacde1">
+      <text x="38" y="661">Background only</text>
+      <text x="429" y="661">Depth test and writes off</text>
+      <text x="820" y="661">Depth test and writes on</text>
+    </g>
+  </g>
+</svg>

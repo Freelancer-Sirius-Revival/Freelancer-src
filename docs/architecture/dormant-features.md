@@ -20,9 +20,7 @@ depends_on: []
 pipeline_test: false
 ---
 
-## Developer switches and missing data
-
-The original game contains 70 developer options but omits their editing menu. The decomp exposes several of these features through `[Developer]` in `freelancer.ini`. Map teleport and zone outlines work with a switch alone. Other features need changes to effect or interface data. Some remain incomplete in both versions.
+The original game contains 70 developer options but omits their editing menu. The decomp reads `[Developer]` in `freelancer.ini`. One switch enables map teleport. Restoring the trade lane tube also takes an effect definition, equipment and a loadout.
 
 | Feature group | Requirements | Examples |
 |---|---|---|
@@ -30,11 +28,9 @@ The original game contains 70 developer options but omits their editing menu. Th
 | Data edits or launch options | A data file or command-line flag | Trade lane tube, God Mode, unbound commands, autosave quick start and `turret_sound` |
 | Incomplete features | Missing code or assets | Nebula lightning bolts, mission debug text and the main menu's asteroid ring |
 
-Only the decomp reads `[Developer]`. Omitting the section preserves the original defaults.
-
 ## Developer switch parsing
 
-The original initializes these flags to zero and never updates them. The decomp reads their values from `[Developer]`. The client reads its settings at startup, Content.dll reads `missions_cannot_fail` when it creates the first mission script, and FLServer.exe reads `server_traffic_panes` when it creates the server window.
+The client reads its settings at startup, Content.dll reads `missions_cannot_fail` when it creates the first mission script, and FLServer.exe reads `server_traffic_panes` when it creates the server window.
 
 ```mermaid
 flowchart LR
@@ -80,6 +76,8 @@ missions_cannot_fail = true
 server_traffic_panes = true
 option = INVERSE MOUSE, 1
 ```
+
+These settings apply locally. Use teleport, collision overrides and mission failure prevention only in single player or with the server operator's permission. The game never sends the switch values over the network.
 
 ## Features enabled by configuration
 
@@ -202,7 +200,7 @@ to: FXMeshPathFormat\(&path, FX_MESH_PATH_FORMAT, name\);
 caption: Mesh name formatting in the effect mesh factory
 :::
 
-To display the tube in New York (Li01), define an `[Effect]`, link it to `[AttachedFX]` equipment and mount the equipment on both openings in the ring loadout. `HpRightLane` and `HpLeftLane` sit at local Y coordinates +252 m and -254 m. Their Z axes follow the lane.
+To display the tube in New York (Li01), define an `[Effect]`, link it to `[AttachedFX]` equipment and mount the equipment on both openings in the [trade lane](#/trail/riding-a-trade-lane) ring loadout. `HpRightLane` and `HpLeftLane` sit at local Y coordinates +252 m and -254 m. Their Z axes follow the lane.
 
 ```ini
 ; FX\effects.ini (appended)
@@ -254,7 +252,7 @@ caption: Single-player server scale clamped to 0 to 2
 
 Choose one of these methods to adjust difficulty in single player.
 
-- `optlist.ini`: move the line `option = 1407, -1, 2, true, false` into the first 14 rows of `[video]`, for example in place of the blank line `option = -1` that follows the first row. The row then appears on the Options screen's Performance page, the page of `[video]`.
+- `optlist.ini`: move the line `option = 1407, -1, 2, true, false` into the first 14 rows of `[video]`, for example in place of the blank line `option = -1` that follows the first row. The selector then appears on the Performance page.
 - `PerfOptions.ini` in the user folder: `DIFFICULTY_SCALE = 0.00` for God Mode, up to `2.00` for double damage.
 - The command line flag `+G` (or `-G`): [[CLoginMgr::Login]] sends 0.0 at every single-player login, whatever the options hold.
 
@@ -332,23 +330,3 @@ from: Nothing unless Active
 to: return;
 caption: Lightning rendering exits early when the texture is missing
 :::
-
-## Feature settings and data files
-
-| Where | Key or data | Effect |
-|---|---|---|
-| `freelancer.ini` `[Developer]` | `nav_map_teleport`, `nav_map_zone_outlines`, `menu_layout_frames`, `run_when_inactive`, `missions_cannot_fail`, `server_traffic_panes`, `option = <name>, <value>` | The switches of the first group ([developer_switches.md](../developer_switches.md)). `allow_multiple_instances` in the same section is the decomp's own and lets several clients run on one machine. |
-| `decomp_extended.ini` | `[Display] draw_when_inactive`, `[Hud] hide_key`, `[TargetPanel] switch_to_target_toggles_top_down`, `[Controls] diagonal_strafe` | Settings that build on the same parts: drawing in an inactive window, hiding the HUD by key, switching the target view, diagonal strafing. |
-| Data | `FX\effects.ini`, `EQUIPMENT\select_equip.ini`, `SOLAR\loadouts.ini` | The trade lane tube on the rings, as shown above. |
-| Data | `DATA\INTERFACE\optlist.ini`, `PerfOptions.ini` | The difficulty row, God Mode. |
-| Data | `DATA\INTERFACE\keymap.ini`, `keylist.ini` | Keys for strafing up and down, trailing closer and farther, the evade manoeuvre. |
-| Command line | `+G` | God Mode in single player. |
-
-Teleporting, preventing mission failure, disabling collisions and hiding scene layers can give players an unfair advantage. Use these options only in single player or with the server operator's permission. Each setting applies locally. Network packets never include the switch values.
-
-## Related pages
-
-- Related systems: [HUD and interface](#/atlas/hud-and-interface), [Effects and lights](#/atlas/effects-and-lights), [Missions and the story script](#/atlas/missions-and-story), [Network and the server](#/atlas/network-and-server).
-- The [trade lane trail](#/trail/riding-a-trade-lane) follows a ship through the rings that carry the tube.
-- [developer_switches.md](../developer_switches.md): every `[Developer]` key and every entry of the option table.
-- [retail_bugs_fixed.md](../retail_bugs_fixed.md): the fix of the effect mesh name (CB-176). [deviations.md](../deviations.md): `allow_multiple_instances`.
