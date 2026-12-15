@@ -23,7 +23,7 @@
 // Constants local to this file.
 namespace
 {
-    const char THORN_SCRIPT_SOURCE[] = "E:\FL\Scratch\Source\Common\ThornScript.cpp";
+    const char THORN_SCRIPT_SOURCE[] = "E:\\FL\\Scratch\\Source\\Common\\ThornScript.cpp";
 } // namespace
 
 // No null test on anything.
