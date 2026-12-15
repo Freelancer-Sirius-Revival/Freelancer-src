@@ -9,8 +9,7 @@
 #include <windows.h>
 #include <cstring>
 
-// Passed to fprintf as the bare format string: four literal characters, no trailing
-// newline.
+// Four bytes, with no trailing newline in the file.
 char const SERVER_FLS1_MAGIC[5] = "FLS1";
 
 // Constants local to this file.
@@ -112,59 +111,47 @@ bool CSaveGameWriter::Open(char const* inPath) {
     return File != nullptr;
 }
 
-bool CSaveGameWriter::HadWriteError() const {
-    // No null test; the only caller reaches it after a successful open.
-    return ferror(File) != 0;
-}
-
-// Reads back the text before closing the file. Only encrypted saves need a binary rewrite.
+// Only publish a character save after the last buffered write succeeds.
 // Retail: 0x06d4eb00
-void CSaveGameWriter::Close() {
+bool CSaveGameWriter::Close() {
     if (File == nullptr)
-        return;
+        return true;
 
-    // ftell's result is not tested.
-    // In text mode fread returns fewer bytes than ftell by the CRs swallowed, and the
-    // second resize trims to that.
-    ReadTail(0);
-
-    Encode();
-
-    CloseFile();
-
-    // Reopen the same path "wb". This fopen is not checked, and the fwrite is
-    // unconditional.
-    RewriteEncoded();
+    bool const complete = !ferror(File) && (!s_EncryptSaves || ReadBackAndEncode());
+    int const result = fclose(File);
+    File = nullptr;
+    if (!complete || result != 0)
+        return false;
+    return !s_EncryptSaves || RewriteEncoded();
 }
 
-// Leaves the file open for the restart writer to close before the optional rewrite.
+// Text mode translates CRLF to LF. Encode only the bytes read, not the on-disk size.
 // Retail: 0x06d53b90
-void CSaveGameWriter::ReadBackAndEncode() {
-    // The same steps as ReadTail(0) and Encode().
-    if (File == nullptr)
-        return;
-
-    fseek(File, 0, SEEK_END);
+bool CSaveGameWriter::ReadBackAndEncode() {
+    if (fflush(File) != 0 || fseek(File, 0, SEEK_END) != 0)
+        return false;
     long const size = ftell(File);
-    fseek(File, 0, SEEK_SET);
+    if (size < 0 || fseek(File, 0, SEEK_SET) != 0)
+        return false;
 
     Contents.resize((size_t)size);
     size_t const got = fread(&Contents[0], 1, (size_t)size, File);
-    // Text mode ("w+t"): got is short of size by the CRs dropped.
+    if (ferror(File))
+        return false;
     Contents.resize(got);
-
-    Server_FLS1Transform(&Contents[0], (int)Contents.size());
+    Encode();
+    return true;
 }
 
-void CSaveGameWriter::RewriteEncoded() {
-    // Both callers have closed the file; without s_EncryptSaves it stays as written.
-    if (!s_EncryptSaves)
-        return;
-    File = fopen(m_Path.c_str(), "wb");
-    fprintf(File, SERVER_FLS1_MAGIC);                      // magic as the format
-    fwrite(Contents.data(), 1, Contents.size(), File);
-    fclose(File);
-    File = nullptr;
+bool CSaveGameWriter::RewriteEncoded() {
+    FILE* const output = fopen(m_Path.c_str(), "wb");
+    if (output == nullptr)
+        return false;
+
+    bool const complete = fwrite(SERVER_FLS1_MAGIC, 1, 4, output) == 4 &&
+                          fwrite(Contents.data(), 1, Contents.size(), output) == Contents.size();
+    int const result = fclose(output);
+    return complete && result == 0;
 }
 
 // The original shares this body with CPlayerGroup::GetID.

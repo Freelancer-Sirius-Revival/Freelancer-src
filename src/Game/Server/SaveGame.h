@@ -53,24 +53,8 @@ public:
     // file back through this same handle before encoding it.
     bool Open(char const* inPath);
 
-    // Reads back and encodes the text. With encrypt_saves enabled, rewrites the file as
-    // "FLS1" + ciphertext. A second call with no open file does nothing.
-    void Close();
-
-    // The first half of Close() as a function of its own: with the FILE* set, the
-    // whole file read back through the same handle, then the FLS1 cipher over it. It
-    // neither closes nor rewrites. PlayerDB::CreateRestartFile calls it.
-    void ReadBackAndEncode();
-
-    // PlayerDB::CreateRestartFile calls this on either world-file outcome after ReadBackAndEncode +
-    // CloseFile: fopen(path, "wb"), fprintf(f, "FLS1") with the magic as the whole
-    // format, fwrite(buffer, 1, size, f), fclose, FILE* = 0. No test of the fopen
-    // result, as in the original. The original inlines it.
-    void RewriteEncoded();
-
-    // ferror() on the open file. The serializer tests it once, right before the
-    // closeout, and FDUMPs "*** WARNING: Error writing ..." when it is set.
-    bool HadWriteError() const;
+    // Report errors from the text stream and the optional FLS1 rewrite.
+    bool Close();
 
     FILE* GetFile() const override;
     void WriteSection(char const* name) override;
@@ -81,6 +65,9 @@ public:
     void WriteLine(char const* text) override;
 
 private:
+    bool ReadBackAndEncode();
+    bool RewriteEncoded();
+
     std::string m_Path;
 
     CSaveGameWriter(CSaveGameWriter const&);

@@ -1399,12 +1399,9 @@ bool PlayerDB::CreateRestartFile(const char* accountDir) {
                     fwrite(block, 1, got, save.File);
             } while (got >= 0x200);
             fclose(world);
-            result = true;
-            if (save.File != nullptr) {
-                save.ReadBackAndEncode();
-                save.CloseFile();
-                save.RewriteEncoded();
-            }
+            result = save.Close();
+            if (!result)
+                remove(restartPath);
             return result;
         }
 
@@ -1413,11 +1410,7 @@ bool PlayerDB::CreateRestartFile(const char* accountDir) {
         g_Fdump(FDUMP_WARNING,
               "%s(%d) : *** WARNING: Failed to open '%s' for reading.\n",
               sourceFile, 0x155e, worldPath);
-        if (save.File != nullptr) {
-            save.ReadBackAndEncode();
-            save.CloseFile();
-            save.RewriteEncoded();
-        }
+        save.Close();
         remove(restartPath);
         return result;
     }

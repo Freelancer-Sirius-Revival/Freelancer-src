@@ -892,7 +892,7 @@ namespace
 // the four bytes "FLS1", then the text ciphered with
 // out[i] ^= (("Gene"[i & 3] + (unsigned char)i) | 0x80).
 // Multiplayer-only is the destination: outside single player the text goes to
-// `<accts>\temp.fl`, then the real path is unlinked and the temp renamed onto it.
+// <accts>\temp.fl. Replace the old character file only after closing the new one.
 //
 // The MP base-record copy and the base_* keys read SavedCharacter's BaseHullStatus,
 // BaseEquipment and BaseCollisionGroups. The map key is SelectedCharacter alone.
@@ -1346,29 +1346,22 @@ bool PlayerData::SerializeToFile(char const* fileName, wchar_t const* descriptio
     if (SinglePlayer())
         Server_SaveSinglePlayerState(&writer);
 
-    // The write-error latch (an inlined ferror). On error the whole encode below still
-    // runs and then what was just written is unlinked, so a broken file is never loaded
-    // back.
-    bool const writeFailed = writer.HadWriteError();
-    if (writeFailed) {
+    if (!writer.Close()) {
         g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: Error writing %s\n",
               "E:\\FL\\Scratch\\Source\\Server\\PlayerDB.cpp", 0xc6d, writePath);
-    }
-
-    // Close rewrites the text as FLS1 only when save encryption is enabled.
-    writer.Close();
-
-    if (writeFailed) {
         _unlink(writePath);
         operator delete(relations);
         return false;
     }
 
-    // The MP swap: the finished temp.fl replaces the real file, so a crash mid-write
-    // leaves the previous character file intact.
-    if (!SinglePlayer()) {
-        _unlink(savePath);
-        rename(tempPath, savePath);
+    // Retail deletes the previous character first and ignores a failed rename.
+    // Replace it in one operation before updating the in-memory character.
+    if (!SinglePlayer() && !MoveFileExA(tempPath, savePath, MOVEFILE_REPLACE_EXISTING)) {
+        g_Fdump(FDUMP_WARNING, "*** WARNING: Failed to replace %s (Windows error %lu)\n",
+                savePath, GetLastError());
+        _unlink(tempPath);
+        operator delete(relations);
+        return false;
     }
 
     // The MP record refresh: the selected character's record is brought up to what was
@@ -1829,8 +1822,8 @@ bool PlayerData::CreateNewCharacter(CreateCharacterInfo const& info) {
                 reader.Close();
             }
 
-            // Encode-and-rewrite on every path that opened the output.
-            writer.Close();
+            if (!writer.Close())
+                result = false;
 
             if (templateObject.File != nullptr) {
                 fclose(templateObject.File);
