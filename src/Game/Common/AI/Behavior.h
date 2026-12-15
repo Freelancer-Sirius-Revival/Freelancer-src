@@ -175,8 +175,8 @@ public:
     // The argument is a float accumulator of the manager, which both callers in
     // IBehaviorManager::UpdateBehaviorTick pass.
     virtual int OnEvaluateReadiness(float value) = 0;
-    // IBehaviorManager::ExternalPlayerEvaluate forwards here. The base returns EVAL_SKIP.
-    virtual EvaluateResult Evaluate(unsigned int context) { (void)context; return EVAL_SKIP; }
+    // IBehaviorManager::ExternalPlayerEvaluate forwards here. The base returns EVAL_UNAVAILABLE.
+    virtual EvaluateResult Evaluate(unsigned int context) { (void)context; return EVAL_UNAVAILABLE; }
     // Every concrete subclass overrides it.
     virtual int OnUpdate() = 0;
     // Empty in the base.

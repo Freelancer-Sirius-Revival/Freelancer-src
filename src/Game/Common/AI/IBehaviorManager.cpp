@@ -264,13 +264,10 @@ bool IBehaviorManager::EnableManeuver(int maneuver, bool enable)
 // Retail: 0x062d3f40
 EvaluateResult IBehaviorManager::ExternalPlayerEvaluate(int behaviorIndex)
 {
-    // When the player may use the maneuver, calls m_BehaviorDispatchTable[behaviorIndex]'s
-    // Evaluate with the raw bits of m_ElapsedTime in place of the argument; no null test on the
-    // entry.
     if (m_LockManeuversByte != 0 && behaviorIndex != m_CurrentBehaviorIndex)
-        return EVAL_SKIP;
+        return EVAL_UNAVAILABLE;
     if ((m_ManeuverMask & (2u << ((unsigned int)behaviorIndex & 0x1f))) != 0)
-        return EVAL_SKIP;
+        return EVAL_UNAVAILABLE;
 
     CBehavior* const current = m_BehaviorDispatchTable[behaviorIndex];
     unsigned int const contextParam = BitCast<unsigned int>(m_ElapsedTime);
@@ -323,9 +320,7 @@ bool IBehaviorManager::GetDockingPort(IObjRW const*& outPort, int& outIndex)
     if (dock == nullptr)
         return false;
 
-    // The dock behavior's watched target, as an IObjRW.
-    CWatchable const* const watched = dock->GetTargetWatcher().Target();
-    outPort = watched != nullptr ? static_cast<IObjRW const*>(watched) : nullptr;
+    outPort = dock->GetWatchedTarget();
     outIndex = dock->GetDockPortIndex();
     return true;
 }

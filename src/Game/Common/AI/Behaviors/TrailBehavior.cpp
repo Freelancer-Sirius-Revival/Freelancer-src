@@ -233,38 +233,38 @@ EvaluateResult CTrailBehavior::Evaluate(unsigned int context)
 {
     (void)context;
     if (!g_PlayerTrailAvailable)
-        return EVAL_SKIP;
+        return EVAL_UNAVAILABLE;
 
     IObjRW* const owner = m_OwnerContext;
     IObjRW* target = nullptr;
     owner->GetTarget(target);
     if (target == nullptr)
-        return EVAL_SKIP;
+        return EVAL_UNAVAILABLE;
 
     bool inLane = false;
     owner->IsUsingTradelane(&inLane);
     if (inLane)
-        return EVAL_SKIP;
+        return EVAL_UNAVAILABLE;
 
     // GetType must succeed and name a ship-class type other than OBJ_CAPITAL.
     unsigned targetType = 0;                                        // the original leaves it unset
     if (target->GetType(targetType) != 0)
-        return EVAL_SKIP;
+        return EVAL_UNAVAILABLE;
     if ((targetType & OBJ_SHIP_MASK) == 0 || (targetType & OBJ_CAPITAL) != 0)
-        return EVAL_SKIP;
+        return EVAL_UNAVAILABLE;
 
     // A target running BEHAVIOR_GUIDE, BEHAVIOR_FOLLOW or BEHAVIOR_LAUNCH cannot be trailed.
     int const targetBehavior = target->GetBehaviorID();
     if (targetBehavior == BEHAVIOR_GUIDE || targetBehavior == BEHAVIOR_FOLLOW || targetBehavior == BEHAVIOR_LAUNCH)
-        return EVAL_SKIP;
+        return EVAL_UNAVAILABLE;
 
     // GetObjectTypeOrZero re-reads the type the null-safe way.
     unsigned const typeAgain = GetObjectTypeOrZero(target);
     if ((typeAgain & OBJ_SHIP_MASK) == 0 || (typeAgain & (OBJ_DOCKING_RING | OBJ_JUMP_GATE | OBJ_TRADELANE_RING | OBJ_STATION | OBJ_AIRLOCK_GATE | OBJ_JUMP_HOLE | OBJ_CAPITAL | OBJ_MINING)) != 0)
-        return EVAL_SKIP;
+        return EVAL_UNAVAILABLE;
 
     m_SysMgr->Targeting.RetargetOwner(target, SUBOBJ_ID_NONE);
-    return EVAL_BLOCKED;
+    return EVAL_AVAILABLE;
 }
 
 // Retail: 0x062caa40

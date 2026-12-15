@@ -17,7 +17,7 @@ to: break;
 
 ## Port request
 
-Near the target, [[CDockBehavior]] enters `DOCK_STATE_REQUEST`, switches to `DOCK_STATE_AWAIT_REPLY` and calls the ship's `RequestEvent` with itself as the callback. Trade lane entry uses the same sequence.
+[[CDockBehavior]] enters `DOCK_STATE_AWAIT_REPLY` before calling `RequestEvent` because a local request can get an immediate reply. A directive that already specifies a port skips the request.
 
 :::excerpt CDockBehavior::UpdateApproachTail
 from: case DOCK_STATE_REQUEST:
@@ -67,11 +67,20 @@ In Server.dll, `pub::SpaceObj::Dock` calls [[CSrvShip::RequestReturned]] and act
 
 ## Approach control
 
-[[CClientShipGameobj::RequestReturned]] passes the response to the pending callback on the client. [[CDockBehavior::OnResult]] records the port and starts the approach. At a jump gate or jump hole, the ship heads straight for the outer point.
+[[CClientShipGameobj::RequestReturned]] passes the response to the pending callback on the client. A `BUSY` reply keeps the callback registered. When clearance arrives, [[CDockBehavior::OnResult]] records the port and starts the approach. At a jump gate or jump hole, the ship heads straight for the outer point.
 
 :::excerpt CDockBehavior::OnResult
 from: if \(requestEvent == REQUEST_EVENT_DOCK\)
 to: EnterState\(DOCK_STATE_APPROACH\);
+:::
+
+## Docking timeout
+
+After reaching the final point, the pilot waits for the server to confirm docking. If the ship is still waiting after 3 seconds, it cancels the request and starts a new approach. A multiplayer player's ship waits 10 seconds. Ships at mooring points finish the maneuver immediately.
+
+:::excerpt CDockBehavior::UpdateApproachTail
+from: case DOCK_STATE_WAIT_FOR_DOCK:
+to: RecomputeApproach\(\);
 :::
 
 ## Bay arrival detection

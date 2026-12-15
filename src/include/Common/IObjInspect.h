@@ -135,11 +135,13 @@ enum CancelRequestType
     CANCEL_ALL = 2
 };
 
+// Player maneuver availability. The HUD accepts every result except
+// EVAL_UNAVAILABLE. AI scheduling uses BehaviorReadiness separately.
 enum EvaluateResult
 {
     EVAL_OK = 0,
-    EVAL_BLOCKED = 1,
-    EVAL_SKIP = 2
+    EVAL_AVAILABLE = 1,
+    EVAL_UNAVAILABLE = 2
 };
 
 // ============================================================================

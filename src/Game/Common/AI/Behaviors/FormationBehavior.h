@@ -19,8 +19,8 @@ public:
     void OnDisengage() override;
     // The argument is unread.
     int OnEvaluateReadiness(float value) override;
-    // The argument is unread. EVAL_BLOCKED when the owner's target is a valid formation
-    // candidate, else EVAL_SKIP.
+    // The argument is unread. EVAL_AVAILABLE when the owner's target is a valid formation
+    // candidate, else EVAL_UNAVAILABLE.
     EvaluateResult Evaluate(unsigned int context) override;
     // Sets BEHAVIOR_FLAG_DIRECTIVE_ACCEPTED and returns true.
     bool OnApplyDirective(pub::AI::CBaseOp const* directiveOp) override;

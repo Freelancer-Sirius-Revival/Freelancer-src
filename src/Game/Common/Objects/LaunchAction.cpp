@@ -25,6 +25,7 @@
 #include "Common/DecompExtended.h"
 #include "DALib/DALib.h"
 #include "DACOM/DACOM.h"
+#include "Math/Math3D.h"
 #include "Math/X87Trig.h"
 #include "ivp_physics/ivp_real_object.h"
 #include "ivp_physics/ivp_controller.h"
@@ -48,13 +49,17 @@ namespace LaunchActionVars
     COMMON_API float const LAUNCH_DECEL_TIME = 2.5f;
 }
 
-// Helpers local to this file.
 namespace
 {
-    // The speed a launched ship leaves the dock with.
     constexpr float LAUNCH_SPEED = 80.0f;
-    // How far ahead of the launch point the interpolated path starts.
-    constexpr float LAUNCH_PUSH_DISTANCE = 150.0f;
+    constexpr float RING_EXIT_DISTANCE = 150.0f;  // metres ahead of the launch point
+
+    // Scatter multiplayer departures by up to 22.5 degrees on each axis.
+    double RandomLaunchAngle()
+    {
+        float const fraction = (float)rand() / (RAND_MAX + 1.0f);
+        return (double)fraction * (PI_FLOAT / 4.0f) - PI_FLOAT / 8.0f;
+    }
 
     // The throttle a ship leaves a docking ring with (ship and behaviour manager).
     float s_RingExitThrottle = 1.0f;
@@ -95,13 +100,13 @@ namespace
     }
 } // namespace
 
-// m_LaunchFlags is m_BaseObj's type (no null test); a docking ring forces m_DockPortIndex 1.
+// Docking rings always launch from the second port.
 // Retail: 0x062afda0
-CLaunchAction::CLaunchAction(IObjRW* dockObj, CEqObj* inBaseObj, int inDockPortIndex)
+CLaunchAction::CLaunchAction(IObjRW* ship, CEqObj* inBaseObj, int inDockPortIndex)
     : m_BaseObj(inBaseObj)
-    , m_LaunchFlags(0)
+    , m_BaseType(0)
     , m_DockPortIndex(inDockPortIndex)
-    , m_CoastElapsed(0.0f)
+    , m_LaunchElapsed(0.0f)
     , m_NoDockingCamera(false)
     , m_UpdateComplete(false)
     , m_LaunchOrient(1.0f, 0.0f, 0.0f,
@@ -109,12 +114,12 @@ CLaunchAction::CLaunchAction(IObjRW* dockObj, CEqObj* inBaseObj, int inDockPortI
                    0.0f, 0.0f, 1.0f)
     , m_CoastDistance(0.0f)
 {
-    m_DockObjWatcher.Set(dockObj);   // IObjRW -> its CWatchable base; null stays null
-    m_LaunchPos = {0.0f, 0.0f, 0.0f};
-    m_LaunchDir = {0.0f, 0.0f, 0.0f};
+    m_ShipWatcher.Set(ship);
+    m_ExitPos = {0.0f, 0.0f, 0.0f};
+    m_LaunchBackAxis = {0.0f, 0.0f, 0.0f};
 
-    m_LaunchFlags = m_BaseObj->GetType();
-    if ((m_LaunchFlags & OBJ_DOCKING_RING) != 0)
+    m_BaseType = m_BaseObj->GetType();
+    if ((m_BaseType & OBJ_DOCKING_RING) != 0)
     {
         m_DockPortIndex = 1;
     }
@@ -124,15 +129,14 @@ CLaunchAction::CLaunchAction(IObjRW* dockObj, CEqObj* inBaseObj, int inDockPortI
 // Retail: 0x062afec0
 CLaunchAction::~CLaunchAction()
 {
-    IObjRW* dock = WatchedObject(m_DockObjWatcher);
+    IObjRW* ship = WatchedObject(m_ShipWatcher);
 
-    if (dock == nullptr)
+    if (ship == nullptr)
         return;
 
-    IBehaviorManager* bm = GetBehaviorManager(dock);
+    IBehaviorManager* bm = GetBehaviorManager(ship);
     if (bm != nullptr)
     {
-        // The same CDirectiveCallback pointer SetDirectiveCallback got in Start.
         bm->ClearDirectiveCallback(this);
     }
 }
@@ -141,25 +145,21 @@ CLaunchAction::~CLaunchAction()
 // Retail: 0x062b01f0
 void CLaunchAction::OnDirectiveComplete(int completedBehavior, int directiveResult)
 {
-    // The original never reads the two arguments.
     (void)completedBehavior;
     (void)directiveResult;
 
-    IObjRW* dock = WatchedObject(m_DockObjWatcher);
+    IObjRW* ship = WatchedObject(m_ShipWatcher);
 
-    if (dock == nullptr)
+    if (ship == nullptr)
     {
         return;
     }
 
-    CObject* docked = const_cast<CObject*>(dock->Cobject());
+    CObject* shipObject = const_cast<CObject*>(ship->Cobject());
 
-    // Called through the possibly-null narrowing, as in the original.
-    EqObjOrNull(docked)->SetControlExclusion(CONTROL_EXCLUSION_NONE);
+    EqObjOrNull(shipObject)->SetControlExclusion(CONTROL_EXCLUSION_NONE);
 
-    {
-        ObjAffectOf(dock)->LaunchComplete(m_BaseObj->GetID());
-    }
+    ObjAffectOf(ship)->LaunchComplete(m_BaseObj->GetID());
 
     m_UpdateComplete = true;
 }
@@ -168,17 +168,13 @@ void CLaunchAction::OnDirectiveComplete(int completedBehavior, int directiveResu
 // Retail: 0x062aff80
 void CLaunchAction::Start()
 {
-    // As in the original, dock is dereferenced with no null test (a null dock object
-    // crashes).
-    IObjRW* dock = WatchedObject(m_DockObjWatcher);
+    IObjRW* ship = WatchedObject(m_ShipWatcher);
 
-    CObject* docked = const_cast<CObject*>(dock->Cobject());
+    CObject* shipObject = const_cast<CObject*>(ship->Cobject());
 
-    if ((m_LaunchFlags & OBJ_DOCKING_RING) == 0)
+    if ((m_BaseType & OBJ_DOCKING_RING) == 0)
     {
-        // From a station or capital ship, an AI directive launch: the ship flies itself
-        // out. From anything else, nothing happens.
-        if ((m_LaunchFlags & (OBJ_STATION | OBJ_CAPITAL)) == 0)
+        if ((m_BaseType & (OBJ_STATION | OBJ_CAPITAL)) == 0)
             return;
 
         pub::AI::CDirectiveLaunchOp op;
@@ -186,7 +182,7 @@ void CLaunchAction::Start()
         op.DockPortIndex = m_DockPortIndex;
         op.TerminalType = TERM_BERTH;
 
-        IBehaviorManager* bm = GetBehaviorManager(dock);
+        IBehaviorManager* bm = GetBehaviorManager(ship);
         if (bm == nullptr)
             return;
 
@@ -200,10 +196,8 @@ void CLaunchAction::Start()
         bm->SetDirectiveCallback(this);
 
         // The launch behavior still needs its AI tick to fly out of the bay.
-        EqObjOrNull(docked)->SetControlExclusion(CONTROL_EXCLUSION_SCRIPTED_LAUNCH);
+        EqObjOrNull(shipObject)->SetControlExclusion(CONTROL_EXCLUSION_SCRIPTED_LAUNCH);
 
-        // A Launch behavior directive; the priority is CBaseOp::Priority, zeroed by the
-        // CDirectiveLaunchOp constructor.
         IDirectiveInfo dir;
         dir.Kind = DIRECTIVE_INFO_BEHAVIOR;
         dir.Priority = (pub::AI::DirectivePriority)op.Priority;
@@ -214,33 +208,32 @@ void CLaunchAction::Start()
     }
 
     // Immediate physical launch.
-    docked->EnableCollisionsR(false);
+    shipObject->EnableCollisionsR(false);
 
-    EqObjOrNull(docked)->SetControlExclusion(CONTROL_EXCLUSION_ALL);
+    EqObjOrNull(shipObject)->SetControlExclusion(CONTROL_EXCLUSION_ALL);
 
-    ObjAffectOf(dock)->SetThrottle(0.0f);
+    ObjAffectOf(ship)->SetThrottle(0.0f);
 
-    m_BaseObj->LaunchPos(m_LaunchPos, m_LaunchOrient, m_DockPortIndex);
+    m_BaseObj->LaunchPos(m_ExitPos, m_LaunchOrient, m_DockPortIndex);
 
-    // Push the launch point LAUNCH_PUSH_DISTANCE along the forward axis, then correct by the
-    // docked ship's origin-to-"hpmount" offset.
+    // Place HpMount at the exit, accounting for the offset from the ship origin.
     Vector forward{-m_LaunchOrient.e[0][2], -m_LaunchOrient.e[1][2], -m_LaunchOrient.e[2][2]};
-    m_LaunchPos.x += forward.x * LAUNCH_PUSH_DISTANCE;
-    m_LaunchPos.y += forward.y * LAUNCH_PUSH_DISTANCE;
-    m_LaunchPos.z += forward.z * LAUNCH_PUSH_DISTANCE;
+    m_ExitPos.x += forward.x * RING_EXIT_DISTANCE;
+    m_ExitPos.y += forward.y * RING_EXIT_DISTANCE;
+    m_ExitPos.z += forward.z * RING_EXIT_DISTANCE;
 
-    Vector hpOut;
-    HardpointPosition(docked->GetIndex(), "hpmount", &hpOut, nullptr);
+    Vector mountPos;
+    HardpointPosition(shipObject->GetIndex(), "hpmount", &mountPos, nullptr);
 
-    m_LaunchPos.x += docked->GetPosition().x - hpOut.x;
-    m_LaunchPos.y += docked->GetPosition().y - hpOut.y;
-    m_LaunchPos.z += docked->GetPosition().z - hpOut.z;
+    m_ExitPos.x += shipObject->GetPosition().x - mountPos.x;
+    m_ExitPos.y += shipObject->GetPosition().y - mountPos.y;
+    m_ExitPos.z += shipObject->GetPosition().z - mountPos.z;
 
-    m_LaunchDir = Vector{m_LaunchOrient.e[0][2], m_LaunchOrient.e[1][2], m_LaunchOrient.e[2][2]};
+    m_LaunchBackAxis = Vector{m_LaunchOrient.e[0][2], m_LaunchOrient.e[1][2], m_LaunchOrient.e[2][2]};
 
     m_CoastDistance = LaunchActionVars::LAUNCH_COAST_TIME * LAUNCH_SPEED;
 
-    PhySys::CController::Register(this, docked);
+    PhySys::CController::Register(this, shipObject);
 
     Archetype::CEqObjArchetype* arch = static_cast<Archetype::CEqObjArchetype*>(m_BaseObj->GetArchetype());
     m_NoDockingCamera = !arch->DockingCamera;
@@ -250,15 +243,15 @@ void CLaunchAction::Start()
 // Retail: 0x062b0270
 bool CLaunchAction::Update(float /*dt*/)
 {
-    IObjRW* dock = WatchedObject(m_DockObjWatcher);
+    IObjRW* ship = WatchedObject(m_ShipWatcher);
 
-    if (dock == nullptr)
+    if (ship == nullptr)
     {
         m_UpdateComplete = true;
-        return !m_UpdateComplete;
+        return false;
     }
 
-    if ((m_LaunchFlags & OBJ_DOCKING_RING) == 0)
+    if ((m_BaseType & OBJ_DOCKING_RING) == 0)
     {
         // AI-directive launch: done once OnDirectiveComplete fires.
         return !m_UpdateComplete;
@@ -266,19 +259,16 @@ bool CLaunchAction::Update(float /*dt*/)
 
     if (!m_NoDockingCamera)
     {
-        // Complete once m_CoastElapsed (advanced by do_simulation_controller) reaches
-        // LAUNCH_COAST_TIME + LAUNCH_DECEL_TIME; unordered is not complete.
-        m_UpdateComplete = ((double)m_CoastElapsed >=
+        m_UpdateComplete = ((double)m_LaunchElapsed >=
                            (double)LaunchActionVars::LAUNCH_COAST_TIME +
                            LaunchActionVars::LAUNCH_DECEL_TIME);
 
         if (m_UpdateComplete)
         {
-            // Throttle first, then a LAUNCH_SPEED push along the docked object's current
-            // forward axis (not m_LaunchOrient); no null test on Cobject().
-            ObjAffectOf(dock)->SetThrottle(s_RingExitThrottle);
+            // The final push follows the ship's current heading.
+            ObjAffectOf(ship)->SetThrottle(s_RingExitThrottle);
 
-            CObject* launchingShip = const_cast<CObject*>(dock->Cobject());
+            CObject* launchingShip = const_cast<CObject*>(ship->Cobject());
 
             float const scale = -LAUNCH_SPEED;
             Vector delta{ launchingShip->GetOrientation().e[0][2] * scale,
@@ -290,72 +280,53 @@ bool CLaunchAction::Update(float /*dt*/)
 
     if (!m_UpdateComplete)
     {
-        // Not complete: keep the controller awake. With m_NoDockingCamera the coast check above
-        // is skipped; do_simulation_controller sets the flag instead.
+        // Without a docking camera the next physics tick places the ship at the exit.
         PhySys::CController::Wakeup();
         return !m_UpdateComplete;
     }
 
-    // As in the original, the object is resolved again through the watcher rather than
-    // reusing launchingShip.
-    CObject* docked = const_cast<CObject*>(dock->Cobject());
+    CObject* shipObject = const_cast<CObject*>(ship->Cobject());
 
-    if (!SinglePlayer())
+    if (!SinglePlayer() && ship->IsPlayer())
     {
-        bool const isPlayer = dock->IsPlayer();
+        Matrix orient = ship->GetTransform().rotation;
 
-        if (isPlayer)
+        double angle = RandomLaunchAngle();
+        float cos = X87CosF(angle);
+        double sin = X87Sin(angle);
+        for (unsigned row = 0; row < 3; ++row)
         {
-            // A multiplayer player leaves the dock with a random heading: two random angles in
-            // [-pi/8, pi/8) turn the x/z, then y/z columns, and the object is beamed to its
-            // centre of mass. cos is rounded to float, sin and every product are not.
-            Matrix orient = dock->GetTransform().rotation;
-
-            double angle = (double)((float)rand() * 3.0517578125e-05f) *
-                           0.78539818525314331 - 0.39269909262657166;
-            float cos = X87CosF(angle);
-            double sin = X87Sin(angle);
-            unsigned row = 0;
-            for (; row < 3; ++row)
-            {
-                float x = orient.e[row][0];
-                float z = orient.e[row][2];
-                orient.e[row][0] = (float)((double)cos * x - sin * z);
-                orient.e[row][2] = (float)((double)cos * z + x * sin);
-            }
-
-            angle = (double)((float)rand() * 3.0517578125e-05f) *
-                    0.78539818525314331 - 0.39269909262657166;
-            cos = X87CosF(angle);
-            sin = X87Sin(angle);
-            for (row = 0; row < 3; ++row)
-            {
-                float y = orient.e[row][1];
-                float z = orient.e[row][2];
-                orient.e[row][1] = (float)(sin * z + (double)cos * y);
-                orient.e[row][2] = (float)((double)cos * z - y * sin);
-            }
-
-            Vector center = dock->GetCenterOfMass();
-            docked->BeamObject(center, orient, false);
+            float x = orient.e[row][0];
+            float z = orient.e[row][2];
+            orient.e[row][0] = (float)((double)cos * x - sin * z);
+            orient.e[row][2] = (float)((double)cos * z + x * sin);
         }
+
+        angle = RandomLaunchAngle();
+        cos = X87CosF(angle);
+        sin = X87Sin(angle);
+        for (unsigned row = 0; row < 3; ++row)
+        {
+            float y = orient.e[row][1];
+            float z = orient.e[row][2];
+            orient.e[row][1] = (float)(sin * z + (double)cos * y);
+            orient.e[row][2] = (float)((double)cos * z - y * sin);
+        }
+
+        Vector center = ship->GetCenterOfMass();
+        shipObject->BeamObject(center, orient, false);
     }
 
-    // No null test on docked.
-    docked->EnableCollisionsR(true);
+    shipObject->EnableCollisionsR(true);
 
-    EqObjOrNull(docked)->SetControlExclusion(CONTROL_EXCLUSION_NONE);
+    EqObjOrNull(shipObject)->SetControlExclusion(CONTROL_EXCLUSION_NONE);
 
-    {
-        ObjAffectOf(dock)->LaunchComplete(m_BaseObj->GetID());
-    }
+    ObjAffectOf(ship)->LaunchComplete(m_BaseObj->GetID());
 
-    {
-        // As in the original, the throttle is set a second time on this path.
-        ObjAffectOf(dock)->SetThrottle(s_RingExitThrottle);
-    }
+    // Apply the exit throttle again after the launch notification hands back control.
+    ObjAffectOf(ship)->SetThrottle(s_RingExitThrottle);
 
-    IBehaviorManager* bm = GetBehaviorManager(dock);
+    IBehaviorManager* bm = GetBehaviorManager(ship);
     if (bm != nullptr)
     {
         bm->UpdateCurrentBehaviorThrottle(s_RingExitThrottle);
@@ -364,73 +335,68 @@ bool CLaunchAction::Update(float /*dt*/)
     return !m_UpdateComplete;
 }
 
-// Advances m_CoastElapsed (only when m_LaunchFlags is exactly OBJ_DOCKING_RING, not a bit
-// test) and beams the docked object along m_LaunchDir: an ease-out during LAUNCH_DECEL_TIME,
-// then a linear countdown over LAUNCH_COAST_TIME. With m_NoDockingCamera it beams straight to
-// the launch pose and completes. No null test on Cobject().
+// Measure back from the exit. The quadratic term falls to zero over 2.5 seconds,
+// leaving the last half-second at a constant 80 m/s.
 // Retail: 0x062b0560
 void CLaunchAction::do_simulation_controller(IVP_Event_Sim* eventSim, IVP_U_Vector<IVP_Core>* coreList)
 {
     (void)coreList;
     float const dt = eventSim->delta_time;
-    if (m_LaunchFlags == OBJ_DOCKING_RING)
+    if (m_BaseType == OBJ_DOCKING_RING)
     {
-        m_CoastElapsed += dt;
+        m_LaunchElapsed += dt;
     }
 
-    IObjRW* watched = WatchedObject(m_DockObjWatcher);
+    IObjRW* watched = WatchedObject(m_ShipWatcher);
     if (watched == nullptr)
     {
         return;
     }
 
-    CObject* dock = const_cast<CObject*>(watched->Cobject());
+    CObject* shipObject = const_cast<CObject*>(watched->Cobject());
 
     if (m_NoDockingCamera)
     {
-        dock->BeamObject(m_LaunchPos, m_LaunchOrient, false);
+        shipObject->BeamObject(m_ExitPos, m_LaunchOrient, false);
         m_UpdateComplete = true;
         return;
     }
 
-    // Unordered takes the countdown branch; all unrounded.
     double distanceBehind;
     float const decel = LaunchActionVars::LAUNCH_DECEL_TIME;
     float const coast = LaunchActionVars::LAUNCH_COAST_TIME;
-    if (m_CoastElapsed < decel)
+    if (m_LaunchElapsed < decel)
     {
-        double const remaining = (double)decel - m_CoastElapsed;
+        double const remaining = (double)decel - m_LaunchElapsed;
         double const frac = remaining / decel;
-        distanceBehind = ((double)LAUNCH_PUSH_DISTANCE * frac * frac + (double)LAUNCH_SPEED * remaining) +
+        distanceBehind = ((double)RING_EXIT_DISTANCE * frac * frac + (double)LAUNCH_SPEED * remaining) +
             m_CoastDistance;
     }
     else
     {
-        distanceBehind = (((double)coast + decel - m_CoastElapsed) / coast) * m_CoastDistance;
+        distanceBehind = (((double)coast + decel - m_LaunchElapsed) / coast) * m_CoastDistance;
     }
 
     // x87: the x product is added unrounded; the y and z products are rounded to float first.
-    float const stepY = (float)(distanceBehind * m_LaunchDir.y);
-    float const stepZ = (float)(distanceBehind * m_LaunchDir.z);
+    float const stepY = (float)(distanceBehind * m_LaunchBackAxis.y);
+    float const stepZ = (float)(distanceBehind * m_LaunchBackAxis.z);
     Vector interpPos;
-    interpPos.x = (float)(distanceBehind * m_LaunchDir.x + m_LaunchPos.x);
-    interpPos.y = stepY + m_LaunchPos.y;
-    interpPos.z = stepZ + m_LaunchPos.z;
+    interpPos.x = (float)(distanceBehind * m_LaunchBackAxis.x + m_ExitPos.x);
+    interpPos.y = stepY + m_ExitPos.y;
+    interpPos.z = stepZ + m_ExitPos.z;
 
-    dock->BeamObject(interpPos, m_LaunchOrient, false);
+    shipObject->BeamObject(interpPos, m_LaunchOrient, false);
 }
 
-// The path of CLaunchAction from a docking ring: Start puts m_LaunchPos LAUNCH_PUSH_DISTANCE ahead
-// of shipPos, and do_simulation_controller starts the ship LAUNCH_PUSH_DISTANCE +
-// LAUNCH_SPEED * (LAUNCH_DECEL_TIME + LAUNCH_COAST_TIME) behind m_LaunchPos, which is
-// LAUNCH_SPEED * (LAUNCH_DECEL_TIME + LAUNCH_COAST_TIME) behind shipPos. Without a docking camera
-// it beams the ship to m_LaunchPos at once.
+// Multiplayer clients need the first pose before the physics controller runs.
+// A camera launch starts 240 m behind the launch point and ends 150 m ahead.
+// Without a camera the first pose is already at the exit.
 Vector LaunchPathStart(CEqObj const& launchObj, Vector const& shipPos, Matrix const& shipOrient)
 {
     if ((launchObj.GetType() & OBJ_DOCKING_RING) == 0)
         return shipPos;
 
-    float distanceBehind = -LAUNCH_PUSH_DISTANCE;
+    float distanceBehind = -RING_EXIT_DISTANCE;
     if (launchObj.Eqobjarch()->DockingCamera)
         distanceBehind = LAUNCH_SPEED * (LaunchActionVars::LAUNCH_DECEL_TIME +
                                          LaunchActionVars::LAUNCH_COAST_TIME);
@@ -455,23 +421,17 @@ CJumpInAction::CJumpInAction(IObjRW* jumpObj, Vector const& pos, Matrix const& o
     m_JumpPos.y = 0.0f;
     m_JumpPos.z = 0.0f;
 
-    m_JumpObjWatcher.Set(jumpObj);
+    m_ShipWatcher.Set(jumpObj);
 
-    // No null test on the watched object (a null jumpObj faults, as in the original).
-    IObjRW* const watched = WatchedObject(m_JumpObjWatcher);
+    IObjRW* const watched = WatchedObject(m_ShipWatcher);
     CObject* target = const_cast<CObject*>(watched->Cobject());
-    if (target == nullptr || !IsObjectClass(target, CObject::CLASS_SHIP))
-    {
-        target = nullptr;
-    }
 
     m_JumpPos = pos;
     m_JumpOrient = orient;
     m_JumpDuration = duration;
     m_JumpApproachDistance = duration * s_ArrivalGlidePerSecond;
 
-    // As in the original, target is dereferenced with no null test (a non-ship crashes).
-    CShip* targetShip = static_cast<CShip*>(target);
+    CShip* targetShip = ObjectCast<CShip>(target, CObject::CLASS_SHIP);
     targetShip->EnableCollisionsR(false);
     targetShip->SetThrottle(0.0f);
 
@@ -483,7 +443,7 @@ CJumpInAction::CJumpInAction(IObjRW* jumpObj, Vector const& pos, Matrix const& o
 // Retail: 0x062b2f30
 CJumpInAction::~CJumpInAction()
 {
-    IObjRW* const watched = WatchedObject(m_JumpObjWatcher);
+    IObjRW* const watched = WatchedObject(m_ShipWatcher);
     if (watched != nullptr)
     {
         CObject* target = const_cast<CObject*>(watched->Cobject());
@@ -507,16 +467,13 @@ bool CJumpInAction::Update(float /*dt*/)
     return !m_JumpComplete;
 }
 
-// Until m_JumpDuration seconds have elapsed the ship eases toward m_JumpPos along
-// m_JumpOrient's positive Z axis by ((m_JumpDuration - t) / m_JumpDuration)^2 *
-// m_JumpApproachDistance; then it is placed exactly, its engine re-activated and the arrival
-// system id reported (IObjAffect::JumpInComplete).
-// As in the original, no null test on the resolved ship (a non-ship faults).
+// Slow the ship as it approaches the arrival point. Report arrival only after
+// placing it at the exact destination on the final tick.
 // Retail: 0x062afbe0
 void CJumpInAction::do_simulation_controller(IVP_Event_Sim* eventSim, IVP_U_Vector<IVP_Core>* coreList)
 {
     (void)coreList;
-    IObjRW* watched = WatchedObject(m_JumpObjWatcher);
+    IObjRW* watched = WatchedObject(m_ShipWatcher);
 
     if (watched == nullptr)
     {
@@ -531,24 +488,22 @@ void CJumpInAction::do_simulation_controller(IVP_Event_Sim* eventSim, IVP_U_Vect
     double const elapsed = (double)m_JumpElapsed + eventSim->delta_time;
     m_JumpElapsed = (float)elapsed;
 
-    // Unordered eases.
     if (!(elapsed >= m_JumpDuration))
     {
-        // Clamped to [0, 1] (NaN passes), all unrounded.
-        double blend = ((double)m_JumpDuration - elapsed) / m_JumpDuration;
-        blend = blend * blend;
-        if (blend > 1.0)
-            blend = 1.0;
-        else if (blend < 0.0)
-            blend = 0.0;
-        blend = blend * m_JumpApproachDistance;
+        double const timeLeft = ((double)m_JumpDuration - elapsed) / m_JumpDuration;
+        double distanceFraction = timeLeft * timeLeft;
+        if (distanceFraction > 1.0)
+            distanceFraction = 1.0;
+        else if (distanceFraction < 0.0)
+            distanceFraction = 0.0;
+        double const distanceBehind = distanceFraction * m_JumpApproachDistance;
 
         // x87: x and z are rounded before the add, y is not.
-        float const offsetX = (float)(m_JumpOrient.e[0][2] * blend);
-        float const offsetZ = (float)(m_JumpOrient.e[2][2] * blend);
+        float const offsetX = (float)(m_JumpOrient.e[0][2] * distanceBehind);
+        float const offsetZ = (float)(m_JumpOrient.e[2][2] * distanceBehind);
         Vector interpPos;
         interpPos.x = offsetX + m_JumpPos.x;
-        interpPos.y = (float)(m_JumpOrient.e[1][2] * blend + m_JumpPos.y);
+        interpPos.y = (float)(m_JumpOrient.e[1][2] * distanceBehind + m_JumpPos.y);
         interpPos.z = offsetZ + m_JumpPos.z;
         targetShip->BeamObject(interpPos, m_JumpOrient, false);
         return;
@@ -558,8 +513,6 @@ void CJumpInAction::do_simulation_controller(IVP_Event_Sim* eventSim, IVP_U_Vect
     targetShip->BeamObject(m_JumpPos, m_JumpOrient, false);
     targetShip->SetThrottle(0.0f);
 
-    // IObjAffect::JumpInComplete (ship game objects send JumpInComplete with it) gets the id
-    // of the ship's system.
     IObjDB* objDB = targetShip->GetObjectDatabase();
     if (objDB == nullptr)
         return;

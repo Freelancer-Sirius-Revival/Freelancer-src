@@ -141,11 +141,11 @@ EvaluateResult CFormationBehavior::Evaluate(unsigned int context)
     unsigned int const ownGroup = (ownShip != nullptr) ? ownShip->GroupID : 0;
 
     if (target == nullptr)
-        return EVAL_SKIP;
+        return EVAL_UNAVAILABLE;
     bool inLane = false;
     (void)owner->IsUsingTradelane(&inLane);
     if (inLane)
-        return EVAL_SKIP;
+        return EVAL_UNAVAILABLE;
 
     // Multiplayer, both player ships: their group ids must match.
     if (!SinglePlayer())
@@ -157,18 +157,18 @@ EvaluateResult CFormationBehavior::Evaluate(unsigned int context)
             unsigned int const ownerGroup = ownerShip->GroupID;
             unsigned int const leaderGroup = leaderShip->GroupID;
             if (ownerGroup == 0 || leaderGroup == 0 || ownerGroup != leaderGroup)
-                return EVAL_SKIP;
+                return EVAL_UNAVAILABLE;
         }
     }
 
     unsigned int typeBits = 0;
     if (target->GetType(typeBits) != 0)
-        return EVAL_SKIP;
+        return EVAL_UNAVAILABLE;
     if ((typeBits & OBJ_SHIP_MASK) == 0 || (typeBits & OBJ_CAPITAL) != 0)
-        return EVAL_SKIP;
+        return EVAL_UNAVAILABLE;
     int const behaviorID = target->GetBehaviorID();
     if (behaviorID == BEHAVIOR_FOLLOW || behaviorID == BEHAVIOR_LAUNCH)
-        return EVAL_SKIP;
+        return EVAL_UNAVAILABLE;
 
     // The leader chain must not come back to the owner. The out-param is zeroed once,
     // before the loop, as in OnUpdate.
@@ -186,7 +186,7 @@ EvaluateResult CFormationBehavior::Evaluate(unsigned int context)
             {
                 unsigned int const ownerID = owner->GetID();       // owner's id is fetched first
                 if (leader->GetID() == ownerID)
-                    return EVAL_SKIP;
+                    return EVAL_UNAVAILABLE;
             }
             node = leader;
             if (node == nullptr)
@@ -195,16 +195,16 @@ EvaluateResult CFormationBehavior::Evaluate(unsigned int context)
     }
 
     if ((GetObjectTypeOrZero(target) & OBJ_SHIP_MASK) == 0)
-        return EVAL_SKIP;
+        return EVAL_UNAVAILABLE;
 
     // Against the owner's ship captured at the top.
     CShip const* const targetShip = ObjectCast<CShip>(target->Cobject(), CObject::CLASS_SHIP);
     if (ownShip != nullptr && targetShip != nullptr && targetShip->IsPlayer())
     {
         if (ownGroup == 0)
-            return EVAL_SKIP;
+            return EVAL_UNAVAILABLE;
         if (targetShip->GroupID != ownGroup)
-            return EVAL_SKIP;
+            return EVAL_UNAVAILABLE;
     }
 
     // Own cached position.
@@ -217,17 +217,17 @@ EvaluateResult CFormationBehavior::Evaluate(unsigned int context)
     double const dz = (double)targetPos.z - sys->SelfTarget.CachedPos.z;
     double const distSq = (dx * dx + dz * dz) + dy * dy;
     if (!(distSq <= s_FormationJoinRangeSq))
-        return EVAL_SKIP;
+        return EVAL_UNAVAILABLE;
 
     float attitude = 0.0f;
     (void)target->GetAttitudeTowards(attitude, owner);
     if (attitude > g_BehaviorHostileAttitude)
-        return EVAL_BLOCKED;
+        return EVAL_AVAILABLE;
     // Both are players here only when they share a group (tested above).
     if (s_FormationWithHostileGroupMembers && ownShip != nullptr && ownShip->IsPlayer() &&
         targetShip != nullptr && targetShip->IsPlayer())
-        return EVAL_BLOCKED;
-    return EVAL_SKIP;
+        return EVAL_AVAILABLE;
+    return EVAL_UNAVAILABLE;
 }
 
 // Retail: 0x062cd630

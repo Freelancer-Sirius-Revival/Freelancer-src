@@ -64,7 +64,7 @@ void CFreeFlightBehavior::OnDisengage()
 EvaluateResult CFreeFlightBehavior::Evaluate(unsigned int context)
 {
     (void)context;
-    return EVAL_BLOCKED;
+    return EVAL_AVAILABLE;
 }
 
 // The argument is unread; the op is not copied.

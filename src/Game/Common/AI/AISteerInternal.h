@@ -446,10 +446,8 @@ Vector* ComputeShapeBiasedAvoidDirection(Vector* out, AITarget* elem, IObjInspec
 double EstimateTurnCircleApproachCost(IObjInspect* iface, Vector const& point,
                                       float angularSpeed, float linearSpeed);
 
-// iface->GetType(), or 0 on null iface or failure.
-// Callers mask the result: 0x3 in FindObjectDockingAtBase, 0x30000 in
-// BuzzBehavior::EvaluateReadiness, 0x7f0000 in DockBehavior/FollowBehavior::
-// CheckClearanceProgress.
+// Return zero when the object is missing or its type is unavailable.
+
 unsigned GetObjectTypeOrZero(IObjInspect const* iface);
 
 // "Build a perpendicular frame with angle-threshold rejection":

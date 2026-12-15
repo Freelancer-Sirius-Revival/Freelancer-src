@@ -720,15 +720,14 @@ void CHUD_Maneuvers::UpdateButtons()
         int const id = maneuver->BehaviorID;
         maneuver->Selected = 0;
 
-        // Available unless (-1 / BEHAVIOR_DRASTIC_EVADE and not the current behaviour), or the
-        // manager answers EVAL_SKIP for it -- which a disrupted trade-lane dock and the current
-        // behaviour still pass.
+        // Keep the active maneuver visible. A disrupted lane also keeps its
+        // Dock button so the player can get the disruption warning.
         bool available = true;
         if ((id == BEHAVIOR_NONE || id == BEHAVIOR_DRASTIC_EVADE) && current != id)
         {
             available = false;
         }
-        else if (behavior->ExternalPlayerEvaluate(id) == EVAL_SKIP)
+        else if (behavior->ExternalPlayerEvaluate(id) == EVAL_UNAVAILABLE)
         {
             if ((maneuver->BehaviorID != BEHAVIOR_DOCK || !IsTargetTradeLaneDisrupted()) &&
                 current != maneuver->BehaviorID)
@@ -1079,7 +1078,7 @@ void CHUD_Maneuvers::ActivateManeuver(HUDManeuver* maneuver)
         return;
     }
 
-    if (behavior->ExternalPlayerEvaluate(id) != EVAL_SKIP)
+    if (behavior->ExternalPlayerEvaluate(id) != EVAL_UNAVAILABLE)
     {
         NNVoiceEnqueueByName(maneuver->Name.Data);
         RequestManeuver(maneuver->BehaviorID, false);
@@ -1112,7 +1111,7 @@ void CHUD_Maneuvers::SetFrameButtonCount(int count)
         for (int i = 0; i < maneuverCount; ++i)
         {
             int const id = m_Maneuvers[i].BehaviorID;
-            if (id != BEHAVIOR_NONE && behavior->ExternalPlayerEvaluate(id) != EVAL_SKIP)
+            if (id != BEHAVIOR_NONE && behavior->ExternalPlayerEvaluate(id) != EVAL_UNAVAILABLE)
                 ++count;
         }
     }

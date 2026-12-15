@@ -155,16 +155,16 @@ EvaluateResult CGotoBehavior::Evaluate(unsigned int context)
     IObjRW* target = nullptr;
     owner->GetTarget(target);
     if (target == nullptr)
-        return EVAL_BLOCKED;
+        return EVAL_AVAILABLE;
 
     // One byte for both calls; retail zeroes it only before the first.
     bool inLane = false;
     owner->IsUsingTradelane(&inLane);
     if (inLane)
-        return EVAL_SKIP;
+        return EVAL_UNAVAILABLE;
     target->IsUsingTradelane(&inLane);
     if (inLane)
-        return EVAL_SKIP;
+        return EVAL_UNAVAILABLE;
 
     // Only a zero GetType return with a ship-class bit reaches GetBehaviorID.
     unsigned int type = 0;
@@ -173,17 +173,17 @@ EvaluateResult CGotoBehavior::Evaluate(unsigned int context)
     {
         int const behaviorID = target->GetBehaviorID();
         if (behaviorID == BEHAVIOR_GUIDE || behaviorID == BEHAVIOR_FOLLOW || behaviorID == BEHAVIOR_LAUNCH)
-            return EVAL_SKIP;
+            return EVAL_UNAVAILABLE;
     }
     if ((type & OBJ_LOOT) != 0)
-        return EVAL_BLOCKED;
+        return EVAL_AVAILABLE;
 
-    // A squared speed above 25.0f skips; unordered gives EVAL_BLOCKED.
+    // The target must be moving at 5 m/s or less.
     Vector const velocity = target->GetVelocity();
     double const speedSq = (double)velocity.x * velocity.x
                          + (double)velocity.y * velocity.y
                          + (double)velocity.z * velocity.z;
-    return (speedSq > 25.0) ? EVAL_SKIP : EVAL_BLOCKED;
+    return (speedSq > 25.0) ? EVAL_UNAVAILABLE : EVAL_AVAILABLE;
 }
 
 // Retail: 0x062c6d30

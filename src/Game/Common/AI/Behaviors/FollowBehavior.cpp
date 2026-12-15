@@ -82,15 +82,15 @@ EvaluateResult CFollowBehavior::Evaluate(unsigned int context)
     IObjRW* target = nullptr;
     (void)m_OwnerContext->GetTarget(target);
     if (target == nullptr)
-        return EVAL_SKIP;
+        return EVAL_UNAVAILABLE;
     bool inLane = false;
     (void)m_OwnerContext->IsUsingTradelane(&inLane);
     if (inLane)
-        return EVAL_SKIP;
+        return EVAL_UNAVAILABLE;
     // Any ship-class bit.
     if ((GetObjectTypeOrZero(target) & OBJ_SHIP_MASK) != 0)
-        return EVAL_BLOCKED;
-    return EVAL_SKIP;
+        return EVAL_AVAILABLE;
+    return EVAL_UNAVAILABLE;
 }
 
 // Retail: 0x062cd3d0

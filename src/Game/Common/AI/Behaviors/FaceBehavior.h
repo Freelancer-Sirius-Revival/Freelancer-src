@@ -47,8 +47,8 @@ public:
     // watches the closest hostile and runs the gate checks; see the .cpp.
     int OnEvaluateReadiness(float unused) override;
 
-    // EVAL_SKIP when g_PlayerTrailAvailable is false; otherwise hands the owner's GetTarget()
-    // to the ship's target manager (RetargetOwner) and returns EVAL_BLOCKED.
+    // EVAL_UNAVAILABLE when g_PlayerTrailAvailable is false; otherwise hands the owner's GetTarget()
+    // to the ship's target manager (RetargetOwner) and returns EVAL_AVAILABLE.
     EvaluateResult Evaluate(unsigned int context) override;
 
     // The engine-kill manoeuvre; see the .cpp.

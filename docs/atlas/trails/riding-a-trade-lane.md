@@ -48,7 +48,7 @@ In `DOCK_STATE_DOCK_POINT`, the ship aligns with the ring and clears its target.
 
 :::excerpt CDockBehavior::UpdateApproachTail
 from: IObjRW\* entranceRing = WatchedObject\(m_TargetWatcher\);
-to: m_RequestPending = 1;
+to: m_RequestActive = 1;
 :::
 
 ## Server entry notification

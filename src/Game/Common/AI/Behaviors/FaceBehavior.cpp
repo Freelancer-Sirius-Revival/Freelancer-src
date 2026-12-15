@@ -158,13 +158,13 @@ EvaluateResult CFaceBehavior::Evaluate(unsigned int context)
 {
     (void)context;
     if (!g_PlayerTrailAvailable)
-        return EVAL_SKIP;
+        return EVAL_UNAVAILABLE;
 
     // The owner's own target goes to the ship's TargetManager.
     IObjRW* target = nullptr;
     m_OwnerContext->GetTarget(target);
     m_SysMgr->Targeting.RetargetOwner(target, SUBOBJ_ID_NONE);
-    return EVAL_BLOCKED;
+    return EVAL_AVAILABLE;
 }
 
 // ----------------------------------------------------------------------------
