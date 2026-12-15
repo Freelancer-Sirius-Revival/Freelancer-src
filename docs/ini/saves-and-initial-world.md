@@ -187,7 +187,11 @@ house = 0.5, grp_a
 
 ## Writers
 
-The only code that writes these formats is in the server and Content: `PlayerData::SerializeToFile` ([CharacterFile.cpp](../../src/Game/Server/CharacterFile.cpp)) for `[Player]`, `Server_SaveSinglePlayerState` for `[Time]` and `[Group]`, the `Save` routines of the Content controllers for the other sections, and `PlayerData::CreateNewCharacter` and `PlayerDB::CreateRestartFile` for templates. The server first writes plain text. It reads the file back, applies XOR encoding and rewrites it with the `FLS1` prefix. If the write fails, it deletes the incomplete file.
+[PlayerData::SerializeToFile](../../src/Game/Server/CharacterFile.cpp) writes the `[Player]` section. In single player, `Server_SaveSinglePlayerState` adds `[Time]` and `[Group]`. Content controllers append their mission sections during `PLAYER_SAVE`. `PlayerData::CreateNewCharacter` and `PlayerDB::CreateRestartFile` use templates.
+
+With `[Saves] encrypt_saves` enabled, the server reads back the text, applies XOR encoding and writes the `FLS1` prefix followed by the encoded bytes. With encryption off, the file stays in plain text.
+
+Multiplayer saves go to `temp.fl` first. The server replaces the character file only after the final write and close succeed. If the replacement fails, the server logs the error and keeps the previous save. Single player writes directly to the chosen slot.
 
 ## See also
 
