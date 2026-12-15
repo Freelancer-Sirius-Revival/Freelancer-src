@@ -30,19 +30,22 @@ namespace
 {
     int const REPUTATION_SCAN_LIMIT = 32;
 
-    // One entry of the heartbeat's scan table: one object found around a player. The
-    // original entry has more bytes after Reputation that nothing references; they are not
-    // kept.
+    float const HOSTILE_ATTITUDE = -0.6f;
+    double const FACTION_ATTITUDE_TOLERANCE = 0.02;
+
+    // Attitudes are directional. Each row describes how this object sees the others.
     struct NpcReputationScanEntry
     {
         unsigned char Valid;
         unsigned int SpaceObjID;
-        Vector Position;               // pub::SpaceObj::GetLocation (not initialised)
-        unsigned int Type;             // pub::SpaceObj::GetType
+        Vector Position;
+        unsigned int Type;
         unsigned int Affiliation;
         int Reputation;
-        unsigned char Player;         // the ship of a player of the system
-        float Attitudes[REPUTATION_SCAN_LIMIT];           // towards the entry of the same index
+        unsigned char Player;
+        float Attitudes[REPUTATION_SCAN_LIMIT];
+
+        bool CanParticipate() const { return Valid != 0 && SpaceObjID != 0; }
 
         // Retail: 0x06f70530
         NpcReputationScanEntry()
@@ -61,14 +64,11 @@ namespace
     // 32 entries, filled per player by UpdateNpcReputations.
     NpcReputationScanEntry s_NpcReputationScan[REPUTATION_SCAN_LIMIT];
 
-    // The attitude UpdateNpcReputations sets.
-    float s_NpcAllyHostileAttitude = -0.6f;
-
     // The reach of the ally hostility scan around each player ship and between its objects.
     float s_AllyHostilityRange = 5000.0f;
-    // The scan's attitude at or above which A likes B (and C).
+    // Minimum attitude for an ally.
     float s_AllyAttitude = 0.6f;
-    // The scan's attitude at or above which A does not turn hostile.
+    // Attitudes at or above this value are immune to ally hostility.
     float s_AllyHostilityImmuneAttitude = 1.0f;
     // The victim's attitude at or above which damage does not provoke it.
     float s_FriendlyFireAttitude = 1.0f;
@@ -119,7 +119,6 @@ namespace
         pub::Controller::_SendMessage(controller, pub::Controller::Message::DAMAGE_REPUTATION, &msg);
     }
 
-    // Used twice by UpdateNpcReputations; x87 sum order (dz*dz + dy*dy) + dx*dx.
     double ScanDistance(Vector const& from, Vector const& to)
     {
         double const dx = (double)from.x - to.x;
@@ -180,8 +179,7 @@ void __cdecl HandleDamageReputation(ObjectDamagedMessage const* inEvent)
     unsigned int victimAffiliation = NO_AFFILIATION;
     pub::Reputation::GetAffiliation(victimRep, victimAffiliation);
 
-    // A destroyable depot's cargo pod at no health: s_DepotDestroyedChange with empathy (x87:
-    // unordered skips).
+    // Destroying a depot pod also affects the owning faction and its allies.
     if (victimType == OBJ_DESTROYABLE_DEPOT && event.RelativeHealth <= 0.0f && event.DamagedEquipType == EQUIP_TYPE_CARGO_POD)
         ApplyFactionReputationChange(attackerRep, s_DepotDestroyedChange, victimAffiliation, true);
 
@@ -192,20 +190,18 @@ void __cdecl HandleDamageReputation(ObjectDamagedMessage const* inEvent)
     if (attackerAffiliation == NO_AFFILIATION && victimAffiliation == NO_AFFILIATION)
         return;
 
-    // Both attitudes above -0.6, the victim's below s_FriendlyFireAttitude (x87: unordered goes
-    // on at that test).
+    // A hit can provoke the victim only while neither side is already hostile.
     float attackerAttitude = 0.0f;
     pub::Reputation::GetAttitude(attackerRep, victimRep, attackerAttitude);
     float victimAttitude = 0.0f;
     pub::Reputation::GetAttitude(victimRep, attackerRep, victimAttitude);
-    if (attackerAttitude <= -0.6f)
+    if (attackerAttitude <= HOSTILE_ATTITUDE)
         return;
-    if (victimAttitude <= -0.6f)
+    if (victimAttitude <= HOSTILE_ATTITUDE)
         return;
     if (victimAttitude >= s_FriendlyFireAttitude)
         return;
 
-    // The system is not null-tested (as retail).
     double now = 0.0;
     pub::GetRwTime(now);
     CSystemInfo* system = FindSystemInfo(&event.SystemID);
@@ -213,7 +209,7 @@ void __cdecl HandleDamageReputation(ObjectDamagedMessage const* inEvent)
     if (attackerShip == nullptr)
         return;
 
-    // In single player nothing while the player runs a mission and its ship is in combat.
+    // The mission handles friendly fire while the player is in combat.
     if (pub::SinglePlayer())
     {
         CContentPlayerState* first = GetFirstContentPlayerState();
@@ -259,7 +255,7 @@ void __cdecl HandleDamageReputation(ObjectDamagedMessage const* inEvent)
     slot->Hostility =
         (float)((double)event.RelativeDamage * 50.0 + slot->Hostility);
 
-    // 50 provokes the victim and its formation (x87: unordered goes to the 25 test).
+    // At 50 the victim and its formation turn hostile together.
     if (slot->Hostility >= 50.0f && slot->Provoked == 0)
     {
         slot->Provoked = 1;
@@ -316,12 +312,224 @@ void __cdecl ApplyKillReputation(CContentSpaceObj const* ship, unsigned int cons
     float const rate = GetFactionEventRate(affiliation, FACTION_EVENT_OBJECT_DESTRUCTION);
     if (rate == 0.0f)
         return;
-    // With empathy.
     ApplyFactionReputationChange(killer->GetReputation(), rate, affiliation, true);
 }
 
-// Each player scan takes a snapshot of pairwise attitudes. Changes made while helping an ally
-// leave the remaining comparisons in that scan unchanged.
+namespace
+{
+    // Single-player missions control their own hostilities. Ships in a trade lane
+    // are excluded in both modes.
+    bool ExcludedFromReputationScan(CSystemInfo& system, unsigned int id, bool multiplayer,
+                                    std::vector<unsigned int> const& missionObjects)
+    {
+        bool excluded = false;
+        CContentSpaceObj* object = system.FindSpaceObj(id);
+        if (object != nullptr)
+        {
+            CContentNpcShip* npc = static_cast<CContentNpcShip*>(object);
+            if (!multiplayer && (npc->GetCreationKind() == NPC_CREATION_MISSION ||
+                                 npc->GetCreationKind() == NPC_CREATION_RANDOM_MISSION))
+                excluded = true;
+            if (npc->IsInTradeLane())
+                excluded = true;
+        }
+        if (!multiplayer && std::find(missionObjects.begin(), missionObjects.end(), id) != missionObjects.end())
+            return true;
+        return excluded;
+    }
+
+    void CollectReputationEntries(CSystemInfo& system, std::vector<CContentPlayerState*> const& players,
+                                  unsigned int const* found, unsigned int count, bool multiplayer)
+    {
+        std::vector<unsigned int> const& missionObjects = *system.GetMissionObjects();
+        for (unsigned int index = 0; index < count; ++index)
+        {
+            NpcReputationScanEntry& entry = s_NpcReputationScan[index];
+            entry.Type = 0;
+            entry.Affiliation = NO_AFFILIATION;
+            entry.Reputation = -1;
+            entry.Valid = 1;
+            entry.Player = 0;
+            for (float& attitude : entry.Attitudes)
+                attitude = 0.0f;
+            entry.SpaceObjID = found[index];
+            for (CContentPlayerState* player : players)
+            {
+                CContentPlayerShip* ship = player->GetShipObject();
+                if (ship != nullptr && ship->SpaceObjID == entry.SpaceObjID)
+                    entry.Player = 1;
+            }
+            if (entry.SpaceObjID == 0)
+                continue;
+            if (ExcludedFromReputationScan(system, entry.SpaceObjID, multiplayer, missionObjects))
+            {
+                entry.Valid = 0;
+                continue;
+            }
+
+            Matrix orientation;
+            int const locationResult =
+                pub::SpaceObj::GetLocation(entry.SpaceObjID, entry.Position, orientation);
+            entry.Type = 0;
+            pub::SpaceObj::GetType(entry.SpaceObjID, entry.Type);
+
+            // Prefer a solar's own reputation and fall back to the ordinary object lookup.
+            int repResult = -1;
+            if ((entry.Type & OBJ_SOLAR_NO_WAYPOINT_MASK) != 0)
+                repResult = pub::SpaceObj::GetSolarRep(entry.SpaceObjID, entry.Reputation);
+            if (repResult != 0)
+                repResult = pub::SpaceObj::GetRep(entry.SpaceObjID, entry.Reputation);
+            int const affiliationResult =
+                pub::Reputation::GetAffiliation(entry.Reputation, entry.Affiliation);
+            if (locationResult != 0 || repResult != 0 || affiliationResult != 0)
+            {
+                entry.SpaceObjID = 0;
+                entry.Valid = 0;
+            }
+        }
+    }
+
+    // A change during this scan must not influence the next pair in the same scan.
+    void SnapshotAttitudes(unsigned int count)
+    {
+        for (unsigned int from = 0; from < count; ++from)
+        {
+            NpcReputationScanEntry& source = s_NpcReputationScan[from];
+            if (!source.CanParticipate())
+                continue;
+            for (unsigned int to = 0; to < count; ++to)
+            {
+                NpcReputationScanEntry const& target = s_NpcReputationScan[to];
+                if (!target.CanParticipate())
+                    continue;
+                if (from == to)
+                    source.Attitudes[to] = 0.0f;
+                else
+                    pub::Reputation::GetAttitude(source.Reputation, target.Reputation, source.Attitudes[to]);
+            }
+        }
+    }
+
+    // The second ID in NPC_TURNED_HOSTILE is the contact for the help conversation.
+    // It can differ from the target of the observer's hostility.
+    void TurnHostile(CSystemInfo const& system, NpcReputationScanEntry const& observer,
+                     NpcReputationScanEntry const& target, NpcReputationScanEntry const& contact)
+    {
+        pub::Reputation::SetAttitude(observer.Reputation, target.Reputation, HOSTILE_ATTITUDE);
+        pub::Controller::ObjectPairMessage msg;
+        msg.ObjectID = observer.SpaceObjID;
+        msg.OtherID = contact.SpaceObjID;
+        msg.SystemID = system.GetSystemID();
+        pub::Controller::_SendMessage(g_SpaceSupportControllerID,
+                                      pub::Controller::Message::NPC_TURNED_HOSTILE, &msg);
+    }
+
+    void CheckAllyConflict(CSystemInfo const& system, NpcReputationScanEntry const& observer,
+                           unsigned int allyIndex, unsigned int rivalIndex, float towardAlly)
+    {
+        NpcReputationScanEntry const& ally = s_NpcReputationScan[allyIndex];
+        NpcReputationScanEntry const& rival = s_NpcReputationScan[rivalIndex];
+        if (!rival.CanParticipate())
+            return;
+        if (ally.Player != 0 && rival.Player != 0)
+            return;
+        if (ally.Affiliation == NO_AFFILIATION && rival.Affiliation == NO_AFFILIATION)
+            return;
+        if ((observer.Type & OBJ_TRADELANE_RING) != 0 && ((ally.Type | rival.Type) & OBJ_TRADELANE_RING) != 0)
+            return;
+        if (ScanDistance(ally.Position, rival.Position) > (double)s_AllyHostilityRange)
+            return;
+
+        float const towardRival = observer.Attitudes[rivalIndex];
+        if (towardRival < HOSTILE_ATTITUDE)
+            return;
+
+        // Test the rival's hostility to the ally unless the rival has no faction.
+        float const allyToRival = ally.Attitudes[rivalIndex];
+        float const rivalToAlly = rival.Attitudes[allyIndex];
+        if (rival.Affiliation == NO_AFFILIATION)
+        {
+            if (!(allyToRival <= HOSTILE_ATTITUDE))
+                return;
+        }
+        else if (!(rivalToAlly <= HOSTILE_ATTITUDE))
+            return;
+
+        bool const likesAlly = towardAlly >= s_AllyAttitude;
+        bool const likesRival = towardRival >= s_AllyAttitude;
+        if (ally.Affiliation == NO_AFFILIATION)
+        {
+            // When both are friends, compare the ally's faction standing with the
+            // rival's personal attitude to decide which friend to support.
+            if (!likesRival)
+                return;
+            float standing = 0.0f;
+            pub::Reputation::GetReputation(ally.Reputation, rival.Affiliation, standing);
+            double const gap = std::fabs((double)standing - rivalToAlly);
+            if (gap < FACTION_ATTITUDE_TOLERANCE)
+            {
+                if (towardRival >= s_AllyHostilityImmuneAttitude)
+                    return;
+                TurnHostile(system, observer, rival, ally);
+            }
+            else
+            {
+                if (towardAlly >= s_AllyHostilityImmuneAttitude)
+                    return;
+                TurnHostile(system, observer, ally, rival);
+            }
+            return;
+        }
+
+        if (likesAlly)
+        {
+            if (likesRival || towardRival >= s_AllyHostilityImmuneAttitude)
+                return;
+            // The earlier lower bound and this upper bound admit exactly -0.6.
+            if (!(towardRival <= HOSTILE_ATTITUDE))
+                return;
+            TurnHostile(system, observer, rival, ally);
+        }
+        else
+        {
+            // An unordered attitude can pass the outer scan's lower bound but fail >=.
+            if (towardAlly >= s_AllyHostilityImmuneAttitude || !(towardAlly <= HOSTILE_ATTITUDE))
+                return;
+            TurnHostile(system, observer, ally, ally);
+        }
+    }
+
+    void CheckNearbyAllies(CSystemInfo const& system, unsigned int count)
+    {
+        for (unsigned int index = 0; index < count; ++index)
+        {
+            NpcReputationScanEntry const& observer = s_NpcReputationScan[index];
+            if (!observer.CanParticipate() || observer.Affiliation == NO_AFFILIATION)
+                continue;
+
+            for (unsigned int allyIndex = 0; allyIndex < count; ++allyIndex)
+            {
+                if (index == allyIndex)
+                    continue;
+                NpcReputationScanEntry const& ally = s_NpcReputationScan[allyIndex];
+                if (!ally.CanParticipate())
+                    continue;
+                if (ScanDistance(observer.Position, ally.Position) > (double)s_AllyHostilityRange)
+                    continue;
+                float const towardAlly = observer.Attitudes[allyIndex];
+                if (towardAlly < s_AllyAttitude)
+                    continue;
+                for (unsigned int rivalIndex = 0; rivalIndex < count; ++rivalIndex)
+                {
+                    if (allyIndex != rivalIndex)
+                        CheckAllyConflict(system, observer, allyIndex, rivalIndex, towardAlly);
+                }
+            }
+        }
+    }
+} // namespace
+
+// Each player ship starts a separate scan, even when two players can see the same objects.
 // Retail: 0x06f70580
 void __cdecl UpdateNpcReputations(float /*Unused*/)
 {
@@ -331,246 +539,28 @@ void __cdecl UpdateNpcReputations(float /*Unused*/)
     for (std::map<unsigned int, CSystemInfo>::iterator systemIt = systems->begin();
          systemIt != systems->end(); ++systemIt)
     {
-        CSystemInfo* system = &systemIt->second;
-        std::vector<CContentPlayerState*>* players = system->GetPlayers();
-        if (players->empty())
+        CSystemInfo& system = systemIt->second;
+        std::vector<CContentPlayerState*> const& players = *system.GetPlayers();
+        if (players.empty())
             continue;
-        // Once per system.
+
         unsigned int count = 0;
-        for (std::vector<CContentPlayerState*>::iterator playerIt = players->begin();
-             playerIt != players->end(); ++playerIt)
+        for (std::vector<CContentPlayerState*>::const_iterator it = players.begin(); it != players.end(); ++it)
         {
-            CContentPlayerShip* playerShip = (*playerIt)->GetShipObject();
+            CContentPlayerShip* playerShip = (*it)->GetShipObject();
             if (playerShip == nullptr)
                 continue;
 
-            // Up to 32 objects within s_AllyHostilityRange.
             Vector position;
             playerShip->GetPosition(&position);
-            unsigned int const systemID = system->GetSystemID();
+            unsigned int const systemID = system.GetSystemID();
             pub::System::ScanObjects(systemID, found, REPUTATION_SCAN_LIMIT, position,
                                      s_AllyHostilityRange,
                                      OBJ_SHIP_MASK | OBJ_DESTROYABLE_DEPOT | OBJ_WEAPONS_PLATFORM | OBJ_STATION |
                                      OBJ_TRADELANE_RING | OBJ_JUMP_GATE | OBJ_DOCKING_RING, count);
-            std::vector<unsigned int>* missionObjects = system->GetMissionObjects();
-
-            // Fill the table.
-            for (unsigned int index = 0; index < count; ++index)
-            {
-                NpcReputationScanEntry& entry = s_NpcReputationScan[index];
-                entry.Type = 0;
-                entry.Affiliation = NO_AFFILIATION;
-                entry.Reputation = -1;
-                entry.Valid = 1;
-                entry.Player = 0;
-                for (int slot = 0; slot < REPUTATION_SCAN_LIMIT; ++slot)
-                    entry.Attitudes[slot] = 0.0f;
-                entry.SpaceObjID = found[index];
-                for (std::vector<CContentPlayerState*>::iterator it = players->begin();
-                     it != players->end(); ++it)
-                {
-                    CContentPlayerShip* ship = (*it)->GetShipObject();
-                    if (ship != nullptr && ship->SpaceObjID == entry.SpaceObjID)
-                        entry.Player = 1;
-                }
-                if (entry.SpaceObjID == 0)
-                    continue;
-
-                // Mission ships in single player and ships in a trade lane in either mode are left
-                // out.
-                bool excluded = false;
-                CContentSpaceObj* object = system->FindSpaceObj(entry.SpaceObjID);
-                if (object != nullptr)
-                {
-                    CContentNpcShip* npc = static_cast<CContentNpcShip*>(object);
-                    if (!multiplayer && (npc->GetCreationKind() == NPC_CREATION_MISSION ||
-                                         npc->GetCreationKind() == NPC_CREATION_RANDOM_MISSION))
-                        excluded = true;
-                    if (npc->IsInTradeLane())
-                        excluded = true;
-                }
-                // In single player the mission objects too.
-                if (!multiplayer
-                    && std::find(missionObjects->begin(), missionObjects->end(), found[index])
-                           != missionObjects->end())
-                {
-                    entry.Valid = 0;
-                    continue;
-                }
-                if (excluded)
-                {
-                    entry.Valid = 0;
-                    continue;
-                }
-
-                // Place, type, reputation (a solar's first), affiliation.
-                Matrix orientation;
-                int const locationResult =
-                    pub::SpaceObj::GetLocation(entry.SpaceObjID, entry.Position, orientation);
-                entry.Type = 0;
-                pub::SpaceObj::GetType(entry.SpaceObjID, entry.Type);
-                int repResult = 0;
-                if ((entry.Type & OBJ_SOLAR_NO_WAYPOINT_MASK) != 0)
-                {
-                    repResult = pub::SpaceObj::GetSolarRep(entry.SpaceObjID, entry.Reputation);
-                    if (repResult != 0)
-                        repResult = pub::SpaceObj::GetRep(entry.SpaceObjID, entry.Reputation);
-                }
-                else
-                {
-                    repResult = pub::SpaceObj::GetRep(entry.SpaceObjID, entry.Reputation);
-                }
-                int const affiliationResult =
-                    pub::Reputation::GetAffiliation(entry.Reputation, entry.Affiliation);
-                if (locationResult != 0 || repResult != 0 || affiliationResult != 0)
-                {
-                    entry.SpaceObjID = 0;
-                    entry.Valid = 0;
-                }
-            }
-
-            // Every valid entry's attitude towards every other one.
-            for (unsigned int a = 0; a < count; ++a)
-            {
-                NpcReputationScanEntry& entryA = s_NpcReputationScan[a];
-                if (entryA.Valid == 0 || entryA.SpaceObjID == 0)
-                    continue;
-                for (unsigned int b = 0; b < count; ++b)
-                {
-                    NpcReputationScanEntry& entryB = s_NpcReputationScan[b];
-                    if (entryB.Valid == 0 || entryB.SpaceObjID == 0)
-                        continue;
-                    if (a == b)
-                        entryA.Attitudes[b] = 0.0f;
-                    else
-                        pub::Reputation::GetAttitude(entryA.Reputation, entryB.Reputation,
-                                                     entryA.Attitudes[b]);
-                }
-            }
-
-            // A, liking B within s_AllyHostilityRange, turns hostile when B (or C) is hostile to C
-            // (or B) within s_AllyHostilityRange of B. The attitude tests below keep x87 unordered behaviour.
-            for (unsigned int a = 0; a < count; ++a)
-            {
-                NpcReputationScanEntry& entryA = s_NpcReputationScan[a];
-                if (entryA.Valid == 0 || entryA.SpaceObjID == 0
-                    || entryA.Affiliation == NO_AFFILIATION)
-                {
-                    continue;
-                }
-                for (unsigned int b = 0; b < count; ++b)
-                {
-                    if (a == b)
-                        continue;
-                    NpcReputationScanEntry& entryB = s_NpcReputationScan[b];
-                    if (entryB.Valid == 0 || entryB.SpaceObjID == 0)
-                        continue;
-                    if (ScanDistance(entryA.Position, entryB.Position) > (double)s_AllyHostilityRange)
-                        continue;
-                    float const attitudeAB = entryA.Attitudes[b];
-                    if (attitudeAB < s_AllyAttitude)
-                        continue;
-                    for (unsigned int c = 0; c < count; ++c)
-                    {
-                        if (b == c)
-                            continue;
-                        NpcReputationScanEntry& entryC = s_NpcReputationScan[c];
-                        if (entryC.Valid == 0 || entryC.SpaceObjID == 0)
-                            continue;
-                        if (entryB.Player != 0 && entryC.Player != 0)
-                            continue;
-                        if (entryB.Affiliation == NO_AFFILIATION && entryC.Affiliation == NO_AFFILIATION)
-                            continue;
-                        if ((entryA.Type & OBJ_TRADELANE_RING) != 0)
-                        {
-                            if ((entryB.Type & OBJ_TRADELANE_RING) != 0)
-                                continue;
-                            if ((entryC.Type & OBJ_TRADELANE_RING) != 0)
-                                continue;
-                        }
-                        if (ScanDistance(entryB.Position, entryC.Position) >
-                            (double)s_AllyHostilityRange)
-                            continue;
-                        float const attitudeAC = entryA.Attitudes[c];
-                        if (attitudeAC < -0.6f)
-                            continue;
-                        // C hostile to B (B to C when C has no affiliation).
-                        float const attitudeBC = entryB.Attitudes[c];
-                        float const attitudeCB = entryC.Attitudes[b];
-                        bool const hostileCB = attitudeCB <= -0.6f;
-                        if (entryC.Affiliation == NO_AFFILIATION)
-                        {
-                            if (!(attitudeBC <= -0.6f))
-                                continue;
-                        }
-                        else if (!hostileCB)
-                        {
-                            continue;
-                        }
-                        bool const likesB = attitudeAB >= s_AllyAttitude;
-                        bool const likesC = attitudeAC >= s_AllyAttitude;
-
-                        pub::Controller::ObjectPairMessage msg;
-                        if (entryB.Affiliation == NO_AFFILIATION)
-                        {
-                            if (!likesC)
-                                continue;
-                            float bReputation = 0.0f;
-                            pub::Reputation::GetReputation(entryB.Reputation, entryC.Affiliation,
-                                                           bReputation);
-                            // Retail compares against 0.01 doubled (x87).
-                            double const gap =
-                                std::fabs((double)bReputation - attitudeCB);
-                            bool const matches = 0.01 + 0.01 > gap;
-                            if (matches)
-                            {
-                                if (attitudeAC >= s_AllyHostilityImmuneAttitude)
-                                    continue;
-                                pub::Reputation::SetAttitude(entryA.Reputation, entryC.Reputation,
-                                                             s_NpcAllyHostileAttitude);
-                                msg.ObjectID = entryA.SpaceObjID;
-                                msg.OtherID = entryB.SpaceObjID;
-                            }
-                            else
-                            {
-                                if (attitudeAB >= s_AllyHostilityImmuneAttitude)
-                                    continue;
-                                pub::Reputation::SetAttitude(entryA.Reputation, entryB.Reputation,
-                                                             s_NpcAllyHostileAttitude);
-                                msg.ObjectID = entryA.SpaceObjID;
-                                msg.OtherID = entryC.SpaceObjID;
-                            }
-                        }
-                        else if (likesB)
-                        {
-                            if (likesC)
-                                continue;
-                            if (attitudeAC >= s_AllyHostilityImmuneAttitude)
-                                continue;
-                            if (!(attitudeAC <= -0.6f))
-                                continue;
-                            pub::Reputation::SetAttitude(entryA.Reputation, entryC.Reputation,
-                                                         s_NpcAllyHostileAttitude);
-                            msg.ObjectID = entryA.SpaceObjID;
-                            msg.OtherID = entryB.SpaceObjID;
-                        }
-                        else
-                        {
-                            if (attitudeAB >= s_AllyHostilityImmuneAttitude)
-                                continue;
-                            if (!(attitudeAB <= -0.6f))
-                                continue;
-                            pub::Reputation::SetAttitude(entryA.Reputation, entryB.Reputation,
-                                                         s_NpcAllyHostileAttitude);
-                            msg.ObjectID = entryA.SpaceObjID;
-                            msg.OtherID = entryB.SpaceObjID;
-                        }
-                        msg.SystemID = system->GetSystemID();
-                        pub::Controller::_SendMessage(g_SpaceSupportControllerID,
-                                                      pub::Controller::Message::NPC_TURNED_HOSTILE, &msg);
-                    }
-                }
-            }
+            CollectReputationEntries(system, players, found, count, multiplayer);
+            SnapshotAttitudes(count);
+            CheckNearbyAllies(system, count);
         }
     }
 }
