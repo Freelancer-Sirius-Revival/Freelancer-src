@@ -94,11 +94,11 @@ Store visual assets (diagrams, screenshots, animated GIFs, and short video clips
 Embed a captioned image or video clip with a `:::media` block:
 
 ```markdown
-:::media media/<slug>/example.png
-caption: Hardpoint mount layout on CShip
-alt: Diagram showing internal and external hardpoints on CShip
-symbols: [CShip, EquipManager]
-recipe: tools/explorer/captures/example.py
+:::media media/mission-scripting/checkpoint.mp4
+caption: King changes course when he enters the 50 m checkpoint.
+alt: A cyan track bends north where it crosses the yellow sphere.
+symbols: [CCndDistVec::Matches, CMissionScript::DispatchTriggerEvent]
+recipe: tools/harnesses/fl_probe/scenarios/scene_mission_checkpoint.ini
 :::
 ```
 
@@ -115,9 +115,9 @@ recipe: tools/explorer/captures/example.py
 Embed an interactive draw-by-draw frame dissection capture bundle stored under `docs/architecture/media/<guide-slug>/<capture-name>/`:
 
 ```markdown
-:::frame media/<slug>/<capture-name>/frame.json
-caption: One frame of New York space, broken down by render stage and draw call
-recipe: tools/harnesses/fl_probe/scenarios/space_frame_dissect.ini
+:::frame media/scene-rendering-frame-anatomy/li01-planet/frame.json
+caption: Draws 95 to 98 add the atmosphere over Manhattan.
+recipe: tools/harnesses/fl_probe/scenarios/scene_anatomy_planet.ini
 stage: s03
 :::
 ```
@@ -131,12 +131,14 @@ stage: s03
 
 ## Article template
 
-Use headings that identify the subject in the table of contents, such as **Ship configuration keys** or **Client update timing**. Omit introductions that repeat the summary. Use level-two and level-three headings for sections that belong in the Explorer outline. The outline follows the active heading and stays available above the article on narrow screens.
+Use headings that identify the subject in the table of contents, such as **Ship configuration keys** or **Client update timing**. Open with a concrete example and explain the result. If the decomp changes the outcome, describe the original behaviour first. Use level-two and level-three headings for sections that belong in the Explorer outline. The outline follows the active heading and stays available above the article on narrow screens.
 
 - Identify the participating modules and processes.
 - Show control and data flow with a Mermaid diagram linked to symbols.
 - Link key classes and files and use `:::excerpt` for relevant code paths.
-- List configuration files, keys, conditions and effects.
+- Put configuration keys beside the behaviour they control. Use a table when it helps readers compare options.
+- In a comparison, identify the changed variable and any test-only settings. Use captions to point out visible evidence. Keep capture commands in the linked recipe unless the reader needs them to run an experiment.
+- Link to the relevant source or reference at the point of use. Avoid closing lists that repeat those links or summarise each section again.
 - Document differences from the original, including applicable `decomp_extended.ini` switches and links to `docs/deviations.md` or `docs/retail_bugs_fixed.md`.
 
 ### Prose rules

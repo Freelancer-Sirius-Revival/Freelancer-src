@@ -1,27 +1,33 @@
-# Cross-DLL protocol: declaring and calling interfaces of other modules
+# Cross-DLL interfaces and calling conventions
 
 The Freelancer client uses about 30 modules. They call each other through DACOM interfaces,
-which use virtual function tables much like COM. Check the declarations and slot comments in
+which use virtual function tables much like COM. Check the declarations in
 `src/include/` for method names, argument counts, calling conventions and vtable ownership.
 
 Use the [module address ranges](dll_inventory.md#address-ranges-of-the-retail-modules) to
 identify which original DLL contains a function.
 
-## 1. Declaring an interface
+## Shared interface declarations
 
-- **Naming a slot.** Write the name in the interface declaration, with a `// +0xNN` comment and the address of the function in the original. If the name is not known, leave `SlotNN` and the `// +0xNN` comment. Names are not invented.
-- **A type that crosses a DLL boundary** is declared once, in a header under `src/include/<Module>/`. Models: `src/include/DACOM/DACOM.h` and `src/include/ReadFile/ReadFile.h`. `src/include` is already on the include path of every project through `Directory.Build.props`. Do not create `src/<Mod>/include/`.
-- **Include the shared header.** Duplicate declarations can put methods in different slots and send a call to the wrong function.
-- **Do not call a slot by number** (`Vtable[5]`) if you can call a method. While raw calls and typed calls use the same table, the indices in the header must match the numbers in the raw lines. Convert an interface all at once.
-- **The public interface** consists of interfaces, descriptor structures and IIDs. Names that only the module needs are not exported. This avoids constant name collisions between DLLs.
-- **Signatures in headers use modern types** (`std::string`, `wchar_t`), `DACOM_API`/`__stdcall` on every interface method, and no `virtual ~IFoo()`. Types are not adapted to the VC6 name mangling, so some exported names differ from the original's (see [dll_inventory.md](dll_inventory.md), "Plugins and mods built for the original").
-- Keep private types inside `src/<Module>/`.
+- Declare each shared type once in `src/include/<Module>/`. All projects use that include path
+  through `Directory.Build.props`. See `src/include/DACOM/DACOM.h` and `src/include/ReadFile/ReadFile.h`.
+  Include the same header on both sides of the call. A duplicate declaration with a different
+  method order can dispatch to the wrong function.
+- Preserve the order of the virtual methods. Keep `SlotNN` until you can identify a method.
+  Follow the [comment conventions](code_style.md#comments) for original function addresses.
+- Replace numeric slot calls such as `Vtable[5]` with named methods. Convert the whole interface
+  together so that any remaining raw callers agree with the declaration.
+- Export only the interfaces, descriptor structures and IIDs that other modules need. Keep
+  private types in the module's source directory.
+- DACOM interface methods use `DACOM_API` (`__stdcall`). Do not add a virtual destructor.
+  Use current types such as `std::string` and `wchar_t`. The resulting [exported names](dll_inventory.md#plugins-and-mods-built-for-the-original)
+  can differ from VC6's.
 
-## 2. IID strings: only the `IID_` constants
+## Interface IDs and factory names
 
-Do not write the string `"1.11_IFoo"` in code. All IID strings are in `src/include/DACOM/IIDs.h` (visible everywhere through `DACOM.h`).
-
-The constant name is `IID_` and the IID without `1.11_`: `Object->QueryInterface(IID_IFileSystem, &Out)`.
+Use the constants from `src/include/DACOM/IIDs.h`, included through `DACOM.h`.
+For example, `Object->QueryInterface(IID_IFileSystem, &Out)` passes the ID for `IFileSystem`.
+The constant name replaces the string's `1.11_` prefix with `IID_`.
 
 Add a new IID only with the exact string that the original uses (in `.rdata`, or pushed before `QueryInterface`). An incorrect IID can compile successfully and cause `QueryInterface` to fail at runtime.
 
@@ -29,7 +35,7 @@ Factory registration names (`"VMeshLibrary"`, `"DirectX9"`) are a different set 
 
 In comments an IID is written as a string.
 
-## 3. Argument counts and calling conventions
+## Argument counts and calling conventions
 
 Check the original caller and callee together. Different slots on one interface can use different calling conventions.
 
@@ -41,9 +47,3 @@ Check the original caller and callee together. Different slots on one interface 
 - **Which class a sub-object belongs to** follows from the constructor of the enclosing class (`LEA ECX,[this+N]; CALL <ctor>`) and from the RTTI COL at `vftable[-4]`. The address of a method does not tell, because `/OPT:ICF` merges identical bodies of different classes.
 - **Output parameters and the hidden return pointer** change the argument count. A returned structure adds a hidden argument. A handle passed "by address" (`destroy_vb`) must not be replaced by a value.
 - **`ADD ECX,4` is the address of a sub-object, not a field load.** Do not confuse `LEA` or `ADD` with `MOV` when you work out a nested object.
-
-## 4. Files
-
-| File | Contents |
-|------|-----------|
-| `src/include/DACOM/IIDs.h` | all IID strings, as `IID_` constants |

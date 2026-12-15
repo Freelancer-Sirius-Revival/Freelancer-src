@@ -3,9 +3,9 @@
 These conventions apply to the reconstructed Freelancer 1.1 source. Third-party libraries
 (IVP, Lua, zlib and qhull) retain their own naming and formatting conventions.
 
-## Behaviour every change keeps
+## Behaviour to preserve during cleanup
 
-Readability changes must preserve observable behaviour. Keep the following unchanged.
+Readability changes must preserve these aspects of the original game.
 
 - Packet and file contents
 - Floating-point results used in integer conversions, comparisons, physics state, packets or files
@@ -210,8 +210,8 @@ Keep research history, dates, instruction and data addresses, vtable slots, asse
 compiler details out of comments. Record sizes and offsets only for packet layouts, file
 formats and records accessed as raw memory (see [Types and casts](#types-and-casts)).
 
-- A header says what a class is for, what a function does where its name does not say it, and
-  what a member holds. It contains no addresses.
+- In a header, describe the purpose of each class and explain functions and members whose
+  names leave their role unclear. Omit addresses.
 - In a source file, the last line of the comment block directly above a function gives the
   address of the original function as `// Retail: 0x%08x`: the full virtual address, eight
   lower-case hex digits. This line links a function to the original and stays with it through
@@ -527,20 +527,19 @@ Record gameplay changes in [fixed bugs](retail_bugs_fixed.md), [retained bugs](r
 or [other differences](deviations.md). Omit changes that affect only the source or generated
 machine code.
 
-- A fix is a change of its own, separate from any cleanup. The bug is first checked against the
-  original's machine code and the stock game data; some apparent bugs are behaviour that other
-  code depends on.
-- A fix gets a row in retail_bugs_fixed.md with what the original does, what the decomp does and
-  what a player can notice. A fix for a case that can almost never occur and that changes
-  nothing observable gets at most a comment at its place.
-- A guard against a null pointer, a failed allocation or an out-of-range count gets a comment at
-  its place; deviations.md describes these guards as one group.
-- A fix that alters vanilla gameplay balance, AI behaviour or stock art that was always hidden in
+- Commit fixes separately from cleanup. Check the original code and game data first.
+  Other parts of the game may depend on the behaviour.
+- In `retail_bugs_fixed.md`, describe the original behaviour, the correction and how
+  a player can see the difference.
+- For a guard against a null pointer, failed allocation or invalid count, explain the
+  failure at the check. `deviations.md` covers these guards as a group.
+- A fix that alters gameplay balance, AI behaviour or stock art that was always hidden in
   the original gets a `Bool` key in the section `[Fixes]` of `decomp_extended.ini` (off by
   default; see [Settings keys](#settings-keys)). The code tests the key's variable with an
   ordinary `if`; the other branch is the original's behaviour, written as plain code. Fixes for
   crashes, hangs, broken effect pipelines, UI defects and server bugs with no gameplay trade-off
-  are always on without a key ([deviations.md](deviations.md#fixes-always-on-and-opt-in)).
+  are normally built in. The [trade lane sound fix](deviations.md#fixes-always-on-and-opt-in)
+  has a switch that defaults to on.
   The key's description says what the original does, what the fix does and what a player
   notices.
 

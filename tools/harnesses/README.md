@@ -1,17 +1,16 @@
-# In-Game Test Harnesses (`tools/harnesses/`)
+# In-game testing with `fl_probe`
 
-## `fl_probe`: In-Game DACOM `[Libraries]` Probe
+`fl_probe` runs scenarios against the compiled game and a local `DATA` folder. A Python runner stages each test and a 32-bit DLL runs it in the game. The tests leave `src/`, `bin/` and `DATA/` unchanged.
 
-`fl_probe` runs end-to-end tests against the compiled game (`freelancer.exe` and `DATA/`). A Python runner stages each scenario and a 32-bit x86 Windows DLL runs it in the game. The tests leave `src/`, `bin/` and `DATA/` unchanged.
+See [usage](#usage) for build and run commands, [scenario format](#scenario-ini-format) for test inputs and [comparing runs](#comparing-runs-and-builds) for regression checks.
 
-### How It Works
+## Runtime setup and capture
 
-1. **Isolated Staging (`tools/harnesses/.staging/`)**:
-   - `runner.py` creates an isolated runtime layout under `tools/harnesses/.staging/`:
+1. **Staging.** `runner.py` prepares a separate game directory under `tools/harnesses/.staging/`.
      - `DATA` directory junction pointing to `<repo_root>/DATA`
      - `EBUEula.dll`, `EULA.RTF`, and `EXE/gundll.dll` copied from the repo root / `EXE/`
      - Runtime executables, DLLs, PDBs, and config templates copied from `bin/` alongside the compiled `fl_probe.dll`
-   - Staged `DACOM.INI` (the game's) and `dacomsrv.ini` (FLServer's) add `LOCKABLE_BACKBUFFER = true` under `[RenderPipeline]` and append `fl_probe.dll` to `[Libraries]`.
+   - The runner registers `fl_probe.dll` in the staged `[Libraries]` lists. By default it also sets `[RenderPipeline] LOCKABLE_BACKBUFFER = true`. This lets the probe read pixels for screenshots, videos and frame dissections. RP9 disables multisampling in this mode, so captured edges can look rougher than in normal play. Use `lockable_backbuffer = false` to measure the game's usual presentation settings without pixel capture.
    - The runner changes only the staged `freelancer.ini`.
      - It disables `[Startup]` `movie_file` playback unless you set `[probe] intro_movies = true`. The probe patches freelancer.exe's `MediaPlayer::PlayMovie` and `StopMovie` imports from `movie.dll`. It logs and counts `movie_play` (`file`, `result`) and `movie_stop` (`played_s`).
      - It sets `[Developer] run_when_inactive = true` so windowed mode keeps rendering in the background.

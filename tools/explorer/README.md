@@ -43,12 +43,12 @@ the reason from `KNOWN_PARSE_ERRORS` or marks it `NEW` and prints the first diag
 - `--no-browser`: start the server without launching a browser tab.
 - `--extract-if-missing`: run `extract` first when `overview.json` is missing or files under `docs/architecture` or `docs/atlas` have changed, and refresh `data/documents/` when repository reference docs have changed.
 
-## Reading in the explorer
+## Search, source navigation and visual examples
 
 - **Guides** searches titles, summaries, section headings and linked symbols. Choose **Visual examples** in a guide to jump to a diagram, image, clip or frame.
 - **Trace draws** opens the finished frame. Pick a point, then choose a draw to inspect its call stack and render state. The probe groups pixels into mask cells. A match means at least one pixel in the cell changed during that draw, even if a later draw covered it.
 - **Compare** splits the selected draw or stage and the finished frame. Drag the divider or use the arrow keys.
-- **Diagrams** have zoom, fit and actual size controls. Drag with the middle mouse button to pan.
+- **Diagrams** zoom around the pointer with the mouse wheel. Drag with the middle mouse button to pan. Once the diagram fits, scrolling down resumes page scrolling.
 - **Pictures** open enlarged. Press `Z` for actual size, drag to pan, use the arrow keys to browse and press `Esc` to close.
 - **Search** opens with `/`. It searches code, INI keys, retail addresses and the text of docs and guides. Select a documentation match to jump to its section. Choose **Show all results** and then **Docs and guides** to see every matching section.
 - **Referencing files** on a symbol page can be filtered by path or module. **Preview** shows the source around each reference.
@@ -57,7 +57,7 @@ the reason from `KNOWN_PARSE_ERRORS` or marks it `NEW` and prints the first diag
 - **Library calls** with dotted underlines show the compiler signature, header and a short description. The offline descriptions cover selected Windows and C runtime calls.
 - **Source folders** open from the path above the code. Select `Engine` to see its immediate subfolders and files across modules.
 
-## Validating architecture guides (fast check)
+## Guide validation
 
 Validate all Markdown guides under `docs/architecture/` (front matter, inline `[[...]]` links, `:::excerpt` blocks, `:::media` blocks, `:::frame` dissection bundles, inline images, and Mermaid `%% anchor` nodes) without rebuilding the web UI:
 
@@ -67,7 +67,7 @@ python -m tools.explorer.generator validate-guides
 
 (`validate-stories` remains accepted as a compatibility alias.) If extracted symbol shards already exist under `tools/explorer/web/public/data/`, validation runs in under two seconds. Otherwise it runs the cached libclang extraction first. Pass `--reparse` to force re-checking against current sources.
 
-## Systems: subjects, trails, family trees and module texts
+## Systems page formats
 
 Systems groups the code by game feature. Its content is Markdown with front matter under `docs/atlas/`, written by hand and checked against the code model:
 
@@ -76,7 +76,7 @@ Systems groups the code by game feature. Its content is Markdown with front matt
 - `trees/<slug>.md`: a class family tree (front matter `title`, `summary`, `icon`, `root`, `subjects`, optional `max_depth` and `exclude`). The tree is built from the extracted inheritance below `root`; `## Classes` holds one line per class, `- [[Class]] (icon): what it adds over its parent`. A note for a class outside the tree is an error; a class without a note is a warning.
 - `modules/<Module>.md`: the entry points of a module page (front matter `module`, `subjects`). A paragraph on what the module is for, then `## Entry points` with `- [[Symbol or file]]: note` lines.
 
-Systems pages use the same `[[...]]` links as guides. Store 24?24 SVG icons in
+Systems pages use the same `[[...]]` links as guides. Store 24 by 24 pixel SVG icons in
 `web/src/icons/`. Use `currentColor` for strokes and class `a` for the accent group.
 
 During extraction the generator checks icon names, symbols, files, line ranges, guide and
@@ -94,9 +94,9 @@ python -m tools.explorer.generator validate-atlas --write    # check and rewrite
 python -m unittest discover -s tools/explorer/generator/tests -v
 ```
 
-## Developing the web UI (Node.js 20+ required only when editing `tools/explorer/web/src/`)
+## Web interface development
 
-Run these commands from the repository root when changing the Svelte or TypeScript source.
+Use Node.js 20 or later to edit the Svelte or TypeScript source in `tools/explorer/web/src/`. Run these commands from the repository root.
 
 ```powershell
 npm --prefix tools/explorer/web install
