@@ -137,6 +137,7 @@ gives 300 km and 150 km respectively. Its `pbubble_scale` corresponds to `[Effec
 | `[Screenshots] format`, `name_with_place` | png, false | File format of screenshots; ship, base and system in the file name. | png, - |
 | `[Saves] reuse_restart_file` | true | Single player loads the existing `Restart.fl`; false writes it anew at every login. Read by the server. | false |
 | `[Log] spew_to_console` | false | The log also goes to a console window. | false |
+| `[Log] spew_timestamps` | false | Prefix each client log message with local date and time to the millisecond. | second precision |
 | `[ShipPreview] zoom_speed`, `zoom_inverse`, `zoom_min_distance`, `zoom_max_distance` | 3, false, 0, 100 | The mouse wheel zooms the ship previews. | 3, false, 0, 100 |
 | `[Mouse] touchpad_scrolling` | false | Touchpad scrolling acts as the mouse wheel. | false |
 | `[Mouse] confine_cursor` | false | The cursor stops at the edge of a framed window. | false |

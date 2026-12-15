@@ -247,6 +247,7 @@
 {"Log", "stream_source_errors"},
 {"Log", "spew_log"},
 {"Log", "spew_file"},
+{"Log", "spew_timestamps"},
 {"Log", "spew_to_console"},
 {"Log", "warn_missing_start_location"},
 {"Log", "warn_internal_on_hardpoint"},

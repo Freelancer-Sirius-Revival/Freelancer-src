@@ -43,7 +43,7 @@ namespace ErrorHandler
     // are appended at the back.
     // retail: new_log
     COMMON_API void* __cdecl NewLog(char const* name, int logID, int severityLimit,
-                                      bool text, bool window);
+                                      bool text, bool window, bool timestamps = false);
 
     // logID == -1 means "all channels".
     COMMON_API void __cdecl LogEnable(int logID);  // retail: log_enable

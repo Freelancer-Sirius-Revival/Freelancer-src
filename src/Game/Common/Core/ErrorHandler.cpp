@@ -30,6 +30,7 @@ namespace
     {
         LogEntry* Next;
         bool Enabled;
+        bool Timestamps;
         // FdumpHook matches it against (flags >> 4) unless -1.
         int LogID;
         // FdumpHook drops a call whose severity nibble is above it (unsigned compare); 100 by
@@ -48,6 +49,8 @@ namespace
 
         // (re)configure the node's name/routing.
         void Configure(char const* name, int id, int limit, bool flagText, bool flagWindow);
+
+        void Write(char const* line);
 
         // Closes the file before the member File is destroyed.
         ~LogEntry();
@@ -116,6 +119,30 @@ namespace
         return e->Active;
     }
 
+    void LogEntry::Write(char const* line)
+    {
+        if (!LogFile.IsOpen())
+            return;
+
+        FILE* file = LogFile.GetHandle();
+        size_t const length = strlen(line);
+        bool const addNewline = length != 0 && line[length - 1] != '\n';
+        if (Timestamps && length != 0)
+        {
+            SYSTEMTIME now;
+            GetLocalTime(&now);
+            fprintf(file, "[%04u-%02u-%02u %02u:%02u:%02u.%03u] %s%s",
+                    now.wYear, now.wMonth, now.wDay, now.wHour, now.wMinute,
+                    now.wSecond, now.wMilliseconds, line, addNewline ? "\n" : "");
+        }
+        // Retail appends a newline only if the result fits its 512-byte scratch buffer.
+        else if (addNewline && length + 1 < 512)
+            fprintf(file, "%s\n", line);
+        else
+            fwrite(line, 1, length, file);
+        fflush(file);
+    }
+
     LogEntry* s_ErrorLogListHead = nullptr;
     LogEntry* s_ErrorLogListTail = nullptr;
     void(__cdecl* s_PreviousFdump)(int, char const*, ...) = nullptr;
@@ -140,13 +167,15 @@ namespace ErrorHandler
 {
     // Returns a list-owned channel, or null if no output is active.
     // Retail: 0x0630b320
-    void* __cdecl NewLog(char const* name, int logID, int severityLimit, bool text, bool window)
+    void* __cdecl NewLog(char const* name, int logID, int severityLimit, bool text, bool window,
+                         bool timestamps)
     {
         // The original's operator new returns null on failure and the next read faults; here
         // it throws, so there is no null branch.
         LogEntry* e = new LogEntry;
         e->Next = nullptr;
         e->ResetDefaults();
+        e->Timestamps = timestamps;
         e->Configure(name, logID, severityLimit, text, window);
 
         if (!LogEntryRefreshActive(e))
@@ -218,7 +247,7 @@ namespace ErrorHandler
     }
 
     // Formats only while buffer[0] is still 0 (an empty result is re-formatted for the next
-    // node), appends "\n" through a 0x200-byte buffer, and writes only to nodes with a FILE*.
+    // node) and writes only to nodes with a FILE*.
     // Decomp-only: the original's format buffer is 0x100 bytes with an unbounded vsprintf; here it
     // formats into 0x400 bytes, truncated, identical for lines shorter than 0x100.
     // Retail: 0x0630b540
@@ -243,22 +272,7 @@ namespace ErrorHandler
                 buffer[sizeof(buffer) - 1] = '\0';
             }
 
-            char const* line = buffer;
-            char lineWithNewline[0x200];
-            int const len = (int)strlen(buffer);
-            if (len > 0 && buffer[len - 1] != '\n' &&
-                (unsigned)(len + 1) < sizeof(lineWithNewline))
-            {
-                memcpy(lineWithNewline, buffer, len);
-                lineWithNewline[len] = '\n';
-                lineWithNewline[len + 1] = '\0';
-                line = lineWithNewline;
-            }
-
-            if (!e->LogFile.IsOpen())
-                continue;
-            fwrite(line, 1, strlen(line), e->LogFile.GetHandle());
-            fflush(e->LogFile.GetHandle());
+            e->Write(buffer);
         }
     }
 
@@ -332,24 +346,7 @@ namespace ErrorHandler
                 if (e->Text && severityBits <= 2)
                     _strupr(line);
 
-                // "\n" appended through a 0x200-byte buffer when it fits.
-                char const* out = line;
-                char lineWithNewline[0x200];
-                int const len = (int)strlen(line);
-                if (len > 0 && line[len - 1] != '\n' &&
-                    (unsigned)(len + 1) < sizeof(lineWithNewline))
-                {
-                    memcpy(lineWithNewline, line, len);
-                    lineWithNewline[len] = '\n';
-                    lineWithNewline[len + 1] = '\0';
-                    out = lineWithNewline;
-                }
-
-                // Only a node with a FILE* is written.
-                if (!e->LogFile.IsOpen())
-                    continue;
-                fwrite(out, 1, strlen(out), e->LogFile.GetHandle());
-                fflush(e->LogFile.GetHandle());
+                e->Write(line);
             }
         }
 

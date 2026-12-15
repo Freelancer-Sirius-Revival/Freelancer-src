@@ -91,6 +91,7 @@ namespace
     // Whether OpenSpewLog opens a console window that shows the log as well ([Log]
     // spew_to_console).
     bool s_SpewToConsole = false;
+    bool s_SpewTimestamps = false;
 
     const DecompExtended::Key SPEW_LOG_KEYS[] = {
         DecompExtended::Bool("Log", "spew_log", &s_WriteSpewLog, true, DecompExtended::SIDE_CLIENT,
@@ -100,6 +101,10 @@ namespace
                            DecompExtended::SIDE_CLIENT,
                            "File name of the game's log in the user's local data folder.")
             .FileName(),
+        DecompExtended::Bool("Log", "spew_timestamps", &s_SpewTimestamps, false,
+                           DecompExtended::SIDE_CLIENT,
+                           "Prefix each client log message in FLSpew.txt and the optional console "
+                           "with the local date and time, including milliseconds."),
         DecompExtended::Bool("Log", "spew_to_console", &s_SpewToConsole, false,
                            DecompExtended::SIDE_CLIENT,
                            "The game opens a console window at start and writes its log lines "
@@ -723,7 +728,7 @@ void OpenSpewLog()
 {
     // spew_to_console: a log channel on the console's output.
     if (s_SpewToConsole && AllocConsole() != FALSE)
-        ErrorHandler::NewLog("CONOUT$", -1, 7, false, false);
+        ErrorHandler::NewLog("CONOUT$", -1, 7, false, false, s_SpewTimestamps);
 
     char path[MAX_PATH];
     if (!GetUserLocalDataPath(path) || !s_WriteSpewLog)
@@ -733,7 +738,7 @@ void OpenSpewLog()
         return;
     strcat(path, "\\");
     strcat(path, s_SpewFileName);
-    if (ErrorHandler::NewLog(path, -1, 7, false, false) != nullptr)
+    if (ErrorHandler::NewLog(path, -1, 7, false, false, s_SpewTimestamps) != nullptr)
         MultiByteToWideChar(CP_UTF8, 0, path, -1, s_CrashReportFiles, MAX_PATH);
 }
 

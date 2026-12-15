@@ -505,7 +505,7 @@ Retail used `fps_20_cap` and `fps_30_cap` to limit frame rates on bases to 20 or
 
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
-| `log` | list | none | Repeatable `log = where[, kind[, severity]]`. Each line adds a channel at the front of the list, except `$Window` channels, which go at the end. | [ErrorHandler.cpp](../../src/Game/Common/Core/ErrorHandler.cpp#L369) |
+| `log` | list | none | Repeatable `log = where[, kind[, severity]]`. Each line adds a channel at the front of the list, except `$Window` channels, which go at the end. | [ErrorHandler.cpp](../../src/Game/Common/Core/ErrorHandler.cpp#L366) |
 
 * **Destination** (`[0]`). Use `$Text` for debugger output or `$Window` for a message box. Any other text names a log file. The two special names are case-insensitive. The loader truncates destinations to 127 characters, opens files in `"wb"` mode (erasing existing contents) and drops a channel if opening fails.
 * **Kind** (`[1]`, default -1 for all kinds). A number or quoted character such as `'c'` matches the message flags shifted right by four bits.
@@ -520,7 +520,7 @@ log = $Window, -1, 1
 log = $Text, 65536, 5
 ```
 
-Besides `[Error]`, the client opens one extra fixed channel `FLSpew.txt` in the per-user local data folder (kind -1, severity 7) after reading the section ([Main.cpp](../../src/Freelancer/Client/Core/Main.cpp#L736)).
+By default, the client also writes `FLSpew.txt` in the user's local data folder (kind -1, severity 7). Set `spew_timestamps = true` under `[Log]` in `decomp_extended.ini` to prefix each message with local time, for example `[2026-12-15 17:20:04.352]`. This also applies to the optional console. Channels configured under `[Error]` keep their original format ([Main.cpp](../../src/Freelancer/Client/Core/Main.cpp#L741)).
 
 ---
 
