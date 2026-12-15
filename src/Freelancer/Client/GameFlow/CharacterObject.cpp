@@ -1007,12 +1007,7 @@ void CCharacterObject::OnHotspotClick(unsigned long cookie, int const* point)
 
     unsigned const faction = m_Props.FactionID;
     if (faction != NO_AFFILIATION)
-    {
-        unsigned char flags = 0;
-        GetPlayerVisitFlags(faction, &flags, 0, 0);
-        if ((flags & VISIT_SHOWN) == 0)
-            SetPlayerVisitFlags(faction, (unsigned char)(flags | VISIT_SHOWN | VISIT_FACTION), true);
-    }
+        MarkFactionMet(faction);
 
     // The NavBar may take the click; a character under a script's control does nothing.
     if (CNavBar::BarCharacterClicked(this, m_Role))

@@ -535,14 +535,12 @@ namespace
                 }
             }
         }
-        // The visit flags are read into a zeroed byte (the result ignored), | 0x1e stored back
-        // with the server told.
+        // Landing unlocks the base description and all three dealer lists on the infocard.
         s_LocationBaseSolarID = solarID;
         if (solarID != 0)
         {
-            unsigned char visitFlags = 0;
-            GetPlayerVisitFlags(solarID, &visitFlags, 0, 0);
-            visitFlags = (unsigned char)(visitFlags | VISIT_EXTRA_INFO | VISIT_COMMODITIES | VISIT_EQUIPMENT | VISIT_SHIPS);
+            unsigned char visitFlags = GetPlayerVisitFlags(solarID);
+            visitFlags |= VISIT_EXTRA_INFO | VISIT_COMMODITIES | VISIT_EQUIPMENT | VISIT_SHIPS;
             SetPlayerVisitFlags(solarID, visitFlags, true);
         }
 

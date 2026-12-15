@@ -281,8 +281,7 @@ namespace
         unsigned const solar = GetClientLocationBaseSolarID();
         if (solar == 0)
             return;
-        unsigned char flags = 0;
-        GetPlayerVisitFlags(solar, &flags, 0, 0);
+        unsigned char flags = GetPlayerVisitFlags(solar);
         flags |= dealer;
         SetPlayerVisitFlags(solar, flags, true);
     }

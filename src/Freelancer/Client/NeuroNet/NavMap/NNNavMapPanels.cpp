@@ -73,8 +73,7 @@ void CNNNavMap::BuildJumpLinks()
             // The connection, its object's visit flags OR'd with its own.
             Universe::SystemConnection connection;
             system->GetConnection((unsigned)index, &connection);
-            unsigned char visitFlags = 0;
-            GetPlayerVisitFlags(connection.ObjectID, &visitFlags, 0, 0);
+            unsigned char const visitFlags = GetPlayerVisitFlags(connection.ObjectID);
             unsigned char const flags = (unsigned char)(visitFlags | connection.Visit);
             if ((flags & VISIT_SHOWN) == 0)
                 continue;

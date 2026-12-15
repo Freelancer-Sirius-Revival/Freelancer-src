@@ -667,10 +667,7 @@ void CNNPlayerInfo::OnPlayerStats(PlayerStatsHeader const* stats,
     for (int entry = 0; entry < stats->ReputationCount; ++entry)
     {
         Reputation::Relation const& rep = reputations[entry];
-        unsigned char visitFlags = 0;
-        if (!GetPlayerVisitFlags(rep.GroupID, &visitFlags, 0, 1))
-            continue;
-        if ((visitFlags & VISIT_SHOWN) == 0)
+        if ((GetPlayerVisitFlags(rep.GroupID) & VISIT_SHOWN) == 0)
             continue;
         if (Reputation::IsStoryFaction(rep.GroupID))
             continue;

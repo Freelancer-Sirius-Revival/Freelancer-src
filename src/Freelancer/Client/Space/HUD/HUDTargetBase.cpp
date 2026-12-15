@@ -635,8 +635,7 @@ bool HUDIsUnvisitedSolar(CSimple const* object)
     if (!IsObjectClass(object, CObject::CLASS_SOLAR))
         return false;
     unsigned char const ownVisit = static_cast<CSolar const*>(object)->GetVisitValue();
-    unsigned char mapFlags = 0;
-    GetPlayerVisitFlags(object->GetID(), &mapFlags, 0, 0);
+    unsigned char const mapFlags = GetPlayerVisitFlags(object->GetID());
     return ((mapFlags | ownVisit) & VISIT_SHOWN) == 0;
 }
 
@@ -670,8 +669,7 @@ unsigned char HUDObjectVisitFlags(CObject const* object)
         return 1;
     CSolar const* const solar = static_cast<CSolar const*>(object);
     unsigned char const ownVisit = solar->GetVisitValue();
-    unsigned char mapFlags = 0;
-    GetPlayerVisitFlags(solar->GetID(), &mapFlags, 0, 0);
+    unsigned char const mapFlags = GetPlayerVisitFlags(solar->GetID());
     return (unsigned char)(mapFlags | ownVisit);
 }
 

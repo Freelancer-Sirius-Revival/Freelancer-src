@@ -33,20 +33,11 @@ namespace
         return &it->second;
     }
 
-    // One {ID, Flags} line of MarkKnown's walk; both writes notify the server.
+    // A text can reveal more information about a place the player already knows.
     void KnowledgeMarkLine(unsigned id, unsigned char flags)
     {
-        unsigned char known = 0;
-        if (GetPlayerVisitFlags(id, &known, 0, 0))
-        {
-            if ((unsigned char)(flags & known) == flags)
-            {
-                return;
-            }
-            SetPlayerVisitFlags(id, (unsigned char)(known | flags), true);
-            return;
-        }
-        SetPlayerVisitFlags(id, flags, true);
+        unsigned char const known = GetPlayerVisitFlags(id);
+        SetPlayerVisitFlags(id, (unsigned char)(known | flags), true);
     }
 } // namespace
 

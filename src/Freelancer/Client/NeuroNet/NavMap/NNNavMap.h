@@ -733,6 +733,7 @@ private:
     // Rebuild the objective list and jump links after a waypoint change.
     void RefreshWaypointButtons();
     // The item's visit bits and shown flag refreshed from the visit map, then its info card.
+    void RefreshItemVisit(NavMapItem* item);
     void ShowItemInfoCard(NavMapItem* item);
     // The named-info zone at the last click, its info card; false when there is none.
     bool ShowZoneInfoCard();

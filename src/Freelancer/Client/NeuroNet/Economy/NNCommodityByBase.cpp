@@ -194,10 +194,7 @@ void BuildCommodityByBaseRows(unsigned archID)
         if (!IsCommodityByBaseListedName(base->StridName))
             continue;
 
-        // The player's visit flags (nothing written on a miss) OR the object's own visit byte;
-        // VISIT_COMMODITIES is required.
-        unsigned char visitFlags = 0;
-        GetPlayerVisitFlags(spaceObjectID, &visitFlags, 0, 0);
+        unsigned char visitFlags = GetPlayerVisitFlags(spaceObjectID);
         visitFlags = (unsigned char)(visitFlags | base->SpaceObjectVisit);
         if ((visitFlags & VISIT_COMMODITIES) == 0)
             continue;

@@ -567,6 +567,119 @@ namespace
         s_NamedZonesInside.swap(inside);
     }
 
+    void DiscoverNearbySolars(Vector const& playerPos)
+    {
+        ISpatialPartition* const bucket =
+            GetClientObjDB()->GetBucket(OBJ_SOLAR_NO_WAYPOINT_MASK);
+        Geometry::Sphere query;
+        query.center = playerPos;
+        query.radius = SOLAR_QUERY_RADIUS;
+        SpatialQueryResult result;
+        result.Capacity = _countof(result.Items);
+        result.Count = 0;
+        if (bucket == nullptr || SpatialFill(bucket, &query, &result) == 0)
+            return;
+
+        for (unsigned index = 0; index < result.Count; ++index)
+        {
+            CClientGameobj* const entry = static_cast<CClientGameobj*>(result.Items[index]);
+            CObject const* const obj = entry->Cobject();
+            CSolar const* const solar = ObjectCast<CSolar>(obj, CObject::CLASS_SOLAR);
+            const unsigned char visit = solar->GetVisitValue();
+
+            if ((visit & (VISIT_SHOWN | VISIT_UNKNOWABLE)) != 0)
+                continue;
+
+            // Discovery range starts at the surface of the solar.
+            const float dx = (float)((double)solar->GetPosition().x - playerPos.x);
+            const float dy = (float)((double)solar->GetPosition().y - playerPos.y);
+            const float dz = (float)((double)solar->GetPosition().z - playerPos.z);
+            double sumSq = (double)dy * dy + (double)dz * dz;
+            sumSq = sumSq + (double)dx * dx;
+            const float radius = solar->GetRadius();
+            const double gap = sqrt(sumSq) - radius;
+
+            double range = (double)radius * SOLAR_VISIT_RADIUS_SCALE;
+            if (range < SOLAR_VISIT_MIN_RANGE)
+                range = SOLAR_VISIT_MIN_RANGE;
+            if ((visit & VISIT_SHORT_RANGE) != 0)
+                range = SOLAR_VISIT_SHORT_RANGE;
+
+            if (gap < range)
+                SetPlayerVisitFlags(solar->GetID(), (unsigned char)(visit | VISIT_SHOWN), true);
+        }
+    }
+
+    void DiscoverNearbyZones(Vector const& playerPos)
+    {
+        Universe::ISystem const* const system =
+            Universe::GetSystem(GetPlayerStarSystemID());
+        ISpatialPartition* const zones = system->GetZoneTree();
+        if (zones == nullptr)
+            return;
+
+        Geometry::Sphere query;
+        query.center = playerPos;
+        query.radius = ZONE_QUERY_RADIUS;
+        SpatialQueryResult result;
+        result.Capacity = _countof(result.Items);
+        result.Count = 0;
+        if (SpatialFill(zones, &query, &result) == 0)
+            return;
+
+        for (unsigned index = 0; index < result.Count; ++index)
+        {
+            Universe::IZone const* const zone =
+                static_cast<Universe::IZone const*>(result.Items[index]);
+            const unsigned char visit = zone->GetVisit();
+            if ((visit & (VISIT_SHOWN | VISIT_UNKNOWABLE)) != 0)
+                continue;
+            if (!zone->InZone(playerPos, ZONE_QUERY_RADIUS))
+                continue;
+            unsigned char const flags = visit | VISIT_ZONE | VISIT_SHOWN | VISIT_ZONE_INFO;
+            SetPlayerVisitFlags(zone->GetID(), flags, true);
+        }
+    }
+
+    void DiscoverNearbyFactions(IObjRW* player, Vector const& playerPos)
+    {
+        CEqObj* const playerShip = GameCameraShipOf(player);
+        float radarRange = g_DefaultRadarRange;
+        CEquip* const scanner = playerShip->GetEquipManager().FindFirst(EQUIP_TYPE_SCANNER);
+        if (scanner != nullptr)
+            radarRange = static_cast<CEScanner*>(scanner)->GetRadarRange();
+
+        int kind = (int)ClientGameobjKind::SHIP;
+        for (CClientGameobj* go = ClientObjDB_GetKindHead(&kind); go != nullptr; go = go->GetListNext())
+        {
+            if (go->HasCheckedFaction() != 0)
+                continue;
+            if (static_cast<void*>(go) == static_cast<void*>(player))
+                continue;
+
+            CEqObj* const ship = GameCameraShipOf(go);
+            if (ship->GetCloakPercentage() >= 1.0f)
+                continue;
+
+            const double dx = (double)ship->GetPosition().x - playerPos.x;
+            const double dy = (double)ship->GetPosition().y - playerPos.y;
+            const double dz = (double)ship->GetPosition().z - playerPos.z;
+            double distSq = dz * dz + dy * dy;
+            distSq = distSq + dx * dx;
+            const double rangeSq = (double)radarRange * radarRange;
+            if (!(rangeSq > distSq))
+                continue;
+
+            // Once in range, a ship gets one check even if the affiliation lookup fails.
+            go->SetFactionChecked(1);
+
+            int vibeID = (int)ship->GetVibe();
+            unsigned affiliation = 0;
+            if (Reputation::Vibe::GetAffiliation(vibeID, affiliation, false) == 0)
+                MarkFactionMet(affiliation);
+        }
+    }
+
     // Once a second, marks nearby solars, zones and factions as visited.
     // Retail: 0x0051cc00
     void HUDCameraScanVisits()
@@ -574,8 +687,7 @@ namespace
         if (IsLetterboxVisible())
             return;
 
-        // The unrounded sum is compared with 1.0f; only "below" leaves (a NaN scans). Then one
-        // second comes off the stored float.
+        // Keep the fractional remainder and run at most one scan per frame.
         const double clock = GetClientFrameTimeCapped() + s_HUDVisitScanClock;
         s_HUDVisitScanClock = (float)clock;
         if (clock < 1.0f)
@@ -591,132 +703,9 @@ namespace
         if (s_ShowZoneNames)
             AnnounceNamedZoneChanges(playerPos);
 
-        // Pass 1: the object DB's spatial bucket (OBJ_SOLAR_NO_WAYPOINT_MASK), everything within
-        // 20000 of the player. A system with no solar has no bucket and skips the pass.
-        {
-            ISpatialPartition* const bucket =
-                GetClientObjDB()->GetBucket(OBJ_SOLAR_NO_WAYPOINT_MASK);
-            Geometry::Sphere query;
-            query.center = playerPos;
-            query.radius = SOLAR_QUERY_RADIUS;
-            SpatialQueryResult result;
-            result.Capacity = _countof(result.Items);
-            result.Count = 0;
-            if (bucket != nullptr && SpatialFill(bucket, &query, &result) != 0)
-            {
-                for (unsigned index = 0; index < result.Count; ++index)
-                {
-                    // The entry's CObject when it is a solar (CObject::CLASS_SOLAR), else null
-                    // -- and GetVisitValue is called either way.
-                    CClientGameobj* const entry = static_cast<CClientGameobj*>(result.Items[index]);
-                    CObject const* const obj = entry->Cobject();
-                    CSolar const* const solar = ObjectCast<CSolar>(obj, CObject::CLASS_SOLAR);
-                    const unsigned char visit = solar->GetVisitValue();
-
-                    if ((visit & (VISIT_SHOWN | VISIT_UNKNOWABLE)) != 0)
-                        continue;
-
-                    // Each component rounded to float; |d| sums y*y + z*z first.
-                    const float dx = (float)((double)solar->GetPosition().x - playerPos.x);
-                    const float dy = (float)((double)solar->GetPosition().y - playerPos.y);
-                    const float dz = (float)((double)solar->GetPosition().z - playerPos.z);
-                    double sumSq = (double)dy * dy + (double)dz * dz;
-                    sumSq = sumSq + (double)dx * dx;
-                    const float radius = solar->GetRadius();
-                    const double gap = sqrt(sumSq) - radius;
-
-                    double range = (double)radius * SOLAR_VISIT_RADIUS_SCALE;
-                    if (range < SOLAR_VISIT_MIN_RANGE)
-                        range = SOLAR_VISIT_MIN_RANGE;
-                    if ((visit & VISIT_SHORT_RANGE) != 0)
-                        range = SOLAR_VISIT_SHORT_RANGE;
-
-                    if (gap < range)
-                        SetPlayerVisitFlags(solar->GetID(), (unsigned char)(visit | VISIT_SHOWN), true);
-                }
-            }
-        }
-
-        // Pass 2: the current system's zone tree (system pointer unchecked), everything within
-        // 7500.
-        {
-            Universe::ISystem const* const system =
-                Universe::GetSystem(GetPlayerStarSystemID());
-            ISpatialPartition* const zones = system->GetZoneTree();
-            if (zones != nullptr)
-            {
-                Geometry::Sphere query;
-                query.center = playerPos;
-                query.radius = ZONE_QUERY_RADIUS;
-                SpatialQueryResult result;
-                result.Capacity = _countof(result.Items);
-                result.Count = 0;
-                if (SpatialFill(zones, &query, &result) != 0)
-                {
-                    for (unsigned index = 0; index < result.Count; ++index)
-                    {
-                        Universe::IZone const* const zone =
-                            static_cast<Universe::IZone const*>(result.Items[index]);
-                        const unsigned char visit = zone->GetVisit();
-                        if ((visit & (VISIT_SHOWN | VISIT_UNKNOWABLE)) != 0)
-                            continue;
-                        if (!zone->InZone(playerPos, ZONE_QUERY_RADIUS))
-                            continue;
-                        unsigned char const flags = visit | VISIT_ZONE | VISIT_SHOWN | VISIT_ZONE_INFO;
-                        SetPlayerVisitFlags(zone->GetID(), flags, true);
-                    }
-                }
-            }
-        }
-
-        // Pass 3. The radar range: the player ship's first scanner (ship pointer unchecked) or
-        // the default.
-        CEqObj* const playerShip = GameCameraShipOf(player);
-        float radarRange = g_DefaultRadarRange;
-        CEquip* const scanner = playerShip->GetEquipManager().FindFirst(EQUIP_TYPE_SCANNER);
-        if (scanner != nullptr)
-            radarRange = static_cast<CEScanner*>(scanner)->GetRadarRange();
-
-        // Every ship Gameobj (ClientGameobjKind::SHIP).
-        int kind = (int)ClientGameobjKind::SHIP;
-        for (CClientGameobj* go = ClientObjDB_GetKindHead(&kind); go != nullptr; go = go->GetListNext())
-        {
-            // Check each ship once, even if the affiliation lookup fails. Skip the player.
-            if (go->HasCheckedFaction() != 0)
-                continue;
-            if (static_cast<void*>(go) == static_cast<void*>(player))
-                continue;
-
-            // Its ship (CObject::CLASS_SHIP, else null -- read unchecked); only while not fully cloaked
-            // (a NaN passes).
-            CEqObj* const ship = GameCameraShipOf(go);
-            if (ship->GetCloakPercentage() >= 1.0f)
-                continue;
-
-            // Squared distance in double, strictly inside the squared radar range.
-            const double dx = (double)ship->GetPosition().x - playerPos.x;
-            const double dy = (double)ship->GetPosition().y - playerPos.y;
-            const double dz = (double)ship->GetPosition().z - playerPos.z;
-            double distSq = dz * dz + dy * dy;
-            distSq = distSq + dx * dx;
-            const double rangeSq = (double)radarRange * radarRange;
-            if (!(rangeSq > distSq))
-                continue;
-
-            go->SetFactionChecked(1);
-
-            // A non-zero GetAffiliation answer skips it.
-            int vibeID = (int)ship->GetVibe();
-            unsigned affiliation = 0;
-            if (Reputation::Vibe::GetAffiliation(vibeID, affiliation, false) != 0)
-                continue;
-
-            unsigned char flags = 0;
-            GetPlayerVisitFlags(affiliation, &flags, 0, 1);
-            if ((flags & VISIT_SHOWN) != 0)
-                continue;
-            SetPlayerVisitFlags(affiliation, (unsigned char)(flags | VISIT_SHOWN | VISIT_FACTION), true);
-        }
+        DiscoverNearbySolars(playerPos);
+        DiscoverNearbyZones(playerPos);
+        DiscoverNearbyFactions(player, playerPos);
     }
 } // namespace
 

@@ -319,8 +319,7 @@ bool CNNNavMap::HasVisitedContent()
         Archetype::CSolarArchetype const* const arch = Archetype::GetSolar(object.ArchetypeID);
         if (arch != nullptr && (arch->ObjectType & (OBJ_SUN | OBJ_TRADELANE_RING)) != 0)
             continue;
-        unsigned char visit = 0;
-        GetPlayerVisitFlags(CreateID(object.Nickname.Data), &visit, 0, 0);
+        unsigned char const visit = GetPlayerVisitFlags(CreateID(object.Nickname.Data));
         if (((visit | object.Visit) & VISIT_SHOWN) != 0)
             return true;
     }
@@ -330,8 +329,7 @@ bool CNNNavMap::HasVisitedContent()
     for (int index = 0; index < zoneCount; ++index)
     {
         Universe::IZone const* const zone = m_MapZones[index];
-        unsigned char visit = 0;
-        GetPlayerVisitFlags(zone->GetID(), &visit, 1, 0);
+        unsigned char const visit = GetPlayerVisitFlags(zone->GetID());
         if (((visit | zone->GetVisit()) & VISIT_SHOWN) != 0)
             return true;
     }

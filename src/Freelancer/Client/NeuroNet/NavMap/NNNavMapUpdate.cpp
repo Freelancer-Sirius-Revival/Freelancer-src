@@ -621,8 +621,7 @@ Universe::IZone const* NavMapZoneAt(Universe::ISystem const* system, Vector cons
         if (showAll == 0)
         {
             // The visit map's flags | the zone's own visit byte.
-            unsigned char visitFlags = 0;
-            GetPlayerVisitFlags(zone->GetID(), &visitFlags, 1, 0);
+            unsigned char const visitFlags = GetPlayerVisitFlags(zone->GetID());
             unsigned char const visit = (unsigned char)(visitFlags | zone->GetVisit());
             if ((visit & VISIT_SHOWN) == 0)
                 continue;
@@ -1220,17 +1219,7 @@ void CNNNavMap::PlaceItems()
         engine->SetInstancePosition(item->Mesh.EngineInstance, &place);
         engine->UpdateInstance(item->Mesh.EngineInstance, 0, nullptr);
 
-        // An object with an id takes the visit map's flags; bit 0 shows it
-        // (or m_DebugShowAll every one).
-        if (item->ID == 0)
-            continue;
-
-        unsigned char visitFlags = 0;
-        GetPlayerVisitFlags(item->ID, &visitFlags, 0, 0);
-        item->Visit = (unsigned char)(item->Visit | visitFlags);
-        item->Shown = (unsigned char)(item->Visit & VISIT_SHOWN);
-        if (m_DebugShowAll != 0)
-            item->Shown = 1;
+        RefreshItemVisit(item);
     }
 }
 

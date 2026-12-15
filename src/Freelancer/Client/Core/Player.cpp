@@ -107,9 +107,7 @@ namespace
     // The selected character's name.
     wchar_t s_PlayerCharacterName[24] = {};
 
-    // The player's visit map: system (or object) id -> visit flags (a std::map<unsigned,
-    // unsigned char> in the original too). The original builds it in a static initialiser and
-    // destroys it at exit; a namespace-scope std::map has the same lifetime.
+    // Systems, objects, zones and factions share one map keyed by ID.
     std::map<unsigned, unsigned char> s_PlayerVisitMap;
 
     // The body SetPlayerBaseCostume and SetPlayerComCostume share: the four part ids, the
@@ -590,17 +588,10 @@ void SetPlayerBaseID(unsigned baseID)
 }
 
 // Retail: 0x004c4da0
-bool GetPlayerVisitFlags(unsigned id, unsigned char* outFlags, unsigned isZone,
-                               unsigned isFaction)
+unsigned char GetPlayerVisitFlags(unsigned id)
 {
-    // lower_bound, then the key test. The id kind arguments are never read.
-    (void)isZone;
-    (void)isFaction;
     std::map<unsigned, unsigned char>::const_iterator const it = s_PlayerVisitMap.find(id);
-    if (it == s_PlayerVisitMap.end())
-        return false;
-    *outFlags = it->second;
-    return true;
+    return it != s_PlayerVisitMap.end() ? it->second : 0;
 }
 
 // If the entry already contains all requested bits, skip the write and notification.
@@ -611,10 +602,7 @@ void SetPlayerVisitFlags(unsigned id, unsigned char flags, bool notifyServer)
     if (found != s_PlayerVisitMap.end() && (unsigned char)(found->second & flags) == flags)
         return;
 
-    // Insert, then a plain store, not an OR with what was there.
-    std::pair<std::map<unsigned, unsigned char>::iterator, bool> const inserted =
-        s_PlayerVisitMap.insert(std::make_pair(id, (unsigned char)0));
-    inserted.first->second = flags;
+    s_PlayerVisitMap[id] = flags;
 
     if (!notifyServer)
         return;
@@ -627,9 +615,16 @@ void SetPlayerVisitFlags(unsigned id, unsigned char flags, bool notifyServer)
                               sizeof(block));
 }
 
+// Players meet factions through conversations on bases or ships in scanner range.
+void MarkFactionMet(unsigned factionID)
+{
+    unsigned char const flags = GetPlayerVisitFlags(factionID);
+    if ((flags & VISIT_SHOWN) == 0)
+        SetPlayerVisitFlags(factionID, (unsigned char)(flags | VISIT_SHOWN | VISIT_FACTION), true);
+}
+
 void ClearPlayerVisitMap()
 {
-    // The map clear PreConnectReset and TeardownConnectLists inline.
     s_PlayerVisitMap.clear();
 }
 

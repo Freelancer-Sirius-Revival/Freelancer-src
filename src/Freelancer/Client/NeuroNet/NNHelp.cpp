@@ -513,16 +513,12 @@ bool CNNHelp::Create(CWin3D* newParent, void* data)
                 Universe::SystemObject object;
                 unsigned const count = (unsigned)system->GetObjectCount();
 
-                // The visit bits of a matching object: its "visit" byte OR the visit-map flags of
-                // its nickname. When the nickname has no visit-map entry the original ORs in an
-                // uninitialized byte; here it ORs 0.
-                // Returns whether the object carries an ids_info (the show path).
+                // A missing visit entry contributes zero. The original used an uninitialized byte.
                 auto takeMatch = [&visitFlags, &idsInfo](Universe::SystemObject const& match)
                 {
                     visitFlags = match.Visit;
                     idsInfo = match.IDsInfo;
-                    unsigned char mapFlags = 0;
-                    GetPlayerVisitFlags(CreateID(match.Nickname.Data), &mapFlags, 0, 0);
+                    unsigned char const mapFlags = GetPlayerVisitFlags(CreateID(match.Nickname.Data));
                     visitFlags = (unsigned char)(visitFlags | mapFlags);
                     return idsInfo != 0;
                 };

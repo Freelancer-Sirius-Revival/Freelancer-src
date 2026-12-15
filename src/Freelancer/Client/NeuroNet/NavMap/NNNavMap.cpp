@@ -1475,20 +1475,22 @@ void CNNNavMap::BuildUniverseItems()
         item->RestSize = randomRadius;
         item->PulseRate = (float)((double)pulse * g_NavMapStarPulseRate);
 
-        // The visit map's flags for the system join the item's; bit 0
-        // shows it (or m_DebugShowAll forces every one).
-        if (item->ID == 0)
-            continue;
-
-        unsigned char visitFlags = 0;
-        GetPlayerVisitFlags(item->ID, &visitFlags, 0, 0);
-        item->Visit = (unsigned char)(item->Visit | visitFlags);
-        item->Shown = (unsigned char)(item->Visit & VISIT_SHOWN);
-        if (m_DebugShowAll != 0)
-            item->Shown = 1;
+        RefreshItemVisit(item);
     }
 
     BuildJumpLinks();
+}
+
+// The debug switch shows undiscovered items without revealing their infocard details.
+void CNNNavMap::RefreshItemVisit(NavMapItem* item)
+{
+    if (item->ID == 0)
+        return;
+
+    item->Visit |= GetPlayerVisitFlags(item->ID);
+    item->Shown = (unsigned char)(item->Visit & VISIT_SHOWN);
+    if (m_DebugShowAll != 0)
+        item->Shown = 1;
 }
 
 // The map owns the new item only if its mesh file exists.

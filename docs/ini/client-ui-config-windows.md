@@ -23,7 +23,7 @@ The scripts that drive the same windows (`PAGE_*` text files, character and base
 
 ## 1. Window definition format (`CWinControl::LoadINI`)
 
-Source: [WinControl.cpp:298](../../src/Freelancer/Client/Interface/WinControl.cpp#L298). The only window-definition INI the client opens by name is `interface\baseside\navbar.ini` (opened by [NavBar.cpp:394](../../src/Freelancer/Client/GameFlow/NavBar.cpp#L394)); the loader itself is generic (any `WinControl` can run it on a path), and the control sections below are what it understands.
+Source: [WinControl.cpp:298](../../src/Freelancer/Client/Interface/WinControl.cpp#L298). The only window-definition INI the client opens by name is `interface\baseside\navbar.ini` (opened by [NavBar.cpp:393](../../src/Freelancer/Client/GameFlow/NavBar.cpp#L393)); the loader itself is generic (any `WinControl` can run it on a path), and the control sections below are what it understands.
 
 Layout of a definition file:
 
@@ -183,7 +183,7 @@ Use `0 ... 255` for `CargoBarControl` colours and `0 ... 1` for `ShipViewControl
 
 ## 3. `[NavBar]` (in `navbar.ini`)
 
-The navigation bar on base screens ([NavBar.cpp:394](../../src/Freelancer/Client/GameFlow/NavBar.cpp#L394)). After `LoadINI`, the same file is opened again and the section `[NavBar]` is read ([NavBar.cpp:399](../../src/Freelancer/Client/GameFlow/NavBar.cpp#L399)): **every key is stored** as a pair *hotspot name → mesh path*. The key is the name of a hotspot (room object) in the current room; the value is the 3D model used for that hotspot's navigation button (value buffer is 128 bytes, the code copies without a length check — keep values below 127 characters). A hotspot with no entry uses `interface\baseside\unknown.3db` and the game remembers that choice for the session. There are no fixed key names and no validation.
+The navigation bar on base screens ([NavBar.cpp:393](../../src/Freelancer/Client/GameFlow/NavBar.cpp#L393)). After `LoadINI`, the same file is opened again and the section `[NavBar]` is read ([NavBar.cpp:398](../../src/Freelancer/Client/GameFlow/NavBar.cpp#L398)): **every key is stored** as a pair *hotspot name → mesh path*. The key is the name of a hotspot (room object) in the current room; the value is the 3D model used for that hotspot's navigation button (value buffer is 128 bytes, the code copies without a length check — keep values below 127 characters). A hotspot with no entry uses `interface\baseside\unknown.3db` and the game remembers that choice for the session. There are no fixed key names and no validation.
 
 ---
 
@@ -282,11 +282,11 @@ Extends object info cards ([InfocardMap.cpp:13](../../src/Freelancer/Client/Neur
 
 ### 5.3 `interface\KnowledgeMap.ini` — `[KnowledgeMapTable]`
 
-Makes reading a text reveal objects ([KnowledgeMap.cpp:55](../../src/Freelancer/Client/NeuroNet/Missions/KnowledgeMap.cpp#L55)): when the text whose string id is `key` is shown, every object listed under the key gets its visit flags raised.
+Makes reading a text reveal objects ([KnowledgeMap.cpp:46](../../src/Freelancer/Client/NeuroNet/Missions/KnowledgeMap.cpp#L46)): when the text whose string id is `key` is shown, every object listed under the key gets its visit flags raised.
 
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
-| `map` | **repeated**; `key, nickname, flags` | none | `key` = string id of the text (integer); `nickname` = object nickname (hashed with `CreateID`); `flags` = visit flags byte (low 8 bits of the integer). If `flags & 0x40` the nickname is interpreted as a **faction** nickname and resolved with `Reputation::GetID`. Several lines with the same `key` are all kept (newest first). | [KnowledgeMap.cpp:72](../../src/Freelancer/Client/NeuroNet/Missions/KnowledgeMap.cpp#L72) |
+| `map` | **repeated**; `key, nickname, flags` | none | `key` = string id of the text (integer); `nickname` = object nickname (hashed with `CreateID`); `flags` = visit flags byte (low 8 bits of the integer). If `flags & 0x40` the nickname is interpreted as a **faction** nickname and resolved with `Reputation::GetID`. Several lines with the same `key` are all kept (newest first). | [KnowledgeMap.cpp:63](../../src/Freelancer/Client/NeuroNet/Missions/KnowledgeMap.cpp#L63) |
 
 ### 5.4 `interface\ButtonMontage.ini` — `[Montage]`
 

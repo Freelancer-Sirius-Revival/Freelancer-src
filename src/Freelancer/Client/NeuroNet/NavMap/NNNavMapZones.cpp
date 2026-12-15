@@ -286,12 +286,9 @@ namespace
         point.z = static_cast<float>((double)frame.Size.z + (double)frame.Origin.z);
     }
 
-    // The zone's own visit byte or'ed with the visit map's flags, tested against bit -- the
-    // inline sequence of BuildTerrainPatches / BuildZoneShading.
     bool IsZoneVisited(Universe::IZone const* zone, unsigned char bit)
     {
-        unsigned char flags = 0;
-        GetPlayerVisitFlags(zone->GetID(), &flags, 1, 0);
+        unsigned char const flags = GetPlayerVisitFlags(zone->GetID());
         unsigned char const own = zone->GetVisit();
         return ((flags | own) & bit) != 0;
     }

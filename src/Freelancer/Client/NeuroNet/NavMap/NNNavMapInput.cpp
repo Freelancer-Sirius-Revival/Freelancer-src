@@ -78,8 +78,7 @@ bool CNNNavMap::ShowZoneInfoCard()
         NavMapZoneAt(m_CurrentSystem, &pos, 0, 1, m_DebugShowAll);
     if (zone == nullptr)
         return false;
-    unsigned char visit = 0;
-    GetPlayerVisitFlags(zone->GetID(), &visit, 1, 0);
+    unsigned char visit = GetPlayerVisitFlags(zone->GetID());
     visit = (unsigned char)(visit | zone->GetVisit());
     // The ids_info is read before the ids_name, as in the original.
     int const idsInfo = zone->GetIDsInfo();
@@ -91,19 +90,10 @@ bool CNNNavMap::ShowZoneInfoCard()
 // Refresh the visit flags before deciding how much information the card can reveal.
 void CNNNavMap::ShowItemInfoCard(NavMapItem* item)
 {
-    if (item->ID != 0)
-    {
-        unsigned char flags = 0;
-        GetPlayerVisitFlags(item->ID, &flags, 0, 0);
-        item->Visit = (unsigned char)(item->Visit | flags);
-        item->Shown = (unsigned char)(item->Visit & VISIT_SHOWN);
-        if (m_DebugShowAll != 0)
-            item->Shown = 1;
-    }
+    RefreshItemVisit(item);
     int const idsName = item->StridName;
     int const idsInfo = item->IDsInfo;
-    unsigned char visit = 0;
-    GetPlayerVisitFlags(item->ID, &visit, 0, 0);
+    unsigned char visit = GetPlayerVisitFlags(item->ID);
     visit = (unsigned char)(visit | item->Visit);
     ShowInfoCard(idsName, idsInfo, visit, ObjectBaseID(item->ID));
 }
@@ -1045,8 +1035,7 @@ void CNNNavMap::BuildBaseList()
          system = Universe::GetNextSystem())
     {
         // Visited systems only (the visit map | the system's own).
-        unsigned char systemVisit = 0;
-        GetPlayerVisitFlags(system->GetID(), &systemVisit, 0, 0);
+        unsigned char systemVisit = GetPlayerVisitFlags(system->GetID());
         systemVisit = (unsigned char)(systemVisit | system->GetVisit());
         if ((systemVisit & VISIT_SHOWN) == 0)
             continue;
@@ -1064,8 +1053,7 @@ void CNNNavMap::BuildBaseList()
         {
             if (!system->GetSystemObject(index, &object) || object.BaseID == 0)
                 continue;
-            unsigned char objectVisit = 0;
-            GetPlayerVisitFlags(CreateID(object.Nickname.Data), &objectVisit, 0, 0);
+            unsigned char objectVisit = GetPlayerVisitFlags(CreateID(object.Nickname.Data));
             objectVisit = (unsigned char)(objectVisit | object.Visit);
             if ((objectVisit & VISIT_SHOWN) == 0)
                 continue;
