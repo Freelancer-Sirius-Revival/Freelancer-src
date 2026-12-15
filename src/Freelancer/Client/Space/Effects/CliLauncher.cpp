@@ -457,8 +457,7 @@ FLauncherAnimHandle::~FLauncherAnimHandle()
         return;
 
     DALib::g_Anim->StopPlayback((unsigned long)Value);
-    DALib::g_Anim->DestroyScript(reinterpret_cast<void*>(
-        (uintptr_t)(unsigned long)Value));
+    DALib::g_Anim->DestroyScript(Value);
     Value = -1;
 }
 
@@ -574,8 +573,7 @@ CCliLauncherFX::~CCliLauncherFX()
     if (m_AnimJointIndex.Value != -1)
     {
         DALib::g_Anim->StopPlayback((unsigned long)m_AnimJointIndex.Value);
-        DALib::g_Anim->DestroyScript(reinterpret_cast<void*>(
-            (uintptr_t)(unsigned long)m_AnimJointIndex.Value));
+        DALib::g_Anim->DestroyScript(m_AnimJointIndex.Value);
         m_AnimJointIndex.Value = -1;
     }
     // The multi_sparks02 arch.
@@ -593,8 +591,7 @@ void CCliLauncherFX::DropOnDestroying()
     if (m_AnimJointIndex.Value != -1)
     {
         DALib::g_Anim->StopPlayback((unsigned long)m_AnimJointIndex.Value);
-        DALib::g_Anim->DestroyScript(reinterpret_cast<void*>(
-            (uintptr_t)(unsigned long)m_AnimJointIndex.Value));
+        DALib::g_Anim->DestroyScript(m_AnimJointIndex.Value);
         m_AnimJointIndex.Value = -1;
     }
     m_Host->RemoveEffect(&m_Companion);

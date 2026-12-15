@@ -217,9 +217,8 @@ void CSolar::InitContinualAnim(char const* animName)
     }
 
     // Mode 2 (loop); the two opaque dwords are 1.0f.
-    DALib::g_Anim->EvalPlayback(front.Index, 2, -2.0f, 1.0f, nullptr,
-                              AsOpaqueDword(0x3f800000),
-                              AsOpaqueDword(0x3f800000), nullptr);
+    DALib::g_Anim->EvalPlayback(front.Index, 2, CHANNEL_TIME_RESUME, 1.0f,
+                               nullptr, AsOpaqueDword(1.0f), AsOpaqueDword(1.0f), nullptr);
     AnimDB::Add(front.Index);
 }
 
@@ -509,9 +508,8 @@ void CSolar::UpdateSystemGate(float dt)
             {
                 if (m_GateAnim.Index == -1)
                     return;
-                DALib::g_Anim->EvalPlayback(m_GateAnim.Index, 0, -2.0f, 1.0f, nullptr,
-                                          AsOpaqueDword(0x3f800000),
-                                          AsOpaqueDword(0x3f800000), nullptr);
+                DALib::g_Anim->EvalPlayback(m_GateAnim.Index, 0, CHANNEL_TIME_RESUME, 1.0f,
+                                           nullptr, AsOpaqueDword(1.0f), AsOpaqueDword(1.0f), nullptr);
                 AnimDB::Add(m_GateAnim.Index);
                 return;
             }
@@ -541,9 +539,8 @@ void CSolar::UpdateSystemGate(float dt)
             return;
         if (m_GateAnim.Index != -1)
         {
-            DALib::g_Anim->EvalPlayback(m_GateAnim.Index, 1, -2.0f, 1.0f, nullptr,
-                                      AsOpaqueDword(0x3f800000),
-                                      AsOpaqueDword(0x3f800000), nullptr);
+            DALib::g_Anim->EvalPlayback(m_GateAnim.Index, PLAY_FLAG_REVERSE, CHANNEL_TIME_RESUME, 1.0f,
+                                       nullptr, AsOpaqueDword(1.0f), AsOpaqueDword(1.0f), nullptr);
             AnimDB::Add(m_GateAnim.Index);
         }
         // Notify before entering GATE_ANIM_CLOSING and after entering GATE_ANIM_CLOSED.
@@ -553,7 +550,7 @@ void CSolar::UpdateSystemGate(float dt)
         return;
 
     case GATE_ANIM_CLOSING:
-        if (DALib::g_Anim->FilterObjects(reinterpret_cast<void*>(m_GateAnim.Index)) == 0)
+        if (DALib::g_Anim->FilterObjects(m_GateAnim.Index) == 0)
             return;
         m_GateAnimState = GATE_ANIM_CLOSED;
         code = 3;

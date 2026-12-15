@@ -526,9 +526,7 @@ void CEqObj::InitDockingPoints(unsigned int baseID)
         }
 
         DockAnimInfo entry;
-        entry.Active = false;
         entry.AnimChannel = animChannel;
-        entry.LastDuration = 0.0f;
         entry.ArchPoint = &sphere;
         m_DockingPoints.push_back(entry);
     }
@@ -583,9 +581,9 @@ void CEqObj::Init(CreateParms const& parms)
 // Retail: 0x06287270
 CEqObj::DockAnimInfo::DockAnimInfo()
 {
-    Active = false;
+    OpenRequested = false;
     AnimChannel = -1;
-    LastDuration = 0.0f;
+    PreviousPlaybackTime = 0.0f;
     ArchPoint = nullptr;
 }
 
@@ -753,8 +751,8 @@ ObjActivateResult CEqObj::Activate(bool on, unsigned dockIndex)
     Archetype::CEqObjArchetype const* arch = Eqobjarch();
     if (dockIndex >= arch->DockingSpheres.size())
         return OBJ_ACTIVATE_FAILED;
-    bool wasOn = m_DockingPoints[dockIndex].Active;
-    m_DockingPoints[dockIndex].Active = on;
+    bool wasOn = m_DockingPoints[dockIndex].OpenRequested;
+    m_DockingPoints[dockIndex].OpenRequested = on;
     return (on == wasOn) ? OBJ_ACTIVATE_NO_CHANGE : OBJ_ACTIVATE_CHANGED;
 }
 
@@ -765,7 +763,7 @@ bool CEqObj::GetActivateState(std::vector<bool>& outStates)
     bool anyActive = false;
     for (DockAnimInfo const& entry : m_DockingPoints)
     {
-        bool active = entry.Active;
+        bool active = entry.OpenRequested;
         outStates.push_back(active);
         if (active)
             anyActive = true;
@@ -1363,66 +1361,64 @@ void CEqObj::FlushAnimations()
         if (it->AnimChannel != -1)
         {
             AnimDB::Rem(it->AnimChannel);
-            DALib::g_Anim->DestroyScript(reinterpret_cast<void*>(it->AnimChannel));
+            DALib::g_Anim->DestroyScript(it->AnimChannel);
         }
     }
     m_DockingPoints.clear();
 }
 
-// Use playback progress to start or reverse each docking animation towards its requested state.
-// Retail: 0x062aab50
-void CEqObj::UpdateDockingAnimations(float dt)
+namespace
 {
-    // GetStoredDuration reads the current time on the longest channel.
-    (void)dt;
-
-    for (std::vector<DockAnimInfo>::iterator it = m_DockingPoints.begin(); it != m_DockingPoints.end(); ++it)
+    void PlayDockDoor(int channel, unsigned long flags, float startTime)
     {
-        DockAnimInfo& entry = *it;
+        DALib::g_Anim->EvalPlayback(channel, flags, startTime, 1.0f, nullptr,
+                                   AsOpaqueDword(1.0f), AsOpaqueDword(1.0f), nullptr);
+    }
+}
+
+// The animation clock advances separately. Compare successive samples to tell whether
+// a door is already moving as requested. Midway reversals keep the existing AnimDB entry.
+// Retail: 0x062aab50
+void CEqObj::UpdateDockingAnimations(float /*dt*/)
+{
+    for (DockAnimInfo& entry : m_DockingPoints)
+    {
         if (entry.AnimChannel == -1)
             continue;
 
         float const playbackTime = DALib::g_Anim->GetStoredDuration(entry.AnimChannel);
-        float const scriptDuration = DALib::g_Anim->GetScriptDuration(reinterpret_cast<void*>(entry.AnimChannel));
+        float const scriptDuration = DALib::g_Anim->GetScriptDuration(entry.AnimChannel);
 
-        if (entry.Active)
+        if (entry.OpenRequested && playbackTime < scriptDuration)
         {
-            // NaN skips.
-            if (playbackTime < scriptDuration)
+            if (playbackTime == 0.0f)
             {
-                if (playbackTime == 0.0f)
-                {
-                    unsigned char flag = 1;
-                    Notify(INotify::DOCK_ANIM_ENDED, &flag);
-                    DALib::g_Anim->EvalPlayback(entry.AnimChannel, 0, 0.0f, 1.0f, nullptr, AsOpaqueDword(1.0f),
-                                              AsOpaqueDword(1.0f), nullptr);
-                    AnimDB::Add(entry.AnimChannel);
-                }
-                else if (playbackTime <= entry.LastDuration)
-                {
-                    DALib::g_Anim->EvalPlayback(entry.AnimChannel, 0, -2.0f, 1.0f, nullptr, AsOpaqueDword(1.0f),
-                                              AsOpaqueDword(1.0f), nullptr);
-                }
+                unsigned char opening = 1;
+                Notify(INotify::DOCK_ANIM_STARTED, &opening);
+                PlayDockDoor(entry.AnimChannel, 0, 0.0f);
+                AnimDB::Add(entry.AnimChannel);
+            }
+            else if (playbackTime <= entry.PreviousPlaybackTime)
+            {
+                PlayDockDoor(entry.AnimChannel, 0, CHANNEL_TIME_RESUME);
             }
         }
-        else if (playbackTime > 0.0f)
+        else if (!entry.OpenRequested && playbackTime > 0.0f)
         {
             if (playbackTime >= scriptDuration)
             {
-                unsigned char flag = 0;
-                Notify(INotify::DOCK_ANIM_ENDED, &flag);
-                DALib::g_Anim->EvalPlayback(entry.AnimChannel, 1, -1.0f, 1.0f, nullptr, AsOpaqueDword(1.0f),
-                                          AsOpaqueDword(1.0f), nullptr);
+                unsigned char opening = 0;
+                Notify(INotify::DOCK_ANIM_STARTED, &opening);
+                PlayDockDoor(entry.AnimChannel, PLAY_FLAG_REVERSE, CHANNEL_TIME_END);
                 AnimDB::Add(entry.AnimChannel);
             }
-            else if (playbackTime >= entry.LastDuration)
+            else if (playbackTime >= entry.PreviousPlaybackTime)
             {
-                DALib::g_Anim->EvalPlayback(entry.AnimChannel, 1, -2.0f, 1.0f, nullptr, AsOpaqueDword(1.0f),
-                                          AsOpaqueDword(1.0f), nullptr);
+                PlayDockDoor(entry.AnimChannel, PLAY_FLAG_REVERSE, CHANNEL_TIME_RESUME);
             }
         }
 
-        entry.LastDuration = playbackTime;
+        entry.PreviousPlaybackTime = playbackTime;
     }
 }
 

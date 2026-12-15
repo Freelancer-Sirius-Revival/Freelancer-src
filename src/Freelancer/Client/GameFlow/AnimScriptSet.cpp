@@ -117,6 +117,6 @@ void AnimScriptSetStopPlayback(unsigned long* playback)
     if (*playback == 0xffffffff)
         return;
     DALib::g_Anim->StopPlayback(*playback);
-    DALib::g_Anim->DestroyScript(reinterpret_cast<void*>(*playback));
+    DALib::g_Anim->DestroyScript(*playback);
     *playback = 0xffffffff;
 }

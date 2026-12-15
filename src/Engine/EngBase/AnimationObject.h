@@ -401,14 +401,14 @@ public:
     unsigned long DACOM_API Release() override;
     void* DACOM_API OpenScript(IFileSystem* fileSystem) override;
     Genresult DACOM_API CloseScript(void* script) override;
-    float DACOM_API GetScriptDuration(void* script) override;
+    float DACOM_API GetScriptDuration(unsigned long playbackID) override;
     float DACOM_API GetNamedDuration(void* script, const char* name) override;
     Genresult DACOM_API EnumScriptNames(AnimNameProc callback, void* script, void* context) override;
     Genresult DACOM_API FindScriptName(AnimChannelProc callback, void* script, const char* name,
                                         void* context) override;
     unsigned long DACOM_API PlayScript(void* script, InstanceIndex root, const char* name, void* sink,
                                          void* sinkContext) override;
-    Genresult DACOM_API DestroyScript(void* script) override;
+    Genresult DACOM_API DestroyScript(unsigned long playbackID) override;
     unsigned long DACOM_API EvalPlayback(unsigned long playbackID, unsigned long flags, float time,
                                          float speed, void* blendDuration, void* scale,
                                          void* translationScale, const Transform* xform) override;
@@ -417,7 +417,7 @@ public:
     unsigned long DACOM_API StopPlayback(unsigned long playbackID) override;
     unsigned long DACOM_API StopChannels(unsigned long playbackID, void* time) override;
     float DACOM_API GetStoredDuration(unsigned long playbackID) override;
-    unsigned long DACOM_API FilterObjects(void* filter) override;
+    unsigned long DACOM_API FilterObjects(unsigned long playbackID) override;
     unsigned long DACOM_API HasObject(unsigned long playbackID, void* object) override;
     unsigned long DACOM_API TouchMapped(unsigned long playbackID, Vector* outPos,
                                         Vector* outSampledPos) override;
@@ -458,7 +458,8 @@ public:
 
     // Playbacks and channels (AnimationObject.cpp). The facet classes call them, so they
     // are public.
-    unsigned char FindPlayback(unsigned long key, AnimPlayback** out);
+    // Borrowed from m_Playbacks until DestroyScript removes the entry.
+    AnimPlayback* FindPlayback(unsigned long playbackID);
     // The shared tail IChannel::CreateTyped and CreateFromObject inline.
     unsigned long BindAndInsertChannel(CTypedChannel* typed, const ChannelBinding* binding, long mixerKey,
                                        unsigned char freeOnRefusal);

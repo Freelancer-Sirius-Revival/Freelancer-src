@@ -135,29 +135,29 @@ Describes one destructible/detachable part of the nearest preceding record ([Arc
 
 ## System-file `[Object]` sections through the solar archetypes (`CSolar::ReadObj`)
 
-Every `[Object]` section of a system file (e.g. `universe\systems\<sys>\<sys>.ini`) is read by `CSolar::ReadObj` ([Solar.cpp:667](../../src/Game/Common/Objects/Solar.cpp#L667)) when the solar is created, on the server in multiplayer ([StarSystemObjects.cpp:523](../../src/Game/Server/Space/StarSystemObjects.cpp#L523)) and by the client. The system file contains many more sections and keys that belong to other readers ([systems-and-bases.md](systems-and-bases.md), [world-data.md](world-data.md)); only the keys below are consumed here, other keys of the section are skipped.
+Every `[Object]` section of a system file (e.g. `universe\systems\<sys>\<sys>.ini`) is read by `CSolar::ReadObj` ([Solar.cpp:664](../../src/Game/Common/Objects/Solar.cpp#L664)) when the solar is created, on the server in multiplayer ([StarSystemObjects.cpp:523](../../src/Game/Server/Space/StarSystemObjects.cpp#L523)) and by the client. The system file contains many more sections and keys that belong to other readers ([systems-and-bases.md](systems-and-bases.md), [world-data.md](world-data.md)); only the keys below are consumed here, other keys of the section are skipped.
 
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
-| `archetype` | solar nickname | none (object not created) | `[Solar]` archetype. Unknown name logs "Archetype \"%s\" not found while reading Solar object" and **stops reading the section**; the solar is not created. | [L681](../../src/Game/Common/Objects/Solar.cpp#L681) |
-| `nickname` | id (whole value) | none | Object nickname and object id. Missing nickname: error "Solar with Archetype(%s) missing nickname" and the object is not created. | [L701](../../src/Game/Common/Objects/Solar.cpp#L701) |
-| `pos` | float x3 | 0, 0, 0 | World position. | [L707](../../src/Game/Common/Objects/Solar.cpp#L707) |
-| `rotate` | float x3, degrees | identity | Euler angles (`EulerMatrix`, degrees). | [L713](../../src/Game/Common/Objects/Solar.cpp#L713) |
-| `spin` | float x3 | 0, 0, 0 | Angular velocity. | [L721](../../src/Game/Common/Objects/Solar.cpp#L721) |
-| `visit` | int (cast to 8 bits) | 0 | Visit flags of the object. | [L727](../../src/Game/Common/Objects/Solar.cpp#L727) |
-| `parent` | id (whole value) | 0 | Nickname of the parent object. | [L731](../../src/Game/Common/Objects/Solar.cpp#L731) |
-| `goto` | `[0]` system nickname, `[1]` gate nickname | none | Jump gate/hole destination: system id and the nickname of the target gate. A system that does not resolve logs "Jumpgate has invalid destination". Further parameters (tunnel effect) are not read here. | [L735](../../src/Game/Common/Objects/Solar.cpp#L735) |
-| `base` | base nickname (whole value) | none | Base this object leads to; unknown base logs "Could not find base %s for solar object." | [L746](../../src/Game/Common/Objects/Solar.cpp#L746) |
-| `dock_with` | base nickname (whole value) | none | Base the object docks with; unknown base logs an error. | [L757](../../src/Game/Common/Objects/Solar.cpp#L757) |
-| `loadout` | id (whole value) | the archetype's `loadout` | `[Loadout]` of the instance. A non-empty loadout that does not exist logs "Unable to find [Loadout] %s" (not fatal). | [L768](../../src/Game/Common/Objects/Solar.cpp#L768) |
-| `atmosphere_range` | float | 0.0 | Atmosphere radius; if smaller than the archetype's `solar_radius` an error is logged. | [L772](../../src/Game/Common/Objects/Solar.cpp#L772) |
-| `anim` | cstr (whole value) | none | Continuously played animation; repeated keys append. | [L777](../../src/Game/Common/Objects/Solar.cpp#L777) |
-| `prev_ring`, `next_ring` | id (whole value) | 0 | Neighbouring trade-lane rings. | [L782](../../src/Game/Common/Objects/Solar.cpp#L782), [L786](../../src/Game/Common/Objects/Solar.cpp#L786) |
-| `tradelane_space_name` | int | 0 | String id of the trade-lane's name. | [L790](../../src/Game/Common/Objects/Solar.cpp#L790) |
-| `destructible` | bool | the archetype's | Overrides the archetype flag. | [L794](../../src/Game/Common/Objects/Solar.cpp#L794) |
-| `space_costume` | `[0]` head, `[1]` body, `[2..n]` accessories | none | Names of body parts from `bodyparts.ini`/`costumes.ini`. Unknown head/body logs "space costume head/body %s does not exist"; a missing body logs "space costume malformed". An unknown accessory name is skipped without a log line (the original faults there), and accessories after the eighth are ignored. | [L799](../../src/Game/Common/Objects/Solar.cpp#L799) |
-| `voice` | id (whole value) | 0 | Voice id. | [L852](../../src/Game/Common/Objects/Solar.cpp#L852) |
-| `comm_appr` | costume nickname (whole value) | none | Whole costume looked up by name. | [L856](../../src/Game/Common/Objects/Solar.cpp#L856) |
+| `archetype` | solar nickname | none (object not created) | `[Solar]` archetype. Unknown name logs "Archetype \"%s\" not found while reading Solar object" and **stops reading the section**; the solar is not created. | [L678](../../src/Game/Common/Objects/Solar.cpp#L678) |
+| `nickname` | id (whole value) | none | Object nickname and object id. Missing nickname: error "Solar with Archetype(%s) missing nickname" and the object is not created. | [L698](../../src/Game/Common/Objects/Solar.cpp#L698) |
+| `pos` | float x3 | 0, 0, 0 | World position. | [L704](../../src/Game/Common/Objects/Solar.cpp#L704) |
+| `rotate` | float x3, degrees | identity | Euler angles (`EulerMatrix`, degrees). | [L710](../../src/Game/Common/Objects/Solar.cpp#L710) |
+| `spin` | float x3 | 0, 0, 0 | Angular velocity. | [L718](../../src/Game/Common/Objects/Solar.cpp#L718) |
+| `visit` | int (cast to 8 bits) | 0 | Visit flags of the object. | [L724](../../src/Game/Common/Objects/Solar.cpp#L724) |
+| `parent` | id (whole value) | 0 | Nickname of the parent object. | [L728](../../src/Game/Common/Objects/Solar.cpp#L728) |
+| `goto` | `[0]` system nickname, `[1]` gate nickname | none | Jump gate/hole destination: system id and the nickname of the target gate. A system that does not resolve logs "Jumpgate has invalid destination". Further parameters (tunnel effect) are not read here. | [L732](../../src/Game/Common/Objects/Solar.cpp#L732) |
+| `base` | base nickname (whole value) | none | Base this object leads to; unknown base logs "Could not find base %s for solar object." | [L743](../../src/Game/Common/Objects/Solar.cpp#L743) |
+| `dock_with` | base nickname (whole value) | none | Base the object docks with; unknown base logs an error. | [L754](../../src/Game/Common/Objects/Solar.cpp#L754) |
+| `loadout` | id (whole value) | the archetype's `loadout` | `[Loadout]` of the instance. A non-empty loadout that does not exist logs "Unable to find [Loadout] %s" (not fatal). | [L765](../../src/Game/Common/Objects/Solar.cpp#L765) |
+| `atmosphere_range` | float | 0.0 | Atmosphere radius; if smaller than the archetype's `solar_radius` an error is logged. | [L769](../../src/Game/Common/Objects/Solar.cpp#L769) |
+| `anim` | cstr (whole value) | none | Continuously played animation; repeated keys append. | [L774](../../src/Game/Common/Objects/Solar.cpp#L774) |
+| `prev_ring`, `next_ring` | id (whole value) | 0 | Neighbouring trade-lane rings. | [L779](../../src/Game/Common/Objects/Solar.cpp#L779), [L783](../../src/Game/Common/Objects/Solar.cpp#L783) |
+| `tradelane_space_name` | int | 0 | String id of the trade-lane's name. | [L787](../../src/Game/Common/Objects/Solar.cpp#L787) |
+| `destructible` | bool | the archetype's | Overrides the archetype flag. | [L791](../../src/Game/Common/Objects/Solar.cpp#L791) |
+| `space_costume` | `[0]` head, `[1]` body, `[2..n]` accessories | none | Names of body parts from `bodyparts.ini`/`costumes.ini`. Unknown head/body logs "space costume head/body %s does not exist"; a missing body logs "space costume malformed". An unknown accessory name is skipped without a log line (the original faults there), and accessories after the eighth are ignored. | [L796](../../src/Game/Common/Objects/Solar.cpp#L796) |
+| `voice` | id (whole value) | 0 | Voice id. | [L849](../../src/Game/Common/Objects/Solar.cpp#L849) |
+| `comm_appr` | costume nickname (whole value) | none | Whole costume looked up by name. | [L853](../../src/Game/Common/Objects/Solar.cpp#L853) |
 
 After the loop the object is rejected (error logged) when the archetype is missing, the nickname is empty, or the reputation entry for the nickname does not exist (see next section).
 

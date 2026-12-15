@@ -1575,8 +1575,8 @@ void CRoomRuntime::StartAnimations()
         unsigned long const playback = m_Scripts.Play(m_MainInstance, script);
         m_AnimationPlaybacks[index] = playback;
         unsigned long const flags = room->AnimationLoop[index] ? 2u : 0u;
-        DALib::g_Anim->EvalPlayback(playback, flags, -2.0f, 1.0f, AsOpaqueDword(0),
-                                  AsOpaqueDword(1.0f), AsOpaqueDword(1.0f), nullptr);
+        DALib::g_Anim->EvalPlayback(playback, flags, CHANNEL_TIME_RESUME, 1.0f,
+                                   nullptr, AsOpaqueDword(1.0f), AsOpaqueDword(1.0f), nullptr);
     }
 }
 

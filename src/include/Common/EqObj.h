@@ -327,11 +327,10 @@ public:
         DockAnimInfo();
         DockAnimInfo& operator=(DockAnimInfo const&) = default;
 
-        bool Active;
+        bool OpenRequested;
         int AnimChannel;                                   // -1 if none/failed
-        // UpdateDockingAnimations caches the previous frame's GetStoredDuration() here for its
-        // threshold comparisons.
-        float LastDuration;
+        float PreviousPlaybackTime;  // compare with the current time to detect direction
+
         Archetype::CEqObjArchetype::DockingSphere const* ArchPoint;  // pointer into the archetype
     };
 

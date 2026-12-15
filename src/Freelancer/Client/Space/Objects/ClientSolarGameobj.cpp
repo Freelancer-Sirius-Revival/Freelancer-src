@@ -418,7 +418,7 @@ void CClientSolarGameobj::Notify(Event code, void* param)
 {
     // Every path ends in CClientEquippedObj's Notify.
     int const kind = (int)code;
-    if (kind == INotify::DOCK_ANIM_ENDED)
+    if (kind == INotify::DOCK_ANIM_STARTED)
     {
         // The archetype is read through the narrowing without a null test.
         CObject* const obj = m_Object;

@@ -83,16 +83,11 @@ static const unsigned long MIX_KIND_SCALAR = 1;
 static const unsigned long MIX_KIND_VEC3 = 3;
 static const unsigned long MIX_KIND_QUAT = 4;
 static const unsigned long MIX_KIND_POS_QUAT = 7;
-// Two time values also act as commands when a channel is rebound.
-static const float CHANNEL_TIME_END = -1.0f;
-static const float CHANNEL_TIME_RESUME = -2.0f;
 static const unsigned long CHANNEL_LOOP_FLAGS_MASK = 0xfe;
 
 // CTypedChannel::PlayState bit 0: the channel is playing (IChannel::Play sets it, StopGraph
 // and the mixer pass clear it).
 static const unsigned long PLAY_STATE_PLAYING = 0x1;
-// EvalTyped folds reverse into the signed rate before passing the header to IChannel::Play.
-static const unsigned long PLAY_FLAG_REVERSE = 0x1;
 // CTypedChannel::Collect's Mode: sample the first key time (T0) and / or the last (T1)
 // themselves as well as the keys between them.
 static const unsigned long COLLECT_INCLUDE_START = 0x1;

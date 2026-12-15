@@ -567,15 +567,23 @@ enum IkNodeKind
 struct IkListNode
 {
     unsigned char Kind; // IkNodeKind
-    struct CIkEvent* Event; // handle or CIkEvent*
+    union
+    {
+        unsigned long PlaybackID; // IK_NODE_ANIMATION
+        struct CIkEvent* Event;   // IK_NODE_AIM
+    };
+
+    // The public list API uses one integer handle for both kinds of node.
+    int Handle() const { return Kind == IK_NODE_ANIMATION ? (int)PlaybackID : (int)(ptrdiff_t)Event; }
+
     float StartHeight; // the root height PlayAnim played at
     IkListNode* Prev;
     IkListNode* Next;
 };
 
-// The invalid aim handle, and the Event value of an animation node with no playback.
+// Sentinel values for aim handles and animation IDs.
 IkListNode* const INVALID_AIM_NODE = reinterpret_cast<IkListNode*>((ptrdiff_t)-1);
-CIkEvent* const NO_IK_PLAYBACK = reinterpret_cast<CIkEvent*>((ptrdiff_t)-1);
+unsigned long const NO_IK_PLAYBACK = 0xFFFFFFFF;
 
 // CIkEvent::m_StateFlags.
 enum IkStateFlag

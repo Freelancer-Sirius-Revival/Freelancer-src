@@ -155,7 +155,7 @@ void AnimScriptRef::Release()
     if (Index != -1)
     {
         DALib::g_Anim->StopPlayback(Index);
-        DALib::g_Anim->DestroyScript(reinterpret_cast<void*>(Index));
+        DALib::g_Anim->DestroyScript(Index);
         Index = -1;
     }
 }
@@ -1005,8 +1005,8 @@ float CShip::CloseBay()
     }
 
     m_BayState = BAY_CLOSING;
-    DALib::g_Anim->EvalPlayback(m_BayAnim.Index, 1, -2.0f, 1.0f, nullptr, AsOpaqueDword(1.0f),
-                              AsOpaqueDword(1.0f), nullptr);
+    DALib::g_Anim->EvalPlayback(m_BayAnim.Index, PLAY_FLAG_REVERSE, CHANNEL_TIME_RESUME, 1.0f,
+                               nullptr, AsOpaqueDword(1.0f), AsOpaqueDword(1.0f), nullptr);
     AnimDB::Add(m_BayAnim.Index);
     float const result = DALib::g_Anim->GetStoredDuration(m_BayAnim.Index);
 
@@ -1677,7 +1677,7 @@ void CShip::FlushAnimations()
     if (m_BayAnim.Index != -1)
     {
         DALib::g_Anim->StopPlayback(m_BayAnim.Index);
-        DALib::g_Anim->DestroyScript(reinterpret_cast<void*>(m_BayAnim.Index));
+        DALib::g_Anim->DestroyScript(m_BayAnim.Index);
         m_BayAnim.Index = -1;
     }
 
@@ -1762,7 +1762,7 @@ int CShip::Update(float dt, unsigned flags)
     if (m_BayState == BAY_OPENING)
     {
         float const scriptDuration =
-            DALib::g_Anim->GetScriptDuration(reinterpret_cast<void*>(m_BayAnim.Index));
+            DALib::g_Anim->GetScriptDuration(m_BayAnim.Index);
         float const storedDuration = DALib::g_Anim->GetStoredDuration(m_BayAnim.Index);
         if (storedDuration >= scriptDuration)
             m_BayState = BAY_OPEN;
@@ -1841,7 +1841,7 @@ double CShip::OpenBay()
         // Already requested: script - stored (stored fetched first), returned unrounded. No
         // test on the animation or the handle.
         float const stored = DALib::g_Anim->GetStoredDuration(m_BayAnim.Index);
-        float const script = DALib::g_Anim->GetScriptDuration(reinterpret_cast<void*>(m_BayAnim.Index));
+        float const script = DALib::g_Anim->GetScriptDuration(m_BayAnim.Index);
         return (double)script - stored;
     }
 
@@ -1854,11 +1854,11 @@ double CShip::OpenBay()
     }
 
     m_BayState = BAY_OPENING;
-    DALib::g_Anim->EvalPlayback(m_BayAnim.Index, 0, -2.0f, 1.0f, nullptr, AsOpaqueDword(1.0f),
-                              AsOpaqueDword(1.0f), nullptr);
+    DALib::g_Anim->EvalPlayback(m_BayAnim.Index, 0, CHANNEL_TIME_RESUME, 1.0f,
+                               nullptr, AsOpaqueDword(1.0f), AsOpaqueDword(1.0f), nullptr);
     AnimDB::Add(m_BayAnim.Index);
     float const stored = DALib::g_Anim->GetStoredDuration(m_BayAnim.Index);
-    float const script = DALib::g_Anim->GetScriptDuration(reinterpret_cast<void*>(m_BayAnim.Index));
+    float const script = DALib::g_Anim->GetScriptDuration(m_BayAnim.Index);
     float const result = (float)((double)script - stored);
 
     if (GetNotify() != nullptr)

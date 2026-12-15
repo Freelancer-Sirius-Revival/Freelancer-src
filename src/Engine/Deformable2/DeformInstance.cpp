@@ -359,6 +359,22 @@ void CDeformInstance::UnlinkListNode(IkListNode* node)
     ListCount -= 1;
 }
 
+namespace
+{
+    // Aim nodes own their event. Animation nodes hold an ID owned by the playback map.
+    void DestroyNodePayload(IkListNode* node)
+    {
+        if (node->Kind != IK_NODE_ANIMATION)
+        {
+            delete node->Event;
+            node->Event = nullptr;
+            return;
+        }
+        g_Animation->DestroyScript(node->PlaybackID);
+        node->PlaybackID = NO_IK_PLAYBACK;
+    }
+} // namespace
+
 // Destroy all playback payloads before unlinking any nodes, then release parts in reverse order.
 // Retail: 0x065f3ed0
 void CDeformInstance::Teardown()
@@ -366,16 +382,7 @@ void CDeformInstance::Teardown()
     IkListNode* node = ListHead;
     while (node != nullptr)
     {
-        if (node->Kind != IK_NODE_ANIMATION)
-        {
-            delete node->Event;
-            node->Event = nullptr;
-        }
-        else
-        {
-            g_Animation->DestroyScript(node->Event);
-            node->Event = NO_IK_PLAYBACK;
-        }
+        DestroyNodePayload(node);
         node = node->Next;
     }
     while (ListCount != 0)
@@ -566,14 +573,14 @@ int CDeformInstance::PlayAnim(void* name, void* extra, void* argC, void* argD, v
         FloatFromOpaqueDword(argE), argD, argF, AsOpaqueDword(1.0f), &xform));
     if (applied < 0)
     {
-        g_Animation->DestroyScript((void*)((ptrdiff_t)handle));
+        g_Animation->DestroyScript(handle);
         return -1;
     }
 
     IkListNode* node = new IkListNode;
     node->Kind = IK_NODE_ANIMATION;
     LinkListNode(node);
-    node->Event = reinterpret_cast<CIkEvent*>(((ptrdiff_t)handle));
+    node->PlaybackID = handle;
     node->StartHeight = y;
     return handle;
 }
@@ -740,24 +747,6 @@ void SubVec3(float* out, const float* a, const float* b)
 }
 
 // Helpers local to this file.
-namespace
-{
-    // The payload teardown of every list walker. An animation node holds a script handle, which
-    // goes to IAnimation2::DestroyScript with no test.
-    void DestroyNodePayload(IkListNode* node)
-    {
-        if (node->Kind != IK_NODE_ANIMATION)
-        {
-            CIkEvent* event = node->Event;
-            delete event;
-            node->Event = nullptr;
-            return;
-        }
-        g_Animation->DestroyScript(node->Event);
-        node->Event = NO_IK_PLAYBACK;
-    }
-} // namespace
-
 // The payload teardown, then the unlink and delete.
 void CDeformInstance::DeleteListNode(IkListNode* node)
 {
@@ -787,7 +776,7 @@ void CDeformInstance::DestroyListByHandle(int handle)
     while (node != nullptr)
     {
         IkListNode* next = node->Next;
-        const int stored = (int)((ptrdiff_t)node->Event);
+        const int stored = node->Handle();
         if (stored == handle)
         {
             DeleteListNode(node);
@@ -814,7 +803,7 @@ void CDeformInstance::SweepExpiredList()
                 g_Channel->InMixer(event->m_ChannelKeys[0]) == 0)
                 drop = true;
         }
-        else if (g_Animation->FilterObjects(node->Event) != 0)
+        else if (g_Animation->FilterObjects(node->PlaybackID) != 0)
             drop = true;
         if (drop)
             DeleteListNode(node);
@@ -839,8 +828,7 @@ void DACOM_API CDeformInstance::OnKeys(unsigned long channelKey, void* context,
     {
         if (node->Kind == IK_NODE_ANIMATION)
         {
-            const unsigned long handle =
-                (unsigned long)((ptrdiff_t)node->Event);
+            const unsigned long handle = node->PlaybackID;
             if (g_Animation->HasObject(handle, AsOpaqueDword(channelKey)) != 0)
             {
                 g_Animation->GetFirstInstanceField(handle, &cookie);
@@ -871,8 +859,7 @@ void DACOM_API CDeformInstance::OnLoop(unsigned long channelKey, Transform* xfor
     {
         if (node->Kind == IK_NODE_ANIMATION)
         {
-            const unsigned long stored =
-                (unsigned long)((ptrdiff_t)node->Event);
+            const unsigned long stored = node->PlaybackID;
             if (g_Animation->HasObject(stored, AsOpaqueDword(channelKey)) != 0)
             {
                 handle = (int)stored;
@@ -1006,7 +993,7 @@ IkListNode* CDeformInstance::AllocAimEvent(const DeformAimDesc* aim, float blend
     IkListNode* node = new IkListNode;
     std::memset(node, 0, sizeof(IkListNode));
     node->Kind = IK_NODE_ANIMATION;
-    node->Event = NO_IK_PLAYBACK;
+    node->PlaybackID = NO_IK_PLAYBACK;
     LinkListNode(node);
     node->Kind = IK_NODE_AIM;
 

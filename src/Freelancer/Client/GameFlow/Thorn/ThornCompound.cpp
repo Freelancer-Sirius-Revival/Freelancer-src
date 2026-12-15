@@ -193,7 +193,7 @@ Genresult DACOM_API CThornCompound::StopMotion(void* descArg)
         return GR_OK;
 
     DALib::g_Anim->StopPlayback(m_Playback[slot]);
-    DALib::g_Anim->DestroyScript(reinterpret_cast<void*>((uintptr_t)m_Playback[slot]));
+    DALib::g_Anim->DestroyScript(m_Playback[slot]);
     m_Playback[slot] = COMPOUND_NO_PLAYBACK;
     m_EventID[slot] = -1;
     m_Playing[slot] = 0;
@@ -373,7 +373,7 @@ void CThornCompound::Stop()
         if (m_Playing[slot] == 0)
             continue;
         DALib::g_Anim->StopPlayback(m_Playback[slot]);
-        DALib::g_Anim->DestroyScript(reinterpret_cast<void*>((uintptr_t)m_Playback[slot]));
+        DALib::g_Anim->DestroyScript(m_Playback[slot]);
         m_Playback[slot] = COMPOUND_NO_PLAYBACK;
         m_EventID[slot] = -1;
         m_Playing[slot] = 0;

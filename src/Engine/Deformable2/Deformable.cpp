@@ -1022,8 +1022,7 @@ Genresult DACOM_API CDeformable::SetPosePos(void* instance, const Vector* pos)
     {
         if (node->Kind == IK_NODE_ANIMATION)
         {
-            const unsigned long handle =
-                (unsigned long)((ptrdiff_t)node->Event);
+            const unsigned long handle = node->PlaybackID;
             float rootHeight;
             Vector sampledPos;
             Vector mappedPos;
@@ -1067,7 +1066,7 @@ Genresult DACOM_API CDeformable::SetPoseOri(void* instance, const Matrix* ori)
     {
         if (node->Kind == IK_NODE_ANIMATION)
             g_Animation->SetOverlayExtra(
-                (unsigned long)((ptrdiff_t)node->Event),
+                node->PlaybackID,
                 ori);
         node = node->Next;
     }
@@ -1100,8 +1099,7 @@ Genresult DACOM_API CDeformable::SetHeight(void* instance, float height)
     {
         if (node->Kind == IK_NODE_ANIMATION)
         {
-            const unsigned long handle =
-                (unsigned long)((ptrdiff_t)node->Event);
+            const unsigned long handle = node->PlaybackID;
             float rootHeight = 0.0f;
             float base = 0.0f;
             float sampledY = 0.0f;
@@ -1165,7 +1163,7 @@ Genresult DACOM_API CDeformable::CopyList(void* instance, int* out)
     int* cursor = out;
     while (node != nullptr)
     {
-        *cursor = (int)((ptrdiff_t)node->Event);
+        *cursor = node->Handle();
         cursor += 1;
         node = node->Next;
     }

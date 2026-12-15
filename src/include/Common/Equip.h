@@ -131,9 +131,10 @@ struct INotify
     // site; the numbering is not contiguous or CEquip-specific.
     enum Event
     {
-        // CEqObj::UpdateDockingAnimations: a docking animation reached an end; param = unsigned
-        // char* (1 = back at the start, 0 = at the end).
-        DOCK_ANIM_ENDED             = 0x0,
+        // A door leaves an endpoint. The sound uses unsigned char* (1 opening, 0 closing).
+        // Reversing partway through the animation sends no new notification.
+        DOCK_ANIM_STARTED            = 0x0,
+
         // CSolar::Update gate animation: param = &int sub-code, 0 the gate opens, 2 it closes and
         // fires, 3 it is removed.
         SOLAR_GATE_STATE_CHANGED     = 0x1,

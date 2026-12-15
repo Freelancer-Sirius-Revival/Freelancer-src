@@ -299,12 +299,17 @@ typedef void(__cdecl* AnimChannelProc)(IChannelArchetype* channel, void* context
 // EnumObjects: one typed channel of the playback (EngBase's CTypedChannel); 0 stops the walk.
 typedef unsigned char(__cdecl* AnimObjectProc)(void* channel, void* context);
 
+// EvalPlayback accepts these start times in place of a position in seconds.
+constexpr float CHANNEL_TIME_END = -1.0f;
+constexpr float CHANNEL_TIME_RESUME = -2.0f;  // keep each channel at its current position
+constexpr unsigned long PLAY_FLAG_REVERSE = 0x1;
+
 struct IAnimation2 : IDAComponent
 {
     virtual void* DACOM_API OpenScript(IFileSystem* fileSystem) = 0;
     virtual Genresult DACOM_API CloseScript(void* script) = 0;
-    // GetScriptDuration, DestroyScript and FilterObjects take a playback ID encoded as void*.
-    virtual float DACOM_API GetScriptDuration(void* playbackID) = 0;
+    // Use the playback ID returned by PlayScript. CloseScript takes the original script pointer.
+    virtual float DACOM_API GetScriptDuration(unsigned long playbackID) = 0;
     // Use the longest channel of the named animation. A missing name returns -1.
     virtual float DACOM_API GetNamedDuration(void* script, const char* name) = 0;
     virtual Genresult DACOM_API EnumScriptNames(AnimNameProc callback, void* script,
@@ -318,8 +323,8 @@ struct IAnimation2 : IDAComponent
     virtual unsigned long DACOM_API PlayScript(void* script, InstanceIndex root, const char* name,
                                                void* sink, void* sinkContext) = 0;
     // Unbind the channels of one playback and remove them from the channel table.
-    virtual Genresult DACOM_API DestroyScript(void* playbackID) = 0;
-    // Speed is |Speed|, negated when Flags bit 0 (reverse) is set. The last four are play
+    virtual Genresult DACOM_API DestroyScript(unsigned long playbackID) = 0;
+    // Speed is |Speed|, negated for PLAY_FLAG_REVERSE. The last four are play
     // header [3]..[6] as raw dwords: blend duration, scale and translation scale (floats) and
     // the transform block of a position + orientation channel.
     virtual unsigned long DACOM_API EvalPlayback(unsigned long playbackID, unsigned long flags,
@@ -336,7 +341,7 @@ struct IAnimation2 : IDAComponent
     // Read the current time of the longest bound channel.
     virtual float DACOM_API GetStoredDuration(unsigned long playbackID) = 0;
     // Return one for a valid playback with no sampled channels in a mixer.
-    virtual unsigned long DACOM_API FilterObjects(void* playbackID) = 0;
+    virtual unsigned long DACOM_API FilterObjects(unsigned long playbackID) = 0;
     virtual unsigned long DACOM_API SetOverlayPos(unsigned long playbackID, const Vector* pos) = 0;
     virtual unsigned long DACOM_API SetOverlayExtra(unsigned long playbackID,
                                                     const Matrix* extra) = 0;
