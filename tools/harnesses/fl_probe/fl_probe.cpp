@@ -4769,6 +4769,9 @@ void ResolveNpcCommOffsetsFromPdb(HMODULE content) {
 // addresses come from the staged freelancer.pdb.
 int* g_GameCursorX = nullptr;
 int* g_GameCursorY = nullptr;
+float const* g_GameMouseSpeed = nullptr;
+double const* g_GameMouseAxisScale = nullptr;
+unsigned const* g_GameSurfaceWidth = nullptr;
 bool g_GameCursorResolved = false;
 
 struct PdbGlobalSearch {
@@ -4792,6 +4795,28 @@ BOOL CALLBACK FindPdbGlobal(PSYMBOL_INFO sym, ULONG /*size*/, PVOID context) {
     return FALSE;
 }
 
+// Reuse the loaded executable symbols for all cursor coordinates and sensitivity inputs.
+template<class T>
+T* CursorGlobal(HANDLE symbols, DWORD64 base, const char* name) {
+    PdbGlobalSearch field = {name, 0};
+    const std::string mask = std::string("*") + name;
+    SymEnumSymbols(symbols, base, mask.c_str(), FindPdbGlobal, &field);
+    return reinterpret_cast<T*>(static_cast<uintptr_t>(field.address));
+}
+
+// MouseFrameUpdate queues a move only for a whole pixel. WM_MOUSEMOVE resets
+// fractional motion, so repeated one-count nudges can leave the pick ray unchanged.
+LONG MouseMoveCounts() {
+    if (!g_GameMouseSpeed || !g_GameMouseAxisScale || !g_GameSurfaceWidth) {
+        return 1;
+    }
+    const double pixelsPerCount = *g_GameSurfaceWidth * *g_GameMouseAxisScale * *g_GameMouseSpeed;
+    if (!(pixelsPerCount > 0.0 && pixelsPerCount < 1.0)) {
+        return 1;
+    }
+    return static_cast<LONG>((std::min)(std::ceil(1.0 / pixelsPerCount), static_cast<double>(LONG_MAX)));
+}
+
 void ResolveGameCursor() {
     if (g_GameCursorResolved) {
         return;
@@ -4799,8 +4824,6 @@ void ResolveGameCursor() {
     g_GameCursorResolved = true;
     HMODULE exe = GetModuleHandleA(nullptr);
     HANDLE symHandle = reinterpret_cast<HANDLE>(static_cast<uintptr_t>(0x0F1F1F2F));
-    PdbGlobalSearch cursorX = {"s_CursorX", 0};
-    PdbGlobalSearch cursorY = {"s_CursorY", 0};
     if (SymInitialize(symHandle, GetExeDir().c_str(), FALSE)) {
         char path[MAX_PATH] = {};
         GetModuleFileNameA(exe, path, MAX_PATH);
@@ -4810,15 +4833,18 @@ void ResolveGameCursor() {
                                              static_cast<DWORD64>(reinterpret_cast<uintptr_t>(exe)),
                                              info.SizeOfImage, nullptr, 0);
         if (base != 0) {
-            SymEnumSymbols(symHandle, base, "*s_CursorX", FindPdbGlobal, &cursorX);
-            SymEnumSymbols(symHandle, base, "*s_CursorY", FindPdbGlobal, &cursorY);
+            g_GameMouseSpeed = CursorGlobal<const float>(symHandle, base, "s_MouseSpeed");
+            g_GameMouseAxisScale = CursorGlobal<const double>(symHandle, base, "s_MouseAxisScale");
+            g_GameSurfaceWidth = CursorGlobal<const unsigned>(symHandle, base, "g_RenderSurfaceWidth");
+            int* cursorX = CursorGlobal<int>(symHandle, base, "s_CursorX");
+            int* cursorY = CursorGlobal<int>(symHandle, base, "s_CursorY");
+            if (cursorX && cursorY) {
+                g_GameCursorX = cursorX;
+                g_GameCursorY = cursorY;
+            }
             SymUnloadModule64(symHandle, base);
         }
         SymCleanup(symHandle);
-    }
-    if (cursorX.address != 0 && cursorY.address != 0) {
-        g_GameCursorX = reinterpret_cast<int*>(static_cast<uintptr_t>(cursorX.address));
-        g_GameCursorY = reinterpret_cast<int*>(static_cast<uintptr_t>(cursorY.address));
     }
     char msg[160];
     std::snprintf(msg, sizeof(msg), "\"event\":\"game_cursor\",\"source\":\"pdb\",\"ok\":%s",
@@ -6734,7 +6760,8 @@ void LogControlTarget(const ProbeStep& step) {
     }
     WriteLogLine("\"event\":\"control_target\",\"step\":" + std::to_string(step.order) + "," +
                  ControlJson(info, g_Lookup.x, g_Lookup.y) + ",\"method\":\"" + LookupStageName(g_Lookup.stage) +
-                 "\",\"lookups\":" + std::to_string(g_Lookup.attempt) + ",\"frame\":" +
+                 "\",\"move_counts\":" + std::to_string(MouseMoveCounts()) +
+                 ",\"lookups\":" + std::to_string(g_Lookup.attempt) + ",\"frame\":" +
                  std::to_string(g_TotalFrames));
 }
 
@@ -6934,7 +6961,10 @@ CheckResult ConfirmControlLookup(const ProbeStep& step) {
     if (!recheck || g_Lookup.directRechecks == 0) {
         WriteLogLine("\"event\":\"control_check_failed\",\"step\":" + std::to_string(step.order) + ",\"method\":\"" +
                      LookupStageName(g_Lookup.stage) + "\",\"x\":" + std::to_string(g_Lookup.x) + ",\"y\":" +
-                     std::to_string(g_Lookup.y) + ",\"hover\":\"" + JsonEscape(Win3DNameOf(hovered)) +
+                     std::to_string(g_Lookup.y) + ",\"cursor_x\":" + std::to_string(g_GameCursorX ? *g_GameCursorX : -1) +
+                     ",\"cursor_y\":" + std::to_string(g_GameCursorY ? *g_GameCursorY : -1) +
+                     ",\"move_counts\":" + std::to_string(MouseMoveCounts()) +
+                     ",\"hover\":\"" + JsonEscape(Win3DNameOf(hovered)) +
                      "\",\"rechecks\":" + std::to_string(g_Lookup.directRechecks) + ",\"lookups\":" +
                      std::to_string(g_Lookup.attempt) + ",\"frame\":" + std::to_string(g_TotalFrames));
     }
@@ -11140,11 +11170,13 @@ void SetVirtualMousePosition(int px, int py, bool triggerMoveEvent) {
     px = (std::max)(2, (std::min)(w - 3, px));
     py = (std::max)(2, (std::min)(h - 3, py));
 
+    ResolveGameCursor();
     EnterCriticalSection(&g_InputLock);
     g_VirtMouseX = px;
     g_VirtMouseY = py;
     if (triggerMoveEvent) {
-        g_VirtNudgeX = (px < w - 24) ? 1 : -1;
+        const LONG counts = MouseMoveCounts();
+        g_VirtNudgeX = (px < w - 24) ? counts : -counts;
         g_VirtNudgeY = 0;
     } else {
         g_VirtNudgeX = 0;
@@ -11152,8 +11184,7 @@ void SetVirtualMousePosition(int px, int py, bool triggerMoveEvent) {
     }
     LeaveCriticalSection(&g_InputLock);
 
-    // Called from the step machine on the game thread: the game's cursor is placed directly.
-    ResolveGameCursor();
+    // The step runs on the game thread and places the cursor directly.
     if (g_GameCursorX != nullptr) {
         *g_GameCursorX = px;
         *g_GameCursorY = py;
