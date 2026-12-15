@@ -363,6 +363,7 @@
 {"Paths", "user_folder"},
 {"Paths", "documents_folder"},
 {"Paths", "screenshot_folder"},
+{"Paths", "screenshot_root"},
 {"Paths", "folders_beside_game"},
 {"PatrolPath", "dock_object_distance"},
 {"Physics", "collision_tolerance"},

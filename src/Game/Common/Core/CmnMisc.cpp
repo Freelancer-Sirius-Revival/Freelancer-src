@@ -795,15 +795,27 @@ namespace
 
     bool s_IsMPServer = false;
 
-    // The folder in the user's Pictures folder that GetScreenShotPath returns.
+    // The last component of GetScreenShotPath, under Pictures or the game folder.
     char s_ScreenshotFolder[0x20] = "FreelancerShots";
     // The game's folder in the user's local application data and in the Documents subfolder
     // ([Paths] user_folder), and that subfolder ([Paths] documents_folder).
     char s_UserFolder[0x40] = "Freelancer";
     char s_DocumentsFolder[0x40] = "My Games";
-    // GetUserDataPath and GetScreenShotPath start from the folder above the EXE folder in
-    // place of Documents and Pictures ([Paths] folders_beside_game).
     bool s_FoldersBesideGame = false;
+
+    enum ScreenshotRoot
+    {
+        SCREENSHOT_ROOT_AUTO,
+        SCREENSHOT_ROOT_PICTURES,
+        SCREENSHOT_ROOT_GAME
+    };
+
+    int s_ScreenshotRoot = SCREENSHOT_ROOT_AUTO;
+    const DecompExtended::EnumName SCREENSHOT_ROOT_NAMES[] = {
+        {"auto", SCREENSHOT_ROOT_AUTO},
+        {"pictures", SCREENSHOT_ROOT_PICTURES},
+        {"game", SCREENSHOT_ROOT_GAME},
+    };
 
     const DecompExtended::Key PATH_KEYS[] = {
         DecompExtended::Text("Paths", "user_folder", s_UserFolder, "Freelancer",
@@ -819,13 +831,17 @@ namespace
             .FileName(),
         DecompExtended::Text("Paths", "screenshot_folder", s_ScreenshotFolder, "FreelancerShots",
                            DecompExtended::SIDE_CLIENT,
-                           "Folder in the user's Pictures folder that screenshots go into; it is "
-                           "created when missing.")
+                           "Screenshot subfolder under screenshot_root. Created when missing.")
             .FileName(),
+        DecompExtended::Enum("Paths", "screenshot_root", &s_ScreenshotRoot, SCREENSHOT_ROOT_AUTO,
+                           SCREENSHOT_ROOT_NAMES, DecompExtended::SIDE_CLIENT,
+                           "Choose where to create screenshot_folder. Auto follows folders_beside_game. "
+                           "Pictures uses the user's Pictures folder. Game uses the folder above EXE. "
+                           "Changing this setting leaves saves and settings in place."),
         DecompExtended::Bool("Paths", "folders_beside_game", &s_FoldersBesideGame, false,
                            DecompExtended::SIDE_BOTH,
                            "Saves, accounts and settings (documents_folder\\user_folder) and "
-                           "screenshots (screenshot_folder) go into the folder that holds the "
+                           "screenshots (when screenshot_root is auto) go into the folder that holds the "
                            "EXE folder instead of the user's Documents and Pictures folders. "
                            "That folder has to be writable. FLSpew.txt stays in the local "
                            "application data."),
@@ -880,11 +896,9 @@ namespace
         return true;
     }
 
-    // The folder GetUserDataPath and GetScreenShotPath start from: the special folder, or with
-    // [Paths] folders_beside_game the folder above the EXE folder.
-    bool FillUserBaseFolder(char* const dest, int csIdl)
+    bool FillUserBaseFolder(char* const dest, int csIdl, bool besideGame)
     {
-        if (s_FoldersBesideGame)
+        if (besideGame)
             return FillFolderAboveGame(dest);
         return FillSpecialFolder(dest, csIdl);
     }
@@ -993,7 +1007,7 @@ bool __cdecl GetUserLocalDataPath(char* const dest)
 // Retail: 0x06302fa0
 bool __cdecl GetUserDataPath(char* const dest)
 {
-    if (!FillUserBaseFolder(dest, CSIDL_FLAG_CREATE | CSIDL_PERSONAL))
+    if (!FillUserBaseFolder(dest, CSIDL_FLAG_CREATE | CSIDL_PERSONAL, s_FoldersBesideGame))
         return false;
     if (!AppendAndEnsureDir(dest, s_DocumentsFolder))
         return false;
@@ -1004,7 +1018,9 @@ bool __cdecl GetUserDataPath(char* const dest)
 // Retail: 0x063030b0
 bool __cdecl GetScreenShotPath(char* const dest)
 {
-    if (!FillUserBaseFolder(dest, CSIDL_FLAG_CREATE | CSIDL_MYPICTURES))
+    bool const besideGame = s_ScreenshotRoot == SCREENSHOT_ROOT_GAME ||
+                            (s_ScreenshotRoot == SCREENSHOT_ROOT_AUTO && s_FoldersBesideGame);
+    if (!FillUserBaseFolder(dest, CSIDL_FLAG_CREATE | CSIDL_MYPICTURES, besideGame))
         return false;
     return AppendAndEnsureDir(dest, s_ScreenshotFolder);
 }

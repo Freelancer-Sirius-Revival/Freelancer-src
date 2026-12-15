@@ -133,7 +133,8 @@ gives 300 km and 150 km respectively. Its `pbubble_scale` corresponds to `[Effec
 | `[Asteroids] distance_scale` | 3 | Factor on the fill distance of asteroid fields. | 1 |
 | `[Graphics] max_fps` | 200 | Frame-rate limit. | 200 |
 | `[Paths] user_folder`, `documents_folder`, `folders_beside_game` | Freelancer, My Games, false | Folders of saves and settings; folders beside the game. | Freelancer, -, false |
-| `[Paths] screenshot_folder` | FreelancerShots | Folder of the screenshots in the Pictures folder. | FreelancerShots |
+| `[Paths] screenshot_folder` | FreelancerShots | Subfolder for screenshots. | FreelancerShots |
+| `[Paths] screenshot_root` | auto | Follow `folders_beside_game` or choose `pictures` or `game` independently of save files. | Pictures |
 | `[Screenshots] format`, `name_with_place` | png, false | File format of screenshots; ship, base and system in the file name. | png, - |
 | `[Saves] reuse_restart_file` | true | Single player loads the existing `Restart.fl`; false writes it anew at every login. Read by the server. | false |
 | `[Log] spew_to_console` | false | The log also goes to a console window. | false |
