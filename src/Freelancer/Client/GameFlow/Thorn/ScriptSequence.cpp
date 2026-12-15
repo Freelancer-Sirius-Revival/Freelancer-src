@@ -335,49 +335,17 @@ void GFScriptSequence::StartEntry(int index)
         m_PlayerCharacter = script->GetPlayerCharacter();
     }
 
-    // An offer entry. The entries after it are scanned while they are Accept, Decline, info or
-    // taken-offer entries -- Accept and info mark an Accept branch, Decline a Decline branch, a
-    // taken offer neither. No branch found (or no entry after it) counts as both.
-    if (m_Entries[m_Current].Kind == SCRIPT_ENTRY_OFFER)
+    if (m_Entries[m_Current].Kind == SCRIPT_ENTRY_OFFER && m_OfferShown == 0)
     {
-        unsigned char acceptBranch = 0;
-        unsigned char declineBranch = 0;
-        int next = m_Current + 1;
-        if (next < m_Count)
+        ShowOfferDialog(OfferHasOnlyAcceptBranch());
+        if (m_Letterbox != 0)
         {
-            for (; next < m_Count; ++next)
-            {
-                int const nextKind = m_Entries[next].Kind;
-                if (nextKind == SCRIPT_ENTRY_ACCEPT || nextKind == SCRIPT_ENTRY_INFO)
-                    acceptBranch = 1;
-                else if (nextKind == SCRIPT_ENTRY_DECLINE)
-                    declineBranch = 1;
-                else if (nextKind != SCRIPT_ENTRY_OFFER_TAKEN)
-                    break;
-            }
-            if (acceptBranch == 0 && declineBranch == 0)
-            {
-                acceptBranch = 1;
-                declineBranch = 1;
-            }
+            SetLetterboxTarget(0.0f, 3.0f);
+            SetClientMouseCursorDrawFlag(1);
         }
-        else
-        {
-            acceptBranch = 1;
-            declineBranch = 1;
-        }
-        if (m_OfferShown == 0)
-        {
-            ShowOfferDialog(acceptBranch, declineBranch);
-            if (m_Letterbox != 0)
-            {
-                SetLetterboxTarget(0.0f, 3.0f);
-                SetClientMouseCursorDrawFlag(1);
-            }
-            m_OfferShown = 1;
-            m_OfferAnswered = 0;
-            m_OfferAccepted = 0;
-        }
+        m_OfferShown = 1;
+        m_OfferAnswered = 0;
+        m_OfferAccepted = 0;
     }
 
     // Focus the nav map on the place named in the info dialog.
@@ -573,31 +541,51 @@ void GFScriptSequence::StopPlayback(unsigned char arg)
         m_Callback(m_CallbackContext, m_CallbackB, arg);
 }
 
-// Caller: the IClient mission offer answer, on the registered mission offer sequence.
-// Retail: 0x004557d0
-void GFScriptSequence::OnMissionOfferAnswered()
+// A server reply can arrive during MissionResponse. Either path may close the dialog first.
+void GFScriptSequence::CloseDialog(CNNOfferDialog*& dialog, unsigned char& shown)
 {
-    SetMissionOfferSequence(nullptr);
-    if (m_OfferShown == 0)
+    if (shown == 0)
         return;
-    delete m_OfferDialog;
-    m_OfferDialog = nullptr;
+
+    delete dialog;
+    dialog = nullptr;
     if (m_Letterbox != 0)
     {
         SetLetterboxTarget(1.0f, 3.0f);
         SetClientMouseCursorDrawFlag(0);
     }
-    m_Entries[m_Current].Script->Pause();
-    m_OfferShown = 0;
+    m_Entries[m_Current].Script->SkipToEnd();
+    shown = 0;
 }
 
-// Only the decline branch determines whether the dialog offers a second choice.
-// Retail: 0x00455850
-void GFScriptSequence::ShowOfferDialog(unsigned char hasAcceptBranch,
-                                        unsigned char hasDeclineBranch)
+// Retail: 0x004557d0
+void GFScriptSequence::OnMissionOfferAnswered()
 {
-    (void)hasAcceptBranch;
-    // The result is not null-tested.
+    SetMissionOfferSequence(nullptr);
+    CloseDialog(m_OfferDialog, m_OfferShown);
+}
+
+// An offer with no scripted follow-up still shows both buttons. Info entries
+// belong to the accept branch. A group offer taken by a teammate is a separate outcome.
+bool GFScriptSequence::OfferHasOnlyAcceptBranch() const
+{
+    bool hasAccept = false;
+    for (int index = m_Current + 1; index < m_Count; ++index)
+    {
+        int const kind = m_Entries[index].Kind;
+        if (kind == SCRIPT_ENTRY_DECLINE)
+            return false;
+        if (kind == SCRIPT_ENTRY_ACCEPT || kind == SCRIPT_ENTRY_INFO)
+            hasAccept = true;
+        else if (kind != SCRIPT_ENTRY_OFFER_TAKEN)
+            break;
+    }
+    return hasAccept;
+}
+
+// Retail: 0x00455850
+void GFScriptSequence::ShowOfferDialog(bool singleButton)
+{
     m_OfferDialog = static_cast<CNNOfferDialog*>(
         WinFactoryCreate("ScriptSequence_OfferDialog", "NN_OfferDialog", nullptr, nullptr));
 
@@ -630,8 +618,7 @@ void GFScriptSequence::ShowOfferDialog(unsigned char hasAcceptBranch,
               0x38b, m_OfferType);
     }
 
-    m_OfferDialog->Open(type, &text, hasDeclineBranch == 0, &GFScriptSequence::OnOfferAnswer,
-                      this);
+    m_OfferDialog->Open(type, &text, singleButton, &GFScriptSequence::OnOfferAnswer, this);
 }
 
 // An accepted multiplayer mission keeps its dialog open until the server answers.
@@ -641,9 +628,7 @@ void __cdecl GFScriptSequence::OnOfferAnswer(void* context, int answer)
     GFScriptSequence* const seq = static_cast<GFScriptSequence*>(context);
     if (answer == 0)
     {
-        // Accept, first answer. A multiplayer group offer (a mission) the server already answered
-        // sends nothing; otherwise IServer::MissionResponse (g_Server not null-tested), and a
-        // multiplayer mission offer registers itself as the mission offer sequence first.
+        // A teammate may have taken the offer before this player clicked Accept.
         if (seq->m_OfferAnswered == 0)
         {
             seq->m_OfferAnswered = 1;
@@ -664,7 +649,6 @@ void __cdecl GFScriptSequence::OnOfferAnswer(void* context, int answer)
     }
     else if (answer == 1)
     {
-        // Decline / Close, first answer.
         if (seq->m_OfferAnswered == 0)
         {
             seq->m_OfferAnswered = 1;
@@ -679,37 +663,16 @@ void __cdecl GFScriptSequence::OnOfferAnswer(void* context, int answer)
         return;
     }
 
-    if (seq->m_OfferShown == 0)
-        return;
-    delete seq->m_OfferDialog;
-    seq->m_OfferDialog = nullptr;
-    if (seq->m_Letterbox != 0)
-    {
-        SetLetterboxTarget(1.0f, 3.0f);
-        SetClientMouseCursorDrawFlag(0);
-    }
-    seq->m_Entries[seq->m_Current].Script->Pause();
-    seq->m_OfferShown = 0;
+    seq->CloseDialog(seq->m_OfferDialog, seq->m_OfferShown);
 }
 
-// Answer is not read.
 // Retail: 0x00455b10
 void __cdecl GFScriptSequence::OnInfoDialogClosed(void* context, int answer)
 {
     (void)answer;
     GFScriptSequence* const seq = static_cast<GFScriptSequence*>(context);
     seq->m_InfoClosed = 1;
-    if (seq->m_InfoShown == 0)
-        return;
-    delete seq->m_InfoDialog;
-    seq->m_InfoDialog = nullptr;
-    if (seq->m_Letterbox != 0)
-    {
-        SetLetterboxTarget(1.0f, 3.0f);
-        SetClientMouseCursorDrawFlag(0);
-    }
-    seq->m_Entries[seq->m_Current].Script->Pause();
-    seq->m_InfoShown = 0;
+    seq->CloseDialog(seq->m_InfoDialog, seq->m_InfoShown);
 }
 
 // A null name is "".
@@ -774,96 +737,59 @@ CCharacterObject* GFScriptSequence::FindCharacter(char const* charName) const
     return nullptr;
 }
 
-// Return a relative step. With no match, the step lands just past the last entry.
+// Skip scripts for the other outcomes. A plain entry rejoins the common sequence.
 // Retail: 0x00455f50
-int GFScriptSequence::FindNextOfKinds(int const* kinds, int kindCount) const
+int GFScriptSequence::FindNextBranchEntry(int branch) const
 {
-    int const span = m_Count - m_Current - 1;
-    int offset = 1;
-    if (span < 1)
-        return span + 1;
-    for (offset = 1; offset <= span; ++offset)
+    for (int index = m_Current + 1; index < m_Count; ++index)
     {
-        int const kind = m_Entries[m_Current + offset].Kind;
-        for (int kindIndex = 0; kindIndex < kindCount; ++kindIndex)
-        {
-            if (kind == kinds[kindIndex])
-                return offset;
-        }
+        int const kind = m_Entries[index].Kind;
+        if (kind == SCRIPT_ENTRY_PLAIN || kind == branch)
+            return index;
+        if (branch == SCRIPT_ENTRY_ACCEPT && kind == SCRIPT_ENTRY_INFO)
+            return index;
     }
-    return span + 1;
+    return m_Count;
 }
 
-// A traffic entry and every unlisted kind repeat the current entry.
 // Retail: 0x00455fc0
 int GFScriptSequence::NextEntryIndex() const
 {
     int const kind = m_Entries[m_Current].Kind;
-    int step = 0;
-    if (kind == SCRIPT_ENTRY_PLAIN)
+    switch (kind)
+    {
+    case SCRIPT_ENTRY_PLAIN:
         return m_Current + 1;
-    if (kind == SCRIPT_ENTRY_OFFER)
-    {
-        if (m_OfferAnswered != 0)
+
+    case SCRIPT_ENTRY_OFFER:
+        if (m_OfferAnswered == 0)
+            return m_Current;
+        if (m_OfferAccepted == 0)
+            return FindNextBranchEntry(SCRIPT_ENTRY_DECLINE);
+
+        // Only the player who won the group offer sees the accept branch.
+        if (!SinglePlayer() && m_OfferType == DIALOG_MISSION)
         {
-            if (m_OfferAccepted != 0)
-            {
-                // A multiplayer group offer (a mission) waits for the server's answer, then
-                // follows the Accept branch when this player is the acceptor and the
-                // taken-offer branch otherwise.
-                if (!SinglePlayer() && m_OfferType == DIALOG_MISSION)
-                {
-                    if (GetMissionOfferAnswered() != 0)
-                    {
-                        if (GetMissionOfferAcceptorID() == GetPlayerConnectionID())
-                        {
-                            int const kinds[3] = {SCRIPT_ENTRY_PLAIN, SCRIPT_ENTRY_ACCEPT, SCRIPT_ENTRY_INFO};
-                            step = FindNextOfKinds(kinds, 3);
-                        }
-                        else
-                        {
-                            int const kinds[2] = {SCRIPT_ENTRY_PLAIN, SCRIPT_ENTRY_OFFER_TAKEN};
-                            step = FindNextOfKinds(kinds, 2);
-                        }
-                    }
-                }
-                else
-                {
-                    int const kinds[3] = {SCRIPT_ENTRY_PLAIN, SCRIPT_ENTRY_ACCEPT, SCRIPT_ENTRY_INFO};
-                    step = FindNextOfKinds(kinds, 3);
-                }
-            }
-            else
-            {
-                int const kinds[2] = {SCRIPT_ENTRY_PLAIN, SCRIPT_ENTRY_DECLINE};
-                step = FindNextOfKinds(kinds, 2);
-            }
+            if (GetMissionOfferAnswered() == 0)
+                return m_Current;
+            if (GetMissionOfferAcceptorID() != GetPlayerConnectionID())
+                return FindNextBranchEntry(SCRIPT_ENTRY_OFFER_TAKEN);
         }
+        return FindNextBranchEntry(SCRIPT_ENTRY_ACCEPT);
+
+    case SCRIPT_ENTRY_INFO:
+        if (m_InfoClosed == 0)
+            return m_Current;
+        return FindNextBranchEntry(SCRIPT_ENTRY_ACCEPT);
+
+    case SCRIPT_ENTRY_ACCEPT:
+    case SCRIPT_ENTRY_DECLINE:
+    case SCRIPT_ENTRY_OFFER_TAKEN:
+        return FindNextBranchEntry(kind);
+
+    default:
+        return m_Current;  // repeat traffic scenes and unrecognized entry kinds
     }
-    else if (kind == SCRIPT_ENTRY_ACCEPT)
-    {
-        int const kinds[3] = {SCRIPT_ENTRY_PLAIN, SCRIPT_ENTRY_ACCEPT, SCRIPT_ENTRY_INFO};
-        step = FindNextOfKinds(kinds, 3);
-    }
-    else if (kind == SCRIPT_ENTRY_DECLINE)
-    {
-        int const kinds[2] = {SCRIPT_ENTRY_PLAIN, SCRIPT_ENTRY_DECLINE};
-        step = FindNextOfKinds(kinds, 2);
-    }
-    else if (kind == SCRIPT_ENTRY_INFO)
-    {
-        if (m_InfoClosed != 0)
-        {
-            int const kinds[3] = {SCRIPT_ENTRY_PLAIN, SCRIPT_ENTRY_ACCEPT, SCRIPT_ENTRY_INFO};
-            step = FindNextOfKinds(kinds, 3);
-        }
-    }
-    else if (kind == SCRIPT_ENTRY_OFFER_TAKEN)
-    {
-        int const kinds[2] = {SCRIPT_ENTRY_PLAIN, SCRIPT_ENTRY_OFFER_TAKEN};
-        step = FindNextOfKinds(kinds, 2);
-    }
-    return m_Current + step;
 }
 
 // While skipping, each script is run out and the next started; an offer or info
@@ -876,45 +802,37 @@ bool GFScriptSequence::Update(int ms)
     if (m_Active == 0)
         return true;
 
-    bool done = false;
-    if (m_Skip != 0)
+    bool skippedToEnd = false;
+    while (m_Skip != 0)
     {
-        while (m_Skip != 0)
+        m_Entries[m_Current].Script->SkipToEnd();
+        m_Entries[m_Current].Script->Update(0);
+        if (m_Entries[m_Current].Script != nullptr)
+            m_Entries[m_Current].Script->Teardown();
+        m_Current = NextEntryIndex();
+        if (m_Current >= m_Count)
         {
-            if (done)
-                break;
-            m_Entries[m_Current].Script->Pause();
-            m_Entries[m_Current].Script->Update(0);
-            if (m_Entries[m_Current].Script != nullptr)
-                m_Entries[m_Current].Script->Teardown();
-            done = false;
-            m_Current = NextEntryIndex();
-            if (m_Current >= m_Count)
-            {
-                m_Current = -1;
-                done = true;
-            }
-            if (done)
-                continue;
-
-            int const kind = m_Entries[m_Current].Kind;
-            if (kind == SCRIPT_ENTRY_OFFER || kind == SCRIPT_ENTRY_INFO)
-                m_Skip = 0;
-            StartEntry(m_Current);
+            m_Current = -1;
+            skippedToEnd = true;
+            break;
         }
+
+        int const kind = m_Entries[m_Current].Kind;
+        if (kind == SCRIPT_ENTRY_OFFER || kind == SCRIPT_ENTRY_INFO)
+            m_Skip = 0;
+        StartEntry(m_Current);
     }
 
-    if (!done)
+    if (!skippedToEnd)
     {
         if (!m_Entries[m_Current].Script->Update(ms))
             return m_Active == 0;
         if (m_Entries[m_Current].Script != nullptr)
             m_Entries[m_Current].Script->Teardown();
-        int const next = NextEntryIndex();
-        m_Current = next;
-        if (next < m_Count)
+        m_Current = NextEntryIndex();
+        if (m_Current < m_Count)
         {
-            StartEntry(next);
+            StartEntry(m_Current);
             return m_Active == 0;
         }
         m_Current = -1;

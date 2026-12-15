@@ -221,14 +221,12 @@ Genresult DACOM_API CThornSound::GetTransform(Transform* outTransform12)
     return GR_OK;
 }
 
-// StopSound first, through the sound facet; nothing more while the owning script is paused. A
-// streamer is started by the script's event list (GFScript::PlayStreamedSoundEvent), anything
-// else through PlayClientSoundArch. RefreshSound runs with or without an archetype.
+// A skip stops the previous sound but keeps events in the skipped interval silent.
 // Retail: 0x004574d0
 Genresult DACOM_API CThornSound::StartSound(void* desc, int timeMs)
 {
     static_cast<ISoundControl*>(this)->StopSound(desc);
-    if (GetOwner()->IsPaused())
+    if (GetOwner()->IsSkippingToEnd())
         return GR_OK;
 
     ThornSoundEventDesc const* const event = static_cast<ThornSoundEventDesc const*>(desc);

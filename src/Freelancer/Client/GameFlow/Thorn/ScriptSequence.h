@@ -51,18 +51,9 @@ struct GFScriptSequence
     void Setup();
     // Restore the room only when staying there. Release animations before the stop callback.
     void StopPlayback(unsigned char arg);
-    // The multiplayer group offer was answered (IClient): the mission offer sequence cleared;
-    // with the offer dialog up it is closed and the script resumes.
+    // A group offer can stay open after the local player accepts it.
     void OnMissionOfferAnswered();
-    // Open the kind-1 offer: CNNOfferDialog "ScriptSequence_OfferDialog" into m_OfferDialog
-    // with the type / text of m_OfferType, a single button unless a Decline branch (kind 3)
-    // follows. hasAcceptBranch is not read.
-    void ShowOfferDialog(unsigned char hasAcceptBranch, unsigned char hasDeclineBranch);
-    // The offer's answer: IServer::MissionResponse, then the dialog
-    // closed and the script resumed (in multiplayer group offers only once the server answered).
     static void __cdecl OnOfferAnswer(void* context, int answer);
-    // The info dialog (kind 4) closed: m_InfoClosed = 1, the dialog deleted,
-    // the script resumed.
     static void __cdecl OnInfoDialogClosed(void* context, int answer);
     // Append {prop, propName}. Caller: GFScript::ResolveCompoundTarget.
     void AddProp(CObjectProp* prop, char const* propName);
@@ -76,10 +67,6 @@ struct GFScriptSequence
     // The first character named charName (stricmp), or null
     // (null for a null name).
     CCharacterObject* FindCharacter(char const* charName) const;
-    // Offset to the first later entry of a requested kind, or past the end.
-    int FindNextOfKinds(int const* kinds, int kindCount) const;
-    // The entry that follows the current one.
-    int NextEntryIndex() const;
     // Advance by ms and return true once the sequence is done.
     bool Update(int ms);
     // The current script restarted (GFScript::Restart), playing again.
@@ -127,6 +114,13 @@ struct GFScriptSequence
 private:
     // The manager creates, walks and skips its sequences.
     friend class CGFScriptManager;
+
+    bool OfferHasOnlyAcceptBranch() const;
+    void ShowOfferDialog(bool singleButton);
+    void CloseDialog(CNNOfferDialog*& dialog, unsigned char& shown);
+    int FindNextBranchEntry(int branch) const;
+    // Repeat the current entry while waiting for a choice or the server's reply.
+    int NextEntryIndex() const;
 
     int m_BindMode;                  // -> GFScript::m_BindMode
     unsigned char m_Loop;           // -> GFScript::m_Loop
@@ -189,7 +183,7 @@ private:
     FmtStr m_DialogName;            // the offer text of a bribe, a mission, an info offer
     FmtStr m_DialogDescription;            // the offer text of a rumor; the info text (info entry)
     unsigned char m_OfferShown;     // the kind-1 CNNOfferDialog is up
-    unsigned char m_OfferAnswered;  // OnOfferAnswer sent the answer
+    unsigned char m_OfferAnswered;  // the local player has made a choice
     unsigned char m_OfferAccepted;  // the answer was Accept
     CNNOfferDialog* m_OfferDialog;    // ShowOfferDialog's "ScriptSequence_OfferDialog"
     unsigned char m_InfoShown;      // the kind-4 CNNOfferDialog is up

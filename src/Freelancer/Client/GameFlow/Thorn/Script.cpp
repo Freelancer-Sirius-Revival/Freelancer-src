@@ -86,7 +86,7 @@ void GFScript::Init()
     m_Mirror = nullptr;
     m_Engine = nullptr;
     m_Duration = 0;
-    m_Paused = 0;
+    m_SkipToEnd = 0;
     m_TornDown = 0;
     m_Spawned = nullptr;
     m_SpawnedCount = 0;
@@ -355,9 +355,8 @@ void GFScript::Start(IScriptEngine* inEngine, char const* inScriptFile, int inBi
     m_Engine->TickPlayback(0);
 }
 
-// The clock compare is unsigned. The fade starts once the remaining seconds are not above
-// the fade duration (GetFadeDuration).
-// A paused script runs to the end. Finished scripts get another 100 ms of playback.
+// A skip advances the engine through all remaining events. Both normal playback
+// and skips give the engine another 100 ms once the script finishes.
 // Retail: 0x0044f7f0
 bool GFScript::Update(int ms)
 {
@@ -368,7 +367,7 @@ bool GFScript::Update(int ms)
     }
     if (m_Finished == 0)
     {
-        if (m_Paused == 0)
+        if (m_SkipToEnd == 0)
         {
             m_Engine->TickPlayback(GetSoundTailMs() + ms);
             int const clock = m_Engine->GetClockMs();
@@ -401,7 +400,7 @@ bool GFScript::Update(int ms)
                 m_FadeStarted = 1;
             }
             m_Finished = 1;
-            m_Paused = 0;
+            m_SkipToEnd = 0;
         }
     }
     if (m_Finished == 0)
@@ -446,9 +445,9 @@ void GFScript::SetEntityPropDetached(int index, unsigned char detached)
 
 // The next update advances to the end of the script.
 // Retail: 0x0044f9d0
-void GFScript::Pause()
+void GFScript::SkipToEnd()
 {
-    m_Paused = 1;
+    m_SkipToEnd = 1;
 }
 
 // Scale the remaining time. Add a millisecond unless scale is strictly below one.

@@ -119,7 +119,7 @@ struct GFScript
                unsigned char inLoop, unsigned char inOwnScript, unsigned char inApplySpatial,
                int inPriority, unsigned char inFade, char const* inName,
                unsigned char inPropsToRoom, unsigned char inSoundsUseFade);
-    // Advance the clock by ms (or run out a paused script); true once finished.
+    // Return true when playback reaches the end, including a requested skip.
     bool Update(int ms);
     // IScriptEngine StopPlayback, then StartPlayback(0).
     void Restart();
@@ -129,8 +129,8 @@ struct GFScript
     // goes to the sequence's SetPropDetached. Callers: ConnectHardpoints / DisconnectHardpoints
     // of CThornCompound and CThornDeformable, with 1 / 0.
     void SetEntityPropDetached(int index, unsigned char detached);
-    // m_Paused = 1: the next Update runs the script out.
-    void Pause();
+    // Finish on the next update without starting sounds from the skipped interval.
+    void SkipToEnd();
     // Round the scaled remaining time and add a millisecond unless scale is below one.
     void Advance(float scale);
 
@@ -161,7 +161,7 @@ struct GFScript
 
     void SetFrame(Csys const& frame) { m_Frame = frame; }
     void SetMirror(GFMirrorDatabase* mirror) { m_Mirror = mirror; }
-    bool IsPaused() const { return m_Paused != 0; }
+    bool IsSkippingToEnd() const { return m_SkipToEnd != 0; }
     CThornComponent** GetSpawned() const { return m_Spawned; }
     int GetSpawnedCount() const { return m_SpawnedCount; }
     unsigned char GetOwnScript() const { return m_OwnScript; }
@@ -179,7 +179,7 @@ private:
     GFMirrorDatabase* m_Mirror;        // the sequence's m_Mirror (GFScriptSequence::StartEntry)
     IScriptEngine* m_Engine;
     int m_Duration;                     // IScriptEngine::GetScriptDuration
-    unsigned char m_Paused;            // Pause(); CThornSound::StartSound skips while set
+    unsigned char m_SkipToEnd;
     unsigned char m_TornDown;          // Teardown ran
     CThornComponent** m_Spawned;        // one Thorn object per entity, or null
     int m_SpawnedCount;
