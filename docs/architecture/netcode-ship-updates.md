@@ -173,17 +173,17 @@ flowchart TD
   Queue --> P4["4: UPDATEOBJECT for each queued object"]
   P4 --> Feed["feed the sample to the prediction"]
   %% anchor P1 -> CRemotePhysicsSimulation::Doit
-  %% anchor P2 -> CObserver::Update
-  %% anchor P3 -> CObserver::ShouldBeVisible
+  %% anchor P2 -> CObserver::SendObjectCreation
+  %% anchor P3 -> CObserver::QueuePositionUpdate
   %% anchor Queue -> CRemotePhysicsSimulation::CheckForSync
   %% anchor P4 -> CClientImpl::SendCommonUpdateObject
   %% anchor Feed -> CRemotePhysicsSimulation::RemoteUpdate
 ```
 
-:::excerpt CObserver::Update
-from: if \(!ShouldBeVisible\(obj\)\) \{
+:::excerpt CObserver::QueuePositionUpdate
+from: if \(!ShouldBeVisible\(obj\)\)
 to: pending.insert\(where, record\);
-caption: Phase 3: out of view, owned by a player, or tested against the client's prediction
+caption: When several NPCs need position corrections, the server updates the one with the oldest prediction first.
 :::
 
 ### View distances

@@ -71,10 +71,10 @@ to: view.CreateShipForPlayer
 
 ## Observer visibility check
 
-In multiplayer, [[CObserver::Update]] checks tracked objects that the client has yet to receive. When a ship enters view, the observer builds a [[CShipCreateInfo]] from the [[CShip]] and sends `CREATESHIP`, followed by the ship's targets.
+In multiplayer, [[CObserver::Update]] checks tracked objects that the client has yet to receive. When a ship enters view, [[CObserver::SendObjectCreation]] builds a [[CShipCreateInfo]] from the [[CShip]] and sends `CREATESHIP`, followed by the ship's targets.
 
-:::excerpt CObserver::Update
-from: // CREATESHIP: the CShipCreateInfo filled
+:::excerpt CObserver::SendObjectCreation
+from: else if \(IsObjectClass\(raw, CObject::CLASS_SHIP\)\)
 to: SendShipTargets\(playerID, ship\);
 :::
 
