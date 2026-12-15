@@ -98,34 +98,34 @@ The loader calls `get_value_int(0)` three times on the same `trigger` string. Ev
 
 ## Mission object sections (ships, solars, vibes)
 
-`CMissionObject::SaveMission` ([MissionObjectSave.cpp:657](../../src/Game/Content/Missions/MissionObjectSave.cpp#L657)) writes a snapshot of the active mission. `LoadMissionSave` ([MissionObjectSave.cpp:827](../../src/Game/Content/Missions/MissionObjectSave.cpp#L827)) recreates the respawn tables from it. Each ship has a `[MsnShipSave]` section. An optional `[MetaBehavior]` or `[MObjective]` immediately before it preserves the original guide line or [directive lines](missions-objlist.md). Each group has a `[MsnWingSave]` section and each random encounter group has a `[MsnRandEncSave]` section.
+`CMissionObject::SaveMission` ([MissionObjectSave.cpp:641](../../src/Game/Content/Missions/MissionObjectSave.cpp#L641)) writes a snapshot of the active mission. `LoadMissionSave` ([MissionObjectSave.cpp:953](../../src/Game/Content/Missions/MissionObjectSave.cpp#L953)) recreates the respawn tables from it. Each ship has a `[MsnShipSave]` section. An optional `[MetaBehavior]` or `[MObjective]` immediately before it preserves the original guide line or [directive lines](missions-objlist.md). Each group has a `[MsnWingSave]` section and each random encounter group has a `[MsnRandEncSave]` section.
 
 | Section | Key / entry | Values | Type | Meaning | Source |
 |---|---|---|---|---|---|
-| `[MsnShipSave]` | `nickname` | 0 | str (47) | Ship name. | [L858](../../src/Game/Content/Missions/MissionObjectSave.cpp#L858) |
-| | `npc` | 0: `[NPC]` id | uint | Character record id (numeric hash). | [L860](../../src/Game/Content/Missions/MissionObjectSave.cpp#L860) |
-| | `random_name`, `jumper`, `original_jump_flag` | 0 | bool (`0`/`1`) | Flags. | [L862](../../src/Game/Content/Missions/MissionObjectSave.cpp#L862) |
-| | `label` | 0: label id | int | One label hash per line (repeatable). | [L868](../../src/Game/Content/Missions/MissionObjectSave.cpp#L868) |
-| | `ol_priority` | 0 | int | Directive priority. | [L870](../../src/Game/Content/Missions/MissionObjectSave.cpp#L870) |
-| | `hit_pts` | 0 | int | Current hit points. | [L872](../../src/Game/Content/Missions/MissionObjectSave.cpp#L872) |
-| | `radius` | 0 | float | Ship radius. | [L874](../../src/Game/Content/Missions/MissionObjectSave.cpp#L874) |
-| `[MsnWingSave]` | `nickname` | 0 | str | Group name; takes the `[MsnShipSave]` sections that precede it. | [L967](../../src/Game/Content/Missions/MissionObjectSave.cpp#L967) |
-| | `position` | 0,1,2 | float | Position (written when no arrival object). | [L971](../../src/Game/Content/Missions/MissionObjectSave.cpp#L971) |
-| | `orientation` | 0..8 | float | 3x3 rotation matrix, row-major. | [L977](../../src/Game/Content/Missions/MissionObjectSave.cpp#L977) |
-| | `arrival_obj` | 0 | uint | Arrival object id (written instead of position for jumpers still outside). | [L981](../../src/Game/Content/Missions/MissionObjectSave.cpp#L981) |
-| | `formation` | 0 | uint | Formation id hash. | [L985](../../src/Game/Content/Missions/MissionObjectSave.cpp#L985) |
-| | `ship` | 0 | str | Written (one per ship) but **not read** by the loader. | [L703](../../src/Game/Content/Missions/MissionObjectSave.cpp#L703) |
-| `[MsnRandEncSave]` | `rand_enc_owner` | 0 | uint | Owning `[MsnRandEnc]` id. | [L904](../../src/Game/Content/Missions/MissionObjectSave.cpp#L904) |
-| | `position`, `orientation`, `ol_priority`, `hit_pts` | as above | | Leader placement. | [L908](../../src/Game/Content/Missions/MissionObjectSave.cpp#L908) |
-| | `num_ships` | 0 | int | Ship count in the group. | [L926](../../src/Game/Content/Missions/MissionObjectSave.cpp#L926) |
-| | `ship_type` | 0...: class ids, then `END` | uint | Up to 32 ship class ids per line; reading stops at the first value that is exactly `END`. One line per choice. | [L930](../../src/Game/Content/Missions/MissionObjectSave.cpp#L930) |
-| | `names` | 0...: names, then `END` | str (47) | Up to 32 ship names, terminated by `END`. | [L944](../../src/Game/Content/Missions/MissionObjectSave.cpp#L944) |
-| `[MsnSolarSave]` | `solar_name` | 0 | str (47) | A spawned `[MsnSolar]` to respawn (repeatable). | [L998](../../src/Game/Content/Missions/MissionObjectSave.cpp#L998) |
-| `[MarkObj]` | `name` | 0 | str (47) | An object marked by `Act_MarkObj` (repeatable). | [L1009](../../src/Game/Content/Missions/MissionObjectSave.cpp#L1009) |
-| `[Invulnerables]` | `invulnerable` | 0: name, 1: duration, 2: flag | str, float, bool | Written `name, %f, 0\|1`. | [L1021](../../src/Game/Content/Missions/MissionObjectSave.cpp#L1021) |
-| `[Decloaked]` | `decloaked` | 0 | str (47) | A decloaked object name (written as `decloaked= name`). | [L1036](../../src/Game/Content/Missions/MissionObjectSave.cpp#L1036) |
-| `[MsnVibeInfo]` | `vibe` | 0: name A or `empty`, 1: name B or `empty`, 2: rep A, 3: rep B, 4: attitude | str, str, int, int, float | One attitude relation between two parties; `empty` means the party is a reputation group (rep A / rep B) instead of an object. | [L1132](../../src/Game/Content/Missions/MissionObjectSave.cpp#L1132) |
-| `[RandomEncounter]` | `nickname`, `enabled`, `encounter_type` and the encounter parameter keys | | | `SaveRandEncs` writes `nickname = <name>`, `enabled = <0\|1>, <count>` and the [encounter parameters](ai-and-encounters.md). `LoadRandEncsSave` applies `enabled` to all matching `[MsnRandEnc]` entries except `RandomMission`. Only `RandomMission` creates a new encounter from `encounter_type` (`TL_Attack` or `SP_Attack`, case-sensitive). | [L1055](../../src/Game/Content/Missions/MissionObjectSave.cpp#L1055) |
+| `[MsnShipSave]` | `nickname` | 0 | str (47) | Ship name. | [L829](../../src/Game/Content/Missions/MissionObjectSave.cpp#L829) |
+| | `npc` | 0: `[NPC]` id | uint | Character record id (numeric hash). | [L831](../../src/Game/Content/Missions/MissionObjectSave.cpp#L831) |
+| | `random_name`, `jumper`, `original_jump_flag` | 0 | bool (`0`/`1`) | Flags. | [L833](../../src/Game/Content/Missions/MissionObjectSave.cpp#L833) |
+| | `label` | 0: label id | int | One label hash per line (repeatable). | [L839](../../src/Game/Content/Missions/MissionObjectSave.cpp#L839) |
+| | `ol_priority` | 0 | int | Directive priority. | [L841](../../src/Game/Content/Missions/MissionObjectSave.cpp#L841) |
+| | `hit_pts` | 0 | int | Current hit points. | [L843](../../src/Game/Content/Missions/MissionObjectSave.cpp#L843) |
+| | `radius` | 0 | float | Ship radius. | [L845](../../src/Game/Content/Missions/MissionObjectSave.cpp#L845) |
+| `[MsnWingSave]` | `nickname` | 0 | str | Group name; takes the `[MsnShipSave]` sections that precede it. | [L929](../../src/Game/Content/Missions/MissionObjectSave.cpp#L929) |
+| | `position` | 0,1,2 | float | Position (written when no arrival object). | [L931](../../src/Game/Content/Missions/MissionObjectSave.cpp#L931) |
+| | `orientation` | 0..8 | float | 3x3 rotation matrix, row-major. | [L937](../../src/Game/Content/Missions/MissionObjectSave.cpp#L937) |
+| | `arrival_obj` | 0 | uint | Arrival object id (written instead of position for jumpers still outside). | [L939](../../src/Game/Content/Missions/MissionObjectSave.cpp#L939) |
+| | `formation` | 0 | uint | Formation id hash. | [L941](../../src/Game/Content/Missions/MissionObjectSave.cpp#L941) |
+| | `ship` | 0 | str | Written (one per ship) but **not read** by the loader. | [L687](../../src/Game/Content/Missions/MissionObjectSave.cpp#L687) |
+| `[MsnRandEncSave]` | `rand_enc_owner` | 0 | uint | Owning `[MsnRandEnc]` id. | [L876](../../src/Game/Content/Missions/MissionObjectSave.cpp#L876) |
+| | `position`, `orientation`, `ol_priority`, `hit_pts` | as above | | Leader placement. | [L878](../../src/Game/Content/Missions/MissionObjectSave.cpp#L878) |
+| | `num_ships` | 0 | int | Ship count in the group. | [L890](../../src/Game/Content/Missions/MissionObjectSave.cpp#L890) |
+| | `ship_type` | 0...: class ids, then `END` | uint | Up to 32 ship class ids per line; reading stops at the first value that is exactly `END`. One line per choice. | [L892](../../src/Game/Content/Missions/MissionObjectSave.cpp#L892) |
+| | `names` | 0...: names, then `END` | str (47) | Up to 32 ship names, terminated by `END`. | [L906](../../src/Game/Content/Missions/MissionObjectSave.cpp#L906) |
+| `[MsnSolarSave]` | `solar_name` | 0 | str (47) | A spawned `[MsnSolar]` to respawn (repeatable). | [L986](../../src/Game/Content/Missions/MissionObjectSave.cpp#L986) |
+| `[MarkObj]` | `name` | 0 | str (47) | An object marked by `Act_MarkObj` (repeatable). | [L988](../../src/Game/Content/Missions/MissionObjectSave.cpp#L988) |
+| `[Invulnerables]` | `invulnerable` | 0: name, 1: duration, 2: flag | str, float, bool | Written `name, %f, 0\|1`. | [L994](../../src/Game/Content/Missions/MissionObjectSave.cpp#L994) |
+| `[Decloaked]` | `decloaked` | 0 | str (47) | A decloaked object name (written as `decloaked= name`). | [L1006](../../src/Game/Content/Missions/MissionObjectSave.cpp#L1006) |
+| `[MsnVibeInfo]` | `vibe` | 0: name A or `empty`, 1: name B or `empty`, 2: rep A, 3: rep B, 4: attitude | str, str, int, int, float | One attitude relation between two parties; `empty` means the party is a reputation group (rep A / rep B) instead of an object. | [L1096](../../src/Game/Content/Missions/MissionObjectSave.cpp#L1096) |
+| `[RandomEncounter]` | `nickname`, `enabled`, `encounter_type` and the encounter parameter keys | | | `SaveRandEncs` writes `nickname = <name>`, `enabled = <0\|1>, <count>` and the [encounter parameters](ai-and-encounters.md). `LoadRandEncsSave` applies `enabled` to all matching `[MsnRandEnc]` entries except `RandomMission`. Only `RandomMission` creates a new encounter from `encounter_type` (`TL_Attack` or `SP_Attack`, case-sensitive). | [L1019](../../src/Game/Content/Missions/MissionObjectSave.cpp#L1019) |
 | `[NNObjective]` | as in mission scripts | | | Objectives, written by `SaveNNObjectives` at the end of `SaveMission` ([MissionObjective.cpp:624](../../src/Game/Content/Missions/MissionObjective.cpp#L624)): `nickname = <numeric id>`, `type = <n>, <values>`, `state = <n>`, `hidden = 0\|1`. | [MissionObjective.cpp:547](../../src/Game/Content/Missions/MissionObjective.cpp#L547) |
 
 ## `[RandomMission]`

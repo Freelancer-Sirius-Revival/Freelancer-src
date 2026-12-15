@@ -591,6 +591,18 @@ public:
     void DestroyMissionObjects();
 
 private:
+    typedef std::multimap<unsigned int, CContentNpcShip*> FormationNpcs;
+
+    void SaveShipPlacement(MissionShipGroup& group, CContentNpcShip* npc, CSystemInfo* npcSystem,
+                           CSystemInfo* playerSystem, bool jumper);
+    void SnapshotSingleShip(CContentNpcShip* npc, CSystemInfo* playerSystem);
+    void SnapshotEncounterShip(CContentNpcShip* npc);
+    void SnapshotFormation(FormationNpcs const& formationNpcs, unsigned int formationRef, CSystemInfo* playerSystem);
+    void LoadSavedShip(INIReader* reader, std::vector<CMissionShip>& pendingShips,
+                       MissionDirectiveList& objectiveList, MissionMetaBehaviorList& metaList);
+    void LoadSavedEncounter(INIReader* reader, MissionDirectiveList& objectiveList);
+    void LoadSavedWing(INIReader* reader, std::vector<CMissionShip>& pendingShips);
+
     // LoadMission's [Mission] section: mission_title, mission_offer, reward, npc_ship_file.
     void LoadMissionHeaderValues(INIReader* reader);
 
