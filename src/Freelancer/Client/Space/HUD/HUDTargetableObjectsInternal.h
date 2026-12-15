@@ -5,15 +5,12 @@
 
 #pragma once
 
-class CClientGameobj;
 struct CObject;
 struct HUDContactRecord;
 struct IObjRW;
 
-// The CObject of an IObjRW / gameobj, through its CBase face.
+// Return the object behind a handle, or null if the handle is empty.
 CObject* CObjectOfObjRW(IObjRW* objRW);
-
-CObject* CObjectOfGameobj(CClientGameobj* gameobj);
 
 // An object id the Render tree forces as the pick (written by DrawOffScreenContact; cleared
 // by DrawTargetReticle, DrawWaypointArrow and DrawOffScreenContact). Read by PickUnderCursor
@@ -28,9 +25,6 @@ extern HUDContactRecord const* g_HUDHoverRecord;
 // The test every alert timer uses: only an ordered "below" stops; above, equal or unordered
 // goes on.
 bool NotBelow(double value, float limit);
-
-// The player's CObject, kept only when the class has all of mask (the player-ship lookups).
-CObject* PlayerObjectOfClass(IObjRW* player, unsigned mask);
 
 // Queues a hazard voice line (NNVoiceEnqueue).
 void QueueHazardVoiceLine(unsigned voiceID);

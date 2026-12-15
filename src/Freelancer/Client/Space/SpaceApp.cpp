@@ -109,21 +109,11 @@ namespace
     unsigned s_PendingJumpSystem = 0;
     unsigned s_PendingJumpFlag = 0;
 
-    // The player's object as a CEqObj through the player ship watcher: the watched IObjRW, its
-    // CBase sub-object's object, then the class mask (CLASS_SHIP, or CLASS_EQ_OBJ for any
-    // CEqObj). Used by UpdateSpaceDocking (twice), the death camera and CSpaceApp::Destroy. Null
-    // when any link is missing.
-    CEqObj* PlayerEqObj(unsigned classMask)
+    // Docking requires a ship. Shutdown also accepts other equipment-bearing objects.
+    CEqObj* PlayerEqObj(CObject::Class objectClass)
     {
-        IObjRW* const objRW = GetPlayerObjRW();
-        CBase* const base = static_cast<IObjInspectImpl*>(objRW);
-        if (base == nullptr)
-            return nullptr;
-        CEqObj* const eqObj = static_cast<CEqObj*>(base->Cobject());
-        if (eqObj == nullptr ||
-            ((unsigned)eqObj->ObjectClass & classMask) != classMask)
-            return nullptr;
-        return eqObj;
+        CBase const* const base = static_cast<IObjInspectImpl*>(GetPlayerObjRW());
+        return base != nullptr ? ObjectCast<CEqObj>(base->Cobject(), objectClass) : nullptr;
     }
 
     // The docking port's camera hardpoint "HPDockCam" + ('A' + portIndex), read through the

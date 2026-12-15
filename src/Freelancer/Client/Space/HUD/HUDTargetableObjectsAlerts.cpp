@@ -4,6 +4,7 @@
 // Retail: freelancer.exe, Client\Space\HUD_Targetable_Objects.cpp, class HUD_Targetable_Objects.
 
 #include "HUDTargetableObjects.h"
+#include "HUDTargetBase.h"
 #include "Common/Archetype.h"
 #include "DALib/Net.h"
 #include "Core/GameOptions.h"
@@ -92,7 +93,7 @@ void CHUDTargetableObjects::CollectLeadMarkers()
         // has bit 0).
         if (gameobj->IsDead())
             continue;
-        CObject* const object = CObjectOfGameobj(gameobj);
+        CObject* const object = CObjectOfObjRW(gameobj);
         CObject const* const engine = ObjectCast<CObject>(object, CObject::CLASS_OBJECT);
         if (!PhySys::GetCollisionState(engine))
             continue;
@@ -128,7 +129,7 @@ void CHUDTargetableObjects::CollectLeadMarkers()
             continue;
 
         // No null test on the player's ship, as in the original.
-        CShip* const playerShip = static_cast<CShip*>(PlayerObjectOfClass(player, CObject::CLASS_SHIP));
+        CShip* const playerShip = HUDShipOfObjRw(player);
         Vector lead;
         if (!playerShip->GetTgtLeadFirePos(objRW, lead))
             continue;
@@ -348,7 +349,7 @@ void CHUDTargetableObjects::UpdateAimPoint()
     direction.y = (float)(direction.y * invLength);
     direction.z = (float)(direction.z * invLength);
     float gunRange = 0.0f;
-    CShip* const playerShip = static_cast<CShip*>(PlayerObjectOfClass(player, CObject::CLASS_SHIP));
+    CShip* const playerShip = HUDShipOfObjRw(player);
     if (!playerShip->GetFarthestActiveGunRange(gunRange))
         gunRange = 1.0e10f;
 
@@ -477,8 +478,7 @@ void CHUDTargetableObjects::UpdateTrailAlert()
     // Shown while the player's ship has a behaviour manager whose
     // closest trailing ship is nearer than 500 (ordered <) and the phase is off.
     uintptr_t hide = 1;
-    CEqObj* const playerShip =
-        static_cast<CEqObj*>(PlayerObjectOfClass(GetPlayerObjRW(), CObject::CLASS_SHIP));
+    CEqObj* const playerShip = HUDShipOfObjRw(GetPlayerObjRW());
     if (playerShip != nullptr)
     {
         IBehaviorManager* const behavior = playerShip->GetBehaviorInterface();

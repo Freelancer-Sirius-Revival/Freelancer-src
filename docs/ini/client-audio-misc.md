@@ -261,17 +261,17 @@ Applied by `TexShape::SetRect` ([ShapeDB.cpp:138](../../src/Freelancer/Client/Co
 
 ## 6. Debris (`[Debris]`)
 
-`[Data] debris = <file>`; loaded by `LoadDebrisArchFile` ([Debris.cpp:155](../../src/Freelancer/Client/Space/Objects/Debris.cpp#L155)); only `[Debris]` sections are read, each parsed by `ReadDebrisArch` ([Debris.cpp:77](../../src/Freelancer/Client/Space/Objects/Debris.cpp#L77)). A file that cannot be opened logs `Failed to open debris file`. A section without `nickname` is dropped. When a nickname already exists, the **first** definition is kept and the later one is discarded (the log text `First overwritten with second` is misleading).
+`[Data] debris = <file>`; loaded by `LoadDebrisArchFile` ([Debris.cpp:143](../../src/Freelancer/Client/Space/Objects/Debris.cpp#L143)); only `[Debris]` sections are read, each parsed by `ReadDebrisArch` ([Debris.cpp:65](../../src/Freelancer/Client/Space/Objects/Debris.cpp#L65)). A file that cannot be opened logs `Failed to open debris file`. A section without `nickname` is dropped. When a nickname already exists, the **first** definition is kept and the later one is discarded (the log text `First overwritten with second` is misleading).
 
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
-| `nickname` | nickname | none (required) | Name by which other files (for example explosion definitions) refer to this debris type. | [Debris.cpp:85](../../src/Freelancer/Client/Space/Objects/Debris.cpp#L85) |
-| `trail` | nickname | none | Effect archetype attached as a trail to each piece. | [Debris.cpp:89](../../src/Freelancer/Client/Space/Objects/Debris.cpp#L89) |
-| `lifetime` | number [, number] | min `0`, max `3.4e38` | `lifetime = <min>[, <max>]` in seconds. One value sets min and max to it; if the second value is below the first, max becomes min. | [Debris.cpp:93](../../src/Freelancer/Client/Space/Objects/Debris.cpp#L93) |
-| `explosion` | nickname | none | Explosion archetype created when a piece dies by exploding. | [Debris.cpp:104](../../src/Freelancer/Client/Space/Objects/Debris.cpp#L104) |
-| `death_method` | string | `vanishing` | `exploding` or `vanishing` (case-insensitive). Any other value leaves the previous setting (the default, `vanishing`). A vanishing piece may be removed as soon as it has lived longer than the minimum lifetime. | [Debris.cpp:108](../../src/Freelancer/Client/Space/Objects/Debris.cpp#L108) |
-| `linear_drag` | number | `0` | Linear drag. Not validated. | [Debris.cpp:122](../../src/Freelancer/Client/Space/Objects/Debris.cpp#L122) |
-| `angular_drag` | number ×3 | `0, 0, 0` | Angular drag per axis. Not validated. | [Debris.cpp:126](../../src/Freelancer/Client/Space/Objects/Debris.cpp#L126) |
+| `nickname` | nickname | none (required) | Name by which other files (for example explosion definitions) refer to this debris type. | [Debris.cpp:73](../../src/Freelancer/Client/Space/Objects/Debris.cpp#L73) |
+| `trail` | nickname | none | Effect archetype attached as a trail to each piece. | [Debris.cpp:77](../../src/Freelancer/Client/Space/Objects/Debris.cpp#L77) |
+| `lifetime` | number [, number] | min `0`, max `3.4e38` | `lifetime = <min>[, <max>]` in seconds. One value sets min and max to it; if the second value is below the first, max becomes min. | [Debris.cpp:81](../../src/Freelancer/Client/Space/Objects/Debris.cpp#L81) |
+| `explosion` | nickname | none | Explosion archetype created when a piece dies by exploding. | [Debris.cpp:92](../../src/Freelancer/Client/Space/Objects/Debris.cpp#L92) |
+| `death_method` | string | `vanishing` | `exploding` or `vanishing` (case-insensitive). Any other value leaves the previous setting (the default, `vanishing`). A vanishing piece may be removed as soon as it has lived longer than the minimum lifetime. | [Debris.cpp:96](../../src/Freelancer/Client/Space/Objects/Debris.cpp#L96) |
+| `linear_drag` | number | `0` | Linear drag. Not validated. | [Debris.cpp:110](../../src/Freelancer/Client/Space/Objects/Debris.cpp#L110) |
+| `angular_drag` | number ×3 | `0, 0, 0` | Angular drag per axis. Not validated. | [Debris.cpp:114](../../src/Freelancer/Client/Space/Objects/Debris.cpp#L114) |
 
 ---
 

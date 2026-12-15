@@ -1880,8 +1880,8 @@ void CHUDTarget::OpenScanner()
         return;
     }
     unsigned archID = 0;
-    CObject const* const targetObject = scanTarget->Cobject();
-    if (targetObject != nullptr && ((unsigned)targetObject->ObjectClass & CObject::CLASS_OBJECT) != 0)
+    CObject const* const targetObject = ObjectCast<CObject>(scanTarget->Cobject(), CObject::CLASS_OBJECT);
+    if (targetObject != nullptr)
     {
         archID = targetObject->GetArchetype()->Nickname.ID;
     }

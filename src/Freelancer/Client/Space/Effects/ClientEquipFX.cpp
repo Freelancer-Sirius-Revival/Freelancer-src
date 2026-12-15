@@ -730,11 +730,7 @@ namespace
     // defined at the end of this file.
     using CCliEquipFXBase = CClientEquip;
 
-    // The EQUIP_DESTROYING "the player lost this" test the equipment notifies inline (shield
-    // generator, engine, thruster, the launcher family): the host is the player's (a pointer
-    // compare), not reaped, and its object narrowed by mask (null otherwise -- GetHitPts is
-    // called on it regardless) has hit points above 0 (NaN fails).
-    // Its first half alone (the repair droid): the player's host, not reaped.
+    // Only the local player's live host can trigger an equipment loss notification.
     bool CliEquipHostIsPlayer(CClientGameobj* host)
     {
         if (static_cast<IObjRW*>(host) != GetPlayerObjRW())
@@ -742,16 +738,11 @@ namespace
         return !host->IsDead();
     }
 
-    bool CliEquipHostIsLivePlayer(CClientGameobj* host, unsigned mask)
+    bool CliEquipHostIsLivePlayer(CClientGameobj* host, CObject::Class objectClass)
     {
         if (!CliEquipHostIsPlayer(host))
             return false;
-        CSimple* simple = nullptr;
-        if (host != nullptr && host->GetObject() != nullptr &&
-            ((unsigned)host->GetObject()->ObjectClass & mask) == mask)
-        {
-            simple = static_cast<CSimple*>(host->GetObject());
-        }
+        CSimple* const simple = ObjectCast<CSimple>(host->GetObject(), objectClass);
         return simple->GetHitPts() > 0.0f;
     }
 

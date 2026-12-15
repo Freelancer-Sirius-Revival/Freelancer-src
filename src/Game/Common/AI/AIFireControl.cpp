@@ -234,9 +234,7 @@ bool SystemManagerGunGroupManager::IsLineOfFireBlocked(IObjRW* target, unsigned 
     (void)m_Owner->OwnerObject()->Cobject();
 
     // A hit on the target itself is not a blocker.
-    CObject const* targetObj = target->Cobject();
-    if (targetObj == nullptr || ((unsigned)targetObj->ObjectClass & CObject::CLASS_OBJECT) == 0)
-        targetObj = nullptr;
+    CObject const* const targetObj = ObjectCast<CObject>(target->Cobject(), CObject::CLASS_OBJECT);
 
     LauncherFireCacheSlot* const slots = m_LineOfFireCache;
     int freeIndex = -1;

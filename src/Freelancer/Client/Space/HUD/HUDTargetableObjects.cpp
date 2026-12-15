@@ -6,6 +6,7 @@
 // Retail: freelancer.exe, Client\Space\HUD_Targetable_Objects.cpp.
 
 #include "HUDTargetableObjects.h"
+#include "HUDTargetBase.h"
 #include "Common/Geometry.h"
 #include "Common/Hierarchy.h"
 #include "Common/Loot.h"
@@ -271,17 +272,10 @@ namespace
     }
 } // namespace
 
-// The CObject of an IObjRW / gameobj, through its CBase face.
 CObject* CObjectOfObjRW(IObjRW* objRW)
 {
     CBase const* const base = static_cast<IObjInspectImpl*>(objRW);
-    return base->Cobject();
-}
-
-CObject* CObjectOfGameobj(CClientGameobj* gameobj)
-{
-    CBase const* const base = static_cast<IObjInspectImpl*>(gameobj);
-    return base->Cobject();
+    return base != nullptr ? base->Cobject() : nullptr;
 }
 
 CHUDTargetableObjects* g_HUDTargetableObjects = nullptr;
@@ -704,7 +698,7 @@ void CHUDTargetableObjects::UpdateNavWaypointRecord()
         if (gameobj != nullptr)
         {
             m_WaypointRecord.ObjectID = waypoint->ObjectID;
-            CObject const* const object = CObjectOfGameobj(gameobj);
+            CObject const* const object = CObjectOfObjRW(gameobj);
             radius = object->GetRadius();
             pos = object->GetPosition();
         }
@@ -759,9 +753,7 @@ void CHUDTargetableObjects::RebuildContacts()
 
     // The player (kept for the tail) and its ship.
     IObjRW* const player = GetPlayerObjRW();
-    CShip* const playerShip = (player != nullptr)
-                                  ? ObjectCast<CShip>(CObjectOfObjRW(player), CObject::CLASS_SHIP)
-                                  : nullptr;
+    CShip* const playerShip = HUDShipOfObjRw(player);
 
     UpdateNavWaypointRecord();
     UpdateBestPathRecord();
@@ -941,7 +933,7 @@ void CHUDTargetableObjects::RebuildContacts()
             CClientGameobj* const gameobj = ClientObjDB_FindObject(parent.ID, (int)ClientGameobjKind::SOLAR);
             if (gameobj != nullptr)
             {
-                CObject* const parentObject = CObjectOfGameobj(gameobj);
+                CObject* const parentObject = CObjectOfObjRW(gameobj);
                 if (parentObject == nullptr)
                     return;
                 if (!IsObjectClass(parentObject, CObject::CLASS_SOLAR))
@@ -1022,19 +1014,6 @@ bool NotBelow(double value, float limit)
     return !(value < (double)limit);
 }
 
-// The player's CObject, kept only when the class has all of mask (the player-ship lookups).
-CObject* PlayerObjectOfClass(IObjRW* player, unsigned mask)
-{
-    if (player == nullptr)
-        return nullptr;
-    CObject* const object = CObjectOfObjRW(player);
-    if (object == nullptr)
-        return nullptr;
-    if (((unsigned)object->ObjectClass & mask) != mask)
-        return nullptr;
-    return object;
-}
-
 // Rebuild contacts from the cursor ray and scanner before drawing the overlay.
 // The same pick drives the cursor and tooltip.
 // Retail: 0x004ec450
@@ -1053,7 +1032,7 @@ void CHUDTargetableObjects::Render(CSpaceCamera* /*camera*/, float deltaSeconds)
     // fully cloaked ships passed over.
     g_HUDHoverRecord = nullptr;
     IObjRW* const player = GetPlayerObjRW();
-    CObject* const ignoreObject = PlayerObjectOfClass(player, CObject::CLASS_OBJECT);
+    CObject* const ignoreObject = ObjectCast<CObject>(CObjectOfObjRW(player), CObject::CLASS_OBJECT);
     int cursorX = 0;
     int cursorY = 0;
     int cursorZ = 0;
@@ -1086,7 +1065,7 @@ void CHUDTargetableObjects::Render(CSpaceCamera* /*camera*/, float deltaSeconds)
     CollectLeadMarkers();
 
     // The lead markers only for a player ship neither in a trade lane nor in cruise.
-    CShip* const playerShip = static_cast<CShip*>(PlayerObjectOfClass(player, CObject::CLASS_SHIP));
+    CShip* const playerShip = HUDShipOfObjRw(player);
     if (playerShip != nullptr && !playerShip->IsUsingTradelane() &&
         !playerShip->IsCruiseActive())
     {
@@ -1330,7 +1309,7 @@ void CHUDTargetableObjects::Render(CSpaceCamera* /*camera*/, float deltaSeconds)
                     ClientObjDB_FindObject(solar->GetParentNickname().ID, (int)ClientGameobjKind::SOLAR);
                 if (parent != nullptr)
                 {
-                    CObject* const parentObject = CObjectOfGameobj(parent);
+                    CObject* const parentObject = CObjectOfObjRW(parent);
                     if (parentObject == nullptr ||
                         !IsObjectClass(parentObject, CObject::CLASS_SOLAR))
                     {
@@ -1558,7 +1537,7 @@ void CHUDTargetableObjects::DrawContactMarkers()
     IObjRW* const player = GetPlayerObjRW();
     if (m_Scanner == nullptr || player == nullptr)
         return;
-    CShip* const playerShip = static_cast<CShip*>(PlayerObjectOfClass(player, CObject::CLASS_SHIP));
+    CShip* const playerShip = HUDShipOfObjRw(player);
     if (playerShip == nullptr)
         return;
 
@@ -1839,7 +1818,7 @@ void CHUDTargetableObjects::DrawTargetReticle()
         m_ReticleRangeText->Hide();
         return;
     }
-    CShip* const playerShip = static_cast<CShip*>(PlayerObjectOfClass(player, CObject::CLASS_SHIP));
+    CShip* const playerShip = HUDShipOfObjRw(player);
     if (playerShip == nullptr)
         return;
 
@@ -2697,7 +2676,7 @@ void CHUDTargetableObjects::DrawShipToughness(IObjRW* object, Vector const& p, f
 // Keep the target and both world and screen positions for the aim and draw passes.
 void CHUDTargetableObjects::AddLeadMarker(IObjRW* object, IObjRW* player)
 {
-    CShip* const playerShip = static_cast<CShip*>(PlayerObjectOfClass(player, CObject::CLASS_SHIP));
+    CShip* const playerShip = HUDShipOfObjRw(player);
     Vector lead;
     if (playerShip->GetTgtLeadFirePos(object, lead))
     {

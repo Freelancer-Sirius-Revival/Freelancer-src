@@ -405,6 +405,12 @@ private:
     friend struct GameobjEffectListStorage;
 };
 
+// Debris and explosion effects accept any CObject subclass.
+inline CObject* GetEffectObject(CClientGameobj const* gameobj)
+{
+    return gameobj != nullptr ? ObjectCast<CObject>(gameobj->GetObject(), CObject::CLASS_OBJECT) : nullptr;
+}
+
 // The game object of a CSimple. Adds no data; its constructor zeroes m_WatchListed.
 class CClientSimpleGameobj : public CClientGameobj
 {

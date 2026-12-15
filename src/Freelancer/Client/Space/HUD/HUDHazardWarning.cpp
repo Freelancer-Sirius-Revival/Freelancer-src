@@ -4,6 +4,7 @@
 // Retail: freelancer.exe, Client\Space\HUD_Targetable_Objects.cpp.
 
 #include "HUDTargetableObjects.h"
+#include "HUDTargetBase.h"
 #include "Common/Geometry.h"
 #include "Common/Archetype.h"
 #include "Space/Objects/GameObj.h"
@@ -54,20 +55,6 @@ namespace
     HUDHazardWarning s_HUDHazardWarning = {0, 0, 2.0f};
 
     bool s_HUDRadiationZoneWarning = false;
-
-    // The gameobj's CObject with a class test; null anywhere -> null.
-    CObject* HazardObjectOfClass(CClientGameobj* gameobj, unsigned mask)
-    {
-        CBase* const base = static_cast<IObjInspectImpl*>(gameobj);
-        if (base == nullptr)
-            return nullptr;
-        CObject* const object = base->Cobject();
-        if (object == nullptr)
-            return nullptr;
-        if (((unsigned)object->ObjectClass & mask) != mask)
-            return nullptr;
-        return object;
-    }
 } // namespace
 
 // Check jump holes on every update, including trade lane travel. Outside trade lanes,
@@ -76,19 +63,12 @@ namespace
 void HUDHazardWarning::Update(float deltaSeconds)
 {
     CClientGameobj* const player = static_cast<CClientGameobj*>(GetPlayerObjRW());
-    // No player, a dead player, or a CSimple at zero relative health -> reset.
-    // No CSimple counts as a reset too (the original does not test it).
-    bool reset = (player == nullptr);
-    if (!reset && player->IsDead())
-        reset = true;
+    // A missing CSimple resets warnings just like a dead player.
+    bool reset = player == nullptr || player->IsDead();
     if (!reset)
     {
-        CSimple const* const simple =
-            static_cast<CSimple const*>(HazardObjectOfClass(player, CObject::CLASS_SIMPLE));
-        // The original calls through the CSimple untested; here a player object that is no
-        // CSimple resets, as for a dead player.
-        if (simple == nullptr || simple->GetRelativeHealth() == 0.0f)
-            reset = true;
+        CSimple const* const simple = ObjectCast<CSimple>(player->GetObject(), CObject::CLASS_SIMPLE);
+        reset = simple == nullptr || simple->GetRelativeHealth() == 0.0f;
     }
     if (reset)
     {
@@ -101,11 +81,9 @@ void HUDHazardWarning::Update(float deltaSeconds)
 
     Vector const& shipPos = player->GetPosition();
 
-    // The ship's scanner, used as the CEScanner it is with no cast check. Any scanned object of
-    // type OBJ_JUMP_HOLE closer than 2000 m counts; each change of scanned id is announced as an
-    // anomaly.
+    // Announce a jump hole within 2000 m when its scanned ID changes.
     bool anomalyInRange = false;
-    CShip* const shipForScan = static_cast<CShip*>(HazardObjectOfClass(player, CObject::CLASS_SHIP));
+    CShip* const shipForScan = HUDShipOfObjRw(player);
     // The original uses the ship here and below (IsUsingTradelane) untested; here a player
     // object that is no ship ends the update with the hazard state unchanged.
     if (shipForScan == nullptr)
@@ -148,7 +126,7 @@ void HUDHazardWarning::Update(float deltaSeconds)
         AnomalyID = 0;
 
     // Nothing more while the ship rides a trade lane (no reset either).
-    CShip* const ship = static_cast<CShip*>(HazardObjectOfClass(player, CObject::CLASS_SHIP));
+    CShip* const ship = HUDShipOfObjRw(player);
     if (ship->IsUsingTradelane())
         return;
 

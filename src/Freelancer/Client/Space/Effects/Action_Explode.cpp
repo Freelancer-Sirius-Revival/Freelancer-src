@@ -44,17 +44,6 @@ namespace
     // The scatter radius as a share of debris_impulse.
     constexpr double PIECE_SCATTER_SHARE = 0.25;
 
-    // The Gameobj's object when (ObjectClass & mask) == mask, null otherwise.
-    CObject* NarrowGameobjObject(CClientGameobj* gameobj, unsigned mask)
-    {
-        if (gameobj == nullptr)
-            return nullptr;
-        CObject* const obj = gameobj->GetObject();
-        if (obj == nullptr || ((unsigned)obj->ObjectClass & mask) != mask)
-            return nullptr;
-        return obj;
-    }
-
     // The player's IObjRW is the player's Gameobj (IObjRW is its first base).
     CClientGameobj* PlayerGameobj()
     {
@@ -232,8 +221,7 @@ bool CAction_Explode::Update(float dt)
 // Retail: 0x005366a0
 void CAction_Explode::ApplyImpulse(CClientGameobj* target)
 {
-    // The target's object narrowed by CObject::CLASS_OBJECT, no null test on the result.
-    CObject* const simple = NarrowGameobjObject(target, CObject::CLASS_OBJECT);
+    CObject* const simple = GetEffectObject(target);
     Vector const center = simple->GetCenterOfMass();
 
     // Strictly inside the blast radius only.
@@ -309,7 +297,7 @@ void CAction_Explode::Shatter()
             parms.SystemID = StarSysGetActiveSystemID();
             // The exploding object's collision group copied into the name (an inline strcpy,
             // no length limit).
-            char const* group = PhySys::GetCollisionGroup(NarrowGameobjObject(m_Gameobj, CObject::CLASS_OBJECT));
+            char const* group = PhySys::GetCollisionGroup(GetEffectObject(m_Gameobj));
             char* out = parms.Name;
             char ch = '\0';
             do
@@ -446,9 +434,8 @@ void CAction_Explode::CollectChildPieces(long instance, int maxPieces,
 // Retail: 0x00536fb0
 void CAction_Explode::SpawnInnardsDebris()
 {
-    // The spawn radius: innards_debris_radius when it is > 0, else the Gameobj's physical
-    // radius (CObject::CLASS_OBJECT narrowing, no null test).
-    CObject* const simple = NarrowGameobjObject(m_Gameobj, CObject::CLASS_OBJECT);
+    // Use the object's radius when innards_debris_radius is missing or nonpositive.
+    CObject* const simple = GetEffectObject(m_Gameobj);
     Vector radiusCenter;
     float spawnRadius = simple->GetPhysicalRadiusR(radiusCenter);
     if (m_Arch->InnardsDebrisRadius > 0.0f)
@@ -488,11 +475,11 @@ void CAction_Explode::SpawnInnardsDebris()
         DebrisArch* const debrisArch = PickExplosionDebrisArch(&m_Arch->DebrisTypes);
         if (debrisArch != nullptr)
         {
-            // Its object (CObject::CLASS_OBJECT, no null test) joins the exploding object's collision group.
+            // Keep the new debris in the source object's collision group.
             CClientDebrisGameobj* const debris =
                 CreateDebrisGameobjFromArch(objectArch, debrisArch, &spawnPos);
-            CObject* const debrisObject = NarrowGameobjObject(debris, CObject::CLASS_OBJECT);
-            CObject* const source = NarrowGameobjObject(m_Gameobj, CObject::CLASS_OBJECT);
+            CObject* const debrisObject = GetEffectObject(debris);
+            CObject* const source = GetEffectObject(m_Gameobj);
             PhySys::SetCollisionGroup(debrisObject, PhySys::GetCollisionGroup(source));
             Archetype::HookUpInstanceTreeMaterials(debrisObject->GetIndex());
 

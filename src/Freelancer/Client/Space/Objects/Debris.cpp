@@ -43,18 +43,6 @@ namespace
 
     // Debris.cpp's lazily acquired 3D math engine.
     CI3DMathEngine* s_DebrisMathEngine = nullptr;
-
-    // The object narrowed by (ObjectClass & mask) == mask, null otherwise (used by
-    // CreateDebrisGameobjFromArch).
-    CObject* NarrowDebrisObject(CClientGameobj* gameobj, unsigned mask)
-    {
-        if (gameobj == nullptr)
-            return nullptr;
-        CObject* const obj = gameobj->GetObject();
-        if (obj == nullptr || ((unsigned)obj->ObjectClass & mask) != mask)
-            return nullptr;
-        return obj;
-    }
 } // namespace
 
 // ===========================================================================
@@ -419,8 +407,7 @@ CClientDebrisGameobj* CreateDebrisGameobjFromArch(Archetype::CRootArchetype* arc
     debris->Create(arch);
     arch->Release();
 
-    // No null test on the narrowed object.
-    CObject* const simple = NarrowDebrisObject(debris, CObject::CLASS_OBJECT);
+    CObject* const simple = GetEffectObject(debris);
     simple->SetPosition(*pos);
 
     // The current system is read last.

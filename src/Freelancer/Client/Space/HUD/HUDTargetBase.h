@@ -135,8 +135,7 @@ int* HUDProjectScreenRect(int* outRect4, Vector const* a, Vector const* b);
 // SetupViewCamera and the beam effect (BeamEffect.cpp), among many others.
 Vector* HUDTransformPoint(Transform const* xform, Vector* out, Vector const* in);
 
-// The CShip behind an IObjRW: a null objRw, a null CBase, a null CObject or an object that is
-// not a ship gives null. Callers: CHUDTarget.
+// Return null if the handle is empty or refers to something other than a ship.
 CShip* HUDShipOfObjRw(IObjRW* objRw);
 
 // The reputation colour of other as the player sees it, into *outARGB: white

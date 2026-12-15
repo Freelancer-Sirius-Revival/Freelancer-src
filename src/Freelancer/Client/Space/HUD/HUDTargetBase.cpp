@@ -591,26 +591,8 @@ Vector* HUDTransformPoint(Transform const* xform, Vector* out, Vector const* in)
 // Retail: 0x00543320
 CShip* HUDShipOfObjRw(IObjRW* objRw)
 {
-    if (objRw == nullptr)
-    {
-        return nullptr;
-    }
-    IObjInspectImpl* const impl = static_cast<IObjInspectImpl*>(objRw);
-    CBase* const base = impl;
-    if (base == nullptr)
-    {
-        return nullptr;
-    }
-    CObject* const object = base->Cobject();
-    if (object == nullptr)
-    {
-        return nullptr;
-    }
-    if (!IsObjectClass(object, CObject::CLASS_SHIP))
-    {
-        return nullptr;
-    }
-    return static_cast<CShip*>(object);
+    CBase const* const base = static_cast<IObjInspectImpl*>(objRw);
+    return base != nullptr ? ObjectCast<CShip>(base->Cobject(), CObject::CLASS_SHIP) : nullptr;
 }
 
 // Helpers local to this file.
