@@ -169,7 +169,13 @@ private:
     // The original has a dword here that nothing writes or reads.
     // The objects this view tracks, one record each, in the order they were added. The
     // records are owned by the view: ~CObserver deletes them.
-    std::list<SystemTrackedObject*> m_Tracked;
+    typedef std::list<SystemTrackedObject*> TrackedList;
+    TrackedList m_Tracked;
+
+    void SendObjectCreation(unsigned int playerID, CSrvGameObject* obj);
+    void QueuePositionUpdate(unsigned int playerID, SystemTrackedObject* record, TrackedList& pending);
+    void SendPositionUpdate(unsigned int playerID, SystemTrackedObject* record);
+    void RetryPendingDamage(unsigned int playerID);
     // Object ids whose damage update waits. DamageObject, the per-player
     // FLPACKET_SERVER_DAMAGEOBJECT gate, is its only writer: when the player cannot see the
     // object it remembers the id here instead of dropping the update. Update retries each

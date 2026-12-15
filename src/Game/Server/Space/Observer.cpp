@@ -12,6 +12,7 @@
 #include "Common/Csys.h"
 #include "X86Math/X86Math.h"
 #include "Common/Object.h"
+#include "Common/IBehaviorManager.h"
 #include "Common/Equip.h"
 #include "Common/ELauncher.h"
 #include "Common/Archetype.h"
@@ -76,10 +77,8 @@ CObserver::CObserver(CObserver const& source)
 // Retail: 0x06cf52d0
 CObserver::~CObserver()
 {
-    // Every RECORD (its CRemotePhysicsSimulation destroyed with it), front to back.
     for (SystemTrackedObject* record : m_Tracked)
         delete record;
-    // ~m_PendingDamageIDs, then ~m_Tracked, follow.
 }
 
 // ---------------------------------------------------------------------------
@@ -151,368 +150,263 @@ namespace
     }
 } // namespace
 
-// ===========================================================================
-// Multiplayer sends newly visible objects first, then resynchronises the oldest
-// simulations first and retries deferred solar damage with the remaining bandwidth.
-// ===========================================================================
-// Retail: 0x06cf53e0
-void CObserver::Update(double dt)
+// Create newly visible objects before sending position updates. The client also needs the
+// current targets when a ship first comes into view.
+void CObserver::SendObjectCreation(unsigned int playerID, CSrvGameObject* obj)
 {
-    // No test on the view.
-
-    // Multiplayer only. This returns before the clock is touched, so m_ElapsedTime never
-    // advances in single player.
-    if (SinglePlayer())
+    CObject* const raw = obj != nullptr ? obj->Cobj() : nullptr;
+    if (raw == nullptr)
         return;
 
-    unsigned int const playerID = this->m_PlayerID;
-
-    m_ElapsedTime += dt;
-
-    // Refresh the observer's position from the player's ship (PlayerData::ShipObjectID).
-    // No PlayerDB::IsValid: the slot is indexed raw off g_Players. A failed lookup skips
-    // the copy.
+    bool const isCounter = IsObjectClass(raw, CObject::CLASS_COUNTER_MEASURE);
+    if (IsObjectClass(raw, CObject::CLASS_LOOT))
     {
-        unsigned int const shipID = g_Players[playerID].ShipObjectID;
-        CSrvGameObject* const self = Server_LookupGameObject(shipID);
-        if (self != nullptr)
-            this->m_Position = self->GetPosition();
+        CLoot* const loot = static_cast<CLoot*>(raw);
+        ServerLootDesc desc;
+        desc.LootID = 0;
+        desc.ContentsNickname = 0;
+        desc.ContentsHitPts = 0.0f;
+        desc.Units = 0;
+        desc.ContainerNickname = 0;
+        desc.HitPts = 0.0f;
+        desc.NameOverride = 0;
+        desc.Field_0x44 = 1;
+        desc.Temporary = 0;
+        desc.MarkedBy = 0;
+        desc.Pad47 = 0;
+        ServerLootDescFill(&desc, loot);
+        desc.MarkedBy = obj->IsMarkedBy(playerID) ? 1 : 0;
+
+        ServerCreateLootRequest req;
+        req.OwnerID = loot->GetOwner();
+        req.Kind = 5;
+        req.Items = &desc;
+        req.Count = 1;
+        req.Pad0a[0] = 0;
+        req.Pad0a[1] = 0;
+        req.Pad11[0] = 0;
+        req.Pad11[1] = 0;
+        req.Pad11[2] = 0;
+        req.MarkedBy = obj->IsMarkedBy(playerID) ? 1 : 0;
+        req.Temporary = loot->IsLootTemporary() ? 1 : 0;
+
+        g_ClientInterface->SendServerCreateLoot(playerID, req);
     }
-
-    // Three empty working lists.
-    std::list<SystemTrackedObject*> uncreated;   // not on the client yet
-    std::list<SystemTrackedObject*> created;     // already on the client
-    std::list<SystemTrackedObject*> pending;     // needs an UPDATEOBJECT
-
-    // -----------------------------------------------------------------------
-    // Phase 1 -- split the tracked list on CreatedOnClient; the created half also gets
-    // its CRemotePhysicsSimulation stepped with the caller's dt.
-    // -----------------------------------------------------------------------
+    else if (IsObjectClass(raw, CObject::CLASS_SHIP))
     {
-        // No record is null-tested.
-        for (SystemTrackedObject* const record : m_Tracked) {
-            if (record->CreatedOnClient) {
-                created.push_back(record);
-                record->Simulation.Doit(dt);
-            } else {
-                uncreated.push_back(record);
-            }
+        CShip* const ship = static_cast<CShip*>(raw);
+        CShipCreateInfo info;
+        CShipCreateInfoFill(&info, ship);
+
+        info.VibeOtherGroupID = g_Players[playerID].RepVibe;
+        info.MarkedBy =
+            (unsigned char)(obj->IsMarkedBy(playerID) ? 1 : 0);
+
+        g_ClientInterface->SendServerCreateShip(playerID, info);
+
+        // Not part of the record: the ship's current target, then one SETTARGET per gun.
+        SendShipTargets(playerID, ship);
+    }
+    else if (isCounter || IsObjectClass(raw, CObject::CLASS_MINE))
+    {
+        ServerCreateProjectileInfo info;
+        info.ObjID = 0;
+        info.ArchetypeNickname = 0;
+        info.OwnerID = 0;
+        info.SubObjID = SUBOBJ_ID_NONE;
+        info.Pad0e = 0;
+        info.Position = {0.0f, 0.0f, 0.0f};
+        info.Velocity = {0.0f, 0.0f, 0.0f};
+        info.AngularVelocity = {0.0f, 0.0f, 0.0f};
+        info.OwnerPlayer = 0;
+        ServerCreateProjectileInfoFill(&info, static_cast<CProjectile*>(raw));
+        if (isCounter)
+            g_ClientInterface->SendServerCreateCounter(m_PlayerID, info);
+        else
+            g_ClientInterface->SendServerCreateMine(playerID, info);
+    }
+    else if (IsObjectClass(raw, CObject::CLASS_GUIDED))
+    {
+        CGuided* const guided = static_cast<CGuided*>(raw);
+        ServerCreateGuidedInfo info;
+        info.Pad26 = 0;
+        info.Pad36 = 0;
+        ServerCreateGuidedInfoFill(&info, guided);
+
+        g_ClientInterface->SendServerCreateGuided(m_PlayerID, info);
+
+        // One SETTARGET for the missile's own target and sub-target.
+        IObjRW* const target = static_cast<IObjRW*>(guided->GetTarget());
+        if (target != nullptr) {
+            SetTargetInfo msg;
+            msg.ObjectID = guided->GetID();
+            msg.SubObjID = SUBOBJ_ID_NONE;
+            msg.Pad_0x06 = 0;
+            msg.TargetObjectID = target->GetID();
+            msg.TargetSubObjID = guided->GetSubTarget();
+            msg.Pad_0x0e = 0;
+            g_ClientInterface->SendCommonSetTarget(playerID, msg);
         }
     }
+}
 
-    // -----------------------------------------------------------------------
-    // Phase 2 -- for every record the client does not have yet, send the matching
-    // CREATE* packet if the player can see it now.
-    // -----------------------------------------------------------------------
-    if (!HasBandwidth(playerID))
+// A later record goes ahead of earlier records with the same simulation age.
+void CObserver::QueuePositionUpdate(unsigned int playerID, SystemTrackedObject* record, TrackedList& pending)
+{
+    CSrvGameObject* const obj = record->Object;
+    if (!ShouldBeVisible(obj))
+    {
+        ServerDestroyObjectInfo msg;
+        msg.ObjectID = obj->GetID();
+        msg.DestroyType = DESTROY_VANISH;
+        g_ClientInterface->SendServerDestroyObject(playerID, msg);
+        record->CreatedOnClient = false;
+        return;
+    }
+
+    Vector const& position = obj->GetPosition();
+    Quaternion orient;
+    Server_MatrixToQuat(orient, obj->GetOrientation());
+
+    // Player ships send their own updates. Only predict motion for unowned objects.
+    if (obj->Csimple()->GetOwnerPlayer() != 0)
+        return;
+    if (!record->Simulation.CheckForSync(m_Position, position, orient))
         return;
 
-    for (std::list<SystemTrackedObject*>::iterator it = uncreated.begin();
-         it != uncreated.end(); ++it) {
-        // No null test on the record.
-        SystemTrackedObject* const record = *it;
-        CSrvGameObject* const obj = record->Object;
+    double const age = record->Simulation.GetSimulationTime();
+    TrackedList::iterator where = pending.begin();
+    for (; where != pending.end(); ++where)
+    {
+        if ((*where)->Simulation.GetSimulationTime() <= age)
+            break;
+    }
+    pending.insert(where, record);
+}
 
-        if (!ShouldBeVisible(obj))
-            continue;
-        // The gauge is re-checked before every send.
+// Send the latest transform and restart prediction from the same sample.
+void CObserver::SendPositionUpdate(unsigned int playerID, SystemTrackedObject* record)
+{
+    CSrvGameObject* const obj = record->Object;
+
+    Vector const& position = obj->GetPosition();
+    Quaternion orient;
+    Server_MatrixToQuat(orient, obj->GetOrientation());
+
+    CommonUpdateObjectInfo msg;
+    msg.ObjectID = obj->GetID();
+    msg.Throttle = 0.0f;         // the non-ship default
+    msg.Pad_0x29[0] = 0;
+    msg.Pad_0x29[1] = 0;
+    msg.Pad_0x29[2] = 0;
+    msg.Orientation = orient;
+    msg.Position = position;
+    // The observer clock crosses the wire narrowed to a float.
+    msg.Timestamp = (float)m_ElapsedTime;
+    msg.State = (unsigned char)BEHAVIOR_NONE;
+
+    CObject* const raw = obj->Cobj();
+    CShip* const ship = ObjectCast<CShip>(raw, CObject::CLASS_SHIP);
+    if (ship != nullptr) {
+        msg.Throttle = ship->GetThrottle();
+        msg.State = (unsigned char)obj->GetBehaviorID();
+    }
+
+    g_ClientInterface->SendCommonUpdateObject(playerID, msg);
+    record->Simulation.RemoteUpdate(position, orient, m_ElapsedTime);
+}
+
+// Keep out-of-range objects pending. Consume a visible entry even if it has no damage.
+void CObserver::RetryPendingDamage(unsigned int playerID)
+{
+    std::vector<CSrvGameObject*> retry;
+    for (unsigned int id : m_PendingDamageIDs)
+    {
+        CSrvGameObject* const obj = Server_LookupGameObject(id);
+        if (obj != nullptr && ShouldBeVisible(obj))
+            retry.push_back(obj);
+    }
+
+    for (CSrvGameObject* obj : retry)
+    {
         if (!HasBandwidth(playerID))
             return;
 
-        // A null object is not skipped: ShouldBeVisible answers true for null, every
-        // narrowing below fails, and the record is still marked created. Skipping it
-        // would leave the record in the uncreated half for ever.
+        DamageList damage;
+        damage.SetDestroyed(false);
+        damage.SetCause(DamageCause::INITIAL_SYNC);
+        damage.SetInflictorID(0);
+        damage.SetInflictorOwnerPlayer(0);
 
-        // Narrowings of the same CObject, tested in the original's order: loot, ship,
-        // countermeasure, mine, guided.
-        CObject* const raw = (obj != nullptr) ? obj->Cobj() : nullptr;
-        unsigned int const cls =
-            (raw != nullptr) ? (unsigned int)raw->ObjectClass : 0;
-        bool const isLoot = (raw != nullptr) && (cls & CObject::CLASS_LOOT) == CObject::CLASS_LOOT;
-        bool const isShip = (raw != nullptr) && (cls & CObject::CLASS_SHIP) == CObject::CLASS_SHIP;
-        bool const isCounter = (raw != nullptr) && (cls & CObject::CLASS_COUNTER_MEASURE) == CObject::CLASS_COUNTER_MEASURE;
-        bool const isMine = (raw != nullptr) && (cls & CObject::CLASS_MINE) == CObject::CLASS_MINE;
-        bool const isGuided = (raw != nullptr) && (cls & CObject::CLASS_GUIDED) == CObject::CLASS_GUIDED;
+        obj->GetDamageList(damage, 2.0f);
+        if (!damage.Entries.empty())
+            g_ClientInterface->SendServerDamageObject(playerID, obj->GetID(), damage);
 
-        if (isLoot) {
-            // CREATELOOT: a ServerLootDesc filled by ServerLootDescFill and the request
-            // that points at it. The caller pre-zeroes the leading fields and seeds
-            // Field_0x44 = 1, Temporary = 0, MarkedBy = 0; the builder then overwrites
-            // Temporary and the caller MarkedBy.
-            CLoot* const loot = static_cast<CLoot*>(raw);
-            ServerLootDesc desc;
-            desc.LootID = 0;
-            desc.ContentsNickname = 0;
-            desc.ContentsHitPts = 0.0f;
-            desc.Units = 0;
-            desc.ContainerNickname = 0;
-            desc.HitPts = 0.0f;
-            desc.NameOverride = 0;
-            desc.Field_0x44 = 1;
-            desc.Temporary = 0;
-            desc.MarkedBy = 0;
-            desc.Pad47 = 0;
-            ServerLootDescFill(&desc, loot);
-            // The first of two IsMarkedBy calls lands in the record.
-            desc.MarkedBy =
-                (unsigned char)(obj->IsMarkedBy(playerID) ? 1 : 0);
+        m_PendingDamageIDs.erase(obj->GetID());
+    }
+}
 
-            ServerCreateLootRequest req;
-            req.OwnerID = loot->GetOwner();
-            req.Kind = 5;
-            req.Items = &desc;
-            req.Count = 1;
-            req.Pad0a[0] = 0;
-            req.Pad0a[1] = 0;
-            req.Pad11[0] = 0;
-            req.Pad11[1] = 0;
-            req.Pad11[2] = 0;
-            // IsMarkedBy is called a second time with the same argument, as in the
-            // original.
-            req.MarkedBy =
-                (unsigned char)(obj->IsMarkedBy(playerID) ? 1 : 0);
-            req.Temporary = (unsigned char)(loot->IsLootTemporary() ? 1 : 0);
+// Spend the available bandwidth on object creation, then the oldest predictions, then damage.
+// Retail: 0x06cf53e0
+void CObserver::Update(double dt)
+{
+    if (SinglePlayer())
+        return;
 
-            g_ClientInterface->SendServerCreateLoot(playerID, req);
-        } else if (isShip) {
-            // CREATESHIP: the CShipCreateInfo filled by CShipCreateInfoFill.
-            CShip* const ship = static_cast<CShip*>(raw);
-            CShipCreateInfo info;
-            CShipCreateInfoFill(&info, ship);
+    unsigned int const playerID = m_PlayerID;
+    m_ElapsedTime += dt;
+    CSrvGameObject* const self = Server_LookupGameObject(g_Players[playerID].ShipObjectID);
+    if (self != nullptr)
+        m_Position = self->GetPosition();
 
-            // PlayerData::RepVibe, indexed raw without PlayerDB::IsValid.
-            info.VibeOtherGroupID = g_Players[playerID].RepVibe;
-            info.MarkedBy =
-                (unsigned char)(obj->IsMarkedBy(playerID) ? 1 : 0);
-
-            g_ClientInterface->SendServerCreateShip(playerID, info);
-
-            // Not part of the record: the ship's current target, then one SETTARGET per gun.
-            SendShipTargets(playerID, ship);
-        } else if (isCounter) {
-            // CREATECOUNTER: the caller initialises the record as below, then
-            // ServerCreateProjectileInfoFill fills it.
-            ServerCreateProjectileInfo info;
-            info.ObjID = 0;
-            info.ArchetypeNickname = 0;
-            info.OwnerID = 0;
-            info.SubObjID = SUBOBJ_ID_NONE;
-            info.Pad0e = 0;
-            info.Position = {0.0f, 0.0f, 0.0f};
-            info.Velocity = {0.0f, 0.0f, 0.0f};
-            info.AngularVelocity = {0.0f, 0.0f, 0.0f};
-            info.OwnerPlayer = 0;
-            ServerCreateProjectileInfoFill(&info, static_cast<CProjectile*>(raw));
-
-            // SendServerCreateCounter and SendServerCreateGuided take the player id by
-            // reference (m_PlayerID, as CreateCounterForPlayer also passes); the other
-            // create slots take a value.
-            g_ClientInterface->SendServerCreateCounter(this->m_PlayerID, info);
-        } else if (isMine) {
-            // CREATEMINE: the same preparation and builder as the countermeasure, but a
-            // by-value player id.
-            ServerCreateProjectileInfo info;
-            info.ObjID = 0;
-            info.ArchetypeNickname = 0;
-            info.OwnerID = 0;
-            info.SubObjID = SUBOBJ_ID_NONE;
-            info.Pad0e = 0;
-            info.Position = {0.0f, 0.0f, 0.0f};
-            info.Velocity = {0.0f, 0.0f, 0.0f};
-            info.AngularVelocity = {0.0f, 0.0f, 0.0f};
-            info.OwnerPlayer = 0;
-            ServerCreateProjectileInfoFill(&info, static_cast<CProjectile*>(raw));
-
-            g_ClientInterface->SendServerCreateMine(playerID, info);
-        } else if (isGuided) {
-            // CREATEGUIDED: the record filled by ServerCreateGuidedInfoFill. The builder
-            // writes every field except the two 2-byte pads, which the original leaves
-            // unset; here they are zero.
-            CGuided* const guided = static_cast<CGuided*>(raw);
-            ServerCreateGuidedInfo info;
-            info.Pad26 = 0;
-            info.Pad36 = 0;
-            ServerCreateGuidedInfoFill(&info, guided);
-
-            // By-reference player id, as for CREATECOUNTER.
-            g_ClientInterface->SendServerCreateGuided(this->m_PlayerID, info);
-
-            // One SETTARGET for the missile's own target and sub-target.
-            IObjRW* const target = static_cast<IObjRW*>(guided->GetTarget());
-            if (target != nullptr) {
-                SetTargetInfo msg;
-                msg.ObjectID = guided->GetID();
-                msg.SubObjID = SUBOBJ_ID_NONE;
-                msg.Pad_0x06 = 0;
-                msg.TargetObjectID = target->GetID();
-                msg.TargetSubObjID = guided->GetSubTarget();
-                msg.Pad_0x0e = 0;
-                // By-value player id here.
-                g_ClientInterface->SendCommonSetTarget(playerID, msg);
-            }
+    // Advance every known object even when the connection cannot accept another update.
+    TrackedList uncreated;
+    TrackedList created;
+    TrackedList pending;
+    for (SystemTrackedObject* record : m_Tracked)
+    {
+        if (record->CreatedOnClient)
+        {
+            created.push_back(record);
+            record->Simulation.Doit(dt);
         }
+        else
+            uncreated.push_back(record);
+    }
 
-        // Whatever branch ran, including none matching, the record
-        // is marked created and its simulation reset.
+    if (!HasBandwidth(playerID))
+        return;
+    for (SystemTrackedObject* record : uncreated)
+    {
+        CSrvGameObject* const obj = record->Object;
+        if (!ShouldBeVisible(obj))
+            continue;
+        if (!HasBandwidth(playerID))
+            return;
+
+        // Even an unrecognised object leaves the creation queue in the original.
+        SendObjectCreation(playerID, obj);
         record->CreatedOnClient = true;
         created.push_back(record);
         record->Simulation.Reset();
     }
 
-    // -----------------------------------------------------------------------
-    // Phase 3 -- for everything the client already has: destroy it on the client
-    // when it went out of view, otherwise ask the simulation whether it needs a resync.
-    // -----------------------------------------------------------------------
-    for (std::list<SystemTrackedObject*>::iterator it = created.begin();
-         it != created.end(); ++it) {
+    for (SystemTrackedObject* record : created)
+    {
         if (!HasBandwidth(playerID))
             return;
-
-        // No null test on the record or its object anywhere in this phase.
-        SystemTrackedObject* const record = *it;
-        CSrvGameObject* const obj = record->Object;
-
-        if (!ShouldBeVisible(obj)) {
-            // Clearing the flag lets the next frame's phase 2 create it again.
-            ServerDestroyObjectInfo msg;
-            msg.ObjectID = obj->GetID();
-            msg.DestroyType = DESTROY_VANISH;
-            g_ClientInterface->SendServerDestroyObject(playerID, msg);
-            record->CreatedOnClient = false;
-            continue;
-        }
-
-        Vector const& position = obj->GetPosition();
-        Quaternion orient;
-        Server_MatrixToQuat(orient, obj->GetOrientation());
-
-        // Only unowned objects are resynced. The owner is read through the CSimple
-        // narrowing even when it is null, as in the original.
-        unsigned int const ownerPlayer = obj->Csimple()->GetOwnerPlayer();
-        if (ownerPlayer != 0)
-            continue;
-
-        // The original tests the result for exactly 1.
-        if (!record->Simulation.CheckForSync(this->m_Position, position, orient))
-            continue;
-
-        // Insert into pending in descending GetSimulationTime() order, so the record
-        // longest without an update is served first from the remaining bandwidth. No
-        // slot found appends.
-        double const ours = record->Simulation.GetSimulationTime();
-        std::list<SystemTrackedObject*>::iterator where = pending.begin();
-        while (where != pending.end()) {
-            // The neighbour record is read unguarded.
-            SystemTrackedObject* const other = *where;
-            if (other->Simulation.GetSimulationTime() <= ours)
-                break;
-            ++where;
-        }
-        pending.insert(where, record);
+        QueuePositionUpdate(playerID, record, pending);
     }
 
-    // -----------------------------------------------------------------------
-    // Phase 4 -- drain pending into UPDATEOBJECT packets until the gauge fills.
-    // -----------------------------------------------------------------------
-    for (std::list<SystemTrackedObject*>::iterator it = pending.begin();
-         it != pending.end(); ++it) {
+    for (SystemTrackedObject* record : pending)
+    {
         if (!HasBandwidth(playerID))
             return;
-
-        // Record and object read unguarded.
-        SystemTrackedObject* const record = *it;
-        CSrvGameObject* const obj = record->Object;
-
-        Vector const& position = obj->GetPosition();
-        Quaternion orient;
-        Server_MatrixToQuat(orient, obj->GetOrientation());
-
-        CommonUpdateObjectInfo msg;
-        msg.ObjectID = obj->GetID();
-        msg.Throttle = 0.0f;         // the non-ship default
-        msg.Pad_0x29[0] = 0;
-        msg.Pad_0x29[1] = 0;
-        msg.Pad_0x29[2] = 0;
-        msg.Orientation = orient;
-        msg.Position = position;
-        // The observer clock crosses the wire narrowed to a float.
-        msg.Timestamp = (float)m_ElapsedTime;
-        // Only the ship path replaces this.
-        msg.State = 0xff;
-
-        CObject* const raw = obj->Cobj();
-        CShip* const ship = ObjectCast<CShip>(raw, CObject::CLASS_SHIP);
-        if (ship != nullptr) {
-            msg.Throttle = ship->GetThrottle();
-            // GetBehaviorID, stored as a byte.
-            msg.State =
-                (unsigned char)obj->GetBehaviorID();
-        }
-
-        g_ClientInterface->SendCommonUpdateObject(playerID, msg);
-
-        // The same sample goes to the record's own simulation as (position, quaternion,
-        // m_ElapsedTime). The quaternion is the one the packet carries; the clock goes as a
-        // double here, unlike the float on the wire.
-        record->Simulation.RemoteUpdate(position, orient, m_ElapsedTime);
+        SendPositionUpdate(playerID, record);
     }
 
-    // -----------------------------------------------------------------------
-    // Phase 5 -- the deferred-damage retry.
-    // -----------------------------------------------------------------------
-    if (!HasBandwidth(playerID))
-        return;
-
-    // Collect the pending ids whose objects are visible again.
-    std::vector<CSrvGameObject*> retry;
-    for (std::set<unsigned int>::const_iterator it = m_PendingDamageIDs.begin();
-         it != m_PendingDamageIDs.end(); ++it) {
-        // A failed lookup becomes a null object, rejected here.
-        CSrvGameObject* const obj = Server_LookupGameObject(*it);
-        if (obj == nullptr)
-            continue;
-        if (!ShouldBeVisible(obj))
-            continue;
-        retry.push_back(obj);
-    }
-
-    for (std::vector<CSrvGameObject*>::iterator it = retry.begin();
-         it != retry.end(); ++it) {
-        if (!HasBandwidth(playerID))
-            return;
-
-        CSrvGameObject* const obj = *it;
-        if (obj == nullptr)
-            continue;
-
-        DamageList damage;
-        damage.SetDestroyed(false);
-        // The original's DmgCauseToString returns "???" for every cause; the enumerator
-        // name is this code's own (DamageList.h).
-        damage.SetCause(DamageCause::INITIAL_SYNC);
-        damage.SetInflictorID(0);
-        damage.SetInflictorOwnerPlayer(0);
-
-        // The second argument is the float 2.0f, not a bitmask (see
-        // CSrvGameObject::GetDamageList in SrvGameObject.h).
-        obj->GetDamageList(damage, 2.0f);
-
-        if (!damage.Entries.empty()) {
-            g_ClientInterface->SendServerDamageObject(playerID, obj->GetID(), damage);
-        }
-
-        // GetID() is asked again. The erase is unconditional, so an object with no damage
-        // to report leaves the queue too.
-        m_PendingDamageIDs.erase(obj->GetID());
-    }
-
-    // The create-record builder (CShipCreateInfoFill) leaves CEqObjCreateInfo's DamageList
-    // empty: the original builds a list of every shield's hit points and destroys it
-    // without storing it, so the list crosses the wire empty from all three callers. A
-    // joining client gets item health from the record's EquipDesc vector
-    // (GetEquipDescList) and group health from its CollisionGroupDesc list; shield hit
-    // points arrive only with the object's next DAMAGEOBJECT. Solars are re-synced by
-    // CStarSystem::AddPlayer (INITIAL_SYNC) and by the deferred-damage retry above.
+    if (HasBandwidth(playerID))
+        RetryPendingDamage(playerID);
 }
 
 // Only caller CStarSystem::SPObjUpdate. The update goes to the client only once the object
