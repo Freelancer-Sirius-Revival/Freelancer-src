@@ -29,6 +29,17 @@ always enabled.
   The detail sliders still apply.
 - Options keeps the original menu slides and tab rotations. The client queries the available
   display modes once when Options opens, so returning to General avoids another scan.
+- Spotlights in scripted scenes now fade towards the edge when the script sets both cone
+  angles to the same value. This removes sharp black bands across faces in scenes such as
+  the first meeting with Orillion on the Osiris. See [BC46's lighting fix](https://github.com/FLHDE/fl-lighting-bug-fix).
+
+## Flight and sound
+
+- The trade lane entry sound waits until the ship joins the lane. In the original it could
+  play while the ship was still turning towards a nearby ring.
+- The game still mutes sound when another window has focus. To keep playing audio, set
+  `inactive_volume` under `[Sound]` in `EXE\decomp_extended.ini`. Use `0.5` for half the signal
+  level or `1` for full volume. The setting leaves single-player pause behaviour unchanged.
 
 ## Weapon group controls
 
@@ -50,20 +61,36 @@ in `EXE\decomp_extended.ini`. To hide the extra column independently, set
 
 ## Menus and text input
 
+- Ship Repair opens in the current camera view. After Change View, the original played
+  the opening sound and moved the camera back to the desk for two seconds first.
 - Load Game and Save Game reserve enough room for the date and time, including minutes.
   Long descriptions end in an ellipsis in the list. Saves retain the full description.
 - Text fields hide the grey circle when the input method editor is off. Active input modes
   retain their indicators and character suggestions.
 
+## Saves and story progression
+
+- The multiplayer server keeps the previous character file if a save fails. Progress
+  since the last successful save can still be lost.
+- Mods that set a mission's required gain to zero in `[Story] next_mission_worth` skip
+  the wait on mission completion or when loading a save between missions. The player
+  no longer has to earn credits or pick up loot to trigger the check.
+
 ## Settings and fixes
 
-`EXE\decomp_extended.ini` lists 517 settings in 108 sections. Uncomment a key to override
+`EXE\decomp_extended.ini` lists 522 settings in 108 sections. Uncomment a key to override
 its default. If `DATA\decomp_extended.ini` sets the same key, the value in `EXE` takes
 precedence. The separate `[Developer]` header in `EXE\freelancer.ini` is active with all
 switches commented out. Uncomment only the switches you want, then restart.
 
-Crash, rendering and interface fixes are built in. Five changes to gameplay or artwork
-are optional and off by default under `[Fixes]`.
+- `[Paths] screenshot_root` lets you choose `pictures` or `game` for screenshots without
+  moving saved games. The default `auto` follows `folders_beside_game`.
+- The client summarises consecutive repeats in `FLSpew.txt`. Errors and fatal messages
+  still appear in full. Under `[Log]`, use `spew_collapse_repeats = false` to show every
+  occurrence or `spew_timestamps = true` to add the local time to each line.
+
+Under `[Fixes]`, `tradelane_entry_timing` is on by default. Set it to `false` for the
+original sound timing. The other five options are off by default.
 
 | Key | Effect when enabled |
 |---|---|
