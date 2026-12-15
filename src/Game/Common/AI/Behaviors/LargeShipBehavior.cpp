@@ -101,9 +101,228 @@ int CLargeShipBehavior::OnEvaluateReadiness(float value)
     return mode;
 }
 
-// While m_ThreatCooldown has not run down this tick, the avoidance scan only averages the
-// hostile-contact positions and commits both ideas instead of steering
-// (threatCooldownExpired below). AITarget::Init and RefreshPos are in AITargetList.cpp.
+namespace
+{
+    float const THREAT_HOLD_SECONDS = 30.0f;
+    float const SCAN_INTERVAL_SECONDS = 5.0f;
+    float const OBSTACLE_CLEARANCE = 500.0f;
+    double const NEARBY_SHIP_RANGE = 1500.0;
+    double const CROWD_OFFSET = 500.0;
+    double const MAX_HEIGHT_CHANGE = 50.0;
+    double const MIN_GOAL_DISTANCE = 100.0;
+
+    bool FindHostileCentre(AITargetVector* list, Vector& hostileCentre)
+    {
+        int hostileCount = 0;
+        for (AITarget* candidate = list->Begin; candidate != list->End; ++candidate)
+        {
+            float attitude = 0.0f;
+            float reverseAttitude = 0.0f;
+            candidate->GetCachedAttitudes(&attitude, &reverseAttitude);
+
+            if (!(attitude <= g_BehaviorHostileAttitude))
+                continue;
+
+            Vector const& pos = candidate->Iface->GetTransform().translation;
+            hostileCentre.x += pos.x;
+            hostileCentre.y += pos.y;
+            hostileCentre.z += pos.z;
+            ++hostileCount;
+        }
+
+        if (hostileCount == 0)
+            return false;
+        double const invCount = 1.0 / (double)hostileCount;
+        hostileCentre.x = (float)(hostileCentre.x * invCount);
+        hostileCentre.y = (float)(hostileCentre.y * invCount);
+        hostileCentre.z = (float)(hostileCentre.z * invCount);
+        return true;
+    }
+} // namespace
+
+// Aim away from groups of two or more nearby large ships.
+void CLargeShipBehavior::ChooseAvoidanceGoal(SystemManager* sys, AITargetVector* list,
+                                             Vector const& selfPos, Vector const& hostileCentre)
+{
+    Vector nearbyCentre = {0.0f, 0.0f, 0.0f};
+    int nearbyCount = 0;
+    for (AITarget* candidate = list->Begin; candidate != list->End; ++candidate)
+    {
+        IObjInspect const* const owner = sys->OwnerObject();
+        unsigned const candidateID = candidate->Iface->GetID();
+        unsigned const selfID = owner->GetID();
+        if (candidateID == selfID)
+            continue;
+
+        // This scan requires an exact object type. The obstacle scan below accepts a mask.
+        if (candidate->GetFlags() != OBJ_CRUISER &&
+            candidate->GetFlags() != OBJ_TRANSPORT &&
+            candidate->GetFlags() != OBJ_CAPITAL)
+            continue;
+
+        Vector const& pos = candidate->Iface->GetTransform().translation;
+        Vector delta = {};
+        Vec3Assign(&delta, pos.x - selfPos.x, pos.y - selfPos.y, pos.z - selfPos.z);
+        double const distSq = ((double)delta.x * delta.x
+                               + (double)delta.z * delta.z)
+                            + (double)delta.y * delta.y;
+        if (!(CmnAiSteer::InlineFastLength(distSq) < NEARBY_SHIP_RANGE))
+            continue;
+
+        ++nearbyCount;  // counted before the refresh
+        candidate->RefreshPos();
+        nearbyCentre.x += candidate->CachedPos.x;
+        nearbyCentre.y += candidate->CachedPos.y;
+        nearbyCentre.z += candidate->CachedPos.z;
+    }
+
+    if (nearbyCount > 1)
+    {
+        double const invNearby = 1.0 / (double)nearbyCount;
+        Vector toNearbyCentre = {};
+        Vec3Assign(&toNearbyCentre,
+                   (float)(nearbyCentre.x * invNearby - selfPos.x),
+                   (float)(nearbyCentre.y * invNearby - selfPos.y),
+                   (float)(nearbyCentre.z * invNearby - selfPos.z));
+
+        // The original rounds Y and Z to float before applying the offset.
+        double const invLen = 1.0 / std::sqrt(((double)toNearbyCentre.x * toNearbyCentre.x
+                                               + (double)toNearbyCentre.z * toNearbyCentre.z)
+                                              + (double)toNearbyCentre.y * toNearbyCentre.y);
+        double const pushX = (toNearbyCentre.x * invLen) * CROWD_OFFSET;
+        float const normY = (float)(toNearbyCentre.y * invLen);
+        float const normZ = (float)(toNearbyCentre.z * invLen);
+        double const pushY = (double)normY * CROWD_OFFSET;
+        double const pushZ = (double)normZ * CROWD_OFFSET;
+        Vector goal = {};
+        Vec3Assign(&goal,
+                   (float)(hostileCentre.x - pushX),
+                   (float)(hostileCentre.y - pushY),
+                   (float)(hostileCentre.z - pushZ));
+        m_AvoidanceGoalPos = goal;
+    }
+    else
+    {
+        m_AvoidanceGoalPos = hostileCentre;
+    }
+
+    // Stay near the ship's current altitude.
+    double const ceiling = (double)selfPos.y + MAX_HEIGHT_CHANGE;
+    if (ceiling < m_AvoidanceGoalPos.y)
+    {
+        m_AvoidanceGoalPos.y = (float)ceiling;
+    }
+    double const floor = (double)selfPos.y - MAX_HEIGHT_CHANGE;
+    if (floor > m_AvoidanceGoalPos.y)
+    {
+        m_AvoidanceGoalPos.y = (float)floor;
+    }
+}
+
+// Shorten the path at the nearest obstacle. Starting inside any clearance sphere blocks the move.
+bool CLargeShipBehavior::CheckAvoidancePath(SystemManager* sys, AITargetVector* list, Vector const& selfPos)
+{
+    bool blocked = false;
+    Vector rayDir = {};
+    Vec3Assign(&rayDir,
+               m_AvoidanceGoalPos.x - selfPos.x,
+               m_AvoidanceGoalPos.y - selfPos.y,
+               m_AvoidanceGoalPos.z - selfPos.z);
+    float bestHit = 0.0f;
+    for (AITarget* candidate = list->Begin; candidate != list->End; ++candidate)
+    {
+        IObjInspect const* const owner = sys->OwnerObject();
+        unsigned const selfID = owner->GetID();
+        unsigned const candidateID = candidate->Iface->GetID();
+        if (candidateID == selfID)
+            continue;
+        if ((candidate->GetFlags() & OBJ_SOLAR_NO_WAYPOINT_MASK) == 0 && candidate->GetFlags() != OBJ_CAPITAL)
+            continue;
+
+        // The original normalises the ray again for each obstacle, rounding each component.
+        double const rayInv = 1.0 / std::sqrt(((double)rayDir.x * rayDir.x
+                                               + (double)rayDir.y * rayDir.y)
+                                              + (double)rayDir.z * rayDir.z);
+        rayDir.x = (float)(rayDir.x * rayInv);
+        rayDir.y = (float)(rayDir.y * rayInv);
+        rayDir.z = (float)(rayDir.z * rayInv);
+
+        candidate->RefreshPos();
+        float const limit = candidate->CachedRadius + OBSTACLE_CLEARANCE;
+        float hit = 0.0f;
+        candidate->RefreshPos();  // a second, redundant refresh, as in the original
+
+        double const dx = (double)selfPos.x - candidate->CachedPos.x;
+        double const dy = (double)selfPos.y - candidate->CachedPos.y;
+        double const dz = (double)selfPos.z - candidate->CachedPos.z;
+        if (CmnAiSteer::InlineFastLength((dz * dz + dy * dy) + dx * dx) < limit)
+        {
+            blocked = true;
+            continue;
+        }
+
+        candidate->RefreshPos();  // a third refresh, as in the original
+        if (!RaySphereIntersect(selfPos, rayDir, candidate->CachedPos, limit, &hit))
+            continue;
+        if (bestHit == 0.0f || hit < bestHit)
+            bestHit = hit;
+    }
+
+    // Only the Z product rounds to float before adding the ship's position.
+    if (bestHit != 0.0f)
+    {
+        m_AvoidanceGoalPos.x = (float)((double)rayDir.x * bestHit + selfPos.x);
+        m_AvoidanceGoalPos.y = (float)((double)rayDir.y * bestHit + selfPos.y);
+        float const scaledZ = (float)((double)rayDir.z * bestHit);
+        m_AvoidanceGoalPos.z = (float)((double)scaledZ + selfPos.z);
+    }
+    return !blocked;
+}
+
+void CLargeShipBehavior::SteerTo(Vector const& goal, float arrivalRange)
+{
+    m_Move.SetArrivalRange(arrivalRange);
+    m_Move.SetMode(MOVE_MODE_ENGINE);
+    m_Move.SetThrottle(0.6f);
+    m_Face.SetPosition(goal);
+    m_Move.SetPosition(goal);
+    m_ThreatCooldown = THREAT_HOLD_SECONDS;
+}
+
+// Even during the hold period, scanning refreshes the contacts' cached attitudes.
+void CLargeShipBehavior::ScanForAvoidance(bool canChangeGoal)
+{
+    SystemManager* const sys = m_SysMgr;
+    Vector const selfPos = sys->OwnerObject()->GetPosition();
+    Vector hostileCentre = {};
+    AITargetVector* const list = GetAITargetList(sys)->BuildAITargetList();
+    if (FindHostileCentre(list, hostileCentre) && canChangeGoal)
+    {
+        ChooseAvoidanceGoal(sys, list, selfPos, hostileCentre);
+        Vector toGoal = {};
+        Vec3Assign(&toGoal,
+                   m_AvoidanceGoalPos.x - selfPos.x,
+                   m_AvoidanceGoalPos.y - selfPos.y,
+                   m_AvoidanceGoalPos.z - selfPos.z);
+        double const toGoalSq = ((double)toGoal.x * toGoal.x
+                                 + (double)toGoal.z * toGoal.z)
+                              + (double)toGoal.y * toGoal.y;
+        if (CmnAiSteer::InlineFastLength(toGoalSq) < MIN_GOAL_DISTANCE)
+            return;
+
+        if (CheckAvoidancePath(sys, list, selfPos))
+        {
+            SteerTo(m_AvoidanceGoalPos, 250.0f);
+            return;
+        }
+    }
+
+    m_Move.Commit();
+    m_Face.Commit();
+}
+
+// A station, cruiser or capital ship is approached directly. Other targets use periodic
+// avoidance scans, with the current move and facing updated every tick.
 // Retail: 0x062d0050
 int CLargeShipBehavior::Update()
 {
@@ -114,13 +333,9 @@ int CLargeShipBehavior::Update()
         return BEHAVIOR_UPDATE_FINISHED;
     }
 
-    // AttitudeRefIface is the behavior's own threat source, Iface the current target. The
-    // original leaves the unused parts uninitialised; here they start at zero. Every field
-    // read below is set by Init or one of the lazy refreshes.
-    AITarget scratch = {};
-    scratch.Init(m_OwnerContext, handle);
+    AITarget target = {};
+    target.Init(m_OwnerContext, handle);
 
-    // Clamped at zero.
     bool threatCooldownExpired = false;
     m_ThreatCooldown -= m_DeltaTime;
     if (m_ThreatCooldown <= 0.0f)
@@ -129,285 +344,22 @@ int CLargeShipBehavior::Update()
         threatCooldownExpired = true;
     }
 
-    if ((scratch.GetFlags() & (OBJ_STATION | OBJ_CRUISER | OBJ_CAPITAL)) != 0)
+    if ((target.GetFlags() & (OBJ_STATION | OBJ_CRUISER | OBJ_CAPITAL)) != 0)
     {
-        // Steer straight at the threat and hold that decision for 30 seconds.
-        scratch.RefreshPos();
-        Vector const threatPos = scratch.CachedPos;
-
-        m_Move.SetArrivalRange(500.0f);
-        m_Move.SetMode(MOVE_MODE_ENGINE);
-        m_Move.SetThrottle(0.6f);
-        m_Face.SetPosition(threatPos);
-        m_Move.SetPosition(threatPos);
-
-        m_ThreatCooldown = 30.0f;
+        target.RefreshPos();
+        Vector const threatPos = target.CachedPos;
+        SteerTo(threatPos, 500.0f);
         m_UpdateResult = BEHAVIOR_UPDATE_RUNNING;
-        return BEHAVIOR_UPDATE_RUNNING;  // early return: this path skips the shared tail's tick calls
+        return BEHAVIOR_UPDATE_RUNNING;
     }
 
-    // A separate cooldown gates the avoidance scan.
     m_AvoidanceScanCooldown -= m_DeltaTime;
     if (m_AvoidanceScanCooldown < 0.0f)
     {
-        m_AvoidanceScanCooldown = 5.0f;
-
-        SystemManager* const sys = m_SysMgr;
-
-        // The owning ship's own world position; no null test, as in the original.
-        Vector const selfPos = sys->OwnerObject()->GetPosition();
-
-        // Rebuilt (or reused within one IBehaviorManager tick), see AITargetList.h.
-        Vector hostileCentre = {0.0f, 0.0f, 0.0f};
-        int hostileCount = 0;
-        AITargetVector* const list = GetAITargetList(sys)->BuildAITargetList();
-
-        // ---- Pass 1: sum the positions of every candidate whose cached attitude is
-        // ---- hostile enough.
-        for (AITarget* elem = list->Begin; elem != list->End; ++elem)
-        {
-            float attitude = 0.0f;
-            float reverseAttitude = 0.0f;
-            elem->GetCachedAttitudes(&attitude, &reverseAttitude);
-
-            // g_BehaviorHostileAttitude here; the other consumer of the cached attitude uses
-            // -0.2. Iface is dereferenced with no null test.
-            if (!(attitude <= g_BehaviorHostileAttitude))
-                continue;
-
-            Vector const& pos = elem->Iface->GetTransform().translation;
-            hostileCentre.x += pos.x;
-            hostileCentre.y += pos.y;
-            hostileCentre.z += pos.z;
-            ++hostileCount;
-        }
-
-        bool blocked = false;
-        if (hostileCount > 0)
-        {
-            // The unrounded reciprocal multiplies each sum, one rounding each.
-            double const invCount = 1.0 / (double)hostileCount;
-            hostileCentre.x = (float)(hostileCentre.x * invCount);
-            hostileCentre.y = (float)(hostileCentre.y * invCount);
-            hostileCentre.z = (float)(hostileCentre.z * invCount);
-
-            if (threatCooldownExpired)
-            {
-                // ---- Pass 2: average the positions of every nearby candidate of one of
-                // ---- three exact types.
-                Vector nearbyCentre = {0.0f, 0.0f, 0.0f};
-                int nearbyCount = 0;
-                for (AITarget* elem = list->Begin; elem != list->End; ++elem)
-                {
-                    // Neither pointer is tested.
-                    IObjInspect const* const owner = sys->OwnerObject();
-                    // Candidate id first.
-                    unsigned const candID = elem->Iface->GetID();
-                    unsigned const selfID = owner->GetID();
-                    if (candID == selfID)
-                    {
-                        continue;
-                    }
-
-                    // Exact equality on the whole flags value, not a mask test; GetFlags runs
-                    // again before each test, as in the original.
-                    if (elem->GetFlags() != OBJ_CRUISER &&
-                        elem->GetFlags() != OBJ_TRANSPORT &&
-                        elem->GetFlags() != OBJ_CAPITAL)
-                        continue;
-
-                    Vector const& pos = elem->Iface->GetTransform().translation;
-                    Vector delta = {};
-                    Vec3Assign(&delta, pos.x - selfPos.x, pos.y - selfPos.y, pos.z - selfPos.z);
-
-                    // Summed (x, z, y) in double; unordered skips.
-                    double const distSq = ((double)delta.x * delta.x
-                                           + (double)delta.z * delta.z)
-                                        + (double)delta.y * delta.y;
-                    if (!(CmnAiSteer::InlineFastLength(distSq) < 1500.0))
-                    {
-                        continue;
-                    }
-
-                    ++nearbyCount;  // counted before the refresh
-                    elem->RefreshPos();
-                    nearbyCentre.x += elem->CachedPos.x;
-                    nearbyCentre.y += elem->CachedPos.y;
-                    nearbyCentre.z += elem->CachedPos.z;
-                }
-
-                if (nearbyCount > 1)
-                {
-                    // Push away from the crowd: aim 500 units along the reverse of its
-                    // bearing. One float rounding per component.
-                    double const invNearby = 1.0 / (double)nearbyCount;
-                    Vector toNearbyCentre = {};
-                    Vec3Assign(&toNearbyCentre,
-                               (float)(nearbyCentre.x * invNearby - selfPos.x),
-                               (float)(nearbyCentre.y * invNearby - selfPos.y),
-                               (float)(nearbyCentre.z * invNearby - selfPos.z));
-
-                    // The exact square root here, not the fast length. x*inv stays unrounded; y*inv and
-                    // z*inv are stored to float before their own * 500.
-                    double const invLen = 1.0 / std::sqrt(((double)toNearbyCentre.x * toNearbyCentre.x
-                                                           + (double)toNearbyCentre.z * toNearbyCentre.z)
-                                                          + (double)toNearbyCentre.y * toNearbyCentre.y);
-                    double const pushX = (toNearbyCentre.x * invLen) * 500.0;
-                    float const normY = (float)(toNearbyCentre.y * invLen);
-                    float const normZ = (float)(toNearbyCentre.z * invLen);
-                    double const pushY = (double)normY * 500.0;
-                    double const pushZ = (double)normZ * 500.0;
-                    Vector goal = {};
-                    Vec3Assign(&goal,
-                               (float)(hostileCentre.x - pushX),
-                               (float)(hostileCentre.y - pushY),
-                               (float)(hostileCentre.z - pushZ));
-                    m_AvoidanceGoalPos = goal;
-                }
-                else
-                {
-                    m_AvoidanceGoalPos = hostileCentre;
-                }
-
-                // Hold the goal within +/-50 units of our own altitude; the bounds stay
-                // unrounded for the compares.
-                double const ceiling = (double)selfPos.y + 50.0;
-                if (ceiling < m_AvoidanceGoalPos.y)
-                {
-                    m_AvoidanceGoalPos.y = (float)ceiling;
-                }
-                double const floor = (double)selfPos.y - 50.0;
-                if (floor > m_AvoidanceGoalPos.y)
-                {
-                    m_AvoidanceGoalPos.y = (float)floor;
-                }
-
-                // Already close enough: skip straight to the shared tail's ticks.
-                Vector toGoal = {};
-                Vec3Assign(&toGoal,
-                           m_AvoidanceGoalPos.x - selfPos.x,
-                           m_AvoidanceGoalPos.y - selfPos.y,
-                           m_AvoidanceGoalPos.z - selfPos.z);
-                double const toGoalSq = ((double)toGoal.x * toGoal.x
-                                         + (double)toGoal.z * toGoal.z)
-                                      + (double)toGoal.y * toGoal.y;
-                if (CmnAiSteer::InlineFastLength(toGoalSq) < 100.0)
-                {
-                    m_Face.Update(m_DeltaTime);
-                    m_Move.Update(m_DeltaTime);
-                    m_UpdateResult = BEHAVIOR_UPDATE_RUNNING;
-                    return BEHAVIOR_UPDATE_RUNNING;
-                }
-
-                Vector rayDir = {};
-                Vec3Assign(&rayDir,
-                           m_AvoidanceGoalPos.x - selfPos.x,
-                           m_AvoidanceGoalPos.y - selfPos.y,
-                           m_AvoidanceGoalPos.z - selfPos.z);
-                float bestHit = 0.0f;
-
-                // ---- Pass 3: sweep the ray to the goal against every candidate and keep
-                // ---- the nearest hit.
-                for (AITarget* elem = list->Begin; elem != list->End; ++elem)
-                {
-                    // Neither pointer is tested.
-                    IObjInspect const* const owner = sys->OwnerObject();
-                    // Own id first here, the reverse of pass 2's order.
-                    unsigned const selfID = owner->GetID();
-                    unsigned const candID = elem->Iface->GetID();
-                    if (candID == selfID)
-                    {
-                        continue;
-                    }
-
-                    // A mask test this time, with an exact-equality fallback.
-                    if ((elem->GetFlags() & OBJ_SOLAR_NO_WAYPOINT_MASK) == 0)
-                    {
-                        if (elem->GetFlags() != OBJ_CAPITAL)
-                        {
-                            continue;
-                        }
-                    }
-
-                    // As in the original, the ray is renormalised in place on every qualifying
-                    // iteration (idempotent after the first); one rounding per component.
-                    double const rayInv = 1.0 / std::sqrt(((double)rayDir.x * rayDir.x
-                                                           + (double)rayDir.y * rayDir.y)
-                                                          + (double)rayDir.z * rayDir.z);
-                    rayDir.x = (float)(rayDir.x * rayInv);
-                    rayDir.y = (float)(rayDir.y * rayInv);
-                    rayDir.z = (float)(rayDir.z * rayInv);
-
-                    elem->RefreshPos();
-                    float const limit = elem->CachedRadius + 500.0f;
-                    float hit = 0.0f;
-                    elem->RefreshPos();  // a second, redundant refresh, as in the original
-
-                    // Already inside the candidate's clearance envelope: latch "blocked" and
-                    // stop steering this tick. The differences stay unrounded, summed (z, y, x).
-                    double const DX = (double)selfPos.x - elem->CachedPos.x;
-                    double const DY = (double)selfPos.y - elem->CachedPos.y;
-                    double const DZ = (double)selfPos.z - elem->CachedPos.z;
-                    if (CmnAiSteer::InlineFastLength((DZ * DZ + DY * DY) + DX * DX) < limit)
-                    {
-                        blocked = true;
-                        continue;
-                    }
-
-                    elem->RefreshPos();  // a third refresh, as in the original
-                    if (!RaySphereIntersect(selfPos, rayDir, elem->CachedPos, limit, &hit))
-                    {
-                        continue;
-                    }
-                    // Take the hit outright the first time, then only when it is nearer.
-                    if (bestHit == 0.0f || hit < bestHit)
-                    {
-                        bestHit = hit;
-                    }
-                }
-
-                // Pull the goal back to the first thing the ray hits. The x and y products
-                // stay unrounded until the add; z's is stored to float first.
-                if (bestHit != 0.0f)
-                {
-                    m_AvoidanceGoalPos.x = (float)((double)rayDir.x * bestHit + selfPos.x);
-                    m_AvoidanceGoalPos.y = (float)((double)rayDir.y * bestHit + selfPos.y);
-                    float const scaledZ = (float)((double)rayDir.z * bestHit);
-                    m_AvoidanceGoalPos.z = (float)((double)scaledZ + selfPos.z);
-                }
-
-                // Steer toward the goal unless blocked; when blocked, commit both ideas
-                // instead.
-                if (!blocked)
-                {
-                    m_Move.SetArrivalRange(250.0f);
-                    m_Move.SetMode(MOVE_MODE_ENGINE);
-                    m_Move.SetThrottle(0.6f);
-                    m_Face.SetPosition(m_AvoidanceGoalPos);
-                    m_Move.SetPosition(m_AvoidanceGoalPos);
-                    m_ThreatCooldown = 30.0f;
-                }
-
-                if (blocked)
-                {
-                    m_Move.Commit();
-                    m_Face.Commit();
-                }
-            }
-            else
-            {
-                m_Move.Commit();
-                m_Face.Commit();
-            }
-        }
-        else
-        {
-            m_Move.Commit();
-            m_Face.Commit();
-        }
+        m_AvoidanceScanCooldown = SCAN_INTERVAL_SECONDS;
+        ScanForAvoidance(threatCooldownExpired);
     }
 
-    // The shared tail. Both results are discarded.
     m_Face.Update(m_DeltaTime);
     m_Move.Update(m_DeltaTime);
 

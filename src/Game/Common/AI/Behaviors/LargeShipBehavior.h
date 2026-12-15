@@ -14,6 +14,8 @@
 
 #include <cstddef>
 
+struct AITargetVector;
+
 class CLargeShipBehavior : public CBehavior  // retail: LargeShipBehavior
 {
 public:
@@ -28,31 +30,17 @@ public:
 
     void OnDisengage() override;
 
-    // BEHAVIOR_READINESS_WEIGHTED for a cruiser-class owner (OBJ_CRUISER) that has a target,
-    // BEHAVIOR_READINESS_DISABLED when m_Disabled is set, else BEHAVIOR_READINESS_NOT_READY.
-    // The OBJ_CRUISER test is on GetType's out-parameter; its return value is discarded.
     int OnEvaluateReadiness(float value) override;
-
-    // Without a target the behavior finishes. A station, cruiser or capital-ship target is
-    // steered at directly and the decision held for 30 seconds (m_ThreatCooldown). Otherwise,
-    // once m_AvoidanceScanCooldown runs out, the avoidance scan walks the AI target list:
-    //   Pass 1 averages the positions of every candidate whose cached attitude is <= g_BehaviorHostileAttitude,
-    //     the hostile contacts' centre.
-    //   Pass 2, which runs only when m_ThreatCooldown has run down this tick, averages the
-    //     positions of every OBJ_CRUISER / OBJ_TRANSPORT / OBJ_CAPITAL candidate within 1500
-    //     units and offsets the goal 500 units away from that crowd's bearing.
-    //   The goal is then clamped to within +/-50 units of our own altitude and abandoned if it
-    //     is already within 100 units.
-    //   Pass 3 sweeps a ray from us to the goal against every candidate's (radius + 500)
-    //     sphere and pulls the goal back to the nearest hit, or latches "blocked" and commits
-    //     both ideas instead when we are already inside somebody's envelope.
-    // m_Move and m_Face then steer toward m_AvoidanceGoalPos.
     int Update();
-
-    // Called by IBehaviorManager::UpdateBehaviorTick.
     int OnUpdate() override { return Update(); }
 
 private:
+    void SteerTo(Vector const& goal, float arrivalRange);
+    void ScanForAvoidance(bool canChangeGoal);
+    void ChooseAvoidanceGoal(SystemManager* sys, AITargetVector* list, Vector const& selfPos,
+                             Vector const& hostileCentre);
+    bool CheckAvoidancePath(SystemManager* sys, AITargetVector* list, Vector const& selfPos);
+
     // 1500 until OnEngage refreshes it from GunGroups.ComputeGunRangeStats's average when that
     // succeeds. Nothing reads it.
     float m_AverageGunRange;
