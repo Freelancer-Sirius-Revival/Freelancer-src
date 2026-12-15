@@ -324,17 +324,17 @@ A band is a ring of "spoke" meshes around the zone. `[Band]` (at most one is mea
 
 ### 3.4 `[AsteroidBillboards]`
 
-Distant billboard rocks ([AsteroidBillboardBlock::ParseINI, L1120](../../src/Freelancer/Client/Space/Environment/AsteroidBillboardBatch.cpp#L1120)). Read once; a later section re-parses into the same block.
+Distant billboard rocks ([AsteroidBillboardBlock::ParseINI, L1120](../../src/Freelancer/Client/Space/Environment/AsteroidBillboardBatch.cpp#L1093)). Read once; a later section re-parses into the same block.
 
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
-| `shape` | str (whole value) | none | Shape name in the field's shape library. | [L1130](../../src/Freelancer/Client/Space/Environment/AsteroidBillboardBatch.cpp#L1130) |
-| `count` | float, truncated to int | 100 | Number of billboard rocks. The field may raise it to the exclusion manager's maximum. | [L1136](../../src/Freelancer/Client/Space/Environment/AsteroidBillboardBatch.cpp#L1136) |
-| `size` | float x2 | 500 / 100 | Minimum and maximum rock size. The two parameters are swapped when the second is smaller, so order does not matter. | [L1140](../../src/Freelancer/Client/Space/Environment/AsteroidBillboardBatch.cpp#L1140) |
-| `start_dist` | float | 1500 | Distance at which billboards start. | [L1153](../../src/Freelancer/Client/Space/Environment/AsteroidBillboardBatch.cpp#L1153) |
-| `fade_dist_percent` | float | 0.3 | Fraction of the distance used for fading; clamped to `0..1`. | [L1157](../../src/Freelancer/Client/Space/Environment/AsteroidBillboardBatch.cpp#L1157) |
-| `ambient_intensity` | float | 1.0 | Ambient lighting multiplier. | [L1166](../../src/Freelancer/Client/Space/Environment/AsteroidBillboardBatch.cpp#L1166) |
-| `color_shift` | float x3 | `1, 1, 1` | Per-channel multiplier of the tint. | [L1170](../../src/Freelancer/Client/Space/Environment/AsteroidBillboardBatch.cpp#L1170) |
+| `shape` | str (whole value) | none | Shape name in the field's shape library. | [L1103](../../src/Freelancer/Client/Space/Environment/AsteroidBillboardBatch.cpp#L1103) |
+| `count` | float, truncated to int | 100 | Number of billboard rocks. The field may raise it to the exclusion manager's maximum. | [L1109](../../src/Freelancer/Client/Space/Environment/AsteroidBillboardBatch.cpp#L1109) |
+| `size` | float x2 | 500 / 100 | Minimum and maximum rock size. The two parameters are swapped when the second is smaller, so order does not matter. | [L1113](../../src/Freelancer/Client/Space/Environment/AsteroidBillboardBatch.cpp#L1113) |
+| `start_dist` | float | 1500 | Distance at which billboards start. | [L1126](../../src/Freelancer/Client/Space/Environment/AsteroidBillboardBatch.cpp#L1126) |
+| `fade_dist_percent` | float | 0.3 | Fraction of the distance used for fading; clamped to `0..1`. | [L1130](../../src/Freelancer/Client/Space/Environment/AsteroidBillboardBatch.cpp#L1130) |
+| `ambient_intensity` | float | 1.0 | Ambient lighting multiplier. | [L1139](../../src/Freelancer/Client/Space/Environment/AsteroidBillboardBatch.cpp#L1139) |
+| `color_shift` | float x3 | `1, 1, 1` | Per-channel multiplier of the tint. | [L1143](../../src/Freelancer/Client/Space/Environment/AsteroidBillboardBatch.cpp#L1143) |
 
 ### 3.5 `[DynamicAsteroids]`
 
@@ -450,14 +450,14 @@ Loaded by `CNebulaEffect::Load(file, zone)` ([NebulaEffect.cpp:621](../../src/Fr
 
 ### 4.5 `[Lightning]`
 
-Whole-nebula lightning ([NebulaLightning::LoadINI, L1319](../../src/Freelancer/Client/Space/Environment/NebulaClouds.cpp#L1319)). The loader assigns no defaults: keys that are absent keep whatever the object held. The first flash is scheduled at a random negative countdown scaled by `gap`.
+Whole-nebula lightning ([NebulaLightning::LoadINI, L1319](../../src/Freelancer/Client/Space/Environment/NebulaClouds.cpp#L1291)). The loader assigns no defaults: keys that are absent keep whatever the object held. The first flash is scheduled at a random negative countdown scaled by `gap`.
 
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
-| `gap` | float | unset | Seconds between flashes. | [L1326](../../src/Freelancer/Client/Space/Environment/NebulaClouds.cpp#L1326) |
-| `color` | float x3 (/255) | unset | Flash colour. | [L1328](../../src/Freelancer/Client/Space/Environment/NebulaClouds.cpp#L1328) |
-| `size` | float | unset | Size. | [L1334](../../src/Freelancer/Client/Space/Environment/NebulaClouds.cpp#L1334) |
-| `duration` | float | unset | Duration of a flash. | [L1336](../../src/Freelancer/Client/Space/Environment/NebulaClouds.cpp#L1336) |
+| `gap` | float | unset | Seconds between flashes. | [L1298](../../src/Freelancer/Client/Space/Environment/NebulaClouds.cpp#L1298) |
+| `color` | float x3 (/255) | unset | Flash colour. | [L1300](../../src/Freelancer/Client/Space/Environment/NebulaClouds.cpp#L1300) |
+| `size` | float | unset | Size. | [L1306](../../src/Freelancer/Client/Space/Environment/NebulaClouds.cpp#L1306) |
+| `duration` | float | unset | Duration of a flash. | [L1308](../../src/Freelancer/Client/Space/Environment/NebulaClouds.cpp#L1308) |
 
 ### 4.6 `[BackgroundLightning]`
 

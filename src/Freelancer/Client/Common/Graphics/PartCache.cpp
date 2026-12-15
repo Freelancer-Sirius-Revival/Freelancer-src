@@ -15,6 +15,7 @@
 #include "EngBase/EngBase.h"
 #include "Render/IRenderPipeline.h"  // IVertexBufferManager
 #include "Render/IMesh.h"
+#include "Render/FvfSize.h"
 #include "RendComp/RendComp.h"
 #include "Render/Slots.h"          // Render::PipelineState
 #include "X86Math/X86Math.h"
@@ -85,33 +86,6 @@ namespace
     }
 } // namespace
 
-// Retail: 0x004061a0
-int FvfTexcoordBlockBytes(unsigned fvf)
-{
-    int total = 0;
-    unsigned setCount = (fvf >> 8) & 0xF;
-    if (setCount == 0)
-        return total;
-
-    unsigned shift = 0x10;
-    unsigned remaining = setCount;
-    do
-    {
-        unsigned code = (fvf >> (shift & 0x1F)) & 3;
-        if (code == D3DFVF_TEXTUREFORMAT2)
-            total += 8;
-        else if (code == D3DFVF_TEXTUREFORMAT3)
-            total += 0xC;
-        else if (code == D3DFVF_TEXTUREFORMAT4)
-            total += 0x10;
-        else if (code == D3DFVF_TEXTUREFORMAT1)
-            total += 4;
-        shift += 2;
-        remaining -= 1;
-    } while (remaining != 0);
-    return total;
-}
-
 // Retail: 0x004058b0
 void PartCacheEntry::FreeBuffers()
 {
@@ -171,27 +145,7 @@ void PartCacheEntry::BuildFromWire(IVMeshWire* wire, Transform const* xform)
     if (remapCount == 0)
         return;
 
-    unsigned fvf = meshHeader->Fvf;
-    unsigned positionBytes = 0;
-    if ((fvf & D3DFVF_XYZB4) == D3DFVF_XYZB4)
-        positionBytes = 0x1C;
-    else if ((fvf & D3DFVF_XYZRHW) == D3DFVF_XYZRHW)
-        positionBytes = 0x10;
-    else if ((fvf & D3DFVF_XYZ) == D3DFVF_XYZ)
-        positionBytes = 0xC;
-
-    unsigned normalBytes = 0;
-    if ((fvf & D3DFVF_NORMAL) != 0)
-        normalBytes = 0xC;
-
-    unsigned colourBytes = 0;
-    if ((fvf & D3DFVF_DIFFUSE) != 0)
-        colourBytes = 4;
-    if ((fvf & D3DFVF_SPECULAR) != 0)
-        colourBytes += 4;
-
-    int texBytes = FvfTexcoordBlockBytes(fvf);
-    unsigned stride = (unsigned)texBytes + colourBytes + normalBytes + positionBytes;
+    unsigned const stride = FvfStride(meshHeader->Fvf);
 
     m_Vertices = new PartCacheVertex[m_VertexCount];
     m_IndexCount = partHeader->Count;
@@ -622,36 +576,7 @@ void PartCache::Draw(ICamera* camera, Transform const* xform)
     VertexMemoryLock lockOut; // vertex buffer, FVF, base vertex, memory
     DALib::g_VertexBuffer->LockVertexMemory(D3DFVF_XYZ | D3DFVF_DIFFUSE, m_TotalVertices, &lockOut);
 
-    // The stride of the locked FVF.
-    unsigned const fvf = (unsigned)lockOut.Listing.Fvf;
-    int positionBytes = 0;
-    if ((fvf & D3DFVF_XYZB4) == D3DFVF_XYZB4)
-    {
-        positionBytes = 0x1c;
-    }
-    else if ((fvf & D3DFVF_XYZRHW) == D3DFVF_XYZRHW)
-    {
-        positionBytes = 0x10;
-    }
-    else if ((fvf & D3DFVF_XYZ) == D3DFVF_XYZ)
-    {
-        positionBytes = 0xc;
-    }
-    int normalBytes = 0;
-    if ((fvf & D3DFVF_NORMAL) != 0)
-    {
-        normalBytes = 0xc;
-    }
-    int colourBytes = 0;
-    if ((fvf & D3DFVF_DIFFUSE) != 0)
-    {
-        colourBytes = 4;
-    }
-    if ((fvf & D3DFVF_SPECULAR) != 0)
-    {
-        colourBytes += 4;
-    }
-    int const stride = FvfTexcoordBlockBytes(fvf) + colourBytes + normalBytes + positionBytes;
+    int const stride = (int)FvfStride(lockOut.Listing.Fvf);
 
     // Every active part's indices rebased by the vertices already placed (a 16-bit add).
     unsigned vertexTotal = 0;

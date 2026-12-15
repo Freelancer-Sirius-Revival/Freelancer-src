@@ -10,7 +10,6 @@
 
 #include "Common/Graphics/EngineLight.h"
 #include "Core/GameOptions.h"
-#include "Common/Graphics/PartCache.h"
 #include "Space/Cameras/SpaceCamera.h"
 #include "Space/SceneObjDraw.h"
 #include "Common/Graphics/ShapeDB.h"
@@ -21,6 +20,7 @@
 #include "Common/Universe.h"
 #include "DACOM/DACOM.h"
 #include "Render/IRenderPipeline.h"
+#include "Render/FvfSize.h"
 
 #include <math.h>
 #include <string.h>
@@ -205,31 +205,6 @@ namespace
         return packed;
     }
 
-    // Position / normal / colour sizes BindCursors derives from an FVF.
-    int FvfPositionBytes(unsigned fvf)
-    {
-        if ((fvf & D3DFVF_XYZB4) == D3DFVF_XYZB4)
-            return 0x1c;
-        if ((fvf & D3DFVF_XYZRHW) == D3DFVF_XYZRHW)
-            return 0x10;
-        if ((fvf & D3DFVF_XYZ) == D3DFVF_XYZ)
-            return 0xc;
-        return 0;
-    }
-
-    int FvfNormalBytes(unsigned fvf)
-    {
-        return (fvf & D3DFVF_NORMAL) != 0 ? 0xc : 0;
-    }
-
-    int FvfColorBytes(unsigned fvf)
-    {
-        int bytes = (fvf & D3DFVF_DIFFUSE) != 0 ? 4 : 0;
-        if ((fvf & D3DFVF_SPECULAR) != 0)
-            bytes += 4;
-        return bytes;
-    }
-
     // The "closing vertex" of both Draw passes: with BILLBOARD_FLAG_CLOSE_LOOP, the saved
     // first vertex written once more.
     void BatchCloseLoop(AsteroidBillboardBatch& batch)
@@ -401,18 +376,16 @@ void AsteroidBillboardBatch::Reset()
 // Retail: 0x0054f830
 void AsteroidBillboardBatch::BindCursors(unsigned char* base, unsigned inFvf)
 {
-    unsigned const ownFvf = (unsigned)Lock.Listing.Fvf;
-    int const vertexStride = FvfTexcoordBlockBytes(ownFvf) + FvfColorBytes(ownFvf) +
-                             FvfNormalBytes(ownFvf) + FvfPositionBytes(ownFvf);
+    // The lock supplies the distance between vertices. The input format locates
+    // the colour and texture coordinates within a vertex.
+    int const vertexStride = (int)FvfStride(Lock.Listing.Fvf);
+    unsigned const colorOffset = FvfPositionSize(inFvf) + FvfNormalSize(inFvf);
 
     PosCursor.Ptr = base;
     PosCursor.Stride = vertexStride;
-
-    ColorCursor.Ptr = base + FvfNormalBytes(inFvf) + FvfPositionBytes(inFvf);
+    ColorCursor.Ptr = base + colorOffset;
     ColorCursor.Stride = vertexStride;
-
-    UVCursor.Ptr =
-        base + FvfColorBytes(inFvf) + FvfNormalBytes(inFvf) + FvfPositionBytes(inFvf);
+    UVCursor.Ptr = base + colorOffset + FvfColorSize(inFvf);
     UVCursor.Stride = vertexStride;
 }
 

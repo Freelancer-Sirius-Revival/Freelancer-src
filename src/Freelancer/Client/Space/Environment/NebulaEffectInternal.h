@@ -17,12 +17,6 @@ void ReadColor255(INIReader& reader, float* out);
 // Ids 10..14 (the DXT formats) have alpha.
 unsigned char TextureFormatHasAlpha(int formatID);
 
-// XYZ/XYZRHW size from FVF low byte.
-int FvfPositionBytes(unsigned char fvfLow);
-
-// Combined size of the diffuse and specular colours in the vertex.
-int FvfDiffuseNormalBytes(unsigned char fvfLow);
-
 // Defined in TexturePanels.cpp.
 // The colour sum the original computes with Vector::operator+= on a colour it holds as a
 // Vector; here the colour is a float[3]. The operand order is the original's.

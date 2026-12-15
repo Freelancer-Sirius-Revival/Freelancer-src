@@ -29,13 +29,13 @@
 #include "DALib/DALib.h"
 #include "EngBase/EngBase.h"
 #include "Render/IRenderPipeline.h"
+#include "Render/FvfSize.h"
 #include "RendComp/RendComp.h"
 #include "Shading/Shading.h"
 #include "Render/Slots.h"
 #include "X86Math/X86Math.h"
 #include "AsteroidBillboardBatch.h" // BillboardVertexCursor
 #include "Space/Effects/EffectVertexBatch.h"
-#include "Common/Graphics/PartCache.h"
 #include "Core/PerfOptions.h"
 #include "Render/RenderPipeline.h"
 #include "Resources/StringIDs.h"
@@ -924,16 +924,13 @@ namespace
         {
             unsigned const fvf = (unsigned)desc.Listing.Fvf;
             unsigned char* const base = static_cast<unsigned char*>(desc.Vertices);
-            int const normalBytes = (fvf & D3DFVF_NORMAL) != 0 ? 0xc : 0;
-            int const diffBytes = FvfDiffuseNormalBytes((unsigned char)fvf);
-            int const posBytes = FvfPositionBytes((unsigned char)fvf) + normalBytes;
-            int const stride = FvfTexcoordBlockBytes(fvf) + (posBytes + diffBytes);
+            int const stride = (int)FvfStride(fvf);
+            unsigned const colorOffset = FvfPositionSize(fvf) + FvfNormalSize(fvf);
             posCursor.Ptr = base;
             posCursor.Stride = stride;
-            diffCursor.Ptr = base + (FvfPositionBytes((unsigned char)fvf) + normalBytes);
+            diffCursor.Ptr = base + colorOffset;
             diffCursor.Stride = stride;
-            uvCursor.Ptr = base + (FvfPositionBytes((unsigned char)fvf) +
-                                   (normalBytes + FvfDiffuseNormalBytes((unsigned char)fvf)));
+            uvCursor.Ptr = base + colorOffset + FvfColorSize(fvf);
             uvCursor.Stride = stride;
         }
     }
@@ -1287,31 +1284,6 @@ unsigned char TextureFormatHasAlpha(int formatID)
     if (formatID >= TEXTURE_FORMAT_DXT1 && formatID <= TEXTURE_FORMAT_DXT5)
         return 1;
     return (unsigned char)(PixelFormatGetDesc(formatID)->HasAlpha & 0xff);
-}
-
-// XYZ/XYZRHW size from FVF low byte.
-// Retail: 0x00552440
-int FvfPositionBytes(unsigned char fvfLow)
-{
-    if ((fvfLow & D3DFVF_XYZB4) == D3DFVF_XYZB4)
-        return 0x1c;
-    if ((fvfLow & D3DFVF_XYZRHW) == D3DFVF_XYZRHW)
-        return 0x10;
-    if ((fvfLow & D3DFVF_XYZ) == D3DFVF_XYZ)
-        return 0xc;
-    return 0;
-}
-
-// Combined size of the diffuse and specular colours in the vertex.
-// Retail: 0x00552480
-int FvfDiffuseNormalBytes(unsigned char fvfLow)
-{
-    int bytes = 0;
-    if ((fvfLow & D3DFVF_DIFFUSE) != 0)
-        bytes = 4;
-    if ((fvfLow & D3DFVF_SPECULAR) != 0)
-        bytes += 4;
-    return bytes;
 }
 
 // [Lightning] INI into the nebula's lightning member; no test of `this`.

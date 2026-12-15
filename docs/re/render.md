@@ -99,6 +99,10 @@ The material is found by the CRC of its name in `IMaterialLibrary` (`FindMateria
 - Only `VMeshWire` (wireframe and collision, primitive `2`) and the client callback of `BigImage` (screen tiles) call `IRPDraw` directly.
 - The submit context is the structure `MaterialSubmitContext` (0x24 bytes). Its fields are indices, the VB listing, an 8-byte scratch with the index base, and the replaced material. They are declared in `src/include/Render/IMaterial.h` and filled by the plugins in the layout of the original.
 
+### Vertex layout
+
+The HUD wireframe, asteroid billboard and nebula paths use [FvfSize.h](../../src/include/Render/FvfSize.h) to find the start of each vertex and its colour and texture coordinates. The original client calculated position size at `0x00552440`, colour size at `0x00552480` and texture coordinate size at `0x004061a0`.
+
 ### HUD target wireframes
 
 The target panel temporarily selects LOD 3 and builds a [part cache](../../src/Freelancer/Client/Common/Graphics/PartCache.cpp) with the root transform set to identity. Each part uses its authored wireframe if available. Otherwise the client counts eligible mesh edges, then copies their vertices and indices. The cache owns the copied buffers. The engine retains the instances.

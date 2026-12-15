@@ -97,9 +97,6 @@ private:
     PartCacheEntry* FindRecord(InstanceIndex instance);
 };
 
-// Byte size of packed FVF texcoord block.
-int FvfTexcoordBlockBytes(unsigned fvf);
-
 // The instance -> saved LOD map BindRendererLods fills and RestoreRendererLods replays.
 typedef std::map<long, int> RendererLODMap;
 
