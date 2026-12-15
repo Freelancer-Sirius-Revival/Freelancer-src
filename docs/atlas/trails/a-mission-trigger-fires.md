@@ -44,7 +44,7 @@ to: Cnd_DistVec"
 
 ## Initial trigger activation
 
-On `MISSION_START`, the script activates all triggers marked `ACTIVE`. [[CMissionScript::ActivateTrigger]] immediately checks each condition. If it already holds, the actions run immediately. Otherwise the trigger joins the active list.
+On `MISSION_START`, [[CMissionScript::ActivateTrigger]] checks each trigger marked `ACTIVE`. If its condition already holds, the actions run immediately. The active list keeps triggers waiting for an event and repeatable triggers that just fired.
 
 :::excerpt CMissionScript::ActivateTrigger
 from: Trigger& trigger = found->second;
@@ -57,7 +57,7 @@ The server sends events to Content.dll through `Server_ControllerDispatch`. For 
 
 :::excerpt CMissionScript::HandleMissionMessage
 from: case Message::CARGO_SCANNED:
-to: DispatchTriggerEvent\(&eventID, messageParms\);
+to: DispatchTriggerEvent\(messageID, messageParms\);
 :::
 
 ## Base docking event
@@ -66,16 +66,16 @@ When a player enters a base, [[Server::IServerImpl::BaseEnter]] sends `BASE_ENTE
 
 :::excerpt CMissionScript::OnBaseEnter
 from: if \(m_NeedsObjectiveRenumber != 0\)
-to: DispatchTriggerEvent\(&eventID, baseEnter\);
+to: DispatchTriggerEvent\(Message::BASE_ENTER, baseEnter\);
 :::
 
 ## Active trigger evaluation
 
-[[CMissionScript::DispatchTriggerEvent]] checks each active trigger that listens for this message. When the condition matches, the trigger runs its actions in order. Repeatable triggers rearm. Others leave the list.
+[[CMissionScript::DispatchTriggerEvent]] checks each active trigger that listens for this message. When the condition matches, [[Trigger::Fire]] runs the actions in order and rearms repeatable triggers. The dispatcher removes completed triggers from the list.
 
 :::excerpt CMissionScript::DispatchTriggerEvent
-from: bool listens = false;
-to: activeIt = m_ActiveTriggers.erase\(activeIt\);
+from: while \(active != m_ActiveTriggers.end\(\)\)
+to: active = m_ActiveTriggers.erase\(active\);
 :::
 
 ## Message matching

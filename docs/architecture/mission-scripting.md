@@ -68,7 +68,7 @@ Act_ActTrig = tr_fp7_cam
 
 Put `nickname` first. [[CMissionScript::LoadTriggerSection]] passes the remaining keys to [[Trigger::Load]]. A trigger needs one `Cnd_` line. Without one, the loader skips the trigger. A second condition replaces the first. To require two events in sequence, have the first trigger activate a second one.
 
-[[CMissionScript::ActivateTrigger]] tests the condition immediately. `Cnd_True` passes even without an event. A distance check needs a server heartbeat, so it waits on the active list. Once a condition passes, [[CMissionScript::DispatchTriggerEvent]] runs the actions in file order. `Act_ActTrig` queues another trigger for activation after the current pass. If two actions queue separate triggers, their IDs determine activation order. To guarantee a sequence, chain them.
+[[CMissionScript::ActivateTrigger]] tests the condition immediately. `Cnd_True` passes even without an event. A distance check needs a server heartbeat, so it waits on the active list. [[CMissionScript::DispatchTriggerEvent]] checks waiting triggers when a matching event arrives. Whether the condition passes at activation or later, [[Trigger::Fire]] runs the actions in file order. `Act_ActTrig` queues another trigger for activation after the current pass. If two actions queue separate triggers, their IDs determine activation order. To guarantee a sequence, chain them.
 
 ```mermaid
 flowchart LR
@@ -82,7 +82,7 @@ flowchart LR
   Queue --> Active
   %% anchor Init -> CMissionScript::ActivateTrigger
   %% anchor Save -> CMissionScript::LoadMissionState
-  %% anchor Fire -> CMissionScript::DispatchTriggerEvent
+  %% anchor Fire -> Trigger::Fire
 ```
 
 ## Ship labels and patrol orders
