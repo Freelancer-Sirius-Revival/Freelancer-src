@@ -63,7 +63,7 @@ The [Code Explorer](../tools/explorer/README.md) displays guides alongside the s
 | [architecture/system-anatomy.md](architecture/system-anatomy.md) | Match New York's zones to patrol routes, NPC spawns, trade lanes and environmental effects. |
 | [architecture/asteroid-fields-and-nebulae.md](architecture/asteroid-fields-and-nebulae.md) | Separate distant billboards from nearby ice and compare distance fog with cloud puffs. |
 | [architecture/ship-anatomy.md](architecture/ship-anatomy.md) | Inspect Defender hardpoints, installed equipment and collision groups during a wing separation. |
-| [architecture/engine-and-light-upgrades.md](architecture/engine-and-light-upgrades.md) | Stock a replacement engine at Manhattan and trace why running lights stay hidden. |
+| [architecture/engine-and-light-upgrades.md](architecture/engine-and-light-upgrades.md) | Buy and flight-test a faster engine, trace a ship trade and change one running light. |
 | [architecture/alchemy-effects.md](architecture/alchemy-effects.md) | Compare a wing ribbon with the particle emitters in a ship explosion. |
 | [architecture/mission-scripting.md](architecture/mission-scripting.md) | Run a checkpoint mission and test how early arrival affects King's dialogue in M01A. |
 | [architecture/thorn-scenes.md](architecture/thorn-scenes.md) | Follow the FP7 opening scene from a mission action to camera movement in a Thorn script. |

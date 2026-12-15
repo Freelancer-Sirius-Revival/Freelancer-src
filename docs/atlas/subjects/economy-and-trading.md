@@ -3,7 +3,7 @@ title: Economy, bases and trading
 summary: Base markets, dealer prices and multiplayer cash and cargo updates.
 icon: economy
 order: 9
-guides: [netcode-authority]
+guides: [netcode-authority, engine-and-light-upgrades]
 ---
 [[CGoodInfo]] defines each good once. [[BaseData]] and [[MarketGoodInfo]] track local prices and stock at each base. The client's NeuroNet dealer screens display the market and send purchase, cargo and credit updates to the server. In multiplayer, the server calculates the purchase price and updates inventory and credits in [[PlayerData]].
 
