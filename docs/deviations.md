@@ -376,6 +376,14 @@ That changes when allocations occur. The allocator can return addresses in a dif
 
 ## Additions for testing and for server logs
 
+### Repeated messages and fallback warnings
+
+The original client writes every occurrence to `FLSpew.txt`. The decomp prints the first message or pair and counts consecutive repeats. Errors and fatal messages always appear in full. Set `spew_collapse_repeats = false` under `[Log]` in `decomp_extended.ini` to see each occurrence.
+
+Two warnings from the original are off by default. To find bases that fall back to their default room, enable `warn_missing_start_location` for single player. To find loadouts that specify a hardpoint for internal equipment, enable `warn_internal_on_hardpoint`.
+
+The original can report a missing MP3 codec even when another decoder works. The decomp reports the file name if the sound fails to load.
+
 ### Client: single-instance guard can be switched off in freelancer.ini
 
 To test multiplayer with several clients on one machine, set `allow_multiple_instances = true` under `[Developer]` in `bin/freelancer.ini`. The key is commented out by default. See [developer switches](developer_switches.md).

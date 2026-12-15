@@ -25,6 +25,17 @@
 // Types and helpers local to this file.
 namespace
 {
+    struct LogMessage
+    {
+        int Flags;
+        char Text[0x400];
+
+        bool Matches(int flags, char const* line) const
+        {
+            return Flags == flags && strcmp(Text, line) == 0;
+        }
+    };
+
     // The log-channel node.
     struct LogEntry
     {
@@ -50,7 +61,16 @@ namespace
         // (re)configure the node's name/routing.
         void Configure(char const* name, int id, int limit, bool flagText, bool flagWindow);
 
-        void Write(char const* line);
+        bool CollapseRepeats;
+        LogMessage Recent[2] = {};
+        unsigned Last = 0;
+        unsigned RepeatLength = 0;  // 1 for a single message, 2 for a warning/trace pair
+        unsigned Skipped = 0;
+
+        void Write(char const* line, int flags = 0);
+        bool IsRepeat(int flags, char const* line);
+        void FlushRepeats();
+        void WriteLine(char const* line);
 
         // Closes the file before the member File is destroyed.
         ~LogEntry();
@@ -109,6 +129,7 @@ namespace
     // Retail: 0x0630b220
     LogEntry::~LogEntry()
     {
+        FlushRepeats();
         LogFile.Close();
     }
 
@@ -119,11 +140,79 @@ namespace
         return e->Active;
     }
 
-    void LogEntry::Write(char const* line)
+    // A warning and its caller's trace can alternate for many frames. Match the whole
+    // pair in order, even when both messages have the same text but different flags.
+    bool LogEntry::IsRepeat(int flags, char const* line)
+    {
+        if (RepeatLength != 2 && Recent[Last].Matches(flags, line))
+            RepeatLength = 1;
+        else if (RepeatLength != 1 && Recent[1 - Last].Matches(flags, line))
+        {
+            RepeatLength = 2;
+            Last = 1 - Last;
+        }
+        else
+            return false;
+
+        ++Skipped;
+        return true;
+    }
+
+    void LogEntry::FlushRepeats()
+    {
+        if (Skipped != 0)
+        {
+            unsigned const copies = Skipped / RepeatLength;
+            if (copies != 0)
+            {
+                char summary[96];
+                sprintf_s(summary, "Previous %s repeated %u more %s.",
+                          RepeatLength == 1 ? "message" : "two messages",
+                          copies, copies == 1 ? "time" : "times");
+                WriteLine(summary);
+            }
+            // A final unpaired warning belongs after the last complete pair.
+            if (Skipped % RepeatLength != 0)
+                WriteLine(Recent[Last].Text);
+
+            Skipped = 0;
+            RepeatLength = 0;
+        }
+        Recent[0].Text[0] = Recent[1].Text[0] = '\0';
+    }
+
+    void LogEntry::Write(char const* line, int flags)
     {
         if (!LogFile.IsOpen())
             return;
+        if (!CollapseRepeats)
+        {
+            WriteLine(line);
+            return;
+        }
 
+        // Hold the stream lock across the comparison and output. Worker threads can
+        // report errors while the main thread is writing to the same channel.
+        FILE* file = LogFile.GetHandle();
+        _lock_file(file);
+        bool const eligible = (flags & 0xf) >= SEVERITY_LEVEL_WARNING && line[0] != '\0';
+        if (!eligible || !IsRepeat(flags, line))
+        {
+            if (!eligible || Skipped != 0)
+                FlushRepeats();
+            if (eligible)
+            {
+                Last = 1 - Last;
+                Recent[Last].Flags = flags;
+                strcpy_s(Recent[Last].Text, line);
+            }
+            WriteLine(line);
+        }
+        _unlock_file(file);
+    }
+
+    void LogEntry::WriteLine(char const* line)
+    {
         FILE* file = LogFile.GetHandle();
         size_t const length = strlen(line);
         bool const addNewline = length != 0 && line[length - 1] != '\n';
@@ -168,7 +257,7 @@ namespace ErrorHandler
     // Returns a list-owned channel, or null if no output is active.
     // Retail: 0x0630b320
     void* __cdecl NewLog(char const* name, int logID, int severityLimit, bool text, bool window,
-                         bool timestamps)
+                         bool timestamps, bool collapseRepeats)
     {
         // The original's operator new returns null on failure and the next read faults; here
         // it throws, so there is no null branch.
@@ -176,6 +265,7 @@ namespace ErrorHandler
         e->Next = nullptr;
         e->ResetDefaults();
         e->Timestamps = timestamps;
+        e->CollapseRepeats = collapseRepeats;
         e->Configure(name, logID, severityLimit, text, window);
 
         if (!LogEntryRefreshActive(e))
@@ -228,6 +318,7 @@ namespace ErrorHandler
         {
             if (logID == -1 || e->LogID == logID)
             {
+                e->FlushRepeats();
                 e->Enabled = false;
                 e->Active = false;
             }
@@ -339,14 +430,16 @@ namespace ErrorHandler
                 char line[0x400];
                 va_list args;
                 va_start(args, format);
-                _vsnprintf(line, sizeof(line), format, args);
+                int const length = _vsnprintf(line, sizeof(line), format, args);
                 va_end(args);
                 line[sizeof(line) - 1] = '\0';
 
                 if (e->Text && severityBits <= 2)
                     _strupr(line);
 
-                e->Write(line);
+                // Different messages can share the same truncated prefix.
+                bool const complete = length >= 0 && (size_t)length < sizeof(line);
+                e->Write(line, complete ? flags : 0);
             }
         }
 

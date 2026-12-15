@@ -105,7 +105,9 @@ Configures the log channels of the error handler (`FDUMP` output). Read once by 
 |---|---|---|---|---|
 | `log` | `[where, kind, severity]` (repeated) | none | One output channel per line. **where**: `$Window` (message box), `$Text` (debugger output), or a file name (the file is created/truncated for each run). **kind**: number or char literal such as `'c'`, default `-1` = all kinds. **severity**: default `100`; messages whose severity number is greater than this limit are dropped (lower number = more severe; the shipped comment lists 0 fatal, 1 error, 2 warning, 3 notice, 4+ trace). Kind and severity are parsed as numbers, so `65540`, `'I'` and `0x10004` are all accepted. | [ErrorHandler.cpp](../../src/Game/Common/Core/ErrorHandler.cpp), [Main.cpp](../../src/Freelancer/Client/Core/Main.cpp) |
 
-After this section the client also opens a fixed channel `FLSpew.txt` in the per-user local data folder (kind -1, severity 7); it is not configured by the INI file. Each channel keeps only the **first 127 characters** of its `where` string. The one-letter kinds in the shipped comment (`R` render, `n` network, `w` warning, `i` instance creation, `r` reputation, `a` archetypes, `c` controllers, `m` missions, `s` second thread, `f` file I/O, `e` explosion/fuse, `d` damage, `A` reload console) come from that comment and from the call sites that raise them; the reader does not check them.
+The client also opens `FLSpew.txt` in the per-user local data folder (kind -1, severity 7). The [client log settings](decomp_extended.md#log) in `decomp_extended.ini` control this file, including timestamps and repeat counts.
+
+Each channel keeps only the **first 127 characters** of its `where` string. The one-letter kinds in the shipped comment (`R` render, `n` network, `w` warning, `i` instance creation, `r` reputation, `a` archetypes, `c` controllers, `m` missions, `s` second thread, `f` file I/O, `e` explosion/fuse, `d` damage, `A` reload console) come from that comment and from the call sites that raise them; the reader does not check them.
 
 ## `[Data]`
 

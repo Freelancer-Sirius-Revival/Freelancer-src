@@ -92,6 +92,7 @@ namespace
     // spew_to_console).
     bool s_SpewToConsole = false;
     bool s_SpewTimestamps = false;
+    bool s_SpewCollapseRepeats = true;
 
     const DecompExtended::Key SPEW_LOG_KEYS[] = {
         DecompExtended::Bool("Log", "spew_log", &s_WriteSpewLog, true, DecompExtended::SIDE_CLIENT,
@@ -101,6 +102,10 @@ namespace
                            DecompExtended::SIDE_CLIENT,
                            "File name of the game's log in the user's local data folder.")
             .FileName(),
+        DecompExtended::Bool("Log", "spew_collapse_repeats", &s_SpewCollapseRepeats, true,
+                           DecompExtended::SIDE_CLIENT,
+                           "Summarize repeated messages or pairs in FLSpew.txt and the optional "
+                           "console. Errors and fatal messages always appear in full."),
         DecompExtended::Bool("Log", "spew_timestamps", &s_SpewTimestamps, false,
                            DecompExtended::SIDE_CLIENT,
                            "Prefix each client log message in FLSpew.txt and the optional console "
@@ -728,7 +733,8 @@ void OpenSpewLog()
 {
     // spew_to_console: a log channel on the console's output.
     if (s_SpewToConsole && AllocConsole() != FALSE)
-        ErrorHandler::NewLog("CONOUT$", -1, 7, false, false, s_SpewTimestamps);
+        ErrorHandler::NewLog("CONOUT$", -1, 7, false, false, s_SpewTimestamps,
+                             s_SpewCollapseRepeats);
 
     char path[MAX_PATH];
     if (!GetUserLocalDataPath(path) || !s_WriteSpewLog)
@@ -738,7 +744,8 @@ void OpenSpewLog()
         return;
     strcat(path, "\\");
     strcat(path, s_SpewFileName);
-    if (ErrorHandler::NewLog(path, -1, 7, false, false, s_SpewTimestamps) != nullptr)
+    if (ErrorHandler::NewLog(path, -1, 7, false, false, s_SpewTimestamps,
+                             s_SpewCollapseRepeats) != nullptr)
         MultiByteToWideChar(CP_UTF8, 0, path, -1, s_CrashReportFiles, MAX_PATH);
 }
 
