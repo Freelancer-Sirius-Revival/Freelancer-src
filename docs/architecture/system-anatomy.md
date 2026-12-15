@@ -250,7 +250,7 @@ For trade lanes the arrival point lies 1,200 m beyond the last ring (`[SpacePop]
 
 ### Formation placement
 
-An encounter file names the arrival methods of each formation (`arrival = all, -tradelane, -object_jump_gate` in `area_defend.ini`). [[PlaceSpawnFormation]] tries the allowed methods in random order until one finds a place:
+An encounter file names the arrival methods of each formation (`arrival = all, -tradelane, -object_jump_gate` in `area_defend.ini`). [[PlaceSpawnFormation]] starts at a random slot and scans forward to the next enabled method, wrapping at the end. A failed launch rules out all dock types for this attempt. If every method fails, the formation stays unplaced.
 
 | Method | `arrival` value | Where the formation appears |
 |---|---|---|

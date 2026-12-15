@@ -250,7 +250,7 @@ void EncounterFormation::ParseArrival(INIReader* reader)
         if (_stricmp(name, "all") == 0)
         {
             Arrival[ARRIVAL_TRADELANE] = set;
-            Arrival[ARRIVAL_UNNAMED_2] = set;
+            Arrival[ARRIVAL_DOCK_ROLL] = set;
             Arrival[ARRIVAL_OBJECT_STATION] = set;
             Arrival[ARRIVAL_OBJECT_DOCKING_RING] = set;
             Arrival[ARRIVAL_OBJECT_JUMP_GATE] = set;

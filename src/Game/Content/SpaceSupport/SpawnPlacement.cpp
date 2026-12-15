@@ -1436,24 +1436,26 @@ bool __cdecl PlaceSpawnFormation(SpawnRequest const* request, CSystemInfo* syste
 
     while (plan->Kind == SPAWN_PLAN_NONE)
     {
-        // No method left -> not placed.
-        size_t index = 0;
-        while (index < methods.size() && methods[index] == 0)
-            ++index;
-        if (index >= methods.size())
+        // Without an arrival key the default enables every slot, including unused slot 0.
+        // Keep zero in the random draw, but never let it keep a failed search alive.
+        size_t first = ARRIVAL_TRADELANE;
+        while (first < methods.size() && methods[first] == 0)
+            ++first;
+        if (first == methods.size())
             return false;
-        // A random start, then the next set method (wrapping).
-        int const count = (int)methods.size();
-        unsigned int pick = (unsigned int)(RandomIndex(count));
-        while (methods[pick % (unsigned int)count] == 0)
-            ++pick;
-        switch (pick % (unsigned int)count)
+
+        // Start anywhere and scan forward, wrapping past the last slot. Disabled
+        // slots therefore increase the chance of picking the next enabled method.
+        size_t pick = RandomIndex((int)methods.size());
+        while (methods[pick] == 0)
+            pick = (pick + 1) % methods.size();
+        switch (pick)
         {
         case ARRIVAL_TRADELANE:
             PlaceOnTradeLane(request, system, zone, plan, blocks);
             methods[ARRIVAL_TRADELANE] = 0;
             break;
-        case ARRIVAL_UNNAMED_2:
+        case ARRIVAL_DOCK_ROLL:
         case ARRIVAL_OBJECT_DOCKING_RING:
         case ARRIVAL_OBJECT_JUMP_GATE:
         case ARRIVAL_OBJECT_STATION:
@@ -1463,7 +1465,7 @@ bool __cdecl PlaceSpawnFormation(SpawnRequest const* request, CSystemInfo* syste
             methods[ARRIVAL_OBJECT_STATION] = 0;
             methods[ARRIVAL_OBJECT_JUMP_GATE] = 0;
             methods[ARRIVAL_OBJECT_DOCKING_RING] = 0;
-            methods[ARRIVAL_UNNAMED_2] = 0;
+            methods[ARRIVAL_DOCK_ROLL] = 0;
             break;
         case ARRIVAL_CRUISE:
             PlaceCruising(request, system, zone, zoneCreationDistance, plan, blocks);
@@ -1474,8 +1476,7 @@ bool __cdecl PlaceSpawnFormation(SpawnRequest const* request, CSystemInfo* syste
             methods[ARRIVAL_BUZZ] = 0;
             break;
         default:
-            // Index 0 (never set by the arrival parser) or above ARRIVAL_BUZZ: nothing; the loop
-            // goes on, as in the original.
+            // A draw of slot zero consumes a roll without trying a placement.
             break;
         }
     }

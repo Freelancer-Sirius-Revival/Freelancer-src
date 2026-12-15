@@ -429,7 +429,7 @@ The decomp checks about 300 places where invalid data or an unexpected state can
 
 - **Missing data or memory.** After a null pointer, failed lookup or failed allocation, the function skips the item or returns its usual failure result. For invalid files, saves or packets, the log identifies the file, section or ID where available.
 - **Buffer limits.** Copies and formatted output stop at the buffer boundary. Lists ignore excess entries. The binary INI reader allows 0x1000 characters for joined parameters and 0x2000 bytes for a line. The log allows 0x400 bytes for a comment. All three original limits were 0x100. Common.dll's `FdumpHook` uses bounded `_vsnprintf`, and `ParseGUID` skips an unused copy of the string tail.
-- **Invalid indices and stalled loops.** The code clamps a count or index, reports a failed lookup or stops a loop that makes no progress.
+- **Invalid indices and stalled loops.** The code clamps a count or index, reports a failed lookup or stops a loop that makes no progress. For example, an encounter formation without an `arrival` entry enables every slot, including unused slot zero. If all real placements fail, `PlaceSpawnFormation` in Content.dll now returns failure. Previously it could keep drawing slot zero forever.
 - **Object lifetime.** Error paths release their allocations. A freed block is neither read nor freed again.
 - **Missing return values.** Empty interface slots and functions with unset results return fixed values. For example, Server.dll's `pub::Reputation::GetAttitude` and `SetAttitude` return -3 for an unknown second vibe. The original can return a leftover address or the bits of a float.
 

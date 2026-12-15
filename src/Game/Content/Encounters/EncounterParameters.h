@@ -61,12 +61,12 @@ struct EncounterShip
 };
 
 // EncounterFormation::Arrival indices, named after the "arrival" keys of ParseArrival.
-// ARRIVAL_UNNAMED_2 has no key of its own ("all" sets it); PlaceAtDock reads only
-// ARRIVAL_OBJECT_DOCKING_RING..ARRIVAL_OBJECT_CAPITAL.
+// "all" gives dock placement an extra slot in the random draw. Only the four
+// object_* slots determine which types of dock PlaceAtDock can use.
 enum ArrivalMethod
 {
     ARRIVAL_TRADELANE = 1,             // "tradelane"
-    ARRIVAL_UNNAMED_2 = 2,
+    ARRIVAL_DOCK_ROLL = 2,
     ARRIVAL_OBJECT_DOCKING_RING = 3,   // "object_docking_ring" (and "object_all")
     ARRIVAL_OBJECT_JUMP_GATE = 4,      // "object_jump_gate" (and "object_all")
     ARRIVAL_OBJECT_STATION = 5,        // "object_station" (and "object_all")
