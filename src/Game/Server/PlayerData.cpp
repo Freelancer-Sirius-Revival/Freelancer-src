@@ -297,7 +297,7 @@ PlayerData::PlayerData()
       GroupMissionID(0), GroupMissionSetBy(0), TotalEarned(0), ClientID(0),
       CheatReported(0), AutosaveSkipPending(0), SaveFailureCount(0), StartingRing{0},
       SelectedCharacter(), WeaponGroupName(), InterfaceState(0), MissionLog(),
-      VisitMap(), VisitedStates(), EquipIDGenerator(), TradeOffer(nullptr),
+      VisitMap(), PendingVisits(), EquipIDGenerator(), TradeOffer(nullptr),
       TradeRequestPartner(0), InboundTradeRequests(), ShipObjectID(0),
       LastBaseID(0), Account(nullptr), SavedCharacters(), CreatedShipID(0),
       CharID(0), ExitedBaseID(0) {
@@ -750,12 +750,10 @@ bool PlayerData::SelectCharacter(CharacterID const& id, unsigned int sessionID) 
     return LoadSelectedCharacter(record, sessionID);
 }
 
-// PlayerData::ShouldQueueVisit -- false when the flags, ORed with the map's entry for key,
-// have both VISIT_SHIPS and VISIT_EQUIPMENT. Callers pass the solar's id and
-// CSolar::GetVisitValue().
+// Ignore pending visits so one drop cannot suppress the remaining items on the wreck.
 // Retail: 0x06d4b200
-bool PlayerData::ShouldQueueVisit(unsigned int key, unsigned char flags) const {
-    std::map<unsigned int, unsigned char>::const_iterator found = VisitMap.find(key);
+bool PlayerData::ShouldQueueVisit(unsigned int solarID, unsigned char flags) const {
+    std::map<unsigned int, unsigned char>::const_iterator found = VisitMap.find(solarID);
     if (found != VisitMap.end()) {
         unsigned char const stored = s_WreckLootOnce ? found->second : (unsigned char)VISIT_SHIPS;
         flags = (unsigned char)(flags | stored);
@@ -765,25 +763,17 @@ bool PlayerData::ShouldQueueVisit(unsigned int key, unsigned char flags) const {
     return true;
 }
 
-// PlayerData::QueueVisit -- push_back onto the pending vector.
 // Retail: 0x06d4b270
-void PlayerData::QueueVisit(unsigned int key, unsigned char flags) {
-    PlayerData::VisitedState state;
-    state.SystemID = key;
-    state.VisitFlags = flags;
-    VisitedStates.push_back(state);
+void PlayerData::QueueVisit(unsigned int solarID, unsigned char flags) {
+    PendingSolarVisit visit;
+    visit.SolarID = solarID;
+    visit.VisitFlags = flags;
+    PendingVisits.push_back(visit);
 }
 
-// ORs visitFlags into the committed byte for systemID (VisitMap),
-// inserting the key when absent. IServerImpl::SetVisitedState calls it once per record.
 // Retail: 0x06d508a0
-void PlayerData::MergeVisitFlags(unsigned int systemID, unsigned char visitFlags) {
-    std::map<unsigned int, unsigned char>::iterator existing = VisitMap.find(systemID);
-    if (existing != VisitMap.end()) {
-        existing->second = (unsigned char)(existing->second | visitFlags);
-    } else {
-        VisitMap[systemID] = visitFlags;
-    }
+void PlayerData::MergeVisitFlags(unsigned int id, unsigned char visitFlags) {
+    VisitMap[id] |= visitFlags;
 }
 
 // CPlayerGroup and pub::Player::SetMsnID always write both, mission first.
@@ -792,22 +782,14 @@ void PlayerData::SetGroupMission(unsigned int missionID, unsigned int setBy) {
     GroupMissionSetBy = setBy;
 }
 
-// PlayerData::FlushPendingVisits -- commits the pending visit queue (VisitedStates) into
-// the persistent visit map (VisitMap), adding VISIT_EQUIPMENT and ORing in the
-// same key's existing flags.
+// A recorded drop adds the equipment bit to the solar's initial visit flags.
 // Retail: 0x06d4b450
 void PlayerData::FlushPendingVisits() {
-    for (size_t index = 0; index < VisitedStates.size(); ++index) {
-        const PlayerData::VisitedState& pending = VisitedStates[index];
-        unsigned char flags = (unsigned char)(pending.VisitFlags | VISIT_EQUIPMENT);
-
-        std::map<unsigned int, unsigned char>::iterator found =
-            VisitMap.find(pending.SystemID);
-        if (found != VisitMap.end())
-            flags = (unsigned char)(flags | found->second);
-        VisitMap[pending.SystemID] = flags;
+    for (size_t index = 0; index < PendingVisits.size(); ++index) {
+        PendingSolarVisit const& visit = PendingVisits[index];
+        MergeVisitFlags(visit.SolarID, (unsigned char)(visit.VisitFlags | VISIT_EQUIPMENT));
     }
-    VisitedStates.clear();
+    PendingVisits.clear();
 }
 
 // PlayerData::CheckForCheats -- the gate at the top of the save/land record writer

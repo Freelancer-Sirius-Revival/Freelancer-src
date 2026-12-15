@@ -46,9 +46,9 @@ enum CheatReason {
 // `PlayerSlot` below is a compatibility alias.
 // ---------------------------------------------------------------------------
 struct PlayerData {
-    // Visit tracking: an entry of the pending queue VisitedStates (see VisitMap).
-    struct VisitedState {
-        unsigned int SystemID;
+    // A wreck may drop several items before the server records the visit.
+    struct PendingSolarVisit {
+        unsigned int SolarID;
         unsigned char VisitFlags;
     };
 
@@ -228,17 +228,11 @@ struct PlayerData {
     // Cargo over the hull's hold size.
     bool HoldOverCapacity() const;
 
-    // Drains the pending-visit queue (VisitedStates) into the committed map (VisitMap),
-    // ORing 8 into every entry's flags. SerializeToFile inlines the same drain before
-    // serializing the map.
+    // Check committed visits while processing the drops, then record them together
+    // when the player leaves or the server saves the character.
+    bool ShouldQueueVisit(unsigned int solarID, unsigned char flags) const;
+    void QueueVisit(unsigned int solarID, unsigned char flags);
     void FlushPendingVisits();
-
-    // Folds the committed byte for key into flags and answers false only when
-    // both 0x10 and 0x08 are then set.
-    bool ShouldQueueVisit(unsigned int key, unsigned char flags) const;
-
-    // Appends {key, flags} to the pending-visit vector.
-    void QueueVisit(unsigned int key, unsigned char flags);
 
     // Defined in CharacterFile.cpp. fileName is a base file name, not a path: the
     // function builds the destination from GetUserDataPath, "Accts" / "Accts\MultiPlayer" and
@@ -350,9 +344,8 @@ struct PlayerData {
     // The slot teardown the destructor runs first. Defined in PlayerData.cpp.
     void Teardown();
 
-    // ORs visitFlags into the committed byte for systemID
-    // (VisitMap), inserting the key when absent. Defined in PlayerData.cpp.
-    void MergeVisitFlags(unsigned int systemID, unsigned char visitFlags);
+    // Preserve earlier discoveries when the client reports new flags for the same ID.
+    void MergeVisitFlags(unsigned int id, unsigned char visitFlags);
 
     // IServerImpl::SetMissionLog's worker: op 0 clears the
     // log, op 1 pushes a signed count of entries to its front. Defined in
@@ -543,15 +536,10 @@ public:
     // -----------------------------------------------------------------------
     std::list<FmtStr> MissionLog;
 
-    // Visit tracking, two containers:
-    //   VisitMap       -- the persistent table
-    //   VisitedStates  -- the pending queue
-    // The flush PlayerData::FlushPendingVisits ORs `entry.VisitFlags | 8` into the map's byte
-    // for each pending key (inserting when absent) and empties the vector; bit 3 marks
-    // "committed". SendVisitedState packs the map (dword key + byte flags per entry, after
-    // a dword count) and sends it to the client.
-    std::map<unsigned int, unsigned char> VisitMap;  // committed visit flags
-    std::vector<VisitedState> VisitedStates;        // pending, flushed by FlushPendingVisits
+    // The saved map includes systems, objects, zones and factions. Only solar
+    // visits from loot drops go through the pending queue.
+    std::map<unsigned int, unsigned char> VisitMap;
+    std::vector<PendingSolarVisit> PendingVisits;
 
     // The per-player counter that hands out sub-object ids for the equipment on this
     // player's ship; the slot teardown calls EquipIDMaker::Reset on logout.
