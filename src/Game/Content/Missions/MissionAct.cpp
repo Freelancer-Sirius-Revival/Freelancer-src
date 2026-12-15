@@ -169,7 +169,7 @@ void CActDeactTrig::Parse(INIReader& reader)
 bool CActDeactTrig::Execute()
 {
     if (m_Mission != nullptr)
-        m_Mission->DeactivateTrigger(&m_TargetTriggerID);
+        m_Mission->DeactivateTrigger(m_TargetTriggerID);
     return true;
 }
 

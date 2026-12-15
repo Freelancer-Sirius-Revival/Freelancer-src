@@ -34,6 +34,7 @@
 #include "DACOM/DACOM.h"
 #include "Common/DecompExtended.h"
 
+#include <algorithm>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
@@ -381,48 +382,37 @@ void Trigger::DeleteContents()
     }
 }
 
+// Mark the trigger complete before an action can dispatch another message.
+void Trigger::Fire()
+{
+    State = TRIGGER_STATE_COMPLETE;
+    for (CAct* action : Actions)
+        action->Execute();
+    if (Repeatable != 0)
+        Rearm();
+}
+
 // Probe the condition at activation. A match can execute all actions before the trigger
 // enters the active list.
 // Retail: 0x06eb82c0
-void CMissionScript::ActivateTrigger(unsigned int const* triggerID)
+void CMissionScript::ActivateTrigger(unsigned int triggerID)
 {
-    TriggerMap::iterator found = m_TriggerMap.find(*triggerID);
+    TriggerMap::iterator found = m_TriggerMap.find(triggerID);
     if (found == m_TriggerMap.end())
         return;
 
-    // The whole active list is walked (no early exit).
-    bool alreadyActive = false;
-    std::list<TriggerMap::iterator>::iterator activeIt = m_ActiveTriggers.begin();
-    for (; activeIt != m_ActiveTriggers.end(); ++activeIt)
+    for (TriggerMap::iterator active : m_ActiveTriggers)
     {
-        if ((*activeIt)->first == *triggerID)
-            alreadyActive = true;
+        if (active == found)
+            return;
     }
-    if (alreadyActive)
-        return;
 
     Trigger& trigger = found->second;
-    trigger.State = TRIGGER_STATE_ACTIVE;
-    if (trigger.Condition != nullptr)
-        trigger.Condition->OnActivate();
+    trigger.Rearm();
 
-    // State is re-read; the condition is called without a null check. -1 is no message id:
-    // the activation probe.
-    if (trigger.State == TRIGGER_STATE_ACTIVE &&
-        trigger.Condition->Matches((Message)(-1), nullptr))
-    {
-        trigger.State = TRIGGER_STATE_COMPLETE;
-        std::list<CAct*>::iterator actIt = trigger.Actions.begin();
-        for (; actIt != trigger.Actions.end(); ++actIt)
-            (*actIt)->Execute();
-        // Same as Trigger::Rearm.
-        if (trigger.Repeatable != 0)
-        {
-            trigger.State = TRIGGER_STATE_ACTIVE;
-            if (trigger.Condition != nullptr)
-                trigger.Condition->OnActivate();
-        }
-    }
+    // A condition can change state during OnActivate. The initial check has no event payload.
+    if (trigger.State == TRIGGER_STATE_ACTIVE && trigger.Condition->Matches((Message)-1, nullptr))
+        trigger.Fire();
 
     if (trigger.State != TRIGGER_STATE_COMPLETE)
         m_ActiveTriggers.push_back(found);
@@ -430,14 +420,14 @@ void CMissionScript::ActivateTrigger(unsigned int const* triggerID)
 
 // Cancel queued activation even if the trigger is already inactive.
 // Retail: 0x06eb83e0
-void CMissionScript::DeactivateTrigger(unsigned int const* triggerID)
+void CMissionScript::DeactivateTrigger(unsigned int triggerID)
 {
     // Only the first active node with this key whose trigger is not COMPLETE.
     std::list<TriggerMap::iterator>::iterator activeIt = m_ActiveTriggers.begin();
     for (; activeIt != m_ActiveTriggers.end(); ++activeIt)
     {
         Trigger& trigger = (*activeIt)->second;
-        if ((*activeIt)->first == *triggerID && trigger.State != TRIGGER_STATE_COMPLETE)
+        if ((*activeIt)->first == triggerID && trigger.State != TRIGGER_STATE_COMPLETE)
         {
             trigger.State = TRIGGER_STATE_INACTIVE;
             m_ActiveTriggers.erase(activeIt);
@@ -445,65 +435,41 @@ void CMissionScript::DeactivateTrigger(unsigned int const* triggerID)
         }
     }
 
-    std::map<unsigned int, unsigned int>::iterator pendingIt = m_PendingActivations.begin();
-    while (pendingIt != m_PendingActivations.end())
-    {
-        if (pendingIt->first == *triggerID)
-            pendingIt = m_PendingActivations.erase(pendingIt);
-        else
-            ++pendingIt;
-    }
+    m_PendingActivations.erase(triggerID);
 }
 
 // Mark matching triggers complete before running actions. Drain queued activations last.
 // Retail: 0x06eb9af0
-void CMissionScript::DispatchTriggerEvent(Message const* eventID, void const* eventParms)
+void CMissionScript::DispatchTriggerEvent(Message eventID, void const* eventParms)
 {
-    std::list<TriggerMap::iterator>::iterator activeIt = m_ActiveTriggers.begin();
-    while (activeIt != m_ActiveTriggers.end())
+    std::list<TriggerMap::iterator>::iterator active = m_ActiveTriggers.begin();
+    while (active != m_ActiveTriggers.end())
     {
-        Trigger& trigger = (*activeIt)->second;
-
-        bool listens = false;
-        std::vector<Message>::iterator eventIt = trigger.EventIDs.begin();
-        for (; eventIt != trigger.EventIDs.end(); ++eventIt)
+        Trigger& trigger = (*active)->second;
+        if (trigger.State != TRIGGER_STATE_ACTIVE ||
+            std::find(trigger.EventIDs.begin(), trigger.EventIDs.end(), eventID) == trigger.EventIDs.end())
         {
-            if (*eventIt == *eventID)
-            {
-                listens = true;
-                break;
-            }
+            ++active;
+            continue;
         }
 
-        // Only ACTIVE triggers are evaluated; others are skipped, never erased.
-        if (listens && trigger.State == TRIGGER_STATE_ACTIVE)
-        {
-            if (trigger.Condition->Matches(*eventID, eventParms))
-            {
-                trigger.State = TRIGGER_STATE_COMPLETE;
-                std::list<CAct*>::iterator actIt = trigger.Actions.begin();
-                for (; actIt != trigger.Actions.end(); ++actIt)
-                    (*actIt)->Execute();
-                if (trigger.Repeatable != 0)
-                    trigger.Rearm();
-            }
-            if (trigger.State == TRIGGER_STATE_COMPLETE)
-            {
-                activeIt = m_ActiveTriggers.erase(activeIt);
-                continue;
-            }
-        }
-        ++activeIt;
+        if (trigger.Condition->Matches(eventID, eventParms))
+            trigger.Fire();
+
+        // A repeatable trigger may already be active again.
+        if (trigger.State == TRIGGER_STATE_COMPLETE)
+            active = m_ActiveTriggers.erase(active);
+        else
+            ++active;
     }
 
-    // Drain the pending map front to back. The original also looks the source id up in the
-    // trigger map and discards the result; that lookup has no side effect and is left out.
+    // Act_ActTrig queues activations so new triggers do not see the event that created them.
     while (!m_PendingActivations.empty())
     {
         std::map<unsigned int, unsigned int>::iterator first = m_PendingActivations.begin();
         unsigned int targetID = first->first;
         m_PendingActivations.erase(first);
-        ActivateTrigger(&targetID);
+        ActivateTrigger(targetID);
     }
     m_PendingActivations.clear();
 }
@@ -553,7 +519,7 @@ void CMissionScript::ActivateInitialMissionTriggers()
 {
     std::map<unsigned int, unsigned int>::iterator it = m_InitiallyActive.begin();
     for (; it != m_InitiallyActive.end(); ++it)
-        ActivateTrigger(&it->first);
+        ActivateTrigger(it->first);
 }
 
 // Helpers local to this file.
@@ -794,8 +760,7 @@ void CMissionScript::UpdateObjectiveTimer(Message messageID, void const* message
 // Retail: 0x06ebab90
 void CMissionScript::OnNpcSystemEnter(void const* parms)
 {
-    Message eventID = Message::NPC_SYSTEM_ENTER;
-    DispatchTriggerEvent(&eventID, parms);
+    DispatchTriggerEvent(Message::NPC_SYSTEM_ENTER, parms);
 }
 
 // Record the transition before invoking handlers. Report success to the story afterwards.
@@ -951,6 +916,62 @@ void CMissionScript::LoadMission(INIReader* reader)
     }
 }
 
+// The mission object writes its sections between the script state and the end marker.
+void CMissionScript::OnPlayerSave(pub::Controller::PlayerSaveMessage const* save)
+{
+    if (save->PlayerID != PlayerID || !pub::SinglePlayer())
+        return;
+
+    FILE* file = save->File;
+    fprintf(file, "\n[MissionState]\n");
+    SaveMissionState(file);
+    CMissionObject::HandleMissionMessage(Message::PLAYER_SAVE, save);
+    fprintf(file, "\n[BStoryMissionDone]\n");
+    TriggerSavePending = 0;
+}
+
+// Restore the reader position so the base handler can consume the same save.
+void CMissionScript::OnPlayerLoad(pub::Controller::PlayerLoadMessage const* load)
+{
+    PlayerState = FindContentPlayerState(PlayerID);
+    if (PlayerState == nullptr)
+    {
+        PendingDestroy = 1;
+        SetPlayer(0);
+        return;
+    }
+    if (load->PlayerID != PlayerID)
+        return;
+
+    INIReader* reader = load->Reader;
+    INIReader::State savedState;
+    reader->GetState(savedState);
+    reader->Reset();
+    LoadMissionState(reader);
+    reader->SetState(savedState);
+}
+
+// Accepting the reputation offer changes the listed factions before triggers see the answer.
+void CMissionScript::OnPopUpDialog(pub::Controller::PopUpDialogMessage const* dialog)
+{
+    if (dialog->PlayerID != PlayerID)
+        return;
+    if (m_RepPopUpShown != 0)
+    {
+        if ((dialog->Buttons & POP_UP_BUTTON_YES) != 0)
+        {
+            float const ACCEPTED_REPUTATION = 0.6f;
+            int playerRep = -1;
+            pub::Player::GetRep(PlayerID, playerRep);
+            for (unsigned int group : m_RepPopUpGroups)
+                pub::Reputation::SetReputation(playerRep, group, ACCEPTED_REPUTATION);
+            m_RepPopUpArmed = 0;
+        }
+        m_RepPopUpShown = 0;
+    }
+    DispatchTriggerEvent(Message::POP_UP_DIALOG, dialog);
+}
+
 // Some events need the base handler first. Afterwards update the NN path and nags unless
 // the mission is ending, then apply any requested state change.
 // Retail: 0x06eb8f50
@@ -960,7 +981,6 @@ void CMissionScript::HandleMissionMessage(Message messageID, void const* message
     if (FindContentPlayerState(PlayerID) == nullptr)
         return;
 
-    Message eventID = messageID;
     bool dispatchToBase = true;
 
     switch (messageID)
@@ -995,50 +1015,19 @@ void CMissionScript::HandleMissionMessage(Message messageID, void const* message
     case Message::ENCOUNTER_LAUNCHED:
     case Message::RUMOR_HEARD:
     case Message::TETHER_OBJECT:
-        DispatchTriggerEvent(&eventID, messageParms);
+        DispatchTriggerEvent(messageID, messageParms);
         break;
     case Message::PLAYER_SAVE:
-    {
+        OnPlayerSave(static_cast<pub::Controller::PlayerSaveMessage const*>(messageParms));
         dispatchToBase = false;
-        pub::Controller::PlayerSaveMessage const* const save =
-            static_cast<pub::Controller::PlayerSaveMessage const*>(messageParms);
-        if (save->PlayerID != PlayerID || !pub::SinglePlayer())
-            break;
-        FILE* file = save->File;
-        fprintf(file, "\n[MissionState]\n");
-        SaveMissionState(file);
-        CMissionObject::HandleMissionMessage(messageID, messageParms);
-        fprintf(file, "\n[BStoryMissionDone]\n");
-        TriggerSavePending = 0;
         break;
-    }
     case Message::PLAYER_LOAD:
-    {
-        pub::Controller::PlayerLoadMessage const* const load =
-            static_cast<pub::Controller::PlayerLoadMessage const*>(messageParms);
-        PlayerState = FindContentPlayerState(PlayerID);
-        if (PlayerState == nullptr)
-        {
-            PendingDestroy = 1;
-            SetPlayer(0);
-        }
-        else if (load->PlayerID == PlayerID)
-        {
-            INIReader* reader = load->Reader;
-            INIReader::State savedState;
-            reader->GetState(savedState);
-            reader->Reset();
-            LoadMissionState(reader);
-            reader->SetState(savedState);
-        }
-        // The CMissionObject body only while a player state is live.
-        if (FindContentPlayerState(PlayerID) == nullptr)
-            dispatchToBase = false;
+        OnPlayerLoad(static_cast<pub::Controller::PlayerLoadMessage const*>(messageParms));
+        dispatchToBase = FindContentPlayerState(PlayerID) != nullptr;
         break;
-    }
     case Message::PLAYER_LAUNCH:
         if (static_cast<pub::Controller::PlayerLaunchMessage const*>(messageParms)->PlayerID == PlayerID)
-            DispatchTriggerEvent(&eventID, messageParms);
+            DispatchTriggerEvent(messageID, messageParms);
         break;
     case Message::PLAYER_LOGIN:
     case Message::SYSTEM_LOADED:
@@ -1067,7 +1056,7 @@ void CMissionScript::HandleMissionMessage(Message messageID, void const* message
         // The trigger event, then the cargo sub-object into the loot record.
         LootAcquiredMessage const* const acquired =
             static_cast<LootAcquiredMessage const*>(messageParms);
-        DispatchTriggerEvent(&eventID, messageParms);
+        DispatchTriggerEvent(messageID, messageParms);
         MissionLoot* found = FindLootByID(&acquired->LootID);
         if (found != nullptr)
             found->SubObjID = acquired->SubObjID;
@@ -1088,9 +1077,8 @@ void CMissionScript::HandleMissionMessage(Message messageID, void const* message
         float deltaSeconds = *static_cast<float const*>(messageParms);
         m_ElapsedTime = deltaSeconds + m_ElapsedTime;
         TickTimers(deltaSeconds);
-        DispatchTriggerEvent(&eventID, &deltaSeconds);
-        eventID = Message::TETHER_OBJECT;
-        DispatchTriggerEvent(&eventID, nullptr);
+        DispatchTriggerEvent(messageID, &deltaSeconds);
+        DispatchTriggerEvent(Message::TETHER_OBJECT, nullptr);
         break;
     }
     case Message::ABORT_MISSION:
@@ -1107,7 +1095,7 @@ void CMissionScript::HandleMissionMessage(Message messageID, void const* message
         {
             if (PlayerState->GetBaseRecord() != nullptr)
                 m_CurrentLocationID = location->LocationID;
-            DispatchTriggerEvent(&eventID, messageParms);
+            DispatchTriggerEvent(messageID, messageParms);
         }
         break;
     }
@@ -1128,29 +1116,8 @@ void CMissionScript::HandleMissionMessage(Message messageID, void const* message
         break;
     }
     case Message::POP_UP_DIALOG:
-    {
-        // The answer to the reputation pop-up.
-        pub::Controller::PopUpDialogMessage const* const dialog =
-            static_cast<pub::Controller::PopUpDialogMessage const*>(messageParms);
-        if (dialog->PlayerID == PlayerID)
-        {
-            if (m_RepPopUpShown != 0)
-            {
-                if ((dialog->Buttons & POP_UP_BUTTON_YES) != 0)
-                {
-                    int playerRep = -1;
-                    pub::Player::GetRep(PlayerID, playerRep);
-                    std::vector<unsigned int>::iterator groupIt = m_RepPopUpGroups.begin();
-                    for (; groupIt != m_RepPopUpGroups.end(); ++groupIt)
-                        pub::Reputation::SetReputation(playerRep, *groupIt, 0.6f);
-                    m_RepPopUpArmed = 0;
-                }
-                m_RepPopUpShown = 0;
-            }
-            DispatchTriggerEvent(&eventID, messageParms);
-        }
+        OnPopUpDialog(static_cast<pub::Controller::PopUpDialogMessage const*>(messageParms));
         break;
-    }
     case Message::SPACE_ENTER:
     {
         CMissionObject::HandleMissionMessage(messageID, messageParms);
@@ -1164,7 +1131,7 @@ void CMissionScript::HandleMissionMessage(Message messageID, void const* message
     case Message::SPACE_EXIT:
         CMissionObject::HandleMissionMessage(messageID, messageParms);
         if (static_cast<pub::Controller::SpaceExitMessage const*>(messageParms)->PlayerID == PlayerID)
-            DispatchTriggerEvent(&eventID, messageParms);
+            DispatchTriggerEvent(messageID, messageParms);
         dispatchToBase = false;
         break;
     case Message::OBJECT_DESTROYED:
@@ -1172,7 +1139,7 @@ void CMissionScript::HandleMissionMessage(Message messageID, void const* message
         break;
     case Message::SYSTEM_EXIT:
         if (static_cast<pub::Controller::SystemExitMessage const*>(messageParms)->PlayerID == PlayerID)
-            DispatchTriggerEvent(&eventID, messageParms);
+            DispatchTriggerEvent(messageID, messageParms);
         break;
     case Message::SYSTEM_ENTER:
     {
@@ -1219,7 +1186,7 @@ void CMissionScript::HandleMissionMessage(Message messageID, void const* message
         {
             RegisterNpc(npcParms);
             SubmitNpcPersonality(npc, PILOT_NO_FLEE);
-            DispatchTriggerEvent(&eventID, messageParms);
+            DispatchTriggerEvent(messageID, messageParms);
         }
         break;
     }
@@ -1274,8 +1241,7 @@ void CMissionScript::OnBaseEnter(pub::Controller::BaseMessage const* baseEnter)
         m_NNPath.Rebuild();
         m_NNPath.SendObjectives(false, false);
     }
-    Message eventID = Message::BASE_ENTER;
-    DispatchTriggerEvent(&eventID, baseEnter);
+    DispatchTriggerEvent(Message::BASE_ENTER, baseEnter);
 }
 
 // Stop scenes and keep unfinished scripts for the next visit.
@@ -1313,8 +1279,7 @@ void CMissionScript::OnBaseExit(pub::Controller::BaseMessage const* baseExit)
             sceneIt->Handle = -1;
         }
     }
-    Message eventID = Message::BASE_EXIT;
-    DispatchTriggerEvent(&eventID, baseExit);
+    DispatchTriggerEvent(Message::BASE_EXIT, baseExit);
 }
 
 // Finish non-repeatable scenes for the selected character before notifying triggers.
@@ -1344,8 +1309,7 @@ void CMissionScript::OnCharacterSelect(pub::Controller::BarCharacterSelectMessag
         character->SetBehavior((unsigned long)(-1));
         it->Finished = 1;
     }
-    Message eventID = Message::GF_OBJ_SELECT;
-    DispatchTriggerEvent(&eventID, select);
+    DispatchTriggerEvent(Message::GF_OBJ_SELECT, select);
 }
 
 // Release finished scenes while preserving roles shared with unfinished scenes in this room.
@@ -1386,18 +1350,16 @@ void CMissionScript::OnLocationExit(pub::Controller::LocationMessage const* loca
             it = m_RTCScripts.erase(it);
         }
     }
-    Message eventID = Message::LOCATION_EXIT;
-    DispatchTriggerEvent(&eventID, location);
+    DispatchTriggerEvent(Message::LOCATION_EXIT, location);
 }
 
 // Fire response triggers before replacing the previous mission and joining as a group.
 // Retail: 0x06eba030
 void CMissionScript::OnOfferResponse(pub::Controller::MissionResponseMessage const* response)
 {
-    Message eventID = Message::MISSION_RESPONSE;
     if (response->Accepted == 0 || FindContentPlayerState(PlayerID) == nullptr)
     {
-        DispatchTriggerEvent(&eventID, response);
+        DispatchTriggerEvent(Message::MISSION_RESPONSE, response);
         return;
     }
     // An empty FmtStr shown as MISSION_MSG_PRUNE_HISTORY, broadcast.
@@ -1406,7 +1368,7 @@ void CMissionScript::OnOfferResponse(pub::Controller::MissionResponseMessage con
         pub::Player::DisplayMissionMessage(PlayerID, emptyMsg,
                                            MISSION_MSG_PRUNE_HISTORY, true);
     }
-    DispatchTriggerEvent(&eventID, response);
+    DispatchTriggerEvent(Message::MISSION_RESPONSE, response);
     if (m_StoryEvents != nullptr)
         m_StoryEvents->OnMissionEvent(STORY_MISSION_EVENT_JOINED, (unsigned int)m_JoinedChapter, ControllerID);
     // Another live mission of the player is destroyed and left.
@@ -1441,8 +1403,7 @@ void CMissionScript::OnSpaceEnter(pub::Controller::SpaceEnterMessage const* spac
         hint.AssignCost(*it);
         pub::Player::LoadHint(PlayerID, &hint);
     }
-    Message eventID = Message::SPACE_ENTER;
-    DispatchTriggerEvent(&eventID, spaceEnter);
+    DispatchTriggerEvent(Message::SPACE_ENTER, spaceEnter);
     if (!m_NNPath.IsActive())
     {
         RenumberAllObjectives();
@@ -1460,8 +1421,7 @@ void CMissionScript::OnSpaceEnter(pub::Controller::SpaceEnterMessage const* spac
 // Retail: 0x06ebaae0
 void CMissionScript::OnObjectDestroyed(ObjectDestroyedMessage const* destroyed)
 {
-    Message eventID = Message::OBJECT_DESTROYED;
-    DispatchTriggerEvent(&eventID, destroyed);
+    DispatchTriggerEvent(Message::OBJECT_DESTROYED, destroyed);
     // The first friendly-fire label naming the destroyed object is dropped.
     std::list<FixedString<0x30>>::iterator it = m_FriendlyFireOffLabels.begin();
     for (; it != m_FriendlyFireOffLabels.end(); ++it)
@@ -1483,8 +1443,7 @@ void CMissionScript::OnSystemEnter(pub::Controller::SystemEnterMessage const* sy
 {
     if (systemEnter->PlayerID != PlayerID || FindContentPlayerState(PlayerID) == nullptr)
         return;
-    Message eventID = Message::SYSTEM_ENTER;
-    DispatchTriggerEvent(&eventID, systemEnter);
+    DispatchTriggerEvent(Message::SYSTEM_ENTER, systemEnter);
     CContentPlayerShip* const ship = PlayerState->GetShipObject();
     if (ship == nullptr)
         return;
@@ -1493,8 +1452,7 @@ void CMissionScript::OnSystemEnter(pub::Controller::SystemEnterMessage const* sy
     npcEnter.ShipID = ship->SpaceObjID;
     npcEnter.SystemID = systemEnter->SystemID;
     npcEnter.ArrivalObjID = (systemEnter->OtherSystemID & ID_VALUE_MASK) != 0 ? systemEnter->ArrivalObjID : 0;
-    eventID = Message::NPC_SYSTEM_ENTER;
-    DispatchTriggerEvent(&eventID, &npcEnter);
+    DispatchTriggerEvent(Message::NPC_SYSTEM_ENTER, &npcEnter);
 }
 
 // Retail: 0x06eba1f0

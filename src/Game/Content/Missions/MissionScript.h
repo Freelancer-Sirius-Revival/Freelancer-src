@@ -57,6 +57,7 @@ struct Trigger
 
     // State = ACTIVE, then Condition->OnActivate() when set.
     void Rearm();
+    void Fire();
 
     // Deletes Condition and every action.
     void DeleteContents();
@@ -310,16 +311,12 @@ public:
     // ("nickname" builds and inserts a trigger through Trigger::Load, "State" is read and dropped).
     void LoadTriggerSection(INIReader* reader);
 
-    // Activate the trigger with *triggerID (no-op when unknown or already listed).
-    void ActivateTrigger(unsigned int const* triggerID);
-
-    // Drop *triggerID from the active list (State = INACTIVE) and from the
-    // pending-activation map.
-    void DeactivateTrigger(unsigned int const* triggerID);
-
-    // Run message *eventID through the active triggers, then drain pending activations queued
-    // by Act_ActTrig.
-    void DispatchTriggerEvent(pub::Controller::Message const* eventID, void const* eventParms);
+    void ActivateTrigger(unsigned int triggerID);
+    void DeactivateTrigger(unsigned int triggerID);
+    void DispatchTriggerEvent(pub::Controller::Message eventID, void const* eventParms);
+    void OnPlayerSave(pub::Controller::PlayerSaveMessage const* save);
+    void OnPlayerLoad(pub::Controller::PlayerLoadMessage const* load);
+    void OnPopUpDialog(pub::Controller::PopUpDialogMessage const* dialog);
 
     // Every script of m_RTCScripts whose path equals path->Data is marked finished; when the
     // player stands in the mission's location (m_CurrentLocationID) of their base, the bar

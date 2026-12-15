@@ -4,7 +4,7 @@ Each `[Trigger]` section takes exactly one of the 44 `Cnd_*` conditions below. T
 
 ## File location / how it is found
 
-Story missions (`Missions\Mnn\mnn.ini`) and [generic missions](missions.md#file-location--how-it-is-found) use the same conditions. `OpenContentDataINI` opens both types of script relative to the Data path. The parser looks up each key in `CND_FACTORY` without regard to case ([MissionScript.cpp:109](../../src/Game/Content/Missions/MissionScript.cpp#L109)). The condition classes are in [MissionCnd.cpp](../../src/Game/Content/Missions/MissionCnd.cpp). For conditions that save progress, the table lists the line each class reads and writes in [`[TriggerSave]`](missions-saves.md).
+Story missions (`Missions\Mnn\mnn.ini`) and [generic missions](missions.md#file-location--how-it-is-found) use the same conditions. `OpenContentDataINI` opens both types of script relative to the Data path. The parser looks up each key in `CND_FACTORY` without regard to case ([MissionScript.cpp:110](../../src/Game/Content/Missions/MissionScript.cpp#L110)). The condition classes are in [MissionCnd.cpp](../../src/Game/Content/Missions/MissionCnd.cpp). For conditions that save progress, the table lists the line each class reads and writes in [`[TriggerSave]`](missions-saves.md).
 
 ## Conventions
 
@@ -67,4 +67,4 @@ Story missions (`Missions\Mnn\mnn.ini`) and [generic missions](missions.md#file-
 
 ### Trigger events used (`Wakes on`)
 
-The mission polls `Cnd_True`, `Cnd_Timer`, `Cnd_HasMsn`, `Cnd_InSpace`, `Cnd_InTradelane`, `Cnd_InZone`, `Cnd_CmpToPlane`, `Cnd_DistShip`, `Cnd_DistVec`, `Cnd_DistVecLbl`, `Cnd_DistCircle`, `Cnd_WatchTrigger`, `Cnd_WatchVibe` on each heartbeat. Other conditions respond to the events listed in the table. `CND_FACTORY` defines the events in [MissionScript.cpp:109](../../src/Game/Content/Missions/MissionScript.cpp#L109). Mission scripts cannot change this mapping.
+The mission polls `Cnd_True`, `Cnd_Timer`, `Cnd_HasMsn`, `Cnd_InSpace`, `Cnd_InTradelane`, `Cnd_InZone`, `Cnd_CmpToPlane`, `Cnd_DistShip`, `Cnd_DistVec`, `Cnd_DistVecLbl`, `Cnd_DistCircle`, `Cnd_WatchTrigger`, `Cnd_WatchVibe` on each heartbeat. Other conditions respond to the events listed in the table. `CND_FACTORY` defines the events in [MissionScript.cpp:110](../../src/Game/Content/Missions/MissionScript.cpp#L110). Mission scripts cannot change this mapping.

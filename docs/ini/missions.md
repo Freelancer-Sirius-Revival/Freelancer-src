@@ -30,7 +30,7 @@ The tables follow `src/Game/Content/` and list accepted values where the code ch
 
 ## Load order inside a mission file
 
-`CMissionScript::LoadMission` ([MissionScript.cpp:912](../../src/Game/Content/Missions/MissionScript.cpp#L912)) first calls the base `CMissionObject::LoadMission` ([MissionObjectLoad.cpp:586](../../src/Game/Content/Missions/MissionObjectLoad.cpp#L586)), which processes the first-pass sections in file order. The script loader then rewinds to read `[Trigger]`, `[NPC]` and `[Dialog]` (to register costumes). Both passes silently skip unknown headers.
+`CMissionScript::LoadMission` ([MissionScript.cpp:877](../../src/Game/Content/Missions/MissionScript.cpp#L877)) first calls the base `CMissionObject::LoadMission` ([MissionObjectLoad.cpp:586](../../src/Game/Content/Missions/MissionObjectLoad.cpp#L586)), which processes the first-pass sections in file order. The script loader then rewinds to read `[Trigger]`, `[NPC]` and `[Dialog]` (to register costumes). Both passes silently skip unknown headers.
 
 | Header | Pass | Meaning | Section |
 |---|---|---|---|
@@ -187,7 +187,7 @@ Scripted comm conversation, started by `Act_StartDialog`. Read by `MissionDialog
 
 The game groups lines by speaker. Each line records the previous line's comm ID in file order, starting with 0. A previous ID of 0 marks a possible opening line. The game scans speakers in internal order and plays the last such line it finds after 0.5 seconds (1 second for a player target). It queues the remaining lines on their speakers.
 
-Pass 2 ([MissionScript.cpp:912](../../src/Game/Content/Missions/MissionScript.cpp#L912)) additionally scans every `line` whose value 1 is `Player` (case-insensitive) and registers the costume of the speaker (value 0) with the mission so it can be shown in the player's comm window.
+Pass 2 ([MissionScript.cpp:877](../../src/Game/Content/Missions/MissionScript.cpp#L877)) additionally scans every `line` whose value 1 is `Player` (case-insensitive) and registers the costume of the speaker (value 0) with the mission so it can be shown in the player's comm window.
 
 ## `[MetaBehavior]`
 
@@ -224,19 +224,19 @@ The whole source line is kept by the guide (`GetLinePtr`) so that the save game 
 
 ## `[Trigger]`
 
-Use a separate `[Trigger]` section for each trigger and put `nickname` first. The parsers are `CMissionScript::LoadTriggerSection` ([MissionScript.cpp:318](../../src/Game/Content/Missions/MissionScript.cpp#L318)) and `Trigger::Load` ([MissionScript.cpp:259](../../src/Game/Content/Missions/MissionScript.cpp#L259)). `Trigger::Load` ignores additional `nickname` lines. Keys before the first `nickname` have no effect, even `State`, which the loader reads and discards. If another section already defines that nickname, the loader skips the whole section.
+Use a separate `[Trigger]` section for each trigger and put `nickname` first. The parsers are `CMissionScript::LoadTriggerSection` ([MissionScript.cpp:319](../../src/Game/Content/Missions/MissionScript.cpp#L319)) and `Trigger::Load` ([MissionScript.cpp:260](../../src/Game/Content/Missions/MissionScript.cpp#L260)). `Trigger::Load` ignores additional `nickname` lines. Keys before the first `nickname` have no effect, even `State`, which the loader reads and discards. If another section already defines that nickname, the loader skips the whole section.
 
 | Key / entry | Values (positional) | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|---|
-| `nickname` | 0: name | id | n/a | Trigger id used by `Act_ActTrig`, `Act_DeactTrig`, `Cnd_WatchTrigger`, `Act_Save`. | [MissionScript.cpp:323](../../src/Game/Content/Missions/MissionScript.cpp#L323) |
-| `InitState` | 0 | str | `INACTIVE` | `ACTIVE`, `INACTIVE` or `COMPLETE` (case-insensitive); any other word leaves the state `INACTIVE`. Triggers that are `ACTIVE` at load are activated by the mission-start message. | [MissionScript.cpp:294](../../src/Game/Content/Missions/MissionScript.cpp#L294) |
-| `repeatable` | 0 | bool | false | `true` re-arms the trigger after it fires; `false` has no effect. | [MissionScript.cpp:305](../../src/Game/Content/Missions/MissionScript.cpp#L305) |
-| `system` | - | - | - | Recognised and ignored. | [MissionScript.cpp:312](../../src/Game/Content/Missions/MissionScript.cpp#L312) |
-| `State` (in the section, before `nickname`) | 0 | str | - | Evaluated with `MissionStateFromName` and the result discarded. | [MissionScript.cpp:360](../../src/Game/Content/Missions/MissionScript.cpp#L360) |
+| `nickname` | 0: name | id | n/a | Trigger id used by `Act_ActTrig`, `Act_DeactTrig`, `Cnd_WatchTrigger`, `Act_Save`. | [MissionScript.cpp:324](../../src/Game/Content/Missions/MissionScript.cpp#L324) |
+| `InitState` | 0 | str | `INACTIVE` | `ACTIVE`, `INACTIVE` or `COMPLETE` (case-insensitive); any other word leaves the state `INACTIVE`. Triggers that are `ACTIVE` at load are activated by the mission-start message. | [MissionScript.cpp:295](../../src/Game/Content/Missions/MissionScript.cpp#L295) |
+| `repeatable` | 0 | bool | false | `true` re-arms the trigger after it fires; `false` has no effect. | [MissionScript.cpp:306](../../src/Game/Content/Missions/MissionScript.cpp#L306) |
+| `system` | - | - | - | Recognised and ignored. | [MissionScript.cpp:313](../../src/Game/Content/Missions/MissionScript.cpp#L313) |
+| `State` (in the section, before `nickname`) | 0 | str | - | Evaluated with `MissionStateFromName` and the result discarded. | [MissionScript.cpp:361](../../src/Game/Content/Missions/MissionScript.cpp#L361) |
 | `Cnd_*` | per condition | | | **Use exactly one condition.** It determines which events wake the trigger. A second `Cnd_*` replaces the first and leaks the previous object. With no condition, the loader logs an error and skips the trigger. | [conditions](missions-conditions.md) |
 | `Act_*` | per action | | | **Actions executed when the condition holds**, in file order. Any number; each line adds one action. | [actions](missions-actions.md) |
 
-The loader uses `stricmp` and takes the first match in the condition and action tables ([MissionScript.cpp:109](../../src/Game/Content/Missions/MissionScript.cpp#L109) and [MissionScript.cpp:167](../../src/Game/Content/Missions/MissionScript.cpp#L167)). The loader silently skips unknown keys. Each condition or action reads arguments by position in `Parse`, ignoring extras and treating missing values as empty strings or zero.
+The loader uses `stricmp` and takes the first match in the condition and action tables ([MissionScript.cpp:110](../../src/Game/Content/Missions/MissionScript.cpp#L110) and [MissionScript.cpp:168](../../src/Game/Content/Missions/MissionScript.cpp#L168)). The loader silently skips unknown keys. Each condition or action reads arguments by position in `Parse`, ignoring extras and treating missing values as empty strings or zero.
 
 Trigger processing follows a fixed sequence.
 
