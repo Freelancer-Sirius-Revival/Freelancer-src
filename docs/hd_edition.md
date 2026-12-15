@@ -16,6 +16,7 @@ for individual credits, configuration details and fix IDs.
 
 | Defect of the original | From | Entry |
 |---|---|---|
+| Equal spotlight angles can wash out hangars and leave black bands on faces on modern Windows. | [BC46's lighting fix](https://github.com/FLHDE/fl-lighting-bug-fix) | [Spotlight falloff](deviations.md#spotlight-falloff-in-base-interiors) |
 | An NPC's dock request repeats the ship's number after the dash, where the other lines name a member number rolled from 1 to 5. | byte patch | GA-070 |
 | The main menu entries light up and take clicks in a strip that grows with the screen height. | byte patch | CB-070 |
 | The location frame, tab and room buttons of a base's nav bar flicker when the cursor is off, a fade runs or a NeuroNet screen opens. | byte patch | CB-073 |
@@ -117,7 +118,7 @@ monitor").
 
 ### From flplusplus
 
-The flplusplus plugin applies one `lod_scale` multiplier to three distances. The decomp
+The [flplusplus plugin](https://github.com/FLHDE/flplusplus) applies one `lod_scale` multiplier to three distances. The decomp
 provides separate controls for model detail, the default system draw range (originally 20 km)
 and the object search radius (originally 10 km). HD Edition uses a multiplier of 15, which
 gives 300 km and 150 km respectively. Its `pbubble_scale` corresponds to `[Effects] distance_scale`.
@@ -228,14 +229,14 @@ or change nothing until they are used or until the data contains the file they r
 | Console plugin (single player commands) | A cheat tool; the decomp's developer switches are in `[Developer]`. Its word editing is taken (above). |
 | FLHook and its server plugins | A server framework built for the original program files; it does not load into the decomp's server. |
 | MP Rep | It changes multiplayer progression for every player of a server. |
-| flplusplus THN player | Its source is not available; what it plays, and when, is not documented. |
+| [flplusplus THN player](https://github.com/FLHDE/flplusplus/blob/master/flplusplus/src/thnplayer.cpp) | Optional developer tool for previewing standalone scenes. The decomp omits this mode. |
 | FLSharp `slide_ui_anim_fix` (button texts during the slide-out of the multiplayer menus) | It needs a way to drop a text control's drawn image that the decomp's text controls do not have. |
 | FLSharp `weapon_anim_fix` | It needs the engine's model type of an animation target, which the decomp does not name. |
 | Numeric Damage | Its source is not available; where and in which form it shows hull and shield values is not documented. |
 | Ranks | Its source is not available; the meaning of the fields of its `ranks.ini` is not documented. |
 | EULA dialog skipped | The decomp shows the EULA dialog of the original. |
 | Graphics API wrappers and ReShade | Separate programs outside the game's code. |
-| Patches that only change log lines | They change nothing a player sees. |
+| MP3 warnings on Wine | The decomp keeps decoder diagnostics available for troubleshooting. |
 
 ## HD Edition's settings as keys
 

@@ -188,7 +188,7 @@ The original weapon list shows ammunition without a countdown. The decomp keeps 
 
 **Original.** Some Thorn spotlights use the same angle for the fully lit inner cone and the outer edge. On modern Windows this can leave the underside of a ship brightly lit and cast sharp black bands across faces. Both are visible when Trent first meets Orillion on the Osiris.
 
-**Decomp.** For these spotlights the client divides the inner angle by 1.75, following the [FLHDE lighting fix](https://github.com/FLHDE/fl-lighting-bug-fix). Light now fades toward the original outer edge. Spotlights with separate inner and outer angles keep their scripted values.
+**Decomp.** For these spotlights the client divides the inner angle by 1.75, following [BC46's lighting fix for Freelancer: HD Edition](https://github.com/FLHDE/fl-lighting-bug-fix). Light now fades toward the original outer edge. Spotlights with separate inner and outer angles keep their scripted values.
 
 ### Client: an object is lit by up to 8 lights
 
