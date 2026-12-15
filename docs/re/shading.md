@@ -19,7 +19,7 @@ The original never expands the abbreviations in the names (`Dc`, `Dt`, `Ec`, `Et
 1. A mesh or room refers to a material by name. The CRC of the name is the key in `IMaterialLibrary`.
 2. `IMaterialLibrary` loads the UTF node `Material library` (`Material count`, then child directory nodes; each has a `Type` field) through `IFileSystem`. It creates the object through `CreateInstance` with the type name.
 3. The `[MaterialMap]` section in `DACOM.INI` can override the type. The line `Type = Type` renames a type. The line `name = <regex> = Type` substitutes a type by material name. For example, `^nomad.*$` gives `NomadMaterialNoBendy`, `^ui_.*` gives `HUDIconMaterial` and `^sea_anim.*$` gives `PlanetWaterMaterial`. The factories of Shading and flmaterials register in one shared DACOM registry, so the map does not tell which DLL a type belongs to.
-4. `[BatchedMaterials]` (`Type = .*OcOt`, `Name = ...`) holds the rules of `MaterialBatcher`. Matching materials go to the batcher and are not drawn immediately.
+4. `[BatchedMaterials]` (`Type = .*OcOt`, `Name = ...`) holds the rules of `MaterialBatcher`. The selected bin determines whether matching materials draw immediately or wait for a flush.
 5. `FLAppearance.Initialize` creates the override materials through the library and registers them by name CRC. They are `ColorizeMaterial`, `WireMaterial`, `WireMaterial2`, `CloakMaterial`, `EnvMapMaterial`, `BackdropMaterial`, `StarsphereMaterial`, `ShadowMaterial` and `VisibleCounterMaterial`. The engine accesses them by index (`IFLAppearance::GetOverrideMaterial`).
 
 ## Factories
@@ -87,18 +87,19 @@ Lookup is by name CRC. `FindTextureByCRC` returns an entry with a reference. `Ge
 
 ## MaterialBatcher and MaterialAnimation
 
-`MaterialBatcher` (`IMaterialBatcher2`) reads `BufferSize`, `Bin1SortOrder` and the `[BatchedMaterials]` rules (regex on `Type` or `name`). It collects matching materials in two bins and sorts them on flush (`IMB_SO_PRIM_BACK_TO_FRONT` and others). An `IMaterialLibrary` lives inside it. `BatchedMaterial` (`BatchedMaterial.cpp`) is a wrapper that redirects the `IMaterial` slots to an inner material.
+`CBatchedMaterial` uses the material file's `Bin` when present. Otherwise it selects bin 1 for translucent materials and bin 0 for the rest. By default, bin 0 draws immediately and bin 1 queues draws for sorting. `BufferSize` sets the scratch space for copies and sort data. `Bin1SortOrder` controls the sort direction and whether to sort individual triangles.
+
+`CMaterialBatcher::Submit` copies the transforms into each queued record. It borrows the material and any replaced material until the draw completes. It copies vertex and index data into scratch space unless the caller sets `MATERIAL_SUBMIT_KEEP_VERTICES` or `MATERIAL_SUBMIT_KEEP_INDICES` for the corresponding buffer. Triangle sorting writes a separate index list when the original indices belong to the caller.
+
+During a flush, consecutive draws can share a material binding. `MATERIAL_RENDER_REBIND` forces a fresh bind for each draw. With `MATERIAL_SUBMIT_SORT_DEPTH`, the batcher sorts by the negative of the supplied depth. Otherwise it averages the camera-space Z coordinates of all positions in the vertex stream.
 
 `MaterialAnimation` (`IMatAnimLibrary`) loads UV animation data from `MaterialAnim` nodes (`MACount`, `MAFlags`, `MADeltas`, `MAKeys`) and creates instances that the tick updates. A material with an active animation enables the texture coordinate transform (`TEXTURETRANSFORMFLAGS`).
 
 ## FLAppearance (`IFLAppearance`)
 
-`FLAppearance` is an engine aggregate. It holds:
+`FLAppearance` stores one value per root instance. EnvMap reads a borrowed texture name. Cloak and Nomad read the same slot as a floating-point opacity. `CEnvMapMaterial` retains the texture record until the name changes or the material is destroyed. It resolves the frame handle on each bind.
 
-- an id-to-value map (EnvMap stores a pointer, Nomad a float),
-- the directional light of the scene,
-- an array of override materials,
-- the draw methods for service objects: backdrop (`DrawBackdrop`), sky (`DrawStarsphere`), shadows (`DrawFadingShadows`, `DrawFixedShadows`) and the visible geometry counter (`CountVisibleGeometry`).
+The component also stores the directional light and override materials. It draws backdrops (`DrawBackdrop`), skies (`DrawStarsphere`) and shadows (`DrawFadingShadows`, `DrawFixedShadows`). `CountVisibleGeometry` counts visible vertices and indices.
 
 The shadow texture is `efxshadow` from `DATA/FX/efx.txm`.
 

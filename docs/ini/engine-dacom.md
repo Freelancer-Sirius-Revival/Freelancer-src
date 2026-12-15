@@ -51,7 +51,7 @@ Most modules copy the same routine to turn a value into a number (here called th
 3. Otherwise, if the text contains `x` or `X`, it is parsed with `strtoul(text, 0, 16)` (so `0x10` is read as hexadecimal 16).
 4. Otherwise it is parsed with the MSVCRT `atoi` (which wraps modulo 2^32 on overflow and returns 0 for text such as `Light`).
 
-There is no floating-point syntax: a value such as `1.5` reads as 1. Where a D3D state is float-typed, the value must be given as the raw IEEE-754 bit pattern in hexadecimal (the built-in defaults, e.g. `0x3F800000` for 1.0, are written that way). The sound reverb keys use a separate float parser (section 9.2). Implementations: [RP9.cpp](../../src/Engine/RP9/RP9.cpp#L306), [SoundManager.cpp](../../src/Engine/SoundManager/SoundManager.cpp#L199), [TextureLibrary.cpp](../../src/Engine/Shading/TextureLibrary.cpp#L49), [MaterialBatcher.cpp](../../src/Engine/Shading/MaterialBatcher.cpp#L368), [TriMesh.cpp](../../src/Engine/RendComp/TriMesh.cpp#L47), [AppearancePool.cpp](../../src/Engine/Alchemy/AppearancePool.cpp#L477), [Deformable.cpp](../../src/Engine/Deformable2/Deformable.cpp#L666).
+There is no floating-point syntax: a value such as `1.5` reads as 1. Where a D3D state is float-typed, the value must be given as the raw IEEE-754 bit pattern in hexadecimal (the built-in defaults, e.g. `0x3F800000` for 1.0, are written that way). The sound reverb keys use a separate float parser (section 9.2). Implementations: [RP9.cpp](../../src/Engine/RP9/RP9.cpp#L306), [SoundManager.cpp](../../src/Engine/SoundManager/SoundManager.cpp#L199), [TextureLibrary.cpp](../../src/Engine/Shading/TextureLibrary.cpp#L49), [MaterialBatcher.cpp](../../src/Engine/Shading/MaterialBatcher.cpp#L361), [TriMesh.cpp](../../src/Engine/RendComp/TriMesh.cpp#L47), [AppearancePool.cpp](../../src/Engine/Alchemy/AppearancePool.cpp#L477), [Deformable.cpp](../../src/Engine/Deformable2/Deformable.cpp#L666).
 
 ---
 
@@ -107,11 +107,11 @@ Component names used in the files shipped with the game and in `bin/DACOM.INI` (
 
 ## 6. `[Engine]`
 
-Read by `CEngineObject::LoadEngineComponents` ([EngineObject.cpp](../../src/Engine/EngBase/EngineObject.cpp#L663)); line parser `ParseEngineProfileLine` ([EngineObject.cpp](../../src/Engine/EngBase/EngineObject.cpp#L627)).
+Read by `CEngineObject::LoadEngineComponents` ([EngineObject.cpp](../../src/Engine/EngBase/EngineObject.cpp#L668)); line parser `ParseEngineProfileLine` ([EngineObject.cpp](../../src/Engine/EngBase/EngineObject.cpp#L632)).
 
 | Entry | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
-| `Name` or `Name = value` | component name + optional token | none | One engine sub-component per line, in order (`Animation`, `Hardpoint`, `Deformable`, `RenderManager`, `FLAppearance`, `VMeshWire` in the shipped files). The line is split on blanks and tabs: the first token is the name; a token `=` followed by one more token supplies the value handed to the component (only a single token, no spaces); a token starting with `;` ends the line. Each component is created by name and aggregated into the engine; a creation failure is logged and the line skipped. In a second pass every created component is initialised; one whose initialisation fails is removed again (warning). | [EngineObject.cpp](../../src/Engine/EngBase/EngineObject.cpp#L698) |
+| `Name` or `Name = value` | component name + optional token | none | One engine sub-component per line, in order (`Animation`, `Hardpoint`, `Deformable`, `RenderManager`, `FLAppearance`, `VMeshWire` in the shipped files). The line is split on blanks and tabs: the first token is the name; a token `=` followed by one more token supplies the value handed to the component (only a single token, no spaces); a token starting with `;` ends the line. Each component is created by name and aggregated into the engine; a creation failure is logged and the line skipped. In a second pass every created component is initialised; one whose initialisation fails is removed again (warning). | [EngineObject.cpp](../../src/Engine/EngBase/EngineObject.cpp#L703) |
 
 If `[Engine]` is missing the engine silently loads no sub-components. If the profile parser cannot be acquired, loading fails.
 
@@ -279,21 +279,21 @@ Read by `CDeformableObject::ApplyCreateInstanceInit` ([Deformable.cpp](../../src
 
 ### 12.1 `[MaterialBatcher]`
 
-Read by `CMaterialBatcher::StartupFromOuter` ([MaterialBatcher.cpp](../../src/Engine/Shading/MaterialBatcher.cpp#L424)).
+Read by `CMaterialBatcher::StartupFromOuter` ([MaterialBatcher.cpp](../../src/Engine/Shading/MaterialBatcher.cpp#L417)).
 
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
-| `BufferSize` | int | 0x100000 (1 MiB) | Size in bytes of the batcher's scratch buffer. Not validated. | [MaterialBatcher.cpp](../../src/Engine/Shading/MaterialBatcher.cpp#L470) |
-| `Bin1SortOrder` | int | 2 | Sort mode of the second bin. Values 2 to 5 are processed; 6 and 7 print "sort order unimplemented" and draw nothing; 1 prints a warning ("sort state not well implemented"); any other value does nothing. | [MaterialBatcher.cpp](../../src/Engine/Shading/MaterialBatcher.cpp#L480) |
+| `BufferSize` | int | 0x100000 (1 MiB) | Size in bytes of the batcher's scratch buffer. Not validated. | [MaterialBatcher.cpp](../../src/Engine/Shading/MaterialBatcher.cpp#L463) |
+| `Bin1SortOrder` | int | 2 | Sort mode of the second bin. Values 2 to 5 are processed; 6 and 7 print "sort order unimplemented" and draw nothing; 1 prints a warning ("sort state not well implemented"); any other value does nothing. | [MaterialBatcher.cpp](../../src/Engine/Shading/MaterialBatcher.cpp#L473) |
 
 ### 12.2 `[BatchedMaterials]`
 
-Read by `CMaterialBatcher::ParseBatchedMaterials` ([MaterialBatcher.cpp](../../src/Engine/Shading/MaterialBatcher.cpp#L506)); repeatable lines, evaluated in file order.
+Read by `CMaterialBatcher::ParseBatchedMaterials` ([MaterialBatcher.cpp](../../src/Engine/Shading/MaterialBatcher.cpp#L499)); repeatable lines, evaluated in file order.
 
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
-| `Type` | regular expression | none | Repeatable. A material whose (remapped) type string matches the expression is created as a batched material. Key compared with `_stricmp`. | [MaterialBatcher.cpp](../../src/Engine/Shading/MaterialBatcher.cpp#L539) |
-| `Name` | regular expression | none | Repeatable. Same, matched against the lower-cased material name. | [MaterialBatcher.cpp](../../src/Engine/Shading/MaterialBatcher.cpp#L541) |
+| `Type` | regular expression | none | Repeatable. A material whose (remapped) type string matches the expression is created as a batched material. Key compared with `_stricmp`. | [MaterialBatcher.cpp](../../src/Engine/Shading/MaterialBatcher.cpp#L532) |
+| `Name` | regular expression | none | Repeatable. Same, matched against the lower-cased material name. | [MaterialBatcher.cpp](../../src/Engine/Shading/MaterialBatcher.cpp#L534) |
 
 Any other key is ignored. A line must contain `=`. The expression language is the small Henry-Spencer-style engine in `Shading/MaterialRegex.cpp` (see the shipped example `Type = .*OcOt`). The first rule that matches wins.
 

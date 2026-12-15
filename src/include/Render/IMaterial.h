@@ -19,7 +19,7 @@ enum MaterialSubmitFlag
 {
     MATERIAL_SUBMIT_KEEP_VERTICES = 0x4,   // SourceVertices outlives the call: the batcher queues the pointer, not a copy
     MATERIAL_SUBMIT_KEEP_INDICES = 0x8,    // Indices outlives the call: the batcher queues the pointer, not a copy
-    MATERIAL_SUBMIT_SORT_DEPTH = 0x20,     // SortDepth holds the view depth as float bits
+    MATERIAL_SUBMIT_SORT_DEPTH = 0x20,     // SortDepth supplies the depth instead of averaging vertex positions
     MATERIAL_SUBMIT_COMPUTE_DEPTH = 0x40,  // CBatchedMaterial derives SortDepth from the world translation, then sets 0x20
     MATERIAL_SUBMIT_USE_BUFFERS = 0x100,   // VertexListing / IndexScratch are valid: draw through the bound buffers (IRPDraw + IndexScratch->Bias)
     MATERIAL_SUBMIT_NO_ALPHA_TEST = 0x400,  // SinglePass skips its alpha-test scope
@@ -100,6 +100,7 @@ enum MaterialRenderFlag
 {
     MATERIAL_RENDER_TRANSLUCENT = 0x2, // alpha-blended; the batcher puts it in bin 1
     MATERIAL_RENDER_BATCHED = 0x10,    // added by CBatchedMaterial around the inner material's flags
+    MATERIAL_RENDER_REBIND = 0x20,     // bind for each draw even if the material hasn't changed
 };
 
 // Borrowed index-buffer handle and draw offset.

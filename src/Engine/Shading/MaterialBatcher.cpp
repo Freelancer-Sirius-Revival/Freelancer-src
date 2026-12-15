@@ -5,7 +5,6 @@
 // Retail: Shading.dll, Src\Shading\Materials\MaterialBatcher.cpp.
 
 #include "MaterialBatcher.h"
-#include "Decomp/BitCast.h"
 #include "Render/Slots.h"
 #include "Decomp/MsvcrtCompat.h"
 
@@ -111,9 +110,9 @@ RpVertexSrcDesc* CMaterialBatcher::CloneVertexSource(const RpVertexSrcDesc& sour
 }
 
 BatchRecord::BatchRecord()
-    : InternalFlags(0), Context(), World(), View(), Combined(), PrimType(0), Start(0),
+    : IndicesCopiedOnSubmit(false), Context(), World(), View(), Combined(), PrimType(0), Start(0),
       Count(0), IBStart(0), IndexSpan(0), VertexBufferListing(), IndexBufferScratch(), Flags(0),
-      RecordTag(nullptr), RecordTagContext(nullptr), SortDepth(nullptr)
+      RecordTag(nullptr), RecordTagContext(nullptr), SortDepth(0.0f)
 {
     Context.World = &World;
     Context.View = &View;
@@ -189,10 +188,7 @@ namespace
     float ComputeBatchDepth(const BatchRecord& record)
     {
         if ((record.Flags & MATERIAL_SUBMIT_SORT_DEPTH) != 0)
-        {
-            const float depth = BitCast<float>((unsigned long)record.SortDepth);
-            return -depth;
-        }
+            return -record.SortDepth;
         const RpVertexSrcDesc& source = *record.Context.SourceVertices;
         const unsigned char* cursor = source.Position.Base;
         const uintptr_t end = (uintptr_t)cursor +
@@ -210,26 +206,23 @@ namespace
 // Retail: 0x06ec9da0
 void CMaterialBatcher::BuildBatchDispatch(BatchBin* bin, BatchDispatch* dispatch)
 {
-    // Query once per material group, in map order; release after the group's records.
-    for (std::map<IMaterial*, std::list<BatchQueuedRecord>>::iterator group = bin->Queue.begin();
-         group != bin->Queue.end(); ++group)
+    // Dispatch entries borrow the batched interface after the group releases its query reference.
+    for (auto& group : bin->Queue)
     {
-        IMaterial* material = group->first;
+        IMaterial* material = group.first;
         unsigned long materialFlags = 0;
         material->GetRenderFlags(&materialFlags);
         IBatchedMaterial* batched = nullptr;
-        if (material->QueryInterface(IID_IBatchedMaterial,
-                                     (void**)&batched) < 0)
+        if (material->QueryInterface(IID_IBatchedMaterial, (void**)&batched) < 0)
             continue;
 
-        for (std::list<BatchQueuedRecord>::iterator item = group->second.begin();
-             item != group->second.end(); ++item)
+        for (BatchRecord& record : group.second)
         {
             dispatch->MaterialFlags = materialFlags;
-            dispatch->Record = &item->Record;
+            dispatch->Record = &record;
             dispatch->Batched = batched;
             dispatch->Material = material;
-            dispatch->Key = ComputeBatchDepth(item->Record);
+            dispatch->Key = ComputeBatchDepth(record);
             ++dispatch;
         }
         if (batched != nullptr)
@@ -607,14 +600,80 @@ void CMaterialBatcher::FlushOne(BatchBin* bin, unsigned char clear)
         m_Events->EndFlush(clear);
 }
 
-// Triangle sorting works within each record after the records are ordered. Each triangle takes
-// the mean depth of its three vertices.
+// Sort triangles within one draw by their mean camera-space depth.
+void CMaterialBatcher::SortRecordTriangles(BatchRecord& record, const BatchBin* bin)
+{
+    const unsigned long triangleCount = record.IndexSpan / 3;
+    const RpVertexSrcDesc& source = *record.Context.SourceVertices;
+    const float* positions = (const float*)source.Position.Base;
+    const unsigned long* remap = source.Position.IndexArray;
+    BatchTriangle* triangles =
+        static_cast<BatchTriangle*>(AllocateScratch(triangleCount * sizeof(BatchTriangle)));
+    const unsigned short* indices = record.Context.Indices + record.IBStart;
+    for (unsigned long triangleIndex = 0; triangleIndex < triangleCount; ++triangleIndex)
+    {
+        BatchTriangle& triangle = triangles[triangleIndex];
+        for (unsigned long corner = 0; corner < 3; ++corner)
+        {
+            triangle.Indices[corner] = indices[triangleIndex * 3 + corner];
+            triangle.PositionIndices[corner] = remap != nullptr ?
+                remap[triangle.Indices[corner]] : triangle.Indices[corner];
+        }
+        // Retail triangle path uses packed float3 positions regardless of stride.
+        double depth = ComputeBatchPositionDepth(record, positions + triangle.PositionIndices[1] * 3);
+        depth += ComputeBatchPositionDepth(record, positions + triangle.PositionIndices[2] * 3);
+        depth += ComputeBatchPositionDepth(record, positions + triangle.PositionIndices[0] * 3);
+        triangle.Key = (float)(depth * (double)0.3333333432674408f);
+    }
+    if (bin->SortKind == BATCH_SORT_ASCENDING_TRIANGLES)
+        std::qsort(triangles, triangleCount, sizeof(BatchTriangle), CompareBatchTriangleAscending);
+    else if (bin->SortKind == BATCH_SORT_DESCENDING_TRIANGLES)
+        std::qsort(triangles, triangleCount, sizeof(BatchTriangle), CompareBatchTriangleDescending);
+    // Sorting may overwrite our scratch copy, but must leave the caller's indices intact.
+    if (!record.IndicesCopiedOnSubmit)
+    {
+        record.Context.Indices =
+            static_cast<unsigned short*>(AllocateScratch(triangleCount * 3 * sizeof(unsigned short)));
+        record.IBStart = 0;
+    }
+    unsigned short* destination = record.Context.Indices + record.IBStart;
+    for (unsigned long triangleIndex = 0; triangleIndex < triangleCount; ++triangleIndex)
+    {
+        destination[triangleIndex * 3] = triangles[triangleIndex].Indices[0];
+        destination[triangleIndex * 3 + 1] = triangles[triangleIndex].Indices[1];
+        destination[triangleIndex * 3 + 2] = triangles[triangleIndex].Indices[2];
+    }
+}
+
+// Fall back to the vertex stream if either buffer is unavailable.
+void CMaterialBatcher::PrepareBatchDraw(BatchRecord& record)
+{
+    if ((record.Flags & MATERIAL_SUBMIT_USE_BUFFERS) != 0)
+    {
+        if (m_RpVertexBuffer->SelectVB(record.VertexBufferListing.VertexBuffer) < 0 ||
+            m_RpIndexBuffer->SelectIB(record.IndexBufferScratch.IndexBuffer,
+                                    record.VertexBufferListing.BaseVertex, 0, 0) < 0)
+            record.Flags &= ~(unsigned long)MATERIAL_SUBMIT_USE_BUFFERS;
+    }
+    int viewSpaceLights = 1;
+    m_Pipeline->GetPipelineState(Render::PIPELINE_STATE_VIEWSPACE_LIGHTS, &viewSpaceLights);
+    if (viewSpaceLights != 0)
+        m_Pipeline->SetModelview(&record.Combined);
+    else
+    {
+        m_Pipeline->SetWorld(&record.World);
+        m_Pipeline->SetView(&record.View);
+    }
+}
+
+// Draw in depth order. Adjacent draws can share a bind unless the material needs per-draw state.
 // Retail: 0x06ec9f10
 void CMaterialBatcher::ProcessQueuedBin(BatchBin* bin)
 {
     BatchDispatch* dispatch = static_cast<BatchDispatch*>(AllocateScratch(bin->RecordCount * sizeof(BatchDispatch)));
     BuildBatchDispatch(bin, dispatch);
-    const bool sortTriangles = bin->SortKind == BATCH_SORT_ASCENDING_TRIANGLES || bin->SortKind == BATCH_SORT_DESCENDING_TRIANGLES;
+    const bool sortTriangles = bin->SortKind == BATCH_SORT_ASCENDING_TRIANGLES ||
+                               bin->SortKind == BATCH_SORT_DESCENDING_TRIANGLES;
     if (bin->SortKind == BATCH_SORT_ASCENDING || bin->SortKind == BATCH_SORT_ASCENDING_TRIANGLES)
         std::qsort(dispatch, bin->RecordCount, sizeof(BatchDispatch), CompareBatchDispatchAscending);
     else if (bin->SortKind == BATCH_SORT_DESCENDING || bin->SortKind == BATCH_SORT_DESCENDING_TRIANGLES)
@@ -628,62 +687,10 @@ void CMaterialBatcher::ProcessQueuedBin(BatchBin* bin)
         BatchDispatch& item = dispatch[index];
         BatchRecord& record = *item.Record;
         if (sortTriangles)
-        {
-            const unsigned long triangleCount = record.IndexSpan / 3;
-            const RpVertexSrcDesc& source = *record.Context.SourceVertices;
-            const float* positions = (const float*)source.Position.Base;
-            const unsigned long* remap = source.Position.IndexArray;
-            BatchTriangle* triangles = static_cast<BatchTriangle*>(AllocateScratch(triangleCount * sizeof(BatchTriangle)));
-            const unsigned short* indices = record.Context.Indices + record.IBStart;
-            for (unsigned long triangleIndex = 0; triangleIndex < triangleCount; ++triangleIndex)
-            {
-                BatchTriangle& triangle = triangles[triangleIndex];
-                for (unsigned long corner = 0; corner < 3; ++corner)
-                {
-                    triangle.Indices[corner] = indices[triangleIndex * 3 + corner];
-                    triangle.PositionIndices[corner] = remap != nullptr ?
-                        remap[triangle.Indices[corner]] : triangle.Indices[corner];
-                }
-                // Retail triangle path uses packed float3 positions regardless of stride.
-                double depth = ComputeBatchPositionDepth(record, positions + triangle.PositionIndices[1] * 3);
-                depth += ComputeBatchPositionDepth(record, positions + triangle.PositionIndices[2] * 3);
-                depth += ComputeBatchPositionDepth(record, positions + triangle.PositionIndices[0] * 3);
-                triangle.Key = (float)(depth * (double)0.3333333432674408f);
-            }
-            if (bin->SortKind == BATCH_SORT_ASCENDING_TRIANGLES)
-                std::qsort(triangles, triangleCount, sizeof(BatchTriangle), CompareBatchTriangleAscending);
-            else if (bin->SortKind == BATCH_SORT_DESCENDING_TRIANGLES)
-                std::qsort(triangles, triangleCount, sizeof(BatchTriangle), CompareBatchTriangleDescending);
-            if ((record.InternalFlags & 1) == 0)
-            {
-                record.Context.Indices = (unsigned short*)AllocateScratch(triangleCount * 6);
-                record.IBStart = 0;
-            }
-            unsigned short* destination = record.Context.Indices + record.IBStart;
-            for (unsigned long triangleIndex = 0; triangleIndex < triangleCount; ++triangleIndex)
-            {
-                destination[triangleIndex * 3] = triangles[triangleIndex].Indices[0];
-                destination[triangleIndex * 3 + 1] = triangles[triangleIndex].Indices[1];
-                destination[triangleIndex * 3 + 2] = triangles[triangleIndex].Indices[2];
-            }
-        }
-        if ((record.Flags & MATERIAL_SUBMIT_USE_BUFFERS) != 0)
-        {
-            if (m_RpVertexBuffer->SelectVB(record.VertexBufferListing.VertexBuffer) < 0 ||
-                m_RpIndexBuffer->SelectIB(record.IndexBufferScratch.IndexBuffer,
-                                        record.VertexBufferListing.BaseVertex, 0, 0) < 0)
-                record.Flags &= ~(unsigned long)MATERIAL_SUBMIT_USE_BUFFERS;
-        }
-        int viewSpaceLights = 1;
-        m_Pipeline->GetPipelineState(Render::PIPELINE_STATE_VIEWSPACE_LIGHTS, &viewSpaceLights);
-        if (viewSpaceLights != 0)
-            m_Pipeline->SetModelview(&record.Combined);
-        else
-        {
-            m_Pipeline->SetWorld(&record.World);
-            m_Pipeline->SetView(&record.View);
-        }
-        if (active != item.Batched || (item.MaterialFlags & 0x20) != 0)
+            SortRecordTriangles(record, bin);
+        PrepareBatchDraw(record);
+
+        if (active != item.Batched || (item.MaterialFlags & MATERIAL_RENDER_REBIND) != 0)
         {
             if (active != nullptr)
                 active->Teardown(previousContext);
@@ -840,7 +847,7 @@ Genresult DACOM_API CMaterialBatcher::FlushAll(unsigned char clear)
 Genresult DACOM_API CMaterialBatcher::Submit(IMaterial* material, MaterialSubmitContext* context, unsigned long primType,
                                               unsigned long start, unsigned long count,
                                               unsigned long ibStart, unsigned long indexSpan,
-                                              void* sortDepth, unsigned long flags)
+                                              float sortDepth, unsigned long flags)
 {
     // m_SelectedBin, material and context are not tested for null.
     if (m_SelectedBin->OrderKey < 0)
@@ -860,39 +867,35 @@ Genresult DACOM_API CMaterialBatcher::Submit(IMaterial* material, MaterialSubmit
     }
 
     ++m_SelectedBin->RecordCount;
-    std::list<BatchQueuedRecord>& records = m_SelectedBin->Queue[material];
+    std::list<BatchRecord>& records = m_SelectedBin->Queue[material];
     records.emplace_back();
-    BatchQueuedRecord& queued = records.back();
-    BatchRecord& record = queued.Record;
-    // Construct in place: all subobject pointers remain valid for the queue lifetime.
-    const MaterialSubmitContext* source = context;
+    BatchRecord& record = records.back();
     record.PrimType = primType;
     record.Flags = flags;
     record.SortDepth = sortDepth;
     record.IBStart = ibStart;
     record.IndexSpan = indexSpan;
-    record.InternalFlags = 0;
     record.Start = start;
     record.Count = count;
     record.RecordTagContext = m_RecordTagContext;
     record.RecordTag = m_RecordTag;
-    record.Context.Inst = source->Inst;
-    record.Context.MaterialContext = source->MaterialContext;
-    record.Context.ReplacedMaterial = source->ReplacedMaterial;
-    const Transform* world = source->World;
-    const Transform* view = source->View;
+    record.Context.Inst = context->Inst;
+    record.Context.MaterialContext = context->MaterialContext;
+    record.Context.ReplacedMaterial = context->ReplacedMaterial; // Borrowed even when geometry is copied.
+    const Transform* world = context->World;
+    const Transform* view = context->View;
     static CI3DMathEngine* s_BatchMathEngine = nullptr;
     Transform combined;
     MathEngineCached(s_BatchMathEngine)->MulTransform(combined, *view, *world);
     const unsigned long queuedFlags = record.Flags;
     record.Combined = combined;
     // Retail re-reads World/View after the math call.
-    record.World = *source->World;
-    record.View = *source->View;
+    record.World = *context->World;
+    record.View = *context->View;
     if ((queuedFlags & MATERIAL_SUBMIT_USE_BUFFERS) != 0)
     {
-        const VBListing* listing = source->VertexListing;
-        const IBScratch* scratch = source->IndexScratch;
+        const VBListing* listing = context->VertexListing;
+        const IBScratch* scratch = context->IndexScratch;
         record.VertexBufferListing = *listing;
         record.IndexBufferScratch = *scratch;
         record.Context.VertexListing = &record.VertexBufferListing;
@@ -900,18 +903,18 @@ Genresult DACOM_API CMaterialBatcher::Submit(IMaterial* material, MaterialSubmit
     }
     else
         record.Context.VertexListing = nullptr;
-    const RpVertexSrcDesc* vertexSource = source->SourceVertices;
+    const RpVertexSrcDesc* vertexSource = context->SourceVertices;
     if ((queuedFlags & MATERIAL_SUBMIT_KEEP_VERTICES) != 0)
         record.Context.SourceVertices = vertexSource;
     else
         record.Context.SourceVertices = CloneVertexSource(*vertexSource);
-    unsigned short* indexSource = source->Indices;
+    unsigned short* indexSource = context->Indices;
     if ((record.Flags & MATERIAL_SUBMIT_KEEP_INDICES) != 0)
         record.Context.Indices = indexSource;
     else
     {
         record.Context.Indices = CloneIndices(indexSource + ibStart, indexSpan);
-        record.InternalFlags |= 1;
+        record.IndicesCopiedOnSubmit = true;
         record.IBStart = 0;
     }
     return GR_OK;

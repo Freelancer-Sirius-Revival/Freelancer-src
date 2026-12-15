@@ -2771,49 +2771,49 @@ Genresult DACOM_API CTwoDetailMapMaterial::GetPassCount(int* out)
 // Retail: 0x06eb80b0
 Genresult DACOM_API CMaterial::GetRenderFlags(unsigned long* out)
 {
-    *out = m_AlphaBlend ? 0xA : 8; // SinglePass, EcEt and DetailMap
+    *out = 0x08 | (m_AlphaBlend ? MATERIAL_RENDER_TRANSLUCENT : 0); // SinglePass, EcEt and DetailMap
     return GR_OK;
 }
 
 // Retail: 0x06ebdfa0
 Genresult DACOM_API CSinglePassTwoMaterial::GetRenderFlags(unsigned long* out)
 {
-    *out = m_AlphaBlend ? 0x03 : 0x01;
+    *out = 0x01 | (m_AlphaBlend ? MATERIAL_RENDER_TRANSLUCENT : 0);
     return GR_OK;
 }
 
 // Retail: 0x06ebdfa0
 Genresult DACOM_API CEcEtTwoMaterial::GetRenderFlags(unsigned long* out)
 {
-    *out = m_AlphaBlend ? 0x03 : 0x01;
+    *out = 0x01 | (m_AlphaBlend ? MATERIAL_RENDER_TRANSLUCENT : 0);
     return GR_OK;
 }
 
 // Retail: 0x06eb6150
 Genresult DACOM_API CDcDtEtMaterial::GetRenderFlags(unsigned long* out)
 {
-    *out = m_AlphaBlend ? 0x4A : 0x48;
+    *out = 0x48 | (m_AlphaBlend ? MATERIAL_RENDER_TRANSLUCENT : 0);
     return GR_OK;
 }
 
 // Retail: 0x06eb6150
 Genresult DACOM_API CBtDetailMapMaterial::GetRenderFlags(unsigned long* out)
 {
-    *out = m_AlphaBlend ? 0x4A : 0x48;
+    *out = 0x48 | (m_AlphaBlend ? MATERIAL_RENDER_TRANSLUCENT : 0);
     return GR_OK;
 }
 
 // Retail: 0x06eb5590
 Genresult DACOM_API CBtDetailMapTwoMaterial::GetRenderFlags(unsigned long* out)
 {
-    *out = m_AlphaBlend ? 0x43 : 0x41;
+    *out = 0x41 | (m_AlphaBlend ? MATERIAL_RENDER_TRANSLUCENT : 0);
     return GR_OK;
 }
 
 // Retail: 0x06eb2b30
 Genresult DACOM_API CAtmosphereMaterial::GetRenderFlags(unsigned long* out)
 {
-    *out = 0xA2;
+    *out = 0x80 | MATERIAL_RENDER_REBIND | MATERIAL_RENDER_TRANSLUCENT;
     return GR_OK;
 }
 
@@ -2834,21 +2834,21 @@ Genresult DACOM_API CTwoDetailMapMaterial::GetRenderFlags(unsigned long* out)
 // Retail: 0x06eba700
 Genresult DACOM_API CFLightMapMaterial::GetRenderFlags(unsigned long* out)
 {
-    *out = 0xA; // the alpha flag is ignored
+    *out = 0x08 | MATERIAL_RENDER_TRANSLUCENT; // the alpha flag is ignored
     return GR_OK;
 }
 
 // Retail: 0x06eba700
 Genresult DACOM_API CNebulaMaterial::GetRenderFlags(unsigned long* out)
 {
-    *out = 0xA; // the alpha flag is ignored
+    *out = 0x08 | MATERIAL_RENDER_TRANSLUCENT; // the alpha flag is ignored
     return GR_OK;
 }
 
 // Retail: 0x06ebc950
 Genresult DACOM_API CNebulaTwoMaterial::GetRenderFlags(unsigned long* out)
 {
-    *out = 0x03;
+    *out = 0x01 | MATERIAL_RENDER_TRANSLUCENT;
     return GR_OK;
 }
 

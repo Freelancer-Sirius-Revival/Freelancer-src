@@ -466,11 +466,12 @@ struct IMaterialBatcher2 : IDAComponent
     virtual Genresult DACOM_API FlushBin(unsigned long index, unsigned char clear) = 0;
     // Flush the bins in the configured order.
     virtual Genresult DACOM_API FlushAll(unsigned char clear) = 0;
-    // Draw immediately or queue context and geometry in the selected bin.
+    // A queued draw borrows both materials until flush. KEEP_VERTICES and KEEP_INDICES
+    // also require the corresponding buffers to remain valid until then.
     virtual Genresult DACOM_API Submit(IMaterial* material, MaterialSubmitContext* context,
                                        unsigned long primType, unsigned long start,
                                        unsigned long count, unsigned long ibStart,
-                                       unsigned long indexSpan, void* sortDepth,
+                                       unsigned long indexSpan, float sortDepth,
                                        unsigned long flags) = 0;
     // Clear both bin queues and synchronize the frame value.
     virtual Genresult DACOM_API ClearBins() = 0;

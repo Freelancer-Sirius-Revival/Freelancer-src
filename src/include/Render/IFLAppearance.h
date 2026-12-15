@@ -14,7 +14,8 @@
 // Instance values, lighting, override materials and appearance drawing.
 struct IFLAppearance : IDAComponent
 {
-    // Store a borrowed pointer in the shared instance table. ID -1 is invalid.
+    // The override material determines how to read the root instance's value. EnvMap borrows
+    // a texture name, while Cloak and Nomad read the bits as a float. ID -1 is invalid.
     virtual Genresult DACOM_API SetInstanceValue(int id, void* value) = 0;
     virtual Genresult DACOM_API GetInstanceValue(int id, void** out) = 0;
     virtual Genresult DACOM_API RemoveInstanceValue(int key) = 0;

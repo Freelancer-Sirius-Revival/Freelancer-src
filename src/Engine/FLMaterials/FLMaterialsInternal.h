@@ -57,7 +57,7 @@ void FlmVisibleCounterCopy(unsigned long* out3);
 extern IEngine* g_FlmEngineOuter;
 
 // Look up the root instance's fade value or environment texture name; leave out untouched on a miss.
-bool FlmLookupIDValue(int id, void** out);
+bool FlmLookupInstanceValue(int id, void** out);
 
 // One texture of a material: CMaterialImpl::Initialize allocates one per texture-name
 // parameter, GetParameterAddress hands out its parameter fields, Setup resolves the name
@@ -134,11 +134,10 @@ protected:
     void ReleaseMaterialResources();
     void SeedWhiteMaterial();
     void RecomputeOpacityFlags();
-    void TeardownCandidateIgnoringResult(MaterialSubmitContext* context);
-    Genresult SubmitCandidateGeometry(MaterialSubmitContext* context, unsigned long primType,
-                                     unsigned long start, unsigned long count,
-                                     unsigned long ibStart, unsigned long indexSpan,
-                                     unsigned long flags);
+    Genresult TeardownReplacedMaterial(MaterialSubmitContext* context);
+    Genresult SubmitReplacedMaterial(MaterialSubmitContext* context, unsigned long primType,
+                                     unsigned long start, unsigned long count, unsigned long ibStart,
+                                     unsigned long indexSpan, unsigned long flags);
     void ApplyTssFromTextureBlock(unsigned long stage, const FlmTextureRecord* record);
     unsigned long TextureHandleAt(const FlmTextureRecord* record) const;
     bool ContextWantsColorVertex(MaterialSubmitContext* context) const;
@@ -195,7 +194,6 @@ public:
 
 protected:
     CBackdropMaterial();
-    Genresult TeardownBackdrop(MaterialSubmitContext* context);
     Genresult DrawBackdrop(MaterialSubmitContext* context, unsigned long prim, unsigned long start, unsigned long count,
                            unsigned long ibStart, unsigned long indexSpan, unsigned long flags);
 
@@ -289,10 +287,14 @@ protected:
     CEnvMapMaterial();
     ~CEnvMapMaterial() noexcept(false);
 
-    unsigned long m_EnvMapTextureRecord;  // retained texture record
+private:
+    void ReleaseEnvMapTexture();
+    void ResolveEnvMapTexture(const char* name);
+
+    void* m_EnvMapTextureRecord;  // Retained until the texture name changes or the material is destroyed.
     unsigned long m_EnvMapGlass;
-    unsigned long m_EnvMapResolvedHandle; // stage texture handle resolved by Bind and reused by Submit
-    unsigned long m_EnvMapTexNameCRC;     // CRC of the texture name retained in m_EnvMapTextureRecord
+    unsigned long m_EnvMapResolvedHandle;  // Frame zero of the retained record for this draw.
+    unsigned long m_EnvMapTexNameCRC;
 };
 
 // "ExclusionZoneMaterial".
@@ -419,7 +421,6 @@ public:
 protected:
     CShadowMaterial();
     ~CShadowMaterial() noexcept(false);
-    Genresult ShadowCandidateDispatch(MaterialSubmitContext* context);
     Genresult DrawShadow(MaterialSubmitContext* context, unsigned long prim, unsigned long start, unsigned long count,
                          unsigned long ibStart, unsigned long indexSpan, unsigned long flags);
 

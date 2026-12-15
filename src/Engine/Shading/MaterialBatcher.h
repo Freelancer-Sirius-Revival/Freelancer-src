@@ -12,24 +12,25 @@
 #include <map>
 #include <memory>
 
+// Constructed in place so the context can point at the record's transforms and buffer listings.
 struct BatchRecord
 {
-    unsigned long InternalFlags; // +0x00
-    MaterialSubmitContext Context; // +0x04, borrowed views into this queued record
-    Transform World;       // +0x28
-    Transform View;       // +0x58
-    Transform Combined;          // +0x88
-    unsigned long PrimType;                // +0xB8
-    unsigned long Start;         // +0xBC
-    unsigned long Count;         // +0xC0
-    unsigned long IBStart;          // +0xC4
-    unsigned long IndexSpan;         // +0xC8
-    VBListing VertexBufferListing; // +0xCC
-    IBScratch IndexBufferScratch;  // +0xD8
-    unsigned long Flags;         // +0xE0
-    void* RecordTag;               // +0xE4
-    void* RecordTagContext;               // +0xE8
-    void* SortDepth;             // +0xEC float bits, used when MATERIAL_SUBMIT_SORT_DEPTH is set
+    bool IndicesCopiedOnSubmit;
+    MaterialSubmitContext Context;
+    Transform World;
+    Transform View;
+    Transform Combined;
+    unsigned long PrimType;
+    unsigned long Start;
+    unsigned long Count;
+    unsigned long IBStart;
+    unsigned long IndexSpan;
+    VBListing VertexBufferListing;
+    IBScratch IndexBufferScratch;
+    unsigned long Flags;
+    void* RecordTag;
+    void* RecordTagContext;
+    float SortDepth;  // Used only with MATERIAL_SUBMIT_SORT_DEPTH.
 
     BatchRecord();
 };
@@ -38,17 +39,11 @@ static_assert(sizeof(MaterialSubmitContext) == 0x24, "queued context is nine wor
 static_assert(offsetof(BatchRecord, Context) + offsetof(MaterialSubmitContext, VertexListing) == 0x18, "queued VB view +0x18");
 static_assert(offsetof(BatchRecord, Context) + offsetof(MaterialSubmitContext, IndexScratch) == 0x1C, "queued IB view +0x1C");
 
-struct BatchQueuedRecord
-{
-    BatchRecord Record;
-    std::vector<unsigned short> OwnedIndices;
-};
-
 struct BatchBin
 {
     long OrderKey;
     unsigned long SortKind;
-    std::map<IMaterial*, std::list<BatchQueuedRecord>> Queue;
+    std::map<IMaterial*, std::list<BatchRecord>> Queue;  // Material pointers are borrowed until flush.
     unsigned long RecordCount;
 
     BatchBin();
@@ -91,7 +86,7 @@ public:
     Genresult DACOM_API Submit(IMaterial* material, MaterialSubmitContext* context, unsigned long primType,
                                unsigned long start, unsigned long count,
                                unsigned long ibStart, unsigned long indexSpan,
-                               void* sortDepth, unsigned long flags) override;
+                               float sortDepth, unsigned long flags) override;
     Genresult DACOM_API ClearBins() override;
     Genresult DACOM_API NoOp(void* arg) override;
     Genresult DACOM_API SetEvents(void* newValue) override;
@@ -146,4 +141,8 @@ public:
     void ProcessQueuedBin(BatchBin* bin);
     void BuildBatchDispatch(BatchBin* bin, BatchDispatch* dispatch);
     void ClearBin(BatchBin* bin);
+
+private:
+    void SortRecordTriangles(BatchRecord& record, const BatchBin* bin);
+    void PrepareBatchDraw(BatchRecord& record);
 };

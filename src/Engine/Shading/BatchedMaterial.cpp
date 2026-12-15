@@ -7,7 +7,6 @@
 // Retail: Shading.dll, Src\Shading\Materials\BatchedMaterial.cpp.
 
 #include "Material.h"
-#include "Decomp/BitCast.h"
 #include "MaterialAnimation.h"
 #include "MaterialLibrary.h"
 #include "EngBase/EngBase.h"
@@ -18,6 +17,11 @@
 #include <cstdio>
 #include <cstring>
 #include <string>
+
+namespace
+{
+    const unsigned long UNASSIGNED_BATCH_BIN = 0xFFFFFFFF;
+} // namespace
 
 CBatchedFace::CBatchedFace(CBatchedMaterial* owner) : m_Owner(owner) {}
 
@@ -127,7 +131,7 @@ Genresult DACOM_API CBatchedFace::Submit(MaterialSubmitContext* context, unsigne
 }
 
 CBatchedMaterial::CBatchedMaterial()
-    : m_Batched(this), m_BatchBin(0xFFFFFFFF), m_InnerController(nullptr), m_Inner(nullptr), m_Batcher(nullptr),
+    : m_Batched(this), m_BatchBin(UNASSIGNED_BATCH_BIN), m_InnerController(nullptr), m_Inner(nullptr), m_Batcher(nullptr),
       m_RefCount(1), m_Outer(nullptr), m_Controller(this)
 {
 }
@@ -196,7 +200,7 @@ Genresult CBatchedMaterial::InitializeFromDescriptor(AggregatedComponentDesc* de
 {
     m_InnerController = nullptr;
     m_Inner = nullptr;
-    m_BatchBin = 0xFFFFFFFF;
+    m_BatchBin = UNASSIGNED_BATCH_BIN;
     return GR_OK;
 }
 
@@ -257,7 +261,7 @@ Genresult DACOM_API CBatchedMaterial::LoadFromFileSystem(IFileSystem* fileSystem
     if (m_Inner == nullptr)
         return GR_GENERIC;
     if (!ReadNamedBytes(fileSystem, "Bin", &m_BatchBin, sizeof(m_BatchBin)))
-        m_BatchBin = 0xFFFFFFFF;
+        m_BatchBin = UNASSIGNED_BATCH_BIN;
     return m_Inner->LoadFromFileSystem(fileSystem);
 }
 
@@ -267,7 +271,7 @@ Genresult DACOM_API CBatchedMaterial::SaveProperties(IFileSystem* fileSystem)
     if (m_Inner == nullptr)
         return GR_GENERIC;
     if (!WriteNamedBytes(fileSystem, "Bin", &m_BatchBin, sizeof(m_BatchBin)))
-        m_BatchBin = 0xFFFFFFFF;
+        m_BatchBin = UNASSIGNED_BATCH_BIN;
     return m_Inner->SaveProperties(fileSystem);
 }
 
@@ -278,13 +282,12 @@ Genresult DACOM_API CBatchedMaterial::ApplyVerify(void* context, float extra)
     if (m_Inner == nullptr)
         return GR_GENERIC;
     const Genresult result = m_Inner->ApplyVerify(context, extra);
-    // Caches bit 1 of the low render-flags byte after the first
-    // successful verification; m_BatchBin == -1 means not yet cached.
-    if (m_BatchBin == 0xFFFFFFFF && result >= 0)
+    // Keep an explicit Bin from the material file. Otherwise choose a bin after verification.
+    if (m_BatchBin == UNASSIGNED_BATCH_BIN && result >= 0)
     {
         unsigned long flags = 0;
         m_Inner->GetRenderFlags(&flags);
-        m_BatchBin = ((unsigned char)flags >> 1) & 1;
+        m_BatchBin = (flags & MATERIAL_RENDER_TRANSLUCENT) != 0 ? 1 : 0;
     }
     return result;
 }
@@ -312,7 +315,9 @@ Genresult DACOM_API CBatchedMaterial::Teardown(MaterialSubmitContext* context)
 
 // Queue the inner material. The optional depth key is the negated view-space Z of its origin.
 // Retail: 0x06eb4180
-Genresult DACOM_API CBatchedMaterial::Submit(MaterialSubmitContext* context, unsigned long primType, unsigned long start, unsigned long count, unsigned long ibStart, unsigned long indexSpan, unsigned long flags)
+Genresult DACOM_API CBatchedMaterial::Submit(MaterialSubmitContext* context, unsigned long primType,
+                                             unsigned long start, unsigned long count, unsigned long ibStart,
+                                             unsigned long indexSpan, unsigned long flags)
 {
     // Only the inner material is tested; m_Batcher is assumed set by Initialize.
     if (m_Inner == nullptr)
@@ -320,23 +325,21 @@ Genresult DACOM_API CBatchedMaterial::Submit(MaterialSubmitContext* context, uns
 
     m_Batcher->SelectBin(m_BatchBin);
 
-    unsigned long depthBits = 0;
+    float sortDepth = 0.0f;
     if ((flags & MATERIAL_SUBMIT_COMPUTE_DEPTH) != 0)
     {
         // Retail captures both pointers before the lazy math-engine creation.
-        const MaterialSubmitContext* submitContext = context;
-        const Transform* view = submitContext->View;
-        const Vector* translation = &submitContext->World->translation;
+        const Transform* view = context->View;
+        const Vector* translation = &context->World->translation;
         static CI3DMathEngine* s_BatchedMathEngine = nullptr;
         flags |= MATERIAL_SUBMIT_SORT_DEPTH;
         Vector transformed;
         MathEngineCached(s_BatchedMathEngine)->TransformXform(transformed, *view, *translation);
-        const float depth = -transformed.z;
-        depthBits = BitCast<unsigned long>(depth);
+        sortDepth = -transformed.z;
     }
     // Retail re-reads m_Batcher and m_Inner after the math call.
     return m_Batcher->Submit(m_Inner, context, primType, start, count, ibStart, indexSpan,
-                                                         (void*)depthBits, flags);
+                             sortDepth, flags);
 }
 
 Genresult DACOM_API CBatchedMaterial::SetName(const char* name)

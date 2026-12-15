@@ -1256,33 +1256,22 @@ float CMaterialImpl::GetDiffuseAlpha() const
     return m_Material.Diffuse.a;
 }
 
-void CMaterialImpl::TeardownCandidateIgnoringResult(MaterialSubmitContext* context)
+// The draw context borrows the original material. Only the queried interface needs a release.
+Genresult CMaterialImpl::TeardownReplacedMaterial(MaterialSubmitContext* context)
 {
-    // The replaced material is optional; its result is discarded.
-    if (context == nullptr)
-        return;
-    MaterialSubmitContext* submit = context;
-    if (submit->ReplacedMaterial == nullptr)
-        return;
     ScopedComponentReference batched;
-    if (submit->ReplacedMaterial->QueryInterface(IID_IBatchedMaterial, &batched.Object) >= 0)
-        (static_cast<IBatchedMaterial*>(batched.Object))->Teardown(context);
-    else
-        submit->ReplacedMaterial->Teardown(context);
+    if (context->ReplacedMaterial->QueryInterface(IID_IBatchedMaterial, &batched.Object) >= 0)
+        return static_cast<IBatchedMaterial*>(batched.Object)->Teardown(context);
+    return context->ReplacedMaterial->Teardown(context);
 }
 
-Genresult CMaterialImpl::SubmitCandidateGeometry(MaterialSubmitContext* context, unsigned long primType,
-                                                unsigned long start, unsigned long count,
-                                                unsigned long ibStart,
-                                                unsigned long indexSpan,
-                                                unsigned long flags)
+Genresult CMaterialImpl::SubmitReplacedMaterial(MaterialSubmitContext* context, unsigned long primType,
+                                               unsigned long start, unsigned long count, unsigned long ibStart,
+                                               unsigned long indexSpan, unsigned long flags)
 {
-    // The caller tests context and the replaced material and adds the material's flags.
-    MaterialSubmitContext* submit = context;
     ScopedComponentReference batched;
-    if (submit->ReplacedMaterial->QueryInterface(IID_IBatchedMaterial, &batched.Object) >= 0)
-        return (static_cast<IBatchedMaterial*>(batched.Object))->Submit(context, primType, start,
-            count, ibStart, indexSpan, flags);
-    return submit->ReplacedMaterial->Submit(context, primType, start,
-        count, ibStart, indexSpan, flags);
+    if (context->ReplacedMaterial->QueryInterface(IID_IBatchedMaterial, &batched.Object) >= 0)
+        return static_cast<IBatchedMaterial*>(batched.Object)->Submit(context, primType, start, count,
+                                                                     ibStart, indexSpan, flags);
+    return context->ReplacedMaterial->Submit(context, primType, start, count, ibStart, indexSpan, flags);
 }

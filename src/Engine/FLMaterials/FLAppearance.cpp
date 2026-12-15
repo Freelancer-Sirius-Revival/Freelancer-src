@@ -46,7 +46,7 @@ namespace
     unsigned char s_DirectionalLightEnabled = 0;
 
     // The values of SetInstanceValue, keyed by instance id.
-    std::map<int, void*> s_IDValues;
+    std::map<int, void*> s_InstanceValues;
 
     // Options of DrawFadingShadows and DrawFixedShadows; nothing changes them.
     unsigned char s_FadingShadowFadeAlpha = 1;
@@ -726,26 +726,20 @@ namespace
     {
         if (id == -1)
             return (Genresult)-1;
-        s_IDValues[id] = value;
+        s_InstanceValues[id] = value;
         return GR_OK;
     }
 
     Genresult DACOM_API CFLAppearanceBase::GetInstanceValue(int id, void** out)
     {
-        if (id == -1)
-            return (Genresult)-1;
-        std::map<int, void*>::const_iterator found = s_IDValues.find(id);
-        if (found == s_IDValues.end())
-            return (Genresult)-1;
-        *out = found->second;
-        return GR_OK;
+        return FlmLookupInstanceValue(id, out) ? GR_OK : GR_GENERIC;
     }
 
     Genresult DACOM_API CFLAppearanceBase::RemoveInstanceValue(int key)
     {
         if (key == -1)
             return (Genresult)-1;
-        s_IDValues.erase(key);
+        s_InstanceValues.erase(key);
         return GR_OK;
     }
 
@@ -1238,12 +1232,12 @@ namespace
 
 IEngine* g_FlmEngineOuter = nullptr;
 
-bool FlmLookupIDValue(int id, void** out)
+bool FlmLookupInstanceValue(int id, void** out)
 {
     if (id == -1)
         return false;
-    std::map<int, void*>::const_iterator found = s_IDValues.find(id);
-    if (found == s_IDValues.end())
+    std::map<int, void*>::const_iterator found = s_InstanceValues.find(id);
+    if (found == s_InstanceValues.end())
         return false;
     *out = found->second;
     return true;

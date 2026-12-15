@@ -107,9 +107,20 @@ namespace
 
     unsigned char s_EnvMapGlassGuard = 0;
     unsigned long s_EnvMapGlassCRC = 0;
-    // Does nothing; registered as an exit callback at the first CRC use.
+    // The original registers an empty exit callback on the first glass lookup.
     // Retail: 0x066f6320
     void FlmDestroyEnvMapGlassCRC() {}
+
+    bool IsGlassMaterial(IMaterial* material)
+    {
+        if ((s_EnvMapGlassGuard & 1) == 0)
+        {
+            s_EnvMapGlassGuard |= 1;
+            s_EnvMapGlassCRC = DACOM_CRC::GetCRC32(NAME_GLASS_MATERIAL);
+            std::atexit(FlmDestroyEnvMapGlassCRC);
+        }
+        return DACOM_CRC::GetCRC32(material->ClassName()) == s_EnvMapGlassCRC;
+    }
 
     const unsigned long ENV_MAP_TSS0[] = {
         D3DTSS_COLOROP, D3DTOP_MODULATE2X, D3DTSS_COLORARG1, D3DTA_TEXTURE,
@@ -528,25 +539,29 @@ namespace
         }
     };
 
-    // Resolve the root instance before looking up its fade value.
-    float FlmRootInstanceValue(MaterialSubmitContext* context, float defaultValue)
+    // A draw can refer to a single part, but the client sets the override on the root.
+    bool LookupRootInstanceValue(InstanceIndex instance, void** out)
     {
-        if (context == nullptr)
-            return defaultValue;
-
-        const int instanceID = (int)context->Inst;
-        int rootID = instanceID;
         if (g_FlmEngineOuter != nullptr)
-        {
-            InstanceIndex root = g_FlmEngineOuter->GetInstanceRoot((intptr_t)instanceID);
-            rootID = (int)((intptr_t)root);
-        }
+            instance = g_FlmEngineOuter->GetInstanceRoot(instance);
+        return FlmLookupInstanceValue((int)instance, out);
+    }
 
-        void* found = nullptr;
-        if (!FlmLookupIDValue(rootID, &found))
-            return defaultValue;
+    float RootInstanceOpacity(MaterialSubmitContext* context)
+    {
+        void* value = nullptr;
+        if (context == nullptr || !LookupRootInstanceValue(context->Inst, &value))
+            return 1.0f;
+        return BitCast<float>((uintptr_t)value);
+    }
 
-        return BitCast<float>((unsigned long)((intptr_t)found));
+    // The caller keeps the queried interface alive until it has read back the material state.
+    void BindReplacedMaterial(MaterialSubmitContext* context, ScopedComponentReference& batched)
+    {
+        if (context->ReplacedMaterial->QueryInterface(IID_IBatchedMaterial, &batched.Object) >= 0)
+            static_cast<IBatchedMaterial*>(batched.Object)->Bind(context);
+        else
+            context->ReplacedMaterial->Bind(context);
     }
 
     // The engine is read before the root lookup; a non-null context always calls
@@ -554,12 +569,9 @@ namespace
     float NomadFadeLookup(MaterialSubmitContext* context)
     {
         IEngine* engine = g_FlmEngineOuter;
-        const float value = FlmRootInstanceValue(context, 1.0f);
+        const float value = RootInstanceOpacity(context);
         if (context != nullptr)
-        {
-            MaterialSubmitContext* raw = context;
-            engine->GetInstanceRelative(raw->Inst);
-        }
+            engine->GetInstanceRelative(context->Inst);
         return value;
     }
 
@@ -571,7 +583,6 @@ namespace
                           unsigned long ibStart, unsigned long indexSpan)
     {
         const double fade = NomadFadeFromValue(NomadFadeLookup(context));
-        MaterialSubmitContext* submit = context;
         unsigned long color;
         float phase;
         if (secondTexture == 0)
@@ -607,8 +618,8 @@ namespace
         textureOut[1].Pointer = vertices + textureOffset + 8;
         textureOut[1].Stride = stride;
         Vector light;
-        NomadInverseLight(submit->World, submit->View, &light);
-        NomadCopyMesh(submit->SourceVertices, start, count, positionOut, colorOut, textureOut, stage, color, phase, &light);
+        NomadInverseLight(context->World, context->View, &light);
+        NomadCopyMesh(context->SourceVertices, start, count, positionOut, colorOut, textureOut, stage, color, phase, &light);
         vbMgr->UnlockVertexMemory(&lockOut);
 
         FlmRenderStateRestore depthWrite(pipeline, D3DRS_ZWRITEENABLE);
@@ -618,7 +629,7 @@ namespace
         cullMode.Pipeline->SetRenderState(cullMode.State, D3DCULL_NONE);
         cullMode.Active = true;
         pipeline->DrawIndexedPrimitiveVB(prim, lockOut.Listing.VertexBuffer, lockOut.Listing.BaseVertex,
-                                        count, submit->Indices + ibStart, indexSpan, 0);
+                                        count, context->Indices + ibStart, indexSpan, 0);
         cullMode.Restore();
         depthWrite.Restore();
         return GR_OK;
@@ -728,12 +739,11 @@ namespace
                         unsigned long* groupCursor, MaterialSubmitContext* context, unsigned long startArg,
                         unsigned long countArg, unsigned long indexSpanArg)
     {
-        MaterialSubmitContext* submit = context;
-        if (submit->SourceVertices == nullptr || countArg == 0 || indexSpanArg == 0 || g_FlmEngineOuter == nullptr)
+        if (context->SourceVertices == nullptr || countArg == 0 || indexSpanArg == 0 || g_FlmEngineOuter == nullptr)
             return (Genresult)(-1);
         ScopedComponentReference wireReference;
         IEngine* engine = g_FlmEngineOuter;
-        if (engine->QueryInstance(submit->Inst, IID_IVMeshWire, &wireReference.Object) >= 0)
+        if (engine->QueryInstance(context->Inst, IID_IVMeshWire, &wireReference.Object) >= 0)
         {
             if (startArg == 0)
             {
@@ -744,7 +754,7 @@ namespace
             return GR_OK;
         }
         ScopedComponentReference meshReference;
-        if (engine->QueryInstance(submit->Inst, IID_IMesh, &meshReference.Object) < 0)
+        if (engine->QueryInstance(context->Inst, IID_IMesh, &meshReference.Object) < 0)
             return (Genresult)(-1);
         IMesh* mesh = static_cast<IMesh*>(meshReference.Object);
         if (!MeshSelectAndAdvanceCursor(mesh, groupCursor))
@@ -759,12 +769,11 @@ namespace
                               MaterialSubmitContext* context, unsigned long prim, unsigned long start, unsigned long count,
                               unsigned long ibStart, unsigned long indexSpan, unsigned long flags)
     {
-        MaterialSubmitContext* submit = context;
         // context is not tested for null; the replaced material is.
-        if (submit->ReplacedMaterial == nullptr)
+        if (context->ReplacedMaterial == nullptr)
             return (Genresult)(-1);
         if (envMapGlass == 0)
-            return submit->ReplacedMaterial->Submit(context, prim, start, count,
+            return context->ReplacedMaterial->Submit(context, prim, start, count,
                                                                       ibStart, indexSpan, flags);
 
         pipeline->SetRenderState(D3DRS_CULLMODE, D3DCULL_CCW);
@@ -821,8 +830,7 @@ namespace
 
         if (g_FlmEngineOuter != nullptr)
         {
-            MaterialSubmitContext* submit = context;
-            void* result = g_FlmEngineOuter->GetInstanceUserData(submit->Inst);
+            void* result = g_FlmEngineOuter->GetInstanceUserData(context->Inst);
             if (result != nullptr)
             {
                 const unsigned char* bytes = (const unsigned char*)(result);
@@ -1039,7 +1047,7 @@ CBackdropMaterial::CBackdropMaterial() : m_Backdrop(0), m_BackdropNameMatchCopy(
 // Retail: 0x066f2e30
 Genresult DACOM_API CBackdropMaterial::Teardown(MaterialSubmitContext* context)
 {
-    return TeardownBackdrop(context);
+    return TeardownReplacedMaterial(context);
 }
 
 // Retail: 0x066f2ec0
@@ -1069,27 +1077,11 @@ Genresult __thiscall CBackdropMaterial::InitializeFromDescriptor(void* arg)
 // Retail: 0x066f2da0
 Genresult DACOM_API CBackdropMaterial::Bind(MaterialSubmitContext* context)
 {
-    if (context == nullptr)
-        return (Genresult)(-1);
-    MaterialSubmitContext* submit = context;
-    if (submit->ReplacedMaterial == nullptr)
-        return (Genresult)(-1);
+    if (context == nullptr || context->ReplacedMaterial == nullptr)
+        return GR_GENERIC;
     ScopedComponentReference batched;
-    if (submit->ReplacedMaterial->QueryInterface(IID_IBatchedMaterial, &batched.Object) >= 0)
-        (static_cast<IBatchedMaterial*>(batched.Object))->Bind(context);
-    else
-        submit->ReplacedMaterial->Bind(context);
-    return (Genresult)(-1);
-}
-
-Genresult CBackdropMaterial::TeardownBackdrop(MaterialSubmitContext* context)
-{
-    // No null test of context or the replaced material.
-    MaterialSubmitContext* submit = context;
-    ScopedComponentReference batched;
-    if (submit->ReplacedMaterial->QueryInterface(IID_IBatchedMaterial, &batched.Object) >= 0)
-        return (static_cast<IBatchedMaterial*>(batched.Object))->Teardown(context);
-    return submit->ReplacedMaterial->Teardown(context);
+    BindReplacedMaterial(context, batched);
+    return GR_GENERIC;
 }
 
 // Submit through the replaced material with depth testing and writes disabled.
@@ -1097,11 +1089,8 @@ Genresult CBackdropMaterial::DrawBackdrop(MaterialSubmitContext* context, unsign
                                       unsigned long count, unsigned long ibStart,
                                       unsigned long indexSpan, unsigned long flags)
 {
-    if (context == nullptr)
-        return (Genresult)(-1);
-    MaterialSubmitContext* submit = context;
-    if (submit->ReplacedMaterial == nullptr)
-        return (Genresult)(-1);
+    if (context == nullptr || context->ReplacedMaterial == nullptr)
+        return GR_GENERIC;
 
     // Each state is saved, then set, then marked active.
     FlmRenderStateRestore depth(m_Pipeline, D3DRS_ZENABLE);
@@ -1113,16 +1102,7 @@ Genresult CBackdropMaterial::DrawBackdrop(MaterialSubmitContext* context, unsign
     FlmRenderStateRestore depthFunction(m_Pipeline, D3DRS_ZFUNC);
     depthFunction.Pipeline->SetRenderState(depthFunction.State, D3DCMP_ALWAYS);
     depthFunction.Active = true;
-    Genresult result;
-    {
-        ScopedComponentReference batched;
-        if (submit->ReplacedMaterial->QueryInterface(IID_IBatchedMaterial, &batched.Object) >= 0)
-            result = (static_cast<IBatchedMaterial*>(batched.Object))->Submit(context, prim, start,
-                count, ibStart, indexSpan, flags);
-        else
-            result = submit->ReplacedMaterial->Submit(context, prim, start,
-                count, ibStart, indexSpan, flags);
-    }
+    Genresult result = SubmitReplacedMaterial(context, prim, start, count, ibStart, indexSpan, flags);
     // Restored in reverse order, also when an exception unwinds.
     depthFunction.Restore();
     depthWrite.Restore();
@@ -1139,7 +1119,8 @@ Genresult DACOM_API CCloakMaterial::ApplyVerify(void* /*Context*/, float /*Extra
 // Retail: 0x066f42e0
 Genresult DACOM_API CCloakMaterial::Teardown(MaterialSubmitContext* context)
 {
-    TeardownCandidateIgnoringResult(context);
+    if (context != nullptr && context->ReplacedMaterial != nullptr)
+        TeardownReplacedMaterial(context);
     return GR_OK;
 }
 
@@ -1154,14 +1135,13 @@ Genresult DACOM_API CCloakMaterial::Submit(MaterialSubmitContext* context, unsig
     unsigned long forwardFlags = flags;
     if (m_AlphaBlend != 0)
         forwardFlags |= MATERIAL_SUBMIT_NO_ALPHA_TEST;
-    return SubmitCandidateGeometry(context, primType, start, count, ibStart, indexSpan,
-                                  forwardFlags);
+    return SubmitReplacedMaterial(context, primType, start, count, ibStart, indexSpan, forwardFlags);
 }
 
 // Retail: 0x066f3ff0
 Genresult DACOM_API CCloakMaterial::GetRenderFlags(unsigned long* out)
 {
-    *out = 0x2a;
+    *out = 0x08 | MATERIAL_RENDER_REBIND | MATERIAL_RENDER_TRANSLUCENT;
     return GR_OK;
 }
 
@@ -1180,45 +1160,25 @@ unsigned long __thiscall CCloakMaterial::GetParameterTable(void** outBase)
 // Retail: 0x066f4010
 Genresult DACOM_API CCloakMaterial::Bind(MaterialSubmitContext* context)
 {
-    // Cloak inherits opacity from the root-instance value and candidate material.
-    float base = FlmRootInstanceValue(context, 1.0f);
-
-    IMaterial* candidate = nullptr;
-    if (context != nullptr)
-        candidate = context->ReplacedMaterial;
-
-    if (candidate != nullptr)
+    float opacity = RootInstanceOpacity(context);
+    if (context != nullptr && context->ReplacedMaterial != nullptr)
     {
-        // Bind the candidate through its batched face when available.
         ScopedComponentReference batched;
-        if (candidate->QueryInterface(IID_IBatchedMaterial, &batched.Object) >= 0)
-        {
-            // Both branches pass context.
-            (static_cast<IBatchedMaterial*>(batched.Object))->Bind(context);
-        }
-        else
-        {
-            candidate->Bind(context);
-        }
-
-        // Read back the candidate material before composing opacity.
+        BindReplacedMaterial(context, batched);
         m_Pipeline->GetMaterial(&m_Material);
-        base *= m_Material.Diffuse.a;
-
-        // batched releases the queried interface here, also when an exception unwinds.
+        opacity *= m_Material.Diffuse.a;
     }
     else
     {
-        // No candidate: texture-block-driven TSS setup instead.
         PipelineSetTextureStageTexture(m_Pipeline, 0, TextureHandleAt(m_TextureBlock));
         ApplyTssFromTextureBlock(0, m_TextureBlock);
         PipelineApplyTssTable(m_Pipeline, 0, CLOAK_TSS);
         PipelineApplyTssTable(m_Pipeline, 1, CLOAK_TSS);
     }
 
-    m_Material.Diffuse.a = base;
+    m_Material.Diffuse.a = opacity;
     m_Pipeline->SetMaterial(&m_Material);
-    if ((double)base < CLOAK_COLORIZE_THRESHOLD)
+    if ((double)opacity < CLOAK_COLORIZE_THRESHOLD)
     {
         m_AlphaBlend = 1;
         PipelineApplyRsTable(m_Pipeline, CLOAK_RS_BLEND);
@@ -1245,7 +1205,8 @@ Genresult DACOM_API CColorizeMaterial::ApplyVerify(void* /*Context*/, float /*Ex
 // Retail: 0x066f5010
 Genresult DACOM_API CColorizeMaterial::Teardown(MaterialSubmitContext* context)
 {
-    TeardownCandidateIgnoringResult(context);
+    if (context != nullptr && context->ReplacedMaterial != nullptr)
+        TeardownReplacedMaterial(context);
     return GR_OK;
 }
 
@@ -1253,7 +1214,7 @@ Genresult DACOM_API CColorizeMaterial::Teardown(MaterialSubmitContext* context)
 // Retail: 0x066f4a90
 Genresult DACOM_API CColorizeMaterial::GetRenderFlags(unsigned long* out)
 {
-    unsigned long mask = 8;
+    unsigned long mask = 0x08;
     if (m_AlphaBlend != 0 || (double)m_ColorizeAmbientAlpha < 1.0)
         mask |= MATERIAL_RENDER_TRANSLUCENT;
     *out = mask;
@@ -1379,18 +1340,11 @@ Genresult DACOM_API CColorizeMaterial::Bind(MaterialSubmitContext* context)
     }
     else
     {
-        if (context == nullptr)
-            return (Genresult)(-1);
-        MaterialSubmitContext* submit = context;
-        if (submit->ReplacedMaterial == nullptr)
-            return (Genresult)(-1);
+        if (context == nullptr || context->ReplacedMaterial == nullptr)
+            return GR_GENERIC;
 
         ScopedComponentReference batched;
-        if (submit->ReplacedMaterial->QueryInterface(
-                IID_IBatchedMaterial, &batched.Object) >= 0)
-            (static_cast<IBatchedMaterial*>(batched.Object))->Bind(context);
-        else
-            submit->ReplacedMaterial->Bind(context);
+        BindReplacedMaterial(context, batched);
 
         // The descriptor owns three typed values. It is built after the bind and destroyed
         // before batched is released.
@@ -1400,7 +1354,7 @@ Genresult DACOM_API CColorizeMaterial::Bind(MaterialSubmitContext* context)
             ~ScopedParameterDescriptor() noexcept(false) { Entry.Reset(); }
         } descriptor;
 
-        const Genresult descriptorResult = submit->ReplacedMaterial->GetParameterDescriptor(5, &descriptor.Entry);
+        const Genresult descriptorResult = context->ReplacedMaterial->GetParameterDescriptor(5, &descriptor.Entry);
         if (descriptorResult == GR_OK)
         {
             const char* shortTag = descriptor.Entry.ShortTag;
@@ -1412,7 +1366,7 @@ Genresult DACOM_API CColorizeMaterial::Bind(MaterialSubmitContext* context)
                     unsigned long Words[5] = {2, 0, 0, 0, 0};
                     ~ScopedParameterValue() noexcept(false) { FlmReleaseTypedValue(Words); }
                 } value;
-                submit->ReplacedMaterial->GetParameterValue(5, value.Words);
+                context->ReplacedMaterial->GetParameterValue(5, value.Words);
                 const float candidateOpacity = BitCast<float>(value.Words[1]);
                 // Multiply in x87 precision, then round.
                 opacity = (float)((double)candidateOpacity * (double)opacity);
@@ -1452,7 +1406,7 @@ Genresult DACOM_API CEngineGlowMaterial::ApplyVerify(void* /*Context*/, float /*
 // Retail: 0x066f56e0
 Genresult DACOM_API CEngineGlowMaterial::GetRenderFlags(unsigned long* out)
 {
-    *out = m_AlphaBlend != 0 ? 0x0a : 0x08;
+    *out = 0x08 | (m_AlphaBlend ? MATERIAL_RENDER_TRANSLUCENT : 0);
     return GR_OK;
 }
 
@@ -1487,7 +1441,7 @@ Genresult DACOM_API CEngineGlowMaterial::Bind(MaterialSubmitContext* context)
 }
 
 CEnvMapMaterial::CEnvMapMaterial()
-    : m_EnvMapTextureRecord(0), m_EnvMapGlass(0), m_EnvMapResolvedHandle(0), m_EnvMapTexNameCRC(0)
+    : m_EnvMapTextureRecord(nullptr), m_EnvMapGlass(0), m_EnvMapResolvedHandle(0), m_EnvMapTexNameCRC(0)
 {
 }
 
@@ -1495,27 +1449,57 @@ CEnvMapMaterial::CEnvMapMaterial()
 // Retail: 0x066f6450
 CEnvMapMaterial::~CEnvMapMaterial() noexcept(false)
 {
-    if (m_TextureLibrary != nullptr && m_EnvMapTextureRecord != 0)
-    {
-        m_TextureLibrary->ReleaseTextureRecord(
-            (void*)(m_EnvMapTextureRecord));
-    }
-    m_EnvMapTextureRecord = 0;
+    ReleaseEnvMapTexture();
+}
+
+void CEnvMapMaterial::ReleaseEnvMapTexture()
+{
+    if (m_TextureLibrary != nullptr && m_EnvMapTextureRecord != nullptr)
+        m_TextureLibrary->ReleaseTextureRecord(m_EnvMapTextureRecord);
+    m_EnvMapTextureRecord = nullptr;
     m_EnvMapTexNameCRC = 0;
+}
+
+// Keep the record across draws, but ask the library for the current handle on each bind.
+void CEnvMapMaterial::ResolveEnvMapTexture(const char* name)
+{
+    m_EnvMapResolvedHandle = 0;
+    if (name == nullptr)
+    {
+        ReleaseEnvMapTexture();
+        return;
+    }
+
+    unsigned long const nameCRC = DACOM_CRC::GetCRC32(name);
+    if (nameCRC != m_EnvMapTexNameCRC)
+    {
+        ReleaseEnvMapTexture();
+        m_EnvMapTexNameCRC = nameCRC;
+        if (nameCRC != 0)
+        {
+            NameKey query = {name, nameCRC};
+            m_TextureLibrary->FindTextureByCRC(&query, &m_EnvMapTextureRecord);
+        }
+    }
+
+    unsigned long frame[TEXTURE_FRAME_WORDS];
+    if (m_EnvMapTextureRecord != nullptr &&
+        m_TextureLibrary->GetTextureFrame(m_EnvMapTextureRecord, 0, frame) >= 0)
+        m_EnvMapResolvedHandle = frame[TEXTURE_FRAME_HANDLE];
 }
 
 // Retail: 0x066f6240
 Genresult DACOM_API CEnvMapMaterial::Teardown(MaterialSubmitContext* context)
 {
-    // EnvMap restores its dynamic stage state using the retained texture handle.
-    if (m_EnvMapTextureRecord != 0)
+    if (m_EnvMapTextureRecord != nullptr)
     {
         PipelineSetRenderState(m_Pipeline, D3DRS_NORMALIZENORMALS, FALSE);
         PipelineSetRenderState(m_Pipeline, D3DRS_LOCALVIEWER, FALSE);
         PipelineSetTextureStageState(m_Pipeline, 0, D3DTSS_TEXCOORDINDEX, 0);
         PipelineSetTextureStageState(m_Pipeline, 1, D3DTSS_TEXCOORDINDEX, 1);
     }
-    TeardownCandidateIgnoringResult(context);
+    if (context != nullptr && context->ReplacedMaterial != nullptr)
+        TeardownReplacedMaterial(context);
     return GR_OK;
 }
 
@@ -1531,89 +1515,45 @@ Genresult DACOM_API CEnvMapMaterial::Submit(MaterialSubmitContext* context, unsi
 // Retail: 0x066f56e0
 Genresult DACOM_API CEnvMapMaterial::GetRenderFlags(unsigned long* out)
 {
-    *out = m_AlphaBlend != 0 ? 0x0a : 0x08;
+    *out = 0x08 | (m_AlphaBlend ? MATERIAL_RENDER_TRANSLUCENT : 0);
     return GR_OK;
 }
 
 const char* __thiscall CEnvMapMaterial::ClassName() { return NAME_ENV_MAP_MATERIAL; }
 
-// Glass uses envmapglass on the second pass. Other materials use the root instance's texture name.
-// Only the results of QueryInterface and GetTextureFrame are tested.
+// Glass draws reflections in a second pass. Other materials use the first free texture stage.
 // Retail: 0x066f5af0
 Genresult DACOM_API CEnvMapMaterial::Bind(MaterialSubmitContext* context)
 {
     m_EnvMapGlass = 0;
     const char* name = nullptr;
-    IMaterial* candidate = context != nullptr
-        ? context->ReplacedMaterial
-        : nullptr;
-    if (candidate != nullptr)
+    if (context != nullptr && context->ReplacedMaterial != nullptr)
     {
+        IMaterial* material = context->ReplacedMaterial;
         ScopedComponentReference batched;
-        if (candidate->QueryInterface(IID_IBatchedMaterial, &batched.Object) >= 0)
+        if (material->QueryInterface(IID_IBatchedMaterial, &batched.Object) >= 0)
         {
-            (static_cast<IBatchedMaterial*>(batched.Object))->Bind(context);
+            static_cast<IBatchedMaterial*>(batched.Object)->Bind(context);
         }
         else
         {
-            if ((s_EnvMapGlassGuard & 1) == 0)
-            {
-                s_EnvMapGlassGuard |= 1;
-                s_EnvMapGlassCRC = DACOM_CRC::GetCRC32("GlassMaterial");
-                std::atexit(FlmDestroyEnvMapGlassCRC);
-            }
-            m_EnvMapGlass = DACOM_CRC::GetCRC32(candidate->ClassName()) == s_EnvMapGlassCRC;
-            candidate->Bind(context);
+            m_EnvMapGlass = IsGlassMaterial(material);
+            material->Bind(context);
         }
+
         if (m_EnvMapGlass != 0)
         {
             name = "envmapglass";
         }
         else
         {
-            InstanceIndex root = context->Inst;
-            if (g_FlmEngineOuter != nullptr)
-                root = g_FlmEngineOuter->GetInstanceRoot(root);
-            void* found = nullptr;
-            if (FlmLookupIDValue((int)((intptr_t)root), &found))
-                name = (const char*)(found);
+            void* value = nullptr;
+            if (LookupRootInstanceValue(context->Inst, &value))
+                name = static_cast<const char*>(value);
         }
     }
 
-    m_EnvMapResolvedHandle = 0;
-    if (name == nullptr)
-    {
-        if (m_TextureLibrary != nullptr && m_EnvMapTextureRecord != 0)
-            m_TextureLibrary->ReleaseTextureRecord(
-                (void*)(m_EnvMapTextureRecord));
-        m_EnvMapTextureRecord = 0;
-        m_EnvMapTexNameCRC = 0;
-    }
-    else
-    {
-        const unsigned long nameCRC = DACOM_CRC::GetCRC32(name);
-        if (nameCRC != m_EnvMapTexNameCRC)
-        {
-            if (m_TextureLibrary != nullptr && m_EnvMapTextureRecord != 0)
-                m_TextureLibrary->ReleaseTextureRecord(
-                    (void*)(m_EnvMapTextureRecord));
-            m_EnvMapTextureRecord = 0;
-            m_EnvMapTexNameCRC = nameCRC;
-            if (nameCRC != 0)
-            {
-                NameKey query = {name, DACOM_CRC::GetCRC32(name)};
-                m_TextureLibrary->FindTextureByCRC(&query,
-                    (void**)(&m_EnvMapTextureRecord));
-            }
-        }
-    }
-    if (m_EnvMapTextureRecord != 0)
-    {
-        unsigned long out[TEXTURE_FRAME_WORDS];
-        if (m_TextureLibrary->GetTextureFrame(
-                (void*)(m_EnvMapTextureRecord), 0, out) >= 0)
-            m_EnvMapResolvedHandle = out[TEXTURE_FRAME_HANDLE];
-    }
+    ResolveEnvMapTexture(name);
     if (m_EnvMapGlass != 0 || m_EnvMapResolvedHandle == 0)
         return GR_OK;
 
@@ -1650,7 +1590,7 @@ Genresult DACOM_API CExclusionZoneMaterial::Submit(MaterialSubmitContext* contex
 // Retail: 0x066f8010
 Genresult DACOM_API CExclusionZoneMaterial::GetRenderFlags(unsigned long* out)
 {
-    *out = m_AlphaBlend != 0 ? 0x2a : 0x28;
+    *out = 0x08 | MATERIAL_RENDER_REBIND | (m_AlphaBlend ? MATERIAL_RENDER_TRANSLUCENT : 0);
     return GR_OK;
 }
 
@@ -1725,7 +1665,7 @@ Genresult DACOM_API CGlassMaterial::Bind(MaterialSubmitContext* context)
 // Retail: 0x066f8010
 Genresult DACOM_API CHUDIconMaterial::GetRenderFlags(unsigned long* out)
 {
-    *out = m_AlphaBlend != 0 ? 0x2a : 0x28;
+    *out = 0x08 | MATERIAL_RENDER_REBIND | (m_AlphaBlend ? MATERIAL_RENDER_TRANSLUCENT : 0);
     return GR_OK;
 }
 
@@ -1750,9 +1690,8 @@ Genresult DACOM_API CHUDIconMaterial::Bind(MaterialSubmitContext* context)
     PipelineApplyTssTable(m_Pipeline, 1, GLASS_TSS1);
     if (context != nullptr && g_FlmEngineOuter != nullptr)
     {
-        MaterialSubmitContext* submit = context;
         const float* instanceValues = (const float*)(
-            g_FlmEngineOuter->GetInstanceUserData(submit->Inst));
+            g_FlmEngineOuter->GetInstanceUserData(context->Inst));
         if (instanceValues != nullptr)
         {
             std::memcpy(&m_Material.Ambient, instanceValues, 4 * sizeof(float));
@@ -1832,7 +1771,7 @@ Genresult DACOM_API CNomadMaterial::Submit(MaterialSubmitContext* context, unsig
 // Retail: 0x066f8930
 Genresult DACOM_API CNomadMaterial::GetRenderFlags(unsigned long* out)
 {
-    *out = 0xa2;
+    *out = 0x80 | MATERIAL_RENDER_REBIND | MATERIAL_RENDER_TRANSLUCENT;
     return GR_OK;
 }
 
@@ -2032,7 +1971,9 @@ CShadowMaterial::~CShadowMaterial() noexcept(false)
 // Retail: 0x066fa530
 Genresult DACOM_API CShadowMaterial::Teardown(MaterialSubmitContext* context)
 {
-    return ShadowCandidateDispatch(context);
+    if (context == nullptr || context->ReplacedMaterial == nullptr)
+        return GR_GENERIC;
+    return TeardownReplacedMaterial(context);
 }
 
 // Retail: 0x066fa5c0
@@ -2068,25 +2009,18 @@ Genresult DACOM_API CShadowMaterial::Bind(MaterialSubmitContext* context)
             }
         }
     }
-    if (context == nullptr)
-        return (Genresult)(-1);
-
-    MaterialSubmitContext* submit = context;
-    if (submit->ReplacedMaterial == nullptr)
-        return (Genresult)(-1);
+    if (context == nullptr || context->ReplacedMaterial == nullptr)
+        return GR_GENERIC;
 
     // As in the original, which hands GetPassCount the stack slot of context: a pass count that is
     // not written leaves the pointer's bits.
     int layerCount = (int)((intptr_t)context);
-    submit->ReplacedMaterial->GetPassCount(&layerCount);
+    context->ReplacedMaterial->GetPassCount(&layerCount);
     if ((unsigned long)layerCount != m_ShadowLayerCount)
         m_ShadowLayerCount = (unsigned long)layerCount;
     ScopedComponentReference batched;
-    if (submit->ReplacedMaterial->QueryInterface(IID_IBatchedMaterial, &batched.Object) >= 0)
-        (static_cast<IBatchedMaterial*>(batched.Object))->Bind(context);
-    else
-        submit->ReplacedMaterial->Bind(context);
-    return (Genresult)(-1);
+    BindReplacedMaterial(context, batched);
+    return GR_GENERIC;
 }
 
 // Project onto stage one for a single pass. Multiple passes use stage zero and an extra draw.
@@ -2110,18 +2044,9 @@ Genresult CShadowMaterial::DrawShadow(MaterialSubmitContext* context, unsigned l
     m_Pipeline->SetTextureStageState(stage, D3DTSS_ADDRESSV, D3DTADDRESS_CLAMP);
     m_Pipeline->SetTextureStageState(stage, D3DTSS_TEXCOORDINDEX, D3DTSS_TCI_CAMERASPACEPOSITION);
     m_Pipeline->SetTextureStageState(stage, D3DTSS_TEXTURETRANSFORMFLAGS, D3DTTFF_COUNT3 | D3DTTFF_PROJECTED);
-    MaterialSubmitContext* submit = context;
-    Genresult result = (Genresult)(-1);
-    if (submit != nullptr && submit->ReplacedMaterial != nullptr)
-    {
-        ScopedComponentReference batched;
-        if (submit->ReplacedMaterial->QueryInterface(IID_IBatchedMaterial, &batched.Object) >= 0)
-            result = (static_cast<IBatchedMaterial*>(batched.Object))->Submit(context, prim, start,
-                count, ibStart, indexSpan, flags);
-        else
-            result = submit->ReplacedMaterial->Submit(context, prim, start,
-                count, ibStart, indexSpan, flags);
-    }
+    Genresult result = GR_GENERIC;
+    if (context != nullptr && context->ReplacedMaterial != nullptr)
+        result = SubmitReplacedMaterial(context, prim, start, count, ibStart, indexSpan, flags);
     if (m_ShadowLayerCount > 1)
     {
         m_Pipeline->SetRenderState(D3DRS_LIGHTING, FALSE);
@@ -2129,7 +2054,7 @@ Genresult CShadowMaterial::DrawShadow(MaterialSubmitContext* context, unsigned l
         bool drawn = false;
         if ((flags & MATERIAL_SUBMIT_USE_BUFFERS) != 0)
         {
-            const unsigned long ibBase = submit->IndexScratch->Bias;
+            const unsigned long ibBase = context->IndexScratch->Bias;
             result = m_RpDraw->DrawIndexedPrimitive(prim, start, count,
                 ibBase + ibStart, indexSpan);
             drawn = result >= 0;
@@ -2137,16 +2062,16 @@ Genresult CShadowMaterial::DrawShadow(MaterialSubmitContext* context, unsigned l
         if (!drawn)
         {
             result = (Genresult)(-1);
-            if (submit->VertexListing != nullptr)
+            if (context->VertexListing != nullptr)
             {
-                result = m_Pipeline->DrawIndexedPrimitiveVB(prim, submit->VertexListing->VertexBuffer,
-                    submit->VertexListing->BaseVertex + start, count,
-                    (void*)((uintptr_t)submit->Indices + ibStart * 2),
+                result = m_Pipeline->DrawIndexedPrimitiveVB(prim, context->VertexListing->VertexBuffer,
+                    context->VertexListing->BaseVertex + start, count,
+                    (void*)((uintptr_t)context->Indices + ibStart * 2),
                     indexSpan, 0);
             }
-            if (result < 0 && submit->SourceVertices != nullptr && count != 0 && indexSpan != 0)
+            if (result < 0 && context->SourceVertices != nullptr && count != 0 && indexSpan != 0)
             {
-                const unsigned long requestedFvf = submit->SourceVertices->SrcFvf;
+                const unsigned long requestedFvf = context->SourceVertices->SrcFvf;
                 VertexMemoryLock lockOut;
                 result = m_VertexBufferManager->LockVertexMemory(
                     requestedFvf, count, &lockOut);
@@ -2156,11 +2081,11 @@ Genresult CShadowMaterial::DrawShadow(MaterialSubmitContext* context, unsigned l
                     const unsigned long stride = (unsigned long)(FvfStride(grantedFvf));
                     void* destBase = (void*)((uintptr_t)lockOut.Vertices - stride * start);
                     m_VertexBufferManager->CopyVertexData(destBase,
-                        grantedFvf, submit->SourceVertices,
+                        grantedFvf, context->SourceVertices,
                         start, count);
                     m_VertexBufferManager->UnlockVertexMemory(&lockOut);
                     result = m_Pipeline->DrawIndexedPrimitiveVB(prim, lockOut.Listing.VertexBuffer, lockOut.Listing.BaseVertex,
-                        count, (void*)((uintptr_t)submit->Indices + ibStart * 2),
+                        count, (void*)((uintptr_t)context->Indices + ibStart * 2),
                         indexSpan, 0);
                 }
             }
@@ -2171,20 +2096,6 @@ Genresult CShadowMaterial::DrawShadow(MaterialSubmitContext* context, unsigned l
     m_Pipeline->SetRenderState(D3DRS_ZFUNC, savedZFunc);
     m_Pipeline->SetRenderState(D3DRS_LIGHTING, TRUE);
     return result;
-}
-
-// Tear down the replaced material through its batched interface when available.
-Genresult CShadowMaterial::ShadowCandidateDispatch(MaterialSubmitContext* context)
-{
-    if (context == nullptr)
-        return (Genresult)(-1);
-    MaterialSubmitContext* submit = context;
-    if (submit->ReplacedMaterial == nullptr)
-        return (Genresult)(-1);
-    ScopedComponentReference batched;
-    if (submit->ReplacedMaterial->QueryInterface(IID_IBatchedMaterial, &batched.Object) >= 0)
-        return (static_cast<IBatchedMaterial*>(batched.Object))->Teardown(context);
-    return submit->ReplacedMaterial->Teardown(context);
 }
 
 // Retail: 0x066fadb0
@@ -2208,7 +2119,7 @@ Genresult DACOM_API CVisibleCounterMaterial::Submit(MaterialSubmitContext* conte
 // Retail: 0x066f56e0
 Genresult DACOM_API CVisibleCounterMaterial::GetRenderFlags(unsigned long* out)
 {
-    *out = m_AlphaBlend != 0 ? 0x0a : 0x08;
+    *out = 0x08 | (m_AlphaBlend ? MATERIAL_RENDER_TRANSLUCENT : 0);
     return GR_OK;
 }
 
@@ -2239,7 +2150,7 @@ Genresult DACOM_API CWireMaterial::Submit(MaterialSubmitContext* context, unsign
 // Retail: 0x066fb1e0
 Genresult DACOM_API CWireMaterial::GetRenderFlags(unsigned long* out)
 {
-    *out = 0xa0;
+    *out = 0x80 | MATERIAL_RENDER_REBIND;
     return GR_OK;
 }
 
@@ -2473,7 +2384,7 @@ Genresult DACOM_API CHUDAnimMaterial::Submit(MaterialSubmitContext* context, uns
 // Retail: 0x066f56e0
 Genresult DACOM_API CHUDAnimMaterial::GetRenderFlags(unsigned long* out)
 {
-    *out = m_AlphaBlend != 0 ? 0x0a : 0x08;
+    *out = 0x08 | (m_AlphaBlend ? MATERIAL_RENDER_TRANSLUCENT : 0);
     return GR_OK;
 }
 

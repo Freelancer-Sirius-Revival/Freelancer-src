@@ -75,7 +75,7 @@ Genresult DACOM_API CWire2Material::Submit(MaterialSubmitContext* context, unsig
 // Retail: 0x066fb1e0
 Genresult DACOM_API CWire2Material::GetRenderFlags(unsigned long* out)
 {
-    *out = 0xa0;
+    *out = 0x80 | MATERIAL_RENDER_REBIND;
     return GR_OK;
 }
 
