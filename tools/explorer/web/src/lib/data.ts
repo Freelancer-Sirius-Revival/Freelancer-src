@@ -187,6 +187,15 @@ export function loadDocumentIndex() {
   return fetchJson<{ pages: DocumentEntry[] }>('documents/index.json');
 }
 
+export function loadDocumentSearch() {
+  return fetchJson<{
+    kind: 'doc' | 'guide';
+    target: string;
+    title: string;
+    sections: [heading: string, text: string][];
+  }[]>('documents/search.json');
+}
+
 export async function loadDocument(sourcePath: string): Promise<GuideDetail> {
   const { pages } = await loadDocumentIndex();
   if (!pages.some((p) => p.sourcePath === sourcePath)) throw new Error('Document not found (HTTP 404)');

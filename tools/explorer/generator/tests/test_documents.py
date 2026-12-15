@@ -45,6 +45,44 @@ class DocumentTests(unittest.TestCase):
         self.assertEqual((self.out / "documents/docs/media/test.webp").read_bytes(), b"picture")
         self.assertTrue(self.read("bin/decomp_extended.ini.json")["content"].startswith("```"))
 
+    def test_search_includes_tables_examples_and_guide_text(self):
+        self.source("docs/ini/audio.md", """# Sound settings
+
+## `[Sound]`
+| Key | Effect |
+| --- | --- |
+| `inactive_volume` | [Background audio](../deviations.md) |
+
+```ini
+# Example
+inactive_volume = 0.5
+```
+## `[Sound]`
+Another occurrence.
+""")
+        self.source("data/guides/index.json", '{"guides":[{"slug":"audio"}]}')
+        self.source("data/guides/audio.json", json.dumps({
+            "slug": "audio", "title": "Audio guide", "summary": "Overview",
+            "blocks": [{"type": "markdown", "content": "## Gain\nAdjust **volume**."},
+                       {"type": "media", "caption": "Example settings"},
+                       {"type": "mermaid", "code": "flowchart LR"}],
+        }))
+        write_documents(self.root, self.out)
+        doc, guide = self.read("search.json")
+        self.assertEqual(doc["target"], "docs/ini/audio.md")
+        self.assertEqual([s[0] for s in doc["sections"]], ["", "`[Sound]`", "`[Sound]`"])
+        self.assertEqual(doc["sections"][1][1], "Key Effect\ninactive_volume Background audio\n# Example\ninactive_volume = 0.5")
+        self.assertEqual(guide["kind"], "guide")
+        self.assertEqual(guide["target"], "audio")
+        self.assertEqual(guide["sections"], [["", "Overview"], ["Gain", "Adjust volume.\nExample settings"]])
+
+    def test_launcher_upgrades_existing_document_folder(self):
+        self.source("docs/README.md", "# Docs\n")
+        write_documents(self.root, self.out)
+        (self.out / "documents/search.json").unlink()
+        self.assertGreater(write_documents(self.root, self.out, only_if_changed=True), 0)
+        self.assertEqual(self.read("search.json")[0]["title"], "Docs")
+
     def test_launcher_refresh(self):
         page = self.source("docs/re/audio.md", "# Audio\n")
         self.assertGreater(write_documents(self.root, self.out, only_if_changed=True), 0)

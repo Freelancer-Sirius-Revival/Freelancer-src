@@ -4,7 +4,7 @@
   import { searchItemIcon } from '../lib/atlas';
   import { loadAtlasSymbolIcons, loadIniIndex } from '../lib/data';
   import { fileHref, moduleHref, navigate, routeToHash, symbolHref } from '../lib/router';
-  import { isRetailAddressQuery, matchParts, searchEngine } from '../lib/search';
+  import { isRetailAddressQuery, matchParts, searchEngine, searchItemHref } from '../lib/search';
   import type { AtlasSymbolIcons, IniIndex, IniKeyItem, RetailIndex, RetailMatchResult, SearchItem } from '../lib/types';
 
   let {
@@ -29,6 +29,7 @@
   let membersReady = $state(false);
   let coreReady = $state(false);
   let loading = $state(true);
+  let docsUnavailable = $state(false);
 
   $effect(() => {
     query = initialQuery;
@@ -39,7 +40,10 @@
   async function initIndices() {
     if (!coreReady) {
       loading = true;
-      await searchEngine.ensureCore();
+      await Promise.all([
+        searchEngine.ensureCore(),
+        searchEngine.ensureDocuments().catch(() => { docsUnavailable = true; }),
+      ]);
       coreReady = true;
       loading = false;
     }
@@ -87,7 +91,7 @@
       retailResults = [];
       return;
     }
-    retailResults = isRetailAddressQuery(q) && retailIndex ? searchEngine.searchRetail(q) : [];
+    retailResults = tab !== 'docs' && isRetailAddressQuery(q) && retailIndex ? searchEngine.searchRetail(q) : [];
     textResults = tab === 'retail' || tab === 'ini' ? [] : searchEngine.searchText(q, Infinity, tab);
   }
 
@@ -109,25 +113,17 @@
     );
   });
 
-  function itemHref(item: SearchItem): string {
-    if (item.kind === 'module') return moduleHref(item.target);
-    if (item.kind === 'file') return fileHref(item.target);
-    if (item.kind === 'ini_key' || item.kind === 'ini_section') {
-      return `#/search?q=${encodeURIComponent(item.name)}&tab=ini&ini=${encodeURIComponent(item.target)}`;
-    }
-    return symbolHref(item.target);
-  }
 </script>
 
 <div class="breadcrumbs">
   <a href="#/overview">Architecture</a>
   <span class="sep">/</span>
-  <span>Search, INI keys and retail addresses</span>
+  <span>Search</span>
 </div>
 
 <section class="card hud" style="margin-bottom: 1.5rem;">
   <div class="card-body">
-    <h1 class="page-title">Search code, INI data keys and retail addresses</h1>
+    <h1 class="page-title">Search code and documentation</h1>
     <div class="search-row">
       <input
         class="input search-big"
@@ -143,7 +139,7 @@
         aria-label="Search query"
       />
       <div class="tabs">
-        {#each [['all', 'All'], ['symbols', 'Symbols'], ['files', 'Files and modules'], ['ini', 'INI keys'], ['retail', 'Retail addresses']] as [id, lbl]}
+        {#each [['all', 'All'], ['docs', 'Docs and guides'], ['symbols', 'Symbols'], ['files', 'Files and modules'], ['ini', 'INI keys'], ['retail', 'Retail addresses']] as [id, lbl]}
           <button
             class="btn"
             class:active={tab === id}
@@ -156,7 +152,13 @@
       </div>
     </div>
     <p class="faint" style="margin: 0.75rem 0 0; font-size: var(--fs-sm);">
-      Retail lookup accepts an absolute virtual address (<code class="mono">0x06295c40</code>) or <code class="mono">module+offset</code> (<code class="mono">Common+35c40</code>, <code class="mono">rp8+0x1234</code>).
+      {#if docsUnavailable && (tab === 'docs' || tab === 'all')}
+        Documentation search is unavailable. Rebuild the Explorer data and reload this page.
+      {:else if tab === 'docs'}
+        Search page titles, headings, examples and text. Select a match to open its section.
+      {:else}
+        Retail lookup accepts an absolute virtual address (<code class="mono">0x06295c40</code>) or <code class="mono">module+offset</code> (<code class="mono">Common+35c40</code>, <code class="mono">rp8+0x1234</code>).
+      {/if}
       {#if !membersReady} Loading method & field index…{/if}
     </p>
   </div>
@@ -324,7 +326,7 @@
       <p class="muted" style="padding: 1rem 1.5rem;">Loading search index…</p>
     {:else if !query.trim()}
       <p class="muted" style="padding: 1rem 1.5rem;">
-        Type a class name, function name, file path, INI key (for example <code class="mono">distance_render</code> or <code class="mono">thrust_force</code>), or a retail address (<code class="mono">0x06295c40</code>, <code class="mono">Common+35c40</code>).
+        Try a phrase from the docs, a symbol, a file path, an INI key or a retail address.
       </p>
     {:else if textResults.length === 0}
       <p class="muted" style="padding: 1rem 1.5rem;">No matches for "{query}".</p>
@@ -334,18 +336,23 @@
           <div style="overflow-x: auto;">
             <table class="data-table">
               <thead>
-                <tr><th>Kind</th><th>Name</th><th>Module</th><th>Location / Context</th></tr>
+                <tr><th>Kind</th><th>Name</th>{#if tab !== 'docs'}<th>Module</th>{/if}<th>Location / Context</th></tr>
               </thead>
               <tbody>
                 {#each rows as item}
+                  {@const article = item.kind === 'doc' || item.kind === 'guide'}
                   <tr>
                     <td><span class="badge badge-neutral kind-badge"><Icon name={searchItemIcon(item, symbolIcons)} size={14} />{item.kind}</span></td>
-                    <td class="mono">
-                      <a href={itemHref(item)}>{#each matchParts(item.name, query) as part}{#if part.hit}<mark>{part.text}</mark>{:else}{part.text}{/if}{/each}</a>
+                    <td class:mono={!article} colspan={article && tab !== 'docs' ? 2 : 1}>
+                      <a href={searchItemHref(item)}>{#each matchParts(item.name, query) as part}{#if part.hit}<mark>{part.text}</mark>{:else}{part.text}{/if}{/each}</a>
                       {#if item.retail}<span class="badge badge-exe mono" style="margin-left: 0.4rem;">{item.retail}</span>{/if}
                     </td>
-                    <td class="mono"><a href={moduleHref(item.module)}>{item.module}</a></td>
-                    <td class="mono muted path-cell">{item.sub}</td>
+                    {#if article}
+                      <td class="muted path-cell">{#each matchParts(item.sub, query) as part}{#if part.hit}<mark>{part.text}</mark>{:else}{part.text}{/if}{/each}</td>
+                    {:else}
+                      <td class="mono"><a href={moduleHref(item.module)}>{item.module}</a></td>
+                      <td class="mono muted path-cell">{item.sub}</td>
+                    {/if}
                   </tr>
                 {/each}
               </tbody>

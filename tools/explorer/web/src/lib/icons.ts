@@ -36,6 +36,8 @@ const KIND_ICONS: Record<string, string> = {
   enumerator: 'data',
   module: 'module',
   file: 'file',
+  doc: 'file',
+  guide: 'guide',
   ini_key: 'data',
   ini_section: 'data',
 };

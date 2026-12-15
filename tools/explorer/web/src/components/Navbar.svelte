@@ -4,8 +4,8 @@
   import Logo from './Logo.svelte';
   import { searchItemIcon } from '../lib/atlas';
   import { loadAtlasSymbolIcons } from '../lib/data';
-  import { navigate, fileHref, symbolHref, moduleHref, routeToHash, type Route } from '../lib/router';
-  import { isRetailAddressQuery, matchParts, searchEngine } from '../lib/search';
+  import { navigate, symbolHref, routeToHash, type Route } from '../lib/router';
+  import { isRetailAddressQuery, matchParts, searchEngine, searchItemHref } from '../lib/search';
   import type { AtlasSymbolIcons, RetailMatchResult, SearchItem } from '../lib/types';
   import type { Theme } from '../lib/theme';
 
@@ -25,6 +25,7 @@
   let retailHits = $state<RetailMatchResult[]>([]);
   let activeIdx = $state(0);
   let inputEl: HTMLInputElement | undefined = $state();
+  let closeTimer: ReturnType<typeof setTimeout>;
   // Narrow windows show the search field only after the search button is pressed.
   let searchShown = $state(false);
   let symbolIcons = $state<AtlasSymbolIcons>({});
@@ -34,6 +35,15 @@
     if (searchShown) {
       setTimeout(() => inputEl?.focus(), 0);
     }
+  }
+
+  let docsReady = false;
+  function loadDocs() {
+    if (docsReady) return;
+    searchEngine.ensureDocuments().then(() => {
+      docsReady = true;
+      if (open && query.trim()) results = searchEngine.searchText(query, 10);
+    }).catch(() => { /* Code search also works with older Explorer data. */ });
   }
 
   async function onInput() {
@@ -69,15 +79,6 @@
     }
   }
 
-  function itemHref(item: SearchItem): string {
-    if (item.kind === 'module') return moduleHref(item.target);
-    if (item.kind === 'file') return fileHref(item.target);
-    if (item.kind === 'ini_key' || item.kind === 'ini_section') {
-      return routeToHash({ view: 'search', query: item.name, tab: 'ini', ini: item.target });
-    }
-    return symbolHref(item.target);
-  }
-
   let matchedRetailHits = $derived(retailHits.slice(0, 3).filter((h) => Boolean(h.match)));
   let totalNavItems = $derived(matchedRetailHits.length + results.length);
 
@@ -98,7 +99,7 @@
       const chosen = results[idx - matchedRetailHits.length];
       if (chosen) {
         open = false;
-        window.location.hash = itemHref(chosen);
+        window.location.hash = searchItemHref(chosen);
         return;
       }
     }
@@ -171,11 +172,11 @@
           value={query}
           oninput={(e) => { query = e.currentTarget.value; void onInput(); }}
           onkeydown={onKeydown}
-          onfocus={() => { if (query.trim()) open = true; }}
-          onblur={() => setTimeout(() => { open = false; searchShown = false; }, 180)}
+          onfocus={() => { clearTimeout(closeTimer); loadDocs(); if (query.trim()) open = true; }}
+          onblur={() => { closeTimer = setTimeout(() => { open = false; searchShown = false; }, 180); }}
           type="search"
           class="input nav-search"
-          placeholder="Search symbols, files, INI keys, or 0x...  (/)"
+          placeholder="Search code, docs, INI keys or addresses  (/)"
           aria-label="Global search"
         />
         {#if open && (retailHits.length > 0 || results.length > 0)}
@@ -210,13 +211,20 @@
                 <a
                   class="dd-item"
                   class:selected={i + matchedRetailHits.length === activeIdx}
-                  href={itemHref(item)}
-                  onmousedown={(e) => { e.preventDefault(); open = false; window.location.hash = itemHref(item); }}
+                  href={searchItemHref(item)}
+                  onmousedown={(e) => { e.preventDefault(); open = false; window.location.hash = searchItemHref(item); }}
                 >
                   <span class="dd-icon"><Icon name={searchItemIcon(item, symbolIcons)} size={16} /></span>
                   <span class="badge badge-neutral">{item.kind}</span>
-                  <span class="dd-name mono" title={item.name}>{#each matchParts(item.name, query) as part}{#if part.hit}<mark>{part.text}</mark>{:else}{part.text}{/if}{/each}</span>
-                  <span class="dd-sub" title="{item.module} · {item.sub}">{item.module} · {item.sub}</span>
+                  {#if item.kind === 'doc' || item.kind === 'guide'}
+                    <span class="dd-doc">
+                      <span class="dd-name" title={item.name}>{#each matchParts(item.name, query) as part}{#if part.hit}<mark>{part.text}</mark>{:else}{part.text}{/if}{/each}</span>
+                      <span class="dd-sub" title={item.sub}>{#each matchParts(item.sub, query) as part}{#if part.hit}<mark>{part.text}</mark>{:else}{part.text}{/if}{/each}</span>
+                    </span>
+                  {:else}
+                    <span class="dd-name mono" title={item.name}>{#each matchParts(item.name, query) as part}{#if part.hit}<mark>{part.text}</mark>{:else}{part.text}{/if}{/each}</span>
+                    <span class="dd-sub" title="{item.module} · {item.sub}">{item.module} · {item.sub}</span>
+                  {/if}
                 </a>
               {/each}
             {/if}
@@ -440,7 +448,17 @@
     text-overflow: ellipsis;
     white-space: nowrap;
   }
-  .dd-name mark {
+  .dd-doc {
+    display: grid;
+    flex: 1;
+    min-width: 0;
+  }
+  .dd-doc .dd-sub {
+    margin-left: 0;
+    max-width: none;
+    min-width: 0;
+  }
+  .dd-item mark {
     background: var(--amber-soft);
     color: inherit;
   }

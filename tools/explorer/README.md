@@ -50,7 +50,7 @@ the reason from `KNOWN_PARSE_ERRORS` or marks it `NEW` and prints the first diag
 - **Compare** splits the selected draw or stage and the finished frame. Drag the divider or use the arrow keys.
 - **Diagrams** have zoom, fit and actual size controls. Drag with the middle mouse button to pan.
 - **Pictures** open enlarged. Press `Z` for actual size, drag to pan, use the arrow keys to browse and press `Esc` to close.
-- **Search** opens with `/`. Results prioritize exact full names, then short names and prefixes.
+- **Search** opens with `/`. It searches code, INI keys, retail addresses and the text of docs and guides. Select a documentation match to jump to its section. Choose **Show all results** and then **Docs and guides** to see every matching section.
 - **Referencing files** on a symbol page can be filtered by path or module. **Preview** shows the source around each reference.
 - **Source files** accept a line number or range such as `40-55` in the sticky header. You can also click a line number and Shift-click another. The URL includes the selection and preserves the link back to the guide or trail.
 - **Definition previews** open when you hover over or focus a linked symbol. Press `F2` to scroll inside a preview and `Esc` to dismiss it. Jump to the declaration, definition, type or a referencing file. Clicking the original link still opens its symbol page.

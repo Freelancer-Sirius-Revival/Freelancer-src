@@ -309,6 +309,7 @@ export interface SearchItem {
   module: string;
   sub: string;
   target: string;
+  section?: string;
   retail?: string;
 }
 

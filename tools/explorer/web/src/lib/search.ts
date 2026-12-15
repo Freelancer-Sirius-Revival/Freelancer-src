@@ -1,5 +1,7 @@
 import MiniSearch from 'minisearch';
 import { loadRetailIndex, loadSearchCore, loadSearchMembers } from './data';
+import { loadSections, searchDocuments, type Sections } from './document-search';
+import { docHref, fileHref, guideHref, moduleHref, routeToHash, symbolHref } from './router';
 import type { RetailFunctionEntry, RetailIndex, RetailMatchResult, SearchItem } from './types';
 
 const MODULE_OFFSET_RE = /^\s*([A-Za-z0-9_.-]+)\s*\+\s*(?:0x)?([0-9a-fA-F]+)\s*$/;
@@ -105,6 +107,8 @@ class ExplorerSearchEngine {
   private membersLoaded = false;
   private corePromise: Promise<void> | null = null;
   private membersPromise: Promise<void> | null = null;
+  private sections: Sections = [];
+  private documentsPromise: Promise<void> | null = null;
   private retailPromise: Promise<RetailIndex> | null = null;
   private retailIndex: RetailIndex | null = null;
 
@@ -164,13 +168,24 @@ class ExplorerSearchEngine {
     return this.membersLoaded;
   }
 
+  ensureDocuments(): Promise<void> {
+    return this.documentsPromise ??= loadSections().then(sections => {
+      this.sections = sections;
+    }).catch(error => {
+      this.documentsPromise = null;
+      throw error;
+    });
+  }
+
   getRetailIndex(): RetailIndex | null {
     return this.retailIndex;
   }
 
   searchText(query: string, limit = 60, kindFilter?: string): SearchItem[] {
     const q = query.trim();
-    if (!q || !this.coreLoaded) return [];
+    if (!q) return [];
+    if (kindFilter === 'docs') return searchDocuments(this.sections, q, limit);
+    if (!this.coreLoaded) return [];
     const candidateLimit = Math.max(limit * 3, 150);
     const raw = this.ms
       .search(q, {
@@ -208,13 +223,30 @@ class ExplorerSearchEngine {
       return b.score - a.score;
     });
 
-    return raw.slice(0, limit) as unknown as SearchItem[];
+    const code = raw.slice(0, limit) as unknown as SearchItem[];
+    if (kindFilter && kindFilter !== 'all') return code;
+    const docs = searchDocuments(this.sections, q, Number.isFinite(limit) ? 2 : limit);
+    // Exact code names retain priority. Keep docs visible even with many fuzzy code hits.
+    let insert = 0;
+    while (insert < 2 && code[insert] && matchTier(code[insert]) < 3) insert++;
+    return [...code.slice(0, insert), ...docs.slice(0, 2), ...code.slice(insert), ...docs.slice(2)].slice(0, limit);
   }
 
   searchRetail(query: string): RetailMatchResult[] {
     if (!this.retailIndex) return [];
     return resolveRetailQuery(query, this.retailIndex);
   }
+}
+
+export function searchItemHref(item: SearchItem): string {
+  if (item.kind === 'doc') return docHref(item.target, item.section);
+  if (item.kind === 'guide') return guideHref(item.target, item.section);
+  if (item.kind === 'module') return moduleHref(item.target);
+  if (item.kind === 'file') return fileHref(item.target);
+  if (item.kind === 'ini_key' || item.kind === 'ini_section') {
+    return routeToHash({ view: 'search', query: item.name, tab: 'ini', ini: item.target });
+  }
+  return symbolHref(item.target);
 }
 
 /**

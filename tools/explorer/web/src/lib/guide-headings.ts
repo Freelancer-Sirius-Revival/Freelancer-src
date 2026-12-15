@@ -27,6 +27,18 @@ function plainText(markdown: string): string {
 
 const cache = new WeakMap<GuideDetail, GuideHeading[]>();
 
+/** Search links and rendered headings must agree, including repeated section names. */
+export function headingAnchor(markdown: string, isDoc: boolean, used: Map<string, number>) {
+  const text = plainText(markdown);
+  // Repository links use GitHub-style fragments. Keep existing Explorer guide bookmarks.
+  const base = isDoc
+    ? text.toLowerCase().replace(/[^\p{L}\p{N}_ -]/gu, '').replace(/ /g, '-') || 'section'
+    : slugify(text);
+  const count = used.get(base) ?? 0;
+  used.set(base, count + 1);
+  return { id: count === 0 ? base : `${base}-${isDoc ? count : count + 1}`, text };
+}
+
 /**
  * Every heading of the guide's Markdown blocks in page order, with an id that is unique within
  * the guide. renderGuideMarkdown gives the rendered headings the same ids in the same order.
@@ -42,14 +54,7 @@ export function guideHeadings(guide: GuideDetail): GuideHeading[] {
     marked.walkTokens(tokens, (token: Token) => {
       if (token.type !== 'heading') return;
       const heading = token as Tokens.Heading;
-      const text = plainText(heading.text);
-      // Repository links use GitHub-style fragments. Keep existing Explorer guide bookmarks.
-      const base = guide.isDoc
-        ? text.toLowerCase().replace(/[^\p{L}\p{N}_ -]/gu, '').replace(/ /g, '-') || 'section'
-        : slugify(text);
-      const count = used.get(base) ?? 0;
-      used.set(base, count + 1);
-      headings.push({ id: count === 0 ? base : `${base}-${guide.isDoc ? count : count + 1}`, text, depth: heading.depth, block: index });
+      headings.push({ ...headingAnchor(heading.text, !!guide.isDoc, used), depth: heading.depth, block: index });
     });
   });
   cache.set(guide, headings);
