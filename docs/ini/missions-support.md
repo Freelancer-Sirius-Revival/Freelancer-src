@@ -83,12 +83,12 @@ Valid `set_segment` names ([GenericScripts.cpp:64](../../src/Game/Content/Bases/
 
 ## `GCSExcl.ini`
 
-`scripts\GCS\GCSExcl.ini` excludes specific scripts for each voice. `LoadGcsExclusions` ([GenericScripts.cpp:746](../../src/Game/Content/Bases/GenericScripts.cpp#L746)) reads only `[GCS_Exclusions]` sections.
+`scripts\GCS\GCSExcl.ini` excludes specific scripts for each voice. `LoadGcsExclusions` ([GenericScripts.cpp:718](../../src/Game/Content/Bases/GenericScripts.cpp#L718)) reads only `[GCS_Exclusions]` sections.
 
 | Key / entry | Values (positional) | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|---|
-| `voice` | 0: voice nickname | str | - | Starts (or continues) the exclusion list of this voice (`pub::GetVoiceID`). An empty name leaves the previous voice's id in use. | [L765](../../src/Game/Content/Bases/GenericScripts.cpp#L765) |
-| `script` | 0: script name | str | - | Script excluded for the current voice (repeatable). Comparison against `genericScripts.ini` names is case-insensitive and whole-name. A `script` before any `voice` writes through an invalid iterator (retail behavior; real files start with `voice`). | [L776](../../src/Game/Content/Bases/GenericScripts.cpp#L776) |
+| `voice` | 0: voice nickname | str | - | Starts (or continues) the exclusion list of this voice (`pub::GetVoiceID`). An empty name leaves the previous voice's id in use. | [L737](../../src/Game/Content/Bases/GenericScripts.cpp#L737) |
+| `script` | 0: script name | str | - | Script excluded for the current voice (repeatable). Comparison against `genericScripts.ini` names is case-insensitive and whole-name. A `script` before any `voice` writes through an invalid iterator (retail behavior; real files start with `voice`). | [L748](../../src/Game/Content/Bases/GenericScripts.cpp#L748) |
 
 ## Voices: `audio\voices_*.ini`, `missions\voice_properties.ini`
 
@@ -127,7 +127,9 @@ These keys appear inside the `[GF_NPC]` sections of `missions\mBases.ini` (see [
 
 ## Story stage names
 
-The NPC keys `rumor` and `rumor_type2` and the `rank_diff` key in `RankDiff.ini` use the names in `CONTENT_STAGE_NAMES` ([ContentStageNames.cpp:11](../../src/Game/Content/Core/ContentStageNames.cpp#L11)). Names are case-insensitive. The values match `MissionNum` in saved games.
+The NPC keys `rumor` and `rumor_type2` and the `rank_diff` key in `RankDiff.ini` use the names in `CONTENT_STAGE_NAMES` ([ContentStageNames.cpp:9](../../src/Game/Content/Core/ContentStageNames.cpp#L9)). Names are case-insensitive. The values match `MissionNum` in saved games.
+
+For example, `MissionNum = 18` means the player has finished Mission 5 and is in free flight. Stage 19 loads Mission 6 and stage 20 records acceptance. The game skips stage 6, so use the values below when editing a save.
 
 | Name | Value | Name | Value | Name | Value |
 |---|---|---|---|---|---|

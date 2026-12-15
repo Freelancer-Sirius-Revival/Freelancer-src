@@ -40,36 +40,53 @@ enum StoryMissionEventKind : unsigned int
     STORY_MISSION_EVENT_SUCCEEDED = 3,
 };
 
-// The story chapters (CStory::SetMissionChapter, CContentPlayerState::m_MissionNumber) the story
-// code names itself: the chapter a story mission starts at (CStory::StartMission's chapter and
-// controller name) and the chapter after the last mission, where the rank is recalculated and
-// the story stops advancing (CStory::FinishMission, HandleMessage).
+// MissionNum in a save identifies a story stage. Loading a mission and accepting
+// it are separate stages. Stage 6 has no name in the game's stage table.
 enum StoryChapter
 {
-    STORY_CHAPTER_MISSION02 = 7,     // "Mission_02"
-    STORY_CHAPTER_MISSION03 = 10,    // "Mission_03"
-    STORY_CHAPTER_MISSION04 = 13,    // "Mission_04"
-    STORY_CHAPTER_MISSION05 = 16,    // "Mission_05"
-    STORY_CHAPTER_MISSION06 = 19,    // "Mission_06"
-    STORY_CHAPTER_MISSION07 = 22,    // "Mission_07"
-    STORY_CHAPTER_MISSION08 = 25,    // "Mission_08"
-    STORY_CHAPTER_MISSION09 = 28,    // "Mission_09"
-    STORY_CHAPTER_MISSION10 = 31,    // "Mission_10"
-    STORY_CHAPTER_MISSION11 = 34,    // "Mission_11"
-    STORY_CHAPTER_MISSION12 = 37,    // "Mission_12"
-    STORY_CHAPTER_MISSION13 = 40,    // "Mission_13"
-    STORY_CHAPTER_COMPLETE = 42,     // the story is over
-
-    // Further stages at which CContentPlayerState::SetMissionNumber raises the rank (names
-    // after the stage name table of ContentStageNames.cpp).
-    STORY_CHAPTER_MISSION01B = 3,    // "mission_01b_loaded"
+    STORY_CHAPTER_BASE_RANK = 0,
+    STORY_CHAPTER_MISSION01A = 1,
+    STORY_CHAPTER_MISSION01A_ACCEPTED = 2,
+    STORY_CHAPTER_MISSION01B = 3,
+    STORY_CHAPTER_MISSION01B_ACCEPTED = 4,
     STORY_CHAPTER_FREETIME_01_02 = 5,
+
+    STORY_CHAPTER_MISSION02 = 7,
+    STORY_CHAPTER_MISSION02_ACCEPTED = 8,
     STORY_CHAPTER_FREETIME_02_03 = 9,
+    STORY_CHAPTER_MISSION03 = 10,
+    STORY_CHAPTER_MISSION03_ACCEPTED = 11,
     STORY_CHAPTER_FREETIME_03_04 = 12,
+    STORY_CHAPTER_MISSION04 = 13,
+    STORY_CHAPTER_MISSION04_ACCEPTED = 14,
     STORY_CHAPTER_FREETIME_04_05 = 15,
+    STORY_CHAPTER_MISSION05 = 16,
+    STORY_CHAPTER_MISSION05_ACCEPTED = 17,
     STORY_CHAPTER_FREETIME_05_06 = 18,
+    STORY_CHAPTER_MISSION06 = 19,
+    STORY_CHAPTER_MISSION06_ACCEPTED = 20,
+    STORY_CHAPTER_FREETIME_06_07 = 21,
+    STORY_CHAPTER_MISSION07 = 22,
+    STORY_CHAPTER_MISSION07_ACCEPTED = 23,
     STORY_CHAPTER_FREETIME_07_08 = 24,
+    STORY_CHAPTER_MISSION08 = 25,
+    STORY_CHAPTER_MISSION08_ACCEPTED = 26,
     STORY_CHAPTER_FREETIME_08_09 = 27,
+    STORY_CHAPTER_MISSION09 = 28,
+    STORY_CHAPTER_MISSION09_ACCEPTED = 29,
+    STORY_CHAPTER_FREETIME_09_10 = 30,
+    STORY_CHAPTER_MISSION10 = 31,
+    STORY_CHAPTER_MISSION10_ACCEPTED = 32,
+    STORY_CHAPTER_FREETIME_10_11 = 33,
+    STORY_CHAPTER_MISSION11 = 34,
+    STORY_CHAPTER_MISSION11_ACCEPTED = 35,
+    STORY_CHAPTER_FREETIME_11_12 = 36,
+    STORY_CHAPTER_MISSION12 = 37,
+    STORY_CHAPTER_MISSION12_ACCEPTED = 38,
+    STORY_CHAPTER_FREETIME_12_13 = 39,
+    STORY_CHAPTER_MISSION13 = 40,
+    STORY_CHAPTER_MISSION13_ACCEPTED = 41,
+    STORY_CHAPTER_COMPLETE = 42,
 };
 
 // The parms the story hands to a story mission controller it creates: the player and the

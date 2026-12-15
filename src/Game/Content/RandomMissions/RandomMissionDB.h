@@ -113,24 +113,16 @@ extern float g_RmMaxDifficulty;
 // ---------------------------------------------------------------------------------------
 // Rank -> difficulty, sorted by stage.
 // ---------------------------------------------------------------------------------------
-struct RmRankDifficulty
-{
-    int Stage;          // story stage number (CONTENT_STAGE_NAMES value)
-    float Difficulty;   // clamped to [0, g_RmMaxDifficulty]
-};
+constexpr float RM_DIFFICULTY_STEP = 1.3689f;
 
-extern std::vector<RmRankDifficulty> g_RmRankDifficulties;
-
+float GetRmStageDifficulty(int stage);
 void __cdecl LoadRankDifficulties(INIReader* reader);
 void __cdecl ClearRankDifficulties();
 
 struct CContentPlayerState;
 
-// A random difficulty in [minDifficulty, maxDifficulty] for player's mission vendor offer.
-// Multiplayer: the top may grow by 1.3689^(2|4|6) and is clamped to [0, g_RmMaxDifficulty].
-// Single player: narrowed to the window around the difficulty of the player's stage
-// (m_MissionNumber in g_RmRankDifficulties); 0.0 when the window lies at or below
-// minDifficulty.
+// Single player limits offers to the player's story stage. Zero means no job
+// fits the vendor's range. Multiplayer can raise the vendor's upper limit.
 float __cdecl PickRmMissionDifficulty(CContentPlayerState const* player, float minDifficulty,
                                       float maxDifficulty);
 

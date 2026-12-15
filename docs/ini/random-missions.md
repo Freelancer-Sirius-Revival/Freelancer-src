@@ -14,13 +14,13 @@
 | `RandomMissions\NpcRankToDiff.ini` | `[RankAndFormationSizeToDifficulty]` | [`LoadNpcRankToDifficulty`](../../src/Game/Content/RandomMissions/RandomMissionGen.cpp#L176) |
 | `RandomMissions\Diff2Money.ini` | `[Diff2Money]` | [generator ctor](../../src/Game/Content/RandomMissions/RandomMissionGen.cpp#L338) |
 | `RandomMissions\RMLootInfo.ini` | `[Global]`, `[RMBonusLoot]` | [`LoadRmLootInfo`](../../src/Game/Content/RandomMissions/RandomMissionLoot.cpp#L150) |
-| `RandomMissions\SolarFormations.ini` | `[SolarFormation]` | [`LoadSolarFormations`](../../src/Game/Content/RandomMissions/RandomMissionDB.cpp#L473) |
+| `RandomMissions\SolarFormations.ini` | `[SolarFormation]` | [`LoadSolarFormations`](../../src/Game/Content/RandomMissions/RandomMissionDB.cpp#L452) |
 | `RandomMissions\KillableSolars.ini` | `[KillableSolar]` | [`LoadKillableSolars`](../../src/Game/Content/RandomMissions/RandomMissionLoot.cpp#L234) |
 | `RandomMissions\VignetteCriticalLoot.ini` | `[critical_loot]` | [`LoadVignetteCriticalLoot`](../../src/Game/Content/RandomMissions/RandomMissionLoot.cpp#L430) |
 | `RandomMissions\VignetteParams.ini` | `[DecisionNode]`, `[DocumentationNode]`, `[DataNode]` | [`CRandomMissionGenerator::Load`](../../src/Game/Content/RandomMissions/RandomMissionGen.cpp#L408) |
-| `missions\shipclasses.ini` | `[ShipClass]` | [`LoadShipClasses`](../../src/Game/Content/RandomMissions/RandomMissionDB.cpp#L324) |
-| `ships\shiparch.ini` (second pass) | `[Ship]` | [`LoadShipMissionProperties`](../../src/Game/Content/RandomMissions/RandomMissionDB.cpp#L406) |
-| `missions\RankDiff.ini` | `[RankDiffDB]` | [`LoadRankDifficulties`](../../src/Game/Content/RandomMissions/RandomMissionDB.cpp#L77) |
+| `missions\shipclasses.ini` | `[ShipClass]` | [`LoadShipClasses`](../../src/Game/Content/RandomMissions/RandomMissionDB.cpp#L303) |
+| `ships\shiparch.ini` (second pass) | `[Ship]` | [`LoadShipMissionProperties`](../../src/Game/Content/RandomMissions/RandomMissionDB.cpp#L385) |
+| `missions\RankDiff.ini` | `[RankDiffDB]` | [`LoadRankDifficulties`](../../src/Game/Content/RandomMissions/RandomMissionDB.cpp#L83) |
 
 ## `NpcRankToDiff.ini`
 
@@ -61,9 +61,9 @@ Named groups of solar objects (stations, defensive turrets, ...) placed around a
 
 | Key / entry | Values (positional) | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|---|
-| `nickname` | 0 | id | 0 | Formation id; a duplicate keeps the first formation. | [RandomMissionDB.cpp:497](../../src/Game/Content/RandomMissions/RandomMissionDB.cpp#L497) |
-| `type` | 0 | str | -1 | One of `big_solar_formation` (0), `battle_background_formation` (1), `defensive_outpost_formation` (2), `loot_group_formation` (3); other words keep -1. | [L501](../../src/Game/Content/RandomMissions/RandomMissionDB.cpp#L501) |
-| `pos` | 0: `mandatory` or `optional`<br>1: solar type<br>2,3,4: x,y,z<br>5..8: quaternion W,X,Y,Z (optional) | str<br>str<br>float | - | One solar slot (repeatable, in order). Solar type is one of `big_solar` (0), `defensive_solar` (1), `killable_neutral` (2), `background_solar` (3). **An unknown word in value 0 or 1 silently reuses the value of the previous `pos` line** (the first line in the file starts with 0 / 0). The quaternion is normalised; without it the slot has identity orientation. | [L507](../../src/Game/Content/RandomMissions/RandomMissionDB.cpp#L507) |
+| `nickname` | 0 | id | 0 | Formation id; a duplicate keeps the first formation. | [RandomMissionDB.cpp:476](../../src/Game/Content/RandomMissions/RandomMissionDB.cpp#L476) |
+| `type` | 0 | str | -1 | One of `big_solar_formation` (0), `battle_background_formation` (1), `defensive_outpost_formation` (2), `loot_group_formation` (3); other words keep -1. | [L480](../../src/Game/Content/RandomMissions/RandomMissionDB.cpp#L480) |
+| `pos` | 0: `mandatory` or `optional`<br>1: solar type<br>2,3,4: x,y,z<br>5..8: quaternion W,X,Y,Z (optional) | str<br>str<br>float | - | One solar slot (repeatable, in order). Solar type is one of `big_solar` (0), `defensive_solar` (1), `killable_neutral` (2), `background_solar` (3). **An unknown word in value 0 or 1 silently reuses the value of the previous `pos` line** (the first line in the file starts with 0 / 0). The quaternion is normalised; without it the slot has identity orientation. | [L486](../../src/Game/Content/RandomMissions/RandomMissionDB.cpp#L486) |
 
 ## `KillableSolars.ini`
 
@@ -162,29 +162,33 @@ Words usable after a string id in `offer_text`, `objective_text`, `failure_text`
 
 ## `shipclasses.ini`
 
-Named groups of ship archetypes used by the encounter generator. Read by `LoadShipClasses` ([RandomMissionDB.cpp:324](../../src/Game/Content/RandomMissions/RandomMissionDB.cpp#L324)).
+Named groups of ship archetypes used by the encounter generator. Read by `LoadShipClasses` ([RandomMissionDB.cpp:303](../../src/Game/Content/RandomMissions/RandomMissionDB.cpp#L303)).
 
 | Key / entry | Values (positional) | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|---|
-| `nickname` (in `[ShipClass]`) | 0 | id | 0 | Class id; a duplicate class keeps its first definition. | [L337](../../src/Game/Content/RandomMissions/RandomMissionDB.cpp#L337) |
-| `member` | 0: ship nickname or earlier class nickname | id | none | Adds a member. If the name is the nickname of an **earlier** class that class's members are added instead (flattened). Each member is stored once. Repeatable. | [L341](../../src/Game/Content/RandomMissions/RandomMissionDB.cpp#L341) |
+| `nickname` (in `[ShipClass]`) | 0 | id | 0 | Class id; a duplicate class keeps its first definition. | [L316](../../src/Game/Content/RandomMissions/RandomMissionDB.cpp#L316) |
+| `member` | 0: ship nickname or earlier class nickname | id | none | Adds a member. If the name is the nickname of an **earlier** class that class's members are added instead (flattened). Each member is stored once. Repeatable. | [L320](../../src/Game/Content/RandomMissions/RandomMissionDB.cpp#L320) |
 
 ## `ships\shiparch.ini` (second pass: mission properties)
 
-A second pass over [ship archetypes](archetypes-ships-solars-asteroids.md) reads only the mission properties of `[Ship]` sections ([RandomMissionDB.cpp:406](../../src/Game/Content/RandomMissions/RandomMissionDB.cpp#L406)).
+A second pass over [ship archetypes](archetypes-ships-solars-asteroids.md) reads only the mission properties of `[Ship]` sections ([RandomMissionDB.cpp:385](../../src/Game/Content/RandomMissions/RandomMissionDB.cpp#L385)).
 
 | Key / entry | Values (positional) | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|---|
-| `nickname` | 0 | str | 0 | Ship archetype (`pub::GetShipID`). | [L421](../../src/Game/Content/RandomMissions/RandomMissionDB.cpp#L421) |
-| `mission_property` | 0 | str | none | `can_use_berths`, `can_use_med_moors` (stored as the medium-moors property) or `can_use_large_moors` (case-insensitive); other words are ignored. Repeatable; each property is stored once. Tells the generator at which docks the ship can be spawned. | [L425](../../src/Game/Content/RandomMissions/RandomMissionDB.cpp#L425) |
+| `nickname` | 0 | str | 0 | Ship archetype (`pub::GetShipID`). | [L400](../../src/Game/Content/RandomMissions/RandomMissionDB.cpp#L400) |
+| `mission_property` | 0 | str | none | `can_use_berths`, `can_use_med_moors` (stored as the medium-moors property) or `can_use_large_moors` (case-insensitive); other words are ignored. Repeatable; each property is stored once. Tells the generator at which docks the ship can be spawned. | [L404](../../src/Game/Content/RandomMissions/RandomMissionDB.cpp#L404) |
 
 ## `RankDiff.ini`
 
-Maps story progress to the base difficulty of random missions (single player).
+In single player, the [job board](../../src/Game/Content/RandomMissions/RandomMissionDB.cpp#L178) and [NPCs offering work](../../src/Game/Content/Bases/GenericScripts.cpp#L265) use the same [story stage lookup](../../src/Game/Content/RandomMissions/RandomMissionDB.cpp#L141). A job's difficulty depends on the story stage and the range allowed by the base. The NPC compares the offer with the stage difficulty when choosing a line of dialogue.
+
+For example, the stock `FreeTime_05_06` entry sets the difficulty to 0.657737 at stage 18. That value stays in effect through Mission 6 and Mission 7 until `FreeTime_07_08` at stage 24.
 
 | Key / entry | Values (positional) | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|---|
-| `rank_diff` (in `[RankDiffDB]`) | 0: story stage name<br>1: difficulty | str<br>float | stage of the previous line | Stage names are the ones in [missions-support.md](missions-support.md#story-stage-names) (case-insensitive). **A name that is not in the table reuses the stage of the previous line** (the first line of the file gets an undefined value). The difficulty is clamped to 0..100. The records are sorted by stage after loading. In single player the stage of the player selects the record (or the nearest lower one), and the mission difficulty is then drawn from a window of 1.3689^3 around it. | [RandomMissionDB.cpp:91](../../src/Game/Content/RandomMissions/RandomMissionDB.cpp#L91) |
+| `rank_diff` (in `[RankDiffDB]`) | 0: story stage name<br>1: difficulty | str<br>float | stage of the previous line | Use a [story stage name](missions-support.md#story-stage-names). An unknown name reuses the previous line's stage, so the first name must be valid. The game limits the difficulty to 0 through `[RandomMission] max_difficulty` (default 100) and sorts entries by stage. | [RandomMissionDB.cpp:97](../../src/Game/Content/RandomMissions/RandomMissionDB.cpp#L97) |
+
+A missing stage uses the nearest lower entry. Stages below the first entry use that entry. The game scales the stage difficulty down and up by a factor of `1.3689^3` before applying the vendor's limits.
 
 ## `[RandomMission]` save section
 

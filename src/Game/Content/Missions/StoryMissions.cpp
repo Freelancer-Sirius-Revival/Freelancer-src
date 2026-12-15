@@ -77,7 +77,7 @@ namespace
         : CMissionScript(inControllerID, parms)
         , m_BaseEnterHandled(0)
     {
-        SetChapter(1, 2, 0x5528, 0x7d00);
+        SetChapter(STORY_CHAPTER_MISSION01A, STORY_CHAPTER_MISSION01A_ACCEPTED, 0x5528, 0x7d00);
         HeartbeatInterval = 0.0333333351f;
         pub::Controller::SetHeartbeatInterval(ControllerID, HeartbeatInterval);
         m_MissionState = 3;
@@ -175,7 +175,8 @@ namespace
         : CMissionScript(inControllerID, parms)
         , m_BaseEnterHandled(0)
     {
-        SetChapter(4, 4, 0x55f0, 0x7d64);
+        // The story controller accepts 01b as soon as 01a ends.
+        SetChapter(STORY_CHAPTER_MISSION01B_ACCEPTED, STORY_CHAPTER_MISSION01B_ACCEPTED, 0x55f0, 0x7d64);
         m_PreviousMissionState = 4;
         m_MissionState = 4;
         LoadMissionINI("Missions\\M01b\\m01b.ini");
@@ -281,17 +282,17 @@ namespace
     // Mission_02 .. Mission_12 in this order. The original has one class per chapter; their
     // ctors differ only in the four stores and the ini.
     StoryChapterRow const STORY_CHAPTER_ROWS[11] = {
-        {STORY_CHAPTER_MISSION02, 8, 0x56b8, 0x7dc8, "Missions\\M02\\m02.ini"}, // Mission_02
-        {STORY_CHAPTER_MISSION03, 11, 0x5780, 0x7e2c, "Missions\\M03\\m03.ini"}, // Mission_03
-        {STORY_CHAPTER_MISSION04, 14, 0x5848, 0x7e90, "Missions\\M04\\m04.ini"}, // Mission_04
-        {STORY_CHAPTER_MISSION05, 17, 0x5910, 0x7ef4, "Missions\\M05\\m05.ini"}, // Mission_05
-        {STORY_CHAPTER_MISSION06, 20, 0x59d8, 0x7f58, "Missions\\M06\\m06.ini"}, // Mission_06
-        {STORY_CHAPTER_MISSION07, 23, 0x5aa0, 0x7fbc, "Missions\\M07\\m07.ini"}, // Mission_07
-        {STORY_CHAPTER_MISSION08, 26, 0x5b68, 0x8020, "Missions\\M08\\m08.ini"}, // Mission_08
-        {STORY_CHAPTER_MISSION09, 29, 0x5c30, 0x8084, "Missions\\M09\\m09.ini"}, // Mission_09
-        {STORY_CHAPTER_MISSION10, 32, 0x5cf8, 0x80e8, "Missions\\M10\\m10.ini"}, // Mission_10
-        {STORY_CHAPTER_MISSION11, 35, 0x5dc0, 0x814c, "Missions\\M11\\m11.ini"}, // Mission_11
-        {STORY_CHAPTER_MISSION12, 38, 0x5e88, 0x81b0, "Missions\\M12\\m12.ini"}, // Mission_12
+        {STORY_CHAPTER_MISSION02, STORY_CHAPTER_MISSION02_ACCEPTED, 0x56b8, 0x7dc8, "Missions\\M02\\m02.ini"},
+        {STORY_CHAPTER_MISSION03, STORY_CHAPTER_MISSION03_ACCEPTED, 0x5780, 0x7e2c, "Missions\\M03\\m03.ini"},
+        {STORY_CHAPTER_MISSION04, STORY_CHAPTER_MISSION04_ACCEPTED, 0x5848, 0x7e90, "Missions\\M04\\m04.ini"},
+        {STORY_CHAPTER_MISSION05, STORY_CHAPTER_MISSION05_ACCEPTED, 0x5910, 0x7ef4, "Missions\\M05\\m05.ini"},
+        {STORY_CHAPTER_MISSION06, STORY_CHAPTER_MISSION06_ACCEPTED, 0x59d8, 0x7f58, "Missions\\M06\\m06.ini"},
+        {STORY_CHAPTER_MISSION07, STORY_CHAPTER_MISSION07_ACCEPTED, 0x5aa0, 0x7fbc, "Missions\\M07\\m07.ini"},
+        {STORY_CHAPTER_MISSION08, STORY_CHAPTER_MISSION08_ACCEPTED, 0x5b68, 0x8020, "Missions\\M08\\m08.ini"},
+        {STORY_CHAPTER_MISSION09, STORY_CHAPTER_MISSION09_ACCEPTED, 0x5c30, 0x8084, "Missions\\M09\\m09.ini"},
+        {STORY_CHAPTER_MISSION10, STORY_CHAPTER_MISSION10_ACCEPTED, 0x5cf8, 0x80e8, "Missions\\M10\\m10.ini"},
+        {STORY_CHAPTER_MISSION11, STORY_CHAPTER_MISSION11_ACCEPTED, 0x5dc0, 0x814c, "Missions\\M11\\m11.ini"},
+        {STORY_CHAPTER_MISSION12, STORY_CHAPTER_MISSION12_ACCEPTED, 0x5e88, 0x81b0, "Missions\\M12\\m12.ini"},
     };
 
     // Mission_02 .. Mission_12.
@@ -315,7 +316,7 @@ namespace
         CMission13(unsigned int const* id, CStoryMissionCreateParms const* parms)
             : CMissionScript(id, parms)
         {
-            SetChapter(STORY_CHAPTER_MISSION13, 41, 0x5f50, 0x8214);
+            SetChapter(STORY_CHAPTER_MISSION13, STORY_CHAPTER_MISSION13_ACCEPTED, 0x5f50, 0x8214);
             LoadMissionINI("Missions\\M13\\m13.ini");
         }
 

@@ -257,45 +257,17 @@ void CharacterBehaviorDescription::AppendText(char const* text, unsigned int val
 // Helpers local to this file.
 namespace
 {
-    // (1.3689 - 1.0) * 0.5 + 1.0, stored as a float. Read only by
-    // CompareRmOfferDifficulty.
-    float const RM_OFFER_DIFFICULTY_TOLERANCE = (1.3689f - 1.0f) * 0.5f + 1.0f;
+    // A vendor describes a job as easy, suitable or hard relative to the
+    // player's stage. The tolerance is halfway between difficulty steps.
+    constexpr float RM_OFFER_DIFFICULTY_TOLERANCE = (RM_DIFFICULTY_STEP - 1.0f) * 0.5f + 1.0f;
 
-    // The difficulty of player's stage in g_RmRankDifficulties -- the exact record, else
-    // the last one below it (signed), else the first; an empty table reads begin() as the
-    // original does -- against difficulty: -1 when difficulty lies below
-    // stage / tolerance, 1 when above stage * tolerance, else 0. Its only caller is
-    // BuildMissionOfferScripts.
     // Retail: 0x06f4b050
     int CompareRmOfferDifficulty(CContentPlayerState const* player, float difficulty)
     {
-        int const stage = (int)player->GetMissionNumber();
-        std::vector<RmRankDifficulty>::const_iterator previous = g_RmRankDifficulties.begin();
-        float stageDifficulty = 0.0f;
-        bool found = false;
-        for (std::vector<RmRankDifficulty>::const_iterator it = g_RmRankDifficulties.begin();
-             it != g_RmRankDifficulties.end(); ++it)
-        {
-            if (it->Stage == stage)
-            {
-                stageDifficulty = it->Difficulty;
-                found = true;
-                break;
-            }
-            if (it->Stage > stage)
-                break;
-            previous = it;
-        }
-        if (!found)
-            stageDifficulty = previous->Difficulty;
-
-        // Unordered compares fall through to 0. The x87 runs at the CRT's 53-bit precision,
-        // hence double.
-        double const stage64 = (double)stageDifficulty;
-        double const tolerance = (double)RM_OFFER_DIFFICULTY_TOLERANCE;
-        if (stage64 / tolerance > (double)difficulty)
+        double const stageDifficulty = GetRmStageDifficulty((int)player->GetMissionNumber());
+        if (difficulty < stageDifficulty / RM_OFFER_DIFFICULTY_TOLERANCE)
             return -1;
-        if ((double)difficulty > stage64 * tolerance)
+        if (difficulty > stageDifficulty * RM_OFFER_DIFFICULTY_TOLERANCE)
             return 1;
         return 0;
     }

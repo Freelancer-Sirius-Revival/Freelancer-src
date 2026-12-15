@@ -43,12 +43,18 @@
 // Rank -> difficulty
 // =======================================================================================
 
-std::vector<RmRankDifficulty> g_RmRankDifficulties;
 float g_RmMaxDifficulty = 100.0f;
 
-// Keys local to this file.
 namespace
 {
+    struct RmRankDifficulty
+    {
+        int Stage;
+        float Difficulty;
+    };
+
+    std::vector<RmRankDifficulty> s_RankDifficulties;
+
     // PickRmMissionDifficulty draws a multiplayer difficulty evenly between the base's minimum
     // and maximum ([RandomMission] mp_even_difficulty).
     bool s_MpEvenDifficulty = false;
@@ -109,14 +115,14 @@ void __cdecl LoadRankDifficulties(INIReader* reader)
             else
                 record.Difficulty = value;
 
-            g_RmRankDifficulties.push_back(record);
+            s_RankDifficulties.push_back(record);
         } while (reader->ReadValue());
     }
 
     // The VC6 std::sort, ordered by Stage only. Vc6Sort runs the same steps, so records with
     // an equal Stage keep the original's order.
-    RmRankDifficulty* const first = g_RmRankDifficulties.data();
-    Vc6Sort::Sort(first, first + g_RmRankDifficulties.size(),
+    RmRankDifficulty* const first = s_RankDifficulties.data();
+    Vc6Sort::Sort(first, first + s_RankDifficulties.size(),
                   [](RmRankDifficulty const& left, RmRankDifficulty const& right)
                   {
                       return left.Stage < right.Stage;
@@ -126,13 +132,28 @@ void __cdecl LoadRankDifficulties(INIReader* reader)
 // Retail: 0x06f4ad30
 void __cdecl ClearRankDifficulties()
 {
-    g_RmRankDifficulties.clear();
+    s_RankDifficulties.clear();
 }
 
-// Helpers local to this file.
+// RankDiff.ini is sorted by stage. Keep the first entry for earlier stages.
+// For duplicate stages the first exact match wins, but a later stage inherits
+// the last entry below it.
+float GetRmStageDifficulty(int stage)
+{
+    float difficulty = s_RankDifficulties.front().Difficulty;
+    for (RmRankDifficulty const& entry : s_RankDifficulties)
+    {
+        if (entry.Stage > stage)
+            break;
+        difficulty = entry.Difficulty;
+        if (entry.Stage == stage)
+            break;
+    }
+    return difficulty;
+}
+
 namespace
 {
-    // The clamp used three times by PickRmMissionDifficulty; !(low < max) includes unordered.
     float ClampRmDifficulty(double value)
     {
         double const low = (0.0 > value) ? 0.0 : value;
@@ -143,98 +164,56 @@ namespace
         return (float)value;
     }
 
-    // cos(rand() * 2^-15 * pi/2), with pi/2 rounded to float and widened to double: 1 for
-    // rand() == 0, towards 0 for large rand().
-    double RandomRmDifficultySpread()
+    // The cosine weights the draw toward the lower end of the range.
+    float DrawRmDifficulty(float low, float high)
     {
-        return cos((double)rand() * (double)(1.0f / 32768.0f) * (double)HALF_PI_FLOAT);
+        double const fraction = (double)rand() / (RAND_MAX + 1.0);
+        double const spread = cos(fraction * HALF_PI_FLOAT);
+        return (float)((double)high - spread * ((double)high - low));
     }
 } // namespace
 
-// The result stays on the x87 stack; callers store it as a float. 0.0 means "no mission in
-// this range" (single player only; the mission vendor offers test it).
+// Limit single-player jobs to three difficulty steps either side of the story stage.
 // Retail: 0x06f4ad60
 float __cdecl PickRmMissionDifficulty(CContentPlayerState const* player, float minDifficulty,
                                       float maxDifficulty)
 {
-    double const rankStep = (double)1.3689f;
+    double const rankStep = RM_DIFFICULTY_STEP;
     if (!pub::SinglePlayer())
     {
         if (s_MpEvenDifficulty)
         {
-            // min + (max - min) * rand() * 2^-15, unclamped.
-            double const fraction = (double)rand() * (double)(1.0f / 32768.0f);
-            return (float)(((double)maxDifficulty - (double)minDifficulty) * fraction +
-                           (double)minDifficulty);
+            double const fraction = (double)rand() / (RAND_MAX + 1.0);
+            return (float)(((double)maxDifficulty - minDifficulty) * fraction + minDifficulty);
         }
 
-        // Two times out of three the top grows by rankStep^(2, 4 or 6).
+        // Two rolls out of three raise the upper limit by two, four or six steps.
         if (rand() % 3 != 0)
         {
-            int const exponent = (rand() % 3) * 2 + 2;
-            maxDifficulty = (float)(pow(rankStep, (double)exponent) *
-                                               (double)maxDifficulty);
+            int const steps = (rand() % 3) * 2 + 2;
+            maxDifficulty = (float)(pow(rankStep, (double)steps) * maxDifficulty);
         }
-        maxDifficulty = ClampRmDifficulty(maxDifficulty);
-        // Min is not clamped.
-        double const spread = RandomRmDifficultySpread();
-        return (float)((double)maxDifficulty -
-                                  spread * ((double)maxDifficulty -
-                                            (double)minDifficulty));
+        return DrawRmDifficulty(minDifficulty, ClampRmDifficulty(maxDifficulty));
     }
 
-    // The difficulty of the player's stage -- the exact record, else the last one below it
-    // (signed compare), else the first; an empty table reads begin() (retail does not test
-    // it).
-    int const stage = (int)player->GetMissionNumber();
-    std::vector<RmRankDifficulty>::const_iterator previous = g_RmRankDifficulties.begin();
-    float stageDifficulty = 0.0f;
-    bool found = false;
-    for (std::vector<RmRankDifficulty>::const_iterator it = g_RmRankDifficulties.begin();
-         it != g_RmRankDifficulties.end(); ++it)
-    {
-        if (it->Stage == stage)
-        {
-            stageDifficulty = it->Difficulty;
-            found = true;
-            break;
-        }
-        if (it->Stage > stage)
-            break;
-        previous = it;
-    }
-    if (!found)
-        stageDifficulty = previous->Difficulty;
-
-    // A window [stage / step^3, stage * step^3], each end clamped.
+    float const stageDifficulty = GetRmStageDifficulty((int)player->GetMissionNumber());
     double const window = pow(rankStep, 3.0);
     float const windowLow = ClampRmDifficulty((double)stageDifficulty / window);
     float const windowHigh = ClampRmDifficulty((double)stageDifficulty * window);
-
-    // Unordered goes on.
-    if (windowHigh < minDifficulty || windowHigh == minDifficulty)
+    if (windowHigh <= minDifficulty)
         return 0.0f;
 
+    // When the vendor caps the offer, measure three steps down from that cap.
     if (windowHigh >= maxDifficulty)
     {
-        // Ordered and not below Max: [max(Min, Max / step^3), Max].
         float low = (float)((double)maxDifficulty / window);
         if (minDifficulty > low)
             low = minDifficulty;
-        double const spread = RandomRmDifficultySpread();
-        return (float)((double)maxDifficulty -
-                                  spread * ((double)maxDifficulty -
-                                            (double)low));
+        return DrawRmDifficulty(low, maxDifficulty);
     }
 
-    // [max(Min, window low), window high]; only an ordered Low < Min takes Min.
-    float low = windowLow;
-    if (low < minDifficulty)
-        low = minDifficulty;
-    double const spread = RandomRmDifficultySpread();
-    return (float)((double)windowHigh -
-                              spread * ((double)windowHigh -
-                                        (double)low));
+    float const low = windowLow < minDifficulty ? minDifficulty : windowLow;
+    return DrawRmDifficulty(low, windowHigh);
 }
 
 // =======================================================================================

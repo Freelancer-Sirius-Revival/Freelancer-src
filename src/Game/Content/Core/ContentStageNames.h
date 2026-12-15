@@ -1,22 +1,16 @@
-// The table mapping a story stage name ("base_0_rank" ... "mission_end") to its story mission
-// number, and its lookup by name. Defined in ContentStageNames.cpp.
-//
+// Story stage names for rank_diff, news, rumors and other INI entries.
 // Retail: Content.dll.
 
 #pragma once
 
-// 43 {name, value} pairs mapping a story stage name to the story mission number
-// ("base_0_rank" = 0 ... "mission_end" = 0x2a), last entry {null, 0}. Read by
-// FindContentStageValue.
 struct ContentStageName
 {
     char const* Name;
     int Value;
 };
 
-int const CONTENT_STAGE_NAME_COUNT = 43;
+int const CONTENT_STAGE_NAME_COUNT = 43;  // 42 named stages and the null entry
 extern ContentStageName const CONTENT_STAGE_NAMES[CONTENT_STAGE_NAME_COUNT];
 
-// The value of the first entry whose name matches `name` (_stricmp; all 43 entries, null
-// names skipped); defaultValue when none does. The original writes this walk out at each use.
+// Unknown names keep the caller's default, which may be the previous stage.
 int FindContentStageValue(char const* name, int defaultValue);
