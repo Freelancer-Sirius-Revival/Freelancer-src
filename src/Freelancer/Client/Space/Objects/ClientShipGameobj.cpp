@@ -47,7 +47,6 @@
 #include "Space/HUD/HUD_Status.h"
 #include "Space/Effects/JumpEffect.h"
 #include "Space/Effects/GateTunnel.h"
-#include "Common/Graphics/PartCache.h"
 #include "Render/IFLAppearance.h"
 #include "Space/HUD/HUD_Waypoint.h"
 #include "Common/Mouse.h"
@@ -956,9 +955,7 @@ unsigned* CClientShipGameobj::SubmitDraw(unsigned* outLOD, CSpaceCamera* camera,
         Transform pilotXform;
         GetShipMathEngine()->MulTransform(pilotXform, shipXform,
                                           m_PilotTransform);
-        Transform copy;
-        CopyTransform12(&copy, &pilotXform);
-        m_PilotMeshHolder.SetMatrix(&copy);
+        m_PilotMeshHolder.SetMatrix(&pilotXform);
         DALib::g_Renderer->RenderInstance(camera, m_PilotMeshHolder.EngineInstance, 1.0f, DRAW_PICK_SWITCH, nullptr, extra);
     }
 

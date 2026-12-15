@@ -18,7 +18,7 @@ struct IVMeshWire;
 struct IMesh;
 struct ICamera;
 
-// One part vertex (position and tag colour) and one part record, packed as in the original.
+// Position and tag colour share one vertex stream.
 #pragma pack(push, 1)
 struct PartCacheVertex
 {
@@ -27,6 +27,7 @@ struct PartCacheVertex
     float z;
     unsigned Tag;
 };
+#pragma pack(pop)
 
 struct PartCacheEntry
 {
@@ -34,38 +35,28 @@ private:
     // The cache builds, searches, hides and draws its entries.
     friend struct PartCache;
 
-    unsigned m_VertexCount;           // +0x00
-    PartCacheVertex* m_Vertices;     // +0x04
-    unsigned m_IndexCount;            // +0x08
-    unsigned short* m_Indices;        // +0x0C
-    InstanceIndex m_InstanceID;       // +0x10  (-1 = unset)
-    unsigned m_Tag;                   // +0x14  packed color written into vertex.Tag
-    unsigned char m_Hidden;          // +0x18  set by MarkHidden
-    unsigned char m_Active;          // +0x19  Construct and ActivatePart set 1
-    unsigned char m_Field1A;          // +0x1A  Construct sets 0; never read
-    unsigned char m_SkipWeightTest;  // +0x1B  IMesh path weight cull gate
+    unsigned m_VertexCount;
+    PartCacheVertex* m_Vertices;
+    unsigned m_IndexCount;
+    unsigned short* m_Indices;
+    InstanceIndex m_InstanceID;  // borrowed from the target hierarchy
+    unsigned m_Tag;              // packed colour copied to each vertex
+    unsigned char m_Hidden;
+    unsigned char m_Active;
+    // The original clears another byte here that nothing reads.
+    unsigned char m_SkipWeightTest;
 
-public:
-    // Start active with a white tag. Build sets m_SkipWeightTest separately.
-    void Construct();
-
-    // Free one entry's vertex/index buffers.
-    void Destroy();
-
-    // g_VMeshWire path: weld part verts through TransformXform.
     void BuildFromWire(IVMeshWire* wire, Transform const* xform);
-
-    // IMesh path: test edge angles and weld the positions referenced by each edge.
+    void BuildFromMeshEdges(IMesh* mesh, Transform const* xform);
     unsigned BuildFromMesh(IMesh* mesh, Transform const* xform);
 
-    // Call BuildFromMesh twice; store the first return in m_IndexCount.
-    void BuildFromMeshTwice(IMesh* mesh, Transform const* xform);
-
-    // ActivatePart's per-record body: m_Active set; for a new tag, the tag stored and written
-    // into every vertex (m_VertexCount compared signed and re-read per pass).
+public:
+    PartCacheEntry();
+    void FreeBuffers();
+    void Build(InstanceIndex instance, unsigned tag);
+    // Retag the vertices only when the colour changes.
     void Activate(unsigned tag);
 };
-#pragma pack(pop)
 
 static_assert(sizeof(PartCacheEntry) == 0x1C, "FPartCacheEntry 0x1C");
 static_assert(sizeof(PartCacheVertex) == 0x10, "FPartCacheVertex 0x10");
@@ -74,7 +65,7 @@ static_assert(sizeof(PartCacheVertex) == 0x10, "FPartCacheVertex 0x10");
 struct PartCache
 {
 private:
-    PartCacheEntry* m_Entries;       // points past the array's count prefix
+    PartCacheEntry* m_Entries;  // root followed by its descendants in engine order
     unsigned m_PartCount;
     unsigned m_TotalIndices;
     unsigned m_TotalVertices;
@@ -103,18 +94,13 @@ public:
     void Draw(ICamera* camera, Transform const* xform);
 
 private:
-    // The record search MarkHidden and ActivatePart inline for the instance and for every
-    // child: m_PartCount compared signed and re-read per pass.
     PartCacheEntry* FindRecord(InstanceIndex instance);
 };
 
 // Byte size of packed FVF texcoord block.
 int FvfTexcoordBlockBytes(unsigned fvf);
 
-// Copy 12 dwords (Transform / instance matrix).
-void CopyTransform12(Transform* dest, Transform const* source);
-
-// The instance -> saved LOD map BindRendererLods fills and ApplyRendererDetailQueue replays.
+// The instance -> saved LOD map BindRendererLods fills and RestoreRendererLods replays.
 typedef std::map<long, int> RendererLODMap;
 
 // An invalid instance returns 0. Otherwise: when saved is given, record the current LOD of
@@ -123,6 +109,5 @@ typedef std::map<long, int> RendererLODMap;
 // (0 when none is positive). Callers: the HUD's target view (with a map) and one other site.
 int BindRendererLods(InstanceIndex instance, int preferredLOD, RendererLODMap* saved);
 
-// Replay every saved (instance, LOD) pair through IRenderer2, the LOD clamped to
-// lodCount - 1. The first argument is never read.
-void ApplyRendererDetailQueue(InstanceIndex unusedInstance, RendererLODMap const* saved);
+// Restore saved LODs, clamped to the levels each instance still has.
+void RestoreRendererLods(RendererLODMap const& saved);

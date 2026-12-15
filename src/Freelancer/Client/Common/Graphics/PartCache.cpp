@@ -21,7 +21,6 @@
 
 #include <cstdint>
 #include <cstring>
-#include <new>
 #include <set>
 
 // Types and helpers local to this file.
@@ -69,21 +68,6 @@ namespace
         }
     };
 
-    void FillUshortOnes(unsigned short* dest, unsigned count)
-    {
-        unsigned byteCount = count * 2;
-        unsigned dwordCount = byteCount / 4;
-        unsigned* dwords = reinterpret_cast<unsigned*>(dest);
-        unsigned index = 0;
-        for (; index < dwordCount; ++index)
-            dwords[index] = 0xFFFFFFFF;
-        unsigned char* bytes = reinterpret_cast<unsigned char*>(dwords + dwordCount);
-        unsigned rem = byteCount & 3;
-        unsigned byteIndex = 0;
-        for (; byteIndex < rem; ++byteIndex)
-            bytes[byteIndex] = 0xFF;
-    }
-
     // The VMeshData CRCs LogBadWire has reported.
     std::set<unsigned> s_ReportedBadWires;
 
@@ -128,24 +112,17 @@ int FvfTexcoordBlockBytes(unsigned fvf)
     return total;
 }
 
-// Retail: 0x00406880
-void CopyTransform12(Transform* dest, Transform const* source)
-{
-    *dest = *source;
-}
-
-// No test of the entry: the vertices and the indices freed and cleared.
 // Retail: 0x004058b0
-void PartCacheEntry::Destroy()
+void PartCacheEntry::FreeBuffers()
 {
-    operator delete(m_Vertices);
+    delete[] m_Vertices;
     m_Vertices = nullptr;
-    operator delete(m_Indices);
+    delete[] m_Indices;
     m_Indices = nullptr;
 }
 
 // Retail: 0x00405f80
-void PartCacheEntry::Construct()
+PartCacheEntry::PartCacheEntry()
 {
     m_VertexCount = 0;
     m_Vertices = nullptr;
@@ -155,26 +132,21 @@ void PartCacheEntry::Construct()
     m_Tag = 0xFFFFFFFF;
     m_Hidden = 0;
     m_Active = 1;
-    m_Field1A = 0;
+    m_SkipWeightTest = 0;
 }
 
-// No test of the cache: the count-prefixed entry array (Destroy on every record), then the
-// merged index buffer.
+// Release each part's buffers in hierarchy order before freeing the shared index buffer.
 // Retail: 0x004058e0
 void PartCache::Clear()
 {
-    PartCacheEntry* entries = this->m_Entries;
-    if (entries != nullptr)
+    if (m_Entries != nullptr)
     {
-        unsigned* prefix = reinterpret_cast<unsigned*>(entries) - 1;
-        unsigned count = *prefix;
-        unsigned index = 0;
-        for (; index < count; ++index)
-            (entries + index)->Destroy();
-        operator delete(prefix);
+        for (unsigned index = 0; index < m_PartCount; ++index)
+            m_Entries[index].FreeBuffers();
+        delete[] m_Entries;
     }
-    operator delete(m_MergedIndices);
-    this->m_Entries = nullptr;
+    delete[] m_MergedIndices;
+    m_Entries = nullptr;
     m_PartCount = 0;
     m_TotalIndices = 0;
     m_TotalVertices = 0;
@@ -221,16 +193,13 @@ void PartCacheEntry::BuildFromWire(IVMeshWire* wire, Transform const* xform)
     int texBytes = FvfTexcoordBlockBytes(fvf);
     unsigned stride = (unsigned)texBytes + colourBytes + normalBytes + positionBytes;
 
-    m_Vertices = static_cast<PartCacheVertex*>(
-        operator new((std::size_t)m_VertexCount * sizeof(PartCacheVertex)));
+    m_Vertices = new PartCacheVertex[m_VertexCount];
     m_IndexCount = partHeader->Count;
-    m_Indices = static_cast<unsigned short*>(
-        operator new((std::size_t)m_IndexCount * 2));
+    m_Indices = new unsigned short[m_IndexCount];
 
     unsigned short const headerVerts = meshHeader->Vertices;
-    unsigned short* remap = static_cast<unsigned short*>(
-        operator new((std::size_t)headerVerts * 2));
-    FillUshortOnes(remap, headerVerts);
+    unsigned short* remap = new unsigned short[headerVerts];
+    memset(remap, 0xFF, headerVerts * sizeof(*remap));
 
     unsigned short faceGroups = meshHeader->FaceGroups;
     unsigned short meshIndices = meshHeader->Indices;
@@ -257,8 +226,8 @@ void PartCacheEntry::BuildFromWire(IVMeshWire* wire, Transform const* xform)
             if (!fits)
             {
                 LogBadWire(partHeader->CRC, meshVertex, headerVerts, m_VertexCount);
-                operator delete(remap);
-                Destroy();
+                delete[] remap;
+                FreeBuffers();
                 m_VertexCount = 0;
                 m_IndexCount = 0;
                 return;
@@ -287,7 +256,7 @@ void PartCacheEntry::BuildFromWire(IVMeshWire* wire, Transform const* xform)
         } while (indexIter < m_IndexCount);
     }
 
-    operator delete(remap);
+    delete[] remap;
 }
 
 // Count accepted edge indices on the first pass. On the second, weld their vertices
@@ -296,16 +265,15 @@ void PartCacheEntry::BuildFromWire(IVMeshWire* wire, Transform const* xform)
 unsigned PartCacheEntry::BuildFromMesh(IMesh* mesh, Transform const* xform)
 {
     unsigned short* remap = nullptr;
-    unsigned returnCursor = 0;
+    unsigned acceptedIndices = 0;
     unsigned compacted = 0;
     unsigned writeCursor = 0;
-    Vector* positions = nullptr;         // written only by the first block below
+    Vector* positions = nullptr;
 
-    // Only while IndexCount is set and the index buffer is not.
-    if (this->m_IndexCount != 0 && m_Indices == nullptr)
+    // The count pass leaves m_Indices null. Only the fill pass needs buffers.
+    if (m_IndexCount != 0 && m_Indices == nullptr)
     {
-        m_Indices = static_cast<unsigned short*>(
-            operator new((std::size_t)this->m_IndexCount * 2));
+        m_Indices = new unsigned short[m_IndexCount];
         mesh->OpenFaceGroup(0, MESH_OPEN_READ);
         mesh->OpenFaceGroupChannels(MESH_CHANNEL_EDGE_INDICES);
 
@@ -315,15 +283,12 @@ unsigned PartCacheEntry::BuildFromMesh(IMesh* mesh, Transform const* xform)
         mesh->GetFaceGroupData(MESH_CHANNEL_EDGE_INDICES, reinterpret_cast<void**>(&positions),
                                &positionStride, &positionSize, reinterpret_cast<void**>(&vertCap));
 
-        m_Vertices = static_cast<PartCacheVertex*>(
-            operator new((std::size_t)vertCap * sizeof(PartCacheVertex)));
+        m_Vertices = new PartCacheVertex[vertCap];
         mesh->CloseFaceGroup();
-        remap = static_cast<unsigned short*>(
-            operator new((std::size_t)vertCap * 2));
-        FillUshortOnes(remap, vertCap);
+        remap = new unsigned short[vertCap];
+        memset(remap, 0xFF, vertCap * sizeof(*remap));
     }
 
-    // Both count tests are unsigned.
     int groupCountCell = 0;
     mesh->GetFaceGroupCount(&groupCountCell);
     unsigned const groupCount = (unsigned)groupCountCell;
@@ -366,8 +331,7 @@ unsigned PartCacheEntry::BuildFromMesh(IMesh* mesh, Transform const* xform)
             unsigned pair = 0;
             do
             {
-                // Unless m_SkipWeightTest is set, a pair weight at or below the double 0.1
-                // leaves the group; greater and unordered go on.
+                // The first edge at or below the cutoff ends the group.
                 if (m_SkipWeightTest == 0)
                 {
                     double const weight = (double)weights[weightIndex[pair]];
@@ -378,11 +342,9 @@ unsigned PartCacheEntry::BuildFromMesh(IMesh* mesh, Transform const* xform)
                 // The counting pass only moves the cursor.
                 if (m_Indices != nullptr)
                 {
-                    unsigned pairOffset = pair * 4;
-                    for (int pairLeft = 2; pairLeft != 0; --pairLeft)
+                    for (unsigned end = 0; end < 2; ++end)
                     {
-                        unsigned const rawIndex = *reinterpret_cast<unsigned short const*>(
-                            reinterpret_cast<unsigned char const*>(rawIndices) + pairOffset);
+                        unsigned const rawIndex = rawIndices[pair * 2 + end];
                         unsigned short mapped = remap[rawIndex];
                         if (mapped == 0xFFFF)
                         {
@@ -403,11 +365,10 @@ unsigned PartCacheEntry::BuildFromMesh(IMesh* mesh, Transform const* xform)
 
                         m_Indices[writeCursor] = mapped;
                         writeCursor += 1;
-                        pairOffset += 2;
                     }
                 }
 
-                returnCursor += 2;
+                acceptedIndices += 2;
                 pair += 1;
             } while (pair < (indexCount >> 1));
         }
@@ -418,16 +379,36 @@ unsigned PartCacheEntry::BuildFromMesh(IMesh* mesh, Transform const* xform)
 
     if (m_Vertices != nullptr)
         m_VertexCount = compacted;
-    if (remap != nullptr)
-        operator delete(remap);
-    return returnCursor;
+    delete[] remap;
+    return acceptedIndices;
 }
 
-// Retail: 0x00406200
-void PartCacheEntry::BuildFromMeshTwice(IMesh* mesh, Transform const* xform)
+// Copy the geometry while the engine interfaces are held. Prefer the authored wireframe
+// and use mesh edges only when the instance has no wire interface.
+void PartCacheEntry::Build(InstanceIndex instance, unsigned tag)
 {
-    unsigned first = BuildFromMesh(mesh, xform);
-    m_IndexCount = first;
+    m_Tag = tag;
+    m_InstanceID = instance;
+
+    IEngine* const engine = DALib::g_Engine;
+    Transform const transform = *engine->GetInstanceTransform(instance);
+    PartComHolder wire;
+    if (engine->QueryInstance(instance, IID_IVMeshWire, reinterpret_cast<void**>(&wire.Ptr)) >= 0)
+    {
+        BuildFromWire(static_cast<IVMeshWire*>(wire.Ptr), &transform);
+        return;
+    }
+
+    PartComHolder mesh;
+    if (engine->QueryInstance(instance, IID_IMesh, reinterpret_cast<void**>(&mesh.Ptr)) >= 0)
+        BuildFromMeshEdges(static_cast<IMesh*>(mesh.Ptr), &transform);
+}
+
+// Count the accepted indices first so the fill pass can allocate the index buffer.
+// Retail: 0x00406200
+void PartCacheEntry::BuildFromMeshEdges(IMesh* mesh, Transform const* xform)
+{
+    m_IndexCount = BuildFromMesh(mesh, xform);
     BuildFromMesh(mesh, xform);
 }
 
@@ -531,114 +512,42 @@ bool PartCache::Build(InstanceIndex instance, unsigned tag)
 
     Clear();
 
-    // The parts are cached in the instance's identity pose.
-    Transform savedTransform;
-    const Transform* transformPtr = engine->GetInstanceTransform(instance);
-    CopyTransform12(&savedTransform, transformPtr);
+    Transform savedTransform = *engine->GetInstanceTransform(instance);
 
     Transform identity;
     TransformSetIdentity(identity);
     engine->SetInstanceMatrix(instance, &identity);
     engine->UpdateInstance(instance, 0, nullptr);
 
-    // Root + children.
-    this->m_PartCount = 1;
+    // Count the root and all descendants before allocating their entries.
+    m_PartCount = 1;
     InstanceIndex child = engine->GetRelatedInstance(
         instance, RELATED_DESCENDANTS, INVALID_INSTANCE_INDEX);
     while (child != INVALID_INSTANCE_INDEX)
     {
-        this->m_PartCount += 1;
+        m_PartCount += 1;
         child = engine->GetRelatedInstance(instance, RELATED_DESCENDANTS, child);
     }
 
-    unsigned partCount = this->m_PartCount;
-    unsigned* prefix = static_cast<unsigned*>(
-        operator new((std::size_t)partCount * sizeof(PartCacheEntry) + 4));
-    PartCacheEntry* entries = nullptr;
-    if (prefix != nullptr)
-    {
-        *prefix = partCount;
-        entries = reinterpret_cast<PartCacheEntry*>(prefix + 1);
-        unsigned index = 0;
-        for (; index < partCount; ++index)
-            (entries + index)->Construct();
-    }
+    m_Entries = new PartCacheEntry[m_PartCount];
+    PartCacheEntry* entry = m_Entries;
+    entry->Build(instance, tag);
+    m_TotalIndices = entry->m_IndexCount;
+    m_TotalVertices = entry->m_VertexCount;
 
-    // No test of the array -- retail writes the root record through it whatever operator new
-    // returned.
-    this->m_Entries = entries;
-    m_TotalVertices = 0;
-    m_TotalIndices = 0;
-
-    entries[0].m_Tag = tag;
-    entries[0].m_InstanceID = instance;
-    entries[0].m_SkipWeightTest = 0;
-
-    Transform worldXform;
-    transformPtr = engine->GetInstanceTransform(instance);
-    CopyTransform12(&worldXform, transformPtr);
-
-    {
-        // Release-and-clear holders; mesh is destroyed first.
-        PartComHolder wire;
-        if (engine->QueryInstance(entries[0].m_InstanceID, IID_IVMeshWire,
-                                  reinterpret_cast<void**>(&wire.Ptr)) >= 0)
-        {
-            entries[0].BuildFromWire(static_cast<IVMeshWire*>(wire.Ptr), &worldXform);
-        }
-        else
-        {
-            PartComHolder mesh;
-            if (engine->QueryInstance(entries[0].m_InstanceID, IID_IMesh,
-                                      reinterpret_cast<void**>(&mesh.Ptr)) >= 0)
-                entries[0].BuildFromMeshTwice(static_cast<IMesh*>(mesh.Ptr),
-                                              &worldXform);
-        }
-    }
-
-    m_TotalIndices += entries[0].m_IndexCount;
-    m_TotalVertices += entries[0].m_VertexCount;
-
-    // No bound against PartCount -- the counting walk above saw the same chain.
-    PartCacheEntry* entry = entries + 1;
     child = engine->GetRelatedInstance(instance, RELATED_DESCENDANTS, INVALID_INSTANCE_INDEX);
     while (child != INVALID_INSTANCE_INDEX)
     {
-        entry->m_Tag = tag;
-        entry->m_InstanceID = child;
-        entry->m_SkipWeightTest = 0;
-
-        transformPtr = engine->GetInstanceTransform(child);
-        CopyTransform12(&worldXform, transformPtr);
-
-        {
-            PartComHolder wire;
-            if (engine->QueryInstance(entry->m_InstanceID, IID_IVMeshWire,
-                                      reinterpret_cast<void**>(&wire.Ptr)) >= 0)
-            {
-                entry->BuildFromWire(static_cast<IVMeshWire*>(wire.Ptr), &worldXform);
-            }
-            else
-            {
-                PartComHolder mesh;
-                if (engine->QueryInstance(entry->m_InstanceID, IID_IMesh,
-                                          reinterpret_cast<void**>(&mesh.Ptr)) >= 0)
-                    entry->BuildFromMeshTwice(static_cast<IMesh*>(mesh.Ptr),
-                                              &worldXform);
-            }
-        }
-
+        ++entry;
+        entry->Build(child, tag);
         m_TotalIndices += entry->m_IndexCount;
         m_TotalVertices += entry->m_VertexCount;
-
-        entry += 1;
         child = engine->GetRelatedInstance(instance, RELATED_DESCENDANTS, child);
     }
 
     engine->SetInstanceMatrix(instance, &savedTransform);
     engine->UpdateInstance(instance, 0, nullptr);
 
-    // A SIGNED compare.
     if ((int)m_TotalIndices > MAX_WIRE_INDICES)
     {
         g_Fdump(FDUMP_TRACE1,
@@ -650,8 +559,7 @@ bool PartCache::Build(InstanceIndex instance, unsigned tag)
         return false;
     }
 
-    m_MergedIndices = static_cast<unsigned short*>(
-        operator new((std::size_t)m_TotalIndices * 2));
+    m_MergedIndices = new unsigned short[m_TotalIndices];
     return true;
 }
 
@@ -868,9 +776,9 @@ int BindRendererLods(InstanceIndex instance, int preferredLOD, RendererLODMap* s
 
 // Restore each saved LOD, clamping it to the last level currently available.
 // Retail: 0x00402720
-void ApplyRendererDetailQueue(InstanceIndex /*UnusedInstance*/, RendererLODMap const* saved)
+void RestoreRendererLods(RendererLODMap const& saved)
 {
-    for (RendererLODMap::const_iterator it = saved->begin(); it != saved->end(); ++it)
+    for (RendererLODMap::const_iterator it = saved.begin(); it != saved.end(); ++it)
     {
         const InstanceIndex inst = it->first;
         int detailIndex = it->second;

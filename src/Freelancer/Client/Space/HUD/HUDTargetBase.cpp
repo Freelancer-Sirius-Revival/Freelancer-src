@@ -1447,12 +1447,12 @@ void CHUDTargetBase::SetViewObject(IObjRW* target)
     unsigned const byte3 = (unsigned)ClampByte(DimChromeByte(chrome[3]));
     unsigned const tag = (byte3 << 24) | (byte0 << 16) | (byte1 << 8) | byte2;
 
-    // GetIndex again; the renderer LODs pinned to 3 while the cache is built, then put back.
+    // Build the wireframe at a fixed detail level regardless of the target distance.
     const InstanceIndex buildInstance = viewed->GetIndex();
     RendererLODMap savedLods;
     BindRendererLods(buildInstance, 3, &savedLods);
     m_PartCache.Build(buildInstance, tag);
-    ApplyRendererDetailQueue(buildInstance, &savedLods);
+    RestoreRendererLods(savedLods);
     HideGroupAndEquipParts();
 }
 
