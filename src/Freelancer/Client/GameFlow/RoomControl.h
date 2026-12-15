@@ -349,7 +349,7 @@ public:
 
     // Fog enable, scene ambient and the lights for object. CCharacterObject's draw calls it
     // directly.
-    void LightObject(CRoomObject* object, float characterFill = 0.0f);
+    void LightObject(CRoomObject* object);
 
     // The character whose record key is key, or null. Caller: StartCharacterBehaviorScript.
     CCharacterObject* FindCharacterByKey(unsigned key);

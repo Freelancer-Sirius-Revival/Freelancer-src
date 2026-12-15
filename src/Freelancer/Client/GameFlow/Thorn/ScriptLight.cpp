@@ -7,8 +7,6 @@
 // Retail: freelancer.exe, Client\GF\ScriptLight.cpp.
 
 #include "ScriptLight.h"
-#include "ThornScene.h"
-#include "Render/IRenderPipeline.h"
 
 #include "DACOM/DACOM.h"
 #include "DALib/DALib.h"
@@ -209,66 +207,10 @@ void GFLightsSelectNearest(GFLightWrapper* const* list, int count, float const* 
         *inOutCount = maxCount;
 }
 
-namespace
-{
-    // On battleship decks some faces point away from both spotlights. With no
-    // ambient light those vertices form a black band across a character's face.
-    void ApplyCharacterFill(CEngineLight* const* lights, float const* scores, int count,
-                            Vector const& position, float strength)
-    {
-        int ambient = 0;
-        DALib::g_Pipeline->GetRenderState(D3DRS_AMBIENT, &ambient);
-        if ((ambient & 0x00ffffff) != 0)
-            return;
-
-        float fill[3] = {};
-        auto coversCharacter = [&](int index)
-        {
-            // A spotlight scores above one only inside its cone and range.
-            return lights[index]->GetType() == LIGHT_SPOT && scores[index] > 1.0f &&
-                   (lights[index]->GetFlags() & LIGHT_FLAG_ENABLED) != 0;
-        };
-        for (int i = 0; i < count; ++i)
-        {
-            CEngineLight const* const light = lights[i];
-            if (!coversCharacter(i))
-                continue;
-            Vector a = light->GetPosition();
-            a -= position;
-            float const lengthSq = a.x * a.x + a.y * a.y + a.z * a.z;
-            for (int j = 0; j < i; ++j)
-            {
-                CEngineLight const* const other = lights[j];
-                if (!coversCharacter(j))
-                    continue;
-
-                Vector b = other->GetPosition();
-                b -= position;
-                float const dot = a.x * b.x + a.y * b.y + a.z * b.z;
-                float const lengths = sqrtf(lengthSq * (b.x * b.x + b.y * b.y + b.z * b.z));
-                if (lengths == 0.0f || dot >= -0.5f * lengths)
-                    continue;
-
-                // Fade in between 120 and 150 degrees. Take the strongest pair
-                // per channel so a change in selection order doesn't change the fill.
-                float const blend = fminf(1.0f, (-dot / lengths - 0.5f) / 0.3660254f);
-                for (int channel = 0; channel < 3; ++channel)
-                {
-                    float const weaker = fminf(light->GetD3d().Diffuse[channel],
-                                               other->GetD3d().Diffuse[channel]);
-                    fill[channel] = fmaxf(fill[channel], fminf(1.0f, weaker * strength * blend));
-                }
-            }
-        }
-        if (fill[0] > 0.0f || fill[1] > 0.0f || fill[2] > 0.0f)
-            GFSetSceneAmbient(fill[0], fill[1], fill[2]);
-    }
-} // namespace
-
 // The initial count tells the selector how many scratch entries to clear.
 // Retail: 0x005572b0
 void GFLightsApplyNearest(GFLightWrapper* const* list, int count, InstanceIndex instance,
-                          unsigned char group, ICamera* camera, float characterFill)
+                          unsigned char group, ICamera* camera)
 {
     const Vector* pos = DALib::g_Engine->GetInstancePosition(instance);
     int const CANDIDATE_SLOTS = 64;
@@ -279,8 +221,6 @@ void GFLightsApplyNearest(GFLightWrapper* const* list, int count, InstanceIndex 
     float const posCopy[3] = {pos->x, pos->y, pos->z};
     GFLightsSelectNearest(list, count, posCopy, 10000.0f, group, MAX_APPLIED_LIGHTS,
                           lights, scores, &selected);
-    if (characterFill > 0.0f && selected >= 2)
-        ApplyCharacterFill(lights, scores, selected, *pos, characterFill);
     EngineLightApplyList(lights, (unsigned)selected, camera, nullptr);
 }
 

@@ -184,13 +184,11 @@ Set `[WeaponGroups] explicit_assignment = false` for automatic editing and `[Sta
 
 The original weapon list shows ammunition without a countdown. The decomp keeps that default. Set `[StatusPanel] show_refire_delay = true` to display the remaining seconds for delays of at least one second.
 
-### Character lighting on battleship decks
+### Spotlight falloff in base interiors
 
-**Original.** On the Osiris, two spotlights shine from opposite sides of the deck. With no ambient light, parts of a face receive almost no light from either side. As Orillion turns, a jagged dark band moves across his face.
+**Original.** Some Thorn spotlights use the same angle for the fully lit inner cone and the outer edge. On modern Windows this can leave the underside of a ship brightly lit and cast sharp black bands across faces. Both are visible when Trent first meets Orillion on the Osiris.
 
-**Decomp.** When two spotlights shine on a character from more than 120 degrees apart and the character receives no room ambient light, the client adds soft fill light. The weaker spotlight limits its brightness. The room and ship keep their original lighting.
-
-Set `[Lighting] character_spotlight_fill` in `decomp_extended.ini` to adjust the strength from 0 to 1. The default is 0.55 and 0 restores the original lighting.
+**Decomp.** For these spotlights the client divides the inner angle by 1.75, following the [FLHDE lighting fix](https://github.com/FLHDE/fl-lighting-bug-fix). Light now fades toward the original outer edge. Spotlights with separate inner and outer angles keep their scripted values.
 
 ### Client: an object is lit by up to 8 lights
 

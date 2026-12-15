@@ -1928,7 +1928,7 @@ void CRoomRuntime::DrawShadow(unsigned long instance, float height, unsigned cha
 
 // Thorn sets room ambient and dynamic lights independently.
 // Retail: 0x0044ae80
-void CRoomRuntime::LightObject(CRoomObject* object, float characterFill)
+void CRoomRuntime::LightObject(CRoomObject* object)
 {
     int const fog = (GFFogIsActive() && object->Fog != 0) ? 1 : 0;
     DALib::g_Pipeline->SetRenderState(D3DRS_FOGENABLE, fog);
@@ -1960,7 +1960,7 @@ void CRoomRuntime::LightObject(CRoomObject* object, float characterFill)
     {
         const InstanceIndex instance = object->GetEngineInstance();
         GFLightsApplyNearest(m_FrameLights, m_FrameLightCount, instance,
-                             object->LightGroup, m_Camera, characterFill);
+                             object->LightGroup, m_Camera);
         return;
     }
     CEngineLight::ClearRegisteredList();

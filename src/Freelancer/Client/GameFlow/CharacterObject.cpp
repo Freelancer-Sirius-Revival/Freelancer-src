@@ -70,14 +70,8 @@ namespace
     // Factor on the level-of-detail switch distances of characters ([Graphics]
     // character_detail_scale).
     float s_CharacterDetailScale = 15.0f;
-    float s_CharacterSpotlightFill = 0.55f;
 
     const DecompExtended::Key CHARACTER_KEYS[] = {
-        DecompExtended::Float("Lighting", "character_spotlight_fill", &s_CharacterSpotlightFill, 0.55f,
-                              DecompExtended::SIDE_CLIENT, "factor",
-                              "Soften dark bands on characters lit by opposing spotlights without "
-                              "ambient light. Zero restores the original lighting.")
-            .Range(0.0, 1.0),
         DecompExtended::Float("Graphics", "character_detail_scale", &s_CharacterDetailScale, 15.0f,
                               DecompExtended::SIDE_CLIENT, "factor",
                               "Scale the distances at which characters in bases "
@@ -799,7 +793,7 @@ void CCharacterObject::DrawOpaque(ICamera* camera)
 
     float const height = GetFloorHeight();
     Owner->DrawShadow((unsigned long)instance, height, 1);
-    Owner->LightObject(this, s_CharacterSpotlightFill);
+    Owner->LightObject(this);
     // The original leaves the out int uninitialised; here it starts at zero.
     int drawnLOD = 0;
     DALib::g_Deform->Draw(m_LOD.Instance, camera, m_LODIDs, nullptr, &drawnLOD, 0);
