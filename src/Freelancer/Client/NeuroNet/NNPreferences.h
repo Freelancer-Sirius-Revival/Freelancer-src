@@ -233,6 +233,31 @@ private:
     int m_CurHeight;
 
 private:
+    void HideDialogControls();
+    void EndKeyCapture();
+    void ClearDirty();
+    void FinishPageConfirmation();
+    void ShowControlTip(CWin3D* source);
+    bool HandlePageConfirmation(CWin3D* source);
+    bool HandleVideoConfirmation(CWin3D* source);
+    bool HandleKeyConfirmation(CWin3D* source);
+
+    int ResolutionRow() const;
+    void SelectDefaultResolution();
+    void HandleSliderChange(CWin3D* source, int value);
+    void HandleKeyMapClick(CWin3D* source);
+    void HandleOptionClick(CWin3D* source, std::vector<PrefOption> const& options);
+    void RequestPage(int page);
+
+    void EnterOptionPage(PrefPage page, unsigned titleIDs);
+
+    void CreatePageColumn();
+    void CreateOptionRows();
+    void CreateOptionButtons();
+    void CreateResolutionControl();
+    void CreateKeyMapControls();
+    void CreateConfirmationDialog();
+
     // Hide / show the current page's row widgets.
     void SetRowsHidden(bool hide);
     // Show the set-key / confirm dialog.
@@ -273,7 +298,7 @@ private:
     // Each option line through PrefOption::ParseLine.
     bool LoadOptList(char const* path);
     // The default of every row of options that has one.
-    void ApplyDefaults(std::vector<PrefOption> const& options);
+    void ApplyDefaults(std::vector<PrefOption> const& options, bool skipHeaders);
     void ApplyPercent(int percent);
     void TakeSnapshot();
     void Revert(bool apply);
@@ -293,8 +318,6 @@ private:
     void ProbeModes(int unused);
     void ShowConfirmDialog(bool show);
     void CancelChanges();
-    // The dialog hide + row restore sequence.
-    void CloseKeyDialogRestoreRows();
     // Dirty, cancel enabled, reload the keylist, refill.
     void MarkKeyMapDirtyAndReload();
 };
