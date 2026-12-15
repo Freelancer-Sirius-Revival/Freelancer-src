@@ -414,6 +414,7 @@ Set `[Graphics] lod_range_scale = 1` to use the original mesh switch distances.
 
 ## Related
 
+- [Engines and running lights at the equipment dealer](#/guide/engine-and-light-upgrades) shows how to stock a replacement engine and why each lamp needs its own mount.
 - Systems: [Ships](#/atlas/ships), [Physics and collision](#/atlas/physics-and-collision), [Equipment and weapons](#/atlas/equipment-and-weapons).
 - Trails: [an ini file becomes a ship archetype](#/trail/reading-a-ship-archetype), [a ship spawns on the server and appears on a client](#/trail/spawning-a-ship), [firing a gun](#/trail/firing-a-gun).
 - [Wing contrails and Alchemy effects](#/guide/alchemy-effects) shows how to change the length of the trails at the two wing tips.
