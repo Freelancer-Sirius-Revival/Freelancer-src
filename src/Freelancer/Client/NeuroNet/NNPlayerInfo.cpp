@@ -35,6 +35,7 @@
 
 #include "Common/Archetype.h"
 #include "Common/Reputation.h"
+#include "Common/Universe.h"
 #include "Server/Pub.h"
 #include "Server/IServer.h"
 #include "Server/IServerTypes.h"
@@ -62,8 +63,7 @@ namespace
     char const UNFRIENDLY_BAR_MESH[] = "Interface\\NeuroNet\\Inventory\\PSTAT_grandienthate.3db";
     char const FRIENDLY_BAR_MESH[] = "Interface\\NeuroNet\\Inventory\\PSTAT_grandientlove.3db";
 
-    // The groups the constructor gives visit flags 0x41, separated by commas
-    // ([PlayerInfo] always_listed_factions).
+    // Comma-separated faction nicknames from [PlayerInfo] always_listed_factions.
     char s_AlwaysListedFactions[0x100] = "li_p_grp";
 
     const DecompExtended::Key PLAYER_INFO_KEYS[] = {
@@ -184,15 +184,14 @@ CNNPlayerInfo::CNNPlayerInfo(unsigned char payloadByte)
         m_StatHeadings[stat] = nullptr;
     }
 
-    // Each group of [PlayerInfo] always_listed_factions gets visit flags 0x41, told to the
-    // server.
+    // Show these factions even before the player meets them.
     char name[0x40];
     char const* cursor = s_AlwaysListedFactions;
     while ((cursor = DecompExtended::NextListItem(cursor, name, sizeof(name))) != nullptr)
     {
         FixedString<16> groupName;
         groupName = name;
-        SetPlayerVisitFlags(Reputation::GetID(groupName), 0x41, true);
+        SetPlayerVisitFlags(Reputation::GetID(groupName), VISIT_SHOWN | VISIT_FACTION, true);
     }
 
     g_NNPlayerInfo = this;
@@ -671,7 +670,7 @@ void CNNPlayerInfo::OnPlayerStats(PlayerStatsHeader const* stats,
         unsigned char visitFlags = 0;
         if (!GetPlayerVisitFlags(rep.GroupID, &visitFlags, 0, 1))
             continue;
-        if ((visitFlags & 1) == 0)
+        if ((visitFlags & VISIT_SHOWN) == 0)
             continue;
         if (Reputation::IsStoryFaction(rep.GroupID))
             continue;

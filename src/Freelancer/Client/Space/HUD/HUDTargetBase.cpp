@@ -634,12 +634,10 @@ bool HUDIsUnvisitedSolar(CSimple const* object)
     }
     if (!IsObjectClass(object, CObject::CLASS_SOLAR))
         return false;
-    // The solar's own visit byte OR the visit-map flags (zero when the id has no entry:
-    // GetPlayerVisitFlags leaves the pre-cleared byte alone); bit 0 means visited.
     unsigned char const ownVisit = static_cast<CSolar const*>(object)->GetVisitValue();
     unsigned char mapFlags = 0;
     GetPlayerVisitFlags(object->GetID(), &mapFlags, 0, 0);
-    return ((mapFlags | ownVisit) & 1) == 0;
+    return ((mapFlags | ownVisit) & VISIT_SHOWN) == 0;
 }
 
 bool HUDIsUnknownTarget(CSimple const* object)

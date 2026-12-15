@@ -77,7 +77,7 @@ void KnowledgeMap::Load()
             unsigned id = CreateID(reader.GetValueString(1));
             unsigned char const flags =
                 (unsigned char)(int)reader.GetValueFloat(2);
-            if ((flags & 0x40) != 0)
+            if ((flags & VISIT_FACTION) != 0)
             {
                 // A faction (empty name for a missing value).
                 char const* const nickname = reader.GetValueString(1);

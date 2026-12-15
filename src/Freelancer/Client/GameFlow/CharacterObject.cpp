@@ -1005,15 +1005,13 @@ void CCharacterObject::OnHotspotClick(unsigned long cookie, int const* point)
         return;
     OnHotspotLeave(cookie, point);
 
-    // The character's faction marked met in the visit map (flags | 0x41, the server
-    // told) unless bit 0 is already set.
     unsigned const faction = m_Props.FactionID;
     if (faction != NO_AFFILIATION)
     {
         unsigned char flags = 0;
         GetPlayerVisitFlags(faction, &flags, 0, 0);
-        if ((flags & 1) == 0)
-            SetPlayerVisitFlags(faction, (unsigned char)(flags | 0x41), true);
+        if ((flags & VISIT_SHOWN) == 0)
+            SetPlayerVisitFlags(faction, (unsigned char)(flags | VISIT_SHOWN | VISIT_FACTION), true);
     }
 
     // The NavBar may take the click; a character under a script's control does nothing.

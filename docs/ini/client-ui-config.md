@@ -445,7 +445,7 @@ An unknown section name logs `Unknown camera type?` and the section is skipped. 
 | `znear` | number | camera-specific | Near clipping distance. | [SpaceCamera.cpp:934](../../src/Freelancer/Client/Space/Cameras/SpaceCamera.cpp#L934) |
 | `zfar` | number | camera-specific | Far clipping distance. | [SpaceCamera.cpp:939](../../src/Freelancer/Client/Space/Cameras/SpaceCamera.cpp#L939) |
 
-Not validated. The game cameras (`CockpitCamera`, `ThirdPersonCamera`, `TurretCamera`, `RearViewCamera`, `DeathCamera`) additionally remember the field of view set by `fovx`/`fovy` as their resting angle ([GameCam.cpp:1154](../../src/Freelancer/Client/Space/Cameras/GameCam.cpp#L1154)).
+Not validated. The game cameras (`CockpitCamera`, `ThirdPersonCamera`, `TurretCamera`, `RearViewCamera`, `DeathCamera`) additionally remember the field of view set by `fovx`/`fovy` as their resting angle ([GameCam.cpp:1140](../../src/Freelancer/Client/Space/Cameras/GameCam.cpp#L1140)).
 
 ### 7.2 Cockpit files
 

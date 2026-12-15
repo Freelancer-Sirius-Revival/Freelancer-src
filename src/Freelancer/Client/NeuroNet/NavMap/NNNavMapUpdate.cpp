@@ -626,7 +626,7 @@ Universe::IZone const* NavMapZoneAt(Universe::ISystem const* system, Vector cons
             unsigned char const visit = (unsigned char)(visitFlags | zone->GetVisit());
             if ((visit & VISIT_SHOWN) == 0)
                 continue;
-            if (info != 0 && (visit & 8) == 0)
+            if (info != 0 && (visit & VISIT_ZONE_INFO) == 0)
                 continue;
         }
         if (!zone->InZoneXZ(point, 0.0f))

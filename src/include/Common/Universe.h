@@ -37,17 +37,23 @@ namespace Archetype
     struct CSolarArchetype;
 }
 
-// The bits of the visit byte of a system, zone or solar ([Object] "visit", the player's visit
-// map, Universe::*::GetVisit): what the player knows of it. The client knowledge map ORs the
-// object's own byte with the player's map. Bits 0x20 (CZone::SetVisit) and 0x40 / 0x80 are
-// not named.
+// The client combines an object's initial flags with the player's discoveries.
+// The same bits control different details on base infocards and the zone map.
 enum VisitFlag
 {
-    VISIT_SHOWN = 0x01,        // visited / known: shown on the nav map
-    VISIT_EXTRA_INFO = 0x02,    // the base infocard's extra text (entry->ExtraIDs)
-    VISIT_COMMODITIES = 0x04,  // the infocard's commodity list
-    VISIT_EQUIPMENT = 0x08,    // the infocard's equipment list (for a zone: its info)
-    VISIT_SHIPS = 0x10,        // the infocard's ship list
+    VISIT_SHOWN = 0x01,
+    VISIT_EXTRA_INFO = 0x02,
+    VISIT_COMMODITIES = 0x04,
+    VISIT_EQUIPMENT = 0x08,
+    VISIT_SHIPS = 0x10,
+
+    VISIT_ZONE_MINING = 0x04,  // include the zone in the mineable map filter
+    VISIT_ZONE_INFO = 0x08,
+    VISIT_SHORT_RANGE = 0x10,  // discover the solar within 7000 m of its surface
+
+    VISIT_ZONE = 0x20,
+    VISIT_FACTION = 0x40,
+    VISIT_UNKNOWABLE = 0x80,   // skip automatic discovery
 };
 
 namespace Universe
@@ -328,7 +334,7 @@ namespace Universe
         virtual int GetIDsInfo() const = 0;                     // ids_info
         // Frees the owned record, then stores the new one.
         virtual void SetLootableInfo(CmnAsteroid::LootableZoneEntry* lootEntry) = 0;
-        virtual void SetVisit(unsigned char newVisit) = 0;      // stores newVisit | 0x20
+        virtual void SetVisit(unsigned char newVisit) = 0;      // always includes VISIT_ZONE
 
         // Non-virtual reads of the stored fields (the functions above with the same meaning are
         // virtual; these names follow the members).

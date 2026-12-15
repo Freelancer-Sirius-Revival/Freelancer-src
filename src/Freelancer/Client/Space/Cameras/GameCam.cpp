@@ -478,16 +478,11 @@ namespace
     // HUDCameraScanVisits()'s clock: frame time summed, one second taken off per scan.
     float s_HUDVisitScanClock = 0.0f;
 
-    // HUDCameraScanVisits()'s constants: the solar radius factor, the smallest solar visit
-    // range, the range for a solar whose visit byte carries 0x10, and the two query radii.
     const float SOLAR_VISIT_RADIUS_SCALE = 7.0f;
     const float SOLAR_VISIT_MIN_RANGE = 10000.0f;
-    const float SOLAR_VISIT_FLAG10_RANGE = 7000.0f;
+    const float SOLAR_VISIT_SHORT_RANGE = 7000.0f;
     const float SOLAR_QUERY_RADIUS = 20000.0f;
     const float ZONE_QUERY_RADIUS = 7500.0f;
-
-    // The visit-byte bit of an object never to be marked visited (VisitFlag leaves it unnamed).
-    constexpr unsigned char VISIT_NEVER = 0x80;
 
     // The arrival caption names the zones with an ids_name that the player's ship enters and
     // leaves ([ArrivalText] show_zone_names, zone_names_caps), and the zones the ship was in at
@@ -618,8 +613,7 @@ namespace
                     CSolar const* const solar = ObjectCast<CSolar>(obj, CObject::CLASS_SOLAR);
                     const unsigned char visit = solar->GetVisitValue();
 
-                    // Already visited or never to be.
-                    if ((visit & (VISIT_SHOWN | VISIT_NEVER)) != 0)
+                    if ((visit & (VISIT_SHOWN | VISIT_UNKNOWABLE)) != 0)
                         continue;
 
                     // Each component rounded to float; |d| sums y*y + z*z first.
@@ -631,18 +625,14 @@ namespace
                     const float radius = solar->GetRadius();
                     const double gap = sqrt(sumSq) - radius;
 
-                    // The visit range: radius * 7, at least 10000, and 7000 outright for bit 0x10.
                     double range = (double)radius * SOLAR_VISIT_RADIUS_SCALE;
                     if (range < SOLAR_VISIT_MIN_RANGE)
                         range = SOLAR_VISIT_MIN_RANGE;
-                    if ((visit & 0x10) != 0)
-                        range = SOLAR_VISIT_FLAG10_RANGE;
+                    if ((visit & VISIT_SHORT_RANGE) != 0)
+                        range = SOLAR_VISIT_SHORT_RANGE;
 
-                    // Strictly inside: the object id marked with the visit byte | VISIT_SHOWN,
-                    // server told.
                     if (gap < range)
-                        SetPlayerVisitFlags(solar->GetID(),
-                                                  (unsigned char)(visit | VISIT_SHOWN), true);
+                        SetPlayerVisitFlags(solar->GetID(), (unsigned char)(visit | VISIT_SHOWN), true);
                 }
             }
         }
@@ -665,17 +655,15 @@ namespace
                 {
                     for (unsigned index = 0; index < result.Count; ++index)
                     {
-                        // Unless VISIT_SHOWN or VISIT_NEVER is set, a player inside the zone grown
-                        // by 7500 marks it with the byte | 0x29.
                         Universe::IZone const* const zone =
                             static_cast<Universe::IZone const*>(result.Items[index]);
                         const unsigned char visit = zone->GetVisit();
-                        if ((visit & (VISIT_SHOWN | VISIT_NEVER)) != 0)
+                        if ((visit & (VISIT_SHOWN | VISIT_UNKNOWABLE)) != 0)
                             continue;
                         if (!zone->InZone(playerPos, ZONE_QUERY_RADIUS))
                             continue;
-                        SetPlayerVisitFlags(zone->GetID(),
-                                                  (unsigned char)(visit | 0x29u), true);
+                        unsigned char const flags = visit | VISIT_ZONE | VISIT_SHOWN | VISIT_ZONE_INFO;
+                        SetPlayerVisitFlags(zone->GetID(), flags, true);
                     }
                 }
             }
@@ -723,13 +711,11 @@ namespace
             if (Reputation::Vibe::GetAffiliation(vibeID, affiliation, false) != 0)
                 continue;
 
-            // The faction's visit byte (zero when absent); unless VISIT_SHOWN is set, stored as
-            // byte | 0x41 and sent.
             unsigned char flags = 0;
             GetPlayerVisitFlags(affiliation, &flags, 0, 1);
             if ((flags & VISIT_SHOWN) != 0)
                 continue;
-            SetPlayerVisitFlags(affiliation, (unsigned char)(flags | 0x41u), true);
+            SetPlayerVisitFlags(affiliation, (unsigned char)(flags | VISIT_SHOWN | VISIT_FACTION), true);
         }
     }
 } // namespace

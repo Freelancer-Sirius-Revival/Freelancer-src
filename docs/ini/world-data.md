@@ -83,7 +83,7 @@ Specify `pos` or `real_pos` in every `[System]`. If both are missing, the decomp
 
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
-| `nickname` | id + string | none | Whole value; hashed. An invalid id or a duplicate id is an error and the block is dropped. | [Universe.cpp](../../src/Game/Common/Universe/Universe.cpp#L858) |
+| `nickname` | id + string | none | Whole value; hashed. An invalid id or a duplicate id is an error and the block is dropped. | [Universe.cpp](../../src/Game/Common/Universe/Universe.cpp#L857) |
 | `strid_name` | int | 0 | `[0]`. | same |
 | `file` | path | none | Base file, **relative to the data path** (read later by `BaseData::ReadFromINI`, section 3). | same |
 | `system` | id | 0 | Whole value, hashed: system the base belongs to. | same |
@@ -131,7 +131,7 @@ Common leaves other headers to the server, Content and client. See [systems and 
 
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
-| `nickname` | id | carried from the previous `[Object]` | `[0]`. | [Universe.cpp](../../src/Game/Common/Universe/Universe.cpp#L725) |
+| `nickname` | id | carried from the previous `[Object]` | `[0]`. | [Universe.cpp](../../src/Game/Common/Universe/Universe.cpp#L724) |
 | `base` | nickname | none | Whole value; looked up in the base table. Unknown base logs "get_base failed". | same |
 | `ids_name` | int | 0 | `[0]`; compared with the base's `strid_name`: only when they are equal does the object record itself as the base's space object. | same |
 | `archetype` | id | 0 | `[0]`; used to classify the object as jump gate / jump hole / airlock (from the solar archetype's object type) when `goto` is present. | same |
@@ -149,7 +149,7 @@ Common leaves other headers to the server, Content and client. See [systems and 
 | `group` | string | empty | Whole value, truncated to 15 characters (`TString<16>`): reputation group name. | same |
 | `archetype` | id | none | Solar archetype; supplies the rank (toughness) of the vibe. | same |
 
-**`[Object]` pool** (`LoadSystemObjectPool`, a separate loader that fills a shared list of records (capacity 300, grows as needed) for other modules). Keys read: `nickname`, `next_ring`, `prev_ring` (strings), `pos` (x,y,z), `archetype` (hashed), `ids_name` (int), `ids_info` / `ids_info_card` / `infocard_ids` (int, any spelling), `goto`, `dock_with` (hashed), `reputation` (string), `visit` (8-bit), `base` (nickname looked up in the base table), `star` (presence only; forces `visit = 1`). Source: [Universe.cpp](../../src/Game/Common/Universe/Universe.cpp#L676).
+**`[Object]` pool** (`LoadSystemObjectPool`, a separate loader that fills a shared list of records (capacity 300, grows as needed) for other modules). Keys read: `nickname`, `next_ring`, `prev_ring` (strings), `pos` (x,y,z), `archetype` (hashed), `ids_name` (int), `ids_info` / `ids_info_card` / `infocard_ids` (int, any spelling), `goto`, `dock_with` (hashed), `reputation` (string), `visit` (8-bit), `base` (nickname looked up in the base table), `star` (presence only; forces `visit = 1`). Source: [Universe.cpp](../../src/Game/Common/Universe/Universe.cpp#L675).
 
 ---
 

@@ -296,9 +296,6 @@ namespace
         return ((flags | own) & bit) != 0;
     }
 
-    // The zone qualifiers of BuildZoneShading's two walks by the filter mode: political,
-    // populated zones without a path label; patrol, populated ones with it; mineable, zones
-    // with visit bit 2; anything else, populated zones among the best path's mission zones.
     bool ShadeZoneQualifies(Universe::IZone const* zone, int population, int filterMode,
                             std::vector<unsigned> const& missionZoneIDs, int missionZoneCount)
     {
@@ -307,7 +304,7 @@ namespace
         if (filterMode == NAV_MAP_FILTER_PATROL)
             return population != 0 && zone->HasPathLabel();
         if (filterMode == NAV_MAP_FILTER_MINEABLE)
-            return IsZoneVisited(zone, 4);
+            return IsZoneVisited(zone, VISIT_ZONE_MINING);
         if (population == 0)
             return false;
         unsigned const id = zone->GetID();

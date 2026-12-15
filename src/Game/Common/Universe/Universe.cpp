@@ -502,7 +502,6 @@ void CZone::ReadZoneValues(INIReader& reader)
         }
         else if (reader.IsValue("visit"))
         {
-            // Through SetVisit, which ORs in 0x20.
             SetVisit((unsigned char)reader.GetValueInt(0));
         }
         else if (reader.IsValue("ids_name"))

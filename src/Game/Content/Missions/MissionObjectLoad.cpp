@@ -15,6 +15,7 @@
 #include "Universe/SystemInfo.h"
 #include "Common/FLIDMaker.h"
 #include "Common/INIReader.h"
+#include "Common/Universe.h"
 #include "Common/CmnMisc.h"
 #include "Server/Pub.h"
 
@@ -31,26 +32,25 @@
 // Helpers local to this file.
 namespace
 {
-    // The visit bit "visit = unknowable" sets on a [MsnSolar] (VisitFlag leaves it unnamed).
-    constexpr unsigned char VISIT_UNKNOWABLE = 0x80;
-
-    // The [MsnLoot] orientation key: values read in the order 2, 1, 0, 3 (w value 0, x value 1,
-    // y value 2, z value 3), scaled by 1 / length (the x87 sum w^2 + x^2 + y^2 + z^2) with each
-    // product stored as float.
+    // [MsnLoot] stores the orientation as w, x, y, z. The quaternion can have a length
+    // other than one, so normalize it before building the rotation matrix.
     void ReadMissionOrientation(INIReader* reader, Matrix* outMatrix)
     {
         float const y = reader->GetValueFloat(2);
         float const x = reader->GetValueFloat(1);
         float const w = reader->GetValueFloat(0);
         float const z = reader->GetValueFloat(3);
+
         double const length = std::sqrt((double)w * w + (double)x * x +
                                         (double)y * y + (double)z * z);
         double const inverse = 1.0 / length;
+
         Quaternion quat;
         quat.w = (float)(w * inverse);
         quat.x = (float)(x * inverse);
         quat.y = (float)(y * inverse);
         quat.z = (float)(z * inverse);
+
         ContentMathEngine()->QuaternionToMatrix(*outMatrix, quat);
     }
 

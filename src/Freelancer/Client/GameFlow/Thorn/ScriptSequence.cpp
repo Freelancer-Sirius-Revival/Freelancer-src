@@ -11,6 +11,7 @@
 #include "Deformable2/IDeformable.h"
 #include "GameFlow/CharacterInfoDB.h"
 #include "Common/INIReader.h"
+#include "Common/Universe.h"
 #include "Common/CmnMisc.h"
 #include "Common/DecompExtended.h"
 #include "Server/Pub.h"
@@ -379,15 +380,14 @@ void GFScriptSequence::StartEntry(int index)
         }
     }
 
-    // An info entry: the nav map is focused on the place the info text names
-    // (KnowledgeMapLookupFmtStr; NavMapRequestFocus with zone = flag bit 0x20).
+    // Focus the nav map on the place named in the info dialog.
     if (m_Entries[m_Current].Kind != SCRIPT_ENTRY_INFO || m_InfoShown != 0)
         return;
 
     unsigned id = 0;
     unsigned char flags = 0;
     if (KnowledgeMapLookupFmtStr(&m_DialogDescription, &id, &flags))
-        NavMapRequestFocus(id, (flags & 0x20) != 0 ? 1 : 0);
+        NavMapRequestFocus(id, (flags & VISIT_ZONE) != 0);
     m_InfoDialog = static_cast<CNNOfferDialog*>(
         WinFactoryCreate("ScriptSequence_InfoDialog", "NN_OfferDialog", nullptr, nullptr));
     m_InfoDialog->Open(OFFER_DIALOG_INFO, &m_DialogDescription, true, &GFScriptSequence::OnInfoDialogClosed, this);

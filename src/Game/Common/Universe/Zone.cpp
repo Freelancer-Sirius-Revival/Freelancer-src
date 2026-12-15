@@ -463,7 +463,7 @@ CZone::CZone()
     m_FogColor = MakeVector(1.0f, 1.0f, 1.0f);
     m_OwnedLootEntry = nullptr;
     m_PathLabel = false;
-    m_Visit = 0x20;
+    m_Visit = VISIT_ZONE;
     m_IDsName = 0;
     m_IDsInfo = 0;
     // (The original also calls CreateID(0) and drops the result: no effect.)
@@ -1286,5 +1286,5 @@ void CZone::SetLootableInfo(CmnAsteroid::LootableZoneEntry* lootEntry)
 // Retail: 0x0633ae70
 void CZone::SetVisit(unsigned char newVisit)
 {
-    m_Visit = (unsigned char)(newVisit | 0x20);
+    m_Visit = (unsigned char)(newVisit | VISIT_ZONE);
 }

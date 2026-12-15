@@ -163,7 +163,7 @@ After the loop the object is rejected (error logged) when the archetype is missi
 
 ### Object reputation pass (`LoadObjectVibesFromSystemINI`)
 
-Before objects are created, Common walks the `[Object]` sections of the system file once to create a reputation entry for each ([SolarReps.cpp:105](../../src/Game/Common/Reputation/SolarReps.cpp#L105), called from [Universe.cpp:814](../../src/Game/Common/Universe/Universe.cpp#L814)). The original stops reading once it has the name, nickname and group. The decomp reads the whole section so later infocard and archetype entries still apply ([CO-027](../retail_bugs_fixed.md)).
+Before objects are created, Common walks the `[Object]` sections of the system file once to create a reputation entry for each ([SolarReps.cpp:105](../../src/Game/Common/Reputation/SolarReps.cpp#L105), called from [Universe.cpp:813](../../src/Game/Common/Universe/Universe.cpp#L813)). The original stops reading once it has the name, nickname and group. The decomp reads the whole section so later infocard and archetype entries still apply ([CO-027](../retail_bugs_fixed.md)).
 
 | Key | Type | Default | Meaning | Source |
 |---|---|---|---|---|

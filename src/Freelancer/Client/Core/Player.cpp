@@ -555,16 +555,14 @@ void SetPlayerMissionFailures(unsigned failures)
 // Helpers local to this file.
 namespace
 {
-    // The tail SetPlayerStarSystemID and SetPlayerBaseID share byte for byte: the system's own
-    // visit byte (ISystem::GetVisit); with neither 0x80 nor 0x01 set, VISIT_SHOWN is added and
-    // the result goes through the body of SetPlayerVisitFlags with the server notification on.
+    // Entering a system in space or at a base can reveal it on the map.
     void MarkPlayerSystemVisited(unsigned systemID)
     {
         Universe::ISystem const* const system = Universe::GetSystem(systemID);
         if (system == nullptr)
             return;
         unsigned char flags = system->GetVisit();
-        if ((flags & 0x81) != 0)
+        if ((flags & (VISIT_SHOWN | VISIT_UNKNOWABLE)) != 0)
             return;
         flags = (unsigned char)(flags | VISIT_SHOWN);
         SetPlayerVisitFlags(s_PlayerStarSystemID, flags, true);
