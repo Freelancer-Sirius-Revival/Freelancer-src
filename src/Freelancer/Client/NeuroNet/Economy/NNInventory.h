@@ -14,6 +14,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
+struct CGoodInfo;
 class CShipViewControl;
 class CNNDealer;
 class CRichTextWin;
@@ -23,6 +24,7 @@ class CRichTextWin;
 // item none shows.
 enum NNItemFilter
 {
+    NN_FILTER_ALL = -1,       // The ship dealer shows all items together.
     NN_FILTER_WEAPONS = 0,   // "Weapons" filter button
     NN_FILTER_AMMO = 1,
     NN_FILTER_EQUIPMENT = 2,
@@ -90,8 +92,8 @@ public:
     void UpdateFilterButtons();
     // Switch the list filter (an NNItemFilter).
     void SetMode(int newMode, bool propagate);
-    // Rebuild the item rows from list.
-    void RefreshItemList(EquipDescList const* list, int arg2, unsigned char resync);
+    // The dealer keeps its preview loadout. The player inventory can resync before listing items.
+    void RefreshItemList(bool resync);
     // While previewing a purchase, load the player's list into the dealer's model,
     // then move each of its items (most valuable first) onto this window's ship, as many as
     // fit; clear both windows' selection.
@@ -308,7 +310,15 @@ private:
     // The steps of CreateControls, RefreshItemList and SetProperty.
     void CreateItemRow(int row, float const base[3], float priceX);
     void CreateJettisonControls(float const base[3]);
+    struct ItemListState;
     void ResyncWithPlayerLoadout(int dealerTradeMode);
+    int ItemSalePrice(ItemListState const& rows, EquipDesc const& item, CGoodInfo const* good, int filter);
+    void AddHardpointRows(ItemListState& rows);
+    void AddLoadoutRows(ItemListState& rows);
+    void AddMissingAmmoRows(ItemListState& rows);
+    void UpdateSelectionControls(ItemListState const& rows);
+    void AdjustItemScroll(int rowCount, int focusIndex);
+    void UpdateSelectionInfo(ItemListState const& rows, bool rebuilt);
     void DropOnHardpoint(char const* name);
     void Open(void* resultArg, NNInventoryResultFn resultFn);
     void JettisonChosenQuantity();

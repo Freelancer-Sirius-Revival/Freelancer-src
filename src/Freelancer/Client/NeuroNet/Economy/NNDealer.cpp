@@ -908,7 +908,7 @@ void CNNDealer::Update()
     }
     else if (TradeMode == TRADE_MODE_SHIP)
     {
-        RefreshItemList(&m_Ship.Loadout, 0, 0);
+        RefreshItemList(false);
         EquipDesc* const item = GetSelectedItem();
         if (item != nullptr)
             ShowInfoCard(item->ArchID, 0);
