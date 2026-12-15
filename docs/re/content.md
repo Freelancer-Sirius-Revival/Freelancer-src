@@ -96,8 +96,8 @@ Content.dll generates messages from `0x1000` onwards. Controller 0 broadcasts to
 
   On load (message 5) it creates a controller from the `Mission` field and sends it the messages `5` and `0x1000`.
 - The first mission of a new single-player save comes from the template `NewPlayer.fl` in `bin\` (encrypted `FLS1`). It contains `[StoryInfo] Mission = Mission_01a, MissionNum = 1, delta_worth = -1`. `Server.dll` (`PlayerDB::CreateRestartFile`) copies it into the new save. `InitialWorld.ini` has no part in the story.
-- The `Story` heartbeat launches the next chapter automatically when `delta_worth ≤ wealth` and no mission is active. The numbers 5, 9, 12, 15, 18, 21, 24, 27, 30, 33, 36 and 39 launch `Mission_02` … `Mission_13` in this order.
-- The `Story` message handler makes the other transitions from the mission completion code. `01a` to `01b` is immediate. `M06` to `M07` and `M09` to `M13` are partly immediate, and other transitions wait until the player reaches the required net worth. `MissionNum = 42` means the campaign is over.
+- After missions 1, 2, 3, 4, 5, 7 and 8, `Story` checks the saved net worth target when the player's worth changes or a live mission ends. Once the target is met and no mission is active, it starts the next chapter. A zero gain in `[Story] next_mission_worth` skips the wait on completion or reload.
+- Mission 01a leads directly to 01b. Missions 6, 9, 10, 11 and 12 also start the next mission directly. `MissionNum = 42` marks the end of the campaign.
 
 Details of the mission state machine: [content_mission_script.md](content_mission_script.md).
 

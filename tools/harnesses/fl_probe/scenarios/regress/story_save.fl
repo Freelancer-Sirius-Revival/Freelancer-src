@@ -1,0 +1,28 @@
+[Player]
+name = fl_probe_pilot
+rank = 9
+Description = SpacePilot
+money = 700000000
+voice = trent_voice
+costume = trent
+com_costume = trent
+system = Li01
+pos = -33000, 150, -26800
+rotate = 0, 10, 0
+ship_archetype = li_fighter
+equip = ge_lf_engine_01
+equip = shield01_mark02_lf, HpShield01
+equip = li_fighter_power01
+equip = ge_s_scanner_01
+equip = ge_s_tractor_01
+equip = ge_s_thruster_01, HpThruster01
+
+[Time]
+seconds = 0
+
+[StoryInfo]
+ship_bought = true
+Mission = Mission_05
+MissionNum = 17
+delta_worth = -1
+debug = 0

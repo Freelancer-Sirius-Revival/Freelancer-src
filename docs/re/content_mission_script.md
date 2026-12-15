@@ -81,6 +81,8 @@ Act_ChangeState = FAIL, 21960
 - Code 23: chapter 24 (wait).
 - Code 41: chapter 42 (the campaign is over).
 
-`Story` looks up the `delta_worth` threshold by chapter number. The indices 5, 9, 12, 15, 18, 24 and 27 hold 3500, 5200, 7000, 10000, 16000, 36000 and 30000. The indices 21, 30, 33, 36, 39 and 42 hold 0. The `Story` heartbeat launches `Mission_02` … `Mission_13` at chapters 5, 9, 12, 15, 18, 21, 24, 27, 30, 33, 36 and 39 (see [content.md](content.md)).
+After missions 1 to 5, 7 and 8, `Story` adds the corresponding `[Story] next_mission_worth` value to the player's net worth. The save records that total as [`delta_worth`](../ini/missions-saves.md). For example, finishing mission 5 with 40,000 credits in cash and assets and the default gain of 16,000 sets a target of 56,000.
+
+The game checks the target when the player's worth changes or a mission ends. With a configured gain of zero, the next mission can start on completion or reload without a trade or loot pickup. An active mission still has to end first.
 
 `MissionNum` tracks the campaign chapter. Trigger nicknames and `MissionState` track progress within each mission.

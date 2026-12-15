@@ -951,7 +951,7 @@ The startup log lists the full paths of loaded files or reports that no file was
 
 | Key | Type | Default | Unit | Range | Read by | Description | Declared in |
 |---|---|---|---|---|---|---|---|
-| `next_mission_worth` | int list | 3500, 5200, 7000, 10000, 16000, 0, 36000, 30000, 0, 0, 0, 0, 0 | credits | 13 values, each 0 to 100000000 | server | Worth (cash and assets) the player has to gain between story missions, 13 values in story order (chapters 5, 9, 12 to 42 in steps of 3); 0 starts the next mission at once. | [Story.cpp](../../src/Game/Content/Missions/Story.cpp) |
+| `next_mission_worth` | int list | 3500, 5200, 7000, 10000, 16000, 0, 36000, 30000, 0, 0, 0, 0, 0 | credits | 13 values, each 0 to 100000000 | server | Net worth to gain after each of the 13 missions. Only missions 1 to 5, 7 and 8 use these values. Set a gain to 0 to skip the wait on completion or when loading a save between missions. | [Story.cpp](../../src/Game/Content/Missions/Story.cpp) |
 | `ship_purchase_sets_reputation` | bool | true | - | true, false | server | Buying a ship in story chapters 15 to 22 sets the player's reputation with ship_purchase_reputation_group to ship_purchase_reputation (once); joining chapter 23 sets it regardless. | [Story.cpp](../../src/Game/Content/Missions/Story.cpp) |
 | `ship_purchase_reputation_group` | text | gd_bh_grp | - | any text, up to 63 characters | server | Faction affected by ship_purchase_sets_reputation and the chapter 23 reputation change. Unknown nicknames have no effect. | [Story.cpp](../../src/Game/Content/Missions/Story.cpp) |
 | `ship_purchase_reputation` | float | -0.2 | feeling | -1 to 1 | server | Reputation the player gets with ship_purchase_reputation_group. | [Story.cpp](../../src/Game/Content/Missions/Story.cpp) |

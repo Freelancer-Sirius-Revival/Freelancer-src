@@ -8,25 +8,27 @@ The `.fl` file contains INI text in the [user's save directory](saves-and-initia
 
 ## `[StoryInfo]`
 
-Written and read by the `Story` controller ([Story.cpp:343](../../src/Game/Content/Missions/Story.cpp#L343), [Story.cpp:359](../../src/Game/Content/Missions/Story.cpp#L359)).
+Written and read by the `Story` controller ([Story.cpp:373](../../src/Game/Content/Missions/Story.cpp#L373), [Story.cpp:389](../../src/Game/Content/Missions/Story.cpp#L389)).
 
 | Key / entry | Values (positional) | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|---|
-| `ship_bought` | 0 | bool (`true`/`false`) | false | The player has bought a new ship (reputation hack flag). | [L417](../../src/Game/Content/Missions/Story.cpp#L417) |
-| `Mission` | 0: controller name<br>1: path (only `GenericMission`) | str | `No_Mission` | Name of the story mission controller to create on load: `Mission_01a`, `Mission_01b`, `Mission_02` .. `Mission_13`, `GenericMission`, or `No_Mission` (no mission). For `GenericMission` value 1 is the mission script path (see [missions.md](missions.md#file-location--how-it-is-found)). **The writer emits only value 0**, so a saved `GenericMission` loses its path. Unknown names silently leave the mission without a controller. | [L376](../../src/Game/Content/Missions/Story.cpp#L376) |
-| `MissionNum` | 0: story stage number | int | 0 | Current story stage (0..42; see [stage names](missions-support.md#story-stage-names)). Reading this key sends `PLAYER_LOAD` and `MISSION_START` to the story mission. Written only if a mission is active or the stage is not 0. | [L395](../../src/Game/Content/Missions/Story.cpp#L395) |
-| `delta_worth` | 0 | float | -1.0 | Increase in net worth (cash and assets) required for the next story mission (`-1` = none). | [L412](../../src/Game/Content/Missions/Story.cpp#L412) |
-| `debug` | 0 | bool | false | Story debug flag. | [L421](../../src/Game/Content/Missions/Story.cpp#L421) |
+| `ship_bought` | 0 | bool (`true`/`false`) | false | The player has bought a new ship (reputation hack flag). | [L447](../../src/Game/Content/Missions/Story.cpp#L447) |
+| `Mission` | 0: controller name<br>1: path (only `GenericMission`) | str | `No_Mission` | Name of the story mission controller to create on load: `Mission_01a`, `Mission_01b`, `Mission_02` .. `Mission_13`, `GenericMission`, or `No_Mission` (no mission). For `GenericMission` value 1 is the mission script path (see [missions.md](missions.md#file-location--how-it-is-found)). **The writer emits only value 0**, so a saved `GenericMission` loses its path. Unknown names silently leave the mission without a controller. | [L406](../../src/Game/Content/Missions/Story.cpp#L406) |
+| `MissionNum` | 0: story stage number | int | 0 | Current story stage (0..42; see [stage names](missions-support.md#story-stage-names)). Reading this key sends `PLAYER_LOAD` and `MISSION_START` to the story mission. Written only if a mission is active or the stage is not 0. | [L425](../../src/Game/Content/Missions/Story.cpp#L425) |
+| `delta_worth` | 0 | float | -1.0 | Absolute net worth target (cash plus assets) for the next story mission (`-1` = none). | [L442](../../src/Game/Content/Missions/Story.cpp#L442) |
+| `debug` | 0 | bool | false | Story debug flag. | [L451](../../src/Game/Content/Missions/Story.cpp#L451) |
 
 Written format: `[StoryInfo]`, `ship_bought = true|false`, optional `Mission = <name>`, `MissionNum = <n>`, `delta_worth = <float>`, then `debug = 0|1`.
 
+After missions 1 to 5, 7 and 8, the game adds the configured gain to the player's current net worth and saves the total in `delta_worth`. A positive gain keeps that saved target on reload. Setting the corresponding `[Story] next_mission_worth` entry to zero skips the wait, including in an existing free-flight save.
+
 ## `[Mission01aSave]`, `[Mission01bSave]`
 
-Only these two story missions write a section of their own ([StoryMissions.cpp:121](../../src/Game/Content/Missions/StoryMissions.cpp#L121), [StoryMissions.cpp:223](../../src/Game/Content/Missions/StoryMissions.cpp#L223)); the other missions rely on `[MissionState]`.
+Only these two story missions write a section of their own ([StoryMissions.cpp:121](../../src/Game/Content/Missions/StoryMissions.cpp#L121), [StoryMissions.cpp:224](../../src/Game/Content/Missions/StoryMissions.cpp#L224)); the other missions rely on `[MissionState]`.
 
 | Key / entry | Values (positional) | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|---|
-| `MissionStateNum` | 0 | int | - | The mission's state (`FAIL`/`SUCCEED`/`NO_STATE` codes). In `Mission_01a` it is written only after the player entered the first base and, on load, sets the current and previous state and re-sends objectives unless it is 3. In `Mission_01b` it is read after the script re-creates the post-acceptance state. | [Mission01a L142](../../src/Game/Content/Missions/StoryMissions.cpp#L142), [Mission01b L265](../../src/Game/Content/Missions/StoryMissions.cpp#L265) |
+| `MissionStateNum` | 0 | int | - | The mission's state (`FAIL`/`SUCCEED`/`NO_STATE` codes). In `Mission_01a` it is written only after the player entered the first base and, on load, sets the current and previous state and re-sends objectives unless it is 3. In `Mission_01b` it is read after the script re-creates the post-acceptance state. | [Mission01a L142](../../src/Game/Content/Missions/StoryMissions.cpp#L142), [Mission01b L266](../../src/Game/Content/Missions/StoryMissions.cpp#L266) |
 
 ## `[mPlayer]`
 

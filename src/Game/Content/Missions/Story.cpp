@@ -18,16 +18,19 @@
 // Types and helpers local to this file.
 namespace
 {
-    // Indexed by m_MissionNum. The CStory ctor writes s_NextMissionWorth into the indices of
-    // STORY_WORTH_CHAPTERS; the rest stay zero.
-    float s_StoryRankThresholds[43] = {};
-
-    // The chapters after each story mission that has a worth to reach.
+    // next_mission_worth has one entry per mission. Saves use the intervening
+    // story stage as MissionNum. The last entry marks the end of the campaign.
     constexpr int STORY_WORTH_CHAPTER_COUNT = 13;
-    int const STORY_WORTH_CHAPTERS[STORY_WORTH_CHAPTER_COUNT] = {5,  9,  12, 15, 18, 21, 24,
-                                                                 27, 30, 33, 36, 39, 42};
+    StoryChapter const STORY_WORTH_CHAPTERS[STORY_WORTH_CHAPTER_COUNT] = {
+        STORY_CHAPTER_FREETIME_01_02, STORY_CHAPTER_FREETIME_02_03, STORY_CHAPTER_FREETIME_03_04,
+        STORY_CHAPTER_FREETIME_04_05, STORY_CHAPTER_FREETIME_05_06, STORY_CHAPTER_FREETIME_06_07,
+        STORY_CHAPTER_FREETIME_07_08, STORY_CHAPTER_FREETIME_08_09, STORY_CHAPTER_FREETIME_09_10,
+        STORY_CHAPTER_FREETIME_10_11, STORY_CHAPTER_FREETIME_11_12, STORY_CHAPTER_FREETIME_12_13,
+        STORY_CHAPTER_COMPLETE,
+    };
+    float s_WorthGainByChapter[STORY_CHAPTER_COMPLETE + 1] = {};
+    constexpr float NO_WORTH_TARGET = -1.0f;
 
-    // The worth the player has to gain before the mission after each of STORY_WORTH_CHAPTERS.
     int s_NextMissionWorth[STORY_WORTH_CHAPTER_COUNT] = {3500,  5200,  7000,  10000, 16000,
                                                          0,     36000, 30000, 0,     0,
                                                          0,     0,     0};
@@ -42,9 +45,9 @@ namespace
         DecompExtended::IntList("Story", "next_mission_worth", s_NextMissionWorth, nullptr,
                               "3500, 5200, 7000, 10000, 16000, 0, 36000, 30000, 0, 0, 0, 0, 0",
                               DecompExtended::SIDE_SERVER, "credits",
-                              "Worth (cash and assets) the player has to gain between story "
-                              "missions, 13 values in story order (chapters 5, 9, 12 to 42 in "
-                              "steps of 3); 0 starts the next mission at once.")
+                              "Net worth to gain after each of the 13 missions. Only missions "
+                              "1 to 5, 7 and 8 use these values. Set a gain to 0 to skip the "
+                              "wait on completion or when loading a save between missions.")
             .Range(0.0, 100000000.0),
         DecompExtended::Bool("Story", "ship_purchase_sets_reputation",
                            &s_ShipPurchaseSetsReputation, true, DecompExtended::SIDE_SERVER,
@@ -83,19 +86,22 @@ namespace
                             unsigned int controllerToDestroy) override;
 
     private:
+        bool TrySkipFreeTime();
         void AdvanceMission();
         void OnSave(FILE* file);
         void OnLoad(INIReader* reader);
         void StartMission(unsigned int chapter, char const* newMissionName);
         void FinishMission(unsigned int controllerToDestroy, unsigned int nextChapter);
         void SetMissionChapter(unsigned int chapter, unsigned int advanceRank);
-        void SetNextRankWorth(CContentPlayerState* playerState, unsigned int chapter);
+        double GetPlayerWorth() const;
+        void SetNextRankWorth(unsigned int chapter);
+        void StartMissionController();
         void SetShipBoughtReputation();
 
         unsigned int m_ControllerID;
         unsigned int m_PlayerID;
-        int m_MissionNum;
-        float m_DeltaWorth;  // Absolute worth needed to advance, or -1 while inactive.
+        int m_Chapter;
+        float m_RequiredWorth;  // absolute target saved as delta_worth
         bool m_ShipBought;
         char m_MissionName[0x20];
     };
@@ -106,49 +112,81 @@ namespace
         : m_ControllerID(*inControllerID)
     {
         for (int index = 0; index < STORY_WORTH_CHAPTER_COUNT; ++index)
-            s_StoryRankThresholds[STORY_WORTH_CHAPTERS[index]] = (float)s_NextMissionWorth[index];
+            s_WorthGainByChapter[STORY_WORTH_CHAPTERS[index]] = (float)s_NextMissionWorth[index];
 
         m_PlayerID = parms->PlayerID;
-        m_MissionNum = 0;
+        m_Chapter = STORY_CHAPTER_BASE_RANK;
         CContentPlayerState* playerState = FindContentPlayerState(m_PlayerID);
         if (playerState != nullptr)
-            playerState->SetMissionNumber(0, 0);
+            playerState->SetMissionNumber(STORY_CHAPTER_BASE_RANK, 0);
 
-        m_DeltaWorth = -1.0f;
+        m_RequiredWorth = NO_WORTH_TARGET;
         m_ShipBought = false;
-        strncpy(m_MissionName, "No_Mission", 0x20);
+        strncpy(m_MissionName, "No_Mission", sizeof(m_MissionName));
         pub::Player::SetMoneyNeededToNextRank(m_PlayerID, 0);
         pub::Controller::SetHeartbeatInterval(m_ControllerID, 5.0f);
     }
 
-    // No members to release.
     // Retail: 0x06ea5f80
     CStory::~CStory() = default;
 
     // Retail: 0x06ea6d00
     void CStory::SetMissionChapter(unsigned int chapter, unsigned int advanceRank)
     {
-        m_MissionNum = (int)chapter;
+        m_Chapter = (int)chapter;
         CContentPlayerState* playerState = FindContentPlayerState(m_PlayerID);
         if (playerState != nullptr)
             playerState->SetMissionNumber(chapter, advanceRank);
     }
 
-    // Shared tail of FinishMission and the chapter 4/8/11/14/17 arms of OnMissionEvent. The
-    // x87 sum is truncated for the rank money without rounding to float first.
-    void CStory::SetNextRankWorth(CContentPlayerState* /*playerState*/, unsigned int chapter)
+    // Only these chapters normally wait for the player to earn money. The other
+    // transitions start their own mission directly in OnMissionEvent.
+    bool CStory::TrySkipFreeTime()
+    {
+        switch (m_Chapter)
+        {
+        case STORY_CHAPTER_FREETIME_01_02:
+        case STORY_CHAPTER_FREETIME_02_03:
+        case STORY_CHAPTER_FREETIME_03_04:
+        case STORY_CHAPTER_FREETIME_04_05:
+        case STORY_CHAPTER_FREETIME_05_06:
+        case STORY_CHAPTER_FREETIME_07_08:
+        case STORY_CHAPTER_FREETIME_08_09:
+            break;
+        default:
+            return false;
+        }
+        if (s_WorthGainByChapter[m_Chapter] != 0.0f)
+            return false;
+
+        // The outgoing mission has already sent PLAYER_MISSION_CHANGED. Check now
+        // and leave a zero target pending if another mission is still active.
+        m_RequiredWorth = 0.0f;
+        AdvanceMission();
+        return true;
+    }
+
+    double CStory::GetPlayerWorth() const
     {
         int cash = 0;
         float assetValue = 0.0f;
         pub::Player::InspectCash(m_PlayerID, cash);
         pub::Player::GetAssetValue(m_PlayerID, assetValue);
-        double const newWorth = (double)cash + (double)assetValue +
-                                (double)s_StoryRankThresholds[chapter];
-        m_DeltaWorth = (float)newWorth;
-        pub::Player::SetMoneyNeededToNextRank(m_PlayerID, (int)newWorth);
+        return (double)cash + assetValue;
     }
 
-    // Used by PLAYER_SHIP_ARCH_SET and by the STORY_MISSION_EVENT_JOINED event of chapter 23.
+    void CStory::SetNextRankWorth(unsigned int chapter)
+    {
+        if (TrySkipFreeTime())
+            return;
+
+        // The HUD truncates the full sum. Saves store the target rounded to float.
+        double const target = GetPlayerWorth() + s_WorthGainByChapter[chapter];
+        m_RequiredWorth = (float)target;
+        pub::Player::SetMoneyNeededToNextRank(m_PlayerID, (int)target);
+    }
+
+    // Joining Mission 7 applies the same reputation change as the earlier ship purchase.
     void CStory::SetShipBoughtReputation()
     {
         m_ShipBought = true;
@@ -163,11 +201,15 @@ namespace
     // Retail: 0x06ea6ba0
     void CStory::StartMission(unsigned int chapter, char const* newMissionName)
     {
-        strncpy(m_MissionName, newMissionName, 0x20);
-        m_DeltaWorth = -1.0f;
+        strncpy(m_MissionName, newMissionName, sizeof(m_MissionName));
+        m_RequiredWorth = NO_WORTH_TARGET;
         pub::Player::SetMoneyNeededToNextRank(m_PlayerID, 0);
         SetMissionChapter(chapter, 1);
+        StartMissionController();
+    }
 
+    void CStory::StartMissionController()
+    {
         CStoryMissionCreateParms createParms;
         createParms.PlayerID = m_PlayerID;
         createParms.StoryEvents = this;
@@ -192,7 +234,7 @@ namespace
             playerState->RecalculateRank();
             return;
         }
-        SetNextRankWorth(playerState, nextChapter);
+        SetNextRankWorth(nextChapter);
     }
 
     // Start the next chapter only once the player meets the worth target and has no live mission.
@@ -203,20 +245,13 @@ namespace
         if (playerState == nullptr)
             return;
 
-        // The worth in double (x87); a NaN does not exit.
-        int cash = 0;
-        float assetValue = 0.0f;
-        pub::Player::InspectCash(m_PlayerID, cash);
-        pub::Player::GetAssetValue(m_PlayerID, assetValue);
-        double const currentWorth = (double)cash + (double)assetValue;
-        if (currentWorth < (double)m_DeltaWorth)
+        if (m_RequiredWorth != 0.0f && GetPlayerWorth() < (double)m_RequiredWorth)
             return;
 
-        // The player's live mission controller.
         if ((playerState->GetLiveMission() & ID_VALUE_MASK) != 0)
             return;
 
-        switch (m_MissionNum)
+        switch (m_Chapter)
         {
         case STORY_CHAPTER_FREETIME_01_02:
             StartMission(STORY_CHAPTER_MISSION02, "Mission_02");
@@ -233,7 +268,7 @@ namespace
         case STORY_CHAPTER_FREETIME_05_06:
             StartMission(STORY_CHAPTER_MISSION06, "Mission_06");
             break;
-        case 21:
+        case STORY_CHAPTER_FREETIME_06_07:
             StartMission(STORY_CHAPTER_MISSION07, "Mission_07");
             break;
         case STORY_CHAPTER_FREETIME_07_08:
@@ -242,16 +277,16 @@ namespace
         case STORY_CHAPTER_FREETIME_08_09:
             StartMission(STORY_CHAPTER_MISSION09, "Mission_09");
             break;
-        case 30:
+        case STORY_CHAPTER_FREETIME_09_10:
             StartMission(STORY_CHAPTER_MISSION10, "Mission_10");
             break;
-        case 33:
+        case STORY_CHAPTER_FREETIME_10_11:
             StartMission(STORY_CHAPTER_MISSION11, "Mission_11");
             break;
-        case 36:
+        case STORY_CHAPTER_FREETIME_11_12:
             StartMission(STORY_CHAPTER_MISSION12, "Mission_12");
             break;
-        case 39:
+        case STORY_CHAPTER_FREETIME_12_13:
             StartMission(STORY_CHAPTER_MISSION13, "Mission_13");
             break;
         default:
@@ -267,7 +302,7 @@ namespace
         if (eventKind == STORY_MISSION_EVENT_JOINED)
         {
             SetMissionChapter(chapter, 1);
-            if (chapter == 23)
+            if (chapter == STORY_CHAPTER_MISSION07_ACCEPTED)
                 SetShipBoughtReputation();
             return;
         }
@@ -276,61 +311,56 @@ namespace
 
         switch (chapter)
         {
-        case 2:
-        {
+        case STORY_CHAPTER_MISSION01A_ACCEPTED:
+            // Advance through the loaded stage for rank, then accept 01b immediately.
             pub::Controller::Destroy(controllerToDestroy);
             SetMissionChapter(STORY_CHAPTER_MISSION01B, 1);
-            SetMissionChapter(4, 1);
+            SetMissionChapter(STORY_CHAPTER_MISSION01B_ACCEPTED, 1);
             strcpy(m_MissionName, "Mission_01b");
-            CStoryMissionCreateParms createParms;
-            createParms.PlayerID = m_PlayerID;
-            createParms.StoryEvents = this;
-            s_StoryMissionController = pub::Controller::Create(
-                "Content.dll", m_MissionName, &createParms, pub::Controller::ABOVE_NORMAL);
-            pub::Controller::_SendMessage(s_StoryMissionController, pub::Controller::Message::MISSION_START, nullptr);
+            StartMissionController();
             break;
-        }
-        case 4:
-        case 8:
-        case 11:
-        case 14:
-        case 17:
-        {
-            strcpy(m_MissionName, "No_Mission");
-            pub::Controller::Destroy(controllerToDestroy);
-            SetMissionChapter(chapter + 1, 1);
-            CContentPlayerState* playerState = FindContentPlayerState(m_PlayerID);
-            if (playerState != nullptr)
-                SetNextRankWorth(playerState, chapter + 1);
+        case STORY_CHAPTER_MISSION01B_ACCEPTED:
+            FinishMission(controllerToDestroy, STORY_CHAPTER_FREETIME_01_02);
             break;
-        }
-        case 20:
-            FinishMission(controllerToDestroy, 21);
+        case STORY_CHAPTER_MISSION02_ACCEPTED:
+            FinishMission(controllerToDestroy, STORY_CHAPTER_FREETIME_02_03);
+            break;
+        case STORY_CHAPTER_MISSION03_ACCEPTED:
+            FinishMission(controllerToDestroy, STORY_CHAPTER_FREETIME_03_04);
+            break;
+        case STORY_CHAPTER_MISSION04_ACCEPTED:
+            FinishMission(controllerToDestroy, STORY_CHAPTER_FREETIME_04_05);
+            break;
+        case STORY_CHAPTER_MISSION05_ACCEPTED:
+            FinishMission(controllerToDestroy, STORY_CHAPTER_FREETIME_05_06);
+            break;
+        case STORY_CHAPTER_MISSION06_ACCEPTED:
+            FinishMission(controllerToDestroy, STORY_CHAPTER_FREETIME_06_07);
             StartMission(STORY_CHAPTER_MISSION07, "Mission_07");
             break;
-        case 23:
+        case STORY_CHAPTER_MISSION07_ACCEPTED:
             FinishMission(controllerToDestroy, STORY_CHAPTER_FREETIME_07_08);
             break;
-        case 26:
+        case STORY_CHAPTER_MISSION08_ACCEPTED:
             FinishMission(controllerToDestroy, STORY_CHAPTER_FREETIME_08_09);
             break;
-        case 29:
-            FinishMission(controllerToDestroy, 30);
+        case STORY_CHAPTER_MISSION09_ACCEPTED:
+            FinishMission(controllerToDestroy, STORY_CHAPTER_FREETIME_09_10);
             StartMission(STORY_CHAPTER_MISSION10, "Mission_10");
             break;
-        case 32:
-            FinishMission(controllerToDestroy, 33);
+        case STORY_CHAPTER_MISSION10_ACCEPTED:
+            FinishMission(controllerToDestroy, STORY_CHAPTER_FREETIME_10_11);
             StartMission(STORY_CHAPTER_MISSION11, "Mission_11");
             break;
-        case 35:
-            FinishMission(controllerToDestroy, 36);
+        case STORY_CHAPTER_MISSION11_ACCEPTED:
+            FinishMission(controllerToDestroy, STORY_CHAPTER_FREETIME_11_12);
             StartMission(STORY_CHAPTER_MISSION12, "Mission_12");
             break;
-        case 38:
-            FinishMission(controllerToDestroy, 39);
+        case STORY_CHAPTER_MISSION12_ACCEPTED:
+            FinishMission(controllerToDestroy, STORY_CHAPTER_FREETIME_12_13);
             StartMission(STORY_CHAPTER_MISSION13, "Mission_13");
             break;
-        case 41:
+        case STORY_CHAPTER_MISSION13_ACCEPTED:
             FinishMission(controllerToDestroy, STORY_CHAPTER_COMPLETE);
             break;
         default:
@@ -344,17 +374,17 @@ namespace
     {
         fprintf(file, "[%s]\n", "StoryInfo");
         fprintf(file, "%s = %s\n", "ship_bought", m_ShipBought ? "true" : "false");
-        if (m_MissionNum != 0 || _stricmp(m_MissionName, "No_Mission") != 0)
+        if (m_Chapter != STORY_CHAPTER_BASE_RANK || _stricmp(m_MissionName, "No_Mission") != 0)
         {
             fprintf(file, "%s = %s\n", "Mission", m_MissionName);
-            fprintf(file, "%s = %d\n", "MissionNum", m_MissionNum);
-            fprintf(file, "%s = %f\n", "delta_worth", (double)m_DeltaWorth);
+            fprintf(file, "%s = %d\n", "MissionNum", m_Chapter);
+            fprintf(file, "%s = %f\n", "delta_worth", (double)m_RequiredWorth);
         }
         fprintf(file, "%s = %d\n", "debug", s_StoryDebugFlag != 0 ? 1 : 0);
     }
 
-    // The original copies both values (m_MissionName, GenericMissionPath) with unbounded
-    // loops; here the copies stop at the buffer sizes (0x1f / 0x3b characters).
+    // A saved mission restores its triggers before MISSION_START. A free-flight
+    // save only restores the chapter and the target for the next mission.
     // Retail: 0x06ea6900
     void CStory::OnLoad(INIReader* reader)
     {
@@ -362,10 +392,10 @@ namespace
         reader->GetState(savedState);
         reader->Reset();
 
-        m_MissionNum = 0;
+        m_Chapter = STORY_CHAPTER_BASE_RANK;
         CContentPlayerState* playerState = FindContentPlayerState(m_PlayerID);
         if (playerState != nullptr)
-            playerState->SetMissionNumber(0, 0);
+            playerState->SetMissionNumber(STORY_CHAPTER_BASE_RANK, 0);
 
         while (reader->ReadHeader())
         {
@@ -394,11 +424,11 @@ namespace
                 }
                 else if (reader->IsValue("MissionNum"))
                 {
-                    m_MissionNum = reader->GetValueInt(0);
+                    m_Chapter = reader->GetValueInt(0);
                     CContentPlayerState* missionPlayerState = FindContentPlayerState(m_PlayerID);
                     if (missionPlayerState != nullptr)
                     {
-                        missionPlayerState->SetMissionNumber((unsigned int)m_MissionNum, 0);
+                        missionPlayerState->SetMissionNumber((unsigned int)m_Chapter, 0);
                     }
                     if ((s_StoryMissionController & ID_VALUE_MASK) != 0)
                     {
@@ -411,8 +441,8 @@ namespace
                 }
                 else if (reader->IsValue("delta_worth"))
                 {
-                    m_DeltaWorth = reader->GetValueFloat(0);
-                    pub::Player::SetMoneyNeededToNextRank(m_PlayerID, (int)m_DeltaWorth);
+                    m_RequiredWorth = reader->GetValueFloat(0);
+                    pub::Player::SetMoneyNeededToNextRank(m_PlayerID, (int)m_RequiredWorth);
                 }
                 else if (reader->IsValue("ship_bought"))
                 {
@@ -425,6 +455,10 @@ namespace
             } while (reader->ReadValue());
         }
         reader->SetState(savedState);
+
+        // Older saves can still hold an absolute target for a zero-gain chapter.
+        if (m_RequiredWorth != NO_WORTH_TARGET && _stricmp(m_MissionName, "No_Mission") == 0)
+            TrySkipFreeTime();
     }
 
     // Recheck the worth target when the player's worth changes or the live mission ends.
@@ -434,8 +468,7 @@ namespace
         switch (messageID)
         {
         case pub::Controller::Message::PLAYER_WORTH_CHANGED:
-            // A NaN m_DeltaWorth passes this test.
-            if (m_DeltaWorth != -1.0f && m_MissionNum != STORY_CHAPTER_COMPLETE &&
+            if (m_RequiredWorth != NO_WORTH_TARGET && m_Chapter != STORY_CHAPTER_COMPLETE &&
                 *static_cast<unsigned int const*>(messageParms) == m_PlayerID)
                 AdvanceMission();
             break;
@@ -456,9 +489,9 @@ namespace
             break;
         }
         case pub::Controller::Message::PLAYER_SHIP_ARCH_SET:
-            if (FindContentPlayerState(m_PlayerID) != nullptr && m_MissionNum >= 15 &&
-                m_MissionNum < 23 && m_PlayerID == *static_cast<unsigned int const*>(messageParms) &&
-                !m_ShipBought)
+            if (FindContentPlayerState(m_PlayerID) != nullptr &&
+                m_Chapter >= STORY_CHAPTER_FREETIME_04_05 && m_Chapter < STORY_CHAPTER_MISSION07_ACCEPTED &&
+                m_PlayerID == *static_cast<unsigned int const*>(messageParms) && !m_ShipBought)
             {
                 if (s_ShipPurchaseSetsReputation)
                     SetShipBoughtReputation();
@@ -470,7 +503,7 @@ namespace
         {
             pub::Controller::PlayerMissionChangedMessage const* const changed =
                 static_cast<pub::Controller::PlayerMissionChangedMessage const*>(messageParms);
-            if (m_DeltaWorth != -1.0f && m_MissionNum != STORY_CHAPTER_COMPLETE &&
+            if (m_RequiredWorth != NO_WORTH_TARGET && m_Chapter != STORY_CHAPTER_COMPLETE &&
                 changed->PlayerID == m_PlayerID && (changed->MissionControllerID & ID_VALUE_MASK) == 0)
                 AdvanceMission();
             break;

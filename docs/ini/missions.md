@@ -12,9 +12,9 @@ The tables follow `src/Game/Content/` and list accepted values where the code ch
   | Mission controller | Path (relative to Data) |
   |---|---|
   | `Mission_01a` | `Missions\M01a\m01a.ini` ([L84](../../src/Game/Content/Missions/StoryMissions.cpp#L84)) |
-  | `Mission_01b` | `Missions\M01b\m01b.ini` ([L181](../../src/Game/Content/Missions/StoryMissions.cpp#L181)) |
-  | `Mission_02` ... `Mission_13` | `Missions\M02\m02.ini` ... `Missions\M13\m13.ini` ([L284-L319](../../src/Game/Content/Missions/StoryMissions.cpp#L284-L319)) |
-  | `GenericMission` | taken from the save game: the second value of `Mission = GenericMission, <path>` in `[StoryInfo]` ([Story.cpp:383](../../src/Game/Content/Missions/Story.cpp#L383)); the path is passed through unchanged and is not validated |
+  | `Mission_01b` | `Missions\M01b\m01b.ini` ([L182](../../src/Game/Content/Missions/StoryMissions.cpp#L182)) |
+  | `Mission_02` ... `Mission_13` | `Missions\M02\m02.ini` ... `Missions\M13\m13.ini` ([L285-L320](../../src/Game/Content/Missions/StoryMissions.cpp#L285-L320)) |
+  | `GenericMission` | taken from the save game: the second value of `Mission = GenericMission, <path>` in `[StoryInfo]` ([Story.cpp:415](../../src/Game/Content/Missions/Story.cpp#L415)); the path is passed through unchanged and is not validated |
 
 * RTC scripts (`Act_AddRTC` targets, `missions\m01a\M001a_s006x_Li01_02_nrml.ini`, `missions\m01a\rtc_success.ini`) are a different file type, see [missions-support.md](missions-support.md#rtc-scripts-characterencounter-files).
 * [`INI_Reader`](parsers.md) in Common.dll accepts text or BINI, matches headers and keys without regard to case, and returns repeated keys in file order. Trigger parsers read comma-separated arguments by position with `get_value_*(index)`.
