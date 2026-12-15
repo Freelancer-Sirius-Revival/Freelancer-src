@@ -1362,6 +1362,60 @@ void CNavBar::OnMoveFinished()
     button->Control->Disable();
 }
 
+// Repairs open immediately in Equipment. Otherwise TryOpenRepair waits for the room
+// transition to finish. Set the redirect after dispatch because each click clears it.
+void CNavBar::OpenRepairAtEquipmentDealer(NavBarButton* repair)
+{
+    NNMainButtonOnModalOpen();
+    unsigned const location = MakeLocationID(CurrentBaseID(), "Equipment");
+    bool const physicalRoom = m_VirtualRoom.empty() && location != 0;
+    bool const inEquipment = physicalRoom ? GetClientLocationCurrentRoom() == location
+                                          : _stricmp(m_VirtualRoom.c_str(), "Equipment") == 0;
+    if (inEquipment)
+    {
+        OpenService(repair);
+        return;
+    }
+
+    for (NavBarButton& button : Buttons)
+    {
+        if (button.RoomSwitch == 0)
+            continue;
+
+        if (physicalRoom)
+        {
+            if (button.Type != location)
+                continue;
+            OnButtonClicked(&button);
+        }
+        else
+        {
+            // Virtual rooms share a location ID. Match the destination by name.
+            char const* const target = button.Hotspot->RoomSwitch;
+            if (target == nullptr || strcmp(target, "Equipment") != 0)
+                continue;
+            SelectRoomButton(&button);
+        }
+        m_RepairRedirect = 1;
+        return;
+    }
+
+    // Some bases enter Equipment through set_virtual_room on another room's button.
+    for (NavBarButton& button : Buttons)
+    {
+        if (button.RoomSwitch == 0)
+            continue;
+        char const* const target = button.Hotspot->SetVirtualRoom;
+        if (target == nullptr || strcmp(target, "Equipment") != 0)
+            continue;
+
+        m_LayoutDelay = LAYOUT_DELAY;
+        OnButtonClicked(&button);
+        m_RepairRedirect = 1;
+        return;
+    }
+}
+
 // Run the button action. Launch can destroy the bar before this call returns.
 // Retail: 0x00440ac0
 void CNavBar::OnButtonClicked(NavBarButton* button)
@@ -1370,7 +1424,6 @@ void CNavBar::OnButtonClicked(NavBarButton* button)
     CRoomRuntime* const room = CurrentRoomRuntime();
     RoomButtonInfo const* const hotspot = button->Hotspot;
 
-    // HOTSPOT_VIRTUAL_ROOM hotspots switch rooms.
     if (hotspot != nullptr && hotspot->Behavior == HOTSPOT_VIRTUAL_ROOM)
     {
         SelectRoomButton(button);
@@ -1381,15 +1434,14 @@ void CNavBar::OnButtonClicked(NavBarButton* button)
     unsigned const type = button->Type;
     if (type != 0 && type == GetClientLocationCurrentRoom())
     {
-        if (m_VirtualRoom.size() == 0)
+        if (m_VirtualRoom.empty())
             return;
         m_VirtualRoom.erase();
         SelectRoomButton(button);
         return;
     }
 
-    // Another room button -- its virtual room (entered once the
-    // location changes), the room's controllers told, the service windows told.
+    // Apply set_virtual_room only after the new location loads.
     if (button->RoomSwitch != 0 && type != 0 && hotspot != nullptr)
     {
         m_VirtualRoom.erase();
@@ -1422,11 +1474,7 @@ void CNavBar::OnButtonClicked(NavBarButton* button)
     }
     case HOTSPOT_LAUNCH:
     {
-        // Launch -- the equipment checked, the ship's launch script
-        // (or straight to the mission briefing), then the bar and its controls destroyed.
-        if (!CheckLaunchEquipment())
-            return;
-        if (GetPlayerShipArchetypeID() == 0)
+        if (!CheckLaunchEquipment() || GetPlayerShipArchetypeID() == 0)
             return;
         CObjectShip* const ship = GFObjectShip();
         if (ship != nullptr)
@@ -1467,71 +1515,11 @@ void CNavBar::OnButtonClicked(NavBarButton* button)
             CloseService(button);
             return;
         }
-        // Repairs happen in the equipment room.
-        NNMainButtonOnModalOpen();
-        unsigned const equipmentLocation = MakeLocationID(CurrentBaseID(), "Equipment");
-        std::list<NavBarButton>::iterator it;
-        if (m_VirtualRoom.size() == 0 && equipmentLocation != 0)
-        {
-            // A physical equipment room has its own location ID.
-            if (GetClientLocationCurrentRoom() == equipmentLocation)
-            {
-                OpenService(button);
-                return;
-            }
-            for (it = Buttons.begin(); it != Buttons.end(); ++it)
-            {
-                if (it->RoomSwitch != 0 && it->Type == equipmentLocation)
-                {
-                    OnButtonClicked(&*it);
-                    m_RepairRedirect = 1;
-                    break;
-                }
-            }
-        }
-        else
-        {
-            // Virtual rooms share a location. Match the destination by name.
-            if (_stricmp(m_VirtualRoom.c_str(), "Equipment") == 0)
-            {
-                OpenService(button);
-                return;
-            }
-            for (it = Buttons.begin(); it != Buttons.end(); ++it)
-            {
-                if (it->RoomSwitch == 0)
-                    continue;
-                char const* const targetRoom = it->Hotspot->RoomSwitch;
-                if (targetRoom != nullptr && strcmp(targetRoom, "Equipment") == 0)
-                {
-                    SelectRoomButton(&*it);
-                    m_RepairRedirect = 1;
-                    break;
-                }
-            }
-        }
-        if (m_RepairRedirect != 0)
-            return;
-        // Some bases enter Equipment through set_virtual_room instead of room_switch.
-        for (it = Buttons.begin(); it != Buttons.end(); ++it)
-        {
-            if (it->RoomSwitch == 0)
-                continue;
-            char const* const setRoom = it->Hotspot->SetVirtualRoom;
-            if (setRoom == nullptr || strcmp(setRoom, "Equipment") != 0)
-                continue;
-
-            m_LayoutDelay = LAYOUT_DELAY;
-            OnButtonClicked(&*it);
-            m_RepairRedirect = 1;
-            return;
-        }
+        OpenRepairAtEquipmentDealer(button);
         return;
     }
     default:
     {
-        // HOTSPOT_VIRTUAL_ROOM and every other type: a shown NN_Inventory is closed, then the
-        // room's controllers told.
         if (IsShownAndParented(Win3DFindByName("NN_Inventory")))
             HUDPostCommand(USER_INVENTORY_CLOSE, 0);
         room->NotifyControllers(-1, 3, (int)button->Type);

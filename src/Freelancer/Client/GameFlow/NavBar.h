@@ -143,6 +143,7 @@ private:
     void UpdateButtonVisibility(bool barUp);
     void UpdateRoomTransition();
     void TryReturnToDesk();
+    void OpenRepairAtEquipmentDealer(NavBarButton* repair);
     void TryOpenRepair();
     int CountEnabledTabs() const;
     NavBarButton* FindTab(unsigned type);
