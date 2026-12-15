@@ -15,6 +15,7 @@
 
 struct DisplaySettings; // Core/Globals.h
 struct RenderMode;      // Render/RenderMode.h
+struct PipelineDisplayMode;
 
 // The game window's style when it runs in a window ([Display] window_frame of
 // decomp_extended.ini): by default a title bar with the system menu and the minimize box, children
@@ -55,6 +56,9 @@ bool RenderMgrApplyGamma();
 void ApplyGammaRampOption(float value);
 void ApplyDitherControlOption(float value);
 void ApplyMipFilterControlOption(float value);
+
+// The resolution list and mode selection both exclude palettized modes.
+bool ReadDisplayMode(unsigned int index, PipelineDisplayMode& mode);
 
 // Start the DALib pipeline (Startup(nullptr) >= 0); false without one.
 bool StartupRenderPipeline();

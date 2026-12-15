@@ -351,7 +351,7 @@ public:
     Genresult DACOM_API GetDeviceInfo(void* adapterOut) override;
     Genresult DACOM_API QueryDeviceAbility(unsigned int index, unsigned long* out) override;
     Genresult DACOM_API GetDisplayModeCount(unsigned int* out) override;
-    Genresult DACOM_API GetDisplayModeEnum(unsigned int index, void* out) override;
+    Genresult DACOM_API GetDisplayModeEnum(unsigned int index, PipelineDisplayMode* out) override;
     Genresult DACOM_API SelectMode(const RenderMode* mode, unsigned int* outIndex) override;
     Genresult DACOM_API CreateBuffers(HWND hwnd, const RenderMode* mode, RenderMode* outMode) override;
     Genresult DACOM_API GetModeBlob(unsigned long* outAdapter, RenderMode* outMode) override;

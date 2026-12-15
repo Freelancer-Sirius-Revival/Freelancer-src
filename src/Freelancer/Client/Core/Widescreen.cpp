@@ -7,7 +7,6 @@
 #include "Globals.h"
 #include "RenderMgr.h"
 #include "NeuroNet/NNPreferences.h"
-#include "Render/PixelFormat.h"
 
 #include "DALib/DALib.h"
 #include "Render/IRenderPipeline.h"
@@ -83,11 +82,7 @@ void BuildWidescreenModeTable(PrefVideoMode* modes)
         for (unsigned int index = 0; index < count; ++index)
         {
             PipelineDisplayMode mode;
-            mode.Field14 = PixelFormatFromD3D(0);
-            mode.Format = PixelFormatFromD3D(0);
-            if (DALib::g_Pipeline->GetDisplayModeEnum(index, &mode) != 0)
-                continue;
-            if (mode.Format == 1)
+            if (!ReadDisplayMode(index, mode))
                 continue;
             if (mode.Width < 800 || mode.Height < 600)
                 continue;

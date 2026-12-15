@@ -25,6 +25,7 @@
 #include "DALib/DALib.h"
 #include "Decomp/EngineSettings.h"
 #include "Render/IRenderPipeline.h"
+#include "Render/PixelFormat.h"
 #include "Render/Slots.h"
 #include "Shading/Shading.h"
 
@@ -423,6 +424,12 @@ void ApplyMipFilterControlOption(float value)
 {
     // The mip filter stays the one [Graphics] texture_mip_filter sets, whatever the value.
     (void)value;
+}
+
+bool ReadDisplayMode(unsigned int index, PipelineDisplayMode& mode)
+{
+    return DALib::g_Pipeline->GetDisplayModeEnum(index, &mode) == GR_OK &&
+           mode.Format != TEXTURE_FORMAT_P8;
 }
 
 // The requested and actual modes may share storage. Resize the UI after the buffers exist.

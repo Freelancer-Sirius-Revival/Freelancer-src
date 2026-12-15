@@ -92,19 +92,6 @@ struct PrefVideoMode
     int Bpp;
 };
 
-// The record IRenderPipeline::GetDisplayModeEnum fills (Index through Format).
-struct PipelineDisplayMode
-{
-    int Index;
-    int Width;
-    int Height;
-    int RefreshRate;
-    int Format;      // PixelFormatFromD3D(0) before the call
-    // Seeded with PixelFormatFromD3D(0) before the call; the pipeline does not write it; never
-    // read.
-    int Field14;
-};
-
 // The resolutions come from the device instead of the original's fixed five, so the table
 // grows (the original has 5). At most 32 resolutions in all: those of the desktop's shape (up to all 32 on a 4:3 desktop,
 // where the original's five are among them), the original's five not among them and the

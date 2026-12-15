@@ -5,6 +5,17 @@
 
 #pragma once
 
+// A mode listed by GetDisplayModeEnum. The client originally initialized a second
+// format after these fields. The pipeline and both callers leave it unused.
+struct PipelineDisplayMode
+{
+    unsigned int Index;
+    int Width;
+    int Height;
+    int RefreshRate;
+    int Format;  // TextureFormatIndex
+};
+
 struct RenderMode
 {
     int ModeIndex;    // +0x00 an adapter mode index; < 0 lets CreateBuffers select one

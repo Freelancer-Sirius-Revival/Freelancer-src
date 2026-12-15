@@ -40,7 +40,7 @@ struct IRenderPipeline : IDAComponent
     virtual Genresult DACOM_API GetDeviceInfo(void* adapterOut) = 0;
     virtual Genresult DACOM_API QueryDeviceAbility(unsigned int index, unsigned long* out) = 0;
     virtual Genresult DACOM_API GetDisplayModeCount(unsigned int* out) = 0;
-    virtual Genresult DACOM_API GetDisplayModeEnum(unsigned int index, void* out) = 0;
+    virtual Genresult DACOM_API GetDisplayModeEnum(unsigned int index, PipelineDisplayMode* out) = 0;
     // Pick the first allowed match for dimensions and colour depth, ignoring refresh rate.
     virtual Genresult DACOM_API SelectMode(const RenderMode* mode, unsigned int* outIndex) = 0;
     virtual Genresult DACOM_API CreateBuffers(HWND hwnd, const RenderMode* mode, RenderMode* outMode) = 0;

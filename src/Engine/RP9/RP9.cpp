@@ -2271,7 +2271,7 @@ Genresult DACOM_API CDirectX9::GetDisplayModeCount(unsigned int* out)
 }
 
 // Write the mode record before rejecting a width disabled by the hardware database.
-Genresult DACOM_API CDirectX9::GetDisplayModeEnum(unsigned int index, void* out)
+Genresult DACOM_API CDirectX9::GetDisplayModeEnum(unsigned int index, PipelineDisplayMode* out)
 {
     const Genresult ready =
         NeedStartup("get_display_mode() called outside of startup/shutdown", 1825);
@@ -2284,13 +2284,13 @@ Genresult DACOM_API CDirectX9::GetDisplayModeEnum(unsigned int index, void* out)
         FdumpHr("get_display_mode: %s", hr, 1829);
         return (Genresult)(hr);
     }
-    unsigned long* record = (unsigned long*)(out);
-    record[0] = index;
-    record[1] = display.Width;
-    record[2] = display.Height;
-    record[3] = display.RefreshRate;
-    record[4] = PfIndex((unsigned int)display.Format);
-    if (m_Ability[Render::DEVICE_ABILITY_BAD_MODE] != 0 && record[1] >= m_Ability[Render::DEVICE_ABILITY_BAD_MODE])
+    out->Index = index;
+    out->Width = (int)display.Width;
+    out->Height = (int)display.Height;
+    out->RefreshRate = (int)display.RefreshRate;
+    out->Format = (int)PfIndex((unsigned int)display.Format);
+    if (m_Ability[Render::DEVICE_ABILITY_BAD_MODE] != 0 &&
+        display.Width >= m_Ability[Render::DEVICE_ABILITY_BAD_MODE])
         return (Genresult)(0xFFFFFFF8);
     return GR_OK;
 }

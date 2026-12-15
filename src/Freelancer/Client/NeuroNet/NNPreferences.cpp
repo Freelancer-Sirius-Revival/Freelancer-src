@@ -1441,22 +1441,10 @@ void CNNPreferences::HideVideoConfirmDialog()
         m_OptText[index]->SetProperty(TEXT_PROP_CLICKABLE, 1, 0);
 }
 
-namespace
-{
-    bool ReadDisplayMode(unsigned int index, PipelineDisplayMode& mode)
-    {
-        mode.Field14 = PixelFormatFromD3D(0);
-        mode.Format = PixelFormatFromD3D(0);
-        return DALib::g_Pipeline->GetDisplayModeEnum(index, &mode) == 0 && mode.Format != 1;
-    }
-} // namespace
-
 // A zero dimension accepts any size on that axis. A nonpositive depth uses out->ColorBpp.
 // Retail: 0x004af120
 bool CNNPreferences::FindVideoMode(RenderMode* out, int width, int height, int bpp) const
 {
-    // The first device mode matching the non-zero width / height and bpp (bpp <= 0:
-    // out->ColorBpp) lands in out->Width / Height.
     out->Width = 0;
     out->Height = 0;
     unsigned int count = 0;
@@ -1470,7 +1458,6 @@ bool CNNPreferences::FindVideoMode(RenderMode* out, int width, int height, int b
             continue;
         if (height != 0 && height != mode.Height)
             continue;
-        // bpp > 0 is a signed test.
         int const modeBpp = (int)PixelFormatGetDesc(mode.Format)->Bpp;
         if (bpp > 0 ? bpp != modeBpp : out->ColorBpp != modeBpp)
             continue;
