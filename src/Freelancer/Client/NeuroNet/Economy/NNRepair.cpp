@@ -630,14 +630,7 @@ void CNNRepair::RefreshRows()
 
         int const percent = item.HealthPercent;
         m_ItemDamages[row]->SetProperty(BAR_PROP_FILL, 100, (uintptr_t)percent);
-        unsigned colour = 0;
-        if (percent >= 70)
-            colour = 0xff30c24b; // green
-        else if (percent >= 30)
-            colour = 0xff26eaf5; // yellow
-        else
-            colour = 0xff2626ff; // red
-        m_ItemDamages[row]->SetProperty(BAR_PROP_COLOUR, colour, 0);
+        m_ItemDamages[row]->SetProperty(BAR_PROP_COLOUR, CCargoBarControl::HealthColour(percent), 0);
 
         ++row;
         if (row >= REPAIR_ROWS)

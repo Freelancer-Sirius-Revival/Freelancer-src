@@ -147,13 +147,8 @@ public:
     // Show or hide each row's controls for a list of count entries (the
     // price / good-deal columns only on a dealer that trades them), and the trade-route pair.
     void UpdateRowVisibility(int count);
-    // List entry *counter of RefreshItemList: skipped (false, no
-    // count) when filterMode is neither the window's mode nor -1; otherwise, when the entry
-    // falls on the page, fill that row's name / quantity / price / mission / damage / toggle /
-    // good-deal / view / mesh / colours (and the dealer's transfer panel for the selected
-    // entry), then ++*counter and return whether the entry is the selected one. emptyIDs is the
-    // caption of an empty hardpoint row (archID 0). The original also takes the hardpoint's
-    // class and never reads it.
+    // Count matching entries, draw visible rows and return whether this entry is selected.
+    // emptyIDs supplies the caption for an empty hardpoint (archID 0).
     bool FillItemRow(int* counter, unsigned archID, int filterMode, int count, int price,
                      int health, unsigned char showToggle, unsigned char equipped,
                      unsigned char mission, unsigned char usable, int emptyIDs,
@@ -317,6 +312,10 @@ private:
     void AddLoadoutRows(ItemListState& rows);
     void AddMissingAmmoRows(ItemListState& rows);
     void UpdateSelectionControls(ItemListState const& rows);
+    void SetItemName(unsigned row, unsigned archID, bool selected, bool transfer);
+    void SetItemPrice(unsigned row, int price, bool mission, bool selected, bool transfer);
+    void SetDealIcon(unsigned row, CGoodInfo const& good, unsigned archID, bool transfer);
+    void SetItemMesh(unsigned row, CGoodInfo const* good, bool selected, bool transfer);
     void AdjustItemScroll(int rowCount, int focusIndex);
     void UpdateSelectionInfo(ItemListState const& rows, bool rebuilt);
     void DropOnHardpoint(char const* name);

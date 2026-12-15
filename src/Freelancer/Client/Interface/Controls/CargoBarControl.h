@@ -21,6 +21,16 @@ class CCargoBarControl : public CWinControl  // retail: CargoBarControl
 public:
     CCargoBarControl();
 
+    // Inventory and repair both show remaining health as a percentage.
+    static unsigned HealthColour(int percent)
+    {
+        if (percent >= 70)
+            return 0xff30c24b; // green
+        if (percent >= 30)
+            return 0xff26eaf5; // yellow
+        return 0xff2626ff; // red
+    }
+
     // The argument list of CWinControl::CreateCargoBarControl after the name.
     void Init(char const* meshPath, Vector const* newOffset, char const* hardpoint,
               Vector const* newHalfExtents, unsigned char newHorizontal, int newToolTip2IDs,

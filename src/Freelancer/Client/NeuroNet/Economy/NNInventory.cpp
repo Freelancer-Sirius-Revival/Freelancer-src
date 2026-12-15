@@ -2430,6 +2430,190 @@ namespace
     }
 } // namespace
 
+void CNNInventory::SetItemName(unsigned row, unsigned archID, bool selected, bool transfer)
+{
+    CWinControl* const nameText = m_ItemName[row];
+    if (nameText == nullptr)
+        return;
+
+    Archetype::CEquipmentArchetype* const arch = archID != 0 ? Archetype::GetEquipment(archID) : nullptr;
+    if (archID == 0)
+        nameText->SetProperty(TEXT_PROP_SET_IDS, IDS_INVENTORY_BLANK, 0);
+    else if (arch == nullptr)
+        nameText->SetProperty(TEXT_PROP_SET_IDS, 0, 0);
+    else
+    {
+        // A gun can fit several hardpoint classes. Its label uses the highest one.
+        int classNumber = 0;
+        if (s_ClassInItemName && (m_Mode == NN_FILTER_WEAPONS || m_Mode == NN_FILTER_EQUIPMENT))
+        {
+            int hpType = (int)arch->GetHPType();
+            if (arch->GetClassType() == Archetype::A_CLASS_GUN)
+            {
+                Archetype::CGunArchetype const* const gun = static_cast<Archetype::CGunArchetype const*>(arch);
+                int const typeCount = gun->GetNumberOfHPTypes();
+                for (int index = 0; index < typeCount; ++index)
+                {
+                    if ((int)gun->GetHPTypeByIndex(index) > hpType)
+                        hpType = (int)gun->GetHPTypeByIndex(index);
+                }
+            }
+            classNumber = NNHPTypeClassNumber(hpType);
+        }
+        if (classNumber != 0)
+        {
+            GetIDsStringWWithRawFallback((unsigned)arch->IDsName, g_NNTextScratchB,
+                                         g_NNTextScratchCapacity);
+            GetIDsStringWWithRawFallback(IDS_CLASS_OPEN, g_NNTextScratchA, g_NNTextScratchCapacity);
+            wcscat(g_NNTextScratchB, g_NNTextScratchA);
+            swprintf(g_NNTextScratchA, g_NNTextScratchCapacity, L"%d", classNumber);
+            wcscat(g_NNTextScratchB, g_NNTextScratchA);
+            GetIDsStringWWithRawFallback(IDS_CLASS_CLOSE, g_NNTextScratchA, g_NNTextScratchCapacity);
+            wcscat(g_NNTextScratchB, g_NNTextScratchA);
+            nameText->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(g_NNTextScratchB), 0);
+            if (transfer != 0)
+                m_TransferItemName->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(g_NNTextScratchB), 0);
+        }
+        else
+        {
+            nameText->SetProperty(TEXT_PROP_SET_IDS, (uintptr_t)arch->IDsName, 0);
+            if (transfer != 0)
+                m_TransferItemName->SetProperty(TEXT_PROP_SET_IDS, (uintptr_t)arch->IDsName, 0);
+        }
+    }
+    nameText->SetProperty(WIN_PROP_LIT, selected, 0);
+}
+
+void CNNInventory::SetItemPrice(unsigned row, int price, bool mission, bool selected, bool transfer)
+{
+    CWinControl* const priceText = m_ItemPrice[row];
+    if (priceText == nullptr)
+        return;
+
+    if (price > 0 && mission == 0)
+    {
+        FormatGroupedNumber(m_TextScratch, price, -1);
+        priceText->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(m_TextScratch), 0);
+        priceText->SetProperty(WIN_PROP_LIT, selected, 0);
+        if (transfer != 0)
+        {
+            m_TransferItemPrice->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(m_TextScratch), 0);
+            m_TransferItemGoodDeal->ShowAndActivate();
+            bool showDeal = true;
+            if (m_DealerMode != 0)
+                showDeal = static_cast<CNNDealer*>(this)->TradeMode == TRADE_MODE_COMMODITY;
+            else if (Dealer != nullptr)
+                showDeal = Dealer->TradeMode == TRADE_MODE_COMMODITY;
+            if (showDeal)
+                m_TransferItemGoodDeal->ShowAndActivate();
+            else
+                m_TransferItemGoodDeal->HideAndDeactivate();
+        }
+        if (m_ItemGoodDeal[row] != nullptr)
+            m_ItemGoodDeal[row]->Enable();
+    }
+    else
+    {
+        priceText->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(L""), 0);
+        if (m_ItemGoodDeal[row] != nullptr)
+            m_ItemGoodDeal[row]->Disable();
+        if (transfer != 0)
+        {
+            m_TransferItemPrice->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(L""), 0);
+            m_TransferItemGoodDeal->Disable();
+        }
+    }
+}
+
+void CNNInventory::SetDealIcon(unsigned row, CGoodInfo const& good, unsigned archID, bool transfer)
+{
+    int iconIndex = DEAL_GOOD_SELL;
+    unsigned ids = 0;
+    unsigned const baseID = GetClientLocationCurrentBase();
+    if (baseID != 0)
+    {
+        ClientMarket* const market = GetClientLocationBaseMarket(baseID);
+        if (Dealer != nullptr)
+        {
+            // Player inventory shows the price the dealer will pay.
+            double const marketPrice = ClientMarketGetPrice(market, good.ID);
+            if (marketPrice >= good.GoodSellPrice)
+            {
+                iconIndex = DEAL_GOOD_SELL;
+                ids = IDS_TIP_GOOD_SELL_PRICE;
+            }
+            else if (marketPrice > good.BadSellPrice)
+            {
+                iconIndex = DEAL_AVERAGE_SELL;
+                ids = IDS_TIP_AVERAGE_SELL_PRICE;
+            }
+            else
+            {
+                iconIndex = DEAL_BAD_SELL;
+                ids = IDS_TIP_BAD_SELL_PRICE;
+            }
+        }
+        else
+        {
+            // Dealer inventory shows what the player would pay.
+            double const marketPrice = ClientMarketGetPrice(market, Arch2Good(archID));
+            if (marketPrice <= good.GoodBuyPrice)
+            {
+                iconIndex = DEAL_GOOD_BUY;
+                ids = IDS_TIP_GOOD_BUY_PRICE;
+            }
+            else if (marketPrice < good.BadBuyPrice)
+            {
+                iconIndex = DEAL_AVERAGE_BUY;
+                ids = IDS_TIP_AVERAGE_BUY_PRICE;
+            }
+            else
+            {
+                iconIndex = DEAL_BAD_BUY;
+                ids = IDS_TIP_BAD_BUY_PRICE;
+            }
+        }
+    }
+    m_ItemGoodDeal[row]->SetProperty(WIN_PROP_MESH, reinterpret_cast<uintptr_t>(NN_GOOD_DEAL_ICONS[iconIndex]), 0);
+    m_ItemGoodDeal[row]->SetProperty(WIN_PROP_TOOL_TIP, ids, 0);
+    if (transfer != 0)
+    {
+        m_TransferItemGoodDeal->SetProperty(WIN_PROP_TOOL_TIP, ids, 0);
+        m_TransferItemGoodDeal->SetProperty(WIN_PROP_MESH, reinterpret_cast<uintptr_t>(NN_GOOD_DEAL_ICONS[iconIndex]), 0);
+    }
+}
+
+void CNNInventory::SetItemMesh(unsigned row, CGoodInfo const* good, bool selected, bool transfer)
+{
+    CWinControl* const mesh = m_ItemMesh[row];
+    if (mesh == nullptr || m_ItemButton[row] == nullptr)
+        return;
+
+    int nameIDs = 0;
+    if (good != nullptr)
+    {
+        mesh->SetUserData((int)row);
+        char const* const icon = good->ItemIcon.Value;
+        if (icon != nullptr)
+        {
+            mesh->SetProperty(WIN_PROP_MESH, reinterpret_cast<uintptr_t>(icon), 0);
+            if (transfer != 0)
+                m_TransferItemMesh->SetProperty(WIN_PROP_MESH, reinterpret_cast<uintptr_t>(icon), 0);
+        }
+        nameIDs = good->IDsName;
+    }
+    else
+    {
+        mesh->SetProperty(STATIC_PROP_SET_INSTANCE, (uintptr_t)(-1), 0);
+    }
+    mesh->SetProperty(WIN_PROP_RENDER_FLAGS, RENDER_ARG_NO_WIRE_RENDER, RENDER_ARG_NO_COLORING);
+    if (m_InfoCardView != nullptr)
+        m_InfoCardView->SetProperty(WIN_PROP_RENDER_FLAGS, 0, 0);
+    mesh->SetProperty(WIN_PROP_LIT, selected, 0);
+    m_ItemButton[row]->SetProperty(WIN_PROP_LIT, selected, 0);
+    m_ItemButton[row]->SetProperty(WIN_PROP_TOOL_TIP, (uintptr_t)nameIDs, 0);
+}
+
 // Count matching rows even off screen. The selected row also supplies the dealer transfer details.
 // Retail: 0x0047c740
 bool CNNInventory::FillItemRow(int* counter, unsigned archID, int filterMode, int count, int price,
@@ -2440,45 +2624,24 @@ bool CNNInventory::FillItemRow(int* counter, unsigned archID, int filterMode, in
     if (archID == 0 && emptyIDs == 0)
         return false;
 
-    // The dealer's transfer panel mirrors the selected entry when all of it exists.
-    unsigned char transfer = 0;
-    if ((m_DealerMode != 0 || Dealer != nullptr) && m_TransferItemMesh != nullptr &&
-        m_TransferItemName != nullptr && m_TransferItemDamage != nullptr &&
-        m_TransferItemPrice != nullptr && m_TransferItemGoodDeal != nullptr)
-        transfer = 1;
-
     if (filterMode != m_Mode && filterMode != NN_FILTER_ALL)
         return false;
 
-    // The selected entry records itself on the dealer (or on this window).
-    unsigned char const selected = (*counter == m_SelectedIndex) ? 1 : 0;
-    if (selected == 0)
-        transfer = 0;
-    if (archID == 0)
+    bool const selected = *counter == m_SelectedIndex;
+    bool const transfer = selected && archID != 0 && (m_DealerMode != 0 || Dealer != nullptr) &&
+                          m_TransferItemMesh != nullptr && m_TransferItemName != nullptr &&
+                          m_TransferItemDamage != nullptr && m_TransferItemPrice != nullptr &&
+                          m_TransferItemGoodDeal != nullptr;
+
+    // Both halves of a trade write the selected item to the dealer's transfer panel.
+    CNNInventory* const panel = Dealer != nullptr ? Dealer : this;
+    if (selected && archID == 0)
+        panel->m_TransferItemArchID = 0;
+    else if (transfer)
     {
-        transfer = 0;
-        if (selected != 0)
-        {
-            if (Dealer == nullptr)
-                m_TransferItemArchID = 0;
-            else
-                Dealer->m_TransferItemArchID = 0;
-        }
-    }
-    else if (transfer != 0)
-    {
-        if (Dealer == nullptr)
-        {
-            m_TransferItemMaxCount = count;
-            m_TransferItemArchID = archID;
-            m_TransferItemUnitPrice = price;
-        }
-        else
-        {
-            Dealer->m_TransferItemArchID = archID;
-            Dealer->m_TransferItemMaxCount = count;
-            Dealer->m_TransferItemUnitPrice = price;
-        }
+        panel->m_TransferItemArchID = archID;
+        panel->m_TransferItemMaxCount = count;
+        panel->m_TransferItemUnitPrice = price;
     }
 
     CGoodInfo const* good = nullptr;
@@ -2491,91 +2654,16 @@ bool CNNInventory::FillItemRow(int* counter, unsigned archID, int filterMode, in
     unsigned const row = (unsigned)(*counter - m_FirstRow);
     if (row < NN_INVENTORY_ROWS)
     {
-        // For weapons and equipment, a special hardpoint type adds its class number to the name
-        // ("<name> <IDS 0x3df><n><IDS 0x3e0>").
-        CWinControl* const nameText = m_ItemName[row];
-        if (nameText != nullptr)
-        {
-            if (archID == 0)
-            {
-                if (emptyIDs != 0)
-                    nameText->SetProperty(TEXT_PROP_SET_IDS, IDS_INVENTORY_BLANK, 0);
-            }
-            else
-            {
-                Archetype::CEquipmentArchetype* const arch = Archetype::GetEquipment(archID);
-                if (arch == nullptr)
-                {
-                    nameText->SetProperty(TEXT_PROP_SET_IDS, 0, 0);
-                }
-                else
-                {
-                    int classNumber = 0;
-                    if (s_ClassInItemName && (m_Mode == NN_FILTER_WEAPONS || m_Mode == NN_FILTER_EQUIPMENT))
-                    {
-                        int hpType = (int)arch->GetHPType();
-                        if (arch->GetClassType() == Archetype::A_CLASS_GUN)
-                        {
-                            Archetype::CGunArchetype const* const gun = static_cast<Archetype::CGunArchetype const*>(arch);
-                            int const typeCount = gun->GetNumberOfHPTypes();
-                            for (int index = 0; index < typeCount; ++index)
-                            {
-                                if ((int)gun->GetHPTypeByIndex(index) > hpType)
-                                    hpType = (int)gun->GetHPTypeByIndex(index);
-                            }
-                        }
-                        classNumber = NNHPTypeClassNumber(hpType);
-                    }
-                    if (classNumber != 0)
-                    {
-                        GetIDsStringWWithRawFallback((unsigned)arch->IDsName, g_NNTextScratchB,
-                                                     g_NNTextScratchCapacity);
-                        GetIDsStringWWithRawFallback(IDS_CLASS_OPEN, g_NNTextScratchA, g_NNTextScratchCapacity);
-                        wcscat(g_NNTextScratchB, g_NNTextScratchA);
-                        swprintf(g_NNTextScratchA, g_NNTextScratchCapacity, L"%d", classNumber);
-                        wcscat(g_NNTextScratchB, g_NNTextScratchA);
-                        GetIDsStringWWithRawFallback(IDS_CLASS_CLOSE, g_NNTextScratchA, g_NNTextScratchCapacity);
-                        wcscat(g_NNTextScratchB, g_NNTextScratchA);
-                        nameText->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(g_NNTextScratchB), 0);
-                        if (transfer != 0)
-                            m_TransferItemName->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(g_NNTextScratchB), 0);
-                    }
-                    else
-                    {
-                        nameText->SetProperty(TEXT_PROP_SET_IDS, (uintptr_t)arch->IDsName, 0);
-                        if (transfer != 0)
-                            m_TransferItemName->SetProperty(TEXT_PROP_SET_IDS, (uintptr_t)arch->IDsName, 0);
-                    }
-                }
-            }
-            nameText->SetProperty(WIN_PROP_LIT, selected, 0);
-        }
+        SetItemName(row, archID, selected, transfer);
 
-        // A dealer outside TRADE_MODE_SHIP, or a ship dealer's non-combinable good, shows no
-        // count unless alwaysShowCount.
         CWinControl* const quantityText = m_ItemQuantity[row];
         if (quantityText != nullptr)
         {
             int shown = count;
-            bool forceZero = false;
-            if (m_DealerMode != 0)
-            {
-                if (static_cast<CNNDealer*>(this)->TradeMode != TRADE_MODE_SHIP)
-                    forceZero = true;
-                else if (good != nullptr && !good->Combinable)
-                    forceZero = true;
-            }
-            bool showCount = false;
-            if (forceZero)
-            {
+            if (m_DealerMode != 0 && (static_cast<CNNDealer*>(this)->TradeMode != TRADE_MODE_SHIP ||
+                                      (good != nullptr && !good->Combinable)))
                 shown = 0;
-                showCount = alwaysShowCount != 0;
-            }
-            else
-            {
-                showCount = shown > 0 || alwaysShowCount != 0;
-            }
-            if (showCount)
+            if (shown > 0 || alwaysShowCount != 0)
             {
                 swprintf(m_TextScratch, 0xff, L"%d", shown);
                 quantityText->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(m_TextScratch), 0);
@@ -2605,43 +2693,7 @@ bool CNNInventory::FillItemRow(int* counter, unsigned archID, int filterMode, in
             }
         }
 
-        CWinControl* const priceText = m_ItemPrice[row];
-        if (priceText != nullptr)
-        {
-            if (price > 0 && mission == 0)
-            {
-                FormatGroupedNumber(m_TextScratch, price, -1);
-                priceText->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(m_TextScratch), 0);
-                priceText->SetProperty(WIN_PROP_LIT, selected, 0);
-                if (transfer != 0)
-                {
-                    m_TransferItemPrice->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(m_TextScratch), 0);
-                    m_TransferItemGoodDeal->ShowAndActivate();
-                    bool showDeal = true;
-                    if (m_DealerMode != 0)
-                        showDeal = static_cast<CNNDealer*>(this)->TradeMode == TRADE_MODE_COMMODITY;
-                    else if (Dealer != nullptr)
-                        showDeal = Dealer->TradeMode == TRADE_MODE_COMMODITY;
-                    if (showDeal)
-                        m_TransferItemGoodDeal->ShowAndActivate();
-                    else
-                        m_TransferItemGoodDeal->HideAndDeactivate();
-                }
-                if (m_ItemGoodDeal[row] != nullptr)
-                    m_ItemGoodDeal[row]->Enable();
-            }
-            else
-            {
-                priceText->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(L""), 0);
-                if (m_ItemGoodDeal[row] != nullptr)
-                    m_ItemGoodDeal[row]->Disable();
-                if (transfer != 0)
-                {
-                    m_TransferItemPrice->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(L""), 0);
-                    m_TransferItemGoodDeal->Disable();
-                }
-            }
-        }
+        SetItemPrice(row, price, mission, selected, transfer);
 
         if (m_CargoMissionText[row] != nullptr)
         {
@@ -2654,11 +2706,7 @@ bool CNNInventory::FillItemRow(int* counter, unsigned archID, int filterMode, in
         if (m_ItemDamage[row] != nullptr)
         {
             m_ItemDamage[row]->SetProperty(BAR_PROP_FILL, 100, (uintptr_t)health);
-            unsigned colour = 0xff2626ff; // bytes ff 26 26 ff
-            if (health >= 70)
-                colour = 0xff30c24b;      // bytes 4b c2 30 ff
-            else if (health >= 30)
-                colour = 0xff26eaf5;      // bytes f5 ea 26 ff
+            unsigned const colour = CCargoBarControl::HealthColour(health);
             m_ItemDamage[row]->SetProperty(BAR_PROP_COLOUR, colour, 0);
             if (transfer != 0)
             {
@@ -2687,98 +2735,13 @@ bool CNNInventory::FillItemRow(int* counter, unsigned archID, int filterMode, in
                 m_EquipToggle[row]->SetProperty(BUTTON_TOGGLE_PROP_SET_STATE, equipped != 0 ? 0 : 1, 0);
         }
 
-        // The good-deal marker; the market is not null-tested.
         if (m_ItemGoodDeal[row] != nullptr && good != nullptr)
-        {
-            int iconIndex = DEAL_GOOD_SELL;
-            unsigned ids = 0;
-            unsigned const baseID = GetClientLocationCurrentBase();
-            if (baseID != 0)
-            {
-                ClientMarket* const market = GetClientLocationBaseMarket(baseID);
-                if (Dealer != nullptr)
-                {
-                    // Against GoodSellPrice and BadSellPrice; unordered falls to DEAL_BAD_SELL.
-                    double const marketPrice =
-                        (double)ClientMarketGetPrice(market, good->ID);
-                    if (marketPrice >= (double)good->GoodSellPrice) // unordered: false
-                    {
-                        iconIndex = DEAL_GOOD_SELL;
-                        ids = IDS_TIP_GOOD_SELL_PRICE;
-                    }
-                    else if (marketPrice > (double)good->BadSellPrice)
-                    {
-                        iconIndex = DEAL_AVERAGE_SELL;
-                        ids = IDS_TIP_AVERAGE_SELL_PRICE;
-                    }
-                    else
-                    {
-                        iconIndex = DEAL_BAD_SELL;
-                        ids = IDS_TIP_BAD_SELL_PRICE;
-                    }
-                }
-                else
-                {
-                    // Against GoodBuyPrice and BadBuyPrice; unordered falls to DEAL_BAD_BUY.
-                    double const marketPrice =
-                        (double)ClientMarketGetPrice(market, Arch2Good(archID));
-                    if (marketPrice <= (double)good->GoodBuyPrice)
-                    {
-                        iconIndex = DEAL_GOOD_BUY;
-                        ids = IDS_TIP_GOOD_BUY_PRICE;
-                    }
-                    else if (marketPrice < (double)good->BadBuyPrice)
-                    {
-                        iconIndex = DEAL_AVERAGE_BUY;
-                        ids = IDS_TIP_AVERAGE_BUY_PRICE;
-                    }
-                    else
-                    {
-                        iconIndex = DEAL_BAD_BUY;
-                        ids = IDS_TIP_BAD_BUY_PRICE;
-                    }
-                }
-            }
-            m_ItemGoodDeal[row]->SetProperty(WIN_PROP_MESH, reinterpret_cast<uintptr_t>(NN_GOOD_DEAL_ICONS[iconIndex]), 0);
-            m_ItemGoodDeal[row]->SetProperty(WIN_PROP_TOOL_TIP, ids, 0);
-            if (transfer != 0)
-            {
-                m_TransferItemGoodDeal->SetProperty(WIN_PROP_TOOL_TIP, ids, 0);
-                m_TransferItemGoodDeal->SetProperty(WIN_PROP_MESH, reinterpret_cast<uintptr_t>(NN_GOOD_DEAL_ICONS[iconIndex]), 0);
-            }
-        }
+            SetDealIcon(row, *good, archID, transfer);
 
         if (m_ItemView[row] != nullptr)
             m_ItemView[row]->SetProperty(WIN_PROP_LIT, selected, 0);
 
-        CWinControl* const mesh = m_ItemMesh[row];
-        if (mesh != nullptr && m_ItemButton[row] != nullptr)
-        {
-            int nameIDs = 0;
-            if (good != nullptr)
-            {
-                mesh->SetUserData((int)row);
-                char const* const icon = good->ItemIcon.Value;
-                if (icon != nullptr)
-                {
-                    mesh->SetProperty(WIN_PROP_MESH, reinterpret_cast<uintptr_t>(icon), 0);
-                    if (transfer != 0)
-                        m_TransferItemMesh->SetProperty(WIN_PROP_MESH, reinterpret_cast<uintptr_t>(icon), 0);
-                }
-                nameIDs = good->IDsName;
-            }
-            else
-            {
-                // The original's two emptyIDs branches issue the same call.
-                mesh->SetProperty(STATIC_PROP_SET_INSTANCE, (uintptr_t)(-1), 0);
-            }
-            mesh->SetProperty(WIN_PROP_RENDER_FLAGS, RENDER_ARG_NO_WIRE_RENDER, RENDER_ARG_NO_COLORING);
-            if (m_InfoCardView != nullptr)
-                m_InfoCardView->SetProperty(WIN_PROP_RENDER_FLAGS, 0, 0);
-            mesh->SetProperty(WIN_PROP_LIT, selected, 0);
-            m_ItemButton[row]->SetProperty(WIN_PROP_LIT, selected, 0);
-            m_ItemButton[row]->SetProperty(WIN_PROP_TOOL_TIP, (uintptr_t)nameIDs, 0);
-        }
+        SetItemMesh(row, good, selected, transfer);
 
         // Grey an unusable, unselected row.
         if (m_ItemButton[row] != nullptr && m_ItemView[row] != nullptr && m_ItemName[row] != nullptr &&
@@ -2800,7 +2763,7 @@ bool CNNInventory::FillItemRow(int* counter, unsigned archID, int filterMode, in
     }
 
     ++*counter;
-    return selected != 0;
+    return selected;
 }
 
 // Build the controls for this window type, then bind the shared rows by name.
