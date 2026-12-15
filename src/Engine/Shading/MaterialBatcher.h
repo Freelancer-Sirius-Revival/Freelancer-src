@@ -89,12 +89,12 @@ public:
                                float sortDepth, unsigned long flags) override;
     Genresult DACOM_API ClearBins() override;
     Genresult DACOM_API NoOp(void* arg) override;
-    Genresult DACOM_API SetEvents(void* newValue) override;
-    Genresult DACOM_API GetEvents(void* arg) override;
+    Genresult DACOM_API SetEvents(IMaterialBatcherEvents* events) override;
+    Genresult DACOM_API GetEvents(IMaterialBatcherEvents** out) override;
     Genresult DACOM_API SetRecordTag(void* value) override;
-    Genresult DACOM_API GetRecordTag(void* arg) override;
+    Genresult DACOM_API GetRecordTag(void** out) override;
     Genresult DACOM_API SetRecordTagContext(void* value) override;
-    Genresult DACOM_API GetRecordTagContext(void* arg) override;
+    Genresult DACOM_API GetRecordTagContext(void** out) override;
 
     const std::vector<BatchRule>& GetRuleList() const { return m_RuleList; }
     // The aggregate wiring: the controlling unknown is the outer, else the non-delegating

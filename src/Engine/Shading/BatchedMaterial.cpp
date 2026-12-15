@@ -47,7 +47,7 @@ unsigned long DACOM_API CBatchedFace::Release()
 
 // Keep the inner controller and borrow its material. A failed creation still returns GR_OK.
 // Retail: 0x06eb4380
-Genresult DACOM_API CBatchedFace::CreateInnerMaterial(void* name)
+Genresult DACOM_API CBatchedFace::CreateInnerMaterial(char const* name)
 {
     // m_InnerController holds a reference; m_Inner is borrowed from it.
     CBatchedMaterial* owner = m_Owner;
@@ -58,7 +58,7 @@ Genresult DACOM_API CBatchedFace::CreateInnerMaterial(void* name)
     }
     AggregatedComponentDesc desc = {};
     desc.Size = sizeof(desc);
-    desc.InterfaceName = (const char*)name;
+    desc.InterfaceName = name;
     desc.Outer = this;
     desc.InnerOut = &owner->m_InnerController;
     desc.Value = nullptr;
@@ -81,7 +81,7 @@ Genresult DACOM_API CBatchedFace::CreateInnerMaterial(void* name)
     {
         char message[8192];
         std::sprintf(message, "Batched material references invalid super type (%s)\n",
-                     (const char*)name);
+                     name);
         g_Fdump(FDUMP_NOTICE, "%s(%d) : NOTICE:General:%s",
               "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\Shading\\Materials\\BatchedMaterial.cpp", 0x159,
               message);
@@ -89,17 +89,15 @@ Genresult DACOM_API CBatchedFace::CreateInnerMaterial(void* name)
     return GR_OK;
 }
 
-Genresult DACOM_API CBatchedFace::SetBatchBin(void* value)
+Genresult DACOM_API CBatchedFace::SetBatchBin(unsigned long bin)
 {
-    CBatchedMaterial* owner = m_Owner;
-    owner->m_BatchBin = (unsigned long)value;
+    m_Owner->m_BatchBin = bin;
     return GR_OK;
 }
 
-Genresult DACOM_API CBatchedFace::GetBatchBin(void** out)
+Genresult DACOM_API CBatchedFace::GetBatchBin(unsigned long* out)
 {
-    CBatchedMaterial* owner = m_Owner;
-    *out = (void*)(owner->m_BatchBin);
+    *out = m_Owner->m_BatchBin;
     return GR_OK;
 }
 

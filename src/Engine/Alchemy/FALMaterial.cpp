@@ -31,13 +31,13 @@ namespace AlchemyImpl
     }
 
     // Retail: 0x062032a0
-    Genresult DACOM_API CFALBatchedMaterialFacet::CreateInnerMaterial(void* /*A*/)
+    Genresult DACOM_API CFALBatchedMaterialFacet::CreateInnerMaterial(char const*)
     {
         return -1;
     }
 
     // Retail: 0x062032b0
-    Genresult DACOM_API CFALBatchedMaterialFacet::SetBatchBin(void* /*A*/)
+    Genresult DACOM_API CFALBatchedMaterialFacet::SetBatchBin(unsigned long)
     {
         return -1;
     }
@@ -50,22 +50,22 @@ namespace AlchemyImpl
     }
 
     // Retail: 0x06203300
-    Genresult DACOM_API CFALBatchedMaterialFacet::Bind(void* /*A*/)
+    Genresult DACOM_API CFALBatchedMaterialFacet::Bind(MaterialSubmitContext*)
     {
         return CFALMaterial::ApplyDefaultRenderPipelineState();
     }
 
     // Retail: 0x06203310
-    Genresult DACOM_API CFALBatchedMaterialFacet::Teardown(void* /*A*/)
+    Genresult DACOM_API CFALBatchedMaterialFacet::Teardown(MaterialSubmitContext*)
     {
         return GR_OK;
     }
 
     // The batched interface accepts submissions without drawing. The material itself rejects them.
     // Retail: 0x062032f0
-    Genresult DACOM_API CFALBatchedMaterialFacet::Submit(void* /*A*/, void* /*B*/, void* /*C*/,
-                                                        void* /*D*/, void* /*E*/, void* /*F*/,
-                                                        void* /*G*/)
+    Genresult DACOM_API CFALBatchedMaterialFacet::Submit(MaterialSubmitContext*, unsigned long,
+                                                        unsigned long, unsigned long, unsigned long,
+                                                        unsigned long, unsigned long)
     {
         return GR_OK;
     }
@@ -80,7 +80,7 @@ namespace AlchemyImpl
         if (Iids::EqualNoNullTest(iid, IID_IBatchedMaterial))
         {
             m_Facet.AddRef();
-            *out = static_cast<IALBatchedMaterial*>(&m_Facet);
+            *out = static_cast<IBatchedMaterial*>(&m_Facet);
             return GR_OK;
         }
         if (Iids::EqualNoNullTest(iid, IID_IMaterial))

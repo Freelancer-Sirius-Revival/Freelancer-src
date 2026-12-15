@@ -478,17 +478,17 @@ struct IMaterialBatcher2 : IDAComponent
     // Returns success; ignores the argument.
     virtual Genresult DACOM_API NoOp(void* arg) = 0;
     // Store and AddRef the events sink, Release the previous one.
-    virtual Genresult DACOM_API SetEvents(void* newValue) = 0;
+    virtual Genresult DACOM_API SetEvents(IMaterialBatcherEvents* events) = 0;
     // Return the events sink with a reference.
-    virtual Genresult DACOM_API GetEvents(void* arg) = 0;
+    virtual Genresult DACOM_API GetEvents(IMaterialBatcherEvents** out) = 0;
     // Set the borrowed record tag (BeginRecord/EndRecord fieldA).
     virtual Genresult DACOM_API SetRecordTag(void* value) = 0;
     // Get the borrowed record tag.
-    virtual Genresult DACOM_API GetRecordTag(void* arg) = 0;
+    virtual Genresult DACOM_API GetRecordTag(void** out) = 0;
     // Set the borrowed tag context (BeginRecord/EndRecord fieldB).
     virtual Genresult DACOM_API SetRecordTagContext(void* value) = 0;
     // Get the borrowed tag context.
-    virtual Genresult DACOM_API GetRecordTagContext(void* arg) = 0;
+    virtual Genresult DACOM_API GetRecordTagContext(void** out) = 0;
 };
 
 struct IMatAnimLibrary : IDAComponent

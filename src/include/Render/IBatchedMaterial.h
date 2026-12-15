@@ -14,11 +14,9 @@ struct MaterialSubmitContext;
 struct IBatchedMaterial : IDAComponent
 {
     // Creates the wrapped inner IMaterial.
-    virtual Genresult DACOM_API CreateInnerMaterial(void* name) = 0;
-    // SetBatchBin and GetBatchBin carry the bin number as a pointer-sized value.
-    virtual Genresult DACOM_API SetBatchBin(void* value) = 0;
-    virtual Genresult DACOM_API GetBatchBin(void** out) = 0;
-    // Bind, Teardown and Submit forward to the inner material's.
+    virtual Genresult DACOM_API CreateInnerMaterial(char const* name) = 0;
+    virtual Genresult DACOM_API SetBatchBin(unsigned long bin) = 0;
+    virtual Genresult DACOM_API GetBatchBin(unsigned long* out) = 0;
     virtual Genresult DACOM_API Bind(MaterialSubmitContext* context) = 0;
     virtual Genresult DACOM_API Teardown(MaterialSubmitContext* context) = 0;
     virtual Genresult DACOM_API Submit(MaterialSubmitContext* context, unsigned long primType,

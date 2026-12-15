@@ -569,9 +569,9 @@ public:
     Genresult DACOM_API QueryInterface(const char* iid, void** out) override;
     unsigned long DACOM_API AddRef() override;
     unsigned long DACOM_API Release() override;
-    Genresult DACOM_API CreateInnerMaterial(void* name) override;
-    Genresult DACOM_API SetBatchBin(void* value) override;
-    Genresult DACOM_API GetBatchBin(void** out) override;
+    Genresult DACOM_API CreateInnerMaterial(char const* name) override;
+    Genresult DACOM_API SetBatchBin(unsigned long bin) override;
+    Genresult DACOM_API GetBatchBin(unsigned long* out) override;
     Genresult DACOM_API Bind(MaterialSubmitContext* context) override;
     Genresult DACOM_API Teardown(MaterialSubmitContext* context) override;
     Genresult DACOM_API Submit(MaterialSubmitContext* context, unsigned long primType, unsigned long start, unsigned long count,

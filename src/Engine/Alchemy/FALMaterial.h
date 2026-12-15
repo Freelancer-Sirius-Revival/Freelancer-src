@@ -7,33 +7,16 @@
 #pragma once
 
 #include "AlchemyInternal.h"
+#include "Render/IBatchedMaterial.h"
 
-// CFALMaterial ("ALMaterial"): a stub material that answers "1.11_IMaterial" itself and
-// "1.11_IBatchedMaterial" through its facet. It is not one of the RegisterComponent names.
-// Its interfaces are an alchemy-local shape (21 and 9 methods), smaller than flmaterials'
-// IMaterial; the method names follow the shared IMaterial / IBatchedMaterial ones.
-//
-// One global instance is built at DLL load by a static initializer. No code in alchemy.dll
-// queries it; the consumer, if any, is outside the module (possibly the
-// Alchemy.useMaterialBatcher path).
+// Alchemy creates one ALMaterial at DLL load. Its IMaterial interface is shorter
+// than FLMaterials', but the batch facet implements the shared IBatchedMaterial.
 namespace AlchemyImpl
 {
     class CFALMaterial;
 
-    // The "1.11_IBatchedMaterial" interface: a facet whose QueryInterface/AddRef/Release
-    // delegate to the outer object.
-    struct IALBatchedMaterial : IDAComponent
-    {
-        virtual Genresult DACOM_API CreateInnerMaterial(void* a) = 0;
-        virtual Genresult DACOM_API SetBatchBin(void* a) = 0;
-        virtual Genresult DACOM_API GetBatchBin(unsigned long* out) = 0;
-        virtual Genresult DACOM_API Bind(void* a) = 0;
-        virtual Genresult DACOM_API Teardown(void* a) = 0;
-        virtual Genresult DACOM_API Submit(void* a, void* b, void* c, void* d,
-                                           void* e, void* f, void* g) = 0;
-    };
-
-    class CFALBatchedMaterialFacet final : public IALBatchedMaterial
+    // QueryInterface and reference counting delegate to the outer material.
+    class CFALBatchedMaterialFacet final : public IBatchedMaterial
     {
     public:
         explicit CFALBatchedMaterialFacet(CFALMaterial* outer) : m_Outer(outer) {}
@@ -42,13 +25,14 @@ namespace AlchemyImpl
         unsigned long DACOM_API AddRef() override;
         unsigned long DACOM_API Release() override;
 
-        Genresult DACOM_API CreateInnerMaterial(void* a) override;
-        Genresult DACOM_API SetBatchBin(void* a) override;
+        Genresult DACOM_API CreateInnerMaterial(char const* name) override;
+        Genresult DACOM_API SetBatchBin(unsigned long bin) override;
         Genresult DACOM_API GetBatchBin(unsigned long* out) override;
-        Genresult DACOM_API Bind(void* a) override;
-        Genresult DACOM_API Teardown(void* a) override;
-        Genresult DACOM_API Submit(void* a, void* b, void* c, void* d, void* e, void* f,
-                                   void* g) override;
+        Genresult DACOM_API Bind(MaterialSubmitContext* context) override;
+        Genresult DACOM_API Teardown(MaterialSubmitContext* context) override;
+        Genresult DACOM_API Submit(MaterialSubmitContext* context, unsigned long primType,
+                                   unsigned long start, unsigned long count, unsigned long ibStart,
+                                   unsigned long indexSpan, unsigned long flags) override;
 
     private:
         CFALMaterial* m_Outer;

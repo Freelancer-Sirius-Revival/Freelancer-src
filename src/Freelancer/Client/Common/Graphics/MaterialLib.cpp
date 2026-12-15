@@ -482,7 +482,7 @@ void RoomBatcherBegin()
     if (batcher == nullptr)
         return;
     batcher->SetBinOrder(1, 1);
-    batcher->SetEvents(static_cast<IMaterialBatcherEvents*>(&s_RoomBatcherSink));
+    batcher->SetEvents(&s_RoomBatcherSink);
 }
 
 // Flush every bin (so the sink sees each record), observer off.

@@ -937,25 +937,22 @@ Genresult DACOM_API CMaterialBatcher::NoOp(void* /*arg*/)
 
 // Publish the replacement before taking its reference, then release the old listener.
 // Retail: 0x06ec99f0
-Genresult DACOM_API CMaterialBatcher::SetEvents(void* newValue)
+Genresult DACOM_API CMaterialBatcher::SetEvents(IMaterialBatcherEvents* events)
 {
-    IMaterialBatcherEvents* newRef = static_cast<IMaterialBatcherEvents*>(newValue);
-    IMaterialBatcherEvents* old = m_Events;
-    m_Events = newRef;
-    if (newRef != nullptr)
-        newRef->AddRef();
+    IMaterialBatcherEvents* const old = m_Events;
+    m_Events = events;
+    if (events != nullptr)
+        events->AddRef();
     if (old != nullptr)
         old->Release();
     return GR_OK;
 }
 
 // Retail: 0x06ec9a20
-Genresult DACOM_API CMaterialBatcher::GetEvents(void* arg)
+Genresult DACOM_API CMaterialBatcher::GetEvents(IMaterialBatcherEvents** out)
 {
-    // Hand out the current pointer, then read the member again for AddRef.
-    IMaterialBatcherEvents* initial = m_Events;
-    *static_cast<IMaterialBatcherEvents**>(arg) = initial;
-    if (initial != nullptr)
+    *out = m_Events;
+    if (m_Events != nullptr)
         m_Events->AddRef();
     return GR_OK;
 }
@@ -969,11 +966,11 @@ Genresult DACOM_API CMaterialBatcher::SetRecordTag(void* value)
 }
 
 // Retail: 0x06ec9a50
-Genresult DACOM_API CMaterialBatcher::GetRecordTag(void* arg)
+Genresult DACOM_API CMaterialBatcher::GetRecordTag(void** out)
 {
-    if (arg == nullptr)
+    if (out == nullptr)
         return GR_GENERIC;
-    *(void**)arg = m_RecordTag;
+    *out = m_RecordTag;
     return GR_OK;
 }
 
@@ -986,10 +983,10 @@ Genresult DACOM_API CMaterialBatcher::SetRecordTagContext(void* value)
 }
 
 // Retail: 0x06ec9a80
-Genresult DACOM_API CMaterialBatcher::GetRecordTagContext(void* arg)
+Genresult DACOM_API CMaterialBatcher::GetRecordTagContext(void** out)
 {
-    if (arg == nullptr)
+    if (out == nullptr)
         return GR_GENERIC;
-    *(void**)arg = m_RecordTagContext;
+    *out = m_RecordTagContext;
     return GR_OK;
 }
