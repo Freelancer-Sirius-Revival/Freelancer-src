@@ -28,7 +28,7 @@ This is `AggDesc14` from `src/include/DACOM/DACOM.h`, the 0x14 descriptor that e
 | `+0x10` | inner non-delegating `IUnknown` (vptr, counter, back reference) |
 | `+0x1C` | controlling unknown (the inner one by default) |
 | `+0x20` | `bAggregated` (an outer unknown is set) |
-| `+0x24` | `bLoaded` (after a successful `LoadSystemComponents`) |
+| `+0x24` | `m_Loaded` (after a successful `LoadSystemComponents`) |
 
 QI for `ISystemContainer`, `IAggregateComponent` and `ISystemComponent` returns the same pointer (offset 0). QI for `IDAConnectionPointContainer` returns offset 4. An unknown IID is forwarded to the inner unknowns of the children. If none answers, the result is `0xFFFFFFFD` and `*out = 0`.
 
@@ -49,18 +49,13 @@ A child node (`0x14` bytes) holds `Next`, the inner `IUnknown*`, the created obj
 3. For each non-empty line, `CreateInstance(name)` with the container as the outer unknown, and a NOTICE through `FDUMP` ("Loading '%s' [%s] returned %s").
 4. If the container is not aggregated, its `Initialize` is called at the end. It initialises the children.
 
-The original does not call `CloseSection`. If QI or `OpenSection` fails, the function returns OK, creates no children and does not set `bLoaded`. If `DALib` receives null Pipeline and Sound pointers, check the parser and the `[System]` section first.
+The original does not call `CloseSection`. If QI or `OpenSection` fails, the function returns OK, creates no children and does not set `m_Loaded`. If `DALib` receives null Pipeline and Sound pointers, check the parser and the `[System]` section first.
 
 The components of the `[System]` section are set in `bin/DACOM.INI` (VMeshLibrary, DirectX9, SoundManager, SoundStreamer, TextureLibrary, MaterialAnimation, MaterialBatcher, Alchemy, FxRuntime).
 
-## Behaviour that the decomp repeats literally
+## Component ownership and shutdown
 
-The decomp reproduces the behaviour of the original without any guards of its own:
-
-- There are no null checks where the original has none (child QI, container forwarding, factory).
-- `Tail` stays stale after a failed `Initialize`.
-- `Shutdown` returns the same EAX value as the original.
-- `AddComponent` restores `Outer` and `InnerOut` on success too.
-- `DllMain` `DETACH` does nothing.
-
-No differences are known. In `bin/DACOM.INI` the library is listed by name and found through `DllPath` (`.\`).
+- `LinkAndProbeNode` keeps a reference to the inner `IUnknown`. It borrows `ISystemComponent` and `IAggregateComponent` until that reference is released.
+- If the last child fails `Initialize`, removing its node leaves `m_Tail` pointing to the old node.
+- `Shutdown` calls each child that implements `ISystemComponent`. It returns the last child's result, `GR_OK` if that child lacks the interface, or the container pointer value if the list is empty.
+- `AddComponent` restores `Outer` and `InnerOut` on both success and failure.

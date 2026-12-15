@@ -1,14 +1,16 @@
 # Initial world, save games and new-character templates
 
-`InitialWorld.ini` sets the starting faction relations and gate locks. Character templates supply the initial player data, and `.fl` saves record the state of each character. `INI_Reader` reads all three as INI text after any decoding.
+`InitialWorld.ini` sets the starting faction relations and gate locks. Character templates supply the initial player data, and `.fl` saves record the state of each character. `INIReader` reads all three as INI text after any decoding.
 
 **File locations**
+
+The default user directory is `<Documents>\My Games\Freelancer`. [`[Paths]`](decomp_extended.md#paths) controls its folder names and whether the root is Documents or the folder above `EXE`.
 
 | File | Where | Found by |
 |---|---|---|
 | `InitialWorld.ini` | Data folder | `freelancer.ini` `[Freelancer] initial_world` (server) and `[Data] Groups` (reputation); see [freelancer-ini.md](freelancer-ini.md) |
-| Character saves `<name>.fl` | `<My Documents>\My Games\Freelancer\Accts\<account folder>\` in single-player, `...\Accts\MultiPlayer\<account folder>\` for a multiplayer server | every `*.fl` in an account folder is a character; the single-player account folder is the account name, the multiplayer one is a hash of it |
-| `Restart.fl`, `AutoSave.fl` | same folder | reserved file names (see below) |
+| Character saves `<name>.fl` | `Accts\<account folder>\` under the user directory in single player, `Accts\MultiPlayer\<account folder>\` on a multiplayer server | The account folder is the account name in single player and a hash of it in multiplayer. |
+| `Restart.fl`, `AutoSave.fl` | Single-player account folder | Reserved names by default (see below) |
 | `NewCharacter.fl` (single-player), `MPNewCharacter.fl` (multiplayer), `NewPlayer.fl` | **directory of the running executable** | fixed names. The repository's `bin` folder contains `MPNewCharacter.fl` and `NewPlayer.fl`; `NewCharacter.fl` is not present in this checkout. |
 
 ## Container format of `.fl` files
@@ -181,9 +183,9 @@ house = 0.5, grp_a
 
 ## `Restart.fl` and `AutoSave.fl`
 
-* `Restart.fl` is created in an account folder by `PlayerDB::CreateRestartFile`: the decoded `NewPlayer.fl` template, followed by the full text of the initial-world file (`initial_world`), written as a normal encoded save.
+* [`PlayerDB::CreateRestartFile`](../../src/Game/Server/PlayerDB.cpp#L1331) appends the initial-world file (`initial_world`) to the decoded `NewPlayer.fl` template. By default, single player reuses the resulting `Restart.fl` on later logins.
 * Single player saves automatically to `AutoSave.fl`. Multiplayer updates the selected character's own file.
-* Both names are reserved: they are recognised by name (case-insensitively) when the character list is built.
+* Under [`[Saves]`](decomp_extended.md#saves), set `reuse_restart_file = false` to rebuild the starting save at each login. `restart_file_name` changes the reserved name without the `.fl` extension. The old name then counts as an ordinary save.
 
 ## Writers
 
@@ -195,7 +197,7 @@ Multiplayer saves go to `temp.fl` first. The server replaces the character file 
 
 ## See also
 
-* [parsers.md](parsers.md) for the reader grammar and the `FileMap`/`open_memory` behaviour.
+* [parsers.md](parsers.md) for the reader grammar and the `FileMap`/`OpenMemory` behaviour.
 * [server.md](server.md) for the server-side view of character files and templates.
 * [world-data.md](world-data.md) for the `NewCharDB` table and the reputation groups.
 * [missions-saves.md](missions-saves.md) and [missions.md](missions.md) for the mission and trigger sections stored in a save.

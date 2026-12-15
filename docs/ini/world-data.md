@@ -4,11 +4,10 @@ When the game builds the world, `Common.dll` follows the entries in [`freelancer
 
 `DataConfig::Startup` reads `[Data]` in file order. `GetFileSysPath(..., nullptr)` resolves relative paths against `[Freelancer] data path`. Paths beginning with `\` or with `:` as their second character pass through unchanged.
 
-[`INI_Reader`](parsers.md) accepts both binary BINI (most retail data) and plain text (common in mods). It matches section and key names without regard to case and returns every occurrence of a repeated key. Individual loaders decide whether to append, replace or ignore the next value.
+[`INIReader`](parsers.md) accepts both binary BINI (most retail data) and plain text (common in mods). It matches section and key names without regard to case and returns every occurrence of a repeated key. Individual loaders decide whether to append, replace or ignore the next value.
 
 * `id` means a 32-bit nickname hash from `CreateID`. Factions and groups use the 16-bit `MakeID` hash.
-* "Whole value" means `GetValueString()` returns all parameters, including commas. `[n]` means `get_value_*(n)`, counting from zero.
-* "Not validated" means the loader checks neither the range nor the set of permitted values.
+* `GetValueString()` returns the whole value, including commas. `[n]` selects a single field, counting from zero.
 * Examples use synthetic data.
 
 ---
@@ -157,7 +156,7 @@ Common leaves other headers to the server, Content and client. See [systems and 
 
 One file per universe base, named by the `[Base] file =` value in `universe.ini` and resolved against the data path. A base whose `file` is empty is reported as an error. If the file cannot be opened, an error with the resolved path is logged. Headers other than `Base`/`BaseInfo`/`Room` log "Invalid ini block".
 
-**`[Base]` or `[BaseInfo]`** (`read_Base_block`). Unknown keys log "Invalid ini data" (the block is still processed).
+**`[Base]` or `[BaseInfo]`** ([`ReadBaseBlock`](../../src/Game/Common/Bases/BaseData.cpp#L164)). Unknown keys log `Invalid ini data` and loading continues.
 
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
@@ -166,7 +165,7 @@ One file per universe base, named by the `[Base] file =` value in `universe.ini`
 | `price_variance` | float | 0.0 | `[0]`. Not validated. | same |
 | `ship_repair_cost` | float | 0.33 (`[Bases] default_ship_repair_cost`) | `[0]`. Not validated. | same |
 
-**`[Room]`** (`read_Room_block`, repeatable, one block per room).
+**`[Room]`** ([`ReadRoomBlock`](../../src/Game/Common/Bases/BaseData.cpp#L202)). Define one block per room.
 
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
@@ -218,7 +217,7 @@ Set at least one inventory limit, transaction type, price multiplier, level or r
 
 ## 5. Room files (`RoomData`)
 
-`RoomData::ReadFromINI(path)` opens room files relative to the Data directory. If opening fails, it silently returns an empty room. For NPC placement, `enumerate_CharacterPlacement_ini` reopens the file and passes each `[CharacterPlacement]` to a client callback.
+`RoomData::ReadFromINI(path)` opens room files relative to the Data directory. If opening fails, it silently returns an empty room. [`EnumerateCharacterPlacementINI`](../../src/Game/Common/Bases/RoomData.cpp#L736) reopens the file and passes each `[CharacterPlacement]` to the client.
 
 Headers are case-insensitive. Obsolete sections and keys only produce warnings or errors.
 
@@ -495,7 +494,7 @@ Example (synthetic): `shield_mod = shield_type_a, 0.75`.
 
 Room files can use slider setting names as priorities (section 5). The loader accepts any name. Looking up an undefined feature later logs a warning and treats it as enabled.
 
-Retail used `fps_20_cap` and `fps_30_cap` to limit frame rates on bases to 20 or 30 fps. The [decomp removes those limits](../deviations.md#always-on-modern-improvements). Only `[Graphics] max_fps` (default 200) applies.
+Retail used `fps_20_cap` and `fps_30_cap` to limit frame rates on bases to 20 or 30 fps. The [decomp removes those limits](../deviations.md#built-in-client-and-server-changes). Only `[Graphics] max_fps` (default 200) applies.
 
 ---
 
@@ -528,10 +527,10 @@ Two `[Log]` settings in `decomp_extended.ini` apply to this file and the optiona
 
 ## 14. Keys present in the `bin\freelancer.ini` vs. what Common reads
 
-The `[Data]` section of `bin\freelancer.ini` also contains client-only keys that Common's dispatcher does **not** handle (`fonts`, `rich_fonts`, `sounds`, `voices`, `effects`, `effect_shapes`, `debris`, `intro`, `HUD`, `igraph`, `gate_tunnels`, `jump_effect`); those belong to the client dispatcher. Keys that Common handles and are present in the file in `bin\`: `universe`, `constants`, `equipment`, `solar`, `ships`, `asteroids`, `explosions`, `loadouts`, `bodyparts`, `costumes`, `bases`, `goods`, `markets`, `PetalDB`, `groups`, `fuses`, `WeaponModDB`, `NewCharDB`, `rtcslider`. The `[Error]` section of `bin\freelancer.ini` contains only `log` lines.
+The [`freelancer.ini` file list](freelancer-ini.md#data) identifies the loader for each entry. Common reads the shared entries in section 1. The client separately loads [interface and effects files](client-ui-config.md#43-data-file-loads), including fonts, sounds, HUD definitions and jump effects.
 
 ## See also
 
-* [parsers.md](parsers.md): `INI_Reader` grammar and number parsing.
+* [parsers.md](parsers.md): `INIReader` grammar and number parsing.
 * [freelancer-ini.md](freelancer-ini.md): the file that holds `[Data]` and `[Error]`.
 * [systems-and-bases.md](systems-and-bases.md), [archetypes-and-equipment.md](archetypes-and-equipment.md), [data-driven-files.md](data-driven-files.md), [saves-and-initial-world.md](saves-and-initial-world.md).

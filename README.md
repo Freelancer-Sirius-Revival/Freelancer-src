@@ -4,8 +4,8 @@ Freelancer Decomp reconstructs the **Freelancer** client, dedicated server and e
 in C++ from the original game binaries (Digital Anvil / Microsoft, 2003). It runs on Windows
 10 and 11 and requires game data from an existing installation.
 
-The [documentation](docs/README.md) calls this project "the decomp" and uses "original" or
-"retail" for Freelancer 1.1.
+See the [documentation](docs/README.md) for configuration, modding and development guides.
+The original game version used for comparison is Freelancer 1.1.
 
 ## Prerequisites
 
@@ -74,7 +74,7 @@ preserves the original network packet and save file formats.
 - **Display.** The client uses Direct3D 9 and starts in a borderless window at desktop
   resolution. Widescreen cameras show more to the sides while the interface keeps its 4:3
   proportions. Set `[Display] mode` to `fullscreen` or `window` for the other modes.
-- **Defaults.** You can restore the original values for [34 client settings](docs/deviations.md#defaults-that-differ-from-the-original).
+- **Defaults.** You can restore the [original client defaults](docs/deviations.md#defaults-that-differ-from-the-original).
   Windowed gamma correction and mouse-wheel scrolling are built in. The client skips the
   startup CPU benchmark and removes the separate frame rate cap at bases.
 - **Bug fixes.** Most [fixes](docs/retail_bugs_fixed.md) are always active. Five
@@ -92,7 +92,7 @@ preserves the original network packet and save file formats.
 
 Use `decomp_extended.ini` to adjust display options, interface behaviour, gameplay limits
 and values that Freelancer 1.1 hardcodes. The [settings reference](docs/ini/decomp_extended.md)
-lists 519 keys in 108 sections.
+lists the default, valid range and reader for each key.
 
 The game reads `DATA\decomp_extended.ini` first, then applies overrides from the file beside
 the executable. To override a mod setting, uncomment the corresponding key in the local
@@ -106,11 +106,12 @@ template and change its value. Keys missing from both files use the built-in def
   addresses or exported names are incompatible. This includes server plugins, hook libraries
   and client DLL mods.
 
-## Code explorer
+## Code Explorer
 
 Run the [Code Explorer](tools/explorer/README.md) locally with Python to browse source files,
 follow symbol references and inspect module dependencies, class hierarchies, INI keys and
-original code addresses. The architecture guides link directly to the relevant code.
+original code addresses. Search by symbol, setting or phrase to open a matching source file,
+document or guide section.
 
 ## Repository layout
 

@@ -1,65 +1,17 @@
 # Retail bugs fixed in the decomp
 
-Most fixes leave gameplay unchanged with the stock data. [retail_bugs_kept.md](retail_bugs_kept.md) lists bugs the decomp preserves. Simple safeguards such as null checks, bounds on copies and initial values for memory the original never writes are [grouped in deviations.md](deviations.md#all-modules-guards-against-faults-the-original-also-has). Each has a comment in the source.
+Find a fix by ID, module or symptom. Each row describes the original behaviour, the correction and where to see it. The [screenshots](#before-and-after-screenshots) compare rendering and interface changes.
 
-Five fixes are [off by default](retail_bugs_kept.md#kept-by-default-a-fixes-key-switches-the-fix-on) because they affect game balance, NPC combat or looting, or reveal previously hidden nebula effects. To enable one, set its key to `true` in the [`[Fixes]` section](ini/decomp_extended.md#fixes) of `decomp_extended.ini` and restart. Client settings apply to freelancer.exe. Server settings apply to the server, including the local server in single player.
+## Fix settings
 
-[All other fixes are always on](deviations.md#fixes-always-on-and-opt-in). These cover crashes, hangs, memory corruption, effects that fail to play as specified in the game data, HUD and info-card errors, and server bugs with no gameplay trade-off.
+A dash in the **Key** column means the fix is always active. Six fixes have switches under [`[Fixes]`](ini/decomp_extended.md#fixes) in `decomp_extended.ini`. Restart the game or server after editing the file. Server settings also apply to the local server in single player.
 
-With stock data, players may notice the following changes from always-on fixes.
+- **On by default.** Trade lane entry audio waits until the ship joins the lane. Set `tradelane_entry_timing = false` to restore the original timing (CB-203).
+- **Off by default.** Five fixes affect game balance, NPC behaviour or nebula effects. See [optional fixes](retail_bugs_kept.md#optional-gameplay-and-visual-fixes) before enabling them individually.
 
-- EN-012:- EN-012: a few character meshes are no longer culled early at the screen edge.
-- EN-021, EN-022: the Kusari battleship's engine glow blends smoothly by throttle, and the Rheinland capital ships' engine smoke shifts along the emitter's Z axis with throttle.
-- EN-049: in windowed mode, vertical sync stays active after a display mode change.
-- EN-050: hides the grey circle beside text fields when the input method editor (IME) is off.
-- EN-205: GPUs with more than 4032 MB of VRAM no longer wrap the reported video memory counter and trigger false low-VRAM graphics downgrades.
-- CO-032: the multiplayer character list and chat player list sort prefix names (such as `Bob` before `Bob2`) consistently.
-- GA-002: a fleeing NPC trader far from its lane ring runs towards the ring.
-- GA-053: if the player stays away, an escort with call-back lines calls every 30 s. The mission fails on the fifth call.
-- GA-054, GA-055: random-mission traffic exclusion spheres no longer suppress NPC traffic in other systems, and lawful random missions no longer select asteroid-field exclusion clearings.
-- GA-070: NPC docking requests include a randomly chosen member number after the dash in the ship's name.
-- GA-071: objects near several players in multiplayer are updated once per server step instead of once per player.
-- GA-073: in multiplayer a solar spawned at run time (a random mission's weapon platform) shows its gun shots, lights and effects.
-- GA-074: in multiplayer the server leaves the same asteroid cubes empty as the clients.
-- GA-160, GA-209, GA-210: in multiplayer, buying the same ship again, buying a second ship in one visit, or leaving/selling random-mission loot no longer triggers a false anti-cheat kick at undock.
-- GA-202: the server counts each disconnection it initiates only once, so it no longer drops the next player to connect.
-- GA-206: missiles on multiplayer servers stay within their turn rate and speed limits.
-- GA-207, GA-208: the server no longer hangs when an NPC on a goto guide is asked to flee, or when an NPC scans another that carries mission cargo.
-- GA-211: in multiplayer, ships no longer appear to jump backwards when they launch from a docking ring.
-- GA-212: a failed multiplayer character save leaves the previous file in place.
-- CA-021: a stale list highlight is cleared.
-- CA-026: the nav map shows every member of a group of three or more.
-- CA-030: in multiplayer, Respawn after the character was deleted or renamed on the server shows the character list instead of crashing.
-- CA-031: Load Game and Save Game lists show minutes even with a four-digit year.
-- CB-003: a used item's listed price can differ by one credit.
-- CB-016: the jump tunnel uses its intended brighter blue colour curve.
-- CB-020: while single player is paused, every contact keeps its own bracket after an object was removed.
-- CB-025: the sun's lens flare and glare fade cleanly behind nebulae and asteroid fields.
-- CB-055: removing an object before its explosion light finishes animating no longer crashes the client. Beam bolts can carry dynamic lights.
-- CB-070: main menu entries use the same height for hover and click detection at every resolution.
-- CB-072: when automatic group editing is enabled, post-launch changes go into group 1 instead of the group selected on the previous flight.
-- CB-073: the base location frame no longer flickers when opening a dealer with transition scripts disabled.
-- CB-074: the trade button of the target panel no longer flashes up when the panel is maximized.
-- CB-131: a waypoint in another system is no longer removed when the ship reaches its coordinates, and the player's own nav map marker no longer sets a waypoint at the ship.
-- CB-132: closing the window while a dialog runs ends the game.
-- CB-134: the game no longer runs fast while the server filter dialog is open.
-- CB-136: after a launch or a load the ship's auto level and level camera follow the HUD toggles.
-- CB-137, CB-202: in multiplayer the client sends the actual throttle and regular position updates, keeping ships in sync even during steady flight.
-- CB-138, CB-142: multi-barrel launchers play their firing sound reliably and show a muzzle flash on every barrel.
-- CB-139, CB-141, CB-143, CB-173: HUD and info-card fixes — "Faction: None" instead of blank, mission waypoint names instead of "Unknown Object", mission-created base infocards, and usable shield capacity in equipment stats.
-- CB-140: trade lane lights switch back on after a disruption ends.
-- CB-203: the entry sound waits until the player joins the trade lane.
-- CB-204: Ship Repair opens in the current camera view without a two-second wait.
-- CB-160, CB-161: clicking a dealer twice or during a room transition opens cleanly without stalling.
-- CB-162: the first item of each list in a base's information is aligned with the others.
-- CB-163, CB-164: the cursor no longer jumps to the window's centre, and starts in full screen where the Windows cursor is.
-- CB-165: long NPC pilot names are shown whole.
-- CB-166, CB-167, CB-168, CB-171: no stutter on switching to third-person view, no flicker of the maneuver panel after undock or item stats, and no blink of the trade button.
-- CB-172: the music test sound plays after the base music has ended.
-- CB-174: third-person camera sway scales consistently at every frame rate.
-- CB-190: the game ends cleanly after quitting, even within 45 s of leaving the multiplayer server list.
+The [error handling reference](deviations.md#all-modules-guards-against-faults-the-original-also-has) covers routine null checks, bounds checks and initial values. See [retained bugs](retail_bugs_kept.md) for behaviours kept for compatibility.
 
-IDs are unique across this page and [retail_bugs_kept.md](retail_bugs_kept.md). The table is ordered by module.
+## Fixes by module
 
 | Id | Key (default) | Module, function | Original | Decomp | When it happens | Visible difference |
 |---|---|---|---|---|---|---|
@@ -220,7 +172,7 @@ IDs are unique across this page and [retail_bugs_kept.md](retail_bugs_kept.md). 
 | EN-048 | - | Thorn.dll, `ThornEventTypeDebugName` (`src/Engine/Thorn/ThornScene.cpp`) | The name table at `06F5E1E8` lists entries 6 to 12 in an order that does not follow the event type numbers. | Orders entries by event type number. | Stock game, rare: the warning "Failed to create event of type %d(%s)" when a secondary entity is not found. | The warning names the correct event type. |
 | EN-206 | - | Thorn.dll, `LoadPointsInternal` of the spline path (`src/Engine/Thorn/SplinePath.cpp`) | For a path of 0 points `FUN_06f21ca0` leaves the vectors empty, and `FUN_06f22630` then stores through the null time vector (`+0x38`). | Leaves an empty path. | A modded `.thn` script with a spline path of no points. | None (retail crashes). |
 
-## Pictures of visible fixes
+## Before and after screenshots
 
 Each pair shows the original on the left and the fix on the right. CB-177 adds a third panel to show the difference.
 

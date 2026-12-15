@@ -14,15 +14,15 @@ See also [weapons](archetypes-weapons.md), [ships, solars and asteroids](archety
 | `asteroids` | `LoadAsteroids` | `Asteroid`, `AsteroidMine`, `DynamicAsteroid` |
 | `explosions` (and `debris`, the same file) | `LoadSimples` | `Simple`, `Explosion` |
 
-Any other section name in these files is skipped without a message ([ArchetypeLoader.cpp:453](../../src/Game/Common/Archetypes/ArchetypeLoader.cpp#L453)). The files are read as BINI or text by `INI_Reader` ([parsers.md](parsers.md)); section and key names are case-insensitive.
+Any other section name in these files is skipped without a message ([ArchetypeLoader.cpp:453](../../src/Game/Common/Archetypes/ArchetypeLoader.cpp#L453)). The files are read as BINI or text by `INIReader` ([parsers.md](parsers.md)); section and key names are case-insensitive.
 
 ## Value notation used on these pages
 
 | Type | Getter | Notes |
 |---|---|---|
-| `int` | `get_value_int(i)` | MSVCRT `atoi` of the parameter: decimal only, wraps modulo 2^32, no hex. |
-| `float` | `get_value_float(i)` / `value_num(i)` | `ParseNumber` (accepts `0x` hex etc. in text files); stored as `float` unless noted. |
-| `bool` | `get_value_bool(i)` | Text files accept exactly `true`/`1`/`false`/`0` (case-insensitive); anything else logs "Invalid bool value" and gives `false`. |
+| `int` | `GetValueInt(i)` | MSVCRT `atoi` of the parameter: decimal only, wraps modulo 2^32, no hex. |
+| `float` | `GetValueFloat(i)` / `ValueNum(i)` | `ParseNumber` (accepts `0x` hex etc. in text files); stored as `float` unless noted. |
+| `bool` | `GetValueBool(i)` | Text files accept exactly `true`/`1`/`false`/`0` (case-insensitive); anything else logs "Invalid bool value" and gives `false`. |
 | `str` (whole value) | `GetValueString()` | The entire right-hand side, commas included, as one string. |
 | `str[i]` | `GetValueString(i)` | One comma-separated parameter, trimmed. |
 | `id` | `CreateID(string)` | 32-bit hash of the text (lower-cased first, text truncated at 255 chars, null gives 0). Records are stored and looked up by this hash, so nicknames are case-insensitive and two names with the same hash collide. Used for every "nickname" and every reference to another record. |
@@ -32,13 +32,12 @@ The **Default** column lists constructor values. Omitting a key preserves the de
 
 ## Loader behaviour (all archetype files)
 
-* The loader creates a record at each `[Section]` header and calls `read()` for each key in file order. On the client, [`ICliObj::Read`](client-world-fx-archetypes.md) handles unrecognised keys and decides which to report.
-* On the server, unknown keys in `Ship`, `Solar` and equipment records are silently ignored. The loader calls `SinglePlayer()` and discards the result. For `Asteroid`, `DynamicAsteroid`, `Motor` and `Explosion` it never checks the return value of `read()`.
+* The loader reads each section in file order. On the client, [`ICliObj::Read`](client-world-fx-archetypes.md) handles keys that the shared loader skips.
+* The server ignores unknown keys in `Ship`, `Solar`, equipment, `Asteroid`, `DynamicAsteroid`, `Motor` and `Explosion` records.
 * The client companion for the **last successfully inserted record** reads subsequent `[LOD]` sections. Common.dll skips them.
 * Records without a `nickname` fail with "Loaded '%s' has no nickname .. not adding to database".
 * For repeated nicknames, the loader keeps the first `Equipment`, `Asteroid`, `DynamicAsteroid`, `Ship` or `Simple` record. Only `Ship` and `Simple` produce warnings. The ship warning reads "nickname = %s value is not unique".
-* A duplicate `Solar` updates only ids_name, ids_info, hit_pts, explosion_arch, explosion_resistance, mass, rotation_inertia and toughness. The loader calls `CRootArchetype::Redefine` and then copies `toughness`. `DataConfig` never selects the separate reload path for duplicates.
-
+* A duplicate `Solar` updates only `ids_name`, `ids_info`, `hit_pts`, `explosion_arch`, `explosion_resistance`, `mass`, `rotation_inertia` and `toughness`.
 * An empty result ("contains no new definitions") logs a warning naming the file for `equipment`, `solar`, `ships`, `asteroids`, `explosions`, `loadouts`.
 * `Archetype::LoadEquipment` also creates the shared `BEAM_ARCH` engine archetype after every file, whether or not the file opened.
 
@@ -46,12 +45,12 @@ The **Default** column lists constructor values. Omitting a key preserves the de
 
 `inherit = <nickname>` copies a previously loaded record of the same kind into the record being read and must come **before** the keys that should override it. The nickname of the record being read is preserved. Details that differ per kind:
 
-* **Equipment** ([ArchetypeEquipment.cpp:112](../../src/Game/Common/Archetypes/ArchetypeEquipment.cpp#L112)): the donor is looked up in the equipment database; if the donor's class differs from the record's class nothing is copied (no message). A missing donor logs "'inherit' failed. couldn't find %s". `Armor` donors are not copied at all (that class falls to the empty arm of the copy switch). `Gun`, `ShieldGenerator`, `Munition`, `Mine`, `CounterMeasure`, the droppers and all leaf classes copy their own fields.
-* **Ship**, **Solar**, **Asteroid**: handled by the loader before `read()` is called ([ArchetypeLoader.cpp:301](../../src/Game/Common/Archetypes/ArchetypeLoader.cpp#L301), [:366](../../src/Game/Common/Archetypes/ArchetypeLoader.cpp#L366), [:408](../../src/Game/Common/Archetypes/ArchetypeLoader.cpp#L408)); see the ship page for exactly which fields are copied. A missing donor logs a warning (Ship, Asteroid) or is silently ignored (Solar).
+* [Equipment](../../src/Game/Common/Archetypes/ArchetypeEquipment.cpp#L112) can inherit only from the same class. A missing parent logs `'inherit' failed. couldn't find %s`. A class mismatch silently skips the copy. `Armor` never copies any fields.
+* [Ships](../../src/Game/Common/Archetypes/ArchetypeLoader.cpp#L301) and [asteroids](../../src/Game/Common/Archetypes/ArchetypeLoader.cpp#L408) log a warning if the parent is missing. [Solars](../../src/Game/Common/Archetypes/ArchetypeLoader.cpp#L366) skip missing parents silently. See [which fields each type copies](archetypes-ships-solars-asteroids.md).
 
 ### Cross-record references
 
-Define a parent before using `inherit`. Equipment also needs earlier definitions for `loot_appearance` and `pod_appearance`. A target defined later in the file or in a later `[Data]` entry fails the lookup (`ArchDB::Get(...) failed`) and leaves the reference empty.
+Define `loot_appearance` and `pod_appearance` targets before the equipment that uses them. If a target appears later in the file or in a later `[Data]` entry, the lookup fails (`ArchDB::Get(...) failed`) and leaves the reference empty.
 
 The game resolves references stored only as an `id`, such as `explosion_arch`, `projectile_archetype`, `motor` and `loadout`, when it first uses them.
 
@@ -107,8 +106,6 @@ Added by the base class of all 25 equipment kinds ([ArchetypeEquipment.cpp:112](
 | `volume` | float | 0.0 | Cargo volume. | [L368](../../src/Game/Common/Archetypes/ArchetypeEquipment.cpp#L368) |
 | `tractored_explosion` | id | 0 | Explosion played when tractored. | [L375](../../src/Game/Common/Archetypes/ArchetypeEquipment.cpp#L375) |
 | `lootable` | bool | true | Can drop as loot. | [L381](../../src/Game/Common/Archetypes/ArchetypeEquipment.cpp#L381) |
-
-(`hit_pts` is tested again in `CEquipmentArchetype::Read` but can never be reached because `CRootArchetype::Read` consumes it first.)
 
 ## Attached equipment keys (`CAttachedEquipmentArchetype::Read`)
 
@@ -310,7 +307,7 @@ Defines a missile/torpedo motor referenced by `motor =` of a `Munition`. Parsed 
 
 ## `[Explosion]` (equipment, solar, ship and explosion files)
 
-Explosion records are stored by nickname in a map ([ArchetypeLoader.cpp:724](../../src/Game/Common/Archetypes/ArchetypeLoader.cpp#L724), [ArchetypeMisc.cpp:177](../../src/Game/Common/Archetypes/ArchetypeMisc.cpp#L177)). Only the **first** `nickname` in a section counts (later ones are ignored); keys that appear before it are ignored. If the nickname already exists, the existing record is reused and the new keys overwrite its fields (a reset happens only on reload). Unknown keys are ignored.
+Put `nickname` first in each [explosion section](../../src/Game/Common/Archetypes/ArchetypeLoader.cpp#L724). The [parser](../../src/Game/Common/Archetypes/ArchetypeMisc.cpp#L177) ignores preceding keys, later `nickname` lines and unknown keys. A second section with the same name updates only the fields it supplies, except on reload when the record resets.
 
 | Key | Type | Default | Meaning | Source |
 |---|---|---|---|---|

@@ -13,7 +13,7 @@ An `[Effect]` nickname links a visual effect to its sound and lighting. [Archety
 | `fuses` (repeatable) | queued by Common (`FuseDB::AddFuseINIFile`), loaded by `ClientFuseDB::LoadAll` ([ClientFuse.cpp:876](../../src/Freelancer/Client/Space/Effects/ClientFuse.cpp#L876)); the server reads the same files ([server.md](server.md)) | At every system load of the player (space entry), before the system file is read ([SpaceApp.cpp:857](../../src/Freelancer/Client/Space/SpaceApp.cpp#L857)). |
 | (literal) `fx\lightanim.ini` | `LightAnimationLoad` ([GameLight.cpp:237](../../src/Freelancer/Client/Common/Graphics/GameLight.cpp#L237)) | At every system load of the player (space entry), before the system file is read ([SpaceApp.cpp:855](../../src/Freelancer/Client/Space/SpaceApp.cpp#L855)). |
 
-A file that does not open is skipped silently by all of these loaders (no message). Header and key names are case-insensitive; the notation (`str`, `id`, `float`, ...) is the one explained in [client-world-fx.md](client-world-fx.md#notation).
+The loaders silently skip files they cannot open. See [value types](client-world-fx.md#notation) for `str`, `id` and `float`.
 
 ## 1. Effect archive files (`[Data] effects`)
 
@@ -34,7 +34,7 @@ A file that does not open is skipped silently by all of these loaders (no messag
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
 | `nickname` | id (`str`) | 0 | Registry key. | [L401](../../src/Freelancer/Client/Common/Graphics/VisEffectArch.cpp#L401) |
-| `effect_type` | str (whole value), exact match | `EFT_NONE` (index 0) | One of the built-in type names in the table below, compared with a **case-sensitive** `strcmp`. An unknown name logs the error "unknown effect type" (plus an `INI_Reader` link message) and the effect is stored with the invalid index 47. When the type's `run_time` is negative, bit 0 of the effect's flags is set (cleared otherwise). | [L406](../../src/Freelancer/Client/Common/Graphics/VisEffectArch.cpp#L406) |
+| `effect_type` | str (whole value), exact match | `EFT_NONE` (index 0) | One of the built-in type names in the table below, compared with a **case-sensitive** `strcmp`. An unknown name logs the error "unknown effect type" (plus an `INIReader` link message) and the effect is stored with the invalid index 47. When the type's `run_time` is negative, bit 0 of the effect's flags is set (cleared otherwise). | [L406](../../src/Freelancer/Client/Common/Graphics/VisEffectArch.cpp#L406) |
 | `vis_effect` | str (whole value) | none | Nickname of an already loaded `[VisEffect]`. A miss logs "[Effect] %s couldn't find [VisEffect] %s." | [L436](../../src/Freelancer/Client/Common/Graphics/VisEffectArch.cpp#L436) |
 | `vis_generic` | str (whole value) | none | Second `[VisEffect]`, the "generic" variant: it replaces `vis_effect` when the generic-effects performance level is above the type's `priority` but not above its `generic_priority` ([ParticleEffect.cpp:269](../../src/Freelancer/Client/Space/Effects/ParticleEffect.cpp#L269)). Same lookup and message as `vis_effect`. | [L450](../../src/Freelancer/Client/Common/Graphics/VisEffectArch.cpp#L450) |
 | `vis_beam` | str (whole value) | none | Nickname of an already loaded `[BeamSpear]`/`[BeamBolt]`. A miss logs "[Effect] %s couldn't find [VisBeam] %s." | [L461](../../src/Freelancer/Client/Common/Graphics/VisEffectArch.cpp#L461) |
@@ -45,7 +45,7 @@ A file that does not open is skipped silently by all of these loaders (no messag
 | `lgt_radius` | float | 0 | Light radius. | [L514](../../src/Freelancer/Client/Common/Graphics/VisEffectArch.cpp#L514) |
 | `lgt_color` | byte x3 (`float[0..2]`) | `255, 255, 255` | Light RGB, 0..255 (low 8 bits of the truncated value). | [L519](../../src/Freelancer/Client/Common/Graphics/VisEffectArch.cpp#L519) |
 
-Built-in effect type names (47; index = position in this list): `EFT_NONE`, `EFT_EXPLOSION_SMALL`, `EFT_EXPLOSION_MEDIUM`, `EFT_EXPLOSION_LARGE`, `EFT_EXPLOSION_DEBRIS`, `EFT_EXPLOSION_SHIP`, `EFT_EXPLOSION_MISSILE`, `EFT_EXPLOSION_MINE`, `EFT_MUZZLE_FLASH`, `EFT_MUZZLE_LARGE_FLASH`, `EFT_MISSILE_DRIVE`, `EFT_WEAPON_PROJ`, `EFT_WEAPON_LARGE_PROJ`, `EFT_WEAPON_IMPACT`, `EFT_WEAPON_LARGE_IMPACT`, `EFT_WEAPON_COUNTER_MEASURE`, `EFT_WEAPON_MINE`, `EFT_DAMAGE_HULL`, `EFT_DAMAGE_LARGE_SHIELD`, `EFT_DAMAGE_SHIELD`, `EFT_DAMAGE_CRUISE`, `EFT_DAMAGE_SMOKE`, `EFT_DAMAGE_LARGE_SMOKE`, `EFT_DEBRIS_TRAIL`, `EFT_ENGINE_CONTRAIL`, `EFT_ENGINE_TRAIL`, `EFT_ENGINE_LARGE_TRAIL`, `EFT_ENGINE_FIRE`, `EFT_ENGINE_LARGE_FIRE`, `EFT_ENGINE_THRUSTER`, `EFT_EQUIP_CLOAK`, `EFT_EQUIP_LARGE_CLOAK`, `EFT_EQUIP_ATTACHED`, `EFT_EQUIP_ATTACHED_LARGE`, `EFT_EQUIP_ATTACHED_INSANELY_LARGE`, `EFT_MISC_DUST`, `EFT_MOTION_DUST`, `EFT_JUMP_EFFECTS`, `EFT_JUMP_GATE_EFFECTS`, `EFT_LANE_ACTIVE`, `EFT_LANE_TUBE`, `EFT_LANE_SHIP`, `EFT_LANE_SHIP_TRAVEL`, `EFT_CUSTOM_EFFECTS`, `EFT_CODE_PROJ_EFFECT`, `EFT_TRACTORBEAM`, `EFT_FLASHLIGHT` ([EffectTypes.cpp:61](../../src/Freelancer/Client/Space/Effects/EffectTypes.cpp#L61)). That table supplies each type's numeric defaults.
+The [built-in effect types](client-audio-misc.md#43-built-in-effect-types) appear in [index order](../../src/Freelancer/Client/Space/Effects/EffectTypes.cpp#L61), starting with `EFT_NONE` at index 0.
 
 Example (synthetic):
 
@@ -122,7 +122,7 @@ frame = 0.4, 0, 0, 0, 0
 
 ## 3. Gate tunnels (`[Data] gate_tunnels`)
 
-[CGateTunnel::LoadINI, GateTunnel.cpp:1018](../../src/Freelancer/Client/Space/Effects/GateTunnel.cpp#L1018). Each `[gate_tunnel]` section creates a tunnel; the `[layer]` sections that follow (at most two) belong to the most recent tunnel. A tunnel is looked up by its `nickname` from `jump_tunnel` of a jump gate effect (section 4). Unknown keys are ignored. A `[layer]` before any `[gate_tunnel]` is not guarded (retail behaviour).
+Define each `[gate_tunnel]` before its `[layer]` sections. [`CGateTunnel::LoadINI`](../../src/Freelancer/Client/Space/Effects/GateTunnel.cpp#L1018) attaches up to two layers to the most recent tunnel. Set `jump_tunnel` in the [jump gate effect](#41-jumpgateeffect) to the tunnel nickname.
 
 ### 3.1 `[gate_tunnel]`
 
@@ -146,7 +146,7 @@ If `num_spline_control_points` is above 0 the random paths (radius, rotation, co
 | `num_s_steps` | float | 12 | Segments around the circumference. | [L1062](../../src/Freelancer/Client/Space/Effects/GateTunnel.cpp#L1062) |
 | `min_rotation` | float | -pi | Lower bound of the random twist per control point (radians). | [L1064](../../src/Freelancer/Client/Space/Effects/GateTunnel.cpp#L1064) |
 | `max_rotation` | float | +pi | Upper bound. | [L1066](../../src/Freelancer/Client/Space/Effects/GateTunnel.cpp#L1066) |
-| `min_rgb` | int x3 (0..255, /255) | `0, 0, 0` | Lower bound of the random colour offset. Read with `get_value_int`. The blue offset is sampled from the blue curve (the original mistakenly sampled the red curve for blue as well; see CB-016 in [retail_bugs_fixed.md](../retail_bugs_fixed.md)). | [L1068](../../src/Freelancer/Client/Space/Effects/GateTunnel.cpp#L1068) |
+| `min_rgb` | int x3 (0..255, /255) | `0, 0, 0` | Lower bound of the random colour offset. Read with `GetValueInt`. The blue offset is sampled from the blue curve (the original mistakenly sampled the red curve for blue as well; see CB-016 in [retail_bugs_fixed.md](../retail_bugs_fixed.md)). | [L1068](../../src/Freelancer/Client/Space/Effects/GateTunnel.cpp#L1068) |
 | `max_rgb` | int x3 (0..255, /255) | `0, 0, 0` | Upper bound. | [L1079](../../src/Freelancer/Client/Space/Effects/GateTunnel.cpp#L1079) |
 
 ### 3.2 `[layer]`
@@ -185,7 +185,7 @@ texture = demo_tunnel_shape
 
 ## 4. Jump effects (`[Data] jump_effect`)
 
-[JumpEffectINILoad, JumpEffect.cpp:206](../../src/Freelancer/Client/Space/Effects/JumpEffect.cpp#L206). Two section kinds. The descriptor is chosen at run time: a jump gate solar uses the `jump_effect` key of its `[Object]` ([client-world-fx.md](client-world-fx.md#18-object-client-half)) as the `nickname` of a `[JumpGateEffect]`; when the key is absent it uses the nickname `jump_effect_default`; a missing descriptor logs "Missing jump effect: %s" ([JumpEffect.cpp:107](../../src/Freelancer/Client/Space/Effects/JumpEffect.cpp#L107)).
+A jump gate selects its [`JumpGateEffect`](../../src/Freelancer/Client/Space/Effects/JumpEffect.cpp#L206) by the `jump_effect` nickname in its [system object](client-world-fx.md#18-object-client-half). If the key is absent the gate uses `jump_effect_default`. A failed lookup logs [`Missing jump effect: %s`](../../src/Freelancer/Client/Space/Effects/JumpEffect.cpp#L107).
 
 ### 4.1 `[JumpGateEffect]`
 
@@ -244,7 +244,7 @@ Each `[fuse]` owns the action sections up to the next `[fuse]` ([CClientFuse::Re
 
 ### 5.1 `[fuse]` and keys common to all actions
 
-These are implemented in Common ([Fuse.cpp:261](../../src/Game/Common/Archetypes/Fuse.cpp#L261), [:180](../../src/Game/Common/Archetypes/Fuse.cpp#L180)) and shared with the server; see [world-data.md](world-data.md).
+These are implemented in Common ([Fuse.cpp:261](../../src/Game/Common/Archetypes/Fuse.cpp#L261), [L180](../../src/Game/Common/Archetypes/Fuse.cpp#L180)) and shared with the server; see [world-data.md](world-data.md).
 
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
@@ -273,7 +273,7 @@ These are implemented in Common ([Fuse.cpp:261](../../src/Game/Common/Archetypes
 
 ### 5.4 `[start_effect]`
 
-[L401](../../src/Freelancer/Client/Space/Effects/ClientFuse.cpp#L401). `pos_offset` and `ori_offset` apply to the **most recent** `hardpoint` key; before any `hardpoint` they are ignored and log "StartEffectAction::Read() pos_offset precedes any hardpoint.  Ignored." (and the same text for `ori_offset`). At trigger time one hardpoint of the list is tried starting from a random index and the first one that exists is used; the name `ROOT` (case-insensitive) means the host's own origin. Without any `hardpoint` key the effect starts at the host's origin.
+Place `pos_offset` and `ori_offset` after the `hardpoint` they modify. The [loader](../../src/Freelancer/Client/Space/Effects/ClientFuse.cpp#L401) warns and skips offsets before the first hardpoint. When the effect starts, the client searches the list from a random index and uses the first hardpoint it finds. Use `ROOT` (case-insensitive) or omit `hardpoint` to start at the host's origin.
 
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|

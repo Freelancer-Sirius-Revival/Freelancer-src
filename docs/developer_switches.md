@@ -1,4 +1,4 @@
-# Developer switches: the `[Developer]` section of freelancer.ini
+# Developer switches in freelancer.ini
 
 Freelancer 1.1 includes developer tools such as map teleportation and menu layout frames, but
 ships without a menu to enable them. The decomp adds a `[Developer]` section to `freelancer.ini`.
@@ -132,7 +132,7 @@ ship and its attachments on each update. This also covers a recharged shield, la
 exit, respawn and ship replacement. The original code only reacts to changes after the first
 read, so editing the original default alone has no effect.
 
-The following behaviour comes from the code. Without a physics collision entry, the ship
+Without a physics collision entry, the ship
 avoids collisions and local ray hits. The client skips atmosphere and corona checks and
 reports no collision damage. Single player runs the entire simulation locally. In multiplayer
 the server and other clients continue their own checks. Explosion damage remains unverified.

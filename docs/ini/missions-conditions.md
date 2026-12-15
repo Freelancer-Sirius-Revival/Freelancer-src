@@ -1,20 +1,20 @@
 # Mission trigger conditions (`Cnd_*`)
 
-Each `[Trigger]` section takes exactly one of the 44 `Cnd_*` conditions below. The condition's `Parse` function reads the comma-separated arguments in order.
+Give each `[Trigger]` one `Cnd_*` line. A second condition replaces the first. Without a condition, the loader skips the trigger. The table lists all 44 conditions and the events that cause the mission to check them.
 
-## File location / how it is found
+## File locations and loading order
 
-Story missions (`Missions\Mnn\mnn.ini`) and [generic missions](missions.md#file-location--how-it-is-found) use the same conditions. `OpenContentDataINI` opens both types of script relative to the Data path. The parser looks up each key in `CND_FACTORY` without regard to case ([MissionScript.cpp:110](../../src/Game/Content/Missions/MissionScript.cpp#L110)). The condition classes are in [MissionCnd.cpp](../../src/Game/Content/Missions/MissionCnd.cpp). For conditions that save progress, the table lists the line each class reads and writes in [`[TriggerSave]`](missions-saves.md).
+Story missions (`Missions\Mnn\mnn.ini`) and [generic missions](missions.md#file-locations-and-loading-order) use the same conditions. `OpenContentDataINI` opens both types of script relative to the Data path. The parser looks up each key in `CND_FACTORY` without regard to case ([MissionScript.cpp:110](../../src/Game/Content/Missions/MissionScript.cpp#L110)). The condition classes are in [MissionCnd.cpp](../../src/Game/Content/Missions/MissionCnd.cpp). For conditions that save progress, the table lists the line each class reads and writes in [`[TriggerSave]`](missions-saves.md).
 
 ## Conventions
 
 * A label names an object, group or `Player` within the mission. See [types and naming conventions](missions.md#conventions-used-in-the-tables) for `str`, `int`, `float`, `bool`, `id` (`CreateID`) and `nick` (`pub::GetNicknameID`).
 * `pub::GetBaseID` and `pub::GetSystemID` silently leave unknown bases and systems at ID 0. An ID of 0 after masking with `& 0x3fffffff` means unset. Most conditions then match anything or fail, as noted below.
 * The parser accepts `inside` and `outside` in any case (`stricmp`). Other values keep the condition's default.
-* The loader squares positive distances (`d*d`) and leaves negative values unchanged. Some conditions also square zero, with the same result.
+* The loader squares positive distances and leaves negative values unchanged.
 * The mission checks each trigger once on activation, without an event. Many conditions return false without event parameters. After activation, the mission checks polled conditions on each heartbeat and event conditions when the message listed under "Wakes on" arrives.
 * Stock missions use `no_params` for conditions that ignore their arguments, such as `Cnd_True` and `Cnd_PlayerLaunch`. For `Cnd_SpaceEnter` and `Cnd_SpaceExit`, `no_params` means any system.
-* Examples reproduce the values from the story scripts (`Missions\M01a\m01a.ini`, `Missions\M01b\m01b.ini`, `Missions\M02\m02.ini` through `Missions\M13\m13.ini`). Where a script spells a key differently, the example gives the spelling and its frequency.
+* Examples show argument values from the original campaign. Where scripts use alternate spellings, the table lists them with their frequency.
 
 ## Conditions
 

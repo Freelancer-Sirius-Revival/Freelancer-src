@@ -8,7 +8,7 @@ Content asks the server to open the system file with `pub::BuildSystemReader` ([
 
 All other files on this page have fixed names and are opened with `OpenContentDataINI` ([DataPath.cpp:16](../../src/Game/Content/Core/DataPath.cpp#L16)). The name is joined to the Data directory (`data path` in `[Freelancer]` of `freelancer.ini`).
 
-[parsers.md](parsers.md) describes the grammar, the case rules, the `get_value_*` accessors and the text and BINI formats. The conventions of the key tables (types, "not validated", "first definition wins", hashed ids) are the same as in [ai-and-encounters.md](ai-and-encounters.md#conventions-used-by-every-table-below).
+See [INI parsing](parsers.md) for value types and [AI and encounter conventions](ai-and-encounters.md#conventions-used-by-every-table-below) for nickname matching and duplicate records.
 
 ## 1. Loading order
 
@@ -85,7 +85,7 @@ Two independent passes read every `[Object]` section.
 
 ### 3.4 Zone sections (`SystemZoneEnumerator.cpp` and `ZonePopulation.cpp`)
 
-For every zone the server enumerates, the reader is placed on that zone's section and `SystemZone::Parse` ([SystemZoneEnumerator.cpp:151](../../src/Game/Content/Universe/SystemZoneEnumerator.cpp#L151)) reads the rest of it. Keys it does not know are passed to the population parser `ZonePopulation::ParseValue` ([SystemZoneEnumerator.cpp:252](../../src/Game/Content/Universe/SystemZoneEnumerator.cpp#L252)) (only when encounters are loaded) and otherwise ignored. Zone geometry keys (`pos`, `rotate`, `shape`, `size`, `property_flags` and so on) belong to Common ([world-data.md](world-data.md)).
+[`SystemZone::Parse`](../../src/Game/Content/Universe/SystemZoneEnumerator.cpp#L151) reads each zone. When encounters are enabled, [`ZonePopulation::ParseValue`](../../src/Game/Content/Universe/SystemZoneEnumerator.cpp#L252) handles the remaining population keys. [Common.dll](world-data.md) reads zone geometry and property flags.
 
 | Key | Type | Default | Meaning / allowed values |
 |---|---|---|---|
@@ -125,7 +125,7 @@ Three tables store the shortest routes between systems.
 
 `LoadSystemPathTables` ([SystemConnections.cpp:336](../../src/Game/Content/Universe/SystemConnections.cpp#L336)) reads them on `LOAD_GAME`. The game normally generates them itself.
 
-`InitSystemPathTables` ([SystemConnections.cpp:372](../../src/Game/Content/Universe/SystemConnections.cpp#L372)) tests whether `systems_shortest_path.ini` can be opened under the Data path. If it cannot, the tables are computed from the system connections (a search over the connections of each system that skips locked gates) and written by `WriteSystemPathTables` ([:450](../../src/Game/Content/Universe/SystemConnections.cpp#L450)).
+`InitSystemPathTables` ([SystemConnections.cpp:372](../../src/Game/Content/Universe/SystemConnections.cpp#L372)) tests whether `systems_shortest_path.ini` can be opened under the Data path. If it cannot, the tables are computed from the system connections (a search over the connections of each system that skips locked gates) and written by `WriteSystemPathTables` ([L450](../../src/Game/Content/Universe/SystemConnections.cpp#L450)).
 
 The writer saves text files to `..\data\Universe\<name>.ini` relative to the **working directory**, even if `freelancer.ini` specifies another Data path.
 
@@ -146,7 +146,7 @@ One `[SystemConnections]` section per source system, one `Path` line per destina
 |---|---|---|
 | `Path` | string, string, strings... | Value 0 source system nickname, value 1 destination system nickname, values 2.. the systems of the route, each resolved with `GetSystemID`. The route length is what the tables return. |
 
-A section is stored under its last `from`; a section whose `from` resolves to no system id is dropped. A line with any key other than `Path` makes the loader insert an empty route for the previous destination (or for system 0), so no other key should appear. If a table is missing or empty, route lookups find nothing. The first of the three files is the only one tested for existence.
+Use only `Path` lines and keep `from` the same throughout each section. The last `from` identifies the section. An unknown source system discards the entire section. Other keys insert an empty route for the previous destination or system 0. A missing or empty table supplies no routes.
 
 ---
 
@@ -172,15 +172,15 @@ num_offers = 2, 5
 
 [GF_NPC]
 nickname = example_npc
-...
+; Additional character keys omitted
 
 [mRoom]
 nickname = Bar
 fixture = example_npc, placement_name, fidget_script, role
 ```
 
-* **Pass 1** (`BuildContentBases`, [BaseDB.cpp:426](../../src/Game/Content/Bases/BaseDB.cpp#L426); `CContentBase::LoadFactions`, [:168](../../src/Game/Content/Bases/BaseDB.cpp#L168)). **Put `nickname` first in every `[MBase]`.** The loader passes the first value to `GetBaseID` regardless of the key name. It reads the rest of the section and any `[BaseFaction]` sections before the next `[MBase]`. An unknown base ends the entire scan unless another `[MBase]` follows immediately.
-* **Pass 2** (`CContentBase::Load`, [:243](../../src/Game/Content/Bases/BaseDB.cpp#L243)). When the first player enters a base, the loader reopens the file and matches the `[MBase]` nickname without regard to case. It reads `[MVendor]`, `[GF_NPC]` and `[mRoom]` until the next `[MBase]`, skipping `[BaseFaction]`.
+* **Pass 1** (`BuildContentBases`, [BaseDB.cpp:426](../../src/Game/Content/Bases/BaseDB.cpp#L426); `CContentBase::LoadFactions`, [L168](../../src/Game/Content/Bases/BaseDB.cpp#L168)). **Put `nickname` first in every `[MBase]`.** The loader passes the first value to `GetBaseID` regardless of the key name. It reads the rest of the section and any `[BaseFaction]` sections before the next `[MBase]`. An unknown base ends the entire scan unless another `[MBase]` follows immediately.
+* **Pass 2** (`CContentBase::Load`, [L243](../../src/Game/Content/Bases/BaseDB.cpp#L243)). When the first player enters a base, the loader reopens the file and matches the `[MBase]` nickname without regard to case. It reads `[MVendor]`, `[GF_NPC]` and `[mRoom]` until the next `[MBase]`, skipping `[BaseFaction]`.
 
 ### 5.1 `[MBase]` (pass 1, rest of the section after the nickname line)
 
@@ -209,7 +209,7 @@ fixture = example_npc, placement_name, fidget_script, role
 
 Source: [BaseDB.cpp:52](../../src/Game/Content/Bases/BaseDB.cpp#L52).
 
-A bar/base character. Stored under `CreateID(nickname)` (first definition wins). The loader computes whether the record is complete (nickname, a body from `body` or from a `base_appr` costume, a voice and an `individual_name`) but its caller does not test the result, so incomplete records are stored too. These keys are the character-description keys of [ai-and-encounters.md](ai-and-encounters.md#62-missionsspecific_npcini---npc): `nickname`, `base_appr`, `head`, `body`, `lefthand`, `righthand`, `accessory`, `voice`, `individual_name`, `affiliation`. In addition:
+Define one base character per section. The loader keeps the first definition of each nickname, including incomplete records. A complete record needs `nickname`, `voice`, `individual_name` and a body supplied by `body` or `base_appr`. Use the [character appearance keys](missions-support.md#specific_npcini) plus the keys below.
 
 | Key | Type | Default | Meaning |
 |---|---|---|---|
@@ -252,7 +252,7 @@ Use the INI keys `category`, `headline` and `text` as listed. The corresponding 
 
 ## 7. Save-game sections `[DynBaseInfo]` and `[DynSysInfo]`
 
-On `LOAD_GAME` the Content module receives a reader on the save text and calls `LoadDynBaseInfo` ([BaseDB.cpp:459](../../src/Game/Content/Bases/BaseDB.cpp#L459)) and `LoadDynSysInfo` ([SystemInfo.cpp:1372](../../src/Game/Content/Universe/SystemInfo.cpp#L1372)). Each first rebuilds the whole base or system table from the universe, then scans for its section. The `nickname` value of the section is resolved and looked up in the table, but the result is discarded: no dynamic state is restored from these sections. The matching save-time functions (`SaveContentBases`, `VisitSystemInfos`) walk their tables with empty bodies, so nothing is written for them either.
+On `LOAD_GAME`, [`LoadDynBaseInfo`](../../src/Game/Content/Bases/BaseDB.cpp#L459) and [`LoadDynSysInfo`](../../src/Game/Content/Universe/SystemInfo.cpp#L1372) rebuild the tables from the universe. Both look up the saved `nickname` and discard the result. The game neither restores dynamic state from these sections nor writes them to new saves.
 
 | Section | Key | Type | Meaning |
 |---|---|---|---|

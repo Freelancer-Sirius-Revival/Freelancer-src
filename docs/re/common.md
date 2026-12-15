@@ -35,7 +35,7 @@ Each translation unit covers one class or a group of classes that shared a `.cpp
 
 `DataConfig::Startup(iniPath, ICliObjFactory*, CProgressCB*)` opens `freelancer.ini` and its `[Data]` section, and calls a loader for every key.
 
-- **DataConfig processes keys in file order.** The dispatcher is a chain of `is_value` tests, which are case-insensitive. The original puts `solar` before `universe` because `Universe` looks at the `OBJECT_TYPE` of solars.
+- **DataConfig processes keys in file order.** The dispatcher is a chain of `IsValue` tests, which are case-insensitive. The original puts `solar` before `universe` because `Universe` looks at the `OBJECT_TYPE` of solars.
 - A return value of `0` is success. `1` means that `CProgressCB` asked to abort the loading.
 - A repeated `startup` only increments the reference count.
 - DataConfig calls `CProgressCB` before dispatching each `[Data]` value. The client uses this callback to handle `HUD=`, fonts and sounds outside Common. The client passes an `ICliObjFactory`. Server passes `nullptr`.
@@ -60,20 +60,20 @@ DataConfig ignores the other keys (`fonts`, `sounds`, `voices`, `effects`, `HUD`
 
 ## Identifiers
 
-- **`CreateID(nickname)`** is the main nickname hash. `CFLIDMaker` (a singleton, `m_pTheMaker`) builds a table of 256 words when first used. It computes a CRC-16-IBM extended to 30 bits (32-bit register, width 30, polynomial `0x8005`, reflect-in). The result is then byte-swapped, shifted and given the high bit: `id | 0x80000000`. The nickname is lower-cased (ASCII only in the decomp). Examples: `li_elite` gives `0xB746B147`, `Li01` gives `0x83A78E4F`, `ge_fighter` gives `0x80410B80`, `player` gives `0x8ABCE14E`, the empty string gives `0x80000000`, and `nullptr` gives `0`. Dynamic object IDs (`AllocateObjectID`) use 30 bits (`& 0x3FFFFFFF`).
-- `DACOM_CRC::GetCRC32` (dacom.dll) is a different hash. It is used only for archetypes and hardpoints.
+- **`CreateID(nickname)`** is the main nickname hash. `FLIDMaker` (a singleton, `s_TheMaker`) builds a table of 256 words when first used. It computes a CRC-16-IBM extended to 30 bits (32-bit register, width 30, polynomial `0x8005`, reflect-in). The result is then byte-swapped, shifted and given the high bit: `id | 0x80000000`. The nickname is lower-cased (ASCII only in the decomp). Examples: `li_elite` gives `0xB746B147`, `Li01` gives `0x83A78E4F`, `ge_fighter` gives `0x80410B80`, `player` gives `0x8ABCE14E`, the empty string gives `0x80000000`, and `nullptr` gives `0`. Dynamic object IDs (`AllocateObjectID`) use 30 bits (`& 0x3FFFFFFF`).
+- `DACOM_CRC::GetCRC32` hashes engine names such as hardpoints, animations and materials. Use `CreateID` for game nicknames.
 - **`MakeID(name)`** is the 16-bit faction hash: CRC-16-CCITT (`0x1021`, initial value `0xFFFF`) over the lower-cased string, up to 127 bytes. `Reputation` uses it. `MakeLocationID(base, name)` is `CreateID("%X_%s")`.
-- `ID_String` is a single `unsigned` (0 means empty). `get_string` does not reverse the hash. It returns `0x<hex>` from a rotating buffer of 4 strings.
+- `IDString` stores one `unsigned` ID. `GetString` formats the ID as `0x<hex>` in a rotating buffer of four strings. The original nickname cannot be recovered from this representation.
 
-## INI: `INI_Reader`, `FileMap`, BINI
+## Text and binary INI files
 
-`INI_Reader` reads text INI and binary INI (`'BINI'`, 12-byte header). A BINI parameter is a type plus 4 bytes: 0 byte, 1 int32, 2 float, 3 offset in the string table. `open` detects the format by itself. `open_memory` always treats the buffer as text.
+[`INIReader`](../../src/include/Common/INIReader.h) reads text INI and binary INI (`'BINI'`, 12-byte header). A BINI parameter is a type plus 4 bytes: 0 byte, 1 int32, 2 float, 3 offset in the string table. `Open` detects the format automatically. `OpenMemory` always treats the buffer as text.
 
 - Section and key names are compared case-insensitively.
-- The parameters of a value are a comma-separated list (`GetValueString(i)`). `is_value_empty(i)` checks for an empty parameter.
-- The pointer from `GetValueString` is valid only until the next `read_value()`. Loaders must copy strings before reading the next value. Reusing the pointer previously broke costume and room loading.
+- The parameters of a value are a comma-separated list (`GetValueString(i)`). `IsValueEmpty(i)` checks for an empty parameter.
+- The pointer from `GetValueString` is valid only until the next `ReadValue()`. Loaders must copy strings before reading the next value. Reusing the pointer previously broke costume and room loading.
 - The original writes into several 0x100-byte buffers without bounds. The decomp keeps whole strings and truncates only beyond large limits (see the comments on the buffers in `src/Game/Common/INI/INIReader.cpp`).
-- The field layout of `INI_Reader` is that of the original: the text half at `+0`, the BINI half at `+0x1428`, the format flag at `+0x1564`. The sizes differ.
+- In the original `INI_Reader`, the text reader starts at `+0`, the binary reader at `+0x1428` and the format flag at `+0x1564`. In the decomp, use `m_Text`, `m_Bini` and `m_BiniFlag`.
 
 ## File system and paths
 

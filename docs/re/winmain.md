@@ -1,22 +1,22 @@
-# WinMain: client start-up order
+# Client startup and command-line options
 
-`WinMain` initializes `freelancer.exe` and starts the game loop. The original entry point is `WinMain` (`FUN_005b2f50`, source file `E:\FL\Scratch\Source\Client\main.cpp`). The decomp is in `src/Freelancer/Client/Core/Main.cpp`, `src/Freelancer/Client/Core/EngineInit.cpp` and, for the game window (step 6, `CreateGameWindow`), `src/Freelancer/Client/Core/RenderMgr.cpp`. Ranges of the exe without a function entry are in [freelancer.md](freelancer.md).
+The original `WinMain` is at `0x005b2f50` (`E:\FL\Scratch\Source\Client\main.cpp`). In the decomp, [Main.cpp](../../src/Freelancer/Client/Core/Main.cpp) handles startup, [RenderMgr.cpp](../../src/Freelancer/Client/Core/RenderMgr.cpp) creates the window and [EngineInit.cpp](../../src/Freelancer/Client/Core/EngineInit.cpp) loads the engine.
 
-## Order
+## Startup sequence
 
 1. Check the `FreelancerClient` mutex. If it already exists, the original exits immediately with code 1. The decomp records the result, calls `SetCurrentDirectory` to switch to the executable's folder and checks `[Developer] allow_multiple_instances` before deciding whether to exit. The Visual Studio working directory no longer applies after this switch. See [deviations.md](../deviations.md) and [developer_switches.md](../developer_switches.md).
 2. Check for `..\DATA\CHARACTERS\ANIMATIONS\FACIALMALE.ANM`. If it is missing, the client starts `FLServer.exe` and exits, as the original does.
-3. EULA (`FUN_005b2d60`, `RunEulaGate`): the third-party `EBUEula.dll` of the original is loaded from `..\EBUEula.dll`, else by its name from the search path, and its `EBUEula` export is called. If the user refuses, the return code is 1.
+3. Load the decomp strings and check for `resources.dll`. The decomp stops with an error if that file is missing. Then `RunEulaGate` (`0x005b2d60`) looks for `..\EBUEula.dll`, falls back to the DLL search path and calls `EBUEula`. Refusing the licence returns exit code 1.
 4. `CoInitialize`, `LoadLibrary(resources.dll)`, `DACOM_GetDllVersion`.
-5. `ApplyClientCommandLineFlags`, then `DisplaySettings::LoadStartupConfig` (`FUN_005621a0`): `freelancer.ini` and the data path. Then, decomp-only, `DecompExtended::LoadAtStart` reads `decomp_extended.ini` ([decomp_extended.md](../ini/decomp_extended.md)). Then the error log of `[Error]`, the spew log, the decomp-only `[Developer]` switches and the login configuration. All of this happens before the window is created.
+5. Apply command-line flags and read `freelancer.ini` with `DisplaySettings::LoadStartupConfig` (`0x005621a0`). Once the data path is known, the decomp loads [decomp_extended.ini](../ini/decomp_extended.md). It opens the error and spew logs, reports any configuration errors, then reads `[Developer]` switches and login settings.
 6. `RegisterClass("Freelancer")`, `CreateGameWindow` (`FUN_004246e0`).
 7. `InitializeEngine` (`FUN_005b1300`):
    - `DALib::Startup` and `OpenData(data_path)` (loading `[Libraries]` from `DACOM.INI`).
-   - A check that the required components are present (`FDUMP` on failure).
+   - Check the required engine components and report missing components through `g_Fdump`.
    - `Async::Startup`, `Timing::Init`, `Pipeline::Init`, `PerfOptions.ini`.
    - The display parameters of the command line (`DisplaySettings::ApplyCmdlineOverrides`, applied to the mode that `PerfOptions.ini` filled).
    - Render device check, `DataConfig::Startup`.
-8. Game loop: `UpdateClientTiming` (`FUN_005b2360`) and `PumpMessages` (`FUN_005b0b60`).
+8. Enter the initial client state. Each loop iteration updates timing (`UpdateClientTiming`, `0x005b2360`) and processes window messages (`PumpMessages`, `0x005b0b60`). If `ClientPresentAllowed()` returns true, [TickClientFrame](../../src/Freelancer/Client/Core/FrameTick.cpp) runs the frame.
 
 ## Command line
 

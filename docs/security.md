@@ -276,8 +276,6 @@ to a single byte. This keeps each entry on one line.
 
 ## Security limitations
 
-- **Moderation.** The additional report checks never ban or disconnect players. The original
-  detector can disconnect them. Use FLServer's Accounts dialog for manual kicks and bans.
 - **Traffic.** The server processes packets from logged-in clients without a rate limit.
   DirectPlay handles its own frames inside the system's `dpnet.dll`.
 - **Inventory and movement.** The server relies on the docked client's inventory and repair

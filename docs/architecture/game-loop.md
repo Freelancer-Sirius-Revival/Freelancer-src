@@ -36,7 +36,7 @@ to: ^\s*\}
 caption: Main loop in freelancer.exe. The client samples the frame time before processing input.
 :::
 
-The arrows show execution order. Each client state draws its own frame inside its `Update` method. The menu, base and mission briefing all share the steps above that call.
+The main menu, base, mission briefing and flight states share the same loop. Each state draws its own frame inside its `Update` method.
 
 ```mermaid
 flowchart TB
@@ -69,7 +69,7 @@ After the state returns, [[TickClientFrame]] checks for a pending quit or a queu
 In single player, the local server advances with the client. In multiplayer, FLServer runs its own clock.
 
 :::media media/game-loop/frame_timing.svg
-caption: Single player caps each physics step at 99.9 ms and discards excess time. Multiplayer accumulates short frames until the interval exceeds 5.1 ms. Both modes apply mouse steering on the next frame.
+caption: Single player caps each physics step at 99.9 ms and discards excess time. Multiplayer accumulates short frames until the interval exceeds 5.1 ms. New steering input can affect the next physics step.
 alt: Two-lane timing diagram comparing single-player and multiplayer frame steps, showing the one-frame mouse steering feedback loop and DirectPlay network bridge.
 symbols: [WinMain, TickLocalServer, CSpaceApp::Update, CPhysicalSystem::Update, UpdateMouseFlightDirection]
 :::
@@ -86,7 +86,7 @@ symbols: [WinMain, TickLocalServer, CSpaceApp::Update, CPhysicalSystem::Update, 
 
 [[PushClientTimingPause]] makes both frame-time getters return zero. [[SetClientServerTickPause]] controls a separate pause. In single player, [[ShouldSkipLocalServerTick]] then suppresses the global game clock update, the local server and the simulation part of the flight frame. The mixer and drawing still run, so the pause menu can respond over a stationary scene.
 
-The decomp requests 1 ms timer resolution the first time the frame cap sleeps. The original can wait a full Windows timer tick for a requested 1 ms sleep. Setting `[Graphics] frame_cap_sleep = false` keeps polling the clock and occupies a CPU core during the wait. See [frame cap timing](../deviations.md#client-the-frame-caps-wait-raises-the-timer-resolution-to-1-ms).
+The decomp requests 1 ms timer resolution the first time the frame cap sleeps. The original can wait a full Windows timer tick for a requested 1 ms sleep. Setting `[Graphics] frame_cap_sleep = false` keeps polling the clock and occupies a CPU core during the wait. See [frame cap timing](../deviations.md#frame-limiter-and-1-ms-timer-resolution).
 
 ## Server messages and simulation
 
@@ -160,6 +160,8 @@ caption: Object and animation updates precede physics. The client moves beams se
 | Single player | One 99.9 ms step. Physics discards the remaining 50.1 ms. The local server skips its own physics step. |
 | Multiplayer | A 99.9 ms step followed by about 50.1 ms. For very short frames, time accumulates until it exceeds 5.1 ms. |
 
+At exactly 200 fps, two 5 ms multiplayer frames produce **one 10 ms physics step**. The first frame can draw the scene and sample steering without moving the physics bodies. A frame that takes 5.2 ms already clears the threshold on its own.
+
 The physics system copies the moving bodies' transforms back to game objects. [[ClientObjDB_ProcessCollisions]] resolves both objects in each contact and calls each side with the opposite surface normal. After trade lane, lighting and docking updates, the active camera can read the resulting ship position.
 
 ## Camera, audio and presentation
@@ -193,7 +195,7 @@ flowchart TB
   %% anchor Return -> CSpaceApp::Update
 ```
 
-Once mouse flight is engaged, [[UpdateMouseFlightDirection]] measures the cursor offset from the screen centre. When the current view allows steering, it passes the normalized offset to [[IBehaviorManager::UpdateCurrentBehaviorDirection]]. A breakpoint here sees the ship **after this frame's physics** and the steering input available for the next update.
+Once mouse flight is engaged, [[UpdateMouseFlightDirection]] measures the cursor offset from the screen centre. When the current view allows steering, it passes the normalized offset to [[IBehaviorManager::UpdateCurrentBehaviorDirection]]. At a breakpoint here, the ship has already completed this frame's physics. The new direction can affect its next step.
 
 [[CThirdPersonCamera::DrawScene]] calls [[CHUDCamera::DrawSceneAndHUD]]. It draws space through [[CGameCamera::DrawScene]], clears depth when the HUD is enabled and calls [[CHUDCamera::DrawScene]]. [[Win3DDrawAll]] draws the interface windows on top. For the individual draw calls and their contribution to the image, open the [Direct3D frame dissection](#/guide/d3d8-to-d3d9-pipeline-rp9).
 

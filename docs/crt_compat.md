@@ -1,4 +1,4 @@
-# C runtime and STL: matching the behaviour of the original
+# C runtime and STL compatibility
 
 Freelancer 1.1 uses `MSVCRT.DLL`, `MSVCP60.DLL`, `CRTDLL.DLL` or a statically linked
 Visual C++ 6 STL, depending on the module. The decomp uses the current MSVC toolchain and UCRT.
@@ -25,7 +25,7 @@ All rebuilt DLLs use the current STL. Their binary interfaces differ from the or
 - `MsvcrtFormatLuaNumber`: `luaV_tostring` in Thorn and luaprofile (`lvm.c`).
 - `MsvcrtNumericVsnprintf`: `CNumberStringChild::Printf` and `FormatFloat` (`FontString.cpp`).
 
-## Behaviour that is reproduced
+## Numeric conversions and formatting
 
 - **`atoi`/`atol`/`_wtoi`.** The original runs the loop `total = 10*total + digit` with no overflow check, so the result wraps modulo 2^32. UCRT saturates to `INT_MAX`/`INT_MIN`. The game data stores 32-bit hash IDs in decimal notation (`ship_archetype = 2806013121`, mission target hash IDs in saves via `%u`). Saturation breaks them, and even the "zero / non-zero" checks. Whitespace for `atoi` is exactly `0x09..0x0d` and `0x20`. For `_wtoi` it is the set from `MsvcrtIsWideSpace`, and the `_wtoi` digits are 18 Unicode decimal blocks (`_wchartodigit`). The tables are explicit and do not depend on the process locale; the original does not change `LC_CTYPE`, so its result is the same. Compared with the 32-bit `msvcrt.dll` of Windows 10 19045 on 2 million random strings, the helpers gave 0 differences. The original calls whichever `msvcrt.dll` the system has; for older versions the whitespace set and the Unicode digits that `_wtoi` accepts were not measured.
 - **`atof` (Common).** The old grammar yields 0 and stops parsing for `0x10`, `0x1p+2`, `inf` and `nan`. Modern parsing accepts hex and infinities. The implementation takes up to 24 input digits, uses decimal powers with an extended mantissa, rounds before converting to `double`, and handles the sign of zero, the range and `errno`. It does not depend on the x87 precision. The power tables and the subnormal conversion are checked against `_ld12tod` of the system MSVCRT. `ParseNumber` has its own base-N parse and cannot be replaced by `strtod`.
@@ -72,7 +72,7 @@ The following comparisons cover selected VC6 STL and MSVCP60 functions.
 - **Streams.** The virtual streambuf/filebuf slots (`overflow`, `underflow`, `xsgetn`, `xsputn`, `sync`...) matched in the selected scenarios. Printing `float` or `double` through `ostream` changes only text dumps, not the binary network packets. The vbtable layouts differ (offset 88 against 104). This does not matter for the game, because no ABI is assumed.
 - **Time.** `time`, `_ftime`, `clock`, `_strdate` and `_strtime` matched. `_daylight` after `_tzset` is a zone code in the original, not a boolean. The boolean meaning matches.
 
-## Places where a difference can matter
+## Call sites affected by runtime differences
 
 For known gameplay effects, see [fixed bugs](retail_bugs_fixed.md), [retained bugs](retail_bugs_kept.md) and [intentional differences](deviations.md).
 
@@ -93,7 +93,7 @@ Use these steps to check another CRT or STL function.
 2. Trace the original caller to determine whether the difference can affect the game.
 3. Where the code depends on the difference, a helper in `src/include/Decomp/Msvcrt*.h` or `src/Game/Common/Core` reproduces the original's behaviour, and the call is compared with the original again.
 
-## Limits of the coverage
+## Test coverage limits
 
 - Not covered: unnamed, inline and computed CRT/STL calls, about 170 local STL bodies, the full locale and DBCS behaviour, `new_handler` and real out-of-memory.
 - The invalid-parameter handler of the current CRT may terminate the process on inputs that MSVCRT accepted silently. The checks cannot be disabled globally, and not every call can be moved to the `_s` variants.

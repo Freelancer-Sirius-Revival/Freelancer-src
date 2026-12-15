@@ -1,21 +1,20 @@
-# Retail packet format: quirks to preserve
+# Packet compatibility with Freelancer 1.1
 
 Original and rebuilt clients and servers must agree on every byte in a packet. Some original encoders and decoders handle the same field differently. Changing just one end would break compatibility. Receivers can still validate malformed packets without changing the format.
 
-See [rpclocal.md](rpclocal.md) for the packet model.
+[Single-player RPC](rpclocal.md) passes packet pointers between the client and server. The original `rpclocal.dll` also contains field encoders and decoders. The decomp [omits the unused local codecs](../deviations.md#local-rpc-packet-encoding). Multiplayer uses the remote DLLs' own codecs.
 
-- Addresses without a module name are in `rpclocal.dll` of the original.
-- The decomp code is in `src/Network/RPCLocal/`. Its comments (`Containers.cpp`, `Transport.cpp`, `PayloadChannel*.cpp`) carry the addresses too. The decomp's rpclocal has no field-by-field encoders and decoders (see [deviations.md](../deviations.md), "rpclocal: the packet classes have no field-by-field Encode and Decode"), so a quirk of the original's encoders and decoders has no rpclocal code to point at.
+- Unqualified addresses refer to the original `rpclocal.dll`. See `Containers.cpp`, `Transport.cpp` and `PayloadChannel*.cpp` under `src/Network/RPCLocal/` for the local packet classes.
 - Channel 1 is `FLPACKET_COMMON_*` (both directions), channel 2 is `FLPACKET_SERVER_*` (server to client), and channel 3 is `FLPACKET_CLIENT_*` (client to server).
 - "ch2 `0x29`" is the packet `0x20029`.
 
-## 1. Rules that apply to every channel
+## 1. Shared packet handling
 
 ### 1.1 Routing header without bounds checking
 
 `FUN_06da1380` (`06da1380..06da13b2`) contains no `CMP`, `TEST` or conditional jumps. It always returns 0, and it sets the cursor to 2. The decomp uses `RPCMarshalStream::PutHeaderUnchecked` (`Transport.h`, `Transport.cpp`) in `CDAPacket::Encode`. With `Capacity < 2`, two bytes are written past the buffer and success is reported, as in retail. The `if (result) return 0x16` branches are never taken in retail either. The sticky error is cleared at the call site (74 sites, `06dae650..06dae65a` and others).
 
-### 1.2 Delivery: always through the queue, some from file-level statics
+### 1.2 Queued delivery and shared packet storage
 
 Both versions queue all packets. The original uses shared `.data` objects for some packet types, so delivery is not reentrant. The decomp preserves this behaviour with file-level statics (see ch2 section 3.1 and ch3 `LOGIN` and `CREATENEWCHAR`).
 
@@ -39,7 +38,7 @@ Packet slot `+0x0c` (`Dump(std::ostream&)`): 12 of the 162 types have a body, th
 
 ### 1.7 Bytes retail never writes
 
-The decomp zeroes unused padding and field tails. The packet size and all bytes written by the original stay the same. See [deviations.md](../deviations.md#all-modules-indeterminate-stack-bytes-are-written-as-zeros) for the affected fields.
+The decomp zeroes unused padding and field tails. The packet size and all bytes written by the original stay the same. See [deviations.md](../deviations.md#initial-values-for-packet-and-save-fields) for the affected fields.
 
 ## 2. Channel 1 (`FLPACKET_COMMON_*`, both directions)
 
@@ -51,7 +50,7 @@ Bit `0x20` (tier 64.0 for Z) is never set (`06da514b FCOMP` without continuation
 
 `IClient+0x01c STOPTRADELANE` (`0x06d8bd10`, `RET 0x10`) writes one of its four arguments into the packet; the receiver (`06d839fe`) sees zeros in the other two. The reverse direction (`IServerImpl::StopTradelane`, `06d8e770`) writes three dwords — `MarshalServerBoundStopTradelane`.
 
-### 2.3 `0x11 SET_WEAPON_GROUP` and the buffer family (`0x13`, `0x16`..`0x1a`, `0x1c`): IClient senders keep the caller's block, IServerImpl senders copy
+### 2.3 Buffer ownership for `SET_WEAPON_GROUP` and related packets
 
 **Retail, IClient direction.** `0x11 SET_WEAPON_GROUP` (`0x06d8b4f0`) puts a raw `(buffer, length)` pair into the packet without an ownership flag (`payload+0x08` is not written). The packet borrows the pointer of the caller. `0x13/0x17/0x19/0x1a/0x1c` (`0x06d8b540`, `0x06d8b7a0`, `0x06d8b7f0`, `0x06d8b890`, `0x06d8b840`) set the literal 1 in `payload+0x08` (`06d8b573`, `06d8b7d3`, `06d8b823`, `06d8b873`, `06d8b8c3`): this is the ownership flag, the class destructor (`06d9b1a0`, `06d9b4c0`, `06d9b580`, `06d9b640`, `06d9b700`) frees the caller's block, so Server.dll hands them `operator_new` blocks. `0x16`/`0x18` copy (`0x06d8b5b1`, `operator new(0)` yields a non-null block).
 
@@ -138,7 +137,3 @@ The string decoder takes `wcslen` of a copy with a terminator (`06d992d2`) — a
 - **`0x27 TRADERESPONSE`** does not round-trip: the common encoder `LAB_06da9110` sends the address of `Buffer`, the decoder allocates `Size` bytes and overwrites the pointer with the second dword (`06d9a6d3..06d9a702`).
 - **`0x31 REQUEST_EVENT` / `0x32 REQUEST_CANCEL`** narrow `int` and `unsigned long` to a byte.
 - **`0x39 CREATENEWCHAR`**: delivered from `.data:0x06dbbb10` (a static in `PayloadChannel3.cpp`). `FUN_06da1580` with a zero length does not store the advanced buffer pointer (`06da1612` is skipped by the jump `06da1614`); `wcscpy` into the name without a clamp under the retail null test (`06daf621`).
-
-## Source comment references
-
-Source comments record the original address and behaviour. This reference (`docs/re/packet_format_quirks.md`) groups those comments by channel and packet type.

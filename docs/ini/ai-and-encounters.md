@@ -1,6 +1,6 @@
 # AI personalities, encounters, factions, NPC ships and loot
 
-NPC ships combine an archetype, loadout and pilot personality. Encounter files determine which ships spawn together, while faction and loot tables control their affiliations and cargo drops. `Content.dll` (`src/Game/Content/`) reads both text and binary (BINI) files through [`INI_Reader`](parsers.md).
+NPC ships combine an archetype, loadout and pilot personality. Encounter files determine which ships spawn together, while faction and loot tables control their affiliations and cargo drops. `Content.dll` (`src/Game/Content/`) reads both text and binary (BINI) files through [`INIReader`](parsers.md).
 
 **File locations.** [OpenContentDataINI](../../src/Game/Content/Core/DataPath.cpp#L16) resolves each relative path against `[Freelancer] data path` in [freelancer.ini](freelancer-ini.md). Use backslashes. The code defines the fixed paths directly, so these files have no `[Data]` entry. [System files](systems-and-bases.md) supply the encounter parameter paths.
 
@@ -8,11 +8,10 @@ NPC ships combine an archetype, loadout and pilot personality. Encounter files d
 
 ## Conventions used by every table below
 
-* Section names, key names and enumerated words are compared case-insensitively unless a row says "exact" (those use `strcmp`).
-* Unknown keys and unknown sections are skipped silently. There is no range validation unless a row says so; where the code does not check a value this page writes "not validated".
-* **Repeated sections** are all delivered in file order; whether a later one wins is stated per file ("first definition wins" = a later section with the same nickname is dropped).
-* Types: `string`, `int` (`atoi`), `float`, `bool` (the INI_Reader rule: text `true`/`1` or `false`/`0`, anything else logs an error and reads as false), `id` (a nickname that is hashed with `CreateID` and later matched against other tables by that hash, so a misspelled name is never reported). "Value N" means the N-th comma-separated parameter, counted from 0.
-* A missing parameter reads as `""` / `0`, so "Default" below is the value the destination holds when the key is absent.
+* Names and enumerated values ignore case unless marked *exact*. The loader skips unknown keys and sections.
+* Repeated sections load in file order. Where the first definition wins, later sections with the same nickname have no effect.
+* `id` is the case-insensitive hash of a nickname. A successful hash does not guarantee that the named record exists.
+* Parameter indices start at zero. Missing fields read as `""` or `0`. A missing key leaves the [default](README.md#page-conventions) in place.
 
 | File (relative to Data path) | Section(s) | Loader | Sibling page |
 |---|---|---|---|
@@ -32,10 +31,7 @@ NPC ships combine an archetype, loadout and pilot personality. Encounter files d
 
 ## 1. Pilot personalities: `missions\pilots_population.ini`, `missions\pilots_story.ini`
 
-[LoadPilotPersonalities](../../src/Game/Content/NPCs/PilotPersonalities.cpp#L1010) loads `pilots_population.ini` before `pilots_story.ini`. Both files use the same structure.
-
-* 16 **block sections** that each describe one behaviour module (`[EvadeDodgeBlock]`, `[EvadeBreakBlock]`, `[BuzzHeadTowardBlock]`, `[BuzzPassByBlock]`, `[TrailBlock]`, `[StrafeBlock]`, `[EngineKillBlock]`, `[RepairBlock]`, `[GunBlock]`, `[MineBlock]`, `[MissileBlock]`, `[DamageReactionBlock]`, `[MissileReactionBlock]`, `[CountermeasureBlock]`, `[FormationBlock]`, `[JobBlock]`);
-* `[Pilot]` sections that name one block of each kind.
+[`LoadPilotPersonalities`](../../src/Game/Content/NPCs/PilotPersonalities.cpp#L1010) loads `pilots_population.ini` before `pilots_story.ini`. Both files define 16 kinds of behaviour blocks. Each `[Pilot]` selects blocks by nickname, one per behaviour.
 
 The loader starts each block with its `pub::AI::Personality` [constructor defaults](../../src/Game/Common/AI/Personality.cpp#L38), then applies the INI values. Every block needs a `nickname`. For each block type the loader keeps only the first definition of `CreateID(nickname)`. A story block therefore cannot override a population block with the same type and nickname.
 
@@ -68,7 +64,7 @@ Source: [PilotPersonalities.cpp:121](../../src/Game/Content/NPCs/PilotPersonalit
 
 ### 1.2 `[EvadeBreakBlock]`
 
-Source: [:190](../../src/Game/Content/NPCs/PilotPersonalities.cpp#L190), defaults [Personality.cpp:67](../../src/Game/Common/AI/Personality.cpp#L67).
+Source: [L190](../../src/Game/Content/NPCs/PilotPersonalities.cpp#L190), defaults [Personality.cpp:67](../../src/Game/Common/AI/Personality.cpp#L67).
 
 | Key | Type | Default | Meaning |
 |---|---|---|---|
@@ -85,7 +81,7 @@ Source: [:190](../../src/Game/Content/NPCs/PilotPersonalities.cpp#L190), default
 
 ### 1.3 `[BuzzHeadTowardBlock]`
 
-Source: [:244](../../src/Game/Content/NPCs/PilotPersonalities.cpp#L244), defaults [Personality.cpp:89](../../src/Game/Common/AI/Personality.cpp#L89).
+Source: [L244](../../src/Game/Content/NPCs/PilotPersonalities.cpp#L244), defaults [Personality.cpp:89](../../src/Game/Common/AI/Personality.cpp#L89).
 
 | Key | Type | Default | Meaning |
 |---|---|---|---|
@@ -111,7 +107,7 @@ Source: [:244](../../src/Game/Content/NPCs/PilotPersonalities.cpp#L244), default
 
 ### 1.4 `[BuzzPassByBlock]`
 
-Source: [:318](../../src/Game/Content/NPCs/PilotPersonalities.cpp#L318), defaults [Personality.cpp:120](../../src/Game/Common/AI/Personality.cpp#L120).
+Source: [L318](../../src/Game/Content/NPCs/PilotPersonalities.cpp#L318), defaults [Personality.cpp:120](../../src/Game/Common/AI/Personality.cpp#L120).
 
 | Key | Type | Default | Meaning |
 |---|---|---|---|
@@ -128,22 +124,22 @@ Source: [:318](../../src/Game/Content/NPCs/PilotPersonalities.cpp#L318), default
 
 | Section | Key | Type | Default | Source |
 |---|---|---|---|---|
-| `[TrailBlock]` | `trail_lock_cone_angle` | float deg | 30 | [:376](../../src/Game/Content/NPCs/PilotPersonalities.cpp#L376), [defaults](../../src/Game/Common/AI/Personality.cpp#L140) |
+| `[TrailBlock]` | `trail_lock_cone_angle` | float deg | 30 | [L376](../../src/Game/Content/NPCs/PilotPersonalities.cpp#L376), [defaults](../../src/Game/Common/AI/Personality.cpp#L140) |
 | | `trail_break_time` | float | 2.5 | |
 | | `trail_min_no_lock_time` | float | 4.0 | |
 | | `trail_break_roll_throttle` | float | 0 | |
 | | `trail_break_afterburner` | trueFalse | false | |
 | | `trail_max_turn_throttle` | float | 1.0 | |
 | | `trail_distance` | float | 150 | |
-| `[StrafeBlock]` | `strafe_run_away_distance` | float | 150 | [:403](../../src/Game/Content/NPCs/PilotPersonalities.cpp#L403), [defaults](../../src/Game/Common/AI/Personality.cpp#L154) |
+| `[StrafeBlock]` | `strafe_run_away_distance` | float | 150 | [L403](../../src/Game/Content/NPCs/PilotPersonalities.cpp#L403), [defaults](../../src/Game/Common/AI/Personality.cpp#L154) |
 | | `strafe_attack_throttle` | float | 1.0 | |
 | | `strafe_turn_throttle` | float | 1.0 | |
-| `[EngineKillBlock]` | `engine_kill_search_time` | float | 6.0 | [:422](../../src/Game/Content/NPCs/PilotPersonalities.cpp#L422), [defaults](../../src/Game/Common/AI/Personality.cpp#L164) |
+| `[EngineKillBlock]` | `engine_kill_search_time` | float | 6.0 | [L422](../../src/Game/Content/NPCs/PilotPersonalities.cpp#L422), [defaults](../../src/Game/Common/AI/Personality.cpp#L164) |
 | | `engine_kill_face_time` | float | 3.0 | |
 | | `engine_kill_use_afterburner` | trueFalse | false | Stored as float 1.0 / 0.0. |
 | | `engine_kill_afterburner_time` | float | 0.5 | |
 | | `engine_kill_max_target_distance` | float | 700 | |
-| `[RepairBlock]` | `use_shield_repair_pre_delay` | float | 2.0 | [:448](../../src/Game/Content/NPCs/PilotPersonalities.cpp#L448), [defaults](../../src/Game/Common/AI/Personality.cpp#L176) |
+| `[RepairBlock]` | `use_shield_repair_pre_delay` | float | 2.0 | [L448](../../src/Game/Content/NPCs/PilotPersonalities.cpp#L448), [defaults](../../src/Game/Common/AI/Personality.cpp#L176) |
 | | `use_shield_repair_post_delay` | float | 3.0 | |
 | | `use_shield_repair_at_damage_percent` | float | 0.5 | |
 | | `use_hull_repair_pre_delay` | float | 1.0 | |
@@ -154,7 +150,7 @@ Source: [:318](../../src/Game/Content/NPCs/PilotPersonalities.cpp#L318), default
 
 | Section | Key | Type | Default | Meaning / allowed values |
 |---|---|---|---|---|
-| `[GunBlock]` ([:465](../../src/Game/Content/NPCs/PilotPersonalities.cpp#L465), [defaults](../../src/Game/Common/AI/Personality.cpp#L191)) | `gun_fire_interval_time` | float | 0 | |
+| `[GunBlock]` ([L465](../../src/Game/Content/NPCs/PilotPersonalities.cpp#L465), [defaults](../../src/Game/Common/AI/Personality.cpp#L191)) | `gun_fire_interval_time` | float | 0 | |
 | | `gun_fire_interval_variance_percent` | float | 0.5 | |
 | | `gun_fire_burst_interval_time` | float | 1.5 | |
 | | `gun_fire_burst_interval_variance_percent` | float | 0.1 | |
@@ -170,10 +166,10 @@ Source: [:318](../../src/Game/Content/NPCs/PilotPersonalities.cpp#L318), default
 | | `auto_turret_burst_interval_time` | float | 1.0 | |
 | | `auto_turret_no_burst_interval_time` | float | 0 | |
 | | `fire_style` | string | `MULTIPLE` | `MULTIPLE` stores 0; **any other text stores 1** (`SINGLE` is the documented word). |
-| `[MineBlock]` ([:521](../../src/Game/Content/NPCs/PilotPersonalities.cpp#L521), [defaults](../../src/Game/Common/AI/Personality.cpp#L214)) | `mine_launch_interval` | float | 0 | |
+| `[MineBlock]` ([L521](../../src/Game/Content/NPCs/PilotPersonalities.cpp#L521), [defaults](../../src/Game/Common/AI/Personality.cpp#L214)) | `mine_launch_interval` | float | 0 | |
 | | `mine_launch_cone_angle` | float deg | 22.5 | |
 | | `mine_launch_range` | float | 400 | |
-| `[MissileBlock]` ([:540](../../src/Game/Content/NPCs/PilotPersonalities.cpp#L540), [defaults](../../src/Game/Common/AI/Personality.cpp#L224)) | `missile_launch_range` | float | -1 | |
+| `[MissileBlock]` ([L540](../../src/Game/Content/NPCs/PilotPersonalities.cpp#L540), [defaults](../../src/Game/Common/AI/Personality.cpp#L224)) | `missile_launch_range` | float | -1 | |
 | | `missile_launch_allow_out_of_range` | trueFalse | false | |
 | | `missile_launch_interval_time` | float | 5.0 | |
 | | `missile_launch_interval_variance_percent` | float | 0.4 | |
@@ -187,7 +183,7 @@ Source: [:318](../../src/Game/Content/NPCs/PilotPersonalities.cpp#L318), default
 
 | Section | Key | Type | Default | Source |
 |---|---|---|---|---|
-| `[DamageReactionBlock]` | `evade_break_damage_trigger_percent` | float | 1.0 | [:580](../../src/Game/Content/NPCs/PilotPersonalities.cpp#L580), [defaults](../../src/Game/Common/AI/Personality.cpp#L240) |
+| `[DamageReactionBlock]` | `evade_break_damage_trigger_percent` | float | 1.0 | [L580](../../src/Game/Content/NPCs/PilotPersonalities.cpp#L580), [defaults](../../src/Game/Common/AI/Personality.cpp#L240) |
 | | `evade_dodge_more_damage_trigger_percent` | float | 0.2 | |
 | | `drop_mines_damage_trigger_percent` | float | 1.0 | |
 | | `drop_mines_damage_trigger_time` | float | 1.0 | |
@@ -202,16 +198,16 @@ Source: [:318](../../src/Game/Content/NPCs/PilotPersonalities.cpp#L318), default
 | | `fire_guns_damage_trigger_time` | float | 1.0 | |
 | | `fire_missiles_damage_trigger_percent` | float | 1.0 | |
 | | `fire_missiles_damage_trigger_time` | float | 0.5 | |
-| `[MissileReactionBlock]` | `evade_missile_distance` | float | 250 | [:624](../../src/Game/Content/NPCs/PilotPersonalities.cpp#L624), [defaults](../../src/Game/Common/AI/Personality.cpp#L265) |
+| `[MissileReactionBlock]` | `evade_missile_distance` | float | 250 | [L624](../../src/Game/Content/NPCs/PilotPersonalities.cpp#L624), [defaults](../../src/Game/Common/AI/Personality.cpp#L265) |
 | | `evade_break_missile_reaction_time` | float | 0 | |
 | | `evade_slide_missile_reaction_time` | float | 0 | |
 | | `evade_afterburn_missile_reaction_time` | float | 0 | |
-| `[CountermeasureBlock]` | `countermeasure_active_time` | float | 1.0 | read inline in [:1147](../../src/Game/Content/NPCs/PilotPersonalities.cpp#L1147), [defaults](../../src/Game/Common/AI/Personality.cpp#L276) |
+| `[CountermeasureBlock]` | `countermeasure_active_time` | float | 1.0 | read inline in [L1147](../../src/Game/Content/NPCs/PilotPersonalities.cpp#L1147), [defaults](../../src/Game/Common/AI/Personality.cpp#L276) |
 | | `countermeasure_unactive_time` | float | 0 | |
 
 ### 1.8 `[FormationBlock]`
 
-Source: [:637](../../src/Game/Content/NPCs/PilotPersonalities.cpp#L637), defaults [Personality.cpp:285](../../src/Game/Common/AI/Personality.cpp#L285).
+Source: [L637](../../src/Game/Content/NPCs/PilotPersonalities.cpp#L637), defaults [Personality.cpp:285](../../src/Game/Common/AI/Personality.cpp#L285).
 
 | Key | Type | Default | Meaning |
 |---|---|---|---|
@@ -243,7 +239,7 @@ Source: [:637](../../src/Game/Content/NPCs/PilotPersonalities.cpp#L637), default
 
 ### 1.9 `[JobBlock]`
 
-Source: [:780](../../src/Game/Content/NPCs/PilotPersonalities.cpp#L780), defaults [Personality.cpp:320](../../src/Game/Common/AI/Personality.cpp#L320).
+Source: [L780](../../src/Game/Content/NPCs/PilotPersonalities.cpp#L780), defaults [Personality.cpp:320](../../src/Game/Common/AI/Personality.cpp#L320).
 
 A "toughness word" is `EASIEST` (0), `EASY` (1), `EQUAL` (2), `HARD` (3) or `HARDEST` (4); any other text reads as `EQUAL` (2). Ship class words are `FIGHTER`, `FREIGHTER`, `TRANSPORT`, `GUNBOAT`, `CRUISER`, `CAPITAL`, `TRADELANE`, `JUMPGATE`, `WEAPONS_PLATFORM`, `DESTROYABLE_DEPOT`, `SOLAR`, `ANYTHING` (table in the source at [PilotPersonalities.cpp:76](../../src/Game/Content/NPCs/PilotPersonalities.cpp#L76)).
 
@@ -269,23 +265,23 @@ A "toughness word" is `EASIEST` (0), `EASY` (1), `EQUAL` (2), `HARD` (3) or `HAR
 
 ### 1.10 `[Pilot]`
 
-Source: [:888](../../src/Game/Content/NPCs/PilotPersonalities.cpp#L888).
+Source: [L888](../../src/Game/Content/NPCs/PilotPersonalities.cpp#L888).
 
-A pilot is a record of references (block nicknames), stored under `CreateID(nickname)`; a pilot without `nickname` is dropped and a repeated nickname keeps its first definition.
+A pilot needs a `nickname`. The loader keeps the first pilot with each `CreateID(nickname)`.
 
 | Key | Type | Meaning |
 |---|---|---|
 | `nickname` | id | Pilot id; the key other tables use (`pilot` in NPC ship archetypes, mission and random-encounter files, solar NPC objects). |
-| `inherit` | id | Another **already loaded** pilot. At the moment the key is read, every non-empty block reference of that parent overwrites the current ones; the parent's own `inherit` is not followed. Keys placed after `inherit` override the parent, keys placed before it are overwritten. An unknown parent changes nothing. |
+| `inherit` | id | Put this before any overrides. [`LoadPilot`](../../src/Game/Content/NPCs/PilotPersonalities.cpp#L923) copies each non-empty block reference from an already loaded parent, including `job_id`. A later parent definition cannot supply those references. |
 | `evade_dodge_id`, `evade_break_id`, `buzz_head_toward_id`, `buzz_pass_by_id`, `trail_id`, `strafe_id`, `engine_kill_id`, `repair_id`, `gun_id`, `mine_id`, `missile_id`, `damage_reaction_id`, `missile_reaction_id`, `countermeasure_id`, `formation_id`, `job_id` | id | Nickname of the block of that kind. A reference to a block that does not exist is ignored when the personality is built (the default block stays). |
 
-Building a personality (`GetPilotPersonality`, [:1232](../../src/Game/Content/NPCs/PilotPersonalities.cpp#L1232)): every referenced block replaces the corresponding part of a default `Personality`; then, if the pilot has a `job_id`, the inherited pilot's job is applied first and the pilot's own job second. The pilot id also reaches the personality through the `pilot` keys of other files.
+[`GetPilotPersonality`](../../src/Game/Content/NPCs/PilotPersonalities.cpp#L1232) replaces the corresponding defaults for each block it finds. If the pilot has a `job_id` after loading, the game [looks up the parent again](../../src/Game/Content/NPCs/PilotPersonalities.cpp#L1346) and applies the parent's job before the pilot's own job.
 
 ---
 
 ## 2. Formations: `missions\formations.ini`
 
-Read by `LoadFormation` ([Formations.cpp:113](../../src/Game/Content/Encounters/Formations.cpp#L113)) for every `[Formation]` section. Formations are keyed by `CreateID(nickname)`; **a later section with the same nickname is dropped** (first definition wins). A section without `nickname` is stored under id 0.
+[`LoadFormation`](../../src/Game/Content/Encounters/Formations.cpp#L113) keeps the first `[Formation]` for each `CreateID(nickname)`. A formation without a `nickname` gets ID 0.
 
 | Key | Type | Default | Meaning |
 |---|---|---|---|
@@ -313,7 +309,7 @@ Include at least one `[EncounterFormation]` section. Without one, both versions 
 
 ### 3.1 `[EncounterFormation]`
 
-Parser: [EncounterParameters.cpp:82](../../src/Game/Content/Encounters/EncounterParameters.cpp#L82), defaults set in the constructor at [:61](../../src/Game/Content/Encounters/EncounterParameters.cpp#L61). One section per formation that the encounter can create. Ship lines are collected in file order; `make_class` and `pilot_job` always modify the **most recent** ship line.
+Define one section per possible formation. The [parser](../../src/Game/Content/Encounters/EncounterParameters.cpp#L82) processes ships in order. Place `make_class` and `pilot_job` after the ship they modify. See [formation defaults](../../src/Game/Content/Encounters/EncounterParameters.cpp#L61).
 
 | Key | Type | Default | Meaning / allowed values |
 |---|---|---|---|
@@ -440,7 +436,7 @@ Source: [FactionProps.cpp:921](../../src/Game/Content/NPCs/FactionProps.cpp#L921
 
 Source: [FactionProps.cpp:955](../../src/Game/Content/NPCs/FactionProps.cpp#L955).
 
-The file is opened through the path string passed by `LoadContentGameTables`; a missing file leaves the table empty. A section is stored under its `group` (a second section for the same group is dropped); the empathy rates are sorted by rate ascending when the section ends.
+`LoadContentGameTables` supplies the path. A missing file leaves the table empty. The loader keeps the first section for each `group` and sorts its empathy rates from lowest to highest.
 
 | Key | Type | Meaning |
 |---|---|---|
@@ -472,7 +468,7 @@ Source: [NpcArchetypes.cpp:41](../../src/Game/Content/NPCs/NpcArchetypes.cpp#L41
 
 Source: [NpcArchetypes.cpp:160](../../src/Game/Content/NPCs/NpcArchetypes.cpp#L160).
 
-Read by the `Story` launcher controller at construction ([StoryLauncher.cpp:33](../../src/Game/Content/Missions/StoryLauncher.cpp#L33)). Stored under `CreateID(nickname)`, first definition wins; the result of the parse is not checked, so a record that lacks a body part, voice or individual name is still inserted (it is merely "incomplete"). The same keys (`ParseValue`) are used for `[GF_NPC]` records of bases ([systems-and-bases.md](systems-and-bases.md#5-missionsmbasesini)).
+The [story launcher](../../src/Game/Content/Missions/StoryLauncher.cpp#L33) keeps the first record for each `CreateID(nickname)`, even if a body part, voice or individual name is missing. Base [`GF_NPC` records](systems-and-bases.md#5-missionsmbasesini) accept the same keys.
 
 | Key | Type | Default | Meaning |
 |---|---|---|---|
@@ -509,7 +505,7 @@ The `[Object]` sections of system files can turn a solar object into an NPC with
 
 ## 7. Loot: `missions\lootprops.ini`
 
-The file is read twice, with a `reset()` in between: `[mLootProps]` sections by `LoadLootProps` ([LootProps.cpp:39](../../src/Game/Content/Bases/LootProps.cpp#L39)) and `[PhantomLoot]` sections by `LoadPhantomLoot` ([:77](../../src/Game/Content/Bases/LootProps.cpp#L77)). Records are appended in file order (no duplicate check); lookups take the first record with the id.
+[`LoadLootProps`](../../src/Game/Content/Bases/LootProps.cpp#L39) reads `[mLootProps]` sections first. [`LoadPhantomLoot`](../../src/Game/Content/Bases/LootProps.cpp#L77) then reads `[PhantomLoot]` sections. Each list preserves file order and returns the first matching ID.
 
 ### 7.1 `[mLootProps]`
 

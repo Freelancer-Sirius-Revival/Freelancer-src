@@ -2,8 +2,8 @@
 
 The client and server communicate through two abstract interfaces.
 
-- `IServer` (client to server) has 92 methods. Each `IServerImpl` adds `PushToServer`.
-- `IClient` (server to client): 126 slots.
+- `IServer` carries client requests in 92 slots (`+0x000..+0x16c`). `PushToServer` (`+0x170`) belongs to the implementations. See `IServer.h` and `IServerTypes.h` for signatures and argument layouts.
+- `IClient` carries server notifications in 126 slots.
 
 Single player runs the server in the same process. Multiplayer sends the same calls over DirectPlay 8.
 
@@ -19,7 +19,7 @@ Slots, argument layouts and addresses in the original are in the `src/include/` 
 | `RemoteClient.dll` | `src/Network/RemoteClient/` | Loaded by the **server**: `IClient`/`IChatClient` over DirectPlay (remote clients) |
 | `FLServer.exe` | `src/FLServer/` | MFC shell of the dedicated server |
 
-Each remote DLL represents the other end of the connection. The client loads `RemoteServer`, and the server loads `RemoteClient`. Both use ordinary DLL exports and bypass DACOM's `COManager`.
+Both remote DLLs use ordinary exports and bypass DACOM's `COManager`.
 
 The original builds both DLLs from `Network\FLServerPacketHandler.cpp` with different `#define` settings. The decomp gives each DLL its own source directory. Both compile the same codecs from `src/Network/RemoteCommon/`. When the original implementations differ, the decomp follows the receiving DLL's decoder and uses `RemoteClient`'s allocation checks throughout.
 
@@ -29,7 +29,7 @@ The original builds both DLLs from `Network\FLServerPacketHandler.cpp` with diff
 
 Content.dll imports about two hundred `pub::` symbols from Server: object creation, players, market, sound, AI, controllers, phantoms and player groups. They connect the game logic to the mission scripts.
 
-Game objects and databases (`PlayerDB`, `CObject`/`CEqObj`/`CShip`, `DataConfig`, `Reputation`, timers) are in `Common.dll`, and Server imports them. The decomp's headers for them are `src/include/Server/*.h`. Details are in [common.md](common.md).
+Server.dll owns `PlayerDB` and `PlayerData`. It imports the shared object classes (`CObject`, `CEqObj`, `CShip`), `DataConfig`, `Reputation` and timers from [Common.dll](common.md).
 
 `IServerImpl::Startup(SStartupInfo)` does the following:
 
@@ -64,10 +64,8 @@ freelancer.exe  (ServerConnect.cpp)
 
 **Startup requirements and failure handling**
 
-1. Both the exe and rpclocal export `GetClientInterface`. This is intended.
-2. `ModulePath` is at offset `+0x000`.
-3. Load `rpclocal` and `Server.dll` from the same build in the program folder. The original `rpclocal` is incompatible with the decomp's `Server.dll`.
-4. A failed `IClient::Startup` does not stop the start-up of the server. rpclocal's own `IServer::Startup` returns `false` only when `Server.dll` cannot be loaded or its `Startup` returns `false`.
+- Load `rpclocal` and `Server.dll` from the same build in the program folder. The original `rpclocal` is incompatible with the decomp's `Server.dll`.
+- A failed `IClient::Startup` does not stop server startup. The local `IServer::Startup` returns `false` if Server.dll fails to load or its `Startup` returns `false`.
 
 `IServerImpl::Update` (rpclocal) does these steps each frame:
 
@@ -80,7 +78,7 @@ freelancer.exe  (ServerConnect.cpp)
 
 ## rpclocal and the protocol
 
-Details are in [rpclocal.md](rpclocal.md). rpclocal is a two-way RPC proxy. Almost every `IServerImpl` method serialises the call into a `CDAPacket` (channel 1 or 3) and puts a pointer into a queue. The rpclocal `IClient` slots do the same in channel 2. Inside the process the packets are not turned into bytes, because the queue holds pointers. Only the network transport needs the codecs.
+In single player, [rpclocal.dll](rpclocal.md) queues pointers to `CDAPacket` objects. Channel 1 carries messages in both directions. Channel 2 carries server notifications and channel 3 carries client requests. Only multiplayer encodes these packets as bytes.
 
 ## Network mode: RemoteServer and RemoteClient
 
@@ -130,16 +128,9 @@ FLServer.exe is an MFC application (dynamic MFC 14, multibyte, in the decomp) wi
 
 ## Character save file (`FUN_06d4ccd0`)
 
-`PlayerData::serialize_to_file` (`FUN_06d4ccd0` in the original, `.text:06d4ccd0..06d4ea4f`, `RET 0xc`: `FileName`, `Description`, `DescripStrId`; decomp `src/Game/Server/CharacterFile.cpp`) writes the character file. The file format and the other files are described in [saves-and-initial-world.md](../ini/saves-and-initial-world.md).
+[`PlayerData::SerializeToFile`](../../src/Game/Server/CharacterFile.cpp) writes the [character save file](../ini/saves-and-initial-world.md). The original function spans `0x06d4ccd0..0x06d4ea4f` and takes a filename, description and description string ID.
 
-- The file is `key = value` text (`fprintf` through `.rdata:s_%s_=_%s_06d6b578`). The magic is `"FLS1"` (`.rdata:06d6b30c`), followed by the XOR-encoded text.
+- `CSaveGameWriter` first writes `key = value` text. By default it rewrites the file with an `FLS1` header and XOR-encoded contents. Setting `[Saves] encrypt_saves = false` in [decomp_extended.ini](../ini/decomp_extended.md) keeps the plain text. The loader accepts both formats.
 - If the original cheat detector flags the character, the server skips the save.
 - The position and orientation of the player's ship (`.text:06d4d635..06d4d6aa`) come from `IObjInspect` slot 0 in single player. Otherwise they come from `cobject()` (only for `(ObjectClass & 0x503) == 0x503`), then `__RTDynamicCast` to `CRemotePhysicsController` (`.text:06d4d672`). The decomp uses `dynamic_cast<CRemotePhysicsController*>` in `src/Game/Server/CharacterFile.cpp`. When the cast fails, the locals are not written (the original zeroes them at `.text:06d4d427..06d4d43d`).
 - `FUN_06d4ccd0` does not create the account directory. When `fopen` fails, it logs an FDUMP (`PlayerDB.cpp` `0xad4`) and returns `AL = 0` (`.text:06d4cf96..06d4cfb1`). Four calls of `COMMON.DLL::BuildDirectory` in `PlayerDB` create the directory (`.text:06d511b6`, `06d51944`, `06d524da`, `06d53ee0`); the decomp's `PlayerDB` creates it the same way.
-
-## Known limits
-
-- `IServer` has exactly 92 slots (`+0x000..+0x16c`). The 93rd slot, `PushToServer` (`+0x170`), belongs to each `IServerImpl` and not to the interface. Argument layouts (`XFireWeaponInfo`, `SSPObjUpdateInfo`, …) and signatures are in `Pub.h`, `IServerTypes.h` and `IServer.h`.
-- Where a `pub::SpaceObj` or `pub::Player` function differs from the original on purpose, the difference is described in [deviations.md](../deviations.md). See [fixed defects](../retail_bugs_fixed.md) and [preserved defects](../retail_bugs_kept.md).
-- All 162 packet types have their payload layout in `src/Network/RPCLocal/PayloadChannel*.cpp` (see [rpclocal.md](rpclocal.md)).
-- The game logic of `IServer` stays in `Server.dll`. Loading `RemoteServer.dll` or the local single-player transport does not replace it.

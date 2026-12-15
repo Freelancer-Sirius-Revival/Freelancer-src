@@ -130,7 +130,7 @@ Upstream (Lua 3.2.2), Thorn's copy:
 
 Luaprofile's copy: `include/lua.h` (the version), `ldo.c` and `lvm.c` (as in Thorn), `llex.c` (the `$if` name test uses the CRT character class mask 0x103), `lbuiltin.c` (a compile-time check of the 34 base functions) and `lparser.c`. `lparser.c` is the parser of both DLLs: a number constant matches an existing one when the two are equal or unordered, and `code_number` converts as retail does. Both copies also correct the comment for `LEOP` in `lopcodes.h` to show the inclusive comparison (`<=`). The other files of luaprofile's copy are unchanged from 3.2.2.
 
-Retail's copy: the floating-point differences that remain are in [deviations.md](deviations.md#thorn-shading-ivp-network-codecs-sound-floating-point-code-in-c-that-differs-only-on-inputs-or-x87-modes-the-game-does-not-produce) (`lobject.c`, `lvm.c`, `math_sqrt` in `lmathlib.c`). The number formatting is in [crt_compat.md](crt_compat.md), "Behaviour that is reproduced", and Lua's `io_date` under "Places where a difference can matter".
+See [floating-point differences](deviations.md#floating-point-edge-cases-and-x87-rounding-modes) for `lobject.c`, `lvm.c` and `math_sqrt` in `lmathlib.c`. The C runtime reference covers [number formatting](crt_compat.md#numeric-conversions-and-formatting) and [`io_date`](crt_compat.md#call-sites-affected-by-runtime-differences).
 
 ### Licence notice
 
@@ -156,7 +156,11 @@ Built into `common.dll`. The library's class names appear in the RTTI and in the
 
 ### Differences
 
-The decomp's IVP is rebuilt from retail's code, so there is no upstream release to compare it with. Its differences from retail are in [deviations.md](deviations.md): [indeterminate stack bytes are written as zeros](deviations.md#all-modules-indeterminate-stack-bytes-are-written-as-zeros) (`IVP_Contact_Point`); [guards against faults the original also has](deviations.md#all-modules-guards-against-faults-the-original-also-has) (freed memory in `IVP_ListManager::SplitOffCoreGroup`, empty interface slots and unused results); [x87 intermediates held in a `double`](deviations.md#commondll-physics-step-x87-intermediates-held-in-a-double-angles-can-differ-in-the-last-bits); and [floating-point code in C++ that differs only on inputs or x87 modes the game does not produce](deviations.md#thorn-shading-ivp-network-codecs-sound-floating-point-code-in-c-that-differs-only-on-inputs-or-x87-modes-the-game-does-not-produce). In short: the decomp defines values where retail leaves memory or registers undefined, frees a friction record once, and can differ from retail in the last bits of a trigonometric result inside the physics step, so a physics run does not reproduce retail's values bit for bit. One fault of retail is corrected ([retail_bugs_fixed.md](retail_bugs_fixed.md), CO-042) and one is kept ([retail_bugs_kept.md](retail_bugs_kept.md), CO-041).
+The project reconstructs IVP from `Common.dll`. No upstream release is available for comparison.
+
+- The decomp [initialises unused fields](deviations.md#initial-values-for-packet-and-save-fields) in `IVP_Contact_Point` and [guards against invalid memory access](deviations.md#all-modules-guards-against-faults-the-original-also-has) in `IVP_ListManager::SplitOffCoreGroup`. It frees the friction record once and supplies defined results for empty interface slots.
+- [Intermediate precision](deviations.md#physics-precision-in-commondll) can change the last bits of trigonometric results during a physics step. See also [x87 rounding modes](deviations.md#floating-point-edge-cases-and-x87-rounding-modes).
+- The decomp [fixes CO-042](retail_bugs_fixed.md) and [retains CO-041](retail_bugs_kept.md).
 
 ### Licence notice
 
@@ -166,7 +170,7 @@ None. `src/ThirdParty/IVP` has no licence file, and the file headers carry no th
 
 - The names in `common.dll` identify IVP, but its exact version and source remain unknown.
 
-## Libraries and system parts that replace the original's
+## Replacement libraries and system components
 
 - **Direct3D 9 in place of Direct3D 8.** Retail's render pipeline `rp8.dll` draws through Direct3D 8. The decomp's `RP9.dll` does the same work on Direct3D 9 and answers the same interfaces; see [re/rp9.md](re/rp9.md).
 - **D3DX 8.1 and IJG libjpeg in `rp8.dll`.** Retail's renderer links D3DX 8.1 statically (it imports no `d3dx8.dll`; strings such as `D3DXERR_INVALIDDATA`). D3DX brings the IJG JPEG library: `Copyright (C) 1996, Thomas G. Lane` and the version `6a  7-Feb-96`. The decomp replaces these functions with `src/Engine/RP9/Image.cpp`; see [re/rp9.md](re/rp9.md) and [re/render.md](re/render.md).
@@ -175,7 +179,7 @@ None. `src/ThirdParty/IVP` has no licence file, and the file headers carry no th
 - **Regular expressions of the server's chat commands.** Retail's `server.dll` links the GRETA regular expression library statically; the decomp uses `std::wregex` ([deviations.md](deviations.md), "Server.dll: chat commands on std::wregex instead of GRETA").
 - **SDK headers.** `src/include/SDK/D3D8Min.h`, `DPlay8Min.h` and `DSound8.h` are decomp-only headers in place of the DirectX 8 SDK headers: `D3D8Min.h` defines the D3D8 names on top of the Windows SDK's `d3d9.h`, `DPlay8Min.h` holds the DirectPlay 8 definitions that DALib, the list server library and the list server use, and `DSound8.h` includes the Windows SDK's DirectSound header with `DIRECTSOUND_VERSION` 0x0800. `src/include/SDK/DwSharedMem.h` stands in for the header of the Dr. Watson (`dw15.exe`) SDK, which the Windows SDK does not ship.
 
-## Outside code and binaries used as shipped
+## Unmodified libraries and original binaries
 
 - **MP3 decoding.** `soundmanager.dll` and `soundstreamer.dll` import `MSACM32.dll` and name the Windows codec `Fraunhofer IIS MPEG Layer-3 Codec (advanced)`; the codec is part of Windows and is not shipped with the game. See [deviations.md](deviations.md), "SoundManager / SoundStreamer: Fraunhofer ACM (decode only) (SOUND-ACM-DECODE-ONLY)".
 - **`ebueula.dll`.** The EULA dialog (version resource: FileDescription `EulaDll`, FileVersion `1, 2001, 7, 3001`, CompanyName `Microsoft Corporation`). `freelancer.exe` calls the retail binary as shipped; see [dll_inventory.md](dll_inventory.md).

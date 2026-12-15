@@ -1,10 +1,8 @@
-# freelancer.exe: the client
+# Client states, interface and space rendering
 
-`src/Freelancer/` builds into `freelancer.exe`. It contains the entry point, the window and message loop, the client state machine, the menu game flow (Gf\Script, Thorn scenes), the interface widgets (NeuroNet `NN_*`, `WinControl`), the HUD, space (cameras, rendering, client objects), sound, effects, and the connection to the server.
+`freelancer.exe` owns the window, input loop and active game state. Each state controls its own interface and rendering. Menus and base rooms play Thorn scenes, while the space state updates ships, cameras, effects and the HUD.
 
 Function comments in `src/Freelancer/Client/` include original addresses (image base `0x00400000`). See [fixed defects](../retail_bugs_fixed.md) and [preserved defects](../retail_bugs_kept.md).
-
-Rendering, materials, scenes and physics are in other modules (RP9, RendComp, Shading, Thorn, EngBase, alchemy, Common). The client gives them data and calls their interfaces.
 
 File names below are given without their directory. The sources are in these subdirectories of `src/Freelancer/Client/`: `Common` (`Audio`, `Fonts`, `Graphics`), `Core`, `GameFlow` (`Thorn`), `Interface` (`Controls`, `Pages`, `UIPage`), `Network`, `NeuroNet` (`Chat`, `Dialogs`, `Economy`, `Missions`, `NavMap`) and `Space` (`Cameras`, `Effects`, `Environment`, `HUD`, `Objects`).
 
@@ -12,11 +10,11 @@ Related pages: [freelancer_cliobj.md](freelancer_cliobj.md) (client companions o
 
 ## Startup and the main loop
 
-- `WinMain` (`Main.cpp`) does these steps in order: instance mutex, DATA check, licence dialog, `LoadStartupConfig` (`Config.cpp`), the decomp's settings file (`DecompExtended::LoadAtStart`, see [decomp_extended.md](../ini/decomp_extended.md)), the logs, window creation, `InitializeEngine` (`EngineInit.cpp`), and the loop (`MessagePump.cpp`).
+- [WinMain](winmain.md) checks the installation, loads settings, opens the window and starts the engine before entering the frame loop.
 - `InitializeEngine` brings up `DALib`, the render pipeline and the buffers. It calls `DataConfig::Startup` with an `ICliObjFactory` and a `CProgressCB` (`DataConfigProgress.cpp`). The callback handles client-specific `[Data]` keys for fonts, sounds, voices, effects, the HUD and `intro`. The client then displays the splash screen. If intro movies are enabled, it plays the `[Startup]` movies through the statically imported `movie.dll` (`MediaPlayer::*`).
-- **Client states** are objects `IEnvironment : IInputEvent` (15 slots, `IEnvironment.h`): `GF` (the base game flow, `GF.cpp`), `SpaceApp` (`SpaceApp.h`), `CIntroFocus` (`MenuNavState.cpp`) and `MissionBriefing` (`MissionBriefing.cpp`).
-- `EnterClientState(id, prev)` (`ClientState.cpp`) takes these ids: 1 exit, 2 space, 3 base (GF), 4 and 5 slot 10 of GF and SpaceApp (empty), 6 menu, 7 game load, 8 mission briefing. Other ids return the previous state. The next transition is set by `G_PendingClientStateId`.
-- **Frame.** `TickClientFrame` updates the timer (`FrameTimer.cpp`), the current state, lighting, the HUD and rendering. In the menu the state presents the frame itself (3D, then clear Z, then UI).
+- **Client states.** Four classes implement `IEnvironment : IInputEvent` (15 slots, `IEnvironment.h`). `CGF` runs base rooms, `CSpaceApp` handles flight, `CIntroFocus` runs menus and `CMissionBriefing` displays briefings.
+- `EnterClientState(id, prev)` (`ClientState.cpp`) handles exit (1), space (2), base (3), menu (6), game load (7) and mission briefing (8). IDs 4 and 5 invoke empty callbacks on `CGF` and `CSpaceApp`. Other IDs keep the previous state.
+- **Frame order.** `TickClientFrame` (`FrameTick.cpp`) updates the Win3D windows, runs `TickLocalServer` and calls the active state's `Update`. A queued load in `g_PendingClientStateID` overrides the transition returned by `Update`.
 - **Order of static initializers.** KeyMap event handlers of one id are called in reverse order of registration. The first one that returns `true` consumes the event. Some handlers are registered by static initializers, so the order of the `_initterm` table decides who sees the mouse first. In the original, the NeuroNet window takes a click before the room hotspot does. In the decomp the order of the `.CRT$XCU` segment is set by the linker, so `GF.cpp` is pinned with `#pragma init_seg(lib)`. A new static handler that shares an id with an existing one must be checked against the table `0x0060f000..0x006101bc`.
 
 ## Menu and base game flow
@@ -63,10 +61,11 @@ The `HUD=` path is stored separately from the registry load. In widescreen mode 
 - Only multiplayer uses `UPDATEOBJECT` packets to update the positions and orientations of remote objects. In single player `CObserver::SendObjectUpdate` returns at once, because the objects share a process with the server.
 - Client game objects: `GameObj.h`, `GameObj.cpp` (`CClientGameobj`, 0xac bytes), `EquippedObj.cpp` (the equipped object), `ClientSolarGameobj.cpp` (the solar object derived from it, 0x208), `ClientShipGameobj.cpp` and `Munition.cpp` (projectiles, loot). The `IObjDB` registry is `ClientObjDB.cpp`. Player spawn is `PlayerSpawn.cpp`.
 - **Cameras.** `GameCam.cpp` defines the base class. The subclasses in `*Camera.cpp` implement first-person, third-person, rear, turret, script, static, docking and death cameras. Their parameters come from `shiparch.ini` and the `CCliShipArchetype` companion (`camera_offset`, angles, `camera_turn_look_ahead_slerp_amount`). The cockpit ini loaders are in `CockpitLoad.cpp`.
-- **Draw pass** (`SceneObjDraw.cpp`). The object queue is sorted by descending squared distance, far objects first. The sort is the MSVC6 `_Sort`: insertion sort for fewer than 17 elements, otherwise median-of-three, Hoare partitioning (strict comparisons, unstable) and a final insertion pass. Do not replace it with another sort. Every queue flush begins by setting the camera perspective again (`Win3DSetPerspective`). The flush order is meshes, asteroids (`Cli*Asteroid*.cpp`: field cubes, fading, immersion in the exclusion zone), nebulae, effects. `FUN_0051f950` is the mesh flush and the walk of the asteroid registry.
+- **Draw order.** In `SceneObjDraw.cpp`, `EnqueueObject` separates distant objects from nearby meshes. `DrainBucket2Special` draws distant objects with depth testing and writes disabled. `DrainMeshAndAsteroids` restores depth testing and chooses the draw order based on whether the camera is inside a nebula. The exterior path draws the fog shell and exterior effects before the nearby meshes and asteroid fields.
+- **Bucket sorting.** `SortBucketNodes` orders each bucket by descending squared distance. It uses insertion sort below 17 elements. Larger buckets use median-of-three partitioning and a final insertion pass. The original MSVC6 sort is unstable, so changing algorithms can reorder equally distant objects. `CameraApplyPerspective` restores the camera projection before each bucket is drawn.
 - **Nebulae** (`NebulaEffect.cpp`, `JumpEffect.cpp` in the original). The `[Nebula]` section of the system INI creates a 0x2d0 object. The object loads the nebula file (`vtable[0](file, zone)`) and holds two trees: `+0x04` with nodes of 0x5c bytes, and `+0x38` with nodes of 0x18 bytes that hold meshes. It also holds the zone shell (`Exclusion::NebulaExclusionZone`) and lightning (billboard segments). Jump gates are in `GateTunnel.cpp`. Planet rings (`TexturePanels.cpp`) and the star glow (`StarSphere.cpp`) are separate classes and not part of a nebula.
 - **Lights and fog.** Equipment lights go through a shared batch queue of screen quads (vertices `XYZRHW | DIFFUSE | SPECULAR | TEX1`). The fog for additive effects is black. The choice between vertex fog and table fog (`FogApplyColorAndRange`) depends on `QueryDeviceAbility(13)` (the W-fog of the device), not on `GetPipelineState(13)`. With vertex fog the alpha is taken from `SPECULAR`, which the batch zeroes. With the wrong mode, glints are hidden even on nearby objects.
-- **Effects** (`EffectType*.cpp`, `EffectBase`, `ParticleEffect.cpp`, `BeamEffect.cpp`, `EffectVertexBatch.cpp`). Effects are kept in buckets by type (`G_EffectTypeBuckets`; type `0x2c` is a beam). `SpaceEffectsDrawFrame` walks the buckets at three points of the frame. A beam (`CBeamEffect`) is drawn as a cross of two perpendicular billboards (texture `code_beam`, FVF `0x142`, additive blending). The billboards go into a shared growing CPU vertex and index buffer that is flushed once per frame (`DrawIndexedPrimitiveUP`). The firing chain is `CClientEquippedObj::FireWeapons`, the `CCliLauncherFX` and `CCliGunFX` sockets, `CCliLauncherFX::FireProjectiles`, `CClientBeamGameobj`, `CClientBeamGameobj::ActivateEffects`, `CBeamEffect::Start`, and the flush of bucket `0x2c` (see [equip_fx_factory.md](equip_fx_factory.md)).
+- **Effects.** `SpaceEffectsDrawFrame` visits `g_EffectTypeBuckets` at three points in the frame. A `CBeamEffect` (type `0x2c`) draws two perpendicular billboards with texture `code_beam`, FVF `0x142` and additive blending. The effects share CPU vertex and index buffers submitted with `DrawIndexedPrimitiveUP`. See the [equipment effects and firing sequence](equip_fx_factory.md).
 - **Alchemy FX and particles** (`VisEffectArch.cpp`, `.ale` files).
   - `ALELibLoad` opens an `.ale` as a UTF `IFileSystem`. It holds two directory nodes, `ALEffectLib\ALEffectLib` and `AlchemyNodeLibrary\AlchemyNodeLibrary`. The data is read inside the directory (`OpenNode`, then `OpenByDesc` of the same name), and `..` is called only at the end.
   - `LoadNodeLibrary` and `LoadALE` merge new libraries into the accumulated ones. Duplicates are dropped, and loading an already cached path is skipped.
@@ -75,7 +74,7 @@ The `HUD=` path is stored separately from the registry load. In widescreen mode 
 
 ## Single player and the server
 
-The single-player server runs in the client process (`Server.dll` and `rpclocal`). The client side of the protocol is `IClient*.cpp` (`IClient`, about 90 slots; packets `CREATE*`, `UPDATEOBJECT`, `DESTROY*`, `LAND`/`LAUNCH`, `SYSTEM_SWITCH_*`, `SETREPUTATION` and others).
+In single player, Server.dll shares the client process. [rpclocal.dll](rpclocal.md) dispatches queued messages to `IClient` (126 methods, `src/include/RPC/IClient.h`). The client handles object creation, position updates, docking, launch, system changes and reputation updates in `IClient*.cpp`.
 
 The server answers `RequestCreateShip` by a direct call of `REQUESTCREATESHIPRESP` (slot 61), not by a controller message.
 
@@ -114,7 +113,3 @@ Source comments refer to several `.text` ranges that lack a separate function en
 | No PSYS flashes, `CreateEffect hr=-8` | alchemy / effect library |
 | Black nebula, SphereMesh seam | Shading / RendComp |
 | `front_button.cmp` VMesh handle=0 | ReadFile/RendComp (`OpenNode`) |
-
-## Per-function notes
-
-For `CSpaceApp::Update`, camera placement, `JumpEffect` and trade lane effects, follow the comments in `src/Freelancer/Client/` if they differ from this overview.

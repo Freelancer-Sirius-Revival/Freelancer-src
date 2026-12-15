@@ -4,7 +4,7 @@ Each client archetype has an `ICliObj` companion. It stores materials, levels of
 
 `freelancer.exe` implements the factory and all companions (`src/Freelancer/Client/Common/CliArch.*`, with the LOD ranges in `Graphics/ArchLod.*` and the material cache in `Graphics/MaterialLib.*`; `Client\cmn\CliArch.cpp`, `ArchLod.cpp` and `MaterialLib.cpp` in the original). Only the `ICliObj` interfaces (`src/include/Common/Archetype.h`) and `ICliObjFactory` (`src/include/Common/ICliObjFactory.h`) cross the boundary between the exe and Common. [common_archetype.md](common_archetype.md) maps each INI section to a `typeID` and explains when Common calls each slot.
 
-The exe has another `Cli*` family: runtime objects in space (`CClientEquip`, `CCliGunFX`, `CCliLauncherFX`, `SpaceDust`, and others; `Client\Space\*.cpp` in the original). These are live objects and not `Root+0x04` companions (see [equip_fx_factory.md](equip_fx_factory.md)).
+A companion belongs to the shared archetype. [Runtime effects](equip_fx_factory.md) such as `CCliGunFX` belong to an individual equipment item in space.
 
 ## Hierarchy
 
@@ -30,15 +30,13 @@ RTTI and `__RTDynamicCast` in `Inherit` confirm the class names. The `typeID` de
 - `CCliMunitionArchetype`: 0x84.
 - The rest: 0x54 to 0x70.
 
-In the decomp, every class of the original is its own class (`CCliShipArchetype`, `CCliMunitionArchetype`, `CCliEngineArchetype`, `CCliGunArchetype`, `CCliEQLightArchetype`, `CCliTradeLaneArchetype`, and others). There are no shared `FCliSized<N>` placeholders.
-
 ## Base slots (14, vtable `005c7734`)
 
 | Slot | Role |
 |---:|---|
 | 0, 1 | `AddRef`, `Release` (at zero: `ReleaseResources`, then the destructor) |
 | 2 | `Read` — a key unknown to `CRootArchetype::Read` |
-| 3 | `Lod` — the `[LOD]` section |
+| 3 | `ReadLODSection` — the `[LOD]` section |
 | 4 | `Redefine` — copy the donor companion |
 | 5 | `Bind` — after the record is inserted into `ArchDB` |
 | 6 | `FreeResources` (→ `ReleaseResources`) |
@@ -78,15 +76,14 @@ The decomp reproduces a quirk of the original: if `Root` is not loaded, recomput
 
 1. `DataConfig::Startup` calls `Archetype::Load*`.
 2. `Factory->Create` returns a companion, and a `Root` descendant is created with it.
-3. The INI is read (`Read`, `Lod`).
-4. The record is inserted into `ArchDB`, then `Bind` is called.
-5. `inherit =` calls `Inherit(donor)`.
-6. `CRootArchetype::Load` calls `Load(mode)`.
-7. `CRootArchetype::FreeResources` calls `FreeResources` and `Release`.
+3. The loader processes keys in file order. `inherit =` copies from a previously loaded donor at that point. Later keys can override the inherited values.
+4. After inserting the record into `ArchDB`, the loader calls `Bind`. Subsequent `[LOD]` sections go to `ReadLODSection` on the last inserted record's companion.
+5. `CRootArchetype::Load` calls `Load(mode)`.
+6. When the load count reaches zero, `CRootArchetype::FreeResources` frees the loaded assets. The archetype keeps the companion until its destructor calls `Release`.
 
 The record copy `CRootArchetype::operator=` must call `AddRef` on the new companion and `Release` on the old one. Otherwise, destroying the first record that inherits from the donor also destroys the donor's companion.
 
-## Known gaps
+## Effect loading and shared projectile classes
 
 - The first load of a VisEffect `.ale` (`ALELibLoad`) belongs to VisEffectArch and alchemy. EffectArch only follows the reference counting.
 - Types `0x20` and `0x21` (`Mine`, `CounterMeasure`) get a plain `CCliProjArchetype`, like the shared case of the original. Notes on `Inherit` and `Load` of the individual `CliEQ*` classes are in the comments in `src/Freelancer/Client/Common/CliArch.cpp`.

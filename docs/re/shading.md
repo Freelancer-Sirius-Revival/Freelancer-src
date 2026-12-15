@@ -4,7 +4,7 @@
 
 Function comments in `src/Engine/Shading` and `src/Engine/FLMaterials` include original addresses and vtable slots. See [intentional changes](../deviations.md), [fixed defects](../retail_bugs_fixed.md) and [preserved defects](../retail_bugs_kept.md).
 
-Sources: `src/Engine/Shading/` and `src/Engine/FLMaterials/`. The public interfaces are `src/include/Render/IMaterial.h`, `IBatchedMaterial.h`, `IFLAppearance.h` and `Shading.h`. `Deformable2.dll` implements its own `EyeMaterial` of the same interface (`src/Engine/Deformable2/EyeMaterial.*`).
+The public material interfaces are in `src/include/Render/`, with texture and batching interfaces in `src/include/Shading/Shading.h`. `Deformable2.dll` implements its own `IMaterial` for eyes (`src/Engine/Deformable2/EyeMaterial.*`).
 
 ## Model: fixed-function pipeline
 
@@ -75,7 +75,7 @@ It loads from the UTF node `Texture library` (`.txm`). For each child entry it r
 
 - `MIPS`: DDS, DXT1–5 and uncompressed 16, 24 and 32 bit.
 - `MIP0..MIP9`: uncompressed TGA types 2 and 3, 8 to 32 bit (RLE-compressed types 10 and 11 are not decoded and are rejected).
-- `CUBE`: a cubemap, through the D3DX loader of `IRPTexture`.
+- `CUBE`: `IRPTexture` loads cubemaps through [RP9](rp9.md). The original RP8 used D3DX 8.1.
 
 TGA levels are uploaded in the original pixel format (with a palette for 8-bit) through `CreateTexture` and `SetTextureLevelData`.
 

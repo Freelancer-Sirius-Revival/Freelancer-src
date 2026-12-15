@@ -2,11 +2,11 @@
 
 The client builds the base navigation bar from `navbar.ini` and the in-flight display from `hud.ini`. Separate tables supply tooltips, info cards, map discoveries and button icons. See [client configuration](client-ui-config.md) for input, display, fonts, cursors, cameras and startup, and [shape databases](client-audio-misc.md#5-shape-databases-texture-and-shape) for texture regions.
 
-## File location / how it is found
+## File locations and loading order
 
-All files are read through `INI_Reader` ([parsers.md](parsers.md)); section and key names are case-insensitive; repeated keys are delivered in file order. Conventions are the same as in [client-ui-config.md](client-ui-config.md#file-location--how-it-is-found): *Type* names the getter (*string*, *int*, *number* = `get_value_float`, *bool*); a **flag** key is true when `get_value_float(0) != 0` (so `1` is on, `0` or an empty value is off, and the words `true`/`false` are not understood); a **vector** key `x, y, z` is three numbers in that order; the Default column is the value the control's constructor leaves in place when the key is absent. "Not validated" means the code does not check the value.
+[INIReader](parsers.md) ignores case in section and key names. A **flag** takes a number. Any non-zero value turns it on, while `0` or an empty field turns it off. Avoid `true` and `false` for these keys. A **vector** takes three numbers in `x, y, z` order.
 
-Paths are relative to the Data path (`[Freelancer] data path` in `Freelancer.ini`, default `..\Data`) unless stated. The shipped files are binary `BINI`; text files with the same sections work identically.
+Paths are relative to the [Data directory](client-ui-config.md#file-locations-and-loading-order) (default `..\Data`) unless stated otherwise.
 
 | File | Located by | Read by | Section |
 |---|---|---|---|
@@ -23,7 +23,7 @@ The scripts that drive the same windows (`PAGE_*` text files, character and base
 
 ## 1. Window definition format (`CWinControl::LoadINI`)
 
-Source: [WinControl.cpp:298](../../src/Freelancer/Client/Interface/WinControl.cpp#L298). The only window-definition INI the client opens by name is `interface\baseside\navbar.ini` (opened by [NavBar.cpp:393](../../src/Freelancer/Client/GameFlow/NavBar.cpp#L393)); the loader itself is generic (any `WinControl` can run it on a path), and the control sections below are what it understands.
+The [navigation bar](../../src/Freelancer/Client/GameFlow/NavBar.cpp#L393) loads `interface\baseside\navbar.ini` with the generic [window loader](../../src/Freelancer/Client/Interface/WinControl.cpp#L298).
 
 Layout of a definition file:
 
@@ -39,17 +39,14 @@ offset = 0.1, 0.0, 0.0
 tooltip = 1234
 ```
 
-Rules:
-
-* The file is opened with `open(path, false)`: a missing file or a missing `[BaseFrame]` section ends loading silently.
-* `[BaseFrame]` is found with `find_header` and must be the section whose values are read first. Its keys configure the window itself (table 1.1).
+* `[BaseFrame]` configures the parent window. Loading stops silently if the file or this section is missing.
 * After `[BaseFrame]`, each section can create one child control. The section name becomes the child's name, truncated to 31 characters.
 * **Put `class_name` first.** The loader skips earlier keys. The first `class_name` selects a registered factory, and the control parses the remaining lines (section 2).
 * Class names are **case-sensitive**. An unknown or missing `class_name` silently skips child creation. The separate `[NavBar]` section (section 3) uses this behaviour.
 
 Registered `class_name` values (`WINFACTORY` statics): `BlockingDialog`, `ButtonControl`, `CargoBarControl`, `ChatControl`, `ChatTextInputDisplay`, `EditControl`, `MissionLogMoveFromNNWindow`, `MissionLogMoveToNNWindow`, `MissionObjectiveWindow`, `MsgWin`, `NN_ArrivalText`, `NN_CommodityByBase`, `NN_Confirm`, `NN_Dealer`, `NN_Error`, `NN_Exit`, `NN_GroupControl`, `NN_Help`, `NN_Inventory`, `NN_LoadSave`, `NN_MainButton`, `NN_MissionVendor`, `NN_NetworkOperation`, `NN_News`, `NN_OfferDialog`, `NN_Pause`, `NN_PlayerInfo`, `NN_Preferences`, `NN_Prompt`, `NN_Repair`, `NN_Scanner`, `NN_ShipTrader`, `NN_Trade`, `NavBar`, `NeuroNetMissionMessage`, `NeuroNetNavMap`, `NeuroNetStoryStar`, `RichTextButtonControl`, `RichTextEditWin`, `RichTextWin`, `RichTextWireButtonControl`, `Rollover`, `ScrollControl`, `ServerFilterDialog`, `ShipViewControl`, `StaticControl`, `TextControl`, `ToggleButtonControl`, `ToolTip`, `UICycle`, `UIFastTable`, `UIListBox`, `UIRichTextWin`, `UIScroll`, `UIScrollTable`, `UIShipViewControl`, `UIStaticText`, `UITable`, `UITextEdit`, `UITextMsgButton`, `UIWinDeform`, `UIWinObject`, `WinControl`, `WireButtonControl`, `WireStaticControl` (each is a `WINFACTORY<T>` static, see [WinFactory.h](../../src/Freelancer/Client/Interface/WinFactory.h); the case-sensitive lookup is `WinFactoryCreate` in [WinFactory.cpp](../../src/Freelancer/Client/Interface/WinFactory.cpp#L74)).
 
-Only the classes in section 2 read keys from the definition section. All other classes ignore the payload and build their content in code; naming them in `class_name` creates the object but the remaining keys of that section have no effect.
+Only the classes in section 2 read additional keys. Other classes build their contents in code and ignore the rest of the section.
 
 ### 1.1 `[BaseFrame]` keys
 
@@ -147,7 +144,7 @@ All three use the same parser ([NNButtonControl.cpp:323](../../src/Freelancer/Cl
 
 ### 2.5 `CargoBarControl`
 
-[CargoBarControl.cpp:166](../../src/Freelancer/Client/Interface/Controls/CargoBarControl.cpp#L166). The cargo capacity bar. Note: `mesh` does not `continue`, so the same line is also tested against the keys that follow it (no practical effect).
+[Cargo capacity bar](../../src/Freelancer/Client/Interface/Controls/CargoBarControl.cpp#L166)
 
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
@@ -163,7 +160,7 @@ All three use the same parser ([NNButtonControl.cpp:323](../../src/Freelancer/Cl
 
 ### 2.6 `ShipViewControl`
 
-[ShipViewControl.cpp:407](../../src/Freelancer/Client/Interface/Controls/ShipViewControl.cpp#L407). The rotating ship preview. Every key is tested independently (a line may be matched by more than one test, but key names are distinct, so this has no effect).
+[Rotating ship preview](../../src/Freelancer/Client/Interface/Controls/ShipViewControl.cpp#L407)
 
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
@@ -183,7 +180,9 @@ Use `0 ... 255` for `CargoBarControl` colours and `0 ... 1` for `ShipViewControl
 
 ## 3. `[NavBar]` (in `navbar.ini`)
 
-The navigation bar on base screens ([NavBar.cpp:393](../../src/Freelancer/Client/GameFlow/NavBar.cpp#L393)). After `LoadINI`, the same file is opened again and the section `[NavBar]` is read ([NavBar.cpp:398](../../src/Freelancer/Client/GameFlow/NavBar.cpp#L398)): **every key is stored** as a pair *hotspot name → mesh path*. The key is the name of a hotspot (room object) in the current room; the value is the 3D model used for that hotspot's navigation button (value buffer is 128 bytes, the code copies without a length check — keep values below 127 characters). A hotspot with no entry uses `interface\baseside\unknown.3db` and the game remembers that choice for the session. There are no fixed key names and no validation.
+After [loading the window](../../src/Freelancer/Client/GameFlow/NavBar.cpp#L393), the client reads [each entry in `[NavBar]`](../../src/Freelancer/Client/GameFlow/NavBar.cpp#L398) as `hotspot name = mesh path`. Use the room object's name as the key and its navigation button model as the value. Keep the path under 128 bytes, including any directory names.
+
+If a hotspot has no entry, the client uses `interface\baseside\unknown.3db` for that button until the game exits.
 
 ---
 
@@ -282,7 +281,7 @@ Extends object info cards ([InfocardMap.cpp:13](../../src/Freelancer/Client/Neur
 
 ### 5.3 `interface\KnowledgeMap.ini` — `[KnowledgeMapTable]`
 
-Makes reading a text reveal objects ([KnowledgeMap.cpp:46](../../src/Freelancer/Client/NeuroNet/Missions/KnowledgeMap.cpp#L46)): when the text whose string id is `key` is shown, every object listed under the key gets its visit flags raised.
+When the player reads the text identified by `key`, [the client](../../src/Freelancer/Client/NeuroNet/Missions/KnowledgeMap.cpp#L46) marks every listed object as discovered.
 
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|

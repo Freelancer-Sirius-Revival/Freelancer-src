@@ -2,16 +2,15 @@
 
 Edit `UserKeyMap.ini` for personal key bindings, `PerfOptions.ini` for graphics, sound and gameplay preferences, and `Freelancer.ini` for startup, login and data paths. The client also reads separate font, cursor and camera definitions. See [window and HUD settings](client-ui-config-windows.md) and [sound and effect tables](client-audio-misc.md) for related files.
 
-## File location / how it is found
+## File locations and loading order
 
-All files are read through `INI_Reader` (grammar and getter semantics in [parsers.md](parsers.md)). Facts that apply to every table below:
+[INIReader](parsers.md) accepts text and binary (BINI) files. Section names and keys ignore case unless stated otherwise. Match the spelling of `PerfOptions.ini` option names exactly.
 
-* Section names and key names are compared **case-insensitively** (DACOM `stricmp`), except where a row says otherwise (the `PerfOptions.ini` option names are an exact `strcmp`).
-* There is no default mechanism in the reader: the "Default" column is the value the destination variable holds before the file is read (static initialiser or constructor). A key that is absent keeps that value.
-* "Type" names the getter the code uses: *string* = `GetValueString`, *int* = `get_value_int` (`atoi`-style), *number* = `get_value_float` (accepts `0x..`, decimal, fractions) and often converted to an integer afterwards, *bool* = `get_value_bool` (`true`/`1`/`false`/`0`; anything else logs an error and reads as false). "Flag" means the code tests `get_value_float(0) != 0`, so only numeric `0` (or an empty value) is false; the words `true`/`false` are **not** understood by flag keys.
-* Where the code does not check a value, the Meaning column says *not validated*.
-* Text files: a line whose first non-blank character is `;` is a comment, a trailing `; text` is cut off (so a value can never contain `;`), `[` at the start of a line begins a section, blank lines are skipped. The files shipped under `DATA\` are binary `BINI` files; the reader accepts the same content as text, so a text file with the same sections and keys works identically.
-* Paths: the **Data path** is the `data path` key of `[Freelancer]` in `Freelancer.ini` (default `..\Data`, see [section 4](#4-freelancerini-client-keys)); "relative to Data" means joined to it with `GetFileSysPath` ([CmnMisc.cpp:945](../../src/Game/Common/Core/CmnMisc.cpp#L945)). The **user directory** is `<My Documents>\My Games\Freelancer`, created on demand by `GetUserDataPath` ([CmnMisc.cpp:1008](../../src/Game/Common/Core/CmnMisc.cpp#L1008)).
+* A *number* uses `GetValueFloat`. An *int* uses `GetValueInt`, which drops the fractional part.
+* For *bool* keys in text files use `true`, `false`, `1` or `0`. For *flags* use numbers only. A non-zero value enables a flag.
+
+* [`GetFileSysPath`](../../src/Game/Common/Core/CmnMisc.cpp#L945) resolves relative data files against `[Freelancer] data path` in [Freelancer.ini](#4-freelancerini-client-keys), normally `..\Data`.
+* [`GetUserDataPath`](../../src/Game/Common/Core/CmnMisc.cpp#L1008) creates the user directory for preferences, key bindings and saves. It defaults to `<Documents>\My Games\Freelancer`. See [`[Paths]`](decomp_extended.md#paths) to change it.
 
 | File | Location | Read by | Section |
 |---|---|---|---|
@@ -66,7 +65,7 @@ Parsed by `ParseKeyValue` ([KeyMap.cpp:93](../../src/Freelancer/Client/Interface
 
 Codes `0 ... 255` are Windows virtual-key codes. Negative codes are mouse events: `-1` ... `-8` = mouse button index 0 ... 7, `-9` = mouse-wheel notch ([Mouse.cpp:336](../../src/Freelancer/Client/Common/Mouse.cpp#L336), [KeyMap.cpp:827](../../src/Freelancer/Client/Interface/KeyMap.cpp#L827)).
 
-Second parameter (optional): a modifier word. It is matched by **prefix**, case-insensitively: `shift`, `control`, `alt`. Each recognised word *replaces* the previous modifier (only one modifier per binding survives; the last wins). Any other word (for example `ctrl`) makes the whole binding invalid and it is dropped. Internal modifier masks: Shift = 1, Control = 4, Alt = 0x10; a binding fires only when the live modifier state equals its mask exactly (unless the command has `shift_ignore`).
+Modifiers are optional. The parser accepts any word beginning with `shift`, `control` or `alt`, ignoring case. Only the last modifier counts. For example, `key = 13,SHIFT,ALT` binds Alt+Enter. An unknown modifier such as `ctrl` invalidates the entire binding. Unless `shift_ignore` applies, the current modifiers must match the binding exactly (Shift = 1, Control = 4, Alt = `0x10`).
 
 ### 1.3 Nickname table
 
@@ -294,13 +293,13 @@ The `IDS` column is the string-resource id that `optlist.ini` rows use to refer 
 
 ### 3.3 First-run seeding
 
-Without `PerfOptions.ini`, or with a rejected one, `SeedGraphicsDefaults` ([NNPreferences.cpp:1995](../../src/Freelancer/Client/NeuroNet/NNPreferences.cpp#L1995), retail `FUN_004a9380`), in this order:
+When `PerfOptions.ini` is missing or invalid, [`SeedGraphicsDefaults`](../../src/Freelancer/Client/NeuroNet/NNPreferences.cpp#L1995) calculates new settings.
 
-1. `optlist.ini` is read on a bare Options object in seed mode. For every `option` line the matching performance option takes `Default * 0.01` as its value (`FUN_004afd80`, `PrefOption::ParseLine`), and every option whose value differs from its applied value is applied (cockpit 0.01, skip latch set, difficulty 0.02, the rest 0.0 or the percentage).
+1. [`PrefOption::ParseLine`](../../src/Freelancer/Client/NeuroNet/NNPreferences.cpp#L1719) initially treats every default in `optlist.ini` as a percentage. That gives sliders their final scale, but a toggle with a default of `1` temporarily gets `0.01`.
 2. `ProbeMachineGraphicsLevel` ([NNPreferences.cpp:2002](../../src/Freelancer/Client/NeuroNet/NNPreferences.cpp#L2002)) scores hardware transform and lighting support and video memory (`0.5`, `0.75` or `1.0`). The original CPU speed test could lower this to `0.25` or `0.6`. The decomp skips that test. The client sets `default_graphics` and `general_graphics` to the score and `advanced_graphics` to 0.
-3. The row cascade (`ApplyPercent`, `FUN_004b0370`) walks every row of `[Interface]`, `[Audio]` and `[Video]` in file order and sets each row that has a default through the Options screen's own setter: a slider takes `Default * 0.01`, a toggle takes `1.0` when `Default > 0.999` and `0.0` otherwise, the difficulty row takes `Default * 0.5`. Then the graphics preset (row `0x767`) is applied with the probe score, which drives every `[Video]` row that has a preset range.
+3. [`ApplyPercent`](../../src/Freelancer/Client/NeuroNet/NNPreferences.cpp#L1978) applies the defaults from `[Interface]`, `[Audio]` and `[Video]` in file order. Sliders use `Default * 0.01`, toggles turn on if `Default > 0.999` and difficulty uses `Default * 0.5`. The graphics preset (`0x767`) then applies the hardware score to each video option with a preset range.
 
-The client finishes step 3 before rendering a frame or saving `PerfOptions.ini`. Players therefore see the cockpit and transition scripts enabled (`1.00`) and Average difficulty (`DIFFICULTY_SCALE = 1.00`). The temporary `0.01` and `0.02` values never appear in the file. On unsupported hardware the gamma (`0x534`) and environment map (`0x657`) setters return early, leaving their original values of 0.30 and 1.00.
+The client completes these steps before rendering a frame or saving `PerfOptions.ini`. The stock defaults enable the cockpit and transition scripts (`1.00`) and select Average difficulty (`DIFFICULTY_SCALE = 1.00`). Unsupported gamma (`0x534`) and environment map (`0x657`) settings keep their initial values of `0.30` and `1.00`.
 
 Later runs load these saved values directly. *Defaults* restores cockpit and transition settings on the Interface page and difficulty on the Video page.
 
@@ -480,7 +479,7 @@ After loading, the field of view of the cockpit camera must be 4:3 (`tan(half fo
 
 ### 7.3 Ship archetype camera keys
 
-The chase (third-person) camera is tuned per ship in `shiparch.ini` (`cockpit`, `camera_offset`, `camera_angular_slerp_multiplier`, `camera_angular_acceleration`, `camera_horizontal_turn_angle`, `camera_vertical_turn_up_angle`, `camera_vertical_turn_down_angle`, `camera_turn_look_ahead_slerp_amount`), read by `CCliShipArchetype::Read` ([CliArch.cpp:1089](../../src/Freelancer/Client/Common/CliArch.cpp#L1089)). See [client-world-fx-archetypes.md](client-world-fx-archetypes.md) for the complete table of client-side ship keys and defaults.
+Adjust the chase camera per ship in `shiparch.ini`. The [ship keys and defaults](client-world-fx-archetypes.md#3-ship) cover camera offset, turn limits and smoothing. [`CCliShipArchetype::Read`](../../src/Freelancer/Client/Common/CliArch.cpp#L1089) reads them.
 
 ---
 

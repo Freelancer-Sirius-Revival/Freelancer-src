@@ -16,7 +16,7 @@ Source files: [DACOM.cpp](../../src/Engine/DACOM/DACOM.cpp), [INIParser.cpp](../
 
 ## 1. File grammar (`IProfileParser`, implemented in `dacom.dll`)
 
-The parser is the engine's own: `INILexer` ([INIParser.cpp](../../src/Engine/DACOM/INIParser.cpp#L192)) tokenises, `INIDatabase::Parse` ([INIParser.cpp](../../src/Engine/DACOM/INIParser.cpp#L529)) builds a database of sections, and `CProfileParserObject` ([INIParser.cpp](../../src/Engine/DACOM/INIParser.cpp#L642)) exposes it. The whole file is read into memory first (`fopen` with `"rb"`). It is **not** the `INI_Reader` used for game data and it is **not** the Win32 `GetPrivateProfile*` API (the project never calls the latter).
+[`INILexer`](../../src/Engine/DACOM/INIParser.cpp#L192) splits the file into tokens. [`INIDatabase::Parse`](../../src/Engine/DACOM/INIParser.cpp#L529) groups them into sections that modules query through [`CProfileParserObject`](../../src/Engine/DACOM/INIParser.cpp#L642).
 
 **Tokens.**
 
@@ -28,9 +28,9 @@ The parser is the engine's own: `INILexer` ([INIParser.cpp](../../src/Engine/DAC
 **Statements.**
 
 * `[Name]` starts a section. Everything between `[` and `]` is read as words joined by single spaces (so `[ Libraries ]` is `Libraries`). Section names are compared case-insensitively. A header line whose first token after `[` is a comment (`[;Name]`) turns the rest of the line into a comment: **no new section starts and the following keys stay in the previous section.**
-* `key = value`: the first word is the key, any further words before `=` are appended to it with single spaces (the key is the whole left-hand phrase), and the value is the right-hand phrase to the end of the line. In both phrases consecutive words are joined with exactly **one space**, so runs of blanks or tabs collapse; a second `=` in the value is kept as the text `=`. Phrases are limited to about 1 KB.
+* The first `=` separates the key from the value. Additional equals signs belong to the value. On both sides, runs of spaces and tabs collapse to one space. Each side can hold about 1 KB.
 * A line without `=` is a bare key with no value (the form used for the DLL names in `[Libraries]` and the component names in `[System]`, `[Engine]`, `[RenderManager]`).
-* `@include <file>`: parses another file at that point. A path without drive and without a leading `\` is taken relative to the directory of the **including file** (as written on the command line, so relative to the working directory when the including file was given without a directory). A missing include is ignored silently (the result of the nested parse is discarded).
+* `@include <file>` reads another file at that point. Relative paths start in the directory containing the include directive. The parser silently skips a missing file.
 * A key before the first section header dereferences a null section and crashes (retail behaviour). A stray `]` or unexpected token triggers a debug break.
 
 **Lookup rules.**
@@ -62,7 +62,7 @@ There is no floating-point syntax: a value such as `1.5` reads as 1. Where a D3D
 3. `DALib::Startup` creates the `SystemContainer`, which reads `[System]` and creates the listed components (section 5).
 4. The engine (`EngBase`) reads `[Engine]`; the render manager (`RendComp`) reads `[RenderManager]` (sections 6, 7). Each component reads its own section when it initialises (sections 8 to 13).
 
-Failures in a component are logged and skipped rather than aborting, unless noted.
+The engine logs component failures and skips the affected component unless stated otherwise.
 
 ---
 
@@ -75,7 +75,7 @@ Read by `CFCOManager::LoadConfiguration` ([DACOM.cpp](../../src/Engine/DACOM/DAC
 | `DllPath` | path | none (empty: `SearchPath` uses its default order: exe directory, system directories, `PATH`) | Directory searched for the DLLs named in `[Libraries]`. An absolute value (first character `\` or `/`, or second character `:`) is used as is. Any other value is relative to the **directory of the executable**: leading `.\` (or `./`) segments are skipped and each leading `..\` (or `../`) climbs one directory, then the remainder is appended (`.\` gives the exe directory itself). A relative value that starts with `.` but is not one of those forms (for example `.x` or a lone `.`) never advances and **hangs** (retail behaviour). | [DACOM.cpp](../../src/Engine/DACOM/DACOM.cpp#L610) |
 | `IgnoreDACOMEnv` | bool | false | Controls whether the environment variable `DACOM` may replace `DllPath`. A value whose first four characters are `true` (case-insensitive, so `trueish` also counts) ignores the variable. A value that does not start with `false` and whose `atoi` is non-zero (for example `1`) also ignores it. Everything else, including `yes` and an empty value, leaves the variable active. | [DACOM.cpp](../../src/Engine/DACOM/DACOM.cpp#L676) |
 
-**Environment variable `DACOM`.** Unless ignored as above, if the process environment contains `DACOM`, its text **replaces** `DllPath` entirely (it is used verbatim as the search directory, whatever the INI said). It is read with `getenv("DACOM")` ([DACOM.cpp](../../src/Engine/DACOM/DACOM.cpp#L687)); there is no other environment variable.
+The [`DACOM` environment variable](../../src/Engine/DACOM/DACOM.cpp#L687) replaces `DllPath` unless `IgnoreDACOMEnv` is enabled.
 
 ---
 
@@ -329,44 +329,58 @@ Read by `FormatMapLoadFromParser` ([TextureLibrary.cpp](../../src/Engine/Shading
 
 ## 13. `dacomsrv.ini` (server)
 
-The server loads the same parser and component manager, so every section above applies to it. The development file `bin\dacomsrv.ini`:
+The [server configuration](../../bin/dacomsrv.ini) uses the same syntax as the client. List each DLL and component on a separate line, as in this excerpt.
 
 ```ini
 @include FL_Dev.ini
-[DACOM]        IgnoreDACOMEnv = true, DllPath = .\
-[Libraries]    readfile.dll engbase.dll x86math.dll rendcomp.dll system.dll
-               Thorn.dll RP9.dll shading.dll
-[System]       DirectX9, MaterialLibrary, TextureLibrary
-[Engine]       Animation, Hardpoint, RenderManager
-[RenderManager] SphereMesh, TriMesh
+
+[DACOM]
+IgnoreDACOMEnv = true
+DllPath = .\
+
+[Libraries]
+readfile.dll
+engbase.dll
+x86math.dll
+rendcomp.dll
+system.dll
+Thorn.dll
+RP9.dll
+shading.dll
+
+[System]
+DirectX9
+MaterialLibrary
+TextureLibrary
 ```
 
-* `@include FL_Dev.ini`: no `FL_Dev.ini` exists in `bin\`. A missing include is ignored.
-* The original's `dacomsrv.ini` also lists `DebugLib.dll`, between `Thorn.dll` and `RP9.dll`. The decomp does not build that library and leaves the entry out. See [deviations.md](../deviations.md), "FLServer: `DebugLib.dll` is not built and not loaded".
-* No other sections are present, so the server runs every RP9, Shading and sound default of the sections above.
+The repository omits `FL_Dev.ini`, so DACOM skips the include. The original server also loaded `DebugLib.dll` between `Thorn.dll` and `RP9.dll`. The decomp [omits that library](../deviations.md#flserver-dependencies-and-debuglibdll).
 
 ---
 
 ## 14. `luaprofile.dll` (alternative `IProfileParser`)
 
-`luaprofile.dll` registers the component name `ILua` and implements `IProfileParser` on top of a private Lua 3.2 VM instead of an INI text file ([LuaProfile.cpp](../../src/Engine/LuaProfile/LuaProfile.cpp)): `LoadFile(path, 0)` runs the file with `lua_dofile`; `OpenSection(name, 3)` opens the **global Lua table** of that name (the special name `$` opens the Lua globals themselves); `ReadLine` enumerates the table's string and number entries; `GetString(section, key)` returns the entry as text. No retail module creates `ILua`, `luaprofile.dll` is not in `[Libraries]` of `bin/DACOM.INI`, and it does not read any INI file; it is documented here only because it shares the interface.
+[`luaprofile.dll`](../../src/Engine/LuaProfile/LuaProfile.cpp) exposes Lua 3.2 globals through `IProfileParser` under the component name `ILua`. The stock game never creates this component, and `bin/DACOM.INI` leaves the DLL out of `[Libraries]`.
+
+* `LoadFile(path, 0)` runs the file with `lua_dofile`.
+* `OpenSection(name, 3)` opens a global Lua table. `$` selects the globals themselves.
+* `ReadLine` enumerates string and number entries. `GetString(section, key)` returns an entry as text.
 
 ---
 
 ## 15. Dev `bin\DACOM.INI` against the code
 
-**Present and read:** `[DACOM] IgnoreDACOMEnv` and `DllPath`; `[Libraries]` (`ReadFile`, `x86math`, `EngBase`, `system`, `RP9`, `SoundStreamer`, `SoundManager`, `Deformable2`, `Thorn`, `Shading`, `RendComp`, `alchemy`, `ximage`, `flmaterials`); `[System]` (`VMeshLibrary`, `DirectX9`, `SoundManager`, `SoundStreamer`, `TextureLibrary`, `MaterialAnimation`, `MaterialBatcher`, `Alchemy`, `FxRuntime`); `[Engine]` (`Animation`, `Hardpoint`, `Deformable`, `RenderManager`, `FLAppearance`, `VMeshWire`); `[RenderManager]` (`VMesh`, `TriMesh`, `SphereMesh`); `[TriMesh] tristrips`; `[RenderPipeline]` (`MGSDB`, `ALPHAREF`, `ALPHATESTENABLE`, `ALPHAFUNC`, `LOCALVIEWER`, `zfunc`, `HARDWARE_VERTEXPROCESSING`, `USE_SYSLOCK`, `HANDLE_SWAPLOSS`); `[SoundManager]` (`createAll2DInSoftware`, `3D_SW_Algorithm`, `use2DHW`, `use3DHW`, `maxSoundChannels`, `FORCE_FREQ_CONTROL_TO_SW`, `max3DPan`); all nine `[Alchemy]` keys; `[BatchedMaterials]` and `[MaterialMap]`.
+[The development configuration](../../bin/DACOM.INI) uses the defaults in this reference for omitted keys.
 
-**Settings in `bin/DACOM.INI`.** `HARDWARE_VERTEXPROCESSING = true` has no effect beyond the default (hardware is chosen unless the software/mixed keys are set). `HANDLE_SWAPLOSS = false` overrides the default of 1. `USE_SYSLOCK = false` repeats the default of 0. The `[Alchemy]` pool sizes override the 1000 default for seven of the eight pools (only `FxBasicAppearance.poolSize` repeats it); `FxOrientedAppearance.poolSize = 0` removes that pool.
-
-**Read by the code but absent from the file in `bin\`** (the defaults in this document apply): `[Deformable] DeformRate`; `[MaterialBatcher] BufferSize`, `Bin1SortOrder`; `[TextureLibrary]`; `[TextureFormatMaps]`; `[TextureFormatClasses]`; the whole `[AudioProperties]` section; in `[SoundManager]`: `deviceID`, `useNoHW`, `rightHandedCoordinates`, `speakerConfiguration`, `ALLOW_HW_TO_SW`, `ALLOW_SW_TO_HW`, `NEVER_SET_START_POS`, `DISPLAY_EXTRA_DEBUG_INFO`; in `[RenderPipeline]` every key not listed above (device flags, pipeline properties, ability overrides and the remaining render states).
-
-**Ignored settings.** The engine recognises every active section in `bin\DACOM.INI`. Of the retail file's commented lines, `DEVICE_GAMMA`, `LOCAKABLE_BACKBUFFER` (misspelt) and `Alchemy.maxVertices` / `Alchemy.maxIndices` are not read even if uncommented. The components named in `[System]` (`VMeshLibrary`, `MaterialAnimation`, `FxRuntime` among them) are only requested by name; if no loaded library registers a name, a "FAILED" notice is logged and the line is skipped.
+* `[RenderPipeline]` sets `HANDLE_SWAPLOSS = false`, overriding the default of 1. `USE_SYSLOCK = false` and `HARDWARE_VERTEXPROCESSING = true` preserve the default behaviour.
+* `[Alchemy]` changes seven of the eight default pool sizes. `FxBasicAppearance.poolSize` stays at 1000 and `FxOrientedAppearance.poolSize = 0` disables its pool.
+* Uncommenting `DEVICE_GAMMA`, `LOCAKABLE_BACKBUFFER` (spelled this way in the original file), `Alchemy.maxVertices` or `Alchemy.maxIndices` has no effect.
+* If no loaded library registers a component listed under `[System]`, the manager logs `FAILED` and skips that component.
 
 The client reads `PerfOptions.ini`, `freelancer.ini` and the game data separately. Keep `JFLP.dll` and `HudShift.dll` out of `[Libraries]` in `bin/DACOM.INI`. Both patch fixed addresses in the original binaries.
 
 ## See also
 
-* [parsers.md](parsers.md): the two parsers (`IProfileParser` here, `INI_Reader` for game data).
+* [parsers.md](parsers.md): the two parsers (`IProfileParser` here, `INIReader` for game data).
 * [freelancer-ini.md](freelancer-ini.md): `freelancer.ini`, whose `[Freelancer]` data path is the root of all game data.
 * [client-audio-misc.md](client-audio-misc.md), [client-world-fx.md](client-world-fx.md), [server.md](server.md).

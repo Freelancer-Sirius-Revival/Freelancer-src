@@ -115,9 +115,15 @@ max_page_bytes = 16000
 
 ## Session
 
-The server hosts a DirectPlay 8 client/server session with Freelancer's application GUID, no password, no DPNSVR registration (`DPNSESSION_NODPNSVR`) and no NAT traversal. It does not answer DirectPlay's enumeration queries (`DPNSESSION_NOENUMS`): the library never enumerates the list server, and each answer would be larger than the query, sent to whatever source address the query names.
+The list server hosts a DirectPlay 8 session with Freelancer's application GUID and no
+password. It skips DPNSVR registration (`DPNSESSION_NODPNSVR`) and disables enumeration
+replies (`DPNSESSION_NOENUMS`). The game connects directly to the configured address.
 
-With `signed_session = 1` the session is fast-signed (`DPNSESSION_FAST_SIGNED`): DirectPlay answers a connect frame once, with a signed answer, and keeps no state for the sender until the sender returns that signature; every frame of an established link carries a value of that link, so frames with a forged source address are not taken. A peer needs DirectPlay of DirectX 9 or later for this. The DirectPlay of current Windows is such a version, and both the original and the rebuilt `gundll.dll` connect with it. An operator whose clients cannot connect sets `signed_session = 0`: the session is then unsigned, DirectPlay repeats its answer to a connect frame twice at most and keeps state for each source of such a frame until it gives up, and a link can be completed by a sender that never receives the answers.
+By default, `signed_session = 1` enables [DirectPlay fast signing](security.md#directplay-signing)
+(`DPNSESSION_FAST_SIGNED`). This requires DirectPlay from DirectX 9 or later and works with
+both versions of `gundll.dll`. With `signed_session = 0`, DirectPlay keeps state for each
+connection attempt and can retry the reply twice. Signing verifies the return address.
+It does not authenticate a server's name or identity.
 
 ## Limits and overflow behaviour
 
@@ -216,12 +222,11 @@ transfers immediately. Existing reservations remain intact.
 ends and the reservation expires. An abrupt disconnect can add a DirectPlay timeout.
 Shorter reservations reduce that delay for servers with dynamic addresses.
 
-**Identity limits.** The protocol cannot verify ownership. The first registration after a
-restart or an expired reservation can claim the identity.
-
 ## List server limitations
 
-- The other message types of the library (accounts, friends, chat rooms, news, `ViewList`, `HdrRow`, `RowPg`) are counted and not answered. The game sends none of them.
-- No authentication of dedicated servers: anyone can register any name, description and server signature.
-- No persistence, no IPv6, no NAT traversal, no administration interface.
+- Server registrations last only for the current session. After a restart or an expired
+  reservation, the first registration can claim the identity.
+- The server counts requests for accounts, friends, chat rooms, news, `ViewList`, `HdrRow`
+  and `RowPg` without replying. Freelancer never sends these requests.
+- The service supports IPv4 only and has no NAT traversal or administration interface.
 - The per-address limit controls simultaneous connections only. It does not limit new connection attempts per second.

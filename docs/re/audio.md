@@ -79,15 +79,16 @@ The object (`0x7C` bytes) provides `IStreamer2` (15 slots; `IStreamer` is the sa
 
 ## Client layer and data
 
-In the original, the client part is `Client/cmn/Sound.cpp`, `Gf/ScriptSound.cpp` and `Voice.cpp`. In the decomp it is in `src/Freelancer/Client/` (`Common/Audio/ClientSoundArch.cpp`, `Common/Audio/SoundConfig.cpp`, `Common/Audio/Voice.cpp`, `GameFlow/Thorn/ScriptSound.cpp`). It calls the interfaces through their declared methods.
+In `src/Freelancer/Client/`, `Common/Audio/ClientSoundArch.cpp` implements sound sources, `SoundConfig.cpp` loads mixer settings and `Voice.cpp` registers voices. `GameFlow/Thorn/ScriptSound.cpp` connects scripted scene objects to `ISoundControl`.
 
-Thorn asks scene objects for `ISoundControl`. The client implements it.
+The `[Data]` section of `freelancer.ini` lists effect and music catalogues (`sounds = audio\*.ini`) and voice catalogues (`voices = audio\voices_*.ini`). Paths are relative to `DATA`.
 
-The catalogs of sounds and voice-over are listed in `freelancer.ini` (`[Startup] sounds = audio\*.ini`, `voices = audio\voices_*.ini`) and are in `DATA\AUDIO\`.
+### Background volume
+
+By default, DirectSound silences the game when the window loses focus. A positive `[Sound] inactive_volume` in [decomp_extended.ini](../ini/decomp_extended.md) enables `DSBCAPS_GLOBALFOCUS` for effects and streams. [UpdateAudioFocus](../../src/Freelancer/Client/Core/EngineSettings.cpp) applies a separate gain offset to both engines. A value of `0.5` reduces the signal by about 6 dB. Returning to the game clears the offset without changing the mixer settings.
 
 ## Known limits
 
 - The archetype storage in SoundManager is a linear array. The original uses a `std::map`. The difference is not visible through the interface.
 - The client moves the listener through `SetOrientationFromMatrix`, `SetListenerPosition` and `SetListenerVelocity`, then calls `MixerTick(nullptr)`, as the original does. `ISoundListenerPose` (camera pose, velocity, coefficients) has no implementation in the decomp or in the original (`ClientSoundArch.cpp`, `SoundManager.h`).
 - If the manager did not start, the Streamer creates its own DirectSound, as in the original. Two DirectSound objects then exist on one window.
-- For function-level details, see the comments in `src/Engine/SoundManager/SoundManager.cpp`, `src/Engine/SoundManager/WavLib.cpp`, `src/Engine/SoundStreamer/SoundStreamer.cpp` and `src/Engine/SoundStreamer/StreamingSound.cpp`, and in the SoundManager and SoundStreamer entries of [deviations.md](../deviations.md).

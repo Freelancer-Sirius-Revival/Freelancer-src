@@ -2,11 +2,11 @@
 
 Client audio settings link sound and voice profiles to audio files. The tables below also cover effect detail, texture regions, debris, dynamic asteroids, graphs, mission bases and planetary rings. For other client settings, see [input and display](client-ui-config.md), [windows and HUD](client-ui-config-windows.md) and [system visuals](client-world-fx.md).
 
-## File location / how it is found
+## File locations and loading order
 
-All files are read through `INI_Reader` ([parsers.md](parsers.md)); section and key names are case-insensitive; repeated keys are delivered in file order (what happens with them is stated per key). The files are named by `[Data]` keys in `Freelancer.ini` (see [client-ui-config.md](client-ui-config.md#43-data-file-loads) and [freelancer-ini.md](freelancer-ini.md)) and resolved against the Data path (`[Freelancer] data path`, default `..\Data`), except where a row says otherwise. Shipped files are binary `BINI`; text files with the same sections and keys behave identically.
+The client resolves paths under `[Data]` in `Freelancer.ini` against the [Data directory](parsers.md#file-path-resolution) (default `..\Data`). The table also lists files the client opens by name.
 
-Conventions: *Type* names the getter — *string* (`GetValueString`), *int* (`get_value_int`), *number* (`get_value_float`, accepts decimals and `0x..`), *bool* (`get_value_bool`: `true`/`1`/`false`/`0`, anything else logs an error and reads as false); *nickname* means the string is hashed with `CreateID` (case-insensitive hash of the text). "Default" is the value the destination holds before the file is read; the reader has no default mechanism of its own. "Not validated" means the code does not range-check the value.
+[INIReader](parsers.md) accepts text and binary (BINI) files. A *number* uses `GetValueFloat`. A *nickname* becomes a case-insensitive ID through `CreateID`.
 
 | File | Located by | Read by | Section |
 |---|---|---|---|
@@ -137,7 +137,7 @@ Any other key logs `EffectType (...) has unknown parameter`.
 
 ### 4.3 Built-in effect types
 
-The initial table (`G_EffectTypeTable`, [EffectTypes.cpp:61](../../src/Freelancer/Client/Space/Effects/EffectTypes.cpp#L61)); values in `[EffectType]` sections overwrite these. Columns: priority, generic priority, LOD type, radius, visibility flag, update flag, run time, fps, pbubble near and far.
+`[EffectType]` overrides the defaults in [`g_EffectTypeTable`](../../src/Freelancer/Client/Space/Effects/EffectTypes.cpp#L61).
 
 | Type | priority | generic | LOD type | radius | visibility | update | run_time | fps | pbubble |
 |---|---|---|---|---|---|---|---|---|---|
@@ -216,11 +216,11 @@ Select the texture before naming a shape. Each `dim` applies to the immediately 
 [Texture]
 file         = textures\example_atlas.txm       ; texture archive to load
 texture_name = example_atlas_tex                ; texture inside the archive
-shape_name   = button_normal                    ; start a shape on that texture ...
-dim          = 0, 0, 64, 64                     ; ... and give it a rectangle
+shape_name   = button_normal
+dim          = 0, 0, 64, 64
 shape_name   = button_pressed
 dim          = 64, 0, 64, 64
-tex_shape    = example_full_tex                 ; one more texture, whole-texture shape of the same name
+tex_shape    = example_full_tex                 ; use the entire texture as a shape
 ```
 
 | Key | Type | Default | Meaning / allowed values | Source |
@@ -235,7 +235,7 @@ Any other key logs `unknown [Shape] parameter` (the message says `[Shape]` even 
 
 ### 5.2 `[Shape]` section (repeated)
 
-Defines one shape on the texture selected by the most recent `[Texture]` section (the selection survives from section to section). An error `bad texture id` is logged when there is none.
+Each `[Shape]` defines a region on the most recent `[Texture]`. Without a selected texture the loader logs `bad texture id`.
 
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
@@ -307,7 +307,7 @@ Fixed name, relative to the Data path; loaded once, on first use ([MissionCreate
 | `ids_info` | number → int | none | String-resource id of the info card. | [MissionCreatedSolars.cpp:52](../../src/Freelancer/Client/Space/Environment/MissionCreatedSolars.cpp#L52) |
 | `pos` | number ×3 | none | System position `x, y, z`. | [MissionCreatedSolars.cpp:57](../../src/Freelancer/Client/Space/Environment/MissionCreatedSolars.cpp#L57) |
 
-The loader creates a record as soon as it sees `base`, `ids_info` and `pos` in any order. Repeat all three keys to define another base in the same section. The loader retains previous values internally but resets the presence flags after each record and at the start of each section. A lone `base` line therefore creates no record. Lookups return the first match.
+Each record requires `base`, `ids_info` and `pos` in any order. Repeat all three for another base in the same section. Incomplete records do not carry over to the next section. A lookup returns the first matching base.
 
 ---
 

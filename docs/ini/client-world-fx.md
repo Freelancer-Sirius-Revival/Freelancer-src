@@ -4,30 +4,30 @@ Each system INI file controls the sky, music, lighting and objects visible in sp
 
 **File locations.** In `universe.ini`, each `[system]` block specifies its system INI with `file =`. `Universe::GetFilename` resolves it relative to the directory of `universe.ini` (see [world-data.md](world-data.md) and [systems-and-bases.md](systems-and-bases.md)). The client opens it when the player enters a system (`StarSysEnter`, [StarSys.cpp:848](../../src/Freelancer/Client/Space/Environment/StarSys.cpp#L848)).
 
-The client resolves referenced files against the data path (`GetFileSysPath(.., DALib::g_DataFileSystem)`, `[Freelancer] data path` in [freelancer-ini.md](freelancer-ini.md)). These are `[Asteroids] file`, `[Nebula] file` and `[Object] ring`. Absolute paths are accepted there. `[TexturePanels] file` entries are resolved with `GetFullFilename`, which always joins the data path and has no shortcut for absolute paths. `solar\StarArch.ini` is a literal name, also under the data path.
+`[Asteroids] file`, `[Nebula] file` and `[Object] ring` accept absolute paths or paths relative to the [Data directory](freelancer-ini.md). For `[TexturePanels] file` use a relative path because `GetFullFilename` always prepends that directory. The star file has a fixed path, `solar\StarArch.ini`.
 
-Every reader uses `INI_Reader` ([parsers.md](parsers.md)). Every file may therefore be text or BINI, header and key names are case-insensitive, and repeated keys and sections are all delivered in file order.
+[INIReader](parsers.md) reads text and binary (BINI) files. Section and key names ignore case.
 
 ## Notation
 
 | Type | Meaning |
 |---|---|
-| `float` | `get_value_float(i)`; `ParseNumber` of one comma-separated parameter, stored as `float`. `float[0..2]` means three parameters. |
-| `int` | `get_value_int(i)` (MSVCRT `atoi`: decimal, wraps modulo 2^32). |
-| `bool` | `get_value_bool(i)`: text files accept exactly `true`/`1`/`false`/`0`; anything else logs "Invalid bool value" and gives `false`. |
+| `float` | `GetValueFloat(i)`; `ParseNumber` of one comma-separated parameter, stored as `float`. `float[0..2]` means three parameters. |
+| `int` | `GetValueInt(i)` (MSVCRT `atoi`: decimal, wraps modulo 2^32). |
+| `bool` | `GetValueBool(i)`: text files accept exactly `true`/`1`/`false`/`0`; anything else logs "Invalid bool value" and gives `false`. |
 | `str` (whole value) | `GetValueString()`: the whole right-hand side, commas included. |
 | `str[i]` | `GetValueString(i)`: one trimmed comma-separated parameter. |
 | `id` | `CreateID(string)`: 32-bit hash of the text; nicknames are matched through this hash. |
 | `byte` | A float read from the file and converted with a truncating `ftol`; only the low 8 bits are kept, so 300 becomes 44 and -1 becomes 255. Not validated. |
 
-"Default" is the value present before the file is parsed (constructor or loader initialisation). There is no generic default mechanism; a key that is absent leaves that value, a repeated scalar key keeps the last occurrence unless stated. Nothing is range-checked unless the table says so ("not validated" is stated where the omission is likely to matter).
+If a scalar key repeats, the last value wins unless stated otherwise. The tables flag range checks where the loader imposes them.
 
 ## 1. System file: client reader (`StarSysLoadINI`)
 
 [StarSys.cpp:268](../../src/Freelancer/Client/Space/Environment/StarSys.cpp#L268). Two passes run on the same file:
 
 1. `PreloadSystemObjectArchetypes` ([L224](../../src/Freelancer/Client/Space/Environment/StarSys.cpp#L224)) reads only `[Object]` / `archetype =` and pins every named solar archetype until the load finishes.
-2. `StarSysLoadINI` walks every section once, in file order, and tests the header against the list below. Any other header (`[Zone]`, `[EncounterParameters]`, `[Music]`-like unknown names, ...) is skipped here; those are read by Common, Content and the server (see [world-data.md](world-data.md), [ai-and-encounters.md](ai-and-encounters.md), [systems-and-bases.md](systems-and-bases.md)).
+2. `StarSysLoadINI` processes the sections below in file order. Other loaders handle [zones](world-data.md), [encounters](ai-and-encounters.md) and [system connections](systems-and-bases.md).
 
 If the file cannot be opened the client logs the warning "unknown system (%s)" and goes on without reading anything. Every occurrence of a repeatable section (`[Object]`, `[LightSource]`, `[Asteroids]`, `[Nebula]`, `[Archetype]`, `[TexturePanels]`) is processed. Unknown keys inside a recognised section are ignored without a message except where noted.
 
@@ -105,7 +105,7 @@ The renderer draws basic stars first, then complex stars, then nebulae. Options 
 
 ### 1.7 `[LightSource]`
 
-Each `[LightSource]` section creates one game light, feeds every key to the light parser below and then enables the light ([StarSys.cpp:413](../../src/Freelancer/Client/Space/Environment/StarSys.cpp#L413), `CGameLight::Load` [GameLight.cpp:663](../../src/Freelancer/Client/Common/Graphics/GameLight.cpp#L663)). Key names here are compared with a case-insensitive string compare; an unrecognised key is ignored without a message. Positional numbers are read with `atof` on the comma-separated value text (`ValueNum`, [INIReader.cpp:317](../../src/Game/Common/INI/INIReader.cpp#L317)), so hexadecimal and base-N forms that `get_value_float` accepts are **not** understood here.
+Each `[LightSource]` section creates one game light, feeds every key to the light parser below and then enables the light ([StarSys.cpp:413](../../src/Freelancer/Client/Space/Environment/StarSys.cpp#L413), `CGameLight::Load` [GameLight.cpp:663](../../src/Freelancer/Client/Common/Graphics/GameLight.cpp#L663)). Key names here are compared with a case-insensitive string compare; an unrecognised key is ignored without a message. Positional numbers are read with `atof` on the comma-separated value text (`ValueNum`, [INIReader.cpp:317](../../src/Game/Common/INI/INIReader.cpp#L317)), so hexadecimal and base-N forms that `GetValueFloat` accepts are **not** understood here.
 
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
@@ -270,14 +270,14 @@ outer_color = 1, 0.5, 0.2
 
 ## 3. Asteroid field files (`[Asteroids] file =`)
 
-Loaded by `CliAsteroid::LoadFieldINI` ([CliAsteroid.cpp:477](../../src/Freelancer/Client/Space/Environment/CliAsteroid.cpp#L477)). The same file is read in full by several other readers: the server reads `[Field]` (`cube_size`, `fill_dist`, `empty_cube_frequency`) itself ([server.md](server.md)), and Common's `AsteroidField::Load` ([AsteroidField.cpp:103](../../src/Game/Common/Objects/AsteroidField.cpp#L103)) reads `[Cube]`, `[Exclusion Zones]` and `[LootableZone]` from the same open file after the client sections (see [archetypes-ships-solars-asteroids.md](archetypes-ships-solars-asteroids.md) and [server.md](server.md)). The `[DynamicAsteroids]` section is described in 3.5.
+The [client](../../src/Freelancer/Client/Space/Environment/CliAsteroid.cpp#L477) reads visual settings. The [server](server.md#asteroid-fields-on-the-server) reads `cube_size`, `fill_dist` and `empty_cube_frequency` from `[Field]`. Both use [`AsteroidField::Load`](../../src/Game/Common/Objects/AsteroidField.cpp#L103) for the [shared sections](archetypes-ships-solars-asteroids.md) `[Cube]`, `[Exclusion Zones]` and `[LootableZone]`.
 
-Behaviour:
+**Section order matters.**
 
-* A file that does not open logs "asteroid field ini file (%s) could not be opened"; the field object stays registered. A field with no zone logs "Asteroid field (%s) must be hooked up to a zone".
-* Sections are processed in file order. `[TexturePanels]` must come **before** any `[Band]`, `[ExclusionBand]` and `[AsteroidBillboards]` that name shapes: shapes are looked up while the section is parsed, in the field's own shape library built from the `[TexturePanels] file =` entries read so far.
-* The tint values of `[Field]` are applied to a `[Band]` and to `[AsteroidBillboards]` when that section is read, so `[Field]` should come first; `[ExclusionBand]` sections receive the final tint after the whole file has been read.
-* Unknown sections and keys are ignored. Numeric values converted to integers are truncated toward zero.
+* Put `[TexturePanels]` before any band or billboard that uses its shapes. Shape names resolve immediately.
+* Put `[Field]` before `[Band]` and `[AsteroidBillboards]` so both receive its tint. Exclusion bands receive the final tint after loading.
+* A missing file leaves the field registered and logs `asteroid field ini file (%s) could not be opened`. A field without a zone logs `Asteroid field (%s) must be hooked up to a zone`.
+* Unknown sections and keys have no effect. Integer conversions truncate toward zero.
 
 ### 3.1 `[TexturePanels]`
 
@@ -298,7 +298,7 @@ Behaviour:
 | `diffuse_color` | float x3 (0..255) | `1, 1, 1` | Diffuse tint only; later of `tint_field`/`diffuse_color` wins. | [L438](../../src/Freelancer/Client/Space/Environment/CliAsteroid.cpp#L438) |
 | `ambient_color` | float x3 (0..255) | `1, 1, 1` | Ambient tint only. | [L444](../../src/Freelancer/Client/Space/Environment/CliAsteroid.cpp#L444) |
 | `ambient_increase` | float x3, truncated to bytes | `0, 0, 0` | Extra ambient added to bands (each /255 when applied). | [L450](../../src/Freelancer/Client/Space/Environment/CliAsteroid.cpp#L450) |
-| `empty_cube_frequency` | float | 0 | Fraction of cubes left empty; handed to the common field after loading (`set_empty_freq`). Not validated. | [L456](../../src/Freelancer/Client/Space/Environment/CliAsteroid.cpp#L456) |
+| `empty_cube_frequency` | float | 0 | Fraction of cubes left empty. The [server](server.md#asteroid-fields-on-the-server) uses the same fraction in multiplayer. | [L456](../../src/Freelancer/Client/Space/Environment/CliAsteroid.cpp#L456) |
 | `max_alpha` | float | 1.0 | Maximum alpha of the field's asteroids (the "full" alpha before fading). Not validated. | [L460](../../src/Freelancer/Client/Space/Environment/CliAsteroid.cpp#L460) |
 | `test_asteroid_placement` | presence only | off | The value is ignored. When present, the near-asteroid draw pass returns at once ([L1648](../../src/Freelancer/Client/Space/Environment/CliAsteroid.cpp#L1648)): the cube asteroids are not drawn (a placement-debug switch). | [L464](../../src/Freelancer/Client/Space/Environment/CliAsteroid.cpp#L464) |
 | `contains_fog_zone` | presence only | off | The value is ignored. When present and the camera is inside a nebula, the field's ambient pass takes its fog factor from that nebula ([L1190](../../src/Freelancer/Client/Space/Environment/CliAsteroid.cpp#L1190)). | [L468](../../src/Freelancer/Client/Space/Environment/CliAsteroid.cpp#L468) |
@@ -369,7 +369,11 @@ size = 300, 800
 
 ## 4. Nebula files (`[Nebula] file =`)
 
-Loaded by `CNebulaEffect::Load(file, zone)` ([NebulaEffect.cpp:621](../../src/Freelancer/Client/Space/Environment/NebulaEffect.cpp#L621)); the file is resolved against the data path and an unreadable file logs "unable to open nebula file %s" (the nebula is still created with defaults). Sections are processed in file order, every occurrence of a section is applied, and the shape names used by `[Exterior]`/`[Clouds]` are looked up **while the section is read** in the nebula's own shape library, so `[TexturePanels]` must come first. Colour values are 0..255 floats divided by 255 unless the table says otherwise. Unknown sections are skipped; `[ObjectFog]` is recognised but its keys are never read. Integer-like switches are read as floats and truncated; any non-zero value turns them on.
+**Put `[TexturePanels]` before `[Exterior]` and `[Clouds]`.** [`CNebulaEffect::Load`](../../src/Freelancer/Client/Space/Environment/NebulaEffect.cpp#L621) applies sections in file order and looks up each shape immediately. If the file cannot be read, the client logs `unable to open nebula file %s` and creates the nebula with default settings.
+
+* Colours use `0..255` values divided by 255 unless stated otherwise.
+* Switches truncate to integers before the client tests for a non-zero value. For example, `0.5` leaves a switch off.
+* The loader skips unknown sections and ignores all keys in `[ObjectFog]`.
 
 | Section | Purpose |
 |---|---|
@@ -472,7 +476,7 @@ Whole-nebula lightning ([NebulaLightning::LoadINI, L1319](../../src/Freelancer/C
 
 ### 4.7 `[DynamicLightning]`
 
-[L455](../../src/Freelancer/Client/Space/Environment/NebulaEffect.cpp#L455): flashes of the dynamic scene light. When `duration` is above 0 (its default 0.5 is), a white directional game light is created for the nebula after loading.
+A positive `duration` (default `0.5`) creates a [white directional light](../../src/Freelancer/Client/Space/Environment/NebulaEffect.cpp#L455) that illuminates the scene during each flash.
 
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|

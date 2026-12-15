@@ -4,9 +4,9 @@
 
 The tables follow `src/Game/Content/` and list accepted values where the code checks them. See [related files](#related-files) for individual trigger conditions (`Cnd_*`), actions (`Act_*`) and NPC orders (`[ObjList]`).
 
-## File location / how it is found
+## File locations and loading order
 
-* Mission script paths are **relative to the game Data directory** (the `[Freelancer] data path` directory from `freelancer.ini`, see [freelancer-ini.md](freelancer-ini.md)). They are opened with `OpenContentDataINI(relativePath, reader)` ([DataPath.cpp:16](../../src/Game/Content/Core/DataPath.cpp#L16)): `pub::GetDataPath()->GetFileSysPath(dataDir, 0x104)`, then `_makepath(fullPath, nullptr, dataDir, relativePath, nullptr)` and `reader->Open(fullPath, false)`. Several callers ignore the return value and silently skip missing files.
+* [`OpenContentDataINI`](../../src/Game/Content/Core/DataPath.cpp#L16) resolves mission paths relative to [`data path` in `freelancer.ini`](freelancer-ini.md#freelancer). Several callers silently skip missing files.
 * Story missions have hard-coded paths ([StoryMissions.cpp](../../src/Game/Content/Missions/StoryMissions.cpp)):
 
   | Mission controller | Path (relative to Data) |
@@ -17,16 +17,16 @@ The tables follow `src/Game/Content/` and list accepted values where the code ch
   | `GenericMission` | taken from the save game: the second value of `Mission = GenericMission, <path>` in `[StoryInfo]` ([Story.cpp:415](../../src/Game/Content/Missions/Story.cpp#L415)); the path is passed through unchanged and is not validated |
 
 * RTC scripts (`Act_AddRTC` targets, `missions\m01a\M001a_s006x_Li01_02_nrml.ini`, `missions\m01a\rtc_success.ini`) are a different file type, see [missions-support.md](missions-support.md#rtc-scripts-characterencounter-files).
-* [`INI_Reader`](parsers.md) in Common.dll accepts text or BINI, matches headers and keys without regard to case, and returns repeated keys in file order. Trigger parsers read comma-separated arguments by position with `get_value_*(index)`.
+* [INIReader](parsers.md) accepts text or BINI, ignores case in section and key names and reads repeated keys in file order.
 
 ## Conventions used in the tables
 
-* **Index** `0`, `1`, ... is the position of the comma-separated value on the line. `empty(i)` means `is_value_empty(i)` (value absent or blank).
-* **Types**: `int` = `get_value_int` (an `atoi`-style parse; `12.7` becomes `12`), `float` = `get_value_float` (the engine's `ParseNumber`; see [parsers.md](parsers.md)), `bool` = `get_value_bool` (exactly `true`/`1`/`false`/`0`, anything else logs "Invalid bool value" and reads as false), `str` = `GetValueString`, `id` = a string hashed with `CreateID` (case-insensitive hash), `nick` = a string resolved by `pub::GetNicknameID` (same hash, used for solar/object nicknames defined elsewhere).
+* **Index** `0`, `1`, ... is the position of the comma-separated value on the line. `empty(i)` means `IsValueEmpty(i)` (value absent or blank).
+* In text files, `int` drops any fractional part (`12.7` becomes `12`), `float` uses [`ParseNumber`](parsers.md#number-parsing-text), `bool` accepts `true`, `1`, `false` or `0`, and `str` reads text.
 * A **label** names an object or group in this mission. At run time, `GetLabelObjectID` and `GetLabelShipID` check `Player`, `[MsnShip]` and `[MsnFormation]` ship nicknames, `[MsnSolar]` nicknames, `[MsnLoot]` nicknames, then extra `label =` entries. Give several records the same label to apply group actions and conditions to every member.
 
 * **`TString<N>`** silently truncates names at `N-1` characters (`TString<0x30>` = 47 chars, `TString<0x20>` = 31, `TString<0x40>` = 63, `TString<0x80>` = 127).
-* If a key is absent, the object keeps the **default** set by its constructor or static initializer. The parser supplies no defaults.
+* `id` is a case-insensitive `CreateID` hash. `nick` uses `pub::GetNicknameID` for the same hash, typically for objects defined elsewhere.
 
 ## Load order inside a mission file
 
@@ -246,10 +246,10 @@ Trigger processing follows a fixed sequence.
 
 ## Related files
 
-* [missions-conditions.md](missions-conditions.md) - every `Cnd_*` entry, with an example line from the stock missions.
-* [missions-actions.md](missions-actions.md) - every `Act_*` entry, with an example line from the stock missions.
-* [missions-objlist.md](missions-objlist.md) - `[ObjList]` directives (`Goto*`, `Follow`, `Dock`, ...).
-* [missions-saves.md](missions-saves.md) - the sections the mission and story objects write into / read from save games.
-* [missions-support.md](missions-support.md) - RTC scripts, generic bar scripts, voices, `specific_npc.ini`, player toughness table, base NPC (bribe/know/rumor) records, story stage names.
-* [random-missions.md](random-missions.md) - random mission tables and the vignette generator.
-* [ai-and-encounters.md](ai-and-encounters.md) - formations, NPC ship archetypes, pilot personalities, encounter parameters.
+* [Events and arguments for trigger conditions](missions-conditions.md)
+* [Trigger actions and campaign examples](missions-actions.md)
+* [NPC orders and guide warnings](missions-objlist.md)
+* [Mission progress and trigger state in saves](missions-saves.md)
+* [Bar scripts, voices, characters and story stages](missions-support.md)
+* [Random missions and vignette generation](random-missions.md)
+* [Formations, pilot personalities and encounters](ai-and-encounters.md)

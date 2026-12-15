@@ -8,7 +8,7 @@ The dedicated server uses `FLServer.exe` for startup settings and `Server.dll` f
 
 ## `DACOMsrv.ini` (FLServer only)
 
-`FLServer.exe` starts the DACOM engine from `DACOMsrv.ini` instead of `DACOM.INI` ([FLServerApp.cpp:595](../../src/FLServer/FLServerApp.cpp#L595)). If DACOM fails to start, `InitInstance` returns without starting the server. Only engine modules read these settings. The `[DACOM]`, `[Libraries]`, `[System]`, `[Engine]` and `[RenderManager]` sections use the [client's DACOM syntax](engine-dacom.md). The file `bin\dacomsrv.ini` starts with `@include FL_Dev.ini`; that file does not exist in the repository and a missing include is silently ignored.
+[`FLServer.exe`](../../src/FLServer/FLServerApp.cpp#L595) loads [`DACOMsrv.ini`](engine-dacom.md#13-dacomsrvini-server) from its working directory. If DACOM fails to initialise, the server cannot start.
 
 ---
 
@@ -24,8 +24,6 @@ The dedicated server uses `FLServer.exe` for startup settings and `Server.dll` f
 | `[ListServer]` | `port` | float truncated to int (`[0]`) | 39304 (0x9988) | UDP port of the list server (DirectPlay 8). Not range-checked; the library uses its low 16 bits. | [L836](../../src/FLServer/FLServerApp.cpp#L836) |
 | `[Server]` | `death_penalty` | - | - | Both retail and the decomp ignore `death_penalty`. The commented `name` and `description` keys in `bin\freelancer.ini` also have no effect. Set those values in the startup dialog. | [L847](../../src/FLServer/FLServerApp.cpp#L847) |
 | `[Resources]` | `DLL` | str (whole value) | none | Resource DLL loaded with `LoadLibraryA` and registered for string lookup (`AddResourceDll`). Repeated keys load several. | [L854](../../src/FLServer/FLServerApp.cpp#L854) |
-
-The function returns whether a `Data path` was found; the start-up code does not use the result.
 
 ### Other start-up configuration that is not INI
 
@@ -89,11 +87,11 @@ DLL = Content.dll, SpacePop, LOWEST   ; priority tokens, comments after ';'
 
 ### `[Time]` and reputation in `InitialWorld.ini` / save files
 
-Source: [IServerImpl.cpp:87](../../src/Game/Server/IServerImpl.cpp#L87), [:776](../../src/Game/Server/IServerImpl.cpp#L776).
+Source: [IServerImpl.cpp:87](../../src/Game/Server/IServerImpl.cpp#L87), [L776](../../src/Game/Server/IServerImpl.cpp#L776).
 
 `Server_LoadWorldState` (multiplayer) opens `<data directory>\<initial_world>`. `Server_LoadSinglePlayerState` (single player, after a character is selected) uses the open reader of the character save file. Both perform the same three steps:
 
-1. Find the first `[Time]` section and take the first value line of it as the server clock base, whatever its key is called (`float` `[0]`; saved games write `seconds = <float>`; the default is 0 when there is no `[Time]` section).
+1. Use the first value in `[Time]` as the server clock in seconds, regardless of the key name. Saves use `seconds = <float>`. If the section is absent the clock starts at 0.
 2. `Reputation::LoadFeelings` reads the `[Group]` reputation data from the same reader ([saves-and-initial-world.md](saves-and-initial-world.md)).
 3. The reader, still open, is passed to all controller DLLs as the `LOAD_GAME` message. Every controller reads its own sections from it ([missions.md](missions.md), [ai-and-encounters.md](ai-and-encounters.md), [saves-and-initial-world.md](saves-and-initial-world.md)).
 
@@ -103,7 +101,7 @@ A missing initial-world file is not reported at the open call.
 
 ## System and base files on the server
 
-* `pub::BuildSystemReader` / `pub::BuildBaseReader` / `pub::System::EnumerateZones` only **open** the system file or base file for the calling controller DLL and hand the reader (or one reader per zone) to it; they read no key themselves ([PubMisc.cpp:576](../../src/Game/Server/PubMisc.cpp#L576), [:592](../../src/Game/Server/PubMisc.cpp#L592), [:376](../../src/Game/Server/Pub.cpp#L376)). The system file path is `universe.ini` `[system] file` made absolute against the universe directory (an unopenable file logs "missing System file"); the base file path is the data directory plus `[Base] file` (no message when it cannot be opened). See [systems-and-bases.md](systems-and-bases.md).
+* `pub::BuildSystemReader` / `pub::BuildBaseReader` / `pub::System::EnumerateZones` only **open** the system file or base file for the calling controller DLL and hand the reader (or one reader per zone) to it; they read no key themselves ([PubMisc.cpp:576](../../src/Game/Server/PubMisc.cpp#L576), [L592](../../src/Game/Server/PubMisc.cpp#L592), [L376](../../src/Game/Server/Pub.cpp#L376)). The system file path is `universe.ini` `[system] file` made absolute against the universe directory (an unopenable file logs "missing System file"); the base file path is the data directory plus `[Base] file` (no message when it cannot be opened). See [systems-and-bases.md](systems-and-bases.md).
 * **Multiplayer system load** (`CStarSystem::Load`, [StarSystem.cpp:146](../../src/Game/Server/Space/StarSystem.cpp#L146)): the system file is opened and every `[Object]` section is created as a solar via `CSolar::ReadObj` (keys in [archetypes-ships-solars-asteroids.md](archetypes-ships-solars-asteroids.md#system-file-object-sections-through-the-solar-archetypes-csolarreadobj)). In single player the server reuses the solars and asteroid fields the client already built and reads nothing from the system file.
 
 ### Asteroid fields on the server
@@ -117,13 +115,13 @@ A missing initial-world file is not reported at the open call.
 
 The server silently skips sections missing either value. If `zone` names a zone outside this system or one that does not exist, the server logs an error and skips the field.
 
-`SrvAsteroidField::Load` ([SrvAsteroid.cpp:348](../../src/Game/Server/Space/SrvAsteroid.cpp#L348)) opens the field file and reads each `[Field]` section. The server parses these values as floats and truncates them to **integers**, so `0.5` becomes 0.
+[`SrvAsteroidField::Load`](../../src/Game/Server/Space/SrvAsteroid.cpp#L348) truncates `cube_size` and `fill_dist` to integers. The original server also truncated `empty_cube_frequency`, so `0.5` became 0. The decomp [preserves the fraction](../retail_bugs_fixed.md) so the server and client agree on which cubes are empty (GA-074).
 
 | Key | Type | Default | Meaning | Source |
 |---|---|---|---|---|
 | `cube_size` | int | 250 (or the field's current size) | Edge length of a grid cube. | [L364](../../src/Game/Server/Space/SrvAsteroid.cpp#L364) |
-| `fill_dist` | int | 0 | Distance around the player within which cubes are populated. (The value of the file is always applied, so an absent key gives 0.) | [L366](../../src/Game/Server/Space/SrvAsteroid.cpp#L366) |
-| `empty_cube_frequency` | int | 0 | Share of empty cubes; truncated to an integer on the server. | [L368](../../src/Game/Server/Space/SrvAsteroid.cpp#L368) |
+| `fill_dist` | int | 0 | Distance around the player within which cubes are populated. | [L366](../../src/Game/Server/Space/SrvAsteroid.cpp#L366) |
+| `empty_cube_frequency` | float | 0 | Fraction of cubes left empty. | [L368](../../src/Game/Server/Space/SrvAsteroid.cpp#L368) |
 
 `AsteroidField::Load` reads the file again for `[Cube]`, `[Exclusion Zones]` and `[LootableZone]` ([archetypes-ships-solars-asteroids.md](archetypes-ships-solars-asteroids.md#asteroid-field-files-asteroidfieldload)).
 
@@ -133,7 +131,7 @@ The server silently skips sections missing either value. If `zone` names a zone 
 
 The repeated `[Data] fuses` keys (`bin\freelancer.ini`: `fx\fuse.ini` and `fx\fuse_*.ini`) are queued by `DataConfig` and loaded by `ServerFuseDB::LoadFile` in list order ([ServerFuse.cpp:1116](../../src/Game/Server/ServerFuse.cpp#L1116)); the client loads the same files with its own reader ([client-world-fx-effects.md](client-world-fx-effects.md)). Fuses are referenced by nickname from the `fuse` keys of ship/solar archetypes and collision groups ([archetypes-ships-solars-asteroids.md](archetypes-ships-solars-asteroids.md)).
 
-**Structure.** A file is a series of `[fuse]` sections each followed by *action* sections, until the next `[fuse]` ([CServerFuse::Read, L80](../../src/Game/Server/ServerFuse.cpp#L80)). Headers other than `fuse` that appear outside a fuse are skipped. The fuse is stored under its `name`; if a fuse with the same name was already loaded the later one is discarded (first wins). An action section whose header is not in the list below is ignored. Actions are ordered by their trigger time `at_t`.
+[Each `[fuse]`](../../src/Game/Server/ServerFuse.cpp#L80) owns the action sections up to the next `[fuse]`. The server keeps the first definition of each name, sorts actions by `at_t` and skips unknown sections.
 
 ### `[fuse]`
 
@@ -194,6 +192,6 @@ Character saves, `Restart.fl`, `AutoSave.fl`, the new-character templates (`NewC
 
 See [save files and templates](saves-and-initial-world.md) for the `[Player]` keys, file encoding and template placeholders.
 
-- **Locations.** Character saves live at `<hash>.fl` under `<user data>\Accts[\MultiPlayer]\<account directory>` alongside `Restart.fl` and `AutoSave.fl`; templates (`NewCharacter.fl`, `MPNewCharacter.fl`, `NewPlayer.fl`) are read beside the executable (`bin\`).
+- **Locations.** The server stores character saves under `<user data>\Accts[\MultiPlayer]\<account directory>`. Single player also stores the restart file and autosave there. Templates sit beside the executable. See [save locations and overrides](saves-and-initial-world.md).
 - **Reading `[Player]`.** `PlayerData::LoadSaveRecord` ([CharacterFile.cpp:334](../../src/Game/Server/CharacterFile.cpp#L334)) reads only `[Player]` sections (passing the reader on to controllers via `PLAYER_LOAD`); `PlayerDB::ReadCharacterName` ([PlayerDB.cpp:1186](../../src/Game/Server/PlayerDB.cpp#L1186)) scans only `name` from the first `[Player]` section to populate the character list.
 - **New-character templates.** `PlayerData::CreateNewCharacter` ([CharacterFile.cpp:1513](../../src/Game/Server/CharacterFile.cpp#L1513)) fills placeholders from `[Data] NewCharDB` ([world-data.md](world-data.md)). If all four lookups fail (faction, package, home base and pilot), the server creates no file. An unreadable or `FLSG` template leaves an empty file. `PlayerDB::CreateRestartFile` ([PlayerDB.cpp:1331](../../src/Game/Server/PlayerDB.cpp#L1331)) copies `NewPlayer.fl` to `Restart.fl` and appends the initial-world file.

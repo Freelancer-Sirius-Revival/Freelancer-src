@@ -1,4 +1,4 @@
-# INI files that are found through other INI files
+# References between INI files
 
 Many INI files refer to other files. For example, `universe.ini` lists each system file, and the system file then lists asteroid fields and nebulae. The table maps each reference to the key and loader that follow it.
 
@@ -23,7 +23,7 @@ Many INI files refer to other files. For example, `universe.ini` lists each syst
 | HUD shape table `interface\HUD\hud_txm.ini` | `interface\hud.ini`, `[HUD]` | `shapes` | `LoadHUDElementsFromINI` in [HUD.cpp](../../src/Freelancer/Client/Space/HUD/HUD.cpp), which feeds `ShapeDB::Load` |
 | DACOM includes of the development version of the original: `FL_Dev.ini`, `FL_DevOnlyLibs.ini` | `DACOM.INI` / `dacomsrv.ini` | `@include <file>` | the DACOM parser, [INIParser.cpp](../../src/Engine/DACOM/INIParser.cpp). A missing include is ignored silently. The file `bin\dacomsrv.ini` still starts with `@include FL_Dev.ini`, a file that does not exist in `bin`. |
 
-Except for DACOM includes, the files use [`INI_Reader`](parsers.md) and support both text and BINI. The following references describe the individual file formats.
+Except for DACOM includes, the files use [`INIReader`](parsers.md) and support both text and BINI. The following references describe the individual file formats.
 
 * system, base and room files: [world-data.md](world-data.md) (Common's view) and [systems-and-bases.md](systems-and-bases.md) (Content's view)
 * encounter parameters: [ai-and-encounters.md](ai-and-encounters.md)
@@ -38,7 +38,7 @@ When Content.dll rebuilds the system route tables, it writes `systems_shortest_p
 
 ## Files with no reader in the source
 
-These INI files of the original game data have no reader in `src`: `concave.ini` (in the Data root), `MISSIONS\factionsets.ini`, `MISSIONS\mshipprops.ini` and `INTERFACE\HUD\hudtarget.ini`. Their names do not occur as literals in the source, and no data file names them. The decomp does not read them. It is not known whether the original executable does (the `freelancer.ini` of the original lists `concave.ini`, see [freelancer-ini.md](freelancer-ini.md)).
+The decomp has no reader for `concave.ini`, `MISSIONS\factionsets.ini`, `MISSIONS\mshipprops.ini` or `INTERFACE\HUD\hudtarget.ini`. The original [`freelancer.ini`](freelancer-ini.md) lists `concave.ini`, but whether the original executable reads these files is unknown.
 
 ## Modules without INI files and non-INI formats
 
@@ -50,4 +50,4 @@ Some modules receive settings from their host or use other configuration formats
 * The Win32 profile functions (`GetPrivateProfileString` and relatives) are not used anywhere in the project.
 * `bin\flconfigdatabase.txt` (hardware-quirk list of the render pipeline) is not an INI file.
 
-Modules that read `DACOM.INI` through the DACOM parser rather than `INI_Reader` (`dacom`, `EngBase`, `RendComp`, `RP9`, `Shading`, `SoundManager`, `system`, `alchemy`, `Deformable2`) are covered in [engine-dacom.md](engine-dacom.md).
+Modules that read `DACOM.INI` through the DACOM parser rather than `INIReader` (`dacom`, `EngBase`, `RendComp`, `RP9`, `Shading`, `SoundManager`, `system`, `alchemy`, `Deformable2`) are covered in [engine-dacom.md](engine-dacom.md).

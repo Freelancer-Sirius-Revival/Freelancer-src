@@ -1,31 +1,26 @@
-# rpclocal: the `IServer` / `IClient` transport and `CDAPacket` packets
+# Single-player RPC queues and packet layout
 
-`rpclocal.dll` is the local RPC proxy between `freelancer.exe` (the client half) and `Server.dll` (the game logic) in single player. It also defines the packet model that the network DLLs `RemoteServer.dll` and `RemoteClient.dll` follow.
+`rpclocal.dll` carries requests from `freelancer.exe` to Server.dll and returns replies and notifications in the same process. It queues packet pointers, so the two sides can read the same packet without encoding it as a byte stream.
 
-For the overall picture of the modules and the connection sequence, see [server.md](server.md).
+See [server startup](server.md) for the connection sequence and [multiplayer packet formats](packet_format_quirks.md) for the network codecs.
 
 **Source files**
 
 - The registry of all packet types: `src/Network/RPCLocal/PacketRegistry.cpp`.
 - Payload layouts: `Payloads.h`, `PayloadChannel1.cpp`, `PayloadChannel2.cpp` and `PayloadChannel3.cpp`.
-- The Encode and Decode slots: `CDAPacket`'s own in `Transport.cpp`, kept by every class (see [deviations.md](../deviations.md), "rpclocal: the packet classes have no field-by-field Encode and Decode").
-- Containers: `Containers.{h,cpp}`.
-- Slots: the headers and the comments in the code.
-
-See [packet compatibility](packet_format_quirks.md), [intentional changes](../deviations.md), [fixed defects](../retail_bugs_fixed.md) and [preserved defects](../retail_bugs_kept.md).
+- `Transport.cpp` implements the base `CDAPacket` methods. Local packets inherit the [base Encode and Decode methods](../deviations.md#local-rpc-packet-encoding) because local delivery never calls them.
+- `Containers.{h,cpp}` manages packet-owned lists and strings.
 
 ## Local RPC responsibilities
 
-The original `rpclocal.dll` routes calls in both directions through two packet queues.
-
-- `freelancer.exe` gets an `IServer`. In almost every method, the `IServerImpl` of rpclocal serializes the call into a packet and puts it on the client-to-server queue (`PushToServer`, vtable `+0x170`). The exceptions go straight into `Server.dll`: `Startup`, `Shutdown`, `ElapseTime`, `Connect` and `DisConnect`.
-- `Server.dll` gets an `IClient`, which is an object of rpclocal (`GetClientInterface`, 126 slots). Each slot puts a packet on the server-to-client queue. Slot 9 (`+0x24`) is `PushToClient`.
-- `IServerImpl::Update` drains the server-to-client queue. `HandlePacket` calls a slot of the real `IClient` from the exe (and of `IChatClient` for channel 1 opcode 5).
-- The second queue is drained through `RPCDispatchToServer` (`FUN_06d86a70` in the original). It calls slots of the real `IServer` from `Server.dll`.
+- The client calls `IServerImpl`. Most methods push a packet onto the server queue with `PushToServer` (vtable `+0x170`). `Startup`, `Shutdown`, `ElapseTime`, `Connect` and `DisConnect` call Server.dll directly.
+- Server.dll obtains `CLocalClientProxy` through `GetClientInterface`. It queues notifications with `PushToClient` (slot 9, `+0x24`).
+- `IServerImpl::Update` drains the client queue. `HandlePacket` calls `RPCHandleIncomingPacket` to deliver each notification to the executable's `IClient` or, for channel 1 opcode 5, `IChatClient`.
+- After `WaitForClientRunPermission`, `RPCClientPump` drains the server queue. `RPCDispatchToServer` (`0x06d86a70` in the original) calls the corresponding method in Server.dll.
 - Some functions are stubs in the original itself: `GetServerID` (always 0), `GetServerSig` (empty string), `GetServerStats`, `OnConnect` and `SetActiveConnection` (do nothing), and `SwapConnections` (always `true`).
 - `rpclocal.dll` exports `GetClientInterface`, `GetChatClientInterface` (the second base class of the same object, one slot), `GetServerInterface` and `GetChatServerInterface`.
 
-## `CDAPacket` packet
+## Packet header and routing
 
 The packet base class is exactly `0x20` bytes (`CDAPacket`, `src/include/RPC/Packet.h`). The fields of the concrete type follow it.
 
@@ -39,7 +34,7 @@ The packet base class is exactly `0x20` bytes (`CDAPacket`, `src/include/RPC/Pac
 
 The total object size differs per type (the argument of its `operator new`, from `0x24` to `0xEC`).
 
-In single player, packets are not turned into bytes. The queue stores pointers (`PacketQueue`, `CRPCConnection`), and no copies are made. Only the network transport needs the Encode and Decode slots. Destruction is slot 0 (`scalar deleting destructor`).
+Only the network transport calls Encode and Decode. Slot 0 destroys the packet (`scalar deleting destructor`).
 
 `Channel = PacketID >> 16` and `Opcode = PacketID & 0xFFF`. The dispatcher drops an unknown channel.
 
@@ -51,8 +46,6 @@ In single player, packets are not turned into bytes. The queue stores pointers (
 
 There are 162 `FLPACKET_*` types in total. Three registrars register them: `RPCRegisterCommonPackets` (`FUN_06d9ace0`, channel 1), `RPCRegisterServerPackets` (`FUN_06d9bc80`, channel 2) and `RPCRegisterClientPackets` (`FUN_06d9f100`, channel 3). The registry is kept in `CPacketFactory` (`RegisterType(packetID, name, factory)`). It is created at `Startup` and shared by all instances in the DLL.
 
-The dispatchers map opcodes directly to `IClient` or `IServer` slots. `HandlePacket` in `IServerImpl.cpp` handles server-to-client calls. `RPCDispatchToServer` in `PayloadChannel3.cpp` handles the reverse direction. Each case corresponds to the packet codec's `deliver` entry.
-
 ## Delivery
 
 - **Queues.** `CDAConnection` (`CRPCConnection`, `Transport.h`) holds pointer queues (`PacketQueue`). `Connect` creates it and starts it in single-buffered mode (a server-bound and a client-bound queue). `PushToServer` without a connection drops the packet without a message.
@@ -62,7 +55,6 @@ The dispatchers map opcodes directly to `IClient` or `IServer` slots. `HandlePac
   - ch2 `SETEQUIPMENT`, `SETCARGO` and `REMOTEOBJECTCARGOUPDATE` use `EquipDescVector` (`RPCEquipHandleFromVector` and `RPCEquipVectorFromHandle`, `Containers.cpp`). Equipment is interned through the real `EquipDesc` and `StringAlloc`.
   - ch3 `REQEQUIPMENT` and `REQCARGO` use `EquipDescList`. `REQCOLLISIONGROUPS` uses `std::list<CollisionGroupDesc>`. `DAMAGEOBJECT` holds the Common `DamageList` (`Payloads.h`). `MISCOBJUPDATE` holds `std::wstring` and `std::vector<unsigned int>` (`IClient.h`: `SendServerMiscObjUpdateMotd`, `SendServerMiscObjUpdateFormation`).
   - The list nodes (0x0c, 0x10 and 0x14 bytes) and the 4-byte handle are wire layouts. They do not replace Common types; the collision-group node holds Common's `CollisionGroupDesc`. The 0x18 equipment record `RPCEquipWireRecord` is declared once for rpclocal and the remote DLLs, in `src/include/RPC/EquipWireRecord.h`.
-- **Wire format.** Both endpoints must agree on the byte layout, including the original game's [packet format quirks](packet_format_quirks.md).
 - **Threading.** The run permissions (`GiveServerRunPermission` and `WaitForClientRunPermission`) are ordinary `Common.dll` imports. The order of the `Update` steps is described in [server.md](server.md).
 
 ## Gaps

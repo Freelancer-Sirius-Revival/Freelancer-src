@@ -42,7 +42,7 @@ A broadcast has `controllerId & 0x3FFFFFFF == 0` and goes to all loaded controll
 |---:|---|---|
 | 0 | player equipment | GameSupport |
 | 1 / 2 | `BaseEnter` / `BaseExit` (payload `BaseMessage`) | GameSupport, BaseSupport |
-| 4 / 5 | save `[mPlayer]` to `FILE*` / load from `INI_Reader*` (payload `PlayerSaveMessage` / `PlayerLoadMessage`) | GameSupport, Story, missions |
+| 4 / 5 | save `[mPlayer]` to `FILE*` / load from `INIReader*` (payload `PlayerSaveMessage` / `PlayerLoadMessage`) | GameSupport, Story, missions |
 | 6 | `PlayerLaunch` (payload `PlayerLaunchMessage`) | missions |
 | 7 | player login (`Login`, character change, MP logout) | StoryLauncher |
 | 8 | MP logout | GameSupport |
@@ -103,7 +103,7 @@ Details of the mission state machine: [content_mission_script.md](content_missio
 
 ## Random missions and populators
 
-- The base controller creates `DestroyMission` when an offer is accepted (the controller name is taken from the offer object), or from the `[RandomMission]` section of a save. The type name comes from `mbases.ini` (`mission_type = DestroyMission`). It does not inherit the story trigger machine. The only common ancestor is the base mission controller (slot 0: destroy the controller by flag). After that come `CStateMachineGroup`, the generator (a `DecisionNode`/`DataNode` tree, "vignettes"), the runtime automata and the encounter parameters (`SPParams`/`TLParams`).
+- When a player accepts a job, the base controller reads the mission type from the offer (`mission_type = DestroyMission` in `mbases.ini`). It can also restore a job from `[RandomMission]` in a save. `CRandomMissionGenerator` builds the offer from a tree of `DecisionNode` and `DataNode` entries. `CDestroyMission` then runs state machines for the encounter, ships, solars and loot. Story missions instead run scripted `[Trigger]` sections.
 - **SpacePop** handles only `0x16` (tradelane), `0x20` (heartbeat), `0x36` (player launch) and `0x3B` (system change). The tick walks the live systems and zones. For each zone that has loaded `EncounterParameters` and is not yet saturated, it builds a formation: zone selection over three rings (10 m, 2000 m, 4000 m) and three spawn passes. The "population enabled" flag defaults to `true`.
 - Encounter data is in `universe\systems\<sys>\<sys>.ini`, section `[EncounterParameters]` (`nickname`, `filename = missions\encounters\*.ini`). The file contains `[EncounterFormation]` (`ship_by_class`, `pilot_job`, `formation_by_class`, `behavior`, `arrival`, `permutation`) and `[Creation]`. The names of ship, pilot and formation classes are resolved in the tables that GameSupport loads.
 - **BasePop** chooses the NPCs of a room on message `0x29`. It uses the GF placement names such as `zg\npc\m\a\…` and the faction pool in `mbases.ini` to assemble characters (roles `trader`, `shipdealer`, `equipment`, `bartender`). On `0x2A` it destroys them.
@@ -192,5 +192,5 @@ Shared STL instantiations (TU64, TU17 map nodes) are ordinary containers at the 
 ## Rules for working on the decomp
 
 - One class of the original is one class in the decomp. There are no shared base classes that the original lacks, and the VC6 STL layouts are not reproduced. Headers of the base classes `StateMachine`, `CBaseOp` and `Personality` come only from `src/include/Common/*.h` and `src/include/Server/*.h`. The public interface of the module is `src/include/Content/Content.h`.
-- Data parsing goes through `INI_Reader` and `pub::GetDataPath`, as in the original. The module contains no private `fopen` parsers and no decomp-only logs.
+- Data parsing goes through `INIReader` and `pub::GetDataPath`, as in the original. The module contains no private `fopen` parsers and no decomp-only logs.
 - The deliberate differences in behaviour from the original are in [deviations.md](../deviations.md).

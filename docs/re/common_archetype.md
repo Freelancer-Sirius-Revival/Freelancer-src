@@ -2,11 +2,13 @@
 
 An archetype is a game-data record (ship, solar, equipment, asteroid, explosion). `Common.dll` reads it from INI files during `DataConfig::Startup` and keeps it in databases keyed by `CreateID(nickname)`.
 
-On the client, `freelancer.exe` supplies an `ICliObj` companion for each record. It stores client-specific data such as materials, models and camera settings.
+For ship, solar, equipment and asteroid records, the client supplies an `ICliObj` companion with materials, models and camera settings. Motor and explosion records have no companion.
 
 Code: `src/include/Common/Archetype.h`, `src/include/Common/ICliObjFactory.h`, `src/Game/Common/Archetypes/Archetype*.cpp` and `ArchetypeLoader.cpp` in the same directory. The client side is described in [freelancer_cliobj.md](freelancer_cliobj.md).
 
-## Classes
+## Archetype inheritance
+
+The tree uses the original short names. For example, `Engine` is [`CEngineArchetype`](../../src/include/Common/EquipmentArchetype.h) in the decomp. Engines inherit directly from `CEquipmentArchetype`. Only the `AttachedEquipment` branch adds a child hardpoint.
 
 ```
 Root                      base record (nickname, DA_archetype, type, hit_pts, mass, ...)
@@ -14,10 +16,10 @@ Root                      base record (nickname, DA_archetype, type, hit_pts, ma
  │   ├─ Ship              + CommReferrable (multiple inheritance), hp_type
  │   └─ Solar
  ├─ Equipment             volume, use_count, units_per_container, lootable, ...
- │   ├─ LootCrate, Commodity, Power, Scanner, Light, Tractor, Armor, RepairDroid,
+ │   ├─ LootCrate, Commodity, Power, Engine, Scanner, Light, Tractor, Armor, RepairDroid,
  │   │  RepairKit, ShieldBattery, TradeLaneEquip, AttachedFX/InternalFX
  │   ├─ AttachedEquipment → Launcher → Gun; MineDropper, CounterMeasureDropper,
- │   │                      ShieldGenerator, Thruster, CloakingDevice, CargoPod, Shield, Engine
+ │   │                      ShieldGenerator, Thruster, CloakingDevice, CargoPod, Shield
  │   └─ Projectile → Munition, Mine, CounterMeasure
  ├─ Asteroid, DynamicAsteroid   (in the database under Root, not under Equipment)
  └─ Simple                ("simple" explosion/effect objects)
@@ -25,7 +27,7 @@ MotorData                 not a Root: nickname, accel, lifetime, delay (separate
 Explosion                 not a Root: separate database
 ```
 
-Each class reports `GetClassType()` (the `AClass*` enumeration in the header; 0 for `Root`, 1 for `EqObj`, 6 for `Equipment`, 8 for `LootCrate`, and so on, as in the table). The virtual slots of `Root` are: destructor, `read(INI_Reader&)`, `redefine(Root const&)`, `load()` (mesh), `GetClassType()` and `FreeResources()`. `create_instance` and `is_loaded` are not virtual. `CRootArchetype::EngineIndex == -1` means that the mesh is not loaded.
+`GetClassType()` returns an `AClassType` value, including 0 for `Root`, 1 for `EqObj`, 6 for `Equipment` and 8 for `LootCrate`. The virtual methods of `CRootArchetype` are its destructor, `Read(INIReader&)`, `Redefine(CRootArchetype const&)`, `Load()`, `GetClassType()` and `FreeResources()`. `CreateInstance` and `IsLoaded` are nonvirtual. `EngineIndex == -1` means the mesh is unloaded.
 
 ## `ArchDB` databases
 
@@ -36,7 +38,7 @@ There is one database per kind: `g_ShipDB`, `g_SolarDB`, `g_AsteroidDB`, `g_Dyna
 | No `nickname` (id 0) | error `Loaded '%s' has no nickname .. not adding to database.`, the record is deleted |
 | New id | the record stays in the database, `Bind` is called on the companion |
 | Duplicate, `reload == false` (how DataConfig always calls it) | warning `... value is not unique. Aborted second version.`, the new record is deleted |
-| Duplicate, `reload == true` | the existing record receives `redefine(new)`, the new one is deleted |
+| Duplicate, `reload == true` | the existing record receives `Redefine(new)`, the new one is deleted |
 
 On a miss, `Get*` (`GetShip`, `GetEquipment`, and others) writes `ArchDB::Get(%u|%s) failed` and returns `nullptr`. `GetExplosion` and the internal `Find` are silent.
 
@@ -58,10 +60,10 @@ A record block (Ship, Solar, Asteroid, Equipment) is read in these steps:
 
 1. If a factory exists, `ICliObjFactory::Create(typeID)` returns a companion.
 2. The object is created and given the companion.
-3. The values are read in a loop. The key `inherit = <nickname>` copies the donor (looked up in the same database; a miss gives the warning `'inherit' failed. couldn't find %s`) and reading continues. Other keys go to `read()`. Keys that the record does not know go to `ICliObj::Read`.
+3. The values are read in a loop. The key `inherit = <nickname>` copies the donor (looked up in the same database; a miss gives the warning `'inherit' failed. couldn't find %s`) and reading continues. Other keys go to `Read()`. Keys that the record does not know go to `ICliObj::Read`.
 4. The record is inserted into the database.
 
-`[CollisionGroup]` belongs to the last Ship or Solar. `[LOD]` belongs to the companion of the last leaf. `[Explosion]` goes to `LoadExplosion`. If `read()` returned `false`, `SinglePlayer()` is called (a side effect on the log). The section is inserted anyway.
+`[CollisionGroup]` belongs to the last Ship or Solar. `[LOD]` belongs to the companion of the last leaf. `[Explosion]` goes to `LoadExplosion`. If `Read()` returned `false`, `SinglePlayer()` is called (a side effect on the log). The section is inserted anyway.
 
 Common keys of `CRootArchetype::Read`: `nickname`, `DA_archetype` and `attachment_archetype` (mesh path), `type` (`OBJECT_TYPE` bit mask, 29 names), `ids_name`, `ids_info`, `explosion_arch`, `explosion_resistance`, `hit_pts`, `mass`, `rotation_inertia`, `phantom_physics` and `mission_property`.
 
@@ -77,7 +79,7 @@ Common keys of `CRootArchetype::Read`: `nickname`, `DA_archetype` and `attachmen
 
 The client factory is the single `ICliObjFactory` object (in the exe, `src/Freelancer/Client/Common/CliArch.*`). It has one slot, `Create(int typeID, ICliObj** out)`. Server passes `nullptr`. In that case `CRootArchetype::Companion == nullptr` and all companion branches are skipped.
 
-The companion is the client part of a record (materials, LOD, hit effects, camera settings). The `ICliObj` slots are `AddRef`, `Release`, `Read`, `Lod` (`[LOD]`), `Redefine`, `Bind` (after insertion into the database), `FreeResources`, `Inherit` and `Load`. Slots 9 to 13 follow: `ScalarDeletingDtor`, `RealizeMaterials`, `ReleaseResources`, `LoadHitEffects` and `ReleaseHitEffects`. The type identifiers are:
+See [client archetype companions](freelancer_cliobj.md) for all 14 `ICliObj` slots and their lifetimes. The factory uses the following section IDs.
 
 | TypeId | Section | TypeId | Section |
 |---:|---|---:|---|
@@ -97,15 +99,13 @@ The companion is the client part of a record (materials, LOD, hit effects, camer
 | 0x11 | `[Gun]` | 0x12/0x13 | `[MineDropper]`/`[CounterMeasureDropper]` |
 | 0x14 | `[Scanner]` | | |
 
-`[Motor]` and `[Explosion]` do not call the factory.
-
 The companion is copied or inherited together with the record. `CRootArchetype::operator=` calls `AddRef` on the new companion and `Release` on the old one; `inherit =` relies on this for equipment.
 
 ## Mesh and physical parts
 
 `CRootArchetype::Load` calls `Archetype::Load(path)`. It puts the mesh into the `DALib::g_Engine` index (the key is `DACOM_CRC::GetCRC32` of the path) and records `EngineIndex`. Then, except for `.sph`, `PhyArch::LoadSurfaces` reads the neighbouring `.sur` (format in [common.md](common.md), section "Archetypes").
 
-`Munition::load` with an empty `DA_archetype` uses the shared beam archetype `BEAM_ARCH` (`LoadBeamArchIdx` at the end of `LoadEquipment`).
+`CMunitionArchetype::Load` with an empty `DA_archetype` uses the shared beam archetype `BEAM_ARCH` (`LoadBeamArchIdx` at the end of `LoadEquipment`).
 
 `Archetype::Free` walks the databases, frees the records and releases `BEAM_ARCH`. `FreeExplosions` clears the explosions.
 

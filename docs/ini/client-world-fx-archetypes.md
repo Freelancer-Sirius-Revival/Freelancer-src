@@ -2,15 +2,15 @@
 
 The [Common.dll archetype loader](archetypes-and-equipment.md) reads shared ship, solar, asteroid, equipment and explosion data. On the client, the factory creates an additional object for each record. This **companion** (`Archetype::ICliObj`) stores effects, sounds, camera and cockpit settings, light parameters and level-of-detail (LOD) ranges.
 
-**File locations.** The client reads these settings from the same archetype files through [`INI_Reader`](parsers.md). See the `[Data]` keys `equipment`, `solar`, `ships`, `asteroids` and `explosions` in [freelancer.ini](freelancer-ini.md).
+**File locations.** The client reads these settings from the same archetype files through [`INIReader`](parsers.md). See the `[Data]` keys `equipment`, `solar`, `ships`, `asteroids` and `explosions` in [freelancer.ini](freelancer-ini.md).
 
 In the [value notation](client-world-fx.md#notation) below, `id` means an [effect](client-world-fx-effects.md), sound or mesh nickname hashed with `CreateID`. The loader accepts the nickname without checking that the target exists. See [system files](client-world-fx.md) for settings on individual objects.
 
 ## Client companion lookup
 
-* While a record's section is being read, Common offers every key to the record class first (`CRootArchetype::Read` and the leaf classes, [Archetype.cpp:455](../../src/Game/Common/Archetypes/Archetype.cpp#L455)). Only a key that the record class does **not** consume falls through to `Companion->Read(reader)` ([Archetype.cpp:529](../../src/Game/Common/Archetypes/Archetype.cpp#L529)). A key that Common already handles (for example `ids_info`) therefore never reaches the companion even if the companion code also tests it.
-* Each companion class first calls its base class, so the generic keys of section 2 are accepted by every record kind. A key nobody consumes is ignored without a message by the client (what the loader does with the `false` result is described in [archetypes-and-equipment.md](archetypes-and-equipment.md)).
-* A `[LOD]` section is not read by Common: the loader hands it to the companion of the last record that was inserted successfully ([ArchetypeLoader.cpp:444](../../src/Game/Common/Archetypes/ArchetypeLoader.cpp#L444)), so it must follow the record it belongs to.
+* [Common.dll](../../src/Game/Common/Archetypes/Archetype.cpp#L455) reads each key first. Only unhandled keys reach [`Companion->Read(reader)`](../../src/Game/Common/Archetypes/Archetype.cpp#L529). For example, Common handles `ids_info`, so the client companion never sees it.
+* Every companion accepts the generic keys in section 2. See [archetype loading](archetypes-and-equipment.md) for unknown keys.
+* Place `[LOD]` immediately after its record. The [loader](../../src/Game/Common/Archetypes/ArchetypeLoader.cpp#L444) attaches it to the last record it successfully inserted.
 * `inherit` also copies the parent record's companion fields ([archetypes-and-equipment.md](archetypes-and-equipment.md)).
 
 The companion class is chosen by the section kind ([CCliObjFactoryArchetype::Create, CliArch.cpp:2966](../../src/Freelancer/Client/Common/CliArch.cpp#L2966)):
@@ -49,7 +49,7 @@ The companion class is chosen by the section kind ([CCliObjFactoryArchetype::Cre
 
 `LODranges` and `MinSpecLOD` are also accepted directly inside a record (section 2) and then apply to the record's default node.
 
-Example (synthetic):
+The decomp [multiplies each `LODranges` value](../../src/Freelancer/Client/Common/Graphics/ArchLod.cpp#L279) by [`[Graphics] lod_range_scale`](decomp_extended.md#graphics) before applying the detail slider. With the default factor of `3`, the ship below starts with distances of `0, 120, 360, 1200` metres. Its turret uses `0, 180, 600` metres.
 
 ```ini
 [Ship]

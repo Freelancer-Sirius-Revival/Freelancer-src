@@ -2,21 +2,19 @@
 
 When a `[Trigger]` condition becomes true, the mission runs its `Act_*` lines in file order. Each trigger accepts any number of actions. The 85 actions below use comma-separated arguments, which each action's `Parse` function reads by position.
 
-## File location / how it is found
+## File locations and loading order
 
-`Act_*` lines are keys inside `[Trigger]` sections of mission script files (see [missions.md](missions.md#file-location--how-it-is-found)); the files are opened through `OpenContentDataINI` relative to the Data path. Key names are matched case-insensitively against the factory table `ACT_FACTORY` ([MissionScript.cpp:168](../../src/Game/Content/Missions/MissionScript.cpp#L168)); the classes are in [MissionAct.cpp](../../src/Game/Content/Missions/MissionAct.cpp) and [MissionNag.cpp](../../src/Game/Content/Missions/MissionNag.cpp). Actions have no state in save games (a save only records which triggers are active, see [missions-saves.md](missions-saves.md)).
+Put `Act_*` lines inside a [mission trigger](missions.md#trigger). [`ACT_FACTORY`](../../src/Game/Content/Missions/MissionScript.cpp#L168) matches action names without regard to case. [MissionAct.cpp](../../src/Game/Content/Missions/MissionAct.cpp) and [MissionNag.cpp](../../src/Game/Content/Missions/MissionNag.cpp) implement the actions. [Save files](missions-saves.md#triggersave) track active triggers and condition progress. Individual actions have no saved state.
 
 ## Conventions
 
-* Types and "label"/"nick" are explained in [missions.md](missions.md#conventions-used-in-the-tables) and [missions-conditions.md](missions-conditions.md#conventions). An **optional** value means the code tests `is_value_empty(i)` and keeps the constructor default when it is empty.
+* Types and "label"/"nick" are explained in [missions.md](missions.md#conventions-used-in-the-tables) and [missions-conditions.md](missions-conditions.md#conventions). An **optional** value means the code tests `IsValueEmpty(i)` and keeps the constructor default when it is empty.
 * "Quaternion W,X,Y,Z" values are normalised and converted to a matrix at load time; an all-zero quaternion is not guarded.
 * Words listed for a value are the only ones the code compares (`stricmp`, case-insensitive unless noted); an unknown word silently keeps the default. There is no error message.
 * An action without values (`Act_GiveNNObjs`, `Act_PobjIdle`, `Act_RevertCam`) is written with the single placeholder value `no_params` in the stock missions; its `Parse` reads no value, so the text is not interpreted.
-* The examples reproduce values from the original campaign (`Missions\M01a\m01a.ini`, `Missions\M01b\m01b.ini` and `Missions\M02\m02.ini` through `Missions\M13\m13.ini`). Add the key from the first column. Key names ignore case. Alternate spellings and usage counts appear below the examples.
-
+* Examples show argument values from the original campaign. Add the key from the first column. Where scripts use alternate spellings, the table lists them with their frequency.
 * The stock missions do not use `Act_PilotParams`, `Act_PlayNN`, `Act_PlayerForm`, `Act_RelocateForm`, `Act_RepChangeRequest`, `Act_SetFlee` and `Act_SpawnShipRel`.
-* Where a bool is described with the word "true", the underlying `get_value_bool` accepts exactly `true`/`1`/`false`/`0` (see [parsers.md](parsers.md)).
-* Most actions return success even when their target does not exist; the cases that return failure (which only matters for the trigger bookkeeping) are not described.
+* For [boolean values in text files](parsers.md#boolean-parsing-text), use `true`, `1`, `false` or `0`.
 
 ## Trigger and mission-flow control
 

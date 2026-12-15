@@ -1,10 +1,10 @@
-# Save-game sections written and read by Content.dll (story, missions, player state)
+# Story progress and mission state in single-player saves
 
 `Content.dll` saves story progress, active missions, random missions and player state in the single-player `.fl` file. Each controller writes its own sections and reads them back on load. See [save files and initial world state](saves-and-initial-world.md) for the file format and the `[Player]`, `[Group]` and `[Time]` sections that the server and common code write.
 
-## File location / how it is found
+## File locations and loading order
 
-The `.fl` file contains INI text in the [user's save directory](saves-and-initial-world.md). `PLAYER_SAVE` passes a `FILE*` to the controllers only when `pub::SinglePlayer()` is true. `PLAYER_LOAD` passes an open [`INI_Reader*`](parsers.md). Each loader saves the reader position (`get_state`), rewinds (`reset`), scans the file and restores the position. Controllers can therefore find their own sections regardless of which controller wrote first.
+Each controller scans the [save file](saves-and-initial-world.md) independently. During `PLAYER_SAVE` the controllers receive a `FILE*` only in single player. During `PLAYER_LOAD` each controller rewinds the shared [`INIReader`](parsers.md), reads its sections and restores the previous position.
 
 ## `[StoryInfo]`
 
@@ -13,7 +13,7 @@ Written and read by the `Story` controller ([Story.cpp:373](../../src/Game/Conte
 | Key / entry | Values (positional) | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|---|
 | `ship_bought` | 0 | bool (`true`/`false`) | false | The player has bought a new ship (reputation hack flag). | [L447](../../src/Game/Content/Missions/Story.cpp#L447) |
-| `Mission` | 0: controller name<br>1: path (only `GenericMission`) | str | `No_Mission` | Name of the story mission controller to create on load: `Mission_01a`, `Mission_01b`, `Mission_02` .. `Mission_13`, `GenericMission`, or `No_Mission` (no mission). For `GenericMission` value 1 is the mission script path (see [missions.md](missions.md#file-location--how-it-is-found)). **The writer emits only value 0**, so a saved `GenericMission` loses its path. Unknown names silently leave the mission without a controller. | [L406](../../src/Game/Content/Missions/Story.cpp#L406) |
+| `Mission` | 0: controller name<br>1: path (only `GenericMission`) | str | `No_Mission` | Name of the story mission controller to create on load: `Mission_01a`, `Mission_01b`, `Mission_02` .. `Mission_13`, `GenericMission`, or `No_Mission` (no mission). For `GenericMission` value 1 is the mission script path (see [missions.md](missions.md#file-locations-and-loading-order)). **The writer emits only value 0**, so a saved `GenericMission` loses its path. Unknown names silently leave the mission without a controller. | [L406](../../src/Game/Content/Missions/Story.cpp#L406) |
 | `MissionNum` | 0: story stage number | int | 0 | Current story stage (0..42; see [stage names](missions-support.md#story-stage-names)). Reading this key sends `PLAYER_LOAD` and `MISSION_START` to the story mission. Written only if a mission is active or the stage is not 0. | [L425](../../src/Game/Content/Missions/Story.cpp#L425) |
 | `delta_worth` | 0 | float | -1.0 | Absolute net worth target (cash plus assets) for the next story mission (`-1` = none). | [L442](../../src/Game/Content/Missions/Story.cpp#L442) |
 | `debug` | 0 | bool | false | Story debug flag. | [L451](../../src/Game/Content/Missions/Story.cpp#L451) |
@@ -94,7 +94,7 @@ One section per active trigger, or a single section when `Act_Save` is pending. 
 | `trigger` | 0: trigger id (numeric `CreateID`) | uint | - | The first `trigger` line clears the triggers active at script startup. After loading, the game activates each saved trigger. Its condition's `Load` function reads the remaining lines in the section. | [L1761](../../src/Game/Content/Missions/MissionScript.cpp#L1761) |
 | *condition state* | see [missions-conditions.md](missions-conditions.md) | | | One line written by the active condition: `Cnd_Timer = <elapsed>`, `Cnd_Destroyed = <count>`, `Cnd_DistShip = <timer>, <distance>`, `Cnd_DistVec = ...`, `Cnd_DistVecLbl = <timer>`, `Cnd_LootAcquired = <count>`, `Cnd_ProjHit = <count>`, `Cnd_ProjHitShipToLbl = <count>`, `Cnd_TetherBroke = <a>, <b>`, `Cnd_NPCSystemEnter = <label>,<id>, ...`, `Cnd_NPCSystemExit = ...`. Conditions not listed write nothing. | |
 
-The loader calls `get_value_int(0)` three times on the same `trigger` string. Even IDs above `INT_MAX` go through the MSVCRT-compatible `atoi`.
+The [integer parser](parsers.md#parameters-and-getters) preserves the 32-bit pattern of decimal trigger IDs above `INT_MAX`.
 
 ## Mission object sections (ships, solars, vibes)
 

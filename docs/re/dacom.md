@@ -1,6 +1,6 @@
-# DACOM (dacom.dll)
+# DACOM component loading and diagnostics
 
-`dacom.dll` loads the libraries listed in `DACOM.INI` and registers their component factories. It provides the component manager `COManager` (`ICOManager`), a built-in INI parser (`IProfileParser`) and a diagnostic output handler (`FDUMP`).
+`dacom.dll` loads the libraries listed in `DACOM.INI` and registers their component factories. It provides the component manager `COManager` (`ICOManager`), a built-in INI parser (`IProfileParser`) and a diagnostic callback (`g_Fdump`, exported as `FDUMP` in the original).
 
 The implementation is in `src/Engine/DACOM/`.
 
@@ -32,7 +32,7 @@ EngBase, system, alchemy, rendcomp, rp8 (RP9 in the decomp), shading, sound and 
 ## Library loading
 
 - `DllPath` comes from `[DACOM]` in the INI. An absolute value (`\`, `/`, `X:`) is used as it is. A relative value is built from the exe directory, and leading `..\` go up. `DllPath = .\` gives the exe directory. If `IgnoreDACOMEnv` is not `true`, the `DACOM` environment variable overrides `DllPath`.
-- `AddLibrary` looks up the name only with `SearchPathA(DllPath, name, …)`. There are no fallback paths. If the search fails, `AddLibrary` reports the error through `FDUMP` and returns `-1`. A `LoadLibrary` failure returns `-2`. On success, `{HMODULE, name}` is written to the library list. While the DLL is loading, its name (without extension) is in `COManager+0x30` and tags the components that it registers from `DllMain`.
+- `AddLibrary` looks up the name only with `SearchPathA(DllPath, name, …)`. There are no fallback paths. If the search fails, `AddLibrary` reports the error through `g_Fdump` and returns `-1`. A `LoadLibrary` failure returns `-2`. On success, `{HMODULE, name}` is written to the library list. While the DLL is loading, its name (without extension) is in `COManager+0x30` and tags the components that it registers from `DllMain`.
 
 ## Component registry
 
@@ -40,7 +40,7 @@ EngBase, system, alchemy, rendcomp, rp8 (RP9 in the decomp), shading, sound and 
 - `CreateInstance(desc, out)` sets `*out = 0`. If `desc == NULL`, there is no name, or the name is `"COManager"`, the result is the manager itself. Otherwise it takes the bucket for the CRC of the name. No bucket gives `-3`. The factories are tried in order, and the first success wins. If none succeeds, the code of the last one is returned.
 - `SetINIConfig(text, flags)`: with `flags & 2`, `text` is an INI in memory (`IProfileParser2::LoadFromMemory`). Otherwise it is a file path. After loading, `LoadConfiguration` runs (`[DACOM]` and `[Libraries]`). Load errors of single libraries do not change the result.
 
-## `FDUMP`
+## Diagnostic callback (`g_Fdump` and `FDUMP`)
 
 The decomp exports the same callback pointer as `g_Fdump` and `FDUMP`. Original client DLLs import `FDUMP`. Both names follow changes to `g_Fdump` when the client installs its log handler (see `src/Engine/DACOM/dacom.def`).
 

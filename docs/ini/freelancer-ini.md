@@ -8,7 +8,7 @@ Use `freelancer.ini` to configure the data folder, resource DLLs, server connect
 - The dedicated server reads `freelancer.ini` and `SrvLocal-freelancer.ini` beside `FLServer.exe` using the same reader.
 - Edit `bin\freelancer.ini` in this repository. Debug and ASan builds copy it to their output folders.
 
-[`INI_Reader`](parsers.md) reads this text file, ignores case in names, recognises `;` comments and processes repeated keys in file order.
+[`INIReader`](parsers.md) reads this text file, ignores case in names, recognises `;` comments and processes repeated keys in file order.
 
 ## Section readers
 
@@ -99,7 +99,7 @@ The server reads the section that matches the current mode (single-player or mul
 
 ## `[Error]`
 
-Configures the log channels of the error handler (`FDUMP` output). Read once by the client at start-up.
+At startup the client reads these channels once to route messages from `g_Fdump`. See [log destinations and filters](world-data.md#13-error-log-routing-freelancerini).
 
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
@@ -161,7 +161,7 @@ The decomp ignores three original `[Data]` keys, `fonts_dir` (font directory), `
 
 ## Example
 
-`bin\freelancer.ini`, shortened (`...` marks omitted lines):
+Selected entries from [`bin\freelancer.ini`](../../bin/freelancer.ini) in file order.
 
 ```ini
 [Freelancer]
@@ -172,11 +172,9 @@ AppGUID = {A690F026-26F0-4e57-ACA0-ECF868E48D21}
 
 [Developer]
 ;allow_multiple_instances = true
-...
 
 [Startup]
 movie_file = movies\MGS_Logo_Final.wmv
-...
 [ListServer]
 hostname = gun.fllistserver.com
 port = 2300
@@ -185,20 +183,16 @@ port = 2300
 path = .
 DLL = Content.dll, GameSupport, HIGHEST
 DLL = Content.dll, SpaceSupport, NORMAL
-...
 DLL = Content.dll, BasePop, LOWEST
 
 [Resources]
 DLL = InfoCards.dll
-...
 [Data]
        solar = solar\solararch.ini
     universe = universe\universe.ini
    constants = constants.ini
-...
        bases                        ; no file name, the key sets the load order
      markets = equipment\market_misc.ini
-...
 [Error]
 log = freelancer_messages.log,-1
 log = $Window,65540

@@ -20,7 +20,7 @@ If `ReadConstants` cannot open the file, it returns false without logging an err
 
 Missing keys retain their built-in defaults. Scalar keys use only the first parameter (`[0]`). Repeated sections can override earlier settings.
 
-Types: `float` (`get_value_float`), `int` (float parsed, then truncated toward zero), `double`, `id` (`CreateID` of the whole value).
+Types: `float` (`GetValueFloat`), `int` (float parsed, then truncated toward zero), `double`, `id` (`CreateID` of the whole value).
 
 ### `[Constants]`
 
@@ -46,9 +46,19 @@ Source: [Constants.cpp:374](../../src/Game/Common/Core/Constants.cpp#L374).
 
 ### `[EngineEquipConsts]`
 
-Source: [L402](../../src/Game/Common/Core/Constants.cpp#L402).
+These [floating-point settings](../../src/Game/Common/Core/Constants.cpp#L289) control cruise speed, charge time and engine sound. Values below are the [built-in defaults](../../src/Game/Common/Core/Constants.cpp#L194).
 
-All `float` ([table L402](../../src/Game/Common/Core/Constants.cpp#L402)). Defaults: `CRUISING_SPEED` 300, `CRUISE_ACCEL_TIME` 5, `CRUISE_DRAG` 3, `CRUISE_DISRUPT_TIME` 0, `MAX_DELTA_FX_THROTTLE` 0.1, `MAX_ENGINE_FX_THROTTLE` 0.9, and 0 for `THROTTLE_STEADY_TIME`, `THROTTLE_ATTEN_MOD_RANGE`, `DELTA_THROTTLE_ATTEN_MOD_CHANGING`, `DELTA_THROTTLE_ATTEN_MOD_STEADY`, `CRUISE_STEADY_TIME`, `DELTA_CRUISE_ATTEN_MOD_STEADY`, `CRUISE_ATTEN_MOD_RANGE`. They tune the cruise engine speed/charge and the engine-sound throttle attenuation.
+| Key | Default |
+|---|---|
+| `CRUISING_SPEED` | 300 |
+| `CRUISE_ACCEL_TIME` | 5 |
+| `CRUISE_DRAG` | 3 |
+| `CRUISE_DISRUPT_TIME` | 0 |
+| `MAX_DELTA_FX_THROTTLE` | 0.1 |
+| `MAX_ENGINE_FX_THROTTLE` | 0.9 |
+| `THROTTLE_STEADY_TIME`, `THROTTLE_ATTEN_MOD_RANGE` | 0 |
+| `DELTA_THROTTLE_ATTEN_MOD_CHANGING`, `DELTA_THROTTLE_ATTEN_MOD_STEADY` | 0 |
+| `CRUISE_STEADY_TIME`, `DELTA_CRUISE_ATTEN_MOD_STEADY`, `CRUISE_ATTEN_MOD_RANGE` | 0 |
 
 ### `[ShieldEquipConsts]`
 
@@ -74,9 +84,7 @@ Source: [L420](../../src/Game/Common/Core/Constants.cpp#L420).
 
 ### `[PhySysConsts]`
 
-Source: [L431](../../src/Game/Common/Core/Constants.cpp#L431).
-
-Physics tuning. `float` unless noted ([tables L431](../../src/Game/Common/Core/Constants.cpp#L431)).
+[Physics settings](../../src/Game/Common/Core/Constants.cpp#L431) take floating-point values unless noted.
 
 | Key | Type | Default | Source |
 |---|---|---|---|
@@ -108,9 +116,7 @@ Physics tuning. `float` unless noted ([tables L431](../../src/Game/Common/Core/C
 
 ### `[CommConsts]`
 
-Source: [L465](../../src/Game/Common/Core/Constants.cpp#L465).
-
-Voice/chatter audibility ([tables L465](../../src/Game/Common/Core/Constants.cpp#L465)).
+[Voice and chatter audibility](../../src/Game/Common/Core/Constants.cpp#L465)
 
 | Key | Type | Default |
 |---|---|---|
@@ -182,7 +188,7 @@ If `nickname` already exists in the global list, the loader skips the remaining 
 
 If a good's `nickname` differs from its `equipment` (both non-zero) the warning "Good (%s) nickname different from equipment" is logged.
 
-Example (synthetic):
+With `price = 200` and `good_sell_price = 1.2`, the good-sale threshold is 240 credits.
 
 ```ini
 [Good]
@@ -197,7 +203,7 @@ good_sell_price = 1.2
 
 ## Loadout files: `[Loadout]`
 
-A loadout is a named list of equipment and cargo, referenced by id from solar archetypes, system objects, NPC definitions and good `addon`s. The file path is opened as given by the loader (the dispatcher already resolved it against the data path); an unopenable file logs "unable to open Loadout file". Sections other than `[Loadout]` are skipped.
+Solar archetypes, system objects, NPC definitions and goods can refer to a named loadout of equipment and cargo. The loader reads only `[Loadout]` sections. If the file cannot be opened, it logs `unable to open Loadout file`.
 
 Rules ([Loadout.cpp:134](../../src/Game/Common/Archetypes/Loadout.cpp#L134)):
 

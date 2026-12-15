@@ -1,4 +1,4 @@
-# Features of Freelancer: HD Edition in the decomp
+# Freelancer: HD Edition compatibility
 
 [Freelancer: HD Edition](https://github.com/FLHDE/freelancer-hd-edition) changes the original
 game through binary patches (`FLDOCS/BinaryEdits.patch`) and plugins including FLSharp,
@@ -56,10 +56,9 @@ for individual credits, configuration details and fix IDs.
 | The third-person camera follows the ship faster at a higher frame rate. | FLSharp `camera_motion_fix` | CB-174 |
 | The player's ship lights fail to illuminate nearby objects. | FLSharp `player_lights_fix` | CB-175 |
 
-## Fixes with a key in `[Fixes]`
+## Optional ammunition fix
 
-One FLSharp fix changes gameplay balance, so it keeps an opt-in key in the `[Fixes]` section
-([reference](ini/decomp_extended.md#fixes)); false gives the original's behaviour.
+FLSharp's ammunition fix affects game balance. Enable it on the server under [`[Fixes]`](ini/decomp_extended.md#fixes).
 
 | Key | Default | Defect of the original | FLSharp switch | Entry |
 |---|---|---|---|---|
@@ -175,7 +174,7 @@ Set `intro_bases = 4` only if the installed data defines four intro bases, as HD
 
 ## Features without a key
 
-These features are always on without a setting (see [deviations.md](deviations.md#always-on-modern-improvements)),
+These features are always on without a setting (see [deviations.md](deviations.md#built-in-client-and-server-changes)),
 or change nothing until they are used or until the data contains the file they read.
 
 - **Always-on byte-patch improvements** (byte patches): the first-start CPU speed test is skipped,
@@ -213,18 +212,18 @@ or change nothing until they are used or until the data contains the file they r
   the saved games cannot be set up, a message names that folder.
 - **Large address aware** (byte patch): `freelancer.exe` can use up to 4 GB of memory on a 64-bit
   Windows. **DPI-aware** (byte patch): both programs are drawn at the display's real
-  resolution on a scaled desktop. Both are described in [deviations.md](deviations.md#needed-on-current-windows).
+  resolution on a scaled desktop. Both are described in [deviations.md](deviations.md#windows-compatibility).
 
-## Features the decomp has in its own form
+## Differences in display and startup settings
 
 | HD Edition feature | In the decomp |
 |---|---|
-| Widescreen of `jflp.dll` and the HUD positions of HUD Shift | The decomp's own widescreen: Hor+ cameras, the interface in 4:3 in the centre and the corner windows moved to the screen edges ([deviations.md](deviations.md), "Client: widescreen resolutions, Hor+ cameras"). |
-| A resolution list of up to 127 modes (FLSharp `better_resolutions`) | The options list the desktop's resolutions of its aspect ratio, up to 32, followed by the 4:3 resolutions of the original. |
-| Up to 10 lights on an object (FLSharp `increased_light_limit`) | `[Lighting] object_light_count`, up to 8, the limit of Direct3D 9's fixed-function lights ([deviations.md](deviations.md), "Client: an object is lit by up to 8 lights"). |
+| Widescreen of `jflp.dll` and the HUD positions of HUD Shift | [Hor+ cameras](deviations.md#widescreen-resolutions-and-hor-cameras-widescreen) show more at the sides. The interface stays centred at 4:3 with corner windows at the screen edges. |
+| A resolution list of up to 127 modes (FLSharp `better_resolutions`) | Options lists up to 32 modes in total. It lists resolutions matching the desktop aspect ratio first, followed by supported 4:3 modes and the current resolution if needed. |
+| Up to 10 lights on an object (FLSharp `increased_light_limit`) | [`[Lighting] object_light_count`](deviations.md#per-object-light-limit) accepts 1 to 8 lights and defaults to 8. |
 | Intro movies skipped (installer option) | `[Startup] play_movies`, false by default. |
 
-## Not taken
+## Features outside the decomp
 
 | Part of HD Edition | Reason |
 |---|---|
@@ -242,7 +241,7 @@ or change nothing until they are used or until the data contains the file they r
 | EULA dialog skipped | The decomp shows the EULA dialog of the original. |
 | Graphics API wrappers and ReShade | Separate programs outside the game's code. |
 
-## HD Edition's settings as keys
+## Example HD Edition configuration
 
 This example applies the HD Edition overrides that work with standard game data.
 It omits `intro_bases = 4` and `story_factions`, which depend on the mod's files,

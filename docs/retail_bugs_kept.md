@@ -7,7 +7,7 @@ explains the trade-off and uses the same ID scheme as the [bug fixes](retail_bug
 See [other differences](deviations.md) for cases where the original behaviour was undefined
 and [packet formats](re/packet_format_quirks.md) for protocol details.
 
-## Kept by default: a `[Fixes]` key switches the fix on
+## Optional gameplay and visual fixes
 
 To enable one of these five [fixes](retail_bugs_fixed.md), set its key to `true` under
 `[Fixes]` in `decomp_extended.ini` and restart the game or server. The first three changes

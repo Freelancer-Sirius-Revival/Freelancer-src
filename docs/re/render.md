@@ -18,7 +18,7 @@ The only pipeline built from `src/` is `RP9.dll`, the [Direct3D 9 pipeline](rp9.
 | `ximage.dll` | `src/Engine/XImage/` | `BigImage`: cuts a raster into texture tiles and hands them to the client callback |
 | `flmaterials.dll` | `src/Engine/FLMaterials/` | Freelancer game materials and `FLAppearance` — see [shading.md](shading.md) |
 
-All five are DACOM plugins without named exports. `DllMain` only registers factories (`RegisterComponent`), and objects are created later through `CreateInstance` by name. The DLLs do not link against each other. They connect through DACOM `QueryInterface` with string IIDs (the `IID_` constants of `src/include/DACOM/IIDs.h`). The public interfaces are declared once, in `src/include/Render/` (`IRenderPipeline.h`, `IMaterial.h`, `IFLAppearance.h`, `IMesh.h`), `src/include/Shading/Shading.h`, `src/include/RendComp/RendComp.h` and `src/include/XImage/XImage.h`.
+All five components register as DACOM plugins. RP9 and RendComp also export [settings functions](../../src/include/Decomp/EngineSettings.h). `DllMain` only registers factories (`RegisterComponent`), and objects are created later through `CreateInstance` by name. The DLLs do not link against each other. They connect through DACOM `QueryInterface` with string IIDs (the `IID_` constants of `src/include/DACOM/IIDs.h`). The public interfaces are declared once, in `src/include/Render/` (`IRenderPipeline.h`, `IMaterial.h`, `IFLAppearance.h`, `IMesh.h`), `src/include/Shading/Shading.h`, `src/include/RendComp/RendComp.h` and `src/include/XImage/XImage.h`.
 
 ## Stack initialization
 
@@ -27,7 +27,7 @@ All five are DACOM plugins without named exports. `DllMain` only registers facto
 ```
 SystemContainer  ([System])
   VMeshLibrary                      RendComp   IVMeshLibrary
-  DirectX9                          RP9        IRenderPipeline (IID 1.11_IRenderPipeline), IVertexBufferManager, ...
+  DirectX9                          RP9        IRenderPipeline, IVertexBufferManager, ...
   TextureLibrary                    Shading    ITextureLibrary2
   MaterialAnimation                 Shading    IMatAnimLibrary
   MaterialBatcher                   Shading    IMaterialBatcher2 + nested IMaterialLibrary
@@ -46,7 +46,7 @@ On demand (not in [System]/[Engine]):
 
 On the client, `[System]` has no separate `MaterialLibrary` entry. The material library lives inside `MaterialBatcher` (QI `IMaterialLibrary` returns the nested object). The server INI lists `MaterialLibrary` separately.
 
-The next table shows which component requests which interfaces in `Initialize`. The interface names are those of the `IID_` constants in `src/include/DACOM/IIDs.h`. The IID string of the pipeline is `1.11_IRenderPipeline8B`.
+During `Initialize`, each component requests the interfaces below. The names come from `src/include/DACOM/IIDs.h`. The pipeline IID is `1.11_IRenderPipeline8B`.
 
 | Component | Interfaces requested during initialization |
 |-----------|-------|
@@ -139,6 +139,5 @@ The creation descriptor is `BigImageDesc` (0x2C bytes). It is not the common 0x1
 
 ## Known limits
 
-- The deliberate differences in behaviour from the original are in [deviations.md](../deviations.md). See [fixed defects](../retail_bugs_fixed.md) and [preserved defects](../retail_bugs_kept.md).
 - The repository has no pixel comparison with the original.
 - `jflp.dll` and `HudShift.dll` must not be added to `bin/DACOM.INI`. They patch fixed addresses (including inside RendComp) and crash an exe that is not the original.

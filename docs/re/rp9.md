@@ -1,26 +1,19 @@
-# RP9.dll: the Direct3D 9 render pipeline in place of rp8.dll
-
-## Purpose
+# RP9.dll and Direct3D 9 translation
 
 `RP9.dll` translates Freelancer's Direct3D 8 rendering calls to Direct3D 9. It is the only render pipeline in `src/`. It implements the same interfaces as the original `rp8.dll` (`RenderPipeline8B`, `VertexBufferManager`, `RPDraw`, `RPIndexBuffer`, `RPVertexBuffer`, `GammaControl`, `RPTexture`, `AggregateComponent`). It reads the same `[RenderPipeline]` section with the same keys. It registers as the `DirectX9` component (`RP9_COMPONENT_NAME`, priority `0x40000000`). The client, Shading, flmaterials, alchemy, Deformable2, RendComp and ximage request interfaces by IID, independent of the Direct3D version.
 
-Build: `RP9.vcxproj` is part of the solution and builds `RP9.dll` into `bin\`, `bin_debug\` and `binasan\`. The client has no code specific to Direct3D 9 and draws through the interfaces of the original pipeline.
-
 Decomp-only settings: `freelancer.exe` passes keys of [decomp_extended.ini](../ini/decomp_extended.md) to RP9 through exported setters (`src/include/Decomp/EngineSettings.h`): the display adapter (`[Graphics] adapter`), multisampling (`[Graphics] multisample_count`), the default magnification, minification and mipmap filters and the anisotropy of every texture stage (`[Graphics] texture_mag_filter`, `texture_min_filter`, `texture_mip_filter`, `max_anisotropy`) and the logging of failed stream source calls (`[Log] stream_source_errors`). With multisampling the swap effect is `DISCARD`. Windowed gamma correction (`WindowGamma.cpp`) is always active in windowed and borderless modes on devices that support pixel shader 2.0.
 
-Runtime selection: `bin/DACOM.INI` lists `RP9.dll` in `[Libraries]` and `DirectX9` in `[System]`. No module in the tree registers the name `DirectX8` of the component of the original.
+`bin/DACOM.INI` loads `RP9.dll` in `[Libraries]` and selects `DirectX9` in `[System]`.
 
 ## Relation to rp8.dll
 
-- The functions in `src/Engine/RP9/RP9.cpp` and in the files beside it (`StateCache.cpp`: the state caches and the light manager; `Texture.cpp`: the texture slots, texture stages and texture loading; `VertexConvert.cpp`: the vertex conversions; `Buffers.cpp`: the vertex and index buffers) follow the original function order within each file. Each has a `// RP8: <class>::<name>` line that names the function of the original that it mirrors. `Mgsdb.*` holds its database of hardware quirks.
-- On this page "RP8" means `rp8.dll` of the original.
-- Comments with `rp8.dll` addresses refer to the D3D8 module of the original. They do not claim that the D3D9 calls are the same as in the original.
-- Places where D3D9 cannot reproduce `rp8.dll` exactly are marked `// RP9-GAP:` (list below).
-- The guards in this module (`Mgsdb.cpp`, the generic vertex conversions in `VertexConvert.cpp`) belong to the group [All modules: guards against faults the original also has](../deviations.md#all-modules-guards-against-faults-the-original-also-has) in deviations.md. Differences that come from D3D9 are the `RP9-GAP` places below.
+Function comments marked `// RP8:` identify the original Direct3D 8 routine and its address. `// RP9-GAP:` marks behaviour that Direct3D 9 cannot reproduce exactly. Source files group the state and light caches (`StateCache.cpp`), textures (`Texture.cpp`), vertex conversions (`VertexConvert.cpp`), buffers (`Buffers.cpp`) and device workarounds (`Mgsdb.*`).
+The [checks for faults in the original](../deviations.md#all-modules-guards-against-faults-the-original-also-has) cover `Mgsdb.cpp` and the generic conversions in `VertexConvert.cpp`.
 
 ## Build and dependencies
 
-- RP9 is built with the Windows SDK only. No DirectX SDK is needed. `RP9.vcxproj` links `d3d9.lib`, `windowscodecs.lib`, `ddraw.lib`, `ole32.lib` and `version.lib`.
+- `RP9.vcxproj` uses the Windows SDK and links `d3d9.lib`, `windowscodecs.lib`, `ddraw.lib`, `ole32.lib` and `version.lib`. The solution outputs `RP9.dll` to `bin\`, `bin_debug\` or `binasan\`.
 - `RP_DIRECT3D9` (defined in `RP9.vcxproj`) selects the D3D9 branch of `SDK/D3D8Min.h`: `<d3d9.h>` instead of `d3d8.h`, `D3DLIGHT8 = D3DLIGHT9`, `D3DMATERIAL8 = D3DMATERIAL9` (identical layouts, checked by static_assert). `d3d8types.h` and `d3d9types.h` cannot be in one translation unit.
 - `src/Engine/RP9/Image.*` replaces the D3DX functions that `rp8.dll` links statically: `Rp9LoadSurfaceFromMemory`, `Rp9LoadSurfaceFromSurface`, `Rp9GetImageInfoFromMemory`, `Rp9LoadSurfaceFromFileInMemory`, `Rp9CreateTextureFromFileInMemory`, `Rp9CreateCubeTextureFromFileInMemory` and `Rp9SaveSurfaceToFileA`. They decode DDS, TGA and BMP themselves and use Windows Imaging Component for the other formats. No D3DX runtime DLL is needed next to the exe.
 - The error text for an HRESULT comes from `Rp9HrToString` (`Image.cpp`).

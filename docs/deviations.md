@@ -1,10 +1,10 @@
 # Deviations from the original
 
-This page compares the original Freelancer with a fresh installation of the decomp. For example, the original starts in exclusive full screen and plays the opening movies. The decomp opens a borderless window at desktop resolution and goes straight to the main menu.
+Freelancer 1.1 starts in exclusive full screen and plays the opening movies. A fresh installation of the decomp opens a borderless window at desktop resolution and goes straight to the main menu.
 
 - [Default settings](#defaults-that-differ-from-the-original) compare the two games and give the INI values for restoring the original behaviour.
-- The [weapon group example](#weapon-group-controls) shows how the same actions can leave you with different saved groups.
-- [Always-on improvements](#always-on-modern-improvements) and [fixes](#fixes-always-on-and-opt-in) explain which changes are built in and which require a switch.
+- This [weapon group example](#weapon-group-controls) shows how the same actions can leave you with different saved groups.
+- [Always-on improvements](#built-in-client-and-server-changes) and [fixes](#fixes-always-on-and-opt-in) explain which changes are built in and which require a switch.
 
 The default changes leave the economy, AI, physics, save format and multiplayer protocol compatible with the original. A decomp client can play on an original server and vice versa.
 
@@ -12,7 +12,7 @@ For individual defects, see [fixed bugs](retail_bugs_fixed.md) and [retained bug
 
 ## Player-visible changes
 
-### Client: the game starts in a borderless window that covers the monitor
+### Display modes and gamma correction
 
 **Original.** The game starts in exclusive full screen at the resolution you chose in Options. Use `-w` or `+f` for a framed window. Alt+Enter switches between the two modes. The gamma slider only works in exclusive full screen because Direct3D applies the device gamma ramp there.
 
@@ -30,7 +30,7 @@ The gamma slider works in both windowed modes. RP9 applies the ramp with a pixel
 
 **Source.** freelancer.exe (`src/Freelancer/Client/Core/RenderMgr.cpp`, `Window.cpp`, `EngineInit.cpp`, `Widescreen.cpp`, `PerfOptions.cpp`) and RP9.dll (`src/Engine/RP9/WindowGamma.cpp`, `RP9.cpp`, `Texture.cpp`).
 
-### Client: widescreen resolutions, Hor+ cameras (WIDESCREEN)
+### Widescreen resolutions and Hor+ cameras (WIDESCREEN)
 
 The original client offers only 4:3 resolutions. On wider displays the decomp keeps the same vertical view and shows more at either side (Hor+). This change is always on.
 
@@ -60,7 +60,7 @@ Both images show the same frame at 1200 ? 900 (left) and 1600 ? 900 (right). The
 
 **Limitations.** Full-screen 2D images still stretch, except for the loading screen. Elements inside corner windows that use pixel offsets from the surface width bypass the camera shift.
 
-### Always-on modern improvements
+### Built-in client and server changes
 
 These changes to the client, renderer and server are built in. There are no switches for them in `decomp_extended.ini`.
 
@@ -79,9 +79,7 @@ These changes to the client, renderer and server are built in. There are no swit
 
 ### Defaults that differ from the original
 
-Module: freelancer.exe, RP9.dll.
-
-The tables compare 32 settings with the original game. Together with display mode and the number of lights per object, these make 34 client defaults that differ. You can change any of them independently of the server.
+The tables list client settings you can change independently of the server. Two more defaults have separate examples for [display mode](#display-modes-and-gamma-correction) and [lights per object](#per-object-light-limit).
 
 To restore an original behaviour, find the section in [decomp_extended.ini](ini/decomp_extended.md) and set the key shown in the last column. For example, to watch the opening movies, set `play_movies = true` under `[Startup]`. A missing or commented-out key uses the decomp default unless a mod supplies a value.
 
@@ -190,7 +188,7 @@ The original weapon list shows ammunition without a countdown. The decomp keeps 
 
 **Decomp.** For these spotlights the client divides the inner angle by 1.75, following [BC46's lighting fix for Freelancer: HD Edition](https://github.com/FLHDE/fl-lighting-bug-fix). Light now fades toward the original outer edge. Spotlights with separate inner and outer angles keep their scripted values.
 
-### Client: an object is lit by up to 8 lights
+### Per-object light limit
 
 **Original.** The client sorts lights by range and uses the four with the longest reach. In New York (`Li01`), the system light and three planet and moon lights can fill all four slots. Nearby explosions then have no effect on the ship's lighting.
 
@@ -206,13 +204,9 @@ See the guide [Object lights and beam lights](architecture/object-lights-and-bea
 
 ## Fixes: always on and opt-in
 
-The [full list of fixes](retail_bugs_fixed.md) describes the original behaviour, the correction and where you can see the difference.
+The [bug list](retail_bugs_fixed.md#fix-settings) marks built-in fixes with a dash. Of the six configurable fixes, only [trade lane entry audio](#defaults-that-differ-from-the-original) is on by default.
 
-**Always-on fixes.** A dash in the key column means the fix is built in. These include crashes, hangs, memory corruption, missing effects and sounds, interface defects and server bugs.
-
-**Trade lane entry.** Set `[Fixes] tradelane_entry_timing = false` to restore the original sound timing.
-
-**Optional fixes.** These five switches under `[Fixes]` are off by default. Both games behave as described in the middle column until you enable a switch. See [retained bugs](retail_bugs_kept.md#kept-by-default-a-fixes-key-switches-the-fix-on) for the effects on gameplay and artwork.
+The other five switches under `[Fixes]` preserve the original behaviour until you enable them. See [retained bugs](retail_bugs_kept.md#optional-gameplay-and-visual-fixes) for their effects on gameplay and artwork.
 
 | Key | Original Freelancer and decomp default | When enabled |
 |---|---|---|
@@ -222,7 +216,7 @@ The [full list of fixes](retail_bugs_fixed.md) describes the original behaviour,
 | `turret_aim_wraparound` | As a target crosses behind a turret, the game can count the turret as aligned while it is still turning. | Checks the angle across that boundary correctly. |
 | `ammo_per_barrel` | A multi-barrel launcher consumes one round for the whole volley. | Each projectile costs one round. |
 
-## Needed on current Windows
+## Windows compatibility
 
 ### freelancer.exe, FLServer.exe: DPI-aware manifest
 
@@ -230,7 +224,7 @@ The original executables don't declare DPI awareness. Above 100% desktop scaling
 
 Both decomp executables declare system DPI awareness. Windows uses the desktop resolution for the game and server windows (`<Manifest><EnableDpiAwareness>true` in `src/Freelancer/Freelancer.vcxproj` and `src/FLServer/FLServer.vcxproj`).
 
-### Client: the frame cap's wait raises the timer resolution to 1 ms
+### Frame limiter and 1 ms timer resolution
 
 At 200 fps the client has 5 ms per frame. If it finishes early, the original frame limiter (`FUN_0042d770`) calls `Sleep(1)` between time checks. With the default Windows timer interval, that call can take about 15.6 ms. Even with vsync off the game can end up at 60 fps or less.
 
@@ -260,7 +254,7 @@ Closing the server window can leave MFC with a pointer to a freed object. The or
 
 With MFC 14 and msftedit, the release drops the last reference. The query would call `IRichEditOle::GetObject` through a freed vtable. `src/FLServer/FLServerView.cpp` keeps the original call order and holds one extra reference (`AddRef`) until the query completes.
 
-### movie.dll: the onexit table initializer returns 0
+### movie.dll exit handler initialisation
 
 The original initialiser `LAB_06acf888` allocates the onexit table and leaves its address in EAX (`06acf8ac..06acf8b6`). VC6 ignores that return value. The current C runtime treats any nonzero result from a `.CRT$XI` initialiser as a failure and stops loading the module.
 
@@ -268,7 +262,7 @@ The original initialiser `LAB_06acf888` allocates the onexit table and leaves it
 
 ## Omitted components and numerical differences
 
-### FLServer: `DebugLib.dll` is not built and not loaded
+### FLServer dependencies and `DebugLib.dll`
 
 The original server loads `DebugLib.dll` between `Thorn.dll` and `RP9.dll` in `dacomsrv.ini`. The client omits it. The library provides a TCP debug channel (`DebugServer`, `DebugClient`, `GenericDebugMessage`) and an HTTP server (`HTTPServer`) with an HTML builder. Its version resource reads "Digital Anvil Component Libraries" 1.11.173.
 
@@ -276,7 +270,7 @@ The original server loads `DebugLib.dll` between `Thorn.dll` and `RP9.dll` in `d
 
 The decomp omits the library and its `[Libraries]` entry in `bin/dacomsrv.ini`. The unused listeners lack authentication and the message handlers contain memory errors. Removing the entry also prevents DACOM's `AddLibrary` from logging "unable to find dll 'DebugLib.dll'" at every server start.
 
-### gundll.dll: interfaces and message types the game never reaches are not rebuilt
+### Unused list server interfaces and messages
 
 Module: gundll.dll (`src/Network/GunDll/GunUnused.cpp`, `GunHost.cpp`, `GunBrowser.cpp`, `GunMessages.cpp`, `MessageFactory.cpp`, `GunDP8Client.cpp`).
 
@@ -299,7 +293,7 @@ Other recognised types use a generic 0x3c-byte message. It retains the type code
 
 Neither game reader uses those extra fields. DALib's `CGunWrapper::Read` (`0x065c5b30`) returns 0 for other types. `CLoginMgr::Read` (`0x005ab590`) handles only PageRes (`0x7204`). See the [gundll reference](re/gundll.md).
 
-### rpclocal: the packet classes have no field-by-field Encode and Decode
+### Local RPC packet encoding
 
 The local client and server pass packets by pointer. Only RemoteClient and RemoteServer encode and decode payloads, and they use their own packet factories.
 
@@ -307,7 +301,7 @@ In the original, five of the 162 local packet classes inherit `CDAPacket::Encode
 
 All decomp classes inherit the header-only methods, which return 0 (`src/Network/RPCLocal/PacketClasses.h`, `Transport.cpp`). `RPCBuildHardpointDictionary` in `WireCreateObject.cpp` still builds the unused dictionary.
 
-### Common.dll physics step: x87 intermediates held in a `double`, angles can differ in the last bits
+### Physics precision in Common.dll
 
 Physics can produce slightly different numbers on the same inputs. No visible difference is known.
 
@@ -337,7 +331,7 @@ The original CAMERA PROP ANIM event keeps progress in an 80-bit x87 register. Fo
 
 The decomp rounds progress to a float before interpolation. At 53- or 64-bit precision, the difference for values below 2048 can reach 1.2e-4, or 2.4e-4 with directed rounding. When cancellation puts the result near zero, the relative difference can reach 6.6e-3.
 
-### Thorn, Shading, IVP, network codecs, sound: floating-point code in C++ that differs only on inputs or x87 modes the game does not produce
+### Floating-point edge cases and x87 rounding modes
 
 The game normally produces identical results and exception flags. The following cases involve unusual inputs, precision settings or exception handling.
 
@@ -364,7 +358,7 @@ The decomp uses C++ assignment. Debug builds emit the same x87 instructions. An 
 
 A signalling NaN can come from raw file data (Shading frame rectangles and single-pass words), uninitialised memory (an unwritten matrix column in `BuildAxisFrame`) or a received packet. Arithmetic, Lua numbers and text conversions do not produce one.
 
-### Star lens flare: bead and spine vectors grow in other steps than the original's, the bead draw order follows heap addresses
+### Lens flare allocation and draw order
 
 Overlapping lens flare highlights can look slightly different.
 
@@ -374,7 +368,7 @@ Both versions allocate each bead separately and sort the pointers by heap addres
 
 That changes when allocations occur. The allocator can return addresses in a different order, which changes the draw order. The beads use additive blending, so the difference is barely visible.
 
-## Additions for testing and for server logs
+## Testing and logging
 
 ### Repeated messages and fallback warnings
 
@@ -384,7 +378,7 @@ Two warnings from the original are off by default. To find bases that fall back 
 
 The original can report a missing MP3 codec even when another decoder works. The decomp reports the file name if the sound fails to load.
 
-### Client: single-instance guard can be switched off in freelancer.ini
+### Multiple clients on one machine
 
 To test multiplayer with several clients on one machine, set `allow_multiple_instances = true` under `[Developer]` in `bin/freelancer.ini`. The key is commented out by default. See [developer switches](developer_switches.md).
 
@@ -392,7 +386,7 @@ The original `WinMain` (`FUN_005b2f50`) calls `CreateMutexA(NULL, FALSE, "Freela
 
 The decomp creates the mutex at the same point. Before deciding whether to exit, it switches to the executable's directory so `ClientAllowsMultipleInstances` can read the local INI file. If the key is missing or false, a second client closes its mutex handle and exits as before. See `src/Freelancer/Client/Core/Main.cpp`.
 
-### Common, RemoteClient: the server's log says which client filled the string pool
+### Server log entries for string pool exhaustion
 
 The original `StringAlloc` (Common `06333ca0`) copies new names into a shared pool of 0x180000 bytes. Once full, each failed call logs `StringCache overflow! (1536 KB)` and returns the shared empty string (`06333dc5` for interned names, `06333d02` for temporary names). The message gives no indication of the source.
 
@@ -406,7 +400,7 @@ The decomp adds one line on the first overflow per process. It reports string an
 
 ## Uninitialised data and error handling
 
-### Server.dll: chat commands on std::wregex instead of GRETA
+### Chat command matching in Server.dll
 
 Code: `src/Game/Server/FLChatServer.cpp` (`Server_SubmitChat`).
 
@@ -414,7 +408,7 @@ The original can skip a slash command depending on what a stack slot contains. `
 
 The decomp initialises the variable to 1. Every message starting with `/` now reaches the command matcher (`s_ChatText[0] == '/'`, `.text:06d19402`). `std::wregex` matches the same eight patterns as the original GRETA library (`FUN_06d1be80`, `FUN_06d1f300`).
 
-### All modules: indeterminate stack bytes are written as zeros
+### Initial values for packet and save fields
 
 The original can leave padding, field tails and entire members uninitialised. A failed call or a missing INI key can also leave an output variable untouched. The game then reads, saves or transmits whatever bytes were already in memory.
 
@@ -449,7 +443,7 @@ The decomp checks about 300 places where invalid data or an unexpected state can
 
 Normal calls keep the original order, results and packet and file bytes. The [list of fixes](retail_bugs_fixed.md) covers changes visible with stock game data, including two server hangs (GA-207 and GA-208).
 
-### Client: the sound archetypes' memory is freed at shutdown
+### Sound archetype cleanup at shutdown
 
 Module: freelancer.exe (`src/Freelancer/Client/Common/Audio/ClientSoundArch.cpp`, `ShutdownClientSoundArch`, original `FUN_0042b4d0`).
 

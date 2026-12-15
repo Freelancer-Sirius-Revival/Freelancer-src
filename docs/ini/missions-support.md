@@ -2,7 +2,7 @@
 
 `Content.dll` uses these tables to place story characters, choose bar scenes and dialogue, time voice lines and set rank thresholds. The tables also define which offers and rumors an NPC can give at each story stage. See [mission scripts](missions.md) for the triggers that start encounters.
 
-## File location / how it is found
+## File locations and loading order
 
 The loader opens files relative to the Data directory with `OpenContentDataINI(relative path)` ([DataPath.cpp:16](../../src/Game/Content/Core/DataPath.cpp#L16)). [`freelancer.ini`](freelancer-ini.md) sets this directory. At startup, `LoadContentGameTables` ([GameTables.cpp:37](../../src/Game/Content/Core/GameTables.cpp#L37)) loads the following files once, in order.
 
@@ -15,11 +15,9 @@ The loader silently skips missing files. For tables other than voices, voice pro
 
 `missions\specific_npc.ini` is loaded by the `StoryLauncher` controller ([StoryLauncher.cpp:33](../../src/Game/Content/Missions/StoryLauncher.cpp#L33)) and `scripts\gcs\genericScripts.ini` by the base-support controller ([BaseSupport.cpp:200](../../src/Game/Content/Bases/BaseSupport.cpp#L200)).
 
-[`INI_Reader`](parsers.md) matches keys and headers without regard to case and returns every occurrence of a repeated key.
-
 ## RTC scripts (`[CharacterEncounter]` files)
 
-A real-time cutscene (RTC) script sets a bar character's position, Thorn scripts and mission offer. `Act_AddRTC` starts a script during a mission. The `Mission_01b` constructor also starts `missions\m01a\M001a_s006x_Li01_02_nrml.ini` and `missions\m01a\rtc_success.ini`. `CharacterEncounter::Load` reads each script ([RTCScripts.cpp:46](../../src/Game/Content/Bases/RTCScripts.cpp#L46)). If the file cannot be opened nothing is loaded.
+A real-time cutscene (RTC) script sets a bar character's position, Thorn scripts and mission offer. `Act_AddRTC` starts a script during a mission. `Mission_01b` also starts `missions\m01a\M001a_s006x_Li01_02_nrml.ini` and `missions\m01a\rtc_success.ini`. [`CharacterEncounter::Load`](../../src/Game/Content/Bases/RTCScripts.cpp#L46) reads each script.
 
 ### `[CharacterEncounter]`
 
@@ -33,7 +31,7 @@ A real-time cutscene (RTC) script sets a bar character's position, Thorn scripts
 | `relocate_player` | 0: room name or `Spaceflight`<br>1: base nickname (optional) | str (63)<br>str | 0 | Where the player is moved when the script runs; `Spaceflight` (case-insensitive) = launch to space. | [L106](../../src/Game/Content/Bases/RTCScripts.cpp#L106) |
 | `start_room` | 0: room name<br>1: base nickname (optional) | str (63)<br>str | 0 | Room the script starts in. | [L122](../../src/Game/Content/Bases/RTCScripts.cpp#L122) |
 
-Any other key is ignored (but still creates and discards an action record).
+The loader ignores other keys.
 
 ### `[Reserve]`
 
@@ -147,5 +145,3 @@ For example, `MissionNum = 18` means the player has finished Mission 5 and is in
 | `mission_11_loaded` | 34 | `mission_11_accepted` | 35 | `freetime_11_12` | 36 |
 | `mission_12_loaded` | 37 | `mission_12_accepted` | 38 | `freetime_12_13` | 39 |
 | `mission_13_loaded` | 40 | `mission_13_accepted` | 41 | `mission_end` | 42 |
-
-(The value 6 is unused.)
