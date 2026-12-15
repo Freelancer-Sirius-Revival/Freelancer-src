@@ -163,11 +163,8 @@ public:
     // it when Invert is set) in *outDir, 2 when the zone is inactive or does not apply.
     int GetUserZoneApproachDirection(Vector* outDir);
 
-    // Not exported. Resets m_Reaction, then picks the obstacle whose deflection capsule
-    // (padded by 750 / 250 and m_CoastDistanceFrom300) holds the ship and lies closest to the target from
-    // the own scan list and a 20000-radius spatial query; commits a REACTION_ESCAPE or asks
-    // NudgeObstaclePathPoint for a deflection point (REACTION_DEFLECT). Definition:
-    // ObstacleAvoidance.cpp.
+    // Select the obstacle nearest the target among those enclosing the ship. Commit an
+    // escape or deflection heading when the current path needs a correction.
     ObstaclePhase ClassifyObstaclePhase();
 
     // OBSTACLE_PHASE_COMMITTED latches m_Reaction.Heading into m_BlendStart and restarts the
@@ -182,8 +179,7 @@ public:
     // heading-blend table.
     struct ObstacleReaction
     {
-        // State = REACTION_IDLE, LastObstacleTag = 0, Heading = 0 (stored z, y, x), InReaction
-        // and CloseEncounter false. ActiveSlot is not touched.
+        // Clear the reaction without touching the previous obstacle capsule.
         void ResetState();
 
         ReactionState State;
@@ -195,6 +191,14 @@ public:
     };
 
 private:
+    ObstacleAvoidance::Slot& DeflectionSlotFor(IObjRW* candidate);
+    IObjRW* FindDeflectionObstacle(Vector const& ship, Vector const& target, bool lookahead,
+                                   ObstacleAvoidance::Slot& bestSlot);
+    bool TryCelestialEscape(IObjRW* obstacle, ObstacleAvoidance::Slot const& slot,
+                            Vector const& ship, bool lookahead, Vector& destination);
+    void CommitDeflection(IObjRW* obstacle, ObstacleAvoidance::Slot const& slot,
+                          Transform const& ship, Vector const& point);
+
     // Member offsets in the comments are the original's; the decomp leaves out the unused members noted below.
     // Rebuilt by Update's zone probe: 1 when the probe sphere's zone properties have a bit of
     // 0x7000, | 8 while m_Avoidance has a contact. ctor: 0.
