@@ -136,10 +136,21 @@ public:
 
     unsigned char GetRepairRedirect() const { return m_RepairRedirect; }
     void SetReturnToDesk(unsigned char value) { m_ReturnToDesk = value; }
-    CWinControl* GetScaledBackground() const { return m_ScaledBackground; }
-    void SetScaledBackground(CWinControl* value) { m_ScaledBackground = value; }
 
 private:
+    bool IsFading() const { return m_FadingOut != 0 || m_FadingIn != 0; }
+    bool CanUseBar() const;
+    void UpdateButtonVisibility(bool barUp);
+    void UpdateRoomTransition();
+    void TryReturnToDesk();
+    void TryOpenRepair();
+    int CountEnabledTabs() const;
+    NavBarButton* FindTab(unsigned type);
+    NavBarButton* FindOpenTab();
+    void CloseOpenService();
+    void StartServiceClose(NavBarButton* button);
+    void DeleteScaledBackground();
+
     std::string m_VirtualRoom;
 public:
     std::list<NavBarButton> Buttons;
