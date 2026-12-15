@@ -873,65 +873,220 @@ namespace
         }
     }
 
-    // The Costume copy the MP record refresh in SerializeToFile does twice: only `count`
-    // accessory ids, the count cut to the slots. Slots past the count keep what the
-    // destination held.
-    void Server_CopyCostumeCounted(Costume& dst, Costume const& src) {
-        dst.CopyFrom(&src);
+    // Current and last-base loadouts use the same fields with different key names.
+    void WriteLoadout(FILE* out, EquipDescList const& items, bool lastBase) {
+        for (EquipDesc const& item : items) {
+            if ((lastBase || !SinglePlayer()) && item.Mission)
+                continue;
+
+            Archetype::CEquipmentArchetype const* const equip = Archetype::GetEquipment(item.ArchID);
+            if (equip == nullptr)
+                continue;
+            unsigned int const nicknameID = equip->Nickname.ID;
+
+            char line[512];
+            if (!item.Equipped) {
+                // Leave the health field empty for undamaged cargo.
+                if (item.Health == 1.0f)
+                    sprintf(line, "%u, %d, , , %d", nicknameID, item.Count, item.Mission ? 1 : 0);
+                else
+                    sprintf(line, "%u, %d, , %g, %d", nicknameID, item.Count,
+                            (double)item.Health, item.Mission ? 1 : 0);
+                fprintf(out, "%s = %s\n", lastBase ? "base_cargo" : "cargo", line);
+            } else {
+                if (item.IsInternal())
+                    sprintf(line, "%u, , %g", nicknameID, (double)item.Health);
+                else
+                    sprintf(line, "%u, %s, %g", nicknameID, item.Hardpoint.Value, (double)item.Health);
+                fprintf(out, "%s = %s\n", lastBase ? "base_equip" : "equip", line);
+            }
+        }
+        fprintf(out, "\n");
+    }
+
+    // Respawn data contains every group. The live ship only needs damaged ones.
+    void WriteCollisionGroups(FILE* out, Archetype::CShipArchetype* ship,
+                              std::list<CollisionGroupDesc> const& groups, bool lastBase) {
+        for (CollisionGroupDesc const& damage : groups) {
+            if (!lastBase && !(damage.Health < 1.0f))
+                continue;
+            Archetype::CollisionGroup const* group = ship->GetGroupByID(damage.ID);
+            if (group == nullptr)
+                continue;
+            char line[256];
+            if (lastBase)
+                sprintf(line, "%s, %g", group->ObjName.Value, (double)damage.Health);
+            else
+                sprintf_s(line, "%s, %g", group->ObjName.Value, (double)damage.Health);
+            fprintf(out, "%s = %s\n", lastBase ? "base_collision_group" : "collision_group", line);
+        }
+    }
+
+    // The loader expects Euler angles in degrees. Keep the different rounding points
+    // of the three axes so that saving a ship in space produces the same text.
+    void WriteShipRotation(FILE* out, Matrix const& m) {
+        double const degPerRad = 57.2957763671875f;
+        double const singularityThreshold = 1.9073486328125e-06; // 2^-19
+        double const hypotExact = sqrt((double)m.e[0][0] * m.e[0][0] +
+                                       (double)m.e[1][0] * m.e[1][0]);
+        float const hypot = (float)hypotExact;
+        double angleX = 0.0;
+        double angleY = 0.0;
+        float angleZ = 0.0f;
+        if (hypotExact > singularityThreshold) {
+            angleX = atan2((double)m.e[2][1], (double)m.e[2][2]);
+            angleY = atan2(-(double)m.e[2][0], (double)hypot);
+            angleZ = (float)atan2((double)m.e[1][0],
+                                              (double)m.e[0][0]);
+        } else {
+            angleX = atan2(-(double)m.e[1][2], (double)m.e[1][1]);
+            angleY = atan2(-(double)m.e[2][0], (double)hypot);
+            angleZ = 0.0f;
+        }
+        float const degreesX = (float)(angleX * degPerRad);
+        double const degreesY = angleY * degPerRad;
+        double const degreesZ = (double)angleZ * degPerRad;
+
+        char rotBuf[128];
+        sprintf(rotBuf, "%g,%g,%g", (double)degreesX, degreesY, degreesZ);
+        fprintf(out, "%s = %s\n", "rotate", rotBuf);
+        fprintf(out, "\n");
     }
 } // namespace
 
-// PlayerData::SerializeToFile -- the character-file writer. fileName is a base file
-// name (_makepath's `fname`), description is hex-encoded into `description`,
-// descripStrID is printed as `descrip_strid`.
-//
-// The cheat gate and the writer are one function: the save is refused when the cheat
-// check fires.
-//
-// With [Saves] encrypt_saves enabled, both modes write an FLS1 container using "wb",
-// the four bytes "FLS1", then the text ciphered with
-// out[i] ^= (("Gene"[i & 3] + (unsigned char)i) | 0x80).
-// Multiplayer-only is the destination: outside single player the text goes to
-// <accts>\temp.fl. Replace the old character file only after closing the new one.
-//
-// The MP base-record copy and the base_* keys read SavedCharacter's BaseHullStatus,
-// BaseEquipment and BaseCollisionGroups. The map key is SelectedCharacter alone.
+// When docked, record the loadout used to respawn a multiplayer character.
+// In space, save the latest client sample when the remote controller has one.
+void PlayerData::WriteSaveLocation(FILE* out, Vector& savedPos, Matrix& savedOrient) {
+    if (ShipObjectID == 0 && (CurrentBase & FLIDMaker::ID_VALUE_MASK) == 0)
+        CurrentBase = LastBaseID;
+
+    Universe::IBase* base = Universe::GetBase(CurrentBase);
+    if (base != nullptr) {
+        fprintf(out, "%s = %s\n", "base", base->Nickname.Value);
+        fprintf(out, "\n");
+
+        if (!SinglePlayer()) {
+            SavedCharacter& baseRecord = SavedCharacters[SelectedCharacter];
+            baseRecord.BaseHullStatus = RelativeHealth;
+            baseRecord.BaseCollisionGroups = CollisionGroups;
+            baseRecord.BaseEquipment = Equipment;
+        }
+        return;
+    }
+
+    CSrvGameObject* const liveObj = Server_LookupLiveObject(ShipObjectID);
+    if (liveObj == nullptr)
+        return;
+
+    if (SinglePlayer()) {
+        savedPos = liveObj->GetPosition();
+    } else {
+        // A reused ID can refer to a non-ship. With no remote controller the
+        // original leaves the position at zero, even when the object exists.
+        CObject const* const ship = ObjectCast<CObject>(liveObj->Cobject(), CObject::CLASS_SHIP);
+        IVP_Controller* const controller = ship != nullptr
+            ? static_cast<IVP_Controller*>(ship->GolemController) : nullptr;
+        CRemotePhysicsController* const remote = dynamic_cast<CRemotePhysicsController*>(controller);
+        if (remote != nullptr) {
+            if (remote->GetSampleCount() != 0)
+                savedPos = remote->GetLatestUpdate();
+            else
+                savedPos = liveObj->GetPosition();
+        }
+    }
+
+    char posBuf[128];
+    sprintf(posBuf, "%g,%g,%g", (double)savedPos.x, (double)savedPos.y, (double)savedPos.z);
+    fprintf(out, "%s = %s\n", "pos", posBuf);
+    savedOrient = liveObj->GetTransform().rotation;
+    WriteShipRotation(out, savedOrient);
+}
+
+void PlayerData::WriteSaveShip(FILE* out) const {
+    Archetype::CShipArchetype* const ship = ShipArchetype != 0 ? Archetype::GetShip(ShipArchetype) : nullptr;
+    if (ship != nullptr) {
+        char archBuf[32];
+        sprintf_s(archBuf, "%u", ship->GetID());
+        fprintf(out, "%s = %s\n", "ship_archetype", archBuf);
+        if (RelativeHealth < 1.0f)
+            fprintf(out, "%s = %g\n", "hull_status", (double)RelativeHealth);
+        WriteCollisionGroups(out, ship, CollisionGroups, false);
+    }
+    fprintf(out, "\n");
+    WriteLoadout(out, Equipment, false);
+}
+
+void PlayerData::WriteRespawnShip(FILE* out) {
+    Universe::IBase* const lastBase = Universe::GetBase(LastBaseID);
+    if (lastBase == nullptr)
+        return;
+
+    SavedCharacter const& baseRecord = SavedCharacters[SelectedCharacter];
+    fprintf(out, "%s = %s\n", "last_base", lastBase->Nickname.Value);
+    fprintf(out, "\n");
+    fprintf(out, "%s = %g\n", "base_hull_status",
+            (double)baseRecord.BaseHullStatus);
+    Archetype::CShipArchetype* baseShip = Archetype::GetShip(ShipArchetype);
+    WriteCollisionGroups(out, baseShip, baseRecord.BaseCollisionGroups, true);
+    fprintf(out, "\n");
+    WriteLoadout(out, baseRecord.BaseEquipment, true);
+}
+
+// Refresh the selected character with the same position, rank and relations written to disk.
+void PlayerData::UpdateSavedCharacter(Vector const& savedPos, Matrix const& savedOrient,
+                                      unsigned int rank, GlobalReputation::Relation const* relations,
+                                      unsigned char relationCount) {
+    SavedCharacter& record = SavedCharacters[SelectedCharacter];
+    record.HullStatus = RelativeHealth;
+    record.Equipment = Equipment;
+    record.EquipIDGenerator = EquipIDGenerator;
+    record.CollisionGroups = CollisionGroups;
+    record.Money = Cash;
+    record.NumKills = NumKills;
+    record.NumMissionSuccesses = NumMissionSuccesses;
+    record.NumMissionFailures = NumMissionFailures;
+    record.Rank = rank;
+    record.Visits = VisitMap;
+    record.WeaponGroups = WeaponGroupName;
+    record.BaseID = CurrentBase;
+    record.LastBaseID = LastBaseID;
+    record.Position = savedPos;
+    record.Orientation = savedOrient;
+    record.ShipArchetype = ShipArchetype;
+    record.LocationID = CurrentLocation;
+    record.SystemID = SystemID;
+    record.MissionLog = MissionLog;
+    record.StartingRing = StartingRing.ID;
+
+    record.ComCostume.CopyFrom(&ComCostume);
+    size_t voiceLen = strlen(Voice);
+    if (voiceLen >= 0x20)
+        voiceLen = 0x1f;
+    memcpy(record.Voice.Data, Voice, voiceLen);
+    record.Voice.Data[voiceLen] = '\0';
+    record.Voice.Length = (unsigned)voiceLen;
+    record.BaseCostume.CopyFrom(&BaseCostume);
+    record.InterfaceValue = InterfaceState;
+
+    record.Relations.clear();
+    for (unsigned int i = 0; i < (unsigned int)relationCount; ++i)
+        record.Relations.push_back(relations[i]);
+}
+
+// Multiplayer writes temp.fl first. Single player writes directly to the requested file.
 // Retail: 0x06d4ccd0
 bool PlayerData::SerializeToFile(char const* fileName, wchar_t const* description,
                                    unsigned int descripStrID) {
-    // No null test on fileName, as in the original.
-
-    // The cheat gate, returning 0 (save refused) from inside it.
-    // PlayerData::CheckForCheats (PlayerData.cpp) includes the already-reported
-    // latch.
     if (CheckForCheats())
         return false;
 
-    // A dead MP ship is put back to the last-base loadout before it is written. The hull
-    // is compared with 0.0 so the call runs for hull <= 0 only; an unordered (NaN) hull
-    // skips it.
     if (!SinglePlayer() && RelativeHealth <= 0.0f)
         ReloadShipData();
 
-    // The pending-visit flush (the pending queue into the visit map with flags | 8). The
-    // `visit` key reads the committed VisitMap, so the flush must come first or the
-    // newest systems are lost.
+    // Commit new discoveries before writing the visit map.
     FlushPendingVisits();
-
-    // The destination: account dir from the wide account name, then fileName with
-    // extension "fl" in SP only -- in MP fileName carries its own extension.
-    char accountDirName[MAX_PATH];                                          // no pre-init
-    if (IsMPServer()) {
-        Server_AccountDirName(accountDirName, AccountName);
-    } else {
-        // No return-value test and no explicit terminator, as in the original: a 260+
-        // character name, or one that does not convert, leaves the buffer unterminated.
-        wcstombs(accountDirName, AccountName, MAX_PATH);
-    }
-
     char accountDir[MAX_PATH];
-    _makepath(accountDir, nullptr, Server_GetAccountsRoot(), accountDirName, nullptr);
-
+    BuildAccountDir(accountDir);
     char savePath[MAX_PATH];
     _makepath(savePath, nullptr, accountDir, fileName, IsMPServer() ? nullptr : "fl");
 
@@ -952,8 +1107,6 @@ bool PlayerData::SerializeToFile(char const* fileName, wchar_t const* descriptio
     // PlayerData::MissionSave copies the file named here to AutoSave.fl afterwards.
     SafeStrcpy(g_ServerLastSavePath, MAX_PATH, writePath);
 
-    // Most keys go straight to the writer's FILE*; only the costume blocks and the
-    // single-player hook go through the writer's virtual functions.
     FILE* const out = writer.File;
 
     fprintf(out, "\n[%s]\n", "Player");
@@ -980,13 +1133,7 @@ bool PlayerData::SerializeToFile(char const* fileName, wchar_t const* descriptio
         fprintf(out, "%s = %s\n", "tstamp", tstampBuf);
     }
 
-    // The reputation block: one Reputation::Vibe::Get on PlayerData::RepVibe and
-    // four keys off its out-parameters. `name` is the vibe's display name (not the
-    // character name); `rank` is overridden in SP from RankLevel; `house` is the
-    // per-group line; `rep_group` is written once, only for a valid affiliation.
-    // The Relation array (GroupCount() entries) and the rank/count live at function scope:
-    // the MP record refresh at the end reads them again before the array is freed.
-    // Vibe::Get is called unconditionally, as in the original.
+    // Keep the rank and relations until the multiplayer record has been refreshed.
     unsigned int const groupCount = GlobalReputation::GroupCount();
     GlobalReputation::Relation* const relations = static_cast<GlobalReputation::Relation*>(
         operator new(groupCount * sizeof(GlobalReputation::Relation)));
@@ -1001,9 +1148,7 @@ bool PlayerData::SerializeToFile(char const* fileName, wchar_t const* descriptio
         GlobalReputation::Vibe::Get(RepVibe, affiliation, rank, relationCount,
                                     relations, name1, name2, displayName);
 
-        // `name`, unconditionally. Vibe::Get writes its out-parameters only on a hit; on a
-        // miss (no vibe for RepVibe) the name is written empty and affiliation, rank and the
-        // count keep NO_AFFILIATION, 0, 0.
+        // A missing reputation record gives an empty name and no group entries.
         {
             char hexBuf[2048];
             WideToHex((displayName != nullptr) ? displayName : L"", hexBuf);
@@ -1014,7 +1159,6 @@ bool PlayerData::SerializeToFile(char const* fileName, wchar_t const* descriptio
             rank = RankLevel;
         fprintf(out, "%s = %u\n", "rank", rank);
 
-        // The bound is the byte counter Vibe::Get filled.
         for (unsigned int i = 0; i < (unsigned int)relationCount; ++i) {
             FixedString<16> groupNick;
             groupNick.Clear();
@@ -1033,7 +1177,6 @@ bool PlayerData::SerializeToFile(char const* fileName, wchar_t const* descriptio
         }
     }
 
-    // The original's order: money first.
     fprintf(out, "%s = %d\n", "money", Cash);
     fprintf(out, "%s = %d\n", "num_kills", NumKills);
     fprintf(out, "%s = %d\n", "num_misn_successes", NumMissionSuccesses);
@@ -1041,7 +1184,6 @@ bool PlayerData::SerializeToFile(char const* fileName, wchar_t const* descriptio
 
     fprintf(out, "\n");
 
-    // The inline buffer Voice.
     fprintf(out, "%s = %s\n", "voice", Voice);
 
     Server_WriteCostume(writer, "com_", ComCostume);
@@ -1049,263 +1191,23 @@ bool PlayerData::SerializeToFile(char const* fileName, wchar_t const* descriptio
 
     fprintf(out, "\n");
 
-    // `system` of SystemID. No null test on GetSystem's result, as in the original.
     {
         Universe::ISystem const* sys = Universe::GetSystem(SystemID);
         fprintf(out, "%s = %s\n", "system", sys->Nickname.Value);
     }
 
-    // The base / position branch. With no live ship and no object bits in CurrentBase,
-    // CurrentBase is refilled from LastBaseID first.
-    //
-    // savedPos/savedOrient are written only by the `pos`/`rotate` arm, but the MP record
-    // refresh at the end reads them whether or not it ran. The original zeroes the
-    // position unconditionally before `system`, so {0,0,0} matches it. The original does
-    // not initialise the orientation outside the `rotate` arm and copies nine
-    // uninitialised stack dwords into the record; here zeros are copied.
+    // Docked saves have no transform. Use zeros for both fields in the cached record.
     Vector savedPos = { 0.0f, 0.0f, 0.0f };
     Matrix savedOrient(0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f);
-    {
-        if (ShipObjectID == 0 && (CurrentBase & FLIDMaker::ID_VALUE_MASK) == 0)
-            CurrentBase = LastBaseID;
-
-        Universe::IBase* base = Universe::GetBase(CurrentBase);
-        if (base != nullptr) {
-            // No null test on the nickname, as in the original.
-            fprintf(out, "%s = %s\n", "base", base->Nickname.Value);
-            fprintf(out, "\n");
-            // Outside SP the docked state goes into the selected character's record:
-            // unique insert keyed on SelectedCharacter (an existing record is kept), then
-            // RelativeHealth, collision groups and equipment are copied into it.
-            if (!SinglePlayer()) {
-                // insert(pair(key, default)).first == operator[] (find or
-                // default-insert, never overwrite).
-                PlayerData::SavedCharacter& baseRecord =
-                    SavedCharacters[SelectedCharacter];
-                baseRecord.BaseHullStatus = RelativeHealth;
-                baseRecord.BaseCollisionGroups = CollisionGroups;
-                baseRecord.BaseEquipment = Equipment;
-            }
-        } else {
-            // No base: `pos` and `rotate`, skipped (with the newline) when
-            // Server_LookupLiveObject (lookup + IsDestroyed reject) fails.
-            // Angles from the matrix: H = sqrt(E00*E00 + E10*E10) is rounded to float for atan2 and
-            // compared at double precision with 1.9073486e-06f (2^-19).
-            //   H > eps : A = atan2(E21, E22), B = atan2(-E20, H), C = atan2(E10, E00)
-            //   else    : A = atan2(-E12, E11), B = atan2(-E20, H), C = 0
-            // each times 57.2957763671875f (180/pi as a float), printed as degrees in
-            // order A, B, C; the loader feeds them to EulerMatrix, which takes degrees.
-            CSrvGameObject* const liveObj = Server_LookupLiveObject(ShipObjectID);
-            if (liveObj != nullptr) {
-                // Position source: SP -> GetPosition. MP -> the CShip's
-                // CRemotePhysicsController (a dynamic_cast of its controller): latest
-                // sample when the sample count is non-zero, else GetPosition; a cast miss
-                // leaves the zeros, and so does an object that is no CShip (ShipObjectID
-                // names another object once the id is reused).
-                if (SinglePlayer()) {
-                    Vector const& livePos = liveObj->GetPosition();
-                    savedPos = livePos;
-                } else {
-                    CObject const* const cobj = liveObj->Cobject();
-                    CObject const* const ship =
-                        (cobj != nullptr && IsObjectClass(cobj, CObject::CLASS_SHIP))
-                            ? cobj
-                            : nullptr;
-                    IVP_Controller* const rc = (ship != nullptr)
-                        ? static_cast<IVP_Controller*>(ship->GolemController)
-                        : nullptr;
-                    CRemotePhysicsController* const remote =
-                        dynamic_cast<CRemotePhysicsController*>(rc);
-                    if (remote != nullptr) {
-                        if (remote->GetSampleCount() != 0) {
-                            Vector const latest = remote->GetLatestUpdate();
-                            savedPos = latest;
-                        } else {
-                            Vector const& livePos = liveObj->GetPosition();
-                            savedPos = livePos;
-                        }
-                    }
-                }
-                char posBuf[128];
-                sprintf(posBuf, "%g,%g,%g", (double)savedPos.x,
-                        (double)savedPos.y,
-                        (double)savedPos.z);
-                fprintf(out, "%s = %s\n", "pos", posBuf);
-
-                Matrix const& liveOrient = liveObj->GetTransform().rotation;
-                for (int i = 0; i < 9; ++i)
-                    savedOrient.e[i / 3][i % 3] = liveOrient.e[i / 3][i % 3];
-
-                Matrix const& m = savedOrient;
-                double const degPerRad = (double)57.2957763671875f;
-                double const hypotExact = sqrt((double)m.e[0][0] * m.e[0][0] +
-                                               (double)m.e[1][0] * m.e[1][0]);
-                float const hypot = (float)hypotExact;      // the compare uses the double
-                double angleA = 0.0;
-                double angleB = 0.0;
-                float angleC = 0.0f;
-                if (hypotExact > (double)(1.9073486328125e-06f)) {
-                    angleA = atan2((double)m.e[2][1], (double)m.e[2][2]);
-                    angleB = atan2(-(double)m.e[2][0], (double)hypot);
-                    angleC = (float)atan2((double)m.e[1][0],
-                                                      (double)m.e[0][0]);
-                } else {
-                    angleA = atan2(-(double)m.e[1][2], (double)m.e[1][1]);
-                    angleB = atan2(-(double)m.e[2][0], (double)hypot);
-                    angleC = 0.0f;
-                }
-                float const degA = (float)(angleA * degPerRad); // A is rounded to float
-                double const degB = angleB * degPerRad;
-                double const degC = (double)angleC * degPerRad;
-
-                char rotBuf[128];
-                sprintf(rotBuf, "%g,%g,%g", (double)degA, degB, degC);
-                fprintf(out, "%s = %s\n", "rotate", rotBuf);
-                fprintf(out, "\n");
-            }
-        }
-    }
-
-    // Only when non-zero.
+    WriteSaveLocation(out, savedPos, savedOrient);
     if (CurrentLocation != 0)
         fprintf(out, "%s = %u\n", "location", CurrentLocation);
 
-    // ShipArchetype / hull_status / collision_group, all gated on the archetype resolving.
-    if (ShipArchetype != 0) {
-        Archetype::CShipArchetype* shipArch = Archetype::GetShip(ShipArchetype);
-        if (shipArch != nullptr) {
-            // The resolved archetype's nickname id.
-            char archBuf[32];
-            sprintf_s(archBuf, "%u", shipArch->GetID());
-            fprintf(out, "%s = %s\n", "ship_archetype", archBuf);
+    WriteSaveShip(out);
+    if (!SinglePlayer())
+        WriteRespawnShip(out);
 
-            if (RelativeHealth < 1.0f) {
-                fprintf(out, "%s = %g\n", "hull_status",
-                        (double)RelativeHealth);
-            }
-
-            // The player's own list.
-            for (std::list<CollisionGroupDesc>::const_iterator it =
-                     CollisionGroups.begin();
-                 it != CollisionGroups.end(); ++it) {
-                if (!(it->Health < 1.0f))
-                    continue;
-                Archetype::CollisionGroup const* group = shipArch->GetGroupByID(it->ID);
-                if (group == nullptr)
-                    continue;
-                char groupBuf[256];
-                sprintf_s(groupBuf, "%s, %g", group->ObjName.Value, (double)it->Health);
-                fprintf(out, "%s = %s\n", "collision_group", groupBuf);
-            }
-        }
-    }
-
-    // Written on the join point of both archetype skips.
-    fprintf(out, "\n");
-
-    // The equipment list: `cargo` and `equip`.
-    for (std::list<EquipDesc>::const_iterator ci = Equipment.begin();
-         ci != Equipment.end(); ++ci) {
-        EquipDesc const& item = *ci;
-
-        if (!::SinglePlayer() && item.Mission)
-            continue;
-
-        Archetype::CEquipmentArchetype* equip = Archetype::GetEquipment(item.ArchID);
-        if (equip == nullptr) continue;
-        unsigned int const nicknameID = equip->Nickname.ID;
-
-        char line[512];
-        if (!item.Equipped) {
-            if (item.Health == 1.0f) {
-                sprintf(line, "%u, %d, , , %d", nicknameID, item.Count, item.Mission ? 1 : 0);
-            } else {
-                sprintf(line, "%u, %d, , %g, %d", nicknameID, item.Count,
-                        (double)item.Health, item.Mission ? 1 : 0);
-            }
-            fprintf(out, "%s = %s\n", "cargo", line);
-        } else {
-            if (item.IsInternal()) {
-                sprintf(line, "%u, , %g", nicknameID, (double)item.Health);
-            } else {
-                sprintf(line, "%u, %s, %g", nicknameID, item.Hardpoint.Value,
-                        (double)item.Health);
-            }
-            fprintf(out, "%s = %s\n", "equip", line);
-        }
-    }
-
-    fprintf(out, "\n");
-
-    // `last_base` and the base_* keys, MP only and only when a second base resolves from
-    // LastBaseID -- not the base written above. The base_* keys read the selected
-    // character's record, looked up before `last_base` is written.
-    if (!SinglePlayer()) {
-        Universe::IBase* lastBase = Universe::GetBase(LastBaseID);
-        if (lastBase != nullptr) {
-            PlayerData::SavedCharacter const& baseRecord =
-                SavedCharacters[SelectedCharacter];
-
-            fprintf(out, "%s = %s\n", "last_base", lastBase->Nickname.Value);
-            fprintf(out, "\n");
-
-            // Unconditional (no `< 1` test, unlike hull_status).
-            fprintf(out, "%s = %g\n", "base_hull_status",
-                    (double)baseRecord.BaseHullStatus);
-
-            // GetShip(ShipArchetype) without a null test; every group, no health filter.
-            Archetype::CShipArchetype* baseShip = Archetype::GetShip(ShipArchetype);
-            for (std::list<CollisionGroupDesc>::const_iterator it =
-                     baseRecord.BaseCollisionGroups.begin();
-                 it != baseRecord.BaseCollisionGroups.end(); ++it) {
-                Archetype::CollisionGroup const* group = baseShip->GetGroupByID(it->ID);
-                if (group == nullptr)
-                    continue;
-                char groupBuf[256];
-                sprintf(groupBuf, "%s, %g", group->ObjName.Value, (double)it->Health);
-                fprintf(out, "%s = %s\n", "base_collision_group", groupBuf);
-            }
-            fprintf(out, "\n");
-
-            // Mission items are skipped in every mode here.
-            for (std::list<EquipDesc>::const_iterator it =
-                     baseRecord.BaseEquipment.begin();
-                 it != baseRecord.BaseEquipment.end(); ++it) {
-                EquipDesc const& item = *it;
-                if (item.Mission)
-                    continue;
-                Archetype::CEquipmentArchetype* equip = Archetype::GetEquipment(item.ArchID);
-                if (equip == nullptr)
-                    continue;
-                unsigned int const nicknameID = equip->Nickname.ID;
-
-                char line[512];
-                if (!item.Equipped) {
-                    if (item.Health == 1.0f) {
-                        sprintf(line, "%u, %d, , , %d", nicknameID, item.Count,
-                                item.Mission ? 1 : 0);
-                    } else {
-                        sprintf(line, "%u, %d, , %g, %d", nicknameID, item.Count,
-                                (double)item.Health, item.Mission ? 1 : 0);
-                    }
-                    fprintf(out, "%s = %s\n", "base_cargo", line);
-                } else {
-                    if (item.IsInternal()) {
-                        sprintf(line, "%u, , %g", nicknameID, (double)item.Health);
-                    } else {
-                        sprintf(line, "%u, %s, %g", nicknameID, item.Hardpoint.Value,
-                                (double)item.Health);
-                    }
-                    fprintf(out, "%s = %s\n", "base_equip", line);
-                }
-            }
-            fprintf(out, "\n");
-        }
-    }
-
-    // The weapon-group block: a pre-rendered block of ini lines. The original passes it
-    // as fprintf's format string; here it is written with "%s" (the same bytes for text
-    // without '%').
+    // WeaponGroupName already contains complete INI lines.
     fprintf(out, "%s", WeaponGroupName.c_str());
 
     fprintf(out, "\n");
@@ -1323,7 +1225,6 @@ bool PlayerData::SerializeToFile(char const* fileName, wchar_t const* descriptio
     // `log`: one line per MissionLog FmtStr.
     for (std::list<FmtStr>::const_iterator li = MissionLog.begin();
          li != MissionLog.end(); ++li) {
-        // A 0x1000-byte stack scratch, as in the original.
         char logText[0x1000];
         Server_FormatMissionLogEntry(logText, *li);
         fprintf(out, "%s = %s\n", "log", logText);
@@ -1335,14 +1236,11 @@ bool PlayerData::SerializeToFile(char const* fileName, wchar_t const* descriptio
 
     fprintf(out, "\n");
 
-    // The PLAYER_SAVE broadcast with ClientID and the open save file.
+    // Mission controllers append their sections before the single-player story state.
     pub::Controller::PlayerSaveMessage saveEvent;
     saveEvent.PlayerID = ClientID;
     saveEvent.File = out;
     Server_ControllerDispatch(0, pub::Controller::Message::PLAYER_SAVE, &saveEvent);
-
-    // Single player: the [Time] section, the feelings and the SAVE_GAME broadcast, still
-    // in the same file before the error latch and the encode.
     if (SinglePlayer())
         Server_SaveSinglePlayerState(&writer);
 
@@ -1364,57 +1262,8 @@ bool PlayerData::SerializeToFile(char const* fileName, wchar_t const* descriptio
         return false;
     }
 
-    // The MP record refresh: the selected character's record is brought up to what was
-    // just written, so it reflects the last save, not the last load. The record lookup is
-    // operator[] (find or default-insert). Position and Orientation come from the `pos` /
-    // `rotate` locals, Rank from Vibe::Get, the costumes through the counted copy, Voice is
-    // capped at 0x1f characters, and Relations is cleared and refilled from Vibe::Get's
-    // array. The relation array is then freed on both the SP and the MP path.
-    if (!SinglePlayer()) {
-        PlayerData::SavedCharacter& record =
-            SavedCharacters[SelectedCharacter];
-        record.HullStatus = RelativeHealth;
-        record.Equipment = Equipment;
-        record.EquipIDGenerator = EquipIDGenerator;
-        record.CollisionGroups = CollisionGroups;
-        record.Money = Cash;
-        record.NumKills = NumKills;
-        record.NumMissionSuccesses = NumMissionSuccesses;
-        record.NumMissionFailures = NumMissionFailures;
-        record.Rank = rank;
-        record.Visits = VisitMap;
-        record.WeaponGroups = WeaponGroupName;
-        record.BaseID = CurrentBase;
-        record.LastBaseID = LastBaseID;
-        record.Position.x = savedPos.x;
-        record.Position.y = savedPos.y;
-        record.Position.z = savedPos.z;
-        for (int i = 0; i < 9; ++i)
-            record.Orientation.e[i / 3][i % 3] = savedOrient.e[i / 3][i % 3];
-        record.ShipArchetype = ShipArchetype;
-        record.LocationID = CurrentLocation;
-        record.SystemID = SystemID;
-        record.MissionLog = MissionLog;
-        record.StartingRing = StartingRing.ID;
-
-        Server_CopyCostumeCounted(record.ComCostume, ComCostume);
-        {
-            // The fixed-string assignment from a char const*; its null arm cannot fire
-            // (the source is an inline buffer).
-            size_t voiceLen = strlen(Voice);
-            if (voiceLen >= 0x20)
-                voiceLen = 0x1f;
-            memcpy(record.Voice.Data, Voice, voiceLen);
-            record.Voice.Data[voiceLen] = '\0';
-            record.Voice.Length = (unsigned)voiceLen;
-        }
-        Server_CopyCostumeCounted(record.BaseCostume, BaseCostume);
-        record.InterfaceValue = InterfaceState;
-
-        record.Relations.clear();
-        for (unsigned int i = 0; i < (unsigned int)relationCount; ++i)
-            record.Relations.push_back(relations[i]);
-    }
+    if (!SinglePlayer())
+        UpdateSavedCharacter(savedPos, savedOrient, rank, relations, relationCount);
 
     operator delete(relations);
     return true;

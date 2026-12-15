@@ -15,6 +15,7 @@
 #include "Common/Archetype.h"
 
 #include <cstddef>
+#include <cstdio>
 #include <list>
 #include <map>
 #include <string>
@@ -393,6 +394,12 @@ private:
     // Build the account directory name (hashed in multiplayer), then its full path.
     void BuildAccountDirName(char* out) const;
     void BuildAccountDir(char* out) const;
+
+    void WriteSaveLocation(FILE* out, Vector& savedPos, Matrix& savedOrient);
+    void WriteSaveShip(FILE* out) const;
+    void WriteRespawnShip(FILE* out);
+    void UpdateSavedCharacter(Vector const& savedPos, Matrix const& savedOrient, unsigned int rank,
+                              ::Reputation::Relation const* relations, unsigned char relationCount);
 
 public:
     // There is no "active" flag and no in-room / in-base flag: occupancy is ClientID != 0
