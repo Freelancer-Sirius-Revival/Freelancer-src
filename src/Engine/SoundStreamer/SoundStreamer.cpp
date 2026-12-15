@@ -263,7 +263,7 @@ unsigned long DACOM_API CSoundStreamer::Release()
     return m_Controlling->Release();
 }
 
-// A missing MP3 codec is reported but does not prevent PCM playback.
+// A null driver lets ACM choose the decoder. OpenAcmStream failures include the file name.
 Genresult DACOM_API CSoundStreamer::Initialize()
 {
     m_DirectSound = nullptr;
@@ -274,8 +274,6 @@ Genresult DACOM_API CSoundStreamer::Initialize()
     m_ThreadFlags = 0;
     // On every Initialize. A previously opened driver is neither checked nor closed.
     g_FraunhoferDriver = OpenFraunhoferDriver();
-    if (g_FraunhoferDriver == nullptr)
-        Fdump(FDUMP_ERROR, 0x32, "StreamingSound: missing MP3 codec?");
     return GR_OK;
 }
 

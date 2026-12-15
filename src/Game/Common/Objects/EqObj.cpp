@@ -47,7 +47,7 @@ namespace
     // The GetTotal* walks count the cloaking device.
     bool s_CloakCountsInTotalHitPoints = true;
     // AddEquippedItem warns about internal equipment given a hardpoint.
-    bool s_WarnInternalOnHardpoint = true;
+    bool s_WarnInternalOnHardpoint = false;
 
     const DecompExtended::Key EQOBJ_KEYS[] = {
         DecompExtended::Bool("Damage", "cloak_counts_in_total_hit_points",
@@ -55,10 +55,9 @@ namespace
                            "On: a cloaking device's hit points count in a ship's total hit "
                            "points, against which the server scales the damage of hazard "
                            "zones."),
-        DecompExtended::Bool("Log", "warn_internal_on_hardpoint", &s_WarnInternalOnHardpoint, true,
+        DecompExtended::Bool("Log", "warn_internal_on_hardpoint", &s_WarnInternalOnHardpoint, false,
                            DecompExtended::SIDE_BOTH,
-                           "On: a loadout item of internal equipment that names a hardpoint "
-                           "writes a warning to the log."),
+                           "Warn when the game ignores a hardpoint on internal equipment."),
     };
 
     DecompExtended::Registration s_EqObjKeysRegistration(EQOBJ_KEYS);

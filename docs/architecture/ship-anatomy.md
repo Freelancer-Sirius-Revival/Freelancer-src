@@ -151,7 +151,7 @@ recipe: tools/harnesses/fl_probe/scenarios/scene_ship_anatomy.ini
 
 Each loadout line creates an [[EquipDesc]]. [[CEqObj::AddEquippedItem]] calls [[CShip::AllocEquip]] for engines, thrusters and tractors, or [[CEqObj::AllocEquip]] for other classes. It multiplies the archetype's hit points by the item's health and connects external equipment to its hardpoint.
 
-Internal equipment has no model or hardpoint. If a loadout specifies a hardpoint for an internal item, the game ignores the mount and can log a warning (`[Log] warn_internal_on_hardpoint`).
+Internal equipment has no model or hardpoint. The game ignores any hardpoint a loadout assigns to an internal item. Set `[Log] warn_internal_on_hardpoint = true` to find these entries in the log.
 
 | Loadout line | Class | Where | Archetype values |
 |---|---|---|---|

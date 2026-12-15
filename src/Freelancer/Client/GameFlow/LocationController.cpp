@@ -318,14 +318,13 @@ namespace
 
     // Whether a base entered without a start location from the server logs a warning ([Log]
     // warn_missing_start_location).
-    bool s_WarnMissingStartLocation = true;
+    bool s_WarnMissingStartLocation = false;
 
     const DecompExtended::Key LOCATION_KEYS[] = {
         DecompExtended::Bool("Log", "warn_missing_start_location", &s_WarnMissingStartLocation,
-                           true, DecompExtended::SIDE_CLIENT,
-                           "Entering a base for which the server set no start room writes the "
-                           "warning 'Failed to get start location' to FLSpew.txt (with a local "
-                           "server only); false leaves the line out."),
+                           false, DecompExtended::SIDE_CLIENT,
+                           "Warn when the local server supplies no start room and the client "
+                           "uses the base's default room."),
     };
 
     DecompExtended::Registration s_LocationKeysRegistration(LOCATION_KEYS);

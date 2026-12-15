@@ -540,8 +540,8 @@ The startup log lists the full paths of loaded files or reports that no file was
 | `spew_file` | text | FLSpew.txt | - | a file or folder name, no path, up to 63 characters | client | File name of the game's log in the user's local data folder. | [Main.cpp](../../src/Freelancer/Client/Core/Main.cpp) |
 | `spew_timestamps` | bool | false | - | true, false | client | Prefix each client log message in FLSpew.txt and the optional console with the local date and time, including milliseconds. | [Main.cpp](../../src/Freelancer/Client/Core/Main.cpp) |
 | `spew_to_console` | bool | false | - | true, false | client | The game opens a console window at start and writes its log lines there too, whether or not spew_log writes the file. Closing that window ends the game. | [Main.cpp](../../src/Freelancer/Client/Core/Main.cpp) |
-| `warn_missing_start_location` | bool | true | - | true, false | client | Entering a base for which the server set no start room writes the warning 'Failed to get start location' to FLSpew.txt (with a local server only); false leaves the line out. | [LocationController.cpp](../../src/Freelancer/Client/GameFlow/LocationController.cpp) |
-| `warn_internal_on_hardpoint` | bool | true | - | true, false | client and server | On: a loadout item of internal equipment that names a hardpoint writes a warning to the log. | [EqObj.cpp](../../src/Game/Common/Objects/EqObj.cpp) |
+| `warn_missing_start_location` | bool | false | - | true, false | client | Warn when the local server supplies no start room and the client uses the base's default room. | [LocationController.cpp](../../src/Freelancer/Client/GameFlow/LocationController.cpp) |
+| `warn_internal_on_hardpoint` | bool | false | - | true, false | client and server | Warn when the game ignores a hardpoint on internal equipment. | [EqObj.cpp](../../src/Game/Common/Objects/EqObj.cpp) |
 
 ## `[Loot]`
 

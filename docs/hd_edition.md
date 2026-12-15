@@ -118,6 +118,8 @@ monitor").
 
 ### From flplusplus
 
+The original game can report a missing MP3 codec when it cannot find the Fraunhofer driver by name, even if another decoder works. [flplusplus suppresses the warning on Wine](https://github.com/FLHDE/flplusplus/blob/master/flplusplus/src/codec.cpp). The decomp lets ACM select a decoder on all systems and reports the affected file if loading fails.
+
 The [flplusplus plugin](https://github.com/FLHDE/flplusplus) applies one `lod_scale` multiplier to three distances. The decomp
 provides separate controls for model detail, the default system draw range (originally 20 km)
 and the object search radius (originally 10 km). HD Edition uses a multiplier of 15, which
@@ -138,6 +140,7 @@ gives 300 km and 150 km respectively. Its `pbubble_scale` corresponds to `[Effec
 | `[Screenshots] format`, `name_with_place` | png, false | File format of screenshots; ship, base and system in the file name. | png, - |
 | `[Saves] reuse_restart_file` | true | Single player loads the existing `Restart.fl`; false writes it anew at every login. Read by the server. | false |
 | `[Log] spew_to_console` | false | The log also goes to a console window. | false |
+| `[Log] warn_missing_start_location` | false | Report when the local server leaves the choice of start room to the base. | false |
 | `[Log] spew_timestamps` | false | Prefix each client log message with local date and time to the millisecond. | second precision |
 | `[ShipPreview] zoom_speed`, `zoom_inverse`, `zoom_min_distance`, `zoom_max_distance` | 3, false, 0, 100 | The mouse wheel zooms the ship previews. | 3, false, 0, 100 |
 | `[Mouse] touchpad_scrolling` | false | Touchpad scrolling acts as the mouse wheel. | false |
@@ -238,7 +241,6 @@ or change nothing until they are used or until the data contains the file they r
 | Ranks | Its source is not available; the meaning of the fields of its `ranks.ini` is not documented. |
 | EULA dialog skipped | The decomp shows the EULA dialog of the original. |
 | Graphics API wrappers and ReShade | Separate programs outside the game's code. |
-| MP3 warnings on Wine | The decomp keeps decoder diagnostics available for troubleshooting. |
 
 ## HD Edition's settings as keys
 

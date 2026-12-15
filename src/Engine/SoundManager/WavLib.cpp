@@ -53,14 +53,11 @@ namespace
         return driver;
     }
 
-    // Unconditional; the caller WavLibAcmDecode tests s_WavLibDriver first. The codec is the
-    // "(advanced)" one, the same as SoundStreamer's.
+    // A null driver lets ACM choose the decoder. FillFromWav reports an actual load failure.
     // Retail: 0x06ee8660
     void WavLibInitAcmDriver()
     {
         s_WavLibDriver = WavLibOpenAcmDriver("Fraunhofer IIS MPEG Layer-3 Codec (advanced)");
-        if (s_WavLibDriver == nullptr)
-            FdumpWavLib(FDUMP_ERROR, 0x20, "StreamingSound: missing MP3 codec?");
     }
 
     // The mapping state WavLibLoad keeps on the stack: file system, map handle, view, mapped
