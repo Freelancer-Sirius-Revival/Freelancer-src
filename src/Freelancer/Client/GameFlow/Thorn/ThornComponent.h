@@ -153,8 +153,8 @@ struct CThornComponent : ICompoundControl,
     // The scene entity whose ambient override the room object takes
     // (CRoomObject::GetAmbientOverride). Base: nothing.
     virtual void SetScene(CThornScene* scene);
-    // The room object's visible, lit, fog and running-lights flags. Base: nothing.
-    virtual void SetFlags(unsigned char visible, unsigned char lit, unsigned char fog,
+    // Apply the Thorn lighting and fog flags to a room object.
+    virtual void SetFlags(unsigned char litAmbient, unsigned char litDynamic, unsigned char fog,
                           unsigned char runningLights);
     // Re-apply the entity's sound state to what plays it. Only CThornSound has a body; the Gf
     // fade tick (CGFScriptManager::Update) sends it to every spawned entity of the playing

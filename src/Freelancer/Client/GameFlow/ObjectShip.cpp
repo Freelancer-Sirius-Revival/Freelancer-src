@@ -297,7 +297,7 @@ CObjectShip::~CObjectShip()
 }
 
 // Retail: 0x0044fd00
-bool CObjectShip::IsVisible()
+bool CObjectShip::UsesRoomAmbient()
 {
     return false;
 }
@@ -761,7 +761,7 @@ CDealerShipObject::~CDealerShipObject()
 }
 
 // Retail: 0x0044fd00
-bool CDealerShipObject::IsVisible()
+bool CDealerShipObject::UsesRoomAmbient()
 {
     return false;
 }

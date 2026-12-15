@@ -40,7 +40,7 @@ struct CThornCompound : CThornComponent
     void Stop() override;
     InstanceIndex GetEngineInstance() override;
     void SetScene(CThornScene* scene) override;
-    void SetFlags(unsigned char visible, unsigned char lit, unsigned char fog,
+    void SetFlags(unsigned char litAmbient, unsigned char litDynamic, unsigned char fog,
                   unsigned char runningLights) override;
 
     // The instance, and its hardpoints re-analyzed. GFScript::SpawnCompound calls it.

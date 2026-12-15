@@ -404,13 +404,13 @@ void CThornCompound::SetScene(CThornScene* scene)
 
 // Only with a room object.
 // Retail: 0x00451ef0
-void CThornCompound::SetFlags(unsigned char visible, unsigned char lit, unsigned char fog,
+void CThornCompound::SetFlags(unsigned char litAmbient, unsigned char litDynamic, unsigned char fog,
                               unsigned char runningLights)
 {
     if (m_Object == nullptr)
         return;
-    m_Object->Visible = visible;
-    m_Object->Lit = lit;
+    m_Object->LitAmbient = litAmbient;
+    m_Object->LitDynamic = litDynamic;
     m_Object->Fog = fog;
     m_Object->RunningLights = runningLights;
 }

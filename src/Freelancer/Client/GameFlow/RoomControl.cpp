@@ -106,8 +106,8 @@ CRoomObject::CRoomObject(CRoomRuntime* inOwner)
     : NoUpdate(0),
       Owner(inOwner),
       AmbientSource(nullptr),
-      Visible(1),
-      Lit(1),
+      LitAmbient(1),
+      LitDynamic(1),
       Fog(1),
       EnvMap(0),
       RunningLights(0),
@@ -147,9 +147,9 @@ bool CRoomObject::Slot1()
 }
 
 // Retail: 0x00444050
-bool CRoomObject::IsVisible()
+bool CRoomObject::UsesRoomAmbient()
 {
-    return Visible != 0;
+    return LitAmbient != 0;
 }
 
 // Retail: 0x00443850
@@ -498,8 +498,8 @@ void CRoomRuntime::LoadProps()
 
         CObjectProp* prop = new CObjectProp(this, data);
         m_Props[m_PropCount] = prop;
-        prop->Visible = record->Visible ? 1 : 0;
-        prop->Lit = record->Lit ? 1 : 0;
+        prop->LitAmbient = record->LitAmbient ? 1 : 0;
+        prop->LitDynamic = record->LitDynamic ? 1 : 0;
         prop->Fog = record->Fog ? 1 : 0;
         prop->RoomMain = record->RoomMain ? 1 : 0;
         prop->LightGroup = record->LightGroup;
@@ -1926,7 +1926,7 @@ void CRoomRuntime::DrawShadow(unsigned long instance, float height, unsigned cha
         appearance->Release();
 }
 
-// Visibility controls ambient light independently of the object's light group.
+// Thorn sets room ambient and dynamic lights independently.
 // Retail: 0x0044ae80
 void CRoomRuntime::LightObject(CRoomObject* object, float characterFill)
 {
@@ -1934,7 +1934,7 @@ void CRoomRuntime::LightObject(CRoomObject* object, float characterFill)
     DALib::g_Pipeline->SetRenderState(D3DRS_FOGENABLE, fog);
 
     // The override is scaled by 1/255 in double.
-    if (!object->IsVisible())
+    if (!object->UsesRoomAmbient())
     {
         GFSetSceneAmbient(0.0f, 0.0f, 0.0f);
     }
@@ -1956,7 +1956,7 @@ void CRoomRuntime::LightObject(CRoomObject* object, float characterFill)
 
     // Lit objects take the best four frame lights of their group, unlit ones clear the light
     // list.
-    if (object->Lit != 0)
+    if (object->LitDynamic != 0)
     {
         const InstanceIndex instance = object->GetEngineInstance();
         GFLightsApplyNearest(m_FrameLights, m_FrameLightCount, instance,

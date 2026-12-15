@@ -50,7 +50,7 @@ struct CThornDeformable : CThornComponent
                    CCharacterObject** outActor) override;
     InstanceIndex GetEngineInstance() override;
     void SetScene(CThornScene* scene) override;
-    void SetFlags(unsigned char visible, unsigned char lit, unsigned char fog,
+    void SetFlags(unsigned char litAmbient, unsigned char litDynamic, unsigned char fog,
                   unsigned char runningLights) override;
 
     // The character instance's frame (world). Caller: GFScript::SpawnDeformable.

@@ -248,9 +248,8 @@ void RoomData::ReadSetScript(char const* relPath)
         int const type = entity->Type;
         unsigned const flags = (unsigned)entity->Flags;
         unsigned long const renderType = ThornGetRenderType(entity, relPath);
-        // Room props take Visible from the ambient lighting flag.
-        bool const lit = (flags & THORN_ENTITY_FLAG_LIT_DYNAMIC) != 0;
-        bool const visible = (flags & THORN_ENTITY_FLAG_LIT_AMBIENT) != 0;
+        bool const litDynamic = (flags & THORN_ENTITY_FLAG_LIT_DYNAMIC) != 0;
+        bool const litAmbient = (flags & THORN_ENTITY_FLAG_LIT_AMBIENT) != 0;
         char const* const categoryName = ThornGetUserString(engine, index, "category");
 
         if (type == THORN_ENTITY_COMPOUND)
@@ -286,7 +285,7 @@ void RoomData::ReadSetScript(char const* relPath)
             bool runningLights = false;
             if (ThornGetUserString(engine, index, "running_lights") != nullptr)
                 runningLights = true;
-            AddSetScriptProp(templateObject, name, category, frame, visible, lit, fog, roomMain,
+            AddSetScriptProp(templateObject, name, category, frame, litAmbient, litDynamic, fog, roomMain,
                                 lightGroup, layer, renderType, loadout, priorityID,
                                 runningLights);
         }
@@ -1231,7 +1230,7 @@ void RoomData::AddSetScriptLight(unsigned long id, Csys const& frame,
 // Copy the strings the prop needs after ReadSetScript releases the script engine.
 // Retail: 0x062759b0
 void RoomData::AddSetScriptProp(char const* templateObject, char const* name, int category,
-                                   Csys const& frame, bool visible, bool lit, bool fog,
+                                   Csys const& frame, bool litAmbient, bool litDynamic, bool fog,
                                    bool roomMain, unsigned char lightGroup, signed char layer,
                                    unsigned long renderType, char const* loadout,
                                    unsigned long priorityID, bool runningLights)
@@ -1241,8 +1240,8 @@ void RoomData::AddSetScriptProp(char const* templateObject, char const* name, in
     MallocStrcpy(const_cast<char**>(&prop->Name), name);
     prop->Category = category;
     prop->Frame = frame;
-    prop->Visible = visible;
-    prop->Lit = lit;
+    prop->LitAmbient = litAmbient;
+    prop->LitDynamic = litDynamic;
     prop->Fog = fog;
     prop->RoomMain = roomMain;
     prop->LightGroup = lightGroup;

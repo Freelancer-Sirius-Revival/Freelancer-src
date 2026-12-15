@@ -56,7 +56,7 @@ struct CRoomObject
     virtual ~CRoomObject();
     // Answers false. Nothing calls it; its purpose is not known.
     virtual bool Slot1();
-    virtual bool IsVisible();
+    virtual bool UsesRoomAmbient();
     virtual void SetFloorHeight(float value);
     virtual float GetFloorHeight();
     virtual void Update(double deltaSeconds) = 0;
@@ -79,8 +79,8 @@ struct CRoomObject
     CRoomRuntime* Owner;          // the room whose Draw draws this object
     // The scene whose ambient colour GetAmbientOverride hands back, or null.
     CThornScene* AmbientSource;
-    unsigned char Visible;       // 1 -- IsVisible; clear means black ambient
-    unsigned char Lit;           // 1 -- LightObject picks lights only when set
+    unsigned char LitAmbient;    // 1 -- accept the room or script ambient colour
+    unsigned char LitDynamic;    // 1 -- apply lights from LightGroup
     unsigned char Fog;           // 1 -- D3DRS_FOGENABLE when room fog is active
     unsigned char EnvMap;        // 0 -- ROOM_RENDER_MESH with "envmapbasic"
     unsigned char RunningLights; // 0 -- flashlights updated and drawn (RoomPropInfo)

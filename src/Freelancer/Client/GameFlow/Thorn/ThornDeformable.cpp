@@ -523,11 +523,11 @@ void CThornDeformable::SetScene(CThornScene* scene)
 
 // No null check.
 // Retail: 0x00452ed0
-void CThornDeformable::SetFlags(unsigned char visible, unsigned char lit, unsigned char fog,
+void CThornDeformable::SetFlags(unsigned char litAmbient, unsigned char litDynamic, unsigned char fog,
                                 unsigned char runningLights)
 {
-    m_Character->Visible = visible;
-    m_Character->Lit = lit;
+    m_Character->LitAmbient = litAmbient;
+    m_Character->LitDynamic = litDynamic;
     m_Character->Fog = fog;
     m_Character->RunningLights = runningLights;
 }

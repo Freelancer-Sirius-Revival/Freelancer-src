@@ -509,8 +509,8 @@ RoomPropInfo::RoomPropInfo()
     : TemplateName(nullptr)
     , Name(nullptr)
     , Category(-1)
-    , Visible(true)
-    , Lit(true)
+    , LitAmbient(true)
+    , LitDynamic(true)
     , Fog(true)
     , RoomMain(false)
     , LightGroup(0)
@@ -536,8 +536,8 @@ RoomPropInfo& RoomPropInfo::operator=(RoomPropInfo const& other)
     Name = other.Name;
     Category = other.Category;
     Frame = other.Frame;
-    Visible = other.Visible;
-    Lit = other.Lit;
+    LitAmbient = other.LitAmbient;
+    LitDynamic = other.LitDynamic;
     Fog = other.Fog;
     RoomMain = other.RoomMain;
     LightGroup = other.LightGroup;
@@ -557,8 +557,8 @@ void RoomPropInfo::Clear()
     Name = nullptr;
     Category = -1;
     Frame.SetIdentity();
-    Visible = true;
-    Lit = true;
+    LitAmbient = true;
+    LitDynamic = true;
     Fog = true;
     RoomMain = false;
     LightGroup = 0;

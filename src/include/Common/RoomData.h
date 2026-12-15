@@ -257,8 +257,8 @@ struct COMMON_API RoomPropInfo
     char const* Name;           // the entity's Name
     int Category;               // PetalInterfaceDatabase::GetCategory("category")
     Csys Frame;                 // the entity's position and orientation
-    bool Visible;              // entity flags bit 1
-    bool Lit;                  // entity flags bit 2
+    bool LitAmbient;           // LIT_AMBIENT
+    bool LitDynamic;           // LIT_DYNAMIC
     bool Fog;                  // no "nofog" user property
     bool RoomMain;             // "hardpoint" user property, or category 0
     unsigned char LightGroup;   // the entity's light group
@@ -459,7 +459,7 @@ private:
     // The parameters in RoomPropInfo field order.
     // retail: add_set_script_Prop
     void AddSetScriptProp(char const* templateObject, char const* name, int category,
-                             Csys const& frame, bool visible, bool lit, bool fog,
+                             Csys const& frame, bool litAmbient, bool litDynamic, bool fog,
                              bool roomMain, unsigned char lightGroup, signed char layer,
                              unsigned long renderType, char const* loadout,
                              unsigned long priorityID, bool runningLights);
