@@ -184,6 +184,14 @@ Set `[WeaponGroups] explicit_assignment = false` for automatic editing and `[Sta
 
 The original weapon list shows ammunition without a countdown. The decomp keeps that default. Set `[StatusPanel] show_refire_delay = true` to display the remaining seconds for delays of at least one second.
 
+### Character lighting on battleship decks
+
+**Original.** On the Osiris, two spotlights shine from opposite sides of the deck. With no ambient light, parts of a face receive almost no light from either side. As Orillion turns, a jagged dark band moves across his face.
+
+**Decomp.** When two spotlights shine on a character from more than 120 degrees apart and the character receives no room ambient light, the client adds soft fill light. The weaker spotlight limits its brightness. The room and ship keep their original lighting.
+
+Set `[Lighting] character_spotlight_fill` in `decomp_extended.ini` to adjust the strength from 0 to 1. The default is 0.55 and 0 restores the original lighting.
+
 ### Client: an object is lit by up to 8 lights
 
 **Original.** The client sorts lights by range and uses the four with the longest reach. In New York (`Li01`), the system light and three planet and moon lights can fill all four slots. Nearby explosions then have no effect on the ship's lighting.

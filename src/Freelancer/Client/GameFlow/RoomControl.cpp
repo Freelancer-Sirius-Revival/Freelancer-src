@@ -1928,7 +1928,7 @@ void CRoomRuntime::DrawShadow(unsigned long instance, float height, unsigned cha
 
 // Visibility controls ambient light independently of the object's light group.
 // Retail: 0x0044ae80
-void CRoomRuntime::LightObject(CRoomObject* object)
+void CRoomRuntime::LightObject(CRoomObject* object, float characterFill)
 {
     int const fog = (GFFogIsActive() && object->Fog != 0) ? 1 : 0;
     DALib::g_Pipeline->SetRenderState(D3DRS_FOGENABLE, fog);
@@ -1960,7 +1960,7 @@ void CRoomRuntime::LightObject(CRoomObject* object)
     {
         const InstanceIndex instance = object->GetEngineInstance();
         GFLightsApplyNearest(m_FrameLights, m_FrameLightCount, instance,
-                             object->LightGroup, m_Camera);
+                             object->LightGroup, m_Camera, characterFill);
         return;
     }
     CEngineLight::ClearRegisteredList();

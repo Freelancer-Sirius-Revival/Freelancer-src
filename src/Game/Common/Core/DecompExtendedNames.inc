@@ -243,6 +243,7 @@
 {"LeadMarks", "colour"},
 {"Lighting", "ambient_tint"},
 {"Lighting", "room_ambient_scale"},
+{"Lighting", "character_spotlight_fill"},
 {"Lighting", "object_light_count"},
 {"Log", "stream_source_errors"},
 {"Log", "spew_log"},

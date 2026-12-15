@@ -529,6 +529,7 @@ The startup log lists the full paths of loaded files or reports that no file was
 |---|---|---|---|---|---|---|---|
 | `ambient_tint` | colour | 255, 255, 255 | - | r, g, b, each 0 to 255 | client | Tint of the ambient light the game sets for cutscenes, the ship views of the dealers, the jump tunnel, asteroid fields and the comm window: each channel is scaled by the tint's value / 255. | [EngineLight.cpp](../../src/Freelancer/Client/Common/Graphics/EngineLight.cpp) |
 | `room_ambient_scale` | double | 1 | factor | 0 to 100 | client | Brightness factor of the ambient light of lit objects in base rooms: the room's ambient plus the ambient parts of the nearest lights; each colour channel stays at most 255. | [EngineLight.cpp](../../src/Freelancer/Client/Common/Graphics/EngineLight.cpp) |
+| `character_spotlight_fill` | float | 0.55 | factor | 0 to 1 | client | Soften dark bands on characters lit by opposing spotlights without ambient light. Zero restores the original lighting. | [CharacterObject.cpp](../../src/Freelancer/Client/GameFlow/CharacterObject.cpp) |
 | `object_light_count` | int | 8 | lights | 1 to 8 | client | Maximum lights per object. The client prioritises nearby system and effect lights by range, longest first. Short-range lights from shots and explosions drop out first. | [SceneObjDraw.cpp](../../src/Freelancer/Client/Space/SceneObjDraw.cpp) |
 
 ## `[Log]`

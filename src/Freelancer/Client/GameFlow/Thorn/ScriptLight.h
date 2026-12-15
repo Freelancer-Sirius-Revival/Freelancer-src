@@ -78,11 +78,10 @@ void GFLightsSelectNearest(GFLightWrapper* const* list, int count, float const* 
                            float radius, unsigned char group, int maxCount,
                            CEngineLight** outLights, float* outScores, int* inOutCount);
 
-// The up to four best lights of group for the engine instance's position, applied through
-// EngineLightApplyList with the camera and no position.
+// Apply up to four lights from this group. Only character draws request spotlight fill.
 struct ICamera;
 void GFLightsApplyNearest(GFLightWrapper* const* list, int count, InstanceIndex instance,
-                          unsigned char group, ICamera* camera);
+                          unsigned char group, ICamera* camera, float characterFill);
 
 struct CThornLight : CThornComponent
 {
