@@ -79,27 +79,7 @@ namespace AlchemyImpl
     Genresult DACOM_API CFXPerpAppearance::UpdateNode(float dt)
     {
         g_PerpDrawContext.ResetPrimCounters();
-        m_Age = (float)((double)dt + m_Age);
-        if (m_EmitterRefCount == 0 && m_InstanceListHead == nullptr)
-            m_NodeFlags |= NODE_FLAG_LIFETIME_OVER;
-        const NameKey key = {"???", m_Descriptor->TextureCRC};
-        m_Texture.SetTexture(&key);
-        if (m_Texture.GetHandle() == -1)
-            m_Texture.Resolve();
-        if ((m_Descriptor->Flags & APP_FLAG_USE_COMMON_TEX_FRAME) != 0)
-        {
-            const float position = (float)ForwardAppearanceSingleEval(
-                m_Descriptor->AxisOverrideRamp, m_AppearanceOuterTime, m_Age);
-            if (m_Texture.GetFrameCount() != 1 && m_Texture.GetHandle() != -1)
-            {
-                const std::uint32_t span = m_Texture.GetFrameCount() - 1u;
-                ITextureLibrary2* const library = g_TextureLibrary;
-                const std::int64_t frame = (std::int64_t)((double)span * position);
-                m_Texture.FetchFrame(library, (int)frame);
-            }
-        }
-        else if (m_Texture.GetFrameCount() != 1)
-            m_Texture.Advance(dt);
+        UpdateSpriteTexture(dt, &CAppearanceRampDescriptor::AxisOverrideRamp);
         ApplyFieldsToPool(this, false);
         IntegratePool(this, &g_PoolPerp, dt);
         return GR_OK;
@@ -254,192 +234,14 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
-    // Build each quad perpendicular to its velocity. Save the new axis for the next draw.
 #pragma float_control(except, on, push)
-    // Retail: 0x06233330
-    void CFXPerpAppearance::FillGeometry()
+    namespace
     {
-        const float TINY_LENGTH = 1e-6f;
-        const float TINY_AXIS_SQUARED = 9.999999e-9f;
-        const float FACING_CULL = 0.9848077f;      // cos 10 degrees
-        const float FACING_FADE = 0.8660254f;      // cos 30 degrees
-        const float FACING_FADE_SCALE = 8.418759f;  // 1 / (FACING_CULL - FACING_FADE)
-
-        ++g_DrawCounters[DRAW_COUNTER_PERP];
-        PooledParticle* particle = m_InstanceListHead;
-        const bool frameLookup = m_Texture.GetFrameCount() != 1 && (m_Descriptor->Flags & APP_FLAG_USE_COMMON_TEX_FRAME) == 0;
-        const bool cameraFade = (m_Descriptor->Flags & APP_FLAG_VIEWING_ANGLE_FADE) != 0;
-        Transform invNode;
-        float inverseW;
-        ComputeGeneralInverseTransform(m_NodeWorldXform,
-                                       invNode, inverseW);
-        float frameBlock[TEXTURE_FRAME_WORDS];
-        std::memcpy(frameBlock, m_Texture.GetFrame(), sizeof(frameBlock));
-        if ((m_Descriptor->Flags & APP_FLAG_FLIP_TEX_U) != 0)
+        // The two diagonals use different Z precision. Keep the unrounded axis for the sum only.
+        void StorePerpQuad(const Vector& position, const Vector& newAxis, double normalizedX,
+                           float normalizedY, float normalizedZ, float halfSize,
+                           unsigned long diffuse, const float* frameBlock)
         {
-            std::uint32_t previous;
-            std::memcpy(&previous, &frameBlock[TEXTURE_FRAME_U1], sizeof(previous));
-            frameBlock[TEXTURE_FRAME_U1] = (float)LoadAppearanceScalar(frameBlock[TEXTURE_FRAME_U0]);
-            std::memcpy(&frameBlock[TEXTURE_FRAME_U0], &previous, sizeof(previous));
-        }
-        if ((m_Descriptor->Flags & APP_FLAG_FLIP_TEX_V) != 0)
-        {
-            std::uint32_t previous;
-            std::memcpy(&previous, &frameBlock[TEXTURE_FRAME_V1], sizeof(previous));
-            frameBlock[TEXTURE_FRAME_V1] = (float)LoadAppearanceScalar(frameBlock[TEXTURE_FRAME_V0]);
-            std::memcpy(&frameBlock[TEXTURE_FRAME_V0], &previous, sizeof(previous));
-        }
-        std::int32_t lastFrame = -1;
-        ICamera* const camera = g_DrawCookie;
-        Vector cameraPosition = *camera->GetPosition();
-        const float scale = (float)ForwardAppearanceSingleEval(
-            m_Descriptor->EffectScaleRamp, m_AppearanceOuterTime, m_LODInput);
-
-        for (; particle != nullptr; particle = particle->Next)
-        {
-            const float innerTime = (float)((double)particle->Age * particle->InvDuration);
-            float alpha = (float)ForwardAppearanceSingleEval(
-                m_Descriptor->AlphaRamp, m_AppearanceOuterTime, innerTime);
-            const double unroundedHalfSize = (ForwardAppearanceSingleEval(
-                m_Descriptor->PrimarySizeRamp, m_AppearanceOuterTime, innerTime) * scale) * 0.5;
-            const float halfSize = (float)unroundedHalfSize;
-            // Only an ordered less-or-equal skips; unordered continues.
-            if (unroundedHalfSize <= TINY_LENGTH || alpha <= TINY_LENGTH)
-                continue;
-
-            Vector* const axis = &static_cast<PooledPerpParticle*>(particle)->Axis;
-            Vector velocity = particle->Vel;
-            Vector previousAxis = *axis;
-            const double velocitySquared = (((double)velocity.x * velocity.x) +
-                ((double)velocity.z * velocity.z)) + ((double)velocity.y * velocity.y);
-            const float roundedVelocitySquared = (float)velocitySquared;
-            const std::int32_t velocityBits = BitCast<std::int32_t>(roundedVelocitySquared);
-            const std::uint32_t velocityGuessBits = INV_SQRT_SEED - (std::uint32_t)(velocityBits >> 1);
-            const float velocityGuess = BitCast<float>(velocityGuessBits);
-            const double velocityInverse = (1.5 - ((((double)velocityGuess * velocityGuess) *
-                velocitySquared) * 0.5)) * velocityGuess;
-            const double velocityLength = velocitySquared * velocityInverse;
-            if (!(velocityLength <= TINY_LENGTH))
-            {
-                const double inverseLength = 1.0 / velocityLength;
-                velocity.x = (float)((double)velocity.x * inverseLength);
-                velocity.y = (float)((double)velocity.y * inverseLength);
-                velocity.z = (float)((double)velocity.z * inverseLength);
-            }
-            else
-            {
-                velocity = {0.0f, 1.0f, 0.0f};
-                const double differenceX = -(double)previousAxis.x;
-                const double differenceY = 1.0 - previousAxis.y;
-                const double differenceZ = -(double)previousAxis.z;
-                if (differenceX * differenceX <= TINY_AXIS_SQUARED &&
-                    differenceY * differenceY <= TINY_AXIS_SQUARED &&
-                    differenceZ * differenceZ <= TINY_AXIS_SQUARED)
-                {
-                    velocity.x = 1.0f;
-                    velocity.y = 0.0f;
-                }
-            }
-            Vector position = particle->Pos;
-            if (cameraFade)
-            {
-                Vector localCamera;
-                Shared3DMath()->TransformXform(localCamera, invNode, cameraPosition);
-                Vector toCamera;
-                toCamera.x = (float)((double)localCamera.x - position.x);
-                toCamera.y = (float)((double)localCamera.y - position.y);
-                toCamera.z = (float)((double)localCamera.z - position.z);
-                const double cameraSquared = (((double)toCamera.x * toCamera.x) +
-                    ((double)toCamera.z * toCamera.z)) + ((double)toCamera.y * toCamera.y);
-                const float roundedCameraSquared = (float)cameraSquared;
-                const std::int32_t cameraBits = BitCast<std::int32_t>(roundedCameraSquared);
-                const std::uint32_t cameraGuessBits = INV_SQRT_SEED - (std::uint32_t)(cameraBits >> 1);
-                const float cameraGuess = BitCast<float>(cameraGuessBits);
-                const double cameraInverse = (1.5 - ((((double)cameraGuess * cameraGuess) *
-                    cameraSquared) * 0.5)) * cameraGuess;
-                const double cameraLength = cameraSquared * cameraInverse;
-                if (!(cameraLength <= TINY_LENGTH))
-                {
-                    const double inverseLength = 1.0 / cameraLength;
-                    toCamera.x = (float)((double)toCamera.x * inverseLength);
-                    toCamera.y = (float)((double)toCamera.y * inverseLength);
-                    toCamera.z = (float)((double)toCamera.z * inverseLength);
-                }
-                else
-                {
-                    toCamera = {0.0f, 1.0f, 0.0f};
-                }
-                const double dot = (((double)toCamera.x * velocity.x) +
-                    ((double)toCamera.z * velocity.z)) + ((double)toCamera.y * velocity.y);
-                const double unroundedFacing = 1.0 - std::fabs(dot);
-                const float facing = (float)unroundedFacing;
-                // Only an ordered greater skips, tested on the unrounded value.
-                if (unroundedFacing > FACING_CULL)
-                    continue;
-                if (facing > FACING_FADE)
-                {
-                    const double fade = ((double)FACING_CULL - facing) * FACING_FADE_SCALE;
-                    alpha = (float)(((double)alpha * fade) * fade);
-                }
-                if (alpha <= TINY_LENGTH)
-                    continue;
-            }
-            const unsigned long packedColor = ForwardAppearanceColorEval(
-                m_Descriptor->ColorRamp, m_AppearanceOuterTime, innerTime);
-            const std::int64_t alphaInteger = (std::int64_t)((double)alpha * 255.0f);
-            const unsigned long diffuse = packedColor | ((unsigned long)alphaInteger << 24);
-            if (frameLookup)
-            {
-                const double framePosition = ForwardAppearanceSingleEval(
-                    m_Descriptor->TexFrameRamp, m_AppearanceOuterTime, innerTime);
-                const std::int32_t frameCountMinusOne = (std::int32_t)(m_Texture.GetFrameCount() - 1u);
-                const std::int64_t frameInteger = (std::int64_t)(framePosition * frameCountMinusOne);
-                const std::int32_t frame = (std::int32_t)frameInteger;
-                if (frame != lastFrame)
-                {
-                    lastFrame = frame;
-                    m_Texture.LookupFrame(frame, frameBlock);
-                    if ((m_Descriptor->Flags & APP_FLAG_FLIP_TEX_U) != 0)
-                    {
-                        std::uint32_t previous;
-                        std::memcpy(&previous, &frameBlock[TEXTURE_FRAME_U0], sizeof(previous));
-                        frameBlock[TEXTURE_FRAME_U0] = (float)LoadAppearanceScalar(frameBlock[TEXTURE_FRAME_U1]);
-                        std::memcpy(&frameBlock[TEXTURE_FRAME_U1], &previous, sizeof(previous));
-                    }
-                    if ((m_Descriptor->Flags & APP_FLAG_FLIP_TEX_V) != 0)
-                    {
-                        std::uint32_t previous;
-                        std::memcpy(&previous, &frameBlock[TEXTURE_FRAME_V0], sizeof(previous));
-                        frameBlock[TEXTURE_FRAME_V0] = (float)LoadAppearanceScalar(frameBlock[TEXTURE_FRAME_V1]);
-                        std::memcpy(&frameBlock[TEXTURE_FRAME_V1], &previous, sizeof(previous));
-                    }
-                }
-            }
-            const float normalX = (float)(((double)velocity.z * previousAxis.y) -
-                ((double)velocity.y * previousAxis.z));
-            const float normalY = (float)(((double)previousAxis.z * velocity.x) -
-                ((double)velocity.z * previousAxis.x));
-            const float normalZ = (float)(((double)velocity.y * previousAxis.x) -
-                ((double)previousAxis.y * velocity.x));
-            const float normalSquared = (float)((((double)normalX * normalX) +
-                ((double)normalZ * normalZ)) + ((double)normalY * normalY));
-            const std::int32_t normalBits = BitCast<std::int32_t>(normalSquared);
-            const std::uint32_t normalGuessBits = INV_SQRT_SEED - (std::uint32_t)(normalBits >> 1);
-            const float normalGuess = BitCast<float>(normalGuessBits);
-            const double normalInverse = (1.5 - ((((double)normalGuess * normalGuess) *
-                normalSquared) * 0.5)) * normalGuess;
-            const double normalizedX = (double)normalX * normalInverse;
-            const float normalizedY = (float)((double)normalY * normalInverse);
-            const double unroundedNormalizedZ = (double)normalZ * normalInverse;
-            const float normalizedZ = (float)unroundedNormalizedZ;
-            Vector newAxis;
-            newAxis.x = (float)((unroundedNormalizedZ * velocity.y) -
-                ((double)normalizedY * velocity.z));
-            newAxis.y = (float)(((double)velocity.z * normalizedX) -
-                ((double)normalizedZ * velocity.x));
-            newAxis.z = (float)(((double)normalizedY * velocity.x) -
-                ((double)velocity.y * normalizedX));
-            *axis = newAxis;
             const float scaledNormalX = (float)(normalizedX * halfSize);
             const float scaledNormalY = (float)((double)normalizedY * halfSize);
             const float scaledNormalZ = (float)((double)normalizedZ * halfSize);
@@ -527,6 +329,141 @@ namespace AlchemyImpl
                 context.VertCount = (unsigned short)(context.VertCount + 1);
             }
             StoreQuadIndices(context, indexA, indexB, indexC, indexD);
+        }
+    } // namespace
+
+    // Build each quad perpendicular to its velocity. Save the new axis for the next draw.
+    // Retail: 0x06233330
+    void CFXPerpAppearance::FillGeometry()
+    {
+        const float TINY_LENGTH = 1e-6f;
+        const float TINY_AXIS_SQUARED = 9.999999e-9f;
+        const float FACING_CULL = 0.9848077f;      // cos 10 degrees
+        const float FACING_FADE = 0.8660254f;      // cos 30 degrees
+        const float FACING_FADE_SCALE = 8.418759f;  // 1 / (FACING_CULL - FACING_FADE)
+
+        ++g_DrawCounters[DRAW_COUNTER_PERP];
+        PooledParticle* particle = m_InstanceListHead;
+        const bool frameLookup = UsesParticleFrames();
+        const bool cameraFade = (m_Descriptor->Flags & APP_FLAG_VIEWING_ANGLE_FADE) != 0;
+        Transform invNode;
+        float inverseW;
+        ComputeGeneralInverseTransform(m_NodeWorldXform,
+                                       invNode, inverseW);
+        float frameBlock[TEXTURE_FRAME_WORDS];
+        LoadSpriteFrame(frameBlock);
+        int lastFrame = -1;
+        ICamera* const camera = g_DrawCookie;
+        Vector cameraPosition = *camera->GetPosition();
+        const float scale = (float)ForwardAppearanceSingleEval(
+            m_Descriptor->EffectScaleRamp, m_AppearanceOuterTime, m_LODInput);
+
+        for (; particle != nullptr; particle = particle->Next)
+        {
+            const float innerTime = (float)((double)particle->Age * particle->InvDuration);
+            float alpha = (float)ForwardAppearanceSingleEval(
+                m_Descriptor->AlphaRamp, m_AppearanceOuterTime, innerTime);
+            const double unroundedHalfSize = (ForwardAppearanceSingleEval(
+                m_Descriptor->PrimarySizeRamp, m_AppearanceOuterTime, innerTime) * scale) * 0.5;
+            const float halfSize = (float)unroundedHalfSize;
+            // Only an ordered less-or-equal skips; unordered continues.
+            if (unroundedHalfSize <= TINY_LENGTH || alpha <= TINY_LENGTH)
+                continue;
+
+            Vector* const axis = &static_cast<PooledPerpParticle*>(particle)->Axis;
+            Vector velocity = particle->Vel;
+            Vector previousAxis = *axis;
+            const double velocitySquared = (((double)velocity.x * velocity.x) +
+                ((double)velocity.z * velocity.z)) + ((double)velocity.y * velocity.y);
+            const float roundedVelocitySquared = (float)velocitySquared;
+            const double velocityInverse = AppearanceInverseLength(velocitySquared, roundedVelocitySquared);
+            const double velocityLength = velocitySquared * velocityInverse;
+            if (!(velocityLength <= TINY_LENGTH))
+            {
+                const double inverseLength = 1.0 / velocityLength;
+                velocity.x = (float)((double)velocity.x * inverseLength);
+                velocity.y = (float)((double)velocity.y * inverseLength);
+                velocity.z = (float)((double)velocity.z * inverseLength);
+            }
+            else
+            {
+                velocity = {0.0f, 1.0f, 0.0f};
+                const double differenceX = -(double)previousAxis.x;
+                const double differenceY = 1.0 - previousAxis.y;
+                const double differenceZ = -(double)previousAxis.z;
+                if (differenceX * differenceX <= TINY_AXIS_SQUARED &&
+                    differenceY * differenceY <= TINY_AXIS_SQUARED &&
+                    differenceZ * differenceZ <= TINY_AXIS_SQUARED)
+                {
+                    velocity.x = 1.0f;
+                    velocity.y = 0.0f;
+                }
+            }
+            Vector position = particle->Pos;
+            if (cameraFade)
+            {
+                Vector localCamera;
+                Shared3DMath()->TransformXform(localCamera, invNode, cameraPosition);
+                Vector toCamera;
+                toCamera.x = (float)((double)localCamera.x - position.x);
+                toCamera.y = (float)((double)localCamera.y - position.y);
+                toCamera.z = (float)((double)localCamera.z - position.z);
+                const double cameraSquared = (((double)toCamera.x * toCamera.x) +
+                    ((double)toCamera.z * toCamera.z)) + ((double)toCamera.y * toCamera.y);
+                const float roundedCameraSquared = (float)cameraSquared;
+                const double cameraInverse = AppearanceInverseLength(cameraSquared, roundedCameraSquared);
+                const double cameraLength = cameraSquared * cameraInverse;
+                if (!(cameraLength <= TINY_LENGTH))
+                {
+                    const double inverseLength = 1.0 / cameraLength;
+                    toCamera.x = (float)((double)toCamera.x * inverseLength);
+                    toCamera.y = (float)((double)toCamera.y * inverseLength);
+                    toCamera.z = (float)((double)toCamera.z * inverseLength);
+                }
+                else
+                {
+                    toCamera = {0.0f, 1.0f, 0.0f};
+                }
+                const double dot = (((double)toCamera.x * velocity.x) +
+                    ((double)toCamera.z * velocity.z)) + ((double)toCamera.y * velocity.y);
+                const double unroundedFacing = 1.0 - std::fabs(dot);
+                const float facing = (float)unroundedFacing;
+                // Only an ordered greater skips, tested on the unrounded value.
+                if (unroundedFacing > FACING_CULL)
+                    continue;
+                if (facing > FACING_FADE)
+                {
+                    const double fade = ((double)FACING_CULL - facing) * FACING_FADE_SCALE;
+                    alpha = (float)(((double)alpha * fade) * fade);
+                }
+                if (alpha <= TINY_LENGTH)
+                    continue;
+            }
+            const unsigned long diffuse = ParticleDiffuse(innerTime, alpha);
+            if (frameLookup)
+                UpdateParticleFrame(m_Descriptor->TexFrameRamp, innerTime, lastFrame, frameBlock);
+            const float normalX = (float)(((double)velocity.z * previousAxis.y) -
+                ((double)velocity.y * previousAxis.z));
+            const float normalY = (float)(((double)previousAxis.z * velocity.x) -
+                ((double)velocity.z * previousAxis.x));
+            const float normalZ = (float)(((double)velocity.y * previousAxis.x) -
+                ((double)previousAxis.y * velocity.x));
+            const float normalSquared = (float)((((double)normalX * normalX) +
+                ((double)normalZ * normalZ)) + ((double)normalY * normalY));
+            const double normalInverse = AppearanceInverseLength(normalSquared);
+            const double normalizedX = (double)normalX * normalInverse;
+            const float normalizedY = (float)((double)normalY * normalInverse);
+            const double unroundedNormalizedZ = (double)normalZ * normalInverse;
+            const float normalizedZ = (float)unroundedNormalizedZ;
+            Vector newAxis;
+            newAxis.x = (float)((unroundedNormalizedZ * velocity.y) -
+                ((double)normalizedY * velocity.z));
+            newAxis.y = (float)(((double)velocity.z * normalizedX) -
+                ((double)normalizedZ * velocity.x));
+            newAxis.z = (float)(((double)normalizedY * velocity.x) -
+                ((double)velocity.y * normalizedX));
+            *axis = newAxis;
+            StorePerpQuad(position, newAxis, normalizedX, normalizedY, normalizedZ, halfSize, diffuse, frameBlock);
 
         }
     }

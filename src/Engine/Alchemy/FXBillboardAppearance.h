@@ -105,6 +105,14 @@ namespace AlchemyImpl
         // class, filled by the class's builder, adopted.
         void AdoptBillboardSet(void (*build)(CAppearanceRampDescriptor&));
 
+        // The four sprite classes store their common frame ramp in different descriptor fields.
+        void UpdateSpriteTexture(float dt, INestedSingleRamp* CAppearanceRampDescriptor::*commonFrame);
+        bool UsesParticleFrames() const;
+        void LoadSpriteFrame(float* frameBlock) const;
+        // True when a frame change requires new UVs, including the triangle lookup table.
+        bool UpdateParticleFrame(INestedSingleRamp* ramp, const float& innerTime, int& lastFrame, float* frameBlock);
+        unsigned long ParticleDiffuse(const float& innerTime, float alpha) const;
+
     private:
         const BillboardPropertyClass* m_PropertyClass;
     };
@@ -124,7 +132,6 @@ namespace AlchemyImpl
         const float& radius, PerpRectBoundsDistance distanceKind);
     void CallRenderPipelineSetTexture(IRenderPipeline* pipeline, int stage, int handle);
     void CallRenderPipelineSetTransform(IRenderPipeline* pipeline, const Transform* xform);
-    void FlipBasicAppearanceFrame(unsigned long flags, float* frameBlock);
     void StoreQuadIndices(AlDrawContext& context, unsigned short i0, unsigned short i1,
                           unsigned short i2, unsigned short i3);
 

@@ -55,12 +55,7 @@ namespace AlchemyImpl
             const double sumYz = squareY + squareZ;
             const double squareX = (double)difference[0] * difference[0];
             const float lengthSquared = (float)(sumYz + squareX);
-            const std::int32_t lengthBits = BitCast<std::int32_t>(lengthSquared);
-            const std::uint32_t guessBits = INV_SQRT_SEED -
-                (std::uint32_t)(lengthBits >> 1);
-            const float guess = BitCast<float>(guessBits);
-            const double guessSquared = (double)guess * guess;
-            const double inverseLength = (1.5 - ((guessSquared * lengthSquared) * 0.5)) * guess;
+            const double inverseLength = AppearanceInverseLength(lengthSquared);
             const double distance = inverseLength * lengthSquared;
             const float roundedDistance = (float)distance;
             // Each test below takes its branch only for an ordered result.

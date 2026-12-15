@@ -367,11 +367,7 @@ namespace AlchemyImpl
                     float lenSq;
                     StoreAlchemyFpuFloat(lenSq, (((double)uy * uy +
                         (double)ux * ux) + unroundedUz * unroundedUz));
-                    const std::int32_t lengthBits = BitCast<std::int32_t>(lenSq);
-                    const std::uint32_t guessBits = INV_SQRT_SEED - (std::uint32_t)(lengthBits >> 1);
-                    const float guess = BitCast<float>(guessBits);
-                    const double guessSquared = (double)guess * guess;
-                    const double invLen = (1.5 - ((guessSquared * lenSq) * 0.5)) * guess;
+                    const double invLen = AppearanceInverseLength(lenSq);
                     StoreAlchemyFpuFloat(ux, ((double)ux * invLen));
                     StoreAlchemyFpuFloat(uy, ((double)uy * invLen));
                     float uz;

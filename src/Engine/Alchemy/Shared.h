@@ -11,6 +11,7 @@
 
 #include "AlchemyInternal.h"
 #include "NodeLibraryFile.h"
+#include "Decomp/BitCast.h"
 
 
 namespace AlchemyImpl
@@ -101,6 +102,22 @@ namespace AlchemyImpl
     // ---- Particle / math helpers -------------------------------------------
     // Subtract half the float's signed bit pattern to seed the Newton step.
     constexpr int INV_SQRT_SEED = 0x5f3759df;
+
+    // Only the seed uses the rounded squared length. The Newton step uses the full sum
+    // unless the appearance already rounded it while building the particle axis.
+    inline double AppearanceInverseLength(double lengthSquared, const float& rounded)
+    {
+        const std::int32_t bits = BitCast<std::int32_t>(rounded);
+        const std::uint32_t guessBits = INV_SQRT_SEED - (std::uint32_t)(bits >> 1);
+        const float guess = BitCast<float>(guessBits);
+        const double guessSquared = (double)guess * guess;
+        return (1.5 - ((guessSquared * lengthSquared) * 0.5)) * guess;
+    }
+
+    inline double AppearanceInverseLength(const float& lengthSquared)
+    {
+        return AppearanceInverseLength(lengthSquared, lengthSquared);
+    }
 
     void FillIdentity3X3(Matrix* out);
     void LerpVel3(float* vel, const float* target, float alpha);

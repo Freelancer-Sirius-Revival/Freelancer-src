@@ -149,32 +149,12 @@ namespace AlchemyImpl
     {
     }
 
-    // Rect, perp, oriented and dust repeat this body with their own draw counters, frame
-    // ramp and pool.
+    // Apply the fields before integrating the particles for this frame.
     // Retail: 0x06216420
     Genresult DACOM_API CFXBasicAppearance::UpdateNode(float dt)
     {
         g_BasicDrawContext.ResetPrimCounters();
-        m_Age = (float)((double)dt + m_Age);
-        if (m_EmitterRefCount == 0 && m_InstanceListHead == nullptr)
-            m_NodeFlags |= NODE_FLAG_LIFETIME_OVER;
-        const NameKey key = {"???", m_Descriptor->TextureCRC};
-        m_Texture.SetTexture(&key);
-        if (m_Texture.GetHandle() == -1)
-            m_Texture.Resolve();
-        if ((m_Descriptor->Flags & APP_FLAG_USE_COMMON_TEX_FRAME) != 0)
-        {
-            const float position = (float)ForwardAppearanceSingleEval(
-                m_Descriptor->FrameRamp, m_AppearanceOuterTime, m_Age);
-            if (m_Texture.GetFrameCount() != 1 && m_Texture.GetHandle() != -1)
-            {
-                const std::uint32_t span = m_Texture.GetFrameCount() - 1u;
-                const std::int64_t frame = (std::int64_t)((double)span * position);
-                m_Texture.FetchFrame(g_TextureLibrary, (int)frame);
-            }
-        }
-        else if (m_Texture.GetFrameCount() != 1)
-            m_Texture.Advance(dt);
+        UpdateSpriteTexture(dt, &CAppearanceRampDescriptor::FrameRamp);
         ApplyFieldsToPool(this, false);
         IntegratePool(this, &g_PoolBasic, dt);
         return GR_OK;
@@ -344,15 +324,14 @@ namespace AlchemyImpl
         const float scale = (float)scaleValue;
         if (IsZeroBasicScale(scaleValue))
             return;
-        const bool frameLookup = m_Texture.GetFrameCount() != 1 && (m_Descriptor->Flags & APP_FLAG_USE_COMMON_TEX_FRAME) == 0;
+        const bool frameLookup = UsesParticleFrames();
         const bool streak = (m_Descriptor->Flags & APP_FLAG_MOTION_BLUR) != 0;
         ICamera* const camera = g_DrawCookie;
         Transform viewWorld;
         ComposeTransform(&viewWorld, camera->GetViewTransform(), m_NodeWorldXform);
         float frameBlock[TEXTURE_FRAME_WORDS];
-        std::memcpy(frameBlock, m_Texture.GetFrame(), sizeof(frameBlock));
-        FlipBasicAppearanceFrame(m_Descriptor->Flags, frameBlock);
-        std::int32_t lastFrame = -1;
+        LoadSpriteFrame(frameBlock);
+        int lastFrame = -1;
         for (; particle != nullptr; particle = particle->Next)
         {
             Vector c;
@@ -370,10 +349,7 @@ namespace AlchemyImpl
                 m_Descriptor->PrimarySizeRamp, m_AppearanceOuterTime, innerTime) * scale);
             if (alpha < MIN_ALPHA)
                 continue;
-            const unsigned long color = ForwardAppearanceColorEval(
-                m_Descriptor->ColorRamp, m_AppearanceOuterTime, innerTime);
-            const std::int64_t alphaInteger = (std::int64_t)((double)alpha * 255.0);
-            const unsigned long diffuse = color | ((std::uint32_t)alphaInteger << 24);
+            const unsigned long diffuse = ParticleDiffuse(innerTime, alpha);
             const float angle = static_cast<float>(ForwardAppearanceSingleEval(
                 m_Descriptor->TexFrameRamp, m_AppearanceOuterTime, innerTime));
             const float aspect = static_cast<float>(ForwardAppearanceSingleEval(
@@ -381,21 +357,7 @@ namespace AlchemyImpl
             float trig[2];
             ForwardAppearanceSinCos(angle, trig);
             if (frameLookup)
-            {
-                const double framePosition = ForwardAppearanceSingleEval(
-                    m_Descriptor->AxisOverrideRamp, m_AppearanceOuterTime, innerTime);
-                const std::uint32_t countBits = m_Texture.GetFrameCount() - 1u;
-                std::int32_t signedCount;
-                signedCount = (int)countBits;
-                const std::int64_t frameInteger = (std::int64_t)(framePosition * signedCount);
-                const std::int32_t frame = (std::int32_t)frameInteger;
-                if (frame != lastFrame)
-                {
-                    lastFrame = frame;
-                    m_Texture.LookupFrame(frame, frameBlock);
-                    FlipBasicAppearanceFrame(m_Descriptor->Flags, frameBlock);
-                }
-            }
+                UpdateParticleFrame(m_Descriptor->AxisOverrideRamp, innerTime, lastFrame, frameBlock);
             float bx = 0.0f;
             float by = 0.0f;
             float ux;
@@ -418,10 +380,7 @@ namespace AlchemyImpl
                 const double squareA = (double)ua * ua;
                 const double sumBa = squareB + squareA;
                 const float lengthSquared = static_cast<float>(sumBa + uc * uc);
-                const std::int32_t lengthBits = BitCast<std::int32_t>(lengthSquared);
-                const std::uint32_t guessBits = INV_SQRT_SEED - (std::uint32_t)(lengthBits >> 1);
-                const float guess = BitCast<float>(guessBits);
-                const double inverseLength = (1.5 - ((((double)guess * guess) * lengthSquared) * 0.5)) * guess;
+                const double inverseLength = AppearanceInverseLength(lengthSquared);
                 const float normalX = static_cast<float>((double)ua * inverseLength);
                 const float normalY = static_cast<float>((double)ub * inverseLength);
                 const double normalZ = uc * inverseLength;
@@ -511,7 +470,7 @@ namespace AlchemyImpl
     void CFXBasicAppearance::FillTriangleGeometry()
     {
         const PooledParticle* particle = m_InstanceListHead;
-        const bool frameLookup = m_Texture.GetFrameCount() != 1 && (m_Descriptor->Flags & APP_FLAG_USE_COMMON_TEX_FRAME) == 0;
+        const bool frameLookup = UsesParticleFrames();
         ICamera* const camera = g_DrawCookie;
         const Transform* const view = camera->GetViewTransform();
         Transform viewTemporary;
@@ -520,16 +479,14 @@ namespace AlchemyImpl
             m_NodeWorldXform);
         Transform viewWorld = viewTemporary;
         float frameBlock[TEXTURE_FRAME_WORDS];
-        std::memcpy(frameBlock, m_Texture.GetFrame(), sizeof(frameBlock));
-        const CAppearanceRampDescriptor* const initialDescriptor = m_Descriptor;
-        FlipBasicAppearanceFrame(initialDescriptor->Flags, frameBlock);
+        LoadSpriteFrame(frameBlock);
         float triU[3];
         float triV[3];
-        LoadTriangleUVTable(initialDescriptor->Flags, triU, triV);
+        LoadTriangleUVTable(m_Descriptor->Flags, triU, triV);
         MapTriangleUVTable(frameBlock, triU, triV, true, !frameLookup);
         const float scale = (float)ForwardAppearanceSingleEval(
-            initialDescriptor->EffectScaleRamp, m_AppearanceOuterTime, m_LODInput);
-        std::int32_t lastFrame = -1;
+            m_Descriptor->EffectScaleRamp, m_AppearanceOuterTime, m_LODInput);
+        int lastFrame = -1;
         for (; particle != nullptr; particle = particle->Next)
         {
             const float innerTime = (float)((double)particle->InvDuration * particle->Age);
@@ -543,10 +500,7 @@ namespace AlchemyImpl
             Shared3DMath()->TransformXform(c,
                 viewWorld,
                 particle->Pos);
-            const unsigned long color = ForwardAppearanceColorEval(
-                m_Descriptor->ColorRamp, m_AppearanceOuterTime, innerTime);
-            const std::int64_t alphaInteger = (std::int64_t)((double)alpha * 255.0);
-            const unsigned long diffuse = color | ((std::uint32_t)alphaInteger << 24);
+            const unsigned long diffuse = ParticleDiffuse(innerTime, alpha);
             const double doubledSize = (double)size + size;
             const volatile float size2 = (float)doubledSize;
             // The next trig output overwrites this stored product in the original.
@@ -559,24 +513,10 @@ namespace AlchemyImpl
             const float ya = (float)((double)trig[1] * size2);
             const float xb = (float)((double)trig[0] * size);
             const float yb = (float)((double)trig[1] * size);
-            if (frameLookup)
+            if (frameLookup && UpdateParticleFrame(m_Descriptor->AxisOverrideRamp, innerTime, lastFrame, frameBlock))
             {
-                const double framePosition = ForwardAppearanceSingleEval(
-                    m_Descriptor->AxisOverrideRamp, m_AppearanceOuterTime, innerTime);
-                const std::uint32_t countBits = m_Texture.GetFrameCount() - 1u;
-                std::int32_t signedCount;
-                signedCount = (int)countBits;
-                const std::int64_t frameInteger = (std::int64_t)(framePosition * signedCount);
-                const std::int32_t frame = (std::int32_t)frameInteger;
-                if (frame != lastFrame)
-                {
-                    lastFrame = frame;
-                    m_Texture.LookupFrame(frame, frameBlock);
-                    const CAppearanceRampDescriptor* const frameDescriptor = m_Descriptor;
-                    FlipBasicAppearanceFrame(frameDescriptor->Flags, frameBlock);
-                    LoadTriangleUVTable(frameDescriptor->Flags, triU, triV);
-                    MapTriangleUVTable(frameBlock, triU, triV, false);
-                }
+                LoadTriangleUVTable(m_Descriptor->Flags, triU, triV);
+                MapTriangleUVTable(frameBlock, triU, triV, false);
             }
             unsigned short indices[3];
             for (unsigned long corner = 0; corner < 3; ++corner)

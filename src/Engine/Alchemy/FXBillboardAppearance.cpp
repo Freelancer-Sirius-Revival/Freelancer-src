@@ -64,12 +64,7 @@ namespace AlchemyImpl
             roundedLengthSquared = (float)(sumYz + squareX);
             lengthSquared = roundedLengthSquared;
         }
-        const std::int32_t lengthBits = BitCast<std::int32_t>(roundedLengthSquared);
-        const std::uint32_t guessBits = INV_SQRT_SEED -
-            (std::uint32_t)(lengthBits >> 1);
-        const float guess = BitCast<float>(guessBits);
-        const double guessSquared = (double)guess * guess;
-        const double inverseLength = (1.5 - ((guessSquared * lengthSquared) * 0.5)) * guess;
+        const double inverseLength = AppearanceInverseLength(lengthSquared, roundedLengthSquared);
         const double distance = inverseLength * lengthSquared;
         const float roundedDistance = (float)distance;
         // Each test below takes its branch only for an ordered result.
@@ -123,35 +118,36 @@ namespace AlchemyImpl
         pipeline->SetModelview(xform);
     }
 
-    // Frame block {texture, U0, V0, U1, V1}: APP_FLAG_FLIP_TEX_U swaps U0/U1,
-    // APP_FLAG_FLIP_TEX_V swaps V0/V1 (in both the quad and the triangle fill).
-    void FlipBasicAppearanceFrame(unsigned long flags, float* frameBlock)
+    namespace
     {
-        if ((flags & APP_FLAG_FLIP_TEX_U) != 0)
+        // Copy one UV endpoint bit for bit. Only the other passes through a float load.
+        void FlipAxis(float& loaded, float& copied)
         {
-            std::uint32_t previous;
-            std::memcpy(&previous, &frameBlock[TEXTURE_FRAME_U1], sizeof(previous));
-            frameBlock[TEXTURE_FRAME_U1] = (float)LoadAppearanceScalar(frameBlock[TEXTURE_FRAME_U0]);
-            std::memcpy(&frameBlock[TEXTURE_FRAME_U0], &previous, sizeof(previous));
+            const std::uint32_t bits = BitCast<std::uint32_t>(copied);
+            copied = (float)LoadAppearanceScalar(loaded);
+            BitCopy(loaded, bits);
         }
-        if ((flags & APP_FLAG_FLIP_TEX_V) == 0)
-            return;
 
-        std::uint32_t previous;
-        std::memcpy(&previous, &frameBlock[TEXTURE_FRAME_V1], sizeof(previous));
-        frameBlock[TEXTURE_FRAME_V1] = (float)LoadAppearanceScalar(frameBlock[TEXTURE_FRAME_V0]);
-        std::memcpy(&frameBlock[TEXTURE_FRAME_V0], &previous, sizeof(previous));
-    }
+        void FlipFrame(unsigned long flags, float* frameBlock, bool loadEnd)
+        {
+            if ((flags & APP_FLAG_FLIP_TEX_U) != 0)
+            {
+                if (loadEnd)
+                    FlipAxis(frameBlock[TEXTURE_FRAME_U1], frameBlock[TEXTURE_FRAME_U0]);
+                else
+                    FlipAxis(frameBlock[TEXTURE_FRAME_U0], frameBlock[TEXTURE_FRAME_U1]);
+            }
+            if ((flags & APP_FLAG_FLIP_TEX_V) != 0)
+            {
+                if (loadEnd)
+                    FlipAxis(frameBlock[TEXTURE_FRAME_V1], frameBlock[TEXTURE_FRAME_V0]);
+                else
+                    FlipAxis(frameBlock[TEXTURE_FRAME_V0], frameBlock[TEXTURE_FRAME_V1]);
+            }
+        }
+    } // namespace
 
-    // Every fill writes into its OWN class's draw context (g_BasicDrawContext,
-    // g_RectDrawContext, g_PerpDrawContext, g_OrientedDrawContext, g_DustDrawContext,
-    // g_BeamDrawContext). The beam goes through its context's vertex, triangle and quad
-    // stores (StoreBeamRawVertex, StoreBeamTriangle, StoreBeamQuad in FLBeamAppearance.cpp);
-    // the other classes inline the same stores against their context.
-
-    // Quad indices as the list classes inline them: (i3, i2, i1) (i1, i2, i0), skipped when
-    // IndexCount + 5 > requested; the primitive counter += 2 -- SubmitQuadIndices with the
-    // order reversed.
+    // The billboard lists use the opposite winding to SubmitQuadIndices.
     void StoreQuadIndices(AlDrawContext& context, unsigned short i0, unsigned short i1,
                           unsigned short i2, unsigned short i3)
     {
@@ -571,6 +567,69 @@ namespace AlchemyImpl
         CFXBillboardPropertySet* const set = new CFXBillboardPropertySet(m_PropertyClass);
         build(*set);
         AdoptPropertySet(set);
+    }
+
+    void CFXBillboardAppearance::UpdateSpriteTexture(float dt, INestedSingleRamp* CAppearanceRampDescriptor::*commonFrame)
+    {
+        m_Age = (float)((double)dt + m_Age);
+        if (m_EmitterRefCount == 0 && m_InstanceListHead == nullptr)
+            m_NodeFlags |= NODE_FLAG_LIFETIME_OVER;
+
+        const NameKey key = {TEX_NAME_UNKNOWN, m_Descriptor->TextureCRC};
+        m_Texture.SetTexture(&key);
+        if (m_Texture.GetHandle() == -1)
+            m_Texture.Resolve();
+        if ((m_Descriptor->Flags & APP_FLAG_USE_COMMON_TEX_FRAME) == 0)
+        {
+            if (m_Texture.GetFrameCount() != 1)
+                m_Texture.Advance(dt);
+            return;
+        }
+
+        // Common frames follow the node's age. Per-particle frames follow each particle's lifetime.
+        const float position = (float)ForwardAppearanceSingleEval(
+            m_Descriptor->*commonFrame, m_AppearanceOuterTime, m_Age);
+        if (m_Texture.GetFrameCount() != 1 && m_Texture.GetHandle() != -1)
+        {
+            const std::uint32_t span = m_Texture.GetFrameCount() - 1u;
+            const std::int64_t frame = (std::int64_t)((double)span * position);
+            m_Texture.FetchFrame(g_TextureLibrary, (int)frame);
+        }
+    }
+
+    bool CFXBillboardAppearance::UsesParticleFrames() const
+    {
+        return m_Texture.GetFrameCount() != 1 && (m_Descriptor->Flags & APP_FLAG_USE_COMMON_TEX_FRAME) == 0;
+    }
+
+    void CFXBillboardAppearance::LoadSpriteFrame(float* frameBlock) const
+    {
+        std::memcpy(frameBlock, m_Texture.GetFrame(), TEXTURE_FRAME_WORDS * sizeof(float));
+        FlipFrame(m_Descriptor->Flags, frameBlock, false);
+    }
+
+    bool CFXBillboardAppearance::UpdateParticleFrame(INestedSingleRamp* ramp, const float& innerTime,
+                                                    int& lastFrame, float* frameBlock)
+    {
+        const double position = ForwardAppearanceSingleEval(ramp, m_AppearanceOuterTime, innerTime);
+        const std::int32_t span = (std::int32_t)(m_Texture.GetFrameCount() - 1u);
+        const int frame = (int)(std::int64_t)(position * span);
+        if (frame == lastFrame)
+            return false;
+
+        lastFrame = frame;
+        m_Texture.LookupFrame(frame, frameBlock);
+        // Only Perp and Oriented reverse which UV endpoint gets converted on a frame change.
+        const bool loadEnd = m_PropertyClass == &PERP_CLASS || m_PropertyClass == &ORIENTED_CLASS;
+        FlipFrame(m_Descriptor->Flags, frameBlock, loadEnd);
+        return true;
+    }
+
+    unsigned long CFXBillboardAppearance::ParticleDiffuse(const float& innerTime, float alpha) const
+    {
+        const unsigned long color = ForwardAppearanceColorEval(m_Descriptor->ColorRamp, m_AppearanceOuterTime, innerTime);
+        const std::int64_t alphaByte = (std::int64_t)((double)alpha * 255.0);
+        return color | ((unsigned long)alphaByte << 24);
     }
 
     // ---- The six billboard set builders ----
