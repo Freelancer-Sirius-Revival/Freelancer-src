@@ -21,297 +21,242 @@
 #include "Server/SpaceObjInfo.h"
 #include "DACOM/DACOM.h"
 
-#include <cmath>
 #include <cstdint>
 #include <cstring>
 #include <utility>
 #include <string.h>
 
-// Helpers local to this file.
 namespace
 {
-    void CopyRotation(Matrix* dest, Matrix const* source)
+    // Use the voice's first supported gender for a random name. A missing voice
+    // or a voice without either role leaves the choice to the faction.
+    void SetMissionNpcName(CMissionShip const& ship, MsnNpc const& npc, NpcNameParams& name,
+                           CContentNpcShipParams& params)
     {
-        *dest = *source;
-    }
-} // namespace
-
-// Build each ship's parameters before placing the formation around the first slot.
-// Retail: 0x06f15e20
-void CMissionObject::SpawnMissionShipGroup(MissionShipGroup* group)
-{
-    Transform placement;
-    placement.rotation = group->Orientation;
-    placement.translation = group->Position;
-    // Set when the record's formation is unknown; nothing is created then.
-    bool noFormation = false;
-    std::list<CContentNpcShipParams> blocks;
-
-    std::vector<CMissionShip>::iterator ship = group->Ships.begin();
-    for (; ship != group->Ships.end(); ++ship)
-    {
-        // A default block.
-        blocks.push_back(CContentNpcShipParams());
-        CContentNpcShipParams* params = &blocks.back();
-
-        NpcNameParams name;
-
-        std::map<unsigned int, MsnNpc>::iterator npcIt = MissionNpcs.find(ship->NpcID.ID);
-        if (npcIt == MissionNpcs.end())
-        {
-            // No such [NPC]: the new block is dropped again (the size test is retail's).
-            if (!blocks.empty())
-                blocks.pop_back();
-            continue;
-        }
-        MsnNpc* npc = &npcIt->second;
-
-        // The reputation handle of the block. A random name comes from the name tables of the
-        // [NPC]'s affiliation; an affiliation with no [FactionProps] has none, and the ship
-        // takes the [NPC]'s own name.
-        bool randomName = ship->RandomName != 0;
-        if (randomName && GetFactionProps(&npc->Affiliation) == nullptr)
+        bool randomName = ship.RandomName != 0;
+        if (randomName && GetFactionProps(&npc.Affiliation) == nullptr)
         {
             g_Fdump(FDUMP_ERROR,
                     "%s(%d) : *** ERROR: [MsnShip] %s has random_name, but the affiliation 0x%08x "
                     "of its [NPC] 0x%08x has no [FactionProps]; the ship takes the [NPC]'s name\n",
-                    "MissionObjectSpawn.cpp", __LINE__, ship->Nickname.Data, npc->Affiliation,
-                    ship->NpcID.ID);
+                    "MissionObjectSpawn.cpp", __LINE__, ship.Nickname.Data, npc.Affiliation,
+                    ship.NpcID.ID);
             randomName = false;
         }
         if (randomName)
         {
-            // The gender from the [NPC] voice's roles (1, then 2), else from the faction
-            // (PickNpcNameGender).
-            if (npc->Voice == 0)
-            {
-                PickNpcNameGender(npc->Affiliation, &name);
-            }
+            VoiceProperties* const voice = npc.Voice != 0 ? FindVoiceProperties(&npc.Voice) : nullptr;
+            if (voice != nullptr && voice->SupportsRoles(VOICE_GENDER_MALE))
+                name.Gender = VOICE_GENDER_MALE;
+            else if (voice != nullptr && voice->SupportsRoles(VOICE_GENDER_FEMALE))
+                name.Gender = VOICE_GENDER_FEMALE;
             else
-            {
-                VoiceProperties* voice = FindVoiceProperties(&npc->Voice);
-                if (voice == nullptr)
-                    PickNpcNameGender(npc->Affiliation, &name);
-                else if (voice->SupportsRoles(1))
-                    name.Gender = 1;
-                else if (voice->SupportsRoles(2))
-                    name.Gender = 2;
-                else
-                    PickNpcNameGender(npc->Affiliation, &name);
-            }
+                PickNpcNameGender(npc.Affiliation, &name);
+
             NpcNameRequest request;
-            BuildNpcName(npc->Affiliation, &request, &name, false);
-            if (params->ReputationHandle != nullptr)
-            {
-                params->ReputationHandle->Release();
-                params->ReputationHandle = nullptr;
-            }
-            CreateNpcNameReputation(&name, &params->ReputationHandle);
+            BuildNpcName(npc.Affiliation, &request, &name, false);
+        }
+
+        if (params.ReputationHandle != nullptr)
+        {
+            params.ReputationHandle->Release();
+            params.ReputationHandle = nullptr;
+        }
+        if (randomName)
+            CreateNpcNameReputation(&name, &params.ReputationHandle);
+        else
+            CreateMsnNpcReputation(&npc, &params.ReputationHandle);
+    }
+
+    // A missing head selects a full faction costume. The voice has a separate fallback.
+    void SetMissionNpcAppearance(MsnNpc const& npc, int gender, CContentNpcShipParams& params)
+    {
+        params.Voice = npc.Voice;
+        params.CommCostume.CopyFrom(&npc.Appearance);
+
+        bool const needsCostume = (npc.Appearance.PartIDs[COSTUME_HEAD] & ID_VALUE_MASK) == 0;
+        bool const needsVoice = (npc.Voice & ID_VALUE_MASK) == 0;
+        if (!needsCostume && !needsVoice)
+            return;
+
+        CFactionProps* faction = GetFactionProps(&npc.Affiliation);
+        if (faction == nullptr)
+            return;
+        if (needsCostume)
+            faction->PickSpaceCostume(gender, &params.CommCostume);
+        if (needsVoice)
+            faction->PickVoice((unsigned int)gender, &params.Voice);
+    }
+} // namespace
+
+// rel_pos uses the player or a named NPC as the origin. A missing anchor leaves
+// the offset in world coordinates.
+void CMissionObject::ResolveShipPlacement(MissionShipGroup const& group, float radius, Transform& placement)
+{
+    TransformSetIdentity(placement);
+    if (group.RelPos == 0)
+    {
+        placement.rotation = group.Orientation;
+        placement.translation = group.Position;
+    }
+    else
+    {
+        Transform anchor;
+        TransformSetIdentity(anchor);
+        CContentSpaceObj* anchorObject = nullptr;
+        if (_stricmp(group.RelPosObj.Data, "Player") == 0)
+        {
+            if (FindContentPlayerState(PlayerID) != nullptr)
+                anchorObject = PlayerState->GetShipObject();
         }
         else
+            anchorObject = FindNpcByName(&group.RelPosObj);
+
+        if (anchorObject != nullptr)
         {
-            // From the [NPC] block.
-            if (params->ReputationHandle != nullptr)
-            {
-                params->ReputationHandle->Release();
-                params->ReputationHandle = nullptr;
-            }
-            CreateMsnNpcReputation(npc, &params->ReputationHandle);
+            anchorObject->GetPosition(&anchor.translation);
+            anchorObject->GetOrientation(&anchor.rotation);
         }
 
-        params->Nickname = ship->Nickname.Data;
+        if (group.OrientationFlag == 0)
+            PlaceFacingAnchor(&anchor, &group.RelPosHeading, &group.RelPosRange, &placement);
+        else
+        {
+            // With this flag, rel_pos leaves the initial identity rotation intact.
+            GetRelativeSpawnPosition(anchor, group.RelPosHeading, group.RelPosRange, placement.translation);
+        }
+    }
 
-        // The npc_ship_arch from the mission's own table (NpcShipArchs), else from
-        // npcships.ini.
-        NpcShipArch* arch = FindNpcShipArch(&npc->NpcShipArch.ID, &NpcShipArchs);
+    // Check clearance in the player's current system, even for an explicit group system.
+    if (FindContentPlayerState(PlayerID) == nullptr)
+        return;
+    CSystemInfo* const playerSystem = PlayerState->GetSystemRecord();
+    if (playerSystem == nullptr || !(radius > 0.0f))
+        return;
+
+    unsigned int const systemID = playerSystem->GetSystemID();
+    Vector position = placement.translation;
+    bool empty = true;
+    pub::SpaceObj::IsPosEmpty(systemID, position, radius, empty);
+    if (empty)
+        return;
+
+    pub::SpaceObj::GetEmptyPos(systemID, placement, radius, radius, pub::SpaceObj::POS_SEL_3D_VOLUME, position);
+    placement.translation = position;
+}
+
+// init_metabehavior replaces init_objectives with its first guide.
+void CMissionObject::SetInitialShipOrders(CMissionShip const& ship, CContentNpcShipParams& params)
+{
+    std::map<unsigned int, MissionDirectiveList>::iterator objectives = ObjLists.find(ship.InitObjectives.ID);
+    if (objectives != ObjLists.end())
+        params.Directives = objectives->second;
+
+    std::map<unsigned int, MissionMetaBehaviorList>::iterator meta = MetaBehaviors.find(ship.InitMetaBehavior.ID);
+    if (meta == MetaBehaviors.end())
+        return;
+
+    params.Directives.Clear();
+    CGuideDescBase* const guide = meta->second.Items.front();
+    if (params.GuideDesc == guide)
+        return;
+
+    // Assigning a raw guide to the handle does not acquire a reference.
+    if (params.GuideDesc != nullptr)
+    {
+        params.GuideDesc->Release();
+        params.GuideDesc = nullptr;
+    }
+    params.GuideDesc = guide;
+    if (guide != nullptr)
+        guide->AddRef();
+}
+
+// Retail: 0x06f15e20
+void CMissionObject::SpawnMissionShipGroup(MissionShipGroup* group)
+{
+    Transform formationOrigin;
+    formationOrigin.rotation = group->Orientation;
+    formationOrigin.translation = group->Position;
+    std::list<CContentNpcShipParams> blocks;
+    for (CMissionShip const& ship : group->Ships)
+    {
+        blocks.push_back(CContentNpcShipParams());
+        CContentNpcShipParams& params = blocks.back();
+        NpcNameParams name;
+
+        std::map<unsigned int, MsnNpc>::iterator npcIt = MissionNpcs.find(ship.NpcID.ID);
+        if (npcIt == MissionNpcs.end())
+        {
+            blocks.pop_back();
+            continue;
+        }
+        MsnNpc const& npc = npcIt->second;
+        SetMissionNpcName(ship, npc, name, params);
+        params.Nickname = ship.Nickname.Data;
+
+        // A mission's npc_ship_file takes precedence over npcships.ini.
+        NpcShipArch* const arch = FindNpcShipArch(&npc.NpcShipArch.ID, &NpcShipArchs);
         if (arch != nullptr)
+            ApplyNpcShipArch(&params, arch, nullptr, nullptr);
+        else if (!ApplyNpcShipArchByID(&params, &npc.NpcShipArch.ID, nullptr, nullptr))
         {
-            ApplyNpcShipArch(params, arch, nullptr, nullptr);
-        }
-        else if (!ApplyNpcShipArchByID(params, &npc->NpcShipArch.ID, nullptr, nullptr))
-        {
-            // Unknown arch: the block is erased and the ship skipped.
             blocks.pop_back();
             continue;
         }
 
-        params->Voice = npc->Voice;
-        // The count is cut to the accessory slots.
-        params->CommCostume.CopyFrom(&npc->Appearance);
+        SetMissionNpcAppearance(npc, name.Gender, params);
+        Transform placement;
+        ResolveShipPlacement(*group, ship.Radius, placement);
 
-        // No head or no voice: the faction's picks with the name's gender.
-        if ((npc->Appearance.PartIDs[COSTUME_HEAD] & ID_VALUE_MASK) == 0 || (npc->Voice & ID_VALUE_MASK) == 0)
-        {
-            CFactionProps* faction = GetFactionProps(&npc->Affiliation);
-            if (faction != nullptr)
-            {
-                if ((npc->Appearance.PartIDs[COSTUME_HEAD] & ID_VALUE_MASK) == 0)
-                    faction->PickSpaceCostume(name.Gender, &params->CommCostume);
-                if ((npc->Voice & ID_VALUE_MASK) == 0)
-                    faction->PickVoice((unsigned int)name.Gender, &params->Voice);
-            }
-        }
+        // Only slot zero can move the formation origin. If skipped, the group's
+        // original transform remains in effect.
+        if (&ship == &group->Ships.front())
+            formationOrigin = placement;
 
-        Transform local;
-        TransformSetIdentity(local);
-        if (group->RelPos == 0)
-        {
-            local.rotation = group->Orientation;
-            local.translation = group->Position;
-        }
-        else
-        {
-            // The anchor: the player's ship or the NPC named by rel_pos; identity and zero when
-            // there is none.
-            Transform anchor;
-            TransformSetIdentity(anchor);
-            CContentSpaceObj* anchorObject = nullptr;
-            if (_stricmp(group->RelPosObj.Data, "Player") == 0)
-            {
-                if (FindContentPlayerState(PlayerID) != nullptr)
-                    anchorObject = PlayerState->GetShipObject();
-            }
-            else
-            {
-                anchorObject = FindNpcByName(&group->RelPosObj);
-            }
-            if (anchorObject != nullptr)
-            {
-                Vector anchorPosition;
-                anchorObject->GetPosition(&anchorPosition);
-                anchor.translation = anchorPosition;
-                Matrix anchorOrientation;
-                anchorObject->GetOrientation(&anchorOrientation);
-                CopyRotation(&anchor.rotation, &anchorOrientation);
-            }
-
-            if (group->OrientationFlag == 0)
-            {
-                // Placed at the heading / range, facing away from the anchor.
-                PlaceFacingAnchor(&anchor, &group->RelPosHeading, &group->RelPosRange, &local);
-            }
-            else
-            {
-                // The position only; the rotation stays identity.
-                Vector offset;
-                offset.x = (float)(std::cos((double)group->RelPosHeading) *
-                                              group->RelPosRange);
-                offset.y = 0.0f;
-                offset.z = (float)(-(std::sin((double)group->RelPosHeading) *
-                                                group->RelPosRange));
-                Vector position;
-                ContentMathEngine()->TransformXform(position, anchor, offset);
-                local.translation = position;
-            }
-        }
-
-        // A ship with a positive radius is moved to an empty spot when its
-        // position is taken.
-        if (FindContentPlayerState(PlayerID) != nullptr)
-        {
-            CSystemInfo* playerSystem = PlayerState->GetSystemRecord();
-            if (playerSystem != nullptr && ship->Radius > 0.0f)
-            {
-                unsigned int systemID = playerSystem->GetSystemID();
-                Vector position = local.translation;
-                bool empty = true;
-                pub::SpaceObj::IsPosEmpty(systemID, position, ship->Radius, empty);
-                if (!empty)
-                {
-                    Transform base;
-                    base.rotation = local.rotation;
-                    base.translation = position;
-                    pub::SpaceObj::PosSelectionType const selection = pub::SpaceObj::POS_SEL_3D_VOLUME;
-                    pub::SpaceObj::GetEmptyPos(systemID, base, ship->Radius, ship->Radius, selection,
-                                               position);
-                    local.translation = position;
-                }
-            }
-        }
-
-        // The first ship's placement becomes the formation's.
-        if (ship == group->Ships.begin())
-            placement = local;
-
-        params->Position = local.translation;
-        params->Orientation = local.rotation;
-        params->CreationType = NPC_CREATION_MISSION;
-        params->ControllerID = ControllerID;
-        params->LabelIDs = ship->LabelIDs;
-        params->DockIndex = group->ArrivalDockIndex;
-        params->Cargo.clear();
-        std::vector<MissionShipCargo>::iterator cargo = ship->Cargo.begin();
-        for (; cargo != ship->Cargo.end(); ++cargo)
+        params.Position = placement.translation;
+        params.Orientation = placement.rotation;
+        params.CreationType = NPC_CREATION_MISSION;
+        params.ControllerID = ControllerID;
+        params.LabelIDs = ship.LabelIDs;
+        params.DockIndex = group->ArrivalDockIndex;
+        params.Cargo.clear();
+        for (MissionShipCargo const& cargo : ship.Cargo)
         {
             pub::SpaceObj::CargoDesc desc;
-            desc.GoodID = cargo->GoodID;
-            desc.Count = (unsigned int)cargo->Count;
-            params->Cargo.push_back(desc);
+            desc.GoodID = cargo.GoodID;
+            desc.Count = (unsigned int)cargo.Count;
+            params.Cargo.push_back(desc);
         }
-        params->Priority = ship->Priority;
-        params->HitPoints = ship->HitPoints;
+        params.Priority = ship.Priority;
+        params.HitPoints = ship.HitPoints;
 
-        // The first mission ship slot of that nickname takes this slot's jumper flag.
-        CMissionShip* named = FindMissionShip(&params->Nickname);
+        // NPC_SHIP_CREATED looks up the first slot with this nickname.
+        CMissionShip* const named = FindMissionShip(&params.Nickname);
         if (named != nullptr)
-            named->Jumper = ship->Jumper;
-
-        // "init_objectives": the [ObjList]'s directives (ObjLists).
-        std::map<unsigned int, MissionDirectiveList>::iterator objList =
-            ObjLists.find(ship->InitObjectives.ID);
-        if (objList != ObjLists.end())
-            params->Directives = objList->second;
-
-        // "init_metabehavior": the directives are dropped and the [MetaBehavior]'s first
-        // object becomes the block's guide description. Retail reads the first node's value
-        // without an empty test.
-        std::map<unsigned int, MissionMetaBehaviorList>::iterator meta =
-            MetaBehaviors.find(ship->InitMetaBehavior.ID);
-        if (meta == MetaBehaviors.end())
-            continue;
-
-        params->Directives.Clear();
-        CGuideDescBase* desc = meta->second.Items.front();
-        if (params->GuideDesc == desc)
-            continue;
-
-        if (params->GuideDesc != nullptr)
-        {
-            params->GuideDesc->Release();
-            params->GuideDesc = nullptr;
-        }
-        params->GuideDesc = desc;
-        if (desc != nullptr)
-            desc->AddRef();
+            named->Jumper = ship.Jumper;
+        SetInitialShipOrders(ship, params);
     }
 
-    // A named formation lays the blocks out around the placement (the formation is looked up
-    // twice, as in the original); an unknown one stops the creation.
+    bool missingFormation = false;
     if (!group->Formation.IsEmpty())
     {
-        if (FindFormation(&group->Formation.ID) != nullptr)
-            PlaceFormationBlocks(&blocks, FindFormation(&group->Formation.ID), &placement);
+        Formation* const formation = FindFormation(&group->Formation.ID);
+        if (formation != nullptr)
+            PlaceFormationBlocks(&blocks, formation, &formationOrigin);
         else
-            noFormation = true;
+            missingFormation = true;
     }
 
-    // The dock target: the record's ArrivalObjID, or the "arrival_obj" solar.
     unsigned int dockTarget = group->ArrivalObjID;
     if (group->ArrivalObj.Length != 0)
         dockTarget = GetSolarID(&group->ArrivalObj);
 
-    // CreateNpcShips in the record's system, else in the player's.
-    if (group->System != nullptr)
-    {
-        if (!noFormation)
-            group->System->CreateNpcShips(&blocks, dockTarget, nullptr);
-    }
-    else if (FindContentPlayerState(PlayerID) != nullptr)
-    {
-        CSystemInfo* playerSystem = PlayerState->GetSystemRecord();
-        if (playerSystem != nullptr && !noFormation)
-            playerSystem->CreateNpcShips(&blocks, dockTarget, nullptr);
-    }
+    CSystemInfo* system = group->System;
+    if (system == nullptr && FindContentPlayerState(PlayerID) != nullptr)
+        system = PlayerState->GetSystemRecord();
+    if (system != nullptr && !missingFormation)
+        system->CreateNpcShips(&blocks, dockTarget, nullptr);
 }
 
 // Spawn in the player's current system and restore the saved flags for this nickname.

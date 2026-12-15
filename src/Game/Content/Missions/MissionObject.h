@@ -565,12 +565,8 @@ public:
     void RenumberObjectives(unsigned int inPlayerID);
     // inPlayerID is in DockedPlayerIDs.
     bool IsPlayerDocked(unsigned int inPlayerID);
-    // (callers Act_SpawnShip / SpawnShipRel / SpawnFormation, RespawnMissionObjects): one NPC
-    // ship parameter block per ship slot of group (its [NPC] block: reputation from a generated
-    // name or the individual_name, npc_ship_arch, costume / voice, placement, labels, cargo,
-    // init_objectives / init_metabehavior), laid out by the record's formation, created in the
-    // record's system or the player's (CSystemInfo::CreateNpcShips) with the arrival_obj solar as
-    // dock target.
+    // Create the ships in the group's system or the player's current system.
+    // An unknown formation cancels the group. A missing NPC or ship archetype skips one slot.
     void SpawnMissionShipGroup(MissionShipGroup* group);
     // (caller SpawnMissionSolar): create a [MsnSolar] record's solar in
     // the player's system (id = pub::GetNicknameID of its nickname; moved to an empty spot when
@@ -592,6 +588,9 @@ public:
 
 private:
     typedef std::multimap<unsigned int, CContentNpcShip*> FormationNpcs;
+
+    void ResolveShipPlacement(MissionShipGroup const& group, float radius, Transform& placement);
+    void SetInitialShipOrders(CMissionShip const& ship, CContentNpcShipParams& params);
 
     void SaveShipPlacement(MissionShipGroup& group, CContentNpcShip* npc, CSystemInfo* npcSystem,
                            CSystemInfo* playerSystem, bool jumper);

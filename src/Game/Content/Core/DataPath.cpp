@@ -23,17 +23,19 @@ bool __cdecl OpenContentDataINI(char const* relativePath, INIReader* reader)
     return reader->Open(fullPath, false);
 }
 
-// x87 arithmetic is kept in double (the process runs at 53-bit precision); every float store
-// of the original is a float store here.
+void GetRelativeSpawnPosition(Transform const& anchor, float heading, float range, Vector& position)
+{
+    Vector offset = {(float)(std::cos((double)heading) * range), 0.0f,
+                     (float)(-(std::sin((double)heading) * range))};
+    ContentMathEngine()->TransformXform(position, anchor, offset);
+}
+
 // Retail: 0x06f243d0
 void __cdecl PlaceFacingAnchor(Transform const* anchor, float const* heading, float const* range,
                                Transform* out)
 {
-    Vector offset = {(float)(std::cos((double)(*heading)) * *range), 0.0f,
-                     (float)(-(std::sin((double)(*heading)) * *range))};
-
     Vector position;
-    ContentMathEngine()->TransformXform(position, *anchor, offset);
+    GetRelativeSpawnPosition(*anchor, *heading, *range, position);
     out->translation = position;
 
     // Forward = normalize(out position - anchor position). The sum order under the sqrt is

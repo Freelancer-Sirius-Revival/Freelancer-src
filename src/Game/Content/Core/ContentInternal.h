@@ -67,9 +67,9 @@ unsigned char ContentMissionsCannotFail();
 // INIReader::Open(path, false).
 bool __cdecl OpenContentDataINI(char const* relativePath, INIReader* reader);
 
-// DataPath.cpp: out's position is anchor * (cos heading * range, 0, -sin heading * range) and
-// its rotation faces away from anchor's position (the z column points from the anchor to out,
-// y stays in the vertical plane).
+// Transform a heading (radians) and range in the anchor's XZ plane to world space.
+void GetRelativeSpawnPosition(Transform const& anchor, float heading, float range, Vector& position);
+// Also align the positive Z axis with the direction from the anchor to the new position.
 void __cdecl PlaceFacingAnchor(Transform const* anchor, float const* heading, float const* range,
                                Transform* out);
 
