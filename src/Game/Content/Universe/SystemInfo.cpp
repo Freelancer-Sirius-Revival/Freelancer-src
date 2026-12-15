@@ -796,12 +796,12 @@ void CSystemInfo::SetNpcShipsCommEnabled(bool enabled)
 // Helpers local to this file.
 namespace
 {
-    // The distance from a player ship within which an NPC ship keeps its lifetime, in single
-    // player and in multiplayer; beyond it the lifetime runs out faster with the distance.
+    constexpr double NPC_REFILL_LIFETIME = -1.0;
+    constexpr double NPC_MAX_DECAY_RATE = 15.0;
+    constexpr float NPC_LANE_SEGMENT_RADIUS = 2500.0f;
+
     float s_NpcPersistDistanceSp = 2500.0f;
     float s_NpcPersistDistanceMp = 2500.0f;
-    // The distance from the end ring of a lane a player travels within which an NPC ship keeps
-    // its lifetime, in single player and in multiplayer.
     float s_NpcLaneEndPersistDistanceSp = 4000.0f;
     float s_NpcLaneEndPersistDistanceMp = 4000.0f;
 
@@ -835,74 +835,50 @@ namespace
     DecompExtended::Registration s_NpcLifeKeysRegistration(NPC_LIFE_KEYS);
 } // namespace
 
-// One radius variable is rewritten before each call. The decay rate grows from 1 at the
-// persist distance by 0.01 per m, up to 15.
+// Keep traffic around players and along their current trade lanes. Single player
+// also keeps distant ships in view so they cannot vanish in front of the player.
 // Retail: 0x06f73bf0
 double CSystemInfo::GetNpcShipLifeRate(CContentNpcShip* ship)
 {
-    float const playerNear = -1.0f;
     if (ship->IsInTradeLane())
-        return playerNear;
+        return NPC_REFILL_LIFETIME;
 
-    float distanceSq;
-    float radius;
-    float persistDistance;
+    bool const singlePlayer = pub::SinglePlayer();
+    float const persistDistance = singlePlayer ? s_NpcPersistDistanceSp : s_NpcPersistDistanceMp;
     Vector position;
-    if (pub::SinglePlayer())
-    {
-        persistDistance = s_NpcPersistDistanceSp;
-        radius = persistDistance;
-        ship->GetPosition(&position);
-        if (IsPlayerShipNear(&position, &radius, &distanceSq))
-            return playerNear;
+    ship->GetPosition(&position);
+    float distanceSq;
+    if (IsPlayerShipNear(&position, &persistDistance, &distanceSq))
+        return NPC_REFILL_LIFETIME;
 
-        // The IsSeenByPlayerShip loop.
+    if (singlePlayer)
+    {
         float const coneAngle = 70.0f;
         float const maxDistance = 4000.0f;
         ship->GetPosition(&position);
-        for (std::vector<CContentPlayerState*>::iterator it = m_Players.begin(); it != m_Players.end(); ++it)
-        {
-            CContentPlayerShip* playerShip = (*it)->GetShipObject();
-            if (playerShip == nullptr)
-                continue;
-            SpaceObjPlacement placement;
-            playerShip->GetPlacement(&placement);
-            if (IsPointInViewCone(&position, &placement, &maxDistance, &coneAngle))
-                return playerNear;
-        }
-
-        radius = s_NpcLaneEndPersistDistanceSp;
-        ship->GetPosition(&position);
-        if (IsNearPlayerTradeLaneEndRing(&position, &radius))
-            return playerNear;
-    }
-    else
-    {
-        persistDistance = s_NpcPersistDistanceMp;
-        radius = persistDistance;
-        ship->GetPosition(&position);
-        if (IsPlayerShipNear(&position, &radius, &distanceSq))
-            return playerNear;
-        radius = s_NpcLaneEndPersistDistanceMp;
-        ship->GetPosition(&position);
-        if (IsNearPlayerTradeLaneEndRing(&position, &radius))
-            return playerNear;
+        if (IsSeenByPlayerShip(&position, &maxDistance, &coneAngle))
+            return NPC_REFILL_LIFETIME;
     }
 
-    radius = 2500.0f;
+    float const laneEndRadius = singlePlayer ? s_NpcLaneEndPersistDistanceSp : s_NpcLaneEndPersistDistanceMp;
     ship->GetPosition(&position);
-    if (IsNearPlayerTradeLaneSegment(&position, &radius))
-        return playerNear;
+    if (IsNearPlayerTradeLaneEndRing(&position, &laneEndRadius))
+        return NPC_REFILL_LIFETIME;
 
-    // No player ship (distance -1), within the persist distance or unordered gives 15.
+    ship->GetPosition(&position);
+    if (IsNearPlayerTradeLaneSegment(&position, &NPC_LANE_SEGMENT_RADIUS))
+        return NPC_REFILL_LIFETIME;
+
+    // IsPlayerShipNear leaves -1 when no player has a ship in this system.
     if (!(distanceSq > persistDistance * persistDistance))
-        return 15.0f;
-    double const rate = (std::sqrt((double)distanceSq) - (double)persistDistance) * 0.01 + 1.0;
-    if (!(rate > 15.0f))
-        return rate;
-    return 15.0f;
+        return NPC_MAX_DECAY_RATE;
+
+    // Each additional 100 m costs one more second of lifetime per second.
+    double const rate = (std::sqrt((double)distanceSq) - persistDistance) * 0.01 + 1.0;
+    return rate > NPC_MAX_DECAY_RATE ? NPC_MAX_DECAY_RATE : rate;
 }
 
+// Destruction can change the pending list, so collect the distant IDs first.
 // Retail: 0x06f73dd0
 void CSystemInfo::DestroyFlaggedObjectsAwayFromPlayers(float unused)
 {
@@ -933,10 +909,13 @@ void CSystemInfo::DestroyFlaggedObjectsAwayFromPlayers(float unused)
 // Helpers local to this file.
 namespace
 {
-    // The player-target test UpdateNpcShipLives runs twice:
-    // true when the ship of some player of players targets shipID (pub::SpaceObj::GetTarget).
-    // The out value is compared whatever GetTarget returned, as in the original; GetTarget
-    // writes 0 to it first.
+    // Nearby ships keep their longer initial allowance until it starts to run down.
+    void RefillNpcLife(CContentNpcShip* ship)
+    {
+        if (ship->LifeTime < ship->Longevity)
+            ship->LifeTime = ship->Longevity;
+    }
+
     bool IsTargetedByPlayerShip(std::vector<CContentPlayerState*> const& players,
                                 unsigned int shipID)
     {
@@ -971,29 +950,22 @@ void CSystemInfo::UpdateNpcShipLives(float deltaTime)
         // A formation member only has its life refilled.
         if (ship->GetFormationSlot() != 0 && ship->GetFormationID() != NO_FORMATION_ID)
         {
-            if (ship->LifeTime < ship->Longevity)
-                ship->LifeTime = ship->Longevity;
+            RefillNpcLife(ship);
             continue;
         }
         // -1 is immortal.
         if (ship->Longevity == -1.0f)
             continue;
 
-        // The product stays on the x87 stack for the compare and is stored as a float for the
-        // subtraction.
-        double const product = GetNpcShipLifeRate(ship) * deltaTime;
-        float const step = (float)product;
-        if (product < 0.0)
+        double const elapsedLife = GetNpcShipLifeRate(ship) * deltaTime;
+        if (elapsedLife < 0.0)
         {
-            // A player is near: refill as above.
-            if (ship->LifeTime < ship->Longevity)
-                ship->LifeTime = ship->Longevity;
+            RefillNpcLife(ship);
             continue;
         }
-        // Less or unordered: skip.
         if (!(ship->LifeTime >= 0.0f))
             continue;
-        ship->LifeTime = (float)((double)ship->LifeTime - step);
+        ship->LifeTime = (float)((double)ship->LifeTime - (float)elapsedLife);
         // Only a negative life expires.
         if (!(ship->LifeTime < 0.0f))
             continue;
@@ -1008,15 +980,14 @@ void CSystemInfo::UpdateNpcShipLives(float deltaTime)
             continue;
         }
 
-        // The whole formation expires together unless one of its ships is a player's or, in
-        // single player, targeted by a player.
+        // A player in the formation protects the group. In single player the
+        // same applies if the player targets any wingman.
         std::vector<CContentShipBase*> members;
         CollectFormationMembers(&members, ship->GetFormationID());
         bool keep = false;
-        for (std::vector<CContentShipBase*>::iterator member = members.begin();
-             member != members.end(); ++member)
+        for (CContentShipBase* member : members)
         {
-            unsigned int const memberID = (*member)->SpaceObjID;
+            unsigned int const memberID = member->SpaceObjID;
             if (FindContentPlayerStateByShip(&memberID) != nullptr)
             {
                 keep = true;
@@ -1030,14 +1001,13 @@ void CSystemInfo::UpdateNpcShipLives(float deltaTime)
         }
         if (!keep)
         {
-            for (std::vector<CContentShipBase*>::iterator member = members.begin();
-                 member != members.end(); ++member)
-                expired.push_back(*member);
+            for (CContentShipBase* member : members)
+                expired.push_back(member);
         }
     }
 
-    for (std::list<CContentSpaceObj*>::iterator it = expired.begin(); it != expired.end(); ++it)
-        (*it)->DestroySpaceObj();
+    for (CContentSpaceObj* ship : expired)
+        ship->DestroySpaceObj();
 }
 
 // Retail: 0x06f72cb0

@@ -219,12 +219,8 @@ public:
     // Called by the player state with true when the player's combat ends, false when it
     // begins: every object of m_SpaceObjs, taken as an NPC ship, gets SetCommMuted(!enabled).
     void SetNpcShipsCommEnabled(bool enabled);
-    // x87 result in the original: how fast ship's remaining life runs down.
-    // -1 when a player is close: a player ship within 2500, in single player one whose
-    // 70 degree view cone reaches it within 4000, or a lane-travelling player ship's end ring
-    // within 4000 / lane segment within 2500 of it; also -1 when the ship itself is in a
-    // trade lane. Otherwise min(15, (distance to the nearest player ship - 2500) * 0.01 + 1),
-    // 15 when that distance is at most 2500 or no player has a ship.
+    // Seconds of lifetime consumed per second. A negative rate refills the timer.
+
     double GetNpcShipLifeRate(CContentNpcShip* ship);
     // The argument is not read (SpaceSupport passes the tick): the ids of
     // m_DeferredDestroyObjects with no player ship within 10000 are destroyed (DESTROY_VANISH)

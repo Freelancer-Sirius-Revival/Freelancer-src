@@ -252,7 +252,7 @@ Use the INI keys `category`, `headline` and `text` as listed. The corresponding 
 
 ## 7. Save-game sections `[DynBaseInfo]` and `[DynSysInfo]`
 
-On `LOAD_GAME` the Content module receives a reader on the save text and calls `LoadDynBaseInfo` ([BaseDB.cpp:459](../../src/Game/Content/Bases/BaseDB.cpp#L459)) and `LoadDynSysInfo` ([SystemInfo.cpp:1402](../../src/Game/Content/Universe/SystemInfo.cpp#L1402)). Each first rebuilds the whole base or system table from the universe, then scans for its section. The `nickname` value of the section is resolved and looked up in the table, but the result is discarded: no dynamic state is restored from these sections. The matching save-time functions (`SaveContentBases`, `VisitSystemInfos`) walk their tables with empty bodies, so nothing is written for them either.
+On `LOAD_GAME` the Content module receives a reader on the save text and calls `LoadDynBaseInfo` ([BaseDB.cpp:459](../../src/Game/Content/Bases/BaseDB.cpp#L459)) and `LoadDynSysInfo` ([SystemInfo.cpp:1372](../../src/Game/Content/Universe/SystemInfo.cpp#L1372)). Each first rebuilds the whole base or system table from the universe, then scans for its section. The `nickname` value of the section is resolved and looked up in the table, but the result is discarded: no dynamic state is restored from these sections. The matching save-time functions (`SaveContentBases`, `VisitSystemInfos`) walk their tables with empty bodies, so nothing is written for them either.
 
 | Section | Key | Type | Meaning |
 |---|---|---|---|

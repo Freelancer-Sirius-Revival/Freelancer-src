@@ -891,29 +891,44 @@ namespace
         }
     }
 
-    // The formation's orientation from its forward vector, columns right, up, forward (the
-    // shared tail of PlaceCruising / PlaceBuzzing): up = forward x right (each product stored
-    // as a float), normalized.
-    Matrix BuildColumnMatrix(Vector const& right, Vector const& forward, Vector* outUpRaw)
+    // Keep the reciprocal in double until each component is stored.
+    Vector UnitDirection(Vector const& v)
+    {
+        double const inverse = 1.0 / LengthX87(v);
+        Vector result = {(float)(v.x * inverse), (float)(v.y * inverse), (float)(v.z * inverse)};
+        return result;
+    }
+
+    Vector FormationRight(Vector const& forward)
+    {
+        // World up crossed with the flight direction.
+        double const y0 = (double)forward.y * 0.0f;
+        Vector right = {(float)(forward.z - y0),
+                        (float)((double)forward.x * 0.0f - (double)forward.z * 0.0f),
+                        (float)(y0 - forward.x)};
+        return right;
+    }
+
+    Vector FormationUp(Vector const& right, Vector const& forward)
     {
         Vector up;
-        up.x = (float)((double)right.z * forward.y -
-                                  (double)right.y * forward.z);
-        up.y = (float)((double)forward.z * right.x -
-                                  (double)right.z * forward.x);
-        up.z = (float)((double)right.y * forward.x -
-                                  (double)forward.y * right.x);
-        *outUpRaw = up;
-        double const invUp = 1.0 / LengthX87(up);
+        up.x = (float)((double)forward.y * right.z - (double)forward.z * right.y);
+        up.y = (float)((double)forward.z * right.x - (double)forward.x * right.z);
+        up.z = (float)((double)forward.x * right.y - (double)forward.y * right.x);
+        return UnitDirection(up);
+    }
+
+    Matrix BuildColumnMatrix(Vector const& right, Vector const& up, Vector const& forward)
+    {
         Matrix out;
         out.e[0][0] = right.x;
-        out.e[0][1] = (float)(up.x * invUp);
+        out.e[0][1] = up.x;
         out.e[0][2] = forward.x;
         out.e[1][0] = right.y;
-        out.e[1][1] = (float)(up.y * invUp);
+        out.e[1][1] = up.y;
         out.e[1][2] = forward.y;
         out.e[2][0] = right.z;
-        out.e[2][1] = (float)(up.z * invUp);
+        out.e[2][1] = up.z;
         out.e[2][2] = forward.z;
         return out;
     }
@@ -1045,12 +1060,7 @@ namespace
             // The spheres are gathered once (the request's, then the other players' ships).
             if (spheres.empty())
             {
-                for (std::vector<SpacePopExclusionSphere>::const_iterator sphere =
-                         request->ExclusionSpheres.begin();
-                     sphere != request->ExclusionSpheres.end(); ++sphere)
-                {
-                    spheres.push_back(*sphere);
-                }
+                spheres.insert(spheres.end(), request->ExclusionSpheres.begin(), request->ExclusionSpheres.end());
                 AddOtherPlayerSpheres(system, request, &spheres);
             }
             if (!TestExclusionSpheres(&position, &spheres, &TRUE_VALUE, &FALSE_VALUE))
@@ -1108,12 +1118,7 @@ namespace
         if (zone != nullptr)
             zones.push_back(zone);
         AddOtherPlayerSpheres(system, request, &spheres);
-        for (std::vector<SpacePopExclusionSphere>::const_iterator sphere =
-                 request->ExclusionSpheres.begin();
-             sphere != request->ExclusionSpheres.end(); ++sphere)
-        {
-            spheres.push_back(*sphere);
-        }
+        spheres.insert(spheres.end(), request->ExclusionSpheres.begin(), request->ExclusionSpheres.end());
 
         Vector const& requestPosition = request->Placement.Position;
         Vector spawnPosition;
@@ -1222,8 +1227,8 @@ namespace
             1.0 / std::sqrt((rightX * rightX + rightY * rightY) + rightZ * rightZ));
         Vector right = {(float)(rightX * invRight), (float)(rightY * invRight),
                         (float)(rightZ * invRight)};
-        Vector upRaw;
-        Matrix const orientation = BuildColumnMatrix(right, forward, &upRaw);
+        Vector const up = FormationUp(right, forward);
+        Matrix const orientation = BuildColumnMatrix(right, up, forward);
         SetBlocksOrientation(blocks, orientation);
 
         // The leader's GotoVec to the destination.
@@ -1239,31 +1244,19 @@ namespace
         return true;
     }
 
-    // Arrival method 8, buzzing the player. Exclusion
-    // spheres: the request's, then around the other players' ships, and (not arrivals)
-    // s_SpawnRadius around the request's position. A ship moving at most 5 m/s gets a point on a
-    // sphere of radius s_SpawnRadius + rand * 50 around it; a moving one a point on a 45
-    // sphere 150 above its path (s_SpawnRadius + speed * 2.5 ahead), looking from 5000 behind it -- or, when that direction
-    // is straight up / down, the stationary case around the ship looking from 5000 behind.
-    // FindSphereSpawnPoint (cylinder 50 x 50). Plan kind SPAWN_PLAN_BUZZ; every block faces the
-    // destination,
-    // the leader is moved 50 along the up axis and gets a GotoVec (401) to the destination.
+    // A buzz formation crosses the player's projected path. At low speed it can
+    // approach from anywhere around the player.
     // Retail: 0x06f64fc0
     bool PlaceBuzzing(SpawnRequest const* request, CSystemInfo* system, SystemZone* zone,
                       double const* zoneCreationDistance, SpawnPlan* plan,
                       std::list<CContentNpcShipParams>* blocks)
     {
-        Vector velocity = request->Velocity;
+        Vector const velocity = request->Velocity;
         std::vector<SpacePopExclusionSphere> spheres;
         std::vector<SystemZone*> zones;
         // Not null-tested.
         zones.push_back(zone);
-        for (std::vector<SpacePopExclusionSphere>::const_iterator sphere =
-                 request->ExclusionSpheres.begin();
-             sphere != request->ExclusionSpheres.end(); ++sphere)
-        {
-            spheres.push_back(*sphere);
-        }
+        spheres.insert(spheres.end(), request->ExclusionSpheres.begin(), request->ExclusionSpheres.end());
         AddOtherPlayerSpheres(system, request, &spheres);
 
         Vector const& requestPosition = request->Placement.Position;
@@ -1284,64 +1277,24 @@ namespace
         }
         else
         {
-            // The direction of travel.
-            double const invSpeed = 1.0 / LengthX87(velocity);
-            Vector direction;
-            direction.x = (float)(velocity.x * invSpeed);
-            direction.y = (float)(velocity.y * invSpeed);
-            direction.z = (float)(velocity.z * invSpeed);
-            // s_SpawnRadius + speed * 2.5 ahead.
-            float const speedSq2 = (float)(
-                ((double)request->Velocity.x * request->Velocity.x +
-                 (double)request->Velocity.y * request->Velocity.y) +
-                (double)request->Velocity.z * request->Velocity.z);
-            float const aheadDistance = (float)(
-                FastReciprocalSqrt(speedSq2) * speedSq2 * 2.5 + s_SpawnRadius);
-            Vector const ahead = Add(requestPosition, Scale(direction, aheadDistance));
-            center = ahead;
-            Vector const behind =
-                SubtractVectors(requestPosition, Scale(direction, 5000.0f));
-            lookFrom = behind;
-            // The direction from behind to ahead, and right = (0,1,0) x it.
-            Vector const track = SubtractVectors(ahead, behind);
-            double const invTrack = 1.0 / LengthX87(track);
-            Vector trackDirection;
-            trackDirection.x = (float)(track.x * invTrack);
-            trackDirection.y = (float)(track.y * invTrack);
-            trackDirection.z = (float)(track.z * invTrack);
-            double const y0 = (double)trackDirection.y * 0.0f;
-            Vector right;
-            right.x = (float)(trackDirection.z - y0);
-            right.y = (float)((double)trackDirection.x * 0.0f -
-                                         (double)trackDirection.z * 0.0f);
-            right.z = (float)(y0 - trackDirection.x);
-            // Straight up / down: every component exactly 0.0.
+            // Aim 2.5 seconds ahead beyond the spawn radius. A point 5 km behind
+            // the player sets the approach direction even on a vertical flight path.
+            Vector const direction = UnitDirection(velocity);
+            float const aheadDistance = (float)(speed * 2.5 + s_SpawnRadius);
+            center = Add(requestPosition, Scale(direction, aheadDistance));
+            lookFrom = SubtractVectors(requestPosition, Scale(direction, 5000.0f));
+            Vector const trackDirection = UnitDirection(SubtractVectors(center, lookFrom));
+            Vector const right = FormationRight(trackDirection);
             if (right.x == 0.0 && right.y == 0.0 && right.z == 0.0)
             {
+                // A vertical track has no unique right axis. Keep the rear viewpoint.
                 center = requestPosition;
                 radius = (float)((double)rand() * RAND_SCALE * 50.0 + s_SpawnRadius);
             }
             else
             {
-                double const invRight = 1.0 / LengthX87(right);
-                right.x = (float)(right.x * invRight);
-                right.y = (float)(right.y * invRight);
-                right.z = (float)(right.z * invRight);
-                Vector up;
-                up.x = (float)((double)trackDirection.y * right.z -
-                                          (double)trackDirection.z * right.y);
-                up.y = (float)((double)trackDirection.z * right.x -
-                                          (double)trackDirection.x * right.z);
-                up.z = (float)((double)trackDirection.x * right.y -
-                                          (double)trackDirection.y * right.x);
-                double const invUp = 1.0 / LengthX87(up);
-                up.x = (float)(up.x * invUp);
-                up.y = (float)(up.y * invUp);
-                up.z = (float)(up.z * invUp);
-                Vector const raise = Scale(up, 150.0f);
-                center.x = center.x + raise.x;
-                center.y = center.y + raise.y;
-                center.z = center.z + raise.z;
+                Vector const up = FormationUp(UnitDirection(right), trackDirection);
+                center = Add(center, Scale(up, 150.0f));
                 radius = 45.0f;
             }
         }
@@ -1367,38 +1320,13 @@ namespace
         CContentNpcShipParams& leader = blocks->front();
         leader.Position = spawnPosition;
 
-        // Forward = (spawn - destination) normalized, right = (0,1,0) x forward stored as
-        // floats, then normalized.
-        Vector const delta = SubtractVectors(spawnPosition, destination);
-        double const invLength = 1.0 / LengthX87(delta);
-        Vector forward;
-        forward.x = (float)(delta.x * invLength);
-        forward.y = (float)(delta.y * invLength);
-        forward.z = (float)(delta.z * invLength);
-        double const y0 = (double)forward.y * 0.0f;
-        Vector right;
-        right.x = (float)(forward.z - y0);
-        right.y = (float)((double)forward.x * 0.0f -
-                                     (double)forward.z * 0.0f);
-        right.z = (float)(y0 - forward.x);
-        double const invRight = 1.0 / LengthX87(right);
-        right.x = (float)(right.x * invRight);
-        right.y = (float)(right.y * invRight);
-        right.z = (float)(right.z * invRight);
-        Vector upRaw;
-        Matrix const orientation = BuildColumnMatrix(right, forward, &upRaw);
-        SetBlocksOrientation(blocks, orientation);
+        Vector const forward = UnitDirection(SubtractVectors(spawnPosition, destination));
+        Vector const right = UnitDirection(FormationRight(forward));
+        Vector const up = FormationUp(right, forward);
+        SetBlocksOrientation(blocks, BuildColumnMatrix(right, up, forward));
 
-        // The leader moves 50 along the (renormalized) up axis.
-        double const invUp = 1.0 / LengthX87(upRaw);
-        Vector up;
-        up.x = (float)(upRaw.x * invUp);
-        up.y = (float)(upRaw.y * invUp);
-        up.z = (float)(upRaw.z * invUp);
-        Vector const lift = Scale(up, 50.0f);
-        leader.Position.x = leader.Position.x + lift.x;
-        leader.Position.y = leader.Position.y + lift.y;
-        leader.Position.z = leader.Position.z + lift.z;
+        // Only the leader starts 50 m above the formation's planned position.
+        leader.Position = Add(leader.Position, Scale(up, 50.0f));
 
         RefHandle<CObjListDirective> directive;
         CreateObjListDirective(OBJLIST_GOTO_VEC, &directive.Pointer);

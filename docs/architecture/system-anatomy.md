@@ -333,23 +333,25 @@ recipe: tools/harnesses/fl_probe/scenarios/scene_exclusion_gap.ini
 
 ## NPC lifetimes and despawning
 
-Encounter ships start with 48 s of lifetime, twice the default formation `longevity` of 24. A single-player arrival leader starts with 76 s. Every second [[CSystemInfo::UpdateNpcShipLives]] resets the timer for ships within 2,500 m of a player (`[NpcLife] persist_distance_sp`, `persist_distance_mp`) and ships in a trade lane.
+With the default formation `longevity` of 24 s, encounter ships start with 48 s on the timer. A single-player arrival leader starts with 76 s. On each heartbeat, [[CSystemInfo::UpdateNpcShipLives]] raises a protected ship's timer to at least 24 s. A ship with 40 s left keeps all 40.
 
-When a player travels in a lane, ships within 2,500 m of that lane or 4,000 m of its final ring also keep their lifetime. Otherwise the timer counts down faster with distance.
+A ship is protected while it travels in a trade lane or stays within 2,500 m of a player (`[NpcLife] persist_distance_sp` or `persist_distance_mp`). When a player rides a lane, the same protection extends 2,500 m around the lane segment and 4,000 m around the final ring. In single player it also covers ships within 4,000 m in the player's 70-degree view cone.
 
 :::excerpt CSystemInfo::GetNpcShipLifeRate
-from: radius = 2500\.0f;
-to: return 15\.0f;
-caption: NPC lifetime decay by distance from the player
+from: float const laneEndRadius
+to: return rate > NPC_MAX_DECAY_RATE
+caption: Beyond the protection radius, each extra 100 m adds one second of decay per second, up to 15.
 :::
 
-| Distance from the nearest player | Rate | A full 48 s lifetime lasts |
-|---|---|---|
-| up to 2,500 m | refilled | for ever |
-| 3,000 m | 6 | 8 s |
-| 3,900 m and more | 15 | 3.2 s |
+Outside those areas, distance from the nearest player determines how fast the timer runs down. Removal requires a **negative** timer. A ship that reaches zero survives until the next heartbeat.
 
-In single player, ships within 4,000 m in the player's 70 degree view cone keep their lifetime. Targeted ships never expire. The server removes expired ships and treats a formation as one unit.
+| Distance | Time deducted per 1 s heartbeat | First heartbeat below zero from 48 s |
+|---|---|---|
+| 2,500 m or less | None | Never |
+| 3,000 m | 6 s | 9th |
+| 3,900 m or more | 15 s | 4th |
+
+A formation expires with its leader. A player in the formation prevents removal. In single player, targeting any member also keeps the formation present. Once the player switches targets, the server can remove it on the next heartbeat.
 
 Docking in single player removes every NPC ship in the system ([[CSystemInfo::DestroyObjectsIfUnoccupied]]). [[CSystemInfo::DestroyFlaggedObjectsAwayFromPlayers]] removes flagged mission objects once no player is within 10 km.
 

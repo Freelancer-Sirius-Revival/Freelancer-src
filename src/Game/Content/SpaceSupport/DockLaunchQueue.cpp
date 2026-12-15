@@ -27,36 +27,28 @@ CI3DMathEngine* GetSpaceMathEngine()
 // Helpers local to this file.
 namespace
 {
-    // PlaceLaunchedShip hands the math engine copies of its operands.
-    Vector CopyVector(Vector const& source)
-    {
-        Vector out = source;
-        return out;
-    }
+    unsigned int const JUMP_TARGETS = OBJ_JUMP_GATE | OBJ_AIRLOCK_GATE | OBJ_JUMP_HOLE;
+    unsigned int const LAUNCH_TERMINALS = OBJ_DOCKING_RING | OBJ_TRADELANE_RING | OBJ_STATION |
+                                          OBJ_CAPITAL | OBJ_MINING;
+    float const JUMP_IN_DELAY = 2.0f;
 
-    Matrix CopyMatrix(Matrix const& source)
+    bool IsMooringTerminal(unsigned int type)
     {
-        return source;
+        return type == TERM_MOOR_SMALL || type == TERM_MOOR_MEDIUM || type == TERM_MOOR_LARGE;
     }
 
     // The ship id CheckDockPermission gets for a ship that does not exist yet.
     unsigned int const LAUNCH_NO_SHIP_ID = 0;
 
-    // Used twice by LaunchQueuedShips; no null test, as in the original. The creating
-    // reference belongs to the caller's holder, which releases it.
+    // The queue needs its own reference after the caller's RefHandle goes out of scope.
     void AddLeadingDirective(CContentNpcShipParams* params, CObjListDirective* directive)
     {
         params->Directives.Items.push_front(directive);
         directive->AddRef();
     }
 
-    // Where a ship launched from a terminal starts. A docking ring only raises the position
-    // by a random 10000..20000; otherwise a non-moor terminal turns the orientation half a
-    // circle about its own column 1. Every intermediate sum is stored as float.
-    // As in the original, FindHardpoint's result is not tested (here the outputs start at
-    // zero; the original keeps earlier values) and the mount-orientation product is computed
-    // into a local that is never read. |column 1| is x87 extended in the original; here it is
-    // double.
+    // Rings spawn ships 10 to 20 km above the hardpoint. At a terminal, turn the ship
+    // outward unless moored, then align HpMount with the terminal in world space.
     // Retail: 0x06f603d0
     void PlaceLaunchedShip(CContentNpcShipParams* params, unsigned int const* targetType,
                            unsigned int terminalType, Vector const* hardpointPosition,
@@ -64,22 +56,15 @@ namespace
     {
         if ((*targetType & OBJ_DOCKING_RING) != 0)
         {
-            int random = rand();
-            Vector offset;
-            offset.x = 0.0f;
-            offset.y = (float)((double)random *
-                                              (double)(3.0517578125e-05f) * 10000.0 +
-                                          (double)10000.0f);
-            offset.z = 0.0f;
-            params->Position.x = hardpointPosition->x + offset.x;
-            params->Position.y = hardpointPosition->y + offset.y;
-            params->Position.z = hardpointPosition->z + offset.z;
+            double const fraction = (double)rand() / (RAND_MAX + 1.0);
+            float const height = (float)(10000.0 + fraction * 10000.0);
+            params->Position = *hardpointPosition;
+            params->Position.y += height;
             return;
         }
 
         params->Orientation = *hardpointOrientation;
-        if (terminalType != TERM_MOOR_SMALL && terminalType != TERM_MOOR_MEDIUM &&
-            terminalType != TERM_MOOR_LARGE)
+        if (!IsMooringTerminal(terminalType))
         {
             Vector axis = {params->Orientation.e[0][1], params->Orientation.e[1][1],
                            params->Orientation.e[2][1]};
@@ -95,7 +80,7 @@ namespace
             quat.z = scale * axis.z;
             Matrix rotation;
             GetSpaceMathEngine()->QuaternionToMatrix(rotation, quat);
-            Matrix current = CopyMatrix(params->Orientation);
+            Matrix current = params->Orientation;
             Matrix product;
             GetSpaceMathEngine()->MulMatrix(product, rotation, current);
             params->Orientation = product;
@@ -106,16 +91,17 @@ namespace
         std::memset(&mountOrientation, 0, sizeof(mountOrientation));
         pub::FindHardpoint("HpMount", params->ShipArchID, mountPosition, mountOrientation);
 
-        Matrix current = CopyMatrix(params->Orientation);
+        Matrix current = params->Orientation;
         Vector rotated;
-        GetSpaceMathEngine()->TransformMatrix(rotated, current, CopyVector(mountPosition));
+        GetSpaceMathEngine()->TransformMatrix(rotated, current, mountPosition);
         Vector mountPoint;
         mountPoint.x = rotated.x + hardpointPosition->x;
         mountPoint.y = rotated.y + hardpointPosition->y;
         mountPoint.z = rotated.z + hardpointPosition->z;
 
+        // Retail also computes the mount rotation but uses only its position.
         Matrix mountProduct;
-        GetSpaceMathEngine()->MulMatrix(mountProduct, current, CopyMatrix(mountOrientation));
+        GetSpaceMathEngine()->MulMatrix(mountProduct, current, mountOrientation);
 
         Vector offset;
         offset.x = hardpointPosition->x - mountPoint.x;
@@ -128,7 +114,7 @@ namespace
                           params->Orientation.e[0][2], params->Orientation.e[1][2],
                           params->Orientation.e[2][2]);
         Vector local;
-        GetSpaceMathEngine()->TransformMatrix(local, CopyMatrix(transposed), CopyVector(offset));
+        GetSpaceMathEngine()->TransformMatrix(local, transposed, offset);
         Vector back;
         GetSpaceMathEngine()->TransformMatrix(back, current, local);
         params->Position.x = back.x + hardpointPosition->x;
@@ -158,17 +144,8 @@ bool __cdecl QueueDockLaunch(CContentNpcShipParams const* params, unsigned int d
     return !g_DockLaunchQueues[dockTarget].empty();
 }
 
-// A gate-type target gives a non-follower a leading 2 s Delay directive; a
-// base / ring target asks CheckDockPermission (DOCK_HOST_RESPONSE_DENIED_HOSTILE and
-// DOCK_HOST_RESPONSE_NO_FITTING_TERMINAL erase the block, DOCK_HOST_RESPONSE_NO_TERMINAL the
-// whole queue, DOCK_HOST_RESPONSE_BUSY keeps the block while Longevity < 0 else erases the
-// queue) and gives a Launch directive unless Longevity is exactly -1.0f (an integer compare)
-// and the terminal is TERM_PAD or a moor terminal.
-// As in the original: on DOCK_HOST_RESPONSE_ACCESS_DENIED and responses above
-// DOCK_HOST_RESPONSE_NO_TERMINAL the terminal / hardpoint locals still hold an earlier block's
-// values (here they start at zero); after a created ship the loop increment
-// runs on the iterator erase returned, so the next block is skipped this pass, and erasing the
-// last one wraps to the queue's first block.
+// Jump arrivals bypass terminal checks. At a busy terminal only ships with negative
+// longevity wait for another pass. A missing terminal cancels the entire queue.
 // Retail: 0x06f607e0
 CContentNpcShip* __cdecl LaunchQueuedShips()
 {
@@ -201,19 +178,18 @@ CContentNpcShip* __cdecl LaunchQueuedShips()
             CContentNpcShipParams& params = *it;
             dockIndex = params.DockIndex;
 
-            if ((targetType & (OBJ_JUMP_GATE | OBJ_AIRLOCK_GATE | OBJ_JUMP_HOLE)) != 0)
+            bool const jumpArrival = (targetType & JUMP_TARGETS) != 0;
+            if (jumpArrival)
             {
                 if (params.FormationSlot == 0 || params.FormationID == NO_FORMATION_ID)
                 {
                     RefHandle<CObjListDirective> directive;
                     CreateObjListDirective(OBJLIST_DELAY, &directive.Pointer);
-                    static_cast<CObjListDelay*>(directive.Pointer)->SetDelay(2.0f);
+                    static_cast<CObjListDelay*>(directive.Pointer)->SetDelay(JUMP_IN_DELAY);
                     AddLeadingDirective(&params, directive);
                 }
             }
-            else if ((targetType & (OBJ_DOCKING_RING | OBJ_JUMP_GATE | OBJ_TRADELANE_RING |
-                                    OBJ_STATION | OBJ_AIRLOCK_GATE | OBJ_JUMP_HOLE |
-                                    OBJ_CAPITAL | OBJ_MINING)) != 0)
+            else if ((targetType & LAUNCH_TERMINALS) != 0)
             {
                 if ((targetType & OBJ_DOCKING_RING) != 0)
                     dockIndex = 1;
@@ -247,12 +223,11 @@ CContentNpcShip* __cdecl LaunchQueuedShips()
                                                 &hardpointOrientation);
                 }
 
+                // Other responses, including ACCESS_DENIED, reuse the previous terminal data.
                 PlaceLaunchedShip(&params, &targetType, info.Type, &hardpointPosition,
                                   &hardpointOrientation);
-                bool openTerminal = !(info.Type == TERM_PAD || info.Type == TERM_MOOR_SMALL ||
-                                       info.Type == TERM_MOOR_MEDIUM ||
-                                       info.Type == TERM_MOOR_LARGE);
-                if (params.Longevity != -1.0f || openTerminal)
+                bool const padOrMooring = info.Type == TERM_PAD || IsMooringTerminal(info.Type);
+                if (params.Longevity != -1.0f || !padOrMooring)
                 {
                     RefHandle<CObjListDirective> directive;
                     CreateObjListDirective(OBJLIST_LAUNCH, &directive.Pointer);
@@ -272,14 +247,12 @@ CContentNpcShip* __cdecl LaunchQueuedShips()
             CContentNpcShip* msgShip = ship;
             pub::Controller::_SendMessage(controller, pub::Controller::Message::NPC_SHIP_CREATED, &msgShip);
 
-            if ((targetType & (OBJ_JUMP_GATE | OBJ_AIRLOCK_GATE | OBJ_JUMP_HOLE)) != 0)
+            if (jumpArrival)
             {
                 unsigned int shipID = ship->SpaceObjID;
                 pub::SpaceObj::JumpIn(shipID, *dockTargetID);
             }
-            else if ((targetType & (OBJ_DOCKING_RING | OBJ_JUMP_GATE | OBJ_TRADELANE_RING |
-                                    OBJ_STATION | OBJ_AIRLOCK_GATE | OBJ_JUMP_HOLE |
-                                    OBJ_CAPITAL | OBJ_MINING)) != 0)
+            else if ((targetType & LAUNCH_TERMINALS) != 0)
             {
                 DockQueueEntry entry;
                 entry.SystemID = params.System->GetSystemID();
@@ -317,6 +290,8 @@ CContentNpcShip* __cdecl LaunchQueuedShips()
                 }
             }
 
+            // Retail advances once more after a launch. Skip the next ship this pass
+            // unless we just removed the last one, in which case restart at the front.
             it = queue.erase(it);
             if (it == queue.end())
                 it = queue.begin();
