@@ -1250,12 +1250,12 @@ void CNavBar::OpenService(NavBarButton* button)
     NNMainButtonOnModalOpen();
     PlayOrRewindUISoundSlot(UI_SOUND_MOTION_SWISH);
 
-    // A service tab slides from where it is to its type's target
-    // (the repair tab also asks for the desk afterwards).
     Vector const* target = nullptr;
     switch (button->Type)
     {
     case HOTSPOT_REPAIR:
+        // Keep the current view. Retail also requests the front desk here, which hides
+        // the cursor and pauses the tab animation during the two-second camera move.
         target = &NAV_BAR_REPAIR_TARGET;
         break;
     case HOTSPOT_START_SHIP_DEALER:
@@ -1272,8 +1272,6 @@ void CNavBar::OpenService(NavBarButton* button)
     }
     button->Open = 1;
     button->Control->SetProperty(WIN_PROP_GET_OFFSET, reinterpret_cast<uintptr_t>(&button->Position), 0);
-    if (button->Type == HOTSPOT_REPAIR)
-        m_ReturnToDesk = 1;
     CButtonMover::Start(s_AnimSeconds);
     CButtonMover::AddButton(button->Control, &button->Position, target);
 }

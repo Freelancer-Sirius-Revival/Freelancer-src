@@ -1,0 +1,25 @@
+[Player]
+name = fl_probe_pilot
+rank = 0
+Description = SpacePilot
+money = 2000
+voice = trent_voice
+costume = trent
+com_costume = trent
+system = Li01
+base = Li01_01_Base
+ship_archetype = li_fighter
+hull_status = 0.65
+equip = ge_lf_engine_01
+equip = shield01_mark02_lf, HpShield01
+equip = li_fighter_power01
+equip = ge_s_scanner_01
+equip = ge_s_tractor_01
+equip = ge_s_thruster_01, HpThruster01, 0.6
+
+[Time]
+seconds = 0
+
+[StoryInfo]
+ship_bought = false
+Mission = No_Mission
