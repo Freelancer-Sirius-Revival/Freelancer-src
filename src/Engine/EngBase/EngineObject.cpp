@@ -23,6 +23,17 @@
 // Helpers local to this file.
 namespace
 {
+    // These checks only reject the two sentinel values. A pool slot can be reused after destruction.
+    bool IsValidInstance(EngineInstance const* instance)
+    {
+        return instance != INVALID_INSTANCE && instance != nullptr;
+    }
+
+    bool IsValidArchetype(ArchetypeHandle const* handle)
+    {
+        return handle != INVALID_ARCHETYPE && handle != nullptr;
+    }
+
     void EngineComposeAncestors(EngineInstance* instance);
 
     void EraseChildNodes(EngineChildNode* first, EngineChildNode* last, unsigned long* count);
@@ -60,32 +71,27 @@ ArchetypeHandle::ArchetypeHandle(const ArchetypeName* source)
 unsigned long ArchetypeHandle::AddRef(CEngineObject* engine)
 {
     RefCount += 1;
-    for (std::vector<ArchetypeChild>::iterator child = Children.begin();
-         child != Children.end(); ++child)
-        engine->AddRefHandle((ArchetypeIndex)child->Handle);
+    for (ArchetypeChild const& child : Children)
+        engine->AddRefHandle((ArchetypeIndex)child.Handle);
     return RefCount;
 }
 
-// No floor on the decrement; children go through IEngine::ReleaseHandle.
 // Retail: 0x0661eaf0
 unsigned long ArchetypeHandle::Release(CEngineObject* engine)
 {
     RefCount -= 1;
-    for (std::vector<ArchetypeChild>::iterator child = Children.begin();
-         child != Children.end(); ++child)
-        engine->ReleaseHandle((ArchetypeIndex)child->Handle);
+    for (ArchetypeChild const& child : Children)
+        engine->ReleaseHandle((ArchetypeIndex)child.Handle);
     return RefCount;
 }
 
-// The first child whose CRC matches. No tests.
 // Retail: 0x0661eb30
 ArchetypeChild* ArchetypeHandle::FindChildByCRC(unsigned long childCRC)
 {
-    for (std::vector<ArchetypeChild>::iterator child = Children.begin();
-         child != Children.end(); ++child)
+    for (ArchetypeChild& child : Children)
     {
-        if (child->CRC == childCRC)
-            return &*child;
+        if (child.CRC == childCRC)
+            return &child;
     }
     return nullptr;
 }
@@ -134,7 +140,6 @@ EngineInstance* EngineInstance::Init(ArchetypeHandle* handle)
     return this;
 }
 
-// This is the parent.
 // Retail: 0x0661ec30
 unsigned char EngineInstance::UnlinkChild(EngineInstance* node)
 {
@@ -1229,7 +1234,7 @@ namespace
 Genresult CEngineObject::ParseCmpndChildren(ArchetypeHandle* handle, IFileSystem* cmpndFs,
                                             IFileSystem* parentFs)
 {
-    if (handle == INVALID_ARCHETYPE || handle == nullptr)
+    if (!IsValidArchetype(handle))
         return GR_E_FAIL;
 
     std::size_t count = handle->Children.size();
@@ -1345,7 +1350,7 @@ ArchetypeIndex DACOM_API CEngineObject::DuplicateArchetype(ArchetypeIndex inArch
 unsigned long DACOM_API CEngineObject::AddRefHandle(ArchetypeIndex inHandle)
 {
     ArchetypeHandle* handle = reinterpret_cast<ArchetypeHandle*>(inHandle);
-    if (handle == INVALID_ARCHETYPE || handle == nullptr)
+    if (!IsValidArchetype(handle))
         return 0;
     return handle->AddRef(this);
 }
@@ -1355,7 +1360,7 @@ unsigned long DACOM_API CEngineObject::AddRefHandle(ArchetypeIndex inHandle)
 unsigned long DACOM_API CEngineObject::ReleaseHandle(ArchetypeIndex inHandle)
 {
     ArchetypeHandle* handle = reinterpret_cast<ArchetypeHandle*>(inHandle);
-    if (handle == INVALID_ARCHETYPE || handle == nullptr)
+    if (!IsValidArchetype(handle))
         return 0;
     const unsigned long count = handle->Release(this);
     if (count != 0)
@@ -1423,7 +1428,7 @@ InstanceIndex DACOM_API CEngineObject::CreateInstanceFromName(NameKey* inName, I
     return instance;
 }
 
-// CreateInstance's leaf path. No failure branch and no instance-map insert.
+// A leaf holds its own archetype reference. Only compound roots enter the update list.
 EngineInstance* CEngineObject::CreateLeafInstance(ArchetypeHandle* handle, IEngineInstance* callbacks)
 {
     AddRefHandle((ArchetypeIndex)handle);
@@ -1436,22 +1441,20 @@ EngineInstance* CEngineObject::CreateLeafInstance(ArchetypeHandle* handle, IEngi
     return instance;
 }
 
-// Compound archetypes go through CreateInstanceTree, the rest through CreateLeafInstance.
+// A compound root receives a second creation callback once all its joints are in place.
 // Retail: 0x06621630
 InstanceIndex DACOM_API CEngineObject::CreateInstance(ArchetypeIndex inHandle, IEngineInstance* transform)
 {
     ArchetypeHandle* handle = reinterpret_cast<ArchetypeHandle*>(inHandle);
-    if (handle == INVALID_ARCHETYPE || handle == nullptr)
+    if (!IsValidArchetype(handle))
         return (InstanceIndex)INVALID_INSTANCE;
-    if (handle->Children.size() != 0)
-    {
-        EngineInstance* root = CreateInstanceTree(handle, transform);
-        if (root == INVALID_INSTANCE)
-            return (InstanceIndex)root;
-        root->Callbacks->CreateInstance((long)root);
-        return (InstanceIndex)root;
-    }
-    return (InstanceIndex)CreateLeafInstance(handle, transform);
+    if (handle->Children.empty())
+        return (InstanceIndex)CreateLeafInstance(handle, transform);
+
+    EngineInstance* root = CreateInstanceTree(handle, transform);
+    if (root != INVALID_INSTANCE)
+        root->Callbacks->CreateInstance((InstanceIndex)root);
+    return (InstanceIndex)root;
 }
 
 // Destroy children first. Notify callbacks before unlinking and releasing the instance.
@@ -1467,7 +1470,7 @@ void CEngineObject::DestroyInstanceBody(EngineInstance* instance)
     for (EngineChildNode* node = sentinel->Next; node != sentinel; node = node->Next)
         AsEngineComponent(node->Object)->DestroyInstance((InstanceIndex)instance);
     if ((instance->Flags & INSTANCE_FLAG_OWNED_TRANSFORM) != 0 && instance->Callbacks != nullptr)
-        static_cast<CInstanceTransform*>(instance->Callbacks)->Free(); // ours
+        static_cast<CInstanceTransform*>(instance->Callbacks)->Free();
     instance->Callbacks = nullptr;
     EraseRootInstance(instance);
     ReleaseHandle((ArchetypeIndex)instance->Archetype);
@@ -1476,14 +1479,14 @@ void CEngineObject::DestroyInstanceBody(EngineInstance* instance)
     s_InstancePool.Free(instance);
 }
 
-// An invalid instance is returned as the result, as in the original.
+// Preserve the caller's sentinel as the result for a missing instance.
 // Retail: 0x06621830
 Genresult DACOM_API CEngineObject::DestroyInstance(InstanceIndex inInstance)
 {
     EngineInstance* instance = reinterpret_cast<EngineInstance*>(inInstance);
-    if (instance == INVALID_INSTANCE || instance == nullptr)
-        return (Genresult)((intptr_t)instance);
-    // A destroyed instance has no callbacks; one still held in the instance pool is refused.
+    if (!IsValidInstance(instance))
+        return (Genresult)inInstance;
+    // A second destroy is detectable until the pool reuses this slot.
     if (instance->Callbacks == nullptr)
     {
         char message[0x100];
@@ -1503,7 +1506,7 @@ Genresult DACOM_API CEngineObject::DestroyInstance(InstanceIndex inInstance)
 NameKey* DACOM_API CEngineObject::GetArchetypeName(NameKey* out, ArchetypeIndex inHandle)
 {
     ArchetypeHandle* handle = reinterpret_cast<ArchetypeHandle*>(inHandle);
-    if (handle == INVALID_ARCHETYPE || handle == nullptr)
+    if (!IsValidArchetype(handle))
     {
         out->Name = nullptr;
         out->CRC = DACOM_CRC::GetCRC32(nullptr);
@@ -1519,7 +1522,7 @@ NameKey* DACOM_API CEngineObject::GetArchetypeName(NameKey* out, ArchetypeIndex 
 ArchetypeIndex DACOM_API CEngineObject::GetInstanceArchetype(InstanceIndex inInstance)
 {
     EngineInstance* instance = reinterpret_cast<EngineInstance*>(inInstance);
-    if (instance == INVALID_INSTANCE || instance == nullptr)
+    if (!IsValidInstance(instance))
         return (ArchetypeIndex)INVALID_ARCHETYPE;
     AddRefHandle((ArchetypeIndex)instance->Archetype);
     return (ArchetypeIndex)instance->Archetype;
@@ -1549,32 +1552,32 @@ namespace
 Genresult DACOM_API CEngineObject::SetInstanceTransform(InstanceIndex inInstance, IEngineInstance* transform)
 {
     EngineInstance* instance = reinterpret_cast<EngineInstance*>(inInstance);
-    if (instance == INVALID_INSTANCE || instance == nullptr)
+    if (!IsValidInstance(instance))
         return GR_OK;
-    const unsigned long oldFlags = instance->Flags;
+    bool const ownedOldTransform = (instance->Flags & INSTANCE_FLAG_OWNED_TRANSFORM) != 0;
     IEngineInstance* old = instance->Callbacks;
     IEngineInstance* attached = transform;
     if (attached == nullptr)
     {
-        instance->Flags = oldFlags | INSTANCE_FLAG_OWNED_TRANSFORM;
+        instance->Flags |= INSTANCE_FLAG_OWNED_TRANSFORM;
         attached = AllocInstanceTransform();
     }
     else
     {
-        instance->Flags = oldFlags & ~INSTANCE_FLAG_OWNED_TRANSFORM;
+        instance->Flags &= ~INSTANCE_FLAG_OWNED_TRANSFORM;
     }
 
     if (attached == old)
         return GR_OK;
 
-    attached->InitializeInstance((long)instance);
+    attached->InitializeInstance(inInstance);
     if (old != nullptr)
     {
         CopyTransformState(attached, old, instance);
-        old->DestroyInstance((long)instance);
+        old->DestroyInstance(inInstance);
+        if (ownedOldTransform)
+            static_cast<CInstanceTransform*>(old)->Free();
     }
-    if ((oldFlags & INSTANCE_FLAG_OWNED_TRANSFORM) != 0 && old != nullptr)
-        static_cast<CInstanceTransform*>(old)->Free(); // ours
     instance->Callbacks = attached;
     return GR_OK;
 }
@@ -1584,10 +1587,9 @@ Genresult DACOM_API CEngineObject::SetInstanceTransform(InstanceIndex inInstance
 Genresult DACOM_API CEngineObject::GetInstanceTransformObject(InstanceIndex inInstance, IEngineInstance** inOut)
 {
     EngineInstance* instance = reinterpret_cast<EngineInstance*>(inInstance);
-    IEngineInstance** out = static_cast<IEngineInstance**>(inOut);
-    *out = nullptr;
+    *inOut = nullptr;
     if (instance != INVALID_INSTANCE)
-        *out = instance->Callbacks;
+        *inOut = instance->Callbacks;
     return GR_OK;
 }
 
@@ -1615,7 +1617,7 @@ Genresult DACOM_API CEngineObject::QueryInstance(InstanceIndex inInstance, const
 Genresult DACOM_API CEngineObject::SetInstanceUserData(InstanceIndex inInstance, void* value)
 {
     EngineInstance* instance = reinterpret_cast<EngineInstance*>(inInstance);
-    if (instance != INVALID_INSTANCE && instance != nullptr)
+    if (IsValidInstance(instance))
         instance->UserData = value;
     return GR_OK;
 }
@@ -1624,7 +1626,7 @@ Genresult DACOM_API CEngineObject::SetInstanceUserData(InstanceIndex inInstance,
 void* DACOM_API CEngineObject::GetInstanceUserData(InstanceIndex inInstance)
 {
     EngineInstance* instance = reinterpret_cast<EngineInstance*>(inInstance);
-    if (instance == INVALID_INSTANCE || instance == nullptr)
+    if (!IsValidInstance(instance))
         return nullptr;
     return instance->UserData;
 }
@@ -1635,20 +1637,11 @@ Genresult DACOM_API CEngineObject::SetInstanceExtent(InstanceIndex inInstance, u
                                                       const Vector* center)
 {
     EngineInstance* instance = reinterpret_cast<EngineInstance*>(inInstance);
-    if (instance == INVALID_INSTANCE || instance == nullptr)
+    if (!IsValidInstance(instance))
         return GR_OK;
     instance->SetExtentAndInvalidate(extent, center, (unsigned char)(flags & INSTANCE_EXTENT_SELF));
     return GR_OK;
 }
-
-// Helpers local to this file.
-namespace
-{
-    bool IsValidInstance(EngineInstance* instance)
-    {
-        return instance != INVALID_INSTANCE && instance != nullptr;
-    }
-} // namespace
 
 // Bit 0 requests the instance alone. Otherwise include its descendants in the sphere.
 // Retail: 0x06621ab0
@@ -1863,9 +1856,9 @@ unsigned long DACOM_API CEngineObject::CreateJoint(InstanceIndex inParent, Insta
 {
     EngineInstance* parent = reinterpret_cast<EngineInstance*>(inParent);
     EngineInstance* child = reinterpret_cast<EngineInstance*>(inChild);
-    if (parent == INVALID_INSTANCE || parent == nullptr)
+    if (!IsValidInstance(parent))
         return 0;
-    if (child == INVALID_INSTANCE || child == nullptr)
+    if (!IsValidInstance(child))
     {
         char message[0x2000];
         FdumpAt(FDUMP_WARNING, FDUMP_FILE_ENGINE, 0x741,
@@ -1900,7 +1893,7 @@ unsigned long DACOM_API CEngineObject::DestroyJoint(InstanceIndex inParent, Inst
 {
     EngineInstance* parent = reinterpret_cast<EngineInstance*>(inParent);
     EngineInstance* child = reinterpret_cast<EngineInstance*>(inChild);
-    if (child == INVALID_INSTANCE || child == nullptr)
+    if (!IsValidInstance(child))
     {
         char message[0x2000];
         FdumpAt(FDUMP_WARNING, FDUMP_FILE_ENGINE, 0x763,
@@ -1993,15 +1986,11 @@ Genresult DACOM_API CEngineObject::EnumerateArchetypeConstraints(
     ArchetypeHandle* handle = reinterpret_cast<ArchetypeHandle*>(inHandle);
     if (handle == INVALID_ARCHETYPE)
         return (Genresult)(-1);
-    ConstraintRecord* record = handle->Constraints.data();
-    ConstraintRecord* const end = record + handle->Constraints.size();
-    while (record != end)
+    for (ConstraintRecord& constraint : handle->Constraints)
     {
-        if ((unsigned char)(callback((ArchetypeIndex)record->ParentPart->Handle,
-                                     (ArchetypeIndex)record->ChildPart->Handle,
-                                     &record->Payload[0], context)) == 0)
+        if ((unsigned char)callback((ArchetypeIndex)constraint.ParentPart->Handle,
+                                    (ArchetypeIndex)constraint.ChildPart->Handle, constraint.Payload, context) == 0)
             break;
-        record += 1;
     }
     return GR_OK;
 }
@@ -2014,14 +2003,10 @@ Genresult DACOM_API CEngineObject::EnumerateArchetypeChildren(
     ArchetypeHandle* handle = reinterpret_cast<ArchetypeHandle*>(inHandle);
     if (handle == INVALID_ARCHETYPE)
         return (Genresult)(-1);
-    ArchetypeChild* child = handle->Children.data();
-    ArchetypeChild* const end = child + handle->Children.size();
-    while (child != end)
+    for (ArchetypeChild const& child : handle->Children)
     {
-        if ((unsigned char)(callback((ArchetypeIndex)handle, (ArchetypeIndex)child->Handle, 0,
-                                     context)) == 0)
+        if ((unsigned char)callback(inHandle, (ArchetypeIndex)child.Handle, 0, context) == 0)
             break;
-        child += 1;
     }
     return GR_OK;
 }
@@ -2030,7 +2015,7 @@ Genresult DACOM_API CEngineObject::EnumerateArchetypeChildren(
 unsigned long DACOM_API CEngineObject::IsCompoundArchetype(ArchetypeIndex inHandle)
 {
     ArchetypeHandle* handle = reinterpret_cast<ArchetypeHandle*>(inHandle);
-    if (handle == INVALID_ARCHETYPE || handle == nullptr)
+    if (!IsValidArchetype(handle))
         return 0;
     return handle->Children.size() != 0 ? 1 : 0;
 }
@@ -2041,29 +2026,31 @@ void* DACOM_API CEngineObject::FindArchetypeChild(ArchetypeIndex inHandle, Arche
 {
     ArchetypeHandle* handle = reinterpret_cast<ArchetypeHandle*>(inHandle);
     ArchetypeHandle* childHandle = reinterpret_cast<ArchetypeHandle*>(inChildHandle);
-    if (handle == INVALID_ARCHETYPE || handle == nullptr)
+    if (!IsValidArchetype(handle))
         return nullptr;
-    ArchetypeChild* child = handle->Children.data();          // end read once
-    ArchetypeChild* const end = child + handle->Children.size();
-    while (child != end)
+    for (ArchetypeChild& child : handle->Children)
     {
-        if (child->Handle == childHandle)
-            return child;
-        child += 1;
+        if (child.Handle == childHandle)
+            return &child;
     }
     return nullptr;
 }
 
-// Walk the parents up to the root.
+EngineInstance* EngineInstance::Root()
+{
+    EngineInstance* root = this;
+    while (root->Parent != nullptr)
+        root = root->Parent;
+    return root;
+}
+
 // Retail: 0x06622480
 InstanceIndex DACOM_API CEngineObject::GetInstanceRoot(InstanceIndex inInstance)
 {
     EngineInstance* instance = reinterpret_cast<EngineInstance*>(inInstance);
     if (!IsValidInstance(instance))
         return (InstanceIndex)INVALID_INSTANCE;
-    while (instance->Parent != nullptr)
-        instance = instance->Parent;
-    return (InstanceIndex)instance;
+    return (InstanceIndex)instance->Root();
 }
 
 // Retail: 0x066224b0
@@ -2251,104 +2238,68 @@ unsigned long DACOM_API CEngineObject::SetJointParams(InstanceIndex inInstance, 
     return 1;
 }
 
-// Create all parts before connecting them. With no resolved constraint, the lowest CRC wins.
-// Retail: 0x06622860
-EngineInstance* CEngineObject::CreateInstanceTree(ArchetypeHandle* handle,
-                                                   IEngineInstance* callbacks)
+void CEngineObject::ReportMissingPart(ArchetypeHandle* handle, const char* role, const char* part, int line)
 {
-    if (handle == INVALID_ARCHETYPE || handle == nullptr)
+    NameKey name;
+    const char* archetype = GetArchetypeName(&name, (ArchetypeIndex)handle)->Name;
+    char message[0x2000];
+    _snprintf(message, sizeof(message), "Unable to find %s part '%s' in archetype '%s'",
+              role, part, TextOrEmpty(archetype));
+    FdumpAt(FDUMP_WARNING, FDUMP_FILE_ENGINE, line, message);
+}
+
+// Constraints can refer to later parts, so create every instance before linking any joints.
+// Retail: 0x06622860
+EngineInstance* CEngineObject::CreateInstanceTree(ArchetypeHandle* handle, IEngineInstance* callbacks)
+{
+    if (!IsValidArchetype(handle))
         return INVALID_INSTANCE;
 
-    std::map<unsigned long, EngineInstance*> parts;
-
-    // The caller's transform goes to every child until the first one is created
-    // successfully; every later part then gets its own engine-owned transform.
-    IEngineInstance* childTransform = callbacks;
-    ArchetypeChild* child = handle->Children.data();
-    while (child != handle->Children.data() + handle->Children.size())
+    typedef std::map<unsigned long, EngineInstance*> PartInstanceMap;
+    PartInstanceMap parts;
+    for (ArchetypeChild& part : handle->Children)
     {
-        // No filtering: CreateInstance itself answers INVALID_INSTANCE for an invalid or null
-        // handle.
-        EngineInstance* childInst =
-            reinterpret_cast<EngineInstance*>(CreateInstance((ArchetypeIndex)child->Handle, childTransform));
-        if (childInst != INVALID_INSTANCE)
+        EngineInstance* instance =
+            reinterpret_cast<EngineInstance*>(CreateInstance((ArchetypeIndex)part.Handle, callbacks));
+        if (instance == INVALID_INSTANCE)
+            continue;
+
+        instance->ParentArchetype = handle;
+        instance->PartChild = &part;
+        parts[part.CRC] = instance;
+        AddRefHandle((ArchetypeIndex)handle);
+
+        // Only the first successful part borrows the caller's transform.
+        callbacks = nullptr;
+    }
+
+    EngineInstance* lastParent = nullptr;
+    for (ConstraintRecord const& constraint : handle->Constraints)
+    {
+        if (constraint.ChildPart == nullptr || constraint.ParentPart == nullptr)
+            continue;
+        PartInstanceMap::iterator child = parts.find(constraint.ChildPart->CRC);
+        if (child == parts.end())
         {
-            childInst->ParentArchetype = handle;
-            childInst->PartChild = child;
-            // Overwrites an existing entry with the same CRC, as operator[] does.
-            parts[child->CRC] = childInst;
-            AddRefHandle((ArchetypeIndex)handle);
-            childTransform = nullptr;
+            ReportMissingPart(handle, "child", constraint.ChildPart->Name, 0x8D7);
+            continue;
         }
-        child += 1;
-    }
-
-    EngineInstance* root = nullptr;
-    ConstraintRecord* constraint = handle->Constraints.data();
-    while (constraint != handle->Constraints.data() + handle->Constraints.size())
-    {
-        // A record with a null child or parent part is skipped silently.
-        if (constraint->ChildPart != nullptr && constraint->ParentPart != nullptr)
+        PartInstanceMap::iterator parent = parts.find(constraint.ParentPart->CRC);
+        if (parent == parts.end())
         {
-            std::map<unsigned long, EngineInstance*>::iterator childIt =
-                parts.find(constraint->ChildPart->CRC);
-            if (childIt == parts.end())
-            {
-                NameKey archName;
-                const char* archText = GetArchetypeName(&archName, (ArchetypeIndex)handle)->Name;
-                if (archText == nullptr)
-                    archText = "";
-                char message[0x2000];
-                _snprintf(message, sizeof(message),
-                          "Unable to find child part '%s' in archetype '%s'",
-                          constraint->ChildPart->Name, archText);
-                FdumpAt(FDUMP_WARNING, FDUMP_FILE_ENGINE, 0x8D7, message);
-            }
-            else
-            {
-                EngineInstance* childInst = childIt->second;
-                std::map<unsigned long, EngineInstance*>::iterator parentIt =
-                    parts.find(constraint->ParentPart->CRC);
-                if (parentIt == parts.end())
-                {
-                    NameKey archName;
-                    const char* archText = GetArchetypeName(&archName, (ArchetypeIndex)handle)->Name;
-                    if (archText == nullptr)
-                        archText = "";
-                    char message[0x2000];
-                    _snprintf(message, sizeof(message),
-                              "Unable to find parent part '%s' in archetype '%s'",
-                              constraint->ParentPart->Name, archText);
-                    FdumpAt(FDUMP_WARNING, FDUMP_FILE_ENGINE, 0x8E0, message);
-                }
-                else
-                {
-                    // The parent is kept as Root even when the connect fails.
-                    root = parentIt->second;
-                    if (root->ConnectChild(childInst, constraint->Payload) == 0)
-                        FdumpAt(FDUMP_WARNING, FDUMP_FILE_ENGINE, 0x8EB,
-                                "Unable to connect child to parent");
-                }
-            }
+            ReportMissingPart(handle, "parent", constraint.ParentPart->Name, 0x8E0);
+            continue;
         }
-        constraint += 1;
+
+        lastParent = parent->second;
+        if (!lastParent->ConnectChild(child->second, constraint.Payload))
+            FdumpAt(FDUMP_WARNING, FDUMP_FILE_ENGINE, 0x8EB, "Unable to connect child to parent");
     }
 
-    if (root != nullptr)
-    {
-        // Climb to the top of the last connected parent's tree.
-        while (root->Parent != nullptr)
-            root = root->Parent;
-    }
-    else
-    {
-        // No constraint connected anything: the part with the lowest CRC.
-        if (parts.empty())
-            return INVALID_INSTANCE;
-        root = parts.begin()->second;
-    }
-
-    // Into the instance-root map and its cache.
+    // Without a resolved joint, the part with the lowest CRC acts as the root.
+    if (parts.empty())
+        return INVALID_INSTANCE;
+    EngineInstance* root = lastParent != nullptr ? lastParent->Root() : parts.begin()->second;
     InsertRootInstance(root);
     return root;
 }

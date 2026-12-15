@@ -125,7 +125,7 @@ struct EngineInstance
     // Only INSTANCE_FLAG_OWNED_TRANSFORM permits the engine to free these callbacks.
     IEngineInstance* Callbacks;
     ArchetypeHandle* Archetype;
-    ArchetypeHandle* ParentArchetype;
+    ArchetypeHandle* ParentArchetype;  // Keeps PartChild alive even after the joint is detached.
     EngineInstance* Parent;
     EngineInstance* NextSibling;
     EngineInstance* PrevSibling;
@@ -158,6 +158,7 @@ public:
     unsigned char InvalidateExtentChain(unsigned char fromThis);
     void SetExtentAndInvalidate(float extent, const Vector* center, unsigned char selfOnly);
     unsigned char UnlinkChild(EngineInstance* node);
+    EngineInstance* Root();
     unsigned char ComposeWorld();
     void ComputeInstanceExtent(unsigned char recursive, float* outExtent, Vector* outVec);
     EngineInstance* Init(ArchetypeHandle* handle);
@@ -273,6 +274,7 @@ public:
     EngineInstance* CreateInstanceTree(ArchetypeHandle* handle, IEngineInstance* callbacks);
 
 private:
+    void ReportMissingPart(ArchetypeHandle* handle, const char* role, const char* part, int line);
     void UpdateInstanceTree(EngineInstance* instance, unsigned long flags, void* arg);
 
     // Steps shared by several methods (EngineObject.cpp).

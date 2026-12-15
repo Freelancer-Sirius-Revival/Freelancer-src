@@ -52,9 +52,11 @@ The components in `[Engine]` are set in `bin/DACOM.INI` (Animation, Hardpoint, D
 
 ## Archetypes and the instance hierarchy
 
-- An archetype is identified by the CRC of its name (`ArchetypeName{Text, Crc}`; `Crc == 0` makes the lookup return `-1`). The archetype map is `std::map<unsigned long, ArchetypeHandle*>` keyed by CRC. Handle `0x38`: name +4, CRC +0x10, `RefCount` +0x14, children +0x1C. The free-block pools (`{size, head, limit 0x40, count}`) for handles (0x38), instances (0xEC) and own transforms (0x48) are as in the original.
-- `CreateCompoundArchetype`: when `Crc == 0`, the name is generated as `anonymous-%d` until the CRC is unique. Loading a compound archetype (slot 12) creates a nested `FileSystem` with `DataPath = "Cmpnd"` and reads `Root`, `Part*` and `Cons` through nested UTF file systems of ReadFile. If `Cmpnd` fails, the node is loaded as a `.3db` leaf through `IEngineComponent`.
-- Instance tree: `IEngine::CreateJoint` and `DestroyJoint` link parent and child. They maintain the map of hierarchy roots (`std::map<long, EngineInstance*>`, keyed by handle), the lookup cache and the hit counters. A lone instance is not inserted into the map. World computation (`FUN_0661f250`): the local matrix of the joint is multiplied by the world matrix of the parent through `CI3DMathEngine`. The world matrix is written only to `transform+4`.
+- `CEngineObject` looks up an archetype by the CRC of its name. A zero CRC fails the lookup. `CreateCompoundArchetype` generates a unique name of the form `anonymous-%d` for an unnamed compound.
+- The compound loader opens `Cmpnd` in the UTF file and reads `Root`, `Part*` and `Cons`. If it cannot open `Cmpnd`, the engine components load the file as a single `.3db` part.
+- `CreateInstanceTree` creates the parts before it connects the joints. The first successfully created part gets the caller's transform. The engine supplies the rest. The last resolved parent determines which tree to follow up to the root. Without a resolved joint, the part with the lowest CRC becomes the root.
+- `CreateJoint` and `DestroyJoint` update the hierarchy and the map of roots. A detached part keeps its reference to the compound archetype because its `PartChild` still points into that archetype. `EngineInstance::ComposeWorld` (`0x0661f250`) combines the joint's local transform with the parent's world transform.
+- `DestroyInstance` destroys attached children first. Each instance notifies its transform before unlinking, then notifies the engine components. It frees only engine-owned transforms. The pools for archetypes, instances and transforms each keep up to 64 free blocks. Instance IDs are pool addresses, so a stale ID can refer to a different object after the pool reuses the slot.
 - EngBase computes forward kinematics for seven joint types (Fixed, Prismatic, Revolute, Cylindrical, Spherical, Translation and Loose). The angular factor `0.5` gives the half-angle. [Deformable2](deformable2.md#animation-and-ik) solves inverse kinematics.
 - `GetInstanceExtent` returns a part's own bounding sphere with `INSTANCE_EXTENT_SELF` and includes its descendants with `INSTANCE_EXTENT_SUBTREE`. After moving a joint, physics writes the part's sphere back unchanged. This invalidates the cached bounds from that part up to the root.
 - `IEngine::EnumerateArchetypeChildren` calls the callback as cdecl `(parentHandle, childHandle, 0, context)`. `freelancer.exe` (`ArchLod`) depends on this order.
@@ -105,7 +107,7 @@ See [Mixer.cpp](../../src/Engine/EngBase/Mixer.cpp) for the list operations and 
 
 ## Differences from the original and known gaps
 
-- Containers are modern `std::map`, `std::list` and `std::set` in place of the MSVC6 trees. The archetype name is a `_strdup`, and the original uses `basic_string`.
+- The decomp uses the current standard library containers. The original archetype handle occupied `0x38` bytes, with its name at `+0x04`, CRC at `+0x10`, reference count at `+0x14` and children at `+0x1C`. The original instance and transform occupied `0xEC` and `0x48` bytes.
 - For forward playback with a finite playhead and a NaN clip duration, `CTypedChannel::Collect` takes the end-of-clip path. The original comparison at `0x0661b228` continues collecting keys instead. No stock clip is known to trigger this difference.
 - Some functions are not fully compared with the original: the mixer paths `0x0661b120...0x0661d8d0`, the bounding-volume cache `0x0661ed90` and the size of the Sphere node.
 - `IEngine` slot 34 (bounding volume): without `CI3DMathEngine`, the vectors are copied without transformation.
