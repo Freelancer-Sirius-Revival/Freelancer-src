@@ -13574,6 +13574,15 @@ std::string InferSubsystemBucket(const DissectDrawRecord& d, bool afterHudClear)
             ContainsCaseInsensitive(fn, "TexturePanel")) {
             return "background_backdrop";
         }
+        // In optimized builds the billboard draw inlines into CliAsteroid::Tick.
+        // BatchFlush still identifies it before the field switches to mesh draws.
+        if (ContainsCaseInsensitive(fn, "BatchFlush") ||
+            ContainsCaseInsensitive(fn, "AsteroidBillboard")) return "asteroid_billboards";
+        if (ContainsCaseInsensitive(fn, "CliAsteroid::DrawCube") ||
+            ContainsCaseInsensitive(fn, "CliAsteroid::DrawNearField")) return "asteroid_cubes";
+        if (ContainsCaseInsensitive(fn, "CliDynamicAsteroid")) return "asteroid_dynamic";
+        if (ContainsCaseInsensitive(fn, "CNebulaEffect::DrawFillSheets")) return "nebula_fill";
+        if (ContainsCaseInsensitive(fn, "CNebulaEffect::DrawExteriorBits")) return "nebula_exterior";
         if (ContainsCaseInsensitive(fn, "AsteroidBand") ||
             ContainsCaseInsensitive(fn, "CliAsteroid") ||
             ContainsCaseInsensitive(fn, "CNebulaEffect")) {
@@ -13614,12 +13623,15 @@ const DissectCallerLabel kDissectCallerLabels[] = {
     {"CBackdropMaterial", "star sphere"},
     {"AsteroidBand", "far asteroid band"},
     {"DrawFarPiece", "far asteroid field pieces"},
+    {"BatchFlush", "asteroid billboards"},
+    {"AsteroidBillboard", "asteroid billboards"},
     {"CliDynamicAsteroid", "drifting asteroids"},
     {"CliAsteroid::DrawCube", "asteroid field rocks"},
     {"CliAsteroid", "asteroid field"},
     {"NebulaClouds", "nebula cloud puffs"},
-    {"DrawFogShell", "nebula fog shells"},
     {"DrawFillSheets", "nebula fill sheets"},
+    {"DrawExteriorBits", "nebula exterior billboards"},
+    {"DrawFogShell", "nebula fog shells"},
     {"Lightning", "nebula lightning"},
     {"CNebulaEffect", "nebula"},
     {"TexturePanel", "texture panels"},
@@ -13739,7 +13751,7 @@ void ClassifyAndLabelStage(DissectStageRecord& st, int firstHudClearDraw) {
         if (afterHudClear) anyAfterHudClear = true;
         const std::string bucket = InferSubsystemBucket(d, afterHudClear);
         if (bucket == "background_backdrop") ++bgVotes;
-        else if (bucket == "background_far") {
+        else if (bucket == "background_far" || bucket == "nebula_fill" || bucket == "nebula_exterior") {
             ++bgVotes;
             ++farBgVotes;
         } else if (bucket == "effects") ++fxVotes;
@@ -13926,6 +13938,9 @@ std::vector<DissectStageRecord> BuildDissectStages() {
         changed = false;
         for (size_t i = 1; i + 1 < groups.size(); ++i) {
             const int len = groups[i].lastDraw - groups[i].firstDraw + 1;
+            // Each nebula submits a fill and an outline in alternating single draws.
+            // Keep them separate so the viewer can step through the individual clouds.
+            if (groups[i].bucket == "nebula_fill" || groups[i].bucket == "nebula_exterior") continue;
             if (len <= 2 && groups[i - 1].bucket == groups[i + 1].bucket &&
                 groups[i - 1].rt == groups[i + 1].rt &&
                 groups[i - 1].vp == groups[i + 1].vp &&
@@ -16792,6 +16807,7 @@ struct SceneCameraSpec {
     double radius = 30000.0;
     double pos[3] = {};
     double lookAt[3] = {};
+    double velocity[3] = {};  // free camera, world metres per second
     double distance = 60.0;
     double yaw = 0.0;
     double pitch = 15.0;
@@ -16892,12 +16908,15 @@ bool SceneCameraTransform(float halfFovXDeg, float rot[9], float pos[3]) {
         return true;
     }
     if (c.mode == "free") {
-        const double from[3] = {c.pos[0], c.pos[1], c.pos[2]};
-        const double* to = hasTarget ? target : c.lookAt;
+        const double seconds = static_cast<double>(ProbeClockMs() - c.startMs) / 1000.0;
+        double from[3], to[3];
+        for (int i = 0; i < 3; ++i) {
+            const double offset = c.velocity[i] * seconds;
+            from[i] = c.pos[i] + offset;
+            to[i] = hasTarget ? target[i] : c.lookAt[i] + offset;
+            pos[i] = static_cast<float>(from[i]);
+        }
         LookRotation(from, to, rot);
-        pos[0] = static_cast<float>(from[0]);
-        pos[1] = static_cast<float>(from[1]);
-        pos[2] = static_cast<float>(from[2]);
         return true;
     }
     if (!hasTarget) {
@@ -21509,6 +21528,7 @@ void RunSceneStep(const ProbeStep& step) {
         c.radius = std::atof(StepValue(step, "radius", "30000").c_str());
         ParseTriple(StepValue(step, "pos"), c.pos);
         ParseTriple(StepValue(step, "look_at"), c.lookAt);
+        ParseTriple(StepValue(step, "velocity"), c.velocity);
         c.distance = std::atof(StepValue(step, "distance", "60").c_str());
         c.yaw = std::atof(StepValue(step, "yaw", "0").c_str());
         c.pitch = std::atof(StepValue(step, "pitch", "15").c_str());

@@ -164,7 +164,7 @@
    - Interface (`interface`): `hide = true` (default) switches the game's options `[INTERFACE]`, `HUD` and `DRAW MOUSE` (`g_Display.Options`, address and member offset from the staged `freelancer.pdb`; `display_options` in `game_state_access`) off and keeps their values; `hide = false` puts them back. From the next frame on the game draws no corner panels, bars, nav buttons, system name, comm window or cursor (`interface` with `ok`). The step takes effect at once; a `wait` of a frame or two lets the next drawn frame be the one captured. Hiding changes only what is drawn; HUD clicks of a scenario belong before it.
    - The `camera` step changes the view until the next `camera` step. If the target disappears, the probe uses the game's camera for that frame.
      - `mode = overview` looks straight down on `center = x, y, z` or `target`. North (world -z) is at the top. The altitude makes `radius` metres span half the screen width.
-     - `free` looks from `pos = x, y, z` towards `target` or `look_at = x, y, z`.
+     - `free` looks from `pos = x, y, z` towards `target` or `look_at = x, y, z`. Optional `velocity = vx, vy, vz` moves the camera in world metres per second. A fixed `look_at` moves with it to keep the viewing direction constant. A named target stays in view.
      - `orbit` circles `target` at `distance` metres. Set `yaw` and `pitch` in degrees and `spin` in degrees per second.
      - `follow` stays `distance` metres behind and `height` metres above `target`, following its heading.
      - `game` restores the game's view.
