@@ -28,16 +28,10 @@ PhySys::CController::CController(CController const& other)
     m_Cores.elems = other.m_Cores.elems;
 }
 
-// With cores registered, the controller comes off every core and the vector is
-// emptied; the vector member's own destructor then clears again.
 // Retail: 0x06285b90
 PhySys::CController::~CController()
 {
-    if (m_Cores.n_elems != 0)
-    {
-        IVP_Controller_Detach_From_All_Cores(this, 1);
-        m_Cores.Clear();
-    }
+    UnRegister(this);
 }
 
 // The same shallow copy, no self test.
@@ -55,11 +49,7 @@ PhySys::CController& PhySys::CController::operator=(CController const& other)
 void PhySys::CController::core_is_going_to_be_deleted_event(IVP_Core* core)
 {
     (void)core;
-    if (m_Cores.n_elems != 0)
-    {
-        IVP_Controller_Detach_From_All_Cores(this, 1);
-        m_Cores.Clear();
-    }
+    UnRegister(this);
 }
 
 // Retail: 0x06285c80
@@ -106,7 +96,8 @@ void __cdecl PhySys::CController::Register(CController* ctrl, CObject* object)
     IVP_Controller_Wake_Or_Refresh_Associated_Sim_Unit(ctrl);
 }
 
-// Detach from all cores and empty the controller's list.
+// A core deletion can arrive before the owner's destructor. Clear the registration
+// list on the first detach so subsequent calls leave the remaining cores alone.
 // Retail: 0x06285d10
 void __cdecl PhySys::CController::UnRegister(CController* ctrl)
 {

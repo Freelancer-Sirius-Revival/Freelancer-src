@@ -201,8 +201,7 @@ public:
 // this class's fields; the destructor destroys nothing of its own. It overrides reset_time
 // (rebases TargetPositionTime by an IVP_Time) and do_simulation_controller (the
 // extrapolating PD servo; FLControllerGolem keeps it, CRemotePhysicsController overrides it),
-// and adds beam_to_target, the leaf's "beam to the target" hook, which
-// do_simulation_controller calls with 0 or 1.
+// and asks the derived controller to snap to the target when the error is too large.
 class IVP_Controller_Golem : public IVP_Controller_Motion
 {
 public:
@@ -218,10 +217,10 @@ public:
     void set_target_quaternion(IVP_U_Quat const* InTargetQuat, IVP_Time const& Time,
                                IVP_U_Quat const* InTargetRotQuatOrNull, float DeltaTime);
 
-    // The argument is never read; the body is
-    // Body->beam_object_to_new_position(&CurrentTargetQuat, &CurrentTargetPosition, 1).
-    // Called by FLControllerGolem's beam_to_target and by CRemotePhysicsController's
-    // do_simulation_controller and beam_to_target.
+    // Measure the error at the object's origin, which can be offset from the physics core.
+    double update_position_error(IVP_U_Point& delta);
+
+    // Snap to the predicted pose in one simulation step.
     void beam_to_current_target(IVP_Event_Sim const* EventSim);
 
     // ---- IVP_Controller ----
@@ -229,9 +228,12 @@ public:
     virtual void do_simulation_controller(IVP_Event_Sim* EventSim,
                                           IVP_U_Vector<IVP_Core>* AffectedCores) override;
 
-    // Called from do_simulation_controller with argument 0 (the position gate) and 1 (the
-    // orientation gate).
-    virtual int beam_to_target(IVP_Event_Sim const* EventSim, int Reason) = 0;
+    enum BeamReason
+    {
+        BEAM_POSITION_ERROR = 0,
+        BEAM_ORIENTATION_ERROR = 1
+    };
+    virtual int beam_to_target(IVP_Event_Sim const* EventSim, BeamReason Reason) = 0;
 
     // The field notes are in FLControllerGolem.cpp.
 public:

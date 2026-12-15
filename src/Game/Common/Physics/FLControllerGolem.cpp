@@ -85,7 +85,7 @@ public:
     virtual ~CFLControllerGolem() {}
 
     // The teleport fallback of do_simulation_controller.
-    virtual int beam_to_target(IVP_Event_Sim const* eventSim, int reason) override;
+    virtual int beam_to_target(IVP_Event_Sim const* eventSim, BeamReason reason) override;
 };
 
 // get_associated_controlled_cores is IVP_Controller_Independent's; the golem does not declare
@@ -219,6 +219,29 @@ void IVP_Controller_Golem::set_target_quaternion(IVP_U_Quat const* inTargetQuat,
     IVP_Controller_Manager_Ensure_Core_To_Be_In_Simulation(Core);
 }
 
+// The snap threshold uses the current error before it is added to the running total.
+double IVP_Controller_Golem::update_position_error(IVP_U_Point& delta)
+{
+    delta.k[0] = CurrentTargetPosition.k[0] - Core->MWorldFCore.vv.k[0];
+    delta.k[1] = CurrentTargetPosition.k[1] - Core->MWorldFCore.vv.k[1];
+    delta.k[2] = CurrentTargetPosition.k[2] - Core->MWorldFCore.vv.k[2];
+
+    if ((Body->flags & IVP_Real_Object::SHIFT_CORE_IS_ZERO_MASK) == 0)
+    {
+        IVP_U_Point shiftWorld;
+        Core->MWorldFCore.vmult(&Body->shift_core_f_object, &shiftWorld);
+        delta.subtract(&delta, &shiftWorld);
+    }
+
+    // Both controllers accumulate squared distances in the same order.
+    double const errorSq =
+        ((double)(delta.k[1]) * delta.k[1] + (double)(delta.k[2]) * delta.k[2])
+        + (double)(delta.k[0]) * delta.k[0];
+
+    SmoothedPositionErrorSq = (float)(SmoothedPositionErrorSq * (double)0.9f + errorSq);
+    return errorSq;
+}
+
 // ============================================================================
 // do_simulation_controller
 // ============================================================================
@@ -285,34 +308,12 @@ void IVP_Controller_Golem::do_simulation_controller(IVP_Event_Sim* eventSim,
                                                (float)(quatElapsed * InvRotDeltaTime));
     }
 
-    // ---- 2. Position error, and the teleport escape hatch ----
-    // MWorldFCore.vv is the matrix's translation row.
+    // A large position error bypasses both servo corrections.
     IVP_U_Point delta;
-    delta.k[0] = CurrentTargetPosition.k[0] - Core->MWorldFCore.vv.k[0];
-    delta.k[1] = CurrentTargetPosition.k[1] - Core->MWorldFCore.vv.k[1];
-    delta.k[2] = CurrentTargetPosition.k[2] - Core->MWorldFCore.vv.k[2];
-
-    // When the body is offset from its core's origin, the
-    // core-to-object shift is rotated into world space and taken out of the error.
-    if ((Body->flags & IVP_Real_Object::SHIFT_CORE_IS_ZERO_MASK) == 0)
-    {
-        IVP_U_Point shiftWorld;
-        Core->MWorldFCore.vmult(&Body->shift_core_f_object, &shiftWorld);
-        delta.subtract(&delta, &shiftWorld);  // this = v1 - v2
-    }
-
-    // Written out because retail sums (y^2 + z^2) + x^2, not quad_length()'s order. x87: never
-    // stored.
-    double const deltaQuadLength =
-        ((double)(delta.k[1]) * delta.k[1] + (double)(delta.k[2]) * delta.k[2])
-        + (double)(delta.k[0]) * delta.k[0];
-
-    SmoothedPositionErrorSq = (float)(
-        (double)SmoothedPositionErrorSq * (double)(0.9f) + deltaQuadLength);
-
+    double const deltaQuadLength = update_position_error(delta);
     if (deltaQuadLength > (double)MaxDeltaPosition * MaxDeltaPosition)
     {
-        beam_to_target(eventSim, 0);
+        beam_to_target(eventSim, BEAM_POSITION_ERROR);
         return;
     }
 
@@ -378,7 +379,7 @@ void IVP_Controller_Golem::do_simulation_controller(IVP_Event_Sim* eventSim,
     // A NaN length teleports too, hence !(>=) rather than <.
     if (!((double)DeltaOrientation * DeltaOrientation >= rotQuadLength))
     {
-        beam_to_target(eventSim, 1);
+        beam_to_target(eventSim, BEAM_ORIENTATION_ERROR);
         return;
     }
 
@@ -444,9 +445,9 @@ void IVP_Controller_Golem::beam_to_current_target(IVP_Event_Sim const* eventSim)
     Body->beam_object_to_new_position(&CurrentTargetQuat, &CurrentTargetPosition, 1);
 }
 
-// Forwards only the event, drops the 0/1 reason, returns 0.
+// Either limit snaps the body to the full target pose.
 // Retail: 0x06288950
-int CFLControllerGolem::beam_to_target(IVP_Event_Sim const* eventSim, int reason)
+int CFLControllerGolem::beam_to_target(IVP_Event_Sim const* eventSim, BeamReason reason)
 {
     (void)reason;
 

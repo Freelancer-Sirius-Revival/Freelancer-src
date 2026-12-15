@@ -215,7 +215,7 @@ public:
     virtual void do_simulation_controller(IVP_Event_Sim* eventSim,
                                           IVP_U_Vector<IVP_Core>* affectedCores) override;
 
-    virtual int beam_to_target(IVP_Event_Sim const* eventSim, int reason) override;
+    virtual int beam_to_target(IVP_Event_Sim const* eventSim, BeamReason reason) override;
 
     virtual void RemoteUpdate(Vector const& position, Quaternion const& orientation,
                               double timestamp) override;

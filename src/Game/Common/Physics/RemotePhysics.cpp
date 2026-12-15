@@ -86,44 +86,18 @@ void CRemotePhysicsController::do_simulation_controller(IVP_Event_Sim* eventSim,
     CurrentTargetQuat.w = m_Orientation.w;
 
     IVP_U_Point delta;
-    delta.k[0] = CurrentTargetPosition.k[0] - Core->MWorldFCore.vv.k[0];
-    delta.k[1] = CurrentTargetPosition.k[1] - Core->MWorldFCore.vv.k[1];
-    delta.k[2] = CurrentTargetPosition.k[2] - Core->MWorldFCore.vv.k[2];
-
-    // The same core-shift block as the golem's integrator.
-    if ((Body->flags & IVP_Real_Object::SHIFT_CORE_IS_ZERO_MASK) == 0)
-    {
-        IVP_U_Point shiftWorld;
-        Core->MWorldFCore.vmult(&Body->shift_core_f_object, &shiftWorld);
-        delta.subtract(&delta, &shiftWorld);
-    }
-
-    // x87: the sum is never stored; decay factor 0.9f.
-    double const deltaQuadLength =
-        ((double)delta.k[1] * delta.k[1] + (double)delta.k[2] * delta.k[2]) + (double)delta.k[0] * delta.k[0];
-    SmoothedPositionErrorSq = (float)(deltaQuadLength + (double)SmoothedPositionErrorSq * (double)0.9f);
-
+    update_position_error(delta);
     beam_to_current_target(eventSim);
 }
 
-// Implements the golem base's pure beam_to_target. Wakes the core, then beams for reason 0
-// and 1, nothing for anything else; returns 0 on every path.
+// Wake the remote body before snapping either component of its pose.
 // Retail: 0x06292570
-int CRemotePhysicsController::beam_to_target(IVP_Event_Sim const* eventSim, int reason)
+int CRemotePhysicsController::beam_to_target(IVP_Event_Sim const* eventSim, BeamReason reason)
 {
     IVP_Controller_Manager_Ensure_Core_To_Be_In_Simulation(Core);
 
-    switch (reason)
-    {
-    case 0:
+    if (reason == BEAM_POSITION_ERROR || reason == BEAM_ORIENTATION_ERROR)
         beam_to_current_target(eventSim);
-        break;
-    case 1:
-        beam_to_current_target(eventSim);
-        return 0;
-    default:
-        break;
-    }
     return 0;
 }
 
