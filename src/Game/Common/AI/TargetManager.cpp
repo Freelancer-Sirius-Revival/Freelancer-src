@@ -756,11 +756,8 @@ namespace
     }
 } // namespace
 
-// The per-tick wingman attack-coordination dispatcher on SystemManager::Targeting. It (a)
-// resolves a leader-driven target override via SystemManager::FormationLeaders, (b) handles
-// the already-committed / drift case, (c) decodes the zone tier and the aggression-ratio gate
-// (GetHostilePowerRatio) that can short-circuit into SetAttackState, and (d) gathers nearby
-// attack candidates in two neighbour scans and arbitrates them via SelectAttackCandidate.
+// Update the ship's target after checking formation orders, distance from its anchor
+// and the strength of nearby opponents. Both scans use the same list of neighbours.
 // Retail: 0x062ed780
 void CTargetManager::UpdateAttackTargetOverride()
 {
@@ -779,88 +776,57 @@ void CTargetManager::UpdateAttackTargetOverride()
     m_PlayerOverClampKept = false;
     m_PlayerOverClampDropped = false;
 
-    // --- (a) leader override ---
+    // Followers use the leader's order and target instead of checking their own orders.
     IObjRW* const currentLeader = sys->FormationLeaders.GetCurrentLeader();
-
-    // Set on the leader path, which goes straight on to the committed check.
-    bool skipDirectiveGate = false;
-    // Read again deep in the arbitration tail, so declared here.
+    bool const followLeader = currentLeader != nullptr && currentLeader != ownerAtEntry;
     IObjRW* leaderTarget = nullptr;
-    if (currentLeader != nullptr && currentLeader != ownerAtEntry)
+    if (followLeader)
     {
-        unsigned char const leaderIdle = sys->FormationLeaders.GetLeaderIdleFormation();
-        if (leaderIdle == 1)
+        if (sys->FormationLeaders.LeaderHasForcedOrder())
         {
             ClearOwnerTarget(sys);
             return;
         }
 
-        // With JobParams.WaitForLeaderTarget set and a leader without a target, suppress this
-        // tick. Otherwise skip the directive gate and go on to the
-        // committed check; the override is not applied on this path either way.
         currentLeader->GetTarget(leaderTarget);
         if (job.WaitForLeaderTarget == 1 && leaderTarget == nullptr)
-        {
             return;
-        }
-        skipDirectiveGate = true;
     }
-
-    // --- directive gate ---
-    if (!skipDirectiveGate)
+    else
     {
         IDirectiveInfo const* directive = behaviorMgr->GetCurrentDirective();
-        DirectiveInfoKind const directiveKind = directive->Kind;
-        int const priority = directive->Priority;
         int const behaviorID = (int)directive->BehaviorID;
-        bool const unprioritizedBehavior = (directiveKind == DIRECTIVE_INFO_BEHAVIOR && priority == pub::AI::DIR_PRI_NONE);
-        if (behaviorID != BEHAVIOR_DELAY && behaviorID != BEHAVIOR_IDLE && unprioritizedBehavior)
-        {
+        if (directive->Kind == DIRECTIVE_INFO_BEHAVIOR && directive->IsAlwaysExecute() &&
+            behaviorID != BEHAVIOR_DELAY && behaviorID != BEHAVIOR_IDLE)
             return;
-        }
     }
 
-    // --- (b) already committed / drifted from the anchor ---
     if (m_Committed == 1)
-    {
         return;
-    }
 
-    // The owner object is not null-tested, as in retail.
-    Vector const selfPos =
-        sys->OwnerObject()->GetPosition();
-
-    // The same tail as (a).
+    Vector const selfPos = sys->OwnerObject()->GetPosition();
     if (EndCombatOnDrift(selfPos))
     {
         ClearOwnerTarget(sys);
         return;
     }
 
-    // --- (c) zone tier ---
-    // `useAmbientTier` gates one filter in the candidate scan.
     bool const useAmbientTier = IsInTargetableZoneTier(sys->SelfTarget.Iface);
 
-    // --- (d) first neighbour scan ---
-    // The candidate scan walks the same list object.
     AITargetVector const* const targets = GetAITargetList(sys)->BuildAITargetList();
     float const hostileThreshold = CountHostileNeighbours(targets, selfPos);
 
-    // --- aggression-ratio early return ---
     if (IsAggressionAboveThreshold())
     {
         SetAttackState(ATTACK_STATE_NO_ENGAGE);
         return;
     }
 
-    // --- second neighbour scan ---
-    // The probe receiver is the PathfindManager loaded at entry.
-    IObjRW* const leader = (currentLeader != nullptr && currentLeader != ownerAtEntry) ? currentLeader : nullptr;
+    IObjRW* const leader = followLeader ? currentLeader : nullptr;
     CandidateScan const scan = { selfPos, leader, probe, hostileThreshold, useAmbientTier };
     AITarget* candidateSlots[ATTACK_CANDIDATE_CAPACITY] = {};
     int const matchCount = GatherAttackCandidates(targets, scan, candidateSlots);
 
-    // --- arbitration ---
     m_NumSelected = matchCount;
     if (matchCount > 0)
     {
@@ -874,13 +840,12 @@ void CTargetManager::UpdateAttackTargetOverride()
                                                           stickyTarget, &weaponFlags);
         if (selected != nullptr)
         {
-            EngageTarget(selected->Iface, weaponFlags, skipDirectiveGate, leaderTarget);
+            EngageTarget(selected->Iface, weaponFlags, followLeader, leaderTarget);
             return;
         }
         // A null pick falls through to the tail below.
     }
 
-    // --- nothing selected ---
     ClearOwnerTarget(m_Owner);
     SetAttackState(ATTACK_STATE_COMBAT_OVER);
 }

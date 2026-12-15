@@ -91,7 +91,7 @@ FormationLeaderState::FormationLeaderState()
     m_OrderSpawnOffset = 0.0f;
     m_OrderEntranceRingID = 0;
     m_OrderNextRingID = 0;
-    m_LeaderIdleFormation = 0;
+    m_LeaderHasForcedOrder = 0;
     m_ForceAttackFormation = 0;
     m_LeaderSuppressed = 0;
     m_BreakApartNotified = 0;
@@ -472,7 +472,7 @@ void FormationLeaderState::ClearLeaderStateBytes()
     m_LeaderExitGateIDValid = 0;
     m_LeaderDockTargetIDValid = 0;
     m_BreakingFormation = 0;
-    m_LeaderIdleFormation = 0;
+    m_LeaderHasForcedOrder = 0;
     m_OrderMidLane = 0;
     m_ForceAttackFormation = 0;
     m_BreakApartNotified = 0;
@@ -590,7 +590,7 @@ void FormationLeaderState::SyncFormationLeader()
             if (!leaderIsSelf && !formationLeader->IsDying())
             {
                 SetFormationLeader(formationLeader);
-                m_LeaderIdleFormation = 0;
+                m_LeaderHasForcedOrder = 0;
 
                 // The CEqObj cast (null when the class mask misses) feeds
                 // GetBehaviorInterface with no null test.
@@ -605,9 +605,9 @@ void FormationLeaderState::SyncFormationLeader()
                 }
 
                 IDirectiveInfo const* const directive = leaderMgr->GetCurrentDirective();
-                bool const idleFormation = directive->Kind == DIRECTIVE_INFO_BEHAVIOR && directive->Priority == pub::AI::DIR_PRI_NONE;
+                bool const forcedOrder = directive->Kind == DIRECTIVE_INFO_BEHAVIOR && directive->IsAlwaysExecute();
                 m_ReleaseRequested = 0;
-                m_LeaderIdleFormation = idleFormation ? 1 : 0;
+                m_LeaderHasForcedOrder = forcedOrder ? 1 : 0;
                 return;
             }
 

@@ -52,6 +52,9 @@ struct IDirectiveInfo
     unsigned BehaviorID;
 
     unsigned GetBehaviorID() const { return BehaviorID; }
+
+    // Mission scripts call priority zero ALWAYS_EXECUTE. A cancelled order also has zero priority.
+    bool IsAlwaysExecute() const { return Kind != DIRECTIVE_INFO_CANCEL && Priority == pub::AI::DIR_PRI_NONE; }
 };
 
 // ============================================================================

@@ -858,7 +858,7 @@ private:
     unsigned char m_LeaderExitGateIDValid;
     unsigned char m_LeaderDockTargetIDValid;
     unsigned char m_BreakingFormation;     // drives m_BreakFormationTimer
-    unsigned char m_LeaderIdleFormation;   // SyncFormationLeader: the leader's directive is {1, 0}
+    unsigned char m_LeaderHasForcedOrder;
     unsigned char m_OrderMidLane;
     unsigned char m_ForceAttackFormation;  // SetForceAttackFormation; JobParams.ForceAttackFormation copies
     unsigned char m_BreakApartNotified;    // Update's one-shot leader notification latch
@@ -944,7 +944,7 @@ public:
     BaseWatcher& GetFormationLeaderWatcher() { return m_FormationLeaderWatcher; }
     BaseWatcher const& GetFollowLeaderWatcher() const { return m_FollowLeaderWatcher; }
     BaseWatcher& GetFollowLeaderWatcher() { return m_FollowLeaderWatcher; }
-    unsigned char GetLeaderIdleFormation() const { return m_LeaderIdleFormation; }
+    bool LeaderHasForcedOrder() const { return m_LeaderHasForcedOrder == 1; }
     bool IsLeaderSuppressed() const { return m_LeaderSuppressed != 0; }
 
 private:

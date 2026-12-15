@@ -375,7 +375,7 @@ private:
     // Scores the candidates and switches to the chosen behavior.
     void ReevaluateBehavior();
     // Fills m_BehaviorScores and returns the number of eligible candidates.
-    int ScoreCandidateBehaviors(bool& foundUnityWeight);
+    int ScoreCandidateBehaviors(int& preferredBehavior);
     // The weighted random pick over the first scoreCount scores.
     int DrawWeightedBehavior(int scoreCount);
     // Hands the accumulated delta time to the current behavior when due, then its end-of-tick

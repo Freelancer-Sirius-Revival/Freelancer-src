@@ -66,7 +66,7 @@ For the first flight, start at row **7**. Read column **2** to see whether `Buzz
 ```mermaid
 flowchart TD
   Row["Current row and formation role"] --> Loop["For each of the 21 candidate columns"]
-  Order["Active order injects 0.001 into its own column"] --> Loop
+  Order["Active order replaces its column weight with 0.001"] --> Loop
   Loop -->|Zero weight| Next["Ignore column"]
   Loop -->|Nonzero weight| Ready["Poll OnEvaluateReadiness"]
   Ready -->|Unavailable| Next
@@ -86,12 +86,14 @@ flowchart TD
   %% anchor Draw -> IBehaviorManager::DrawWeightedBehavior
 ```
 
-A final score of **exactly 1** has special meaning. For example, `Buzz` to `Evade` has weight `1.00`. If [[CEvadeBehavior::OnEvaluateReadiness]] accepts it, that score bypasses the random draw. A zero in the table normally skips the check entirely. An active order can still enter the competition because its own column gets `0.001` **before** the zero check.
+A score of **exactly 1** bypasses the random draw. If several candidates score 1, the **last** matching column wins. For example, an eligible `Evade` normally scores 1 in the `Buzz` row.
+
+An active order **replaces** its own column weight with `0.001` before the readiness check. This can open a transition whose weight was zero or lower a weight that was already 1. The behaviour can still force selection during its readiness check.
 
 :::excerpt IBehaviorManager::ScoreCandidateBehaviors
 from: float weight = m_StateGraph
 to: \+\+scoreCount;
-caption: Each candidate reads the current row of state_graph.db, injects 0.001 for an active directive, and polls OnEvaluateReadiness.
+caption: The pilot skips zero-weight transitions and checks readiness for every remaining candidate.
 :::
 
 :::excerpt IBehaviorManager::DrawWeightedBehavior
@@ -140,10 +142,12 @@ Place `SetPriority` **before** the flight order. [[CObjListSetPriority::Execute]
 
 | List | Priority | Effect while flying |
 | --- | --- | --- |
-| `deliver` | `ALWAYS_EXECUTE` (0) | Forces the ordered behaviour and suppresses the regular timer check while it runs. |
+| `deliver` | `ALWAYS_EXECUTE` (0) | The pilot checks whether the order is complete but keeps flying the route when the timer expires. |
 | `investigate` | `NORMAL` (1) | Allows the regular check. The `Goto` row offers `Buzz` at 0.20. The active order puts `Goto` back in the draw at 0.001. |
 
-[[IBehaviorManager::AdvanceBehaviorTimers]] schedules a check every three seconds. `Idle` requests a check every tick. A busy manoeuvre suppresses the timer, while completion or cancellation requests a new check. The patrol may therefore stay on course briefly after becoming hostile. If only `Buzz` and `Goto` are ready, [[IBehaviorManager::DrawWeightedBehavior]] gives `Buzz` a `0.20 / (0.20 + 0.001)` chance of selection, about 99.5%.
+[[IBehaviorManager::AdvanceBehaviorTimers]] schedules a check every three seconds. `Idle` requests a choice every tick. A busy manoeuvre suppresses the scheduled choice, while completion or cancellation requests a new one. The patrol may therefore stay on course briefly after becoming hostile. If only `Buzz` and `Goto` are ready, [[IBehaviorManager::DrawWeightedBehavior]] gives `Buzz` a `0.20 / (0.20 + 0.001)` chance of selection, about 99.5%.
+
+In formation, a leader with an `ALWAYS_EXECUTE` flight order can keep the entire group on course. Followers clear their targets while that order is active. With a normal order, `wait_for_leader_target` can still make followers wait until the leader picks a target.
 
 [[CActGiveObjList::Execute]] starts a fresh list at priority 0. [[CContentShipBase::SetDirectives]] cancels the previous list, so put consecutive waypoints together. [[CContentShipBase::OnDirectiveComplete]] advances the queue even on failure. If a mission depends on actual arrival, check the ship's distance in a trigger.
 

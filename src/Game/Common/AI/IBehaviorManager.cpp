@@ -35,14 +35,18 @@ namespace
     float const LEVEL_CAMERA_THRESHOLD = 0.707f;
     float const STEERING_FRAME_MARGIN = 0.1f;
 
-    // The one local with a destructor in IBehaviorManager::UpdateBehaviorTick: it holds
-    // &m_Sys->Timers after the tick has set the table's keep-cache flag, and clears the flag
-    // again on every exit.
+    float const BEHAVIOR_REEVALUATION_PERIOD = 3.0f;
+    float const BEHAVIOR_TICK_PERIOD = 0.2f;
+    float const DIRECTIVE_WEIGHT = 0.001f;
+    float const MIN_BEHAVIOR_DRAW = 1.0e-5f;
+
+    // Share one target list across all queries in this AI tick, including early exits.
     struct TimerTableKeepCacheScope
     {
         explicit TimerTableKeepCacheScope(SystemManagerTimerTable* inTable)
             : Table(inTable)
         {
+            Table->SetKeepCache(1);
         }
 
         // Retail: 0x062d3410
@@ -135,13 +139,10 @@ IBehaviorManager::IBehaviorManager(IObjRW* owner)
 
     m_CurrentBehaviorIndex = BEHAVIOR_NULL;
 
-    // Three phase offsets, each `(float)rand() * (1/32768) * period`, rand() called in this
-    // order. Periods: 3.0f, 0.2f, 1.0f. m_ElapsedTime and the attack period are rewritten
-    // between the draws; the period ends as 1.0f.
-    m_ReevaluateTimer = (float)std::rand() * (1.0f / 32768.0f) * 3.0f;
+    // Stagger the three AI timers across ships. The draw order also affects later random choices.
+    m_ReevaluateTimer = (float)std::rand() * (1.0f / 32768.0f) * BEHAVIOR_REEVALUATION_PERIOD;
     m_ElapsedTime = 0.0f;
-    m_AttackOverridePeriod = 1.0f;
-    m_BehaviorDeltaTime = (float)std::rand() * (1.0f / 32768.0f) * 0.2f;
+    m_BehaviorDeltaTime = (float)std::rand() * (1.0f / 32768.0f) * BEHAVIOR_TICK_PERIOD;
     m_AttackOverrideTimer = (float)std::rand() * (1.0f / 32768.0f) * 1.0f;
     m_AttackOverridePeriod = 1.0f;
 
@@ -1019,9 +1020,6 @@ void IBehaviorManager::UpdateBehaviorTick(float dt)
     // m_Sys is dereferenced unconditionally past this point, as in the original: the
     // constructor always builds it and only the destructor clears it.
 
-    // The timer table's keep-cache flag makes the AI target list return its cached list. It is
-    // held set for the tick body, so the list is built at most once per tick.
-    m_Sys->Timers.SetKeepCache(1);
     TimerTableKeepCacheScope const keepCacheScope(&m_Sys->Timers);
 
     UpdateNotificationQueue(dt);
@@ -1058,46 +1056,23 @@ void IBehaviorManager::UpdateBehaviorTick(float dt)
     if (m_ContentCbPtr != nullptr)
         ReportScanState();
 
-    // ========================================================================
-    // The behavior dispatch tail.
-    // ========================================================================
-
-    bool reevaluateTimerWrapped = AdvanceBehaviorTimers(dt);
-    bool reevaluate = reevaluateTimerWrapped;
-
-    bool const directiveArmed = (m_DirectiveStorage.Kind != DIRECTIVE_INFO_CANCEL) && (m_DirectiveStorage.Priority == pub::AI::DIR_PRI_NONE);
-
-    // Idle always resets m_ReevaluateTimer and counts as a wrap.
+    bool const reevaluationDue = AdvanceBehaviorTimers(dt);
+    bool const forcedOrder = m_DirectiveStorage.IsAlwaysExecute();
     bool const wasIdle = m_CurrentBehaviorIndex == BEHAVIOR_IDLE;
     if (wasIdle)
-    {
-        reevaluateTimerWrapped = true;
         m_ReevaluateTimer = 0.0f;
-        reevaluate = true;
-    }
 
-    // Both guards exit through keepCacheScope.
     if (m_CurrentBehaviorIndex == BEHAVIOR_NONE)
-    {
         return;
-    }
     CBehavior* currentBehavior = m_BehaviorDispatchTable[m_CurrentBehaviorIndex];
     if (currentBehavior == nullptr)
-    {
         return;
-    }
 
-    // On a timer wrap, poll the active behavior. BEHAVIOR_READINESS_DONE ends the behavior:
-    // back to m_DefaultBehaviorIndex plus a m_DirectiveCallbacks[] fan-out.
-    if (reevaluateTimerWrapped)
+    // Forced orders still report completion on schedule. Only idle ships choose again every tick.
+    bool reevaluate = wasIdle || (reevaluationDue && !forcedOrder);
+    if (wasIdle || reevaluationDue)
     {
-        // m_ElapsedTime holds this tick's new elapsed time.
         int const polled = currentBehavior->OnEvaluateReadiness(m_ElapsedTime);
-
-        // An armed directive suppresses the wrap-driven re-evaluation.
-        if (!wasIdle && directiveArmed)
-            reevaluate = false;
-
         if (polled == BEHAVIOR_READINESS_DONE)
         {
             // Re-read (and re-tested against -1) because OnEvaluateReadiness may have changed it.
@@ -1111,17 +1086,14 @@ void IBehaviorManager::UpdateBehaviorTick(float dt)
         }
     }
 
-    // The active behavior's status: 2 and 3 force a re-evaluation, 0 forbids one, anything
-    // else leaves the wrap's verdict alone.
     int const behaviorStatus = currentBehavior->GetStatus();
     if (behaviorStatus == BEHAVIOR_UPDATE_FINISHED || behaviorStatus == BEHAVIOR_UPDATE_ABORTED)
         reevaluate = true;
     if (behaviorStatus == BEHAVIOR_UPDATE_BUSY)
         reevaluate = false;
 
-    // Two AI-target-list probes on m_Sys->Timers, each forcing a re-evaluation unless the
-    // behavior they would switch to is already current. Skipped while a directive is armed.
-    if (!directiveArmed)
+    // A threat can interrupt even a busy behavior unless the order is forced.
+    if (!forcedOrder)
     {
         if (m_Sys->Timers.IsEngineKillFaceDamageTimerActive() && m_CurrentBehaviorIndex != BEHAVIOR_FACE)
             reevaluate = true;
@@ -1129,15 +1101,12 @@ void IBehaviorManager::UpdateBehaviorTick(float dt)
             reevaluate = true;
     }
 
-    // The rest is gated on the owner being the player. The owner object is re-read and called
-    // with no null test.
     if (OwnerObject()->IsPlayer())
     {
         UpdatePlayerControlState(behaviorStatus);
         reevaluate = false;
     }
 
-    // A locked-maneuvers manager never re-evaluates.
     if (m_LockManeuversByte != 0)
         reevaluate = false;
 
@@ -1147,11 +1116,10 @@ void IBehaviorManager::UpdateBehaviorTick(float dt)
     TickCurrentBehavior(reevaluate);
 
     // A pending directive result whose behavior is still running, or is Launch, completes now.
-    if (m_PendingCompletedBehavior != BEHAVIOR_NONE && (m_PendingCompletedBehavior == m_CurrentBehaviorIndex || m_PendingCompletedBehavior == BEHAVIOR_LAUNCH))
+    if (m_PendingCompletedBehavior != BEHAVIOR_NONE &&
+        (m_PendingCompletedBehavior == m_CurrentBehaviorIndex || m_PendingCompletedBehavior == BEHAVIOR_LAUNCH))
         CompleteDirective();
     m_PendingCompletedBehavior = BEHAVIOR_NONE;
-
-    // keepCacheScope's destructor releases the keep-cache flag on the way out.
 }
 
 // The attack-override timer and the current target: fire control, and the in-sights report to
@@ -1237,21 +1205,16 @@ void IBehaviorManager::ReportScanState()
     }
 }
 
-// The three accumulators m_ReevaluateTimer, m_BehaviorDeltaTime and m_ElapsedTime (see
-// IBehaviorManager.h). The reevaluation timer's sum is stored first, then wrapped with fmod
-// once it reaches 3.0f; returns whether it wrapped. Unordered does not wrap;
-// fmod runs on the rounded value.
+// Test the deadline before rounding to float, then carry any excess into the next period.
 bool IBehaviorManager::AdvanceBehaviorTimers(float dt)
 {
-    float const newElapsedTime = dt + m_ElapsedTime;
-    double const newReevaluateTimerExt = (double)dt + m_ReevaluateTimer;
-    float const newReevaluateTimer = (float)newReevaluateTimerExt;
-    m_ReevaluateTimer = newReevaluateTimer;
+    double const elapsed = (double)dt + m_ReevaluateTimer;
+    m_ReevaluateTimer = (float)elapsed;
     m_BehaviorDeltaTime = dt + m_BehaviorDeltaTime;
-    m_ElapsedTime = newElapsedTime;
-    if (!(newReevaluateTimerExt >= 3.0))
+    m_ElapsedTime = dt + m_ElapsedTime;
+    if (!(elapsed >= BEHAVIOR_REEVALUATION_PERIOD))
         return false;
-    m_ReevaluateTimer = (float)std::fmod((double)newReevaluateTimer, 3.0);
+    m_ReevaluateTimer = (float)std::fmod((double)m_ReevaluateTimer, (double)BEHAVIOR_REEVALUATION_PERIOD);
     return true;
 }
 
@@ -1359,14 +1322,11 @@ bool IBehaviorManager::IsWithinDockProbeRange(IObjRW* target)
     return ((dz * dz + dy * dy) + dx * dx) < 1000000.0f;
 }
 
-// Re-evaluation: score all 21 candidates, then pick one -- deterministically if any scored
-// exactly 1.0, otherwise by a weighted random draw over the prefix sums. With none eligible,
-// any armed directive is retired and m_DefaultBehaviorIndex is set unless it is already current.
+// If nothing can run, fail the active order and return to the ship's default behavior.
 void IBehaviorManager::ReevaluateBehavior()
 {
-    bool foundUnityWeight = false;
-    int const scoreCount = ScoreCandidateBehaviors(foundUnityWeight);
-
+    int preferredBehavior = BEHAVIOR_NONE;
+    int const scoreCount = ScoreCandidateBehaviors(preferredBehavior);
     if (scoreCount == 0)
     {
         if (m_DirectiveStorage.Kind == DIRECTIVE_INFO_BEHAVIOR)
@@ -1380,64 +1340,42 @@ void IBehaviorManager::ReevaluateBehavior()
         return;
     }
 
-    if (foundUnityWeight)
-    {
-        // The draw is skipped and the last entry scoring exactly 1.0 wins.
-        int chosen = BEHAVIOR_NONE;
-        for (int index = 0; index < scoreCount; ++index)
-        {
-            if (m_BehaviorScores[index].Weight == 1.0)
-                chosen = m_BehaviorScores[index].BehaviorIndex;
-        }
-        SetCurrentBehavior(chosen, false, nullptr);
-        return;
-    }
-
-    SetCurrentBehavior(DrawWeightedBehavior(scoreCount), false, nullptr);
+    if (preferredBehavior == BEHAVIOR_NONE)
+        preferredBehavior = DrawWeightedBehavior(scoreCount);
+    SetCurrentBehavior(preferredBehavior, false, nullptr);
 }
 
-// Scores the 21 candidates into m_BehaviorScores and returns how many are eligible;
-// foundUnityWeight tells whether one scored exactly 1.0. The state graph's transition matrix is
-// 21x21.
-int IBehaviorManager::ScoreCandidateBehaviors(bool& foundUnityWeight)
+// The last candidate scoring exactly 1 wins without consuming a random draw.
+// Keep polling later candidates even after finding a match.
+int IBehaviorManager::ScoreCandidateBehaviors(int& preferredBehavior)
 {
     int scoreCount = 0;
     for (int index = 0; index < BEHAVIOR_REGISTRY_SIZE; ++index)
     {
         CBehavior* const candidate = m_BehaviorDispatchTable[index];
 
-        // The original re-reads m_StateGraph and m_CurrentBehaviorIndex every iteration;
-        // OnEvaluateReadiness can change either.
+        // A readiness check can change the graph or the current row.
         float weight = m_StateGraph->Weights[m_CurrentBehaviorIndex][index];
 
-        // An armed directive naming this behavior gets a token weight of 0.001f: enough to
-        // stay in the running, not enough to beat a real transition.
+        // An order replaces the graph weight, even for an otherwise forbidden transition.
         if (m_DirectiveStorage.Kind == DIRECTIVE_INFO_BEHAVIOR && (int)m_DirectiveStorage.BehaviorID == index)
-            weight = 0.001f;
-
-        // A zero-weight transition is not allowed; the candidate is not polled.
-        if (weight == 0.0)
+            weight = DIRECTIVE_WEIGHT;
+        if (weight == 0.0f)
             continue;
 
-        // Polled without a null check. BEHAVIOR_READINESS_NOT_READY..BEHAVIOR_READINESS_DONE
-        // are rejected below; anything else keeps the weight.
         int const verdict = candidate->OnEvaluateReadiness(m_ElapsedTime);
-        float value;
         if (verdict == BEHAVIOR_READINESS_SELECT)
-            value = 1.0f;
+            weight = 1.0f;
         else if (verdict >= BEHAVIOR_READINESS_NOT_READY && verdict <= BEHAVIOR_READINESS_DONE)
-            value = 0.0f;
-        else
-            value = weight;
-
-        // Strictly positive only.
-        if (!(value > 0.0))
             continue;
 
-        m_BehaviorScores[scoreCount].Weight = value;
+        if (!(weight > 0.0f))
+            continue;
+
+        m_BehaviorScores[scoreCount].Weight = weight;
         m_BehaviorScores[scoreCount].BehaviorIndex = index;
-        if (value == 1.0)
-            foundUnityWeight = true;
+        if (weight == 1.0f)
+            preferredBehavior = index;
         ++scoreCount;
     }
     return scoreCount;
@@ -1446,37 +1384,24 @@ int IBehaviorManager::ScoreCandidateBehaviors(bool& foundUnityWeight)
 // The weighted random draw over the first scoreCount scores; returns the chosen behavior index.
 int IBehaviorManager::DrawWeightedBehavior(int scoreCount)
 {
-    // Prefix sums in place, then draw. The draw adds the float 1.0e-5f widened to a double to
-    // the product. The running total stays unrounded while each prefix sum is stored as a
-    // float; the total is rounded once.
+    // Accumulate in double but keep the interval boundaries at the original float precision.
     double total = 0.0;
     for (int index = 0; index < scoreCount; ++index)
     {
-        float const own = m_BehaviorScores[index].Weight;
-        m_BehaviorScores[index].Weight = (float)(total + (double)own);
-        total = (double)own + total;
+        total += m_BehaviorScores[index].Weight;
+        m_BehaviorScores[index].Weight = (float)total;
     }
-    float const totalF = (float)total;
+    float const totalWeight = (float)total;
+    double const unit = (double)rand() / (RAND_MAX + 1.0);
+    float const pick = (float)(((double)totalWeight - MIN_BEHAVIOR_DRAW) * unit + MIN_BEHAVIOR_DRAW);
 
-    // One rounding, at the end.
-    double const unit = (double)rand() * (double)(1.0f / 32768.0f);
-    float const pick = (float)(
-        ((double)totalF - (double)(1.0e-5f)) * unit +
-        (double)(1.0e-5f));
-
-    // Walk to the first prefix sum strictly greater than the draw. The original walks the
-    // 21-entry table rather than this tick's scoreCount scores, so a draw above the last stored
-    // prefix sum (only when the eligible weights sum to less than about 1e-5) reads scores of
-    // earlier ticks or the members after the table; here the walk stops at the last stored
-    // score.
+    // If tiny weights put the draw past the final interval, stop there. Retail could
+    // walk into scores left over from an earlier tick.
     int picked = 0;
     while (picked < scoreCount - 1 && !(m_BehaviorScores[picked].Weight > pick))
         ++picked;
     int const chosen = m_BehaviorScores[picked].BehaviorIndex;
 
-    // A chosen index of BEHAVIOR_NONE is an assertion failure (a breakpoint); execution past
-    // it still makes the SetCurrentBehavior call with it. The bounded walk above only reaches
-    // stored scores, so BEHAVIOR_NONE does not occur here.
     if (chosen == BEHAVIOR_NONE)
         __debugbreak();
     return chosen;
@@ -1488,7 +1413,7 @@ int IBehaviorManager::DrawWeightedBehavior(int scoreCount)
 void IBehaviorManager::TickCurrentBehavior(bool reevaluate)
 {
     CBehavior* const tickBehavior = m_BehaviorDispatchTable[m_CurrentBehaviorIndex];
-    if (m_BehaviorDeltaTime >= 0.2f || m_BehaviorDirty != 0 || reevaluate)
+    if (m_BehaviorDeltaTime >= BEHAVIOR_TICK_PERIOD || m_BehaviorDirty != 0 || reevaluate)
     {
         tickBehavior->SetDeltaTime(m_BehaviorDeltaTime);
         tickBehavior->OnUpdate();
