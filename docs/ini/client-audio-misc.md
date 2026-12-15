@@ -201,7 +201,7 @@ Shape names are case-insensitive and limited to 23 characters. Duplicate names t
 |---|---|---|
 | `mouse.ini` (also holds `[Cursor]`, see [client-ui-config.md](client-ui-config.md#6-mouse-cursors-mouseini)) | fixed name | [Mouse.cpp:1348](../../src/Freelancer/Client/Common/Mouse.cpp#L1348) |
 | `Interface\ButtonTextures.ini` | fixed name | [ButtonMontage.cpp:59](../../src/Freelancer/Client/Interface/Controls/ButtonMontage.cpp#L59) |
-| `Interface\NeuroNet\NavMap\NewNavMap\NavMapTextures.ini` | fixed name | [NNNavMap.cpp:1352](../../src/Freelancer/Client/NeuroNet/NavMap/NNNavMap.cpp#L1352) |
+| `Interface\NeuroNet\NavMap\NewNavMap\NavMapTextures.ini` | fixed name | [NNNavMap.cpp:1342](../../src/Freelancer/Client/NeuroNet/NavMap/NNNavMap.cpp#L1342) |
 | `Interface\UI\UITextures.ini` | fixed name | [UIScroll.cpp:178](../../src/Freelancer/Client/Interface/UIPage/UIScroll.cpp#L178) |
 | `solar\StarArch.ini` | fixed name (the same file also carries star/lens-glow sections, see [client-world-fx.md](client-world-fx.md)) | [StarSphere.cpp:2526](../../src/Freelancer/Client/Space/Environment/StarSphere.cpp#L2526) |
 | the `shapes` file of `[HUD]` in `hud.ini` | [client-ui-config-windows.md](client-ui-config-windows.md#41-hud) | [HUD.cpp:484](../../src/Freelancer/Client/Space/HUD/HUD.cpp#L484) |
@@ -297,7 +297,7 @@ In each `[IGraph]` section, put `nickname` first and `type` second. **Only `poin
 
 ## 9. Mission-created solars: `Universe\MissionCreatedSolars.ini`
 
-Fixed name, relative to the Data path; loaded once, on first use ([MissionCreatedSolars.cpp:20](../../src/Freelancer/Client/Space/Environment/MissionCreatedSolars.cpp#L20)). It gives position and info-card text for bases that missions create at run time and which therefore have no `[Object]` in a system file; the navigation map uses it ([NNNavMapUpdate.cpp:216](../../src/Freelancer/Client/NeuroNet/NavMap/NNNavMapUpdate.cpp#L216)). A missing file means no entries.
+Fixed name, relative to the Data path; loaded once, on first use ([MissionCreatedSolars.cpp:20](../../src/Freelancer/Client/Space/Environment/MissionCreatedSolars.cpp#L20)). It gives position and info-card text for bases that missions create at run time and which therefore have no `[Object]` in a system file; the navigation map uses it ([NNNavMapUpdate.cpp:210](../../src/Freelancer/Client/NeuroNet/NavMap/NNNavMapUpdate.cpp#L210)). A missing file means no entries.
 
 `[MissionCreatedSolar]` (repeated section):
 

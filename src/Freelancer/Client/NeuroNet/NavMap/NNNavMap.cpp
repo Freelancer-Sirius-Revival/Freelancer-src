@@ -1186,15 +1186,7 @@ bool CNNNavMap::Create(CWin3D* newParent, void* data)
                                               FONT_ALIGN_START, NO_TOOL_TIP, TEXT_ANCHOR_TOP_LEFT);
     }
 
-    // "Clear all waypoints" is hidden with no waypoints or in best-path mode.
-    unsigned char hideClearAll = GetPlayerWaypointCount() == 0 ? 1 : 0;
-    if (m_BestPathObjectives != 0)
-        hideClearAll = 1;
-    m_ClearAllWaypointsButton->SetProperty(WIN_PROP_HIDE, hideClearAll, 0);
-    m_ClearAllWaypointsText->SetProperty(WIN_PROP_HIDE, hideClearAll, 0);
-
-    RefreshObjectives();
-    BuildJumpLinks();
+    RefreshWaypointButtons();
     HideObjectTools();
     RefreshMissionInfo();
     RefreshObjectives();
@@ -1208,9 +1200,7 @@ bool CNNNavMap::Create(CWin3D* newParent, void* data)
 
     m_LabelButton->SetProperty(WIN_PROP_LIT, g_NavMapShowLabels, 0);
     SetFilterMode(g_NavMapFilterMode);
-    m_NeutralFilter->SetProperty(WIN_PROP_LIT, g_NavMapZoneFilter == NAV_MAP_ZONE_FILTER_NEUTRAL ? 1 : 0, 0);
-    m_HostileFilter->SetProperty(WIN_PROP_LIT, g_NavMapZoneFilter == NAV_MAP_ZONE_FILTER_HOSTILE ? 1 : 0, 0);
-    m_FriendlyFilter->SetProperty(WIN_PROP_LIT, g_NavMapZoneFilter == NAV_MAP_ZONE_FILTER_FRIENDLY ? 1 : 0, 0);
+    RefreshZoneFilters();
 
     // Hidden until shown (WIN_MSG_SHOW), the frame offset, the position again, then
     // CWin3D::Create.
@@ -1387,32 +1377,7 @@ void CNNNavMap::InitialShow()
         m_DrawnOnce = 0;
         m_SystemViewPending = 1;
 
-        // The system name, unless there is no system or it is one of the
-        // four hidden ones.
-        bool nameHidden = m_CurrentSystem == nullptr;
-        if (!nameHidden)
-        {
-            unsigned const id = m_CurrentSystem->GetID();
-            for (int index = 0; index < 4; ++index)
-            {
-                if (m_SkipSystemIDs[index] == id)
-                {
-                    nameHidden = true;
-                    break;
-                }
-            }
-        }
-        if (nameHidden)
-        {
-            m_SystemNameText->SetProperty(TEXT_PROP_SET_IDS, IDS_NAV_MAP_NOT_AVAILABLE, 0);
-        }
-        else
-        {
-            GetIDsStringWWithRawFallback((unsigned)m_CurrentSystem->GetStridName(),
-                                         g_NNTextScratchB, g_NNTextScratchCapacity);
-            CharUpperW(g_NNTextScratchB);
-            m_SystemNameText->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(g_NNTextScratchB), 0);
-        }
+        RefreshSystemName();
     }
     else
     {

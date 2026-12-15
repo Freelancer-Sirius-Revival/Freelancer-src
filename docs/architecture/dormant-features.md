@@ -96,7 +96,7 @@ recipe: tools/harnesses/fl_probe/scenarios/scene_nav_teleport.ini
 [[CNNNavMap::MouseEvent]] ignores a release that ends a drag. A click converts the cursor position to system coordinates and calls `BeamObject` with the ship's current orientation.
 
 :::excerpt CNNNavMap::MouseEvent
-from: The debug beam
+from: if \(IsPlayerDocked\(\)\)
 to: m_DebugText->Hide\(\);
 caption: Map coordinates converted to a destination in world space
 :::

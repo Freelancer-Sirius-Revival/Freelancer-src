@@ -155,6 +155,7 @@ struct NavMapJumpLink
 enum NavMapItemKind : int
 {
     NAV_MAP_ITEM_SOLAR = 0,     // a system object (BuildSystemItems) or a universe-view star (NAV_star)
+    NAV_MAP_ITEM_UNUSED = 1,
     NAV_MAP_ITEM_PLAYER = 2,    // the player marker (AddPlayerMarker, "NNM_SM_INFO_POSITION")
     NAV_MAP_ITEM_WAYPOINT = 3,  // a waypoint marker (RefreshWaypointItems)
     NAV_MAP_ITEM_BEST_PATH = 4   // a best-path stop marker
@@ -713,8 +714,23 @@ private:
     bool UpdateTransition(float frameTime, unsigned char* rebuild);
     void UpdateTimers();
 
-    // "Clear all" hidden while there is no waypoint or the objectives follow the best path, then
-    // the objectives and the jump links again.
+    unsigned SnapToWaypointTarget();
+    void AddClickedWaypoint();
+    void RequestClickedPath();
+    void ClearClickedWaypoint();
+    NavMapItem* FindWaypointObject(NavMapItem const* marker) const;
+    NavMapItem* ClickedSystemItem();
+    bool SelectClickedObject();
+    bool OpenLinkedSystem();
+    void ZoomAtSelection();
+    void OpenBaseListRow(int row);
+    void RefreshZoneFilters();
+    bool HandleFilterClick(CWinControl const* source);
+    bool ContainsCursor(int mouseX, int mouseY) const;
+    void RefreshSystemName();
+    void BeginViewFade(NavMapView view);
+
+    // Rebuild the objective list and jump links after a waypoint change.
     void RefreshWaypointButtons();
     // The item's visit bits and shown flag refreshed from the visit map, then its info card.
     void ShowItemInfoCard(NavMapItem* item);

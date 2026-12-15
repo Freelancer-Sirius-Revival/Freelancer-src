@@ -147,36 +147,30 @@ namespace
         NNToolTipFeedHover(record);
         // Current is torn down by ~ToolTipHoverInfo.
     }
-
-    // The system name the nav map shows (InitialShow, Update twice): the name string into
-    // g_NNTextScratchB, upper-cased. Hidden and missing systems share a fallback.
-    void NavMapShowSystemName(CWinControl* text, Universe::ISystem const* system,
-                              unsigned const* skipSystemIDs)
-    {
-        bool hidden = system == nullptr;
-        if (!hidden)
-        {
-            unsigned const id = system->GetID();
-            for (int index = 0; index < 4; ++index)
-            {
-                if (skipSystemIDs[index] == id)
-                {
-                    hidden = true;
-                    break;
-                }
-            }
-        }
-        if (hidden)
-        {
-            text->SetProperty(TEXT_PROP_SET_IDS, IDS_NAV_MAP_NOT_AVAILABLE, 0);
-            return;
-        }
-        GetIDsStringWWithRawFallback((unsigned)system->GetStridName(), g_NNTextScratchB,
-                                     g_NNTextScratchCapacity);
-        CharUpperW(g_NNTextScratchB);
-        text->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(g_NNTextScratchB), 0);
-    }
 } // namespace
+
+void CNNNavMap::RefreshSystemName()
+{
+    if (m_CurrentSystem == nullptr || IsSkippedSystem(m_CurrentSystem))
+    {
+        m_SystemNameText->SetProperty(TEXT_PROP_SET_IDS, IDS_NAV_MAP_NOT_AVAILABLE, 0);
+        return;
+    }
+    GetIDsStringWWithRawFallback((unsigned)m_CurrentSystem->GetStridName(), g_NNTextScratchB,
+                                 g_NNTextScratchCapacity);
+    CharUpperW(g_NNTextScratchB);
+    m_SystemNameText->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(g_NNTextScratchB), 0);
+}
+
+// Both halves of a view switch use the same duration. Only the fade out plays a sound.
+void CNNNavMap::BeginViewFade(NavMapView view)
+{
+    m_ViewSwitch = 1;
+    m_Transition = 1;
+    m_TransitionView = view;
+    m_TransitionTime = 0.0f;
+    m_TransitionDuration = g_NavMapViewSwitchSeconds;
+}
 
 // ----------------------------------------------------------------------------------------
 // Positions
@@ -652,20 +646,12 @@ Universe::IZone const* NavMapZoneAt(Universe::ISystem const* system, Vector cons
 // Retail: 0x00492410
 bool CNNNavMap::MapPointUnderCursor(Vector* outMapPos)
 {
-    // The cursor inside ScreenRect (x kept in double, y rounded to float). x87:
-    // a negative (or unordered) offset is rejected, as is one at or past the size: the rect is
-    // [0, size).
     int mouseX = 0;
     int mouseY = 0;
     GetClientSoftwareCursor(&mouseX, &mouseY, nullptr);
     float const screenX = (float)mouseX;
     float const screenY = (float)mouseY;
-    double const dx = (double)mouseX - (double)m_ScreenRectMin.x;
-    float const dy = (float)((double)mouseY -
-                                        (double)m_ScreenRectMin.y);
-    if (!(dx >= 0.0) || !(dy >= 0.0f))
-        return false;
-    if (!(dx < (double)m_ScreenRectSize.x) || !(dy < m_ScreenRectSize.y))
+    if (!ContainsCursor(mouseX, mouseY))
         return false;
 
     if (m_ViewMode == NAV_MAP_VIEW_SYSTEM || m_ViewMode == NAV_MAP_VIEW_UNIVERSE)
@@ -726,18 +712,12 @@ bool CNNNavMap::MapPointUnderCursor(Vector* outMapPos)
 // Retail: 0x0049e890
 bool CNNNavMap::CursorRayPoint(Vector* outPoint)
 {
-    // The same ScreenRect test as MapPointUnderCursor.
     int mouseX = 0;
     int mouseY = 0;
     GetClientSoftwareCursor(&mouseX, &mouseY, nullptr);
     float const screenX = (float)mouseX;
     float const screenY = (float)mouseY;
-    double const dx = (double)mouseX - (double)m_ScreenRectMin.x;
-    float const dy = (float)((double)mouseY -
-                                        (double)m_ScreenRectMin.y);
-    if (!(dx >= 0.0) || !(dy >= 0.0f))
-        return false;
-    if (!(dx < (double)m_ScreenRectSize.x) || !(dy < m_ScreenRectSize.y))
+    if (!ContainsCursor(mouseX, mouseY))
         return false;
 
     // The cursor on the Win3D camera's near plane, turned by the camera
@@ -1066,12 +1046,7 @@ bool CNNNavMap::RefreshWaypointItems()
         return moved != 0;
 
     m_LastWaypointCount = GetPlayerWaypointCount();
-    unsigned const hide =
-        (GetPlayerWaypointCount() == 0 || m_BestPathObjectives != 0) ? 1u : 0u;
-    m_ClearAllWaypointsButton->SetProperty(WIN_PROP_HIDE, hide, 0);
-    m_ClearAllWaypointsText->SetProperty(WIN_PROP_HIDE, hide, 0);
-    RefreshObjectives();
-    BuildJumpLinks();
+    RefreshWaypointButtons();
     return moved != 0;
 }
 
@@ -1117,7 +1092,7 @@ void CNNNavMap::PlaceItems()
         int const kind = item->Kind;
         int const type = item->Type;
         // Stars and objects only with a type the mask lets through.
-        if ((kind == NAV_MAP_ITEM_SOLAR || kind == 1) && (m_SolarTypeMask & (unsigned)type) == 0)
+        if ((kind == NAV_MAP_ITEM_SOLAR || kind == NAV_MAP_ITEM_UNUSED) && (m_SolarTypeMask & (unsigned)type) == 0)
             continue;
 
         if (kind == NAV_MAP_ITEM_PLAYER)
@@ -1423,11 +1398,7 @@ void CNNNavMap::Update()
                 if (item->System != pending)
                     continue;
                 m_CurrentSystem = item->System;
-                m_ViewSwitch = 1;
-                m_Transition = 1;
-                m_TransitionView = NAV_MAP_VIEW_SYSTEM;
-                m_TransitionTime = 0.0f;
-                m_TransitionDuration = g_NavMapViewSwitchSeconds;
+                BeginViewFade(NAV_MAP_VIEW_SYSTEM);
                 PlayOrRewindUISoundSlot(UI_SOUND_NAV_MAP_FADE);
                 break;
             }
@@ -1437,7 +1408,7 @@ void CNNNavMap::Update()
             // From a system straight to the other one.
             SetFilterMode(NAV_MAP_FILTER_PHYSICAL);
             m_CurrentSystem = m_PendingSystem;
-            NavMapShowSystemName(m_SystemNameText, m_CurrentSystem, m_SkipSystemIDs);
+            RefreshSystemName();
             m_ZoomScale = 1.0f;
             m_ViewSwitch = 0;
             m_Transition = 0;
@@ -1750,11 +1721,7 @@ bool CNNNavMap::UpdateTransition(float frameTime, unsigned char* rebuild)
             // Out of a system -- the universe view, faded back in.
             m_ZoomScale = 1.0f;
             EnterUniverseView();
-            m_ViewSwitch = 1;
-            m_Transition = 1;
-            m_TransitionView = NAV_MAP_VIEW_UNIVERSE;
-            m_TransitionTime = 0.0f;
-            m_TransitionDuration = g_NavMapViewSwitchSeconds;
+            BeginViewFade(NAV_MAP_VIEW_UNIVERSE);
             return false;
         }
         if (view == NAV_MAP_VIEW_SYSTEM && m_ViewMode != NAV_MAP_VIEW_SYSTEM_ZOOMED)
@@ -1768,12 +1735,8 @@ bool CNNNavMap::UpdateTransition(float frameTime, unsigned char* rebuild)
             }
             // Into the system -- its view, its name, faded back in.
             EnterSystemView();
-            NavMapShowSystemName(m_SystemNameText, m_CurrentSystem, m_SkipSystemIDs);
-            m_ViewSwitch = 1;
-            m_Transition = 1;
-            m_TransitionView = NAV_MAP_VIEW_SYSTEM;
-            m_TransitionTime = 0.0f;
-            m_TransitionDuration = g_NavMapViewSwitchSeconds;
+            RefreshSystemName();
+            BeginViewFade(NAV_MAP_VIEW_SYSTEM);
             return false;
         }
         // A zoom ended -- the view is the target one; both zoomed map
