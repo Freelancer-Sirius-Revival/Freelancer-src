@@ -422,6 +422,15 @@ void UpdateMouseFlightDirection()
         s_MouseFlightHoldTimer = MOUSE_FLIGHT_HOLD_THRESHOLD;
 }
 
+bool MouseFlightUsesCursor()
+{
+    // A panel can suspend mouse flight without clearing the toggle. The hold timer
+    // also resets when a cutscene, trade lane or autopilot takes over steering.
+    if (g_NNScreenUp || IsClientServerTickPaused() || NNMainButtonHasActivePanel())
+        return false;
+    return s_MouseFlightHoldTimer > 0.0f && (s_MouseFlightLocked || IsMouseFlightHoldThresholdReached());
+}
+
 void ResetMouseFlightState()
 {
     // In the order the original's HUD loader stores them.

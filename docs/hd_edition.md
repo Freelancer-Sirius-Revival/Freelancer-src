@@ -139,7 +139,7 @@ gives 300 km and 150 km respectively. Use `[Effects] distance_scale` for particl
 | `[Log] spew_timestamps` | false | Prefix each client log message with local date and time to the millisecond. | second precision |
 | `[ShipPreview] zoom_speed`, `zoom_inverse`, `zoom_min_distance`, `zoom_max_distance` | 3, false, 0, 100 | The mouse wheel zooms the ship previews. | 3, false, 0, 100 |
 | `[Mouse] touchpad_scrolling` | false | Touchpad scrolling acts as the mouse wheel. | false |
-| `[Mouse] confine_cursor` | false | The cursor stops at the edge of a framed window. | false |
+| `[Mouse] confine_cursor` | false | Keep the cursor inside a framed or borderless window even outside mouse flight. | false |
 | `[ServerList] direct_servers` | empty | Servers that the server list asks directly. | 127.0.0.1:2302 |
 
 ### From FLSharp

@@ -113,6 +113,9 @@ void OnMouseFlightRawMessage(unsigned msg);
 // Caller: the space frame update (SpaceApp.cpp).
 void UpdateMouseFlightDirection();
 
+// Mouse flight is steering by toggle or hold, with no menu or panel taking input.
+bool MouseFlightUsesCursor();
+
 // True once UpdateMouseFlightDirection's hold timer has reached the 0.25s threshold.
 bool IsMouseFlightHoldThresholdReached();
 

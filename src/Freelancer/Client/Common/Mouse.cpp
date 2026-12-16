@@ -12,12 +12,14 @@
 
 #include "Core/GameOptions.h"
 #include "Core/Globals.h"
+#include "Core/IEnvironment.h"
 #include "Core/RenderMgr.h"
 #include "Core/FrameTimer.h"
 #include "Core/Widescreen.h"   // decomp-only (widescreen)
 #include "Interface/EventHandler.h"
 #include "Interface/KeyMap.h"
 #include "NeuroNet/NNModal.h"
+#include "Space/PlayerBehavior.h"
 #include "Common/Graphics/ShapeDB.h"
 #include "Common/Graphics/OpenGL.h"
 
@@ -126,8 +128,6 @@ namespace
     int s_WindowWheelDelta = 0;
     bool s_DeviceWheelLastFrame = false;
 
-    // Whether the cursor of a game in a window stops at the window's edge ([Mouse]
-    // confine_cursor).
     bool s_ConfineCursor = false;
 
     const DecompExtended::Key MOUSE_WHEEL_KEYS[] = {
@@ -138,9 +138,9 @@ namespace
                            "Mouse wheel scrolling still works."),
         DecompExtended::Bool("Mouse", "confine_cursor", &s_ConfineCursor, false,
                            DecompExtended::SIDE_CLIENT,
-                           "In a framed window the game's cursor stops at the window's edge; "
-                           "false lets it leave the window for the desktop there. Full screen "
-                           "and the borderless window keep it inside either way."),
+                           "In a framed or borderless window, false keeps the cursor inside only "
+                           "during mouse flight. Set true to keep it inside whenever the game has "
+                           "focus. Exclusive full screen always keeps it inside."),
     };
 
     DecompExtended::Registration s_MouseWheelKeysRegistration(MOUSE_WHEEL_KEYS);
@@ -751,13 +751,13 @@ namespace
         return ok;
     }
 
-    // Keep a moved cursor on the surface. Without MOUSE_CLAMP_TO_SURFACE
-    // (a windowed session) leaving the surface asks the caller to release the mouse instead,
-    // unless [Mouse] confine_cursor keeps it on the surface.
+    // A window hands the pointer back to Windows at the edge unless flight or the
+    // user's settings keep it inside. Exclusive full screen always clamps.
     // Retail: 0x0041f970
     bool ClampOrRelease(int dx, int dy)
     {
-        bool const mayRelease = (s_Mouse.Flags & MOUSE_CLAMP_TO_SURFACE) == 0 && !s_ConfineCursor;
+        bool const mayRelease = (s_Mouse.Flags & MOUSE_CLAMP_TO_SURFACE) == 0 &&
+                                !MouseConfinedInWindow();
         bool release = false;
         if (dx != 0)
         {
@@ -1179,6 +1179,16 @@ namespace
     }
 } // namespace
 
+bool MouseConfinedInWindow()
+{
+    if (s_ConfineCursor)
+        return true;
+
+    IEnvironment* const state = g_ClientGlobals.CurrentState;
+    return state != nullptr && state->GetEnvironmentType() == ENVIRONMENT_SPACE &&
+           MouseFlightUsesCursor();
+}
+
 // Retail: 0x0041e890
 void ClientInputOnMouseMove()
 {
@@ -1324,7 +1334,12 @@ void MouseFrameUpdate()
         {
             s_Mouse.Moved = true;
             if (ClampOrRelease(dx, dy))
+            {
+                // Steering can end after the frame's clip check. Release the Windows
+                // cursor before SetActive places it just beyond the window edge.
+                RenderMgrReleaseCursorClip();
                 SetActive(false, true);
+            }
             QueueMoveEvent();
         }
 

@@ -556,7 +556,7 @@ bool RenderMgrCreateBuffers(HWND hwnd, const RenderMode* mode, RenderMode* out)
                                        (int)g_RenderSurfaceHeight);
     }
     MouseSetEnabled(ClientAppIsActive(), (int)g_RenderSurfaceWidth,
-                    (int)g_RenderSurfaceHeight, RenderMgrHoldsCursor());
+                    (int)g_RenderSurfaceHeight, g_RenderSurfaceFullscreen);
     RenderMgrUpdateCursorClip();
     g_RenderPostCreate = true;
     return true;
@@ -934,11 +934,6 @@ void RenderMgrGetResolutionSetting(int* width, int* height)
     *height = s_ResolutionHeight;
 }
 
-bool RenderMgrHoldsCursor()
-{
-    return g_RenderSurfaceFullscreen || s_BorderlessLaidOut;
-}
-
 void RenderMgrUpdateCursorClip()
 {
     // Decided from the window's real state, not from the activation messages: a window that is
@@ -947,7 +942,7 @@ void RenderMgrUpdateCursorClip()
     HWND const window = g_RenderMgrWindow;
     RECT rect;
     const bool hold = s_BorderlessLaidOut && !g_RenderMgrShuttingDown && window != nullptr &&
-                      GetForegroundWindow() == window && !IsIconic(window) &&
+                      GetForegroundWindow() == window && !IsIconic(window) && MouseConfinedInWindow() &&
                       GetWindowRect(window, &rect);
     if (!hold)
     {
@@ -958,9 +953,8 @@ void RenderMgrUpdateCursorClip()
     if (s_CursorClipped && EqualRect(&rect, &s_ClipRect) && GetClipCursor(&current) &&
         EqualRect(&current, &rect))
         return;
-    ClipCursor(&rect);
+    s_CursorClipped = ClipCursor(&rect) != FALSE;
     s_ClipRect = rect;
-    s_CursorClipped = true;
 }
 
 void RenderMgrReleaseCursorClip()

@@ -15,7 +15,7 @@
 // the virtual function order is the original order either way.
 //
 // Callers (every reader of g_ClientGlobals.CurrentState and of the four state getters):
-//   GetEnvironmentType  IsClientIntroEnvironment, EnterClientState (CLIENT_STATE_BASE)
+//   GetEnvironmentType  IsClientIntroEnvironment, EnterClientState (CLIENT_STATE_BASE), MouseConfinedInWindow
 //   PreInit             InitializeEngine
 //   Shutdown            the atexit teardown
 //   OnEntryAnnounced    EnterClientState (CLIENT_STATE_DOCKED / CLIENT_STATE_LAUNCHING)

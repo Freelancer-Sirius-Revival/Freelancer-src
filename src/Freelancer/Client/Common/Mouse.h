@@ -44,6 +44,9 @@ struct MouseEvent
     unsigned ButtonIndex;       // 0..7 buttons, 8 wheel
 };
 
+// Shared by the software cursor and the borderless window's Windows cursor clip.
+bool MouseConfinedInWindow();
+
 // WM_MOUSEMOVE: with input focus, make sure the device exists and re-activate the object: the
 // cursor jumps to the OS pointer.
 void ClientInputOnMouseMove();
@@ -54,8 +57,7 @@ void ClientInputOnFocusLost();
 
 // Called when the device buffers are created and on WM_ACTIVATEAPP. enable needs fullscreen or
 // the window to hold the focus; fullscreen becomes flags bit 0x10 (clamp instead of release).
-// The callers pass RenderMgrHoldsCursor() for it: exclusive full screen or the borderless
-// window. width and height are not read.
+// width and height are not read.
 void MouseSetEnabled(bool enable, int width, int height, bool fullscreen);
 
 // Drain the event queue: move events post USER_MOVE through HUDPostCommand, button / wheel

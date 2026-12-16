@@ -18,9 +18,11 @@ For individual defects, see [fixed bugs](retail_bugs_fixed.md) and [retained bug
 
 **Decomp.** Choose `[Display] mode` in `decomp_extended.ini`. Options has no mode selector.
 
-- `borderless` (default) covers the monitor selected by `[Graphics] adapter` at its native resolution. Alt+Tab switches applications without resetting the graphics device. While the game has focus, it covers the taskbar and confines the cursor with `ClipCursor` and DirectInput.
+- `borderless` (default) covers the monitor selected by `[Graphics] adapter` at its native resolution. Alt+Tab switches applications without resetting the graphics device. The window covers the taskbar while the game has focus.
 - `window` opens the original framed window.
 - `fullscreen` restores exclusive full screen.
+
+In the original framed window, the cursor can leave the game even while you steer. In both windowed modes the decomp keeps it inside during mouse flight, whether you toggle it on or hold the left mouse button to steer. Opening a menu or a NeuroNet panel releases it. Set `[Mouse] confine_cursor = true` to keep it inside whenever the game has focus. Exclusive full screen always confines the cursor.
 
 The command line takes precedence. Use `-w` or `+f` for a framed window and `-f` for exclusive full screen. Alt+Enter switches between a framed window and the configured full-screen mode. Starting in exclusive full screen also makes Alt+Enter use that mode.
 
@@ -28,7 +30,7 @@ In borderless mode, Options lists only the monitor's resolution. The client keep
 
 The gamma slider works in both windowed modes. RP9 applies the ramp with a pixel shader 2.0 pass before presenting the frame. Exclusive full screen still uses the device ramp. Screenshots on a secondary monitor capture that monitor's area.
 
-**Source.** freelancer.exe (`src/Freelancer/Client/Core/RenderMgr.cpp`, `Window.cpp`, `EngineInit.cpp`, `Widescreen.cpp`, `PerfOptions.cpp`) and RP9.dll (`src/Engine/RP9/WindowGamma.cpp`, `RP9.cpp`, `Texture.cpp`).
+**Source.** freelancer.exe (`src/Freelancer/Client/Core/RenderMgr.cpp`, `Window.cpp`, `EngineInit.cpp`, `Widescreen.cpp`, `PerfOptions.cpp`, `src/Freelancer/Client/Common/Mouse.cpp` and `src/Freelancer/Client/Space/PlayerBehavior.cpp`) and RP9.dll (`src/Engine/RP9/WindowGamma.cpp`, `RP9.cpp`, `Texture.cpp`).
 
 ### Widescreen resolutions and Hor+ cameras (WIDESCREEN)
 

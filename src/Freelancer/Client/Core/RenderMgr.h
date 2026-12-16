@@ -100,14 +100,8 @@ bool RenderMgrIsBorderless();
 // The resolution of the options (PerfOptions.ini [Display] size): the surface size, or while
 // the borderless window runs the size of the last framed window or full-screen surface.
 void RenderMgrGetResolutionSetting(int* width, int* height);
-// The cursor stays on the surface while the game is active: exclusive full screen or the
-// borderless window. MouseSetEnabled's last argument.
-bool RenderMgrHoldsCursor();
-// The borderless window confines the Windows cursor to its rectangle (ClipCursor) exactly while
-// it is the foreground window and not minimised; otherwise a confinement it set is released. A
-// confinement Windows dropped is set again. Decided from GetForegroundWindow and IsIconic at each
-// call: when the buffers are created, on the activation, focus, size and move messages, at each
-// frame start and on the borderless window's timer (CURSOR_CLIP_TIMER_ID).
+// In borderless mode, match the Windows clip to the software cursor's confinement.
+// Recheck on focus and layout changes, each frame and on the timer while drawing stops.
 void RenderMgrUpdateCursorClip();
 // The id of the borderless window's WM_TIMER that calls RenderMgrUpdateCursorClip, so that a
 // missed message cannot leave the confinement wrong while no frame is drawn.

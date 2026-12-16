@@ -88,17 +88,14 @@ namespace
         // (ClientAppDrawsFrames); with draw_when_inactive in multiplayer too.
         s_DrawsFramesWhileInactive = keepRunning && (s_DrawWhenInactive || IsSinglePlayerSession());
 
-        // A fullscreen surface re-activated after it was inactive clears g_RenderPostCreate;
-        // then s_AppActive latches the new state and MouseSetEnabled(active, w, h, hold)
-        // takes or releases the mouse. Full screen and the borderless window hold the cursor
-        // on the surface; the borderless window also confines the Windows cursor while it is
-        // active. Its device stays as it is.
+        // Only exclusive full screen clamps unconditionally. Windowed modes check
+        // mouse flight as it changes, even when the window keeps focus.
         if (g_RenderSurfaceFullscreen && !s_AppActive && active)
             g_RenderPostCreate = false;
         s_AppActive = active;
         UpdateAudioFocus(active);
         MouseSetEnabled(active, (int)g_RenderSurfaceWidth,
-                        (int)g_RenderSurfaceHeight, RenderMgrHoldsCursor());
+                        (int)g_RenderSurfaceHeight, g_RenderSurfaceFullscreen);
         RenderMgrUpdateCursorClip();
     }
 

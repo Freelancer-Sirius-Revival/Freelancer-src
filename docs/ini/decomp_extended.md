@@ -601,7 +601,7 @@ The startup log lists the full paths of loaded files or reports that no file was
 | `cursor_speed` | double | 0.00125 | surface widths per count | at least 0 | client | Cursor movement per mouse count as a fraction of the screen width, multiplied by the mouse speed option (0.00125 moves 1 pixel per count at 800 pixels). | [Mouse.cpp](../../src/Freelancer/Client/Common/Mouse.cpp) |
 | `hide_cursor_outside_window` | bool | false | - | true, false | client | In a window the game's cursor is not drawn while it is outside the window, and the Windows cursor is shown only outside it, which stops it flickering at the window's edges. | [Mouse.cpp](../../src/Freelancer/Client/Common/Mouse.cpp) |
 | `touchpad_scrolling` | bool | false | - | true, false | client | Use Windows wheel events to support touchpads that DirectInput misses. Mouse wheel scrolling still works. | [Mouse.cpp](../../src/Freelancer/Client/Common/Mouse.cpp) |
-| `confine_cursor` | bool | false | - | true, false | client | In a framed window the game's cursor stops at the window's edge; false lets it leave the window for the desktop there. Full screen and the borderless window keep it inside either way. | [Mouse.cpp](../../src/Freelancer/Client/Common/Mouse.cpp) |
+| `confine_cursor` | bool | false | - | true, false | client | In a framed or borderless window, false keeps the cursor inside only during mouse flight. Set true to keep it inside whenever the game has focus. Exclusive full screen always keeps it inside. | [Mouse.cpp](../../src/Freelancer/Client/Common/Mouse.cpp) |
 
 ## `[NavMap]`
 
