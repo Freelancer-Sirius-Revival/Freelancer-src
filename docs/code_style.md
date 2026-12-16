@@ -533,15 +533,13 @@ machine code.
   a player can see the difference.
 - For a guard against a null pointer, failed allocation or invalid count, explain the
   failure at the check. `deviations.md` covers these guards as a group.
-- A fix that alters gameplay balance, AI behaviour or stock art that was always hidden in
-  the original gets a `Bool` key in the section `[Fixes]` of `decomp_extended.ini` (off by
-  default; see [Settings keys](#settings-keys)). The code tests the key's variable with an
-  ordinary `if`; the other branch is the original's behaviour, written as plain code. Fixes for
-  crashes, hangs, broken effect pipelines, UI defects and server bugs with no gameplay trade-off
-  are normally built in. The [trade lane sound fix](deviations.md#fixes-always-on-and-opt-in)
-  has a switch that defaults to on.
-  The key's description says what the original does, what the fix does and what a player
-  notices.
+- Give a fix that changes game balance, AI behaviour or previously hidden artwork a
+  `Bool` key under `[Fixes]` in `decomp_extended.ini`. Leave it off by default. Use an
+  ordinary `if` and keep the original behaviour in the other branch. Describe the
+  original behaviour and the visible effect of the fix in the [key description](#settings-keys).
+- Build in fixes for crashes, hangs, broken effects, interface defects and server bugs
+  when they have no gameplay trade-off. The trade lane entry sound, for example,
+  always waits until the ship joins the lane.
 
 The opt-in fix for untinted nebula exclusion zone shells, declared and tested in
 `src/Freelancer/Client/Space/Environment/NebulaEffect.cpp`:

@@ -99,7 +99,6 @@ To restore an original behaviour, find the section in [decomp_extended.ini](ini/
 
 | Feature | Original Freelancer | Decomp default | Setting for original behaviour |
 |---|---|---|---|
-| Trade lane entry sound | Can play while the ship is still turning towards the ring. | Waits until the player joins the lane. | `[Fixes] tradelane_entry_timing = false` |
 | Target name | Appears one letter at a time. | Appears in full immediately. | `[TargetPanel] name_typewriter = true` |
 | RADIO key (P by default) | Has no effect. Use the comm button in the target panel to hail a ship. | Hails the targeted ship, just like the button. | `[Controls] radio_key_hails = false` |
 | Weapon list | Refreshes once per second. | Refreshes ten times per second. | `[StatusPanel] refresh_interval = 1` |
@@ -204,9 +203,7 @@ See the guide [Object lights and beam lights](architecture/object-lights-and-bea
 
 ## Fixes: always on and opt-in
 
-The [bug list](retail_bugs_fixed.md#fix-settings) marks built-in fixes with a dash. Of the six configurable fixes, only [trade lane entry audio](#defaults-that-differ-from-the-original) is on by default.
-
-The other five switches under `[Fixes]` preserve the original behaviour until you enable them. See [retained bugs](retail_bugs_kept.md#optional-gameplay-and-visual-fixes) for their effects on gameplay and artwork.
+The [bug list](retail_bugs_fixed.md#fix-settings) marks permanent fixes with a dash. The five switches under `[Fixes]` are off by default. See [retained bugs](retail_bugs_kept.md#optional-gameplay-and-visual-fixes) for their effects on gameplay and artwork.
 
 | Key | Original Freelancer and decomp default | When enabled |
 |---|---|---|

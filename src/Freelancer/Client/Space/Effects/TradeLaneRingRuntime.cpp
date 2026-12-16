@@ -31,7 +31,6 @@
 #include "Space/PlayerBehavior.h"
 #include "Common/Graphics/VisEffectArch.h"
 #include "Common/UtilityEquip.h"
-#include "Common/DecompExtended.h"
 
 #include <cmath>
 #include <cstdint>
@@ -44,15 +43,6 @@ namespace
     // during acceleration or when [TradeLane] travel_speed differs.
     constexpr double TRADE_LANE_EFFECT_SPEED = 2500.0;
     constexpr float TRADE_LANE_IDLE_ETA = 100.0f;
-
-    bool s_TradeLaneEntryTiming = true;
-    const DecompExtended::Key TRADE_LANE_KEYS[] = {
-        DecompExtended::Bool("Fixes", "tradelane_entry_timing", &s_TradeLaneEntryTiming, true,
-                             DecompExtended::SIDE_CLIENT,
-                             "Wait for the player to join a trade lane before playing the entry effect. "
-                             "In the original, the sound can play while the ship is still turning toward the ring."),
-    };
-    DecompExtended::Registration s_TradeLaneKeysRegistration(TRADE_LANE_KEYS);
 
     // Effects already played for this ship. Entering and leaving also suppress a splash.
     enum TradeLaneOneShotFlag
@@ -719,7 +709,7 @@ CClientGameobj* TradeLaneRingRuntime::UpdateShips()
         // Distance over speed includes sideways motion. A nearby player can meet the
         // time threshold during alignment, before TradeLaneStartCommand starts travel.
         if (secondsToRing < companion->SecsBeforeEnter &&
-            (riding || !s_TradeLaneEntryTiming || ship != TlPlayerGameobj()))
+            (riding || ship != TlPlayerGameobj()))
         {
             PlayEnterEffect(ship);
             if (s_TlStartTravelOnEnter != 0)
