@@ -54,7 +54,7 @@
 </div>
 
 <style>
-  div { scroll-margin-top: calc(var(--nav-height) + 10px); }
+  div { scroll-margin-top: calc(var(--nav-height) + var(--title-height, 0px) + 10px); }
   nav { display: flex; flex-wrap: wrap; align-items: center; gap: .45rem; padding: .6rem 1rem; }
   span { margin-right: auto; font-size: var(--fs-sm); }
   p { padding: .8rem 1rem; margin: 0; }

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import PageHeader from '../components/PageHeader.svelte';
   import { onMount, tick } from 'svelte';
   import GuideTags from '../components/GuideTags.svelte';
   import FrameViewer from '../components/FrameViewer.svelte';
@@ -64,6 +65,8 @@
   let activeHeading = $state<string | null>(null);
   let contentsOpen = $state(false);
   let windowWidth = $state(window.innerWidth);
+  let pageHeader: HTMLElement | undefined = $state();
+  let pageTitle: HTMLHeadingElement | undefined = $state();
   let sideToc = $derived(tocHeadings.length > 0 && windowWidth >= 1100);
   let outline: HTMLElement | undefined = $state();
   let articleEl: HTMLElement | undefined = $state();
@@ -137,11 +140,20 @@
       scrollToSection(pendingSection);
     });
     observer.observe(el);
+    if (pageHeader) observer.observe(pageHeader);
     return () => observer.disconnect();
   });
 
+  function leaveSection() {
+    stopFollowing();
+    contentsOpen = false;
+    if (section) window.location.hash = pageHref(slug);
+  }
+
   function updateActiveHeading() {
-    const limit = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--nav-height')) + (sideToc ? 32 : 80);
+    if (!pageHeader) return;
+    const headerBottom = pageHeader.getBoundingClientRect().bottom;
+    const limit = headerBottom + 32;
     let current: string | null = tocHeadings[0]?.id ?? null;
     for (const h of tocHeadings) {
       const el = document.getElementById(h.id);
@@ -196,7 +208,7 @@
   });
 
   $effect(() => {
-    if (tocHeadings.length > 0) tick().then(updateActiveHeading);
+    if (guide) tick().then(updateActiveHeading);
   });
 
   function excerptFileHref(blockIndex: number, file: string, startLine: number, endLine: number): string {
@@ -232,21 +244,24 @@
   </nav>
 {/snippet}
 
-<div class="breadcrumbs guide-crumbs" class:has-frame={hasFrameBlock}>
+<PageHeader heading={pageTitle} bind:header={pageHeader} onback={leaveSection}
+  maxWidth={hasFrameBlock ? 'none' : sideToc ? 'calc(1000px + 2rem + 240px)' : '1000px'}>
   <a href="#/overview">Architecture</a>
   <span class="sep">/</span>
-  {#if indexPage}
-    <span>Docs</span>
-  {:else if isDoc}
-    <a href="#/docs">Docs</a>
+  {#if !indexPage}
+    <a href={isDoc ? '#/docs' : '#/guides'}>{isDoc ? 'Docs' : 'Guides'}</a>
     <span class="sep">/</span>
-    <span>{guide?.title ?? slug}</span>
-  {:else}
-    <a href="#/guides">Guides</a>
-    <span class="sep">/</span>
-    <span>{guide?.title ?? slug}</span>
   {/if}
-</div>
+  <span aria-current="page">{guide?.title ?? (indexPage ? 'Docs' : slug)}</span>
+  {#snippet actions()}
+    {#if tocHeadings.length && !sideToc}
+      <details class="guide-contents" bind:open={contentsOpen}>
+        <summary>Contents</summary>
+        {@render outlineLinks()}
+      </details>
+    {/if}
+  {/snippet}
+</PageHeader>
 
 {#if error && /HTTP 404/.test(error)}
   <div class="card card-body guide-missing">
@@ -259,16 +274,11 @@
 {:else if !guide}
   <p class="muted">Loading…</p>
 {:else}
-  <div class="guide-layout" class:has-frame={hasFrameBlock} class:side-toc={sideToc}>
-  {#if tocHeadings.length && !sideToc}
-    <details class="guide-contents" bind:open={contentsOpen}>
-      <summary>On this page <span>{tocHeadings.find((h) => h.id === activeHeading)?.text ?? ''}</span></summary>
-      {@render outlineLinks()}
-    </details>
-  {/if}
+  <div class="guide-layout" class:has-frame={hasFrameBlock} class:side-toc={sideToc}
+    style:--reader-top="calc(var(--nav-height) + var(--title-height))">
   <article class="guide-article card hud" class:has-frame={hasFrameBlock} bind:this={articleEl}>
     <div class="card-body">
-      <h1 class="guide-title">{guide.title}</h1>
+      <h1 class="guide-title" bind:this={pageTitle} tabindex="-1">{guide.title}</h1>
       {#if guide.summary}<p class="guide-summary">{guide.summary}</p>{/if}
       {#if guide.tags?.length}
         <div class="guide-tags"><GuideTags tags={guide.tags} /></div>
@@ -467,55 +477,33 @@
 {/if}
 
 <style>
-  .guide-article,
-  .guide-crumbs {
+  .guide-article {
     max-width: 1000px;
     margin-left: auto;
     margin-right: auto;
-  }
-  .guide-crumbs.has-frame {
-    max-width: none;
   }
   .guide-missing {
     max-width: 1000px;
     margin: 0 auto;
   }
   .guide-layout {
-    --section-offset: calc(var(--nav-height) + 16px);
-  }
-  .guide-layout:has(.guide-contents) {
-    --section-offset: calc(var(--nav-height) + 64px);
-  }
-  .guide-contents {
-    position: sticky;
-    top: var(--nav-height);
-    z-index: 4;
-    max-width: 1000px;
-    margin: 0 auto;
-    border: 1px solid var(--border);
-    background: var(--bg-elev);
-    font-size: var(--fs-sm);
+    --section-offset: calc(var(--reader-top) + 16px);
   }
   .guide-contents summary {
-    padding: 0 1rem;
-    line-height: 44px;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
+    cursor: pointer;
+    line-height: 42px;
+    font-size: var(--fs-sm);
     font-weight: 600;
-    color: var(--text-heading);
-  }
-  .guide-contents summary span {
-    margin-left: 0.6rem;
-    color: var(--accent-strong);
+    color: var(--accent-text);
+    white-space: nowrap;
   }
   .guide-contents .guide-toc {
     position: absolute;
-    inset: 100% -1px auto;
+    inset: 100% 0 auto;
     background: var(--bg-elev);
     border: 1px solid var(--border);
     padding: 0.75rem 1rem;
-    max-height: min(60vh, calc(100dvh - var(--nav-height) - 60px));
+    max-height: min(60vh, calc(100dvh - var(--nav-height) - var(--title-height) - 16px));
   }
   .guide-contents a {
     padding: 0.5rem 0;
@@ -534,13 +522,10 @@
   .guide-layout.side-toc .guide-article {
     margin: 0;
   }
-  .guide-crumbs:not(.has-frame):has(+ .guide-layout.side-toc) {
-    max-width: calc(1000px + 2rem + 240px);
-  }
   .guide-toc {
     position: sticky;
-    top: calc(var(--nav-height) + 24px);
-    max-height: calc(100vh - var(--nav-height) - 48px);
+    top: calc(var(--reader-top) + 16px);
+    max-height: calc(100vh - var(--reader-top) - 32px);
     overflow-y: auto;
     overflow-wrap: anywhere;
     overscroll-behavior: contain;

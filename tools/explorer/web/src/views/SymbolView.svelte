@@ -1,4 +1,5 @@
 <script lang="ts">
+  import PageHeader from '../components/PageHeader.svelte';
   import PagedList from '../components/PagedList.svelte';
   import ReferencePreview from '../components/ReferencePreview.svelte';
   import Icon from '../components/Icon.svelte';
@@ -150,9 +151,11 @@
         sym.body[1] - sym.body[0] <= 300
     )
   );
+
+  let pageTitle = $state<HTMLHeadingElement>();
 </script>
 
-<div class="breadcrumbs">
+<PageHeader heading={pageTitle}>
   {#if crumbSubject}
     <a href="#/atlas" class="crumb-icon"><Icon name="atlas" /> Systems</a>
     <span class="sep">/</span>
@@ -172,7 +175,7 @@
   {/if}
   <span class="sep">/</span>
   <span class="mono">{sym?.name ?? symbolId}</span>
-</div>
+</PageHeader>
 
 {#if error}
   <div class="notice-banner">{error}</div>
@@ -211,7 +214,7 @@
               </span>
             {/if}
           </div>
-          <h1 class="mono sym-title">
+          <h1 bind:this={pageTitle} tabindex="-1" class="mono sym-title">
             {#if sym.returnType}
               {#if sym.typeSymbolId}<a href={symbolHref(sym.typeSymbolId)}>{sym.returnType}</a>{:else}<span class="faint">{sym.returnType}</span>{/if}
               {' '}

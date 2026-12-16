@@ -1,4 +1,5 @@
 <script lang="ts">
+  import PageHeader from '../components/PageHeader.svelte';
   import Icon from '../components/Icon.svelte';
   import { loadAtlasIndex } from '../lib/data';
   import { subjectHref, trailHref, treeHref } from '../lib/router';
@@ -21,17 +22,19 @@
       .then((d) => { index = d; })
       .catch((e) => { error = e instanceof Error ? e.message : String(e); });
   });
+
+  let pageTitle = $state<HTMLHeadingElement>();
 </script>
 
-<div class="breadcrumbs">
+<PageHeader heading={pageTitle}>
   <a href="#/overview">Architecture</a>
   <span class="sep">/</span>
-  <span class="crumb-icon"><Icon name="atlas" /> Systems</span>
-</div>
+  <span class="crumb-icon"><Icon name="atlas" /> Game systems</span>
+</PageHeader>
 
 <section class="card hud head">
   <div class="card-body">
-    <h1 class="page-title">Game systems</h1>
+    <h1 bind:this={pageTitle} tabindex="-1" class="page-title">Game systems</h1>
     <input type="search" class="input" bind:value={search} aria-label="Filter game systems"
       placeholder="Find a system, execution trail or root class" />
   </div>

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import PageHeader from '../components/PageHeader.svelte';
   import GuideTags from '../components/GuideTags.svelte';
   import { loadGuideDetail, loadGuidesIndex } from '../lib/data';
   import { guideHeadings } from '../lib/guide-headings';
@@ -78,17 +79,19 @@
       symbolsFound: query ? g.names.filter(matches) : [],
     }))
     .filter(g => matches(g.title) || matches(g.summary) || g.tags.some(matches) || g.headings.length || g.symbolsFound.length));
+
+  let pageTitle = $state<HTMLHeadingElement>();
 </script>
 
-<div class="breadcrumbs">
+<PageHeader heading={pageTitle}>
   <a href="#/overview">Architecture</a>
   <span class="sep">/</span>
-  <span>Guides</span>
-</div>
+  <span>Guides{#if route.tag} &middot; {route.tag}{/if}</span>
+</PageHeader>
 
 <section class="card card-body hud">
   <div class="controls">
-    <h1>Architecture guides</h1>
+    <h1 bind:this={pageTitle} tabindex="-1">Architecture guides</h1>
     <input class="input" type="search" value={search} oninput={event => setSearch(event.currentTarget.value)}
       placeholder="Find a guide, tag, section or symbol" aria-label="Find a guide, tag, section or symbol" />
   </div>

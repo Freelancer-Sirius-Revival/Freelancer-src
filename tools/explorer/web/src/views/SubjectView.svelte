@@ -1,4 +1,5 @@
 <script lang="ts">
+  import PageHeader from '../components/PageHeader.svelte';
   import Icon from '../components/Icon.svelte';
   import { atlasInline, atlasMarkdown, refHref, refIcon } from '../lib/atlas';
   import { loadAtlasSubject } from '../lib/data';
@@ -24,16 +25,18 @@
   function iniHref(name: string, id: string): string {
     return routeToHash({ view: 'search', query: `[${name}]`, tab: 'ini', ini: id });
   }
+
+  let pageTitle = $state<HTMLHeadingElement>();
 </script>
 
-<div class="breadcrumbs">
+<PageHeader heading={pageTitle}>
   <a href="#/atlas" class="crumb-icon"><Icon name="atlas" /> Systems</a>
   <span class="sep">/</span>
   <span class="crumb-icon">
     {#if subject}<Icon name={subject.icon} />{/if}
     {subject?.title ?? slug}
   </span>
-</div>
+</PageHeader>
 
 {#if error}
   <div class="notice-banner">{error}</div>
@@ -45,7 +48,7 @@
       <span class="head-icon"><Icon name={subject.icon} size={64} /></span>
       <div class="head-text">
         <span class="eyebrow amber">Game system</span>
-        <h1 class="page-title">{subject.title}</h1>
+        <h1 bind:this={pageTitle} tabindex="-1" class="page-title">{subject.title}</h1>
         <div class="intro prose">{@html atlasMarkdown(subject.intro)}</div>
       </div>
     </div>

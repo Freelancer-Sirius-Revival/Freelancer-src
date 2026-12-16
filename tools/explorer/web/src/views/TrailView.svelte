@@ -1,4 +1,5 @@
 <script lang="ts">
+  import PageHeader from '../components/PageHeader.svelte';
   import Icon from '../components/Icon.svelte';
   import { atlasInline, atlasMarkdown } from '../lib/atlas';
   import { loadAtlasTrail, loadFileDetail } from '../lib/data';
@@ -77,11 +78,13 @@
     if (e.key === 'ArrowRight') go(index + 2);
     else if (e.key === 'ArrowLeft') go(index);
   }
+
+  let pageTitle = $state<HTMLHeadingElement>();
 </script>
 
 <svelte:window onkeydown={onKey} />
 
-<div class="breadcrumbs">
+<PageHeader heading={pageTitle}>
   <a href="#/atlas" class="crumb-icon"><Icon name="atlas" /> Systems</a>
   {#if firstSubject}
     <span class="sep">/</span>
@@ -89,7 +92,7 @@
   {/if}
   <span class="sep">/</span>
   <span class="crumb-icon current"><Icon name="trail" /> {trail?.title ?? slug}</span>
-</div>
+</PageHeader>
 
 {#if error}
   <div class="notice-banner">{error}</div>
@@ -101,7 +104,7 @@
       <span class="head-icon"><Icon name={trail.icon} size={48} /></span>
       <div class="head-text">
         <span class="eyebrow amber">Trail · {trail.steps.length} steps</span>
-        <h1 class="page-title">{trail.title}</h1>
+        <h1 bind:this={pageTitle} tabindex="-1" class="page-title">{trail.title}</h1>
         {#if trail.intro}<div class="intro prose">{@html atlasMarkdown(trail.intro)}</div>{/if}
         {#if trail.subjects.length > 0}
           <div class="subjects">
@@ -261,7 +264,9 @@
   }
   .rail {
     position: sticky;
-    top: calc(var(--nav-height) + 16px);
+    top: calc(var(--nav-height) + var(--title-height) + 16px);
+    max-height: calc(100dvh - var(--nav-height) - var(--title-height) - 32px);
+    overflow-y: auto;
     display: flex;
     flex-direction: column;
     border-left: 1px solid var(--border);
@@ -309,6 +314,7 @@
     }
     .rail {
       position: static;
+      max-height: none;
       flex-direction: row;
       flex-wrap: wrap;
       gap: 0.35rem;

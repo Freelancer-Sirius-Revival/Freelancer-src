@@ -45,10 +45,11 @@ the reason from `KNOWN_PARSE_ERRORS` or marks it `NEW` and prints the first diag
 
 ## Search, source navigation and visual examples
 
+- **Back to top** appears beside the page title when you scroll past the main heading. In source files, the path and line controls stay visible above the code.
 - **Guides** filters by topic and searches tags, titles, summaries, section headings and linked symbols. Click a tag on a guide to find related guides. Choose **Visual examples** in a guide to jump to a diagram, image, clip or frame.
 - **Trace draws** opens the finished frame. Pick a point, then choose a draw to inspect its call stack and render state. The probe groups pixels into mask cells. A match means at least one pixel in the cell changed during that draw, even if a later draw covered it.
 - **Compare** splits the selected draw or stage and the finished frame. Drag the divider or use the arrow keys.
-- **Diagrams** zoom around the pointer with the mouse wheel. Drag with the middle mouse button to pan. Once the diagram fits, scrolling down resumes page scrolling.
+- **Diagrams and class hierarchies** zoom around the pointer with the mouse wheel. Drag with the middle mouse button to pan. **Fit** shows the whole diagram and **Actual size** returns to 100%. Once the diagram fits, scrolling down resumes page scrolling.
 - **Pictures** open enlarged. Press `Z` for actual size, drag to pan, use the arrow keys to browse and press `Esc` to close.
 - **Search** opens with `/`. It searches code, INI keys, retail addresses and the text of docs and guides. Select a documentation match to jump to its section. Choose **Show all results** and then **Docs and guides** to see every matching section.
 - **Referencing files** on a symbol page can be filtered by path or module. **Preview** shows the source around each reference.

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import PageHeader from '../components/PageHeader.svelte';
   import Icon from '../components/Icon.svelte';
   import SourcePath from '../components/SourcePath.svelte';
   import { loadSourceFiles } from '../lib/data';
@@ -35,16 +36,18 @@
       direct: direct.sort(([a], [b]) => a.localeCompare(b)),
     };
   });
+
+  let pageTitle = $state<HTMLHeadingElement>();
 </script>
 
-<div class="breadcrumbs">
+<PageHeader heading={pageTitle}>
   <a href="#/overview">Architecture</a>
   <span class="sep">/</span>
-  <span>Source folders</span>
-</div>
+  <span class="mono"><SourcePath {path} />/</span>
+</PageHeader>
 <section class="card">
   <div class="card-header">
-    <h1 class="mono"><SourcePath {path} />/</h1>
+    <h1 bind:this={pageTitle} tabindex="-1" class="mono"><SourcePath {path} />/</h1>
     {#if files}
       <span class="muted">{listing.total.toLocaleString()} {listing.total === 1 ? 'file' : 'files'} including subfolders</span>
     {/if}

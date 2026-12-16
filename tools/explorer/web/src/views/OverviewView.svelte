@@ -1,4 +1,5 @@
 <script lang="ts">
+  import PageHeader from '../components/PageHeader.svelte';
   import ModuleGraph from '../components/ModuleGraph.svelte';
   import { loadModuleDetail } from '../lib/data';
   import { moduleHref, navigate, routeToHash, symbolHref } from '../lib/router';
@@ -153,12 +154,18 @@
     if (m.isResource) return 'badge-res';
     return `badge-${m.kind}`;
   }
+
+  let pageTitle = $state<HTMLHeadingElement>();
 </script>
+
+<PageHeader heading={pageTitle}>
+  <span>Architecture overview</span>
+</PageHeader>
 
 <div class="overview-page">
   <section class="hero">
     <div class="hero-main">
-      <h1>Freelancer Architecture Overview</h1>
+      <h1 bind:this={pageTitle} tabindex="-1">Freelancer Architecture Overview</h1>
       <p class="hero-lead">
         Interactive dependency map of all {overview.stats.moduleCount} compiled binaries, linked symbols, and runtime module chains.
       </p>

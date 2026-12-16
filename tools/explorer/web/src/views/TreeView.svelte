@@ -1,4 +1,6 @@
 <script lang="ts">
+  import PageHeader from '../components/PageHeader.svelte';
+  import DiagramViewport from '../components/DiagramViewport.svelte';
   import Icon from '../components/Icon.svelte';
   import { atlasInline, atlasMarkdown, flattenTree, layoutTree } from '../lib/atlas';
   import { loadAtlasTree } from '../lib/data';
@@ -44,9 +46,11 @@
     if ((e.target as HTMLElement | null)?.closest('a')) return;
     navigate({ view: 'symbol', symbolId });
   }
+
+  let pageTitle = $state<HTMLHeadingElement>();
 </script>
 
-<div class="breadcrumbs">
+<PageHeader heading={pageTitle}>
   <a href="#/atlas" class="crumb-icon"><Icon name="atlas" /> Systems</a>
   {#if firstSubject}
     <span class="sep">/</span>
@@ -54,7 +58,7 @@
   {/if}
   <span class="sep">/</span>
   <span class="crumb-icon current"><Icon name="tree" /> {tree?.title ?? slug}</span>
-</div>
+</PageHeader>
 
 {#if error}
   <div class="notice-banner">{error}</div>
@@ -66,50 +70,50 @@
       <span class="head-icon"><Icon name={tree.icon} size={48} /></span>
       <div class="head-text">
         <span class="eyebrow amber">Class hierarchy · {tree.nodeCount} classes</span>
-        <h1 class="page-title">{tree.title}</h1>
+        <h1 bind:this={pageTitle} tabindex="-1" class="page-title">{tree.title}</h1>
         {#if tree.intro}<div class="intro prose">{@html atlasMarkdown(tree.intro)}</div>{/if}
-        <p class="hint faint">
-          Built from the inheritance of the extracted code; each line says what a class adds over its parent. A node
-          opens the class.
-        </p>
+        <p class="hint faint">Select a class to open its definition and references.</p>
       </div>
     </div>
   </section>
 
   <section class="card diagram-card">
-    <div class="diagram-scroll">
-      <div class="diagram" style="width: {layout.width}px; height: {layout.height}px;">
-        <svg class="edges" width={layout.width} height={layout.height} aria-hidden="true">
+    <DiagramViewport size={layout} startAtActualSize>
+      {#snippet children(scale)}
+        <div class="diagram" style:transform={`scale(${scale})`}>
+          <svg class="edges" width={layout.width} height={layout.height} aria-hidden="true">
+            {#each layout.nodes as n}
+              {#if n.parent}
+                <path d={edgePath(n.parent.x, n.parent.y, n.x, n.y)} />
+              {/if}
+            {/each}
+          </svg>
           {#each layout.nodes as n}
-            {#if n.parent}
-              <path d={edgePath(n.parent.x, n.parent.y, n.x, n.y)} />
-            {/if}
+            <!-- svelte-ignore a11y_click_events_have_key_events -->
+            <!-- svelte-ignore a11y_no_static_element_interactions -->
+            <div
+              class="node"
+              class:root={n.depth === 0}
+              style="left: {n.x}px; top: {n.y}px; width: {NODE_W}px; height: {NODE_H}px;"
+              onclick={(e) => openNode(e, n.node.symbolId)}
+            >
+              <div class="node-head">
+                <span class="node-icon"><Icon name={n.node.icon} size={18} /></span>
+                <a class="node-name mono" href={symbolHref(n.node.symbolId)} title={n.node.qualifiedName}>{n.node.name}</a>
+                <span class="node-module">{n.node.module}</span>
+              </div>
+              <div class="node-note prose">
+                {#if n.node.note}{@html atlasInline(n.node.note)}{:else}<span class="faint">No note yet.</span>{/if}
+              </div>
+            </div>
           {/each}
-        </svg>
-        {#each layout.nodes as n}
-          <!-- svelte-ignore a11y_click_events_have_key_events -->
-          <!-- svelte-ignore a11y_no_static_element_interactions -->
-          <div
-            class="node"
-            class:root={n.depth === 0}
-            style="left: {n.x}px; top: {n.y}px; width: {NODE_W}px; height: {NODE_H}px;"
-            onclick={(e) => openNode(e, n.node.symbolId)}
-          >
-            <div class="node-head">
-              <span class="node-icon"><Icon name={n.node.icon} size={18} /></span>
-              <a class="node-name mono" href={symbolHref(n.node.symbolId)} title={n.node.qualifiedName}>{n.node.name}</a>
-              <span class="node-module">{n.node.module}</span>
-            </div>
-            <div class="node-note prose">
-              {#if n.node.note}{@html atlasInline(n.node.note)}{:else}<span class="faint">No note yet.</span>{/if}
-            </div>
-          </div>
-        {/each}
-      </div>
-    </div>
+        </div>
+      {/snippet}
+    </DiagramViewport>
   </section>
 
-  <section class="card outline-card">
+  <details class="card outline-card">
+    <summary>Class outline ({tree.nodeCount})</summary>
     <ul class="outline">
       {#each outline as item}
         <li style="--depth: {item.depth};">
@@ -122,7 +126,7 @@
         </li>
       {/each}
     </ul>
-  </section>
+  </details>
 
   <p class="source faint mono">Notes written in {tree.sourcePath}</p>
 {/if}
@@ -174,14 +178,9 @@
     margin: 0.6rem 0 0;
     font-size: var(--fs-sm);
   }
-  .diagram-scroll {
-    overflow: auto;
-    padding: 1.5rem;
-    background: var(--graph-bg);
-  }
   .diagram {
     position: relative;
-    margin: 0 auto;
+    transform-origin: top left;
   }
   .edges {
     position: absolute;
@@ -255,9 +254,11 @@
   .prose :global(a code) {
     color: var(--code-link);
   }
-  /* Narrow windows show the tree as an indented outline in place of the diagram. */
   .outline-card {
-    display: none;
+    margin-top: 1rem;
+  }
+  .outline-card summary {
+    padding: 0.6rem 1rem;
   }
   .outline {
     list-style: none;
@@ -283,14 +284,6 @@
     margin-top: 0.2rem;
     font-size: var(--fs-sm);
     color: var(--text-lead);
-  }
-  @media (max-width: 900px) {
-    .diagram-card {
-      display: none;
-    }
-    .outline-card {
-      display: block;
-    }
   }
   .source {
     margin: 1.25rem 0 0;

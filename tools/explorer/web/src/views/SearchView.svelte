@@ -1,4 +1,5 @@
 <script lang="ts">
+  import PageHeader from '../components/PageHeader.svelte';
   import PagedList from '../components/PagedList.svelte';
   import Icon from '../components/Icon.svelte';
   import { searchItemIcon } from '../lib/atlas';
@@ -113,17 +114,18 @@
     );
   });
 
+  let pageTitle = $state<HTMLHeadingElement>();
 </script>
 
-<div class="breadcrumbs">
+<PageHeader heading={pageTitle}>
   <a href="#/overview">Architecture</a>
   <span class="sep">/</span>
-  <span>Search</span>
-</div>
+  <span class="search-title" title={query}>Search{#if query.trim()} &ldquo;{query.trim()}&rdquo;{/if}</span>
+</PageHeader>
 
 <section class="card hud" style="margin-bottom: 1.5rem;">
   <div class="card-body">
-    <h1 class="page-title">Search code and documentation</h1>
+    <h1 bind:this={pageTitle} tabindex="-1" class="page-title">Search code and documentation</h1>
     <div class="search-row">
       <input
         class="input search-big"
@@ -365,6 +367,11 @@
 {/if}
 
 <style>
+  .search-title {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
   .kind-badge {
     gap: 0.35rem;
   }

@@ -1,10 +1,10 @@
 <script lang="ts">
-  import { onMount, onDestroy } from 'svelte';
+  import { onDestroy } from 'svelte';
   import cytoscape, { type Core, type ElementDefinition } from 'cytoscape';
   import elk from 'cytoscape-elk';
   import { loadSymbol } from '../lib/data';
   import type { SymbolRecord } from '../lib/types';
-  import { attachMiddleButtonPan } from '../lib/graph-pan';
+  import DiagramControls from './DiagramControls.svelte';
   import { themeSize, themeVar, type Theme } from '../lib/theme';
 
   cytoscape.use(elk);
@@ -23,10 +23,16 @@
   let cy: Core | null = null;
   let loadingAncestors = $state(false);
   let renderSeq = 0;
+  let scale = $state(1);
+  let fitScale = $state(1);
+  let fitting = $state(true);
+  let ready = $state(false);
+  const padding = 20;
 
   async function render() {
     if (!containerEl) return;
     const mySeq = ++renderSeq;
+    ready = false;
     if (cy) {
       cy.destroy();
       cy = null;
@@ -211,8 +217,8 @@
         },
       ],
       userZoomingEnabled: false,
-      minZoom: 0.15,
-      maxZoom: 3.5,
+      minZoom: 0.01,
+      maxZoom: 5,
     });
 
     cy.on('tap', 'node', (evt) => {
@@ -234,8 +240,17 @@
 
     cy.layout({
       name: 'elk',
-      fit: true,
-      padding: 20,
+      fit: false,
+      stop: () => {
+        if (mySeq !== renderSeq || !cy) return;
+        fitView();
+        ready = true;
+        cy.on('pan', () => { fitting = false; });
+        cy.on('resize', () => {
+          if (fitting) fitView();
+          else fitScale = getFitScale();
+        });
+      },
       elk: {
         algorithm: 'layered',
         'elk.direction': 'DOWN',
@@ -245,34 +260,35 @@
     } as cytoscape.LayoutOptions).run();
   }
 
-  function handleWheel(e: WheelEvent) {
-    if (!cy || !containerEl) return;
-    e.preventDefault();
-    let dy = e.deltaY;
-    if (e.deltaMode === 1) dy *= 33;
-    else if (e.deltaMode === 2) dy *= 300;
-    dy = Math.max(-350, Math.min(350, dy));
-    if (dy === 0) return;
-    const factor = Math.pow(1.35, -dy / 100);
-    const newZoom = Math.max(cy.minZoom(), Math.min(cy.maxZoom(), cy.zoom() * factor));
-    const rect = containerEl.getBoundingClientRect();
-    cy.zoom({
-      level: newZoom,
-      renderedPosition: { x: e.clientX - rect.left, y: e.clientY - rect.top },
-    });
+  function getFitScale() {
+    if (!cy) return 1;
+    const box = cy.elements().boundingBox();
+    return Math.min(cy.maxZoom(), (cy.width() - 2 * padding) / box.w, (cy.height() - 2 * padding) / box.h);
   }
 
   function fitView() {
-    cy?.fit(undefined, 20);
+    if (!cy) return;
+    cy.fit(undefined, padding);
+    scale = fitScale = cy.zoom();
+    fitting = true;
   }
 
-  function zoomBy(factor: number) {
-    if (!cy) return;
-    const z = cy.zoom() * factor;
+  function zoom(value?: number, pointer?: WheelEvent) {
+    if (!cy || !containerEl) return;
+    if (value === undefined) return fitView();
+    const rect = containerEl.getBoundingClientRect();
     cy.zoom({
-      level: Math.max(cy.minZoom(), Math.min(cy.maxZoom(), z)),
-      renderedPosition: { x: cy.width() / 2, y: cy.height() / 2 },
+      level: value,
+      renderedPosition: pointer
+        ? { x: pointer.clientX - rect.left, y: pointer.clientY - rect.top }
+        : { x: cy.width() / 2, y: cy.height() / 2 },
     });
+    scale = cy.zoom();
+    fitting = false;
+  }
+
+  function panBy(x: number, y: number) {
+    cy?.panBy({ x, y });
   }
 
   $effect(() => {
@@ -281,41 +297,24 @@
     void render();
   });
 
-  let wheelTarget: HTMLDivElement | null = null;
-  let detachMiddleButtonPan: (() => void) | null = null;
-
-  onMount(() => {
-    if (containerEl) {
-      wheelTarget = containerEl;
-      wheelTarget.addEventListener('wheel', handleWheel, { passive: false });
-      detachMiddleButtonPan = attachMiddleButtonPan(containerEl, (dx, dy) => cy?.panBy({ x: dx, y: dy }));
-    }
-  });
-
   onDestroy(() => {
     renderSeq += 1;
-    wheelTarget?.removeEventListener('wheel', handleWheel);
-    wheelTarget = null;
-    detachMiddleButtonPan?.();
-    detachMiddleButtonPan = null;
     cy?.destroy();
     cy = null;
   });
 </script>
 
 <div class="hier-wrap">
+  {#if ready}
+    <DiagramControls frame={containerEl} {scale} {fitScale} {fitting} {zoom} {panBy} />
+  {/if}
   <div class="hier-stage">
     <div class="hier-cy" bind:this={containerEl}></div>
     {#if loadingAncestors}
       <div class="hier-status faint">Loading ancestor chain…</div>
     {/if}
-    <div class="graph-controls">
-      <button class="btn" onclick={() => zoomBy(1.35)} title="Zoom in">+</button>
-      <button class="btn" onclick={() => zoomBy(1 / 1.35)} title="Zoom out">−</button>
-      <button class="btn" onclick={fitView} title="Fit graph to view">Fit</button>
-    </div>
   </div>
-  <div class="hier-legend faint">Base (top) → Current → Derived (bottom). Scroll to zoom · Click any class to inspect it.</div>
+  <div class="hier-legend faint">Base classes appear above the selected class and derived classes below it.</div>
 </div>
 
 <style>
@@ -335,17 +334,6 @@
     top: 0.6rem;
     left: 0.75rem;
     font-size: var(--fs-sm);
-  }
-  .graph-controls {
-    position: absolute;
-    left: 0.6rem;
-    bottom: 0.6rem;
-    display: flex;
-    align-items: center;
-    gap: 0.4rem;
-  }
-  .graph-controls .btn {
-    min-width: 34px;
   }
   .hier-legend {
     padding: 0.45rem 0.8rem;

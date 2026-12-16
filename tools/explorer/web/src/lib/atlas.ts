@@ -79,7 +79,7 @@ export function layoutTree(
   };
 }
 
-/** Depth-first list of a tree with the depth of each node, for the outline on narrow screens. */
+/** Depth-first list of a tree with the depth of each node, for the class outline. */
 export function flattenTree(root: AtlasTreeNode): { node: AtlasTreeNode; depth: number; last: boolean }[] {
   const out: { node: AtlasTreeNode; depth: number; last: boolean }[] = [];
   function walk(node: AtlasTreeNode, depth: number, last: boolean) {

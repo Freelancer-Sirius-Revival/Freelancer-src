@@ -1,4 +1,5 @@
 <script lang="ts">
+  import PageHeader from '../components/PageHeader.svelte';
   import PagedList from '../components/PagedList.svelte';
   import Icon from '../components/Icon.svelte';
   import { atlasInline, atlasMarkdown, refHref, refIcon } from '../lib/atlas';
@@ -37,13 +38,15 @@
       .filter((s) => !q || s.name.toLowerCase().includes(q) ||
         s.file.toLowerCase().includes(q) || s.retailAddress?.toLowerCase().includes(q));
   });
+
+  let pageTitle = $state<HTMLHeadingElement>();
 </script>
 
-<div class="breadcrumbs">
+<PageHeader heading={pageTitle}>
   <a href="#/overview">Architecture</a>
   <span class="sep">/</span>
   <span>{moduleName}</span>
-</div>
+</PageHeader>
 
 {#if error}
   <div class="notice-banner">{error}</div>
@@ -55,7 +58,7 @@
       <div class="mod-head">
         <div>
           <span class="eyebrow amber">Module</span>
-          <h1 class="mod-title">{detail.name}</h1>
+          <h1 bind:this={pageTitle} tabindex="-1" class="mod-title">{detail.name}</h1>
           <p class="mod-summary">{detail.summary}</p>
         </div>
         <div class="badges">

@@ -1,9 +1,9 @@
 <script lang="ts">
-  import { onDestroy, onMount } from 'svelte';
+  import { onDestroy } from 'svelte';
   import type { GuideMermaidAnchor } from '../lib/types';
   import { themeVar, type Theme } from '../lib/theme';
   import { fileHref, symbolHref } from '../lib/router';
-  import { attachMiddleButtonPan } from '../lib/graph-pan';
+  import DiagramViewport from './DiagramViewport.svelte';
 
   let {
     code,
@@ -18,64 +18,14 @@
   let containerEl: HTMLDivElement | undefined = $state();
   let errorMsg = $state<string | null>(null);
   let seq = 0;
-  let scale = $state(1);
-  let fitScale = 1;
-  let fitting = $state(true);
+  let size = $state<{ width: number; height: number } | null>(null);
   let anchorCount = $derived(Object.keys(anchors).length);
-
-  function measure(requested?: number, pointer?: WheelEvent) {
-    const frame = containerEl;
-    const svg = frame?.querySelector('svg');
-    if (!frame || !svg) return;
-    const { width, height } = svg.viewBox.baseVal;
-    if (!width || !height || !frame.clientWidth) return;
-
-    const style = getComputedStyle(frame);
-    const availableWidth = frame.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
-    const availableHeight = parseFloat(style.maxHeight) - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom);
-    fitScale = Math.min(1, availableWidth / width, availableHeight / height);
-    const previous = svg.getBoundingClientRect();
-    const bounds = frame.getBoundingClientRect();
-    const clientX = pointer?.clientX ?? bounds.left + frame.clientWidth / 2;
-    const clientY = pointer?.clientY ?? bounds.top + frame.clientHeight / 2;
-    const x = (clientX - previous.left) / previous.width;
-    const y = (clientY - previous.top) / previous.height;
-
-    scale = fitting ? fitScale : Math.min(5, Math.max(Math.min(fitScale, 0.1), requested ?? scale));
-    svg.style.maxWidth = 'none';
-    svg.style.width = width * scale + 'px';
-    svg.style.height = height * scale + 'px';
-    if (fitting) {
-      frame.scrollTo(0, 0);
-    } else if (requested !== undefined) {
-      // Auto margins centre small diagrams, so measure the new origin after scaling.
-      const next = svg.getBoundingClientRect();
-      frame.scrollLeft += next.left + x * next.width - clientX;
-      frame.scrollTop += next.top + y * next.height - clientY;
-    }
-  }
-
-  function zoom(value?: number, pointer?: WheelEvent) {
-    fitting = value === undefined;
-    measure(value, pointer);
-  }
-
-  function onWheel(event: WheelEvent) {
-    if (!event.deltaY || event.shiftKey || !containerEl?.querySelector('svg')) return;
-    // Leave downward page scrolling alone when the whole diagram already fits.
-    if (fitting && event.deltaY > 0 && !event.ctrlKey) return;
-    event.preventDefault();
-    const pixels = event.deltaY * (event.deltaMode === 0 ? 1 : event.deltaMode === 1 ? 16 : containerEl.clientHeight);
-    const factor = Math.exp(Math.max(-0.4, Math.min(0.4, -pixels * 0.002)));
-    const next = scale * factor;
-    zoom(next <= fitScale ? undefined : next, event);
-  }
 
   async function renderDiagram() {
     if (!containerEl) return;
     const id = ++seq;
     errorMsg = null;
-    fitting = true;
+    size = null;
     try {
       const { default: mermaid } = await import('mermaid');
       // Colours come from the theme variables (hex values, which Mermaid needs to derive shades).
@@ -146,11 +96,17 @@
         const right = Math.max(box.x + box.width, content.x + content.width + 12);
         const bottom = Math.max(box.y + box.height, content.y + content.height + 12);
         svgEl.setAttribute('viewBox', `${left} ${top} ${right - left} ${bottom - top}`);
+        size = { width: right - left, height: bottom - top };
+        svgEl.style.maxWidth = 'none';
+        svgEl.style.width = '100%';
+        svgEl.style.height = '100%';
         for (const [nodeId, anchor] of Object.entries(anchors)) {
           const href = anchor.kind === 'symbol' ? symbolHref(anchor.target) : fileHref(anchor.target);
-          // Mermaid flowchart nodes have id like "flowchart-<nodeId>-<num>" or data-id="<nodeId>"
+          // Mermaid can prefix flowchart IDs with this diagram's render ID.
+          const id = CSS.escape(nodeId);
           const candidates = svgEl.querySelectorAll(
-            `g.node[id^="flowchart-${CSS.escape(nodeId)}-"], g.node[data-id="${CSS.escape(nodeId)}"], g[id="${CSS.escape(nodeId)}"]`
+            `g.node[id^="${renderId}-flowchart-${id}-"], g.node[id^="flowchart-${id}-"], ` +
+            `g.node[data-id="${id}"], g[id="${id}"]`
           );
           candidates.forEach((el) => {
             const g = el as SVGGElement;
@@ -166,7 +122,6 @@
           });
         }
       }
-      measure();
     } catch (err) {
       if (id !== seq) return;
       containerEl.replaceChildren();
@@ -174,29 +129,7 @@
     }
   }
 
-  let resizeObserver: ResizeObserver | null = null;
-  let detachMiddleButtonPan: (() => void) | null = null;
-
-  onMount(() => {
-    if (!containerEl) return;
-    const canvas = containerEl;
-    canvas.addEventListener('wheel', onWheel, { passive: false });
-    resizeObserver = new ResizeObserver(() => measure());
-    resizeObserver.observe(canvas);
-    detachMiddleButtonPan = attachMiddleButtonPan(canvas, (dx, dy) => {
-      canvas.scrollLeft -= dx;
-      canvas.scrollTop -= dy;
-    });
-    return () => canvas.removeEventListener('wheel', onWheel);
-  });
-
-  onDestroy(() => {
-    seq++;
-    resizeObserver?.disconnect();
-    resizeObserver = null;
-    detachMiddleButtonPan?.();
-    detachMiddleButtonPan = null;
-  });
+  onDestroy(() => { seq++; });
 
   $effect(() => {
     void code;
@@ -210,17 +143,9 @@
   {#if errorMsg}
     <div class="notice-banner">Diagram render error: {errorMsg}</div>
   {/if}
-  {#if !errorMsg}
-    <div class="mmd-bar">
-      <span>Wheel to zoom · Middle-drag to pan</span>
-      <button class="btn mmd-fit" aria-label="Zoom out" onclick={() => zoom(scale / 1.25)}>&minus;</button>
-      <span aria-live="polite">{Math.round(scale * 100)}%</span>
-      <button class="btn mmd-fit" aria-label="Zoom in" disabled={scale >= 5} onclick={() => zoom(scale * 1.25)}>+</button>
-      <button class="btn mmd-fit" aria-pressed={fitting} onclick={() => zoom()}>Fit</button>
-      <button class="btn mmd-fit" onclick={() => zoom(1)}>Actual size</button>
-    </div>
-  {/if}
-  <div class="mmd-canvas" bind:this={containerEl}></div>
+  <DiagramViewport {size}>
+    <div class="mmd-canvas" bind:this={containerEl}></div>
+  </DiagramViewport>
   {#if anchorCount > 0}
     <details class="mmd-anchors">
       <summary>Linked nodes ({anchorCount})</summary>
@@ -237,33 +162,11 @@
   .mmd-card {
     margin: 1.25rem 0;
   }
-  .mmd-bar {
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: 0.75rem;
-    padding: 0.35rem 0.5rem 0.35rem 1rem;
-    border-bottom: 1px solid var(--border-soft);
-    font-size: var(--fs-xs);
-    color: var(--text-muted);
-  }
-  .mmd-fit {
-    min-height: 28px;
-    padding: 0 0.6rem;
-    font-size: var(--fs-xs);
-  }
   .mmd-canvas {
-    padding: 1rem;
-    box-sizing: border-box;
-    max-height: 72vh;
-    overflow: auto;
-    background: var(--graph-bg);
+    height: 100%;
   }
   .mmd-canvas :global(svg) {
     display: block;
-    margin: 0 auto;
-    max-width: none;
   }
   .mmd-canvas :global(.mmd-anchored-node:hover rect),
   .mmd-canvas :global(.mmd-anchored-node:hover polygon) {

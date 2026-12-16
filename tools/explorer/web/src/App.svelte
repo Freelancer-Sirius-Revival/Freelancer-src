@@ -22,7 +22,7 @@
   };
   import { loadOverview } from './lib/data';
   import { parseHash, type Route } from './lib/router';
-  import { installScrollMemory, restoreScroll, savedScroll } from './lib/scroll-memory';
+  import { installScrollMemory, restoreScroll, savedScroll, stopRestore } from './lib/scroll-memory';
   import { applyTheme, getInitialTheme, type Theme } from './lib/theme';
   import type { OverviewData } from './lib/types';
 
@@ -54,6 +54,8 @@
     if (reloaded !== null) restoreScroll(reloaded);
 
     const onHash = () => {
+      // A late resize must not restore the previous page's position on the new page.
+      stopRestore();
       const next = parseHash(window.location.hash);
       // Back and Forward return to the saved place of the entry. A new page starts at the top;
       // moving within one file, guide or trail keeps the position and the view scrolls itself.

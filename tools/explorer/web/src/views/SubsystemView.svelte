@@ -1,4 +1,5 @@
 <script lang="ts">
+  import PageHeader from '../components/PageHeader.svelte';
   import { loadModuleDetail } from '../lib/data';
   import { fileHref, moduleHref, subsystemHref } from '../lib/router';
   import type { ModuleDetail, ModuleFileEntry, SubsystemNode } from '../lib/types';
@@ -50,12 +51,15 @@
       path: parts.slice(0, idx + 1).join('/'),
     }));
   });
+
+  let pageTitle = $state<HTMLHeadingElement>();
 </script>
 
-<div class="breadcrumbs">
+<PageHeader heading={pageTitle}>
   <a href="#/overview">Architecture</a>
   <span class="sep">/</span>
   <a href={moduleHref(moduleName)}>{moduleName}</a>
+  {#if !crumbs.length}<span class="sep">/</span><span>(root)</span>{/if}
   {#each crumbs as c, idx}
     <span class="sep">/</span>
     {#if idx < crumbs.length - 1}
@@ -64,7 +68,7 @@
       <span>{c.label}</span>
     {/if}
   {/each}
-</div>
+</PageHeader>
 
 {#if error}
   <div class="notice-banner">{error}</div>
@@ -73,7 +77,7 @@
 {:else}
   <section class="card hud" style="margin-bottom: 1.5rem;">
     <div class="card-body">
-      <h1 style="margin: 0 0 0.35rem;" class="mono">{moduleName} / {subPath || '(root)'}</h1>
+      <h1 bind:this={pageTitle} tabindex="-1" style="margin: 0 0 0.35rem;" class="mono">{moduleName} / {subPath || '(root)'}</h1>
       {#if currentNode}
         <p class="muted" style="margin: 0;">
           {currentNode.fileCount} files · {currentNode.lineCount.toLocaleString()} lines ({directFiles.length} direct, {nestedFiles.length} in subfolders)

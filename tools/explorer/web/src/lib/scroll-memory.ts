@@ -47,7 +47,7 @@ function onScroll() {
   saveTimer = window.setTimeout(save, SAVE_DELAY_MS);
 }
 
-function stopRestore() {
+export function stopRestore() {
   restoreTarget = null;
 }
 
