@@ -14,7 +14,9 @@ for individual credits, configuration details and fix IDs.
 
 ## Fixes that are always on
 
-| Defect of the original | From | Entry |
+The decomp applies these fixes automatically. The source column credits the HD Edition patch or plugin. The IDs refer to the [bug list](retail_bugs_fixed.md).
+
+| Original behaviour | HD Edition source | Fix ID |
 |---|---|---|
 | Equal spotlight angles can wash out hangars and leave black bands on faces on modern Windows. | [BC46's lighting fix](https://github.com/FLHDE/fl-lighting-bug-fix) | [Spotlight falloff](deviations.md#spotlight-falloff-in-base-interiors) |
 | An NPC's dock request repeats the ship's number after the dash, where the other lines name a member number rolled from 1 to 5. | byte patch | GA-070 |
@@ -22,53 +24,47 @@ for individual credits, configuration details and fix IDs.
 | The location frame, tab and room buttons of a base's nav bar flicker when the cursor is off, a fade runs or a NeuroNet screen opens. | byte patch | CB-073 |
 | The target panel's Request to Trade button flickers when the panel is maximised. | byte patch | CB-074 |
 | The server truncates an asteroid field's `empty_cube_frequency` to a whole number, so server and clients disagree on which cubes of the field are empty. | byte patch | GA-074 |
-| A player waypoint in another system counts as reached; the nav map's waypoint and route buttons take the player's own marker as the clicked item. | FLSharp `waypoint_fixes` | CB-131 |
-| The process does not end when a modal loop, such as the disconnect dialog, receives the quit message. | FLSharp `quit_message_fix` | CB-132 |
-| The server filter dialog crashes the game when the server list page is gone after the dialog closes. | FLSharp `server_filter_crash_fix` | CB-133 |
-| The server filter dialog reuses the previous frame's duration for every frame while open. | FLSharp `server_filter_speed_fix` | CB-134 |
-| The load menu crashes if a save refers to a ship missing from the installed game data. | FLSharp `save_crash_fix` | CB-135 |
-| After a launch, the ship's auto-level and level camera disagree with the HUD toggles. | FLSharp `flight_controls_fix` | CB-136 |
-| The client's position update carries no throttle value; the decomp sends the ship's throttle, 0 under engine kill. | FLSharp `better_updates` (engine state) | CB-137 |
-| The client sends a position update only when its prediction is off, with a backoff that lets many seconds pass; the copies of the ship on the server and on other clients get out of step. The decomp paces the updates: at least every 2 s, on engine kill and turns, at most every 40 ms (750 ms in a trade lane). | FLSharp `better_updates` (update pacing) | CB-202 |
-| The server calls into a DLL of `freelancer.ini` that failed to load. | FLSharp `freelancer_dll_crash_fix` | GA-131 |
-| Clicking another dealer during a camera transition opens the menu before the camera arrives. | FLSharp `dealer_menu_open_fix` | CB-160 |
-| The client queues clicks on dealers during room transitions. Processing a queued click can crash the game. | FLSharp `dealer_crash_fix` | CB-161 |
-| Repurchasing the current ship can trigger a false cheat detection if the base sells its equipment only as part of the ship package. | FLSharp `ship_buy_kick_fix` | GA-160 |
-| The base information lists write the spaces before their first item in the title style. | FLSharp `base_info_spacing_fix` | CB-162 |
-| Taking the mouse in a window moves the Windows cursor to the window's centre. | FLSharp `mouse_warp_fix` | CB-163 |
-| The full-screen cursor starts in the top left corner. | FLSharp `mouse_pos_fix` | CB-164 |
-| The information window, mission messages and comm captions cut pilot names at 23 characters. | FLSharp `pilot_names_fix` | CB-165 |
-| The third-person camera jumps for one frame when the view switches to it. | FLSharp `camera_switch_fix` | CB-166 |
-| The maneuver panel is drawn with its buttons unset for a few frames after an undock. | FLSharp `maneuver_frame_fix` | CB-167 |
-| Inventory and dealer infocards can show the wrong item after the list changes or an item sells out. | FLSharp `equip_stat_flicker_fix` | CB-168 |
-| The sub-target keys act while the panel's sub-target buttons are hidden and write into the contact list. | FLSharp `sub_target_fix` | CB-169 |
-| The formation list key switches the panel to the formation list when the player's ship flies in no formation. | FLSharp `formation_list_fix` | CB-170 |
-| The Request to Trade button is drawn twice while the target panel moves or scales. | FLSharp `target_trade_blink_fix` | CB-171 |
+| A player waypoint in another system counts as reached; the nav map's waypoint and route buttons take the player's own marker as the clicked item. | FLSharp | CB-131 |
+| The process does not end when a modal loop, such as the disconnect dialog, receives the quit message. | FLSharp | CB-132 |
+| The server filter dialog crashes the game when the server list page is gone after the dialog closes. | FLSharp | CB-133 |
+| The server filter dialog reuses the previous frame's duration for every frame while open. | FLSharp | CB-134 |
+| Opening Load Game crashes the client if a save names a ship missing from the installed game data. | FLSharp | CB-135 |
+| After a launch, the ship's auto-level and level camera disagree with the HUD toggles. | FLSharp | CB-136 |
+| Position updates leave the throttle value uninitialised, so other players usually see zero throttle. | FLSharp | CB-137 |
+| Delays between [position updates](architecture/netcode-ship-updates.md) can grow to several seconds, so other players see the ship drift off course. | FLSharp | CB-202 |
+| The server calls into a DLL of `freelancer.ini` that failed to load. | FLSharp | GA-131 |
+| Clicking another dealer during a camera transition opens the menu before the camera arrives. | FLSharp | CB-160 |
+| The client queues clicks on dealers during room transitions. Processing a queued click can crash the game. | FLSharp | CB-161 |
+| Repurchasing the current ship can trigger a false cheat detection if the base sells its equipment only as part of the ship package. | FLSharp | GA-160 |
+| The base information lists write the spaces before their first item in the title style. | FLSharp | CB-162 |
+| Taking the mouse in a window moves the Windows cursor to the window's centre. | FLSharp | CB-163 |
+| The full-screen cursor starts in the top left corner. | FLSharp | CB-164 |
+| The information window, mission messages and comm captions cut pilot names at 23 characters. | FLSharp | CB-165 |
+| The third-person camera jumps for one frame when the view switches to it. | FLSharp | CB-166 |
+| The maneuver panel is drawn with its buttons unset for a few frames after an undock. | FLSharp | CB-167 |
+| Inventory and dealer infocards can show the wrong item after the list changes or an item sells out. | FLSharp | CB-168 |
+| The sub-target keys act while the panel's sub-target buttons are hidden and write into the contact list. | FLSharp | CB-169 |
+| The formation list key switches the panel to the formation list when the player's ship flies in no formation. | FLSharp | CB-170 |
+| The Request to Trade button is drawn twice while the target panel moves or scales. | FLSharp | CB-171 |
 | The music test sound of the options does not play while background music that has ended is still bound. | FLSharp | CB-172 |
-| At exit the process waits for tens of seconds for the list server connection to close. | FLSharp `post_game_deadlock_fix` | CB-190 |
-| Waypoints are called Unknown Object in the target view and the information window; a player waypoint is numbered by its place in the list. | FLSharp `waypoint_name_fixes` | CB-141 |
-| A launcher's one-shot sound is damped by its number of barrels and played off the launcher. | FLSharp `projectiles_sound_fix` | CB-138 |
-| The muzzle flash plays at the first barrel only. | FLSharp `flash_particle_fix` | CB-142 |
-| The lights of a trade lane ring do not come back after the lane is disrupted. | FLSharp `trade_lane_lights_fix` | CB-140 |
-| A solar that a mission creates shows no infocard in the information window. | FLSharp `dynamic_solar_infocards` | CB-143 |
-| A ship of no faction shows an empty faction in the information window. | FLSharp `blank_faction_fix` | CB-139 |
-| A shield generator's card gives its full capacity, including the part below its offline threshold. | FLSharp `shield_capacity_fix` | CB-173 |
-| The third-person camera follows the ship faster at a higher frame rate. | FLSharp `camera_motion_fix` | CB-174 |
-| The player's ship lights fail to illuminate nearby objects. | FLSharp `player_lights_fix` | CB-175 |
+| At exit the process waits for tens of seconds for the list server connection to close. | FLSharp | CB-190 |
+| Waypoints are called Unknown Object in the target view and the information window; a player waypoint is numbered by its place in the list. | FLSharp | CB-141 |
+| A launcher's one-shot sound is damped by its number of barrels and played off the launcher. | FLSharp | CB-138 |
+| The muzzle flash plays at the first barrel only. | FLSharp | CB-142 |
+| The lights of a trade lane ring do not come back after the lane is disrupted. | FLSharp | CB-140 |
+| A solar that a mission creates shows no infocard in the information window. | FLSharp | CB-143 |
+| A ship of no faction shows an empty faction in the information window. | FLSharp | CB-139 |
+| A shield generator's card gives its full capacity, including the part below its offline threshold. | FLSharp | CB-173 |
+| The third-person camera follows the ship faster at a higher frame rate. | FLSharp | CB-174 |
+| The player's ship lights fail to illuminate nearby objects. | FLSharp | CB-175 |
 
 ## Optional ammunition fix
 
-FLSharp's ammunition fix affects game balance. Enable it on the server under [`[Fixes]`](ini/decomp_extended.md#fixes).
-
-| Key | Default | Defect of the original | FLSharp switch | Entry |
-|---|---|---|---|---|
-| `ammo_per_barrel` | false | The server takes one round per shot, however many projectiles a multi-barrel launcher fires. Read by the server. | `projectiles_server_fix` | GA-132 |
+The original server takes one round per shot regardless of barrel count. The decomp keeps this behaviour by default. To apply FLSharp's fix (GA-132), set [`[Fixes] ammo_per_barrel`](ini/decomp_extended.md#fixes) to `true` on the server. Each projectile then costs one round.
 
 ## Settings keys
 
-**Default** gives the value in `decomp_extended.ini`. **HD Edition** gives the equivalent
-patch or plugin setting. An installer option depends on the choices made during installation.
-A dash means there is no corresponding setting.
+The **Key** and **Default** columns refer to the decomp's `decomp_extended.ini`. The **HD Edition** column gives the equivalent value in the mod. An installer option depends on the choices made during installation. A dash means there is no corresponding setting.
 
 ### From the byte patches
 
@@ -119,10 +115,10 @@ monitor").
 
 The original game can report a missing MP3 codec when it cannot find the Fraunhofer driver by name, even if another decoder works. [flplusplus suppresses the warning on Wine](https://github.com/FLHDE/flplusplus/blob/master/flplusplus/src/codec.cpp). The decomp lets ACM select a decoder on all systems and reports the affected file if loading fails.
 
-The [flplusplus plugin](https://github.com/FLHDE/flplusplus) applies one `lod_scale` multiplier to three distances. The decomp
+The [flplusplus plugin](https://github.com/FLHDE/flplusplus) uses one multiplier for three distances. The decomp
 provides separate controls for model detail, the default system draw range (originally 20 km)
 and the object search radius (originally 10 km). HD Edition uses a multiplier of 15, which
-gives 300 km and 150 km respectively. Its `pbubble_scale` corresponds to `[Effects] distance_scale`.
+gives 300 km and 150 km respectively. Use `[Effects] distance_scale` for particle effects.
 
 | Key | Default | Function | HD Edition |
 |---|---|---|---|
@@ -174,13 +170,13 @@ Set `intro_bases = 4` only if the installed data defines four intro bases, as HD
 
 ## Features without a key
 
-These features are always on without a setting (see [deviations.md](deviations.md#built-in-client-and-server-changes)),
-or change nothing until they are used or until the data contains the file they read.
+These [built-in changes](deviations.md#built-in-client-and-server-changes) need no
+`decomp_extended.ini` setting. Custom fonts and territory captions depend on the installed game data.
 
-- **Always-on byte-patch improvements** (byte patches): the first-start CPU speed test is skipped,
-  bases and cutscenes are not capped at 20 or 30 frames per second, planets and suns always keep
-  their finest tessellation, load and save buttons take clicks over their full width (half-width
-  0.13), the player information page shows worth in multiplayer, the contact list's Ships filter
+- **HD Edition byte patches.** The game skips the CPU speed test on first launch,
+  removes the 20 or 30 fps cap in bases and cutscenes, and keeps planets and suns at
+  their finest tessellation. Load and save buttons take clicks over their full width (half-width
+  0.13). The player information page shows worth in multiplayer. The contact list's Ships filter
   lists other players, and the target panel's sub-target buttons show for every ship with
   sub-targets.
 - **Group-member and trade-request display** (FLSharp): hostile members of the player's group are
@@ -195,14 +191,14 @@ or change nothing until they are used or until the data contains the file they r
   their details; Connect stays unavailable for them.
 - **Level of detail in widescreen** (`jflp.dll`): on a screen wider than 4:3, objects change
   their level of detail at the distances they have on 4:3.
-- **Copy and paste** (FLSharp `copy_paste_feature`): Ctrl+C and Ctrl+V in every input box.
+- **Copy and paste** (FLSharp): Ctrl+C and Ctrl+V in every input box.
   Pasted text passes the box's own filters and length limit; nothing is copied from a password
   box.
 - **Word editing** (Console plugin): Ctrl+Left and Ctrl+Right move by a word, Ctrl+Backspace
   and Ctrl+Delete delete a word, in every input box.
 - **Cyrillic typing** (cyrillic_chat): with a keyboard layout of code page 1251, typed characters
   are Cyrillic; other layouts are unchanged.
-- **Test sounds** (FLSharp `more_test_sounds`): the interface and ambience volume sliders that a
+- **Test sounds** (FLSharp): the interface and ambience volume sliders that a
   mod's options data adds play and stop their test sounds as the other volume sliders do.
 - **Custom fonts** (flplusplus): the font files named in the `[FontFiles]` section of the
   data's `fonts.ini` are loaded for the game alone, so a mod's fonts need no installation.
@@ -219,8 +215,8 @@ or change nothing until they are used or until the data contains the file they r
 | HD Edition feature | In the decomp |
 |---|---|
 | Widescreen of `jflp.dll` and the HUD positions of HUD Shift | [Hor+ cameras](deviations.md#widescreen-resolutions-and-hor-cameras-widescreen) show more at the sides. The interface stays centred at 4:3 with corner windows at the screen edges. |
-| A resolution list of up to 127 modes (FLSharp `better_resolutions`) | Options lists up to 32 modes in total. It lists resolutions matching the desktop aspect ratio first, followed by supported 4:3 modes and the current resolution if needed. |
-| Up to 10 lights on an object (FLSharp `increased_light_limit`) | [`[Lighting] object_light_count`](deviations.md#per-object-light-limit) accepts 1 to 8 lights and defaults to 8. |
+| A resolution list of up to 127 modes (FLSharp) | Options lists up to 32 modes in total. It lists resolutions matching the desktop aspect ratio first, followed by supported 4:3 modes and the current resolution if needed. |
+| Up to 10 lights on an object (FLSharp) | [`[Lighting] object_light_count`](deviations.md#per-object-light-limit) accepts 1 to 8 lights and defaults to 8. |
 | Intro movies skipped (installer option) | `[Startup] play_movies`, false by default. |
 
 ## Features outside the decomp
@@ -234,8 +230,8 @@ or change nothing until they are used or until the data contains the file they r
 | FLHook and its server plugins | A server framework built for the original program files; it does not load into the decomp's server. |
 | MP Rep | It changes multiplayer progression for every player of a server. |
 | [flplusplus THN player](https://github.com/FLHDE/flplusplus/blob/master/flplusplus/src/thnplayer.cpp) | Optional developer tool for previewing standalone scenes. The decomp omits this mode. |
-| FLSharp `slide_ui_anim_fix` (button texts during the slide-out of the multiplayer menus) | It needs a way to drop a text control's drawn image that the decomp's text controls do not have. |
-| FLSharp `weapon_anim_fix` | It needs the engine's model type of an animation target, which the decomp does not name. |
+| FLSharp correction for button text as multiplayer menus slide out | The text controls cannot discard a previously drawn label during the animation. |
+| FLSharp weapon animation correction | The decomp has yet to identify the model type the engine uses for the animation target. |
 | Numeric Damage | Its source is not available; where and in which form it shows hull and shield values is not documented. |
 | Ranks | Its source is not available; the meaning of the fields of its `ranks.ini` is not documented. |
 | EULA dialog skipped | The decomp shows the EULA dialog of the original. |
