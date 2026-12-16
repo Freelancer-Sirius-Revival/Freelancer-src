@@ -222,7 +222,7 @@ struct AbortMissionMessage
 };
 
 // SHIP_LEFT_SYSTEM (0x25): a ship left its system. IServerImpl::SystemSwitchOutComplete sends
-// it for a jump; Server_PhysicsUpdate for every ship that finished leaving through its dock
+// it for a jump; Server_UpdateSpace for every ship that finished leaving through its dock
 // object.
 struct ShipLeftSystemMessage
 {

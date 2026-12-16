@@ -427,6 +427,8 @@ public:
     Universe::ISystem* GetSystemInfo() const { return m_SystemInfo; }
 
 private:
+    void UpdateObjects(float step);
+
     // The Universe system this entry stands for. Init, which SysDB's build loop runs on
     // every new entry, stores Universe::GetSystem(systemID) here; every read of the
     // system's own nickname id goes through it.
@@ -1016,15 +1018,12 @@ public:
     // Return the number of simulation steps. Multiplayer limits each step to 0.2 seconds.
     // Observers receive the original dt once after the loop.
     unsigned int Update(float dt);
-    // Update's step loop, after the Tick passes: (a) the deferred deletes, (b) the dock queue
-    // (while not empty), then in multiplayer with players the physics step. Defined in
-    // StarSystem.cpp.
+    // Delete expired objects before resolving the queued docking requests.
     void DeleteDeferredObjects();
     void ProcessDockQueue();
     void StepPhysics(float curStep);
 
-    // The tail of Update, after the per-player view update; not a function of its own in
-    // the original. Defined in StarSystem.cpp.
+    // Send affiliation changes once per system update, after the observer pass.
     void SendChangedAffiliations();
 
     // Update objects near player ships and include solars with active docking queues.

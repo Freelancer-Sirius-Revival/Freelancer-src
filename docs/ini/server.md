@@ -2,7 +2,7 @@
 
 The dedicated server uses `FLServer.exe` for startup settings and `Server.dll` for world data, controllers, characters and game rules. Single player runs the same `Server.dll` inside the client. See [DACOM settings](engine-dacom.md), the [shared data file list](freelancer-ini.md) and [INI parsing rules](parsers.md) for settings shared with other modules.
 
-`ServerControl.SetINIPath(<path of FLServer.exe>)` looks for `freelancer.ini` and `SrvLocal-freelancer.ini` beside `FLServer.exe` ([ServerControl.cpp:103](../../src/FLServer/ServerControl.cpp#L103)). `DALib::Startup(NULL, "DACOMsrv.ini")` ([FLServerApp.cpp:595](../../src/FLServer/FLServerApp.cpp#L595)) loads `DACOMsrv.ini` from the working directory. `Server.dll` receives the `freelancer.ini` path from the host in `SStartupInfo.IniPath` ([IServerImpl.cpp:753](../../src/Game/Server/IServerImpl.cpp#L753)). In single player, the client supplies the path to its own `freelancer.ini`.
+`ServerControl.SetINIPath(<path of FLServer.exe>)` looks for `freelancer.ini` and `SrvLocal-freelancer.ini` beside `FLServer.exe` ([ServerControl.cpp:103](../../src/FLServer/ServerControl.cpp#L103)). `DALib::Startup(NULL, "DACOMsrv.ini")` ([FLServerApp.cpp:595](../../src/FLServer/FLServerApp.cpp#L595)) loads `DACOMsrv.ini` from the working directory. `Server.dll` receives the `freelancer.ini` path from the host in `SStartupInfo.IniPath` ([IServerImpl.cpp:755](../../src/Game/Server/IServerImpl.cpp#L755)). In single player, the client supplies the path to its own `freelancer.ini`.
 
 ---
 
@@ -14,7 +14,7 @@ The dedicated server uses `FLServer.exe` for startup settings and `Server.dll` f
 
 ## `freelancer.ini` as read by `FLServer.exe`
 
-`CFLServerApp::ReadFreelancerINI` is called twice at start-up, first for `freelancer.ini` and then for `SrvLocal-freelancer.ini` (a missing file is silently skipped), so values in the second file override the first ([FLServerApp.cpp:599](../../src/FLServer/FLServerApp.cpp#L599), [reader L600](../../src/FLServer/FLServerApp.cpp#L600)). Only the sections below are read here; the rest of the file (`[Data]`, `[Initial MP DLLs]`, ...) is read later by `Server.dll`.
+`CFLServerApp::ReadFreelancerINI` is called twice at start-up, first for `freelancer.ini` and then for `SrvLocal-freelancer.ini` (a missing file is silently skipped), so values in the second file override the first ([FLServerApp.cpp:599](../../src/FLServer/FLServerApp.cpp#L599), [reader L803](../../src/FLServer/FLServerApp.cpp#L803)). Only the sections below are read here; the rest of the file (`[Data]`, `[Initial MP DLLs]`, ...) is read later by `Server.dll`.
 
 | Section | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|---|
@@ -43,7 +43,7 @@ The dedicated server uses `FLServer.exe` for startup settings and `Server.dll` f
   | `C` | none | Accept the saved server configuration without showing the start-up dialog. (Also falls through into the "unknown switch" message, as in retail.) |
 
 * **`FLServer.cfg`** in the user-data directory is a **binary** file written by the start-up dialog (version 3; server name, description, password as wide strings, flags for new players / internet reporting / PvP, `MaxPlayers` int). Values: max players 1..128 (dialog default 16), server name up to 32 characters, description up to 128, password up to 16 ([ServerConfigDlg.cpp:63](../../src/FLServer/ServerConfigDlg.cpp#L63)). It is not an INI file.
-* **`motd.dat`** in the user-data directory: UTF-16 text (at most 0x13FF characters) shown to players on login; read by the server thread ([FLServerApp.cpp:372](../../src/FLServer/FLServerApp.cpp#L372)).
+* **`motd.dat`** in the user-data directory: UTF-16 text (at most 0x13FF characters) shown to players on login; read by the server thread ([FLServerApp.cpp:366](../../src/FLServer/FLServerApp.cpp#L366)).
 
 ---
 
@@ -58,22 +58,22 @@ The dedicated server uses `FLServer.exe` for startup settings and `Server.dll` f
 
 ### `[Freelancer] initial_world`
 
-Source: [IServerImpl.cpp:753](../../src/Game/Server/IServerImpl.cpp#L753).
+Source: [IServerImpl.cpp:755](../../src/Game/Server/IServerImpl.cpp#L755).
 
 | Key | Type | Default | Meaning | Source |
 |---|---|---|---|---|
-| `initial_world` | str (whole value, up to 259 chars) | empty | File name of the initial world, relative to the data directory (`bin\freelancer.ini` uses `InitialWorld.ini`). The first occurrence wins; later ones are ignored. Used by `Server_LoadWorldState` (multiplayer start-up) and by the restart-file creation (see below). | [L760](../../src/Game/Server/IServerImpl.cpp#L760) |
+| `initial_world` | str (whole value, up to 259 chars) | empty | File name of the initial world, relative to the data directory (`bin\freelancer.ini` uses `InitialWorld.ini`). The first occurrence wins; later ones are ignored. Used by `Server_LoadWorldState` (multiplayer start-up) and by the restart-file creation (see below). | [L762](../../src/Game/Server/IServerImpl.cpp#L762) |
 
 ### `[Initial SP DLLs]` and `[Initial MP DLLs]`
 
-Source: [Dlls.cpp:319](../../src/Game/Server/Dlls.cpp#L319).
+Source: [Dlls.cpp:327](../../src/Game/Server/Dlls.cpp#L327).
 
 The server reads `[Initial SP DLLs]` in single player and `[Initial MP DLLs]` in multiplayer. Each section lists the controller DLLs in creation order. The stock configuration uses `Content.dll` for missions, AI and population.
 
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
-| `path` | str (whole value, up to 259 chars) | empty | Directory prepended to relative controller DLL names (`pub::DLLLoadLibrary`). Remains set for the whole session. | [L347](../../src/Game/Server/Dlls.cpp#L347) |
-| `DLL` | `[0]` DLL file, `[1]` exported interface name, `[2]` priority | none | One controller per line; repeated keys create controllers in file order. `[0]` and `[1]` are copied with a 259-character limit, `[2]` with a 31-character limit. `[2]` is one of `HIGHEST` (0), `ABOVE_NORMAL` (1), `NORMAL` (2), `BELOW_NORMAL` (3), `LOWEST` (4), case-insensitive. **A missing or unknown priority keeps the priority of the previous `DLL` line** (HIGHEST/0 for the first line). The priority orders the controllers in the dispatch list. | [L355](../../src/Game/Server/Dlls.cpp#L355) |
+| `path` | str (whole value, up to 259 chars) | empty | Directory prepended to relative controller DLL names (`pub::DLLLoadLibrary`). Remains set for the whole session. | [L355](../../src/Game/Server/Dlls.cpp#L355) |
+| `DLL` | `[0]` DLL file, `[1]` exported interface name, `[2]` priority | none | One controller per line; repeated keys create controllers in file order. `[0]` and `[1]` are copied with a 259-character limit, `[2]` with a 31-character limit. `[2]` is one of `HIGHEST` (0), `ABOVE_NORMAL` (1), `NORMAL` (2), `BELOW_NORMAL` (3), `LOWEST` (4), case-insensitive. **A missing or unknown priority keeps the priority of the previous `DLL` line** (HIGHEST/0 for the first line). The priority orders the controllers in the dispatch list. | [L363](../../src/Game/Server/Dlls.cpp#L363) |
 
 Example (synthetic):
 
@@ -87,7 +87,7 @@ DLL = Content.dll, SpacePop, LOWEST   ; priority tokens, comments after ';'
 
 ### `[Time]` and reputation in `InitialWorld.ini` / save files
 
-Source: [IServerImpl.cpp:87](../../src/Game/Server/IServerImpl.cpp#L87), [L776](../../src/Game/Server/IServerImpl.cpp#L776).
+Source: [IServerImpl.cpp:87](../../src/Game/Server/IServerImpl.cpp#L87), [L778](../../src/Game/Server/IServerImpl.cpp#L778).
 
 `Server_LoadWorldState` (multiplayer) opens `<data directory>\<initial_world>`. `Server_LoadSinglePlayerState` (single player, after a character is selected) uses the open reader of the character save file. Both perform the same three steps:
 

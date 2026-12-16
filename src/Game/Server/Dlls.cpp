@@ -169,8 +169,7 @@ namespace
         }
     }
 
-    // POINTERS to active-list nodes. pub::Controller::Destroy only queues here; the
-    // heartbeat walk (Server_TimerTick) does the real teardown next tick.
+    // Keep active nodes alive until callbacks have returned from the current broadcast.
     std::list<ControllerNode*> s_DestroyPending;
 
     unsigned int s_ReentrancyGuard = 0;
@@ -178,49 +177,58 @@ namespace
 
 typedef decltype(&DestroyInstance) ControllerDestroyInstanceFn;
 
-// Helpers local to this file.
 namespace
 {
-    void Server_ControllerDrainDeferred();
+    void DestroyPendingControllers()
+    {
+        for (std::list<ControllerNode*>::iterator it = s_DestroyPending.begin();
+             it != s_DestroyPending.end(); ++it)
+        {
+            ControllerNode* const node = *it;
+            ControllerDestroyInstanceFn DestroyInstance =
+                (ControllerDestroyInstanceFn)GetProcAddress(node->ModuleHandle, "DestroyInstance");
+            DestroyInstance(node->InterfacePtr);
+            char moduleName[MAX_PATH];
+            GetModuleFileNameA(node->ModuleHandle, moduleName, MAX_PATH);
+            FreeLibrary(node->ModuleHandle);
+            ListRemove(node);
+            free(node);
+            s_ControllerCount--;
+        }
+        s_DestroyPending.clear();
+    }
+
+    // One callback covers all complete periods. Subtract them after the callback,
+    // which can change the controller's heartbeat settings.
+    void UpdateControllerHeartbeat(ControllerNode* controller, float dt)
+    {
+        if (!(controller->HeartbeatPeriod >= 0.0f))
+            return;
+
+        // Test the unrounded sum, but keep the accumulator in single precision.
+        double const elapsed = (double)dt + (double)controller->HeartbeatAccum;
+        controller->HeartbeatAccum = (float)elapsed;
+        double const period = (double)controller->HeartbeatPeriod;
+        if (!(elapsed >= period))
+            return;
+
+        float heartbeatSeconds = (float)(floor(elapsed / period) * period);
+        controller->InterfacePtr->HandleMessage(pub::Controller::Message::HEARTBEAT, &heartbeatSeconds);
+        controller->HeartbeatAccum -= heartbeatSeconds;
+    }
 } // namespace
 
-// The controller heartbeat walk, called every ElapseTime and once by
-// the cleanup. First the queued Destroys are torn down (GetModuleFileNameA's result
-// unused), then, under the re-entrancy guard, every node with a period >= 0 accumulates dt
-// and gets a HEARTBEAT message with the whole periods elapsed.
+// Defer new controllers until the outermost heartbeat or broadcast has finished.
 // Retail: 0x06d43680
-void Server_TimerTick(float dt) {
-    for (std::list<ControllerNode*>::iterator it = s_DestroyPending.begin();
-         it != s_DestroyPending.end(); ++it) {
-        ControllerNode* node = *it;
-        ControllerDestroyInstanceFn DestroyInstance =
-            (ControllerDestroyInstanceFn)GetProcAddress(node->ModuleHandle, "DestroyInstance");
-        DestroyInstance(node->InterfacePtr);
-        char moduleName[MAX_PATH];
-        GetModuleFileNameA(node->ModuleHandle, moduleName, MAX_PATH);
-        FreeLibrary(node->ModuleHandle);
-        ListRemove(node);
-        free(node);
-        s_ControllerCount--;
-    }
-    s_DestroyPending.clear();
+void Server_UpdateControllers(float dt)
+{
+    DestroyPendingControllers();
 
     s_ReentrancyGuard++;
-    ControllerNode* cur = s_ControllerListSentinel.Next;
-    while (cur != &s_ControllerListSentinel) {
-        if (cur->HeartbeatPeriod >= 0.0f) {
-            // x87: the compare and the divide use the unrounded sum; only the store is
-            // rounded.
-            const double sum = (double)dt + (double)cur->HeartbeatAccum;
-            cur->HeartbeatAccum = (float)sum;
-            const double period = (double)cur->HeartbeatPeriod;
-            if (sum >= period) {
-                float wrapTime = (float)(floor(sum / period) * period);
-                cur->InterfacePtr->HandleMessage(pub::Controller::Message::HEARTBEAT, &wrapTime);
-                cur->HeartbeatAccum = cur->HeartbeatAccum - wrapTime;
-            }
-        }
-        cur = cur->Next;
+    for (ControllerNode* node = s_ControllerListSentinel.Next;
+         node != &s_ControllerListSentinel; node = node->Next)
+    {
+        UpdateControllerHeartbeat(node, dt);
     }
     s_ReentrancyGuard--;
     if (s_ReentrancyGuard == 0)
@@ -409,7 +417,7 @@ extern "C" int __cdecl Server_ControllerDispatch(unsigned int flid, pub::Control
 
 // The body of pub::Controller::Destroy. Queues every ACTIVE node with that flid and
 // broadcasts CONTROLLER_DESTROYED. Nothing is unlinked or unloaded here -- that happens at
-// the top of the next heartbeat walk (Server_TimerTick), so a broadcast in progress never
+// the top of the next heartbeat walk (Server_UpdateControllers), so a broadcast in progress never
 // sees a freed node. The deferred-create list is not searched.
 // Retail: 0x06d43f70
 void Server_ControllerDestroy(unsigned int flid) {
@@ -457,7 +465,7 @@ void Server_ControllerCleanup() {
             cur = cur->Prev;
         } while (cur != s_ControllerListSentinel.Next);
     }
-    Server_TimerTick(0.0f);
+    Server_UpdateControllers(0.0f);
 }
 
 namespace pub {

@@ -94,9 +94,7 @@ namespace
 
     DecompExtended::Registration s_SpaceAppKeysRegistration(SPACE_APP_KEYS);
 
-    // The value the space frame returns -- the next client state, CLIENT_STATE_STAY to stay.
-    // The frame zeroes it and raises CLIENT_STATE_MENU from m_LeaveRequested; the space init
-    // zeroes it and EnterBaseFromDock stores CLIENT_STATE_DOCKED.
+    // Landing and jump callbacks can request a state change during the simulation.
     ClientState s_SpaceNextState = CLIENT_STATE_STAY;
 
     // The base a landing ship asked for (SetPendingLandBase). ProcessPendingSystemSwitch reads
@@ -931,152 +929,122 @@ bool CSpaceApp::Init(int param)
     return s_SpaceNextState == CLIENT_STATE_STAY;
 }
 
-// Run the space frame and return the next client state. Reap objects after drawing.
+// Advance objects before the camera follows the player's new position.
+void CSpaceApp::UpdateSpaceSimulation(float deltaSeconds)
+{
+    s_SpaceNextState = CLIENT_STATE_STAY;
+    ClientObjDB_UpdateAll(deltaSeconds);
+    AnimDB::Update(deltaSeconds);
+    PhySys::Update(StarSysGetActiveSystemID(), deltaSeconds);
+    // The client moves beams after physics. The dedicated server moves them first.
+    ClientObjDB_MoveBeams(deltaSeconds);
+    ClientObjDB_ProcessCollisions();
+
+    TradeLaneDetachTick(deltaSeconds);
+    if (GetGameOption(GAME_OPT_LIGHTING) != 0)
+    {
+        GameLightTickAll(deltaSeconds);
+        LightGridRebuild();
+    }
+
+    UpdateSpaceDocking();
+    CGameCamera* const camera = GetActiveCamera();
+    if (camera != nullptr)
+        camera->Update(deltaSeconds);
+
+    StarSysUpdate(deltaSeconds);
+    TickMaterialAnimationPlayback(deltaSeconds);
+}
+
+// Mouse flight samples the cursor here, after physics, for the next simulation update.
+void CSpaceApp::DrawSpaceFrame(float deltaSeconds)
+{
+    Win3DImmedBatchReset();
+    ButtonMontageEnsure();
+    UpdateMouseFlightDirection();
+    HUDTargetableObjectsHideAlertsInLetterbox();
+
+    CGameCamera* const camera = GetActiveCamera();
+    if (camera != nullptr)
+    {
+        camera->BeginFrame();
+        GetActiveCamera()->DrawScene(0xffff, 0);
+    }
+
+    Win3DImmedBatchFlushAll();
+    NNMontageFlushButtons();
+    UIOverlayPrepPipeline();
+    Win3DDrawAll();
+
+    if (deltaSeconds > 0.0f && !IsClientServerTickPaused())
+    {
+        CSpaceCamera* const fadeCamera = GetActiveCamera();
+        UpdateFade(deltaSeconds);
+        DrawFade(AsCamera(fadeCamera));
+    }
+}
+
+// Return control to the player, or report the lost ship once the death camera finishes.
+void CSpaceApp::HandleFinishedCamera()
+{
+    CGameCamera* const camera = GetActiveCamera();
+    if (camera == nullptr || !camera->IsFinished())
+        return;
+
+    IObjRW* const player = GetPlayerObjRW();
+    if (player != nullptr)
+    {
+        SwitchCameraMode("player", player);
+        m_ScriptCameraLatch = 0;
+    }
+    else if (m_PlayerLostHandled == 0)
+    {
+        NNExitPostShipLostMessage();
+        m_PlayerLostHandled = 1;
+    }
+}
+
+// Pausing single player stops simulation while audio and the pause menu keep updating.
 // Retail: 0x0054b000
 int CSpaceApp::Update(float deltaSeconds)
 {
-    // No active camera -> CLIENT_STATE_MENU, leave space.
     if (GetActiveCamera() == nullptr)
         return CLIENT_STATE_MENU;
 
-    // The simulation half, skipped while the local server tick is held.
     if (!ShouldSkipLocalServerTick())
-    {
-        s_SpaceNextState = CLIENT_STATE_STAY;
+        UpdateSpaceSimulation(deltaSeconds);
 
-        // The original calls an empty function with the frame time here. Nothing to do.
+    SetClientAudioMode(GetActiveCamera()->GetSoundMode());
+    TickClientSoundMixer(GetActiveCamera(), deltaSeconds);
 
-        // The per-bucket Gameobj update. Each ship's update runs its CShip's CObject::Update for
-        // the local player's objects, so the player CShip is ticked there, not here.
-        ClientObjDB_UpdateAll(deltaSeconds);
-
-        AnimDB::Update(deltaSeconds);
-        PhySys::Update(StarSysGetActiveSystemID(), deltaSeconds);
-
-        // CBeam::Move on every beam-bucket Gameobj's beam.
-        ClientObjDB_MoveBeams(deltaSeconds);
-        // PhySys::GenerateCollisions, then the collision list resolved into Gameobj hit pairs.
-        ClientObjDB_ProcessCollisions();
-
-        // The original also passes the camera; only the frame time is read.
-        TradeLaneDetachTick(deltaSeconds);
-
-        if (GetGameOption(GAME_OPT_LIGHTING) != 0)
-        {
-            GameLightTickAll(deltaSeconds);
-            LightGridRebuild();
-        }
-
-        UpdateSpaceDocking();
-
-        // The active camera's Update, re-read and tested.
-        CGameCamera* const cam = GetActiveCamera();
-        if (cam != nullptr)
-            cam->Update(deltaSeconds);
-
-        StarSysUpdate(deltaSeconds);
-        TickMaterialAnimationPlayback(deltaSeconds);
-    }
-
-    // The sound environment from the camera's GetSoundMode into the audio mode, then the mixer.
-    // No null test: the camera was checked on entry.
-    {
-        CGameCamera* const cam = GetActiveCamera();
-        SetClientAudioMode(
-            cam->GetSoundMode());
-        TickClientSoundMixer(GetActiveCamera(), deltaSeconds);
-    }
-
-    // Kept for the present below.
-    const bool sceneBegun = BeginClientRenderFrame();
+    bool const sceneBegun = BeginClientRenderFrame();
     if (sceneBegun)
     {
-        Win3DImmedBatchReset();
-        ButtonMontageEnsure();
-        UpdateMouseFlightDirection();
-        // With the Targetable HUD and the letterbox up, clear the low two flag bits on its four
-        // alert children.
-        HUDTargetableObjectsHideAlertsInLetterbox();
-
-        // BeginFrame (letterbox, clear, viewport, Win3D camera) and the camera's DrawScene.
-        CGameCamera* const cam = GetActiveCamera();
-        if (cam != nullptr)
-        {
-            cam->BeginFrame();
-            CGameCamera* const drawCam = GetActiveCamera();
-            drawCam->DrawScene(0xffff, 0);
-        }
-
-        Win3DImmedBatchFlushAll();
-        NNMontageFlushButtons();
-        UIOverlayPrepPipeline();
-        Win3DDrawAll();               // NN_Pause is one of its roots
-
-        // With deltaSeconds > 0 and the server tick not paused, the fade.
-        if (deltaSeconds > 0.0f && !IsClientServerTickPaused())
-        {
-            CSpaceCamera* const fadeCam = GetActiveCamera();
-            UpdateFade(deltaSeconds);
-            DrawFade(AsCamera(fadeCam));
-        }
-
+        DrawSpaceFrame(deltaSeconds);
         EndClientRenderScene();
     }
 
-    // Every Gameobj that reports it is done is unregistered and deleted.
+    // Reap after drawing, even when the renderer skipped the scene. The pause state
+    // may have changed while the interface was running.
     ClientObjDB_Reap();
-    // Multiplayer only (returns at once under SinglePlayer).
     if (!ShouldSkipLocalServerTick())
         ClientObjDB_UpdateRemotePhysics(deltaSeconds);
-    // A pending system switch or landing.
     ProcessPendingSystemSwitch();
 
-    // The player's last position and orientation.
+    IObjRW* const player = GetPlayerObjRW();
+    if (player != nullptr)
     {
-        IObjRW* const player = GetPlayerObjRW();
-        if (player != nullptr)
-        {
-            SetPlayerLastPosition(&player->GetPosition().x);
-            IObjRW* const again = GetPlayerObjRW();
-            SetPlayerLastOrientation(&again->GetTransform().rotation.e[0][0]);
-        }
+        SetPlayerLastPosition(&player->GetPosition().x);
+        SetPlayerLastOrientation(&GetPlayerObjRW()->GetTransform().rotation.e[0][0]);
     }
 
-    // When the active camera reports it is finished, either the player ship is gone -- the
-    // ship-lost message once, latched in m_PlayerLostHandled -- or the camera returns to
-    // "player", attached to the player object, and m_ScriptCameraLatch drops.
-    {
-        CGameCamera* const cam = GetActiveCamera();
-        if (cam != nullptr &&
-            cam->IsFinished())
-        {
-            IObjRW* const player = GetPlayerObjRW();
-            if (player == nullptr)
-            {
-                if (m_PlayerLostHandled == 0)
-                {
-                    NNExitPostShipLostMessage();
-                    m_PlayerLostHandled = 1;
-                }
-            }
-            else
-            {
-                SwitchCameraMode("player", player);
-                m_ScriptCameraLatch = 0;
-            }
-        }
-    }
-
+    HandleFinishedCamera();
     if (m_LeaveRequested != 0)
         s_SpaceNextState = CLIENT_STATE_MENU;
 
-    // The present, only when the frame began the scene.
     if (sceneBegun)
         PresentClientRenderFrame();
-
-    // The loading screen's timer reset.
     CLoadingScreen::Reset();
-
     return s_SpaceNextState;
 }
 

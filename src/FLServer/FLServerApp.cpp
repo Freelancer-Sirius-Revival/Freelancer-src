@@ -360,80 +360,80 @@ namespace
     	}
     }
 
-    // The server thread: loads motd.dat, then runs IServerImpl::Update /
-    // ElapseTime at 30 Hz under g_ServerMutex, handing the run permission back and forth with the
-    // local client, and records the frame time and ServerStats in the document.
+    void LoadMessageOfTheDay()
+    {
+        char motdPath[0x400] = "";
+        g_Players.MakeLocalUserPath(motdPath, "motd.dat");
+        FILE* motdFile = fopen(motdPath, "rb");
+        if (motdFile == NULL)
+            return;
+
+        wchar_t motdText[0x1400] = L"";
+        fread(motdText, sizeof(motdText), 1, motdFile);
+        motdText[_countof(motdText) - 1] = L'\0';
+        fclose(motdFile);
+        g_Motd.assign(motdText, wcslen(motdText));
+        ApplyServerNews();
+    }
+
+    CFLServerDoc* InitializeServerThread()
+    {
+        LoadMessageOfTheDay();
+        if (g_App == NULL)
+            return NULL;
+
+        SetupServerFpu(g_App->GetServerControl().UnmaskFpuExceptions);
+        int const savedLevel = g_App->GetServerControl().LogLevel;
+        g_App->GetServerControl().SetLogLevel(4);
+        CString text;
+        LoadStringChecked(text, IDS_SERVER_RUNNING);
+        ServerLogf(ErrorCode{ 0x100004 }, (LPCTSTR)text);
+        g_App->GetServerControl().SetLogLevel(savedLevel);
+        return static_cast<CFLServerDoc*>(g_App->GetMainDocument());
+    }
+
+    // Sample before sleeping. Time spent asleep contributes to the next tick.
     // Retail: 0x0040cb40
     DWORD WINAPI ServerThreadProc(LPVOID)
     {
-    	HRESULT result = CoInitialize(NULL);
+        HRESULT const result = CoInitialize(NULL);
+        CFLServerDoc* const document = InitializeServerThread();
+        long long lastTicks = Timing::ReadTicks();
+        srand(timeGetTime());
+        while (g_ServerRunning != 0)
+        {
+            long long const ticks = Timing::ReadTicks();
+            double const elapsed = Timing::Seconds(ticks - lastTicks);
+            if ((double)s_ServerFramePeriod > elapsed)
+                SleepEx((DWORD)(long)(((double)s_ServerFramePeriod - elapsed) * 1000.0), FALSE);
 
-    	char motdPath[0x400] = "";
-    	g_Players.MakeLocalUserPath(motdPath, "motd.dat");
-    	FILE* motdFile = fopen(motdPath, "rb");
-    	if (motdFile != NULL)
-    	{
-    		wchar_t motdText[0x1400] = L"";
-            fread(motdText, sizeof(motdText), 1, motdFile);
-            motdText[_countof(motdText) - 1] = L'\0';
-    		fclose(motdFile);
-    		size_t length = wcslen(motdText);
-    		g_Motd.assign(motdText, length);
-    		// The original passes &g_Motd, which ApplyServerNews ignores.
-    		ApplyServerNews();
-    	}
+            // The load display includes the permission wait, but excludes the frame cap.
+            DWORD const frameStart = timeGetTime();
+            WaitForServerRunPermission();
+            lastTicks = ticks;
+            Timing::Read();
 
-    	CFLServerDoc* document = NULL;
-    	if (g_App != NULL)
-    	{
-    		SetupServerFpu(g_App->GetServerControl().UnmaskFpuExceptions);
-    		int savedLevel = g_App->GetServerControl().LogLevel;
-    		g_App->GetServerControl().SetLogLevel(4);
-    		CString text;
-    		LoadStringChecked(text, IDS_SERVER_RUNNING);
-    		ServerLogf(ErrorCode{ 0x100004 }, (LPCTSTR)text);
-    		g_App->GetServerControl().SetLogLevel(savedLevel);
-    		document = static_cast<CFLServerDoc*>(g_App->GetMainDocument());
-    	}
+            LockServer();
+            g_Server.Update();
+            Timing::UpdateGlobalTime(elapsed);
+            g_Server.ElapseTime((float)elapsed);
+            ReleaseMutex(g_ServerMutex);
 
-    	long long lastTicks = Timing::ReadTicks();
-    	srand(timeGetTime());
-    	while (g_ServerRunning != 0)
-    	{
-    		long long ticks = Timing::ReadTicks();
-    		long long deltaTicks = ticks - lastTicks;
-    		double elapsed = Timing::Seconds(deltaTicks);
-    		// x87 compare: equal or unordered skips the sleep.
-    		if ((double)s_ServerFramePeriod > elapsed)
-    		{
-    			SleepEx((DWORD)(long)(((double)s_ServerFramePeriod - elapsed) * 1000.0), FALSE);
-    		}
-    		DWORD frameStart = timeGetTime();
-    		WaitForServerRunPermission();
-    		lastTicks = ticks;
-    		Timing::Read();
-    		LockServer();
-    		g_Server.Update();
-    		Timing::UpdateGlobalTime(elapsed);
-    		g_Server.ElapseTime((float)elapsed);
-    		ReleaseMutex(g_ServerMutex);
-    		Timing::Read();
-    		++s_ServerFrameCount;
-    		GiveClientRunPermission();
-    		DWORD frameEnd = timeGetTime();
-    		if (document == NULL)
-    			continue;
+            Timing::Read();
+            ++s_ServerFrameCount;
+            GiveClientRunPermission();
+            DWORD const frameEnd = timeGetTime();
+            if (document == NULL)
+                continue;
 
-    		document->SetLoad((int)(frameEnd - frameStart));
-    		ServerStats stats;
-    		g_Server.GetServerStats(stats);
-    		document->SetStats(&stats);
-    	}
-    	if (result == S_OK || result == S_FALSE)
-    	{
-    		CoUninitialize();
-    	}
-    	return 0;
+            document->SetLoad((int)(frameEnd - frameStart));
+            ServerStats stats;
+            g_Server.GetServerStats(stats);
+            document->SetStats(&stats);
+        }
+        if (result == S_OK || result == S_FALSE)
+            CoUninitialize();
+        return 0;
     }
 } // namespace
 

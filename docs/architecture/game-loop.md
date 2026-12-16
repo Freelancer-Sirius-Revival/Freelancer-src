@@ -1,6 +1,6 @@
 ---
 title: Game loop and in-flight updates
-summary: Follow mouse input through one client frame and compare single-player simulation with the dedicated server's 30 Hz update loop.
+summary: Trace a turn from mouse input to the next physics step, then follow a 450 ms server tick through two players' views, base updates and mission timers.
 cover: media/game-loop/cover.svg
 audience:
   - contributors
@@ -13,8 +13,15 @@ symbols:
   - TickLocalServer
   - ServerThreadProc
   - Server::IServerImpl::ElapseTime
+  - Server_UpdateSpace
+  - Server_UpdateBases
+  - Server_UpdateControllers
+  - Server_ExpireTimers
   - CStarSystem::Update
+  - CStarSystem::UpdateObjects
   - CSpaceApp::Update
+  - CSpaceApp::UpdateSpaceSimulation
+  - CSpaceApp::DrawSpaceFrame
   - ClientObjDB_UpdateAll
   - CClientShipGameobj::Update
   - PhySys::Update
@@ -28,7 +35,9 @@ pipeline_test: false
 
 ## Client frame order
 
-The client reads mouse input near the start of each frame but calculates the steering direction **after** moving the ship. The new direction takes effect on the next simulation update. One iteration of the main loop in [[WinMain]] shows how input, server updates and rendering fit together.
+Move the mouse during flight and the cursor can move in the current frame. The ship responds on a later physics step. The client calculates steering **after** it advances the ship, just before drawing the scene.
+
+In single player, [[WinMain]] drives both the client and the local server. In multiplayer, [[ServerThreadProc]] runs independently. One client frame can pass without a server tick, and a single server tick can contain several physics steps.
 
 :::excerpt WinMain
 from: for \(;;\)
@@ -64,9 +73,7 @@ flowchart TB
 
 [[PumpMessages]] drains the DirectInput mouse queue through [[MouseDispatchEvents]]. It passes Windows messages through the input method and [[KeyMapRouteInputMessage]] before dispatching unclaimed messages to the window. By the time [[Win3DUpdateAll]] runs, the interface can use the current cursor position to decide which control is under the pointer.
 
-After the state returns, [[TickClientFrame]] checks for a pending quit or a queued character load. A queued load takes precedence over the state's return value. [[EnterClientState]] handles the transition. If no active state remains, the client posts `WM_QUIT` for the message pump.
-
-In single player, the local server advances with the client. In multiplayer, FLServer runs its own clock.
+[[UpdateClientState]] checks for a quit request before and after the active state's `Update`. A queued character load takes precedence over both the return value and a request to return to the menu. [[EnterClientState]] performs the transition. If no state remains, the client posts `WM_QUIT`.
 
 :::media media/game-loop/frame_timing.svg
 caption: Single player caps each physics step at 99.9 ms and discards excess time. Multiplayer accumulates short frames until the interval exceeds 5.1 ms. New steering input can affect the next physics step.
@@ -100,7 +107,7 @@ flowchart TB
   Client -->|Multiplayer| Remote["RemoteServer Update<br/>Dispatch DirectPlay messages"]
   Remote --> Empty["RemoteServer ElapseTime<br/>Return immediately"]
   Thread["FLServer.exe<br/>ServerThreadProc"] --> Receive["Server Update<br/>Receive client requests"]
-  Receive -->|Server elapsed time| World["Server.dll ElapseTime"]
+  Receive -->|Advance global time| World["Server.dll ElapseTime"]
   Forward --> World
   World --> Systems["Update occupied systems<br/>and process departures"]
   Systems --> Bases["Send changed base records"]
@@ -115,21 +122,53 @@ flowchart TB
   %% anchor Thread -> ServerThreadProc
   %% anchor Receive -> Server::IServerImpl::Update
   %% anchor World -> Server::IServerImpl::ElapseTime
-  %% anchor Systems -> Server_PhysicsUpdate
-  %% anchor Bases -> BaseDB::Update
-  %% anchor Heartbeat -> Server_TimerTick
-  %% anchor Timers -> Server_TimerFiring
+  %% anchor Systems -> Server_UpdateSpace
+  %% anchor Bases -> Server_UpdateBases
+  %% anchor Heartbeat -> Server_UpdateControllers
+  %% anchor Timers -> Server_ExpireTimers
 ```
 
-In single player, the client processes incoming messages **before** the local server handles requests. Replies from that server update wait until the client next processes messages. In multiplayer, [[ServerThreadProc]] in `FLServer.exe` targets 30 updates per second and passes the measured interval to [[Server::IServerImpl::ElapseTime]]. Raising the client's frame cap leaves the server rate unchanged.
+In single player, [[rpclocal::IServerImpl::Update]] delivers pending replies **before** [[RPCClientPump]] sends queued requests to `Server.dll`. A request from this frame's interface can reach the server immediately. Its reply waits for the next client pass.
 
-[[Server_StepSystems]] visits the active players and updates each distinct system once. Two players in New York share one [[CStarSystem::Update]]. It updates objects, removes deferred objects and processes docking. In multiplayer it divides long intervals into steps of at most 200 ms and calls [[CStarSystem::StepPhysics]] while players remain. After all steps, each player's [[CObserver::Update]] gets the full interval to decide which changes to send.
+### Dedicated server timing
 
-Controller timing has a separate rule. [[Server_TimerTick]] adds time to each enabled controller's accumulator. For example, a controller with a 100 ms period and 250 ms accumulated receives **one** `HEARTBEAT` covering 200 ms and carries 50 ms forward. [[Server_TimerFiring]] then collects expired timers before notifying their owners. A timer created by one of those callbacks waits for a later pass.
+FLServer uses a target interval of 1/30 s. [[ServerThreadProc]] measures the time since the previous sample **before sleeping**. If it measures 10 ms, it requests about 23 ms of sleep and still advances the simulation by 10 ms. The next measurement includes that sleep. The server window's load measurement starts after the sleep and includes the wait for run permission.
+
+:::excerpt ServerThreadProc
+from: long long const ticks
+to: GiveClientRunPermission
+caption: FLServer handles queued requests under the server lock before advancing global time and running the simulation.
+:::
+
+[[Server::IServerImpl::Update]] dispatches incoming requests. [[Server::IServerImpl::ElapseTime]] advances the world. The server clock used in saved games tracks elapsed real time separately from the interval passed to the simulation.
+
+:::excerpt Server::IServerImpl::ElapseTime
+caption: The server updates space, sends changed base records, dispatches controller heartbeats and finally delivers expired timers.
+:::
+
+### Two players in one system during a 450 ms tick
+
+Suppose two players stay in New York while a busy dedicated server measures **450 ms** between samples. [[Server_StepSystems]] visits both players but calls [[CStarSystem::Update]] once for New York. The system splits that interval into approximately 200, 200 and 50 ms.
+
+| Work | Calls for New York | Timing |
+|---|---|---|
+| [[CStarSystem::UpdateObjects]] | 3 | Once per step. A solar near both players updates once per step ([GA-071](../retail_bugs_fixed.md)). |
+| [[CStarSystem::ProcessDockQueue]] | Up to 3 | Only when a request is waiting, after expired objects have been deleted. |
+| [[CStarSystem::StepPhysics]] | 3 | While players remain. Each call can advance the physics engine several times. |
+| [[CObserver::Update]] | 2 | Once per player, each with the full 450 ms. The two players can receive different [visibility updates](#/guide/netcode-ship-updates?section=view-distances). |
+
+[[CObjectList::Tick]] unlinks objects whose update returns false. [[CStarSystem::DeleteDeferredObjects]] frees them after the other lists have run. Docking then checks its watched pointers. If the last player lands, the system skips that step's physics.
+
+After all systems have advanced, [[Server_UpdateSpace]] delivers trigger-volume crossings and ship departures. [[BaseDB::Update]] sends changed characters, behaviours and ambient scripts to players in each room, then mission offers and news to players at the base.
+
+### Mission conditions and one-shot timers
+
+- **Mission conditions.** [[Server_UpdateControllers]] combines complete heartbeat periods into one message. A controller with a 100 ms period and 450 ms accumulated receives one 400 ms heartbeat and keeps 50 ms. [[CCndTimer::Matches]] adds that 400 ms to the [mission timer](#/guide/mission-scripting). `RUN_IN_SPACE_ONLY` excludes time spent docked.
+- **One-shot timers.** [[FactionNames::ReleasePilotName]] can reserve a departing pilot's name for another 30 seconds. [[Server_ExpireTimers]] collects timers whose remaining time has fallen **below zero** before it calls their owners. A timer created by an expiry callback waits for a later pass.
 
 ## Ship updates and physics
 
-Back in `freelancer.exe`, [[CSpaceApp::Update]] starts the flight simulation with [[ClientObjDB_UpdateAll]]. It walks the ship list first. Both the server and the client have wrappers for a ship, and ownership determines which wrapper advances the underlying [[CShip::Update]] in `Common.dll`.
+[[CSpaceApp::Update]] calls [[CSpaceApp::UpdateSpaceSimulation]] before updating audio or drawing. [[ClientObjDB_UpdateAll]] walks the ship list first. Both the server and the client have wrappers for a ship, and ownership determines which wrapper advances the underlying [[CShip::Update]] in `Common.dll`.
 
 | Ship in flight | [[CSrvShip::Update]] on the server | [[CClientShipGameobj::Update]] on this client |
 |---|---|---|
@@ -147,7 +186,7 @@ caption: The client still updates equipment effects when it skips the shared shi
 
 The reduced `UPDATE_DUMB` flags in [[src/include/Common/Object.h]] skip dynamics, scanning, behavior, actions and countermeasure AI. A full update advances actions, checks zones, updates equipment and sets damping for the physics body. The body moves in a later call.
 
-:::excerpt CSpaceApp::Update
+:::excerpt CSpaceApp::UpdateSpaceSimulation
 from: ClientObjDB_UpdateAll\(
 to: ClientObjDB_ProcessCollisions\(
 caption: Object and animation updates precede physics. The client moves beams separately before delivering collisions.
@@ -161,6 +200,8 @@ caption: Object and animation updates precede physics. The client moves beams se
 | Multiplayer | A 99.9 ms step followed by about 50.1 ms. For very short frames, time accumulates until it exceeds 5.1 ms. |
 
 At exactly 200 fps, two 5 ms multiplayer frames produce **one 10 ms physics step**. The first frame can draw the scene and sample steering without moving the physics bodies. A frame that takes 5.2 ms already clears the threshold on its own.
+
+The 200 ms system step and the 99.9 ms physics limit apply at different levels. With an empty accumulator, a 200 ms multiplayer step produces two 99.9 ms physics steps and a final step of about 0.2 ms. The client runs physics before moving beams. The dedicated server moves beams first. Both process contacts after those two operations.
 
 The physics system copies the moving bodies' transforms back to game objects. [[ClientObjDB_ProcessCollisions]] resolves both objects in each contact and calls each side with the opposite surface normal. After trade lane, lighting and docking updates, the active camera can read the resulting ship position.
 
@@ -195,7 +236,7 @@ flowchart TB
   %% anchor Return -> CSpaceApp::Update
 ```
 
-Once mouse flight is engaged, [[UpdateMouseFlightDirection]] measures the cursor offset from the screen centre. When the current view allows steering, it passes the normalized offset to [[IBehaviorManager::UpdateCurrentBehaviorDirection]]. At a breakpoint here, the ship has already completed this frame's physics. The new direction can affect its next step.
+In [[CSpaceApp::DrawSpaceFrame]], [[UpdateMouseFlightDirection]] measures the cursor offset from the screen centre. When the current view allows steering, it passes the normalized offset to [[IBehaviorManager::UpdateCurrentBehaviorDirection]]. If the renderer skips the scene, the client skips this steering calculation too.
 
 [[CThirdPersonCamera::DrawScene]] calls [[CHUDCamera::DrawSceneAndHUD]]. It draws space through [[CGameCamera::DrawScene]], clears depth when the HUD is enabled and calls [[CHUDCamera::DrawScene]]. [[Win3DDrawAll]] draws the interface windows on top. For the individual draw calls and their contribution to the image, open the [Direct3D frame dissection](#/guide/d3d8-to-d3d9-pipeline-rp9).
 

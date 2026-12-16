@@ -707,10 +707,8 @@ void CStarSystem::SendChangedAffiliations()
     changed->clear();
 }
 
-// Update's ship-proximity pass, run once per step between the m_GuidedMunitions and m_Loot
-// ticks: every object within s_ObjectUpdateRadius of a player's ship, plus every object of
-// m_DockingSolars (listed once per queued dock request), gets Update(step). The de-duplication
-// removes every later copy of an item so each object is updated once (GA-071).
+// Players can share nearby objects and queue several docks at one solar. Keep the
+// first occurrence of each object so it advances once per step (GA-071).
 void CStarSystem::UpdateNearShips(float step)
 {
     ISpatialPartition* const bucket = GetBucket(OBJ_SOLAR_NO_WAYPOINT_MASK);
@@ -721,8 +719,6 @@ void CStarSystem::UpdateNearShips(float step)
     scan.Capacity = (unsigned)_countof(scan.Items);
     scan.Count = 0;
 
-    ISpatialPartition* const partition = bucket;
-
     for (CObserver& view : m_Players)
     {
         unsigned int const shipID = g_Players[view.GetPlayerID()].ShipObjectID;
@@ -732,7 +728,7 @@ void CStarSystem::UpdateNearShips(float step)
         Geometry::Sphere sphere;
         sphere.radius = s_ObjectUpdateRadius;
         sphere.center = ship->GetPosition();
-        partition->QuerySphere(&sphere, &scan);
+        bucket->QuerySphere(&sphere, &scan);
     }
 
     SystemListNode* it = nullptr;
@@ -778,15 +774,24 @@ void CStarSystem::UpdateNearShips(float step)
     }
 }
 
-// The system's update. The name is the decomp's. target is the double of the original dt;
-// in multiplayer the step is clamped to 0.2. The loop runs while 0.0 < target (NaN skips),
-// adding the float step into a double accumulator and shortening the last step to the
-// remainder.
-// No iteration cap is needed: freelancer.exe caps the frame dt at 1 s, single player runs
-// exactly one step, multiplayer at most five, and the double add always moves the
-// accumulator forward. A hang or many iterations means an upstream bad dt.
-// Callers: Server_StepSystems and IServerImpl::Dock (0.2f).
-// Returns the number of step iterations, a decomp diagnostic; the original returns nothing.
+// Expired objects stay on the deferred list until every object list has run.
+void CStarSystem::UpdateObjects(float step)
+{
+    m_Ships.Tick(step, &m_Deferred);
+    m_GuidedMunitions.Tick(step, &m_Deferred);
+    UpdateNearShips(step);
+    m_Loot.Tick(step, &m_Deferred);
+    m_Beams.Tick(step, &m_Deferred);
+    m_Mines.Tick(step, &m_Deferred);
+    m_CounterMeasures.Tick(step, &m_Deferred);
+
+    CmnAsteroid::Update(this, step);
+    SrvAsteroid::SrvAsteroid_UpdateSystem(this);
+    m_MedAsteroids.Tick(step, &m_Deferred);
+}
+
+// Multiplayer splits long intervals into steps of at most 200 ms. Each observer
+// receives the full interval once, even when no simulation step runs.
 // Retail: 0x06d0be50
 unsigned int CStarSystem::Update(float dt)
 {
@@ -794,93 +799,50 @@ unsigned int CStarSystem::Update(float dt)
     if (!SinglePlayer() && (double)step > 0.2)
         step = 0.2f;
 
-    const double target = (double)dt;
-    unsigned int iterations = 0;
-
-    if (target > 0.0)
+    double const interval = (double)dt;
+    double elapsed = 0.0;
+    unsigned int steps = 0;
+    while (elapsed < interval)
     {
-        double accum = 0.0;
-        float curStep = step;
-        do
-        {
-            accum = (double)curStep + accum;   // a double add
-            ++iterations;
+        elapsed += (double)step;
+        ++steps;
 
-            // Every Tick gets m_Deferred as the deferred list.
-            CObjectList* const deferred = &this->m_Deferred;
-            m_Ships.Tick(curStep, deferred);
-            m_GuidedMunitions.Tick(curStep, deferred);
+        UpdateObjects(step);
+        DeleteDeferredObjects();
+        if (!m_DockQueue.empty())
+            ProcessDockQueue();
 
-            UpdateNearShips(curStep);
+        // Docking can remove the last player. Single player runs physics on the client.
+        if (!SinglePlayer() && !m_Players.empty())
+            StepPhysics(step);
 
-            m_Loot.Tick(curStep, deferred);
-            m_Beams.Tick(curStep, deferred);
-            m_Mines.Tick(curStep, deferred);
-            m_CounterMeasures.Tick(curStep, deferred);
-
-            // This system is the IObjDB CmnAsteroid::Update walks.
-            CmnAsteroid::Update(this, curStep);
-
-            // Updates each asteroid field of this system's entry in the SrvAsteroid system
-            // map (SrvAsteroid.cpp).
-            SrvAsteroid::SrvAsteroid_UpdateSystem(this);
-
-            m_MedAsteroids.Tick(curStep, deferred);
-
-            // (a) Drain the deferred block.
-            DeleteDeferredObjects();
-
-            // (b) The dock queue, skipped while empty.
-            if (!m_DockQueue.empty())
-                ProcessDockQueue();
-
-            // Multiplayer only, and only while the system has players. SinglePlayer() is
-            // called again here, not reused from the clamp.
-            if (!SinglePlayer() && !m_Players.empty())
-                StepPhysics(curStep);
-
-            if (target - accum < (double)curStep)
-                curStep = (float)(target - accum);
-        } while (accum < target);
+        if (interval - elapsed < (double)step)
+            step = (float)(interval - elapsed);
     }
 
-    // After the step loop (or the skip): every player view gets CObserver::Update with the
-    // original dt as a double.
     if (!m_Players.empty())
     {
         for (CObserver& view : m_Players)
-        {
-            view.Update(target);
-        }
+            view.Update(interval);
     }
-
     SendChangedAffiliations();
-
-    return iterations;
+    return steps;
 }
 
-// Update's step (a). Drain the deferred block, which the passes above fill with the objects
-// whose Update() answered false. The node removed is always the head, so the
-// next traverse starts from the head again.
+// Each removal invalidates the traversal position. Restart at the new head.
 void CStarSystem::DeleteDeferredObjects()
 {
-    CObjectList* const deferred = &this->m_Deferred;
-    SystemListNode* it = nullptr;
-    while (deferred->Traverse(it, true))
+    SystemListNode* node = nullptr;
+    while (m_Deferred.Traverse(node, true))
     {
-        CSrvGameObject* const data = it->Data;
-        if (data != nullptr)
-        {
-            // The deleting destructor through the CBase sub-object.
-            delete static_cast<CBase*>(data);
-        }
-        it->Data = nullptr;
-        deferred->Remove(it);
+        if (node->Data != nullptr)
+            delete static_cast<CBase*>(node->Data);
+        node->Data = nullptr;
+        m_Deferred.Remove(node);
     }
 }
 
-// Update's step (b): the dock queue (StarSystem.h, SystemDockEntry); Update skips it while
-// empty. Lands or reports each entry, then the landed players leave the system.
+// Finish the dock requests before removing the players who landed.
 void CStarSystem::ProcessDockQueue()
 {
     // The players whose ships land this step.
@@ -1185,56 +1147,29 @@ void SysDB_Shutdown() {
     SysDB::g_SysMap.clear();
 }
 
-// The per-frame walk. Outside single player AnimDB::Update runs first. A function-local
-// static vector remembers the systems already stepped this frame; every active player's
-// system is stepped once, with no loaded test and no cap, as in the original (whose
-// redundant third find has no effect). The vector is emptied, its storage kept.
+// Players share the system simulation but each has a separate observer.
 // Retail: 0x06d10320
-void Server_StepSystems(float dt) {
+void Server_StepSystems(float dt)
+{
     if (!SinglePlayer())
         AnimDB::Update(dt);
 
     static std::vector<unsigned int> steppedSystems;
-
-    PlayerData* player = g_Players.TraverseActive(nullptr);
-    while (player != nullptr)
+    for (PlayerData* player = g_Players.TraverseActive(nullptr); player != nullptr;
+         player = g_Players.TraverseActive(player))
     {
-        const unsigned int sysID = player->SystemID;
+        unsigned int const systemID = player->SystemID;
+        if (std::find(steppedSystems.begin(), steppedSystems.end(), systemID) != steppedSystems.end())
+            continue;
 
-        bool already = false;
-        for (size_t i = 0; i < steppedSystems.size(); ++i)
-        {
-            if (steppedSystems[i] == sysID)
-            {
-                already = true;
-                break;
-            }
-        }
+        SysDB::SysMapType::iterator system = SysDB::g_SysMap.find(systemID);
+        if (system != SysDB::g_SysMap.end())
+            system->second.Update(dt);
 
-        if (!already)
-        {
-            SysDB::SysMapType::iterator it = SysDB::g_SysMap.find(sysID);
-            if (it != SysDB::g_SysMap.end())
-            {
-                it->second.Update(dt);
-            }
-
-            bool present = false;
-            for (size_t i = 0; i < steppedSystems.size(); ++i)
-            {
-                if (steppedSystems[i] == sysID)
-                {
-                    present = true;
-                    break;
-                }
-            }
-            if (!present)
-                steppedSystems.push_back(sysID);
-        }
-
-        player = g_Players.TraverseActive(player);
+        // Update can run callbacks. Check the shared list again before appending.
+        if (std::find(steppedSystems.begin(), steppedSystems.end(), systemID) == steppedSystems.end())
+            steppedSystems.push_back(systemID);
     }
-
     steppedSystems.clear();
 }
 

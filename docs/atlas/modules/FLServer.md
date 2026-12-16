@@ -7,4 +7,4 @@ FLServer loads `freelancer.ini` and the resource DLLs, then starts the world sim
 ## Entry points
 - [[CFLServerApp::InitInstance]]: parses the command line, loads the configuration and starts the server.
 - [[ServerControl]]: paths, logging and list server settings.
-- [[src/FLServer/FLServerApp.cpp]]: the application and its server thread.
+- [[ServerThreadProc]]: measures elapsed time and dispatches client requests before each simulation tick.

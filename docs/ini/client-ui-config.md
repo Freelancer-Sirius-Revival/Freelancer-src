@@ -424,7 +424,7 @@ Fixed name `mouse.ini`, relative to Data. The same file is loaded twice: as a sh
 
 ### 7.1 `cameras.ini`
 
-Fixed name `cameras.ini` ([SpaceApp.cpp:520](../../src/Freelancer/Client/Space/SpaceApp.cpp#L520)), resolved with `GetFullFilename` (Data root). Each section names one camera and each key is passed to that camera's property setter as a raw string.
+Fixed name `cameras.ini` ([SpaceApp.cpp:519](../../src/Freelancer/Client/Space/SpaceApp.cpp#L519)), resolved with `GetFullFilename` (Data root). Each section names one camera and each key is passed to that camera's property setter as a raw string.
 
 | Section | Camera |
 |---|---|

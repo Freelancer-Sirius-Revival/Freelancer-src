@@ -134,11 +134,9 @@ void ShipForgetDockExited(CSrvShip* exitedShip)
     }
 }
 
-// Called only by ElapseTime: step the systems, pump the phantom events, then
-// SHIP_LEFT_SYSTEM for every dock-exited ship, and empty that list. The system id is read
-// before GetID.
+// Deliver trigger-volume events and dock departures after all occupied systems have advanced.
 // Retail: 0x06d001d0
-void Server_PhysicsUpdate(float dt) {
+void Server_UpdateSpace(float dt) {
     Server_StepSystems(dt);
 
     Server_PumpPhantomEvents();

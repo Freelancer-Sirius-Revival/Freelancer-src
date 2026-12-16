@@ -57,7 +57,7 @@
   <g transform="translate(24,206)">
     <rect x="0" y="0" width="812" height="172" fill="#0d1626" stroke="#1a2d47" stroke-width="1.5"/>
     <rect x="0" y="0" width="812" height="26" fill="rgba(182,156,255,0.14)"/>
-    <text x="12" y="17.5" fill="#d2c4ff" font-family="ui-monospace, Consolas, monospace" font-size="12" font-weight="600">MULTIPLAYER — decoupled clocks (client up to 200 fps · FLServer 30 Hz)</text>
+    <text x="12" y="17.5" fill="#d2c4ff" font-family="ui-monospace, Consolas, monospace" font-size="12" font-weight="600">MULTIPLAYER — decoupled clocks (client up to 200 fps · FLServer target 30 Hz)</text>
 
     <!-- Client strip -->
     <text x="14" y="54" fill="#a8e2ff" font-family="ui-monospace, Consolas, monospace" font-size="11.5" font-weight="600">Client</text>
@@ -89,12 +89,12 @@
       <rect x="0" y="0" width="142" height="28" fill="#070d18" stroke="#ffb347"/>
       <text x="71" y="18" text-anchor="middle" fill="#ffcf8a" font-family="ui-monospace, Consolas, monospace" font-size="11">Receive packets</text>
       <rect x="152" y="0" width="208" height="28" fill="#070d18" stroke="#3fbf8a"/>
-      <text x="256" y="18" text-anchor="middle" fill="#9ef0c4" font-family="ui-monospace, Consolas, monospace" font-size="11">Systems + IVP (≤200 ms steps)</text>
+      <text x="256" y="18" text-anchor="middle" fill="#9ef0c4" font-family="ui-monospace, Consolas, monospace" font-size="11">Systems (≤200 ms steps)</text>
       <rect x="370" y="0" width="166" height="28" fill="#070d18" stroke="#5cc8ff"/>
       <text x="453" y="18" text-anchor="middle" fill="#a8e2ff" font-family="ui-monospace, Consolas, monospace" font-size="11">CObserver::Update</text>
       <rect x="546" y="0" width="162" height="28" fill="#070d18" stroke="#b69cff"/>
       <text x="627" y="18" text-anchor="middle" fill="#d2c4ff" font-family="ui-monospace, Consolas, monospace" font-size="11">Heartbeats &amp; Timers</text>
     </g>
-    <text x="88" y="162" fill="#8ea3bd" font-family="ui-monospace, Consolas, monospace" font-size="10.5">ServerThreadProc targets 33.3 ms ticks; RemoteServer::ElapseTime on client is a no-op.</text>
+    <text x="88" y="162" fill="#8ea3bd" font-family="ui-monospace, Consolas, monospace" font-size="10.5">FLServer samples time before sleeping. RemoteServer::ElapseTime on the client does nothing.</text>
   </g>
 </svg>

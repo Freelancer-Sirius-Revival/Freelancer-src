@@ -66,7 +66,7 @@ enum class Message : int
     RTC_DONE               = 0x22, // IServerImpl::RTCDone: RTCDoneMessage (Cnd_RTCDone)
     CARGO_JETTISONED       = 0x23, // Ship jettison request: CargoJettisonedMessage
     ABORT_MISSION          = 0x24, // IServerImpl::AbortMission: AbortMissionMessage
-    // IServerImpl::SystemSwitchOutComplete and Server_PhysicsUpdate (dock exits):
+    // IServerImpl::SystemSwitchOutComplete and Server_UpdateSpace (dock exits):
     // ShipLeftSystemMessage. SpaceSupport destroys the ship when it is one of its system's
     // objects, MissionObject treats it as the ship's jump.
     SHIP_LEFT_SYSTEM        = 0x25,

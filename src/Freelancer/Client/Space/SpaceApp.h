@@ -154,8 +154,11 @@ private:
     // [CockpitCamera], [ThirdPersonCamera], [TurretCamera], [RearViewCamera], [DeathCamera] to
     // that camera's SetProperty. Caller: Init.
     void LoadCamerasINI();
+    void UpdateSpaceSimulation(float deltaSeconds);
+    void DrawSpaceFrame(float deltaSeconds);
+    void HandleFinishedCamera();
+
     // The launch / docking camera state (m_ScriptCameraLatch..m_DockingActive).
-    // Caller: Update.
     void UpdateSpaceDocking();
 
     CSpaceApp(CSpaceApp const&) = delete;

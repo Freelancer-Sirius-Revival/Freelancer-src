@@ -510,7 +510,48 @@ void ClientObjDB_Unregister(CClientGameobj* go)
         list->UnlinkGameobj(go);
 }
 
-// Update solars near the listener and large solars at any range while the partition exists.
+namespace
+{
+    // Large solars update at any distance, but both passes require the partition.
+    void UpdateClientSolars(float dt)
+    {
+        ISpatialPartition* const spatial = s_ClientObjDB.Spatial;
+        if (spatial == nullptr)
+            return;
+
+        ICamera* const camera = GetClientSoundListenerObject();
+        const Vector* const cameraPos = camera->GetPosition();
+        Geometry::Sphere query;
+        query.center = *cameraPos;
+        query.radius = SPATIAL_UPDATE_RADIUS;
+        SpatialQueryResult result;
+        result.Capacity = (unsigned)_countof(result.Items);
+        result.Count = 0;
+        SpatialFill(spatial, &query, &result);
+
+        for (unsigned index = 0; index < result.Count; ++index)
+        {
+            IObjRW* const item = static_cast<IObjRW*>(result.Items[index]);
+            // Trade lane rings stay in the local pass regardless of radius.
+            if (item->Cobject()->GetRadius() > g_LargeSolarRadius)
+            {
+                Uint type = 0;
+                item->GetType(type);
+                if ((type & OBJ_TRADELANE_RING) == 0)
+                    continue;
+            }
+            CClientGameobj* const go = dynamic_cast<CClientGameobj*>(item);
+            if (go != nullptr)
+                go->Update(dt);
+        }
+
+        // An update can change the list. Recheck its size on each pass.
+        for (size_t index = 0; index < s_LargeSolars.size(); ++index)
+            s_LargeSolars[index]->Update(dt);
+    }
+} // namespace
+
+// Solar updates run between the projectile and debris lists.
 // Retail: 0x00541380
 void ClientObjDB_UpdateAll(float dt)
 {
@@ -520,43 +561,7 @@ void ClientObjDB_UpdateAll(float dt)
     s_ClientObjDB.Lists[(int)ClientGameobjKind::MINE].Update(dt);
     s_ClientObjDB.Lists[(int)ClientGameobjKind::COUNTER_MEASURE].Update(dt);
 
-    // Solars are only updated while the partition exists.
-    ISpatialPartition* const spatial = s_ClientObjDB.Spatial;
-    if (spatial != nullptr)
-    {
-        // A sphere around the listener camera.
-        ICamera* const camera = GetClientSoundListenerObject();
-        const Vector* const cameraPos = camera->GetPosition();
-        Geometry::Sphere query;
-        query.center = *cameraPos;
-        query.radius = SPATIAL_UPDATE_RADIUS;
-        // The result lives on the stack, as in the original.
-        SpatialQueryResult result;
-        result.Capacity = 0x800;
-        result.Count = 0;
-        SpatialFill(spatial, &query, &result);
-
-        for (unsigned index = 0; index < result.Count; ++index)
-        {
-            IObjRW* const item = static_cast<IObjRW*>(result.Items[index]);
-            // A large solar is left to the vector loop below.
-            if (item->Cobject()->GetRadius() > g_LargeSolarRadius)
-            {
-                Uint type = 0;
-                item->GetType(type);
-                if ((type & OBJ_TRADELANE_RING) == 0)
-                    continue;
-            }
-            // A dynamic cast IObjRW -> CClientGameobj.
-            CClientGameobj* const go = dynamic_cast<CClientGameobj*>(item);
-            if (go != nullptr)
-                go->Update(dt);
-        }
-
-        // The end is re-read after each call.
-        for (size_t index = 0; index < s_LargeSolars.size(); ++index)
-            s_LargeSolars[index]->Update(dt);
-    }
+    UpdateClientSolars(dt);
 
     s_ClientObjDB.Lists[(int)ClientGameobjKind::DEBRIS].Update(dt);
     s_ClientObjDB.Lists[(int)ClientGameobjKind::NONE].Update(dt);

@@ -1144,7 +1144,7 @@ private:
 // The dock-exited ship list, a file-static std::list<Ship*> in the original's ship.cpp.
 // CSrvShip::Update queues a ship when its dock exit completes (ShipQueueDockExited) and
 // ~CSrvShip removes every node of it (ShipForgetDockExited). Drained by
-// Server_PhysicsUpdate: controller event SHIP_LEFT_SYSTEM {ship id, DockedObjID, system id} per ship,
+// Server_UpdateSpace: controller event SHIP_LEFT_SYSTEM {ship id, DockedObjID, system id} per ship,
 // then the list is emptied.
 // ---------------------------------------------------------------------------
 extern std::list<CSrvShip*> g_DockExitedShips;
@@ -1177,7 +1177,7 @@ bool Server_DestroyInTransit(CSrvGameObject* obj);
 void Server_PushInTransit(CSrvGameObject* obj, PhySys::CreateParms const& parms);
 
 // The pub::Phantom event pump -- controller events 0x2d / 0x2e for every id a phantom saw
-// enter / leave since the last tick. Only caller: Server_PhysicsUpdate. Defined in
+// enter / leave since the last tick. Only caller: Server_UpdateSpace. Defined in
 // PubPhantom.cpp next to the phantom record.
 void Server_PumpPhantomEvents();
 

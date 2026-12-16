@@ -59,7 +59,7 @@ struct TimerNode {
 // Variables local to this file.
 namespace
 {
-    // The timer list Server_TimerFiring walks.
+    // The timer list Server_ExpireTimers walks.
     TimerNode s_TimerListSentinel = { &s_TimerListSentinel, &s_TimerListSentinel, 0, 0, 0, 0.0f };
 } // namespace
 
@@ -98,13 +98,13 @@ namespace
 
 // Collects expired timers before dispatch. Timers added by callbacks wait for the next tick.
 // Retail: 0x06d5df60
-void Server_TimerFiring(float dt) {
+void Server_ExpireTimers(float dt) {
     int const MAX_EXPIRED_PER_TICK = 128;
     TimerNode* expired[MAX_EXPIRED_PER_TICK];
     unsigned int expiredCount = 0;
 
-    // Every timer loses dt; while fewer than 0x80 are collected, one whose remaining time
-    // is below 0.0 is collected.
+    // Advance every timer even when the delivery batch is full. A timer at exactly
+    // zero waits until its remaining time becomes negative.
     TimerNode* cur = s_TimerListSentinel.Next;
     while (cur != &s_TimerListSentinel) {
         cur->RemainingTime -= dt;
@@ -730,7 +730,7 @@ namespace pub {
 
 // Only timeout < 0 is rejected (PUB_RESULT_INVALID_ARGUMENT); the flid is not validated. A node
 // goes on the timer list. Nothing is sent at insert time; TIMER_EXPIRED goes to that one controller
-// when Server_TimerFiring expires the timer.
+// when Server_ExpireTimers expires the timer.
 // Retail: 0x06d5ee00
 SERVER_API int __cdecl SetTimer(const unsigned int& flid, const Controller::TimerExpired& timer, float timeout) {
     return Server_ControllerSetTimer(flid, timer.TimerID, timer.UserData, timeout);

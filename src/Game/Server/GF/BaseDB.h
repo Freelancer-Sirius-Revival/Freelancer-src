@@ -236,9 +236,20 @@ public:
         }
     }
 
-    // The common tail of the record creators (RoomEntry::CreateCharacter, the four creators
-    // that use HandlePool::AllocateIndex, the player character of RoomEntry::Enter): the record
-    // takes the filter and is appended, dirty while it is sent to every session the filter admits.
+    void BroadcastChanges()
+    {
+        MetaNode<T>* node = nullptr;
+        while (m_Records.Traverse(node, true))
+        {
+            T* const record = node->Data;
+            if (!record->Dirty)
+                continue;
+            Broadcast(record);
+            record->Dirty = false;
+        }
+    }
+
+    // New records go out immediately. Later edits wait for the base update.
     void Add(T* record, unsigned int recordFilter)
     {
         record->SetFilter(recordFilter);
@@ -388,11 +399,9 @@ public:
     BaseDB();
     ~BaseDB();
 
-    // From IServerImpl::Startup through Server_SubsystemInit.
     void Init();
-    // From IServerImpl::Shutdown through Server_SubsystemShutdown.
     void Shutdown();
-    // From IServerImpl::ElapseTime through Server_SubsystemUpdate.
+    // Send changed records to players at the affected base or in the affected room.
     void Update(float deltaTime);
 
     // A miss FDUMPs and returns null.
@@ -441,11 +450,6 @@ private:
 // The one BaseDB.
 BaseDB* GetBaseDB();
 
-// The three IServerImpl forwarders to the BaseDB members. The original has no
-// names for them; these are given here.
-// BaseDB::Init, from IServerImpl::Startup.
-void Server_SubsystemInit();
-// BaseDB::Shutdown, from IServerImpl::Shutdown.
-void Server_SubsystemShutdown();
-// BaseDB::Update, from IServerImpl::ElapseTime with its own time argument.
-void Server_SubsystemUpdate(float deltaTime);
+void Server_InitBases();
+void Server_ShutdownBases();
+void Server_UpdateBases(float deltaTime);

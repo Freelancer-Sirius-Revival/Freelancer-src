@@ -572,19 +572,19 @@ BaseDB* GetBaseDB()
 }
 
 // Retail: 0x06d18840
-void Server_SubsystemInit()
+void Server_InitBases()
 {
     GetBaseDB()->Init();
 }
 
 // Retail: 0x06d18850
-void Server_SubsystemShutdown()
+void Server_ShutdownBases()
 {
     GetBaseDB()->Shutdown();
 }
 
 // Retail: 0x06d18860
-void Server_SubsystemUpdate(float deltaTime)
+void Server_UpdateBases(float deltaTime)
 {
     GetBaseDB()->Update(deltaTime);
 }
@@ -649,9 +649,7 @@ void BaseDB::Shutdown()
     m_NumBases = 0;
 }
 
-// The float is never read. For every base with a subscriber, every room with a
-// subscriber re-broadcasts its dirty records; then, when the base still has a subscriber
-// (re-tested), its dirty mission-vendor and news records.
+// Send room changes to players in that room before updating the whole base.
 // Retail: 0x06d13ef0
 void BaseDB::Update(float deltaTime)
 {
@@ -668,61 +666,17 @@ void BaseDB::Update(float deltaTime)
             if (room->Sessions.empty())
                 continue;
 
-            MetaNode<CCharacterRecord>* character = nullptr;
-            while (room->Characters.GetRecords().Traverse(character, true))
-            {
-                CCharacterRecord* const record = character->Data;
-                if (!record->Dirty)
-                    continue;
-                room->Characters.Broadcast(record);
-                record->Dirty = false;
-            }
-
-            MetaNode<CBehaviorRecord>* behavior = nullptr;
-            while (room->Behaviors.GetRecords().Traverse(behavior, true))
-            {
-                CBehaviorRecord* const record = behavior->Data;
-                if (record->Dirty)
-                {
-                    room->Behaviors.Broadcast(record);
-                    record->Dirty = false;
-                }
-            }
-
-            MetaNode<CAmbientScriptRecord>* ambient = nullptr;
-            while (room->AmbientScripts.GetRecords().Traverse(ambient, true))
-            {
-                CAmbientScriptRecord* const record = ambient->Data;
-                if (record->Dirty)
-                {
-                    room->AmbientScripts.Broadcast(record);
-                    record->Dirty = false;
-                }
-            }
+            room->Characters.BroadcastChanges();
+            room->Behaviors.BroadcastChanges();
+            room->AmbientScripts.BroadcastChanges();
         }
 
+        // A room broadcast can change the session list.
         if (base->Sessions.empty())
             continue;
 
-        MetaNode<CMissionComputerRecord>* offer = nullptr;
-        while (base->MissionVendors.GetRecords().Traverse(offer, true))
-        {
-            CMissionComputerRecord* const record = offer->Data;
-            if (!record->Dirty)
-                continue;
-            base->MissionVendors.Broadcast(record);
-            record->Dirty = false;
-        }
-
-        MetaNode<CNewsBroadcastRecord>* news = nullptr;
-        while (base->NewsBroadcasts.GetRecords().Traverse(news, true))
-        {
-            CNewsBroadcastRecord* const record = news->Data;
-            if (!record->Dirty)
-                continue;
-            base->NewsBroadcasts.Broadcast(record);
-            record->Dirty = false;
-        }
+        base->MissionVendors.BroadcastChanges();
+        base->NewsBroadcasts.BroadcastChanges();
     }
 }
 

@@ -150,7 +150,7 @@ bool IServerImpl::Startup(const StartupInfo& info) {
         if (!SinglePlayer())
             Server_LoadWorldState();
         RefreshLoadingProgress();
-        Server_SubsystemInit();
+        Server_InitBases();
         RefreshLoadingProgress();
         Server_PlayerSubsystemInit(info.MaxPlayers, info.AllowPvp);
         RefreshLoadingProgress();
@@ -166,7 +166,7 @@ void IServerImpl::Shutdown() {
     g_Players.LogoutAll();
     Server_CleanupPhysics();
     CObject::ShrinkHeaps();
-    Server_SubsystemShutdown();
+    Server_ShutdownBases();
     Server_ControllerCleanup();
     DataConfig::Shutdown();
     if (g_ClientInterface) { // the original tests it here too
@@ -178,8 +178,8 @@ void IServerImpl::Shutdown() {
     g_Players.Free();
 }
 
+// RemoteClient dispatches incoming requests here. Single player drains its queues in rpclocal.
 int IServerImpl::Update() {
-    // The client-side pump, with no null test.
     g_ClientInterface->Update();
     return 1;
 }
@@ -187,12 +187,14 @@ int IServerImpl::Update() {
 // The server clock advances by measured time. Simulation and timers use the supplied step.
 void IServerImpl::ElapseTime(float dt) {
     double realDt = s_TimingDelta.ReadDt();
-    if (realDt < 0.0) realDt = 0.0;
+    if (realDt < 0.0)
+        realDt = 0.0;
     g_ElapsedTimeAccum += realDt;
-    Server_PhysicsUpdate(dt);
-    Server_SubsystemUpdate(dt);                // given the dt argument
-    Server_TimerTick(dt);
-    Server_TimerFiring(dt);
+
+    Server_UpdateSpace(dt);
+    Server_UpdateBases(dt);
+    Server_UpdateControllers(dt);
+    Server_ExpireTimers(dt);
 }
 
 // A no-op.

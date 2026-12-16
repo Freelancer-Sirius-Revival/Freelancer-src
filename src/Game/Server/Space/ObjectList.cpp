@@ -87,8 +87,7 @@ MetaNode<CSrvGameObject>* CObjectList::FindByID(unsigned int id) const
     return node;
 }
 
-// Updates every object; one whose Update answers false is unlinked and appended to
-// deferred. No null test on Data.
+// Unlink expired objects immediately. The system deletes them after the other lists run.
 // Retail: 0x06cf4f40
 void CObjectList::Tick(float dt, CObjectList* deferred)
 {

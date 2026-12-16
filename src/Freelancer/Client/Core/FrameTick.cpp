@@ -1,9 +1,4 @@
-// The per-frame tick: runs the timers, the server disconnect check, the Win3D roots, the local
-// server and the client state machine; and the material-animation tick the frames of the states
-// run.
-//
-// The entry points are declared in FrameTick.h; the render frame bracket the states use is the
-// render manager's (Core/RenderMgr.cpp).
+// Client frame order and state changes. Each state draws and presents its own frame.
 //
 // Retail: freelancer.exe, Client\main.cpp (the frame function).
 
@@ -51,36 +46,16 @@
 #include <stdio.h>
 #include <windows.h>
 
-// Variables local to this file.
 namespace
 {
-    // The IServer* the frame saw last. Only TickClientFrame touches it.
     IServer* s_FrameLastServer = nullptr;
-} // namespace
 
-// WinMain passes GetClientFrameTimeCapped read before the message pump. Every state (CSpaceApp,
-// CGF, CIntroFocus, CMissionBriefing) begins, draws and presents its own frame inside its Update;
-// the frame function only runs the timers, the disconnect check, the Win3D roots, the local
-// server and the state machine.
-// Retail: 0x005b2890
-void TickClientFrame(double deltaSeconds)
-{
-    if (!ShouldSkipLocalServerTick())
-        Timing::UpdateGlobalTime(deltaSeconds);
-
-    // The server pointer changed since the last frame.
-    bool serverChanged = false;
-    if (s_FrameLastServer != g_Server)
+    // A failed connection attempt returns to server selection without a connection-lost dialog.
+    void HandleServerDisconnect()
     {
-        serverChanged = true;
-        s_FrameLastServer = g_Server;
-    }
+        if (ClientQuitRequested() || SinglePlayer() || !g_ServerDisconnected)
+            return;
 
-    // No quit pending, multiplayer, and the server dropped us: the "connection lost" box when
-    // the connect response had arrived; the connection shut down; unless the server select page
-    // is up, the intro mode request INTRO_MODE_SERVER_SELECT and the quit flag.
-    if (!ClientQuitRequested() && !SinglePlayer() && g_ServerDisconnected)
-    {
         if (g_ServerConnected)
             CNNError::RunModal(IDS_ERR_CONNECTION_LOST, false, nullptr);
         g_ServerDisconnected = false;
@@ -93,65 +68,68 @@ void TickClientFrame(double deltaSeconds)
         }
     }
 
-    // The only per-frame Update of the registered Win3D roots (modal dialogs included); the NN
-    // modal loops call it themselves.
-    Win3DUpdateAll(deltaSeconds);
-
-    // IServer Update and ElapseTime, both inside TickLocalServer.
-    TickLocalServer((float)deltaSeconds);
-
-    // CLIENT_STATE_STAY = stay; currentState is g_ClientGlobals.CurrentState as last read.
-    int nextState = CLIENT_STATE_STAY;
-    IEnvironment* currentState = g_ClientGlobals.CurrentState;
-    bool forceIntro = false;
-
-    // The server went away this frame while the current state is not CIntroFocus: in
-    // multiplayer the menu is asked for server select, then back to the intro.
-    if (serverChanged && g_Server == nullptr && currentState != GetIntroFocusState())
+    // A quit requested before or during Update returns to the menu. A queued load wins
+    // even when the previous state or its server connection has just gone away.
+    void UpdateClientState(double deltaSeconds, bool serverChanged)
     {
-        if (!SinglePlayer())
-            MenuNavSetIntroModeRequest(INTRO_MODE_SERVER_SELECT);
-        forceIntro = true;
-    }
-    else
-    {
-        // A live state runs its Update unless a quit is pending; g_ClientGlobals.CurrentState is read
-        // again after it.
-        if (currentState != nullptr)
+        IEnvironment* currentState = g_ClientGlobals.CurrentState;
+        int nextState = CLIENT_STATE_STAY;
+        bool returnToMenu = false;
+        if (serverChanged && g_Server == nullptr && currentState != GetIntroFocusState())
         {
-            if (ClientQuitRequested())
-            {
-                forceIntro = true;
-            }
-            else
-            {
-                nextState = currentState->Update((float)deltaSeconds);
-                currentState = g_ClientGlobals.CurrentState;
-            }
+            if (!SinglePlayer())
+                MenuNavSetIntroModeRequest(INTRO_MODE_SERVER_SELECT);
+            returnToMenu = true;
         }
-        // A quit pending now (set before or by the Update) forces the intro.
-        if (!forceIntro && ClientQuitRequested())
-            forceIntro = true;
+        else
+        {
+            if (currentState != nullptr)
+            {
+                returnToMenu = ClientQuitRequested();
+                if (!returnToMenu)
+                {
+                    nextState = currentState->Update((float)deltaSeconds);
+                    // Update can replace the active state itself.
+                    currentState = g_ClientGlobals.CurrentState;
+                }
+            }
+            if (!returnToMenu)
+                returnToMenu = ClientQuitRequested();
+        }
+
+        if (returnToMenu)
+        {
+            nextState = CLIENT_STATE_MENU;
+            SetClientQuitRequested(false);
+        }
+
+        nextState = ConsumePendingClientState(nextState);
+        if (nextState != CLIENT_STATE_STAY)
+        {
+            currentState = EnterClientState(nextState, currentState);
+            g_ClientGlobals.CurrentState = currentState;
+        }
+
+        if (currentState == nullptr)
+            PostQuitMessage(0);
     }
+} // namespace
 
-    // CLIENT_STATE_MENU is CIntroFocus.
-    if (forceIntro)
-    {
-        nextState = CLIENT_STATE_MENU;
-        SetClientQuitRequested(false);
-    }
+// Retail: 0x005b2890
+void TickClientFrame(double deltaSeconds)
+{
+    if (!ShouldSkipLocalServerTick())
+        Timing::UpdateGlobalTime(deltaSeconds);
 
-    // A state queued by QueueLoadGameCharacter wins and is cleared.
-    nextState = ConsumePendingClientState(nextState);
+    // Compare at frame entry. Disconnect handling and server callbacks can change g_Server.
+    bool const serverChanged = s_FrameLastServer != g_Server;
+    if (serverChanged)
+        s_FrameLastServer = g_Server;
 
-    if (nextState != CLIENT_STATE_STAY)
-    {
-        currentState = EnterClientState(nextState, currentState);
-        g_ClientGlobals.CurrentState = currentState;
-    }
-
-    if (currentState == nullptr)
-        PostQuitMessage(0);
+    HandleServerDisconnect();
+    Win3DUpdateAll(deltaSeconds);
+    TickLocalServer((float)deltaSeconds);
+    UpdateClientState(deltaSeconds, serverChanged);
 }
 
 // Retail: 0x0041b2e0

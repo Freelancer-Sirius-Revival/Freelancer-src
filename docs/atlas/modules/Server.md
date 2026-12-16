@@ -6,8 +6,9 @@ Server.dll simulates the world in single player and on dedicated servers. [[Serv
 
 ## Entry points
 - [[Server::IServerImpl]]: the server's side of `IServer`.
-- [[Server::IServerImpl::Update]]: updates the simulation each tick.
-- [[CStarSystem]]: one star system on the server.
+- [[Server::IServerImpl::Update]]: dispatches incoming client requests.
+- [[Server::IServerImpl::ElapseTime]]: advances occupied systems, base records, controllers and timers.
+- [[CStarSystem::Update]]: splits long multiplayer ticks into steps before updating observers.
 - [[CObserver::Update]]: updates the set of objects visible to a client.
 - [[CSrvEqObj]]: handles firing, damage and docking for ships and solars.
 - [[PlayerData]]: the record of one connected player.

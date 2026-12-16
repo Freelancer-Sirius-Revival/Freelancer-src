@@ -83,20 +83,21 @@ IChatClient* Server_GetLoadedChatClientInterface();
 IClient* Server_GetLoadedClientInterface();
 void Server_LoadInitialDlls(const char* iniPath);
 void Server_ControllerCleanup();
-void Server_TimerTick(float dt);
+// Destroy pending controllers, then deliver periodic heartbeats.
+void Server_UpdateControllers(float dt);
 extern char g_DllPath[MAX_PATH]; // the path pub::DLLLoadLibrary loads from
 
 // ObjectLookup.cpp
 void Server_PlayerSubsystemInit(unsigned int maxPlayers, unsigned int allowPvp);
 void Server_CleanupPhysics();
-void Server_PhysicsUpdate(float dt);
+void Server_UpdateSpace(float dt);
 
-// StarSys.cpp (StarSystem.cpp)
+// Space/StarSystem.cpp
 void Server_StepSystems(float dt);
 
-// pubMisc.cpp (PubMisc.cpp)
+// PubMisc.cpp
 // Dispatches expired one-shot timers after controller heartbeats.
-void Server_TimerFiring(float dt);
+void Server_ExpireTimers(float dt);
 
 // IServerImpl.cpp
 void Server_FormatTString256(FixedString<256>* out, char const* fmt, ...);
