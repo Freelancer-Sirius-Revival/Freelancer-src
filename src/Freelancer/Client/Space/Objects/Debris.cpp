@@ -29,8 +29,6 @@
 // Helpers local to this file.
 namespace
 {
-    char const DEBRIS_SOURCE_FILE[] = "E:\\FL\\Scratch\\Source\\Client\\space\\Debris.cpp";
-
     // 1/32768, the rand() scale.
     constexpr float RAND_SCALE = 3.0517578125e-05f;
 
@@ -133,7 +131,7 @@ bool ReadDebrisArch(INIReader* reader, bool quiet)
     {
         g_Fdump(FDUMP_WARNING,
               "%s(%d) : *** WARNING: Duplicate [Debris] name(%s).  First overwritten with second!",
-              DEBRIS_SOURCE_FILE, 0xf8, nickname.GetString());
+              __FILE__, __LINE__, nickname.GetLogString());
     }
     return false;
 }
@@ -155,7 +153,7 @@ int LoadDebrisArchFile(char const* path, bool quiet)
     else
     {
         g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: Failed to open debris file[%s].",
-              DEBRIS_SOURCE_FILE, 0x147, path);
+              __FILE__, __LINE__, path);
     }
     return (int)(s_DebrisArchDB.size() - sizeBefore);
 }

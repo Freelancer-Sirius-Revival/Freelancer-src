@@ -82,11 +82,6 @@ struct TexShape : TextureRef
                  float lowerRightU, float lowerRightV);
 };
 
-// The three spellings of the header path the inlined ShapeDB::Find FDUMPs with.
-extern char const SHAPE_DB_HEADER_FULL[];
-extern char const SHAPE_DB_HEADER_LOWER[];
-extern char const SHAPE_DB_HEADER[];
-
 // The map comparator: _stricmp on the key text.
 struct ShapeKeyLess
 {
@@ -113,10 +108,8 @@ public:
     // last-found cache.
     TexShape* FindOrCreate(FixedString<24> const& key);
 
-    // The ShapeDB.h:0xf2 find every caller inlines in the original: the FixedString<24> key, the
-    // last-found cache test, else a map lookup that stores the cache; a miss FDUMPs a warning
-    // with sourceFile and returns null.
-    TexShape* Find(char const* name, char const* sourceFile = SHAPE_DB_HEADER);
+    // Cache the last match. Log a warning and return null for a missing shape.
+    TexShape* Find(char const* name);
 
     // The number of shapes in the map.
     unsigned Count() const;

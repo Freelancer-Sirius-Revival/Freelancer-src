@@ -29,7 +29,6 @@
 // Types and helpers local to this file.
 namespace
 {
-    const char PHY_ARCH_SOURCE[] = "E:\\FL\\Scratch\\Source\\Common\\PhyArch.cpp";
     // The only .sur version LoadSurfaces accepts.
     const float SUR_VERSION = 2.0f;
 
@@ -167,7 +166,7 @@ bool __cdecl PhyArch::LoadSurfaces(char const* surPath, std::map<unsigned int, P
     if (!(version == SUR_VERSION))
     {
         g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s uses old format, must be rebuilt to version %f.  Non-ignorable.",
-              PHY_ARCH_SOURCE, 0xb1, surPath, (double)SUR_VERSION);
+              __FILE__, __LINE__, surPath, (double)SUR_VERSION);
         PhyArch_Release(filesys);
         return false;
     }
@@ -197,7 +196,7 @@ bool __cdecl PhyArch::LoadSurfaces(char const* surPath, std::map<unsigned int, P
         {
             // A duplicate id is reported and the existing part cleared.
             g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Error reading %s. Duplicate part ids: %u. Second used.",
-                  PHY_ARCH_SOURCE, 0xc6, surPath, partID);
+                  __FILE__, __LINE__, surPath, partID);
             current.Clear();
         }
 
@@ -249,7 +248,7 @@ bool __cdecl PhyArch::LoadSurfaces(char const* surPath, std::map<unsigned int, P
             {
                 // An unknown chunk aborts the file.
                 g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: File(%s) Part(%u) contains unrecognized info type. Aborting.",
-                      PHY_ARCH_SOURCE, 0xfe, surPath, partID);
+                      __FILE__, __LINE__, surPath, partID);
                 PhyArch_Release(filesys);
                 return false;
             }

@@ -116,22 +116,24 @@ public:
 };
 ```
 
-A file's own constants and variables, in its unnamed namespace
-(`src/Freelancer/Client/Space/Environment/StarSys.cpp`), and a variable that several source
-files share, declared in a header (`src/Freelancer/Client/NeuroNet/NNModal.h`):
+Keep file-local variables in an unnamed namespace, as in `src/Freelancer/Client/Space/Environment/StarSys.cpp`.
 
 ```cpp
 namespace
 {
-    char const* const STAR_SYS_FILE = "E:\\FL\\Scratch\\Source\\Client\\space\\StarSys.cpp";
-    ...
-    // The current system.
     Universe::ISystem const* s_System = nullptr;
+}
 ```
+
+Declare shared variables in a header, as in `src/Freelancer/Client/NeuroNet/NNModal.h`.
 
 ```cpp
 extern bool g_NNScreenUp;
 ```
+
+Pass `__FILE__` and `__LINE__` at the call site for diagnostics. Use `FormatLogID(id)` or
+`IDString::GetLogString()` to include a known nickname in the message. Keep `CreateID` for
+ordinary lookups and use `CreateNicknameID` when loading named game data.
 
 Choose a name only when the original function and its callers establish the purpose.
 For an unknown field, keep an offset placeholder such as `Field_0x10` and document which

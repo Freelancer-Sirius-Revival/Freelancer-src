@@ -232,10 +232,6 @@ namespace
         dst += 4;
     }
 
-    // The source path every FDUMP of CChannelArchetypeObject::DecompressFrames reports.
-    const char* const FDUMP_FILE_CHANNEL_ARCH =
-        "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\EngBase\\Channel\\channel_arch.cpp";
-
     void ChannelPutFloat(unsigned char*& dst, float value)
     {
         ChannelPutDword(dst, &value);
@@ -260,7 +256,7 @@ void CChannelArchetypeObject::DecompressFrames()
         return;
     if ((flags & (CHANNEL_FLAG_SCALAR | CHANNEL_FLAG_SCALAR_ONLY)) != 0)
     {
-        FdumpAt(FDUMP_FATAL, FDUMP_FILE_CHANNEL_ARCH, 0x13C,
+        FdumpAt(FDUMP_FATAL, __FILE__, __LINE__,
                 "Cannot uncompress data other than vectors and quaternions");
         return;
     }
@@ -270,7 +266,7 @@ void CChannelArchetypeObject::DecompressFrames()
     const bool hasPos = pos || zeroPos;
     if (pos && zeroPos)
     {
-        FdumpAt(FDUMP_FATAL, FDUMP_FILE_CHANNEL_ARCH, 0x15F,
+        FdumpAt(FDUMP_FATAL, __FILE__, __LINE__,
                 "Inconsistent specification for vector data");
         return;
     }
@@ -284,7 +280,7 @@ void CChannelArchetypeObject::DecompressFrames()
     if ((quat && ident) || ((quat || ident) && anyPacked) || (comp3 && axis) ||
         (comp3 && comp4) || (axis && comp4))
     {
-        FdumpAt(FDUMP_FATAL, FDUMP_FILE_CHANNEL_ARCH, 0x199,
+        FdumpAt(FDUMP_FATAL, __FILE__, __LINE__,
                 "Inconsistent specification for quaternion data");
         return;
     }
@@ -329,7 +325,7 @@ void CChannelArchetypeObject::DecompressFrames()
             }
             else
             {
-                FdumpAt(FDUMP_FATAL, FDUMP_FILE_CHANNEL_ARCH, 0x1F0, "Cannot generate vector data");
+                FdumpAt(FDUMP_FATAL, __FILE__, __LINE__, "Cannot generate vector data");
             }
         }
         if (!hasQuat)
@@ -420,7 +416,7 @@ void CChannelArchetypeObject::DecompressFrames()
         }
         else
         {
-            FdumpAt(FDUMP_FATAL, FDUMP_FILE_CHANNEL_ARCH, 0x28E, "Cannot generate quaternion data");
+            FdumpAt(FDUMP_FATAL, __FILE__, __LINE__, "Cannot generate quaternion data");
         }
     }
     m_Frames = out;

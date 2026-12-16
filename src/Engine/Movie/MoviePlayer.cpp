@@ -59,9 +59,6 @@ namespace
     const GUID IID_OBJECT_WITH_SITE =
     	{0xFC4801A3, 0x2BA9, 0x11CF, {0xA2, 0x29, 0x00, 0xAA, 0x00, 0x3D, 0x73, 0x52}};
 
-    // The source file name BuildAndRunWmAsfGraph logs.
-    const char MOVIE_PLAYER_SOURCE_FILE[] = "E:\\FL\\Scratch\\Source\\Movie\\MoviePlayer.cpp";
-
     LRESULT CALLBACK MoviePlaybackWndProc(HWND hwnd, UINT message, WPARAM wParam, LPARAM lParam);
 } // namespace
 
@@ -217,7 +214,7 @@ long __cdecl BuildAndRunWmAsfGraph(HWND hwnd, int fullscreen, const char* path)
 
 	control = g_MediaControl;
 	hr = control->Pause();
-	Movie_LogNegativeCode(hr, MOVIE_PLAYER_SOURCE_FILE, 0x21D);
+	Movie_LogNegativeCode(hr, __FILE__, __LINE__);
 	if (hr == S_FALSE)
 	{
 		paused = false;
@@ -227,7 +224,7 @@ long __cdecl BuildAndRunWmAsfGraph(HWND hwnd, int fullscreen, const char* path)
 		{
 			control = g_MediaControl;
 			stateHr = control->GetState(10, &state);
-			Movie_LogNegativeCode(stateHr, MOVIE_PLAYER_SOURCE_FILE, 0x227);
+			Movie_LogNegativeCode(stateHr, __FILE__, __LINE__);
 			if (stateHr == E_FAIL || stateHr == VFW_S_CANT_CUE)
 			{
 				return E_FAIL;
@@ -268,7 +265,7 @@ long __cdecl BuildAndRunWmAsfGraph(HWND hwnd, int fullscreen, const char* path)
 	video->put_WindowStyle(style);
 	LockWindowUpdate(nullptr);
 	hr = video->SetWindowForeground(OATRUE);
-	Movie_LogNegativeCode(hr, MOVIE_PLAYER_SOURCE_FILE, 0x263);
+	Movie_LogNegativeCode(hr, __FILE__, __LINE__);
 
 	if ((unsigned char)fullscreen != 0)
 	{
@@ -281,9 +278,9 @@ long __cdecl BuildAndRunWmAsfGraph(HWND hwnd, int fullscreen, const char* path)
 	GetClientRect(frameWindow, &client);
 
 	hr = video->GetMaxIdealImageSize(&idealWidth, &idealHeight);
-	Movie_LogNegativeCode(hr, MOVIE_PLAYER_SOURCE_FILE, 0x2AD);
+	Movie_LogNegativeCode(hr, __FILE__, __LINE__);
 	hr = video->SetWindowPosition(0, 0, client.right, client.bottom);
-	Movie_LogNegativeCode(hr, MOVIE_PLAYER_SOURCE_FILE, 0x2B1);
+	Movie_LogNegativeCode(hr, __FILE__, __LINE__);
 
 	usedWidth = idealWidth;
 	if (client.right < usedWidth)
@@ -299,7 +296,7 @@ long __cdecl BuildAndRunWmAsfGraph(HWND hwnd, int fullscreen, const char* path)
 	top = (client.bottom - usedHeight) / 2;
 
 	hr = g_BasicVideo->SetDestinationPosition(left, top, usedWidth, usedHeight);
-	Movie_LogNegativeCode(hr, MOVIE_PLAYER_SOURCE_FILE, 0x2C6);
+	Movie_LogNegativeCode(hr, __FILE__, __LINE__);
 
 	g_GraphBuilder->QueryInterface(IID_MEDIA_EVENT_EX, (void**)&g_MediaEventEx);
 	g_MediaEventEx->SetNotifyWindow((OAHWND)g_HwndParent, WM_APP + 1, 0);

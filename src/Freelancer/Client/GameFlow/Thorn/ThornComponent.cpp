@@ -19,8 +19,6 @@
 // Types and helpers local to this file.
 namespace
 {
-    char const* const SCRIPT_BASE_FILE = "E:\\FL\\Scratch\\Source\\Client\\Gf\\ScriptBase.cpp";
-
     // The QueryInterface table: {IID, facet offset}, null-terminated. An offset with the high
     // bit set would name a field holding the facet pointer; none of the nine entries uses it.
     struct ThornFacetEntry
@@ -300,7 +298,7 @@ void CThornComponent::ConnectEntityHardpoints(int indexA, char const* hpA, int i
         g_Fdump(FDUMP_ERROR,
               "%s(%d) : *** ERROR: Cannot connect hardpoint %s on entity %s to hardpoint %s on "
               "entity %s",
-              SCRIPT_BASE_FILE, 0x5e, hpB, entityB->m_Name, hpA, entityA->m_Name);
+              __FILE__, __LINE__, hpB, entityB->m_Name, hpA, entityA->m_Name);
     }
 
     summaryA.Destroy();
@@ -330,7 +328,7 @@ void CThornComponent::DisconnectEntityHardpoints(int indexA, char const* hpA, in
         g_Fdump(FDUMP_ERROR,
               "%s(%d) : *** ERROR: Cannot disconnect hardpoint %s on entity %s from hardpoint %s "
               "on entity %s",
-              SCRIPT_BASE_FILE, 0x81, hpB, entityB->m_Name, hpA, entityA->m_Name);
+              __FILE__, __LINE__, hpB, entityB->m_Name, hpA, entityA->m_Name);
     }
 
     summaryA.Destroy();

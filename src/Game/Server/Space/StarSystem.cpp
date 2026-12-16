@@ -49,9 +49,6 @@
 // Helpers local to this file.
 namespace
 {
-    // The source file name this file's FDUMP lines carry.
-    char const* const STAR_SYSTEM_SOURCE = "E:\\FL\\Scratch\\Source\\Server\\space\\StarSys.cpp";
-
     // The radius round each player ship within which UpdateNearShips updates the system's
     // objects ([Server] object_update_radius of decomp_extended.ini).
     float s_ObjectUpdateRadius = 10000.0f;
@@ -256,7 +253,7 @@ void CStarSystem::LoadSolars()
     }
 
     g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s",
-          STAR_SYSTEM_SOURCE, 0x129,
+          __FILE__, __LINE__,
           "failed to find any solar objects\n");
 }
 
@@ -860,9 +857,9 @@ void CStarSystem::ProcessDockQueue()
         if (obj == nullptr)
         {
             g_Fdump(FDUMP_ERROR,
-                  "%s(%d) : *** ERROR: A ship queued to dock at base 0x%08x no longer exists; "
+                  "%s(%d) : *** ERROR: A ship queued to dock at base %s no longer exists; "
                   "its dock is dropped\n",
-                  STAR_SYSTEM_SOURCE, __LINE__, entry->BaseID);
+                  __FILE__, __LINE__, FormatLogID(entry->BaseID, true));
             continue;
         }
 

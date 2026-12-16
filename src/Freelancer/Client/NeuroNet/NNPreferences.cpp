@@ -1482,7 +1482,7 @@ void CNNPreferences::LoadKeyList(char const* path)
     if (!reader.Open(path, false))
     {
         g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Could not open %s",
-              "E:\\FL\\Scratch\\Source\\Client\\nn\\NN_Preferences.cpp", 0x910, path);
+              __FILE__, __LINE__, path);
         return;
     }
     int group = 0; // retail: uninitialised until the first [Group]
@@ -1792,7 +1792,7 @@ bool CNNPreferences::LoadOptList(char const* path)
     if (!opened)
     {
         g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Could not open %s",
-              "E:\\FL\\Scratch\\Source\\Client\\nn\\NN_Preferences.cpp", 0x9f5, path);
+              __FILE__, __LINE__, path);
         return opened;
     }
     while (reader.ReadHeader())

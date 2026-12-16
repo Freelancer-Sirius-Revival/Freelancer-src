@@ -20,8 +20,6 @@
 // Constants local to this file.
 namespace
 {
-    const char COCKPIT_CPP[] = "E:\\FL\\Scratch\\Source\\Client\\space\\Cockpit.cpp";
-
     // (double)(float)pi -- the yaw the rear view turns the ship's orientation by.
     const double REAR_VIEW_YAW = PI_FLOAT;
 } // namespace
@@ -94,14 +92,14 @@ void CRearViewCamera::Update(float deltaSeconds)
 // Retail: 0x0051ad80
 bool CRearViewCamera::Load(const char* cockpitINIPath)
 {
-    // In the original's order. The warnings carry the original's Cockpit.cpp line numbers.
+    // An obsolete [RearView] section warns but does not fail the load.
     bool ok = true;
 
     INIReader reader;
     if (!reader.Open(cockpitINIPath, false))
     {
         g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: rearview camera file not found '%s'\n",
-              COCKPIT_CPP, 0x6e3, cockpitINIPath);
+              __FILE__, __LINE__, cockpitINIPath);
         ok = false;
     }
 
@@ -111,7 +109,7 @@ bool CRearViewCamera::Load(const char* cockpitINIPath)
         if (reader.IsHeader("RearView"))
         {
             g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: [RearView] is obsolete in file %s\n",
-                  COCKPIT_CPP, 0x6ea, cockpitINIPath);
+                  __FILE__, __LINE__, cockpitINIPath);
             continue;
         }
 

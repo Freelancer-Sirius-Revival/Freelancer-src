@@ -38,9 +38,6 @@
 // Variables local to this file.
 namespace
 {
-    // The source name of the error lines.
-    const char ENCOUNTER_PARAMETERS_SOURCE[] = "EncounterParameters.cpp";
-
     // The missing formations reported so far (one error line per formation id).
     std::set<unsigned int> s_ReportedFormations;
 } // namespace
@@ -347,7 +344,7 @@ bool EncounterParameters::Load(INIReader* reader)
         g_Fdump(FDUMP_ERROR,
                 "%s(%d) : *** ERROR: %s: encounter 0x%08x has no [EncounterFormation]; it spawns "
                 "nothing\n",
-                ENCOUNTER_PARAMETERS_SOURCE, __LINE__, reader->GetFileName(), m_Nickname.ID);
+                __FILE__, __LINE__, reader->GetFileName(), m_Nickname.ID);
         m_Permutations.clear();
     }
     bool const hasShips = !m_Formations.empty() && !m_Formations[0].Ships.empty();
@@ -369,7 +366,7 @@ bool EncounterParameters::Load(INIReader* reader)
             g_Fdump(FDUMP_ERROR,
                     "%s(%d) : *** ERROR: %s: [Creation] permutation line %u names formation %d, but "
                     "the file has %d [EncounterFormation] sections; the entry is left out\n",
-                    ENCOUNTER_PARAMETERS_SOURCE, __LINE__, reader->GetFileName(), line + 1,
+                    __FILE__, __LINE__, reader->GetFileName(), line + 1,
                     entry->FormationIndex, formationCount);
             entry = entries.erase(entry);
         }
@@ -387,7 +384,7 @@ bool EncounterParameters::Load(INIReader* reader)
         g_Fdump(FDUMP_ERROR,
                 "%s(%d) : *** ERROR: %s: [EncounterFormation] %u names formation %d in "
                 "feeling_to_formation, but the file has %d; the line is ignored\n",
-                ENCOUNTER_PARAMETERS_SOURCE, __LINE__, reader->GetFileName(), index,
+                __FILE__, __LINE__, reader->GetFileName(), index,
                 formation.FeelingValue, formationCount);
         formation.FeelingToFormation = 0;
     }
@@ -402,7 +399,7 @@ bool EncounterParameters::Load(INIReader* reader)
         g_Fdump(FDUMP_ERROR,
                 "%s(%d) : *** ERROR: %s: the first ship line of [EncounterFormation] %u has a "
                 "minimum count of %d; a spawn without a ship from it is dropped\n",
-                ENCOUNTER_PARAMETERS_SOURCE, __LINE__, reader->GetFileName(), index,
+                __FILE__, __LINE__, reader->GetFileName(), index,
                 ships.front().MinCount);
     }
 
@@ -433,7 +430,7 @@ bool EncounterParameters::Load(INIReader* reader)
         g_Fdump(FDUMP_ERROR,
                 "%s(%d) : *** ERROR: %s: the [Creation] permutation weights add up to %g; the "
                 "encounter spawns nothing\n",
-                ENCOUNTER_PARAMETERS_SOURCE, __LINE__, reader->GetFileName(), (double)weightSum);
+                __FILE__, __LINE__, reader->GetFileName(), (double)weightSum);
     }
     return hasShips;
 }
@@ -992,7 +989,7 @@ void EncounterParameters::SpawnFormation(SpawnRequest const* request, SpawnPlan*
                     "%s(%d) : *** ERROR: Encounter 0x%08x has behavior patrol_path and an arrival "
                     "other than cruise; a formation placed that way has no path and is not "
                     "spawned\n",
-                    ENCOUNTER_PARAMETERS_SOURCE, __LINE__, m_Nickname.ID);
+                    __FILE__, __LINE__, m_Nickname.ID);
         }
         blocks->clear();
         return;
@@ -1066,7 +1063,7 @@ void EncounterParameters::SpawnFormation(SpawnRequest const* request, SpawnPlan*
                 g_Fdump(FDUMP_ERROR,
                         "%s(%d) : *** ERROR: Encounter 0x%08x names formation 0x%08x, which does "
                         "not exist; the encounter formation is not spawned\n",
-                        ENCOUNTER_PARAMETERS_SOURCE, __LINE__, m_Nickname.ID, formationID.ID);
+                        __FILE__, __LINE__, m_Nickname.ID, formationID.ID);
             }
             blocks->clear();
             return;

@@ -369,11 +369,17 @@ That changes when allocations occur. The allocator can return addresses in a dif
 
 ## Testing and logging
 
+### Source locations and nicknames in logs
+
+The original log messages often give a path on the developer's PC and a numeric ID. In the decomp, source locations point to the file and line in the build you ran. The server log and `FLSpew.txt` include known nicknames alongside IDs, for example `3197728322 (Li01_08)` for Newark Station. Unknown IDs and IDs shared by different nicknames stay numeric.
+
 ### Repeated messages and fallback warnings
 
 The original client writes every occurrence to `FLSpew.txt`. The decomp prints the first message or pair and counts consecutive repeats. Errors and fatal messages always appear in full. Set `spew_collapse_repeats = false` under `[Log]` in `decomp_extended.ini` to see each occurrence.
 
 Two warnings from the original are off by default. To find bases that fall back to their default room, enable `warn_missing_start_location` for single player. To find loadouts that specify a hardpoint for internal equipment, enable `warn_internal_on_hardpoint`.
+
+Dockable Liberty battleships use a ship loadout that includes an engine. The original ignores the engine and warns that it cannot equip it. The decomp skips engines on stationary objects without a warning. Other unsupported items still produce a warning that names the object and the item.
 
 The original can report a missing MP3 codec even when another decoder works. The decomp reports the file name if the sound fails to load.
 

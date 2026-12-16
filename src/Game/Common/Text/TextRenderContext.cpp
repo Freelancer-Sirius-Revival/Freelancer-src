@@ -517,7 +517,7 @@ namespace
             if (entry.FontHandle == nullptr)
             {
                 g_Fdump(FDUMP_NOTICE, "%s(%d) : NOTICE:General:%s",
-                      "E:\\FL\\Scratch\\Source\\Common\\RichDisplayList.cpp", 0x48e,
+                      __FILE__, __LINE__,
                       "Failed to create font.\n");
             }
         }
@@ -864,7 +864,7 @@ public:
             char buffer[0x2000];
             _snprintf(buffer, sizeof(buffer), "Failed to load image from \"%s\"\n", loadPath);
             g_Fdump(FDUMP_NOTICE, "%s(%d) : NOTICE:General:%s",
-                  "E:\\FL\\Scratch\\Source\\Common\\RichDisplayList.cpp", 0x43e, buffer);
+                  __FILE__, __LINE__, buffer);
             return;
         }
 
@@ -943,7 +943,7 @@ void CDeviceTRC::SetClipRect(const RECT& newClip)
                 if (SelectClipRgn(m_MHdc, hrgn) == 0)
                 {
                     g_Fdump(FDUMP_NOTICE, "%s(%d) : NOTICE:General:%s",
-                          "E:\\FL\\Scratch\\Source\\Common\\RichDisplayList.cpp", 0x592,
+                          __FILE__, __LINE__,
                           "Failed to select clipping region into DC\n");
                 }
                 DeleteObject(hrgn);

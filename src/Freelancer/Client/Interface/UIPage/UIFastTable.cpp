@@ -38,8 +38,6 @@ namespace
         return MathEngineCached(s_UIFastTableMath);
     }
 
-    char const UI_FAST_TABLE_SOURCE[] = "E:\\FL\\Scratch\\Source\\Client\\Interface\\UIFastTable.cpp";
-
     // The default frame, selected-row and hovered-row colours, read only by the constructor.
     unsigned long const UI_FAST_TABLE_FRAME_RGBA = 0xff00ff00;
     unsigned long const UI_FAST_TABLE_SELECTED_RGBA = 0xa00000a0;
@@ -546,7 +544,7 @@ void CUIFastTable::SetEdges(UIFastTableEdges const* in)
 {
     if (in->Cols.size() != m_ColEdges.size() || in->Rows.size() != m_RowEdges.size())
     {
-        g_Fdump(FDUMP_NOTICE, "%s(%d) : NOTICE:General:%s", UI_FAST_TABLE_SOURCE, 0x1c9,
+        g_Fdump(FDUMP_NOTICE, "%s(%d) : NOTICE:General:%s", __FILE__, __LINE__,
               "Table state does not match table.\n");
         return;
     }
@@ -557,7 +555,7 @@ void CUIFastTable::SetEdges(UIFastTableEdges const* in)
     float const* const ownCols = m_ColEdges.data();
     if (!m_ColEdges.empty() && (inCols[0] != ownCols[0] || inCols[0] != ownCols[0]))
     {
-        g_Fdump(FDUMP_NOTICE, "%s(%d) : NOTICE:General:%s", UI_FAST_TABLE_SOURCE, 0x1d0,
+        g_Fdump(FDUMP_NOTICE, "%s(%d) : NOTICE:General:%s", __FILE__, __LINE__,
               "Table state does not match table.\n");
         return;
     }

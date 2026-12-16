@@ -52,10 +52,6 @@ namespace
         TRADE_LANE_PLAYED_EXIT = 4
     };
 
-    // The source paths the FDUMP lines carry.
-    char const TRADE_LANE_CPP[] = "E:\\FL\\Scratch\\Source\\Client\\Space\\tradelane.cpp";
-    char const ICLIENT_S_CPP[] = "E:\\FL\\Scratch\\Source\\Client\\space\\IClientS.cpp";
-
     // {head, tail, count} -- the live nodes and the free list.
     struct TlRingList
     {
@@ -222,7 +218,6 @@ namespace
 // Helpers local to this file.
 namespace
 {
-
     // The camera-space player one-shot of the splash, exit and disrupt effects: identity
     // orientation at (0, 0, -radius) (GetPhysicalRadius), a zero velocity, on
     // CLI_EFFECT_FACTORY_CAMERA_PARTICLES with no companion out.
@@ -616,10 +611,9 @@ void TradeLaneRingRuntime::PlayLeaveEffects(CClientGameobj* ship)
 // Helpers local to this file.
 namespace
 {
-
     void ReportShipNotOnRingList()
     {
-        g_Fdump(FDUMP_ERROR, "%s(%d) : ERROR:General:%s", TRADE_LANE_CPP, 0x367, "bad things (tm)");
+        g_Fdump(FDUMP_ERROR, "%s(%d) : ERROR:General:%s", __FILE__, __LINE__, "bad things (tm)");
     }
 
 } // namespace
@@ -875,7 +869,6 @@ void TradeLaneRingRuntime::Destruct()
 // Helpers local to this file.
 namespace
 {
-
     // The ship leaves its node: no node, nothing; not listed there, FDUMP "bad things (tm)";
     // listed, PlayLeaveEffects when riding and the exit has not run, ShipLeaveRingEffects,
     // erase.
@@ -1041,7 +1034,7 @@ bool TradeLaneStartCommand(CClientGameobj* entranceRing, CClientGameobj* secondR
         forward = 0;
         if (entranceRing->TraverseRings(nextID, false) < 0 || nextID != secondRing->GetID())
         {
-            g_Fdump(FDUMP_ERROR, "%s(%d) : ERROR:General:%s", TRADE_LANE_CPP, 0x3bc,
+            g_Fdump(FDUMP_ERROR, "%s(%d) : ERROR:General:%s", __FILE__, __LINE__,
                   "server passed non-contigious ring information.... start tradlane command ignored");
             return false;
         }
@@ -1255,7 +1248,7 @@ void TradeLaneRingSideCommand(CClientGameobj* ringGameobj, unsigned shipID, bool
 
     if (ship->TradeLaneRing != nullptr)
     {
-        g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", TRADE_LANE_CPP, 0x424,
+        g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", __FILE__, __LINE__,
               "tradelane activate: server activating a tradelane twice for the same ship. ignoring. ");
         TradeLaneRingRuntime* const old = ship->TradeLaneRing;
         if (old != nullptr)
@@ -1279,7 +1272,7 @@ void TradeLaneRingSideCommand(CClientGameobj* ringGameobj, unsigned shipID, bool
     bool direction = false;
     if (ringGameobj->GetLaneDirection(ship->GetTransform(), &direction) != 0)
     {
-        g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", TRADE_LANE_CPP, 0x42d,
+        g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", __FILE__, __LINE__,
               " couldnt find lane direction for activation effect. ignoring. ");
         return;
     }
@@ -1376,7 +1369,7 @@ void TradeLaneSPObjActivate(unsigned objectID, bool activate, unsigned shipID)
     CClientGameobj* const go = ClientObjDB_FindObject(objectID, 0);
     if (go == nullptr)
     {
-        g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", ICLIENT_S_CPP, 0x5f0,
+        g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", __FILE__, __LINE__,
               "SPObjActivate failed... probably jump-gate in old system closing?\n");
         return;
     }
@@ -1387,7 +1380,7 @@ void TradeLaneSPObjActivate(unsigned objectID, bool activate, unsigned shipID)
     }
     if (go->GetManagerKind() == ClientGameobjKind::SHIP)
     {
-        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", ICLIENT_S_CPP, 0x5e8,
+        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", __FILE__, __LINE__,
               "Combat mode no longer supported! (Ignorable)");
     }
 }

@@ -36,7 +36,6 @@ namespace
     constexpr unsigned char TGA_COLOUR_MAPPED = 1;
     constexpr unsigned char TGA_GREYSCALE = 3;
 
-    char const INTRO_CPP[] = "E:\\FL\\Scratch\\Source\\Client\\Interface\\Intro.cpp";
     char const BIG_IMAGE_FAILED[] = "Failed to create a BigImage from an image source!\n";
 
     // Sets one render state and puts the saved value back when destroyed. CUIImage::Draw builds
@@ -338,7 +337,7 @@ bool CUIImage::LoadBmp(char const* path)
             }
             else
             {
-                g_Fdump(FDUMP_ERROR, "%s(%d) : ERROR:General:%s", INTRO_CPP, 0x1ab, BIG_IMAGE_FAILED);
+                g_Fdump(FDUMP_ERROR, "%s(%d) : ERROR:General:%s", __FILE__, __LINE__, BIG_IMAGE_FAILED);
                 result = false;
             }
         }
@@ -430,7 +429,7 @@ bool CUIImage::LoadTGA(char const* path)
                 }
                 else
                 {
-                    g_Fdump(FDUMP_ERROR, "%s(%d) : ERROR:General:%s", INTRO_CPP, 0x1ff,
+                    g_Fdump(FDUMP_ERROR, "%s(%d) : ERROR:General:%s", __FILE__, __LINE__,
                           BIG_IMAGE_FAILED);
                 }
             }

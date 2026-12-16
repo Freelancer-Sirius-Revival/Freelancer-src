@@ -245,11 +245,6 @@ unsigned long LoadAnimScriptNames(CAnimScript* script, IFileSystem* fileSystem)
     return 0;
 }
 
-// The source path the FDUMP warnings of LoadAnimScriptsByNameList, RemoveScriptNames and
-// BindTracks report.
-const char* const FDUMP_FILE_ANIM =
-    "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\EngBase\\Anim\\Anim.cpp";
-
 // Helpers local to this file.
 namespace
 {
@@ -267,7 +262,7 @@ namespace
                   "time",
                   name);
         message[sizeof(message) - 1] = '\0';
-        FdumpAt(FDUMP_ERROR, FDUMP_FILE_ANIM, __LINE__, message);
+        FdumpAt(FDUMP_ERROR, __FILE__, __LINE__, message);
     }
 } // namespace
 
@@ -291,7 +286,7 @@ unsigned long LoadAnimScriptsByNameList(CAnimScript* script, IFileSystem* fileSy
         const char* name = names[index];
         if (name == nullptr)
         {
-            FdumpAt(FDUMP_WARNING, FDUMP_FILE_ANIM, 0x176,
+            FdumpAt(FDUMP_WARNING, __FILE__, __LINE__,
                     "Null name in animation sub set. Aborting subset load.\n");
             break;
         }
@@ -299,7 +294,7 @@ unsigned long LoadAnimScriptsByNameList(CAnimScript* script, IFileSystem* fileSy
         if ((fileSystem->GetPathAttributes(name) & FILE_ATTRIBUTE_DIRECTORY) == 0)
         {
             FormatFdumpText(message,"Unknown or old style animation \"%s\". Skipping.\n", name);
-            FdumpAt(FDUMP_WARNING, FDUMP_FILE_ANIM, 0x193, message);
+            FdumpAt(FDUMP_WARNING, __FILE__, __LINE__, message);
             continue;
         }
         if (FindAnimName(script, DACOM_CRC::GetCRC32(name)) != nullptr)
@@ -315,7 +310,7 @@ unsigned long LoadAnimScriptsByNameList(CAnimScript* script, IFileSystem* fileSy
         else
         {
             FormatFdumpText(message,"Failed to open animation \"%s\". Skipping.\n", name);
-            FdumpAt(FDUMP_WARNING, FDUMP_FILE_ANIM, 0x189, message);
+            FdumpAt(FDUMP_WARNING, __FILE__, __LINE__, message);
         }
         if (nestedFs != nullptr)
             nestedFs->Release();
@@ -522,7 +517,7 @@ void AnimPlayback::BindTracks(EngineInstance* root, void* sink, void* sinkContex
                               "%s failed to map JOINT (parent: %s, child: %s) channel",
                               Name->Name, parent, child);
                     message[sizeof(message) - 1] = '\0';
-                    FdumpAt(FDUMP_WARNING, FDUMP_FILE_ANIM, 0x2F5, message);
+                    FdumpAt(FDUMP_WARNING, __FILE__, __LINE__, message);
                 }
                 else if (track->ParentCRC != 0)
                 {
@@ -531,7 +526,7 @@ void AnimPlayback::BindTracks(EngineInstance* root, void* sink, void* sinkContex
                     _snprintf(message, sizeof(message), "%s failed to map OBJECT (%s) channel",
                               Name->Name, parent);
                     message[sizeof(message) - 1] = '\0';
-                    FdumpAt(FDUMP_WARNING, FDUMP_FILE_ANIM, 0x2FA, message);
+                    FdumpAt(FDUMP_WARNING, __FILE__, __LINE__, message);
                 }
             }
             CTypedChannel* typed = *cursor;

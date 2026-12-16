@@ -227,8 +227,6 @@ void GFLightsApplyNearest(GFLightWrapper* const* list, int count, InstanceIndex 
 // Helpers local to this file.
 namespace
 {
-    char const* const SCRIPT_LIGHT_FILE = "E:\\FL\\Scratch\\Source\\Client\\GF\\ScriptLight.cpp";
-
     // This file's 3DMathEngine, acquired on first use.
     CI3DMathEngine* s_ThornLightMath = nullptr;
 
@@ -422,7 +420,7 @@ CThornLightReference::CThornLightReference(Csys const& scriptFrame, GFScript* in
     SetTarget(g_GFScriptManager.FindCreatedEntity(THORN_ENTITY_LIGHT, desc->Name));
     if (GetTarget() == nullptr)
         g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: invalid light reference to name %s",
-              SCRIPT_LIGHT_FILE, 0x177, desc->Name);
+              __FILE__, __LINE__, desc->Name);
 }
 
 // Each forwards to the target's function of the same name; THORN_REFERENCE_MISSING without

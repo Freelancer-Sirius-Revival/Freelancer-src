@@ -119,7 +119,7 @@ namespace
             if (parsed < MOUSE_KEY_BUTTON7 || parsed > 0xff)
             {
                 g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: invalid KeyMap key value (%s)",
-                      "E:\\FL\\Scratch\\Source\\Client\\Interface\\KeyMap.cpp", 0x1e6, token);
+                      __FILE__, __LINE__, token);
             }
             outBinding->VirtualKey = parsed;
         }
@@ -252,7 +252,7 @@ int LoadKeyMapINI(char const* relPath, bool fatal)
     if (!reader.ReadHeader() || !reader.IsHeader("KeyMap=1.1"))
     {
         g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: KeyMap file (%s) is not version 1.1",
-              "E:\\FL\\Scratch\\Source\\Client\\Interface\\KeyMap.cpp", 0x2ea, fullPath);
+              __FILE__, __LINE__, fullPath);
     }
 
     // The template every new KeyCmd is copied from (built on first use).

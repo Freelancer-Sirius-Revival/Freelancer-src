@@ -93,10 +93,7 @@ static_assert(sizeof(s_GetProfileLine) == 0xEB, "PE __get_profile_line 0xEA + NU
 // Constants local to this file.
 namespace
 {
-    const char FDUMP_PATH[] =
-        "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\LuaProfile\\LuaProfile.cpp";
     const char FDUMP_FMT[] = "%s(%d) : ERROR:General:%s";
-    const int FDUMP_LINE = 0x167;
 } // namespace
 
 // g_Fdump is called with no null test.
@@ -107,7 +104,7 @@ static void LuaErrorMessage(void)
     if (lua_isstring(param) == 0)
         return;
     char* message = lua_getstring(param);
-    g_Fdump(FDUMP_ERROR, FDUMP_FMT, FDUMP_PATH, FDUMP_LINE, message);
+    g_Fdump(FDUMP_ERROR, FDUMP_FMT, __FILE__, __LINE__, message);
 }
 
 // Helpers local to this file.

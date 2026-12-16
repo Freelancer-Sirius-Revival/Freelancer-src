@@ -109,7 +109,7 @@ namespace
         if (countBefore >= NN_VOICE_QUEUE_CAPACITY)
         {
             g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s",
-                  "E:\\FL\\Scratch\\Source\\Client\\nn\\NN_Messaging.cpp", 0xa2,
+                  __FILE__, __LINE__,
                   "NN Message inbox overflow!");
             return;
         }

@@ -9,8 +9,6 @@
 // Helpers local to this file.
 namespace
 {
-    const char* const WIRE2_FILE = "E:\\FL\\Scratch\\Source\\FLMaterials\\WireMaterial2.cpp";
-
     const unsigned long WIRE2_RS[] = {
         D3DRS_LIGHTING, FALSE, D3DRS_SPECULARENABLE, FALSE, D3DRS_ALPHABLENDENABLE, TRUE,
         D3DRS_SRCBLEND, D3DBLEND_SRCALPHA, D3DRS_DESTBLEND, D3DBLEND_INVSRCALPHA, 0};
@@ -57,7 +55,7 @@ Genresult DACOM_API CWire2Material::ApplyVerify(void* /*Context*/, float /*Extra
     if (verify != GR_OK)
     {
         char message[0x2000];
-        g_Fdump(FDUMP_NOTICE, "%s(%d) : NOTICE:General:%s", WIRE2_FILE, 0x78,
+        g_Fdump(FDUMP_NOTICE, "%s(%d) : NOTICE:General:%s", __FILE__, __LINE__,
             FormatFdumpText(message, "failed to verify material %s", m_InstanceName));
     }
     return verify;

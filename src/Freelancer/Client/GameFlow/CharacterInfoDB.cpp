@@ -21,7 +21,6 @@
 // Types and helpers local to this file.
 namespace
 {
-    char const CHARACTER_INFO_CPP[] = "E:\\FL\\Scratch\\Source\\Client\\gf\\CharacterInfo.cpp";
     char const FAILED_TO_OPEN[] = "%s(%d) : *** WARNING: Failed to open %s\n";
 
     // The "no script" value of m_AnimScript.
@@ -92,7 +91,7 @@ void* CharacterInfoDB::AcquireScript(unsigned id)
         }
         else
         {
-            g_Fdump(FDUMP_WARNING, FAILED_TO_OPEN, CHARACTER_INFO_CPP, 0x92, path);
+            g_Fdump(FDUMP_WARNING, FAILED_TO_OPEN, __FILE__, __LINE__, path);
         }
     }
     // Counted on both paths.
@@ -190,7 +189,7 @@ void CharacterInfoDB::Load(CostumeDescriptions const* descs)
         }
         else
         {
-            g_Fdump(FDUMP_WARNING, FAILED_TO_OPEN, CHARACTER_INFO_CPP, 0x149, fileName);
+            g_Fdump(FDUMP_WARNING, FAILED_TO_OPEN, __FILE__, __LINE__, fileName);
         }
     }
 }
@@ -265,7 +264,7 @@ void CharacterInfoDB::FlushQueuedScripts()
         }
         else
         {
-            g_Fdump(FDUMP_WARNING, FAILED_TO_OPEN, CHARACTER_INFO_CPP, 0x1c2, path);
+            g_Fdump(FDUMP_WARNING, FAILED_TO_OPEN, __FILE__, __LINE__, path);
         }
     }
 }

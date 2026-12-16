@@ -660,7 +660,7 @@ public:
             char line[0x2000];
             _snprintf(line, sizeof(line), "TriMesh: dtor: instance %d dangling\n",
                       (int)walk->first);
-            FdumpAt(FDUMP_NOTICE, FILE_TRI_MESH, 0x86, line);
+            FdumpAt(FDUMP_NOTICE, __FILE__, __LINE__, line);
         }
     }
 

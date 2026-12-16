@@ -51,8 +51,6 @@ namespace
     // solar.cpp's 3D math engine, acquired on first use by GetPhysicalRadiusAndCenter.
     CI3DMathEngine* s_SolarMath = nullptr;
 
-    // The source file the log lines of this file report.
-    char const SOLAR_CPP_PATH[] = "E:\\FL\\Scratch\\Source\\Client\\space\\solar.cpp";
 } // namespace
 
 // Retail: 0x005475b0
@@ -336,7 +334,7 @@ void CClientSolarGameobj::ReadINI(INIReader& reader)
                 g_Fdump(FDUMP_ERROR,
                         "%s(%d) : *** ERROR: %s: ring %s names zone %s, which the system does not "
                         "have; the ring is left out\n",
-                        SOLAR_CPP_PATH, __LINE__, reader.GetFileName(), file.Data, zone.Data);
+                        __FILE__, __LINE__, reader.GetFileName(), file.Data, zone.Data);
                 continue;
             }
             TexturePanelsCreate()->Load(file.Data, zone.Data);

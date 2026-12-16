@@ -79,9 +79,6 @@ int g_VersionFormatIds = IDS_VERSION_FORMAT;
 // Types and helpers local to this file.
 namespace
 {
-    // The source file name the frame passes to Win3DSetViewport.
-    char const INTRO_CPP[] = "E:\\FL\\Scratch\\Source\\Client\\Interface\\Intro.cpp";
-
     // The main menu column: y = MAIN_COLUMN_POS_Y0 - i * MAIN_COLUMN_POS_Y_STEP.
     float const MAIN_COLUMN_POS_X = -0.330000013f;
     float const MAIN_COLUMN_POS_Z = -1.0f;
@@ -447,7 +444,7 @@ void MenuNavState::EnterState(int state)
             if (restart == nullptr)
             {
                 g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s",
-                      "E:\\FL\\Scratch\\Source\\Client\\Interface\\Intro.cpp", 0x1d95,
+                      __FILE__, __LINE__,
                       "New game character file not found\n");
                 CurrentState = MENU_STATE_MAIN_MENU;
             }
@@ -913,7 +910,7 @@ int MenuNavState::Update(float deltaSeconds)
     if (BeginClientRenderFrame())
     {
         CLoadingScreen::Reset();
-        Win3DSetViewport(nullptr, INTRO_CPP, 0x1ac7);
+        Win3DSetViewport(nullptr, __FILE__, __LINE__);
         Win3DSetPipelineClearColor(0.0f, 0.0f, 0.0f, 1.0f);
         ClearWin3DBuffers(WIN3D_CLEAR_COLOUR | WIN3D_CLEAR_DEPTH);
         DrawClientLocation();

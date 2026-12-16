@@ -1329,7 +1329,6 @@ namespace
 
 // Retail: 0x06d536d0
 bool PlayerDB::CreateRestartFile(const char* accountDir) {
-    static char const* const sourceFile = "E:\\FL\\Scratch\\Source\\Server\\PlayerDB.cpp";
     bool result = false;
     char restartPath[MAX_PATH];
     _makepath(restartPath, nullptr, accountDir, g_RestartFileName, "fl");
@@ -1338,7 +1337,7 @@ bool PlayerDB::CreateRestartFile(const char* accountDir) {
     if (!save.Open(restartPath)) {
         g_Fdump(PlayerDB_MakeDumpFlags(0x10000, 2),
               "%s(%d) : *** WARNING: Failed to open '%s' for writing.\n",
-              sourceFile, 0x156c, restartPath);
+              __FILE__, __LINE__, restartPath);
         return result;
     }
 
@@ -1409,7 +1408,7 @@ bool PlayerDB::CreateRestartFile(const char* accountDir) {
         // PlayerDB_MakeDumpFlags.
         g_Fdump(FDUMP_WARNING,
               "%s(%d) : *** WARNING: Failed to open '%s' for reading.\n",
-              sourceFile, 0x155e, worldPath);
+              __FILE__, __LINE__, worldPath);
         save.Close();
         remove(restartPath);
         return result;
@@ -1418,7 +1417,7 @@ bool PlayerDB::CreateRestartFile(const char* accountDir) {
 TemplateFailed:
     g_Fdump(PlayerDB_MakeDumpFlags(0x10000, 2),
           "%s(%d) : *** WARNING: Failed to open '%s' for reading.\n",
-          sourceFile, 0x1565, templatePath);
+          __FILE__, __LINE__, templatePath);
     save.Close();
     remove(restartPath);
     return result;

@@ -16,7 +16,6 @@
 // Types and helpers local to this file.
 namespace
 {
-
     // RS/TSS table: start state/type in [0].
     const unsigned long GLASS_TSS0[] = {
         D3DTSS_COLOROP, D3DTOP_MODULATE, D3DTSS_COLORARG1, D3DTA_TEXTURE,
@@ -1999,7 +1998,7 @@ Genresult DACOM_API CShadowMaterial::Bind(MaterialSubmitContext* context)
             NameKey query = {"efxshadow", DACOM_CRC::GetCRC32("efxshadow")};
             if (m_ShadowTextureLibrary->FindTextureByCRC(&query, &m_ShadowTextureRecord) < 0)
                 g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s",
-                    "E:\\FL\\Scratch\\Source\\FLMaterials\\shadows_inl.h", 0x24,
+                    __FILE__, __LINE__,
                     "couldnt find texture 'efxshadow' (from efx.txm?)");
             else
             {

@@ -344,7 +344,7 @@ void CMissionScript::LoadTriggerSection(INIReader* reader)
                 g_Fdump(FDUMP_ERROR,
                       "%s(%d) : *** ERROR: %s: [Trigger] %s has no Cnd_ line; the trigger is left "
                       "out\n",
-                      "MissionScript.cpp", __LINE__, reader->GetFileName(), nicknameText.c_str());
+                      __FILE__, __LINE__, reader->GetFileName(), nicknameText.c_str());
                 trigger.DeleteContents();
                 continue;
             }
@@ -1572,7 +1572,7 @@ void CMissionScript::OnPlayerMissionChanged(pub::Controller::PlayerMissionChange
         g_Fdump(FDUMP_WARNING,
                 "%s(%d) : *** WARNING: Mission controller 0x%08x: player %u has no objective "
                 "when the player's mission ends; no objective is resent\n",
-                "MissionScript.cpp", __LINE__, ControllerID, PlayerID);
+                __FILE__, __LINE__, ControllerID, PlayerID);
         return;
     }
     unsigned int const savedType = first->Objective.Type;

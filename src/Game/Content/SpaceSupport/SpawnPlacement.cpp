@@ -183,7 +183,7 @@ namespace
         g_Fdump(FDUMP_ERROR,
                 "%s(%d) : *** ERROR: System %s: zone 0x%08x has a patrol_path encounter but %s; "
                 "its formations are not placed on a path\n",
-                "SpawnPlacement.cpp", __LINE__, systemName, zone->ZoneID, problem);
+                __FILE__, __LINE__, systemName, zone->ZoneID, problem);
     }
 
     // Each difference rounded to float in x, y, z order. Where the original computes z first,

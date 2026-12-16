@@ -304,7 +304,7 @@ int DACOM_API CFVMeshWire::CreateArchetype(ArchetypeIndex archetype, IFileSystem
     }
     if (read == 0)
     {
-        FdumpAt(FDUMP_ERROR, FILE_VMESH_WIRE, 0x87,
+        FdumpAt(FDUMP_ERROR, __FILE__, __LINE__,
                 "couldnt load vmeshwire persistant wire_data; bad version?");
         return 0;
     }

@@ -24,7 +24,6 @@
 namespace
 {
     const unsigned long REGISTER_PRIORITY = 0x40000000;
-    const int LOAD_COMPONENTS_LINE = 0x123;
 
     const char COMPONENT_NAME[] = "SystemContainer";
     const char SYSTEM_SECTION[] = "System";
@@ -32,8 +31,6 @@ namespace
     const char STATUS_FAILED_TEXT[] = "[FAILED]";
     const char EMPTY_EXTRA[] = "";
     const char LOAD_FORMAT[] = "SystemContainer: LoadSystemComponents: Loading '%s' [%s] returned %s";
-    const char SOURCE_PATH[] =
-        "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\System\\SysContainer.cpp";
     const char FDUMP_PREFIX[] = "%s(%d) : NOTICE:General:%s";
     const unsigned int FDUMP_SCRATCH_SIZE = 0x2000; // FormatFdumpText's cap
     const unsigned int LINE_BUFFER_SIZE = 0x100;    // ReadLine buffer
@@ -355,7 +352,7 @@ Genresult DACOM_API CSystemContainer::LoadSystemComponents()
                 }
 
                 char scratch[FDUMP_SCRATCH_SIZE];
-                g_Fdump((int)FDUMP_NOTICE, FDUMP_PREFIX, SOURCE_PATH, LOAD_COMPONENTS_LINE,
+                g_Fdump((int)FDUMP_NOTICE, FDUMP_PREFIX, __FILE__, __LINE__,
                       FormatFdumpText(scratch, LOAD_FORMAT, desc.InterfaceName,
                                    desc.Value != nullptr ? desc.Value : EMPTY_EXTRA, status));
             }

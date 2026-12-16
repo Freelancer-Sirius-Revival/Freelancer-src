@@ -54,8 +54,6 @@
 // Types and helpers local to this file.
 namespace
 {
-    // The source file name the SoundArch.cpp FDUMP messages report.
-    char const SOUND_ARCH_CPP[] = "E:\\FL\\Scratch\\Source\\Client\\cmn\\SoundArch.cpp";
     static const float DEFAULT_RANGE_MIN = 50.f;
     static const float DEFAULT_RANGE_MAX = 300.f;
     static const unsigned DEFAULT_FLAGS = 0x10000000;
@@ -119,7 +117,7 @@ namespace
         // The nickname's id and the text kept beside it (truncated to 63 characters).
         void SetNickname(char const* nick)
         {
-            m_NicknameID = CreateID(nick);
+            m_NicknameID = CreateNicknameID(nick);
             strncpy(m_Nickname, nick, sizeof(m_Nickname) - 1);
             m_Nickname[sizeof(m_Nickname) - 1] = '\0';
         }
@@ -502,10 +500,6 @@ namespace
     static const float SILENCE_DB = -96.f;
 
     void ReleaseComponent(void* component);
-
-    // The source file names the Sound.cpp and Sound.h FDUMP messages report.
-    char const SOUND_CPP[] = "E:\\FL\\Scratch\\Source\\Client\\cmn\\Sound.cpp";
-    char const SOUND_H[] = "E:\\FL\\Scratch\\Source\\Client\\cmn\\Sound.h";
 
     // The field defaults of a fresh archetype.
     // Retail: 0x0042b7b0
@@ -1137,8 +1131,8 @@ namespace
                         g_Fdump(FDUMP_ERROR,
                               "%s(%d) : *** ERROR: [Sound] %s. Specified 'lod%d = %s' not found."
                               "  Sound won't play.",
-                              SOUND_ARCH_CPP, 0x3cb, archName.GetString(), lod,
-                              lodName.GetString());
+                              __FILE__, __LINE__, archName.GetLogString(), lod,
+                              lodName.GetLogString());
                     }
                 }
             }
@@ -1558,7 +1552,7 @@ namespace
             // Different archetype: stop, warn, then start the new one.
             Stop();
             g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: attempted to re-play active sound (%s)",
-                  SOUND_CPP, 0x557, arch->GetFileName());
+                  __FILE__, __LINE__, arch->GetFileName());
         }
         if (arch == nullptr)
             return 0;
@@ -1677,7 +1671,7 @@ namespace
                 {
                     g_Fdump(FDUMP_WARNING,
                           "%s(%d) : *** WARNING: Bad streamer status upon starting sound %s",
-                          SOUND_CPP, 0x905, arch->GetFileName());
+                          __FILE__, __LINE__, arch->GetFileName());
                 }
             }
         }
@@ -1706,8 +1700,7 @@ namespace
         m_StreamHandle = DALib::g_Streamer->CreateStream(name, DALib::g_DataFileSystem, mode);
         if (!IsStreamHandle(m_StreamHandle))
         {
-            g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: Failed to start streamer sound %s", SOUND_CPP,
-                  0x8e5, soundArch->GetFileName());
+            g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: Failed to start streamer sound %s", __FILE__, __LINE__, soundArch->GetFileName());
             return 0;
         }
         return 1;
@@ -1734,7 +1727,7 @@ namespace
     // Retail: 0x00428880
     void __thiscall CStreamedSource::SetStartOffset(int /*Offset*/)
     {
-        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", SOUND_H, 0x13f,
+        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", __FILE__, __LINE__,
               "Tried to restart streaming sound");
     }
 
@@ -1828,7 +1821,7 @@ namespace
             g_Fdump(FDUMP_ERROR,
                   "%s(%d) : *** ERROR: streamed source %s attributes changing _after_ the stream "
                   "was started",
-                  SOUND_CPP, 0x8bf, GetArch()->GetFileName());
+                  __FILE__, __LINE__, GetArch()->GetFileName());
         }
         Flags = (unsigned char)(((Flags ^ looping) & 1u) ^ Flags);
     }
@@ -1985,11 +1978,10 @@ namespace
                 if (_stricmp(existingID.GetString(), id.GetString()) != 0)
                 {
                     g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Sound nickname collision (%s) and (%s)\n",
-                          SOUND_ARCH_CPP, 0x182, existingID.GetString(), id.GetString());
+                          __FILE__, __LINE__, existingID.GetLogString(), id.GetLogString());
                     return nullptr;
                 }
-                g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: Redefining sound '%s'.\n", SOUND_ARCH_CPP,
-                      0x17a, id.GetString());
+                g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: Redefining sound '%s'.\n", __FILE__, __LINE__, id.GetLogString());
                 existing->Redefine(arch, force);
                 return existing;
             }
@@ -2066,7 +2058,7 @@ namespace
                 Flags = (Flags & 0xff2fffff) | SOUND_ARCH_PERSIST_GAMEFLOW;
             else
                 g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: unknown 'persistent' value %s.\n",
-                      SOUND_ARCH_CPP, 0x2fd, value);
+                      __FILE__, __LINE__, value);
             return true;
         }
         if (reader.IsValue("type"))
@@ -2076,7 +2068,7 @@ namespace
             if (!ParseType(value))
             {
                 g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: unknown 'type' value %s.\n",
-                      SOUND_ARCH_CPP, 0x30a, value);
+                      __FILE__, __LINE__, value);
             }
             return true;
         }
@@ -2117,7 +2109,7 @@ namespace
         else
         {
             g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: unknown [Sound] parameter %s.\n",
-                  SOUND_ARCH_CPP, 0x329,
+                  __FILE__, __LINE__,
                   reader.GetNamePtr());
             reader.LogLink("");
             return false;
@@ -2501,7 +2493,7 @@ int LoadClientSoundArchINI(char const* fullPath, bool force)
                 g_Fdump(FDUMP_ERROR,
                       "%s(%d) : *** ERROR: Sound has no nickname.  Skipping. Filename(%s) "
                       "IniFile(%s).",
-                      SOUND_ARCH_CPP, 0x1bb, TextOrEmpty(scratch.GetFile()),
+                      __FILE__, __LINE__, TextOrEmpty(scratch.GetFile()),
                       fullPath);
             }
             else
@@ -2522,7 +2514,7 @@ int LoadClientSoundArchINI(char const* fullPath, bool force)
                     g_Fdump(FDUMP_WARNING,
                           "%s(%d) : *** WARNING: sound \"%s\" has attenuation out of valid range "
                           "(0, -96)\n",
-                          SOUND_ARCH_CPP, 0x1c9, TextOrEmpty(scratch.GetFile()));
+                          __FILE__, __LINE__, TextOrEmpty(scratch.GetFile()));
                 }
                 int const clampedInt = (int)clamped;
                 scratch.Flags = (scratch.Flags & 0xffffff00) |
@@ -2537,7 +2529,7 @@ int LoadClientSoundArchINI(char const* fullPath, bool force)
                          !_isnan(scratch.GetStoredRangeMin()) && !_isnan(scratch.GetStoredRangeMax()))
                 {
                     g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: Sound archetype '%s' has invalid range.\n",
-                          SOUND_ARCH_CPP, 0x1d5, id.GetString());
+                          __FILE__, __LINE__, id.GetLogString());
                 }
                 CClientSoundArch::Register(&scratch, force);
             }
@@ -2560,8 +2552,8 @@ Archetype::ISound* LookupClientSoundArch(IDString const* id)
         if (found != s_SoundArchs.end())
             return static_cast<Archetype::ISound*>(found->second);
     }
-    g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: unknown Sound archetype '%s'", SOUND_ARCH_CPP, 0x168,
-          id->GetString());
+    g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: unknown Sound archetype '%s'", __FILE__, __LINE__,
+          id->GetLogString());
     return nullptr;
 }
 
@@ -2985,7 +2977,7 @@ void StopAllClientSounds()
     if (s_AliveSoundSourceCount != 0)
     {
         g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: sound reference count leaks detected: %d sounds",
-              SOUND_CPP, 0x4da, s_AliveSoundSourceCount);
+              __FILE__, __LINE__, s_AliveSoundSourceCount);
     }
     // The original's shrink order.
     s_SourceHeap.Shrink();
@@ -3175,7 +3167,7 @@ int CreateSoundArchWav(Archetype::ISound* arch, IFileSystem* parentFs)
     {
         // Falls through to the "failed to create" dump below too.
         g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: Sound filename \"%s\" not found.\n",
-              SOUND_ARCH_CPP, 0x227, relPath);
+              __FILE__, __LINE__, relPath);
     }
     else
     {
@@ -3198,7 +3190,7 @@ int CreateSoundArchWav(Archetype::ISound* arch, IFileSystem* parentFs)
     {
         g_Fdump(FDUMP_WARNING,
               "%s(%d) : *** WARNING: Failed to create archetype for sound filename \"%s\"\n",
-              SOUND_ARCH_CPP, 0x22b, relPath);
+              __FILE__, __LINE__, relPath);
     }
 
     ReleaseComponent(childFs);

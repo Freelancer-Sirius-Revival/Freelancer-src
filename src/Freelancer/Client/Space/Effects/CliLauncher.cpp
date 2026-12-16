@@ -58,9 +58,6 @@
 // Constants local to this file.
 namespace
 {
-    // The FDUMP file argument.
-    char const CLI_LAUNCHER_CPP[] = "E:\\FL\\Scratch\\Source\\Client\\Space\\CliLauncher.cpp";
-
     // PlayMuzzleFX makes the light_anim muzzle light in every camera, followed by the flash
     // particle ([Effects] gun_light_every_camera).
     bool s_MuzzleLightInEveryCamera = false;
@@ -345,7 +342,7 @@ namespace
         if (anim == nullptr)
         {
             g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: light animation (%s) is not defined\n",
-                  CLI_LAUNCHER_CPP, 0x140, companion->LightAnim);
+                  __FILE__, __LINE__, companion->LightAnim);
             return;
         }
 
@@ -355,7 +352,7 @@ namespace
         if (light == nullptr)
         {
             g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: Light creation for gun failed: %s\n",
-                  CLI_LAUNCHER_CPP, 0x13b, launch->EquipArch()->Nickname.GetString());
+                  __FILE__, __LINE__, launch->EquipArch()->Nickname.GetLogString());
             return;
         }
 
@@ -901,8 +898,8 @@ void CCliLauncherFX::Fill(CEquip* equip, CClientGameobj* host)
             g_Fdump(FDUMP_ERROR,
                   "%s(%d) : *** ERROR: %s: [Effect] const_effect_name %s is missing from "
                   "effects.ini.",
-                  "E:\\FL\\Scratch\\Source\\Client\\Space\\CliLauncher.cpp", 0x51,
-                  munition->Nickname.GetString(), constEffect->GetString());
+                  __FILE__, __LINE__,
+                  munition->Nickname.GetLogString(), constEffect->GetLogString());
         }
     }
 

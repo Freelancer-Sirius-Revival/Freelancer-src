@@ -32,8 +32,6 @@ using CmnReputation::g_StoryFactionIDs;
 // Helpers local to this file.
 namespace
 {
-    const char REPUTATION_SOURCE[] = "E:\\FL\\Scratch\\Source\\Common\\Reputation.cpp";
-
     // The story factions' nicknames, separated by commas ([Reputation] story_factions).
     char s_StoryFactionNames[0x200] =
         "fc_ln_grp,fc_kn_grp,fc_rn_grp,fc_n_grp,fc_or_grp,fc_f_grp,fc_q_grp,fc_ouk_grp,fc_uk_grp";
@@ -232,7 +230,7 @@ void __cdecl Reputation::LoadFeelings(INIReader& reader)
             g_Fdump(FDUMP_ERROR,
                   "%s(%d) : *** ERROR: %s: [Group] %s names no group of the [Data] groups file "
                   "(initialworld.ini); its rep lines are ignored\n",
-                  REPUTATION_SOURCE, __LINE__, reader.GetFileName(), name.Data);
+                  __FILE__, __LINE__, reader.GetFileName(), name.Data);
         }
         unsigned repCount = 0;
         while (reader.ReadValue())
@@ -253,7 +251,7 @@ void __cdecl Reputation::LoadFeelings(INIReader& reader)
         g_Fdump(FDUMP_ERROR,
               "%s(%d) : *** ERROR: FACTION: save game has corrupted reputation data for group "
               "%s, please re-create the savegame",
-              REPUTATION_SOURCE, 0x10e, groupNick);
+              __FILE__, __LINE__, groupNick);
     }
 }
 

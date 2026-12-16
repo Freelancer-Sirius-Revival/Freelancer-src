@@ -31,8 +31,6 @@ using CmnGoods::PATH_CHARS;
 // Helpers local to this file.
 namespace
 {
-    const char GOOD_LIST_SOURCE[] = "E:\\FL\\Scratch\\Source\\Common\\GoodList.cpp";
-
     // ReadGoodBlock signals a duplicate nickname, missing hull or missing equipment here.
     // Load discards the rejected record before updating either index.
     // A missing addon alone leaves the rest of the package intact.
@@ -345,7 +343,7 @@ void GoodInfoList::ReadGoodBlock(INIReader* reader, CGoodInfo* info)
             // A nickname already in this list's id map ends the whole function at once -- the
             // rest of the block and the post-loop equipment fix-up are skipped.
             char const* const name = reader->GetValueString();
-            unsigned const nicknameID = CreateID(name);
+            unsigned const nicknameID = CreateNicknameID(name);
             std::map<unsigned, CGoodInfo*>::const_iterator found = m_ByID.find(nicknameID);
             if (found != m_ByID.end() && found->second != nullptr)
             {
@@ -392,7 +390,7 @@ void GoodInfoList::ReadGoodBlock(INIReader* reader, CGoodInfo* info)
             if (!found)
             {
                 g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: unknown value: category = %s",
-                      GOOD_LIST_SOURCE, 0xab, reader->GetValueString());
+                      __FILE__, __LINE__, reader->GetValueString());
             }
         }
         else if (reader->IsValue("ship"))
@@ -470,7 +468,7 @@ void GoodInfoList::ReadGoodBlock(INIReader* reader, CGoodInfo* info)
                 g_Fdump(FDUMP_ERROR,
                       "%s(%d) : *** ERROR: %s: [Good] %s names hull %s, which is no earlier good; "
                       "the good is left out\n",
-                      GOOD_LIST_SOURCE, __LINE__, reader->GetFileName(), nickname,
+                      __FILE__, __LINE__, reader->GetFileName(), nickname,
                       reader->GetValueString());
                 s_GoodBlockRejected = true;
                 return;
@@ -487,7 +485,7 @@ void GoodInfoList::ReadGoodBlock(INIReader* reader, CGoodInfo* info)
                 g_Fdump(FDUMP_ERROR,
                       "%s(%d) : *** ERROR: %s: [Good] %s names addon %s, which is no equipment; "
                       "the addon is left out\n",
-                      GOOD_LIST_SOURCE, __LINE__, reader->GetFileName(), nickname,
+                      __FILE__, __LINE__, reader->GetFileName(), nickname,
                       reader->GetValueString(0));
                 continue;
             }
@@ -555,14 +553,14 @@ void GoodInfoList::ReadGoodBlock(INIReader* reader, CGoodInfo* info)
             {
                 g_Fdump(FDUMP_ERROR,
                       "%s(%d) : *** ERROR: %s: [Good] %s has no equipment line; the good is left out\n",
-                      GOOD_LIST_SOURCE, __LINE__, reader->GetFileName(), nickname);
+                      __FILE__, __LINE__, reader->GetFileName(), nickname);
             }
             else
             {
                 g_Fdump(FDUMP_ERROR,
                       "%s(%d) : *** ERROR: %s: [Good] %s names equipment %s, which does not exist; "
                       "the good is left out\n",
-                      GOOD_LIST_SOURCE, __LINE__, reader->GetFileName(), nickname, equipmentName);
+                      __FILE__, __LINE__, reader->GetFileName(), nickname, equipmentName);
             }
             s_GoodBlockRejected = true;
             return;
@@ -603,8 +601,7 @@ void GoodInfoList::Load(char const* relPath)
     INIReader reader;
     if (!reader.Open(fullPath, false))
     {
-        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Cannot open goods file %s\n", GOOD_LIST_SOURCE,
-              0x1c2, fullPath);
+        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Cannot open goods file %s\n", __FILE__, __LINE__, fullPath);
         return;
     }
 
@@ -631,7 +628,7 @@ void GoodInfoList::Load(char const* relPath)
                 IDString name;
                 name.ID = info->ID;
                 g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: Good (%s) nickname different from equipment",
-                      GOOD_LIST_SOURCE, 0x1b0, name.GetString());
+                      __FILE__, __LINE__, name.GetLogString());
             }
             // No zero-key test: a later good with the same key overwrites the earlier one.
             m_ByID[info->ID] = info;
@@ -641,7 +638,7 @@ void GoodInfoList::Load(char const* relPath)
         {
             // The argument is the caller's relative path, not the reader's name.
             g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: [GoodType] is obsolete in ini file %s\n",
-                  GOOD_LIST_SOURCE, 0x1ba, relPath);
+                  __FILE__, __LINE__, relPath);
         }
     }
     reader.Close();

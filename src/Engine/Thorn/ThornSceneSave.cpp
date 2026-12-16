@@ -894,8 +894,7 @@ namespace
             if (unknownFlags != 0)
             {
                 g_Fdump(FDUMP_NOTICE, "%s(%d) : NOTICE:General:%s",
-                      "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\THORN\\LuaScriptParser.cpp",
-                      0xa91, "Unknown flag value detected on entity\n");
+                      __FILE__, __LINE__, "Unknown flag value detected on entity\n");
                 if (flagStarted)
                     buf->AppendInteger("+", 0);
                 buf->AppendInteger(" %d", (int)(

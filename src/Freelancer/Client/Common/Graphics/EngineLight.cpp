@@ -37,8 +37,6 @@
 // Helpers local to this file.
 namespace
 {
-    char const* const ENGINE_LIGHT_CPP = "E:\\FL\\Scratch\\Source\\Client\\cmn\\EngineLight.cpp";
-
     // The pipeline's PIPELINE_STATE_VIEWSPACE_LIGHTS state, latched once on the first light.
     // -1 means "not asked yet"; it is pre-set to 1 so a failed query leaves the "no hardware
     // lights" answer.
@@ -250,7 +248,7 @@ void CEngineLight::SetLight(D3DLight8 const* source)
         // Unordered does not warn.
         if (m_D3d.Phi > PI_FLOAT)
         {
-            g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s", ENGINE_LIGHT_CPP, 0x23b,
+            g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s", __FILE__, __LINE__,
                   "invalid light detected: phi > pi");
             m_D3d.Phi = PI_FLOAT;
         }
@@ -259,7 +257,7 @@ void CEngineLight::SetLight(D3DLight8 const* source)
         if (m_D3d.Attenuation[0] <= 0.f && m_D3d.Attenuation[1] <= 0.f &&
             m_D3d.Attenuation[2] <= 0.f)
         {
-            g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s", ENGINE_LIGHT_CPP, 0x241,
+            g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s", __FILE__, __LINE__,
                   "invalid light detected: atten all zero");
             m_D3d.Attenuation[0] = 0.1f;
         }
@@ -560,7 +558,7 @@ int EngineLightParseType(char const* text)
     if (_stricmp(text, "DIRECTIONAL") == 0)
         return LIGHT_DIRECTIONAL;
 
-    g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: invalid [LightSource] type = '%s'", ENGINE_LIGHT_CPP, 0x2ec,
+    g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: invalid [LightSource] type = '%s'", __FILE__, __LINE__,
           text);
     return LIGHT_NONE;
 }
@@ -629,8 +627,7 @@ void CEngineLight::SetAttenCurve(char const* graphName)
     }
     if (m_Type != LIGHT_POINT && m_Type != LIGHT_SPOT && m_Type != LIGHT_DIRECTIONAL)
     {
-        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Invalid dynamic light type (%s)", ENGINE_LIGHT_CPP,
-              0x360, graphName);
+        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Invalid dynamic light type (%s)", __FILE__, __LINE__, graphName);
     }
     m_ZoneCurve = graph;
     m_Flags = (unsigned char)(m_Flags | LIGHT_FLAG_HAS_CURVE);

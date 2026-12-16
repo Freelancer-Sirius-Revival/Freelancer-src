@@ -1341,13 +1341,13 @@ void CNNNavMap::LoadMapResources()
     // The shapes.
     m_Shapes.Load("Interface\\NeuroNet\\NavMap\\NewNavMap\\NavMapTextures.ini", DALib::g_DataFileSystem);
     for (int index = 0; index < 9; ++index)
-        m_TerrainShapes[index] = m_Shapes.Find(NAV_MAP_TERRAIN_SHAPE_NAMES[index], SHAPE_DB_HEADER_LOWER);
-    m_WaypathShape = m_Shapes.Find("nav_waypathtexture", SHAPE_DB_HEADER_LOWER);
+        m_TerrainShapes[index] = m_Shapes.Find(NAV_MAP_TERRAIN_SHAPE_NAMES[index]);
+    m_WaypathShape = m_Shapes.Find("nav_waypathtexture");
     char name[0x20];
     for (int index = 1; index < 0x11; ++index)
     {
         sprintf(name, "TLRanimated_%.2d", index);
-        m_TradeLaneShapes[index - 1] = m_Shapes.Find(name, SHAPE_DB_HEADER_LOWER);
+        m_TradeLaneShapes[index - 1] = m_Shapes.Find(name);
     }
 }
 

@@ -80,7 +80,7 @@ struct MirrorPropertyBucket
         if (found == nullptr)
         {
             g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s",
-                  "E:\\FL\\Scratch\\Source\\Client\\Gf\\MirrorDatabase.h", 0xf6,
+                  __FILE__, __LINE__,
                   "Cannot find record to remove\n");
             return;
         }

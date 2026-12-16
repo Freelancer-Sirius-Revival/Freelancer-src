@@ -35,8 +35,6 @@
 // Helpers local to this file.
 namespace
 {
-    const char CEQ_OBJ_SOURCE[] = "E:\\FL\\Scratch\\Source\\Common\\CEqObj.cpp";
-
     // CAttachedEquip's family without EQUIP_TYPE_SHIELD, the walk mask of the GetTotal*
     // family.
     const int ATTACHED_NO_SHIELD_MASK = EQUIP_TYPE_MINE_DROPPER | EQUIP_TYPE_CM_DROPPER | EQUIP_TYPE_GUN |
@@ -188,8 +186,8 @@ bool CEqObj::AddEquippedItem(EquipDesc const& desc)
     {
         // The object's archetype is read without a null test.
         g_Fdump(FDUMP_WARNING,
-              "%s(%d) : *** WARNING: Object(%s) missing equipment archetype(%X)\n",
-              CEQ_OBJ_SOURCE, 0x127, GetArchetype()->Nickname.GetString(), desc.ArchID);
+              "%s(%d) : *** WARNING: Object(%s) missing equipment archetype(%s)\n",
+              __FILE__, __LINE__, GetArchetype()->Nickname.GetLogString(), FormatLogID(desc.ArchID, true));
         return false;
     }
 
@@ -210,8 +208,8 @@ bool CEqObj::AddEquippedItem(EquipDesc const& desc)
             g_Fdump(FDUMP_WARNING,
                   "%s(%d) : *** WARNING: Object(%s) tried to connect internal type(%s) to "
                   "hardpoint(%s). Ignorable.",
-                  CEQ_OBJ_SOURCE, 0x116, GetArchetype()->Nickname.GetString(),
-                  arch->Nickname.GetString(), desc.Hardpoint.Value);
+                  __FILE__, __LINE__, GetArchetype()->Nickname.GetLogString(),
+                  arch->Nickname.GetLogString(), desc.Hardpoint.Value);
         }
     }
     m_EquipManager.AddNewEquipment(equip);
@@ -225,8 +223,8 @@ bool CEqObj::AddCargoItem(EquipDesc const& desc)
     if (arch == nullptr)
     {
         g_Fdump(FDUMP_WARNING,
-              "%s(%d) : *** WARNING: Object(%s) missing equipment archetype(%X)\n",
-              CEQ_OBJ_SOURCE, 0x158, GetArchetype()->Nickname.GetString(), desc.ArchID);
+              "%s(%d) : *** WARNING: Object(%s) missing equipment archetype(%s)\n",
+              __FILE__, __LINE__, GetArchetype()->Nickname.GetLogString(), FormatLogID(desc.ArchID, true));
         return false;
     }
 
@@ -301,8 +299,8 @@ CEquip* CEqObj::AllocEquip(unsigned short equipID, Archetype::CEquipmentArchetyp
             g_Fdump(FDUMP_ERROR,
                   "%s(%d) : *** ERROR: Object(%s): launcher %s names projectile %s, which does not "
                   "exist; the launcher is left out\n",
-                  CEQ_OBJ_SOURCE, __LINE__, GetArchetype()->Nickname.GetString(),
-                  arch->Nickname.GetString(), launcherArch->ProjectileArchetype.GetString());
+                  __FILE__, __LINE__, GetArchetype()->Nickname.GetLogString(),
+                  arch->Nickname.GetLogString(), launcherArch->ProjectileArchetype.GetLogString());
             return nullptr;
         }
     }
@@ -340,8 +338,8 @@ CEquip* CEqObj::AllocEquip(unsigned short equipID, Archetype::CEquipmentArchetyp
     }
 
     g_Fdump(FDUMP_WARNING,
-          "%s(%d) : *** WARNING: alloc_equip: Archetype[%s] not supported/equippable!",
-          CEQ_OBJ_SOURCE, 0x1cf, arch->Nickname.GetString());
+          "%s(%d) : *** WARNING: alloc_equip: Object(%s) cannot equip archetype %s",
+          __FILE__, __LINE__, GetArchetype()->Nickname.GetLogString(), arch->Nickname.GetLogString());
     return nullptr;
 }
 
@@ -371,7 +369,7 @@ void CEqObj::LinkShields()
                     g_Fdump(FDUMP_ERROR,
                           "%s(%d) : *** ERROR: Failed to create shield(%s) on hardpoint(%s). "
                           "(Ignorable)",
-                          CEQ_OBJ_SOURCE, 0x579, link.ShieldArch.GetString(), link.Hardpoint.Value);
+                          __FILE__, __LINE__, link.ShieldArch.GetLogString(), link.Hardpoint.Value);
                     return;
                 }
                 shield = new CEShield(this, link.EquipID, static_cast<Archetype::CShieldArchetype const*>(shieldArch), false);
@@ -397,9 +395,10 @@ void CEqObj::LoadArchGroups(std::list<CollisionGroupDesc> const& descs)
         if (groupArch == nullptr)
         {
             g_Fdump(FDUMP_ERROR,
-                  "%s(%d) : *** ERROR: Object 0x%08x: archetype 0x%08x has no collision group %u; "
+                  "%s(%d) : *** ERROR: Object %s: archetype %s has no collision group %u; "
                   "the group is left out\n",
-                  CEQ_OBJ_SOURCE, __LINE__, GetID(), eq->GetID(), (unsigned int)it->ID);
+                  __FILE__, __LINE__, FormatLogID(GetID(), true), eq->Nickname.GetLogString(),
+                  (unsigned int)it->ID);
             continue;
         }
         ArchGroup* const group = new ArchGroup(*groupArch, this);
@@ -517,10 +516,9 @@ void CEqObj::InitDockingPoints(unsigned int baseID)
             {
                 g_Fdump(FDUMP_ERROR,
                       "%s(%d) : *** ERROR: failed to find animation (%s) in object (%s)\n",
-                      "E:\\FL\\Scratch\\Source\\Common\\CEqObj.cpp",
-                      0x359,
+                      __FILE__, __LINE__,
                       sphere.AnimName.c_str(),
-                      this->GetArchetype()->Nickname.GetString());
+                      this->GetArchetype()->Nickname.GetLogString());
             }
         }
 
@@ -895,7 +893,7 @@ long CEqObj::SubObjIDToInst(unsigned short subObjID) const
         CAttachedEquip const* const attached = CAttachedEquip::Cast(eq);
         if (attached == nullptr)
         {
-            g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", CEQ_OBJ_SOURCE, 0x4ee,
+            g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", __FILE__, __LINE__,
                   "Tried to get inst for non-attached equipment.");
             return -1;
         }
@@ -974,10 +972,11 @@ bool CEqObj::LaunchPos(Vector& outPos, Matrix& outOrient, int hardpointIndex) co
         }
 
         g_Fdump(FDUMP_ERROR,
-              "%s(%d) : *** ERROR: Object 0x%08x: docking_sphere %d of archetype 0x%08x names "
+              "%s(%d) : *** ERROR: Object %s: docking_sphere %d of archetype %s names "
               "hardpoint %s, which its model does not have; the launch uses the object's own "
               "position\n",
-              CEQ_OBJ_SOURCE, __LINE__, GetID(), hardpointIndex, arch->GetID(), hpName);
+              __FILE__, __LINE__, FormatLogID(GetID(), true), hardpointIndex,
+              arch->Nickname.GetLogString(), hpName);
     }
 
     // Fallback: the object's own pose, rows 0 and 2 rotated by FALLBACK_ANGLE (float pi held

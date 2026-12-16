@@ -82,12 +82,6 @@
 #include <string>
 #include <windows.h>
 
-// Constants local to this file.
-namespace
-{
-    char const GAMEOBJ_SOURCE_FILE[] = "E:\\FL\\Scratch\\Source\\Client\\space\\Gameobj.cpp";
-} // namespace
-
 // Allocate and bind the engine instance. The caller opens the object afterwards.
 // Retail: 0x00539bc0
 void CClientGameobj::CreateOfClass(CObject::Class objectClass, Archetype::CRootArchetype* arch)
@@ -327,10 +321,10 @@ void CClientGameobj::PostCreateInit()
         else
         {
             // The id's string is fetched first.
-            char const* const explName = explosionID->GetString();
-            char const* const archName = m_Object->GetArchetype()->Nickname.GetString();
+            char const* const explName = explosionID->GetLogString();
+            char const* const archName = m_Object->GetArchetype()->Nickname.GetLogString();
             g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: Archtype(%s) explosion_arch(%s) not found.",
-                  GAMEOBJ_SOURCE_FILE, 0x85, archName, explName);
+                  __FILE__, __LINE__, archName, explName);
         }
     }
 
@@ -566,7 +560,7 @@ void CClientGameobj::Destroy(int destroyType)
         Explode(nullptr);
         return;
     }
-    g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", GAMEOBJ_SOURCE_FILE, 0x2a4, "Invalid DestroyType!");
+    g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", __FILE__, __LINE__, "Invalid DestroyType!");
 }
 
 // The original uses the length of the hit position as the speed for this effect.

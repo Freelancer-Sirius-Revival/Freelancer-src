@@ -14,10 +14,6 @@
 // Helpers local to this file.
 namespace
 {
-    // The source file name of the one diagnostic in the material code.
-    const char* const FDUMP_FILE_MATERIAL_IMPL =
-        "C:\\work\\builds\\dalibs\\DALIBS~1\\build\\include\\imaterialimpl.h";
-
     // Four zero bytes, the Description of every EyeMaterial parameter.
     const char PARAM_NO_DESCRIPTION[4] = {0, 0, 0, 0};
     const char* const TEXTURE_NAME_NONE = "(None)";
@@ -1057,7 +1053,7 @@ Genresult __thiscall CEyeMaterialImpl::Setup()
             library->DecRefByID(oldHandle);
         if (!verified)
         {
-            g_Fdump(FDUMP_NOTICE, "%s(%d) : NOTICE:General:%s", FDUMP_FILE_MATERIAL_IMPL, 0x23F,
+            g_Fdump(FDUMP_NOTICE, "%s(%d) : NOTICE:General:%s", __FILE__, __LINE__,
                   FormatFdumpText(message, "texture verify failed: %s: %s", m_Name, row->Name));
         }
         index += 1;

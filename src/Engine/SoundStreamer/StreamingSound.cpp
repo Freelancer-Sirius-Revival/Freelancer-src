@@ -413,7 +413,7 @@ void StreamingSound::ReopenAcmStream()
     WAVEFORMATEX* dst = &m_PcmFormat;
     if (acmStreamOpen(&m_AcmStream, g_FraunhoferDriver, src, dst, nullptr, 0, 0,
                       ACM_STREAMOPENF_NONREALTIME) != 0)
-        Fdump(FDUMP_ERROR, 0x3FD, "StreamingSound: unable to re-open stream");
+        Fdump(FDUMP_ERROR, __FILE__, __LINE__, "StreamingSound: unable to re-open stream");
 }
 
 // Wait for room to pad the tail with silence without advancing the end of the audio.
@@ -689,14 +689,14 @@ void StreamingSound::PrefillAndPlay()
     if (m_Buffer == nullptr)
     {
         m_State = STREAM_IDLE;
-        Fdump(FDUMP_ERROR, 0x265, "StreamingSound: invalid sound buffer");
+        Fdump(FDUMP_ERROR, __FILE__, __LINE__, "StreamingSound: invalid sound buffer");
         return;
     }
     const HRESULT hr = m_Buffer->Play(0, 0, DSBPLAY_LOOPING);
     if (hr != 0)
     {
         m_State = STREAM_IDLE;
-        Fdump(FDUMP_ERROR, 0x25F, "StreamingSound: failed to play");
+        Fdump(FDUMP_ERROR, __FILE__, __LINE__, "StreamingSound: failed to play");
         return;
     }
     if (m_State == STREAM_PRIMING)
@@ -719,7 +719,7 @@ unsigned char StreamingSound::Pump()
     {
         if (m_Buffer == nullptr)
         {
-            Fdump(FDUMP_ERROR, 0x282, "StreamingSound: missing buffer?");
+            Fdump(FDUMP_ERROR, __FILE__, __LINE__, "StreamingSound: missing buffer?");
             m_State = STREAM_ENDED;
             return 0;
         }
@@ -741,7 +741,7 @@ unsigned char StreamingSound::Pump()
                 inside = 1;
         }
         else
-            Fdump(FDUMP_ERROR, 0x2AF, "StreamingSound: failed to get play position");
+            Fdump(FDUMP_ERROR, __FILE__, __LINE__, "StreamingSound: failed to get play position");
         if (hr >= 0 && inside != 0)
         {
             if (m_SilenceBytes != 0)
@@ -964,7 +964,7 @@ bool StreamingSound::LoadWav(IDirectSound* directSound, float gain)
         if (!OpenAcmStream())
         {
             const char* name = TextOrEmpty(m_Path);
-            Fdump(FDUMP_ERROR, 0x1E7,
+            Fdump(FDUMP_ERROR, __FILE__, __LINE__,
                   FormatFdumpText(msg,
                                         "StreamingSound: Error initializing ACM for WAV file  '%s'\n",
                                         name));
@@ -990,7 +990,7 @@ bool StreamingSound::LoadWav(IDirectSound* directSound, float gain)
     if (createHr < 0)
     {
         const char* name = TextOrEmpty(m_Path);
-        Fdump(FDUMP_ERROR, 0x208,
+        Fdump(FDUMP_ERROR, __FILE__, __LINE__,
               FormatFdumpText(msg, "StreamingSound: '%s': createsoundbuffer failed, error=#%08X",
                                     name, (unsigned int)createHr));
         return false;

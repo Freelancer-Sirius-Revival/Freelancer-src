@@ -235,7 +235,7 @@ void CStarSystem::Launch(CSrvGameObject* shipObj, CSrvGameObject* dock, int dock
     if (shipObj->Csimple()->GetOwnerPlayer() != 0)
     {
         g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s",
-              "E:\\FL\\Scratch\\Source\\Server\\space\\StarSys.cpp", 0x9f2,
+              __FILE__, __LINE__,
               "StarSystem::launch() called on a player!");
         return;
     }
@@ -888,7 +888,7 @@ unsigned short CStarSystem::AddCargo(CSrvGameObject* obj, unsigned int archID,
         }
     } else {
         g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s",
-              "E:\\FL\\Scratch\\Source\\Server\\space\\StarSys.cpp", 0xd8e,
+              __FILE__, __LINE__,
               "StarSys::add_cargo().  Failed to get client cargo description.");
     }
 

@@ -39,9 +39,6 @@ namespace
     // The mission message Act_Save shows before it saves.
     constexpr unsigned int SAVE_MESSAGE_STRID = 0x762;
 
-    // The source name of the error lines.
-    char const MISSION_ACT_SOURCE[] = "MissionAct.cpp";
-
     // The Parse shared by Act_GCSClamp, Act_LockManeuvers, Act_NagClamp, Act_RandomPop,
     // Act_RpopAttClamp and Act_RpopTLAttacksEnabled.
     unsigned char ReadFirstValueBool(INIReader& reader)
@@ -549,7 +546,7 @@ bool CActPobjIdle::Execute()
         g_Fdump(FDUMP_WARNING,
                 "%s(%d) : *** WARNING: Act_PobjIdle: player %u has no ship in space; the act "
                 "does nothing\n",
-                MISSION_ACT_SOURCE, __LINE__, m_Mission->PlayerID);
+                __FILE__, __LINE__, m_Mission->PlayerID);
         return true;
     }
     pub::AI::CDirectiveIdleOp op;
@@ -765,7 +762,7 @@ bool CActDockRequest::Execute()
         g_Fdump(FDUMP_WARNING,
                 "%s(%d) : *** WARNING: Act_DockRequest: player %u has no ship in space; the act "
                 "does nothing\n",
-                MISSION_ACT_SOURCE, __LINE__, player->GetPlayerID());
+                __FILE__, __LINE__, player->GetPlayerID());
         return true;
     }
     unsigned int const shipID = ship->SpaceObjID;
@@ -2936,7 +2933,7 @@ bool CActPlayerForm::Execute()
         g_Fdump(FDUMP_WARNING,
                 "%s(%d) : *** WARNING: Act_PlayerForm with %s: %s has no ship in space; the act "
                 "does nothing\n",
-                MISSION_ACT_SOURCE, __LINE__, m_Npc.Data,
+                __FILE__, __LINE__, m_Npc.Data,
                 playerShip == nullptr ? "the player" : "the NPC");
         return true;
     }

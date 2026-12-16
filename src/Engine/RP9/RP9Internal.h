@@ -508,9 +508,9 @@ public:
     unsigned int PrimCountFromVerts(unsigned long prim, unsigned int count);
     void EnumAdapters();
     // Shared lifetime checks retain the diagnostic and source line of each caller.
-    Genresult NeedStartup(const char* message, int line);
-    Genresult NeedBuffers(const char* message, int line);
-    Genresult NeedDeviceLifetime(const char* message, int line);
+    Genresult NeedStartup(const char* message, const char* file, int line);
+    Genresult NeedBuffers(const char* message, const char* file, int line);
+    Genresult NeedDeviceLifetime(const char* message, const char* file, int line);
     // The three words of pipeline-state id; id 0xE addresses m_Ability[0..2], as in the
     // original. False for any other id (RP9-GAP, see RP9.cpp).
     bool PipelineStateWords(int id, unsigned long** outValue, unsigned long** outHasDefault,
@@ -635,8 +635,6 @@ private:
 // Helpers of the RP9 sources (RP9.cpp, StateCache.cpp, Texture.cpp, VertexConvert.cpp,
 // Buffers.cpp) that more than one of them uses.
 
-extern const char SRC_RP_DX8[];
-
 // ---- Direct3D 8 numbering kept by the caches (dx8/include/d3d8types.h) ----
 //
 // The render-state and texture-stage caches stay indexed in D3D8 numbers, so every Get*
@@ -662,14 +660,13 @@ HRESULT Rp9SetStageState(IDirect3DDevice9* device, DWORD stage, unsigned long d3
 
 // Retail calls FDUMP unconditionally (no null test).
 void Rp9Fdump(int flags, int line, const char* kind, const char* message,
-              const char* file = SRC_RP_DX8);
+              const char* file);
 
 // Every failed D3D call: format ("<name>: %s") filled with the HRESULT's name into a
 // 0x2000-byte buffer, then FDUMP(FDUMP_WARNING, "%s(%d) : WARNING:General:%s", <file>, <line>,
 // buffer).
-void FdumpHr(const char* format, HRESULT hr, int line, const char* file = SRC_RP_DX8);
+void FdumpHr(const char* format, HRESULT hr, int line, const char* file);
 
-// dx8_index_buffer.h line 49 (two sites).
 void FdumpIBCreate(HRESULT hr, unsigned int bytes);
 
 // The release block of index buffers, shared by DestroyGPUResources, DestroyIB and ResizeIB.

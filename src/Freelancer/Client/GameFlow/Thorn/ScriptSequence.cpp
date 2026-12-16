@@ -88,8 +88,6 @@ bool GFScriptSequenceSkipLatch()
 // Constants local to this file.
 namespace
 {
-    char const* const SCRIPT_SEQUENCE_FILE = "E:\\FL\\Scratch\\Source\\Client\\Gf\\ScriptSequence.cpp";
-
     // The fixed-rate ducking of Setup / StopPlayback: -20 dB at 2.5 dB per second; 1e10 means
     // "the ducking config".
     float const SEQUENCE_DUCK_DB = -20.0f;
@@ -614,8 +612,7 @@ void GFScriptSequence::ShowOfferDialog(bool singleButton)
     else
     {
         text = m_DialogName;
-        g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: Invalid offer type %d\n", SCRIPT_SEQUENCE_FILE,
-              0x38b, m_OfferType);
+        g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: Invalid offer type %d\n", __FILE__, __LINE__, m_OfferType);
     }
 
     m_OfferDialog->Open(type, &text, singleButton, &GFScriptSequence::OnOfferAnswer, this);

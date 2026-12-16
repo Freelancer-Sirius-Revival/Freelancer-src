@@ -89,7 +89,6 @@ void FlashLightSetInfo::Fixup(long instance, CHardpointSummary const* hpSum, Roo
 {
     // instance is never read.
     (void)instance;
-    static char const ROOM_DATA_FILE[] = "E:\\FL\\Scratch\\Source\\Common\\RoomData.cpp";
 
     m_Cursor = 0;
     for (long index = 0; index < m_NumLights; ++index)
@@ -116,7 +115,7 @@ void FlashLightSetInfo::Fixup(long instance, CHardpointSummary const* hpSum, Roo
             else
             {
                 g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Cannot find hardpoint %s in the ONE room object\n",
-                      ROOM_DATA_FILE, 0x187, hardpointName);
+                      __FILE__, __LINE__, hardpointName);
             }
         }
 
@@ -143,9 +142,9 @@ void FlashLightSetInfo::Fixup(long instance, CHardpointSummary const* hpSum, Roo
             // Two errors, the first with an empty script name.
             g_Fdump(FDUMP_ERROR,
                   "%s(%d) : *** ERROR: script %s calls for setpoint %s which does not exist in room .ini = %s\n",
-                  ROOM_DATA_FILE, 0x5a8, "", setpointName, room->FilePath);
+                  __FILE__, __LINE__, "", setpointName, room->FilePath);
             g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Cannot find setpoint %s\n",
-                  ROOM_DATA_FILE, 0x194, setpointName);
+                  __FILE__, __LINE__, setpointName);
         }
     }
 

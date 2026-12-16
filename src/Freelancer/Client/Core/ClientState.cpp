@@ -152,7 +152,7 @@ namespace
         if (!g_LoginMgr.SelectCharacterByID(g_LoadGameCharacterID))
         {
             g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: Selection of character id %s failed\n",
-                  "E:\\FL\\Scratch\\Source\\Client\\main.cpp", 0x6fd,
+                  __FILE__, __LINE__,
                   g_LoadGameCharacterID.Buffer);
             SetClientQuitRequested(true);
             return previousState;

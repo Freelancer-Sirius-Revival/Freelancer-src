@@ -78,13 +78,6 @@
 #include <string>
 #include <windows.h>
 
-// Constants local to this file.
-namespace
-{
-    // The FDUMP file argument of RequestLand, RequestReturned and SetJumpState.
-    char const SHIP_SOURCE_FILE[] = "E:\\FL\\Scratch\\Source\\Client\\space\\ship.cpp";
-} // namespace
-
 // ===========================================================================
 // CClientShipGameobj
 // ===========================================================================
@@ -189,8 +182,6 @@ CClientShipGameobj::~CClientShipGameobj()
 // Types and helpers local to this file.
 namespace
 {
-    char const CREATE_EFFECT_SOURCE_FILE[] = "E:\\FL\\Scratch\\Source\\Client\\space\\createeffect.h";
-
     // The createeffect.h companion {arch, sound, particle, light}: cleared on the normal and on
     // the exception path.
     struct ScopedEffectCompanion
@@ -250,7 +241,7 @@ namespace
                 IDString name;
                 name.ID = arch->NicknameID;
                 g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: couldnt open light",
-                      CREATE_EFFECT_SOURCE_FILE, 0xce, name.GetString());
+                      __FILE__, __LINE__, name.GetLogString());
                 light->Release();
                 companion->Light = nullptr;
             }
@@ -394,21 +385,21 @@ void CClientShipGameobj::PlayCargoJettisonSound()
     CreateEffectOnGameobj(this, &arch, engineIndex, &pose);
 }
 
-// The three NN voice lines the ship notify queues (static-init CreateID entries).
-unsigned g_ShipVoiceCargoExpiredID = CreateID("cargo_expired");
-unsigned g_ShipVoiceWeaponExpiredID = CreateID("weapon_expired");
-unsigned g_ShipVoiceEngineCriticalID = CreateID("engine_critical");
+// The three NN voice lines the ship notify queues.
+unsigned g_ShipVoiceCargoExpiredID = CreateNicknameID("cargo_expired");
+unsigned g_ShipVoiceWeaponExpiredID = CreateNicknameID("weapon_expired");
+unsigned g_ShipVoiceEngineCriticalID = CreateNicknameID("engine_critical");
 // Queued by ApplyDamageList below 20% hull.
-unsigned g_ShipVoiceHullBreachID = CreateID("hull_breach_imminent");
-// The voice lines of RequestReturned and PlayShipVoice (static-init CreateID entries).
-unsigned g_ShipVoiceTradeLaneDisruptedID = CreateID("nnvoice_trade_lane_disrupted");
-unsigned g_ShipVoiceDockGrantedID = CreateID("dock_granted");
-unsigned g_ShipVoiceDockDeniedHostileID = CreateID("dock_denied_hostile");
-unsigned g_ShipVoiceDockDeniedLockedID = CreateID("dock_denied_locked");
-unsigned g_ShipVoiceCannotDockID = CreateID("cannot_dock");
-unsigned g_ShipVoiceWaitingToDockID = CreateID("waiting_to_dock");
-unsigned g_ShipVoiceDockTooFarID = CreateID("nnv_dock_too_far");
-unsigned g_ShipVoiceFormationLostID = CreateID("nnv_formation_lost");
+unsigned g_ShipVoiceHullBreachID = CreateNicknameID("hull_breach_imminent");
+// The voice lines of RequestReturned and PlayShipVoice.
+unsigned g_ShipVoiceTradeLaneDisruptedID = CreateNicknameID("nnvoice_trade_lane_disrupted");
+unsigned g_ShipVoiceDockGrantedID = CreateNicknameID("dock_granted");
+unsigned g_ShipVoiceDockDeniedHostileID = CreateNicknameID("dock_denied_hostile");
+unsigned g_ShipVoiceDockDeniedLockedID = CreateNicknameID("dock_denied_locked");
+unsigned g_ShipVoiceCannotDockID = CreateNicknameID("cannot_dock");
+unsigned g_ShipVoiceWaitingToDockID = CreateNicknameID("waiting_to_dock");
+unsigned g_ShipVoiceDockTooFarID = CreateNicknameID("nnv_dock_too_far");
+unsigned g_ShipVoiceFormationLostID = CreateNicknameID("nnv_formation_lost");
 
 // Constants local to this file.
 namespace
@@ -652,10 +643,10 @@ unsigned char g_JumpTunnelFadeOutPending = 1;
 float g_JumpTunnelFadeOutTime = 1.5f;
 float g_JumpTunnelFadeInTime = 1.5f;
 
-// The three NN voice lines of the atmosphere / corona warning (static-init CreateID entries).
-unsigned g_ShipVoiceDangerID = CreateID("danger");
-unsigned g_ShipVoiceEnteringSunCoronaID = CreateID("entering_sun_corona");
-unsigned g_ShipVoiceEnteringAtmosphereID = CreateID("entering_atmosphere");
+// The three NN voice lines of the atmosphere / corona warning.
+unsigned g_ShipVoiceDangerID = CreateNicknameID("danger");
+unsigned g_ShipVoiceEnteringSunCoronaID = CreateNicknameID("entering_sun_corona");
+unsigned g_ShipVoiceEnteringAtmosphereID = CreateNicknameID("entering_atmosphere");
 
 // Update the ship according to ownership, then advance bay, jump and atmosphere effects.
 // Retail: 0x00545050
@@ -1767,7 +1758,7 @@ void CClientShipGameobj::RequestReturned(int requestType, int response, int extr
 {
     if (m_PendingRequestCB == nullptr)
     {
-        g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", SHIP_SOURCE_FILE, 0x863,
+        g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", __FILE__, __LINE__,
               "stale request detected");
         return;
     }
@@ -1894,7 +1885,7 @@ void CClientShipGameobj::RequestLand(CClientGameobj* dockGo, unsigned const* bas
         // to a covered screen.
         if (*baseID == 0)
         {
-            g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", SHIP_SOURCE_FILE, 0x2a8,
+            g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", __FILE__, __LINE__,
                   "Cannot land on BASE_ID_NONE");
         }
         SetPendingLandBase(baseID);
@@ -2026,7 +2017,7 @@ void CClientShipGameobj::SetJumpState(int state)
         break;
     }
     default:
-        g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", SHIP_SOURCE_FILE, 0x272,
+        g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", __FILE__, __LINE__,
               "invalid jump state set in ship");
         break;
     }

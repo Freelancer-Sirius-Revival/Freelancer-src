@@ -23,13 +23,6 @@
 // Server_ControllerDispatch is pub::Controller::_SendMessage's dispatch core; a target of 0
 // broadcasts.
 
-// Constants local to this file.
-namespace
-{
-// The source path every FDUMP of the original's Loot.cpp passes.
-char const LOOT_CPP_PATH[] = "E:\\FL\\Scratch\\Source\\Server\\Space\\Loot.cpp";
-} // namespace
-
 // Opens the loot and registers for callbacks before creating the engine instance.
 // Retail: 0x06cf2440
 bool CSrvLoot::Create(Archetype::CRootArchetype* arch)
@@ -178,12 +171,12 @@ void CSrvLoot::ApplyDamageList(DamageList& damage)
     if (IsInDamageCallback())
     {
         char const* const causeName = DamageList::DmgCauseToString(damage.Cause);
-        char const* const archName = Cloot()->GetArchetype()->Nickname.GetString();
+        char const* const archName = Cloot()->GetArchetype()->Nickname.GetLogString();
         unsigned int const id = GetID();
         g_Fdump(FDUMP_ERROR,
               "%s(%d) : *** ERROR: ID(0x%X) Arch(%s): Tried to apply damage of type %s within "
               "another damage callback.",
-              LOOT_CPP_PATH, 0xa1, id, archName, causeName);
+              __FILE__, __LINE__, id, archName, causeName);
     }
 
     SetInDamageCallback(true);

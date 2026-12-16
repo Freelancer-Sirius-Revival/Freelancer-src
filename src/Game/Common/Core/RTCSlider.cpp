@@ -24,7 +24,6 @@ extern "C"
 // Helpers local to this file.
 namespace
 {
-    const char RTC_SLIDER_SOURCE[] = "E:\\FL\\Scratch\\Source\\Common\\RtcSlider.cpp";
     // The frame-rate cap with neither fps_20_cap nor fps_30_cap enabled.
     float s_DefaultFpsCap = 200.0f;
     const float FPS_CAP30 = 30.0f;
@@ -88,7 +87,7 @@ void __cdecl RtcSlider::Load(char const* path)
     if (!reader.Open(path, false))
     {
         g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Cannot open rtc performance slider ini file %s\n",
-              RTC_SLIDER_SOURCE, 0xba, path);
+              __FILE__, __LINE__, path);
         return;
     }
 
@@ -98,7 +97,7 @@ void __cdecl RtcSlider::Load(char const* path)
         {
             g_Fdump(FDUMP_WARNING,
                   "%s(%d) : *** WARNING: Invalid header %s in rtc performance slider ini file %s\n",
-                  RTC_SLIDER_SOURCE, 0xb4, reader.GetHeaderPtr(), path);
+                  __FILE__, __LINE__, reader.GetHeaderPtr(), path);
             continue;
         }
 
@@ -110,7 +109,7 @@ void __cdecl RtcSlider::Load(char const* path)
                 {
                     g_Fdump(FDUMP_WARNING,
                           "%s(%d) : *** WARNING: Invalid syntax %s in rtc performance slider ini file %s\n",
-                          RTC_SLIDER_SOURCE, 0x8d, reader.GetLinePtr(), path);
+                          __FILE__, __LINE__, reader.GetLinePtr(), path);
                     continue;
                 }
                 unsigned nameID = CreateID(reader.GetValueString(0));
@@ -122,7 +121,7 @@ void __cdecl RtcSlider::Load(char const* path)
                 {
                     g_Fdump(FDUMP_WARNING,
                           "%s(%d) : *** WARNING: Invalid syntax %s in rtc performance slider ini file %s\n",
-                          RTC_SLIDER_SOURCE, 0xa7, reader.GetLinePtr(), path);
+                          __FILE__, __LINE__, reader.GetLinePtr(), path);
                     continue;
                 }
                 unsigned nameID = CreateID(reader.GetValueString(0));
@@ -133,7 +132,7 @@ void __cdecl RtcSlider::Load(char const* path)
                 // The whole value string.
                 g_Fdump(FDUMP_WARNING,
                       "%s(%d) : *** WARNING: Invalid value %s in rtc performance slider ini file %s\n",
-                      RTC_SLIDER_SOURCE, 0xad, reader.GetValueString(), path);
+                      __FILE__, __LINE__, reader.GetValueString(), path);
             }
         }
     }
@@ -147,7 +146,7 @@ bool __cdecl RtcSlider::IsEnabled(char const* name)
     if (setting == nullptr)
     {
         g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: Cannot find performance slider setting for name %s\n",
-              RTC_SLIDER_SOURCE, 0xe1, name);
+              __FILE__, __LINE__, name);
         return true;
     }
     return SettingIsEnabled(*setting);
@@ -163,7 +162,7 @@ bool __cdecl RtcSlider::IsEnabled(unsigned long nameCRC)
     if (setting == nullptr)
     {
         g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: Cannot find performance slider setting for name_crc %u\n",
-              RTC_SLIDER_SOURCE, 0xd4, nameCRC);
+              __FILE__, __LINE__, nameCRC);
         return true;
     }
     return SettingIsEnabled(*setting);
@@ -189,7 +188,7 @@ float __cdecl RtcSlider::GetFpsCap()
     if (fps20 == nullptr)
     {
         g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: Cannot find performance slider setting for name %s\n",
-              RTC_SLIDER_SOURCE, 0xe1, "fps_20_cap");
+              __FILE__, __LINE__, "fps_20_cap");
         return FPS_CAP20;
     }
     if (SettingIsEnabled(*fps20))
@@ -199,7 +198,7 @@ float __cdecl RtcSlider::GetFpsCap()
     if (fps30 == nullptr)
     {
         g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: Cannot find performance slider setting for name %s\n",
-              RTC_SLIDER_SOURCE, 0xe1, "fps_30_cap");
+              __FILE__, __LINE__, "fps_30_cap");
         return FPS_CAP30;
     }
     if (SettingIsEnabled(*fps30))

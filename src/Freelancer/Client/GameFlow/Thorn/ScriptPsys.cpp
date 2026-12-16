@@ -16,12 +16,6 @@
 #include <cstdint>
 #include <cstring>
 
-// Constants local to this file.
-namespace
-{
-    char const* const SCRIPT_PSYS_FILE = "E:\\FL\\Scratch\\Source\\Client\\GF\\ScriptPsys.cpp";
-} // namespace
-
 // ---------------------------------------------------------------------------------------
 // CThornPsys
 // ---------------------------------------------------------------------------------------
@@ -48,7 +42,7 @@ void CThornPsys::BindVisEffect(char const* effectName)
         return;
     }
     g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Thorn_Psys: Failed to find [VisEffect] %s.",
-          SCRIPT_PSYS_FILE, 0x4c, effectName);
+          __FILE__, __LINE__, effectName);
 }
 
 // No script-frame transform.

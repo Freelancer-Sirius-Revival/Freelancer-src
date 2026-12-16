@@ -31,8 +31,6 @@
 // Helpers local to this file.
 namespace
 {
-    char const* const JUMP_EFFECT_CPP = "E:\\FL\\Scratch\\Source\\Client\\Space\\JumpEffect.cpp";
-
     // The loaded (or lazily defaulted) JumpShipEffectDesc. Freed by JumpEffectDescsClear at
     // space teardown.
     JumpShipEffectDesc* s_JumpShipEffectDesc = nullptr;
@@ -84,7 +82,7 @@ JumpGateEffect::JumpGateEffect(CClientSolarGameobj* inSolar)
     Solar = inSolar;
     if (inSolar == nullptr)
     {
-        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", JUMP_EFFECT_CPP, 0xe3,
+        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", __FILE__, __LINE__,
               "null solar passed to JumpGateEffect constructor");
     }
 
@@ -104,8 +102,8 @@ JumpGateEffect::JumpGateEffect(CClientSolarGameobj* inSolar)
     }
     if (Desc == nullptr)
     {
-        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Missing jump effect: %s\n", JUMP_EFFECT_CPP, 0xf8,
-              wanted.GetString());
+        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Missing jump effect: %s\n", __FILE__, __LINE__,
+              wanted.GetLogString());
     }
 
     Clock = 0.0f;
@@ -176,7 +174,7 @@ void JumpGateEffect::Update(float dt)
         // An empty name or a failed start warns.
         g_Fdump(FDUMP_WARNING,
               "%s(%d) : *** WARNING: jump gate effect number (%d) named (%s) did not create.",
-              JUMP_EFFECT_CPP, 0x12c, ring, effect.GetString());
+              __FILE__, __LINE__, ring, effect.GetLogString());
     }
 }
 
@@ -194,7 +192,7 @@ JumpShipEffectDesc* JumpShipEffectDescGet()
     // and returns null.
     if (s_JumpShipEffectDesc == nullptr)
     {
-        g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", JUMP_EFFECT_CPP, 0xd5,
+        g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", __FILE__, __LINE__,
               "no JumpShipEffectDesc was loaded, creating a default");
         s_JumpShipEffectDesc = new (std::nothrow) JumpShipEffectDesc();
     }
@@ -330,7 +328,7 @@ void JumpEffectINILoad()
                 }
                 else
                 {
-                    g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", JUMP_EFFECT_CPP, 0x84,
+                    g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", __FILE__, __LINE__,
                           "UNKNOWN jumpeffect parameter");
                 }
             }
@@ -374,7 +372,7 @@ void JumpEffectINILoad()
                 }
                 else
                 {
-                    g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", JUMP_EFFECT_CPP, 0xb1,
+                    g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", __FILE__, __LINE__,
                           "UNKNOWN jump ship effect parameter");
                 }
             }
@@ -405,7 +403,7 @@ JumpShipEffect::JumpShipEffect(CClientShipGameobj* inShip)
     Desc = JumpShipEffectDescGet();
     if (Desc == nullptr)
     {
-        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", JUMP_EFFECT_CPP, 0x1d5,
+        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", __FILE__, __LINE__,
               "no JumpShipEffect descriptor found");
     }
 
@@ -438,7 +436,7 @@ JumpShipEffect::JumpShipEffect(CClientShipGameobj* inShip, CClientSolarGameobj* 
     Desc = JumpShipEffectDescGet();
     if (Desc == nullptr)
     {
-        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", JUMP_EFFECT_CPP, 0x1d5,
+        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", __FILE__, __LINE__,
               "no JumpShipEffect descriptor found");
     }
 
@@ -489,7 +487,7 @@ JumpShipEffect::JumpShipEffect(CClientShipGameobj* inShip, CClientSolarGameobj* 
         }
         else
         {
-            g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", JUMP_EFFECT_CPP, 0x181,
+            g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", __FILE__, __LINE__,
                   "no jump descriptor in JumpGateEffect");
         }
     }
@@ -511,7 +509,7 @@ JumpShipEffect::JumpShipEffect(CClientShipGameobj* inShip, CClientSolarGameobj* 
     else
     {
         g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Hardpoint (%s) not found on jumpgate",
-              JUMP_EFFECT_CPP, 0x196, arch->JumpOutHP.Value);
+              __FILE__, __LINE__, arch->JumpOutHP.Value);
         TransformSetIdentity(GateHardpointFrame);
     }
 
@@ -528,7 +526,7 @@ JumpShipEffect::JumpShipEffect(CClientShipGameobj* inShip, CClientSolarGameobj* 
                 // as a pointer. Here IDString::GetString ("0x" + hex) is passed, as the sound
                 // archetype warnings do.
                 g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: gate tunnel '%s' not found.",
-                      JUMP_EFFECT_CPP, 0x1a5, gateDesc->JumpTunnel.GetString());
+                      __FILE__, __LINE__, gateDesc->JumpTunnel.GetLogString());
             }
         }
         Tunnel = found;
@@ -626,7 +624,7 @@ void JumpShipEffect::StartJumpOut()
     if (!started)
     {
         g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: jump out effect (%s) did not create.",
-              JUMP_EFFECT_CPP, 0x246, TunnelEffect.GetString());
+              __FILE__, __LINE__, TunnelEffect.GetLogString());
     }
 
     TunnelEffectKilled = 0;
@@ -662,7 +660,7 @@ void JumpShipEffect::EnterTunnel()
 
     // As in the original, the warning names the tunnel effect, not the one that failed.
     g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: jump out effect (%s) did not create.",
-          JUMP_EFFECT_CPP, 0x25e, TunnelEffect.GetString());
+          __FILE__, __LINE__, TunnelEffect.GetLogString());
 }
 
 // Skip the first jump-in tick even if the arrival effect fails.
@@ -688,7 +686,7 @@ void JumpShipEffect::StartJumpIn()
     else
     {
         g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: jump in effect (%s) did not create.",
-              JUMP_EFFECT_CPP, 0x277, jumpInEffect.GetString());
+              __FILE__, __LINE__, jumpInEffect.GetLogString());
     }
 
     // On every path.
@@ -720,12 +718,12 @@ void JumpShipEffect::FinishJump()
     if (player)
     {
         g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: player jump done effect (%s) did not create.",
-              JUMP_EFFECT_CPP, 0x293, doneEffect.GetString());
+              __FILE__, __LINE__, doneEffect.GetLogString());
     }
     else
     {
         g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: non-player jump done effect (%s) did not create.",
-              JUMP_EFFECT_CPP, 0x28b, doneEffect.GetString());
+              __FILE__, __LINE__, doneEffect.GetLogString());
     }
 }
 

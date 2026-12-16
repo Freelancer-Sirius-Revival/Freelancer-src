@@ -119,7 +119,7 @@ namespace Archetype
         // "nickname" uses the no-argument GetValueString (the whole value).
         if (reader.IsValue("nickname"))
         {
-            Nickname.ID = CreateID(reader.GetValueString());
+            Nickname.ID = CreateNicknameID(reader.GetValueString());
             return true;
         }
 

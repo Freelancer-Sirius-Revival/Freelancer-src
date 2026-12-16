@@ -36,10 +36,6 @@ namespace
     // The user property that marks the entity the camera should follow.
     const char MAIN_OBJECT_PROPERTY[] = "main_object";
 
-    // The source file and line the original names in its load warning.
-    const char SCRIPT_CAM_SOURCE[] = "E:\\FL\\Scratch\\Source\\Client\\space\\scriptcam.cpp";
-    const int SCRIPT_CAM_LOAD_WARNING_LINE = 0x9a;
-
     // The script engine's play state the camera treats as "done".
     const int SCRIPT_STATE_FINISHED = 4;
 
@@ -405,7 +401,7 @@ bool CScriptCamera::Activate(int const* viewRect4)
     if (loadResult != GR_OK)
     {
         g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: ScriptCamera load failed: %s\n",
-              SCRIPT_CAM_SOURCE, SCRIPT_CAM_LOAD_WARNING_LINE, fullPath);
+              __FILE__, __LINE__, fullPath);
         // As in the original, a failed load returns false at once: the engine is NOT released
         // and m_Script stays set until Deactivate() or another Setup().
         return false;

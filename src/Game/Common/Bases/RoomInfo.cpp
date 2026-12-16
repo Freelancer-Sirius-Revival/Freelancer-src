@@ -154,8 +154,6 @@ void SetpointProperties::SetSegment(char const* newSegment)
 // Helpers local to this file.
 namespace
 {
-    const char SETPOINT_SOURCE[] = "E:\\FL\\Scratch\\Source\\Common\\SetpointProperties.cpp";
-
     // CombineToName's result buffer.
     char s_SetpointNameBuffer[0x400];
 } // namespace
@@ -196,7 +194,7 @@ void SetpointProperties::ExtractFromName(char const* fullName)
         zoneToken == nullptr || nameToken == nullptr)
     {
         g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: setpoint name %s does not match naming convention\n",
-              SETPOINT_SOURCE, 0x78, fullName);
+              __FILE__, __LINE__, fullName);
     }
 
     if (strcmp(prefixToken, "zs") == 0)
@@ -205,7 +203,7 @@ void SetpointProperties::ExtractFromName(char const* fullName)
         ZoneScript = 0;
     else
         g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: setpoint name prefix %s (of %s) is not zs/ or zg/\n",
-              SETPOINT_SOURCE, 0x87, prefixToken, fullName);
+              __FILE__, __LINE__, prefixToken, fullName);
 
     if (strcmp(charTypeToken, "pc") == 0)
         CharType = SETPOINT_CHAR_PC;
@@ -218,7 +216,7 @@ void SetpointProperties::ExtractFromName(char const* fullName)
     else
         g_Fdump(FDUMP_ERROR,
               "%s(%d) : *** ERROR: setpoint character type %s (of %s) is not pc, npc, none, or rpc\n",
-              SETPOINT_SOURCE, 0x9e, charTypeToken, fullName);
+              __FILE__, __LINE__, charTypeToken, fullName);
 
     // The previous value is not freed.
     MallocStrcpy(const_cast<char**>(&Segment), segmentToken);
@@ -227,7 +225,7 @@ void SetpointProperties::ExtractFromName(char const* fullName)
     Zone = strtol(zoneToken, &zoneEnd, 10);
     if (zoneEnd != nullptr && *zoneEnd != '\0')
         g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: setpoint zone number %s (of %s) is not a number\n",
-              SETPOINT_SOURCE, 0xac, zoneToken, fullName);
+              __FILE__, __LINE__, zoneToken, fullName);
 
     SetSegment(nameToken);
 
@@ -243,7 +241,7 @@ void SetpointProperties::ExtractFromName(char const* fullName)
             g_Fdump(FDUMP_ERROR,
                   "%s(%d) : *** ERROR: invalid posture %s in setpoint marker %s - if this is a special "
                   "relocation marker, mark it with Zs\n",
-                  SETPOINT_SOURCE, 0xc8, postureToken, fullName);
+                  __FILE__, __LINE__, postureToken, fullName);
         Posture = SETPOINT_POSTURE_SPECIAL;
     }
 
@@ -267,7 +265,7 @@ char const* SetpointProperties::CombineToName() const
     else if (CharType == SETPOINT_CHAR_NPC)
         strcat(s_SetpointNameBuffer, "npc/");
     else
-        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", SETPOINT_SOURCE, 0xfe,
+        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", __FILE__, __LINE__,
               "Invalid occupancy value for setpoint\n");
 
     // No null test: a null Segment faults, as in the original.
@@ -290,7 +288,7 @@ char const* SetpointProperties::CombineToName() const
     else if (Posture == SETPOINT_POSTURE_SPECIAL)
         strcat(s_SetpointNameBuffer, "special");
     else
-        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", SETPOINT_SOURCE, 0x127,
+        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", __FILE__, __LINE__,
               "Invalid posture value for setpoint\n");
 
     return s_SetpointNameBuffer;

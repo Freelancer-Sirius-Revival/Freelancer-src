@@ -363,7 +363,6 @@ void CTexturePanels::PushCloudsNode(NebulaClouds* clouds)
 // Helpers local to this file.
 namespace
 {
-
     // The camera's world position.
     void CameraReadPos(ICamera* camera, Vector* out3)
     {
@@ -560,7 +559,6 @@ int CTexturePanels::GetPieceCount()
 // Constants local to this file.
 namespace
 {
-    char const PLANET_RING_CPP_PATH[] = "E:\\FL\\Scratch\\Source\\Client\\Space\\PlanetRing.cpp";
     char const PIECE_OUT_OF_RANGE[] = "piece num specified in plantary ring is out of range";
     char const SHAPE_NOT_FOUND_FOR_RINGS[] =
         "%s(%d) : *** ERROR: shape \"%s\" not found for planet rings";
@@ -573,7 +571,7 @@ Vector const* CTexturePanels::GetPieceCenter(int index)
     // Signed compare: a negative index is not caught.
     if (index < m_PieceCount)
         return &m_Pieces[index].Center;
-    g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", PLANET_RING_CPP_PATH, 0x279, PIECE_OUT_OF_RANGE);
+    g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", __FILE__, __LINE__, PIECE_OUT_OF_RANGE);
     return nullptr;
 }
 
@@ -584,7 +582,7 @@ float CTexturePanels::GetPieceRadius(int index)
     // Same bounds test.
     if (index < m_PieceCount)
         return m_Pieces[index].Radius;
-    g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", PLANET_RING_CPP_PATH, 0x284, PIECE_OUT_OF_RANGE);
+    g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", __FILE__, __LINE__, PIECE_OUT_OF_RANGE);
     return ZERO;
 }
 
@@ -933,7 +931,7 @@ void CTexturePanels::Load(char const* iniPath,
                         // The inlined ShapeDB.h find warns on a miss too.
                         m_Shape = m_Shapes.Find(reader.GetValueString());
                         if (m_Shape == nullptr)
-                            g_Fdump(FDUMP_ERROR, SHAPE_NOT_FOUND_FOR_RINGS, PLANET_RING_CPP_PATH, 0x108,
+                            g_Fdump(FDUMP_ERROR, SHAPE_NOT_FOUND_FOR_RINGS, __FILE__, __LINE__,
                                   reader.GetValueString());
                     }
                     else if (reader.IsValue("detail_shape"))
@@ -943,7 +941,7 @@ void CTexturePanels::Load(char const* iniPath,
                         m_DetailShape =
                             m_Shapes.Find(reader.GetValueString());
                         if (m_DetailShape == nullptr)
-                            g_Fdump(FDUMP_ERROR, SHAPE_NOT_FOUND_FOR_RINGS, PLANET_RING_CPP_PATH, 0x10f,
+                            g_Fdump(FDUMP_ERROR, SHAPE_NOT_FOUND_FOR_RINGS, __FILE__, __LINE__,
                                   reader.GetValueString());
                     }
                     else if (reader.IsValue("detail_tile"))
@@ -985,7 +983,7 @@ void CTexturePanels::Load(char const* iniPath,
     m_Loaded = 1;
     if (m_Zone == nullptr)
     {
-        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", PLANET_RING_CPP_PATH, 0x135,
+        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", __FILE__, __LINE__,
               "planet ring must have zone");
         return;
     }

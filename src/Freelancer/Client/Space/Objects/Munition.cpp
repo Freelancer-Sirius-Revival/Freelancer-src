@@ -368,7 +368,7 @@ namespace
         g_Fdump(FDUMP_ERROR,
               "%s(%d) : *** ERROR: Munition 0x%08x names const_effect 0x%08x, which is in no "
               "effects file; its shots have no effect\n",
-              "Munition.cpp", __LINE__, munitionID, effectID);
+              __FILE__, __LINE__, munitionID, effectID);
     }
 } // namespace
 
@@ -474,8 +474,6 @@ namespace
 {
     // The FDUMP file arguments of the loot's PostCreateInit and the guided missile's
     // GetConstEffectTransform.
-    char const LOOT_SOURCE_FILE[] = "E:\\FL\\Scratch\\Source\\Client\\Space\\Loot.cpp";
-    char const MUNITION_SOURCE_FILE[] = "E:\\FL\\Scratch\\Source\\Client\\Space\\Munition.cpp";
 
     // The object-update tail of the loot's, mine's, guided missile's and countermeasure's
     // Update. This connection's own object runs UPDATE_DEFAULT; anyone else's runs
@@ -761,7 +759,7 @@ void CClientGuidedGameobj::GetConstEffectTransform(Transform* out)
         char const* const trailParentAgain =
             Archetype::CliMunitionHPTrailParent(ObjectCast<CObject>(m_Object, CObject::CLASS_PROJECTILE)->GetArchetype()->Companion);
         g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s: Missing HP_trail_parent(%s).",
-              MUNITION_SOURCE_FILE, 0xe1, m_Object->GetArchetype()->Nickname.GetString(),
+              __FILE__, __LINE__, m_Object->GetArchetype()->Nickname.GetLogString(),
               trailParentAgain);
     }
 
@@ -881,11 +879,11 @@ void CClientLootGameobj::PostCreateInit()
         else
         {
             // The id's string is fetched first.
-            char const* const explName = explosionID->GetString();
-            char const* const archName = m_Object->GetArchetype()->Nickname.GetString();
+            char const* const explName = explosionID->GetLogString();
+            char const* const archName = m_Object->GetArchetype()->Nickname.GetLogString();
             g_Fdump(FDUMP_WARNING,
                   "%s(%d) : *** WARNING: Archtype(%s) tractored_explosion(%s) not found.",
-                  LOOT_SOURCE_FILE, 0x47, archName, explName);
+                  __FILE__, __LINE__, archName, explName);
         }
     }
     CNebulaEffect* const nebula =

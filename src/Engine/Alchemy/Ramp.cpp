@@ -22,8 +22,6 @@ namespace AlchemyImpl
     // Helpers local to this file.
     namespace
     {
-        // The source name of this file's FDUMP reports.
-        const char RAMP_SOURCE[] = "Ramp.cpp";
 
         // A nested ramp's segment search ends on the last key only when the outer time or a
         // key time is not a number. The first such evaluation is reported; the ramp then
@@ -38,7 +36,7 @@ namespace AlchemyImpl
                     "%s(%d) : *** ERROR: An Alchemy nested ramp is evaluated at outer time %f, "
                     "which lies in none of its key segments because it or a key time is not a "
                     "number; the last key's value is used\n",
-                    RAMP_SOURCE, __LINE__, (double)outerTime);
+                    __FILE__, __LINE__, (double)outerTime);
         }
     } // namespace
 

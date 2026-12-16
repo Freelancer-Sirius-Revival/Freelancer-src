@@ -34,8 +34,6 @@ extern "C"
 // Types and helpers local to this file.
 namespace
 {
-    const char* const LUA_PARSER_CPP = "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\THORN\\LuaScriptParser.cpp";
-
     lua_State* s_ThornLuaState = nullptr;
     bool s_LuaOpened = false;
     bool s_LuaConstantsRegistered = false; // Module lifetime.
@@ -183,7 +181,6 @@ namespace
             return -1;
 
         char message[8192];
-        const char* const diagnosticSource = "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\THORN\\LuaScriptParser.cpp";
         AggregatedComponentDesc desc;
         desc.Size = AGG_DESC_SIZE_THORN;
         desc.InterfaceName = lua_getstring(clsidObj);
@@ -227,11 +224,11 @@ namespace
 
             std::sprintf(message, "THORN: Unable to query IParamCurve interface for %s.\n",
                          lua_getstring(clsidObj));
-            g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s", diagnosticSource, 0x978, message);
+            g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s", __FILE__, __LINE__, message);
         }
         // A failed QI also falls through to the create-failure warning.
         std::sprintf(message, "THORN: Unable to create param curve %s.\n", lua_getstring(clsidObj));
-        g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s", diagnosticSource, 0x97b, message);
+        g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s", __FILE__, __LINE__, message);
         return -1;
     }
 
@@ -241,7 +238,7 @@ namespace
             OutputDebugStringA(message);
         if (g_Fdump != nullptr)
         {
-            g_Fdump(FDUMP_ERROR, "%s(%d) : ERROR:General:%s", LUA_PARSER_CPP, line,
+            g_Fdump(FDUMP_ERROR, "%s(%d) : ERROR:General:%s", __FILE__, line,
                   TextOrEmpty(message));
         }
     }
@@ -355,8 +352,7 @@ namespace
         char line[8192];
         _snprintf(line, sizeof(line), "THORN: LUA error <%s>.\n", lua_getstring(param));
         g_Fdump(FDUMP_ERROR, "%s(%d) : ERROR:General:%s",
-              "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\THORN\\LuaScriptParser.cpp",
-              0x16a, line);
+              __FILE__, __LINE__, line);
     }
 
     // Retail: 0x06f289e0
@@ -1849,7 +1845,7 @@ namespace
                 std::sprintf(message,
                              "THORN: Failed to create event of type %d(%s).  Secondary entity not found.\n",
                              type, ThornEventTypeDebugName((unsigned int)type));
-                g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s", LUA_PARSER_CPP, 0x505, message);
+                g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s", __FILE__, __LINE__, message);
                 common.Type = 0;
             }
         }
@@ -2010,7 +2006,7 @@ namespace
         const unsigned long size = fileSystem->GetSize(0, 0);
         if (size < 1)
         {
-            FdumpLuaError(0x481, "LUA unable to read file \n");
+            FdumpLuaError(__LINE__, "LUA unable to read file \n");
             return GR_GENERIC;
         }
         char* buffer = new char[size + 1];
@@ -2018,7 +2014,7 @@ namespace
         fileSystem->Read(0, buffer, size, &bytesRead, 0);
         if (bytesRead != size)
         {
-            FdumpLuaError(0x489, "LUA unable to read file \n");
+            FdumpLuaError(__LINE__, "LUA unable to read file \n");
             delete[] buffer;
             return GR_GENERIC;
         }
@@ -2030,7 +2026,7 @@ namespace
         delete[] buffer;
         if (parseResult != 0)
         {
-            FdumpLuaError(0x497, "LUA unable to parse file \n");
+            FdumpLuaError(__LINE__, "LUA unable to parse file \n");
             return GR_GENERIC;
         }
         s_TableEntryCount = 0;

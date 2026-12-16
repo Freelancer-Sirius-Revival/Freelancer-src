@@ -50,15 +50,11 @@
 // Helpers local to this file.
 namespace
 {
-
     // The turn of a spawned formation towards its target, (double)(float)pi.
     double const RAND_ENC_TURN_ANGLE = PI_FLOAT;
 
     // SYSTEM_ENTER restores tl_attack_chance only while it is at most this percentage.
     constexpr int TL_ATTACK_CHANCE_RESET_LIMIT = 50;
-
-    // The source name of the error lines.
-    char const RANDOM_ENCOUNTERS_SOURCE[] = "RandomEncounters.cpp";
 
     // The formation nicknames HasFormationLayout has reported.
     std::set<unsigned int> s_ReportedFormations;
@@ -76,7 +72,7 @@ namespace
             g_Fdump(FDUMP_ERROR,
                     "%s(%d) : *** ERROR: Random encounter formation 0x%08x does not exist; the "
                     "formation is not spawned\n",
-                    RANDOM_ENCOUNTERS_SOURCE, __LINE__, formation.Nickname.ID);
+                    __FILE__, __LINE__, formation.Nickname.ID);
         }
         return false;
     }
@@ -880,7 +876,7 @@ bool CRandEncTLParams::SpawnLaneFormation(Transform const* placement, int count,
                     "%s(%d) : *** ERROR: Random encounter lane attack at ring 0x%08x: zone 0x%08x "
                     "has no path segment to start the formation on (zone 0 when attacker_rep is "
                     "given); the formation is not spawned\n",
-                    RANDOM_ENCOUNTERS_SOURCE, __LINE__, TargetTradelane, zoneID);
+                    __FILE__, __LINE__, TargetTradelane, zoneID);
         }
         return true;
     }

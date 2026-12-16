@@ -356,7 +356,7 @@ namespace AlchemyImpl
         }
         if (hash == NODE_CLASS_NAME_HASH)
         {
-            g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s", IMP_FX_NODE_CPP_PATH, 0x65,
+            g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s", __FILE__, __LINE__,
                   "You can't set class name!!\n");
             return GR_GENERIC;
         }

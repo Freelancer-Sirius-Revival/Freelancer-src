@@ -1821,8 +1821,6 @@ namespace
     // The buffer BuildRmShips formats the nickname into.
     char s_RmVignetteShipName[0x20];
 
-    // The source name of the error lines.
-    char const RANDOM_MISSION_GEN_SOURCE[] = "RandomMissionGen.cpp";
     // The factions whose ship groups BuildRmShips has reported.
     std::set<unsigned int> s_ReportedShipGroupFactions;
 
@@ -1835,7 +1833,7 @@ namespace
         g_Fdump(FDUMP_ERROR,
                 "%s(%d) : *** ERROR: Faction 0x%08x (formation 0x%08x) %s; random missions with "
                 "its ships are not offered\n",
-                RANDOM_MISSION_GEN_SOURCE, line, faction, formationID, problem);
+                __FILE__, line, faction, formationID, problem);
     }
 } // namespace
 
@@ -1968,7 +1966,7 @@ namespace
         g_Fdump(FDUMP_ERROR,
                 "%s(%d) : *** ERROR: VignetteCriticalLoot.ini has no [critical_loot] for faction "
                 "0x%08x with type %s; random missions that need it are not offered\n",
-                RANDOM_MISSION_GEN_SOURCE, __LINE__, faction, CriticalLootModeName(mode));
+                __FILE__, __LINE__, faction, CriticalLootModeName(mode));
     }
 
     // Logs a faction with no [RMBonusLoot] at the difficulty, once per faction.
@@ -1979,7 +1977,7 @@ namespace
         g_Fdump(FDUMP_ERROR,
                 "%s(%d) : *** ERROR: RMLootInfo.ini has no [RMBonusLoot] with a weight for "
                 "faction 0x%08x at difficulty %g; its random mission ships drop no bonus loot\n",
-                RANDOM_MISSION_GEN_SOURCE, __LINE__, faction, (double)difficulty);
+                __FILE__, __LINE__, faction, (double)difficulty);
     }
 } // namespace
 

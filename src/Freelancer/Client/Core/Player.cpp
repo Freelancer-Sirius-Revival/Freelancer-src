@@ -449,7 +449,7 @@ void SetPlayerShipArchetypeID(unsigned shipArchID)
         if (shipArch == nullptr)
         {
             g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Error retrieving ship type %u",
-                  "E:\\FL\\Scratch\\Source\\Client\\nn\\Player.cpp", 0xae, shipArchID);
+                  __FILE__, __LINE__, shipArchID);
             return;
         }
     }

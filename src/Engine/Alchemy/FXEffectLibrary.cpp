@@ -75,8 +75,7 @@ namespace AlchemyImpl
             if (std::strcmp(existingName, newName) != 0)
             {
                 g_Fdump(FDUMP_ERROR, "%s(%d) : ERROR:General:%s",
-                      "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\Alchemy\\FxEffect.cpp",
-                      0x2d3, "Different name generates same Hash");
+                      __FILE__, __LINE__, "Different name generates same Hash");
             }
             return GR_GENERIC;
         }

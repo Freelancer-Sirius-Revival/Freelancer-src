@@ -162,8 +162,8 @@ bool CClientEquippedObj::LightFuse(unsigned sourceID, IDString const* inFuseID,
     if (proto == nullptr)
     {
         g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: Fuse(%s) not found in FuseDB. Aborting.",
-              "E:\\FL\\Scratch\\Source\\Client\\Space\\EquippedObj.cpp", 0x2b8,
-              fuseID.GetString());
+              __FILE__, __LINE__,
+              fuseID.GetLogString());
         return false;
     }
 
@@ -191,7 +191,6 @@ bool CClientEquippedObj::LightFuse(unsigned sourceID, IDString const* inFuseID,
 // Types and helpers local to this file.
 namespace
 {
-
     // The light equipment's client wrapper. Update is the base's.
     struct CCliLightEquipFX : CClientEquip
     {
@@ -218,8 +217,6 @@ namespace
     constexpr float FAST_INV_SQRT_HALF = 0.5f;
     constexpr float FAST_INV_SQRT_THREE_HALVES = 1.5f;
     constexpr float BLINK_PEAK = 2.0f;
-    constexpr char const FLASH_LIGHT_CPP[] =
-        "E:\\FL\\Scratch\\Source\\Client\\space\\FlashLight.cpp";
 
     // The glow factor of a light equipment's flare outside its flare cone's fade.
     float s_FlareGlowScale = 1.0f;
@@ -323,7 +320,7 @@ namespace
         // Only an exact 0.0 rate is quiet.
         if (m_BlinkRate != 0.0f)
         {
-            g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", FLASH_LIGHT_CPP, 0x8d,
+            g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", __FILE__, __LINE__,
                   "CliEquipLight: real light sources so no longer blink");
         }
 
@@ -2017,7 +2014,7 @@ namespace
         if (!FindHardpointPS(root, hpName, hpHandle, hpInfo))
         {
             g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: Thruster hardpoint not found: %s\n",
-                  "E:\\FL\\Scratch\\Source\\Client\\Space\\CliThruster.cpp", 0x2c, hpName);
+                  __FILE__, __LINE__, hpName);
             return wrapper;
         }
         Transform xform;

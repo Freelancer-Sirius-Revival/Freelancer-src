@@ -288,7 +288,7 @@ void AppendIDsStringOrWarn(wchar_t** inOutCursor, wchar_t* end, unsigned int ids
     if (copied == 0)
     {
         g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: Failed to load ids: %u",
-              "E:\\FL\\Scratch\\Source\\Client\\nn\\NN_StoryStar.cpp", 0x2b3, ids);
+              __FILE__, __LINE__, ids);
     }
     cursor += copied;
     if (cursor == end)
@@ -1520,8 +1520,7 @@ void CNNStoryStar::LoadAutosave()
     }
     else
     {
-        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", "E:\\FL\\Scratch\\Source\\Client\\nn\\NN_StoryStar.cpp",
-              0x6d1, "Failed to retrieve available save games\n");
+        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", __FILE__, __LINE__, "Failed to retrieve available save games\n");
     }
 
     // Found: reload it.
@@ -1531,8 +1530,7 @@ void CNNStoryStar::LoadAutosave()
         return;
     }
     // Not found: the load/save screen instead.
-    g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", "E:\\FL\\Scratch\\Source\\Client\\nn\\NN_StoryStar.cpp",
-          0x6db, "Failed to find character to reload\n");
+    g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", __FILE__, __LINE__, "Failed to find character to reload\n");
     OpenNNLoadSave(NN_LOAD_SAVE_MODE_STORY_STAR);
 }
 

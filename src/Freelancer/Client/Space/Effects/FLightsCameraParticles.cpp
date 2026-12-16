@@ -14,12 +14,6 @@
 #include "Common/MiscUtil.h"
 #include "Common/Graphics/VisEffectArch.h"
 
-// Constants local to this file.
-namespace
-{
-    char const* const LIGHTS_CAMERA_FILE = "E:\\FL\\Scratch\\Source\\Client\\supt\\LightsCamera.cpp";
-} // namespace
-
 // Types and helpers local to this file.
 namespace
 {
@@ -61,7 +55,7 @@ bool FLightsCameraParticles::Create(VisEffectArch* inVis)
     if (failed)
     {
         g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: ParticleEffect could not create Alchemy effect (%s)\n",
-              LIGHTS_CAMERA_FILE, 0x215, m_Vis->Nickname);
+              __FILE__, __LINE__, m_Vis->Nickname);
         m_Vis->Release();
         m_Vis = nullptr;
     }

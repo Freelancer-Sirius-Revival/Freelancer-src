@@ -271,7 +271,7 @@ bool CNonPhysAttachment::Connect(CAttachedEquip* equip)
                                   m_EngineInstanceID, childHP) == nullptr)
     {
         g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: CAttachedEquip: Failed to connect %s on %s to %s (Ignorable)",
-              CATTACHED_EQUIP_SOURCE, 0x1d0, arch->HPChild.Value, arch->DAArchetype.Value,
+              __FILE__, __LINE__, arch->HPChild.Value, arch->DAArchetype.Value,
               equip->GetParentHPName().Value);
         return false;
     }
@@ -349,7 +349,7 @@ CObject* CNonPhysAttachment::Disconnect(CAttachedEquip* equip, bool makeDebris)
             Archetype::CEquipmentArchetype* arch = equip->GetArch();
             g_Fdump(FDUMP_ERROR,
                   "%s(%d) : *** ERROR: CAttachedEquip: Failed to create physics for [%s]: %s (Ignorable)",
-                  CATTACHED_EQUIP_SOURCE, 0x224, arch->Nickname.GetString(), arch->DAArchetype.Value);
+                  __FILE__, __LINE__, arch->Nickname.GetLogString(), arch->DAArchetype.Value);
             debris->Release();
             debris = nullptr;
         }
@@ -429,7 +429,7 @@ bool CPhysAttachment::Connect(CAttachedEquip* equip)
         // then called on the null pointer.
         g_Fdump(FDUMP_ERROR,
               "%s(%d) : *** ERROR: CAttachedEquip: Object (%s) failed to create attachment instance (Ignorable)\n",
-              CATTACHED_EQUIP_SOURCE, 0x2ab, parentObj->GetArchetype()->Nickname.GetString());
+              __FILE__, __LINE__, parentObj->GetArchetype()->Nickname.GetLogString());
         m_EquipObject->Release();
         m_EquipObject = nullptr;
         return false;
@@ -443,7 +443,7 @@ bool CPhysAttachment::Connect(CAttachedEquip* equip)
     if (ConnectAttachedHardpoints(parentInst, parentHP, inst, childHP) == nullptr)
     {
         g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: CAttachedEquip: Failed to connect %s on %s to %s (Ignorable)",
-              CATTACHED_EQUIP_SOURCE, 0x2a5, arch->HPChild.Value, arch->DAArchetype.Value,
+              __FILE__, __LINE__, arch->HPChild.Value, arch->DAArchetype.Value,
               equip->GetParentHPName().Value);
         m_EquipObject->Release();
         m_EquipObject = nullptr;
@@ -466,7 +466,7 @@ bool CPhysAttachment::Connect(CAttachedEquip* equip)
     }
 
     g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: CAttachedEquip: Failed to create physics for [%s]: %s (Ignorable)",
-          CATTACHED_EQUIP_SOURCE, 0x29d, arch->Nickname.GetString(), arch->DAArchetype.Value);
+          __FILE__, __LINE__, arch->Nickname.GetLogString(), arch->DAArchetype.Value);
     m_EquipObject->Release();
     m_EquipObject = nullptr;
     return false;

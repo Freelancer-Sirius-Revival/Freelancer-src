@@ -306,7 +306,7 @@ namespace AlchemyImpl
         if (result >= 0)
             return GR_OK;
 
-        FdumpAlchemyError(0x43, MSG_CREATE_VB);
+        FdumpAlchemyError(__FILE__, __LINE__, MSG_CREATE_VB);
         vertexBuffer = g_RpVertexBuffer;
         if (vertexBuffer != nullptr)
             vertexBuffer->DestroyVB(&g_VBHandle);
@@ -377,7 +377,7 @@ namespace AlchemyImpl
         // ancestor traversal reads the parent even after finding a sibling.
         if (!g_InDraw)
         {
-            FdumpAlchemyWarning(0x12C, MSG_DRAW_WITHOUT_BEGIN);
+            FdumpAlchemyWarning(__FILE__, __LINE__, MSG_DRAW_WITHOUT_BEGIN);
             return GR_GENERIC;
         }
         g_DrawCookie = static_cast<ICamera*>(cookie);
@@ -576,7 +576,7 @@ namespace AlchemyImpl
     {
         if (g_InDraw)
         {
-            FdumpAlchemyWarning(0x151, MSG_BEGIN_WITHOUT_END);
+            FdumpAlchemyWarning(__FILE__, __LINE__, MSG_BEGIN_WITHOUT_END);
             return GR_GENERIC;
         }
         g_InDraw = true;
@@ -596,7 +596,7 @@ namespace AlchemyImpl
                     ALCHEMY_VB_FVF, g_MaxVertices,
                     reinterpret_cast<unsigned int**>(&g_VBHandle), RP_BUFFER_DYNAMIC) < 0)
             {
-                FdumpAlchemyError(0x43, MSG_CREATE_VB);
+                FdumpAlchemyError(__FILE__, __LINE__, MSG_CREATE_VB);
                 if (g_RpVertexBuffer != nullptr)
                     g_RpVertexBuffer->DestroyVB(&g_VBHandle);
                 g_VBHandle = nullptr;
@@ -624,7 +624,7 @@ namespace AlchemyImpl
     {
         if (!g_InDraw)
         {
-            FdumpAlchemyError(0x180, MSG_END_WITHOUT_BEGIN);
+            FdumpAlchemyError(__FILE__, __LINE__, MSG_END_WITHOUT_BEGIN);
             return GR_GENERIC;
         }
         const unsigned char useMaterialBatcher = g_Defaults.UseMaterialBatcher;
@@ -684,7 +684,7 @@ namespace AlchemyImpl
             IID_IRenderPipeline8B, reinterpret_cast<void**>(&g_RenderPipeline));
         if (result < 0)
         {
-            FdumpAlchemyError(0x75, MSG_ACQUIRE_PIPELINE);
+            FdumpAlchemyError(__FILE__, __LINE__, MSG_ACQUIRE_PIPELINE);
             return GR_GENERIC;
         }
         g_RenderPipeline->Release();
@@ -693,7 +693,7 @@ namespace AlchemyImpl
             IID_ITextureLibraryA, reinterpret_cast<void**>(&g_TextureLibrary));
         if (result < 0)
         {
-            FdumpAlchemyError(0x7C, MSG_ACQUIRE_TEX_LIB);
+            FdumpAlchemyError(__FILE__, __LINE__, MSG_ACQUIRE_TEX_LIB);
             return GR_GENERIC;
         }
         g_TextureLibrary->Release();
@@ -702,7 +702,7 @@ namespace AlchemyImpl
             IID_IRPVertexBuffer, reinterpret_cast<void**>(&g_RpVertexBuffer));
         if (result < 0)
         {
-            FdumpAlchemyError(0x8D, MSG_ACQUIRE_VB);
+            FdumpAlchemyError(__FILE__, __LINE__, MSG_ACQUIRE_VB);
             return GR_GENERIC;
         }
         g_RpVertexBuffer->Release();
@@ -711,7 +711,7 @@ namespace AlchemyImpl
             IID_IRPIndexBuffer, reinterpret_cast<void**>(&g_RpIndexBuffer));
         if (result < 0)
         {
-            FdumpAlchemyError(0x94, MSG_ACQUIRE_IB);
+            FdumpAlchemyError(__FILE__, __LINE__, MSG_ACQUIRE_IB);
             return GR_GENERIC;
         }
         g_RpIndexBuffer->Release();
@@ -720,7 +720,7 @@ namespace AlchemyImpl
             IID_IRPDraw, reinterpret_cast<void**>(&g_RpDraw));
         if (result < 0)
         {
-            FdumpAlchemyError(0x9B, MSG_ACQUIRE_DRAW);
+            FdumpAlchemyError(__FILE__, __LINE__, MSG_ACQUIRE_DRAW);
             return GR_GENERIC;
         }
         g_RpDraw->Release();

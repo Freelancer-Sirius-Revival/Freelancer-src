@@ -45,9 +45,6 @@ namespace
 {
     CPageCharacterCreate g_PageCharacterCreate(&g_CharacterCreateSelection.Info);
 
-    // The FDUMP source name.
-    char const CHAR_CREATE_CPP[] = "E:\\FL\\Scratch\\Source\\Client\\Interface\\CharCreate.cpp";
-
     wchar_t const HIGENEKO[] = L"higeneko";
     // The same word in hiragana (U+3072 U+3052 U+306D U+3053).
     wchar_t const HIGENEKO_KANA[] = L"\x3072\x3052\x306d\x3053";
@@ -336,7 +333,7 @@ void CPageCharacterCreate::ShowSelection(bool withCostume)
     NewCharPilot const* const pilot = NewChar::g_TheDB->FindPilot(m_Selection->PilotID);
     if (pilot == nullptr)
     {
-        g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s", CHAR_CREATE_CPP, 0x19d,
+        g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s", __FILE__, __LINE__,
               "Failed to retrieve pilot information.\n");
         return;
     }

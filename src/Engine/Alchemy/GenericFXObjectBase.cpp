@@ -17,10 +17,6 @@
 
 namespace AlchemyImpl
 {
-    // The source path the FDUMP messages of ImpFxNode.cpp name; declared in Shared.h.
-    const char IMP_FX_NODE_CPP_PATH[] =
-        "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\ALIL\\ImpFxNode.cpp";
-
     // Types and helpers local to this file.
     namespace
     {
@@ -193,7 +189,7 @@ namespace AlchemyImpl
         CreatePropertySet();
         if (desc == nullptr)
         {
-            g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s", IMP_FX_NODE_CPP_PATH, 0xb3,
+            g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s", __FILE__, __LINE__,
                   "you should set DACOMDESC for create FxNode\n");
         }
         else
@@ -639,8 +635,7 @@ namespace AlchemyImpl
         if ((long)index < 0 || m_AssociatedFields == nullptr || index >= m_FieldCount)
         {
             g_Fdump(FDUMP_ERROR, "%s(%d) : ERROR:General:%s",
-                  "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\ALIL\\ImpFxAppearance.cpp",
-                  0x5c, "Index range over.\n");
+                  __FILE__, __LINE__, "Index range over.\n");
             return GR_GENERIC;
         }
         IDAComponent* field = m_AssociatedFields[index];

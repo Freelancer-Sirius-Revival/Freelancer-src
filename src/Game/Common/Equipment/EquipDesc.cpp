@@ -26,9 +26,6 @@
 // Variables local to this file.
 namespace
 {
-    // The source file name this file's FDUMP lines carry.
-    char const* const EQUIP_DESC_SOURCE = "EquipDesc.cpp";
-
     // The equipment ids GetCargoSpaceOccupied has reported as missing.
     std::set<unsigned> s_ReportedMissingCargoArchIDs;
 } // namespace
@@ -191,7 +188,7 @@ double EquipDesc::GetCargoSpaceOccupied() const
             g_Fdump(FDUMP_ERROR,
                   "%s(%d) : *** ERROR: Equipment 0x%08x of a cargo item does not exist; the "
                   "item occupies no cargo space\n",
-                  EQUIP_DESC_SOURCE, __LINE__, ArchID);
+                  __FILE__, __LINE__, ArchID);
         }
         return 0.0;
     }

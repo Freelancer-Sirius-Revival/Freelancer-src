@@ -17,7 +17,6 @@
 // Helpers local to this file.
 namespace
 {
-    const char TIMING_SOURCE[] = "E:\\FL\\Scratch\\Source\\Common\\CTiming.cpp";
     double s_TimingFrequency = 0.0;
     double s_TimingPeriod = 0.0;
     double s_TimingGlobal = 0.0;
@@ -30,7 +29,7 @@ namespace
         LARGE_INTEGER counter;
         if (!QueryPerformanceCounter(&counter))
         {
-            g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", TIMING_SOURCE, 0x56,
+            g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", __FILE__, __LINE__,
                   "QueryPerformanceCounter returned false");
             return 0;
         }
@@ -144,7 +143,7 @@ namespace
                 return mean * 50.0;
         }
 
-        g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", TIMING_SOURCE, 0x11e,
+        g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", __FILE__, __LINE__,
               "TestClockSpeed - failed!");
         return 1000000.0 * 750.0;
     }
@@ -163,7 +162,7 @@ namespace Timing
         {
             g_Fdump(FDUMP_ERROR,
                   "%s(%d) : *** ERROR: QueryPerformanceFrequence failed. GetLastError returned %u",
-                  TIMING_SOURCE, 0x137, GetLastError());
+                  __FILE__, __LINE__, GetLastError());
             s_TimingFrequency = 0.0;
             s_TimingPeriod = 1.0 / s_TimingFrequency;
             return;

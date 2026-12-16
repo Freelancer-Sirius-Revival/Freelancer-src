@@ -83,7 +83,7 @@ Genresult DACOM_API CBatchedFace::CreateInnerMaterial(char const* name)
         std::sprintf(message, "Batched material references invalid super type (%s)\n",
                      name);
         g_Fdump(FDUMP_NOTICE, "%s(%d) : NOTICE:General:%s",
-              "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\Shading\\Materials\\BatchedMaterial.cpp", 0x159,
+              __FILE__, __LINE__,
               message);
     }
     return GR_OK;
@@ -244,7 +244,7 @@ Genresult DACOM_API CBatchedMaterial::Initialize(IDAComponent* component)
     if (component->QueryInterface(IID_IMaterialBatcher, (void**)&m_Batcher) < 0)
     {
         g_Fdump(FDUMP_ERROR, "%s(%d) : ERROR:General:%s",
-              "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\Shading\\Materials\\BatchedMaterial.cpp", 0x77,
+              __FILE__, __LINE__,
               "BatchedMaterial: initialize: unable to acquire IID_IMaterialBatcher");
         return GR_GENERIC;
     }

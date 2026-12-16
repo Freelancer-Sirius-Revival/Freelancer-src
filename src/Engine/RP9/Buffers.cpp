@@ -15,9 +15,6 @@
 // Constants local to this file.
 namespace
 {
-    const char SRC_DX8_VERTEX_BUFFER[] =
-        "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\RenderPipeline\\DX8\\dx8_vertex_buffer.h";
-
     // Usage flags of the pooled vertex buffers.
     static const unsigned long VB_POOL_USAGE = D3DUSAGE_DYNAMIC | D3DUSAGE_WRITEONLY;
 } // namespace
@@ -132,8 +129,8 @@ Genresult DACOM_API CDirectX9::CreateIB(unsigned int count, unsigned int** out,
     IDirect3DDevice9* device = m_Device;
     if (device == nullptr)
     {
-        Rp9Fdump(FDUMP_WARNING, 4347, "WARNING",
-                 "create_index_buffer() called outside of device lifetime");
+        Rp9Fdump(FDUMP_WARNING, __LINE__, "WARNING",
+                 "create_index_buffer() called outside of device lifetime", __FILE__);
         return GR_GENERIC;
     }
     unsigned long usage = 0;
@@ -162,7 +159,7 @@ Genresult DACOM_API CDirectX9::CreateIB(unsigned int count, unsigned int** out,
     list->Count += 1;
     const Genresult hr = ResizeIB(wrapper, count);
     if ((HRESULT)hr < 0)
-        FdumpHr("create_ib: %s", (HRESULT)hr, 4363);
+        FdumpHr("create_ib: %s", (HRESULT)hr, __LINE__, __FILE__);
     *out = (unsigned int*)(wrapper);
     return hr;
 }
@@ -174,8 +171,8 @@ Genresult DACOM_API CDirectX9::DestroyIB(void** handle)
     IDirect3DDevice9* device = m_Device;
     if (device == nullptr)
     {
-        Rp9Fdump(FDUMP_WARNING, 4372, "WARNING",
-                 "destroy_index_buffer() called outside of device lifetime");
+        Rp9Fdump(FDUMP_WARNING, __LINE__, "WARNING",
+                 "destroy_index_buffer() called outside of device lifetime", __FILE__);
         return GR_GENERIC;
     }
     // *handle is cleared before the null test.
@@ -210,7 +207,7 @@ Genresult DACOM_API CDirectX9::ResizeIB(void* handle, unsigned int count)
     IDirect3DDevice9* device = m_Device;
     if (device == nullptr)
     {
-        Rp9Fdump(FDUMP_WARNING, 4401, "WARNING", "resize() called outside of device lifetime");
+        Rp9Fdump(FDUMP_WARNING, __LINE__, "WARNING", "resize() called outside of device lifetime", __FILE__);
         return GR_GENERIC;
     }
     if (wrapper == nullptr || wrapper == SCRATCH_IB)
@@ -237,7 +234,7 @@ Genresult DACOM_API CDirectX9::CopyIndices(void* handle, unsigned int* outOffset
     IDirect3DDevice9* device = m_Device;
     if (device == nullptr)
     {
-        Rp9Fdump(FDUMP_WARNING, 4472, "WARNING", "copy_indices() called outside of device lifetime");
+        Rp9Fdump(FDUMP_WARNING, __LINE__, "WARNING", "copy_indices() called outside of device lifetime", __FILE__);
         return GR_GENERIC;
     }
     Rp9IB* wrapper = ResolveIBHandle(handle);
@@ -256,7 +253,7 @@ Genresult DACOM_API CDirectX9::CopyIndices(void* handle, unsigned int* outOffset
         wrapper->GPU->Unlock();
     }
     if (hr < 0)
-        FdumpHr("copy_indices: %s", hr, 4488);
+        FdumpHr("copy_indices: %s", hr, __LINE__, __FILE__);
     if (hr >= 0)
         *inOutStart = start;
     return (Genresult)hr;
@@ -270,7 +267,7 @@ Genresult DACOM_API CDirectX9::LockIB(void* handle, unsigned int* offset, void**
     IDirect3DDevice9* device = m_Device;
     if (device == nullptr)
     {
-        Rp9Fdump(FDUMP_WARNING, 4419, "WARNING", "lock_ib() called outside of device lifetime");
+        Rp9Fdump(FDUMP_WARNING, __LINE__, "WARNING", "lock_ib() called outside of device lifetime", __FILE__);
         return GR_GENERIC;
     }
     // A null node returns E_FAIL with no dump; out is not tested. Any lock failure, including a
@@ -284,7 +281,7 @@ Genresult DACOM_API CDirectX9::LockIB(void* handle, unsigned int* offset, void**
     const HRESULT hr = wrapper->LockRange(start, count, out, offset,
                                    (unsigned char)((m_SwapFlags & SWAP_FLAG_USE_SYSLOCK) != 0));
     if (hr < 0)
-        FdumpHr("ib_lock: %s", hr, 4442);
+        FdumpHr("ib_lock: %s", hr, __LINE__, __FILE__);
     return (Genresult)hr;
 }
 
@@ -294,7 +291,7 @@ Genresult DACOM_API CDirectX9::UnlockIB(void* handle)
     IDirect3DDevice9* device = m_Device;
     if (device == nullptr)
     {
-        Rp9Fdump(FDUMP_WARNING, 4450, "WARNING", "unlock_ib() called outside of device lifetime");
+        Rp9Fdump(FDUMP_WARNING, __LINE__, "WARNING", "unlock_ib() called outside of device lifetime", __FILE__);
         return GR_GENERIC;
     }
     // GPU is not tested.
@@ -315,8 +312,8 @@ Genresult DACOM_API CDirectX9::SelectIB(void* handle, unsigned int baseVertexInd
     // The device pointer is not read at all.
     if ((ready & DEVICE_READY_BUFFERS) == 0)
     {
-        Rp9Fdump(FDUMP_WARNING, 4520, "WARNING",
-                 "select_ib() called outside of create_buffers/destroy_buffers");
+        Rp9Fdump(FDUMP_WARNING, __LINE__, "WARNING",
+                 "select_ib() called outside of create_buffers/destroy_buffers", __FILE__);
         return GR_GENERIC;
     }
 
@@ -378,7 +375,7 @@ Genresult DACOM_API CDirectX9::CreateVB(unsigned int fvf, unsigned int count, un
     IDirect3DDevice9* device = m_Device;
     if (device == nullptr)
     {
-        Rp9Fdump(FDUMP_WARNING, 4048, "WARNING", "create_vb() called outside of device lifetime");
+        Rp9Fdump(FDUMP_WARNING, __LINE__, "WARNING", "create_vb() called outside of device lifetime", __FILE__);
         return GR_GENERIC;
     }
     // RP_BUFFER_DYNAMIC: the pooled buffer for fvf, grown when needed (which deselects it when
@@ -430,7 +427,7 @@ Genresult DACOM_API CDirectX9::DestroyVB(void** handle)
     IDirect3DDevice9* device = m_Device;
     if (device == nullptr)
     {
-        Rp9Fdump(FDUMP_WARNING, 4081, "WARNING", "destroy_vb() called outside of device lifetime");
+        Rp9Fdump(FDUMP_WARNING, __LINE__, "WARNING", "destroy_vb() called outside of device lifetime", __FILE__);
         return GR_GENERIC;
     }
     // SHARED_VB returns GR_OK with the handle untouched.
@@ -469,7 +466,7 @@ Genresult DACOM_API CDirectX9::ResizeVB(void* handle, unsigned int fvf, unsigned
     // The text keeps the original's "ressize_vb" spelling.
     if (device == nullptr)
     {
-        Rp9Fdump(FDUMP_WARNING, 4112, "WARNING", "ressize_vb() called outside of device lifetime");
+        Rp9Fdump(FDUMP_WARNING, __LINE__, "WARNING", "ressize_vb() called outside of device lifetime", __FILE__);
         return GR_GENERIC;
     }
     Rp9VB* wrapper = static_cast<Rp9VB*>(handle);
@@ -485,7 +482,7 @@ Genresult DACOM_API CDirectX9::ResizeVB(void* handle, unsigned int fvf, unsigned
         stride * wrapper->Count, wrapper->Flags,
         fvf, D3DPOOL_DEFAULT, &wrapper->GPU, nullptr);
     if (hr < 0)
-        FdumpHr("create_vb: %s", hr, 4123);
+        FdumpHr("create_vb: %s", hr, __LINE__, __FILE__);
     // The hr is not returned: always 0.
     if (wrapper == m_StreamCache.VertexBuffer)
         SelectVB(nullptr);
@@ -500,7 +497,7 @@ Genresult DACOM_API CDirectX9::CopyVertices(void* handle, unsigned int* outOffse
     IDirect3DDevice9* device = m_Device;
     if (device == nullptr)
     {
-        Rp9Fdump(FDUMP_WARNING, 4136, "WARNING", "copy_vertices() called outside of device lifetime");
+        Rp9Fdump(FDUMP_WARNING, __LINE__, "WARNING", "copy_vertices() called outside of device lifetime", __FILE__);
         return GR_GENERIC;
     }
     HRESULT hr = (HRESULT)0xFFFFFFFF;
@@ -557,7 +554,7 @@ Genresult DACOM_API CDirectX9::LockVB(void* handle, unsigned int* offset, void**
     IDirect3DDevice9* device = m_Device;
     if (device == nullptr)
     {
-        Rp9Fdump(FDUMP_WARNING, 4189, "WARNING", "lock_vb() called outside of device lifetime");
+        Rp9Fdump(FDUMP_WARNING, __LINE__, "WARNING", "lock_vb() called outside of device lifetime", __FILE__);
         return GR_GENERIC;
     }
     // A null or -1 node returns E_FAIL with no text.
@@ -571,14 +568,13 @@ Genresult DACOM_API CDirectX9::LockVB(void* handle, unsigned int* offset, void**
         hr = E_FAIL;
     else if (wrapper->Count < count)
     {
-        // dx8_vertex_buffer.h line 0xa9.
         char text[0x2000];
         _snprintf(text, sizeof(text),
                   "vertex buffer %x at %d verts too small to hold requested locked verts %d",
                   (unsigned int)((UINT_PTR)wrapper->GPU),
                   (int)wrapper->Count, (int)count);
         text[sizeof(text) - 1] = '\0';
-        Rp9Fdump(FDUMP_NOTICE, 169, "NOTICE", text, SRC_DX8_VERTEX_BUFFER);
+        Rp9Fdump(FDUMP_NOTICE, __LINE__, "NOTICE", text, __FILE__);
         hr = E_FAIL;
     }
     else
@@ -618,7 +614,7 @@ Genresult DACOM_API CDirectX9::LockVB(void* handle, unsigned int* offset, void**
     }
     // Also reached by the two early failures.
     if (hr < 0)
-        FdumpHr("vb_lock: %s", hr, 4213);
+        FdumpHr("vb_lock: %s", hr, __LINE__, __FILE__);
     return (Genresult)hr;
 }
 
@@ -628,7 +624,7 @@ Genresult DACOM_API CDirectX9::UnlockVB(void* handle)
     IDirect3DDevice9* device = m_Device;
     if (device == nullptr)
     {
-        Rp9Fdump(FDUMP_WARNING, 4222, "WARNING", "unlock_vb() called outside of device lifetime");
+        Rp9Fdump(FDUMP_WARNING, __LINE__, "WARNING", "unlock_vb() called outside of device lifetime", __FILE__);
         return GR_GENERIC;
     }
     // The buffer pointer is not tested.
@@ -653,8 +649,8 @@ Genresult DACOM_API CDirectX9::SelectVB(void* handle)
     // The device pointer is not read at all.
     if ((ready & DEVICE_READY_BUFFERS) == 0)
     {
-        Rp9Fdump(FDUMP_WARNING, 4265, "WARNING",
-                 "select_vb() called outside of create_buffers/destroy_buffers");
+        Rp9Fdump(FDUMP_WARNING, __LINE__, "WARNING",
+                 "select_vb() called outside of create_buffers/destroy_buffers", __FILE__);
         return GR_GENERIC;
     }
 

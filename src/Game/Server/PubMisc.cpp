@@ -120,7 +120,7 @@ void Server_ExpireTimers(float dt) {
                     "The next ones will fire on the next frame.",
                     s_TimerCount);
                 g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s",
-                      "E:\\FL\\Scratch\\Source\\Server\\pubMisc.cpp", 0x3c, text.Data);
+                      __FILE__, __LINE__, text.Data);
             }
         }
         cur = cur->Next;
@@ -583,7 +583,7 @@ SERVER_API int __cdecl BuildSystemReader(INIReader& reader, const unsigned int& 
     if (reader.Open(path, false))
         return 0;
     g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: missing System file '%s'",
-          "E:\\FL\\Scratch\\Source\\Server\\pubMisc.cpp", 0x2b3, path);
+          __FILE__, __LINE__, path);
     return PUB_RESULT_NOT_FOUND;
 }
 
@@ -780,10 +780,10 @@ SERVER_API int __cdecl PlaySoundEffect(unsigned int playerID, unsigned int sound
 SERVER_API void __cdecl DebugPrint(const char* msg, int level) {
     if (level == 1) {
         g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: pub: %s",
-              "E:\\FL\\Scratch\\Source\\Server\\pubMisc.cpp", 0x3c5, msg);
+              __FILE__, __LINE__, msg);
     } else if (level == 2) {
         g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: pub: %s",
-              "E:\\FL\\Scratch\\Source\\Server\\pubMisc.cpp", 0x3c6, msg);
+              __FILE__, __LINE__, msg);
     }
 }
 

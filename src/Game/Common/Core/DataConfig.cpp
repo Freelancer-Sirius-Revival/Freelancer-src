@@ -28,7 +28,6 @@
 // Helpers local to this file.
 namespace
 {
-    const char DATA_CONFIG_SOURCE[] = "E:\\FL\\Scratch\\Source\\Common\\DataConfig.cpp";
     const unsigned long PATH_CHARS = MAX_PATH;
 
     // The startup refcount.
@@ -71,7 +70,7 @@ namespace
             GetFileSysPath(fullPath, reader.GetValueString(), nullptr);
             if (Archetype::LoadEquipment(fullPath, false, factory) == 0)
             {
-                g_Fdump(FDUMP_WARNING, FMT_EQUIPMENT_EMPTY, DATA_CONFIG_SOURCE, 0x5c, fullPath);
+                g_Fdump(FDUMP_WARNING, FMT_EQUIPMENT_EMPTY, __FILE__, __LINE__, fullPath);
             }
         }
         else if (reader.IsValue("solar"))
@@ -79,7 +78,7 @@ namespace
             GetFileSysPath(fullPath, reader.GetValueString(), nullptr);
             if (Archetype::LoadSolar(fullPath, false, factory) == 0)
             {
-                g_Fdump(FDUMP_WARNING, FMT_SOLAR_EMPTY, DATA_CONFIG_SOURCE, 0x68, fullPath);
+                g_Fdump(FDUMP_WARNING, FMT_SOLAR_EMPTY, __FILE__, __LINE__, fullPath);
             }
         }
         else if (reader.IsValue("ships"))
@@ -87,7 +86,7 @@ namespace
             GetFileSysPath(fullPath, reader.GetValueString(), nullptr);
             if (Archetype::LoadShips(fullPath, false, factory) == 0)
             {
-                g_Fdump(FDUMP_WARNING, FMT_SHIPS_EMPTY, DATA_CONFIG_SOURCE, 0x75, fullPath);
+                g_Fdump(FDUMP_WARNING, FMT_SHIPS_EMPTY, __FILE__, __LINE__, fullPath);
             }
         }
         else if (reader.IsValue("asteroids"))
@@ -95,7 +94,7 @@ namespace
             GetFileSysPath(fullPath, reader.GetValueString(), nullptr);
             if (Archetype::LoadAsteroids(fullPath, factory) == 0)
             {
-                g_Fdump(FDUMP_WARNING, FMT_ASTEROIDS_EMPTY, DATA_CONFIG_SOURCE, 0x82, fullPath);
+                g_Fdump(FDUMP_WARNING, FMT_ASTEROIDS_EMPTY, __FILE__, __LINE__, fullPath);
             }
         }
         else if (reader.IsValue("loadouts"))
@@ -104,7 +103,7 @@ namespace
             if (Loadout::Load(fullPath, false) == 0)
             {
                 // Called through the FDUMP pointer with no test.
-                g_Fdump(FDUMP_WARNING, FMT_LOADOUTS_EMPTY, DATA_CONFIG_SOURCE, 0x8e, fullPath);
+                g_Fdump(FDUMP_WARNING, FMT_LOADOUTS_EMPTY, __FILE__, __LINE__, fullPath);
             }
         }
         else if (reader.IsValue("bodyparts"))
@@ -143,7 +142,7 @@ namespace
             GetFileSysPath(fullPath, reader.GetValueString(), nullptr);
             if (Archetype::LoadSimples(fullPath, false, factory) == 0)
             {
-                g_Fdump(FDUMP_WARNING, FMT_EXPLOSIONS_EMPTY, DATA_CONFIG_SOURCE, 0xd3, fullPath);
+                g_Fdump(FDUMP_WARNING, FMT_EXPLOSIONS_EMPTY, __FILE__, __LINE__, fullPath);
             }
         }
         else if (reader.IsValue("fuses"))

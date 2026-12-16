@@ -59,8 +59,7 @@ int ComputeInitialEnvironment()
         }
         if (result == CLIENT_STATE_QUIT)
         {
-            g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", "E:\\FL\\Scratch\\Source\\Client\\main.cpp",
-                  0x476, "ComputeInitialEnvironment() failed - exiting Freelancer");
+            g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", __FILE__, __LINE__, "ComputeInitialEnvironment() failed - exiting Freelancer");
         }
     }
     return result;

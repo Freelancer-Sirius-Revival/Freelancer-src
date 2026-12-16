@@ -229,8 +229,6 @@ std::string g_ChatImageRoot;
 // Helpers local to this file.
 namespace
 {
-    const char NN_CHAT_CPP[] = "E:\\FL\\Scratch\\Source\\Client\\nn\\NN_Chat.cpp";
-
     RenderDisplayList s_ChatServerMotd;
     int s_ChatServerMotdVersion = 0;
 
@@ -243,7 +241,7 @@ namespace
 
     void ChatNotice(int line, char const* message)
     {
-        g_Fdump(FDUMP_NOTICE, "%s(%d) : NOTICE:General:%s", NN_CHAT_CPP, line, message);
+        g_Fdump(FDUMP_NOTICE, "%s(%d) : NOTICE:General:%s", __FILE__, line, message);
     }
 
     // ChatInit's prefix idiom (four times): a CStyleNode of TEXT_STYLE_NOTICE, then the IDS text
@@ -381,11 +379,11 @@ void ChatChannelTable::AddChannel(ChatID id, RenderDisplayList const& name)
         info.Rank = 0;
         info.SystemID = 0;
         ++Generation;
-        ChatNotice(0x552, "Channel add successful.\n");
+        ChatNotice(__LINE__, "Channel add successful.\n");
         return;
     }
 
-    ChatNotice(0x558, "Channel add attempted on existing channel. Modifying instead.\n");
+    ChatNotice(__LINE__, "Channel add attempted on existing channel. Modifying instead.\n");
     RenderDisplayList* const existing = Names[id.ID];
     RdlClear(*existing);
     RdlAppendCopy(*existing, name);
@@ -666,7 +664,7 @@ void ChatDispatchIncoming(ChatID sender, void const* buffer, unsigned sizeBytes)
     {
         if (g_ChatMessageStore != nullptr)
             g_ChatMessageStore->Discard(entry);
-        ChatNotice(0x1249, "Failed to decode a chat message!\n");
+        ChatNotice(__LINE__, "Failed to decode a chat message!\n");
         return;
     }
     ChatCommitEntries();

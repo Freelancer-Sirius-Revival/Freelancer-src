@@ -46,9 +46,6 @@ int g_ReportedFreeTerminal = 0;
 // Variables local to this file.
 namespace
 {
-    // The source file name this file's FDUMP lines carry.
-    char const* const PUB_SOURCE = "Pub.cpp";
-
     // The systems pub::System::EnumerateConnections has reported as having more connections
     // than a ConnectionEnumerator holds.
     std::set<unsigned int> s_ReportedFullConnectionSystems;
@@ -320,7 +317,7 @@ SERVER_API int __cdecl EnumerateConnections(const unsigned int& systemID, Connec
                 g_Fdump(FDUMP_ERROR,
                       "%s(%d) : *** ERROR: System %s has more than %u jump gates and jump "
                       "holes; the ones past the %uth are left out of its connection list\n",
-                      PUB_SOURCE, __LINE__, sys->GetNickname(),
+                      __FILE__, __LINE__, sys->GetNickname(),
                       ConnectionEnumerator::CAPACITY, ConnectionEnumerator::CAPACITY);
             }
             break;

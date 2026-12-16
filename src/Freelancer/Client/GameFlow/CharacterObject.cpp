@@ -55,8 +55,6 @@
 // Helpers local to this file.
 namespace
 {
-    char const OBJECT_DEFORMABLE_CPP[] = "E:\\FL\\Scratch\\Source\\Client\\gf\\ObjectDeformable.cpp";
-
     // rand()'s range onto [0, 1): 1 / 32768.
     const float RAND_SCALE = 1.0f / 32768.0f;
 
@@ -363,7 +361,7 @@ CCharacterObject::~CCharacterObject()
 {
     if (m_ScriptState == CHARACTER_SCRIPT_TAKEN_OVER)
     {
-        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", OBJECT_DEFORMABLE_CPP, 0x175,
+        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", __FILE__, __LINE__,
               "Character is being destroyed while still scripted, GAME IS ABOUT TO CRASH!!!\n");
     }
     // The own script is forgotten, not destroyed.
@@ -847,7 +845,7 @@ GFScriptSequence* CCharacterObject::CreateOwnScript(char const* scriptName, unsi
     GFScriptSequence* const sequence = g_GFScriptManager.CreateSequence(Owner, 0);
     if (sequence == nullptr)
     {
-        g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", OBJECT_DEFORMABLE_CPP, 0x453,
+        g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", __FILE__, __LINE__,
               "Cannot allocate thorn script\n");
         return sequence;
     }
@@ -1143,7 +1141,7 @@ char const* CCharacterObject::ResolveBgcsContextToken(char const* templateName) 
     else
     {
         s_BgcsContextBuffer[0] = '\0';
-        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", OBJECT_DEFORMABLE_CPP, 0x51f,
+        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", __FILE__, __LINE__,
               "Invalid gender for character, cannot find GCS voice profile message name\n");
     }
 
@@ -1175,7 +1173,7 @@ char const* CCharacterObject::ResolveBgcsContextToken(char const* templateName) 
         g_Fdump(FDUMP_ERROR,
               "%s(%d) : *** ERROR: No BGCS_base_run_by specified for base %s, cannot resolve "
               "voice profile message %s\n",
-              OBJECT_DEFORMABLE_CPP, 0x54a, Universe::GetBase(baseID)->Nickname.Value, templateName);
+              __FILE__, __LINE__, Universe::GetBase(baseID)->Nickname.Value, templateName);
         return s_BgcsContextBuffer;
     }
 
@@ -1193,7 +1191,7 @@ char const* CCharacterObject::ResolveBgcsContextToken(char const* templateName) 
     else
     {
         g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Unknown GCS generic voice profile message %s\n",
-              OBJECT_DEFORMABLE_CPP, 0x571, templateName);
+              __FILE__, __LINE__, templateName);
         return s_BgcsContextBuffer;
     }
 

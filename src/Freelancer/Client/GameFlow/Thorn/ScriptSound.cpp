@@ -25,12 +25,6 @@
 #include <cstdlib>
 #include <cstring>
 
-// Constants local to this file.
-namespace
-{
-    char const* const SCRIPT_SOUND_FILE = "E:\\FL\\Scratch\\Source\\Client\\Gf\\ScriptSound.cpp";
-} // namespace
-
 // ---------------------------------------------------------------------------------------
 // CThornSound
 // ---------------------------------------------------------------------------------------
@@ -190,8 +184,7 @@ void CThornSound::ResolveVoice(void* voiceID, CCharacterObject* actor)
     CVoiceProfile* const profile = LookupClientVoice(voice);
     if (profile == nullptr)
     {
-        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Voice profile %u does not exist\n", SCRIPT_SOUND_FILE,
-              0xe8, voice);
+        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Voice profile %u does not exist\n", __FILE__, __LINE__, voice);
         return;
     }
     CVoiceMsg* const message = profile->FindMessage(messageID);
@@ -201,7 +194,7 @@ void CThornSound::ResolveVoice(void* voiceID, CCharacterObject* actor)
         return;
     }
     g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Voice profile %s (%x) does not support message %s",
-          SCRIPT_SOUND_FILE, 0xe3, profile->GetName(), voice, messageName);
+          __FILE__, __LINE__, profile->GetName(), voice, messageName);
 }
 
 // Retail: 0x00457400
@@ -411,7 +404,7 @@ void CThornSound::SetSpawnTable(CThornComponent** table, int count)
         g_Fdump(FDUMP_ERROR,
               "%s(%d) : *** ERROR: Speaker name %s for sound %s in script %s does not match any "
               "entity names, sound cannot play",
-              SCRIPT_SOUND_FILE, 0x123, m_Speaker, m_Template, GetOwner()->GetScriptFile());
+              __FILE__, __LINE__, m_Speaker, m_Template, GetOwner()->GetScriptFile());
     }
     ResolveVoice(voiceID, actor);
 }
@@ -538,7 +531,7 @@ CThornSoundReference::CThornSoundReference(Csys const& scriptFrame, GFScript* in
     if (GetTarget() == nullptr)
     {
         g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: invalid sound reference to name %s",
-              SCRIPT_SOUND_FILE, 0x2f2, desc->Name);
+              __FILE__, __LINE__, desc->Name);
     }
 }
 

@@ -497,8 +497,7 @@ int CSrvEqObj::UseItem(unsigned short equipID, unsigned count, int sourceClient)
     CECargo* const cargo = CECargo::Cast(Ceqobj()->GetEquipManager().FindByID(equipID));
     if (cargo == nullptr)
     {
-        g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", "E:\\FL\\Scratch\\Source\\Server\\Space\\EqObj.cpp",
-              0x18c, "EqObj::use_item() couldn't find target item on Client request.");
+        g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", __FILE__, __LINE__, "EqObj::use_item() couldn't find target item on Client request.");
         return OBJ_RESULT_NOT_FOUND;
     }
 
@@ -1420,7 +1419,7 @@ bool CSrvEqObj::LightFuse(unsigned int sourceID, IDString const& fuseID, unsigne
         if (proto == nullptr)
         {
             g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: Fuse(%s) not found in FuseDB. Aborting.",
-                  "E:\\FL\\Scratch\\Source\\Server\\Space\\EqObj.cpp", 0xc73, fuseID.GetString());
+                  __FILE__, __LINE__, fuseID.GetLogString());
         }
         else
         {

@@ -36,7 +36,7 @@ void FlmFdump(int flags, const char* file, int line, const char* kind, const cha
 {
     (void)kind;
     if (g_Fdump != nullptr)
-        FdumpAt(flags, file != nullptr ? file : "FLMaterials.cpp", line, TextOrEmpty(message));
+        FdumpAt(flags, file != nullptr ? file : __FILE__, line, TextOrEmpty(message));
 }
 
 // Types and helpers local to this file.

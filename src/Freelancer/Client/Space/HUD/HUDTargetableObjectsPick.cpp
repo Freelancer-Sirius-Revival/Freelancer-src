@@ -312,7 +312,7 @@ bool CHUDTargetableObjects::PickUnderCursor(bool quiet)
     {
         m_PickID = hostile->GetID();
         g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s",
-              "E:\\FL\\Scratch\\Source\\Client\\Space\\HUD_Targetable_Objects.cpp", 0x9ae,
+              __FILE__, __LINE__,
               "Used Hostile Pick Assistance!");
     }
     return m_PickID != 0;

@@ -819,8 +819,7 @@ void ThornScene::DispatchWindow(int oldTime, int newTime)
                 std::sprintf(diagnostic,
                     "Start attempted on event with unknown event type %d.\n", currentType);
                 g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s",
-                    "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\THORN\\Thorn.cpp",
-                    0x5cf, diagnostic);
+                    __FILE__, __LINE__, diagnostic);
             }
             else
             {

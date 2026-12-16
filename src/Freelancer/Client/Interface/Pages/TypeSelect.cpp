@@ -59,7 +59,6 @@ namespace
 
     // The source file and the WARNING format every ErrorHandler::LogLastError call of Intro.cpp
     // passes.
-    char const INTRO_SOURCE_FILE[] = "E:\\FL\\Scratch\\Source\\Client\\Interface\\Intro.cpp";
     char s_IntroLastErrorFormat[] = "%s(%d) : WARNING:LastError:%s";
 
     // A flag the original sets to 1 and never writes: the m_IsNetworkAlive call is always
@@ -194,7 +193,7 @@ CTypeSelect::~CTypeSelect()
     if (m_SensApi != nullptr)
     {
         if (!FreeLibrary(m_SensApi))
-            ErrorHandler::LogLastError(INTRO_SOURCE_FILE, 0x17ed, SEVERITY_LEVEL_WARNING,
+            ErrorHandler::LogLastError(__FILE__, __LINE__, SEVERITY_LEVEL_WARNING,
                                          s_IntroLastErrorFormat, GetLastError());
         m_SensApi = nullptr;
     }
@@ -282,7 +281,7 @@ bool CTypeSelect::Create(CWin3D* newParent, void* /*Data*/)
                 if (m_IsNetworkAlive == nullptr)
                 {
                     if (!FreeLibrary(m_SensApi))
-                        ErrorHandler::LogLastError(INTRO_SOURCE_FILE, 0x17d9, SEVERITY_LEVEL_WARNING,
+                        ErrorHandler::LogLastError(__FILE__, __LINE__, SEVERITY_LEVEL_WARNING,
                                                      s_IntroLastErrorFormat, GetLastError());
                     m_IsNetworkAlive = nullptr;
                     m_SensApi = nullptr;
@@ -315,7 +314,7 @@ void CTypeSelect::Destroy()
     if (m_SensApi != nullptr)
     {
         if (!FreeLibrary(m_SensApi))
-            ErrorHandler::LogLastError(INTRO_SOURCE_FILE, 0x17ed, SEVERITY_LEVEL_WARNING,
+            ErrorHandler::LogLastError(__FILE__, __LINE__, SEVERITY_LEVEL_WARNING,
                                          s_IntroLastErrorFormat, GetLastError());
         m_SensApi = nullptr;
     }

@@ -36,7 +36,6 @@ CWinfactory<CNNStaticControl> g_StaticControlFactory("StaticControl");
 namespace
 {
     // The viewport calls' source-file argument.
-    char const STATIC_CONTROL_CPP[] = "E:\\FL\\Scratch\\Source\\Client\\Interface\\StaticControl.cpp";
 
     // Update's "already at the start angle" threshold.
     float const ANGLE_EPSILON_SQUARED = 9.99999975e-05f;
@@ -486,7 +485,7 @@ void CNNStaticControl::Draw()
         m_Camera.ZNear = sceneCamera->ZNear;
         m_Camera.ZFar = sceneCamera->ZFar;
         m_Camera.SetFovY(WINDOW_FOV_Y);
-        Win3DSetViewport(AsCamera(&m_Camera), STATIC_CONTROL_CPP, 0x13d);
+        Win3DSetViewport(AsCamera(&m_Camera), __FILE__, __LINE__);
         Win3DApplyCameraPerspective(AsCamera(&m_Camera));
         viewCamera = &m_Camera;
     }
@@ -543,7 +542,7 @@ void CNNStaticControl::Draw()
     {
         Win3DApplyCamera(AsCamera(Win3DGetCamera()));
         Win3DSetViewportRect(savedViewport[0], savedViewport[1], savedViewport[2],
-                             savedViewport[3], STATIC_CONTROL_CPP, 0x185);
+                             savedViewport[3], __FILE__, __LINE__);
         m_MeshHolder.SetPosition(&placed);
     }
     Win3DDisable(WIN3D_DEPTH_TEST);

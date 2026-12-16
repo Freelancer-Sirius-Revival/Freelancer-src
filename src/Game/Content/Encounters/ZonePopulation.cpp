@@ -77,7 +77,7 @@ bool ZonePopulation::ParseValue(INIReader* reader, CSystemInfo* inSystem, System
             g_Fdump(FDUMP_ERROR,
                     "%s(%d) : *** ERROR: %s line %d: [Zone] 0x%08x names encounter %s, which has "
                     "no [EncounterParameters] in the system; the encounter is left out\n",
-                    "ZonePopulation.cpp", __LINE__, reader->GetFileName(), reader->GetLineNum(),
+                    __FILE__, __LINE__, reader->GetFileName(), reader->GetLineNum(),
                     zone->ZoneID, reader->GetValueString(0));
             SkipFactionLines(reader);
             PopulationKeysRead = true;

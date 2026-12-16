@@ -16,7 +16,6 @@
 
 namespace CmnCequip
 {
-    const char CATTACHED_EQUIP_SOURCE[] = "E:\\FL\\Scratch\\Source\\Common\\CAttachedEquip.cpp";
     const unsigned ATTACHED_EQUIP_MASK = EQUIP_TYPE_MINE_DROPPER | EQUIP_TYPE_CM_DROPPER |
                                          EQUIP_TYPE_GUN | EQUIP_TYPE_SHIELD | EQUIP_TYPE_SHIELD_GEN |
                                          EQUIP_TYPE_THRUSTER | EQUIP_TYPE_CARGO_POD | EQUIP_TYPE_CLOAK;

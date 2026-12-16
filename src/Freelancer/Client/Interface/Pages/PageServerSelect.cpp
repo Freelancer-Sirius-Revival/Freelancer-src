@@ -62,8 +62,6 @@ namespace
 
     DecompExtended::Registration s_ServerListKeysRegistration(SERVER_LIST_KEYS);
 
-    char const INTRO_CPP[] = "E:\\FL\\Scratch\\Source\\Client\\Interface\\Intro.cpp";
-
     constexpr unsigned NO_SELECTED_SERVER = 0xffffffffu;
     char const SERVER_TABLE_KEY[] = "ServerTable"; // also the widget name
 
@@ -1230,7 +1228,7 @@ bool CPageServerSelect::ConnectToServer(ServerInfo const* server)
 
     if (!g_LoginMgr.SetCurrentServer(*server))
     {
-        g_Fdump(FDUMP_ERROR, "%s(%d) : ERROR:General:%s", INTRO_CPP, 0x14cb,
+        g_Fdump(FDUMP_ERROR, "%s(%d) : ERROR:General:%s", __FILE__, __LINE__,
               "Internal error: invalid server data.\n");
         return false;
     }
@@ -1240,7 +1238,7 @@ bool CPageServerSelect::ConnectToServer(ServerInfo const* server)
     std::wstring password(L"");
     if (server->Password != 0 && !CNNPrompt::RunTextEntry(IDS_MP_PASSWORD_PROMPT, &password, false, IDS_TIP_ACCEPT_PASSWORD))
     {
-        g_Fdump(FDUMP_NOTICE, "%s(%d) : NOTICE:General:%s", INTRO_CPP, 0x14b4,
+        g_Fdump(FDUMP_NOTICE, "%s(%d) : NOTICE:General:%s", __FILE__, __LINE__,
               "Password cancelled.\n");
         return false;
     }
@@ -1249,7 +1247,7 @@ bool CPageServerSelect::ConnectToServer(ServerInfo const* server)
     if (::ConnectToServer(g_Display.INIPath.CStr()))
         return true;
     g_LoginMgr.CreateGun();
-    g_Fdump(FDUMP_NOTICE, "%s(%d) : NOTICE:General:%s", INTRO_CPP, 0x14c5,
+    g_Fdump(FDUMP_NOTICE, "%s(%d) : NOTICE:General:%s", __FILE__, __LINE__,
           "Failed to connect to the server.\n");
     return false;
 }

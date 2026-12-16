@@ -17,8 +17,6 @@
 // Types and helpers local to this file.
 namespace
 {
-    const char* const IMPL_FILE = "E:\\FL\\Scratch\\libs\\include\\IMaterialImpl.h";
-
     // 2^-23, the tolerance of the range tests; the bounds are widened by it in double.
     const double FLM_VERIFY_EPSILON = 0x1p-23;
 
@@ -709,7 +707,7 @@ Genresult DACOM_API CMaterialImpl::Initialize(IDAComponent* outer)
     Genresult result = outer->QueryInterface(IID_ITextureLibraryA, (void**)(&m_TextureLibrary));
     if (result < 0)
     {
-        FlmFdump(FDUMP_TRACE1, IMPL_FILE, 0xAD, "TRACE_1",
+        FlmFdump(FDUMP_TRACE1, __FILE__, __LINE__, "TRACE_1",
                  "IMaterialImpl: intitialize: this material requires IID_ITextureLibrary\n");
         return GR_GENERIC;
     }
@@ -718,7 +716,7 @@ Genresult DACOM_API CMaterialImpl::Initialize(IDAComponent* outer)
     result = outer->QueryInterface(IID_IRenderPipeline8B, (void**)(&m_Pipeline));
     if (result < 0)
     {
-        FlmFdump(FDUMP_TRACE1, IMPL_FILE, 0xB3, "TRACE_1",
+        FlmFdump(FDUMP_TRACE1, __FILE__, __LINE__, "TRACE_1",
                  "IMaterialImpl: intitialize: this material requires IID_IRenderPipeline\n");
         return GR_GENERIC;
     }
@@ -727,7 +725,7 @@ Genresult DACOM_API CMaterialImpl::Initialize(IDAComponent* outer)
     result = outer->QueryInterface(IID_IRPDraw, (void**)(&m_RpDraw));
     if (result < 0)
     {
-        FlmFdump(FDUMP_TRACE1, IMPL_FILE, 0xB9, "TRACE_1",
+        FlmFdump(FDUMP_TRACE1, __FILE__, __LINE__, "TRACE_1",
                  "IMaterialImpl: intitialize: this material requires IID_IRPDraw\n");
         return GR_GENERIC;
     }
@@ -737,7 +735,7 @@ Genresult DACOM_API CMaterialImpl::Initialize(IDAComponent* outer)
                                    (void**)(&m_VertexBufferManager));
     if (result < 0)
     {
-        FlmFdump(FDUMP_TRACE1, IMPL_FILE, 0xBF, "TRACE_1",
+        FlmFdump(FDUMP_TRACE1, __FILE__, __LINE__, "TRACE_1",
                  "IMaterialImpl: intitialize: this material requires IID_IVertexBufferManager\n");
         return GR_GENERIC;
     }
@@ -799,7 +797,7 @@ Genresult DACOM_API CMaterialImpl::LoadFromFileSystem(IFileSystem* fileSystem)
         char message[0x2000];
         FormatFdumpText(message, "Unable to load parameter '%s' for '%s' (%s)\n",
                   description, instance, classObject);
-        g_Fdump(FDUMP_TRACE1, "%s(%d) : TRACE_1:General:%s", IMPL_FILE, 0xfd, message);
+        g_Fdump(FDUMP_TRACE1, "%s(%d) : TRACE_1:General:%s", __FILE__, __LINE__, message);
     }
     return GR_OK;
 }
@@ -827,7 +825,7 @@ Genresult DACOM_API CMaterialImpl::SaveProperties(IFileSystem* fileSystem)
         char message[0x2000];
         FormatFdumpText(message, "Unable to save parameter '%s' for '%s' (%s)\n",
                   description, instance, classObject);
-        g_Fdump(FDUMP_TRACE1, "%s(%d) : TRACE_1:General:%s", IMPL_FILE, 0x119, message);
+        g_Fdump(FDUMP_TRACE1, "%s(%d) : TRACE_1:General:%s", __FILE__, __LINE__, message);
         result = (Genresult)(-1);
     }
     return result;
@@ -1089,7 +1087,7 @@ Genresult __thiscall CMaterialImpl::Setup()
         name = m_TextureBlock[index].Name;
         FormatFdumpText(message, "texture verify failed: %s: %s",
                      m_InstanceName, name);
-        FlmFdump(FDUMP_NOTICE, IMPL_FILE, 0x23F, "NOTICE", message);
+        FlmFdump(FDUMP_NOTICE, __FILE__, __LINE__, "NOTICE", message);
     }
     // The zero-count branch also reaches this tail; it uses threshold 1.0.
     RecomputeOpacityFlags();

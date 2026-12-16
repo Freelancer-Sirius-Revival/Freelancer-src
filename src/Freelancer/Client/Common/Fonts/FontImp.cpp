@@ -28,8 +28,6 @@
 // Helpers local to this file.
 namespace
 {
-char const FONT_CPP[] = "E:\\FL\\Scratch\\Source\\Client\\cmn\\Font.cpp";
-
 // The calibration pangram every autoscale search measures.
 wchar_t const PANGRAM[] = L"In the beginning the Earth was without form and void.";
 
@@ -128,7 +126,7 @@ bool CFontImp::Realize(int height)
     m_Font = CreateFontIndirectA(&m_LogFont);
     if (m_Font == nullptr)
     {
-        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: failed to create font %s height=%d\n", FONT_CPP, 0x9ae,
+        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: failed to create font %s height=%d\n", __FILE__, __LINE__,
               m_Name.Data, height);
         return false;
     }
@@ -663,8 +661,7 @@ int LoadFonts(char const* path, IFileSystem* filesys)
         }
         else
         {
-            g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: failed to create FONT font %s", FONT_CPP,
-                  0xae4, nickname.Data);
+            g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: failed to create FONT font %s", __FILE__, __LINE__, nickname.Data);
         }
     } while (reader.ReadHeader());
     return count;

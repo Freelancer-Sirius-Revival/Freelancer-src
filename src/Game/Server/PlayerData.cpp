@@ -550,7 +550,7 @@ const wchar_t* PlayerData::GetCharacterName() const
 void PlayerData::ReloadShipData() {
     if (!IsMPServer()) {
         g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s",
-              "E:\\FL\\Scratch\\Source\\Server\\PlayerDB.cpp", 0x70e,
+              __FILE__, __LINE__,
               "reload_ship_data() is not valid in singleplayer\n");
     }
     CurrentBase = LastBaseID;
@@ -1210,7 +1210,7 @@ void PlayerData::SetShipArch(unsigned int shipArch) {
                 arch->GetUndamagedCollisionGroupList(CollisionGroups);
             } else {
                 g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Error retrieving ship type %u",
-                      "E:\\FL\\Scratch\\Source\\Server\\PlayerDB.cpp", 0xd07, shipArch);
+                      __FILE__, __LINE__, shipArch);
             }
         }
     }
@@ -1237,7 +1237,7 @@ void PlayerData::ModifyEquipment(unsigned short id, CacheString const& hardpoint
         g_Fdump(FDUMP_ERROR,
               "%s(%d) : *** ERROR: PlayerData::modify_item(): CLI(%d) ID(0x%X) NEW_STATUS(%f). "
               "Couldn't find item, expect strange inventory behavior",
-              "E:\\FL\\Scratch\\Source\\Server\\PlayerDB.cpp", 0xdd7, ClientID,
+              __FILE__, __LINE__, ClientID,
               (unsigned int)id, (double)health);
         return;
     }
@@ -1360,7 +1360,7 @@ void PlayerData::RemoveCargo(unsigned int archID, int count, float health, bool 
     EquipDesc const* found = Equipment.FindMatchingCargo(archID, count, health);
     if (found == nullptr) {
         g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s",
-              "E:\\FL\\Scratch\\Source\\Server\\PlayerDB.cpp", 0xdea,
+              __FILE__, __LINE__,
               "Tried to remove cargo player doesn't have!");
         return;
     }

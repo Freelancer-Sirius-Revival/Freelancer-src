@@ -104,7 +104,7 @@ SERVER_API int __cdecl GetBodyPart(const char* name, int typeID) {
     Bodypart const* bodyPart = GetCostumeDescriptions()->FindBodypart(typeID, name);
     if (bodyPart) return (int)bodyPart->ID;
     g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Cannot find bodypart %s\n",
-          "E:\\FL\\Scratch\\Source\\Server\\gf\\pubGF.cpp", 0x78, name);
+          __FILE__, __LINE__, name);
     return 0;
 }
 
@@ -114,7 +114,7 @@ SERVER_API int __cdecl GetAccessory(const char* name) {
     Accessory const* accessory = GetCostumeDescriptions()->FindAccessory(name);
     if (accessory) return (int)accessory->ID;
     g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Cannot find accessory %s\n",
-          "E:\\FL\\Scratch\\Source\\Server\\gf\\pubGF.cpp", 0x87, name);
+          __FILE__, __LINE__, name);
     return 0;
 }
 

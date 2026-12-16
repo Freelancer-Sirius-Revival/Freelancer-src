@@ -237,21 +237,21 @@ namespace Archetype
     {
         g_Fdump(FDUMP_ERROR,
               "%s(%d) : *** ERROR: Loaded '%s' has no nickname .. not adding to database.\n",
-              ARCHETYPE_SOURCE, 0x84, kindName);
+              __FILE__, __LINE__, kindName);
     }
 
     // ArchDB::Get(unsigned)'s miss dump.
     void ArchDBDumpMiss(unsigned nicknameID)
     {
-        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: ArchDB::Get(%u) failed",
-              ARCHETYPE_SOURCE, 0x3c, nicknameID);
+        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: ArchDB::Get(%s) failed",
+              __FILE__, __LINE__, FormatLogID(nicknameID));
     }
 
     // ArchDB::Get(IDString const&)'s miss dump.
     void ArchDBDumpMiss(IDString const& name)
     {
         g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: ArchDB::Get(%s) failed. ID=%d",
-              ARCHETYPE_SOURCE, 0x49, name.GetString(), name.ID);
+              __FILE__, __LINE__, name.GetLogString(), name.ID);
     }
 
     void ClearAllArchDBs()
@@ -374,13 +374,12 @@ unsigned __cdecl DecodeType(char const* name)
     }
 
     g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: unknown OBJECT_TYPE = '%s'\n",
-          Archetype::ARCHETYPE_SOURCE, 0xe1, name);
+          __FILE__, __LINE__, name);
     return 0;
 }
 
 namespace Archetype
 {
-
     void CliObjFreeResources(ICliObj* companion)
     {
         if (companion == nullptr)
@@ -456,7 +455,7 @@ namespace Archetype
     {
         if (reader.IsValue("nickname"))
         {
-            Nickname.ID = CreateID(reader.GetValueString(0));
+            Nickname.ID = CreateNicknameID(reader.GetValueString(0));
             return true;
         }
 
@@ -646,7 +645,7 @@ namespace Archetype
         {
             g_Fdump(FDUMP_WARNING,
                   "%s(%d) : *** WARNING: failed to open archetype (%s) file system\n",
-                  ARCHETYPE_SOURCE, 0x1c3, path);
+                  __FILE__, __LINE__, path);
             return false;
         }
 
@@ -670,7 +669,7 @@ namespace Archetype
                 if (!loaded)
                 {
                     g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: missing Archetype file %s\n",
-                          ARCHETYPE_SOURCE, 0x2b0, path);
+                          __FILE__, __LINE__, path);
                     LoadCount += 1;
                     return false;
                 }
@@ -767,12 +766,12 @@ namespace Archetype
         {
             g_Fdump(FDUMP_ERROR,
                   "%s(%d) : *** ERROR: Cannot create_instance(). Archetype (%s) has no file assigned. NOT IGNORABLE!\n",
-                  ARCHETYPE_SOURCE, 0x218, Nickname.GetString());
+                  __FILE__, __LINE__, Nickname.GetLogString());
             return -1;
         }
         g_Fdump(FDUMP_ERROR,
               "%s(%d) : *** ERROR: Cannot create_instance(). Archetype (%s) file isn't loaded/valid: %s.  NOT IGNORABLE!\n",
-              ARCHETYPE_SOURCE, 0x21e, Nickname.GetString(), path);
+              __FILE__, __LINE__, Nickname.GetLogString(), path);
         return -1;
     }
 

@@ -46,7 +46,6 @@ using CmnUniverse::CSystem;
 // Helpers local to this file.
 namespace
 {
-    const char SYSTEMS_SOURCE[] = "E:\\FL\\Scratch\\Source\\Common\\Systems.cpp";
     const unsigned long PATH_CHARS = MAX_PATH;
     // File-local shorthand for FLIDMaker::ID_VALUE_MASK, the value bits of an id.
     const unsigned ID_VALUE_MASK = FLIDMaker::ID_VALUE_MASK;
@@ -192,7 +191,7 @@ namespace
             if (reader.IsValue("nickname"))
             {
                 char const* text = reader.GetValueString();
-                record.NicknameID = CreateID(text);
+                record.NicknameID = CreateNicknameID(text);
                 record.Nickname.Value = StringAlloc(text, false);
             }
             else if (record.ReadCommINIData(reader))
@@ -252,7 +251,7 @@ namespace
         {
             g_Fdump(FDUMP_ERROR,
                   "%s(%d) : *** ERROR: Failed to insert system \"%s\" into system DB due to invalid ID.\n",
-                  SYSTEMS_SOURCE, 0xb39, record.Nickname.Value);
+                  __FILE__, __LINE__, record.Nickname.Value);
         }
         else
         {
@@ -263,7 +262,7 @@ namespace
             }
             if (!inserted)
             {
-                g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", SYSTEMS_SOURCE, 0xb34,
+                g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", __FILE__, __LINE__,
                       "Failed to insert new system into system DB due to ID collision.\n");
             }
         }
@@ -295,7 +294,7 @@ namespace
         g_Fdump(FDUMP_ERROR,
               "%s(%d) : *** ERROR: System \"%s\" has no msg_id_prefix information, which it "
               "will need to be referred to by space GCS - See TAYBRO",
-              SYSTEMS_SOURCE, 0xb49, name);
+              __FILE__, __LINE__, name);
     }
 
     struct ZoneShapeName
@@ -318,8 +317,7 @@ namespace
 
         if (text == nullptr)
         {
-            g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: invalid ZoneShape \'%s\'\n", SYSTEMS_SOURCE,
-                  0x24c, "");
+            g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: invalid ZoneShape \'%s\'\n", __FILE__, __LINE__, "");
             return Universe::ZONE_SHAPE_INVALID;
         }
 
@@ -330,7 +328,7 @@ namespace
                 return SHAPES[index].Value;
         }
 
-        g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: invalid ZoneShape \'%s\'\n", SYSTEMS_SOURCE, 0x24c,
+        g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: invalid ZoneShape \'%s\'\n", __FILE__, __LINE__,
               text);
         return Universe::ZONE_SHAPE_INVALID;
     }
@@ -368,8 +366,8 @@ void CZone::ReadZoneValues(INIReader& reader)
     {
         if (reader.IsValue("nickname") || reader.IsValue("name"))
         {
-            // Only the id; the text is not kept.
-            m_NicknameID = CreateID(reader.GetValueString());
+            // The zone stores only the ID. The log index keeps the nickname.
+            m_NicknameID = CreateNicknameID(reader.GetValueString());
         }
         else if (reader.IsValue("pos"))
         {
@@ -442,7 +440,7 @@ void CZone::ReadZoneValues(INIReader& reader)
                 zoneID.ID = m_NicknameID;
                 g_Fdump(FDUMP_ERROR,
                       "%s(%d) : *** ERROR: drag modifier should be >= 1.0  in zone (%s) in file (%s)",
-                      SYSTEMS_SOURCE, 0x9cd, zoneID.GetString(), fileName);
+                      __FILE__, __LINE__, zoneID.GetLogString(), fileName);
             }
             if (s_AllowDragModifierBelowOne)
             {
@@ -544,7 +542,7 @@ namespace
         unsigned nicknameID = CreateID(nickname);
         if (s_Bases.find(nicknameID) == s_Bases.end())
         {
-            g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: get_base(%s) failed.\n", SYSTEMS_SOURCE, 0xbff,
+            g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: get_base(%s) failed.\n", __FILE__, __LINE__,
                   nickname);
             return 0;
         }
@@ -723,7 +721,7 @@ namespace
         {
             if (reader.IsValue("nickname"))
             {
-                nicknameID = CreateID(reader.GetValueString(0));
+                nicknameID = CreateNicknameID(reader.GetValueString(0));
                 carriedNickname = nicknameID;
             }
             else if (reader.IsValue("base"))
@@ -786,7 +784,7 @@ namespace
         std::map<unsigned, CBase>::iterator found = s_Bases.find(baseID);
         if (found == s_Bases.end())
         {
-            g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: get_base(%#X) failed.\n", SYSTEMS_SOURCE, 0xbf3,
+            g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: get_base(%#X) failed.\n", __FILE__, __LINE__,
                   baseID);
             return;
         }
@@ -857,7 +855,7 @@ namespace
             if (reader.IsValue("nickname"))
             {
                 char const* text = reader.GetValueString();
-                record->NicknameID = CreateID(text);
+                record->NicknameID = CreateNicknameID(text);
                 record->Nickname.Value = StringAlloc(text, false);
             }
             else if (reader.IsValue("strid_name"))
@@ -950,7 +948,7 @@ namespace
         {
             g_Fdump(FDUMP_ERROR,
                   "%s(%d) : *** ERROR: Failed to insert base \"%s\" into system DB due to invalid ID.\n",
-                  SYSTEMS_SOURCE, 0xbc0, record.Nickname.Value);
+                  __FILE__, __LINE__, record.Nickname.Value);
             return;
         }
 
@@ -961,7 +959,7 @@ namespace
         }
         if (!inserted)
         {
-            g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", SYSTEMS_SOURCE, 0xbbb,
+            g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", __FILE__, __LINE__,
                   "Failed to insert new base into system DB due to ID collision.\n");
         }
     }
@@ -1078,7 +1076,7 @@ namespace Universe
             if (systemCount == 0)
             {
                 g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: could not create universe '%s'\n",
-                      SYSTEMS_SOURCE, 0xc2d, fullPath);
+                      __FILE__, __LINE__, fullPath);
             }
         }
 
@@ -1109,7 +1107,7 @@ namespace Universe
         unsigned nicknameID = CreateID(nickname);
         if (s_Systems.find(nicknameID) == s_Systems.end())
         {
-            g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: get_system(%s) failed.\n", SYSTEMS_SOURCE, 0xbe4,
+            g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: get_system(%s) failed.\n", __FILE__, __LINE__,
                   nickname);
             return 0;
         }
@@ -1124,7 +1122,7 @@ namespace Universe
         std::map<unsigned, CSystem>::iterator found = s_Systems.find(nicknameID);
         if (found == s_Systems.end())
         {
-            g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: get_system(%#X) failed.\n", SYSTEMS_SOURCE, 0xbd8,
+            g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: get_system(%#X) failed.\n", __FILE__, __LINE__,
                   nicknameID);
             return nullptr;
         }
@@ -1179,7 +1177,7 @@ namespace Universe
         unsigned nicknameID = CreateID(nickname);
         if (s_Bases.find(nicknameID) == s_Bases.end())
         {
-            g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: get_base(%s) failed.\n", SYSTEMS_SOURCE, 0xbff,
+            g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: get_base(%s) failed.\n", __FILE__, __LINE__,
                   nickname);
             return 0;
         }
@@ -1194,7 +1192,7 @@ namespace Universe
         std::map<unsigned, CBase>::iterator found = s_Bases.find(nicknameID);
         if (found == s_Bases.end())
         {
-            g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: get_base(%#X) failed.\n", SYSTEMS_SOURCE, 0xbf3,
+            g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: get_base(%#X) failed.\n", __FILE__, __LINE__,
                   nicknameID);
             return nullptr;
         }
@@ -1230,7 +1228,7 @@ namespace Universe
         std::map<unsigned, CZone>::iterator found = s_Zones.find(nicknameID);
         if (found == s_Zones.end())
         {
-            g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: get_zone(%d) failed", SYSTEMS_SOURCE, 0xc8e,
+            g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: get_zone(%d) failed", __FILE__, __LINE__,
                   nicknameID);
             return nullptr;
         }
@@ -1247,7 +1245,7 @@ namespace Universe
         std::map<unsigned, CZone>::iterator found = s_Zones.find(nicknameID);
         if (found == s_Zones.end())
         {
-            g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: get_zone(%s) failed", SYSTEMS_SOURCE, 0xc9c,
+            g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: get_zone(%s) failed", __FILE__, __LINE__,
                   name);
             return nullptr;
         }
@@ -1262,8 +1260,7 @@ namespace Universe
         std::map<unsigned, CZone>::iterator found = s_Zones.find(nicknameID);
         if (found == s_Zones.end())
         {
-            g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: get_non_const_zone(%s) failed", SYSTEMS_SOURCE,
-                  0xcaa, name);
+            g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: get_non_const_zone(%s) failed", __FILE__, __LINE__, name);
             return nullptr;
         }
         return &found->second;
@@ -1275,8 +1272,7 @@ namespace Universe
         std::map<unsigned, CZone>::iterator found = s_Zones.find(nicknameID);
         if (found == s_Zones.end())
         {
-            g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: get_non_const_zone(%d) failed", SYSTEMS_SOURCE,
-                  0xcb7, nicknameID);
+            g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: get_non_const_zone(%d) failed", __FILE__, __LINE__, nicknameID);
             return nullptr;
         }
         return &found->second;
@@ -1329,8 +1325,7 @@ namespace Universe
         std::map<unsigned, unsigned>::iterator found = s_GateSystems.find(nicknameID);
         if (found == s_GateSystems.end())
         {
-            g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: get_gate_system(%d) failed", SYSTEMS_SOURCE,
-                  0xd15, nicknameID);
+            g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: get_gate_system(%d) failed", __FILE__, __LINE__, nicknameID);
             return 0;
         }
         return found->second;

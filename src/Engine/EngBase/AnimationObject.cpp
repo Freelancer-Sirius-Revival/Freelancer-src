@@ -101,7 +101,7 @@ unsigned long DACOM_API CAnimationObject::RemoveScriptNames(void* inScript, cons
         {
             char message[0x2000];
             FormatFdumpText(message, "Failed to remove animation \"%s\".\n", name);
-            FdumpAt(FDUMP_WARNING, FDUMP_FILE_ANIM, 0x1D8, message);
+            FdumpAt(FDUMP_WARNING, __FILE__, __LINE__, message);
         }
     }
     return 0;
@@ -487,15 +487,6 @@ unsigned long DACOM_API CAnimationObject::FindObject(unsigned long playbackID, c
     return (unsigned long)playback->FindTypedByBinding(binding);
 }
 
-// Constants local to this file.
-namespace
-{
-    // The source path the "Unknown data type!" reports of IChannel::CreateTyped and
-    // CreateFromObject name.
-    const char* const FDUMP_FILE_ANIM_COMPONENT =
-        "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\EngBase\\Anim\\AnimComponent.cpp";
-} // namespace
-
 // The shared tail of IChannel::CreateTyped and CreateFromObject.
 unsigned long CAnimationObject::BindAndInsertChannel(CTypedChannel* typed, const ChannelBinding* binding, long mixerKey,
                                                     unsigned char freeOnRefusal)
@@ -523,7 +514,7 @@ unsigned long DACOM_API CAnimationChannelFacet::CreateTyped(void* owner, unsigne
         return 0xFFFFFFFF;
     if (!IsTypedChannelType(type))
     {
-        FdumpAt(FDUMP_FATAL, FDUMP_FILE_ANIM_COMPONENT, 0x44D, "Unknown data type!\n");
+        FdumpAt(FDUMP_FATAL, __FILE__, __LINE__, "Unknown data type!\n");
         // After the fatal report the owner is used as a channel, as in the original.
         const unsigned long bound =
             static_cast<CTypedChannel*>(owner)->BindMap(binding, mixerKey);
@@ -554,7 +545,7 @@ unsigned long DACOM_API CAnimationChannelFacet::CreateFromObject(void* object, c
     archetype->GetFlags(&type);
     if (!IsTypedChannelType(type))
     {
-        FdumpAt(FDUMP_FATAL, FDUMP_FILE_ANIM_COMPONENT, 0x479, "Unknown data type!\n");
+        FdumpAt(FDUMP_FATAL, __FILE__, __LINE__, "Unknown data type!\n");
         return 0xFFFFFFFF;
     }
     CTypedChannel* typed = NewTypedChannelWithArchetype(type, archetype);

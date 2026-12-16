@@ -34,7 +34,7 @@ namespace
         g_Fdump(FDUMP_ERROR,
                 "%s(%d) : *** ERROR: A VMesh part names mesh data 0x%08lx, which is not loaded; "
                 "the part has no geometry\n",
-                FILE_VM_PART_ARCH, __LINE__, ref->CRC);
+                __FILE__, __LINE__, ref->CRC);
     }
 } // namespace
 
@@ -206,7 +206,7 @@ int CFVMeshPart::Claim(IFileSystem* file)
         g_Fdump(FDUMP_ERROR,
                 "%s(%d) : *** ERROR: %s: a VMeshPart has no readable VMeshRef; the part is left "
                 "out\n",
-                FILE_VM_PART_ARCH, __LINE__, path);
+                __FILE__, __LINE__, path);
         return -1;
     }
     m_Hook.HookUpMaterials();
@@ -266,7 +266,7 @@ int CFVMeshPart::HookUp()
         {
             char message[0x2000];
             std::sprintf(message, " VMESH: couldnt find material %u", facegroup->MaterialCRC);
-            FdumpAt(FDUMP_NOTICE, FILE_VM_PART_ARCH, 0x2B9, message);
+            FdumpAt(FDUMP_NOTICE, __FILE__, __LINE__, message);
             *slot = previous;
             failed = 1;
         }
@@ -487,7 +487,7 @@ int DACOM_API CFVMeshPartMesh::CloseFaceGroup()
 // Retail: 0x06c30a80
 int DACOM_API CFVMeshPartMesh::AddFaceGroup(void* /*PrimitiveType*/)
 {
-    FdumpAt(FDUMP_NOTICE, FILE_VM_PART_ARCH, 0x9E,
+    FdumpAt(FDUMP_NOTICE, __FILE__, __LINE__,
             "VMPartArch add_facegroup: not implemented");
     return (int)0xFFFFFFF9;
 }
@@ -495,7 +495,7 @@ int DACOM_API CFVMeshPartMesh::AddFaceGroup(void* /*PrimitiveType*/)
 // Retail: 0x06c30ab0
 int DACOM_API CFVMeshPartMesh::RemoveFaceGroup(int /*Index*/)
 {
-    FdumpAt(FDUMP_NOTICE, FILE_VM_PART_ARCH, 0xA5,
+    FdumpAt(FDUMP_NOTICE, __FILE__, __LINE__,
             "VMPartArch remove_facegroup: not implemented");
     return (int)0xFFFFFFF9;
 }
@@ -531,7 +531,7 @@ int DACOM_API CFVMeshPartMesh::GetFaceGroupMaterial(IMaterial** out)
 // Retail: 0x06c30b60
 int DACOM_API CFVMeshPartMesh::SetFaceGroupMaterial(IMaterial* /*Material*/)
 {
-    FdumpAt(FDUMP_NOTICE, FILE_VM_PART_ARCH, 0xD2,
+    FdumpAt(FDUMP_NOTICE, __FILE__, __LINE__,
             "VMPartArch set_facegroup_material: not implemented");
     return (int)0xFFFFFFF9;
 }
@@ -541,7 +541,7 @@ int DACOM_API CFVMeshPartMesh::GetFaceGroupMaterialContext(void** /*Out*/)
 {
     if (m_Owner->m_Cursor < 0)
         return -1;
-    FdumpAt(FDUMP_NOTICE, FILE_VM_PART_ARCH, 0xE0,
+    FdumpAt(FDUMP_NOTICE, __FILE__, __LINE__,
             "VMPartArch get_facegroup_material_context: not implemented");
     return (int)0xFFFFFFF9;
 }
@@ -551,7 +551,7 @@ int DACOM_API CFVMeshPartMesh::SetFaceGroupMaterialContext(void* /*Context*/)
 {
     if (m_Owner->m_Cursor < 0)
         return -1;
-    FdumpAt(FDUMP_NOTICE, FILE_VM_PART_ARCH, 0xEE,
+    FdumpAt(FDUMP_NOTICE, __FILE__, __LINE__,
             "VMPartArch set_facegroup_material_context: not implemented");
     return (int)0xFFFFFFF9;
 }
@@ -610,7 +610,7 @@ int DACOM_API CFVMeshPartMesh::SetFaceGroupData(int /*Channel*/, void* /*Data*/,
                                                 void* /*DataStride*/, void* /*ElementSize*/,
                                                 void* /*ElementCount*/)
 {
-    FdumpAt(FDUMP_NOTICE, FILE_VM_PART_ARCH, 0x13F,
+    FdumpAt(FDUMP_NOTICE, __FILE__, __LINE__,
             "VMPartArch set_facegroup_data: not implemented");
     return (int)0xFFFFFFF9;
 }
@@ -638,7 +638,7 @@ int DACOM_API CFVMeshPartMesh::GetFaceGroupIndices(int /*Channel*/, void** outIn
 // Retail: 0x06c30df0
 int DACOM_API CFVMeshPartMesh::SetFaceGroupIndices(int /*Channel*/, void* /*Src*/, int /*Count*/)
 {
-    FdumpAt(FDUMP_NOTICE, FILE_VM_PART_ARCH, 0x188,
+    FdumpAt(FDUMP_NOTICE, __FILE__, __LINE__,
             "VMPartArch set_facegroup_indices: not implemented");
     return (int)0xFFFFFFF9;
 }
@@ -660,7 +660,7 @@ int DACOM_API CFVMeshPartMesh::GetFaceGroupIndexCount(int selector, void** out)
 // Retail: 0x06c30d60
 int DACOM_API CFVMeshPartMesh::SetFaceGroupIndexCount(int /*Selector*/, int /*Count*/)
 {
-    FdumpAt(FDUMP_NOTICE, FILE_VM_PART_ARCH, 0x165,
+    FdumpAt(FDUMP_NOTICE, __FILE__, __LINE__,
             "VMPartArch set_facegroup_indices_count: not implemented");
     return (int)0xFFFFFFF9;
 }
@@ -668,7 +668,7 @@ int DACOM_API CFVMeshPartMesh::SetFaceGroupIndexCount(int /*Selector*/, int /*Co
 // Retail: 0x06c30e20
 int DACOM_API CFVMeshPartMesh::AddFaceGroupChannels(unsigned long /*Flags*/)
 {
-    FdumpAt(FDUMP_NOTICE, FILE_VM_PART_ARCH, 0x18F,
+    FdumpAt(FDUMP_NOTICE, __FILE__, __LINE__,
             "VMPartArch add_elements: not implemented");
     return (int)0xFFFFFFF9;
 }
@@ -676,7 +676,7 @@ int DACOM_API CFVMeshPartMesh::AddFaceGroupChannels(unsigned long /*Flags*/)
 // Retail: 0x06c30e50
 int DACOM_API CFVMeshPartMesh::RemoveFaceGroupChannels(unsigned long /*Flags*/)
 {
-    FdumpAt(FDUMP_NOTICE, FILE_VM_PART_ARCH, 0x196,
+    FdumpAt(FDUMP_NOTICE, __FILE__, __LINE__,
             "VMPartArch remove_elements: not implemented");
     return (int)0xFFFFFFF9;
 }

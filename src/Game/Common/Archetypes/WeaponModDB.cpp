@@ -26,8 +26,6 @@ extern "C"
 // Helpers local to this file.
 namespace
 {
-    const char WEAPON_MOD_SOURCE[] = "E:\\FL\\Scratch\\Source\\Common\\WeaponModDB.cpp";
-
     const float DEFAULT_SHIELD_MOD = 1.0f;
 
     std::map<unsigned, WeaponType> s_WeaponTypes;
@@ -43,8 +41,7 @@ void __cdecl WeaponModDBLoad(char const* path)
     INIReader reader;
     if (!reader.Open(path, false))
     {
-        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Failed to open WeaponMod file %s.", WEAPON_MOD_SOURCE,
-              0x48, path);
+        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Failed to open WeaponMod file %s.", __FILE__, __LINE__, path);
         return;
     }
 

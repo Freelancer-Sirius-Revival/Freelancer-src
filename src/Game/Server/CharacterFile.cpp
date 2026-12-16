@@ -61,9 +61,6 @@
 // Helpers local to this file.
 namespace {
 
-// The __FILE__ every FDUMP in this family passes.
-char const* const PLAYER_DB_SOURCE = "E:\\FL\\Scratch\\Source\\Server\\PlayerDB.cpp";
-
 // The fields of one value of a `log` line: data, type tag, flags.
 unsigned int const MISSION_LOG_VALUE_FIELDS = 3;
 
@@ -112,7 +109,7 @@ unsigned int CostumeTarget::FindPartID(int typeID, char const* name, char const*
         id = part->ID;
     if (id == 0) {
         g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: invalid costume part (%s) in (%s)\n",
-              PLAYER_DB_SOURCE, 0x25a, name, file);
+              __FILE__, __LINE__, name, file);
     }
     return id;
 }
@@ -128,7 +125,7 @@ unsigned int CostumeTarget::FindAccessoryID(char const* name, char const* file) 
         id = accessory->ID;
     if (id == 0) {
         g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: invalid accessory (%s) in character (%s)\n",
-              PLAYER_DB_SOURCE, 0x263, name, file);
+              __FILE__, __LINE__, name, file);
     }
     return id;
 }
@@ -154,7 +151,7 @@ FmtStr ReadMissionLogEntry(INIReader& reader, unsigned int& index) {
             g_Fdump(FDUMP_ERROR,
                   "%s(%d) : *** ERROR: %s: a log line counts %d values for text 0x%08x but "
                   "holds only %d; the rest is left out\n",
-                  PLAYER_DB_SOURCE, __LINE__, reader.GetFileName(), count, madLibID, i);
+                  __FILE__, __LINE__, reader.GetFileName(), count, madLibID, i);
             break;
         }
         int const data = reader.GetValueInt(index++);
@@ -168,7 +165,7 @@ FmtStr ReadMissionLogEntry(INIReader& reader, unsigned int& index) {
             g_Fdump(FDUMP_ERROR,
                   "%s(%d) : *** ERROR: %s: a log line holds a nav marker for text 0x%08x, "
                   "which a character file cannot restore; the marker is left empty\n",
-                  PLAYER_DB_SOURCE, __LINE__, reader.GetFileName(), madLibID);
+                  __FILE__, __LINE__, reader.GetFileName(), madLibID);
             // The Val below owns it (FmtStr::Val::~Val deletes a TAG_NAV_MARKER block).
             dataPointer = new FmtStr::NavMarker();
         }
@@ -243,7 +240,7 @@ bool LoadCostumeKey(INIReader& reader, CostumeTarget const& holder, char const* 
     if (strcmp(suffix, "hair") == 0) {
         g_Fdump(FDUMP_WARNING,
               "%s(%d) : *** WARNING: hair is no longer a valid bodypart in character (%s)\n",
-              PLAYER_DB_SOURCE, 0x286, file);
+              __FILE__, __LINE__, file);
         return true;
     }
     if (strcmp(suffix, "accessory") == 0) {
@@ -254,7 +251,7 @@ bool LoadCostumeKey(INIReader& reader, CostumeTarget const& holder, char const* 
             g_Fdump(FDUMP_ERROR,
                   "%s(%d) : *** ERROR: %s: [Player] has more than %u %s lines in one costume; "
                   "accessory %s is left out\n",
-                  PLAYER_DB_SOURCE, __LINE__, file, COSTUME_ACCESSORY_CAPACITY,
+                  __FILE__, __LINE__, file, COSTUME_ACCESSORY_CAPACITY,
                   reader.GetNamePtr(), reader.GetValueString());
             return true;
         }
@@ -283,13 +280,12 @@ void LoadEquipKey(INIReader& reader, PlayerData::SavedCharacter& record,
 
 // `collision_group` / `base_collision_group`.
 void LoadCollisionGroupKey(INIReader& reader, PlayerData::SavedCharacter& record,
-                           std::list<CollisionGroupDesc>& groups, int lineNotFound,
-                           int lineBeforeShip) {
+                           std::list<CollisionGroupDesc>& groups) {
     CacheString name;
     name.Value = StringAlloc(reader.GetValueString(0), false);
     if (record.ShipArchetype == 0) {
         g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: collision_group %s specified BEFORE ship. Skipping.",
-              PLAYER_DB_SOURCE, lineBeforeShip, name.Value);
+              __FILE__, __LINE__, name.Value);
         return;
     }
     // The ship exists: LoadSaveRecord stops at a ship_archetype that names none.
@@ -297,7 +293,7 @@ void LoadCollisionGroupKey(INIReader& reader, PlayerData::SavedCharacter& record
     Archetype::CollisionGroup const* group = ship->GetGroupByName(name);
     if (group == nullptr) {
         g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: collision_group(%s) not found on ship(%s). Skipping.",
-              PLAYER_DB_SOURCE, lineNotFound, name.Value, ship->Nickname.GetString());
+              __FILE__, __LINE__, name.Value, ship->Nickname.GetLogString());
         return;
     }
     // Only an existing node is updated; no match adds nothing.
@@ -442,7 +438,7 @@ bool PlayerData::LoadSaveRecord(char const* path, PlayerData::SavedCharacter& re
                     g_Fdump(FDUMP_ERROR,
                           "%s(%d) : *** ERROR: %s: [Player] ship_archetype = %s names no ship; "
                           "the character is not loaded\n",
-                          PLAYER_DB_SOURCE, __LINE__, path, reader.GetValueString());
+                          __FILE__, __LINE__, path, reader.GetValueString());
                     return false;
                 }
                 ship->GetUndamagedCollisionGroupList(record.CollisionGroups);
@@ -455,7 +451,7 @@ bool PlayerData::LoadSaveRecord(char const* path, PlayerData::SavedCharacter& re
                     continue;
                 g_Fdump(FDUMP_ERROR,
                       "%s(%d) : *** ERROR: game (%s) has invalid system name (%s) in player file (%s)\n",
-                      PLAYER_DB_SOURCE, 0x376, reader.GetFileName(),
+                      __FILE__, __LINE__, reader.GetFileName(),
                       reader.GetValueString(), path);
                 continue;
             }
@@ -465,7 +461,7 @@ bool PlayerData::LoadSaveRecord(char const* path, PlayerData::SavedCharacter& re
                     continue;
                 g_Fdump(FDUMP_ERROR,
                       "%s(%d) : *** ERROR: game (%s) has invalid base name (%s) in player file (%s)\n",
-                      PLAYER_DB_SOURCE, 0x37e, reader.GetFileName(),
+                      __FILE__, __LINE__, reader.GetFileName(),
                       reader.GetValueString(), path);
                 continue;
             }
@@ -475,7 +471,7 @@ bool PlayerData::LoadSaveRecord(char const* path, PlayerData::SavedCharacter& re
                     continue;
                 g_Fdump(FDUMP_ERROR,
                       "%s(%d) : *** ERROR: game (%s) has invalid last_base name (%s) in player file (%s)\n",
-                      PLAYER_DB_SOURCE, 0x386, reader.GetFileName(),
+                      __FILE__, __LINE__, reader.GetFileName(),
                       reader.GetValueString(), path);
                 continue;
             }
@@ -570,9 +566,9 @@ bool PlayerData::LoadSaveRecord(char const* path, PlayerData::SavedCharacter& re
             } else if (reader.IsValue("base_cargo")) {
                 LoadEquipKey(reader, record, record.BaseEquipment, true);
             } else if (reader.IsValue("collision_group")) {
-                LoadCollisionGroupKey(reader, record, record.CollisionGroups, 0x41f, 0x424);
+                LoadCollisionGroupKey(reader, record, record.CollisionGroups);
             } else if (reader.IsValue("base_collision_group")) {
-                LoadCollisionGroupKey(reader, record, record.BaseCollisionGroups, 0x444, 0x449);
+                LoadCollisionGroupKey(reader, record, record.BaseCollisionGroups);
             } else if (reader.IsValue("wg")) {
                 // The whole raw line.
                 record.WeaponGroups.append(reader.GetLinePtr());
@@ -623,7 +619,7 @@ bool PlayerData::LoadSavedCharacter(char const* dir, char const* fileName) {
         return true;
     }
     g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: Failed to load saved game %s",
-          PLAYER_DB_SOURCE, 0x4a8, path);
+          __FILE__, __LINE__, path);
     std::map<CharacterID, PlayerData::SavedCharacter>::iterator it =
         SavedCharacters.find(key);
     if (it != SavedCharacters.end())
@@ -1100,7 +1096,7 @@ bool PlayerData::SerializeToFile(char const* fileName, wchar_t const* descriptio
     CSaveGameWriter writer;
     if (!writer.Open(writePath)) {
         g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: Failed to open %s for writing",
-              "E:\\FL\\Scratch\\Source\\Server\\PlayerDB.cpp", 0xad4, writePath);
+              __FILE__, __LINE__, writePath);
         return false;
     }
 
@@ -1246,7 +1242,7 @@ bool PlayerData::SerializeToFile(char const* fileName, wchar_t const* descriptio
 
     if (!writer.Close()) {
         g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: Error writing %s\n",
-              "E:\\FL\\Scratch\\Source\\Server\\PlayerDB.cpp", 0xc6d, writePath);
+              __FILE__, __LINE__, writePath);
         _unlink(writePath);
         operator delete(relations);
         return false;

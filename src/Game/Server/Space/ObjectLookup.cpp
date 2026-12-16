@@ -27,13 +27,6 @@
 #include "Common/Solar.h"
 #include <cstdio>
 
-// Variables local to this file.
-namespace
-{
-    // The source file name this file's FDUMP lines carry.
-    char const* const SERVER_SPACE_SOURCE = "E:\\FL\\Scratch\\Source\\Server\\space\\ServerSpace.cpp";
-} // namespace
-
 // Called only from IServerImpl::Startup. maxPlayers is not read.
 // Retail: 0x06cfffd0
 void Server_PlayerSubsystemInit(unsigned int maxPlayers, unsigned int allowPvp) {
@@ -84,9 +77,9 @@ void PlayerDB_LeaveSystem(PlayerData& slot, unsigned int sessionID) {
     } else {
         // The player's system id names no system of universe.ini (see above).
         g_Fdump(FDUMP_ERROR,
-              "%s(%d) : *** ERROR: Player %u leaves system 0x%08x, which does not exist; check the "
+              "%s(%d) : *** ERROR: Player %u leaves system %s, which does not exist; check the "
               "base's system key in universe.ini\n",
-              SERVER_SPACE_SOURCE, __LINE__, sessionID, systemID);
+              __FILE__, __LINE__, sessionID, FormatLogID(systemID, true));
     }
 
     slot.FlushPendingVisits();
@@ -380,7 +373,7 @@ void Server_GetLaunchPosition(unsigned int playerID, unsigned int* outObjID, int
         if (rings.size() == 0)
         {
             g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: No docking rings for base %X",
-                  SERVER_SPACE_SOURCE, 0x1a3,
+                  __FILE__, __LINE__,
                   g_Players[playerID].ExitedBaseID);
 
             CSrvGameObject* const base = system->FindObject(g_Players[playerID].ExitedBaseID);
@@ -392,14 +385,10 @@ void Server_GetLaunchPosition(unsigned int playerID, unsigned int* outObjID, int
             if (baseSimple == nullptr)
             {
                 unsigned int const baseID = g_Players[playerID].ExitedBaseID;
-                Universe::IBase const* const baseInfo = Universe::GetBase(baseID);
-                char baseIDText[16];
-                sprintf_s(baseIDText, "0x%08x", baseID);
                 g_Fdump(FDUMP_ERROR,
                       "%s(%d) : *** ERROR: Base %s has no object in its system to launch from; "
                       "the ship launches at the system's origin\n",
-                      SERVER_SPACE_SOURCE, __LINE__,
-                      (baseInfo != nullptr) ? baseInfo->GetNickname() : baseIDText);
+                      __FILE__, __LINE__, FormatLogID(baseID, true));
                 *outPos = {0.0f, 0.0f, 0.0f};
                 Matrix const identity(1.0f, 0.0f, 0.0f,
                                       0.0f, 1.0f, 0.0f,
@@ -504,9 +493,9 @@ void Server_GetLaunchPosition(unsigned int playerID, unsigned int* outObjID, int
         }
         g_Fdump(FDUMP_ERROR,
               "%s(%d) : *** ERROR: The starting_ring %s of player %u is no solar in system "
-              "0x%08x; the ship launches at the saved position\n",
-              SERVER_SPACE_SOURCE, __LINE__, startingRing.GetString(), playerID,
-              g_Players[playerID].SystemID);
+              "%s; the ship launches at the saved position\n",
+              __FILE__, __LINE__, startingRing.GetLogString(), playerID,
+              FormatLogID(g_Players[playerID].SystemID, true));
     }
 
     PlayerData& slot = g_Players[playerID];

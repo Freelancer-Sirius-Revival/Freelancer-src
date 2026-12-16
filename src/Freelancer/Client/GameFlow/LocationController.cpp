@@ -313,9 +313,6 @@ BaseData* LookupClientLocationBase(unsigned baseID)
 // Helpers local to this file.
 namespace
 {
-    char const* const LOCATION_CONTROLLER_CPP =
-        "E:\\FL\\Scratch\\Source\\Client\\Gf\\LocationController.cpp";
-
     // Whether a base entered without a start location from the server logs a warning ([Log]
     // warn_missing_start_location).
     bool s_WarnMissingStartLocation = false;
@@ -338,7 +335,7 @@ namespace
         if (it != s_LocationBaseByID.end())
             return it->second;
         g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Could not find base id %d\n",
-              LOCATION_CONTROLLER_CPP, 0x100, baseID);
+              __FILE__, __LINE__, baseID);
         return nullptr;
     }
 
@@ -349,7 +346,7 @@ namespace
         FLocationBaseEntry* const entry = FindLocationBaseEntry(baseID);
         if (entry == nullptr)
         {
-            DACOM_FatalError(LOCATION_CONTROLLER_CPP, __LINE__,
+            DACOM_FatalError(__FILE__, __LINE__,
                              "The player enters base 0x%08x, which has no base ini file in "
                              "universe.ini; the game cannot go on",
                              baseID);
@@ -366,7 +363,7 @@ namespace
         if (it != s_LocationRooms.end())
             return it->second;
         g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Could not find location id %d\n",
-              LOCATION_CONTROLLER_CPP, 0x110, locationID);
+              __FILE__, __LINE__, locationID);
         return nullptr;
     }
 
@@ -405,7 +402,7 @@ namespace
                 unsigned char* const flag = syncFlags[syncIndex];
                 if (WaitForServerResponse(flag, 5.0f, 60.0f) != SERVER_WAIT_ANSWERED)
                 {
-                    g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", LOCATION_CONTROLLER_CPP, 0x108,
+                    g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", __FILE__, __LINE__,
                           "Synchronization failed\n");
                     *flag = 0;
                 }
@@ -460,7 +457,7 @@ namespace
             unsigned char* const flag = syncFlags[syncIndex];
             if (WaitForServerResponse(flag, 5.0f, 60.0f) != SERVER_WAIT_ANSWERED)
             {
-                g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", LOCATION_CONTROLLER_CPP, 0x108,
+                g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", __FILE__, __LINE__,
                       "Synchronization failed\n");
                 *flag = 0;
             }
@@ -631,7 +628,7 @@ void SetClientLocationBaseStartLocation(unsigned baseID, unsigned locationID)
         g_Fdump(FDUMP_ERROR,
               "%s(%d) : *** ERROR: Start location 0x%08x of base 0x%08x is no room of any base; "
               "the base's start room is used\n",
-              LOCATION_CONTROLLER_CPP, __LINE__, locationID, baseID);
+              __FILE__, __LINE__, locationID, baseID);
         locationID = 0;
     }
     FLocationBaseEntry* const entry = FindLocationBaseEntry(baseID);
@@ -929,7 +926,7 @@ namespace
         if (room == nullptr)
         {
             g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Could not find location %d\n",
-                  LOCATION_CONTROLLER_CPP, 0x120, location);
+                  __FILE__, __LINE__, location);
             return 0;
         }
         FLocationBaseEntry* const entry = FindLocationBaseEntry(room->BaseID);
@@ -973,7 +970,7 @@ void TickClientLocationController(float deltaSeconds)
         g_Fdump(FDUMP_ERROR,
               "%s(%d) : *** ERROR: Room change to location 0x%08x, which is no room of any base, "
               "is refused\n",
-              LOCATION_CONTROLLER_CPP, __LINE__, pending);
+              __FILE__, __LINE__, pending);
         s_LocationPendingRoom = 0;
         s_LocationPendingAudio = false;
         return;
@@ -1015,7 +1012,7 @@ void EnterClientLocationBase(unsigned baseID)
     {
         if (s_WarnMissingStartLocation && GetLocalServerInterface() != nullptr)
         {
-            g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", LOCATION_CONTROLLER_CPP, 0x405,
+            g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", __FILE__, __LINE__,
                   "Failed to get start location\n");
         }
         startLocation = FindLocationBaseEntry(baseID)->Base->StartRoomID;
@@ -1024,7 +1021,7 @@ void EnterClientLocationBase(unsigned baseID)
     // A base with no room to start in cannot be shown.
     if (LookupClientLocationRoom(startLocation) == nullptr)
     {
-        DACOM_FatalError(LOCATION_CONTROLLER_CPP, __LINE__,
+        DACOM_FatalError(__FILE__, __LINE__,
                          "Base 0x%08x has start room 0x%08x, which is no room of the base in its "
                          "base ini file; the game cannot go on",
                          baseID, startLocation);
@@ -1110,7 +1107,7 @@ void ChangeClientLocation(unsigned location)
         else
         {
             g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Could not find location %d\n",
-                  LOCATION_CONTROLLER_CPP, 0x120, location);
+                  __FILE__, __LINE__, location);
             s_LocationCurrentBaseEntry = nullptr;
         }
         s_LocationCurrentRoomEntry = FindLocationRoomEntry(s_LocationCurrentRoom);

@@ -451,7 +451,6 @@ namespace
 // Helpers local to this file.
 namespace
 {
-
     // RemoveAppearanceInstanceValue is in ClientEquipFX.cpp, next to its other caller, the
     // cloak wrapper's notify.
 
@@ -1582,12 +1581,6 @@ void CGameCamera::EnqueueAsteroidFarHelpers()
         &ctx);
 }
 
-// Constants local to this file.
-namespace
-{
-    char const GAMECAM_CPP_PATH[] = "E:\\FL\\Scratch\\Source\\Client\\space\\Gamecam.cpp";
-} // namespace
-
 // Caller: DrawScene. Every TexturePanels instance of the list becomes planet ring nodes. A
 // one-piece ring is one node scored by its zone's exterior distance; a multi-piece ring is one
 // node per piece that survives the camera's sphere test. Near pieces go to bucket 0, far ones
@@ -1665,7 +1658,7 @@ void CGameCamera::EnqueueTexturePanelPieces()
             Vector const* const center = panels->GetPieceCenter(piece);
             if (center == nullptr)
             {
-                g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", GAMECAM_CPP_PATH, 0x1ca,
+                g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", __FILE__, __LINE__,
                       "ring piece returned null position pointer");
             }
 

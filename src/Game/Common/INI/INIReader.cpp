@@ -37,8 +37,6 @@ static_assert(sizeof(BiniParam) == 5, "BINI param is type + 4-byte payload");
 // Helpers local to this file.
 namespace
 {
-    const char INI_SOURCE[] = "E:\\FL\\Scratch\\Source\\Common\\Ini.cpp";
-    const char PARSE_SOURCE[] = "E:\\FL\\Scratch\\Source\\Common\\Parse.cpp";
     const unsigned int BINI_MAGIC = 0x494E4942; // 'BINI'
     const unsigned int BINI_HEADER_BYTES = sizeof(BINI_Header);
     const unsigned int BINI_BLOCK_BYTES = sizeof(BINI_Block);
@@ -125,7 +123,7 @@ namespace
             {
                 g_Fdump(FDUMP_WARNING,
                       "%s(%d) : *** WARNING: ParseNumber: illegal BASE-N digit(s) in argument! '%s'",
-                      PARSE_SOURCE, 0x14e, original);
+                      __FILE__, __LINE__, original);
                 break;
             }
             if (!(frac > 0.0))
@@ -593,7 +591,7 @@ int INIReader::GetLineNum() const
     // BINI has no lines.
     if (m_BiniFlag)
     {
-        g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", INI_SOURCE, 0x1f6,
+        g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", __FILE__, __LINE__,
               "INI_Reader behavior here differs from traditional behavior.");
         return 0;
     }
@@ -922,7 +920,7 @@ bool INIReader::GetValueBool(unsigned int index)
     if (CallDacomStricmp(field, "0") == 0)
         return false;
 
-    g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Invalid bool value %s in .ini file %s\n", INI_SOURCE, 0x126,
+    g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Invalid bool value %s in .ini file %s\n", __FILE__, __LINE__,
           field, m_Text.GetFileName());
     return false;
 }

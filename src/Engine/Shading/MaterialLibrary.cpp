@@ -170,8 +170,7 @@ Genresult DACOM_API CMaterialLibrary::AddMapRule(int key, const char* pattern, c
     _snprintf(message, sizeof(message), "Adding material map: %s:%s:%s",
               key == MAP_RULE_TYPE ? "Type" : "Name", pattern, typeName);
     g_Fdump(FDUMP_NOTICE, "%s(%d) : NOTICE:General:%s",
-          "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\Shading\\Materials\\MaterialLibrary.cpp",
-          0x362, message);
+          __FILE__, __LINE__, message);
     MaterialMapRule rule;
     char typeCopy[64];
     std::strncpy(typeCopy, typeName, sizeof(typeCopy));
@@ -251,10 +250,9 @@ Genresult DACOM_API CMaterialLibrary::LoadFromFileSystem(IFileSystem* fileSystem
 {
     unsigned long* outGroupID = static_cast<unsigned long*>(groupIDOut);
     IFileSystem* files = fileSystem;
-    const char* sourceFile = "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\Shading\\Materials\\MaterialLibrary.cpp";
     if (fileSystem == nullptr)
     {
-        g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s", sourceFile, 0x195,
+        g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s", __FILE__, __LINE__,
               "IFileSystem argument is NULL in MaterialLibrary::load_library");
         return (Genresult)-1;
     }
@@ -342,7 +340,7 @@ Genresult DACOM_API CMaterialLibrary::LoadFromFileSystem(IFileSystem* fileSystem
                         std::snprintf(message, sizeof(message),
                             "Unable to load material '%s' as type '%s'\n", childName, type);
                         g_Fdump(FDUMP_NOTICE, "%s(%d) : NOTICE:General:%s",
-                              sourceFile, 0x1C1, message);
+                              __FILE__, __LINE__, message);
                         NameKey record = {childName, crc};
                         RemoveMaterial(0, &record);
                     }
@@ -1010,8 +1008,7 @@ MaterialLibraryRecord* CMaterialLibrary::CreateGenericRecord(const char* name, c
         std::snprintf(message, sizeof(message),
             "Unable to create material '%s' ('%s', '%s')\n", nameCopy, typeCopy, selectedType);
         g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s",
-            "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\Shading\\Materials\\MaterialLibrary.cpp",
-            0x14F, message);
+            __FILE__, __LINE__, message);
         return nullptr;
     }
     if (created->QueryInterface(IID_IMaterial, (void**)&material) >= 0)
@@ -1105,8 +1102,7 @@ MaterialLibraryRecord* DACOM_API CMaterialLibrary::CreateAfterMap(const char* na
                     "Unable to set super type for '%s' (%s) [%s]\n",
                     nameCopy, typeCopy, selectedType);
                 g_Fdump(FDUMP_NOTICE, "%s(%d) : NOTICE:General:%s",
-                    "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\Shading\\Materials\\MaterialBatcher.cpp",
-                    0x441, message);
+                    __FILE__, __LINE__, message);
             }
             if (batched != nullptr)
                 batched->Release();

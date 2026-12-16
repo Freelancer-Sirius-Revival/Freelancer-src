@@ -135,8 +135,7 @@ namespace AlchemyImpl
             if (std::strcmp(existingName, name) != 0)
             {
                 g_Fdump(FDUMP_ERROR, "%s(%d) : ERROR:General:%s",
-                      "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\Alchemy\\FxNodeLibrary.cpp",
-                      0x43, "Different name generates same Hash");
+                      __FILE__, __LINE__, "Different name generates same Hash");
             }
             return GR_OK;
         }
@@ -318,8 +317,7 @@ namespace AlchemyImpl
                 const std::string message = std::string("Unable to create instance of node \"") +
                     name + "\". Aborting node library load.\n";
                 g_Fdump(FDUMP_ERROR, "%s(%d) : ERROR:General:%s",
-                      "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\Alchemy\\FxNodeLibrary.cpp",
-                      0x3bb, message.c_str());
+                      __FILE__, __LINE__, message.c_str());
                 break;
             }
 
@@ -330,8 +328,7 @@ namespace AlchemyImpl
                 const std::string message = std::string("DACOM class \"") + name +
                     "\" does not implement IFxNode. Aborting node library load.\n";
                 g_Fdump(FDUMP_ERROR, "%s(%d) : ERROR:General:%s",
-                      "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\Alchemy\\FxNodeLibrary.cpp",
-                      0x3c8, message.c_str());
+                      __FILE__, __LINE__, message.c_str());
                 break;
             }
 
@@ -343,8 +340,7 @@ namespace AlchemyImpl
             if (currentName == nullptr || currentName[0] == '\0')
             {
                 g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s",
-                      "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\Alchemy\\FxNodeLibrary.cpp",
-                      0x3d8, "This node has empty name. Alchemy give new name for this node.");
+                      __FILE__, __LINE__, "This node has empty name. Alchemy give new name for this node.");
                 currentName = "unnamed";
                 unsigned long suffix = 0;
                 while (m_Entries->find(library->HashNodeName(currentName)) != m_Entries->end())

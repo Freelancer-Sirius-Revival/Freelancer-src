@@ -826,7 +826,7 @@ void CHUDTarget::DrawViewObject()
     // The Win3D camera back and the saved viewport.
     Win3DApplyCamera(AsCamera(Win3DGetCamera()));
     Win3DSetViewportRect(savedViewport[0], savedViewport[1], savedViewport[2], savedViewport[3],
-                         "E:\\FL\\Scratch\\Source\\Client\\space\\HUD_Target.cpp", 0x642);
+                         __FILE__, __LINE__);
 
     // A flashing sub-target of a CEqObj -- its centre of mass, else the object's position --
     // projected through the view camera gets the bracket.

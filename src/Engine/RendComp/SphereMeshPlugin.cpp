@@ -128,7 +128,7 @@ public:
             file->CloseFile((unsigned long)handle);
         }
         if (!read)
-            FdumpAt(FDUMP_WARNING, FILE_SPHERE_MESH_ARCHETYPE, 0x5F,
+            FdumpAt(FDUMP_WARNING, __FILE__, __LINE__,
                     "SphereMeshArchetype: load: no radius! invalid sphere file?");
 
         desc.Init("Sides", "FileSystem");
@@ -147,7 +147,7 @@ public:
         }
         if (!read)
         {
-            FdumpAt(FDUMP_WARNING, FILE_SPHERE_MESH_ARCHETYPE, 0x63,
+            FdumpAt(FDUMP_WARNING, __FILE__, __LINE__,
                     "SphereMeshArchetype: load: no sides! invalid sphere file?");
             Sides = 0;
         }
@@ -182,7 +182,7 @@ public:
                 if (!read)
                 {
                     FdumpAt(
-                        FDUMP_WARNING, FILE_SPHERE_MESH_ARCHETYPE, 0x78,
+                        FDUMP_WARNING, __FILE__, __LINE__,
                         "SphereMeshArchetype: load: material name not found! invalid sphere file?");
                     MaterialNames[index] = nullptr;
                 }

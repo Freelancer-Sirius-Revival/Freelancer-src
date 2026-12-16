@@ -57,9 +57,6 @@ const float GAME_CAMERA_DEFAULT_HALF_FOV_X_DEG = 35.0f;
 // Helpers local to this file.
 namespace
 {
-    // The source path BeginFrame() and Clear() hand to Win3DSetViewport().
-    const char GAMECAM_CPP[] = "E:\\FL\\Scratch\\Source\\Client\\space\\Gamecam.cpp";
-
     // The six keyboard steering halves CHUDCamera::OnEvent() writes (1.0 / -1.0 while the key
     // is down, 0.0 otherwise) and CHUDCamera::Update() sums into one steering vector.
     float s_HUDKeySteerPosX = 0.0f; // USER_X_ROTATE
@@ -204,7 +201,7 @@ void CGameCamera::BeginFrame()
     if ((m_Flags & (GAME_CAMERA_CLEAR_COLOUR | GAME_CAMERA_CLEAR_DEPTH)) != 0)
         Clear();
 
-    Win3DSetViewport(AsCamera(space), GAMECAM_CPP, 0x85);
+    Win3DSetViewport(AsCamera(space), __FILE__, __LINE__);
     Win3DApplyCamera(AsCamera(space));
 }
 
@@ -247,13 +244,13 @@ void CGameCamera::Clear()
         return;
 
     // The whole surface first.
-    Win3DSetViewport(nullptr, GAMECAM_CPP, 0xb7);
+    Win3DSetViewport(nullptr, __FILE__, __LINE__);
     ClearWin3DBuffers(clearBits);
 
     // After a black full-surface clear, the camera's own viewport gets the real colour.
     if ((m_Flags & GAME_CAMERA_CLEAR_COLOUR) != 0 && barsBlackened)
     {
-        Win3DSetViewport(AsCamera(SpaceCameraOf(this)), GAMECAM_CPP, 0xc0);
+        Win3DSetViewport(AsCamera(SpaceCameraOf(this)), __FILE__, __LINE__);
         Win3DSetPipelineClearColor(red, green, blue, 1.0f);
         ClearWin3DBuffers(WIN3D_CLEAR_COLOUR);
     }

@@ -83,7 +83,7 @@ CAttachedEquip::~CAttachedEquip()
 {
     if (m_Debris != nullptr)
     {
-        g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", CATTACHED_EQUIP_SOURCE, 0x22,
+        g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", __FILE__, __LINE__,
               "Deleting equipment with un-retrieved debris object!");
         m_Debris->Release();
         m_Debris = nullptr;
@@ -199,7 +199,7 @@ void CAttachedEquip::Disconnect()
             if (m_Fate != (int)DamageEntry::SubObjFate::DISAPPEAR &&
                 m_Fate != (int)DamageEntry::SubObjFate::LOOT &&
                 m_Fate != (int)DamageEntry::SubObjFate::FUSE_LOOT)
-                g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", CATTACHED_EQUIP_SOURCE, 0xd1,
+                g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", __FILE__, __LINE__,
                       "Disconnecting equipment with FATE_UNKNOWN, using FATE_DISAPPEAR");
         }
         delete m_Attachment;

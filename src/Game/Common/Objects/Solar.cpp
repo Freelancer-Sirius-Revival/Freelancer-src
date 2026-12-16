@@ -155,8 +155,8 @@ void CSolar::Init(CreateParms const& parms)
             {
                 g_Fdump(FDUMP_ERROR,
                       "%s(%d) : *** ERROR: failed to find animation (%s) in object (%s)\n",
-                      "E:\\FL\\Scratch\\Source\\Common\\CSolar.cpp", 0xe3, openAnimName,
-                      GetArchetype()->Nickname.GetString());
+                      __FILE__, __LINE__, openAnimName,
+                      GetArchetype()->Nickname.GetLogString());
             }
         }
     }
@@ -174,8 +174,8 @@ void CSolar::Init(CreateParms const& parms)
     {
         g_Fdump(FDUMP_ERROR,
               "%s(%d) : *** ERROR: %s is dockable, but doesn't have a valid base or system to go to ",
-              "E:\\FL\\Scratch\\Source\\Common\\CSolar.cpp", 0x6d,
-              parms.NicknameSrc.GetString());
+              __FILE__, __LINE__,
+              parms.NicknameSrc.GetLogString());
     }
 
     unsigned const knownTypes =
@@ -211,8 +211,8 @@ void CSolar::InitContinualAnim(char const* animName)
         m_ContinualAnims.pop_front();
         g_Fdump(FDUMP_ERROR,
               "%s(%d) : *** ERROR: failed to find animation (%s) in object (%s)\n",
-              "E:\\FL\\Scratch\\Source\\Common\\CSolar.cpp", 0x194, animName,
-              GetArchetype()->Nickname.GetString());
+              __FILE__, __LINE__, animName,
+              GetArchetype()->Nickname.GetLogString());
         return;
     }
 
@@ -248,7 +248,7 @@ void CSolar::CachePhysicalProps()
         return;
     }
 
-    g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", "E:\\FL\\Scratch\\Source\\Common\\CSolar.cpp", 200,
+    g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", __FILE__, __LINE__,
           "Missing ivp_real in CSimple::cache_physical_props()");
     CSimple::CachePhysicalProps();
 }
@@ -428,9 +428,9 @@ void CSolar::InitPhysics(Vector const& velocity, Vector const& angularVelocity)
         else
         {
             g_Fdump(FDUMP_ERROR,
-                  "%s(%d) : *** ERROR: Solar archetype 0x%08x has the sphere model %s and no "
+                  "%s(%d) : *** ERROR: Solar archetype %s has the sphere model %s and no "
                   "positive solar_radius; the solar has no physics body\n",
-                  "E:\\FL\\Scratch\\Source\\Common\\CSolar.cpp", __LINE__, solarArch->GetID(),
+                  __FILE__, __LINE__, solarArch->Nickname.GetLogString(),
                   solarArch->DAArchetype.Value);
         }
     }
@@ -459,8 +459,8 @@ void CSolar::ConfigureSystemGate(char const* animName)
 
     g_Fdump(FDUMP_ERROR,
           "%s(%d) : *** ERROR: failed to find animation (%s) in object (%s)\n",
-          "E:\\FL\\Scratch\\Source\\Common\\CSolar.cpp", 0xe3, animName,
-          GetArchetype()->Nickname.GetString());
+          __FILE__, __LINE__, animName,
+          GetArchetype()->Nickname.GetLogString());
 }
 
 // Retail: 0x062b7a70
@@ -570,8 +570,7 @@ ObjActivateResult CSolar::Activate(bool on, unsigned dockIndex)
     {
         if (dockIndex != 0)
         {
-            g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", "E:\\FL\\Scratch\\Source\\Common\\CSolar.cpp",
-                  0x15c, "UHH index not 0");
+            g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", __FILE__, __LINE__, "UHH index not 0");
         }
         unsigned char const oldDirection = m_GateAnimDirection;
         m_GateAnimDirection = on ? 1 : 0;
@@ -600,8 +599,12 @@ bool CSolar::GetActivateState(std::vector<bool>& outStates)
 // Retail: 0x062b7f00
 CEquip* CSolar::AllocEquip(unsigned short equipID, Archetype::CEquipmentArchetype* arch, bool missionFlag)
 {
-    // No null test on arch.
-    if (arch->GetClassType() == Archetype::A_CLASS_TRADE_LANE)
+    // Dockable battleships share ship loadouts. Only a moving ship needs the engine.
+    auto const classType = arch->GetClassType();
+    if (classType == Archetype::A_CLASS_ENGINE)
+        return nullptr;
+
+    if (classType == Archetype::A_CLASS_TRADE_LANE)
     {
         // A null block falls through to CEqObj::AllocEquip.
         CETradeLaneEquip* const equip = new CETradeLaneEquip(
@@ -678,17 +681,17 @@ bool CSolar::ReadObj(INIReader& reader, Archetype::CSolarArchetype*& outArch, Cr
         if (reader.IsValue("archetype"))
         {
             IDString archName;
-            archName.ID = CreateID(reader.GetValueString());
+            archName.ID = CreateNicknameID(reader.GetValueString());
             // GetAsteroidID, as the original calls it; it has the same body as GetSolarID.
             unsigned const archID = Archetype::GetAsteroidID(archName);
             outArch = Archetype::GetSolar(archID);
             if (outArch == nullptr)
             {
-                char const* const nickStr = parms.NicknameSrc.GetString();
-                char const* const archStr = archName.GetString();
+                char const* const nickStr = parms.NicknameSrc.GetLogString();
+                char const* const archStr = archName.GetLogString();
                 g_Fdump(FDUMP_WARNING,
                       "%s(%d) : *** WARNING: Archetype \"%s\" not found while reading Solar object \"%s\"\n",
-                      "E:\\FL\\Scratch\\Source\\Common\\CSolar.cpp", 0x1da, archStr, nickStr);
+                      __FILE__, __LINE__, archStr, nickStr);
                 return false;
             }
 
@@ -697,7 +700,7 @@ bool CSolar::ReadObj(INIReader& reader, Archetype::CSolarArchetype*& outArch, Cr
         }
         else if (reader.IsValue("nickname"))
         {
-            unsigned const nickID = CreateID(reader.GetValueString());
+            unsigned const nickID = CreateNicknameID(reader.GetValueString());
             parms.NicknameSrc.ID = nickID;
             parms.ID = nickID;
         }
@@ -736,7 +739,7 @@ bool CSolar::ReadObj(INIReader& reader, Archetype::CSolarArchetype*& outArch, Cr
             if ((systemID & FLIDMaker::ID_VALUE_MASK) == 0)
             {
                 g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Jumpgate has invalid destination: %s\n",
-                      "E:\\FL\\Scratch\\Source\\Common\\CSolar.cpp", 0x218, reader.GetValueString(0));
+                      __FILE__, __LINE__, reader.GetValueString(0));
             }
             parms.DestGateID = CreateID(reader.GetValueString(1));
         }
@@ -748,7 +751,7 @@ bool CSolar::ReadObj(INIReader& reader, Archetype::CSolarArchetype*& outArch, Cr
             if (baseID == 0)
             {
                 g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Could not find base %s for solar object.",
-                      "E:\\FL\\Scratch\\Source\\Common\\CSolar.cpp", 0x224, baseName);
+                      __FILE__, __LINE__, baseName);
             }
         }
         else if (reader.IsValue("dock_with"))
@@ -759,12 +762,12 @@ bool CSolar::ReadObj(INIReader& reader, Archetype::CSolarArchetype*& outArch, Cr
             if (baseID == 0)
             {
                 g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Could not find docking target %s for solar object.",
-                      "E:\\FL\\Scratch\\Source\\Common\\CSolar.cpp", 0x22c, baseName);
+                      __FILE__, __LINE__, baseName);
             }
         }
         else if (reader.IsValue("loadout"))
         {
-            loadoutID.ID = CreateID(reader.GetValueString());
+            loadoutID.ID = CreateNicknameID(reader.GetValueString());
         }
         else if (reader.IsValue("atmosphere_range"))
         {
@@ -808,7 +811,7 @@ bool CSolar::ReadObj(INIReader& reader, Archetype::CSolarArchetype*& outArch, Cr
                 else
                 {
                     g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: space costume head %s does not exist\n",
-                          "E:\\FL\\Scratch\\Source\\Common\\CSolar.cpp", 0x25e, reader.GetValueString(0));
+                          __FILE__, __LINE__, reader.GetValueString(0));
                 }
             }
             if (!reader.IsValueEmpty(1) && reader.GetValueString(1)[0] != '\0')
@@ -821,7 +824,7 @@ bool CSolar::ReadObj(INIReader& reader, Archetype::CSolarArchetype*& outArch, Cr
                 else
                 {
                     g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: space costume body %s does not exist\n",
-                          "E:\\FL\\Scratch\\Source\\Common\\CSolar.cpp", 0x26f, reader.GetValueString(1));
+                          __FILE__, __LINE__, reader.GetValueString(1));
                 }
             }
             // Every further value is an accessory. The original stores FindAccessory's result
@@ -843,7 +846,7 @@ bool CSolar::ReadObj(INIReader& reader, Archetype::CSolarArchetype*& outArch, Cr
             if (costumeOut->PartIDs[COSTUME_BODY] == 0)
             {
                 g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: space costume malformed %s",
-                      "E:\\FL\\Scratch\\Source\\Common\\CSolar.cpp", 0x27c, reader.GetValueString());
+                      __FILE__, __LINE__, reader.GetValueString());
             }
         }
         else if (reader.IsValue("voice"))
@@ -863,27 +866,27 @@ bool CSolar::ReadObj(INIReader& reader, Archetype::CSolarArchetype*& outArch, Cr
         // Arguments fetched in the original's order.
         char const* const fileName = reader.GetFileName();
         int const atmosphereInt = (int)parms.AtmosphereRange;
-        char const* const archStr = outArch->Nickname.GetString();
+        char const* const archStr = outArch->Nickname.GetLogString();
         g_Fdump(FDUMP_ERROR,
               "%s(%d) : *** ERROR: Solar with Archetype(%s) is larger than atmosphere %df in INI File(%s)!",
-              "E:\\FL\\Scratch\\Source\\Common\\CSolar.cpp", 0x289, archStr, atmosphereInt, fileName);
+              __FILE__, __LINE__, archStr, atmosphereInt, fileName);
     }
 
     if (outArch == nullptr)
     {
         char const* const fileName = reader.GetFileName();
-        char const* const nickStr = parms.NicknameSrc.GetString();
+        char const* const nickStr = parms.NicknameSrc.GetLogString();
         g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Solar with Nickname(%s) missing archetype in INI File(%s)!",
-              "E:\\FL\\Scratch\\Source\\Common\\CSolar.cpp", 0x291, nickStr, fileName);
+              __FILE__, __LINE__, nickStr, fileName);
         return false;
     }
 
     if (parms.NicknameSrc.IsEmpty())
     {
         char const* const fileName = reader.GetFileName();
-        char const* const archStr = outArch->Nickname.GetString();
+        char const* const archStr = outArch->Nickname.GetLogString();
         g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Solar with Archetype(%s) missing nickname in INI File(%s)!",
-              "E:\\FL\\Scratch\\Source\\Common\\CSolar.cpp", 0x296, archStr, fileName);
+              __FILE__, __LINE__, archStr, fileName);
         return false;
     }
 
@@ -894,7 +897,7 @@ bool CSolar::ReadObj(INIReader& reader, Archetype::CSolarArchetype*& outArch, Cr
     if (vibeID == (unsigned)-1)
     {
         g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Failed to read reputation information for solar(%s)!",
-              "E:\\FL\\Scratch\\Source\\Common\\CSolar.cpp", 0x2a3, parms.NicknameSrc.GetString());
+              __FILE__, __LINE__, parms.NicknameSrc.GetLogString());
         return false;
     }
 
@@ -911,10 +914,10 @@ bool CSolar::ReadObj(INIReader& reader, Archetype::CSolarArchetype*& outArch, Cr
         else
         {
             // Not fatal.
-            char const* const loadoutStr = loadoutID.GetString();
-            char const* const nickStr = parms.NicknameSrc.GetString();
+            char const* const loadoutStr = loadoutID.GetLogString();
+            char const* const nickStr = parms.NicknameSrc.GetLogString();
             g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s: Unable to find [Loadout] %s.",
-                  "E:\\FL\\Scratch\\Source\\Common\\CSolar.cpp", 0x2c9, nickStr, loadoutStr);
+                  __FILE__, __LINE__, nickStr, loadoutStr);
         }
     }
 

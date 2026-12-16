@@ -106,7 +106,7 @@ namespace Archetype
                 {
                     s_ArchLODWarned = 1;
                     g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s",
-                          "E:\\FL\\Scratch\\Source\\Client\\cmn\\ArchLod.cpp", 0x6a, message);
+                          __FILE__, __LINE__, message);
                 }
             }
 
@@ -155,7 +155,7 @@ namespace Archetype
                     if ((double)raw[index + 1] < 0.0)
                     {
                         g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s",
-                              "E:\\FL\\Scratch\\Source\\Client\\cmn\\ArchLod.cpp", 0xa0,
+                              __FILE__, __LINE__,
                               "top lod specified more than the number of lods in the file???");
                         break;
                     }

@@ -49,9 +49,6 @@
 // Helpers local to this file.
 namespace
 {
-    // CliAsteroid.cpp's FDUMP file argument.
-    char const CLI_ASTEROID_SOURCE_FILE[] = "E:\\FL\\Scratch\\Source\\Client\\Space\\CliAsteroid.cpp";
-
     // 1/32768, the rand() scale.
     constexpr float RAND_SCALE = 3.0517578125e-05f;
     // 1/16384 (twice the rand() scale).
@@ -219,7 +216,7 @@ void CCliDynamicAsteroidGameobj::Explode(Vector const* pos)
         return;
     if (m_ExplosionArch->Process != Archetype::Explosion::PROCESS_NONE)
     {
-        g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", CLI_ASTEROID_SOURCE_FILE, 0x84c,
+        g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", __FILE__, __LINE__,
               "Explosion process for dynamic asteroid should be set to NONE");
         return;
     }
@@ -339,7 +336,7 @@ CliDynamicAsteroid* CliDynamicAsteroid::Construct(CmnAsteroid::AsteroidField* cm
     m_Mesh = nullptr;
     if (this->m_CmnField == nullptr)
     {
-        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", CLI_ASTEROID_SOURCE_FILE, 0x8ab,
+        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", __FILE__, __LINE__,
               "NULL common field passed to dynamic asteroid manager");
     }
     return this;
@@ -405,7 +402,7 @@ void CliDynamicAsteroid::ParseINI(INIReader& reader)
             {
                 g_Fdump(FDUMP_WARNING,
                       "%s(%d) : *** WARNING: dynamic asteroid archetype (%s) not found",
-                      CLI_ASTEROID_SOURCE_FILE, 0x8cb, name);
+                      __FILE__, __LINE__, name);
             }
             if (m_Arch != nullptr)
             {
@@ -667,12 +664,12 @@ void CliDynamicAsteroid::Update(CSpaceCamera* cam, float dt,
             m_SlotPtrs[index] = Spawn();
         if (m_SlotPtrs[index] == nullptr)
         {
-            g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", CLI_ASTEROID_SOURCE_FILE, 0x986,
+            g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", __FILE__, __LINE__,
                   "dynamic asteroid not created");
         }
         if (m_SlotPtrs[index]->m_Placed != 0)
         {
-            g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", CLI_ASTEROID_SOURCE_FILE, 0x988,
+            g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", __FILE__, __LINE__,
                   "dynamic asteroid should be flagged as !valid_pos");
         }
 
@@ -707,7 +704,7 @@ void CliDynamicAsteroid::Update(CSpaceCamera* cam, float dt,
             live = true;
         if (live)
         {
-            g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", CLI_ASTEROID_SOURCE_FILE, 0x87c,
+            g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", __FILE__, __LINE__,
                   "dynamic asteroid effect already created");
             go->RemoveEffect(&go->m_Companion);
         }
@@ -757,7 +754,7 @@ void CliDynamicAsteroid::Draw(CSpaceCamera* cam, unsigned char* ambientDone, Cli
     if (vbMgr->LockVertexMemory((unsigned int)m_MeshDesc.SrcFvf,
                                 (unsigned int)m_MeshDesc.SrcCount, &lock) < 0)
     {
-        g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", CLI_ASTEROID_SOURCE_FILE, 0x9bd,
+        g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", __FILE__, __LINE__,
               "could not lock the vertex buffer for dynamic asteroids");
         return;
     }

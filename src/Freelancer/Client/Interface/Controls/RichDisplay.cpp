@@ -33,9 +33,6 @@
 // Helpers local to this file.
 namespace
 {
-    // The source path the error messages name.
-    char const* const RICH_DISPLAY_CPP = "E:\\FL\\Scratch\\Source\\Client\\Interface\\RichDisplay.cpp";
-
     // The key record modifier bits the formatting keys take as Control held: KEY_MOD_CONTROL
     // (KeyMap.h) and the bit above it, which the key records never set.
     constexpr unsigned CONTROL_MODIFIER_MASK = 0xc;
@@ -383,7 +380,7 @@ void CBaseRichTextWin::Draw()
             if (result == 0)
                 m_SurfaceDirty = 0;
             else
-                g_Fdump(FDUMP_ERROR, "%s(%d) : ERROR:General:%s", RICH_DISPLAY_CPP, 0x5a1,
+                g_Fdump(FDUMP_ERROR, "%s(%d) : ERROR:General:%s", __FILE__, __LINE__,
                       "Failed to set BigImage from a buffer.\n");
         }
         operator delete(buffer);
@@ -874,12 +871,12 @@ void CBaseRichTextWin::EnsureSurface()
             }
             if (instance->QueryInterface(
                     IID_IBigImage2, reinterpret_cast<void**>(&m_Image)) != 0)
-                g_Fdump(FDUMP_ERROR, "%s(%d) : ERROR:General:%s", RICH_DISPLAY_CPP, 0x3c7,
+                g_Fdump(FDUMP_ERROR, "%s(%d) : ERROR:General:%s", __FILE__, __LINE__,
                       "Failed to query IBigImage2 interface.\n");
         }
         else
         {
-            g_Fdump(FDUMP_ERROR, "%s(%d) : ERROR:General:%s", RICH_DISPLAY_CPP, 0x3cc,
+            g_Fdump(FDUMP_ERROR, "%s(%d) : ERROR:General:%s", __FILE__, __LINE__,
                   "Failed to create BigImage instance.\n");
         }
         operator delete(buffer);

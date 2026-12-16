@@ -13,6 +13,7 @@
 #include "FLServerApp.h"
 
 #include "DACOM/DACOM.h"
+#include "DACOM/LogSource.h"
 
 #include <algorithm>
 #include <cstdarg>
@@ -197,6 +198,8 @@ int __cdecl ServerLogf(ErrorCode code, const char* format, ...)
 	va_start(args, format);
 	_vsnprintf(s_LogBuffer, 0x400, format, args);
 	va_end(args);
+	s_LogBuffer[sizeof(s_LogBuffer) - 1] = '\0';
+	TrimLogSourcePath(s_LogBuffer);
 	size_t length = strlen(s_LogBuffer);
 	// An empty line gets the '\n' too; the original decides that by reading the zero byte
 	// before the buffer.

@@ -70,9 +70,6 @@
 // Helpers local to this file.
 namespace
 {
-    // The source path RoomControl.cpp hands FDUMP and Win3DSetViewport.
-    char const ROOM_CONTROL_CPP[] = "E:\\FL\\Scratch\\Source\\Client\\gf\\RoomControl.cpp";
-
     // The RoomData camera installed on the room camera: its frame as one transform, then its
     // half fov, near and far planes as they are.
     void InstallRoomDataCamera(CRoomCamera* camera, RoomCameraInfo const& info)
@@ -1569,7 +1566,7 @@ void CRoomRuntime::StartAnimations()
         if (script == -1)
         {
             g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: animation name %s is not present in room mesh",
-                  ROOM_CONTROL_CPP, 0xed, name);
+                  __FILE__, __LINE__, name);
             continue;
         }
         unsigned long const playback = m_Scripts.Play(m_MainInstance, script);
@@ -1887,8 +1884,7 @@ void CRoomRuntime::DrawObject(CRoomObject* object)
     }
     else
     {
-        g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: Invalid render type %d\n", ROOM_CONTROL_CPP,
-              0x6d1, mode);
+        g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: Invalid render type %d\n", __FILE__, __LINE__, mode);
     }
 
     // SetDirectionalLightEnabled(0) again.
@@ -1972,7 +1968,7 @@ void CRoomRuntime::Draw()
 {
     RoomBatcherBegin();
 
-    Win3DSetViewport(m_Camera, ROOM_CONTROL_CPP, 0x748);
+    Win3DSetViewport(m_Camera, __FILE__, __LINE__);
     Win3DApplyCamera(m_Camera);
     Win3DSetDepthFunc(2);
     Win3DEnable(WIN3D_DEPTH_TEST);

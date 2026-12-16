@@ -76,8 +76,8 @@ void SpaceObj_BuildTransportLoadout(Archetype::CShipArchetype const* arch,
             if (pod == nullptr) {
                 g_Fdump(FDUMP_WARNING,
                       "%s(%d) : *** WARNING: Equipment(%s) has no pod_appearance.  Transport loadout aborted.",
-                      "E:\\FL\\Scratch\\Source\\Server\\SrvMisc.cpp", 0x3a,
-                      equipment->Nickname.GetString());
+                      __FILE__, __LINE__,
+                      equipment->Nickname.GetLogString());
                 return;
             }
             // Divided in double and truncated; both operands fit a double exactly, so this

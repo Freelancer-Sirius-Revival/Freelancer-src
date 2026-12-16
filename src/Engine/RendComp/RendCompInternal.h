@@ -1,5 +1,5 @@
 // Internal declarations of the renderer module: the render plugin and LOD set records, the
-// shared VMesh data, group and key types, the retail FDUMP source paths, and the shared helper
+// shared VMesh data, group and key types, and the shared helper
 // and global declarations (render pipeline, material library, math engine accessors).
 //
 // The TriMesh types are in TriMeshArch.h. The public interfaces are in src/include/RendComp/RendComp.h.
@@ -30,28 +30,6 @@ enum MeshBoxIndex : int
     MESH_BOX_MIN_Z = 5,
     MESH_BOX_COUNT = 6,
 };
-
-// Retail __FILE__ strings, each passed as FDUMP's file argument by the functions of its source file.
-// The TriMesh plugin destructor.
-static const char* const FILE_TRI_MESH =
-    "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\RendComp\\TriMesh\\TriMesh.cpp";
-// The TriMesh loader.
-static const char* const FILE_TRI_MESH_ARCHETYPE =
-    "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\RendComp\\TriMesh\\TriMeshArchetype.cpp";
-// Every RenderManager FDUMP.
-static const char* const FILE_RENDER_MGR =
-    "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\RendComp\\RenderMgr.cpp";
-static const char* const FILE_VMESH_DATA =
-    "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\RendComp\\VMesh\\VMeshData.cpp";
-static const char* const FILE_VMESH_LIBRARY =
-    "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\RendComp\\VMesh\\VMeshLibrary.cpp";
-static const char* const FILE_VMESH_WIRE =
-    "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\RendComp\\VMesh\\VMeshWire.cpp";
-static const char* const FILE_VM_PART_ARCH =
-    "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\RendComp\\VMesh\\VMPartArch.cpp";
-// The sphere archetype load.
-static const char* const FILE_SPHERE_MESH_ARCHETYPE =
-    "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\RendComp\\SphereMesh\\SphereMeshArchetype.cpp";
 
 static const unsigned long REGISTER_PRIORITY = 0x80000000;
 static const unsigned long HANDLE_FAIL = 0xFFFFFFFF;

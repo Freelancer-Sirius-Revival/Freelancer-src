@@ -24,7 +24,6 @@
 
 namespace Exclusion
 {
-
 // --- AsteroidExclusionZone ---
 
 // Retail: 0x062bc480
@@ -177,7 +176,7 @@ bool NebulaExclusionZone::SetZone(Universe::IZone const* zone, Universe::IZone c
     {
         g_Fdump(FDUMP_ERROR,
             "%s(%d) : *** ERROR: DATA ERROR: nebula exclusion zones may only be SPHERE shaped\n %u is not a sphere zone",
-            "E:\\FL\\Scratch\\Source\\Common\\ExclusionZoneMgr.cpp", 0x1e9, zone->GetID());
+            __FILE__, __LINE__, zone->GetID());
     }
 
     // A float copy is kept for the return test; the 1.0 test runs on the unrounded x87 value.
@@ -194,11 +193,11 @@ bool NebulaExclusionZone::SetZone(Universe::IZone const* zone, Universe::IZone c
     parentID.ID = parent->GetID();
     IDString zoneID;
     zoneID.ID = zone->GetID();
-    char const* const parentText = parentID.GetString();
-    char const* const zoneText = zoneID.GetString();
+    char const* const parentText = parentID.GetLogString();
+    char const* const zoneText = zoneID.GetLogString();
     g_Fdump(FDUMP_ERROR,
         "%s(%d) : *** ERROR: DATA ERROR: nebula exclusion zone (%s) is not fully inside nebula zone (%s)\n",
-        "E:\\FL\\Scratch\\Source\\Common\\ExclusionZoneMgr.cpp", 0x1f5, zoneText, parentText);
+        __FILE__, __LINE__, zoneText, parentText);
 
     return inside > 0.0f;
 }
@@ -611,12 +610,12 @@ void CNebulaExclusionZoneMgr::push_back(Universe::IZone const* zone, Universe::I
     {
         g_Fdump(FDUMP_ERROR,
             "%s(%d) : *** ERROR: DATA ERROR: edge fraction must be added to exclusion zone %u inorder for transitions to work",
-            "E:\\FL\\Scratch\\Source\\Common\\ExclusionZoneMgr.cpp", 0x170, zone->GetID());
+            __FILE__, __LINE__, zone->GetID());
     }
     if (!inside)
     {
         g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: DATA ERROR: exclusion zone %u not inside nebula",
-            "E:\\FL\\Scratch\\Source\\Common\\ExclusionZoneMgr.cpp", 0x176, zone->GetID());
+            __FILE__, __LINE__, zone->GetID());
     }
 }
 

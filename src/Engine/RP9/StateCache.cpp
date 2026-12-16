@@ -18,9 +18,6 @@
 // Types and helpers local to this file.
 namespace
 {
-    const char SRC_STATE_CACHE[] =
-        "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\RenderPipeline\\StateCache.cpp";
-
     // IDirect3DDevice8::GetTextureStageState with a D3D8 type number.
     HRESULT Rp9GetStageState(IDirect3DDevice9* device, DWORD stage, unsigned long d3D8Type,
                              DWORD* out)
@@ -119,7 +116,7 @@ namespace
             _snprintf(text, sizeof(text), " exceeded 64 allocated lights. now at: %d",
                       (int)newSize);
             text[sizeof(text) - 1] = '\0';
-            Rp9Fdump(FDUMP_WARNING, 0x7c, "WARNING", text, SRC_STATE_CACHE);
+            Rp9Fdump(FDUMP_WARNING, __LINE__, "WARNING", text, __FILE__);
         }
         if (s_LightIndexUsed >= s_LightIndexNext)
         {
@@ -229,7 +226,7 @@ unsigned char Rp9LightManager::GetEnable(unsigned long handle)
     Rp9LightRecord* record = LightFind(handle);
     if (record == nullptr)
     {
-        Rp9Fdump(FDUMP_NOTICE, 0x14b, "NOTICE", "light not found", SRC_STATE_CACHE);
+        Rp9Fdump(FDUMP_NOTICE, __LINE__, "NOTICE", "light not found", __FILE__);
         return 0;
     }
     return record->WantEnabled;
@@ -240,7 +237,7 @@ bool Rp9LightManager::Update(unsigned long handle)
     Rp9LightRecord* record = LightFind(handle);
     if (record == nullptr)
     {
-        Rp9Fdump(FDUMP_NOTICE, 0x157, "NOTICE", "light not found", SRC_STATE_CACHE);
+        Rp9Fdump(FDUMP_NOTICE, __LINE__, "NOTICE", "light not found", __FILE__);
         return false;
     }
     record->DataDirty = 1;
@@ -388,8 +385,8 @@ bool Rp9RenderStateCache::MarkDirty(unsigned int stateID, unsigned long value)
         else if (!s_RsQueueOverflowReported)
         {
             s_RsQueueOverflowReported = true;
-            Rp9Fdump(FDUMP_ERROR, 0x41, "ERROR",
-                     "critical error: too many renderstate requests", SRC_STATE_CACHE);
+            Rp9Fdump(FDUMP_ERROR, __LINE__, "ERROR",
+                     "critical error: too many renderstate requests", __FILE__);
         }
     }
     entry.Pending = value;

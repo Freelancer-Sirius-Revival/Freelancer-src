@@ -210,7 +210,7 @@ CGameLight* CGameLight::CreatePoint(Vector const* pos3, unsigned char const rgb[
     // The original passes the range as a double for this %d; here it is an int (truncated).
     // Not reached: Enable always succeeds (CEngineLight::Enable).
     g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: Could not load light of range %d",
-          "E:\\FL\\Scratch\\Source\\Client\\space\\gamelit.cpp", 0x203,
+          __FILE__, __LINE__,
           (int)range);
     return nullptr;
 }

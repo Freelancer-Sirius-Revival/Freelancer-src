@@ -53,7 +53,6 @@ namespace
     constexpr float EFFECT_FLOAT_ZERO = 0.0f;
     constexpr float EFFECT_FLOAT_ONE = 1.0f;
 
-    const char EFFECT_CPP[] = "E:\\FL\\Scratch\\Source\\Client\\space\\Effect.cpp";
 
     // The longest remaining run time Kill() leaves a particle effect for its live particles.
     float s_KillRunTime = 1.0f;
@@ -172,7 +171,7 @@ unsigned char CParticleEffect::CreateAlchemyNodes()
         g_Fdump(FDUMP_WARNING,
               "%s(%d) : *** WARNING: ParticleEffect::start_effect: couldnt create ale.tree "
               "for %s",
-              "E:\\FL\\Scratch\\Source\\Client\\space\\Effect.cpp", 0x3dc, Vis->Nickname);
+              __FILE__, __LINE__, Vis->Nickname);
         m_ParticleFlags = (unsigned char)(m_ParticleFlags & ~PARTICLE_FLAG_STARTED);
         return 0;
     }
@@ -192,14 +191,14 @@ unsigned char CParticleEffect::CreateAlchemyNodes()
         {
             // No flag change.
             g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: could not find alchemy effect (%s) in file (%s)",
-                  "E:\\FL\\Scratch\\Source\\Client\\space\\Effect.cpp", 0x3eb, Vis->Nickname,
+                  __FILE__, __LINE__, Vis->Nickname,
                   Vis->AlchemyPath);
             return 0;
         }
         g_Fdump(FDUMP_ERROR,
               "%s(%d) : *** ERROR: ParticleEffect::start_effect: couldnt create ale.eff "
               "(%s) in file (%s) ... Effect is most likely corrupted",
-              "E:\\FL\\Scratch\\Source\\Client\\space\\Effect.cpp", 0x3f0,
+              __FILE__, __LINE__,
               Vis->Nickname, Vis->AlchemyPath);
         m_ParticleFlags = (unsigned char)(m_ParticleFlags & ~PARTICLE_FLAG_STARTED);
         return 0;
@@ -225,7 +224,7 @@ unsigned char CParticleEffect::Start(EffectArch* effectArch)
 
     if (effectArch == nullptr)
     {
-        g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", EFFECT_CPP, 0x37c,
+        g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", __FILE__, __LINE__,
               "ParticleEffect::start_effect: archetype invalid (null archetype passed "
               "specified)");
         Kill();
@@ -258,8 +257,7 @@ unsigned char CParticleEffect::Start(EffectArch* effectArch)
     if (typeInfo == nullptr)
     {
         // The name comes from the Vis already set, not from the arch.
-        g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: no type info specified for %s", EFFECT_CPP,
-              0x395, Vis->Nickname);
+        g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: no type info specified for %s", __FILE__, __LINE__, Vis->Nickname);
         Kill();
         return 0;
     }
@@ -281,7 +279,7 @@ unsigned char CParticleEffect::Start(EffectArch* effectArch)
 
     if (Vis == nullptr)
     {
-        g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", EFFECT_CPP, 0x3b0,
+        g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", __FILE__, __LINE__,
               "ParticleEffect::start_effect: archetype invalid (no visarch specified)");
         Kill();
         return 0;
@@ -491,7 +489,7 @@ unsigned char CParticleEffect::TickDraw(float dt, CSpaceCamera* cam)
         EffectTypeInfoByIndex((int)EffectTypeID);
     if (typeInfo == nullptr)
     {
-        g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", EFFECT_CPP, 0x4c8,
+        g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", __FILE__, __LINE__,
               "effect shouldnt have gotten created w/o type info");
         return 0;
     }
@@ -539,7 +537,7 @@ void CParticleEffect::SetLOD(float lod)
     IFxEffect* const fx = m_FXEffect;
     if (fx == nullptr)
     {
-        g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", EFFECT_CPP, 0x511,
+        g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", __FILE__, __LINE__,
               "Trying to set LOD on effect that does not exist - ADO");
         return;
     }

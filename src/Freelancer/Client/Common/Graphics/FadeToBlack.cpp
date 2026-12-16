@@ -41,10 +41,6 @@ namespace
     const double FADE_OPAQUE_COMPARE = 0.999;
     const float FADE_OPAQUE_THRESHOLD = 0.999f;
 
-    // The source file and line handed to the viewport call.
-    const char FADE_SOURCE[] = "E:\\FL\\Scratch\\Source\\Client\\cmn\\FadeToBlack.cpp";
-    const int FADE_DRAW_LINE = 0xb4;
-
     void ResetColourToDefault()
     {
         s_FadeColour.r = FADE_DEFAULT_COLOUR.r;
@@ -238,7 +234,7 @@ void DrawFade(ICamera* cam)
         return;
 
     Win3DSetOrtho2D();
-    Win3DSetViewport(nullptr, FADE_SOURCE, FADE_DRAW_LINE);
+    Win3DSetViewport(nullptr, __FILE__, __LINE__);
 
     // Blending goes on only while the fade is see-through.
     if (level < FADE_OPAQUE_THRESHOLD)

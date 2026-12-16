@@ -41,8 +41,6 @@ namespace
         return MathEngineCached(s_DamageIndicatorMath);
     }
 
-    char const DAMAGE_INDICATOR_CPP[] =
-        "E:\\FL\\Scratch\\Source\\Client\\Space\\HUD_DamageIndicator.cpp";
     char const DAMAGE_BOTTOM_MESH[] = "interface\\hud\\HUD_damagebottom.3db";
 
     // The keys of [DamageIndicator]. s_FlashSeconds is both the flash a hit adds and Draw()'s
@@ -225,7 +223,7 @@ HUDDamageIndicatorPart::HUDDamageIndicatorPart(char const* path, float degrees)
     if (!Holder.HasInstance())
     {
         g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: HUD_DamageIndicator is missing: %s.",
-              DAMAGE_INDICATOR_CPP, 0xf7, path);
+              __FILE__, __LINE__, path);
     }
 
     // The sine takes the angle rounded to float; the cosine takes the unrounded product.

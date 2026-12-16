@@ -39,9 +39,6 @@
 // Helpers local to this file.
 namespace
 {
-    // The file name every FDUMP of this unit passes.
-    char const* const SCRIPT_FILE = "E:\\FL\\Scratch\\Source\\Client\\Gf\\Script.cpp";
-
     ThornEntitySnap const* EntitySnap(IScriptEngine* engine, int index)
     {
         return static_cast<ThornEntitySnap const*>(engine->GetEntityDesc(index));
@@ -254,7 +251,7 @@ void GFScript::ApplySpecialMarker(ThornEntitySnap const* snap, CThornComponent* 
         g_Fdump(FDUMP_ERROR,
               "%s(%d) : *** ERROR: Generic script %s applied on trigger %s uses special marker %s "
               "mapping to %s which not exist in setpoint layer\n",
-              SCRIPT_FILE, 0x80, m_ScriptFile, m_Name, entityName, mapped);
+              __FILE__, __LINE__, m_ScriptFile, m_Name, entityName, mapped);
         return;
     }
 
@@ -337,7 +334,7 @@ void GFScript::ApplySpecialCamera(ThornEntitySnap const* snap, CThornComponent* 
         g_Fdump(FDUMP_ERROR,
               "%s(%d) : *** ERROR: Cannot find remapped special camera %s implied by special "
               "camera name %s and character hardpoint name %s\n",
-              SCRIPT_FILE, 0x121, mapped, entityName, m_Name);
+              __FILE__, __LINE__, mapped, entityName, m_Name);
         return;
     }
 
@@ -504,7 +501,7 @@ CThornComponent* GFScript::SpawnSound(int index, ThornEntitySnap const* snap)
         {
             g_Fdump(FDUMP_ERROR,
                   "%s(%d) : *** ERROR: Voice profile sound %s in script %s needs a speaker property",
-                  SCRIPT_FILE, 0x21f, snap->TemplateName, m_ScriptFile);
+                  __FILE__, __LINE__, snap->TemplateName, m_ScriptFile);
         }
         sound->SetSpeaker(speaker);
     }
@@ -577,7 +574,7 @@ void GFScript::ResolveCompoundTarget(int index, CRoomObject** outObject, long* o
         if (prop == nullptr)
         {
             g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Cannot find referenced prop %s in the set layer",
-                  SCRIPT_FILE, 0x2b4, snap->Name);
+                  __FILE__, __LINE__, snap->Name);
             return;
         }
         *outObject = prop;
@@ -597,7 +594,7 @@ void GFScript::ResolveCompoundTarget(int index, CRoomObject** outObject, long* o
         // without an object, as for a missing referenced prop.
         if (ship == nullptr)
         {
-            g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", SCRIPT_FILE, 0x2d8, "No player ship");
+            g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", __FILE__, __LINE__, "No player ship");
             return;
         }
         *outObject = ship;
@@ -659,7 +656,7 @@ CCharacterObject* GFScript::ResolveCharacter(ThornEntitySnap const* snap, char c
         character = m_Room->PlayerCharacter();
         if (character == nullptr)
         {
-            g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", SCRIPT_FILE, 0x358,
+            g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", __FILE__, __LINE__,
                   "Player hardpoint is missing, so script cannot connect to the player.\n");
             return nullptr;
         }
@@ -686,7 +683,7 @@ CCharacterObject* GFScript::ResolveCharacter(ThornEntitySnap const* snap, char c
     }
     else if (m_BindMode != SCRIPT_BIND_SEQUENCE)
     {
-        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", SCRIPT_FILE, 0x382,
+        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", __FILE__, __LINE__,
               "Invalid character binding method\n");
     }
     if (character == nullptr)

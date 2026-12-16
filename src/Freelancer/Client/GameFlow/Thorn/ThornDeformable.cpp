@@ -20,9 +20,6 @@
 // Helpers local to this file.
 namespace
 {
-    char const* const SCRIPT_DEFORMABLE_FILE =
-        "E:\\FL\\Scratch\\Source\\Client\\Gf\\ScriptDeformable.cpp";
-
     void* const DEFORM_NO_SCRIPT = reinterpret_cast<void*>((intptr_t)(-1));
 
     Vector InstancePosition(InstanceIndex instance)
@@ -98,7 +95,7 @@ Genresult DACOM_API CThornDeformable::StartMotion(void* descArg)
     if (animScript == DEFORM_NO_SCRIPT)
     {
         g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: Animation (%s) does not exist, skipping\n",
-              SCRIPT_DEFORMABLE_FILE, 0x14b, desc->Animation);
+              __FILE__, __LINE__, desc->Animation);
         return GR_OK;
     }
 
@@ -123,7 +120,7 @@ Genresult DACOM_API CThornDeformable::StartMotion(void* descArg)
     g_Fdump(FDUMP_WARNING,
           "%s(%d) : *** WARNING: Failed to block bone %s for animation %s, bone may already "
           "be locked\n",
-          SCRIPT_DEFORMABLE_FILE, 0x143, lockedBone, desc->Animation);
+          __FILE__, __LINE__, lockedBone, desc->Animation);
     return (Genresult)blockResult;
 }
 
@@ -233,7 +230,7 @@ Genresult DACOM_API CThornDeformable::GetHardpointXform(int targetType, char con
         {
             g_Fdump(FDUMP_WARNING,
                   "%s(%d) : *** WARNING: Invalid part name %s in get_sub_part_transform()\n",
-                  SCRIPT_DEFORMABLE_FILE, 0x255, name);
+                  __FILE__, __LINE__, name);
             return GR_GENERIC;
         }
         pos = InstancePosition(part);
@@ -247,7 +244,7 @@ Genresult DACOM_API CThornDeformable::GetHardpointXform(int targetType, char con
         {
             g_Fdump(FDUMP_ERROR,
                   "%s(%d) : *** ERROR: Invalid hardpoint name %s in get_sub_part_transform()\n",
-                  SCRIPT_DEFORMABLE_FILE, 0x265, name);
+                  __FILE__, __LINE__, name);
             return GR_GENERIC;
         }
         long const hpInstance = hardpoints.GetInstance(index);
@@ -358,7 +355,7 @@ Genresult DACOM_API CThornDeformable::StartIk(void* descArg, Vector* position, M
         aim.Started = 1;
         return GR_OK;
     }
-    g_Fdump(FDUMP_TRACE1, "%s(%d) : TRACE_1:General:%s", SCRIPT_DEFORMABLE_FILE, 0x213,
+    g_Fdump(FDUMP_TRACE1, "%s(%d) : TRACE_1:General:%s", __FILE__, __LINE__,
           "Invalid Deform::start_aim() command");
     aim.Started = 0;
     return GR_GENERIC;

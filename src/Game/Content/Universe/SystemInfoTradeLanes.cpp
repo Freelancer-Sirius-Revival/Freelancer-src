@@ -283,8 +283,6 @@ namespace
         }
     }
 
-    // The source name of the error lines.
-    char const TRADE_LANES_SOURCE[] = "SystemInfoTradeLanes.cpp";
     // The encounters whose lane attack has been reported.
     std::set<unsigned int> s_ReportedLaneAttackEncounters;
 
@@ -297,7 +295,7 @@ namespace
         g_Fdump(FDUMP_ERROR,
                 "%s(%d) : *** ERROR: Encounter 0x%08x, picked for a lane attack at ring 0x%08x, "
                 "%s; the attack is not spawned\n",
-                TRADE_LANES_SOURCE, line, encounterID, ringID, problem);
+                __FILE__, line, encounterID, ringID, problem);
     }
 
     // The distance along the disrupted ring's axis of the lane attackers' encounter position

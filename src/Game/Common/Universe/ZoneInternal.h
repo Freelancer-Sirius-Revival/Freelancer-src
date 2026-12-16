@@ -27,7 +27,6 @@
 // zone function needs it (every use site tests it first).
 inline CI3DMathEngine* g_ZoneMathEngine = nullptr;
 
-char const SYSTEMS_SOURCE[] = "E:\\FL\\Scratch\\Source\\Common\\Systems.cpp";
 char const ZONE_TYPE_NOT_SUPPORTED[] = "PCI - zone type not supported!\n";
 
 // The segment every clip function takes: {start, end}.
@@ -230,9 +229,9 @@ inline ZoneFrame GetZoneFrame(Universe::IZone const& zone)
     return frame;
 }
 
-inline void ZoneTypeNotSupported(int line)
+inline void ZoneTypeNotSupported(const char* file, int line)
 {
-    g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", SYSTEMS_SOURCE, line, ZONE_TYPE_NOT_SUPPORTED);
+    g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", file, line, ZONE_TYPE_NOT_SUPPORTED);
 }
 
 // The ring's surface scale along a unit tube direction w, inlined in GetSurfacePoint and

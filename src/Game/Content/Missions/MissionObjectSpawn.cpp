@@ -39,7 +39,7 @@ namespace
             g_Fdump(FDUMP_ERROR,
                     "%s(%d) : *** ERROR: [MsnShip] %s has random_name, but the affiliation 0x%08x "
                     "of its [NPC] 0x%08x has no [FactionProps]; the ship takes the [NPC]'s name\n",
-                    "MissionObjectSpawn.cpp", __LINE__, ship.Nickname.Data, npc.Affiliation,
+                    __FILE__, __LINE__, ship.Nickname.Data, npc.Affiliation,
                     ship.NpcID.ID);
             randomName = false;
         }

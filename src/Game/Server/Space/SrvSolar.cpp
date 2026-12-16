@@ -261,7 +261,7 @@ void CSrvSolar::ChooseSystemArrivalLocation(CSrvGameObject* arriving, Vector& ou
     }
 
     g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s",
-          "E:\\FL\\Scratch\\Source\\Server\\Space\\Solar.cpp", 0xeb,
+          __FILE__, __LINE__,
           "Invalid type in ChooseSystemArrivalLocation()");
     outPos = {35000.0f, 0.0f, 35000.0f};
     MatrixSetIdentity(outOrient);

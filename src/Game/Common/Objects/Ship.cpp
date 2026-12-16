@@ -239,7 +239,7 @@ void CShip::InitPhysics(Vector const& velocity, Vector const& angularVelocity)
     if (BodyPtr == nullptr)
     {
         g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: CShip::init_physics(): Failed to create ivp_real for %s. Expect a crash.",
-              "E:\\FL\\Scratch\\Source\\Common\\CShip.cpp", 0x5c7, GetArchetype()->DAArchetype.Value);
+              __FILE__, __LINE__, GetArchetype()->DAArchetype.Value);
         return;
     }
 
@@ -2028,7 +2028,7 @@ void CShip::RequestExitTradelane()
         payload.ShipID = GetID();
         payload.EntranceID = 0;
         payload.ExitID = 0;
-        g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", "E:\\FL\\Scratch\\Source\\Common\\CShip.cpp", 0x3c5,
+        g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", __FILE__, __LINE__,
               "request_exit_tradelane");
 
         BehaviorManagerEvent event;

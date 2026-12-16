@@ -131,7 +131,7 @@ namespace
     void LogSectionWithoutNickname(INIReader& reader, char const* sectionName)
     {
         g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s: [%s] has no nickname; the section is left out\n",
-              Archetype::ARCHETYPE_SOURCE, __LINE__, reader.GetFileName(), sectionName);
+              __FILE__, __LINE__, reader.GetFileName(), sectionName);
     }
 
     // Duplicate tail: the live record with the same nickname is redefined from the new one. A
@@ -193,7 +193,7 @@ namespace
         {
             g_Fdump(FDUMP_WARNING,
                   "%s(%d) : *** WARNING: [Simple] nickname = %s value is not unique. Aborted second version.",
-                  Archetype::ARCHETYPE_SOURCE, 0x364, record->Nickname.GetString());
+                  __FILE__, __LINE__, record->Nickname.GetLogString());
         }
         delete record;
         return result;
@@ -217,7 +217,7 @@ namespace
             } while (record->EngineIndex != -1);
 
             if (dangling != 0)
-                g_Fdump(FDUMP_WARNING, format, Archetype::ARCHETYPE_SOURCE, line, record->Nickname.GetString(), dangling);
+                g_Fdump(FDUMP_WARNING, format, __FILE__, line, record->Nickname.GetLogString(), dangling);
         }
         delete record;
     }
@@ -226,22 +226,21 @@ namespace
     {
         FreeRootRecord(entry,
                        "%s(%d) : *** WARNING: Archetype::Solar %s has %d dangling references.\n",
-                       0x7ce);
+                       __LINE__);
     }
 
     void FreeShipRecord(Archetype::CShipArchetype* entry)
     {
-        // The format has %x for the nickname string (and no newline), as in the original.
         FreeRootRecord(entry,
-                       "%s(%d) : *** WARNING: Archetype::Ship %x has %d dangling references.",
-                       0x6d8);
+                       "%s(%d) : *** WARNING: Archetype::Ship %s has %d dangling references.\n",
+                       __LINE__);
     }
 
     void FreeEquipmentRecord(Archetype::CEquipmentArchetype* entry)
     {
         FreeRootRecord(entry,
                        "%s(%d) : *** WARNING: Archetype::Equipment %s has %d dangling references.\n",
-                       0x112a);
+                       __LINE__);
     }
 
     // Retail: 0x062fabb0
@@ -249,21 +248,21 @@ namespace
     {
         FreeRootRecord(entry,
                        "%s(%d) : *** WARNING: Archetype::SimpleDB %s has %d dangling references.\n",
-                       0x3c4);
+                       __LINE__);
     }
 
     void FreeAsteroidRecord(Archetype::CAsteroidArchetype* entry)
     {
         FreeRootRecord(entry,
                        "%s(%d) : *** WARNING: Archetype::Asteroid %s has %d dangling references.",
-                       0x12a8);
+                       __LINE__);
     }
 
     void FreeDynamicAsteroidRecord(Archetype::CDynamicAsteroidArchetype* entry)
     {
         FreeRootRecord(entry,
                        "%s(%d) : *** WARNING: Archetype::DynamicAsteroid %s has %d dangling references.",
-                       0x12bc);
+                       __LINE__);
     }
 
     // Every non-null MotorData is released with plain operator delete (MotorData
@@ -306,12 +305,12 @@ namespace
             }
 
             IDString donorID;
-            donorID.ID = CreateID(reader.GetValueString());
+            donorID.ID = CreateNicknameID(reader.GetValueString());
             Archetype::CShipArchetype* donor = Archetype::g_ShipDB.Get(donorID.ID);
             if (donor == nullptr)
             {
                 g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: 'inherit' failed. couldn't find %s",
-                      Archetype::ARCHETYPE_SOURCE, 0x649, donorID.GetString());
+                      __FILE__, __LINE__, donorID.GetLogString());
                 continue;
             }
 
@@ -371,7 +370,7 @@ namespace
             }
 
             IDString donorID;
-            donorID.ID = CreateID(reader.GetValueString());
+            donorID.ID = CreateNicknameID(reader.GetValueString());
             Archetype::CSolarArchetype* donor = Archetype::g_SolarDB.Get(donorID);
             if (donor == nullptr)
                 continue;
@@ -412,12 +411,12 @@ namespace
             }
 
             IDString donorID;
-            donorID.ID = CreateID(reader.GetValueString());
+            donorID.ID = CreateNicknameID(reader.GetValueString());
             Archetype::CAsteroidArchetype* donor = Archetype::g_AsteroidDB.Get(donorID.ID);
             if (donor == nullptr)
             {
                 g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: 'inherit' failed. couldn't find %s",
-                      Archetype::ARCHETYPE_SOURCE, 0x125b, donorID.GetString());
+                      __FILE__, __LINE__, donorID.GetLogString());
                 continue;
             }
 
@@ -553,7 +552,7 @@ int __cdecl Archetype::LoadSolar(char const* path, bool reload, ICliObjFactory* 
             // No SUBOBJ_ID_NONE test on the group id here, unlike Ships.
             if (current == nullptr)
             {
-                g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", Archetype::ARCHETYPE_SOURCE, 0x780,
+                g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", __FILE__, __LINE__,
                       "Attempt to load a solar group into a solar that wasn't loaded.\n");
             }
             else
@@ -611,7 +610,7 @@ int __cdecl Archetype::LoadShips(char const* path, bool reload, ICliObjFactory* 
                 else
                     g_Fdump(FDUMP_WARNING,
                           "%s(%d) : *** WARNING: [Ship] nickname = %s value is not unique. Aborted second version.",
-                          Archetype::ARCHETYPE_SOURCE, 0x66b, record->Nickname.GetString());
+                          __FILE__, __LINE__, record->Nickname.GetLogString());
                 delete record;
                 current = nullptr;
             }
@@ -627,7 +626,7 @@ int __cdecl Archetype::LoadShips(char const* path, bool reload, ICliObjFactory* 
                 {
                     g_Fdump(FDUMP_WARNING,
                           "%s(%d) : *** WARNING: [Ship] nickname = %s: Exceeds maximum collision group",
-                          Archetype::ARCHETYPE_SOURCE, 0x67d, current->Nickname.GetString());
+                          __FILE__, __LINE__, current->Nickname.GetLogString());
                 }
                 else
                     ReadCollisionGroup(reader, current, groupID);
@@ -735,7 +734,7 @@ bool __cdecl Archetype::LoadExplosion(INIReader& reader, bool reload)
                 continue;
 
             IDString recordNickname;
-            recordNickname.ID = CreateID(reader.GetValueString());
+            recordNickname.ID = CreateNicknameID(reader.GetValueString());
             std::pair<std::map<unsigned, Explosion>::iterator, bool> inserted =
                 g_ExplosionDB.insert(std::pair<unsigned const, Explosion>(
                     recordNickname.ID, Explosion(recordNickname)));

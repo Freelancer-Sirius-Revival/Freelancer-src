@@ -114,7 +114,7 @@ Archetype::CEquipmentArchetype* EquipVisualSet::FindEquipment(unsigned archID,
         g_Fdump(FDUMP_ERROR,
               "%s(%d) : *** ERROR: Equipment 0x%08x on hardpoint %s of a ship is not an "
               "equipment archetype; it is not shown\n",
-              "EquipVisualSet.cpp", __LINE__, archID, hardpoint);
+              __FILE__, __LINE__, archID, hardpoint);
     }
     return nullptr;
 }

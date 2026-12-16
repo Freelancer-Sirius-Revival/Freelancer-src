@@ -607,10 +607,6 @@ ArchetypeHandle* CEngineObject::LookupArchetype(ArchetypeName* name)
 // Helpers local to this file.
 namespace
 {
-    // The source path every FDUMP report of the Engine component names.
-    const char* const FDUMP_FILE_ENGINE =
-        "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\EngBase\\Engine\\engine.cpp";
-
     // The status word of the load_engine_components aggregation NOTICE.
     const char* const STATUS_OK_TEXT = "[OK]";
     const char* const STATUS_FAILED_TEXT = "[FAILED]";
@@ -672,7 +668,7 @@ Genresult DACOM_API CEngineObject::LoadEngineComponents(IDAComponent* systemCont
 
     if (systemContainer == nullptr)
     {
-        FdumpAt(FDUMP_NOTICE, FDUMP_FILE_ENGINE, 0x1A3,
+        FdumpAt(FDUMP_NOTICE, __FILE__, __LINE__,
                 "Engine: load_engine_components: system parameter is NULL, continuing with "
                 "complete faith in the client...");
     }
@@ -681,7 +677,7 @@ Genresult DACOM_API CEngineObject::LoadEngineComponents(IDAComponent* systemCont
     IProfileParser* parser = nullptr;
     if (dacom->QueryInterface(IID_IProfileParser, (void**)(&parser)) < 0)
     {
-        FdumpAt(FDUMP_ERROR, FDUMP_FILE_ENGINE, 0x1AF,
+        FdumpAt(FDUMP_ERROR, __FILE__, __LINE__,
                 "Engine: load_engine_components: unable to acquire IID_IProfileParser");
         if (parser != nullptr)
             parser->Release();
@@ -730,7 +726,7 @@ Genresult DACOM_API CEngineObject::LoadEngineComponents(IDAComponent* systemCont
         char notice[0x1FF0];
         std::sprintf(notice, "ENGINE::load_engine_components: aggregation of '%s' [%s] returned %s\n",
                      name, TextOrEmpty(value), status);
-        FdumpAt(FDUMP_NOTICE, FDUMP_FILE_ENGINE, 0x1FC, notice);
+        FdumpAt(FDUMP_NOTICE, __FILE__, __LINE__, notice);
     }
 
     // Restart initialization at the head after removing a failed component.
@@ -757,7 +753,7 @@ Genresult DACOM_API CEngineObject::LoadEngineComponents(IDAComponent* systemCont
                      "ENGINE::load_engine_components: initialization of '%s' failed, removing "
                      "from aggregate\n",
                      node->Name);
-        FdumpAt(FDUMP_WARNING, FDUMP_FILE_ENGINE, 0x224, warning);
+        FdumpAt(FDUMP_WARNING, __FILE__, __LINE__, warning);
         node->Prev->Next = node->Next;
         node->Next->Prev = node->Prev;
         DestroyChildNodeValue(node);
@@ -814,7 +810,7 @@ Genresult DACOM_API CEngineObject::SetSearchPath(const char* path)
     IDAComponent* created = nullptr;
     if (path == nullptr)
     {
-        FdumpAt(FDUMP_WARNING, FDUMP_FILE_ENGINE, 0x270, "Engine: set_search_path: path is NULL");
+        FdumpAt(FDUMP_WARNING, __FILE__, __LINE__, "Engine: set_search_path: path is NULL");
     }
     else
     {
@@ -830,7 +826,7 @@ Genresult DACOM_API CEngineObject::SetSearchPath(const char* path)
                 return (Genresult)(created->Release());
             return GR_OK;
         }
-        FdumpAt(FDUMP_WARNING, FDUMP_FILE_ENGINE, 0x275,
+        FdumpAt(FDUMP_WARNING, __FILE__, __LINE__,
                 "Engine: set_search_path: unable to create search path");
     }
     if (created != nullptr)
@@ -1147,7 +1143,7 @@ namespace
                     char message[0x2000];
                     _snprintf(message, sizeof(message), "Joint %s<->%s not found!", firstName,
                               secondName);
-                    FdumpAt(FDUMP_WARNING, FDUMP_FILE_ENGINE, 0x389, message);
+                    FdumpAt(FDUMP_WARNING, __FILE__, __LINE__, message);
                 }
                 else
                 {
@@ -1209,7 +1205,7 @@ namespace
                 const unsigned long recordSize = JointUTFRecordSize(type);
                 if (type == 0xFFFFFFFF)
                 {
-                    FdumpAt(FDUMP_WARNING, FDUMP_FILE_ENGINE, 0x376,
+                    FdumpAt(FDUMP_WARNING, __FILE__, __LINE__,
                             "Engine: unknown joint type, probably random garbage");
                     // The original goes on with RecordSize 0 and divides the file size by it;
                     // here the file is skipped after the warning.
@@ -1241,7 +1237,7 @@ Genresult CEngineObject::ParseCmpndChildren(ArchetypeHandle* handle, IFileSystem
     ArchetypeChild* child = AppendArchetypeChild(handle);
     if (LinkCmpndPartHandle(NAME_ROOT, cmpndFs, NO_FILE_HANDLE, parentFs, child) < 0)
     {
-        FdumpAt(FDUMP_WARNING, FDUMP_FILE_ENGINE, 0x331, CMPND_PART_FAIL_TEXT);
+        FdumpAt(FDUMP_WARNING, __FILE__, __LINE__, CMPND_PART_FAIL_TEXT);
         ShrinkArchetypeChildren(handle, count);
     }
 
@@ -1257,7 +1253,7 @@ Genresult CEngineObject::ParseCmpndChildren(ArchetypeHandle* handle, IFileSystem
                                     (unsigned long)findHandle, parentFs, child) < 0)
             {
                 ShrinkArchetypeChildren(handle, count);
-                FdumpAt(FDUMP_WARNING, FDUMP_FILE_ENGINE, 0x345, CMPND_PART_FAIL_TEXT);
+                FdumpAt(FDUMP_WARNING, __FILE__, __LINE__, CMPND_PART_FAIL_TEXT);
             }
         } while (cmpndFs->FindNext((unsigned long)findHandle, &findData) != 0);
         cmpndFs->FindClose((unsigned long)findHandle);
@@ -1326,13 +1322,13 @@ ArchetypeIndex DACOM_API CEngineObject::DuplicateArchetype(ArchetypeIndex inArch
         return (ArchetypeIndex)INVALID_ARCHETYPE;
     if (archIn != nullptr && archIn->Children.size() != 0)
     {
-        FdumpAt(FDUMP_WARNING, FDUMP_FILE_ENGINE, 0x42A,
+        FdumpAt(FDUMP_WARNING, __FILE__, __LINE__,
                 "Engine: duplicate_archetype: arch_index is a compound archetype (not valid).");
         return (ArchetypeIndex)INVALID_ARCHETYPE;
     }
     if (LookupArchetype(name) != INVALID_ARCHETYPE)
     {
-        FdumpAt(FDUMP_WARNING, FDUMP_FILE_ENGINE, 0x42F,
+        FdumpAt(FDUMP_WARNING, __FILE__, __LINE__,
                 "Engine: duplicate_archetype: archetype name already exists in duplicate_archetype().");
         return (ArchetypeIndex)INVALID_ARCHETYPE;
     }
@@ -1374,7 +1370,7 @@ unsigned long DACOM_API CEngineObject::ReleaseHandle(ArchetypeIndex inHandle)
     {
         char message[0x2000];
         std::sprintf(message, "Failed to find %s in archetype name map\n", handle->Name.c_str());
-        FdumpAt(FDUMP_ERROR, FDUMP_FILE_ENGINE, 0x47E, message);
+        FdumpAt(FDUMP_ERROR, __FILE__, __LINE__, message);
     }
 
     // Destroy the handle and return its block to the pool.
@@ -1494,7 +1490,7 @@ Genresult DACOM_API CEngineObject::DestroyInstance(InstanceIndex inInstance)
                       "Engine: destroy_instance: instance 0x%08lx is already destroyed; the call "
                       "is ignored",
                       (unsigned long)(uintptr_t)instance);
-        FdumpAt(FDUMP_ERROR, FDUMP_FILE_ENGINE, __LINE__, message);
+        FdumpAt(FDUMP_ERROR, __FILE__, __LINE__, message);
         return GR_GENERIC;
     }
     DestroyInstanceBody(instance);
@@ -1861,7 +1857,7 @@ unsigned long DACOM_API CEngineObject::CreateJoint(InstanceIndex inParent, Insta
     if (!IsValidInstance(child))
     {
         char message[0x2000];
-        FdumpAt(FDUMP_WARNING, FDUMP_FILE_ENGINE, 0x741,
+        FdumpAt(FDUMP_WARNING, __FILE__, __LINE__,
                 FormatFdumpText(message,
                                         "Engine: create_joint: Failing to connect %d <- %d, "
                                         "invalid instances.",
@@ -1871,7 +1867,7 @@ unsigned long DACOM_API CEngineObject::CreateJoint(InstanceIndex inParent, Insta
     if (child->Parent != nullptr)
     {
         char message[0x2000];
-        FdumpAt(FDUMP_WARNING, FDUMP_FILE_ENGINE, 0x746,
+        FdumpAt(FDUMP_WARNING, __FILE__, __LINE__,
                 FormatFdumpText(message,
                                         "Engine: create_joint: Failing to connect %d <- %d, "
                                         "child already has a parent.\n",
@@ -1896,7 +1892,7 @@ unsigned long DACOM_API CEngineObject::DestroyJoint(InstanceIndex inParent, Inst
     if (!IsValidInstance(child))
     {
         char message[0x2000];
-        FdumpAt(FDUMP_WARNING, FDUMP_FILE_ENGINE, 0x763,
+        FdumpAt(FDUMP_WARNING, __FILE__, __LINE__,
                 FormatFdumpText(message,
                                         "Engine: destroy_joint: Failing to disconnect %d <- %d, "
                                         "child not found.",
@@ -1906,7 +1902,7 @@ unsigned long DACOM_API CEngineObject::DestroyJoint(InstanceIndex inParent, Inst
     if (child->Parent == nullptr)
     {
         char message[0x2000];
-        FdumpAt(FDUMP_WARNING, FDUMP_FILE_ENGINE, 0x769,
+        FdumpAt(FDUMP_WARNING, __FILE__, __LINE__,
                 FormatFdumpText(message,
                                         "Engine: destroy_joint: Failing to disconnect %d <- %d, "
                                         "not connected.",
@@ -2245,7 +2241,7 @@ void CEngineObject::ReportMissingPart(ArchetypeHandle* handle, const char* role,
     char message[0x2000];
     _snprintf(message, sizeof(message), "Unable to find %s part '%s' in archetype '%s'",
               role, part, TextOrEmpty(archetype));
-    FdumpAt(FDUMP_WARNING, FDUMP_FILE_ENGINE, line, message);
+    FdumpAt(FDUMP_WARNING, __FILE__, line, message);
 }
 
 // Constraints can refer to later parts, so create every instance before linking any joints.
@@ -2281,19 +2277,19 @@ EngineInstance* CEngineObject::CreateInstanceTree(ArchetypeHandle* handle, IEngi
         PartInstanceMap::iterator child = parts.find(constraint.ChildPart->CRC);
         if (child == parts.end())
         {
-            ReportMissingPart(handle, "child", constraint.ChildPart->Name, 0x8D7);
+            ReportMissingPart(handle, "child", constraint.ChildPart->Name, __LINE__);
             continue;
         }
         PartInstanceMap::iterator parent = parts.find(constraint.ParentPart->CRC);
         if (parent == parts.end())
         {
-            ReportMissingPart(handle, "parent", constraint.ParentPart->Name, 0x8E0);
+            ReportMissingPart(handle, "parent", constraint.ParentPart->Name, __LINE__);
             continue;
         }
 
         lastParent = parent->second;
         if (!lastParent->ConnectChild(child->second, constraint.Payload))
-            FdumpAt(FDUMP_WARNING, FDUMP_FILE_ENGINE, 0x8EB, "Unable to connect child to parent");
+            FdumpAt(FDUMP_WARNING, __FILE__, __LINE__, "Unable to connect child to parent");
     }
 
     // Without a resolved joint, the part with the lowest CRC acts as the root.

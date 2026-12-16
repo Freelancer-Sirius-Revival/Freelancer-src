@@ -415,7 +415,7 @@ namespace
                         g_Fdump(FDUMP_ERROR,
                                 "%s(%d) : *** ERROR: lootprops.ini has no [mLootProps] %s; "
                                 "loot without its own record is not dropped\n",
-                                "SpaceSupport.cpp", __LINE__,
+                                __FILE__, __LINE__,
                                 commodity ? "default_commodity" : "default_equipment");
                     }
                 }

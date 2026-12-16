@@ -23,7 +23,6 @@ using CmnCobject::CopyMatrix9;
 // Constants local to this file.
 namespace
 {
-    const char CSIMPLE_SOURCE[] = "E:\\FL\\Scratch\\Source\\Common\\CSimple.cpp";
     const float HIT_PTS_USE_MAX = -1.0f;
     const float HIT_PTS_NEGATIVE_FALLBACK = 0.5f;
 } // namespace
@@ -256,7 +255,7 @@ void CSimple::Init(CreateParms const& parms)
             g_Fdump(FDUMP_ERROR,
                   "%s(%d) : *** ERROR: ARCH(%s) ID(0x%X) CSimple::init(): "
                   "init_hit_pts (%f) greater than max (%f)",
-                  CSIMPLE_SOURCE, 0x45, GetArchetype()->Nickname.GetString(), m_ID,
+                  __FILE__, __LINE__, GetArchetype()->Nickname.GetLogString(), m_ID,
                   (double)parms.HitPts, (double)archMax);
             m_HitPts = archMax;
         }
@@ -266,7 +265,7 @@ void CSimple::Init(CreateParms const& parms)
         g_Fdump(FDUMP_ERROR,
               "%s(%d) : *** ERROR: ARCH(%s) ID(0x%X) CSimple::init(): "
               "Negative init_hit_pts (%f)",
-              CSIMPLE_SOURCE, 0x3b, GetArchetype()->Nickname.GetString(), m_ID,
+              __FILE__, __LINE__, GetArchetype()->Nickname.GetLogString(), m_ID,
               (double)parms.HitPts);
         m_HitPts = HIT_PTS_NEGATIVE_FALLBACK;
     }

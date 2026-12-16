@@ -26,7 +26,6 @@ CWinfactory<CNNConfirm> g_NNConfirmFactory("NN_Confirm");
 namespace
 {
     char const CONFIRM_FRAME_MESH[] = "Interface\\NeuroNet\\Options\\alt-f4window.cmp";
-    char const NN_LOAD_SAVE_CPP[] = "E:\\FL\\Scratch\\Source\\Client\\nn\\NN_LoadSave.cpp";
 } // namespace
 
 CNNConfirm::CNNConfirm()
@@ -152,7 +151,7 @@ intptr_t CNNConfirm::SetProperty(int msg, uintptr_t a, uintptr_t b)
             Answer(0);
             return 0;
         }
-        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", NN_LOAD_SAVE_CPP, 0x5af,
+        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", __FILE__, __LINE__,
               "Invalid button in confirmation dialog\n");
         return 0;
     }

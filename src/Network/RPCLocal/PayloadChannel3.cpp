@@ -950,39 +950,37 @@ namespace
 
     // ===========================================================================
     // The six debug-only channel-3 types. Retail registers them but release has no sender; the
-    // dispatcher answers each with an FDUMP naming retail's source file and line.
+    // dispatcher logs each unexpected packet and returns false.
     // ===========================================================================
-    const char* const SERVER_PACKET_HANDLER_FILE =
-        "E:\\FL\\Scratch\\Source\\Network\\FLServerPacketHandler.cpp";
 
     // A DACOM FDUMP at error severity; the format has no trailing newline.
     bool ReportDebugPacket(int line, const char* message) {
-        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", SERVER_PACKET_HANDLER_FILE, line, message);
+        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", __FILE__, line, message);
         return false;
     }
 
     bool DeliverDbgCreateShip(const CClientDebugCreateShipPacket&, IServer*,
                               unsigned int) {
-        return ReportDebugPacket(0x26a, "FLPACKET_CLIENT_DBGCREATESHIP encountered in release mode");
+        return ReportDebugPacket(__LINE__, "FLPACKET_CLIENT_DBGCREATESHIP encountered in release mode");
     }
     bool DeliverDbgLoadSystem(const CClientDebugLoadSystemPacket&, IServer*,
                               unsigned int) {
-        return ReportDebugPacket(0x217, "FLPACKET_CLIENT_DBGLOADSYSTEM encountered in release mode");
+        return ReportDebugPacket(__LINE__, "FLPACKET_CLIENT_DBGLOADSYSTEM encountered in release mode");
     }
     bool DeliverDbgDestroyObject(const CClientDebugDestroyObjectPacket&, IServer*,
                                  unsigned int) {
-        return ReportDebugPacket(0x1e4, "FLPACKET_CLIENT_DBGDESTROYOBJECT encountered in Final Release mode");
+        return ReportDebugPacket(__LINE__, "FLPACKET_CLIENT_DBGDESTROYOBJECT encountered in Final Release mode");
     }
     bool DeliverDbgConsole(const CClientDebugConsolePacket&, IServer*, unsigned int) {
-        return ReportDebugPacket(0x204, "FLPACKET_CLIENT_DBGCONSOLE encountered in release mode");
+        return ReportDebugPacket(__LINE__, "FLPACKET_CLIENT_DBGCONSOLE encountered in release mode");
     }
     bool DeliverDbgFreeSystem(const CClientDebugFreeSystemPacket&, IServer*,
                               unsigned int) {
-        return ReportDebugPacket(0x227, "FLPACKET_CLIENT_DBGFREESYSTEM encountered in release mode");
+        return ReportDebugPacket(__LINE__, "FLPACKET_CLIENT_DBGFREESYSTEM encountered in release mode");
     }
     bool DeliverDbgRelocateShip(const CClientDebugRelocateShipPacket&, IServer*,
                                 unsigned int) {
-        return ReportDebugPacket(0x1f5, "FLPACKET_CLIENT_DBGRELOCATE_SHIP encountered in Final Release mode");
+        return ReportDebugPacket(__LINE__, "FLPACKET_CLIENT_DBGRELOCATE_SHIP encountered in Final Release mode");
     }
 
     // ===========================================================================

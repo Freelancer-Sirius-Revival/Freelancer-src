@@ -355,7 +355,7 @@ namespace Archetype
                 g_Fdump(FDUMP_ERROR,
                       "%s(%d) : *** ERROR: [Gun] 0x%08x names projectile_archetype 0x%08x, which "
                       "does not exist; the gun fits no hardpoint\n",
-                      ARCHETYPE_SOURCE, __LINE__, Nickname.ID, ProjectileArchetype.ID);
+                      __FILE__, __LINE__, Nickname.ID, ProjectileArchetype.ID);
             }
             return HP_TYPE_NONE;
         }
@@ -942,7 +942,7 @@ namespace Archetype
         {
             g_Fdump(FDUMP_ERROR,
                   "%s(%d) : *** ERROR: Gun::get_munition_range() failed: Couldn't find [Munition] %s for [Gun] %s",
-                  ARCHETYPE_SOURCE, 0xd2d, ProjectileArchetype.GetString(), Nickname.GetString());
+                  __FILE__, __LINE__, ProjectileArchetype.GetLogString(), Nickname.GetLogString());
             return CachedMunitionRange;
         }
 
@@ -959,8 +959,8 @@ namespace Archetype
         {
             g_Fdump(FDUMP_ERROR,
                   "%s(%d) : *** ERROR: Gun::get_munition_range() failed: Couldn't find [Motor] %s for [Munition] %s for [Gun] %s",
-                  ARCHETYPE_SOURCE, 0xd25, muni->Motor.GetString(), ProjectileArchetype.GetString(),
-                  Nickname.GetString());
+                  __FILE__, __LINE__, muni->Motor.GetLogString(), ProjectileArchetype.GetLogString(),
+                  Nickname.GetLogString());
             return CachedMunitionRange;
         }
 

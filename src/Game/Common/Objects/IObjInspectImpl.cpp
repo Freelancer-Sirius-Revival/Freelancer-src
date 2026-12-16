@@ -1152,14 +1152,14 @@ int IObjInspectImpl::GetDockHardpoints(int index, TerminalType* type, Transform*
     char const* const mountName = sphere.HardpointName.c_str();
     if (GetHardpoint(mountName, &xformA->translation, &xformA->rotation) != 0)
     {
-        g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s", "E:\\FL\\Scratch\\Source\\Common\\IObjImpl.cpp", 0x4f4,
+        g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s", __FILE__, __LINE__,
               "station hardpoint in file must be misnamed");
         return -5;
     }
 
     if (std::strstr(mountName, "hpdockmount") == nullptr)
     {
-        g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s", "E:\\FL\\Scratch\\Source\\Common\\IObjImpl.cpp", 0x4fc,
+        g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s", __FILE__, __LINE__,
               "station hardpoint in file must be misnamed");
         return -5;
     }
@@ -1408,7 +1408,7 @@ namespace
             g_Fdump(FDUMP_ERROR,
                   "%s(%d) : *** ERROR: Tradelane ring 0x%08x has no prev_ring or next_ring that "
                   "exists; docking with it is refused\n",
-                  "E:\\FL\\Scratch\\Source\\Common\\IObjImpl.cpp", __LINE__, ring->GetID());
+                  __FILE__, __LINE__, ring->GetID());
             return -4;
         }
 
@@ -1421,7 +1421,7 @@ namespace
             g_Fdump(FDUMP_ERROR,
                   "%s(%d) : *** ERROR: Tradelane ring 0x%08x has no hardpoint %s; docking with it "
                   "is refused\n",
-                  "E:\\FL\\Scratch\\Source\\Common\\IObjImpl.cpp", __LINE__, ring->GetID(),
+                  __FILE__, __LINE__, ring->GetID(),
                   laneHardpoint);
             return -5;
         }

@@ -202,9 +202,6 @@ SrvAsteroidSystem& SrvAsteroidSystem::operator=(const SrvAsteroidSystem& other) 
 // Helpers local to this file.
 namespace {
 
-// The __FILE__ of SrvAsteroidSystem::Load's FDUMP.
-char const* const SRV_ASTEROID_SOURCE = "E:\\FL\\Scratch\\Source\\Server\\Space\\SrvAsteroid.cpp";
-
 // The same body is CopyBoundedString in CharacterFile.cpp.
 // SrvAsteroidSystem::Load handles a null value itself.
 // Retail: 0x06d03cf0
@@ -270,7 +267,7 @@ void SrvAsteroidSystem::Load(const char* path) {
             g_Fdump(FDUMP_ERROR,
                   "%s(%d) : *** ERROR: %s: [Asteroids] file %s names zone %s, which does not "
                   "exist; the field is left out\n",
-                  SRV_ASTEROID_SOURCE, __LINE__, reader.GetFileName(), fileName, zoneName);
+                  __FILE__, __LINE__, reader.GetFileName(), fileName, zoneName);
             continue;
         }
 

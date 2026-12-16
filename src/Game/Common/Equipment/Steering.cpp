@@ -526,7 +526,7 @@ void CStrafeEngine::do_simulation_controller(IVP_Event_Sim* eventSim, IVP_U_Vect
     }
     default:
         g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s",
-              "E:\\FL\\Scratch\\Source\\Common\\CStrafeEngine.cpp", 0x4d,
+              __FILE__, __LINE__,
               "No strafe direction!");
         return;
     }

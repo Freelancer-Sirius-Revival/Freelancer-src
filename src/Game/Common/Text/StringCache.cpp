@@ -24,8 +24,6 @@
 // Types and helpers local to this file.
 namespace
 {
-    const char STRING_CACHE_SOURCE_PATH[] = "E:\\FL\\Scratch\\Source\\Common\\StringCache.cpp";
-
     // One static pool of 0x180000 bytes (the overflow message prints it as 0x600 KB). Byte 0 is
     // the shared empty string: StringAlloc(null / "") and CacheString::Clear both hand it out.
     // Interned strings grow up from the bottom cursor, temporary ones down from the top cursor;
@@ -151,7 +149,7 @@ namespace
         g_Fdump(FDUMP_ERROR,
               "%s(%d) : *** ERROR: StringCache full: game data %u bytes in %u strings, clients %u bytes "
               "in %u strings%s",
-              STRING_CACHE_SOURCE_PATH, line, s_StringCacheTally[0].Bytes, s_StringCacheTally[0].Strings, clientBytes,
+              __FILE__, line, s_StringCacheTally[0].Bytes, s_StringCacheTally[0].Strings, clientBytes,
               clientStrings, clients);
     }
 } // namespace
@@ -183,9 +181,8 @@ char* __cdecl StringAlloc(char const* text, bool temporary)
         unsigned int const length = (unsigned int)strlen(text);
         if (length + 1 > s_StringCacheTop - s_StringCacheBottom)
         {
-            g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: StringCache overflow! (%d KB)", STRING_CACHE_SOURCE_PATH,
-                  0xb9, 0x600);
-            ReportStringCacheFull(0xb9);
+            g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: StringCache overflow! (%d KB)", __FILE__, __LINE__, 0x600);
+            ReportStringCacheFull(__LINE__);
             return s_StringCachePool;
         }
         s_StringCacheTop -= length + 1;
@@ -204,9 +201,8 @@ char* __cdecl StringAlloc(char const* text, bool temporary)
     unsigned int const length = (unsigned int)strlen(text);
     if (length + 1 > s_StringCacheTop - s_StringCacheBottom)
     {
-        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: StringCache overflow! (%d KB)", STRING_CACHE_SOURCE_PATH,
-              0xa9, 0x600);
-        ReportStringCacheFull(0xa9);
+        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: StringCache overflow! (%d KB)", __FILE__, __LINE__, 0x600);
+        ReportStringCacheFull(__LINE__);
         return s_StringCachePool;
     }
 

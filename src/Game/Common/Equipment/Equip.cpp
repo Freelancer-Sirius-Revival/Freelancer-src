@@ -42,7 +42,6 @@ using namespace CmnCequip;
 // Helpers local to this file.
 namespace
 {
-    const char CEXTERNAL_EQUIP_SOURCE[] = "E:\\FL\\Scratch\\Source\\Common\\CExternalEquip.cpp";
     // The equipment type bits each list of EquipManager holds (EQUIP_TYPE_LIGHT .. EQUIP_TYPE_ARMOR),
     // and the families CExternalEquip::Cast / CInternalEquip::Cast accept.
     const unsigned INTERNAL_LIST_MASK = EQUIP_TYPE_LIGHT | EQUIP_TYPE_ATTACHED_FX | EQUIP_TYPE_CARGO |
@@ -56,8 +55,8 @@ namespace
                       EXTERNAL_EQUIP_MASK == 0x1fe3 && INTERNAL_EQUIP_MASK == 0x1ff0000,
                   "the retail traverser masks");
 
-    // CEquip::IdentifyEquipment's 64-byte result buffer.
-    char s_IdentifyEquipmentBuf[0x40];
+    // Leave room for both the equipment ID and the archetype nickname.
+    char s_IdentifyEquipmentBuf[192];
 
     // The original keeps the list node in the traverser and steps to the next node; here the
     // traverser keeps the CEquip* and this rescans from begin() past it, which finds the same
@@ -408,7 +407,7 @@ char const* CEquip::IdentifyEquipment() const
     // nickname; here the text is truncated.
     s_IdentifyEquipmentBuf[0] = '\0';
     _snprintf(s_IdentifyEquipmentBuf, sizeof(s_IdentifyEquipmentBuf), "ID(0x%X) EQ_ID(0x%X) EQ_ARCH(%s)",
-              m_Owner->GetID(), (unsigned)m_ID, m_Arch->Nickname.GetString());
+              m_Owner->GetID(), (unsigned)m_ID, m_Arch->Nickname.GetLogString());
     s_IdentifyEquipmentBuf[sizeof(s_IdentifyEquipmentBuf) - 1] = '\0';
     return s_IdentifyEquipmentBuf;
 }
@@ -510,8 +509,8 @@ long CExternalEquip::GetParentConnector(bool search) const
 
     g_Fdump(FDUMP_WARNING,
           "%s(%d) : *** WARNING: CExternalEquip: Object (%s) missing hardpoint (%s) for item (%s)\n",
-          CEXTERNAL_EQUIP_SOURCE, 0x8e, m_Owner->GetArchetype()->Nickname.GetString(),
-          m_HardpointName.Value, m_Arch->Nickname.GetString());
+          __FILE__, __LINE__, m_Owner->GetArchetype()->Nickname.GetLogString(),
+          m_HardpointName.Value, m_Arch->Nickname.GetLogString());
     return hitInst;
 }
 

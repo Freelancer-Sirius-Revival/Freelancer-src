@@ -137,7 +137,7 @@ void Win3DSetBlendFunc(int sourceFactor, int destFactor);
 void Win3DSetDepthWrite(int enabled);
 
 // Sets the pipeline viewport from a camera's viewport rect, or to the whole surface when cam
-// is null. The file and line are the original's own diagnostic arguments.
+// is null. The caller supplies its location for viewport errors.
 struct ICamera;
 void Win3DSetViewport(ICamera* cam, const char* sourceFile, int sourceLine);
 

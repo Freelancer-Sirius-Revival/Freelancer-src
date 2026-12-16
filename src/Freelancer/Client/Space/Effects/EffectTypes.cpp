@@ -148,7 +148,6 @@ bool EffectTypeWithinPerf(int index)
 // Retail: 0x004fd5a0
 bool LoadEffectTypeSection(INIReader* reader)
 {
-    static char const* const SOURCE_FILE = "E:\\FL\\Scratch\\Source\\Client\\Space\\EffectTypes.cpp";
 
     EffectTypeInfo* current = nullptr;
     bool haveValue = reader->ReadValue();
@@ -160,7 +159,7 @@ bool LoadEffectTypeSection(INIReader* reader)
             int index = EffectTypeIndexFromName(nick);
             if (index >= EFFECT_TYPE_COUNT)
             {
-                g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s", SOURCE_FILE, 0x4c,
+                g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s", __FILE__, __LINE__,
                       "EffectTypes: unknown type");
                 reader->LogLink("EffectTypes");
             }
@@ -196,7 +195,7 @@ bool LoadEffectTypeSection(INIReader* reader)
                 if (radius < 0.0f)
                 {
                     g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: effect type (%s) has negative radius",
-                          SOURCE_FILE, 0x7c, current->Nickname);
+                          __FILE__, __LINE__, current->Nickname);
                     radius = 1.0f;
                 }
                 current->Radius = radius;
@@ -224,7 +223,7 @@ bool LoadEffectTypeSection(INIReader* reader)
                 current->PbubbleFar = reader->GetValueFloat(1);
                 if (current->PbubbleFar < current->PbubbleNear)
                 {
-                    g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s", SOURCE_FILE, 0xc1,
+                    g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s", __FILE__, __LINE__,
                           "pbubble ranges backwards");
                     reader->LogLink("EffectTypes");
                 }
@@ -232,7 +231,7 @@ bool LoadEffectTypeSection(INIReader* reader)
             else
             {
                 g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: EffectType (%s) has unknown parameter (%s)",
-                      SOURCE_FILE, 0xc7, current->Nickname, reader->GetFileName());
+                      __FILE__, __LINE__, current->Nickname, reader->GetFileName());
             }
         }
         haveValue = reader->ReadValue();
@@ -259,7 +258,7 @@ bool LoadEffectLODSection(INIReader* reader)
     if (lod >= (unsigned)EFFECT_LOD_TYPE_COUNT)
     {
         g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: invalid LOD type (%s)",
-              "E:\\FL\\Scratch\\Source\\Client\\cmn\\VisEffectArch.cpp", 0x69, typeName);
+              __FILE__, __LINE__, typeName);
         reader->LogLink("");
         return false;
     }

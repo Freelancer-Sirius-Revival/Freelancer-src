@@ -28,9 +28,6 @@
 // Helpers local to this file.
 namespace
 {
-    // The source file name the voice loader's FDUMP messages report.
-    char const* const VOICE_SOURCE = "E:\\FL\\Scratch\\Source\\Client\\cmn\\Voice.cpp";
-
     // The profiles by nickname id.
     std::map<unsigned int, CVoiceProfile> s_VoiceProfiles;
 
@@ -197,7 +194,7 @@ int CVoiceProfile::LoadClientVoicesINI(char const* fullPath)
                     if (reader.IsValue("nickname"))
                     {
                         char const* nickname = reader.GetValueString();
-                        local.m_ID.ID = CreateID(nickname);
+                        local.m_ID.ID = CreateNicknameID(nickname);
                         local.m_Name = StringAlloc(nickname, false);
                     }
                     else if (reader.IsValue("extend"))
@@ -223,7 +220,7 @@ int CVoiceProfile::LoadClientVoicesINI(char const* fullPath)
                     {
                         g_Fdump(FDUMP_WARNING,
                               "%s(%d) : *** WARNING: Voice (%s) has invalid parameter %s",
-                              VOICE_SOURCE, 0x203, local.m_ID.GetString(),
+                              __FILE__, __LINE__, local.m_ID.GetLogString(),
                               reader.GetNamePtr());
                         reader.LogLink("");
                     }
@@ -256,7 +253,7 @@ int CVoiceProfile::LoadClientVoicesINI(char const* fullPath)
             {
                 if (current == nullptr)
                 {
-                    g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", VOICE_SOURCE, 0x21f,
+                    g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", __FILE__, __LINE__,
                           "Voice [Sound] listed outside [Voice] block\n");
                     reader.LogLink("");
                 }
@@ -288,14 +285,14 @@ int CVoiceProfile::LoadClientVoicesINI(char const* fullPath)
                         }
                         else if (reader.IsValue("msg"))
                         {
-                            msg.m_ID.ID = CreateID(reader.GetValueString(0));
+                            msg.m_ID.ID = CreateNicknameID(reader.GetValueString(0));
                         }
                         else
                         {
                             g_Fdump(FDUMP_WARNING,
                                   "%s(%d) : *** WARNING: Voice (%s) has invalid [Sound] "
                                   "parameter %s",
-                                  VOICE_SOURCE, 0x249, current->GetName(),
+                                  __FILE__, __LINE__, current->GetName(),
                                   reader.GetNamePtr());
                             reader.LogLink("");
                         }
@@ -305,7 +302,7 @@ int CVoiceProfile::LoadClientVoicesINI(char const* fullPath)
                     {
                         g_Fdump(FDUMP_ERROR,
                               "%s(%d) : *** ERROR: Voice (%s) missing [Sound] msg parameter",
-                              VOICE_SOURCE, 0x250, current->GetName());
+                              __FILE__, __LINE__, current->GetName());
                         reader.LogLink("");
                     }
                     else if (current->m_Messages.find(msg.m_ID.ID) == current->m_Messages.end())

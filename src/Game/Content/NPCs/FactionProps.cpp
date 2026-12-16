@@ -144,9 +144,6 @@ namespace
         pub::SetTimer(g_SpaceSupportControllerID, timer, 30.0f);
     }
 
-    // The source name of the loader's error lines.
-    const char FACTION_PROPS_SOURCE[] = "FactionProps.cpp";
-
     // The original's second linear find has no effect. A group with no [FactionProps] flies
     // no NPC ships; it is left out, so that the faction lookups over all groups find props for
     // every group.
@@ -161,7 +158,7 @@ namespace
                 g_Fdump(FDUMP_ERROR,
                         "%s(%d) : *** ERROR: %s: reputation group 0x%08x has no [FactionProps]; "
                         "it is left out of the encounter factions\n",
-                        FACTION_PROPS_SOURCE, __LINE__, FileName, groupID);
+                        __FILE__, __LINE__, FileName, groupID);
                 return 1;
             }
             if (std::find(g_FactionGroups.begin(), g_FactionGroups.end(), groupID) ==
@@ -784,7 +781,7 @@ void __cdecl CFactionProps::LoadFactionProps(INIReader* reader)
                     g_Fdump(FDUMP_ERROR,
                             "%s(%d) : *** ERROR: %s: [FactionProps] %s names formation %s, which "
                             "does not exist; the line is left out\n",
-                            FACTION_PROPS_SOURCE, __LINE__, reader->GetFileName(),
+                            __FILE__, __LINE__, reader->GetFileName(),
                             affiliationName.c_str(), reader->GetValueString(1));
                     continue;
                 }
@@ -804,7 +801,7 @@ void __cdecl CFactionProps::LoadFactionProps(INIReader* reader)
                     g_Fdump(FDUMP_ERROR,
                             "%s(%d) : *** ERROR: %s: [FactionProps] %s names npc_ship %s, which "
                             "does not exist; the line is left out\n",
-                            FACTION_PROPS_SOURCE, __LINE__, reader->GetFileName(),
+                            __FILE__, __LINE__, reader->GetFileName(),
                             affiliationName.c_str(), reader->GetValueString());
                     continue;
                 }

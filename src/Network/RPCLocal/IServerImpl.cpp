@@ -317,7 +317,7 @@ bool IServerImpl::Startup(const StartupInfo& info) {
     } else {
         // Through DACOM's FDUMP.
         g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Connect - failed to LoadLibrary(%s)\n",
-              "E:\\FL\\Scratch\\Source\\RPCLocal\\RPCServer.cpp", 0x3e, "server.dll");
+              __FILE__, __LINE__, "server.dll");
     }
 
     // Nothing is freed or cleared on this path.

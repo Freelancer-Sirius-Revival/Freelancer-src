@@ -21,8 +21,6 @@ extern "C"
 // Helpers local to this file.
 namespace
 {
-    const char NEW_CHAR_SOURCE[] = "E:\\FL\\Scratch\\Source\\Common\\NewCharDB.cpp";
-
     NewChar::CDatabase s_NewCharDatabase;
 } // namespace
 
@@ -49,7 +47,7 @@ bool NewChar::CDatabase::Load(char const* path)
     if (!reader.Open(path, false))
     {
         g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: failed to open configuration file (%s)\n",
-              NEW_CHAR_SOURCE, 0x1cd, path);
+              __FILE__, __LINE__, path);
         return false;
     }
 

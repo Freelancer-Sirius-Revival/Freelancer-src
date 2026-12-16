@@ -59,12 +59,8 @@ CI3DMathEngine* g_CloudsMath = nullptr; // NebulaEffect.h
 // Constants local to this file.
 namespace
 {
-
     float const CLOUDS_RAND_SCALE = 3.0517578125e-05f; // 1/32768
 
-    // The source file name the warnings print.
-    char const CLOUDS_SOURCE[] =
-        "E:\\FL\\Scratch\\Source\\Client\\Space\\SpaceTerrainRenderComp.cpp";
 
 } // namespace
 
@@ -245,7 +241,6 @@ void NebulaClouds::ApplyDetail(float detail)
 // Helpers local to this file.
 namespace
 {
-
     // Puff sort direction (initialised 1, read only by Update). Non-zero sorts the table by
     // descending ViewDepth, zero by ascending.
     int s_CloudsSortDescending = 1;
@@ -686,8 +681,7 @@ void NebulaClouds::ParseINI(INIReader& reader, ShapeDB* shapes)
                     g_Fdump(FDUMP_ERROR,
                           "%s(%d) : *** ERROR: Texture Shape (%s) not found for [Clouds] in "
                           "file (%s)",
-                          CLOUDS_SOURCE,
-                          0x523, reader.GetValueString(), file);
+                          __FILE__, __LINE__, reader.GetValueString(), file);
                 }
                 m_PuffShapes[m_PuffShapeCount] = shape;
                 ++m_PuffShapeCount;
@@ -770,8 +764,7 @@ void NebulaClouds::ParseINI(INIReader& reader, ShapeDB* shapes)
             if (m_NearFadeEnd < m_NearFadeStart)
             {
                 g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s",
-                      CLOUDS_SOURCE,
-                      0x555, "near_fade_distances are flipped");
+                      __FILE__, __LINE__, "near_fade_distances are flipped");
                 float const farValue = m_NearFadeEnd;
                 m_NearFadeEnd = m_NearFadeStart;
                 m_NearFadeStart = farValue;
@@ -812,7 +805,7 @@ void NebulaClouds::ParseINI(INIReader& reader, ShapeDB* shapes)
     {
         g_Fdump(FDUMP_ERROR,
                 "%s(%d) : *** ERROR: %s: [Clouds] has no puff_shape; its clouds are not drawn\n",
-                CLOUDS_SOURCE, __LINE__,
+                __FILE__, __LINE__,
                 reader.GetFileName());
     }
 
@@ -1331,7 +1324,6 @@ void NebulaLightning::Disable()
 // Helpers local to this file.
 namespace
 {
-
     // One lightning bolt segment as a camera-facing quad. The vector steps each store float.
     // Retail: 0x005526f0
     void LightningDrawSegment(NebulaLightningSegment const* seg, float const* eye)

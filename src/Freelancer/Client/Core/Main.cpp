@@ -594,7 +594,7 @@ namespace
         if (Reputation::Vibe::Count() != 0)
         {
             g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %d REP_INSTANCE(s) orphaned\n",
-                  "E:\\FL\\Scratch\\Source\\Client\\main.cpp", 0x4be, Reputation::Vibe::Count());
+                  __FILE__, __LINE__, Reputation::Vibe::Count());
         }
         Archetype::FlushMaterialCache(); // result discarded
         ALELibShutdown();

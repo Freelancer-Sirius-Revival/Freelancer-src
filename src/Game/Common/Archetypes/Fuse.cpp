@@ -269,7 +269,7 @@ bool CFuse::ReadFuseValues(INIReader& reader)
     while (reader.ReadValue())
     {
         if (reader.IsValue("name"))
-            m_Nickname.ID = CreateID(reader.GetValueString());
+            m_Nickname.ID = CreateNicknameID(reader.GetValueString());
         else if (reader.IsValue("lifetime"))
             m_LifetimeSec = reader.GetValueFloat(0);
         else if (reader.IsValue("death_fuse"))

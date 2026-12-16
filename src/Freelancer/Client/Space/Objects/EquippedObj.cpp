@@ -44,10 +44,6 @@
 // Constants local to this file.
 namespace
 {
-    // SpawnPartDebris's FDUMP file argument.
-    char const EQUIPPED_OBJ_SOURCE_FILE[] =
-        "E:\\FL\\Scratch\\Source\\Client\\Space\\EquippedObj.cpp";
-
     // FireWeapons without a list of ids (the fire command) also fires the countermeasure
     // droppers ([Countermeasure] fire_with_weapons).
     bool s_FireCountermeasuresWithWeapons = true;
@@ -267,12 +263,12 @@ void CClientEquippedObj::SpawnPartDebris(CObject* partObject, IDString const* de
     DebrisArch* debrisArch = FindDebrisArch(debrisType);
     if (debrisArch == nullptr)
     {
-        char const* const archName = partObject->GetArchetype()->Nickname.GetString();
-        char const* const typeName = debrisType->GetString();
+        char const* const archName = partObject->GetArchetype()->Nickname.GetLogString();
+        char const* const typeName = debrisType->GetLogString();
         g_Fdump(FDUMP_WARNING,
               "%s(%d) : *** WARNING: ID(0x%X) Exploding: Couldn't find debris_type[%s] with "
               "archetype[%s], using default.",
-              EQUIPPED_OBJ_SOURCE_FILE, 0x1e8, GetID(), typeName, archName);
+              __FILE__, __LINE__, GetID(), typeName, archName);
         debrisArch = GetDefaultDebrisArch();
     }
 
@@ -291,7 +287,7 @@ void CClientEquippedObj::SpawnPartDebris(CObject* partObject, IDString const* de
         return;
     }
     g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: Couldn't find separation_explosion[%s], skipping.",
-          EQUIPPED_OBJ_SOURCE_FILE, 0x202, explosion->GetString());
+          __FILE__, __LINE__, explosion->GetLogString());
 }
 
 // Retail: 0x00533e10
@@ -1210,7 +1206,7 @@ int CClientEquippedObj::UseItem(unsigned short equipID, unsigned count, int sour
     if (cargo == nullptr)
     {
         g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s",
-              "E:\\FL\\Scratch\\Source\\Client\\Space\\EquippedObj.cpp", 0x540,
+              __FILE__, __LINE__,
               "EqObj::use_item() couldn't find target item on Client request.");
         return OBJ_RESULT_NOT_FOUND;
     }

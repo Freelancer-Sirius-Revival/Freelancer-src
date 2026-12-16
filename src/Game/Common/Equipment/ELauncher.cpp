@@ -40,8 +40,6 @@ using namespace CmnCequip;
 // Helpers local to this file.
 namespace
 {
-    const char CE_LAUNCHER_SOURCE[] = "E:\\FL\\Scratch\\Source\\Common\\CELauncher.cpp";
-
     // The barrel count every CELauncher member uses: the leading run of bound barrels. The
     // original has no upper bound, so with all eight bound it reads past m_Barrels[7] (CEGun's
     // yaw joint, or whatever follows) until it meets a -1; here it stops at eight.
@@ -118,7 +116,7 @@ CELauncher::CELauncher(unsigned typeBits, CEqObj* ownerObj, unsigned short equip
     {
         g_Fdump(FDUMP_ERROR,
               "%s(%d) : *** ERROR: Failed to find projectile archetype for gun.  Archetype is \"%s\"",
-              CE_LAUNCHER_SOURCE, 0x22, launcherArch->ProjectileArchetype.GetString());
+              __FILE__, __LINE__, launcherArch->ProjectileArchetype.GetLogString());
     }
     else
     {
@@ -214,8 +212,7 @@ bool CELauncher::Connect(char const* hpName)
         {
             if (barrel != 0)
                 return true;
-            g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s has no HpFire01 hardpoint.", CE_LAUNCHER_SOURCE,
-                  0x6f, m_Arch->DAArchetype.Value);
+            g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s has no HpFire01 hardpoint.", __FILE__, __LINE__, m_Arch->DAArchetype.Value);
             return false;
         }
         m_Barrels[barrel].EngineIndex = (int)found;
@@ -379,7 +376,7 @@ void CELauncher::DrawAmmoFromCargo(int barrelCount)
     }
     g_Fdump(FDUMP_WARNING,
           "%s(%d) : *** WARNING: CELauncher::DrawAmmoFromCargo(%d).  Ammo pack not found!",
-          CE_LAUNCHER_SOURCE, 0x197, barrelCount);
+          __FILE__, __LINE__, barrelCount);
 }
 
 // Retail: 0x0629a1d0

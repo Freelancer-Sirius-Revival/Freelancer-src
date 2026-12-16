@@ -54,7 +54,7 @@ The original server usually accepts these reports at face value. The decomp chec
 |---|---|---|
 | Collision damage | The sender doesn't own the damaged object, or the damage is negative or non-finite. | |
 | Badlands asteroid collision | The sender doesn't own the destroyed object. | |
-| Projectile hit | The sender owns neither the attacking ship nor the target, or the sender's ship lacks a compatible launcher. | The server compares hit rate over ten seconds with firing rate, target distance with range, and impact position with target radius. It logs missing launchers on other attackers as observed. |
+| Projectile hit | The sender owns neither the attacking ship nor the target, or the sender's ship lacks a compatible launcher. | The server compares hit rate over ten seconds with firing rate. It checks range to the target's collision sphere and measures the impact from its centre. It logs missing launchers on other attackers as observed. |
 | Mined asteroid | The player is docked or in another system, the position is invalid or beyond `mining_report_distance`, or nearby zones cannot supply the reported loot or quantity. | The server compares reports over ten seconds with the ship's firing rate. |
 | Ship position | The sender doesn't own the ship or reports an invalid position, time or orientation. | The server compares average speed over two seconds and movement between reports with cruise speed. |
 | Landing | See [docking](#docking). | |
@@ -234,7 +234,7 @@ Edit the server's `decomp_extended.ini`. Each section links to the types and val
 |---|---|---|---|
 | [`[AntiCheat]`](ini/decomp_extended.md#anticheat) | `log_measured` | true | Measured findings are logged. |
 | | `hit_rate_margin` | 100 % | Tolerance above the expected hit rate. |
-| | `hit_range_margin` | 100 % | Tolerance for range and impact position, plus 100 m. |
+| | `hit_range_margin` | 100 % | Extra range and target radius allowed for lag. At the default, each limit doubles, then gains 100 m. |
 | | `mining_rate_margin` | 100 % | Tolerance above the expected mining rate. |
 | | `speed_margin` | 100 % | Tolerance above cruise speed. |
 | | `teleport_margin` | 100 % | Tolerance for distance between position reports, plus 50 m. |
@@ -267,6 +267,8 @@ The `LOG:` entries below count as errors.
 | `Connections: address A blocked for S s after K connections without login`, `address A unblocked` | A block starts or ends | As above |
 
 `A` is the IPv4 address or IPv6 /64 prefix used for connection limits.
+
+A `hit_position` entry records a projectile impact. Ship collisions have a separate check, `obj_collision`. The server uses the target's physical bounds when available and falls back to the model radius otherwise. A large station can extend hundreds of metres from its origin.
 
 The server replaces non-printable and non-ASCII characters in `anticheat` names with `?`.
 The original log formats, including `cheaters.log`, login, logout and account or character

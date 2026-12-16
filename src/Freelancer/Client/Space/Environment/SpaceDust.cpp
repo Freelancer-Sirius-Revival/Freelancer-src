@@ -25,8 +25,6 @@
 // Helpers local to this file.
 namespace
 {
-    char const SPACE_DUST_CPP_PATH[] = "E:\\FL\\Scratch\\Source\\Client\\Space\\SpaceDust.cpp";
-
     // Retail constants.
     float const DUST_DETAIL_THRESHOLD = 0.75f;
     float const DUST_INTENSITY_PER_PARTICLE = 0.002f;
@@ -115,7 +113,7 @@ namespace
         {
             g_Fdump(FDUMP_ERROR,
                   "%s(%d) : *** ERROR: no archetype found for effect named \"%s\" in space dust",
-                  SPACE_DUST_CPP_PATH, 0x49, name);
+                  __FILE__, __LINE__, name);
         }
     }
 
@@ -197,7 +195,7 @@ void SpaceDustUpdate(Universe::ISystem const* system, ICamera* camera)
             {
                 if (!zone->GetSpacedust(name.Value, particles))
                 {
-                    g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", SPACE_DUST_CPP_PATH, 0xa8,
+                    g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", __FILE__, __LINE__,
                           "zone flagged as PROP_DUST_ZONE but has no dust");
                 }
                 if (particles == 0)

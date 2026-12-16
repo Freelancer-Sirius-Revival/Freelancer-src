@@ -48,8 +48,6 @@ namespace
     // The second one, GFShipPlaceOnMount's.
     CI3DMathEngine* s_ObjectShipMountMath = nullptr;
 
-    char const OBJECT_SHIP_CPP[] = "E:\\FL\\Scratch\\Source\\Client\\Gf\\ObjectShip.cpp";
-
     CI3DMathEngine* ObjectShipMath()
     {
         return MathEngineCached(s_ObjectShipMath);
@@ -173,7 +171,7 @@ void ObjectShipEngineFX::Start(unsigned archID, float inLifetime, InstanceIndex 
             {
                 g_Fdump(FDUMP_ERROR,
                       "%s(%d) : *** ERROR: Cannot load engine flame effect ID=%u, name=%s\n",
-                      OBJECT_SHIP_CPP, 0x84, flame->ID, flame->GetString());
+                      __FILE__, __LINE__, flame->ID, flame->GetLogString());
             }
         }
     }
@@ -638,7 +636,7 @@ void CObjectShip::MountEquipment(int combined, unsigned archID, unsigned short /
     int const index = m_Visuals.GetSummary()->FindName(hardpoint->Value);
     if (index == -1)
     {
-        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: missing hardpoint (%s)", OBJECT_SHIP_CPP, 0x275,
+        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: missing hardpoint (%s)", __FILE__, __LINE__,
               hardpoint->Value);
         return;
     }
@@ -656,7 +654,7 @@ void CObjectShip::UnmountEquipment(int removeResult, unsigned /*ArchId*/, unsign
     int const index = m_Visuals.GetSummary()->FindName(hardpoint->Value);
     if (index == -1)
     {
-        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: missing hardpoint (%s)", OBJECT_SHIP_CPP, 0x295,
+        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: missing hardpoint (%s)", __FILE__, __LINE__,
               hardpoint->Value);
         return;
     }

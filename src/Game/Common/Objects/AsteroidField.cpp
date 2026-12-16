@@ -25,7 +25,6 @@
 
 namespace CmnAsteroid
 {
-
 // Variables local to this file.
 namespace
 {
@@ -49,9 +48,6 @@ namespace
 
     DecompExtended::Registration s_AsteroidFieldKeysRegistration(ASTEROID_FIELD_KEYS);
 
-    // The __FILE__ of the original's FDUMP sites in this file.
-    const char ASTEROID_SYSTEM_SOURCE[] = "E:\\FL\\Scratch\\Source\\Common\\CAsteroidSystem.cpp";
-
     // Logs a key of [Exclusion Zones] that has no zone to apply to: no exclusion line came
     // before it in the section, or the zone of that line does not exist.
     void LogExclusionKeyWithoutZone(INIReader& reader)
@@ -59,7 +55,7 @@ namespace
         g_Fdump(FDUMP_ERROR,
               "%s(%d) : *** ERROR: %s: [Exclusion Zones] %s follows no existing exclusion zone; "
               "the line is ignored\n",
-              ASTEROID_SYSTEM_SOURCE, __LINE__, reader.GetFileName(), reader.GetNamePtr());
+              __FILE__, __LINE__, reader.GetFileName(), reader.GetNamePtr());
     }
 } // namespace
 
@@ -146,7 +142,7 @@ void AsteroidField::Load(INIReader& reader, int cubeSizeParm)
                         g_Fdump(FDUMP_ERROR,
                               "%s(%d) : *** ERROR: %s: [Cube] asteroid %s names no asteroid "
                               "archetype; the line is ignored\n",
-                              ASTEROID_SYSTEM_SOURCE, __LINE__, reader.GetFileName(),
+                              __FILE__, __LINE__, reader.GetFileName(),
                               reader.GetValueString(0));
                         continue;
                     }
@@ -191,7 +187,7 @@ void AsteroidField::Load(INIReader& reader, int cubeSizeParm)
                         reader.IsValueEmpty(6))
                     {
                         g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s",
-                              ASTEROID_SYSTEM_SOURCE, 0x167,
+                              __FILE__, __LINE__,
                               "invalid rotation specified for an asteroid");
                     }
                     else
@@ -280,7 +276,7 @@ void AsteroidField::Load(INIReader& reader, int cubeSizeParm)
                     {
                         g_Fdump(FDUMP_ERROR,
                               "%s(%d) : *** ERROR: AsteroidField linked to missing Exclusion Zone (%s) in file named (%s)",
-                              ASTEROID_SYSTEM_SOURCE, 0x18c, name, reader.GetFileName());
+                              __FILE__, __LINE__, name, reader.GetFileName());
                         zone = nullptr;
                     }
                     else
@@ -430,7 +426,7 @@ void AsteroidField::Load(INIReader& reader, int cubeSizeParm)
                 {
                     g_Fdump(FDUMP_ERROR,
                           "%s(%d) : *** ERROR: loot zone information attached to asteroid field (%s) that has no zone",
-                          ASTEROID_SYSTEM_SOURCE, 0x246,
+                          __FILE__, __LINE__,
                           reader.GetFileName());
                     std::free(entry);
                 }

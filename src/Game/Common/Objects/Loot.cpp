@@ -86,11 +86,11 @@ void CLoot::InitPhysics(Vector const& velocity, Vector const& angularVelocity)
     // No body: report and leave the velocity alone. The contents name is fetched first.
     if (BodyPtr == nullptr)
     {
-        char const* const contentsName = m_ContentsArch->Nickname.GetString();
-        char const* const containerName = ContainerArch()->Nickname.GetString();
+        char const* const contentsName = m_ContentsArch->Nickname.GetLogString();
+        char const* const containerName = ContainerArch()->Nickname.GetLogString();
         g_Fdump(FDUMP_ERROR,
               "%s(%d) : *** ERROR: CLoot::init_physics() failed for %s (containing %s). Verify 'DA_archeytpe' data! NOT ignorable.",
-              "E:\\FL\\Scratch\\Source\\Common\\CLoot.cpp", 0x53, containerName, contentsName);
+              __FILE__, __LINE__, containerName, contentsName);
         return;
     }
 

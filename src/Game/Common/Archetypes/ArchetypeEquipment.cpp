@@ -342,7 +342,7 @@ namespace Archetype
 
             // ArchDB::Get() has already dumped an ERROR; retail warns as well.
             g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: 'inherit' failed. couldn't find %s",
-                  ARCHETYPE_SOURCE, 0x828, reader.GetValueString());
+                  __FILE__, __LINE__, reader.GetValueString());
             return true;
         }
 

@@ -48,14 +48,6 @@ void CRoomButton::Set(unsigned inLocation, int inBehavior)
     m_Behavior = inBehavior;
 }
 
-// Constants local to this file.
-namespace
-{
-    // The source path RoomControlHotspot.cpp hands FDUMP.
-    char const ROOM_CONTROL_HOTSPOT_CPP[] =
-        "E:\\FL\\Scratch\\Source\\Client\\Gf\\RoomControlHotspot.cpp";
-} // namespace
-
 // One room button per RoomData hotspot (the hotspot count re-read every pass) by the hotspot's
 // behavior, appended to m_Controllers with its location (MakeLocationID(m_BaseID,
 // room_switch), 0 without a room_switch) and behavior (CRoomButton::Set). Caller: the room load
@@ -105,7 +97,7 @@ void CRoomRuntime::BuildButtons()
             continue;
         default:
             g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: Unknown button behavior type [%d]",
-                  ROOM_CONTROL_HOTSPOT_CPP, 0x5b, behavior);
+                  __FILE__, __LINE__, behavior);
             continue;
         }
         m_Controllers[m_ControllerCount] = button;

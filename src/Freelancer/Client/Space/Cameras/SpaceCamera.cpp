@@ -656,7 +656,7 @@ void CSpaceApp::BeginDockingCameraSequence(float seconds)
     if (g_SpaceApp.m_ActiveCamera != &g_SpaceApp.m_Docking)
     {
         g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s",
-              "E:\\FL\\Scratch\\Source\\Client\\space\\space.cpp", 0x8ad,
+              __FILE__, __LINE__,
               "static docking camera must be the active camera before setting the fade out "
               "timer");
     }

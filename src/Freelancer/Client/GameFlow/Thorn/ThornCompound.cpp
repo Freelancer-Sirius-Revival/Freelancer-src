@@ -19,9 +19,6 @@
 // Helpers local to this file.
 namespace
 {
-    char const* const SCRIPT_COMPOUND_FILE =
-        "E:\\FL\\Scratch\\Source\\Client\\Gf\\ScriptCompound.cpp";
-
     void* const COMPOUND_NO_ANIM_SCRIPT = reinterpret_cast<void*>((intptr_t)(-1));
     unsigned long const COMPOUND_NO_PLAYBACK = 0xFFFFFFFF;
 
@@ -235,11 +232,11 @@ Genresult DACOM_API CThornCompound::GetHardpointXform(int targetType, char const
             {
                 if (name == nullptr || name[0] != '\0')
                 {
-                    g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", SCRIPT_COMPOUND_FILE, 0x17d,
+                    g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", __FILE__, __LINE__,
                           "Thorn requested a sub_part for which the implementation is not written");
                     return GR_OK;
                 }
-                g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", SCRIPT_COMPOUND_FILE, 0x179,
+                g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", __FILE__, __LINE__,
                       "Petal bug:  Script wants target_type = PART with target_name = <null>\n");
                 return GR_OK;
             }
@@ -270,7 +267,7 @@ Genresult DACOM_API CThornCompound::GetHardpointXform(int targetType, char const
         }
         else
         {
-            g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", SCRIPT_COMPOUND_FILE, 0x17d,
+            g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", __FILE__, __LINE__,
                   "Thorn requested a sub_part for which the implementation is not written");
             return GR_OK;
         }

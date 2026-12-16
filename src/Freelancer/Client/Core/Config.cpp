@@ -152,7 +152,7 @@ void DisplaySettings::LoadStartupConfig(const ClientCommandLine* commandLine)
     else
     {
         g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Unable to read Freelancer config file (%s)",
-              "E:\\FL\\Scratch\\Source\\Client\\config.cpp", 0x17f, INIPath.Text);
+              __FILE__, __LINE__, INIPath.Text);
     }
 
     // "+Q"/"-Q" and "+X"/"-X". A token that does not start with '+' or

@@ -422,8 +422,7 @@ Genresult CMaterialBatcher::StartupFromOuter()
     if (parserResult < 0)
     {
         g_Fdump(FDUMP_ERROR, "%s(%d) : ERROR:General:%s",
-              "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\Shading\\Materials\\MaterialBatcher.cpp",
-              0x1AA, "Unable to acquire IID_IProfileParser, cannot continue");
+              __FILE__, __LINE__, "Unable to acquire IID_IProfileParser, cannot continue");
         if (parser != nullptr)
             parser->Release();
         return GR_GENERIC;
@@ -436,8 +435,7 @@ Genresult CMaterialBatcher::StartupFromOuter()
     if (pipelineResult < 0)
     {
         g_Fdump(FDUMP_ERROR, "%s(%d) : ERROR:General:%s",
-              "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\Shading\\Materials\\MaterialBatcher.cpp",
-              0x1AF, "Unable to acquire IID_IRenderPipeline, cannot continue");
+              __FILE__, __LINE__, "Unable to acquire IID_IRenderPipeline, cannot continue");
         if (parser != nullptr)
             parser->Release();
         return GR_GENERIC;
@@ -447,16 +445,14 @@ Genresult CMaterialBatcher::StartupFromOuter()
                                                             (void**)&m_RpVertexBuffer);
     if (vertexResult < 0)
         g_Fdump(FDUMP_ERROR, "%s(%d) : ERROR:General:%s",
-              "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\Shading\\Materials\\MaterialBatcher.cpp",
-              0x1B5, "Unable to acquire IID_IRPVertexBuffer........");
+              __FILE__, __LINE__, "Unable to acquire IID_IRPVertexBuffer........");
     else
         m_RpVertexBuffer->Release();
     const Genresult indexResult = m_Pipeline->QueryInterface(IID_IRPIndexBuffer,
                                                            (void**)&m_RpIndexBuffer);
     if (indexResult < 0)
         g_Fdump(FDUMP_ERROR, "%s(%d) : ERROR:General:%s",
-              "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\Shading\\Materials\\MaterialBatcher.cpp",
-              0x1BC, "Unable to acquire IID_IRPIndexBuffer........");
+              __FILE__, __LINE__, "Unable to acquire IID_IRPIndexBuffer........");
     else
         m_RpIndexBuffer->Release();
 
@@ -559,7 +555,7 @@ namespace
     void WarnUnsupportedBatchSort()
     {
         g_Fdump(FDUMP_NOTICE, "%s(%d) : NOTICE:General:%s",
-            "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\Shading\\Materials\\MaterialBatcher.cpp", 0x5d2, "IMB_SO_PRIM_BACK_TO_FRONT/FRONT_TO_BACK sort order unimplemented, contact pbleisch\n");
+            __FILE__, __LINE__, "IMB_SO_PRIM_BACK_TO_FRONT/FRONT_TO_BACK sort order unimplemented, contact pbleisch\n");
     }
 
     // Retail: 0x06eca3a0
@@ -567,7 +563,7 @@ namespace
     {
         // The typo is in the original message.
         g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s",
-            "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\Shading\\Materials\\MaterialBatcher.cpp", 0x5d9, "MaterialBatcher: sort statte not well implemented, contact stravis\n");
+            __FILE__, __LINE__, "MaterialBatcher: sort statte not well implemented, contact stravis\n");
     }
 } // namespace
 

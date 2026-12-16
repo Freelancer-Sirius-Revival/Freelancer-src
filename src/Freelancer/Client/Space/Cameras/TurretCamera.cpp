@@ -30,8 +30,6 @@
 // Helpers local to this file.
 namespace
 {
-    const char COCKPIT_CPP[] = "E:\\FL\\Scratch\\Source\\Client\\space\\Cockpit.cpp";
-
     // ComputeView()'s constants.
     const float TURRET_YAW_WRAP = TWO_PI_FLOAT;
     const float TURRET_MOUSE_AIM_DELAY = 0.25f;
@@ -433,7 +431,7 @@ bool CTurretCamera::Load(const char* cockpitINIPath)
     if (!reader.Open(cockpitINIPath, false))
     {
         g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: turret camera file not found '%s'\n",
-              COCKPIT_CPP, 0x5a0, cockpitINIPath);
+              __FILE__, __LINE__, cockpitINIPath);
         ok = false;
     }
 
@@ -443,7 +441,7 @@ bool CTurretCamera::Load(const char* cockpitINIPath)
         if (reader.IsHeader("Turret"))
         {
             g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: [Turret] is obsolete in file %s\n",
-                  COCKPIT_CPP, 0x5a7, cockpitINIPath);
+                  __FILE__, __LINE__, cockpitINIPath);
             continue;
         }
 

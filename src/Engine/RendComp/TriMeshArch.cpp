@@ -1277,7 +1277,7 @@ int CTriMeshArch::Load(IFileSystem* file, IRenderPipeline* inPipeline, IVertexBu
                 TriMeshGroup* group = TriMeshGroupNew();
                 char materialName[0x40];
                 if (TriMeshReadString(file, "Material_name", sizeof(materialName), materialName) < 0)
-                    FdumpAt(FDUMP_WARNING, FILE_TRI_MESH_ARCHETYPE, 0x61A, "No Material_name found");
+                    FdumpAt(FDUMP_WARNING, __FILE__, __LINE__, "No Material_name found");
                 else
                 {
                     _strlwr(materialName);

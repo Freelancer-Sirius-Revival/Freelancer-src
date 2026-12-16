@@ -22,9 +22,6 @@
 namespace
 {
 
-// The source file name this file's FDUMP lines carry.
-char const* const SERVER_FUSE_SOURCE = "ServerFuse.cpp";
-
 // The DamageList every damage Trigger builds inline, filled the same way everywhere: cause
 // DamageCause::FUSE, the source as inflictor, and its owner player when the source is a ship
 // in the owner's system. The CSimple read has no null test (a non-CSimple source faults, as
@@ -951,7 +948,7 @@ void CTumbleAction::Trigger(unsigned sourceID, unsigned short subObjID)
                                   "%s(%d) : *** ERROR: Ship 0x%08x (archetype 0x%08x) has no engine "
                                   "for the engine_kill of its tumble fuse action; no engine is "
                                   "deactivated\n",
-                                  SERVER_FUSE_SOURCE, __LINE__, GetOwner()->GetID(),
+                                  __FILE__, __LINE__, GetOwner()->GetID(),
                                   equippedObject->GetArchetype()->GetID());
                         }
                         else

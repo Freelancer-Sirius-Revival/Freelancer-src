@@ -367,7 +367,7 @@ CliAsteroid::CliAsteroid()
     else
     {
         g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s",
-              "E:\\FL\\Scratch\\Source\\Client\\Space\\CliAsteroid.cpp", 0x11e,
+              __FILE__, __LINE__,
               "NO cmn field created for client asteroid field");
     }
 
@@ -494,7 +494,7 @@ void CliAsteroid::LoadFieldINI(char const* fieldINIRel)
     if (Zone == nullptr)
     {
         g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Asteroid field (%s) must be hooked up to a zone",
-              "E:\\FL\\Scratch\\Source\\Client\\Space\\CliAsteroid.cpp", 0x187, fieldINIRel);
+              __FILE__, __LINE__, fieldINIRel);
     }
 
     ClearExclusionBands();
@@ -504,7 +504,7 @@ void CliAsteroid::LoadFieldINI(char const* fieldINIRel)
     if (!reader.Open(fieldINIPath, false))
     {
         g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: asteroid field ini file (%s) could not be opened",
-              "E:\\FL\\Scratch\\Source\\Client\\Space\\CliAsteroid.cpp", 0x247, fieldINIRel);
+              __FILE__, __LINE__, fieldINIRel);
     }
     else
     {
@@ -574,7 +574,7 @@ void CliAsteroid::LoadFieldINI(char const* fieldINIRel)
                         g_Fdump(FDUMP_ERROR,
                               "%s(%d) : *** ERROR: Exband (exclusion zone band) linked to "
                               "missing Zone (%s)",
-                              "E:\\FL\\Scratch\\Source\\Client\\Space\\CliAsteroid.cpp", 0x1ea,
+                              __FILE__, __LINE__,
                               nick);
                     }
                     else
@@ -625,8 +625,7 @@ void CliAsteroid::LoadFieldINI(char const* fieldINIRel)
                         g_Fdump(FDUMP_ERROR,
                               "%s(%d) : *** ERROR: DynamicAsteroids, linked to missing "
                               "Zone (%s)",
-                              "E:\\FL\\Scratch\\Source\\Client\\Space\\CliAsteroid.cpp",
-                              0x212, nick);
+                              __FILE__, __LINE__, nick);
                     }
                     else
                     {
@@ -657,7 +656,7 @@ void CliAsteroid::LoadFieldINI(char const* fieldINIRel)
             g_Fdump(FDUMP_ERROR,
                   "%s(%d) : *** ERROR: client asteroid field (%s) must be connected to common "
                   "asteroid field before calling load",
-                  "E:\\FL\\Scratch\\Source\\Client\\Space\\CliAsteroid.cpp", 0x22f, fieldINIRel);
+                  __FILE__, __LINE__, fieldINIRel);
         }
 
         // With billboards, the count raised to the exclusion manager's maximum and
@@ -762,7 +761,7 @@ bool CliAsteroidCreateAndLoad(char const* fieldINIRel, char const* zoneNickname)
         g_Fdump(FDUMP_ERROR,
                 "%s(%d) : *** ERROR: AsteroidField (%s) linked to missing Zone (%s); the field is "
                 "left out\n",
-                "E:\\FL\\Scratch\\Source\\Client\\Space\\CliAsteroid.cpp", __LINE__, fieldINIRel,
+                __FILE__, __LINE__, fieldINIRel,
                 zoneNickname);
         Registry().pop_back();
         obj->Destruct();
@@ -777,7 +776,7 @@ bool CliAsteroidCreateAndLoad(char const* fieldINIRel, char const* zoneNickname)
         g_Fdump(FDUMP_WARNING,
               "%s(%d) : *** WARNING: Asteroid field (%s) hooked up to zone (%s) which is not a "
               "valid shape",
-              "E:\\FL\\Scratch\\Source\\Client\\Space\\CliAsteroid.cpp", 0xd1, fieldINIRel,
+              __FILE__, __LINE__, fieldINIRel,
               zoneNickname);
     }
 
@@ -983,7 +982,7 @@ void CliAsteroid::Update(CSpaceCamera* cam, float dt)
                 else
                 {
                     g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s",
-                          "E:\\FL\\Scratch\\Source\\Client\\Space\\CliAsteroid.cpp", 0x31d,
+                          __FILE__, __LINE__,
                           "no cmn cube found");
                 }
             }
@@ -1048,7 +1047,7 @@ float* CliAsteroid::GetPiecePos(int pieceIndex, float* outXYZ)
     }
 
     g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s",
-          "E:\\FL\\Scratch\\Source\\Client\\Space\\CliAsteroid.cpp", 0x699,
+          __FILE__, __LINE__,
           "bad piece number supplied to get_piece_pos in asteroid field");
     outXYZ[0] = 0.0f;
     outXYZ[1] = 0.0f;
@@ -1073,7 +1072,7 @@ float CliAsteroid::GetPieceRadius(int pieceIndex)
     }
 
     g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s",
-          "E:\\FL\\Scratch\\Source\\Client\\Space\\CliAsteroid.cpp", 0x6ad,
+          __FILE__, __LINE__,
           "bad piece number supplied to get_piece_radius in asteroid field");
     return 1.0f;
 }
@@ -1341,8 +1340,8 @@ void CliAsteroid::MergeCubeMesh(int lod, char const* fieldINIRel)
                                                     reinterpret_cast<void**>(&mesh)) < 0)
             {
                 g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: IMesh query failed, on asteroid arch (%s)",
-                      "E:\\FL\\Scratch\\Source\\Client\\Space\\CliAsteroid.cpp", 0x28e,
-                      arch->Nickname.GetString());
+                      __FILE__, __LINE__,
+                      arch->Nickname.GetLogString());
             }
 
             // No mesh -> straight to the releases.
@@ -1372,8 +1371,8 @@ void CliAsteroid::MergeCubeMesh(int lod, char const* fieldINIRel)
                     g_Fdump(FDUMP_ERROR,
                           "%s(%d) : *** ERROR: IRenderableMesh query failed, on asteroid arch "
                           "(%s)",
-                          "E:\\FL\\Scratch\\Source\\Client\\Space\\CliAsteroid.cpp", 0x2a7,
-                          arch->Nickname.GetString());
+                          __FILE__, __LINE__,
+                          arch->Nickname.GetLogString());
                 }
 
                 if (rMesh != nullptr)
@@ -1423,7 +1422,7 @@ void CliAsteroid::MergeCubeMesh(int lod, char const* fieldINIRel)
     if (m_Material == nullptr)
     {
         g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: no material found for asteroids in field (%s)",
-              "E:\\FL\\Scratch\\Source\\Client\\Space\\CliAsteroid.cpp", 0x2ca, fieldINIRel);
+              __FILE__, __LINE__, fieldINIRel);
     }
 
     // Whatever the two pointers held before is not freed, as in the original.
@@ -1544,7 +1543,7 @@ int AsteroidFtol(double x)
 }
 
 // The one upload of the field mesh, used twice in the near-field draw (first cube, and the
-// camera's own cube). A lock failure FDUMPs with the caller's line (0x524 / 0x580) and the
+// camera's own cube). A lock failure logs the caller's line and the
 // caller returns without the render-state restore. max_alpha below 1.0 (NaN not) picks the
 // blend states.
 bool CliAsteroid::UploadMesh(VertexMemoryLock* desc, int line)
@@ -1553,7 +1552,7 @@ bool CliAsteroid::UploadMesh(VertexMemoryLock* desc, int line)
     if (vbMgr->LockVertexMemory(m_MeshDesc.SrcFvf, m_MeshDesc.SrcCount, desc) < 0)
     {
         g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s",
-              "E:\\FL\\Scratch\\Source\\Client\\Space\\CliAsteroid.cpp", line,
+              __FILE__, line,
               "Vertex buffer copy in asteroid field failed");
         return false;
     }
@@ -1895,7 +1894,7 @@ void CliAsteroid::DrawNearField(CSpaceCamera* cam)
                 if (first != 0)
                 {
                     first = 0;
-                    if (!UploadMesh(&desc, 0x524))
+                    if (!UploadMesh(&desc, __LINE__))
                         return;
                 }
 
@@ -1953,7 +1952,7 @@ void CliAsteroid::DrawNearField(CSpaceCamera* cam)
                 CmnAsteroid::ComputeCubeOrientation(playerCubeID, &orient, cmn->GetRotations(),
                                                       freq))
             {
-                if (first != 0 && !UploadMesh(&desc, 0x580))
+                if (first != 0 && !UploadMesh(&desc, __LINE__))
                     return;
                 Transform cubeXform;
                 cubeXform.rotation = orient;

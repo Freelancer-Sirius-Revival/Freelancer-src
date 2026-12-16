@@ -19,8 +19,6 @@
 // Helpers local to this file.
 namespace
 {
-    const char LOADOUT_SOURCE[] = "E:\\FL\\Scratch\\Source\\Common\\Loadout.cpp";
-
     // ReadEquipLine / ReadCargoLine: MSVCRT atoi of the token; when that is 0, CreateID of it
     // (through the identity Archetype::GetAsteroidID). No null or empty test.
     unsigned ParseArchToken(char const* text)
@@ -28,7 +26,7 @@ namespace
         unsigned const asInt = MsvcrtAtoi(text);
         if (asInt != 0)
             return asInt;
-        return CreateID(text);
+        return CreateNicknameID(text);
     }
 
     // EquipDescVector::AddEquipmentItem over the vector Loadout::Map keeps where the original
@@ -152,7 +150,7 @@ int __cdecl Loadout::Load(char const* path, bool reload)
                     if (current != nullptr)
                         continue;
 
-                    unsigned const nicknameID = CreateID(reader.GetValueString());
+                    unsigned const nicknameID = CreateNicknameID(reader.GetValueString());
                     Loadout::Map fresh;
                     fresh.NicknameID = 0;
                     std::pair<std::map<unsigned, Loadout::Map>::iterator, bool> const inserted =
@@ -174,7 +172,7 @@ int __cdecl Loadout::Load(char const* path, bool reload)
                         g_Fdump(FDUMP_ERROR,
                               "%s(%d) : *** ERROR: %s: [Loadout] %s line before the nickname; the line "
                               "is left out\n",
-                              LOADOUT_SOURCE, __LINE__, reader.GetFileName(), reader.GetName());
+                              __FILE__, __LINE__, reader.GetFileName(), reader.GetName());
                     }
                 }
                 else if (reader.IsValue("equip"))
@@ -201,8 +199,7 @@ int __cdecl Loadout::Load(char const* path, bool reload)
     }
     else
     {
-        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: unable to open Loadout file %s", LOADOUT_SOURCE,
-              0xb3, path);
+        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: unable to open Loadout file %s", __FILE__, __LINE__, path);
     }
 
     return (int)(s_Loadouts.size() - saved);

@@ -37,7 +37,6 @@
 // Types and helpers local to this file.
 namespace
 {
-
     // Metres per unit of the zone search range.
     float s_RmZoneRangeScale = 300.0f;
     // The groups never picked as a random mission's enemies, nicknames separated by commas
@@ -75,8 +74,6 @@ namespace
         return false;
     }
 
-    // The source name of the error lines.
-    char const RANDOM_MISSION_SOURCE[] = "RandomMission.cpp";
     // The factions and jump objects already reported by PickObjectiveZone and
     // CollectZonesThroughJumps.
     std::set<unsigned int> s_ReportedFactionsWithoutProps;
@@ -512,7 +509,7 @@ void CRandomMissionLoader::CollectZonesThroughJumps(unsigned int playerID, CSyst
                 g_Fdump(FDUMP_ERROR,
                         "%s(%d) : *** ERROR: Jump object 0x%08x names goto system 0x%08x, which "
                         "does not exist; random missions do not search through it\n",
-                        RANDOM_MISSION_SOURCE, __LINE__, jump.ObjectID, jump.GotoSystem);
+                        __FILE__, __LINE__, jump.ObjectID, jump.GotoSystem);
             }
             continue;
         }
@@ -566,7 +563,7 @@ unsigned int CRandomMissionLoader::PickObjectiveZone(unsigned int playerID, CSys
             g_Fdump(FDUMP_ERROR,
                     "%s(%d) : *** ERROR: faction_prop.ini has no [FactionProps] for faction "
                     "0x%08x; its random missions are not offered\n",
-                    RANDOM_MISSION_SOURCE, __LINE__, offerGroup);
+                    __FILE__, __LINE__, offerGroup);
         }
         return picked;
     }

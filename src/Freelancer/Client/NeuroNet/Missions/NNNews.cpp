@@ -54,7 +54,6 @@ CWinfactory<CNNNews> g_NNNewsFactory("NN_News");
 // Helpers local to this file.
 namespace
 {
-    char const NEWS_VENDOR_CPP[] = "E:\\FL\\Scratch\\Source\\Client\\nn\\NN_NewsVendor.cpp";
     char const NO_MATERIAL_IN_NEWS_VENDOR[] = "%s(%d) : *** ERROR: Cannot find material %s in News Vendor";
     char const NO_STRING_FOR_GOOD[] = "%s(%d) : *** WARNING: Failed to find string resource %d for good %s\n";
     char const VIDEO_MATERIAL_NAME[] = "MV_vidmaterial";
@@ -490,7 +489,7 @@ void CNNNews::ShowSelected()
             m_VideoMaterial.Reset();
             MallocStrcpy(&m_VideoTexture, texture);
             if (!m_VideoMaterial.Init(VIDEO_MATERIAL_NAME))
-                g_Fdump(FDUMP_ERROR, NO_MATERIAL_IN_NEWS_VENDOR, NEWS_VENDOR_CPP, 0x426, VIDEO_MATERIAL_NAME);
+                g_Fdump(FDUMP_ERROR, NO_MATERIAL_IN_NEWS_VENDOR, __FILE__, __LINE__, VIDEO_MATERIAL_NAME);
             m_VideoMaterial.Swap(m_VideoTexture, VIDEO_TEXTURE_LIBRARY);
         }
 
@@ -560,8 +559,8 @@ void CNNNews::BuildTicker()
             {
                 IDString goodName; // the good's nickname id
                 goodName.ID = good->ID;
-                g_Fdump(FDUMP_WARNING, NO_STRING_FOR_GOOD, NEWS_VENDOR_CPP, 0x35f, good->IDsName,
-                      goodName.GetString());
+                g_Fdump(FDUMP_WARNING, NO_STRING_FOR_GOOD, __FILE__, __LINE__, good->IDsName,
+                      goodName.GetLogString());
             }
             // wcslen is taken again every pass, as in the original.
             for (size_t charValue = 0; charValue < wcslen(part); ++charValue)

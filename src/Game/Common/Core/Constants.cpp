@@ -25,8 +25,6 @@ using CmnGoods::PATH_CHARS;
 // Types and helpers local to this file.
 namespace
 {
-    const char CONSTANTS_SOURCE[] = "E:\\FL\\Scratch\\Source\\Common\\Constants.cpp";
-
     struct FloatKey
     {
         char const* Name;
@@ -115,7 +113,7 @@ namespace
     void DumpUnknownConstant(INIReader& reader, int line)
     {
         g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: Unknown Constant definition: %s",
-              CONSTANTS_SOURCE, line, reader.GetLinePtr());
+              __FILE__, line, reader.GetLinePtr());
     }
 } // namespace
 
@@ -396,7 +394,7 @@ bool __cdecl ReadConstants(char const* relPath)
                     continue;
                 if (ApplyIntFtol(reader, constantsInts, sizeof(constantsInts) / sizeof(constantsInts[0])))
                     continue;
-                DumpUnknownConstant(reader, 0x86);
+                DumpUnknownConstant(reader, __LINE__);
             }
         }
         else if (reader.IsHeader("EngineEquipConsts"))
@@ -405,7 +403,7 @@ bool __cdecl ReadConstants(char const* relPath)
             {
                 if (ApplyFloatKey(reader, engineFloats, sizeof(engineFloats) / sizeof(engineFloats[0])))
                     continue;
-                DumpUnknownConstant(reader, 0x9f);
+                DumpUnknownConstant(reader, __LINE__);
             }
         }
         else if (reader.IsHeader("ShieldEquipConsts"))
@@ -414,7 +412,7 @@ bool __cdecl ReadConstants(char const* relPath)
             {
                 if (ApplyFloatKey(reader, shieldFloats, sizeof(shieldFloats) / sizeof(shieldFloats[0])))
                     continue;
-                DumpUnknownConstant(reader, 0xa8);
+                DumpUnknownConstant(reader, __LINE__);
             }
         }
         else if (reader.IsHeader("ThrusterEquipConsts"))
@@ -425,7 +423,7 @@ bool __cdecl ReadConstants(char const* relPath)
                     continue;
                 if (ApplyFloatKey(reader, thrusterFloats, sizeof(thrusterFloats) / sizeof(thrusterFloats[0])))
                     continue;
-                DumpUnknownConstant(reader, 0xb8);
+                DumpUnknownConstant(reader, __LINE__);
             }
         }
         else if (reader.IsHeader("PhySysConsts"))
@@ -459,7 +457,7 @@ bool __cdecl ReadConstants(char const* relPath)
                     continue;
                 if (ApplyIntFtol(reader, phyInts, sizeof(phyInts) / sizeof(phyInts[0])))
                     continue;
-                DumpUnknownConstant(reader, 0xe8);
+                DumpUnknownConstant(reader, __LINE__);
             }
         }
         else if (reader.IsHeader("CommConsts"))
@@ -470,7 +468,7 @@ bool __cdecl ReadConstants(char const* relPath)
                     continue;
                 if (ApplyIntFtol(reader, commInts, sizeof(commInts) / sizeof(commInts[0])))
                     continue;
-                DumpUnknownConstant(reader, 0xfa);
+                DumpUnknownConstant(reader, __LINE__);
             }
         }
         else if (reader.IsHeader("CollisionConsts"))

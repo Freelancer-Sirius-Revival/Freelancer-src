@@ -506,12 +506,12 @@ namespace
             }
             case FLPacketOpcode(FLPACKET_CLIENT_DBGCREATESHIP):
                 g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s",
-                      "E:\\FL\\Scratch\\Source\\Network\\FLServerPacketHandler.cpp", 0x26a,
+                      __FILE__, __LINE__,
                       "FLPACKET_CLIENT_DBGCREATESHIP encountered in release mode");
                 break;
             case FLPacketOpcode(FLPACKET_CLIENT_DBGLOADSYSTEM):
                 g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s",
-                      "E:\\FL\\Scratch\\Source\\Network\\FLServerPacketHandler.cpp", 0x217,
+                      __FILE__, __LINE__,
                       "FLPACKET_CLIENT_DBGLOADSYSTEM encountered in release mode");
                 break;
             case FLPacketOpcode(FLPACKET_CLIENT_DOCK):
@@ -522,7 +522,7 @@ namespace
             }
             case FLPacketOpcode(FLPACKET_CLIENT_DBGDESTROYOBJECT):
                 g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s",
-                      "E:\\FL\\Scratch\\Source\\Network\\FLServerPacketHandler.cpp", 0x1e4,
+                      __FILE__, __LINE__,
                       "FLPACKET_CLIENT_DBGDESTROYOBJECT encountered in Final Release mode");
                 break;
             case FLPacketOpcode(FLPACKET_CLIENT_TRADERESPONSE):
@@ -539,12 +539,12 @@ namespace
             }
             case FLPacketOpcode(FLPACKET_CLIENT_DBGCONSOLE):
                 g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s",
-                      "E:\\FL\\Scratch\\Source\\Network\\FLServerPacketHandler.cpp", 0x204,
+                      __FILE__, __LINE__,
                       "FLPACKET_CLIENT_DBGCONSOLE encountered in release mode");
                 break;
             case FLPacketOpcode(FLPACKET_CLIENT_DBGFREESYSTEM):
                 g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s",
-                      "E:\\FL\\Scratch\\Source\\Network\\FLServerPacketHandler.cpp", 0x227,
+                      __FILE__, __LINE__,
                       "FLPACKET_CLIENT_DBGFREESYSTEM encountered in release mode");
                 break;
             case FLPacketOpcode(FLPACKET_CLIENT_SETMANEUVER):
@@ -559,7 +559,7 @@ namespace
             }
             case FLPacketOpcode(FLPACKET_CLIENT_DBGRELOCATE_SHIP):
                 g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s",
-                      "E:\\FL\\Scratch\\Source\\Network\\FLServerPacketHandler.cpp", 0x1f5,
+                      __FILE__, __LINE__,
                       "FLPACKET_CLIENT_DBGRELOCATE_SHIP encountered in Final Release mode");
                 break;
             case FLPacketOpcode(FLPACKET_CLIENT_REQUEST_EVENT):

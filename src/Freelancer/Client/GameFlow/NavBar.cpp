@@ -56,8 +56,6 @@ CWinfactory<CNavBar> g_NavBarFactory("NavBar");
 // Helpers local to this file.
 namespace
 {
-    char const NAV_BAR_CPP[] = "E:\\FL\\Scratch\\Source\\Client\\GF\\NavBar.cpp";
-
     // Lets the mouse pick control and everything under it, or no part of it. The flag is
     // consulted by picking only (Win3DPick, Win3DPickWithin), so drawing is unaffected.
     void SetPickableWithChildren(CWin3D* control, bool pickable)
@@ -1065,8 +1063,7 @@ NavBarButton* CNavBar::AddButton(unsigned type, int /*Unused*/, unsigned char ro
     int ids = 0;
     if (!HOTSPOT_IDS->Lookup(button->IDsName, &ids, sizeof(HOTSPOT_IDS) / sizeof(HOTSPOT_IDS[0])))
     {
-        g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: unknown HotspotName = '%s'\n", NAV_BAR_CPP,
-              0x530, button->IDsName);
+        g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: unknown HotspotName = '%s'\n", __FILE__, __LINE__, button->IDsName);
     }
 
     // Shown, the tooltip (a ship dealer hotspot on an equipment dealer tab says

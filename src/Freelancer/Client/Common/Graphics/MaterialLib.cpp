@@ -196,7 +196,7 @@ namespace Archetype
                 // cache and is still returned below.
                 g_Fdump(FDUMP_ERROR,
                       "%s(%d) : *** ERROR: DATA: MaterialLib::Load(%s) couldn't load file.",
-                      "E:\\FL\\Scratch\\Source\\Client\\cmn\\MaterialLib.cpp", 0x10a, path);
+                      __FILE__, __LINE__, path);
             }
             else
             {
@@ -302,7 +302,7 @@ namespace Archetype
                                            (unsigned)maximum)
         {
             g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s\n",
-                  "E:\\FL\\Scratch\\Source\\Client\\cmn\\MaterialLib.cpp", 0x14a,
+                  __FILE__, __LINE__,
                   "too many material files passed to the material loader");
         }
         CliMaterialPathPair const* pair = paths->Begin;

@@ -31,9 +31,6 @@
 // Helpers local to this file.
 namespace
 {
-    // The source path LoadClientINIData's FDUMP names.
-    const char MAIN_CPP_PATH[] = "E:\\FL\\Scratch\\Source\\Client\\main.cpp";
-
     // Every string field starts {0, ""}; DrawScripts starts true.
     IntroConfigState s_IntroConfigState = {
         {0u, {0}}, {0u, {0}}, {0u, {0}}, {0u, {0}},
@@ -204,7 +201,7 @@ bool LoadClientINIData(char const* iniPath)
                     DWORD const error = GetLastError();
                     g_Fdump(FDUMP_ERROR,
                           "%s(%d) : *** ERROR: Couldn't load %s! Error code %d\n",
-                          MAIN_CPP_PATH, 0x22c, name, error);
+                          __FILE__, __LINE__, name, error);
                 }
                 RegisterIDsResourceModule(module);
             }

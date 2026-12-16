@@ -25,9 +25,6 @@
 // Helpers local to this file.
 namespace
 {
-    // CliAsteroid.cpp's FDUMP file argument.
-    char const CLI_ASTEROID_SOURCE_FILE[] = "E:\\FL\\Scratch\\Source\\Client\\Space\\CliAsteroid.cpp";
-
     static_assert(sizeof(CliAsteroidCubeMap) <= sizeof(CliAsteroid::m_CubeMapStorage),
                   "the cube map must fit the retail 0x14 bytes at FCliAsteroid+0x08");
     static_assert(alignof(CliAsteroidCubeMap) <= 8, "FCliAsteroid+0x08 is 8-aligned");
@@ -127,13 +124,13 @@ void CCliMedAsteroidGameobj::Explode(Vector const* pos)
 
     if (m_ExplosionArch == nullptr)
     {
-        g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", CLI_ASTEROID_SOURCE_FILE, 0x7a5,
+        g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", __FILE__, __LINE__,
               "asteroid_mine told to explode but has no explosion archetype");
         return;
     }
     if (m_ExplosionArch->Process != Archetype::Explosion::PROCESS_NONE)
     {
-        g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", CLI_ASTEROID_SOURCE_FILE, 0x79c,
+        g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", __FILE__, __LINE__,
               "Explosion process for asteroid should be set to none");
         return;
     }
@@ -192,7 +189,7 @@ void CliAsteroidCube::ApplyEvent(CmnAsteroid::AsteroidMarker const* event)
     {
         if (it != Asteroids.end())
         {
-            g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", CLI_ASTEROID_SOURCE_FILE, 0x72d,
+            g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", __FILE__, __LINE__,
                   "asteroid cube told to create asteroid that already exists");
             return;
         }
@@ -209,7 +206,7 @@ void CliAsteroidCube::ApplyEvent(CmnAsteroid::AsteroidMarker const* event)
 
     if (it == Asteroids.end())
     {
-        g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", CLI_ASTEROID_SOURCE_FILE, 0x739,
+        g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", __FILE__, __LINE__,
               "asteroid cube told to delete asteroid that does not exist");
         return;
     }

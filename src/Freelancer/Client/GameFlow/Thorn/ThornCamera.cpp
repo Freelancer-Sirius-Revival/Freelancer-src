@@ -125,7 +125,6 @@ void GFCameraPool::Free(int slot)
 // Helpers local to this file.
 namespace
 {
-    char const* const SCRIPT_CAMERA_FILE = "E:\\FL\\Scratch\\Source\\Client\\Gf\\ScriptCamera.cpp";
     char const* const INVALID_CAMERA_REFERENCE =
         "%s(%d) : *** ERROR: Using invalid camera reference %s\n";
 
@@ -180,7 +179,7 @@ namespace
 
     Genresult ReportInvalidReference(char const* name, int line)
     {
-        g_Fdump(FDUMP_ERROR, INVALID_CAMERA_REFERENCE, SCRIPT_CAMERA_FILE, line, name);
+        g_Fdump(FDUMP_ERROR, INVALID_CAMERA_REFERENCE, __FILE__, line, name);
         return THORN_REFERENCE_MISSING;
     }
 } // namespace
@@ -344,7 +343,7 @@ CThornCameraReference::CThornCameraReference(Csys const& scriptFrame, GFScript* 
 Genresult DACOM_API CThornCameraReference::SetTransform(const Transform* transform12)
 {
     if (GetTarget() == nullptr)
-        return ReportInvalidReference(GetName(), 0x226);
+        return ReportInvalidReference(GetName(), __LINE__);
     return GetTarget()->SetTransform(transform12);
 }
 
@@ -352,7 +351,7 @@ Genresult DACOM_API CThornCameraReference::SetTransform(const Transform* transfo
 Genresult DACOM_API CThornCameraReference::GetTransform(Transform* outTransform12)
 {
     if (GetTarget() == nullptr)
-        return ReportInvalidReference(GetName(), 0x24d);
+        return ReportInvalidReference(GetName(), __LINE__);
     return GetTarget()->GetTransform(outTransform12);
 }
 
@@ -360,7 +359,7 @@ Genresult DACOM_API CThornCameraReference::GetTransform(Transform* outTransform1
 Genresult DACOM_API CThornCameraReference::SetPosition(const Vector* position)
 {
     if (GetTarget() == nullptr)
-        return ReportInvalidReference(GetName(), 0x20c);
+        return ReportInvalidReference(GetName(), __LINE__);
     return GetTarget()->SetPosition(position);
 }
 
@@ -368,7 +367,7 @@ Genresult DACOM_API CThornCameraReference::SetPosition(const Vector* position)
 Genresult DACOM_API CThornCameraReference::SetOrientation(const Matrix* orient9)
 {
     if (GetTarget() == nullptr)
-        return ReportInvalidReference(GetName(), 0x219);
+        return ReportInvalidReference(GetName(), __LINE__);
     return GetTarget()->SetOrientation(orient9);
 }
 
@@ -376,7 +375,7 @@ Genresult DACOM_API CThornCameraReference::SetOrientation(const Matrix* orient9)
 Genresult DACOM_API CThornCameraReference::GetPosition(Vector* outPosition)
 {
     if (GetTarget() == nullptr)
-        return ReportInvalidReference(GetName(), 0x233);
+        return ReportInvalidReference(GetName(), __LINE__);
     return GetTarget()->GetPosition(outPosition);
 }
 
@@ -384,7 +383,7 @@ Genresult DACOM_API CThornCameraReference::GetPosition(Vector* outPosition)
 Genresult DACOM_API CThornCameraReference::GetOrientation(Matrix* outOrient9)
 {
     if (GetTarget() == nullptr)
-        return ReportInvalidReference(GetName(), 0x240);
+        return ReportInvalidReference(GetName(), __LINE__);
     return GetTarget()->GetOrientation(outOrient9);
 }
 
@@ -392,7 +391,7 @@ Genresult DACOM_API CThornCameraReference::GetOrientation(Matrix* outOrient9)
 Genresult DACOM_API CThornCameraReference::SetFov(const float* fov)
 {
     if (GetTarget() == nullptr)
-        return ReportInvalidReference(GetName(), 0x25a);
+        return ReportInvalidReference(GetName(), __LINE__);
     return GetTarget()->SetFov(fov);
 }
 
@@ -400,7 +399,7 @@ Genresult DACOM_API CThornCameraReference::SetFov(const float* fov)
 Genresult DACOM_API CThornCameraReference::SetNear(const float* nearPlane)
 {
     if (GetTarget() == nullptr)
-        return ReportInvalidReference(GetName(), 0x267);
+        return ReportInvalidReference(GetName(), __LINE__);
     return GetTarget()->SetNear(nearPlane);
 }
 
@@ -408,7 +407,7 @@ Genresult DACOM_API CThornCameraReference::SetNear(const float* nearPlane)
 Genresult DACOM_API CThornCameraReference::SetFar(const float* farPlane)
 {
     if (GetTarget() == nullptr)
-        return ReportInvalidReference(GetName(), 0x274);
+        return ReportInvalidReference(GetName(), __LINE__);
     return GetTarget()->SetFar(farPlane);
 }
 
@@ -416,7 +415,7 @@ Genresult DACOM_API CThornCameraReference::SetFar(const float* farPlane)
 Genresult DACOM_API CThornCameraReference::GetFov(float* outFov)
 {
     if (GetTarget() == nullptr)
-        return ReportInvalidReference(GetName(), 0x281);
+        return ReportInvalidReference(GetName(), __LINE__);
     return GetTarget()->GetFov(outFov);
 }
 
@@ -424,7 +423,7 @@ Genresult DACOM_API CThornCameraReference::GetFov(float* outFov)
 Genresult DACOM_API CThornCameraReference::GetNear(float* outNear)
 {
     if (GetTarget() == nullptr)
-        return ReportInvalidReference(GetName(), 0x28e);
+        return ReportInvalidReference(GetName(), __LINE__);
     return GetTarget()->GetNear(outNear);
 }
 
@@ -432,7 +431,7 @@ Genresult DACOM_API CThornCameraReference::GetNear(float* outNear)
 Genresult DACOM_API CThornCameraReference::GetFar(float* outFar)
 {
     if (GetTarget() == nullptr)
-        return ReportInvalidReference(GetName(), 0x29b);
+        return ReportInvalidReference(GetName(), __LINE__);
     return GetTarget()->GetFar(outFar);
 }
 
@@ -441,7 +440,7 @@ InstanceIndex CThornCameraReference::GetEngineInstance()
 {
     if (GetTarget() == nullptr)
     {
-        ReportInvalidReference(GetName(), 0x1ff);
+        ReportInvalidReference(GetName(), __LINE__);
         return (intptr_t)(-1);
     }
     return GetTarget()->GetEngineInstance();

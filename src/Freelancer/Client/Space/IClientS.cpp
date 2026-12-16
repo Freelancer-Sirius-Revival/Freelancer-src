@@ -73,8 +73,6 @@
 // Helpers local to this file.
 namespace
 {
-    // IClientS.cpp's path string, as the warnings print it.
-    char const ICLIENT_S_CPP[] = "E:\\FL\\Scratch\\Source\\Client\\space\\IClientS.cpp";
 
     // This file's 3D math engine, acquired on first use by the create, launch, system switch-in
     // and set-camera calls.
@@ -347,7 +345,7 @@ namespace
             g_Fdump(FDUMP_ERROR,
                     "%s(%d) : *** ERROR: The server creates solar 0x%08x with solar archetype "
                     "0x%08x, which this client does not have; the solar is left out\n",
-                    ICLIENT_S_CPP, __LINE__, info->ObjID, info->ArchetypeNickname);
+                    __FILE__, __LINE__, info->ObjID, info->ArchetypeNickname);
             return false;
         }
         arch->Load();
@@ -433,7 +431,7 @@ void IClientImpl::SendServerCreateSolar(unsigned int /*clientID*/, const CSolarC
         if (!go->Find(info.ObjID))
         {
             g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: SolarCreate - CObject %d not found.",
-                  ICLIENT_S_CPP, 0x67, info.ObjID);
+                  __FILE__, __LINE__, info.ObjID);
             delete go;
             return;
         }
@@ -523,7 +521,7 @@ namespace
             g_Fdump(FDUMP_ERROR,
                     "%s(%d) : *** ERROR: The server creates ship 0x%08x with ship archetype 0x%08x, "
                     "which this client does not have; the ship is left out\n",
-                    ICLIENT_S_CPP, __LINE__, info->ObjID, info->ArchetypeNickname);
+                    __FILE__, __LINE__, info->ObjID, info->ArchetypeNickname);
             return false;
         }
         arch->Load();
@@ -614,7 +612,7 @@ void IClientImpl::SendServerCreateShip(unsigned int /*clientID*/, const CShipCre
         if (!go->Find(info.ObjID))
         {
             g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: ShipCreate - CObject %d not found.",
-                  ICLIENT_S_CPP, 0xff, info.ObjID);
+                  __FILE__, __LINE__, info.ObjID);
             delete go;
             return;
         }
@@ -792,7 +790,7 @@ void IClientImpl::SendServerCreateLoot(unsigned int /*clientID*/, const ServerCr
             // A miss warns, deletes the gameobj, and the next item follows.
             if (!go->Find(desc->LootID))
             {
-                g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", ICLIENT_S_CPP, 0x17c,
+                g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", __FILE__, __LINE__,
                       "LootCreate - CObject not found.");
                 delete go;
                 continue;
@@ -1072,13 +1070,13 @@ void IClientImpl::SendServerSystemSwitchOut(unsigned int /*clientID*/, const Ser
     CClientGameobj* const gate = ClientObjDB_FindObject(info.GateID, (int)ClientGameobjKind::SOLAR);
     if (gate == nullptr)
     {
-        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", ICLIENT_S_CPP, 0x54e,
+        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", __FILE__, __LINE__,
               "No facilitator found for SystemSwitchOut");
         // The gate names the system the player's ship goes to; without it the switch never
         // completes.
         if (IsPlayerGameobj(ship))
         {
-            DACOM_FatalError(ICLIENT_S_CPP, __LINE__,
+            DACOM_FatalError(__FILE__, __LINE__,
                              "The server switches the player's ship out of the system through "
                              "solar 0x%08x, which this client's system files do not have; the "
                              "game cannot go on",
@@ -1089,7 +1087,7 @@ void IClientImpl::SendServerSystemSwitchOut(unsigned int /*clientID*/, const Ser
     // A gate gameobj that is not a solar warns.
     if (gate->GetManagerKind() != ClientGameobjKind::SOLAR)
     {
-        g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", ICLIENT_S_CPP, 0x550,
+        g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", __FILE__, __LINE__,
               "SystemSwitchOut, obj is not a Solar?");
     }
 
@@ -1238,7 +1236,7 @@ void IClientImpl::SendServerLaunch(unsigned int /*clientID*/, const ServerLaunch
     if (ship == nullptr)
     {
         g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: Launch (): launching object %d not found.",
-              ICLIENT_S_CPP, 0x5c4, info.ShipID);
+              __FILE__, __LINE__, info.ShipID);
         return;
     }
 
@@ -1248,7 +1246,7 @@ void IClientImpl::SendServerLaunch(unsigned int /*clientID*/, const ServerLaunch
         launchGo = ClientObjDB_FindObject(info.LaunchObjID, 0);
         if (launchGo == nullptr && ship->GetID() == GetPlayerCharacterID())
         {
-            DACOM_FatalError(ICLIENT_S_CPP, __LINE__,
+            DACOM_FatalError(__FILE__, __LINE__,
                              "The server launches the player's ship from object 0x%08x, which "
                              "this client's system files do not have; the game cannot go on",
                              info.LaunchObjID);

@@ -23,13 +23,6 @@ static const unsigned long REGISTER_PRIORITY = 0x40000000;
 
 static const char COMPONENT_NAME[] = "SoundStreamer";
 
-// __FILE__ of the StreamingSound handle code.
-static const char SOURCE_PATH[] =
-    "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\SoundStreamer\\NewStream.cpp";
-// __FILE__ of the streamer object code (device start-up, CreateStream).
-static const char STREAMER_SOURCE[] =
-    "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\SoundStreamer\\SoundStreamer.cpp";
-
 static const GUID CLSID_DIRECT_SOUND = {
     0x47D4D946, 0x62E8, 0x11CF, {0x93, 0xBC, 0x44, 0x45, 0x53, 0x54, 0x00, 0x00}};
 static const GUID IID_DIRECT_SOUND_RETAIL = {
@@ -37,7 +30,7 @@ static const GUID IID_DIRECT_SOUND_RETAIL = {
 
 // Defined in SoundStreamer.cpp, used by both files.
 extern HACMDRIVER g_FraunhoferDriver;
-void Fdump(unsigned int flags, int line, const char* message);
+void Fdump(unsigned int flags, const char* file, int line, const char* message);
 
 class CSoundStreamer;
 

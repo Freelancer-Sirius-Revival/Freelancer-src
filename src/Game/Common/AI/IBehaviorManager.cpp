@@ -550,7 +550,7 @@ void IBehaviorManager::SetStateGraph(int graphID, bool force)
     if (newGraph == nullptr)
     {
         g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s",
-              "E:\\FL\\Scratch\\Source\\Common\\Ai\\IBehaviorManager.cpp", 0xce,
+              __FILE__, __LINE__,
               "IBehaviorManager: state graph not found in database!");
         return;
     }

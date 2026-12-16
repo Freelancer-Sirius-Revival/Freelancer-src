@@ -538,7 +538,7 @@ void CSpaceApp::LoadCamerasINI()
         else
         {
             g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: Unknown camera type? (%s)",
-                  "E:\\FL\\Scratch\\Source\\Client\\space\\space.cpp", 0x17e,
+                  __FILE__, __LINE__,
                   reader.GetHeaderPtr());
             continue;
         }
@@ -552,7 +552,7 @@ void CSpaceApp::LoadCamerasINI()
             if ((unsigned char)AsCamera(camera)->SetProperty(name, value) == 0)
             {
                 g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: [%s] unknown property '%s = %s'",
-                      "E:\\FL\\Scratch\\Source\\Client\\space\\space.cpp", 0x18a,
+                      __FILE__, __LINE__,
                       reader.GetHeaderPtr(), name, value);
             }
         }

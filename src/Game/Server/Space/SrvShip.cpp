@@ -412,7 +412,7 @@ unsigned short CSrvShip::AllocateEquipID()
     if (Csimple()->GetOwnerPlayer() != 0)
     {
         g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s",
-              "E:\\FL\\Scratch\\Source\\Server\\space\\ship.cpp", 0x1e5,
+              __FILE__, __LINE__,
               "Ship::allocate_equip_id (): Player tried to allocate id!");
         return SUBOBJ_ID_NONE;
     }

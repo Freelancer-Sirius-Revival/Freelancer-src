@@ -30,9 +30,6 @@ namespace
     // The most merged indices a cached wireframe may have; Build gives up above it.
     const int MAX_WIRE_INDICES = 16000;
 
-    // The source path the FDUMP lines carry.
-    const char PART_CACHE_SOURCE[] = "E:\\FL\\Scratch\\Source\\Client\\cmn\\cached_wire.cpp";
-
     // This file's lazily filled CI3DMathEngine (BuildFromWire, BuildFromMesh and
     // PartCache::Draw are its only users).
     CI3DMathEngine* s_PartCacheMath = nullptr;
@@ -82,7 +79,7 @@ namespace
               "%s(%d) : *** ERROR: VMeshWire of VMeshData 0x%08x uses vertex %u of a mesh with "
               "%u vertices or more than its %u remapped vertices; the part is left out of the "
               "wireframe\n",
-              PART_CACHE_SOURCE, __LINE__, meshCRC, meshVertex, meshVertices, remapCount);
+              __FILE__, __LINE__, meshCRC, meshVertex, meshVertices, remapCount);
     }
 } // namespace
 
@@ -506,8 +503,7 @@ bool PartCache::Build(InstanceIndex instance, unsigned tag)
     {
         g_Fdump(FDUMP_TRACE1,
               "%s(%d) : TRACE_1:General:%s",
-              PART_CACHE_SOURCE,
-              0xE0,
+              __FILE__, __LINE__,
               "way too many indicies in the wireframe object");
         Clear();
         return false;

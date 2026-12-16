@@ -12,6 +12,7 @@
 // Retail: dacom.dll, Src\DACOM\Dacom.cpp.
 
 #include "DACOMInternal.h"
+#include "DACOM/LogSource.h"
 #include "LuaProfile/LuaProfile.h"
 #include "Decomp/MsvcrtCompat.h"
 
@@ -105,7 +106,6 @@ namespace
     // FDUMP helpers
 
 
-    const char DACOM_SOURCE_FILE[] = "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\DACOM\\Dacom.cpp";
     const char ERROR_FORMAT[] = "%s(%d) : ERROR:General:%s";
     const char WARNING_FORMAT[] = "%s(%d) : WARNING:General:%s";
     const char NOTICE_FORMAT[] = "%s(%d) : NOTICE:General:%s";
@@ -123,8 +123,9 @@ namespace
         char text[0x1000];
         va_list args;
         va_start(args, format);
-        vsprintf(text, format, args);
+        vsnprintf(text, sizeof(text), format, args);
         va_end(args);
+        TrimLogSourcePath(text);
         OutputDebugStringA(text);
 
         // The low nibble, sign-extended.
@@ -425,7 +426,7 @@ namespace
         char message[0x2000];
         if (SearchPathA(m_DllPath, dllName, nullptr, MAX_PATH, foundPath, nullptr) == 0)
         {
-            g_Fdump(FDUMP_ERROR, ERROR_FORMAT, DACOM_SOURCE_FILE, 0x25a,
+            g_Fdump(FDUMP_ERROR, ERROR_FORMAT, __FILE__, __LINE__,
                   FormatFdumpText(message, "DACOM: AddLibrary: unable to find dll '%s' in path\n", dllName));
             return GR_GENERIC;
         }
@@ -437,7 +438,7 @@ namespace
         HMODULE module = LoadLibraryA(foundPath);
         if (module == nullptr)
         {
-            g_Fdump(FDUMP_ERROR, ERROR_FORMAT, DACOM_SOURCE_FILE, 0x264,
+            g_Fdump(FDUMP_ERROR, ERROR_FORMAT, __FILE__, __LINE__,
                   FormatFdumpText(message, "DACOM: AddLibrary: unable to load dll '%s', ignoring...\n", dllName));
             return GR_INVALID_PARMS;
         }
@@ -446,7 +447,7 @@ namespace
         unsigned int minor;
         unsigned int build;
         DACOM_GetDllVersion(foundPath, &major, &minor, &build);
-        g_Fdump(FDUMP_NOTICE, NOTICE_FORMAT, DACOM_SOURCE_FILE, 0x26a,
+        g_Fdump(FDUMP_NOTICE, NOTICE_FORMAT, __FILE__, __LINE__,
               FormatFdumpText(message, "DACOM: AddLibrary: DLL '%s' [%d.%d.%d]\n", foundPath, major, minor, build));
 
         FLibraryRecord record;
@@ -584,7 +585,7 @@ namespace
             LoadConfiguration();
             return result;
         }
-        g_Fdump(FDUMP_WARNING, WARNING_FORMAT, DACOM_SOURCE_FILE, 0x2e6, "DACOM: SetINIConfig: unable to initialize parser");
+        g_Fdump(FDUMP_WARNING, WARNING_FORMAT, __FILE__, __LINE__, "DACOM: SetINIConfig: unable to initialize parser");
         return result;
     }
 
@@ -648,7 +649,7 @@ namespace
                                 {
                                     // The original keeps this branch although tail
                                     // always points into basePath.
-                                    g_Fdump(FDUMP_ERROR, ERROR_FORMAT, DACOM_SOURCE_FILE, 0x328,
+                                    g_Fdump(FDUMP_ERROR, ERROR_FORMAT, __FILE__, __LINE__,
                                           "DllPath key in ini file specifies invalid path");
                                     std::strcpy(basePath, "\\");
                                     tail = basePath;
@@ -692,11 +693,11 @@ namespace
             }
         }
 
-        g_Fdump(FDUMP_NOTICE, NOTICE_FORMAT, DACOM_SOURCE_FILE, 0x354,
+        g_Fdump(FDUMP_NOTICE, NOTICE_FORMAT, __FILE__, __LINE__,
               FormatFdumpText(message, "DACOM: initialize: dllpath: '%s'\n", m_DllPath));
         if (!LoadLibraries())
         {
-            g_Fdump(FDUMP_WARNING, WARNING_FORMAT, DACOM_SOURCE_FILE, 0x357,
+            g_Fdump(FDUMP_WARNING, WARNING_FORMAT, __FILE__, __LINE__,
                   "DACOM: initialize: unable to load libraries from [Libraries]");
             return false;
         }
@@ -712,11 +713,11 @@ namespace
         void* section = m_Parser->OpenSection("Libraries", IProfileParser::OPEN_SECTION_FLAGS);
         if (section == nullptr)
         {
-            g_Fdump(FDUMP_ERROR, ERROR_FORMAT, DACOM_SOURCE_FILE, 0x369,
+            g_Fdump(FDUMP_ERROR, ERROR_FORMAT, __FILE__, __LINE__,
                   "DACOM: load_libraries: [Libraries] group not found in INI\n");
             return loaded;
         }
-        g_Fdump(FDUMP_NOTICE, NOTICE_FORMAT, DACOM_SOURCE_FILE, 0x370,
+        g_Fdump(FDUMP_NOTICE, NOTICE_FORMAT, __FILE__, __LINE__,
               "DACOM: initialize: Loading DLL's from [Libraries] group.\n");
 
         char line[0x104];
@@ -975,9 +976,9 @@ extern "C" Genresult __cdecl DACOM_GetVersion(unsigned int* major, unsigned int*
     if (result < 0)
         return result;
 
-    g_Fdump(FDUMP_NOTICE, NOTICE_FORMAT, DACOM_SOURCE_FILE, 0x457,
+    g_Fdump(FDUMP_NOTICE, NOTICE_FORMAT, __FILE__, __LINE__,
           FormatFdumpText(message, "Current DACOM.DLL version: %d.%d.%d\n", *major, *minor, *build));
-    g_Fdump(FDUMP_NOTICE, NOTICE_FORMAT, DACOM_SOURCE_FILE, 0x458,
+    g_Fdump(FDUMP_NOTICE, NOTICE_FORMAT, __FILE__, __LINE__,
           FormatFdumpText(message, " Compiled against version: %d.%d.%d\n", 1, 0xb, 0xad));
     return result;
 }

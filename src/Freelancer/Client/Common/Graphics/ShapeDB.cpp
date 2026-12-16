@@ -26,16 +26,10 @@
 #include <string.h>
 #include <vector>
 
-char const SHAPE_DB_HEADER_FULL[] = "E:\\FL\\Scratch\\Source\\Client\\cmn\\ShapeDB.h";
-char const SHAPE_DB_HEADER_LOWER[] = "cmn\\shapedb.h";
-char const SHAPE_DB_HEADER[] = "cmn\\ShapeDB.h";
 
 // Helpers local to this file.
 namespace
 {
-    // Every FDUMP in TextureRef::Load and ShapeDB::Load names this file.
-    char const SHAPE_DB_CPP[] = "E:\\FL\\Scratch\\Source\\Client\\cmn\\ShapeDB.cpp";
-
     // The empty string passed both to INIReader::LogLink and as the "%s" context argument of
     // the loader's messages.
     char const EMPTY[] = "";
@@ -100,7 +94,7 @@ bool TextureRef::Load(char const* name)
     query.CRC = DACOM_CRC::GetCRC32(name);
     if (DALib::g_TextureLib->FindTextureByCRC(&query, &Texture) != GR_OK)
     {
-        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: texture (%s) is not defined", SHAPE_DB_CPP, 0x24,
+        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: texture (%s) is not defined", __FILE__, __LINE__,
               name);
     }
     return Texture != nullptr;
@@ -249,7 +243,7 @@ TexShape* ShapeDB::FindOrCreate(FixedString<24> const& key)
     return &result.first->second;
 }
 
-TexShape* ShapeDB::Find(char const* name, char const* sourceFile)
+TexShape* ShapeDB::Find(char const* name)
 {
     FixedString<24> key;
     key = name;
@@ -268,8 +262,8 @@ TexShape* ShapeDB::Find(char const* name, char const* sourceFile)
 
     if (hit == nullptr)
     {
-        g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: ShapeDB: unable to find shape '%s'", sourceFile,
-              0xf2, name);
+        g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: ShapeDB: unable to find shape '%s'",
+              __FILE__, __LINE__, name);
         return nullptr;
     }
     return &hit->second;
@@ -334,8 +328,7 @@ int ShapeDB::Load(char const* path, IFileSystem* baseDir)
 
     if (!reader.Open(fullPath, false))
     {
-        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: unable to load ShapeDB file '%s'", SHAPE_DB_CPP,
-              0x1eb, path);
+        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: unable to load ShapeDB file '%s'", __FILE__, __LINE__, path);
     }
     else
     {
@@ -403,7 +396,7 @@ void ShapeDB::ReadTextureSection(INIReader& reader, LoadState& state)
             {
                 reader.LogLink(EMPTY);
                 g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s\nfile not found (%s)",
-                      SHAPE_DB_CPP, 0x14c, EMPTY, state.CurrentFile.Data);
+                      __FILE__, __LINE__, EMPTY, state.CurrentFile.Data);
             }
             if (archive != nullptr)
             {
@@ -418,7 +411,7 @@ void ShapeDB::ReadTextureSection(INIReader& reader, LoadState& state)
                 reader.LogLink(EMPTY);
                 g_Fdump(FDUMP_ERROR,
                       "%s(%d) : *** ERROR: %s\nshape definition never followed texture",
-                      SHAPE_DB_CPP, 0x155, EMPTY);
+                      __FILE__, __LINE__, EMPTY);
             }
             currentShape = nullptr;
             state.ExpectTexture = false;
@@ -438,7 +431,7 @@ void ShapeDB::ReadTextureSection(INIReader& reader, LoadState& state)
             {
                 reader.LogLink(EMPTY);
                 g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: '%s'\n\nmissing texture (%s)",
-                      SHAPE_DB_CPP, 0x110, EMPTY, name.Data);
+                      __FILE__, __LINE__, EMPTY, name.Data);
             }
             else
             {
@@ -456,7 +449,7 @@ void ShapeDB::ReadTextureSection(INIReader& reader, LoadState& state)
                 g_Fdump(FDUMP_ERROR,
                       "%s(%d) : *** ERROR: %s\n'shape_name' field must be preceeded by "
                       "valid 'texture_name' field",
-                      SHAPE_DB_CPP, 0x164, EMPTY);
+                      __FILE__, __LINE__, EMPTY);
             }
 
             FixedString<260> shapeName;
@@ -474,7 +467,7 @@ void ShapeDB::ReadTextureSection(INIReader& reader, LoadState& state)
                 currentShape = nullptr;
                 reader.LogLink(EMPTY);
                 g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s\nshape name (%s) already found",
-                      SHAPE_DB_CPP, 0x16b, EMPTY, shapeName.Data);
+                      __FILE__, __LINE__, EMPTY, shapeName.Data);
             }
             else
             {
@@ -493,7 +486,7 @@ void ShapeDB::ReadTextureSection(INIReader& reader, LoadState& state)
                 reader.LogLink(EMPTY);
                 g_Fdump(FDUMP_ERROR,
                       "%s(%d) : *** ERROR: %s\nshape definition never followed texture",
-                      SHAPE_DB_CPP, 0x175, EMPTY);
+                      __FILE__, __LINE__, EMPTY);
             }
 
             char const* const value = reader.GetValueString(0);
@@ -505,7 +498,7 @@ void ShapeDB::ReadTextureSection(INIReader& reader, LoadState& state)
             {
                 reader.LogLink(EMPTY);
                 g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: '%s'\n\nmissing texture (%s)",
-                      SHAPE_DB_CPP, 0x110, EMPTY, value);
+                      __FILE__, __LINE__, EMPTY, value);
             }
             else
             {
@@ -527,7 +520,7 @@ void ShapeDB::ReadTextureSection(INIReader& reader, LoadState& state)
             {
                 reader.LogLink(EMPTY);
                 g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s\nshape name (%s) already found",
-                      SHAPE_DB_CPP, 0x17f, EMPTY, value);
+                      __FILE__, __LINE__, EMPTY, value);
             }
         }
         else if (reader.IsValue("dim"))
@@ -538,7 +531,7 @@ void ShapeDB::ReadTextureSection(INIReader& reader, LoadState& state)
                 g_Fdump(FDUMP_ERROR,
                       "%s(%d) : *** ERROR: %s\n'dim' field must be preceeded by "
                       "'texture_name' field",
-                      SHAPE_DB_CPP, 0x186, EMPTY);
+                      __FILE__, __LINE__, EMPTY);
             }
             else if (currentShape == nullptr)
             {
@@ -546,7 +539,7 @@ void ShapeDB::ReadTextureSection(INIReader& reader, LoadState& state)
                 g_Fdump(FDUMP_ERROR,
                       "%s(%d) : *** ERROR: %s\n'dim' field must be preceeded by "
                       "'shape_name' field",
-                      SHAPE_DB_CPP, 0x18b, EMPTY);
+                      __FILE__, __LINE__, EMPTY);
             }
             else
             {
@@ -570,7 +563,7 @@ void ShapeDB::ReadTextureSection(INIReader& reader, LoadState& state)
             char message[0x200];
             sprintf(message, "unknown [Shape] parameter %s", reader.GetNamePtr());
             reader.LogLink(message);
-            g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", SHAPE_DB_CPP, 0x1a2, message);
+            g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", __FILE__, __LINE__, message);
         }
     }
 }
@@ -649,7 +642,7 @@ void ShapeDB::ReadShapeSection(INIReader& reader, LoadState& state)
         {
             reader.LogLink(EMPTY);
             g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s\nunknown shape parameter",
-                  SHAPE_DB_CPP, 0x1cf, EMPTY);
+                  __FILE__, __LINE__, EMPTY);
         }
     }
 
@@ -657,12 +650,12 @@ void ShapeDB::ReadShapeSection(INIReader& reader, LoadState& state)
     {
         reader.LogLink(EMPTY);
         g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s\nno shape name was specified",
-              SHAPE_DB_CPP, 0x1d4, EMPTY);
+              __FILE__, __LINE__, EMPTY);
     }
     else if (state.CurrentTexture == nullptr)
     {
         reader.LogLink(EMPTY);
-        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", SHAPE_DB_CPP, 0x1da, "bad texture id");
+        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", __FILE__, __LINE__, "bad texture id");
     }
     else
     {
@@ -674,7 +667,7 @@ void ShapeDB::ReadShapeSection(INIReader& reader, LoadState& state)
         {
             reader.LogLink(EMPTY);
             g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s\nshape name (%s) already found",
-                  SHAPE_DB_CPP, 0x1e0, EMPTY, shapeName.Data);
+                  __FILE__, __LINE__, EMPTY, shapeName.Data);
         }
         else
         {

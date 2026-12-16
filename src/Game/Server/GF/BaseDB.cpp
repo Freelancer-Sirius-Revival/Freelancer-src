@@ -23,8 +23,6 @@
 // Helpers local to this file.
 namespace
 {
-    char const* const BASE_DB_FILE = "E:\\FL\\Scratch\\Source\\Server\\gf\\BaseDB.cpp";
-
     // The five handle pools (see HandlePool), zero-filled as static storage.
     HandlePool s_CharacterHandles;
     HandlePool s_BehaviorHandles;
@@ -495,7 +493,7 @@ void BaseEntry::SendStartRoom(unsigned int sessionID)
     unsigned int const defaultRoom = Data->StartRoomID;
     if (defaultRoom == 0)
     {
-        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: No start room in base %u\n", BASE_DB_FILE, 0x454, Data->BaseID);
+        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: No start room in base %s\n", __FILE__, __LINE__, FormatLogID(Data->BaseID));
     }
 
     unsigned int startRoom = defaultRoom;
@@ -686,7 +684,7 @@ BaseEntry* BaseDB::FindBase(unsigned int id)
     std::map<unsigned int, BaseEntry*>::iterator it = m_BaseMap.find(id);
     if (it != m_BaseMap.end())
         return it->second;
-    g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Base %u is invalid\n", BASE_DB_FILE, 0x659, id);
+    g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Base %s is invalid\n", __FILE__, __LINE__, FormatLogID(id));
     return nullptr;
 }
 
@@ -696,7 +694,7 @@ RoomEntry* BaseDB::FindLocation(unsigned int id)
     std::map<unsigned int, RoomEntry*>::iterator it = m_LocationMap.find(id);
     if (it != m_LocationMap.end())
         return it->second;
-    g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Location %u is invalid\n", BASE_DB_FILE, 0x66d, id);
+    g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Location %s is invalid\n", __FILE__, __LINE__, FormatLogID(id));
     return nullptr;
 }
 
@@ -709,7 +707,7 @@ void BaseDB::LoadBase(unsigned int sessionID, unsigned int id)
     std::map<unsigned int, BaseEntry*>::iterator it = m_BaseMap.find(id);
     if (it == m_BaseMap.end())
     {
-        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Base %u is invalid\n", BASE_DB_FILE, 0x659, id);
+        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Base %s is invalid\n", __FILE__, __LINE__, FormatLogID(id));
         return;
     }
     BaseEntry* const base = it->second;
@@ -732,7 +730,7 @@ void BaseDB::UnloadBase(unsigned int sessionID, unsigned int id)
     std::map<unsigned int, BaseEntry*>::iterator it = m_BaseMap.find(id);
     if (it == m_BaseMap.end())
     {
-        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Base %u is invalid\n", BASE_DB_FILE, 0x659, id);
+        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Base %s is invalid\n", __FILE__, __LINE__, FormatLogID(id));
         return;
     }
     BaseEntry* const base = it->second;
@@ -754,7 +752,7 @@ void BaseDB::EnterLocation(unsigned int sessionID, unsigned int id)
     std::map<unsigned int, RoomEntry*>::iterator it = m_LocationMap.find(id);
     if (it == m_LocationMap.end())
     {
-        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Location %u is invalid\n", BASE_DB_FILE, 0x66d, id);
+        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Location %s is invalid\n", __FILE__, __LINE__, FormatLogID(id));
         return;
     }
     if (it->second != nullptr)
@@ -769,7 +767,7 @@ void BaseDB::ExitLocation(unsigned int sessionID, unsigned int id)
     std::map<unsigned int, RoomEntry*>::iterator it = m_LocationMap.find(id);
     if (it == m_LocationMap.end())
     {
-        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Location %u is invalid\n", BASE_DB_FILE, 0x66d, id);
+        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Location %s is invalid\n", __FILE__, __LINE__, FormatLogID(id));
         return;
     }
     RoomEntry* const room = it->second;
@@ -817,7 +815,7 @@ void BaseDB::BaseInfo(unsigned int sessionID, unsigned int id, bool full)
     std::map<unsigned int, BaseEntry*>::iterator it = m_BaseMap.find(id);
     if (it == m_BaseMap.end())
     {
-        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Base %u is invalid\n", BASE_DB_FILE, 0x659, id);
+        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Base %s is invalid\n", __FILE__, __LINE__, FormatLogID(id));
         return;
     }
     BaseEntry* const base = it->second;
@@ -858,7 +856,7 @@ void BaseDB::LocationInfo(unsigned int sessionID, unsigned int id, bool full)
     std::map<unsigned int, RoomEntry*>::iterator it = m_LocationMap.find(id);
     if (it == m_LocationMap.end())
     {
-        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Location %u is invalid\n", BASE_DB_FILE, 0x66d, id);
+        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Location %s is invalid\n", __FILE__, __LINE__, FormatLogID(id));
         return;
     }
     RoomEntry* const room = it->second;
@@ -903,7 +901,7 @@ int BaseDB::CreateCharacter(CharacterProperties const& props, unsigned int recor
         room = it->second;
     else
     {
-        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Location %u is invalid\n", BASE_DB_FILE, 0x66d, props.RoomID);
+        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Location %s is invalid\n", __FILE__, __LINE__, FormatLogID(props.RoomID));
         return -1;
     }
     int const handle = room->CreateCharacter(props, recordFilter);
@@ -919,7 +917,7 @@ void BaseDB::DestroyCharacter(unsigned int handle)
     std::map<unsigned int, RoomEntry*>::iterator it = m_CharacterMap.find(handle);
     if (it == m_CharacterMap.end())
     {
-        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Could not find npc character %u\n", BASE_DB_FILE, 0x720, handle);
+        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Could not find npc character %u\n", __FILE__, __LINE__, handle);
     }
     else if (it->second != nullptr)
     {
@@ -929,7 +927,7 @@ void BaseDB::DestroyCharacter(unsigned int handle)
     it = m_CharacterMap.find(handle);
     if (it == m_CharacterMap.end())
     {
-        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Could not find npc character %u\n", BASE_DB_FILE, 0x739, handle);
+        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Could not find npc character %u\n", __FILE__, __LINE__, handle);
         return;
     }
     m_CharacterMap.erase(it);
@@ -942,7 +940,7 @@ void BaseDB::SetCharacterBehavior(unsigned int handle, unsigned long behavior)
     std::map<unsigned int, RoomEntry*>::iterator it = m_CharacterMap.find(handle);
     if (it == m_CharacterMap.end())
     {
-        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Could not find npc character %u\n", BASE_DB_FILE, 0x720, handle);
+        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Could not find npc character %u\n", __FILE__, __LINE__, handle);
         return;
     }
     RoomEntry* const room = it->second;
@@ -976,7 +974,7 @@ unsigned int BaseDB::CreateBehavior(ScriptBehavior const& props, unsigned int re
         room = it->second;
     else
     {
-        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Location %u is invalid\n", BASE_DB_FILE, 0x66d, props.LocationID);
+        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Location %s is invalid\n", __FILE__, __LINE__, FormatLogID(props.LocationID));
         return NO_BASE_DB_HANDLE;
     }
     unsigned int const handle = room->CreateBehavior(props, recordFilter);
@@ -992,7 +990,7 @@ void BaseDB::DestroyBehavior(unsigned long handle)
     std::map<unsigned int, RoomEntry*>::iterator it = m_BehaviorMap.find(key);
     if (it == m_BehaviorMap.end())
     {
-        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Could not find behavior %u\n", BASE_DB_FILE, 0x774, key);
+        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Could not find behavior %u\n", __FILE__, __LINE__, key);
     }
     else if (it->second != nullptr)
     {
@@ -1002,7 +1000,7 @@ void BaseDB::DestroyBehavior(unsigned long handle)
     it = m_BehaviorMap.find(key);
     if (it == m_BehaviorMap.end())
     {
-        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Could not find behavior %u\n", BASE_DB_FILE, 0x78d, key);
+        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Could not find behavior %u\n", __FILE__, __LINE__, key);
         return;
     }
     m_BehaviorMap.erase(it);
@@ -1019,7 +1017,7 @@ unsigned int BaseDB::CreateMissionVendor(MissionVendorProperties const& props, u
         base = it->second;
     else
     {
-        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Base %u is invalid\n", BASE_DB_FILE, 0x659, props.BaseID);
+        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Base %s is invalid\n", __FILE__, __LINE__, FormatLogID(props.BaseID));
         return NO_BASE_DB_HANDLE;
     }
     unsigned int const handle = base->CreateMissionVendor(props, recordFilter);
@@ -1035,7 +1033,7 @@ void BaseDB::DestroyMissionVendor(unsigned long handle)
     std::map<unsigned int, BaseEntry*>::iterator it = m_MissionVendorMap.find(key);
     if (it == m_MissionVendorMap.end())
     {
-        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Could not find mission vendor offer %u\n", BASE_DB_FILE, 0x7b2, key);
+        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Could not find mission vendor offer %u\n", __FILE__, __LINE__, key);
     }
     else if (it->second != nullptr)
     {
@@ -1045,7 +1043,7 @@ void BaseDB::DestroyMissionVendor(unsigned long handle)
     it = m_MissionVendorMap.find(key);
     if (it == m_MissionVendorMap.end())
     {
-        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Could not find mission vendor offer %u\n", BASE_DB_FILE, 0x7cb, key);
+        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Could not find mission vendor offer %u\n", __FILE__, __LINE__, key);
         return;
     }
     m_MissionVendorMap.erase(it);
@@ -1061,7 +1059,7 @@ int BaseDB::CountMissionVendors(unsigned int id, unsigned int sessionFilter)
         base = it->second;
     else
     {
-        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Base %u is invalid\n", BASE_DB_FILE, 0x659, id);
+        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Base %s is invalid\n", __FILE__, __LINE__, FormatLogID(id));
         return 0;
     }
     int count = 0;
@@ -1083,7 +1081,7 @@ void BaseDB::MissionVendorAcceptance(unsigned long handle, bool accepted, FmtStr
     std::map<unsigned int, BaseEntry*>::iterator it = m_MissionVendorMap.find((unsigned int)handle);
     if (it == m_MissionVendorMap.end())
     {
-        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Could not find mission vendor offer %u\n", BASE_DB_FILE, 0x7b2,
+        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Could not find mission vendor offer %u\n", __FILE__, __LINE__,
               (unsigned int)handle);
         return;
     }
@@ -1101,7 +1099,7 @@ unsigned int BaseDB::CreateNewsBroadcast(NewsBroadcastProperties const& props, u
         base = it->second;
     else
     {
-        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Base %u is invalid\n", BASE_DB_FILE, 0x659, props.BaseID);
+        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Base %s is invalid\n", __FILE__, __LINE__, FormatLogID(props.BaseID));
         return NO_BASE_DB_HANDLE;
     }
     unsigned int const handle = base->CreateNewsBroadcast(props, recordFilter);
@@ -1117,7 +1115,7 @@ void BaseDB::DestroyNewsBroadcast(unsigned long handle)
     std::map<unsigned int, BaseEntry*>::iterator it = m_NewsMap.find(key);
     if (it == m_NewsMap.end())
     {
-        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Could not find news broadcast %u\n", BASE_DB_FILE, 0x809, key);
+        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Could not find news broadcast %u\n", __FILE__, __LINE__, key);
     }
     else if (it->second != nullptr)
     {
@@ -1127,7 +1125,7 @@ void BaseDB::DestroyNewsBroadcast(unsigned long handle)
     it = m_NewsMap.find(key);
     if (it == m_NewsMap.end())
     {
-        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Could not find news broadcast %u\n", BASE_DB_FILE, 0x822, key);
+        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Could not find news broadcast %u\n", __FILE__, __LINE__, key);
         return;
     }
     m_NewsMap.erase(it);
@@ -1140,7 +1138,7 @@ unsigned int BaseDB::CreateAmbientScript(AmbientScriptProperties const& props, u
     std::map<unsigned int, RoomEntry*>::iterator it = m_LocationMap.find(props.RoomID);
     if (it == m_LocationMap.end())
     {
-        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Location %u is invalid\n", BASE_DB_FILE, 0x66d, props.RoomID);
+        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Location %s is invalid\n", __FILE__, __LINE__, FormatLogID(props.RoomID));
         return NO_BASE_DB_HANDLE;
     }
     RoomEntry* const room = it->second;
@@ -1159,7 +1157,7 @@ void BaseDB::DestroyAmbientScript(unsigned long handle)
     std::map<unsigned int, RoomEntry*>::iterator it = m_AmbientScriptMap.find(key);
     if (it == m_AmbientScriptMap.end())
     {
-        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Could not find ambient script %u\n", BASE_DB_FILE, 0x84a, key);
+        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Could not find ambient script %u\n", __FILE__, __LINE__, key);
     }
     else if (it->second != nullptr)
     {
@@ -1169,7 +1167,7 @@ void BaseDB::DestroyAmbientScript(unsigned long handle)
     it = m_AmbientScriptMap.find(key);
     if (it == m_AmbientScriptMap.end())
     {
-        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Could not find ambient script %u\n", BASE_DB_FILE, 0x863, key);
+        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Could not find ambient script %u\n", __FILE__, __LINE__, key);
         return;
     }
     m_AmbientScriptMap.erase(it);

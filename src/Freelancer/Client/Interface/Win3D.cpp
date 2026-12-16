@@ -332,7 +332,6 @@ namespace
             DrawWidescreen(sorted[index]);
     }
 
-    char const* const WIN3D_SOURCE_FILE = "E:\\FL\\Scratch\\Source\\Client\\Interface\\Win3D.cpp";
 } // namespace
 
 int g_Win3DLiveCount = 0;
@@ -1173,7 +1172,7 @@ void Win3DBeginDraw()
     Win3DDisable(WIN3D_DEPTH_TEST);
     Win3DDisable(WIN3D_FOG);
     ICamera* const camera = AsCamera(Win3DGetCamera());
-    Win3DSetViewport(camera, WIN3D_SOURCE_FILE, 0x487);
+    Win3DSetViewport(camera, __FILE__, __LINE__);
     Win3DApplyCamera(camera);
     DALib::g_MaterialBatcher->SetBinOrder(1, -1);
     CEngineLight::ClearRegisteredList();

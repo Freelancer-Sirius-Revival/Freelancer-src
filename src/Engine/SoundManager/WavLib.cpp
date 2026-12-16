@@ -2,8 +2,7 @@
 // an IFileSystem, and whole-file ACM decoding of compressed sounds.
 //
 // WavLibLoad hands the PCM to a CWavSink while the mapping is still open. Sink and entry point
-// are declared in SoundManagerInternal.h; CSoundArchetype::FillFromWav is the caller. FDUMP
-// sites report the retail source path of wavlib.cpp.
+// are declared in SoundManagerInternal.h; CSoundArchetype::FillFromWav is the caller.
 //
 // Retail: SoundManager.dll, Src\WavLib\wavlib.cpp.
 
@@ -27,10 +26,9 @@ namespace
     // WavLibLoad loads files (SoundManagerSetLoadWaves).
     bool s_LoadWaves = true;
 
-    // FDUMP sites inside the statically linked WavLib report wavlib.cpp.
     void FdumpWavLib(unsigned int flags, int line, const char* message)
     {
-        FdumpAt((int)flags, WAV_LIB_SOURCE, line, message);
+        FdumpAt((int)flags, __FILE__, line, message);
     }
 
     // ---- WavLib (statically linked into SoundManager.dll) ----
@@ -128,14 +126,14 @@ namespace
             {
                 if (acmStreamConvert(acm, &header, ACM_STREAMCONVERTF_END) != 0 ||
                     header.cbDstLengthUsed == 0)
-                    FdumpWavLib(FDUMP_ERROR, 0x119, "WavLib: failed to decompress sound.\n");
+                    FdumpWavLib(FDUMP_ERROR, __LINE__, "WavLib: failed to decompress sound.\n");
                 else if (header.cbSrcLength != header.cbSrcLengthUsed)
-                    FdumpWavLib(FDUMP_ERROR, 0x120, "WavLib: did not decode entire sound.\n");
+                    FdumpWavLib(FDUMP_ERROR, __LINE__, "WavLib: did not decode entire sound.\n");
                 else
                 {
                     unsigned long used = header.cbDstLengthUsed;
                     if (used == header.cbDstLength)
-                        FdumpWavLib(FDUMP_WARNING, 0x129, "WavLib: possible incomplete ACM decode.\n");
+                        FdumpWavLib(FDUMP_WARNING, __LINE__, "WavLib: possible incomplete ACM decode.\n");
                     // Signed division by 8.
                     const int frameBytes =
                         ((int)dst.wBitsPerSample * (int)dst.nChannels) / 8;

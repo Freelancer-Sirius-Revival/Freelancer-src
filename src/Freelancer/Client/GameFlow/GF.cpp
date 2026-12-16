@@ -67,9 +67,6 @@ namespace
     // File-local shorthand for FLIDMaker::ID_VALUE_MASK, the value bits of an id.
     constexpr unsigned ID_VALUE_MASK = FLIDMaker::ID_VALUE_MASK;
 
-    char const GAMEFLOW_CPP[] = "E:\\FL\\Scratch\\Source\\Client\\gf\\Gameflow.cpp";
-    char const SUPPORT_CPP[] = "E:\\FL\\Scratch\\Source\\Client\\supt\\Support.cpp";
-
     // ------------------------------------------------------------------------------------
     // supt\Support.cpp globals.
     // ------------------------------------------------------------------------------------
@@ -332,7 +329,7 @@ namespace
 
         if (BeginClientRenderFrame())
         {
-            Win3DSetViewport(nullptr, SUPPORT_CPP, 0x222);
+            Win3DSetViewport(nullptr, __FILE__, __LINE__);
             Win3DSetPipelineClearColor(0.0f, 0.0f, 0.0f, 1.0f);
             ClearWin3DBuffers(WIN3D_CLEAR_COLOUR | WIN3D_CLEAR_DEPTH);
             DrawClientLocation();
@@ -539,7 +536,7 @@ namespace
             if (!SinglePlayer() && location != 0)
             {
                 g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Invalid non-empty location %d in multiplayer\n",
-                      GAMEFLOW_CPP, 0xa7, location);
+                      __FILE__, __LINE__, location);
                 location = 0;
             }
             // A location that is no room of any base gives way to the base's start room.
@@ -548,7 +545,7 @@ namespace
                 g_Fdump(FDUMP_ERROR,
                       "%s(%d) : *** ERROR: Location 0x%08x of the player is no room of any base; "
                       "the start room of base 0x%08x is used\n",
-                      GAMEFLOW_CPP, __LINE__, location, base);
+                      __FILE__, __LINE__, location, base);
                 location = 0;
             }
             if ((base & ID_VALUE_MASK) != 0)

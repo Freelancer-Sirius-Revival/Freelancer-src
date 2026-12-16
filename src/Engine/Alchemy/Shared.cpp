@@ -133,28 +133,25 @@ namespace AlchemyImpl
         CopyCString(name, ALE_NAME_MAX, COLLIDE_FIXED);
     }
 
-    // The Alchemy.cpp source path the FDUMP messages name.
-    const char ALCHEMY_CPP_PATH[] =
-        "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\Alchemy\\Alchemy.cpp";
     const char FDUMP_ERROR_FMT[] = "%s(%d) : ERROR:General:%s";
     const char FDUMP_WARNING_FMT[] = "%s(%d) : WARNING:General:%s";
 
     // The original calls through DACOM's FDUMP pointer with no null test; here it is
     // statically initialised to DefaultFdump (DACOM.cpp), so it is called unconditionally
     // too.
-    void FdumpAlchemyError(int line, const char* message)
+    void FdumpAlchemyError(const char* file, int line, const char* message)
     {
-        g_Fdump(FDUMP_ERROR, FDUMP_ERROR_FMT, ALCHEMY_CPP_PATH, line, message);
+        g_Fdump(FDUMP_ERROR, FDUMP_ERROR_FMT, file, line, message);
     }
 
-    void FdumpAlchemyWarning(int line, const char* message)
+    void FdumpAlchemyWarning(const char* file, int line, const char* message)
     {
-        g_Fdump(FDUMP_WARNING, FDUMP_WARNING_FMT, ALCHEMY_CPP_PATH, line, message);
+        g_Fdump(FDUMP_WARNING, FDUMP_WARNING_FMT, file, line, message);
     }
 
-    void FdumpDrawContextError(int line, const char* message)
+    void FdumpDrawContextError(const char* file, int line, const char* message)
     {
-        g_Fdump(FDUMP_ERROR, FDUMP_ERROR_FMT, DRAW_CONTEXT_CPP, line, message);
+        g_Fdump(FDUMP_ERROR, FDUMP_ERROR_FMT, file, line, message);
     }
 
     // Callers pass COMPONENT_SPECS[] names and string literals only, so there is no null case.

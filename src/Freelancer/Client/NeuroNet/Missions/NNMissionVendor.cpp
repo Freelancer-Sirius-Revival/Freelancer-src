@@ -47,7 +47,6 @@ MVEmptyReason g_MissionVendorNoMissionsReason = MV_EMPTY_REASON_NONE;
 // Helpers local to this file.
 namespace
 {
-    char const MISSION_VENDOR_CPP[] = "E:\\FL\\Scratch\\Source\\Client\\nn\\NN_MissionVendor.cpp";
     char const NO_MATERIAL_IN_VENDOR[] = "%s(%d) : *** ERROR: Cannot find material %s in vendor\n";
     char const VIDEO_MATERIAL_NAME[] = "MV_vidmaterial";
     char const VIDEO_TEXTURE_LIBRARY[] = "Interface\\NeuroNet\\MissionVendor\\MissionVendor.txm";
@@ -540,7 +539,7 @@ void CNNMissionVendor::UpdateVideo()
     m_VideoTexture.assign(texture, strlen(texture));
 
     if (!m_VideoMaterial.Init(VIDEO_MATERIAL_NAME))
-        g_Fdump(FDUMP_ERROR, NO_MATERIAL_IN_VENDOR, MISSION_VENDOR_CPP, 0x3af, VIDEO_MATERIAL_NAME);
+        g_Fdump(FDUMP_ERROR, NO_MATERIAL_IN_VENDOR, __FILE__, __LINE__, VIDEO_MATERIAL_NAME);
     m_VideoMaterial.Swap(m_VideoTexture.c_str(), VIDEO_TEXTURE_LIBRARY);
 
     char const* path = m_IconPaths[0];

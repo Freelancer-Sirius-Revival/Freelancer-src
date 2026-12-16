@@ -71,7 +71,7 @@ namespace
         if (s_ContentMissionsCannotFail != 0)
         {
             g_Fdump(FDUMP_NOTICE, "%s(%d) : NOTICE:General:Developer: missions_cannot_fail is on\n",
-                  "Developer.cpp", __LINE__);
+                  __FILE__, __LINE__);
         }
     }
 } // namespace

@@ -54,8 +54,6 @@ static_assert(sizeof(DIMOUSESTATE2) == 0x14, "DirectInput immediate mouse state 
 // Types and helpers local to this file.
 namespace
 {
-    char const MOUSE_CPP[] = "E:\\FL\\Scratch\\Source\\Client\\cmn\\mouse.cpp";
-
     // The bits of MouseDevice::Flags.
     unsigned char const MOUSE_ACTIVE = 0x01;
     unsigned char const MOUSE_ABSOLUTE = 0x02;
@@ -422,7 +420,7 @@ namespace
                                             nullptr);
         if (FAILED(result) || s_Mouse.DirectInput == nullptr)
         {
-            DACOM_FatalError(MOUSE_CPP, __LINE__,
+            DACOM_FatalError(__FILE__, __LINE__,
                              "DirectInput 8 cannot be created (error 0x%08x); the game cannot go "
                              "on without the mouse",
                              (unsigned)result);
@@ -430,7 +428,7 @@ namespace
         result = s_Mouse.DirectInput->CreateDevice(GUID_SysMouse, &s_Mouse.Device, nullptr);
         if (FAILED(result) || s_Mouse.Device == nullptr)
         {
-            DACOM_FatalError(MOUSE_CPP, __LINE__,
+            DACOM_FatalError(__FILE__, __LINE__,
                              "DirectInput 8 has no system mouse device (error 0x%08x); the game "
                              "cannot go on without the mouse",
                              (unsigned)result);
@@ -820,12 +818,11 @@ namespace
         if (m_Shape == nullptr)
         {
             // The ShapeDB find, warning with ShapeDB.h's full path.
-            TexShape* const found = shapeDB->Find(m_ShapeName.Data, SHAPE_DB_HEADER_FULL);
+            TexShape* const found = shapeDB->Find(m_ShapeName.Data);
             m_Shape = found;
             if (found == nullptr)
             {
-                g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: missing cursor shape (%s)\n", MOUSE_CPP,
-                      0x430, m_ShapeName.Data);
+                g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: missing cursor shape (%s)\n", __FILE__, __LINE__, m_ShapeName.Data);
             }
         }
 
@@ -845,7 +842,7 @@ namespace
             WidescreenEquivalentSurfaceWidth() * (double)CURSOR_QUAD_SCALE);
         if (m_Shape == nullptr)
         {
-            g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: missing shape (%s)\n", MOUSE_CPP, 0x401,
+            g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: missing shape (%s)\n", __FILE__, __LINE__,
                   m_Name.Data);
             return m_Shape != nullptr;
         }
@@ -1432,7 +1429,7 @@ void MouseSetCursor(char const* name, bool setDefault)
     }
 
     if (found == nullptr && name != nullptr && name[0] != '\0' && _stricmp(name, "DEFAULT") != 0)
-        g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: missing cursor (%s)\n", MOUSE_CPP, 0x4ad, name);
+        g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: missing cursor (%s)\n", __FILE__, __LINE__, name);
 
     if (found == s_CurrentCursor)
         return;

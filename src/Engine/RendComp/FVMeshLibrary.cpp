@@ -372,7 +372,7 @@ void* DACOM_API CFVMeshLibrary::Load(IFileSystem* fileArg, int lodFilter)
                 {
                     char message[0x2000];
                     std::sprintf(message, "couldnt load %s", findData.cFileName);
-                    FdumpAt(FDUMP_WARNING, FILE_VMESH_LIBRARY, 0x8B, message);
+                    FdumpAt(FDUMP_WARNING, __FILE__, __LINE__, message);
                     goto NextEntry;
                 }
                 if (list == nullptr)
@@ -394,7 +394,7 @@ void* DACOM_API CFVMeshLibrary::Load(IFileSystem* fileArg, int lodFilter)
                         char message[0x2000];
                         std::sprintf(message, "couldnt add vmesh to vmeshlibrary? %s",
                                      findData.cFileName);
-                        FdumpAt(FDUMP_WARNING, FILE_VMESH_LIBRARY, 0xA5, message);
+                        FdumpAt(FDUMP_WARNING, __FILE__, __LINE__, message);
                     }
                 }
                 data->Release();

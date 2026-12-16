@@ -24,12 +24,6 @@ static const unsigned long REGISTER_PRIORITY = 0x40000000;
 static const char COMPONENT_NAME[] = "SoundManager";
 
 
-// The original's source path, which the FDUMP messages report.
-static const char SOURCE_PATH[] =
-    "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\SoundManager\\SoundMan.cpp";
-// The source path of the statically linked WavLib.
-static const char WAV_LIB_SOURCE[] =
-    "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\WavLib\\wavlib.cpp";
 
 // The original's values: the IIDs end in E5 60 where the DirectSound SDK has A7 70.
 static const GUID CLSID_DIRECT_SOUND = {

@@ -113,7 +113,7 @@ void CSystemInfo::LoadFromReader(INIReader* reader, bool loadEncounters)
                 g_Fdump(FDUMP_ERROR,
                         "%s(%d) : *** ERROR: %s: [EncounterParameters] %s names file %s, which "
                         "cannot be opened; the encounter is left out\n",
-                        "SystemInfo.cpp", __LINE__, reader->GetFileName(), nickname.c_str(),
+                        __FILE__, __LINE__, reader->GetFileName(), nickname.c_str(),
                         fileName);
             }
             else

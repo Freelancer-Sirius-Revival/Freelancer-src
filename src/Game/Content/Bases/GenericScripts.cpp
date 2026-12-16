@@ -33,8 +33,6 @@ std::vector<std::string> g_GenericScripts[0x108];
 // Types and helpers local to this file.
 namespace
 {
-    // The source name of the error lines.
-    char const GENERIC_SCRIPTS_SOURCE[] = "GenericScripts.cpp";
     // The slot count of g_GenericScripts.
     int const GENERIC_SCRIPT_SLOTS = (int)(sizeof(g_GenericScripts) / sizeof(g_GenericScripts[0]));
 
@@ -161,7 +159,7 @@ void __cdecl LoadGenericScripts(char const* path)
                             "%s(%d) : *** ERROR: %s line %d: [GenericScripts] script %s has no "
                             "known set_segment, set_gender or set_posture before it; the script "
                             "is left out\n",
-                            GENERIC_SCRIPTS_SOURCE, __LINE__, reader.GetFileName(),
+                            __FILE__, __LINE__, reader.GetFileName(),
                             reader.GetLineNum(), script.c_str());
                     continue;
                 }
@@ -753,7 +751,7 @@ void __cdecl LoadGcsExclusions(char const* path)
                     g_Fdump(FDUMP_ERROR,
                             "%s(%d) : *** ERROR: %s line %d: [GCS_Exclusions] script %s has no "
                             "voice line before it; the line is left out\n",
-                            GENERIC_SCRIPTS_SOURCE, __LINE__, reader.GetFileName(),
+                            __FILE__, __LINE__, reader.GetFileName(),
                             reader.GetLineNum(), script.c_str());
                     continue;
                 }

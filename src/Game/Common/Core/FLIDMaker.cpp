@@ -11,7 +11,10 @@
 #include "DACOM/DACOM.h"
 #include "DACOM/CallDacomStricmp.h"
 
+#include <map>
+#include <mutex>
 #include <new>
+#include <string>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -71,7 +74,6 @@ namespace
     const unsigned int MAKE_ID_COPY_BYTES = 128;
     const unsigned int ID_STRING_HEX_SLOTS = 4;
     const unsigned int ID_STRING_HEX_SLOT_BYTES = 0x20;
-    const char FLID_MAKER_SOURCE[] = "E:\\FL\\Scratch\\Source\\Common\\FLIDMaker.cpp";
 
     char s_IDStringHexScratch[ID_STRING_HEX_SLOTS * ID_STRING_HEX_SLOT_BYTES];
     unsigned int s_IDStringHexSlot = 0;
@@ -310,11 +312,50 @@ unsigned int __cdecl CreateID(char const* name)
     FLIDMaker* maker = FLIDMaker::GetInstance();
     if (maker == nullptr)
     {
-        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", FLID_MAKER_SOURCE, 0x88,
+        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", __FILE__, __LINE__,
               "Failed to get pointer to global ID maker instance.\n");
         return 0;
     }
     return maker->CreateStaticID(name);
+}
+
+// Index game data and built-in nicknames for logs. A genuine hash collision
+// leaves an empty entry so a warning never attributes that ID to the wrong record.
+namespace
+{
+    std::mutex s_NicknameLock;
+    std::map<unsigned int, std::string> s_Nicknames;
+}
+
+unsigned int __cdecl CreateNicknameID(char const* name)
+{
+    unsigned int const id = CreateID(name);
+    if (id == 0 || !name || !*name)
+        return id;
+
+    std::lock_guard<std::mutex> guard(s_NicknameLock);
+    auto const entry = s_Nicknames.try_emplace(id, name);
+    if (!entry.second && _stricmp(entry.first->second.c_str(), name) != 0)
+        entry.first->second.clear();
+    return id;
+}
+
+char const* __cdecl FormatLogID(unsigned int id, bool hex)
+{
+    // One message can name several objects. Copy the text before unlocking so that
+    // loading more data on another thread cannot change a pending message.
+    static thread_local char slots[4][128];
+    static thread_local unsigned int next;
+    char* const text = slots[next++ % 4];
+    int const length = snprintf(text, sizeof(slots[0]), hex ? "0x%x" : "%u", id);
+    if ((id & 0x80000000u) != 0)
+    {
+        std::lock_guard<std::mutex> guard(s_NicknameLock);
+        auto const found = s_Nicknames.find(id);
+        if (found != s_Nicknames.end() && !found->second.empty())
+            snprintf(text + length, sizeof(slots[0]) - length, " (%.110s)", found->second.c_str());
+    }
+    return text;
 }
 
 void IDString::Clear()

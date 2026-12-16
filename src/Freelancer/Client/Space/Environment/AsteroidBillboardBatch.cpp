@@ -30,9 +30,6 @@
 // Helpers local to this file.
 namespace
 {
-    char const SPACE_TERRAIN_RENDER_COMP_CPP[] =
-        "E:\\FL\\Scratch\\Source\\Client\\Space\\SpaceTerrainRenderComp.cpp";
-
     // The length of the side offset added to forward, and the wrap term of the light weight
     // (variables in the original that nothing writes).
     float const LIGHT_SIDE_OFFSET = 1.0f;
@@ -823,7 +820,7 @@ void AsteroidBillboardBlock::Draw(CSpaceCamera* camera, Exclusion::CAsteroidExcl
                             if (drawn > deferred)
                             {
                                 g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s",
-                                      SPACE_TERRAIN_RENDER_COMP_CPP, 0x410,
+                                      __FILE__, __LINE__,
                                       "asteroid billboard render count mistake");
                                 continue;
                             }
@@ -1166,7 +1163,7 @@ void AsteroidBillboardBlock::EnsureRocks()
     {
         // An error, not a return -- the allocation still happens.
         g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s",
-              "E:\\FL\\Scratch\\Source\\Client\\Space\\SpaceTerrainRenderComp.cpp", 0x297,
+              __FILE__, __LINE__,
               "Billboard rock count is not > 0  If we have no rocks to draw, this instance "
               "should not exist");
     }

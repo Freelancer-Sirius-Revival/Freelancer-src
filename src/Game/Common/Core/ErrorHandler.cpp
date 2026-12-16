@@ -11,6 +11,7 @@
 #include "Common/CmnMisc.h"
 #include "Common/File.h"
 #include "DACOM/DACOM.h"
+#include "DACOM/LogSource.h"
 #include "DACOM/CallDacomStricmp.h"
 
 #include <cstdarg>
@@ -433,6 +434,7 @@ namespace ErrorHandler
                 int const length = _vsnprintf(line, sizeof(line), format, args);
                 va_end(args);
                 line[sizeof(line) - 1] = '\0';
+                TrimLogSourcePath(line);
 
                 if (e->Text && severityBits <= 2)
                     _strupr(line);

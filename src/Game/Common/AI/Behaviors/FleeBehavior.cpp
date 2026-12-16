@@ -257,7 +257,7 @@ int CFleeBehavior::Perform()
         else
         {
             g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s",
-                  "E:\\FL\\Scratch\\Source\\Common\\Ai\\BehaviorClasses.cpp", 0x453,
+                  __FILE__, __LINE__,
                   "FleeBehavior::perform() has uninitialized flee type from callback. Come get Joel W");
         }
 
@@ -393,6 +393,6 @@ void CFleeBehavior::OnEvent(BehaviorManagerEvent const* event)
         return;
     }
     g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s",
-          "E:\\FL\\Scratch\\Source\\Common\\Ai\\BehaviorClasses.cpp", 0x504,
+          __FILE__, __LINE__,
           "FleeBehavior::event_handler() has failed because of uninitialized values. Come get Joel W");
 }

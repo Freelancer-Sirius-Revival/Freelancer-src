@@ -623,7 +623,7 @@ float CZone::GetRadius() const
 
     default:
         // The original caches a local zeroed before the switch.
-        ZoneTypeNotSupported(0x35c);
+        ZoneTypeNotSupported(__FILE__, __LINE__);
         m_CachedRadius = 0.0f;
         break;
     }
@@ -725,7 +725,7 @@ bool CZone::InZone(Vector const& point, float margin) const
         return false;
 
     default:
-        ZoneTypeNotSupported(0x3bc);
+        ZoneTypeNotSupported(__FILE__, __LINE__);
         return false;
     }
 }
@@ -825,7 +825,7 @@ bool CZone::InZoneXZ(Vector const& point, float margin) const
         return false;
 
     default:
-        ZoneTypeNotSupported(0x421);
+        ZoneTypeNotSupported(__FILE__, __LINE__);
         return false;
     }
 }
@@ -966,7 +966,7 @@ double CZone::GetRadiusAlong(Vector const& direction) const
     }
 
     default:
-        ZoneTypeNotSupported(0x4be);
+        ZoneTypeNotSupported(__FILE__, __LINE__);
         return GetRadius();
     }
 }
@@ -1142,7 +1142,7 @@ bool CZone::Intersect(Vector const& start, Vector const& end, Vector& outHit) co
 
     default:
         // Reported, then treated as the sphere case.
-        ZoneTypeNotSupported(0x55a);
+        ZoneTypeNotSupported(__FILE__, __LINE__);
         break;
     }
 

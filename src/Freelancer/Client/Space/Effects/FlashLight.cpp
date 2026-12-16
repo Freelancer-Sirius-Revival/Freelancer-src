@@ -37,15 +37,12 @@ void* g_FlashlightShineTexture = nullptr;
 // Helpers local to this file.
 namespace
 {
-
     // Set by FlashLightSet::Draw when a set holds more than 0x20 lights.
     bool s_FlashlightBatchOverflow = false;
 
     float const RAND_SCALE = 3.0517578125e-05f;
     double const JITTER_SPAN = 0.20000004768371582;
     double const JITTER_BASE = 0.8999999761581421;
-
-    char const* const LIGHTS_CAMERA_CPP = "E:\\FL\\Scratch\\Source\\Client\\supt\\LightsCamera.cpp";
 
     // Normalise in place with the 0x5f3759df inverse square root and one Newton step; lenSq is
     // rounded to float, the factor kept double.
@@ -395,7 +392,7 @@ void DrawFlashlightFlares(FlashLight* const* lights, int count, ICamera* camera)
     if (count == 0)
         return;
 
-    Win3DSetViewport(camera, LIGHTS_CAMERA_CPP, 0x339);
+    Win3DSetViewport(camera, __FILE__, __LINE__);
     Win3DApplyCamera(camera);
     // Additive, depth-tested (LESSEQUAL) without depth write, no culling, no fog.
     Win3DDisable(WIN3D_CULL_FACE);

@@ -49,8 +49,6 @@ namespace
     // The capacity of both strings the loader collects.
     const unsigned INI_STRING_CAPACITY = 0x104;
 
-    const char COCKPIT_CPP[] = "E:\\FL\\Scratch\\Source\\Client\\space\\Cockpit.cpp";
-
     // Update()'s head-motion state and tuning, each read only by that update.
     float s_CockpitLastForwardSpeed = 0.0f;
     float s_CockpitHeadLag = 0.0f;
@@ -467,7 +465,7 @@ void CFirstPersonCamera::Load(const char* cockpitINIPath)
     {
         // Client\space\Cockpit.cpp:0xe4 -- a warning only; the rest of the loader still runs.
         g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: cockpit file not found '%s'\n",
-              COCKPIT_CPP, 0xe4, cockpitINIPath);
+              __FILE__, __LINE__, cockpitINIPath);
     }
 
     while (reader.ReadHeader())
@@ -520,7 +518,7 @@ void CFirstPersonCamera::Load(const char* cockpitINIPath)
         // Client\space\Cockpit.cpp:0xf9
         g_Fdump(FDUMP_WARNING,
               "%s(%d) : *** WARNING: header [Camera] is no longer supported, found in file (%s)\n",
-              COCKPIT_CPP, 0xf9, cockpitINIPath);
+              __FILE__, __LINE__, cockpitINIPath);
     }
     (void)materialLibraryLength;
 
@@ -560,7 +558,7 @@ void CFirstPersonCamera::Load(const char* cockpitINIPath)
     {
         // Client\space\Cockpit.cpp:0x113
         g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: cockpit aspect (%f) is not PC-compatible?\n",
-              COCKPIT_CPP, 0x113, aspect);
+              __FILE__, __LINE__, aspect);
     }
 }
 

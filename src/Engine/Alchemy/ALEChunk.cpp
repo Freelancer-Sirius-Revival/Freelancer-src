@@ -45,7 +45,7 @@ namespace AlchemyImpl
         if (result == -1)
         {
             g_Fdump(FDUMP_ERROR, "%s(%d) : ERROR:General:%s",
-                  "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\Alchemy\\FxFileUtil.cpp", 0x1E,
+                  __FILE__, __LINE__,
                   "Couldn't create write chunk\n");
             return false;
         }

@@ -124,13 +124,13 @@ unsigned char CBeamEffect::Start(EffectArch* effectArch)
         return 1;
 
     // "code_beam" from the effect ShapeDB; a miss is FDUMPed by Find.
-    g_BeamEffectTexture = g_EffectShapeDB.Find("code_beam", SHAPE_DB_HEADER_LOWER);
+    g_BeamEffectTexture = g_EffectShapeDB.Find("code_beam");
 
     if (g_BeamEffectTexture != nullptr)
         return 1;
 
     g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s",
-          "E:\\FL\\Scratch\\Source\\Client\\space\\Effect.cpp", 0x5df,
+          __FILE__, __LINE__,
           "texture ( code_beam ) for BeamEffect not found");
 
     // Texture miss: frozen and marked dead.

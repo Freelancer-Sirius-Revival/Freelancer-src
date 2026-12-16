@@ -37,10 +37,6 @@ CWinfactory<CShipViewControl> g_ShipViewControlFactory("ShipViewControl");
 // Types and helpers local to this file.
 namespace
 {
-    // The source path the viewport calls are tagged with.
-    char const* const SHIP_VIEW_CONTROL_CPP =
-        "E:\\FL\\Scratch\\Source\\Client\\Interface\\ShipViewControl.cpp";
-
     // Whether a preview loaded with a fixed distance places its camera at s_FixedCameraDistance
     // ([ShipPreview] fixed_camera_distance).
     bool s_UseFixedCameraDistance = true;
@@ -561,7 +557,7 @@ void CShipViewControl::Draw()
     int savedViewport[4];
     Win3DGetViewport(WIN3D_QUERY_VIEWPORT, savedViewport);
     ICamera* const viewCamera = AsCamera(&m_Camera);
-    Win3DSetViewport(viewCamera, SHIP_VIEW_CONTROL_CPP, 0x1d8);
+    Win3DSetViewport(viewCamera, __FILE__, __LINE__);
 
     // Clear the depth buffer over the camera's viewport.
     IRenderPipeline* const pipe = ShipViewPipeline();
@@ -590,7 +586,7 @@ void CShipViewControl::Draw()
     // The Win3D camera and the saved viewport back, white ambient.
     Win3DApplyCamera(AsCamera(Win3DGetCamera()));
     Win3DSetViewportRect(savedViewport[0], savedViewport[1], savedViewport[2],
-                         savedViewport[3], SHIP_VIEW_CONTROL_CPP, 0x1fc);
+                         savedViewport[3], __FILE__, __LINE__);
     unsigned char const white[3] = {0xff, 0xff, 0xff};
     CEngineLight::ClearRegisteredList();
     EngineLightSetAmbientRGBBytes(white);

@@ -57,7 +57,7 @@ IServer* LoadServerModule(char const* dllName)
     if (s_ServerModule == nullptr)
     {
         g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Connect - failed to LoadLibrary(%s)\n",
-              "E:\\FL\\Scratch\\Source\\network\\ServerConnect.cpp", 0x1f, dllName);
+              __FILE__, __LINE__, dllName);
         return s_LoadedServer;
     }
     s_LoadedServer = reinterpret_cast<GetServerInterfaceFn>(

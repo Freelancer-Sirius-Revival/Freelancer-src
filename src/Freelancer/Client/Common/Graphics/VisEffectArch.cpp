@@ -42,8 +42,6 @@ namespace
     // VisEffectUnbindFXRuntime.
     bool s_FXRuntimeBound = false;
 
-    char const EFFECT_ARCH_CPP[] = "E:\\FL\\Scratch\\Source\\Client\\cmn\\EffectArch.cpp";
-
     // The nickname id as IDString::GetString formats it.
     char const* EffectArchNickname(EffectArch const* arch)
     {
@@ -208,7 +206,7 @@ namespace
             g_Fdump(FDUMP_WARNING,
                   "%s(%d) : *** WARNING: [Effect] nickname = %s value is not unique. Aborted "
                   "second version.",
-                  EFFECT_ARCH_CPP, 0xfc, EffectArchNickname(arch));
+                  __FILE__, __LINE__, EffectArchNickname(arch));
         }
 
         if (arch != nullptr)
@@ -385,7 +383,7 @@ void EffectArch::Destruct()
     g_Fdump(FDUMP_WARNING,
           "%s(%d) : *** WARNING: Destroying effect archetype (%s) with %d dangling references. "
           "See SSTEVENS",
-          EFFECT_ARCH_CPP, 0x25, EffectArchNickname(this), dangling);
+          __FILE__, __LINE__, EffectArchNickname(this), dangling);
     while (dangling > 0)
     {
         Release();
@@ -400,7 +398,7 @@ bool EffectArch::ParseValue(INIReader* reader)
 {
     if (reader->IsValue("nickname"))
     {
-        NicknameID = CreateID(reader->GetValueString());
+        NicknameID = CreateNicknameID(reader->GetValueString());
         return true;
     }
     if (reader->IsValue("effect_type"))
@@ -412,7 +410,7 @@ bool EffectArch::ParseValue(INIReader* reader)
         if (typeIndex == EFFECT_TYPE_COUNT)
         {
             reader->LogLink("");
-            g_Fdump(FDUMP_ERROR, "%s(%d) : ERROR:General:%s", EFFECT_ARCH_CPP, 0x3a,
+            g_Fdump(FDUMP_ERROR, "%s(%d) : ERROR:General:%s", __FILE__, __LINE__,
                   "unknown effect type");
             return true;
         }
@@ -422,7 +420,7 @@ bool EffectArch::ParseValue(INIReader* reader)
         {
             g_Fdump(FDUMP_ERROR,
                   "%s(%d) : *** ERROR: EffectTypeInfo missing for EffectType (%d)",
-                  EFFECT_ARCH_CPP, 0x47, EffectType);
+                  __FILE__, __LINE__, EffectType);
             return true;
         }
         // An unordered run_time clears the bit.
@@ -477,7 +475,7 @@ bool EffectArch::ParseValue(INIReader* reader)
         SndEffect = LookupClientSoundArch(&soundID);
         if (SndEffect == nullptr)
         {
-            char const* const soundText = soundID.GetString();
+            char const* const soundText = soundID.GetLogString();
             EffectArchLogLink(reader, "[Effect] %s couldn't find [Sound] %s.",
                               EffectArchNickname(this), soundText);
         }
@@ -537,7 +535,7 @@ void EffectArch::Merge(EffectArch const* incoming)
         char const* const newName =
             incoming->VisEffect != nullptr ? incoming->VisEffect->AlchemyPath : "NULL";
         g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s: 'vis_effect' changed to %s",
-              EFFECT_ARCH_CPP, 0x89, EffectArchNickname(this), newName);
+              __FILE__, __LINE__, EffectArchNickname(this), newName);
         VisEffect = incoming->VisEffect;
         VisEffectName = incoming->VisEffectName;
     }
@@ -550,7 +548,7 @@ void EffectArch::Merge(EffectArch const* incoming)
                 ? incoming->SndEffect->GetFileName()
                 : "NULL";
         g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s: 'snd_effect' changed to %s",
-              EFFECT_ARCH_CPP, 0x93, EffectArchNickname(this), newName);
+              __FILE__, __LINE__, EffectArchNickname(this), newName);
         SndEffect = incoming->SndEffect;
     }
 
@@ -558,7 +556,7 @@ void EffectArch::Merge(EffectArch const* incoming)
     if (strcmp(LgtEffect, incoming->LgtEffect) != 0)
     {
         g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s: 'lgt_effect.name' changed to %s.",
-              EFFECT_ARCH_CPP, 0x97, LgtEffect, incoming->LgtEffect);
+              __FILE__, __LINE__, LgtEffect, incoming->LgtEffect);
         size_t len = strlen(incoming->LgtEffect);
         if (len >= sizeof(LgtEffect))
             len = sizeof(LgtEffect) - 1;
@@ -572,7 +570,7 @@ void EffectArch::Merge(EffectArch const* incoming)
     {
         g_Fdump(FDUMP_WARNING,
               "%s(%d) : *** WARNING: %.2f: 'lgt_effect.range_scale' changed to %.2f.",
-              EFFECT_ARCH_CPP, 0x98, (double)LgtRangeScale,
+              __FILE__, __LINE__, (double)LgtRangeScale,
               (double)incoming->LgtRangeScale);
         LgtRangeScale = incoming->LgtRangeScale;
     }
@@ -580,7 +578,7 @@ void EffectArch::Merge(EffectArch const* incoming)
     {
         g_Fdump(FDUMP_WARNING,
               "%s(%d) : *** WARNING: %.2f: 'lgt_effect.time_scale' changed to %.2f.",
-              EFFECT_ARCH_CPP, 0x99, (double)LgtTimeScale,
+              __FILE__, __LINE__, (double)LgtTimeScale,
               (double)incoming->LgtTimeScale);
         LgtTimeScale = incoming->LgtTimeScale;
     }
@@ -590,7 +588,7 @@ void EffectArch::Merge(EffectArch const* incoming)
     if (newColor != oldColor)
     {
         g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %x: 'lgt_color_value' changed to %x.",
-              EFFECT_ARCH_CPP, 0x9b, oldColor, newColor);
+              __FILE__, __LINE__, oldColor, newColor);
         LgtColorR = incoming->LgtColorR;
         LgtColorG = incoming->LgtColorG;
         LgtColorB = incoming->LgtColorB;
@@ -600,7 +598,7 @@ void EffectArch::Merge(EffectArch const* incoming)
     if (incoming->LgtRadius != LgtRadius)
     {
         g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %2.f: 'lgt_radius' changed to %2.f.",
-              EFFECT_ARCH_CPP, 0x9c, (double)LgtRadius,
+              __FILE__, __LINE__, (double)LgtRadius,
               (double)incoming->LgtRadius);
         LgtRadius = incoming->LgtRadius;
     }
@@ -610,8 +608,7 @@ void EffectArch::Merge(EffectArch const* incoming)
     if (newFlags == oldFlags)
         return;
 
-    g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %x: 'flags' changed to %x.", EFFECT_ARCH_CPP,
-          0x9e, oldFlags, newFlags);
+    g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %x: 'flags' changed to %x.", __FILE__, __LINE__, oldFlags, newFlags);
     Flags = incoming->Flags;
     FlagsHigh[0] = incoming->FlagsHigh[0];
     FlagsHigh[1] = incoming->FlagsHigh[1];
@@ -879,7 +876,7 @@ bool VisEffectArch::LoadTextures()
             g_Fdump(FDUMP_ERROR,
                   "%s(%d) : *** ERROR: [VisEffect] %s: Failed to load texture library: %s.  "
                   "Removing from txm list.",
-                  "E:\\FL\\Scratch\\Source\\Client\\cmn\\VisEffectArch.cpp", 0x166, "temp",
+                  __FILE__, __LINE__, "temp",
                   Textures[index].c_str());
             Textures.erase(Textures.begin() + (ptrdiff_t)index);
         }
@@ -931,7 +928,7 @@ bool VisEffectArch::AddRef()
     if (AlchemyPath[0] == '\0')
     {
         g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s",
-              "E:\\FL\\Scratch\\Source\\Client\\cmn\\VisEffectArch.cpp", 0x13a,
+              __FILE__, __LINE__,
               "[VisEffect]: Missing ale file name!");
         RefCount += 1;
         return loaded;
@@ -1001,7 +998,7 @@ int ALELibLoad(char const* aleName)
     else
     {
         g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Failed to load %s.",
-              "E:\\FL\\Scratch\\Source\\Client\\cmn\\ALELib.cpp", 0x5c, aleName);
+              __FILE__, __LINE__, aleName);
     }
 
     if (fsOut != nullptr)
@@ -1033,7 +1030,7 @@ int ALELibRelease(int handle)
     if (count != 0 && count < 0)
     {
         g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s ref count < 0!",
-              "E:\\FL\\Scratch\\Source\\Client\\cmn\\ALELib.cpp", 0x7d, it->first.c_str());
+              __FILE__, __LINE__, it->first.c_str());
     }
     return count;
 }
@@ -1050,7 +1047,7 @@ int ALELibShutdown()
             continue;
 
         g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: ALELib::Shutdown(): %s has %d dangling refs.",
-              "E:\\FL\\Scratch\\Source\\Client\\cmn\\ALELib.cpp", 0x96, it->first.c_str(),
+              __FILE__, __LINE__, it->first.c_str(),
               it->second.RefCount);
         ++dangling;
     }

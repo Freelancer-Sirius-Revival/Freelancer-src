@@ -35,12 +35,6 @@
 
 using namespace CmnCequip;
 
-// Constants local to this file.
-namespace
-{
-    const char CE_CARGO_SOURCE[] = "E:\\FL\\Scratch\\Source\\Common\\CECargo.cpp";
-} // namespace
-
 CECargo::CECargo(CEqObj* ownerObj, unsigned short equipID, Archetype::CEquipmentArchetype const* archObj,
                  bool missionFlag)
     : CInternalEquip(EQUIP_TYPE_CARGO, ownerObj, equipID, archObj, missionFlag)
@@ -118,8 +112,8 @@ void CECargo::Init(float healthFrac, unsigned stackCount, CacheString const& har
 
     g_Fdump(FDUMP_ERROR,
           "%s(%d) : *** ERROR: %s cannot find a cargo pod attached to hardpoint %s for %s.",
-          CE_CARGO_SOURCE, 0x39, IdentifyEquipment(), hp,
-          m_Owner->GetArchetype()->Nickname.GetString());
+          __FILE__, __LINE__, IdentifyEquipment(), hp,
+          m_Owner->GetArchetype()->Nickname.GetLogString());
 }
 
 // Two partial units count as one when their combined health falls short of a full unit.

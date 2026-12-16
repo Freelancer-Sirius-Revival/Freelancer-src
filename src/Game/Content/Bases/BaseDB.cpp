@@ -26,9 +26,6 @@
 // Helpers local to this file.
 namespace
 {
-    // The source name of the error lines.
-    char const BASE_DB_SOURCE[] = "BaseDB.cpp";
-
     // The base table, keyed by base id.
     std::map<unsigned int, CContentBase> s_ContentBases;
 
@@ -305,7 +302,7 @@ void CContentBase::Load(INIReader* reader)
                 g_Fdump(FDUMP_ERROR,
                         "%s(%d) : *** ERROR: mBases.ini: [mBase] %s: [GF_NPC] 0x%08x lacks a "
                         "nickname, body, voice or individual_name; the npc is left out\n",
-                        BASE_DB_SOURCE, __LINE__, baseNickname, nickname.ID);
+                        __FILE__, __LINE__, baseNickname, nickname.ID);
                 continue;
             }
             Npcs.insert(std::pair<unsigned int const, BaseNpc>(nickname.ID, npc));
@@ -372,7 +369,7 @@ void CContentBase::Load(INIReader* reader)
                 g_Fdump(FDUMP_ERROR,
                         "%s(%d) : *** ERROR: mBases.ini: [mBase] %s: [BaseFaction] 0x%08x names "
                         "npc 0x%08x, which has no [GF_NPC]; the npc is left out\n",
-                        BASE_DB_SOURCE, __LINE__, baseNickname, factionIt->Group, *npcID);
+                        __FILE__, __LINE__, baseNickname, factionIt->Group, *npcID);
                 npcID = factionIt->Npcs.erase(npcID);
                 continue;
             }

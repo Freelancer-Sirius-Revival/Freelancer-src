@@ -38,12 +38,6 @@
 
 using namespace CmnCequip;
 
-// Constants local to this file.
-namespace
-{
-    const char CE_SHIELD_SOURCE[] = "E:\\FL\\Scratch\\Source\\Common\\CEShield.cpp";
-} // namespace
-
 // Retail: 0x0629cd30
 CEShieldGenerator::CEShieldGenerator(CEqObj* ownerObj, unsigned short equipID,
                                      Archetype::CShieldGeneratorArchetype const* archObj, bool missionFlag)
@@ -285,7 +279,7 @@ bool CEShield::ActivateInternal(bool on)
         Notify(INotify::SHIELD_ONLINE_STATE_CHANGED, &m_Online);
         return m_Online != 0;
     }
-    g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", CE_SHIELD_SOURCE, 0x195,
+    g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", __FILE__, __LINE__,
           "Tried to change change activation state on non-connected shield.");
     return m_Online != 0;
 }
@@ -473,7 +467,7 @@ void CEShieldIntruderChecker::Attach(CEShield* shield)
     }
     g_Fdump(FDUMP_ERROR,
           "%s(%d) : *** ERROR: Couldn't find shield geometry for shield intruder-checker: %s.",
-          CE_SHIELD_SOURCE, 0x1e9, body->GetArchetype()->Nickname.GetString());
+          __FILE__, __LINE__, body->GetArchetype()->Nickname.GetLogString());
 }
 
 // Clear the rebuild delay and set absolute hit points when the shield has capacity.

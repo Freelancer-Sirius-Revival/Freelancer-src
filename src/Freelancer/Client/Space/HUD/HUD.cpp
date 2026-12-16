@@ -90,8 +90,6 @@ namespace
 
     DecompExtended::Registration s_SteeringArrowKeysRegistration(STEERING_ARROW_KEYS);
 
-    char const HUD_CPP[] = "E:\\FL\\Scratch\\Source\\Client\\space\\HUD.cpp";
-
     // The player's ship: the player's IObjRW, its CBase sub-object tested against null, the
     // CEqObj that CBase holds, and the ship class test.
     CEqObj* HUDPlayerShip()
@@ -470,7 +468,7 @@ void LoadHUDElementsFromINI()
     INIReader reader;
     if (!reader.Open(s_HUDINIPath, false))
     {
-        g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: hud file not found '%s'\n", HUD_CPP, 0x13d,
+        g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: hud file not found '%s'\n", __FILE__, __LINE__,
               s_HUDINIPath);
     }
     else if (reader.ReadHeader())
@@ -513,8 +511,7 @@ void LoadHUDElementsFromINI()
 
             if (item == nullptr)
             {
-                g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: HUD - unknown INI entry '%s'\n", HUD_CPP,
-                      0x136, reader.GetHeaderPtr());
+                g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: HUD - unknown INI entry '%s'\n", __FILE__, __LINE__, reader.GetHeaderPtr());
                 continue;
             }
 

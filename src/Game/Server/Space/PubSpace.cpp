@@ -49,7 +49,6 @@ namespace GlobalReputation = ::Reputation;
 namespace
 {
     unsigned int const MAX_SCAN_OBJECTS = 1024;
-    char const* const PUB_SPACE_SOURCE = "E:\\FL\\Scratch\\Source\\Server\\space\\pubSpace.cpp";
 
     // The two file-static trees, written by pub::SpaceObj::Create, erased by
     // pub::SpaceObj::Destroy, and referenced nowhere else:
@@ -87,7 +86,7 @@ SERVER_API int __cdecl Create(unsigned int& outID, const SpaceObj::ShipInfo& inf
     FLIDMaker* const idMaker = FLIDMaker::GetInstance();
     if (idMaker == nullptr) {
         g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s",
-              PUB_SPACE_SOURCE, 0x3f,
+              __FILE__, __LINE__,
               "Failed to grab instance of global ID maker.\n");
         return -1;
     }
@@ -131,7 +130,7 @@ SERVER_API int __cdecl Create(unsigned int& outID, const SpaceObj::ShipInfo& inf
         // A ship whose archetype does not exist is not created.
         g_Fdump(FDUMP_ERROR,
               "%s(%d) : *** ERROR: Ship archetype 0x%08x does not exist; the ship is not created\n",
-              PUB_SPACE_SOURCE, __LINE__, info.ShipArchID);
+              __FILE__, __LINE__, info.ShipArchID);
         return result;
     }
     shipArch->GetUndamagedCollisionGroupList(request.CollisionGroups);
@@ -144,7 +143,7 @@ SERVER_API int __cdecl Create(unsigned int& outID, const SpaceObj::ShipInfo& inf
             g_Fdump(FDUMP_ERROR,
                   "%s(%d) : *** ERROR: Loadout 0x%08x of a ship of archetype 0x%08x does not "
                   "exist; the ship is created without it\n",
-                  PUB_SPACE_SOURCE, __LINE__, info.LoadoutID,
+                  __FILE__, __LINE__, info.LoadoutID,
                   info.ShipArchID);
             request.LoadoutID = 0;
         } else {
@@ -218,7 +217,7 @@ SERVER_API int __cdecl CreateSolar(unsigned int& outID, const SpaceObj::SolarInf
             g_Fdump(FDUMP_ERROR,
                   "%s(%d) : *** ERROR: Solar %s names archetype 0x%08x, which does not exist; "
                   "the solar is not created\n",
-                  PUB_SPACE_SOURCE, __LINE__, solarInfo.Nickname, solarInfo.SolarArchID);
+                  __FILE__, __LINE__, solarInfo.Nickname, solarInfo.SolarArchID);
             return -1;
         }
         solarArch->GetUndamagedCollisionGroupList(request.CollisionGroups);
@@ -243,7 +242,7 @@ SERVER_API int __cdecl CreateLoot(unsigned int& outID, const SpaceObj::LootInfo&
     if (contents == nullptr) {
         g_Fdump(FDUMP_ERROR,
               "%s(%d) : *** ERROR: Loot contents 0x%08x are no equipment; the loot is not created\n",
-              PUB_SPACE_SOURCE, __LINE__, lootInfo.EquipArchID);
+              __FILE__, __LINE__, lootInfo.EquipArchID);
         return -1;
     }
 
@@ -1305,7 +1304,7 @@ SERVER_API int __cdecl Dock(const unsigned int& shipID, const unsigned int& targ
         g_Fdump(FDUMP_ERROR,
               "%s(%d) : *** ERROR: Ship 0x%08x asks to dock with object 0x%08x, which is not a "
               "ship or solar; the request is refused\n",
-              PUB_SPACE_SOURCE, __LINE__, shipID, targetID);
+              __FILE__, __LINE__, shipID, targetID);
         return -3;
     }
     if (dockPort >= 0)
@@ -1332,7 +1331,7 @@ SERVER_API int __cdecl InstantDock(const unsigned int& shipID, const unsigned in
         g_Fdump(FDUMP_ERROR,
               "%s(%d) : *** ERROR: Object 0x%08x asked to dock instantly with 0x%08x is not a ship; "
               "the request is refused\n",
-              PUB_SPACE_SOURCE, __LINE__, shipID, targetID);
+              __FILE__, __LINE__, shipID, targetID);
         return -2;
     }
     CSrvGameObject* host = nullptr;
@@ -1355,7 +1354,7 @@ SERVER_API int __cdecl InstantDock(const unsigned int& shipID, const unsigned in
         g_Fdump(FDUMP_ERROR,
               "%s(%d) : *** ERROR: Ship 0x%08x asks to dock instantly at port %d of object 0x%08x, "
               "which has %u docking spheres; the request is refused\n",
-              PUB_SPACE_SOURCE, __LINE__, shipID, dockPort, targetID,
+              __FILE__, __LINE__, shipID, dockPort, targetID,
               (unsigned int)arch->DockingSpheres.size());
         return -2;
     }

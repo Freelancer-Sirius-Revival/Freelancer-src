@@ -306,7 +306,7 @@ void Win3DVertex3f(float x, float y, float z)
         {
             lastWarnTime = (float)now;
             g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: GL: %s\n",
-                  "E:\\FL\\Scratch\\Source\\Client\\cmn\\OpenGL.cpp", 0x59, "glVertex overflow");
+                  __FILE__, __LINE__, "glVertex overflow");
         }
         return;
     }
@@ -459,7 +459,7 @@ void Win3DEnable(int capability)
 
     default:
         g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: GL: %s\n",
-              "E:\\FL\\Scratch\\Source\\Client\\cmn\\OpenGL.cpp", 0x287, "glEnable - invalid");
+              __FILE__, __LINE__, "glEnable - invalid");
         return;
     }
 }
@@ -512,7 +512,7 @@ void Win3DDisable(int capability)
 
     default:
         g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: GL: %s\n",
-              "E:\\FL\\Scratch\\Source\\Client\\cmn\\OpenGL.cpp", 0x2bf, "glDisable");
+              __FILE__, __LINE__, "glDisable");
         return;
     }
 }
@@ -992,7 +992,7 @@ void Win3DEnd()
 
         default:
             g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: glEnd invalid vertex mode (0x%X)\n",
-                  "E:\\FL\\Scratch\\Source\\Client\\cmn\\OpenGL.cpp", 0x1d2, s_PrimitiveMode);
+                  __FILE__, __LINE__, s_PrimitiveMode);
             break;
         }
 

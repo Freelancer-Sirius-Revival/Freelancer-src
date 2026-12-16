@@ -102,7 +102,7 @@ public:
     int DACOM_API CloneHandle(void* /*Handle*/) override
     {
         void* clone = nullptr;
-        FdumpAt(FDUMP_NOTICE, FILE_VM_PART_ARCH, 0x211,
+        FdumpAt(FDUMP_NOTICE, __FILE__, __LINE__,
                 "VMPartArch clone: not implemented");
         const int result = (int)0xFFFFFFF9;
         if (result < 0 || clone == nullptr)

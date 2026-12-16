@@ -32,7 +32,7 @@ namespace
     // FDUMP sites of the streamer object report SoundStreamer.cpp.
     void FdumpStreamer(unsigned int flags, int line, const char* message)
     {
-        FdumpAt((int)flags, STREAMER_SOURCE, line, message);
+        FdumpAt((int)flags, __FILE__, line, message);
     }
 
     // As in the original, the file and line go into the message and again into the FDUMP.
@@ -40,7 +40,7 @@ namespace
     {
         char inner[0x2000];
         FdumpStreamer(FDUMP_ERROR, line,
-                      FormatFdumpText(inner, "%s(%d) : DSound error #%08X", STREAMER_SOURCE,
+                      FormatFdumpText(inner, "%s(%d) : DSound error #%08X", __FILE__,
                                             line, (unsigned int)hr));
     }
 
@@ -117,10 +117,10 @@ namespace
 HACMDRIVER g_FraunhoferDriver = nullptr;
 
 // FDUMP is DACOM's statically initialised handler; the original calls through the import with
-// no null test. Reports the StreamingSound source (SOURCE_PATH).
-void Fdump(unsigned int flags, int line, const char* message)
+// no null test.
+void Fdump(unsigned int flags, const char* file, int line, const char* message)
 {
-    FdumpAt((int)flags, SOURCE_PATH, line, message);
+    FdumpAt((int)flags, file, line, message);
 }
 
 CStreamerInner::CStreamerInner() : m_RefCount(1), m_Self(nullptr) {}
@@ -282,7 +282,7 @@ bool CSoundStreamer::OpenOwnDirectSound()
     const HRESULT hr = CoInitialize(nullptr);
     if (FAILED(hr))
     {
-        FdumpStreamer(FDUMP_ERROR, 0x1B2, "SoundStreamer - Failed to CoInitialize.");
+        FdumpStreamer(FDUMP_ERROR, __LINE__, "SoundStreamer - Failed to CoInitialize.");
         return false;
     }
 
@@ -291,7 +291,7 @@ bool CSoundStreamer::OpenOwnDirectSound()
                          reinterpret_cast<void**>(&m_DirectSound));
     // A failed CoCreateInstance is only reported; Initialize is then called unchecked.
     if (createHr != 0)
-        FdumpDsound(0x1BB, createHr);
+        FdumpDsound(__LINE__, createHr);
 
     if (m_DirectSound->Initialize(nullptr) != 0)
     {
@@ -299,12 +299,12 @@ bool CSoundStreamer::OpenOwnDirectSound()
         m_DirectSound = nullptr;
         CoUninitialize();
         m_CoInitialized = 0;
-        FdumpStreamer(FDUMP_ERROR, 0x1C7, "SoundStreamer - Failed to initialize Direct Sound.");
+        FdumpStreamer(FDUMP_ERROR, __LINE__, "SoundStreamer - Failed to initialize Direct Sound.");
         return false;
     }
     const HRESULT coopHr = m_DirectSound->SetCooperativeLevel(m_Window, DSSCL_NORMAL);
     if (coopHr != 0)
-        FdumpDsound(0x1CC, coopHr);
+        FdumpDsound(__LINE__, coopHr);
     return true;
 }
 
@@ -313,7 +313,7 @@ int DACOM_API CSoundStreamer::InitializeDevice(StreamerInitDesc* desc)
 {
     if (desc == nullptr || desc->Size != sizeof(StreamerInitDesc))
     {
-        FdumpStreamer(FDUMP_ERROR, 0x1A5, "SoundStreamer - Invalid parameters.");
+        FdumpStreamer(FDUMP_ERROR, __LINE__, "SoundStreamer - Invalid parameters.");
         return 0;
     }
 
@@ -336,7 +336,7 @@ int DACOM_API CSoundStreamer::InitializeDevice(StreamerInitDesc* desc)
     m_WorkerThread = CreateThread(nullptr, 0x1000, WorkerThreadProc, this, 0, &threadID);
     if (m_WorkerThread == nullptr)
     {
-        FdumpStreamer(FDUMP_ERROR, 0x21A, "SoundStreamer - failed to Create thread.");
+        FdumpStreamer(FDUMP_ERROR, __LINE__, "SoundStreamer - failed to Create thread.");
         if (m_DirectSound != nullptr)
         {
             m_DirectSound->Release();
@@ -354,7 +354,7 @@ int DACOM_API CSoundStreamer::InitializeDevice(StreamerInitDesc* desc)
         if (wait != 0)
             continue;
 
-        FdumpStreamer(FDUMP_ERROR, 0x20F, "SoundStreamer - failed to Activate thread.");
+        FdumpStreamer(FDUMP_ERROR, __LINE__, "SoundStreamer - failed to Activate thread.");
         // As in the original, the handle is closed but m_WorkerThread keeps the stale value.
         CloseHandle(m_WorkerThread);
         if (m_DirectSound != nullptr)
@@ -588,7 +588,7 @@ void* DACOM_API CSoundStreamer::CreateStream(const char* path, IDAComponent* fil
     if (!stream->LoadWav(m_DirectSound, m_Gain))
     {
         char readMsg[0x2000];
-        FdumpStreamer(FDUMP_ERROR, 0x254,
+        FdumpStreamer(FDUMP_ERROR, __LINE__,
                       FormatFdumpText(readMsg, "StreamingSound: Error reading WAV file  '%s'\n",
                                             name));
         stream->ReleaseResources();

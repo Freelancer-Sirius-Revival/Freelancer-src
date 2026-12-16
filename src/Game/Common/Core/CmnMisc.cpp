@@ -787,7 +787,6 @@ void __cdecl DebugPrint(char const* format, ...)
 // Helpers local to this file.
 namespace
 {
-    const char CMN_MISC_SOURCE[] = "E:\\FL\\Scratch\\Source\\Common\\CmnMisc.cpp";
     const unsigned long PATH_CHARS = MAX_PATH;
 
     // The static buffer GetFullFilename returns.
@@ -1048,7 +1047,7 @@ void __cdecl DAEngineCreateFilesystem(char const* path, IFileSystem** out,
 
     if (*out == nullptr)
     {
-        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Could not load file %s\n", CMN_MISC_SOURCE, 0xd8,
+        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Could not load file %s\n", __FILE__, __LINE__,
               path);
     }
 }

@@ -17,10 +17,6 @@ namespace
 static_assert(sizeof(Quaternion) == 4 * sizeof(float), "quaternion transport is four floats");
 static_assert(sizeof(Matrix) == 9 * sizeof(float), "matrix transport is nine floats");
 
-// The source path of MixerWalkPlayback's "Unknown data type!" report.
-const char* const MIXER_FDUMP_FILE =
-    "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\EngBase\\Anim\\AnimComponent.cpp";
-
 // 3.14159 / 255.
 const double MIXER_EASE_STEP = 0x1.93B352540C735p-7;
 
@@ -705,7 +701,7 @@ void CAnimationObject::MixerWalkPlayback(const ChannelBinding* desc, MixerList* 
             kind = 0;
         else
         {
-            FdumpAt(FDUMP_FATAL, MIXER_FDUMP_FILE, 0x3D0, "Unknown data type!\n");
+            FdumpAt(FDUMP_FATAL, __FILE__, __LINE__, "Unknown data type!\n");
             kind = (unsigned long)index;            // the loop counter, as in the original
         }
 

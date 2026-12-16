@@ -38,10 +38,6 @@ namespace AlchemyImpl
     // Node_Name, the node's instance name (the second property of every node's set).
     constexpr unsigned long NODE_NAME_HASH = 0xEFA8CE01;
 
-    // The Alchemy.cpp source path the FDUMP messages name.
-    extern const char ALCHEMY_CPP_PATH[];
-    // ImpFxNode.cpp's __FILE__ (GenericFXObjectBase.cpp, NodePropertySet.cpp).
-    extern const char IMP_FX_NODE_CPP_PATH[];
     extern const char FDUMP_ERROR_FMT[];
     extern const char FDUMP_WARNING_FMT[];
 
@@ -75,9 +71,9 @@ namespace AlchemyImpl
     void FixColideFieldAlias(char* name);
 
     // ---- FDUMP helpers ----------------------------------------------------
-    void FdumpAlchemyError(int line, const char* message);
-    void FdumpAlchemyWarning(int line, const char* message);
-    void FdumpDrawContextError(int line, const char* message);
+    void FdumpAlchemyError(const char* file, int line, const char* message);
+    void FdumpAlchemyWarning(const char* file, int line, const char* message);
+    void FdumpDrawContextError(const char* file, int line, const char* message);
     bool NameEqual(const char* left, const char* right);
 
     // A node library lookup's hit: the prototype's IGenericFx::CloneNode. The entry's name

@@ -21,8 +21,6 @@
 // Helpers local to this file.
 namespace
 {
-    char const* const GRAPH_LIBRARY_CPP = "E:\\FL\\Scratch\\Source\\Client\\cmn\\GraphLibrary.cpp";
-
     // How far below Max a clamped parameter stops.
     double const GRAPH_CLAMP_MARGIN = 0.001;
 
@@ -352,8 +350,7 @@ IGraph* GraphLibraryFind(char const* name)
         }
     }
 
-    g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: GraphLib - failed to find '%s'\n", GRAPH_LIBRARY_CPP,
-          0x1b3, name);
+    g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: GraphLib - failed to find '%s'\n", __FILE__, __LINE__, name);
     return nullptr;
 }
 

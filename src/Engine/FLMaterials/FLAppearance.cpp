@@ -22,8 +22,6 @@
 // Types and helpers local to this file.
 namespace
 {
-    const char* const FLM_FILE = "E:\\FL\\Scratch\\Source\\FLMaterials\\FLMaterials.cpp";
-
     const char* const OVERRIDE_NAMES[] = {
         "ColorizeMaterial",        // 0
         "WireMaterial",            // 1
@@ -363,7 +361,7 @@ namespace
         if (found != GR_OK)
         {
             g_Fdump(FDUMP_ERROR, "%s(%d) : ERROR:General:FLMaterials: couldnt create override material %s",
-                  FLM_FILE, 0x49 + index, name);
+                  __FILE__, __LINE__ + index, name);
             return;
         }
 
@@ -627,7 +625,7 @@ namespace
             QueryInterface(IID_IEngine, (void**)(&m_Engine));
         if (engineQi < 0)
         {
-            FlmFdump(FDUMP_ERROR, FLM_FILE, 0xCA, "ERROR",
+            FlmFdump(FDUMP_ERROR, __FILE__, __LINE__, "ERROR",
                      "FLAppearance: Initialize: Unable to acquire IID_IEngine, unable to continue.");
             return GR_GENERIC;
         }
@@ -636,7 +634,7 @@ namespace
         m_System = desc->SystemContainer;
         if (m_System == nullptr)
         {
-            FlmFdump(FDUMP_ERROR, FLM_FILE, 0xD1, "ERROR",
+            FlmFdump(FDUMP_ERROR, __FILE__, __LINE__, "ERROR",
                      "FLAppearance: Initialize: Unable to acquire IID_ISystem, unable to continue.");
             return GR_GENERIC;
         }
@@ -668,7 +666,7 @@ namespace
             m_System->QueryInterface(IID_IMaterialLibrary, (void**)(&reference.Library));
         if (result < 0)
         {
-            FlmFdump(FDUMP_ERROR, FLM_FILE, 0x118, "ERROR",
+            FlmFdump(FDUMP_ERROR, __FILE__, __LINE__, "ERROR",
                      "FLAppearance: Initialize: Unable to acquire IID_IMaterialLibrary, unable to continue.");
             return GR_GENERIC;
         }
@@ -676,7 +674,7 @@ namespace
         result = m_System->QueryInterface(IID_IRenderPipeline8B, (void**)(&m_Pipeline));
         if (result < 0)
         {
-            FlmFdump(FDUMP_ERROR, FLM_FILE, 0x11E, "ERROR",
+            FlmFdump(FDUMP_ERROR, __FILE__, __LINE__, "ERROR",
                      "FLAppearance: Initialize: Unable to acquire IID_IRenderPipeline, unable to continue.");
             return GR_GENERIC;
         }
@@ -687,7 +685,7 @@ namespace
             m_System->QueryInterface(IID_IVertexBufferManager, (void**)&m_VertexBuffers);
         if (result < 0)
         {
-            FlmFdump(FDUMP_ERROR, FLM_FILE, 0x125, "ERROR",
+            FlmFdump(FDUMP_ERROR, __FILE__, __LINE__, "ERROR",
                      "FLAppearance: Initialize: Unable to acquire IID_IVertexBufferManager, unable to continue.");
             return GR_GENERIC;
         }
@@ -697,7 +695,7 @@ namespace
             m_System->QueryInterface(IID_ITextureLibraryA, (void**)(&m_TextureLibrary));
         if (result < 0)
         {
-            FlmFdump(FDUMP_ERROR, FLM_FILE, 300, "ERROR",
+            FlmFdump(FDUMP_ERROR, __FILE__, __LINE__, "ERROR",
                      "FLAppearance: Initialize: Unable to acquire IID_ITextureLibrary, unable to continue.");
             return GR_GENERIC;
         }
@@ -706,7 +704,7 @@ namespace
         result = m_Engine->QueryInterface(IID_IRenderer, (void**)&m_Renderer);
         if (result < 0)
         {
-            FlmFdump(FDUMP_ERROR, FLM_FILE, 0x133, "ERROR",
+            FlmFdump(FDUMP_ERROR, __FILE__, __LINE__, "ERROR",
                      "FLAppearance: Initialize: Unable to acquire IID_IRenderer, unable to continue.");
             return GR_GENERIC;
         }
@@ -995,7 +993,7 @@ namespace
         if (found < 0)
         {
             g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s",
-                  "E:\\FL\\Scratch\\Source\\FLMaterials\\shadows_inl.h", 0x24,
+                  __FILE__, __LINE__,
                   "couldnt find texture 'efxshadow' (from efx.txm?)");
         }
         else

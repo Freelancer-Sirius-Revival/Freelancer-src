@@ -229,7 +229,7 @@ namespace
         if (wcsncmp(value, L"false", len) != 0)
         {
             g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s",
-                  "E:\\FL\\Scratch\\Source\\Common\\RichDisplayList.cpp", 0xd5a,
+                  __FILE__, __LINE__,
                   "Invalid boolean in RDLX file. Assuming false.\n");
         }
         return false;
@@ -311,7 +311,7 @@ namespace
                     else
                     {
                         g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s",
-                              "E:\\FL\\Scratch\\Source\\Common\\RichDisplayList.cpp", 0xd67,
+                              __FILE__, __LINE__,
                               "Invalid color name in RDLX file. Assuming white.\n");
                         colorValue = 0xffffff;
                     }
@@ -336,7 +336,7 @@ namespace
                     if (!found)
                     {
                         g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s",
-                              "E:\\FL\\Scratch\\Source\\Common\\RichDisplayList.cpp", 0xd94,
+                              __FILE__, __LINE__,
                               "Invalid color name in RDLX file. Assuming white.\n");
                         colorValue = 0xffffff;
                     }

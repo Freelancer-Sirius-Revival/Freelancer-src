@@ -43,9 +43,6 @@
 // Types and helpers local to this file.
 namespace {
 
-// The source file name this file's FDUMP lines carry.
-char const* const ISERVER_S_SOURCE = "E:\\FL\\Scratch\\Source\\Server\\space\\IServerS.cpp";
-
 // One entry of the block RequestGroupPositions sends (SendCommonRequestGroupPositions), after
 // a dword count of the entries. The client reads it as NavMapGroupMember.
 struct GroupPositionEntry {
@@ -120,17 +117,17 @@ void IServerImpl::SystemSwitchOutComplete(unsigned int shipID, unsigned int sess
     // character keeps its last save) and the server goes on.
     CStarSystem* const destSys = SysDB_LookupSystem(destSystemID);
     if (destSys == nullptr) {
-        char const* const gateName = gateSolar->GetNickname().GetString();
+        char const* const gateName = gateSolar->GetNickname().GetLogString();
         if (SinglePlayer()) {
-            DACOM_FatalError(ISERVER_S_SOURCE, __LINE__,
-                             "Gate %s leads to system 0x%08x, which does not exist; the game "
+            DACOM_FatalError(__FILE__, __LINE__,
+                             "Gate %s leads to system %s, which does not exist; the game "
                              "cannot go on",
-                             gateName, destSystemID);
+                             gateName, FormatLogID(destSystemID, true));
         }
         g_Fdump(FDUMP_ERROR,
-              "%s(%d) : *** ERROR: Gate %s leads to system 0x%08x, which does not exist; player %u "
+              "%s(%d) : *** ERROR: Gate %s leads to system %s, which does not exist; player %u "
               "is disconnected\n",
-              ISERVER_S_SOURCE, __LINE__, gateName, destSystemID, sessionID);
+              __FILE__, __LINE__, gateName, FormatLogID(destSystemID, true), sessionID);
         g_ClientInterface->DisconnectClient(sessionID);
         return;
     }
@@ -156,10 +153,10 @@ void IServerImpl::SystemSwitchOutComplete(unsigned int shipID, unsigned int sess
         static_cast<CSrvSolar*>(arrival)->ChooseSystemArrivalLocation(obj, pos, orient);
     } else {
         g_Fdump(FDUMP_ERROR,
-              "%s(%d) : *** ERROR: Gate %s names arrival object %s in system 0x%08x, which "
+              "%s(%d) : *** ERROR: Gate %s names arrival object %s in system %s, which "
               "does not exist; the ship arrives at the system's origin\n",
-              ISERVER_S_SOURCE, __LINE__, gateSolar->GetNickname().GetString(),
-              destGate.GetString(), destSystemID);
+              __FILE__, __LINE__, gateSolar->GetNickname().GetLogString(),
+              destGate.GetLogString(), FormatLogID(destSystemID, true));
         pos = {0.0f, 0.0f, 0.0f};
         MatrixSetIdentity(orient);
     }

@@ -32,9 +32,8 @@ namespace
     {
         if (g_Fdump != nullptr)
         {
-            // The source file name the Initialize error messages report.
             g_Fdump(FDUMP_ERROR, "%s(%d) : ERROR:General:%s",
-                  "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\Deformable2\\Deformable.cpp",
+                  __FILE__,
                   line, message);
         }
     }
@@ -751,7 +750,7 @@ Genresult CDeformableObject::ApplyCreateInstanceInit(EngineComponentDesc* desc)
 
     if (QueryInterface(IID_IEngine, (void**)(&g_Engine)) < 0)
     {
-        LogDeformError(0xB5, "Deform: Initialize: Unable to acquire IID_IEngine, unable to continue.");
+        LogDeformError(__LINE__, "Deform: Initialize: Unable to acquire IID_IEngine, unable to continue.");
         ReleaseInterface(s_System);
         if (first != nullptr)
             first->Release();
@@ -790,30 +789,30 @@ int DACOM_API CDeformable::Initialize()
 {
     ReleaseRenderCaches();
 
-    if (!QueryRequired(s_System, IID_IRenderPipeline8B, (void**)(&g_Pipeline), 0xCC,
+    if (!QueryRequired(s_System, IID_IRenderPipeline8B, (void**)(&g_Pipeline), __LINE__,
                        "Deform: Initialize: Unable to acquire IID_IRenderPipeline, unable to continue."))
         return GR_GENERIC;
     if (!QueryRequired(s_System, IID_IMaterialLibrary, (void**)(&g_MaterialLibrary),
-                       0xD2,
+                       __LINE__,
                        "Deform: Initialize: Unable to acquire IID_IMaterialLibrary, unable to continue."))
         return GR_GENERIC;
     if (!QueryRequired(s_System, IID_IRPVertexBuffer, (void**)(&g_VertexBuffer),
-                       0xD8,
+                       __LINE__,
                        "Deform: Initialize: Unable to acquire IID_IVertexBufferManager, unable to continue."))
         return GR_GENERIC;
-    if (!QueryRequired(s_System, IID_IRPIndexBuffer, (void**)(&g_IndexBuffer), 0xDE,
+    if (!QueryRequired(s_System, IID_IRPIndexBuffer, (void**)(&g_IndexBuffer), __LINE__,
                        "Deform: Initialize: Unable to acquire IID_IIndexBufferManager, unable to continue."))
         return GR_GENERIC;
 
-    if (!QueryRequired(g_Engine, IID_IAnimation2, (void**)(&g_Animation), 0xE6,
+    if (!QueryRequired(g_Engine, IID_IAnimation2, (void**)(&g_Animation), __LINE__,
                        "Deform: Initialize: Unable to acquire IID_IAnimation2, unable to continue"))
         return GR_GENERIC;
     g_Animation->Release();
-    if (!QueryRequired(g_Engine, IID_IChannel, (void**)(&g_Channel), 0xED,
+    if (!QueryRequired(g_Engine, IID_IChannel, (void**)(&g_Channel), __LINE__,
                        "Deform: Initialize: Unable to acquire IID_IChannel, unable to continue"))
         return GR_GENERIC;
     g_Channel->Release();
-    if (!QueryRequired(g_Engine, IID_IRenderer, (void**)(&g_Renderer), 0xF4,
+    if (!QueryRequired(g_Engine, IID_IRenderer, (void**)(&g_Renderer), __LINE__,
                        "Deform: Initialize: Unable to acquire IID_IRenderer, unable to continue"))
         return GR_GENERIC;
     g_Renderer->Release();

@@ -27,8 +27,6 @@
 // Constants and settings local to this file.
 namespace
 {
-    char const* const EQ_OBJ_SOURCE = "E:\\FL\\Scratch\\Source\\Server\\Space\\EqObj.cpp";
-
     // DamageCause values below this are hits from the world (COLLISION up to ZONE_DAMAGE);
     // the ones above are repairs, decay, fuses and bookkeeping. A burning death fuse holds
     // off the world hits.
@@ -1098,7 +1096,7 @@ void CSrvEqObj::DamageLinkedEquipment(ArchGroup* group, DamageList& out)
     if (linkedType == EQUIP_TYPE_SHIELD)
     {
         g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s",
-              EQ_OBJ_SOURCE, 0x91b,
+              __FILE__, __LINE__,
               "Implement me!  Linked shield damage!");
         return;
     }
@@ -1224,8 +1222,8 @@ void CSrvEqObj::ApplyDamageList(DamageList& damage)
     {
         g_Fdump(FDUMP_ERROR,
               "%s(%d) : *** ERROR: ID(0x%X) Arch(%s): Tried to apply damage of type %s within another damage callback.",
-              EQ_OBJ_SOURCE, 0x9d7,
-              GetID(), m_Object->GetArchetype()->Nickname.GetString(),
+              __FILE__, __LINE__,
+              GetID(), m_Object->GetArchetype()->Nickname.GetLogString(),
               DamageList::DmgCauseToString(damage.Cause));
     }
 
@@ -1463,7 +1461,7 @@ void CSrvEqObj::ApplyGroupEntry(DamageList const& damage, DamageEntry& entry)
         if (entry.Fate == DamageEntry::SubObjFate::LOOT)
         {
             g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s",
-                  EQ_OBJ_SOURCE, 0xaf5,
+                  __FILE__, __LINE__,
                   "Persistent CArchGroups not supported.");
         }
     }
@@ -1476,7 +1474,7 @@ void CSrvEqObj::ApplyGroupEntry(DamageList const& damage, DamageEntry& entry)
         g_Fdump(FDUMP_ERROR,
               "%s(%d) : *** ERROR: Object 0x%08x (archetype %s) no longer has collision group %u "
               "for its damage entry; the entry is skipped\n",
-              EQ_OBJ_SOURCE, __LINE__, GetID(), ce->GetArchetype()->Nickname.GetString(),
+              __FILE__, __LINE__, GetID(), ce->GetArchetype()->Nickname.GetLogString(),
               (unsigned int)entry.SubObjID);
         return;
     }

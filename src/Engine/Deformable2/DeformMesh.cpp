@@ -22,10 +22,6 @@
 // Helpers local to this file.
 namespace
 {
-    // Source paths used by diagnostics.
-    const char* const FDUMP_FILE_DEFORMABLE_MESH =
-        "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\Deformable2\\DeformableMesh.cpp";
-
 
     // The mesh cache: maps CRC32(name) to the mesh. Both kinds of CDeformMesh live in it.
     std::map<unsigned long, CDeformMesh*> s_MeshCache;
@@ -77,7 +73,7 @@ CDeformMesh* LoadDeformMesh(FLODHolder* holder, IFileSystem* meshFs, const char*
     if (result == nullptr)
     {
         char message[0x2000];
-        g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s", FDUMP_FILE_DEFORMABLE_MESH, 0x39,
+        g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s", __FILE__, __LINE__,
               FormatFdumpText(message, "Deformable: Could not load mesh %s", name));
         return nullptr;
     }

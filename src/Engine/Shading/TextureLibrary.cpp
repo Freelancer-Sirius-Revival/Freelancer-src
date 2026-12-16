@@ -624,7 +624,7 @@ Genresult DACOM_API CTexLibAggregate::Initialize()
     if (pipelineResult < 0)
     {
         g_Fdump(FDUMP_ERROR, "%s(%d) : ERROR:General:%s",
-              "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\Shading\\TextureLibrary\\TextureLibrary.cpp", 0x308,
+              __FILE__, __LINE__,
               "TextureLibrary: init: unable to acquire IID_IRenderPipeline");
         return GR_GENERIC;
     }
@@ -969,7 +969,7 @@ namespace
         char message[8192];
         std::sprintf(message, format, name, mip);
         g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s",
-              "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\Shading\\TextureLibrary\\DX8TexLoader_inl.h",
+              __FILE__,
               line, message);
     }
 
@@ -1050,13 +1050,13 @@ Genresult CTextureLibrary::LoadDDSTexture(IFileSystem* fileSystem, const char* n
     } texture;
     if (m_Pipeline->QueryInterface(IID_IRPTexture, (void**)&texture.Pointer) != GR_OK)
     {
-        TextureDDSWarning(0x20d, "load_dds_mips: %s: couldnt acquire IRPTexture!", name);
+        TextureDDSWarning(__LINE__, "load_dds_mips: %s: couldnt acquire IRPTexture!", name);
         return GR_GENERIC;
     }
     D3DXIMAGE_INFO info;
     if (texture.Pointer->GetImageInfo(&info, map.Size, map.View) < 0 || info.ImageFileFormat != D3DXIFF_DDS)
     {
-        TextureDDSWarning(0x215, "load_dds_mips: %s: couldnt load dds info!", name);
+        TextureDDSWarning(__LINE__, "load_dds_mips: %s: couldnt load dds info!", name);
         return GR_GENERIC;
     }
     unsigned long sourceFormat = (unsigned long)PixelFormatFromD3D(info.Format);
@@ -1073,7 +1073,7 @@ Genresult CTextureLibrary::LoadDDSTexture(IFileSystem* fileSystem, const char* n
         case FOUR_CC_DXT4:
         case FOUR_CC_DXT5: minimumBlock = 16; break;
         default:
-            TextureDDSWarning(0x220, "load_dds_mips: %s: unknown dds format!", name);
+            TextureDDSWarning(__LINE__, "load_dds_mips: %s: unknown dds format!", name);
             return GR_GENERIC;
         }
     }
@@ -1097,7 +1097,7 @@ Genresult CTextureLibrary::LoadDDSTexture(IFileSystem* fileSystem, const char* n
     void* handle = nullptr;
     if (m_Pipeline->CreateTexture(destinationWidth, destinationHeight, &gpuFormat, levels, 0, &handle) < 0)
     {
-        TextureDDSWarning(0x24d, "load_dds_mips: %s: failed to create texture!", name);
+        TextureDDSWarning(__LINE__, "load_dds_mips: %s: failed to create texture!", name);
         return GR_GENERIC;
     }
     TextureDDSCursor cursor = {map.View + 0x80,
@@ -1114,7 +1114,7 @@ Genresult CTextureLibrary::LoadDDSTexture(IFileSystem* fileSystem, const char* n
         if (m_Pipeline->SetTextureLevelData(handle, level, cursor.Width, cursor.Height, pitch,
                                           &uploadFormat, cursor.Pixels, nullptr, nullptr) < 0)
         {
-            TextureDDSWarning(0x25f, "load_dds_mips: %s: dx couldnt load mip %d !", name,
+            TextureDDSWarning(__LINE__, "load_dds_mips: %s: dx couldnt load mip %d !", name,
                               (int)(skip + level));
             return GR_GENERIC;
         }
@@ -1218,7 +1218,7 @@ namespace
         std::vsprintf(message, format, arguments);
         va_end(arguments);
         g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s",
-              "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\Shading\\TextureLibrary\\DX8TexLoader_inl.h",
+              __FILE__,
               line, message);
     }
 } // namespace
@@ -1240,7 +1240,7 @@ Genresult CTextureLibrary::LoadTGATexture(IFileSystem* fileSystem, const char* n
     {
         if (findData.cFileName[4] != '\0')
         {
-            TextureTGAWarning(0x9d, "load_tga_mips: %s: too many mips; switch file to dxtn", name);
+            TextureTGAWarning(__LINE__, "load_tga_mips: %s: too many mips; switch file to dxtn", name);
             // The search ends and the mips mapped so far are closed, so no later texture reads
             // them.
             fileSystem->FindClose(findHandle);
@@ -1260,13 +1260,13 @@ Genresult CTextureLibrary::LoadTGATexture(IFileSystem* fileSystem, const char* n
         TextureTGAMap& map = maps[index];
         map.Open(fileSystem, findData.cFileName, findHandle);
         if (map.File == -1 || map.Mapping == -1 || map.View == nullptr)
-            TextureTGAWarning(0xad, "load_tga_mips: %s: mip %d invalid", name, index);
+            TextureTGAWarning(__LINE__, "load_tga_mips: %s: mip %d invalid", name, index);
         else
             ++count;
     } while (fileSystem->FindNext(findHandle, &findData) != 0);
     fileSystem->FindClose(findHandle);
     if (largestIndex + 1 != count)
-        TextureTGAWarning(0xbd,
+        TextureTGAWarning(__LINE__,
             "load_tga_mips: %s: detected missing mips; expected %d mips; largest found %d",
             name, count, largestIndex);
 
@@ -1303,7 +1303,7 @@ Genresult CTextureLibrary::LoadTGATexture(IFileSystem* fileSystem, const char* n
         unsigned int gpuFormat = targetFormat;
         if (m_Pipeline->CreateTexture(destinationWidth, destinationHeight, &gpuFormat,
                                      levels, 0, &handle) < 0)
-            TextureTGAWarning(0x104, "load_tga_mips: %s: failed to create texture!", name);
+            TextureTGAWarning(__LINE__, "load_tga_mips: %s: failed to create texture!", name);
     }
     for (int level = 0; level < levels; ++level, ++skip)
     {
@@ -1319,7 +1319,7 @@ Genresult CTextureLibrary::LoadTGATexture(IFileSystem* fileSystem, const char* n
         }
         if (!IsTGAHeaderSupported(blob))
         {
-            TextureTGAWarning(0x11b, "load_tga_mips: %s: mip invalid!", name);
+            TextureTGAWarning(__LINE__, "load_tga_mips: %s: mip invalid!", name);
             continue;
         }
         if (!TGAImageFitsFile(blob, size))
@@ -1341,7 +1341,7 @@ Genresult CTextureLibrary::LoadTGATexture(IFileSystem* fileSystem, const char* n
             &format, pixels, nullptr, uploadFormat == TEXTURE_FORMAT_P8 ? palette : nullptr);
         delete[] pixels;
         if (result < 0)
-            TextureTGAWarning(0x125, "load_tga_mips: %s: dx couldnt load mip %d !", name, skip);
+            TextureTGAWarning(__LINE__, "load_tga_mips: %s: dx couldnt load mip %d !", name, skip);
     }
     CloseMappedTGARecords(maps);
     *outHandle = handle;
@@ -1400,8 +1400,7 @@ Genresult CTextureLibrary::LoadTextureRecord(IFileSystem* rootFileSystem, FileSy
         char message[8192];
         std::sprintf(message, "load texture: file contains an old or unknown format, ignoring\n%s", childName);
         g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s",
-              "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\Shading\\TextureLibrary\\TextureLibrary.cpp",
-              0x54b, message);
+              __FILE__, __LINE__, message);
     }
     if (handle != nullptr && result >= 0)
     {
@@ -1438,8 +1437,7 @@ Genresult DACOM_API CTextureLibrary::LoadTextureGroup(IFileSystem* fileSystem, i
     if (source == nullptr)
     {
         g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s",
-              "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\Shading\\TextureLibrary\\TextureLibrary.cpp",
-              0x58e, "IFileSystem argument is NULL in load_library");
+              __FILE__, __LINE__, "IFileSystem argument is NULL in load_library");
         return GR_GENERIC; // Output is unchanged on this early return.
     }
     RefreshDeviceAbilities();
@@ -1471,8 +1469,7 @@ Genresult DACOM_API CTextureLibrary::LoadTextureGroup(IFileSystem* fileSystem, i
                     char message[0x2000];
                     _snprintf(message, sizeof(message), "failed to load '%s'", findData.cFileName);
                     g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s",
-                          "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\Shading\\TextureLibrary\\TextureLibrary.cpp",
-                          0x5b4, message);
+                          __FILE__, __LINE__, message);
                 }
             } while (source->FindNext((unsigned long)findHandle, &findData) != 0);
             source->FindClose((unsigned long)findHandle);

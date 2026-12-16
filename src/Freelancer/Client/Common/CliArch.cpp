@@ -2828,30 +2828,27 @@ namespace Archetype
         CCliObjArchetype::Redefine(donor);
 
         CCliTradeLaneArchetype* src = static_cast<CCliTradeLaneArchetype*>(donor);
-        char const* const file = "E:\\FL\\Scratch\\Source\\Client\\cmn\\CliArch.cpp";
         if (!(src->SpinMax == SpinMax))
         {
-            g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %f: 'spin_max' changed to %f.", file,
-                  0x747, (double)SpinMax, (double)src->SpinMax);
+            g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %f: 'spin_max' changed to %f.", __FILE__, __LINE__, (double)SpinMax, (double)src->SpinMax);
             SpinMax = src->SpinMax;
         }
         if (!(src->SpinAccel == SpinAccel))
         {
-            g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %f: 'spin_accel' changed to %f.", file,
-                  0x748, (double)SpinAccel, (double)src->SpinAccel);
+            g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %f: 'spin_accel' changed to %f.", __FILE__, __LINE__, (double)SpinAccel, (double)src->SpinAccel);
             SpinAccel = src->SpinAccel;
         }
         if (!(src->SecsBeforeEnter == SecsBeforeEnter))
         {
             g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %f: 'secs_before_enter' changed to %f.",
-                  file, 0x74a, (double)SecsBeforeEnter,
+                  __FILE__, __LINE__, (double)SecsBeforeEnter,
                   (double)src->SecsBeforeEnter);
             SecsBeforeEnter = src->SecsBeforeEnter;
         }
         if (!(src->SecsBeforeSplash == SecsBeforeSplash))
         {
             g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %f: 'secs_before_splash' changed to %f.",
-                  file, 0x74b, (double)SecsBeforeSplash,
+                  __FILE__, __LINE__, (double)SecsBeforeSplash,
                   (double)src->SecsBeforeSplash);
             SecsBeforeSplash = src->SecsBeforeSplash;
         }
@@ -2859,7 +2856,7 @@ namespace Archetype
             return;
 
         g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %f: 'secs_before_exit' changed to %f.",
-              file, 0x74c, (double)SecsBeforeExit,
+              __FILE__, __LINE__, (double)SecsBeforeExit,
               (double)src->SecsBeforeExit);
         SecsBeforeExit = src->SecsBeforeExit;
     }

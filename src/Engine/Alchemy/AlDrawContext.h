@@ -91,7 +91,6 @@ namespace AlchemyImpl
         BATCH_LIST_BEAM = 3
     };
     extern const unsigned long BATCH_LIST_COUNT;
-    extern const char DRAW_CONTEXT_CPP[];
     extern const char MSG_END_BEFORE_BEGIN[];
     extern const char MSG_MORE_VERTS[];
     extern const char MSG_MORE_INDICES[];

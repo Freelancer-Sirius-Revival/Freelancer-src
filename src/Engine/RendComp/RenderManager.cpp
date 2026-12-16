@@ -230,7 +230,7 @@ CRenderManager::~CRenderManager()
         _snprintf(line, sizeof(line), "RenderMgr: dtor: Archetype %d has dangling render data\n",
                   it->first);
         line[sizeof(line) - 1] = '\0';
-        FdumpAt(FDUMP_NOTICE, FILE_RENDER_MGR, 0xBF, line);
+        FdumpAt(FDUMP_NOTICE, __FILE__, __LINE__, line);
     }
     ReleaseIf(m_Parent);
     m_Parent = nullptr;
@@ -364,7 +364,7 @@ int CRenderManager::LoadPlugins()
     if (DACOM_Acquire()->QueryInterface(IID_IProfileParser, (void**)(&parser)) < 0)
     {
         // The retail message ends in "\n" (unlike the section-not-found one below).
-        FdumpAt(FDUMP_WARNING, FILE_RENDER_MGR, 0x563,
+        FdumpAt(FDUMP_WARNING, __FILE__, __LINE__,
                 "RenderMgr: load_engine_components: unable to acquire IID_IProfileParser\n");
         ReleaseIf(parser);
         return -1;
@@ -373,7 +373,7 @@ int CRenderManager::LoadPlugins()
     void* section = parser->OpenSection(NAME_RENDER_MANAGER, IProfileParser::OPEN_SECTION_FLAGS);
     if (section == nullptr)
     {
-        FdumpAt(FDUMP_WARNING, FILE_RENDER_MGR, 0x568,
+        FdumpAt(FDUMP_WARNING, __FILE__, __LINE__,
                 "RenderMgr: load_engine_components: [RenderManager] section not found!");
         ReleaseIf(parser);
         return -1;
@@ -422,7 +422,7 @@ int DACOM_API CRenderManager::Initialize()
     if (m_Parent == nullptr)
         return -1;
     if (m_Parent->QueryInterface(IID_IRenderPipeline8B, (void**)(&g_Pipeline)) < 0)
-        FdumpAt(FDUMP_WARNING, FILE_RENDER_MGR, 0xEA, "RenderMgr: Failed to get IID_IRenderPipeline");
+        FdumpAt(FDUMP_WARNING, __FILE__, __LINE__, "RenderMgr: Failed to get IID_IRenderPipeline");
     if (g_Pipeline != nullptr)
     {
         if (m_Parent->QueryInterface(IID_IVertexBufferManager, (void**)(&g_VBManager)) < 0)
@@ -435,10 +435,10 @@ int DACOM_API CRenderManager::Initialize()
             return -1;
     }
     if (m_Parent->QueryInterface(IID_IMaterialLibrary, (void**)(&g_MaterialLibrary)) < 0)
-        FdumpAt(FDUMP_WARNING, FILE_RENDER_MGR, 0xFE, "RenderMgr: Failed to get IID_IMaterialLibrary");
+        FdumpAt(FDUMP_WARNING, __FILE__, __LINE__, "RenderMgr: Failed to get IID_IMaterialLibrary");
     if (QueryInterface(IID_IEngine, (void**)(&g_Engine)) < 0)
     {
-        FdumpAt(FDUMP_WARNING, FILE_RENDER_MGR, 0x103, "RenderMgr: Initialize: unable to acquire IID_IEngine\n");
+        FdumpAt(FDUMP_WARNING, __FILE__, __LINE__, "RenderMgr: Initialize: unable to acquire IID_IEngine\n");
         return -1;
     }
     g_Engine->Release();

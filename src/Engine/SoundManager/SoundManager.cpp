@@ -110,7 +110,7 @@ namespace
     // default handler at load.
     void Fdump(unsigned int flags, int line, const char* message)
     {
-        FdumpAt((int)flags, SOURCE_PATH, line, message);
+        FdumpAt((int)flags, __FILE__, line, message);
     }
 
     void FdumpCouldntCreateArchetype(int line, int archID)
@@ -565,7 +565,7 @@ namespace
         DWORD bytes1 = 0;
         if (buffer->Lock(0, 0, &ptr1, &bytes1, nullptr, nullptr, DSBLOCK_ENTIREBUFFER) < 0)
         {
-            Fdump(FDUMP_ERROR, 0xD03, "Couldn't lock sound buffer.\n");
+            Fdump(FDUMP_ERROR, __LINE__, "Couldn't lock sound buffer.\n");
             return -1;
         }
         unsigned long copyBytes = byteCount;
@@ -753,7 +753,7 @@ unsigned char CSoundManager::MaybeMigrateHwSw(SoundInstanceNode* node, unsigned 
     if (s_DisplayExtraDebug != 0 && attachedIndex > m_FreeHwMixingBuffers)
     {
         char line[0x2000];
-        Fdump(FDUMP_NOTICE, 0xC2B,
+        Fdump(FDUMP_NOTICE, __LINE__,
               FormatFdumpText(
                   line, "Had to remove HW instance of arch %d with priority %d greater than %d.\n",
                   node->PlayKey->GetArchID(), (int)attachedIndex,
@@ -831,7 +831,7 @@ Genresult DACOM_API CSoundArchetype::GetFormat(void* out)
 Genresult DACOM_API CSoundArchetype::GetSamples(void* /*Out*/)
 {
     // Not supported in the original either.
-    Fdump(FDUMP_ERROR, 0x204, "SoundManager: get_samples() function is not supported.");
+    Fdump(FDUMP_ERROR, __LINE__, "SoundManager: get_samples() function is not supported.");
     return GR_OK;
 }
 
@@ -862,7 +862,7 @@ unsigned long DACOM_API CSoundArchetype::GetDurationMs()
 Genresult DACOM_API CSoundArchetype::SetSamples(void* /*A*/, void* /*B*/)
 {
     // Not supported in the original either; the original's result is undefined, here GR_OK.
-    Fdump(FDUMP_ERROR, 0x23A, "SoundManager: function set_samples() not supported.\n");
+    Fdump(FDUMP_ERROR, __LINE__, "SoundManager: function set_samples() not supported.\n");
     return GR_OK;
 }
 
@@ -940,7 +940,7 @@ Genresult CSoundArchetype::FillFromPcm(const unsigned short* fmt8, unsigned long
 
     if ((inFlags & SOUND_ARCH3D) != 0 && (inFlags & SOUND_ARCH_PAN) != 0)
     {
-        Fdump(FDUMP_WARNING, 0x1AC, "SoundMgr:Archetype requested 3D and Pan controls, disabling pan.\n");
+        Fdump(FDUMP_WARNING, __LINE__, "SoundMgr:Archetype requested 3D and Pan controls, disabling pan.\n");
         m_Flags &= ~SOUND_ARCH_PAN;
     }
     if ((m_Flags & SOUND_ARCH3D) != 0)
@@ -986,7 +986,7 @@ Genresult CSoundArchetype::FillFromWav(IDAComponent* fileSystem, IDirectSound* d
     char named[0x80];
     fs->GetFileSysPath(named, 0x80);
     char message[0x2000];
-    Fdump(FDUMP_WARNING, 0x17D,
+    Fdump(FDUMP_WARNING, __LINE__,
           FormatFdumpText(message, "SoundMgr:Couldn't load wav file <%s>.\n", named));
     return GR_GENERIC;
 }
@@ -1944,7 +1944,7 @@ unsigned char CSoundManager::MixerApplyInstance(SoundInstanceNode* node)
             apply = DS3D_IMMEDIATE;
         else
         {
-            Fdump(FDUMP_WARNING, 0xD1A, "Invalid apply mode specified");
+            Fdump(FDUMP_WARNING, __LINE__, "Invalid apply mode specified");
             apply = DS3D_DEFERRED;
         }
     }
@@ -1978,7 +1978,7 @@ unsigned char CSoundManager::MixerApplyInstance(SoundInstanceNode* node)
                     dsMode = DS3DMODE_HEADRELATIVE;
                 else if (soundMode != 0)
                 {
-                    Fdump(FDUMP_WARNING, 0xD4C, "Invalid sound mode specified.\n");
+                    Fdump(FDUMP_WARNING, __LINE__, "Invalid sound mode specified.\n");
                     dsMode = DS3DMODE_NORMAL;
                 }
                 buffer3d->SetMode(dsMode, apply);
@@ -2108,7 +2108,7 @@ unsigned char CSoundManager::MixerApplyInstance(SoundInstanceNode* node)
             if (node->Buffer->SetFrequency(frequency) < 0)
             {
                 char message[0x2000];
-                Fdump(FDUMP_WARNING, 0xDFD,
+                Fdump(FDUMP_WARNING, __LINE__,
                       FormatFdumpText(message, "SoundMgr:Couldn't set freq to %d.\n",
                                         frequency));
             }
@@ -2237,7 +2237,7 @@ unsigned char CSoundManager::MixerSetStartOffset(SoundInstanceNode* node)
     if (s_DisplayExtraDebug != 0 && playKey->IsLooping() == 0)
     {
         char line[0x2000];
-        Fdump(FDUMP_NOTICE, 0xEAC,
+        Fdump(FDUMP_NOTICE, __LINE__,
               FormatFdumpText(line, "Setting start offset %d for non-looping instance of %d.\n",
                                 (int)byteOffset, playKey->GetArchID()));
     }
@@ -2264,7 +2264,7 @@ SoundInstanceNode* CSoundManager::CreateInstanceFromKey(ISoundSource* playKey)
     if (archetype == nullptr)
     {
         if (archID != -1)
-            Fdump(FDUMP_WARNING, 0xCE5,
+            Fdump(FDUMP_WARNING, __LINE__,
                   FormatFdumpText(message, "SoundMgr:Couldn't create an instance of archetype %d.\n",
                                     archID));
         return nullptr;
@@ -2282,10 +2282,10 @@ SoundInstanceNode* CSoundManager::CreateInstanceFromKey(ISoundSource* playKey)
     // A failed duplicate falls into the lookup-miss tail, so both warnings are emitted.
     if (m_DirectSound->DuplicateSoundBuffer(archetype->GetBuffer(), &node->Buffer) < 0)
     {
-        Fdump(FDUMP_WARNING, 0xCDD,
+        Fdump(FDUMP_WARNING, __LINE__,
               FormatFdumpText(message, "SoundMgr:Couldn't duplicate archetype buffer %d.\n", archID));
         archetype->Release();
-        Fdump(FDUMP_WARNING, 0xCE5,
+        Fdump(FDUMP_WARNING, __LINE__,
               FormatFdumpText(message, "SoundMgr:Couldn't create an instance of archetype %d.\n",
                                 archID));
         free(node);
@@ -2321,7 +2321,7 @@ SoundInstanceNode* CSoundManager::CreateInstanceFromKey(ISoundSource* playKey)
         if (dup->GetFrequency(&dummyFreq) >= 0)
             node->StatusFlags |= INSTANCE_FREQUENCY;
         else if (s_DisplayExtraDebug != 0)
-            Fdump(FDUMP_NOTICE, 0xCC1,
+            Fdump(FDUMP_NOTICE, __LINE__,
                   FormatFdumpText(message, "Failed to get requested freq control for instance of %d.\n",
                                     playKey->GetArchID()));
     }
@@ -2378,7 +2378,7 @@ int DACOM_API CSoundManager::CreateArchetypePcm(void* fmt, unsigned long byteCou
                                samples, m_DirectSound, archFlags) != GR_OK)
     {
         archetype->Release();
-        FdumpCouldntCreateArchetype(0x59D, (int)m_NextArchID);
+        FdumpCouldntCreateArchetype(__LINE__, (int)m_NextArchID);
         return -1;
     }
     return InsertArchetype(archetype);
@@ -2401,7 +2401,7 @@ int DACOM_API CSoundManager::CreateArchetypeFromSource(void* source, unsigned lo
                                archFlags) != GR_OK)
     {
         archetype->Release();
-        FdumpCouldntCreateArchetype(0x5B3, (int)m_NextArchID);
+        FdumpCouldntCreateArchetype(__LINE__, (int)m_NextArchID);
         return -1;
     }
     return InsertArchetype(archetype);
@@ -2417,7 +2417,7 @@ int DACOM_API CSoundManager::CreateArchetypeFromWav(IDAComponent* fileSystem,
     if (m_DirectSound == nullptr || archetype->FillFromWav(fileSystem, m_DirectSound, archFlags) != GR_OK)
     {
         archetype->Release();
-        FdumpCouldntCreateArchetype(0x5C5, (int)m_NextArchID);
+        FdumpCouldntCreateArchetype(__LINE__, (int)m_NextArchID);
         return -1;
     }
     return InsertArchetype(archetype);
@@ -2460,7 +2460,7 @@ Genresult DACOM_API CSoundManager::QueryArchetype(int id, void** out)
     const Genresult result = archetype->QueryInterface(IID_ISoundArchetype, out);
     if (result != GR_OK)
     {
-        Fdump(FDUMP_WARNING, 0x627, "Failed to query the IID_ISoundArchetype.\n");
+        Fdump(FDUMP_WARNING, __LINE__, "Failed to query the IID_ISoundArchetype.\n");
         archetype->Release();
         return GR_GENERIC;
     }
@@ -2602,13 +2602,13 @@ void CSoundManager::DumpDeviceNotices()
     char line[0x2000];
     const char* enabled = ((m_CapsFlags & SOUND_FLAG_HW2D) != 0) ? "ENABLED" : "DISABLED";
     const char* requested = ((m_Flags & SOUND_FLAG_HW2D) != 0) ? "" : " NOT";
-    Fdump(FDUMP_NOTICE, 0xBA0,
+    Fdump(FDUMP_NOTICE, __LINE__,
           FormatFdumpText(line, "SoundMgr:2D HW%s requested and %s with %d HW buffers available.\n",
                             requested, enabled, m_FreeHwMixingBuffers));
 
     enabled = ((m_CapsFlags & SOUND_FLAG_HW3D) != 0) ? "ENABLED" : "DISABLED";
     requested = ((m_Flags & SOUND_FLAG_HW3D) != 0) ? "" : " NOT";
-    Fdump(FDUMP_NOTICE, 0xBA5,
+    Fdump(FDUMP_NOTICE, __LINE__,
           FormatFdumpText(line,
                             "SoundMgr:3D HW%s requested and %s with %d 3D HW buffers available.\n",
                             requested, enabled, m_FreeHw3DBuffers));
@@ -2616,46 +2616,46 @@ void CSoundManager::DumpDeviceNotices()
     if ((m_CapsFlags & (SOUND_FLAG_HW2D | SOUND_FLAG_HW3D)) != 0)
     {
         requested = (s_AllowHwToSw != 0) ? "" : " NOT";
-        Fdump(FDUMP_NOTICE, 0xBAA,
+        Fdump(FDUMP_NOTICE, __LINE__,
               FormatFdumpText(line, "SoundMgr:Transfer of HW buffers to SW while playing%s allowed.\n",
                                 requested));
         requested = (s_AllowSwToHw != 0) ? "" : " NOT";
-        Fdump(FDUMP_NOTICE, 0xBAC,
+        Fdump(FDUMP_NOTICE, __LINE__,
               FormatFdumpText(line, "SoundMgr:Transfer of SW buffers to HW while playing%s allowed.\n",
                                 requested));
     }
 
     if ((m_CapsFlags & SOUND_FLAG_ALG_FULL) != 0)
-        Fdump(FDUMP_NOTICE, 0xBB1,
+        Fdump(FDUMP_NOTICE, __LINE__,
               FormatFdumpText(line, "SoundMgr:Using Full Algorithm for DSound3D SW buffers.\n"));
     else if ((m_CapsFlags & SOUND_FLAG_ALG_LIGHT) != 0)
-        Fdump(FDUMP_NOTICE, 0xBB5,
+        Fdump(FDUMP_NOTICE, __LINE__,
               FormatFdumpText(line, "SoundMgr:Using Light Algorithm for DSound3D SW buffers.\n"));
     else if ((m_CapsFlags & SOUND_FLAG_ALG_BASIC) != 0)
-        Fdump(FDUMP_NOTICE, 0xBB9,
+        Fdump(FDUMP_NOTICE, __LINE__,
               FormatFdumpText(line, "SoundMgr:Using Basic Algorithm for DSound3D SW buffers.\n"));
     else if ((m_CapsFlags & SOUND_FLAG_ALG_USER) != 0)
-        Fdump(FDUMP_NOTICE, 0xBBD,
+        Fdump(FDUMP_NOTICE, __LINE__,
               FormatFdumpText(line, "SoundMgr:Using User Default for DSound3D SW buffers.\n"));
     else if ((m_CapsFlags & SOUND_FLAG_ALG_NONE) != 0)
-        Fdump(FDUMP_NOTICE, 0xBC1,
+        Fdump(FDUMP_NOTICE, __LINE__,
               FormatFdumpText(line, "SoundMgr:Disabling DSound3D for SW buffers.\n"));
 
     if ((m_CapsFlags & SOUND_FLAG_RIGHT_HANDED) != 0)
-        Fdump(FDUMP_NOTICE, 0xBC6, FormatFdumpText(line, "SoundMgr:Using Right Handed Coordinates.\n"));
+        Fdump(FDUMP_NOTICE, __LINE__, FormatFdumpText(line, "SoundMgr:Using Right Handed Coordinates.\n"));
     if ((m_CapsFlags & SOUND_FLAG_ALL2D_IN_SOFTWARE) != 0)
-        Fdump(FDUMP_NOTICE, 0xBCA, FormatFdumpText(line, "SoundMgr:Forcing all 2D buffers to SW.\n"));
+        Fdump(FDUMP_NOTICE, __LINE__, FormatFdumpText(line, "SoundMgr:Forcing all 2D buffers to SW.\n"));
     if (s_ForceFreqToSw != 0)
-        Fdump(FDUMP_NOTICE, 0xBCF,
+        Fdump(FDUMP_NOTICE, __LINE__,
               FormatFdumpText(line, "SoundMgr:Forcing all frequency controlled buffers to SW.\n"));
     if (s_NeverSetStartPos != 0)
-        Fdump(FDUMP_NOTICE, 0xBD4, FormatFdumpText(line, "SoundMgr:Offsetting start times disabled.\n"));
+        Fdump(FDUMP_NOTICE, __LINE__, FormatFdumpText(line, "SoundMgr:Offsetting start times disabled.\n"));
     if (s_DisplayExtraDebug != 0)
-        Fdump(FDUMP_NOTICE, 0xBD9, FormatFdumpText(line, "SoundMgr:Extra debug info enabled.\n"));
+        Fdump(FDUMP_NOTICE, __LINE__, FormatFdumpText(line, "SoundMgr:Extra debug info enabled.\n"));
 
     enabled = ((m_CapsFlags & SOUND_FLAG_EAX) != 0) ? "ENABLED" : "DISABLED";
-    Fdump(FDUMP_NOTICE, 0xBDE, FormatFdumpText(line, "SoundMgr:EAX %s.\n", enabled));
-    Fdump(FDUMP_NOTICE, 0xBE0, FormatFdumpText(line, "SoundMgr:Max channels set to %d.\n", m_MaxChannels));
+    Fdump(FDUMP_NOTICE, __LINE__, FormatFdumpText(line, "SoundMgr:EAX %s.\n", enabled));
+    Fdump(FDUMP_NOTICE, __LINE__, FormatFdumpText(line, "SoundMgr:Max channels set to %d.\n", m_MaxChannels));
 }
 
 // Fall back to the default device, probe hardware support and start the primary buffer.
@@ -2683,13 +2683,13 @@ Genresult CSoundManager::CreateDirectSound()
     if (hr < 0)
     {
         char warn[0x2000];
-        Fdump(FDUMP_WARNING, 0xB31,
+        Fdump(FDUMP_WARNING, __LINE__,
               FormatFdumpText(warn, "SoundManager:Couldn't create DSound device %s.\n",
                                 m_DeviceIDString));
         hr = m_DirectSound->Initialize(nullptr);
         if (hr < 0)
         {
-            Fdump(FDUMP_WARNING, 0xB34, "SoundManager:Couldn't initialize default DSound device.\n");
+            Fdump(FDUMP_WARNING, __LINE__, "SoundManager:Couldn't initialize default DSound device.\n");
             m_DirectSound->Release();
             m_DirectSound = nullptr;
             return GR_GENERIC;
@@ -2719,7 +2719,7 @@ Genresult CSoundManager::CreateDirectSound()
     m_DirectSound->CreateSoundBuffer(&primaryDesc, &m_Primary, nullptr);
     if (m_Primary == nullptr)
     {
-        Fdump(FDUMP_NOTICE, 0xB8E, "SoundManager: Couldn't create primary sound buffer.\n");
+        Fdump(FDUMP_NOTICE, __LINE__, "SoundManager: Couldn't create primary sound buffer.\n");
         m_DirectSound->Release();
         m_DirectSound = nullptr;
         return GR_GENERIC;
@@ -2730,7 +2730,7 @@ Genresult CSoundManager::CreateDirectSound()
     {
         m_Flags &= ~(SOUND_FLAG_HW2D | SOUND_FLAG_HW3D);
         char isa[0x2000];
-        Fdump(FDUMP_NOTICE, 0xB5D,
+        Fdump(FDUMP_NOTICE, __LINE__,
               FormatFdumpText(isa, "ISA or slow sound card detected. Disabling HW buffers.\n"));
     }
     else
@@ -2797,7 +2797,7 @@ Genresult DACOM_API CSoundManager::StartupDevice(HWND hwnd, unsigned long inFlag
     m_Window = hwnd;
     if (inFlags == 0)
     {
-        Fdump(FDUMP_ERROR, 0x6D5, "SoundManager: startup options must be non-zero.\n");
+        Fdump(FDUMP_ERROR, __LINE__, "SoundManager: startup options must be non-zero.\n");
         return GR_GENERIC;
     }
 
@@ -3112,7 +3112,7 @@ unsigned char CSoundManager::SetupInstanceNotify(SoundInstanceNode* node)
         s_NotifyThread = CreateThread(nullptr, 0, NotifyThreadProc, nullptr, 0, &tid);
         if (s_NotifyThread == nullptr)
         {
-            Fdump(FDUMP_ERROR, 0x347, "SoundManager: couldn't create thread for looping sounds.\n");
+            Fdump(FDUMP_ERROR, __LINE__, "SoundManager: couldn't create thread for looping sounds.\n");
             return 0;
         }
     }
@@ -3317,21 +3317,21 @@ Genresult DACOM_API CSoundManager::MixerTick(ISoundListenerPose* listenerPose)
                     UnlinkInstance(existing);
                     instancesChanged = 1;
                     if (channelsUsed >= m_MaxChannels)
-                        NoticeArch(0x980,
+                        NoticeArch(__LINE__,
                                    "Had to stop instance of arch %d because max channels was exceeded.\n",
                                    playKey);
                     else
-                        NoticeArch(0x97C,
+                        NoticeArch(__LINE__,
                                    "Had to stop instance of arch %d because it is no longer playing.\n",
                                    playKey);
                     LeaveCriticalSection(&s_InstanceLock);
                 }
                 else if (channelsUsed >= m_MaxChannels)
-                    NoticeArch(0x98C,
+                    NoticeArch(__LINE__,
                                "Ignoring instance of arch %d because max channels was exceeded.\n",
                                playKey);
                 else
-                    NoticeArch(0x988,
+                    NoticeArch(__LINE__,
                                "Ignoring instance of arch %d because it is no longer playing.\n",
                                playKey);
             }
@@ -3427,11 +3427,11 @@ Genresult DACOM_API CSoundManager::MixerTick(ISoundListenerPose* listenerPose)
         {
             char line[0x2000];
             if (hr == DSERR_BUFFERLOST)
-                Fdump(FDUMP_ERROR, 0xA17, "Sound buffer was lost!");
+                Fdump(FDUMP_ERROR, __LINE__, "Sound buffer was lost!");
             if (locFlags == DSBPLAY_LOCHARDWARE)
             {
                 if (s_DisplayExtraDebug != 0)
-                    Fdump(FDUMP_NOTICE, 0xA2C,
+                    Fdump(FDUMP_NOTICE, __LINE__,
                           FormatFdumpText(
                               line, "Trying to restart instance of arch %d in SW because HW not available.\n",
                               node->PlayKey->GetArchID()));
@@ -3442,15 +3442,15 @@ Genresult DACOM_API CSoundManager::MixerTick(ISoundListenerPose* listenerPose)
                 {
                     node->StatusFlags = (node->StatusFlags & ~INSTANCE_HARDWARE) | locFlags;
                     if (s_DisplayExtraDebug != 0)
-                        Fdump(FDUMP_NOTICE, 0xA3D, "SUCCEEDED!\n");
+                        Fdump(FDUMP_NOTICE, __LINE__, "SUCCEEDED!\n");
                 }
                 else if (s_DisplayExtraDebug != 0)
-                    Fdump(FDUMP_NOTICE, 0xA43, "FAILED!\n");
+                    Fdump(FDUMP_NOTICE, __LINE__, "FAILED!\n");
             }
             else
             {
                 if (s_DisplayExtraDebug != 0)
-                    Fdump(FDUMP_NOTICE, 0xA4D,
+                    Fdump(FDUMP_NOTICE, __LINE__,
                           FormatFdumpText(
                               line, "Trying to restart instance of arch %d in for some unknown reason.\n",
                               node->PlayKey->GetArchID()));
@@ -3459,10 +3459,10 @@ Genresult DACOM_API CSoundManager::MixerTick(ISoundListenerPose* listenerPose)
                 {
                     node->StatusFlags = (node->StatusFlags & ~INSTANCE_HARDWARE) | INSTANCE_SOFTWARE;
                     if (s_DisplayExtraDebug != 0)
-                        Fdump(FDUMP_NOTICE, 0xA5D, "SUCCEEDED!\n");
+                        Fdump(FDUMP_NOTICE, __LINE__, "SUCCEEDED!\n");
                 }
                 else if (s_DisplayExtraDebug != 0)
-                    Fdump(FDUMP_NOTICE, 0xA62, "FAILED!\n");
+                    Fdump(FDUMP_NOTICE, __LINE__, "FAILED!\n");
             }
         }
         if (hr >= 0)
@@ -3561,7 +3561,7 @@ unsigned long DACOM_API CSoundManager::GetArchetypeChannels(void* id)
 Genresult DACOM_API CSoundManager::SetArchetypeSamples(void* /*A*/, void* /*B*/, void* /*C*/)
 {
     // Not supported in the original; no lookup.
-    Fdump(FDUMP_ERROR, 0xAF5, "SoundManager: set_samples() not supported.");
+    Fdump(FDUMP_ERROR, __LINE__, "SoundManager: set_samples() not supported.");
     return GR_OK;
 }
 
@@ -3606,20 +3606,20 @@ BOOL WINAPI DllMain(HINSTANCE instance, DWORD reason, LPVOID /*Reserved*/)
     // DACOM_Acquire is called once for the null test and again for the RegisterComponent call.
     if (DACOM_Acquire() == nullptr)
     {
-        Fdump(FDUMP_WARNING, 0x10B4, "SoundManager: DllMain: unable to get DACOM!\n");
+        Fdump(FDUMP_WARNING, __LINE__, "SoundManager: DllMain: unable to get DACOM!\n");
         return TRUE;
     }
     CSoundManagerFactory* factory = new (std::nothrow) CSoundManagerFactory();
     if (factory == nullptr)
     {
-        Fdump(FDUMP_WARNING, 0x10C0, "SoundManager: DllMain: unable to create component factory!\n");
+        Fdump(FDUMP_WARNING, __LINE__, "SoundManager: DllMain: unable to create component factory!\n");
         return TRUE;
     }
     const Genresult result =
         DACOM_Acquire()->RegisterComponent(factory, COMPONENT_NAME,
                                            reinterpret_cast<void*>(REGISTER_PRIORITY));
     if (result != GR_OK)
-        Fdump(FDUMP_WARNING, 0x10BA, "SoundManager: DllMain: unable to register component!\n");
+        Fdump(FDUMP_WARNING, __LINE__, "SoundManager: DllMain: unable to register component!\n");
     factory->Release();
     return TRUE;
 }

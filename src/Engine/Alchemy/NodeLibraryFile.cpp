@@ -104,7 +104,7 @@ namespace AlchemyImpl
     static void DumpUnknownRampVersion(int line)
     {
         g_Fdump(FDUMP_ERROR, "%s(%d) : ERROR:General:%s",
-              "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\Alchemy\\FxNodeLibrary.cpp",
+              __FILE__,
               line, "Unknown version");
     }
 
@@ -141,8 +141,7 @@ namespace AlchemyImpl
             return result;
 
         g_Fdump(FDUMP_WARNING, FDUMP_WARNING_FMT,
-              "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\Alchemy\\FxNodeLibrary.cpp",
-              0x150, "Failed to set non-zero loop type for animated single on load.\n");
+              __FILE__, __LINE__, "Failed to set non-zero loop type for animated single on load.\n");
         return GR_GENERIC;
     }
 
@@ -187,7 +186,7 @@ namespace AlchemyImpl
             }
             return result;
         }
-        DumpUnknownRampVersion(0x198);
+        DumpUnknownRampVersion(__LINE__);
         return GR_GENERIC;
     }
 
@@ -256,7 +255,7 @@ namespace AlchemyImpl
         }
         else
         {
-            DumpUnknownRampVersion(0x104);
+            DumpUnknownRampVersion(__LINE__);
             return;
         }
         for (int index = 0; index < ramp->GetKeyCount(); ++index)
@@ -307,7 +306,7 @@ namespace AlchemyImpl
         }
         else
         {
-            DumpUnknownRampVersion(0x104);
+            DumpUnknownRampVersion(__LINE__);
             return;
         }
         for (int index = 0; index < ramp->GetKeyCount(); ++index)
@@ -411,8 +410,6 @@ namespace AlchemyImpl
         return kind;
     }
 
-    static const char FX_NODE_LIBRARY_CPP_PATH[] =
-        "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\Alchemy\\FxNodeLibrary.cpp";
 
     // One property; its caller continues the stream whatever happens here.
     // Retail: 0x062291a0
@@ -513,7 +510,7 @@ namespace AlchemyImpl
         }
         else
         {
-            g_Fdump(FDUMP_ERROR, "%s(%d) : ERROR:General:%s", FX_NODE_LIBRARY_CPP_PATH, 0x345,
+            g_Fdump(FDUMP_ERROR, "%s(%d) : ERROR:General:%s", __FILE__, __LINE__,
                   "Unknown type of property");
         }
     }
@@ -831,7 +828,7 @@ namespace AlchemyImpl
             }
             else
             {
-                g_Fdump(FDUMP_ERROR, "%s(%d) : ERROR:General:%s", FX_NODE_LIBRARY_CPP_PATH, 0x257,
+                g_Fdump(FDUMP_ERROR, "%s(%d) : ERROR:General:%s", __FILE__, __LINE__,
                       "Unknown type of property");
             }
             return 0;

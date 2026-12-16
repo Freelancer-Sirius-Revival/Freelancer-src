@@ -285,8 +285,7 @@ void __cdecl DALib::Shutdown(HWND /*hwnd*/)
 
     if (s_LastReleaseCount != 0)
     {
-        g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s", "E:\\FL\\Scratch\\Source\\DALib\\DALib.cpp",
-              0x14e, "DA ENGINE: trailing references");
+        g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s", __FILE__, __LINE__, "DA ENGINE: trailing references");
     }
 
     ReleaseGlobal(g_TextureLib);
@@ -330,8 +329,7 @@ void __cdecl DALib::Shutdown(HWND /*hwnd*/)
     // Release returns 0.
     while (s_LastReleaseCount != 0)
     {
-        g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s", "E:\\FL\\Scratch\\Source\\DALib\\DALib.cpp",
-              0x178, "******* DA SYSTEM: trailing references *******");
+        g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s", __FILE__, __LINE__, "******* DA SYSTEM: trailing references *******");
         s_LastReleaseCount = savedPipeline->Release();
     }
 

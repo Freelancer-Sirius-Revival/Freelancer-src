@@ -35,7 +35,6 @@
 // Constants local to this file.
 namespace
 {
-    char const* const MISC_UTIL_CPP = "E:\\FL\\Scratch\\Source\\Client\\cmn\\MiscUtil.cpp";
     char const* const FAILED_TO_LOAD_IDS = "%s(%d) : *** WARNING: Failed to load ids: %u";
 
     // The string ids FmtStr::Sprintf writes for its escapes. A variant table holds one copy of
@@ -109,8 +108,7 @@ wchar_t const* MiscUtilLoadIDsCopy(wchar_t** out, unsigned ids)
     wchar_t text[0x400];
     if (GetIDsStringWWithRawFallback(ids, text, (int)_countof(text)) == 0)
     {
-        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Failed to find string resource %d\n", MISC_UTIL_CPP,
-              0xf1, ids);
+        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Failed to find string resource %d\n", __FILE__, __LINE__, ids);
     }
     return MallocWstrcpy(out, text);
 }
@@ -159,7 +157,7 @@ void MiscUtilAppendIDs(wchar_t** cursor, wchar_t* end, unsigned ids)
     int const copied = (int)(
         GetIDsStringWWithRawFallback(ids, *cursor, (int)(end - *cursor)));
     if (copied == 0)
-        g_Fdump(FDUMP_WARNING, FAILED_TO_LOAD_IDS, MISC_UTIL_CPP, 0x18c, ids);
+        g_Fdump(FDUMP_WARNING, FAILED_TO_LOAD_IDS, __FILE__, __LINE__, ids);
     *cursor += copied;
     if (end == *cursor)
     {
@@ -259,7 +257,7 @@ int FmtStr::Sprintf(wchar_t* dest, int destChars) const
         {
             g_Fdump(FDUMP_WARNING,
                   "%s(%d) : *** WARNING: FmtStr::sprintf(): mad_lib %u (%S) was too long, please shorten",
-                  MISC_UTIL_CPP, 0x1d3, m_MadLibID, dest);
+                  __FILE__, __LINE__, m_MadLibID, dest);
             break;
         }
 
@@ -550,7 +548,7 @@ InstanceIndex MiscUtilLoadEngineInstance(char const* file, IFileSystem* /*Data*/
     DAEngineCreateFilesystem(file, &filesys, nullptr);
     if (filesys == nullptr)
     {
-        g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: file (%s) does not exist.", MISC_UTIL_CPP, 0xbe,
+        g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: file (%s) does not exist.", __FILE__, __LINE__,
               file);
         return instance;
     }
@@ -567,8 +565,7 @@ InstanceIndex MiscUtilLoadEngineInstance(char const* file, IFileSystem* /*Data*/
     long handle = 0;
     if (!Archetype::LoadMesh(filesys, &handle, nullptr))
     {
-        g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: couldnt load archetype (%s) .", MISC_UTIL_CPP,
-              0x96, file);
+        g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: couldnt load archetype (%s) .", __FILE__, __LINE__, file);
         return instance;
     }
 

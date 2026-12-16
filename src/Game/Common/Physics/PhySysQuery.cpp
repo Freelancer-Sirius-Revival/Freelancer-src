@@ -423,7 +423,7 @@ namespace
             break;
         default:
             // Neither slot is written.
-            g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", PHY_SYS_SOURCE, 0xc8,
+            g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", __FILE__, __LINE__,
                   "PhySys::GetRadiusR(): Unknown anim_technique!");
             break;
         }
@@ -598,7 +598,7 @@ namespace
             }
             else
             {
-                g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", PHY_OBJ_SOURCE, 0x21d,
+                g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", __FILE__, __LINE__,
                       "Unknown anim_technique in PhySys::_BeamR_Children()");
             }
 

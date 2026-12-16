@@ -21,7 +21,7 @@ void ThornFdump(const char* message)
     if (g_Fdump != nullptr)
     {
         g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s",
-              "ThornEvent.cpp", 0,
+              __FILE__, __LINE__,
               TextOrEmpty(message));
     }
 }
@@ -140,47 +140,43 @@ namespace
         ThornFactoryWarning AllocationFailure;
     };
 
-    const char* const PARAM_CURVE_REGISTRATION_SOURCE = "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\THORN\\ParamCurve.cpp";
-    const char* const SPLINE_REGISTRATION_SOURCE = "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\THORN\\SplinePath.cpp";
-    const char* const THORN_REGISTRATION_SOURCE = "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\THORN\\Thorn.cpp";
-
     const ThornCurveRegistration PARAM_CURVE_REGISTRATIONS[] = {
         {"CatmullRomPCurve",
-         {"ParamCurve: DllMain: unable to register CLSID_CR_PCurve component!\n", 852},
-         {"ParamCurve: DllMain: unable to create CLSID_CR_PCurve component factory!\n", 858}},
+         {"ParamCurve: DllMain: unable to register CLSID_CR_PCurve component!\n", __LINE__},
+         {"ParamCurve: DllMain: unable to create CLSID_CR_PCurve component factory!\n", __LINE__}},
         {"ThornParamCurve",
-         {"ParamCurve: DllMain: unable to register CLSID_THORN_CR_PCurve component!\n", 865},
-         {"ParamCurve: DllMain: unable to create CLSID_CR_PCurve component factory!\n", 871}},
+         {"ParamCurve: DllMain: unable to register CLSID_THORN_CR_PCurve component!\n", __LINE__},
+         {"ParamCurve: DllMain: unable to create CLSID_CR_PCurve component factory!\n", __LINE__}},
         {"LinearPCurve",
-         {"ParamCurve: DllMain: unable to register CLSID_LinearPCurve component!\n", 878},
-         {"ParamCurve: DllMain: unable to create CLSID_LinearPCurve component factory!\n", 884}},
+         {"ParamCurve: DllMain: unable to register CLSID_LinearPCurve component!\n", __LINE__},
+         {"ParamCurve: DllMain: unable to create CLSID_LinearPCurve component factory!\n", __LINE__}},
         {"ThornLPCurve",
-         {"ParamCurve: DllMain: unable to register CLSID_ThornLPCurve component!\n", 891},
-         {"ParamCurve: DllMain: unable to create CLSID_LinearPCurve component factory!\n", 897}},
+         {"ParamCurve: DllMain: unable to register CLSID_ThornLPCurve component!\n", __LINE__},
+         {"ParamCurve: DllMain: unable to create CLSID_LinearPCurve component factory!\n", __LINE__}},
         {"SmoothPCurve",
-         {"ParamCurve: DllMain: unable to register CLSID_Smooth_PCurve component!\n", 904},
-         {"ParamCurve: DllMain: unable to create CLSID_Smooth_PCurve component factory!\n", 910}},
+         {"ParamCurve: DllMain: unable to register CLSID_Smooth_PCurve component!\n", __LINE__},
+         {"ParamCurve: DllMain: unable to create CLSID_Smooth_PCurve component factory!\n", __LINE__}},
         {"StepPCurve",
-         {"ParamCurve: DllMain: unable to register CLSID_Step_PCurve component!\n", 917},
-         {"ParamCurve: DllMain: unable to create CLSID_Step_PCurve component factory!\n", 923}},
+         {"ParamCurve: DllMain: unable to register CLSID_Step_PCurve component!\n", __LINE__},
+         {"ParamCurve: DllMain: unable to create CLSID_Step_PCurve component factory!\n", __LINE__}},
         {"LinearPCurve",
-         {"ParamCurve: DllMain: unable to register CLSID_Linear_PCurve component!\n", 930},
-         {"ParamCurve: DllMain: unable to create CLSID_Linear_PCurve component factory!\n", 936}},
+         {"ParamCurve: DllMain: unable to register CLSID_Linear_PCurve component!\n", __LINE__},
+         {"ParamCurve: DllMain: unable to create CLSID_Linear_PCurve component factory!\n", __LINE__}},
         {"RampUpPCurve",
-         {"ParamCurve: DllMain: unable to register CLSID_RampUp_PCurve component!\n", 943},
-         {"ParamCurve: DllMain: unable to create CLSID_Linear_PCurve component factory!\n", 949}},
+         {"ParamCurve: DllMain: unable to register CLSID_RampUp_PCurve component!\n", __LINE__},
+         {"ParamCurve: DllMain: unable to create CLSID_Linear_PCurve component factory!\n", __LINE__}},
         {"RampDownPCurve",
-         {"ParamCurve: DllMain: unable to register CLSID_RampDown_PCurve component!\n", 956},
-         {"ParamCurve: DllMain: unable to create CLSID_RampDown_PCurve component factory!\n", 962}},
+         {"ParamCurve: DllMain: unable to register CLSID_RampDown_PCurve component!\n", __LINE__},
+         {"ParamCurve: DllMain: unable to create CLSID_RampDown_PCurve component factory!\n", __LINE__}},
         {"BumpOutPCurve",
-         {"ParamCurve: DllMain: unable to register CLSID_BumpOut_PCurve component!\n", 969},
-         {"ParamCurve: DllMain: unable to create CLSID_BumpOut_PCurve component factory!\n", 975}},
+         {"ParamCurve: DllMain: unable to register CLSID_BumpOut_PCurve component!\n", __LINE__},
+         {"ParamCurve: DllMain: unable to create CLSID_BumpOut_PCurve component factory!\n", __LINE__}},
         {"BumpInPCurve",
-         {"ParamCurve: DllMain: unable to register CLSID_BumpIn_PCurve component!\n", 982},
-         {"ParamCurve: DllMain: unable to create CLSID_BumpIn_PCurve component factory!\n", 988}},
+         {"ParamCurve: DllMain: unable to register CLSID_BumpIn_PCurve component!\n", __LINE__},
+         {"ParamCurve: DllMain: unable to create CLSID_BumpIn_PCurve component factory!\n", __LINE__}},
         {"FreeFormPCurve",
-         {"ParamCurve: DllMain: unable to register CLSID_FreeForm_PCurve component!\n", 995},
-         {"ParamCurve: DllMain: unable to create CLSID_FreeForm_PCurve component factory!\n", 1001}},
+         {"ParamCurve: DllMain: unable to register CLSID_FreeForm_PCurve component!\n", __LINE__},
+         {"ParamCurve: DllMain: unable to create CLSID_FreeForm_PCurve component factory!\n", __LINE__}},
     };
 
     const char* const SPLINE_NAMES[] = {
@@ -197,7 +193,7 @@ namespace
         {
             if (warnings != nullptr)
                 g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s",
-                      PARAM_CURVE_REGISTRATION_SOURCE, warnings->AllocationFailure.Line,
+                      __FILE__, warnings->AllocationFailure.Line,
                       warnings->AllocationFailure.Message);
             return;
         }
@@ -207,7 +203,7 @@ namespace
             manager->RegisterComponent(factory, name, reinterpret_cast<void*>(THORN_REGISTER_PRIORITY));
         if (result != GR_OK && warnings != nullptr)
             g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s",
-                  PARAM_CURVE_REGISTRATION_SOURCE, warnings->RegisterFailure.Line,
+                  __FILE__, warnings->RegisterFailure.Line,
                   warnings->RegisterFailure.Message);
         factory->Release();
     }
@@ -219,7 +215,7 @@ namespace
         if (manager == nullptr)
         {
             g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s",
-                  PARAM_CURVE_REGISTRATION_SOURCE, 0x34c, "register_param_curve_components: unable to get DACOM!\n");
+                  __FILE__, __LINE__, "register_param_curve_components: unable to get DACOM!\n");
             return;
         }
 
@@ -238,7 +234,7 @@ namespace
         if (manager == nullptr)
         {
             g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s",
-                  SPLINE_REGISTRATION_SOURCE, 0x2bc, "register_spline_path_components: unable to get DACOM!\n");
+                  __FILE__, __LINE__, "register_spline_path_components: unable to get DACOM!\n");
             return;
         }
 
@@ -258,7 +254,7 @@ namespace
         if (manager == nullptr)
         {
             g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s",
-                  THORN_REGISTRATION_SOURCE, 0x6a6, "Thorn: DllMain: unable to get DACOM!\n");
+                  __FILE__, __LINE__, "Thorn: DllMain: unable to get DACOM!\n");
             return;
         }
 

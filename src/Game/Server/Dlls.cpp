@@ -273,7 +273,7 @@ unsigned int Server_ControllerCreate(const char* dllPath, const char* instanceNa
     HMODULE mod = pub::DLLLoadLibrary(dllPath);
     if (mod == nullptr) {
         g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: failed create DLL instance '%s' (make sure file exists)\n",
-              "E:\\FL\\Scratch\\Source\\Server\\dlls.cpp", 0xa7, dllPath);
+              __FILE__, __LINE__, dllPath);
         return 0;
     }
 
@@ -484,7 +484,7 @@ SERVER_API HINSTANCE __cdecl DLLLoadLibrary(const char* dllPath) {
     HMODULE module = LoadLibraryA(fullPath);
     if (module == nullptr) {
         g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: failed to load mission DLL '%s'\n",
-              "E:\\FL\\Scratch\\Source\\Server\\dlls.cpp", 0x1de, fullPath);
+              __FILE__, __LINE__, fullPath);
     }
     return module;
 }

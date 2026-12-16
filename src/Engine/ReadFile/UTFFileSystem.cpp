@@ -568,8 +568,7 @@ int DACOM_API CUTFFileSystem::CloseFile(unsigned long handle)
         const char* path = m_ArchiveOwner != nullptr ? m_ArchiveOwner->m_OwnPath : m_OwnPath;
         _snprintf(message, sizeof(message), "attempting to close invalid handle (%s)", path);
         g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s",
-              "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\DOSFile\\ReadFile\\BaseUTF.cpp",
-              0x29B, message);
+              __FILE__, __LINE__, message);
         m_LastError = ERROR_INVALID_HANDLE;
         return 0;
     }

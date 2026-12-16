@@ -38,14 +38,6 @@ void CHardpointObject::Construct()
     m_CacheValid = 0;
 }
 
-// Constants local to this file.
-namespace
-{
-    // The __FILE__ of every FDUMP site in HardPoint.cpp.
-    const char* const FDUMP_FILE_HARD_POINT =
-        "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\EngBase\\Hardpoint\\HardPoint.cpp";
-} // namespace
-
 // Reports each archetype still in the map, in ascending key order.
 // Retail: 0x06625d00
 void CHardpointObject::Destroy()
@@ -54,7 +46,7 @@ void CHardpointObject::Destroy()
          ++it)
     {
         char message[0x2000];
-        FdumpAt(FDUMP_NOTICE, FDUMP_FILE_HARD_POINT, 0xC8,
+        FdumpAt(FDUMP_NOTICE, __FILE__, __LINE__,
                 FormatFdumpText(message,
                                         "Hardpoint: dtor: Archetype %d has dangling hardpoints\n",
                                         it->first));
@@ -70,7 +62,7 @@ int DACOM_API CHardpointObject::Initialize()
 {
     if (QueryInterface(IID_IEngine, (void**)(&m_Engine)) < 0)
     {
-        FdumpAt(FDUMP_ERROR, FDUMP_FILE_HARD_POINT, 0xDC,
+        FdumpAt(FDUMP_ERROR, __FILE__, __LINE__,
                 "HardPoint: Initialize: unable to acquire IID_IEngine, cannot continue");
         return GR_GENERIC;
     }
@@ -126,7 +118,7 @@ int DACOM_API CHardpointObject::CreateArchetype(ArchetypeIndex archetype, IFileS
         if (fileSystem->OpenNode(outer.cFileName) == 0)
         {
             char message[0x2000];
-            FdumpAt(FDUMP_WARNING, FDUMP_FILE_HARD_POINT, 0xFF,
+            FdumpAt(FDUMP_WARNING, __FILE__, __LINE__,
                     FormatFdumpText(message,
                                             "Hardpoint: create_archetype: '%s' has old hardpoint "
                                             "layout. If you see this message, mail pbleisch\n",
@@ -165,7 +157,7 @@ int DACOM_API CHardpointObject::CreateArchetype(ArchetypeIndex archetype, IFileS
                 // Signed compares against 0 and 2.
                 if (type < JOINT_TYPE_FIX || type > JOINT_TYPE_REV)
                 {
-                    FdumpAt(FDUMP_WARNING, FDUMP_FILE_HARD_POINT, 0x120,
+                    FdumpAt(FDUMP_WARNING, __FILE__, __LINE__,
                             "Hardpoint: unknown hardpoint type, probably random garbage");
                 }
                 else
@@ -500,7 +492,7 @@ namespace
             return JOINT_TYPE_REV;
         if (std::strcmp(name, NAME_PRISMATIC) == 0)
             return JOINT_TYPE_PRIS;
-        FdumpAt(FDUMP_WARNING, FDUMP_FILE_HARD_POINT, 0x25F,
+        FdumpAt(FDUMP_WARNING, __FILE__, __LINE__,
                 "HardPoint: unknown joint type, returning JT_FIXED");
         return JOINT_TYPE_FIX;
     }

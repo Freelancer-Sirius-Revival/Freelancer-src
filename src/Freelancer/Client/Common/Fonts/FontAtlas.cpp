@@ -25,7 +25,6 @@
 // Types and helpers local to this file.
 namespace
 {
-
 // Shared GDI scratch for glyph upload.
 int const ATLAS_SIDE = 256;
 HBITMAP s_AtlasBitmap = nullptr;
@@ -104,7 +103,7 @@ FontAtlasPage* CreateAtlasPage(unsigned needW, unsigned needH)
     if (gr != GR_OK)
     {
         g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s",
-              "E:\\FL\\Scratch\\Source\\Client\\cmn\\Font.cpp", 0x192,
+              __FILE__, __LINE__,
               "FontString - failed to create texture");
         delete page;
         return nullptr;
@@ -424,7 +423,7 @@ unsigned char CFontStringChild::Rasterize(unsigned char skipSizeCheck)
                             nullptr) == FALSE)
             {
                 g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s",
-                      "E:\\FL\\Scratch\\Source\\Client\\cmn\\Font.cpp", 0x329,
+                      __FILE__, __LINE__,
                       "FontString - ExtTextOutW failed.\n");
                 ok = 0;
             }
@@ -446,7 +445,7 @@ unsigned char CFontStringChild::Rasterize(unsigned char skipSizeCheck)
                 if (pipeline->LockTexture(page->Texture, 0, lockOut) != GR_OK)
                 {
                     g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s",
-                          "E:\\FL\\Scratch\\Source\\Client\\cmn\\Font.cpp", 0x34c,
+                          __FILE__, __LINE__,
                           "FontString - Could not lock texture.");
                     ok = 0;
                 }

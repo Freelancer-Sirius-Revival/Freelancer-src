@@ -15,8 +15,6 @@ namespace AlchemyImpl
     {
         // The name every texture key carries.
         const char TEX_INFO_KEY_NAME[] = "???";
-        const char TEX_INFO_CPP_PATH[] =
-            "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\ALIL\\ImpFxTexInfo.cpp";
         const char TEX_INFO_RESOLVE_FAIL_FMT[] = "couldnt get effect texture %s";
 
         ITextureLibrary2* TexInfoLibrary()
@@ -79,7 +77,7 @@ namespace AlchemyImpl
         if (TexInfoLibrary()->FindTextureByCRC(&key, &record) < 0)
         {
             char message[0x2000];
-            g_Fdump(FDUMP_WARNING, FDUMP_WARNING_FMT, TEX_INFO_CPP_PATH, 0x63,
+            g_Fdump(FDUMP_WARNING, FDUMP_WARNING_FMT, __FILE__, __LINE__,
                   FormatFdumpText(message, TEX_INFO_RESOLVE_FAIL_FMT, TEX_INFO_KEY_NAME));
             return;
         }

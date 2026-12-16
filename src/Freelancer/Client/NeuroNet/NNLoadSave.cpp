@@ -49,7 +49,6 @@ wchar_t g_NNLoadSaveText[0x100];
 // Constants local to this file.
 namespace
 {
-    char const NN_LOAD_SAVE_CPP[] = "E:\\FL\\Scratch\\Source\\Client\\nn\\NN_LoadSave.cpp";
     char const BLACK_PLANE_MESH[] = "Interface\\NeuroNet\\MISC_bigblackplane.3db";
     char const FRAME_MESH[] = "Interface\\LoadSave\\LS_background.cmp";
     char const BUTTON_MESH[] = "Interface\\LoadSave\\FRONT_button.cmp";
@@ -350,8 +349,7 @@ bool CNNLoadSave::Create(CWin3D* newParent, void* data)
     wchar_t prefixText[0x100];
     if (GetIDsStringWWithRawFallback(IDS_SAVE_LOWERCASE, prefixText, 0x100) == 0)
     {
-        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Failed to find string resource %d\n", NN_LOAD_SAVE_CPP,
-              0x18e, (int)IDS_SAVE_LOWERCASE);
+        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Failed to find string resource %d\n", __FILE__, __LINE__, (int)IDS_SAVE_LOWERCASE);
     }
     m_SaveNamePrefix.assign(prefixText, wcslen(prefixText));
     m_SaveNamePrefixLength = (int)wcslen(m_SaveNamePrefix.c_str());
@@ -388,7 +386,7 @@ bool CNNLoadSave::Create(CWin3D* newParent, void* data)
     }
     else
     {
-        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Invalid load/save mode %d\n", NN_LOAD_SAVE_CPP, 0x1bc,
+        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Invalid load/save mode %d\n", __FILE__, __LINE__,
               m_Mode);
     }
 
@@ -544,7 +542,7 @@ intptr_t CNNLoadSave::SetProperty(int msg, uintptr_t a, uintptr_t b)
                 ClearListsAndSelection();
                 if (g_LoginMgr.DestroyCharacter(id) != SERVER_WAIT_ANSWERED)
                 {
-                    g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", NN_LOAD_SAVE_CPP, 0x3ab,
+                    g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", __FILE__, __LINE__,
                           "Failed to delete character\n");
                 }
                 RefreshSaveList();
@@ -573,7 +571,7 @@ intptr_t CNNLoadSave::SetProperty(int msg, uintptr_t a, uintptr_t b)
                 }
                 else
                 {
-                    g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", NN_LOAD_SAVE_CPP, 0x366,
+                    g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", __FILE__, __LINE__,
                           "No server, cannot save\n");
                 }
                 RefreshSaveList();
@@ -581,8 +579,7 @@ intptr_t CNNLoadSave::SetProperty(int msg, uintptr_t a, uintptr_t b)
             }
             break;
         default:
-            g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Invalid confirmation mode %d\n", NN_LOAD_SAVE_CPP,
-                  0x2dc, m_ConfirmMode);
+            g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Invalid confirmation mode %d\n", __FILE__, __LINE__, m_ConfirmMode);
             break;
         }
         m_ConfirmMode = LOAD_SAVE_CONFIRM_NONE;
@@ -675,7 +672,7 @@ intptr_t CNNLoadSave::SetProperty(int msg, uintptr_t a, uintptr_t b)
             ResumeAndDelete();
             return 0;
         }
-        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", NN_LOAD_SAVE_CPP, 0x260, "Unknown button\n");
+        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", __FILE__, __LINE__, "Unknown button\n");
         return 0;
     }
     case WIN_NOTIFY_HIGHLIGHT:
@@ -763,7 +760,7 @@ void CNNLoadSave::SaveGame()
     }
     else
     {
-        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", NN_LOAD_SAVE_CPP, 0x366,
+        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", __FILE__, __LINE__,
               "No server, cannot save\n");
     }
     RefreshSaveList();
@@ -867,7 +864,7 @@ void CNNLoadSave::RefreshSaveList()
     }
     else
     {
-        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", NN_LOAD_SAVE_CPP, 0x446,
+        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", __FILE__, __LINE__,
               "Failed to retrieve available save games\n");
     }
 
@@ -943,7 +940,7 @@ void CNNLoadSave::SelectSave(int index)
     if (index < 0 || index >= count)
     {
         g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Invalid index %d for savegame\n",
-              NN_LOAD_SAVE_CPP, 0x4ea, index);
+              __FILE__, __LINE__, index);
         return;
     }
 
@@ -982,7 +979,7 @@ void CNNLoadSave::SelectSave(int index)
             if (GetIDsStringWWithRawFallback(info->DescripStrID, g_NNLoadSaveText, 0x100) == 0)
             {
                 g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Failed to find string resource %d\n",
-                      NN_LOAD_SAVE_CPP, 0x64d, info->DescripStrID);
+                      __FILE__, __LINE__, info->DescripStrID);
             }
             description = g_NNLoadSaveText;
         }
@@ -1024,7 +1021,7 @@ void CNNLoadSave::LoadSave(int index)
     if (index < 0 || index >= count)
     {
         g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Invalid index %d for savegame\n",
-              NN_LOAD_SAVE_CPP, 0x502, index);
+              __FILE__, __LINE__, index);
         return;
     }
     CharacterSet::CharacterInfo const* const info = m_Entries[index].Info;
@@ -1088,7 +1085,7 @@ wchar_t const* NNLoadSaveEntryText(CharacterSet::CharacterInfo const* info)
         if (GetIDsStringWWithRawFallback(info->DescripStrID, g_NNLoadSaveText, 0x100) == 0)
         {
             g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Failed to find string resource %d\n",
-                  NN_LOAD_SAVE_CPP, 0x64d, info->DescripStrID);
+                  __FILE__, __LINE__, info->DescripStrID);
         }
         return g_NNLoadSaveText;
     }

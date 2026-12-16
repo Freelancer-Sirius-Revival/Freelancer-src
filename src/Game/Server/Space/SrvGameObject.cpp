@@ -407,8 +407,8 @@ void CSrvGameObject::ApplyDamageList(DamageList& damage)
     {
         g_Fdump(FDUMP_ERROR,
               "%s(%d) : *** ERROR: ID(0x%X) Arch(%s): Tried to apply damage of type %s within another damage callback.",
-              "E:\\FL\\Scratch\\Source\\Server\\space\\Gameobj.cpp", 0x1cf,
-              GetID(), m_Object->GetArchetype()->Nickname.GetString(),
+              __FILE__, __LINE__,
+              GetID(), m_Object->GetArchetype()->Nickname.GetLogString(),
               DamageList::DmgCauseToString(damage.Cause));
     }
 

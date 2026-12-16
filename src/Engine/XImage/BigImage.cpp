@@ -27,8 +27,6 @@ namespace
     void* const REGISTER_PRIORITY = (void*)0x40000000;
     const unsigned long BIG_IMAGE_DESC_SIZE = 0x2C;
     const unsigned int FORMAT_SCRATCH_SIZE = 0x2000; // FormatFdumpText's cap
-    const char BIG_IMAGE_CPP[] =
-        "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\ximage\\bigimage.cpp";
     const char WARNING_FORMAT[] = "%s(%d) : WARNING:General:%s";
     const char NOTICE_FORMAT[] = "%s(%d) : NOTICE:General:%s";
     const char SET_LEVEL_FAILED[] = " failed to set texture level data ";
@@ -53,18 +51,18 @@ namespace
     void DumpAllocateFail(int line, unsigned long width, unsigned long height)
     {
         char message[FORMAT_SCRATCH_SIZE];
-        g_Fdump(FDUMP_WARNING, WARNING_FORMAT, BIG_IMAGE_CPP, line,
+        g_Fdump(FDUMP_WARNING, WARNING_FORMAT, __FILE__, line,
               FormatFdumpText(message, ALLOCATE_FAILED, width, height, 0x10));
     }
 
     void DumpSetLevelWarning(int line)
     {
-        g_Fdump(FDUMP_WARNING, WARNING_FORMAT, BIG_IMAGE_CPP, line, SET_LEVEL_FAILED);
+        g_Fdump(FDUMP_WARNING, WARNING_FORMAT, __FILE__, line, SET_LEVEL_FAILED);
     }
 
     void DumpSetLevelNotice(int line)
     {
-        g_Fdump(FDUMP_NOTICE, NOTICE_FORMAT, BIG_IMAGE_CPP, line, SET_LEVEL_FAILED);
+        g_Fdump(FDUMP_NOTICE, NOTICE_FORMAT, __FILE__, line, SET_LEVEL_FAILED);
     }
 
     // Rounds up to a power of two; a power of two stays, 0 gives 0. The shifts are signed.
@@ -433,7 +431,7 @@ namespace
                     if (SetTextureLevelData(m_Pipeline, m_Handles[index], tileW, tileH, pitch, format,
                                             tilePixels) != GR_OK)
                     {
-                        DumpSetLevelNotice(0x21e);
+                        DumpSetLevelNotice(__LINE__);
                         return GR_GENERIC;
                     }
                     ++index;
@@ -446,7 +444,7 @@ namespace
                     if (SetTextureLevelData(m_Pipeline, m_Handles[index], remX, tileH, pitch, format,
                                             tilePixels) != GR_OK)
                     {
-                        DumpSetLevelNotice(0x22b);
+                        DumpSetLevelNotice(__LINE__);
                         return GR_GENERIC;
                     }
                     ++index;
@@ -464,7 +462,7 @@ namespace
                 if (SetTextureLevelData(m_Pipeline, m_Handles[index], tileW, remY, pitch, format,
                                         tilePixels) != GR_OK)
                 {
-                    DumpSetLevelNotice(0x23e);
+                    DumpSetLevelNotice(__LINE__);
                     return GR_GENERIC;
                 }
                 ++index;
@@ -477,7 +475,7 @@ namespace
             if (SetTextureLevelData(m_Pipeline, m_Handles[index], remX, remY, pitch, format,
                                     tilePixels) != GR_OK)
             {
-                DumpSetLevelNotice(0x24c);
+                DumpSetLevelNotice(__LINE__);
                 return GR_GENERIC;
             }
             return GR_OK;
@@ -611,13 +609,13 @@ namespace
                     if (CreateTexture(m_Pipeline, (long)tileW, (long)tileH,
                                       &m_FormatID, &m_Handles[index]) != GR_OK)
                     {
-                        DumpAllocateFail(0x179, width, height);
+                        DumpAllocateFail(__LINE__, width, height);
                         return 0;
                     }
                     if (SetTextureLevelData(m_Pipeline, m_Handles[index], tileW, tileH, pitch, dstFormat,
                                             tilePixels) != GR_OK)
                     {
-                        DumpSetLevelWarning(0x17f);
+                        DumpSetLevelWarning(__LINE__);
                         DestroyTexture(m_Pipeline, m_Handles[index]);
                         m_Handles[index] = nullptr;
                         return 0;
@@ -635,20 +633,20 @@ namespace
                         if (CreateTexture(m_Pipeline, (long)tileW, (long)tileH,
                                           &m_FormatID, &m_Handles[index]) != GR_OK)
                         {
-                            DumpAllocateFail(0x18f, width, height);
+                            DumpAllocateFail(__LINE__, width, height);
                             return 0;
                         }
                     }
                     else if (CreateTexture(m_Pipeline, RoundUpPot(remX), (long)tileH,
                                            &m_FormatID, &m_Handles[index]) != GR_OK)
                     {
-                        DumpAllocateFail(0x197, width, height);
+                        DumpAllocateFail(__LINE__, width, height);
                         return 0;
                     }
                     if (SetTextureLevelData(m_Pipeline, m_Handles[index], remX, tileH, pitch, dstFormat,
                                             tilePixels) != GR_OK)
                     {
-                        DumpSetLevelWarning(0x19f);
+                        DumpSetLevelWarning(__LINE__);
                         DestroyTexture(m_Pipeline, m_Handles[index]);
                         m_Handles[index] = nullptr;
                         return 0;
@@ -671,20 +669,20 @@ namespace
                         if (CreateTexture(m_Pipeline, (long)tileW, (long)tileH,
                                           &m_FormatID, &m_Handles[index]) != GR_OK)
                         {
-                            DumpAllocateFail(0x1b6, width, height);
+                            DumpAllocateFail(__LINE__, width, height);
                             return 0;
                         }
                     }
                     else if (CreateTexture(m_Pipeline, (long)tileW, potY, &m_FormatID,
                                            &m_Handles[index]) != GR_OK)
                     {
-                        DumpAllocateFail(0x1be, width, height);
+                        DumpAllocateFail(__LINE__, width, height);
                         return 0;
                     }
                     if (SetTextureLevelData(m_Pipeline, m_Handles[index], tileW, remY, pitch, dstFormat,
                                             tilePixels) != GR_OK)
                     {
-                        DumpSetLevelWarning(0x1c5);
+                        DumpSetLevelWarning(__LINE__);
                         DestroyTexture(m_Pipeline, m_Handles[index]);
                         m_Handles[index] = nullptr;
                         return 0;
@@ -708,20 +706,20 @@ namespace
                             side = RoundUpPot(remX);
                         if (CreateTexture(m_Pipeline, side, side, &m_FormatID, &m_Handles[index]) != GR_OK)
                         {
-                            DumpAllocateFail(0x1e1, width, height);
+                            DumpAllocateFail(__LINE__, width, height);
                             return 0;
                         }
                     }
                     else if (CreateTexture(m_Pipeline, RoundUpPot(remX), potY, &m_FormatID,
                                            &m_Handles[index]) != GR_OK)
                     {
-                        DumpAllocateFail(0x1e9, width, height);
+                        DumpAllocateFail(__LINE__, width, height);
                         return 0;
                     }
                     if (SetTextureLevelData(m_Pipeline, m_Handles[index], remX, remY, pitch, dstFormat,
                                             tilePixels) != GR_OK)
                     {
-                        DumpSetLevelWarning(0x1ef);
+                        DumpSetLevelWarning(__LINE__);
                         DestroyTexture(m_Pipeline, m_Handles[index]);
                         m_Handles[index] = nullptr;
                         return 0;

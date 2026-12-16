@@ -25,8 +25,6 @@ extern "C"
 // Types and helpers local to this file.
 namespace
 {
-    const char STATE_GRAPH_SOURCE[] = "E:\\FL\\Scratch\\Source\\Common\\Ai\\pubStateGraph.cpp";
-
     int s_StateGraphCount = 0;
     IStateGraph* s_StateGraphs = nullptr;
 
@@ -65,7 +63,7 @@ void __cdecl pub::StateGraph::LoadFromFile(char const* path)
     FILE* file = fopen(path, "r");
     if (file == nullptr)
     {
-        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", STATE_GRAPH_SOURCE, 0x7d,
+        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", __FILE__, __LINE__,
               "pub::StateGraph: unable to load state graph definitions");
         return;
     }
@@ -77,7 +75,7 @@ void __cdecl pub::StateGraph::LoadFromFile(char const* path)
     if (behaviorCount != STATE_GRAPH_BEHAVIORS)
     {
         // The FILE leaks here, as in the original.
-        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", STATE_GRAPH_SOURCE, 0x8d,
+        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", __FILE__, __LINE__,
               "pub::StateGraph: state graph definitions don't sync with current behavior list, need to re-save state_graph.ini");
         return;
     }

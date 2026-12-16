@@ -31,8 +31,6 @@
 // Helpers local to this file.
 namespace
 {
-    char const* const GATE_TUNNEL_CPP = "E:\\FL\\Scratch\\Source\\Client\\Space\\GateTunnel.cpp";
-
     // 1/32767 as a float: rand() onto [0, 1].
     float const RAND_UNIT = 1.0f / 32767.0f;
     // 1/32768 as a float: the light jitter's rand() onto [0, 1).
@@ -780,7 +778,7 @@ void CGateTunnel::EmitLayer(float t0, float t1, GateTunnelLayer* layer, int laye
         Win3DSetBlendFunc(WIN3D_BLEND_ONE, WIN3D_BLEND_INV_SRC_ALPHA);
     else
     {
-        g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", GATE_TUNNEL_CPP, 0x21e,
+        g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", __FILE__, __LINE__,
               "Only two render layers in the jumpgate supported");
         return;
     }
@@ -990,8 +988,8 @@ CGateTunnel* GateTunnelFind(IDString const* id)
         if (tunnel->GetID().ID == wanted)
             return tunnel;
     }
-    g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: GateTunnel %s not found", GATE_TUNNEL_CPP, 0xfc,
-          id->GetString());
+    g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: GateTunnel %s not found", __FILE__, __LINE__,
+          id->GetLogString());
     return nullptr;
 }
 
@@ -1110,7 +1108,7 @@ void CGateTunnel::LoadINI(char const* path)
             {
                 g_Fdump(FDUMP_WARNING,
                       "%s(%d) : *** WARNING: more than two layers specified in gate tunnel %s",
-                      GATE_TUNNEL_CPP, 0xe9, tunnel->m_ID.GetString());
+                      __FILE__, __LINE__, tunnel->m_ID.GetLogString());
                 continue;
             }
 
@@ -1166,7 +1164,7 @@ void CGateTunnel::LoadINI(char const* path)
                     {
                         g_Fdump(FDUMP_WARNING,
                               "%s(%d) : *** WARNING: Couldn't find Effect shape %s for the Gate Tunnel",
-                              GATE_TUNNEL_CPP, 0xe3, reader.GetValueString());
+                              __FILE__, __LINE__, reader.GetValueString());
                     }
                 }
             }

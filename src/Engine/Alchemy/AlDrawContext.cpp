@@ -26,8 +26,6 @@ namespace AlchemyImpl
 {
     const unsigned int ALCHEMY_VB_FVF = D3DFVF_XYZ | D3DFVF_DIFFUSE | D3DFVF_TEX1;
     const unsigned long BATCH_LIST_COUNT = 4;
-    const char DRAW_CONTEXT_CPP[] =
-        "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\ALIL\\ImpFxDrawContext.cpp";
     const char MSG_END_BEFORE_BEGIN[] = "End() called before Begin()\n";
     const char MSG_MORE_VERTS[] =
         "MORE vertices submitted to vertex buffer, than requested at lock";
@@ -371,7 +369,7 @@ namespace AlchemyImpl
             _snprintf(message, sizeof(message), MSG_MAX_VERTICES_EXCEEDED, verts,
                       g_DrawMaxVertices);
             message[sizeof(message) - 1] = '\0';
-            FdumpDrawContextError(0x76, message);
+            FdumpDrawContextError(__FILE__, __LINE__, message);
             return false;
         }
         if ((long)g_DrawMaxIndices < (long)indices)
@@ -380,7 +378,7 @@ namespace AlchemyImpl
             _snprintf(message, sizeof(message), MSG_MAX_INDICES_EXCEEDED, indices,
                       g_DrawMaxIndices);
             message[sizeof(message) - 1] = '\0';
-            FdumpDrawContextError(0x7D, message);
+            FdumpDrawContextError(__FILE__, __LINE__, message);
             return false;
         }
 
@@ -408,19 +406,19 @@ namespace AlchemyImpl
     {
         if (m_InBegin == 0)
         {
-            FdumpDrawContextError(0x9E, MSG_END_BEFORE_BEGIN);
+            FdumpDrawContextError(__FILE__, __LINE__, MSG_END_BEFORE_BEGIN);
             return 0;
         }
         CallUnlockVB(g_RpVertexBuffer, g_DrawVBHandle);
         CallUnlockIB(g_RpIndexBuffer, reinterpret_cast<void*>((unsigned int)(-1)));
         if ((long)m_RequestedVerts < (long)VertCount)
         {
-            FdumpDrawContextError(0xA9, MSG_MORE_VERTS);
+            FdumpDrawContextError(__FILE__, __LINE__, MSG_MORE_VERTS);
             m_IndexCount = 0;
         }
         if ((long)m_RequestedIndices < (long)m_IndexCount)
         {
-            FdumpDrawContextError(0xB1, MSG_MORE_INDICES);
+            FdumpDrawContextError(__FILE__, __LINE__, MSG_MORE_INDICES);
             m_IndexCount = 0;
         }
         m_InBegin = 0;
@@ -435,7 +433,7 @@ namespace AlchemyImpl
     {
         if (m_InBegin != 0)
         {
-            FdumpDrawContextError(0xC2, MSG_END_BEFORE_DRAW);
+            FdumpDrawContextError(__FILE__, __LINE__, MSG_END_BEFORE_DRAW);
             return GR_GENERIC;
         }
         if (CallSelectVB(g_RpVertexBuffer, g_DrawVBHandle) < 0)

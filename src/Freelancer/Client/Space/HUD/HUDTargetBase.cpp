@@ -1671,7 +1671,7 @@ void CHUDTargetBase::SetupViewCamera(bool fixedOrbit, float screenShift)
     m_ViewCamera.WorldXform.rotation = xform.rotation;
     m_ViewCamera.WorldXform.translation = xform.translation;
     Win3DSetViewport(AsCamera(&m_ViewCamera),
-                     "E:\\FL\\Scratch\\Source\\Client\\Space\\HUD_Target_Base.cpp", 0x16b);
+                     __FILE__, __LINE__);
     Win3DApplyCameraPerspective(AsCamera(&m_ViewCamera));
     m_SubTargetPickEnabled = 1;
 }

@@ -53,9 +53,6 @@
 // Types and helpers local to this file.
 namespace
 {
-    char const* const STAR_SYS_FILE = "E:\\FL\\Scratch\\Source\\Client\\space\\StarSys.cpp";
-    char const* const STAR_SPHERE_FILE = "E:\\FL\\Scratch\\Source\\Client\\space\\StarSphere.h";
-
     // {voice, msg} pair of the [Archetype] voice = list.
     struct StarSysVoiceLine
     {
@@ -172,7 +169,7 @@ namespace
                 g_Fdump(FDUMP_ERROR,
                         "%s(%d) : *** ERROR: %s: [Object] archetype = %s names no solar archetype; "
                         "it is not preloaded\n",
-                        STAR_SYS_FILE, __LINE__, fileName, name);
+                        __FILE__, __LINE__, fileName, name);
         }
         else if (kind == PRELOAD_ARCH_ASTEROID)
         {
@@ -185,7 +182,7 @@ namespace
                 g_Fdump(FDUMP_ERROR,
                         "%s(%d) : *** ERROR: %s: [Object] archetype = %s names no asteroid "
                         "archetype; it is not preloaded\n",
-                        STAR_SYS_FILE, __LINE__, fileName, name);
+                        __FILE__, __LINE__, fileName, name);
         }
 
         if (arch == nullptr)
@@ -201,15 +198,15 @@ namespace
         CVoiceProfile* const voice = LookupClientVoice(voiceID);
         if (voice == nullptr)
         {
-            g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: Voice %u is invalid\n", STAR_SYS_FILE, 0x2d1,
-                  voiceID);
+            g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: Voice %s is invalid\n", __FILE__, __LINE__,
+                  FormatLogID(voiceID));
             return;
         }
         CVoiceMsg* const msg = voice->FindMessage(msgID);
         if (msg == nullptr)
         {
-            g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: Voice message %u is invalid for voice %u\n",
-                  STAR_SYS_FILE, 0x2cc, msgID, voiceID);
+            g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: Voice message %s is invalid for voice %s\n",
+                  __FILE__, __LINE__, FormatLogID(msgID), FormatLogID(voiceID));
             return;
         }
         msg->Acquire();
@@ -275,7 +272,7 @@ namespace
         INIReader reader;
         if (!reader.Open(path, false))
         {
-            g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: unknown system (%s)\n", STAR_SYS_FILE, 0x446,
+            g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: unknown system (%s)\n", __FILE__, __LINE__,
                   path);
             ClientObjDB_RebuildSpatial(); // no close on this path
             return;
@@ -313,7 +310,7 @@ namespace
                         g_Fdump(FDUMP_WARNING,
                               "%s(%d) : *** WARNING: explore music is obsolete in system file "
                               "%s, valid types are space, danger and battle",
-                              STAR_SYS_FILE, 0x3c1, path);
+                              __FILE__, __LINE__, path);
                 }
             }
             else if (reader.IsHeader("Archetype"))
@@ -331,8 +328,8 @@ namespace
                     }
                     if (reader.IsValue("voice"))
                     {
-                        unsigned const voiceID = CreateID(reader.GetValueString(0));
-                        PreloadVoiceLine(voiceID, CreateID(reader.GetValueString(1)));
+                        unsigned const voiceID = CreateNicknameID(reader.GetValueString(0));
+                        PreloadVoiceLine(voiceID, CreateNicknameID(reader.GetValueString(1)));
                         continue;
                     }
 
@@ -353,7 +350,7 @@ namespace
                         g_Fdump(FDUMP_WARNING,
                               "%s(%d) : *** WARNING: unknown (or old-style) preload archetype\n"
                               "  (%s)",
-                              STAR_SYS_FILE, 0x315, reader.GetLinePtr());
+                              __FILE__, __LINE__, reader.GetLinePtr());
 
                     if (arch != nullptr)
                     {
@@ -365,7 +362,7 @@ namespace
                     else
                     {
                         g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: Failed to preload archetype\n  %s",
-                              STAR_SYS_FILE, 0x321, reader.GetLinePtr());
+                              __FILE__, __LINE__, reader.GetLinePtr());
                     }
                 }
             }
@@ -481,7 +478,7 @@ namespace
                     g_Fdump(FDUMP_ERROR,
                             "%s(%d) : *** ERROR: %s: [Nebula] file %s names zone %s, which the "
                             "system does not have; the nebula is left out\n",
-                            STAR_SYS_FILE, __LINE__, path, file, zone);
+                            __FILE__, __LINE__, path, file, zone);
                     NebulaDestroy(nebula);
                     continue;
                 }
@@ -517,8 +514,8 @@ namespace
             CVoiceProfile* const voice = LookupClientVoice(it->VoiceID);
             if (voice == nullptr)
             {
-                g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: Voice %u is invalid\n", STAR_SYS_FILE,
-                      0x354, it->VoiceID);
+                g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: Voice %s is invalid\n", __FILE__, __LINE__,
+                      FormatLogID(it->VoiceID));
                 continue;
             }
             CVoiceMsg* const msg = voice->FindMessage(it->MsgID);
@@ -526,8 +523,8 @@ namespace
                 msg->Release();
             else
                 g_Fdump(FDUMP_WARNING,
-                      "%s(%d) : *** WARNING: Voice message %u is invalid for voice %u\n",
-                      STAR_SYS_FILE, 0x34f, it->MsgID, it->VoiceID);
+                      "%s(%d) : *** WARNING: Voice message %s is invalid for voice %s\n",
+                      __FILE__, __LINE__, FormatLogID(it->MsgID), FormatLogID(it->VoiceID));
         }
         s_PreloadVoices.clear();
     }
@@ -633,7 +630,7 @@ void StarSphereLayer::Load()
         }
         if (!Holder.HasInstance())
             g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: couldnt create starsphere %s",
-                  STAR_SPHERE_FILE, 0x35, Name.Value);
+                  __FILE__, __LINE__, Name.Value);
     }
     (void)Holder.HasInstance(); // the return value is unused
 }
@@ -850,7 +847,7 @@ void StarSysEnter(unsigned systemID)
     RefreshLoadingProgress();
     s_System = Universe::GetSystem(systemID);
     if (s_System == nullptr)
-        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", STAR_SYS_FILE, 0x48b,
+        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", __FILE__, __LINE__,
               "Player trying to ENTER invalid system");
 
     // Retail continues without a test: a null system faults on the next line.
@@ -979,7 +976,7 @@ void StarSysUpdate(float dt)
     }
     else
     {
-        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", STAR_SYS_FILE, 0x513,
+        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", __FILE__, __LINE__,
               "No active camera available upon StarSys update");
     }
 

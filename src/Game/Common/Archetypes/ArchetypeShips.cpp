@@ -222,7 +222,7 @@ namespace Archetype
             {
                 if (!DamageObjUnmatched((*list)[index]))
                     continue;
-                g_Fdump(FDUMP_WARNING, fmt, ARCHETYPE_SOURCE, line, group->ObjName.Value);
+                g_Fdump(FDUMP_WARNING, fmt, __FILE__, line, group->ObjName.Value);
                 list->clear();
                 return;
             }
@@ -551,11 +551,11 @@ namespace Archetype
 
         WarnUnmatchedDamage(group, group->DmgObjs.Items,
                             "%s(%d) : *** WARNING: Unmatched dmg_obj or dmg_hp values for Group[%s].  No damage objects will be attached.",
-                            0x11de);
+                            __LINE__);
         group->DmgObjs.Count = (unsigned)group->DmgObjs.Items->size();
         WarnUnmatchedDamage(group, group->GroupDmgObjs.Items,
                             "%s(%d) : *** WARNING: Unmatched group_dmg_obj or group_dmg_hp values for Group[%s].  No damage objects will be attached.",
-                            0x11e3);
+                            __LINE__);
         group->GroupDmgObjs.Count = (unsigned)group->GroupDmgObjs.Items->size();
 
         if (owner->CollisionGroups == nullptr)

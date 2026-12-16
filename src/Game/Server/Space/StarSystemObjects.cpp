@@ -33,13 +33,6 @@
 #include "Common/Ship.h"
 #include "Common/Solar.h"
 
-// Constants local to this file.
-namespace
-{
-    // The source file name this file's FDUMP lines carry.
-    char const* const STAR_SYS_SOURCE = "E:\\FL\\Scratch\\Source\\Server\\space\\StarSys.cpp";
-} // namespace
-
 // Unlinks the solar from the list and spatial partition, then defers deletion.
 // Retail: 0x06d08940
 bool CStarSystem::RemoveSolar(CSrvGameObject* obj)
@@ -166,7 +159,7 @@ void CStarSystem::CreateMine(ServerLaunchRecord const& rec)
     FLIDMaker* const maker = FLIDMaker::GetInstance();
     if (maker == nullptr)
     {
-        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", STAR_SYS_SOURCE, 0x3aa,
+        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", __FILE__, __LINE__,
               "Failed to get instance of global ID maker.\n");
         return;
     }
@@ -187,7 +180,7 @@ void CStarSystem::CreateMine(ServerLaunchRecord const& rec)
     if ((parms.ID & FLIDMaker::ID_VALUE_MASK) == 0)
     {
         g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s",
-              "E:\\FL\\Scratch\\Source\\Server\\space\\StarSys.cpp", 0x3c2,
+              __FILE__, __LINE__,
               "Failed to allocate valid ID for new mine.\n");
         // The wrapper built above never enters the system; it is freed with its object.
         delete obj;
@@ -253,7 +246,7 @@ void CStarSystem::CreateCounterMeasure(ServerLaunchRecord const& rec)
     if (maker == nullptr)
     {
         g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s",
-              "E:\\FL\\Scratch\\Source\\Server\\space\\StarSys.cpp", 0x401,
+              __FILE__, __LINE__,
               "Failed to get instance of global ID maker.\n");
         return;
     }
@@ -273,7 +266,7 @@ void CStarSystem::CreateCounterMeasure(ServerLaunchRecord const& rec)
     if ((parms.ID & FLIDMaker::ID_VALUE_MASK) == 0)
     {
         g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s",
-              "E:\\FL\\Scratch\\Source\\Server\\space\\StarSys.cpp", 0x419,
+              __FILE__, __LINE__,
               "Failed to allocate valid ID for new mine.\n");
         // The wrapper built above never enters the system; it is freed with its object.
         delete obj;
@@ -325,7 +318,7 @@ void CStarSystem::CreateGuided(ServerLaunchRecord const& rec)
     if (maker == nullptr)
     {
         g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s",
-              "E:\\FL\\Scratch\\Source\\Server\\space\\StarSys.cpp", 0x446,
+              __FILE__, __LINE__,
               "Failed to get instance of global ID maker.\n");
         return;
     }
@@ -334,7 +327,7 @@ void CStarSystem::CreateGuided(ServerLaunchRecord const& rec)
     if ((id & FLIDMaker::ID_VALUE_MASK) == 0)
     {
         g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s",
-              "E:\\FL\\Scratch\\Source\\Server\\space\\StarSys.cpp", 0x44d,
+              __FILE__, __LINE__,
               "Failed to allocate valid, dynamic ID for guided object.\n");
         return;
     }
@@ -475,7 +468,7 @@ namespace
             g_Fdump(FDUMP_ERROR,
                   "%s(%d) : *** ERROR: Loadout 0x%08x of object 0x%08x does not exist; the "
                   "object is created without it\n",
-                  STAR_SYS_SOURCE, __LINE__, loadoutID, objID);
+                  __FILE__, __LINE__, loadoutID, objID);
             return;
         }
         int const count = (int)map->Items.size();

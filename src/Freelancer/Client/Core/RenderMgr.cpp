@@ -52,8 +52,6 @@ int g_GameWindowedStyle = WS_CLIPCHILDREN | WS_CAPTION | WS_SYSMENU | WS_MINIMIZ
 // Helpers local to this file.
 namespace
 {
-    const char RENDER_MGR_CPP_PATH[] = "E:\\FL\\Scratch\\Source\\Client\\cmn\\RenderMgr.cpp";
-
     // The gamma with the gamma option at 0; the option adds 0 to 1 ([Graphics] gamma_min).
     double s_GammaMin = 1.0;
 
@@ -489,7 +487,7 @@ bool RenderMgrCreateBuffers(HWND hwnd, const RenderMode* mode, RenderMode* out)
     if (pipeline->CreateBuffers(hwnd, &local, out) != 0)
     {
         g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: RenderMgr - failed to create_buffers(%d,%d) %d,%d\n",
-              RENDER_MGR_CPP_PATH, 0x240, local.Width, local.Height, local.ColorBpp,
+              __FILE__, __LINE__, local.Width, local.Height, local.ColorBpp,
               local.DepthBpp);
         return false;
     }
@@ -499,7 +497,7 @@ bool RenderMgrCreateBuffers(HWND hwnd, const RenderMode* mode, RenderMode* out)
     if (DALib::g_VertexBuffer->VBMgrInit(reinterpret_cast<void*>(1), reinterpret_cast<void*>(0x252),
                                        reinterpret_cast<void*>(0xfc00), nullptr) != 0)
     {
-        g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", RENDER_MGR_CPP_PATH, 0x24b,
+        g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", __FILE__, __LINE__,
               "unable to initialize VertexBuffer manager\n");
         return false;
     }
@@ -531,7 +529,7 @@ bool RenderMgrCreateBuffers(HWND hwnd, const RenderMode* mode, RenderMode* out)
     // The full-surface viewport.
     Win3DSetViewportRect(0, 0, (int)g_RenderSurfaceWidth,
                          (int)g_RenderSurfaceHeight,
-                         "E:\\FL\\Scratch\\Source\\Client\\cmn\\RenderMgr.cpp", 0x269);
+                         __FILE__, __LINE__);
     InitializeRichText((int)g_RenderSurfaceHeight);
     ReinitializeRichTextFonts();
     // Render-state defaults.

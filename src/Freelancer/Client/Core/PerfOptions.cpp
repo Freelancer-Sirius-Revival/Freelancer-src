@@ -46,9 +46,6 @@
 // Types and helpers local to this file.
 namespace
 {
-    // Retail source coordinates for the FDUMP below.
-    char const PERF_OPTIONS_CPP[] = "E:\\FL\\Scratch\\Source\\Client\\PerfOptions.cpp";
-
     // Seven floats read back through GetPerfOptionSlot(index).
     float s_Slots[PERF_SLOT_COUNT] = {};
 
@@ -529,7 +526,7 @@ bool LoadPerfOptions(char const* fileName, RenderMode* display)
             {
                 if (!ok)
                 {
-                    g_Fdump(FDUMP_TRACE1, "%s(%d) : TRACE_1:General:%s", PERF_OPTIONS_CPP, 0x127,
+                    g_Fdump(FDUMP_TRACE1, "%s(%d) : TRACE_1:General:%s", __FILE__, __LINE__,
                           "perfoptions out of date -- reverting to defaults");
                     break;
                 }

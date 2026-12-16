@@ -563,13 +563,6 @@ unsigned char SvdMatrix::SvdCmp(float* a, float* w, float* v)
     return 1;
 }
 
-// Helpers local to this file.
-namespace
-{
-    const char* const FDUMP_FILE_MAT =
-        "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\Deformable2\\Mat.h";
-} // namespace
-
 void SvdMatrix::ScaleColumns(const float* w, SvdMatrix* out) const
 {
     out->m_RowCount = m_RowCount;
@@ -628,7 +621,7 @@ void SvdMatrix::PseudoInverse(SvdMatrix* out)
     SvdMatrix work = *this;
 
     if (SvdCmp(&work.m_Cell[0][0], w, &v.m_Cell[0][0]) == 0)
-        g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s", FDUMP_FILE_MAT, 0x2E8,
+        g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s", __FILE__, __LINE__,
               "svdcmp: didnt approach a finite soln.");
 
     index = 0;
@@ -648,21 +641,13 @@ void SvdMatrix::PseudoInverse(SvdMatrix* out)
     scaled.MulABt(&work, out);
 }
 
-// Constants local to this file.
-namespace
-{
-    // The source file name SetJointCount reports.
-    const char* const FDUMP_FILE_DEFORM_IK =
-        "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\Deformable2\\deformIK.cpp";
-} // namespace
-
 // Retail: 0x065fb030
 bool CIkEvent::SetJointCount(unsigned int jointCount)
 {
     if (jointCount > (unsigned int)IK_MAX_JOINTS)
     {
         char message[0x2000];
-        g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s", FDUMP_FILE_DEFORM_IK, 0x15,
+        g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s", __FILE__, __LINE__,
               FormatFdumpText(message, "too many joints specified for ik event. %d / %d",
                                   (int)jointCount, IK_MAX_JOINTS));
         return false;
@@ -1303,7 +1288,6 @@ void SvdMatrix::Damp(float damp)
 // Helpers local to this file.
 namespace
 {
-
     // Pull unlocked joints towards the rotations captured at bind time.
     void IkDlsFillRestPull(CIkEvent* event, int jointIters, Matrix* rest9, float* pull)
     {

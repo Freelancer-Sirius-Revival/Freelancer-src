@@ -256,7 +256,7 @@ int __cdecl PhySys::CreatePhantom(PhantomParms const& parms, PhyArch::Part const
     // phantom on this path; so does the decomp.
     if (part.Surface == nullptr)
     {
-        g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", PHY_SYS_SOURCE, 0x5d0, "Failed to create Phantom surface.");
+        g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", __FILE__, __LINE__, "Failed to create Phantom surface.");
         outHandle = nullptr;
         return 1;
     }
@@ -739,10 +739,10 @@ namespace
         }
 
         default:
-            // The original's own error text and line number.
+            // Unknown synapse types fall back to the origin.
             g_Fdump(FDUMP_ERROR,
                   "%s(%d) : *** ERROR: PhySys::CalcClosestPointOnSynapse(): Unknown IVP_Synapse type (%d).",
-                  PHY_SYS_SOURCE, 0x6d6, (int)syn->status);
+                  __FILE__, __LINE__, (int)syn->status);
             out.x = 0.0f;
             out.y = 0.0f;
             out.z = 0.0f;

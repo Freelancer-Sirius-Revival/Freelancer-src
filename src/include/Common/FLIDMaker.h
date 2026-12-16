@@ -47,6 +47,12 @@ private:
 
 COMMON_API unsigned int __cdecl CreateID(char const* name);
 
+// Data loaders remember the spelling of nicknames for diagnostics. Ordinary CreateID
+// calls, including names supplied by a player, do not add entries.
+COMMON_API unsigned int __cdecl CreateNicknameID(char const* name);
+// Decimal by default. Like GetString, valid for four calls on the calling thread.
+COMMON_API char const* __cdecl FormatLogID(unsigned int id, bool hex = false);
+
 // 4-byte nickname-id holder. Not a string: GetString formats ID as "0x"+hex into a rotating scratch.
 // The original exports only these three members (no class-level export: no operator=).
 struct IDString  // retail: ID_String
@@ -57,6 +63,7 @@ public:
     COMMON_API void Clear();  // retail: clear
     COMMON_API bool IsEmpty() const;
     COMMON_API char const* GetString() const;  // retail: get_string
+    char const* GetLogString() const { return FormatLogID(ID, true); }
 };
 
 static_assert(sizeof(IDString) == 4, "IDString is a single uint");

@@ -131,7 +131,6 @@ NebulaZoneShell::~NebulaZoneShell()
 // Helpers local to this file.
 namespace
 {
-
     // The TexturePanels instance list and its walks (TexturePanelsDrawAll /
     // TexturePanelsApplyDetailAll) live in TexturePanels.cpp.
 
@@ -196,7 +195,6 @@ void FogApplyColorAndRange(float const* rgb3, float fogStart, float fogEnd)
 // Helpers local to this file.
 namespace
 {
-
     // No null test on DALib::g_MaterialBatcher.
     void SetMaterialBatchBinOrder(unsigned long index, long key)
     {
@@ -341,7 +339,7 @@ void CNebulaEffect::ParseExteriorSection(INIReader& reader)
                     g_Fdump(FDUMP_ERROR,
                             "%s(%d) : *** ERROR: %s: [Exterior] shape %s is in none of the "
                             "nebula's texture panels; the nebula has no exterior bits\n",
-                            "E:\\FL\\Scratch\\Source\\Client\\Space\\Nebula.cpp", __LINE__,
+                            __FILE__, __LINE__,
                             reader.GetFileName(), name);
                 m_ExteriorShapes[m_ExteriorShapeCount] =
                     shape;
@@ -514,7 +512,7 @@ void CNebulaEffect::ParseExclusionZonesSection(INIReader& reader, unsigned syste
             {
                 g_Fdump(FDUMP_ERROR,
                       "%s(%d) : *** ERROR: AsteroidField linked to missing Exclusion Zone (%s)",
-                      "E:\\FL\\Scratch\\Source\\Client\\Space\\Nebula.cpp", 0x2b2, nick);
+                      __FILE__, __LINE__, nick);
                 continue;
             }
             m_ExclusionMgr->push_back(z, m_Zone);
@@ -630,7 +628,7 @@ void CNebulaEffect::Load(char const* filePath, char const* zoneName)
     m_Zone = const_cast<Universe::IZone*>(Universe::GetZone(systemID, zoneName));
     if (m_Zone == nullptr)
         g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Nebula linked to missing Zone (%s)",
-              "E:\\FL\\Scratch\\Source\\Client\\Space\\Nebula.cpp", 0x1ee, zoneName);
+              __FILE__, __LINE__, zoneName);
     (void)m_Zone->GetShape();
 
     m_BitAlpha = 0.75f;
@@ -654,7 +652,7 @@ void CNebulaEffect::Load(char const* filePath, char const* zoneName)
     {
         // An error, then the rebuild and the light as usual.
         g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: unable to open nebula file %s",
-              "E:\\FL\\Scratch\\Source\\Client\\Space\\Nebula.cpp", 0x312, fullPath);
+              __FILE__, __LINE__, fullPath);
     }
     else
     {
@@ -752,7 +750,7 @@ void CNebulaEffect::Load(char const* filePath, char const* zoneName)
                 // The double 500000.0 goes to a "%d", as in the original.
                 g_Fdump(FDUMP_WARNING,
                       "%s(%d) : *** WARNING: Could not create nebula light of range %d",
-                      "E:\\FL\\Scratch\\Source\\Client\\Space\\Nebula.cpp", 0x32a, 500000.0);
+                      __FILE__, __LINE__, 500000.0);
                 m_DynamicLight = nullptr;
             }
             else if ((light->GetFlags() & LIGHT_FLAG_ENABLED) != 0)

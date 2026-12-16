@@ -3,8 +3,7 @@
 // system, local or group target.
 //
 // Reached from exactly one place: IServerImpl::SubmitChat (the IChatServer slot), defined at the
-// bottom of this file, which forwards to Server_SubmitChat. Every FDUMP notice carries the
-// original source file name as its __FILE__.
+// bottom of this file, which forwards to Server_SubmitChat.
 //
 // Retail: Server.dll, Server\FLChatServer.cpp.
 
@@ -126,12 +125,10 @@ namespace
     CBinaryRDLWriter s_ChatWriter;
     CBinaryRDLWriter s_ChatCommandWriter;
 
-    const char* const CHAT_SERVER_FILE = "E:\\FL\\Scratch\\Source\\Server\\FLChatServer.cpp";
-
     // Every notice in this file has this shape, unconditionally.
     void ChatNotice(int line, const char* message)
     {
-        g_Fdump(FDUMP_NOTICE, "%s(%d) : NOTICE:General:%s", CHAT_SERVER_FILE, line, message);
+        g_Fdump(FDUMP_NOTICE, "%s(%d) : NOTICE:General:%s", __FILE__, line, message);
     }
 } // namespace
 
@@ -437,7 +434,7 @@ namespace
             ctx->Size = size;
             ctx->PassThrough = true;
         } else {
-            ChatNotice(0x21e, "Failed to re-encode chat message.\n");
+            ChatNotice(__LINE__, "Failed to re-encode chat message.\n");
         }
     }
 
@@ -462,7 +459,7 @@ namespace
         if (s_ChatCommandWriter.WriteBuffer(rdl, s_ChatCommandBuffer, 0x400, size)) {
             g_ChatClientInterface->SendCommonChatMsg(ctx->Sender, ctx->Sender, size, s_ChatCommandBuffer);
         } else {
-            ChatNotice(0x1ff, "Failed to encode echo message.\n");
+            ChatNotice(__LINE__, "Failed to encode echo message.\n");
         }
         return true;
     }
@@ -600,7 +597,7 @@ namespace
     {
         if (senderSlot != nullptr &&
             !senderSlot->Account->Admin) {
-            ChatNotice(0x31e, "Universe chat attempted from an account without the proper rights.\n");
+            ChatNotice(__LINE__, "Universe chat attempted from an account without the proper rights.\n");
             return;
         }
         if (g_UniverseChatHook != nullptr)
@@ -616,7 +613,7 @@ namespace
     void SendSystemChat(ChatID target, PlayerData* senderSlot, int systemID, unsigned int encodedSize)
     {
         if (senderSlot == nullptr && systemID == -1) {
-            ChatNotice(0x340, "System chat attempted without a player or console system.\n");
+            ChatNotice(__LINE__, "System chat attempted without a player or console system.\n");
             return;
         }
         // As in the original, the first active slot is fetched before the hook is called.
@@ -639,7 +636,7 @@ namespace
                        unsigned int encodedSize)
     {
         if (senderSlot == nullptr) {
-            ChatNotice(0x36c, "Local chat attempted from console.\n");
+            ChatNotice(__LINE__, "Local chat attempted from console.\n");
             return;
         }
         if (g_SystemChatHook != nullptr)
@@ -663,7 +660,7 @@ namespace
         if (senderSlot != nullptr && senderSlot->Group != nullptr) {
             senderSlot->Group->DeliverChat(encodedSize, s_ChatSendBuffer);
         } else {
-            ChatNotice(0x37a, "Console group chat attempted. Feature is not implemented.\n");
+            ChatNotice(__LINE__, "Console group chat attempted. Feature is not implemented.\n");
         }
     }
 } // namespace
@@ -779,7 +776,7 @@ void Server_SubmitChat(ChatID sender, unsigned long size, const void* data, Chat
     }
     unsigned int encodedSize = 0;
     if (!s_ChatWriter.WriteBuffer(rdl, s_ChatSendBuffer, 0x400, encodedSize)) {
-        ChatNotice(0x2d6, "Failed to encode chat sender name.\n");
+        ChatNotice(__LINE__, "Failed to encode chat sender name.\n");
         return;
     }
 
@@ -800,7 +797,7 @@ void Server_SubmitChat(ChatID sender, unsigned long size, const void* data, Chat
             Server_RdlAppend(rdl, node);
         }
         if (!s_ChatWriter.WriteBuffer(rdl, s_ChatSendBuffer, 0x400, encodedSize)) {
-            ChatNotice(0x2e7, "Failed to encode \"too big chat\" error message.\n");
+            ChatNotice(__LINE__, "Failed to encode \"too big chat\" error message.\n");
             return;
         }
     }
@@ -831,7 +828,7 @@ void Server_SubmitChat(ChatID sender, unsigned long size, const void* data, Chat
         return;
     }
 
-    ChatNotice(0x381, "Received message to unknown chat list. Ignoring.\n");
+    ChatNotice(__LINE__, "Received message to unknown chat list. Ignoring.\n");
 }
 
     // IChatServer::SubmitChat; the body touches no member of IServerImpl.

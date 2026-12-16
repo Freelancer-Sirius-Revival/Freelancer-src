@@ -13,8 +13,6 @@
 // Helpers local to this file.
 namespace
 {
-    char const HOTSPOT_CPP[] = "E:\\FL\\Scratch\\Source\\Client\\supt\\Hotspot.cpp";
-
     // The original also sets a float to 0.6 at start-up here that nothing reads.
 
     // The global hotspot list. Its destruction frees the nodes, not the hotspots.
@@ -121,8 +119,7 @@ bool ReportLeakedHotspots()
     for (std::list<CHotspot*>::iterator it = s_Hotspots.begin(); it != s_Hotspots.end(); ++it)
     {
         CHotspot* const hotspot = *it;
-        g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: hotspot = %p id = %d not freed\n", HOTSPOT_CPP,
-              0x161, hotspot, hotspot->Cookie);
+        g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: hotspot = %p id = %d not freed\n", __FILE__, __LINE__, hotspot, hotspot->Cookie);
     }
     return s_Hotspots.size() == 0;
 }

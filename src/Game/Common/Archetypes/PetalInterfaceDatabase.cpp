@@ -27,8 +27,6 @@ extern "C"
 // Helpers local to this file.
 namespace
 {
-    const char PETAL_SOURCE[] = "E:\\FL\\Scratch\\Source\\Common\\PetalDB.cpp";
-
     const unsigned PETAL_NAME_CHARS = 0x400;
     const int MAX_PETAL_EXTRAS = 0x10;
     // LoadFromINI's GetFileSysPath destination is 0x400 bytes, not MAX_PATH.
@@ -99,7 +97,7 @@ int __cdecl PetalInterfaceDatabase::GetCategory(char const* name)
     if (std::strcmp(name, "Prop") == 0)
         return PETAL_CATEGORY_PROP;
 
-    g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: Unknown Petal category name %s\n", PETAL_SOURCE, 0xbb,
+    g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: Unknown Petal category name %s\n", __FILE__, __LINE__,
           name);
     return -1;
 }
@@ -146,8 +144,7 @@ void PetalInterfaceDatabase::LoadFromINI(char const* relPath)
     INIReader reader;
     if (!reader.Open(fullPath, false))
     {
-        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Cannot open petal database file %s\n", PETAL_SOURCE,
-              0x86, fullPath);
+        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Cannot open petal database file %s\n", __FILE__, __LINE__, fullPath);
         return;
     }
 
@@ -162,14 +159,14 @@ void PetalInterfaceDatabase::LoadFromINI(char const* relPath)
             if (category < 0)
             {
                 g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Invalid category '%s' in petal database file %s\n",
-                      PETAL_SOURCE, 0x59, valueName, fullPath);
+                      __FILE__, __LINE__, valueName, fullPath);
             }
 
             if (reader.IsValueEmpty(0) || reader.IsValueEmpty(1))
             {
                 g_Fdump(FDUMP_ERROR,
                       "%s(%d) : *** ERROR: Invalid PetalDB entry %s in .ini file %s, cannot find nickname and mesh\n",
-                      PETAL_SOURCE, 0x61, reader.GetValueString(), fullPath);
+                      __FILE__, __LINE__, reader.GetValueString(), fullPath);
             }
 
             char nicknameBuf[PETAL_NAME_CHARS];

@@ -35,8 +35,6 @@ CWinfactory<CNNGroupControl> g_NNGroupControlFactory("NN_GroupControl");
 // Types and helpers local to this file.
 namespace
 {
-    const char NN_CHAT_CPP[] = "E:\\FL\\Scratch\\Source\\Client\\nn\\NN_Chat.cpp";
-
     // The group channel's record: HandleInviteMessage reads it, SetProperty and
     // NNGroupSendWireMessage build it for SubmitChat.
     struct NNGroupWireMessage
@@ -58,7 +56,7 @@ namespace
 
     void GroupNotice(int line, char const* message)
     {
-        g_Fdump(FDUMP_NOTICE, "%s(%d) : NOTICE:General:%s", NN_CHAT_CPP, line, message);
+        g_Fdump(FDUMP_NOTICE, "%s(%d) : NOTICE:General:%s", __FILE__, line, message);
     }
 
     // One text of Create's table: an optional CStyleNode clone pushed first, then the IDS text
@@ -610,7 +608,7 @@ void CNNGroupControl::HandleInviteMessage(void const* buffer, unsigned sizeBytes
 {
     if (sizeBytes != sizeof(NNGroupWireMessage))
     {
-        GroupNotice(0x8df, "Received mis-sized invite message.\n");
+        GroupNotice(__LINE__, "Received mis-sized invite message.\n");
         return;
     }
 
@@ -627,7 +625,7 @@ void CNNGroupControl::HandleInviteMessage(void const* buffer, unsigned sizeBytes
     case BaseGroupMessage::LEAVE:
     case BaseGroupMessage::JOIN:
         // Server-side opcodes.
-        GroupNotice(0x8ef, "Received a group command on a client. This is illegal.\n");
+        GroupNotice(__LINE__, "Received a group command on a client. This is illegal.\n");
         DiscardEntry(entry);
         return;
 

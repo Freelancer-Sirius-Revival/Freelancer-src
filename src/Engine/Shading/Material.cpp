@@ -1846,8 +1846,7 @@ Genresult DACOM_API CAtmosphereMaterial::ApplyVerify(void* /*context*/, float /*
         char message[0x2000];
         std::sprintf(message, "failed to verify %s", m_InstanceName);
         g_Fdump(FDUMP_NOTICE, "%s(%d) : NOTICE:General:%s",
-            "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\Shading\\Materials\\AtmosphereMaterial.cpp",
-            0x97, message);
+            __FILE__, __LINE__, message);
     }
     Teardown(nullptr);
     return result;

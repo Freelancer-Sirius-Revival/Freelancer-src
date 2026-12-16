@@ -26,10 +26,6 @@ namespace AlchemyImpl
     // (m_TransformExtra); the name behind it is not known.
     constexpr unsigned long TRANSFORM_FOLDER_NAME_HASH = 0xEE223B51;
 
-    // The source path every FDUMP report of this file names.
-    static const char FX_EFFECT_SOURCE[] =
-        "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\Alchemy\\FxEffect.cpp";
-
     // Every instance of an effect meets the same faults of its archetype; each is reported
     // once per effect and node ids.
     static bool IsFirstReport(IFxEffectArchetype* archetype, unsigned long firstID,
@@ -51,7 +47,7 @@ namespace AlchemyImpl
         g_Fdump(FDUMP_ERROR,
                 "%s(%d) : *** ERROR: Effect %s pairs node 0x%08lx with node 0x%08lx, %s; the "
                 "pair is left out\n",
-                FX_EFFECT_SOURCE, __LINE__, archetype->GetName(), pair.SourceID, pair.TargetID, problem);
+                __FILE__, __LINE__, archetype->GetName(), pair.SourceID, pair.TargetID, problem);
     }
 
     // Every node this object holds is an IGenericFx; the original calls their methods
@@ -222,8 +218,7 @@ namespace AlchemyImpl
             if (fx->SetNodeTransform(slotIndex, source) == GR_OK)
                 continue;
             g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s",
-                  FX_EFFECT_SOURCE,
-                  0x19e, "Failed to set node transform. Continuing.");
+                  __FILE__, __LINE__, "Failed to set node transform. Continuing.");
         }
         return GR_OK;
     }
@@ -670,8 +665,7 @@ namespace AlchemyImpl
                 if (lookup < 0)
                 {
                     g_Fdump(FDUMP_ERROR, "%s(%d) : ERROR:General:%s",
-                          FX_EFFECT_SOURCE,
-                          0x113, "couldn't create instace of node\n");
+                          __FILE__, __LINE__, "couldn't create instace of node\n");
                     return GR_GENERIC;
                 }
             }
@@ -683,8 +677,7 @@ namespace AlchemyImpl
                 if (DACOM_Acquire()->CreateInstance(&desc, reinterpret_cast<void**>(&node)) < 0)
                 {
                     g_Fdump(FDUMP_ERROR, "%s(%d) : ERROR:General:%s",
-                          FX_EFFECT_SOURCE,
-                          0x11d, "couldn't create instace of folder\n");
+                          __FILE__, __LINE__, "couldn't create instace of folder\n");
                     return GR_GENERIC;
                 }
                 if (rec.NameHash == TRANSFORM_FOLDER_NAME_HASH)
@@ -728,7 +721,7 @@ namespace AlchemyImpl
                 g_Fdump(FDUMP_ERROR,
                         "%s(%d) : *** ERROR: Effect %s names node 0x%08lx as its transform node, "
                         "which the effect does not have; the effect has no transform node\n",
-                        FX_EFFECT_SOURCE, __LINE__, initialArchetype->GetName(), overrideID);
+                        __FILE__, __LINE__, initialArchetype->GetName(), overrideID);
         }
         FXEffectNodeRec* const attachedEnd = AttachAlchemyTree(desc, initialArchetype);
         BindRec8Associates(initialArchetype);
@@ -782,7 +775,7 @@ namespace AlchemyImpl
                         g_Fdump(FDUMP_ERROR,
                                 "%s(%d) : *** ERROR: Effect %s puts node 0x%08lx under node "
                                 "0x%08lx, which the effect does not have; the node is left out\n",
-                                FX_EFFECT_SOURCE, __LINE__, archetype->GetName(), record->ID,
+                                __FILE__, __LINE__, archetype->GetName(), record->ID,
                                 record->Parent);
                     continue;
                 }
@@ -857,8 +850,7 @@ namespace AlchemyImpl
             }
 
             g_Fdump(FDUMP_ERROR, "%s(%d) : ERROR:General:%s",
-                  FX_EFFECT_SOURCE,
-                  0x17b, "Unknown associate combination\n");
+                  __FILE__, __LINE__, "Unknown associate combination\n");
         }
     }
 

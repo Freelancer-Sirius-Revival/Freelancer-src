@@ -60,8 +60,6 @@
 // Types and helpers local to this file.
 namespace
 {
-    // The source file name retail's viewport calls pass.
-    char const NAV_MAP_CPP[] = "E:\\FL\\Scratch\\Source\\Client\\nn\\NN_NavMap.cpp";
     char const NAV_MAP_LEGEND_MESH[] = "Interface\\NeuroNet\\NavMap\\NewNavMap\\NAV_legend.3db";
     char const NAV_MAP_GROUP_MARKER_MESH[] =
         "Interface\\NeuroNet\\NavMap\\NewNavMap\\SpaceObjects\\NAV_playership.3db";
@@ -372,7 +370,7 @@ void CNNNavMap::Draw()
         top = 0;
     if (left < 0)
         left = 0;
-    Win3DSetViewportRect(left, surfaceHeight - top - height, width, height, NAV_MAP_CPP, 0x838);
+    Win3DSetViewportRect(left, surfaceHeight - top - height, width, height, __FILE__, __LINE__);
     Win3DApplyCamera(AsCamera(&m_Camera));
 
     int const filterMode = g_NavMapFilterMode;
@@ -581,7 +579,7 @@ void CNNNavMap::Draw()
 
     // The old viewport and the Win3D camera back.
     Win3DSetViewportRect(savedViewport[0], savedViewport[1], savedViewport[2], savedViewport[3],
-                         NAV_MAP_CPP, 0x934);
+                         __FILE__, __LINE__);
     Win3DApplyCamera(AsCamera(Win3DGetCamera()));
 
     // The labels (not on the universe view, with the label toggle on),

@@ -397,6 +397,22 @@ namespace
         return std::isfinite(v.x) && std::isfinite(v.y) && std::isfinite(v.z);
     }
 
+    // A station can have no render extent on the server. Its physical bounds include
+    // attached parts and need not be centred on the model origin.
+    double HitObjectRadius(CObject const& object, Vector& center)
+    {
+        if (object.BodyPtr != nullptr)
+        {
+            float const radius = object.GetPhysicalRadiusR(center);
+            if (radius > 0.0f && std::isfinite(radius) && IsFinite(center))
+                return radius;
+        }
+
+        center = object.GetPosition();
+        float const radius = object.GetRadius();
+        return radius > 0.0f && std::isfinite(radius) ? radius : 0.0;
+    }
+
     // Adds the munitions of every launcher obj carries (destroyed ones included) to munitions
     // and returns the projectiles per second they fire together.
     double ScanLaunchers(CSrvGameObject const* obj, std::set<unsigned int>& munitions)
@@ -541,8 +557,9 @@ namespace
         if (item == nullptr || count <= 0 || sale.BaseID != player.CurrentBase ||
             Arch2Good(item->ArchID) != sale.GoodID || (unsigned int)count != sale.Count)
         {
-            ReportObserved(sessionID, "cash_sale", "claimed %d, sold %u of good %u at base %u, removed %d of item %u",
-                           sale.Claim, sale.Count, sale.GoodID, sale.BaseID, count, (unsigned int)equipID);
+            ReportObserved(sessionID, "cash_sale", "claimed %d, sold %u of good %s at base %s, removed %d of item %u",
+                           sale.Claim, sale.Count, FormatLogID(sale.GoodID), FormatLogID(sale.BaseID),
+                           count, (unsigned int)equipID);
             return sale.Claim;
         }
         int price = 0;
@@ -561,8 +578,8 @@ namespace
             amount = sale.Claim < most ? sale.Claim : most;
         }
         if (amount != sale.Claim)
-            ReportObserved(sessionID, "cash_sale", "claimed %d, paid %d for %d of good %u", sale.Claim, amount, count,
-                           sale.GoodID);
+            ReportObserved(sessionID, "cash_sale", "claimed %d, paid %d for %d of good %s", sale.Claim, amount, count,
+                           FormatLogID(sale.GoodID));
         return amount;
     }
 
@@ -664,13 +681,14 @@ bool AcceptObjCollision(SPObjCollisionInfo const& info, CSrvGameObject* target, 
     float const damage = BitCast<float>(info.DamageBits);
     if (owner != sessionID)
     {
-        ReportImpossible(sessionID, "obj_collision", "object %u of player %u, source %u", info.TargetID, owner,
-                         info.SourceID);
+        ReportImpossible(sessionID, "obj_collision", "object %s of player %u, source %s",
+                         FormatLogID(info.TargetID), owner, FormatLogID(info.SourceID));
         return false;
     }
     if (!std::isfinite(damage) || damage < 0.0f)
     {
-        ReportImpossible(sessionID, "obj_collision", "object %u, damage %g", info.TargetID, (double)damage);
+        ReportImpossible(sessionID, "obj_collision", "object %s, damage %g",
+                         FormatLogID(info.TargetID), (double)damage);
         return false;
     }
     return true;
@@ -684,7 +702,8 @@ bool AcceptBadLandsCollision(SPBadLandsObjCollisionInfo const& info, CSrvGameObj
     unsigned int const owner = OwnerOf(target, sessionID);
     if (owner == sessionID)
         return true;
-    ReportImpossible(sessionID, "badlands_collision", "object %u of player %u", info.ObjectID, owner);
+    ReportImpossible(sessionID, "badlands_collision", "object %s of player %u",
+                     FormatLogID(info.ObjectID), owner);
     return false;
 }
 
@@ -702,8 +721,9 @@ bool AcceptMunitionCollision(SPMunitionCollisionInfo const& info, CSrvGameObject
     unsigned int const victimOwner = OwnerOf(victim, sessionID);
     if (!ownShipAttacks && victimOwner != sessionID)
     {
-        ReportImpossible(sessionID, "munition_hit", "attacker %u, object %u of player %u, munition %u",
-                         info.AttackerID, info.ObjectID, victimOwner, info.ProjectileArchID);
+        ReportImpossible(sessionID, "munition_hit", "attacker %s, object %s of player %u, munition %s",
+                         FormatLogID(info.AttackerID), FormatLogID(info.ObjectID), victimOwner,
+                         FormatLogID(info.ProjectileArchID));
         return false;
     }
 
@@ -717,8 +737,8 @@ bool AcceptMunitionCollision(SPMunitionCollisionInfo const& info, CSrvGameObject
         std::set<unsigned int> munitions;
         ScanLaunchers(attacker, munitions);
         if (munitions.count(info.ProjectileArchID) == 0)
-            ReportObserved(sessionID, "munition_source", "attacker %u carries no launcher of munition %u",
-                           info.AttackerID, info.ProjectileArchID);
+            ReportObserved(sessionID, "munition_source", "attacker %s carries no launcher of munition %s",
+                           FormatLogID(info.AttackerID), FormatLogID(info.ProjectileArchID));
         return true;
     }
 
@@ -728,8 +748,8 @@ bool AcceptMunitionCollision(SPMunitionCollisionInfo const& info, CSrvGameObject
         rate = ScanLaunchers(ship, state->Munitions);
     if (state->Munitions.count(info.ProjectileArchID) == 0)
     {
-        ReportImpossible(sessionID, "munition_hit", "ship %u carries no launcher of munition %u",
-                         player.ShipObjectID, info.ProjectileArchID);
+        ReportImpossible(sessionID, "munition_hit", "ship %u carries no launcher of munition %s",
+                         player.ShipObjectID, FormatLogID(info.ProjectileArchID));
         return false;
     }
     if (ship == nullptr)
@@ -744,13 +764,13 @@ bool AcceptMunitionCollision(SPMunitionCollisionInfo const& info, CSrvGameObject
     CObject const* const victimObj = victim->Cobj();
     if (range > 0.0 && shipObj != nullptr && victimObj != nullptr)
     {
-        Vector const& victimPos = victimObj->GetPosition();
-        double const radius = (double)victimObj->GetRadius();
+        Vector victimPos;
+        double const radius = HitObjectRadius(*victimObj, victimPos);
         double const distance = Distance(victimPos, shipObj->GetPosition()) - radius;
         double const allowed = range * (1.0 + s_HitRangeMargin / 100.0) + RANGE_SLACK;
         if (distance > allowed)
-            ReportMeasured(sessionID, "hit_range", "object %u %.0f m from the ship, munition %u, %.0f m allowed",
-                           info.ObjectID, distance, info.ProjectileArchID, allowed);
+            ReportMeasured(sessionID, "hit_range", "object %s %.0f m from the ship, munition %s, %.0f m allowed",
+                           FormatLogID(info.ObjectID), distance, FormatLogID(info.ProjectileArchID), allowed);
 
         Vector hit;
         hit.x = BitCast<float>(info.HitPosX);
@@ -759,8 +779,8 @@ bool AcceptMunitionCollision(SPMunitionCollisionInfo const& info, CSrvGameObject
         double const offset = Distance(hit, victimPos);
         double const allowedOffset = radius * (1.0 + s_HitRangeMargin / 100.0) + RANGE_SLACK;
         if (!(offset <= allowedOffset))
-            ReportMeasured(sessionID, "hit_position", "impact %.0f m from object %u, %.0f m allowed", offset,
-                           info.ObjectID, allowedOffset);
+            ReportMeasured(sessionID, "hit_position", "impact %.0f m from object %s, %.0f m allowed", offset,
+                           FormatLogID(info.ObjectID), allowedOffset);
     }
     return true;
 }
@@ -784,8 +804,8 @@ bool AcceptMineAsteroid(unsigned int systemID, Vector const& position, unsigned 
     if (!inSpaceHere && !lateReport)
     {
         if (settled)
-            ReportImpossible(sessionID, "mining", "system %u, player in system %u base %u", systemID,
-                             player.SystemID, player.CurrentBase);
+            ReportImpossible(sessionID, "mining", "system %s, player in system %s base %s",
+                             FormatLogID(systemID), FormatLogID(player.SystemID), FormatLogID(player.CurrentBase));
         return false;
     }
     if (!IsFinite(position))
@@ -835,8 +855,8 @@ bool AcceptMineAsteroid(unsigned int systemID, Vector const& position, unsigned 
         }
         return true;
     }
-    ReportImpossible(sessionID, "mining", "no lootable zone drops loot %u / %u x%u near the position", lootID,
-                     secondaryLoot, quantity);
+    ReportImpossible(sessionID, "mining", "no lootable zone drops loot %s / %s x%u near the position",
+                     FormatLogID(lootID), FormatLogID(secondaryLoot), quantity);
     return false;
 }
 
@@ -854,7 +874,7 @@ bool AcceptObjUpdate(SPObjUpdateInfo const& info, CSrvGameObject* obj, unsigned 
     unsigned int const owner = OwnerOf(obj, 0);
     if (cobj == nullptr || !IsObjectClass(cobj, CObject::CLASS_SHIP) || owner != sessionID)
     {
-        ReportImpossible(sessionID, "obj_update", "object %u of player %u", info.ObjectID, owner);
+        ReportImpossible(sessionID, "obj_update", "object %s of player %u", FormatLogID(info.ObjectID), owner);
         return false;
     }
     Quaternion const& q = info.Orientation;
@@ -862,7 +882,8 @@ bool AcceptObjUpdate(SPObjUpdateInfo const& info, CSrvGameObject* obj, unsigned 
     if (!IsFinite(info.Position) || !std::isfinite(info.Timestamp) || !std::isfinite(lengthSq) ||
         lengthSq < MIN_QUATERNION_LENGTH_SQ || lengthSq > MAX_QUATERNION_LENGTH_SQ)
     {
-        ReportImpossible(sessionID, "obj_update", "object %u, position or orientation not valid", info.ObjectID);
+        ReportImpossible(sessionID, "obj_update", "object %s, position or orientation not valid",
+                         FormatLogID(info.ObjectID));
         return false;
     }
 
@@ -945,8 +966,8 @@ unsigned int QueuedDockBase(unsigned int baseID, unsigned int sessionID)
             return target;
         }
     }
-    ReportImpossible(sessionID, "dock", "base %u requested, ship %u not inside a docking sphere it queued for",
-                     baseID, shipID);
+    ReportImpossible(sessionID, "dock", "base %s requested, ship %u not inside a docking sphere it queued for",
+                     FormatLogID(baseID), shipID);
     return 0;
 }
 
@@ -979,8 +1000,8 @@ void ObserveCompletion(char const* check, unsigned int objectID)
         return;
     unsigned int const systemID = system->GetSystemInfo()->NicknameID;
     if (systemID != player.SystemID)
-        ReportObserved(sender, check, "object %u in system %u, the sender is in system %u", objectID, systemID,
-                       player.SystemID);
+        ReportObserved(sender, check, "object %s in system %s, the sender is in system %s",
+                       FormatLogID(objectID), FormatLogID(systemID), FormatLogID(player.SystemID));
 }
 
 void ObserveCommComplete(unsigned int speakerID, unsigned int listenerID)
@@ -992,8 +1013,8 @@ void ObserveCommComplete(unsigned int speakerID, unsigned int listenerID)
     SessionState& state = s_Sessions[sender];
     if (IsRecentShip(state, player, speakerID) || IsRecentShip(state, player, listenerID))
         return;
-    ReportObserved(sender, "comm_complete", "speaker %u, listener %u, the sender's ship is %u", speakerID,
-                   listenerID, player.ShipObjectID);
+    ReportObserved(sender, "comm_complete", "speaker %s, listener %s, the sender's ship is %u",
+                   FormatLogID(speakerID), FormatLogID(listenerID), player.ShipObjectID);
 }
 
 void ObserveHullStatus(unsigned int sessionID, float oldHealth, float newHealth)
@@ -1167,8 +1188,8 @@ bool CashChange(int& delta, unsigned int sessionID)
             return true;
         }
         if (amount != delta)
-            ReportObserved(sessionID, "cash_buy", "claimed %d, charged %d for %u of good %u", delta, amount,
-                           buy.Count, buy.GoodID);
+            ReportObserved(sessionID, "cash_buy", "claimed %d, charged %d for %u of good %s", delta, amount,
+                           buy.Count, FormatLogID(buy.GoodID));
         delta = amount;
         return true;
     }
@@ -1210,8 +1231,8 @@ bool AcceptSetCash(int& cash, unsigned int sessionID)
     if ((double)cash <= bound)
         return true;
     int const capped = bound >= (double)INT_MAX ? INT_MAX : (int)bound;
-    ReportObserved(sessionID, "set_cash", "claimed %d, capped at %d for ship package %u", cash, capped,
-                   buy.GoodID);
+    ReportObserved(sessionID, "set_cash", "claimed %d, capped at %d for ship package %s", cash, capped,
+                   FormatLogID(buy.GoodID));
     cash = capped;
     return true;
 }
