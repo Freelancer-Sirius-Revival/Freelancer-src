@@ -1,5 +1,5 @@
 # Files of the release archive: <source, relative to the repository root>  <path in the archive>.
-# The archive puts every path below a folder freelancer-decomp-<version>/.
+# Each destination path starts at the root of the ZIP.
 # A file not listed here is never packed; a listed file that is missing stops the build.
 
 # Programs built from src\ by src\Freelancer.sln (Release|Win32, output bin\).

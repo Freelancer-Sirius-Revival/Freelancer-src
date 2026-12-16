@@ -301,9 +301,8 @@ def main():
     external = check_binaries(entries, report)
     commit, stamp = commit_info()
 
-    root = "freelancer-decomp-%s" % args.version
     archive = "freelancer-decomp-%s-win32.zip" % args.version
-    files = [(root + "/" + target, source) for source, target, _ in entries]
+    files = [(target, source) for source, target, _ in entries]
 
     total = 0
     print("%s (%d files):" % (archive, len(files)))
