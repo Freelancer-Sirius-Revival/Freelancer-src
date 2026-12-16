@@ -2,6 +2,7 @@
 title: Multiplayer client and server authority
 summary: Trace a hit from the firing client to the damage update, then inspect the server checks for movement, docking and trade.
 cover: media/netcode-authority/cover.svg
+tags: [Multiplayer, Architecture]
 audience:
   - contributors
   - modders

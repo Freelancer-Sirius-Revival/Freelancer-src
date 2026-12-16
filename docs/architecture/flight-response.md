@@ -2,6 +2,7 @@
 title: Flight speed, chase camera and space dust
 summary: Calculate the Defender's top speed and compare the effects of camera lag and dust streaks during a boost.
 cover: media/flight-response/cover.svg
+tags: [Physics, Cameras, Ships]
 audience:
   - modders
   - contributors
@@ -87,7 +88,7 @@ Pause the boost video during the bank at about 5 s. The hull has rolled while th
 | Follow a sudden turn more quickly | Increase `camera_angular_acceleration` to let the turn rate build faster. `camera_angular_slerp_multiplier` caps the fraction of the remaining angle covered in a step. |
 | Change the limits for yaw or pitch | Set `camera_horizontal_turn_angle`, `camera_vertical_turn_up_angle` and `camera_vertical_turn_down_angle` in degrees. The reader clamps each to 0–90. |
 
-The original applies `camera_angular_acceleration` and `camera_angular_slerp_multiplier` once per frame. Higher frame rates let the camera catch up faster. The decomp always scales both limits by 60 times the [frame duration](#/guide/game-loop) in seconds (CB-174 in [retail_bugs_fixed.md](../retail_bugs_fixed.md)). At 60 fps the factor is one.
+The original applies `camera_angular_acceleration` and `camera_angular_slerp_multiplier` once per frame. Higher frame rates let the camera catch up faster. The decomp always scales both limits by 60 times the [frame duration](#/guide/game-loop) in seconds ([CB-174](../retail_bugs_fixed.md#cb-174)). At 60 fps the factor is one.
 
 ## Space dust and zone boundaries
 

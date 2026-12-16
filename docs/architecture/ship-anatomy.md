@@ -2,6 +2,7 @@
 title: Liberty Defender ship data and simulation
 summary: How the Liberty Defender's model, loadout and collision surfaces determine which parts can break off and what happens to their equipment.
 cover: media/ship-anatomy/cover.svg
+tags: [Ships, Equipment, Physics]
 audience:
   - modders
   - contributors
@@ -403,6 +404,6 @@ In single player both sides run in one process and share Common.dll's object dat
 The original client can crash when ship data is incomplete. The decomp logs a warning and skips the affected part or item. See [crash offsets](../crash_offsets.md) to identify the failing lookup.
 
 - A launcher whose `projectile_archetype` does not exist is left out of the ship ([[CEqObj::AllocEquip]]).
-- A collision group in a save or packet that the archetype does not have is left out ([[CEqObj::LoadArchGroups]]); the client's ship screens skip it as well (CA-014 and CB-006 in [retail_bugs_fixed.md](../retail_bugs_fixed.md)).
+- A collision group in a save or packet that the archetype does not have is left out ([[CEqObj::LoadArchGroups]]); the client's ship screens skip it as well ([CA-014](../retail_bugs_fixed.md#ca-014) and [CB-006](../retail_bugs_fixed.md#cb-006)).
 - A `dmg_obj` that names no `[Simple]` archetype attaches nothing ([[ArchGroup::AttachDamageObjs]]).
 - A `.sur` part without a surface builds no body, and the ship's controllers are not attached to the missing body.

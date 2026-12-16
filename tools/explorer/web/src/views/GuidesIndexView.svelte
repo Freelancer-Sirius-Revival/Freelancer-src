@@ -1,41 +1,34 @@
-<script module lang="ts">
-  // Keep the search when the reader returns from a guide.
-  let filters = $state({ query: '', kind: 'All' });
-</script>
-
 <script lang="ts">
+  import GuideTags from '../components/GuideTags.svelte';
   import { loadGuideDetail, loadGuidesIndex } from '../lib/data';
   import { guideHeadings } from '../lib/guide-headings';
-  import { guideHref } from '../lib/router';
+  import { guideHref, guidesHref, type Route } from '../lib/router';
   import type { GuideDetail, GuideIndexEntry } from '../lib/types';
+
+  let { route }: { route: Extract<Route, { view: 'guides' }> } = $props();
+  let search = $derived(route.query ?? '');
+
+  // Keep the search on Back without adding a history entry for each keystroke.
+  function setSearch(value: string) {
+    search = value;
+    history.replaceState(history.state, '', guidesHref(route.tag, value));
+  }
 
   type DescribedGuide = GuideIndexEntry & {
     preview: string | null;
     sections: { id: string; text: string; depth: number }[];
     names: string[];
-    formats: [string, number][];
   };
 
   function fromIndex(entry: GuideIndexEntry, guide?: GuideDetail | null): DescribedGuide {
     const blocks = guide?.blocks ?? [];
     const fallbackMedia = blocks.find(b => b.type === 'media' && b.mediaKind === 'image');
-    const counts = guide
-      ? {
-          Diagrams: blocks.filter(b => b.type === 'mermaid' || b.type === 'mission-branch').length,
-          Videos: blocks.filter(b => b.type === 'media' && b.mediaKind === 'video').length,
-          Frames: blocks.filter(b => b.type === 'frame').length,
-        }
-      : {
-          Diagrams: entry.counts?.diagrams ?? 0,
-          Videos: entry.counts?.videos ?? 0,
-          Frames: entry.counts?.frames ?? 0,
-        };
     return {
       ...entry,
       preview: entry.cover ?? (fallbackMedia?.type === 'media' ? fallbackMedia.src : null),
       sections: guide ? guideHeadings(guide) : [],
       names: guide?.linkedSymbols ?? entry.symbols,
-      formats: Object.entries(counts).filter(([, count]) => count > 0),
+      tags: entry.tags ?? [],
     };
   }
 
@@ -60,7 +53,7 @@
 
   // Lazily fetch guide details only when the user types a search query so headings & all symbols match.
   $effect(() => {
-    const q = filters.query.trim();
+    const q = search.trim();
     const list = indexEntries;
     if (!q || !list || detailsLoaded) return;
     let cancelled = false;
@@ -72,18 +65,19 @@
     return () => { cancelled = true; };
   });
 
-  let query = $derived(filters.query.trim().toLowerCase());
+  let tags = $derived([...new Set(entries?.flatMap(g => g.tags))].sort());
+  let query = $derived(search.trim().toLowerCase());
   function matches(text: string) {
     return text.toLowerCase().includes(query);
   }
   let results = $derived((entries ?? [])
-    .filter(g => filters.kind === 'All' || g.formats.some(([kind]) => kind === filters.kind))
+    .filter(g => !route.tag || g.tags.includes(route.tag))
     .map(g => ({
       ...g,
       headings: query ? g.sections.filter(h => matches(h.text)) : [],
       symbolsFound: query ? g.names.filter(matches) : [],
     }))
-    .filter(g => matches(g.title) || matches(g.summary) || g.headings.length || g.symbolsFound.length));
+    .filter(g => matches(g.title) || matches(g.summary) || g.tags.some(matches) || g.headings.length || g.symbolsFound.length));
 </script>
 
 <div class="breadcrumbs">
@@ -93,15 +87,21 @@
 </div>
 
 <section class="card card-body hud">
-  <h1>Architecture guides</h1>
   <div class="controls">
-    <input class="input" type="search" bind:value={filters.query}
-      placeholder="Find a guide, section or symbol" aria-label="Find a guide, section or symbol" />
-    {#each ['All', 'Diagrams', 'Videos', 'Frames'] as kind}
-      <button class="btn" class:active={filters.kind === kind} aria-pressed={filters.kind === kind}
-        onclick={() => { filters.kind = kind; }}>{kind}</button>
-    {/each}
+    <h1>Architecture guides</h1>
+    <input class="input" type="search" value={search} oninput={event => setSearch(event.currentTarget.value)}
+      placeholder="Find a guide, tag, section or symbol" aria-label="Find a guide, tag, section or symbol" />
   </div>
+  {#if tags.length}
+    <nav aria-label="Filter guides by tag">
+      <a class="btn" class:active={!route.tag} aria-current={!route.tag ? 'true' : undefined}
+        href={guidesHref(undefined, search)}>All</a>
+      {#each tags as tag}
+        <a class="btn" class:active={route.tag === tag} aria-current={route.tag === tag ? 'true' : undefined}
+          href={guidesHref(tag, search)}>{tag}</a>
+      {/each}
+    </nav>
+  {/if}
 </section>
 
 {#if error}
@@ -111,8 +111,8 @@
 {:else}
   <div class="status muted" role="status">
     {results.length} of {entries.length} guides
-    {#if filters.query || filters.kind !== 'All'}
-      <button class="btn" onclick={() => { filters.query = ''; filters.kind = 'All'; }}>Clear filters</button>
+    {#if search || route.tag}
+      <a class="btn" href="#/guides">Clear filters</a>
     {/if}
   </div>
   {#if results.length === 0}
@@ -140,11 +140,8 @@
             {/each}
           </div>
         {/if}
-        <footer class="muted">
-          <span>{g.symbolCount} symbols</span>
-          {#each g.formats as [kind, count]}
-            <span>{count} {(count === 1 ? kind.slice(0, -1) : kind).toLowerCase()}</span>
-          {/each}
+        <footer>
+          <GuideTags tags={g.tags} selected={route.tag} />
         </footer>
       </article>
     {/each}
@@ -153,9 +150,12 @@
 {/if}
 
 <style>
-  h1 { margin: 0 0 1rem; font-size: var(--fs-title); }
-  .controls, .status, footer { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
-  input { flex: 1 1 18rem; min-width: 0; }
+  h1 { margin: 0; font-size: var(--fs-title); }
+  .controls, .status, nav { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+  .controls { justify-content: space-between; }
+  input { width: min(100%, 24rem); }
+  nav { margin-top: 1rem; gap: .4rem; }
+  nav a { font-size: var(--fs-sm); padding: 0 .7rem; }
   .status { min-height: 3.75rem; justify-content: space-between; }
   .guide-grid {
     display: grid;
@@ -171,6 +171,6 @@
   a:hover h2 { color: var(--accent-strong); }
   p { color: var(--text-lead); margin: 0; }
   .matches { display: grid; gap: .35rem; padding: 0 1.15rem 1rem; overflow-wrap: anywhere; }
-  footer { padding: .8rem 1.15rem; gap: .3rem 1rem; border-top: 1px solid var(--border-soft); }
-  footer, .matches { font-size: var(--fs-sm); }
+  footer { padding: .8rem 1.15rem; border-top: 1px solid var(--border-soft); }
+  .matches { font-size: var(--fs-sm); }
 </style>

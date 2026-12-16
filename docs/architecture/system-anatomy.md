@@ -2,6 +2,7 @@
 title: Star system configuration (New York, Li01)
 summary: How New York (Li01) uses system INI entries to place objects, define zones, spawn patrols and traffic, connect trade lanes and render the environment.
 cover: media/system-anatomy/cover.svg
+tags: [Star systems, AI, Modding]
 audience:
   - modders
   - contributors

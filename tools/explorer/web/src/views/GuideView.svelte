@@ -1,5 +1,6 @@
 <script lang="ts">
   import { onMount, tick } from 'svelte';
+  import GuideTags from '../components/GuideTags.svelte';
   import FrameViewer from '../components/FrameViewer.svelte';
   import Lightbox, { type LightboxItem } from '../components/Lightbox.svelte';
   import MermaidDiagram from '../components/MermaidDiagram.svelte';
@@ -269,6 +270,9 @@
     <div class="card-body">
       <h1 class="guide-title">{guide.title}</h1>
       {#if guide.summary}<p class="guide-summary">{guide.summary}</p>{/if}
+      {#if guide.tags?.length}
+        <div class="guide-tags"><GuideTags tags={guide.tags} /></div>
+      {/if}
       {#if !isDoc && guide.cover}
         <button
           type="button"
@@ -617,6 +621,7 @@
     color: var(--text-lead);
     font-size: var(--fs-lead);
   }
+  .guide-tags { margin-bottom: 1.25rem; }
   .guide-cover {
     display: block;
     width: 100%;
@@ -666,9 +671,8 @@
     min-width: 7em;
     overflow-wrap: anywhere;
   }
-  /* Heading levels differ by size and spacing first (more space above than below), weight
-     second; h4 is in the accent colour, so it does not read as bold body text. */
-  .md-prose :global(:is(h1, h2, h3, h4, h5, h6)) {
+  /* Keep linked headings and table entries below the fixed navigation bar. */
+  .md-prose :global([id]) {
     scroll-margin-top: var(--section-offset);
   }
   .md-prose :global(.heading-anchor) {

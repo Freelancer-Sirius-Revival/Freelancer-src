@@ -2,6 +2,7 @@
 title: Beam light crash fix and per-object lighting
 summary: See why beams with attached lights could crash the original client and how increasing the light limit changes nearby surfaces.
 cover: media/object-lights-and-beam-lights/cover.svg
+tags: [Rendering, Effects, Equipment]
 audience:
   - contributors
   - modders
@@ -16,7 +17,7 @@ depends_on:
 pipeline_test: false
 ---
 
-In the original game, adding `lgt_effect` to a beam in `effects.ini` can crash the client when the bolt hits something or expires. The light animation can keep asking for the position of an object the game has already freed. The decomp fixes this by detaching the light before releasing the object ([CB-055](../retail_bugs_fixed.md)).
+In the original game, adding `lgt_effect` to a beam in `effects.ini` can crash the client when the bolt hits something or expires. The light animation can keep asking for the position of an object the game has already freed. The decomp fixes this by detaching the light before releasing the object ([CB-055](../retail_bugs_fixed.md#cb-055)).
 
 Even an active light can disappear from a surface if other lights fill the object's slots. In the Badlands example, the original four-slot limit lets only three of six simultaneous explosions light the ship.
 

@@ -122,7 +122,7 @@
       <SearchView initialQuery={route.query} initialTab={route.tab} initialIniId={route.ini} />
     {/await}
   {:else if route.view === 'guides'}
-    {#await views.guides() then { default: GuidesIndexView }}<GuidesIndexView />{/await}
+    {#await views.guides() then { default: GuidesIndexView }}<GuidesIndexView {route} />{/await}
   {:else if route.view === 'guide' || route.view === 'doc'}
     {#await views.guide() then { default: GuideView }}<GuideView isDoc={route.view === 'doc'} slug={route.slug} section={route.section} {theme} />{/await}
   {:else if route.view === 'atlas'}

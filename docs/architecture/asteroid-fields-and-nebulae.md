@@ -2,6 +2,7 @@
 title: Asteroid fields, billboards and nebulae
 summary: Isolate Tau-31's ice billboards, inspect three nebulae from outside in Omicron Theta and fly into the Malvinas cloud in Tau-37.
 cover: media/asteroid-fields-and-nebulae/cover.svg
+tags: [Star systems, Rendering, Effects]
 audience:
   - modders
   - contributors

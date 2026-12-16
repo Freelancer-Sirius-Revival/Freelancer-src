@@ -2,6 +2,7 @@
 title: Random mission offers and spawns
 summary: Trace a mission board offer to its first encounter and see why the original could suppress traffic in another star system.
 cover: media/random-mission-spawn-fixes/cover.svg
+tags: [Missions, Star systems, AI]
 audience:
   - contributors
   - modders
@@ -164,4 +165,4 @@ recipe: tools/harnesses/fl_probe/scenarios/scene_rm_zones.ini
 | Asteroid field or nebula, `[Exclusion Zones]` | `exclusion = <zone>` | Cuts a clearing in the field. |
 | Mission script | `Act_RandomPopSphere = <x>, <y>, <z>, <radius>, off` | Adds a traffic exclusion sphere across all systems. Use `on` to remove it. |
 
-Both [GA-054 and GA-055](../retail_bugs_fixed.md) are always active on the server. They leave packets and save files unchanged. See [random missions and population](#/atlas/random-missions-and-population) for the code behind offer generation and traffic.
+Both [GA-054](../retail_bugs_fixed.md#ga-054) and [GA-055](../retail_bugs_fixed.md#ga-055) are always active on the server. They leave packets and save files unchanged. See [random missions and population](#/atlas/random-missions-and-population) for the code behind offer generation and traffic.

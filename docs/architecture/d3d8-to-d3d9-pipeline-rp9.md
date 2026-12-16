@@ -2,6 +2,7 @@
 title: Frame rendering and Direct3D 9 translation
 summary: Follow a draw call from scene selection to Direct3D 9 in captured frames from Manhattan, the Badlands and a bar.
 cover: media/d3d8-to-d3d9-pipeline-rp9/cover.svg
+tags: [Rendering, Architecture]
 audience:
   - contributors
   - modders

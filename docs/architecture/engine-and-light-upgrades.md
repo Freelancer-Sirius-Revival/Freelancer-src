@@ -2,6 +2,7 @@
 title: Equipment dealers and ship upgrades
 summary: Sell a faster engine on Manhattan, follow it through a ship trade and change one running light without displacing the others.
 cover: media/engine-and-light-upgrades/cover.svg
+tags: [Equipment, Ships, Modding]
 audience:
   - modders
   - contributors

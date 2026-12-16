@@ -2,6 +2,7 @@
 title: NPC flight orders, state graphs and pilot personalities
 summary: Compare identical NPC ships to see how state graph weights, order priority and formation roles affect pilot decisions.
 cover: media/npc-ai/cover.svg
+tags: [AI, Ships, Scripting]
 audience:
   - modders
   - contributors

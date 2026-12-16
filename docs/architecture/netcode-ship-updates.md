@@ -2,6 +2,7 @@
 title: Ship position synchronization
 summary: See when clients send ship positions, which players receive them and how the game predicts motion between packets.
 cover: media/netcode-ship-updates/cover.svg
+tags: [Multiplayer, Ships, Physics]
 audience:
   - contributors
   - modders
@@ -68,7 +69,7 @@ The client passes an [[SPObjUpdateInfo]] to `IServer::SPObjUpdate`. RemoteServer
 | `ThrottleBits` | the throttle from 0 to 1, 0 while engine kill is on | 1 byte, times 127 like the orientation |
 | `Timestamp` | seconds since the client created the ship, the sum of its frame times | a float, 4 bytes |
 
-The original client leaves `ThrottleBits` uninitialised, so other players typically see zero throttle. The decomp fills this byte on every report ([CB-137](../retail_bugs_fixed.md)). This fix and the timing changes below follow FLSharp in [Freelancer HD Edition](../hd_edition.md). Both preserve compatibility with original clients and servers.
+The original client leaves `ThrottleBits` uninitialised, so other players typically see zero throttle. The decomp fills this byte on every report ([CB-137](../retail_bugs_fixed.md#cb-137)). This fix and the timing changes below follow FLSharp in [Freelancer HD Edition](../hd_edition.md). Both preserve compatibility with original clients and servers.
 
 Server updates use the same packet layout ([[CommonUpdateObjectInfo]]), but their timestamps start when the receiving player enters the system. Receivers compare timestamps only for the same object.
 
@@ -128,7 +129,7 @@ recipe: tools/harnesses/fl_probe/scenarios/scene_netcode_updates.ini
 
 ### Paced updates
 
-The original client's increasing delays let remote copies drift during steady flight. The decomp adds [[PaceShipUpdate]] as an always-on fix ([CB-202](../retail_bugs_fixed.md)). The client schedules a report when the sync test passes, engine kill changes, two seconds have elapsed, or the ship turns past its threshold. It starts checking for a turn 0.25 s after the last report. A scheduled report waits until at least 40 ms have elapsed since the previous send, or 750 ms in a trade lane.
+The original client's increasing delays let remote copies drift during steady flight. The decomp adds [[PaceShipUpdate]] as an always-on fix ([CB-202](../retail_bugs_fixed.md#cb-202)). The client schedules a report when the sync test passes, engine kill changes, two seconds have elapsed, or the ship turns past its threshold. It starts checking for a turn 0.25 s after the last report. A scheduled report waits until at least 40 ms have elapsed since the previous send, or 750 ms in a trade lane.
 
 :::excerpt PaceShipUpdate
 from: bool const turned
@@ -296,7 +297,7 @@ At launch, [[Server::IServerImpl::PlayerLaunch]] uses [[CEqObj::LaunchPos]] to f
 
 The original server initializes its copy at the launch point with timestamp 0 ([[CSrvGameObject::EnterSystem]]). At a docking ring, the client actually starts 240 m behind that point. In the first update (0.033 s in this capture), the ship is still 233 m behind. [[CDeadReckonedVector::AddSample]] interprets that difference as a velocity of about −7,000 m/s. The server's copy jumps backwards about 190 m in 0.1 s. Other clients see the same jump because they receive the initial position in `CREATESHIP` followed by the same update.
 
-The decomp calls [[LaunchPathStart]] to initialize the server's copy at the same position as the client. The first report now shows forward movement ([GA-211](../retail_bugs_fixed.md)).
+The decomp calls [[LaunchPathStart]] to initialize the server's copy at the same position as the client. The first report now shows forward movement ([GA-211](../retail_bugs_fixed.md#ga-211)).
 
 :::excerpt Server::IServerImpl::PlayerLaunch
 from: LAUNCH above carries the launch point

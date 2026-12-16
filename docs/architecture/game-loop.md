@@ -2,6 +2,7 @@
 title: Game loop and in-flight updates
 summary: Trace a turn from mouse input to the next physics step, then follow a 450 ms server tick through two players' views, base updates and mission timers.
 cover: media/game-loop/cover.svg
+tags: [Architecture, Physics, Multiplayer]
 audience:
   - contributors
   - modders
@@ -152,7 +153,7 @@ Suppose two players stay in New York while a busy dedicated server measures **45
 
 | Work | Calls for New York | Timing |
 |---|---|---|
-| [[CStarSystem::UpdateObjects]] | 3 | Once per step. A solar near both players updates once per step ([GA-071](../retail_bugs_fixed.md)). |
+| [[CStarSystem::UpdateObjects]] | 3 | Once per step. A solar near both players updates once per step ([GA-071](../retail_bugs_fixed.md#ga-071)). |
 | [[CStarSystem::ProcessDockQueue]] | Up to 3 | Only when a request is waiting, after expired objects have been deleted. |
 | [[CStarSystem::StepPhysics]] | 3 | While players remain. Each call can advance the physics engine several times. |
 | [[CObserver::Update]] | 2 | Once per player, each with the full 450 ms. The two players can receive different [visibility updates](#/guide/netcode-ship-updates?section=view-distances). |

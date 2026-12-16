@@ -45,7 +45,7 @@ the reason from `KNOWN_PARSE_ERRORS` or marks it `NEW` and prints the first diag
 
 ## Search, source navigation and visual examples
 
-- **Guides** searches titles, summaries, section headings and linked symbols. Choose **Visual examples** in a guide to jump to a diagram, image, clip or frame.
+- **Guides** filters by topic and searches tags, titles, summaries, section headings and linked symbols. Click a tag on a guide to find related guides. Choose **Visual examples** in a guide to jump to a diagram, image, clip or frame.
 - **Trace draws** opens the finished frame. Pick a point, then choose a draw to inspect its call stack and render state. The probe groups pixels into mask cells. A match means at least one pixel in the cell changed during that draw, even if a later draw covered it.
 - **Compare** splits the selected draw or stage and the finished frame. Drag the divider or use the arrow keys.
 - **Diagrams** zoom around the pointer with the mouse wheel. Drag with the middle mouse button to pan. Once the diagram fits, scrolling down resumes page scrolling.

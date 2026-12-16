@@ -211,7 +211,7 @@ class AnchorResolver:
 def _parse_front_matter(
     text: str,
     guide_rel: str,
-    required: tuple[str, ...] = ("title", "summary", "audience", "symbols"),
+    required: tuple[str, ...] = ("title", "summary", "tags", "audience", "symbols"),
 ) -> tuple[dict, str, int, list[ValidationError]]:
     """Parse simple YAML front matter (key: value and key:\\n  - item or key: [a, b])."""
     errors: list[ValidationError] = []
@@ -788,6 +788,12 @@ def parse_and_validate_guide(
     guide_rel = guide_path.relative_to(repo_root).as_posix()
     text = guide_path.read_text(encoding="utf-8", errors="replace")
     meta, body, body_start_line, errors = _parse_front_matter(text, guide_rel)
+    tags = meta.get("tags", [])
+    if not isinstance(tags, list) or any(not tag.strip() for tag in tags):
+        errors.append(ValidationError(guide_rel, 1, "front-matter:tags", "expected a list of non-empty tags"))
+    elif len({tag.casefold() for tag in tags}) != len(tags):
+        errors.append(ValidationError(guide_rel, 1, "front-matter:tags", "duplicate tag"))
+
     resolved_arch_root = arch_root or guide_path.parent
 
     linked_symbols: set[str] = set()
@@ -1178,6 +1184,7 @@ def parse_and_validate_guide(
         "title": meta["title"],
         "summary": meta["summary"],
         "cover": cover_rel,
+        "tags": tags,
         "audience": meta.get("audience", []),
         "pipelineTest": bool(meta.get("pipeline_test", False)),
         "dependsOn": meta.get("depends_on", []),
@@ -1239,16 +1246,12 @@ def build_and_validate_guides(
                 "title": g["title"],
                 "summary": g["summary"],
                 "cover": g.get("cover"),
+                "tags": g["tags"],
                 "audience": g["audience"],
                 "pipelineTest": g["pipelineTest"],
                 "dependsOn": g["dependsOn"],
                 "symbolCount": len(g["linkedSymbols"]),
                 "symbols": [x["name"] for x in g["symbols"][:8]],
-                "counts": {
-                    "diagrams": sum(1 for b in g["blocks"] if b["type"] in ("mermaid", "mission-branch")),
-                    "videos": sum(1 for b in g["blocks"] if b["type"] == "media" and b.get("mediaKind") == "video"),
-                    "frames": sum(1 for b in g["blocks"] if b["type"] == "frame"),
-                },
             }
             for g in compiled
         ],

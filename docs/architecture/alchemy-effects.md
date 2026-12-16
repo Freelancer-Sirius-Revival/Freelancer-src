@@ -2,6 +2,7 @@
 title: Alchemy effects for wing trails and ship explosions
 summary: Trace a wing trail and an explosion from INI nicknames to Alchemy emitters, particle lifetimes and draw calls.
 cover: media/alchemy-effects/cover.svg
+tags: [Effects, Rendering, Ships]
 audience:
   - modders
   - contributors
@@ -227,7 +228,7 @@ To check a hash tool, enter `li_contrail`. Alchemy's CRC table gives `40189439`.
 
 ## Throttle-dependent effects in the original client
 
-The decomp fixes two throttle-dependent rendering bugs in the original client ([EN-021 and EN-022](../retail_bugs_fixed.md)). Both fixes are always active.
+The decomp fixes two throttle-dependent rendering bugs in the original client ([EN-021](../retail_bugs_fixed.md#en-021) and [EN-022](../retail_bugs_fixed.md#en-022)). Both fixes are always active.
 
 | Original symptom | Always-on fix and code path |
 |---|---|

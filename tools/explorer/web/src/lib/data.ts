@@ -203,7 +203,7 @@ export async function loadDocument(sourcePath: string): Promise<GuideDetail> {
   const { title, content } = await fetchJson<{ title: string; content: string }>(`documents/${path}.json`);
   return {
     isDoc: true, sourcePath, slug: sourcePath, title, summary: '', schemaVersion: 1,
-    audience: [], pipelineTest: false, dependsOn: [], symbols: [], linkedSymbols: [],
+    audience: [], tags: [], pipelineTest: false, dependsOn: [], symbols: [], linkedSymbols: [],
     blocks: [{ type: 'markdown', content }],
   };
 }

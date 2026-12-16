@@ -15,7 +15,7 @@ export type Route =
     }
   | { view: 'symbol'; symbolId: string }
   | { view: 'search'; query: string; tab?: string; ini?: string }
-  | { view: 'guides' }
+  | { view: 'guides'; tag?: string; query?: string }
   | { view: 'doc'; slug: string; section?: string }
   | { view: 'guide'; slug: string; section?: string }
   | { view: 'atlas' }
@@ -96,7 +96,7 @@ export function parseHash(hash: string): Route {
     };
   }
   if (path === 'guides' || path === 'stories') {
-    return { view: 'guides' };
+    return { view: 'guides', tag: params.get('tag') || undefined, query: params.get('q') || undefined };
   }
   if (path === 'docs' || path.startsWith('doc/')) {
     return {
@@ -176,7 +176,7 @@ export function routeToHash(route: Route): string {
       return qs ? `#/search?${qs}` : '#/search';
     }
     case 'guides':
-      return '#/guides';
+      return guidesHref(route.tag, route.query);
     case 'doc': {
       const base = route.slug === 'docs/README.md'
         ? '#/docs'
@@ -256,6 +256,13 @@ export function subsystemHref(moduleName: string, path: string): string {
 
 export function docHref(slug: string, section?: string): string {
   return routeToHash({ view: 'doc', slug, section });
+}
+
+export function guidesHref(tag?: string, query?: string): string {
+  const params = new URLSearchParams();
+  if (tag) params.set('tag', tag);
+  if (query) params.set('q', query);
+  return params.size ? '#/guides?' + params.toString() : '#/guides';
 }
 
 export function guideHref(slug: string, section?: string): string {

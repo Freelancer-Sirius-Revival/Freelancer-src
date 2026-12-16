@@ -19,6 +19,8 @@ The tables follow `src/Game/Content/` and list accepted values where the code ch
 * RTC scripts (`Act_AddRTC` targets, `missions\m01a\M001a_s006x_Li01_02_nrml.ini`, `missions\m01a\rtc_success.ini`) are a different file type, see [missions-support.md](missions-support.md#rtc-scripts-characterencounter-files).
 * [INIReader](parsers.md) accepts text or BINI, ignores case in section and key names and reads repeated keys in file order.
 
+See [Run the checkpoint mission from a save](../architecture/mission-scripting.md#run-the-checkpoint-mission-from-a-save) for a working `GenericMission` example and [Adding Mission 14](../architecture/mission-scripting.md#adding-mission-14) for the campaign changes.
+
 ## Conventions used in the tables
 
 * **Index** `0`, `1`, ... is the position of the comma-separated value on the line. `empty(i)` means `IsValueEmpty(i)` (value absent or blank).

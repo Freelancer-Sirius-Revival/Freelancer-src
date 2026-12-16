@@ -2,6 +2,7 @@
 title: Thorn cutscenes and camera animation
 summary: Edit the Freeport 7 camera path, aim and shot timing, then learn how a mission can return control to the pilot.
 cover: media/thorn-scenes/cover.svg
+tags: [Scripting, Cameras, Missions]
 audience:
   - modders
   - contributors

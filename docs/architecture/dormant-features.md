@@ -2,6 +2,7 @@
 title: Dormant features and developer settings
 summary: Enable hidden developer options, restore unused effects and identify features missing code or data in the original game.
 cover: media/dormant-features/cover.svg
+tags: [Modding, Effects, Missions]
 audience:
   - modders
   - contributors
@@ -192,7 +193,7 @@ recipe: tools/harnesses/fl_probe/scenarios/scene_option_like_petal.ini
 
 `DATA\FX\MISC\gf_tlr_tube.ale` defines a single stationary particle with a lifespan of 1e8 seconds. Its mesh, `DATA\FX\MISC\tlrtube.3db`, forms an animated energy tube 310 m across and 1,257 m long along the Z axis. The mesh uses material `tlr_energy` and texture `torus2b.tga`. The `[VisEffect]` entry `gf_TLR_tube` exists in `misc_ale.ini`, but no original `[Effect]` references it.
 
-In the original client, the tube stays invisible even if a mod attaches it. [[AlchemyImpl::CFXMeshAppearance::EmitOne]] requests one mesh per particle. The mesh factory ignores the supplied name and passes a null pointer to `fx\misc\%s.3db`, so every load attempts `fx\misc\(null).3db`. The decomp uses the supplied mesh name ([CB-176](../retail_bugs_fixed.md)).
+In the original client, the tube stays invisible even if a mod attaches it. [[AlchemyImpl::CFXMeshAppearance::EmitOne]] requests one mesh per particle. The mesh factory ignores the supplied name and passes a null pointer to `fx\misc\%s.3db`, so every load attempts `fx\misc\(null).3db`. The decomp uses the supplied mesh name ([CB-176](../retail_bugs_fixed.md#cb-176)).
 
 :::excerpt src/Freelancer/Client/Common/Graphics/FLFXMesh.cpp
 from: char const\* name = static_cast<char const\*>\(meshName\);

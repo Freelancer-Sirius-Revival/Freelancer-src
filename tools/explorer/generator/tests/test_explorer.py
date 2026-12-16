@@ -202,6 +202,7 @@ class TestGuideValidation(unittest.TestCase):
             """---
 title: Test Guide
 summary: Summary text
+tags: [Ships, Equipment]
 audience:
   - contributors
 symbols:
@@ -244,12 +245,31 @@ caption: Target update
         self.assertIn("src/Game/Common/Objects/Ship.cpp", guide["linkedFiles"])
         self.assertIn(excerpts[0]["file"], guide["linkedFiles"])
 
+    def test_guide_tags_must_be_a_nonempty_list_of_distinct_topics(self):
+        path = self.root / "docs/architecture/tags.md"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        for tags in ("", "tags: []", "tags: Ships", "tags: [Ships, ships]", "tags: [Ships, '']"):
+            with self.subTest(tags=tags):
+                path.write_text(f"""---
+title: Test
+summary: Test
+{tags}
+audience: [contributors]
+symbols: [CShip]
+---
+Test.
+""", encoding="utf-8")
+                guide, errors = parse_and_validate_guide(self.root, path, self.resolver)
+                self.assertIsNone(guide)
+                self.assertTrue(any("tag" in e.format() for e in errors))
+
     def test_mission_branch_uses_ini_values_and_checks_trigger_links(self):
         guide_p = self.root / "docs/architecture/mission.md"
         guide_p.parent.mkdir(parents=True, exist_ok=True)
         source = """---
 title: Trigger branch
 summary: Compare two states
+tags: [Ships, Equipment]
 audience: [modders]
 symbols: [CShip]
 ---
@@ -298,6 +318,7 @@ After
             """---
 title: Broken Guide
 summary: Summary
+tags: [Ships, Equipment]
 audience: [contributors]
 symbols: [MissingClass]
 ---
@@ -340,6 +361,7 @@ from: PatternThatDoesNotExist
             """---
 title: Media Guide
 summary: Exercises image, video, and inline prose media handling.
+tags: [Ships, Equipment]
 audience: [contributors, modders]
 symbols: [CShip]
 ---
@@ -407,6 +429,7 @@ symbols:
             """---
 title: Broken Media Guide
 summary: Exercises media validation diagnostics.
+tags: [Ships, Equipment]
 audience: [contributors]
 symbols: [CShip]
 ---
@@ -461,6 +484,7 @@ symbols: [NoSuchMediaSymbol]
             """---
 title: Cover OK
 summary: Exercises valid cover front matter.
+tags: [Ships, Equipment]
 audience: [contributors]
 symbols: [CShip]
 cover: media/cover-test/cover.svg
@@ -486,6 +510,7 @@ Body referencing [[CShip]].
                     f"""---
 title: Cover Bad
 summary: Exercises invalid cover front matter.
+tags: [Ships, Equipment]
 audience: [contributors]
 symbols: [CShip]
 cover: {bad_cover}
@@ -649,6 +674,7 @@ Body referencing [[CShip]].
             """---
 title: Frame Anatomy
 summary: Exercises frame capture parsing and stack enrichment.
+tags: [Ships, Equipment]
 audience: [contributors]
 symbols: [CShip]
 ---
@@ -761,6 +787,7 @@ stage: s02  # optional initial stage
             """---
 title: Anonymous namespace callers
 summary: Exercises anonymous-namespace stripping in frame caller resolution.
+tags: [Ships, Equipment]
 audience: [contributors]
 symbols: [CShip]
 ---
@@ -810,6 +837,7 @@ symbols: [CShip]
             """---
 title: Broken Frame Guide
 summary: Exercises frame validation diagnostics.
+tags: [Ships, Equipment]
 audience: [contributors]
 symbols: [CShip]
 ---
@@ -1626,6 +1654,7 @@ public:
                 """---
 title: Engine Guide
 summary: Engine overview with media.
+tags: [Ships, Equipment]
 audience: [contributors]
 symbols: [CEEngine]
 ---
@@ -1691,6 +1720,8 @@ symbols: [CEEngine]
             self.assertEqual(index_json["guides"][0]["title"], "Engine Guide")
 
             guide_json = json.loads((out_dir / "guides/engine-guide.json").read_text(encoding="utf-8"))
+            self.assertEqual(index_json["guides"][0]["tags"], ["Ships", "Equipment"])
+            self.assertEqual(guide_json["tags"], index_json["guides"][0]["tags"])
             self.assertEqual(guide_json["mediaFiles"], ["media/test.png"])
             media_blocks = [b for b in guide_json["blocks"] if b["type"] == "media"]
             self.assertEqual(media_blocks[0]["src"], "media/test.png")
@@ -1828,6 +1859,7 @@ void CEEngine::ApplyThrust()
                 """---
 title: Frame Anatomy
 summary: Frame dissection guide.
+tags: [Ships, Equipment]
 audience: [contributors]
 symbols: [CEEngine]
 ---

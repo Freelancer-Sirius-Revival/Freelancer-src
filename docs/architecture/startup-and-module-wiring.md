@@ -2,6 +2,7 @@
 title: Client and server startup
 summary: How freelancer.exe and FLServer.exe initialize DACOM, load DLLs and route client and server calls in single player and multiplayer.
 cover: media/startup-and-module-wiring/cover.svg
+tags: [Architecture, Multiplayer]
 audience:
   - contributors
   - modders

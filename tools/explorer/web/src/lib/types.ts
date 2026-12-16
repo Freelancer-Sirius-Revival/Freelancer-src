@@ -386,15 +386,11 @@ export interface GuideIndexEntry {
   summary: string;
   cover?: string | null;
   audience: string[];
+  tags: string[];
   pipelineTest: boolean;
   dependsOn: string[];
   symbolCount: number;
   symbols: string[];
-  counts?: {
-    diagrams: number;
-    videos: number;
-    frames: number;
-  };
 }
 
 export interface GuideIndex {
@@ -590,6 +586,7 @@ export interface GuideDetail {
   summary: string;
   cover?: string | null;
   audience: string[];
+  tags: string[];
   pipelineTest: boolean;
   dependsOn: string[];
   symbols: { symbolId: string; name: string; module: string; kind: string }[];

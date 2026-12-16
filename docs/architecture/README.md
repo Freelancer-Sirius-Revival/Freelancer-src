@@ -12,6 +12,7 @@ Each guide is a Markdown file `docs/architecture/<slug>.md` with YAML front matt
 ---
 title: Engine equipment and cruise state
 summary: How CEEngine attaches to a ship, registers as a physics controller, and drives normal and cruise thrust.
+tags: [Ships, Equipment, Physics]
 audience:
   - contributors
   - modders
@@ -25,9 +26,10 @@ pipeline_test: false
 ---
 ```
 
-The first four fields are required.
+Every guide needs a title, summary, tags, audience and symbols.
 - `title`: short article title.
 - `summary`: one-sentence summary shown on the guide index page.
+- `tags`: topics used to filter guides. Pick two or three from the guide index when possible. Reuse the spelling and capitalisation so related guides appear together.
 - `audience`: list containing one or more of `contributors`, `modders`.
 - `symbols`: list of primary symbol anchors this article explains. Each entry is validated against the extracted model and linked on the symbol page.
 - `cover` (optional): relative image path under `docs/architecture/` (for example `media/<slug>/cover.svg`) displayed as the 16:9 card cover on the Guides index and banner at the top of the guide. For a new guide, copy [the ship guide cover](media/ship-anatomy/cover.svg). Keep the 640 × 360 grid, corner brackets, header and footer. Update the SVG IDs, category, module names and footer, then draw the central schematic. Put screenshots in the article.

@@ -112,7 +112,7 @@ def write_documents(root: Path, data: Path, *, only_if_changed: bool = False) ->
     # syntax, front matter or embedded C++ source a second time.
     for path in guide_files:
         guide = json.loads(path.read_text(encoding="utf-8"))
-        parts = [guide["summary"]]
+        parts = [guide["summary"], ", ".join(guide.get("tags", []))]
         for block in guide["blocks"]:
             if block["type"] == "markdown":
                 parts.append(block["content"])
