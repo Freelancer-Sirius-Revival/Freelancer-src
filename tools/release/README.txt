@@ -1,4 +1,4 @@
-Freelancer Decomp 1.0
+Freelancer Decomp 1.1
 
 This archive contains the rebuilt game client, dedicated server and engine libraries.
 You need an installed copy of Freelancer for the game data and original text resources.
@@ -16,7 +16,7 @@ Installation
 2. Copy the contents of the archive's EXE folder into the game's EXE folder. Replace the
    matching files and keep the other files in place.
 3. Start EXE\freelancer.exe to play or EXE\FLServer.exe to host a dedicated server.
-   The game shows DECOMP 1.0 in the main menu.
+   The game shows DECOMP 1.1 in the main menu.
 
 To switch back, start the original installation or restore your EXE.original backup.
 

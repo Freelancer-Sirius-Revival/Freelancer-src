@@ -7,5 +7,5 @@
 namespace DecompVersion
 {
     constexpr unsigned int MAJOR = 1;
-    constexpr unsigned int MINOR = 0;
+    constexpr unsigned int MINOR = 1;
 } // namespace DecompVersion
