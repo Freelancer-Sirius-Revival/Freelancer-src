@@ -152,4 +152,5 @@ direct involvement in the decomp.
 Freelancer was developed by Digital Anvil and published by Microsoft in 2003.
 
 Microsoft's list server library `gundll.dll` identifies itself as "GUN Dll" version
-0.50.142.1 for "MSN Gaming Zone" by Microsoft Corporation.
+0.50.142.1 for "MSN Gaming Zone" by Microsoft Corporation. The decomp does not use or ship
+that file. `src/Network/GunDll` reimplements the parts of the library that Freelancer calls.

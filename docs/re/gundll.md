@@ -1,10 +1,20 @@
 # gundll.dll: the list server library
 
-Dedicated servers use `gundll.dll` to register with a list server. Clients use the same DLL to fetch the server list. Microsoft originally developed the library for the MSN Gaming Zone "GUN 2" service. Its version resource names Microsoft Corporation, the product "MSN Gaming Zone", the file description "GUN Dll" and the version 0.50.142.1; the file's time stamp is 2002-05-14. Its status messages refer to the Zone services ZoneTech, ZoneAuth and ZoneMatch.
+Dedicated servers use `gundll.dll` to register with a list server. Clients use the same DLL to fetch the server list.
+
+The decomp builds `gundll.dll` from `src/Network/GunDll/`. It does not use or ship the original DLL. The rebuilt library implements the methods of `IGunConnection`, `IGunHost` and `IGunBrowser` that Freelancer calls and the messages of the connection, the host registration and the server list. Every other method of the eight original interfaces returns `E_NOTIMPL`; see [unused list server interfaces and messages](../deviations.md#unused-list-server-interfaces-and-messages). The wire format is the original's, so the rebuilt and the original library work with the same list servers.
+
+| | Original `gundll.dll` | Rebuilt `gundll.dll` |
+|---|---|---|
+| Source | Microsoft, written for the MSN Gaming Zone "GUN 2" service | `src/Network/GunDll/` |
+| Version resource: company, product | Microsoft Corporation, "MSN Gaming Zone" | Freelancer Decomp, "Freelancer Decomp" |
+| Version resource: description, version | "GUN Dll", 0.50.142.1 | "GUN Dll", 0.50.142.1 |
+
+The original file's time stamp is 2002-05-14. Its status messages refer to the Zone services ZoneTech, ZoneAuth and ZoneMatch.
 
 The library is one in-process COM object that connects over DirectPlay 8 to a list server and exchanges XML text messages with it. The service it was written for also has accounts, friends lists, chat rooms and other parts; Freelancer uses only the connection, the host registration and the server list.
 
-The implementation is in `src/Network/GunDll/`. `src/include/GunDll/GunDll.h` declares the public interfaces. `src/include/GunDll/Protocol.h` defines message types, element and attribute names and result codes. Both programs load the library by the path `..\exe\gundll.dll`, relative to the folder they run in. Each build writes `gundll.dll` to its configuration's output folder. The Release build also copies the DLL to the repository's `EXE\` folder so the same relative path works from any output folder. The copy's target folder is the build property `FlGunDllGameDir`. The wire protocol is specified in [list_server_protocol.md](list_server_protocol.md).
+`src/include/GunDll/GunDll.h` declares the public interfaces. `src/include/GunDll/Protocol.h` defines message types, element and attribute names and result codes. Both programs load the library by the path `..\exe\gundll.dll`, relative to the folder they run in. Each build writes `gundll.dll` to its configuration's output folder. The Release build also copies the DLL to the repository's `EXE\` folder so the same relative path works from any output folder. The copy's target folder is the build property `FlGunDllGameDir`. The wire protocol is specified in [list_server_protocol.md](list_server_protocol.md).
 
 ## Original file
 

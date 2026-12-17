@@ -54,7 +54,7 @@ Windows loads imported DLLs before the executable's entry point runs. Other DLLs
 | `imeui.dll`, `movie.dll` | import | - | Chinese, Japanese and Korean text input, intro movies |
 | `resources.dll` and the six DLLs of `[Resources]` | `LoadLibrary` | `LoadLibrary` | Strings, infocards, names, menus |
 | `ServerResources.dll` | - | `LoadLibrary` | The server window's menus, dialogs and strings |
-| `gundll.dll` | `..\exe\gundll.dll` | `..\exe\gundll.dll` | The list server connection |
+| `gundll.dll` | `..\exe\gundll.dll` | `..\exe\gundll.dll` | The list server connection. Built from `src/Network/GunDll`; the original DLL is not used. |
 
 The import columns come from the PE headers in `bin\`. Of the modules listed here, `Server.dll` imports only `Common.dll`, `dacom.dll` and `DALib.dll`. It reads the names of `rpclocal.dll`, `RemoteClient.dll` and `Content.dll` at runtime. `freelancer.exe` has no import for `Server.dll`. `RemoteServer.dll` imports the client object exported by `freelancer.exe`. See [dll_inventory.md](../dll_inventory.md) for source folders.
 

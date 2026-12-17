@@ -9,10 +9,11 @@ for interface conventions.
 Use the rebuilt modules together. The game still needs the original [resource DLLs](#resource-dlls)
 and licence dialog. The repository excludes the original `FL_DevOnlyLibs.ini`.
 
-Both programs load `..\exe\gundll.dll` directly. Each configuration builds a copy in its
-own output folder, but only Release copies it to the repository's `EXE\` folder. Debug and
-DebugASan therefore load the Release copy too. An installed game loads the DLL from its own
-`EXE\` folder.
+Both programs load the rebuilt `gundll.dll` (`src/Network/GunDll`) from `..\exe\gundll.dll`.
+The original DLL is not used. Each configuration builds a copy in its own output folder, but
+only Release copies it to the repository's `EXE\` folder. Debug and DebugASan therefore load
+the Release copy too. In a game installation the rebuilt DLL copied from `bin\` replaces the
+original file in the `EXE\` folder.
 
 ## Engine (the DACOM chain, order as in `[Libraries]`)
 

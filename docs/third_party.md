@@ -14,6 +14,7 @@ physics or script results. See the [module notes](re/) for implementation detail
 | Lua | `.thn` scene scripts (Thorn); the unused `"ILua"` component (luaprofile) | built into `thorn.dll` and `luaprofile.dll` | `src/Engine/Thorn/lua32` in `Thorn.dll`, `src/Engine/LuaProfile/lua32` in `luaprofile.dll` | `Lua 3.2` | Lua 3.2.2 with local changes |
 | Ipion Virtual Physics (IVP) | physics simulation and collision | built into `common.dll` | `src/ThirdParty/IVP`, compiled into `Common.dll` | no version string | rebuilt from retail |
 | D3DX 8.1 with IJG libjpeg | texture and image file loading | built into `rp8.dll` | none; `src/Engine/RP9/Image.cpp` replaces it | libjpeg `6a  7-Feb-96` | - |
+| Microsoft "GUN Dll" (MSN Gaming Zone list server library) | registration of dedicated servers with a list server, server list of the client | own DLL `gundll.dll`, loaded from `..\exe\gundll.dll` | `src/Network/GunDll`, builds `bin\gundll.dll`; the original DLL is not used. See [re/gundll.md](re/gundll.md) | 0.50.142.1 | rebuilt from retail, only the interfaces the game calls |
 
 ## zlib
 
@@ -178,6 +179,7 @@ None. `src/ThirdParty/IVP` has no licence file, and the file headers carry no th
 - **MFC.** Retail's `FLServer.exe` imports `MFC42.DLL`, the MFC of Visual C++ 6. The decomp's `FLServer.exe` links MFC dynamically (`UseOfMfc` Dynamic in `src/FLServer/FLServer.vcxproj`) and imports `mfc140.dll`.
 - **Regular expressions of the server's chat commands.** Retail's `server.dll` links the GRETA regular expression library statically; the decomp uses `std::wregex` ([deviations.md](deviations.md), "Server.dll: chat commands on std::wregex instead of GRETA").
 - **SDK headers.** `src/include/SDK/D3D8Min.h`, `DPlay8Min.h` and `DSound8.h` are decomp-only headers in place of the DirectX 8 SDK headers: `D3D8Min.h` defines the D3D8 names on top of the Windows SDK's `d3d9.h`, `DPlay8Min.h` holds the DirectPlay 8 definitions that DALib, the list server library and the list server use, and `DSound8.h` includes the Windows SDK's DirectSound header with `DIRECTSOUND_VERSION` 0x0800. `src/include/SDK/DwSharedMem.h` stands in for the header of the Dr. Watson (`dw15.exe`) SDK, which the Windows SDK does not ship.
+- **CryptoAPI.** Retail's `gundll.dll` calls the Windows CryptoAPI (`CryptAcquireContextA`, `CryptImportKey`, `CryptEncrypt`, `CryptDecrypt` and others) and has no cryptographic code of its own. The rebuilt `gundll.dll` calls the same functions in `src/Network/GunDll/Crypto.cpp`.
 
 ## Unmodified libraries and original binaries
 
@@ -187,7 +189,6 @@ None. `src/ThirdParty/IVP` has no licence file, and the file headers carry no th
 - **`dw15.exe`.** Microsoft Application Error Reporting (FileVersion `10.0.3005`), shipped with retail. The crash filters of the decomp's `freelancer.exe` (`src/Freelancer/Client/Core/Main.cpp`) and `FLServer.exe` (`src/FLServer/CrashReport.cpp`) start the shipped binary as retail's do and hand it the shared block of `DwSharedMem.h`.
 - **`unicows.dll`.** The Microsoft Layer for Unicode (FileVersion `1.0.3665.0`), shipped with retail for Windows 9x. The decomp has no counterpart.
 - **MD5.** `DALib.dll` exports its own class `MD5Hash` (for example `?CalcValue@MD5Hash@@QAE_NXZ`); neither its code nor its strings carry a notice of another party. The decomp's class is `CMD5Hash` in `src/Engine/DALib/MD5Hash.cpp`, used by `CPlayerAccount` (`src/Game/Common/Core/PlayerAccount.cpp`).
-- **CryptoAPI.** `gundll.dll` calls the Windows CryptoAPI (`CryptAcquireContextA`, `CryptImportKey`, `CryptEncrypt`, `CryptDecrypt` and others) and has no cryptographic code of its own. The decomp calls the same functions in `src/Network/GunDll/Crypto.cpp`.
 
 ## Code explorer
 

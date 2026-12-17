@@ -2,7 +2,7 @@
 module: DALib
 subjects: [network-and-server]
 ---
-[[DALib::Startup]] reads `DACOM.INI` to create the system container and initialize sound, streaming, the engine and effects. DALib also loads gundll.dll through a wrapper. Its DirectPlay 8 client and server exchange packets compressed with zlib.
+[[DALib::Startup]] reads `DACOM.INI` to create the system container and initialize sound, streaming, the engine and effects. DALib also loads the rebuilt gundll.dll through a wrapper. Its DirectPlay 8 client and server exchange packets compressed with zlib.
 
 ## Entry points
 - [[DALib::Startup]]: starts the engine components.
