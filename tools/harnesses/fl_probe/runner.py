@@ -301,7 +301,7 @@ def parse_scenario(scenario_path: Path) -> dict[str, Any]:
                 exe_files.append(val)
             elif key_l == "decomp_extended":
                 settings_lines.append(val)
-            elif key_l in ("data_file", "data_append", "data_prepend"):
+            elif key_l in ("data_file", "data_append", "data_prepend", "data_insert"):
                 data_files.append((key_l, val))
             elif key_l in FREELANCER_INI_KEYS:
                 ini_lines.append((key_l, val))
@@ -549,16 +549,66 @@ def bini_to_text(data: bytes) -> str:
     return "\r\n".join(lines) + "\r\n"
 
 
-def resolve_data_files(scenario_path: Path, entries: list[tuple[str, str]]) -> dict[tuple[str, ...], tuple[Path, str]]:
-    """Resolve `data_file`, `data_append` and `data_prepend = <src> -> <dst>` entries: src
-    relative to the scenario folder, dst a path below the game's DATA folder (case-insensitive).
-    The staged copy reads src instead of the game's file (`data_file`), or the game's file in
-    text form followed by src (`data_append`) or after src (`data_prepend`)."""
-    resolved: dict[tuple[str, ...], tuple[Path, str]] = {}
+DataAnchor = tuple[str, str, str]  # (section, key, value) of a data_insert, lower case
+
+
+def _normalize_ini_value(value: str) -> str:
+    """An INI value for comparison: lower case, no spaces around the commas."""
+    return ",".join(part.strip() for part in value.strip().lower().split(","))
+
+
+def parse_data_anchor(text: str) -> DataAnchor:
+    """`[Section] key = value` of a data_insert."""
+    match = re.fullmatch(r"\s*\[([^\]]+)\]\s*([^=\s][^=]*?)\s*=\s*(.*?)\s*", text)
+    if match is None:
+        raise ValueError(f"data_insert anchor must read '[Section] key = value': {text!r}")
+    return (match.group(1).strip().lower(), match.group(2).lower(), _normalize_ini_value(match.group(3)))
+
+
+def insert_into_section(base: str, added: str, anchor: DataAnchor) -> str:
+    """base with added after the last line of the first section that matches the anchor (header
+    and a `key = value` line, case-insensitive), ahead of blank and comment lines before the
+    next header."""
+    section, key, value = anchor
+    lines = base.splitlines()
+    headers = [i for i, raw in enumerate(lines) if raw.strip().startswith("[")] + [len(lines)]
+    for start, end in zip(headers, headers[1:]):
+        if lines[start].split(";", 1)[0].strip().lower() != f"[{section}]":
+            continue
+        for raw in lines[start + 1:end]:
+            line = raw.split(";", 1)[0]
+            if "=" not in line:
+                continue
+            line_key, line_value = line.split("=", 1)
+            if line_key.strip().lower() == key and _normalize_ini_value(line_value) == value:
+                break
+        else:
+            continue
+        while end > start + 1 and lines[end - 1].split(";", 1)[0].strip() == "":
+            end -= 1
+        return "\r\n".join(lines[:end] + added.splitlines() + lines[end:]) + "\r\n"
+    raise ValueError(f"data_insert: no section [{section}] with '{key} = {value}'")
+
+
+def resolve_data_files(scenario_path: Path, entries: list[tuple[str, str]]
+                       ) -> dict[tuple[str, ...], tuple[Path, str, DataAnchor | None]]:
+    """Resolve `data_file`, `data_append`, `data_prepend = <src> -> <dst>` and
+    `data_insert = <src> -> <dst> @ [Section] key = value` entries: src relative to the scenario
+    folder, dst a path below the game's DATA folder (case-insensitive). The staged copy reads src
+    instead of the game's file (`data_file`), or the game's file in text form followed by src
+    (`data_append`), after src (`data_prepend`) or with src at the end of the first section that
+    matches the anchor (`data_insert`)."""
+    resolved: dict[tuple[str, ...], tuple[Path, str, DataAnchor | None]] = {}
     for kind, entry in entries:
         if "->" not in entry:
             raise ValueError(f"{kind} needs '<src> -> <dst>': {entry!r}")
         src_raw, dst_raw = (p.strip() for p in entry.split("->", 1))
+        anchor = None
+        if kind == "data_insert":
+            if "@" not in dst_raw:
+                raise ValueError(f"data_insert needs '<src> -> <dst> @ [Section] key = value': {entry!r}")
+            dst_raw, anchor_raw = (p.strip() for p in dst_raw.split("@", 1))
+            anchor = parse_data_anchor(anchor_raw)
         src = Path(src_raw)
         src = src if src.is_absolute() else (scenario_path.parent / src).resolve()
         if not src.is_file():
@@ -571,7 +621,7 @@ def resolve_data_files(scenario_path: Path, entries: list[tuple[str, str]]) -> d
             parts = parts[1:]
         if not parts:
             raise ValueError(f"data_file destination names no file: {dst_raw!r}")
-        resolved[parts] = (src, kind)
+        resolved[parts] = (src, kind, anchor)
     return resolved
 
 
@@ -592,7 +642,7 @@ def remove_data_overlay(staging_data: Path) -> None:
 
 
 def build_data_overlay(staging_data: Path, target_data: Path,
-                       overlay: dict[tuple[str, ...], tuple[Path, str]]) -> None:
+                       overlay: dict[tuple[str, ...], tuple[Path, str, DataAnchor | None]]) -> None:
     """Replace the staged DATA junction with a folder that reads as the game's DATA folder except
     for the overlay files: along each overlay path the folders are real, every other entry is a
     junction (folders) or a copy (files) of the game's own."""
@@ -605,13 +655,18 @@ def build_data_overlay(staging_data: Path, target_data: Path,
     folders = {parts[:i] for parts in overlay for i in range(1, len(parts))}
 
     def write_overlay(dst: Path, game_file: Path | None, key: tuple[str, ...]) -> None:
-        src, kind = overlay[key]
+        src, kind, anchor = overlay[key]
         if kind == "data_file":
             shutil.copy2(src, dst)
             return
         base = bini_to_text(game_file.read_bytes()) if game_file is not None else ""
         added = src.read_text(encoding="latin1")
-        text = base + "\r\n" + added if kind == "data_append" else added + "\r\n" + base
+        if kind == "data_insert":
+            text = insert_into_section(base, added, anchor)
+        elif kind == "data_append":
+            text = base + "\r\n" + added
+        else:
+            text = added + "\r\n" + base
         dst.write_bytes(text.encode("latin1"))
 
     def build(real: Path, source: Path, prefix: tuple[str, ...]) -> None:
@@ -2189,7 +2244,7 @@ def run_scenario(
     stage_files = resolve_stage_files(scenario_path, parsed["stage_files"])
     stage_files += resolve_exe_files(scenario_path, parsed["exe_files"])
     # --set data_files=off: the run with the game's own data (no data_file / data_append /
-    # data_prepend of the scenario), for a comparison with the stock data.
+    # data_prepend / data_insert of the scenario), for a comparison with the stock data.
     data_entries = parsed["data_files"]
     if probe_meta.get("data_files", "").strip().lower() == "off":
         data_entries = []
