@@ -1,8 +1,8 @@
 # List server protocol
 
-The dedicated server (`FLServer.exe`) registers with a list server. The game client requests the server list. Both use [gundll.dll](gundll.md) and the same handshake. The original and rebuilt libraries use the same wire format.
+This page documents the messages that [gundll.dll](gundll.md) sends to and accepts from a list server, for contributors who change the library and for anyone who writes a list server.
 
-This reference documents the messages both libraries send and accept. The decomp's [list server](../listserver.md) implements this protocol. Statements marked **inferred** describe likely behaviour of the original list server based on the client code. See [Protocol assumptions](#protocol-assumptions) for the limits of that evidence.
+The dedicated server (`FLServer.exe`) registers with a list server. The game client requests the server list. Both use the same handshake. The original and rebuilt libraries use the same wire format. The decomp's [list server](../listserver.md) implements this protocol. Statements marked **inferred** describe likely behaviour of the original list server based on the client code. See [Protocol assumptions](#protocol-assumptions) for the limits of that evidence.
 
 Addresses in this page are those of the original `gundll.dll` unless another module is named.
 
@@ -18,7 +18,7 @@ Addresses in this page are those of the original `gundll.dll` unless another mod
 - **Size.** The client reads the size of a received DirectPlay message as 16 bits (`0x1002fc44`). A message must therefore be shorter than 65,536 bytes, NUL included; keep messages well below that. The client converts the text to UTF-16 and parses it in one buffer; it sends nothing larger itself (the dedicated server's HostData is below 1.5 KB). On the server side, `dwMaxRecvMsgSize` of DirectPlay 9's `DPN_CAPS_EX` (`IDirectPlay8Server::SetCaps`) makes DirectPlay discard a larger message as it arrives, without assembling it; the connection stays and the message never reaches the server's handler.
 - **Two-byte prefix.** The client reads the first two bytes of a message as a little-endian 16-bit number. A value below 1000 marks a transport record (below), any other value application data, which runs to the end of the message. Any text that starts with `<` and a letter gives a value above 1000. A message must have at least two bytes, the last of which is NUL; a message without the NUL at its end is dropped.
 - **Transport records.** Values below 1000 belong to the library's transport: type 0 is an 8-byte latency probe, type 1 a clock record (an 8-byte head and data). A list server needs none of them and sends none. The original client never returns from a message that holds a record of type 2 to 999 or a clock record whose offset and length fields add up to `0xfff8`, nor from a message of one byte; it hangs the game's thread (see [retail_bugs_fixed.md](../retail_bugs_fixed.md)).
-- **End of a connection.** The client ends a connection with DirectPlay's `Close`; the server sees the player leave. A lost link is found by DirectPlay's keep-alives.
+- **End of a connection.** The client ends a connection with DirectPlay's `Close`; the server sees the player leave. DirectPlay's keep-alives detect a lost link.
 
 ## Text format
 
@@ -50,7 +50,7 @@ Type codes are `0xSDKK`: S the service (1 connection, 7 hosting and browsing), D
 | `0x7104` | `Page` | client to server | `Cx`, `Vid`, `PageNo`, `Num`, `Str` | client |
 | `0x7204` | `PageRes` | server to client | `Cx`, `HR`, `Cnt`, `Vid`, `VIdx`, `VTotal`; `<Row/>` per row | client |
 
-ConnectEv (`0x1300`), DisconnectEv (`0x1301`) and ConnectFailedEv (`0x1302`) are local events. They never cross the network. The full table of element names (184 entries) is `GUN_MESSAGE_NAMES` in `src/include/GunDll/Protocol.h`; the fields of every class are in `src/Network/GunDll/GunMessageTable.h`. An element the client does not know is dropped (`0xC112000E`); a known element of another service reaches the game's reader, which ignores it. Neither affects the connection.
+ConnectEv (`0x1300`), DisconnectEv (`0x1301`) and ConnectFailedEv (`0x1302`) are local events that the library queues for the game and does not send. The full table of element names (184 entries) is `GUN_MESSAGE_NAMES` in `src/include/GunDll/Protocol.h`; the fields of every class are in `src/Network/GunDll/GunMessageTable.h`. An element the client does not know is dropped (`0xC112000E`); a known element of another service reaches the game's reader, which ignores it. Neither affects the connection.
 
 The game never sends the other browsing requests `ViewList` (`0x7102`), `HdrRow` (`0x7103`) or `RowPg` (`0x7105`), nor any account, friends or chat request.
 
@@ -152,7 +152,7 @@ The dedicated server, once it is connected, calls `CreateSession(server name)` a
 
 ## Server list (Page and PageRes)
 
-Opening the Internet server list sends this request once the client connects.
+When the player opens the Internet server list, the client sends this request once it is connected.
 
 ```
 <Page Cx="0x0" Vid="101" PageNo="0" Num="0" Str="" />

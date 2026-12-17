@@ -94,14 +94,14 @@ Most conditions compare an ID in the message with the ID from the script. `Cnd_B
 
 ## Next trigger activation
 
-For `Act_ActTrig`, [[CActActTrig::Execute]] queues the next trigger. [[CMissionScript::DispatchTriggerEvent]] processes the queue after checking all active triggers. This keeps the list stable during iteration.
+For `Act_ActTrig`, [[CActActTrig::Execute]] queues the next trigger. [[CMissionScript::DispatchTriggerEvent]] processes the queue after checking all active triggers, so the active list does not change during the iteration.
 
 :::excerpt CActActTrig::Execute
 :::
 
 ## Mission completion
 
-`Act_ChangeState` requests a new mission state. After processing the message, [[CMissionScript::ApplyDesiredMissionState]] displays success or failure, removes mission objects and handles progression to the next story chapter.
+`Act_ChangeState` requests a new mission state. After processing the message, [[CMissionScript::ApplyDesiredMissionState]] displays success or failure, removes mission objects and reports a success to the story controller.
 
 :::excerpt CMissionScript::ApplyDesiredMissionState
 :::

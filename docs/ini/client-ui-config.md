@@ -1,10 +1,10 @@
 # Client configuration: key map, preferences, performance options, startup, fonts, cursors, cameras
 
-Edit `UserKeyMap.ini` for personal key bindings, `PerfOptions.ini` for graphics, sound and gameplay preferences, and `Freelancer.ini` for startup, login and data paths. The client also reads separate font, cursor and camera definitions. See [window and HUD settings](client-ui-config-windows.md) and [sound and effect tables](client-audio-misc.md) for related files.
+This page documents the client files for key bindings (`KeyMap.ini`, `UserKeyMap.ini`), the Options screen rows (`keylist.ini`, `optlist.ini`), player preferences (`PerfOptions.ini`), the client keys of `Freelancer.ini`, fonts, mouse cursors, cameras and the intro screen. See [window and HUD settings](client-ui-config-windows.md) and [sound and effect tables](client-audio-misc.md) for related files.
 
 ## File locations and loading order
 
-[INIReader](parsers.md) accepts text and binary (BINI) files. Section names and keys ignore case unless stated otherwise. Match the spelling of `PerfOptions.ini` option names exactly.
+[INIReader](parsers.md) accepts text and binary (BINI) files. Section and key names are case-insensitive unless stated otherwise. `PerfOptions.ini` option names are case-sensitive.
 
 * A *number* uses `GetValueFloat`. An *int* uses `GetValueInt`, which drops the fractional part.
 * For *bool* keys in text files use `true`, `false`, `1` or `0`. For *flags* use numbers only. A non-zero value enables a flag.
@@ -149,11 +149,11 @@ Only commands that still have at least one binding are written, and `key` is alw
 | `[KeyCmd]` / `nickname` | string | Selects the existing command with this nickname (first match). If the name is unknown, no command is selected and the `key` lines of that section are ignored. A later `nickname` in the same section re-selects. | [KeyMap.cpp:327](../../src/Freelancer/Client/Interface/KeyMap.cpp#L327) |
 | `[KeyCmd]` / `key` (repeated) | see key syntax | Appended to the selected command. `ids_name`, `ids_info` and `state` are **not read** from the user map. | [KeyMap.cpp:331](../../src/Freelancer/Client/Interface/KeyMap.cpp#L331) |
 
-**A valid `UserKeyMap.ini` replaces all default bindings.** When the first header matches `[KeyMap=1.1]`, the loader clears the base bindings before reading the commands. Omitted commands become unbound. A header alone clears every binding. A missing file or incorrect first header leaves the base map intact.
+When the first header of `UserKeyMap.ini` is `[KeyMap=1.1]`, the loader clears all base-map bindings before reading the commands, so every command the file omits is unbound (a file with only the header clears every binding). A missing file or a different first header leaves the base map unchanged.
 
 On the Key page, *Defaults* reads the base file as a user map. *Cancel* reloads the user file, falling back to the base map if the file has no `[KeyCmd]` sections ([NNPreferences.cpp:768](../../src/Freelancer/Client/NeuroNet/NNPreferences.cpp#L768)).
 
-Keys the in-game Key page refuses to bind (virtual-key codes `0x10` Shift, `0x11` Ctrl, `0x12` Alt, `0x1B` Esc, `0x70` F1, `0x5B`/`0x5C` Windows keys, and `-1`, mouse button index 0) are only filtered by the UI; a hand-edited file is not checked ([NNPreferences.cpp:72](../../src/Freelancer/Client/NeuroNet/NNPreferences.cpp#L72)).
+The Key page does not bind virtual-key codes `0x10` Shift, `0x11` Ctrl, `0x12` Alt, `0x1B` Esc, `0x70` F1, `0x5B`/`0x5C` Windows keys and `-1` (mouse button index 0). The loader does not check these codes, so a hand-edited file can bind them ([NNPreferences.cpp:72](../../src/Freelancer/Client/NeuroNet/NNPreferences.cpp#L72)).
 
 ---
 
@@ -190,7 +190,7 @@ Each section is padded with blank rows to 15 rows when it has 14 or fewer `optio
 
 | Param | Type | Default | Meaning / allowed values |
 |---|---|---|---|
-| 0 | int | `-1` | String-resource id of the row caption. It doubles as the option's identity: it is matched against the *IDS* column of the [performance options table](#32-performance-option-keys) to find the setting the row controls. Two ids are special: `0x536` (screen resolution selector) and `0x767` (graphics preset slider). |
+| 0 | int | `-1` | String-resource id of the row caption. The loader also matches it against the *IDS* column of the [performance options table](#32-performance-option-keys) to select the option the row sets. Two ids are special: `0x536` (screen resolution selector) and `0x767` (graphics preset slider). |
 | 1 | int | `-1` | String-resource id of the rollover help text. |
 | 2 | int | `-1` | Default value of the row (`-1` = none). Its meaning depends on the row: for a slider it is a percentage (`0 ... 100`); for a toggle it is on when `> 0.999` (the stock file uses both `1` and `100`); for the difficulty row (`0x57f`) it is the step index `0 ... 3` (the option value is `step * 0.5`). Not validated. The first-run seeding walk stores `Default * 0.01` in the matching performance option whatever the kind, and the row cascade of the same call overwrites it through the row's own setter (see [First-run seeding](#33-first-run-seeding)). |
 | 3 | bool | `0` | `1` = slider, `0` = on/off toggle. |
@@ -258,37 +258,37 @@ The `IDS` column is the string-resource id that `optlist.ini` rows use to refer 
 | `gamma_ramp` | 0x534 | Values `>= 0`: render gamma = `v + 1.0`; negative values do nothing ([RenderMgr.cpp:404](../../src/Freelancer/Client/Core/RenderMgr.cpp#L404)) |
 | `DitherControl` | 0x67f | Dithering on when `v >= 0.3` ([RenderMgr.cpp:414](../../src/Freelancer/Client/Core/RenderMgr.cpp#L414)) |
 | `MipFilterControlCallback` | – | The original client forces point filtering. The decomp ignores this option and uses `[Graphics] texture_mip_filter` ([RenderMgr.cpp:423](../../src/Freelancer/Client/Core/RenderMgr.cpp#L423)) |
-| `TurnSensitivity` | 0x614 | Passed to the player ship's behaviour manager (`set_turn_sensitivity`) ([PerfOptions.cpp:196](../../src/Freelancer/Client/Core/PerfOptions.cpp#L196)) |
+| `TurnSensitivity` | 0x614 | Passed to the player ship's behaviour manager (`set_turn_sensitivity`) ([PerfOptions.cpp:196](../../src/Freelancer/Client/Core/PerfOptions.cpp#L196)), which clamps it to `0 ... 0.9`. The face, goto, trail and formation behaviours divide their steering input by `1 - v` before clamping it to `+/-1`, so a higher value turns at full rate for smaller heading errors (`FaceBehavior`) |
 | `generic_effect_perf` | 0x5cb | Stored as `1.0 - v`; effect types whose `priority` is `>=` this level are drawn (see `[EffectType]` in [client-audio-misc.md](client-audio-misc.md#4-effect-types-and-lod-effecttype-effectlod)) |
-| `Nebula` | 0x57d | Global nebula detail (`NebulaApplyGlobalDetail`, [NebulaEffect.cpp](../../src/Freelancer/Client/Space/Environment/NebulaEffect.cpp)) |
+| `Nebula` | 0x57d | Nebula detail `0 ... 1` (`NebulaApplyGlobalDetail`, [NebulaEffect.cpp](../../src/Freelancer/Client/Space/Environment/NebulaEffect.cpp)): forces a camera cut and rebuilds every nebula's exterior bits and cloud puffs and the planetary ring clouds. Lower values make fewer, smaller and fainter bits (0.35 times the count at 0) and halve the puff count at 0 |
 | `SunEffect` | 0x5ca | `min(1, v * 1.33333)` scales the detail of every star's sun body ([PerfOptions.cpp:159](../../src/Freelancer/Client/Core/PerfOptions.cpp#L159)) |
-| `Asteroids` | 0x57c | Global asteroid-field detail (`CliAsteroidApplyGlobalDetail`, [CliAsteroid.cpp](../../src/Freelancer/Client/Space/Environment/CliAsteroid.cpp)) |
-| `space_dust_detail` | 0x57a | Stored unchanged (default `1.0`) as the space-dust detail |
-| `star_sphere` | 0x57b | Star-sphere detail (`StarSphereApplyDetail`, [StarSys.cpp](../../src/Freelancer/Client/Space/Environment/StarSys.cpp#L730)) |
+| `Asteroids` | 0x57c | Asteroid-field detail `0 ... 1` (`CliAsteroidApplyGlobalDetail`, [CliAsteroid.cpp](../../src/Freelancer/Client/Space/Environment/CliAsteroid.cpp)): each field's rock fill distance is multiplied by `0.65 + 0.35 * v` (times `distance_scale`), the billboard count by `0.25 + 0.75 * v`, and the dynamic asteroid count by `0.5 + 0.5 * v` (`CliAsteroid::ApplyDetail`) |
+| `space_dust_detail` | 0x57a | Space-dust detail (default `1.0`): zone dust is drawn when `v > 0.75`, and the system dust intensity is interpolated between its zero-detail and full-detail values by `v` ([SpaceDust.cpp:184](../../src/Freelancer/Client/Space/Environment/SpaceDust.cpp#L184)) |
+| `star_sphere` | 0x57b | Background layers drawn (`StarSphereApplyDetail`, [StarSys.cpp](../../src/Freelancer/Client/Space/Environment/StarSys.cpp#L730)): `v > 0.75` the nebulae and complex-stars layers, `> 0.5` the nebulae and basic-stars layers, `> 0.001` the nebulae layer only, otherwise none |
 | `AtmosphereMaterialConfig` | 0x5c9 | Material-library global record 1 is enabled when `v > 0.999` |
 | `HUDAnimConfig` | 0x65e | Material-library global record 4 is enabled when `v > 0.999` |
 | `level_of_detail` | 0x5d5 | `v < 0.75` selects the "low" mode; the LOD scale is `v * 2/3 + 0.5` (low) or `(v - 0.75) * 4 + 1` ([PerfOptions.cpp:285](../../src/Freelancer/Client/Core/PerfOptions.cpp#L285)) |
-| `use_environment_maps` | 0x657 | Kept only when `v > 0` **and** the video device reports environment-map ability; otherwise forced to `0` |
+| `use_environment_maps` | 0x657 | Kept only when `v > 0` **and** the video device reports environment-map ability. Otherwise forced to `0`. While the kept value is above 0, space objects whose archetype names an environment map and room meshes with `EnvMap` are drawn with it ([GameObj.cpp:481](../../src/Freelancer/Client/Space/Objects/GameObj.cpp#L481), [RoomControl.cpp:1840](../../src/Freelancer/Client/GameFlow/RoomControl.cpp#L1840)) |
 | `high_detail_textures` | 0x658 | Thresholds on `v`: `> 0.6` (and enough video memory) high-detail textures, `> 0.5` pipeline state 4, `> 0.4` / `> 0.3` material-library records 0 / 2 ([PerfOptions.cpp:232](../../src/Freelancer/Client/Core/PerfOptions.cpp#L232)) |
-| `sound_max_dist_scale` | 0x77a | Stored (sound distance scale slot) |
-| `sound_level_of_detail` | 0x77b | Sound LOD level `floor(2 * (1 - v))` |
-| `USE_3D_SOUNDS` | 0x77e | Stored (3D-sound slot) |
-| `audio_music` | 0x539 | Music volume (`SetClientAudioMusicVolume`) |
-| `audio_ambient` | 0x584 | Ambient volume |
-| `audio_sfx` | 0x538 | Effects volume |
-| `audio_interface` | 0x583 | Interface-sound volume |
-| `audio_voice` | 0x581 | Voice volume |
-| `rtc_performance` | 0x656 | Passed to `RtcSlider::SetSlider` (real-time-cutscene performance) |
-| `general_graphics` | – | Stored as an integer (`ftol`); follows the graphics preset slider |
-| `advanced_graphics` | – | Flag: `v != 0` |
-| `default_graphics` | – | Stored as an integer (`ftol`); machine-probe result (see below) |
+| `sound_max_dist_scale` | 0x77a | Multiplies the maximum distance of every sound source (`range` max of its archetype) ([ClientSoundArch.cpp:912](../../src/Freelancer/Client/Common/Audio/ClientSoundArch.cpp#L912)) |
+| `sound_level_of_detail` | 0x77b | Sound LOD level `floor(2 * (1 - v))`. At level 0 every sound archetype plays itself. At level 1 or 2 it plays its first or second LOD link instead, and a link of `NONE` silences it (`CClientSoundArch::ResolveLOD`) |
+| `USE_3D_SOUNDS` | 0x77e | Values below `1.0` create sound archetypes as panned 2D sounds instead of 3D sounds. Read when a sound archetype is loaded ([ClientSoundArch.cpp:3175](../../src/Freelancer/Client/Common/Audio/ClientSoundArch.cpp#L3175)) |
+| `audio_music` | 0x539 | Music volume (`SetClientAudioMusicVolume`): the `0 ... 1` value becomes `10 * log2(v)` dB (0.5 gives -10 dB), floored at -96 dB, and is added to every music source ([ClientSoundArch.cpp:3211](../../src/Freelancer/Client/Common/Audio/ClientSoundArch.cpp#L3211)) |
+| `audio_ambient` | 0x584 | Ambient volume. The same conversion, added to every ambient source |
+| `audio_sfx` | 0x538 | Effects volume. The same conversion, added to every sound-effect source |
+| `audio_interface` | 0x583 | Interface-sound volume. The same conversion, added to every interface source outside space (interface sources are muted in space) |
+| `audio_voice` | 0x581 | Voice volume. The same conversion, added to every voice source |
+| `rtc_performance` | 0x656 | Passed to `RtcSlider::SetSlider` (real-time-cutscene performance). The value is compared with the thresholds of the `[RtcSlider]` file: a `set` entry is on when the value is at least its threshold, a `set_less` entry when it is below. The `fps_20_cap` and `fps_30_cap` entries select the frame cap that `RtcSlider::GetFpsCap` returns ([RTCSlider.cpp:48](../../src/Game/Common/Core/RTCSlider.cpp#L48)) |
+| `general_graphics` | – | Stored as an integer (`ftol`). Follows the graphics preset slider. The Options screen shows the preset slider at `v * 100` ([NNPreferences.cpp:2698](../../src/Freelancer/Client/NeuroNet/NNPreferences.cpp#L2698)) |
+| `advanced_graphics` | – | Flag: `v != 0`. Only written (as 0). No code reads it |
+| `default_graphics` | – | Stored as an integer (`ftol`). Machine-probe result (see below). *Defaults* on the Options screen sets the preset slider to `v * 100` ([NNPreferences.cpp:796](../../src/Freelancer/Client/NeuroNet/NNPreferences.cpp#L796)) |
 | `skip_transition_scripts` | 0x5d7 | `1.0` enables TRANSITION SCRIPTS in Options. Values below `0.5` skip eligible transition scripts and room camera movements by jumping to the final frame. |
-| `enable_tooltips` | 0x578 | `v > 0.5` (default on) |
-| `enable_rollover` | 0x579 | `v > 0.5` (default on) |
-| `cockpit` | 0x5da | `v > 0.5` shows the cockpit view |
-| `USE_DYNAMIC_COMM_HEAD` | 0x631 | Stored (animated comm-head slot) |
+| `enable_tooltips` | 0x578 | Tooltips are shown when `v >= 0.999` (default on) ([NNToolTipControl.cpp:407](../../src/Freelancer/Client/Interface/Controls/NNToolTipControl.cpp#L407)) |
+| `enable_rollover` | 0x579 | Rollover help is shown when `v >= 0.999` (default on) ([NNRolloverControl.cpp:40](../../src/Freelancer/Client/Interface/Controls/NNRolloverControl.cpp#L40)) |
+| `cockpit` | 0x5da | `v > 0.999` draws the cockpit mesh in the first-person view and adds head lag and roll ([FirstPersonCamera.cpp:392](../../src/Freelancer/Client/Space/Cameras/FirstPersonCamera.cpp#L392)) |
+| `USE_DYNAMIC_COMM_HEAD` | 0x631 | `v > 0` shows the animated speaker head in the comm window ([HUDComm.cpp:978](../../src/Freelancer/Client/Space/HUD/HUDComm.cpp#L978)) |
 | `DIFFICULTY_SCALE` | 0x57f | Stored (difficulty slot 6). The Options row is a four-step selector, `step * 0.5`: 0 "God Mode" (0.0), 1 "Easy" (0.5), 2 "Average" (1.0), 3 "Hard" (1.5). The stock screen never shows the row: a page shows rows 0..13 of its section and this row is index 18 of `[Video]`. In single player the value is sent to the server after login (`ReqDifficultyScale`), which clamps it to `0 ... 2` and multiplies by it the damage the player's own ship takes (hull, equipment, shield, collision groups, energy drain: five readers in Server.dll); damage dealt by the player, NPC behaviour, loot and rewards are not affected. Multiplayer sends nothing |
-| `autohide_maneuver_bar` | 0x613 | `v > 0.5` |
+| `autohide_maneuver_bar` | 0x613 | `v > 0.999` draws the maneuver bar only while the mouse is over its frame or tab ([HUD_Maneuvers.cpp:646](../../src/Freelancer/Client/Space/HUD/HUD_Maneuvers.cpp#L646)) |
 | `max_submitted_sounds` | 0x687 | Voice budget `int(v * 100 + 0.5)`. The `optlist.ini` default (32) is not what a first run ends with: the row carries a preset range `0,100`, so the final graphics preset sets it to the probe level times 100 (100 voices on a top machine). The mixer clamps the budget to `8 ... 0x80` |
 
 ### 3.3 First-run seeding
@@ -340,7 +340,7 @@ Source: `CLoginMgr::LoadConfig`, [LoginMgr.cpp:1516](../../src/Freelancer/Client
 
 ### 4.3 Data file loads
 
-Read by `LoadClientINIData` ([DataConfigProgress.cpp:175](../../src/Freelancer/Client/Core/DataConfigProgress.cpp#L175)). For each `[Data]` line below the value is a path. All of them except `fonts`, `rich_fonts` and `intro` (resolved by their own loader) are resolved with `GetFileSysPath(value, Data root)` first. Each key is read once per occurrence; **repeating a key loads another file** into the same registry (they accumulate). Other `[Data]` keys (archetypes, universe, ...) are handled by other modules ([freelancer-ini.md](freelancer-ini.md)).
+Read by `LoadClientINIData` ([DataConfigProgress.cpp:175](../../src/Freelancer/Client/Core/DataConfigProgress.cpp#L175)). For each `[Data]` line below the value is a path. All of them except `fonts`, `rich_fonts` and `intro` (resolved by their own loader) are resolved with `GetFileSysPath(value, Data root)` first. Each key is read once per occurrence; **repeating a key loads another file** into the same registry (they accumulate). Other modules read the other `[Data]` keys (archetypes, universe, ...) ([freelancer-ini.md](freelancer-ini.md)).
 
 | Section | Key | Loader | Format documented in |
 |---|---|---|---|
@@ -370,7 +370,7 @@ For `[Resources] DLL` a failed `LoadLibrary` logs an error but the slot is kept 
 |---|---|---|---|---|
 | `nickname` | string (≤127 chars) | empty | Name that UI definitions use in their `font = ...` keys; looked up case-insensitively, **first** font with the name wins ([FontImp.cpp:674](../../src/Freelancer/Client/Common/Fonts/FontImp.cpp#L674)). | [FontImp.cpp:612](../../src/Freelancer/Client/Common/Fonts/FontImp.cpp#L612) |
 | `font` | string (≤127 chars) | empty | GDI face name. | [FontImp.cpp:625](../../src/Freelancer/Client/Common/Fonts/FontImp.cpp#L625) |
-| `fixed_height` | number | `0.0` | Font height; the font is created non-bold, non-italic, non-underlined. Meaning of `0` is up to the font code; not validated. | [FontImp.cpp:638](../../src/Freelancer/Client/Common/Fonts/FontImp.cpp#L638) |
+| `fixed_height` | number | `0.0` | Font height as a fraction of the screen height ([FontImp.h:25](../../src/Freelancer/Client/Common/Fonts/FontImp.h#L25)). The font is created non-bold, non-italic, non-underlined. Not validated. | [FontImp.cpp:638](../../src/Freelancer/Client/Common/Fonts/FontImp.cpp#L638) |
 
 A font that cannot be created logs `failed to create FONT font <nickname>` and is skipped from the count; loading continues.
 
@@ -448,7 +448,7 @@ Not validated. The game cameras (`CockpitCamera`, `ThirdPersonCamera`, `TurretCa
 
 ### 7.2 Cockpit files
 
-The cockpit file name comes from the ship archetype: the client-side ship key `cockpit = <path>` ([CliArch.cpp:1106](../../src/Freelancer/Client/Common/CliArch.cpp#L1106), see [client-world-fx-archetypes.md](client-world-fx-archetypes.md)), resolved relative to Data. When the ship has no cockpit, the game logs `ship has no cockpit definition` and uses `cockpits\cockpit.ini` ([CockpitLoad.cpp:77](../../src/Freelancer/Client/Space/CockpitLoad.cpp#L77)). Four camera loaders read the same file in sequence. Each uses only its own section.
+The client-side ship archetype key `cockpit = <path>` ([CliArch.cpp:1106](../../src/Freelancer/Client/Common/CliArch.cpp#L1106), see [client-world-fx-archetypes.md](client-world-fx-archetypes.md)) names the cockpit file, relative to Data. When the ship has no cockpit, the game logs `ship has no cockpit definition` and uses `cockpits\cockpit.ini` ([CockpitLoad.cpp:77](../../src/Freelancer/Client/Space/CockpitLoad.cpp#L77)). Four camera loaders read the same file in sequence. Each uses only its own section.
 
 **First person** — `CFirstPersonCamera::Load` ([FirstPersonCamera.cpp:454](../../src/Freelancer/Client/Space/Cameras/FirstPersonCamera.cpp#L454)). A missing file logs a warning but loading goes on. A section `[Camera]` logs `no longer supported`.
 
@@ -460,16 +460,16 @@ The cockpit file name comes from the ship archetype: the client-side ship key `c
 
 After loading, the field of view of the cockpit camera must be 4:3 (`tan(half fovx) / tan(half fovy)` within 0.05 of 1.333) or `cockpit aspect ... is not PC-compatible?` is logged (warning only).
 
-**Third person** — `CThirdPersonCamera::Load` ([ThirdPersonCamera.cpp:904](../../src/Freelancer/Client/Space/Cameras/ThirdPersonCamera.cpp#L904)). No key is read. A `[ThirdPerson]` section logs `obsolete`; the chase-camera parameters come from the ship archetype (section 7.3). The same 4:3 check applies.
+**Third person** — `CThirdPersonCamera::Load` ([ThirdPersonCamera.cpp:904](../../src/Freelancer/Client/Space/Cameras/ThirdPersonCamera.cpp#L904)). No key is read. A `[ThirdPerson]` section logs `obsolete`. The ship archetype holds the chase-camera parameters (section 7.3). The same 4:3 check applies.
 
 **Turret** — `CTurretCamera::Load` ([TurretCamera.cpp:427](../../src/Freelancer/Client/Space/Cameras/TurretCamera.cpp#L427)). `[Turret]` logs `obsolete`.
 
 | Section | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|---|
 | `[TurretCamera]` | `tether` | number ×3 | `0, 5, 25` | Camera offset from the turret mount (x, y, z). | [TurretCamera.cpp:455](../../src/Freelancer/Client/Space/Cameras/TurretCamera.cpp#L455) |
-| `[TurretCamera]` | `yaw_rotate_speed` | number | `2.0` | Yaw rotation speed. | [TurretCamera.cpp:463](../../src/Freelancer/Client/Space/Cameras/TurretCamera.cpp#L463) |
-| `[TurretCamera]` | `pitch_rotate_speed` | number | `1.5` | Pitch rotation speed. | [TurretCamera.cpp:467](../../src/Freelancer/Client/Space/Cameras/TurretCamera.cpp#L467) |
-| `[TurretCamera]` | `accel_speed` | number | `5.0` | Smoothing/acceleration rate of the camera follow. | [TurretCamera.cpp:471](../../src/Freelancer/Client/Space/Cameras/TurretCamera.cpp#L471) |
+| `[TurretCamera]` | `yaw_rotate_speed` | number | `2.0` | Yaw speed of the turret view's target in radians per second, multiplied by the key rate, or, when the mouse steers (left button held or mouse flight locked, after 0.25 s), by the cursor's offset from the screen centre (1 at the left or right edge). The camera then eases toward the target at `accel_speed` ([TurretCamera.cpp:214](../../src/Freelancer/Client/Space/Cameras/TurretCamera.cpp#L214)). | [TurretCamera.cpp:463](../../src/Freelancer/Client/Space/Cameras/TurretCamera.cpp#L463) |
+| `[TurretCamera]` | `pitch_rotate_speed` | number | `1.5` | Pitch speed of the target in radians per second, scaled the same way (cursor offset 1 at the top or bottom edge). | [TurretCamera.cpp:467](../../src/Freelancer/Client/Space/Cameras/TurretCamera.cpp#L467) |
+| `[TurretCamera]` | `accel_speed` | number | `5.0` | Easing rate: each frame the camera yaw and pitch move the fraction `dt * accel_speed` of the way to their targets, and reach them when that fraction exceeds 1 ([TurretCamera.cpp:274](../../src/Freelancer/Client/Space/Cameras/TurretCamera.cpp#L274)). | [TurretCamera.cpp:471](../../src/Freelancer/Client/Space/Cameras/TurretCamera.cpp#L471) |
 
 **Rear view** — `CRearViewCamera::Load` ([RearViewCamera.cpp:95](../../src/Freelancer/Client/Space/Cameras/RearViewCamera.cpp#L95)). `[RearView]` logs `obsolete`.
 
@@ -479,7 +479,7 @@ After loading, the field of view of the cockpit camera must be 4:3 (`tan(half fo
 
 ### 7.3 Ship archetype camera keys
 
-Adjust the chase camera per ship in `shiparch.ini`. The [ship keys and defaults](client-world-fx-archetypes.md#3-ship) cover camera offset, turn limits and smoothing. [`CCliShipArchetype::Read`](../../src/Freelancer/Client/Common/CliArch.cpp#L1089) reads them.
+[`CCliShipArchetype::Read`](../../src/Freelancer/Client/Common/CliArch.cpp#L1089) reads the per-ship chase-camera keys of `shiparch.ini` (camera offset, turn limits and smoothing), listed under [ship keys and defaults](client-world-fx-archetypes.md#3-ship).
 
 ---
 
@@ -490,10 +490,10 @@ Adjust the chase camera per ship in `shiparch.ini`. The [ship keys and defaults]
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
 | `TgaPath` | string (≤63 chars) | empty | Directory/prefix of the intro images. | [DataConfigProgress.cpp:78](../../src/Freelancer/Client/Core/DataConfigProgress.cpp#L78) |
-| `ScreenType` | string (≤63) | empty | Image name for the type screen. | [DataConfigProgress.cpp:80](../../src/Freelancer/Client/Core/DataConfigProgress.cpp#L80) |
-| `ScreenExit` | string (≤63) | empty | Exit screen image. | [DataConfigProgress.cpp:82](../../src/Freelancer/Client/Core/DataConfigProgress.cpp#L82) |
-| `ScreenReset` | string (≤63) | empty | Reset screen image. | [DataConfigProgress.cpp:84](../../src/Freelancer/Client/Core/DataConfigProgress.cpp#L84) |
-| `Screen1` ... `Screen4` | string (≤63) | empty | The four selectable intro screens (the code picks a base index 0, 1 or 2 at random after loading). | [DataConfigProgress.cpp:86](../../src/Freelancer/Client/Core/DataConfigProgress.cpp#L86) |
-| `bDrawScripts` | bool | `true` | `true`/`1`/`false`/`0`. | [DataConfigProgress.cpp:94](../../src/Freelancer/Client/Core/DataConfigProgress.cpp#L94) |
+| `ScreenType` | string (≤63) | empty | Stored. No code reads it. | [DataConfigProgress.cpp:80](../../src/Freelancer/Client/Core/DataConfigProgress.cpp#L80) |
+| `ScreenExit` | string (≤63) | empty | Stored. No code reads it. | [DataConfigProgress.cpp:82](../../src/Freelancer/Client/Core/DataConfigProgress.cpp#L82) |
+| `ScreenReset` | string (≤63) | empty | Stored. No code reads it. | [DataConfigProgress.cpp:84](../../src/Freelancer/Client/Core/DataConfigProgress.cpp#L84) |
+| `Screen1` ... `Screen4` | string (≤63) | empty | Stored. No code reads them. | [DataConfigProgress.cpp:86](../../src/Freelancer/Client/Core/DataConfigProgress.cpp#L86) |
+| `bDrawScripts` | bool | `true` | `true`/`1`/`false`/`0`. `true` loads an intro base (`Intro<n>_Base`, picked at random after loading) behind the main menu and runs its scripts; `false` shows the main menu without it. | [DataConfigProgress.cpp:94](../../src/Freelancer/Client/Core/DataConfigProgress.cpp#L94), [MenuNavState.cpp:1092](../../src/Freelancer/Client/Interface/Pages/MenuNavState.cpp#L1092) |
 
 Any other key logs `unknown ini parameter`. A key that is absent keeps its previous value, so the file can be loaded more than once.

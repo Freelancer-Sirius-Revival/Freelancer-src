@@ -1,10 +1,10 @@
 # system.dll: SystemContainer
 
-`system.dll` is a DACOM aggregate that owns the components of the `[System]` section of `DACOM.INI` (the render pipeline, sound, textures, Alchemy and others). `DALib::Startup` creates one instance and obtains the engine interfaces from it through `QueryInterface`.
+`system.dll` is a DACOM aggregate that owns the components of the `[System]` section of `DACOM.INI` (the render pipeline, sound, textures, Alchemy and others). `DALib::Startup` creates one instance and obtains the engine interfaces from it through `QueryInterface`. This page documents the descriptor, the object layout, the interfaces and the loading of the `[System]` components.
 
 Function comments in `src/Engine/System/SystemContainer.cpp` list the original slot addresses.
 
-The DLL has no named PE exports. Only `DllMain` exists. It registers the `"SystemContainer"` factory with `ICOManager` at priority `0x40000000`. The factory answers QI only for `"1.11_IComponentFactory"` (case-sensitive comparison, including the NUL).
+The DLL has no named PE exports. `DllMain` registers the `"SystemContainer"` factory with `ICOManager` at priority `0x40000000`. The factory answers QI only for `"1.11_IComponentFactory"` (case-sensitive comparison, including the NUL).
 
 ## Creation descriptor (`0x14` bytes)
 
@@ -16,7 +16,7 @@ The DLL has no named PE exports. Only `DllMain` exists. It registers the `"Syste
 
 Out of memory gives `0xFFFFFFFC`.
 
-This is `AggDesc14` from `src/include/DACOM/DACOM.h`, the 0x14 descriptor that every aggregating factory reads. The flat two-field `Aggdesc` is for ordinary factories.
+This is `AggregatedComponentDesc` from `src/include/DACOM/DACOM.h`, the 0x14 descriptor that every aggregating factory reads. The two-field `ComponentDesc` is for ordinary factories.
 
 ## Object (`0x28` bytes, `calloc`)
 
@@ -38,7 +38,7 @@ A child node (`0x14` bytes) holds `Next`, the inner `IUnknown*`, the created obj
 
 - `IAggregateComponent::Initialize` and `Shutdown` walk the children. If `Initialize` fails, the child is removed from the list. The original child DLLs implement only `IAggregateComponent`. None contains the string `ISystemComponent`, so `Shutdown` has no effect in Freelancer. `DALib::Shutdown` releases Pipeline and Sound and calls `ICOManager::Shutdown`.
 - `ISystemContainer` has `LoadSystemComponents`, `UnloadSystemComponents` and `AddComponent(AGGDESC*)`.
-- `IDAConnectionPointContainer` has two methods with two pointer arguments each. They are not `Advise` and `Unadvise`, and not OLE `EnumConnectionPoints`. Both iterate over the children and stop at the first success. If none succeeds, the lookup gives `-1` and the second method gives `1`. No child has such a facet, and nothing in Freelancer calls them. The names `FindConnectionPoint` and `EnumConnectionPoints` come from the argument count, and the purpose of the second method is not known beyond that.
+- `IDAConnectionPointContainer` has two methods with two pointer arguments each. They are not `Advise` and `Unadvise`, and not OLE `EnumConnectionPoints`. Both iterate over the children and stop at the first success. If none succeeds, the lookup gives `-1` and the second method gives `1`. No child has such a facet, and nothing in Freelancer calls them. The decomp names them `FindConnectionPoint` and `EnumConnectionPoints` after their argument count. The purpose of the second method is unknown.
 
 ## Loading components
 
@@ -49,7 +49,7 @@ A child node (`0x14` bytes) holds `Next`, the inner `IUnknown*`, the created obj
 3. For each non-empty line, `CreateInstance(name)` with the container as the outer unknown, and a NOTICE through `FDUMP` ("Loading '%s' [%s] returned %s").
 4. If the container is not aggregated, its `Initialize` is called at the end. It initialises the children.
 
-The original does not call `CloseSection`. If QI or `OpenSection` fails, the function returns OK, creates no children and does not set `m_Loaded`. If `DALib` receives null Pipeline and Sound pointers, check the parser and the `[System]` section first.
+The original does not call `CloseSection`. If QI or `OpenSection` fails, the function returns OK, creates no children and does not set `m_Loaded`, so the Pipeline and Sound pointers of `DALib` stay null.
 
 The components of the `[System]` section are set in `bin/DACOM.INI` (VMeshLibrary, DirectX9, SoundManager, SoundStreamer, TextureLibrary, MaterialAnimation, MaterialBatcher, Alchemy, FxRuntime).
 

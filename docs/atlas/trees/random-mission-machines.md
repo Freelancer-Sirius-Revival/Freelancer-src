@@ -5,7 +5,7 @@ icon: fleet
 root: CMessageHandler
 subjects: [random-missions-and-population]
 ---
-[[CDestroyMission]] creates a [[CRmVignetteMachine]] for each offer. Three subordinate state machines track ships, solars and loot. They exchange messages through a router, and triggers advance the mission. Offer components supply dialogue and objectives for each stage. See the [mission object hierarchy](#/tree/mission-objects) for the controller behind [[CRandomMissionObject]].
+[[CDestroyMission]] creates a [[CRmVignetteMachine]] for each offer. Three subordinate state machines track ships, solars and loot. They exchange messages through a router, and triggers advance the mission. Offer components store the dialogue and objectives of each stage. [[CRandomMissionObject]], the mission controller, is also part of the [mission object hierarchy](#/tree/mission-objects).
 
 ## Classes
 - [[CMessageHandler]] (network): registers with the router and sends immediate or delayed messages.

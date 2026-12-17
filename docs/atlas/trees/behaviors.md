@@ -5,7 +5,7 @@ icon: ai
 root: CBehavior
 subjects: [ai-and-npcs, flight-and-docking]
 ---
-Each tick, the ship's [[IBehaviorManager]] sends commands to one active behavior. Most behaviors combine smaller actions called ideas (move, face, afterburner, dodge). The pilot's personality supplies their parameters.
+Each tick, the ship's [[IBehaviorManager]] sends commands to one active behavior. Most behaviors combine smaller actions called ideas (move, face, afterburner, dodge). The pilot's personality sets their parameters.
 
 ## Classes
 - [[CBehavior]] (ai): receives commands and tracks the ship and behavior manager.

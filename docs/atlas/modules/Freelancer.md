@@ -6,11 +6,11 @@ subjects: [hud-and-interface, rendering, flight-and-docking]
 
 ## Entry points
 - [[WinMain]]: command-line parsing, engine startup and the frame loop.
-- [[InitializeEngine]]: brings up the engine DLLs, the render device and the game data.
+- [[InitializeEngine]]: starts the engine DLLs and the render pipeline and loads the game data.
 - [[TickClientFrame]]: advances timers, runs the single-player server and updates the active screen.
 - [[CSpaceApp::Update]]: runs the flight frame and handles landing or system changes before presentation.
 - [[CSpaceApp::UpdateSpaceSimulation]]: advances objects and physics, then updates docking and the camera.
 - [[CSpaceApp::DrawSpaceFrame]]: samples steering for the next update and draws space and the interface.
 - [[CClientGameobj]]: client representation of a space object.
 - [[CWin3D]]: the root of the interface tree.
-- [[src/Freelancer/Client/Space/IClientS.cpp]]: handles incoming server messages during flight.
+- [[src/Freelancer/Client/Space/IClientS.cpp]]: the `IClient` calls that create, update, damage and destroy objects in space.

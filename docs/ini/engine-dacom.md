@@ -31,7 +31,7 @@ Source files: [DACOM.cpp](../../src/Engine/DACOM/DACOM.cpp), [INIParser.cpp](../
 * The first `=` separates the key from the value. Additional equals signs belong to the value. On both sides, runs of spaces and tabs collapse to one space. Each side can hold about 1 KB.
 * A line without `=` is a bare key with no value (the form used for the DLL names in `[Libraries]` and the component names in `[System]`, `[Engine]`, `[RenderManager]`).
 * `@include <file>` reads another file at that point. Relative paths start in the directory containing the include directive. The parser silently skips a missing file.
-* A key before the first section header dereferences a null section and crashes (retail behaviour). A stray `]` or unexpected token triggers a debug break.
+* A key before the first section header dereferences a null section and crashes (as in the original). A stray `]` or unexpected token triggers a debug break.
 
 **Lookup rules.**
 
@@ -39,7 +39,7 @@ Source files: [DACOM.cpp](../../src/Engine/DACOM/DACOM.cpp), [INIParser.cpp](../
 * `ReadLine(section, index, buffer, size)` returns one line by zero-based index as `key = value` or a bare key. Lines retain file order and duplicates.
 * `GetString(section, key, buffer, size)` copies the **first** matching value and returns its length. Matching ignores case. Missing keys, bare keys and empty values (`Key =`) all return 0.
 
-* `OpenSection` only answers when its flags argument is 3 (every caller passes 3).
+* `OpenSection` returns a section only when its flags argument is 3 (every caller passes 3).
 * A second, private interface `IProfileParser2` (load from memory, enumerate sections and keys) exists inside `dacom.dll`; it is used only by `SetINIConfig` with flag 2 (the argument is then the INI text itself). The repository's `luaprofile.dll` is an alternative `IProfileParser` implementation (section 14).
 
 ### 1.1 The "numeric value" parser shared by the engine modules
@@ -72,8 +72,8 @@ Read by `CFCOManager::LoadConfiguration` ([DACOM.cpp](../../src/Engine/DACOM/DAC
 
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
-| `DllPath` | path | none (empty: `SearchPath` uses its default order: exe directory, system directories, `PATH`) | Directory searched for the DLLs named in `[Libraries]`. An absolute value (first character `\` or `/`, or second character `:`) is used as is. Any other value is relative to the **directory of the executable**: leading `.\` (or `./`) segments are skipped and each leading `..\` (or `../`) climbs one directory, then the remainder is appended (`.\` gives the exe directory itself). A relative value that starts with `.` but is not one of those forms (for example `.x` or a lone `.`) never advances and **hangs** (retail behaviour). | [DACOM.cpp](../../src/Engine/DACOM/DACOM.cpp#L610) |
-| `IgnoreDACOMEnv` | bool | false | Controls whether the environment variable `DACOM` may replace `DllPath`. A value whose first four characters are `true` (case-insensitive, so `trueish` also counts) ignores the variable. A value that does not start with `false` and whose `atoi` is non-zero (for example `1`) also ignores it. Everything else, including `yes` and an empty value, leaves the variable active. | [DACOM.cpp](../../src/Engine/DACOM/DACOM.cpp#L676) |
+| `DllPath` | path | none (empty: `SearchPath` uses its default order: exe directory, system directories, `PATH`) | Directory searched for the DLLs named in `[Libraries]`. An absolute value (first character `\` or `/`, or second character `:`) is used as is. Any other value is relative to the **directory of the executable**: leading `.\` (or `./`) segments are skipped and each leading `..\` (or `../`) climbs one directory, then the remainder is appended (`.\` gives the exe directory itself). A relative value that starts with `.` but is not one of those forms (for example `.x` or a lone `.`) never advances and **hangs** (as in the original). | [DACOM.cpp](../../src/Engine/DACOM/DACOM.cpp#L610) |
+| `IgnoreDACOMEnv` | bool | false | When enabled, the `DACOM` environment variable does not replace `DllPath`. A value whose first four characters are `true` (case-insensitive, so `trueish` also counts) ignores the variable. A value that does not start with `false` and whose `atoi` is non-zero (for example `1`) also ignores it. Everything else, including `yes` and an empty value, leaves the variable active. | [DACOM.cpp](../../src/Engine/DACOM/DACOM.cpp#L676) |
 
 The [`DACOM` environment variable](../../src/Engine/DACOM/DACOM.cpp#L687) replaces `DllPath` unless `IgnoreDACOMEnv` is enabled.
 
@@ -141,7 +141,7 @@ Read by `TriMeshPluginReadProfile` ([TriMesh.cpp](../../src/Engine/RendComp/TriM
 
 ## 8. `[RenderPipeline]` (RP9, the Direct3D 9 pipeline)
 
-The section name is `RenderPipeline` unless `[System]` says `DirectX9 = OtherName` (section 5). The keys are those of retail's RP8 (Direct3D 8) pipeline, read in the same order. All keys are read once in `CDirectX9::Startup` ([RP9.cpp](../../src/Engine/RP9/RP9.cpp#L2016)) with the retail integer parser (1.1) unless stated. `Pipeline->Startup(nullptr)` is how the client starts it.
+The section name is `RenderPipeline` unless `[System]` says `DirectX9 = OtherName` (section 5). The keys are those of the original RP8 (Direct3D 8) pipeline, read in the same order. All keys are read once in `CDirectX9::Startup` ([RP9.cpp](../../src/Engine/RP9/RP9.cpp#L2016)) with the retail integer parser (1.1) unless stated. The client starts the pipeline with `Pipeline->Startup(nullptr)`.
 
 ### 8.1 Device creation and flags
 
@@ -157,9 +157,9 @@ The section name is `RenderPipeline` unless `[System]` says `DirectX9 = OtherNam
 | `SOFTWARE_VERTEXPROCESSING` | bool | 0 | Checked first: non-zero selects software vertex processing (0x20). | [RP9.cpp](../../src/Engine/RP9/RP9.cpp#L2066) |
 | `MIXED_VERTEXPROCESSING` | bool | 0 | Checked only if the software key is 0: non-zero selects mixed (0x80). | same |
 | `HARDWARE_VERTEXPROCESSING` | bool | 0 | Read, but **hardware processing (0x40) is chosen whenever neither of the two keys above is non-zero, whatever this key says.** The vertex-processing keys are mutually exclusive in this priority order. | same |
-| `LOCKABLE_BACKBUFFER` | bool | 0 | Allow locking the back buffer. (The retail `DACOM.INI` comment misspells it `LOCAKABLE_BACKBUFFER`; the misspelling is never read.) | [RP9.cpp](../../src/Engine/RP9/RP9.cpp#L2082) |
-| `USE_SYSLOCK` | bool | 0 | Take the Windows-wide lock while resources are in use. | same |
-| `HANDLE_SWAPLOSS` | bool | **1** | Handle device loss inside the pipeline. | same |
+| `LOCKABLE_BACKBUFFER` | bool | 0 | Non-zero creates the back buffer with `D3DPRESENTFLAG_LOCKABLE_BACKBUFFER` and without multisampling; `LockBuffer` fails without it ([RP9.cpp](../../src/Engine/RP9/RP9.cpp#L2494)). (The comment in the original `DACOM.INI` misspells it `LOCAKABLE_BACKBUFFER`; the misspelling is never read.) | [RP9.cpp](../../src/Engine/RP9/RP9.cpp#L2082) |
+| `USE_SYSLOCK` | bool | 0 | 0 adds `D3DLOCK_NOSYSLOCK` to texture and buffer locks. | same |
+| `HANDLE_SWAPLOSS` | bool | **1** | Non-zero: when `Present` and then `TestCooperativeLevel` return `D3DERR_DEVICELOST`, the pipeline re-creates its buffers ([RP9.cpp](../../src/Engine/RP9/RP9.cpp#L2719)). | same |
 
 ### 8.2 Pipeline properties (read for every entry, default applies when absent)
 
@@ -190,8 +190,8 @@ Every name below is read and applied as the initial value of the Direct3D render
 Notes:
 
 * `LIGHTING` is **read twice by name**: once as a pipeline property (8.2, default 1) and once as the render state (default 0). A single `LIGHTING =` line therefore sets both. `TEXTURE`, `TEXTURE_LOD` etc. are not render-state names and appear only once.
-* Per-texture-stage states (`COLOROP`, `ALPHAOP`, `COLORARG1/2`, `ADDRESSU/V`, ...) have built-in defaults and are **not read from this file** (the stage maps are filled only with their defaults). The default magnification and minification filters and the anisotropy of every stage come from `[Graphics]` keys of [decomp_extended.ini](decomp_extended.md) (`texture_mag_filter`, `texture_min_filter`, `max_anisotropy`).
-* Keys that are listed in the retail `DACOM.INI` as comments, for example `DEVICE_GAMMA`, are not read by this code.
+* Per-texture-stage states (`COLOROP`, `ALPHAOP`, `COLORARG1/2`, `ADDRESSU/V`, ...) have built-in defaults and are **not read from this file** (the stage maps are filled only with their defaults). The `[Graphics]` keys `texture_mag_filter`, `texture_min_filter` and `max_anisotropy` of [decomp_extended.ini](decomp_extended.md) set the default magnification and minification filters and the anisotropy of every stage.
+* Keys that are listed in the original `DACOM.INI` as comments, for example `DEVICE_GAMMA`, are not read by this code.
 
 ### 8.5 `[TextureFormatClasses]` (optional)
 
@@ -206,7 +206,7 @@ Read by `CDirectX9::PopulateFormatCatalog` ([RP9.cpp](../../src/Engine/RP9/RP9.c
 
 ## 9. `[SoundManager]` and `[AudioProperties]`
 
-Read in `CSoundManager::StartupDevice` ([SoundManager.cpp](../../src/Engine/SoundManager/SoundManager.cpp#L2791)). `DALib::Startup` passes `SOUND_FLAG_HW2D | SOUND_FLAG_HW3D | SOUND_FLAG_RIGHT_HANDED | SOUND_FLAG_ALG_LIGHT` (0x113) to `StartupDevice`. These flags set the defaults below. They enable 2D and 3D hardware, select the `LIGHT` software algorithm and use right-handed coordinates. `useEAX`, `createAll2DInSoftware` and `useNoHW` start disabled. Integer keys use the retail integer parser (1.1).
+Read in `CSoundManager::StartupDevice` ([SoundManager.cpp](../../src/Engine/SoundManager/SoundManager.cpp#L2791)). `DALib::Startup` passes `SOUND_FLAG_HW2D | SOUND_FLAG_HW3D | SOUND_FLAG_RIGHT_HANDED | SOUND_FLAG_ALG_LIGHT` (0x113) to `StartupDevice`, so the defaults below enable 2D and 3D hardware, select the `LIGHT` software algorithm and use right-handed coordinates. `useEAX`, `createAll2DInSoftware` and `useNoHW` start disabled. Integer keys use the retail integer parser (1.1).
 
 ### 9.1 `[SoundManager]`
 
@@ -217,7 +217,7 @@ Read in `CSoundManager::StartupDevice` ([SoundManager.cpp](../../src/Engine/Soun
 | `useNoHW` | bool | 0 | Non-zero forces both hardware buffer kinds off (clears `use2DHW` and `use3DHW` before they are read, so they then default to 0). | [SoundManager.cpp](../../src/Engine/SoundManager/SoundManager.cpp#L2999) |
 | `rightHandedCoordinates` | bool | 1 | Right-handed coordinate system; when set the manager also uses a coordinate scale of -1. | [SoundManager.cpp](../../src/Engine/SoundManager/SoundManager.cpp#L3012) |
 | `createAll2DInSoftware` | bool | 0 | Create every 2D sound as a software buffer. | [SoundManager.cpp](../../src/Engine/SoundManager/SoundManager.cpp#L3022) |
-| `speakerConfiguration` | int | not applied | Applied after the device is created **only if the key is present with a non-empty value**. The retail comment lists `HEADPHONES 1, STEREO 2, QUAD 7, SURROUND 8` (the DirectSound speaker configuration values). Not validated. | [SoundManager.cpp](../../src/Engine/SoundManager/SoundManager.cpp#L3045) |
+| `speakerConfiguration` | int | not applied | Applied after the device is created **only if the key is present with a non-empty value**. The comment in the original file lists `HEADPHONES 1, STEREO 2, QUAD 7, SURROUND 8` (the DirectSound speaker configuration values). Not validated. | [SoundManager.cpp](../../src/Engine/SoundManager/SoundManager.cpp#L3045) |
 | `maxSoundChannels` | int | 0 (automatic) | Maximum simultaneous sounds. 0 means "derive from the hardware": the larger of the free hardware 3D and mixing buffers, but at least 8, and unchanged when the card reports none. | [SoundManager.cpp](../../src/Engine/SoundManager/SoundManager.cpp#L3058) |
 | `use2DHW` | bool | 1 | Use hardware 2D buffers. | [SoundManager.cpp](../../src/Engine/SoundManager/SoundManager.cpp#L3061) |
 | `use3DHW` | bool | 1 | Use hardware 3D buffers. | [SoundManager.cpp](../../src/Engine/SoundManager/SoundManager.cpp#L3067) |
@@ -259,9 +259,9 @@ Read by `ApplyAlchemyINIAndPools` ([AppearancePool.cpp](../../src/Engine/Alchemy
 | `FxOrientedAppearance.poolSize` | int | 1000 | Oriented particles. | [AppearancePool.cpp](../../src/Engine/Alchemy/AppearancePool.cpp#L565) |
 | `FLDustAppearance.poolSize` | int | 1000 | Dust particles (custom appearance). | [AppearancePool.cpp](../../src/Engine/Alchemy/AppearancePool.cpp#L567) |
 | `FLBeamAppearance.poolSize` | int | 1000 | Beam segments (5 vertices and 24 indices each). | [AppearancePool.cpp](../../src/Engine/Alchemy/AppearancePool.cpp#L569) |
-| `Alchemy.useMaterialBatcher` | bool | 1 (read, then discarded) | The key is read but its value has no effect (as in the retail code). | [AppearancePool.cpp](../../src/Engine/Alchemy/AppearancePool.cpp#L571) |
+| `Alchemy.useMaterialBatcher` | bool | 1 (read, then discarded) | The key is read but its value has no effect (as in the original). | [AppearancePool.cpp](../../src/Engine/Alchemy/AppearancePool.cpp#L571) |
 
-Retail comments mention `Alchemy.maxVertices` / `Alchemy.maxIndices`; they are only commented-out hints and are not read.
+Comments in the original file mention `Alchemy.maxVertices` / `Alchemy.maxIndices`; the code does not read these keys.
 
 ---
 
@@ -310,7 +310,7 @@ Read by `CMaterialLibrary::ParseMaterialMap` ([MaterialLibrary.cpp](../../src/En
 
 ### 12.4 `[TextureLibrary]`
 
-Read in the `CTextureLibrary` start-up ([TextureLibrary.cpp](../../src/Engine/Shading/TextureLibrary.cpp#L635)) with the retail integer parser. A retail comment in `DACOM.INI` states that the client's `PerfOptions.ini` overrides these settings (see [client-ui-config.md](client-ui-config.md)).
+Read in the `CTextureLibrary` start-up ([TextureLibrary.cpp](../../src/Engine/Shading/TextureLibrary.cpp#L635)) with the retail integer parser. A comment in the original `DACOM.INI` states that the client's `PerfOptions.ini` overrides these settings (see [client-ui-config.md](client-ui-config.md)).
 
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
@@ -329,7 +329,7 @@ Read by `FormatMapLoadFromParser` ([TextureLibrary.cpp](../../src/Engine/Shading
 
 ## 13. `dacomsrv.ini` (server)
 
-The [server configuration](../../bin/dacomsrv.ini) uses the same syntax as the client. List each DLL and component on a separate line, as in this excerpt.
+The [server configuration](../../bin/dacomsrv.ini) uses the same syntax as the client file. Excerpt:
 
 ```ini
 @include FL_Dev.ini
@@ -372,12 +372,12 @@ The repository omits `FL_Dev.ini`, so DACOM skips the include. The original serv
 
 [The development configuration](../../bin/DACOM.INI) uses the defaults in this reference for omitted keys.
 
-* `[RenderPipeline]` sets `HANDLE_SWAPLOSS = false`, overriding the default of 1. `USE_SYSLOCK = false` and `HARDWARE_VERTEXPROCESSING = true` preserve the default behaviour.
+* `[RenderPipeline]` sets `HANDLE_SWAPLOSS = false`, overriding the default of 1. `USE_SYSLOCK = false` and `HARDWARE_VERTEXPROCESSING = true` have the same effect as the defaults.
 * `[Alchemy]` changes seven of the eight default pool sizes. `FxBasicAppearance.poolSize` stays at 1000 and `FxOrientedAppearance.poolSize = 0` disables its pool.
 * Uncommenting `DEVICE_GAMMA`, `LOCAKABLE_BACKBUFFER` (spelled this way in the original file), `Alchemy.maxVertices` or `Alchemy.maxIndices` has no effect.
 * If no loaded library registers a component listed under `[System]`, the manager logs `FAILED` and skips that component.
 
-The client reads `PerfOptions.ini`, `freelancer.ini` and the game data separately. Keep `JFLP.dll` and `HudShift.dll` out of `[Libraries]` in `bin/DACOM.INI`. Both patch fixed addresses in the original binaries.
+The client reads `PerfOptions.ini`, `freelancer.ini` and the game data separately. Keep `JFLP.dll` and `HudShift.dll` out of `[Libraries]` in `bin/DACOM.INI` because both patch fixed addresses in the original binaries.
 
 ## See also
 

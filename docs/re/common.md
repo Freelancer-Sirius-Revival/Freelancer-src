@@ -1,8 +1,8 @@
 ﻿# Common.dll: shared game data and object library
 
-The client and server both use `Common.dll` to generate IDs, read INI files and load game data (archetypes, goods, the universe, reputation, costumes and rooms). The library defines ships and equipment, wraps the physics engine and exposes a shared AI interface to Server and Content.
+The client and server both use `Common.dll` to generate IDs, read INI files and load game data (archetypes, goods, the universe, reputation, costumes and rooms). The library defines ships and equipment, wraps the physics engine and exposes a shared AI interface to Server and Content. This page documents its linking conventions, source layout, loaders and data formats.
 
-Function comments in `src/Game/Common` include implementation details and original addresses. See [fixed defects](../retail_bugs_fixed.md) and [preserved defects](../retail_bugs_kept.md).
+Function comments in `src/Game/Common` include implementation details and original addresses. See [fixed bugs](../retail_bugs_fixed.md) and [kept bugs](../retail_bugs_kept.md).
 
 Related pages: [common_archetype.md](common_archetype.md) (archetypes and client companions), [common_physys.md](common_physys.md) (physics), [cross_dll_protocol.md](../cross_dll_protocol.md). The `IBehaviorManager` and `IObjInspect` interfaces are declared in `src/include/Common/IBehaviorManager.h` and `IObjInspect.h` (both reached through `IObjInspectImpl.h`).
 
@@ -35,10 +35,10 @@ Each translation unit covers one class or a group of classes that shared a `.cpp
 
 `DataConfig::Startup(iniPath, ICliObjFactory*, CProgressCB*)` opens `freelancer.ini` and its `[Data]` section, and calls a loader for every key.
 
-- **DataConfig processes keys in file order.** The dispatcher is a chain of `IsValue` tests, which are case-insensitive. The original puts `solar` before `universe` because `Universe` looks at the `OBJECT_TYPE` of solars.
+- DataConfig processes keys in file order through a chain of case-insensitive `IsValue` tests. The stock `freelancer.ini` lists `solar` before `universe` because `Universe` reads the `OBJECT_TYPE` of solar archetypes.
 - A return value of `0` is success. `1` means that `CProgressCB` asked to abort the loading.
 - A repeated `startup` only increments the reference count.
-- DataConfig calls `CProgressCB` before dispatching each `[Data]` value. The client uses this callback to handle `HUD=`, fonts and sounds outside Common. The client passes an `ICliObjFactory`. Server passes `nullptr`.
+- DataConfig calls `CProgressCB` before dispatching each `[Data]` value. The client passes an `ICliObjFactory` and uses the callback to handle `HUD=`, fonts and sounds outside Common. Server passes `nullptr` for both.
 - After a successful `open`, `AI\state_graph.db` is always loaded.
 
 | `[Data]` key | Loader | Note |
@@ -71,7 +71,7 @@ DataConfig ignores the other keys (`fonts`, `sounds`, `voices`, `effects`, `HUD`
 
 - Section and key names are compared case-insensitively.
 - The parameters of a value are a comma-separated list (`GetValueString(i)`). `IsValueEmpty(i)` checks for an empty parameter.
-- The pointer from `GetValueString` is valid only until the next `ReadValue()`. Loaders must copy strings before reading the next value. Reusing the pointer previously broke costume and room loading.
+- The pointer from `GetValueString` is valid only until the next `ReadValue()`, so loaders copy the string before reading the next value.
 - The original writes into several 0x100-byte buffers without bounds. The decomp keeps whole strings and truncates only beyond large limits (see the comments on the buffers in `src/Game/Common/INI/INIReader.cpp`).
 - In the original `INI_Reader`, the text reader starts at `+0`, the binary reader at `+0x1428` and the format flag at `+0x1564`. In the decomp, use `m_Text`, `m_Bini` and `m_BiniFlag`.
 
@@ -89,14 +89,14 @@ Related functions:
 - `GetUserDataPath` (`Documents\My Games\Freelancer`).
 - `GetUserLocalDataPath` (`%LOCALAPPDATA%\Freelancer`).
 - `GetScreenShotPath` (`Pictures\FreelancerShots`).
-- `DAEngine_create_filesystem`, `release_filesystem` and `open_filesystem` (a child `IFileSystem` of `Data`; for `.utf` and `.ale` the DOS implementation hands the file over to the UTF implementation).
+- `DAEngine_create_filesystem`, `release_filesystem` and `open_filesystem` (a child `IFileSystem` of `Data`; the DOS implementation passes `.utf` and `.ale` files to the UTF implementation).
 
 ## Archetypes
 
 See [common_archetype.md](common_archetype.md) for details. In short:
 
 - `Archetype::Load*` parse the INI into `ArchDB` databases keyed by `CreateID(nickname)`.
-- Every object gets a client companion (`ICliObj`) from `ICliObjFactory`.
+- On the client, `ICliObjFactory` gives each ship, solar, equipment, asteroid and simple record a client companion (`ICliObj`).
 - The mesh is loaded later through `CRootArchetype::Load`.
 - The `.sur` file next to the mesh holds the physical parts (`PhyArch`): `"vers"`/float 2.0, then for each part an id and the chunks `surf` (IVP shell), `exts` (min/max), `!fxd` and `hpid` (hardpoint list).
 
@@ -133,7 +133,7 @@ Queries: `get_system`, `get_base`, `get_zone` (+`_id`), `GetFirst/NextSystem/Bas
 
 `RoomData` reads the room INI when first used (`load()` runs once). The sections are `[Room]`/`[Room_Info]`, `[Camera]`, `[Sound]`, `[CharacterPlacement]`, `[PlayerShipPlacement]`, `[ForSaleShipPlacement]`, `[Hotspot]` and `[FlashlightSet]`.
 
-The set of room objects comes from the Thorn scene (`set_script`). The entity types are COMPOUND=1, DEFORMABLE=2, CAMERA=3, LIGHT=5 and SETPOINT=7. A setpoint name has the form `zs|zg _ pc|npc|rpc|none _ segment _ zone [_ suffix]`, for example `zs_pc_MainHall_00_Desk`.
+The Thorn scene named by `set_script` defines the room objects. The entity types are COMPOUND=1, DEFORMABLE=2, CAMERA=3, LIGHT=5 and SETPOINT=7. A setpoint name has the form `zs|zg _ pc|npc|rpc|none _ segment _ zone [_ suffix]`, for example `zs_pc_MainHall_00_Desk`.
 
 Old sections and keys (`mesh`, `background_script*`, `[Light]`, `[Fog]`, and others) are accepted with a warning.
 
@@ -148,7 +148,7 @@ Old sections and keys (`mesh`, `background_script*`, `[Light]`, `[Fog]`, and oth
 ## NewChar, RtcSlider, StateGraph
 
 - **NewCharDB** (`NewChar::g_TheDB`): the sections are `[Faction]` (`nickname`, `rep_group`, `base`, `package`, `pilot`), `[Package]` (`nickname`, `strid_name/desc`, `ship`, `loadout`, `money`) and `[Pilot]` (`nickname`, `body`, `comm`, `*.anim`, `voice`, `thumb`). There are four maps keyed by `CreateID`. On a duplicate the first entry is kept. `Server.dll` uses it to create a character from the `NewCharacter.fl` template, and the client uses it on the selection screen.
-- **RtcSlider** (`[RtcSlider]`): `set = name, threshold` and `set_less`. `is_enabled(name)` compares the threshold with the slider. `get_fps_cap` returns 20, 30 or 200, depending on `fps_20_cap` and `fps_30_cap`.
+- **RtcSlider** (`[RtcSlider]`): `set = name, threshold` and `set_less`. `IsEnabled(name)` compares the threshold with the slider. `GetFpsCap` returns 20 when `fps_20_cap` is enabled or missing, otherwise 30 when `fps_30_cap` is enabled or missing, otherwise `[Graphics] max_fps` of `decomp_extended.ini` (default 200, the value of the original).
 - **`pub::StateGraph`** (`AI\state_graph.db`, text): the number of graphs, then the number of behaviours (must be 21), then per record a name, a type (`LEADER` or `ESCORT`) and a 21×21 matrix.
 
 ## Text and RDL
@@ -175,7 +175,7 @@ Old sections and keys (`mesh`, `background_script*`, `[Light]`, `[Fog]`, and oth
 
 ## Parsing and matrix helpers
 
-- **`ParseGUID`** (`0631b9c3..0631bb64`, `src/Game/Common/Core/CmnMisc.cpp`) parses the text form of a GUID. It returns NULL when the result equals the null GUID. At `0631b9c3` and `0631bb4d` the original compares the result with 16 zero bytes (`DAT_06401750`, `CMPSD.REPE`, then `SETZ`/`DEC`/`AND`), and the decomp does the same (`NULL_GUID_TEXT`). Data1 is kept at `[S+0x18]`, Data2 at `[S+0x14]`, Data4 at `[S+0xc..0x13]` and the pair buffer at `[S+8]`. The `strcpy` of the rest of the string into the stack buffer at `[S+0x1c]` (`0631b9e7`) is not rebuilt; it belongs to the [guards against faults the original also has](../deviations.md#all-modules-guards-against-faults-the-original-also-has).
+- **`ParseGUID`** (`0631b9c3..0631bb64`, `src/Game/Common/Core/CmnMisc.cpp`) parses the text form of a GUID. It returns NULL when the text starts with the text form of the null GUID (`NULL_GUID_TEXT`) or when the parsed GUID equals the null GUID. At `0631b9c3` and `0631bb4d` the original compares the result with 16 zero bytes (`DAT_06401750`, `CMPSD.REPE`, then `SETZ`/`DEC`/`AND`). Data1 is kept at `[S+0x18]`, Data2 at `[S+0x14]`, Data4 at `[S+0xc..0x13]` and the pair buffer at `[S+8]`. The `strcpy` of the rest of the string into the stack buffer at `[S+0x1c]` (`0631b9e7`) is not rebuilt; it belongs to the [guards against faults the original also has](../deviations.md#all-modules-guards-against-faults-the-original-also-has).
 - **`ValueNum`** (`0631bee0`) converts with `MsvcrtAtof` (`src/Game/Common/Core/MsvcrtAtof.cpp`), a decimal emulation of MSVCRT `atof`. `"0x10"` gives 0, as in the original.
 - **`RotateMatrix`** (`src/Game/Common/Physics/Csys.cpp`, `06303fe0`) goes through the math engine.
 
@@ -214,11 +214,11 @@ Content supplies its own `CContentCallback` (see [content.md](content.md)). Serv
 - `Exclusion::*ZoneMgr`: the exclusion zones of asteroids and nebulae.
 - `CDeadReckonedVector` and `CRemotePhysicsSimulation`.
 
-`SinglePlayer()` is a flag whose initial value is "single player". `SetMultiPlayer(bool)` clears it.
+`SinglePlayer()` returns a flag that starts as `true`. `SetMultiPlayer(multiPlayer)` sets it to `!multiPlayer`.
 
 `Timing::*` is a QPC clock (`read`, `seconds`, global time). `Timing::Delta` is the frame delta (0x28 bytes, no vtable). When QPC and `GetTickCount` differ by more than 50 ms, `GetTickCount` is used.
 
 ## Physics and differences from the original
 
 - Physics: the Ipion physics library (IVP), which the original links statically into `Common.dll`, is rebuilt from the original's code in `src/ThirdParty/IVP` (see [common_physys.md](common_physys.md)).
-- The deliberate differences in behaviour from the original are in [deviations.md](../deviations.md). See [fixed defects](../retail_bugs_fixed.md) and [preserved defects](../retail_bugs_kept.md).
+- The deliberate differences in behaviour from the original are in [deviations.md](../deviations.md). See [fixed bugs](../retail_bugs_fixed.md) and [kept bugs](../retail_bugs_kept.md).

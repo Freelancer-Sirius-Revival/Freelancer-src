@@ -1,6 +1,6 @@
 ---
-title: Liberty Defender ship data and simulation
-summary: How the Liberty Defender's model, loadout and collision surfaces determine which parts can break off and what happens to their equipment.
+title: Ship archetype, model, collision hull and equipment of the Liberty Defender
+summary: How Common.dll, the server and the client build a ship from its shiparch.ini archetype, .cmp model, .sur collision hull and loadout, with the Liberty Defender's values for hardpoints, equipment, collision groups, part separation, physics and damage, and how the decomp handles incomplete ship data.
 cover: media/ship-anatomy/cover.svg
 tags: [Ships, Equipment, Physics]
 audience:
@@ -21,15 +21,31 @@ depends_on: []
 pipeline_test: false
 ---
 
-When the Liberty Defender loses its port wing, it loses the equipment mounted there too. The model (`.cmp`) puts the mount on the wing, the loadout decides what occupies it, and the collision hull (`.sur`) tells the game which part took the hit. The wing's `[CollisionGroup]` in `shiparch.ini` determines when it breaks off and what replaces it.
+## Scope
 
-The Navy loadout `li_n_li_elite_loadout01` and the dealer package `le_package` use the same `li_elite` hull. They differ in equipment, armour and power supply. Even on the fully equipped Navy ship, the nose mount `HpWeapon05` stays empty.
+This guide documents how the ship code builds a [[CShip]] from four sources of data and how hardpoints, equipment, collision groups, physics and damage use that data. The example is the Liberty Defender (`li_elite`).
+
+| Data | Read by | Section |
+|---|---|---|
+| `[Ship]` in `DATA/SHIPS/shiparch.ini` | [[Archetype::CShipArchetype::Read]], on the client also [[Archetype::CCliShipArchetype::Read]] | [Archetype readers](#/guide/ship-anatomy?section=ship-archetype-readers) |
+| Model `li_elite.cmp`: parts, levels of detail, hardpoints | [[Archetype::CRootArchetype::Load]] | [Model parts](#/guide/ship-anatomy?section=model-parts-and-levels-of-detail), [Hardpoints](#/guide/ship-anatomy?section=hardpoints) |
+| Loadout from `loadouts.ini`, a ship good or a save | [[CEqObj::AddEquippedItem]] | [Equipment](#/guide/ship-anatomy?section=internal-and-external-equipment) |
+| Collision hull `li_elite.sur` | [[PhyArch::LoadSurfaces]], [[PhySys::BuildIVPReal]] | [Collision hull](#/guide/ship-anatomy?section=collision-hull) |
+| `[CollisionGroup]` in `shiparch.ini` | [[ArchGroup]], [[CSrvEqObj::DamageGroup]] | [Collision groups](#/guide/ship-anatomy?section=detachable-collision-groups) |
+
+The guide is for modders who add or change a ship and for contributors who change ship creation, collision, damage or physics. It shows which key controls each property, which side reads it, and which entries must agree: `hp_type` and the `.sur` hardpoint list, `[CollisionGroup] obj` and the model parts, and the physics values on server and clients.
+
+The values are those of the Navy loadout `li_n_li_elite_loadout01` unless a sentence names the dealer package `le_package`. Both use the `li_elite` hull and leave `HpWeapon05` empty.
+
+Differences from the original:
+
+- `[Graphics] lod_range_scale` in `decomp_extended.ini` (default 3) multiplies the level-of-detail distances ([deviations](../deviations.md)).
+- `[Log] warn_internal_on_hardpoint` logs loadout lines that put internal equipment on a hardpoint.
+- Incomplete ship data is logged and left out where the original can crash, including [CA-014](../retail_bugs_fixed.md#ca-014) and [CB-006](../retail_bugs_fixed.md#cb-006) ([list](#/guide/ship-anatomy?section=missing-ship-parts-and-invalid-equipment)).
 
 ## Ship archetype readers
 
-[[Archetype::LoadShips]] creates an [[Archetype::CShipArchetype]] for each `[Ship]` in `DATA/SHIPS/shiparch.ini`. The readers try each key in order, starting with the root class, then the equipment class and finally the ship class.
-
-On the client, the companion [[Archetype::CCliShipArchetype]] handles the remaining keys. The server has no companion factory and discards these keys. See the [archetype trail](#/trail/reading-a-ship-archetype) for the call sequence.
+[[Archetype::LoadShips]] creates an [[Archetype::CShipArchetype]] for each `[Ship]` in `DATA/SHIPS/shiparch.ini` and passes each key to the first reader that accepts it: [[Archetype::CRootArchetype::Read]], then the client companion [[Archetype::CCliShipArchetype]], then [[Archetype::CEqObjArchetype::Read]] and [[Archetype::CShipArchetype::Read]]. The server has no companion factory, so it ignores the client keys. The [archetype trail](#/trail/reading-a-ship-archetype) shows the call sequence.
 
 | Keys of `li_elite` | Value | Read by | Becomes |
 |---|---|---|---|
@@ -50,10 +66,10 @@ On the client, the companion [[Archetype::CCliShipArchetype]] handles the remain
 :::excerpt Archetype::CShipArchetype::Read
 from: if \(!reader.IsValue\("hp_type"\)\)
 to: entry.Hardpoints.push_back\(hp\);
-caption: Each hp_type entry in LegalHps pairs an equipment class with the hardpoints that accept it.
+caption: Each hp_type line adds a LegalHps entry: one equipment class and the hardpoints that accept it.
 :::
 
-The `[CollisionGroup]`, `[Simple]` and `[LOD]` sections belong to the preceding `[Ship]`. The loader numbers collision groups in file order, starting at 4.
+[[Archetype::LoadShips]] assigns each `[CollisionGroup]` and `[LOD]` section to the preceding `[Ship]` and numbers the collision groups of a ship in file order, starting at 4. A `[Simple]` section in the same file is a separate archetype, such as a damage cap that `dmg_obj` names.
 
 ```mermaid
 flowchart TB
@@ -82,7 +98,9 @@ flowchart TB
 
 ## Model parts and levels of detail
 
-`li_elite.cmp` contains a root part and eight fixed or hinged parts, each with its own `.3db` mesh. On first use, [[Archetype::CRootArchetype::Load]] loads the model through the engine. For models other than `.sph`, it also calls [[PhyArch::LoadSurfaces]] to load the matching `.sur` file, here `li_elite.sur`. The server loads the model without creating a Direct3D device. It needs the part hierarchy and hardpoints for collisions, gun positions and launches.
+[[Archetype::CRootArchetype::Load]] loads the model on first use and, for a model that is not a `.sph`, calls [[PhyArch::LoadSurfaces]] for the `.sur` file of the same name, here `li_elite.sur`. The server also loads the model, without a Direct3D device, because collisions, gun positions and launches need the part hierarchy and the hardpoints.
+
+`li_elite.cmp` has a root part and eight fixed or revolute parts, each with its own `.3db` mesh.
 
 | Part | Joined to the root | Collision group | Holds the hardpoints |
 |---|---|---|---|
@@ -93,19 +111,19 @@ flowchart TB
 | `Li_Engine01_lod1` | fixed, at the tail | - | `HpEngine01`, `HpEngineGlow` |
 | `Li_Engine02_lod1` | fixed, under the tail | - | `HpEngine02`, `HpThruster01` |
 | `Li_glass_lod1` | fixed, at the origin | - | none (the canopy) |
-| `baydoor01_lod1`, `baydoor02_lod1` | revolute (hinged), animated by `Sc_open baydoor` | - | none |
+| `baydoor01_lod1`, `baydoor02_lod1` | revolute, animated by `Sc_open baydoor` | - | none |
 
-The Defender has three mesh libraries. Level 0 contains 1,307 triangles, level 1 contains 783 and level 2 contains 264. The bay doors have only two levels. The client overrides the model's switch distances (100 m and 1,000 m) with `LODranges = 0, 75, 150, 1300` from the archetype.
+The model has three levels of detail: level 0 has 1,307 triangles, level 1 783 and level 2 264. The bay doors have two levels. The client replaces the model's switch distances (100 m and 1,000 m) with `LODranges = 0, 75, 150, 1300` from the archetype.
 
-[[Archetype::ReadLODValue]] multiplies each distance by `[Graphics] lod_range_scale` in `decomp_extended.ini` (default 3). At the standard field of view the Defender switches meshes at 225 m and 450 m and disappears at 3,900 m. Set `lod_range_scale = 1` to restore the original 75 m and 150 m switches and 1,300 m cutoff.
+[[Archetype::ReadLODValue]] multiplies each `LODranges` value by `[Graphics] lod_range_scale` in `decomp_extended.ini` (default 3; 1 gives the original distances). At the standard field of view the Defender switches meshes at 225 m and 450 m and disappears at 3,900 m; with `lod_range_scale = 1` at 75 m, 150 m and 1,300 m.
 
-The renderer compares each range with the distance times the tangent of half the horizontal field of view. At 4:3 the half-angle is 35 degrees and its tangent is 0.700208. `ApplyArchLODRanges` in [[src/Freelancer/Client/Common/Graphics/ArchLod.cpp]] multiplies the ranges by the same factor, so they translate directly to metres at that field of view. A narrower view keeps the detailed meshes and the ship visible farther away.
+The renderer compares each range with the distance times the tangent of half the horizontal field of view. `ApplyArchLODRanges` in [[src/Freelancer/Client/Common/Graphics/ArchLod.cpp]] multiplies the ranges by 0.700208, the tangent of 35 degrees (half the field of view at 4:3), so at that field of view the ranges are distances in metres. A narrower field of view keeps the detailed meshes and the ship visible farther away.
 
-Below 0.75 on the level-of-detail slider, levels below `MinSpecLOD` get an empty range. For three or more `LODranges` values, `MinSpecLOD` is 1, so the Defender starts at level 1. A `[LOD]` section with `obj = <part>` can override the ranges for one part. All Defender parts share the same list.
+With the level-of-detail slider below 0.75, `ApplyArchLODRanges` gives the levels below `MinSpecLOD` an empty range. `MinSpecLOD` is 1, or 0 when `LODranges` has fewer than three values, so at this setting the Defender is drawn from level 1. A `[LOD]` section with `obj = <part>` sets the ranges of one part; the stock `shiparch.ini` has none, so all Defender parts use `LODranges`.
 
 ## Hardpoints
 
-A hardpoint defines a position and orientation relative to a model part. Fixed hardpoints stay in place. Revolute hardpoints can turn about an axis between two angles. `Hp` marks equipment and effect mounts. `Dp` marks where to attach a damage cap after a part breaks off. The table converts the part positions in the `.cmp` to ship coordinates in metres. Positive x points right, y up and z backwards. The ship flies towards -z.
+A hardpoint is a position and orientation in a model part, either fixed or revolute (turning about one axis between two angles). `Hp` names are equipment and effect mounts; `Dp` names are where a damage cap attaches after a part separates. The table gives positions in ship coordinates in metres: +x right, +y up, +z aft. The ship flies towards -z.
 
 | Hardpoint | Part | Position (x, y, z) | Takes |
 |---|---|---|---|
@@ -124,29 +142,25 @@ A hardpoint defines a position and orientation relative to a model part. Fixed h
 | `HpCockpit`, `HpPilot`, `HpCockpitEx` | Root | (0, 0, -5.5), (0, -0.2, -4.2), (0, 7, 34.5) | cockpit camera, pilot model |
 | `HpTractor_Source`, `HpBayDoor01`, `02` | Root | at the headlight; above the hull | tractor beam origin, cargo bay |
 | `DpPortwing`, `DpStarboardwing`, `DpSpoiler`, `DpEngine01`, `02` | Root | at the joints of the parts | damage caps |
-| `HpCloak01`, `HpRadar01` | Root | inside the hull | nothing in the stock data |
+| `HpCloak01`, `HpRadar01` | Root | inside the hull | nothing in the stock data; no `hp_type` line |
 
-Some mounts, such as `HpCloak01` and `HpRadar01`, have no `hp_type` entry. In the equipment dealer's preview, [[CShipViewControl]] highlights free mounts that accept the selected gun or shield generator. On the server, [[PlayerData::EquipmentExceedsShipSpecs]] compares the player's highest gun and shield classes with the hull's limits.
-
-Ship creation skips the class check for loadouts. The Navy Defender carries class 4 `li_gun01_mark04` guns on `HpWeapon03` and `HpWeapon04`, even though both mounts list only classes 1 to 3.
+Two checks use `hp_type`: in the equipment dealer's preview, [[CShipViewControl]] highlights the free mounts that accept the selected gun or shield generator, and on the server [[PlayerData::EquipmentExceedsShipSpecs]] compares the player's highest gun and shield classes with the hull's. [[CEqObj::AddEquippedItem]] does not compare a loadout item with `hp_type`, so the Navy loadout mounts class 4 `li_gun01_mark04` guns on `HpWeapon03` and `HpWeapon04`, which take classes 1 to 3, and `npc_shield01_mark03` (`hp_fighter_shield_special_3`) on `HpShield01`, which takes only `hp_elite_shield_special_1..4`.
 
 :::media media/ship-anatomy/hardpoints_equipment_annotated.png
-caption: Equipment mounts seen from below. HpWeapon05 exists on the model but the Navy loadout leaves it empty.
+caption: Equipment mounts of the model seen from below, occupied or not. HpWeapon05 is empty in the Navy loadout.
 alt: Coloured 3D markers identify attachment points on the underside of the Defender. Lines connect each marker to its model name.
 recipe: tools/harnesses/fl_probe/scenarios/scene_ship_anatomy.ini
 :::
 
 :::media media/ship-anatomy/hardpoints_other_annotated.png
-caption: Effect anchors and damage caps seen from above. HpContrail and HpDocklight attach to the wing tips.
+caption: Light, contrail, cockpit and damage cap hardpoints seen from behind and above. HpContrail and HpDocklight are at the wing tips.
 alt: Rear view of the Defender with labelled markers on wings, spoiler and cockpit.
 recipe: tools/harnesses/fl_probe/scenarios/scene_ship_anatomy.ini
 :::
 
 ## Internal and external equipment
 
-Each loadout line creates an [[EquipDesc]]. [[CEqObj::AddEquippedItem]] calls [[CShip::AllocEquip]] for engines, thrusters and tractors, or [[CEqObj::AllocEquip]] for other classes. It multiplies the archetype's hit points by the item's health and connects external equipment to its hardpoint.
-
-Internal equipment has no model or hardpoint. The game ignores any hardpoint a loadout assigns to an internal item. Set `[Log] warn_internal_on_hardpoint = true` to find these entries in the log.
+Each loadout line creates an [[EquipDesc]]. [[CEqObj::AddEquippedItem]] creates the item with [[CShip::AllocEquip]] for engines, thrusters and tractors and with [[CEqObj::AllocEquip]] for the other classes, sets its hit points to the archetype's `hit_pts` times the item's health, and connects external equipment to its hardpoint. It ignores a hardpoint on an internal item; with `[Log] warn_internal_on_hardpoint = true` in `decomp_extended.ini` it logs a warning for each such line.
 
 | Loadout line | Class | Where | Archetype values |
 |---|---|---|---|
@@ -162,9 +176,9 @@ Internal equipment has no model or hardpoint. The game ignores any hardpoint a l
 | `LargeWhiteSpecial`, 4 x `SlowSmallBlue`, 2 x `DockingLightRedSmall` | [[CELightEquip]] | lights | |
 | 2 x `contrail01` | [[CEAttachedFX]] | `HpContrail01`, `02` | [`li_contrail` wing trails](#/guide/alchemy-effects), scaled by throttle |
 
-The [dealer package](#/guide/engine-and-light-upgrades) keeps the engine but replaces `infinite_power` with `li_elite_power01`. Its main pool stores 1,500 units and recharges at 157 per second. Its thrust capacitor stores 1,000 and recovers 100 per second. The `shield01_mark02_hf` shield has less capacity (895) but recovers 19.9 units per second. The package supplies no guns, thruster or armour.
+The [dealer package](#/guide/engine-and-light-upgrades) `le_package` has the same engine, `ge_s_scanner_01` (radar 2500 m) and `li_elite_power01` instead of `infinite_power`: a main pool of 1,500 units recharging at 157 per second and a thrust capacitor of 1,000 recovering 100 per second. Its shield generator `shield01_mark02_hf` has less capacity (895) and regenerates 19.9 units per second. It has no guns, thruster or armour.
 
-Guns, shield generators, thrusters and droppers each have a model. [[CAttachedEquip]] joins its child hardpoint (`HP_child = HPConnect` for guns) to the ship's hardpoint. The ship's `.sur` determines which collision body the item uses.
+[[CAttachedEquip::Connect]] joins the item's `HP_child` hardpoint (`HPConnect` for guns) to the ship's hardpoint and selects the collision body by the ship's `.sur`.
 
 :::excerpt CAttachedEquip::Connect
 from: unsigned long const hpCRC
@@ -172,13 +186,13 @@ to: m_Attachment = new CPhysAttachment\(\);
 caption: If the parent surface lists the hardpoint, the attached item shares the parent's collision body.
 :::
 
-The Defender's hull lists every gun, turret, torpedo, shield, thruster and dropper hardpoint. Equipment at these mounts uses [[CNonPhysAttachment]], which registers the hardpoint's CRC in the ship's part map. The hull surface with that CRC handles collisions. For unlisted hardpoints, [[CPhysAttachment]] builds a body from the equipment's own `.sur` and welds it to the ship.
+When the `.sur` part lists the hardpoint's CRC, the item gets a [[CNonPhysAttachment]], which registers the CRC in the ship's part map, so hits on the hull piece with that CRC go to the item. Otherwise [[CPhysAttachment]] builds a body from the item's own `.sur` and welds it to the ship. `li_elite.sur` lists every gun, turret, torpedo, shield, thruster and dropper hardpoint.
 
-The generator on `HpShield01` stores shield capacity. [[CEqObj::LinkShields]] reads `shield_link` to create a separate [[CEShield]] on `HpMount` using `li_elite_shield.3db`. The shield's `.sur` measures about 20.5 m wide, 10.5 m high and 21.6 m long. While the shield is online its surface participates in collisions. When it drops, a separate detector called a *phantom* can track objects inside the shield volume without pushing them out.
+[[CEqObj::LinkShields]] reads `shield_link`: for the first generator on a listed hardpoint (`HpShield01`) it creates a [[CEShield]] from `l_elite_shield01` (`li_elite_shield.3db`) on `HpMount`, and it links every generator on the listed hardpoints to that shield. The shield's `.sur` measures about 20.5 m wide, 10.5 m high and 21.6 m long. [[CEShield::ActivateInternal]] enables the collisions of the shield surface while the shield is online and disables them while it is offline.
 
 ## Collision hull
 
-`li_elite.sur` holds one record per part that collides, keyed by the CRC of the part's name. The loader reads each part's surface, bounds and hardpoints from separate chunks.
+[[PhyArch::LoadSurfaces]] reads one record per part from `li_elite.sur`, keyed by the CRC of the part name, with chunks for the surface (`surf`), the extents (`exts`), the hardpoint CRCs (`hpid`) and the `!fxd` flag.
 
 :::excerpt src/Game/Common/Physics/PhyArch.cpp
 from: if \(CallDacomStricmp\(chunkTag, "surf"\) == 0\)
@@ -195,31 +209,31 @@ caption: Surface data, extents and hardpoints in a .sur part record
 | Engine02 | part frame | 2004 bytes | `HpThruster01` |
 | Engine01 | part frame | 604 bytes | none |
 
-[[PhySys::BuildIVPReal]] builds one rigid body from the root surface, including both wings. It has 466 triangles across 20 convex pieces, compared with 1,307 triangles in the level 0 model. The canopy and bay doors have no collision records.
+[[PhySys::BuildIVPReal]] builds the ship's rigid body from the root record, whose surface covers the whole ship including both wings: 466 triangles in 20 convex pieces, against 1,307 triangles in the level 0 mesh. The canopy and bay doors have no collision records.
 
-Each piece identifies the damage recipient. Three belong to the root, five to detachable parts and twelve to hardpoints. The `HpMount` piece encloses the ship at shield radius. [[PhySys::CPhySurfaceManager]] excludes missing parts from collisions and ray tests.
+Each piece carries the CRC of the part or hardpoint that takes its damage: three pieces belong to the root, five to the wing, spoiler and engine parts and twelve to hardpoints. The `HpMount` piece encloses the ship at shield radius. [[PhySys::CPhySurfaceManager]] leaves the pieces of separated parts out of collisions and ray tests.
 
-Attached parts have no `!fxd` chunk, so `PhySys_BuildInstanceIVP_Real` keeps them in the ship's part map. On separation, `PhySys_SplitInstance` builds an independent body from the detached part's record. A wing's record includes its gun.
+The wing, spoiler and engine records have no `!fxd` chunk, so `PhySys_BuildInstanceIVP_Real` adds these parts to the ship's part map and builds no body for them. On separation, `PhySys_SplitInstance` builds a body from the separated part's record; a wing's record lists its gun hardpoint.
 
 ## Detachable collision groups
 
-The three `[CollisionGroup]` sections after `li_elite` name a part (`obj`), assign hit points and specify what happens when the part loses them all.
+A `[CollisionGroup]` names a model part (`obj`), its hit points and what happens to the part at 0 hit points. `li_elite` has three:
 
 | Group | Id | Part | `hit_pts` | `separable` | `root_health_proxy` | Cap left on the ship | Debris |
 |---|---|---|---|---|---|---|---|
 | `Starboard_Wing` | 4 | `Li_star_wing_lod1` | 267 | yes | true | `li_elite_dmg_star_wing_cap` at `DpStarboardwing` | `debris_small_ship`, mass 5 |
 | `Port_Wing` | 5 | `Li_port_wing_lod1` | 267 | yes | true | `li_elite_dmg_port_wing_cap` at `DpPortwing` | `debris_small_ship`, mass 5 |
-| `Spoiler` | 6 | `Li_Spoiler_lod1` | 400 | yes | true | `li_elite_dmg_Spoiler_cap` at `DpSpoiler` | `debris_small_ship`, mass 5 |
+| `Spoiler` | 6 | `li_Spoiler_lod1` | 400 | yes | true | `li_elite_dmg_Spoiler_cap` at `DpSpoiler` | `debris_small_ship`, mass 5 |
 
 :::media media/ship-anatomy/groups_top_annotated.png
-caption: Each collision piece belongs to a part or an equipment mount. The blue envelope belongs to HpMount.
+caption: Collision pieces from above, coloured by the part or hardpoint that takes their damage. The blue envelope is the HpMount piece.
 alt: Top view of the in-game ship with hull pieces in grey, wings in green and cyan, spoiler in yellow, engines in orange and equipment mounts in red.
 recipe: tools/harnesses/fl_probe/scenarios/scene_ship_anatomy.ini
 :::
 
-[[CSrvEqObj::DamageGroup]] divides incoming damage by the armour scale (1.3689 for the Navy Defender). On a player ship it also divides by `PLAYER_COLLISION_GROUP_HIT_PTS_SCALE` in `DATA/constants.ini` and applies the player's difficulty multiplier. With no armour, the stock group scale of 3 and a difficulty multiplier of 1, a 267-point wing survives until it takes 801 points of damage.
+[[CSrvEqObj::DamageGroup]] divides the damage by the armour's `hit_pts_scale` (1.3689 for the Navy Defender). On a player's ship it also divides by `PLAYER_COLLISION_GROUP_HIT_PTS_SCALE` (3 in `DATA/constants.ini`) and multiplies by the player's difficulty scale, so a 267-point wing without armour at difficulty scale 1 takes 801 points of damage.
 
-With `root_health_proxy = true`, the hull receives the original damage for its own calculation. Raising the group scale protects the wing but leaves hull damage unchanged.
+With `root_health_proxy = true`, `DamageGroup` also passes the original damage, before these reductions, to the hull. Raising `PLAYER_COLLISION_GROUP_HIT_PTS_SCALE` therefore protects the wing but not the hull.
 
 :::excerpt CSrvEqObj::DamageGroup
 from: A root-health-proxy group
@@ -227,9 +241,9 @@ to: return destroyed;
 caption: DamageHull receives the incoming damage before the wing's reductions.
 :::
 
-At zero hit points, the server marks the group as "separated". [[CSrvEqObj::DestroyGroupContents]] destroys external equipment on the part except lights and attached effects. Losing the port wing also costs the gun on `HpWeapon04`.
+At 0 hit points `DamageGroup` destroys the group with the fate `SEPARATED`. [[CSrvEqObj::DestroyGroupContents]] destroys the external equipment mounted on the part except lights and attached effects, so the port wing takes the gun on `HpWeapon04` with it.
 
-[[ArchGroup::Destroy]] attaches the damage cap to the ship and creates a separate object with the group's mass. It pushes ship and part away from the joint with `parent_impulse` 240 and `child_impulse` 7.
+[[ArchGroup::Destroy]] attaches the `dmg_obj` cap at `dmg_hp` on the ship, detaches the part as a debris object with the group's `mass`, attaches the `group_dmg_obj` cap to the part if the group has one, and pushes ship and part apart at the joint with `parent_impulse` (240) and `child_impulse` (7).
 
 :::excerpt ArchGroup::Destroy
 from: ComputeExplosiveImpulses\(m_RootIndex
@@ -244,7 +258,7 @@ sequenceDiagram
   participant Cli as CClientShipGameobj (client)
   Srv->>Srv: Port wing hit (group 5)
   Srv->>Srv: Calculate wing and hull damage separately
-  Srv->>Srv: At zero wing health, remove mounted equipment
+  Srv->>Srv: At zero wing health, destroy mounted equipment
   opt Multiplayer
     Srv->>Grp: Separate the server's copy of the wing
   end
@@ -256,26 +270,26 @@ sequenceDiagram
 ```
 
 :::media media/ship-anatomy/wing_breakoff.mp4
-caption: A test fuse detaches the port wing as debris. The wing carries its gun away and the hull recoils.
+caption: A test fuse destroys the port wing's collision group. The wing separates as debris with its gun, and the hull recoils.
 recipe: tools/harnesses/fl_probe/scenarios/scene_ship_wing.ini
 :::
 
 :::media media/ship-anatomy/wing_after_annotated.png
-caption: The cap li_elite_dmg_port_wing_cap covers the joint at DpPortwing. The equipment list drops from six entries to five.
+caption: After the separation: the cap li_elite_dmg_port_wing_cap covers the joint at DpPortwing, and the weapons list has five entries instead of six.
 alt: The Defender from the port side without its port wing, a callout on the cap, the wing drifting away below and a yellow frame round the weapons list with five entries
 recipe: tools/harnesses/fl_probe/scenarios/scene_ship_wing.ini
 :::
 
 ## Physics body and controllers
 
-[[CShip::InitPhysics]] uses the archetype's mass (150) and its optional `rotation_inertia` (8400 on each axis). Outside single player the centre of mass stays at the model origin. Controllers apply forces once per physics step.
+[[CShip::InitPhysics]] builds the body with the archetype's `mass` (150) and, when set, `rotation_inertia` (8400 on each axis). Outside single player [[PhySys::BuildIVPReal]] sets the centre of mass to the model origin. Controllers apply forces once per physics step.
 
-- [[CEEngine]] multiplies `max_force` by throttle. In reverse it scales that force by `reverse_fraction` (0.2). This engine draws no power in normal flight.
-- Cruise draws 20 units per second as soon as charging starts. For the first 5 s (`cruise_charge_time`) the engine still applies normal thrust. Over the next 5 s (`CRUISE_ACCEL_TIME`), cruise thrust rises to the force needed to hold 300 m/s at full throttle.
-- [[CSteering]] turns the ship with `steering_torque` times the steering input on each axis.
+- [[CEEngine]] applies `max_force` times throttle, in reverse scaled by `reverse_fraction` (0.2). `ge_le_engine_01` has `power_usage = 0`, so it draws no power outside cruise.
+- Cruise draws `cruise_power_usage` (20 units per second) from the start of charging. For the first 5 s (`cruise_charge_time`) the engine applies normal thrust. Over the next 5 s (`CRUISE_ACCEL_TIME`), cruise thrust rises to the force that holds 300 m/s at full throttle.
+- [[CSteering]] applies `steering_torque` times the steering input on each axis.
 - [[CEThruster]] applies `max_force` while the thrust capacitor can supply `power_usage`. [[CStrafeEngine]] applies `strafe_force` sideways and [[CNudgeEngine]] applies `nudge_force` along the nudge vector.
 
-Each frame, [[CShip::Update]] calculates damping from the hull, active engine and current zone.
+[[CShip::Update]] sets the damping every frame from the drag of the hull, the active engine and the current zone.
 
 :::excerpt CShip::Update
 from: float drag = shipArch->LinearDrag;
@@ -283,7 +297,7 @@ to: PhySys::SetDamping
 caption: Linear and angular damping from the ship's and the engine's drag, set every frame
 :::
 
-The Defender reaches steady speed when drag balances thrust. Dividing torque by angular drag gives the corresponding turn rate.
+The top speed is force divided by drag, and the top turn rate is torque divided by angular drag.
 
 | Motion | Force or torque | Drag | Top speed |
 |---|---|---|---|
@@ -294,7 +308,9 @@ The Defender reaches steady speed when drag balances thrust. Dividing torque by 
 | Pitch, yaw | 50000 | 40000 | 1.25 rad/s (72 degrees per second) |
 | Roll | 230000 | 141000 | 1.63 rad/s (93 degrees per second) |
 
-Mass and inertia determine how quickly the ship reaches these speeds. Linear damping equals drag divided by mass (4 per second here). Angular damping equals angular drag divided by moment of inertia. See [engine kill and zone drag](#/guide/flight-response?section=engine-kill-and-zone-drag) for the effect of a zone on normal flight and cruise.
+Mass and inertia set how fast the ship reaches these values: linear damping is drag divided by mass (4 per second here), angular damping is angular drag divided by the moment of inertia. [Engine kill and zone drag](#/guide/flight-response?section=engine-kill-and-zone-drag) documents the effect of a zone on normal flight and cruise.
+
+[[CEPower::Update]] charges the power pool and the thrust capacitor separately. The diagram shows which equipment draws from each.
 
 ```mermaid
 flowchart LR
@@ -315,22 +331,24 @@ flowchart LR
 
 ## Hull and shield damage
 
-The hull has 1,600 hit points (`hit_pts`). The Navy Defender's `armor_scale_2` divides incoming hull damage by 1.3689, so it takes about 2,190 points of damage to destroy the hull. The three hull fuses `intermed_damage_smallship01` to `03` light when the hull falls to 400, 200 and 133 hit points. Each piece of external equipment has hit points of its own (750 and 1026 for the two gun types, 1000 for the thruster), and on a player's ship `PLAYER_ATTACHED_EQUIP_HIT_PTS_SCALE` (5) applies to them.
+The hull has `hit_pts = 1600`. [[CSrvEqObj::DamageHullScaled]] divides hull damage by the armour's `hit_pts_scale` (1.3689 for `armor_scale_2`), so the Navy Defender's hull takes about 2,190 points of damage. The hull fuses `intermed_damage_smallship01` to `03` light at 400, 200 and 133 hit points.
 
-The shield's capacity is the sum of its generators' `max_capacity`. [[CEShieldGenerator::Update]] adds `regeneration_rate` per second if the ship can cover the generator's normal draw plus `rebuild_power_draw` (an extra 10 per second here).
+Each external item has its own hit points: 750 for `li_gun01_mark03`, 1026 for `li_gun01_mark04`, 1000 for the thruster. On a player's ship [[CSrvEqObj::DamageEquip]] divides damage to attached equipment by `PLAYER_ATTACHED_EQUIP_HIT_PTS_SCALE` (5 in `DATA/constants.ini`).
 
-The Navy Defender's shield drops at 15% capacity or less. Its 12 s `offline_rebuild_time` is a **minimum delay**. [[CEShield::CanActivate]] also requires charge above 15% and, when the phantom is present, no objects registered inside it. A ship can therefore finish the countdown and still have no shield.
+The shield's capacity is the sum of its generators' `max_capacity`, its offline threshold the average of their `offline_threshold` and its rebuild time the largest `offline_rebuild_time`. [[CEShieldGenerator::Update]] adds `regeneration_rate` per second, also while the shield is offline, when the ship's power covers the generator's `constant_power_draw` plus `rebuild_power_draw` (0 + 10 per second here).
+
+The Navy Defender's shield goes offline at 15% of its capacity or less. [[CEShield::CanActivate]] brings it back when the 12 s `offline_rebuild_time` has passed and the charge is above 15%. At `regeneration_rate = 1`, the charge needs about 169 s to rise from 0 to 15% of 1,124, so the shield stays offline after the 12 s.
 
 ## Lights, engine effects, cockpit and camera
 
 On the client, [[CClientGameobj::CreateEquipFX]] creates an effect wrapper for each item. [[CEEngine::CEEngine]] uses `num_exhaust_nozzles = 2` to find `HpEngine01` and `HpEngine02`. The engine wrapper attaches `flame_effect` and either `trail_effect` (NPC) or `trail_effect_player` (player) to each nozzle.
 
-Each `[Light]` section controls blinking. Lights with `always_on = false`, including both red `DockingLightRedSmall` lights, start switched off. See [running lights by hardpoint](#/guide/engine-and-light-upgrades?section=running-lights-by-hardpoint) for a single-lamp replacement.
+Each `[Light]` section sets the blinking of its light. Lights with `always_on = false`, including both red `DockingLightRedSmall` lights, start switched off. [Light records](#/guide/engine-and-light-upgrades?section=light-records-in-the-ship-good-and-the-save) documents the replacement of a single light.
 
-At rest, the chase camera starts at `HpCockpit`, 5.5 m forward of the model origin. It adds `camera_offset` in ship coordinates. The pilot model attaches to `HpPilot`. See [flight speed, chase camera and space dust](#/guide/flight-response) for how the view moves during acceleration and turns.
+The chase camera is placed at `HpCockpit`, 5.5 m forward of the model origin, plus `camera_offset = 8, 34`: at rest 8 m up and 34 m aft of `HpCockpit`. The pilot model attaches to `HpPilot`. [Ship top speed and chase camera](#/guide/flight-response) documents how the view moves during acceleration and turns.
 
 :::media media/ship-anatomy/camera_offsets_annotated.png
-caption: Chase camera placement uses HpCockpit plus 8 m up and 34 m aft. HpCockpitEx is unused.
+caption: The chase camera at rest: HpCockpit plus 8 m up and 34 m aft, 28.5 m aft of the model origin. HpCockpitEx is unused.
 alt: Port view with separate markers for the cockpit, model origin, chase camera and unused HpCockpitEx. Cyan lines measure both components of the offset.
 recipe: tools/harnesses/fl_probe/scenarios/scene_ship_anatomy.ini
 :::
@@ -380,7 +398,7 @@ flowchart TB
   %% anchor CliArch -> Archetype::CCliShipArchetype
 ```
 
-The plain arrows inside a box go from a class to the class derived from it. The [object tree](#/tree/objects), the [server object tree](#/tree/server-objects), the [client object tree](#/tree/client-objects), the [equipment tree](#/tree/equipment) and the [archetype tree](#/tree/archetypes) list every class.
+Plain arrows inside a box go from a class to its derived class. The [object tree](#/tree/objects), the [server object tree](#/tree/server-objects), the [client object tree](#/tree/client-objects), the [equipment tree](#/tree/equipment) and the [archetype tree](#/tree/archetypes) list every class.
 
 | Piece | Server | Client |
 |---|---|---|
@@ -395,15 +413,15 @@ In single player both sides run in one process and share Common.dll's object dat
 
 ## Configuration checks for a new ship
 
-- Match each `[CollisionGroup] obj` to a model part. `dmg_hp` and `dmg_obj` place the cap on the hull. `group_dmg_hp` and `group_dmg_obj` place the matching cap on the detached part.
-- For equipment that shares the hull's collision body, include the hardpoint CRC in the part's `hpid` list in the `.sur` file. The `hp_type` line controls dealer compatibility separately.
-- Keep physics data identical on the server and clients. The [settings reference](../ini/decomp_extended.md) marks changes that must match, including `[Cruise] drop_on_empty_power` and `[Cargo] external_equipment_uses_hold`.
+- Match each `[CollisionGroup] obj` to a model part. `dmg_hp` and `dmg_obj` place the cap on the hull; `group_dmg_hp` and `group_dmg_obj` place the matching cap on the separated part.
+- For equipment that shares the hull's collision body, list the hardpoint CRC in the part's `hpid` chunk of the `.sur` file. `hp_type` controls only the dealer and the server's class check.
+- Keep physics data identical on the server and clients. The [settings reference](../ini/decomp_extended.md) marks the settings that must match, including `[Cruise] drop_on_empty_power` and `[Cargo] external_equipment_uses_hold`.
 
 ### Missing ship parts and invalid equipment
 
-The original client can crash when ship data is incomplete. The decomp logs a warning and skips the affected part or item. See [crash offsets](../crash_offsets.md) to identify the failing lookup.
+Where the original client can crash on incomplete ship data, the decomp logs an error or warning and leaves the part or item out. [Crash offsets](../crash_offsets.md) maps a crash of the original to the failing lookup.
 
-- A launcher whose `projectile_archetype` does not exist is left out of the ship ([[CEqObj::AllocEquip]]).
-- A collision group in a save or packet that the archetype does not have is left out ([[CEqObj::LoadArchGroups]]); the client's ship screens skip it as well ([CA-014](../retail_bugs_fixed.md#ca-014) and [CB-006](../retail_bugs_fixed.md#cb-006)).
-- A `dmg_obj` that names no `[Simple]` archetype attaches nothing ([[ArchGroup::AttachDamageObjs]]).
+- [[CEqObj::AllocEquip]] leaves out a gun, mine dropper or countermeasure dropper whose `projectile_archetype` does not exist.
+- [[CEqObj::LoadArchGroups]] leaves out a collision group from a save or packet that the archetype does not have; the client's ship screens skip it as well ([CA-014](../retail_bugs_fixed.md#ca-014) and [CB-006](../retail_bugs_fixed.md#cb-006)).
+- [[ArchGroup::AttachDamageObjs]] attaches nothing for a `dmg_obj` that names no `[Simple]` archetype.
 - A `.sur` part without a surface builds no body, and the ship's controllers are not attached to the missing body.

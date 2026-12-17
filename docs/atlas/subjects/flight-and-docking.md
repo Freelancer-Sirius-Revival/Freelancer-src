@@ -5,12 +5,12 @@ icon: cruise
 order: 5
 guides: [system-anatomy, flight-response]
 ---
-The client converts player input into throttle and steering commands for [[CShip]]. The HUD uses the same maneuvers as NPCs. To dock or enter a trade lane, the ship requests a port from the server. Content.dll manages the queues. Common.dll takes over ship motion during lane travel and launch.
+The client converts player input into throttle and steering commands for [[CShip]]. The maneuver bar issues the same behaviours that NPCs use. To dock or enter a trade lane, the ship requests a port from the server, and Content.dll answers the request or queues the ship when the dock is busy. During lane travel and launch, physics controllers in Common.dll move the ship.
 
 ## Entry points
 - [[CHUD_Maneuvers]]: issues goto, dock, formation and cruise directives from the maneuver bar.
 - [[CDockBehavior]]: approach, port requests, docking points and lane entry.
-- [[HandleDockRequest]]: handles docking requests and queues ships.
+- [[HandleDockRequest]]: selects a terminal for a docking request and queues the ship when the terminal is busy.
 - [[CSrvEqObj::ProcessDockQueue]]: lands a queued ship once it enters the port's docking sphere.
 - [[CLaneAction]]: moves a ship between trade lane rings.
 - [[CLaunchAction]]: steers a departing ship clear of the dock.

@@ -1,8 +1,8 @@
 # Content.dll: campaign and world game logic
 
-`Server.dll` loads `Content.dll` as a set of server controllers. They manage story scripts, random missions, population in space and at bases, NPC radio chatter (GCS), pilot behaviour, base data (`mbases.ini`) and player state. DACOM does not load these controllers.
+`Server.dll` loads `Content.dll` as a set of server controllers. They manage story scripts, random missions, population in space and at bases, NPC radio chatter (GCS), pilot behaviour, base data (`mbases.ini`) and player state. DACOM does not load these controllers. This page documents how Server loads the module, the controllers, the messages between Server and Content, and the translation unit map.
 
-Function comments in `src/Game/Content` include original addresses for the module's image base (`0x06ea0000`).
+Function comments in `src/Game/Content` include original addresses for the module's image base (`0x06ea0000`). The deliberate differences in behaviour from the original are in [deviations.md](../deviations.md).
 
 Mission script formats: [content_mission_script.md](content_mission_script.md) (state machine, `[Trigger]`) and [missions-conditions.md](../ini/missions-conditions.md) / [missions-actions.md](../ini/missions-actions.md) (arguments of `Cnd_*` and `Act_*`).
 
@@ -10,8 +10,8 @@ Mission script formats: [content_mission_script.md](content_mission_script.md) (
 
 - The module has no `RegisterComponent`, no `"1.11_…"` IID strings and no `FDUMP`. It imports only `stricmp` and `DACOM_Acquire` (creation of `"3DMathEngine"`) from DACOM. Its exports are the same as in the original: `CreateInstance`, `DestroyInstance`, and the class `IDLL` (constructors, destructor, `operator=`, vftable).
 - **Server.dll** loads it. `IServerImpl::Startup` reads `[Initial SP DLLs]` and `[Initial MP DLLs]` of `freelancer.ini` (lines `DLL = <file>, <name>, <priority>`). For each line it calls `pub::Controller::Create(file, name, nullptr, priority)`, which calls `LoadLibrary`, then `GetProcAddress("CreateInstance")`, then `CreateInstance(controllerID, name, parms)`. Content itself calls `Create("Content.dll", …)` for `Story` and the missions. The module path comes from `GetModuleFileNameA`.
-- `CreateInstance` is a `stricmp` chain over 23 names. An unknown name returns `0`, and Server calls `DestroyInstance(0)` and `FreeLibrary`. The names `AISandbox` and `TestAutomation` in the `freelancer.ini` of the original behave this way. No module of the original has these names, so there is nothing to implement.
-- A controller object inherits `IDLL`. Slot 0 is `HandleMessage(msg, payload)` (pure virtual in the base). Slot 1 is the destructor (`DestroyInstance` calls it with `1`). `controllerID` is a 30-bit counter.
+- `CreateInstance` is a `stricmp` chain over 23 names. An unknown name returns `0`, and Server calls `DestroyInstance(0)` and `FreeLibrary`. The stock `freelancer.ini` lists `AISandbox` and `TestAutomation`, which no module of the original implements, so both take this path.
+- A controller object inherits `IDLL`, which `src/include/Content/Content.h` declares with the module's other shared types. Slot 0 is `HandleMessage(msg, payload)` (pure virtual in the base). Slot 1 is the destructor (`DestroyInstance` calls it with `1`). `controllerID` is a 30-bit counter.
 - The priority sets the order in the controller queue: `HIGHEST=0 … LOWEST=4`.
 - `pub::Controller::SetHeartbeatInterval` (in seconds) sets the tick rate. The tick message is `0x20`. An interval below 0 (default `-1`) disables the tick. An interval above 0 accumulates `dt` and sends `0x20` with `float* dt` in the payload.
 
@@ -30,9 +30,9 @@ Mission script formats: [content_mission_script.md](content_mission_script.md) (
 | `GenericMission` | SP | — | — | Story mission from an arbitrary INI (path is `CreateParms+0xC`) |
 | `DestroyMission` | both | — | 1.0 s | Random "destroy" mission (offer at a base; 0x29C bytes) |
 
-`Story`, `Mission_*`, `GenericMission` and `DestroyMission` are created on demand. The initial DLL lists omit them. The literal `"Mission_01a"` occurs once in Content, in `CreateInstance`. The first `Mission = Mission_01a` comes from the `NewPlayer.fl` template (see below).
+`Story`, `Mission_*`, `GenericMission` and `DestroyMission` are created on demand. The initial DLL lists omit them. The literal `"Mission_01a"` occurs once in Content, in `CreateInstance`. The `NewPlayer.fl` template sets the first `Mission = Mission_01a` (see below).
 
-Content implements subclasses of Server and Common types. Both modules can therefore call back into Content through virtual methods. These classes are `StateMachine`, `MessageHandler` and `SMEventData` (random missions, GCS), `CCommReferrable`, `pub::AI::CBaseOp` and `CBaseHint` (directives and guides), `pub::AI::Personality`, `pub::Reputation::CEnumerator` and `pub::System::CZoneEnumerator`. A function with no callers inside Content can therefore still be called from outside.
+Content implements subclasses of these Server and Common types: `CStateMachine`, `CMessageHandler` and `CSMEventData` (random missions, GCS), `CCommReferrable`, `pub::AI::CBaseOp` and `CBaseHint` (directives and guides), `pub::AI::Personality`, `pub::Reputation::CEnumerator` and `pub::System::CZoneEnumerator`. Server and Common call them through virtual methods, so a function with no callers inside Content can still be called from outside.
 
 ## Server to Content messages
 
@@ -60,7 +60,7 @@ A broadcast has `controllerId & 0x3FFFFFFF == 0` and goes to all loaded controll
 | 0x3A / 0x3B | system change (`SystemExitMessage` / `SystemEnterMessage`) | GameSupport; 0x3B — SpacePop |
 | 0x40 / 0x41 | save load/store after `Reputation` | GameSupport |
 
-Content.dll generates messages from `0x1000` onwards. Controller 0 broadcasts to every loaded controller. The NPC controller ID (`m_ControllerID`) comes from the mission, encounter or population controller that spawned the ship. Payload structures are in `src/include/Server/ControllerMessages.h`.
+Content.dll generates messages from `0x1000` onwards. The NPC controller ID (`m_ControllerID`) is the ID of the mission, encounter or population controller that spawned the ship.
 
 | Message | Recipient | Payload or action |
 |---|---|---|
@@ -95,8 +95,8 @@ Content.dll generates messages from `0x1000` onwards. Controller 0 broadcasts to
   ```
 
   On load (message 5) it creates a controller from the `Mission` field and sends it the messages `5` and `0x1000`.
-- The first mission of a new single-player save comes from the template `NewPlayer.fl` in `bin\` (encrypted `FLS1`). It contains `[StoryInfo] Mission = Mission_01a, MissionNum = 1, delta_worth = -1`. `Server.dll` (`PlayerDB::CreateRestartFile`) copies it into the new save. `InitialWorld.ini` has no part in the story.
-- After missions 1, 2, 3, 4, 5, 7 and 8, `Story` checks the saved net worth target when the player's worth changes or a live mission ends. Once the target is met and no mission is active, it starts the next chapter. A zero gain in `[Story] next_mission_worth` skips the wait on completion or reload.
+- The template `NewPlayer.fl` in `bin\` (encrypted `FLS1`) sets the first mission of a new single-player save with `[StoryInfo] Mission = Mission_01a, MissionNum = 1, delta_worth = -1`. `Server.dll` (`PlayerDB::CreateRestartFile`) copies it into the new save. `InitialWorld.ini` has no part in the story.
+- After missions 1 to 5, 7 and 8, `Story` starts the next chapter once the player's net worth reaches the saved `delta_worth` target and no mission is active ([chapter numbers](content_mission_script.md#chapter-numbers)).
 - Mission 01a leads directly to 01b. Missions 6, 9, 10, 11 and 12 also start the next mission directly. `MissionNum = 42` marks the end of the campaign.
 
 Details of the mission state machine: [content_mission_script.md](content_mission_script.md).
@@ -110,20 +110,20 @@ Details of the mission state machine: [content_mission_script.md](content_missio
 
 ## GameSupport data
 
-On creation, GameSupport reads these files (paths relative to `pub::GetDataPath()`):
+On creation, GameSupport reads these files with `INIReader` (paths relative to `pub::GetDataPath()`):
 
 - `audio\voices_space_*.ini`, `audio\voices_recognizable.ini`
 - `missions\empathy.ini`
-- `voice_properties.ini`
-- `formations.ini` (`[Formation]`)
-- `pilots_population.ini`, `pilots_story.ini`
-- `npcships.ini`, `npcships_test.ini` (always)
-- `faction_prop.ini`
+- `missions\voice_properties.ini`
+- `missions\formations.ini` (`[Formation]`)
+- `missions\pilots_population.ini`, `missions\pilots_story.ini`
+- `missions\npcships.ini`, `missions\npcships_test.ini` (always)
+- `missions\faction_prop.ini`
 - `equipment\commodities_per_faction.ini`
-- `shipclasses.ini`, `ships\shiparch.ini`
-- `lootprops.ini`
+- `missions\shipclasses.ini`, `ships\shiparch.ini`
+- `missions\lootprops.ini`
 - `scripts\GCS\GCSExcl.ini`
-- `PTough.ini`, `RankDiff.ini`, `news.ini`
+- `missions\PTough.ini`, `missions\RankDiff.ini`, `missions\news.ini`
 
 `mbases.ini` (`[MBase]`, `[BaseFaction]`, bar NPCs, offers) is read in a separate pass.
 
@@ -143,9 +143,11 @@ A factory builds directives by type: `Idle`, `Delay`, `Goto`, `Trail`, `Follow`,
 
 ## Translation unit map
 
-In the original, Content is built from 65 `.obj` files. Their boundaries follow the shared header of static IDs (`CreateID("any")`, `"house_fighters"`, and so on). They became the "TU" numbers in the source comments. The tail `06fa9000`–`06fb2221` is CRT code, `__ehhandler`s and EH funclets. Each of those belongs to its parent function.
+In the original, Content is built from 65 `.obj` files, whose boundaries follow the shared header of static IDs (`CreateID("any")`, `"house_fighters"`, and so on). The source comments number them as "TU". The tail `06fa9000`–`06fb2221` is CRT code, `__ehhandler`s and EH funclets, and each of those belongs to its parent function.
 
 The decomp's files are in the subdirectories `Core`, `Missions`, `RandomMissions`, `Encounters`, `NPCs`, `Bases`, `SpaceSupport`, `Comms`, `Guides` and `Universe` of `src/Game/Content/`. The table names files without the subdirectory.
+
+Except for `CChapterMission`, each class of the original is one class in the decomp. The decomp adds no shared base class that the original lacks.
 
 | TU | Addresses | Subsystem | `src/Game/Content/` |
 |---|---|---|---|
@@ -187,10 +189,4 @@ The decomp's files are in the subdirectories `Core`, `Missions`, `RandomMissions
 | 57, 61 | `06f70dd0`–`06f71fc0`, `06f84060`–`06f94d10` | random mission automata and runtime | `RandomMissionRuntime.*`, `RandomMissionMachine.*`, `RandomMissionTriggers.cpp`, `RandomMissionVignette.cpp`, `RandomMissionOffer.h` |
 | 58, 64 | `06f71fc0`–`06f802b0`, `06fa75c0`–`06fa9000` | `SystemInfo`, zones, shared STL helpers | `SystemInfo.*`, `SystemInfoTradeLanes.cpp`, `TradeLane.h`, `SystemZoneEnumerator.*` |
 
-Shared STL instantiations (TU64, TU17 map nodes) are ordinary containers at the point of use in the decomp. They are not separate functions.
-
-## Rules for working on the decomp
-
-- One class of the original is one class in the decomp. There are no shared base classes that the original lacks, and the VC6 STL layouts are not reproduced. Headers of the base classes `StateMachine`, `CBaseOp` and `Personality` come only from `src/include/Common/*.h` and `src/include/Server/*.h`. The public interface of the module is `src/include/Content/Content.h`.
-- Data parsing goes through `INIReader` and `pub::GetDataPath`, as in the original. The module contains no private `fopen` parsers and no decomp-only logs.
-- The deliberate differences in behaviour from the original are in [deviations.md](../deviations.md).
+Shared STL instantiations (TU64, TU17 map nodes) are ordinary containers of the modern STL at the point of use in the decomp. They are not separate functions.

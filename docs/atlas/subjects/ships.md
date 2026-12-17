@@ -15,14 +15,14 @@ In Common.dll, [[CShip]] extends [[CEqObj]] with flight controls, steering, thru
 - [[CStarSystem::CreateShip]]: creates a ship on the server and notifies players.
 - [[CSrvShip]]: server updates, launch, throttle input, jettison and formation.
 - [[CClientShipGameobj]]: handles jumps, docking, trade lanes and client requests to the server.
-- [[IClientImpl::SendServerCreateShip]]: handles ship creation messages on the client.
+- [[IClientImpl::SendServerCreateShip]]: creates the client object of a new ship.
 - [[CShip::Update]]: the per-frame update of a ship in Common.
 
 ## Modules
 - Common: [[CShip]], [[CEqObj]] and the archetypes in `src/Game/Common/Objects` and `src/Game/Common/Archetypes`.
 - Server: [[CSrvShip]] and the star system that creates, updates and removes ships.
 - Freelancer: [[CClientShipGameobj]], the HUD that controls the player's ship and the cockpit.
-- Content: [[CContentNpcShip]], Content's record of an NPC ship and the pilot behind it.
+- Content: [[CContentNpcShip]], Content's record of an NPC ship and its pilot.
 
 ## Data files
 - DATA/SHIPS/shiparch.ini [Ship] [CollisionGroup]: ship archetypes and the destructible parts of each hull.

@@ -106,9 +106,9 @@ namespace
         DecompExtended::Float("Space", "object_query_range", &s_ObjDBFillRange, 30000.0f,
                             DecompExtended::SIDE_CLIENT, "m",
                             "Search radius around the camera for "
-                            "ships and solars to draw each frame. "
-                            "Multiplayer servers that restrict "
-                            "visibility must enforce their own limit.")
+                            "small solars to draw each frame. Ships, "
+                            "projectiles, loot and debris are not "
+                            "limited by it.")
             .AtLeast(0.0),
         DecompExtended::Float("Space", "distant_far_plane", &g_DistantFarPlane, 250000.0f,
                             DecompExtended::SIDE_CLIENT, "m",

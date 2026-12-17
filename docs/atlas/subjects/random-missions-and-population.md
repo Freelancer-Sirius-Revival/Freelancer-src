@@ -3,7 +3,7 @@ title: Random missions and population
 summary: Zone encounters, NPC traffic and mission board offers.
 icon: fleet
 order: 8
-guides: [system-anatomy, random-mission-spawn-fixes]
+guides: [system-anatomy, npc-population, random-mission-spawn-fixes]
 ---
 Content.dll tracks zones, paths, lanes and objects in a [[CSystemInfo]] for each star system. It uses [[EncounterParameters::Spawn]] to create NPC formations in encounter zones near players. At bases, [[CRandomMissionGenerator]] follows a decision tree of mission templates (vignettes) to generate job offers. When a player accepts a job, [[CDestroyMission]] sets the waypoints and triggers encounters as the player approaches.
 

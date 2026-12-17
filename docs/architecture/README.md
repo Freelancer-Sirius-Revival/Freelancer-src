@@ -28,7 +28,7 @@ pipeline_test: false
 
 Every guide needs a title, summary, tags, audience and symbols.
 - `title`: short article title.
-- `summary`: one-sentence summary shown on the guide index page.
+- `summary`: one sentence shown on the guide index page. It states what the guide documents. It is not an invitation ("Trace ...", "See why ...").
 - `tags`: topics used to filter guides. Pick two or three from the guide index when possible. Reuse the spelling and capitalisation so related guides appear together.
 - `audience`: list containing one or more of `contributors`, `modders`.
 - `symbols`: list of primary symbol anchors this article explains. Each entry is validated against the extracted model and linked on the symbol page.
@@ -133,8 +133,14 @@ stage: s03
 
 ## Article template
 
-Use headings that identify the subject in the table of contents, such as **Ship configuration keys** or **Client update timing**. Open with a concrete example and explain the result. If the decomp changes the outcome, describe the original behaviour first. Use level-two and level-three headings for sections that belong in the Explorer outline. The outline follows the active heading and stays available above the article on narrow screens.
+A guide states at the start what it documents and why. It gives the rule or mechanism first, then the stock data, then an example or capture as evidence.
 
+- Start with a `## Scope` section: what the guide documents, which code and data it covers, and who needs it. Name the bug IDs and the decomp differences there.
+- Do not open with a scene or a test result. Do not hold back the cause for a later sentence ("that explains why ...") or the subject for the last section.
+- Use headings that state the content of the section, such as **GA-054: population exclusion spheres have no system ID** or **Listing conditions in NNItemFilterMode**. Use level-two and level-three headings for sections that belong in the Explorer outline. The outline follows the active heading and stays available above the article on narrow screens.
+- A bug section has this order: original behaviour, effect, fix, test capture.
+- A guide documents what exists. Proposals for features that are not built do not belong in a guide.
+- Do not append a topic that is unrelated to the guide's subject as a last section.
 - Identify the participating modules and processes.
 - Show control and data flow with a Mermaid diagram linked to symbols.
 - Link key classes and files and use `:::excerpt` for relevant code paths.
@@ -145,13 +151,22 @@ Use headings that identify the subject in the table of contents, such as **Ship 
 
 ### Prose rules
 
-All guides follow the repository's documentation style:
+Write as an engineer states a fact to a colleague who knows Freelancer and reads C++.
 
-- Use the present tense. Name the component that performs an action and explain the result. Define unfamiliar game terms when they first appear.
-- State facts with their condition and effect ("When `flags` contains `NO_DYNAMICS`, `Update` skips waking the controller").
-- Omit narrative framing, rhetorical questions and praise. Introduce a change by explaining how the original game behaved and what a player or modder will notice.
+- Use the project's words: "bug", "server-side", "always active", "original", "rebuilt". Use one term per thing. Do not vary a term for style and do not invent a plain-language synonym for an identifier.
+- Name a property directly ("Both fixes are server-side only"). Do not describe it through behaviour or an absence ("Both fixes run on the server and have no setting").
+- Write the shortest accurate statement. One fact, or one cause with its effect, is one sentence joined by "so" or "because", not a chain of short sentences.
+- Leave out what the reader already knows or can read in the linked code. Give implementation detail such as record sizes or field lists only when the point depends on it.
+- A definition or claim covers every case in its scope, or it is not written. Define a term only when the reader needs the definition.
+- Make the function, INI section or key the subject and use the verb for what it does: reads, stores, compares, returns, sends, skips. Do not use figurative verbs ("comes from", "sits on", "lives in", "drives") or personify a component ("the dealer refuses").
+- State facts with their condition and effect ("When `flags` contains `NO_DYNAMICS`, `Update` skips waking the controller"). Give the condition in place of a bare "cannot", "only" or "never".
+- Use the present tense. State test results as facts with their numbers in a table. Do not narrate a test ("in a separate test ...").
+- Omit narrative framing, rhetorical questions, praise and summary sentences around the facts.
 - Do not write history, dates, or how a fact was discovered.
 - Refer to symbols by their current names in `src/`. Mention original names or addresses only when stating what the original binary does.
+- Use bold only for a term at its definition.
+
+Check each sentence: would a contributor miss it if it were deleted, and is this the shortest correct way to say it?
 
 ## Validating guides
 

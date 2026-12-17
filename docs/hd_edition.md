@@ -1,11 +1,15 @@
 # Freelancer: HD Edition compatibility
 
-[Freelancer: HD Edition](https://github.com/FLHDE/freelancer-hd-edition) changes the original
-game through binary patches (`FLDOCS/BinaryEdits.patch`) and plugins including FLSharp,
-flplusplus and Jason's Freelancer Patch (`jflp.dll`).
+This page compares the decomp with [Freelancer: HD Edition](https://github.com/FLHDE/freelancer-hd-edition)
+for players and modders who use the mod or want its behaviour. It lists the mod's fixes that
+the decomp applies, the `decomp_extended.ini` keys for the mod's options and the parts of the
+mod that the decomp does not contain.
+
+HD Edition changes the original game through binary patches (`FLDOCS/BinaryEdits.patch`) and
+plugins including FLSharp, flplusplus and Jason's Freelancer Patch (`jflp.dll`).
 
 The decomp implements many of these changes directly in C++. The mod's artwork, game data
-and DLLs remain separate. [Plugins built for the original game](dll_inventory.md#plugins-and-mods-built-for-the-original)
+and DLLs are not part of the decomp. [Plugins built for the original game](dll_inventory.md#plugins-and-mods-built-for-the-original)
 are incompatible with the rebuilt binaries.
 
 This comparison uses HD Edition as of 29 November 2026. See [contributors](../CREDITS.md),
@@ -64,7 +68,7 @@ The original server takes one round per shot regardless of barrel count. The dec
 
 ## Settings keys
 
-The **Key** and **Default** columns refer to the decomp's `decomp_extended.ini`. The **HD Edition** column gives the equivalent value in the mod. An installer option depends on the choices made during installation. A dash means there is no corresponding setting.
+The Key and Default columns refer to the decomp's `decomp_extended.ini`. The HD Edition column gives the equivalent value in the mod. "Installer option" means that the value depends on a choice made during installation. A dash means there is no corresponding setting.
 
 ### From the byte patches
 
@@ -86,7 +90,7 @@ The **Key** and **Default** columns refer to the decomp's `decomp_extended.ini`.
 | `[Sound] sound_elements_min`, `sound_elements_max` | 8, 120 | Range of the total sound elements slider. | 32, 120 |
 | `[Sound] interface_volume_follows_sfx`, `ambience_volume_follows_music` | true, true | The effects and music sliders also set the interface and ambience volumes. | installer option (false) |
 | `[Sound] mute_when_inactive` | true | Sound and music fall silent while the window is inactive. | installer option (false) |
-| `[Display] draw_when_inactive` | false | A game in a window keeps running while the window is inactive. | installer option (true) |
+| `[Display] draw_when_inactive` | false | A game in a window keeps drawing while the window is inactive. Single player also keeps simulating. | installer option (true) |
 | `[ContactList] range_far_limit` | 999999 m | Range from which the contact list shows Far. | 999999 |
 | `[ContactList] rebuild_interval` | 1.5 s | Time between rebuilds of the contact list. | 1.5 |
 | `[StatusPanel] refresh_interval` | 0.1 s | Time between refreshes of the weapon list. | 0.1 |
@@ -99,8 +103,7 @@ The **Key** and **Default** columns refer to the decomp's `decomp_extended.ini`.
 | `[Docking] max_request_distance` | 10000 m | Distance beyond which a dock request fails. | no limit |
 
 The mod's borderless window is the decomp's default display mode, `[Display] mode = borderless`
-([deviations.md](deviations.md), "Client: the game starts in a borderless window that covers the
-monitor").
+([deviations.md](deviations.md), "Display modes and gamma correction").
 
 ### From `jflp.dll`
 
@@ -113,7 +116,7 @@ monitor").
 
 ### From flplusplus
 
-The original game can report a missing MP3 codec when it cannot find the Fraunhofer driver by name, even if another decoder works. [flplusplus suppresses the warning on Wine](https://github.com/FLHDE/flplusplus/blob/master/flplusplus/src/codec.cpp). The decomp lets ACM select a decoder on all systems and reports the affected file if loading fails.
+The original game can report a missing MP3 codec when it cannot find the Fraunhofer driver by name, even if another decoder works. [flplusplus suppresses the warning on Wine](https://github.com/FLHDE/flplusplus/blob/master/flplusplus/src/codec.cpp). The decomp selects the Fraunhofer driver by either of its two names, lets ACM select a decoder when neither is installed, and reports the affected file if loading fails ([deviation entry](deviations.md#soundmanager--soundstreamer-fraunhofer-acm-decode-only-sound-acm-decode-only)).
 
 The [flplusplus plugin](https://github.com/FLHDE/flplusplus) uses one multiplier for three distances. The decomp
 provides separate controls for model detail, the default system draw range (originally 20 km)
@@ -124,7 +127,7 @@ gives 300 km and 150 km respectively. Use `[Effects] distance_scale` for particl
 |---|---|---|---|
 | `[Graphics] lod_range_scale` | 3 | Factor on the level-of-detail distances of ships, solars and equipment. | 15 |
 | `[Space] default_draw_range` | 60000 m | Draw range of a system without `space_farclip`. | 300000 |
-| `[Space] object_query_range` | 30000 m | Radius within which objects are collected for drawing. | 150000 |
+| `[Space] object_query_range` | 30000 m | Radius within which small solars are collected for drawing. | 150000 |
 | `[Effects] distance_scale` | 3 | Factor on the distances from which effects are drawn. | 15 |
 | `[Graphics] character_detail_scale` | 15 | Factor on the detail distances of characters in bases and cutscenes. | 15 |
 | `[Asteroids] distance_scale` | 3 | Factor on the fill distance of asteroid fields. | 1 |
@@ -174,7 +177,7 @@ These [built-in changes](deviations.md#built-in-client-and-server-changes) need 
 `decomp_extended.ini` setting. Custom fonts and territory captions depend on the installed game data.
 
 - **HD Edition byte patches.** The game skips the CPU speed test on first launch,
-  removes the 20 or 30 fps cap in bases and cutscenes, and keeps planets and suns at
+  has no 20 or 30 fps cap in bases and cutscenes, and keeps planets and suns at
   their finest tessellation. Load and save buttons take clicks over their full width (half-width
   0.13). The player information page shows worth in multiplayer. The contact list's Ships filter
   lists other players, and the target panel's sub-target buttons show for every ship with
@@ -226,12 +229,12 @@ These [built-in changes](deviations.md#built-in-client-and-server-changes) need 
 | Art: textures, models, effects, interface art, icons, music | The decomp contains no art of the mod. |
 | The mod's data fixes (Jason's Freelancer Patch 1.25, the unofficial 1.4 patch, SDK/QuickFix, the mod's own) | The decomp contains code only and no game data. |
 | Advanced Widescreen HUD | A new HUD layout with its own art, in closed DLLs. |
-| Console plugin (single player commands) | A cheat tool; the decomp's developer switches are in `[Developer]`. Its word editing is taken (above). |
+| Console plugin (single player commands) | A cheat tool; the decomp's developer switches are in `[Developer]`. Its word editing is implemented (see above). |
 | FLHook and its server plugins | A server framework built for the original program files; it does not load into the decomp's server. |
 | MP Rep | It changes multiplayer progression for every player of a server. |
 | [flplusplus THN player](https://github.com/FLHDE/flplusplus/blob/master/flplusplus/src/thnplayer.cpp) | Optional developer tool for previewing standalone scenes. The decomp omits this mode. |
 | FLSharp correction for button text as multiplayer menus slide out | The text controls cannot discard a previously drawn label during the animation. |
-| FLSharp weapon animation correction | The decomp has yet to identify the model type the engine uses for the animation target. |
+| FLSharp weapon animation correction | The model type that the engine uses for the animation target is not identified. |
 | Numeric Damage | Its source is not available; where and in which form it shows hull and shield values is not documented. |
 | Ranks | Its source is not available; the meaning of the fields of its `ranks.ini` is not documented. |
 | EULA dialog skipped | The decomp shows the EULA dialog of the original. |

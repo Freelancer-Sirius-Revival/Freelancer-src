@@ -1,12 +1,12 @@
 # Render stack: RP9, RendComp, ximage
 
-`RP9.dll` implements the Direct3D 9 pipeline, `RendComp.dll` handles meshes and rendering, and `ximage.dll` tiles large images.
+`RP9.dll` implements the Direct3D 9 pipeline, `RendComp.dll` handles meshes and rendering, and `ximage.dll` tiles large images. This page documents how these DLLs and `Shading.dll` and `flmaterials.dll` are composed and initialized, the pipeline interfaces, the mesh plugins and their file formats, and `BigImage`.
 
 Materials, textures and their factories are described in [shading.md](shading.md). Effects and particles are in [alchemy.md](alchemy.md).
 
 Function comments in `src/Engine/RP9`, `src/Engine/RendComp`, `src/Engine/Shading`, `src/Engine/FLMaterials` and `src/Engine/XImage` include original addresses. The interface headers in `src/include/Render/` document vtable slots.
 
-The only pipeline built from `src/` is `RP9.dll`, the [Direct3D 9 pipeline](rp9.md). It replaces the original Direct3D 8 implementation in `rp8.dll`. See [intentional changes](../deviations.md), [fixed defects](../retail_bugs_fixed.md) and [preserved defects](../retail_bugs_kept.md).
+The only pipeline built from `src/` is `RP9.dll`, the [Direct3D 9 pipeline](rp9.md). It replaces the original Direct3D 8 implementation in `rp8.dll`. See [intentional changes](../deviations.md), [fixed bugs](../retail_bugs_fixed.md) and [preserved bugs](../retail_bugs_kept.md).
 
 ## Composition
 
@@ -15,7 +15,7 @@ The only pipeline built from `src/` is `RP9.dll`, the [Direct3D 9 pipeline](rp9.
 | `RP9.dll` | `src/Engine/RP9/` | Direct3D 9 wrapper (retail's `rp8.dll` is the Direct3D 8 original): device, textures, VB/IB, states, lights, draw. The `DirectX9` factory |
 | `Shading.dll` | `src/Engine/Shading/` | Texture and material libraries, batcher, material animation — see [shading.md](shading.md) |
 | `RendComp.dll` | `src/Engine/RendComp/` | `RenderManager` (the `IRenderer` interface), mesh plugins `VMesh` / `TriMesh` / `SphereMesh`, `VMeshLibrary`, `VMeshWire` |
-| `ximage.dll` | `src/Engine/XImage/` | `BigImage`: cuts a raster into texture tiles and hands them to the client callback |
+| `ximage.dll` | `src/Engine/XImage/` | `BigImage`: cuts a raster into texture tiles and passes them to the client callback |
 | `flmaterials.dll` | `src/Engine/FLMaterials/` | Freelancer game materials and `FLAppearance` — see [shading.md](shading.md) |
 
 All five components register as DACOM plugins. RP9 and RendComp also export [settings functions](../../src/include/Decomp/EngineSettings.h). `DllMain` only registers factories (`RegisterComponent`), and objects are created later through `CreateInstance` by name. The DLLs do not link against each other. They connect through DACOM `QueryInterface` with string IIDs (the `IID_` constants of `src/include/DACOM/IIDs.h`). The public interfaces are declared once, in `src/include/Render/` (`IRenderPipeline.h`, `IMaterial.h`, `IFLAppearance.h`, `IMesh.h`), `src/include/Shading/Shading.h`, `src/include/RendComp/RendComp.h` and `src/include/XImage/XImage.h`.
@@ -44,7 +44,7 @@ On demand (not in [System]/[Engine]):
   <material type>  Shading / flmaterials   creates a MaterialLibrary per [MaterialMap]
 ```
 
-On the client, `[System]` has no separate `MaterialLibrary` entry. The material library lives inside `MaterialBatcher` (QI `IMaterialLibrary` returns the nested object). The server INI lists `MaterialLibrary` separately.
+On the client, `[System]` has no separate `MaterialLibrary` entry because `MaterialBatcher` contains the material library (QI `IMaterialLibrary` returns the nested object). The server INI lists `MaterialLibrary` separately.
 
 During `Initialize`, each component requests the interfaces below. The names come from `src/include/DACOM/IIDs.h`. The pipeline IID is `1.11_IRenderPipeline8B`.
 
@@ -54,7 +54,7 @@ During `Initialize`, each component requests the interfaces below. The names com
 | `RenderManager` | from the parent `IRenderPipeline`, `IVertexBufferManager`, `IMaterialLibrary`; from the pipeline `IRPVertexBuffer`, `IRPIndexBuffer`, `IRPDraw`; from itself `IEngine`. A miss on `IVertexBufferManager`, VB/IB/Draw or `IEngine` makes `Initialize` return `-1`; without `IMaterialLibrary` it only writes `FDUMP` |
 | Materials (`IMaterial::Initialize`) | `TextureLibraryA`, `IRenderPipeline`, `IRPDraw`, `IVertexBufferManager` |
 | `FLAppearance` | `IMaterialLibrary`, `IRenderPipeline`, `IVertexBufferManager`, `TextureLibraryA`, `IRenderer` |
-| `BigImage` | from the pipeline in the descriptor: `QueryDeviceAbility`, `TextureLibraryA` (the request goes to SystemContainer and lands in Shading) |
+| `BigImage` | from the pipeline in the descriptor: `QueryDeviceAbility`, `TextureLibraryA` (SystemContainer forwards the request to Shading) |
 
 ## RP9: the Direct3D 9 pipeline
 
@@ -101,7 +101,7 @@ The material is found by the CRC of its name in `IMaterialLibrary` (`FindMateria
 
 ### Vertex layout
 
-The HUD wireframe, asteroid billboard and nebula paths use [FvfSize.h](../../src/include/Render/FvfSize.h) to find the start of each vertex and its colour and texture coordinates. The original client calculated position size at `0x00552440`, colour size at `0x00552480` and texture coordinate size at `0x004061a0`.
+The HUD wireframe, asteroid billboard and nebula paths use [FvfSize.h](../../src/include/Render/FvfSize.h) to find the start of each vertex and its colour and texture coordinates. The original client calculates position size at `0x00552440`, colour size at `0x00552480` and texture coordinate size at `0x004061a0`.
 
 ### HUD target wireframes
 
@@ -123,7 +123,7 @@ All are UTF nodes (`.cmp`, `.3db`, `.vms`), read through `IFileSystem` (ReadFile
 
 After the header come the facegroups of 0xC bytes (material CRC, vertex range, index length), the `uint16` indices, and the vertices. The layout of the FVF mask and the offset tables are in `src/include/RendComp/RendComp.h` and `src/Engine/RendComp/FVMeshLibrary.cpp`.
 
-**TriMesh.** The `Mesh` node is required. Inside `Geometry` are the pools `Points` (3 floats), `Vertex_normals`, `UV0` and `UV1` (2 floats), `Color0` (ARGB), and the paired `*_indices`. The `*_indices` are `uint32` arrays of "corners" with a common count (a corner is an index into each pool). In `Face_groups`, `Count` is followed by `Group<N>`. Each group has `Material_name` (the CRC of the lower-cased name), `Tristrip_indices` (checked first) or `Face_indices` (`uint16`, corner numbers), and optionally `Edge_indices` and `Edge_angles`. UV animation uses `UV0_anim_lookup`, `UV0_frame_count`, `UV0_anim`, `UV0_fps` and `UV0_interpolate`. `[TriMesh] tristrips = 0` converts strips into triangle lists. The shipped `DATA/` has no `Mesh` or `Geometry` nodes, so this branch has not been tested with real content. Vertices are drawn from the locked memory of `IVertexBufferManager` (`CopyVertexData` every frame). TriMesh has no VB or IB of its own.
+**TriMesh.** The `Mesh` node is required. Inside `Geometry` are the pools `Points` (3 floats), `Vertex_normals`, `UV0` and `UV1` (2 floats), `Color0` (ARGB), and the paired `*_indices`. The `*_indices` are `uint32` arrays of "corners" with a common count (a corner is an index into each pool). In `Face_groups`, `Count` is followed by `Group<N>`. Each group has `Material_name` (the CRC of the lower-cased name), `Tristrip_indices` (checked first) or `Face_indices` (`uint16`, corner numbers), and optionally `Edge_indices` and `Edge_angles`. UV animation uses `UV0_anim_lookup`, `UV0_frame_count`, `UV0_anim`, `UV0_fps` and `UV0_interpolate`. `[TriMesh] tristrips = 0` converts strips into triangle lists. The shipped `DATA/` has no `Mesh` or `Geometry` nodes, so no stock content uses this branch. Vertices are drawn from the locked memory of `IVertexBufferManager` (`CopyVertexData` every frame). TriMesh has no VB or IB of its own.
 
 **SphereMesh.** The `Sphere` node has `Radius`, `Sides` (the number of `M<N>` materials) and optionally `M0..`. The mesh is built at run time (cube to sphere, six faces, limited level of detail). If `Sides > 6`, the second loop draws the atmosphere with the `AtmosphereMaterial` material.
 

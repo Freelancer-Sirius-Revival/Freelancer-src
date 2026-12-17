@@ -1,6 +1,6 @@
 # Mission trigger conditions (`Cnd_*`)
 
-Give each `[Trigger]` one `Cnd_*` line. A second condition replaces the first. Without a condition, the loader skips the trigger. The table lists all 44 conditions and the events that cause the mission to check them.
+This page lists the 44 `Cnd_*` conditions of a mission `[Trigger]` with their arguments and the events on which the mission tests them. Give each `[Trigger]` one `Cnd_*` line. A second condition replaces the first. Without a condition, the loader skips the trigger.
 
 ## File locations and loading order
 
@@ -22,7 +22,7 @@ Story missions (`Missions\Mnn\mnn.ini`) and [generic missions](missions.md#file-
 |---|---|---|---|---|---|---|
 | `Cnd_True` | none | - | - | Always true. The trigger completes on activation. Wakes on heartbeat. | `no_params` | [L2762](../../src/Game/Content/Missions/MissionCnd.cpp#L2762) |
 | `Cnd_Timer` | 0: seconds<br>1: upper seconds (optional)<br>2: mode (optional) | float<br>float<br>str | 0.0<br>-<br>`RUN_ON_BASE` | Fires after the accumulated heartbeat time reaches the duration. If you supply an upper bound, `rand()` chooses a duration uniformly between the two bounds **once at load**. `RUN_ON_BASE` includes time spent docked. `RUN_IN_SPACE_ONLY` counts only while the player has a ship. Other values keep the default. Fails if the mission has no player. Save line: `Cnd_Timer = <elapsed seconds>`. Wakes on heartbeat. | `5` | [L2588](../../src/Game/Content/Missions/MissionCnd.cpp#L2588) |
-| `Cnd_BaseEnter` | 0: base nickname or `ANY` | str (31) | 0 (any base) | The player enters the specified base. An unset ID or `ANY` matches every base. Case matters here. The parser treats `any` as a base name. Wakes on `BASE_ENTER` (`BaseMessage`). | `Li01_01_Base` | [L263](../../src/Game/Content/Missions/MissionCnd.cpp#L263) |
+| `Cnd_BaseEnter` | 0: base nickname or `ANY` | str (31) | 0 (any base) | The player enters the specified base. An unset ID or `ANY` (case-sensitive; the parser looks up `any` as a base name) matches every base. Wakes on `BASE_ENTER` (`BaseMessage`). | `Li01_01_Base` | [L263](../../src/Game/Content/Missions/MissionCnd.cpp#L263) |
 | `Cnd_BaseExit` | 0: base nickname or `ANY` | str (31) | 0 | As `Cnd_BaseEnter`, for leaving a base. Wakes on `BASE_EXIT` (`BaseMessage`). | `Li01_01_Base` | [L282](../../src/Game/Content/Missions/MissionCnd.cpp#L282) |
 | `Cnd_LocEnter` | 0: room/location name<br>1: base nickname | str<br>str | 0<br>0 | Player enters a room of that base (`pub::GF::FindLocation(base, room)`); the player's current base must be that base and the event location must match. Wakes on `LOCATION_ENTER` (`LocationMessage`). | `Bar, Li01_01_Base` | [L1503](../../src/Game/Content/Missions/MissionCnd.cpp#L1503) |
 | `Cnd_LocExit` | 0: room name<br>1: base nickname | str<br>str | 0<br>0 | As `Cnd_LocEnter`, leaving the room. Wakes on `LOCATION_EXIT` (`LocationMessage`). | `Deck2, Li01_03_base` | [L1522](../../src/Game/Content/Missions/MissionCnd.cpp#L1522) |
@@ -67,4 +67,4 @@ Story missions (`Missions\Mnn\mnn.ini`) and [generic missions](missions.md#file-
 
 ### Trigger events used (`Wakes on`)
 
-The mission polls `Cnd_True`, `Cnd_Timer`, `Cnd_HasMsn`, `Cnd_InSpace`, `Cnd_InTradelane`, `Cnd_InZone`, `Cnd_CmpToPlane`, `Cnd_DistShip`, `Cnd_DistVec`, `Cnd_DistVecLbl`, `Cnd_DistCircle`, `Cnd_WatchTrigger`, `Cnd_WatchVibe` on each heartbeat. Other conditions respond to the events listed in the table. `CND_FACTORY` defines the events in [MissionScript.cpp:110](../../src/Game/Content/Missions/MissionScript.cpp#L110). Mission scripts cannot change this mapping.
+The mission polls `Cnd_True`, `Cnd_Timer`, `Cnd_HasMsn`, `Cnd_InSpace`, `Cnd_InTradelane`, `Cnd_InZone`, `Cnd_CmpToPlane`, `Cnd_DistShip`, `Cnd_DistVec`, `Cnd_DistVecLbl`, `Cnd_DistCircle`, `Cnd_WatchTrigger`, `Cnd_WatchVibe` on each heartbeat. Other conditions respond to the events listed in the table. `CND_FACTORY` defines the events in [MissionScript.cpp:110](../../src/Game/Content/Missions/MissionScript.cpp#L110).

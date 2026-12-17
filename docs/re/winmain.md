@@ -1,10 +1,10 @@
 # Client startup and command-line options
 
-The original `WinMain` is at `0x005b2f50` (`E:\FL\Scratch\Source\Client\main.cpp`). In the decomp, [Main.cpp](../../src/Freelancer/Client/Core/Main.cpp) handles startup, [RenderMgr.cpp](../../src/Freelancer/Client/Core/RenderMgr.cpp) creates the window and [EngineInit.cpp](../../src/Freelancer/Client/Core/EngineInit.cpp) loads the engine.
+This page documents the startup sequence of `freelancer.exe` up to the first frame and the command-line flags it parses. The original `WinMain` is at `0x005b2f50` (`E:\FL\Scratch\Source\Client\main.cpp`). In the decomp, [Main.cpp](../../src/Freelancer/Client/Core/Main.cpp) handles startup, [RenderMgr.cpp](../../src/Freelancer/Client/Core/RenderMgr.cpp) creates the window and [EngineInit.cpp](../../src/Freelancer/Client/Core/EngineInit.cpp) loads the engine.
 
 ## Startup sequence
 
-1. Check the `FreelancerClient` mutex. If it already exists, the original exits immediately with code 1. The decomp records the result, calls `SetCurrentDirectory` to switch to the executable's folder and checks `[Developer] allow_multiple_instances` before deciding whether to exit. The Visual Studio working directory no longer applies after this switch. See [deviations.md](../deviations.md) and [developer_switches.md](../developer_switches.md).
+1. Check the `FreelancerClient` mutex and change the current directory to the executable's folder with `SetCurrentDirectory`, so the working directory set in Visual Studio has no effect. If the mutex already exists, the original exits with code 1 before the directory change. The decomp exits with code 1 after it, unless `[Developer] allow_multiple_instances` in `freelancer.ini` is true. See [deviations.md](../deviations.md) and [developer_switches.md](../developer_switches.md).
 2. Check for `..\DATA\CHARACTERS\ANIMATIONS\FACIALMALE.ANM`. If it is missing, the client starts `FLServer.exe` and exits, as the original does.
 3. Load the decomp strings and check for `resources.dll`. The decomp stops with an error if that file is missing. Then `RunEulaGate` (`0x005b2d60`) looks for `..\EBUEula.dll`, falls back to the DLL search path and calls `EBUEula`. Refusing the licence returns exit code 1.
 4. `CoInitialize`, `LoadLibrary(resources.dll)`, `DACOM_GetDllVersion`.

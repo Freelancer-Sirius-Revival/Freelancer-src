@@ -1,8 +1,6 @@
 # Thorn: `.thn` scripts, curves and paths
 
-`Thorn.dll` is a DACOM component. It loads scene scripts (`.thn`: menu intros, rooms, cutscenes), stores the entities and events that they describe, and plays them back frame by frame. The embedded Lua 3.2 reads the script, and a native C++ scene holds the result. Thorn also provides parametric curves and spline paths.
-
-The format itself is described in [thorn_thn_format.md](thorn_thn_format.md).
+`Thorn.dll` is a DACOM component. It loads scene scripts (`.thn`: menu intros, rooms, cutscenes), stores the entities and events that they describe, and plays them back frame by frame. The embedded Lua 3.2 reads the script, and a native C++ scene holds the result. Thorn also provides parametric curves and spline paths. This page documents the components, the boundary between Lua and C++, the ownership of scene objects and the curve and path objects. The format itself is described in [thorn_thn_format.md](thorn_thn_format.md).
 
 The implementation is in `src/Engine/Thorn/`. Function comments document original addresses and exact arithmetic. The public headers are `src/include/Thorn/Thorn.h` and `Controls.h`. See [intentional changes](../deviations.md), [fixed defects](../retail_bugs_fixed.md), [preserved defects](../retail_bugs_kept.md) and [cross-module interface rules](../cross_dll_protocol.md).
 
@@ -25,9 +23,9 @@ Factories are registered when the DLL loads. The component name selects the fact
 | `CatmullRomPCurve`, `ThornParamCurve`, `LinearPCurve`, `ThornLPCurve`, `SmoothPCurve`, `StepPCurve`, `RampUpPCurve`, `RampDownPCurve`, `BumpOutPCurve`, `BumpInPCurve`, `FreeFormPCurve` | Parametric curve, `IParamCurve` |
 | `CV_CRSplinePath`, `CV_CROrientationSplinePath` | A single path object: `ICRSpline`, `IMotionPath`, `IPersistString` |
 
-`LinearPCurve` is registered twice: the plain linear evaluator and a Hermite-based variant. The DACOM registry decides which is selected first. The second factory is in use.
+`LinearPCurve` is registered twice with the same priority: the plain linear evaluator and a Hermite-based variant. DACOM tries the factory registered last first, so `CreateInstance("LinearPCurve")` creates the Hermite-based variant.
 
-The engine and spline factories support a controlling outer object and a separate inner unknown. The curve factories do not use the aggregation fields of the descriptor. The internal descriptor `FAGGDESC14` (`DACOM.h`) and the descriptor with an IID are different structures. Do not swap them because their sizes are equal.
+The engine and spline factories support a controlling outer object and a separate inner unknown. The curve factories do not use the aggregation fields of the descriptor. All Thorn factories require the `0x14`-byte `AggregatedComponentDesc` (`DACOM.h`).
 
 **Scene loading and playback**
 
@@ -39,7 +37,7 @@ The engine and spline factories support a controlling outer object and a separat
 
 `src/Engine/Thorn/lua32/` contains Lua 3.2.2 (origin and local patches in `ORIGIN.txt`, licence in `COPYRIGHT`). `_VERSION` is `"Lua 3.2"`, and the bytecode format version is `0x32`. Replacing it with Lua 4 or 5 would change both the API and the format.
 
-The base library, math and I/O are available to scripts. The string library is not, except that it is part of the build for the I/O helper functions.
+The base library, math and I/O are available to scripts. The string library is built for the I/O helper functions but is not available to scripts.
 
 The text parser is the same file as in `luaprofile` (`lparser_stub.c` includes `LuaProfile/lua32/src/lparser.c`). Thorn maintains its own VM and Lua state. Loading `.thn` files bypasses both luaprofile's `ILua` and the INI parser (`IProfileParser`).
 

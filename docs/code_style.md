@@ -1,7 +1,8 @@
 # Code style
 
-These conventions apply to the reconstructed Freelancer 1.1 source. Third-party libraries
-(IVP, Lua, zlib and qhull) retain their own naming and formatting conventions.
+This page states the rules for the source code of the decomp. Contributors follow them in every
+change to `src/`. Third-party libraries (IVP, Lua, zlib and qhull) keep their own naming and
+formatting.
 
 ## Behaviour to preserve during cleanup
 
@@ -18,9 +19,9 @@ If you find a bug during cleanup, submit the [fix](#fixes) separately.
 ### Forms that give the same result
 
 Prefer the clearest equivalent C++. Compare the compiled functions before and after the
-change and account for each difference. Register allocation, stack layout, block order and
-inlining can change without affecting behaviour. The same applies to independent stores,
-redundant null checks and calls that resolve to the same implementation.
+change and account for each difference. Register allocation, stack layout, block order,
+inlining, independent stores, redundant null checks and calls that resolve to the same
+implementation can change without affecting behaviour.
 
 The original's machine code calls `CClientEquippedObj::FireWeapons` by its address. No class of
 the object overrides the function, so the decomp writes an ordinary virtual call
@@ -63,7 +64,7 @@ together updates both sides of each exported interface.
    (`m_Server`). A public field has no prefix and starts with a capital letter, each word
    capitalised (`AccountName`, `ShipID`). One-letter fields and the fields of math types stay in
    lower case (`Vector` has `x`, `y` and `z`). A field never takes the name of a type and is
-   named for its role then (`Costume BaseCostume`); it never starts with `Get`, `Set`, `Is` or
+   named for its role (`Costume BaseCostume`). It never starts with `Get`, `Set`, `Is` or
    `Has`. In a member function no parameter or local has the name of a member or field. A static
    member and a variable that only its own source file sees (in an unnamed namespace or declared
    `static`) start with `s_` (`s_TheMaker`, `s_System`); a variable that other source files use
@@ -204,9 +205,9 @@ The start of `src/Freelancer/Client/Space/Effects/GateTunnel.cpp`:
 
 ## Comments
 
-Use short, present-tense comments to explain details the code leaves implicit. Useful examples
-include ownership, lifetime, units, valid ranges, side effects, order dependencies and deliberate
-differences from Freelancer 1.1. Omit comments that repeat the declaration or implementation.
+Use short, present-tense comments for details the code leaves implicit, such as ownership,
+lifetime, units, valid ranges, side effects, order dependencies and deliberate differences from
+Freelancer 1.1. Omit comments that repeat the declaration or implementation.
 
 Keep research history, dates, instruction and data addresses, vtable slots, assembly and
 compiler details out of comments. Record sizes and offsets only for packet layouts, file
@@ -374,7 +375,7 @@ void CShip::SetThrottle(float throttleValue)
 }
 ```
 
-Offset asserts that private members keep out of namespace scope go into a nested
+Offset asserts on private members, which namespace scope cannot access, go into a nested
 `struct LayoutCheck`, declared in the class and defined after it. MSVC does not check access to
 the members of an anonymous union; their uses from outside the class are found by search.
 
@@ -539,8 +540,8 @@ machine code.
   `Bool` key under `[Fixes]` in `decomp_extended.ini`. Leave it off by default. Use an
   ordinary `if` and keep the original behaviour in the other branch. Describe the
   original behaviour and the visible effect of the fix in the [key description](#settings-keys).
-- Build in fixes for crashes, hangs, broken effects, interface defects and server bugs
-  when they have no gameplay trade-off. The trade lane entry sound, for example,
+- Fixes for crashes, hangs, broken effects, interface bugs and server bugs that have no
+  gameplay trade-off are always active. The trade lane entry sound, for example,
   always waits until the ship joins the lane.
 
 The opt-in fix for untinted nebula exclusion zone shells, declared and tested in
@@ -570,7 +571,7 @@ The opt-in fix for untinted nebula exclusion zone shells, declared and tested in
 
 ## Settings keys
 
-A value that the original keeps in its code (a distance, a speed, a time, a limit) and that
+A value that the original hard-codes (a distance, a speed, a time, a limit) and that
 players, server owners or modders want to change becomes a key of `decomp_extended.ini`.
 [ini/decomp_extended.md](ini/decomp_extended.md) lists every key.
 
@@ -581,7 +582,7 @@ players, server owners or modders want to change becomes a key of `decomp_extend
   default, the side that reads the key, the unit where there is one, and a description;
   `Range`, `AtLeast` and `Squared` add limits and a conversion.
 - The variable is a static (`s_`) or a global (`g_`) whose initial value is the key's default;
-  registration logs a variable that holds another value. The code reads the variable where the
+  registration logs a variable whose value differs from the default. The code reads the variable where the
   original has the constant.
 - A section name is capitalised words (`[Chat]`, `[AntiCheat]`). A key name is lower case with
   underscores and says what the value is (`history_lines`); a `[Fixes]` key names what the fix

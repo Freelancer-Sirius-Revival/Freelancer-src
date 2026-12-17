@@ -1,6 +1,6 @@
 # Server stack: Server.dll, rpclocal, RemoteServer/RemoteClient, FLServer
 
-The client and server communicate through two abstract interfaces.
+This page documents the server modules and the transports between client and server in single player and multiplayer. The client and server communicate through two abstract interfaces.
 
 - `IServer` carries client requests in 92 slots (`+0x000..+0x16c`). `PushToServer` (`+0x170`) belongs to the implementations. See `IServer.h` and `IServerTypes.h` for signatures and argument layouts.
 - `IClient` carries server notifications in 126 slots.
@@ -9,7 +9,7 @@ Single player runs the server in the same process. Multiplayer sends the same ca
 
 The packet protocol is in [rpclocal.md](rpclocal.md).
 
-Slots, argument layouts and addresses in the original are in the `src/include/` headers and in the comments at the functions. The deliberate differences in behaviour from the original are in [deviations.md](../deviations.md). See [fixed defects](../retail_bugs_fixed.md) and [preserved defects](../retail_bugs_kept.md).
+Slots, argument layouts and addresses in the original are in the `src/include/` headers and in the comments at the functions. The deliberate differences in behaviour from the original are in [deviations.md](../deviations.md). See [fixed bugs](../retail_bugs_fixed.md) and [kept bugs](../retail_bugs_kept.md).
 
 | Module | Sources | Role |
 |--------|---------|------|
@@ -41,7 +41,7 @@ Important fields of `SStartupInfo` (size `0x214`): `+0x000` module path (`0x104`
 
 `Server.dll` uses `Update` for its heartbeat and `ElapseTime` to advance the physics simulation.
 
-Initial state in single player: `Restart.fl` is assembled from the `NewPlayer.fl` template next to the exe and the `initialworld.ini` of the current `DATA`. It is then reused. Changing the DATA set does not recreate it. Jump-hole locks are stored in `[locked_gates]` and `[mPlayer]` and belong to a particular set of missions. Static objects are indestructible because of their `SUBOBJ_ID_ROOT` hull, which comes from `CEqObj::InstToSubobjID`.
+In single player, `Restart.fl` is assembled once from the `NewPlayer.fl` template next to the exe and the `initialworld.ini` of the current `DATA`, and then reused, so changing the DATA set does not recreate it. Jump-hole locks are stored in `[locked_gates]` and `[mPlayer]` and belong to a particular set of missions. Static objects are indestructible because of their `SUBOBJ_ID_ROOT` hull, which comes from `CEqObj::InstToSubobjID`.
 
 ## Single player: how the client connects to the server
 
@@ -110,13 +110,13 @@ Rules for network packets:
 
 ## FLServer.exe
 
-FLServer.exe is an MFC application (dynamic MFC 14, multibyte, in the decomp) with one document-oriented window. The window shows a console (`CFLServerView`) or a summary form (`CFLSummaryForm`), switched by `SwitchView`. `InitInstance` loads `ServerResources.dll`, the original's DLL from the game installation ([resources.md](resources.md)), as the resource handle. All menus and dialogs come from there.
+FLServer.exe is an MFC application (dynamic MFC 14, multibyte, in the decomp) with one document-oriented window. The window shows a console (`CFLServerView`) or a summary form (`CFLSummaryForm`), switched by `SwitchView`. `InitInstance` loads `ServerResources.dll`, the original's DLL from the game installation ([resources.md](resources.md)), as the resource handle for all menus and dialogs.
 
 - **Exports.** The original exports 71 names. Seventy are its own copies of members of classes from shared headers (`CAccount`, `PlayerDB`, `IServerImpl`, `CDPServer`, `CGunWrapper`, `CDeadReckonedVector`, …). They are byte-for-byte identical to the copies in the DLLs that own the classes. The 71st is `ServerLogf`. The decomp provides the same exports through `src/FLServer/FLServer.def`: 70 forwarders to the exports of the owner DLLs (ordinals as in the original) and one of its own.
 - **Threads.**
   - The start-up thread runs `IServerImpl::Startup`. `PollStartupThread` collects the result.
   - The server thread loads `motd.dat` and runs the `Update` / `ElapseTime` loop under `g_ServerMutex`, with the run-permission handshake. It writes the frame time and `ServerStats` into the document.
-  - The "gun" thread drives `CGunWrapper` (the registration with the list server) once a second. It runs only if publishing is enabled. See [gundll.md](gundll.md).
+  - The "gun" thread calls `CGunWrapper` (the registration with the list server) once a second. It runs only if publishing is enabled. See [gundll.md](gundll.md).
   - The shutdown thread runs `IServerImpl::Shutdown` while a modal wait dialog is shown.
   - `LockServer` and `UnlockServer` serialise the access of the UI thread to the Server.dll data.
 - **Configuration.** The settings dialog stores `FLServer.cfg` in the user directory (binary, no padding): the version (3 is written), server name (UTF-16), description, password, "Allow New Players", "Internet Accessible", maximum players 1..128, and "Allow Players to Harm Other Players" (since version 3). The `/C` command-line switch accepts the saved settings without showing the dialog.
@@ -131,6 +131,6 @@ FLServer.exe is an MFC application (dynamic MFC 14, multibyte, in the decomp) wi
 [`PlayerData::SerializeToFile`](../../src/Game/Server/CharacterFile.cpp) writes the [character save file](../ini/saves-and-initial-world.md). The original function spans `0x06d4ccd0..0x06d4ea4f` and takes a filename, description and description string ID.
 
 - `CSaveGameWriter` first writes `key = value` text. By default it rewrites the file with an `FLS1` header and XOR-encoded contents. Setting `[Saves] encrypt_saves = false` in [decomp_extended.ini](../ini/decomp_extended.md) keeps the plain text. The loader accepts both formats.
-- If the original cheat detector flags the character, the server skips the save.
-- The position and orientation of the player's ship (`.text:06d4d635..06d4d6aa`) come from `IObjInspect` slot 0 in single player. Otherwise they come from `cobject()` (only for `(ObjectClass & 0x503) == 0x503`), then `__RTDynamicCast` to `CRemotePhysicsController` (`.text:06d4d672`). The decomp uses `dynamic_cast<CRemotePhysicsController*>` in `src/Game/Server/CharacterFile.cpp`. When the cast fails, the locals are not written (the original zeroes them at `.text:06d4d427..06d4d43d`).
+- When `CheckForCheats` flags the character, `SerializeToFile` returns `false` without writing.
+- In single player, the function reads the position and orientation of the player's ship (`.text:06d4d635..06d4d6aa`) through `IObjInspect` slot 0. Otherwise it reads them from `cobject()` (only for `(ObjectClass & 0x503) == 0x503`), then `__RTDynamicCast` to `CRemotePhysicsController` (`.text:06d4d672`). The decomp uses `dynamic_cast<CRemotePhysicsController*>` in `src/Game/Server/CharacterFile.cpp`. When the cast fails, the locals are not written (the original zeroes them at `.text:06d4d427..06d4d43d`).
 - `FUN_06d4ccd0` does not create the account directory. When `fopen` fails, it logs an FDUMP (`PlayerDB.cpp` `0xad4`) and returns `AL = 0` (`.text:06d4cf96..06d4cfb1`). Four calls of `COMMON.DLL::BuildDirectory` in `PlayerDB` create the directory (`.text:06d511b6`, `06d51944`, `06d524da`, `06d53ee0`); the decomp's `PlayerDB` creates it the same way.

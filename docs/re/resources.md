@@ -2,7 +2,9 @@
 
 Freelancer stores localized text, HTML infocards and the dedicated server's menus and dialogs in
 eight resource DLLs. These DLLs contain no executable code. The decomp uses the installed
-versions unchanged and builds a ninth DLL, `DecompResources.dll`, for its own text.
+versions unchanged and builds a ninth DLL, `DecompResources.dll`, for its own text. This page
+documents how both programs load the DLLs and how to add a string or a translation to
+`DecompResources.dll`.
 
 ## Original resource DLLs
 
@@ -29,7 +31,7 @@ The client uses `FindResourceExA` to look up a string or the corresponding infoc
 
 ### Resource origins
 
-The eight DLLs come from the installed game's `EXE` folder. If a mod such as Jason's
+The decomp uses the eight DLLs of the installed game's `EXE` folder. If a mod such as Jason's
 Freelancer Patch or Freelancer: HD Edition replaces them, the game displays the mod's text.
 
 - **Repository build.** Copy the eight DLLs to `bin\` during setup (see "Installing and running"
@@ -83,8 +85,8 @@ Call `DecompStrings::Get` (`src/Game/Common/Core/DecompStrings.cpp` in `Common.d
 `Get` caches each string for the life of the process. It falls back to English if the DLL or entry
 is missing, the entry is empty or the translation changes the printf placeholders.
 
-Each placeholder runs from `%` to its conversion letter. Order matters. `%%` is a literal percent
-sign. This check prevents a malformed translation from reading a nonexistent argument.
+`Get` compares the placeholders in order, each from `%` to its conversion letter (`%%` is a
+literal percent sign), so a malformed translation does not read a nonexistent argument.
 
 | Id | Constant | Shown |
 |---|---|---|

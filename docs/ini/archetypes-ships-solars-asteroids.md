@@ -20,11 +20,11 @@ Applied after the `Root` keys ([ArchetypeShips.cpp:651](../../src/Game/Common/Ar
 
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
-| `docking_camera` | bool | true | Camera behaviour while docking. | [L656](../../src/Game/Common/Archetypes/ArchetypeShips.cpp#L656) |
+| `docking_camera` | bool | true | When false, a landing at this object ends without the docking-camera run of `CAction_Land`, and `CClientSolarGameobj::Notify` plays no door sound when the dock animation starts. | [L656](../../src/Game/Common/Archetypes/ArchetypeShips.cpp#L656) |
 | `docking_sphere` | `[0]` type name, `[1]` hardpoint, `[2]` float radius, optional `[3]` animation | none | One docking sphere per line; repeated keys **append**. `[0]`: `berth` (1), `moor_small` (3), `moor_medium` (4), `moor_large` (5), `ring` (6), `pad` (6), `jump` (7), `airlock` (8), case-insensitive; any other name gives type 0 (no message). `[1]` is lower-cased on read. `[3]` is the dock animation script name (stored only if present). | [L662](../../src/Game/Common/Archetypes/ArchetypeShips.cpp#L662) |
-| `fuse` | `[0]` fuse nickname (id), `[1]` float, `[2]` float | none | Damage fuse for the whole object; repeated keys **append**. In `Server.dll` the fuse is lit (with `[1]` as its start time argument) when the object's hit points are at or below `[2]`, and when damage makes the hit points cross `[2]` ([SrvEqObj.cpp:876](../../src/Game/Server/Space/SrvEqObj.cpp#L876), [L1289](../../src/Game/Server/Space/SrvEqObjDamage.cpp#L1289)); so `[2]` is the hit-point threshold and `[1]` the start time. The client reader names the two floats the other way round ([ClientEquipFX.cpp:2960](../../src/Freelancer/Client/Space/Effects/ClientEquipFX.cpp#L2960)); the two decomp modules disagree and this was not settled against the retail binary here. Fuse files: see [server.md](server.md#fuse-files). | [L684](../../src/Game/Common/Archetypes/ArchetypeShips.cpp#L684) |
-| `shield_link` | `[0]` shield archetype (id), `[1]` shield hardpoint, `[2..n]` generator hardpoints | none | Links a shield to the hardpoints of its generators; repeated keys **append**. Each line receives the next link id, counting up from 0xfff0. Parameters from `[2]` on are collected until the first empty one. | [L695](../../src/Game/Common/Archetypes/ArchetypeShips.cpp#L695) |
-| `nomad` | bool | false | Ship is a Nomad (used by AI/visual code). | [L718](../../src/Game/Common/Archetypes/ArchetypeShips.cpp#L718) |
+| `fuse` | `[0]` fuse nickname (id), `[1]` float, `[2]` float | none | Damage fuse for the whole object; repeated keys **append**. In `Server.dll` the fuse is lit (with `[1]` as its start time argument) when the object's hit points are at or below `[2]`, and when damage makes the hit points cross `[2]` ([SrvEqObj.cpp:876](../../src/Game/Server/Space/SrvEqObj.cpp#L876), [L1289](../../src/Game/Server/Space/SrvEqObjDamage.cpp#L1289)); so `[2]` is the hit-point threshold and `[1]` the start time. The client lights the fuse on the same threshold ([ClientEquipFX.cpp:2960](../../src/Freelancer/Client/Space/Effects/ClientEquipFX.cpp#L2960)). Fuse files: see [server.md](server.md#fuse-files). | [L684](../../src/Game/Common/Archetypes/ArchetypeShips.cpp#L684) |
+| `shield_link` | `[0]` shield archetype (id), `[1]` shield hardpoint, `[2..n]` generator hardpoints | none | Links a shield to the hardpoints of its generators; repeated keys **append**. Lines receive consecutive link ids starting at 0xfff1. Parameters from `[2]` on are collected until the first empty one. | [L695](../../src/Game/Common/Archetypes/ArchetypeShips.cpp#L695) |
+| `nomad` | bool | false | When true, the HUD contact list classifies the object as a Nomad contact and the client scene draw adds 3 to its draw bucket. | [L718](../../src/Game/Common/Archetypes/ArchetypeShips.cpp#L718) |
 
 Example (synthetic):
 
@@ -51,7 +51,7 @@ Ships accept `Root` and `EqObj` keys plus the ship settings below. Each ship als
 
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
-| `inherit` | nickname | - | Handled by the loader before `read()`; copies the donor ship, see below. | [loader L301](../../src/Game/Common/Archetypes/ArchetypeLoader.cpp#L301) |
+| `inherit` | nickname | - | Read by the loader before `Read()`; copies the donor ship, see below. | [loader L301](../../src/Game/Common/Archetypes/ArchetypeLoader.cpp#L301) |
 | `bay_door_anim` | cstr (whole value) | empty | Animation script for the bay door. | [L925](../../src/Game/Common/Archetypes/ArchetypeShips.cpp#L925) |
 | `HP_bay_surface` | cstr (whole value) | empty | Hardpoint on the bay surface. | [L931](../../src/Game/Common/Archetypes/ArchetypeShips.cpp#L931) |
 | `HP_bay_external` | cstr (whole value) | empty | External bay hardpoint. | [L937](../../src/Game/Common/Archetypes/ArchetypeShips.cpp#L937) |
@@ -78,7 +78,7 @@ Ships accept `Root` and `EqObj` keys plus the ship settings below. Each ship als
 
 * The ship keeps its own nickname and copies the parent's `Root` fields, docking spheres and collision groups.
 * It also copies `msg_id_prefix`, `bay_door_anim`, `HP_bay_surface`, `HP_bay_external`, `HP_tractor_source`, `ids_info1..3`, `ship_class`, `num_exhaust_nozzles`, `hold_size`, `linear_drag`, `angular_drag`, `steering_torque`, `nudge_force`, `strafe_force`, `strafe_power_usage`, `max_bank_angle`, the `hp_type` list, `nanobot_limit`, `shield_battery_limit`.
-* Set `fuse`, `shield_link`, `nomad` and `docking_camera` separately. The loader skips these during inheritance.
+* `inherit` does not copy `fuse`, `shield_link`, `nomad` or `docking_camera`.
 
 ## `[Solar]`
 
@@ -94,7 +94,7 @@ Solar objects such as stations and jump gates accept `Root` and `EqObj` keys in 
 | `open_anim` | cstr (whole value) | empty | Animation script that opens the solar. | [L833](../../src/Game/Common/Archetypes/ArchetypeShips.cpp#L833) |
 | `loadout` | id (whole value) | 0 | Default `[Loadout]` nickname for instances of this solar (see [goods-loadouts-constants.md](goods-loadouts-constants.md)). | [L839](../../src/Game/Common/Archetypes/ArchetypeShips.cpp#L839) |
 | `jump_out_hp` | cstr (whole value) | empty | Hardpoint ships jump out of. | [L845](../../src/Game/Common/Archetypes/ArchetypeShips.cpp#L845) |
-| `solar_radius` | float | 500.0 | Radius used for placement/atmosphere checks. | [L851](../../src/Game/Common/Archetypes/ArchetypeShips.cpp#L851) |
+| `solar_radius` | float | 500.0 | Radius of the physics sphere when the model is a `.sph` file (no physics body when not positive), minimum `atmosphere_range` of an instance, and the nav-map radius. | [L851](../../src/Game/Common/Archetypes/ArchetypeShips.cpp#L851) |
 
 ## `[Asteroid]`, `[AsteroidMine]`, `[DynamicAsteroid]`
 
@@ -139,7 +139,7 @@ Describes one destructible/detachable part of the nearest preceding record ([Arc
 
 ## System-file `[Object]` sections through the solar archetypes (`CSolar::ReadObj`)
 
-Every `[Object]` section of a system file (e.g. `universe\systems\<sys>\<sys>.ini`) is read by `CSolar::ReadObj` ([Solar.cpp:664](../../src/Game/Common/Objects/Solar.cpp#L664)) when the solar is created, on the server in multiplayer ([StarSystemObjects.cpp:523](../../src/Game/Server/Space/StarSystemObjects.cpp#L523)) and by the client. The system file contains many more sections and keys that belong to other readers ([systems-and-bases.md](systems-and-bases.md), [world-data.md](world-data.md)); only the keys below are consumed here, other keys of the section are skipped.
+Every `[Object]` section of a system file (e.g. `universe\systems\<sys>\<sys>.ini`) is read by `CSolar::ReadObj` ([Solar.cpp:664](../../src/Game/Common/Objects/Solar.cpp#L664)) when the solar is created, on the server in multiplayer ([StarSystemObjects.cpp:523](../../src/Game/Server/Space/StarSystemObjects.cpp#L523)) and by the client. The system file contains many more sections and keys that belong to other readers ([systems-and-bases.md](systems-and-bases.md), [world-data.md](world-data.md)); `CSolar::ReadObj` reads the keys below and skips the others.
 
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
@@ -167,7 +167,7 @@ After the loop the object is rejected (error logged) when the archetype is missi
 
 ### Object reputation pass (`LoadObjectVibesFromSystemINI`)
 
-Before objects are created, Common walks the `[Object]` sections of the system file once to create a reputation entry for each ([SolarReps.cpp:105](../../src/Game/Common/Reputation/SolarReps.cpp#L105), called from [Universe.cpp:813](../../src/Game/Common/Universe/Universe.cpp#L813)). The original stops reading once it has the name, nickname and group. The decomp reads the whole section so later infocard and archetype entries still apply ([CO-027](../retail_bugs_fixed.md)).
+Before objects are created, Common reads the `[Object]` sections of the system file once to create a reputation entry for each ([SolarReps.cpp:105](../../src/Game/Common/Reputation/SolarReps.cpp#L105), called from [Universe.cpp:813](../../src/Game/Common/Universe/Universe.cpp#L813)). The original stops reading once it has the name, nickname and group. The decomp reads the whole section so later infocard and archetype entries still apply ([CO-027](../retail_bugs_fixed.md)).
 
 | Key | Type | Default | Meaning | Source |
 |---|---|---|---|---|
@@ -192,11 +192,11 @@ The solid asteroids that fill every grid cube of the field. Constructor presets 
 
 ### `[Exclusion Zones]`
 
-Keys apply to the **most recent** `exclusion` line of the section; `exclude_billboards`, `billboard_count`, `exclude_dynamic_asteroids` and `empty_cube_frequency` before any `exclusion` have no zone to act on (retail does not check this).
+Keys apply to the **most recent** `exclusion` line of the section; `exclude_billboards`, `billboard_count`, `exclude_dynamic_asteroids` and `empty_cube_frequency` before any `exclusion` apply to no zone (the original does not check this).
 
 | Key | Type | Default | Meaning | Source |
 |---|---|---|---|---|
-| `exclusion` | zone nickname (`str[0]`) | none | A zone of the same system that carves a hole in the field. A missing zone logs "AsteroidField linked to missing Exclusion Zone (%s)". | [L273](../../src/Game/Common/Objects/AsteroidField.cpp#L273) |
+| `exclusion` | zone nickname (`str[0]`) | none | A zone of the same system excluded from the field. A missing zone logs "AsteroidField linked to missing Exclusion Zone (%s)". | [L273](../../src/Game/Common/Objects/AsteroidField.cpp#L273) |
 | `exclude_billboards` | int (truncated float) | not set | A value greater than 0 excludes billboards in the zone. | [L292](../../src/Game/Common/Objects/AsteroidField.cpp#L292) |
 | `billboard_count` | int (truncated float) | not set | If greater than 0, billboard count inside the zone. | [L304](../../src/Game/Common/Objects/AsteroidField.cpp#L304) |
 | `exclude_dynamic_asteroids` | int (truncated float) | not set | If greater than 0 **and** the zone is a sphere or ellipsoid, dynamic asteroids are excluded in the zone. | [L315](../../src/Game/Common/Objects/AsteroidField.cpp#L315) |

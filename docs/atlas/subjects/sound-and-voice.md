@@ -12,7 +12,7 @@ SoundManager.dll mixes short effects and 3D sources through DirectSound ([[CSoun
 - [[StreamingSound]]: opens and decodes a stream and refills its buffer.
 - [[PlayClientSoundArch]]: plays a client sound archetype.
 - [[Archetype::ISound]]: the sound interface of client archetypes.
-- [[CGcsConversationManager]]: Content's manager of radio conversations.
+- [[CGcsConversationManager]]: starts the radio conversation for a game event and deletes it when it is finished.
 - [[PickVoiceLine]]: selects a numbered line for a given voice.
 - [[LoadVoiceLines]]: reads the durations of the voice lines.
 

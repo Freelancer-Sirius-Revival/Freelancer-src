@@ -1,8 +1,9 @@
 # Freelancer list server
 
-Dedicated servers register with `listserver.exe` so players can find them in the Internet
-server browser. The service is optional. Its [protocol](re/list_server_protocol.md) works
-with the original `gundll.dll` and the rebuilt library in `src\Network\GunDll`.
+This page documents `listserver.exe`, the decomp's optional list server, for its operators and
+for contributors. Dedicated servers register with it so players can find them in the Internet
+server browser. Its [protocol](re/list_server_protocol.md) works with the original `gundll.dll`
+and the rebuilt library in `src\Network\GunDll`.
 
 Build `src\ListServer` and run the console program from `bin\`, `bin_debug\` or `binasan\`.
 
@@ -32,7 +33,8 @@ empty until dedicated servers reconnect and register automatically.
 
 ## Client and server configuration
 
-Both programs read the list server's address from `freelancer.ini`, section `[ListServer]`:
+The client and the dedicated server read the list server's address from `freelancer.ini`,
+section `[ListServer]`:
 
 ```
 [ListServer]
@@ -41,13 +43,13 @@ port = 2300
 ```
 
 Edit `freelancer.ini` beside each executable and enable **Internet accessible** in FLServer.
-Use a hostname or IPv4 address. The repository's `bin\freelancer.ini` points to the community
-list server.
+Use a hostname or IPv4 address. The repository's `bin\freelancer.ini` names the community
+list server, `gun.fllistserver.com`.
 
 The list displays the source IP of each registration. A server behind NAT normally appears
-under its public IP. If the two servers communicate over a LAN or loopback, Internet players
-instead see an unreachable local address, such as `127.0.0.1`. Use the list server's public
-address for `hostname` in that case.
+under its public IP. If a dedicated server reaches the list server over a LAN or loopback,
+Internet players instead see an unreachable local address, such as `127.0.0.1`. Use the list
+server's public address for `hostname` in that case.
 
 ## Settings
 
@@ -127,9 +129,9 @@ It does not authenticate a server's name or identity.
 
 ## Limits and overflow behaviour
 
-Freelancer retries immediately after a failed handshake response. To avoid a rapid retry
-loop, the list server leaves invalid handshakes unanswered until the deadline. Rate and size
-limits can close a connection earlier, as shown below.
+Because Freelancer retries immediately after a failed handshake response, the list server
+leaves an invalid handshake unanswered until the handshake deadline. Rate and size limits can
+close a connection earlier:
 
 | Limit | Checked | Effect |
 |---|---|---|
@@ -149,9 +151,9 @@ limits can close a connection earlier, as shown below.
 | `max_send_queue_bytes` | before a page is sent | the connection is closed |
 | `max_queued_bytes` | when DirectPlay hands over a message | the message is dropped and the connection closed |
 
-The dedicated server ignores the `HR` result in `HostDataRes`, so it gives no visible indication when registration fails.
+The dedicated server ignores the `HR` result in `HostDataRes`, so it shows no sign of a failed registration.
 
-The reader of received messages accepts the subset of XML the library writes: one root element at the first byte, double-quoted values with the four entities `&quot;` `&amp;` `&lt;` `&gt;`, empty-element tags, end tags that repeat the start tag's name exactly, whitespace between attributes, around `=`, between child elements and after the root. It refuses everything else, among it comments, declarations, numeric character references, single quotes, a raw `<` in a value, text inside an element, more than four levels of elements, more than 64 elements and more than 63 attributes on one element. It does not recurse.
+The reader of received messages accepts the subset of XML the library writes: one root element at the first byte, double-quoted values with the four entities `&quot;` `&amp;` `&lt;` `&gt;`, empty-element tags, end tags that repeat the start tag's name exactly, whitespace between attributes, around `=`, between child elements and after the root. It refuses everything else, including comments, declarations, numeric character references, single quotes, a raw `<` in a value, text inside an element, more than four levels of elements, more than 64 elements and more than 63 attributes on one element. It does not recurse.
 
 ## List server logging
 
@@ -161,7 +163,7 @@ Each event line is limited to 400 bytes. Startup, shutdown and error messages ar
 from the rate limit.
 
 When the log reaches `max_log_megabytes`, the server replaces `<log>.old` with the current
-log and starts a new file. The following entries appear during a session.
+log and starts a new file. The log contains these entries:
 
 - start: the settings, the addresses and port DirectPlay listens on;
 - `connection N from <address> accepted`; `connection N closed: <reason> (after S s, ... messages ignored)` with the counts of messages of an unknown type, malformed messages and messages out of order;
@@ -186,8 +188,8 @@ The log uses the same character substitutions as the server list.
 - **Rows.** Each row has six attributes, including empty values for missing properties. Column 0 gives the entry number. The client reads columns 1 to 5 in this order, as in `<Row A="E" A="GName" A="GameDesc" A="GameV" A="GameOpts" A="address" />`.
 - **Pages.** Entries appear in registration order, oldest first, subject to
   [identity reservations](#server-identities). Each page respects `max_rows_per_page` and
-  `max_page_bytes`. Page 0 starts a pass. Request the next consecutive page to continue
-  after the last row. Other page numbers return no rows.
+  `max_page_bytes`. Page 0 starts a pass. The next consecutive page continues after
+  the last row. Other page numbers return no rows.
   - Each continuously listed entry appears exactly once. Removed or hidden entries disappear
     from subsequent pages. Newly visible entries appear if their position is still ahead of
     the current row. New registrations go to the end.
@@ -197,8 +199,8 @@ The log uses the same character substitutions as the server list.
 
 ## Server identities
 
-The game identifies a server by its signature and numeric ID in `GameOpts`. The signature
-lies between the fifth and sixth colon. The client parses the ID after the sixth with `atoi`.
+The game identifies a server by its signature and numeric ID in `GameOpts`. The signature is
+between the fifth and sixth colon. The client parses the ID after the sixth with `atoi`.
 If multiple rows share that identity, the client keeps the first row's address and ports.
 Direct queries refresh the name, description and player count.
 

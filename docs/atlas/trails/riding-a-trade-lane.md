@@ -4,7 +4,7 @@ summary: Content authorizes entry. A lane action controls ship movement until ex
 icon: lane
 subjects: [flight-and-docking, physics-and-collision, ai-and-npcs]
 ---
-A trade lane connects a series of rings. The ship uses its normal docking behavior to approach the first ring and request entry. Once inside, a controller in Common.dll takes over from the ship's engine.
+A trade lane connects a series of rings. The ship uses its normal docking behavior to approach the first ring and request entry. Inside the lane, a physics controller in Common.dll moves the ship from ring to ring.
 
 ## Lane access request
 
@@ -26,7 +26,7 @@ to: return 0;
 
 ## Lane authorization
 
-[[HandleTradelaneRequest]] responds only to requests for lane rings. It denies entry if a player's route check fails. Other ships receive `PROCEED` and a radio message. The handler sends the result through `pub::SpaceObj::LaneResponse` and activates the ring for the ship.
+At a lane ring, [[HandleTradelaneRequest]] denies entry to a player's ship whose route check fails and answers every other ship with `PROCEED` and a radio message; for any other object the response is `NO_TERMINAL`. The handler sends the response through `pub::SpaceObj::LaneResponse` and, on `PROCEED`, activates the ring for the ship.
 
 :::excerpt HandleTradelaneRequest
 from: if \(\(ringType & OBJ_TRADELANE_RING\) != 0\)
@@ -69,7 +69,7 @@ to: TradeLaneShipGoHandler\(this, entranceGo, secondGo\);
 
 ## Physics control
 
-[[CLaneAction]] uses the first two rings to choose a direction. Travel towards `next_ring` uses `HpRightLane`. The reverse route uses `HpLeftLane`. [[CLaneAction::InitializeApproach]] disables collisions and registers the controller.
+[[CLaneAction]] chooses the direction from the first two rings: travel towards `next_ring` uses `HpRightLane`, the reverse route `HpLeftLane`. [[CLaneAction::InitializeApproach]] disables collisions and registers the controller.
 
 A docking ship starts at its approach speed. With default settings it aligns over the first three seconds and gains 312.5 m/s each second until it reaches 2,500 m/s. An NPC using [[CInstantTradeLaneBehavior]] skips alignment and acceleration. If it joins on the last segment, braking applies immediately.
 
@@ -80,7 +80,7 @@ to: m_EntryPathPos = traveller->GetPosition\(\);
 
 ## NPC formation placement
 
-For an NPC formation that spawns in transit, [[PlaceOnTradeLane]] places the leader along the first segment. `[NpcSpawn] tradelane_arrival_offset` sets that distance in metres (3,750 by default). In zones ahead of the player the offset is zero. For example, lowering the offset to 2,750 m places the formation 1 km closer to the first ring. Travel speed comes from `[TradeLane] travel_speed`.
+For an NPC formation that spawns in transit, [[PlaceOnTradeLane]] places the leader on the first segment at the distance from the first ring that `[NpcSpawn] tradelane_arrival_offset` sets (3,750 m by default), or at the ring in zones ahead of the player. `[TradeLane] travel_speed` sets the travel speed.
 
 :::excerpt PlaceOnTradeLane
 from: float const offset =
@@ -96,7 +96,7 @@ to: AddLeaderDirective\(&leader, directive\);
 
 ## Ring-to-ring movement
 
-Each physics step, [[CLaneAction::do_simulation_controller]] projects the ship onto the current segment and advances its position directly. To measure travel speed, use [[CShip::GetTradelaneSpeed]] or compare successive positions. Physics velocity can stay near zero throughout the ride.
+Each physics step, [[CLaneAction::do_simulation_controller]] projects the ship onto the current segment and sets its position directly, so the physics velocity can stay near zero during the ride. [[CShip::GetTradelaneSpeed]] and successive positions give the travel speed.
 
 If the next ring is damaged, the ship breaks away once it reaches the halfway point. Otherwise passing the ring starts the next segment.
 

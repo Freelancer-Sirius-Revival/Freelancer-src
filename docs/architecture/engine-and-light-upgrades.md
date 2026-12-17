@@ -1,6 +1,6 @@
 ---
-title: Equipment dealers and ship upgrades
-summary: Sell a faster engine on Manhattan, follow it through a ship trade and change one running light without displacing the others.
+title: Ship goods, dealer listings and internal equipment
+summary: How a ship good defines the starting loadout, which conditions list an item at the equipment dealer, and how the inventory mounts internal equipment by class. The example adds a second engine for the Liberty Defender at Planet Manhattan.
 cover: media/engine-and-light-upgrades/cover.svg
 tags: [Equipment, Ships, Modding]
 audience:
@@ -17,45 +17,97 @@ depends_on: []
 pipeline_test: false
 ---
 
-## Engine upgrades on Manhattan
+## Scope
 
-Freelancer gives the Liberty Defender an engine when you buy the ship. The original markets never offer a replacement, but the equipment dealer can install one. With three INI edits, the Defender in this single-player test went from **80 to 120 m/s** and charged for cruise in **two seconds instead of five**. The upgrade survived a save and reload. Trading the ship for a Patriot sold both engines.
+This guide documents four parts of the equipment data and the client inventory code.
 
-Running lights need a different control. In a separate test, mounting a single lamp through the same inventory tab removed all four running lights, the headlight and both docking lights. The dealer replaces everything in the same equipment class, even when each item has a separate mount.
+| Part | Data and code | Section |
+|---|---|---|
+| Starting loadout of a bought ship | `[Good]` with `category = ship` in `goods.ini`, `GoodInfoList::ReadGoodBlock` | [Ship goods](#/guide/engine-and-light-upgrades?section=ship-goods-and-the-starting-loadout) |
+| Conditions for an item to be listed at the equipment dealer | [[NNItemFilterMode]] | [Listing conditions](#/guide/engine-and-light-upgrades?section=listing-conditions-in-nnitemfiltermode) |
+| Buying and mounting internal equipment | [[CNNInventory::BuyFromDealer]], [[CNNInventory::ToggleEquip]], [[PlayerData::ModifyEquipment]] | [Buy and mount](#/guide/engine-and-light-upgrades?section=buy-and-mount-requests) |
+| Sale and transfer restrictions for engines | `[Dealer]` and `[ShipDealer]` in `decomp_extended.ini` | [Sale and ship purchase](#/guide/engine-and-light-upgrades?section=engine-sale-and-ship-purchase) |
 
-:::media media/engine-and-light-upgrades/engine-flight.mp4
-caption: Two Defenders start at rest and receive the same throttle and cruise commands. The bars show measured speed against 300 m/s. The replacement starts accelerating into cruise three seconds earlier.
-alt: The stock engine settles at 80 m/s and the test engine at 120 m/s. While the stock engine is still charging, the upgraded ship accelerates toward 300 m/s.
-symbols: [CEEngine::Update, CShip::CollectForceComponents]
-recipe: tools/harnesses/fl_probe/equipment_comparison.py
-:::
+The stock game sells no engine, power plant, scanner or tractor beam: every ship receives them from its ship good, and `equipment\engine_good.ini` is empty. The dealer code handles these items when the data lists them. The guide is for modders who add such items to a market and for contributors who change the dealer or the inventory.
 
-## Ship packages, equipment and market stock
+Internal equipment has no hardpoint. [[CNNInventory::ToggleEquip]] equips one internal item per equipment class and unequips every other item of that class without comparing hardpoints. This replaces an engine, but it unequips all lights of a ship. The [light section](#/guide/engine-and-light-upgrades?section=lights-one-equipment-item-per-hardpoint) documents this and the data edits that change a single light.
 
-The Defender's `le_package` in `DATA/EQUIPMENT/goods.ini` supplies the starting loadout. These entries show the engine, other internal equipment and two pairs of external attachments.
+The example used in all sections is `guide_engine`, a copy of `ge_lf_engine_01` with `max_force = 72000` and `cruise_charge_time = 2`, sold at Planet Manhattan (`Li01_01_base`). Measured in single player on the Liberty Defender:
+
+| Engine | Speed at full throttle | Cruise charge time |
+|---|---|---|
+| `ge_le_engine_01` (stock) | 80 m/s | 5 s |
+| `guide_engine` | 120 m/s | 2 s |
+
+## Ship goods and the starting loadout
+
+A ship good has one `hull` line and one `addon = <equipment nickname>, <hardpoint>, <count>` line per equipment item, with `internal` as the hardpoint of internal equipment. `GoodInfoList::ReadGoodBlock` in [[src/Game/Common/Archetypes/GoodList.cpp]] reads the lines and leaves out an `addon` that names no equipment, with an error in the log.
+
+The Liberty Defender good in `DATA/EQUIPMENT/goods.ini`:
 
 ```ini
+[Good]
+nickname = le_package
+category = ship
+hull = le_hull
 addon = ge_le_engine_01, internal, 1
 addon = li_elite_power01, internal, 1
 addon = ge_s_scanner_01, internal, 1
 addon = ge_s_tractor_01, internal, 1
+addon = shield01_mark02_hf, HpShield01, 1
+addon = LargeWhiteSpecial, HpHeadlight, 1
+addon = SlowSmallBlue, HpRunningLight01, 1
+addon = SlowSmallBlue, HpRunningLight02, 1
 addon = SlowSmallBlue, HpRunningLight03, 1
 addon = SlowSmallBlue, HpRunningLight04, 1
 addon = contrail01, HpContrail01, 1
 addon = contrail01, HpContrail02, 1
+addon = DockingLightRedSmall, HpDockLight01, 1
+addon = DockingLightRedSmall, HpDockLight02, 1
 ```
 
-One [[CEEngine]] drives the ship. Its two exhaust nozzles, `HpEngine01` and `HpEngine02`, tell the client where to draw the effects. Each [[CELightEquip]] and [[CEAttachedFX]] occupies a named location on the [Defender model](#/guide/ship-anatomy). Two copies of `contrail01` produce two trails.
+| Lines | Count | Equipment class |
+|---|---|---|
+| `internal` | 4 | [[CEEngine]], power plant, scanner, tractor beam |
+| `HpShield01` | 1 | Shield generator |
+| `HpHeadlight`, `HpRunningLight01` to `04`, `HpDockLight01` and `02` | 7 | [[CELightEquip]] |
+| `HpContrail01` and `02` | 2 | [[CEAttachedFX]] |
 
-| Change | Edit | Who sees it |
-| --- | --- | --- |
-| Supply a different engine with the hull | `addon` in the ship package | Pilots who buy that package afterward |
-| Increase the force of an existing engine | `max_force` in its `[Engine]` section | Every loadout using that nickname, including existing saves |
-| Offer an optional upgrade | New `[Engine]`, `[Good]` and `MarketGood` | Pilots who buy and mount the new item |
+The ship has one [[CEEngine]]. `HpEngine01` and `HpEngine02` are hardpoints of the [Defender model](#/guide/ship-anatomy) where the client draws its flame effect, not `addon` lines.
 
-### Engine definition
+Three data edits change the engine of a ship, each for a different set of ships.
 
-Use a test installation and a disposable save. Decode binary INIs before editing them. In `DATA/EQUIPMENT/engine_equip.ini`, duplicate the **entire** `[Engine]` section for `ge_lf_engine_01`. Keep the sounds, effects and drag. Replace these three lines in the copy.
+| Edit | Applies to |
+|---|---|
+| Change the engine `addon` line of the ship good. | Ships bought after the change. |
+| Change `max_force` in the `[Engine]` section of the existing engine. | Every loadout with that engine nickname, including existing saves. |
+| Add a new `[Engine]`, a `[Good]` and a `MarketGood` line. | Ships whose pilot buys and mounts the new engine. |
+
+The rest of the guide uses the third edit.
+
+## Listing conditions in NNItemFilterMode
+
+[[NNItemFilterMode]] returns the inventory tab of an equipment archetype. The dealer window and the player inventory both call it. It returns `NN_FILTER_NONE`, and the item is not listed, in three cases:
+
+1. The equipment section has no `ids_name`. The `ids_name` of the good does not count.
+2. The player is docked and the market price of the good at this base is 0.
+3. No `[Good]` exists whose `equipment` key names the archetype.
+
+Otherwise the tab follows from the hardpoint type of the archetype. Engines, power plants, scanners and tractor beams report `HP_TYPE_INTERNAL` and are listed on the cargo bay tab (`NN_FILTER_CARGO_BAY`), the fourth tab of the dealer window. Nanobots and shield batteries are on the same tab.
+
+:::excerpt NNItemFilterMode
+from: arch == nullptr
+to: return NN_FILTER_CARGO_BAY;
+caption: The three NN_FILTER_NONE conditions and the cargo bay tab for HP_TYPE_INTERNAL.
+:::
+
+## Example data for guide_engine
+
+The stock INI files are binary (`BINI`). Decode a file to text before editing it; `INIReader` reads both forms. Use a separate installation and save, because the save will contain the new engine.
+
+### Engine section
+
+In `DATA/EQUIPMENT/engine_equip.ini`, copy the complete `[Engine]` section of `ge_lf_engine_01` and change three lines in the copy:
 
 ```ini
 nickname = guide_engine
@@ -63,11 +115,13 @@ max_force = 72000
 cruise_charge_time = 2
 ```
 
-Keeping `ids_name = 263687` gives the copy the display name **Liberty Fighter Engine**. For a released mod, give it its own name and description. The stock Liberty Fighter and Advanced Fighter engines both produce 48,000 units of force, so selling the unmodified fighter engine would leave the Defender just as fast.
+The copy keeps `linear_drag = 599` and `ids_name = 263687`, so it is listed as "Liberty Fighter Engine".
 
-### Equipment prices
+`ge_lf_engine_01` (Liberty Fighter) and `ge_le_engine_01` (Liberty Advanced Fighter) both have `max_force = 48000` and `linear_drag = 599`, so an unmodified `ge_lf_engine_01` does not change the Defender's speed.
 
-The `[Data]` section of `bin/freelancer.ini` already loads `equipment\engine_good.ini`. The stock file has no goods. Put these sections in that file. Giving the original engine a good makes it visible in the pilot's inventory.
+### Goods
+
+Add two goods to `equipment\engine_good.ini`, which `[Data]` in `bin/freelancer.ini` already loads. The good for `ge_le_engine_01` meets listing condition 3 for the engine that the Defender already has.
 
 ```ini
 [Good]
@@ -91,9 +145,9 @@ ids_name = 263687
 ids_info = 264687
 ```
 
-### Manhattan market entries
+### Market lines
 
-Find Manhattan's `[BaseGood]` section in `DATA/EQUIPMENT/market_misc.ini`. Append the two `MarketGood` lines to that section. The first entry stocks the upgrade. The second prices the Defender's original engine without putting it on the shelf. See [market fields](../ini/world-data.md) for the level, reputation and stock limits.
+In `DATA/EQUIPMENT/market_misc.ini`, add two lines to the `[BaseGood]` section with `base = Li01_01_base`. The fields are `MarketGood = <good>, <level>, <reputation>, <min stock>, <max stock>, <type>, <price multiplier>`. The [market reference](../ini/world-data.md) describes each field.
 
 ```ini
 [BaseGood]
@@ -102,34 +156,49 @@ MarketGood = guide_engine, 0, -1, 10, 10, 0, 1
 MarketGood = ge_le_engine_01, 0, -1, 0, 0, 1, 1
 ```
 
-At the **Equipment Dealer**, open the fourth tab, beside the gear. If the engine is missing, check the equipment's own `ids_name`, the good's `equipment` reference and the price at this base. [[NNItemFilterMode]] rejects an unnamed archetype even if the good has a name. A missing good or a local price of zero also hides the item.
+| Line | Stock | Type | Result |
+|---|---|---|---|
+| `guide_engine` | 10 | 0: the base sells and buys | The dealer offers the engine for 1,250 credits. |
+| `ge_le_engine_01` | 0 | 1: the base only buys | The base has a price of 2,000 credits for the engine and does not offer it. |
 
-:::excerpt NNItemFilterMode
-from: int const hpType
-to: return NN_FILTER_CARGO_BAY;
-caption: The engine reports HP_TYPE_INTERNAL, so the inventory lists it alongside nanobots and shield batteries.
+## Buy and mount requests
+
+### BuyFromDealer
+
+[[CNNInventory::BuyFromDealer]] sends one of two requests for an item of the cargo bay tab at the equipment dealer.
+
+| Condition | Request | Result |
+|---|---|---|
+| `[EquipmentDealer] mount_internal_on_buy = true` (default), count 1, not a nanobot or shield battery, and `HasEquippedOfClass` returns false | `ReqAddPlayerMountedCargo` | The item is added equipped. |
+| Otherwise | `ReqAddPlayerCargo` | The item is added to the cargo hold, not equipped. |
+
+The Defender has an equipped engine, so `HasEquippedOfClass` returns true and `guide_engine` is added to the cargo hold.
+
+### ToggleEquip for an item without a hardpoint
+
+The mount control is the switch at the upper left of the item icon. A click on the icon selects the row and sends no request.
+
+For an item that is not on the weapons or equipment tab, [[CNNInventory::ToggleEquip]] does the following at the equipment dealer when the switch equips the item:
+
+1. It reads the equipment class of the item with `GetClassType()`.
+2. For every other loadout item with the same class it sends `ReqModifyPlayerEquip` with `equipped = false`.
+3. It sends `ReqModifyPlayerEquip` with `equipped = true` for the item.
+
+On the server, [[PlayerData::ModifyEquipment]] finds the item by its inventory ID and sets hardpoint, count, health and the equipped flag, but not the archetype. An engine is therefore replaced by a second inventory item, and the unequipped engine stays in the cargo hold.
+
+:::excerpt CNNInventory::ToggleEquip
+from: if \(otherArch->GetClassType
+to: other->SetEquipped\(false\)
+caption: ToggleEquip skips items of another class and unequips the rest. It does not compare hardpoints.
 :::
-
-## Buying, mounting and saving an engine
-
-Buy the Liberty Fighter Engine for 1,250 credits. Then click the **small switch at the upper left of its icon** in the inventory. Clicking the image below the switch selects the row and leaves the original engine running. Select the old engine to see the sale restriction.
-
-:::media media/engine-and-light-upgrades/dealer.mp4
-caption: The balance falls from 15,000 to 13,750 on purchase. The two switches change together only when the pilot mounts the new engine. The dealer refuses to buy the spare.
-alt: The pilot buys the first engine on the dealer list, closes its mount switch and selects the original Liberty Advanced Fighter Engine.
-symbols: [CNNInventory::BuyFromDealer, CNNInventory::ToggleEquip, CNNDealer]
-recipe: tools/harnesses/fl_probe/equipment_comparison.py
-:::
-
-[[CNNInventory::BuyFromDealer]] checks whether the ship already has an equipped item of this class. With `[EquipmentDealer] mount_internal_on_buy = true`, a single internal item can fill an empty class automatically. The Defender already has an engine, so the purchase goes into cargo.
 
 ```mermaid
 flowchart TD
-  Buy["Buy guide_engine"] --> Hold["Add a second item to cargo"]
-  Hold --> Switch["Click its mount switch"]
-  Switch --> Old["Mark the stock engine unequipped"]
-  Old --> New["Mark the new engine equipped"]
-  New --> Save["Write cargo and equip records"]
+  Buy["BuyFromDealer: guide_engine"] --> Hold["ReqAddPlayerCargo<br/>Second engine in the cargo hold"]
+  Hold --> Switch["ToggleEquip on guide_engine"]
+  Switch --> Old["ReqModifyPlayerEquip<br/>ge_le_engine_01 equipped = false"]
+  Old --> New["ReqModifyPlayerEquip<br/>guide_engine equipped = true"]
+  New --> Save["WriteLoadout: one cargo line, one equip line"]
   %% anchor Buy -> CNNInventory::BuyFromDealer
   %% anchor Switch -> CNNInventory::ToggleEquip
   %% anchor Old -> PlayerData::ModifyEquipment
@@ -137,86 +206,126 @@ flowchart TD
   %% anchor Save -> src/Game/Server/CharacterFile.cpp
 ```
 
-[[CNNInventory::ToggleEquip]] sends separate requests for the two changes. [[PlayerData::ModifyEquipment]] finds each owned item by its inventory ID and changes its mount state. It cannot turn one engine model into another. That is why the pilot must own the replacement first.
+:::media media/engine-and-light-upgrades/dealer.mp4
+caption: Purchase: the balance changes from 15,000 to 13,750 credits. Mount switch on the new engine: the switches of both engines change. Selecting ge_le_engine_01 for sale: the dealer refuses.
+alt: The pilot buys the first engine of the dealer list, clicks its mount switch and selects the Liberty Advanced Fighter Engine.
+symbols: [CNNInventory::BuyFromDealer, CNNInventory::ToggleEquip, CNNDealer]
+recipe: tools/harnesses/fl_probe/equipment_comparison.py
+:::
 
-### Save records before and after the switch
+### Save records of the two engines
 
-These are the two engine records from two decoded single-player saves. The numbers identify the equipment nicknames. `3166720004` is `ge_le_engine_01` and `2768659274` is `guide_engine`. The balance was 13,750 credits in both saves.
+`WriteLoadout` in [[src/Game/Server/CharacterFile.cpp]] writes one line per inventory item, starting with the ID of the equipment nickname.
+
+| Item state | Line |
+|---|---|
+| Not equipped | `cargo = <nickname ID>, <count>, , <health>, <mission flag>`. The health field is empty for health 1. |
+| Equipped, internal | `equip = <nickname ID>, , <health>`. The hardpoint field is empty. |
+| Equipped on a hardpoint | `equip = <nickname ID>, <hardpoint>, <health>` |
+
+:::excerpt src/Game/Server/CharacterFile.cpp
+from: if \(!item.Equipped\)
+to: "base_equip" : "equip"
+caption: WriteLoadout formats the cargo line and the two forms of the equip line.
+:::
+
+The engine lines of two decoded single-player saves. `3166720004` is the ID of `ge_le_engine_01` and `2768659274` is the ID of `guide_engine`.
 
 ```ini
-; Bought the upgrade, selected its row
+; After the purchase
 equip = 3166720004, , 1
 cargo = 2768659274, 1, , , 0
 
-; Bought the upgrade, clicked its mount switch
+; After ToggleEquip on guide_engine
 cargo = 3166720004, 1, , , 0
 equip = 2768659274, , 1
 ```
 
-[[src/Game/Server/CharacterFile.cpp]] leaves the hardpoint field empty for an internal mount. The final `1` on the `equip` line means full health. On the `cargo` line the `1` is the quantity. Keep the new engine definition loaded when reopening this save.
+`WriteLoadout` skips an item whose equipment archetype is not loaded, so a save written after `guide_engine` is removed from `engine_equip.ini` has no line for it.
 
-### Flight speed and cruise timing
+## Speed and cruise charge time
 
-After reloading each save and launching from Manhattan, the first ship held **80 m/s** at full throttle and the second held **120 m/s**. The [flight model](#/guide/flight-response) balances forward force against engine and hull drag. The Defender contributes 1 unit of drag and either engine contributes 599.
+At full throttle without thruster, the speed is the engine force divided by the sum of engine drag and hull drag ([flight guide](#/guide/flight-response)). The Defender hull (`li_elite` in `shiparch.ini`) has `linear_drag = 1`.
 
-| Engine | Full throttle without boost | Time before cruise acceleration |
-| --- | --- | --- |
-| `ge_le_engine_01` | 48,000 / (599 + 1) = 80 m/s | 5 s |
-| `guide_engine` | 72,000 / (599 + 1) = 120 m/s | 2 s |
+| Engine | `max_force` | `linear_drag` engine + hull | Speed | `cruise_charge_time` |
+|---|---|---|---|---|
+| `ge_le_engine_01` | 48,000 | 599 + 1 | 80 m/s | 5 s |
+| `guide_engine` | 72,000 | 599 + 1 | 120 m/s | 2 s |
 
-The test engine's original information card lists zero for theoretical speed. The extra lines from `[Inventory] extra_equipment_stats = true` in `decomp_extended.ini` use the current hull in [[src/Freelancer/Client/NeuroNet/Economy/DealerEquipStats.cpp]]. The flight comparison uses recorded ship velocities. It starts both ships at the same position in open space to exclude the launch sequence.
+While cruise is engaged, [[CEEngine::Update]] adds the update time to `m_CruiseChargeTimeElapsed` and sends `ENGINE_CRUISE_STATE_CHANGED` with `CRUISE_STATE_CHARGED` when the value reaches `cruise_charge_time`. The ship accelerates to cruise speed after that.
 
 :::excerpt CEEngine::Update
 from: if \(prev < engineArch->CruiseChargeTime
 to: Notify\(INotify::ENGINE_CRUISE_STATE_CHANGED
-caption: The engine signals that charging has finished. The ship still has to accelerate to cruise speed.
+caption: CEEngine::Update sends CRUISE_STATE_CHARGED in the update in which the elapsed time crosses the charge time.
 :::
 
-## Engine resale and ship transfers
+:::media media/engine-and-light-upgrades/engine-flight.mp4
+caption: Two Defenders at the same start position with the same throttle and cruise commands. The bars are the recorded speed on a 300 m/s scale. Stock engine: 80 m/s, cruise acceleration after 5 s. guide_engine: 120 m/s, cruise acceleration after 2 s.
+alt: Two speed bars. The upper settles at 80 m/s and the lower at 120 m/s. The lower bar starts to rise towards 300 m/s three seconds before the upper.
+symbols: [CEEngine::Update, CShip::CollectForceComponents]
+recipe: tools/harnesses/fl_probe/equipment_comparison.py
+:::
 
-The equipment dealer tells the pilot "You can't sell your engine" even when the selected engine is loose cargo. The ship dealer uses different rules. In a copy of the upgraded save with enough rank to buy a Patriot, both Defender engines appeared on the dealer's side of **Cargo Transfer**.
+The stock info card `264687` states a theoretical speed of 0. With `[Inventory] extra_equipment_stats = true` in `decomp_extended.ini`, [[src/Freelancer/Client/NeuroNet/Economy/DealerEquipStats.cpp]] appends the speed calculated for the player's current hull and the cruise charge time to the card.
+
+## Engine sale and ship purchase
+
+Three [dealer settings](../ini/decomp_extended.md#dealer) in `decomp_extended.ini` restrict what happens to an engine.
+
+| Setting | Default | Effect |
+|---|---|---|
+| `[Dealer] unsellable_classes` | `engine` | The equipment and commodity dealers refuse to buy an item of a listed class. The test is the equipment class, so it also applies to an unequipped engine in the cargo hold. The message is "You can't sell your engine". |
+| `[Dealer] untransferable_classes` | `engine` | The ship dealer refuses to move an item of a listed class between the old and the new ship in the **Cargo Transfer** window. |
+| `[ShipDealer] classes_left_on_old_ship` | `engine, scanner, tractor, power` | [[CNNInventory::TransferEquipmentFromDealer]] does not move items of a listed class to the new ship. |
+
+Without `engine` in `unsellable_classes`, the dealer also buys the equipped engine, and the server does not check that a ship has an engine.
+
+Ship purchase with both engines in the inventory, measured with the Defender save from the previous section and a Patriot (`lf_package`):
+
+| Position | Credits |
+|---|---|
+| Balance before the purchase | 13,750 |
+| Patriot price | 7,600 |
+| Credit for `guide_engine` | 375 |
+| Credit for `ge_le_engine_01` | 600 |
+| Price shown in the Cargo Transfer window | 6,625 |
+| Trade-in value of the Defender | 8,320 |
+| Balance after the purchase: 13,750 + 8,320 - 6,625 | 15,445 |
+
+The save written after the purchase contains neither Defender engine; the Patriot has `ge_lf_engine_01` from its own ship good.
 
 :::media media/engine-and-light-upgrades/spare-engine.png
-caption: The Patriot costs 7,600 credits. The dealer credits 375 for the upgrade and 600 for the stock engine, bringing the price to 6,625 before the Defender trade-in.
-alt: The cargo transfer screen lists both engines on the right, with a ship price of 6,625 and 13,750 credits in the inventory.
+caption: Cargo Transfer window of the ship dealer. Both Defender engines are on the dealer side. Ship price 6,625 credits, balance 13,750 credits.
+alt: The cargo transfer screen with two engines in the right list, a ship price of 6,625 and 13,750 credits in the inventory.
 symbols: [CNNInventory::TransferEquipmentFromDealer, CNNDealer]
 :::
 
-The dealer valued the outgoing ship at 8,320 credits. Buying the Patriot left **13,750 + 8,320 - 6,625 = 15,445 credits**. The autosave confirmed that balance and contained neither Defender engine. The Patriot came with its own `ge_lf_engine_01` from `lf_package`.
+## Power plants, scanners and tractor beams
 
-Three [dealer settings](../ini/decomp_extended.md#dealer) govern different parts of the transaction.
+These three classes report `HP_TYPE_INTERNAL` like engines, so the listing conditions, the two `BuyFromDealer` requests and the class comparison in `ToggleEquip` apply unchanged. Each item needs an `ids_name` on its section in `misc_equip.ini`, a `[Good]` and a `MarketGood` line.
 
-| Setting | Default effect |
-| --- | --- |
-| `[Dealer] unsellable_classes` | Refuses a direct sale of any engine, even a spare. |
-| `[ShipDealer] classes_left_on_old_ship` | Skips engines, scanners, tractors and power plants when [[CNNInventory::TransferEquipmentFromDealer]] automatically fits the new ship. |
-| `[Dealer] untransferable_classes` | Blocks the pilot from manually moving engines between the two ships. |
+The dealer listing was tested. The values in the table are from `misc_equip.ini` and were not measured in flight.
 
-Removing `engine` from the manual transfer list leaves the automatic rule in place. Removing it from the sale restriction would also expose the **last** engine for sale. A mod that allows trade-ins needs to check the resulting loadout before accepting payment.
-
-## Power plants, scanners and tractors
-
-These three classes also report `HP_TYPE_INTERNAL`. To list them, use the same good and market entries as for the engines, with the corresponding nicknames and resource IDs from `misc_equip.ini`. The test market used the engine icon for all three classes.
+| Replacement | Changed values | Code |
+|---|---|---|
+| `li_elite_power01` by `li_fighter_power01` | `capacity` 1,500 to 1,300, `charge_rate` 157 to 126. `thrust_capacity` 1,000 and `thrust_charge_rate` 100 are equal. | [[CEPower::Update]] charges the two pools separately. |
+| `ge_s_scanner_01` by `ge_s_scanner_02` | `range` 2,500 to 5,000. `cargo_scan_range` 2,000 is equal. | [[CEScanner::GetRadarRange]], [[CEScanner::GetCargoScanRange]] |
+| `ge_s_tractor_01` by a copy with `max_length = 2200` | `max_length` 1,500 to 2,200. `reach_speed` 2,000 is equal. | [[CETractor::GetRange]] |
 
 :::media media/engine-and-light-upgrades/dealer.png
-caption: The Defender's power plant, scanner and tractor appear in the left inventory. Manhattan offers alternatives on the right. The prices and shared icon belong to this test market.
-alt: The dealer lists Liberty Heavy and Light Fighter Powerplants, Scanner, Deep Scanner and Light Tractor Beam in the cargo bay tab.
+caption: Cargo bay tab at the Manhattan equipment dealer with goods and market lines for all three classes. Left: the Defender's power plant, scanner and tractor beam. Right: the dealer stock. All goods of this test use the engine icon.
+alt: The dealer lists Liberty Heavy and Light Fighter Powerplants, Scanner, Deep Scanner and Light Tractor Beam on the cargo bay tab.
 symbols: [CNNInventory, CEPower, CEScanner, CETractor]
 :::
 
-| Swap | Result from the equipment definitions and code |
-| --- | --- |
-| `li_elite_power01` to `li_fighter_power01` | Capacity falls from 1,500 to 1,300 and recharge from 157 to 126 per second. Both have a 1,000-unit thruster reserve that recharges at 100 per second. [[CEPower::Update]] replenishes the two pools separately. |
-| `ge_s_scanner_01` to `ge_s_scanner_02` | Radar range doubles from 2,500 to 5,000 m. Cargo scans still require a target within 2,000 m. [[CEScanner::GetRadarRange]] and [[CEScanner::GetCargoScanRange]] both account for interference. |
-| Copy `ge_s_tractor_01` and raise `max_length` from 1,500 to 2,200 | [[CETractor::GetRange]] uses the new reach. The arm still extends at the original `reach_speed` of 2,000. |
+## Lights: one equipment item per hardpoint
 
-The inventory test confirmed that the dealer lists all three classes. The figures in the table come from the equipment definitions and runtime formulas. Only the engine upgrade was measured in flight.
+### Light records in the ship good and the save
 
-## Running lights by hardpoint
+Each of the Defender's seven lights is a separate `addon` line with a hardpoint name and a separate `equip` line in the save. To change one light, change one of these lines.
 
-### Changing one lamp in a loadout
-
-To replace the left spoiler lamp on a newly bought Defender, add this definition to `light_equip.ini`. It uses the original blink timing.
+Example: a different light on `HpRunningLight03`. Add a `[Light]` section to `DATA/EQUIPMENT/light_equip.ini`. `avg_delay` and `blink_duration` are the values of `SlowSmallBlue`.
 
 ```ini
 [Light]
@@ -231,61 +340,38 @@ avg_delay = 2
 blink_duration = 3
 ```
 
-Replace only the `HpRunningLight03` line in `le_package`. For an existing test ship, change the corresponding `equip` entry in a disposable text save instead.
+For ships bought after the change, replace the `HpRunningLight03` line of `le_package`. For an existing ship, replace the corresponding `equip` line in a text save.
 
 ```ini
-; In the package
+; goods.ini, le_package
 addon = guide_lamp, HpRunningLight03, 1
 
-; In a text save
+; Text save
 equip = guide_lamp, HpRunningLight03
 ```
 
+[[src/Freelancer/Client/Common/CliArch.cpp]] copies `color` to `glow_color` only while all three glow channels are 0. `Blue` sets `color` and no `glow_color`, so every section that inherits from it, including `SmallBlue`, has a blue `glow_color` and keeps it when only `color` is changed. Set `glow_color` for the halo and `min_color` for the dark phase of the blink. The [light reference](../ini/archetypes-and-equipment.md) lists the other keys.
+
 :::media media/engine-and-light-upgrades/light-colors.png
-caption: Rear view of the same Defender. Only HpRunningLight03 changes. The lamp on the right stays blue in all three captures.
-alt: The left spoiler lamp starts blue, develops a pink center with a blue halo and finally glows orange when the glow color is set explicitly.
+caption: Rear view of one Defender, three captures. Only HpRunningLight03 (left) changes. First: SlowSmallBlue. Second: color changed, glow_color inherited, blue halo. Third: glow_color set, orange halo.
+alt: The left spoiler light is blue, then pink with a blue halo, then orange. The right light is blue in all three captures.
 symbols: [CELightEquip, Archetype::CCliEQLightArchetype::Read]
 recipe: tools/harnesses/fl_probe/equipment_comparison.py
 :::
 
-`SmallBlue` inherits its glow from `Blue`. In [[src/Freelancer/Client/Common/CliArch.cpp]], the client copies `color` into `glow_color` only if all three glow channels are still zero. The middle capture keeps the inherited blue glow. Set `glow_color` explicitly for the halo and `min_color` for the dim phase. See [light definitions](../ini/archetypes-and-equipment.md) for the other fields.
+### Lights at the equipment dealer
 
-### Internal mounts versus individual light hardpoints
+The stock `[Light]` sections have no `ids_name`, so [[NNItemFilterMode]] returns `NN_FILTER_NONE` for them (listing condition 1) and the inventory lists no lights, even with a priced good for `SlowSmallBlue`.
 
-A 150-credit good for `SlowSmallBlue` stayed hidden because the stock lamp has no `ids_name` on the equipment itself. In a separate test, a new lamp with a temporary name on its `[Light]` definition, a priced good and `[Equipment] light_hp_type = internal` appeared in the cargo bay tab. The pilot bought one and clicked its mount switch.
+`[Equipment] light_hp_type` in `decomp_extended.ini` sets the hardpoint type that lights report (default `none`). With `internal`, a light with an `ids_name`, a `[Good]` and a market price is listed on the cargo bay tab, and equipping it executes the branch of [[CNNInventory::ToggleEquip]] for items without a hardpoint, which unequips every other light. Result on the Defender, from the decoded save:
 
-| Before mounting | After mounting, from the decoded save |
-| --- | --- |
-| Four `SlowSmallBlue` lamps on `HpRunningLight01` through `04` | Four cargo records |
-| One `LargeWhiteSpecial` on `HpHeadlight` | One cargo record |
-| Two `DockingLightRedSmall` lamps on `HpDockLight01` and `02` | Two cargo records |
-| One new lamp in the hold | One `equip` record with an empty hardpoint |
+| Before | After equipping the new light |
+|---|---|
+| 4 `SlowSmallBlue` equipped on `HpRunningLight01` to `04` | 4 `cargo` lines |
+| 1 `LargeWhiteSpecial` equipped on `HpHeadlight` | 1 `cargo` line |
+| 2 `DockingLightRedSmall` equipped on `HpDockLight01` and `02` | 2 `cargo` lines |
+| 1 new light in the cargo hold | 1 `equip` line with an empty hardpoint field |
 
-The inventory treats an internal class as a single choice. [[CNNInventory::ToggleEquip]] compares the class of every other item with the selected item's class. All seven original lamps are lights, regardless of their location or purpose.
+With `[Equipment] attached_fx_hp_type = internal`, `ToggleEquip` executes the same branch for [[CEAttachedFX]] items, so equipping a third item of that class unequips both `contrail01` items of the Defender. This case was not tested.
 
-:::excerpt CNNInventory::ToggleEquip
-from: if \(otherArch->GetClassType
-to: other->SetEquipped\(false\)
-caption: The class comparison explains why mounting one internal light also disconnects docking lights.
-:::
-
-A pair of contrails poses the same design problem. Both use `contrail01`, but `HpContrail01` and `HpContrail02` must remain distinct. Changing `attached_fx_hp_type` to `internal` would again select by class. A dealer should offer a matched pair or let the pilot choose each attachment.
-
-## Proposed dealer controls and server checks
-
-An engine swap affects one slot. A light swap needs the exact hardpoint. The following proposals require changes to both the dealer interface and the server.
-
-**Engine trade-in.** Show the fitted engine and proposed replacement together, with the current hull's top speed, charge time and net price. Offer **Keep spare** and **Trade in**. The server should check that the resulting ship has one compatible engine, enough cargo space for any spare and enough cash. Rejecting every individual unmount would break the existing two-step swap.
-
-**Running light replacement.** List the ship's existing running light hardpoints. Selecting `HpRunningLight03` should highlight that lamp in the ship preview and show its color and blink cycle. Keep the headlight and docking lights out of the list. Use the same hardpoint for the replacement even when several lamps have the same nickname.
-
-```mermaid
-flowchart TD
-  Pick["Select HpRunningLight03 and a replacement"] --> Quote["Preview one lamp and the net price"]
-  Quote --> Check{"Mount, old item and offer still valid?"}
-  Check -->|No| Refresh["Keep the loadout and refresh the offer"]
-  Check -->|Yes| Apply["Exchange one lamp and settle the price"]
-  Apply --> Sync["Return updated equipment and balance"]
-```
-
-**Multiplayer.** Send the server the old item ID, hardpoint, requested good and trade-in choice. The server should recheck ownership, base stock, price and mount compatibility against its current data. Apply the equipment and credit changes together. A stale selection should leave both unchanged. The existing save format already records a hardpoint per equipped item.
+The inventory has no control that selects a hardpoint for an item of the cargo bay tab. Replacing one light or one contrail at the dealer requires a change to `ToggleEquip` and to the dealer window.

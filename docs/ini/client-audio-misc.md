@@ -1,6 +1,6 @@
 # Client configuration: sound, voices, effect types, shape databases and other tables
 
-Client audio settings link sound and voice profiles to audio files. The tables below also cover effect detail, texture regions, debris, dynamic asteroids, graphs, mission bases and planetary rings. For other client settings, see [input and display](client-ui-config.md), [windows and HUD](client-ui-config-windows.md) and [system visuals](client-world-fx.md).
+This page documents the client files for sound archetypes, voice profiles, `SoundCFG.ini`, effect types and LOD, shape databases, debris, dynamic asteroids, graphs, mission-created solars and planet rings. For other client settings, see [input and display](client-ui-config.md), [windows and HUD](client-ui-config-windows.md) and [system visuals](client-world-fx.md).
 
 ## File locations and loading order
 
@@ -60,7 +60,7 @@ Any other key logs `unknown [Sound] parameter` and is ignored.
 | `extend` | string (≤127 chars) | none | Name of an existing profile. When present, **this `[Voice]` section does not create a profile**: the following `[Sound]` sections are added to the named profile instead (an unknown name means the following sections are rejected with `[Sound] listed outside [Voice] block`). | [Voice.cpp:203](../../src/Freelancer/Client/Common/Audio/Voice.cpp#L203) |
 | `script` | string, **repeated** | none | A script name appended to the profile's script list. | [Voice.cpp:216](../../src/Freelancer/Client/Common/Audio/Voice.cpp#L216) |
 
-Other keys log `Voice (...) has invalid parameter`. A profile whose nickname is already registered is dropped (the first definition wins). For a new profile the loader looks for `<Data>\audio\<nickname>.utf`; when that file exists, **it supplies all audio files** by message id and the per-message `file` keys below are ignored.
+Other keys log `Voice (...) has invalid parameter`. A profile whose nickname is already registered is dropped (the first definition wins). For a new profile the loader looks for `<Data>\audio\<nickname>.utf`; when that file exists, the loader takes the audio of every message from it by message id and ignores the per-message `file` keys below.
 
 ### 2.2 `[Sound]` / `[VoiceSound]` (inside a profile)
 
@@ -78,11 +78,11 @@ Other keys log `invalid [Sound] parameter`.
 
 ## 3. `SoundCFG.ini`
 
-Fixed name `audio\SoundCFG.ini`, loaded at the end of `LoadClientINIData` ([DataConfigProgress.cpp:175](../../src/Freelancer/Client/Core/DataConfigProgress.cpp#L175)) by `LoadClientSoundCfgINI` ([SoundConfig.cpp:55](../../src/Freelancer/Client/Common/Audio/SoundConfig.cpp#L55)). Only the `[CFG]` section is read; other sections of the file (for example reverb definitions) are ignored here. The "ducking" settings lower the music/ambience while a comm, a real-time cutscene (RTC) or spaceflight dialogue is playing. Levels are in decibels (`0` = unchanged, negative = quieter), times in seconds. Every value is a number; none is validated.
+Fixed name `audio\SoundCFG.ini`, loaded at the end of `LoadClientINIData` ([DataConfigProgress.cpp:175](../../src/Freelancer/Client/Core/DataConfigProgress.cpp#L175)) by `LoadClientSoundCfgINI` ([SoundConfig.cpp:55](../../src/Freelancer/Client/Common/Audio/SoundConfig.cpp#L55)). Only the `[CFG]` section is read; other sections of the file (for example reverb definitions) are ignored here. The "ducking" settings lower sound effects, music, ambience and ducked voice sources while a comm, a real-time cutscene (RTC) or spaceflight dialogue is playing ([ClientSoundArch.cpp:626](../../src/Freelancer/Client/Common/Audio/ClientSoundArch.cpp#L626)). Levels are in decibels (`0` = unchanged, negative = quieter), times in seconds. Every value is a number; none is validated.
 
 | Key | Default | Meaning | Source |
 |---|---|---|---|
-| `COCKPIT_ATTENUATION` | `0` | Extra attenuation applied to sounds in the cockpit mix. | [SoundConfig.cpp:71](../../src/Freelancer/Client/Common/Audio/SoundConfig.cpp#L71) |
+| `COCKPIT_ATTENUATION` | `0` | Level added to every sound-effect and ambient source that is not a cockpit source while an in-flight camera sets the HUD audio mode ([ClientSoundArch.cpp:611](../../src/Freelancer/Client/Common/Audio/ClientSoundArch.cpp#L611)). | [SoundConfig.cpp:71](../../src/Freelancer/Client/Common/Audio/SoundConfig.cpp#L71) |
 | `ducking_rtc_down_by` | `-10` | Ducking level during real-time cutscenes. | [SoundConfig.cpp:73](../../src/Freelancer/Client/Common/Audio/SoundConfig.cpp#L73) |
 | `ducking_rtc_down_time` | `0.25` | Time to reach the ducked level in a cutscene. | [SoundConfig.cpp:75](../../src/Freelancer/Client/Common/Audio/SoundConfig.cpp#L75) |
 | `ducking_rtc_up_time` | `1` | Time to return to normal after a cutscene. | [SoundConfig.cpp:77](../../src/Freelancer/Client/Common/Audio/SoundConfig.cpp#L77) |
@@ -94,8 +94,8 @@ Fixed name `audio\SoundCFG.ini`, loaded at the end of `LoadClientINIData` ([Data
 | `ducking_comm_up_time` | `0.25` | Time to recover. | [SoundConfig.cpp:89](../../src/Freelancer/Client/Common/Audio/SoundConfig.cpp#L89) |
 | `music_fade_time` | `3` | Default music fade time in seconds. | [SoundConfig.cpp:91](../../src/Freelancer/Client/Common/Audio/SoundConfig.cpp#L91) |
 | `cross_fade_silence` | `-96` | Level treated as silence when music is cross-faded. | [SoundConfig.cpp:93](../../src/Freelancer/Client/Common/Audio/SoundConfig.cpp#L93) |
-| `spaceflight_dialogue_pan_range` | `90` | Angular range used to pan spaceflight comm dialogue towards the speaker's direction. | [SoundConfig.cpp:95](../../src/Freelancer/Client/Common/Audio/SoundConfig.cpp#L95) |
-| `spaceflight_dialogue_pan_factor` | `20` | Strength of that panning. | [SoundConfig.cpp:97](../../src/Freelancer/Client/Common/Audio/SoundConfig.cpp#L97) |
+| `spaceflight_dialogue_pan_range` | `90` | Scale of the comm-voice pan angle: the angle is the speaker's bearing from the listener times `range / 180` (`CommVoice::Pan`, [HUDComm.cpp:638](../../src/Freelancer/Client/Space/HUD/HUDComm.cpp#L638)). | [SoundConfig.cpp:95](../../src/Freelancer/Client/Common/Audio/SoundConfig.cpp#L95) |
+| `spaceflight_dialogue_pan_factor` | `20` | Pan value of a comm voice: `factor * 100 * -sin(angle) / max(cos(angle), factor * 0.01)`. | [SoundConfig.cpp:97](../../src/Freelancer/Client/Common/Audio/SoundConfig.cpp#L97) |
 | `ear_doppler_factor` | none | Doppler factor passed to the sound manager (`SetDopplerFactor`) when the key is present and the sound manager exists. | [SoundConfig.cpp:99](../../src/Freelancer/Client/Common/Audio/SoundConfig.cpp#L99) |
 | `ear_rolloff_factor` | none | Distance rolloff factor (`SetRolloffFactor`), same conditions. | [SoundConfig.cpp:105](../../src/Freelancer/Client/Common/Audio/SoundConfig.cpp#L105) |
 
@@ -103,7 +103,7 @@ Fixed name `audio\SoundCFG.ini`, loaded at the end of `LoadClientINIData` ([Data
 
 ## 4. Effect types and LOD (`[EffectType]`, `[EffectLOD]`)
 
-These two sections live inside the visual-effects file named by `[Data] effects`; the other sections of that file (`[Effect]`, `[VisEffect]`, `[BeamSpear]`, `[BeamBolt]`) are described in [client-world-fx-effects.md](client-world-fx-effects.md). The dispatcher is `EffectArchLoadINI` ([VisEffectArch.cpp:313](../../src/Freelancer/Client/Common/Graphics/VisEffectArch.cpp#L313)); the parsers are in [EffectTypes.cpp](../../src/Freelancer/Client/Space/Effects/EffectTypes.cpp).
+These two sections are part of the visual-effects file named by `[Data] effects`; the other sections of that file (`[Effect]`, `[VisEffect]`, `[BeamSpear]`, `[BeamBolt]`) are described in [client-world-fx-effects.md](client-world-fx-effects.md). The dispatcher is `EffectArchLoadINI` ([VisEffectArch.cpp:313](../../src/Freelancer/Client/Common/Graphics/VisEffectArch.cpp#L313)); the parsers are in [EffectTypes.cpp](../../src/Freelancer/Client/Space/Effects/EffectTypes.cpp).
 
 ### 4.1 `[EffectType]`
 
@@ -112,15 +112,15 @@ Overrides the built-in parameters of one effect type ([EffectTypes.cpp:149](../.
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
 | `nickname` | string | none | One of the 47 `EFT_*` names of table 4.3 (case-sensitive). All following keys of the section change that type. An unknown name logs `EffectTypes: unknown type` and the section's keys then modify the **previously selected** type (or nothing if there was none). Keys before the first valid `nickname` are ignored. | [EffectTypes.cpp:157](../../src/Freelancer/Client/Space/Effects/EffectTypes.cpp#L157) |
-| `priority` | number | per type | Compared by `EffectTypeWithinPerf` with the effect-detail level (`1 - generic_effect_perf`, see [client-ui-config.md](client-ui-config.md#32-performance-option-keys)): the effect is allowed when the level is not above its priority (currently used for splash-hit effects). | [EffectTypes.cpp:174](../../src/Freelancer/Client/Space/Effects/EffectTypes.cpp#L174), [EffectTypes.cpp:138](../../src/Freelancer/Client/Space/Effects/EffectTypes.cpp#L138) |
-| `generic_priority` | number | per type | Priority used for generic (non-specific) effects of the type. | [EffectTypes.cpp:176](../../src/Freelancer/Client/Space/Effects/EffectTypes.cpp#L176) |
+| `priority` | number | per type | Compared with the effect-detail level (`1 - generic_effect_perf`, see [client-ui-config.md](client-ui-config.md#32-performance-option-keys)): an effect is allowed when the level is not above its priority. `EffectTypeWithinPerf` applies the test to splash-hit effects; particle and beam effects apply it each frame ([ParticleEffect.cpp:395](../../src/Freelancer/Client/Space/Effects/ParticleEffect.cpp#L395), [BeamEffect.cpp:201](../../src/Freelancer/Client/Space/Effects/BeamEffect.cpp#L201)). | [EffectTypes.cpp:174](../../src/Freelancer/Client/Space/Effects/EffectTypes.cpp#L174), [EffectTypes.cpp:138](../../src/Freelancer/Client/Space/Effects/EffectTypes.cpp#L138) |
+| `generic_priority` | number | per type | When `priority` is below the effect-detail level and `generic_priority` is not, a particle effect of the type starts with the archetype's generic visual instead of the full one and uses `generic_priority` as its priority ([ParticleEffect.cpp:268](../../src/Freelancer/Client/Space/Effects/ParticleEffect.cpp#L268)). | [EffectTypes.cpp:176](../../src/Freelancer/Client/Space/Effects/EffectTypes.cpp#L176) |
 | `lod_type` | string | per type | `EFT_LOD_TRAIL`, `EFT_LOD_WEAPON`, `EFT_LOD_SMALL`, `EFT_LOD_MEDIUM`, `EFT_LOD_LARGE`, `EFT_LOD_SMALL_DISTANT` (case-insensitive). Any other value (including `EFT_LOD_NONE`) leaves the type unchanged. Selects the row of `[EffectLOD]` used for distance fading. | [EffectTypes.cpp:178](../../src/Freelancer/Client/Space/Effects/EffectTypes.cpp#L178) |
 | `radius` | number | per type | Bounding radius for visibility/LOD. A negative value logs an error and is replaced by `1.0`. | [EffectTypes.cpp:191](../../src/Freelancer/Client/Space/Effects/EffectTypes.cpp#L191) |
 | `visibility` | string | per type | `EXIST_OFFSCREEN` keeps the effect alive off screen; any other word sets the flag off. | [EffectTypes.cpp:204](../../src/Freelancer/Client/Space/Effects/EffectTypes.cpp#L204) |
 | `update` | string | per type | `UPDATE_OFFSCREEN` keeps updating off screen; any other word sets the flag off. | [EffectTypes.cpp:210](../../src/Freelancer/Client/Space/Effects/EffectTypes.cpp#L210) |
 | `run_time` | number | per type | Run time in seconds; table entries use `-1` for continuous effects (a negative value sets a flag on the effect archetype, see [EffectTypes.h](../../src/Freelancer/Client/Space/Effects/EffectTypes.h)). | [EffectTypes.cpp:216](../../src/Freelancer/Client/Space/Effects/EffectTypes.cpp#L216) |
 | `fps` | number | per type (`5`) | Update rate of the effect. | [EffectTypes.cpp:218](../../src/Freelancer/Client/Space/Effects/EffectTypes.cpp#L218) |
-| `pbubble` | number, number | per type | Near and far distance of the effect's "pbubble" range. A warning `pbubble ranges backwards` is logged when far < near (the values are still stored). | [EffectTypes.cpp:220](../../src/Freelancer/Client/Space/Effects/EffectTypes.cpp#L220) |
+| `pbubble` | number, number | per type | Near and far distance (both multiplied by the effect distance scale). The per-frame visibility test of particle and beam effects passes only while the distance to the effect's near edge is below `near + (far - near) * generic_effect_perf` ([ParticleEffect.cpp:419](../../src/Freelancer/Client/Space/Effects/ParticleEffect.cpp#L419)). A warning `pbubble ranges backwards` is logged when far < near (the values are still stored). | [EffectTypes.cpp:220](../../src/Freelancer/Client/Space/Effects/EffectTypes.cpp#L220) |
 
 Any other key logs `EffectType (...) has unknown parameter`.
 
@@ -277,13 +277,13 @@ Applied by `TexShape::SetRect` ([ShapeDB.cpp:138](../../src/Freelancer/Client/Co
 
 ## 7. Dynamic asteroids (`[DynamicAsteroids]`)
 
-`[DynamicAsteroids]` lives inside asteroid-field files (`CliDynamicAsteroid::ParseINI`, [CliDynamicAsteroidGameobj.cpp:394](../../src/Freelancer/Client/Space/Environment/CliDynamicAsteroidGameobj.cpp#L394)) and is documented alongside the rest of the asteroid-field sections in [client-world-fx.md](client-world-fx.md#35-dynamicasteroids). Dynamic asteroids are simulated only while the game option `DYN_ASTEROIDS` is on.
+`[DynamicAsteroids]` is a section of asteroid-field files (`CliDynamicAsteroid::ParseINI`, [CliDynamicAsteroidGameobj.cpp:394](../../src/Freelancer/Client/Space/Environment/CliDynamicAsteroidGameobj.cpp#L394)) and is documented with the rest of the asteroid-field sections in [client-world-fx.md](client-world-fx.md#35-dynamicasteroids). Dynamic asteroids are simulated only while the game option `DYN_ASTEROIDS` is on.
 
 ---
 
 ## 8. Graph library (`[IGraph]`)
 
-`[Data] igraph = <file>`; `GraphLibraryLoad` ([GraphLibrary.cpp:361](../../src/Freelancer/Client/Common/Graphics/GraphLibrary.cpp#L361)). Defines named piecewise curves (`IGraph`) that other systems sample (colour-over-time and similar). **Errors in this file raise a Windows message box** (`unable to open IGraph file`, `invalid IGraph::ElemType`, `unknown IGraph parameter`, `unable to create IGraph object (duplicate?)`), so a typo is immediately visible.
+`[Data] igraph = <file>`; `GraphLibraryLoad` ([GraphLibrary.cpp:361](../../src/Freelancer/Client/Common/Graphics/GraphLibrary.cpp#L361)). Defines named piecewise curves (`IGraph`) that other systems sample (colour-over-time and similar). **Errors in this file raise a Windows message box** (`unable to open IGraph file`, `invalid IGraph::ElemType`, `unknown IGraph parameter`, `unable to create IGraph object (duplicate?)`).
 
 In each `[IGraph]` section, put `nickname` first and `type` second. **Only `point` keys can follow `type`.**
 
@@ -330,11 +330,11 @@ A solar object in a system file can name a ring with `ring = <zone nickname>, <f
 | `detail_shape` | string | none | Optional second shape drawn as detail over the first. | [TexturePanels.cpp:939](../../src/Freelancer/Client/Space/Environment/TexturePanels.cpp#L939) |
 | `detail_tile` | number, number | previous value | Tiling of the detail shape; the second value is truncated to an integer. | [TexturePanels.cpp:949](../../src/Freelancer/Client/Space/Environment/TexturePanels.cpp#L949) |
 | `opacity` | number | `1.0` | Ring opacity. | [TexturePanels.cpp:954](../../src/Freelancer/Client/Space/Environment/TexturePanels.cpp#L954) |
-| `thickness_edge` | number | `0.1` | Edge fade thickness parameter. | [TexturePanels.cpp:956](../../src/Freelancer/Client/Space/Environment/TexturePanels.cpp#L956) |
-| `inner_edge` | number | `0.1` | Inner edge fade parameter. | [TexturePanels.cpp:958](../../src/Freelancer/Client/Space/Environment/TexturePanels.cpp#L958) |
-| `outer_edge` | number | `0.1` | Outer edge fade parameter. | [TexturePanels.cpp:960](../../src/Freelancer/Client/Space/Environment/TexturePanels.cpp#L960) |
+| `thickness_edge` | number | `0.1` | Stored; no code reads it. | [TexturePanels.cpp:956](../../src/Freelancer/Client/Space/Environment/TexturePanels.cpp#L956) |
+| `inner_edge` | number | `0.1` | Stored; no code reads it. | [TexturePanels.cpp:958](../../src/Freelancer/Client/Space/Environment/TexturePanels.cpp#L958) |
+| `outer_edge` | number | `0.1` | Stored; no code reads it. | [TexturePanels.cpp:960](../../src/Freelancer/Client/Space/Environment/TexturePanels.cpp#L960) |
 | `num_segments` | number → int | `32` | Number of segments around the ring (the mesh has `2 * num_segments` vertices). Not validated (`0` divides by zero when the angle step is computed). | [TexturePanels.cpp:962](../../src/Freelancer/Client/Space/Environment/TexturePanels.cpp#L962) |
-| `transition_dist` | number | `150` | Distance of the transition between the ring and its far representation. | [TexturePanels.cpp:964](../../src/Freelancer/Client/Space/Environment/TexturePanels.cpp#L964) |
+| `transition_dist` | number | `150` | Width of the fade band above and below the ring zone, outside its outer radius and inside its inner radius, over which a point's immersion falls from 1 to 0; the camera's immersion sets the visibility of the ring's cloud layers ([TexturePanels.cpp:631](../../src/Freelancer/Client/Space/Environment/TexturePanels.cpp#L631)). | [TexturePanels.cpp:964](../../src/Freelancer/Client/Space/Environment/TexturePanels.cpp#L964) |
 
 ### 10.3 `[Clouds]` (repeated)
 

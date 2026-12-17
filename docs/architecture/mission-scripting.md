@@ -1,6 +1,6 @@
 ---
-title: Mission triggers, objectives and dialogue
-summary: Run a custom mission from a test save, follow King's orders and dialogue in M01A, and trace how the campaign starts the next chapter.
+title: Mission controllers, triggers and campaign progression
+summary: How CStory creates a story or GenericMission controller from [StoryInfo], how CMissionScript loads, activates, fires and saves [Trigger] sections, and which chapter CStory starts after a mission succeeds. The examples are a custom checkpoint mission and the trade lane approach in M01A.
 cover: media/mission-scripting/cover.svg
 tags: [Missions, Scripting, Modding]
 audience:
@@ -16,20 +16,135 @@ symbols:
   - CCndDistShip::Matches
   - CCndWatchTrigger::Matches
   - CActSetNNObj::Execute
+  - CMissionScript::ActivateTrigger
+  - Trigger::Fire
+  - CStory::AdvanceMission
 ---
 
-You can run a custom single-player mission by pointing a test save at an INI file. Adding it to the campaign also requires changes to `Content.dll`, which chooses the next chapter. Custom scripts and campaign missions use the same triggers. Each active `[Trigger]` watches one `Cnd_` condition and runs its `Act_` actions in order when the condition matches.
+## Scope
 
-## Sample mission with a checkpoint
+This guide documents the single-player mission code in `Content.dll` and the mission INI keys it reads.
 
-:::media media/mission-scripting/checkpoint.mp4
-caption: Cyan traces King's flight. The orange dot marks his current order. At about 6.9 s the first destination turns grey, even though King is still 120 m short of it.
-alt: King flies east into the yellow sphere, then turns north. Captions identify the spawn, timer and distance triggers.
-symbols: [CCndDistVec::Matches, CMissionScript::DispatchTriggerEvent]
-recipe: tools/harnesses/fl_probe/scenarios/scene_mission_checkpoint.ini
-:::
+| Part | Code | Section |
+|---|---|---|
+| Mission controller created from the save | [[CStoryLauncher::HandleMessage]], [[CStory::OnLoad]], [[CGenericMission]] | [Story controller](#/guide/mission-scripting?section=story-controller-and-storyinfo) |
+| Next chapter after a mission succeeds | [[CStory::OnMissionEvent]], [[CStory::AdvanceMission]] | [Campaign progression](#/guide/mission-scripting?section=campaign-progression-after-act-changestate-succeed) |
+| Loading, activating and firing `[Trigger]` sections | [[CMissionScript::LoadTriggerSection]], [[CMissionScript::ActivateTrigger]], [[CMissionScript::DispatchTriggerEvent]], [[Trigger::Fire]] | [Trigger lifecycle](#/guide/mission-scripting?section=trigger-loading-activation-and-firing) |
+| Trigger state in a save | [[CMissionScript::SaveMissionState]], [[CMissionScript::LoadMissionState]] | [Saved trigger state](#/guide/mission-scripting?section=trigger-state-in-a-save) |
 
-On space entry, the first trigger starts a three-second timer. When it expires, `spawn` creates King and activates `depart`. These two triggers control the rest of the flight.
+The guide is for modders who write mission scripts or load a custom script through `GenericMission`, and for contributors who change [[CMissionScript]] or [[CStory]]. The examples are `checkpoint.ini`, a four-trigger mission in `tools/harnesses/fl_probe/scenarios/mission/`, and triggers of the stock script `DATA/MISSIONS/M01A/m01a.ini`. The [mission trigger execution trail](#/trail/a-mission-trigger-fires) follows the server messages through the controller, and the [condition](#/tree/mission-conditions) and [action](#/tree/mission-actions) trees link to the parser of each `Cnd_` and `Act_` key.
+
+Differences from the original:
+
+- [GA-012](../retail_bugs_fixed.md): [[CStory::OnLoad]] copies at most 31 characters of the `Mission` value and 59 characters of the `GenericMission` path. The original overruns its buffers with longer values.
+- The net worth gain between chapters is the server-side setting `[Story] next_mission_worth` in [`decomp_extended.ini`](../ini/decomp_extended.md#story). A gain of 0 starts the next chapter without a net worth target.
+
+## Story controller and StoryInfo
+
+In single player, `[Initial SP DLLs]` in `freelancer.ini` loads the `StoryLauncher` controller of `Content.dll`. On `PLAYER_LOGIN`, [[CStoryLauncher::HandleMessage]] creates the player's [[CStory]] controller. On `PLAYER_LOAD`, [[CStory::OnLoad]] reads the keys of `[StoryInfo]` in file order.
+
+| Key | Effect in `CStory::OnLoad` |
+|---|---|
+| `Mission = <controller>` or `Mission = GenericMission, <path>` | Creates the mission controller of that name, except for `No_Mission`. [[CGenericMission]] loads the INI at `<path>`, relative to `DATA`. |
+| `MissionNum = <stage>` | Sets the campaign stage. If `Mission` has created a controller, sends it `PLAYER_LOAD`, which restores the saved trigger state, and then `MISSION_START`, which activates triggers. |
+| `delta_worth = <net worth>` | Net worth at which [[CStory::AdvanceMission]] starts the next chapter. `-1` sets no target. |
+
+`Mission` must precede `MissionNum`, because `MissionNum` sends both messages to the controller that `Mission` created. `MissionNum` is a value of [[StoryChapter]]: loading a mission and accepting it are separate stages, so Mission 2 is stage 7 when loaded and stage 8 when accepted. `MissionNum` does not select a script.
+
+| `Mission` value | Class in [[src/Game/Content/Missions/StoryMissions.cpp]] | Mission INI |
+|---|---|---|
+| `Mission_01a` | `CMission01a` | `Missions\M01a\m01a.ini` |
+| `Mission_01b` | `CMission01b` | `Missions\M01b\m01b.ini` |
+| `Mission_02` to `Mission_12` | [[CChapterMission]] | `Missions\M02\m02.ini` to `Missions\M12\m12.ini` |
+| `Mission_13` | `CMission13` | `Missions\M13\m13.ini` |
+| `GenericMission` | [[CGenericMission]] | Second value of `Mission` |
+
+For a new game, [[PlayerDB::CreateRestartFile]] writes `Restart.fl` from `NewPlayer.fl` and the initial world file. `NewPlayer.fl` contains this section:
+
+```ini
+[StoryInfo]
+Mission = Mission_01a
+MissionNum = 1
+delta_worth = -1
+```
+
+[[CStory::OnSave]] writes `Mission` before `MissionNum`. It writes `GenericMission` without the path, so a save written in the game no longer names the custom script.
+
+## Campaign progression after Act_ChangeState = SUCCEED
+
+`Act_ChangeState = SUCCEED` sets the requested mission state ([[CActChangeState::Execute]]). After each message, [[CMissionScript::ApplyDesiredMissionState]] applies a changed state and, for `SUCCEED`, reports the accepted chapter of the mission to [[CStory::OnMissionEvent]], which destroys the mission controller and selects the next step.
+
+| Completed mission | Next step |
+|---|---|
+| 01A | Starts `Mission_01b` immediately. |
+| 01B, 02 to 05, 07, 08 | Sets the target to the current net worth plus the gain in `[Story] next_mission_worth`. [[CStory::AdvanceMission]] starts the next mission when the net worth reaches the target and the player has no other active mission. |
+| 06, 09 to 12 | Starts the next numbered mission immediately. |
+| 13 | Sets stage 42 (campaign complete) and recalculates the rank. |
+
+[[CGenericMission]] sets no chapter, so `OnMissionEvent` receives chapter 0 when a `GenericMission` succeeds and starts nothing.
+
+### Adding Mission 14
+
+To start a Mission 14 after Mission 13, add a controller of class [[CChapterMission]], which missions 02 to 12 use.
+
+1. Register `Mission_14` in [[src/Game/Content/Core/Content.cpp]]. In [[src/Game/Content/Missions/StoryMissions.cpp]], add a row with its INI path, loaded and accepted stages, title and save description IDs.
+2. Add the stages to [[StoryChapter]], to the stage table in [[src/Game/Content/Core/ContentStageNames.cpp]] and to its count in [[src/Game/Content/Core/ContentStageNames.h]]. Existing saves use stage 42 for campaign complete, so keep that value and check code that treats it as the highest stage, including the rumour weight in [[BaseNpcRumor::GetWeight]]. Check the rank increases in [[CContentPlayerState::SetMissionNumber]].
+3. In [[CStory::OnMissionEvent]], change the Mission 13 case to start `Mission_14` and move campaign completion to Mission 14. Test from a save written before Mission 13 ends, because a save after it has already passed that transition.
+
+## Trigger loading, activation and firing
+
+[[CMissionScript::LoadMission]] passes each `[Trigger]` section to [[CMissionScript::LoadTriggerSection]], which reads keys until `nickname` and passes the remaining keys to [[Trigger::Load]]. Keys before `nickname` have no effect. A second section with the same nickname is ignored.
+
+| Key in `[Trigger]` | Effect in `Trigger::Load` |
+|---|---|
+| `Cnd_<name>` | Creates the condition and appends the messages it listens for. A second `Cnd_` line replaces the condition, and the trigger keeps the messages of both. |
+| `Act_<name>` | Appends the action. Actions run in file order. |
+| `InitState = ACTIVE`, `INACTIVE` or `COMPLETE` | Initial state, `INACTIVE` by default. With `ACTIVE`, `MISSION_START` activates the trigger. |
+| `repeatable = true` | The trigger becomes active again after it fires. |
+| `system` | Read and ignored. The trigger is not restricted to a system. |
+
+When a section has no `Cnd_` line, `LoadTriggerSection` logs an error and leaves the trigger out of the mission, so `Act_ActTrig` with its nickname does nothing.
+
+[[CMissionScript::ActivateTrigger]] returns if the trigger is already on the active list. Otherwise it sets the trigger `ACTIVE`, also from `INACTIVE` or `COMPLETE`, and tests the condition once without a message. `Cnd_True` and `Cnd_WatchTrigger` read no message data and can pass this test. `Cnd_DistVec` and `Cnd_DistShip` need the frame time of a `HEARTBEAT` and `Cnd_CommComplete` needs the finished line, so they fail it. `Cnd_Timer` passes it only with a duration of 0. A trigger that does not fire goes on the active list.
+
+[[CMissionScript::DispatchTriggerEvent]] tests every active trigger that listens for the message. For a match, [[Trigger::Fire]] sets the trigger `COMPLETE`, runs its actions in file order and, with `repeatable = true`, sets it `ACTIVE` again. A trigger that stays `COMPLETE` leaves the active list.
+
+`Act_ActTrig` queues the target trigger. `DispatchTriggerEvent` activates the queued triggers after it has tested every active trigger, so a trigger does not receive the message during which it was activated. The queue is ordered by trigger ID (the hash of the nickname), not by file order, so a script that needs a sequence chains the triggers. `Act_DeactTrig` sets an active trigger `INACTIVE`, removes it from the active list and removes it from the queue.
+
+```mermaid
+flowchart LR
+  Init["InitState = ACTIVE<br/>activated by MISSION_START"] --> Active["ACTIVE<br/>on the active list"]
+  Save["[TriggerSave] in the save"] -->|replaces InitState list| Active
+  Active -->|Act_DeactTrig| Inactive["INACTIVE"]
+  Active -->|Cnd_ matches| Fire["Trigger::Fire<br/>Act_ lines in file order"]
+  Fire -->|repeatable = true| Active
+  Fire -->|default| Done["COMPLETE"]
+  Fire -->|Act_ActTrig| Queue["Queued until DispatchTriggerEvent<br/>has tested every active trigger"]
+  Queue --> Active
+  %% anchor Init -> CMissionScript::ActivateTrigger
+  %% anchor Save -> CMissionScript::LoadMissionState
+  %% anchor Fire -> Trigger::Fire
+```
+
+Only `DispatchTriggerEvent` empties the queue. In M01A, `MISSION_START` activates the two triggers with `InitState = ACTIVE`: `bse_play_2xe` waits for `Cnd_BaseEnter = Li01_01_Base` (Planet Manhattan), and `tr_initialize_init` fires at activation and queues `tr_fp7_cam`. `tr_fp7_cam` is activated at the next dispatched message and waits for `Cnd_SpaceEnter` to start the [Freeport 7 camera sequence](#/guide/thorn-scenes).
+
+```ini
+[Trigger]
+nickname = tr_initialize_init
+InitState = ACTIVE
+Cnd_True = no_params
+Act_ActTrig = tr_fp7_cam
+```
+
+## Trigger state in a save
+
+In single player, [[CMissionScript::SaveMissionState]] writes the mission fields under `[MissionState]` and one `[TriggerSave]` section per active trigger with its ID and condition data. After `Act_Save = <trigger>`, the next save holds a single `[TriggerSave]` section for the named trigger.
+
+At the first `trigger =` line, [[CMissionScript::LoadMissionState]] clears the active list, the list of `InitState = ACTIVE` triggers and the queue. Each saved trigger then goes on the list that `MISSION_START` activates. A changed `InitState` or nickname therefore has no effect when the save contains `[TriggerSave]` sections. Test such changes from a save without them, such as the save of the checkpoint example.
+
+## Checkpoint mission with Cnd_Timer and Cnd_DistVec
+
+`checkpoint.ini` has four triggers. `start` (`InitState = ACTIVE`, `Cnd_SpaceEnter`) disables random population and activates `spawn`. `spawn` creates King after a 3 s `Cnd_Timer` and activates `depart`.
 
 ```ini
 [Trigger]
@@ -44,7 +159,7 @@ Cnd_DistVec = inside, King, -32700, 150, -26700, 50
 Act_GiveObjList = King, north
 ```
 
-Four seconds later, King receives the `outbound` order. The mission starts checking his distance from the checkpoint on each server heartbeat ([[CCndDistVec::Matches]]). Both orders come from `[ObjList]` sections in the mission INI.
+`depart` gives King the `outbound` order 4 s after he spawns and activates `checkpoint`. From then on, [[CCndDistVec::Matches]] compares King's distance from (-32700, 150, -26700) with 50 m on every server heartbeat. Both orders are `[ObjList]` sections of the mission INI.
 
 ```ini
 [ObjList]
@@ -58,17 +173,28 @@ Avoidance = false
 GotoVec = goto_no_cruise, -32730, 150, -26810, 20, false, 50
 ```
 
-**King turns about 120 m before his waypoint.** He flies east along the X axis. The near edge of the checkpoint is at X = -32750, 50 m before its centre and 120 m before the `outbound` destination at -32630. The two samples either side of the order change put him 53 m and 48 m from the centre. Entering the sphere replaces his order immediately. His [pilot AI](#/guide/npc-ai) still has to fly the turn.
+King flies east along the X axis from X = -32900. The near edge of the sphere is at X = -32750, 120 m before the `outbound` destination at X = -32630, so King turns about 120 m before his waypoint. In the recording, the position samples before and after the order change are 53 m and 48 m from the centre. `Act_GiveObjList` replaces the order when the condition passes, and his [pilot AI](#/guide/npc-ai) then flies the turn.
 
-To move the turn 50 m earlier, change the radius in `Cnd_DistVec` from `50` to `100`. Update `radius` in `scene_mission_checkpoint.ini` to keep the yellow overlay aligned. Changing `Cnd_Timer` delays or advances departure without moving the checkpoint. For a moving checkpoint, use `Cnd_DistShip` with a second object label in place of the coordinates.
+:::media media/mission-scripting/checkpoint.mp4
+caption: Cyan is King's track, the orange dot his current order and the yellow sphere the 50 m checkpoint. At about 6.9 s the outbound destination turns grey while King is still 120 m short of it.
+alt: King flies east into the yellow sphere, then turns north. Captions name the spawn, depart and checkpoint triggers.
+symbols: [CCndDistVec::Matches, CMissionScript::DispatchTriggerEvent]
+recipe: tools/harnesses/fl_probe/scenarios/scene_mission_checkpoint.ini
+:::
 
-### Run the checkpoint mission from a save
+| Change | Effect |
+|---|---|
+| Radius in `Cnd_DistVec` from `50` to `100` | King turns 50 m earlier. `radius` of the sphere marker in `scene_mission_checkpoint.ini` must match for the recording. |
+| `Cnd_Timer` in `depart` | King departs earlier or later. The checkpoint does not move. |
+| `Cnd_DistShip = inside, King, <object label>, <radius>` in place of `Cnd_DistVec` | The checkpoint moves with the labelled object. |
+
+### Loading a custom mission from a save
 
 The sample files are in `tools/harnesses/fl_probe/scenarios/` in the repository.
 
-1. Copy `mission/checkpoint.ini` to `DATA\MISSIONS\Custom\checkpoint.ini` in your game installation.
-2. Copy `s302/s302_gotovec_save.fl` to your [single-player save folder](../ini/saves-and-initial-world.md) as `checkpoint.fl`. This plain-text save places you near King in New York. Replace its `[StoryInfo]` section with the block below.
-3. Load the copy. King spawns after three seconds, flies east four seconds later and turns north at the checkpoint. The coloured markers in the video come from the probe.
+1. Copy `mission/checkpoint.ini` to `DATA\MISSIONS\Custom\checkpoint.ini` in the game installation.
+2. Copy `s302/s302_gotovec_save.fl` to the [single-player save folder](../ini/saves-and-initial-world.md) as `checkpoint.fl`. This plain-text save places the player near King's spawn position in New York. Replace its `[StoryInfo]` section with the block below.
+3. Load the copy. King spawns after 3 s, flies east 4 s later and turns north at the checkpoint. The markers in the video are drawn by the probe and do not appear in the game.
 
 ```ini
 [StoryInfo]
@@ -77,55 +203,11 @@ MissionNum = 1
 delta_worth = -1
 ```
 
-[[CGenericMission]] reads the path after the comma relative to `DATA`. To test your own [mission INI](../ini/missions.md), change that path and use a starting location that matches the script. Keep the edited save for repeat tests. [[CStory::OnSave]] writes `GenericMission` without the path, so a new in-game save loses the reference to your script.
-
-## Mission start and trigger activation
-
-In single player, `[Initial SP DLLs]` in `freelancer.ini` loads `StoryLauncher`. At login, [[CStoryLauncher::HandleMessage]] creates the player's [[CStory]] controller. For a new game, [[PlayerDB::CreateRestartFile]] copies the starting `[StoryInfo]` section from `NewPlayer.fl` into `Restart.fl`.
-
-```ini
-[StoryInfo]
-Mission = Mission_01a
-MissionNum = 1
-delta_worth = -1
-```
-
-**Keep `Mission` before `MissionNum`.** [[CStory::OnLoad]] reads the keys in order. `Mission` creates the controller that loads the script. When the reader reaches `MissionNum`, it sends that controller `PLAYER_LOAD` to restore saved state, then `MISSION_START` to activate triggers. `delta_worth = -1` disables the wait for a net worth target.
-
-`MissionNum` identifies a [campaign stage](../../src/include/Content/Content.h#L47). For example, Mission 2 uses stage 7 when loaded and stage 8 once accepted. Changing the number alone won't load a different script.
-
-On a fresh start, `DATA/MISSIONS/M01A/m01a.ini` activates two triggers marked `InitState = ACTIVE`. `bse_play_2xe` waits for the player to enter Manhattan. `tr_initialize_init` immediately activates `tr_fp7_cam`, which waits for `Cnd_SpaceEnter` before starting the [Freeport 7 camera sequence](#/guide/thorn-scenes).
-
-```ini
-[Trigger]
-nickname = tr_initialize_init
-InitState = ACTIVE
-Cnd_True = no_params
-Act_ActTrig = tr_fp7_cam
-```
-
-Put `nickname` first. [[CMissionScript::LoadTriggerSection]] passes the remaining keys to [[Trigger::Load]]. A trigger needs one `Cnd_` line. Without one, the loader skips the trigger. A second condition replaces the first. To require two events in sequence, have the first trigger activate a second one.
-
-[[CMissionScript::ActivateTrigger]] tests the condition immediately. `Cnd_True` passes even without an event. A distance check needs a server heartbeat, so it waits on the active list. [[CMissionScript::DispatchTriggerEvent]] checks waiting triggers when a matching event arrives. Whether the condition passes at activation or later, [[Trigger::Fire]] runs the actions in file order. `Act_ActTrig` queues another trigger for activation after the current pass. If two actions queue separate triggers, their IDs determine activation order. To guarantee a sequence, chain them.
-
-```mermaid
-flowchart LR
-  Init["InitState = ACTIVE<br/>(or Act_ActTrig)"] --> Active["ACTIVE<br/>Polls 1 Cnd_ condition"]
-  Save["Save loaded<br/>[TriggerSave]"] -->|replaces InitState| Active
-  Active -->|Act_DeactTrig| Inactive["INACTIVE"]
-  Active -->|Cnd_ matches| Fire["DispatchTriggerEvent<br/>Run Act_ lines in file order"]
-  Fire -->|repeatable = true| Active
-  Fire -->|default one-shot| Done["COMPLETE"]
-  Fire -->|Act_ActTrig| Queue["Queued for next pass"]
-  Queue --> Active
-  %% anchor Init -> CMissionScript::ActivateTrigger
-  %% anchor Save -> CMissionScript::LoadMissionState
-  %% anchor Fire -> Trigger::Fire
-```
+For another [mission INI](../ini/missions.md), change the path and use a save whose starting location matches the script. Keep the edited save for repeated tests, because [[CStory::OnSave]] drops the path.
 
 ## Ship labels and patrol orders
 
-Once the last Order fighter is gone, `d_order` starts a patrol and enables the trade lane checks. These are selected lines from that trigger.
+`d_order` in M01A fires when the last Order fighter is destroyed. It spawns a patrol and activates the trade lane triggers. Selected lines:
 
 ```ini
 [Trigger]
@@ -139,24 +221,22 @@ Act_ActTrig = dst_P1_TL1_early
 Act_ActTrig = com_0380
 ```
 
-The Order fighters share `label = lbl_order`. The count `-1` makes [[CCndDestroyed::Matches]] wait for the last member of that group. A separate trigger, `d_mostorderites`, uses `3` to react after three losses. If you add another fighter with that label, the patrol waits for it too.
+The Order fighters share `label = lbl_order`. With count `-1`, [[CCndDestroyed::Matches]] passes when the destroyed object is the last object with that label. With a positive count, it passes at that number of destroyed objects: `d_mostorderites` uses `3`. A fighter added with `label = lbl_order` must also be destroyed before `d_order` fires.
 
-For the patrol leader, follow these names through the mission files.
+The patrol leader `csvY` is defined by these sections:
 
-| Entry | Purpose |
+| Entry | Content |
 | --- | --- |
-| `[MsnShip] csvY` | Sets the spawn position and selects `NPC = repair2`. |
-| `[NPC] repair2` | Supplies the affiliation and `npc_ship_arch = MSN01a_Repair_Ship`. |
-| `[NPCShipArch] MSN01a_Repair_Ship` | Selects the `ge_repair` hull and `TRANSPORT` state graph in `M01A/npcships.ini`. The mission's `npc_ship_file` key points to this file. |
-| `[ObjList] ol_patrol_path` | After a one-second delay, forms up with `csvX` and follows `GotoVec` and `GotoSpline` orders. |
+| `[MsnShip] csvY` | Spawn position and `NPC = repair2`. |
+| `[NPC] repair2` | Affiliation and `npc_ship_arch = MSN01a_Repair_Ship`. |
+| `[NPCShipArch] MSN01a_Repair_Ship` | `ge_repair` hull and `TRANSPORT` state graph, in `M01A/npcships.ini`, the file that the `npc_ship_file` key of `m01a.ini` names. |
+| `[ObjList] ol_patrol_path` | `Delay = 1`, a new formation with `csvX`, then `GotoVec` and `GotoSpline` orders. |
 
-Spawn both ships before assigning the patrol. To change the route, edit the [NPC orders](#/guide/npc-ai) in `ol_patrol_path`. To change the player's destination, edit the `[NNObjective]` instead.
+Spawn both ships before assigning the patrol. The route is in the [NPC orders](#/guide/npc-ai) of `ol_patrol_path`. The player's destination is the `[NNObjective]`.
 
 ## Ring distance and King's dialogue
 
-`d_order` enables two independent checks. `dst_P1_TL1_early` tracks distance to the ring. `com_0380` waits for the end of King's line `DX_M01_0380_KING`, sent by `tm_kingmusings`. An active trigger can be waiting **before** the line starts.
-
-Move the slider across 2,000 m. Exactly 2,000 m still leaves the trigger waiting. Below that distance, switch `com_0380` from `ACTIVE` to `COMPLETE` to compare arrival before and after the line ends. Each setting tests one heartbeat with the distance trigger armed. Expand **Trigger definitions** for the three sections from M01A.
+`d_order` activates two independent triggers. `dst_P1_TL1_early` waits for the player within 2,000 m of `Li01_Trade_Lane_Ring_146`. `com_0380` waits for the end of King's line `DX_M01_0380_KING`, which `tm_kingmusings` sends. When the player reaches the ring, `com_0380` is `ACTIVE` while the line has not finished and `COMPLETE` after it has. `dst_P1_TL1_early` sets the objective `mlog_stop` and queues two watchers of `com_0380`. The viewer below takes the player's distance and the state of `com_0380` and shows which watcher fires. Each setting is one heartbeat with `dst_P1_TL1_early` active. The distance test is strict, so at exactly 2,000 m the trigger still waits. Trigger definitions holds the three sections from M01A.
 
 ```mission-branch
 [Trigger]
@@ -186,15 +266,15 @@ Act_DeactTrig = wt_chk0380_on
 ; outcome = Leave the existing dialogue sequence alone. If line 0380 finished, King can still send line 0390.
 ```
 
-[[CCndWatchTrigger::Matches]] treats `ACTIVE` as `ON`. Both `COMPLETE` and `INACTIVE` count as `OFF`. To require proof that a trigger fired, test `COMPLETE` explicitly. Each watcher disables its counterpart so the change to `com_0380` cannot make both branches run.
+[[CCndWatchTrigger::Matches]] passes `ON` for `ACTIVE` and `OFF` for `INACTIVE` and `COMPLETE`, so a test that a trigger has fired uses `COMPLETE`. `Cnd_WatchTrigger` reads no message data, so a watcher whose state matches fires at its activation. Each watcher deactivates the other, because `wt_chk0380_on` sets `com_0380` `INACTIVE`, which would make `wt_chk0380_off` pass.
 
 :::excerpt CCndWatchTrigger::Matches
 from: if \(m_WantedState == ID_STATE_ON
 to: return state == TRIGGER_STATE_INACTIVE
-caption: ON and OFF tests in Content.dll
+caption: ON matches ACTIVE. OFF matches INACTIVE and COMPLETE.
 :::
 
-On the early path, `com_waitfor0380_p1early` takes over the same `Cnd_CommComplete` check. On the regular path, `com_0380` starts `tm_morebackstory`, which waits one second and sends line 0390. Both paths eventually activate `dst_P1_TL_arriv` and `dst_kingteach1`. If you replace line 0380, update `Act_SendComm` and **both** completion checks. [[CCndCommComplete::Matches]] compares the last text ID of the finished communication.
+On the early path, `com_waitfor0380_p1early` waits for the end of the same line with `Cnd_CommComplete`, and King does not send line 0390. On the regular path, `com_0380` activates `tm_morebackstory`, which sends line 0390 after one second, and `com_0390` waits for its end. Both paths activate `dst_P1_TL_arriv` and `dst_kingteach1`. [[CCndCommComplete::Matches]] compares the last text ID of the finished line, so a replacement for line 0380 requires changes to `Act_SendComm` in `tm_kingmusings` and to both `Cnd_CommComplete` lines.
 
 ## Objective marker and approach radius
 
@@ -205,33 +285,18 @@ state = HIDDEN
 type = rep_inst, Li01, 21835, 24835, -30552, 263, -26859, Li01_Trade_Lane_Ring_146
 ```
 
-`Act_SetNNObj = mlog_stop` clears the current navigation path, hides the previous objectives and shows this one. [[CNNObjectiveRepInst::Parse]] reads the marker coordinates and target label separately. [[CCndDistShip::Matches]] measures between the actual objects in the same system. Moving the marker coordinates alone leaves the trigger radius centred on ring 146.
+[[CActSetNNObj::Execute]] clears the navigation path, hides all objectives and shows `mlog_stop`. [[CNNObjectiveRepInst::Parse]] reads the marker position and the target label as separate values. [[CCndDistShip::Matches]] measures the distance between the two objects and fails while they are in different systems. Moving the marker position therefore leaves the 2,000 m radius of `dst_P1_TL1_early` centred on ring 146.
 
-To show the marker earlier, change only the fourth `Cnd_DistShip` argument in `dst_P1_TL1_early` from `2000` to `3000`. At 2,500 m the early check now passes, but `dst_P1_TL_arriv` still waits for the player to get closer than 2,000 m. To move the whole encounter, also review the escort's distance check, the `outside` checks in King's reminders and the target of `Act_NagDistLeaving`.
-
-## Campaign progression and new chapters
-
-When a trigger runs `Act_ChangeState = SUCCEED`, [[CMissionScript::ApplyDesiredMissionState]] reports the accepted chapter to [[CStory::OnMissionEvent]]. The next step depends on which chapter ended.
-
-| Completed | Next step |
+| Change | Effect |
 |---|---|
-| 01A | Start 01B immediately. |
-| 01B, 02–05, 07 or 08 | Wait for the configured [net worth gain](../ini/decomp_extended.md#story). [[CStory::AdvanceMission]] also checks that no other mission is active. |
-| 06 or 09–12 | Start the next numbered mission immediately. |
-| 13 | Mark the campaign complete and recalculate rank. |
+| Fourth `Cnd_DistShip` value of `dst_P1_TL1_early` from `2000` to `3000` | The objective appears at 3,000 m. `dst_P1_TL_arriv` still waits for 2,000 m. |
+| Moving the encounter to another object | Also requires the escort's check `dst_king_TL1_early`, the `outside` checks of King's reminders (`dst_kingteach1` and the following) and the target of `Act_NagDistLeaving` in `dst_P1_TL_arriv`. |
 
-### Adding Mission 14
+## Trigger debugging
 
-`GenericMission` can run `m14.ini` in isolation, but it has no campaign transition. To start it after Mission 13, reuse [[CChapterMission]], the controller shared by missions 02–12.
-
-1. Register `Mission_14` in [[src/Game/Content/Core/Content.cpp]]. In [[src/Game/Content/Missions/StoryMissions.cpp]], supply its INI path, loaded and accepted stages, title and save description IDs.
-2. Extend the stage table in [[src/Game/Content/Core/ContentStageNames.cpp]] and its count in [[src/Game/Content/Core/ContentStageNames.h]]. Stage 42 already means campaign complete in existing saves. Preserve that meaning and check any code that treats it as the highest stage, including rumour availability. Review rank changes in [[CContentPlayerState::SetMissionNumber]].
-3. Change the Mission 13 success case to start `Mission_14` and move campaign completion to Mission 14. Test from a save before Mission 13 ends. A completed save has already passed that transition.
-
-## Trigger debugging and saved games
-
-- **No distance response.** Check the activating `Act_ActTrig` and search for `Act_DeactTrig` with the same nickname. In M01A, `dst_king_TL1_early` and `com_0390` can each cancel the early check. The trigger's `system` key does not enforce a system filter.
-- **Previous objectives disappear.** [[CActSetNNObj::Execute]] hides all objectives before showing the requested one. Check the nickname against its `[NNObjective]` section.
-- **A new starting trigger never runs after loading.** [[CMissionScript::SaveMissionState]] writes active trigger IDs and condition data to `[TriggerSave]`. [[CMissionScript::LoadMissionState]] replaces the initial trigger list when it reads the first saved trigger. Test changes to nicknames or `InitState` from a save before mission start.
-
-The [mission trigger execution trail](#/trail/a-mission-trigger-fires) follows server messages through the controller. The [condition](#/tree/mission-conditions) and [action](#/tree/mission-actions) trees link to individual parsers.
+| Symptom | Cause |
+|---|---|
+| A distance trigger does not fire. | No `Act_ActTrig` has activated it, or an `Act_DeactTrig` with its nickname has run. In M01A, `dst_king_TL1_early` and `com_0390` both deactivate `dst_P1_TL1_early`. `Cnd_DistShip` also fails while the two objects are in different systems. |
+| A trigger never runs and the log has an error for its section. | The section has no `Cnd_` line, so the trigger is not loaded. |
+| Previous objectives disappear. | [[CActSetNNObj::Execute]] hides all objectives before it shows the named one. |
+| A new or renamed `InitState = ACTIVE` trigger does not run after loading. | The save has `[TriggerSave]` sections, which replace the `InitState` list ([saved trigger state](#/guide/mission-scripting?section=trigger-state-in-a-save)). |

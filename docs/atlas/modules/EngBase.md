@@ -2,7 +2,7 @@
 module: EngBase
 subjects: [rendering]
 ---
-EngBase manages model archetypes, instances, joints and hardpoints. [[EngBase::CEngineObject]] tracks joint hierarchies and transforms. The animation system handles scripts, channels and mixing.
+EngBase contains the Engine, Hardpoint and Animation components. [[EngBase::CEngineObject]] stores the model archetypes and the instance tree with its joints and transforms. The Animation component plays animation scripts and blends their channels in a mixer.
 
 ## Entry points
 - [[EngBase::CEngineObject]]: model archetypes, instances and joints.

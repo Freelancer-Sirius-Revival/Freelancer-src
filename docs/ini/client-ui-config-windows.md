@@ -1,10 +1,10 @@
 # Client configuration: window definitions, HUD and UI lookup tables
 
-The client builds the base navigation bar from `navbar.ini` and the in-flight display from `hud.ini`. Separate tables supply tooltips, info cards, map discoveries and button icons. See [client configuration](client-ui-config.md) for input, display, fonts, cursors, cameras and startup, and [shape databases](client-audio-misc.md#5-shape-databases-texture-and-shape) for texture regions.
+This page documents the window definition format of the base navigation bar (`navbar.ini`), the in-flight HUD file (`hud.ini`) and the lookup tables for rollover help, info cards, map discoveries and button icons. See [client configuration](client-ui-config.md) for input, display, fonts, cursors, cameras and startup, and [shape databases](client-audio-misc.md#5-shape-databases-texture-and-shape) for texture regions.
 
 ## File locations and loading order
 
-[INIReader](parsers.md) ignores case in section and key names. A **flag** takes a number. Any non-zero value turns it on, while `0` or an empty field turns it off. Avoid `true` and `false` for these keys. A **vector** takes three numbers in `x, y, z` order.
+[INIReader](parsers.md) ignores case in section and key names. A **flag** is a number: any non-zero value is on, and `0` or an empty field is off. A word such as `true` reads as `0`, so it turns the flag off. A **vector** takes three numbers in `x, y, z` order.
 
 Paths are relative to the [Data directory](client-ui-config.md#file-locations-and-loading-order) (default `..\Data`) unless stated otherwise.
 
@@ -41,7 +41,7 @@ tooltip = 1234
 
 * `[BaseFrame]` configures the parent window. Loading stops silently if the file or this section is missing.
 * After `[BaseFrame]`, each section can create one child control. The section name becomes the child's name, truncated to 31 characters.
-* **Put `class_name` first.** The loader skips earlier keys. The first `class_name` selects a registered factory, and the control parses the remaining lines (section 2).
+* The loader skips the keys before the first `class_name` of a section, so `class_name` must come first. It selects a registered factory, and the created control parses the remaining lines (section 2).
 * Class names are **case-sensitive**. An unknown or missing `class_name` silently skips child creation. The separate `[NavBar]` section (section 3) uses this behaviour.
 
 Registered `class_name` values (`WINFACTORY` statics): `BlockingDialog`, `ButtonControl`, `CargoBarControl`, `ChatControl`, `ChatTextInputDisplay`, `EditControl`, `MissionLogMoveFromNNWindow`, `MissionLogMoveToNNWindow`, `MissionObjectiveWindow`, `MsgWin`, `NN_ArrivalText`, `NN_CommodityByBase`, `NN_Confirm`, `NN_Dealer`, `NN_Error`, `NN_Exit`, `NN_GroupControl`, `NN_Help`, `NN_Inventory`, `NN_LoadSave`, `NN_MainButton`, `NN_MissionVendor`, `NN_NetworkOperation`, `NN_News`, `NN_OfferDialog`, `NN_Pause`, `NN_PlayerInfo`, `NN_Preferences`, `NN_Prompt`, `NN_Repair`, `NN_Scanner`, `NN_ShipTrader`, `NN_Trade`, `NavBar`, `NeuroNetMissionMessage`, `NeuroNetNavMap`, `NeuroNetStoryStar`, `RichTextButtonControl`, `RichTextEditWin`, `RichTextWin`, `RichTextWireButtonControl`, `Rollover`, `ScrollControl`, `ServerFilterDialog`, `ShipViewControl`, `StaticControl`, `TextControl`, `ToggleButtonControl`, `ToolTip`, `UICycle`, `UIFastTable`, `UIListBox`, `UIRichTextWin`, `UIScroll`, `UIScrollTable`, `UIShipViewControl`, `UIStaticText`, `UITable`, `UITextEdit`, `UITextMsgButton`, `UIWinDeform`, `UIWinObject`, `WinControl`, `WireButtonControl`, `WireStaticControl` (each is a `WINFACTORY<T>` static, see [WinFactory.h](../../src/Freelancer/Client/Interface/WinFactory.h); the case-sensitive lookup is `WinFactoryCreate` in [WinFactory.cpp](../../src/Freelancer/Client/Interface/WinFactory.cpp#L74)).
@@ -55,7 +55,7 @@ Only the classes in section 2 read additional keys. Other classes build their co
 | `mesh` | string | none | 3D model (`.3db`/`.cmp`) of the window frame. | [WinControl.cpp:308](../../src/Freelancer/Client/Interface/WinControl.cpp#L308) |
 | `offset` | vector | `0, 0, 0` | Position of the window relative to its parent. | [WinControl.cpp:313](../../src/Freelancer/Client/Interface/WinControl.cpp#L313) |
 | `mouse_size` | vector | `0, 0, 0` | Half-extents of the mouse hit box. | [WinControl.cpp:331](../../src/Freelancer/Client/Interface/WinControl.cpp#L331) |
-| `no_z_enable` | flag | off | Draw without depth testing. | [WinControl.cpp:339](../../src/Freelancer/Client/Interface/WinControl.cpp#L339) |
+| `no_z_enable` | flag | off | Stored; no code reads it for a window frame (only `StaticControl` uses it, section 2.2). | [WinControl.cpp:339](../../src/Freelancer/Client/Interface/WinControl.cpp#L339) |
 | `z_order` | number → unsigned | Win3D default (unchanged) | Draw layer. Not validated. | [WinControl.cpp:344](../../src/Freelancer/Client/Interface/WinControl.cpp#L344) |
 | `tooltip` | number → int | `0` | String-resource id of the hover tooltip; `0` = none. | [WinControl.cpp:349](../../src/Freelancer/Client/Interface/WinControl.cpp#L349) |
 | `behavior`, `subcontrol`, `class_name` | – | – | Recognised/ignored in `[BaseFrame]` (no effect). | [WinControl.cpp:306](../../src/Freelancer/Client/Interface/WinControl.cpp#L306), [WinControl.cpp:329](../../src/Freelancer/Client/Interface/WinControl.cpp#L329) |
@@ -80,9 +80,9 @@ All three use the same parser ([NNButtonControl.cpp:323](../../src/Freelancer/Cl
 | `hardpoint` | string | none | See above. | [NNButtonControl.cpp:383](../../src/Freelancer/Client/Interface/Controls/NNButtonControl.cpp#L383) |
 | `mouse_size` | vector | `0, 0, 0` | Half-extents of the click box. | [NNButtonControl.cpp:398](../../src/Freelancer/Client/Interface/Controls/NNButtonControl.cpp#L398) |
 | `no_mesh_render` | flag | off | Do not draw the model (the montage icon or code draws instead). | [NNButtonControl.cpp:406](../../src/Freelancer/Client/Interface/Controls/NNButtonControl.cpp#L406) |
-| `action_button` | flag | off | Marks the button as an action button. | [NNButtonControl.cpp:412](../../src/Freelancer/Client/Interface/Controls/NNButtonControl.cpp#L412) |
-| `no_color_change` | flag | off | Do not tint the button on hover/press. | [NNButtonControl.cpp:418](../../src/Freelancer/Client/Interface/Controls/NNButtonControl.cpp#L418) |
-| `no_z_enable` | flag | off | Draw without depth test. | [NNButtonControl.cpp:424](../../src/Freelancer/Client/Interface/Controls/NNButtonControl.cpp#L424) |
+| `action_button` | flag | off | A selected button (or one lit while pressed) draws its body in `[Interface] action_button_selected_colour` of [decomp_extended.ini](decomp_extended.md) instead of `button_selected_colour`. | [NNButtonControl.cpp:412](../../src/Freelancer/Client/Interface/Controls/NNButtonControl.cpp#L412), [NNButtonControl.cpp:582](../../src/Freelancer/Client/Interface/Controls/NNButtonControl.cpp#L582) |
+| `no_color_change` | flag | off | Draws the button body white in every state; the glow keeps its state colours. | [NNButtonControl.cpp:418](../../src/Freelancer/Client/Interface/Controls/NNButtonControl.cpp#L418), [NNButtonControl.cpp:604](../../src/Freelancer/Client/Interface/Controls/NNButtonControl.cpp#L604) |
+| `no_z_enable` | flag | off | Stored; no code reads it for a button. | [NNButtonControl.cpp:424](../../src/Freelancer/Client/Interface/Controls/NNButtonControl.cpp#L424) |
 | `tooltip` | number → int | `0` | String-resource id of the tooltip. | [NNButtonControl.cpp:429](../../src/Freelancer/Client/Interface/Controls/NNButtonControl.cpp#L429) |
 | `tooltip2` | number → int | `0` | Second tooltip id (alternate state). | [NNButtonControl.cpp:434](../../src/Freelancer/Client/Interface/Controls/NNButtonControl.cpp#L434) |
 
@@ -96,16 +96,16 @@ All three use the same parser ([NNButtonControl.cpp:323](../../src/Freelancer/Cl
 | `mouse_size` | vector | `0, 0, 0` | Half-extents of the hit box. | [NNStaticControl.cpp:233](../../src/Freelancer/Client/Interface/Controls/NNStaticControl.cpp#L233) |
 | `offset` | vector | `0, 0, 0` | Position relative to the parent. | [NNStaticControl.cpp:241](../../src/Freelancer/Client/Interface/Controls/NNStaticControl.cpp#L241) |
 | `hardpoint` | string | none | See above. | [NNStaticControl.cpp:251](../../src/Freelancer/Client/Interface/Controls/NNStaticControl.cpp#L251) |
-| `no_z_enable` | flag | off | Draw without depth test. | [NNStaticControl.cpp:269](../../src/Freelancer/Client/Interface/Controls/NNStaticControl.cpp#L269) |
-| `zclear` | flag | off | Clear the depth buffer before drawing. | [NNStaticControl.cpp:274](../../src/Freelancer/Client/Interface/Controls/NNStaticControl.cpp#L274) |
+| `no_z_enable` | flag | off | Despite the name, draws the model with the depth test on (off when not set) and tints the wireframe instead of outlining it. | [NNStaticControl.cpp:269](../../src/Freelancer/Client/Interface/Controls/NNStaticControl.cpp#L269), [NNStaticControl.cpp:497](../../src/Freelancer/Client/Interface/Controls/NNStaticControl.cpp#L497) |
+| `zclear` | flag | off | Together with `no_z_enable`, draws the model with depth function "always" and depth writes on; without `no_z_enable` no effect. | [NNStaticControl.cpp:274](../../src/Freelancer/Client/Interface/Controls/NNStaticControl.cpp#L274), [NNStaticControl.cpp:500](../../src/Freelancer/Client/Interface/Controls/NNStaticControl.cpp#L500) |
 | `no_mesh_render` | flag | off | Do not draw the solid model. | [NNStaticControl.cpp:279](../../src/Freelancer/Client/Interface/Controls/NNStaticControl.cpp#L279) |
 | `no_wire_render` | flag | off | Do not draw the wireframe. | [NNStaticControl.cpp:284](../../src/Freelancer/Client/Interface/Controls/NNStaticControl.cpp#L284) |
 | `no_coloring` | flag | off | Do not apply the HUD colour tint. | [NNStaticControl.cpp:289](../../src/Freelancer/Client/Interface/Controls/NNStaticControl.cpp#L289) |
 | `render_to_window` | flag | off | Render the model into the window's own viewport. | [NNStaticControl.cpp:294](../../src/Freelancer/Client/Interface/Controls/NNStaticControl.cpp#L294) |
-| `no_clear_render` | flag | **on** | Do not clear the target before rendering (default is on; set `0` to clear). | [NNStaticControl.cpp:299](../../src/Freelancer/Client/Interface/Controls/NNStaticControl.cpp#L299) |
-| `force_radius` | number | `0` | Override of the bounding radius used to fit the model in view. | [NNStaticControl.cpp:304](../../src/Freelancer/Client/Interface/Controls/NNStaticControl.cpp#L304) |
-| `rotation_speed` | number | `0` | Rotation speed; `0` = does not rotate. | [NNStaticControl.cpp:309](../../src/Freelancer/Client/Interface/Controls/NNStaticControl.cpp#L309) |
-| `enable_rotation` | flag | off | Allow rotation by the user. | [NNStaticControl.cpp:314](../../src/Freelancer/Client/Interface/Controls/NNStaticControl.cpp#L314) |
+| `no_clear_render` | flag | **on** | Stored; no code reads it. | [NNStaticControl.cpp:299](../../src/Freelancer/Client/Interface/Controls/NNStaticControl.cpp#L299) |
+| `force_radius` | number | `0` | When non-zero, the model is drawn scaled by `force_radius / model radius`. | [NNStaticControl.cpp:304](../../src/Freelancer/Client/Interface/Controls/NNStaticControl.cpp#L304), [NNStaticControl.cpp:428](../../src/Freelancer/Client/Interface/Controls/NNStaticControl.cpp#L428) |
+| `rotation_speed` | number | `0` | Yaw change per second while `enable_rotation` is set; `0` turns the rotation update off. | [NNStaticControl.cpp:309](../../src/Freelancer/Client/Interface/Controls/NNStaticControl.cpp#L309) |
+| `enable_rotation` | flag | off | When set (and `rotation_speed` is non-zero), the yaw advances by `rotation_speed` times the frame time; when not set, the model returns to `starting_yaw_pitch_roll`. | [NNStaticControl.cpp:314](../../src/Freelancer/Client/Interface/Controls/NNStaticControl.cpp#L314), [NNStaticControl.cpp:339](../../src/Freelancer/Client/Interface/Controls/NNStaticControl.cpp#L339) |
 | `starting_yaw_pitch_roll` | number ×3 | `0, 0, 0` | Initial orientation: yaw, pitch, roll (units as consumed by the rotation code; not validated). | [NNStaticControl.cpp:319](../../src/Freelancer/Client/Interface/Controls/NNStaticControl.cpp#L319) |
 
 ### 2.3 `TextControl` and `EditControl`
@@ -139,8 +139,8 @@ All three use the same parser ([NNButtonControl.cpp:323](../../src/Freelancer/Cl
 | `min_range` | number → int | `0` | Lowest value. | [ScrollControl.cpp:712](../../src/Freelancer/Client/Interface/Controls/ScrollControl.cpp#L712) |
 | `max_range` | number → int | `0` | Highest value. | [ScrollControl.cpp:716](../../src/Freelancer/Client/Interface/Controls/ScrollControl.cpp#L716) |
 | `page_size` | number → int | `1` | Value step for a page click. | [ScrollControl.cpp:720](../../src/Freelancer/Client/Interface/Controls/ScrollControl.cpp#L720) |
-| `slider_behavior` | flag | off | Behave as a slider (thumb jumps/drag) instead of a scroll bar. | [ScrollControl.cpp:724](../../src/Freelancer/Client/Interface/Controls/ScrollControl.cpp#L724) |
-| `no_z_enable` | flag | off | Draw without depth test. | [ScrollControl.cpp:728](../../src/Freelancer/Client/Interface/Controls/ScrollControl.cpp#L728) |
+| `slider_behavior` | flag | off | A click on the back plate starts a thumb drag at the cursor instead of paging, and the mouse wheel does not scroll. | [ScrollControl.cpp:724](../../src/Freelancer/Client/Interface/Controls/ScrollControl.cpp#L724), [ScrollControl.cpp:1145](../../src/Freelancer/Client/Interface/Controls/ScrollControl.cpp#L1145) |
+| `no_z_enable` | flag | off | Stored; no code reads it for a scroll bar. | [ScrollControl.cpp:728](../../src/Freelancer/Client/Interface/Controls/ScrollControl.cpp#L728) |
 
 ### 2.5 `CargoBarControl`
 
@@ -233,7 +233,7 @@ A section name that no element accepts logs `HUD - unknown INI entry` and is ski
 | `win_size` | number, number | `0.2, 0.2` | Window width and height. | [HUDComm.cpp:743](../../src/Freelancer/Client/Space/HUD/HUDComm.cpp#L743) |
 | `fly_time` | number | `0.5` | Fly time of the window opening animation (stored as given; not validated). | [HUDComm.cpp:749](../../src/Freelancer/Client/Space/HUD/HUDComm.cpp#L749) |
 | `static` | flag | on | Show the static/noise overlay on the portrait. | [HUDComm.cpp:754](../../src/Freelancer/Client/Space/HUD/HUDComm.cpp#L754) |
-| `speaker_offset` | – | – | Obsolete. The client ignores this key and warns you to use the two offsets below. | [HUDComm.cpp:1570](../../src/Freelancer/Client/Space/HUD/HUDComm.cpp#L1570) |
+| `speaker_offset` | – | – | Obsolete: logs a warning that names the two keys below; the value is not read. | [HUDComm.cpp:1570](../../src/Freelancer/Client/Space/HUD/HUDComm.cpp#L1570) |
 | `male_speaker_offset` | vector | `0, 0, 0` | Position of a male speaker's head model. | [HUDComm.cpp:1577](../../src/Freelancer/Client/Space/HUD/HUDComm.cpp#L1577) |
 | `female_speaker_offset` | vector | `0, 0, 0` | Position of a female speaker's head model. | [HUDComm.cpp:1584](../../src/Freelancer/Client/Space/HUD/HUDComm.cpp#L1584) |
 | `speaker_rotate` | number ×3 | zero rotation | Euler angles of the speaker model (units as consumed by `EulerMatrix`; not validated). | [HUDComm.cpp:1591](../../src/Freelancer/Client/Space/HUD/HUDComm.cpp#L1591) |
@@ -254,8 +254,8 @@ A section name that no element accepts logs `HUD - unknown INI entry` and is ski
 
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
-| `radius` | number | `40` | Radius of the steering-arrow circle. | [HUD.cpp:595](../../src/Freelancer/Client/Space/HUD/HUD.cpp#L595) |
-| `range` | number | `200` | Mouse-flight range. | [HUD.cpp:597](../../src/Freelancer/Client/Space/HUD/HUD.cpp#L597) |
+| `radius` | number | `40` | Dead zone of the steering arrow: the arrow length is `0` while the cursor is within `radius` (same units as `range`) of the screen centre. | [HUD.cpp:595](../../src/Freelancer/Client/Space/HUD/HUD.cpp#L595), [HUD.cpp:668](../../src/Freelancer/Client/Space/HUD/HUD.cpp#L668) |
+| `range` | number | `200` | Steering-arrow scale: the arrow length is the cursor distance from the screen centre divided by `range * width / 800` pixels (`width`: the 4:3-equivalent surface width). Mouse steering does not read it. | [HUD.cpp:597](../../src/Freelancer/Client/Space/HUD/HUD.cpp#L597), [HUD.cpp:661](../../src/Freelancer/Client/Space/HUD/HUD.cpp#L661) |
 
 ---
 
@@ -289,7 +289,7 @@ When the player reads the text identified by `key`, [the client](../../src/Freel
 
 ### 5.4 `interface\ButtonMontage.ini` — `[Montage]`
 
-Describes the icon atlas that button models are drawn from ([ButtonMontage.cpp:53](../../src/Freelancer/Client/Interface/Controls/ButtonMontage.cpp#L53)). The textures themselves come from `Interface\ButtonTextures.ini`, a shape database ([client-audio-misc.md](client-audio-misc.md#5-shape-databases-texture-and-shape)), whose shapes `Montage32`, `Montage64`, `HUD_targetingelement` and `HUD_talkelement` are looked up by name.
+Describes the icon atlas that button models are drawn from ([ButtonMontage.cpp:53](../../src/Freelancer/Client/Interface/Controls/ButtonMontage.cpp#L53)). The atlas textures are the shapes `Montage32`, `Montage64`, `HUD_targetingelement` and `HUD_talkelement` of the shape database `Interface\ButtonTextures.ini` ([client-audio-misc.md](client-audio-misc.md#5-shape-databases-texture-and-shape)), looked up by name.
 
 Within each `[Montage]` section the keys are processed in order:
 

@@ -16,8 +16,8 @@ The further work used mainly Claude Fable 5.2, Claude Opus 5.5 and Claude Sonnet
 ## Freelancer: HD Edition
 
 The decomp reimplements [features from Freelancer: HD Edition](docs/hd_edition.md) in C++.
-Contributor names follow the mod's credits, patch list (`FLDOCS/BinaryEdits.patch`) and
-plugin licences. The mod's repository provides no licence file for the byte patches.
+The contributor names are taken from the mod's credits, patch list (`FLDOCS/BinaryEdits.patch`)
+and plugin licences. The mod's repository provides no licence file for the byte patches.
 
 | Author | Contribution | Licence of the source |
 |---|---|---|
@@ -96,9 +96,9 @@ Xerx, Zephyer.
 
 ## Indirect contributions
 
-The AI models used for this project were trained on public material. That material includes
-what the Freelancer community has published over more than twenty years. The people in the first
-three subsections below built a large part of that knowledge through three community projects.
+The AI models used for this project were trained on public material, which includes what the
+Freelancer community has published over more than twenty years. The people in the first three
+subsections below built a large part of that knowledge through three community projects.
 They are named in recognition of that work. None of them took part in this project. The last
 subsection names the public sources on the list server protocol.
 

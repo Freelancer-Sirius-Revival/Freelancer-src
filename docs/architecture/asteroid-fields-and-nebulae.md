@@ -1,6 +1,6 @@
 ---
-title: Asteroid fields, billboards and nebulae
-summary: Isolate Tau-31's ice billboards, inspect three nebulae from outside in Omicron Theta and fly into the Malvinas cloud in Tau-37.
+title: Asteroid field layers, billboard fades and nebula fog
+summary: How the client draws the four layers of an asteroid field and a nebula seen from outside and from inside, which keys of the field and nebula files set their counts and distances, and how [Asteroids] distance_scale moves the fade distances. Captures from Tau-31, Omicron Theta and Tau-37.
 cover: media/asteroid-fields-and-nebulae/cover.svg
 tags: [Star systems, Rendering, Effects]
 audience:
@@ -15,54 +15,83 @@ symbols:
   - CNebulaEffect::DrawFillSheets
   - CNebulaEffect::DrawExteriorBits
   - NebulaClouds
+  - CliAsteroid::DrawNearField
+  - AsteroidBillboardBlock::FadeRock
+  - CNebulaEffect::Rebuild
+  - CNebulaEffect::Update
+  - NebulaClouds::DrawClouds
 ---
 
-The distant ice crystals in Tau-31 disappear as you approach them. These **billboards** are textured triangles scattered in front of the camera. The solid crystals occupy a separate grid, so increasing the billboard count adds no obstacles to the flight path.
+## Scope
 
-Nebulae also use different effects at a distance and up close. In Omicron Theta, textured sheets and patches form the outlines of three clouds. Inside the Malvinas cloud in Tau-37, fog limits how far you can see through the asteroid field.
+This guide documents how the client draws asteroid fields and nebulae and which keys of the field and nebula files set their counts and distances.
 
-:::media media/asteroid-fields-and-nebulae/ice.mp4
-caption: Tau-31 (Bw10), same camera path at 240 m/s. Watch the large crystal pass overhead on the left. The right view hides only the static meshes. Distant specks and small drifting pieces remain.
-alt: A split view of the Tau-31 ice field with the static crystals visible on the left and hidden on the right.
-symbols: [CliAsteroid::DrawNearField, AsteroidBillboardBlock::Draw]
-recipe: tools/harnesses/fl_probe/field_comparison.py
-:::
+| Part | Code | Data | Example |
+|---|---|---|---|
+| Layers of an asteroid field | [[CliAsteroid::Tick]] | `[Band]`, `[AsteroidBillboards]`, `[Cube]`, `[DynamicAsteroids]` | Tau-31 (`Bw10`) ice field |
+| Static cells and collision objects | [[CmnAsteroid::AsteroidField::Load]], [[CliAsteroid::DrawNearField]], [[CmnAsteroid::AsteroidField::PopulateAsteroids]] | `[Field]`, `[Cube]` | Tau-31 |
+| Billboard sphere and near fade | [[AsteroidBillboardBlock::EnsureRocks]], [[AsteroidBillboardBlock::FadeRock]], [[CliAsteroid::ApplyDetail]] | `[AsteroidBillboards]`, `[Field] fill_dist` | Tau-31 |
+| Nebula seen from outside | [[CNebulaEffect::DrawFillSheets]], [[CNebulaEffect::Rebuild]], [[CNebulaEffect::DrawExteriorBits]] | `[Exterior]` | Omicron Theta (`Ew04`) |
+| Nebula seen from inside | [[CNebulaEffect::Update]], [[NebulaClouds::DrawClouds]] | `[Fog]`, `[Clouds]`, `[Exclusion Zones]` | Malvinas cloud in Tau-37 (`Ew01`) |
 
-## Tau-31 ice field draw calls
+The guide is for modders who edit asteroid field and nebula files and for contributors who change the client code in the table.
 
-The `[Asteroids]` entry in `DATA/UNIVERSE/SYSTEMS/BW10/Bw10.ini` pairs `Zone_Bw10_ice_crystals` with `DATA/SOLAR/ASTEROIDS/Bw10_ice_crystal_field.ini`. That one file defines four layers. Step through draws 52 to 54 to see where the client starts drawing solid ice.
+Differences from the original:
+
+- `[Asteroids] distance_scale` in [decomp_extended.ini](../ini/decomp_extended.md) multiplies `fill_dist` of every field (default 3, original 1), so static cells are drawn and billboards start three times as far from the camera ([deviations](../deviations.md)).
+- `[Asteroids] draw_near_field = false` skips the draw of the static cells. The collision objects remain. The Tau-31 comparison uses this setting.
+- [[CliAsteroid::DrawNearField]] culls cells with the horizontal field of view of the current aspect ratio (Hor+). The original uses the 4:3 angle.
+- GA-074: the original server reads `empty_cube_frequency` as an integer. The decomp keeps the fraction, so server and client leave the same cells empty ([fixed bugs](../retail_bugs_fixed.md)).
+
+## Layers of an asteroid field file
+
+An `[Asteroids]` entry of a system INI pairs a zone with a field file. In `DATA/UNIVERSE/SYSTEMS/BW10/Bw10.ini` the entry pairs `Zone_Bw10_ice_crystals` with `DATA/SOLAR/ASTEROIDS/Bw10_ice_crystal_field.ini`, which defines all four layers. [[CliAsteroid::DrawFarPiece]] draws the band in the far pass. [[CliAsteroid::Tick]] draws the other three layers in the order of the table.
+
+| Draws in the Tau-31 capture | Field section | Draw |
+|---|---|---|
+| 7–11 | `[Band]` | [[AsteroidBand::DrawPiece]] draws sections of a textured belt around the field with the shape `asteroid_icebelt_04`. |
+| 52–53 | `[AsteroidBillboards]` | [[AsteroidBillboardBlock::EmitRock]] emits one triangle per billboard. The first batch writes depth. The second batch blends the fading billboards with depth writes off. |
+| 54–102 | `[Cube]` | [[CliAsteroid::DrawCube]] draws one visible, occupied cell per draw: the merged mesh of all `[Cube]` asteroids. |
+| 103–111 | `[DynamicAsteroids]` | [[CliDynamicAsteroid::Draw]] draws one drifting asteroid per draw. Tau-31 has `count = 10`, and nine are drawn in this frame. |
 
 :::frame media/asteroid-fields-and-nebulae/tau-31/frame.json
-caption: Draw 52 adds 466 ice billboards in one call. Draw 53 adds 165 fading billboards. Select stage 6 to see the nearby ice.
+caption: Stage 4: draw 52, 466 opaque billboards in one call. Stage 5: draw 53, 165 fading billboards. Stage 6: the static cells, one draw per cell.
 recipe: tools/harnesses/fl_probe/field_comparison.py
 stage: s04
 :::
 
-| Draws in this frame | Field section | What the client draws |
-|---|---|---|
-| 7–11 | `[Band]` | [[AsteroidBand::DrawPiece]] draws sections of a textured belt around the field. Its shape is `asteroid_icebelt_04`. |
-| 52–53 | `[AsteroidBillboards]` | [[AsteroidBillboardBlock::EmitRock]] emits one triangle per crystal. The first batch writes depth. The second blends fading crystals with depth writes off. |
-| 54–102 | `[Cube]` | [[CliAsteroid::DrawCube]] draws the static mesh for each visible, occupied grid cell. One draw can contain several crystals. |
-| 103–111 | `[DynamicAsteroids]` | [[CliDynamicAsteroid::Draw]] draws individual drifting pieces. This field allows ten near the camera. Nine draws appear here. |
+## Static cells: layout, empty cells and collision objects
 
-## Static crystal positions and collisions
+### Cell layout from [Cube]
 
-Tau-31 uses `cube_size = 300` and six `asteroid` lines in `[Cube]`. Each line specifies a model, three offsets and three rotation angles. [[CmnAsteroid::AsteroidField::Load]] multiplies each offset by half the cube size.
+[[CmnAsteroid::AsteroidField::Load]] reads each `asteroid` line of `[Cube]` as a model, three offsets and three rotation angles in degrees. It clamps each offset to −1 to 1 and multiplies it by half of `cube_size`. Every occupied cell contains all `asteroid` lines of the section.
+
+Tau-31 has `cube_size = 300` and six `asteroid` lines. The first line places its crystal 90 m along +X, 30 m along +Y and 30 m along −Z from the cell centre, before the cell rotation:
 
 ```ini
 [Cube]
 asteroid = ice_block_asteroid30, 0.6, 0.2, -0.2, 35, 10, 20
 ```
 
-This crystal sits **90 m right, 30 m up and 30 m along negative Z** from the cell centre before the cell rotates. With `empty_cube_frequency = 0.4`, roughly two cells in five are empty. The cube ID determines which cells stay empty and how the others rotate, so returning to the same location brings back the same layout.
+[[CmnAsteroid::ComputeCubeOrientation]] decides from the cube ID whether a cell is empty and how it is rotated. [[CmnAsteroid::ComputeCubeID]] computes the ID from the cell position, so a cell has the same content every time it is created.
+
+- A cell is empty with the probability `empty_cube_frequency` of `[Field]` (0.4 in Tau-31). Inside an exclusion zone with its own `empty_cube_frequency`, that value applies.
+- An occupied cell is rotated about each axis by one of four angles from `xaxis_rotation`, `yaxis_rotation` and `zaxis_rotation` in `[Cube]`. Without these lines, as in Tau-31, the angles are 0, 90, 180 and 270 degrees.
+
+### Drawn cells and collision objects
+
+Two functions use the cell layout independently:
+
+- [[CliAsteroid::DrawNearField]] draws each occupied cell in the view whose centre is inside the field zone and not removed by an exclusion zone, up to the static cutoff ahead of the camera (next section).
+- [[CmnAsteroid::AsteroidField::PopulateAsteroids]] creates the cube records whose asteroid objects take part in collisions ([[CmnAsteroid::AsteroidCube::Init]]): the eight cells around an observer and one cell along its view direction.
 
 ```mermaid
 flowchart TD
-    F["Field INI"] --> C["Cube offsets and rotations"]
-    C --> P["Nearby cells in the simulation"]
+    F["Field file"] --> C["[Cube] offsets and rotations"]
+    C --> P["Cells around each observer"]
     P --> A["Asteroid objects for collision"]
     C --> M["Visible cells drawn as meshes"]
-    F --> B["Billboards around the camera"]
+    F --> B["Billboards ahead of the camera"]
     %% anchor C -> CmnAsteroid::AsteroidField::Load
     %% anchor P -> CmnAsteroid::AsteroidField::PopulateAsteroids
     %% anchor A -> CmnAsteroid::AsteroidCube::Init
@@ -70,9 +99,18 @@ flowchart TD
     %% anchor B -> AsteroidBillboardBlock::PlaceRock
 ```
 
-The comparison uses `[Asteroids] draw_near_field = false` in [decomp_extended.ini](../ini/decomp_extended.md) for the right view. [[CliAsteroid::Tick]] skips the static draw. [[CmnAsteroid::AsteroidField::PopulateAsteroidsInternal]] still creates nearby cubes for the simulation. A ship can hit an invisible crystal with this setting.
+With `[Asteroids] draw_near_field = false`, [[CliAsteroid::Tick]] skips `DrawNearField`, and [[CmnAsteroid::AsteroidField::PopulateAsteroidsInternal]] still creates the cells, so a ship collides with asteroids that are not drawn.
 
-## Billboard density and fade distances
+:::media media/asteroid-fields-and-nebulae/ice.mp4
+caption: Tau-31 (Bw10), the same camera path at 240 m/s on both sides. Left: all layers. Right: draw_near_field = false. The large crystal that passes overhead on the left is a static cell and is missing on the right. The distant billboards and the small drifting asteroids are drawn in both views.
+alt: A split view of the Tau-31 ice field with the static crystals visible on the left and hidden on the right.
+symbols: [CliAsteroid::DrawNearField, AsteroidBillboardBlock::Draw]
+recipe: tools/harnesses/fl_probe/field_comparison.py
+:::
+
+## Billboard sphere and near fade
+
+### Billboard count and sphere
 
 ```ini
 [Field]
@@ -88,74 +126,128 @@ shape = asteroid_ice_block
 size = 55, 75
 ```
 
-At full detail, [[AsteroidBillboardBlock::EnsureRocks]] allocates 800 slots in a sphere ahead of the camera. With `start_dist = 1000`, the sphere starts 1 km ahead and extends to about 5.67 km. `fade_dist_percent` softens its outer edge. [[AsteroidBillboardBlock::PlaceRock]] replaces crystals that leave the sphere as the camera moves. Only a fraction of the 800 slots appear on screen.
+[[AsteroidBillboardBlock::EnsureRocks]] allocates `count` × (0.25 + 0.75 × detail) billboards, where detail is the asteroid detail option from 0 to 1. They are placed in a sphere ahead of the camera. With a = `start_dist` × (0.75 + 0.25 × detail²), the sphere has the radius r = a × tan 35° / (1 − tan 35°) and its centre a + r ahead of the camera, so it spans the depths a to a + 2r.
 
-A billboard inside that sphere can still be invisible. [[CliAsteroid::ApplyDetail]] hides billboards up to the static mesh cutoff, which depends on `fill_dist`, the detail slider and the decomp's `[Asteroids] distance_scale`. The captures use full detail and the original scale of 1.
+| Tau-31 at full detail | Value |
+|---|---:|
+| Billboards | 800 |
+| Sphere radius | 2,336 m |
+| Sphere centre ahead of the camera | 3,336 m |
+| Sphere depth range | 1,000 to 5,671 m |
 
-| Depth along the camera direction | Original distances | Decomp default, scale 3 |
+[[AsteroidBillboardBlock::PlaceRock]] moves a billboard that leaves the sphere to a random point on its surface. [[AsteroidBillboardBlock::FadeRock]] fades billboards near the sphere surface. `fade_dist_percent` sets the width of that fade as a fraction of the radius. Beyond the sphere centre the fade widens with depth.
+
+### Static cutoff and billboard near fade
+
+[[CliAsteroid::ApplyDetail]] computes the static cutoff F = `fill_dist` × (0.65 + 0.35 × detail) × `distance_scale` and passes F and F + 1.25 × `cube_size` to the billboards as near fade planes.
+
+- [[CliAsteroid::DrawNearField]] draws cells whose centre lies up to F ahead of the camera and fades them out over the last half cube before F.
+- [[AsteroidBillboardBlock::FadeRock]] hides every billboard nearer than F and fades billboards in between F and F + 1.25 × `cube_size`.
+
+| Depth along the camera direction, Tau-31 at full detail | `distance_scale = 1` (original) | `distance_scale = 3` (decomp default) |
 |---|---:|---:|
-| Static cell centres start to fade | 1,100 m | 3,600 m |
-| Static cells finish fading and billboards start to appear | 1,250 m | 3,750 m |
-| Billboard near fade ends | 1,625 m | 4,125 m |
+| Static cells start to fade | 1,100 m | 3,600 m |
+| Static cells end, billboards start to fade in | 1,250 m | 3,750 m |
+| Billboards fully visible | 1,625 m | 4,125 m |
 
-[[CliAsteroid::DrawNearField]] fades static cells over the last half cube (150 m). Billboards fade in over the next 375 m (`1.25 × cube_size`). Increasing `fill_dist` keeps both fades the same width but leaves less of the sphere visible. If the cutoff passes 5.67 km, no billboards appear with these settings.
+A larger `fill_dist` keeps both fade widths and hides more of the sphere. When F reaches the far side of the sphere (5,671 m in Tau-31), no billboard is visible. The captures use `distance_scale = 1`.
 
 :::excerpt AsteroidBillboardBlock::FadeRock
 from: if \(depth < m_NearFadeEnd\)
 to: return true;
-caption: The client multiplies each billboard's existing opacity by its progress through the near fade.
+caption: FadeRock sets the opacity to 0 before the near fade and multiplies it by the progress through the near fade.
 :::
 
-## Omicron Theta nebula outlines
+## Nebula exterior: fill sheets and edge patches
 
-Omicron Theta (`Ew04`) has three green nebulae against an orange sky. In this view the round clouds are Napo on the left and Orinoco on the right. Amarus lies closer to the camera. It spans 40 km along its long axis and overlaps both.
+### Exterior layers in CNebulaEffect
+
+A `[Nebula]` entry of a system INI pairs a zone with a nebula file. The client draws two layers of the nebula while the camera is outside the zone or less than `[Fog] near` + `distance` inside it (inside fade below 1, next section):
+
+- [[CNebulaEffect::DrawFillSheets]] draws two crossing quads through the zone centre, scaled to 1.15 times the zone size, with the `fill_shape` texture tinted in the `[Fog] color`.
+- [[CNebulaEffect::DrawExteriorBits]] draws the edge patches as camera-facing quads in one draw, sorted back to front. It skips each patch on the far side of the zone centre from the camera.
+
+[[CNebulaEffect::Rebuild]] creates the edge patches in `plane_slices` rings around the zone and adds one patch at each pole. At full detail, the outer rings have `min_bits` patches and the middle ring `max_bits`, with linear steps between. Each patch has a random shape from the `shape` lines of `[Exterior]`, weighted by `shape_weights`, and a radius based on `bit_radius`.
+
+### Omicron Theta nebulae
+
+Omicron Theta (`Ew04`) has three nebulae. The orange sky is the `[Background] nebulae` model of `Ew04.ini`, not a nebula zone. In the capture, Napo is on the left and Orinoco on the right. Amarus is closer to the camera, spans 40 km along its long axis and overlaps both.
+
+The three files `DATA/SOLAR/NEBULA/Ew04_*_edge_nebula.ini` list the same four `shape` lines and differ in the `[Exterior]` values of the table.
+
+| Nebula | Fill draw | Edge draw | `bit_radius` | `min_bits`, `max_bits` | Patches created | Patches drawn |
+|---|---:|---:|---:|---:|---:|---:|
+| Orinoco | 22 | 23 | 6,000 m | 3, 6 | 14 | 7 |
+| Napo | 24 | 25 | 4,000 m | 5, 12 | 24 | 12 |
+| Amarus | 26 | 27 | 4,000 m | 5, 10 | 22 | 11 |
+
+All three files have `plane_slices = 3`, so Orinoco has 3 + 6 + 3 patches in its rings and 2 at the poles, 14 in total. Each drawn patch is a quad of two triangles, so draw 23 has 14 triangles for seven patches. Napo's edge has smaller and more patches than Orinoco's.
 
 :::frame media/asteroid-fields-and-nebulae/omicron-theta/frame.json
-caption: Start at stage 8 with Napo and Orinoco. Step back once to strip the ragged edge off Napo. Advance to stages 9 and 10 to see Amarus fill the gap, then stage 11 for the sun.
+caption: Stage 8: Napo (left) and Orinoco (right), each with fill sheets and edge patches. Stage 7: Napo with its fill sheets only. Stages 9 and 10: Amarus, nearer the camera, over both. Stage 11: the sun glow.
 recipe: tools/harnesses/fl_probe/field_comparison.py
 stage: s08
 :::
 
-The orange sky belongs to `[Background]` in `Ew04.ini`. Each `[Nebula]` entry adds a local cloud. [[CNebulaEffect::DrawFillSheets]] stretches the `fill_shape` texture across the zone and tints it with the fog colour. [[CNebulaEffect::DrawExteriorBits]] adds camera-facing patches around that smooth outline.
+`[Clouds]` does not change the view from outside the zone: [[CNebulaEffect::Update]] updates the cloud puffs only while the camera is inside the zone or less than 300 m outside it, and their opacity is 0 outside the zone.
 
-The three files matching `DATA/SOLAR/NEBULA/Ew04_*_edge_nebula.ini` use the same four patch textures. Their `[Exterior]` settings give each cloud a different edge.
+## Nebula interior: fog range and cloud puffs
 
-| Nebula | Fill draw | Edge draw | `bit_radius` | Patches prepared | Patches drawn here |
-|---|---:|---:|---:|---:|---:|
-| Orinoco | 22 | 23 | 6,000 m | 14 | 7 |
-| Napo | 24 | 25 | 4,000 m | 24 | 12 |
-| Amarus | 26 | 27 | 4,000 m | 22 | 11 |
+### Fog range in CNebulaEffect::Update
 
-At full detail, `plane_slices = 3` gives [[CNebulaEffect::Rebuild]] three rings of patches. Orinoco uses `min_bits = 3` on each outer ring and `max_bits = 6` around the middle. Two caps bring the total to `3 + 6 + 3 + 2 = 14`. The renderer skips patches on the far side. Each visible patch is a quad, so draw 23 lists 14 triangles for seven patches.
+[[CNebulaEffect::Update]] measures the depth d of the camera relative to the zone surface along the line from the zone centre through the camera, and sets the fog range from it:
 
-To give a cloud a finer edge, try Napo's combination of smaller patches and a higher count. Changing `[Clouds] puff_count` affects the view from inside.
+| Camera | Fog start | Fog end |
+|---|---|---|
+| Outside the zone, d metres from the surface | d + `near` | d + `near` + `distance` |
+| Inside the zone | `near` | `near` + `distance`. Inside a nebula exclusion zone with `fog_far`, the end moves toward `fog_far` with the camera's immersion in that zone. |
 
-## Tau-37 fog and cloud puffs
+The inside fade rises from 0 at the surface to 1 at a depth of `near` + `distance`. The edge patches fade out while it rises from 0.5 to 1. At 1 the client draws neither fill sheets nor edge patches.
 
-In Tau-37 (`Ew01`), the Malvinas cloud and the mineable rocks share a centre at `-1789, 0, 17393`. They occupy two ellipsoids. Along the Z axis, the cloud extends 10 km from the centre and the rocks extend 8 km. At 300 m/s it takes about 6.7 seconds to cross the 2 km of fog between the two boundaries. Nearby rocks come into view before you cross the second boundary.
+:::excerpt CNebulaEffect::Update
+from: float const depth = \(float\)\(\(double\)len - zone->GetRadiusAlong\(dir\)\);
+to: m_InsideFade = \(float\)\(inside / fogSpan\);
+caption: Update computes the depth relative to the zone surface and the inside fade.
+:::
+
+[[NebulaClouds::DrawClouds]] draws the `[Clouds]` puffs around the camera as quads in one blended draw with depth writes off. `puff_count` sets their number, `puff_radius` their size and `puff_max_alpha` their opacity. The opacity is 0 outside the zone and rises to `puff_max_alpha` at an inside fade of 0.1. `near_fade_distance = a, b` hides a puff nearer than a along the camera direction and fades it in between a and b.
+
+The [Badlands frame breakdown](#/guide/frame-draw-order?section=fog-and-asteroids-in-the-badlands) shows how the client draws ships and effects in fog.
+
+### Malvinas cloud in Tau-37
+
+In Tau-37 (`Ew01`), `Zone_Ew01_Malvinas_cloud` and `Zone_Ew01_Malvinas_asteroids` are ellipsoids with the same centre, `-1789, 0, 17393`. The cloud has the semi-axes 20, 10 and 10 km and the asteroid zone 18, 8 and 8 km, so along each axis the cloud surface is 2 km beyond the asteroid zone surface. `DrawNearField` draws cells whose centre is inside the asteroid zone, so the first rocks are visible before the camera crosses the asteroid zone surface.
 
 :::media media/asteroid-fields-and-nebulae/cloud.mp4
-caption: Tau-37 (Ew01), approaching the Malvinas field at 300 m/s. The first rocks appear about three seconds before the camera crosses the asteroid zone boundary. The label tracks the camera position, calculated from the zone dimensions.
+caption: Tau-37 (Ew01), camera moving at 300 m/s into the Malvinas field. The label changes to "Inside asteroid zone" at the time calculated from the zone dimensions. The first rocks appear about three seconds earlier.
 alt: A clear forward view through blue fog into a field of dark rocks in Tau-37.
 symbols: [CNebulaEffect::Update, NebulaClouds::DrawClouds]
 recipe: tools/harnesses/fl_probe/field_comparison.py
 :::
 
-`DATA/SOLAR/NEBULA/Ew01_Malvinas_barrier_cloud.ini` controls visibility inside the zone.
+`DATA/SOLAR/NEBULA/Ew01_Malvinas_barrier_cloud.ini`:
 
-- **Visibility.** `[Fog]` sets `near = 0`, `distance = 1400` and `color = 170, 200, 255`. [[CNebulaEffect::Update]] measures how far the camera has penetrated the boundary along a line from the zone centre. The interior fade reaches full strength 1,400 m inside.
-- **Moving patches.** `[Clouds]` requests 15 puffs with a radius of 100 m and a maximum opacity of 0.3. `near_fade_distance = 125, 200` fades the puffs away as they approach the camera.
+| Section | Keys | Effect |
+|---|---|---|
+| `[Fog]` | `near = 0`, `distance = 1400`, `color = 170, 200, 255` | Inside the cloud the fog ends 1,400 m from the camera. The inside fade reaches 1 at a depth of 1,400 m. |
+| `[Clouds]` | `puff_count = 15`, `puff_radius = 100`, `puff_max_alpha = 0.3`, `near_fade_distance = 125, 200` | 15 puffs of 100 m radius, at most 30 % opaque, hidden nearer than 125 m and faded in up to 200 m. |
+
+`Ew01_Malvinas_mineable_asteroids.ini` has no `[AsteroidBillboards]` section. In the capture, draws 5–26 are static cells, 27–36 drifting asteroids and 37 the cloud puffs. `[Fog] distance` sets how far the camera sees through the field. `puff_count` changes only the number of puffs, not the fog on the rocks.
 
 :::frame media/asteroid-fields-and-nebulae/tau-37/frame.json
-caption: Compare stages 3 and 4. The distant rocks are already blue in stage 3. Draw 37 adds the soft patches over them in one blended batch with depth writes off.
+caption: Stage 3: static cells and drifting asteroids, the distant ones already fogged blue. Stage 4: draw 37 adds the cloud puffs in one blended draw with depth writes off.
 recipe: tools/harnesses/fl_probe/field_comparison.py
 stage: s04
 :::
 
-The Malvinas asteroid file has no `[AsteroidBillboards]` section. Draws 5–26 are static rocks and 27–36 are drifting rocks. To see farther through the field, adjust fog distance first. Reducing `puff_count` removes patches of cloud but leaves the distance fog on the rocks.
+### Exclusion zones in asteroid and nebula files
 
-### Clearings around bases and jump holes
+An asteroid field file and a nebula file each list their exclusion zones in `[Exclusion Zones]`, independently of each other. An `exclusion` line in a field file removes the static cells whose centre is inside the zone. With `empty_cube_frequency` after the line, the zone sets the probability of an empty cell instead. `exclude_billboards` and `exclude_dynamic_asteroids` after the line also remove billboards and dynamic asteroids. An `exclusion` line in a nebula file with `fog_far` moves the fog end toward `fog_far` inside the zone.
 
-Check both `[Exclusion Zones]` lists. `Ew01_Malvinas_mineable_asteroids.ini` excludes the jump hole to Bw08 from the rocks. The cloud file omits that exclusion, so the hole remains in fog. Both files list `Zone_Ew01_Malvinas_exclusion_001` and `_002`. The cloud file extends visibility there with `fog_far` values of 5,000 m and 3,000 m respectively.
+| Zone | `Ew01_Malvinas_mineable_asteroids.ini` | `Ew01_Malvinas_barrier_cloud.ini` |
+|---|---|---|
+| `Zone_Ew01_to_Bw08_hole` | listed | not listed: the jump hole is in the normal fog of the cloud |
+| `Zone_Ew01_Malvinas_exclusion_001` | listed | `fog_far = 5000` |
+| `Zone_Ew01_Malvinas_exclusion_002` | listed | `fog_far = 3000` |
 
-For a new clearing, define the [zone in the system INI](#/guide/system-anatomy), reference it in the asteroid file to remove rocks, then add a nebula exclusion if the pilot should also see farther. The [Badlands frame breakdown](#/guide/d3d8-to-d3d9-pipeline-rp9) shows how the client draws ships and effects in fog.
+A clearing in an asteroid field inside a nebula needs a [zone in the system INI](#/guide/system-anatomy), an `exclusion` line for it in the field file, and, for a longer view in the clearing, an `exclusion` line with `fog_far` in the nebula file.

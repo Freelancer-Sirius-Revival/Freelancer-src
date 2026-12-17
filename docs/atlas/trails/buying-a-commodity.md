@@ -8,7 +8,7 @@ A purchase sends three requests to the server in order. The first records the pu
 
 ## Dealer buy command
 
-The NeuroNet commodity dealer shows the dealer's stock and the player's inventory. Clicking Buy calls [[CNNInventory::BuyFromDealer]], which limits the quantity to available stock, updates the local count and requests the purchase.
+On the NeuroNet commodity dealer, clicking Buy calls [[CNNInventory::BuyFromDealer]], which limits the quantity to available stock, updates the local count and requests the purchase.
 
 :::excerpt CNNInventory::BuyFromDealer
 from: ClientMarket\* const market = GetClientLocationBaseMarket

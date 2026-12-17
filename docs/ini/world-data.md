@@ -1,10 +1,10 @@
 # World-data INI files read by Common.dll
 
-When the game builds the world, `Common.dll` follows the entries in [`freelancer.ini`](freelancer-ini.md) to load systems, zones, bases, rooms, markets, costumes, character templates and reputation groups. The same file lists the data tables for effects and cutscenes and contains the client's `[Error]` log settings.
+This page documents the world-data files that `Common.dll` loads from the `[Data]` entries of [`freelancer.ini`](freelancer-ini.md): systems, zones, bases, rooms, markets, costumes, character templates and reputation groups. It also documents the fuse, weapon-modifier, petal and cutscene-slider tables listed in `[Data]` and the client's `[Error]` log settings.
 
 `DataConfig::Startup` reads `[Data]` in file order. `GetFileSysPath(..., nullptr)` resolves relative paths against `[Freelancer] data path`. Paths beginning with `\` or with `:` as their second character pass through unchanged.
 
-[`INIReader`](parsers.md) accepts both binary BINI (most retail data) and plain text (common in mods). It matches section and key names without regard to case and returns every occurrence of a repeated key. Individual loaders decide whether to append, replace or ignore the next value.
+[`INIReader`](parsers.md) accepts both binary BINI (most retail data) and plain text (common in mods). It matches section and key names without regard to case and returns every occurrence of a repeated key. Whether a repeated key appends, replaces or is ignored depends on the loader.
 
 * `id` means a 32-bit nickname hash from `CreateID`. Factions and groups use the 16-bit `MakeID` hash.
 * `GetValueString()` returns the whole value, including commas. `[n]` selects a single field, counting from zero.
@@ -76,7 +76,7 @@ Repeated blocks add systems; a block whose `nickname` hashes to an id that alrea
 | `pos` | float x,y[,z] | previous block's position | `[0]`,`[1]` required, `[2]` optional (0.0 when empty). Map position of the system. | same |
 | `real_pos` | float x,y,z | see `pos` | `[0..2]`; writes the same position field as `pos`, so whichever of the two appears last in the block wins. | same |
 
-Specify `pos` or `real_pos` in every `[System]`. If both are missing, the decomp carries over the previous system's position. Retail leaves the field uninitialised.
+Specify `pos` or `real_pos` in every `[System]`. If both are missing, the decomp uses the previous system's position. The original leaves the field uninitialised.
 
 ### 2.3 `[Base]` (universe base list)
 
@@ -98,7 +98,7 @@ Specify `pos` or `real_pos` in every `[System]`. If both are missing, the decomp
 1. `LoadObjectVibesFromSystemINI` reads each `[Object]` for the reputation table.
 2. The loader rewinds and reads `[Zone]`, `[Music]` and `[Object]` for universe data.
 
-Common leaves other headers to the server, Content and client. See [systems and bases](systems-and-bases.md).
+The server, Content and client read the other headers, see [systems and bases](systems-and-bases.md).
 
 **`[Zone]`** (one per zone; read by `ReadZoneValues`). A zone with an empty nickname id is dropped; a second zone with an equal id is silently discarded.
 
@@ -132,13 +132,13 @@ Common leaves other headers to the server, Content and client. See [systems and 
 |---|---|---|---|---|
 | `nickname` | id | carried from the previous `[Object]` | `[0]`. | [Universe.cpp](../../src/Game/Common/Universe/Universe.cpp#L724) |
 | `base` | nickname | none | Whole value; looked up in the base table. Unknown base logs "get_base failed". | same |
-| `ids_name` | int | 0 | `[0]`; compared with the base's `strid_name`: only when they are equal does the object record itself as the base's space object. | same |
+| `ids_name` | int | 0 | `[0]`; compared with the base's `strid_name`: only when they are equal does the loader record the object as the base's space object. | same |
 | `archetype` | id | 0 | `[0]`; used to classify the object as jump gate / jump hole / airlock (from the solar archetype's object type) when `goto` is present. | same |
 | `pos` | float x,y,z | -0.1, -0.1, -0.1 | `[0..2]`. | same |
 | `visit` | int | 0 | `[0]`, 8-bit. | same |
 | `goto` | id | none | `[0]` target system nickname; each occurrence records a gate edge (first insertion per nickname wins); one connection record is added to the system for every `[Object]` that contains a `goto`. | same |
 
-**`[Object]` as read for the reputation table** (`LoadOneObjectSection`). Retail stopped reading after it found `ids_name`, `nickname` and `group`, so it could miss later `infocard_ids`, `ids_info` and `archetype` lines. The decomp reads the whole section and skips objects without `nickname`. See [solar archetypes](archetypes-ships-solars-asteroids.md) and [retail bug CO-027](../retail_bugs_fixed.md).
+**`[Object]` as read for the reputation table** (`LoadOneObjectSection`). The original stops reading once it has `ids_name`, `nickname` and `group`, so it skips later `infocard_ids`, `ids_info` and `archetype` lines ([bug CO-027](../retail_bugs_fixed.md)). The decomp reads the whole section and skips objects without `nickname`. See [solar archetypes](archetypes-ships-solars-asteroids.md).
 
 | Key | Type | Default | Meaning | Source |
 |---|---|---|---|---|
@@ -172,7 +172,7 @@ One file per universe base, named by the `[Base] file =` value in `universe.ini`
 | `nickname` | string | none | Whole value. Room id = `CreateID("<BASEID in hex>_<nickname>")`. | [BaseData.cpp](../../src/Game/Common/Bases/BaseData.cpp#L212) |
 | `file` | path | none | Room file (section 5), relative to the data path. | same |
 
-A room block missing `nickname` or `file` logs an error and leaves an uninitialised `RoomData` in the base's room list (retail behaviour); any other key logs "Invalid ini data". Room files themselves are read lazily by `RoomData::Load` the first time the room is entered.
+A room block missing `nickname` or `file` logs an error and leaves an uninitialised `RoomData` in the base's room list (as in the original); any other key logs "Invalid ini data". Room files themselves are read lazily by `RoomData::Load` the first time the room is entered.
 
 Example (synthetic):
 
@@ -211,7 +211,7 @@ file = rooms\xx01_deck.ini
 | 6 | price multiplier | float | 1.0 | Stored price = `(int)(good base price * multiplier)`. |
 | 7 | read and discarded | float | n/a | |
 
-Set at least one inventory limit, transaction type, price multiplier, level or reputation requirement to a nondefault value. Otherwise the loader discards the line.
+The loader drops a line whose parameters 1 to 6 all have their default values, so such a line does not remove an earlier entry for the good.
 
 ---
 
@@ -240,7 +240,7 @@ Defaults come from `RoomData::Clear()`: both loop flags true, ambient colour (1,
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
 | `set_script` | path | none | Whole value; a Thorn scene script (`.thn`, not INI) loaded with `ThornScriptLoad`. Its entities supply the room's props, lights, cameras and setpoints (placements for characters whose setpoint names follow the `zs`/`zg` convention). No script means no props at all. | [RoomData.cpp](../../src/Game/Common/Bases/RoomData.cpp#L769) |
-| `animation` | string | none | Repeatable. Appends a looping animation name. At most 32 are stored; a 33rd is not bounds-checked in retail. | same |
+| `animation` | string | none | Repeatable. Appends a looping animation name. `animation` and `animation_oneshot` share 32 slots. The decomp logs an error for each further line and drops it, the original writes past the array. | same |
 | `animation_oneshot` | string | none | Repeatable. As `animation`, played once. | same |
 | `goodscart_script` | path[, priority] | none | `[0]` script, optional `[1]` priority name (hashed; passed through `RtcSlider::ValidateSetting`, which accepts everything). | same |
 | `cutoff_shadow_z` | float | off | `[0]`; presence turns the cut-off on. | same |
@@ -320,7 +320,7 @@ Each block appends a flashlight group (`Mode` 1 for `FlashlightSet`, 2 for `Flas
 
 ### 6.1 `[Data] bodyparts` (`CostumeDescriptions::LoadBodyparts`)
 
-Body parts inherit `sex` and `[DetailSwitchTable]` from the most recent definitions. The loader logs an error if it cannot open the file.
+Each body part takes the `sex` of the most recent `[Skeleton]`, the most recent `[DetailSwitchTable]` and the most recent `[PetalAnimations]` list. The loader logs an error if it cannot open the file.
 
 | Section | Handling | Source |
 |---|---|---|
@@ -376,10 +376,10 @@ The loader logs an error if it cannot open the file. It reads only `[Costume]` s
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
 | `nickname` | string / number | 0 | Id as for accessories. A block without `nickname` is inserted with id 0. | [CostumeDescriptions.cpp](../../src/Game/Common/Reputation/CostumeDescriptions.cpp#L553) |
-| `accessory` | nickname | none | Repeatable; up to 8 accessories (the decomp drops the ninth; retail overruns the record). An unknown accessory logs a warning. | same |
+| `accessory` | nickname | none | Repeatable; up to 8 accessories (the decomp drops the ninth, the original overruns the record). An unknown accessory logs a warning. | same |
 | `Body`, `Head`, `LeftHand`, `RightHand` | nickname | none | The key is the body-part type (compared case-insensitively); the value is the nickname of a part of that type defined in `bodyparts`. An unknown type logs "Invalid part type"; an unknown part logs a warning. The first part with a non-zero sex fixes the costume's gender. | same |
 
-A costume whose id already exists keeps the first definition. Warning texts always print an empty costume name (retail quirk).
+A costume whose id already exists keeps the first definition. Warning texts always print an empty costume name, as in the original.
 
 ---
 
@@ -408,7 +408,7 @@ A costume whose id already exists keeps the first definition. Warning texts alwa
 | `loadout` | string | empty | Loadout nickname. | same |
 | `money` | int | previous package's value | `[0]` truncated; starting credits. | same |
 
-A `[Package]` that omits `strid_name`, `strid_desc` or `money` inherits the previous package's value (retail leaves the stack variables untouched).
+A `[Package]` that omits `strid_name`, `strid_desc` or `money` inherits the previous package's value, as in the original.
 
 **`[Pilot]`**
 
@@ -428,11 +428,11 @@ Any other header or key is ignored.
 
 ## 8. Petal database (`[Data] PetalDB`)
 
-`PetalInterfaceDatabase::LoadFromINI` reads only `[ObjectTable]` sections and logs an error if it cannot open the file. Use `room` (category 0), `cart` (equipment cart) or `prop` as the key. Case does not matter. For unknown keys, the parser logs "Invalid category", reads the value and discards it.
+`PetalInterfaceDatabase::LoadFromINI` reads only `[ObjectTable]` sections and logs an error if it cannot open the file. The keys are `room` (category 0), `cart` (category 5, equipment cart) and `prop` (category 6), case-insensitive. For unknown keys, the parser logs "Invalid category", reads the value and discards it.
 
 | Key | Type | Default | Meaning | Source |
 |---|---|---|---|---|
-| `room`, `cart`, `prop` | list | none | Repeatable `key = nickname, mesh [, extra ...]`. `[0]` nickname (hashed), `[1]` mesh name, `[2..]` up to 16 extra names (extras beyond 16 are dropped in the decomp; retail overruns). A line missing nickname or mesh logs "Invalid PetalDB entry" but is still stored. The first record per nickname within a category stays. | [PetalInterfaceDatabase.cpp](../../src/Game/Common/Archetypes/PetalInterfaceDatabase.cpp#L139) |
+| `room`, `cart`, `prop` | list | none | Repeatable `key = nickname, mesh [, extra ...]`. `[0]` nickname (hashed), `[1]` mesh name, `[2..]` up to 16 extra names (the decomp drops further extras, the original overruns). A line missing nickname or mesh logs "Invalid PetalDB entry" but is still stored. The first record per nickname within a category stays. | [PetalInterfaceDatabase.cpp](../../src/Game/Common/Archetypes/PetalInterfaceDatabase.cpp#L139) |
 
 ---
 
@@ -494,13 +494,13 @@ Example (synthetic): `shield_mod = shield_type_a, 0.75`.
 
 Room files can use slider setting names as priorities (section 5). The loader accepts any name. Looking up an undefined feature later logs a warning and treats it as enabled.
 
-Retail used `fps_20_cap` and `fps_30_cap` to limit frame rates on bases to 20 or 30 fps. The [decomp removes those limits](../deviations.md#built-in-client-and-server-changes). Only `[Graphics] max_fps` (default 200) applies.
+The original limits the frame rate on bases to 20 or 30 fps with `fps_20_cap` and `fps_30_cap`. The [decomp ignores these limits](../deviations.md#built-in-client-and-server-changes), so `[Graphics] max_fps` in `decomp_extended.ini` (default 200) applies.
 
 ---
 
 ## 13. `[Error]` log routing (`freelancer.ini`)
 
-`ErrorHandler::Activate(ini_path, assertHandler)` installs the diagnostic dump hook and reads the `Error` section of the client's `freelancer.ini` (the client calls it from `WinMain` right after the start-up configuration; the server does not call it). A missing file or section simply leaves no log channels. Only the key `log` is read.
+`ErrorHandler::Activate(ini_path, assertHandler)` installs the diagnostic dump hook and reads the `Error` section of the client's `freelancer.ini` (the client calls it from `WinMain` right after the start-up configuration; the server does not call it). A missing file or section leaves no log channels. Only the key `log` is read.
 
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
@@ -508,7 +508,7 @@ Retail used `fps_20_cap` and `fps_30_cap` to limit frame rates on bases to 20 or
 
 * **Destination** (`[0]`). Use `$Text` for debugger output or `$Window` for a message box. Any other text names a log file. The two special names are case-insensitive. The loader truncates destinations to 127 characters, opens files in `"wb"` mode (erasing existing contents) and drops a channel if opening fails.
 * **Kind** (`[1]`, default -1 for all kinds). A number or quoted character such as `'c'` matches the message flags shifted right by four bits.
-* **Severity** (`[2]`, default 100). The low four bits of the flags encode severity. Errors are 1, warnings 2 and notices 3. The channel drops messages above the limit.
+* **Severity** (`[2]`, default 100). The low four bits of the flags encode severity (1 error, 2 warning, 3 notice). The channel drops messages above the limit.
 
 Neither numeric filter is validated. In this example the message box shows only errors, while the file receives all message kinds.
 
@@ -519,9 +519,7 @@ log = $Window, -1, 1
 log = $Text, 65536, 5
 ```
 
-By default, the client writes `FLSpew.txt` in the user's local data folder (kind -1, severity 7). It prints the first message or pair of messages and counts consecutive repeats. Errors and fatal messages always appear in full.
-
-Two `[Log]` settings in `decomp_extended.ini` apply to this file and the optional console. Set `spew_collapse_repeats = false` to see every occurrence. Set `spew_timestamps = true` to include local time to the millisecond. Channels configured under `[Error]` keep their original output ([Main.cpp](../../src/Freelancer/Client/Core/Main.cpp#L747)).
+By default, the client writes `FLSpew.txt` in the user's local data folder (kind -1, severity 7). Two `[Log]` keys in `decomp_extended.ini` apply to this file and the optional console. With `spew_collapse_repeats = true` (default), consecutive repeats of a message or pair of messages are written as one repeat-count line, except for errors and fatal messages. `spew_timestamps = true` prefixes each message with the local date and time to the millisecond. Channels configured under `[Error]` keep their original output ([Main.cpp](../../src/Freelancer/Client/Core/Main.cpp#L747)).
 
 ---
 

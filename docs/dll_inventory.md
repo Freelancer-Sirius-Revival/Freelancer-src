@@ -1,18 +1,19 @@
 # Freelancer DLL inventory
 
-Use the tables to locate each client and server module in the source tree. **Decomp** marks
-modules built from source. **None** marks modules the project does not rebuild. See the
-[module notes](re/) for implementation details and [cross-DLL calls](cross_dll_protocol.md)
-for interface conventions.
+This page lists the client and server modules of Freelancer with the source folder of each
+module the decomp builds, the client's load order and the address ranges of the original
+modules. In the Status column, **decomp** marks a module built from source and **none** a module
+the decomp does not rebuild. The [module notes](re/) give implementation details and
+[cross-DLL calls](cross_dll_protocol.md) the interface conventions.
 
-`bin/DACOM.INI` sets `DllPath = .\` and loads the modules in `[Libraries]` from `bin\`.
-Use the rebuilt modules together. The game still needs the original [resource DLLs](#resource-dlls)
-and licence dialog. The repository excludes the original `FL_DevOnlyLibs.ini`.
+`bin/DACOM.INI` sets `DllPath = .\`, so the engine loads the modules listed in `[Libraries]`
+from `bin\`. The game also needs the original [resource DLLs](#resource-dlls) and licence
+dialog. The repository does not contain the original `FL_DevOnlyLibs.ini`.
 
-Both programs load the rebuilt `gundll.dll` (`src/Network/GunDll`) from `..\exe\gundll.dll`.
-The original DLL is not used. Each configuration builds a copy in its own output folder, but
-only Release copies it to the repository's `EXE\` folder. Debug and DebugASan therefore load
-the Release copy too. In a game installation the rebuilt DLL copied from `bin\` replaces the
+The client and the dedicated server load the rebuilt `gundll.dll` (`src/Network/GunDll`) from
+`..\exe\gundll.dll`. The original DLL is not used. Each configuration builds a copy in its own
+output folder, but only Release copies it to the repository's `EXE\` folder, so Debug and
+DebugASan also load the Release copy. In a game installation the copy from `bin\` replaces the
 original file in the `EXE\` folder.
 
 ## Engine (the DACOM chain, order as in `[Libraries]`)
@@ -20,7 +21,7 @@ original file in the `EXE\` folder.
 | DLL | Role | Sources | Status |
 |-----|------|-----------|--------|
 | `dacom.dll` | core: `COManager`, the built-in INI parser (`IProfileParser`), CRC registry, `FDUMP`, `LogStream` | `src/Engine/DACOM` | decomp |
-| `DALib.dll` | `DALib::Startup/Shutdown`, brings up the rest of the engine; in retail pulls in zlib by ordinal | `src/Engine/DALib` | decomp |
+| `DALib.dll` | `DALib::Startup/Shutdown`, starts the rest of the engine; in retail imports zlib by ordinal | `src/Engine/DALib` | decomp |
 | `ReadFile.dll` | `FileSystem` (DOS/UTF/MEM), `SearchPath` | `src/Engine/ReadFile` | decomp |
 | `x86math.dll` | `3DMathEngine` | `src/Engine/X86Math` | decomp |
 | `EngBase.dll` | `Animation`, `Hardpoint`, `Engine`, `ChannelArchetype` | `src/Engine/EngBase` | decomp |
@@ -36,7 +37,7 @@ original file in the `EXE\` folder.
 | `flmaterials.dll` | FL game materials, `FLAppearance` | `src/Engine/FLMaterials` | decomp |
 | `zlib.dll` | C API (not DACOM, not in `[Libraries]`); retail `DALib` imports it by ordinal | `src/ThirdParty/zlib` | decomp |
 | `Common.dll` | shared runtime: `Csys`, INI, networking, hardpoint, physical objects. About 3.9k exports, C++ classes, not factories. `freelancer.exe` links against the decomp's `Common.lib` | `src/Game/Common` (+ `src/ThirdParty/IVP`, `src/ThirdParty/qhull`) | decomp |
-| `luaprofile.dll` | Lua 3.2 VM, the DACOM component `"ILua"`; not loaded in retail, not in `[Libraries]`. `IProfileParser` is answered by the built-in dacom parser | `src/Engine/LuaProfile` | decomp |
+| `luaprofile.dll` | Lua 3.2 VM, the DACOM component `"ILua"`; not loaded in retail, not in `[Libraries]`. The built-in dacom parser provides `IProfileParser` | `src/Engine/LuaProfile` | decomp |
 | `movie.dll` | intro video (`MediaPlayer::*`, WM ASF Reader graph) | `src/Engine/Movie` | decomp |
 | `imeui.dll` | IME UI (CJK) | `src/Engine/IMEUI` | decomp |
 
@@ -47,7 +48,7 @@ original file in the `EXE\` folder.
 | DLL | Role | Sources | Status |
 |-----|------|-----------|--------|
 | `freelancer.exe` | entry point, menu, space, UI | `src/Freelancer` | decomp |
-| `Content.dll` | missions, AI, populators; loaded from `[Initial SP DLLs]` after engine initialisation; lives in `DLLS/BIN/` in the original game's installation; in this project it is built into `bin\` and loaded from there (the `path` key of `[Initial SP DLLs]` and `[Initial MP DLLs]` in `bin\freelancer.ini` is `.`) | `src/Game/Content` | decomp |
+| `Content.dll` | missions, AI, populators; loaded from `[Initial SP DLLs]` after engine initialisation; in the original game's installation it is in `DLLS/BIN/`, in this project it is built into `bin\` and loaded from there (the `path` key of `[Initial SP DLLs]` and `[Initial MP DLLs]` in `bin\freelancer.ini` is `.`) | `src/Game/Content` | decomp |
 | `rpclocal.dll` | local SP server, a thin wrapper over `Server.dll` (`IServer`) | `src/Network/RPCLocal` | decomp |
 | `Server.dll` | server side of the world (SP and dedicated) | `src/Game/Server` | decomp |
 | `FLServer.exe` | dedicated server | `src/FLServer` | decomp |
@@ -68,16 +69,16 @@ More in [resources.md](re/resources.md).
 
 | DLL | Role | Comment |
 |-----|------|-------------|
-| `jflp.dll`, `HudShift.dll` | mods: patch code at fixed addresses | must **not** be added to `bin/DACOM.INI`: the game crashes; status: none. See "Plugins and mods built for the original" below |
+| `jflp.dll`, `HudShift.dll` | mods: patch code at fixed addresses | adding them to `bin/DACOM.INI` crashes the game; status: none. See "Plugins and mods built for the original" below |
 | `ebueula.dll` | EULA dialog | none; a third-party retail binary, called from `freelancer.exe` as is |
 | `unicows.dll` | Layer for Unicode (Win9x) | none, not needed on Win10+ |
 | `debuglib.dll` | developer library: a TCP channel for debug messages (`DebugServer`, `DebugClient`) and a small HTTP server (`HTTPServer`); named in the original's `dacomsrv.ini`, its components are created by no module of the original | none; left out, see [deviations.md](deviations.md) |
 
 ## Plugins and mods built for the original
 
-Use data mods (INI files, models, textures and sounds) with the decomp. Loading a binary
-plugin built for Freelancer 1.1 can crash the game. This affects server plugins, hook libraries
-and client mods such as `jflp.dll` and `HudShift.dll`.
+Data mods (INI files, models, textures and sounds) work with the decomp. A binary plugin built
+for Freelancer 1.1, such as a server plugin, a hook library or a client mod like `jflp.dll` or
+`HudShift.dll`, can crash the game:
 
 - **Code addresses.** A patch written for a fixed address in Freelancer 1.1 can overwrite
   unrelated instructions in the rebuilt module.
@@ -86,8 +87,8 @@ and client mods such as `jflp.dll` and `HudShift.dll`.
   `Common.dll` retains 1,155 of 3,859 original export names. `Server.dll` retains 377 of 524.
   A missing name prevents loading. An import by ordinal can call the wrong function because
   the ordinal depends on the alphabetical order of the exports.
-- **Standard library objects.** A string occupies 16 bytes in the original library and
-  28 bytes in the current one. A list iterator grew from 4 to 12 bytes. A function that
+- **Standard library objects.** A string occupies 16 bytes in the original standard library and
+  28 bytes in the decomp's build. A list iterator occupies 4 and 12 bytes respectively. A function that
   exchanges strings, lists, vectors or maps across DLLs requires matching layouts even
   when its exported name is unchanged.
 

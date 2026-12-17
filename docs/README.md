@@ -48,25 +48,27 @@ Open the [Code Explorer](../tools/explorer/README.md) to follow symbol links, in
 frames and step through diagrams. Search by setting, symbol or phrase to jump to a section.
 The **Systems** pages connect modules, class trees and individual actions to their source files.
 
-| Guide | Example |
+| Guide | Content |
 |---|---|
-| [Game loop and in-flight updates](architecture/game-loop.md) | Trace one flight frame from input through simulation, audio and rendering. |
-| [Flight speed, chase camera and space dust](architecture/flight-response.md) | Calculate the Defender's top speed and see how the camera and dust respond to a boost. |
-| [Frame rendering and Direct3D 9 translation](architecture/d3d8-to-d3d9-pipeline-rp9.md) | Inspect individual draws in space and at a base and trace them to Direct3D 9. |
-| [Star system configuration (New York, Li01)](architecture/system-anatomy.md) | Match New York's zones to patrol routes, NPC spawns, trade lanes and environmental effects. |
-| [Asteroid fields, billboards and nebulae](architecture/asteroid-fields-and-nebulae.md) | Separate distant billboards from nearby ice and compare distance fog with cloud puffs. |
-| [Liberty Defender ship data and simulation](architecture/ship-anatomy.md) | Inspect Defender hardpoints, installed equipment and collision groups during a wing separation. |
-| [Equipment dealers and ship upgrades](architecture/engine-and-light-upgrades.md) | Buy and flight-test a faster engine, trace a ship trade and change one running light. |
-| [Alchemy effects for wing trails and ship explosions](architecture/alchemy-effects.md) | Compare a wing ribbon with the particle emitters in a ship explosion. |
-| [Mission triggers, objectives and dialogue](architecture/mission-scripting.md) | Move King's turning point in a sample mission and trace an early arrival in M01A. |
-| [Thorn cutscenes and camera animation](architecture/thorn-scenes.md) | Follow the FP7 opening scene from a mission action to camera movement in a Thorn script. |
-| [NPC flight orders, state graphs and pilot personalities](architecture/npc-ai.md) | Compare NPC order priority, state graph weights and pilot settings in two flights. |
-| [Random mission offers and spawns](architecture/random-mission-spawn-fixes.md) | Follow a job from the mission board to the first encounter and compare the two spawn fixes. |
-| [Beam light crash fix and per-object lighting](architecture/object-lights-and-beam-lights.md) | Trace the beam light crash fix and see how the client selects lights for each object. |
-| [Ship position synchronization](architecture/netcode-ship-updates.md) | Compare standard ship position updates with delayed and rate-limited reports. |
-| [Multiplayer client and server authority](architecture/netcode-authority.md) | Identify which machine handles each event and which reports the server checks. |
-| [Client and server startup](architecture/startup-and-module-wiring.md) | Trace client and dedicated server startup through the shared modules. |
-| [Dormant features and developer settings](architecture/dormant-features.md) | Identify which features need a switch, extra data or code changes. |
+| [Client frame and server tick order](architecture/game-loop.md) | Order of work in one client frame and one server tick, the split of elapsed time into system and physics steps, and where mouse steering is sampled. |
+| [Ship top speed and chase camera](architecture/flight-response.md) | Top speed and damping from engine, thruster and hull values, and chase camera position and turn rate (CB-174). |
+| [Frame draw order, draw buckets and mesh submission](architecture/frame-draw-order.md) | Draw order of a space frame and a base room frame, near and distant draw buckets, level of detail, face groups and material batching, with three captured frames. |
+| [RP9: the Direct3D 8 render pipeline interface on Direct3D 9](architecture/d3d8-to-d3d9-pipeline-rp9.md) | How `RP9.dll` runs the Direct3D 8 render pipeline interface on Direct3D 9: draw functions, render states, samplers, texture formats, device creation, MGSDB adapter rules, display modes and presentation. |
+| [System INI files, zones, trade lanes and environment (New York, Li01)](architecture/system-anatomy.md) | Readers of a system INI file, zone keys, mission zones (GA-055), trade lanes, jump gates, the client environment and system and zone space dust. |
+| [NPC population spawning and lifetimes (New York, Li01)](architecture/npc-population.md) | Population spawning around players from zone encounters, formation placement, population exclusion spheres (GA-054) and NPC lifetimes. |
+| [Asteroid field layers, billboard fades and nebula fog](architecture/asteroid-fields-and-nebulae.md) | The four layers of an asteroid field, a nebula from outside and inside, and the keys that set their counts and distances. |
+| [Ship archetype, model, collision hull and equipment of the Liberty Defender](architecture/ship-anatomy.md) | How a ship is built from archetype, model, collision hull and loadout: hardpoints, equipment, collision groups, part separation, physics and damage. |
+| [Ship goods, dealer listings and internal equipment](architecture/engine-and-light-upgrades.md) | Starting loadout of a ship good, listing conditions at the equipment dealer and mounting by equipment class, with a second engine for the Defender as the example. |
+| [Alchemy effect lookup, emitter properties and particle draws](architecture/alchemy-effects.md) | Lookup from an `[Effect]` nickname to an effect in an `.ale` file, emitter properties by throttle and age, particle draws, and the bugs EN-021 and EN-022. |
+| [Mission controllers, triggers and campaign progression](architecture/mission-scripting.md) | Story and `GenericMission` controllers, loading, activation, firing and saving of `[Trigger]` sections, and chapter progression. |
+| [Thorn cutscenes in space, Act_CallThorn and script camera events](architecture/thorn-scenes.md) | How `Act_CallThorn` starts a Thorn script, how the script camera plays it, and how path, look-at and marker events move and aim the camera. |
+| [NPC behaviour selection from state graphs, order priority and pilot personalities](architecture/npc-ai.md) | Behaviour selection from `state_graph.db` weights and readiness checks, the effect of order priority and formation role, and the pilot blocks of the Buzz manoeuvre. |
+| [Random missions, population exclusion spheres and objective zones](architecture/random-mission-spawn-fixes.md) | Objective zone selection and population exclusion spheres of job board missions, and the fixes GA-054 and GA-055. |
+| [Effect light lifetime (CB-055) and light selection per object](architecture/object-lights-and-beam-lights.md) | Effect lights on projectiles and their lifetime (CB-055), selection of up to eight lights per object, and the spotlight cone change. |
+| [Multiplayer ship position updates and dead reckoning](architecture/netcode-ship-updates.md) | When client and server send `UPDATEOBJECT`, which clients receive it, dead reckoning between packets, and the fixes CB-137, CB-202 and GA-211. |
+| [Multiplayer authority, client reports and server checks](architecture/netcode-authority.md) | Which multiplayer events the client decides and reports, which the server simulates, and the server checks on each client report. |
+| [Program modules, startup order and IServer/IClient transports](architecture/startup-and-module-wiring.md) | Modules of both programs, DACOM components, startup and shutdown order, and the local and network transports of `IServer` and `IClient` calls. |
+| [Developer switches, unused data hooks and unfinished features](architecture/dormant-features.md) | `[Developer]` switches, data edits and launch options for unused features (with the fix CB-176), and features that cannot be activated. |
 
 See [writing and validating guides](architecture/README.md) to contribute a guide.
 

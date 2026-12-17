@@ -9,7 +9,7 @@ Content.dll runs the campaign through a series of mission controllers. For each 
 
 ## Entry points
 - [[CMissionScript]]: tracks triggers, timers and mission state and handles messages.
-- [[Trigger::Load]]: how one `[Trigger]` section becomes a condition and a list of actions.
+- [[Trigger::Load]]: creates the condition and the list of actions of one `[Trigger]` section.
 - [[CMissionScript::DispatchTriggerEvent]]: the loop that tests the active triggers against a message.
 - [[CMissionObject]]: base class for mission controllers, tracking players, ships, solars and loot.
 - [[CMissionObject::SpawnMissionShipGroup]]: creates NPC ships from a mission group.

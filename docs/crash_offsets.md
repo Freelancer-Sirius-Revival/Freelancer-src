@@ -1,13 +1,15 @@
 # Crash offsets
 
-Find the module and hexadecimal offset from the Windows crash dialog. Each table maps
-an original Freelancer crash to the corresponding function in the decomp. The offsets
-come from The Starport's Crash Offsets wiki. Additional cases are marked "Not on the
-community page".
+This page maps the crash offsets of the original game to the functions of the decomp, with the
+cause of each crash and the decomp's response. It is for players, server owners and modders who
+have the module and hexadecimal offset from the Windows crash dialog of the original, and for
+contributors who work on the guards. The offsets are those of The Starport's Crash Offsets wiki.
+Rows marked "Not on the community page" are additional.
 
 The decomp usually skips an invalid item and logs the file, section or ID in `FLSpew.txt`.
-If the game cannot continue, it displays an error and stops. The tables omit the common
-log prefix `<file>(<line>) : *** ERROR: `. An `<id>` is a hashed nickname in `0x%08x` format.
+If the game cannot continue, it displays an error and stops. The tables omit the
+common log prefix `<file>(<line>) : *** ERROR: `. An `<id>` is a hashed nickname or an object
+ID, printed as a number and, in some messages, followed by the nickname in parentheses.
 
 The [probe scenarios](../tools/harnesses/README.md) in
 `tools/harnesses/fl_probe/scenarios/crash_*.ini` reproduce cases triggered by game data
@@ -33,7 +35,7 @@ during normal play.
 | c22fe | `Reputation::LoadFeelings` (`src/Game/Common/Reputation/Reputation.cpp`) | The reputation entries of a save's `[Group]` that `initialworld.ini` does not define go into a map that does not exist. | The group's lines are skipped; a log line is added. | `<save file>: [Group] <nickname> names no group of the [Data] groups file (initialworld.ini); its rep lines are ignored` |
 | aa91a | `EquipDesc::GetCargoSpaceOccupied` (`src/Game/Common/Equipment/EquipDesc.cpp`); `GoodInfoList::ReadGoodBlock` | A cargo item whose id names no equipment is measured through the missing archetype. A ship package's `addon` line that names no equipment puts such an item into the bought ship. | The goods loader leaves such an addon out; an item from a save or the network occupies no cargo space. | `<goods file>: [Good] <package> names addon <name>, which is no equipment; the addon is left out` / `Equipment <id> of a cargo item does not exist; the item occupies no cargo space` |
 | 4aa02 | `CEqObj::LaunchPos` (`src/Game/Common/Objects/EqObj.cpp`) | The offset lies inside an instruction of the original and cannot be resolved. The function reads docking-sphere hardpoints and has no link to weapon models. | Unresolved offset. No change. | |
-| 9143 | `CopyLoadout` (`src/Game/Server/Space/StarSystemObjects.cpp`), caller `CStarSystem::CreateSolar` | The loadout of a mission solar names no loadout in `loadouts.ini`, and the loadout is copied from the missing record. | The object is created without the loadout (the guard sits in the server's `CopyLoadout`). | `Loadout <id> of object <id> does not exist; the object is created without it` |
+| 9143 | `CopyLoadout` (`src/Game/Server/Space/StarSystemObjects.cpp`), caller `CStarSystem::CreateSolar` | The loadout of a mission solar names no loadout in `loadouts.ini`, and the loadout is copied from the missing record. | The object is created without the loadout (the guard is in the server's `CopyLoadout`). | `Loadout <id> of object <id> does not exist; the object is created without it` |
 | 9fbeb | `CostumeDescriptions::GetCostumeGender` (`src/Game/Common/Reputation/CostumeDescriptions.cpp`) | A costume part id that no bodyparts file has is read through the missing part. `mbases.ini` and save files resolve their part names at load, so an unknown name there leaves the character out or the part empty; an id from the network reaches the function. | The part counts as one with no gender. | `Costume <body\|head\|left hand\|right hand> <id> names no body part of the bodyparts file; it counts as a part with no gender` |
 | 4fe6c | `CLaunchAction::CLaunchAction` (`src/Game/Common/Objects/LaunchAction.cpp`), lookup in `IClientImpl::SendServerLaunch` (`src/Freelancer/Client/Space/IClientS.cpp`) | The server launches the player's ship from a base object the client's system file names differently, so the client has no such object. | Stops with a message: the player's ship cannot leave the base. | `The server launches the player's ship from object <id>, which this client's system files do not have; the game cannot go on` |
 | 45c30 | `AsteroidField::PopulateAsteroidsInternal` (`src/Game/Common/Objects/AsteroidField.cpp`) | An `[Asteroids]` block of a system file names a zone the system does not have; the field is kept and its cubes are built from the missing zone. | The field is skipped on the client and the server, and a field without zone creates no cubes. | `AsteroidField (<file>) linked to missing Zone (<zone>); the field is left out` |
@@ -44,7 +46,7 @@ during normal play.
 | c9b78 | `CRDLRefNode::Update` (`src/Game/Common/Text/RDLNodes.cpp`) | A text reference node points to a display list that has been freed. | No change. The code cannot tell at this point which list was freed first. | |
 | 97e93 | `LoadMotorSection` in `Archetype::LoadEquipment` (`src/Game/Common/Archetypes/ArchetypeLoader.cpp`) | A `[Motor]` section with no nickname takes the redefine path and calls through a motor that does not exist. The `force_gun_ori` and `requires_ammo` values play no part. | The section is skipped. | `<equipment file>: [Motor] has no nickname; the section is left out` |
 | 10dce | `GoodInfoList::ReadGoodBlock` (`src/Game/Common/Archetypes/GoodList.cpp`) | A good whose `equipment` line names an equipment that does not exist; the same failed lookup as 10dea. Goods missing from base markets are the effect of the left-out good. | The good is skipped. | `<goods file>: [Good] <nickname> names equipment <equipment>, which does not exist; the good is left out` |
-| 52753 | `CShip::Init` (`src/Game/Common/Objects/Ship.cpp`), lookup in `CELauncher::CELauncher` (`src/Game/Common/Equipment/ELauncher.cpp`) | A launcher whose projectile does not exist is created anyway, and the ship reads its ammunition settings through the missing munition. | The launcher is skipped of the ship. | `Object(<ship arch>): launcher <gun> names projectile <munition>, which does not exist; the launcher is left out` |
+| 52753 | `CShip::Init` (`src/Game/Common/Objects/Ship.cpp`), lookup in `CELauncher::CELauncher` (`src/Game/Common/Equipment/ELauncher.cpp`) | A launcher whose projectile does not exist is created anyway, and the ship reads its ammunition settings through the missing munition. | The launcher is left out of the ship. | `Object(<ship arch>): launcher <gun> names projectile <munition>, which does not exist; the launcher is left out` |
 | 5da50 | `CFuse::CFuse` copy (`src/Game/Common/Archetypes/Fuse.cpp`), callers `CClientEquippedObj::LightFuse`, `CSrvEqObj::LightFuse` | A fuse name that no fuse file defines is looked up without an end test, and an unrelated value is copied as a fuse. | Both callers test the lookup. | `Fuse(<id>) not found in FuseDB. Aborting.` |
 | 44a99 | `AsteroidField::Load` (`src/Game/Common/Objects/AsteroidField.cpp`) | An `asteroid` line of a `[Cube]` names no asteroid archetype and is loaded through it. | The line is ignored. | `<field file>: [Cube] asteroid <nickname> names no asteroid archetype; the line is ignored` |
 | f1e2a | `CheckHullSynapsesAndReset` (`src/ThirdParty/IVP/ivp_physics/ivp_calc_next_psi_solver.cpp`) | The same loop as f20e3; here the read of the entry past an empty pool itself faults. No model data is involved. | The same guard as f20e3. | |
@@ -66,11 +68,11 @@ during normal play.
 | 9100f | `CSystemInfo::RebuildTradeLanes` (`src/Game/Content/Universe/SystemInfoTradeLanes.cpp`) | A ring vector is copied from a lane record that is no longer valid; the ring-to-lane map kept pointers into the lane list of the previous load. | The map is emptied with the lanes. Whether this is the reported case remains unknown. | |
 | 9566d | `NpcArchFitsShipLine` (`src/Game/Content/NPCs/Cargo.cpp`), loader `CFactionProps::LoadFactionProps` (`src/Game/Content/NPCs/FactionProps.cpp`) | An `npc_ship` line of `faction_prop.ini` names no `[NPCShipArch]`, and its classes are read through it. Trade lanes play no part. | The line is skipped at load. | `<faction_prop.ini>: [FactionProps] <aff> names npc_ship <name>, which does not exist; the line is left out` |
 | c465f | `SetLeaderGuideTargets` (`src/Game/Content/SpaceSupport/SpawnPlacement.cpp`) | The offset does not align with an instruction boundary in this build; it comes from another build, as the note on mixed 1.0 and 1.1 files suggests. | Unresolved offset. No change. | |
-| 55727 | `EncounterParameters::Spawn` (`src/Game/Content/Encounters/EncounterParameters.cpp`), loader `EncounterParameters::Load` | A `permutation` line names a formation index the file does not have. | The entry is skipped of its permutation. | `<file>: [Creation] permutation line <n> names formation <i>, but the file has <n> [EncounterFormation] sections; the entry is left out` |
+| 55727 | `EncounterParameters::Spawn` (`src/Game/Content/Encounters/EncounterParameters.cpp`), loader `EncounterParameters::Load` | A `permutation` line names a formation index the file does not have. | The entry is left out of its permutation. | `<file>: [Creation] permutation line <n> names formation <i>, but the file has <n> [EncounterFormation] sections; the entry is left out` |
 | e99458f | `SetLeaderGuideTargets` (`src/Game/Content/SpaceSupport/SpawnPlacement.cpp`) | The offset lies outside the module. The patrol leader may have no docking point because no base along the route lists its faction in `[BaseFaction]`. | The patrol skips docking if it has no destination. | |
 | 12e10 | `SpawnBasePopCharacters` (`src/Game/Content/Bases/BasePop.cpp`), guard in `CContentBase::Load` (`src/Game/Content/Bases/BaseDB.cpp`) | A `[BaseFaction]` `npc` line names an npc that has no `[GF_NPC]` in the base's `[MBase]` block, and the npc's rooms are read from the missing entry. Costumes play no part. | The loader skips the NPC in this faction. | `mBases.ini: [mBase] <base>: [BaseFaction] <faction> names npc <id>, which has no [GF_NPC]; the npc is left out` |
 | 956e4 | `NpcArchFitsShipLine` (`src/Game/Content/NPCs/Cargo.cpp`) | The same missing `[NPCShipArch]` as 9566d. | Same check as 9566d. | as 9566d |
-| 95598 | `GetShipLineFactions` (`src/Game/Content/NPCs/Cargo.cpp`), list built in `LoadFactionProps` | A reputation group of `initialworld.ini` without `[FactionProps]` is walked as an encounter faction. | The group is skipped of the encounter factions. | `<faction_prop.ini>: reputation group <id> has no [FactionProps]; it is left out of the encounter factions` |
+| 95598 | `GetShipLineFactions` (`src/Game/Content/NPCs/Cargo.cpp`), list built in `LoadFactionProps` | A reputation group of `initialworld.ini` without `[FactionProps]` is walked as an encounter faction. | The group is left out of the encounter factions. | `<faction_prop.ini>: reputation group <id> has no [FactionProps]; it is left out of the encounter factions` |
 | 6c216 | `CPatrolRoute::Update` (`src/Game/Content/Guides/PatrolGuides.cpp`), guard in `EncounterParameters::SpawnFormation` | A `patrol_path` leader placed at a dock (any arrival other than `cruise`) has no path. | Such a formation is not spawned. | `Encounter <id> has behavior patrol_path and an arrival other than cruise; a formation placed that way has no path and is not spawned` |
 | 53b9f | `EncounterParameters::Load` (`src/Game/Content/Encounters/EncounterParameters.cpp`) | An encounter file without `[EncounterFormation]` reads the first formation of an empty list. A missing `[Creation]` does no harm. | The encounter spawns nothing. | `<file>: encounter <id> has no [EncounterFormation]; it spawns nothing` |
 | d9151 | `CSystemInfo::GetEncounterParameters` (`src/Game/Content/Universe/SystemInfo.cpp`), guard in `ZonePopulation::ParseValue` | A zone's `encounter` names no `[EncounterParameters]` of the system, or one whose file cannot be opened. | The zone leaves the encounter and its faction lines out. | `<system ini> line <n>: [Zone] <zone> names encounter <name>, which has no [EncounterParameters] in the system; the encounter is left out` / `<system ini>: [EncounterParameters] <name> names file <file>, which cannot be opened; the encounter is left out` |
@@ -114,10 +116,10 @@ during normal play.
 
 | Offset | Function in the decomp | Cause | Decomp response | Log or message |
 |---|---|---|---|---|
-| 6100 | `PartCacheEntry::BuildFromWire` (`src/Freelancer/Client/Common/Graphics/PartCache.cpp`) | A `VMeshWire` uses a vertex past its mesh's vertices, or more vertices than it declares. | The part is skipped of the wireframe. | `VMeshWire of VMeshData <crc> uses vertex <n> of a mesh with <n> vertices or more than its <n> remapped vertices; the part is left out of the wireframe` |
+| 6100 | `PartCacheEntry::BuildFromWire` (`src/Freelancer/Client/Common/Graphics/PartCache.cpp`) | A `VMeshWire` uses a vertex past its mesh's vertices, or more vertices than it declares. | The part is left out of the wireframe. | `VMeshWire of VMeshData <crc> uses vertex <n> of a mesh with <n> vertices or more than its <n> remapped vertices; the part is left out of the wireframe` |
 | 114764 | `TradeLaneRingRuntime::PlayTravelEffect` (`src/Freelancer/Client/Space/Effects/TradeLaneRingRuntime.cpp`) | A `next_ring` names a solar that is no lane ring. | The lane ends there. | |
 | 58000 | `EquipVisualSet::Attach` (`src/Freelancer/Client/Space/Effects/EquipVisualSet.cpp`) | An item on a ship has an equipment id the client does not have. | The item is not shown. | `Equipment <id> on hardpoint <hp> of a ship is not an equipment archetype; it is not shown` |
-| 54f08 | `GFScriptSequence::AddScript` (`src/Freelancer/Client/GameFlow/Thorn/ScriptSequence.cpp`) | A `.thn` script that cannot be opened. | Every user tests the script. | `Cannot load script file <path>` |
+| 54f08 | `GFScriptSequence::AddScript` (`src/Freelancer/Client/GameFlow/Thorn/ScriptSequence.cpp`) | A `.thn` script that cannot be opened. | Every caller tests the script. | `Cannot load script file <path>` |
 | 3bb07 | `ApplyLocationAudio` (`src/Freelancer/Client/GameFlow/LocationController.cpp`) | A location id that is no room of any base: a base's `start_room`, a saved location, a server start location or a room change. | Carries on and logs for a room change, a saved location and a server start location: the change is refused or the start room is used. Stops with a message when a base's own `start_room` is no room. | `Room change to location <id>, which is no room of any base, is refused` / `Location <id> of the player is no room of any base; the start room of base <id> is used` / `Start location <id> of base <id> is no room of any base; the base's start room is used` / message: `Base <id> has start room <id>, which is no room of the base in its base ini file; the game cannot go on` |
 | 46909 | `CObjectProp::AttachEquipment` (`src/Freelancer/Client/GameFlow/ObjectProp.cpp`), guard in `CObjectProp::LoadLoadout` | A loadout item of a room prop names equipment that no equipment file has. | The item is skipped. | `Loadout <name> names equipment <id>, which is not an equipment archetype; the item is left out` |
 | e53ed | `CHUDTarget::DrawScanSweep` (`src/Freelancer/Client/Space/HUD/HUDTarget.cpp`) | The scan sweep's trail count is negative; only this function writes it and keeps it between 0 and 10. | No change. A stray write or a freed target display could explain the invalid count. | |
@@ -209,12 +211,13 @@ during normal play.
 
 ## Unresolved causes
 
-Some checks prevent a crash even though the underlying cause remains unknown.
+The cause of these crashes is unknown. Where the decomp has a check, it prevents the crash
+without removing the cause.
 
 | Module and offset | Current findings |
 |---|---|
-| common 603d6 | Which caller retains a reference to the destroyed object? |
-| common 4f486 | The per-class object list disappears before its last object. Static destruction order may explain it. |
+| common 603d6 | The caller that retains a reference to the destroyed object is unknown. |
+| common 4f486 | The per-class object list is destroyed before its last object leaves it. Static destruction order may explain it. |
 | common 6c282 | A formation watcher retains the destroyed leader. Watchers normally clear on destruction. |
 | common c9b78 | A text node outlives its display list. A chat window may outlive its message store, or a row may retain a reference after a message slot is reused. |
 | common 103141, f20e3, f1e32, f1e2a | The decomp checks the pool before access. The source of the invalid hull value in object motion remains unknown. |
@@ -222,9 +225,9 @@ Some checks prevent a crash even though the underlying cause remains unknown.
 | content 89651 | The path table contains a corrupt list. The code review found no double free or buffer overrun. |
 | content 2fe8f | One of 68 callers uses a stale iterator. The reviewed directive lists keep their iterators valid. |
 | content 9100f | The decomp clears stale ring pointers on reload. The original report may have a different cause. |
-| server 76fdf | The loader now checks both known sources of corruption. Neither has been confirmed as the reported cause. |
+| server 76fdf | The loader checks both known sources of corruption. Neither is confirmed as the reported cause. |
 | freelancer e53ed | A stray write or a freed target display could corrupt the scan sweep count. |
-| freelancer 1469f6 | The client skips the update after disconnect. Which caller still changes the target? |
+| freelancer 1469f6 | The client skips the update after disconnect. The caller that still changes the target is unknown. |
 | engbase 124bd | An unidentified caller passes a released instance index to `GetRoot` or `IsDescendant`. |
 | engbase 11731 | The decomp ignores repeated destruction unless the pool slot has already been reused. The caller remains unknown. |
 | alchemy 701b | The decomp handles invalid outer times, but their source remains unknown. |

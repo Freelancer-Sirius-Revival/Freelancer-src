@@ -1,6 +1,6 @@
 # Client archetype companions (`Archetype::ICliObj`)
 
-Each client archetype has an `ICliObj` companion. It stores materials, levels of detail (LODs), hit effects, ship camera settings, sounds and equipment lights separately from the shared record in `Common.dll`.
+Each client archetype has an `ICliObj` companion. It stores materials, levels of detail (LODs), hit effects, ship camera settings, sounds and equipment lights separately from the shared record in `Common.dll`. This page documents the companion classes, their slots and fields, and their lifecycle.
 
 `freelancer.exe` implements the factory and all companions (`src/Freelancer/Client/Common/CliArch.*`, with the LOD ranges in `Graphics/ArchLod.*` and the material cache in `Graphics/MaterialLib.*`; `Client\cmn\CliArch.cpp`, `ArchLod.cpp` and `MaterialLib.cpp` in the original). Only the `ICliObj` interfaces (`src/include/Common/Archetype.h`) and `ICliObjFactory` (`src/include/Common/ICliObjFactory.h`) cross the boundary between the exe and Common. [common_archetype.md](common_archetype.md) maps each INI section to a `typeID` and explains when Common calls each slot.
 
@@ -19,7 +19,7 @@ ICliObj
 ICliObjFactory ── CliFactory     singleton (DAT_006164a0), slot 0 = Create(TypeId, ICliObj**)
 ```
 
-RTTI and `__RTDynamicCast` in `Inherit` confirm the class names. The `typeID` determines the size of the object the factory creates (see [type IDs](common_archetype.md)).
+The `typeID` determines the size of the object the factory creates (see [type IDs](common_archetype.md)).
 
 - `CCliShipArchetype` and `CCliSolarArchetype`: 0x88.
 - `CCliEngineArchetype`: 0xAC.
@@ -47,7 +47,7 @@ RTTI and `__RTDynamicCast` in `Inherit` confirm the class names. The `typeID` de
 | 11 | `ReleaseResources` — release the resolved materials, then `ReleaseHitEffects` |
 | 12, 13 | `LoadHitEffects`, `ReleaseHitEffects` — walk the distance records |
 
-The original executable has no names for slots 2–13. The decomp names them after their use in `Archetype::Load*`.
+The names of slots 2–13 are decomp names, taken from their use in `Archetype::Load*`.
 
 ## Base (`CCliObjArchetype`, 0x54 bytes)
 
@@ -63,7 +63,7 @@ The original executable has no names for slots 2–13. The decomp names them aft
 
 Base keys (`Read`): `material_library` (path [, number]), `LODranges`, `MinSpecLOD`, `distance_render`, `envmap_material` and `surface_hit_effects` (threshold and a list of effect IDs). An unknown key gives `false`, and a subclass may continue.
 
-The decomp reproduces a quirk of the original: if `Root` is not loaded, recomputing `m_LODPick` exits early and does not change the old value.
+As in the original, when `Root` is not loaded, recomputing `m_LODPick` exits early and keeps the old value.
 
 ## Subclasses
 
@@ -85,5 +85,5 @@ The record copy `CRootArchetype::operator=` must call `AddRef` on the new compan
 
 ## Effect loading and shared projectile classes
 
-- The first load of a VisEffect `.ale` (`ALELibLoad`) belongs to VisEffectArch and alchemy. EffectArch only follows the reference counting.
+- VisEffectArch and Alchemy perform the first load of a VisEffect `.ale` (`ALELibLoad`). EffectArch only counts references.
 - Types `0x20` and `0x21` (`Mine`, `CounterMeasure`) get a plain `CCliProjArchetype`, like the shared case of the original. Notes on `Inherit` and `Load` of the individual `CliEQ*` classes are in the comments in `src/Freelancer/Client/Common/CliArch.cpp`.

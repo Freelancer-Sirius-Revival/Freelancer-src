@@ -1,8 +1,8 @@
 # AI personalities, encounters, factions, NPC ships and loot
 
-NPC ships combine an archetype, loadout and pilot personality. Encounter files determine which ships spawn together, while faction and loot tables control their affiliations and cargo drops. `Content.dll` (`src/Game/Content/`) reads both text and binary (BINI) files through [`INIReader`](parsers.md).
+This page documents the `Content.dll` tables for NPC ships: pilot personalities, formations, encounter parameters, random encounters, faction properties, NPC ship archetypes and characters, and loot. `Content.dll` (`src/Game/Content/`) reads both text and binary (BINI) files through [`INIReader`](parsers.md).
 
-**File locations.** [OpenContentDataINI](../../src/Game/Content/Core/DataPath.cpp#L16) resolves each relative path against `[Freelancer] data path` in [freelancer.ini](freelancer-ini.md). Use backslashes. The code defines the fixed paths directly, so these files have no `[Data]` entry. [System files](systems-and-bases.md) supply the encounter parameter paths.
+**File locations.** [OpenContentDataINI](../../src/Game/Content/Core/DataPath.cpp#L16) resolves each relative path against `[Freelancer] data path` in [freelancer.ini](freelancer-ini.md). Use backslashes. The paths are fixed in the code, so these files have no `[Data]` entry. [System files](systems-and-bases.md) name the encounter parameter files.
 
 [LoadContentGameTables](../../src/Game/Content/Core/GameTables.cpp#L37) runs once during `GameSupport` construction to read the fixed tables. Missing files produce empty tables without a warning.
 
@@ -45,22 +45,22 @@ Source: [PilotPersonalities.cpp:121](../../src/Game/Content/NPCs/PilotPersonalit
 
 | Key | Type | Default | Meaning |
 |---|---|---|---|
-| `evade_activate_range` | float | 500 | Range at which evasion starts. |
-| `evade_dodge_cone_angle` | float deg | 45 | Dodge cone angle. |
-| `evade_dodge_cone_angle_variance_percent` | float | 0 | Random variance of the cone angle. |
-| `evade_dodge_waggle_axis_cone_angle` | float deg | 0 | Waggle axis cone. |
-| `evade_dodge_roll_angle` | float deg | 0 | Roll angle. |
-| `evade_dodge_interval_time` | float | 1.0 | Time between dodges. |
-| `evade_dodge_interval_time_variance_percent` | float | 0 | Variance of the interval. |
-| `evade_dodge_distance` | float | 100 | Dodge distance. |
-| `evade_dodge_time` | float | 10 | Dodge duration. |
-| `evade_dodge_slide_throttle` | float | 0.6 | Throttle while sliding. |
-| `evade_dodge_turn_throttle` | float | 0.6 | Turn throttle. |
-| `evade_dodge_corkscrew_roll_throttle` | float | 1.0 | Corkscrew roll throttle. |
-| `evade_dodge_corkscrew_roll_flip_direction` | trueFalse | false | Flip the corkscrew roll direction. |
-| `evade_dodge_corkscrew_turn_throttle` | float | 0.15 | Corkscrew turn throttle. |
-| `evade_dodge_direction_weight` | weight key | all 0 | Names `RIGHT`, `LEFT`, `UP`, `DOWN`. |
-| `evade_dodge_style_weight` | weight key | all 0 | Names `WAGGLE`, `WAGGLE_RANDOM`, `SLIDE`, `CORKSCREW`. |
+| `evade_activate_range` | float | 500 | Metres. `CEvadeBehavior` watches the closest hostile within this range and becomes ready when that ship targets this ship or one of its formation followers, flies faster than 1 m/s and lies outside the 45-degree cone ahead of the ship it targets. |
+| `evade_dodge_cone_angle` | float deg | 45 | Angle by which each `WAGGLE` and `WAGGLE_RANDOM` dodge turns the heading off its base direction (`CDodgeIdea::Update`). |
+| `evade_dodge_cone_angle_variance_percent` | float | 0 | Fraction 0..1: each dodge shortens the cone angle by a random part of up to this fraction. |
+| `evade_dodge_waggle_axis_cone_angle` | float deg | 0 | `WAGGLE`: a second turn about the other axis, drawn uniformly between minus and plus this angle. |
+| `evade_dodge_roll_angle` | float deg | 0 | `WAGGLE_RANDOM`: when above 0, the dodge heading is also rolled by this angle about the forward axis. |
+| `evade_dodge_interval_time` | float | 1.0 | Seconds between two dodge draws (new waggle direction, new slide direction, corkscrew roll flip). |
+| `evade_dodge_interval_time_variance_percent` | float | 0 | Fraction 0..1: each interval is shortened by a random part of up to this fraction. |
+| `evade_dodge_distance` | float | 100 | Gap in metres to the evaded ship that sets a non-player dodge's speed: closer than this distance (times a factor 1.0 to 1.2 drawn per interval) minus 5 m the ship flies at its full engine speed, otherwise at the evaded ship's speed, at least 50 m/s. |
+| `evade_dodge_time` | float | 10 | Seconds of the dodge phase at the start of an evade. The break phase (`evade_break_time`) follows. |
+| `evade_dodge_slide_throttle` | float | 0.6 | `SLIDE`: scale 0..1 of the sideways thrust perpendicular to the drawn slide direction. |
+| `evade_dodge_turn_throttle` | float | 0.6 | `WAGGLE` and `WAGGLE_RANDOM`: scale 0..1 of the turn command toward the dodge heading. |
+| `evade_dodge_corkscrew_roll_throttle` | float | 1.0 | `CORKSCREW`: roll throttle (axis throttle about the ship's z axis). |
+| `evade_dodge_corkscrew_roll_flip_direction` | trueFalse | false | `CORKSCREW`: when true, every dodge interval reverses the roll direction. |
+| `evade_dodge_corkscrew_turn_throttle` | float | 0.15 | `CORKSCREW`: axis throttle about the ship's x axis, applied together with the roll throttle. |
+| `evade_dodge_direction_weight` | weight key | all 0 | `WAGGLE`: relative weights of the names `RIGHT`, `LEFT`, `UP`, `DOWN`. Each draw excludes the previous direction. With no weight left the draw gives `DOWN` (`GenericWeightedPick`). |
+| `evade_dodge_style_weight` | weight key | all 0 | Relative weights of the names `WAGGLE`, `WAGGLE_RANDOM`, `SLIDE`, `CORKSCREW`, drawn once when the evade starts (`CEvadeBehavior::PickDodgeStyle`). All 0 gives `CORKSCREW`. |
 
 ### 1.2 `[EvadeBreakBlock]`
 
@@ -68,16 +68,16 @@ Source: [L190](../../src/Game/Content/NPCs/PilotPersonalities.cpp#L190), default
 
 | Key | Type | Default | Meaning |
 |---|---|---|---|
-| `evade_break_time` | float | 3.0 | Break duration. |
-| `evade_break_interval_time` | float | 100000 | Time between breaks. |
-| `evade_break_afterburner_delay` | float | 0 | Delay before the afterburner is used. |
-| `evade_break_afterburner_delay_variance_percent` | float | 0 | Variance of that delay. |
-| `evade_break_direction_weight` | weight key | all 0 | `RIGHT`, `LEFT`, `UP`, `DOWN`. |
-| `evade_break_roll_throttle` | float | 0 | Roll throttle. |
-| `evade_break_turn_throttle` | float | 1.0 | Turn throttle. |
-| `evade_break_style_weight` | weight key | all 0 | `SIDEWAYS`, `OUTRUN`, `REVERSE`. |
-| `evade_break_attempt_reverse_time` | float | 4.0 | Time spent trying to reverse. |
-| `evade_break_reverse_distance` | float | 150 | Reverse distance. |
+| `evade_break_time` | float | 3.0 | Seconds of the break phase after the dodge phase. The evade ends after `evade_dodge_time` + `evade_break_time`, or earlier when the break manoeuvre completes. |
+| `evade_break_interval_time` | float | 100000 | Seconds between two draws of the break direction. The default draws once per break. |
+| `evade_break_afterburner_delay` | float | 0 | Seconds after the break starts before the `OUTRUN` and `SIDEWAYS` breaks switch the afterburner on. |
+| `evade_break_afterburner_delay_variance_percent` | float | 0 | Fraction 0..1: the delay is shortened by a random part of up to this fraction, drawn when the evade starts. |
+| `evade_break_direction_weight` | weight key | all 0 | `SIDEWAYS`: relative weights of `RIGHT`, `LEFT`, `UP`, `DOWN`. The break heading is the ship's heading turned 120 degrees to the drawn side. Each draw excludes the previous direction. |
+| `evade_break_roll_throttle` | float | 0 | Roll throttle (axis throttle about the ship's z axis) of the `OUTRUN` break, and of the `SIDEWAYS` break while it is not turning. |
+| `evade_break_turn_throttle` | float | 1.0 | `SIDEWAYS`: scale 0..1 of the turn command toward the break heading. |
+| `evade_break_style_weight` | weight key | all 0 | Relative weights of `SIDEWAYS` (turn 120 degrees off the heading), `OUTRUN` (fly on, roll, afterburner) and `REVERSE` (full reverse throttle away from the threat), drawn once when the evade starts. All 0 gives `SIDEWAYS`. |
+| `evade_break_attempt_reverse_time` | float | 4.0 | `REVERSE`: seconds counted while the reverse cannot start (threat not within `evade_break_reverse_distance` behind the ship). Reaching it restarts the count. |
+| `evade_break_reverse_distance` | float | 150 | `REVERSE`: gap in metres below which the break throttles to full reverse, when the threat is within 45 degrees of dead astern. The reverse ends once the ship is past the threat's beam or after 6 s. |
 
 ### 1.3 `[BuzzHeadTowardBlock]`
 
@@ -85,25 +85,25 @@ Source: [L244](../../src/Game/Content/NPCs/PilotPersonalities.cpp#L244), default
 
 | Key | Type | Default | Meaning |
 |---|---|---|---|
-| `buzz_head_toward_style_weight` | weight key | all 0 | `STRAIGHT_TO`, `SLIDE`, `WAGGLE`. |
-| `buzz_min_distance_to_head_toward` | float | 200 | Minimum distance of the head-toward run. |
-| `buzz_min_distance_to_head_toward_variance_percent` | float | 1.0 | Variance. |
-| `buzz_max_time_to_head_away` | float | 4.0 | Maximum time before turning away. |
-| `buzz_head_toward_engine_throttle` | float | 1.0 | Engine throttle. |
-| `buzz_head_toward_turn_throttle` | float | 1.0 | Turn throttle. |
-| `buzz_head_toward_roll_throttle` | float | 0 | Roll throttle. |
-| `buzz_head_toward_roll_flip_direction` | trueFalse | false | Flip roll direction. |
-| `buzz_slide_throttle` | float | 1.0 | Slide throttle. |
-| `buzz_slide_interval_time` | float | 2.0 | Slide interval. |
-| `buzz_slide_interval_time_variance_percent` | float | 0.4 | Variance. |
-| `buzz_dodge_direction_weight` | weight key | all 0 | `RIGHT`, `LEFT`, `UP`, `DOWN`. |
-| `buzz_dodge_turn_throttle` | float | 1.0 | Turn throttle while dodging. |
-| `buzz_dodge_cone_angle` | float deg | 45 | Dodge cone. |
-| `buzz_dodge_cone_angle_variance_percent` | float | 0 | Variance. |
-| `buzz_dodge_waggle_axis_cone_angle` | float deg | 0 | Waggle axis cone. |
-| `buzz_dodge_roll_angle` | float deg | 0 | Roll angle. |
-| `buzz_dodge_interval_time` | float | 2.0 | Interval. |
-| `buzz_dodge_interval_time_variance_percent` | float | 0 | Variance. |
+| `buzz_head_toward_style_weight` | weight key | all 0 | Relative weights of `STRAIGHT_TO`, `SLIDE`, `WAGGLE`, drawn each time the buzz engages (`CBuzzBehavior::RecomputeApproach`). All 0 gives `STRAIGHT_TO`. The style selects the manoeuvre of the head-away and head-toward stages. |
+| `buzz_min_distance_to_head_toward` | float | 200 | Gap in metres to the target: closer, the buzz flies away from the target (head-away stage). Farther, it turns toward it. During the head-toward run the style's manoeuvre runs inside this distance and a full-throttle lock-on outside it. |
+| `buzz_min_distance_to_head_toward_variance_percent` | float | 1.0 | Fraction: each time the buzz engages, the distance is multiplied by a factor drawn uniformly from 1 - value to 1 + value (0 to 2 for the default). |
+| `buzz_max_time_to_head_away` | float | 4.0 | Seconds the head-away stage may last before the buzz ends. |
+| `buzz_head_toward_engine_throttle` | float | 1.0 | Engine throttle 0..1 of the head-toward lock-on inside `buzz_min_distance_to_head_toward` and of the dodge manoeuvres of both stages. The lock-on uses full throttle and the afterburner while the ship flies the same way as the target and lies behind it. |
+| `buzz_head_toward_turn_throttle` | float | 1.0 | Turn throttle 0..1 of the head-toward lock-on inside `buzz_min_distance_to_head_toward`. Outside it the lock-on turns at 1. |
+| `buzz_head_toward_roll_throttle` | float | 0 | `STRAIGHT_TO`: when not 0, the head-away stage, and a head-toward run with the target within 22.5 degrees of the nose, fly a corkscrew with this roll throttle; 0 turns away from the target and locks on to it instead. |
+| `buzz_head_toward_roll_flip_direction` | trueFalse | false | When true, the corkscrew reverses its roll direction every `buzz_dodge_interval_time`. |
+| `buzz_slide_throttle` | float | 1.0 | `SLIDE`: scale 0..1 of the sideways thrust of the slide (head-away stage, and head-toward with the target within 11.25 degrees of the nose). |
+| `buzz_slide_interval_time` | float | 2.0 | `SLIDE`: seconds between two draws of the slide direction. |
+| `buzz_slide_interval_time_variance_percent` | float | 0.4 | Fraction 0..1: each slide interval is shortened by a random part of up to this fraction. |
+| `buzz_dodge_direction_weight` | weight key | all 0 | `WAGGLE`: relative weights of `RIGHT`, `LEFT`, `UP`, `DOWN`. Each draw excludes the previous direction. |
+| `buzz_dodge_turn_throttle` | float | 1.0 | `WAGGLE`: scale 0..1 of the turn command toward the waggle heading. |
+| `buzz_dodge_cone_angle` | float deg | 45 | `WAGGLE`: angle by which each waggle turns the heading off its base direction (the direction to the target during the head-toward run). |
+| `buzz_dodge_cone_angle_variance_percent` | float | 0 | Fraction 0..1: each waggle shortens the cone angle by a random part of up to this fraction. |
+| `buzz_dodge_waggle_axis_cone_angle` | float deg | 0 | `WAGGLE`: a second turn about the other axis, drawn uniformly between minus and plus this angle. |
+| `buzz_dodge_roll_angle` | float deg | 0 | Copied to the dodge, which applies it only in the `WAGGLE_RANDOM` style. The buzz does not use that style, so the value has no effect. |
+| `buzz_dodge_interval_time` | float | 2.0 | Seconds between two waggle draws, and between two corkscrew roll flips. |
+| `buzz_dodge_interval_time_variance_percent` | float | 0 | Fraction 0..1: each interval is shortened by a random part of up to this fraction. |
 
 ### 1.4 `[BuzzPassByBlock]`
 
@@ -111,131 +111,135 @@ Source: [L318](../../src/Game/Content/NPCs/PilotPersonalities.cpp#L318), default
 
 | Key | Type | Default | Meaning |
 |---|---|---|---|
-| `buzz_pass_by_style_weight` | weight key | all 0 | `BREAK_AWAY`, `STRAIGHT_BY`, `ENGINE_KILL`. |
-| `buzz_distance_to_pass_by` | float | 100 | Pass-by distance. |
-| `buzz_pass_by_time` | float | 3.0 | Pass-by duration. |
-| `buzz_break_direction_weight` | weight key | all 0 | `RIGHT`, `LEFT`, `UP`, `DOWN`. |
-| `buzz_break_direction_cone_angle` | float | 0 | Stored as written, **no degree conversion**. |
-| `buzz_break_turn_throttle` | float | 1.0 | Turn throttle. |
-| `buzz_pass_by_roll_throttle` | float | 0 | Roll throttle. |
-| `buzz_drop_bomb_on_pass_by` | trueFalse | false | Drop a bomb when passing. |
+| `buzz_pass_by_style_weight` | weight key | all 0 | Relative weights of `BREAK_AWAY` (a `SIDEWAYS` break away from the target), `STRAIGHT_BY` (fly on at full throttle, rolling at `buzz_pass_by_roll_throttle`) and `ENGINE_KILL` (engine off, turn to face the target), drawn each time the buzz engages. All 0 gives `BREAK_AWAY`. |
+| `buzz_distance_to_pass_by` | float | 100 | Gap in metres to the target at which the head-toward run ends and the pass-by starts. |
+| `buzz_pass_by_time` | float | 3.0 | Seconds of the pass-by. Then the buzz ends and its next run starts with the head-away stage. |
+| `buzz_break_direction_weight` | weight key | all 0 | `BREAK_AWAY`: relative weights of `RIGHT`, `LEFT`, `UP`, `DOWN`. The break heading is the ship's heading turned 120 degrees to the drawn side. |
+| `buzz_break_direction_cone_angle` | float | 0 | Stored as written, **no degree conversion**. No code uses it. |
+| `buzz_break_turn_throttle` | float | 1.0 | `BREAK_AWAY`: scale 0..1 of the turn command toward the break heading. |
+| `buzz_pass_by_roll_throttle` | float | 0 | `STRAIGHT_BY`: roll throttle (axis throttle about the ship's z axis). |
+| `buzz_drop_bomb_on_pass_by` | trueFalse | false | When true, every mine dropper of the ship drops one mine when the pass-by starts (`SystemManagerGunGroupManager::DropAllMines`). |
 
 ### 1.5 `[TrailBlock]`, `[StrafeBlock]`, `[EngineKillBlock]`, `[RepairBlock]`
 
-| Section | Key | Type | Default | Source |
+| Section | Key | Type | Default | Source / meaning |
 |---|---|---|---|---|
-| `[TrailBlock]` | `trail_lock_cone_angle` | float deg | 30 | [L376](../../src/Game/Content/NPCs/PilotPersonalities.cpp#L376), [defaults](../../src/Game/Common/AI/Personality.cpp#L140) |
-| | `trail_break_time` | float | 2.5 | |
-| | `trail_min_no_lock_time` | float | 4.0 | |
-| | `trail_break_roll_throttle` | float | 0 | |
-| | `trail_break_afterburner` | trueFalse | false | |
-| | `trail_max_turn_throttle` | float | 1.0 | |
-| | `trail_distance` | float | 150 | |
-| `[StrafeBlock]` | `strafe_run_away_distance` | float | 150 | [L403](../../src/Game/Content/NPCs/PilotPersonalities.cpp#L403), [defaults](../../src/Game/Common/AI/Personality.cpp#L154) |
-| | `strafe_attack_throttle` | float | 1.0 | |
-| | `strafe_turn_throttle` | float | 1.0 | |
-| `[EngineKillBlock]` | `engine_kill_search_time` | float | 6.0 | [L422](../../src/Game/Content/NPCs/PilotPersonalities.cpp#L422), [defaults](../../src/Game/Common/AI/Personality.cpp#L164) |
-| | `engine_kill_face_time` | float | 3.0 | |
-| | `engine_kill_use_afterburner` | trueFalse | false | Stored as float 1.0 / 0.0. |
-| | `engine_kill_afterburner_time` | float | 0.5 | |
-| | `engine_kill_max_target_distance` | float | 700 | |
-| `[RepairBlock]` | `use_shield_repair_pre_delay` | float | 2.0 | [L448](../../src/Game/Content/NPCs/PilotPersonalities.cpp#L448), [defaults](../../src/Game/Common/AI/Personality.cpp#L176) |
-| | `use_shield_repair_post_delay` | float | 3.0 | |
-| | `use_shield_repair_at_damage_percent` | float | 0.5 | |
-| | `use_hull_repair_pre_delay` | float | 1.0 | |
-| | `use_hull_repair_post_delay` | float | 1.0 | |
-| | `use_hull_repair_at_damage_percent` | float | 0.5 | |
+| `[TrailBlock]` | `trail_lock_cone_angle` | float deg | 30 | [L376](../../src/Game/Content/NPCs/PilotPersonalities.cpp#L376), [defaults](../../src/Game/Common/AI/Personality.cpp#L140). Half-angle of the cone ahead of an NPC that trails its target: the target counts as locked while inside it, and when a locked target leaves it the ship flies the trail break (`CTrailBehavior::OnUpdate`). |
+| | `trail_break_time` | float | 2.5 | Seconds of the trail break: full throttle straight ahead, rolling at `trail_break_roll_throttle`. |
+| | `trail_min_no_lock_time` | float | 4.0 | Seconds after a trail break, with the target still outside the lock cone, until the ship gives one tick of roll at `trail_break_roll_throttle`. |
+| | `trail_break_roll_throttle` | float | 0 | Roll throttle of the trail break and of the `trail_min_no_lock_time` roll. |
+| | `trail_break_afterburner` | trueFalse | false | When true, the trail break uses the afterburner. |
+| | `trail_max_turn_throttle` | float | 1.0 | Turn throttle 0..1 with which the trailing ship keeps its nose on the target. |
+| | `trail_distance` | float | 150 | Metres between the target's radius and the point behind the target that an NPC trails. A player's trail uses the distance of the trail order instead. |
+| `[StrafeBlock]` | `strafe_run_away_distance` | float | 150 | [L403](../../src/Game/Content/NPCs/PilotPersonalities.cpp#L403), [defaults](../../src/Game/Common/AI/Personality.cpp#L154). Metres: after an attack run the ship flies to a point this far away, roughly perpendicular to the target in the horizontal plane, and starts the next run once it faces away from the target and is farther than this distance plus the target's radius (`CStrafeBehavior`, which attacks targets other than fighters, freighters and gunboats that fly at 20 m/s or less). |
+| | `strafe_attack_throttle` | float | 1.0 | Engine throttle 0..1 of the attack run while the target is within 22.5 degrees of the nose. |
+| | `strafe_turn_throttle` | float | 1.0 | Engine throttle 0..1 of the attack run while the target is more than 22.5 degrees off the nose. Not a turn rate. |
+| `[EngineKillBlock]` | `engine_kill_search_time` | float | 6.0 | [L422](../../src/Game/Content/NPCs/PilotPersonalities.cpp#L422), [defaults](../../src/Game/Common/AI/Personality.cpp#L164). Seconds the engine-kill manoeuvre (`CFaceBehavior`) may turn before the lock condition holds (this ship within 11.25 degrees of the target's nose). Then it aborts. |
+| | `engine_kill_face_time` | float | 3.0 | Seconds the ship keeps facing the target after the lock. Then the manoeuvre ends. |
+| | `engine_kill_use_afterburner` | trueFalse | false | Stored as float 1.0 / 0.0. When true, the manoeuvre burns the afterburner while the target is more than 90 degrees off the nose, for at most `engine_kill_afterburner_time`. |
+| | `engine_kill_afterburner_time` | float | 0.5 | Seconds of afterburner per engine-kill manoeuvre. |
+| | `engine_kill_max_target_distance` | float | 700 | Metres: the engine-kill becomes ready for the closest hostile fighter or freighter within this range while the ship flies faster than 50 m/s. After the lock it ends when the gap to the target exceeds this value. |
+| `[RepairBlock]` | `use_shield_repair_pre_delay` | float | 2.0 | [L448](../../src/Game/Content/NPCs/PilotPersonalities.cpp#L448), [defaults](../../src/Game/Common/AI/Personality.cpp#L176). Seconds between the shield falling to `use_shield_repair_at_damage_percent` and the use of one shield battery from the cargo (`CPotionHelper::Update`, NPCs only). |
+| | `use_shield_repair_post_delay` | float | 3.0 | Seconds after a shield battery before the threshold is tested again. |
+| | `use_shield_repair_at_damage_percent` | float | 0.5 | Remaining shield fraction 0..1 at or below which the ship uses a shield battery. |
+| | `use_hull_repair_pre_delay` | float | 1.0 | Seconds between the hull falling to `use_hull_repair_at_damage_percent` and the use of one repair kit from the cargo. |
+| | `use_hull_repair_post_delay` | float | 1.0 | Seconds after a repair kit before the threshold is tested again. |
+| | `use_hull_repair_at_damage_percent` | float | 0.5 | Remaining hull fraction 0..1 at or below which the ship uses a repair kit. |
 
 ### 1.6 `[GunBlock]`, `[MineBlock]`, `[MissileBlock]`
 
 | Section | Key | Type | Default | Meaning / allowed values |
 |---|---|---|---|---|
-| `[GunBlock]` ([L465](../../src/Game/Content/NPCs/PilotPersonalities.cpp#L465), [defaults](../../src/Game/Common/AI/Personality.cpp#L191)) | `gun_fire_interval_time` | float | 0 | |
-| | `gun_fire_interval_variance_percent` | float | 0.5 | |
-| | `gun_fire_burst_interval_time` | float | 1.5 | |
-| | `gun_fire_burst_interval_variance_percent` | float | 0.1 | |
-| | `auto_turret_burst_interval_variance_percent` | float | 0.1 | |
-| | `gun_fire_no_burst_interval_time` | float | 0.1 | |
-| | `gun_fire_accuracy_cone_angle` | float deg | 0 | |
-| | `gun_fire_accuracy_power` | float | 1.0 | |
-| | `gun_fire_accuracy_power_npc` | float | 6.0 | |
-| | `gun_target_point_switch_time` | float | 1.5 | |
-| | `gun_range_threshold` | float | 1.0 | |
-| | `gun_range_threshold_variance_percent` | float | 0.2 | |
-| | `auto_turret_interval_time` | float | 0 | |
-| | `auto_turret_burst_interval_time` | float | 1.0 | |
-| | `auto_turret_no_burst_interval_time` | float | 0 | |
-| | `fire_style` | string | `MULTIPLE` | `MULTIPLE` stores 0; **any other text stores 1** (`SINGLE` is the documented word). |
-| `[MineBlock]` ([L521](../../src/Game/Content/NPCs/PilotPersonalities.cpp#L521), [defaults](../../src/Game/Common/AI/Personality.cpp#L214)) | `mine_launch_interval` | float | 0 | |
-| | `mine_launch_cone_angle` | float deg | 22.5 | |
-| | `mine_launch_range` | float | 400 | |
-| `[MissileBlock]` ([L540](../../src/Game/Content/NPCs/PilotPersonalities.cpp#L540), [defaults](../../src/Game/Common/AI/Personality.cpp#L224)) | `missile_launch_range` | float | -1 | |
-| | `missile_launch_allow_out_of_range` | trueFalse | false | |
-| | `missile_launch_interval_time` | float | 5.0 | |
-| | `missile_launch_interval_variance_percent` | float | 0.4 | |
-| | `missile_launch_cone_angle` | float deg | 22.5 | |
-| | `anti_cruise_missile_min_distance` | float | 150 | |
-| | `anti_cruise_missile_max_distance` | float | 2500 | |
-| | `anti_cruise_missile_pre_fire_delay` | float | 2.0 | |
-| | `anti_cruise_missile_interval_time` | float | 5.0 | |
+| `[GunBlock]` ([L465](../../src/Game/Content/NPCs/PilotPersonalities.cpp#L465), [defaults](../../src/Game/Common/AI/Personality.cpp#L191)) | `gun_fire_interval_time` | float | 0 | Seconds between two shots of a forward gun inside a burst, times a factor drawn per gun from 1 +- `gun_fire_interval_variance_percent` when the personality is applied (`RandomizeSlotTiming`); 0 fires at every refire of the gun. |
+| | `gun_fire_interval_variance_percent` | float | 0.5 | Fraction: spread of the forward-gun shot interval (factor 1 - value to 1 + value). |
+| | `gun_fire_burst_interval_time` | float | 1.5 | Seconds a burst of a forward gun lasts, times a factor drawn per gun from 1 +- `gun_fire_burst_interval_variance_percent`. |
+| | `gun_fire_burst_interval_variance_percent` | float | 0.1 | Fraction: spread of the forward-gun burst and pause lengths (factor 1 - value to 1 + value). |
+| | `auto_turret_burst_interval_variance_percent` | float | 0.1 | Fraction: spread of the auto-turret burst and pause lengths (factor 1 - value to 1 + value). |
+| | `gun_fire_no_burst_interval_time` | float | 0.1 | Seconds of the pause between two bursts of a forward gun. `[NPC] gun_burst_pauses = false` in `decomp_extended.ini` skips the pause. |
+| | `gun_fire_accuracy_cone_angle` | float deg | 0 | Maximum aim error: the aim point is offset by this angle times r^power, r uniform 0..1 (`ComputeLeadFirePosition`). Forward guns draw a new aim point every `gun_target_point_switch_time`, auto turrets every shot. A player target slower than 3.2 m/s gets no error. |
+| | `gun_fire_accuracy_power` | float | 1.0 | Exponent of the aim error against player ships. A higher value puts more shots near the aim point. |
+| | `gun_fire_accuracy_power_npc` | float | 6.0 | Exponent of the aim error against non-player targets. |
+| | `gun_target_point_switch_time` | float | 1.5 | Seconds the forward guns keep one aim point, held in the target's frame, before they draw a new one. |
+| | `gun_range_threshold` | float | 1.0 | Factor on the longest gun range. The product, times a factor drawn from 1 +- `gun_range_threshold_variance_percent` when the personality is applied, is the distance within which the guns fire. Auto turrets pick targets within 1.2 times that distance. |
+| | `gun_range_threshold_variance_percent` | float | 0.2 | Fraction: spread of the gun range factor (1 - value to 1 + value). |
+| | `auto_turret_interval_time` | float | 0 | Seconds between two shots of an auto-turret gun inside a burst, times a factor 0.75 to 1.25 drawn per gun. |
+| | `auto_turret_burst_interval_time` | float | 1.0 | Seconds a burst of an auto-turret gun lasts. |
+| | `auto_turret_no_burst_interval_time` | float | 0 | Seconds of the pause between two bursts of an auto-turret gun. |
+| | `fire_style` | string | `MULTIPLE` | `MULTIPLE` stores 0; **any other text stores 1** (`SINGLE` is the documented word). `MULTIPLE` fires every ready forward gun; `SINGLE` stops after the first ready gun in range (`UpdateGunFireState`). |
+| `[MineBlock]` ([L521](../../src/Game/Content/NPCs/PilotPersonalities.cpp#L521), [defaults](../../src/Game/Common/AI/Personality.cpp#L214)) | `mine_launch_interval` | float | 0 | Read and stored. No code uses it. Mine droppers use `missile_launch_interval_time`. |
+| | `mine_launch_cone_angle` | float deg | 22.5 | Half-angle of the cone behind the ship: a hostile ship inside it, within `mine_launch_range`, faster than 10 m/s and on a heading within 18 degrees of this ship's, makes the ship drop mines while it flies faster than 20 m/s (`HasHostileInMineCone`). |
+| | `mine_launch_range` | float | 400 | Metres: the length of that cone. |
+| `[MissileBlock]` ([L540](../../src/Game/Content/NPCs/PilotPersonalities.cpp#L540), [defaults](../../src/Game/Common/AI/Personality.cpp#L224)) | `missile_launch_range` | float | -1 | Metres from the launcher to the target within which missiles, torpedoes and cruise disruptors fire. The default -1 never fires. |
+| | `missile_launch_allow_out_of_range` | trueFalse | false | Read and stored. No code uses it. |
+| | `missile_launch_interval_time` | float | 5.0 | Seconds between two launches of one launcher, drawn per launcher: missiles times 1 +- `missile_launch_interval_variance_percent`, torpedoes and mine droppers times 0.8 to 1.2 (`RandomizeSlotTiming`). |
+| | `missile_launch_interval_variance_percent` | float | 0.4 | Fraction: spread of the missile launch interval (factor 1 - value to 1 + value). |
+| | `missile_launch_cone_angle` | float deg | 22.5 | Guided missiles and cruise disruptors fire while the launcher points at the target within this angle. Unguided missiles and torpedoes use 5.625 degrees instead. |
+| | `anti_cruise_missile_min_distance` | float | 150 | Metres: a cruise disruptor fires at a target farther than this. |
+| | `anti_cruise_missile_max_distance` | float | 2500 | Metres: a cruise disruptor fires at a target nearer than this. |
+| | `anti_cruise_missile_pre_fire_delay` | float | 2.0 | Seconds the target must have been in cruise before a cruise disruptor fires. |
+| | `anti_cruise_missile_interval_time` | float | 5.0 | Seconds between two launches of one cruise-disruptor launcher. |
 
 ### 1.7 Reaction and countermeasure blocks
 
-| Section | Key | Type | Default | Source |
+Each `_percent` key of `[DamageReactionBlock]` and `[FormationBlock]` is a threshold on the ship's damage level, as a fraction of maximum shield plus maximum hull: the level adds the weapon damage the ship takes (guns, missiles, torpedoes, cruise disruptors, mines, explosions) and drops by half of maximum shield plus hull per second. A reaction stays active for its `_time` key's seconds, or 1 s without one, after the level exceeds the threshold ([`RefreshTimerThresholdsFromPersonality`](../../src/Game/Common/AI/SystemManagerTimerTable.cpp#L357)).
+
+| Section | Key | Type | Default | Source / meaning |
 |---|---|---|---|---|
-| `[DamageReactionBlock]` | `evade_break_damage_trigger_percent` | float | 1.0 | [L580](../../src/Game/Content/NPCs/PilotPersonalities.cpp#L580), [defaults](../../src/Game/Common/AI/Personality.cpp#L240) |
-| | `evade_dodge_more_damage_trigger_percent` | float | 0.2 | |
-| | `drop_mines_damage_trigger_percent` | float | 1.0 | |
-| | `drop_mines_damage_trigger_time` | float | 1.0 | |
-| | `engine_kill_face_damage_trigger_percent` | float | 1.0 | |
-| | `engine_kill_face_damage_trigger_time` | float | 2.0 | |
-| | `roll_damage_trigger_percent` | float | 1.0 | |
-| | `roll_damage_trigger_time` | float | 1.0 | |
-| | `afterburner_damage_trigger_percent` | float | 1.0 | |
-| | `afterburner_damage_trigger_time` | float | 1.5 | |
-| | `brake_reverse_damage_trigger_percent` | float | 1.0 | |
-| | `fire_guns_damage_trigger_percent` | float | 1.0 | |
-| | `fire_guns_damage_trigger_time` | float | 1.0 | |
-| | `fire_missiles_damage_trigger_percent` | float | 1.0 | |
-| | `fire_missiles_damage_trigger_time` | float | 0.5 | |
-| `[MissileReactionBlock]` | `evade_missile_distance` | float | 250 | [L624](../../src/Game/Content/NPCs/PilotPersonalities.cpp#L624), [defaults](../../src/Game/Common/AI/Personality.cpp#L265) |
-| | `evade_break_missile_reaction_time` | float | 0 | |
-| | `evade_slide_missile_reaction_time` | float | 0 | |
-| | `evade_afterburn_missile_reaction_time` | float | 0 | |
-| `[CountermeasureBlock]` | `countermeasure_active_time` | float | 1.0 | read inline in [L1147](../../src/Game/Content/NPCs/PilotPersonalities.cpp#L1147), [defaults](../../src/Game/Common/AI/Personality.cpp#L276) |
-| | `countermeasure_unactive_time` | float | 0 | |
+| `[DamageReactionBlock]` | `evade_break_damage_trigger_percent` | float | 1.0 | [L580](../../src/Game/Content/NPCs/PilotPersonalities.cpp#L580), [defaults](../../src/Game/Common/AI/Personality.cpp#L240). While active, the buzz and trail behaviours end. With the job's `force_attack_formation` set, the evade behaviour is also selected and skips to its break phase. |
+| | `evade_dodge_more_damage_trigger_percent` | float | 0.2 | Once active during an evade, the dodge uses 3 times the cone and waggle axis angles (at most 90 degrees), half the interval (twice the interval when it is 1 s or less) and full turn and slide throttle for the rest of the dodge phase. |
+| | `drop_mines_damage_trigger_percent` | float | 1.0 | While active, the mine droppers fire whenever their launcher is ready, without the mine cone and the launch interval. The ship must still fly faster than 20 m/s. |
+| | `drop_mines_damage_trigger_time` | float | 1.0 | Seconds the drop-mines reaction stays active. |
+| | `engine_kill_face_damage_trigger_percent` | float | 1.0 | While active, the behaviour selection runs again each tick until the engine-kill manoeuvre runs, and that manoeuvre is selected outright when its conditions hold. |
+| | `engine_kill_face_damage_trigger_time` | float | 2.0 | Seconds the engine-kill reaction stays active. |
+| | `roll_damage_trigger_percent` | float | 1.0 | While active, dodge manoeuvres replace their turn command with a full roll, and buzz, trail and formation steering face with world z as up vector. |
+| | `roll_damage_trigger_time` | float | 1.0 | Seconds the roll reaction stays active. |
+| | `afterburner_damage_trigger_percent` | float | 1.0 | While active, dodge manoeuvres fly at full throttle with the afterburner, the buzz starts its pass-by with the afterburner, and throttle matching (trail, follow) may use the afterburner. |
+| | `afterburner_damage_trigger_time` | float | 1.5 | Seconds the afterburner reaction stays active. |
+| | `brake_reverse_damage_trigger_percent` | float | 1.0 | While active (1 s), the evade flies a `REVERSE` break. |
+| | `fire_guns_damage_trigger_percent` | float | 1.0 | While active, guns and auto turrets fire regardless of burst timing, and forward guns also fire out of range and off target. |
+| | `fire_guns_damage_trigger_time` | float | 1.0 | Seconds the fire-guns reaction stays active. |
+| | `fire_missiles_damage_trigger_percent` | float | 1.0 | While active, launchers fire without pointing at the target within the launch cone. |
+| | `fire_missiles_damage_trigger_time` | float | 0.5 | Seconds the fire-missiles reaction stays active. |
+| `[MissileReactionBlock]` | `evade_missile_distance` | float | 250 | [L624](../../src/Game/Content/NPCs/PilotPersonalities.cpp#L624), [defaults](../../src/Game/Common/AI/Personality.cpp#L265). Metres: the nearest guided missile closing on the ship within this distance gives the estimated impact time (distance / closing speed) that the reaction times below and the `[FormationBlock]` missile keys compare with (`UpdateCandidateScan`). |
+| | `evade_break_missile_reaction_time` | float | 0 | Seconds: at an estimated impact time at or below this, the evade behaviour is selected and dodges the missile in `BREAK` mode (tested first). |
+| | `evade_slide_missile_reaction_time` | float | 0 | Seconds: the same in `SLIDE` mode (tested second). |
+| | `evade_afterburn_missile_reaction_time` | float | 0 | Seconds: the same in `AFTERBURN` mode (tested third). |
+| `[CountermeasureBlock]` | `countermeasure_active_time` | float | 1.0 | read inline in [L1147](../../src/Game/Content/NPCs/PilotPersonalities.cpp#L1147), [defaults](../../src/Game/Common/AI/Personality.cpp#L276). Seconds at the start of each countermeasure cycle during which an NPC's countermeasure droppers are switched on (`CmDropperWatcher::Update`). |
+| | `countermeasure_unactive_time` | float | 0 | Length in seconds of the whole cycle, not of the off part: the droppers are off from `countermeasure_active_time` to this time. A value at or below `countermeasure_active_time` keeps them on. |
 
 ### 1.8 `[FormationBlock]`
 
 Source: [L637](../../src/Game/Content/NPCs/PilotPersonalities.cpp#L637), defaults [Personality.cpp:285](../../src/Game/Common/AI/Personality.cpp#L285).
 
+A follower whose `[JobBlock]` sets `force_attack_formation` holds formation, and its evade, buzz, trail, strafe and engine-kill behaviours stay inactive, while its force-attack state is set and the force-attack cycle is in its active part ([`FollowerDirectiveGateA`](../../src/Game/Common/AI/SystemManagerFormationLeader.cpp#L721)). The force-attack state starts as the job's `force_attack_formation`. A **break-apart** clears it on every follower of the ship's formation leader and sets it again after the given delay. A delay of 0 or less leaves it cleared ([`NotifyLeaderBreakApart`](../../src/Game/Common/AI/SystemManagerFormationLeader.cpp#L773)). A **regroup** sets it on those followers at once.
+
 | Key | Type | Default | Meaning |
 |---|---|---|---|
-| `force_attack_formation_active_time` | float | 1.0 | |
-| `force_attack_formation_unactive_time` | float | 0 | |
-| `break_formation_damage_trigger_percent` | float | 1.0 | |
-| `break_formation_damage_trigger_time` | float | 4.0 | |
-| `break_apart_formation_damage_trigger_percent` | float | 1.0 | |
-| `break_apart_formation_damage_trigger_time` | float | 4.0 | |
-| `break_formation_missile_reaction_time` | float | 0 | |
-| `break_apart_formation_missile_reaction_time` | float | 4.0 | |
-| `break_apart_formation_on_buzz_head_toward` | trueFalse | false | |
-| `break_formation_on_buzz_head_toward_time` | float | 4.0 | |
-| `regroup_formation_on_buzz_head_toward` | trueFalse | false | |
-| `break_apart_formation_on_buzz_pass_by` | trueFalse | false | |
-| `break_formation_on_buzz_pass_by_time` | float | 4.0 | |
-| `regroup_formation_on_buzz_pass_by` | trueFalse | false | |
-| `break_apart_formation_on_evade_dodge` | trueFalse | false | |
-| `break_formation_on_evade_dodge_time` | float | 4.0 | |
-| `regroup_formation_on_evade_dodge` | trueFalse | false | |
-| `break_apart_formation_on_evade_break` | trueFalse | false | |
-| `break_formation_on_evade_break_time` | float | 4.0 | |
-| `regroup_formation_on_evade_break` | trueFalse | false | |
-| `formation_exit_mode` | string | `NOTHING` | `BREAK_AWAY_FROM_CENTER` (0), `BREAK_AWAY_FROM_CENTER_AFTERBURNER` (1), `BRAKE_REVERSE` (2), `OUTRUN` (3), `NOTHING` (5). Any other text leaves the default. |
-| `formation_exit_top_turn_break_away_throttle` | float | 1.0 | |
-| `formation_exit_roll_outrun_throttle` | float | 0 | |
-| `formation_exit_max_time` | float | 0 | |
-| `leader_makes_me_tougher` | trueFalse | false | |
+| `force_attack_formation_active_time` | float | 1.0 | Seconds of each force-attack cycle in which the follower holds formation. |
+| `force_attack_formation_unactive_time` | float | 0 | Seconds of each force-attack cycle in which the follower's combat behaviours may run. The cycle lasts the sum of both times. |
+| `break_formation_damage_trigger_percent` | float | 1.0 | Damage-level threshold (see 1.7). While active, a follower with the force-attack state set leaves formation and flies `formation_exit_mode`. |
+| `break_formation_damage_trigger_time` | float | 4.0 | Seconds the break-formation reaction stays active. Also the delay of the break-apart that `break_apart_formation_damage_trigger_percent` sends. |
+| `break_apart_formation_damage_trigger_percent` | float | 1.0 | Damage-level threshold. Each activation sends one break-apart with the delay `break_formation_damage_trigger_time`. |
+| `break_apart_formation_damage_trigger_time` | float | 4.0 | Seconds the break-apart reaction stays active. |
+| `break_formation_missile_reaction_time` | float | 0 | Seconds: at an estimated missile impact time (see `evade_missile_distance`) at or below this, a follower with the force-attack state set leaves formation. |
+| `break_apart_formation_missile_reaction_time` | float | 4.0 | Seconds: at an estimated missile impact time at or below this, the ship sends one break-apart whose delay is this same value. |
+| `break_apart_formation_on_buzz_head_toward` | trueFalse | false | When true, the start of a buzz head-toward run sends a break-apart. |
+| `break_formation_on_buzz_head_toward_time` | float | 4.0 | Delay in seconds of that break-apart. |
+| `regroup_formation_on_buzz_head_toward` | trueFalse | false | When true, the start of a buzz head-toward run sends a regroup. |
+| `break_apart_formation_on_buzz_pass_by` | trueFalse | false | When true, the start of a buzz pass-by sends a break-apart. |
+| `break_formation_on_buzz_pass_by_time` | float | 4.0 | Delay in seconds of that break-apart. |
+| `regroup_formation_on_buzz_pass_by` | trueFalse | false | When true, the start of a buzz pass-by sends a regroup. |
+| `break_apart_formation_on_evade_dodge` | trueFalse | false | When true, the start of the evade's dodge phase sends a break-apart. |
+| `break_formation_on_evade_dodge_time` | float | 4.0 | Delay in seconds of that break-apart. |
+| `regroup_formation_on_evade_dodge` | trueFalse | false | When true, the start of the evade's dodge phase sends a regroup. |
+| `break_apart_formation_on_evade_break` | trueFalse | false | When true, the start of the evade's break phase sends a break-apart. |
+| `break_formation_on_evade_break_time` | float | 4.0 | Delay in seconds of that break-apart. |
+| `regroup_formation_on_evade_break` | trueFalse | false | When true, the start of the evade's break phase sends a regroup. |
+| `formation_exit_mode` | string | `NOTHING` | `BREAK_AWAY_FROM_CENTER` (0), `BREAK_AWAY_FROM_CENTER_AFTERBURNER` (1), `BRAKE_REVERSE` (2), `OUTRUN` (3), `NOTHING` (5). Any other text leaves the default. The manoeuvre a follower flies after it leaves formation (`CBaseFollowerBehavior::UpdateFormationExit`): turn away from the leader and fly on (1 adds the afterburner), full reverse throttle, or an `OUTRUN` break. |
+| `formation_exit_top_turn_break_away_throttle` | float | 1.0 | Turn throttle 0..1 of the `BREAK_AWAY_FROM_CENTER` exits. |
+| `formation_exit_roll_outrun_throttle` | float | 0 | Roll throttle of the `OUTRUN` exit. |
+| `formation_exit_max_time` | float | 0 | Seconds after leaving formation during which the follower flies the exit manoeuvre. The default 0 skips it. |
+| `leader_makes_me_tougher` | trueFalse | false | When true, a non-player follower uses its formation leader's `[GunBlock]`, `[MineBlock]`, `[MissileBlock]` and `[RepairBlock]` values while the leader lives. Once the leader is gone it returns to its own values and the flag is cleared. |
 
 ### 1.9 `[JobBlock]`
 
@@ -243,25 +247,27 @@ Source: [L780](../../src/Game/Content/NPCs/PilotPersonalities.cpp#L780), default
 
 A "toughness word" is `EASIEST` (0), `EASY` (1), `EQUAL` (2), `HARD` (3) or `HARDEST` (4); any other text reads as `EQUAL` (2). Ship class words are `FIGHTER`, `FREIGHTER`, `TRANSPORT`, `GUNBOAT`, `CRUISER`, `CAPITAL`, `TRADELANE`, `JUMPGATE`, `WEAPONS_PLATFORM`, `DESTROYABLE_DEPOT`, `SOLAR`, `ANYTHING` (table in the source at [PilotPersonalities.cpp:76](../../src/Game/Content/NPCs/PilotPersonalities.cpp#L76)).
 
+Where a toughness word sets a threshold, `EASIEST` to `HARDEST` select 0.15, 0.35, 0.65, 0.85 and 1.0, compared with the **hostile share**: the toughness of the hostile ships, stations and satellites in the ship's target list divided by that plus the toughness of the ship and its friendly entries ([`GetHostilePowerRatio`](../../src/Game/Common/AI/TargetManager.cpp#L416)).
+
 | Key | Type | Default | Meaning / allowed values |
 |---|---|---|---|
 | `loot_preference` | string | none (0) | Substring tests on the whole text: contains `LT_ALL` -> 7; else contains `LT_NONE` -> 0; else the OR of `LT_COMMODITIES` (1), `LT_EQUIPMENT` (2), `LT_POTIONS` (4). |
-| `loot_flee_threshold` | toughness word | EQUAL (2) | |
-| `flee_scene_threat_style` | toughness word | HARD (3) | |
-| `flee_when_hull_damaged_percent` | float | 0 | |
-| `flee_when_leader_flees_style` | trueFalse | true | |
-| `flee_no_weapons_style` | trueFalse | true | |
-| `scene_toughness_threshold` | toughness word | EQUAL (2) | |
-| `target_toughness_preference` | toughness word | EQUAL (2) | |
-| `wait_for_leader_target` | trueFalse | false | |
-| `maximum_leader_target_distance` | float | 5000 | |
+| `loot_flee_threshold` | toughness word | EQUAL (2) | When a patrol scans the NPC's contraband and the hostile share is at or above the threshold, the NPC jettisons the cargo. Below it, the scan turns hostile (`CTargetManager::GetScanResponse`). |
+| `flee_scene_threat_style` | toughness word | HARD (3) | The ship flees while the hostile share is above the threshold (`CFleeBehavior::OnEvaluateReadiness`). |
+| `flee_when_hull_damaged_percent` | float | 0 | Fraction 0..1: the ship flees when (hull + shield) / (maximum hull + maximum shield) is below this value. |
+| `flee_when_leader_flees_style` | trueFalse | true | When true, the ship flees while its formation or follow leader flees. |
+| `flee_no_weapons_style` | trueFalse | true | When true, the ship flees when it has no gun, missile or torpedo launcher that is neither destroyed nor disabled. |
+| `scene_toughness_threshold` | toughness word | EQUAL (2) | While the hostile share is above the threshold, the ship picks no target (`CTargetManager::IsAggressionAboveThreshold`). |
+| `target_toughness_preference` | toughness word | EQUAL (2) | Read and stored. No code uses it. |
+| `wait_for_leader_target` | trueFalse | false | When true, a follower picks no target while its leader has none. |
+| `maximum_leader_target_distance` | float | 5000 | Metres: a follower skips targets farther than this from its leader. |
 | `combat_drift_distance` | - | - | Recognised, value discarded. |
-| `attack_order` | list of ship class words | one record `ANYTHING`, range 5000, all weapon types | Separators: space, comma, tab. Replaces the default list; each known word adds a record with range 5000 and all weapon types. The word `ANYTHING` adds **two** records (retail behaviour). Unknown words are skipped. |
+| `attack_order` | list of ship class words | one record `ANYTHING`, range 5000, all weapon types | Separators: space, comma, tab. Replaces the default list. Each known word adds a record with range 5000 and all weapon types. The word `ANYTHING` adds **two** records (as in the original). Unknown words are skipped. |
 | `attack_preference` | repeated: class word, range, weapons | see `attack_order` | Value 0 ship class word, value 1 float range, value 2 text containing any of `GUNS` (1), `GUIDED` (2), `UNGUIDED` (4), `TORPEDO` (8), tested on the upper-cased text. `UNGUIDED` also contains `GUIDED`, so it sets both bits 2 and 4. The n-th occurrence fills record n; at most 12 records. An unknown class word leaves that record as it was; the list is always terminated after the record just processed. |
 | `attack_subtarget_order` | list of words | `ANYTHING` | Separators space, comma, tab. Words: `ANYTHING` (6), `GUNS` (0), `TURRETS` (1), `LAUNCHERS` (2), `TOWERS` (3), `ENGINES` (4), `HULL` (5); unknown words are skipped. The list is not length-checked. |
 | `field_targeting` | string | `ALWAYS` (3) | `NEVER` (0), `LOW_DENSITY` (1), `HIGH_DENSITY` (2), `ALWAYS` (3); any other text -> 1. |
 | `force_attack_formation` | trueFalse | false | An explicit value overrides the pilot's setting. Omitting the key preserves it. |
-| `allow_player_targeting` | trueFalse | true | |
+| `allow_player_targeting` | trueFalse | true | When false, the ship does not pick a player ship as target. |
 
 ### 1.10 `[Pilot]`
 
@@ -272,7 +278,7 @@ A pilot needs a `nickname`. The loader keeps the first pilot with each `CreateID
 | Key | Type | Meaning |
 |---|---|---|
 | `nickname` | id | Pilot id; the key other tables use (`pilot` in NPC ship archetypes, mission and random-encounter files, solar NPC objects). |
-| `inherit` | id | Put this before any overrides. [`LoadPilot`](../../src/Game/Content/NPCs/PilotPersonalities.cpp#L923) copies each non-empty block reference from an already loaded parent, including `job_id`. A later parent definition cannot supply those references. |
+| `inherit` | id | Put this before any overrides. [`LoadPilot`](../../src/Game/Content/NPCs/PilotPersonalities.cpp#L923) copies each non-empty block reference from an already loaded parent, including `job_id`. A parent defined after the pilot supplies no references. |
 | `evade_dodge_id`, `evade_break_id`, `buzz_head_toward_id`, `buzz_pass_by_id`, `trail_id`, `strafe_id`, `engine_kill_id`, `repair_id`, `gun_id`, `mine_id`, `missile_id`, `damage_reaction_id`, `missile_reaction_id`, `countermeasure_id`, `formation_id`, `job_id` | id | Nickname of the block of that kind. A reference to a block that does not exist is ignored when the personality is built (the default block stays). |
 
 [`GetPilotPersonality`](../../src/Game/Content/NPCs/PilotPersonalities.cpp#L1232) replaces the corresponding defaults for each block it finds. If the pilot has a `job_id` after loading, the game [looks up the parent again](../../src/Game/Content/NPCs/PilotPersonalities.cpp#L1346) and applies the parent's job before the pilot's own job.
@@ -305,7 +311,7 @@ pos = 60, 0, -40
 
 A zone selects a spawn with [`encounter = id, level, chance`](systems-and-bases.md#34-zone-sections-systemzoneenumeratorcpp-and-zonepopulationcpp). In the system file, the second line of [`[EncounterParameters]`](systems-and-bases.md#31-encounterparameters) gives the path relative to the data folder. [EncounterParameters](../../src/Game/Content/Encounters/EncounterParameters.cpp#L312) parses the file once per entry.
 
-Include at least one `[EncounterFormation]` section. Without one, both versions of the game index an empty array, which is undefined behaviour.
+Include at least one `[EncounterFormation]` section. Without one, the original and the decomp index an empty array, which is undefined behaviour.
 
 ### 3.1 `[EncounterFormation]`
 
@@ -345,11 +351,11 @@ If the file has no `permutation` key, one permutation containing every formation
 
 ## 4. Random encounters
 
-A random encounter is a scripted ambush. The populator determines when the ambush starts, and the parameter object specifies what spawns. [Missions](missions.md) store the settings in `[MsnRandEnc]` and saves use `[RandomEncounter]`.
+A random encounter is a scripted ambush. `CRandEncPopulator` decides from the controller messages when the ambush spawns, and `CRandEncParams` holds the formations and spawn values. [Missions](missions.md) store the settings in `[MsnRandEnc]` and saves use `[RandomEncounter]`.
 
 The mission loader reads `nickname` and `encounter_type`. The type selects either a [trade lane ambush](../../src/Game/Content/Encounters/RandomEncounters.cpp#L1208) (`TL_Attack`, case-insensitive) or an [open-space ambush](../../src/Game/Content/Encounters/RandomEncounters.cpp#L1444) (`SP_Attack`). Unknown types leave the previous objects unchanged.
 
-The populator rereads the section, then restores the reader position so the mission loader can continue. The same objects write these keys to the save file.
+The populator rereads the section into the parameter object, then restores the reader position so the mission loader can continue. The same objects write these keys to the save file.
 
 ### 4.1 Keys shared by `TL_Attack` and `SP_Attack`
 
@@ -429,7 +435,7 @@ Source: [FactionProps.cpp:921](../../src/Game/Content/NPCs/FactionProps.cpp#L921
 
 | Key | Type | Meaning |
 |---|---|---|
-| `faction` | string | Reputation group nickname; selects the faction whose list is extended. A faction without a `[FactionProps]` entry makes the following `MarketGood` lines fault (no null check, as in retail). |
+| `faction` | string | Reputation group nickname. Selects the faction whose list is extended. A faction without a `[FactionProps]` entry makes the following `MarketGood` lines fault (no null check, as in the original). |
 | `MarketGood` | string | Repeatable; good nickname (`GetGoodID`) appended to the faction's list. `faction` must precede it in the same section. |
 
 ### 5.3 `missions\empathy.ini` - `[RepChangeEffects]`
@@ -509,12 +515,12 @@ The `[Object]` sections of system files can turn a solar object into an NPC with
 
 ### 7.1 `[mLootProps]`
 
-Describes how many units of a good drop from a destroyed NPC. Always define `default_commodity` and `default_equipment`. The loader uses these fallbacks for unlisted goods without checking whether they exist.
+Describes how many units of a good drop from a destroyed NPC. A good without its own section uses the `default_commodity` or `default_equipment` section. When that section is missing, the good does not drop and the loot generator logs an error once ([SpaceSupport.cpp:404](../../src/Game/Content/SpaceSupport/SpaceSupport.cpp#L404)).
 
 | Key | Type | Default | Meaning |
 |---|---|---|---|
 | `nickname` | id | none | Good nickname (matched against the good of the dropped cargo). |
-| `drop_properties` | float, int, int, int, int, int | 0 for all | Six positional values. Value 0 is a drop chance in percent (stored divided by 100). Values 1-5 are integers consumed by the loot generator ([SpaceSupport.cpp:426](../../src/Game/Content/SpaceSupport/SpaceSupport.cpp#L426)): value 1 a minimum worth (sum of the players' worth) below which nothing drops, value 2 the divisor applied to the excess worth (0 keeps the item count), value 3 a base amount added to the scaled amount, value 4 a cap on that sum (which is also limited by the carried item count), value 5 a cap on the final count after the chance has been applied. These meanings are inferred from the arithmetic of the code that uses the values. The decomp has no names for them. |
+| `drop_properties` | float, int, int, int, int, int | 0 for all | Six positional values. Value 0 is a drop chance in percent (stored divided by 100). Values 1-5 are integers consumed by the loot generator ([SpaceSupport.cpp:426](../../src/Game/Content/SpaceSupport/SpaceSupport.cpp#L426)): value 1 a minimum worth (sum of the players' worth) below which nothing drops, value 2 the divisor applied to the excess worth (0 keeps the item count), value 3 a base amount added to the scaled amount, value 4 a cap on that sum (which is also limited by the carried item count), value 5 a cap on the final count after the chance has been applied (fields `MinWorth`, `WorthPerUnit`, `BonusCount`, `MaxCandidates`, `MaxDrops`). |
 
 ### 7.2 `[PhantomLoot]`
 

@@ -1,6 +1,8 @@
 # DALib
 
-DALib links DACOM components together and gives shared access to the engine, sound, renderer and file system interfaces. The public declarations are in `src/include/DALib/DALib.h`, `Net.h` and `MD5Hash.h`. The implementations are in `src/Engine/DALib/`.
+DALib links DACOM components together and gives shared access to the engine, sound, renderer and file system interfaces. This page documents its startup, the DirectPlay message handling, server-side sending and the list server wrapper, for contributors who change the network transport.
+
+The public declarations are in `src/include/DALib/DALib.h` (with `Core.h`, which it includes), `Net.h` and `MD5Hash.h`. The implementations are in `src/Engine/DALib/`.
 
 At startup, DALib queries SystemContainer for the interfaces and initializes sound, the engine and the effects library. At shutdown it releases global references in a fixed order and retains the last `Release` result between calls to check for outstanding references. Exported type names and static members are unchanged. Interfaces use shared component headers. The open-data descriptor retains its own size.
 
@@ -10,15 +12,15 @@ At startup, DALib queries SystemContainer for the interfaces and initializes sou
 
 On the server, `CDPClientProxy::Send` queues a copy of each message. `SendMsgs` (`0x065c3730`) sends the queue in blocks.
 
-- Whole messages are packed into a batch of up to `0x400` bytes. A message that does not fit sends the batch first.
-- The server sends compressed data only when compression does not increase the block size. Blocks under `0x20` bytes always go out uncompressed.
+- Whole messages are packed into a batch of up to `0x400` bytes. When a message does not fit, `SendMsgs` sends the batch first.
+- A block goes out deflated when it has at least `0x20` bytes and deflating does not make it larger, otherwise raw.
 - The protocol has no compression flag. The client tries to decompress each block into a `0x7fff`-byte buffer. If decompression fails, it uses the original bytes.
-- A message larger than a batch goes out on its own. From `0x7fff` bytes it goes out raw. Below that it goes out deflated or raw as above, preceded by a zero-length send of the empty batch. Every message of `0x401..0x7ffe` bytes therefore follows a zero-length send.
+- A message larger than a batch goes out on its own. From `0x7fff` bytes it goes out raw. Below that it goes out deflated or raw as above, preceded by a zero-length send of the empty batch.
 - Each send updates the proxy's connection flag. A failure clears the flag permanently. After one failed send the proxy sends nothing more, while `Send` keeps queueing and counting.
-- The proxy removes messages from the queue before sending. A failed send loses the entire batch or individual message.
+- A message leaves the queue when it is added to a batch or sent on its own, whatever the send returns, so a failed send loses the whole batch or the message.
 
 ## GUN wrapper and MD5
 
-`CGunWrapper` (`src/Engine/DALib/GunWrapper.cpp`) is the game's side of the list server library `gundll.dll`. It loads the library from the path it is given, obtains the class factory with `DllGetClassObject`, creates the connection (`IGunConnection`), calls `Initialize` and `Connect`, and in status 2 asks for `IGunHost` and `IGunBrowser`. `Update` reconnects in status 3 and 4, with a pause of 10 s only after a `Connect` that fails at once; it has no time-out. Its `Read` ignores every message. The destructor releases the interfaces, disconnects, and frees the library synchronously on the calling thread, and `Shutdown` is a no-op (retail's worker-thread shutdown hung process exit; see CB-190 in [retail_bugs_fixed.md](../retail_bugs_fixed.md)). The interfaces, with the names of the original where they are known, are declared in `src/include/GunDll/GunDll.h`, which `Net.h` includes. The library itself is in `src/Network/GunDll`; see [gundll.md](gundll.md).
+`CGunWrapper` (`src/Engine/DALib/GunWrapper.cpp`) is the game's side of the list server library `gundll.dll`. It loads the library from the path it is given, obtains the class factory with `DllGetClassObject`, creates the connection (`IGunConnection`), calls `Initialize` and `Connect`, and in status 2 asks for `IGunHost` and `IGunBrowser`. `Update` reconnects in status 3 and 4, with a pause of 10 s only after a `Connect` that fails at once; it has no time-out. Its `Read` ignores every message. The destructor releases the interfaces, disconnects, and frees the library synchronously on the calling thread, and `Shutdown` is a no-op (the original's destructor hands the release to a worker thread, which can hang process exit; see CB-190 in [retail_bugs_fixed.md](../retail_bugs_fixed.md)). The interfaces, with the names of the original where they are known, are declared in `src/include/GunDll/GunDll.h`, which `Net.h` includes. The library itself is in `src/Network/GunDll`; see [gundll.md](gundll.md).
 
 CMD5Hash (retail: MD5Hash) is exported as a class. The special members and accessors that the header defines keep the exports for the consumer modules. DALib provides the remaining bodies.

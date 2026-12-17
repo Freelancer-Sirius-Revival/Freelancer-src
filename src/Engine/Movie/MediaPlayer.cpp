@@ -1,8 +1,8 @@
 // The seven exported MediaPlayer functions of movie.dll and the module state they share.
 //
 // PlayMovie hands off to BuildAndRunWmAsfGraph (MoviePlayer.cpp) for the DirectShow path, or to the
-// MCI player of Approach2Player.cpp when the approach flag is 2. UpdateMovie reports whether the
-// movie is over, and Movie_ReleaseComAndRestoreWndProc tears the graph down and restores the
+// MCI player of Approach2Player.cpp when the approach flag is 2. UpdateMovie returns true while the
+// movie plays, and Movie_ReleaseComAndRestoreWndProc tears the graph down and restores the
 // window procedure. Declared in MediaPlayer.h.
 //
 // Retail: movie.dll, namespace MediaPlayer.

@@ -1,9 +1,9 @@
 # Third-party libraries
 
-Freelancer 1.1 and the decomp sometimes use different versions of the same library.
-The following comparisons cover local changes that can affect network packets, files,
-physics or script results. See the [module notes](re/) for implementation details and
-[behavioural differences](deviations.md) for observed effects.
+This page lists the third-party libraries of Freelancer 1.1 and of the decomp, the version
+each uses, the decomp's local changes that can affect network packets, files, physics or
+script results, and the licence notices. The [module notes](re/) give implementation details
+and the [behavioural differences](deviations.md) the observed effects.
 
 ## Summary
 
@@ -25,7 +25,7 @@ DALib's network codec `DPNetCodec` (`src/Engine/DALib/DPNetCodec.cpp`) holds one
 - Compression runs only on the server. `CDPClientProxy::SendMsgs` (`src/Engine/DALib/DPClientProxy.cpp`) packs queued messages into blocks of up to 0x400 bytes (a larger message below 0x7fff bytes forms its own block; one of 0x7fff bytes or more goes out raw), deflates each block and sends the deflated bytes when they are not longer than the block, the raw block otherwise. The bytes go into the DirectPlay packets to the client.
 - Decompression runs on the client. `CDPClient::DispatchMsgs` (`src/Engine/DALib/DPClient.cpp`) inflates every received block into a 0x7fff-byte buffer and passes the raw block on when `inflate` does not return `Z_STREAM_END`.
 
-Only the network code calls zlib. The game never uses the DLL's gz or MiniZip functions for saves, archives or other files.
+Only the network code calls zlib. The game uses none of the DLL's gz or MiniZip functions.
 
 ### Retail
 
@@ -39,12 +39,12 @@ Only the network code calls zlib. The game never uses the DLL's gz or MiniZip fu
 
 Upstream: the files in `src/ThirdParty/zlib/vendor` are those of the zlib 1.3.1 release (`zlib-1.3.1.tar.gz`, MiniZip from its `contrib/minizip`) without changes. The local files are outside `vendor`: `zlib.def`, `ZlibVersion.c` and `zlib.rc`.
 
-Both versions produced identical compressed bytes and return codes for 19,848 test inputs
-ranging from 32 to 32,766 bytes. The sample included random data, zeros, text, binary records,
-low-entropy data and repeated bytes. The test used the game's call sequence and output sizes.
-Each library decompressed the other's output correctly, and both servers made the same choice
-between raw and compressed blocks. On the client, both versions accept a raw block as compressed
-data only if it forms a complete zlib stream with a matching Adler-32 checksum.
+| Inputs, with the game's call sequence and output sizes | Result |
+|---|---|
+| 19,848 inputs of 32 to 32,766 bytes: random data, zeros, text, binary records, low-entropy data and repeated bytes | Identical compressed bytes and return codes. Each library inflates the other's output. Both servers make the same choice between raw and compressed blocks. |
+
+On the client, both versions accept a raw block as compressed data only if it forms a complete
+zlib stream with a matching Adler-32 checksum.
 
 ### Licence notice
 
@@ -66,7 +66,7 @@ Freelancer builds only two shapes this way.
 - the default part, a pyramid of five points (`PhyArch::GetDefaultPart`, `src/Game/Common/Physics/PhySys.cpp`);
 - the box phantom, eight corners from the half extents (`PhySys::CreatePhantom`, `src/Game/Common/Physics/Phantom.cpp`).
 
-The collision hulls of ships, stations and other objects come precompiled in the `.sur` files and are copied as stored (`src/Game/Common/Physics/PhyArch.cpp`). They do not pass through qhull. qhull's error reports go to `ivp_message` (`src/ThirdParty/IVP/ivp_utility/ivp_message_router.cpp`).
+The collision hulls of ships, stations and other objects are precompiled in the `.sur` files and copied as stored, without qhull (`src/Game/Common/Physics/PhyArch.cpp`). qhull's error reports go to `ivp_message` (`src/ThirdParty/IVP/ivp_utility/ivp_message_router.cpp`).
 
 ### Retail
 
@@ -87,7 +87,7 @@ Upstream: every source file in `src/ThirdParty/qhull/vendor` differs from the qh
 - Messages: most error reports go to `ivp_message` (declared in `mem.h`) in place of `fprintf(qh ferr, ...)`. `qh_errexit` skips the report when `qh ferr` is null, which it is for the game's calls.
 - The version string.
 
-Both versions pass the same two option strings to qhull. Source comments identify each modified function.
+Both versions pass the same two option strings to qhull.
 
 ### Licence notice
 
@@ -139,13 +139,13 @@ See [floating-point differences](deviations.md#floating-point-edge-cases-and-x87
 
 ### Open points
 
-- Lua 3.2.2 fixes two faults of 3.2: `lua_settable` (`lapi.c`) reserves stack space for a tag method call, and `str_checkname` (`lparser.c`) reads the constant after the call that can move the constant table. The decomp keeps both. Whether retail's copies have them is not examined. The first matters only when the Lua stack is full, the second only when a name constant grows the table while a script is parsed; the shipped scripts are bytecode and are not parsed.
+- Lua 3.2.2 fixes two bugs of 3.2: `lua_settable` (`lapi.c`) reserves stack space for a tag method call, and `str_checkname` (`lparser.c`) reads the constant after the call that can move the constant table. The decomp keeps both. Whether retail's copies have them is not examined. The first matters only when the Lua stack is full, the second only when a name constant grows the table while a script is parsed; the shipped scripts are bytecode and are not parsed.
 
 ## Ipion Virtual Physics (IVP)
 
 ### Purpose
 
-IVP simulates the rigid bodies, detects collisions, computes friction and answers ray and sphere queries. The game reaches it through `PhySys`; see [re/common_physys.md](re/common_physys.md).
+IVP simulates the rigid bodies, detects collisions, computes friction and answers ray and sphere queries. The game calls it through `PhySys`; see [re/common_physys.md](re/common_physys.md).
 
 ### Retail
 
@@ -173,12 +173,12 @@ None. `src/ThirdParty/IVP` has no licence file, and the file headers carry no th
 
 ## Replacement libraries and system components
 
-- **Direct3D 9 in place of Direct3D 8.** Retail's render pipeline `rp8.dll` draws through Direct3D 8. The decomp's `RP9.dll` does the same work on Direct3D 9 and answers the same interfaces; see [re/rp9.md](re/rp9.md).
-- **D3DX 8.1 and IJG libjpeg in `rp8.dll`.** Retail's renderer links D3DX 8.1 statically (it imports no `d3dx8.dll`; strings such as `D3DXERR_INVALIDDATA`). D3DX brings the IJG JPEG library: `Copyright (C) 1996, Thomas G. Lane` and the version `6a  7-Feb-96`. The decomp replaces these functions with `src/Engine/RP9/Image.cpp`; see [re/rp9.md](re/rp9.md) and [re/render.md](re/render.md).
+- **Direct3D 9 in place of Direct3D 8.** Retail's render pipeline `rp8.dll` draws through Direct3D 8. The decomp's `RP9.dll` implements the same interfaces on Direct3D 9; see [re/rp9.md](re/rp9.md).
+- **D3DX 8.1 and IJG libjpeg in `rp8.dll`.** Retail's renderer links D3DX 8.1 statically (it imports no `d3dx8.dll`; strings such as `D3DXERR_INVALIDDATA`). D3DX contains the IJG JPEG library: `Copyright (C) 1996, Thomas G. Lane` and the version `6a  7-Feb-96`. The decomp replaces these functions with `src/Engine/RP9/Image.cpp`; see [re/rp9.md](re/rp9.md) and [re/render.md](re/render.md).
 - **C runtime and standard library.** Retail's modules import `MSVCRT.dll` and `MSVCP60.dll`, the runtime and standard library of Visual C++ 6. The decomp uses the current UCRT and standard library; [crt_compat.md](crt_compat.md) lists where it reproduces the old behaviour.
 - **MFC.** Retail's `FLServer.exe` imports `MFC42.DLL`, the MFC of Visual C++ 6. The decomp's `FLServer.exe` links MFC dynamically (`UseOfMfc` Dynamic in `src/FLServer/FLServer.vcxproj`) and imports `mfc140.dll`.
 - **Regular expressions of the server's chat commands.** Retail's `server.dll` links the GRETA regular expression library statically; the decomp uses `std::wregex` ([deviations.md](deviations.md), "Server.dll: chat commands on std::wregex instead of GRETA").
-- **SDK headers.** `src/include/SDK/D3D8Min.h`, `DPlay8Min.h` and `DSound8.h` are decomp-only headers in place of the DirectX 8 SDK headers: `D3D8Min.h` defines the D3D8 names on top of the Windows SDK's `d3d9.h`, `DPlay8Min.h` holds the DirectPlay 8 definitions that DALib, the list server library and the list server use, and `DSound8.h` includes the Windows SDK's DirectSound header with `DIRECTSOUND_VERSION` 0x0800. `src/include/SDK/DwSharedMem.h` stands in for the header of the Dr. Watson (`dw15.exe`) SDK, which the Windows SDK does not ship.
+- **SDK headers.** `src/include/SDK/D3D8Min.h`, `DPlay8Min.h` and `DSound8.h` are decomp-only headers in place of the DirectX 8 SDK headers: `D3D8Min.h` defines the D3D8 names on top of the Windows SDK's `d3d9.h`, `DPlay8Min.h` holds the DirectPlay 8 definitions that DALib, the list server library and the list server use, and `DSound8.h` includes the Windows SDK's DirectSound header with `DIRECTSOUND_VERSION` 0x0800. `src/include/SDK/DwSharedMem.h` replaces the header of the Dr. Watson (`dw15.exe`) SDK, which the Windows SDK does not ship.
 - **CryptoAPI.** Retail's `gundll.dll` calls the Windows CryptoAPI (`CryptAcquireContextA`, `CryptImportKey`, `CryptEncrypt`, `CryptDecrypt` and others) and has no cryptographic code of its own. The rebuilt `gundll.dll` calls the same functions in `src/Network/GunDll/Crypto.cpp`.
 
 ## Unmodified libraries and original binaries

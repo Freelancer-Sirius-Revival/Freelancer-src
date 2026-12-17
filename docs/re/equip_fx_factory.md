@@ -1,6 +1,6 @@
 # EquippedObj: client equipment FX
 
-Each ship or solar on the client has a list of `CClientEquip` wrappers, one per equipment item (`+0xb8`, count at `+0xbc`). The game object is `CClientGameobj` (`src/Freelancer/Client/Space/Objects/GameObj.h`, `src/Freelancer/Client/Space/Objects/GameObj.cpp`; `Client\Space\EquippedObj.cpp` in the original). The wrappers react to equipment events (firing, a hit, switching on), are updated every frame, and play sounds, lights and particles.
+Each ship or solar on the client has a list of `CClientEquip` wrappers, one per equipment item (`+0xb8`, count at `+0xbc`). The game object is `CClientGameobj` (`src/Freelancer/Client/Space/Objects/GameObj.h`, `src/Freelancer/Client/Space/Objects/GameObj.cpp`; `Client\Space\EquippedObj.cpp` in the original). The wrappers handle equipment events (firing, a hit, switching on), are updated every frame, and play sounds, lights and particles. This page documents the wrapper factory, the wrapper classes and the firing chain.
 
 Decomp files, under `src/Freelancer/Client/Space/`:
 
@@ -51,7 +51,7 @@ The tradelane wrapper holds two `AnimDB::VChannel`s. They are registered every f
 
 ## Lights
 
-Equipment lights enter the common effects hierarchy (`CEffectBase`), go through the shared batch of screen quads, and are drawn by their own class `CCliEquipLight` (effect bucket `0x2e`). The decomp has no separate light driver. The `Light` wrapper reacts to the events `0xa`, `0xb` and `0xc`, and a separate call activates it.
+Equipment lights are part of the common effects hierarchy (`CEffectBase`), use the shared batch of screen quads, and are drawn by their own class `CCliEquipLight` (effect bucket `0x2e`). The decomp has no separate light driver. The `Light` wrapper handles the events `0xa`, `0xb` and `0xc`, and a separate call activates it.
 
 ## Firing chain
 
@@ -66,5 +66,5 @@ On the client, `CClientEquippedObj::ShipHandleEquipUpdate` calls `CClientEquippe
 
 ## Known gaps
 
-- The client deducts ammunition from the player's inventory after each shot (`CCliLauncherFX::TryFire`, through `RemovePlayerEquip` in `Core/Player.cpp`).
-- Function comments in `ClientEquipFX.cpp`, `CliLauncher.cpp`, `GameObj.cpp` and `EquippedObj.cpp` document remaining differences from the original. See [fixed defects](../retail_bugs_fixed.md) and [preserved defects](../retail_bugs_kept.md).
+- When the player's ship fires a munition that requires ammo, the client removes the rounds of one shot from the player's inventory (`CCliLauncherFX::TryFire`, through `RemovePlayerEquip` in `Core/Player.cpp`).
+- Function comments in `ClientEquipFX.cpp`, `CliLauncher.cpp`, `GameObj.cpp` and `EquippedObj.cpp` document remaining differences from the original. See [fixed bugs](../retail_bugs_fixed.md) and [kept bugs](../retail_bugs_kept.md).

@@ -5,14 +5,14 @@ icon: economy
 order: 9
 guides: [netcode-authority, engine-and-light-upgrades]
 ---
-[[CGoodInfo]] defines each good once. [[BaseData]] and [[MarketGoodInfo]] track local prices and stock at each base. The client's NeuroNet dealer screens display the market and send purchase, cargo and credit updates to the server. In multiplayer, the server calculates the purchase price and updates inventory and credits in [[PlayerData]].
+[[CGoodInfo]] defines each good once. [[BaseData]] and [[MarketGoodInfo]] track local prices and stock at each base. The client's NeuroNet dealer screens display the market and send purchase, cargo and cash requests to the server. In multiplayer, the server calculates the purchase price and updates inventory and credits in [[PlayerData]].
 
 ## Entry points
 - [[CGoodInfo]]: category, archetype, base price, ship package extras and bundled ammunition.
 - [[GoodList::FindByID]]: looks up a good by ID.
 - [[BaseData]]: rooms and market at one base.
 - [[MarketGoodInfo]]: local price after applying the base multiplier, stock limits and buy/sell rules.
-- [[CNNInventory::BuyFromDealer]]: handles purchases on the dealer screen.
+- [[CNNInventory::BuyFromDealer]]: limits a purchase to the dealer's stock, updates the local count and sends the purchase requests.
 - [[ClientMarketGetPrice]]: the price the client shows for a good at a base.
 - [[PlayerData::AdjustCash]]: updates the player's balance on the server.
 - [[AntiCheat::CashChange]]: checks multiplayer purchase prices.

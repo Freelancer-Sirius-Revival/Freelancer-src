@@ -12,15 +12,15 @@ Written and read by the `Story` controller ([Story.cpp:373](../../src/Game/Conte
 
 | Key / entry | Values (positional) | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|---|
-| `ship_bought` | 0 | bool (`true`/`false`) | false | The player has bought a new ship (reputation hack flag). | [L447](../../src/Game/Content/Missions/Story.cpp#L447) |
+| `ship_bought` | 0 | bool (`true`/`false`) | false | Set when the player buys a ship in story stages 15 to 22 or accepts Mission 7. The first such purchase sets the reputation with `[Story] ship_purchase_reputation_group` when `[Story] ship_purchase_sets_reputation` is true. | [L447](../../src/Game/Content/Missions/Story.cpp#L447) |
 | `Mission` | 0: controller name<br>1: path (only `GenericMission`) | str | `No_Mission` | Name of the story mission controller to create on load: `Mission_01a`, `Mission_01b`, `Mission_02` .. `Mission_13`, `GenericMission`, or `No_Mission` (no mission). For `GenericMission` value 1 is the mission script path (see [missions.md](missions.md#file-locations-and-loading-order)). **The writer emits only value 0**, so a saved `GenericMission` loses its path. Unknown names silently leave the mission without a controller. | [L406](../../src/Game/Content/Missions/Story.cpp#L406) |
 | `MissionNum` | 0: story stage number | int | 0 | Current story stage (0..42; see [stage names](missions-support.md#story-stage-names)). Reading this key sends `PLAYER_LOAD` and `MISSION_START` to the story mission. Written only if a mission is active or the stage is not 0. | [L425](../../src/Game/Content/Missions/Story.cpp#L425) |
 | `delta_worth` | 0 | float | -1.0 | Absolute net worth target (cash plus assets) for the next story mission (`-1` = none). | [L442](../../src/Game/Content/Missions/Story.cpp#L442) |
-| `debug` | 0 | bool | false | Story debug flag. | [L451](../../src/Game/Content/Missions/Story.cpp#L451) |
+| `debug` | 0 | bool | false | Story debug flag. Read and written back; no other code uses it. | [L451](../../src/Game/Content/Missions/Story.cpp#L451) |
 
-Written format: `[StoryInfo]`, `ship_bought = true|false`, optional `Mission = <name>`, `MissionNum = <n>`, `delta_worth = <float>`, then `debug = 0|1`.
+Written format: `[StoryInfo]`, `ship_bought = true|false`, then `Mission = <name>`, `MissionNum = <n>` and `delta_worth = <float>` when a mission is active or the stage is not 0, then `debug = 0|1`.
 
-After missions 1 to 5, 7 and 8, the game adds the configured gain to the player's current net worth and saves the total in `delta_worth`. A positive gain keeps that saved target on reload. Setting the corresponding `[Story] next_mission_worth` entry to zero skips the wait, including in an existing free-flight save.
+After missions 1 to 5, 7 and 8, `CStory` stores the player's net worth plus the mission's `[Story] next_mission_worth` gain in `delta_worth` and starts the next mission once the net worth reaches that value and no other mission is active. With a gain of 0 the next mission starts without waiting, also when a free-flight save is loaded. With a positive gain a loaded save keeps its saved target.
 
 ## `[Mission01aSave]`, `[Mission01bSave]`
 
@@ -37,8 +37,8 @@ Content player state ([ContentPlayerState.cpp:276](../../src/Game/Content/Core/C
 | Key / entry | Values (positional) | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|---|
 | `locked_gate` | 0: gate id | uint | none | Registers a gate lock for this player (repeatable). | [ContentPlayerStateLoad.cpp:298](../../src/Game/Content/Core/ContentPlayerStateLoad.cpp#L298) |
-| `vnpc` | 0..3 | uint | none | A virtual NPC record `base id, npc id, ?, ?` (read as four unsigned numbers; the writer appends `; <base nickname>, <npc name>` as a comment after the numbers). | [ContentPlayerStateLoad.cpp:303](../../src/Game/Content/Core/ContentPlayerStateLoad.cpp#L303) |
-| `rumor` | 0, 1 | uint | none | A rumor the player has heard: two unsigned numbers (roles not named in the source). | [ContentPlayerStateLoad.cpp:332](../../src/Game/Content/Core/ContentPlayerStateLoad.cpp#L332) |
+| `vnpc` | 0..3 | uint | none | A virtual NPC record `base id, npc id, talk count, mission state` (read as four unsigned numbers; the writer appends `; <base nickname>, <npc name>` as a comment after the numbers). | [ContentPlayerStateLoad.cpp:303](../../src/Game/Content/Core/ContentPlayerStateLoad.cpp#L303) |
+| `rumor` | 0, 1 | uint | none | A rumor the player has heard: rumor id and count. | [ContentPlayerStateLoad.cpp:332](../../src/Game/Content/Core/ContentPlayerStateLoad.cpp#L332) |
 | `can_dock` | 0 | bool | per-state default | Player docking allowed (`Act_PlayerCanDock`). | [ContentPlayerStateLoad.cpp:312](../../src/Game/Content/Core/ContentPlayerStateLoad.cpp#L312) |
 | `dock_exception` | 0: object id | uint | none | Exception to `can_dock` (repeatable). | [ContentPlayerStateLoad.cpp:316](../../src/Game/Content/Core/ContentPlayerStateLoad.cpp#L316) |
 | `can_tl` | 0 | bool | per-state default | Trade lanes allowed (`Act_PlayerCanTradelane`). | [ContentPlayerStateLoad.cpp:321](../../src/Game/Content/Core/ContentPlayerStateLoad.cpp#L321) |
@@ -49,7 +49,7 @@ Content player state ([ContentPlayerState.cpp:276](../../src/Game/Content/Core/C
 | `total_time_played` | 0 | float | 0 | Statistic (seconds). | [ContentPlayerStateLoad.cpp:105](../../src/Game/Content/Core/ContentPlayerStateLoad.cpp#L105) |
 | `sys_visited` / `base_visited` / `holes_visited` | 0: id | uint | none | Visited system / base / jump hole ids; duplicates are ignored (repeatable). | [ContentPlayerStateLoad.cpp:110](../../src/Game/Content/Core/ContentPlayerStateLoad.cpp#L110) |
 
-Unknown keys of `[mPlayer]` are handed to the statistics reader and ignored. After loading, the player rank and "money needed for next rank" are recalculated from the toughness table ([missions-support.md](missions-support.md#ptoughini)).
+The loader ignores other `[mPlayer]` keys. After loading, the player rank and "money needed for next rank" are recalculated from the toughness table ([missions-support.md](missions-support.md#ptoughini)).
 
 ## `[locked_gates]`
 
@@ -71,7 +71,7 @@ Written by `CMissionScript::SaveMissionState` ([MissionScript.cpp:1588](../../sr
 | `mission_accepted` | 0 | bool/int (`1`/`0` written) | - | Marks the player's active mission. On load, `true` rejoins the mission as a group and notifies the story controller. | [L1685](../../src/Game/Content/Missions/MissionScript.cpp#L1685) |
 | `att_clamp` | 0 | bool (`true`/`false`) | - | Random-population attack clamp. | [L1699](../../src/Game/Content/Missions/MissionScript.cpp#L1699) |
 | `tradelane_attacks` | 0 | bool | - | Trade-lane attacks enabled. | [L1705](../../src/Game/Content/Missions/MissionScript.cpp#L1705) |
-| `scan_clamp` | 0 | bool | - | Scan clamp. | [L1710](../../src/Game/Content/Missions/MissionScript.cpp#L1710) |
+| `scan_clamp` | 0 | bool | - | Scan clamp: while set, patrol cargo-scan routes pick no scan target (`CCargoScanRoute::FindScanTarget`). Set when the player accepts the mission offer and cleared when the mission ends. | [L1710](../../src/Game/Content/Missions/MissionScript.cpp#L1710) |
 | `gcs_clamp` | 0 | bool | - | GCS clamp. | [L1715](../../src/Game/Content/Missions/MissionScript.cpp#L1715) |
 | `random_pop` | 0 | bool | - | Random population enabled. | [L1720](../../src/Game/Content/Missions/MissionScript.cpp#L1720) |
 | `hostile_clamp` | 0 | bool | - | Hostile clamp (written with a trailing space: `hostile_clamp = false `). | [L1725](../../src/Game/Content/Missions/MissionScript.cpp#L1725) |

@@ -8,7 +8,7 @@ subjects: [data-files-and-archetypes, equipment-and-weapons]
 The loader selects a class by INI section name. All objects created from that section share one archetype. The client adds a companion object for models and sounds.
 
 ## Classes
-- [[Archetype::CRootArchetype]] (data): handles shared keys such as nickname, model, type, names, hit points, mass and explosion. Loads models and collision surfaces.
+- [[Archetype::CRootArchetype]] (data): reads shared keys such as nickname, model, type, names, hit points, mass and explosion. Loads models and collision surfaces.
 - [[Archetype::CAsteroidArchetype]] (physics): adds a detection radius, an explosion offset and a recharge time.
 - [[Archetype::CDynamicAsteroidArchetype]] (physics): an asteroid object type with no values of its own.
 - [[Archetype::CEqObjArchetype]] (station): adds collision groups, shield links, fuses and docking spheres.

@@ -1,6 +1,6 @@
 # `.thn` scene schema
 
-Thorn executes each `.thn` file as Lua 3.2 source or bytecode. Scripts define an `entities` table and can supply `duration` and `events`. Saving a scene always produces Lua text. VM integration, the shared load context, native objects and factories are described in [thorn.md](thorn.md).
+This page documents the schema of `.thn` scene scripts as Thorn loads and saves them. Thorn executes each `.thn` file as Lua 3.2 source or bytecode. Scripts define an `entities` table and can supply `duration` and `events`. Saving a scene always produces Lua text. VM integration, the shared load context, native objects and factories are described in [thorn.md](thorn.md).
 
 ## Binary header
 
@@ -165,7 +165,7 @@ param_curve = {
 }
 ```
 
-Each point contains four unnamed numbers. The format leaves the meaning of the last two unspecified, so avoid labelling them as tangents. Set `CLSID` to the registered DACOM factory name.
+Each point contains four unnamed numbers. The meaning of the last two is not known. Set `CLSID` to the registered DACOM factory name.
 
 Curve factory names: `CatmullRomPCurve`, `ThornParamCurve`, `LinearPCurve`, `ThornLPCurve`, `SmoothPCurve`, `StepPCurve`, `RampUpPCurve`, `RampDownPCurve`, `BumpOutPCurve`, `BumpInPCurve`, `FreeFormPCurve`.
 
@@ -180,6 +180,6 @@ For MOTION_PATH an explicitly given `path_type` selects the factory; `path_data`
 - `percent1`/`percent2` are aliases on load; saving writes `start_percent`/`stop_percent`.
 - `ik_id` is read when loading IK but is not written to the scene text.
 - `userprops` is saved from the same native string collection that the property read and write operations use.
-- Diagnostic long event names, for example `START_LIGHT_PROPERTY_ANIM`, are not registered as Lua globals in place of the short names from the table above.
+- Diagnostic long event names, for example `START_LIGHT_PROPERTY_ANIM`, are not registered as Lua globals. Scripts use the short names from the table above.
 
-The schema reader is in [ThornLuaLoadParser.cpp](../../src/Engine/Thorn/ThornLuaLoadParser.cpp), the text writer in [ThornSceneSave.cpp](../../src/Engine/Thorn/ThornSceneSave.cpp). The tables on this page describe the data format only.
+The schema reader is in [ThornLuaLoadParser.cpp](../../src/Engine/Thorn/ThornLuaLoadParser.cpp), the text writer in [ThornSceneSave.cpp](../../src/Engine/Thorn/ThornSceneSave.cpp).

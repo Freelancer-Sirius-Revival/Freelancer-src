@@ -322,7 +322,7 @@ namespace AlchemyImpl
                              spawn->Vel);
 
         // CreateMesh with the set's MeshID and MeshName buffer (never null: assigned "" at
-        // construction). The client factory loads the named mesh (EN-020).
+        // construction). The client factory loads the named mesh (CB-176).
         CFXMeshAppearancePropertySet* const set = MeshProps();
         void* const meshIDArg = reinterpret_cast<void*>((std::uintptr_t)set->MeshID);
         void* const meshNameArg = set->MeshName.Buffer;

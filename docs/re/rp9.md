@@ -1,6 +1,6 @@
 # RP9.dll and Direct3D 9 translation
 
-`RP9.dll` translates Freelancer's Direct3D 8 rendering calls to Direct3D 9. It is the only render pipeline in `src/`. It implements the same interfaces as the original `rp8.dll` (`RenderPipeline8B`, `VertexBufferManager`, `RPDraw`, `RPIndexBuffer`, `RPVertexBuffer`, `GammaControl`, `RPTexture`, `AggregateComponent`). It reads the same `[RenderPipeline]` section with the same keys. It registers as the `DirectX9` component (`RP9_COMPONENT_NAME`, priority `0x40000000`). The client, Shading, flmaterials, alchemy, Deformable2, RendComp and ximage request interfaces by IID, independent of the Direct3D version.
+`RP9.dll` translates Freelancer's Direct3D 8 rendering calls to Direct3D 9. It is the only render pipeline in `src/`. This page documents how each Direct3D 8 call of `rp8.dll` maps to Direct3D 9 and where the result differs. It implements the same interfaces as the original `rp8.dll` (`RenderPipeline8B`, `VertexBufferManager`, `RPDraw`, `RPIndexBuffer`, `RPVertexBuffer`, `GammaControl`, `RPTexture`, `AggregateComponent`). It reads the same `[RenderPipeline]` section with the same keys. It registers as the `DirectX9` component (`RP9_COMPONENT_NAME`, priority `0x40000000`). The client, Shading, flmaterials, alchemy, Deformable2, RendComp and ximage request interfaces by IID, independent of the Direct3D version.
 
 Decomp-only settings: `freelancer.exe` passes keys of [decomp_extended.ini](../ini/decomp_extended.md) to RP9 through exported setters (`src/include/Decomp/EngineSettings.h`): the display adapter (`[Graphics] adapter`), multisampling (`[Graphics] multisample_count`), the default magnification, minification and mipmap filters and the anisotropy of every texture stage (`[Graphics] texture_mag_filter`, `texture_min_filter`, `texture_mip_filter`, `max_anisotropy`) and the logging of failed stream source calls (`[Log] stream_source_errors`). With multisampling the swap effect is `DISCARD`. Windowed gamma correction (`WindowGamma.cpp`) is always active in windowed and borderless modes on devices that support pixel shader 2.0.
 
@@ -16,11 +16,11 @@ The [checks for faults in the original](../deviations.md#all-modules-guards-agai
 - `RP9.vcxproj` uses the Windows SDK and links `d3d9.lib`, `windowscodecs.lib`, `ddraw.lib`, `ole32.lib` and `version.lib`. The solution outputs `RP9.dll` to `bin\`, `bin_debug\` or `binasan\`.
 - `RP_DIRECT3D9` (defined in `RP9.vcxproj`) selects the D3D9 branch of `SDK/D3D8Min.h`: `<d3d9.h>` instead of `d3d8.h`, `D3DLIGHT8 = D3DLIGHT9`, `D3DMATERIAL8 = D3DMATERIAL9` (identical layouts, checked by static_assert). `d3d8types.h` and `d3d9types.h` cannot be in one translation unit.
 - `src/Engine/RP9/Image.*` replaces the D3DX functions that `rp8.dll` links statically: `Rp9LoadSurfaceFromMemory`, `Rp9LoadSurfaceFromSurface`, `Rp9GetImageInfoFromMemory`, `Rp9LoadSurfaceFromFileInMemory`, `Rp9CreateTextureFromFileInMemory`, `Rp9CreateCubeTextureFromFileInMemory` and `Rp9SaveSurfaceToFileA`. They decode DDS, TGA and BMP themselves and use Windows Imaging Component for the other formats. No D3DX runtime DLL is needed next to the exe.
-- The error text for an HRESULT comes from `Rp9HrToString` (`Image.cpp`).
+- `Rp9HrToString` (`Image.cpp`) returns the error text for an HRESULT.
 
 ## Render pipeline object and data
 
-- The object layout differs from the original. There are no `0x230C` static_asserts. The raw offsets of RP8 became named fields (`m_ScratchIB` is node +0x14C, `PipelineStates_[14]` is slots +0x354, `m_VBList` and `m_IBList` are +0x22E4 and +0x22F0). Some aliases of RP8 that look like mistakes are kept: `GetPipelineState(0xE)` reads `Ability_[0]`, and `QueryDeviceAbility(0x14)` reads the `Cached` render state 0.
+- The object layout differs from the original. There are no `0x230C` static_asserts. Named fields correspond to the raw offsets of RP8 (`m_ScratchIB` is node +0x14C, `m_PipelineStates[14]` is slots +0x354, `m_VBList` and `m_IBList` are +0x22E4 and +0x22F0). Some aliases of RP8 that look like mistakes are kept: `GetPipelineState(0xE)` reads `m_Ability[0]`, and `QueryDeviceAbility(0x14)` reads the `Cached` render state 0.
 - RP9 preserves the D3D8 layout for the 0x520-byte `GetDeviceInfo` record (`Rp9Identifier8`, `D3DDISPLAYMODE`, `Rp9Caps8` and 4 dwords, `Rp9D3d8Types.h`), the 10-dword mode block, `D3DLIGHT8` and `D3DMATERIAL8`, and `_D3DXIMAGE_INFO` (7 dwords, the layout of D3DX8 and D3DX9).
 - The caches of the render states (256) and the texture stages (8×29) use D3D8 numbering. `Get*` answers exactly as RP8. The translation happens only when sending to the device.
 
@@ -80,6 +80,6 @@ D3D8 returns every mode in one list, in runtime order. D3D9 enumerates per forma
 - Display mode order and indices (see above).
 - The other `D3DCAPS9` dwords (apart from `RasterCaps` and `Caps2`) go into the D3D8 form with their D3D9 bits. RP8 does not read them, and `flconfigdatabase.txt` has no conditions on caps.
 - `WHQLLevel` is whatever D3D9 returns without `D3DENUM_WHQL_LEVEL`.
-- The HRESULT text in the logs comes from `Rp9HrToString` (`Unknown` for unknown codes) instead of D3DX 8.1.
+- The HRESULT text in the logs is that of `Rp9HrToString` (`Unknown` for unknown codes), not that of D3DX 8.1.
 - Texture and cube-map loading: `Image.cpp` picks the format and the mip chain, and D3DX 8.1 does not.
 - `SetPipelineState` with an id outside 0..0xE writes nothing. RP8 writes into arbitrary object memory.

@@ -1,6 +1,6 @@
 ---
-title: Ship position synchronization
-summary: See when clients send ship positions, which players receive them and how the game predicts motion between packets.
+title: Multiplayer ship position updates and dead reckoning
+summary: When the owner's client and the server send UPDATEOBJECT for a ship, which clients receive it, how each receiver predicts motion between two packets, and the decomp fixes CB-137, CB-202 and GA-211.
 cover: media/netcode-ship-updates/cover.svg
 tags: [Multiplayer, Ships, Physics]
 audience:
@@ -19,34 +19,49 @@ symbols:
   - CommonUpdateObjectInfo
   - Server::IServerImpl::PlayerLaunch
   - LaunchPathStart
+  - PaceShipUpdate
+  - CObserver::QueuePositionUpdate
 depends_on: []
 pipeline_test: false
 ---
 
-In multiplayer the player's client simulates its own ship and the server simulates NPCs. Everyone else predicts motion between 28-byte `UPDATEOBJECT` packets using dead reckoning. Two probe experiments make the resulting drift visible. One limits outgoing reports to **one per second**. The other delays incoming NPC updates by **250 ms**. Neither restriction applies in normal play.
+## Scope
+
+This guide documents the multiplayer position updates of ships: when the owner's client sends `UPDATEOBJECT`, what the server checks and forwards, when the server sends NPC positions to each client, and how a receiver predicts motion between two packets. It is for contributors who change the client update code, the server observer or the dead reckoning, and for modders who change the view distances.
+
+| Part | Code | Decomp difference |
+|---|---|---|
+| Update packet | [[SPObjUpdateInfo]], [[CUpdateObjectPacket::Encode]], [[CommonUpdateObjectInfo]] | [CB-137](../retail_bugs_fixed.md#cb-137): the client sends the ship's throttle. |
+| Send timing of the owner's client | [[ClientObjDB_UpdateRemotePhysics]], [[CRemotePhysicsSimulation::CheckForSync]], [[PaceShipUpdate]] | [CB-202](../retail_bugs_fixed.md#cb-202): an update at least every 2 s, after a turn and on engine kill. |
+| Server checks and forwarding | [[Server::IServerImpl::SPObjUpdate]], [[CStarSystem::SPObjUpdate]] | [[AntiCheat::AcceptObjUpdate]] rejects invalid reports and logs speed. |
+| NPC updates per client | [[CObserver::Update]], [[CObserver::ShouldBeVisible]] | The view distances are `[Visibility]` keys in `decomp_extended.ini`. |
+| Prediction on the receiver | [[CRemotePhysicsSimulation]], [[CDeadReckonedVector]] | none |
+| Start position of the server's copy at launch | [[Server::IServerImpl::PlayerLaunch]], [[LaunchPathStart]] | [GA-211](../retail_bugs_fixed.md#ga-211): the copy starts where the client starts the launch path. |
+
+The three fixes are always active and change no packet. CB-137 and CB-202 are also fixed by FLSharp in [Freelancer HD Edition](../hd_edition.md). None of this code runs in single player.
 
 ## Player and NPC simulation ownership
 
 | Ship | On its owner's client | On the server | On every other client |
 |---|---|---|---|
-| A player's ship | Flown: input, engine and physics. Sends `UPDATEOBJECT`. | A copy that follows the owner's updates. Docking and the other players' view distances use this copy. | A copy that follows the updates the server passes on. |
+| A player's ship | Flown: input, engine and physics. Sends `UPDATEOBJECT`. | A copy that follows the owner's updates. Docking and the view distances of the other players use this copy. | A copy that follows the updates the server forwards. |
 | An NPC ship | - | Flown: AI, engine and physics. | A copy that follows the server's updates. |
 
-[[PhySys::RCBegin]] attaches a [[CRemotePhysicsController]] to each remote object's physics body. The server attaches one when a player enters a system ([[CSrvGameObject::EnterSystem]]). The client attaches one to each remote ship, missile, mine, countermeasure and loot crate created by the server ([[IClientImpl::SendServerCreateShip]] for ships). Each physics step, [[CRemotePhysicsController::do_simulation_controller]] predicts the body's position and moves it there. [[PhySys::RCSet]] supplies new samples and [[PhySys::RCEnd]] removes the controller.
+[[PhySys::RCBegin]] attaches a [[CRemotePhysicsController]] to the physics body of every object that another machine simulates. The server attaches one to each player-owned object when it enters a system ([[CSrvGameObject::EnterSystem]]). The client attaches one to each ship, missile, mine, countermeasure and loot object that the server creates ([[IClientImpl::SendServerCreateShip]] for ships). In each physics step [[CRemotePhysicsController::do_simulation_controller]] advances the prediction and moves the body to the predicted position. [[PhySys::RCSet]] passes a received sample to the controller and [[PhySys::RCEnd]] removes it.
 
-The owner's client controls the ship's position throughout flight. The server [logs unusually fast movement](../security.md#player-reports) without sending position corrections to the owner. See [multiplayer authority](#/guide/netcode-authority) for the division of responsibility for hits, collisions and damage.
+The server sends no position correction to the owner's client, so the owner's client alone sets the position of its ship. The server [logs unusually fast movement](../security.md#player-reports) and accepts it. [Multiplayer authority](#/guide/netcode-authority) documents which machine decides hits, collisions and damage.
 
-The server updates AI, guns, fuses and timers within `[Server] object_update_radius` (10,000 m by default) of a player ship. The [NPC creation trail](#/trail/spawning-a-ship) shows how the server and client create their copies.
+The server runs AI, guns, fuses and timers only for objects within `[Server] object_update_radius` (default 10,000 m) of a player ship. The [NPC creation trail](#/trail/spawning-a-ship) shows how server and client create their copies.
 
 ```mermaid
 sequenceDiagram
   participant A as Client A (owner)
   participant S as Server
   participant B as Client B
-  A->>A: sync test every frame
+  A->>A: sync test and pacing every frame
   A->>S: UPDATEOBJECT (own ship)
   S->>S: checks, moves its copy
-  S->>B: UPDATEOBJECT (passed on)
+  S->>B: UPDATEOBJECT (forwarded)
   B->>B: dead reckoning of A's ship
   S->>S: observer update every tick
   S->>B: UPDATEOBJECT (NPC ship)
@@ -55,116 +70,137 @@ sequenceDiagram
   %% anchor B -> IClientImpl::SendCommonUpdateObject
 ```
 
-## Client update packet
+## UPDATEOBJECT packet layout
 
-The client passes an [[SPObjUpdateInfo]] to `IServer::SPObjUpdate`. RemoteServer.dll calls [[CUpdateObjectPacket::Encode]] to serialize the fields.
+The client passes an [[SPObjUpdateInfo]] to `IServer::SPObjUpdate`. `RemoteServer.dll` serializes it with [[CUpdateObjectPacket::Encode]] into 28 bytes.
 
 | Field | Content | On the wire |
 |---|---|---|
 | Packet id | channel 1, number 1: the bytes `01 01` | 2 bytes |
-| `State` | the ship's behavior index | 1 byte |
-| `ObjectID` | the ship's id | 4 bytes |
+| `State` | the ship's behaviour index | 1 byte |
+| `ObjectID` | the ship's ID | 4 bytes |
 | `Position` | world position in metres | 3 floats, 12 bytes |
 | `Orientation` | rotation as a quaternion | 4 bytes: each component times 127, truncated to a signed byte |
-| `ThrottleBits` | the throttle from 0 to 1, 0 while engine kill is on | 1 byte, times 127 like the orientation |
+| `ThrottleBits` | the throttle from 0 to 1, 0 under engine kill | 1 byte, times 127 like the orientation |
 | `Timestamp` | seconds since the client created the ship, the sum of its frame times | a float, 4 bytes |
 
-The original client leaves `ThrottleBits` uninitialised, so other players typically see zero throttle. The decomp fills this byte on every report ([CB-137](../retail_bugs_fixed.md#cb-137)). This fix and the timing changes below follow FLSharp in [Freelancer HD Edition](../hd_edition.md). Both preserve compatibility with original clients and servers.
+The original client never writes `ThrottleBits`, so the field holds stack contents, in practice 0, and other clients set the ship's throttle and engine effects to that value. The decomp sends the ship's throttle ([CB-137](../retail_bugs_fixed.md#cb-137)).
 
-Server updates use the same packet layout ([[CommonUpdateObjectInfo]]), but their timestamps start when the receiving player enters the system. Receivers compare timestamps only for the same object.
+The server sends the same layout ([[CommonUpdateObjectInfo]]) to clients. In a forwarded player update `Timestamp` is the owner's clock. In an NPC update it is the clock of the receiving player's [[CObserver]], which starts when the player enters the system. A receiver compares timestamps only between samples of the same object.
 
-### Update timing
+## Send timing of the owner's client
 
-In multiplayer, [[CSpaceApp::Update]] calls [[ClientObjDB_UpdateRemotePhysics]] each frame. The client feeds its own outgoing updates into a [[CRemotePhysicsSimulation]] to predict what other machines see. [[CRemotePhysicsSimulation::CheckForSync]] compares that prediction with the ship's actual position and orientation.
+In multiplayer [[CSpaceApp::Update]] calls [[ClientObjDB_UpdateRemotePhysics]] every frame. For the player's ship it keeps a [[CRemotePhysicsSimulation]] that receives only the updates the client sends, so it predicts the position that the server and the other clients draw. A new prediction starts at the system origin, so the first frame after the ship is created sends an update.
 
 :::excerpt ClientObjDB_UpdateRemotePhysics
 from: bool const syncDue
 to: GetPlayerConnectionID\(\)\);
-caption: Ship synchronization checks and outgoing movement fields
+caption: The sync test, PaceShipUpdate and the fields of the outgoing update
 :::
 
-`CheckForSync` returns true as soon as one of these tests passes.
+### Sync test in CheckForSync
+
+[[CRemotePhysicsSimulation::CheckForSync]] compares the prediction with the ship's actual position and orientation. It returns true when one of four tests passes, in this order.
 
 | Test | Threshold | Notes |
 |---|---|---|
-| Time since the last sample | more than the backoff | The backoff starts at 5 s and doubles each time this test fires; it returns to 5 s whenever one of the three other tests fires. |
+| Time since the last sample | more than the backoff | The backoff starts at 5 s and doubles each time this test passes. It returns to 5 s when one of the other three tests passes. |
 | Distance between the ship and the predicted position | more than 2 m × scale | |
-| Distance between the ship's X axis and the predicted X axis (unit vectors) | more than 0.5 × scale | 0.5 is the gap between two unit vectors 29 degrees apart. |
-| The same for the Y axis | more than 0.5 × scale | A turn about the X axis shows only here. |
+| Distance between the ship's X axis and the predicted X axis (unit vectors) | more than 0.5 × scale | 0.5 is the distance between two unit vectors 29 degrees apart. |
+| The same for the Y axis | more than 0.5 × scale | A turn about the X axis changes only the Y axis. |
 
-The scale depends on the distance between the observer and the object. The client supplies its own position twice, so its scale is always 1. The server uses the observing player's position and the object's position.
+The scale depends on the distance between the two positions the caller passes. The client passes its ship's position twice, so its scale is always 1. The server passes the observing player's position and the object's position ([Sync tolerance by distance](#/guide/netcode-ship-updates?section=sync-tolerance-by-distance)).
 
 :::excerpt CRemotePhysicsSimulation::CheckForSync
 from: if \(m_SimulationTime > m_SyncBackoff\)
 to: blendScale = 10.0;
-caption: Update tolerances and exponential backoff
+caption: The backoff test and the distance scale of the tolerances
 :::
 
 ```mermaid
 flowchart TD
   Frame["Frame: advance the prediction"] --> T{"no sample for longer than the backoff?"}
-  T -- yes --> Dbl["double the backoff"] --> Send["send UPDATEOBJECT"]
-  T -- no --> P{"more than 2 m off?"}
+  T -- yes --> Dbl["double the backoff"] --> Send["return true"]
+  T -- no --> P{"more than 2 m × scale off?"}
   P -- yes --> Reset["backoff back to 5 s"] --> Send
-  P -- no --> X{"X or Y axis more than 0.5 off?"}
+  P -- no --> X{"X or Y axis more than 0.5 × scale off?"}
   X -- yes --> Reset
-  X -- no --> Skip["nothing sent this frame"]
-  Send --> Feed["feed the sample to the prediction"]
+  X -- no --> Skip["return false"]
+  Send --> Feed["after a send: feed the sample to the prediction"]
   %% anchor Frame -> ClientObjDB_UpdateRemotePhysics
   %% anchor T -> CRemotePhysicsSimulation::CheckForSync
   %% anchor Feed -> CRemotePhysicsSimulation::RemoteUpdate
 ```
 
-**Original update timing**
+### CB-202: the update interval doubles during steady flight
 
-- A ship that sits still or flies straight at a constant speed matches the prediction. It sends an update 5 s after the last one, then after 10 s, 20 s, 40 s and so on.
-- During acceleration, braking or turning, the original client sends an update once the prediction error exceeds 2 m or about 29 degrees. It checks every frame, so consecutive frames can both send updates.
-- A new ship's prediction starts at the system origin. The first update normally goes out on the first frame.
+The original client sends an update in every frame in which `CheckForSync` returns true.
 
-:::media media/netcode-ship-updates/update_timeline_pair.png
-caption: Each dot marks a report during the same 50-second flight south from Manhattan. The ship flies straight for 15 s, turns for 10 s, flies straight for 15 s, then toggles engine kill twice, 5 s apart. The unpaced client sends 19 reports with gaps up to 7.8 s (left). The decomp sends 34, with 2 s gaps in straight flight (right).
-alt: Dots cluster at the bend in both tracks. On straight segments the right track has shorter, more regular gaps.
-recipe: tools/harnesses/fl_probe/scenarios/scene_netcode_updates.ini
-:::
+- A ship that is stationary or flies straight at constant speed matches the prediction, so it sends updates 5 s, 10 s, 20 s, 40 s and so on apart.
+- While the ship accelerates, brakes or turns, the client sends an update when the prediction error exceeds 2 m or about 29 degrees. The test runs every frame, so consecutive frames can both send an update.
 
-### Paced updates
+The copies on the server and the other clients drift from the owner's ship during steady flight, for up to the length of the backoff.
 
-The original client's increasing delays let remote copies drift during steady flight. The decomp adds [[PaceShipUpdate]] as an always-on fix ([CB-202](../retail_bugs_fixed.md#cb-202)). The client schedules a report when the sync test passes, engine kill changes, two seconds have elapsed, or the ship turns past its threshold. It starts checking for a turn 0.25 s after the last report. A scheduled report waits until at least 40 ms have elapsed since the previous send, or 750 ms in a trade lane.
+### CB-202 fix: PaceShipUpdate
+
+[[PaceShipUpdate]] decides whether a frame sends an update. An update is due when:
+
+- `CheckForSync` returns true,
+- engine kill was switched on or off,
+- 2 s have passed since the last update, or
+- the ship has turned by its turn threshold since the last update. This test starts 0.25 s after the last update.
+
+A due update waits until 40 ms have passed since the last update, or 750 ms in a trade lane.
 
 :::excerpt PaceShipUpdate
 from: bool const turned
 to: return block->SendPending \|\| due;
-caption: Four update triggers and the minimum send interval
+caption: The four update conditions and the minimum interval
 :::
 
-[[ShipTurnThreshold]] computes the turn threshold in degrees as `15 × √(top turn rate) / √(radius)`, capped at 30°. The radius is in metres. To calculate top turn rate, divide the mean X and Y `steering_torque` by the mean X and Y `angular_drag` in `shiparch.ini`, then convert radians per second to degrees per second. Nonpositive inputs use the 30° fallback.
+[[ShipTurnThreshold]] returns `15 × √(top turn rate) / √(radius)` degrees, at most 30. The top turn rate is the mean X and Y `steering_torque` divided by the mean X and Y `angular_drag` of the `shiparch.ini` entry, converted from radians to degrees per second. The radius is the ship's radius in metres. When one of the three values is not positive, the threshold is 30 degrees.
 
-The receiver fits a trajectory through three samples. If two arrive only one frame apart, tiny position differences can distort that prediction. The minimum interval separates the samples, and the two-second heartbeat limits drift.
+The receiver fits its prediction through the three newest samples ([dead reckoning](#/guide/netcode-ship-updates?section=dead-reckoning-in-cdeadreckonedvector)). Two samples one frame apart let small position errors distort the fit, so the minimum interval keeps the samples apart. The 2 s interval limits the drift between two updates.
+
+### CB-202 test capture
+
+The probe flies the same 50 s course south from Planet Manhattan once with the original timing and once with [[PaceShipUpdate]]: 15 s straight, 10 s turning, 15 s straight, then engine kill on and off 5 s apart.
+
+| Timing | Updates | Longest gap |
+|---|---|---|
+| Original | 19 | 7.8 s |
+| Decomp | 34 | 2 s in straight flight |
+
+:::media media/netcode-ship-updates/update_timeline_pair.png
+caption: Each dot is one update, labelled with the seconds since the previous update. Left, original timing: gaps up to 7.8 s. Right, decomp: 2 s gaps in straight flight and additional updates in the turn and at engine kill.
+alt: Two overhead tracks with yellow dots. The dots cluster at the bend in both tracks. On the straight segments the right track has shorter, regular gaps.
+recipe: tools/harnesses/fl_probe/scenarios/scene_netcode_updates.ini
+:::
 
 ## Server processing of ship updates
 
-[[ServerThreadProc]] targets 30 ticks per second (`s_ServerFramePeriod` is 1/30 s). At the start of each tick the server processes incoming packets before advancing the simulation.
+[[ServerThreadProc]] runs a server tick every 1/30 s (`s_ServerFramePeriod`). Each tick handles the received packets before it advances the simulation.
 
-[[Server::IServerImpl::SPObjUpdate]] checks the sender and the reported position before moving the ship.
+[[Server::IServerImpl::SPObjUpdate]] drops a report in two cases:
 
-- [[AntiCheat::AcceptObjUpdate]] rejects reports for another ship, non-finite values and orientation quaternions with lengths outside 0.9 to 1.1.
-- [[PlayerData::CheckPositionBound]] destroys the ship if the reported position exceeds `[Server] max_distance_from_origin` (750,000 m by default).
+- [[AntiCheat::AcceptObjUpdate]] rejects a report for an object that is not the sender's ship, with a non-finite position or timestamp, or with an orientation quaternion whose length is outside 0.9 to 1.1.
+- [[PlayerData::CheckPositionBound]] destroys the ship when the reported position is farther than `[Server] max_distance_from_origin` (default 750,000 m) from the system origin.
 
-`AcceptObjUpdate` compares average speed over two seconds and displacement between consecutive updates with cruise speed. It logs values beyond `[AntiCheat] speed_margin` or `teleport_margin` and still accepts the update. These measurements pause during trade lane travel and briefly after launch, lane travel, a jump or landing.
+`AcceptObjUpdate` also compares the average speed over 2 s and the distance between consecutive reports with cruise speed. It logs values above `[AntiCheat] speed_margin` or `teleport_margin` and accepts the report. It does not measure in a trade lane and for 10 s after a launch, a trade lane, a jump or a landing.
 
-[[CStarSystem::SPObjUpdate]] then moves the server's copy of the ship and passes the update on:
+[[CStarSystem::SPObjUpdate]] passes the sample to the server's copy with [[PhySys::RCSet]] and forwards it to every other player in the system.
 
 :::excerpt CStarSystem::SPObjUpdate
 from: PhySys::RCSet
 to: view.SendObjectUpdate
-caption: Server position update and observer notification
+caption: The server's copy receives the sample, then every other player's observer.
 :::
 
-[[CObserver::SendObjectUpdate]] forwards the owner's position, timestamp and throttle unchanged to clients that can see the ship. It updates the observer's prediction even if the ship is out of view.
+[[CObserver::SendObjectUpdate]] forwards position, timestamp and throttle unchanged when the player's client has the ship. It feeds the sample to the observer's prediction in either case.
 
-## Per-client replication
+## Server updates per client in CObserver::Update
 
-The server maintains one [[CObserver]] per player in a system. Each observer uses a [[CRemotePhysicsSimulation]] for each object to predict where that client's copy will be. [[CObserver::Update]] runs after the system simulation.
+The server keeps one [[CObserver]] per player in a system. For each object the observer tracks, a [[CRemotePhysicsSimulation]] predicts the position that the player's client draws. [[CStarSystem::Update]] calls [[CObserver::Update]] after the simulation steps of the tick.
 
 ```mermaid
 flowchart TD
@@ -172,7 +208,7 @@ flowchart TD
   P2 --> P3{"3: for every object the client has"}
   P3 -- out of view --> Gone["DESTROYOBJECT (vanish)"]
   P3 -- owned by a player --> Skip["nothing: its updates come from the owner"]
-  P3 -- NPC, sync test says yes --> Queue["queue it, longest without an update first"]
+  P3 -- NPC, sync test true --> Queue["queue it, longest without an update first"]
   Queue --> P4["4: UPDATEOBJECT for each queued object"]
   P4 --> Feed["feed the sample to the prediction"]
   %% anchor P1 -> CRemotePhysicsSimulation::Doit
@@ -186,91 +222,93 @@ flowchart TD
 :::excerpt CObserver::QueuePositionUpdate
 from: if \(!ShouldBeVisible\(obj\)\)
 to: pending.insert\(where, record\);
-caption: When several NPCs need position corrections, the server updates the one with the oldest prediction first.
+caption: QueuePositionUpdate sends DESTROYOBJECT for an object out of view, skips player-owned objects and sorts the queue by time since the last update, longest first.
 :::
 
-### View distances
+### View distances in ShouldBeVisible
 
-[[CObserver::ShouldBeVisible]] measures distance from the player's ship. The decomp makes the original distances configurable in [`decomp_extended.ini`](../ini/decomp_extended.md#visibility). Increasing them can bring more objects into view and fill the send queue sooner.
+[[CObserver::ShouldBeVisible]] compares the distance between the object and the player's ship with three radii. The keys are in [`decomp_extended.ini`](../ini/decomp_extended.md#visibility); their defaults are the original values.
 
-| Object | Seen within | Key |
+| Object | Visible within | Key |
 |---|---|---|
-| An object no player owns: NPC ships, solars, loot | 2500 m | `[Visibility] npc_view_distance` |
-| Another player's ship and objects | 5000 m | `[Visibility] player_view_distance` |
-| A group mate's ship and objects | 10000 m | `[Visibility] group_view_distance` |
+| An object no player owns: NPC ships, solars, loot | 2,500 m | `[Visibility] npc_view_distance` |
+| Another player's ship and objects | 5,000 m | `[Visibility] player_view_distance` |
+| A group mate's ship and objects | 10,000 m | `[Visibility] group_view_distance` |
 
-When an object moves out of range, the server sends `DESTROYOBJECT` with the reason "vanish". It sends a new creation packet if the object returns. Clients receive damage, comms, explosion, jump and group notifications only for objects in range.
+When an object leaves its radius, the server sends `DESTROYOBJECT` with the kind "vanish", and it creates the object again when it returns. A client receives damage, comm, explosion, jump and group notifications only for objects in range. Larger radii put more objects in view, so a client's send queue reaches the [bandwidth limit](#/guide/netcode-ship-updates?section=bandwidth-limit-per-client) sooner.
 
 :::media media/netcode-ship-updates/view_distances_overview.png
-caption: NPC replication starts within 2,500 m of the player. Other players have a 5,000 m range.
-alt: Overhead view of client and server ship positions near Planet Manhattan.
+caption: Ships near Planet Manhattan, 6 km around the player's ship. Green: the five ships the client has, all within the 2,500 m NPC view distance (yellow). Grey: two NPC ships the server has and the client does not. Cyan: the 5,000 m player view distance.
+alt: Overhead view with a yellow circle of 2,500 m and a cyan circle of 5,000 m around the player. Green markers lie inside the yellow circle, grey markers on or outside it.
 recipe: tools/harnesses/fl_probe/scenarios/scene_netcode_views.ini
 :::
 
-### Distance-based synchronization tolerances
+### Sync tolerance by distance
 
-The server allows larger prediction errors for distant objects. The tolerance multiplier is 1 within 500 m. Beyond that it equals the distance in metres times 0.002, up to 10.
+For an NPC, [[CObserver::QueuePositionUpdate]] passes the position of the player's ship to `CheckForSync`, so the tolerances grow with the distance between the player and the NPC. The scale is 1 up to 500 m and the distance in metres times 0.002 beyond, at most 10.
 
 | Distance from the player's ship | Scale | Position tolerance | Axis tolerance |
 |---|---|---|---|
 | up to 500 m | 1 | 2 m | 0.5 (29 degrees) |
-| 1000 m | 2 | 4 m | 1.0 (60 degrees) |
-| 2000 m | 4 | 8 m | 2.0: never fires |
-| 2500 m (edge of NPC view) | 5 | 10 m | never fires |
-| 5000 m and beyond | 10 | 20 m | never fires |
+| 1,000 m | 2 | 4 m | 1.0 (60 degrees) |
+| 2,000 m | 4 | 8 m | 2.0: never exceeded |
+| 2,500 m (NPC view distance) | 5 | 10 m | never exceeded |
+| 5,000 m and beyond | 10 | 20 m | never exceeded |
 
-The maximum distance between two unit vectors is 2.0. At 2,000 m or farther, turning alone cannot trigger an NPC update. Position error and the timer still can. Each observer sends at most one update per NPC per tick (30 per second).
+Two unit vectors are at most 2.0 apart, so from 2,000 m on a turn alone does not trigger an NPC update; the position test and the backoff still do. An observer sends at most one update per object per tick, 30 per second.
 
-### Bandwidth throttling
+### Bandwidth limit per client
 
-Before sending a create, destroy or update message, the observer checks how many bytes are waiting for that client in the server's proxy and DirectPlay queues. [[CDPClientProxy::UpdateQueueHistory]] samples queued bytes at most once per second and multiplies the last three samples' average by 0.0005. An average of 1,800 bytes gives a score of 0.9, the cutoff for that tick. For example, one sample of 5,400 bytes and two samples of zero reach the same cutoff. Objects waiting longest for an update have priority next tick. The single-player transport always returns 0.
+Before each creation, destruction and update message, [[CObserver::Update]] reads the client's link saturation and ends its work for this tick at 0.9 or more. [[CDPClientProxy::UpdateQueueHistory]] computes the saturation at most once per second: the bytes waiting for the client in the proxy and in the DirectPlay queue, averaged over the last three samples, times 0.0005. An average of 1,800 bytes gives 0.9; one sample of 5,400 bytes and two of 0 give the same. Objects left unsent are first in the next tick's queue, because their time since the last update is the longest. The single-player transport returns 0.
 
-## Client dead reckoning
+## Dead reckoning in CDeadReckonedVector
 
-The receiving client passes each sample to the object's controller. For ships, it also updates the behavior byte and throttle, which controls engine effects.
+The receiving client passes each sample to the object's controller with [[PhySys::RCSet]]. For a ship it also sets the throttle, which the engine effects use, and the behaviour index from `State`.
 
 :::excerpt IClientImpl::SendCommonUpdateObject
 caption: Client processing of UPDATEOBJECT
 :::
 
-[[CRemotePhysicsSimulation::RemoteUpdate]] tracks position and the ship's local X and Y axes in three [[CDeadReckonedVector]] instances.
+[[CRemotePhysicsSimulation::RemoteUpdate]] feeds three [[CDeadReckonedVector]] instances: the position and the ship's local X and Y axes.
 
-- **Motion prediction.** [[CDeadReckonedVector::AddSample]] fits `P(t) = P0 + V*t + A*t*t/2` to the three newest samples. If two coincide or the path turns more than 90 degrees at the middle sample, it extrapolates along the line through the newest two.
-- **Correction after an update.** [[CDeadReckonedVector::Doit]] moves the rendered ship smoothly from its current position onto the revised path. The transition lasts one sample interval, capped at 0.25 s for linear extrapolation.
-- **Rotation reconstruction.** [[CRemotePhysicsSimulation::Doit]] normalises the predicted axes, rebuilds an orthonormal frame and converts it to a quaternion.
-- **Sample timing.** Timestamps determine the spacing between samples. Prediction starts at `t = 0` on receipt, so it excludes network transit time.
+- **Fit.** [[CDeadReckonedVector::AddSample]] fits `P(t) = P0 + V*t + A*t*t/2` through the three newest samples, with `t = 0` at the newest. When two samples have the same position or timestamp, or the path turns by more than 90 degrees at the middle sample, it extrapolates along the line through the newest two.
+- **Correction.** [[CDeadReckonedVector::Doit]] moves the drawn position from its current value onto the new path over one sample interval, at most 0.25 s for a linear extrapolation.
+- **Rotation.** [[CRemotePhysicsSimulation::Doit]] normalises the two predicted axes, builds an orthonormal frame from them and converts it to a quaternion.
+- **Timing.** The timestamps set the spacing of the samples. The prediction starts at `t = 0` when the sample arrives, so it does not include the transit time.
 
-The server runs the same prediction per observer to estimate how far each client's NPC positions have drifted.
+The server runs the same prediction in each observer ([previous section](#/guide/netcode-ship-updates?section=server-updates-per-client-in-cobserver-update)).
 
-### Demonstration with a one-second limit on outgoing reports
+### Test capture: one position report per second
 
-**Only the test run limits the player to one position report per second.** During normal flight, [[PaceShipUpdate]] responds to changes in motion and sends a heartbeat after two seconds without a report. A turn can trigger several reports in a second.
+The probe setting `hold_updates = 1.0` exists only in the test harness. It drops every outgoing `UPDATEOBJECT` sent less than 1 s after the last one that went out. The client does not detect the drop and feeds the dropped sample to its own prediction, so it does not send the update again. The second run uses the same steering inputs with normal timing.
 
-The probe repeats the same steering inputs with `hold_updates = 1.0`. It drops outgoing `UPDATEOBJECT` messages sent less than one second after the last accepted report. It does not force a send every second or change the server tick rate.
+| Run | Distance between client position and server's copy after 5 s of steering |
+|---|---|
+| Normal timing | 1.8 m |
+| At most one report per second | 58.3 m |
 
 :::media media/netcode-ship-updates/trailing_pair.png
-caption: Five seconds into the same steering sequence, the gap measured 1.8 m with normal timing (left) and 58.3 m with the one-second test limit (right).
-alt: Both runs show the same steering sequence. A cyan circle marks the client and an orange square marks the server prediction.
+caption: The player's ship after 5 s of the same steering inputs. Cyan circle: position on the client. Orange square: position of the server's copy. Left, normal timing: 1.8 m apart. Right, at most one report per second: 58.3 m apart.
+alt: Two views of the player's ship from behind with a cyan circle and an orange square. On the right the two markers are 58.3 m apart.
 recipe: tools/harnesses/fl_probe/scenarios/scene_netcode_trailing.ini
 :::
 
 :::media media/netcode-ship-updates/trailing_marker.mp4
-caption: Test run only, capped at one outgoing report per second. Watch the timer reset on each report and the orange server prediction adjust to the turn.
+caption: The run with at most one report per second. The label shows the time since the last report that went out. The orange square is the position of the server's copy; it moves to the ship at each report.
 recipe: tools/harnesses/fl_probe/scenarios/scene_netcode_trailing.ini
 :::
 
-
 ## Latency and lost packets
 
-- **Ordered delivery.** [[CDPClient::Send]] and [[CDPServer::SendTo]] request guaranteed, ordered delivery. If DirectPlay retransmits a lost datagram, later messages wait and may arrive together.
-- **Transit delay.** A remote player's update travels to the server, waits up to 33 ms for a server tick and travels to the receiving client. At 100 m/s, 150 ms of delay puts a ship about 15 m behind its current position.
-- **Prediction during gaps.** Without a new report the receiver continues the last estimated turn or acceleration. The acceleration term grows with time squared. The next report starts a gradual correction.
-- **Bandwidth limits.** When a connection reaches the send queue threshold, the server defers remaining updates and newly visible object records.
+- **Ordered delivery.** [[CDPClient::Send]] and [[CDPServer::SendTo]] send with guaranteed, ordered delivery. When DirectPlay sends a lost datagram again, the later messages wait and can arrive together.
+- **Transit delay.** A player's update reaches another client after the transit to the server, up to 33 ms until the next server tick, and the transit to that client. At 100 m/s a total delay of 150 ms puts the drawn ship 15 m behind the owner's position.
+- **Prediction during gaps.** Without a new sample the receiver continues the last fitted velocity and acceleration, and the acceleration term grows with the square of the time. The next sample starts a correction.
+- **Bandwidth limit.** When a client's link saturation reaches 0.9, the server defers the remaining updates and creations to the next tick.
 
-This second experiment delays **incoming NPC updates** by 250 ms. It uses normal outgoing player reports. The server continues simulating the NPC while the client waits for the delayed samples.
+The probe step `receive_delay` exists only in the test harness. It delays every message the client receives by 250 ms, so the client draws an NPC from samples that are 250 ms old while the server's NPC has moved on.
 
 :::media media/netcode-ship-updates/latency_pair.png
-caption: Incoming delay affects where the client draws an NPC. Both panels follow the same ship before and after the probe adds 250 ms to inbound messages.
+caption: One NPC with its position on the client (cyan circle) and on the server (orange square). Left, local connection: 2.5 m apart. Right, every received message delayed by 250 ms: 20.6 m apart.
 alt: Two views of one NPC with client and server position markers and a world-space distance readout.
 recipe: tools/harnesses/fl_probe/scenarios/scene_netcode_views.ini
 :::
@@ -279,46 +317,52 @@ recipe: tools/harnesses/fl_probe/scenarios/scene_netcode_views.ini
 
 | Event | The owner's client | The server | The other clients |
 |---|---|---|---|
-| Launch | [[SpawnPlayerShip]] creates the ship with a new prediction and a clock at 0; the first update goes out on the first frame. | The ship enters the system as a copy ([[CSrvGameObject::EnterSystem]]), where the client starts the launch (next section). | Get `CREATESHIP` once the ship is within view. |
-| Trade lane | The lane action moves the ship ([trade lane trail](#/trail/riding-a-trade-lane)); updates go on as before, paced at most every 750 ms. | Marks the ship as in a lane, tells Content and the NPC ships, and sends `GOTRADELANE` to the players that see it ([[CStarSystem::NotifyGoTradelane]]); the anti-cheat speed measure pauses. | Mark the ship as in a lane and play the ring effects ([[TradeLaneIClientGoTradelane]]); the ship still moves by its updates. |
-| Docking | The dock behavior flies the ship into the docking sphere ([docking trail](#/trail/docking-at-a-base)). | Lands the ship when its copy is inside the docking sphere ([[CSrvEqObj::ProcessDockQueue]]); `LAND` goes to the owner and to the players that had the ship ([[CObserver::OnObjectLanded]]). | Remove the ship. |
-| Jump | The ship leaves the system. | [[CSrvGameObject::LeaveSystem]] removes the copy's controller; `SYSTEM_SWITCH_OUT` goes to the owner and to the players that had the ship ([[CObserver::OnObjectLeftSystem]]); in the new system the ship enters as a copy again. | Remove the ship. |
-| Death | Gets `DESTROYOBJECT` and switches to the death camera. | `DESTROYOBJECT` with the kind of destruction goes to the owner and to the players that had the ship ([[CObserver::OnObjectDestroyed]]). | Take the object over from the server and play its destruction ([[IClientImpl::SendServerDestroyObject]]). |
-| Out of view | - | `DESTROYOBJECT` with the kind "vanish"; a new create packet when it comes back. | Remove the ship, create it again later. |
+| Launch | [[SpawnPlayerShip]] creates the ship with a new prediction and a clock at 0; the first frame sends an update. | The ship enters the system as a copy ([[CSrvGameObject::EnterSystem]]) at the start position that GA-211 sets. | Receive `CREATESHIP` when the ship is within view. |
+| Trade lane | The lane action moves the ship ([trade lane trail](#/trail/riding-a-trade-lane)); updates continue at most every 750 ms. | Marks the ship as in a lane, notifies Content and the NPC ships, and sends `GOTRADELANE` to the players that have the ship ([[CStarSystem::NotifyGoTradelane]]); the anti-cheat speed measurement pauses. | Mark the ship as in a lane and play the ring effects ([[TradeLaneIClientGoTradelane]]); the ship moves by its updates. |
+| Docking | The dock behaviour flies the ship into the docking sphere ([docking trail](#/trail/docking-at-a-base)). | Lands the ship when its copy is inside the docking sphere ([[CSrvEqObj::ProcessDockQueue]]); sends `LAND` to the owner and to the players that have the ship ([[CObserver::OnObjectLanded]]). | Remove the ship. |
+| Jump | The ship leaves the system. | [[CSrvGameObject::LeaveSystem]] removes the copy's controller; sends `SYSTEM_SWITCH_OUT` to the owner and to the players that have the ship ([[CObserver::OnObjectLeftSystem]]); in the new system the ship enters as a copy again. | Remove the ship. |
+| Death | Receives `DESTROYOBJECT` and switches to the death camera. | Sends `DESTROYOBJECT` with the kind of destruction to the owner and to the players that have the ship ([[CObserver::OnObjectDestroyed]]). | Take the object over from the server and play its destruction ([[IClientImpl::SendServerDestroyObject]]). |
+| Out of view | - | Sends `DESTROYOBJECT` with the kind "vanish", and a new creation packet when the ship is in view again. | Remove the ship and create it again later. |
 
-### Control transfer at launch
+### Launch path at docking rings and stations
 
-At launch, [[Server::IServerImpl::PlayerLaunch]] uses [[CEqObj::LaunchPos]] to find the docking sphere hardpoint on the base's first dockable object. It subtracts the ship's `HpMount` offset and sends the resulting launch point in `LAUNCH`. The client runs [[CLaunchAction::Start]]. The ship's actual starting position depends on the launch facility.
+[[Server::IServerImpl::PlayerLaunch]] reads the launch point from [[Server_GetLaunchPosition]], which calls [[CEqObj::LaunchPos]] on the first dockable object of the base. It subtracts the ship's `HpMount` offset and sends the result in `LAUNCH`. The client runs [[CLaunchAction::Start]].
 
-| Launch object | What the client does | Where the ship starts |
+| Launch object | Client | Start position of the ship |
 |---|---|---|
-| Docking ring (the planets' rings) | Moves the ship along a straight path for 3 s ([[CLaunchAction::do_simulation_controller]]), at 200 m/s slowing to 80 m/s, to 150 m ahead of the launch point. | 240 m behind the launch point, on the ship's z axis. A ring whose archetype has `docking_camera = 0` (none in the stock game) puts the ship at the path's end at once. |
-| Station berth, capital ship (Battleship Missouri is a station) | Gives the ship a launch directive; it waits a moment and flies itself out ([[CLaunchBehavior::Update]]). | At the launch point. |
+| Docking ring (the rings of planets) | [[CLaunchAction::do_simulation_controller]] moves the ship along a straight path for 3 s, from 200 m/s slowing to 80 m/s, to 150 m ahead of the launch point. | 240 m behind the launch point, on the ship's z axis. A ring whose archetype has `docking_camera = 0` (none in the stock game) places the ship at the end of the path at once. |
+| Station berth, capital ship (Battleship Missouri is a station) | Gives the ship a launch directive; [[CLaunchBehavior::Update]] flies it out. | The launch point. |
 
-The original server initializes its copy at the launch point with timestamp 0 ([[CSrvGameObject::EnterSystem]]). At a docking ring, the client actually starts 240 m behind that point. In the first update (0.033 s in this capture), the ship is still 233 m behind. [[CDeadReckonedVector::AddSample]] interprets that difference as a velocity of about −7,000 m/s. The server's copy jumps backwards about 190 m in 0.1 s. Other clients see the same jump because they receive the initial position in `CREATESHIP` followed by the same update.
+### GA-211: the server's copy starts at the launch point
 
-The decomp calls [[LaunchPathStart]] to initialize the server's copy at the same position as the client. The first report now shows forward movement ([GA-211](../retail_bugs_fixed.md#ga-211)).
+The original server creates its copy at the launch point, and [[CSrvGameObject::EnterSystem]] starts its remote correction there with timestamp 0. At a docking ring the client starts the ship 240 m behind that point, and its first update (0.033 s in the capture below) is still 233 m behind. [[CDeadReckonedVector::AddSample]] fits a velocity of about −7,000 m/s through these two samples.
+
+The server's copy moves about 190 m backwards within 0.1 s. The other clients receive the launch point in `CREATESHIP` and then the same update, so they draw the same backward movement. A launch from a station berth or a capital ship starts at the launch point and is not affected.
+
+### GA-211 fix
+
+In multiplayer `PlayerLaunch` creates the copy at [[LaunchPathStart]], the start of the client's launch path: 240 m behind the launch point on the ship's z axis at a docking ring, 150 m ahead of it at a ring with `docking_camera = 0`, the launch point at any other object. `LAUNCH` still carries the launch point. Only the start position of the server's copy and the coordinates in the observers' `CREATESHIP` change; packet order and layout are unchanged.
 
 :::excerpt Server::IServerImpl::PlayerLaunch
 from: LAUNCH above carries the launch point
 to: ClientLaunchStart\(sys
-caption: The server keeps the LAUNCH coordinates and calculates the start of the client's actual path separately.
+caption: LAUNCH keeps the launch point; the server's copy starts at the start of the client's launch path.
 :::
 
-Only the server's starting position and the observer's `CREATESHIP` coordinates change. The launching client receives the usual `LAUNCH` packet, and packet order and layout stay the same. The server skips movement measurements for ten seconds after launch.
+### GA-211 test capture
 
-The probe measured the first three seconds after launch at Planet Manhattan and Newark Station. The initial server position is the one observers receive in `CREATESHIP`.
+The probe records the first 3 s after a launch at Planet Manhattan and at Newark Station. The start of the server's copy is the position the observers receive in `CREATESHIP`.
 
-| Launch | Server copy start | First update from seed | Backwards jump | Max copy error | Observer initial velocity fit |
+| Launch | Start of the server's copy | First update relative to the start | Backward movement | Largest error of the copy | Velocity fitted by an observer |
 |---|---|---|---|---|---|
 | Planet Manhattan's ring | Original (launch point) | 233.4 m behind (at 0.033 s) | 187–194 m in 0.1 s | 212–229 m | -7,008 m/s |
-| Planet Manhattan's ring | Decomp (launch path start) | 6.6 m ahead | None | 11–22 m | 199 m/s |
-| Newark Station's berth | Both | At seed | None | 6–8 m | 0 m/s |
+| Planet Manhattan's ring | Decomp (start of the launch path) | 6.6 m ahead | none | 11–22 m | 199 m/s |
+| Newark Station's berth | Both | at the start | none | 6–8 m | 0 m/s |
 
 ## Single player
 
-In single player, `rpclocal.dll` connects the client and server in one process. Both use the same physics simulation.
+In single player, `rpclocal.dll` connects client and server in one process, and both use the same physics simulation.
 
 - [[ClientObjDB_UpdateRemotePhysics]], [[CObserver::Update]] and [[Server::IServerImpl::SPObjUpdate]] return at once.
-- During `CREATESHIP`, [[CClientShipGameobj::Find]] looks up the server's [[CObject]] by ID. The client wraps this shared instance without exchanging positions.
-- [[CObserver::AddTrackedObject]] marks each object as created immediately. All objects count as visible.
+- During `CREATESHIP`, [[CClientShipGameobj::Find]] looks up the server's [[CObject]] by ID, and the client wraps this shared object without exchanging positions.
+- [[CObserver::AddTrackedObject]] marks each object as created at once, and [[CObserver::ShouldBeVisible]] returns true for every object.

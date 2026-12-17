@@ -75,9 +75,9 @@ One section per character role.
 | `set_gender` | 0 | str | unset (2) | `male` (case-insensitive) = 0; any other word (e.g. `female`) = 1. | [L130](../../src/Game/Content/Bases/GenericScripts.cpp#L130) |
 | `set_posture` | 0 | str | unset (2) | `stand` (case-insensitive) = 0; any other word (e.g. `sit`) = 1. | [L134](../../src/Game/Content/Bases/GenericScripts.cpp#L134) |
 | `set_segment` | 0: segment name | str | unset (0x42) | Must be one of the 66 names below (case-insensitive); an unknown name leaves the segment unset. | [L138](../../src/Game/Content/Bases/GenericScripts.cpp#L138) |
-| `script` | 0: Thorn script file name | str | none | Adds the script to the list of (posture, gender, segment) set by the preceding `set_*` lines. Repeatable. **All three `set_*` keys must come first**: with an unset/unknown value the code indexes beyond its table (undefined behavior, as in retail). Names are not checked for existence. | [L151](../../src/Game/Content/Bases/GenericScripts.cpp#L151) |
+| `script` | 0: Thorn script file name | str | none | Adds the script to the list of (posture, gender, segment) set by the preceding `set_*` lines. Repeatable. **All three `set_*` keys must come first**: with an unset/unknown value the code indexes beyond its table (undefined behavior, as in the original). Names are not checked for existence. | [L151](../../src/Game/Content/Bases/GenericScripts.cpp#L151) |
 
-Valid `set_segment` names ([GenericScripts.cpp:64](../../src/Game/Content/Bases/GenericScripts.cpp#L64)): `FIDGET`, `A01aG`, `A02aG`, `A02cG`, `A02dG`, `A02eB`, `A03aG`, `A04aG`, `C01aR`, `D01aN`, `D01bG`, `D01cG`, `D01dG`, `D01fG`, `D01fGm`, `D01hG`, `D01kG`, `D01kGm`, `D02aP`, `D02aPm`, `D02bP`, `D02dP`, `D02eP`, `D03aN`, `D04aG`, `D04bB`, `D05aP`, `D05bP`, `D06aG`, `D07aG`, `D07bG`, `F01aB`, `F01bB`, `F01dG`, `F01eG`, `F01fG`, `F01jG`, `F02aP`, `F03aR`, `F03bR`, `F03cR`, `F03dR`, `F04aG`, `F04dG`, `F04fG`, `F04gP`, `F05aG`, `F05bG`, `F05cG`, `F06aP`, `F07aP`, `F07bP`, `F07cP`, `F08dR`, `F08bR`, `F08cR`, `F09bP`, `F10aR`, `F10bR`, `F10bRm`, `W01cG`, `W01bB`, `W02aF`, `W03bB`, `W04bP`, `W04cP`. The set is a fixed table in the code; `FIDGET` is the pool used for idle fidgets.
+Valid `set_segment` names ([GenericScripts.cpp:64](../../src/Game/Content/Bases/GenericScripts.cpp#L64)): `FIDGET`, `A01aG`, `A02aG`, `A02cG`, `A02dG`, `A02eB`, `A03aG`, `A04aG`, `C01aR`, `D01aN`, `D01bG`, `D01cG`, `D01dG`, `D01fG`, `D01fGm`, `D01hG`, `D01kG`, `D01kGm`, `D02aP`, `D02aPm`, `D02bP`, `D02dP`, `D02eP`, `D03aN`, `D04aG`, `D04bB`, `D05aP`, `D05bP`, `D06aG`, `D07aG`, `D07bG`, `F01aB`, `F01bB`, `F01dG`, `F01eG`, `F01fG`, `F01jG`, `F02aP`, `F03aR`, `F03bR`, `F03cR`, `F03dR`, `F04aG`, `F04dG`, `F04fG`, `F04gP`, `F05aG`, `F05bG`, `F05cG`, `F06aP`, `F07aP`, `F07bP`, `F07cP`, `F08dR`, `F08bR`, `F08cR`, `F09bP`, `F10aR`, `F10bR`, `F10bRm`, `W01cG`, `W01bB`, `W02aF`, `W03bB`, `W04bP`, `W04cP`. `FIDGET` is the pool used for idle fidgets.
 
 ## `GCSExcl.ini`
 
@@ -86,7 +86,7 @@ Valid `set_segment` names ([GenericScripts.cpp:64](../../src/Game/Content/Bases/
 | Key / entry | Values (positional) | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|---|
 | `voice` | 0: voice nickname | str | - | Starts (or continues) the exclusion list of this voice (`pub::GetVoiceID`). An empty name leaves the previous voice's id in use. | [L737](../../src/Game/Content/Bases/GenericScripts.cpp#L737) |
-| `script` | 0: script name | str | - | Script excluded for the current voice (repeatable). Comparison against `genericScripts.ini` names is case-insensitive and whole-name. A `script` before any `voice` writes through an invalid iterator (retail behavior; real files start with `voice`). | [L748](../../src/Game/Content/Bases/GenericScripts.cpp#L748) |
+| `script` | 0: script name | str | - | Script excluded for the current voice (repeatable). Comparison against `genericScripts.ini` names is case-insensitive and whole-name. A `script` before any `voice` writes through an invalid iterator, as in the original. The stock file starts with `voice`. | [L748](../../src/Game/Content/Bases/GenericScripts.cpp#L748) |
 
 ## Voices: `audio\voices_*.ini`, `missions\voice_properties.ini`
 
@@ -106,7 +106,7 @@ Read from the same three voice files **and** from `missions\voice_properties.ini
 
 | Key / entry | Values (positional) | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|---|
-| `voice` | 0: voice nickname | str | none | **Put `voice` first.** Later keys need the record it selects. Without `voice`, both retail and the decomp dereference a null pointer. | [L121](../../src/Game/Content/Comms/Voices.cpp#L121) |
+| `voice` | 0: voice nickname | str | none | **Put `voice` first.** Later keys need the record it selects. Without `voice`, both the original and the decomp dereference a null pointer. | [L121](../../src/Game/Content/Comms/Voices.cpp#L121) |
 | `gender` | 0 | str | no flag | `male` (case-insensitive) sets flag 0x1; `female` (**case-sensitive**) sets 0x2; other words do nothing. | [L148](../../src/Game/Content/Comms/Voices.cpp#L148) |
 | `supports_roles` | 0...: role words | str | none | Case-sensitive words, each ORs flags: `combat_lev_1` 0x4000, `combat_lev_2` 0x4, `combat_lev_3` 0xc004, `scan` 0x8, `hail_hailee` 0x10, `hail_dock` 0x20, `dockrequest_dock` 0x40, `dockrequest_docker` 0x80, `behavior` 0x100, `misc_chatter` 0x200, `fidget` 0x400, `combat_dock` 0x800, `random_mission_ship` 0x1000, `mission_commission` 0x2000. Other words are ignored. | [L157](../../src/Game/Content/Comms/Voices.cpp#L157) |
 | `permutation_count` | 0: message nickname<br>1: count | nick<br>int | none | How many variants (permutations) of that message exist for the voice; a repeated nickname keeps the first count. | [L193](../../src/Game/Content/Comms/Voices.cpp#L193) |
@@ -127,7 +127,7 @@ These keys appear inside the `[GF_NPC]` sections of `missions\mBases.ini` (see [
 
 The NPC keys `rumor` and `rumor_type2` and the `rank_diff` key in `RankDiff.ini` use the names in `CONTENT_STAGE_NAMES` ([ContentStageNames.cpp:9](../../src/Game/Content/Core/ContentStageNames.cpp#L9)). Names are case-insensitive. The values match `MissionNum` in saved games.
 
-For example, `MissionNum = 18` means the player has finished Mission 5 and is in free flight. Stage 19 loads Mission 6 and stage 20 records acceptance. The game skips stage 6, so use the values below when editing a save.
+No stage has the value 6. For example, `MissionNum = 18` means the player has finished Mission 5 and is in free flight. Stage 19 loads Mission 6 and stage 20 records acceptance.
 
 | Name | Value | Name | Value | Name | Value |
 |---|---|---|---|---|---|

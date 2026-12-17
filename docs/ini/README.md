@@ -1,5 +1,7 @@
 # INI reference
 
+These pages document the INI files that the client, the server and the engine read: for each file and section, every key with its type, default and effect, and the function that reads it. They are for modders who edit the data and contributors who change a reader.
+
 To change a game setting, start with [decomp_extended.ini](decomp_extended.md).
 To find the files a mod loads, check the [data directory and file lists in freelancer.ini](freelancer-ini.md)
 and [references between files](data-driven-files.md).
@@ -47,7 +49,7 @@ For text and binary (BINI) formats, comments, `@include` and path resolution, se
 ## Page conventions
 
 - Defaults apply when a key is absent. An explicit zero or empty value can have a different effect.
-- Comma-separated arguments appear in the order the reader expects. Repeatable keys take one entry per line.
+- Comma-separated arguments appear in the order the reading function parses them. Repeatable keys take one entry per line.
 - *Not validated* means the parser accepts a value without checking it. The game may still reject it later.
 - Source links point to the code that reads a key or uses its value.
 

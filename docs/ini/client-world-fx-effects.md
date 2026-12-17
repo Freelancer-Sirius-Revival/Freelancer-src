@@ -1,6 +1,6 @@
 # Client visual effects, light animations, gate/jump effects and fuses
 
-An `[Effect]` nickname links a visual effect to its sound and lighting. [Archetypes](client-world-fx-archetypes.md) and timed scripts called fuses can reference that nickname. The client also loads jump sequences, tunnel textures and `fx\lightanim.ini`. See [system visuals](client-world-fx.md) for stars, asteroids and nebulae.
+This page documents the client effect files: effect archetypes (`[Effect]`, `[VisEffect]`, beams), light animations in `fx\lightanim.ini`, gate tunnels, jump effects and client fuses. [Archetypes](client-world-fx-archetypes.md) and fuses reference effects by their `[Effect]` nickname. See [system visuals](client-world-fx.md) for stars, asteroids and nebulae.
 
 **File locations.** The `[Data]` section of [freelancer.ini](freelancer-ini.md) lists the effect files. `GetFileSysPath(.., nullptr)` resolves each path relative to the data folder.
 
@@ -21,7 +21,7 @@ The loaders silently skip files they cannot open. See [value types](client-world
 
 | Header | Reader | Purpose |
 |---|---|---|
-| `[Effect]` | `LoadEffectSection` ([L186](../../src/Freelancer/Client/Common/Graphics/VisEffectArch.cpp#L186)) | An effect archetype: ties a visual effect, a sound and a light together under one nickname. This is the nickname that weapons, engines, explosions, fuses etc. refer to. |
+| `[Effect]` | `LoadEffectSection` ([L186](../../src/Freelancer/Client/Common/Graphics/VisEffectArch.cpp#L186)) | An effect archetype: one nickname for a visual effect, a sound and a light animation, referenced by weapons, engines, explosions and fuses. |
 | `[VisEffect]` | `VisEffectLoadSection` ([L252](../../src/Freelancer/Client/Common/Graphics/VisEffectArch.cpp#L252)) | A particle/alchemy visual effect and its texture libraries. |
 | `[BeamSpear]`, `[BeamBolt]` | `LoadBeamSection` ([L149](../../src/Freelancer/Client/Common/Graphics/VisEffectArch.cpp#L149)) | Beam appearance (projectile streaks). |
 | `[EffectType]` | `LoadEffectTypeSection` ([EffectTypes.cpp:149](../../src/Freelancer/Client/Space/Effects/EffectTypes.cpp#L149)) | Overrides built-in per-type parameters (priority, LOD, radius, ...). |
@@ -40,10 +40,10 @@ The loaders silently skip files they cannot open. See [value types](client-world
 | `vis_beam` | str (whole value) | none | Nickname of an already loaded `[BeamSpear]`/`[BeamBolt]`. A miss logs "[Effect] %s couldn't find [VisBeam] %s." | [L461](../../src/Freelancer/Client/Common/Graphics/VisEffectArch.cpp#L461) |
 | `snd_effect` | id (`str`) | none | Sound archetype nickname. A miss logs "[Effect] %s couldn't find [Sound] %s." | [L472](../../src/Freelancer/Client/Common/Graphics/VisEffectArch.cpp#L472) |
 | `lgt_effect` | str (whole value), max 31 chars | empty | Name of a light animation (`[LightAnim]` `name`, section 2) played with the effect. The name is looked up when the effect runs, not at load time ([ParticleEffect.cpp:889](../../src/Freelancer/Client/Space/Effects/ParticleEffect.cpp#L889)). | [L487](../../src/Freelancer/Client/Common/Graphics/VisEffectArch.cpp#L487) |
-| `lgt_range_scale` | float | 1.0 | Scale of the light range. | [L504](../../src/Freelancer/Client/Common/Graphics/VisEffectArch.cpp#L504) |
-| `lgt_time_scale` | float | 1.0 | Scale of the light animation time. | [L509](../../src/Freelancer/Client/Common/Graphics/VisEffectArch.cpp#L509) |
-| `lgt_radius` | float | 0 | Light radius. | [L514](../../src/Freelancer/Client/Common/Graphics/VisEffectArch.cpp#L514) |
-| `lgt_color` | byte x3 (`float[0..2]`) | `255, 255, 255` | Light RGB, 0..255 (low 8 bits of the truncated value). | [L519](../../src/Freelancer/Client/Common/Graphics/VisEffectArch.cpp#L519) |
+| `lgt_range_scale` | float | 1.0 | Multiplier of the `intensity` of each `lgt_effect` frame. While the animation runs, the light range in metres is `intensity * lgt_range_scale * lgt_radius` ([GameLight.cpp:426](../../src/Freelancer/Client/Common/Graphics/GameLight.cpp#L426)). | [L504](../../src/Freelancer/Client/Common/Graphics/VisEffectArch.cpp#L504) |
+| `lgt_time_scale` | float | 1.0 | Multiplier of the `time` of each `lgt_effect` frame, so values above 1 play the animation slower ([GameLight.cpp:336](../../src/Freelancer/Client/Common/Graphics/GameLight.cpp#L336)). | [L509](../../src/Freelancer/Client/Common/Graphics/VisEffectArch.cpp#L509) |
+| `lgt_radius` | float | 0 | Range in metres of the point light that the effect creates. The client creates the light only when the value is above 0, so `lgt_effect` and `lgt_color` need it ([ParticleEffect.cpp:844](../../src/Freelancer/Client/Space/Effects/ParticleEffect.cpp#L844)). | [L514](../../src/Freelancer/Client/Common/Graphics/VisEffectArch.cpp#L514) |
+| `lgt_color` | byte x3 (`float[0..2]`) | `255, 255, 255` | Colour of the point light, 0..255 (low 8 bits of the truncated value). The frames of `lgt_effect` replace it while the animation runs ([GameLight.cpp:422](../../src/Freelancer/Client/Common/Graphics/GameLight.cpp#L422)). | [L519](../../src/Freelancer/Client/Common/Graphics/VisEffectArch.cpp#L519) |
 
 The [built-in effect types](client-audio-misc.md#43-built-in-effect-types) appear in [index order](../../src/Freelancer/Client/Space/Effects/EffectTypes.cpp#L61), starting with `EFT_NONE` at index 0.
 
@@ -68,8 +68,8 @@ lgt_radius = 12
 |---|---|---|---|---|
 | `nickname` | str (whole value) | - | Entry key (case-insensitive). | [L259](../../src/Freelancer/Client/Common/Graphics/VisEffectArch.cpp#L259) |
 | `effect_crc` | int (`atoi`) | 0 | Case-sensitive Alchemy hash of the effect name inside the ALE. [CreateAlchemyNodes](../../src/Freelancer/Client/Space/Effects/ParticleEffect.cpp#L186) uses the 32-bit pattern, including for negative INI values. | [L269](../../src/Freelancer/Client/Common/Graphics/VisEffectArch.cpp#L269) |
-| `has_alpha` | bool | false | Effect uses alpha blending. | [L273](../../src/Freelancer/Client/Common/Graphics/VisEffectArch.cpp#L273) |
-| `alchemy` | str (whole value), max 259 chars | empty | Path of the alchemy effect library (`.ale`) the effect comes from. | [L277](../../src/Freelancer/Client/Common/Graphics/VisEffectArch.cpp#L277) |
+| `has_alpha` | bool | false | Read and stored; no code uses it. | [L273](../../src/Freelancer/Client/Common/Graphics/VisEffectArch.cpp#L273) |
+| `alchemy` | str (whole value), max 259 chars | empty | Path of the alchemy effect library (`.ale`) that contains the effect. | [L277](../../src/Freelancer/Client/Common/Graphics/VisEffectArch.cpp#L277) |
 | `textures` | str (whole value) | - | One texture-library name per key; repeatable, the names are kept in order. Each is resolved when the effect is first loaded; one that cannot be loaded logs "[VisEffect] ...: Failed to load texture library: %s. Removing from txm list." and is dropped. | [L283](../../src/Freelancer/Client/Common/Graphics/VisEffectArch.cpp#L283), [L861](../../src/Freelancer/Client/Common/Graphics/VisEffectArch.cpp#L861) |
 
 ### 1.3 `[BeamSpear]` and `[BeamBolt]`
@@ -79,23 +79,23 @@ Both headers use [LoadBeamSection, L149](../../src/Freelancer/Client/Common/Grap
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
 | `nickname` | str (whole value) | - | Entry key; referenced by `vis_beam` of `[Effect]`. | [L155](../../src/Freelancer/Client/Common/Graphics/VisEffectArch.cpp#L155) |
-| `tip_color` | float x3 (0..255, /255) | `1, 1, 1` | Colour. | [L710](../../src/Freelancer/Client/Common/Graphics/VisEffectArch.cpp#L710) |
-| `tail_color` | float x3 (/255) | `1, 1, 1` | Colour. | [L716](../../src/Freelancer/Client/Common/Graphics/VisEffectArch.cpp#L716) |
-| `core_color` | float x3 (/255) | `1, 1, 1` | Colour. | [L722](../../src/Freelancer/Client/Common/Graphics/VisEffectArch.cpp#L722) |
-| `sec_core_color` | float x3 (/255) | `1, 1, 1` | Colour. | [L728](../../src/Freelancer/Client/Common/Graphics/VisEffectArch.cpp#L728) |
-| `outter_color` | float x3 (/255) | `1, 1, 1` | Colour (the key is spelled with two `t`). | [L734](../../src/Freelancer/Client/Common/Graphics/VisEffectArch.cpp#L734) |
-| `sec_outter_color` | float x3 (/255) | `1, 1, 1` | Colour (two `t`). | [L740](../../src/Freelancer/Client/Common/Graphics/VisEffectArch.cpp#L740) |
-| `tip_length` | float | 1.0 | Length; corrected as above. | [L746](../../src/Freelancer/Client/Common/Graphics/VisEffectArch.cpp#L746) |
-| `tail_length` | float | 1.0 | Length; corrected as above. | [L751](../../src/Freelancer/Client/Common/Graphics/VisEffectArch.cpp#L751) |
-| `core_length` | float | 1.0 | Length. | [L756](../../src/Freelancer/Client/Common/Graphics/VisEffectArch.cpp#L756) |
-| `core_width` | float | 1.0 | Width; lower bound for `tip_length`, `tail_length` (spear) and `head_width`. | [L761](../../src/Freelancer/Client/Common/Graphics/VisEffectArch.cpp#L761) |
-| `sec_core_width` | float | 1.0 | Width; lower bound for `tail_length` of a bolt. | [L766](../../src/Freelancer/Client/Common/Graphics/VisEffectArch.cpp#L766) |
-| `head_brightness` | float | 1.0 | Clamped to `0.01..1.0`. | [L771](../../src/Freelancer/Client/Common/Graphics/VisEffectArch.cpp#L771) |
-| `trail_brightness` | float | 1.0 | Clamped to `0.01..1.0`. | [L776](../../src/Freelancer/Client/Common/Graphics/VisEffectArch.cpp#L776) |
-| `flash_size` | float | 1.0 | Size of the muzzle flash. | [L781](../../src/Freelancer/Client/Common/Graphics/VisEffectArch.cpp#L781) |
-| `head_width` | float | 1.0 | Width of the head; corrected as above. | [L786](../../src/Freelancer/Client/Common/Graphics/VisEffectArch.cpp#L786) |
-| `head_texture` | enum | mode 0 | Exactly `ball` selects mode 1; `star` or any other text selects mode 0 (case-sensitive). | [L791](../../src/Freelancer/Client/Common/Graphics/VisEffectArch.cpp#L791) |
-| `trail_texture` | enum | mode 0 | Exactly `thin` selects mode 1; `wide` or any other text selects mode 0 (case-sensitive). | [L801](../../src/Freelancer/Client/Common/Graphics/VisEffectArch.cpp#L801) |
+| `tip_color` | float x3 (0..255, /255) | `1, 1, 1` | Colour of the front point of the trail, `tip_length` ahead of the projectile, scaled by `trail_brightness` ([BeamEffect.cpp:477](../../src/Freelancer/Client/Space/Effects/BeamEffect.cpp#L477)). | [L710](../../src/Freelancer/Client/Common/Graphics/VisEffectArch.cpp#L710) |
+| `tail_color` | float x3 (/255) | `1, 1, 1` | Colour of the rear point of the trail, at the end of `tail_length`, scaled by `trail_brightness`. | [L716](../../src/Freelancer/Client/Common/Graphics/VisEffectArch.cpp#L716) |
+| `core_color` | float x3 (/255) | `1, 1, 1` | Colour at the projectile position, the centre of the head and of the trail. The head scales it by `head_brightness`, the trail by `trail_brightness`. | [L722](../../src/Freelancer/Client/Common/Graphics/VisEffectArch.cpp#L722) |
+| `sec_core_color` | float x3 (/255) | `1, 1, 1` | Bolt only: colour of the trail axis at the rear end of the core section, `core_length` behind the projectile, scaled by `trail_brightness` ([BeamEffect.cpp:723](../../src/Freelancer/Client/Space/Effects/BeamEffect.cpp#L723)). | [L728](../../src/Freelancer/Client/Common/Graphics/VisEffectArch.cpp#L728) |
+| `outter_color` | float x3 (/255) | `1, 1, 1` | Colour of the outer edges at the projectile position: the four corners of the head (scaled by `head_brightness`) and the sides of the trail (scaled by `trail_brightness`). The key is spelled with two `t`. | [L734](../../src/Freelancer/Client/Common/Graphics/VisEffectArch.cpp#L734) |
+| `sec_outter_color` | float x3 (/255) | `1, 1, 1` | Bolt only: colour of the trail sides at the rear end of the core section, scaled by `trail_brightness` (two `t`). | [L740](../../src/Freelancer/Client/Common/Graphics/VisEffectArch.cpp#L740) |
+| `tip_length` | float | 1.0 | Distance in metres from the projectile position to the front point of the trail, along the flight direction. While the beam extends after the shot, the distance grows from `core_width` to this value ([BeamEffect.cpp:355](../../src/Freelancer/Client/Space/Effects/BeamEffect.cpp#L355)). Corrected as above. | [L746](../../src/Freelancer/Client/Common/Graphics/VisEffectArch.cpp#L746) |
+| `tail_length` | float | 1.0 | Distance in metres to the rear point of the trail, measured from the projectile position for a spear and from the rear end of the core section for a bolt. It grows from `core_width` during the extension like `tip_length`. Corrected as above. | [L751](../../src/Freelancer/Client/Common/Graphics/VisEffectArch.cpp#L751) |
+| `core_length` | float | 1.0 | Bolt: length in metres of the trail section of constant width `core_width` behind the projectile ([BeamEffect.cpp:583](../../src/Freelancer/Client/Space/Effects/BeamEffect.cpp#L583)). Both kinds: the beam reaches full length `(core_length + tail_length + 7.5) / speed` seconds after the shot, with the munition speed in m/s (`CBeamEffect::SetProgressFromSpeed`, [BeamEffect.cpp:780](../../src/Freelancer/Client/Space/Effects/BeamEffect.cpp#L780)). | [L756](../../src/Freelancer/Client/Common/Graphics/VisEffectArch.cpp#L756) |
+| `core_width` | float | 1.0 | Radius in metres of the trail at the projectile position: the two crossed trail planes reach this far from the axis on each side. Lower bound for `tip_length`, `tail_length` (spear) and `head_width`. | [L761](../../src/Freelancer/Client/Common/Graphics/VisEffectArch.cpp#L761) |
+| `sec_core_width` | float | 1.0 | Only the end-of-section correction reads it: it raises `tail_length` of a bolt to at least this value. The draw code does not read it. | [L766](../../src/Freelancer/Client/Common/Graphics/VisEffectArch.cpp#L766) |
+| `head_brightness` | float | 1.0 | Multiplier of the head colours (`core_color` at the centre, `outter_color` at the corners), clamped to `0.01..1.0`. | [L771](../../src/Freelancer/Client/Common/Graphics/VisEffectArch.cpp#L771) |
+| `trail_brightness` | float | 1.0 | Multiplier of all trail colours, clamped to `0.01..1.0`. | [L776](../../src/Freelancer/Client/Common/Graphics/VisEffectArch.cpp#L776) |
+| `flash_size` | float | 1.0 | Trail radius in metres that replaces `core_width` while the beam is drawn at extension 0 (its first frame, or after a hit). It applies to the player's own shots when the first-person camera is not active ([BeamEffect.cpp:344](../../src/Freelancer/Client/Space/Effects/BeamEffect.cpp#L344)). | [L781](../../src/Freelancer/Client/Common/Graphics/VisEffectArch.cpp#L781) |
+| `head_width` | float | 1.0 | Radius in metres of the head, a cross perpendicular to the flight direction at the projectile position, raised to at least the trail radius when drawn. Corrected as above. | [L786](../../src/Freelancer/Client/Common/Graphics/VisEffectArch.cpp#L786) |
+| `head_texture` | enum | mode 0 | Exactly `ball` selects mode 1; `star` or any other text selects mode 0 (case-sensitive). Mode 1 draws the head from the region U 0.5..1, V 0..0.5 of the `code_beam` texture, mode 0 from U 0.5..1, V 0.5..1 ([BeamEffect.cpp:409](../../src/Freelancer/Client/Space/Effects/BeamEffect.cpp#L409)). | [L791](../../src/Freelancer/Client/Common/Graphics/VisEffectArch.cpp#L791) |
+| `trail_texture` | enum | mode 0 | Exactly `thin` selects mode 1; `wide` or any other text selects mode 0 (case-sensitive). Mode 1 draws the trail from the region U 0..0.25, V 0..0.45 of `code_beam`, mode 0 from U 0..0.25, V 0.55..1. | [L801](../../src/Freelancer/Client/Common/Graphics/VisEffectArch.cpp#L801) |
 
 ### 1.4 `[EffectType]` and `[EffectLOD]`
 
@@ -155,9 +155,9 @@ A third layer for the same tunnel logs "more than two layers specified in gate t
 
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
-| `color` | int x3 (0..255, /255) | `0.5, 0.5, 0.5` | Layer colour. | [L1133](../../src/Freelancer/Client/Space/Effects/GateTunnel.cpp#L1133) |
-| `near_alpha` | float | 1.0 | Alpha at the near end. | [L1143](../../src/Freelancer/Client/Space/Effects/GateTunnel.cpp#L1143) |
-| `far_alpha` | float | 0 | Alpha at the far end. | [L1145](../../src/Freelancer/Client/Space/Effects/GateTunnel.cpp#L1145) |
+| `color` | int x3 (0..255, /255) | `0.5, 0.5, 0.5` | Base colour of the layer. `CGateTunnel` adds the tunnel's random `min_rgb`..`max_rgb` offset and multiplies the sum by a random brightness of 0.5..1 per control point ([L895](../../src/Freelancer/Client/Space/Effects/GateTunnel.cpp#L895)). | [L1133](../../src/Freelancer/Client/Space/Effects/GateTunnel.cpp#L1133) |
+| `near_alpha` | float | 1.0 | Alpha at the near end of the drawn tunnel. The alpha is interpolated to `far_alpha` along the tunnel and then cubed ([L880](../../src/Freelancer/Client/Space/Effects/GateTunnel.cpp#L880)). | [L1143](../../src/Freelancer/Client/Space/Effects/GateTunnel.cpp#L1143) |
+| `far_alpha` | float | 0 | Alpha at the far end of the drawn tunnel, cubed like `near_alpha`. | [L1145](../../src/Freelancer/Client/Space/Effects/GateTunnel.cpp#L1145) |
 | `radius_factor` | float | 1.0 | Multiplier of the tunnel radius for this layer. | [L1147](../../src/Freelancer/Client/Space/Effects/GateTunnel.cpp#L1147) |
 | `u_offset` | float | 0 | Initial texture U offset. | [L1149](../../src/Freelancer/Client/Space/Effects/GateTunnel.cpp#L1149) |
 | `v_offset` | float | 0 | Initial texture V offset. | [L1151](../../src/Freelancer/Client/Space/Effects/GateTunnel.cpp#L1151) |
@@ -189,7 +189,7 @@ A jump gate selects its [`JumpGateEffect`](../../src/Freelancer/Client/Space/Eff
 
 ### 4.1 `[JumpGateEffect]`
 
-A gate can display up to five glow rings at specified times. **Most values carry over between sections in the same file.** The loader resets only the nickname, ring effect IDs, hardpoint IDs, `jump_tunnel_effect` and `jump_tunnel`. It retains all three ring counters. Set timing and colour keys explicitly to prevent unintended inheritance.
+A descriptor has up to five glow rings, each created at its own time. `JumpEffectINILoad` keeps one record for all sections of the file and clears only the nickname, the ring effects and hardpoints, `jump_tunnel_effect` and `jump_tunnel` at each `[JumpGateEffect]`, so a section that omits any other key, including the three ring counters, keeps the previous section's value.
 
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
@@ -207,7 +207,7 @@ A gate can display up to five glow rings at specified times. **Most values carry
 | `jump_ambient` | byte x3 | `0, 0, 0` | Ambient RGB during the jump (low 8 bits of the truncated value). | [L314](../../src/Freelancer/Client/Space/Effects/JumpEffect.cpp#L314) |
 | `jump_background_color` | byte x3 | `0, 0, 0` | Background RGB during the jump. | [L323](../../src/Freelancer/Client/Space/Effects/JumpEffect.cpp#L323) |
 
-The ring count of a descriptor is the smallest of the three counters (effects, hardpoints, create times). Any other key logs the warning "UNKNOWN jumpeffect parameter". The per-key defaults above are zero in the decomp; in the first section retail leaves them uninitialised.
+The ring count of a descriptor is the smallest of the three counters (effects, hardpoints, create times). Any other key logs the warning "UNKNOWN jumpeffect parameter". The per-key defaults above are zero in the decomp. In the first section the original leaves them uninitialised.
 
 ### 4.2 `[JumpShipEffect]`
 
@@ -238,7 +238,7 @@ jump_in_effect = demo_jump_in
 
 ## 5. Client fuses (`[Data] fuses`)
 
-A fuse schedules effects, explosions and impulses on an object. For example, a ship's destruction sequence can start an explosion and then emit smoke. The [server](server.md) reads its own actions from the same file. The client skips unrecognised actions and keeps only the first fuse for each `name` ID.
+A fuse schedules effects, explosions and impulses on an object. The [server](server.md) reads its own actions from the same file. The client skips unrecognised actions and keeps only the first fuse for each `name` ID.
 
 Each `[fuse]` owns the action sections up to the next `[fuse]` ([CClientFuse::Read, ClientFuse.cpp:90](../../src/Freelancer/Client/Space/Effects/ClientFuse.cpp#L90), [ClientFuseDB::LoadFile, L884](../../src/Freelancer/Client/Space/Effects/ClientFuse.cpp#L884)). Actions are kept sorted by their trigger time `at_t`.
 
@@ -250,7 +250,7 @@ These are implemented in Common ([Fuse.cpp:261](../../src/Game/Common/Archetypes
 |---|---|---|---|---|
 | `name` (`[fuse]`) | id (`str`) | empty | Fuse nickname (key of the database). | [Fuse.cpp:271](../../src/Game/Common/Archetypes/Fuse.cpp#L271) |
 | `lifetime` (`[fuse]`) | float | -1 | Duration in seconds; the burn progress advances by `dt / lifetime`. Not validated. | [Fuse.cpp:273](../../src/Game/Common/Archetypes/Fuse.cpp#L273) |
-| `death_fuse` (`[fuse]`) | bool | false | The fuse is a death fuse. | [Fuse.cpp:275](../../src/Game/Common/Archetypes/Fuse.cpp#L275) |
+| `death_fuse` (`[fuse]`) | bool | false | While an unspent death fuse burns on an object, `IsDying` returns true on client and server ([EquippedObj.cpp:629](../../src/Freelancer/Client/Space/Objects/EquippedObj.cpp#L629)). The server then does not let world damage destroy or detach the object's collision groups ([server.md](server.md)). | [Fuse.cpp:275](../../src/Game/Common/Archetypes/Fuse.cpp#L275) |
 | `at_t` (every action) | float, optional second float | -1.0 / -1.0 | Normalized burn progress in `[0, 1]` (burn advances by `dt / lifetime`). With a second value, picks a random point in `[first, second]`. Handled before the action's own keys. | [Fuse.cpp:184](../../src/Game/Common/Archetypes/Fuse.cpp#L184) |
 
 ### 5.2 `[start_explosion]`
@@ -291,12 +291,12 @@ Place `pos_offset` and `ori_offset` after the `hardpoint` they modify. The [load
 |---|---|---|---|---|
 | `hardpoint` | cstr | empty | Hardpoint of the host that is the centre of the push. | [L659](../../src/Freelancer/Client/Space/Effects/ClientFuse.cpp#L659) |
 | `force` | float | 0 | Strength at the centre; falls off linearly to 0 at `radius`. | [L663](../../src/Freelancer/Client/Space/Effects/ClientFuse.cpp#L663) |
-| `radius` | float | 0 | Reach of the push. | [L667](../../src/Freelancer/Client/Space/Effects/ClientFuse.cpp#L667) |
+| `radius` | float | 0 | Distance in metres from the centre within which objects are pushed ([L732](../../src/Freelancer/Client/Space/Effects/ClientFuse.cpp#L732)). | [L667](../../src/Freelancer/Client/Space/Effects/ClientFuse.cpp#L667) |
 | `pos_offset` | float x3 | `0, 0, 0` | Offset from the hardpoint (applied with the transposed hardpoint orientation). | [L671](../../src/Freelancer/Client/Space/Effects/ClientFuse.cpp#L671) |
 
 ### 5.6 `[ignite_fuse]`
 
-[L794](../../src/Freelancer/Client/Space/Effects/ClientFuse.cpp#L794): starts another fuse.
+[L794](../../src/Freelancer/Client/Space/Effects/ClientFuse.cpp#L794): the client loads the named fuse together with this one and does not start it. The [server](server.md) starts the fuse when the action triggers.
 
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|

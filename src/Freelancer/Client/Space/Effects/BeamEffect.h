@@ -28,8 +28,8 @@ struct BeamEffectArch
 
     char* Nickname;            // StringAlloc'd (a CacheString in the original)
     SegmentModeType SegmentMode;
-    int UVModeV;               // head_texture: star=1 → V∈{0,.5}, else {.5,1}
-    int UVModeU;               // trail_texture: thin=1 → U∈{0,.45}, else {.55,1}
+    int UVModeV;               // head_texture: ball=1 → head V∈{0,.5}, else {.5,1}
+    int UVModeU;               // trail_texture: thin=1 → trail V∈{0,.45}, else {.55,1}
     float ColorCoreR;          // tip_color
     float ColorCoreG;
     float ColorCoreB;

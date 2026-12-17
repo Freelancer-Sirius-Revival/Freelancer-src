@@ -1,8 +1,8 @@
 # Shading: textures, materials, FLAppearance
 
-`Shading.dll` manages texture and material libraries, batching, animation and base material types. `flmaterials.dll` adds Freelancer-specific materials and the `FLAppearance` component. See [render.md](render.md) for the full rendering pipeline.
+`Shading.dll` manages texture and material libraries, batching, animation and base material types. `flmaterials.dll` adds Freelancer-specific materials and the `FLAppearance` component. This page documents material creation, the factories, the `IMaterial` interface, the texture library, batching and `FLAppearance`. See [render.md](render.md) for the full rendering pipeline.
 
-Function comments in `src/Engine/Shading` and `src/Engine/FLMaterials` include original addresses and vtable slots. See [intentional changes](../deviations.md), [fixed defects](../retail_bugs_fixed.md) and [preserved defects](../retail_bugs_kept.md).
+Function comments in `src/Engine/Shading` and `src/Engine/FLMaterials` include original addresses and vtable slots. See [intentional changes](../deviations.md), [fixed bugs](../retail_bugs_fixed.md) and [preserved bugs](../retail_bugs_kept.md).
 
 The public material interfaces are in `src/include/Render/`, with texture and batching interfaces in `src/include/Shading/Shading.h`. `Deformable2.dll` implements its own `IMaterial` for eyes (`src/Engine/Deformable2/EyeMaterial.*`).
 
@@ -12,7 +12,7 @@ The public material interfaces are in `src/include/Render/`, with texture and ba
 
 The material type takes the place of a "technique". It is the name of a registered DACOM factory (`DcDt`, `Nebula`, `NomadMaterial`, and others).
 
-The original never expands the abbreviations in the names (`Dc`, `Dt`, `Ec`, `Et`, `Oc`, `Ot`, `Bt`). From the property names, `Dc` and `Dt` are diffuse color and texture, `Ec` and `Et` are emissive, `Bt` is detail texture, and `Oc` and `Ot` are probably opacity. The suffix `Two` is a separate registered type, probably a two-sided variant.
+The original binaries do not expand the abbreviations in the names (`Dc`, `Dt`, `Ec`, `Et`, `Oc`, `Ot`, `Bt`). From the property names, `Dc` and `Dt` are diffuse color and texture, `Ec` and `Et` are emissive, `Bt` is detail texture, and `Oc` and `Ot` are probably opacity. The suffix `Two` is a separate registered type, probably a two-sided variant.
 
 ## Material creation
 
@@ -75,7 +75,7 @@ It loads from the UTF node `Texture library` (`.txm`). For each child entry it r
 
 - `MIPS`: DDS, DXT1–5 and uncompressed 16, 24 and 32 bit.
 - `MIP0..MIP9`: uncompressed TGA types 2 and 3, 8 to 32 bit (RLE-compressed types 10 and 11 are not decoded and are rejected).
-- `CUBE`: `IRPTexture` loads cubemaps through [RP9](rp9.md). The original RP8 used D3DX 8.1.
+- `CUBE`: `IRPTexture` loads cubemaps through [RP9](rp9.md). The original RP8 uses D3DX 8.1.
 
 TGA levels are uploaded in the original pixel format (with a palette for 8-bit) through `CreateTexture` and `SetTextureLevelData`.
 

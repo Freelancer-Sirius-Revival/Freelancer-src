@@ -1,6 +1,6 @@
 # Story mission triggers and campaign progression
 
-One trigger engine runs the campaign missions (`Mission_01a` through `Mission_13`) and `GenericMission`. The campaign scripts run from `DATA\MISSIONS\M01A\m01a.ini` through `M13\m13.ini`.
+One trigger engine runs the campaign missions (`Mission_01a` through `Mission_13`, scripts `DATA\MISSIONS\M01A\m01a.ini` through `M13\m13.ini`) and `GenericMission`. This page documents the mission controller, the parsing of `[Trigger]` sections and the chapter numbers that advance the campaign.
 
 See [Content.dll](content.md) for the engine's translation units (TU21 and TU38). The [condition](../ini/missions-conditions.md) and [action](../ini/missions-actions.md) references list the arguments for each opcode.
 
@@ -84,4 +84,4 @@ At mission start (`0x1000`), `general_triggers` fires immediately because `Cnd_T
 
 After missions 1 to 5, 7 and 8, `Story` adds the corresponding `[Story] next_mission_worth` value to the player's net worth. The save records that total as [`delta_worth`](../ini/missions-saves.md). For example, finishing mission 5 with 40,000 credits in cash and assets and the default gain of 16,000 sets a target of 56,000.
 
-The game checks the target when the player's worth changes or a mission ends. With a configured gain of zero, the next mission can start on completion or reload without a trade or loot pickup. An active mission still has to end first.
+`Story` checks the target when the player's worth changes or a mission ends. With a configured gain of zero, the next mission can start on completion or reload without a trade or loot pickup. An active mission still has to end first.

@@ -1,6 +1,6 @@
 # gundll.dll: the list server library
 
-Dedicated servers use `gundll.dll` to register with a list server. Clients use the same DLL to fetch the server list.
+`gundll.dll` is the list server library that dedicated servers use to register with a list server and clients use to fetch the server list. This page documents the original DLL, the game's calls into it and the rebuilt library, for contributors who change the library or its callers.
 
 The decomp builds `gundll.dll` from `src/Network/GunDll/`. It does not use or ship the original DLL. The rebuilt library implements the methods of `IGunConnection`, `IGunHost` and `IGunBrowser` that Freelancer calls and the messages of the connection, the host registration and the server list. Every other method of the eight original interfaces returns `E_NOTIMPL`; see [unused list server interfaces and messages](../deviations.md#unused-list-server-interfaces-and-messages). The wire format is the original's, so the rebuilt and the original library work with the same list servers.
 
@@ -14,7 +14,7 @@ The original file's time stamp is 2002-05-14. Its status messages refer to the Z
 
 The library is one in-process COM object that connects over DirectPlay 8 to a list server and exchanges XML text messages with it. The service it was written for also has accounts, friends lists, chat rooms and other parts; Freelancer uses only the connection, the host registration and the server list.
 
-`src/include/GunDll/GunDll.h` declares the public interfaces. `src/include/GunDll/Protocol.h` defines message types, element and attribute names and result codes. Both programs load the library by the path `..\exe\gundll.dll`, relative to the folder they run in. Each build writes `gundll.dll` to its configuration's output folder. The Release build also copies the DLL to the repository's `EXE\` folder so the same relative path works from any output folder. The copy's target folder is the build property `FlGunDllGameDir`. The wire protocol is specified in [list_server_protocol.md](list_server_protocol.md).
+`src/include/GunDll/GunDll.h` declares the public interfaces. `src/include/GunDll/Protocol.h` defines message types, element and attribute names and result codes. Both programs load the library by the path `..\exe\gundll.dll`, relative to the folder they run in. Each build writes `gundll.dll` to its configuration's output folder. The Release build also copies the DLL to the folder in the build property `FlGunDllGameDir`, the repository's `EXE\` folder, so the same relative path works from any output folder. The wire protocol is specified in [list_server_protocol.md](list_server_protocol.md).
 
 ## Original file
 
@@ -35,7 +35,7 @@ The game uses three interfaces: it creates the object as `IGunConnection` throug
 - Constructor: `LoadLibrary` of the path the caller gives, `DllGetClassObject(CLSID, IID_IClassFactory)`, `CreateInstance(IID_IGunConnection)`, `Initialize(&AppGuid, version text or "0", 0, "CD-KEY")`, `Connect(host, port)`.
 - `Update` (`0x065c5b50`): reads the status and does nothing unless the status is 4 or has changed. Status 2: `QueryInterface` for `IGunHost` and `IGunBrowser`. Status 3 or 4: `Connect` again once `timeGetTime()` has passed the retry time; when the status is 4 right after that `Connect` (a failure before any network traffic) the retry time becomes now plus 10 s, otherwise 0. Status 0 and 1: nothing; the wrapper has no time-out.
 - `Read` (`0x065c5b30`) returns 0 for every message.
-- Destructor: releases the host and browser interfaces, calls `Disconnect`, releases the connection and frees the library synchronously on the calling thread (`Shutdown` is a no-op; retail spawned a `CoInitialize` worker thread that could hang exit — see CB-190 in [retail_bugs_fixed.md](../retail_bugs_fixed.md)).
+- Destructor: releases the host and browser interfaces, calls `Disconnect`, releases the connection and frees the library synchronously on the calling thread (`Shutdown` is a no-op; the original's destructor hands the release to a new `CoInitialize` worker thread, which can hang process exit, see CB-190 in [retail_bugs_fixed.md](../retail_bugs_fixed.md)).
 
 ### Dedicated server
 
@@ -46,7 +46,7 @@ The game uses three interfaces: it creates the object as `IGunConnection` throug
 3. on a change of status: status 3 deletes the wrapper (a new one is made a second later); status 2 calls `UpdateGunReport` (`0x0040c6f0`): `CreateSession(server name)`, `SetProperty(0, "GameOpts", text)`, `SetProperty(0, "GameDesc", description)`; the results of the two `SetProperty` calls are not tested;
 4. deletes the wrapper after 46,800 s (13 hours) in status 2, which makes a new connection and a new registration.
 
-`GameOpts` is `<ports joined by ','>:<max players>:<password 0|1>:<PvP 0|1>:<new players 0|1>:<server signature>:<server id>`. The three calls of `UpdateGunReport` produce one HostData message at the next `DispatchQueue`. The server never reports anything else: player counts are not sent. The stock server cannot change its settings while it runs, and every reconnect and the renewal after 13 hours register again through a new wrapper with the current values. `CreateSession` fails with `0xC1120009` while a session exists; the dedicated server does not reach a second `UpdateGunReport` on the same object in practice, because status 3 deletes the wrapper.
+`GameOpts` is `<ports joined by ','>:<max players>:<password 0|1>:<PvP 0|1>:<new players 0|1>:<server signature>:<server id>`. The three calls of `UpdateGunReport` produce one HostData message at the next `DispatchQueue`. The server sends no other report, so player counts are not sent. The stock server cannot change its settings while it runs, and every reconnect and the renewal after 13 hours register again through a new wrapper with the current values. `CreateSession` fails with `0xC1120009` while a session exists; the dedicated server does not reach a second `UpdateGunReport` on the same object, because status 3 deletes the wrapper.
 
 ### Client
 
@@ -89,32 +89,31 @@ The layouts the game reads (the message header, PageRes and its rows) are checke
 
 The decomp implements all code paths that Freelancer uses, including the class factory and exports, the object with all nine vtables, `Initialize`, `Connect`, `Disconnect`, `GetStatus`, `GetLastError`, `DispatchQueue`, `IGunHost::CreateSession` and `SetProperty` with the HostData difference, `IGunBrowser::RequestPage`, the handshake with its cryptography, the XML reader and writer, the DirectPlay 8 client transport, and the message classes on these paths: Connect, ConInfo, ConnectRes, ConInfoRes, HostData, HostDataRes, Page, PageRes and the three local events.
 
-Several unused interfaces and methods have stubs.
+The following unused methods are stubs:
 
 - All HTTP, account, chat, friends and row helper methods.
 - `IGunHost` methods `DestroySession`, `AddPlayer`, `RemovePlayer`, `GetPlayerCount`, `EnumPlayers`, `GetProperty`, `DeleteProperty`, `GetPropertyCount` and `EnumProperties`.
 - `IGunBrowser` methods `RequestViewList`, `RequestHeaderRow` and `RequestRowPage`.
 
-Each stub preserves its original vtable slot and stack cleanup. It checks the original precondition first (uninitialized `0xC1120008`, disconnected `0xC1120405`, missing session or null argument). If the check succeeds, the stub returns `E_NOTIMPL` (`0x80004001`). The DirectPlay server and peer transports, the host glue and the WinINet code are not built; nothing in the library's client path reaches them.
+Each stub preserves its original vtable slot and stack cleanup. It returns the original's error when the original precondition fails (uninitialized `0xC1120008`, disconnected `0xC1120405`, missing session or null argument), otherwise `E_NOTIMPL` (`0x80004001`). The DirectPlay server and peer transports, the host glue and the WinINet code are not built; nothing in the library's client path reaches them.
 
-The original factory (`0x10008f80`) selects one of 174 message classes by XML element name. The decomp implements eight specific classes and uses a generic message for the remaining classes.
+The original factory (`0x10008f80`) selects one of 174 message classes by XML element name. The decomp implements eight specific classes and uses a generic message for the remaining classes. The generic message has the original class's type code at `+0x08`, the ready flag set, the parsed document, and the header the original's base class reads (none, Cx, or Cx and HR, with the same rules: required, hexadecimal). The object is 0x3c bytes; everything behind the header is zero.
 
-- The same type code at `+0x08`, the ready flag set, the parsed document, and the header the original's base class reads (none, Cx, or Cx and HR, with the same rules: required, hexadecimal). The object is 0x3c bytes; everything behind the header is zero.
-- A caller can see: the fields behind the header read zero; a message whose class in the original refuses it for a missing or malformed field is delivered with its header; serialising it writes `<Element header />`.
-- A caller cannot see a difference in the type code, the ready flag, Cx and HR, or in which elements are dropped: an unknown element name is dropped with `0xC112000E`, a known name without a class (ConnectEv, DisconnectEv, GetNews and a few others) with `0x8007000E`, as in the original.
+- Differences a caller can see: the fields behind the header read zero; a message whose class in the original refuses it for a missing or malformed field is delivered with its header; serialising it writes `<Element header />`.
+- No difference in the type code, the ready flag, Cx and HR, or in which elements are dropped: an unknown element name is dropped with `0xC112000E`, a known name without a class (ConnectEv, DisconnectEv, GetNews and a few others) with `0x8007000E`, as in the original.
 
 Both Freelancer message readers inspect only the type code of a generic message.
 
 ## Threads and locks
 
-- The caller's thread does everything else: every interface method, `DispatchQueue`, XML parsing, cryptography and sending. `DispatchQueue` first pumps the transport (the received DirectPlay messages, their records, `ReturnBuffer`), then pops the connection's event queue item by item (transport events, messages, HostData flushes). `Read` runs inside it. On the client this is the main thread, on the dedicated server the list thread.
+- The caller's thread runs everything except the DirectPlay message handler: every interface method, `DispatchQueue`, XML parsing, cryptography and sending. `DispatchQueue` first pumps the transport (the received DirectPlay messages, their records, `ReturnBuffer`), then pops the connection's event queue item by item (transport events, messages, HostData flushes). `Read` runs inside it. On the client this is the main thread, on the dedicated server the list thread.
 - DirectPlay's own threads run only the message handler (`0x10030d50`). It copies the message and posts it to the transport queue. A received buffer is kept by returning `DPNSUCCESS_PENDING` and goes back to DirectPlay with `ReturnBuffer` in the next `DispatchQueue`. A sent buffer is freed on DirectPlay's thread when `DPN_MSGID_SEND_COMPLETE` arrives.
 - Locks: each event queue has a spin lock (`InterlockedExchange`, 50 turns, then `Sleep(0)` per retry); inside it the shared pool of queue links takes its critical section. Another spin lock guards the shared 0xffff-character buffer into which every message is written before it is converted to UTF-8 (`0x10055058`, buffer `0x10055060`). The pools have their own critical sections. The object's critical section (`+0x70`) is used only by the HTTP request in the original.
 - The library has no timer and no thread of its own on the game's paths, and sets no DirectPlay capabilities: connect retries, keep-alives and the detection of a dead link are DirectPlay's defaults.
 
 ## Behaviours of the original that are kept
 
-These are the original's behaviours with a list server that does not answer as expected. The decomp reproduces them; the reasons are in [retail_bugs_kept.md](../retail_bugs_kept.md).
+The decomp reproduces these behaviours of the original with a list server that does not answer as expected. [retail_bugs_kept.md](../retail_bugs_kept.md) gives the reasons.
 
 - **Handshake answers are acted on in any state** (`0x100073d0` tests no status). A repeated ConnectRes repeats the key exchange and sends a second ConInfo. A ConInfoRes without a ConnectRes sets status 2. Messages of a closed connection that are still queued act on the next one.
 - **No time-out.** When the server never answers ConnectRes or ConInfoRes, sends a ConnectRes without its key, or a step of the key exchange fails, the status stays 1 without an event. The wrapper does nothing in status 1, so the client's server list stays at "connecting" and the dedicated server is never listed. Only DirectPlay ending the link (status 3) starts a new attempt.
@@ -130,4 +129,3 @@ These are the original's behaviours with a list server that does not answer as e
 - Entries EN-200 to EN-204 in [retail_bugs_fixed.md](../retail_bugs_fixed.md) cover out-of-bounds access, double frees, leaks and hangs when processing list server responses.
 - The checks on what a list server sends, with their effect on a stock list server: [network_hardening.md](../network_hardening.md#list-server-library-and-server-list).
 - The sink of a closed connection and the host tables are freed; the original frees neither. `Disconnect` (`0x10002aa0`) clears the pointer to the sink without deleting it, and the end event deletes only the current sink (`0x10006f62`). The decomp's `Disconnect` queues a release event for the closed sink behind the events the close has queued for it, and deletes the sink when that event is handled; the destructor deletes the sinks of the release events still queued and frees the host tables (`+0x8c`, `+0x90`), which the original's destructor (`0x100016c0`) leaves. Nothing on the wire or in the events a reader receives changes.
-- The kept behaviours above: [retail_bugs_kept.md](../retail_bugs_kept.md).

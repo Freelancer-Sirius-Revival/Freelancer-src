@@ -14,7 +14,7 @@ Explosions, hits and fuse actions can start particle effects. The client looks u
 - [[CParticleEffect]]: the family of Alchemy particle effects on the client.
 - [[AlchemyImpl::CAlchemy]]: updates and draws effect trees.
 - [[AlchemyImpl::CFXEffectLibrary]]: loads `.ale` files and creates effects from them.
-- [[CAction_Explode]]: handles explosion effects, debris and shattering.
+- [[CAction_Explode]]: plays the effects, debris and shattering of an `[Explosion]` on a client object.
 - [[ClientFuseDB]]: client effects for destroyed parts.
 - [[CEngineLight]]: Direct3D light and its attenuation curve.
 
@@ -22,7 +22,7 @@ Explosions, hits and fuse actions can start particle effects. The client looks u
 - Freelancer: effects in `src/Freelancer/Client/Space/Effects`, effect archetypes and lights in `src/Freelancer/Client/Common/Graphics`.
 - alchemy: the particle engine.
 - flmaterials: the appearances that draw backdrops, beams and glows.
-- Server: the fuse database that decides when the effects run.
+- Server: the fuse database and the lighting of fuses on server objects.
 
 ## Data files
 - DATA/FX/effects.ini [Effect] [EffectLOD]: the effect archetypes.

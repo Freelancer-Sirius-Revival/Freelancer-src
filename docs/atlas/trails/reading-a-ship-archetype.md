@@ -44,7 +44,7 @@ to: delete record;
 
 ## Inheritance and overrides
 
-`ReadShipValues` processes keys in order. The `inherit` key copies values from a previously loaded ship. The archetype's `Read` method handles the remaining keys.
+`ReadShipValues` processes keys in order. The `inherit` key copies values from a previously loaded ship. The archetype's `Read` method reads the remaining keys.
 
 :::excerpt ReadShipValues
 from: while \(reader.ReadValue\(\)\)

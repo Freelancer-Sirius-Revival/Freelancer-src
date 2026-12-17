@@ -1,6 +1,6 @@
 # Mission trigger actions (`Act_*`)
 
-When a `[Trigger]` condition becomes true, the mission runs its `Act_*` lines in file order. Each trigger accepts any number of actions. The 85 actions below use comma-separated arguments, which each action's `Parse` function reads by position.
+This page lists the 85 `Act_*` actions of a mission `[Trigger]` with their arguments, defaults and effects. When the trigger's condition becomes true, the mission runs its `Act_*` lines in file order. Each trigger accepts any number of actions. Each action's `Parse` function reads its comma-separated arguments by position.
 
 ## File locations and loading order
 
@@ -10,9 +10,9 @@ Put `Act_*` lines inside a [mission trigger](missions.md#trigger). [`ACT_FACTORY
 
 * Types and "label"/"nick" are explained in [missions.md](missions.md#conventions-used-in-the-tables) and [missions-conditions.md](missions-conditions.md#conventions). An **optional** value means the code tests `IsValueEmpty(i)` and keeps the constructor default when it is empty.
 * "Quaternion W,X,Y,Z" values are normalised and converted to a matrix at load time; an all-zero quaternion is not guarded.
-* Words listed for a value are the only ones the code compares (`stricmp`, case-insensitive unless noted); an unknown word silently keeps the default. There is no error message.
+* Words listed for a value are the only ones the code compares (`stricmp`, case-insensitive unless noted); an unknown word silently keeps the default.
 * An action without values (`Act_GiveNNObjs`, `Act_PobjIdle`, `Act_RevertCam`) is written with the single placeholder value `no_params` in the stock missions; its `Parse` reads no value, so the text is not interpreted.
-* Examples show argument values from the original campaign. Add the key from the first column. Where scripts use alternate spellings, the table lists them with their frequency.
+* Examples show argument values from the original campaign, without the key. Where scripts use alternate spellings, the table lists them with their frequency.
 * The stock missions do not use `Act_PilotParams`, `Act_PlayNN`, `Act_PlayerForm`, `Act_RelocateForm`, `Act_RepChangeRequest`, `Act_SetFlee` and `Act_SpawnShipRel`.
 * For [boolean values in text files](parsers.md#boolean-parsing-text), use `true`, `1`, `false` or `0`.
 
@@ -95,21 +95,21 @@ Put `Act_*` lines inside a [mission trigger](missions.md#trigger). [`ACT_FACTORY
 | `Act_LockManeuvers` | 0 | bool | false | Locks (`true`) or unlocks the player's manoeuvres. | `true` | [L813](../../src/Game/Content/Missions/MissionAct.cpp#L813) |
 | `Act_EnableManeuver` | 0: maneuver name<br>1: enable | str<br>bool | -1 (unresolved)<br>true | Enables or disables one manoeuvre of the player (name via `BehaviorTypes::GetBehaviorID`; unknown names are not validated). | `formation, false` | [L799](../../src/Game/Content/Missions/MissionAct.cpp#L799) |
 | `Act_PlayerEnemyClamp` | 0: min<br>1: max | int<br>int | 2<br>2 | Passed to `pub::AI::SetPlayerEnemyClamp` for the player's ship. | `0, 2` | [L892](../../src/Game/Content/Missions/MissionAct.cpp#L892) |
-| `Act_PlayerCanDock` | 0: allow<br>1...: object nicknames (exceptions) | bool<br>nick | false<br>none | Enables docking for the player; the listed objects are exceptions (inverse of the flag). | `false` | [L1166](../../src/Game/Content/Missions/MissionAct.cpp#L1166) |
-| `Act_PlayerCanTradelane` | 0: allow<br>1...: pairs of ring nicknames | bool<br>nick, nick | true<br>none | Enables trade lanes for the player; each listed pair (ring A, ring B) is an exception. Pairs are read two values at a time. | `false` | [L1190](../../src/Game/Content/Missions/MissionAct.cpp#L1190) |
+| `Act_PlayerCanDock` | 0: allow<br>1...: object nicknames (exceptions) | bool<br>nick | false<br>none | Sets whether the player can dock (`true`) or not (`false`); a listed object gets the opposite setting. | `false` | [L1166](../../src/Game/Content/Missions/MissionAct.cpp#L1166) |
+| `Act_PlayerCanTradelane` | 0: allow<br>1...: pairs of ring nicknames | bool<br>nick, nick | true<br>none | Sets whether the player can use trade lanes (`true`) or not (`false`); each listed pair (ring A, ring B) is an exception. Pairs are read two values at a time. | `false` | [L1190](../../src/Game/Content/Missions/MissionAct.cpp#L1190) |
 
 `REP_*` words accepted where a reputation value is expected (`Act_SetVibe*`, `Act_SetRep`, `Cnd_WatchVibe`): `REP_HOSTILE_MAXIMUM` = -1.0, `REP_HOSTILE_THRESHOLD` = -0.6, `REP_NEUTRAL_HOSTILE` = -0.2, `REP_NEUTRAL` = 0.0, `REP_NEUTRAL_FRIENDLY` = 0.2, `REP_FRIEND_THRESHOLD` = 0.6, `REP_FRIEND_MAXIMUM` = 1.0 ([MissionAct.cpp:55](../../src/Game/Content/Missions/MissionAct.cpp#L55)).
 
 ## Nag actions
 
-A mission uses a "nag" to play an NPC or navigation reminder when the player ignores an instruction. Each reminder has an ID. `Act_NagOff` removes one reminder, while `Act_NagClamp = true` pauses all of them.
+A nag is a reminder line that an NPC or the navigation voice plays while the player does not follow an instruction. Each nag has an ID. `Act_NagOff` removes one nag. `Act_NagClamp = true` pauses all of them.
 
-Both distance reminders use the same timing rules.
+`Act_NagDistLeaving` and `Act_NagDistTowards` use the same timing (`CMissionNagDist`):
 
-1. When the ship moves beyond `distance` from the target object or fixed point, a 20-second timer starts.
-2. At each timeout, the speaker reminds the player if the ship is still outside that distance and has moved less than 900 units closer since the last check. The target type selects `nag_pos`, `nag_dst_ship`, `nag_dst_base`, `nag_dst_hole`, `nag_dst_gate` or `nag_dst_tl`. A speaker in the player's formation stays silent.
-3. When the fourth reminder finishes playing, the mission enters `FAIL` and displays the *fail text id*.
-4. Docking at the target base or entering the target gate, jump hole or trade lane ends the reminder.
+1. When the player's ship moves beyond `distance` from the target object or fixed point, a 20-second timer starts.
+2. At each timeout, the speaker plays a nag line if the ship is still outside that distance and has moved less than 900 units closer since the last check. Otherwise the nag disarms and its count returns to four. The target type selects `nag_pos`, `nag_dst_ship`, `nag_dst_base`, `nag_dst_hole`, `nag_dst_gate` or `nag_dst_tl`. A speaker in the player's formation stays silent.
+3. When the fourth nag line finishes playing, the mission enters `FAIL` and displays the *fail text id*.
+4. Docking at the target base or entering the target gate, jump hole or trade lane ends the nag.
 
 | Key / entry | Values (positional) | Type | Default | Meaning / allowed values | Example from the stock missions | Source |
 |---|---|---|---|---|---|---|
@@ -132,19 +132,19 @@ Both distance reminders use the same timing rules.
 | `Act_RemoveAmbient` | 0: ambient script file | str (127) | empty | Stops the scene started by `Act_AddAmbient` with that file name. | `scripts\story\Li_01_Equipment_ambi_s005_ship_01.thn` | [L1647](../../src/Game/Content/Missions/MissionAct.cpp#L1647) |
 | `Act_AddRTC` | 0: RTC script path<br>1: `repeatable` (optional) | str (127)<br>str | empty<br>not repeatable | Starts a `[CharacterEncounter]` RTC script (see [missions-support.md](missions-support.md#rtc-scripts-characterencounter-files)). Only the exact word `repeatable` (case-insensitive) matters. Remembered in `[MissionState] rtc =`. | `missions\m01a\M000_s002xe_Li01_01_nrml.ini` | [L1683](../../src/Game/Content/Missions/MissionAct.cpp#L1683) |
 | `Act_RemoveRTC` | 0: RTC script path | str (127) | empty | Marks the started script with that path as finished and releases its character. | `missions\m01a\M001a_s005a_Li01_01_offer.ini` | [L945](../../src/Game/Content/Missions/MissionAct.cpp#L945) |
-| `Act_CallThorn` | 0: Thorn script name<br>1: target label (optional)<br>**or** 1,2,3: x,y,z | str (47)<br>str (47) / int | empty<br>`Player` | Runs a Thorn (cutscene) script (`pub::SpaceObj::RequestSpaceScript`). If value 2 is empty: value 1 is the target (default `Player`), mode 1. Otherwise the target is `Player`, values 1..3 are an integer position, mode 2. Also locks out the player (invulnerable, NPC and GCS clamps on) until `Act_RevertCam`. | `missions\m01a\m01a_fp7_01.thn, fp7base` | [L1352](../../src/Game/Content/Missions/MissionAct.cpp#L1352) |
-| `Act_StaticCam` | 0,1,2: camera x,y,z<br>3..6: quaternion W,X,Y,Z<br>7: field of view (optional)<br>8: aspect (optional) | float | 0,0,0 / identity<br>0.0<br>0.0 | Switches the player to a fixed camera (and invulnerable, NPC and GCS clamps on) until `Act_RevertCam`. | `57148.132813, 99.349976, -52280.164063, -0.009337, -0.008945, 0.966306, 0.257073` | [L2763](../../src/Game/Content/Missions/MissionAct.cpp#L2763) |
+| `Act_CallThorn` | 0: Thorn script name<br>1: target label (optional)<br>**or** 1,2,3: x,y,z | str (47)<br>str (47) / int | empty<br>`Player` | Runs a Thorn (cutscene) script (`pub::SpaceObj::RequestSpaceScript`). If value 2 is empty: value 1 is the target (default `Player`), mode 1. Otherwise the target is `Player`, values 1..3 are an integer position, mode 2. Until `Act_RevertCam`, it also makes the player's ship invulnerable, sets the nag clamp, mutes every mission NPC (`CContentNpcShip::SetCommMuted`) and sets the GCS clamp. | `missions\m01a\m01a_fp7_01.thn, fp7base` | [L1352](../../src/Game/Content/Missions/MissionAct.cpp#L1352) |
+| `Act_StaticCam` | 0,1,2: camera x,y,z<br>3..6: quaternion W,X,Y,Z<br>7: field of view (optional)<br>8: aspect (optional) | float | 0,0,0 / identity<br>0.0<br>0.0 | Switches the player to a fixed camera until `Act_RevertCam`, with the same invulnerability, nag clamp, NPC muting and GCS clamp as `Act_CallThorn`. | `57148.132813, 99.349976, -52280.164063, -0.009337, -0.008945, 0.966306, 0.257073` | [L2763](../../src/Game/Content/Missions/MissionAct.cpp#L2763) |
 | `Act_RevertCam` | none | - | - | Returns the camera to the player and removes the clamps set by `Act_StaticCam` / `Act_CallThorn`. | `no_params` | [L628](../../src/Game/Content/Missions/MissionAct.cpp#L628) |
 
 ## Random population and space clamps
 
-These actions change the global population settings until the mission ends. Saves record the settings in `[MissionState]` (`random_pop`, `tradelane_attacks`, `att_clamp`, `gcs_clamp`, `hostile_clamp`; the saved `scan_clamp` has no action of its own).
+These actions change global settings. `CMissionScript::EndMission` resets all of them except the GCS clamp, which `Act_RevertCam` clears. Saves record the settings in `[MissionState]` (`random_pop`, `tradelane_attacks`, `att_clamp`, `gcs_clamp`, `hostile_clamp`; the saved `scan_clamp` has no action of its own).
 
 | Key / entry | Values (positional) | Type | Default | Meaning / allowed values | Example from the stock missions | Source |
 |---|---|---|---|---|---|---|
 | `Act_RandomPop` | 0 | bool | false | Enables (`true`) or disables random NPC population. | `false` | [L213](../../src/Game/Content/Missions/MissionAct.cpp#L213) |
 | `Act_RandomPopSphere` | 0,1,2: centre x,y,z<br>3: radius<br>4: `on` / `off` | float<br>str | 0<br>`on` | `off` adds a sphere in which no random population spawns; `on` removes such a sphere. Any other word keeps `on`. | `-33290, 0, -27510, 10000, OFF` | [L241](../../src/Game/Content/Missions/MissionAct.cpp#L241) |
-| `Act_RpopAttClamp` | 0 | bool | false | Sets the random-population attack clamp. | `true` | [L284](../../src/Game/Content/Missions/MissionAct.cpp#L284) |
+| `Act_RpopAttClamp` | 0 | bool | false | Sets the random-population attack clamp. While it is set, `SpacePopClampBlockAttitudes` raises the attitudes between each spawned random-population formation and the ships in the system that are not random population, including the player, to at least -0.59. `ApplyKillReputation` also skips the reputation change for a kill while it is set. | `true` | [L284](../../src/Game/Content/Missions/MissionAct.cpp#L284) |
 | `Act_RpopTLAttacksEnabled` | 0 | bool | false | Enables random attacks in trade lanes. | `true` | [L308](../../src/Game/Content/Missions/MissionAct.cpp#L308) |
-| `Act_GCSClamp` | 0 | bool | false | Sets the generic communication system (GCS) clamp. | `true` | [L188](../../src/Game/Content/Missions/MissionAct.cpp#L188) |
-| `Act_HostileClamp` | 0 | bool | stored value 1 | The value is **inverted** when stored (`true` stores 0, `false` stores 1) and passed to the population manager's hostile clamp. | `true` | [L837](../../src/Game/Content/Missions/MissionAct.cpp#L837) |
+| `Act_GCSClamp` | 0 | bool | false | Sets the generic communication system (GCS) clamp. While it is set, `IsGcsCommAllowed` refuses every GCS comm (NPC chatter). | `true` | [L188](../../src/Game/Content/Missions/MissionAct.cpp#L188) |
+| `Act_HostileClamp` | 0 | bool | stored value 1 | The value is **inverted** when stored (`true` stores 0, `false` stores 1) and passed to `SpacePopSetHostileClamp`. While the stored value is 0, the single-player encounter spawner skips formations of factions at reputation <= -0.6 with the player, so `true` suppresses hostile encounters. | `true` | [L837](../../src/Game/Content/Missions/MissionAct.cpp#L837) |

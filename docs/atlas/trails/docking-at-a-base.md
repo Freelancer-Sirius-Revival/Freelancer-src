@@ -51,7 +51,7 @@ to: g_GcsConversations.QueueConversation
 
 ## Port assignment and queueing
 
-On `DOCK_HOST_RESPONSE_PROCEED` Content calls `pub::SpaceObj::Dock` with the port and breaks up the ship's formation. On `BUSY` the ship joins `g_DockWaitingShips`, players ahead of NPCs.
+On `DOCK_HOST_RESPONSE_PROCEED` Content calls `pub::SpaceObj::Dock` with the port and breaks up the ship's formation, except at a jump gate, airlock gate or jump hole, where the other members dock behind the ship. On `BUSY` the ship joins `g_DockWaitingShips` behind the waiting players when it is a player's ship, has a player in its formation or is a mission or random mission ship, and at the end otherwise.
 
 :::excerpt HandleDockRequest
 from: if \(response == DOCK_HOST_RESPONSE_PROCEED\)
@@ -76,7 +76,7 @@ to: EnterState\(DOCK_STATE_APPROACH\);
 
 ## Docking timeout
 
-After reaching the final point, the pilot waits for the server to confirm docking. If the ship is still waiting after 3 seconds, it cancels the request and starts a new approach. A multiplayer player's ship waits 10 seconds. Ships at mooring points finish the maneuver immediately.
+After reaching the final point, the behaviour waits for the server to confirm docking. When no confirmation arrives within 3 seconds, or 10 seconds for a player's ship in multiplayer, it cancels the request and starts a new approach. Ships at mooring points finish the maneuver immediately.
 
 :::excerpt CDockBehavior::UpdateApproachTail
 from: case DOCK_STATE_WAIT_FOR_DOCK:

@@ -8,4 +8,4 @@ subjects: [network-and-server]
 - [[DALib::Startup]]: starts the engine components.
 - [[CDPClient]]: the client's DirectPlay connection.
 - [[CDPServer]]: the server's DirectPlay host.
-- [[CConnectionTable]]: tracks connections awaiting login and enforces limits.
+- [[CConnectionTable]]: tracks connections that have not logged in, refuses connects over the limits and blocks addresses.

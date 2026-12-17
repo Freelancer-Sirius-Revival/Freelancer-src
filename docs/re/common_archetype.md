@@ -1,8 +1,8 @@
 # Archetypes: `Archetype::Load*`, `ArchDB`, `ICliObj`
 
-An archetype is a game-data record (ship, solar, equipment, asteroid, explosion). `Common.dll` reads it from INI files during `DataConfig::Startup` and keeps it in databases keyed by `CreateID(nickname)`.
+An archetype is a game-data record (ship, solar, equipment, asteroid, explosion). `Common.dll` reads it from INI files during `DataConfig::Startup` and keeps it in databases keyed by `CreateID(nickname)`. This page documents the archetype classes, the databases, the loaders and the interface to the client companions.
 
-For ship, solar, equipment and asteroid records, the client supplies an `ICliObj` companion with materials, models and camera settings. Motor and explosion records have no companion.
+For ship, solar, equipment, asteroid and simple records, the client supplies an `ICliObj` companion with materials, models and camera settings. Motor and explosion records have no companion.
 
 Code: `src/include/Common/Archetype.h`, `src/include/Common/ICliObjFactory.h`, `src/Game/Common/Archetypes/Archetype*.cpp` and `ArchetypeLoader.cpp` in the same directory. The client side is described in [freelancer_cliobj.md](freelancer_cliobj.md).
 
@@ -63,7 +63,7 @@ A record block (Ship, Solar, Asteroid, Equipment) is read in these steps:
 3. The values are read in a loop. The key `inherit = <nickname>` copies the donor (looked up in the same database; a miss gives the warning `'inherit' failed. couldn't find %s`) and reading continues. Other keys go to `Read()`. Keys that the record does not know go to `ICliObj::Read`.
 4. The record is inserted into the database.
 
-`[CollisionGroup]` belongs to the last Ship or Solar. `[LOD]` belongs to the companion of the last leaf. `[Explosion]` goes to `LoadExplosion`. If `Read()` returned `false`, `SinglePlayer()` is called (a side effect on the log). The section is inserted anyway.
+`[CollisionGroup]` belongs to the last Ship or Solar. `[LOD]` belongs to the companion of the last leaf. `[Explosion]` goes to `LoadExplosion`. When `Read()` returns `false`, the loader calls `SinglePlayer()` and discards the result, which has no effect. The section is inserted anyway.
 
 Common keys of `CRootArchetype::Read`: `nickname`, `DA_archetype` and `attachment_archetype` (mesh path), `type` (`OBJECT_TYPE` bit mask, 29 names), `ids_name`, `ids_info`, `explosion_arch`, `explosion_resistance`, `hit_pts`, `mass`, `rotation_inertia`, `phantom_physics` and `mission_property`.
 
@@ -113,4 +113,4 @@ The companion is copied or inherited together with the record. `CRootArchetype::
 
 - The `operator=` of the leaf classes copies the donor on `inherit =`. These are `EqObj`, `Ship`, `Solar` and the `Equipment` family (`AttachedFXEquip`, `Launcher`, `Munition`, and others). The common `CRootArchetype::operator=` does not do it.
 - The stores for `fuse`, `docking_sphere`, `shield_link`, `CollisionGroup` and the map of physical parts are modern containers, often by pointer in the slot of an old VC6 list. They are not VC6 structures.
-- Addresses in the original and quirks of single functions are in the comments in `src/Game/Common/Archetypes`. See [fixed defects](../retail_bugs_fixed.md) and [preserved defects](../retail_bugs_kept.md).
+- Addresses in the original and quirks of single functions are in the comments in `src/Game/Common/Archetypes`. See [fixed bugs](../retail_bugs_fixed.md) and [kept bugs](../retail_bugs_kept.md).

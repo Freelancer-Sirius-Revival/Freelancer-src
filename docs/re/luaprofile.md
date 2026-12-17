@@ -1,6 +1,6 @@
 # luaprofile.dll
 
-`luaprofile.dll` embeds Lua 3.2 and registers one DACOM component, `"ILua"`. The original `[Libraries]` list omits the plugin. DACOM has its own INI parser, and Thorn runs its own Lua interpreter.
+`luaprofile.dll` embeds Lua 3.2 and registers one DACOM component, `"ILua"`, which no module of the original creates. This page documents the component and its `IProfileParser` slots. The original `[Libraries]` list omits the plugin. DACOM has its own INI parser, and Thorn runs its own Lua interpreter.
 
 The plugin is in `src/Engine/LuaProfile/`, with its private VM in `src/Engine/LuaProfile/lua32/`. The public ABI is `src/include/LuaProfile/LuaProfile.h` (`IProfileParser`, `ILua`, `FLuaTaggedValue`, `SectionEnumCallback`). Addresses in the original are in the comments at the functions in `src/Engine/LuaProfile/LuaProfile.cpp`.
 
@@ -8,7 +8,7 @@ The plugin is in `src/Engine/LuaProfile/`, with its private VM in `src/Engine/Lu
 
 - `DllMain` registers the `"ILua"` factory (priority `0x40000000`) and nothing else. There are no PE exports. The string `"ILua"` exists only in `luaprofile.dll` itself (across all PE files and INI files of the original). No game module calls `CreateInstance("ILua")`. The decomp's `bin/DACOM.INI` does not load the library either.
 - `IProfileParser` is provided by the built-in parser of dacom (`ProfileParser2`, aggregated into `COManager`), see [dacom.md](dacom.md). `CreateInstance` selects a factory by the CRC of the name, so `"ILua"` is reachable only under its own name. The factories `"ProfileParser"` and `"ProfileParser2"` (priority `0x80000000`) are separate dacom components.
-- Thorn uses the Lua 3.2 sources in `src/Engine/Thorn/lua32/`. Each `ILua` instance creates a separate `lua_State` (`lua_setstate(0)` and `lua_open`). A shared public header must not expose internals (`kRegisterPriority` conflicts with a constant in Shading).
+- Thorn uses the Lua 3.2 sources in `src/Engine/Thorn/lua32/`. Each `ILua` instance creates a separate `lua_State` (`lua_setstate(0)` and `lua_open`). Internal constants stay out of the public header because names such as `REGISTER_PRIORITY` (`LuaProfileInternal.h`) also exist in Shading with another type.
 
 ## Object creation
 
@@ -18,7 +18,7 @@ The plugin is in `src/Engine/LuaProfile/`, with its private VM in `src/Engine/Lu
 - `+0xC`: the `IUnknown**` for the inner one (object `+0x1C`).
 - `+0x10`: not read.
 
-This is the same layout as `SystemContainer`. The comment in `DACOM.h` about the "IID at `+8`" refers to a different descriptor.
+This is the same layout as `SystemContainer` (`AggregatedComponentDesc` in `DACOM.h`).
 
 `CreateInstance` returns the `ILua` facet at offset +0. Call `QueryInterface` on the inner object to obtain `IProfileParser` at `+4` or `IAggregateComponent` at `+8`. Allocation failure returns `0xFFFFFFFC`. An invalid descriptor size or name returns `0xFFFFFFFD`.
 
@@ -28,7 +28,7 @@ The object is `calloc(0x28)`. The constructor prepares the VM. It defines the Lu
 
 | Slot | Behaviour |
 |------|-----------|
-| 3 | `flags != 0` → `-1`; otherwise `lua_dofile(path)`, the result is discarded, always `GR_OK`. The slot has no name (the binary has no method strings) — do not name it |
+| 3 | `flags != 0` → `-1`; otherwise `lua_dofile(path)`, the result is discarded, always `GR_OK`. The slot has no name (the binary has no method strings) |
 | 4 | walk of Lua global **tables** via `lua_nextvar`, callback `cb(parser, name, ctx)`; `0` — stop (the method returns 0), end of the walk — 1 |
 | 5 `OpenSection` | allows only `flags == 3`; name `"$"` → ref `-1`, otherwise `getglobal` + `istable` + `lua_ref` |
 | 6 `CloseSection` | release the ref and free the handle (8 bytes: next, ref) |

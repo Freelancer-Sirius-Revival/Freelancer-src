@@ -2,7 +2,7 @@
 module: rpclocal
 subjects: [network-and-server]
 ---
-In single player, freelancer.exe and Server.dll share a process. Most `IServer` and `IClient` calls put a packet pointer on one of two queues. Each side reads the other side's packets directly from memory. Only the multiplayer transport encodes packets as bytes.
+rpclocal connects freelancer.exe and Server.dll in single player, where both run in one process. Most `IServer` and `IClient` calls put a packet pointer on one of two queues, and the other side reads the packet from memory. Only the multiplayer transport encodes packets as bytes.
 
 ## Entry points
 - [[rpclocal::IServerImpl]]: queues client requests and delivers server replies during `Update`.

@@ -4,7 +4,7 @@
 
 **File locations**
 
-The default user directory is `<Documents>\My Games\Freelancer`. [`[Paths]`](decomp_extended.md#paths) controls its folder names and whether the root is Documents or the folder above `EXE`.
+The default user directory is `<Documents>\My Games\Freelancer`. [`[Paths]`](decomp_extended.md#paths) sets its folder names and whether the root is Documents or the folder above `EXE`.
 
 | File | Where | Found by |
 |---|---|---|
@@ -23,7 +23,7 @@ All `.fl` loaders check the first four bytes to decide how to read the file.
 | `FLSG` | rejected: the file is treated as unreadable. |
 | anything else | the file is plain INI text from byte 0. Hand-written templates such as `MPNewCharacter.fl` use this form. |
 
-After decoding, `INIReader::OpenMemory` applies the [text parsing rules](parsers.md). It cannot read BINI. The `[Player]` reader also recognises `/*` and `*/` as keys that start and end nested comments. It skips all keys inside a comment. Saves store names and descriptions in hexadecimal (see `name` below).
+After decoding, `INIReader::OpenMemory` applies the [text parsing rules](parsers.md). It does not accept BINI. The `[Player]` reader also recognises `/*` and `*/` as keys that start and end nested comments and skips all keys inside them. Saves store names and descriptions in hexadecimal (see `name` below).
 
 ## `InitialWorld.ini`
 
@@ -32,7 +32,7 @@ After decoding, `INIReader::OpenMemory` applies the [text parsing rules](parsers
 | Reader | When | What it reads |
 |---|---|---|
 | `Reputation::Startup` ([Reputation.cpp](../../src/Game/Common/Reputation/Reputation.cpp)) | at start-up, from `[Data] Groups = ...` (client and server) | the `[Group]` headers: group identity and string IDs |
-| `Server_LoadWorldState` ([IServerImpl.cpp](../../src/Game/Server/IServerImpl.cpp)) | multiplayer server start-up; in single-player the same step runs on the loaded character save instead | `[Time]`, then `Reputation::LoadFeelings` (`rep` lines of `[Group]`), then the open reader is handed to all controllers as the *LoadGame* message |
+| `Server_LoadWorldState` ([IServerImpl.cpp](../../src/Game/Server/IServerImpl.cpp)) | multiplayer server start-up; in single-player the same step runs on the loaded character save instead | `[Time]`, then `Reputation::LoadFeelings` (`rep` lines of `[Group]`), then the open reader is passed to all controllers with the *LoadGame* message |
 | Content `GameSupport` (message *LoadGame*) | right after the above | `[DynBaseInfo]`, `[locked_gates]`, `[DynSysInfo]` (see below) |
 | `PlayerDB::CreateRestartFile` ([PlayerDB.cpp](../../src/Game/Server/PlayerDB.cpp)) | creating `Restart.fl` | the whole file is copied verbatim behind the `NewPlayer.fl` template |
 
@@ -77,7 +77,7 @@ Jump gates and holes that are closed at the start of the game. Read by `LoadCont
 
 ### `[DynBaseInfo]` and `[DynSysInfo]`
 
-Read by `LoadDynBaseInfo` ([BaseDB.cpp](../../src/Game/Content/Bases/BaseDB.cpp)) and `LoadDynSysInfo` ([SystemInfo.cpp](../../src/Game/Content/Universe/SystemInfo.cpp)). Both loaders rebuild their tables from the universe, then look up only the first `nickname` in the section and discard the result. You can omit both sections. Retail and the decomp leave the corresponding save loops empty. See also [systems-and-bases.md](systems-and-bases.md).
+Read by `LoadDynBaseInfo` ([BaseDB.cpp](../../src/Game/Content/Bases/BaseDB.cpp)) and `LoadDynSysInfo` ([SystemInfo.cpp](../../src/Game/Content/Universe/SystemInfo.cpp)). Both loaders rebuild their tables from the universe, then look up only the first `nickname` in the section and discard the result. Both sections can be omitted. The save functions of the original and the decomp write neither section. See also [systems-and-bases.md](systems-and-bases.md).
 
 ## Character save files (`[Player]`)
 
@@ -95,7 +95,7 @@ Per-section defaults set at the start of every `[Player]`: position `0,0,0`, ide
 | `system` | string | none | System nickname; unknown names log an error. | yes |
 | `base` | string | none | Base nickname the character is docked at; unknown names log an error. | yes |
 | `last_base` | string | none | Last visited base; unknown names log an error. | yes |
-| `location` | id | 0 | Location ID inside the base (hash); a `Deck2` location is folded back to `Deck` after loading. | yes |
+| `location` | id | 0 | Location ID inside the base (hash); a `Deck2` location is replaced by `Deck` after loading. | yes |
 | `rank` | int | n/a | Rank. | yes |
 | `money` | float, stored as int | 1968 | Cash. | yes |
 | `num_kills` | float, stored as int | n/a | Kill counter. | yes |
@@ -133,7 +133,7 @@ Each controller rewinds the reader on load. The order of sections **within** a c
 |---|---|---|
 | `[mPlayer]` | `locked_gate` (id, repeated), `vnpc` `[4 ints]` (repeated), `can_dock` (bool), `dock_exception` (int, repeated), `can_tl` (bool), `tlr_exception` `[int, int]` (repeated), `rumor` `[int, int]` (repeated); the statistics keys `ship_type_killed` `[type, count]`, `rm_completed` / `rm_aborted` / `rm_failed` `[mission type, count]`, `total_cash_earned` (float), `total_time_played` (float), `sys_visited`, `base_visited`, `holes_visited` (id, repeated) | `CContentPlayerState::Load`, `ContentPlayerStats::LoadValue` in [ContentPlayerStateLoad.cpp](../../src/Game/Content/Core/ContentPlayerStateLoad.cpp) |
 | `[RandomMission]` | `type` (string; selects the random-mission loader, which then reads its own keys) | `CContentPlayerState::Load` |
-| `[StoryInfo]` | Put `Mission` (controller name or `No_Mission`) before `MissionNum` (campaign stage). Only [`GenericMission`](../architecture/mission-scripting.md#run-the-checkpoint-mission-from-a-save) takes a second value, the INI path. Saving in game drops that path. Other keys are `delta_worth` (float), `ship_bought` (bool) and `debug` (bool). | `CStory::OnLoad` and `CStory::OnSave` in [Story.cpp](../../src/Game/Content/Missions/Story.cpp#L373) |
+| `[StoryInfo]` | Put `Mission` (controller name or `No_Mission`) before `MissionNum` (campaign stage). Only [`GenericMission`](../architecture/mission-scripting.md#loading-a-custom-mission-from-a-save) takes a second value, the INI path. Saving in game drops that path. Other keys are `delta_worth` (float), `ship_bought` (bool) and `debug` (bool). | `CStory::OnLoad` and `CStory::OnSave` in [Story.cpp](../../src/Game/Content/Missions/Story.cpp#L373) |
 | `[Mission01aSave]`, `[Mission01bSave]` | `MissionStateNum` (int) | [StoryMissions.cpp](../../src/Game/Content/Missions/StoryMissions.cpp) |
 | `[MissionState]` | `rtc` `[script path, bool]`, `ambi_scene` `[path, room id, base id]`, `friendly_fire_excused` (label), `mission_accepted` (bool), `att_clamp`, `tradelane_attacks`, `scan_clamp`, `gcs_clamp`, `random_pop`, `hostile_clamp` (bool each), `msn_offer`, `msn_title` (int), `nnpath` (compound line). The writer also emits `story_cue`, which no reader consumes. Reading stops at a `[BStoryMissionDone]` marker. | `CMissionScript::LoadMissionState` in [MissionScript.cpp](../../src/Game/Content/Missions/MissionScript.cpp) |
 | `[TriggerSave]` | `trigger` (id, repeated): an active trigger. After it, the trigger's condition reads its own saved state from the same reader; the condition writers emit lines such as `Cnd_Timer` or `Cnd_DistShip` (see [MissionCnd.cpp](../../src/Game/Content/Missions/MissionCnd.cpp)) | same |
@@ -155,7 +155,7 @@ Each controller rewinds the reader on load. The order of sections **within** a c
 
 The faction, package, home base and pilot must all exist in [`NewCharDB`](world-data.md). If all four lookups fail, the game creates no file. If only some fail, character creation leaves an empty file.
 
-* Every line is copied as `key = value1, value2, ...`; a line with no value repeats the previous line's joined text (a retail quirk).
+* Every line is copied as `key = value1, value2, ...`; a line with no value repeats the previous line's joined text, as in the original.
 * A **value** that starts with `%` and equals one of the placeholders below (case-insensitive) is replaced; anything else is copied unchanged.
 * A **key** `%%Package%%` is replaced by a `ship_archetype` line plus one `equip` / `cargo` line per entry of the package's loadout.
 

@@ -1,26 +1,26 @@
 # Network input hardening
 
-These tables compare how the original game and the decomp handle malformed packets,
-missing game data and inconsistent player reports. For server settings, connection limits,
-cash calculations and log examples, see [Server security and anti-cheat](security.md).
+For contributors and server operators, these tables compare how the original game and the
+decomp handle malformed packets, missing game data and inconsistent player reports. For server
+settings, connection limits, cash calculations and log examples, see [Server security and anti-cheat](security.md).
 
 Both remote DLLs share the packet decoders. A decoder rejects invalid input through its
 usual error return. Error `0x17` means a read would exceed the input buffer. Error `0x16`
-means a write would exceed the output buffer. Single player bypasses the decoders but
-still runs the checks in the game code.
+means a write would exceed the output buffer. Single player does not decode packets but
+runs the checks in the game code.
 
 **Module abbreviations.** RS refers to remoteserver.dll, RC to RemoteClient.dll, DALib
 to dalib.dll, Common to common.dll and GUN to gundll.dll. Addresses refer to the original
 binaries. The [list server](#list-server-library-and-server-list) uses a separate protocol.
 
-**String storage.** Different mods can supply different hardpoint names, so the game
-still accepts unfamiliar names. Each new name uses space in Common.dll's shared
+**String storage.** Mods can supply different hardpoint names, so the game accepts
+unfamiliar names. Each new name uses space in Common.dll's shared
 0x180000-byte pool. When the pool fills, `StringAlloc` logs "StringCache overflow!" and
 returns an empty string for new names. Existing names remain valid.
 
 The decomp adds two Common.dll exports without changing existing ones. `StringCacheSetSource`
 tracks which client supplied a name. On the first overflow the log shows how many bytes
-came from game data and clients, with the largest contributors by connection ID.
+came from game data and clients, with the three largest client contributors by connection ID.
 `StringCacheGetSource` identifies the sender to Server.dll.
 
 ## Packet buffer bounds
@@ -59,8 +59,8 @@ came from game data and clients, with the largest contributors by connection ID.
 ## Server receive loop and client connections
 
 When the receive loop rejects a packet and calls `CDPClientProxy::Disconnect`, DirectPlay
-ends the session. The server stops decoding messages from that client, including those
-already in the queue.
+ends the session. The decomp then stops decoding messages from that client, including those
+already in the queue. The original decodes the queued messages.
 
 | Packet or function | Source | Original behaviour | Decomp validation | Result | Compatibility |
 |---|---|---|---|---|---|
@@ -94,8 +94,8 @@ In single player the local server and save files supply these values.
 Server.dll's `IServer` handlers pass requests to Content.dll. Multiplayer requests arrive
 through RemoteClient.dll. Single player uses session 1 through `rpclocal.dll`.
 
-These handlers normally ignore invalid requests without logging, replying or disconnecting.
-A rejected `AcceptTrade` ends the trade for both players. In the address references,
+Unless its row says otherwise, a handler ignores invalid requests without logging, replying
+or disconnecting. A rejected `AcceptTrade` ends the trade for both players. In the address references,
 Server means server.dll, Content means content.dll and FL means freelancer.exe.
 
 | Packet or function | Source | Original behaviour | Decomp validation | Result | Compatibility |
@@ -139,7 +139,7 @@ observed), their settings and the client defaults assumed by the server.
 | SPOBJUPDATE: `IServerImpl::SPObjUpdate` | Server.dll, `IServerS.cpp` | Moves any object the client names (Server `06cf0620`). | The object is a ship the sender owns; position, time and orientation are finite and the orientation's squared length lies within 0.81 and 1.21. The ship's average speed over two seconds and each step between two reports are measured against cruise speed, except in a trade lane and for ten seconds after a launch, a lane, a jump or a landing. The server keeps at most 64 reports per ship for this, at least 0.05 s of client time apart. | Ignored; impossible. Speed and steps are logged only. | `ClientObjDB_UpdateRemotePhysics` sends only for the player's own ship, with an orientation from its rotation matrix. |
 | HAIL, COMMCOMPLETE, LAUNCHCOMPLETE, JUMPINCOMPLETE | Server.dll, `IServerS.cpp` | Act on the objects named, with no session ID. | The sender is recorded when the hail names a ship not its own, when neither comm partner is its ship, or when a completion names an object in another system. The ship the sender had until less than ten seconds ago counts as its own, and completions are not tested for ten seconds after its system or base changed. | Accepted and logged as observed. | None for hails and completions. A comm between two other ships is recorded when the client key `report_complete_in_multiplayer` is on. |
 | REQHULLSTATUS: `IServerImpl::ReqHullStatus` | Server.dll, `IServerImpl.cpp` | Sets the hull health the client names. | The server logs hull repairs with no request to change or set the balance in the preceding five seconds. | Accepted and logged as observed. | Repairs and ship purchases send their cash request first (`NNRepair.cpp`, also with the client key `[Repair] hull_cost_from_ship_price`; `NNDealer.cpp`). |
-| Cheat detector: `PlayerData::CheckForCheats` | Server.dll, `PlayerData.cpp` | Logs the reason and the names. | One more line gives the worth over the earned cash and the archetypes the player holds more of than at base entry. The not-sold test counts the equipment of every ship package bought during the visit, up to its count, and the worth test values goods as the client's dealers credit them ([retail_bugs_fixed.md](retail_bugs_fixed.md) GA-160, GA-209, GA-210). | As the original. | None, except that a second ship purchase in one visit, buying the ship one flies again, and random-mission loot left with the ship dealer or sold are no longer reported. |
+| Cheat detector: `PlayerData::CheckForCheats` | Server.dll, `PlayerData.cpp` | Logs the reason and the names. | One more line gives the worth over the earned cash and the archetypes the player holds more of than at base entry. The not-sold test counts the equipment of every ship package bought during the visit, up to its count, and the worth test values goods as the client's dealers credit them ([retail_bugs_fixed.md](retail_bugs_fixed.md) GA-160, GA-209, GA-210). | As the original. | None, except that a second ship purchase in one visit, buying the ship one flies again, and random-mission loot left with the ship dealer or sold are reported only by the original. |
 | PLAYER_TRADE accept: `IServerImpl::AcceptTrade` | Server.dll, `IServerS.cpp` | Completes the trade wherever the ships are. | The ships' distance is measured against 1500 m, the default of the client key `[Trade] max_distance`. | Accepted and classified as measured. | None up to the margin (with the client key at its default). |
 | REQCHANGECASH after GFGOODBUY: `IServerImpl::ReqChangeCash` | Server.dll, `IServerImpl.cpp` | Adds the amount the client names. | For non-ship purchases at the current base, the server multiplies the local price by the quantity. This applies to fixed prices from 0 to 9,999,999 credits. For a good with an ammo package that charge covers the good alone, and the ammo is charged when it is added: its GFGOODBUY within two seconds of the cash request, then its REQADDITEM, at the ammo's price times the count added, at most the count bought. Nothing is held: a sequence that stops before the ammo arrives (base exit, disconnect, another request) has paid for the good only, and later ammo is the player's own purchase. | The server's amount replaces the claim; observed for goods without a package. | For goods without a package, `CNNInventory::BuyFromDealer` charges `(int)` of the same stored price times the count it names in GFGOODBUY. With a package the balance reaches its value through two SETCASH packets in place of one, the second after the ammo's add. The amount is the client's except where the client adds other ammo than it charged for: a launcher mounted on a nearly full hold (the client adds more than its price included) and several launchers in one purchase (it charges the ammo once per launcher and adds it once); the server charges the ammo added. |
 | REQSETCASH: `IServerImpl::ReqSetCash` | Server.dll, `IServerImpl.cpp` | Sets the balance the client names. | Accepted only right after GFGOODBUY of a ship package at the player's base. The new balance is at most the old one plus the full price at this base of the old hull, of each item the player holds and of the package's equipment (the resale fractions count as at least 1; at a base with a price variance v the prices count 1 + \|v\| times, the highest price the client can draw there). | Outside a ship purchase ignored; impossible. Above the cap set to the cap; observed. | `CNNDealer::BuyShip` is the only stock sender; it sends GFGOODBUY of the package first and sets the balance less the hull's price, plus the old ship's trade-in and what the market pays for the equipment left with the dealer, less what it charges for the equipment the player takes. |
@@ -152,12 +152,12 @@ from the local Server.dll through `rpclocal.dll` in single player. Source paths 
 are relative to `src/Freelancer/Client/`. ReadFile refers to readfile.dll.
 
 When a modded server refers to a base, archetype, loadout or script the client lacks, the
-original game can crash. The decomp usually skips the affected object, item or action.
-Three cases end the session.
+original game can crash. The decomp skips the affected object, item or action, except in
+three cases, which end the session.
 
 - Character selection fails. Multiplayer returns to the server list. Single player displays a warning and quits.
-- The player cannot enter space. Multiplayer disconnects and single player quits.
-- The client discards the player's LAUNCH packet. Space entry times out waiting for acknowledgement, with the same result.
+- The player's ship archetype does not resolve at space entry (`CSpaceApp::Init`). Multiplayer disconnects and single player quits.
+- The client discards the player's LAUNCH packet because its launch object is not a solar the client has. Space entry times out waiting for acknowledgement, with the same result.
 
 | Packet or function | Source | Original behaviour | Decomp validation | Result | Compatibility |
 |---|---|---|---|---|---|

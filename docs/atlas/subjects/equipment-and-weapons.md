@@ -5,7 +5,7 @@ icon: gun
 order: 2
 guides: [ship-anatomy, engine-and-light-upgrades]
 ---
-The ship's [[EquipManager]] stores each item as a [[CEquip]] instance created from an equipment archetype. Guns, shields and thrusters attach to external hardpoints. The engine, power plant and cargo sit inside the hull. The server attaches a listener such as [[CSrvGun]] to each item. The client adds a visual effect wrapper such as [[CCliGunFX]].
+The ship's [[EquipManager]] stores each item as a [[CEquip]] instance created from an equipment archetype. Guns, shields and thrusters attach to external hardpoints. The engine, power plant and cargo are internal equipment without a hardpoint. The server attaches a listener such as [[CSrvGun]] to each item. The client adds a visual effect wrapper such as [[CCliGunFX]].
 
 ## Entry points
 - [[CEquip]]: base class with item ID, owner, hit points and active state.

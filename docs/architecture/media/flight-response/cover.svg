@@ -45,13 +45,6 @@
     <line x1="428" y1="114" x2="340" y2="114" stroke="#ff7a6a" stroke-width="2" stroke-dasharray="5 3"/>
     <polygon points="340,109 330,114 340,119" fill="#ff7a6a"/>
     <text x="388" y="134" text-anchor="middle" fill="#ffb3a8" font-family="ui-monospace, Consolas, monospace" font-size="11.5">Linear Drag</text>
-    <!-- Space dust plane 60 m ahead -->
-    <rect x="468" y="24" width="96" height="148" fill="rgba(92,200,255,0.08)" stroke="#5cc8ff" stroke-width="1" stroke-dasharray="5 3"/>
-    <line x1="484" y1="54" x2="544" y2="54" stroke="#dbe7f5" stroke-width="1.5" opacity="0.7"/>
-    <line x1="494" y1="84" x2="550" y2="84" stroke="#dbe7f5" stroke-width="1.5" opacity="0.5"/>
-    <line x1="480" y1="114" x2="536" y2="114" stroke="#dbe7f5" stroke-width="1.5" opacity="0.8"/>
-    <line x1="492" y1="144" x2="548" y2="144" stroke="#dbe7f5" stroke-width="1.5" opacity="0.5"/>
-    <text x="516" y="190" text-anchor="middle" fill="#8ea3bd" font-family="ui-monospace, Consolas, monospace" font-size="11">Dust (+60 m)</text>
   </g>
   <!-- Footer telemetry bar -->
   <line x1="34" y1="306" x2="606" y2="306" stroke="#1a2d47" stroke-width="1"/>

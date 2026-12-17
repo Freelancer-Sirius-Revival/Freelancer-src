@@ -1,6 +1,6 @@
 # Audio: SoundManager and SoundStreamer
 
-Freelancer uses two DACOM audio plugins built on DirectSound and MSACM32. `SoundManager.dll` plays short sounds (effects, spatial sources, EAX). `SoundStreamer.dll` streams music and voice-over (WAV and MP3 through ACM).
+Freelancer uses two DACOM audio plugins built on DirectSound and MSACM32. `SoundManager.dll` plays short sounds (effects, spatial sources, EAX). `SoundStreamer.dll` streams music and voice-over (WAV and MP3 through ACM). This page documents their startup, INI keys, interfaces and stream handling.
 
 The sources are in `src/Engine/SoundManager/` and `src/Engine/SoundStreamer/`. The public interfaces are `src/include/SoundManager/SoundManager.h` and `src/include/SoundStreamer/SoundStreamer.h`. Slots and addresses are in the comments of those headers and of the `.cpp` files (`SoundManager.cpp`, `WavLib.cpp`, `SoundStreamer.cpp`). The differences from the original are in [deviations.md](../deviations.md).
 
@@ -34,7 +34,7 @@ DACOM's built-in parser reads two INI sections. If the file is missing, `Startup
 - `[SoundManager]`: `deviceID`, `3D_SW_Algorithm` (`BASIC`/`LIGHT`/`FULL`), `useNoHW`, `use2DHW`/`use3DHW`, `createAll2DInSoftware`, `rightHandedCoordinates`, `speakerConfiguration`, `maxSoundChannels`, `max3DPan`, `ALLOW_HW_TO_SW`, `ALLOW_SW_TO_HW`, `FORCE_FREQ_CONTROL_TO_SW`, `NEVER_SET_START_POS`, `DISPLAY_EXTRA_DEBUG_INFO`, `useEAX`.
 - `[AudioProperties]`: `useEAX`, `reverbBaseEnvironment`, `reverbMasterVolume`, `reverbDecayTime`, `reverbDamping`, `reverbMix`.
 
-Boolean values accept `true`, `yes`, `false` and `no`. Numbers are decimal or `0x` hexadecimal. `speakerConfiguration` takes a number only. The comment in the INI of the original gives HEADPHONES 1, STEREO 2, QUAD 7, SURROUND 8. The code does not parse text values.
+Boolean values accept `true`, `yes`, `false` and `no`. Numbers are decimal or `0x` hexadecimal. `speakerConfiguration` takes a number only (the comment in the INI of the original gives HEADPHONES 1, STEREO 2, QUAD 7, SURROUND 8).
 
 `StartupDevice` calls `CoInitialize` and `CoCreateInstance(IDirectSound)`. It calls `Initialize` with the configured `deviceID` first and falls back to the default device. After `SetCooperativeLevel(DSSCL_PRIORITY)`, `GetCaps` reports the number of free hardware buffers, which determines the channel limit.
 
@@ -49,7 +49,7 @@ The client calls `MixerTick` (slot 46, `+0xB8`) every frame. The mixer performs 
 - Adds the archetype gain, the master gain and the client volume.
 - Applies the software pan (`CTRLPAN`) instead of 3D, the frequency, and the EAX tick of the listener.
 
-Lost buffers (`DSERR_BUFFERLOST`) are logged as an error and not restored. Instance Play and Stop are slots 47 and 48. Looping comes from the source object of the client.
+Lost buffers (`DSERR_BUFFERLOST`) are logged as an error and not restored. Instance Play and Stop are slots 47 and 48. The source object of the client sets looping.
 
 **Play key.** The manager does not create sources itself. The client (`src/Freelancer/Client/Common/Audio/ClientSoundArch.cpp`) passes its own `ISoundSource` object (`AttachPlayKey`). The mixer polls it every tick for position, volume, range and whether it is alive. Slot 33 (WAV) takes an `IFileSystem*` and not a path.
 

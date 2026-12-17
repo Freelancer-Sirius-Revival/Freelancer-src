@@ -19,5 +19,5 @@ Each [[CStarSystem]] wraps its shared [[CObject]] instances in server objects. T
 - [[CSrvMunition]] (missile): base class for bullets and guided missiles, with no extra fields.
 - [[CSrvBullet]] (gun): a gun round, with its own update, hits and collision.
 - [[CSrvGuided]] (missile): adds the motor as a physics controller, the seek toward the target, a proximity phantom and retargeting.
-- [[SrvAsteroid::CSrvMedAsteroid]] (physics): stands in for a live asteroid of an active field cube and ignores all damage.
-- [[SrvAsteroid::CSrvMedMine]] (physics): stands in for a mine of a field cube: a phantom that explodes near ships, with a recharge time.
+- [[SrvAsteroid::CSrvMedAsteroid]] (physics): represents a live asteroid of an active field cube and ignores all damage.
+- [[SrvAsteroid::CSrvMedMine]] (physics): represents a mine of a field cube: a phantom that explodes near ships, with a recharge time.

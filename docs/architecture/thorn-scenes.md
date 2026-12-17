@@ -1,6 +1,6 @@
 ---
-title: Thorn cutscenes and camera animation
-summary: Edit the Freeport 7 camera path, aim and shot timing, then learn how a mission can return control to the pilot.
+title: Thorn cutscenes in space, Act_CallThorn and script camera events
+summary: How Act_CallThorn starts a Thorn script on the client, how CScriptCamera places and plays it, how the path, look-at and marker events of m01a_fp7_01.thn move and aim the Freeport 7 camera, and how a scene ends.
 cover: media/thorn-scenes/cover.svg
 tags: [Scripting, Cameras, Missions]
 audience:
@@ -12,13 +12,36 @@ symbols:
   - CThornEvent::TickPathAnim
   - CThornEvent::TickAttachEntity
   - CThornEvent::TickSpatialPropAnim
+  - CScriptCamera::Update
+  - IClientImpl::SendServerRequestSpaceScript
+  - CActRevertCam::Execute
+  - CMissionScript::RevertStaticCam
 ---
 
-In the opening shot of Freeport 7, the camera approaches the station and tilts up towards its tower. To change **when the shot starts or cuts away**, edit the [mission triggers](#/guide/mission-scripting) in `m01a.ini`. To change **where the camera travels or looks**, edit `m01a_fp7_01.thn`. The script moves the camera along a 35-second path while a separate animation raises its target for the first 20 seconds.
+## Scope
 
-## Starting a scene from a mission
+This guide documents how a mission script starts a Thorn cutscene in space and how the events of a Thorn script move and aim the camera. The example is `m01a_fp7_01.thn`, the first camera shot at Freeport 7 in mission 1.
 
-These lines from `DATA/MISSIONS/M01A/m01a.ini` show the order of the camera-related actions. The full trigger also spawns the domes, transport and [three escorts](#/guide/npc-ai).
+| Part | Code and data |
+|---|---|
+| Start request on the server | `Act_CallThorn`, [[CActCallThorn::Execute]], [[pub::SpaceObj::RequestSpaceScript]] |
+| Placement and playback on the client | [[IClientImpl::SendServerRequestSpaceScript]], [[CScriptCamera::Activate]], [[CScriptCamera::Update]] |
+| Script file | `.thn` (Lua 3.2), [[src/Engine/Thorn/ThornLuaLoadParser.cpp]] |
+| Camera path and aim | `START_PATH_ANIMATION`, `ATTACH_ENTITY`, `START_SPATIAL_PROP_ANIM`; [[CThornEvent::TickPathAnim]], [[CThornEvent::TickAttachEntity]], [[CThornEvent::TickSpatialPropAnim]] |
+| End of a scene | [[CSpaceApp::HandleFinishedCamera]], `Act_RevertCam`, [[CMissionScript::RevertStaticCam]] |
+
+The triggers in `m01a.ini` set when a shot starts and when the next `Act_CallThorn` replaces it. The `.thn` file sets where the camera travels and where it looks.
+
+The guide is for modders who edit camera scripts or the mission triggers that start them, and for contributors who change the script camera or the Thorn event code.
+
+Decomp differences:
+
+- `[Missions] play_space_scripts` in [`decomp_extended.ini`](../ini/decomp_extended.md#missions) (default `true`) turns the script request to the client off.
+- In multiplayer, the original client crashes on a space script request with a name ([GA-072](../retail_bugs_fixed.md#ga-072)) and the original packet code sends a request with an empty name with an uninitialised name size ([GA-200](../retail_bugs_fixed.md#ga-200)). Stock multiplayer content has no `Act_CallThorn`.
+
+## Act_CallThorn and the space script request
+
+These lines from `DATA/MISSIONS/M01A/m01a.ini` show the order of the camera-related actions. The full trigger also spawns the domes, the transport and the [three escorts](#/guide/npc-ai) and moves the player.
 
 ```ini
 [Trigger]
@@ -30,46 +53,75 @@ Act_CallThorn = missions\m01a\m01a_fp7_01.thn, fp7base
 Act_ActTrig = tr_fp7_cam_end
 ```
 
-`fp7base` is the nickname of a mission `[MsnSolar]`. Spawn it before the call. If [[CActCallThorn::Execute]] cannot resolve the object, the client never receives the script request. The script path is relative to `DATA`.
+The script path is relative to `DATA`. `fp7base` is the nickname of a mission `[MsnSolar]`, so `Act_SpawnSolar` must precede the call. When [[CActCallThorn::Execute]] cannot resolve the object, it returns without a request and changes no state. The client also ignores a request for an object that it does not have.
 
-| Arguments after the script path | How the client places the scene |
-|---|---|
-| `, fp7base` | Uses the named object and keeps the script camera's starting transform. |
-| None | Uses `Player` and keeps the starting transform. |
-| `, 3600, 1000, -21000` | Uses `Player` and sets the origin to those integer coordinates with identity rotation. |
+`Act_CallThorn` has three argument forms. The script camera stores a **starting transform**: identity at program start, replaced only by a call with coordinates.
 
-The script already places the camera and its target (`Lookat_FP7`) in system coordinates. Supplying the station coordinates again would shift the whole shot.
+| Arguments after the script path | Object | Starting transform |
+|---|---|---|
+| `, fp7base` | The named object | Kept |
+| None | `Player` | Kept |
+| `, 3600, 1000, -21000` | `Player` | Identity rotation at these integer coordinates |
 
-[[IClientImpl::SendServerRequestSpaceScript]] selects the starting transform. Each frame, [[CScriptCamera::Update]] advances Thorn in whole milliseconds and applies that transform to the animated camera.
+[[CScriptCamera::Update]] multiplies each camera pose of the script by the starting transform. The positions in `m01a_fp7_01.thn` are system coordinates and M01A passes no coordinates, so the starting transform stays identity. Passing the station coordinates would add them a second time and move the whole shot.
+
+When the mission has a player, `Execute` also sets the mission's cutscene state: the player ship becomes invulnerable, the comms of the mission NPCs are muted, and the nag clamp and the population's GCS clamp are on. Only `Act_RevertCam` clears this state.
+
+:::excerpt CActCallThorn::Execute
+from: pub::SpaceObj::RequestSpaceScript\(targetID
+to: SpacePopSetGcsClampEnabled\(1\);
+caption: Execute sends the request, then sets the cutscene state when the mission has a player.
+:::
+
+With `[Missions] play_space_scripts = false`, [[pub::SpaceObj::RequestSpaceScript]] returns without sending the request. `Execute` ignores the result, so the cutscene state is set without a scene.
+
+```mermaid
+flowchart TB
+  Act["Act_CallThorn<br/>Resolve object, set cutscene state"] --> Pub["Send REQUEST_SPACE_SCRIPT<br/>to the mission player"]
+  Pub --> Client["Client: find object<br/>select starting transform"]
+  Client --> Setup["Store script, object and transform<br/>switch to the script camera"]
+  Setup --> Activate["Load the .thn, bind MONITOR entity<br/>start playback at 0 s"]
+  Activate --> Update["Each frame: tick events<br/>starting transform x camera pose"]
+  Update -->|Scene time past duration| Player["Player camera"]
+  %% anchor Act -> CActCallThorn::Execute
+  %% anchor Pub -> pub::SpaceObj::RequestSpaceScript
+  %% anchor Client -> IClientImpl::SendServerRequestSpaceScript
+  %% anchor Setup -> CSpaceApp::SetupScriptCamera
+  %% anchor Activate -> CScriptCamera::Activate
+  %% anchor Update -> CScriptCamera::Update
+  %% anchor Player -> CSpaceApp::HandleFinishedCamera
+```
+
+## Script camera playback on the client
+
+[[CSpaceApp::SetupScriptCamera]] calls [[CScriptCamera::Setup]], which tears down a running script and stores the script name, the object and, for a call with coordinates, the starting transform. It then switches to the script camera, and [[CScriptCamera::Activate]]:
+
+1. loads the `.thn` file through the script engine,
+2. attaches the camera sink to the `MONITOR` entity of the script, so the game view shows the camera that the monitor selects,
+3. attaches the object sink to an entity whose `userprops` contain `main_object`; that entity takes the position and orientation of the named object (`m01a_fp7_01.thn` has no such entity),
+4. starts playback at 0 s.
+
+Each frame, [[CScriptCamera::Update]] advances the scene by the frame time truncated to whole milliseconds, reads the camera pose from the camera sink and multiplies it by the starting transform. When frame times have a fractional millisecond part, the truncation makes the scene clock fall behind real time.
 
 :::excerpt CScriptCamera::Update
 from: const int deltaMs
 to: base->MarkViewDirty\(\);
-caption: CScriptCamera ticks Thorn playback and transforms the animated camera into world space.
+caption: Update ticks the scene in whole milliseconds and transforms the camera pose by the starting transform.
 :::
 
-## Camera event timing
+## Script file format
 
-Thorn measures each event's start time from the beginning of the script. In `m01a_fp7_01.thn`, three animations begin together. The target stops rising first, then the camera stops moving. The camera can continue tracking its target even after reaching the end of the path.
+The shipped `.thn` files are compiled Lua 3.2. [[src/Engine/Thorn/ThornLuaLoadParser.cpp]] runs the file with `lua_dobuffer`, which also accepts Lua 3.2 source. A decompiled copy saved as `missions\m01a\my_fp7.thn` under `DATA` can be tested by changing only the path in `Act_CallThorn`.
 
-:::media media/thorn-scenes/timeline.svg
-caption: In m01a_fp7_01.thn, the camera follows Path_shot1 for 35 s. It tracks Lookat_FP7 for 47.967 s, including the first 20 s while the marker rises.
-alt: Horizontal timeline chart showing SET_CAMERA at 0 s, START_PATH_ANIMATION from 0 to 35 s, START_SPATIAL_PROP_ANIM from 0 to 20 s, and ATTACH_ENTITY LOOK_AT from 0 to 47.967 s.
-symbols: [CThornEvent::TickPathAnim, CThornEvent::TickAttachEntity, CThornEvent::TickSpatialPropAnim]
-:::
+The script defines three globals:
 
-## Camera path and control points
+| Global | Content |
+|---|---|
+| `duration` | Scene length in seconds. `m01a_fp7_01.thn` has `74.527`. |
+| `entities` | Named entities with `type`, `spatialprops` and type-specific properties, such as `pathprops` of a `MOTION_PATH`. |
+| `events` | One row per event: start time in seconds from the start of playback, event type, entity names, properties. |
 
-:::media media/thorn-scenes/path.png
-caption: Overhead view of the full path without the later camera cuts. The camera reaches the second control point around 15 seconds and the last at 35.
-alt: Freeport 7 and the curved camera approach, with timestamps from 0 to 35 seconds.
-symbols: [CThornEvent::TickPathAnim]
-recipe: tools/harnesses/fl_probe/scenarios/scene_thorn_camera.ini
-:::
-
-The shipped `.thn` is compiled Lua 3.2. The loader in [[src/Engine/Thorn/ThornLuaLoadParser.cpp]] also accepts Lua 3.2 source. You can save a decoded copy as `missions\m01a\my_fp7.thn` under `DATA` and change only the path in `Act_CallThorn` to test it.
-
-The script defines `duration` in seconds, an `entities` table of named objects and an `events` table. These two entries from `events` show the decoded camera move and monitor selection.
+Two rows from `events`:
 
 ```lua
 { 0, START_PATH_ANIMATION, {"Camera_shot1", "Path_shot1"},
@@ -79,28 +131,47 @@ The script defines `duration` in seconds, an `entities` table of named objects a
 { 0, SET_CAMERA, {"Monitor_1", "Camera_shot1"} }
 ```
 
-Each event starts at the time in its first field. At zero seconds, `Monitor_1` selects `Camera_shot1` and the path animation starts moving that camera. [[CScriptCamera::Activate]] connects the script's camera to the game view.
+## Camera events of m01a_fp7_01.thn
 
-In `START_PATH_ANIMATION`, put the camera first and the path second. Reversing them makes the loader treat this event as an attachment. To stop halfway along the route, set `stop_percent = 0.5`. To reach that point at the original rate, also halve `duration` to `17.5`.
+Four of the eight events of `m01a_fp7_01.thn` act on the camera, all starting at 0 s:
 
-To reshape the route, find the `MOTION_PATH` entity named `Path_shot1`. Its `pathprops.path_data` string starts with `OPEN` and alternates position triples with orientation quaternions. The first position is `{-236.642, -60.018, 365.302}`, rounded to three decimals. [[CThornEvent::TickPathAnim]] rotates that point by the path entity's `spatialprops.orient` and adds its `pos`, placing the camera near `{2721.359, 1357.490, -21798.830}`. Move the path entity to shift all four points together.
+| Event | Entities | `duration` | Effect |
+|---|---|---|---|
+| `SET_CAMERA` | `Monitor_1`, `Camera_shot1` | - | `Monitor_1` selects `Camera_shot1`. |
+| `START_PATH_ANIMATION` | `Camera_shot1`, `Path_shot1` | 35 s | Moves the camera along `Path_shot1`. |
+| `ATTACH_ENTITY`, `flags = LOOK_AT` | `Camera_shot1`, `Lookat_FP7` | 47.967 s | Turns the camera towards `Lookat_FP7`. |
+| `START_SPATIAL_PROP_ANIM` | `Lookat_FP7`, `Lookat_FP7_b` | 20 s | Moves `Lookat_FP7` up to the height of `Lookat_FP7_b`. |
+
+The other events move the transport and escort entities of the script: a 74 s path animation at 0 s and three `START_SPATIAL_PROP_ANIM` events at 30 s. The look-at attachment runs 12.967 s longer than the path animation, so the camera keeps tracking the marker after it stops at the end of the path.
+
+:::media media/thorn-scenes/timeline.svg
+caption: Camera events of m01a_fp7_01.thn: SET_CAMERA at 0 s, path animation from 0 to 35 s, marker animation from 0 to 20 s, LOOK_AT attachment from 0 to 47.967 s.
+alt: Horizontal timeline chart showing SET_CAMERA at 0 s, START_PATH_ANIMATION from 0 to 35 s, START_SPATIAL_PROP_ANIM from 0 to 20 s, and ATTACH_ENTITY LOOK_AT from 0 to 47.967 s.
+symbols: [CThornEvent::TickPathAnim, CThornEvent::TickAttachEntity, CThornEvent::TickSpatialPropAnim]
+:::
+
+## Camera path: START_PATH_ANIMATION and Path_shot1
+
+In `START_PATH_ANIMATION`, the first entity is the one that moves and the second is the path. When the second entity has a type from `COMPOUND` to `HARDPOINT`, which includes `CAMERA` and `MARKER`, the loader turns the event into `ATTACH_ENTITY`. Swapped entities therefore attach `Path_shot1` to the camera instead of moving the camera.
+
+The event has no `param_curve`, so the path parameter rises linearly from `start_percent` to `stop_percent` over `duration`. `stop_percent = 0.5` stops the camera at the middle of the parameter range after 35 s at half the rate; with `duration = 17.5` as well, it stops there at the original rate.
+
+The `MOTION_PATH` entity `Path_shot1` has `path_type = "CV_CROrientationSplinePath"`. Its `pathprops.path_data` string starts with `OPEN` and alternates four positions with four orientation quaternions. The positions are in the coordinates of the path entity. [[CThornEvent::TickPathAnim]] rotates a path point by `spatialprops.orient` of `Path_shot1` and adds its `pos`, so the first point `{-236.642, -60.018, 365.302}` (rounded to three decimals) becomes `{2721.359, 1357.490, -21798.830}` in system coordinates. Changing `spatialprops` of the path entity moves all four points together; changing a triple in `path_data` moves one point.
 
 :::excerpt CThornEvent::TickPathAnim
 from: const float percent = EvaluateControlBackedCurve
 to: Copy3\(&position, &worldPosition\);
-caption: TickPathAnim converts a point on Path_shot1 from path coordinates to world coordinates.
+caption: TickPathAnim converts a point on Path_shot1 from path coordinates to system coordinates.
 :::
 
-## Camera aim and vertical framing
-
-:::media media/thorn-scenes/shot1.mp4
-caption: Watch the tower as the camera approaches Freeport 7. The convoy is absent so the tower stays visible during the tilt.
-alt: Video of Camera_shot1 sweeping around Freeport 7 and tilting up toward the central tower.
-symbols: [CScriptCamera::Update, CThornEvent::TickPathAnim, CThornEvent::TickAttachEntity]
+:::media media/thorn-scenes/path.png
+caption: The path of Camera_shot1 seen from above. Yellow: the four Path_shot1 positions in system coordinates. Cyan: the recorded camera position every 5 s; the camera passes the second position at 15 s and the last at 35 s. Green: Lookat_FP7 rising over 20 s. The test mission plays only this script.
+alt: Freeport 7 and the curved camera approach, with timestamps from 0 to 35 seconds.
+symbols: [CThornEvent::TickPathAnim]
 recipe: tools/harnesses/fl_probe/scenarios/scene_thorn_camera.ini
 :::
 
-A `LOOK_AT` attachment keeps the moving camera facing a marker.
+## Camera aim: ATTACH_ENTITY with LOOK_AT and the rising marker
 
 ```lua
 { 0, ATTACH_ENTITY, {"Camera_shot1", "Lookat_FP7"},
@@ -109,12 +180,29 @@ A `LOOK_AT` attachment keeps the moving camera facing a marker.
     front = NEG_Z_AXIS, up = Y_AXIS } }
 ```
 
-`target_type = ROOT` selects the marker itself. The string `hpfx10` has no effect in this mode. [[CThornEvent::TickAttachEntity]] points the camera 28 metres below the marker. Change the offset to `{0, 0, 0}` to aim higher without moving the camera.
+With `flags = LOOK_AT`, [[CThornEvent::TickAttachEntity]] turns the camera towards the position of `Lookat_FP7` plus `offset`. The event has no `ENTITY_RELATIVE` flag, so the offset is in system axes and the aim point is 28 m below the marker. `offset = {0, 0, 0}` aims higher without moving the camera. `target_type = ROOT` selects the entity itself, so `target_part = "hpfx10"` has no effect.
 
-The marker also moves. A `START_SPATIAL_PROP_ANIM` event raises `Lookat_FP7` from Y = 1025 to Y = 1114.433, the height of `Lookat_FP7_b`. [[CThornEvent::TickSpatialPropAnim]] applies that change over 20 seconds. To finish the upward tilt sooner, shorten this event's `duration`. Changing the attachment's `47.967` seconds instead would end tracking sooner.
+The marker moves too. `START_SPATIAL_PROP_ANIM` with `Lookat_FP7` and `Lookat_FP7_b` moves `Lookat_FP7` from Y = 1025 to Y = 1114.433, the height of `Lookat_FP7_b`, over 20 s ([[CThornEvent::TickSpatialPropAnim]]). A shorter `duration` on this event finishes the upward tilt sooner; a shorter `duration` on the attachment ends the tracking sooner.
 
-## Camera cuts and return to flight
+:::media media/thorn-scenes/shot1.mp4
+caption: Camera_shot1 in the recipe's test mission, which spawns Freeport 7 and its domes but no transport or escorts. The camera approaches the station and tilts up towards the tower while Lookat_FP7 rises.
+alt: Video of Camera_shot1 sweeping around Freeport 7 and tilting up toward the central tower.
+symbols: [CScriptCamera::Update, CThornEvent::TickPathAnim, CThornEvent::TickAttachEntity]
+recipe: tools/harnesses/fl_probe/scenarios/scene_thorn_camera.ini
+:::
 
-The first script declares `duration = 74.527`, but M01A schedules three more shots before the sequence ends. The trigger `cam_nomad_intro` calls `m01a_fp7_02.thn`, `fp7_attacker_vibes` calls `m01a_fp7_02b.thn` and `FP7_last_words` calls `m01a_fp7_03.thn`. If a longer camera move gets cut short, check the next `Act_CallThorn` and the trigger that activates it.
+## Scene end, script replacement and Act_RevertCam
 
-Freeport 7 ends with a forced landing. The trigger `tr_fp7_cam_end` waits 68.5 seconds and runs `Act_ForceLand = Li01_01_Base`. For a custom scene that returns to flight, put `Act_RevertCam = no_params` in the exit trigger. [[CActRevertCam::Execute]] requests the player camera and [[CMissionScript::RevertStaticCam]] clears the cutscene state, removes invulnerability and restores communications.
+When the scene time passes `duration` and the scene does not loop, playback stops, [[CScriptCamera::IsFinished]] returns true and [[CSpaceApp::HandleFinishedCamera]] switches the client to the player camera. The cutscene state on the server stays set.
+
+A later `Act_CallThorn` replaces the running script: [[CScriptCamera::Setup]] tears it down, and the switch to the script camera activates it again with the new script at 0 s. M01A starts three more scripts at Freeport 7:
+
+| Trigger | Script | Object |
+|---|---|---|
+| `cam_nomad_intro` | `m01a_fp7_02.thn` | `fp7base` |
+| `fp7_attacker_vibes` | `m01a_fp7_02b.thn` | `fp7base` |
+| `FP7_last_words` | `m01a_fp7_03.thn` | `Player` (no argument) |
+
+`tr_fp7_cam_end`, activated by `tr_fp7_cam`, runs `Act_ForceLand = Li01_01_Base` after 68.5 s, so `m01a_fp7_01.thn` never reaches its `duration` of 74.527 s. To find why a longer camera move is cut short, check the next `Act_CallThorn` and the trigger that activates it.
+
+A scene that returns to flight needs `Act_RevertCam = no_params` in the trigger that ends it. [[CActRevertCam::Execute]] sends `REVERT_CAMERA`, and [[IClientImpl::SendServerRevertCamera]] switches the client to the player camera. When the player is valid, [[CMissionScript::RevertStaticCam]] clears the cutscene state: it removes the invulnerability, clears the nag clamp, unmutes the NPC comms, gives the player ship an avoidance directive and turns the GCS clamp off. No other action clears this state.

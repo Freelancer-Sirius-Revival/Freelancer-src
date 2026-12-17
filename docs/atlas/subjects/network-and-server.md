@@ -13,10 +13,10 @@ The client calls [[IServer]] and the server calls [[IClient]]. In single player,
 - [[Server::IServerImpl]]: handles login, character selection, base visits, trade and flight requests.
 - [[CStarSystem]]: updates objects and players in one system.
 - [[CObserver::Update]]: selects create, update and destroy messages within each client's bandwidth budget.
-- [[CClientImpl]]: RemoteClient.dll's IClient, which turns server calls into packets.
+- [[CClientImpl]]: RemoteClient.dll's IClient, which encodes server calls as packets.
 - [[CFireWeaponPacket]]: example of a packed multiplayer packet codec.
 - [[PlayerDB]]: the connected players, their accounts and characters.
-- [[Server_ControllerDispatch]]: hands server events to the controller DLLs such as Content.
+- [[Server_ControllerDispatch]]: sends server events to the controller DLLs such as Content.
 
 ## Modules
 - Server: the world simulation and IServerImpl in `src/Game/Server`.

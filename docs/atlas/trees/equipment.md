@@ -5,7 +5,7 @@ icon: gun
 root: CEquip
 subjects: [equipment-and-weapons, projectiles-damage-and-shields]
 ---
-External equipment uses a hardpoint. Attached items also have their own model. Internal equipment has no model or hardpoint. Engines and thrusters double as physics controllers. Each class has a corresponding [archetype](#/tree/archetypes).
+External equipment uses a hardpoint. Attached items also have their own model. Internal equipment has no model or hardpoint. Engines and thrusters are also physics controllers. Each class has a corresponding [archetype](#/tree/archetypes).
 
 ## Classes
 - [[CEquip]] (class): tracks ID, owner, archetype, hit points and activation and destruction flags.

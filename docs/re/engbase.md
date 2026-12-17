@@ -1,6 +1,6 @@
 # EngBase.dll
 
-`EngBase.dll` is the animation and scene core: archetypes and instance trees, their transforms, animation channels and attachment points (hardpoints). It underlies `IEngine`, `IAnimation2`, `IChannel`, `IHardpoint` and `IEngineComponent`.
+`EngBase.dll` is the animation and scene core: archetypes and instance trees, their transforms, animation channels and attachment points (hardpoints). It implements `IEngine`, `IAnimation2`, `IChannel`, `IHardpoint` and `IEngineComponent`. This page documents its components, the loading of `[Engine]`, the instance hierarchy, the channel format and animation mixing.
 
 Function comments in `src/Engine/EngBase/` document original addresses and interface slots.
 
@@ -58,7 +58,7 @@ The components in `[Engine]` are set in `bin/DACOM.INI` (Animation, Hardpoint, D
 - `CreateJoint` and `DestroyJoint` update the hierarchy and the map of roots. A detached part keeps its reference to the compound archetype because its `PartChild` still points into that archetype. `EngineInstance::ComposeWorld` (`0x0661f250`) combines the joint's local transform with the parent's world transform.
 - `DestroyInstance` destroys attached children first. Each instance notifies its transform before unlinking, then notifies the engine components. It frees only engine-owned transforms. The pools for archetypes, instances and transforms each keep up to 64 free blocks. Instance IDs are pool addresses, so a stale ID can refer to a different object after the pool reuses the slot.
 - EngBase computes forward kinematics for seven joint types (Fixed, Prismatic, Revolute, Cylindrical, Spherical, Translation and Loose). The angular factor `0.5` gives the half-angle. [Deformable2](deformable2.md#animation-and-ik) solves inverse kinematics.
-- `GetInstanceExtent` returns a part's own bounding sphere with `INSTANCE_EXTENT_SELF` and includes its descendants with `INSTANCE_EXTENT_SUBTREE`. After moving a joint, physics writes the part's sphere back unchanged. This invalidates the cached bounds from that part up to the root.
+- `GetInstanceExtent` returns a part's own bounding sphere with `INSTANCE_EXTENT_SELF` and includes its descendants with `INSTANCE_EXTENT_SUBTREE`. After moving a joint, physics writes the part's sphere back unchanged, which invalidates the cached bounds from that part up to the root.
 - `IEngine::EnumerateArchetypeChildren` calls the callback as cdecl `(parentHandle, childHandle, 0, context)`. `freelancer.exe` (`ArchLod`) depends on this order.
 - The original calls `OpenNode("..")` (`DAT_0662a03c`) to return to the parent directory when reading `Hardpoints/<type>` and animation maps. `"."` does not go up a level (see [readfile.md](readfile.md)).
 
@@ -107,9 +107,9 @@ See [Mixer.cpp](../../src/Engine/EngBase/Mixer.cpp) for the list operations and 
 
 ## Differences from the original and known gaps
 
-- The decomp uses the current standard library containers. The original archetype handle occupied `0x38` bytes, with its name at `+0x04`, CRC at `+0x10`, reference count at `+0x14` and children at `+0x1C`. The original instance and transform occupied `0xEC` and `0x48` bytes.
+- The decomp uses the current standard library containers. The original archetype handle occupies `0x38` bytes, with its name at `+0x04`, CRC at `+0x10`, reference count at `+0x14` and children at `+0x1C`. The original instance and transform occupy `0xEC` and `0x48` bytes.
 - For forward playback with a finite playhead and a NaN clip duration, `CTypedChannel::Collect` takes the end-of-clip path. The original comparison at `0x0661b228` continues collecting keys instead. No stock clip is known to trigger this difference.
-- Some functions are not fully compared with the original: the mixer paths `0x0661b120...0x0661d8d0`, the bounding-volume cache `0x0661ed90` and the size of the Sphere node.
+- These functions are not fully compared with the original: the mixer paths `0x0661b120...0x0661d8d0`, the bounding-volume cache `0x0661ed90` and the size of the Sphere node.
 - `IEngine` slot 34 (bounding volume): without `CI3DMathEngine`, the vectors are copied without transformation.
 - ReadFile handles `CreateInstance` for nested UTF archives. The nested file system's `IEngineComponent` handles meshes. The client handles Thorn menu setup after spawning.
 - `IEngine` slots 41 and 43 and `IEngineComponent` slots 7-12 do nothing in the original, and the decomp matches this. Slot 57 always returns `-1`.

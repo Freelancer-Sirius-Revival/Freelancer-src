@@ -1,6 +1,6 @@
 # Single-player RPC queues and packet layout
 
-`rpclocal.dll` carries requests from `freelancer.exe` to Server.dll and returns replies and notifications in the same process. It queues packet pointers, so the two sides can read the same packet without encoding it as a byte stream.
+This page documents `rpclocal.dll`, which passes requests from `freelancer.exe` to Server.dll and returns replies and notifications in the same process. It queues packet pointers, so the two sides can read the same packet without encoding it as a byte stream.
 
 See [server startup](server.md) for the connection sequence and [multiplayer packet formats](packet_format_quirks.md) for the network codecs.
 

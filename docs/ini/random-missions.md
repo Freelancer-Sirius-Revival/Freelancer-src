@@ -1,12 +1,12 @@
 # Random missions: tables and vignette generator (Content.dll)
 
-`Content.dll` generates random missions by choosing a path through the decision tree in `VignetteParams.ini`. The path determines the mission type, objectives, dialogue and difficulty range. Other tables map difficulty to rewards, define eligible ships, solars and loot, and adjust difficulty as the story progresses. The [save section](#randommission-save-section) records the seed needed to recreate the mission.
+This page documents the files `Content.dll` reads for random missions: the decision tree in `VignetteParams.ini`, whose path selects the mission type, objectives, dialogue and difficulty range, the tables for rewards, ships, solars, loot and story-stage difficulty, and the [`[RandomMission]` save section](#randommission-save-section).
 
 ## File locations and loading order
 
 * All paths are relative to the game Data directory (`[Freelancer] data path` from `freelancer.ini`, see [freelancer-ini.md](freelancer-ini.md)) and are opened with `OpenContentDataINI` ([DataPath.cpp:16](../../src/Game/Content/Core/DataPath.cpp#L16)).
 * When `Content.dll` loads, its global `CRandomMissionGenerator` constructor reads seven files under `RandomMissions\` ([RandomMissionGen.cpp:320](../../src/Game/Content/RandomMissions/RandomMissionGen.cpp#L320)). Missing files leave their tables empty.
-* `missions\shipclasses.ini`, the second pass over `ships\shiparch.ini` and `missions\RankDiff.ini` are read by `LoadContentGameTables` ([GameTables.cpp:37](../../src/Game/Content/Core/GameTables.cpp#L37)). The open result is not tested there either.
+* `missions\shipclasses.ini`, the second pass over `ships\shiparch.ini` and `missions\RankDiff.ini` are read by `LoadContentGameTables` ([GameTables.cpp:37](../../src/Game/Content/Core/GameTables.cpp#L37)). Missing files leave these tables empty as well.
 * See [mission value types](missions.md#conventions-used-in-the-tables) for argument syntax. `pub::Reputation::GetReputationGroup` resolves faction nicknames. `pub::GetEquipmentID` and `pub::GetNicknameID` resolve archetypes. Unknown names silently return 0 or -1 unless stated otherwise.
 
 | File | Header(s) | Reader |
@@ -40,7 +40,7 @@ Maps a mission difficulty to a base reward.
 
 The generator interpolates linearly between neighbouring rewards and drops the fractional part. Above 100 credits it keeps the first two digits and zeroes the rest. If the first digit is below 5 and the third is at least 5, it sets the third digit to 5. For example, 12,789 becomes 12,500 and 52,789 becomes 52,000.
 
-**Set the last difficulty above the highest difficulty you want to reward.** The decomp returns 0 at or above the last point. Below the first point it interpolates from (0, 0). Retail has no defined result in either case.
+**Set the last difficulty above the highest difficulty you want to reward.** The decomp returns 0 at or above the last point. Below the first point it interpolates from (0, 0). The original has no defined result in either case.
 
 ## `RMLootInfo.ini`
 
@@ -159,7 +159,7 @@ In `failure_text`, `reward_text` and `objective_text`, an unknown parameter repe
 
 ### `objective_text`
 
-`objective_text = <objective>, <string id>, PARAM, ...` uses a [case-insensitive objective name](../../src/Game/Content/RandomMissions/RandomMissionGen.cpp#L762). Unknown names never appear in the mission. If an objective repeats, the last line wins.
+`objective_text = <objective>, <string id>, PARAM, ...` uses a [case-insensitive objective name](../../src/Game/Content/RandomMissions/RandomMissionGen.cpp#L762). A line with an unknown name is stored under a key that no objective uses, so its text is never shown. If an objective repeats, the last line's string ID replaces the earlier one and its parameters are appended to the earlier parameters ([RandomMissionRuntime.cpp:152](../../src/Game/Content/RandomMissions/RandomMissionRuntime.cpp#L152)).
 
 | ID | Objective | ID | Objective |
 |---|---|---|---|
@@ -180,7 +180,7 @@ In `failure_text`, `reward_text` and `objective_text`, an unknown parameter repe
 |---|---|---|---|
 | 0 | str | `NONE` (0) | Trigger (case-insensitive): `NONE` 0, `IN_SPACE_IN_SYSTEM` 1, `IN_SPACE_NOT_IN_SYSTEM` 2, `PLAYER_IN_PRE_BATTLE_SPAWN_RANGE` 3, `SUCCESS_KILLED_ALL_GOING_TO_MAIN` 4, `SUCCESS_NOT_KILLED_ALL_GOING_TO_MAIN` 5, `PLAYER_IN_MAIN_BATTLE_SOLAR_SPAWN_RANGE` 6, `PLAYER_IN_MAIN_BATTLE_SHIP_SPAWN_RANGE` 7, `FIRST_FRIENDLY_SPAWN` 8, `FIRST_DEFENSIVE_SHIP_SPAWN` 9, `FIRST_BIG_SHIP_SPAWN` 10, `LEFT_COMBAT_AREA` 11, `REENTERED_COMBAT_AREA` 12, `GLOBAL_SUCCESS` 13, `GLOBAL_FAIL_COMBAT_RANGE` 14, `GLOBAL_FAIL_DESTROYED_CRITICAL_LOOT` 15, `GLOBAL_FAIL_OTHER` 16. An unknown word keeps the default. |
 | 1 | str | `BASE` (1) | Receiver: `NONE` 0, `BASE` 1, `BIG_SOLAR` 2, `BIG_SHIP` 3, `DEFENSIVE_SHIP` 4, `FRIENDLY_SHIP` 5, `PLAYER` 6, `ALL_PLAYERS` 7, `PLAYERS_IN_RANGE` 8, `PLAYERS_OUT_OF_RANGE` 9, `PLAYERS_IN_SYSTEM` 10, `PLAYERS_OUT_OF_SYSTEM` 11. |
-| 2 | float | 0 | Stored; its role is not named in the source. |
+| 2 | float | 0 | Read and discarded. |
 | 3, 4 | float | 0, 0 | Minimum and maximum delay in seconds. For the four `GLOBAL_*` triggers a maximum above 5.0 is cut to 5.0 and then the minimum is also set to 5.0 if it is not below 5.0. |
 | 5... | str, str | - | Pairs `speaker, text`: speaker is a receiver word from the table above (unknown = `BASE`); text is a string kept up to 63 characters (a literal comm line name). Pairs are read until the first empty value. |
 
@@ -206,17 +206,17 @@ A second pass over [ship archetypes](archetypes-ships-solars-asteroids.md) reads
 
 In single player, the [job board](../../src/Game/Content/RandomMissions/RandomMissionDB.cpp#L178) and [NPCs offering work](../../src/Game/Content/Bases/GenericScripts.cpp#L265) use the same [story stage lookup](../../src/Game/Content/RandomMissions/RandomMissionDB.cpp#L141). A job's difficulty depends on the story stage and the range allowed by the base. The NPC compares the offer with the stage difficulty when choosing a line of dialogue.
 
-For example, the stock `FreeTime_05_06` entry sets the difficulty to 0.657737 at stage 18. That value stays in effect through Mission 6 and Mission 7 until `FreeTime_07_08` at stage 24.
-
 | Key / entry | Values (positional) | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|---|
 | `rank_diff` (in `[RankDiffDB]`) | 0: story stage name<br>1: difficulty | str<br>float | stage of the previous line | Use a [story stage name](missions-support.md#story-stage-names). An unknown name reuses the previous line's stage, so the first name must be valid. The game limits the difficulty to 0 through `[RandomMission] max_difficulty` (default 100) and sorts entries by stage. | [RandomMissionDB.cpp:97](../../src/Game/Content/RandomMissions/RandomMissionDB.cpp#L97) |
 
 A missing stage uses the nearest lower entry. Stages below the first entry use that entry. The game scales the stage difficulty down and up by a factor of `1.3689^3` before applying the vendor's limits.
 
+For example, the stock `FreeTime_05_06` entry sets the difficulty to 0.657737 at stage 18. That value stays in effect through Mission 6 and Mission 7 until `FreeTime_07_08` at stage 24.
+
 ## `[RandomMission]` save section
 
-The random-mission controller (`DestroyMission`) saves itself with `[RandomMission]`, `type = DestroyMission` followed by the keys below ([RandomMission.cpp:177](../../src/Game/Content/RandomMissions/RandomMission.cpp#L177), [RandomMission.cpp:751](../../src/Game/Content/RandomMissions/RandomMission.cpp#L751)); loading is in `CContentPlayerState::Load` ([ContentPlayerStateLoad.cpp:283](../../src/Game/Content/Core/ContentPlayerStateLoad.cpp#L283)) and `CRandomMissionLoader::Load` ([RandomMission.cpp:262](../../src/Game/Content/RandomMissions/RandomMission.cpp#L262)). The loader rebuilds the mission from these values. It restores `random_seed` so the generator picks the same path and text without saving the path itself.
+The random-mission controller (`DestroyMission`) saves itself with `[RandomMission]`, `type = DestroyMission` followed by the keys below ([RandomMission.cpp:177](../../src/Game/Content/RandomMissions/RandomMission.cpp#L177), [RandomMission.cpp:751](../../src/Game/Content/RandomMissions/RandomMission.cpp#L751)); loading is in `CContentPlayerState::Load` ([ContentPlayerStateLoad.cpp:283](../../src/Game/Content/Core/ContentPlayerStateLoad.cpp#L283)) and `CRandomMissionLoader::Load` ([RandomMission.cpp:262](../../src/Game/Content/RandomMissions/RandomMission.cpp#L262)). The loader rebuilds the mission from these values and uses `random_seed` so that the generator picks the same path and texts without a saved path.
 
 | Key / entry | Values (positional) | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|---|

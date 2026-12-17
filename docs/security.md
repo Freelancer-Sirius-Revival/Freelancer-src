@@ -1,23 +1,24 @@
 # Server security and anti-cheat
 
-FLServer validates network packets, checks player reports and limits connections that never
-log in. See the [packet reference](network_hardening.md) for individual checks and the
-[server log](#log-contents-and-locations) for examples.
+This page documents, for server operators and contributors, the checks FLServer applies to
+network packets, player reports, transactions and connections that never log in. The
+[packet reference](network_hardening.md) lists the individual packet checks.
+[Log contents and locations](#log-contents-and-locations) lists the log lines.
 
 ## Scope
 
-The original Freelancer server trusted clients to report many gameplay events and transaction
-amounts. The decomp rejects malformed packets and commands for another player's ship. It also
+The original server accepts many gameplay events and transaction amounts as the client reports
+them. The decomp rejects malformed packets and commands for another player's ship. It also
 calculates transaction amounts when it has enough information.
 
-The additional checks log suspicious reports with the character name and account ID. They
+The decomp's checks log suspicious reports with the character name and account ID. They
 don't automatically kick or ban players. Administrators can review the log and use FLServer's
 Accounts dialog to kick or ban a player. The [original cheat detector](#original-cheat-detector)
-still disconnects players who fail a check when the server saves their character.
+disconnects players who fail a check when the server saves their character.
 
 Automated moderation and flood protection require separate tools. The packet format is unchanged,
-so players can still connect with the original client. Report checks, server-side transaction
-calculations and connection limits apply only in multiplayer.
+so the original client can connect. Report checks, server-side transaction calculations and
+connection limits apply only in multiplayer.
 
 ## Packet validation
 
@@ -41,7 +42,7 @@ freelancer.exe) also run in single player. Unmodified game data passes these che
 ## Player reports
 
 The client simulates the player's ship and reports events such as collisions, hits and landings.
-The original server usually accepts these reports at face value. The decomp checks them in
+The original server accepts most of these reports without a check. The decomp checks them in
 `src/Game/Server/AntiCheat.cpp` and classifies discrepancies by how certain the server can be.
 
 | Category | Meaning | Server response |
@@ -74,7 +75,7 @@ the ship is in the docking queue and inside the assigned port's docking sphere. 
 planet or docking ring determines the destination base. The server ignores the base ID in the
 report.
 
-The original client already uses the server's docking queue in multiplayer. It sends a landing
+The original client uses the server's docking queue in multiplayer. It sends a landing
 report only in single player. Missions can still force a landing.
 
 ## Cash
@@ -113,18 +114,19 @@ The server assumes the client uses the default price ceiling of 9,999,999 credit
 `cash_buy` or `trade_distance` entries during normal play.
 
 The client calculates hull repair costs using
-[`[Repair] hull_cost_from_ship_price`](ini/decomp_extended.md#repair). Enforcing a particular
-value requires a separate server check. Both sides must use the same
+[`[Repair] hull_cost_from_ship_price`](ini/decomp_extended.md#repair). The server does not
+enforce its value. Both sides must use the same
 [`[Economy]`](ini/decomp_extended.md#economy) resale fractions because the server uses its
 own configuration to calculate prices.
 
 ## Original cheat detector
 
-Both versions run the original cheat detector when the server saves a character who is still
-docked. This happens at launch, on disconnect while docked and at server shutdown while docked.
-The server also saves characters on landing and system changes, but those saves skip the detector.
+Both versions run the original cheat detector when the server saves a docked character at
+launch, on disconnect and at server shutdown. The saves on landing and system changes skip the
+detector.
 
-The server checks these conditions in order. The first column gives the exact log message.
+The server checks these conditions in table order. The first column gives the exact reason
+text of the log message.
 
 | Reason | Condition |
 |---|---|
@@ -138,8 +140,8 @@ Stackable goods and items covered by the dealer's commodity filter count at full
 Other items count at their used price.
 
 If a check fails, the server rejects the save, disconnects the player and announces the character
-name in chat. The prefix comes from `CheatMessage.txt` beside `FLServer.exe` and defaults to
-"Possible cheating detected: ".
+name in chat. The server reads the prefix from `CheatMessage.txt` beside `FLServer.exe`. The
+default prefix is "Possible cheating detected: ".
 
 The server writes `LOG: Possible cheating detected (<reason>) by <character> (<account>)!` to
 the console and records the incident in `Accts\MultiPlayer\cheaters.log` under the server's
@@ -154,7 +156,7 @@ leave it with the ship dealer (GA-210).
 
 ## Pending connections and login timeouts
 
-In the original game, a client could occupy a player slot indefinitely by connecting through
+In the original, a client can occupy a player slot indefinitely by connecting through
 DirectPlay without logging in. The decomp limits these *pending connections*. A connection
 counts as pending until the server accepts the login (`CClientImpl::SendServerLoginResponse`,
 status 3).
@@ -184,8 +186,8 @@ DirectPlay cancels them.
 **Shared addresses**
 
 DirectPlay derives the address from the incoming datagrams and supplies it in the `hostname`
-field of `DPNMSG_INDICATE_CONNECT::pAddressPlayer`. The port is ignored. Players behind the same
-NAT router or carrier gateway can share one address. Even local connections to `127.0.0.1`
+field of `DPNMSG_INDICATE_CONNECT::pAddressPlayer`. The limits ignore the port. Players behind
+the same NAT router or carrier gateway can share one address. Local connections to `127.0.0.1`
 appear under a network adapter address because DirectPlay sends requests from each adapter.
 
 The server also joins the IPv6 enumeration group `ff02::130`. In `ConnectionTable.cpp`,
@@ -212,18 +214,19 @@ address strings, the table compares the full address.
 | A LAN party behind one public address | 15 | 8 | the number of players plus 4 | 16 | 0 |
 | Reachable only on a LAN | 15 | 0 | 0 | 0 | 0 (`block_seconds` has no effect) |
 
-More than 16 players behind one address need a higher `max_connections_per_address` in any case.
+With a nonzero `max_connections_per_address`, more than 16 players behind one address need a
+value above 16.
 
 ## DirectPlay signing
 
 By default, `[Connections] signed_session` enables DirectPlay's fast signing
-(`DPNSESSION_FAST_SIGNED`). DirectPlay waits for the client to return a signed response before
-allocating connection state. This prevents a forged source address from completing the handshake.
-DirectPlay handles signing without changing Freelancer's packet format.
+(`DPNSESSION_FAST_SIGNED`). DirectPlay then allocates connection state only after the client
+returns a signed response, so a forged source address cannot complete the handshake. Signing
+does not change Freelancer's packet format.
 
 Clients need DirectPlay from DirectX 9 or later. Both `freelancer.exe` and the decomp's
-[list server](listserver.md#session) use the system's `dpnet.dll` through their networking
-code. Compatibility with Wine's DirectPlay is unverified. Set `signed_session = false` to
+[list server](listserver.md#session) use the system's `dpnet.dll`. Compatibility with Wine's
+DirectPlay is unverified. Set `signed_session = false` to
 restore the original unsigned session.
 
 ## Settings
@@ -274,7 +277,7 @@ The server replaces non-printable and non-ASCII characters in `anticheat` names 
 The original log formats, including `cheaters.log`, login, logout and account or character
 changes, allow a wider character set. `Server_LogName` in `PlayerDB.cpp` replaces control
 characters and line separators, including characters that become control codes during conversion
-to a single byte. This keeps each entry on one line.
+to a single byte, so each entry stays on one line.
 
 ## Security limitations
 

@@ -4,7 +4,7 @@ summary: Vectors, transforms, quaternions, splines and floating-point precision.
 icon: math
 order: 17
 ---
-Freelancer uses [[Vector]], [[Matrix]], [[Quaternion]] and [[Transform]] throughout the game. The math engine in x86math.dll ([[CI3DMathEngine]]) handles expensive operations. Common.dll adds coordinate systems ([[Csys]]) and Catmull-Rom splines for AI. Thorn has its own spline paths for cutscenes. Where precision affects physics or comparisons, [[X87Cos]] and [[MsvcrtAtof]] preserve the original floating-point results.
+Freelancer uses [[Vector]], [[Matrix]], [[Quaternion]] and [[Transform]] throughout the game. The math engine in x86math.dll ([[CI3DMathEngine]]) implements the matrix, transform, quaternion and vector operations. Common.dll adds coordinate systems ([[Csys]]) and Catmull-Rom splines for AI. Thorn has its own spline paths for cutscenes. Where precision affects physics or comparisons, [[X87Cos]] and [[MsvcrtAtof]] preserve the original floating-point results.
 
 ## Entry points
 - [[Vector]]: three floating-point coordinates.

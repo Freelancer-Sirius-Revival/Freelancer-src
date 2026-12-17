@@ -279,7 +279,7 @@ namespace
     {
         // meshID and meshName are the appearance's MeshApp_MeshId and the text of its
         // MeshApp_MeshName. The original never passes meshName to the format call and fails on
-        // every load; the decomp loads the named mesh (EN-020).
+        // every load; the decomp loads the named mesh (CB-176).
         // The mesh is missing when memory is exhausted; that returns as a failed load does.
         CFLFXMeshComponent* const mesh = new (std::nothrow) CFLFXMeshComponent;
         if (mesh == nullptr)

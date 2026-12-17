@@ -1,6 +1,6 @@
 # freelancer.ini
 
-Use `freelancer.ini` to configure the data folder, resource DLLs, server connections and log channels. Its `[Data]` section determines which game files load at startup and in what order.
+`freelancer.ini` sets the data folder, resource DLLs, server connections and log channels. Its `[Data]` section lists the game files to load at startup, in load order.
 
 **File locations**
 
@@ -25,7 +25,7 @@ Use `freelancer.ini` to configure the data folder, resource DLLs, server connect
 | `[Error]` | client `ErrorHandler::Activate` | log channels |
 | `[Developer]` | client `ClientAllowsMultipleInstances` and `LoadDeveloperSwitches`, Content `ContentMissionsCannotFail`, FLServer `ReadServerTrafficPanesSwitch` | decomp-only switches, see [developer_switches.md](../developer_switches.md) |
 
-Sections not listed here (for example the commented-out `[;Display]` block of the retail file) are not read from `freelancer.ini`. Display options come from `PerfOptions.ini` (see [client-ui-config.md](client-ui-config.md)).
+Sections not listed here (for example the commented-out `[;Display]` block of the original file) are not read from `freelancer.ini`. The client reads display options from `PerfOptions.ini` (see [client-ui-config.md](client-ui-config.md)).
 
 ## `[Freelancer]`
 
@@ -42,7 +42,7 @@ The decomp ships `bin\freelancer.ini` with the `[Developer]` header active and a
 
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
-| `allow_multiple_instances` | bool (`true`/`false`/`1`/`0`) | `false` | Client only. With the key absent or false a second client exits with code 1 (the retail single-instance guard, a mutex named `FreelancerClient`); `true` lets several clients run on one machine. Read right after the startup configuration, so a refused client exits after the EULA gate and the load of `resources.dll`, before any window or log is opened. See [deviations.md](../deviations.md). | [Main.cpp](../../src/Freelancer/Client/Core/Main.cpp) |
+| `allow_multiple_instances` | bool (`true`/`false`/`1`/`0`) | `false` | Client only. With the key absent or false a second client exits with code 1 (the original single-instance guard, a mutex named `FreelancerClient`); `true` lets several clients run on one machine. Read right after the startup configuration, so a refused client exits after the EULA gate and the load of `resources.dll`, before any window or log is opened. See [deviations.md](../deviations.md). | [Main.cpp](../../src/Freelancer/Client/Core/Main.cpp) |
 | `nav_map_teleport` | bool | `false` | Client. The nav map opens with "TELEPORT TO?"; a click on the system map moves the ship. | [DeveloperSwitches.cpp](../../src/Freelancer/Client/Core/DeveloperSwitches.cpp) |
 | `nav_map_zone_outlines` | bool | `false` | Client. Red outlines of all zones on the system map. | same |
 | `run_when_inactive` | bool | `false` | Client. A windowed single-player game keeps running while its window is inactive. | same |
@@ -61,7 +61,7 @@ The decomp ships `bin\freelancer.ini` with the `[Developer]` header active and a
 
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
-| `hostname` | string | client `FLListServer2`; server `localhost` | Host name or IP of the list server ("GUN") that multiplayer servers report to and clients query. Not validated. Both programs read the key and hand it to the list server library `gundll.dll`, which makes the connection over DirectPlay 8 (see [gundll.md](../re/gundll.md)). The library does not authenticate the list server, so a replacement list server needs only this key changed, for original and rebuilt programs alike. | [LoginMgr.cpp](../../src/Freelancer/Client/Network/LoginMgr.cpp), [ServerControl.cpp](../../src/FLServer/ServerControl.cpp) |
+| `hostname` | string | client `FLListServer2`; server `localhost` | Host name or IP of the list server ("GUN") that multiplayer servers report to and clients query. Not validated. Both programs read the key and pass it to the list server library `gundll.dll`, which makes the connection over DirectPlay 8 (see [gundll.md](../re/gundll.md)). The library does not authenticate the list server, so a replacement list server needs only this key changed, for original and rebuilt programs alike. | [LoginMgr.cpp](../../src/Freelancer/Client/Network/LoginMgr.cpp), [ServerControl.cpp](../../src/FLServer/ServerControl.cpp) |
 | `port` | int | client `28810` (0x708a); server `39304` (0x9988) | List-server port (UDP, DirectPlay 8). Read as a float and truncated to an integer; not range-checked; the library uses its low 16 bits. | same |
 
 ## `[Login]`
@@ -78,7 +78,7 @@ Optional; absent from the shipped files.
 
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
-| `death_penalty` | int | n/a | The server reader tests for this key and **discards it** (retail does the same). The shipped comment describes it as a percentage of cargo lost on death in multiplayer, but nothing in the code consumes the value. | [FLServerApp.cpp](../../src/FLServer/FLServerApp.cpp) |
+| `death_penalty` | int | n/a | The server reader tests for this key and **discards it** (the original does the same). The shipped comment describes it as a percentage of cargo lost on death in multiplayer, but no code reads the value. | [FLServerApp.cpp](../../src/FLServer/FLServerApp.cpp) |
 | `name`, `description` | string | n/a | Commented out in the file in `bin\`; not read from this file. | n/a |
 
 ## `[Initial SP DLLs]` and `[Initial MP DLLs]`
@@ -95,7 +95,7 @@ The server reads the section that matches the current mode (single-player or mul
 
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
-| `DLL` | string (repeated) | none | Resource DLL loaded with `LoadLibrary` (string tables, infocards). The order defines the resource-module index the game uses to look up string IDs, so it must not be changed casually. On the client a failed load logs an error but still reserves its index; the server registers the returned handle directly. | [DataConfigProgress.cpp](../../src/Freelancer/Client/Core/DataConfigProgress.cpp), [FLServerApp.cpp](../../src/FLServer/FLServerApp.cpp) |
+| `DLL` | string (repeated) | none | Resource DLL loaded with `LoadLibrary` (string tables, infocards). The order defines the resource-module index the game uses to look up string IDs, so reordering the lines changes which DLL a string ID resolves to. On the client a failed load logs an error but still reserves its index; the server registers the returned handle directly. | [DataConfigProgress.cpp](../../src/Freelancer/Client/Core/DataConfigProgress.cpp), [FLServerApp.cpp](../../src/FLServer/FLServerApp.cpp) |
 
 ## `[Error]`
 
@@ -105,7 +105,7 @@ At startup the client reads these channels once to route messages from `g_Fdump`
 |---|---|---|---|---|
 | `log` | `[where, kind, severity]` (repeated) | none | One output channel per line. **where**: `$Window` (message box), `$Text` (debugger output), or a file name (the file is created/truncated for each run). **kind**: number or char literal such as `'c'`, default `-1` = all kinds. **severity**: default `100`; messages whose severity number is greater than this limit are dropped (lower number = more severe; the shipped comment lists 0 fatal, 1 error, 2 warning, 3 notice, 4+ trace). Kind and severity are parsed as numbers, so `65540`, `'I'` and `0x10004` are all accepted. | [ErrorHandler.cpp](../../src/Game/Common/Core/ErrorHandler.cpp), [Main.cpp](../../src/Freelancer/Client/Core/Main.cpp) |
 
-The client also opens `FLSpew.txt` in the per-user local data folder (kind -1, severity 7). The [client log settings](decomp_extended.md#log) in `decomp_extended.ini` control this file, including timestamps and repeat counts.
+The client also opens `FLSpew.txt` in the per-user local data folder (kind -1, severity 7). The [client log settings](decomp_extended.md#log) in `decomp_extended.ini` set whether the client writes this file, its name, timestamps and repeat collapsing.
 
 Each channel keeps only the **first 127 characters** of its `where` string. The one-letter kinds in the shipped comment (`R` render, `n` network, `w` warning, `i` instance creation, `r` reputation, `a` archetypes, `c` controllers, `m` missions, `s` second thread, `f` file I/O, `e` explosion/fuse, `d` damage, `A` reload console) come from that comment and from the call sites that raise them; the reader does not check them.
 
@@ -115,8 +115,8 @@ Each channel keeps only the **first 127 characters** of its `where` string. The 
 
 Each key specifies a path relative to the data folder except `bases`, which marks when to load base files. The two passes below ignore case in key names and silently skip unknown keys.
 
-1. `DataConfig::Startup` ([DataConfig.cpp](../../src/Game/Common/Core/DataConfig.cpp)) runs on **both** client and server. It handles the keys marked *both* below. It is reference-counted: a second call only increments the counter and does not re-read the file. After the loop it also loads the text file `AI\state_graph.db` from the Data folder as a table of behaviour weights. On the client a progress callback sees every value first and can abort the load.
-2. The client then runs `LoadClientINIData` ([DataConfigProgress.cpp](../../src/Freelancer/Client/Core/DataConfigProgress.cpp)) for the keys marked *client*. `gate_tunnels` and `jump_effect` are captured earlier by `DisplaySettings::LoadStartupConfig` and loaded by their own modules later.
+1. `DataConfig::Startup` ([DataConfig.cpp](../../src/Game/Common/Core/DataConfig.cpp)) runs on **both** client and server. It reads the keys marked *both* below. It is reference-counted: a second call only increments the counter and does not re-read the file. After the loop it also loads the text file `AI\state_graph.db` from the Data folder as a table of behaviour weights. On the client a progress callback receives every value first and can abort the load.
+2. The client then runs `LoadClientINIData` ([DataConfigProgress.cpp](../../src/Freelancer/Client/Core/DataConfigProgress.cpp)) for the keys marked *client*. `gate_tunnels` and `jump_effect` are read earlier by `DisplaySettings::LoadStartupConfig` and loaded by their own modules later.
 
 | Key | Count in `bin\freelancer.ini` | Side | Contents | Loader | Documented in |
 |---|---|---|---|---|---|

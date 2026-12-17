@@ -5,7 +5,7 @@ icon: ai
 order: 6
 guides: [npc-ai, mission-scripting]
 ---
-A ship can keep following a route or break away to attack. [[IBehaviorManager]] checks the order's priority and uses the ship's state graph to choose among eligible behaviours. Pilot settings control how the ship flies each manoeuvre. NPCs on the server and player manoeuvres on the client use the same behaviour classes.
+[[IBehaviorManager]] chooses the behaviour of a ship, such as following a route or breaking away to attack, from the order's priority and the ship's state graph. Pilot settings control how the ship flies each manoeuvre. NPCs on the server and player manoeuvres on the client use the same behaviour classes.
 
 ## Entry points
 - [[IBehaviorManager]]: tracks the current directive and behaviour for one ship.
@@ -20,7 +20,7 @@ A ship can keep following a route or break away to attack. [[IBehaviorManager]] 
 ## Modules
 - Common: order handling in `src/Game/Common/AI` and flight manoeuvres in `src/Game/Common/AI/Behaviors`.
 - Server: the `pub::AI` exports that scripts and Content use to give ships directives and personalities.
-- Content: the NPC ships, their pilots and the guides that drive patrols in `src/Game/Content/Guides`.
+- Content: the NPC ships, their pilots and the guides in `src/Game/Content/Guides`, which issue `[ObjList]` directives for the long-running behaviour of an NPC ship.
 - Freelancer: issues player orders from the manoeuvre bar.
 
 ## Data files
