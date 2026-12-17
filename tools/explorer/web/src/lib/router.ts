@@ -109,7 +109,7 @@ export function parseHash(hash: string): Route {
     const slug = decodeURIComponent(path.slice('guide/'.length));
     return {
       view: 'guide',
-      slug: slug === 'scene-rendering-frame-anatomy' ? 'd3d8-to-d3d9-pipeline-rp9' : slug,
+      slug: slug === 'scene-rendering-frame-anatomy' ? 'frame-draw-order' : slug,
       section: params.get('section') || undefined,
     };
   }
