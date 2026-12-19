@@ -1,0 +1,112 @@
+"""Unit tests for the test tiers of the fl_probe runner (`pass <tier> --list`): which scenarios a
+pass selects and in which order, on a folder of small scenario files and on the real folder."""
+
+from __future__ import annotations
+
+import contextlib
+import io
+import tempfile
+import unittest
+from pathlib import Path
+from unittest import mock
+
+from tools.harnesses.fl_probe import runner
+
+
+SCENARIOS = {
+    "a_quick": "quick",
+    "b_crash": "crash",
+    "c_mp": "mp",
+    "d_settings_mp": "Settings, mp",
+    "e_missions": "missions",
+    "f_full": "full",
+    "g_guide": "guide",
+    "h_compat": "compat",
+    "i_engine": "engine",
+    "j_guide_crash": "guide, crash",
+    "k_none": "",
+}
+
+
+class SelectPassTest(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        folder = Path(tmp.name)
+        for name, tiers in SCENARIOS.items():
+            tier_line = f"tier = {tiers}\n" if tiers else ""
+            (folder / f"{name}.ini").write_text(f"[probe]\n{tier_line}[step_1]\naction = quit\n", encoding="utf-8")
+        # A tier in a file without steps does not count.
+        (folder / "l_no_steps.ini").write_text("[probe]\ntier = quick\n", encoding="utf-8")
+        (folder / "notes.txt").write_text("[probe]\ntier = quick\n[step_1]\n", encoding="utf-8")
+        patcher = mock.patch.object(runner, "SCENARIO_DIR", folder)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def select(self, *names: str) -> list[str]:
+        return [path.stem for path in runner.select_pass_scenarios(list(names))]
+
+    def test_scenario_tiers(self):
+        self.assertEqual(runner.scenario_tiers(runner.SCENARIO_DIR / "d_settings_mp.ini"), ["settings", "mp"])
+        self.assertEqual(runner.scenario_tiers(runner.SCENARIO_DIR / "k_none.ini"), [])
+        self.assertEqual(runner.scenario_tiers(runner.SCENARIO_DIR / "l_no_steps.ini"), [])
+
+    def test_quick(self):
+        self.assertEqual(self.select("quick"), ["a_quick"])
+
+    def test_area_runs_the_quick_pass_first(self):
+        self.assertEqual(self.select("crash"), ["a_quick", "b_crash", "j_guide_crash"])
+        self.assertEqual(self.select("settings"), ["a_quick", "d_settings_mp"])
+
+    def test_areas_in_their_order(self):
+        self.assertEqual(self.select("mp", "crash"), ["a_quick", "b_crash", "j_guide_crash", "c_mp", "d_settings_mp"])
+        self.assertEqual(self.select("mp", "settings"), ["a_quick", "d_settings_mp", "c_mp"])
+
+    def test_full_excludes_scenarios_of_compat_engine_and_guide_only(self):
+        self.assertEqual(self.select("full"),
+                         ["a_quick", "b_crash", "j_guide_crash", "e_missions", "d_settings_mp", "c_mp", "f_full"])
+
+    def test_own_passes(self):
+        self.assertEqual(self.select("guide"), ["g_guide", "j_guide_crash"])
+        self.assertEqual(self.select("engine", "compat"), ["h_compat", "i_engine"])
+        self.assertEqual(self.select("guide", "full")[-2:], ["f_full", "g_guide"])
+
+    def test_unknown_pass(self):
+        with self.assertRaises(ValueError):
+            self.select("quick", "nightly")
+
+    def test_list_command(self):
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            self.assertEqual(runner.main(["pass", "settings", "quick", "--list"]), 0)
+        self.assertEqual(out.getvalue().splitlines(), ["a_quick: quick", "d_settings_mp: settings, mp"])
+
+
+class RealScenarioFolderTest(unittest.TestCase):
+    def test_tiers_of_the_real_folder(self):
+        tiers = {path: runner.scenario_tiers(path) for path in sorted(runner.SCENARIO_DIR.glob("*.ini"))}
+        known = set(runner.PASS_NAMES)
+        for path, names in tiers.items():
+            self.assertLessEqual(set(names), known, path.name)
+
+        quick = runner.select_pass_scenarios(["quick"])
+        self.assertTrue(quick)
+        self.assertTrue(all("quick" in tiers[path] for path in quick))
+
+        full = runner.select_pass_scenarios(["full"])
+        self.assertEqual(full[:len(quick)], quick)
+        expected = {path for path, names in tiers.items() if set(names) - set(runner.PASS_OWN)}
+        self.assertEqual(set(full), expected)
+        self.assertEqual(len(full), len(expected))
+        # Grouped by the first pass of PASS_AREAS order that selects each scenario.
+        order = ["quick", *runner.PASS_AREAS, "full"]
+        groups = [min(order.index(t) for t in tiers[path] if t in order) for path in full]
+        self.assertEqual(groups, sorted(groups))
+
+        guide = runner.select_pass_scenarios(["guide"])
+        self.assertEqual(guide, sorted(guide))
+        self.assertTrue(all("guide" in tiers[path] for path in guide))
+
+
+if __name__ == "__main__":
+    unittest.main()

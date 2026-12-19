@@ -301,7 +301,7 @@ def parse_scenario(scenario_path: Path) -> dict[str, Any]:
                 exe_files.append(val)
             elif key_l == "decomp_extended":
                 settings_lines.append(val)
-            elif key_l in ("data_file", "data_append", "data_prepend", "data_insert"):
+            elif key_l in ("data_file", "data_append", "data_prepend", "data_insert", "data_replace"):
                 data_files.append((key_l, val))
             elif key_l in FREELANCER_INI_KEYS:
                 ini_lines.append((key_l, val))
@@ -549,7 +549,7 @@ def bini_to_text(data: bytes) -> str:
     return "\r\n".join(lines) + "\r\n"
 
 
-DataAnchor = tuple[str, str, str]  # (section, key, value) of a data_insert, lower case
+DataAnchor = tuple[str, str, str]  # (section, key, value) of a data_insert or data_replace, lower case
 
 
 def _normalize_ini_value(value: str) -> str:
@@ -558,17 +558,17 @@ def _normalize_ini_value(value: str) -> str:
 
 
 def parse_data_anchor(text: str) -> DataAnchor:
-    """`[Section] key = value` of a data_insert."""
+    """`[Section] key = value` of a data_insert or data_replace."""
     match = re.fullmatch(r"\s*\[([^\]]+)\]\s*([^=\s][^=]*?)\s*=\s*(.*?)\s*", text)
     if match is None:
         raise ValueError(f"data_insert anchor must read '[Section] key = value': {text!r}")
     return (match.group(1).strip().lower(), match.group(2).lower(), _normalize_ini_value(match.group(3)))
 
 
-def insert_into_section(base: str, added: str, anchor: DataAnchor) -> str:
+def insert_into_section(base: str, added: str, anchor: DataAnchor, replace: bool = False) -> str:
     """base with added after the last line of the first section that matches the anchor (header
     and a `key = value` line, case-insensitive), ahead of blank and comment lines before the
-    next header."""
+    next header; with replace, added in place of the first `key = value` line of that section."""
     section, key, value = anchor
     lines = base.splitlines()
     headers = [i for i, raw in enumerate(lines) if raw.strip().startswith("[")] + [len(lines)]
@@ -584,29 +584,33 @@ def insert_into_section(base: str, added: str, anchor: DataAnchor) -> str:
                 break
         else:
             continue
+        if replace:
+            index = lines.index(raw, start + 1)
+            return "\r\n".join(lines[:index] + added.splitlines() + lines[index + 1:]) + "\r\n"
         while end > start + 1 and lines[end - 1].split(";", 1)[0].strip() == "":
             end -= 1
         return "\r\n".join(lines[:end] + added.splitlines() + lines[end:]) + "\r\n"
-    raise ValueError(f"data_insert: no section [{section}] with '{key} = {value}'")
+    raise ValueError(f"data_{'replace' if replace else 'insert'}: no section [{section}] with '{key} = {value}'")
 
 
 def resolve_data_files(scenario_path: Path, entries: list[tuple[str, str]]
                        ) -> dict[tuple[str, ...], tuple[Path, str, DataAnchor | None]]:
     """Resolve `data_file`, `data_append`, `data_prepend = <src> -> <dst>` and
-    `data_insert = <src> -> <dst> @ [Section] key = value` entries: src relative to the scenario
-    folder, dst a path below the game's DATA folder (case-insensitive). The staged copy reads src
-    instead of the game's file (`data_file`), or the game's file in text form followed by src
-    (`data_append`), after src (`data_prepend`) or with src at the end of the first section that
-    matches the anchor (`data_insert`)."""
+    `data_insert`, `data_replace = <src> -> <dst> @ [Section] key = value` entries: src relative
+    to the scenario folder, dst a path below the game's DATA folder (case-insensitive). The staged
+    copy reads src instead of the game's file (`data_file`), or the game's file in text form
+    followed by src (`data_append`), after src (`data_prepend`), with src at the end of the first
+    section that matches the anchor (`data_insert`) or with src in place of the anchor's line in
+    that section (`data_replace`)."""
     resolved: dict[tuple[str, ...], tuple[Path, str, DataAnchor | None]] = {}
     for kind, entry in entries:
         if "->" not in entry:
             raise ValueError(f"{kind} needs '<src> -> <dst>': {entry!r}")
         src_raw, dst_raw = (p.strip() for p in entry.split("->", 1))
         anchor = None
-        if kind == "data_insert":
+        if kind in ("data_insert", "data_replace"):
             if "@" not in dst_raw:
-                raise ValueError(f"data_insert needs '<src> -> <dst> @ [Section] key = value': {entry!r}")
+                raise ValueError(f"{kind} needs '<src> -> <dst> @ [Section] key = value': {entry!r}")
             dst_raw, anchor_raw = (p.strip() for p in dst_raw.split("@", 1))
             anchor = parse_data_anchor(anchor_raw)
         src = Path(src_raw)
@@ -661,8 +665,8 @@ def build_data_overlay(staging_data: Path, target_data: Path,
             return
         base = bini_to_text(game_file.read_bytes()) if game_file is not None else ""
         added = src.read_text(encoding="latin1")
-        if kind == "data_insert":
-            text = insert_into_section(base, added, anchor)
+        if kind in ("data_insert", "data_replace"):
+            text = insert_into_section(base, added, anchor, replace=kind == "data_replace")
         elif kind == "data_append":
             text = base + "\r\n" + added
         else:
@@ -751,8 +755,9 @@ def check_expectations(
                 selector[index], _, ordinal = part.partition("#")
         position: int | None = 1
         if ordinal is not None:
-            position = None if ordinal.strip().lower() == "last" else _parse_number(ordinal)
-            if position is not None and (not isinstance(position, int) or position < 1):
+            last = ordinal.strip().lower() == "last"
+            position = None if last else _parse_number(ordinal)
+            if not last and (not isinstance(position, int) or position < 1):
                 results.append({"key": key, "expected": expected, "observed": None, "ok": False,
                                 "detail": "the ordinal after # must be 1 or more, or last"})
                 continue
@@ -2244,7 +2249,7 @@ def run_scenario(
     stage_files = resolve_stage_files(scenario_path, parsed["stage_files"])
     stage_files += resolve_exe_files(scenario_path, parsed["exe_files"])
     # --set data_files=off: the run with the game's own data (no data_file / data_append /
-    # data_prepend / data_insert of the scenario), for a comparison with the stock data.
+    # data_prepend / data_insert / data_replace of the scenario), for a comparison with the stock data.
     data_entries = parsed["data_files"]
     if probe_meta.get("data_files", "").strip().lower() == "off":
         data_entries = []

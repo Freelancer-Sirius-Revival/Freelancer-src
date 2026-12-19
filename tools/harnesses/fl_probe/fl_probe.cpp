@@ -3473,14 +3473,17 @@ void TracePacket(const char* side, int receiver, const void* data, unsigned long
     if (id == kPacketUpdateObject && size >= 7 && n > 0 && n < static_cast<int>(sizeof(body))) {
         n += std::snprintf(body + n, sizeof(body) - n, ",\"obj\":%u", PacketObjectId(bytes, size));
     }
-    // The whole UPDATEOBJECT: the position (bytes 7 to 18) and the timestamp (bytes 24 to 27).
+    // The whole UPDATEOBJECT: the position (bytes 7 to 18), the throttle byte (byte 23, the
+    // throttle times 127 as a signed byte) and the timestamp (bytes 24 to 27).
     if (id == kPacketUpdateObject && size >= 28 && n > 0 && n < static_cast<int>(sizeof(body))) {
         float pos[3] = {};
         float stamp = 0.0f;
         std::memcpy(pos, bytes + 7, sizeof(pos));
         std::memcpy(&stamp, bytes + 24, sizeof(stamp));
-        std::snprintf(body + n, sizeof(body) - n, ",\"pos\":[%.2f,%.2f,%.2f],\"ts\":%.4f,\"wall_ms\":%.3f",
-                      pos[0], pos[1], pos[2], stamp, WallClockMs());
+        const int throttle = static_cast<signed char>(bytes[23]);
+        std::snprintf(body + n, sizeof(body) - n,
+                      ",\"pos\":[%.2f,%.2f,%.2f],\"throttle\":%d,\"ts\":%.4f,\"wall_ms\":%.3f", pos[0], pos[1],
+                      pos[2], throttle, stamp, WallClockMs());
     }
     WriteTraceLine(body);
 }
@@ -7897,9 +7900,9 @@ unsigned int RcObjectId(void* object) {
 // the first server tick after the seed; `along` is a position's offset from the seed along it.
 // The first RCSet of the ship writes the log line `rc_handover` (`id`, `gap_m`: distance from the
 // seed to the first report, `along_m`, `ts`: the report's timestamp, `after_ms`: wall time since
-// the seed). Every server tick reads the copy's position; at the end `launch_copy` (`id`,
-// `back_m`: the largest drop of `along` below the furthest point reached, `tick_back_m`: the
-// largest backward step between two ticks, `end_along_m`, `ticks`).
+// the seed, `seed`, `forward`: the axis). Every server tick reads the copy's position; at the
+// end `launch_copy` (`id`, `back_m`: the largest drop of `along` below the furthest point
+// reached, `tick_back_m`: the largest backward step between two ticks, `end_along_m`, `ticks`).
 struct LaunchCopyWatch {
     unsigned int id = 0;
     double startMs = 0.0;
@@ -7933,11 +7936,13 @@ void WriteRcHandover(const LaunchCopyWatch& watch) {
         const double d = static_cast<double>(watch.firstReport[axis]) - watch.seed[axis];
         gapSq += d * d;
     }
-    char msg[260];
+    char msg[320];
     std::snprintf(msg, sizeof(msg),
-                  "\"event\":\"rc_handover\",\"id\":%u,\"gap_m\":%.2f,\"along_m\":%.2f,\"ts\":%.4f,\"after_ms\":%.1f",
+                  "\"event\":\"rc_handover\",\"id\":%u,\"gap_m\":%.2f,\"along_m\":%.2f,\"ts\":%.4f,\"after_ms\":%.1f,"
+                  "\"seed\":[%.2f,%.2f,%.2f],\"forward\":[%.5f,%.5f,%.5f]",
                   watch.id, std::sqrt(gapSq), LaunchCopyAlong(watch, watch.firstReport), watch.firstTs,
-                  watch.firstAfterMs);
+                  watch.firstAfterMs, watch.seed[0], watch.seed[1], watch.seed[2], watch.forward[0],
+                  watch.forward[1], watch.forward[2]);
     WriteLogLine(msg);
 }
 
@@ -16705,8 +16710,9 @@ bool HardpointGuarded(FnGetHardpoint fn, unsigned int id, const char* name, floa
 
 // A world point (and the object's rotation when the spec names an object): numbers "x, y, z",
 // an object spec, or "<object spec>@<hardpoint>". pub::SpaceObj::GetHardpoint answers a point
-// on the object; a point within 300 m of the object's origin is taken as world, any other as the
-// object's local frame.
+// on the object; a point within 300 m of the object's origin, or nearer to it than to the
+// system's origin (the outer berth points of a large station), is taken as world, any other as
+// the object's local frame.
 bool ScenePoint(const std::string& spec, double out[3], float* rotOut = nullptr) {
     double v[3] = {};
     if (ParseTriple(spec, v)) {
@@ -16785,7 +16791,9 @@ bool ScenePoint(const std::string& spec, double out[3], float* rotOut = nullptr)
     const double dx = hp[0] - pos[0];
     const double dy = hp[1] - pos[1];
     const double dz = hp[2] - pos[2];
-    if (dx * dx + dy * dy + dz * dz < 300.0 * 300.0) {
+    const double hpFromOrigin = static_cast<double>(hp[0]) * hp[0] + static_cast<double>(hp[1]) * hp[1] +
+                                static_cast<double>(hp[2]) * hp[2];
+    if (dx * dx + dy * dy + dz * dz < 300.0 * 300.0 || dx * dx + dy * dy + dz * dz < hpFromOrigin) {
         out[0] = hp[0];
         out[1] = hp[1];
         out[2] = hp[2];
@@ -21646,8 +21654,16 @@ void RunSceneStep(const ProbeStep& step) {
         markers.push_back(m);
         // The view the markers are projected with is recorded by the camera hook.
         PatchActiveCamera();
+        // The world point of `at` when the marker is set (`pos`), for measurements against a hardpoint.
+        std::string atPos;
+        double atPoint[3] = {};
+        if (!m.at.empty() && ScenePoint(m.at, atPoint)) {
+            char buf[96];
+            std::snprintf(buf, sizeof(buf), ",\"pos\":[%.2f,%.2f,%.2f]", atPoint[0], atPoint[1], atPoint[2]);
+            atPos = buf;
+        }
         WriteLogLine("\"event\":\"marker\",\"step\":" + std::to_string(step.order) + ",\"id\":\"" + JsonEscape(m.id) +
-                     "\",\"kind\":\"" + JsonEscape(m.kind) + "\",\"at\":\"" + JsonEscape(m.at) + "\"");
+                     "\",\"kind\":\"" + JsonEscape(m.kind) + "\",\"at\":\"" + JsonEscape(m.at) + "\"" + atPos);
         return;
     }
     if (action == "annotate") {
