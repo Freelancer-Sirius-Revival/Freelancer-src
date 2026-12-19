@@ -45,7 +45,7 @@ Each `[Trigger]` has one condition. [[Trigger::Load]] reads the `Cnd_` key and i
 - [[CCndSpaceEnter]] (ship): matches the player entering space in a system, or in any system.
 - [[CCndSpaceExit]] (ship): matches the player leaving space in a system, or in any system.
 - [[CCndSystemEnter]] (atlas): matches the player entering a system, optionally coming from a given one.
-- [[CCndSystemExit]] (atlas): matches the player leaving a system, optionally toward a given one.
+- [[CCndSystemExit]] (atlas): matches the player leaving a system, optionally towards a given one.
 - [[CCndTetherBroke]] (fleet): checks whether two ships exceed the tether distance for a set time. Saves preserve the tether state.
 - [[CCndTimer]] (mission): fires after a delay and can count time spent docked. Saves retain elapsed time.
 - [[CCndTlEntered]] (lane): matches a labelled ship entering a trade lane between two rings.

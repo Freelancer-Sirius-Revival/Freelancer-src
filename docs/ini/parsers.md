@@ -57,7 +57,7 @@ if (reader.Open(path, false))
 
 | Element | Rule |
 |---|---|
-| Line ending | `\n`, `\r`, `\r\n` or `\n\r`. A line is read in a window of at most 1023 bytes; a longer line is split and the rest is treated as the next line. |
+| Line ending | `\n`, `\r`, `\r\n` or `\n\r`. A line is read in a window of at most 1,023 bytes; a longer line is split and the rest is treated as the next line. |
 | Blank characters | Only space and tab are skipped or trimmed. |
 | Section | A line whose first non-blank character is `[`. The name is everything up to the first `]` (trailing blanks trimmed); anything after `]` on the line is ignored. A section whose name starts with `;` (for example `[;TextureLibrary]`) is treated as commented out and skipped. Lines before the first section are ignored. |
 | Key / value | `name = params`. The name runs up to the first `=` or `;` and is trimmed, so names may contain spaces (`data path`). The parameter string is everything after the `=` up to the first `;`, with leading and trailing blanks trimmed. A line without `=` is a key with empty parameters (this is how `bin\freelancer.ini` writes `bases`, and how `.fl` templates write `%%PACKAGE%%`). |
@@ -128,7 +128,7 @@ Loading order of the configuration file (`DALib::Startup(hwnd, iniPath)`, see [D
 2. Without an explicit path, try `DACOM.INI` in the working directory.
 3. If that file is unreadable, try `DACOM.INI` next to `DALib.dll`.
 
-If loading fails, start-up stops with "ERROR: creating DACOM with INI file". After parsing, the DACOM manager reads `[DACOM]` (`DllPath`, `IgnoreDACOMEnv`) and loads every line of `[Libraries]`. A `DllPath` that is not absolute is resolved against the **executable's** directory (leading `.\` and `..\` are resolved). Unless `IgnoreDACOMEnv` is true (`true` or any non-zero number; `false` or `0` keeps the environment variable active), the environment variable `DACOM` replaces `DllPath` if it is set. The full key list is in [engine-dacom.md](engine-dacom.md).
+If loading fails, startup stops with "ERROR: creating DACOM with INI file". After parsing, the DACOM manager reads `[DACOM]` (`DllPath`, `IgnoreDACOMEnv`) and loads every line of `[Libraries]`. A `DllPath` that is not absolute is resolved against the **executable's** directory (leading `.\` and `..\` are resolved). Unless `IgnoreDACOMEnv` is true (`true` or any non-zero number; `false` or `0` keeps the environment variable active), the environment variable `DACOM` replaces `DllPath` if it is set. The full key list is in [engine-dacom.md](engine-dacom.md).
 
 ## File path resolution
 

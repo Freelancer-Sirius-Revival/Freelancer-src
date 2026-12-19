@@ -55,7 +55,7 @@ Source: [PilotPersonalities.cpp:121](../../src/Game/Content/NPCs/PilotPersonalit
 | `evade_dodge_distance` | float | 100 | Gap in metres to the evaded ship that sets a non-player dodge's speed: closer than this distance (times a factor 1.0 to 1.2 drawn per interval) minus 5 m the ship flies at its full engine speed, otherwise at the evaded ship's speed, at least 50 m/s. |
 | `evade_dodge_time` | float | 10 | Seconds of the dodge phase at the start of an evade. The break phase (`evade_break_time`) follows. |
 | `evade_dodge_slide_throttle` | float | 0.6 | `SLIDE`: scale 0..1 of the sideways thrust perpendicular to the drawn slide direction. |
-| `evade_dodge_turn_throttle` | float | 0.6 | `WAGGLE` and `WAGGLE_RANDOM`: scale 0..1 of the turn command toward the dodge heading. |
+| `evade_dodge_turn_throttle` | float | 0.6 | `WAGGLE` and `WAGGLE_RANDOM`: scale 0..1 of the turn command towards the dodge heading. |
 | `evade_dodge_corkscrew_roll_throttle` | float | 1.0 | `CORKSCREW`: roll throttle (axis throttle about the ship's z axis). |
 | `evade_dodge_corkscrew_roll_flip_direction` | trueFalse | false | `CORKSCREW`: when true, every dodge interval reverses the roll direction. |
 | `evade_dodge_corkscrew_turn_throttle` | float | 0.15 | `CORKSCREW`: axis throttle about the ship's x axis, applied together with the roll throttle. |
@@ -74,7 +74,7 @@ Source: [L190](../../src/Game/Content/NPCs/PilotPersonalities.cpp#L190), default
 | `evade_break_afterburner_delay_variance_percent` | float | 0 | Fraction 0..1: the delay is shortened by a random part of up to this fraction, drawn when the evade starts. |
 | `evade_break_direction_weight` | weight key | all 0 | `SIDEWAYS`: relative weights of `RIGHT`, `LEFT`, `UP`, `DOWN`. The break heading is the ship's heading turned 120 degrees to the drawn side. Each draw excludes the previous direction. |
 | `evade_break_roll_throttle` | float | 0 | Roll throttle (axis throttle about the ship's z axis) of the `OUTRUN` break, and of the `SIDEWAYS` break while it is not turning. |
-| `evade_break_turn_throttle` | float | 1.0 | `SIDEWAYS`: scale 0..1 of the turn command toward the break heading. |
+| `evade_break_turn_throttle` | float | 1.0 | `SIDEWAYS`: scale 0..1 of the turn command towards the break heading. |
 | `evade_break_style_weight` | weight key | all 0 | Relative weights of `SIDEWAYS` (turn 120 degrees off the heading), `OUTRUN` (fly on, roll, afterburner) and `REVERSE` (full reverse throttle away from the threat), drawn once when the evade starts. All 0 gives `SIDEWAYS`. |
 | `evade_break_attempt_reverse_time` | float | 4.0 | `REVERSE`: seconds counted while the reverse cannot start (threat not within `evade_break_reverse_distance` behind the ship). Reaching it restarts the count. |
 | `evade_break_reverse_distance` | float | 150 | `REVERSE`: gap in metres below which the break throttles to full reverse, when the threat is within 45 degrees of dead astern. The reverse ends once the ship is past the threat's beam or after 6 s. |
@@ -86,7 +86,7 @@ Source: [L244](../../src/Game/Content/NPCs/PilotPersonalities.cpp#L244), default
 | Key | Type | Default | Meaning |
 |---|---|---|---|
 | `buzz_head_toward_style_weight` | weight key | all 0 | Relative weights of `STRAIGHT_TO`, `SLIDE`, `WAGGLE`, drawn each time the buzz engages (`CBuzzBehavior::RecomputeApproach`). All 0 gives `STRAIGHT_TO`. The style selects the manoeuvre of the head-away and head-toward stages. |
-| `buzz_min_distance_to_head_toward` | float | 200 | Gap in metres to the target: closer, the buzz flies away from the target (head-away stage). Farther, it turns toward it. During the head-toward run the style's manoeuvre runs inside this distance and a full-throttle lock-on outside it. |
+| `buzz_min_distance_to_head_toward` | float | 200 | Gap in metres to the target: closer, the buzz flies away from the target (head-away stage). Farther, it turns towards it. During the head-toward run the style's manoeuvre runs inside this distance and a full-throttle lock-on outside it. |
 | `buzz_min_distance_to_head_toward_variance_percent` | float | 1.0 | Fraction: each time the buzz engages, the distance is multiplied by a factor drawn uniformly from 1 - value to 1 + value (0 to 2 for the default). |
 | `buzz_max_time_to_head_away` | float | 4.0 | Seconds the head-away stage may last before the buzz ends. |
 | `buzz_head_toward_engine_throttle` | float | 1.0 | Engine throttle 0..1 of the head-toward lock-on inside `buzz_min_distance_to_head_toward` and of the dodge manoeuvres of both stages. The lock-on uses full throttle and the afterburner while the ship flies the same way as the target and lies behind it. |
@@ -97,7 +97,7 @@ Source: [L244](../../src/Game/Content/NPCs/PilotPersonalities.cpp#L244), default
 | `buzz_slide_interval_time` | float | 2.0 | `SLIDE`: seconds between two draws of the slide direction. |
 | `buzz_slide_interval_time_variance_percent` | float | 0.4 | Fraction 0..1: each slide interval is shortened by a random part of up to this fraction. |
 | `buzz_dodge_direction_weight` | weight key | all 0 | `WAGGLE`: relative weights of `RIGHT`, `LEFT`, `UP`, `DOWN`. Each draw excludes the previous direction. |
-| `buzz_dodge_turn_throttle` | float | 1.0 | `WAGGLE`: scale 0..1 of the turn command toward the waggle heading. |
+| `buzz_dodge_turn_throttle` | float | 1.0 | `WAGGLE`: scale 0..1 of the turn command towards the waggle heading. |
 | `buzz_dodge_cone_angle` | float deg | 45 | `WAGGLE`: angle by which each waggle turns the heading off its base direction (the direction to the target during the head-toward run). |
 | `buzz_dodge_cone_angle_variance_percent` | float | 0 | Fraction 0..1: each waggle shortens the cone angle by a random part of up to this fraction. |
 | `buzz_dodge_waggle_axis_cone_angle` | float deg | 0 | `WAGGLE`: a second turn about the other axis, drawn uniformly between minus and plus this angle. |
@@ -116,7 +116,7 @@ Source: [L318](../../src/Game/Content/NPCs/PilotPersonalities.cpp#L318), default
 | `buzz_pass_by_time` | float | 3.0 | Seconds of the pass-by. Then the buzz ends and its next run starts with the head-away stage. |
 | `buzz_break_direction_weight` | weight key | all 0 | `BREAK_AWAY`: relative weights of `RIGHT`, `LEFT`, `UP`, `DOWN`. The break heading is the ship's heading turned 120 degrees to the drawn side. |
 | `buzz_break_direction_cone_angle` | float | 0 | Stored as written, **no degree conversion**. No code uses it. |
-| `buzz_break_turn_throttle` | float | 1.0 | `BREAK_AWAY`: scale 0..1 of the turn command toward the break heading. |
+| `buzz_break_turn_throttle` | float | 1.0 | `BREAK_AWAY`: scale 0..1 of the turn command towards the break heading. |
 | `buzz_pass_by_roll_throttle` | float | 0 | `STRAIGHT_BY`: roll throttle (axis throttle about the ship's z axis). |
 | `buzz_drop_bomb_on_pass_by` | trueFalse | false | When true, every mine dropper of the ship drops one mine when the pass-by starts (`SystemManagerGunGroupManager::DropAllMines`). |
 
@@ -134,7 +134,7 @@ Source: [L318](../../src/Game/Content/NPCs/PilotPersonalities.cpp#L318), default
 | `[StrafeBlock]` | `strafe_run_away_distance` | float | 150 | [L403](../../src/Game/Content/NPCs/PilotPersonalities.cpp#L403), [defaults](../../src/Game/Common/AI/Personality.cpp#L154). Metres: after an attack run the ship flies to a point this far away, roughly perpendicular to the target in the horizontal plane, and starts the next run once it faces away from the target and is farther than this distance plus the target's radius (`CStrafeBehavior`, which attacks targets other than fighters, freighters and gunboats that fly at 20 m/s or less). |
 | | `strafe_attack_throttle` | float | 1.0 | Engine throttle 0..1 of the attack run while the target is within 22.5 degrees of the nose. |
 | | `strafe_turn_throttle` | float | 1.0 | Engine throttle 0..1 of the attack run while the target is more than 22.5 degrees off the nose. Not a turn rate. |
-| `[EngineKillBlock]` | `engine_kill_search_time` | float | 6.0 | [L422](../../src/Game/Content/NPCs/PilotPersonalities.cpp#L422), [defaults](../../src/Game/Common/AI/Personality.cpp#L164). Seconds the engine-kill manoeuvre (`CFaceBehavior`) may turn before the lock condition holds (this ship within 11.25 degrees of the target's nose). Then it aborts. |
+| `[EngineKillBlock]` | `engine_kill_search_time` | float | 6.0 | [L422](../../src/Game/Content/NPCs/PilotPersonalities.cpp#L422), [defaults](../../src/Game/Common/AI/Personality.cpp#L164). Seconds the engine-kill manoeuvre (`CFaceBehavior`) turns towards the target waiting for the lock, counted once any afterburner phase has ended. The lock counts when the target's nose points at this ship within 11.25 degrees, whatever this ship's own heading. Without the lock in that time the manoeuvre aborts. |
 | | `engine_kill_face_time` | float | 3.0 | Seconds the ship keeps facing the target after the lock. Then the manoeuvre ends. |
 | | `engine_kill_use_afterburner` | trueFalse | false | Stored as float 1.0 / 0.0. When true, the manoeuvre burns the afterburner while the target is more than 90 degrees off the nose, for at most `engine_kill_afterburner_time`. |
 | | `engine_kill_afterburner_time` | float | 0.5 | Seconds of afterburner per engine-kill manoeuvre. |
@@ -372,7 +372,7 @@ The populator rereads the section into the parameter object, then restores the r
 | `radius` | float | 7 | Clearance radius for the spawn point (truncated to int); 0 or less skips the check. |
 | `num_forms` | int min, int max | 0, 0 | Number of formations to create; the count for this activation is drawn immediately with `rand()` between min and max inclusive. |
 
-### 4.2 `TL_Attack` only (trade-lane ambush)
+### 4.2 `TL_Attack` only (trade lane ambush)
 
 Source: [RandomEncounters.cpp:1208](../../src/Game/Content/Encounters/RandomEncounters.cpp#L1208).
 
@@ -416,7 +416,7 @@ Use one section per faction and set `affiliation` in each. If you omit it, the s
 | `scan_for_cargo` | string good nickname, int level | - | Repeatable. Value 0 is a good (hashed to an archetype id), value 1 is `0`, `1` or `2` (anything else is stored as 0). An identical pair is not added twice. |
 | `formation` | id, id | - | Repeatable map entry `CreateID(value 0) -> CreateID(value 1)`; a repeated key keeps its first value. |
 | `npc_ship` | id | - | Repeatable; an `[NPCShipArch]` nickname (section 6) the faction may fly. |
-| `msg_id_prefix` | string | empty | Comm message prefix (shared reader of `CCommReferrable`). |
+| `msg_id_prefix` | string | empty | Name of the faction's voice lines. NPC messages that name the faction play the line with this name, and the short form appends `_short` (`[Comm] short_faction_suffix`). |
 | `mc_costume` | string | 0 | Costume nickname for the faction's bar characters (`GetCostumeID`). |
 | `space_costume` | string head, string body, accessories... | - | Repeatable. Value 0 head body part, value 1 body part, values 2.. accessory nicknames. |
 | `voice` | string | - | Repeatable voice nickname (`GetVoiceID`). |
@@ -427,7 +427,7 @@ Use one section per faction and set `affiliation` in each. If you omit it, the s
 | `firstname_male`, `firstname_female`, `lastname`, `formation_desig`, `large_ship_names` | int first, [int last] | empty | Repeatable ranges of consecutive resource ids; a missing second value repeats the first. Each key keeps its own list; the counts add up. |
 | `firstname` | - | - | Recognised and ignored. |
 | `large_ship_desig` | int | 0 | |
-| `rank_desig` | 5 ints | 0 | Values 0-2 are the designation ids for three rank bands, values 3 and 4 the two rank thresholds (rank below threshold 3 uses designation 0, below threshold 4 designation 1, otherwise designation 2). |
+| `rank_desig` | 5 ints | 0 | Values 0–2 are the designation ids for three rank bands, values 3 and 4 the two rank thresholds (rank below threshold 3 uses designation 0, below threshold 4 designation 1, otherwise designation 2). |
 
 ### 5.2 `equipment\commodities_per_faction.ini` - `[FactionGood]`
 
@@ -520,7 +520,7 @@ Describes how many units of a good drop from a destroyed NPC. A good without its
 | Key | Type | Default | Meaning |
 |---|---|---|---|
 | `nickname` | id | none | Good nickname (matched against the good of the dropped cargo). |
-| `drop_properties` | float, int, int, int, int, int | 0 for all | Six positional values. Value 0 is a drop chance in percent (stored divided by 100). Values 1-5 are integers consumed by the loot generator ([SpaceSupport.cpp:426](../../src/Game/Content/SpaceSupport/SpaceSupport.cpp#L426)): value 1 a minimum worth (sum of the players' worth) below which nothing drops, value 2 the divisor applied to the excess worth (0 keeps the item count), value 3 a base amount added to the scaled amount, value 4 a cap on that sum (which is also limited by the carried item count), value 5 a cap on the final count after the chance has been applied (fields `MinWorth`, `WorthPerUnit`, `BonusCount`, `MaxCandidates`, `MaxDrops`). |
+| `drop_properties` | float, int, int, int, int, int | 0 for all | Six positional values. Value 0 is a drop chance in percent (stored divided by 100). Values 1–5 are integers consumed by the loot generator ([SpaceSupport.cpp:426](../../src/Game/Content/SpaceSupport/SpaceSupport.cpp#L426)): value 1 a minimum worth (sum of the players' worth) below which nothing drops, value 2 the divisor applied to the excess worth (0 keeps the item count), value 3 a base amount added to the scaled amount, value 4 a cap on that sum (which is also limited by the carried item count), value 5 a cap on the final count after the chance has been applied (fields `MinWorth`, `WorthPerUnit`, `BonusCount`, `MaxCandidates`, `MaxDrops`). |
 
 ### 7.2 `[PhantomLoot]`
 
@@ -528,7 +528,7 @@ Extra loot added to ships whose reputation rank falls in a range (see the same f
 
 | Key | Type | Default | Meaning |
 |---|---|---|---|
-| `nickname` | id | none | Id of the dropped item (used as the archetype id). |
+| `nickname` | id | none | ID of the dropped item (used as the archetype id). |
 | `toughness_range` | int, int | 0, 0 | Inclusive range of the ship's reputation rank that qualifies; a maximum of `-1` means no upper limit. |
 | `percent_chance` | float | 0 | Chance in percent (stored divided by 100). |
 | `num_to_drop` | int, int | 0, 0 | Minimum and maximum count (`min + rand() * (max - min + 1) / 32768`). |

@@ -1,15 +1,15 @@
 # Developer switches in freelancer.ini
 
 This page documents the `[Developer]` section that the decomp adds to `freelancer.ini`, for
-contributors and testers. Freelancer 1.1 includes developer tools such as map teleportation and
-menu layout frames, but ships without a menu to enable them.
+contributors and testers: how to enable a key, which process reads it and when, the original
+address of the flag or code it controls, the log lines and the developer option table. What each feature does and how
+the code implements it is in the guide [Developer switches, unused data hooks and unfinished
+features](architecture/dormant-features.md). Type, default and a one-line meaning of each key are
+in the [freelancer.ini reference](ini/freelancer-ini.md#developer).
 
 In `bin\freelancer.ini`, uncomment the switches you want and restart the game or server.
 The section header is already active. The template leaves every switch off.
 [Section and key names](ini/parsers.md) are case-insensitive.
-
-The client reads its settings at startup. Content.dll reads `missions_cannot_fail` when it
-creates the first mission script. FLServer reads `server_traffic_panes` when it creates its window.
 
 **Example configuration**
 
@@ -38,35 +38,30 @@ option = HUD, 0
 
 ## Multiplayer
 
-Each process reads its own settings. The game never sends these switches over the network.
-For example, only the server can enable `missions_cannot_fail` in multiplayer. Using developer
-switches to gain an advantage on someone else's server is cheating.
+Each process reads the `freelancer.ini` in the folder of its own EXE. The game sends no switch
+value over the network, so in multiplayer only the server's own `missions_cannot_fail` applies.
+On someone else's server, use `nav_map_teleport` and `option = DISABLE_COLLIDE` only with the
+permission of the server operator. Using developer switches to gain an advantage there is cheating.
 
 ## Keys
 
-| Key | What it does | Original address | Single player / multiplayer | Limits |
-|---|---|---|---|---|
-| `allow_multiple_instances` | Several clients run on one machine. Without the key a second client exits with code 1. | single-instance mutex `FreelancerClient`, `0x005b2f87..0x005b2fac` | Client. The decomp decides right after `WinMain` has changed to the program folder, where it reads the key; the original decides before that. See [deviations.md](deviations.md). | The clients share the user folder (saves, `PerfOptions.ini`, `FLSpew.txt`). |
-| `nav_map_teleport` | Opening the nav map displays "TELEPORT TO?", including during mission briefings. In space, the first click on the system map moves the ship to that point on the map plane and preserves orientation and velocity. This click replaces the object tools. Dragging does not trigger teleportation. Reopen the map to teleport again. | nav map flag `+0x818`, stored at `0x00494627`; click handler `0x00497fa7` | Client. In multiplayer the client moves its own ship; the new position travels as an ordinary position update. | The ship can land inside a planet, station, sun or field. A map that shows another system gives a point that is used in the current system. Trade lane travel and autopilot continue from the new point. Mission triggers on the way are skipped. |
-| `nav_map_zone_outlines` | Every zone of the current system is drawn on the system map as thin red outlines: spheres and ellipsoids as rings, boxes as their top rectangle, cylinders as their side rectangle. | nav map flag `+0x898`, stored at `0x0048e337`; drawing `0x0049aa30` | Client, display only. | Many lines in systems with many zones. Zone extents that the stock map does not show become visible. |
-| `run_when_inactive` | A windowed single-player game keeps simulating and drawing while inactive (including loading screens). The original's flag only keeps the simulation running without drawing; the mouse is still released when unfocused. | `DAT_0067a438`, read at `0x005b2667` | Client, windowed single player only (see notes below; `[Display] draw_when_inactive` covers multiplayer too). | The game continues while away, including combat. |
-| `missions_cannot_fail` | Suppresses story mission failures from `Act_ChangeState` with `FAIL`, countdown warnings and friendly fire. Success conditions and random missions still work. | mission script flag `+0x2b0`, stored at `0x06eb7793`, tested at `0x06eb9730` (content.dll) | Read by Content.dll from the `freelancer.ini` next to the program that runs it, when the first mission script is created; the file is read into memory, so the read draws no loading screen frame. Single player: the same file as the client. Multiplayer: the server's file counts; a client's key has no effect on a server. FLServer.exe also reads `SrvLocal-freelancer.ini` for its own settings; Content.dll does not, so the key has no effect there. The stock `[Initial MP DLLs]` starts no story missions, so the key has an effect on a server only if its operator adds them. | Missions that require failure to progress can stall. Saving preserves that state. |
-| `menu_layout_frames` | A red frame round each element (text, text button, list, mesh, character preview) of the `PAGE_*` menu screens: server list, character selection and creation, account selection, credits. | `DAT_0067dbc4`, read at `0x00599ce0`, `0x0059a310`, `0x0059a6a0`, `0x0059ab6c`, `0x0059bda0` | Client, display only. | The frame is drawn before the element's own tests of its visibility and of `[INTERFACE]`. The frame code leaves texturing, culling, depth test and blending switched off for the element's own drawing that follows; the original does the same. |
-| `server_traffic_panes` | Adds five traffic panes to FLServer's status bar alongside message and uptime: traffic (`%.2f kbi, %.2f kbo`), `Connects: %02d`, throughput (`%03.2f kbp/s`), `PktOut: %05d`, and `PktIn: %05d`. Connects the original's five unwired status handlers using placeholder IDs `0xe706`, `0xe708..0xe70b` of `ServerResources.dll`. | `CMainFrame::OnUpdateTraffic` `0x004121a0`..`OnUpdatePacketsIn` `0x00412430`; `OnTimer` `0x00412670` (FLServer.exe) | Dedicated server (`FLServer.exe`) only; read from `freelancer.ini` beside FLServer.exe when the window is created. | Counters sum per-client DirectPlay guaranteed traffic (drop on disconnect; throughput wraps if a client leaves; sampling stops with 0 or >16 clients). See sizing notes below. |
-| `option` | Use one `option = <name>, <value>` line per setting. The last value for each name wins. | descriptor table `0x006143b8`, values `0x00679be8`, accessor `0x005792b0` | Client. | Depends on the entry. |
-
-### Notes on `run_when_inactive` and `server_traffic_panes`
-
-- **`run_when_inactive`**: Exclusive full screen is unaffected. Multiplayer already keeps simulating while inactive in the original, though its picture still pauses unless `[Display] draw_when_inactive` is set. Because the client decides whether to draw when the window loses focus, deactivating during single-player menus keeps drawing if the last click started a multiplayer connection. If the display device is lost while inactive (e.g. workstation locked), the client ticks at roughly 1 fps until the device returns.
-- **`server_traffic_panes`**: Read from `freelancer.ini` beside `FLServer.exe` (not `SrvLocal-freelancer.ini`) after status bar creation and before pane sizing. Throughput is the 1-second byte delta in kbit/s (reads `0` if sampled under 1 s apart, wraps high if a client disconnects and lowers the sum). Each pane is measured in the status bar font at its maximum value (32-bit byte/bit sums, 128 clients, 31-bit packet counts), with message width kept at 999-day uptime width and minimum window width enlarged to fit all seven panes (~730 / 920 / 1130 px at 100% / 125% / 150% DPI scaling). Without the key, panes and window sizing match the original.
+| Key | Process and read time | Original address | Feature |
+|---|---|---|---|
+| `allow_multiple_instances` | freelancer.exe, right after `WinMain` has changed to the program folder. The original tests its single-instance mutex before that change, see [deviations.md](deviations.md). | single-instance mutex `FreelancerClient`, `0x005b2f87..0x005b2fac` | Several clients on one machine. They share the user folder (saves, `PerfOptions.ini`, `FLSpew.txt`). |
+| `nav_map_teleport` | freelancer.exe, at client start | nav map flag `+0x818`, stored at `0x00494627`; click handler `0x00497fa7` | [Nav map teleport](architecture/dormant-features.md#nav-map-teleport-nav_map_teleport) |
+| `nav_map_zone_outlines` | freelancer.exe, at client start. Display only. | nav map flag `+0x898`, stored at `0x0048e337`; drawing `0x0049aa30` | [Zone outlines on the system map](architecture/dormant-features.md#zone-outlines-on-the-system-map-nav_map_zone_outlines) |
+| `run_when_inactive` | freelancer.exe, at client start | `DAT_0067a438`, read at `0x005b2667` | [Background execution](architecture/dormant-features.md#background-execution-run_when_inactive) |
+| `missions_cannot_fail` | Content.dll, in the process that runs the missions, when the first mission script is created. Content.dll reads the `freelancer.ini` next to that process's EXE into memory, so the read draws no loading screen frame. Single player: the client's file. Multiplayer: the server's file, and a client's key has no effect on a server. FLServer.exe also reads `SrvLocal-freelancer.ini` for its own settings. Content.dll does not, so the key has no effect there. The stock `[Initial MP DLLs]` starts no story missions, so the key has an effect on a server only if its operator adds them. | mission script flag `+0x2b0`, stored at `0x06eb7793`, tested at `0x06eb9730` (content.dll) | [Mission failure prevention](architecture/dormant-features.md#mission-failure-prevention-missions_cannot_fail) |
+| `menu_layout_frames` | freelancer.exe, at client start. Display only. | `DAT_0067dbc4`, read at `0x00599ce0`, `0x0059a310`, `0x0059a6a0`, `0x0059ab6c`, `0x0059bda0` | [Menu layout frames](architecture/dormant-features.md#menu-layout-frames-menu_layout_frames) |
+| `server_traffic_panes` | FLServer.exe only, from the `freelancer.ini` beside FLServer.exe (not `SrvLocal-freelancer.ini`), when the window is created: after the status bar is created and before the panes are sized. | `CMainFrame::OnUpdateTraffic` `0x004121a0`..`OnUpdatePacketsIn` `0x00412430`; `OnTimer` `0x00412670` (FLServer.exe) | [Traffic panes in the server window](architecture/dormant-features.md#traffic-panes-in-the-server-window-server_traffic_panes) |
+| `option` | freelancer.exe, at client start | descriptor table `0x006143b8`, values `0x00679be8`, accessor `0x005792b0` | [Developer options](architecture/dormant-features.md#developer-options-option--name-value), entries in the [developer option table](#developer-option-table) |
 
 ## Developer option table
 
-The original game reads 70 options from 71 table rows. One option appears twice. Each row
-stores a name, value and group flag. About 200 places in the game read the table, but the
-original game omits the editing menu.
+The guide section [Developer options](architecture/dormant-features.md#developer-options-option--name-value)
+describes the option table of the original and how the decomp applies the `option` lines.
 
-- Use `option = <name>, <value>` to update all matching rows before the first read.
+- Use one `option = <name>, <value>` line per setting. For a name on several lines, the last value applies.
 - Names ignore case but preserve spaces (`INVERSE MOUSE`) and brackets (`[INTERFACE]`).
 - Values are 32-bit integers parsed by `atoi`. For example, `0x10` parses as zero.
 - Unknown names and missing values (`option = HUD` or `option = HUD,`) produce a warning in
@@ -82,7 +77,7 @@ whole group. Some checks accept any nonzero or positive value, as indicated belo
 | 0x06 | `[INTERFACE]` | 1 | 0: no interface controls, no HUD, no mouse cursor, no text windows. |
 | 0x08 | `TEXT` | 1 | 0: font strings off. |
 | 0x09 | `NEURONET` | 2 | 0: NeuroNet controls off. Only 0 is tested. |
-| 0x0a | `HUD` | 1 | 0: the flight HUD off (for screenshots). |
+| 0x0a | `HUD` | 1 | 0: no gauges, contact rows, target brackets and cruise bar (for screenshots). The corner panels, the weapon list and the NeuroNet buttons stay until `[INTERFACE]` is also 0. |
 | 0x0b | `SHIP WIRES` | 1 | 0: ship wireframes off, the target view as well. |
 | 0x0c | `TARGET WINDOW LOCK` | 0 | 1: the target view looks at the target in the target's own frame instead of along the player's line of sight. |
 | 0x0e | `DRAW MOUSE` | 1 | 0: mouse cursor off. |
@@ -90,7 +85,7 @@ whole group. Some checks accept any nonzero or positive value, as indicated belo
 | 0x14 | `DRAW BUTTON CONTROLS` | 1 | 0: NeuroNet buttons off. |
 | 0x15 | `DRAW STATIC CONTROLS` | 1 | 0: static controls off. |
 | 0x16 | `DRAW SCROLL BAR CONTROLS` | 1 | 0: scroll bars off. |
-| 0x17 | `INVERSE MOUSE` | 0 | 1: mouse flight with the vertical axis inverted. |
+| 0x17 | `INVERSE MOUSE` | 0 | 1: mouse flight with the vertical axis inverted. The stock Controls screen has no such option. |
 | 0x18 | `LIGHTING` | 2 | 0: flat lighting. Only 0 is tested. |
 | 0x19 | `[BACKGROUND]` | 1 | 0: stars, background and space dust off. |
 | 0x1a | `STARS` | 1 | 0: star sphere off. |
@@ -116,7 +111,7 @@ whole group. Some checks accept any nonzero or positive value, as indicated belo
 | 0x34 | `PITCH_BEND_SOUNDS` | 1 | 0: engine pitch bend off. |
 | 0x35 | `[PLAYER]` | 0 | Tested together with `AUTO_AIM`. |
 | 0x36 | `AUTO_AIM` | 0 | 5, with `[PLAYER]` above 0: the aim point does not snap onto a lead marker under the cursor. |
-| 0x37 | `DISABLE_COLLIDE` | 0 | Not 0: collisions of the player's own ship off, see below. |
+| 0x37 | `DISABLE_COLLIDE` | 0 | Not 0: collisions of the player's own ship off on this client, see [collisions of the player's ship](architecture/dormant-features.md#collisions-of-the-players-ship-disable_collide). |
 | 0x38 | `SURFACE_HIT_EFFECTS` | 1 | 0: surface hit effects off. |
 | 0x39 | `SPLASH_HIT_EFFECTS` | 0 | 1: splash hit effects also on the player's own ship. |
 | 0x3b | `AMBIENT` | 0 | n: n added to each channel of the system's ambient light; a sum above 255 is cut to 255, a negative sum wraps round. |
@@ -125,18 +120,6 @@ whole group. Some checks accept any nonzero or positive value, as indicated belo
 | 0x43 | `BATCH_PARTICLES` | 0 | 1: particles drawn through the material batcher (another drawing order). |
 | 0x44 | `USE_DYN_VB` | 1 | A value other than 1: dynamic vertex buffers off. |
 | 0x45 | `COPY_TO_DYN_VB` | 1 | A value other than 1: copying into dynamic vertex buffers off. |
-
-**Collision checks**
-
-With `DISABLE_COLLIDE` set to a nonzero value, the client disables collisions for the current
-ship and its attachments on each update. This also covers a recharged shield, launch, trade lane
-exit, respawn and ship replacement. The original code only reacts to changes after the first
-read, so editing the original default alone has no effect.
-
-Without a physics collision entry, the ship
-avoids collisions and local ray hits. The client skips atmosphere and corona checks and
-reports no collision damage. Single player runs the entire simulation locally. In multiplayer
-the server and other clients continue their own checks. Explosion damage remains unverified.
 
 ### Entries without a reader
 

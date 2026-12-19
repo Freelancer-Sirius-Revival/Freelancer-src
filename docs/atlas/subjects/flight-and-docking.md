@@ -3,7 +3,7 @@ title: Flight, cruise, trade lanes and docking
 summary: Steering, cruise, trade lanes, docking and launch.
 icon: cruise
 order: 5
-guides: [system-anatomy, flight-response]
+guides: [system-anatomy, flight-response, launching-from-a-base]
 ---
 The client converts player input into throttle and steering commands for [[CShip]]. The maneuver bar issues the same behaviours that NPCs use. To dock or enter a trade lane, the ship requests a port from the server, and Content.dll answers the request or queues the ship when the dock is busy. During lane travel and launch, physics controllers in Common.dll move the ship.
 
@@ -18,7 +18,7 @@ The client converts player input into throttle and steering commands for [[CShip
 - [[CHUDCamera::Update]]: reads steering and fire input each frame.
 
 ## Modules
-- Common: the dock behavior, the lane and launch actions and the engine.
+- Common: the dock behaviour, the lane and launch actions and the engine.
 - Content: dock queues, lane requests and the radio lines of stations in `src/Game/Content/SpaceSupport`.
 - Server: [[CSrvShip::RequestEvent]] and the system's dock queue.
 - Freelancer: the maneuver bar, the cameras and the lane ring effects.

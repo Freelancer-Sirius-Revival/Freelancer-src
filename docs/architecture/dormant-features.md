@@ -31,19 +31,13 @@ This guide documents code of the original game that the stock game with its stoc
 | Data edits and launch options | A change to a stock data file, a new data entry or a command-line flag | Trade lane tube effect, difficulty scale and God Mode, unbound maneuver commands, autosave quick start, `turret_sound`, unused trigger keys, administrator accounts |
 | Unreachable and unfinished features | Not reachable: nothing activates the code, or code or data is missing | Shield intruder test, faction feeling packets, server debug menu and account dialogs, nebula lightning, mission debug texts, asteroid ring of the main menu |
 
-Two bug fixes apply to this code and are always active: [CB-176](../retail_bugs_fixed.md#cb-176) (effect mesh appearances load no mesh) makes the trade lane tube visible, and XS-009 in [retail_bugs_fixed.md](../retail_bugs_fixed.md) (nebula lightning reads a null texture) prevents a crash with modded nebula data. A further decomp difference: the original ignores a `DISABLE_COLLIDE` value that is set before the first read; the decomp applies it.
+Two bug fixes apply to this code and are always active: [CB-176](../retail_bugs_fixed.md#cb-176) (effect mesh appearances load no mesh) makes the trade lane tube visible, and XS-009 in [retail_bugs_fixed.md](../retail_bugs_fixed.md) (nebula lightning reads a null texture) prevents a crash with modded nebula data. A further decomp difference is the startup value of `DISABLE_COLLIDE` (see [Collisions of the player's ship](#/guide/dormant-features?section=collisions-of-the-player-s-ship-disable-collide)).
 
-The guide is for modders who use these features in their data or for testing, and for contributors who change the code. The [developer switch reference](../developer_switches.md) lists every key with its original addresses, log lines and limits, including `allow_multiple_instances`, which has no counterpart in the original.
+The guide is for modders who use these features in their data or for testing, and for contributors who change the code. The [developer switch reference](../developer_switches.md) shows how to enable the keys and gives, for each key, the process that reads it and when, the original address, the log line and the multiplayer rules. It also lists every entry of the developer option table and documents `allow_multiple_instances`, which has no counterpart in the original.
 
 ## Readers of the [Developer] section
 
-Each process reads the `freelancer.ini` in the folder of its own EXE. The game sends no switch value over the network.
-
-| Key | Reader | Read when | Original value |
-|---|---|---|---|
-| `nav_map_teleport`, `nav_map_zone_outlines`, `menu_layout_frames`, `run_when_inactive`, `option` | [[LoadDeveloperSwitches]] in Freelancer.exe | Client start | Fixed 0, or the option table defaults |
-| `missions_cannot_fail` | [[ContentMissionsCannotFail]] in Content.dll | The first mission script is created, in the process that runs the missions | 0 |
-| `server_traffic_panes` | [[CMainFrame::OnCreate]] in FLServer.exe | The server window is created | Two status bar panes |
+[[LoadDeveloperSwitches]] in freelancer.exe reads the client keys, [[ContentMissionsCannotFail]] in Content.dll reads `missions_cannot_fail`, and [[CMainFrame::OnCreate]] in FLServer.exe reads `server_traffic_panes`.
 
 ```mermaid
 flowchart LR
@@ -77,28 +71,13 @@ to: g_UIPageLayoutFrames = ReadSwitch\(reader\);
 caption: LoadDeveloperSwitches stores each client switch to the flag that the original sets to 0.
 :::
 
-`bin\freelancer.ini` contains the `[Developer]` header and every switch as a comment. A switch takes effect after a restart, and the client logs each active switch in `FLSpew.txt`, for example `Developer: nav_map_teleport is on`.
-
-```ini
-[Developer]
-nav_map_teleport = true
-nav_map_zone_outlines = true
-menu_layout_frames = true
-run_when_inactive = true
-missions_cannot_fail = true
-server_traffic_panes = true
-option = INVERSE MOUSE, 1
-```
-
-In multiplayer, use teleport and `DISABLE_COLLIDE` only with the permission of the server operator. On a server, only the server's own `missions_cannot_fail` applies.
-
 ## Features enabled by developer switches
 
 ### Nav map teleport: `nav_map_teleport`
 
-Each time the map opens, [[CNNNavMap::ProcessMessage]] stores the switch to `m_DebugTeleportMode` and shows `NavMapDebugText` ("TELEPORT TO?", `IDS_TELEPORT_TO`, 0x4d2) while the mode is set. The original stores 0 there, so the prompt never appears.
+Each time the map opens, also during a mission briefing, [[CNNNavMap::ProcessMessage]] stores the switch to `m_DebugTeleportMode` and shows `NavMapDebugText` ("TELEPORT TO?", `IDS_TELEPORT_TO`, 0x4d2) while the mode is set. The original stores 0 there, so the prompt never appears.
 
-While the mode is set and the map shows a system, [[CNNNavMap::MouseEvent]] handles a mouse button release that does not end a drag: in space it converts the cursor position to world coordinates, calls `BeamObject` with the ship's current orientation and clears the mode. Reopening the map sets the mode again.
+While the mode is set and the map shows a system, [[CNNNavMap::MouseEvent]] handles a mouse button release that does not end a drag in place of the object tools: in space it converts the cursor position to world coordinates, calls `BeamObject` with the ship's current orientation, which keeps the velocity, and clears the mode. Reopening the map sets the mode again.
 
 :::excerpt CNNNavMap::MouseEvent
 from: if \(IsPlayerDocked\(\)\)
@@ -106,7 +85,7 @@ to: m_DebugText->Hide\(\);
 caption: The map point under the cursor converted to a world position for BeamObject.
 :::
 
-The destination has Y = 0 (map up is negative Z) and is a position in the player's current system, also when the map shows another system. `BeamObject` does no collision test, so the ship can end inside an object.
+The destination has Y = 0 (map up is negative Z) and is a position in the player's current system, also when the map shows another system. `BeamObject` does no collision test, so the ship can end inside a planet, station, sun or field. Trade lane travel and autopilot continue from the new position, and mission triggers between the old and the new position do not fire.
 
 :::media media/dormant-features/teleport_prompt.png
 caption: New York system map before and after one click. TELEPORT TO? is shown above the system name until the click moves the ship.
@@ -118,7 +97,7 @@ In multiplayer the client sends the new position as an ordinary position update.
 
 ### Zone outlines on the system map: `nav_map_zone_outlines`
 
-The [[CNNNavMap]] constructor stores the switch to `m_DrawZoneOutlines`; the original stores 0. While the flag is set, [[CNNNavMap::DrawZoneOutlines]] draws every zone of the current system as a red outline: spheres and ellipsoids as 16-point rings, boxes as their top rectangle, cylinders as the rectangle through their axis. Ring and mesh zones have no outline. The outlines include population zones, asteroid field exclusion zones, mission zones and trade lane zones. The switch changes only the client display.
+The [[CNNNavMap]] constructor stores the switch to `m_DrawZoneOutlines`; the original stores 0. While the flag is set, [[CNNNavMap::DrawZoneOutlines]] draws every zone of the current system as a thin red outline: spheres and ellipsoids as 16-point rings, boxes as their top rectangle, cylinders as the rectangle through their axis. Ring and mesh zones have no outline. The outlines include population zones, asteroid field exclusion zones, mission zones and trade lane zones, so they show zone extents that the stock map hides, and a system with many zones gets many lines.
 
 :::media media/dormant-features/zone_outlines_pair.png
 caption: New York system map. Left, stock: trade lanes and known bases. Right, with nav_map_zone_outlines: population, asteroid field, exclusion and trade lane zones as red outlines.
@@ -131,9 +110,9 @@ A second flag, `m_OutlineObjectOrNebulaZonesOnly`, limits the outlines to object
 
 ### Menu layout frames: `menu_layout_frames`
 
-[[CUIStaticText::Draw]], [[CUITextMsgButton::Draw]], [[CUIListBox::Draw]], [[CUIWinObject::Draw]] and [[CUIWinDeform::Draw]] draw the elements of the `PAGE_*` menu screens: server list, character selection and creation, account selection and credits. While `g_UIPageLayoutFrames` is set, each calls [[UIPageDrawLayoutFrame]] before its own drawing. The original stores only 0 to the flag; the decomp stores the switch.
+[[CUIStaticText::Draw]], [[CUITextMsgButton::Draw]], [[CUIListBox::Draw]], [[CUIWinObject::Draw]] and [[CUIWinDeform::Draw]] draw the elements (texts, text buttons, lists, meshes and character previews) of the `PAGE_*` menu screens: server list, character selection and creation, account selection and credits. While `g_UIPageLayoutFrames` is set, each calls [[UIPageDrawLayoutFrame]] before its own drawing. The original stores only 0 to the flag; the decomp stores the switch.
 
-[[UIPageDrawLayoutFrame]] disables texturing, culling, depth test and blending and draws a red line loop round the element's bounds, which for a text button is its clickable area. The frame is drawn before the element tests its own visibility, so hidden elements also get a frame. On the server list, the buttons, the server description and the list area have frames; titles and column headings do not.
+[[UIPageDrawLayoutFrame]] disables texturing, culling, depth test and blending and draws a red line loop round the element's bounds, which for a text button is its clickable area. It leaves those states off for the element's own drawing that follows, as the original frame code does. The frame is drawn before the element tests its own visibility and `[INTERFACE]`, so hidden elements also get a frame. On the server list, the buttons, the server description and the list area have frames; titles and column headings do not.
 
 :::media media/dormant-features/layout_frames_pair.png
 caption: Server list with menu_layout_frames off (left) and on (right). The red outlines are the bounds of the main menu button, the server description and the list area.
@@ -150,17 +129,23 @@ recipe: tools/harnesses/fl_probe/scenarios/scene_layout_frames.ini
 caption: A request to fail is dropped while m_IgnoreFail is 1.
 :::
 
-The original constructor stores 0 to `m_IgnoreFail`. The decomp stores the value of [[ContentMissionsCannotFail]], read from the client's `freelancer.ini` in single player and from the server's in multiplayer. With the switch set, `Act_ChangeState` with `FAIL`, countdown warnings and friendly fire do not end a story mission, and success conditions work as before. A mission that needs a failure to advance stalls, also after saving and loading. Random missions are not affected.
+The original constructor stores 0 to `m_IgnoreFail`. The decomp stores the value of [[ContentMissionsCannotFail]] ([which file it reads](../developer_switches.md#keys)). With the switch set, `Act_ChangeState` with `FAIL`, countdown warnings and friendly fire do not end a story mission, and success conditions work as before. A mission that needs a failure to advance stalls, also after saving and loading. Random missions are not affected.
 
 ### Background execution: `run_when_inactive`
 
-In a windowed single-player game, the client pauses the simulation while the window is inactive unless `g_Display.PresentWhenInactive` is set. The original stores only 0 to this flag, in `LoadStartupConfig`. The decomp stores `run_when_inactive` there, and with the flag set the client also draws frames while inactive. `[Display] draw_when_inactive` of `decomp_extended.ini` has the same effect for every windowed game, multiplayer included.
+In a windowed single-player game, the client pauses the simulation while the window is inactive unless `g_Display.PresentWhenInactive` is set. In the original this flag keeps only the simulation running, without drawing, and the only store to it is 0, in `LoadStartupConfig`. The decomp stores `run_when_inactive` there, and with the flag set [[ClientAppDrawsFrames]] also lets the client draw frames while inactive, loading screens included. The game, combat included, then continues while the player is away. The mouse is still released while the window is inactive, and exclusive full screen pauses as before.
+
+Multiplayer keeps simulating while inactive also in the original, and its picture pauses unless `[Display] draw_when_inactive` of `decomp_extended.ini` is set. That key has the effect of `run_when_inactive` for every windowed game, multiplayer included.
+
+The client decides whether to draw when the window loses focus and keeps that decision until the focus changes again. A window deactivated in the menus, where the session still counts as single player, therefore keeps drawing after a multiplayer connection started before the deactivation completes. While the display device is lost during inactivity, for example because the workstation is locked, the client ticks at about 1 fps until the device returns.
 
 ### Traffic panes in the server window: `server_traffic_panes`
 
-FLServer.exe samples the traffic of its clients every second and contains five status bar update handlers for it (`OnUpdateTraffic` to `OnUpdatePacketsIn`). The original status bar has only the message and uptime panes, and its message map connects none of the five handlers. With the switch set, [[CMainFrame::OnCreate]] creates seven panes, and the decomp's message map connects the handlers to them.
+FLServer.exe samples the traffic of its clients every second and contains five status bar update handlers for it (`OnUpdateTraffic` to `OnUpdatePacketsIn`). The original status bar has only the message and uptime panes, and its message map connects none of the five handlers. With the switch set, [[CMainFrame::OnCreate]] creates seven panes, and the decomp's message map connects the handlers to them. The five new panes use the IDs of the placeholder strings `0xe706` and `0xe708` to `0xe70b` of `ServerResources.dll`.
 
-The panes show the message, traffic (`%.2f kbi, %.2f kbo`, kilobytes), uptime, `Connects: %02d`, throughput (`%03.2f kbp/s`, kilobits per second), `PktOut: %05d` and `PktIn: %05d`. The values are sums of the guaranteed DirectPlay traffic of the connected clients since each connected, so they drop when a client disconnects.
+The panes show the message, traffic (`%.2f kbi, %.2f kbo`, kilobytes), uptime, `Connects: %02d`, throughput (`%03.2f kbp/s`, kilobits per second), `PktOut: %05d` and `PktIn: %05d`. The values are sums of the guaranteed DirectPlay traffic of the connected clients since each connected, so they drop when a client disconnects. [[CMainFrame::OnTimer]] samples nothing while no client or more than 16 clients are connected. Throughput is the change of the byte sum since the previous sample, so it reads 0 when two samples are less than 1 s apart and wraps to a high value when a disconnect lowers the sum.
+
+[[CMainFrame::SizeTrafficPanes]] measures each pane in the status bar font at its largest value (32-bit byte and bit sums, 128 clients, 31-bit packet counts) and keeps the message pane at the width of a 999-day uptime. [[CMainFrame::OnGetMinMaxInfo]] enlarges the minimum window width to fit all seven panes: about 730, 920 and 1,130 px at 100%, 125% and 150% display scaling. Without the switch, the panes and the window size are those of the original.
 
 :::media media/dormant-features/traffic_panes_pair.png
 caption: FLServer.exe with one client in space. Left, the original status bar with message and uptime. Right, with server_traffic_panes: seven panes.
@@ -173,19 +158,7 @@ recipe: tools/harnesses/fl_probe/scenarios/scene_traffic_panes.ini
 
 The option table `GAME_OPTION_DESCS` has 71 rows for 70 options, because `VOL_VOICE` appears twice. Each row has a name, a default and a group header flag; group headers have bracketed names such as `[EFFECTS]`. `LoadStartupConfig` copies the defaults into the option values. The debug menu that edits them is not in the shipped game, so the original keeps the defaults for the whole session. The decomp applies each `option` line to every row of that name right after the copy.
 
-About 180 call sites read the values through [[GetGameOption]]. Several test a group header together with an option, for example `[EFFECTS]` and `PARTICLES` before particles are drawn.
-
-| Entry | Default | Effect of a changed value |
-|---|---|---|
-| `INVERSE MOUSE` | 0 | 1: mouse flight with the vertical axis inverted. The stock Controls screen has no such option. |
-| `HUD` | 1 | 0: no gauges, contact rows, target brackets and cruise bar. The corner panels, the weapon list and the NeuroNet buttons stay until `[INTERFACE]` is also 0. |
-| `TARGET WINDOW LOCK` | 0 | 1: the target view looks at the target in the target's local coordinate frame. |
-| `AMBIENT` | 0 | Adds the value to each channel of the system's ambient colour, up to 255. |
-| `LIKE_PETAL` | 0 | 1: no characters and ships in base rooms. |
-| `DISABLE_COLLIDE` | 0 | Not 0: no collisions for the player's ship on this client. |
-| `STARS`, `SHIPS`, `PLANETS`, `NEBULA`, `TRADE_LANES`, ... | 1 | 0: that layer of the scene is not drawn. |
-
-The [developer option table](../developer_switches.md#developer-option-table) lists every option and the options that no code reads. The original ship update applies `DISABLE_COLLIDE` only when the value changes after its first read, so a changed default has no effect. While the option is not 0, the decomp switches off the collisions of the player's ship in every update in which they are on.
+About 180 call sites read the values through [[GetGameOption]]. Several test a group header together with an option, for example `[EFFECTS]` and `PARTICLES` before particles are drawn. The [developer option table](../developer_switches.md#developer-option-table) gives the default and the effect of every option, and lists the options that no code reads. The captures show two of them, `AMBIENT` and `LIKE_PETAL`.
 
 :::media media/dormant-features/option_ambient_pair.png
 caption: Planet Manhattan's night side from 17 km, with HUD and [INTERFACE] set to 0 for the capture. Left, stock ambient light. Right, option = AMBIENT, 100: the surface and the debris in front of the planet are visible.
@@ -200,6 +173,12 @@ alt: Patrons fill the bar on the left. The middle image shows the empty room. Th
 symbols: [GetGameOption]
 recipe: tools/harnesses/fl_probe/scenarios/scene_option_like_petal.ini
 :::
+
+### Collisions of the player's ship: `DISABLE_COLLIDE`
+
+[[CClientShipGameobj::Update]] latches `DISABLE_COLLIDE` at its first call for the player's ship and switches the ship's collisions only when the value changes after that, so in the original a value set at startup has no effect. While the option is not 0, the decomp also switches off the collisions of the player's current ship and its attachments in every update in which they are on, so the setting also holds after a recharged shield, a launch, a trade lane exit, a respawn and a ship replacement.
+
+Without a physics collision entry, the ship has no collisions and no local ray hits, and the client skips the atmosphere and corona checks and reports no collision damage. Single player runs the whole simulation on the client. In multiplayer the server and the other clients continue their own checks. The effect on explosion damage is not verified.
 
 ## Features reached by data edits and launch options
 
@@ -302,7 +281,7 @@ A `[key]` entry in `keylist.ini` makes the command rebindable on the Controls sc
 
 ### Autosave quick start
 
-[[CLoginMgr::LoadConfig]] reads `name`, `pwd` and `char` from `[Login]` in `freelancer.ini`; the login name defaults to `SinglePlayer`. When a character name is set, [[ComputeInitialEnvironment]] logs in to the single-player server at start-up and [[CLoginMgr::SelectAutoCharacter]] loads that character, docked at its base or in space. `char = AutoSave` loads the autosave:
+[[CLoginMgr::LoadConfig]] reads `name`, `pwd` and `char` from `[Login]` in `freelancer.ini`; the login name defaults to `SinglePlayer`. When a character name is set, [[ComputeInitialEnvironment]] logs in to the single-player server at startup and [[CLoginMgr::SelectAutoCharacter]] loads that character, docked at its base or in space. `char = AutoSave` loads the autosave:
 
 ```ini
 [Login]
@@ -329,7 +308,7 @@ The original and the decomp contain these features, and no code path or setting 
 |---|---|---|
 | A shield that stays down while an object is inside its bubble | [[CEShield::CanActivate]] tests `m_IntruderChecker` | Nothing creates a [[CEShieldIntruderChecker]]; the constructor stores null. |
 | Faction feelings sent to multiplayer clients | [[IClientImpl::SendServerSetGroupFeelings]] and the packet codecs | Server.dll never calls the sender. |
-| The server's Debug menu with "Crash Me" | [[CFLServerApp::OnDebugCrashMe]] writes through a null pointer | [[CMainFrame::OnCreate]] deletes the sixth menu at start-up. "Debug" and "AI Debugger" have empty handlers. |
+| The server's Debug menu with "Crash Me" | [[CFLServerApp::OnDebugCrashMe]] writes through a null pointer | [[CMainFrame::OnCreate]] deletes the sixth menu at startup. "Debug" and "AI Debugger" have empty handlers. |
 | Create Account and Set Password dialogs of the server | [[CCreateAccountDlg]], [[CSetPasswordDlg]], [[PlayerDB::SetAccountPassword]] | Nothing opens them. No code reads the `password` file that `SetAccountPassword` writes into the account folder. |
 | Hiding the whole interface | [[Win3DDrawAll]] returns while `s_DrawSuppressCount` is positive | Nothing writes the counter. `[Hud] hide_key` of `decomp_extended.ini` hides the HUD and the cursor through the option table instead. |
 
@@ -341,7 +320,6 @@ These features lack code or data in both the original and the decomp.
 |---|---|---|
 | Lightning bolts in nebulae | [[NebulaLightning::LoadINI]] reads a `[Lightning]` section of a nebula file; [[NebulaLightning::Draw]] draws bolt segments | Nothing loads the bolt texture, builds the segments or advances the countdown. No stock nebula has the section. |
 | Mission debug texts | 16 `Act_DebugMsg` lines in the missions M01A, M04, M05 and M06 ("Player getting too far from juni.", "All random encounters destroyed") | [[CActDebugMsg::Execute]] returns without showing the text. |
-| Unused developer options | `PHYS WIRES`, `PHYS SPHERES`, `SHIELDS`, `DISPLAY SHIP IDS`, `LIGHTS_DEBUG` and 19 other options | No code reads these options, so a changed value has no effect. |
 | Main menu asteroid ring | `DATA\SCRIPTS\INTRO\intro_volcanoplanet.thn` creates three effects `Intro_volcanoplanet_sun_asteroids` with mesh appearances (meshes `beryl_asteroid10`, `beryl_asteroid90`, `beryl_asteroid30`) at the volcano planet | The script's events start the volcanic glows, the storm and the sun, and none of these three. With CB-176 fixed, the names resolve to `fx\misc\beryl_asteroid*.3db`, which do not exist. |
 | Debug packets | Codecs for `DBGCREATESHIP`, `DBGLOADSYSTEM`, `DBGCONSOLE`, `DBGFREESYSTEM` and others | No client sends them; the server logs "... encountered in release mode" and does nothing else. |
 | A death penalty in multiplayer | The stock `freelancer.ini` has `death_penalty = 100` in `[Server]` | FLServer.exe tests the key name and discards the value. |

@@ -7,14 +7,14 @@ and the [behavioural differences](deviations.md) the observed effects.
 
 ## Summary
 
-| Library | Purpose in the game | Retail | Decomp | Retail version | Decomp version |
+| Library | Purpose in the game | Original | Decomp | Original version | Decomp version |
 |---|---|---|---|---|---|
 | zlib (with MiniZip) | deflate of the server's network blocks, inflate on the client | own DLL `zlib.dll`, imported by ordinal by `DALib.dll` | `src/ThirdParty/zlib`, builds `bin\zlib.dll` | 1.1.4 | 1.3.1 |
-| qhull | convex hulls of two built-in physics shapes | built into `common.dll` | `src/ThirdParty/qhull` (static library), linked into `Common.dll` | `ipion 99/07/10` | qhull 2002.1, adjusted to retail |
+| qhull | convex hulls of two built-in physics shapes | built into `common.dll` | `src/ThirdParty/qhull` (static library), linked into `Common.dll` | `ipion 99/07/10` | qhull 2002.1, adjusted to the original |
 | Lua | `.thn` scene scripts (Thorn); the unused `"ILua"` component (luaprofile) | built into `thorn.dll` and `luaprofile.dll` | `src/Engine/Thorn/lua32` in `Thorn.dll`, `src/Engine/LuaProfile/lua32` in `luaprofile.dll` | `Lua 3.2` | Lua 3.2.2 with local changes |
-| Ipion Virtual Physics (IVP) | physics simulation and collision | built into `common.dll` | `src/ThirdParty/IVP`, compiled into `Common.dll` | no version string | rebuilt from retail |
+| Ipion Virtual Physics (IVP) | physics simulation and collision | built into `common.dll` | `src/ThirdParty/IVP`, compiled into `Common.dll` | no version string | rebuilt from the original |
 | D3DX 8.1 with IJG libjpeg | texture and image file loading | built into `rp8.dll` | none; `src/Engine/RP9/Image.cpp` replaces it | libjpeg `6a  7-Feb-96` | - |
-| Microsoft "GUN Dll" (MSN Gaming Zone list server library) | registration of dedicated servers with a list server, server list of the client | own DLL `gundll.dll`, loaded from `..\exe\gundll.dll` | `src/Network/GunDll`, builds `bin\gundll.dll`; the original DLL is not used. See [re/gundll.md](re/gundll.md) | 0.50.142.1 | rebuilt from retail, only the interfaces the game calls |
+| Microsoft "GUN Dll" (MSN Gaming Zone list server library) | registration of dedicated servers with a list server, server list of the client | own DLL `gundll.dll`, loaded from `..\exe\gundll.dll` | `src/Network/GunDll`, builds `bin\gundll.dll`; the original DLL is not used. See [re/gundll.md](re/gundll.md) | 0.50.142.1 | rebuilt from the original, only the interfaces the game calls |
 
 ## zlib
 
@@ -27,13 +27,13 @@ DALib's network codec `DPNetCodec` (`src/Engine/DALib/DPNetCodec.cpp`) holds one
 
 Only the network code calls zlib. The game uses none of the DLL's gz or MiniZip functions.
 
-### Retail
+### Original
 
-`EXE\zlib.dll`, its own DLL. Version resource: FileVersion `1.1.4.0`, LegalCopyright `(C) 1995-2002 Jean-loup Gailly & Mark Adler`. Strings: `deflate 1.1.4 Copyright 1995-2002 Jean-loup Gailly`, `inflate 1.1.4 Copyright 1995-2002 Mark Adler`, `unzip 0.18 Copyright 1998-2002 Gilles Vollant` and `zip 0.18 Copyright 1998-2002 Gilles Vollant`. The export table has ordinal base 1, 87 slots and 65 names. `DALib.dll` is the only retail module that imports it, by ordinal: 4 `deflate`, 6 `deflateEnd`, 8 `deflateInit_`, 10 `deflateReset`, 19 `inflate`, 20 `inflateEnd`, 22 `inflateInit_`, 23 `inflateReset`. The calling convention and the full export list are in [re/zlib.md](re/zlib.md).
+`EXE\zlib.dll`, its own DLL. Version resource: FileVersion `1.1.4.0`, LegalCopyright `(C) 1995-2002 Jean-loup Gailly & Mark Adler`. Strings: `deflate 1.1.4 Copyright 1995-2002 Jean-loup Gailly`, `inflate 1.1.4 Copyright 1995-2002 Mark Adler`, `unzip 0.18 Copyright 1998-2002 Gilles Vollant` and `zip 0.18 Copyright 1998-2002 Gilles Vollant`. The export table has ordinal base 1, 87 slots and 65 names. `DALib.dll` is the only original module that imports it, by ordinal: 4 `deflate`, 6 `deflateEnd`, 8 `deflateInit_`, 10 `deflateReset`, 19 `inflate`, 20 `inflateEnd`, 22 `inflateInit_`, 23 `inflateReset`. The calling convention and the full export list are in [re/zlib.md](re/zlib.md).
 
 ### Decomp
 
-`src/ThirdParty/zlib/vendor` holds zlib 1.3.1 and MiniZip. `src/ThirdParty/zlib/zlib.vcxproj` builds them with `ZLIB_WINAPI` into `bin\zlib.dll`. `src/ThirdParty/zlib/zlib.def` places the 65 names at retail's ordinals. `zlibVersion` is exported from `FreelancerZlibVersion` (`src/ThirdParty/zlib/ZlibVersion.c`), which returns `"1.1.4"`. The version resource (`src/ThirdParty/zlib/zlib.rc`) carries retail's values, FileVersion `1.1.4.0`. The built DLL has the same names at the same ordinals as retail's, with `__stdcall` functions (`adler32 = _adler32@12`). The decomp's `DALib.dll` imports the same eight ordinals.
+`src/ThirdParty/zlib/vendor` holds zlib 1.3.1 and MiniZip. `src/ThirdParty/zlib/zlib.vcxproj` builds them with `ZLIB_WINAPI` into `bin\zlib.dll`. `src/ThirdParty/zlib/zlib.def` places the 65 names at the original's ordinals. `zlibVersion` is exported from `FreelancerZlibVersion` (`src/ThirdParty/zlib/ZlibVersion.c`), which returns `"1.1.4"`. The version resource (`src/ThirdParty/zlib/zlib.rc`) carries the original's values, FileVersion `1.1.4.0`. The built DLL has the same names at the same ordinals as the original's, with `__stdcall` functions (`adler32 = _adler32@12`). The decomp's `DALib.dll` imports the same eight ordinals.
 
 ### Differences
 
@@ -68,7 +68,7 @@ Freelancer builds only two shapes this way.
 
 The collision hulls of ships, stations and other objects are precompiled in the `.sur` files and copied as stored, without qhull (`src/Game/Common/Physics/PhyArch.cpp`). qhull's error reports go to `ivp_message` (`src/ThirdParty/IVP/ivp_utility/ivp_message_router.cpp`).
 
-### Retail
+### Original
 
 Built into `common.dll`. Strings: the version `ipion 99/07/10`, the two option lines `qhull Qs Pp C-0 W1e-14 E1.0e-18` and `qhull Qs QJ%G C-0 Pp W1e-14 E1.0e-18`, and `*** Qhull failed. Retrying with different parameters.`. The option texts of later qhull releases are absent: `common.dll` has no `Qtriangulate`, `Q10-no-narrow` or `Q11-trinormals`.
 
@@ -78,12 +78,12 @@ Built into `common.dll`. Strings: the version `ipion 99/07/10`, the two option l
 
 ### Differences
 
-Upstream: every source file in `src/ThirdParty/qhull/vendor` differs from the qhull 2002.1 release; `COPYING.txt` and `README.txt` are unchanged. The changes bring the code to retail's behaviour, and each one carries a comment with the retail address. The comments describe retail's copy as the qhull 2.6 algorithm. By kind:
+Upstream: every source file in `src/ThirdParty/qhull/vendor` differs from the qhull 2002.1 release; `COPYING.txt` and `README.txt` are unchanged. The changes bring the code to the original's behaviour, and each one carries a comment with the original address. The comments describe the original's copy as the qhull 2.6 algorithm. By kind:
 
-- Features that retail lacks are removed: triangulated output (`Qt`, `qh_triangulate`), `qh_findbesthorizon`, `qh_check_output` and `qh_check_points`, the options `Q10`, `Q11` and `QTn`, and their statistics (`global.c`, `poly2.c`, `stat.h`).
-- Functions follow retail's form: among others `qh_findbest`, `qh_findbestnew` and `qh_sharpnewfacets` (`geom.c`, `geom2.c`), and the outside distance that 2002.1 computes in the macro `qh_DISToutside` (`user.h`).
+- Features that the original lacks are removed: triangulated output (`Qt`, `qh_triangulate`), `qh_findbesthorizon`, `qh_check_output` and `qh_check_points`, the options `Q10`, `Q11` and `QTn`, and their statistics (`global.c`, `poly2.c`, `stat.h`).
+- Functions follow the original's form: among others `qh_findbest`, `qh_findbestnew` and `qh_sharpnewfacets` (`geom.c`, `geom2.c`), and the outside distance that 2002.1 computes in the macro `qh_DISToutside` (`user.h`).
 - Constants: `qh_MAXnarrow` is -0.98 and `qh_WARNnarrow` -0.9999; `qh_CPUclock` and `qh_SECticks` are 1, so qhull never calls `clock` (`user.h`).
-- Floating-point order: `qh_distplane` sums the products from the highest coordinate down and adds the offset last (`geom.c`). `qh_randomfactor` in `geom2.c` multiplies by `RANDOMa`, which `global.c` computes during initialization.
+- Floating-point order: `qh_distplane` sums the products from the highest coordinate down and adds the offset last (`geom.c`). `qh_randomfactor` in `geom2.c` multiplies by `RANDOMa`, which `global.c` computes during initialisation.
 - Messages: most error reports go to `ivp_message` (declared in `mem.h`) in place of `fprintf(qh ferr, ...)`. `qh_errexit` skips the report when `qh ferr` is null, which it is for the game's calls.
 - The version string.
 
@@ -96,15 +96,15 @@ Both versions pass the same two option strings to qhull.
 ### Open points
 
 - Only the functions identified in source comments have been compared individually. The game supplies only the five pyramid points and eight box corners.
-- For joggled retries, `qh_RANDOMtype 5` selects qhull's Park–Miller generator (`qh_rand` in `geom2.c`). Its seed has not been compared with retail's.
+- For joggled retries, `qh_RANDOMtype 5` selects qhull's Park–Miller generator (`qh_rand` in `geom2.c`). Its seed has not been compared with the original's.
 
 ## Lua
 
 ### Purpose
 
-Thorn runs the `.thn` scene scripts (menu intros, rooms, cutscenes) as Lua 3.2 chunks, and its native scene reads the globals the chunk produces. The shipped scripts are Lua bytecode. See [re/thorn.md](re/thorn.md) and [re/thorn_thn_format.md](re/thorn_thn_format.md). `luaprofile.dll` provides the DACOM component `"ILua"`, which no retail module creates and which retail does not load; see [re/luaprofile.md](re/luaprofile.md).
+Thorn runs the `.thn` scene scripts (menu intros, rooms, cutscenes) as Lua 3.2 chunks, and its native scene reads the globals the chunk produces. The shipped scripts are Lua bytecode. See [re/thorn.md](re/thorn.md) and [re/thorn_thn_format.md](re/thorn_thn_format.md). `luaprofile.dll` provides the DACOM component `"ILua"`, which no original module creates and which the original does not load; see [re/luaprofile.md](re/luaprofile.md).
 
-### Retail
+### Original
 
 Built into `thorn.dll` and into `luaprofile.dll`, each with its own copy. Both carry the strings `$Lua: Lua 3.2 Copyright (C) 1994-1999 TeCGraf, PUC-Rio $` and `Lua 3.2` (the value of `_VERSION`). `Lua 3.2` is the `LUA_VERSION` of the Lua 3.2 release; 3.2.1 and 3.2.2 carry their own numbers.
 
@@ -119,17 +119,17 @@ Both are based on Lua 3.2.2. `ORIGIN.txt` in each folder names the source archiv
 
 Upstream (Lua 3.2.2), Thorn's copy:
 
-- `include/lua.h`: `LUA_VERSION` is `"Lua 3.2"`, retail's `_VERSION`.
-- `include/lauxlib.h`, with its users in `lbuiltin.c`, `lib/liolib.c`, `lib/lstrlib.c` and `lundump.c`: number to integer conversions go through `LuaAuxRetailInt`, the low word of a 64-bit truncation, as retail's MSVCRT `_ftol` gives it.
-- `lobject.c`, `lobject.h`, `lundump.c`: number parsing (`luaO_str2d`, `LuaParseStoredNumber`, `LuaParseSignedNumberObject`) follows retail's x87 code.
-- `lvm.c`: `luaV_tostring` formats numbers with `MsvcrtFormatLuaNumber` (`src/include/Decomp/MsvcrtNumericFormat.h`), retail's MSVCRT `%.16g` output.
-- `lib/lmathlib.c`: the math functions use retail's x87 instructions (`FSIN`, `FCOS`, `FPTAN`, `FPATAN`).
-- `llex.c`: the source directives (`$debug`, `$nodebug`, `$endinput`, `$end`, `$if`) are processed in retail's order; `#include <stdio.h>` for `sprintf`.
+- `include/lua.h`: `LUA_VERSION` is `"Lua 3.2"`, the original's `_VERSION`.
+- `include/lauxlib.h`, with its users in `lbuiltin.c`, `lib/liolib.c`, `lib/lstrlib.c` and `lundump.c`: number to integer conversions go through `LuaAuxRetailInt`, the low word of a 64-bit truncation, as the original's MSVCRT `_ftol` gives it.
+- `lobject.c`, `lobject.h`, `lundump.c`: number parsing (`luaO_str2d`, `LuaParseStoredNumber`, `LuaParseSignedNumberObject`) follows the original's x87 code.
+- `lvm.c`: `luaV_tostring` formats numbers with `MsvcrtFormatLuaNumber` (`src/include/Decomp/MsvcrtNumericFormat.h`), the original's MSVCRT `%.16g` output.
+- `lib/lmathlib.c`: the math functions use the original's x87 instructions (`FSIN`, `FCOS`, `FPTAN`, `FPATAN`).
+- `llex.c`: the source directives (`$debug`, `$nodebug`, `$endinput`, `$end`, `$if`) are processed in the original's order; `#include <stdio.h>` for `sprintf`.
 - `ldo.c`: `lua_dofile` reopens every binary input in binary mode, including `stdin`, as Lua 3.2 does (3.2.2 skips `stdin`).
-- `lib/lstrlib.c`: the range check of `strchar` lets equal and unordered values pass, as retail does.
-- `lapi.c`, `lstring.c`, `ltable.c`, `ltm.c`: comments with retail addresses and renamed helpers.
+- `lib/lstrlib.c`: the range check of `strchar` lets equal and unordered values pass, as the original does.
+- `lapi.c`, `lstring.c`, `ltable.c`, `ltm.c`: comments with original addresses and renamed helpers.
 
-Luaprofile's copy: `include/lua.h` (the version), `ldo.c` and `lvm.c` (as in Thorn), `llex.c` (the `$if` name test uses the CRT character class mask 0x103), `lbuiltin.c` (a compile-time check of the 34 base functions) and `lparser.c`. `lparser.c` is the parser of both DLLs: a number constant matches an existing one when the two are equal or unordered, and `code_number` converts as retail does. Both copies also correct the comment for `LEOP` in `lopcodes.h` to show the inclusive comparison (`<=`). The other files of luaprofile's copy are unchanged from 3.2.2.
+Luaprofile's copy: `include/lua.h` (the version), `ldo.c` and `lvm.c` (as in Thorn), `llex.c` (the `$if` name test uses the CRT character class mask 0x103), `lbuiltin.c` (a compile-time check of the 34 base functions) and `lparser.c`. `lparser.c` is the parser of both DLLs: a number constant matches an existing one when the two are equal or unordered, and `code_number` converts as the original does. Both copies also correct the comment for `LEOP` in `lopcodes.h` to show the inclusive comparison (`<=`). The other files of luaprofile's copy are unchanged from 3.2.2.
 
 See [floating-point differences](deviations.md#floating-point-edge-cases-and-x87-rounding-modes) for `lobject.c`, `lvm.c` and `math_sqrt` in `lmathlib.c`. The C runtime reference covers [number formatting](crt_compat.md#numeric-conversions-and-formatting) and [`io_date`](crt_compat.md#call-sites-affected-by-runtime-differences).
 
@@ -139,7 +139,7 @@ See [floating-point differences](deviations.md#floating-point-edge-cases-and-x87
 
 ### Open points
 
-- Lua 3.2.2 fixes two bugs of 3.2: `lua_settable` (`lapi.c`) reserves stack space for a tag method call, and `str_checkname` (`lparser.c`) reads the constant after the call that can move the constant table. The decomp keeps both. Whether retail's copies have them is not examined. The first matters only when the Lua stack is full, the second only when a name constant grows the table while a script is parsed; the shipped scripts are bytecode and are not parsed.
+- Lua 3.2.2 fixes two bugs of 3.2: `lua_settable` (`lapi.c`) reserves stack space for a tag method call, and `str_checkname` (`lparser.c`) reads the constant after the call that can move the constant table. The decomp keeps both. Whether the original's copies have them is not examined. The first matters only when the Lua stack is full, the second only when a name constant grows the table while a script is parsed; the shipped scripts are bytecode and are not parsed.
 
 ## Ipion Virtual Physics (IVP)
 
@@ -147,13 +147,13 @@ See [floating-point differences](deviations.md#floating-point-edge-cases-and-x87
 
 IVP simulates the rigid bodies, detects collisions, computes friction and answers ray and sphere queries. The game calls it through `PhySys`; see [re/common_physys.md](re/common_physys.md).
 
-### Retail
+### Original
 
 Built into `common.dll`. The library's class names appear in the RTTI and in the mangled export names of `common.dll` (for example `IVP_Controller_Phantom`, `IVP_Core`, `IVP_Collision_Filter_Coll_Group_Ident`). Other strings: `Tried to create physics before Ipion was initialized.` and the performance counter names `cu.ipion.hulls`, `cu.ipion.mdist`, `cu.ipion.cmdist`, `cu.ipion.ints` and `cu.ipion.ctrls`. `common.dll` has no version string of the library.
 
 ### Decomp
 
-`src/ThirdParty/IVP`, in four folders: `ivp_physics`, `ivp_collision`, `ivp_compact_builder` and `ivp_utility`. The files are compiled as part of `src/Game/Common/Common.vcxproj` into `Common.dll`; there is no separate project. Each file header names its retail origin (`Retail: Common.dll (Ipion physics), ...`). The class and method names are the library's own, and the functions follow retail's, with the retail address in the comments. The tree holds no vendor release of the library and names no version.
+`src/ThirdParty/IVP`, in four folders: `ivp_physics`, `ivp_collision`, `ivp_compact_builder` and `ivp_utility`. The files are compiled as part of `src/Game/Common/Common.vcxproj` into `Common.dll`; there is no separate project. Each file header names its origin in the original (`Retail: Common.dll (Ipion physics), ...`). The class and method names are the library's own, and the functions follow the original's, with the original address in the comments. The tree holds no vendor release of the library and names no version.
 
 ### Differences
 
@@ -173,21 +173,21 @@ None. `src/ThirdParty/IVP` has no licence file, and the file headers carry no th
 
 ## Replacement libraries and system components
 
-- **Direct3D 9 in place of Direct3D 8.** Retail's render pipeline `rp8.dll` draws through Direct3D 8. The decomp's `RP9.dll` implements the same interfaces on Direct3D 9; see [re/rp9.md](re/rp9.md).
-- **D3DX 8.1 and IJG libjpeg in `rp8.dll`.** Retail's renderer links D3DX 8.1 statically (it imports no `d3dx8.dll`; strings such as `D3DXERR_INVALIDDATA`). D3DX contains the IJG JPEG library: `Copyright (C) 1996, Thomas G. Lane` and the version `6a  7-Feb-96`. The decomp replaces these functions with `src/Engine/RP9/Image.cpp`; see [re/rp9.md](re/rp9.md) and [re/render.md](re/render.md).
-- **C runtime and standard library.** Retail's modules import `MSVCRT.dll` and `MSVCP60.dll`, the runtime and standard library of Visual C++ 6. The decomp uses the current UCRT and standard library; [crt_compat.md](crt_compat.md) lists where it reproduces the old behaviour.
-- **MFC.** Retail's `FLServer.exe` imports `MFC42.DLL`, the MFC of Visual C++ 6. The decomp's `FLServer.exe` links MFC dynamically (`UseOfMfc` Dynamic in `src/FLServer/FLServer.vcxproj`) and imports `mfc140.dll`.
-- **Regular expressions of the server's chat commands.** Retail's `server.dll` links the GRETA regular expression library statically; the decomp uses `std::wregex` ([deviations.md](deviations.md), "Server.dll: chat commands on std::wregex instead of GRETA").
+- **Direct3D 9 in place of Direct3D 8.** The original's render pipeline `rp8.dll` draws through Direct3D 8. The decomp's `RP9.dll` implements the same interfaces on Direct3D 9; see [re/rp9.md](re/rp9.md).
+- **D3DX 8.1 and IJG libjpeg in `rp8.dll`.** The original's renderer links D3DX 8.1 statically (it imports no `d3dx8.dll`; strings such as `D3DXERR_INVALIDDATA`). D3DX contains the IJG JPEG library: `Copyright (C) 1996, Thomas G. Lane` and the version `6a  7-Feb-96`. The decomp replaces these functions with `src/Engine/RP9/Image.cpp`; see [re/rp9.md](re/rp9.md) and [re/render.md](re/render.md).
+- **C runtime and standard library.** The original's modules import `MSVCRT.dll` and `MSVCP60.dll`, the runtime and standard library of Visual C++ 6. The decomp uses the current UCRT and standard library; [crt_compat.md](crt_compat.md) lists where it reproduces the old behaviour.
+- **MFC.** The original's `FLServer.exe` imports `MFC42.DLL`, the MFC of Visual C++ 6. The decomp's `FLServer.exe` links MFC dynamically (`UseOfMfc` Dynamic in `src/FLServer/FLServer.vcxproj`) and imports `mfc140.dll`.
+- **Regular expressions of the server's chat commands.** The original's `server.dll` links the GRETA regular expression library statically; the decomp uses `std::wregex` ([deviations.md](deviations.md), "Server.dll: chat commands on std::wregex instead of GRETA").
 - **SDK headers.** `src/include/SDK/D3D8Min.h`, `DPlay8Min.h` and `DSound8.h` are decomp-only headers in place of the DirectX 8 SDK headers: `D3D8Min.h` defines the D3D8 names on top of the Windows SDK's `d3d9.h`, `DPlay8Min.h` holds the DirectPlay 8 definitions that DALib, the list server library and the list server use, and `DSound8.h` includes the Windows SDK's DirectSound header with `DIRECTSOUND_VERSION` 0x0800. `src/include/SDK/DwSharedMem.h` replaces the header of the Dr. Watson (`dw15.exe`) SDK, which the Windows SDK does not ship.
-- **CryptoAPI.** Retail's `gundll.dll` calls the Windows CryptoAPI (`CryptAcquireContextA`, `CryptImportKey`, `CryptEncrypt`, `CryptDecrypt` and others) and has no cryptographic code of its own. The rebuilt `gundll.dll` calls the same functions in `src/Network/GunDll/Crypto.cpp`.
+- **CryptoAPI.** The original's `gundll.dll` calls the Windows CryptoAPI (`CryptAcquireContextA`, `CryptImportKey`, `CryptEncrypt`, `CryptDecrypt` and others) and has no cryptographic code of its own. The rebuilt `gundll.dll` calls the same functions in `src/Network/GunDll/Crypto.cpp`.
 
 ## Unmodified libraries and original binaries
 
 - **MP3 decoding.** `soundmanager.dll` and `soundstreamer.dll` import `MSACM32.dll` and name the Windows codec `Fraunhofer IIS MPEG Layer-3 Codec (advanced)`; the codec is part of Windows and is not shipped with the game. See [deviations.md](deviations.md), "SoundManager / SoundStreamer: Fraunhofer ACM (decode only) (SOUND-ACM-DECODE-ONLY)".
-- **`ebueula.dll`.** The EULA dialog (version resource: FileDescription `EulaDll`, FileVersion `1, 2001, 7, 3001`, CompanyName `Microsoft Corporation`). `freelancer.exe` calls the retail binary as shipped; see [dll_inventory.md](dll_inventory.md).
+- **`ebueula.dll`.** The EULA dialog (version resource: FileDescription `EulaDll`, FileVersion `1, 2001, 7, 3001`, CompanyName `Microsoft Corporation`). `freelancer.exe` calls the original binary as shipped; see [dll_inventory.md](dll_inventory.md).
 - **Resource DLLs.** `resources.dll`, `infocards.dll`, `misctext.dll`, `nameresources.dll`, `equipresources.dll`, `offerbriberesources.dll`, `misctextinfo2.dll` and `serverresources.dll` hold the original's texts, infocards, menus and dialogs and no code. The programs use the game installation's files as shipped; the repository and the release archive contain none of them. See [re/resources.md](re/resources.md).
-- **`dw15.exe`.** Microsoft Application Error Reporting (FileVersion `10.0.3005`), shipped with retail. The crash filters of the decomp's `freelancer.exe` (`src/Freelancer/Client/Core/Main.cpp`) and `FLServer.exe` (`src/FLServer/CrashReport.cpp`) start the shipped binary as retail's do and hand it the shared block of `DwSharedMem.h`.
-- **`unicows.dll`.** The Microsoft Layer for Unicode (FileVersion `1.0.3665.0`), shipped with retail for Windows 9x. The decomp has no counterpart.
+- **`dw15.exe`.** Microsoft Application Error Reporting (FileVersion `10.0.3005`), shipped with the original. The crash filters of the decomp's `freelancer.exe` (`src/Freelancer/Client/Core/Main.cpp`) and `FLServer.exe` (`src/FLServer/CrashReport.cpp`) start the shipped binary as the original's do and hand it the shared block of `DwSharedMem.h`.
+- **`unicows.dll`.** The Microsoft Layer for Unicode (FileVersion `1.0.3665.0`), shipped with the original for Windows 9x. The decomp has no counterpart.
 - **MD5.** `DALib.dll` exports its own class `MD5Hash` (for example `?CalcValue@MD5Hash@@QAE_NXZ`); neither its code nor its strings carry a notice of another party. The decomp's class is `CMD5Hash` in `src/Engine/DALib/MD5Hash.cpp`, used by `CPlayerAccount` (`src/Game/Common/Core/PlayerAccount.cpp`).
 
 ## Code explorer

@@ -74,7 +74,7 @@ namespace
         DecompExtended::Int("Chat", "history_lines", &s_ChatHistoryLines, 127,
                           DecompExtended::SIDE_CLIENT, "messages",
                           "Number of chat messages the chat history keeps; a new message "
-                          "replaces the oldest. Every entry is allocated at start-up, and the "
+                          "replaces the oldest. Every entry is allocated at startup, and the "
                           "store needs at least one.")
             .Range(1.0, 1024.0),
         DecompExtended::Int("Chat", "recent_lines", &s_ChatRecentLines, 33,

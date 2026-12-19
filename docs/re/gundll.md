@@ -1,8 +1,56 @@
 # gundll.dll: the list server library
 
+## Scope
+
 `gundll.dll` is the list server library that dedicated servers use to register with a list server and clients use to fetch the server list. This page documents the original DLL, the game's calls into it and the rebuilt library, for contributors who change the library or its callers.
 
-The decomp builds `gundll.dll` from `src/Network/GunDll/`. It does not use or ship the original DLL. The rebuilt library implements the methods of `IGunConnection`, `IGunHost` and `IGunBrowser` that Freelancer calls and the messages of the connection, the host registration and the server list. Every other method of the eight original interfaces returns `E_NOTIMPL`; see [unused list server interfaces and messages](../deviations.md#unused-list-server-interfaces-and-messages). The wire format is the original's, so the rebuilt and the original library work with the same list servers.
+The library is one in-process COM object that connects over DirectPlay 8 to a list server and exchanges XML text messages with it. The service it was written for also has accounts, friends lists, chat rooms and other parts; Freelancer uses only the connection, the host registration and the server list.
+
+The decomp builds `gundll.dll` from `src/Network/GunDll/` and does not use or ship the original DLL. The wire format is the original's, so the rebuilt and the original library work with the same list servers. The wire protocol is specified in [list_server_protocol.md](list_server_protocol.md).
+
+The decomp implements all code paths that Freelancer uses, including the class factory and exports, the object with all nine vtables, `Initialize`, `Connect`, `Disconnect`, `GetStatus`, `GetLastError`, `DispatchQueue`, `IGunHost::CreateSession` and `SetProperty` with the HostData difference, `IGunBrowser::RequestPage`, the handshake with its cryptography, the XML reader and writer, the DirectPlay 8 client transport, and the message classes on these paths: Connect, ConInfo, ConnectRes, ConInfoRes, HostData, HostDataRes, Page, PageRes and the three local events.
+
+The following unused methods are stubs ([unused list server interfaces and messages](../deviations.md#unused-list-server-interfaces-and-messages)):
+
+- All HTTP, account, chat, friends and row helper methods.
+- `IGunHost` methods `DestroySession`, `AddPlayer`, `RemovePlayer`, `GetPlayerCount`, `EnumPlayers`, `GetProperty`, `DeleteProperty`, `GetPropertyCount` and `EnumProperties`.
+- `IGunBrowser` methods `RequestViewList`, `RequestHeaderRow` and `RequestRowPage`.
+
+Each stub preserves its original vtable slot and stack cleanup. It returns the original's error when the original precondition fails (uninitialised `0xC1120008`, disconnected `0xC1120405`, missing session or null argument), otherwise `E_NOTIMPL` (`0x80004001`). The DirectPlay server and peer transports, the host glue and the WinINet code are not built; nothing in the library's client path reaches them.
+
+The original factory (`0x10008f80`) selects one of 174 message classes by XML element name. The decomp implements eight specific classes and uses a generic message for the remaining classes. The generic message has the original class's type code at `+0x08`, the ready flag set, the parsed document, and the header the original's base class reads (none, Cx, or Cx and HR, with the same rules: required, hexadecimal). The object is 0x3c bytes; everything behind the header is zero.
+
+- Differences a caller can see: the fields behind the header read zero; a message whose class in the original refuses it for a missing or malformed field is delivered with its header; serialising it writes `<Element header />`.
+- No difference in the type code, the ready flag, Cx and HR, or in which elements are dropped: an unknown element name is dropped with `0xC112000E`, a known name without a class (ConnectEv, DisconnectEv, GetNews and a few others) with `0x8007000E`, as in the original.
+
+Both Freelancer message readers inspect only the type code of a generic message.
+
+## Structure of the decomp
+
+`src/include/GunDll/GunDll.h` declares the public interfaces. `src/include/GunDll/Protocol.h` defines message types, element and attribute names and result codes. Both programs load the library by the path `..\exe\gundll.dll`, relative to the folder they run in. Each build writes `gundll.dll` to its configuration's output folder. The Release build also copies the DLL to the folder in the build property `FlGunDllGameDir`, the repository's `EXE\` folder, so the same relative path works from any output folder.
+
+The table maps source files to address ranges in the original DLL.
+
+| Files | Contents | Original |
+|---|---|---|
+| `GunDllMain.cpp`, `gundll.def` | `DllMain`, the exports | `0x10001000..0x1000117f` |
+| `GunClassFactory.*` | class factory and class table | `0x10001180..0x100012bf`, `0x10050040` |
+| `GunConnection.*` | `CGunConnection` (0x9c bytes, nine base vtables in the original's order): creation, `QueryInterface`, reference count, the `IGunConnection` methods, the internal sink of the event queue, sending, the field encryption, the handshake | `0x10001560..0x10001d1f`, `0x10002880..0x10002ba4`, `0x10006e90..0x1000746d`, `0x10008070..0x100080c4` |
+| `GunHost.cpp` | the `IGunHost` methods, the host tables, the HostData difference and its flush | `0x10004790..0x1000601f`, `0x1001b800..0x1001c17f` |
+| `GunBrowser.cpp` | the `IGunBrowser` methods | `0x10006bc0..0x10006e3c` |
+| `GunUnused.cpp` | the HTTP, account, chat, friends and row helper interfaces | `0x10002bb0`, `0x100030f0..0x1000478f`, `0x10006e40..0x10006e7f` |
+| `Crypto.*` | `CCryptContext`, `CCryptKey` (CryptoAPI wrappers) | `0x10007470..0x1000806f` |
+| `GunMemory.*`, `Text.*` | operator new and delete, heap blocks, pools, blobs; string copies, code page conversion, GUID text, number parsing, the 64-character coding | `0x10001d20..0x1000287f`, `0x1000c140..0x1000c64f`, `0x1001ac80..0x1001af1f` |
+| `GunHashTable.h`, `GunAttributes.*` | hash tables, attribute records and tables, item lists | `0x10004af0..0x10004b3f`, `0x10006020..0x10006bbf`, `0x1001b030..0x1001b7a0` |
+| `XMLParser.*`, `XMLDocument.*`, `XMLWriter.*` | lexer, grammar, document; formatting and escaping | `0x1001c660`, `0x1001cb50..0x1001dadf`, `0x1002af80`, `0x1002e2a0..0x1002ef2f` |
+| `GunMessages.*`, `GunConnectMessages.cpp`, `GunHostMessages.cpp`, `GunMessageFields.*`, `GunMessageTable.h`, `MessageFactory.*` | message base classes, the message classes of Freelancer's paths, the generic message, field encodings, the table of all 179 classes, name lookup and factory | `0x1000cba0..0x1000db51`, `0x10019250..0x1001a8cc`, `0x1001c190..0x1001ca6f`, `0x1002af80..0x1002e29f`, `0x10008de0`, `0x10008e60`, `0x10008f80..0x1000c0af`, `0x1001b110` |
+| `GunEventQueue.*`, `GunAllocator.*` | the event queue; the transport's heap allocator | `0x1002ef30..0x1002f84f`, `0x10008dc0` |
+| `NetGlue.*` | the network sink and the client glue between a connection and its DirectPlay client | `0x100080d0..0x1000846f`, `0x10008900..0x100089df`, `0x10008c00..0x10008dbf`, `0x1000c960..0x1000cb9f` |
+| `GunDP8Client.*`, `GunEndpoint.*`, `GunNetShared.*` | the DirectPlay 8 client, the send buffer, transport records, clock, event log | `0x1002f850..0x10031050`, `0x10033230..0x100340df`, `0x10034340..0x100343df` |
+
+The layouts the game reads (the message header, PageRes and its rows) are checked with `static_assert`s.
+
+## Original file
 
 | | Original `gundll.dll` | Rebuilt `gundll.dll` |
 |---|---|---|
@@ -10,13 +58,7 @@ The decomp builds `gundll.dll` from `src/Network/GunDll/`. It does not use or sh
 | Version resource: company, product | Microsoft Corporation, "MSN Gaming Zone" | Freelancer Decomp, "Freelancer Decomp" |
 | Version resource: description, version | "GUN Dll", 0.50.142.1 | "GUN Dll", 0.50.142.1 |
 
-The original file's time stamp is 2002-05-14. Its status messages refer to the Zone services ZoneTech, ZoneAuth and ZoneMatch.
-
-The library is one in-process COM object that connects over DirectPlay 8 to a list server and exchanges XML text messages with it. The service it was written for also has accounts, friends lists, chat rooms and other parts; Freelancer uses only the connection, the host registration and the server list.
-
-`src/include/GunDll/GunDll.h` declares the public interfaces. `src/include/GunDll/Protocol.h` defines message types, element and attribute names and result codes. Both programs load the library by the path `..\exe\gundll.dll`, relative to the folder they run in. Each build writes `gundll.dll` to its configuration's output folder. The Release build also copies the DLL to the folder in the build property `FlGunDllGameDir`, the repository's `EXE\` folder, so the same relative path works from any output folder. The wire protocol is specified in [list_server_protocol.md](list_server_protocol.md).
-
-## Original file
+The original file's timestamp is 2002-05-14. Its status messages refer to the Zone services ZoneTech, ZoneAuth and ZoneMatch.
 
 - PE32 DLL, image base `0x10000000`, built with Visual C++ 6 and its static C runtime. No RTTI, no ATL or MFC, no standard library containers: the COM plumbing, the hash tables, the pools and the XML reader and writer are the library's own code. All cryptography goes to CryptoAPI.
 - Exports at ordinals 1 to 4: `DllRegisterServer` (`0x10001020`), `DllUnregisterServer` (`0x10001030`), `DllCanUnloadNow` (`0x100010a0`, always `S_FALSE`), `DllGetClassObject` (`0x100010b0`).
@@ -61,48 +103,6 @@ The game uses three interfaces: it creates the object as `IGunConnection` throug
 ### Reader callback
 
 The caller implements `Gun2::IGUNQueueRead` with one method, `long __stdcall Read(GUNQueueMessage*)`. The library calls it from `DispatchQueue` on the caller's thread for every message the server sends except ConnectRes, ConInfoRes and HostDataRes, and for the local events ConnectEv (`0x1300`), DisconnectEv (`0x1301`) and ConnectFailedEv (`0x1302`). The item is `{4, 1, 0, 0, message}`; the message is the library's and is deleted after `Read` returns. A negative result of `Read` ends that `DispatchQueue` call with `S_FALSE`; the items behind it wait for the next call. A reader may send requests from `Read` (the client asks for the next page there). It must not release the last reference to the object there.
-
-## Structure of the decomp
-
-The table maps source files to address ranges in the original DLL.
-
-| Files | Contents | Original |
-|---|---|---|
-| `GunDllMain.cpp`, `gundll.def` | `DllMain`, the exports | `0x10001000..0x1000117f` |
-| `GunClassFactory.*` | class factory and class table | `0x10001180..0x100012bf`, `0x10050040` |
-| `GunConnection.*` | `CGunConnection` (0x9c bytes, nine base vtables in the original's order): creation, `QueryInterface`, reference count, the `IGunConnection` methods, the internal sink of the event queue, sending, the field encryption, the handshake | `0x10001560..0x10001d1f`, `0x10002880..0x10002ba4`, `0x10006e90..0x1000746d`, `0x10008070..0x100080c4` |
-| `GunHost.cpp` | the `IGunHost` methods, the host tables, the HostData difference and its flush | `0x10004790..0x1000601f`, `0x1001b800..0x1001c17f` |
-| `GunBrowser.cpp` | the `IGunBrowser` methods | `0x10006bc0..0x10006e3c` |
-| `GunUnused.cpp` | the HTTP, account, chat, friends and row helper interfaces | `0x10002bb0`, `0x100030f0..0x1000478f`, `0x10006e40..0x10006e7f` |
-| `Crypto.*` | `CCryptContext`, `CCryptKey` (CryptoAPI wrappers) | `0x10007470..0x1000806f` |
-| `GunMemory.*`, `Text.*` | operator new and delete, heap blocks, pools, blobs; string copies, code page conversion, GUID text, number parsing, the 64-character coding | `0x10001d20..0x1000287f`, `0x1000c140..0x1000c64f`, `0x1001ac80..0x1001af1f` |
-| `GunHashTable.h`, `GunAttributes.*` | hash tables, attribute records and tables, item lists | `0x10004af0..0x10004b3f`, `0x10006020..0x10006bbf`, `0x1001b030..0x1001b7a0` |
-| `XMLParser.*`, `XMLDocument.*`, `XMLWriter.*` | lexer, grammar, document; formatting and escaping | `0x1001c660`, `0x1001cb50..0x1001dadf`, `0x1002af80`, `0x1002e2a0..0x1002ef2f` |
-| `GunMessages.*`, `GunConnectMessages.cpp`, `GunHostMessages.cpp`, `GunMessageFields.*`, `GunMessageTable.h`, `MessageFactory.*` | message base classes, the message classes of Freelancer's paths, the generic message, field encodings, the table of all 179 classes, name lookup and factory | `0x1000cba0..0x1000db51`, `0x10019250..0x1001a8cc`, `0x1001c190..0x1001ca6f`, `0x1002af80..0x1002e29f`, `0x10008de0`, `0x10008e60`, `0x10008f80..0x1000c0af`, `0x1001b110` |
-| `GunEventQueue.*`, `GunAllocator.*` | the event queue; the transport's heap allocator | `0x1002ef30..0x1002f84f`, `0x10008dc0` |
-| `NetGlue.*` | the network sink and the client glue between a connection and its DirectPlay client | `0x100080d0..0x1000846f`, `0x10008900..0x100089df`, `0x10008c00..0x10008dbf`, `0x1000c960..0x1000cb9f` |
-| `GunDP8Client.*`, `GunEndpoint.*`, `GunNetShared.*` | the DirectPlay 8 client, the send buffer, transport records, clock, event log | `0x1002f850..0x10031050`, `0x10033230..0x100340df`, `0x10034340..0x100343df` |
-
-The layouts the game reads (the message header, PageRes and its rows) are checked with `static_assert`s.
-
-## Scope
-
-The decomp implements all code paths that Freelancer uses, including the class factory and exports, the object with all nine vtables, `Initialize`, `Connect`, `Disconnect`, `GetStatus`, `GetLastError`, `DispatchQueue`, `IGunHost::CreateSession` and `SetProperty` with the HostData difference, `IGunBrowser::RequestPage`, the handshake with its cryptography, the XML reader and writer, the DirectPlay 8 client transport, and the message classes on these paths: Connect, ConInfo, ConnectRes, ConInfoRes, HostData, HostDataRes, Page, PageRes and the three local events.
-
-The following unused methods are stubs:
-
-- All HTTP, account, chat, friends and row helper methods.
-- `IGunHost` methods `DestroySession`, `AddPlayer`, `RemovePlayer`, `GetPlayerCount`, `EnumPlayers`, `GetProperty`, `DeleteProperty`, `GetPropertyCount` and `EnumProperties`.
-- `IGunBrowser` methods `RequestViewList`, `RequestHeaderRow` and `RequestRowPage`.
-
-Each stub preserves its original vtable slot and stack cleanup. It returns the original's error when the original precondition fails (uninitialized `0xC1120008`, disconnected `0xC1120405`, missing session or null argument), otherwise `E_NOTIMPL` (`0x80004001`). The DirectPlay server and peer transports, the host glue and the WinINet code are not built; nothing in the library's client path reaches them.
-
-The original factory (`0x10008f80`) selects one of 174 message classes by XML element name. The decomp implements eight specific classes and uses a generic message for the remaining classes. The generic message has the original class's type code at `+0x08`, the ready flag set, the parsed document, and the header the original's base class reads (none, Cx, or Cx and HR, with the same rules: required, hexadecimal). The object is 0x3c bytes; everything behind the header is zero.
-
-- Differences a caller can see: the fields behind the header read zero; a message whose class in the original refuses it for a missing or malformed field is delivered with its header; serialising it writes `<Element header />`.
-- No difference in the type code, the ready flag, Cx and HR, or in which elements are dropped: an unknown element name is dropped with `0xC112000E`, a known name without a class (ConnectEv, DisconnectEv, GetNews and a few others) with `0x8007000E`, as in the original.
-
-Both Freelancer message readers inspect only the type code of a generic message.
 
 ## Threads and locks
 

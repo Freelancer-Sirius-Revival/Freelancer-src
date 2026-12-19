@@ -6,7 +6,7 @@ This page documents the client effect files: effect archetypes (`[Effect]`, `[Vi
 
 | `[Data]` key | Read by | When |
 |---|---|---|
-| `effects` (repeatable) | `EffectArchLoadINI(path, false)` ([VisEffectArch.cpp:313](../../src/Freelancer/Client/Common/Graphics/VisEffectArch.cpp#L313)) via `LoadClientDataValue` ([DataConfigProgress.cpp:131](../../src/Freelancer/Client/Core/DataConfigProgress.cpp#L131)) | Client start-up, in the order the keys appear in `[Data]`. |
+| `effects` (repeatable) | `EffectArchLoadINI(path, false)` ([VisEffectArch.cpp:313](../../src/Freelancer/Client/Common/Graphics/VisEffectArch.cpp#L313)) via `LoadClientDataValue` ([DataConfigProgress.cpp:131](../../src/Freelancer/Client/Core/DataConfigProgress.cpp#L131)) | Client startup, in the order the keys appear in `[Data]`. |
 | `effect_shapes` | queued, loaded into the effect shape library (format in [client-audio-misc.md](client-audio-misc.md#5-shape-databases-texture-and-shape)) | End of engine initialisation; the shape names of gate tunnel layers are looked up there. |
 | `gate_tunnels` | `CGateTunnel::LoadINI` ([GateTunnel.cpp:1018](../../src/Freelancer/Client/Space/Effects/GateTunnel.cpp#L1018)); the value is captured by `DisplaySettings::LoadStartupConfig` ([Config.cpp:120](../../src/Freelancer/Client/Core/Config.cpp#L120)) | At every system load of the player (space entry), before the system file is read ([SpaceApp.cpp:855](../../src/Freelancer/Client/Space/SpaceApp.cpp#L855)). |
 | `jump_effect` | `JumpEffectINILoad` ([JumpEffect.cpp:206](../../src/Freelancer/Client/Space/Effects/JumpEffect.cpp#L206)); value captured as above | Each time a system is entered, before the system file is read ([SpaceApp.cpp:755](../../src/Freelancer/Client/Space/SpaceApp.cpp#L755)). |
@@ -250,8 +250,8 @@ These are implemented in Common ([Fuse.cpp:261](../../src/Game/Common/Archetypes
 |---|---|---|---|---|
 | `name` (`[fuse]`) | id (`str`) | empty | Fuse nickname (key of the database). | [Fuse.cpp:271](../../src/Game/Common/Archetypes/Fuse.cpp#L271) |
 | `lifetime` (`[fuse]`) | float | -1 | Duration in seconds; the burn progress advances by `dt / lifetime`. Not validated. | [Fuse.cpp:273](../../src/Game/Common/Archetypes/Fuse.cpp#L273) |
-| `death_fuse` (`[fuse]`) | bool | false | While an unspent death fuse burns on an object, `IsDying` returns true on client and server ([EquippedObj.cpp:629](../../src/Freelancer/Client/Space/Objects/EquippedObj.cpp#L629)). The server then does not let world damage destroy or detach the object's collision groups ([server.md](server.md)). | [Fuse.cpp:275](../../src/Game/Common/Archetypes/Fuse.cpp#L275) |
-| `at_t` (every action) | float, optional second float | -1.0 / -1.0 | Normalized burn progress in `[0, 1]` (burn advances by `dt / lifetime`). With a second value, picks a random point in `[first, second]`. Handled before the action's own keys. | [Fuse.cpp:184](../../src/Game/Common/Archetypes/Fuse.cpp#L184) |
+| `death_fuse` (`[fuse]`) | bool | false | While an unspent death fuse burns on an object, `IsDying` returns true on client and server ([EquippedObj.cpp:629](../../src/Freelancer/Client/Space/Objects/EquippedObj.cpp#L629)). The server then does not let hits from the world destroy the object or its collision groups ([server.md](server.md)). | [Fuse.cpp:275](../../src/Game/Common/Archetypes/Fuse.cpp#L275) |
+| `at_t` (every action) | float, optional second float | -1.0 / -1.0 | Normalised burn progress in `[0, 1]` (burn advances by `dt / lifetime`). With a second value, picks a random point in `[first, second]`. Handled before the action's own keys. | [Fuse.cpp:184](../../src/Game/Common/Archetypes/Fuse.cpp#L184) |
 
 ### 5.2 `[start_explosion]`
 

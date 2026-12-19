@@ -35,7 +35,7 @@ All rebuilt DLLs use the current STL. Their binary interfaces differ from the or
 - **`atoi`/`atol`/`_wtoi`.** The original runs the loop `total = 10*total + digit` with no overflow check, so the result wraps modulo 2^32. UCRT saturates to `INT_MAX`/`INT_MIN`. The game data stores 32-bit hash IDs in decimal notation (`ship_archetype = 2806013121`, mission target hash IDs in saves via `%u`). Saturation changes them, and even the "zero / non-zero" checks. Whitespace for `atoi` is exactly `0x09..0x0d` and `0x20`. For `_wtoi` it is the set from `MsvcrtIsWideSpace`, and the `_wtoi` digits are 18 Unicode decimal blocks (`_wchartodigit`). The tables are explicit and do not depend on the process locale; the original does not change `LC_CTYPE`, so its result is the same. On 2 million random strings the helpers give 0 differences from the 32-bit `msvcrt.dll` of Windows 10 19045. The original calls whichever `msvcrt.dll` the system has; for older versions the whitespace set and the Unicode digits that `_wtoi` accepts are not measured.
 - **`atof` (Common).** The original `atof` stops parsing and returns 0 for `0x10`, `0x1p+2`, `inf` and `nan`. UCRT accepts hex and infinities. `MsvcrtAtof` takes up to 24 input digits, uses decimal powers with an extended mantissa, rounds before converting to `double`, and handles the sign of zero, the range and `errno`. It does not depend on the x87 precision. The power tables and the subnormal conversion are checked against `_ld12tod` of the system MSVCRT. `ParseNumber` has its own base-N parse and cannot be replaced by `strtod`.
 - **`_ftol` in `INIReader::GetValueInt`** (`063107c0`). A float parameter of a BINI value is truncated to 64 bits, and the low 32 bits are the result (`2^32` gives 0), as in the original.
-- **Other `_ftol` calls of the original.** The decomp casts the value to `long long` and keeps the low 32 bits (or the low byte). In code built with `/arch:IA32` the compiler implements this cast with the CRT helper `__ftol2`, which truncates toward zero in every rounding mode and gives `0x8000000000000000` for NaN, infinities and magnitudes of 2^63 or more, as `_ftol` does. A cast straight to `int` would use `__ftol2_sse`, whose result for magnitudes of 2^31 or more is `0x80000000`.
+- **Other `_ftol` calls of the original.** The decomp casts the value to `long long` and keeps the low 32 bits (or the low byte). In code built with `/arch:IA32` the compiler implements this cast with the CRT helper `__ftol2`, which truncates towards zero in every rounding mode and gives `0x8000000000000000` for NaN, infinities and magnitudes of 2^63 or more, as `_ftol` does. A cast straight to `int` would use `__ftol2_sse`, whose result for magnitudes of 2^31 or more is `0x80000000`.
 - **Lua number to string** (`sprintf("%.16g")`). The old CRT gives a three-digit exponent (`1e+020`), `1.#INF` and `1.#QNAN`, and rounds from 17 to 16 digits. The legacy stdio options alone give 14,888 differences on a random sample, so `MsvcrtFormatLuaNumber` builds 17 digits through `_ecvt_s`, rounds them itself and prints by the `%g` rules. The Lua lexer and `luaO_str2d` parse literals with their own loop, so `strtod` is not involved there.
 - **HUD `%.Nf` with a literal suffix.** Half values round away from zero: `sprintf("%.0f", 2.5)` gives `"3"` (UCRT gives `"2"`), and `%.1f` of 1.25 gives `1.3` (UCRT gives `1.2`). Significant digits and zero padding match. `MsvcrtNumericVsnprintf` covers a single `%.Nf` with N <= 100. Other formats go through the UCRT legacy policy (`_CRT_INTERNAL_PRINTF_LEGACY_*`), and an arbitrary `printf` is not guaranteed to match.
 
@@ -43,7 +43,7 @@ Measured coverage (`crt_numeric_regression`, `Release|Win32`): 20,025 `atof` com
 
 ## Known UCRT / MSVCRT differences (measured)
 
-| Case | MSVCRT (retail) | UCRT |
+| Case | MSVCRT (original) | UCRT |
 |---|---|---|
 | `atoi("2806013121")` | -1488954175 | 2147483647 |
 | `atof("0x10")`, `atof("inf")` | 0 | 16, Inf |
@@ -55,12 +55,12 @@ Measured coverage (`crt_numeric_regression`, `Release|Win32`): 20,025 `atof` com
 | `operator new(SIZE_MAX)` | null | `std::bad_alloc` |
 | `_stricmp("a","z")` | -1 | -25 (sign matches) |
 | `iswspace(U+0085)`, `iswcntrl(U+00AD)` | false | true |
-| `iswctype` | mask differences at U+00AA/B5/BA, U+0085, U+00AD, U+0009/A0 | — |
+| `iswctype` | mask differences at U+00AA/B5/BA, U+0085, U+00AD, U+0009/A0 | - |
 | `strftime("%c")` in the C locale | `06/06/24 08:02:03` | `Thu Jun  6 08:02:03 2024` |
-| `acos(0.5)` (scalar export) | differs by 1 ULP | — |
+| `acos(0.5)` (scalar export) | differs by 1 ULP | - |
 | `pow(NaN, 0)` | NaN, `EDOM` | 1, `errno` = 0 |
 | `localtime` < 0 | NULL, `errno` not set | NULL, `EINVAL` |
-| `_ftol` / out-of-range conversion | low 32 bits (4294967296 → 0) | `0x80000000` |
+| `_ftol` / out-of-range conversion | low 32 bits (4294967296 -> 0) | `0x80000000` |
 | `clearfp` | does not return SSE flags | returns a normalised status |
 
 These match, and must not be changed: `rand`/`srand` (4 seeds x 100,000 values), `strtol` for valid strings, `isalnum`/`isalpha`/`isdigit`/`isspace`/`isxdigit`/`tolower`/`toupper` in the C locale, `iswspace` except U+0085, `memcmp`/`strcmp` by sign, `qsort` (127 arrays), `calloc` (failure on overflow on both sides) and `_snprintf` (return and bytes for count 0..6). Replacing `rand` with `mt19937`, or `sscanf("%d")` with `strtol`, changes the mechanism.

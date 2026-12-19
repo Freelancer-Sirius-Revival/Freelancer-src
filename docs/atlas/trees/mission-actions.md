@@ -85,7 +85,7 @@ subjects: [missions-and-story]
 - [[CActSetVibe]] (economy): sets the attitude between two labelled objects.
 - [[CActSetVibeLbl]] (economy): sets attitudes between all NPCs and solars with two specified labels.
 - [[CActSetVibeLblToShip]] (economy): sets how every object with a given label regards one ship.
-- [[CActSetVibeOfferBaseHack]] (station): sets a base's attitude toward the player to friendly.
+- [[CActSetVibeOfferBaseHack]] (station): sets a base's attitude towards the player to friendly.
 - [[CActSetVibeShipToLbl]] (economy): sets how one ship regards every object with a given label.
 - [[CActSpawnFormation]] (fleet): spawns a `[MsnFormation]` or `[MsnShip]` record, optionally at a new placement.
 - [[CActSpawnLoot]] (loot): spawns a `[MsnLoot]` record, optionally at a new placement.

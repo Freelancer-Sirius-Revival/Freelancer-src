@@ -83,13 +83,26 @@ delta_worth = -1
 
 [[CGenericMission]] sets no chapter, so `OnMissionEvent` receives chapter 0 when a `GenericMission` succeeds and starts nothing.
 
-### Adding Mission 14
+### Campaign order in Content.dll
 
-To start a Mission 14 after Mission 13, add a controller of class [[CChapterMission]], which missions 02 to 12 use.
+The campaign order is code in `Content.dll`. A mission INI cannot add a chapter, because each chapter is defined in these places:
 
-1. Register `Mission_14` in [[src/Game/Content/Core/Content.cpp]]. In [[src/Game/Content/Missions/StoryMissions.cpp]], add a row with its INI path, loaded and accepted stages, title and save description IDs.
-2. Add the stages to [[StoryChapter]], to the stage table in [[src/Game/Content/Core/ContentStageNames.cpp]] and to its count in [[src/Game/Content/Core/ContentStageNames.h]]. Existing saves use stage 42 for campaign complete, so keep that value and check code that treats it as the highest stage, including the rumour weight in [[BaseNpcRumor::GetWeight]]. Check the rank increases in [[CContentPlayerState::SetMissionNumber]].
-3. In [[CStory::OnMissionEvent]], change the Mission 13 case to start `Mission_14` and move campaign completion to Mission 14. Test from a save written before Mission 13 ends, because a save after it has already passed that transition.
+| Part of a chapter | Code |
+|---|---|
+| Controller name, such as `Mission_02`, and its create function | Controller table in [[src/Game/Content/Core/Content.cpp]] |
+| Loaded and accepted stage, title and save description string IDs, mission INI path | `STORY_CHAPTER_ROWS` in [[src/Game/Content/Missions/StoryMissions.cpp]] for [[CChapterMission]] (missions 02 to 12). Missions 01A, 01B and 13 have their own classes. |
+| Stage values | [[StoryChapter]]. The stage names in [[src/Game/Content/Core/ContentStageNames.cpp]] are the values of `rank` in news items, of the stage range of bar rumours and of `rank_diff` in `[RankDiffDB]`. |
+| Next step after the mission succeeds | `switch` in [[CStory::OnMissionEvent]] |
+| Next mission after the net worth gain | `switch` in [[CStory::AdvanceMission]] |
+| Net worth gain | `STORY_WORTH_CHAPTERS` in [[src/Game/Content/Missions/Story.cpp]] assigns the 13 values of `[Story] next_mission_worth` to stages. |
+| Rank increase when a stage is set | [[CContentPlayerState::SetMissionNumber]] |
+
+The chain ends at Mission 13: its case in `OnMissionEvent` sets stage 42, `STORY_CHAPTER_COMPLETE`, and starts no controller. Other code treats stage 42 as the end of the story:
+
+- [[CStory::HandleMessage]] does not call `AdvanceMission` at stage 42.
+- [[CContentPlayerState::RecalculateRank]] sets the money needed for the next rank only at stage 42.
+- [[BaseNpcRumor::GetWeight]] gives weight 64 to a rumour whose stage range starts after stage 0 and ends before stage 42.
+- A news item without `rank` covers stages 0 to 42 ([[NewsItem]]).
 
 ## Trigger loading, activation and firing
 

@@ -1,6 +1,6 @@
 # Resource DLLs
 
-Freelancer stores localized text, HTML infocards and the dedicated server's menus and dialogs in
+Freelancer stores localised text, HTML infocards and the dedicated server's menus and dialogs in
 eight resource DLLs. These DLLs contain no executable code. The decomp uses the installed
 versions unchanged and builds a ninth DLL, `DecompResources.dll`, for its own text. This page
 documents how both programs load the DLLs and how to add a string or a translation to
@@ -88,12 +88,12 @@ is missing, the entry is empty or the translation changes the printf placeholder
 `Get` compares the placeholders in order, each from `%` to its conversion letter (`%%` is a
 literal percent sign), so a malformed translation does not read a nonexistent argument.
 
-| Id | Constant | Shown |
+| ID | Constant | Shown |
 |---|---|---|
 | 1 | `DEALER_REPUTATION_TOO_LOW` | dealer: a good or ship whose required reputation the base does not meet (`[Dealer] show_reputation_requirement`) |
 | 2 | `SAVES_FOLDER_FAILED` | error box when the folder of the saved games cannot be set up |
-| 3-9 | `STAT_CHARGE_RATE`, `STAT_THRUST_CAPACITY`, `STAT_THRUST_CHARGE_RATE`, `STAT_CRUISE_CHARGE_TIME`, `STAT_CARGO_SCAN_RANGE`, `STAT_REACH_SPEED`, `STAT_HULL_BONUS` | labels of the extra equipment stats (`[Inventory] extra_equipment_stats`) |
-| 10-12 | `STAT_UNIT_PER_SECOND`, `STAT_UNIT_SECONDS`, `STAT_NOT_AVAILABLE` | units and the n/a value of those stats |
+| 3–9 | `STAT_CHARGE_RATE`, `STAT_THRUST_CAPACITY`, `STAT_THRUST_CHARGE_RATE`, `STAT_CRUISE_CHARGE_TIME`, `STAT_CARGO_SCAN_RANGE`, `STAT_REACH_SPEED`, `STAT_HULL_BONUS` | labels of the extra equipment stats (`[Inventory] extra_equipment_stats`) |
+| 10–12 | `STAT_UNIT_PER_SECOND`, `STAT_UNIT_SECONDS`, `STAT_NOT_AVAILABLE` | units and the n/a value of those stats |
 | 13, 14 | `ZONE_ENTERING`, `ZONE_LEAVING` | arrival caption at a named zone (`[ArrivalText] show_zone_names`) |
 | 15 | `MENU_VERSION_SUFFIX` | the decomp's version after the game's in the main menu |
 | 16 | `RESOURCE_DLL_MISSING` | message box when a resource DLL of the original is missing |

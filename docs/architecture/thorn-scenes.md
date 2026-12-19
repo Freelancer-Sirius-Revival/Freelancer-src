@@ -1,6 +1,6 @@
 ---
 title: Thorn cutscenes in space, Act_CallThorn and script camera events
-summary: How Act_CallThorn starts a Thorn script on the client, how CScriptCamera places and plays it, how the path, look-at and marker events of m01a_fp7_01.thn move and aim the Freeport 7 camera, and how a scene ends.
+summary: How Act_CallThorn starts a Thorn script on the client, how CScriptCamera places and plays it, how the path, look-at and marker events of m01a_fp7_01.thn move and aim the Freeport 7 camera, how a scene ends, and the inner cone that the client sets for spotlights with equal cone angles.
 cover: media/thorn-scenes/cover.svg
 tags: [Scripting, Cameras, Missions]
 audience:
@@ -26,7 +26,7 @@ This guide documents how a mission script starts a Thorn cutscene in space and h
 |---|---|
 | Start request on the server | `Act_CallThorn`, [[CActCallThorn::Execute]], [[pub::SpaceObj::RequestSpaceScript]] |
 | Placement and playback on the client | [[IClientImpl::SendServerRequestSpaceScript]], [[CScriptCamera::Activate]], [[CScriptCamera::Update]] |
-| Script file | `.thn` (Lua 3.2), [[src/Engine/Thorn/ThornLuaLoadParser.cpp]] |
+| Script file | `.thn` (Lua 3.2), [[src/Engine/Thorn/ThornLuaLoadParser.cpp]]; spotlight cones of `LIGHT` entities in [[CEngineLight::SetLight]] |
 | Camera path and aim | `START_PATH_ANIMATION`, `ATTACH_ENTITY`, `START_SPATIAL_PROP_ANIM`; [[CThornEvent::TickPathAnim]], [[CThornEvent::TickAttachEntity]], [[CThornEvent::TickSpatialPropAnim]] |
 | End of a scene | [[CSpaceApp::HandleFinishedCamera]], `Act_RevertCam`, [[CMissionScript::RevertStaticCam]] |
 
@@ -38,6 +38,7 @@ Decomp differences:
 
 - `[Missions] play_space_scripts` in [`decomp_extended.ini`](../ini/decomp_extended.md#missions) (default `true`) turns the script request to the client off.
 - In multiplayer, the original client crashes on a space script request with a name ([GA-072](../retail_bugs_fixed.md#ga-072)) and the original packet code sends a request with an empty name with an uninitialised name size ([GA-200](../retail_bugs_fixed.md#ga-200)). Stock multiplayer content has no `Act_CallThorn`.
+- A spotlight with equal inner and outer angles gets a smaller inner angle, so its light has a falloff zone ([spotlight cones](#/guide/thorn-scenes?section=spotlight-cones-of-light-entities)). Always active, client-side.
 
 ## Act_CallThorn and the space script request
 
@@ -131,6 +132,12 @@ Two rows from `events`:
 { 0, SET_CAMERA, {"Monitor_1", "Camera_shot1"} }
 ```
 
+### Spotlight cones of LIGHT entities
+
+The `lightprops` of a `LIGHT` entity give the outer cone angle of a spotlight as `cutoff` and the fully lit inner cone as `theta`, in degrees. Some stock spotlights have equal angles, so the light has no falloff zone and leaves sharp bands on faces. An example is `ambi_LtG00_eDoor_Blu_Spt_Orlln` (`cutoff` and `theta` 60) in `scripts\story\s064x_nrml_orillion_li_05_deck_01.thn`, the scene in which Trent meets Orillion on the Battleship Osiris in mission 10.
+
+[[CEngineLight::SetLight]] sets the inner angle to the outer angle / 1.75 for a spotlight whose two angles are equal and greater than 0. The outer angle keeps the value of the script. The ratio is that of [BC46's lighting fix](../deviations.md#spotlight-falloff-in-base-interiors).
+
 ## Camera events of m01a_fp7_01.thn
 
 Four of the eight events of `m01a_fp7_01.thn` act on the camera, all starting at 0 s:
@@ -186,7 +193,7 @@ The marker moves too. `START_SPATIAL_PROP_ANIM` with `Lookat_FP7` and `Lookat_FP
 
 :::media media/thorn-scenes/shot1.mp4
 caption: Camera_shot1 in the recipe's test mission, which spawns Freeport 7 and its domes but no transport or escorts. The camera approaches the station and tilts up towards the tower while Lookat_FP7 rises.
-alt: Video of Camera_shot1 sweeping around Freeport 7 and tilting up toward the central tower.
+alt: Video of Camera_shot1 sweeping around Freeport 7 and tilting up towards the central tower.
 symbols: [CScriptCamera::Update, CThornEvent::TickPathAnim, CThornEvent::TickAttachEntity]
 recipe: tools/harnesses/fl_probe/scenarios/scene_thorn_camera.ini
 :::

@@ -43,12 +43,12 @@ namespace
     const DecompExtended::Key EQUIPMENT_STAT_KEYS[] = {
         DecompExtended::Bool("Inventory", "equipment_stats", &s_EquipmentStats, true,
                            DecompExtended::SIDE_CLIENT,
-                           "An item's info card in the inventory and dealer windows lists the "
+                           "An item's infocard in the inventory and dealer windows lists the "
                            "values of its archetype (damage, range, capacity, ...); false leaves "
                            "them out."),
         DecompExtended::Bool("Inventory", "extra_equipment_stats", &s_ExtraEquipmentStats, false,
                            DecompExtended::SIDE_CLIENT,
-                           "Those info cards also list the values of power plants (capacity, "
+                           "Those infocards also list the values of power plants (capacity, "
                            "charge rates), engines (top speed with the player's ship, cruise "
                            "charge time), scanners (range, cargo scan range), tractor beams "
                            "(range, reach speed) and armour (hull bonus). An item whose name "

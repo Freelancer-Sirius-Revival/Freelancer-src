@@ -116,7 +116,7 @@ namespace
     const DecompExtended::Key INVENTORY_KEYS[] = {
         DecompExtended::Bool("Inventory", "cargo_space_decimals", &s_CargoSpaceDecimals, false,
                            DecompExtended::SIDE_CLIENT,
-                           "The cargo bar's tool tip shows free and total cargo space with "
+                           "The cargo bar's tooltip shows free and total cargo space with "
                            "decimals (as 12.5) instead of cut to whole units; the text of "
                            "string 1179 stays, its %d are shown as decimals."),
         DecompExtended::Bool("Inventory", "class_in_item_name", &s_ClassInItemName, true,

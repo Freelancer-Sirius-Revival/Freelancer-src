@@ -3,7 +3,7 @@ title: Projectiles, damage and shields
 summary: Projectile simulation, countermeasures, hit reports, shields and destruction effects.
 icon: missile
 order: 3
-guides: [netcode-authority]
+guides: [netcode-authority, ship-explosions-and-debris]
 ---
 Freelancer creates each projectile from its archetype. A projectile can be a round or beam ([[CMunition]]), a missile ([[CGuided]]), a mine or a countermeasure. Clients report hits from their own rounds. The server records damage per component in a [[DamageList]], applies it to the hull, parts, equipment, shields or power supply and triggers fuses for destroyed components.
 

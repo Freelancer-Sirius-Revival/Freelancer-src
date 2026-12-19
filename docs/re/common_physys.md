@@ -25,7 +25,7 @@ The decomp keeps the wrapper in `src/Game/Common/Physics/PhySys*.cpp` and `Colli
 | Directory | Contents |
 |---|---|
 | `ivp_physics` | environment, cores, objects, controllers, contact point/friction, impulses, materials, listeners, hull manager, simulation manager |
-| `ivp_collision` | mindist (creation, minimization, manager, complex mindist, contact frame), listmanager topology, ray/sphere queries, ledge solvers |
+| `ivp_collision` | mindist (creation, minimisation, manager, complex mindist, contact frame), listmanager topology, ray/sphere queries, ledge solvers |
 | `ivp_compact_builder` | compact hull builders (pointsoup, ledgesoup, polygon_convex) |
 | `ivp_utility` | hashes, vectors, memory, active values, message router |
 

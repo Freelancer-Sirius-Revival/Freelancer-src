@@ -32,7 +32,7 @@ Except for DACOM includes, the files use [`INIReader`](parsers.md) and support b
 * shape and texture-panel tables: [client-audio-misc.md](client-audio-misc.md)
 * cockpit files: [client-ui-config.md](client-ui-config.md)
 
-## Fixed-name files that are generated at run time
+## Fixed-name files that are generated at runtime
 
 When Content.dll rebuilds the system route tables, it writes `systems_shortest_path.ini`, `shortest_legal_path.ini` and `shortest_illegal_path.ini` under `..\data\Universe\` relative to the **working directory**. It reads them back through `OpenContentDataINI` using the configured data path. See [systems and bases](systems-and-bases.md).
 

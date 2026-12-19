@@ -51,7 +51,7 @@ The interfaces are declared in [[src/include/SDK/D3D8Min.h]] and [[src/include/R
 | [[IVertexBufferManager]], [[IRPIndexBuffer]], [[IRPVertexBuffer]] | Pooled and retained vertex and index buffers |
 | [[IRPTexture]] | Textures and surfaces |
 | [[IGammaControl]] | Gamma ramps |
-| `IAggregateComponent` | DACOM initialization |
+| `IAggregateComponent` | DACOM initialisation |
 
 ### Draw calls by buffer type
 
@@ -66,7 +66,7 @@ All five draw functions of RP9 call [[CDirectX9::FlushDrawState]] before the Dir
 | [[CDirectX9::DrawIndexedPrimitiveUp]] | Vertices and indices in caller memory | 8 | 5 | 5 |
 | Total | | 335 | 305 | 189 |
 
-[[CDirectX9::SelectVB]] and [[CDirectX9::SelectIB]] update [[Rp9StreamCache]]; the device receives the streams at the next draw. The handle `SHARED_VB` (−1) names the pooled vertex buffer of an FVF in `CopyVertices` and the selected vertex buffer in `SelectVB`. The handle `SCRATCH_IB` (−1) names `m_ScratchIB`. [[src/Engine/RP9/Buffers.cpp]] manages the buffers, and [[CDirectX9::CopyVertexData]] in [[src/Engine/RP9/VertexConvert.cpp]] converts vertex layouts.
+[[CDirectX9::SelectVB]] and [[CDirectX9::SelectIB]] update [[Rp9StreamCache]]; the device receives the streams at the next draw. The handle `SHARED_VB` (-1) names the pooled vertex buffer of an FVF in `CopyVertices` and the selected vertex buffer in `SelectVB`. The handle `SCRATCH_IB` (-1) names `m_ScratchIB`. [[src/Engine/RP9/Buffers.cpp]] manages the buffers, and [[CDirectX9::CopyVertexData]] in [[src/Engine/RP9/VertexConvert.cpp]] converts vertex layouts.
 
 [[CDirectX9::FlushDrawState]] applies the pending render states, binds changed index and vertex streams, sets the FVF, commits the projection, view and world matrices through [[Rp9TransformCache::Commit]], and calls [[Rp9LightManager::Flush]], which maps light handles to pooled device light indices.
 
@@ -100,7 +100,7 @@ The [atmosphere draws 95 to 98](#/guide/frame-draw-order?section=planet-surface-
 | `LINEPATTERN`, `ZVISIBLE` | Keeps the value in the cache only. Direct3D 9 has no equivalent. |
 | `ZBIAS` | Sets `DEPTHBIAS` to the negated request times one depth-buffer step. |
 
-A positive `ZBIAS` moves geometry towards the viewer and a positive `DEPTHBIAS` away from it, so RP9 negates the value. The step is 2^−n for the depth-buffer width n that [[CDirectX9::CreateBuffers]] records: a request of 1 becomes −1/16777216 with a 24-bit depth buffer. The unit of the original `ZBIAS` depends on the driver, so this conversion is an approximation.
+A positive `ZBIAS` moves geometry towards the viewer and a positive `DEPTHBIAS` away from it, so RP9 negates the value. The step is 2^-n for the depth-buffer width n that [[CDirectX9::CreateBuffers]] records: a request of 1 becomes -1/16777216 with a 24-bit depth buffer. The unit of the original `ZBIAS` depends on the driver, so this conversion is an approximation.
 
 :::excerpt Rp9SendRenderState
 from: case D3D8_RS_Z_BIAS
@@ -148,7 +148,7 @@ Direct3D 9 moved the sampler properties out of the texture stage states. [[CDire
 
 When device creation with hardware or mixed vertex processing fails, [[CDirectX9::CreateBuffers]] retries with software vertex processing. [[CDirectX9::ApplyPostDeviceHelpers]] restores the default states, transforms and viewport after device creation or reset.
 
-### Presentation and back-buffer capture
+### Presentation and back buffer capture
 
 [[EndClientRenderScene]] closes the scene and [[PresentClientRenderFrame]] calls [[CDirectX9::SwapBuffers]]. In a window, RP9 replaces the Direct3D 8 swap effect `COPY_VSYNC` by `COPY` with interval `ONE`, and presents `COPY` with interval `IMMEDIATE`. When `HANDLE_SWAPLOSS = 1` (default) and both `Present` and `TestCooperativeLevel` return `D3DERR_DEVICELOST`, RP9 calls `CreateBuffers` with the saved mode.
 

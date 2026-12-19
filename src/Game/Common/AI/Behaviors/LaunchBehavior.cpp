@@ -53,13 +53,13 @@ namespace
 
     const DecompExtended::Key LAUNCH_KEYS[] = {
         DecompExtended::Float("Launch", "exit_bay_throttle_scale", &s_LaunchExitBayThrottleScale,
-                            15.0f, DecompExtended::SIDE_SERVER, "factor",
-                            "Throttle scale of an NPC flying out of a bay on a launch path that "
+                            15.0f, DecompExtended::SIDE_BOTH, "factor",
+                            "Throttle scale of a ship flying out of a bay on a launch path that "
                             "is not straight.")
             .AtLeast(0.01),
         DecompExtended::Float("Launch", "berth_exit_throttle", &s_LaunchBerthExitThrottle, 0.5f,
-                            DecompExtended::SIDE_SERVER, "fraction of full throttle",
-                            "Engine throttle an NPC launched from a station berth sets as it "
+                            DecompExtended::SIDE_BOTH, "fraction of full throttle",
+                            "Engine throttle a ship launched from a station berth sets as it "
                             "leaves the fly-out point.")
             .Range(0.0, 1.0),
     };

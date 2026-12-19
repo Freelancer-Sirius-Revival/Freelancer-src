@@ -90,7 +90,7 @@ Xerx, Zephyer.
 - Qhull, by The Geometry Center of the University of Minnesota: convex hulls for collision detection.
 - Lua 3.2.2, by TeCGraf, PUC-Rio: the scene scripts of Thorn.
 - Ipion Virtual Physics: the physics engine, rebuilt from the original's code.
-- The code explorer: the fonts Barlow and Barlow Semi Condensed (The Barlow Project Authors) and
+- The Code Explorer: the fonts Barlow and Barlow Semi Condensed (The Barlow Project Authors) and
   JetBrains Mono (The JetBrains Mono Project Authors), and the libraries Svelte, Cytoscape.js,
   cytoscape-elk, elkjs, Mermaid, Marked, Shiki and MiniSearch.
 

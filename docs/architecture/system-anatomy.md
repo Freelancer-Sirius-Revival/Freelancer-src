@@ -35,7 +35,7 @@ This guide documents the system INI file (`DATA/UNIVERSE/SYSTEMS/<system>/<syste
 
 [NPC population spawning and lifetimes](#/guide/npc-population) documents how `Content.dll` spawns and removes NPC ships according to the population keys of the zones.
 
-One bug of the original game in this code is fixed in the decomp; the fix is server-side only and always active. [Random missions and population exclusion spheres](#/guide/random-mission-spawn-fixes) documents it.
+One bug of the original game in this code is fixed in the decomp; the fix is server-side only and always active. [Random missions, population exclusion spheres and objective zones](#/guide/random-mission-spawn-fixes) documents it.
 
 - **GA-055**: the original parses the asteroid clearings whose nicknames contain `vignette` as mission zones ([Mission zones](#/guide/system-anatomy?section=mission-zones-and-ga-055)).
 
@@ -167,7 +167,7 @@ The death zones also set `density = 0`, so no population ship spawns for a playe
 
 ### Asteroid fields, nebulae and exclusion zones
 
-Each `[Asteroids]` or `[Nebula]` section names a field file and a zone. The field file lists zones under `[Exclusion Zones]`: an asteroid field has no asteroids inside such a zone, and a nebula can set a longer view distance inside it. [Asteroid fields, billboards and nebulae](#/guide/asteroid-fields-and-nebulae) documents the two exclusion lists of Tau-37.
+Each `[Asteroids]` or `[Nebula]` section names a field file and a zone. The field file lists zones under `[Exclusion Zones]`: an asteroid field has no asteroids inside such a zone, and a nebula can set a longer view distance inside it. [Asteroid field layers, billboard fades and nebula fog](#/guide/asteroid-fields-and-nebulae) documents the two exclusion lists of Tau-37.
 
 The Badlands file `li01_badlands_asteroids.ini` lists 14 exclusions: the low-density region, a jump hole, the gate to Iw03, a trade lane zone, two stations and four `ZONE_Li01_vignetteNN_exclusion` clearings for random missions. Seven `Zone_Li01_Exclusion_Tradelane_NNN` spheres of radius 850 m clear the Pittsburgh debris around lane rings.
 
@@ -184,7 +184,7 @@ The [Badlands frame dissection](#/guide/frame-draw-order?section=fog-and-asteroi
 | Key | Meaning |
 |---|---|
 | `density` | The highest `density` among the zones at the ship is the population limit. [[ZonePopulation::RollSpawnChance]] spawns nothing while this many NPC ships are within 3,750 m (single player, `[SpacePop] density_radius_sp`) or 9,200 m (multiplayer, `density_radius_mp`) of the player |
-| `repop_time` | Divides the spawn chance of each heartbeat pass: (limit − nearby NPC ships) / `repop_time` |
+| `repop_time` | Divides the spawn chance of each heartbeat pass: (limit - nearby NPC ships) / `repop_time` |
 | `max_battle_size` | While the player is in combat, the zone spawns a formation only while the player has fewer hostile contacts than this |
 | `relief_time` | Seconds after the player's last combat before the zone spawns again |
 | `density_restriction = count, class` | Limit for NPC ships of one class within 3,750 m. Li01's path zones allow one patroller of each kind, four lawfuls and four unlawfuls |
@@ -263,7 +263,7 @@ A ship requests docking at the first ring. [[HandleTradelaneRequest]] grants ent
 
 :::media media/system-anatomy/lane_rings_annotated.png
 caption: Manhattan trade lane between rings 148 and 149. Faction colours identify nearby NPCs.
-alt: A trade lane ring with its four arms at the right, a line labelled 7499 m from it to a second ring far to the left, the player's ship and NPC ship boxes beyond it
+alt: A trade lane ring with its four arms at the right, a line labelled 7,499 m from it to a second ring far to the left, the player's ship and NPC ship boxes beyond it
 recipe: tools/harnesses/fl_probe/scenarios/scene_lane_environment.ini
 :::
 
@@ -304,7 +304,7 @@ recipe: tools/harnesses/fl_probe/scenarios/scene_lane_environment.ini
 
 The system INI names the system effect with `[Dust] spacedust`. [[SpaceDustSetSystemDust]] stores the name and the two amounts `[SpaceDust] system_dust` (default 80) and `system_dust_low_detail` (default 30). The intensity of the system effect is the amount interpolated by the dust detail option, from `system_dust_low_detail` at 0 to `system_dust` at 1, times 0.002: 0.16 for 80 at full detail, 1.0 for the maximum 500. The amount sets the intensity of the effect, not a number of streaks.
 
-When the dust detail is above 0.75, [[SpaceDustUpdate]] also looks up the smallest [zone](#/guide/system-anatomy?section=zones) at the dust point that has a `spacedust` key. That zone's effect has the intensity `spacedust_maxparticles` × 0.002 × the immersion of the dust point; a zone without `spacedust_maxparticles` uses 50. When the zone changes, the previous zone effect continues at its intensity × (1 − immersion in the new zone) until that value is 1e-5 or less. Zone effects do not depend on the two system amounts, so with both at 0 zone dust stays visible above 0.75 dust detail. The dust point can be inside a zone before the ship is.
+When the dust detail is above 0.75, [[SpaceDustUpdate]] also looks up the smallest [zone](#/guide/system-anatomy?section=zones) at the dust point that has a `spacedust` key. That zone's effect has the intensity `spacedust_maxparticles` × 0.002 × the immersion of the dust point; a zone without `spacedust_maxparticles` uses 50. When the zone changes, the previous zone effect continues at its intensity × (1 - immersion in the new zone) until that value is 1e-5 or less. Zone effects do not depend on the two system amounts, so with both at 0 zone dust stays visible above 0.75 dust detail. The dust point can be inside a zone before the ship is.
 
 The contrails on the wings are [equipment effects](#/guide/alchemy-effects) and do not depend on the dust settings.
 

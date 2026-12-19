@@ -8,7 +8,7 @@ Each `[Ship]` section in `DATA/SHIPS/shiparch.ini` defines a shared archetype fo
 
 ## Data files in freelancer.ini
 
-The client calls [[DataConfig::Startup]] from [[InitializeEngine]] with the path to `freelancer.ini` and a factory for client companion objects. The server omits the factory. Each key in `[Data]` selects a loader.
+The client calls [[DataConfig::Startup]] from [[InitializeEngine]] with the path to `freelancer.ini` and a factory for client companion objects, which the server omits. Each key in `[Data]` selects a loader.
 
 :::excerpt DataConfig::Startup
 from: INIReader reader;
@@ -26,7 +26,7 @@ to: \}\s*$
 
 ## Text and binary INI input
 
-[[INIReader::Open]] maps the file and checks for the BINI signature. It reads matching files as binary INI and all others as text. Both formats use the same reader interface.
+[[INIReader::Open]] maps the file and reads it as binary INI when it has the BINI signature and as text otherwise. Both formats use the same reader interface.
 
 :::excerpt INIReader::Open
 from: FileMap temp;
@@ -35,7 +35,7 @@ to: return true;
 
 ## Ship and child sections
 
-[[Archetype::LoadShips]] creates an [[Archetype::CShipArchetype]] for each `[Ship]` section. On the client, the factory also creates a companion object. Subsequent `[CollisionGroup]`, `[LOD]`, `[Simple]` and `[Explosion]` sections belong to that ship.
+[[Archetype::LoadShips]] creates an [[Archetype::CShipArchetype]] for each `[Ship]` section and, on the client, a companion object from the factory. Subsequent `[CollisionGroup]`, `[LOD]`, `[Simple]` and `[Explosion]` sections belong to that ship.
 
 :::excerpt Archetype::LoadShips
 from: if \(reader.IsHeader\("Ship"\)\)
@@ -44,7 +44,7 @@ to: delete record;
 
 ## Inheritance and overrides
 
-`ReadShipValues` processes keys in order. The `inherit` key copies values from a previously loaded ship. The archetype's `Read` method reads the remaining keys.
+`ReadShipValues` processes keys in order: `inherit` copies the values of a previously loaded ship, and the archetype's `Read` method reads the remaining keys.
 
 :::excerpt ReadShipValues
 from: while \(reader.ReadValue\(\)\)
@@ -53,7 +53,7 @@ to: continue;\s*$
 
 ## Ship handling and hardpoints
 
-[[Archetype::CShipArchetype::Read]] delegates shared keys to its base classes. It then reads the bay door animation, bay and tractor hardpoints, exhaust nozzles, hold size, drag, steering torque, nudge and strafe force. [[INIReader::IsValue]] compares names case-insensitively.
+[[Archetype::CShipArchetype::Read]] delegates shared keys to its base classes and then reads the bay door animation, bay and tractor hardpoints, exhaust nozzles, hold size, drag, steering torque, nudge and strafe force. [[INIReader::IsValue]] compares names case-insensitively.
 
 :::excerpt Archetype::CShipArchetype::Read
 from: if \(CEqObjArchetype::Read\(reader\)\)
@@ -62,7 +62,7 @@ to: HoldSize = reader.GetValueFloat
 
 ## Shared archetype keys
 
-[[Archetype::CRootArchetype::Read]] reads the nickname, model file, type, resource IDs for the name and infocard, hit points, mass and other shared values. [[CreateID]] converts the nickname to an ID. The client companion receives any unrecognized keys.
+[[Archetype::CRootArchetype::Read]] reads the nickname, which [[CreateID]] converts to an ID, the model file, type, resource IDs for the name and infocard, hit points, mass and other shared values. The client companion receives any unrecognised keys.
 
 :::excerpt Archetype::CRootArchetype::Read
 from: if \(reader.IsValue\("nickname"\)\)
@@ -80,7 +80,7 @@ to: CockpitINI.Value
 
 ## Ship database registration
 
-`g_ShipDB.Insert` indexes the record by nickname ID. [[Archetype::ArchDB::Insert]] rejects missing nicknames and allows duplicates only during a reload. The companion attaches to the retained record.
+`g_ShipDB.Insert` ([[Archetype::ArchDB::Insert]]) indexes the record by nickname ID, rejects missing nicknames and allows duplicates only during a reload. The companion attaches to the retained record.
 
 :::excerpt Archetype::LoadShips
 from: ReadShipValues\(reader, record, companion\);
@@ -96,7 +96,7 @@ Both `CStarSystem::CreateShip` and the client creation handler pass the nickname
 
 ## Lazy model loading
 
-Before `Create`, `Load` reads the model specified by `DA_archetype`. For non-spherical models it also loads collision surfaces from the matching `.sur` file. A reference count keeps the model loaded while objects use it.
+Before `Create`, `Load` reads the model that `DA_archetype` names and, for a non-spherical model, the collision surfaces of the matching `.sur` file. A reference count keeps the model loaded while objects use it.
 
 :::excerpt Archetype::CRootArchetype::Load
 from: const char\* path = DAArchetype.Value;

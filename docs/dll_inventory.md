@@ -2,8 +2,7 @@
 
 This page lists the client and server modules of Freelancer with the source folder of each
 module the decomp builds, the client's load order and the address ranges of the original
-modules. In the Status column, **decomp** marks a module built from source and **none** a module
-the decomp does not rebuild. The [module notes](re/) give implementation details and
+modules. The [module notes](re/) give implementation details and
 [cross-DLL calls](cross_dll_protocol.md) the interface conventions.
 
 `bin/DACOM.INI` sets `DllPath = .\`, so the engine loads the modules listed in `[Libraries]`
@@ -18,50 +17,50 @@ original file in the `EXE\` folder.
 
 ## Engine (the DACOM chain, order as in `[Libraries]`)
 
-| DLL | Role | Sources | Status |
+| DLL | Role | Sources | Build |
 |-----|------|-----------|--------|
-| `dacom.dll` | core: `COManager`, the built-in INI parser (`IProfileParser`), CRC registry, `FDUMP`, `LogStream` | `src/Engine/DACOM` | decomp |
-| `DALib.dll` | `DALib::Startup/Shutdown`, starts the rest of the engine; in retail imports zlib by ordinal | `src/Engine/DALib` | decomp |
-| `ReadFile.dll` | `FileSystem` (DOS/UTF/MEM), `SearchPath` | `src/Engine/ReadFile` | decomp |
-| `x86math.dll` | `3DMathEngine` | `src/Engine/X86Math` | decomp |
-| `EngBase.dll` | `Animation`, `Hardpoint`, `Engine`, `ChannelArchetype` | `src/Engine/EngBase` | decomp |
-| `system.dll` | `SystemContainer`, loading of `[System]` components | `src/Engine/System` | decomp |
-| `rp8.dll` (decomp: `RP9.dll`) | render pipeline; the decomp is a Direct3D 9 pipeline (`DirectX9`), see [rp9.md](re/rp9.md) | `src/Engine/RP9` | decomp |
-| `SoundManager.dll` / `SoundStreamer.dll` | SFX (DirectSound/EAX) and streaming audio (ACM); create DirectSound via `CoCreateInstance` | `src/Engine/SoundManager`, `src/Engine/SoundStreamer` | decomp |
-| `Deformable2.dll` | deformable meshes, skinning, IK | `src/Engine/Deformable2` | decomp |
-| `Thorn.dll` | THORN: `.thn` scene scripts, embedded Lua 3.2, curves | `src/Engine/Thorn` | decomp |
-| `Shading.dll` | textures, materials, batcher | `src/Engine/Shading` | decomp |
-| `RendComp.dll` | `VMesh`, `TriMesh`, `SphereMesh`, `RenderManager` | `src/Engine/RendComp` | decomp |
-| `alchemy.dll` | particles / FX | `src/Engine/Alchemy` | decomp |
-| `ximage.dll` | `BigImage` (large intro/RichDisplay rasters) | `src/Engine/XImage` | decomp |
-| `flmaterials.dll` | FL game materials, `FLAppearance` | `src/Engine/FLMaterials` | decomp |
-| `zlib.dll` | C API (not DACOM, not in `[Libraries]`); retail `DALib` imports it by ordinal | `src/ThirdParty/zlib` | decomp |
-| `Common.dll` | shared runtime: `Csys`, INI, networking, hardpoint, physical objects. About 3.9k exports, C++ classes, not factories. `freelancer.exe` links against the decomp's `Common.lib` | `src/Game/Common` (+ `src/ThirdParty/IVP`, `src/ThirdParty/qhull`) | decomp |
-| `luaprofile.dll` | Lua 3.2 VM, the DACOM component `"ILua"`; not loaded in retail, not in `[Libraries]`. The built-in dacom parser provides `IProfileParser` | `src/Engine/LuaProfile` | decomp |
-| `movie.dll` | intro video (`MediaPlayer::*`, WM ASF Reader graph) | `src/Engine/Movie` | decomp |
-| `imeui.dll` | IME UI (CJK) | `src/Engine/IMEUI` | decomp |
+| `dacom.dll` | core: `COManager`, the built-in INI parser (`IProfileParser`), CRC registry, `FDUMP`, `LogStream` | `src/Engine/DACOM` | built from source |
+| `DALib.dll` | `DALib::Startup/Shutdown`, starts the rest of the engine; in the original imports zlib by ordinal | `src/Engine/DALib` | built from source |
+| `ReadFile.dll` | `FileSystem` (DOS/UTF/MEM), `SearchPath` | `src/Engine/ReadFile` | built from source |
+| `x86math.dll` | `3DMathEngine` | `src/Engine/X86Math` | built from source |
+| `EngBase.dll` | `Animation`, `Hardpoint`, `Engine`, `ChannelArchetype` | `src/Engine/EngBase` | built from source |
+| `system.dll` | `SystemContainer`, loading of `[System]` components | `src/Engine/System` | built from source |
+| `rp8.dll` (decomp: `RP9.dll`) | render pipeline; the decomp is a Direct3D 9 pipeline (`DirectX9`), see [rp9.md](re/rp9.md) | `src/Engine/RP9` | built from source |
+| `SoundManager.dll` / `SoundStreamer.dll` | SFX (DirectSound/EAX) and streaming audio (ACM); create DirectSound via `CoCreateInstance` | `src/Engine/SoundManager`, `src/Engine/SoundStreamer` | built from source |
+| `Deformable2.dll` | deformable meshes, skinning, IK | `src/Engine/Deformable2` | built from source |
+| `Thorn.dll` | THORN: `.thn` scene scripts, embedded Lua 3.2, curves | `src/Engine/Thorn` | built from source |
+| `Shading.dll` | textures, materials, batcher | `src/Engine/Shading` | built from source |
+| `RendComp.dll` | `VMesh`, `TriMesh`, `SphereMesh`, `RenderManager` | `src/Engine/RendComp` | built from source |
+| `alchemy.dll` | particles / FX | `src/Engine/Alchemy` | built from source |
+| `ximage.dll` | `BigImage` (large intro/RichDisplay rasters) | `src/Engine/XImage` | built from source |
+| `flmaterials.dll` | FL game materials, `FLAppearance` | `src/Engine/FLMaterials` | built from source |
+| `zlib.dll` | C API (not DACOM, not in `[Libraries]`); the original `DALib` imports it by ordinal | `src/ThirdParty/zlib` | built from source |
+| `Common.dll` | shared runtime: `Csys`, INI, networking, hardpoint, physical objects. About 3.9k exports, C++ classes, not factories. `freelancer.exe` links against the decomp's `Common.lib` | `src/Game/Common` (+ `src/ThirdParty/IVP`, `src/ThirdParty/qhull`) | built from source |
+| `luaprofile.dll` | Lua 3.2 VM, the DACOM component `"ILua"`; not loaded in the original, not in `[Libraries]`. The built-in dacom parser provides `IProfileParser` | `src/Engine/LuaProfile` | built from source |
+| `movie.dll` | intro video (`MediaPlayer::*`, WM ASF Reader graph) | `src/Engine/Movie` | built from source |
+| `imeui.dll` | IME UI (CJK) | `src/Engine/IMEUI` | built from source |
 
 `IVP` (physics) and `qhull` are part of the `Common` build; see [third-party libraries](third_party.md) for details. The interfaces shared between modules are in `src/include/`.
 
 ## Client, game world, server
 
-| DLL | Role | Sources | Status |
+| DLL | Role | Sources | Build |
 |-----|------|-----------|--------|
-| `freelancer.exe` | entry point, menu, space, UI | `src/Freelancer` | decomp |
-| `Content.dll` | missions, AI, populators; loaded from `[Initial SP DLLs]` after engine initialisation; in the original game's installation it is in `DLLS/BIN/`, in this project it is built into `bin\` and loaded from there (the `path` key of `[Initial SP DLLs]` and `[Initial MP DLLs]` in `bin\freelancer.ini` is `.`) | `src/Game/Content` | decomp |
-| `rpclocal.dll` | local SP server, a thin wrapper over `Server.dll` (`IServer`) | `src/Network/RPCLocal` | decomp |
-| `Server.dll` | server side of the world (SP and dedicated) | `src/Game/Server` | decomp |
-| `FLServer.exe` | dedicated server | `src/FLServer` | decomp |
-| `remoteserver.dll` / `RemoteClient.dll` | MP transport (client and server sides of one `Network\` code base) | `src/Network/RemoteServer`, `src/Network/RemoteClient`, `src/Network/RemoteCommon` | decomp |
-| `gundll.dll` | list server library: a COM object over DirectPlay 8 through which the dedicated server registers with a list server and the client fetches the server list; not a DACOM component, loaded by DALib's `CGunWrapper` from `..\exe\gundll.dll`. See [gundll.md](re/gundll.md) and [list_server_protocol.md](re/list_server_protocol.md) | `src/Network/GunDll` | decomp; built into `bin\`, copied to `EXE\` by the Release build |
-| `listserver.exe` | list server: a DirectPlay 8 server with which dedicated servers register and from which clients fetch the server list, through the original or the rebuilt `gundll.dll`; not part of the original game, not loaded by it. See [listserver.md](listserver.md) | `src/ListServer` | decomp-only program; built into `bin\` |
+| `freelancer.exe` | entry point, menu, space, UI | `src/Freelancer` | built from source |
+| `Content.dll` | missions, AI, populators; loaded from `[Initial SP DLLs]` after engine initialisation; in the original game's installation it is in `DLLS/BIN/`, in this project it is built into `bin\` and loaded from there (the `path` key of `[Initial SP DLLs]` and `[Initial MP DLLs]` in `bin\freelancer.ini` is `.`) | `src/Game/Content` | built from source |
+| `rpclocal.dll` | local SP server, a thin wrapper over `Server.dll` (`IServer`) | `src/Network/RPCLocal` | built from source |
+| `Server.dll` | server side of the world (SP and dedicated) | `src/Game/Server` | built from source |
+| `FLServer.exe` | dedicated server | `src/FLServer` | built from source |
+| `remoteserver.dll` / `RemoteClient.dll` | MP transport (client and server sides of one `Network\` code base) | `src/Network/RemoteServer`, `src/Network/RemoteClient`, `src/Network/RemoteCommon` | built from source |
+| `gundll.dll` | list server library: a COM object over DirectPlay 8 through which the dedicated server registers with a list server and the client fetches the server list; not a DACOM component, loaded by DALib's `CGunWrapper` from `..\exe\gundll.dll`. See [gundll.md](re/gundll.md) and [list_server_protocol.md](re/list_server_protocol.md) | `src/Network/GunDll` | built from source into `bin\`; the Release build copies it to `EXE\` |
+| `listserver.exe` | list server: a DirectPlay 8 server with which dedicated servers register and from which clients fetch the server list, through the original or the rebuilt `gundll.dll`; not part of the original game, not loaded by it. See [listserver.md](listserver.md) | `src/ListServer` | new program, built from source into `bin\` |
 
 ## Resource DLLs
 
-| DLL | Role | Sources | Status |
+| DLL | Role | Sources | Build |
 |-----|------|-----------|--------|
-| `resources.dll`, `infocards.dll`, `misctext.dll`, `nameresources.dll`, `equipresources.dll`, `offerbriberesources.dll`, `misctextinfo2.dll`, `serverresources.dll` | the texts, infocards, menus and dialogs of the original game; DLLs without code | the game installation's `EXE` folder; the set-up copies them into `bin\` | none; used as shipped |
-| `DecompResources.dll` | the texts of the decomp's own features; without it the programs show the built-in English texts | `src/Game/Resources/DecompResources` | decomp-only DLL; built into `bin\` |
+| `resources.dll`, `infocards.dll`, `misctext.dll`, `nameresources.dll`, `equipresources.dll`, `offerbriberesources.dll`, `misctextinfo2.dll`, `serverresources.dll` | the texts, infocards, menus and dialogs of the original game; DLLs without code | the game installation's `EXE` folder; the setup copies them into `bin\` | original file, used as shipped |
+| `DecompResources.dll` | the texts of the decomp's own features; without it the programs show the built-in English texts | `src/Game/Resources/DecompResources` | new DLL, built from source into `bin\` |
 
 More in [resources.md](re/resources.md).
 
@@ -69,10 +68,10 @@ More in [resources.md](re/resources.md).
 
 | DLL | Role | Comment |
 |-----|------|-------------|
-| `jflp.dll`, `HudShift.dll` | mods: patch code at fixed addresses | adding them to `bin/DACOM.INI` crashes the game; status: none. See "Plugins and mods built for the original" below |
-| `ebueula.dll` | EULA dialog | none; a third-party retail binary, called from `freelancer.exe` as is |
-| `unicows.dll` | Layer for Unicode (Win9x) | none, not needed on Win10+ |
-| `debuglib.dll` | developer library: a TCP channel for debug messages (`DebugServer`, `DebugClient`) and a small HTTP server (`HTTPServer`); named in the original's `dacomsrv.ini`, its components are created by no module of the original | none; left out, see [deviations.md](deviations.md) |
+| `jflp.dll`, `HudShift.dll` | mods: patch code at fixed addresses | adding them to `bin/DACOM.INI` crashes the game. See [Plugins and mods built for the original](#plugins-and-mods-built-for-the-original) |
+| `ebueula.dll` | EULA dialog | a third-party binary of the original, called from `freelancer.exe` as is |
+| `unicows.dll` | Layer for Unicode (Win9x) | not needed on Windows 10 and later |
+| `debuglib.dll` | developer library: a TCP channel for debug messages (`DebugServer`, `DebugClient`) and a small HTTP server (`HTTPServer`); named in the original's `dacomsrv.ini`, its components are created by no module of the original | left out, see [deviations.md](deviations.md) |
 
 ## Plugins and mods built for the original
 
@@ -105,11 +104,11 @@ The client loads server and content modules when starting a session (new game, s
 or multiplayer connection). This happens during startup only if `[Login]` in
 `freelancer.ini` specifies both a login and a character.
 
-1. `StartServer` loads the server module: in single player the module named by `local_server` in `[Freelancer]` (`rpclocal.dll`, which loads `Server.dll`), in multiplayer `RemoteServer.dll`.
+1. `StartServer` loads the server module: in single player the module named by `local_server` in `[Freelancer]` (`rpclocal.dll`, which loads `Server.dll`), in multiplayer `remoteserver.dll`.
 2. In single player, the `Startup` of `Server.dll` reads the game data through `DataConfig` and loads the Content modules listed in `[Initial SP DLLs]`.
 3. The client connects to the server and logs in.
 
-## Address ranges of the retail modules
+## Address ranges of the original modules
 
 Source comments use the preferred image base from each original PE header. Find the range
 containing the address and check the module name. Some ranges overlap because multiple

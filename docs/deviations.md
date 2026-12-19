@@ -24,7 +24,7 @@ Technical references: [packet format quirks](re/packet_format_quirks.md), [why o
 | Entry | Change | Noticed by | Active | Setting for the original behaviour |
 |---|---|---|---|---|
 | [Display modes and gamma correction](#display-modes-and-gamma-correction) | Starts in a borderless window at desktop resolution. The original starts in exclusive full screen. | Players | Default | `[Display] mode = fullscreen` |
-| [Defaults that differ from the original](#defaults-that-differ-from-the-original) | Client defaults for start-up, interface, chat, viewing distance, model detail and texture filtering. | Players | Default | One key per row of the tables |
+| [Defaults that differ from the original](#defaults-that-differ-from-the-original) | Client defaults for startup, interface, chat, viewing distance, model detail and texture filtering. | Players | Default | One key per row of the tables |
 | [Weapon group controls](#weapon-group-controls) | Toggling a weapon does not change the saved group. A digit beside each weapon identifies its group. | Players | Default | `[WeaponGroups] explicit_assignment = false`, `[StatusPanel] show_weapon_groups = false` |
 | [Widescreen resolutions and Hor+ cameras (WIDESCREEN)](#widescreen-resolutions-and-hor-cameras-widescreen) | Resolutions of any aspect ratio, same vertical view on wide screens, HUD windows at the screen edges. | Players with a display wider than 4:3 | Always | None |
 | [Built-in client and server changes](#built-in-client-and-server-changes) | Twelve interface and renderer changes, for example mouse wheel scrolling in lists and no 20 or 30 fps cap in bases. | Players | Always | None |
@@ -194,10 +194,10 @@ The decomp adapts the camera, resolution list and interface to the screen.
 - For a full-width viewport the client treats the stored horizontal half-angle as the 4:3 value. It multiplies the tangent of that angle by `surface aspect / (4/3)` (`src/Freelancer/Client/Core/Widescreen.h`). The inverse conversions divide by the same factor. The target, comm, nav map and preview windows keep the original projection. Letterboxing crops only the height. The bars disappear above 1.85:1.
 - The interface stays 4:3 in the centre, scaled by height. Code that tied its scale to the surface width takes `WidescreenEquivalentSurfaceWidth` instead. This covers font selection (`FUN_00416110`, `FUN_00416f50` and their cache key), the HUD bands (`FUN_004d5410`), contact captions, the steering circle, lead markers, the ticker, the nav map and the cursor. The loading picture is drawn 4:3 in the centre.
 - Options builds its resolution list in this order. If there are more than 32 entries, it drops the smallest resolutions matching the desktop aspect ratio first.
-  1. Every resolution of at least 800×600 within 1 % of the desktop's aspect ratio (e.g. 1366×768 on 1920×1080), ascending, including modes above desktop size (omitted if the desktop is narrower than 4:3).
+  1. Every resolution of at least 800×600 within 1% of the desktop's aspect ratio (for example 1366×768 on 1920×1080), ascending, including modes above desktop size (omitted if the desktop is narrower than 4:3).
   2. Any of the original's five 4:3 modes (800×600, 1024×768, 1152×864, 1280×960, 1600×1200) reported by the device and not already listed.
   3. The currently running resolution, if not already listed.
-- In a framed window, resolutions whose window plus frame exceed the desktop work area are omitted (except the active mode). On devices with more than 16 MB of VRAM each resolution is listed once at 32-bit (with a 16-bit entry only if currently active); on smaller devices modes are 16-bit as in the original. Selections match by width, height and colour depth, and the mode lookup (`FUN_004af120`) accepts any aspect ratio. The Defaults button chooses 1024×768×32 (with hardware T&L, else 800×600) or the first listed 800×600 entry; without a saved `[Display] size`, fullscreen starts at the desktop resolution when it is at least 800×600 and ≥4:3 on a >16 MB device.
+- In a framed window, resolutions whose window plus frame exceed the desktop work area are omitted (except the active mode). On devices with more than 16 MB of VRAM each resolution is listed once at 32-bit (with a 16-bit entry only if currently active); on smaller devices modes are 16-bit as in the original. Selections match by width, height and colour depth, and the mode lookup (`FUN_004af120`) accepts any aspect ratio. The Defaults button chooses 1024×768×32 (with hardware T&L, else 800×600) or the first listed 800×600 entry; without a saved `[Display] size`, fullscreen starts at the desktop resolution when it is at least 800×600 and >=4:3 on a >16 MB device.
 - Options scans the display modes once when it opens. General reuses that list when the opening slide or a tab flip finishes, so the last frame of the transition does not wait for a driver query.
 - Corner HUD windows are placed at the screen edges. `HUD_Status` goes to the right. `HUD_Target`, `HUD_ContactList` and the comm window `HUD_Receiver` go to the left. The NeuroNet buttons `NN_MainButton` go to the right. In the main menu the buttons go to the left, `Version` to the right and the logo to the left edge.
 - The windows keep their world positions. While a window is drawn, updated or receives the mouse (Win3D bypasses in `Win3D.cpp`), the Win3D camera `DAT_0067dbf8` is shifted (`src/Freelancer/Client/Space/HUD/WidescreenHUDShiftScope.cpp`), so meshes, Project/Unproject and mouse rays agree at any depth. Centred children (`SpecialModeText*`, `ScaledBackground`) are not shifted.
@@ -216,7 +216,7 @@ These client, renderer and server changes are always active.
 - **First launch.** The original times the CPU and lowers the graphics settings on slower machines. The decomp skips the benchmark and uses the fast CPU preset (`src/Freelancer/Client/Core/PerfOptions.cpp`).
 - **Bases and cutscenes.** The original caps these scenes at 20 or 30 fps, depending on the performance slider. The decomp applies only the overall `[Graphics] max_fps` cap (`src/Freelancer/Client/GameFlow/GF.cpp`).
 - **Planets and suns.** The original simplifies sphere meshes with distance. The decomp keeps the finest mesh, so the outline does not change in steps (`src/Engine/RendComp/SphereMeshPlugin.cpp`).
-- **Mouse wheel.** The original ignores the wheel over lists and info cards. The decomp scrolls the list, info card or chat history under the cursor (`src/Freelancer/Client/Interface/Win3D.cpp`, `ScrollControl.h`, `UIScroll.h`).
+- **Mouse wheel.** The original ignores the wheel over lists and infocards. The decomp scrolls the list, infocard or chat history under the cursor (`src/Freelancer/Client/Interface/Win3D.cpp`, `ScrollControl.h`, `UIScroll.h`).
 - **Load and save buttons.** In the original, clicks near the edges of a visible button can miss. The decomp increases the clickable half-width from 0.089 to 0.13 (`src/Freelancer/Client/NeuroNet/NNLoadSave.cpp`).
 - **Save names and timestamps.** The original reserves a fixed width for the date and time, so a four-digit year can push the minutes out of view. The decomp makes room for the timestamp and shortens long names in the list with an ellipsis. The full name stays in the save (`NNLoadSave.cpp`).
 - **Text input indicator.** The original shows a grey circle beside text fields even when the input method editor (IME) is inactive. The decomp hides the idle circle. When entering text with an IME, for example Chinese characters, you still see the active mode and candidate list.
@@ -238,13 +238,15 @@ These client, renderer and server changes are always active.
 
 Six ships explode 30 m from the player in the New York Badlands: four lights (left), eight lights (centre) and the difference (right).
 
-Guide: [Object lights and beam lights](architecture/object-lights-and-beam-lights.md).
+Guide: [Effect light lifetime (CB-055) and light selection per object](architecture/object-lights-and-beam-lights.md).
 
 ### Spotlight falloff in base interiors
 
 **Original.** Some Thorn spotlights use the same angle for the fully lit inner cone and the outer edge. On modern Windows this can leave the underside of a ship brightly lit and cast sharp black bands across faces. Both are visible when Trent first meets Orillion on the Osiris.
 
-**Decomp.** For these spotlights the client divides the inner angle by 1.75, following [BC46's lighting fix for Freelancer: HD Edition](https://github.com/FLHDE/fl-lighting-bug-fix). Light fades toward the original outer edge. Spotlights with separate inner and outer angles keep their scripted values.
+**Decomp.** For these spotlights the client divides the inner angle by 1.75, following [BC46's lighting fix for Freelancer: HD Edition](https://github.com/FLHDE/fl-lighting-bug-fix). Light fades towards the original outer edge. Spotlights with separate inner and outer angles keep their scripted values.
+
+Guide: [Thorn cutscenes in space, Act_CallThorn and script camera events](architecture/thorn-scenes.md#spotlight-cones-of-light-entities).
 
 ## Optional settings
 
@@ -388,13 +390,13 @@ The decomp starts these fields at zero unless an entry below specifies another v
 - Server.dll, `IServerImpl::CharacterSelect` (`src/Game/Server/IServerImpl.cpp`): `+0x04` (the attitude) of the `SETREPUTATION` argument, which RemoteClient.dll sends in multiplayer.
 - Server.dll, `CharacterSet` (`src/include/Server/CharacterSet.h`): `SaveFailureCount`, which `CharacterInfoReq` does not write when its flag is set. RemoteClient.dll sends it in multiplayer, and the client reads it.
 - Common.dll, `CCostumeHint::CCostumeHint` (`src/Game/Common/Bases/BaseProperties.cpp`, `06311370`): the accessory ids past the count. `Serialize` copies the whole costume, and in multiplayer it goes into the `LOADHINT` packet.
-- freelancer.exe, `ClientObjDB_UpdateRemotePhysics` (`src/Freelancer/Client/Space/Objects/ClientObjDB.cpp`): `+0x28` of `SPObjUpdateInfo`, which RemoteServer.dll sends to the server.
-- freelancer.exe, `RequestPlayerBestPath` (`src/Freelancer/Client/Space/PlayerSpawn.cpp`): bytes `+0x09..+0x0b` of the request, which RemoteServer.dll copies into the packet.
+- freelancer.exe, `ClientObjDB_UpdateRemotePhysics` (`src/Freelancer/Client/Space/Objects/ClientObjDB.cpp`): `+0x28` of `SPObjUpdateInfo`, which remoteserver.dll sends to the server.
+- freelancer.exe, `RequestPlayerBestPath` (`src/Freelancer/Client/Space/PlayerSpawn.cpp`): bytes `+0x09..+0x0b` of the request, which remoteserver.dll copies into the packet.
 
 **Saved files**
 
 - Server.dll, `PlayerData::SerializeToFile` (`src/Game/Server/CharacterFile.cpp`, `FUN_06d4ccd0`): the orientation copied into the character record. Only the `rotate` branch writes it; when that branch does not run (the character is docked, or its ship is not found), the original copies nine stack dwords into the record, and the decomp copies zeros. On a missing reputation vibe, `Vibe::Get` writes none of its out-parameters. The original then hands an unwritten stack word to `WideToHex` as the name pointer and writes unwritten affiliation, rank and relation count into the file. The decomp starts the name pointer at null and the other three at `0xffffffff`, 0 and 0, so it writes an empty `name`, `rank = 0` (the player's rank in single player) and no `house` or `rep_group` line.
-- Content.dll, `CActNNPath::CActNNPath` (`src/Game/Content/Missions/MissionAct.cpp`): the position (`+0x0c`) of an action that gives neither a position nor a label and system, or whose object look-up fails. `Execute` copies it into the mission's NN path, which the save game holds.
+- Content.dll, `CActNNPath::CActNNPath` (`src/Game/Content/Missions/MissionAct.cpp`): the position (`+0x0c`) of an action that gives neither a position nor a label and system, or whose object lookup fails. `Execute` copies it into the mission's NN path, which the save game holds.
 - Content.dll, `MissionRandEncRespawn` (`Priority`) and `CMissionObject` (exit gate) (`src/Game/Content/Missions/MissionObject.h`): a `[MsnRandEncSave]` without `ol_priority` keeps the start value and writes it back as `ol_priority`; an NPC that jumped alone before any player jump is saved with the exit gate as `arrival_obj`.
 - Content.dll, `CMissionObject::SnapshotVibeInfos` (`src/Game/Content/Missions/MissionObjectSave.cpp`): the reputations of the label rows, which go into the save game's `[MsnVibeInfo]`.
 - Content.dll, `CRandomMissionData` (`src/Game/Content/RandomMissions/RandomMission.h`): `random_seed` (`+0x64`). A save without the key keeps the start value, writes it back and seeds `srand` with it.

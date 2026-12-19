@@ -3,9 +3,9 @@ title: Networking and server simulation
 summary: IServer and IClient calls, local and network transports, observers and player records.
 icon: network
 order: 14
-guides: [netcode-ship-updates, netcode-authority, startup-and-module-wiring, dormant-features]
+guides: [netcode-ship-updates, netcode-authority, startup-and-module-wiring, dormant-features, server-connection-lifecycle]
 ---
-The client calls [[IServer]] and the server calls [[IClient]]. In single player, rpclocal.dll passes these calls within one process. In multiplayer, RemoteServer.dll on the client and RemoteClient.dll on the server exchange packets over DirectPlay. In Server.dll, [[Server::IServerImpl]] handles requests and each [[CStarSystem]] simulates its objects. A separate [[CObserver]] for each player selects which updates to send.
+The client calls [[IServer]] and the server calls [[IClient]]. In single player, rpclocal.dll passes these calls within one process. In multiplayer, remoteserver.dll on the client and RemoteClient.dll on the server exchange packets over DirectPlay. In Server.dll, [[Server::IServerImpl]] handles requests and each [[CStarSystem]] simulates its objects. A separate [[CObserver]] for each player selects which updates to send.
 
 ## Entry points
 - [[IServer]]: client requests to the server.

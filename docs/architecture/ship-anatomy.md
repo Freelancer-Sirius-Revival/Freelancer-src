@@ -166,7 +166,7 @@ Each loadout line creates an [[EquipDesc]]. [[CEqObj::AddEquippedItem]] creates 
 |---|---|---|---|
 | `ge_le_engine_01` | [[CEEngine]] | internal | `max_force` 48000, `linear_drag` 599, `reverse_fraction` 0.2, `cruise_charge_time` 5 s, `cruise_power_usage` 20 |
 | `infinite_power` | [[CEPower]] | internal | `capacity` 50000, `charge_rate` 50000, `thrust_capacity` 1000, `thrust_charge_rate` 1000 |
-| `ge_s_scanner_02`, `ge_s_tractor_01` | [[CEScanner]], [[CETractor]] | internal | radar 5000 m, cargo scan 2000 m; beam 1500 m |
+| `ge_s_scanner_02`, `ge_s_tractor_01` | [[CEScanner]], [[CETractor]] | internal | radar 5,000 m, cargo scan 2,000 m; beam 1,500 m |
 | `armor_scale_2` | [[CEArmor]] | internal | `hit_pts_scale` 1.3689 |
 | `npc_shield01_mark03` | [[CEShieldGenerator]] | `HpShield01` | `max_capacity` 1124, `regeneration_rate` 1 per second, offline at 15% or less, minimum downtime 12 s |
 | `ge_s_thruster_01` | [[CEThruster]] | `HpThruster01` | `max_force` 72000, `power_usage` 165 per second |
@@ -176,7 +176,7 @@ Each loadout line creates an [[EquipDesc]]. [[CEqObj::AddEquippedItem]] creates 
 | `LargeWhiteSpecial`, 4 x `SlowSmallBlue`, 2 x `DockingLightRedSmall` | [[CELightEquip]] | lights | |
 | 2 x `contrail01` | [[CEAttachedFX]] | `HpContrail01`, `02` | [`li_contrail` wing trails](#/guide/alchemy-effects), scaled by throttle |
 
-The [dealer package](#/guide/engine-and-light-upgrades) `le_package` has the same engine, `ge_s_scanner_01` (radar 2500 m) and `li_elite_power01` instead of `infinite_power`: a main pool of 1,500 units recharging at 157 per second and a thrust capacitor of 1,000 recovering 100 per second. Its shield generator `shield01_mark02_hf` has less capacity (895) and regenerates 19.9 units per second. It has no guns, thruster or armour.
+The [dealer package](#/guide/engine-and-light-upgrades) `le_package` has the same engine, `ge_s_scanner_01` (radar 2,500 m) and `li_elite_power01` instead of `infinite_power`: a main pool of 1,500 units recharging at 157 per second and a thrust capacitor of 1,000 recovering 100 per second. Its shield generator `shield01_mark02_hf` has less capacity (895) and regenerates 19.9 units per second. It has no guns, thruster or armour.
 
 [[CAttachedEquip::Connect]] joins the item's `HP_child` hardpoint (`HPConnect` for guns) to the ship's hardpoint and selects the collision body by the ship's `.sur`.
 
@@ -202,11 +202,11 @@ caption: Surface data, extents and hardpoints in a .sur part record
 
 | Part | Extents (m) | Surface | Hardpoints listed |
 |---|---|---|---|
-| Root (marked `!fxd`) | x -7.0 to 7.0, y -3.5 to 2.3, z -6.4 to 8.5 | 14852 bytes | 13: `HpMount`, `HpShield01`, `HpCloak01`, `HpTorpedo01`, `HpWeapon01` to `05`, `HpThruster01`, `HpCM01`, `HpMine01`, `HpTurret01` |
-| Port wing | x -5.4 to 1.5, part frame | 1268 bytes | `HpWeapon04` |
-| Starboard wing | x -1.6 to 5.4, part frame | 1380 bytes | `HpWeapon03` |
-| Spoiler | x -2.9 to 2.9, part frame | 3012 bytes | `HpCM01`, `HpMine01`, `HpTurret01` |
-| Engine02 | part frame | 2004 bytes | `HpThruster01` |
+| Root (marked `!fxd`) | x -7.0 to 7.0, y -3.5 to 2.3, z -6.4 to 8.5 | 14,852 bytes | 13: `HpMount`, `HpShield01`, `HpCloak01`, `HpTorpedo01`, `HpWeapon01` to `05`, `HpThruster01`, `HpCM01`, `HpMine01`, `HpTurret01` |
+| Port wing | x -5.4 to 1.5, part frame | 1,268 bytes | `HpWeapon04` |
+| Starboard wing | x -1.6 to 5.4, part frame | 1,380 bytes | `HpWeapon03` |
+| Spoiler | x -2.9 to 2.9, part frame | 3,012 bytes | `HpCM01`, `HpMine01`, `HpTurret01` |
+| Engine02 | part frame | 2,004 bytes | `HpThruster01` |
 | Engine01 | part frame | 604 bytes | none |
 
 [[PhySys::BuildIVPReal]] builds the ship's rigid body from the root record, whose surface covers the whole ship including both wings: 466 triangles in 20 convex pieces, against 1,307 triangles in the level 0 mesh. The canopy and bay doors have no collision records.
@@ -219,7 +219,7 @@ The wing, spoiler and engine records have no `!fxd` chunk, so `PhySys_BuildInsta
 
 A `[CollisionGroup]` names a model part (`obj`), its hit points and what happens to the part at 0 hit points. `li_elite` has three:
 
-| Group | Id | Part | `hit_pts` | `separable` | `root_health_proxy` | Cap left on the ship | Debris |
+| Group | ID | Part | `hit_pts` | `separable` | `root_health_proxy` | Cap left on the ship | Debris |
 |---|---|---|---|---|---|---|---|
 | `Starboard_Wing` | 4 | `Li_star_wing_lod1` | 267 | yes | true | `li_elite_dmg_star_wing_cap` at `DpStarboardwing` | `debris_small_ship`, mass 5 |
 | `Port_Wing` | 5 | `Li_port_wing_lod1` | 267 | yes | true | `li_elite_dmg_port_wing_cap` at `DpPortwing` | `debris_small_ship`, mass 5 |
@@ -303,7 +303,7 @@ The top speed is force divided by drag, and the top turn rate is torque divided 
 |---|---|---|---|
 | Engine, full throttle | 48000 | 1 (ship) + 599 (engine) = 600 | 80 m/s |
 | Engine and thruster | 48000 + 72000 | 600 | 200 m/s |
-| Cruise | 603 x 300 | 1 + 599 + 3 (`CRUISE_DRAG`) = 603 | 300 m/s |
+| Cruise | 603 × 300 | 1 + 599 + 3 (`CRUISE_DRAG`) = 603 | 300 m/s |
 | Strafe | 20000 | 600 | 33 m/s |
 | Pitch, yaw | 50000 | 40000 | 1.25 rad/s (72 degrees per second) |
 | Roll | 230000 | 141000 | 1.63 rad/s (93 degrees per second) |

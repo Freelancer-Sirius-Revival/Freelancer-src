@@ -29,8 +29,8 @@ The [checks for faults in the original](../deviations.md#all-modules-guards-agai
 | RP8 (D3D8) | RP9 (D3D9) |
 |---|---|
 | `Direct3DCreate8(0x78)` | `Direct3DCreate9(D3D_SDK_VERSION)` |
-| `GetAdapterIdentifier(i, 2 = NO_WHQL)` | `GetAdapterIdentifier(i, 0)` → `Rp9Identifier8` (without `DeviceName`) |
-| `GetDeviceCaps` (D3DCAPS8) | `D3DCAPS9` → `Rp9Caps8`: the prefix is copied, `RasterCaps`: `ZBIAS` ← `DEPTHBIAS`, `ANTIALIASEDGES` ← `D3DLINECAPS_ANTIALIAS`, D3D9 bits cleared; `Caps2`: `CANRENDERWINDOWED` set, D3D9 bits cleared |
+| `GetAdapterIdentifier(i, 2 = NO_WHQL)` | `GetAdapterIdentifier(i, 0)` -> `Rp9Identifier8` (without `DeviceName`) |
+| `GetDeviceCaps` (D3DCAPS8) | `D3DCAPS9` -> `Rp9Caps8`: the prefix is copied, `RasterCaps`: `ZBIAS` ← `DEPTHBIAS`, `ANTIALIASEDGES` ← `D3DLINECAPS_ANTIALIAS`, D3D9 bits cleared; `Caps2`: `CANRENDERWINDOWED` set, D3D9 bits cleared |
 | `GetAdapterModeCount/EnumAdapterModes(i, n)` | walks formats `R5G6B5`, then `X8R8G8B8` as one index list |
 | `D3DSWAPEFFECT_COPY_VSYNC` (4) | `COPY` + `PresentationInterval`: `ONE` windowed, RP8's interval full-screen |
 | windowed, `COPY` | `COPY` + `INTERVAL_IMMEDIATE` (windowed D3D8 does not wait for VBlank) |
@@ -50,9 +50,9 @@ The [checks for faults in the original](../deviations.md#all-modules-guards-agai
 | other `D3DRS_*` | same numbers and values (`D3DORDER_*` = `D3DDEGREE_*`) |
 | `GetBackBuffer(0, type, &s)` | `GetBackBuffer(0, 0, type, &s)` |
 | `CreateImageSurface` | `CreateOffscreenPlainSurface(..., D3DPOOL_SYSTEMMEM, ...)` |
-| `CopyRects(back → copy)` | no rect: `GetRenderTargetData`; with a window rect: `Rp9LoadSurfaceFromSurface(..., FILTER_NONE)` (the back buffer is lockable — lock_buffer requires it) |
+| `CopyRects(back -> copy)` | no rect: `GetRenderTargetData`; with a window rect: `Rp9LoadSurfaceFromSurface(..., FILTER_NONE)` (the back buffer is lockable because `lock_buffer` requires it) |
 | `GetFrontBuffer(s)` | `GetFrontBufferData(0, s)` |
-| `Set/GetGammaRamp(...)` | `(0, ...)` — swap chain 0 |
+| `Set/GetGammaRamp(...)` | `(0, ...)`: swap chain 0 |
 | D3DX 8.1 `CreateTexture/CubeTexture FromFileInMemory`, `LoadSurfaceFromMemory/FromSurface/FromFileInMemory`, `GetImageInfoFromFileInMemory`, `SaveSurfaceToFileA` | `Rp9CreateTextureFromFileInMemory`, `Rp9CreateCubeTextureFromFileInMemory`, `Rp9LoadSurfaceFromMemory`, `Rp9LoadSurfaceFromSurface`, `Rp9LoadSurfaceFromFileInMemory`, `Rp9GetImageInfoFromMemory`, `Rp9SaveSurfaceToFileA` (`Image.cpp`), with the same arguments and filters |
 | `D3DXGetErrorStringA` | `Rp9HrToString` |
 | DirectDraw7 for the video-memory size | unchanged |

@@ -6,7 +6,7 @@ Deformable2 implements the skeletons, animation, deformable meshes and materials
 
 `CDeformableObject` inherits the `IDeformable` and `IEngineComponent` implementations from `CDeformable`. The outer QueryInterface, AddRef and Release go to the controlling component. The nested `CDeformableInner : IDAComponent` serves the non-delegating side of aggregation. The factory creates the component. `IDeformable::Create` creates a separate `CDeformInstance` with parts and a queue of animation and IK events.
 
-The constructor acquires the system container and the engine. Initialization connects the render pipeline (`IRenderPipeline`), the material library, the VB and IB managers, animation, channels and the RendComp renderer. `CDeformable::Initialize` keeps its references to the render pipeline, the material library and the VB and IB managers. It releases the animation, channel and renderer references right after each query, and `ApplyCreateInstanceInit` does the same with the engine, so `g_Engine`, `g_Animation`, `g_Channel` and `g_Renderer` are borrowed pointers.
+The constructor acquires the system container and the engine. Initialisation connects the render pipeline (`IRenderPipeline`), the material library, the VB and IB managers, animation, channels and the RendComp renderer. `CDeformable::Initialize` keeps its references to the render pipeline, the material library and the VB and IB managers. It releases the animation, channel and renderer references right after each query, and `ApplyCreateInstanceInit` does the same with the engine, so `g_Engine`, `g_Animation`, `g_Channel` and `g_Renderer` are borrowed pointers.
 
 ## Loading parts and meshes
 
@@ -45,7 +45,7 @@ When a Thorn scene asks a character to aim at a target, `StartIk` passes the tra
 
 ## Memory
 
-The decomp allocates scalar objects with `new` and initializes them as in the original. Counted buffers use `new unsigned char[]` and `delete[]`. The code casts the pointer when writing, preserving the original byte count, header, trailing bytes and cleanup order without rounding the size or constructing an array of C++ objects.
+The decomp allocates scalar objects with `new` and initialises them as in the original. Counted buffers use `new unsigned char[]` and `delete[]`. The code casts the pointer when writing, preserving the original byte count, header, trailing bytes and cleanup order without rounding the size or constructing an array of C++ objects.
 
 The component factory has no destructor: `CDacomComponentFactory::Release` frees it with `operator delete` when the count reaches zero.
 

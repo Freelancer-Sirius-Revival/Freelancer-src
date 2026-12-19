@@ -12,7 +12,7 @@ Related pages: [common_archetype.md](common_archetype.md) (archetypes and client
 - Free functions are `__cdecl` and class methods are `__thiscall`. DACOM `__stdcall` is not used here.
 - The public interface is in flat headers `src/include/Common/<Subsystem>.h` (`COMMON_API`). Declarations that are shared only between several translation units of one subsystem are in `<Subsystem>Internal.h`, next to those files in the subdirectory of `src/Game/Common/`.
 - The decomp does not reproduce the VC6 STL layouts or the heap of the original. Containers are modern. Field offsets are kept wherever other modules read them; `static_assert` checks them where code still handles the record as raw memory. Offsets that lie after a container are correct only with the `std::` size in Debug and with `_ITERATOR_DEBUG_LEVEL=1` in Release (see `src/Directory.Build.targets`).
-- `DllMain` only disables thread notifications (`DisableThreadLibraryCalls`). The executable or Server initializes Common by calling `Async::Startup`, `Timing::Init`, `DataConfig::Startup` and `PhySys::Startup`.
+- `DllMain` only disables thread notifications (`DisableThreadLibraryCalls`). The executable or Server initialises Common by calling `Async::Startup`, `Timing::Init`, `DataConfig::Startup` and `PhySys::Startup`.
 
 ## Source layout
 
@@ -126,7 +126,7 @@ Queries: `get_system`, `get_base`, `get_zone` (+`_id`), `GetFirst/NextSystem/Bas
 
 ## Reputation, costumes
 
-- **Reputation** (`Groups = InitialWorld.ini`): the file has `[Group]` sections. The group key is `MakeID(nickname)` (`TString<16>`), followed by `ids_name`, `ids_info` and `ids_short_name`. The relations `rep = float, nickname` are not read by `Startup`. `Reputation::LoadFeelings` reads them, and Server calls it when it loads a world or save. The relation of a group to itself is always 1.0. `IsStoryFaction` is a fixed list `fc_ln_grp … fc_uk_grp`. `CleanUpDatabases` frees the dynamic `Reputation::Vibe` records (stride 0x90).
+- **Reputation** (`Groups = InitialWorld.ini`): the file has `[Group]` sections. The group key is `MakeID(nickname)` (`TString<16>`), followed by `ids_name`, `ids_info` and `ids_short_name`. The relations `rep = float, nickname` are not read by `Startup`. `Reputation::LoadFeelings` reads them, and Server calls it when it loads a world or save. The relation of a group to itself is always 1.0. `IsStoryFaction` is a fixed list `fc_ln_grp ... fc_uk_grp`. `CleanUpDatabases` frees the dynamic `Reputation::Vibe` records (stride 0x90).
 - **Costumes**: `bodyparts.ini` has the types `Body/Head/LeftHand/RightHand`, `[Skeleton] sex` and `[Accessory]`. `costumes.ini` has `[Costume]` with `nickname`, parts and `accessory`. The shared `Costume` stores IDs in the order head, body, lefthand, righthand. The internal maps and `costume::Parts` use body, head, lefthand, righthand. At the boundary the first two are swapped. Server, Content and the client follow the same rule.
 
 ## Rooms and bases
@@ -183,13 +183,13 @@ Old sections and keys (`mesh`, `background_script*`, `[Light]`, `[Fog]`, and oth
 
 The class hierarchy:
 
-- `CObject` (a pool per class, `Alloc/Find`) → `CSimple` → `CEqObj` → `CShip` and `CSolar`.
-- `CProjectile` → `CMunition`, `CGuided`, `CBeam`, `CMine`, `CCounterMeasure`.
+- `CObject` (a pool per class, `Alloc/Find`) -> `CSimple` -> `CEqObj` -> `CShip` and `CSolar`.
+- `CProjectile` -> `CMunition`, `CGuided`, `CBeam`, `CMine`, `CCounterMeasure`.
 - `CLoot` and `CAsteroid`.
 
 `EngineObject` ties an object to an engine instance (EngBase).
 
-Equipment: `CEquip` → `CInternalEquip` (power, engine, scanner, armour, tradelane) and `CExternalEquip` → `CAttachedEquip` (`CELauncher` → `CEGun`, `CEShieldGenerator`, `CEThruster`, `CECargoPod`, and others).
+Equipment: `CEquip` -> `CInternalEquip` (power, engine, scanner, armour, trade lane) and `CExternalEquip` -> `CAttachedEquip` (`CELauncher` -> `CEGun`, `CEShieldGenerator`, `CEThruster`, `CECargoPod`, and others).
 
 - `CAttachedEquip::Connect` chooses `CNonPhysAttachment` (the hardpoint is in the parent's list) or `CPhysAttachment` (a physical body on IVP).
 - `EquipManager::Traverse` walks equipment by a type mask: external first, then internal.

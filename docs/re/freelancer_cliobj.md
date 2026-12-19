@@ -35,17 +35,17 @@ The `typeID` determines the size of the object the factory creates (see [type ID
 | Slot | Role |
 |---:|---|
 | 0, 1 | `AddRef`, `Release` (at zero: `ReleaseResources`, then the destructor) |
-| 2 | `Read` — a key unknown to `CRootArchetype::Read` |
-| 3 | `ReadLODSection` — the `[LOD]` section |
-| 4 | `Redefine` — copy the donor companion |
-| 5 | `Bind` — after the record is inserted into `ArchDB` |
-| 6 | `FreeResources` (→ `ReleaseResources`) |
-| 7 | `Inherit` — `inherit =`; the base is almost empty, subclasses override it |
-| 8 | `Load` — resource loading (during `CRootArchetype::Load`) |
+| 2 | `Read`: a key unknown to `CRootArchetype::Read` |
+| 3 | `ReadLODSection`: the `[LOD]` section |
+| 4 | `Redefine`: copy the donor companion |
+| 5 | `Bind`: after the record is inserted into `ArchDB` |
+| 6 | `FreeResources` (-> `ReleaseResources`) |
+| 7 | `Inherit`: `inherit =`; the base is almost empty, subclasses override it |
+| 8 | `Load`: resource loading (during `CRootArchetype::Load`) |
 | 9 | `ScalarDeletingDtor` |
-| 10 | `RealizeMaterials` — force-realize the resolved materials, unload the engine components of the bound record |
-| 11 | `ReleaseResources` — release the resolved materials, then `ReleaseHitEffects` |
-| 12, 13 | `LoadHitEffects`, `ReleaseHitEffects` — walk the distance records |
+| 10 | `RealizeMaterials`: force-realise the resolved materials, unload the engine components of the bound record |
+| 11 | `ReleaseResources`: release the resolved materials, then `ReleaseHitEffects` |
+| 12, 13 | `LoadHitEffects`, `ReleaseHitEffects`: walk the distance records |
 
 The names of slots 2–13 are decomp names, taken from their use in `Archetype::Load*`.
 
@@ -54,12 +54,12 @@ The names of slots 2–13 are decomp names, taken from their use in `Archetype::
 | Field | Contents |
 |---|---|
 | `+0x04` | head of the `[LOD]` list (0x34 nodes: `obj` hash, up to 8 `LODranges` ranges, `MinSpecLOD`) |
-| `+0x08`, `+0x0C` | `m_DistanceRender` and the `m_LODPick` cache (default −1) |
+| `+0x08`, `+0x0C` | `m_DistanceRender` and the `m_LODPick` cache (default -1) |
 | `+0x10` | `CacheString envmap_material` |
 | `+0x14`, `+0x18` | `Root*` (after `Bind`) and the reference count |
-| `+0x20…+0x3C` | material paths (`{path, libID}`, stride 8) and the vector of resolved material records |
-| `+0x40…+0x4C` | `surface_hit_effects` distance records (stride 0x24: threshold, effect IDs, live `EffectArch*`) |
-| `+0x50` | state flags (cache built, materials realized, engine side, hit effects loaded, `m_LODPick` computed) |
+| `+0x20...+0x3C` | material paths (`{path, libID}`, stride 8) and the vector of resolved material records |
+| `+0x40...+0x4C` | `surface_hit_effects` distance records (stride 0x24: threshold, effect IDs, live `EffectArch*`) |
+| `+0x50` | state flags (cache built, materials realised, engine side, hit effects loaded, `m_LODPick` computed) |
 
 Base keys (`Read`): `material_library` (path [, number]), `LODranges`, `MinSpecLOD`, `distance_render`, `envmap_material` and `surface_hit_effects` (threshold and a list of effect IDs). An unknown key gives `false`, and a subclass may continue.
 

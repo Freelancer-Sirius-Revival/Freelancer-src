@@ -37,7 +37,7 @@ namespace
                               "1338, 1339, 1340, 1341, 1360, 1361, 1, 968",
                               DecompExtended::SIDE_CLIENT, "string id",
                               "Title of the nav map per filter, 8 values: physical, political, "
-                              "patrol paths, missions, legend, mineable zones, info card, known "
+                              "patrol paths, missions, legend, mineable zones, infocard, known "
                               "bases.")
             .Range(0.0, 1048575.0),
     };

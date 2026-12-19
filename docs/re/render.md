@@ -1,6 +1,6 @@
 # Render stack: RP9, RendComp, ximage
 
-`RP9.dll` implements the Direct3D 9 pipeline, `RendComp.dll` handles meshes and rendering, and `ximage.dll` tiles large images. This page documents how these DLLs and `Shading.dll` and `flmaterials.dll` are composed and initialized, the pipeline interfaces, the mesh plugins and their file formats, and `BigImage`.
+`RP9.dll` implements the Direct3D 9 pipeline, `RendComp.dll` handles meshes and rendering, and `ximage.dll` tiles large images. This page documents how these DLLs and `Shading.dll` and `flmaterials.dll` are composed and initialised, the pipeline interfaces, the mesh plugins and their file formats, and `BigImage`.
 
 Materials, textures and their factories are described in [shading.md](shading.md). Effects and particles are in [alchemy.md](alchemy.md).
 
@@ -12,15 +12,15 @@ The only pipeline built from `src/` is `RP9.dll`, the [Direct3D 9 pipeline](rp9.
 
 | DLL | Sources | Responsibility |
 |-----|---------|--------------|
-| `RP9.dll` | `src/Engine/RP9/` | Direct3D 9 wrapper (retail's `rp8.dll` is the Direct3D 8 original): device, textures, VB/IB, states, lights, draw. The `DirectX9` factory |
-| `Shading.dll` | `src/Engine/Shading/` | Texture and material libraries, batcher, material animation — see [shading.md](shading.md) |
+| `RP9.dll` | `src/Engine/RP9/` | Direct3D 9 wrapper (the original's `rp8.dll` is the Direct3D 8 original): device, textures, VB/IB, states, lights, draw. The `DirectX9` factory |
+| `Shading.dll` | `src/Engine/Shading/` | Texture and material libraries, batcher, material animation: see [shading.md](shading.md) |
 | `RendComp.dll` | `src/Engine/RendComp/` | `RenderManager` (the `IRenderer` interface), mesh plugins `VMesh` / `TriMesh` / `SphereMesh`, `VMeshLibrary`, `VMeshWire` |
 | `ximage.dll` | `src/Engine/XImage/` | `BigImage`: cuts a raster into texture tiles and passes them to the client callback |
-| `flmaterials.dll` | `src/Engine/FLMaterials/` | Freelancer game materials and `FLAppearance` — see [shading.md](shading.md) |
+| `flmaterials.dll` | `src/Engine/FLMaterials/` | Freelancer game materials and `FLAppearance`: see [shading.md](shading.md) |
 
 All five components register as DACOM plugins. RP9 and RendComp also export [settings functions](../../src/include/Decomp/EngineSettings.h). `DllMain` only registers factories (`RegisterComponent`), and objects are created later through `CreateInstance` by name. The DLLs do not link against each other. They connect through DACOM `QueryInterface` with string IIDs (the `IID_` constants of `src/include/DACOM/IIDs.h`). The public interfaces are declared once, in `src/include/Render/` (`IRenderPipeline.h`, `IMaterial.h`, `IFLAppearance.h`, `IMesh.h`), `src/include/Shading/Shading.h`, `src/include/RendComp/RendComp.h` and `src/include/XImage/XImage.h`.
 
-## Stack initialization
+## Stack initialisation
 
 `bin/DACOM.INI` loads `[Libraries]` in this order: `ReadFile`, `x86math`, `EngBase`, `system`, `RP9`, `SoundStreamer`, `SoundManager`, `Deformable2`, `Thorn`, `Shading`, `RendComp`, `alchemy`, `ximage`, `flmaterials` (all from `bin\`). Then `DALib::Startup` creates two aggregates, which read their INI sections:
 
@@ -48,7 +48,7 @@ On the client, `[System]` has no separate `MaterialLibrary` entry because `Mater
 
 During `Initialize`, each component requests the interfaces below. The names come from `src/include/DACOM/IIDs.h`. The pipeline IID is `1.11_IRenderPipeline8B`.
 
-| Component | Interfaces requested during initialization |
+| Component | Interfaces requested during initialisation |
 |-----------|-------|
 | `DALib` | `IRenderPipeline` (then, from the pipeline, `IRPDraw`, `IRPIndexBuffer`, `IRPVertexBuffer`) and `IVertexBufferManager` from the container |
 | `RenderManager` | from the parent `IRenderPipeline`, `IVertexBufferManager`, `IMaterialLibrary`; from the pipeline `IRPVertexBuffer`, `IRPIndexBuffer`, `IRPDraw`; from itself `IEngine`. A miss on `IVertexBufferManager`, VB/IB/Draw or `IEngine` makes `Initialize` return `-1`; without `IMaterialLibrary` it only writes `FDUMP` |
@@ -125,7 +125,7 @@ After the header come the facegroups of 0xC bytes (material CRC, vertex range, i
 
 **TriMesh.** The `Mesh` node is required. Inside `Geometry` are the pools `Points` (3 floats), `Vertex_normals`, `UV0` and `UV1` (2 floats), `Color0` (ARGB), and the paired `*_indices`. The `*_indices` are `uint32` arrays of "corners" with a common count (a corner is an index into each pool). In `Face_groups`, `Count` is followed by `Group<N>`. Each group has `Material_name` (the CRC of the lower-cased name), `Tristrip_indices` (checked first) or `Face_indices` (`uint16`, corner numbers), and optionally `Edge_indices` and `Edge_angles`. UV animation uses `UV0_anim_lookup`, `UV0_frame_count`, `UV0_anim`, `UV0_fps` and `UV0_interpolate`. `[TriMesh] tristrips = 0` converts strips into triangle lists. The shipped `DATA/` has no `Mesh` or `Geometry` nodes, so no stock content uses this branch. Vertices are drawn from the locked memory of `IVertexBufferManager` (`CopyVertexData` every frame). TriMesh has no VB or IB of its own.
 
-**SphereMesh.** The `Sphere` node has `Radius`, `Sides` (the number of `M<N>` materials) and optionally `M0..`. The mesh is built at run time (cube to sphere, six faces, limited level of detail). If `Sides > 6`, the second loop draws the atmosphere with the `AtmosphereMaterial` material.
+**SphereMesh.** The `Sphere` node has `Radius`, `Sides` (the number of `M<N>` materials) and optionally `M0..`. The mesh is built at runtime (cube to sphere, six faces, limited level of detail). If `Sides > 6`, the second loop draws the atmosphere with the `AtmosphereMaterial` material.
 
 ## ximage: BigImage
 

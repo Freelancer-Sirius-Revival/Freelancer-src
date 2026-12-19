@@ -19,13 +19,13 @@ When the process loads Alchemy, the DLL performs six steps.
 
 Alchemy obtains DACOM's built-in INI parser through `IProfileParser`. It does not use luaprofile. `CAlchemy::Initialize` only acquires the pipeline interfaces and links the first node.
 
-On process detach, Alchemy frees the pools in this order — Oriented, Mesh, Rect, Perp, Particle, Basic, Dust, Beam. The owners of the pipeline, effects and drawing resources handle their own cleanup.
+On process detach, Alchemy frees the pools in this order: Oriented, Mesh, Rect, Perp, Particle, Basic, Dust, Beam. The owners of the pipeline, effects and drawing resources handle their own cleanup.
 
 The DLL owns the callbacks, runtime bindings, pipeline cache, draw flags and batch lists. All Alchemy instances share them. `CFXRuntime` stores each of its four bindings (`BindAlchemy`, `BindUnknown`, `BindEffectLibrary`, `BindMeshFactory`) in its own global without AddRef, also when a caller passes the same pointer to two of them.
 
 `Shared3DMath` and `Acquire3DMath` keep separate 3DMathEngine caches, and each creates its own engine instance on first use.
 
-Where an external callback (AddRef, Release, an initialization callback) can change a cache, a property set or a link, the code reads it again after the callback returns: the `CFXRuntime` getters reload the binding after AddRef, and `InitNodeFromArchetype` reads the archetype's property set after releasing its own. The billboard and particle appearances derive their typed cache (`m_Descriptor`, `m_ParticlePropertySet`) in `OnPropertySetChanged` whenever the owning `m_PropertySet` changes, and each appearance's `CloneNode` then copies the prototype's cache again.
+Where an external callback (AddRef, Release, an initialisation callback) can change a cache, a property set or a link, the code reads it again after the callback returns: the `CFXRuntime` getters reload the binding after AddRef, and `InitNodeFromArchetype` reads the archetype's property set after releasing its own. The billboard and particle appearances derive their typed cache (`m_Descriptor`, `m_ParticlePropertySet`) in `OnPropertySetChanged` whenever the owning `m_PropertySet` changes, and each appearance's `CloneNode` then copies the prototype's cache again.
 
 Alchemy and FxRuntime have an inner unknown with its own reference counter and a reference to the owner. The public facets pass QI, AddRef and Release to the controlling outer object. For a standalone object, its own inner object is the controlling outer object. The aggregation descriptor uses the shared type from `DACOM.h`. The creation descriptor of FxEffect is a different structure: archetype and root parent.
 
@@ -51,7 +51,7 @@ Private C++ classes and containers use the modern CRT and STL. The cross-module 
 
 ## ALE formats
 
-In the UTF container, the catalogs `ALEffectLib` and `AlchemyNodeLibrary` contain data leaves of the same name. Load and save enter the catalog with `OpenNode`, then open the leaf as a chunk from inside it. On a normal exit the library moves to `..` before it closes the chunk. Error exits have their own cleanup order. The `FileSystem` that is passed in serves the whole operation, including errors and cleanup.
+In the UTF container, the catalogs `ALEffectLib` and `AlchemyNodeLibrary` contain data leaves of the same name. Load and save enter the catalogue with `OpenNode`, then open the leaf as a chunk from inside it. On a normal exit the library moves to `..` before it closes the chunk. Error exits have their own cleanup order. The `FileSystem` that is passed in serves the whole operation, including errors and cleanup.
 
 `ALEffectLib` starts with a float version and a signed effect count. An effect record contains:
 
@@ -70,7 +70,7 @@ The node property stream is a sequence of records. Each record starts with a uin
 |------|---------|
 | 1 | Bool in the high bit of Type |
 | 2, 3 | Four-byte scalar value |
-| 0x100, 0x101 | Mode, key count, scalar/color ramp keys |
+| 0x100, 0x101 | Mode, key count, scalar/colour ramp keys |
 | 0x102 | AnimatedSingle track |
 | 0x103 | String with length and padding |
 | 0x104 | Pair of 32-bit values |

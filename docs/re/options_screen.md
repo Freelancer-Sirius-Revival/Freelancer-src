@@ -9,10 +9,10 @@ The original window class is `NN_Preferences : WinControl` (vtable `0x005d4a5c`)
 | File | Contents | Decomp code |
 |---|---|---|
 | `<user>\PerfOptions.ini` | floating-point performance/sound parameters, optional `[Display]` section | `LoadPerfOptions` / `SavePerfOptions` (`PerfOptions.cpp`); the window saves through `SavePerfOptions("PerfOptions.ini")` |
-| `DATA\INTERFACE\optlist.ini` | list of rows for the three options pages (by IDS); first-run seeding (below) reads its defaults | `CNNPreferences` (`OPT_LIST_PATH`), seeding — `CNNPreferences::SeedGraphicsDefaults` |
+| `DATA\INTERFACE\optlist.ini` | list of rows for the three options pages (by IDS); first-run seeding (below) reads its defaults | `CNNPreferences` (`OPT_LIST_PATH`), seeding: `CNNPreferences::SeedGraphicsDefaults` |
 | `DATA\INTERFACE\keylist.ini` | groups and key list of the Controls page (`USER_*`) | `CNNPreferences` (`KEY_LIST_PATH`) |
 | `DATA\INTERFACE\KeyMap.ini` | base `KeyCmd` entries and groups | `LoadKeyMapINI` (`KeyMap.cpp`) |
-| `<user>\UserKeyMap.ini` | user overrides | `LoadUserKeyMapINI`, `SaveUserKeyMapINI`, path — `EnsureUserKeyMapPath` |
+| `<user>\UserKeyMap.ini` | user overrides | `LoadUserKeyMapINI`, `SaveUserKeyMapINI`, path: `EnsureUserKeyMapPath` |
 
 Changes on the Controls page take effect immediately. `UpdateKeyCmdBinding` updates the `KeyCmd` table in `KeyMap.cpp`.
 

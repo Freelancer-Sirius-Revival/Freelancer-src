@@ -28,7 +28,7 @@ namespace
                              DecompExtended::Rgba(135, 195, 224, 192), DecompExtended::COLOUR_RGBA,
                              DecompExtended::SIDE_CLIENT,
                              "Colour of the HUD frames, the steering arrows, the target view "
-                             "tint and the tool tip and rollover borders."),
+                             "tint and the tooltip and rollover borders."),
         DecompExtended::Colour("Interface", "main_colour", &g_NNPaletteCyan,
                              DecompExtended::Rgba(135, 195, 224, 255), DecompExtended::COLOUR_RGBA,
                              DecompExtended::SIDE_CLIENT,

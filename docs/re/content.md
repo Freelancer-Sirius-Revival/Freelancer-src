@@ -8,11 +8,11 @@ Mission script formats: [content_mission_script.md](content_mission_script.md) (
 
 ## Module loading
 
-- The module has no `RegisterComponent`, no `"1.11_…"` IID strings and no `FDUMP`. It imports only `stricmp` and `DACOM_Acquire` (creation of `"3DMathEngine"`) from DACOM. Its exports are the same as in the original: `CreateInstance`, `DestroyInstance`, and the class `IDLL` (constructors, destructor, `operator=`, vftable).
-- **Server.dll** loads it. `IServerImpl::Startup` reads `[Initial SP DLLs]` and `[Initial MP DLLs]` of `freelancer.ini` (lines `DLL = <file>, <name>, <priority>`). For each line it calls `pub::Controller::Create(file, name, nullptr, priority)`, which calls `LoadLibrary`, then `GetProcAddress("CreateInstance")`, then `CreateInstance(controllerID, name, parms)`. Content itself calls `Create("Content.dll", …)` for `Story` and the missions. The module path comes from `GetModuleFileNameA`.
+- The module has no `RegisterComponent`, no `"1.11_..."` IID strings and no `FDUMP`. It imports only `stricmp` and `DACOM_Acquire` (creation of `"3DMathEngine"`) from DACOM. Its exports are the same as in the original: `CreateInstance`, `DestroyInstance`, and the class `IDLL` (constructors, destructor, `operator=`, vftable).
+- **Server.dll** loads it. `IServerImpl::Startup` reads `[Initial SP DLLs]` and `[Initial MP DLLs]` of `freelancer.ini` (lines `DLL = <file>, <name>, <priority>`). For each line it calls `pub::Controller::Create(file, name, nullptr, priority)`, which calls `LoadLibrary`, then `GetProcAddress("CreateInstance")`, then `CreateInstance(controllerID, name, parms)`. Content itself calls `Create("Content.dll", ...)` for `Story` and the missions. The module path comes from `GetModuleFileNameA`.
 - `CreateInstance` is a `stricmp` chain over 23 names. An unknown name returns `0`, and Server calls `DestroyInstance(0)` and `FreeLibrary`. The stock `freelancer.ini` lists `AISandbox` and `TestAutomation`, which no module of the original implements, so both take this path.
 - A controller object inherits `IDLL`, which `src/include/Content/Content.h` declares with the module's other shared types. Slot 0 is `HandleMessage(msg, payload)` (pure virtual in the base). Slot 1 is the destructor (`DestroyInstance` calls it with `1`). `controllerID` is a 30-bit counter.
-- The priority sets the order in the controller queue: `HIGHEST=0 … LOWEST=4`.
+- The priority sets the order in the controller queue: `HIGHEST=0 ... LOWEST=4`.
 - `pub::Controller::SetHeartbeatInterval` (in seconds) sets the tick rate. The tick message is `0x20`. An interval below 0 (default `-1`) disables the tick. An interval above 0 accumulates `dt` and sends `0x20` with `float* dt` in the payload.
 
 ## Controllers
@@ -20,15 +20,15 @@ Mission script formats: [content_mission_script.md](content_mission_script.md) (
 | Name | SP/MP | Priority (ini) | Heartbeat | Role |
 |---|---|---|---|---|
 | `GameSupport` | both | HIGHEST | 1.0 s | Loads all data tables (see below), player state, statistics, save/load of `[mPlayer]`, system changes, best paths |
-| `SpaceSupport` | both | NORMAL | 1.0 s | Gates, docks, docking queues, ship creation/outfitting, tradelane, combat reputation |
+| `SpaceSupport` | both | NORMAL | 1.0 s | Gates, docks, docking queues, ship creation/outfitting, trade lane, combat reputation |
 | `BaseSupport` | both | NORMAL | none | Bases: GCS scripts of bartenders/traders (`scripts\gcs\genericScripts.ini`), news, GF object selection |
 | `SpacePop` | both | LOWEST | 3.0 s | Space populator (encounters) |
 | `BasePop` | both | LOWEST | none | Base populator (room NPCs) |
 | `StoryLauncher` | SP only | BELOW_NORMAL | none | Reads `missions\specific_npc.ini`; on message `7` creates `Story` |
 | `Story` | SP | (created by code, NORMAL) | 5.0 s | Campaign: `[StoryInfo]`, chapter number, launches `Mission_*` |
-| `Mission_01a`, `Mission_01b`, `Mission_02` … `Mission_13` | SP | — | set by the constructor (0.033 s for `01a`) | Story missions: in the original each has its own class, constructor and object size (0x440 for 01a, 0x330 for 01b, 0x32C for the rest); in the decomp `Mission_02` … `Mission_12` are one class, `CChapterMission`, built from a row of `STORY_CHAPTER_ROWS` ([StoryMissions.cpp](../../src/Game/Content/Missions/StoryMissions.cpp)) |
-| `GenericMission` | SP | — | — | Story mission from an arbitrary INI (path is `CreateParms+0xC`) |
-| `DestroyMission` | both | — | 1.0 s | Random "destroy" mission (offer at a base; 0x29C bytes) |
+| `Mission_01a`, `Mission_01b`, `Mission_02` ... `Mission_13` | SP | - | set by the constructor (0.033 s for `01a`) | Story missions: in the original each has its own class, constructor and object size (0x440 for 01a, 0x330 for 01b, 0x32C for the rest); in the decomp `Mission_02` ... `Mission_12` are one class, `CChapterMission`, built from a row of `STORY_CHAPTER_ROWS` ([StoryMissions.cpp](../../src/Game/Content/Missions/StoryMissions.cpp)) |
+| `GenericMission` | SP | - | - | Story mission from an arbitrary INI (path is `CreateParms+0xC`) |
+| `DestroyMission` | both | - | 1.0 s | Random "destroy" mission (offer at a base; 0x29C bytes) |
 
 `Story`, `Mission_*`, `GenericMission` and `DestroyMission` are created on demand. The initial DLL lists omit them. The literal `"Mission_01a"` occurs once in Content, in `CreateInstance`. The `NewPlayer.fl` template sets the first `Mission = Mission_01a` (see below).
 
@@ -57,7 +57,7 @@ A broadcast has `controllerId & 0x3FFFFFFF == 0` and goes to all loaded controll
 | 0x33 | `RequestPlayerStats` | GameSupport |
 | 0x37 | a player's ship left space (`SpaceExitMessage`) | GameSupport |
 | 0x39 | an object was destroyed (`ObjectDestroyedMessage`, `GameObjectEvents.h`) | GameSupport, SpaceSupport |
-| 0x3A / 0x3B | system change (`SystemExitMessage` / `SystemEnterMessage`) | GameSupport; 0x3B — SpacePop |
+| 0x3A / 0x3B | system change (`SystemExitMessage` / `SystemEnterMessage`) | GameSupport; 0x3B: SpacePop |
 | 0x40 / 0x41 | save load/store after `Reputation` | GameSupport |
 
 Content.dll generates messages from `0x1000` onwards. The NPC controller ID (`m_ControllerID`) is the ID of the mission, encounter or population controller that spawned the ship.
@@ -84,7 +84,7 @@ Content.dll generates messages from `0x1000` onwards. The NPC controller ID (`m_
 ## Story and campaign
 
 - `StoryLauncher` reads `[NPC]` from `missions\specific_npc.ini` (named story NPCs). On message `7` it calls `pub::Controller::Create(<Content.dll path>, "Story", {playerId}, NORMAL)`. There is no `StoryLauncher` in multiplayer.
-- `Story` stores the mission name (default `"No_Mission"`), the chapter number `MissionNum` (0…42), `delta_worth` (the wealth required for the next chapter) and `ship_bought`. The save format is:
+- `Story` stores the mission name (default `"No_Mission"`), the chapter number `MissionNum` (0...42), `delta_worth` (the wealth required for the next chapter) and `ship_bought`. The save format is:
 
   ```
   [StoryInfo]
@@ -104,9 +104,9 @@ Details of the mission state machine: [content_mission_script.md](content_missio
 ## Random missions and populators
 
 - When a player accepts a job, the base controller reads the mission type from the offer (`mission_type = DestroyMission` in `mbases.ini`). It can also restore a job from `[RandomMission]` in a save. `CRandomMissionGenerator` builds the offer from a tree of `DecisionNode` and `DataNode` entries. `CDestroyMission` then runs state machines for the encounter, ships, solars and loot. Story missions instead run scripted `[Trigger]` sections.
-- **SpacePop** handles only `0x16` (tradelane), `0x20` (heartbeat), `0x36` (player launch) and `0x3B` (system change). The tick walks the live systems and zones. For each zone that has loaded `EncounterParameters` and is not yet saturated, it builds a formation: zone selection over three rings (10 m, 2000 m, 4000 m) and three spawn passes. The "population enabled" flag defaults to `true`.
+- **SpacePop** handles only `0x16` (trade lane), `0x20` (heartbeat), `0x36` (player launch) and `0x3B` (system change). The tick walks the live systems and zones. For each zone that has loaded `EncounterParameters` and is not yet saturated, it builds a formation: zone selection over three rings (10 m, 2,000 m, 4,000 m) and three spawn passes. The "population enabled" flag defaults to `true`.
 - Encounter data is in `universe\systems\<sys>\<sys>.ini`, section `[EncounterParameters]` (`nickname`, `filename = missions\encounters\*.ini`). The file contains `[EncounterFormation]` (`ship_by_class`, `pilot_job`, `formation_by_class`, `behavior`, `arrival`, `permutation`) and `[Creation]`. The names of ship, pilot and formation classes are resolved in the tables that GameSupport loads.
-- **BasePop** chooses the NPCs of a room on message `0x29`. It uses the GF placement names such as `zg\npc\m\a\…` and the faction pool in `mbases.ini` to assemble characters (roles `trader`, `shipdealer`, `equipment`, `bartender`). On `0x2A` it destroys them.
+- **BasePop** fills a room on message `0x29` (LOCATION_ENTER). It uses the placements whose path contains `zg`, `npc`, a part starting with `m`, and `a` (in this order, any case), and takes the characters from the faction pool in `mbases.ini`, with the `GF_NPC` nickname as role. On `0x2A` it destroys them. The bartender and dealer roles (`trader`, `shipdealer`, `equipment`, `bartender`) are `[mRoom] fixture` characters that GameSupport creates at BASE_ENTER.
 
 ## GameSupport data
 
@@ -151,7 +151,7 @@ Except for `CChapterMission`, each class of the original is one class in the dec
 
 | TU | Addresses | Subsystem | `src/Game/Content/` |
 |---|---|---|---|
-| 0–14 | `06ea1000`–`06ea5c10` | `GenericMission`, `Mission_01a` … `Mission_13` | `StoryMissions.cpp`, `StaticIDs.h` |
+| 0–14 | `06ea1000`–`06ea5c10` | `GenericMission`, `Mission_01a` ... `Mission_13` | `StoryMissions.cpp`, `StaticIDs.h` |
 | 15, 16 | `06ea5c10`–`06ea7750` | `Story`, `StoryLauncher` | `Story.cpp`, `StoryLauncher.cpp` |
 | 17, 22 | `06ea7750`–`06eb2670`, `06ed3d90`–`06ed4220` | `mbases.ini` base, GF_NPC records, ranks | `BaseDB.*`, `BarCharacters.*`, `BaseNpcRecords.cpp` |
 | 18, 52 | `06eb2670`–`06eb3ec0`, `06f5a2e0`–`06f5c760` | `BasePop`, `SpacePop` | `BasePop.*`, `SpacePop.*` |
@@ -170,7 +170,7 @@ Except for `CChapterMission`, each class of the original is one class in the dec
 | 34 | `06f00670`–`06f03fa0` | GenericScripts, `GCS_Exclusions` | `GenericScripts.*` |
 | 35 | `06f03fa0`–`06f056d0` | loot properties | `LootProps.*`, `MissionVendorOffers.*` |
 | 36 | `06f056d0`–`06f05d00` | `StateMachine` message router | `ContentMessageRouter.*` |
-| 37 | `06f05d00`–`06f0e000` | guides (`MB_DOCKGUIDE`, `goto`, `patrol_path`, …) | `Guides.*`, `GotoGuides.cpp`, `PatrolGuides.cpp` |
+| 37 | `06f05d00`–`06f0e000` | guides (`MB_DOCKGUIDE`, `goto`, `patrol_path`, ...) | `Guides.*`, `GotoGuides.cpp`, `PatrolGuides.cpp` |
 | 38 | `06f0e000`–`06f24080` | mission object: `HandleMessage`, `CMissionObject::LoadMission`, saving | `MissionObject.*`, `MissionObjectLoad.cpp`, `MissionObjectSpawn.cpp`, `MissionPlayer.cpp`, `MissionNNPath.*`, `MissionObjective.*`, `MissionObjectSave.cpp` |
 | 39 | `06f24080`–`06f24670` | data path (`pub::GetDataPath`) | `DataPath.cpp` |
 | 40 | `06f24670`–`06f28f60` | `[ObjList]` directives | `MissionObjList.*`, `ObjListDirective.h` |
@@ -184,7 +184,7 @@ Except for `CChapterMission`, each class of the original is one class in the dec
 | 50 | `06f56f50`–`06f57cb0` | NPC ship base (directives, damage) | `ContentShipBase.*` |
 | 54 | `06f6b840`–`06f6fa90` | access/docking control (`dock_disallowed`) | `DockQueues.*` |
 | 53 | `06f5c760`–`06f6b840` | `SpaceSupport`, docking queues, spawn, voices | `SpaceSupport.*`, `DockQueues.*`, `DockLaunchQueue.*`, `ShipFormations.*`, `GateLocks.*`, `NpcShipEventList.*`, `SpawnPlacement.*`, `SpacePaths.*`, `Voices.*` |
-| 55 | `06f6fa90`–`06f6fd90` | tradelane requests | `TradelaneRequests.*` |
+| 55 | `06f6fa90`–`06f6fd90` | trade lane requests | `TradelaneRequests.*` |
 | 56 | `06f6fd90`–`06f70dd0` | combat reputation | `CombatReputation.*` |
 | 57, 61 | `06f70dd0`–`06f71fc0`, `06f84060`–`06f94d10` | random mission automata and runtime | `RandomMissionRuntime.*`, `RandomMissionMachine.*`, `RandomMissionTriggers.cpp`, `RandomMissionVignette.cpp`, `RandomMissionOffer.h` |
 | 58, 64 | `06f71fc0`–`06f802b0`, `06fa75c0`–`06fa9000` | `SystemInfo`, zones, shared STL helpers | `SystemInfo.*`, `SystemInfoTradeLanes.cpp`, `TradeLane.h`, `SystemZoneEnumerator.*` |

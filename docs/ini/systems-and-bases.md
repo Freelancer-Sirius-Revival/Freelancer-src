@@ -60,7 +60,7 @@ Repeating an ID replaces its parameters in the same slot. Each zone copies the p
 
 Two independent passes read every `[Object]` section.
 
-**Pass A: jump gates, jump holes and trade-lane rings** (`LoadFromReader`, [SystemInfo.cpp:55](../../src/Game/Content/Universe/SystemInfo.cpp#L55)). The loader reads keys in file order. If `archetype` names anything other than a ring, gate or hole, this pass skips the remaining keys and omits the object.
+**Pass A: jump gates, jump holes and trade lane rings** (`LoadFromReader`, [SystemInfo.cpp:55](../../src/Game/Content/Universe/SystemInfo.cpp#L55)). The loader reads keys in file order. If `archetype` names anything other than a ring, gate or hole, this pass skips the remaining keys and omits the object.
 
 | Key | Type | Default | Meaning |
 |---|---|---|---|
@@ -70,7 +70,7 @@ Two independent passes read every `[Object]` section.
 | `archetype` | string | none | `Trade_Lane_Ring`, `jumpgate` or `jumphole` (case-insensitive). Others end the section. A ring is recorded with nickname, position, rotation, `prev_ring`, `next_ring`, `reputation`; a gate or hole as a jump (type 1 / 2) with `goto`. |
 | `prev_ring`, `next_ring` | string | 0 | Neighbouring ring nicknames. `BuildTradeLanes` chains the rings into lanes along them, in order from the `prev_ring` end to the `next_ring` end. A fully loaded system replaces these lanes with lanes built from the live ring objects (`RebuildTradeLanes`). |
 | `goto` | string system, string object | 0, 0 | Destination system nickname (value 0) and destination object nickname (value 1). |
-| `reputation` | string | uninitialised in retail | Reputation group nickname of the ring. Read and stored; no code uses it. |
+| `reputation` | string | uninitialised in the original | Reputation group nickname of the ring. Read and stored; no code uses it. |
 
 **Pass B: solar NPCs** (`LoadSolarNpcs`, [SystemInfo.cpp:311](../../src/Game/Content/Universe/SystemInfo.cpp#L311), keys in [SolarNpc.cpp:21](../../src/Game/Content/NPCs/SolarNpc.cpp#L21)). A solar object becomes an NPC when it has a `nickname` and at least one of: a `behavior`, a `base`, a docking target on the object itself, a `reputation`, or a `msg_id_prefix`.
 
@@ -81,7 +81,7 @@ Two independent passes read every `[Object]` section.
 | `reputation` | string | -1 | Reputation group nickname. When the object exists in space, the NPC sets the affiliation of the object's reputation to this group (`CSolarNpcReputation`). The `behavior` state graph is installed only on an NPC with a reputation. |
 | `pilot` | id | none | Pilot personality id ([ai-and-encounters.md](ai-and-encounters.md#1-pilot-personalities-missionspilots_populationini-missionspilots_storyini)); applied only if that pilot exists. |
 | `behavior` | string | -1 | Leader state graph name from `AI\state_graph.db` (case-insensitive); unknown names give -1, which stops the NPC from receiving an AI state. |
-| `msg_id_prefix` | string | empty | Comm message prefix (at most 63 characters). |
+| `msg_id_prefix` | string | empty | A non-empty value makes the object a solar NPC. The value itself is stored but no code reads it: voice lines about a jump gate use the target system's `msg_id_prefix` from `universe.ini`, and voice lines about a base use the `[MBase]` `msg_id_prefix`. At most 63 characters. |
 
 ### 3.4 Zone sections (`SystemZoneEnumerator.cpp` and `ZonePopulation.cpp`)
 
@@ -89,7 +89,7 @@ Two independent passes read every `[Object]` section.
 
 | Key | Type | Default | Meaning / allowed values |
 |---|---|---|---|
-| `nickname` | string | none | `CreateID(value 0)` gives the zone ID. Two **case-sensitive** substring checks (`strstr`) affect the zone. `Tradelane` marks a trade-lane zone only for `BOX` (shape code 3) with both x and y sizes below one tenth of the z size. Otherwise `vignette` marks the zone lawful, unless it is an exclusion zone (`property_flags` bit 65536 or 131072, or `exclusion` in the nickname in any letter case). The original also marks exclusion zones lawful ([GA-055](../retail_bugs_fixed.md#ga-055), server-side only, always active). |
+| `nickname` | string | none | `CreateID(value 0)` gives the zone ID. Two **case-sensitive** substring checks (`strstr`) affect the zone. `Tradelane` marks a trade lane zone only for `BOX` (shape code 3) with both x and y sizes below one tenth of the z size. Otherwise `vignette` marks the zone lawful, unless it is an exclusion zone (`property_flags` bit 65536 or 131072, or `exclusion` in the nickname in any letter case). The original also marks exclusion zones lawful ([GA-055](../retail_bugs_fixed.md#ga-055), server-side only, always active). |
 | `path_label` | string label, ints | none | Patrol/trade path label: value 0 the label id, values 1.. path indices (duplicates removed, first-seen order). The zone then belongs to a path. |
 | `usage` | list of words | 0 | `trade` (flag 0x10) and `patrol` (flag 0x01), case-insensitive, any number of values; other words are ignored. Applies to the zone's path label. |
 | `mission_eligible` | bool | false | Copied to the path (`PatrolPath::MissionEligible`). Read and stored; no code uses it. |
@@ -109,7 +109,7 @@ Population keys (read only when encounters are loaded; any of them marks the zon
 | `faction` (after `encounter`) | string, float | none | Directly following lines `faction = group, weight` are consumed by the preceding `encounter` key (the first non-`faction` line ends the run and is processed normally). They give the encounter its faction weights. |
 | `density_restriction` | int, id | none | Repeatable; maximum count (value 0) of ships of a type (value 1, hashed id) allowed near the zone. |
 | `population_additive` | bool | true | `true` makes the zone a spawn candidate for a player outside it: within `[SpacePop] near_zone_distance` (2,000 m) of the player, or within 4,000 m in the player's view cone (`CollectSpacePopZones`). `false` makes the zone spawn only for players inside it. |
-| `tradelane_attack` | float | 0 | Trade-lane attack probability for the zone, written as a percentage (stored divided by 100). |
+| `tradelane_attack` | float | 0 | Trade lane attack probability for the zone, written as a percentage (stored divided by 100). |
 | `max_battle_size` | int | 0 | While a player is in combat, the zone spawns an encounter for that player only while the player has fewer hostile contacts than this (`EncounterParameters::Spawn`). The default 0 means no spawns during combat. |
 | `relief_time` | float | 15 | Seconds after a player's combat ends before the zone spawns an encounter for that player again (`EncounterParameters::Spawn`). Forced to 0 if `repop_time` is negative at that moment. |
 
@@ -188,7 +188,7 @@ fixture = example_npc, placement_name, fidget_script, role
 |---|---|---|---|
 | `local_faction` | string | -1 | Reputation group nickname of the base's local faction. The first talk with a bar character that is not a bartender or shopkeeper plays script segment `D07AG` when the character's affiliation is this group, otherwise `D07BG` (`GenericScripts.cpp`). |
 | `diff` | int | 10 | Read and stored; no code uses it. |
-| `msg_id_prefix` | string | empty | Comm message prefix. |
+| `msg_id_prefix` | string | empty | Voice-line name of the base, such as `gcs_refer_base_Li01_01_Base`. NPC voice lines that name the base as a place play `<prefix>-` (separator [`[Comm] base_name_separator`](decomp_extended.md#comm)). Only a base with a non-empty value lets its station or capital ship hail population NPC ships that come within 2,500 m. At most 63 characters. |
 
 ### 5.2 `[BaseFaction]` (pass 1)
 
@@ -209,13 +209,13 @@ fixture = example_npc, placement_name, fidget_script, role
 
 Source: [BaseDB.cpp:52](../../src/Game/Content/Bases/BaseDB.cpp#L52).
 
-Define one base character per section. The loader keeps the first definition of each nickname, including incomplete records. A complete record needs `nickname`, `voice`, `individual_name` and a body supplied by `body` or `base_appr`. Use the [character appearance keys](missions-support.md#specific_npcini) plus the keys below.
+Define one base character per section. The loader keeps the first definition of each nickname. A record without nickname, body, voice or individual_name is left out with an error line. A complete record needs `nickname`, `voice`, `individual_name` and a body supplied by `body` or `base_appr`. Use the [character appearance keys](missions-support.md#specific_npcini) plus the keys below.
 
 | Key | Type | Default | Meaning |
 |---|---|---|---|
 | `misn` | string, float, float | none | Repeatable mission offer: value 0 mission type text (stored, not validated here), values 1 and 2 minimum and maximum difficulty, each clamped to `0..[RandomMission] max_difficulty` (default 100 in [decomp_extended.md](decomp_extended.md#randommission)). |
 | `bribe` | string, int, int | none | Repeatable. Value 0 reputation group nickname, value 1 cost, value 2 text id. Dropped if the group is unknown or the cost is 0. Offered while the player's standing with the group is below `[Bar] bribe_target_reputation` (default 0.6; [BaseNpcRecords.cpp:64](../../src/Game/Content/Bases/BaseNpcRecords.cpp#L64)). |
-| `know` | int, int, int, int | none | Repeatable. Value 0 and value 1 are resource ids (value 1 is also the key under which the player's "already heard" record is kept), value 2 the price, value 3 the required reputation tier 0-3. Dropped when value 3 is 4 or more ([BaseNpcRecords.cpp:95](../../src/Game/Content/Bases/BaseNpcRecords.cpp#L95)). |
+| `know` | int, int, int, int | none | Repeatable. Value 0 and value 1 are resource ids (value 1 is also the key under which the player's "already heard" record is kept), value 2 the price, value 3 the required reputation tier 0–3. Dropped when value 3 is 4 or more ([BaseNpcRecords.cpp:95](../../src/Game/Content/Bases/BaseNpcRecords.cpp#L95)). |
 | `rumor`, `rumor_type2` | string, string, int, ints... | none | Repeatable (both keys give the same record kind). Value 0 and value 1 are mission-stage names (first and last stage in which the rumour is told), value 2 the required reputation tier, values 3.. rumour ids (the decomp stores at most 8). Stage names are matched case-insensitively against a table of 42 named stages (`base_0_rank`, `mission_01a_loaded`, `mission_01a_accepted`, ... `freetime_NN_MM`, ... `mission_end`; slot 6 unused, followed by a null terminator); an unknown name keeps the previous value. Tier values index a four-entry threshold table (`[Bar] rumor_reputation_level_0..3`, defaults 0.0, 0.2, 0.4, 0.6) and are not validated ([BaseNpcRecords.cpp:105](../../src/Game/Content/Bases/BaseNpcRecords.cpp#L105), table at [ContentStageNames.cpp:9](../../src/Game/Content/Core/ContentStageNames.cpp#L9)). |
 | `room` | string | none | Repeatable; a room (location) nickname of this base (`FindLocation`) where the character may appear. |
 
@@ -224,7 +224,7 @@ Define one base character per section. The loader keeps the first definition of 
 | Key | Type | Default | Meaning |
 |---|---|---|---|
 | `nickname` | string | none | Location nickname of the room inside the base (`FindLocation`). A room whose id resolves to nothing is dropped. |
-| `character_density` | int | 0 | Number of characters placed in the room. |
+| `character_density` | int | 0 | Maximum number of the player's characters in the room, fixtures included. BasePop fills the room up to it, one per free `Zg/NPC/m.../A` placement. |
 | `fixture` | string npc, string placement, string fidget, string role | none | Repeatable. Use `fixture = npc, placement, fidget, role`. Define the `[GF_NPC]` **before** the fixture and the placement in the room file. The loader skips fixtures missing either definition. Leave `fidget` empty for a random script. RTC scripts match the free-text role, such as `bartender` or `trader`. The loader does not validate it. |
 
 ---
@@ -240,11 +240,11 @@ Read by `LoadNewsItems` ([BaseSupport.cpp:158](../../src/Game/Content/Bases/Base
 | `breaking` | flag | off | Presence alone sets the "breaking" flag; no value is read. |
 | `autoselect` | flag | off | Presence alone sets the "autoselect" flag. |
 | `icon` | string | category 0 | `critical` (1), `world` (2), `mission` (3), `system` (4), `faction` (5), `universe` (6); other text leaves the category. |
-| `category` | int | none | Resource id of the mad-lib template stored in the item's headline slot (first parameter only). |
-| `headline` | int | none | Resource id of a mad-lib template stored in the item's text slot. |
-| `text` | int, ints... | none | Value 0 the mad-lib resource id, the following values the string ids appended to it (stored in the item's audio-text slot). |
-| `logo` | string | none | Logo texture name (allocated once; not validated). |
-| `audio` | string | none | Audio name. |
+| `category` | int | none | Resource ID of the item's category text (first value only). Stored and sent to the client. The news window does not show it. |
+| `headline` | int | none | Resource ID of the headline shown in the news window's list. |
+| `text` | int, ints... | none | The article text. Value 0 is the resource ID of the text, and each following value is the ID of a string appended to it. |
+| `logo` | string | `genericnews` | Texture name in `Interface\NeuroNet\NewsVendor\NewsVendor.txm`, shown in the news vendor's picture panel while the item is selected. Not validated. |
+| `audio` | string | none | Hashed with `CreateID` and sent to the client with the item. No code uses it (stock files write `audio = true`). |
 
 ---
 

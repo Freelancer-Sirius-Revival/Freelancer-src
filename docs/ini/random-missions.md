@@ -72,7 +72,7 @@ Killable solar objects the generator may place, selected by faction, solar type,
 | Key / entry | Values (positional) | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|---|
 | `nickname` (in `[KillableSolar]`) | 0 | id | empty | Entry id. **Required**: an entry with no nickname is dropped. | [RandomMissionLoot.cpp:262](../../src/Game/Content/RandomMissions/RandomMissionLoot.cpp#L262) |
-| `solar_type` | 0 | str | -1 | `big_solar`, `defensive_solar`, `killable_neutral`, `background_solar` (0-3). **Required** (an unset type drops the entry). | [L266](../../src/Game/Content/RandomMissions/RandomMissionLoot.cpp#L266) |
+| `solar_type` | 0 | str | -1 | `big_solar`, `defensive_solar`, `killable_neutral`, `background_solar` (0–3). **Required** (an unset type drops the entry). | [L266](../../src/Game/Content/RandomMissions/RandomMissionLoot.cpp#L266) |
 | `string_id` | 0 | int | 0 | Display name string id. | [L281](../../src/Game/Content/RandomMissions/RandomMissionLoot.cpp#L281) |
 | `faction` | 0...: faction nicknames or `all` | str | none | Factions that may use this solar; `all` (case-insensitive, value 0) = any. **Required** (an empty list without `all` drops the entry). | [L285](../../src/Game/Content/RandomMissions/RandomMissionLoot.cpp#L285) |
 | `archetype` | 0 | nick | 0 | Solar archetype. **Required** (0 drops the entry). | [L302](../../src/Game/Content/RandomMissions/RandomMissionLoot.cpp#L302) |
@@ -115,8 +115,8 @@ After reading the nodes, the generator builds the tree.
 
 | Key / entry | Values (positional) | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|---|
-| `node_id` | 0 | int | -1 | Id of the node (key of the table). | [RandomMissionGen.cpp:1029](../../src/Game/Content/RandomMissions/RandomMissionGen.cpp#L1029) |
-| `child_node` | 0 | int | none | Id of a child node. Repeatable; a decision node has two children (the first is followed for a `T` decision in a tree path, the second for `F`). The probability of the first child is `1 / child count` (the "first child chance" is not readable from the INI). | [L1034](../../src/Game/Content/RandomMissions/RandomMissionGen.cpp#L1034) |
+| `node_id` | 0 | int | -1 | ID of the node (key of the table). | [RandomMissionGen.cpp:1029](../../src/Game/Content/RandomMissions/RandomMissionGen.cpp#L1029) |
+| `child_node` | 0 | int | none | ID of a child node. Repeatable; a decision node has two children (the first is followed for a `T` decision in a tree path, the second for `F`). The probability of the first child is `1 / child count` (the "first child chance" is not readable from the INI). | [L1034](../../src/Game/Content/RandomMissions/RandomMissionGen.cpp#L1034) |
 | `implemented` | 0 | bool | true | `false` disables the node and its subtree. | [L1040](../../src/Game/Content/RandomMissions/RandomMissionGen.cpp#L1040) |
 | `nickname`, `documentation` | 0 | id | empty | Node name (both keys set the same field). The generator recognises the names `random_mission`, `destroy_solars_mission`, `assassinate_mission`, `destroy_ships_mission` and `loot_item_mission` (compared by `CreateID`) as the mission-type markers when it walks a path; other names are only documentation. | [L1045](../../src/Game/Content/RandomMissions/RandomMissionGen.cpp#L1045) |
 | `weight` | 0 | float | 1.0 | Relative weight when choosing a path through this node. A missing or zero weight becomes 1.0. | [L942](../../src/Game/Content/RandomMissions/RandomMissionGen.cpp#L942) |

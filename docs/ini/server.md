@@ -14,7 +14,7 @@ The dedicated server uses `FLServer.exe` for startup settings and `Server.dll` f
 
 ## `freelancer.ini` as read by `FLServer.exe`
 
-`CFLServerApp::ReadFreelancerINI` is called twice at start-up, first for `freelancer.ini` and then for `SrvLocal-freelancer.ini` (a missing file is silently skipped), so values in the second file override the first ([FLServerApp.cpp:599](../../src/FLServer/FLServerApp.cpp#L599), [reader L803](../../src/FLServer/FLServerApp.cpp#L803)). Only the sections below are read here; the rest of the file (`[Data]`, `[Initial MP DLLs]`, ...) is read later by `Server.dll`.
+`CFLServerApp::ReadFreelancerINI` is called twice at startup, first for `freelancer.ini` and then for `SrvLocal-freelancer.ini` (a missing file is silently skipped), so values in the second file override the first ([FLServerApp.cpp:599](../../src/FLServer/FLServerApp.cpp#L599), [reader L803](../../src/FLServer/FLServerApp.cpp#L803)). Only the sections below are read here; the rest of the file (`[Data]`, `[Initial MP DLLs]`, ...) is read later by `Server.dll`.
 
 | Section | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|---|
@@ -25,7 +25,7 @@ The dedicated server uses `FLServer.exe` for startup settings and `Server.dll` f
 | `[Server]` | `death_penalty` | - | - | The original and the decomp ignore `death_penalty`. The commented `name` and `description` keys in `bin\freelancer.ini` also have no effect. Set those values in the startup dialog. | [L847](../../src/FLServer/FLServerApp.cpp#L847) |
 | `[Resources]` | `DLL` | str (whole value) | none | Resource DLL loaded with `LoadLibraryA` and registered for string lookup (`AddResourceDll`). Repeated keys load several. | [L854](../../src/FLServer/FLServerApp.cpp#L854) |
 
-### Other start-up configuration that is not INI
+### Other startup configuration that is not INI
 
 * **Command line** ([FLServerCommandLineInfo.cpp:48](../../src/FLServer/FLServerCommandLineInfo.cpp#L48)). Start each switch with `-` or `/`. Letters are case-insensitive. The server logs and ignores invalid values.
 
@@ -37,12 +37,12 @@ The dedicated server uses `FLServer.exe` for startup settings and `Server.dll` f
   | `S` | decimal level | Log level, accepted range 1..7 (default 4). |
   | `M` | decimal | Maximum lines kept in the console, 1..100000 (default 100000). |
   | `T` | decimal | Lines trimmed when the console is full, 1 .. `M`-1 (default 200). |
-  | `H` | float | Server update rate in updates per second, accepted range 1..60; stored as the period `1/rate` (default period 0.05 s, i.e. 20 per second). |
+  | `H` | float | Server update rate in updates per second, accepted range 1..60; stored as the period `1/rate` (default period 0.05 s, that is, 20 per second). |
   | `E` | one character | Add a log category. |
   | `X` | `+` (or none) / `-` | Unmask / mask FPU exceptions (default masked). |
-  | `C` | none | Accept the saved server configuration without showing the start-up dialog. (Also falls through into the "unknown switch" message, as in the original.) |
+  | `C` | none | Accept the saved server configuration without showing the startup dialog. (Also falls through into the "unknown switch" message, as in the original.) |
 
-* **`FLServer.cfg`** in the user-data directory is a **binary** file written by the start-up dialog (version 3; server name, description, password as wide strings, flags for new players / internet reporting / PvP, `MaxPlayers` int). Values: max players 1..128 (dialog default 16), server name up to 32 characters, description up to 128, password up to 16 ([ServerConfigDlg.cpp:63](../../src/FLServer/ServerConfigDlg.cpp#L63)). It is not an INI file.
+* **`FLServer.cfg`** in the user-data directory is a **binary** file written by the startup dialog (version 3; server name, description, password as wide strings, flags for new players / internet reporting / PvP, `MaxPlayers` int). Values: max players 1..128 (dialog default 16), server name up to 32 characters, description up to 128, password up to 16 ([ServerConfigDlg.cpp:63](../../src/FLServer/ServerConfigDlg.cpp#L63)). It is not an INI file.
 * **`motd.dat`** in the user-data directory: UTF-16 text (at most 0x13FF characters) shown to players on login; read by the server thread ([FLServerApp.cpp:366](../../src/FLServer/FLServerApp.cpp#L366)).
 
 ---
@@ -62,7 +62,7 @@ Source: [IServerImpl.cpp:755](../../src/Game/Server/IServerImpl.cpp#L755).
 
 | Key | Type | Default | Meaning | Source |
 |---|---|---|---|---|
-| `initial_world` | str (whole value, up to 259 chars) | empty | File name of the initial world, relative to the data directory (`bin\freelancer.ini` uses `InitialWorld.ini`). The first occurrence wins; later ones are ignored. Used by `Server_LoadWorldState` (multiplayer start-up) and by the restart-file creation (see below). | [L762](../../src/Game/Server/IServerImpl.cpp#L762) |
+| `initial_world` | str (whole value, up to 259 chars) | empty | File name of the initial world, relative to the data directory (`bin\freelancer.ini` uses `InitialWorld.ini`). The first occurrence wins; later ones are ignored. Used by `Server_LoadWorldState` (multiplayer startup) and by the restart-file creation (see below). | [L762](../../src/Game/Server/IServerImpl.cpp#L762) |
 
 ### `[Initial SP DLLs]` and `[Initial MP DLLs]`
 
@@ -141,7 +141,7 @@ Source: [Fuse.cpp:261](../../src/Game/Common/Archetypes/Fuse.cpp#L261).
 |---|---|---|---|---|
 | `name` | id (whole value) | 0 | Fuse nickname. | [L271](../../src/Game/Common/Archetypes/Fuse.cpp#L271) |
 | `lifetime` | float | -1.0 | Duration of the fuse in seconds; the burn position advances by `dt / lifetime`. Not validated (a value of 0 or less is used as is). | [L273](../../src/Game/Common/Archetypes/Fuse.cpp#L273) |
-| `death_fuse` | bool | false | While a death fuse burns on an object, `CSrvEqObj` does not let world damage destroy or detach the object's collision groups. | [L275](../../src/Game/Common/Archetypes/Fuse.cpp#L275) |
+| `death_fuse` | bool | false | While a death fuse burns on an object, hits from the world (collision, gun, missile, mine, explosion, zone damage) destroy neither the object nor its collision groups. Fuse damage still does. | [L275](../../src/Game/Common/Archetypes/Fuse.cpp#L275) |
 
 ### Keys of every action section
 

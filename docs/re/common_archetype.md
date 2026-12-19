@@ -18,9 +18,9 @@ Root                      base record (nickname, DA_archetype, type, hit_pts, ma
  ├─ Equipment             volume, use_count, units_per_container, lootable, ...
  │   ├─ LootCrate, Commodity, Power, Engine, Scanner, Light, Tractor, Armor, RepairDroid,
  │   │  RepairKit, ShieldBattery, TradeLaneEquip, AttachedFX/InternalFX
- │   ├─ AttachedEquipment → Launcher → Gun; MineDropper, CounterMeasureDropper,
+ │   ├─ AttachedEquipment -> Launcher -> Gun; MineDropper, CounterMeasureDropper,
  │   │                      ShieldGenerator, Thruster, CloakingDevice, CargoPod, Shield
- │   └─ Projectile → Munition, Mine, CounterMeasure
+ │   └─ Projectile -> Munition, Mine, CounterMeasure
  ├─ Asteroid, DynamicAsteroid   (in the database under Root, not under Equipment)
  └─ Simple                ("simple" explosion/effect objects)
 MotorData                 not a Root: nickname, accel, lifetime, delay (separate database)

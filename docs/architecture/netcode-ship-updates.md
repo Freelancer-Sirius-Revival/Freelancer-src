@@ -38,7 +38,7 @@ This guide documents the multiplayer position updates of ships: when the owner's
 | Prediction on the receiver | [[CRemotePhysicsSimulation]], [[CDeadReckonedVector]] | none |
 | Start position of the server's copy at launch | [[Server::IServerImpl::PlayerLaunch]], [[LaunchPathStart]] | [GA-211](../retail_bugs_fixed.md#ga-211): the copy starts where the client starts the launch path. |
 
-The three fixes are always active and change no packet. CB-137 and CB-202 are also fixed by FLSharp in [Freelancer HD Edition](../hd_edition.md). None of this code runs in single player.
+The three fixes are always active and change no packet. CB-137 and CB-202 are also fixed by FLSharp in [Freelancer: HD Edition](../hd_edition.md). None of this code runs in single player.
 
 ## Player and NPC simulation ownership
 
@@ -72,7 +72,7 @@ sequenceDiagram
 
 ## UPDATEOBJECT packet layout
 
-The client passes an [[SPObjUpdateInfo]] to `IServer::SPObjUpdate`. `RemoteServer.dll` serializes it with [[CUpdateObjectPacket::Encode]] into 28 bytes.
+The client passes an [[SPObjUpdateInfo]] to `IServer::SPObjUpdate`. `remoteserver.dll` serialises it with [[CUpdateObjectPacket::Encode]] into 28 bytes.
 
 | Field | Content | On the wire |
 |---|---|---|
@@ -85,6 +85,16 @@ The client passes an [[SPObjUpdateInfo]] to `IServer::SPObjUpdate`. `RemoteServe
 | `Timestamp` | seconds since the client created the ship, the sum of its frame times | a float, 4 bytes |
 
 The original client never writes `ThrottleBits`, so the field holds stack contents, in practice 0, and other clients set the ship's throttle and engine effects to that value. The decomp sends the ship's throttle ([CB-137](../retail_bugs_fixed.md#cb-137)).
+
+Throttle bytes of the decomp client's UPDATEOBJECT packets after a launch from Planet Manhattan ([mp_launch_handover.ini](../../tools/harnesses/fl_probe/scenarios/mp_launch_handover.ini), evaluated by [launch_handover.py](../../tools/harnesses/fl_probe/launch_handover.py)):
+
+| Ship's throttle | Throttle byte |
+|---|---:|
+| 0, on the launch path | 0 |
+| 1, set by the game at the end of the launch path | 127 |
+| 0.5, lowered by holding S (`USER_DEC_THROTTLE`) for 0.5 s | 63 |
+| 0.5 with engine kill on | 0 |
+| 0.5 after engine kill is switched off | 63 |
 
 The server sends the same layout ([[CommonUpdateObjectInfo]]) to clients. In a forwarded player update `Timestamp` is the owner's clock. In an NPC update it is the clock of the receiving player's [[CObserver]], which starts when the player enters the system. A receiver compares timestamps only between samples of the same object.
 
@@ -280,7 +290,7 @@ The server runs the same prediction in each observer ([previous section](#/guide
 
 ### Test capture: one position report per second
 
-The probe setting `hold_updates = 1.0` exists only in the test harness. It drops every outgoing `UPDATEOBJECT` sent less than 1 s after the last one that went out. The client does not detect the drop and feeds the dropped sample to its own prediction, so it does not send the update again. The second run uses the same steering inputs with normal timing.
+The probe setting `hold_updates = 1.0` exists only in fl_probe. It drops every outgoing `UPDATEOBJECT` sent less than 1 s after the last one that went out. The client does not detect the drop and feeds the dropped sample to its own prediction, so it does not send the update again. The second run uses the same steering inputs with normal timing.
 
 | Run | Distance between client position and server's copy after 5 s of steering |
 |---|---|
@@ -305,7 +315,7 @@ recipe: tools/harnesses/fl_probe/scenarios/scene_netcode_trailing.ini
 - **Prediction during gaps.** Without a new sample the receiver continues the last fitted velocity and acceleration, and the acceleration term grows with the square of the time. The next sample starts a correction.
 - **Bandwidth limit.** When a client's link saturation reaches 0.9, the server defers the remaining updates and creations to the next tick.
 
-The probe step `receive_delay` exists only in the test harness. It delays every message the client receives by 250 ms, so the client draws an NPC from samples that are 250 ms old while the server's NPC has moved on.
+The probe step `receive_delay` exists only in fl_probe. It delays every message the client receives by 250 ms, so the client draws an NPC from samples that are 250 ms old while the server's NPC has moved on.
 
 :::media media/netcode-ship-updates/latency_pair.png
 caption: One NPC with its position on the client (cyan circle) and on the server (orange square). Left, local connection: 2.5 m apart. Right, every received message delayed by 250 ms: 20.6 m apart.
@@ -326,16 +336,11 @@ recipe: tools/harnesses/fl_probe/scenarios/scene_netcode_views.ini
 
 ### Launch path at docking rings and stations
 
-[[Server::IServerImpl::PlayerLaunch]] reads the launch point from [[Server_GetLaunchPosition]], which calls [[CEqObj::LaunchPos]] on the first dockable object of the base. It subtracts the ship's `HpMount` offset and sends the result in `LAUNCH`. The client runs [[CLaunchAction::Start]].
-
-| Launch object | Client | Start position of the ship |
-|---|---|---|
-| Docking ring (the rings of planets) | [[CLaunchAction::do_simulation_controller]] moves the ship along a straight path for 3 s, from 200 m/s slowing to 80 m/s, to 150 m ahead of the launch point. | 240 m behind the launch point, on the ship's z axis. A ring whose archetype has `docking_camera = 0` (none in the stock game) places the ship at the end of the path at once. |
-| Station berth, capital ship (Battleship Missouri is a station) | Gives the ship a launch directive; [[CLaunchBehavior::Update]] flies it out. | The launch point. |
+[[Server::IServerImpl::PlayerLaunch]] sends the launch point in `LAUNCH`, and the client moves the ship out with [[CLaunchAction]]. From a docking ring the ship starts 240 m behind the launch point and follows a 3 s path. From a station berth or a capital ship it starts at the launch point ([Launching from a base](#/guide/launching-from-a-base?section=launch-start-on-the-client)).
 
 ### GA-211: the server's copy starts at the launch point
 
-The original server creates its copy at the launch point, and [[CSrvGameObject::EnterSystem]] starts its remote correction there with timestamp 0. At a docking ring the client starts the ship 240 m behind that point, and its first update (0.033 s in the capture below) is still 233 m behind. [[CDeadReckonedVector::AddSample]] fits a velocity of about −7,000 m/s through these two samples.
+The original server creates its copy at the launch point, and [[CSrvGameObject::EnterSystem]] starts its remote correction there with timestamp 0. At a docking ring the client starts the ship 240 m behind that point, and its first update (0.033 s in the capture below) is still 233 m behind. [[CDeadReckonedVector::AddSample]] fits a velocity of about -7,000 m/s through these two samples.
 
 The server's copy moves about 190 m backwards within 0.1 s. The other clients receive the launch point in `CREATESHIP` and then the same update, so they draw the same backward movement. A launch from a station berth or a capital ship starts at the launch point and is not affected.
 
@@ -358,6 +363,25 @@ The probe records the first 3 s after a launch at Planet Manhattan and at Newark
 | Planet Manhattan's ring | Original (launch point) | 233.4 m behind (at 0.033 s) | 187–194 m in 0.1 s | 212–229 m | -7,008 m/s |
 | Planet Manhattan's ring | Decomp (start of the launch path) | 6.6 m ahead | none | 11–22 m | 199 m/s |
 | Newark Station's berth | Both | at the start | none | 6–8 m | 0 m/s |
+
+Positions in the first 0.5 s after the server receives the first report at Planet Manhattan, in metres along the ship's forward axis from the first report's position. Each value is the last sample at or before that moment: every client frame for the client's ship, every server tick for the copy. Both runs use one build, with the fix switched off and on ([mp_launch_handover.ini](../../tools/harnesses/fl_probe/scenarios/mp_launch_handover.ini), evaluated by [launch_handover.py](../../tools/harnesses/fl_probe/launch_handover.py)).
+
+| ms after the first report | Client's ship | Server's copy, original | Server's copy, decomp |
+|---:|---:|---:|---:|
+| 0 | 0.0 | 233.4 | -6.6 |
+| 25 | 20.5 | 203.5 | 24.4 |
+| 50 | 27.0 | 171.6 | 32.3 |
+| 75 | 30.1 | 127.4 | 45.0 |
+| 100 | 36.5 | 42.9 | 48.7 |
+| 125 | 39.6 | 46.3 | 56.2 |
+| 150 | 45.9 | 53.2 | 61.0 |
+| 175 | 49.0 | 55.2 | 61.0 |
+| 200 | 55.2 | 61.1 | 64.4 |
+| 300 | 73.4 | 71.6 | 74.3 |
+| 400 | 91.1 | 92.0 | 93.0 |
+| 500 | 108.4 | 114.2 | 108.4 |
+
+The original copy starts at the launch point, 233.4 m ahead of the first report, and moves 190.5 m backwards within 100 ms. The decomp copy starts 6.6 m behind the first report and moves forward from the first tick.
 
 ## Single player
 

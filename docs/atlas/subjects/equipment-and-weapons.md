@@ -30,5 +30,5 @@ The ship's [[EquipManager]] stores each item as a [[CEquip]] instance created fr
 - DATA/EQUIPMENT/light_equip.ini [Light]: running light colours, bulb size and glow.
 - DATA/EQUIPMENT/st_equip.ini [ShieldGenerator] [Thruster]: shield generators and thrusters.
 - DATA/EQUIPMENT/misc_equip.ini [Power] [Scanner] [Tractor] [CounterMeasureDropper]: power plants, scanners, tractor beams and countermeasure droppers.
-- DATA/EQUIPMENT/select_equip.ini [Armor] [CargoPod] [Shield]: armor upgrades, cargo pods and the shield sub-objects.
+- DATA/EQUIPMENT/select_equip.ini [Armor] [CargoPod] [Shield]: armour upgrades, cargo pods and the shield sub-objects.
 - DATA/SHIPS/loadouts.ini [Loadout]: equipment assignments by hardpoint.

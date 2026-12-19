@@ -1,6 +1,6 @@
 ---
 title: Random missions and population
-summary: Zone encounters, NPC traffic and mission board offers.
+summary: Zone encounters, NPC traffic and job board offers.
 icon: fleet
 order: 8
 guides: [system-anatomy, npc-population, random-mission-spawn-fixes]

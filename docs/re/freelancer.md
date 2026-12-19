@@ -94,12 +94,12 @@ Source comments refer to several `.text` ranges that lack a separate function en
 |---|---|
 | `0x00412e41..0x0041353f` | `FontString` vt+0x24 `Paint` (clip by surface size, 1–2 pixel shadow, left/right string cropping) |
 | `0x00504e5e..0x00504faf` | head of the nebula load (`Nebula` vt[0] `Load`) up to the section loop |
-| `0x00534e5c..0x00534f43` | `IObjAffect` slot 16 — tractor onto a single target |
+| `0x00534e5c..0x00534f43` | `IObjAffect` slot 16: tractor onto a single target |
 | `0x00573eae..0x00573f75` | the `IntroFocus` driver: state exit/enter loop and polling |
 | `0x00574380..0x0057490c` | menu `EnterState`: prologue, case table, case 1 (TypeSelect column, entering SP) |
 | `0x00574fbe..0x00575293` | case 18: `PageCharacterSelectSingle` |
 | `0x005753ac..0x0057542f` | `TextMsgButton::SetFlagsE4E5`, `Init` |
-| `0x0059a69e..0x0059a75f` | `UIListBox` debug frame of slot 13 (unchanging `.bss` byte in retail; wired to `g_UIPageLayoutFrames` / `[Developer] menu_layout_frames` in the decomp) |
+| `0x0059a69e..0x0059a75f` | `UIListBox` debug frame of slot 13 (unchanging `.bss` byte in the original; wired to `g_UIPageLayoutFrames` / `[Developer] menu_layout_frames` in the decomp) |
 | `0x005a1cb8..0x005a1d3f` | `TextWin::SetFont` |
 | `0x005b089a..0x005b09af` | `g_FatalErrorFn` handler |
 | `0x005b8220..0x005b82cf` | not code: 11 `DIOBJECTDATAFORMAT` records from `dinput8.lib` |

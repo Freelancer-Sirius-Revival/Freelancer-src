@@ -23,7 +23,7 @@ External equipment uses a hardpoint. Attached items also have their own model. I
 - [[CEAttachedFX]] (effect): an effect on a hardpoint.
 - [[CELightEquip]] (effect): a running light on a hardpoint.
 - [[CInternalEquip]] (cargo): the base of equipment inside the hull, without a hardpoint.
-- [[CEArmor]] (shield): scales hull hit points using `hit_pts_scale` from the armor archetype.
+- [[CEArmor]] (shield): scales hull hit points using `hit_pts_scale` from the armour archetype.
 - [[CECargo]] (cargo): a stack of a commodity or item in the hold.
 - [[CEEngine]] (engine): a physics controller that applies thrust each step, with cruise.
 - [[CEInternalFX]] (effect): an internal effect, such as the ambient effects of asteroid fields.

@@ -51,11 +51,11 @@ Most modules copy the same routine to turn a value into a number (here called th
 3. Otherwise, if the text contains `x` or `X`, it is parsed with `strtoul(text, 0, 16)` (so `0x10` is read as hexadecimal 16).
 4. Otherwise it is parsed with the MSVCRT `atoi` (which wraps modulo 2^32 on overflow and returns 0 for text such as `Light`).
 
-There is no floating-point syntax: a value such as `1.5` reads as 1. Where a D3D state is float-typed, the value must be given as the raw IEEE-754 bit pattern in hexadecimal (the built-in defaults, e.g. `0x3F800000` for 1.0, are written that way). The sound reverb keys use a separate float parser (section 9.2). Implementations: [RP9.cpp](../../src/Engine/RP9/RP9.cpp#L306), [SoundManager.cpp](../../src/Engine/SoundManager/SoundManager.cpp#L199), [TextureLibrary.cpp](../../src/Engine/Shading/TextureLibrary.cpp#L49), [MaterialBatcher.cpp](../../src/Engine/Shading/MaterialBatcher.cpp#L361), [TriMesh.cpp](../../src/Engine/RendComp/TriMesh.cpp#L47), [AppearancePool.cpp](../../src/Engine/Alchemy/AppearancePool.cpp#L477), [Deformable.cpp](../../src/Engine/Deformable2/Deformable.cpp#L666).
+There is no floating-point syntax: a value such as `1.5` reads as 1. Where a D3D state is float-typed, the value must be given as the raw IEEE-754 bit pattern in hexadecimal (the built-in defaults, for example `0x3F800000` for 1.0, are written that way). The sound reverb keys use a separate float parser (section 9.2). Implementations: [RP9.cpp](../../src/Engine/RP9/RP9.cpp#L306), [SoundManager.cpp](../../src/Engine/SoundManager/SoundManager.cpp#L199), [TextureLibrary.cpp](../../src/Engine/Shading/TextureLibrary.cpp#L49), [MaterialBatcher.cpp](../../src/Engine/Shading/MaterialBatcher.cpp#L361), [TriMesh.cpp](../../src/Engine/RendComp/TriMesh.cpp#L47), [AppearancePool.cpp](../../src/Engine/Alchemy/AppearancePool.cpp#L477), [Deformable.cpp](../../src/Engine/Deformable2/Deformable.cpp#L666).
 
 ---
 
-## 2. Start-up sequence and the sections that drive it
+## 2. Startup sequence and the sections that drive it
 
 1. `DALib::Startup` loads the file (above) with `SetINIConfig(path, 0)`.
 2. `CFCOManager::LoadConfiguration` ([DACOM.cpp](../../src/Engine/DACOM/DACOM.cpp#L594)) reads `[DACOM]` and then loads the DLLs in `[Libraries]`. It runs once per process.
@@ -101,7 +101,7 @@ Read by `CSystemContainer::LoadSystemComponents` ([SystemContainer.cpp](../../sr
 
 The component that is created reads the `extra` text. The only component documented here that uses it is the render pipeline `DirectX9` (RP9): `DirectX9 = MySection` makes RP9 read its settings from `[MySection]`; without it the section is `RenderPipeline` ([RP9.cpp](../../src/Engine/RP9/RP9.cpp#L888)).
 
-Component names used in the files shipped with the game and in `bin/DACOM.INI` (the retail files name the Direct3D 8 pipeline `DirectX8`, the decomp's RP9 registers `DirectX9`): `DirectX9`, `TextureLibrary`, `MaterialLibrary`, `MaterialBatcher`, `SoundManager`, `SoundStreamer`, `Alchemy`, `VMeshLibrary`, `MaterialAnimation`, `FxRuntime`.
+Component names used in the files shipped with the game and in `bin/DACOM.INI` (the original files name the Direct3D 8 pipeline `DirectX8`, the decomp's RP9 registers `DirectX9`): `DirectX9`, `TextureLibrary`, `MaterialLibrary`, `MaterialBatcher`, `SoundManager`, `SoundStreamer`, `Alchemy`, `VMeshLibrary`, `MaterialAnimation`, `FxRuntime`.
 
 ---
 
@@ -147,10 +147,10 @@ The section name is `RenderPipeline` unless `[System]` says `DirectX9 = OtherNam
 
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
-| `DeviceId` | GUID text | `{00000000-0000-0000-0000-000000000000}` | Read (up to 127 characters) when the section name differs from the previously started one; the value is **not used afterwards** in the decomp. | [RP9.cpp](../../src/Engine/RP9/RP9.cpp#L2033) |
+| `DeviceId` | GUID text | `{00000000-0000-0000-0000-000000000000}` | Read when the section name differs from the previously started one; the value is **not used afterwards**, as in the original. | [RP9.cpp](../../src/Engine/RP9/RP9.cpp#L2033) |
 | `DeviceType` | string | `Hardware` | Read like `DeviceId`; **not used afterwards**. | same |
 | `DeviceTypeFallback` | int | 0 | Read like `DeviceId`; **not used afterwards**. | same |
-| `MGSDB` | path | empty | Hardware-quirk database (e.g. `FLConfigDatabase.txt`); up to 127 characters, used as written. An empty value skips the database. The file uses its own syntax, not INI. | [RP9.cpp](../../src/Engine/RP9/RP9.cpp#L2044) |
+| `MGSDB` | path | empty | Hardware-quirk database (for example `FLConfigDatabase.txt`); up to 127 characters, used as written. An empty value skips the database. The file uses its own syntax, not INI. | [RP9.cpp](../../src/Engine/RP9/RP9.cpp#L2044) |
 | `FPU_PRESERVE` | bool | 0 | Non-zero adds `D3DCREATE_FPU_PRESERVE` (0x2). | [RP9.cpp](../../src/Engine/RP9/RP9.cpp#L2058) |
 | `MULTITHREADED` | bool | 0 | Non-zero adds `D3DCREATE_MULTITHREADED` (0x4). | same |
 | `PUREDEVICE` | bool | 0 | Non-zero adds `D3DCREATE_PUREDEVICE` (0x10). | same |
@@ -255,7 +255,7 @@ Read by `ApplyAlchemyINIAndPools` ([AppearancePool.cpp](../../src/Engine/Alchemy
 | `FxParticleAppearance.poolSize` | int | 1000 | Maximum live particle-effect objects ("generates effects, not particles"). | [AppearancePool.cpp](../../src/Engine/Alchemy/AppearancePool.cpp#L554) |
 | `FxRectAppearance.poolSize` | int | 1000 | Rectangle particles. | [AppearancePool.cpp](../../src/Engine/Alchemy/AppearancePool.cpp#L559) |
 | `FxPerpAppearance.poolSize` | int | 1000 | Perpendicular-quad particles. | [AppearancePool.cpp](../../src/Engine/Alchemy/AppearancePool.cpp#L561) |
-| `FxMeshAppearance.poolSize` | int | 1000 | Mesh appearances (the retail comment: enough for all tradelane rings of a system). | [AppearancePool.cpp](../../src/Engine/Alchemy/AppearancePool.cpp#L563) |
+| `FxMeshAppearance.poolSize` | int | 1000 | Mesh appearances (the original comment: enough for all trade lane rings of a system). | [AppearancePool.cpp](../../src/Engine/Alchemy/AppearancePool.cpp#L563) |
 | `FxOrientedAppearance.poolSize` | int | 1000 | Oriented particles. | [AppearancePool.cpp](../../src/Engine/Alchemy/AppearancePool.cpp#L565) |
 | `FLDustAppearance.poolSize` | int | 1000 | Dust particles (custom appearance). | [AppearancePool.cpp](../../src/Engine/Alchemy/AppearancePool.cpp#L567) |
 | `FLBeamAppearance.poolSize` | int | 1000 | Beam segments (5 vertices and 24 indices each). | [AppearancePool.cpp](../../src/Engine/Alchemy/AppearancePool.cpp#L569) |
@@ -310,12 +310,12 @@ Read by `CMaterialLibrary::ParseMaterialMap` ([MaterialLibrary.cpp](../../src/En
 
 ### 12.4 `[TextureLibrary]`
 
-Read in the `CTextureLibrary` start-up ([TextureLibrary.cpp](../../src/Engine/Shading/TextureLibrary.cpp#L635)) with the retail integer parser. A comment in the original `DACOM.INI` states that the client's `PerfOptions.ini` overrides these settings (see [client-ui-config.md](client-ui-config.md)).
+Read in the `CTextureLibrary` startup ([TextureLibrary.cpp](../../src/Engine/Shading/TextureLibrary.cpp#L635)) with the retail integer parser. A comment in the original `DACOM.INI` states that the client's `PerfOptions.ini` overrides these settings (see [client-ui-config.md](client-ui-config.md)).
 
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
 | `TEXTURE_LOD_LOAD` | int | 1 | Texture level-of-detail load mode (generic slot 0). | [TextureLibrary.cpp](../../src/Engine/Shading/TextureLibrary.cpp#L656) |
-| `TEXTURE_LOD_LOAD_MIN` | int | 0 | Smallest LOD edge to load (generic slot 4), e.g. 128. | [TextureLibrary.cpp](../../src/Engine/Shading/TextureLibrary.cpp#L664) |
+| `TEXTURE_LOD_LOAD_MIN` | int | 0 | Smallest LOD edge to load (generic slot 4), for example 128. | [TextureLibrary.cpp](../../src/Engine/Shading/TextureLibrary.cpp#L664) |
 
 ### 12.5 `[TextureFormatMaps]` (optional)
 

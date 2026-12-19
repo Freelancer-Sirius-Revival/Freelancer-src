@@ -17,7 +17,7 @@ to: break;
 
 ## Active gun selection
 
-[[CHUDCamera::Update]] checks the input flag each frame. On the first frame it passes a null list, which selects all active launchers. Subsequent frames include only active guns with unguided ammunition, so holding the key doesn't exhaust the missile supply.
+[[CHUDCamera::Update]] checks the input flag each frame and passes a null list, which selects all active launchers, on the first frame. Later frames include only active guns with unguided ammunition, so holding the key does not exhaust the missile supply.
 
 :::excerpt CHUDCamera::Update
 from: if \(s_HUDFireChanged != 0\)
@@ -51,9 +51,9 @@ from: FireResult const result = launch->Fire
 to: return 1;
 :::
 
-## FIREWEAPON serialization
+## FIREWEAPON serialisation
 
-In multiplayer, [[RemoteServer::IServerImpl::FireWeapon]] in RemoteServer.dll creates and sends a [[CFireWeaponPacket]]. The encoder uses small, medium or full-size components for the aim point and omits the count byte for a single hardpoint.
+In multiplayer, [[RemoteServer::IServerImpl::FireWeapon]] in remoteserver.dll creates and sends a [[CFireWeaponPacket]]. The encoder uses small, medium or full-size components for the aim point and omits the count byte for a single hardpoint.
 
 :::excerpt CFireWeaponPacket::Encode
 from: stream.PutHeader\(\);
@@ -96,7 +96,7 @@ to: SPMunitionCollision\(info
 
 ## Server damage list
 
-[[Server::IServerImpl::SPMunitionCollision]] checks the report through [[AntiCheat::AcceptMunitionCollision]]. [[CStarSystem::MunitionCollision]] converts an accepted report to a [[MunitionImpact]] and records the cause and source in a [[DamageList]]. The target calculates and applies the damage.
+[[Server::IServerImpl::SPMunitionCollision]] checks the report through [[AntiCheat::AcceptMunitionCollision]]. [[CStarSystem::MunitionCollision]] converts an accepted report to a [[MunitionImpact]] and records the cause and source in a [[DamageList]], from which the target calculates and applies the damage.
 
 :::excerpt CStarSystem::MunitionCollision
 from: MunitionImpact impact;
@@ -105,7 +105,7 @@ to: target->ApplyDamageList\(damage\);
 
 ## Damage distribution
 
-[[CSrvEqObj::MunitionHit]] routes the munition's hull damage by the sub-object that was hit: the root, a group of the ship's parts, or a piece of equipment. A shield takes the whole hit through [[CSrvEqObj::MunitionHitShield]]; otherwise the energy damage drains power. [[CSrvEqObj::ApplyDamageList]] applies the entries, notifies the clients and destroys an object whose hit points are gone.
+[[CSrvEqObj::MunitionHit]] routes the munition's hull damage by the sub-object that was hit to the root, a group of the ship's parts or a piece of equipment, and its energy damage to power, except that a hit on a shield goes whole to [[CSrvEqObj::MunitionHitShield]]. [[CSrvEqObj::ApplyDamageList]] applies the entries, notifies the clients and destroys an object whose hit points are gone.
 
 :::excerpt CSrvEqObj::MunitionHit
 from: Archetype::CMunitionArchetype const\* const munition = hit.Munition;

@@ -83,7 +83,7 @@ flowchart LR
 
 ### Mission trigger branches
 
-A fenced `mission-branch` block embeds a distance slider and a watched trigger's state selector. See [Mission triggers, objectives and dialogue](mission-scripting.md) for a complete example. Use three decoded `[Trigger]` sections with the original key spelling.
+A fenced `mission-branch` block embeds a distance slider and a watched trigger's state selector. See [Mission controllers, triggers and campaign progression](mission-scripting.md) for a complete example. Use three decoded `[Trigger]` sections with the original key spelling.
 
 1. Start with `Cnd_DistShip = inside, Player, <object>, <metres>`, one `Act_SetNNObj` and an `Act_ActTrig` for each watcher. Use a positive integer distance without a timer.
 2. Provide two `Cnd_WatchTrigger` sections that test the same trigger for `ON` and `OFF`. Each must deactivate the other with `Act_DeactTrig`.

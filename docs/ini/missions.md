@@ -19,13 +19,13 @@ The tables follow `src/Game/Content/` and list accepted values where the code ch
 * RTC scripts (`Act_AddRTC` targets, `missions\m01a\M001a_s006x_Li01_02_nrml.ini`, `missions\m01a\rtc_success.ini`) are a different file type, see [missions-support.md](missions-support.md#rtc-scripts-characterencounter-files).
 * [INIReader](parsers.md) accepts text or BINI, ignores case in section and key names and reads repeated keys in file order.
 
-See [Loading a custom mission from a save](../architecture/mission-scripting.md#loading-a-custom-mission-from-a-save) for a working `GenericMission` example and [Adding Mission 14](../architecture/mission-scripting.md#adding-mission-14) for the campaign changes.
+See [Loading a custom mission from a save](../architecture/mission-scripting.md#loading-a-custom-mission-from-a-save) for a working `GenericMission` example and [Campaign order in Content.dll](../architecture/mission-scripting.md#campaign-order-in-contentdll) for the code that defines the chapters.
 
 ## Conventions used in the tables
 
 * **Index** `0`, `1`, ... is the position of the comma-separated value on the line. `empty(i)` means `IsValueEmpty(i)` (value absent or blank).
 * In text files, `int` drops any fractional part (`12.7` becomes `12`), `float` uses [`ParseNumber`](parsers.md#number-parsing-text), `bool` accepts `true`, `1`, `false` or `0`, and `str` reads text.
-* A **label** names an object or group in this mission. At run time, `GetLabelObjectID` and `GetLabelShipID` check `Player`, `[MsnShip]` and `[MsnFormation]` ship nicknames, `[MsnSolar]` nicknames, `[MsnLoot]` nicknames, then extra `label =` entries. Give several records the same label to apply group actions and conditions to every member.
+* A **label** names an object or group in this mission. At runtime, `GetLabelObjectID` and `GetLabelShipID` check `Player`, `[MsnShip]` and `[MsnFormation]` ship nicknames, `[MsnSolar]` nicknames, `[MsnLoot]` nicknames, then extra `label =` entries. Give several records the same label to apply group actions and conditions to every member.
 
 * **`TString<N>`** silently truncates names at `N-1` characters (`TString<0x30>` = 47 chars, `TString<0x20>` = 31, `TString<0x40>` = 63, `TString<0x80>` = 127).
 * `id` is a case-insensitive `CreateID` hash. `nick` uses `pub::GetNicknameID` for the same hash, typically for objects defined elsewhere.
@@ -42,7 +42,7 @@ See [Loading a custom mission from a save](../architecture/mission-scripting.md#
 | `[MsnShip]`, `[MsnFormation]` | 1 | a mission ship or formation | [below](#msnship--msnformation) |
 | `[MsnRandEnc]` | 1 | a random attack encounter owned by the mission | [below](#msnrandenc) |
 | `[ObjList]` | 1 | a named list of AI directives | [missions-objlist.md](missions-objlist.md) |
-| `[MetaBehavior]` | 1 | a named list of guide behaviors | [below](#metabehavior) |
+| `[MetaBehavior]` | 1 | a named list of guide behaviours | [below](#metabehavior) |
 | `[Dialog]` | 1, 2 | scripted comm dialog | [below](#dialog) |
 | `[NNObjective]` | 1 | a navigation-network (NN) objective text entry | [below](#nnobjective) |
 | `[NPC]` | 2 | mission NPC character record | [below](#npc) |
@@ -92,7 +92,7 @@ One loot crate definition. Each header adds a record; keys are applied to the ne
 | `equip_amount` | 0: count | int | 0 | Units in the crate. | [L112](../../src/Game/Content/Missions/MissionObjectLoad.cpp#L112) |
 | `health` | 0: scale | float | 0 | Hit-point scale. | [L116](../../src/Game/Content/Missions/MissionObjectLoad.cpp#L116) |
 | `label` | 0: label | id | none | Adds a label (may repeat). | [L120](../../src/Game/Content/Missions/MissionObjectLoad.cpp#L120) |
-| `can_jettison` | 0 | bool | record flag "cannot jettison" = 0 (i.e. can be jettisoned) | `false` marks the crate as not jettisonable. | [L124](../../src/Game/Content/Missions/MissionObjectLoad.cpp#L124) |
+| `can_jettison` | 0 | bool | record flag "cannot jettison" = 0 (that is, can be jettisoned) | `false` marks the crate as not jettisonable. | [L124](../../src/Game/Content/Missions/MissionObjectLoad.cpp#L124) |
 
 The loot record constructor also sets "can AI tractor" = 1 and "mission loot" = 0 ([MissionObjectLoad.cpp:420](../../src/Game/Content/Missions/MissionObjectLoad.cpp#L420)); neither is readable from the INI.
 
@@ -146,7 +146,7 @@ Both headers use the same parser (`LoadMissionShipValues`, [MissionObjectLoad.cp
 
 ## `[MsnRandEnc]`
 
-A random tradelane/space attack encounter owned by the mission. Keys read by `CMissionObject::LoadMission` ([MissionObjectLoad.cpp:610](../../src/Game/Content/Missions/MissionObjectLoad.cpp#L610)).
+A random trade lane/space attack encounter owned by the mission. Keys read by `CMissionObject::LoadMission` ([MissionObjectLoad.cpp:610](../../src/Game/Content/Missions/MissionObjectLoad.cpp#L610)).
 
 | Key / entry | Values (positional) | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|---|
@@ -160,7 +160,7 @@ One entry of the "navigation network" objective list shown in the mission journa
 | Key / entry | Values (positional) | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|---|
 | `nickname` | 0: name or number | id | cleared | If value 0 parses (MSVCRT `atoi`) to a non-zero number it is used directly as the objective id (this is how saved games reload); otherwise `CreateID(name)`. Referenced by `Act_SetNNObj`, `Act_SetNNState`, `Act_SetNNHidden`. | [L559](../../src/Game/Content/Missions/MissionObjective.cpp#L559) |
-| `type` | 0: type; 1...: type-specific | see below | none | Creates the objective and parses the remaining values. Value 0 is either a number (first char digit or `-`; `0` skips the line) or a word: `navmarker` = 2, `base` = 1, `ids` = 3, `rep_inst` = 4 (case-insensitive). Anything else skips the line. Types 5-8 exist only as numbers (written by save games; 7 and 8 parse nothing). A number outside 1-8 is **not validated**: no objective is created and the following `Parse` call goes through a null object. | [L567](../../src/Game/Content/Missions/MissionObjective.cpp#L567) |
+| `type` | 0: type; 1...: type-specific | see below | none | Creates the objective and parses the remaining values. Value 0 is either a number (first char digit or `-`; `0` skips the line) or a word: `navmarker` = 2, `base` = 1, `ids` = 3, `rep_inst` = 4 (case-insensitive). Anything else skips the line. Types 5–8 exist only as numbers (written by save games; 7 and 8 parse nothing). A number outside 1–8 is **not validated**: no objective is created and the following `Parse` call goes through a null object. | [L567](../../src/Game/Content/Missions/MissionObjective.cpp#L567) |
 | `state` | 0 | int or word | 0 (see note) | A number is the state/type code that is sent to the client; the words `ACTIVE` or `HIDDEN` set the state code to 10 and the hidden flag to false / true. Other words give 10 with the hidden flag unchanged. If `state` is missing the code stays 0 (the original leaves it uninitialised). | [L592](../../src/Game/Content/Missions/MissionObjective.cpp#L592) |
 | `hidden` | 0 | bool | false | Hidden flag of the objective. | [L609](../../src/Game/Content/Missions/MissionObjective.cpp#L609) |
 
@@ -193,11 +193,11 @@ Pass 2 ([MissionScript.cpp:877](../../src/Game/Content/Missions/MissionScript.cp
 
 ## `[MetaBehavior]`
 
-A named list of guide behaviors. `[MsnShip] init_metabehavior` and `Act_GiveMB` assign the first guide of the list to an NPC. Read by `LoadMetaBehavior` ([Guides.cpp:191](../../src/Game/Content/Guides/Guides.cpp#L191)).
+A named list of guide behaviours. `[MsnShip] init_metabehavior` and `Act_GiveMB` assign the first guide of the list to an NPC. Read by `LoadMetaBehavior` ([Guides.cpp:191](../../src/Game/Content/Guides/Guides.cpp#L191)).
 
 | Key / entry | Values (positional) | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|---|
-| `nickname` | 0: name | id | `CreateID("")` | Id of the list; a duplicate id keeps the first list. | [Guides.cpp:196](../../src/Game/Content/Guides/Guides.cpp#L196) |
+| `nickname` | 0: name | id | `CreateID("")` | ID of the list; a duplicate id keeps the first list. | [Guides.cpp:196](../../src/Game/Content/Guides/Guides.cpp#L196) |
 | `system` | - | - | - | Recognised and ignored. | [Guides.cpp:201](../../src/Game/Content/Guides/Guides.cpp#L201) |
 | `MB_GotoGuide` | see below | | | Creates a goto guide (type 5). Any other key name is ignored. The key name is tested with `stricmp`. | [Guides.cpp:206](../../src/Game/Content/Guides/Guides.cpp#L206) |
 | `MB_DockGuide` | see below | | | Creates a dock guide (type 6). | [Guides.cpp:211](../../src/Game/Content/Guides/Guides.cpp#L211) |

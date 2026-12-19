@@ -47,7 +47,7 @@ The weapon family (`CCliLauncherFX`, 0x40, the common base of mines, countermeas
 
 Besides weapons, the shield wrapper (`CCliShieldEquipFX`, `0x18`) is the only one with slots of its own: recharge, removal on collapse (the `collapse` and `rebuilt` sounds of the generator), collision, and munition hit. The hit slots of the object send a hit on the shield subobject (`SubObjectID::IsShieldEquipID`, type `0x100`) to it.
 
-The tradelane wrapper holds two `AnimDB::VChannel`s. They are registered every frame and rotate the `TLR_Left` and `TLR_Right` joints by the rotation angle.
+The trade lane wrapper holds two `AnimDB::VChannel`s. They are registered every frame and rotate the `TLR_Left` and `TLR_Right` joints by the rotation angle.
 
 ## Lights
 

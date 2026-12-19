@@ -6,10 +6,10 @@ This page documents the schema of `.thn` scene scripts as Thorn loads and saves 
 
 | Offset | Contents |
 |---|---|
-| 0 | `0x1B` — ESC |
+| 0 | `0x1B`: ESC |
 | 1–3 | ASCII `Lua` |
 | 4 | version `0x32` |
-| 5 | number representation: `0` — text, `8` — native `double` |
+| 5 | number representation: `0` for text, `8` for a native `double` |
 | 6–13, only when the size is 8 | check `double`, then the chunk body |
 
 For the native variant the check number is `3.14159265358979323846e8`; the check compares only its integer part with `314159265`. The PC variant uses little endian. When the size is zero there is no check `double`. The loader does not accept the Lua 4 or 5 format.

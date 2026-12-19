@@ -31,7 +31,7 @@ This guide documents how `Content.dll` spawns NPC ships around players from the 
 | Population exclusion spheres | [[SpacePopSpheresOfSystem]] | [Population exclusion spheres](#/guide/npc-population?section=population-exclusion-spheres) |
 | NPC lifetimes and removal | [[CSystemInfo::UpdateNpcShipLives]] | [NPC lifetimes](#/guide/npc-population?section=npc-lifetimes-and-despawning) |
 
-One bug of the original game in this code is fixed in the decomp; the fix is server-side only and always active. [Random missions and population exclusion spheres](#/guide/random-mission-spawn-fixes) documents it.
+One bug of the original game in this code is fixed in the decomp; the fix is server-side only and always active. [Random missions, population exclusion spheres and objective zones](#/guide/random-mission-spawn-fixes) documents it.
 
 - **GA-054**: a population exclusion sphere has no system ID, so it blocks population spawns at its coordinates in every system ([Population exclusion spheres](#/guide/npc-population?section=population-exclusion-spheres)).
 
@@ -88,7 +88,7 @@ to: \(double\)chance;
 caption: Spawn probability from unused density and zone repopulation settings
 :::
 
-For a single zone at the ship, the chance per pass is `(density − nearby ships) / repop_time`, clamped to 0–1. With four NPCs in the eastern Badlands, the chance drops from 6/17 to 2/17. The mean wait is computed as the 3 s heartbeat interval divided by the chance per pass, for an empty zone and successful placement on each winning roll.
+For a single zone at the ship, the chance per pass is `(density - nearby ships) / repop_time`, clamped to 0–1. With four NPCs in the eastern Badlands, the chance drops from 6/17 to 2/17. The mean wait is computed as the 3 s heartbeat interval divided by the chance per pass, for an empty zone and successful placement on each winning roll.
 
 | Li01 zone | density | repop_time | Chance per pass | Mean wait for the first formation (computed) |
 |---|---|---|---|---|

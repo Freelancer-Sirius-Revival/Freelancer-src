@@ -8,7 +8,7 @@ A purchase sends three requests to the server in order. The first records the pu
 
 ## Dealer buy command
 
-On the NeuroNet commodity dealer, clicking Buy calls [[CNNInventory::BuyFromDealer]], which limits the quantity to available stock, updates the local count and requests the purchase.
+On the NeuroNet commodity trader, clicking Buy calls [[CNNInventory::BuyFromDealer]], which limits the quantity to available stock, updates the local count and requests the purchase.
 
 :::excerpt CNNInventory::BuyFromDealer
 from: ClientMarket\* const market = GetClientLocationBaseMarket
@@ -24,7 +24,7 @@ to: ClientMarketRequestBuy\(market, GetClientLocationCurrentBase\(\), goodID, co
 
 ## Goods and pricing
 
-[[ReqAddPlayerCargo]] requests delivery to the cargo bay. [[ReqPlayerSpendCash]] requests a deduction equal to the market entry's package price times the quantity. The trade stays pending until the server replies.
+[[ReqAddPlayerCargo]] requests delivery to the cargo bay and [[ReqPlayerSpendCash]] a deduction of the market entry's package price times the quantity. The trade stays pending until the server replies.
 
 :::excerpt CNNInventory::BuyFromDealer
 from: // The other dealers: into the hold, no voice.
@@ -79,7 +79,7 @@ to: int const amount = -\(int\)cost;
 
 ## Dealer display refresh
 
-[[IClientImpl::SendServerSetAddItem]] updates the client's inventory. [[IClientImpl::SendServerSetCash]] updates the displayed balance. The dealer refreshes its lists using both updates.
+[[IClientImpl::SendServerSetAddItem]] updates the client's inventory and [[IClientImpl::SendServerSetCash]] the displayed balance, and the dealer refreshes its lists from both.
 
 :::excerpt IClientImpl::SendServerSetCash
 :::

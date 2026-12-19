@@ -31,7 +31,7 @@ Launcher keys plus:
 |---|---|---|---|---|
 | `dispersion_angle` | float, degrees | 0.0 | Converted to radians (multiplied by 0.017453292) on read. Largest random deviation of each shot from the aim direction: `CEGun` tilts the projectile velocity by a random angle between 0 and this value. | [L271](../../src/Game/Common/Archetypes/ArchetypeWeapons.cpp#L271) |
 | `auto_turret` | bool | false | Gun is a turret (its hardpoint type becomes `hp_turret`). | [L278](../../src/Game/Common/Archetypes/ArchetypeWeapons.cpp#L278) |
-| `turn_rate` | float, degrees/s | 15 deg (0.2617994 rad) | Converted to radians on read. Turn speed of the gun's yaw and pitch joints: `CEGun::CJointChannel::Tick` moves each joint toward the aim angle by at most this rate. | [L284](../../src/Game/Common/Archetypes/ArchetypeWeapons.cpp#L284) |
+| `turn_rate` | float, degrees/s | 15 deg (0.2617994 rad) | Converted to radians on read. Turn speed of the gun's yaw and pitch joints: `CEGun::CJointChannel::Tick` moves each joint towards the aim angle by at most this rate. | [L284](../../src/Game/Common/Archetypes/ArchetypeWeapons.cpp#L284) |
 | `gun_azimuth` | float `[0]` min, float `[1]` max, degrees | 0, 0 (limits not valid) | Stored as given (no radian conversion). The limits become "valid" only if `max - min` is between 1 and 360 inclusive. Otherwise the values are kept but the validity flag stays off. No code reads the limits or the flag. | [L291](../../src/Game/Common/Archetypes/ArchetypeWeapons.cpp#L291) |
 | `gun_elevation` | float `[0]` min, float `[1]` max, degrees | 0, 0 (limits not valid) | Same rule as `gun_azimuth`. No code reads the limits or the flag. | [L304](../../src/Game/Common/Archetypes/ArchetypeWeapons.cpp#L304) |
 | `hp_gun_type` | list of hardpoint-type names (`str[0..n]`) | empty list | Hardpoint types the gun fits, one per parameter up to the first empty one. A name that is not in the table is skipped silently. Repeated keys **append**. An empty list means the built-in list of 23 types (`hp_gun`, `hp_gun_special_1..10`, `hp_turret_special_1..10`, `hp_torpedo_special_1..2`). | [L316](../../src/Game/Common/Archetypes/ArchetypeWeapons.cpp#L316) |
@@ -107,8 +107,8 @@ Mines accept the shared projectile keys. Their default object type is `MINE`.
 | `linear_drag` | float | 0.0 | Linear drag of the mine: its physics body gets the damping `linear_drag / mass`, which the seeking push compensates. | [L786](../../src/Game/Common/Archetypes/ArchetypeWeapons.cpp#L786) |
 | `detonation_dist` | float | 0.0 | Distance in metres between the mine and the closest intruder inside its `seek_dist` sphere at which the server detonates the mine (stored as read, not squared). With `seek_dist = 0` the mine has no such sphere (`CSrvMine::Arm`). | [L792](../../src/Game/Common/Archetypes/ArchetypeWeapons.cpp#L792) |
 | `seek_dist` | float | 0.0 | Distance at which the mine starts to home in. | [L798](../../src/Game/Common/Archetypes/ArchetypeWeapons.cpp#L798) |
-| `acceleration` | float | -1.0 | Largest speed gain in m/s^2 while the mine moves toward its target. Exactly -1 means no limit (`CSrvMine::do_simulation_controller`). | [L804](../../src/Game/Common/Archetypes/ArchetypeWeapons.cpp#L804) |
-| `top_speed` | float | 40.0 | Speed in m/s toward the target up to which the seeking mine accelerates. | [L810](../../src/Game/Common/Archetypes/ArchetypeWeapons.cpp#L810) |
+| `acceleration` | float | -1.0 | Largest speed gain in m/s^2 while the mine moves towards its target. Exactly -1 means no limit (`CSrvMine::do_simulation_controller`). | [L804](../../src/Game/Common/Archetypes/ArchetypeWeapons.cpp#L804) |
+| `top_speed` | float | 40.0 | Speed in m/s towards the target up to which the seeking mine accelerates. | [L810](../../src/Game/Common/Archetypes/ArchetypeWeapons.cpp#L810) |
 
 ## `[CounterMeasure]`
 

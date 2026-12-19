@@ -3,7 +3,7 @@ title: Missions and the story script
 summary: Story chapters, mission triggers, conditions, actions, objectives and saves.
 icon: mission
 order: 7
-guides: [mission-scripting, thorn-scenes, npc-ai, dormant-features]
+guides: [mission-scripting, thorn-scenes, npc-ai, dormant-features, base-interiors-and-characters]
 ---
 Content.dll runs the campaign through a series of mission controllers. For each chapter, [[CMissionScript]] reads ships, solars, objective lists, dialogue and triggers from a mission INI file. Each trigger checks its condition against incoming server messages. When the condition matches, the trigger runs its actions. An action can end the mission so the story controller can start the next chapter.
 

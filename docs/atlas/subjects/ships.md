@@ -3,13 +3,13 @@ title: Ships
 summary: Ship archetypes, loadouts and client and server representations.
 icon: ship
 order: 1
-guides: [ship-anatomy, alchemy-effects, flight-response]
+guides: [ship-anatomy, alchemy-effects, flight-response, ship-explosions-and-debris]
 ---
 In Common.dll, [[CShip]] extends [[CEqObj]] with flight controls, steering, thrust, targeting and trade lane state. Client and server build the same equipped ship and physics body from an [[Archetype::CShipArchetype]] and a loadout. The server wraps the ship in [[CSrvShip]]. The client adds models, effects and sounds through [[CClientShipGameobj]].
 
 ## Entry points
 - [[CShip]]: flight controls, targets and trade lane state.
-- [[CShip::Init]]: initializes the ship on both client and server.
+- [[CShip::Init]]: initialises the ship on both client and server.
 - [[Archetype::CShipArchetype]]: handling, hold size, bay and nozzles from a `[Ship]` section in `shiparch.ini`.
 - [[CEqObj]]: base class for ships and solars, with equipment, collision groups, docking and fuses.
 - [[CStarSystem::CreateShip]]: creates a ship on the server and notifies players.

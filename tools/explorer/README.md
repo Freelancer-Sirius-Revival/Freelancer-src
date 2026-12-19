@@ -4,6 +4,9 @@ Use the Code Explorer to follow a C++ symbol across modules, inspect a class hie
 look up an address from Freelancer 1.1. The Explorer links source files to INI keys,
 architecture guides and frame captures that show individual draw calls.
 
+The Explorer built from the `master` branch is online at
+<https://chaosgrid.github.io/Freelancer-Decomp>.
+
 ## Quick start (offline, no Node.js or pip packages required)
 
 Double-click `tools/explorer/open.bat`. On first launch the script indexes the source code,
@@ -51,7 +54,7 @@ the reason from `KNOWN_PARSE_ERRORS` or marks it `NEW` and prints the first diag
 - **Compare** splits the selected draw or stage and the finished frame. Drag the divider or use the arrow keys.
 - **Diagrams and class hierarchies** zoom around the pointer with the mouse wheel. Drag with the middle mouse button to pan. **Fit** shows the whole diagram and **Actual size** returns to 100%. Once the diagram fits, scrolling down resumes page scrolling.
 - **Pictures** open enlarged. Press `Z` for actual size, drag to pan, use the arrow keys to browse and press `Esc` to close.
-- **Search** opens with `/`. It searches code, INI keys, retail addresses and the text of docs and guides. Select a documentation match to jump to its section. Choose **Show all results** and then **Docs and guides** to see every matching section.
+- **Search** opens with `/`. It searches code, INI keys, original addresses and the text of docs and guides. Select a documentation match to jump to its section. Choose **Show all results** and then **Docs and guides** to see every matching section.
 - **Referencing files** on a symbol page can be filtered by path or module. **Preview** shows the source around each reference.
 - **Source files** accept a line number or range such as `40-55` in the sticky header. You can also click a line number and Shift-click another. The URL includes the selection and preserves the link back to the guide or trail.
 - **Definition previews** open when you hover over or focus a linked symbol. Press `F2` to scroll inside a preview and `Esc` to dismiss it. Jump to the declaration, definition, type or a referencing file. Clicking the original link still opens its symbol page.
@@ -73,7 +76,7 @@ python -m tools.explorer.generator validate-guides
 Systems groups the code by game feature. Its content is Markdown with front matter under `docs/atlas/`, written by hand and checked against the code model:
 
 - `subjects/<slug>.md`: one subject (front matter `title`, `summary`, `icon`, `order`, optional `guides`). Two or three sentences, then `## Entry points` with 5 to 10 lines `- [[Symbol or file]]: why`, `## Modules` with lines `- Module: text`, and `## Data files` with lines `- PATH [Section] [Section]: text`; each `[Section]` must be an INI section the code reads (the INI index).
-- `trails/<slug>.md`: a walk along a run-time path (front matter `title`, `summary`, `icon`, `subjects`). Each `## Step` heading is one step with one or two sentences and exactly one `:::excerpt` block (a symbol or file with `from` / `to` patterns, as in the guides, at most 40 lines). Step headings are plain text.
+- `trails/<slug>.md`: a walk along a runtime path (front matter `title`, `summary`, `icon`, `subjects`). Each `## Step` heading is one step with one or two sentences and exactly one `:::excerpt` block (a symbol or file with `from` / `to` patterns, as in the guides, at most 40 lines). Step headings are plain text.
 - `trees/<slug>.md`: a class family tree (front matter `title`, `summary`, `icon`, `root`, `subjects`, optional `max_depth` and `exclude`). The tree is built from the extracted inheritance below `root`; `## Classes` holds one line per class, `- [[Class]] (icon): what it adds over its parent`. A note for a class outside the tree is an error; a class without a note is a warning.
 - `modules/<Module>.md`: the entry points of a module page (front matter `module`, `subjects`). A paragraph on what the module is for, then `## Entry points` with `- [[Symbol or file]]: note` lines.
 

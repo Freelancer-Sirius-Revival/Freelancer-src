@@ -25,14 +25,14 @@ DACOM's built-in parser implements `IProfileParser`.
 
 `COManager::QueryInterface` (`065b2090`) answers `"1.11_ICOManager"` itself. It passes every other request to the inner `IUnknown`, which knows `"1.11_IProfileParser"` and `"1.11_IProfileParser2"`.
 
-EngBase, system, alchemy, rendcomp, rp8 (RP9 in the decomp), shading, sound and deformable2 obtain the parser through `DACOM_Acquire()->QueryInterface`. They do not use `CreateInstance`. The parser factories (`065b4750`) accept only the extended descriptor `{0x14, name, outer, …}`. An 8-byte AGGDESC returns `-3`.
+EngBase, system, alchemy, rendcomp, rp8 (RP9 in the decomp), shading, sound and deformable2 obtain the parser through `DACOM_Acquire()->QueryInterface`. They do not use `CreateInstance`. The parser factories (`065b4750`) accept only the extended descriptor `{0x14, name, outer, ...}`. An 8-byte AGGDESC returns `-3`.
 
 `luaprofile.dll` registers only `"ILua"`. No original module creates this component. Both the original `[Libraries]` list and the decomp's `bin/DACOM.INI` omit the DLL.
 
 ## Library loading
 
 - `DllPath` is read from `[DACOM]` in the INI. An absolute value (`\`, `/`, `X:`) is used as it is. A relative value is built from the exe directory, and leading `..\` go up. `DllPath = .\` gives the exe directory. If `IgnoreDACOMEnv` is not `true`, the `DACOM` environment variable overrides `DllPath`.
-- `AddLibrary` looks up the name only with `SearchPathA(DllPath, name, …)`. There are no fallback paths. If the search fails, `AddLibrary` reports the error through `g_Fdump` and returns `-1`. A `LoadLibrary` failure returns `-2`. On success, `{HMODULE, name}` is written to the library list. While the DLL is loading, its name (without extension) is in `COManager+0x30` and tags the components that it registers from `DllMain`.
+- `AddLibrary` looks up the name only with `SearchPathA(DllPath, name, ...)`. There are no fallback paths. If the search fails, `AddLibrary` reports the error through `g_Fdump` and returns `-1`. A `LoadLibrary` failure returns `-2`. On success, `{HMODULE, name}` is written to the library list. While the DLL is loading, its name (without extension) is in `COManager+0x30` and tags the components that it registers from `DllMain`.
 
 ## Component registry
 

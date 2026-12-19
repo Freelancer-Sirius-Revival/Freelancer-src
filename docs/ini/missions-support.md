@@ -68,14 +68,14 @@ One section per character role.
 
 ## Generic bar scripts (`genericScripts.ini`)
 
-`scripts\gcs\genericScripts.ini` lists the Thorn scripts bar characters pick for idle/"fidget" behavior. Read by `LoadGenericScripts` ([GenericScripts.cpp:113](../../src/Game/Content/Bases/GenericScripts.cpp#L113)) once per base-support controller. Only `[GenericScripts]` sections are read; the state `set_*` values are reset to "unset" at the start of every section.
+`scripts\gcs\genericScripts.ini` lists the Thorn scripts bar characters pick for idle/"fidget" behaviour. Read by `LoadGenericScripts` ([GenericScripts.cpp:113](../../src/Game/Content/Bases/GenericScripts.cpp#L113)) once per base-support controller. Only `[GenericScripts]` sections are read; the state `set_*` values are reset to "unset" at the start of every section.
 
 | Key / entry | Values (positional) | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|---|
-| `set_gender` | 0 | str | unset (2) | `male` (case-insensitive) = 0; any other word (e.g. `female`) = 1. | [L130](../../src/Game/Content/Bases/GenericScripts.cpp#L130) |
-| `set_posture` | 0 | str | unset (2) | `stand` (case-insensitive) = 0; any other word (e.g. `sit`) = 1. | [L134](../../src/Game/Content/Bases/GenericScripts.cpp#L134) |
+| `set_gender` | 0 | str | unset (2) | `male` (case-insensitive) = 0; any other word (for example `female`) = 1. | [L130](../../src/Game/Content/Bases/GenericScripts.cpp#L130) |
+| `set_posture` | 0 | str | unset (2) | `stand` (case-insensitive) = 0; any other word (for example `sit`) = 1. | [L134](../../src/Game/Content/Bases/GenericScripts.cpp#L134) |
 | `set_segment` | 0: segment name | str | unset (0x42) | Must be one of the 66 names below (case-insensitive); an unknown name leaves the segment unset. | [L138](../../src/Game/Content/Bases/GenericScripts.cpp#L138) |
-| `script` | 0: Thorn script file name | str | none | Adds the script to the list of (posture, gender, segment) set by the preceding `set_*` lines. Repeatable. **All three `set_*` keys must come first**: with an unset/unknown value the code indexes beyond its table (undefined behavior, as in the original). Names are not checked for existence. | [L151](../../src/Game/Content/Bases/GenericScripts.cpp#L151) |
+| `script` | 0: Thorn script file name | str | none | Adds the script to the list of (posture, gender, segment) set by the preceding `set_*` lines. Repeatable. **All three `set_*` keys must come first**: with an unset or unknown value the line is left out with an error line (crash offset 63a98). Names are not checked for existence. | [L151](../../src/Game/Content/Bases/GenericScripts.cpp#L151) |
 
 Valid `set_segment` names ([GenericScripts.cpp:64](../../src/Game/Content/Bases/GenericScripts.cpp#L64)): `FIDGET`, `A01aG`, `A02aG`, `A02cG`, `A02dG`, `A02eB`, `A03aG`, `A04aG`, `C01aR`, `D01aN`, `D01bG`, `D01cG`, `D01dG`, `D01fG`, `D01fGm`, `D01hG`, `D01kG`, `D01kGm`, `D02aP`, `D02aPm`, `D02bP`, `D02dP`, `D02eP`, `D03aN`, `D04aG`, `D04bB`, `D05aP`, `D05bP`, `D06aG`, `D07aG`, `D07bG`, `F01aB`, `F01bB`, `F01dG`, `F01eG`, `F01fG`, `F01jG`, `F02aP`, `F03aR`, `F03bR`, `F03cR`, `F03dR`, `F04aG`, `F04dG`, `F04fG`, `F04gP`, `F05aG`, `F05bG`, `F05cG`, `F06aP`, `F07aP`, `F07bP`, `F07cP`, `F08dR`, `F08bR`, `F08cR`, `F09bP`, `F10aR`, `F10bR`, `F10bRm`, `W01cG`, `W01bB`, `W02aF`, `W03bB`, `W04bP`, `W04cP`. `FIDGET` is the pool used for idle fidgets.
 
@@ -86,7 +86,7 @@ Valid `set_segment` names ([GenericScripts.cpp:64](../../src/Game/Content/Bases/
 | Key / entry | Values (positional) | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|---|
 | `voice` | 0: voice nickname | str | - | Starts (or continues) the exclusion list of this voice (`pub::GetVoiceID`). An empty name leaves the previous voice's id in use. | [L737](../../src/Game/Content/Bases/GenericScripts.cpp#L737) |
-| `script` | 0: script name | str | - | Script excluded for the current voice (repeatable). Comparison against `genericScripts.ini` names is case-insensitive and whole-name. A `script` before any `voice` writes through an invalid iterator, as in the original. The stock file starts with `voice`. | [L748](../../src/Game/Content/Bases/GenericScripts.cpp#L748) |
+| `script` | 0: script name | str | - | Script excluded for the current voice (repeatable). Comparison against `genericScripts.ini` names is case-insensitive and whole-name. A `script` line before any `voice` line is left out with an error line (crash offset 63a98). The stock file starts with `voice`. | [L748](../../src/Game/Content/Bases/GenericScripts.cpp#L748) |
 
 ## Voices: `audio\voices_*.ini`, `missions\voice_properties.ini`
 

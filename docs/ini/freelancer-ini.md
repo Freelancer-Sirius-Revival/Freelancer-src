@@ -32,17 +32,17 @@ Sections not listed here (for example the commented-out `[;Display]` block of th
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
 | `data path` | path (directory) | client `..\Data`; server: none (the server only sets up the data file system if the key exists) | Root folder of the game data. The whole parameter string is used, up to 259 characters on the client. The key is `Data path` in the server code, and names are case-insensitive. A relative value is interpreted by the OS against the process working directory. | [Config.cpp](../../src/Freelancer/Client/Core/Config.cpp), [FLServerApp.cpp](../../src/FLServer/FLServerApp.cpp) |
-| `local_server` | string | `Server.dll` | DLL that implements the in-process (single-player) server; the file in `bin\` uses `rpclocal.dll`. Truncated to 31 characters. Multiplayer always loads `RemoteServer.dll` regardless of this key. | [LoginMgr.cpp](../../src/Freelancer/Client/Network/LoginMgr.cpp), [ServerConnect.cpp](../../src/Freelancer/Client/Network/ServerConnect.cpp) |
-| `initial_world` | path (relative to Data path) | empty | World description file (normally `InitialWorld.ini`, see [saves-and-initial-world.md](saves-and-initial-world.md)). **First occurrence wins**; the reader stops scanning once found. Used at server start-up (multiplayer) and when a restart file is created. | [IServerImpl.cpp](../../src/Game/Server/IServerImpl.cpp) |
+| `local_server` | string | `Server.dll` | DLL that implements the in-process (single-player) server; the file in `bin\` uses `rpclocal.dll`. Truncated to 31 characters. Multiplayer always loads `remoteserver.dll` regardless of this key. | [LoginMgr.cpp](../../src/Freelancer/Client/Network/LoginMgr.cpp), [ServerConnect.cpp](../../src/Freelancer/Client/Network/ServerConnect.cpp) |
+| `initial_world` | path (relative to Data path) | empty | World description file (normally `InitialWorld.ini`, see [saves-and-initial-world.md](saves-and-initial-world.md)). **First occurrence wins**; the reader stops scanning once found. Used at server startup (multiplayer) and when a restart file is created. | [IServerImpl.cpp](../../src/Game/Server/IServerImpl.cpp) |
 | `AppGUID` | string `{GUID}` | none | Application GUID of a DirectPlay connection, parsed with `ParseGUID`. Applied only if the key is present. The dedicated server names it in its connection to the list server; the client applies it to its game connection only and connects to the list server with the built-in `{A690F026-26F0-4E57-ACA0-ECF868E48D21}`, the value of the stock file. | [LoginMgr.cpp](../../src/Freelancer/Client/Network/LoginMgr.cpp), [FLServerApp.cpp](../../src/FLServer/FLServerApp.cpp) |
 
 ## `[Developer]`
 
-The decomp ships `bin\freelancer.ini` with the `[Developer]` header active and all keys commented out. Uncomment only the keys you want to enable. See [developer switches](../developer_switches.md) for examples.
+Decomp-only section. How to enable the keys, which process reads each key and when, and the log lines: [developer switches](../developer_switches.md).
 
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
-| `allow_multiple_instances` | bool (`true`/`false`/`1`/`0`) | `false` | Client only. With the key absent or false a second client exits with code 1 (the original single-instance guard, a mutex named `FreelancerClient`); `true` lets several clients run on one machine. Read right after the startup configuration, so a refused client exits after the EULA gate and the load of `resources.dll`, before any window or log is opened. See [deviations.md](../deviations.md). | [Main.cpp](../../src/Freelancer/Client/Core/Main.cpp) |
+| `allow_multiple_instances` | bool (`true`/`false`/`1`/`0`) | `false` | Client only. `true` lets several clients run on one machine. With the key absent or false a second client exits with code 1. Read time and the original single-instance mutex: [developer switches](../developer_switches.md#keys). See also [deviations.md](../deviations.md). | [Main.cpp](../../src/Freelancer/Client/Core/Main.cpp) |
 | `nav_map_teleport` | bool | `false` | Client. The nav map opens with "TELEPORT TO?"; a click on the system map moves the ship. | [DeveloperSwitches.cpp](../../src/Freelancer/Client/Core/DeveloperSwitches.cpp) |
 | `nav_map_zone_outlines` | bool | `false` | Client. Red outlines of all zones on the system map. | same |
 | `run_when_inactive` | bool | `false` | Client. A windowed single-player game keeps running while its window is inactive. | same |
@@ -145,7 +145,7 @@ Each key specifies a path relative to the data folder except `bases`, which mark
 | `sounds` | 7 | client | Sound archetype tables (ambience, sfx, engines, interface, music, story, gameflow) | `LoadClientSoundArchINI` | [client-audio-misc.md](client-audio-misc.md) |
 | `voices` | 18 | client | Voice profiles and dialogue line tables | `LoadClientVoicesINI` | [client-audio-misc.md](client-audio-misc.md) |
 | `effects` | 12 | client | Visual-effect type tables and effect libraries; `effect_types.ini` and `beam_effects.ini` first | `EffectArchLoadINI` | [client-world-fx-effects.md](client-world-fx-effects.md) |
-| `effect_shapes` | 1 | client | Texture-shape table for effects; queued and parsed at the end of engine start-up | `AddEffectShapesFile` | [client-audio-misc.md](client-audio-misc.md) |
+| `effect_shapes` | 1 | client | Texture-shape table for effects; queued and parsed at the end of engine startup | `AddEffectShapesFile` | [client-audio-misc.md](client-audio-misc.md) |
 | `debris` | 1 | client | Debris archetypes: normally the same file as `explosions` | `LoadDebrisArchFile` | [client-audio-misc.md](client-audio-misc.md) |
 | `intro` | 1 | client | Intro screen configuration (`[Images]` section) | `LoadIntroConfigFromINI` | [client-ui-config.md](client-ui-config.md) |
 | `HUD` | 1 | client | HUD element list; the path is stored and the elements are built later | `SetHUDINIPath` | [client-ui-config-windows.md](client-ui-config-windows.md) |
@@ -155,7 +155,7 @@ Each key specifies a path relative to the data folder except `bases`, which mark
 
 The client passes an object factory to `DataConfig::Startup`, so the archetype files marked *both* produce client-side subclasses with extra per-record keys (read through `Read`); the server passes none. See [client-world-fx-archetypes.md](client-world-fx-archetypes.md).
 
-### Keys in the retail file that the decomp ignores
+### Keys in the original file that the decomp ignores
 
 The decomp ignores three original `[Data]` keys, `fonts_dir` (font directory), `concave` (`concave.ini`) and `stars`. The client loads `solar\StarArch.ini` by its fixed path when preparing the space scene. It also loads [`audio\SoundCFG.ini`](client-audio-misc.md) by its fixed path after processing `[Data]`.
 
@@ -205,7 +205,7 @@ The repository copy uses `path = .` in both DLL sections. The original points to
 ## See also
 
 * [parsers.md](parsers.md) for the reader grammar and path resolution.
-* [server.md](server.md) for the server's view of this file, including `SrvLocal-freelancer.ini` and the start-up sequence.
+* [server.md](server.md) for the server's view of this file, including `SrvLocal-freelancer.ini` and the startup sequence.
 * [client-ui-config.md](client-ui-config.md) for the client's own keys of the same file.
 * [world-data.md](world-data.md) for the `[Data]` dispatcher and the `[Error]` routing as implemented in Common.
 * [engine-dacom.md](engine-dacom.md) for `DACOM.INI`, which is a different file with a different parser.

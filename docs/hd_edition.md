@@ -16,7 +16,7 @@ This comparison uses HD Edition as of 29 November 2026. See [contributors](../CR
 the [settings reference](ini/decomp_extended.md) and the [bug list](retail_bugs_fixed.md)
 for individual credits, configuration details and fix IDs.
 
-## Fixes that are always on
+## Fixes that are always active
 
 The decomp applies these fixes automatically. The source column credits the HD Edition patch or plugin. The IDs refer to the [bug list](retail_bugs_fixed.md).
 
@@ -91,16 +91,16 @@ The Key and Default columns refer to the decomp's `decomp_extended.ini`. The HD 
 | `[Sound] interface_volume_follows_sfx`, `ambience_volume_follows_music` | true, true | The effects and music sliders also set the interface and ambience volumes. | installer option (false) |
 | `[Sound] mute_when_inactive` | true | Sound and music fall silent while the window is inactive. | installer option (false) |
 | `[Display] draw_when_inactive` | false | A game in a window keeps drawing while the window is inactive. Single player also keeps simulating. | installer option (true) |
-| `[ContactList] range_far_limit` | 999999 m | Range from which the contact list shows Far. | 999999 |
+| `[ContactList] range_far_limit` | 999,999 m | Range from which the contact list shows Far. | 999999 |
 | `[ContactList] rebuild_interval` | 1.5 s | Time between rebuilds of the contact list. | 1.5 |
 | `[StatusPanel] refresh_interval` | 0.1 s | Time between refreshes of the weapon list. | 0.1 |
-| `[Gauges] speed_text_max`, `cruise_speed_text_cap` | 99999 m/s | Highest speeds the speed read-out shows. | 99999 |
+| `[Gauges] speed_text_max`, `cruise_speed_text_cap` | 99,999 m/s | Highest speeds the speed read-out shows. | 99999 |
 | `[TargetPanel] name_typewriter` | false | The target panel types the target's name out. | false |
 | `[Countermeasure] fire_with_weapons` | true | The fire weapons command also drops countermeasures. | false |
 | `[MainMenu] show_online_notice` | false | The online-play notice shows before multiplayer. | false |
 | `[Damage] explosion_hull_falloff` | true | Explosion damage to the hull falls off with distance; false gives large ships and bases the full damage. Read by the server. | false |
 | `[Saves] encrypt_saves` | true | Character files are written encrypted. Read by the server. | false |
-| `[Docking] max_request_distance` | 10000 m | Distance beyond which a dock request fails. | no limit |
+| `[Docking] max_request_distance` | 10,000 m | Distance beyond which a dock request fails. | no limit |
 
 The mod's borderless window is the decomp's default display mode, `[Display] mode = borderless`
 ([deviations.md](deviations.md), "Display modes and gamma correction").
@@ -112,7 +112,7 @@ The mod's borderless window is the decomp's default display mode, `[Display] mod
 | `[Interface] sector_letter_first` | false | Sector names put the letter first (Sector C4). | true |
 | `[Controls] roll_in_mouse_flight` | false | The roll keys work in mouse flight. | true |
 | `[Controls] diagonal_strafe` | false | Two strafe keys held together strafe diagonally. | true |
-| `[Inventory] extra_equipment_stats` | false | Info cards list the values of power plants, engines, scanners, tractor beams and armour. | true |
+| `[Inventory] extra_equipment_stats` | false | Infocards list the values of power plants, engines, scanners, tractor beams and armour. | true |
 
 ### From flplusplus
 
@@ -126,8 +126,8 @@ gives 300 km and 150 km respectively. Use `[Effects] distance_scale` for particl
 | Key | Default | Function | HD Edition |
 |---|---|---|---|
 | `[Graphics] lod_range_scale` | 3 | Factor on the level-of-detail distances of ships, solars and equipment. | 15 |
-| `[Space] default_draw_range` | 60000 m | Draw range of a system without `space_farclip`. | 300000 |
-| `[Space] object_query_range` | 30000 m | Radius within which small solars are collected for drawing. | 150000 |
+| `[Space] default_draw_range` | 60,000 m | Draw range of a system without `space_farclip`. | 300000 |
+| `[Space] object_query_range` | 30,000 m | Radius within which small solars are collected for drawing. | 150000 |
 | `[Effects] distance_scale` | 3 | Factor on the distances from which effects are drawn. | 15 |
 | `[Graphics] character_detail_scale` | 15 | Factor on the detail distances of characters in bases and cutscenes. | 15 |
 | `[Asteroids] distance_scale` | 3 | Factor on the fill distance of asteroid fields. | 1 |

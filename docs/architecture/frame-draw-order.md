@@ -104,7 +104,7 @@ to: DrainMeshAndAsteroids\(cam\)
 caption: DrawScene sorts the buckets, draws the star sphere unless the camera is fully inside a nebula, then the distant and the near pass.
 :::
 
-:::media media/d3d8-to-d3d9-pipeline-rp9/draw-buckets.svg
+:::media media/frame-draw-order/draw-buckets.svg
 caption: Bucket assignment with the default ranges in open space. The Defender at 2 km and Newark Station at 12 km are in bucket 0. The planet at 90 km is in bucket 2. The second Defender at 90 km is beyond the draw range and not drawn. Draw order: star sphere, planet, station, Defender.
 alt: A Defender at 2 km and Newark Station at 12 km enter bucket 0. At 90 km the planet enters bucket 2 and a second Defender is excluded. Draw order is star sphere, distant planet, station, then nearby ship.
 symbols: [EnqueueObject, SortBuckets, DrainBucket2Special, DrainMeshAndAsteroids]
@@ -171,7 +171,7 @@ The camera is fully inside the Badlands nebula, so [[CGameCamera::DrawScene]] dr
 | 192–241 | [[SpaceEffectsDrawFrame]] with black fog colour: particles, a beam batch and the screen quads. |
 | 242–305 | After the depth clear: [[CHUDTargetableObjects::Render]] draws contact markers. [[CHUDTarget::DrawViewObject]] sets a 193 × 193 viewport for the target view at draw 272. |
 
-[Asteroid fields, billboards and nebulae](#/guide/asteroid-fields-and-nebulae) dissects asteroid meshes in Tau-31 and fog and cloud puffs in Tau-37. [System zones and fields](#/guide/system-anatomy) covers their placement.
+[Asteroid field layers, billboard fades and nebula fog](#/guide/asteroid-fields-and-nebulae) dissects asteroid meshes in Tau-31 and fog and cloud puffs in Tau-37. [System INI files, zones, trade lanes and environment](#/guide/system-anatomy) covers their placement.
 
 ## Bar and job board frame dissection
 
@@ -251,4 +251,4 @@ caption: Each face group binds, submits and releases its material.
 
 Two sections of `bin/DACOM.INI` control this path. [[CMaterialLibrary::ParseMaterialMap]] reads `[MaterialMap]`, which remaps material types or assigns a class by material name. [[CMaterialBatcher::ParseBatchedMaterials]] reads `[BatchedMaterials]`; the stock entry `Type = .*OcOt` wraps the matching materials in [[CBatchedMaterial]].
 
-[[CBatchedMaterial::ApplyVerify]] assigns a translucent material to bin 1 and every other material to bin 0, unless the material file sets the bin. [[CMaterialBatcher::Submit]] draws immediately when the bin's order key is negative and queues the draw otherwise. Bin 0 has order key −1. Bin 1 queues during the scene pass, and [[DrainBucket]] flushes it after each object. [[SpaceEffectsDrawFrame]] and [[Win3DBeginDraw]] set bin 1 to immediate submission for effects and the interface.
+[[CBatchedMaterial::ApplyVerify]] assigns a translucent material to bin 1 and every other material to bin 0, unless the material file sets the bin. [[CMaterialBatcher::Submit]] draws immediately when the bin's order key is negative and queues the draw otherwise. Bin 0 has order key -1. Bin 1 queues during the scene pass, and [[DrainBucket]] flushes it after each object. [[SpaceEffectsDrawFrame]] and [[Win3DBeginDraw]] set bin 1 to immediate submission for effects and the interface.

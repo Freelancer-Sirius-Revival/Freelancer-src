@@ -77,9 +77,9 @@ namespace
                            WINDOW_FRAME_TITLE_BAR, WINDOW_FRAME_NAMES, DecompExtended::SIDE_CLIENT,
                            "Frame of the game window when it runs in a framed window ([Display] "
                            "mode = window, -w): title_bar (a "
-                           "title bar with the window menu and the minimize button), none (no "
+                           "title bar with the window menu and the minimise button), none (no "
                            "frame), none_with_menu (no frame; the window keeps its window menu "
-                           "and minimize styles)."),
+                           "and minimise styles)."),
     };
 
     DecompExtended::Registration s_RenderMgrKeysRegistration(RENDER_MGR_KEYS);

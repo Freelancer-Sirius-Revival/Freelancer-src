@@ -70,7 +70,7 @@ Written by `CMissionScript::SaveMissionState` ([MissionScript.cpp:1588](../../sr
 |---|---|---|---|---|---|
 | `mission_accepted` | 0 | bool/int (`1`/`0` written) | - | Marks the player's active mission. On load, `true` rejoins the mission as a group and notifies the story controller. | [L1685](../../src/Game/Content/Missions/MissionScript.cpp#L1685) |
 | `att_clamp` | 0 | bool (`true`/`false`) | - | Random-population attack clamp. | [L1699](../../src/Game/Content/Missions/MissionScript.cpp#L1699) |
-| `tradelane_attacks` | 0 | bool | - | Trade-lane attacks enabled. | [L1705](../../src/Game/Content/Missions/MissionScript.cpp#L1705) |
+| `tradelane_attacks` | 0 | bool | - | Trade lane attacks enabled. | [L1705](../../src/Game/Content/Missions/MissionScript.cpp#L1705) |
 | `scan_clamp` | 0 | bool | - | Scan clamp: while set, patrol cargo-scan routes pick no scan target (`CCargoScanRoute::FindScanTarget`). Set when the player accepts the mission offer and cleared when the mission ends. | [L1710](../../src/Game/Content/Missions/MissionScript.cpp#L1710) |
 | `gcs_clamp` | 0 | bool | - | GCS clamp. | [L1715](../../src/Game/Content/Missions/MissionScript.cpp#L1715) |
 | `random_pop` | 0 | bool | - | Random population enabled. | [L1720](../../src/Game/Content/Missions/MissionScript.cpp#L1720) |
@@ -81,7 +81,7 @@ Written by `CMissionScript::SaveMissionState` ([MissionScript.cpp:1588](../../sr
 | `rtc` | 0: script path, 1: repeatable | str (127), bool | - | One line per unfinished RTC script. On load the first `rtc` line releases any scripts the mission constructor started. The loader then queues each saved script from the beginning with its repeatable flag. | [L1653](../../src/Game/Content/Missions/MissionScript.cpp#L1653) |
 | `ambi_scene` | 0: path, 1: room id, 2: base id | str, uint, uint | - | An ambient scene started by `Act_AddAmbient`. | [L1665](../../src/Game/Content/Missions/MissionScript.cpp#L1665) |
 | `friendly_fire_excused` | 0: label | str (47) | - | A label from `Act_DisableFriendlyFire` (repeatable). | [L1678](../../src/Game/Content/Missions/MissionScript.cpp#L1678) |
-| `story_cue` | - | int | - | **Written but never read**: the loader has no handler for it. | [L1624](../../src/Game/Content/Missions/MissionScript.cpp#L1624) |
+| `story_cue` | - | int | - | Always written as 0: nothing sets it. The loader has no handler for it. | [L1624](../../src/Game/Content/Missions/MissionScript.cpp#L1624) |
 
 Place `[NNObjective]` sections after `[MissionState]`. The loader clears the objective list and reads only objectives that follow this header. Use the [mission script format](missions.md#nnobjective) with numeric `nickname` and `state` values.
 

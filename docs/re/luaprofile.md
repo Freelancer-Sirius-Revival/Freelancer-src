@@ -28,16 +28,16 @@ The object is `calloc(0x28)`. The constructor prepares the VM. It defines the Lu
 
 | Slot | Behaviour |
 |------|-----------|
-| 3 | `flags != 0` → `-1`; otherwise `lua_dofile(path)`, the result is discarded, always `GR_OK`. The slot has no name (the binary has no method strings) |
-| 4 | walk of Lua global **tables** via `lua_nextvar`, callback `cb(parser, name, ctx)`; `0` — stop (the method returns 0), end of the walk — 1 |
-| 5 `OpenSection` | allows only `flags == 3`; name `"$"` → ref `-1`, otherwise `getglobal` + `istable` + `lua_ref` |
+| 3 | `flags != 0` -> `-1`; otherwise `lua_dofile(path)`, the result is discarded, always `GR_OK`. The slot has no name (the binary has no method strings) |
+| 4 | walk of Lua global **tables** via `lua_nextvar`, callback `cb(parser, name, ctx)`; `0`: stop (the method returns 0), end of the walk: 1 |
+| 5 `OpenSection` | allows only `flags == 3`; name `"$"` -> ref `-1`, otherwise `getglobal` + `istable` + `lua_ref` |
 | 6 `CloseSection` | release the ref and free the handle (8 bytes: next, ref) |
 | 7 `ReadLine` | `key=value`; lines are taken via `__get_table_line`; on the `"$"` handle the path is never executed (in the PE at `06801413` there is `MOV EAX, lua_callfunction` instead of `CALL`, so the branch below is unreachable) |
-| 8 `GetString` | length/0; on `"$"` — `getglobal(key)` |
+| 8 `GetString` | length/0; on `"$"`: `getglobal(key)` |
 
 The built-in parser of dacom behaves the same for slots 5–8. EngBase, system, RP8, Shading, alchemy, Deformable2, SoundManager and RendComp open a section with `flags == 3`. Its slots 3 and 4 differ: INI file loading, and a walk over section names. Therefore slot 3 and 4 have no names. This DLL has no converter from INI sections to Lua tables. On a new `ILua`, `OpenSection("Engine")` returns 0 until slot 3 has executed Lua with an `Engine` table.
 
-The `ILua` facet (slot 3) calls a global Lua function `(name, out_rec*, argc, argv**)`. If the name is not a function, the result is `0xFFFFFFFE`, and the previous `lua_State` is not restored. Arguments are records of `tag` and payload (tag 9 is a string, 5 is a float, 6 is a double, bit `0x1000` marks an integer). The original has no callers. In the decomp, `InvokeGlobal` sets only the active `Payload.String`. The original copies an uninitialized word into the inactive bytes of the union, and the decomp does not reproduce this.
+The `ILua` facet (slot 3) calls a global Lua function `(name, out_rec*, argc, argv**)`. If the name is not a function, the result is `0xFFFFFFFE`, and the previous `lua_State` is not restored. Arguments are records of `tag` and payload (tag 9 is a string, 5 is a float, 6 is a double, bit `0x1000` marks an integer). The original has no callers. In the decomp, `InvokeGlobal` sets only the active `Payload.String`. The original copies an uninitialised word into the inactive bytes of the union, and the decomp does not reproduce this.
 
 ## Known differences
 

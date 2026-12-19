@@ -12,7 +12,7 @@ The public material interfaces are in `src/include/Render/`, with texture and ba
 
 The material type takes the place of a "technique". It is the name of a registered DACOM factory (`DcDt`, `Nebula`, `NomadMaterial`, and others).
 
-The original binaries do not expand the abbreviations in the names (`Dc`, `Dt`, `Ec`, `Et`, `Oc`, `Ot`, `Bt`). From the property names, `Dc` and `Dt` are diffuse color and texture, `Ec` and `Et` are emissive, `Bt` is detail texture, and `Oc` and `Ot` are probably opacity. The suffix `Two` is a separate registered type, probably a two-sided variant.
+The original binaries do not expand the abbreviations in the names (`Dc`, `Dt`, `Ec`, `Et`, `Oc`, `Ot`, `Bt`). From the property names, `Dc` and `Dt` are diffuse colour and texture, `Ec` and `Et` are emissive, `Bt` is detail texture, and `Oc` and `Ot` are probably opacity. The suffix `Two` is a separate registered type, probably a two-sided variant.
 
 ## Material creation
 
@@ -27,13 +27,13 @@ The original binaries do not expand the abbreviations in the names (`Dc`, `Dt`, 
 **Shading** (`RegisterComponent`, priority `0x80000000`):
 
 - Services: `TextureLibrary`, `MaterialLibrary`, `MaterialBatcher`, `MaterialAnimation`, `BatchedMaterial`.
-- Materials: `DcDt`, `DcDtEc`, `DcDtOcOt`, `DcDtEcOcOt`, their `…Two` variants, `DcDtEt`, `EcEt`, `EcEtTwo`, `AtmosphereMaterial`, `Nebula`, `NebulaTwo`, `NullMaterial`, `LightMap`, `DetailMapMaterial`, `DetailMap2Dm1Msk2PassMaterial`, `IllumDetailMapMaterial`, `Masked2DetailMapMaterial`, `BtDetailMapMaterial`, `BtDetailMapTwoMaterial`.
+- Materials: `DcDt`, `DcDtEc`, `DcDtOcOt`, `DcDtEcOcOt`, their `...Two` variants, `DcDtEt`, `EcEt`, `EcEtTwo`, `AtmosphereMaterial`, `Nebula`, `NebulaTwo`, `NullMaterial`, `LightMap`, `DetailMapMaterial`, `DetailMap2Dm1Msk2PassMaterial`, `IllumDetailMapMaterial`, `Masked2DetailMapMaterial`, `BtDetailMapMaterial`, `BtDetailMapTwoMaterial`.
 
 The names `DcDtEtTwo`, `EcEtOcOt` and `DcDtEcEt` have no factories. They only appear as source names in `[MaterialMap]`.
 
 **flmaterials** has 19 material types: `NomadMaterial`, `NomadMaterialNoBendy`, `HUDIconMaterial`, `HUDAnimMaterial`, `ColorizeMaterial`, `CloakMaterial`, `WireMaterial`, `WireMaterial2`, `ExclusionZoneMaterial`, `GlassMaterial`, `HighGlassMaterial`, `GFGlassMaterial`, `EnvMapMaterial`, `BackdropMaterial`, `StarsphereMaterial`, `ShadowMaterial`, `EngineGlowMaterial`, `VisibleCounterMaterial` and `PlanetWaterMaterial`. It also has the `FLAppearance` component (an engine aggregate, `[Engine]`).
 
-Several names map to one class: Backdrop and Starsphere, Glass, HighGlass and GFGlass, and Nomad and NomadNoBendy. The last two differ only in a flag that the initialization slot sets from the name in the descriptor.
+Several names map to one class: Backdrop and Starsphere, Glass, HighGlass and GFGlass, and Nomad and NomadNoBendy. The last two differ only in a flag that the initialisation slot sets from the name in the descriptor.
 
 All material factories require an `AGGDESC` of size `0x14` with the type name at `+4`. `FLAppearance` requires `0x18`.
 
@@ -65,7 +65,7 @@ The conventions follow from the calling side, because `RET n` alone does not dis
 - Slots 16, 17, 18 and 19 are the parameter count, the descriptor, and reading and writing a value by index. Slot 27 returns the table and the record count, 25 is the range check, 26 writes a value into a table record, and 28 returns a field address.
 - The parameter loader reads typed UTF leaves (`Dc`, `Ac`, `Dt_name`, `Dt_flags`, `Opacity`, `Texture Name`, `NomadTexture Name`, and others) through `IFileSystem::OpenByDesc`, `Read` and `CloseFile`. `SaveProperties` writes them back.
 
-**The common bind prefix** in the DcDt, LightMap, Nebula and Atmosphere family is: `SetMaterial(this+0x20)`, `COLORVERTEX` when vertex colors are present, binding of the stage-0 texture, `TEXCOORDINDEX`, and U/V addressing from the texture block. After that, each family sets its own RS/TSS (blend mode, `LIGHTING`, a second stage for detail maps). The tables of concrete values are in the `Bind` bodies of the material classes (`src/Engine/Shading/Material.cpp`, `src/Engine/FLMaterials/FLMaterialClasses.cpp`, `src/Engine/FLMaterials/Wire2Material.cpp`).
+**The common bind prefix** in the DcDt, LightMap, Nebula and Atmosphere family is: `SetMaterial(this+0x20)`, `COLORVERTEX` when vertex colours are present, binding of the stage-0 texture, `TEXCOORDINDEX`, and U/V addressing from the texture block. After that, each family sets its own RS/TSS (blend mode, `LIGHTING`, a second stage for detail maps). The tables of concrete values are in the `Bind` bodies of the material classes (`src/Engine/Shading/Material.cpp`, `src/Engine/FLMaterials/FLMaterialClasses.cpp`, `src/Engine/FLMaterials/Wire2Material.cpp`).
 
 ## TextureLibrary
 
@@ -105,5 +105,5 @@ The shadow texture is `efxshadow` from `DATA/FX/efx.txm`.
 
 ## Known limits
 
-- Every material family has its parameter table (`GetParameterTable`, slots 16-19 and 25-28) in `src/Engine/Shading/Material.cpp` and `src/Engine/FLMaterials/FLMaterialsInternal.h`. The render state and texture stage values of each family are not compared with a render of the original.
+- Every material family has its parameter table (`GetParameterTable`, slots 16–19 and 25–28) in `src/Engine/Shading/Material.cpp` and `src/Engine/FLMaterials/FLMaterialsInternal.h`. The render state and texture stage values of each family are not compared with a render of the original.
 - The component-factory base that this module shares with other modules is `CDacomComponentFactory` in `src/include/DACOM/DacomComponentFactory.h`.

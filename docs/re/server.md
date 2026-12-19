@@ -15,7 +15,7 @@ Slots, argument layouts and addresses in the original are in the `src/include/` 
 |--------|---------|------|
 | `Server.dll` | `src/Game/Server/` | Game logic: players, ships, bases, missions, `pub::*` for Content |
 | `rpclocal.dll` | `src/Network/RPCLocal/` | SP local transport: the `IServer` proxy for the client and the `IClient` proxy for the server, packets in queues |
-| `RemoteServer.dll` | `src/Network/RemoteServer/` | Loaded by the **client**: `IServer` over DirectPlay (from the client's point of view, the "remote server") |
+| `remoteserver.dll` | `src/Network/RemoteServer/` | Loaded by the **client**: `IServer` over DirectPlay (from the client's point of view, the "remote server") |
 | `RemoteClient.dll` | `src/Network/RemoteClient/` | Loaded by the **server**: `IClient`/`IChatClient` over DirectPlay (remote clients) |
 | `FLServer.exe` | `src/FLServer/` | MFC shell of the dedicated server |
 
@@ -74,7 +74,7 @@ freelancer.exe  (ServerConnect.cpp)
 3. `WaitForClientRunPermission`.
 4. It updates the client proxy and drains the client's queue to the server.
 
-`ElapseTime` is a direct tail jump into `IServerImpl::ElapseTime` of Server.dll. The run permissions (`Give…`/`Wait…RunPermission`) are ordinary imports from `Common.dll`.
+`ElapseTime` is a direct tail jump into `IServerImpl::ElapseTime` of Server.dll. The run permissions (`Give...`/`Wait...RunPermission`) are ordinary imports from `Common.dll`.
 
 ## rpclocal and the protocol
 
@@ -82,7 +82,7 @@ In single player, [rpclocal.dll](rpclocal.md) queues pointers to `CDAPacket` obj
 
 ## Network mode: RemoteServer and RemoteClient
 
-**Client to server.** `RemoteServer.dll` exports `Server`, a derived `IServerImpl` with 93+1 slots.
+**Client to server.** `remoteserver.dll` exports `Server`, a derived `IServerImpl` with 93+1 slots.
 
 - An outgoing call (`FireWeapon` and the like) picks the packet type in the serialiser (channel and opcode), fills in the fields and sends it through `CDPClient::Send` (DALib, DirectPlay 8).
 - The per-frame `Update` runs `GiveServerRunPermission`, then `CDPClient::DispatchMsgs(100)`, then `WaitForClientRunPermission`.
@@ -112,15 +112,15 @@ Rules for network packets:
 
 FLServer.exe is an MFC application (dynamic MFC 14, multibyte, in the decomp) with one document-oriented window. The window shows a console (`CFLServerView`) or a summary form (`CFLSummaryForm`), switched by `SwitchView`. `InitInstance` loads `ServerResources.dll`, the original's DLL from the game installation ([resources.md](resources.md)), as the resource handle for all menus and dialogs.
 
-- **Exports.** The original exports 71 names. Seventy are its own copies of members of classes from shared headers (`CAccount`, `PlayerDB`, `IServerImpl`, `CDPServer`, `CGunWrapper`, `CDeadReckonedVector`, …). They are byte-for-byte identical to the copies in the DLLs that own the classes. The 71st is `ServerLogf`. The decomp provides the same exports through `src/FLServer/FLServer.def`: 70 forwarders to the exports of the owner DLLs (ordinals as in the original) and one of its own.
+- **Exports.** The original exports 71 names. Seventy are its own copies of members of classes from shared headers (`CAccount`, `PlayerDB`, `IServerImpl`, `CDPServer`, `CGunWrapper`, `CDeadReckonedVector`, ...). They are byte-for-byte identical to the copies in the DLLs that own the classes. The 71st is `ServerLogf`. The decomp provides the same exports through `src/FLServer/FLServer.def`: 70 forwarders to the exports of the owner DLLs (ordinals as in the original) and one of its own.
 - **Threads.**
-  - The start-up thread runs `IServerImpl::Startup`. `PollStartupThread` collects the result.
+  - The startup thread runs `IServerImpl::Startup`. `PollStartupThread` collects the result.
   - The server thread loads `motd.dat` and runs the `Update` / `ElapseTime` loop under `g_ServerMutex`, with the run-permission handshake. It writes the frame time and `ServerStats` into the document.
   - The "gun" thread calls `CGunWrapper` (the registration with the list server) once a second. It runs only if publishing is enabled. See [gundll.md](gundll.md).
   - The shutdown thread runs `IServerImpl::Shutdown` while a modal wait dialog is shown.
   - `LockServer` and `UnlockServer` serialise the access of the UI thread to the Server.dll data.
 - **Configuration.** The settings dialog stores `FLServer.cfg` in the user directory (binary, no padding): the version (3 is written), server name (UTF-16), description, password, "Allow New Players", "Internet Accessible", maximum players 1..128, and "Allow Players to Harm Other Players" (since version 3). The `/C` command-line switch accepts the saved settings without showing the dialog.
-- **Log.** `ServerLogf(ErrorCode, fmt, …)` filters by level (low nibble) and category. It writes to `OutputDebugString`, the console, an optional file and, for levels 0 and 1, to `c:\fl-server-errors.log`. It is installed as the DACOM `FDUMP` hook for the lifetime of the console, and it is passed to `RemoteClient` through `SetServerLogFunction`.
+- **Log.** `ServerLogf(ErrorCode, fmt, ...)` filters by level (low nibble) and category. It writes to `OutputDebugString`, the console, an optional file and, for levels 0 and 1, to `c:\fl-server-errors.log`. It is installed as the DACOM `FDUMP` hook for the lifetime of the console, and it is passed to `RemoteClient` through `SetServerLogFunction`.
 - **Crash report.** An unhandled exception closes the DP session and starts `dw15.exe` with a shared block. The client filter in `freelancer.exe` does the same. The code exists twice, with no shared library.
 - **Chat.** The chat windows (account, system, the whole universe) send `IServerImpl::SubmitChat` with a two-node rich-text list in `CBinaryRDLWriter`. The receive hooks are installed at initialisation.
 - **Code that the original builds but never calls** is not rebuilt, or is rebuilt as a class only. This covers the "Server Settings" dialog (130), the second `motd.dat` loader and two `CFLServerApp` functions. `CCreateAccountDlg` and `CServerInfoDlg` exist as classes with no constructors in the call graph.
@@ -128,7 +128,7 @@ FLServer.exe is an MFC application (dynamic MFC 14, multibyte, in the decomp) wi
 
 ## Character save file (`FUN_06d4ccd0`)
 
-[`PlayerData::SerializeToFile`](../../src/Game/Server/CharacterFile.cpp) writes the [character save file](../ini/saves-and-initial-world.md). The original function spans `0x06d4ccd0..0x06d4ea4f` and takes a filename, description and description string ID.
+[`PlayerData::SerializeToFile`](../../src/Game/Server/CharacterFile.cpp) writes the [character save file](../ini/saves-and-initial-world.md). The original function spans `0x06d4ccd0..0x06d4ea4f` and takes a file name, description and description string ID.
 
 - `CSaveGameWriter` first writes `key = value` text. By default it rewrites the file with an `FLS1` header and XOR-encoded contents. Setting `[Saves] encrypt_saves = false` in [decomp_extended.ini](../ini/decomp_extended.md) keeps the plain text. The loader accepts both formats.
 - When `CheckForCheats` flags the character, `SerializeToFile` returns `false` without writing.

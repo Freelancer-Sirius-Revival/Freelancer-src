@@ -108,6 +108,7 @@ namespace Archetype
         HitPts = 1.0f;
     }
 
+    // Retail: 0x062f4260
     // Apply inherit as soon as it appears. Keep this equipment's nickname and companion.
     bool CEquipmentArchetype::Read(INIReader& reader)
     {

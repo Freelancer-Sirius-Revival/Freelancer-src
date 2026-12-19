@@ -53,7 +53,7 @@ to: parms.Velocity = copy.Velocity;
 
 ## Equipment installation
 
-The server combines the loadout, extra equipment and collision groups in the creation parameters. [[CShip::Init]] installs equipment, enables guns that require no ammunition, calculates thrust power from the power plants and initializes steering and docking points.
+The server combines the loadout, extra equipment and collision groups in the creation parameters. [[CShip::Init]] installs equipment, enables guns that require no ammunition, calculates thrust power from the power plants and initialises steering and docking points.
 
 :::excerpt CStarSystem::CreateShip
 from: CopyLoadout\(parms.Equipment
@@ -78,7 +78,7 @@ from: else if \(IsObjectClass\(raw, CObject::CLASS_SHIP\)\)
 to: SendShipTargets\(playerID, ship\);
 :::
 
-## CREATESHIP serialization
+## CREATESHIP serialisation
 
 RemoteClient.dll implements `IClient` on the multiplayer server. [[CClientImpl::SendServerCreateShip]] packs the record into a `CServerCreateShipPacket` with the reputation group's names and attitude.
 
@@ -89,7 +89,7 @@ to: packet->GroupID
 
 ## Client packet decoding
 
-On the client, RemoteServer.dll decodes the packet into a [[CShipCreateInfo]], sets the reputation group's names and attitude, then calls the game's `IClient`.
+On the client, remoteserver.dll decodes the packet into a [[CShipCreateInfo]], sets the reputation group's names and attitude, then calls the game's `IClient`.
 
 :::excerpt RPCHandleServerPacket
 from: static CShipCreateInfo gCreateShipInfo;
@@ -98,14 +98,14 @@ to: client->SendServerCreateShip
 
 ## Client object creation
 
-[[IClientImpl::SendServerCreateShip]] creates a [[CClientShipGameobj]]. In single player the client looks up the existing `CObject` by ID in the shared database. In multiplayer, [[MultiplayerCreateShip]] creates it. The client then loads the companion meshes and registers the object.
+[[IClientImpl::SendServerCreateShip]] creates a [[CClientShipGameobj]] over the `CObject`, which single player looks up by ID in the shared database and multiplayer creates in [[MultiplayerCreateShip]]. The client then loads the companion meshes and registers the object.
 
 :::excerpt IClientImpl::SendServerCreateShip
 from: CClientShipGameobj\* const go = new CClientShipGameobj\(\);
 to: ClientObjDB_RegisterGameobj\(go, false\);
 :::
 
-## Shared ship initialization
+## Shared ship initialisation
 
 [[MultiplayerCreateShip]] reconstructs `CShip::CreateParms` from the record and calls the same [[CShip::Init]] method as the server. `PhySys::RCBegin` starts the local simulation that follows server updates.
 

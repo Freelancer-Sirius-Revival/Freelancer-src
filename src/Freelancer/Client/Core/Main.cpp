@@ -104,7 +104,7 @@ namespace
             .FileName(),
         DecompExtended::Bool("Log", "spew_collapse_repeats", &s_SpewCollapseRepeats, true,
                            DecompExtended::SIDE_CLIENT,
-                           "Summarize repeated messages or pairs in FLSpew.txt and the optional "
+                           "Summarise repeated messages or pairs in FLSpew.txt and the optional "
                            "console. Errors and fatal messages always appear in full."),
         DecompExtended::Bool("Log", "spew_timestamps", &s_SpewTimestamps, false,
                            DecompExtended::SIDE_CLIENT,

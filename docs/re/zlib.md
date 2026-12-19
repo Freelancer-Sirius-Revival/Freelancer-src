@@ -2,7 +2,7 @@
 
 `zlib.dll` is the third-party compression library (zlib and MiniZip) that `DALib.dll` uses through `DPNetCodec` to compress DirectPlay packets. This page documents the ABI that the decomp's build of the DLL keeps. DALib is the only module that imports it. DACOM does not load it. The decomp builds zlib 1.3.1 from `src/ThirdParty/zlib/` into `bin\zlib.dll` with `__stdcall` (`ZLIB_WINAPI`) calling convention and the original 1.1.4 ordinal table (`src/ThirdParty/zlib/zlib.def`).
 
-See [third_party.md](../third_party.md#zlib) for the full version comparison, `DPNetCodec` parameters, and upstream/retail compatibility notes.
+See [third_party.md](../third_party.md#zlib) for the full version comparison, `DPNetCodec` parameters, and upstream/original compatibility notes.
 
 ## ABI & export constraints
 

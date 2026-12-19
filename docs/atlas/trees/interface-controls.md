@@ -22,7 +22,7 @@ NeuroNet windows, HUD panels and menu widgets derive from [[CWinControl]]. Each 
 - [[CBlockingDialog]] (ui): blocks input while the client waits for the server.
 - [[CCargoBarControl]] (cargo): the bar that shows how full the hold is.
 - [[CChatControl]] (network): the chat panel with its broadcast and private lists.
-- [[CHUDTargetBase]] (hud): adds a private 3D view of one object, the sub-target pick and its tool tip.
+- [[CHUDTargetBase]] (hud): adds a private 3D view of one object, the sub-target pick and its tooltip.
 - [[CHUDTarget]] (hud): the target panel: the target's view, name, sub-target and action buttons.
 - [[CHUD_Status]] (hud): the player's panel: weapon list, repair and battery counts and the firing of weapon groups.
 - [[CHUDTargetableObjects]] (hud): the overlay of brackets, waypoints, lead markers, reticle and alerts, and the cursor pick.
@@ -37,23 +37,23 @@ NeuroNet windows, HUD panels and menu widgets derive from [[CWinControl]]. Each 
 - [[CMissionLogMoveFromNNWindow]] (mission): the same icon sliding back out.
 - [[CMissionObjectiveWindow]] (mission): the fading banner with the current objective.
 - [[CNNArrivalText]] (ui): displays the base and system names one letter at a time on arrival.
-- [[CNNButtonControl]] (ui): the button: states, sounds, tool tip and input.
+- [[CNNButtonControl]] (ui): the button: states, sounds, tooltip and input.
 - [[CNNRichTextButtonControl]] (ui): shares the standard button implementation under a separate factory name.
-- [[CNNToggleButtonControl]] (ui): adds a second state with its own mesh, tool tip and sound.
+- [[CNNToggleButtonControl]] (ui): adds a second state with its own mesh, tooltip and sound.
 - [[CNNCommodityByBase]] (economy): which bases buy and sell a commodity, and at what price.
 - [[CNNConfirm]] (ui): the yes / no box.
 - [[CNNError]] (ui): the error box with its own message loop.
 - [[CNNExit]] (ui): the quit confirmation.
 - [[CNNGroupControl]] (network): group invites and trade requests.
-- [[CNNHelp]] (ui): the information window and the base goods of an info card.
-- [[CNNInventory]] (cargo): base class for dealer screens. Manages inventory rows, filters, info cards, equipping and jettisoning.
+- [[CNNHelp]] (ui): the information window and the base goods of an infocard.
+- [[CNNInventory]] (cargo): base class for dealer screens. Manages inventory rows, filters, infocards, equipping and jettisoning.
 - [[CNNDealer]] (economy): adds the dealer's market list, sorting, buy limits and the ship purchase.
 - [[CNNScanner]] (ai): the cargo scan window.
 - [[CNNLoadSave]] (save): the load and save window.
 - [[CNNMainButton]] (ui): the NeuroNet bar with its slide-out and the panels it opens.
 - [[CNNMissionMessage]] (mission): the scan notice and mission pop-up.
-- [[CNNMissionVendor]] (mission): the mission board.
-- [[CNNNavMap]] (atlas): the navigation map of systems and the universe.
+- [[CNNMissionVendor]] (mission): the job board.
+- [[CNNNavMap]] (atlas): the nav map of systems and the universe.
 - [[CNNNetworkOperation]] (network): the notice while the client waits for the server.
 - [[CNNNews]] (mission): the news vendor with its ticker.
 - [[CNNOfferDialog]] (ui): an offer box that posts its answer to its owner.

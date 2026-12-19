@@ -12,7 +12,7 @@ them. The decomp rejects malformed packets and commands for another player's shi
 calculates transaction amounts when it has enough information.
 
 The decomp's checks log suspicious reports with the character name and account ID. They
-don't automatically kick or ban players. Administrators can review the log and use FLServer's
+do not automatically kick or ban players. Administrators can review the log and use FLServer's
 Accounts dialog to kick or ban a player. The [original cheat detector](#original-cheat-detector)
 disconnects players who fail a check when the server saves their character.
 
@@ -33,7 +33,7 @@ the order of calls stay the same.
 | Server, game code | Unknown object ID or invalid request | The server ignores the request. |
 | Server, game code | A command for another player's ship | The server ignores the command. This includes equipment, targeting, cargo scans, docking, formation and trade lane requests. See [ship commands](network_hardening.md#serverdll-and-contentdll) for the full list. |
 | Client decoder | Malformed packet or client-only packet | The client drops the packet and the rest of the received block. |
-| Client, game code | Missing data such as an archetype, base or script | The original client can crash. The decomp skips the affected item or action. If character selection, space entry or launch fails, the session ends. |
+| Client, game code | Missing data such as an archetype, base or script | The original client can crash. The decomp skips the affected item or action, or ends the session in [three cases](network_hardening.md#freelancerexe). |
 
 Single player hands packets over in memory (`rpclocal.dll`), so the checks in the decoders and the
 receive loops do not run there. The checks in the game code (Common.dll, Server.dll, Content.dll,
@@ -47,36 +47,32 @@ The original server accepts most of these reports without a check. The decomp ch
 
 | Category | Meaning | Server response |
 |---|---|---|
-| Impossible | The report contradicts known IDs, ownership, system data or loot tables. | Rejects and logs the report. |
-| Measured | A rate, speed or distance exceeds the calculated limit plus a tolerance. | Accepts the report and logs it if `log_measured` is enabled. |
+| Impossible | A report the stock client cannot send: it contradicts known IDs, ownership, equipment, system data or loot tables, or contains an invalid number. | Rejects and logs the report. A rejected report changes nothing on the server. |
+| Measured | A rate, speed or distance exceeds the calculated limit plus a tolerance ([Settings](#settings)). | Accepts the report and logs it if `log_measured` is enabled. |
 | Observed | The report could be legitimate, or the server calculated a different transaction amount. | Logs the discrepancy and accepts the report or substitutes the calculated amount. |
 
-| Report | Reasons for rejection | Measurements and observations |
-|---|---|---|
-| Collision damage | The sender doesn't own the damaged object, or the damage is negative or non-finite. | |
-| Badlands asteroid collision | The sender doesn't own the destroyed object. | |
-| Projectile hit | The sender owns neither the attacking ship nor the target, or the sender's ship lacks a compatible launcher. | The server compares hit rate over ten seconds with firing rate. It checks range to the target's collision sphere and measures the impact from its centre. It logs missing launchers on other attackers as observed. |
-| Mined asteroid | The player is docked or in another system, the position is invalid or beyond `mining_report_distance`, or nearby zones cannot supply the reported loot or quantity. | The server compares reports over ten seconds with the ship's firing rate. |
-| Ship position | The sender doesn't own the ship or reports an invalid position, time or orientation. | The server compares average speed over two seconds and movement between reports with cruise speed. |
-| Landing | See [docking](#docking). | |
-| Hail, comm, launch or jump-in | | The sender's ship is absent from the hail or comm, or the launch or jump-in completes in another system (observed). |
-| Hull health | | Hull health increased without a cash request in the preceding five seconds (observed). |
-| Player trade | | The server compares the distance between ships at the end of the trade with 1500 m (measured). |
-| Transactions at a base | See [cash](#cash). | |
+The second column gives the check name of the [log line](#log-contents-and-locations). The
+[report list](network_hardening.md#multiplayer-report-validation) gives the exact conditions
+and the effect of each check on the original client.
+
+| Report | Check names | Reasons for rejection | Measurements and observations |
+|---|---|---|---|
+| Collision damage | `obj_collision` | The sender does not own the damaged object, or the damage is negative or non-finite. | |
+| Badlands asteroid collision | `badlands_collision` | The sender does not own the destroyed object. | |
+| Projectile hit | `munition_hit`, `munition_source`, `hit_rate`, `hit_range`, `hit_position` | The sender owns neither the attacking ship nor the target, or the sender's ship lacks a compatible launcher. | The server compares hit rate over ten seconds with firing rate. It checks range to the target's collision sphere and measures the impact from its centre. It logs missing launchers on other attackers as observed. |
+| Mined asteroid | `mining`, `mining_rate` | The player is docked or in another system, the position is invalid or beyond `mining_report_distance`, or nearby zones cannot supply the reported loot or quantity. | The server compares reports over ten seconds with the ship's firing rate. |
+| Ship position | `obj_update`, `speed`, `teleport` | The sender does not own the ship or reports an invalid position, time or orientation. | The server compares average speed over two seconds and movement between reports with cruise speed. |
+| Landing | `dock` | The ship is not in a docking queue inside the assigned port's docking sphere. The server lands the ship at that port's base and ignores the base ID in the report. Missions can still force a landing. | |
+| Hail, comm, launch or jump-in | `hail`, `comm_complete`, `launch_complete`, `jump_in_complete` | | The sender's ship is absent from the hail or comm, or the launch or jump-in completes in another system (observed). |
+| Hull health | `repair` | | Hull health increased without a cash request in the preceding five seconds (observed). |
+| Player trade | `trade_distance` | | The server compares the distance between ships at the end of the trade with 1,500 m (measured). |
+| Transactions at a base | `cash_buy`, `cash_sale`, `cash_no_sale`, `set_cash` | See [cash](#cash). | |
+
+The original client uses the server's docking queue in multiplayer and sends a landing report
+only in single player, so the landing check does not affect it.
 
 For ten seconds after a death, landing or jump, the server accepts or silently ignores delayed
-reports from before the event. Counters reset at login and character selection. See the
-[packet reference](network_hardening.md) for the effect of each check on the original client.
-
-### Docking
-
-In multiplayer the server decides where the player lands. It accepts a landing report only if
-the ship is in the docking queue and inside the assigned port's docking sphere. The station,
-planet or docking ring determines the destination base. The server ignores the base ID in the
-report.
-
-The original client uses the server's docking queue in multiplayer. It sends a landing
-report only in single player. Missions can still force a landing.
+reports from before the event. Counters reset at login and character selection.
 
 ## Cash
 
@@ -86,14 +82,14 @@ displays the balance returned by the server.
 
 | Transaction | How the server calculates the amount |
 |---|---|
-| Goods other than ships and hulls | At a fixed-price base, multiply the local price by the quantity for goods priced up to 9,999,999 credits. Correct and log discrepancies (`cash_buy`, observed). |
-| Items sold with ammunition | Charge for the item at purchase and for the ammunition when added, up to the quantity purchased. |
-| Sale | Wait until the item leaves the inventory. For stackable goods, pay the base price times the quantity. For other items, cap the requested payment at the higher of the full price and the used price at full health. Log discrepancies (`cash_sale`, observed). |
+| Goods other than ships and hulls | At a fixed-price base, multiply the local price by the quantity for goods priced up to 9,999,999 credits. For goods without ammunition, correct and log discrepancies (`cash_buy`, observed). |
+| Items sold with ammunition | Charge for the item at purchase. Charge for the ammunition when it is added, at its price times the quantity added, up to the quantity purchased, if its purchase follows within two seconds of the cash request. Nothing is held: a purchase that stops before the ammunition arrives (base exit, disconnect, another request) has paid for the item only, and later ammunition is a separate purchase. |
+| Sale | Wait for the sale announcement and until the item leaves the inventory. For stackable goods, pay the base price times the quantity. For other items, cap the requested payment at the higher of the full price and the used price at full health. Log discrepancies (`cash_sale`, observed). |
 | Incomplete sale | Cancel the payment and log `cash_no_sale` (observed) if another request arrives first, the player leaves the base or the connection closes. |
-| Ship purchase | Accept a new balance only immediately after a ship package purchase at the current base. Cap it at the old balance plus the full local value of the old hull, inventory and package equipment. Log a reduction as `set_cash` (observed) and reject other balance changes as `set_cash` (impossible). |
+| Ship purchase | Accept a new balance only immediately after a ship package purchase at the current base. Cap it at the old balance plus the full local value of the old hull, inventory and package equipment. Resale fractions below 1 count as 1, and at a base with a price variance v the prices count 1 + \|v\| times, the highest price the client can draw there. Log a reduction as `set_cash` (observed) and reject other balance changes as `set_cash` (impossible). |
 | Mission rewards, bribes, player trades | The server's amount, as in the original. |
 
-**Amounts the client still controls**
+### Amounts the client still controls
 
 - The client calculates repair prices. The server logs unexplained increases in hull health (`repair`).
 - The client supplies prices at bases with variable prices and for goods above 9,999,999 credits.
@@ -106,10 +102,10 @@ displays the balance returned by the server.
 The server accepts the docked client's inventory, ship and hull health. The original cheat
 detector checks these values when the server saves the character.
 
-**Settings for modded servers**
+### Client settings the server assumes
 
 The server assumes the client uses the default price ceiling of 9,999,999 credits
-([`[Market] max_good_price`](ini/decomp_extended.md#market)) and trade distance of 1500 m
+([`[Market] max_good_price`](ini/decomp_extended.md#market)) and trade distance of 1,500 m
 ([`[Trade] max_distance`](ini/decomp_extended.md#trade)). Changing these can trigger
 `cash_buy` or `trade_distance` entries during normal play.
 
@@ -121,8 +117,8 @@ own configuration to calculate prices.
 
 ## Original cheat detector
 
-Both versions run the original cheat detector when the server saves a docked character at
-launch, on disconnect and at server shutdown. The saves on landing and system changes skip the
+In multiplayer, both versions run the original cheat detector when the server saves a docked
+character at launch, on disconnect and at server shutdown. The saves on landing and system changes skip the
 detector.
 
 The server checks these conditions in table order. The first column gives the exact reason
@@ -131,7 +127,7 @@ text of the log message.
 | Reason | Condition |
 |---|---|
 | Equipment exceeds ship specs | A gun, turret or shield exceeds its hardpoint's class limit. |
-| Ship or Equipment not sold on base | The player acquired a ship or item the base does not sell. The check accounts for inventory on arrival and equipment included in ship packages bought during the visit. |
+| Ship or Equipment not sold on base | The player acquired a ship or item the base does not sell. The check accounts for inventory on arrival and, up to the number bought, the equipment of each ship package bought during the visit. |
 | Ship Related | The player's net worth exceeds its value on arrival plus server payments such as mission rewards and trades. |
 | Ship capacity exceeded | Cargo exceeds the ship's capacity. |
 
@@ -183,7 +179,7 @@ incoming logins before checking timeouts. To disconnect a player who times out, 
 client count and calls `IServer::DisConnect`. Incomplete joins count towards the limits until
 DirectPlay cancels them.
 
-**Shared addresses**
+### Shared addresses
 
 DirectPlay derives the address from the incoming datagrams and supplies it in the `hostname`
 field of `DPNMSG_INDICATE_CONNECT::pAddressPlayer`. The limits ignore the port. Players behind
@@ -231,25 +227,22 @@ restore the original unsigned session.
 
 ## Settings
 
-Edit the server's `decomp_extended.ini`. Each section links to the types and valid ranges.
+Edit the server's `decomp_extended.ini`. [`[AntiCheat]`](ini/decomp_extended.md#anticheat) sets
+the measured limits below; margin is the key's percentage. The `[Connections]` keys are listed
+with their rules in [pending connections](#pending-connections-and-login-timeouts) and
+[DirectPlay signing](#directplay-signing), and their types and valid ranges in
+[`[Connections]`](ini/decomp_extended.md#connections).
 
-| Section | Key | Default | What it sets |
-|---|---|---|---|
-| [`[AntiCheat]`](ini/decomp_extended.md#anticheat) | `log_measured` | true | Measured findings are logged. |
-| | `hit_rate_margin` | 100 % | Tolerance above the expected hit rate. |
-| | `hit_range_margin` | 100 % | Extra range and target radius allowed for lag. At the default, each limit doubles, then gains 100 m. |
-| | `mining_rate_margin` | 100 % | Tolerance above the expected mining rate. |
-| | `speed_margin` | 100 % | Tolerance above cruise speed. |
-| | `teleport_margin` | 100 % | Tolerance for distance between position reports, plus 50 m. |
-| | `trade_distance_margin` | 100 % | Tolerance above the trade distance limit. |
-| | `mining_report_distance` | 2000 m | Farthest a mined asteroid may lie from the ship and outside its lootable zone. |
-| [`[Connections]`](ini/decomp_extended.md#connections) | `login_seconds` | 15 s | Time a new connection has to log in. |
-| | `max_pending_per_address` | 3 | Pending logins per address. |
-| | `max_connections_per_address` | 16 | Total connections per address. |
-| | `max_pending` | 16 | Total pending logins. |
-| | `block_after_timeouts` | 3 | Login timeouts within 60 s that block an address. |
-| | `block_seconds` | 60 s | Length of a block. |
-| | `signed_session` | true | DirectPlay's fast-signed session. |
+| Key | Default | What it sets |
+|---|---|---|
+| `log_measured` | true | Whether measured findings are logged. |
+| `hit_rate_margin` | 100% | Hits by the player's ship in 10 s are logged when they exceed 11 s × the projectiles per second of all its launchers × (1 + margin). |
+| `hit_range_margin` | 100% | A hit is logged when the distance from the ship to the hit object's surface exceeds the longest range of the ship's guns for the munition × (1 + margin) + 100 m, or when the impact point lies farther from the hit object's centre than its radius × (1 + margin) + 100 m. |
+| `mining_rate_margin` | 100% | Mining reports in 10 s are logged when they exceed 11 s × the projectiles per second of all the ship's launchers × (1 + margin). |
+| `speed_margin` | 100% | The ship's average speed over at least 2 s is logged when it exceeds cruise speed × (1 + margin). |
+| `teleport_margin` | 100% | The distance between two position reports is logged when it exceeds cruise speed × their time difference × (1 + margin) + 50 m. |
+| `trade_distance_margin` | 100% | The distance between the ships at the end of a trade is logged when it exceeds 1,500 m × (1 + margin). |
+| `mining_report_distance` | 2,000 m | Farthest a mined asteroid may lie from the ship and outside its lootable zone. |
 
 Checks for impossible reports, transaction calculations and docking rules are always active.
 
@@ -281,13 +274,13 @@ to a single byte, so each entry stays on one line.
 
 ## Security limitations
 
-- **Traffic.** The server processes packets from logged-in clients without a rate limit.
+- Traffic: the server processes packets from logged-in clients without a rate limit.
   DirectPlay handles its own frames inside the system's `dpnet.dll`.
-- **Inventory and movement.** The server relies on the docked client's inventory and repair
+- Inventory and movement: the server relies on the docked client's inventory and repair
   reports, subject to the [original detector](#original-cheat-detector) and [cash checks](#cash).
   It logs unusual speeds and position changes without correcting the ship's position.
-- **Accounts.** The pending connection limit ends at login. With "Allow New Players" enabled,
+- Accounts: the pending connection limit ends at login. With "Allow New Players" enabled,
   the server creates an account folder for each new account name.
-- **IPv6.** The limits apply separately to each /64 within a larger network.
-- **String storage.** The original limit on the pool of hardpoint names still applies.
-  See the [packet reference](network_hardening.md) for the effect of exhaustion and the log entry.
+- IPv6: the limits apply separately to each /64 within a larger network.
+- String storage: the original limit on the pool of hardpoint names still applies.
+  The [packet reference](network_hardening.md) gives the effect of exhaustion and the log entry.

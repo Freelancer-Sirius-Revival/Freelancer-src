@@ -8,7 +8,7 @@ The Freelancer client uses about 30 modules. They call each other through DACOM 
 which use virtual function tables much like COM. Check the declarations in
 `src/include/` for method names, argument counts, calling conventions and vtable ownership.
 
-Use the [module address ranges](dll_inventory.md#address-ranges-of-the-retail-modules) to
+Use the [module address ranges](dll_inventory.md#address-ranges-of-the-original-modules) to
 identify which original DLL contains a function.
 
 ## Shared interface declarations
@@ -33,7 +33,7 @@ Use the constants from `src/include/DACOM/IIDs.h`, which `DACOM.h` includes, as 
 `Object->QueryInterface(IID_IFileSystem, &Out)`. A constant's name is its string with `IID_` in
 place of the `1.11_` prefix.
 
-Add a new IID only with the exact string that the original uses (in `.rdata`, or pushed before `QueryInterface`), because a wrong string compiles and makes `QueryInterface` fail at run time.
+Add a new IID only with the exact string that the original uses (in `.rdata`, or pushed before `QueryInterface`), because a wrong string compiles and makes `QueryInterface` fail at runtime.
 
 In comments an IID is written as a string.
 

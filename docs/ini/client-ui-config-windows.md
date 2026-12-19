@@ -1,6 +1,6 @@
 # Client configuration: window definitions, HUD and UI lookup tables
 
-This page documents the window definition format of the base navigation bar (`navbar.ini`), the in-flight HUD file (`hud.ini`) and the lookup tables for rollover help, info cards, map discoveries and button icons. See [client configuration](client-ui-config.md) for input, display, fonts, cursors, cameras and startup, and [shape databases](client-audio-misc.md#5-shape-databases-texture-and-shape) for texture regions.
+This page documents the window definition format of the base navigation bar (`navbar.ini`), the in-flight HUD file (`hud.ini`) and the lookup tables for rollover help, infocards, map discoveries and button icons. See [client configuration](client-ui-config.md) for input, display, fonts, cursors, cameras and startup, and [shape databases](client-audio-misc.md#5-shape-databases-texture-and-shape) for texture regions.
 
 ## File locations and loading order
 
@@ -10,7 +10,7 @@ Paths are relative to the [Data directory](client-ui-config.md#file-locations-an
 
 | File | Located by | Read by | Section |
 |---|---|---|---|
-| `interface\baseside\navbar.ini` | fixed name, relative to Data | `CNavBar::Create` → `CWinControl::LoadINI` | 1, 2, 3 |
+| `interface\baseside\navbar.ini` | fixed name, relative to Data | `CNavBar::Create` -> `CWinControl::LoadINI` | 1, 2, 3 |
 | `hud.ini` | `[Data] HUD = ...` in `Freelancer.ini` | `LoadHUDElementsFromINI` | 4 |
 | `interface\Rollover.ini` | fixed name | `CNNRolloverControl::LoadRolloverTable` | 5.1 |
 | `interface\InfocardMap.ini` | fixed name | `InfocardMap::Load` | 5.2 |
@@ -56,9 +56,9 @@ Only the classes in section 2 read additional keys. Other classes build their co
 | `offset` | vector | `0, 0, 0` | Position of the window relative to its parent. | [WinControl.cpp:313](../../src/Freelancer/Client/Interface/WinControl.cpp#L313) |
 | `mouse_size` | vector | `0, 0, 0` | Half-extents of the mouse hit box. | [WinControl.cpp:331](../../src/Freelancer/Client/Interface/WinControl.cpp#L331) |
 | `no_z_enable` | flag | off | Stored; no code reads it for a window frame (only `StaticControl` uses it, section 2.2). | [WinControl.cpp:339](../../src/Freelancer/Client/Interface/WinControl.cpp#L339) |
-| `z_order` | number → unsigned | Win3D default (unchanged) | Draw layer. Not validated. | [WinControl.cpp:344](../../src/Freelancer/Client/Interface/WinControl.cpp#L344) |
-| `tooltip` | number → int | `0` | String-resource id of the hover tooltip; `0` = none. | [WinControl.cpp:349](../../src/Freelancer/Client/Interface/WinControl.cpp#L349) |
-| `behavior`, `subcontrol`, `class_name` | – | – | Recognised/ignored in `[BaseFrame]` (no effect). | [WinControl.cpp:306](../../src/Freelancer/Client/Interface/WinControl.cpp#L306), [WinControl.cpp:329](../../src/Freelancer/Client/Interface/WinControl.cpp#L329) |
+| `z_order` | number -> unsigned | Win3D default (unchanged) | Draw layer. Not validated. | [WinControl.cpp:344](../../src/Freelancer/Client/Interface/WinControl.cpp#L344) |
+| `tooltip` | number -> int | `0` | String-resource id of the hover tooltip; `0` = none. | [WinControl.cpp:349](../../src/Freelancer/Client/Interface/WinControl.cpp#L349) |
+| `behavior`, `subcontrol`, `class_name` | - | - | No effect in `[BaseFrame]`: `behavior` and `subcontrol` are recognised and skipped, `class_name` is not tested there. | [WinControl.cpp:306](../../src/Freelancer/Client/Interface/WinControl.cpp#L306), [WinControl.cpp:329](../../src/Freelancer/Client/Interface/WinControl.cpp#L329) |
 
 ---
 
@@ -83,8 +83,8 @@ All three use the same parser ([NNButtonControl.cpp:323](../../src/Freelancer/Cl
 | `action_button` | flag | off | A selected button (or one lit while pressed) draws its body in `[Interface] action_button_selected_colour` of [decomp_extended.ini](decomp_extended.md) instead of `button_selected_colour`. | [NNButtonControl.cpp:412](../../src/Freelancer/Client/Interface/Controls/NNButtonControl.cpp#L412), [NNButtonControl.cpp:582](../../src/Freelancer/Client/Interface/Controls/NNButtonControl.cpp#L582) |
 | `no_color_change` | flag | off | Draws the button body white in every state; the glow keeps its state colours. | [NNButtonControl.cpp:418](../../src/Freelancer/Client/Interface/Controls/NNButtonControl.cpp#L418), [NNButtonControl.cpp:604](../../src/Freelancer/Client/Interface/Controls/NNButtonControl.cpp#L604) |
 | `no_z_enable` | flag | off | Stored; no code reads it for a button. | [NNButtonControl.cpp:424](../../src/Freelancer/Client/Interface/Controls/NNButtonControl.cpp#L424) |
-| `tooltip` | number → int | `0` | String-resource id of the tooltip. | [NNButtonControl.cpp:429](../../src/Freelancer/Client/Interface/Controls/NNButtonControl.cpp#L429) |
-| `tooltip2` | number → int | `0` | Second tooltip id (alternate state). | [NNButtonControl.cpp:434](../../src/Freelancer/Client/Interface/Controls/NNButtonControl.cpp#L434) |
+| `tooltip` | number -> int | `0` | String-resource id of the tooltip. | [NNButtonControl.cpp:429](../../src/Freelancer/Client/Interface/Controls/NNButtonControl.cpp#L429) |
+| `tooltip2` | number -> int | `0` | Second tooltip id (alternate state). | [NNButtonControl.cpp:434](../../src/Freelancer/Client/Interface/Controls/NNButtonControl.cpp#L434) |
 
 ### 2.2 `StaticControl`
 
@@ -119,10 +119,10 @@ All three use the same parser ([NNButtonControl.cpp:323](../../src/Freelancer/Cl
 | `hardpoint` | string | none | See above. | [NNTextControl.cpp:240](../../src/Freelancer/Client/Interface/Controls/NNTextControl.cpp#L240) |
 | `width` | number | `0` | Text box width. | [NNTextControl.cpp:257](../../src/Freelancer/Client/Interface/Controls/NNTextControl.cpp#L257) |
 | `height` | number | `0` | Text box height. | [NNTextControl.cpp:261](../../src/Freelancer/Client/Interface/Controls/NNTextControl.cpp#L261) |
-| `font_scale` | – | – | Recognised and skipped (no effect). | [NNTextControl.cpp:265](../../src/Freelancer/Client/Interface/Controls/NNTextControl.cpp#L265) |
-| `stringID` | number → int | none | String-resource id of the displayed text. | [NNTextControl.cpp:269](../../src/Freelancer/Client/Interface/Controls/NNTextControl.cpp#L269) |
-| `justification` | number → int | `0` | Horizontal alignment: `1` = centre, `2` = right, anything else = left. | [NNTextControl.cpp:273](../../src/Freelancer/Client/Interface/Controls/NNTextControl.cpp#L273), [FontString.h](../../src/Freelancer/Client/Common/Fonts/FontString.h#L340) |
-| `tooltip` | number → int | `0` | Tooltip string-resource id; a non-zero value also makes the text box hoverable. | [NNTextControl.cpp:277](../../src/Freelancer/Client/Interface/Controls/NNTextControl.cpp#L277) |
+| `font_scale` | - | - | Recognised and skipped (no effect). | [NNTextControl.cpp:265](../../src/Freelancer/Client/Interface/Controls/NNTextControl.cpp#L265) |
+| `stringID` | number -> int | none | String-resource id of the displayed text. | [NNTextControl.cpp:269](../../src/Freelancer/Client/Interface/Controls/NNTextControl.cpp#L269) |
+| `justification` | number -> int | `0` | Horizontal alignment: `1` = centre, `2` = right, anything else = left. | [NNTextControl.cpp:273](../../src/Freelancer/Client/Interface/Controls/NNTextControl.cpp#L273), [FontString.h](../../src/Freelancer/Client/Common/Fonts/FontString.h#L340) |
+| `tooltip` | number -> int | `0` | Tooltip string-resource id; a non-zero value also makes the text box hoverable. | [NNTextControl.cpp:277](../../src/Freelancer/Client/Interface/Controls/NNTextControl.cpp#L277) |
 
 ### 2.4 `ScrollControl`
 
@@ -136,9 +136,9 @@ All three use the same parser ([NNButtonControl.cpp:323](../../src/Freelancer/Cl
 | `back_hp`, `nextb_hp`, `prevb_hp`, `thumb_hp0`, `thumb_hp1` | string | identity | Parent hardpoint where this part attaches. | [ScrollControl.cpp:613](../../src/Freelancer/Client/Interface/Controls/ScrollControl.cpp#L613) |
 | `back_mouse`, `nextb_mouse`, `prevb_mouse`, `thumb_mouse` | vector | `0, 0, 0` | Half-extents of the part's click box. | [ScrollControl.cpp:620](../../src/Freelancer/Client/Interface/Controls/ScrollControl.cpp#L620) |
 | `back_no_mesh_render`, `nextb_no_mesh_render`, `prevb_no_mesh_render`, `thumb_no_mesh_render` | flag | off | Do not draw the part's model. | [ScrollControl.cpp:624](../../src/Freelancer/Client/Interface/Controls/ScrollControl.cpp#L624) |
-| `min_range` | number → int | `0` | Lowest value. | [ScrollControl.cpp:712](../../src/Freelancer/Client/Interface/Controls/ScrollControl.cpp#L712) |
-| `max_range` | number → int | `0` | Highest value. | [ScrollControl.cpp:716](../../src/Freelancer/Client/Interface/Controls/ScrollControl.cpp#L716) |
-| `page_size` | number → int | `1` | Value step for a page click. | [ScrollControl.cpp:720](../../src/Freelancer/Client/Interface/Controls/ScrollControl.cpp#L720) |
+| `min_range` | number -> int | `0` | Lowest value. | [ScrollControl.cpp:712](../../src/Freelancer/Client/Interface/Controls/ScrollControl.cpp#L712) |
+| `max_range` | number -> int | `0` | Highest value. | [ScrollControl.cpp:716](../../src/Freelancer/Client/Interface/Controls/ScrollControl.cpp#L716) |
+| `page_size` | number -> int | `1` | Value step for a page click. | [ScrollControl.cpp:720](../../src/Freelancer/Client/Interface/Controls/ScrollControl.cpp#L720) |
 | `slider_behavior` | flag | off | A click on the back plate starts a thumb drag at the cursor instead of paging, and the mouse wheel does not scroll. | [ScrollControl.cpp:724](../../src/Freelancer/Client/Interface/Controls/ScrollControl.cpp#L724), [ScrollControl.cpp:1145](../../src/Freelancer/Client/Interface/Controls/ScrollControl.cpp#L1145) |
 | `no_z_enable` | flag | off | Stored; no code reads it for a scroll bar. | [ScrollControl.cpp:728](../../src/Freelancer/Client/Interface/Controls/ScrollControl.cpp#L728) |
 
@@ -154,7 +154,7 @@ All three use the same parser ([NNButtonControl.cpp:323](../../src/Freelancer/Cl
 | `mouse_size` | vector | `0, 0, 0` | Half-extents of the hover box. | [CargoBarControl.cpp:204](../../src/Freelancer/Client/Interface/Controls/CargoBarControl.cpp#L204) |
 | `horizontal` | flag | off | Bar fills horizontally instead of vertically. | [CargoBarControl.cpp:212](../../src/Freelancer/Client/Interface/Controls/CargoBarControl.cpp#L212) |
 | `tooltip` | flag | off | Enable the hover tooltip. | [CargoBarControl.cpp:217](../../src/Freelancer/Client/Interface/Controls/CargoBarControl.cpp#L217) |
-| `tooltip2` | number → int | `0` | Tooltip string-resource id; also turns the tooltip on. | [CargoBarControl.cpp:222](../../src/Freelancer/Client/Interface/Controls/CargoBarControl.cpp#L222) |
+| `tooltip2` | number -> int | `0` | Tooltip string-resource id; also turns the tooltip on. | [CargoBarControl.cpp:222](../../src/Freelancer/Client/Interface/Controls/CargoBarControl.cpp#L222) |
 | `color` | number ×4 | `0, 0, 0, 0` | R, G, B, A of the bar, each **`0 ... 255`** (truncated to a byte; not scaled). | [CargoBarControl.cpp:228](../../src/Freelancer/Client/Interface/Controls/CargoBarControl.cpp#L228) |
 | `color_highlight` | number ×4 | `255, 255, 0, 255` | R, G, B, A of the highlighted (used) part, each `0 ... 255`. | [CargoBarControl.cpp:242](../../src/Freelancer/Client/Interface/Controls/CargoBarControl.cpp#L242) |
 
@@ -188,7 +188,7 @@ If a hotspot has no entry, the client uses `interface\baseside\unknown.3db` for 
 
 ## 4. `hud.ini`
 
-Located by `[Data] HUD = <path>` in `Freelancer.ini` (the path is stored at start-up and the file is read when the player enters space; [CockpitLoad.cpp:88](../../src/Freelancer/Client/Space/CockpitLoad.cpp#L88), [HUD.cpp:468](../../src/Freelancer/Client/Space/HUD/HUD.cpp#L468)). A missing file logs `hud file not found`. Sections other than `[HUD]` each create one HUD element; the section name selects the element type (case-insensitive).
+Located by `[Data] HUD = <path>` in `Freelancer.ini` (the path is stored at startup and the file is read when the player enters space; [CockpitLoad.cpp:88](../../src/Freelancer/Client/Space/CockpitLoad.cpp#L88), [HUD.cpp:468](../../src/Freelancer/Client/Space/HUD/HUD.cpp#L468)). A missing file logs `hud file not found`. Sections other than `[HUD]` each create one HUD element; the section name selects the element type (case-insensitive).
 
 ### 4.1 `[HUD]`
 
@@ -196,7 +196,7 @@ Located by `[Data] HUD = <path>` in `Freelancer.ini` (the path is stored at star
 |---|---|---|---|---|
 | `shapes` | string | none | Shape database (`[Texture]`/`[Shape]` file, see [client-audio-misc.md](client-audio-misc.md#5-shape-databases-texture-and-shape)) holding the HUD textures, relative to Data. | [HUD.cpp:484](../../src/Freelancer/Client/Space/HUD/HUD.cpp#L484) |
 | `static_txm` | string | none | Texture used for the HUD static/noise overlay. | [HUD.cpp:488](../../src/Freelancer/Client/Space/HUD/HUD.cpp#L488) |
-| `static_blend` | number → int | `2` | Blend mode id of the static overlay. Not validated. | [HUD.cpp:492](../../src/Freelancer/Client/Space/HUD/HUD.cpp#L492) |
+| `static_blend` | number -> int | `2` | Blend mode id of the static overlay. Not validated. | [HUD.cpp:492](../../src/Freelancer/Client/Space/HUD/HUD.cpp#L492) |
 
 ### 4.2 Element sections
 
@@ -219,7 +219,7 @@ A section name that no element accepts logs `HUD - unknown INI entry` and is ski
 | `action` | string | empty | Command triggered by the button. Exact words (case-sensitive): `radio`, `status`, `zoom`, `navmap`, `toggle_manuevers` (sic, spelled as in the code). Any other value logs `unknown HUD_Button action` and the button has no command. | [HUDButton.cpp:254](../../src/Freelancer/Client/Space/HUD/HUDButton.cpp#L254) |
 | `object` | string | none | Button model. | [HUDButton.cpp:272](../../src/Freelancer/Client/Space/HUD/HUDButton.cpp#L272) |
 | `object_pos` | vector | `0, 0, -5` | Button position. | [HUDButton.cpp:276](../../src/Freelancer/Client/Space/HUD/HUDButton.cpp#L276) |
-| `tool_tip_id` | number → int | `0` | Tooltip string-resource id. | [HUDButton.cpp:286](../../src/Freelancer/Client/Space/HUD/HUDButton.cpp#L286) |
+| `tool_tip_id` | number -> int | `0` | Tooltip string-resource id. | [HUDButton.cpp:286](../../src/Freelancer/Client/Space/HUD/HUDButton.cpp#L286) |
 
 ### 4.4 `[Receiver]`
 
@@ -233,7 +233,7 @@ A section name that no element accepts logs `HUD - unknown INI entry` and is ski
 | `win_size` | number, number | `0.2, 0.2` | Window width and height. | [HUDComm.cpp:743](../../src/Freelancer/Client/Space/HUD/HUDComm.cpp#L743) |
 | `fly_time` | number | `0.5` | Fly time of the window opening animation (stored as given; not validated). | [HUDComm.cpp:749](../../src/Freelancer/Client/Space/HUD/HUDComm.cpp#L749) |
 | `static` | flag | on | Show the static/noise overlay on the portrait. | [HUDComm.cpp:754](../../src/Freelancer/Client/Space/HUD/HUDComm.cpp#L754) |
-| `speaker_offset` | – | – | Obsolete: logs a warning that names the two keys below; the value is not read. | [HUDComm.cpp:1570](../../src/Freelancer/Client/Space/HUD/HUDComm.cpp#L1570) |
+| `speaker_offset` | - | - | Obsolete: logs a warning that names the two keys below; the value is not read. | [HUDComm.cpp:1570](../../src/Freelancer/Client/Space/HUD/HUDComm.cpp#L1570) |
 | `male_speaker_offset` | vector | `0, 0, 0` | Position of a male speaker's head model. | [HUDComm.cpp:1577](../../src/Freelancer/Client/Space/HUD/HUDComm.cpp#L1577) |
 | `female_speaker_offset` | vector | `0, 0, 0` | Position of a female speaker's head model. | [HUDComm.cpp:1584](../../src/Freelancer/Client/Space/HUD/HUDComm.cpp#L1584) |
 | `speaker_rotate` | number ×3 | zero rotation | Euler angles of the speaker model (units as consumed by `EulerMatrix`; not validated). | [HUDComm.cpp:1591](../../src/Freelancer/Client/Space/HUD/HUDComm.cpp#L1591) |
@@ -246,7 +246,7 @@ A section name that no element accepts logs `HUD - unknown INI entry` and is ski
 
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
-| `maneuver` | **repeated**; 5 positional parameters | none | `maneuver = <name>, <tooltip ids>, <ids2>, <mesh>, <gray mesh>` — `name`: behaviour name (resolved to a behaviour id by `BehaviorTypes::GetBehaviorID`; names `Dock`, `Goto`, `Formation`, `FreeFlight` (case-insensitive) additionally bind the button to a fixed command, others have no command); `tooltip ids`, `ids2`: string-resource ids (numbers); `mesh`: model of the enabled button; `gray mesh`: model of the disabled button. Both mesh strings are also looked up (case-insensitive) in `ButtonMontage.ini` (section 5.4). Not validated. | [HUD_Maneuvers.cpp:237](../../src/Freelancer/Client/Space/HUD/HUD_Maneuvers.cpp#L237), [HUD_Maneuvers.cpp:60](../../src/Freelancer/Client/Space/HUD/HUD_Maneuvers.cpp#L60) |
+| `maneuver` | **repeated**; 5 positional parameters | none | `maneuver = <name>, <tooltip ids>, <ids2>, <mesh>, <gray mesh>`: `name`: behaviour name (resolved to a behaviour id by `BehaviorTypes::GetBehaviorID`; names `Dock`, `Goto`, `Formation`, `FreeFlight` (case-insensitive) additionally bind the button to a fixed command, others have no command); `tooltip ids`, `ids2`: string-resource ids (numbers); `mesh`: model of the enabled button; `gray mesh`: model of the disabled button. Both mesh strings are also looked up (case-insensitive) in `ButtonMontage.ini` (section 5.4). Not validated. | [HUD_Maneuvers.cpp:237](../../src/Freelancer/Client/Space/HUD/HUD_Maneuvers.cpp#L237), [HUD_Maneuvers.cpp:60](../../src/Freelancer/Client/Space/HUD/HUD_Maneuvers.cpp#L60) |
 
 ### 4.6 `[Steer]`
 
@@ -263,7 +263,7 @@ A section name that no element accepts logs `HUD - unknown INI entry` and is ski
 
 Each of the first three files contains a single section with repeated `map` keys. `ButtonMontage.ini` (5.4) uses page and texture settings with mesh paths as keys. A missing file leaves its table empty.
 
-### 5.1 `interface\Rollover.ini` — `[RolloverTable]`
+### 5.1 `interface\Rollover.ini`: `[RolloverTable]`
 
 Maps a hover tooltip's string id to the id of the longer "rollover" help text ([NNRolloverControl.cpp:128](../../src/Freelancer/Client/Interface/Controls/NNRolloverControl.cpp#L128)).
 
@@ -271,15 +271,15 @@ Maps a hover tooltip's string id to the id of the longer "rollover" help text ([
 |---|---|---|---|---|
 | `map` | **repeated**; `a, b` | none | `a` = string id of the tooltip being shown (the hovered control's `tooltip` value), `b` = string id of the rollover text shown instead. Both are converted to integers. A repeated `a` keeps its **first** line. | [NNRolloverControl.cpp:145](../../src/Freelancer/Client/Interface/Controls/NNRolloverControl.cpp#L145) |
 
-### 5.2 `interface\InfocardMap.ini` — `[InfocardMapTable]`
+### 5.2 `interface\InfocardMap.ini`: `[InfocardMapTable]`
 
-Extends object info cards ([InfocardMap.cpp:13](../../src/Freelancer/Client/NeuroNet/Economy/InfocardMap.cpp#L13), semantics in [InfocardMap.h](../../src/Freelancer/Client/NeuroNet/Economy/InfocardMap.h)).
+Extends object infocards ([InfocardMap.cpp:13](../../src/Freelancer/Client/NeuroNet/Economy/InfocardMap.cpp#L13), semantics in [InfocardMap.h](../../src/Freelancer/Client/NeuroNet/Economy/InfocardMap.h)).
 
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
-| `map` | **repeated**; `key, extra [, a, b, c]` | none | `key` = the object's `ids_info`; `extra` = a second string id appended to that object's info card; `a`, `b`, `c` = switches (default `1`) for the equipment list, the commodity lists and the ships-for-sale list shown in the card. All values are converted to integers. A repeated `key` keeps its **first** line. Not validated. | [InfocardMap.cpp:30](../../src/Freelancer/Client/NeuroNet/Economy/InfocardMap.cpp#L30) |
+| `map` | **repeated**; `key, extra [, a, b, c]` | none | `key` = the object's `ids_info`; `extra` = a second string id appended to that object's infocard; `a`, `b`, `c` = switches (default `1`) for the equipment list, the commodity lists and the ships-for-sale list shown in the card. All values are converted to integers. A repeated `key` keeps its **first** line. Not validated. | [InfocardMap.cpp:30](../../src/Freelancer/Client/NeuroNet/Economy/InfocardMap.cpp#L30) |
 
-### 5.3 `interface\KnowledgeMap.ini` — `[KnowledgeMapTable]`
+### 5.3 `interface\KnowledgeMap.ini`: `[KnowledgeMapTable]`
 
 When the player reads the text identified by `key`, [the client](../../src/Freelancer/Client/NeuroNet/Missions/KnowledgeMap.cpp#L46) marks every listed object as discovered.
 
@@ -287,7 +287,7 @@ When the player reads the text identified by `key`, [the client](../../src/Freel
 |---|---|---|---|---|
 | `map` | **repeated**; `key, nickname, flags` | none | `key` = string id of the text (integer); `nickname` = object nickname (hashed with `CreateID`); `flags` = visit flags byte (low 8 bits of the integer). If `flags & 0x40` the nickname is interpreted as a **faction** nickname and resolved with `Reputation::GetID`. Several lines with the same `key` are all kept (newest first). | [KnowledgeMap.cpp:63](../../src/Freelancer/Client/NeuroNet/Missions/KnowledgeMap.cpp#L63) |
 
-### 5.4 `interface\ButtonMontage.ini` — `[Montage]`
+### 5.4 `interface\ButtonMontage.ini`: `[Montage]`
 
 Describes the icon atlas that button models are drawn from ([ButtonMontage.cpp:53](../../src/Freelancer/Client/Interface/Controls/ButtonMontage.cpp#L53)). The atlas textures are the shapes `Montage32`, `Montage64`, `HUD_targetingelement` and `HUD_talkelement` of the shape database `Interface\ButtonTextures.ini` ([client-audio-misc.md](client-audio-misc.md#5-shape-databases-texture-and-shape)), looked up by name.
 
@@ -295,9 +295,9 @@ Within each `[Montage]` section the keys are processed in order:
 
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
-| `size` | int | `0` | Tile edge in pixels of the 256-pixel atlas page; tiles per row = `256 / size` (4 if `size <= 0`). Resets the tile cursor to the page origin. Selects the shape: `32` → `Montage32`, `64` → `Montage64`. | [ButtonMontage.cpp:85](../../src/Freelancer/Client/Interface/Controls/ButtonMontage.cpp#L85) |
-| `texture` | int | `0` | Atlas selector: `2` → `HUD_targetingelement`, `3` → `HUD_talkelement` (tile step fixed at `0.5`); any other value picks the shape by `size`. | [ButtonMontage.cpp:95](../../src/Freelancer/Client/Interface/Controls/ButtonMontage.cpp#L95) |
-| `num_pages` | int | – | Read and discarded. | [ButtonMontage.cpp:99](../../src/Freelancer/Client/Interface/Controls/ButtonMontage.cpp#L99) |
-| *any other key* | `<anything> [, scale]` | – | The **key name is a tile name**: it is matched (case-insensitively) against the button's `mesh` string (or a maneuver's mesh strings). Tiles are assigned to atlas cells in file order, left to right then top to bottom (a page wraps back to the start after the last row). The first parameter is ignored; the optional second parameter is the icon scale (default `0`). | [ButtonMontage.cpp:103](../../src/Freelancer/Client/Interface/Controls/ButtonMontage.cpp#L103) |
+| `size` | int | `0` | Tile edge in pixels of the 256-pixel atlas page; tiles per row = `256 / size` (4 if `size <= 0`). Resets the tile cursor to the page origin. Selects the shape: `32` -> `Montage32`, `64` -> `Montage64`. | [ButtonMontage.cpp:85](../../src/Freelancer/Client/Interface/Controls/ButtonMontage.cpp#L85) |
+| `texture` | int | `0` | Atlas selector: `2` -> `HUD_targetingelement`, `3` -> `HUD_talkelement` (tile step fixed at `0.5`); any other value picks the shape by `size`. | [ButtonMontage.cpp:95](../../src/Freelancer/Client/Interface/Controls/ButtonMontage.cpp#L95) |
+| `num_pages` | int | - | Read and discarded. | [ButtonMontage.cpp:99](../../src/Freelancer/Client/Interface/Controls/ButtonMontage.cpp#L99) |
+| *any other key* | `<anything> [, scale]` | - | The **key name is a tile name**: it is matched (case-insensitively) against the button's `mesh` string (or a maneuver's mesh strings). Tiles are assigned to atlas cells in file order, left to right then top to bottom (a page wraps back to the start after the last row). The first parameter is ignored; the optional second parameter is the icon scale (default `0`). | [ButtonMontage.cpp:103](../../src/Freelancer/Client/Interface/Controls/ButtonMontage.cpp#L103) |
 
 Because the tile name must equal a mesh path, `mesh = interface\...\example.3db` in a button section uses the montage tile named `interface\...\example.3db` when one exists.

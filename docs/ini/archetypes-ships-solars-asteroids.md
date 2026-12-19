@@ -20,7 +20,7 @@ Applied after the `Root` keys ([ArchetypeShips.cpp:651](../../src/Game/Common/Ar
 
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
-| `docking_camera` | bool | true | When false, a landing at this object ends without the docking-camera run of `CAction_Land`, and `CClientSolarGameobj::Notify` plays no door sound when the dock animation starts. | [L656](../../src/Game/Common/Archetypes/ArchetypeShips.cpp#L656) |
+| `docking_camera` | bool | true | When false, a landing at this object ends without the docking-camera run of `CAction_Land`, `CClientSolarGameobj::Notify` plays no door sound when the dock animation starts, and a launch from a docking ring places the ship at the end of the launch path at once. | [L656](../../src/Game/Common/Archetypes/ArchetypeShips.cpp#L656) |
 | `docking_sphere` | `[0]` type name, `[1]` hardpoint, `[2]` float radius, optional `[3]` animation | none | One docking sphere per line; repeated keys **append**. `[0]`: `berth` (1), `moor_small` (3), `moor_medium` (4), `moor_large` (5), `ring` (6), `pad` (6), `jump` (7), `airlock` (8), case-insensitive; any other name gives type 0 (no message). `[1]` is lower-cased on read. `[3]` is the dock animation script name (stored only if present). | [L662](../../src/Game/Common/Archetypes/ArchetypeShips.cpp#L662) |
 | `fuse` | `[0]` fuse nickname (id), `[1]` float, `[2]` float | none | Damage fuse for the whole object; repeated keys **append**. In `Server.dll` the fuse is lit (with `[1]` as its start time argument) when the object's hit points are at or below `[2]`, and when damage makes the hit points cross `[2]` ([SrvEqObj.cpp:876](../../src/Game/Server/Space/SrvEqObj.cpp#L876), [L1289](../../src/Game/Server/Space/SrvEqObjDamage.cpp#L1289)); so `[2]` is the hit-point threshold and `[1]` the start time. The client lights the fuse on the same threshold ([ClientEquipFX.cpp:2960](../../src/Freelancer/Client/Space/Effects/ClientEquipFX.cpp#L2960)). Fuse files: see [server.md](server.md#fuse-files). | [L684](../../src/Game/Common/Archetypes/ArchetypeShips.cpp#L684) |
 | `shield_link` | `[0]` shield archetype (id), `[1]` shield hardpoint, `[2..n]` generator hardpoints | none | Links a shield to the hardpoints of its generators; repeated keys **append**. Lines receive consecutive link ids starting at 0xfff1. Parameters from `[2]` on are collected until the first empty one. | [L695](../../src/Game/Common/Archetypes/ArchetypeShips.cpp#L695) |
@@ -69,7 +69,7 @@ Ships accept `Root` and `EqObj` keys plus the ship settings below. Each ship als
 | `nanobot_limit` | int | -1 | Maximum number of nanobots; -1 = not set. | [L1025](../../src/Game/Common/Archetypes/ArchetypeShips.cpp#L1025) |
 | `shield_battery_limit` | int | -1 | Maximum number of shield batteries; -1 = not set. | [L1031](../../src/Game/Common/Archetypes/ArchetypeShips.cpp#L1031) |
 | `max_bank_angle` | float, degrees | 0.0 | Values above 180 are clamped to 180, then converted to radians. Negative values are not clamped. | [L1037](../../src/Game/Common/Archetypes/ArchetypeShips.cpp#L1037) |
-| `msg_id_prefix` | str (whole value, stored in a 64-char string) | empty | Prefix of the comm message ids of this ship (`CCommReferrable`). | [Watchable.cpp:87](../../src/Game/Common/Core/Watchable.cpp#L87) |
+| `msg_id_prefix` | str (whole value, stored in a 64-char string) | empty | Name of the ship type's voice line (stock `gcs_refer_shiparch_Liblf`). NPC and station messages that name the player's ship type play it. | [Watchable.cpp:87](../../src/Game/Common/Core/Watchable.cpp#L87) |
 | `hp_type` | `[0]` hardpoint-type name, `[1..n]` hardpoint names | none | Declares which hardpoints of the model accept equipment of that type (the "legal hardpoints"). One entry per line; repeated keys append new entries. `[0]` must be in the hardpoint-type table; an unknown name (or one with value 0) swallows the line silently. Names from `[1]` on are read until the first empty parameter. | [L1052](../../src/Game/Common/Archetypes/ArchetypeShips.cpp#L1052) |
 
 ### Ship `inherit`
@@ -139,7 +139,7 @@ Describes one destructible/detachable part of the nearest preceding record ([Arc
 
 ## System-file `[Object]` sections through the solar archetypes (`CSolar::ReadObj`)
 
-Every `[Object]` section of a system file (e.g. `universe\systems\<sys>\<sys>.ini`) is read by `CSolar::ReadObj` ([Solar.cpp:664](../../src/Game/Common/Objects/Solar.cpp#L664)) when the solar is created, on the server in multiplayer ([StarSystemObjects.cpp:523](../../src/Game/Server/Space/StarSystemObjects.cpp#L523)) and by the client. The system file contains many more sections and keys that belong to other readers ([systems-and-bases.md](systems-and-bases.md), [world-data.md](world-data.md)); `CSolar::ReadObj` reads the keys below and skips the others.
+Every `[Object]` section of a system file (for example `universe\systems\<sys>\<sys>.ini`) is read by `CSolar::ReadObj` ([Solar.cpp:664](../../src/Game/Common/Objects/Solar.cpp#L664)) when the solar is created, on the server in multiplayer ([StarSystemObjects.cpp:523](../../src/Game/Server/Space/StarSystemObjects.cpp#L523)) and by the client. The system file contains many more sections and keys that belong to other readers ([systems-and-bases.md](systems-and-bases.md), [world-data.md](world-data.md)); `CSolar::ReadObj` reads the keys below and skips the others.
 
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
@@ -156,8 +156,8 @@ Every `[Object]` section of a system file (e.g. `universe\systems\<sys>\<sys>.in
 | `loadout` | id (whole value) | the archetype's `loadout` | `[Loadout]` of the instance. A non-empty loadout that does not exist logs "Unable to find [Loadout] %s" (not fatal). | [L765](../../src/Game/Common/Objects/Solar.cpp#L765) |
 | `atmosphere_range` | float | 0.0 | Atmosphere radius; if smaller than the archetype's `solar_radius` an error is logged. | [L769](../../src/Game/Common/Objects/Solar.cpp#L769) |
 | `anim` | cstr (whole value) | none | Continuously played animation; repeated keys append. | [L774](../../src/Game/Common/Objects/Solar.cpp#L774) |
-| `prev_ring`, `next_ring` | id (whole value) | 0 | Neighbouring trade-lane rings. | [L779](../../src/Game/Common/Objects/Solar.cpp#L779), [L783](../../src/Game/Common/Objects/Solar.cpp#L783) |
-| `tradelane_space_name` | int | 0 | String id of the trade-lane's name. | [L787](../../src/Game/Common/Objects/Solar.cpp#L787) |
+| `prev_ring`, `next_ring` | id (whole value) | 0 | Neighbouring trade lane rings. | [L779](../../src/Game/Common/Objects/Solar.cpp#L779), [L783](../../src/Game/Common/Objects/Solar.cpp#L783) |
+| `tradelane_space_name` | int | 0 | String id of the trade lane's name. | [L787](../../src/Game/Common/Objects/Solar.cpp#L787) |
 | `destructible` | bool | the archetype's | Overrides the archetype flag. | [L791](../../src/Game/Common/Objects/Solar.cpp#L791) |
 | `space_costume` | `[0]` head, `[1]` body, `[2..n]` accessories | none | Names of body parts from `bodyparts.ini`/`costumes.ini`. Unknown head/body logs "space costume head/body %s does not exist"; a missing body logs "space costume malformed". An unknown accessory name is skipped without a log line (the original faults there), and accessories after the eighth are ignored. | [L796](../../src/Game/Common/Objects/Solar.cpp#L796) |
 | `voice` | id (whole value) | 0 | Voice id. | [L849](../../src/Game/Common/Objects/Solar.cpp#L849) |
@@ -174,7 +174,7 @@ Before objects are created, Common reads the `[Object]` sections of the system f
 | `nickname` | id (whole value) | none (section ignored) | Object nickname = reputation handle. | [L65](../../src/Game/Common/Reputation/SolarReps.cpp#L65) |
 | `ids_name` | int | 0 | Display-name string id. | [L69](../../src/Game/Common/Reputation/SolarReps.cpp#L69) |
 | `infocard_ids` or `ids_info` | int | 0 | Infocard string id (both spellings are accepted). | [L73](../../src/Game/Common/Reputation/SolarReps.cpp#L73) |
-| `group` | str (whole value, truncated to 15 chars) | empty | Reputation (faction) group of the object, e.g. a group nickname defined in `initialworld.ini` ([saves-and-initial-world.md](saves-and-initial-world.md)). | [L77](../../src/Game/Common/Reputation/SolarReps.cpp#L77) |
+| `group` | str (whole value, truncated to 15 chars) | empty | Reputation (faction) group of the object, for example a group nickname defined in `initialworld.ini` ([saves-and-initial-world.md](saves-and-initial-world.md)). | [L77](../../src/Game/Common/Reputation/SolarReps.cpp#L77) |
 | `archetype` | solar nickname | none | Looks up the solar archetype to take the rank (`toughness`) from. | [L81](../../src/Game/Common/Reputation/SolarReps.cpp#L81) |
 
 ## Asteroid field files (`AsteroidField::Load`)

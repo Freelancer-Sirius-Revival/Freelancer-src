@@ -153,7 +153,7 @@ namespace
         DecompExtended::Bool("MainMenu", "new_intro_each_visit", &s_NewIntroEachVisit, false,
                            DecompExtended::SIDE_CLIENT,
                            "Each return to the main menu picks a new intro scene at random; "
-                           "false keeps the one picked at start-up for the whole session."),
+                           "false keeps the one picked at startup for the whole session."),
     };
 
     DecompExtended::Registration s_MainMenuKeysRegistration(MAIN_MENU_KEYS);

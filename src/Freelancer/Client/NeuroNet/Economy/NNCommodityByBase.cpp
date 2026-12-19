@@ -86,7 +86,7 @@ namespace
     const DecompExtended::Key COMMODITY_BY_BASE_KEYS[] = {
         DecompExtended::Bool("Market", "base_price_list", &s_BasePriceList, true,
                            DecompExtended::SIDE_CLIENT,
-                           "A commodity's info card and trade route window list every visited "
+                           "A commodity's infocard and trade route window list every visited "
                            "base with a market for it, with its price and whether it sells the "
                            "commodity; false leaves both lists empty."),
         DecompExtended::IntList("Market", "hidden_base_name_ids", s_HiddenBaseNameIDs,

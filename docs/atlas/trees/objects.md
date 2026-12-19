@@ -13,8 +13,8 @@ Common.dll allocates each [[CObject]] from a per-class heap and looks it up by I
 - [[CEquipmentObj]] (gun): a bare object for the mesh of a mounted gun.
 - [[CSimple]] (physics): adds the id, hit points, owner player, current zone and the creation of the physics body.
 - [[CAsteroid]] (physics): a static asteroid spawned in one cube of an asteroid field.
-- [[CEqObj]] (station): adds equipment, collision groups, cargo, docking, fuses and the behavior interface.
-- [[CShip]] (ship): adds the body's controller, steering, thrust power, formation and target watchers and the trade-lane state.
+- [[CEqObj]] (station): adds equipment, collision groups, cargo, docking, fuses and the behaviour interface.
+- [[CShip]] (ship): adds the body's controller, steering, thrust power, formation and target watchers and the trade lane state.
 - [[CSolar]] (station): stores jump destinations, adjacent lane rings, atmosphere and loadout for fixed objects.
 - [[CLoot]] (loot): a container in space with its contents, units and owner.
 - [[CProjectile]] (missile): adds the owner, the lifetime and the time in which the owner cannot be hit.

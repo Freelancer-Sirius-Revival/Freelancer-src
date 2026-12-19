@@ -27,12 +27,12 @@ After decoding, `INIReader::OpenMemory` applies the [text parsing rules](parsers
 
 ## `InitialWorld.ini`
 
-`InitialWorld.ini` is the only text INI in retail `DATA`. A new game or multiplayer character starts with the faction relations and gate locks defined here. Saves use the same section names to store subsequent changes.
+`InitialWorld.ini` is the only text INI in the original `DATA`. A new game or multiplayer character starts with the faction relations and gate locks defined here. Saves use the same section names to store subsequent changes.
 
 | Reader | When | What it reads |
 |---|---|---|
-| `Reputation::Startup` ([Reputation.cpp](../../src/Game/Common/Reputation/Reputation.cpp)) | at start-up, from `[Data] Groups = ...` (client and server) | the `[Group]` headers: group identity and string IDs |
-| `Server_LoadWorldState` ([IServerImpl.cpp](../../src/Game/Server/IServerImpl.cpp)) | multiplayer server start-up; in single-player the same step runs on the loaded character save instead | `[Time]`, then `Reputation::LoadFeelings` (`rep` lines of `[Group]`), then the open reader is passed to all controllers with the *LoadGame* message |
+| `Reputation::Startup` ([Reputation.cpp](../../src/Game/Common/Reputation/Reputation.cpp)) | at startup, from `[Data] Groups = ...` (client and server) | the `[Group]` headers: group identity and string IDs |
+| `Server_LoadWorldState` ([IServerImpl.cpp](../../src/Game/Server/IServerImpl.cpp)) | multiplayer server startup; in single-player the same step runs on the loaded character save instead | `[Time]`, then `Reputation::LoadFeelings` (`rep` lines of `[Group]`), then the open reader is passed to all controllers with the *LoadGame* message |
 | Content `GameSupport` (message *LoadGame*) | right after the above | `[DynBaseInfo]`, `[locked_gates]`, `[DynSysInfo]` (see below) |
 | `PlayerDB::CreateRestartFile` ([PlayerDB.cpp](../../src/Game/Server/PlayerDB.cpp)) | creating `Restart.fl` | the whole file is copied verbatim behind the `NewPlayer.fl` template |
 
@@ -44,9 +44,9 @@ After decoding, `INIReader::OpenMemory` applies the [text parsing rules](parsers
 |---|---|---|---|---|
 | 1. `nickname` | string (max 15 characters) | none | Group nickname. Its 16-bit group ID is a lower-cased CRC of the name (`MakeID`), so two nicknames with equal CRC would collide. The key name is not checked. | [Reputation.cpp](../../src/Game/Common/Reputation/Reputation.cpp) (`ReadGroupBlock`) |
 | 2. `ids_name` | int | 0 | String-resource ID of the group's name. The key name is not checked. | same |
-| 3. `ids_info` | int | 0 | String-resource ID of the group's info card. Only taken if this line's key is `ids_info`; otherwise 0 (the line is consumed either way). | same |
+| 3. `ids_info` | int | 0 | String-resource ID of the group's infocard. Only taken if this line's key is `ids_info`; otherwise 0 (the line is consumed either way). | same |
 | 4. `ids_short_name` | int | 0 | String-resource ID of the short name. Same rule as `ids_info`. | same |
-| `rep` (repeated) | `[float, string]` | none | `rep = <feeling>, <other group nickname>`: how this group feels about the other (a signed fraction; not range-checked). **Not read at start-up**; `LoadFeelings` reads them when a world or save is loaded. For each group the first `rep` toward a given other group wins. A group with no `rep` line logs "save game has corrupted reputation data". | `Reputation::LoadFeelings` |
+| `rep` (repeated) | `[float, string]` | none | `rep = <feeling>, <other group nickname>`: how this group feels about the other (a signed fraction; not range-checked). **Not read at startup**; `LoadFeelings` reads them when a world or save is loaded. For each group the first `rep` towards a given other group wins. A group with no `rep` line logs "save game has corrupted reputation data". | `Reputation::LoadFeelings` |
 
 When loading a save, `LoadFeelings` treats the first value in each `[Group]` as the nickname regardless of the key name. It skips unknown groups and reads only `rep` entries for known groups.
 
@@ -103,7 +103,7 @@ Per-section defaults set at the start of every `[Player]`: position `0,0,0`, ide
 | `num_misn_failures` | float, stored as int | n/a | Missions failed. | yes |
 | `pos` | `[float, float, float]` | 0,0,0 | Position in the system. | yes |
 | `rotate` | `[float, float, float]` | identity | Orientation as Euler angles, converted to a matrix. | yes |
-| `starting_ring` | id | none | Trade-lane ring nickname, hashed. | no |
+| `starting_ring` | id | none | Trade lane ring nickname, hashed. | no |
 | `group` / `initial_rep` | string | none | Templates use the named group's standing with each faction as the character's initial reputation. Values of 1.0 or higher become 0.95. **This clears all earlier `house` entries.** | no |
 | `rep_group` | string | `""` | The character's own affiliation group. An empty value resolves the empty name. | yes |
 | `house` | `[float, string]` (repeated) | none | `house = <feeling>, <group nickname>` sets the character's reputation with one faction. | yes |

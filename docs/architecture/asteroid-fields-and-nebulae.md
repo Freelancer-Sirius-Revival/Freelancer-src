@@ -55,7 +55,7 @@ An `[Asteroids]` entry of a system INI pairs a zone with a field file. In `DATA/
 | 103–111 | `[DynamicAsteroids]` | [[CliDynamicAsteroid::Draw]] draws one drifting asteroid per draw. Tau-31 has `count = 10`, and nine are drawn in this frame. |
 
 :::frame media/asteroid-fields-and-nebulae/tau-31/frame.json
-caption: Stage 4: draw 52, 466 opaque billboards in one call. Stage 5: draw 53, 165 fading billboards. Stage 6: the static cells, one draw per cell.
+caption: Captured with distance_scale = 1. Stage 4: draw 52, 466 opaque billboards in one call. Stage 5: draw 53, 165 fading billboards. Stage 6: the static cells, one draw per cell.
 recipe: tools/harnesses/fl_probe/field_comparison.py
 stage: s04
 :::
@@ -64,9 +64,9 @@ stage: s04
 
 ### Cell layout from [Cube]
 
-[[CmnAsteroid::AsteroidField::Load]] reads each `asteroid` line of `[Cube]` as a model, three offsets and three rotation angles in degrees. It clamps each offset to −1 to 1 and multiplies it by half of `cube_size`. Every occupied cell contains all `asteroid` lines of the section.
+[[CmnAsteroid::AsteroidField::Load]] reads each `asteroid` line of `[Cube]` as a model, three offsets and three rotation angles in degrees. It clamps each offset to -1 to 1 and multiplies it by half of `cube_size`. Every occupied cell contains all `asteroid` lines of the section.
 
-Tau-31 has `cube_size = 300` and six `asteroid` lines. The first line places its crystal 90 m along +X, 30 m along +Y and 30 m along −Z from the cell centre, before the cell rotation:
+Tau-31 has `cube_size = 300` and six `asteroid` lines. The first line places its crystal 90 m along +X, 30 m along +Y and 30 m along -Z from the cell centre, before the cell rotation:
 
 ```ini
 [Cube]
@@ -126,7 +126,7 @@ shape = asteroid_ice_block
 size = 55, 75
 ```
 
-[[AsteroidBillboardBlock::EnsureRocks]] allocates `count` × (0.25 + 0.75 × detail) billboards, where detail is the asteroid detail option from 0 to 1. They are placed in a sphere ahead of the camera. With a = `start_dist` × (0.75 + 0.25 × detail²), the sphere has the radius r = a × tan 35° / (1 − tan 35°) and its centre a + r ahead of the camera, so it spans the depths a to a + 2r.
+[[AsteroidBillboardBlock::EnsureRocks]] allocates `count` × (0.25 + 0.75 × detail) billboards, where detail is the asteroid detail option from 0 to 1. They are placed in a sphere ahead of the camera. With a = `start_dist` × (0.75 + 0.25 × detail²), the sphere has the radius r = a × tan 35 degrees / (1 - tan 35 degrees) and its centre a + r ahead of the camera, so it spans the depths a to a + 2r.
 
 | Tau-31 at full detail | Value |
 |---|---:|
@@ -150,7 +150,16 @@ size = 55, 75
 | Static cells end, billboards start to fade in | 1,250 m | 3,750 m |
 | Billboards fully visible | 1,625 m | 4,125 m |
 
-A larger `fill_dist` keeps both fade widths and hides more of the sphere. When F reaches the far side of the sphere (5,671 m in Tau-31), no billboard is visible. The captures use `distance_scale = 1`.
+A larger `fill_dist` keeps both fade widths and hides more of the sphere. When F reaches the far side of the sphere (5,671 m in Tau-31), no billboard is visible.
+
+:::media media/asteroid-fields-and-nebulae/tau31_distance_scale.png
+caption: Tau-31 from the camera of the frame capture at full detail. Left: distance_scale = 1, the static cells end at 1,250 m and small billboards fill the distance. Right: distance_scale = 3, the default, the static cells reach 3,750 m and their meshes fill most of the view.
+alt: Two views of the Tau-31 ice field from one camera. The right view shows far more asteroid meshes than the left.
+symbols: [CliAsteroid::ApplyDetail, CliAsteroid::DrawNearField]
+recipe: tools/harnesses/fl_probe/field_comparison.py
+:::
+
+The frame captures and the clips of this guide use `distance_scale = 1`, so the Tau-31 frame has 111 draws, 49 of them static cells. With the default 3, the same frame has 924 draws.
 
 :::excerpt AsteroidBillboardBlock::FadeRock
 from: if \(depth < m_NearFadeEnd\)
@@ -200,7 +209,7 @@ stage: s08
 | Camera | Fog start | Fog end |
 |---|---|---|
 | Outside the zone, d metres from the surface | d + `near` | d + `near` + `distance` |
-| Inside the zone | `near` | `near` + `distance`. Inside a nebula exclusion zone with `fog_far`, the end moves toward `fog_far` with the camera's immersion in that zone. |
+| Inside the zone | `near` | `near` + `distance`. Inside a nebula exclusion zone with `fog_far`, the end moves towards `fog_far` with the camera's immersion in that zone. |
 
 The inside fade rises from 0 at the surface to 1 at a depth of `near` + `distance`. The edge patches fade out while it rises from 0.5 to 1. At 1 the client draws neither fill sheets nor edge patches.
 
@@ -230,7 +239,7 @@ recipe: tools/harnesses/fl_probe/field_comparison.py
 | Section | Keys | Effect |
 |---|---|---|
 | `[Fog]` | `near = 0`, `distance = 1400`, `color = 170, 200, 255` | Inside the cloud the fog ends 1,400 m from the camera. The inside fade reaches 1 at a depth of 1,400 m. |
-| `[Clouds]` | `puff_count = 15`, `puff_radius = 100`, `puff_max_alpha = 0.3`, `near_fade_distance = 125, 200` | 15 puffs of 100 m radius, at most 30 % opaque, hidden nearer than 125 m and faded in up to 200 m. |
+| `[Clouds]` | `puff_count = 15`, `puff_radius = 100`, `puff_max_alpha = 0.3`, `near_fade_distance = 125, 200` | 15 puffs of 100 m radius, at most 30% opaque, hidden nearer than 125 m and faded in up to 200 m. |
 
 `Ew01_Malvinas_mineable_asteroids.ini` has no `[AsteroidBillboards]` section. In the capture, draws 5–26 are static cells, 27–36 drifting asteroids and 37 the cloud puffs. `[Fog] distance` sets how far the camera sees through the field. `puff_count` changes only the number of puffs, not the fog on the rocks.
 
@@ -242,7 +251,7 @@ stage: s04
 
 ### Exclusion zones in asteroid and nebula files
 
-An asteroid field file and a nebula file each list their exclusion zones in `[Exclusion Zones]`, independently of each other. An `exclusion` line in a field file removes the static cells whose centre is inside the zone. With `empty_cube_frequency` after the line, the zone sets the probability of an empty cell instead. `exclude_billboards` and `exclude_dynamic_asteroids` after the line also remove billboards and dynamic asteroids. An `exclusion` line in a nebula file with `fog_far` moves the fog end toward `fog_far` inside the zone.
+An asteroid field file and a nebula file each list their exclusion zones in `[Exclusion Zones]`, independently of each other. An `exclusion` line in a field file removes the static cells whose centre is inside the zone. With `empty_cube_frequency` after the line, the zone sets the probability of an empty cell instead. `exclude_billboards` and `exclude_dynamic_asteroids` after the line also remove billboards and dynamic asteroids. An `exclusion` line in a nebula file with `fog_far` moves the fog end towards `fog_far` inside the zone.
 
 | Zone | `Ew01_Malvinas_mineable_asteroids.ini` | `Ew01_Malvinas_barrier_cloud.ini` |
 |---|---|---|

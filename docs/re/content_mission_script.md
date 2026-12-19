@@ -61,7 +61,7 @@ At mission start (`0x1000`), `general_triggers` fires immediately because `Cnd_T
 
 ## Chapter numbers
 
-`MissionNum` is a `Story` field (0…42). The mission constructor writes two numbers: the current number, and the "completion code" that `Story` receives on success.
+`MissionNum` is a `Story` field (0...42). The mission constructor writes two numbers: the current number, and the "completion code" that `Story` receives on success.
 
 | Mission | Number | Code | Mission | Number | Code |
 |---|---:|---:|---|---:|---:|

@@ -5,10 +5,10 @@ icon: ai
 root: CBehavior
 subjects: [ai-and-npcs, flight-and-docking]
 ---
-Each tick, the ship's [[IBehaviorManager]] sends commands to one active behavior. Most behaviors combine smaller actions called ideas (move, face, afterburner, dodge). The pilot's personality sets their parameters.
+Each tick, the ship's [[IBehaviorManager]] sends commands to one active behaviour. Most behaviours combine smaller actions called ideas (move, face, afterburner, dodge). The pilot's personality sets their parameters.
 
 ## Classes
-- [[CBehavior]] (ai): receives commands and tracks the ship and behavior manager.
+- [[CBehavior]] (ai): receives commands and tracks the ship and behaviour manager.
 - [[CBaseFollowerBehavior]] (fleet): holds position relative to a leader. Subclasses specify the offset.
 - [[CFollowBehavior]] (fleet): follows a leader at a set distance, steering to intercept when it falls behind.
 - [[CFormationBehavior]] (fleet): holds the ship in its slot of the leader's formation.
@@ -18,7 +18,7 @@ Each tick, the ship's [[IBehaviorManager]] sends commands to one active behavior
 - [[CDockBehavior]] (dock): handles approach, docking requests, responses and final movement to a port or lane.
 - [[CDrasticEvadeBehavior]] (thruster): a timed emergency move: a nudge along an offset or full reverse thrust.
 - [[CEvadeBehavior]] (shield): picks a dodge, a break-away or a missile dodge each tick.
-- [[CFaceBehavior]] (ai): turns the ship toward an object, a point or an orientation, with the engine-kill turn.
+- [[CFaceBehavior]] (ai): turns the ship towards an object, a point or an orientation, with the engine-kill turn.
 - [[CFleeBehavior]] (cruise): decides whether to flee and directs the ship to a point or dock.
 - [[CGotoBehavior]] (cruise): flies to a point or an object, with spline moves and the proximity watcher.
 - [[CFreeFlightBehavior]] (cruise): allows the player to steer without a fixed destination.

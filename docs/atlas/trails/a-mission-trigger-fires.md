@@ -26,7 +26,7 @@ to: m_InitiallyActive.insert
 
 ## Condition and action class lookup
 
-[[Trigger::Load]] looks up keys in two tables. Each `Act_` key appends an action. A `Cnd_` key replaces the current condition and registers its message types. If a trigger contains two conditions, only the last one is tested.
+[[Trigger::Load]] looks up `Act_` and `Cnd_` keys in two tables. Each `Act_` key appends an action, and a `Cnd_` key replaces the current condition and adds its message types, so of two conditions only the last is tested.
 
 :::excerpt Trigger::Load
 from: for \(int index = 0; index < \(int\)\(sizeof\(CND_FACTORY\)
@@ -44,7 +44,7 @@ to: Cnd_DistVec"
 
 ## Initial trigger activation
 
-On `MISSION_START`, [[CMissionScript::ActivateTrigger]] checks each trigger marked `ACTIVE`. If its condition already holds, the actions run immediately. The active list keeps triggers waiting for an event and repeatable triggers that just fired.
+On `MISSION_START`, [[CMissionScript::ActivateTrigger]] tests each trigger marked `ACTIVE` and runs its actions at once when its condition already holds. The active list keeps triggers waiting for an event and repeatable triggers that just fired.
 
 :::excerpt CMissionScript::ActivateTrigger
 from: Trigger& trigger = found->second;
@@ -71,7 +71,7 @@ to: DispatchTriggerEvent\(Message::BASE_ENTER, baseEnter\);
 
 ## Active trigger evaluation
 
-[[CMissionScript::DispatchTriggerEvent]] checks each active trigger that listens for this message. When the condition matches, [[Trigger::Fire]] runs the actions in order and rearms repeatable triggers. The dispatcher removes completed triggers from the list.
+[[CMissionScript::DispatchTriggerEvent]] checks each active trigger that listens for this message, and for a match [[Trigger::Fire]] runs the actions in order and rearms a repeatable trigger. The dispatcher removes completed triggers from the list.
 
 :::excerpt CMissionScript::DispatchTriggerEvent
 from: while \(active != m_ActiveTriggers.end\(\)\)

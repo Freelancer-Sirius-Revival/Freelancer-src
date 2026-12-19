@@ -1,6 +1,6 @@
 ---
 title: Effect light lifetime (CB-055) and light selection per object
-summary: How the client attaches an effect light to a projectile and ends it with the projectile (CB-055), how it selects up to eight lights for each object in space, which draws those lights reach, and the spotlight cone change for Thorn scenes.
+summary: How the client attaches an effect light to a projectile and ends it with the projectile (CB-055), how it selects up to eight lights for each object in space, and which draws those lights reach.
 cover: media/object-lights-and-beam-lights/cover.svg
 tags: [Rendering, Effects, Equipment]
 audience:
@@ -13,7 +13,6 @@ symbols:
   - CGameLight::Tick
   - StarSysApplyObjectLighting
   - CEngineLight::AffectsPoint
-  - CEngineLight::SetLight
 depends_on:
   - frame-draw-order
 pipeline_test: false
@@ -21,15 +20,14 @@ pipeline_test: false
 
 ## Scope
 
-This guide documents the client code that creates effect lights and selects the lights for each object in space, and three differences from the original in that code.
+This guide documents the client code that creates effect lights and selects the lights for each object in space, and two differences from the original in that code.
 
 | Part | Code | Original | Decomp |
 |---|---|---|---|
 | Effect light lifetime | [[CCliEffectFactory::CreateEffectOneShotOn]], [[CGameLight::Tick]], [[CGameLight::DetachInstance]] | A light with an animation keeps the engine instance of its object after the object is destroyed, so [[CGameLight::Tick]] reads a freed transform: the client crashes or the light follows another object. | The light ends with the object ([CB-055](../retail_bugs_fixed.md#cb-055)). Always active. |
 | Lights per object | [[StarSysApplyObjectLighting]], [[CollectNearbyLights]] | 4 lights per object. | Up to 8, set by `[Lighting] object_light_count` ([deviation](../deviations.md#per-object-light-limit)). |
-| Spotlight cone | [[CEngineLight::SetLight]] | A spotlight with equal inner and outer angles has no falloff. | The inner angle is reduced ([deviation](../deviations.md#spotlight-falloff-in-base-interiors)). Always active. |
 
-All three are client-side only. The guide is for modders who add `lgt_effect` to a weapon effect or add lights to a system, and for contributors who change the light or effect code.
+Both are client-side only. The guide is for modders who add `lgt_effect` to a weapon effect or add lights to a system, and for contributors who change the light or effect code.
 
 ## CB-055: effect lights outlive their projectile
 
@@ -156,9 +154,3 @@ stage: s02
 :::
 
 The frame viewer shows the `LIGHTING` state of each draw, not the number of lights; the light counts in the six-explosion table are from the probe's light counter. [Alchemy particle effects](#/guide/alchemy-effects) documents the particle draws.
-
-## Spotlight falloff in Thorn scenes
-
-Some Thorn spotlights use the same angle for the fully lit inner cone (`Theta`) and the outer edge (`Phi`), so the light has no falloff zone and leaves sharp bands, for example on faces when Trent first meets Orillion on the Osiris. `object_light_count` does not change this.
-
-[[CEngineLight::SetLight]] sets `Theta` to `Phi` / 1.75 for a spot light whose two angles are equal and greater than 0. `Phi` keeps the value of the script. The ratio is from [BC46's lighting fix](../deviations.md#spotlight-falloff-in-base-interiors).

@@ -111,7 +111,7 @@ namespace
                            "20 ms. Disable to display full names immediately."),
         DecompExtended::Float("TargetPanel", "animation_time", &s_PanelAnimationSeconds, 0.3f,
                             DecompExtended::SIDE_CLIENT, "s",
-                            "Length of the target panel's minimize and maximize animation.")
+                            "Length of the target panel's minimise and maximise animation.")
             .Range(0.01, 10.0),
         DecompExtended::Float("TargetPanel", "subtarget_flash_duration", &s_SubTargetFlashSeconds,
                             0.6f, DecompExtended::SIDE_CLIENT, "s",

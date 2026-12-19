@@ -96,7 +96,7 @@ flowchart LR
 | Thruster, 200 m/s | 10 m | 30 m |
 | Cruise, 300 m/s | 15 m | 45 m |
 
-`m_SmoothedSpeed` follows the ship's speed but rises by at most `m_AccelerationLimit` (40 m/s², more while the slack is large). `m_SpeedSlack` accumulates (speed − `m_SmoothedSpeed`) × frame time and does not go below 0. When the thruster starts, the slack grows and moves the camera farther back than the table states; once `m_SmoothedSpeed` overtakes the speed, the slack returns to 0. With `chase_look_ahead_time = 0` the camera keeps only this slack.
+`m_SmoothedSpeed` follows the ship's speed but rises by at most `m_AccelerationLimit` (40 m/s², more while the slack is large). `m_SpeedSlack` accumulates (speed - `m_SmoothedSpeed`) × frame time and does not go below 0. When the thruster starts, the slack grows and moves the camera farther back than the table states; once `m_SmoothedSpeed` overtakes the speed, the slack returns to 0. With `chase_look_ahead_time = 0` the camera keeps only this slack.
 
 :::excerpt CThirdPersonCamera::TrackSpeed
 from: const double slackSum

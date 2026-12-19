@@ -221,8 +221,8 @@ Outside the pass stage, [[CBuzzBehavior::Update]] flies along the target's headi
 
 ```mermaid
 flowchart LR
-  Enter["Enter Buzz<br/>RecomputeApproach"] --> Away["1. HeadAway<br/>Open to 375–625 m (≤5 s)"]
-  Away --> Toward["2. HeadToward<br/>Close &amp; weave to ≤200 m"]
+  Enter["Enter Buzz<br/>RecomputeApproach"] --> Away["1. HeadAway<br/>Open to 375–625 m (at most 5 s)"]
+  Away --> Toward["2. HeadToward<br/>Close &amp; weave to 200 m or less"]
   Toward --> Pass["3. PassBy<br/>straight_by / break_away (2 s)"]
   Pass --> Next["ReevaluateBehavior<br/>state_graph.db row 2"]
   %% anchor Enter -> CBuzzBehavior::RecomputeApproach
@@ -234,8 +234,8 @@ flowchart LR
 
 | Stage | Stock settings of `pilot_military_med` | Effect |
 | --- | --- | --- |
-| [[CBuzzBehavior::HeadAway]] | `buzz_min_distance_to_head_toward = 500`, variance `0.25`, `buzz_max_time_to_head_away = 5` | The ship turns toward the target at a distance between 375 and 625 m, drawn on entry. When it has not reached that distance after 5 s, `Buzz` reports `FINISHED`, and its next readiness check reports `NOT_READY`. |
-| [[CBuzzBehavior::HeadToward]] | `buzz_head_toward_fighter_horiz`: `waggle` weight 1, dodge direction weights left and right 0.25 each | Within the head-toward distance the ship waggles toward a target that is less than 90° off its nose; farther away it closes at full throttle. It starts the pass within the intercept range `buzz_distance_to_pass_by = 200` of `buzz_pass_by_fighter_style_a`. The stage reports `BUSY`. |
+| [[CBuzzBehavior::HeadAway]] | `buzz_min_distance_to_head_toward = 500`, variance `0.25`, `buzz_max_time_to_head_away = 5` | The ship turns towards the target at a distance between 375 and 625 m, drawn on entry. When it has not reached that distance after 5 s, `Buzz` reports `FINISHED`, and its next readiness check reports `NOT_READY`. |
+| [[CBuzzBehavior::HeadToward]] | `buzz_head_toward_fighter_horiz`: `waggle` weight 1, dodge direction weights left and right 0.25 each | Within the head-toward distance the ship waggles towards a target that is less than 90 degrees off its nose; farther away it closes at full throttle. It starts the pass within the intercept range `buzz_distance_to_pass_by = 200` of `buzz_pass_by_fighter_style_a`. The stage reports `BUSY`. |
 | [[CBuzzBehavior::PassBy]] | `buzz_pass_by_fighter_style_a`: `break_away` and `straight_by` weight 1 each, `buzz_pass_by_time = 2` | Both styles have equal odds. The pass reports `BUSY` for 2 s, then `FINISHED`, which starts a re-evaluation. |
 
 ### Pilot with a fixed pass style

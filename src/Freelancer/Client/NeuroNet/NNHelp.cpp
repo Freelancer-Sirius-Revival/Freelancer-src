@@ -83,15 +83,15 @@ namespace
             .Range(0.0, 1048575.0),
         DecompExtended::Bool("InfoCard", "base_commodities", &g_InfoCardBaseCommodities, true,
                            DecompExtended::SIDE_CLIENT,
-                           "The information window and the nav map's info card list the "
+                           "The information window and the nav map's infocard list the "
                            "commodities a visited base sells and buys."),
         DecompExtended::Bool("InfoCard", "base_equipment", &g_InfoCardBaseEquipment, true,
                            DecompExtended::SIDE_CLIENT,
-                           "The information window and the nav map's info card list the "
+                           "The information window and the nav map's infocard list the "
                            "equipment a visited base sells."),
         DecompExtended::Bool("InfoCard", "base_ships", &g_InfoCardBaseShips, true,
                            DecompExtended::SIDE_CLIENT,
-                           "The information window and the nav map's info card list the ships "
+                           "The information window and the nav map's infocard list the ships "
                            "a visited base sells."),
     };
 

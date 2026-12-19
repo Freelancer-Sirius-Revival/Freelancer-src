@@ -101,7 +101,7 @@ Uncompressed frames use `malloc`. Quaternions are WXYZ everywhere. The script lo
 
 In the original Win32 interface, `Play`, `StopGraph`, `SetTime` and `InMixer` return a single byte. Only `AL` holds the result. `IChannelOwner::Apply` receives the owner in `ECX` and four arguments on the stack. The sink callbacks use DACOM's `__stdcall` convention. `MixerWalk` has no defined return value.
 
-[Compare playback with the original DLL](../../tools/harnesses/README.md#retail-client-components) to check callback times, mixer membership and the binding after a seek or stop.
+[Compare playback with the original DLL](../../tools/harnesses/README.md#original-client-components) to check callback times, mixer membership and the binding after a seek or stop.
 
 See [Mixer.cpp](../../src/Engine/EngBase/Mixer.cpp) for the list operations and [TypedChannel.cpp](../../src/Engine/EngBase/TypedChannel.cpp) for sampling.
 
@@ -112,4 +112,4 @@ See [Mixer.cpp](../../src/Engine/EngBase/Mixer.cpp) for the list operations and 
 - These functions are not fully compared with the original: the mixer paths `0x0661b120...0x0661d8d0`, the bounding-volume cache `0x0661ed90` and the size of the Sphere node.
 - `IEngine` slot 34 (bounding volume): without `CI3DMathEngine`, the vectors are copied without transformation.
 - ReadFile handles `CreateInstance` for nested UTF archives. The nested file system's `IEngineComponent` handles meshes. The client handles Thorn menu setup after spawning.
-- `IEngine` slots 41 and 43 and `IEngineComponent` slots 7-12 do nothing in the original, and the decomp matches this. Slot 57 always returns `-1`.
+- `IEngine` slots 41 and 43 and `IEngineComponent` slots 7–12 do nothing in the original, and the decomp matches this. Slot 57 always returns `-1`.

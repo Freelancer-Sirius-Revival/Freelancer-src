@@ -10,7 +10,7 @@ The original uses neither Miles nor `mss32`, and it has no separate wrapper over
 
 `[Libraries]` loads `SoundStreamer.dll`, then `SoundManager.dll`. In `[System]` they are listed as `SoundManager` and `SoundStreamer`. Each `DllMain` registers a factory (`RegisterComponent`, names `"SoundManager"` and `"SoundStreamer"`). `CreateInstance` requires an `AGGDESC` of size `0x14`. `SystemContainer` creates the objects. `DALib::Startup` takes their interfaces into `DALib::g_Sound` (`ISoundManager`) and `DALib::g_Streamer` (`IStreamer2`).
 
-`DALib::Startup` initializes the device in four steps. SoundManager's `IAggregateComponent::Initialize` returns 0 immediately.
+`DALib::Startup` initialises the device in four steps. SoundManager's `IAggregateComponent::Initialize` returns 0 immediately.
 
 1. `ISoundManager::StartupDevice(hwnd, 0x113)` reads the INI, creates DirectSound, the primary buffer and the mixer thread, and enables EAX if needed. On failure it calls `ShutdownDevice` and `Release`, and sets `Sound = nullptr`.
 2. `ISoundManager::GetDirectSound(&ds)` returns the same `IDirectSound*` with `AddRef`.
@@ -38,7 +38,7 @@ Boolean values accept `true`, `yes`, `false` and `no`. Numbers are decimal or `0
 
 `StartupDevice` calls `CoInitialize` and `CoCreateInstance(IDirectSound)`. It calls `Initialize` with the configured `deviceID` first and falls back to the default device. After `SetCooperativeLevel(DSSCL_PRIORITY)`, `GetCaps` reports the number of free hardware buffers, which determines the channel limit.
 
-The manager then creates the primary buffer and tests hardware support with a 22050 Hz, 16-bit stereo buffer. Finally it sets up the 3D listener, the primary buffer format and EAX.
+The manager then creates the primary buffer and tests hardware support with a 22,050 Hz, 16-bit stereo buffer. Finally it sets up the 3D listener, the primary buffer format and EAX.
 
 The client calls `MixerTick` (slot 46, `+0xB8`) every frame. The mixer performs six tasks.
 

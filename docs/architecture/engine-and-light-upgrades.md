@@ -267,7 +267,7 @@ symbols: [CEEngine::Update, CShip::CollectForceComponents]
 recipe: tools/harnesses/fl_probe/equipment_comparison.py
 :::
 
-The stock info card `264687` states a theoretical speed of 0. With `[Inventory] extra_equipment_stats = true` in `decomp_extended.ini`, [[src/Freelancer/Client/NeuroNet/Economy/DealerEquipStats.cpp]] appends the speed calculated for the player's current hull and the cruise charge time to the card.
+The stock infocard `264687` states a theoretical speed of 0. With `[Inventory] extra_equipment_stats = true` in `decomp_extended.ini`, [[src/Freelancer/Client/NeuroNet/Economy/DealerEquipStats.cpp]] appends the speed calculated for the player's current hull and the cruise charge time to the card.
 
 ## Engine sale and ship purchase
 
@@ -353,7 +353,7 @@ equip = guide_lamp, HpRunningLight03
 [[src/Freelancer/Client/Common/CliArch.cpp]] copies `color` to `glow_color` only while all three glow channels are 0. `Blue` sets `color` and no `glow_color`, so every section that inherits from it, including `SmallBlue`, has a blue `glow_color` and keeps it when only `color` is changed. Set `glow_color` for the halo and `min_color` for the dark phase of the blink. The [light reference](../ini/archetypes-and-equipment.md) lists the other keys.
 
 :::media media/engine-and-light-upgrades/light-colors.png
-caption: Rear view of one Defender, three captures. Only HpRunningLight03 (left) changes. First: SlowSmallBlue. Second: color changed, glow_color inherited, blue halo. Third: glow_color set, orange halo.
+caption: Rear view of one Defender, three captures. Only HpRunningLight03 (left) changes. First: SlowSmallBlue. Second: colour changed, glow_color inherited, blue halo. Third: glow_color set, orange halo.
 alt: The left spoiler light is blue, then pink with a blue halo, then orange. The right light is blue in all three captures.
 symbols: [CELightEquip, Archetype::CCliEQLightArchetype::Read]
 recipe: tools/harnesses/fl_probe/equipment_comparison.py

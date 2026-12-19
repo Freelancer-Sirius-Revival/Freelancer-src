@@ -2,7 +2,7 @@
 
 `Thorn.dll` is a DACOM component. It loads scene scripts (`.thn`: menu intros, rooms, cutscenes), stores the entities and events that they describe, and plays them back frame by frame. The embedded Lua 3.2 reads the script, and a native C++ scene holds the result. Thorn also provides parametric curves and spline paths. This page documents the components, the boundary between Lua and C++, the ownership of scene objects and the curve and path objects. The format itself is described in [thorn_thn_format.md](thorn_thn_format.md).
 
-The implementation is in `src/Engine/Thorn/`. Function comments document original addresses and exact arithmetic. The public headers are `src/include/Thorn/Thorn.h` and `Controls.h`. See [intentional changes](../deviations.md), [fixed defects](../retail_bugs_fixed.md), [preserved defects](../retail_bugs_kept.md) and [cross-module interface rules](../cross_dll_protocol.md).
+The implementation is in `src/Engine/Thorn/`. Function comments document original addresses and exact arithmetic. The public headers are `src/include/Thorn/Thorn.h` and `Controls.h`. See [intentional changes](../deviations.md), [fixed bugs](../retail_bugs_fixed.md), [preserved bugs](../retail_bugs_kept.md) and [cross-module interface rules](../cross_dll_protocol.md).
 
 | Part | Files |
 |------|-------|
@@ -94,4 +94,4 @@ The MOTION_PATH entity stores the saved persist descriptor and the runtime `IMot
 
 ## Known limits
 
-- The `.thn` files of the shipped game (1423 files in `DATA/SCRIPTS`) are bytecode (`ESC Lua 0x32`). The text path of the parser is tested by saving a scene and loading it again.
+- The `.thn` files of the shipped game (1,423 files in `DATA/SCRIPTS`) are bytecode (`ESC Lua 0x32`). The text path of the parser is tested by saving a scene and loading it again.

@@ -4,7 +4,9 @@ Freelancer Decomp reconstructs the Freelancer client, dedicated server and engin
 from the binaries of Freelancer 1.1 (Digital Anvil / Microsoft, 2003). It runs on Windows 10
 and 11 and needs the game data of an existing installation.
 
-The [documentation](docs/README.md) covers configuration, modding and development.
+The [documentation](docs/README.md) covers configuration, modding and development. It can be
+read online, together with the source code and the guides, at
+<https://chaosgrid.github.io/Freelancer-Decomp>.
 
 ## Repository layout
 
@@ -82,26 +84,19 @@ multiplayer browser.
 
 ## Differences from the original
 
-The default gameplay values, economy, AI and physics are those of Freelancer 1.1. The decomp
-preserves the original network packet and save file formats.
+The decomp keeps the gameplay values, economy, AI, physics, network packets and save files of
+Freelancer 1.1. The differences are of four kinds:
 
-- **Display.** The client uses Direct3D 9 and starts in a borderless window at desktop
-  resolution. Widescreen cameras show more to the sides while the interface keeps its 4:3
-  proportions. Set `[Display] mode` to `fullscreen` or `window` for the other modes. The
-  gamma slider also works in the windowed modes.
-- **Defaults.** You can restore the [original client defaults](docs/deviations.md#defaults-that-differ-from-the-original).
-  Mouse-wheel scrolling in lists is built in. The client skips the startup CPU benchmark and
-  has no 20 or 30 fps cap in bases.
-- **Bug fixes.** Most [fixes](docs/retail_bugs_fixed.md) are always active. Five
-  [optional fixes](docs/deviations.md#optional-fixes), off by default, affect game
-  balance, AI or nebula visuals. Enable them individually under `[Fixes]`. See also
-  [bugs retained for compatibility](docs/retail_bugs_kept.md).
-- **Community features.** The decomp reimplements features from
-  [Freelancer: HD Edition](docs/hd_edition.md) in C++. The repository contains none of the
-  mod's artwork, game data or plugins. See [credits](CREDITS.md).
+- **Display and interface.** Direct3D 9, a borderless window at desktop resolution,
+  widescreen cameras and interface changes. [Deviations](docs/deviations.md) lists each one
+  and the settings that restore the [original defaults](docs/deviations.md#defaults-that-differ-from-the-original).
+- **Bug fixes.** The [fixes](docs/retail_bugs_fixed.md) are always active, except five
+  [optional fixes](docs/deviations.md#optional-fixes) under `[Fixes]`. Some original bugs are
+  [kept for compatibility](docs/retail_bugs_kept.md).
+- **Features of [Freelancer: HD Edition](docs/hd_edition.md)**, rebuilt in C++ without the
+  mod's artwork, game data or plugins ([credits](CREDITS.md)).
 - **Server checks.** FLServer validates network packets and player reports and limits
-  pending logins. The [server guide](docs/security.md) explains when the server logs a
-  report, rejects a request or disconnects a player.
+  pending logins ([server security](docs/security.md)).
 
 ## Settings file
 
@@ -123,7 +118,8 @@ template and change its value. Keys missing from both files use the built-in def
 
 ## Code Explorer
 
-Run the [Code Explorer](tools/explorer/README.md) locally with Python to browse source files,
+Open the Code Explorer at <https://chaosgrid.github.io/Freelancer-Decomp>, or run the
+[Code Explorer](tools/explorer/README.md) locally with Python, to browse source files,
 follow symbol references and inspect module dependencies, class hierarchies, INI keys and
 original code addresses. Search by symbol, setting or phrase to open a matching source file,
 document or guide section.

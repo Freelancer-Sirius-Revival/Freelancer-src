@@ -302,7 +302,7 @@ flowchart TB
   %% anchor Return -> CSpaceApp::Update
 ```
 
-[[CSpaceApp::DrawSpaceFrame]] calls [[UpdateMouseFlightDirection]], which measures the cursor offset from the screen centre and, when the current view allows steering, passes the normalized offset to [[IBehaviorManager::UpdateCurrentBehaviorDirection]]. When [[BeginClientRenderFrame]] starts no scene, `DrawSpaceFrame` does not run and the frame samples no steering.
+[[CSpaceApp::DrawSpaceFrame]] calls [[UpdateMouseFlightDirection]], which measures the cursor offset from the screen centre and, when the current view allows steering, passes the normalised offset to [[IBehaviorManager::UpdateCurrentBehaviorDirection]]. When [[BeginClientRenderFrame]] starts no scene, `DrawSpaceFrame` does not run and the frame samples no steering.
 
 [[CThirdPersonCamera::DrawScene]] calls [[CHUDCamera::DrawSceneAndHUD]], which draws space through [[CGameCamera::DrawScene]], clears depth when the HUD is enabled and calls [[CHUDCamera::DrawScene]]. [[Win3DDrawAll]] draws the interface windows on top. The [Direct3D frame dissection](#/guide/frame-draw-order) lists the individual draw calls.
 

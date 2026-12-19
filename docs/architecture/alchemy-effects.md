@@ -1,6 +1,6 @@
 ---
 title: Alchemy effect lookup, emitter properties and particle draws
-summary: How the client resolves an [Effect] nickname to an effect in an .ale file, how emitter and appearance properties depend on throttle and age, and where particles are drawn in the frame, with the Liberty Defender wing trails and a Rogue fighter explosion as examples and the original bugs EN-021 and EN-022.
+summary: How the client resolves an [Effect] nickname to an effect in an .ale file, how emitter and appearance properties depend on throttle and age, and where particles are drawn in the frame, with the Liberty Defender wing trails and a Rogue fighter explosion as examples and the original bug EN-022.
 cover: media/alchemy-effects/cover.svg
 tags: [Effects, Rendering, Ships]
 audience:
@@ -32,7 +32,7 @@ This guide documents the client data and code that turn an effect nickname into 
 | Ship explosions | `[Explosion] explosion_co_fighter`, [[CAction_Explode::Update]], `gf_explosion_co_ship01.ale` | [Explosion](#/guide/alchemy-effects?section=rogue-fighter-explosion) |
 | Draw order and render states of particles | [[SpaceEffectsDrawFrame]], [[AlchemyImpl::CAlchemy::BeginDraw]], [[AlchemyImpl::AlDrawContext::Draw]] | [Particle draws](#/guide/alchemy-effects?section=particle-draws-and-scene-depth) |
 
-The decomp fixes two bugs of the original Alchemy ramp code that apply to throttle-dependent effects: [EN-021](../retail_bugs_fixed.md#en-021) and [EN-022](../retail_bugs_fixed.md#en-022). Both fixes are client-side and always active. `[Effects] max_time_after_stop` in `decomp_extended.ini` sets how long the particles of a stopped effect remain (default 1 s).
+The decomp fixes two bugs of the original Alchemy ramp code that apply to throttle-dependent effects: [EN-022](../retail_bugs_fixed.md#en-022), which moves the engine smoke of the large Rheinland ships, and [EN-021](../retail_bugs_fixed.md#en-021), whose effect is visible only close to a Kusari battleship's engines at low throttle. Both fixes are client-side and always active. `[Effects] max_time_after_stop` in `decomp_extended.ini` sets how long the particles of a stopped effect remain (default 1 s).
 
 The guide is for modders who replace effects in the INI files or edit `.ale` files, and for contributors who change Alchemy or the client effect code. The examples are the wing trails of the Liberty Defender and the explosion of the Liberty Rogue fighter `fc_lr_pi_fighter_d1`. All `.ale` values are from the stock files.
 
@@ -193,13 +193,13 @@ The effect `li_contrail` in `DATA/FX/MISC/li_contrail.ale` has two nodes. Node 1
 
 `BasicApp_Alpha` of node 2 has keys for throttle 0 and 1. Over the life of a particle, alpha rises from 0 to a peak at about 20% of the lifetime and falls to 0 at the end. The peak is 0.055 at throttle 0 and 0.357 at throttle 1, so the trail is fainter at low throttle.
 
-`Emitter_InitLifeSpan` has one key, at emitter age 0.002949 s, with the value 0.398498 s; its default 2 applies only without keys. [[AlchemyImpl::CFLBeamAppearance::EvalRingParams]] evaluates width, colour and alpha at the particle's age divided by its lifetime, so the fade-out scales with the lifetime. At the [Defender's speed](#/guide/ship-anatomy) of 80 m/s, the oldest point of the strip is 32 m behind the hardpoint with the stock lifetime and 8 m with a lifetime of 0.1 s. The visible part is shorter because alpha reaches 0 at the end of the lifetime. At 30 particles per second, the strip of each wing has about 12 points with the stock lifetime and about 3 with 0.1 s. A lower `Emitter_Frequency` places the points farther apart.
+`Emitter_InitLifeSpan` has one key, at emitter age 0.002949 s, with the value 0.398498 s; its default 2 applies only without keys. [[AlchemyImpl::CFLBeamAppearance::EvalRingParams]] evaluates width, colour and alpha at the particle's age divided by its lifetime, so the fade-out scales with the lifetime. At the [Defender's speed](#/guide/ship-anatomy) of 80 m/s, the oldest point of the strip is 32 m behind the hardpoint with the stock lifetime and 20 m with a lifetime of 0.25 s. The visible part is shorter because alpha reaches 0 at the end of the lifetime. At 30 particles per second, the strip of each wing has about 12 points with the stock lifetime and about 7 with 0.25 s. A lower `Emitter_Frequency` places the points farther apart.
 
-The comparison changes the value of this key from 0.398498 to 0.1 and keeps its time and slopes.
+The comparison changes the value of this key from 0.398498 to 0.25 and keeps its time and slopes.
 
 :::media media/alchemy-effects/wing_trails.png
-caption: Defender from behind with the same throttle and camera. Left: stock Emitter_InitLifeSpan of 0.398498 s, both wing trails extend past the engine flames. Right: 0.1 s, the trails end just behind the wing tips. The engine flames are the same in both.
-alt: Matched rear views of the Defender. Two long wing trails extend past the exhaust on the left. On the right the trails fade just behind the tips.
+caption: Defender at full throttle from behind and above, the same camera in both runs. Left: stock Emitter_InitLifeSpan of 0.398498 s, both wing trails reach the lower left edge of the picture. Right: 0.25 s, both trails end about halfway to that edge. The engine flames are the same in both.
+alt: Matched rear views of the Defender. On the left two long wing trails run to the edge of the picture. On the right the two trails are about half as long.
 recipe: tools/harnesses/fl_probe/scenarios/scene_alchemy_contrail.ini
 :::
 
@@ -268,25 +268,9 @@ recipe: tools/harnesses/fl_probe/scenarios/scene_anatomy_badlands.ini
 stage: s05
 :::
 
-## EN-021 and EN-022: throttle keys in colour ramps and transforms
+## EN-022: transform channels tested only at the first key
 
-Both bugs are in the evaluation of outer keys. In the stock data they affect only engine effects, whose outer time is the throttle.
-
-### EN-021: colour ramps blended by particle age
-
-Original behaviour: [[AlchemyImpl::CRampColorRamp::EvalPacked]] blends the two colour tracks around the outer time with a weight from the particle's age instead of the position of the outer time between the keys, and from the later key towards the earlier one.
-
-Effect: one stock effect has more than one outer colour key, the engine glow `gf_ku_largeengine03innerglow` of the Kusari battleship engine. From about 1% to 80% throttle, each glow puff starts white and turns orange as it ages.
-
-Fix: `EvalPacked` weights the two tracks by the eased position of the outer time between the keys, as `CRampColorRamp::EvalRGB` does. Each puff has one colour set by the throttle: orange at idle, pale peach at half throttle, white from 81%.
-
-:::media media/alchemy-effects/en021_engine_glow_pair.png
-caption: The four engines of a Kusari battleship at half throttle, the same frame of both runs. Left, original: each glow puff starts white and turns orange. Right, EN-021 fixed: every puff is pale peach.
-alt: Rear view of a Kusari battleship with four engine glows. On the left the glows have white centres and orange edges. On the right they are pale peach throughout.
-recipe: tools/harnesses/fl_probe/scenarios/scene_engine_glow_ku.ini
-:::
-
-### EN-022: transform channels tested only at the first key
+The bug is in the evaluation of outer keys. In the stock data it affects only engine effects, whose outer time is the throttle.
 
 Original behaviour: [[AlchemyImpl::CFXAnimatedTransform::UpdateChannelFlags]] reads key 0 for every outer key of a channel, so a channel whose first key has the default value is treated as constant.
 
@@ -295,7 +279,7 @@ Effect: four smoke-cone emitters of the Rheinland gunboat, cruiser and battleshi
 Fix: `UpdateChannelFlags` examines every key. The smoke moves along the emitter's Z axis by about 1.3 m at 25% throttle, 4.3 m at 50% and 9.7 m at full throttle.
 
 :::media media/alchemy-effects/en022_engine_smoke_pair.png
-caption: The stern of a Rheinland battleship at full throttle from the side, the same frame of both runs. Left, original: the green smoke starts at the nozzle. Right, EN-022 fixed: it starts about 10 m behind the nozzle.
-alt: Side view of a Rheinland battleship engine with green smoke. On the right the smoke begins farther behind the nozzle than on the left.
+caption: The stern of a Rheinland battleship at full throttle from the side, the same frame of both runs. Left, original: the green smoke cloud is centred close behind the nozzle. Right, EN-022 fixed: the cloud reaches farther behind the nozzle.
+alt: Side view of a Rheinland battleship engine with green smoke. On the right the smoke cloud reaches farther behind the nozzle than on the left.
 recipe: tools/harnesses/fl_probe/scenarios/scene_engine_smoke_rh.ini
 :::
