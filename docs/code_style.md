@@ -40,20 +40,28 @@ than virtual dispatch would, as in an override that calls its base
     CGameCamera::DrawScene(layerFlags, param2);
 ```
 
-Use plain C++ for floating-point calculations whenever it produces the exact result. For
-float-only results such as camera paths, colours and volume, small rounding differences are
-acceptable if exact reproduction would require inline assembly. Record the largest measured
-difference in [deviations.md](deviations.md).
+Use plain C++ for floating-point calculations. Where a result is only drawn or heard (camera
+paths, colours, volume, the bounds of an effect), write the most readable form: vector
+operations, one expression per value, no split intermediate stores. Small rounding differences
+from the original are accepted there. Keep the exact order of operations only where the result
+reaches an integer conversion, a comparison, physics state, a packet or a file. When a
+comparison run shows a difference, record the largest measured difference in
+[deviations.md](deviations.md).
+
+Remove code that has no effect and exists only because the original has it: a call repeated
+with the same arguments and no side effect, a result that is computed and discarded, a read
+of a value that is never used. Keep such code where the repeated call or the read has an
+effect on behaviour, a packet or a file.
 
 ## Names
 
 Apply these rules to all project symbols, including DLL exports. Rebuilding the modules
 together updates both sides of each exported interface.
 
-1. **Classes and records.** A record with a virtual function or a polymorphic base is a class
-   and is named `C` and a capitalised name (`CShip`, `CDPClient`). Every other record has a
-   capitalised name without prefix, also when it has constructors, a destructor or methods
-   (`EquipDesc`, `INIReader`, `FixedString`, `LoginInfo`). Interfaces start with `I`
+1. **Type names.** A record with a virtual function or a polymorphic base is named `C` and a
+   capitalised name (`CShip`, `CDPClient`). Every other record, a [class](#access) or a data
+   record, has a capitalised name without prefix, also when it has constructors, a destructor
+   or methods (`EquipDesc`, `INIReader`, `FixedString`, `LoginInfo`). Interfaces start with `I`
    (`IServerImpl`). Enum types have a capitalised name (`DestroyType`). A function-pointer
    typedef ends in `Fn` (`GetClientInterfaceFn`). A template type parameter ends in `Type`
    (`PacketType`); single letters stay.
@@ -73,6 +81,8 @@ together updates both sides of each exported interface.
    constant declared inside a function. An enumerator of an unscoped enum starts with the words
    that name its group (`EQUIP_TYPE_NONE`, `CLASS_SHIP`, `PACKET_CHANNEL_COMMON`).
 5. **Locals and parameters**: first word in lower case, later words capitalised (`maxPlayers`).
+   A parameter the function writes its result through starts with `out` (`outShipClassID`).
+   No parameter starts with `in`.
 6. **No letters that state a type**: no `b` for booleans, no `p` for pointers, no `dw`, no `k`
    for constants, no `S` or `X` before a struct, no `F` or `G`.
 7. **Abbreviations** keep their capitals inside a name (`GetShipID`, `s_FuseINIFiles`); at the
@@ -81,7 +91,7 @@ together updates both sides of each exported interface.
    DB, DDS, DP, FL, FX, GF, GPU, GUID, HP, HTTP, HUD, IB, ID (IDs), IID, IME, INI, IP, LOD, MD5,
    MP, NN, RGB, RGBA, RPC, RTC, SP, TGA, UI, URL, UTF, UV, VB, XML.
 8. **Original symbol name.** Where the original's source is known to have used another name
-   (from an exported symbol, a class name stored for run-time type information, or a text), a
+   (from an exported symbol, a class name stored for runtime type information, or a text), a
    short `// retail:` comment on the declaration gives it.
 9. **Comments follow the names.** A word in a comment that names a code entity is written with
    the entity's present name. The original's names appear only in `// retail:` comments and in
@@ -136,9 +146,17 @@ Pass `__FILE__` and `__LINE__` at the call site for diagnostics. Use `FormatLogI
 `IDString::GetLogString()` to include a known nickname in the message. Keep `CreateID` for
 ordinary lookups and use `CreateNicknameID` when loading named game data.
 
-Choose a name only when the original function and its callers establish the purpose.
-For an unknown field, keep an offset placeholder such as `Field_0x10` and document which
-code writes and reads it. Update declarations, definitions, uses and comments together.
+Choose a name only when the original function and its callers establish the purpose. A name
+whose purpose the code shows is never a placeholder. Where the purpose is unknown, one form
+applies to each kind:
+
+- a field: `Field_` and its offset in the original record (`Field_0x10`), with a comment that
+  says which code writes and reads it;
+- a virtual function: `Slot` and its index in the interface (`Slot38`);
+- a parameter: `param` and its position (`param2`).
+
+Other forms (`Pad42`, `Unknown1c`, `Reserved0xDC`, `Gap0xF0`, single letters such as `a`, `b`,
+`c`) are replaced by these. Update declarations, definitions, uses and comments together.
 
 **Resolving name conflicts**
 
@@ -156,9 +174,10 @@ code writes and reads it. Update declarations, definitions, uses and comments to
   function of an outside class (`element_added` of `PhySys::CPhantom`);
 - namespaces (`pub`, `Archetype`);
 - COM and DACOM ids in COM's scheme (`IID_IGunAccount`, `CLSID_GunConnection`, `IID_IEngine`);
-- names looked up as text at run time: a function found with `GetProcAddress`, a name bound to a
+- names looked up as text at runtime: a function found with `GetProcAddress`, a name bound to a
   script, an ini key, a registry value;
-- placeholder names made from an offset (`Field_0x10`).
+- placeholder names for a field, virtual function or parameter of unknown purpose
+  (`Field_0x10`, `Slot38`, `param2`).
 
 ## Files
 
@@ -188,6 +207,11 @@ code writes and reads it. Update declarations, definitions, uses and comments to
   `// Types and helpers local to this file.` or `// Helpers local to this file.`), and the
   block closes with `} // namespace`.
 
+- The opening brace of a function, class, record, enum, namespace and control statement is on
+  its own line, at the indentation of the statement it belongs to. Indentation is four spaces,
+  no tabs. A one-line inline function in a class keeps its braces on the line
+  (`bool IsOpen() const { return m_Open; }`).
+
 The start of `src/Freelancer/Client/Space/Effects/GateTunnel.cpp`:
 
 ```cpp
@@ -211,14 +235,16 @@ Freelancer 1.1. Omit comments that repeat the declaration or implementation.
 
 Keep research history, dates, instruction and data addresses, vtable slots, assembly and
 compiler details out of comments. Record sizes and offsets only for packet layouts, file
-formats and records accessed as raw memory (see [Types and casts](#types-and-casts)).
+formats and interfaces to binaries the decomp does not build (see
+[Size and offset asserts](#size-and-offset-asserts)).
 
 - In a header, describe the purpose of each class and explain functions and members whose
   names leave their role unclear. Omit addresses.
 - In a source file, the last line of the comment block directly above a function gives the
   address of the original function as `// Retail: 0x%08x`: the full virtual address, eight
   lower-case hex digits. This line links a function to the original and stays with it through
-  every rename and move. A function with no counterpart in the original has no address line.
+  every rename and move. A function with no counterpart in the original has no address line,
+  and neither has an accessor defined inline in its class.
 - Comments inside a body explain a step, an order or a kept behaviour of the original. They
   contain no addresses.
 
@@ -255,6 +281,10 @@ double GateTunnelCurve::Sample(float t) const
   same. Three floats that are a position, a direction or a size are a `Vector`; three floats
   that are a colour are a `ColorRGB`. An array stays an array where the code walks it with an
   index.
+- A member, parameter, local or return value that holds yes or no is a `bool`, set with `true`
+  and `false` and tested without a comparison (`if (m_Expanded)`, not `if (m_Expanded == 1)`).
+  A packet or file record keeps the integer type its format has. A member that also holds a
+  third value is an enum.
 - A type shared between DLLs is declared once, in a header under `src/include/`. All its users
   change together, and the order of its virtual functions stays.
 
@@ -281,11 +311,11 @@ A float conversion of a double sum that keeps `static_cast`, around an inner con
 
 ### Size and offset asserts
 
-Use `static_assert` on `sizeof` and `offsetof` for externally fixed layouts (packets,
-file records and external interfaces) and for records still accessed as raw memory.
-Replace numeric offsets, literal byte counts, casts between record types and opaque byte
-arrays with named members. Remove the assertions once no external or raw access depends
-on the layout.
+Use `static_assert` on `sizeof` and `offsetof` only for layouts that are fixed outside the
+source: packets, file records and interfaces to binaries the decomp does not build. A record
+internal to the source has no size or offset assert and no offset comments, and its layout may
+change. Replace numeric offsets, literal byte counts, casts between record types and opaque
+byte arrays with named members.
 
 A packet record with its offsets, its float fields typed as `Vector` and its asserts
 (`src/include/RPC/IClientArgs.h`):
@@ -330,8 +360,9 @@ The decomp distinguishes two kinds of record:
   are named `m_`. Other code, including a derived class working on another object, uses the
   public member functions.
 - A **data record** carries data that other code reads and writes: descriptions, parameter
-  blocks, packet and file payloads, math types, and classes whose members outside code uses as
-  plain values. Its fields are public, without prefix, and it has no private data.
+  blocks, packet and file payloads, math types, and records with member functions whose fields
+  outside code uses as plain values. Its fields are public, without prefix, and it has no
+  private data.
 
 A member that outside code reads and writes as a plain value is a public field; it gets no
 getter and setter that only read and store it. Member functions that stay:
@@ -425,9 +456,12 @@ where an object of the block would be destroyed later than before.
 
 ### Steps and repeated blocks
 
-Extract repeated blocks and distinct steps of long functions into named helpers. Place
-file-local helpers in the unnamed namespace. Use private methods for operations on class
-data. Preserve the original execution order.
+Extract repeated blocks and distinct steps of long functions into named helpers. Extract a
+step when it has a clear name and few inputs. Split a very long function when the parts read
+more easily than the whole; a function that is one function in the original may be split.
+Length alone is not a reason: a long function that is one sequence of similar lines, such as
+an INI reader, stays whole. Place file-local helpers in the unnamed namespace. Use private
+methods for operations on class data. Preserve the original execution order.
 
 ```cpp
 // Retail: 0x00428040
@@ -572,7 +606,7 @@ The opt-in fix for untinted nebula exclusion zone shells, declared and tested in
 ## Settings keys
 
 A value that the original hard-codes (a distance, a speed, a time, a limit) and that
-players, server owners or modders want to change becomes a key of `decomp_extended.ini`.
+players, server operators or modders want to change becomes a key of `decomp_extended.ini`.
 [ini/decomp_extended.md](ini/decomp_extended.md) lists every key.
 
 - A key is declared in a table next to the code that reads it, in the file's unnamed namespace,
