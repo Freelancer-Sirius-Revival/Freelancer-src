@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" width="640" height="360">
+  <defs>
+    <pattern id="grid_baseinteriors" width="32" height="32" patternUnits="userSpaceOnUse">
+      <path d="M 32 0 L 0 0 0 32" fill="none" stroke="#132339" stroke-width="1"/>
+    </pattern>
+    <linearGradient id="bg_baseinteriors" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0b182c"/>
+      <stop offset="100%" stop-color="#050a12"/>
+    </linearGradient>
+    <linearGradient id="glow_baseinteriors" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#5cc8ff" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#5cc8ff" stop-opacity="0"/>
+    </linearGradient>
+    <marker id="arrow_baseinteriors" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#7f93ad"/>
+    </marker>
+  </defs>
+  <rect width="640" height="360" fill="url(#bg_baseinteriors)"/>
+  <rect width="640" height="360" fill="url(#grid_baseinteriors)"/>
+  <rect x="0" y="0" width="640" height="3" fill="#5cc8ff" opacity="0.65"/>
+  <!-- HUD corner brackets -->
+  <path d="M18 38 V18 H38 M602 18 H622 V38 M18 322 V342 H38 M602 342 H622 V322" fill="none" stroke="#5cc8ff" stroke-width="2" opacity="0.7"/>
+  <!-- Header row -->
+  <rect x="34" y="30" width="148" height="24" fill="url(#glow_baseinteriors)" stroke="#5cc8ff" stroke-width="1"/>
+  <text x="45" y="46.5" fill="#5cc8ff" font-family="ui-monospace, 'JetBrains Mono', Consolas, monospace" font-size="12.5" font-weight="600" letter-spacing="0.8">BASE INTERIORS</text>
+  <text x="604" y="46.5" text-anchor="end" fill="#7f93ad" font-family="ui-monospace, 'JetBrains Mono', Consolas, monospace" font-size="12">Content.dll · Server.dll · freelancer.exe</text>
+  <!-- Central schematic -->
+  <g transform="translate(34,76)" font-family="ui-monospace, Consolas, monospace">
+    <!-- Data sources -->
+    <rect x="0" y="6" width="150" height="40" fill="rgba(92,200,255,0.06)" stroke="#5cc8ff" stroke-width="1"/>
+    <text x="10" y="23" fill="#a8e2ff" font-size="11">mBases.ini</text>
+    <text x="10" y="38" fill="#7f93ad" font-size="10">[mRoom] fixture</text>
+    <rect x="0" y="66" width="150" height="40" fill="rgba(92,200,255,0.06)" stroke="#5cc8ff" stroke-width="1"/>
+    <text x="10" y="83" fill="#a8e2ff" font-size="11">mBases.ini</text>
+    <text x="10" y="98" fill="#7f93ad" font-size="10">[BaseFaction] npc</text>
+    <rect x="0" y="126" width="150" height="40" fill="rgba(255,179,71,0.06)" stroke="#ffb347" stroke-width="1"/>
+    <text x="10" y="143" fill="#ffcf8a" font-size="11">Act_AddRTC</text>
+    <text x="10" y="158" fill="#7f93ad" font-size="10">[CharacterEncounter]</text>
+    <!-- Arrows to the room -->
+    <line x1="150" y1="26" x2="300" y2="40" stroke="#7f93ad" stroke-width="1.2" marker-end="url(#arrow_baseinteriors)"/>
+    <text x="168" y="22" fill="#8ea3bd" font-size="10">BASE_ENTER</text>
+    <line x1="150" y1="86" x2="300" y2="104" stroke="#7f93ad" stroke-width="1.2" marker-end="url(#arrow_baseinteriors)"/>
+    <text x="168" y="82" fill="#8ea3bd" font-size="10">LOCATION_ENTER</text>
+    <line x1="150" y1="146" x2="300" y2="150" stroke="#7f93ad" stroke-width="1.2" marker-end="url(#arrow_baseinteriors)"/>
+    <text x="168" y="142" fill="#8ea3bd" font-size="10">CreateBarScene</text>
+    <!-- Room plan -->
+    <rect x="304" y="0" width="266" height="200" fill="rgba(63,191,138,0.04)" stroke="#3fbf8a" stroke-width="1.2" stroke-dasharray="6 4"/>
+    <text x="314" y="16" fill="#9ef0c4" font-size="11">Li01_01 Bar · character_density 7</text>
+    <!-- Bar counter and bartender fixture -->
+    <rect x="320" y="30" width="90" height="12" fill="none" stroke="#5f7391" stroke-width="1"/>
+    <circle cx="365" cy="52" r="6" fill="#5cc8ff"/>
+    <text x="380" y="56" fill="#a8e2ff" font-size="10">Zs/NPC/Bartender</text>
+    <!-- BasePop placements -->
+    <circle cx="340" cy="100" r="6" fill="#ffffff"/>
+    <circle cx="390" cy="96" r="6" fill="#ffffff"/>
+    <circle cx="450" cy="104" r="6" fill="#ffffff"/>
+    <circle cx="500" cy="70" r="6" fill="#ffffff"/>
+    <circle cx="540" cy="110" r="6" fill="#ffffff"/>
+    <text x="320" y="128" fill="#cfe6ff" font-size="10">Zg/NPC/m*/../A: random visitors</text>
+    <!-- Reserved story spot -->
+    <circle cx="470" cy="160" r="6" fill="#ffb347"/>
+    <text x="482" y="164" fill="#ffcf8a" font-size="10">reserved</text>
+    <!-- Player -->
+    <polygon points="380,150 388,170 380,165 372,170" fill="#ffffff"/>
+    <text x="320" y="190" fill="#cfe6ff" font-size="10">Zg/PC/Player</text>
+    <!-- Offer weights -->
+    <text x="0" y="200" fill="#8ea3bd" font-size="10">offer weights: misn 30 · bribe 20 · know 15 · rumor 5-64</text>
+  </g>
+  <!-- Footer telemetry bar -->
+  <line x1="34" y1="306" x2="606" y2="306" stroke="#1a2d47" stroke-width="1"/>
+  <text x="34" y="328" fill="#8ea3bd" font-family="ui-monospace, 'JetBrains Mono', Consolas, monospace" font-size="10.5">PLANET MANHATTAN (Li01_01) BAR: 1 fixture · 5 visitor placements · rooms per base INI</text>
+</svg>
