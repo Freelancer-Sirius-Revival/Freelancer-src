@@ -925,8 +925,7 @@ int __cdecl Reputation::Vibe::AttitudeTowardsSymmetrical(int const& fromGroupID,
 // Retail: 0x06321af0
 int __cdecl Reputation::Vibe::AdjustAttitude(int const& fromGroupID, int const& toGroupID, float delta)
 {
-    // The repeated lookups find the records the first two did. When GetFeelingsTowards fails
-    // the delta is stored unclamped.
+    // When GetFeelingsTowards fails the delta is stored unclamped.
     VibeValue* from = FindVibe(fromGroupID);
     if (from == nullptr)
         return -2;
@@ -947,23 +946,17 @@ int __cdecl Reputation::Vibe::AdjustAttitude(int const& fromGroupID, int const& 
         node->GroupID = toID;
     }
 
-    unsigned fromAffiliation = NO_AFFILIATION;
-    VibeValue const* fromAgain = FindVibe(fromGroupID);
-    if (fromAgain != nullptr)
-        fromAffiliation = fromAgain->Affiliation;
-
     float base = 0.0f;
-    VibeValue const* toAgain = FindVibe(toGroupID);
-    if (toAgain == nullptr || Reputation::GetFeelingsTowards(fromAffiliation, toAgain->Affiliation, base) != 0)
+    if (Reputation::GetFeelingsTowards(from->Affiliation, to->Affiliation, base) != 0)
     {
         node->Delta = (float)((double)delta - base);
         return 0;
     }
-    if (toAgain->ClientID != 0)
+    if (to->ClientID != 0)
         base = 0.0f;
 
     // override + base stays on the x87 stack through the clamp.
-    double sum = (double)toAgain->FindGroupFeelingOverride(fromAffiliation) + base;
+    double sum = (double)to->FindGroupFeelingOverride(from->Affiliation) + base;
     if (MAX_FEELING < sum)
         sum = MAX_FEELING;
     if (MIN_FEELING > sum)

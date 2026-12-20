@@ -64,15 +64,10 @@ TractorArm& TractorArm::operator=(TractorArm const& other)
     return *this;
 }
 
+// The BaseWatcher member destructor unwatches the target.
 // Retail: 0x0629dbd0
 TractorArm::~TractorArm()
 {
-    // The target is unwatched here and then again in the BaseWatcher member destructor.
-    TargetWatch.Set(nullptr);
-    State = MODE_OFF;
-    PullOffset = Vector{0.0f, 0.0f, 0.0f};
-    Timer = 0.0f;
-    ErrorCode = TRACTOR_OK;
 }
 
 // Retail: 0x0629d870

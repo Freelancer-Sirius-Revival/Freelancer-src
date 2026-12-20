@@ -60,19 +60,17 @@ CEPower::~CEPower()
 // Retail: 0x0629f410
 bool CEPower::Update(float dt, unsigned flags)
 {
-    // The rates are read as in GetChargeRate, with IsDestroyed tested again. The sums are
-    // compared unrounded; equal, above or NaN store the cap.
+    // The sums are compared unrounded; equal, above or NaN store the cap.
     if (IsFunctioning())
     {
-        float const chargeRate = IsDestroyed() ? 0.0f : PowerArch()->ChargeRate;
+        float const chargeRate = PowerArch()->ChargeRate;
         double const newPower = (double)chargeRate * dt + m_Owner->GetPower();
         m_Owner->SetPower((newPower < m_Owner->GetMaxPower()) ? (float)newPower : m_Owner->GetMaxPower());
 
-        // The thrust capacitor exists only on ships (m_Owner is null-tested only here).
-        if (m_Owner != nullptr && IsObjectClass(m_Owner, CObject::CLASS_SHIP))
+        // The thrust capacitor exists only on ships.
+        if (IsObjectClass(m_Owner, CObject::CLASS_SHIP))
         {
-            float const thrustChargeRate =
-                IsDestroyed() ? 0.0f : PowerArch()->ThrustChargeRate;
+            float const thrustChargeRate = PowerArch()->ThrustChargeRate;
             CShip* ship = static_cast<CShip*>(m_Owner);
             double const newThrust = (double)thrustChargeRate * dt + ship->GetThrustPower();
             ship->SetThrustPower((newThrust < ship->GetMaxThrustPower()) ? (float)newThrust : ship->GetMaxThrustPower());

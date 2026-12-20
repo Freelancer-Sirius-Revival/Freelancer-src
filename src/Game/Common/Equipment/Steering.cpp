@@ -222,7 +222,6 @@ void CSteering::SetOwner(CShip* ship)
 // Retail: 0x062bb7c0
 void CSteering::do_simulation_controller(IVP_Event_Sim* eventSim, IVP_U_Vector<IVP_Core>* coreList)
 {
-    // The math engine is acquired lazily.
     (void)coreList;
     if (!IsControllerEnabled())
         return;
@@ -246,7 +245,6 @@ void CSteering::do_simulation_controller(IVP_Event_Sim* eventSim, IVP_U_Vector<I
     scaled.y = local.y * shipArch->SteeringTorqueY;
     scaled.z = local.z * shipArch->SteeringTorqueZ;
 
-    math = Acquire3DMathEngine();
     Vector torque;
     math->Rotate(torque, shipXform,
                  scaled);

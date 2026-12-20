@@ -50,9 +50,8 @@ CEEngine::CEEngine(CShip* ownerObj, unsigned short equipID, Archetype::CEngineAr
     m_CruiseActive = 0;
 
     // One ExhaustNozzleInfo per resolving "HpEngine0<N>" hardpoint, N = 1..numExhaustNozzles.
-    // The scratch name and handle are reset once, before the loop.
+    // The scratch handle is reset once, before the loop.
     CacheString hpName;
-    hpName.Clear();
     long hpHandle = INVALID_ENGINE_INSTANCE;
     HardpointInfo info;
     Archetype::CShipArchetype* shipArch = static_cast<Archetype::CShipArchetype*>(ownerObj->GetArchetype());
@@ -445,8 +444,9 @@ void CEEngine::do_simulation_controller(IVP_Event_Sim* eventSim, IVP_U_Vector<IV
     {
         if (m_CruiseChargeTimeElapsed < engineArch->CruiseChargeTime)
         {
-            double thrust = ship->GetThrottle();
-            if (ship->GetThrottle() < 0.0f)
+            float const throttle = ship->GetThrottle();
+            double thrust = throttle;
+            if (throttle < 0.0f)
                 thrust = thrust * engineArch->ReverseFraction;
             force = (float)(thrust * engineArch->ThrustMultiplier);
         }
@@ -470,9 +470,7 @@ void CEEngine::do_simulation_controller(IVP_Event_Sim* eventSim, IVP_U_Vector<IV
     {
         // The GetPowerDraw rate, kept unrounded.
         float const throttle = ship->GetThrottle();
-        powerRate = 0.0;
-        if (IsFunctioning())
-            powerRate = (double)(fabsf(throttle)) * engineArch->PowerDrawFactor;
+        powerRate = (double)(fabsf(throttle)) * engineArch->PowerDrawFactor;
         double thrust = throttle;
         if (throttle < 0.0f)
             thrust = thrust * engineArch->ReverseFraction;

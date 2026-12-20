@@ -321,8 +321,7 @@ void CEScanner::ClearCache()
 
 // The scan is redone every tick; flags & CObject::NO_SCANNER skips it unless s_AlwaysScan is
 // set. The bit is loaded from the exported constant; the volatile read keeps the load, which
-// link-time optimisation would otherwise replace by the constant's value. IsFunctioning is
-// tested twice.
+// link-time optimisation would otherwise replace by the constant's value.
 // Retail: 0x0629f6f0
 bool CEScanner::Update(float dt, unsigned flags)
 {
@@ -334,9 +333,6 @@ bool CEScanner::Update(float dt, unsigned flags)
 
     if (!s_AlwaysScan &&
         (flags & *reinterpret_cast<unsigned int const volatile*>(&CObject::NO_SCANNER)) != 0)
-        goto Done;
-
-    if (!IsFunctioning())
         goto Done;
 
     if (m_Owner->GetObjectDatabase() == nullptr)

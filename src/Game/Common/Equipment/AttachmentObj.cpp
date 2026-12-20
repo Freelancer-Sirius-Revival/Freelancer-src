@@ -430,18 +430,6 @@ bool CPhysAttachment::Connect(CAttachedEquip* equip)
     arch->CreateInstance(m_EquipObject);
     DALib::g_Engine->UpdateInstance(m_EquipObject->GetIndex(), 0, nullptr);
 
-    if (m_EquipObject == nullptr)
-    {
-        // Unreachable (m_EquipObject was dereferenced above). Release is then called on the
-        // null pointer.
-        g_Fdump(FDUMP_ERROR,
-              "%s(%d) : *** ERROR: CAttachedEquip: Object (%s) failed to create attachment instance (Ignorable)\n",
-              __FILE__, __LINE__, parentObj->GetArchetype()->Nickname.GetLogString());
-        m_EquipObject->Release();
-        m_EquipObject = nullptr;
-        return false;
-    }
-
     char const* childHP = arch->HPChild.Value;
     long const inst = m_EquipObject->GetIndex();
     char const* parentHP = equip->GetParentHPName().Value;

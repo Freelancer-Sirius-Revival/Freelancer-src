@@ -413,7 +413,6 @@ CEqObj* CEquip::GetOwner() const
 char const* CEquip::IdentifyEquipment() const
 {
     // A long nickname is truncated at the buffer.
-    s_IdentifyEquipmentBuf[0] = '\0';
     _snprintf(s_IdentifyEquipmentBuf, sizeof(s_IdentifyEquipmentBuf), "ID(0x%X) EQ_ID(0x%X) EQ_ARCH(%s)",
               m_Owner->GetID(), (unsigned)m_ID, m_Arch->Nickname.GetLogString());
     s_IdentifyEquipmentBuf[sizeof(s_IdentifyEquipmentBuf) - 1] = '\0';
@@ -1071,10 +1070,6 @@ bool EquipManager::VerifyListSync(EquipDescList const& other) const
             fabs((double)desc.Health - equip->GetRelativeHealth());
         if (!(healthDiff < HEALTH_SYNC_TOLERANCE))
             return false;
-        // Computes this stricmp but never checks its result.
-        CExternalEquip const* ext = CExternalEquip::Cast(const_cast<CEquip*>(equip));
-        if (ext != nullptr)
-            CallDacomStricmp(desc.Hardpoint.Value, ext->GetParentHPName().Value);
     }
 
     // Phase 2: every live equip that reports a GetEquipDesc() must appear somewhere in other.

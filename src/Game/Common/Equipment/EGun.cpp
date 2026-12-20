@@ -712,7 +712,6 @@ void CEGun::DecomposeJointMotion(Vector const& dir, float& outYaw, float& outPit
                combined.e[0][1], combined.e[1][1], combined.e[2][1],
                combined.e[0][2], combined.e[1][2], combined.e[2][2]);
 
-    math = Acquire3DMathEngine();
     Vector local;
     math->TransformMatrix(local, inv, dir);
 
