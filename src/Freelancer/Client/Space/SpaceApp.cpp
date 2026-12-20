@@ -657,7 +657,7 @@ void EnterBaseFromDock(unsigned const* baseID)
 }
 
 // Retail: 0x00548ed0
-void SetPendingJumpSystem(unsigned const* systemID, bool /*flag*/)
+void SetPendingJumpSystem(unsigned const* systemID)
 {
     s_PendingJumpSystem = *systemID;
 }

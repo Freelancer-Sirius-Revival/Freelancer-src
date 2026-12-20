@@ -1991,7 +1991,7 @@ void CClientShipGameobj::SetJumpState(int state)
         if (m_JumpEffect != nullptr)
         {
             unsigned const destSystem = m_JumpEffect->DestSystem;
-            SetPendingJumpSystem(&destSystem, false);
+            SetPendingJumpSystem(&destSystem);
         }
         break;
     }
@@ -2100,7 +2100,7 @@ void CClientShipGameobj::RequestSystemSwitch(CClientGameobj* gate)
 {
     CSolar const* const solar = ObjectCast<CSolar>(gate->GetObject(), CObject::CLASS_SOLAR);
     unsigned const destSystem = solar->GetDestSystem();
-    SetPendingJumpSystem(&destSystem, false);
+    SetPendingJumpSystem(&destSystem);
 }
 
 // Retail: 0x005437a0

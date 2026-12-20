@@ -177,9 +177,8 @@ IEnvironment* GetSpaceState();
 // Stores the base a landing ship asked for.
 void SetPendingLandBase(unsigned const* baseID);
 
-// Stores the system a jumping ship asked for; the flag is not read. The space frame consumes
-// it.
-void SetPendingJumpSystem(unsigned const* systemID, bool flag);
+// Stores the system a jumping ship asked for. The space frame consumes it.
+void SetPendingJumpSystem(unsigned const* systemID);
 
 // The player's ship landed on a dock the ObjDB knows: the base recorded, the location cleared,
 // and the space frame's next state set to CLIENT_STATE_DOCKED. baseID is the dock's

@@ -1058,7 +1058,7 @@ void IClientImpl::SendServerSystemSwitchOut(unsigned int /*clientID*/, const Ser
     if (gate == nullptr && IsPlayerGameobj(ship) && Universe::GetSystem(info.GateID) != nullptr)
     {
         unsigned const destSystem = info.GateID;
-        SetPendingJumpSystem(&destSystem, false);
+        SetPendingJumpSystem(&destSystem);
         return;
     }
     if (gate == nullptr)
