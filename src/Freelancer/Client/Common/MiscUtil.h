@@ -21,7 +21,7 @@ extern bool g_SectorLetterFirst;
 
 // The %R expansion: the reputation instance's display name, rebuilt from its
 // pilot name FmtStr (and cached back through Reputation::Vibe::SetName) when it is empty.
-// end is taken but never read, as in the original.
+// end is taken but never read.
 void MiscUtilAppendRepInstanceName(int repID, wchar_t** cursor, wchar_t* end);
 
 // Append one ids string at *cursor, FDUMP on a miss, and re-terminate the last
@@ -72,6 +72,5 @@ struct ICamera;
 
 // The sphere (center, radius) through the camera's view transform (GetViewTransform) with
 // 3DMathEngine TransformXform (acquired on first use), then ICamera::ClassifySphere; true when
-// it answers SPHERE_STRADDLING or more (straddle or inside). Callers: the character object's
-// opaque draw and the LightsCamera particle draw.
+// it answers SPHERE_STRADDLING or more (straddle or inside).
 bool MiscUtilSphereInView(ICamera* camera, Vector const* center, float radius);

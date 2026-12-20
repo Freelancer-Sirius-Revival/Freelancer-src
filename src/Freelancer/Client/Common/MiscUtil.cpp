@@ -208,14 +208,13 @@ void FormatGroupedNumber(wchar_t* out, int value, int prefixIDs)
 // Retail: 0x0041d440
 void MiscUtilAppendRepInstanceName(int repID, wchar_t** cursor, wchar_t* end)
 {
-    // end is never read: the copy is an unbounded wcscpy, as in the original.
+    // end is never read: the copy is an unbounded wcscpy.
     (void)end;
 
     FmtStr name;
     FmtStr pilotName;
     wchar_t rebuilt[0x18];
-    // The original leaves this local unset, so a miss in GetName reads whatever the stack held;
-    // here it starts null, which steers that case into the rebuild branch.
+    // It starts null, so a miss in GetName goes into the rebuild branch.
     wchar_t const* displayName = nullptr;
 
     Reputation::Vibe::GetName(repID, name, pilotName, displayName);
@@ -536,7 +535,7 @@ InstanceIndex MiscUtilLoadEngineInstance(char const* file, IFileSystem* /*Data*/
         if (scripts == nullptr)
             return created;
 
-        // The scripts through a fresh file system, which is not tested, as in the original.
+        // The scripts through a fresh file system.
         IFileSystem* filesys = nullptr;
         DAEngineCreateFilesystem(file, &filesys, nullptr);
         scripts->Load(reinterpret_cast<unsigned long>(DALib::g_Anim->OpenScript(filesys)));

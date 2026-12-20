@@ -21,12 +21,8 @@ namespace
 // Transfer ownership of the supplied node to the list.
 void RdlAppendNode(RenderDisplayList& rdl, CRDLNode* node)
 {
-    // The original clones TWICE at each site (the list clones the caller's clone into the cell
-    // and deletes the intermediate); the surviving object is the same, so the caller's clone
-    // is stored directly.
-    //
     // The list is circular through a sentinel whose Next is the head and Prev the tail. Insert
-    // before the sentinel; a null tail gives the self-link. No test of the list or the node.
+    // before the sentinel; a null tail gives the self-link.
     // Cells are malloc'd like every cell Common's RenderDisplayList makes and frees.
     RdlListNode* const sentinel = rdl.GetNodeList();
     RdlListNode* const tail = sentinel->Prev;
@@ -85,9 +81,8 @@ void RdlClear(RenderDisplayList& rdl)
 // Retail: 0x0057eb40
 bool RdlRemoveLastParagraph(RenderDisplayList& rdl)
 {
-    // Scans from the tail (operator CParagraphNode*), stops after the head. The original
-    // returns no defined value and every call site ignores it; here it reports found / not
-    // found.
+    // Scans from the tail (operator CParagraphNode*), stops after the head. Returns whether a
+    // paragraph was found.
     RdlListNode* const sentinel = rdl.GetNodeList();
     RdlListNode* cur = sentinel->Prev;
 
@@ -157,7 +152,7 @@ namespace
 void AppendTextMaybeXMLRdl(const wchar_t* text, unsigned int count, RenderDisplayList& rdl,
                            bool useTextPtr)
 {
-    // No test of either argument; a failed XML read falls into AppendTextAsRdl.
+    // A failed XML read falls into AppendTextAsRdl.
     CXMLReader reader;
     if (reader.ReadBuffer(rdl, reinterpret_cast<const char*>(text), count * sizeof(wchar_t)))
         return;
@@ -170,8 +165,7 @@ void AppendTextMaybeXMLRdl(const wchar_t* text, unsigned int count, RenderDispla
 void AppendTextAsRdl(const wchar_t* text, unsigned int count, RenderDisplayList& rdl,
                      bool useTextPtr)
 {
-    // A zero length does nothing at all, not even an empty paragraph. Text itself
-    // is not tested.
+    // A zero length does nothing at all, not even an empty paragraph.
     if (count == 0)
         return;
 

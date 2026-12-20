@@ -2,8 +2,7 @@
 // spoken line, which is itself a sound archetype.
 //
 // The profiles are loaded from the voices= files of freelancer.ini [Data] into a registry keyed
-// by CreateID of the nickname and are resolved by nickname. The decomp uses std::map for the
-// registry and its layout is deliberately not retail-compatible.
+// by CreateID of the nickname and are resolved by nickname. The registry is a std::map.
 //
 // Retail: freelancer.exe, Client\cmn\Voice.cpp.
 

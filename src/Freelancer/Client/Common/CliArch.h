@@ -1,5 +1,5 @@
-// The client ICliObj companions and their factory: one typed class for every retail
-// Archetype::Cli* class, built per archetype by CCliObjFactoryArchetype.
+// The client ICliObj companions and their factory: one typed class per Archetype::Cli* class,
+// built per archetype by CCliObjFactoryArchetype.
 //
 // There is one class per companion kind: solar, ship, asteroid, dynamic asteroid, engine,
 // shield, shield generator, thruster, launcher, gun, light, tractor, attached FX, internal FX,
@@ -307,8 +307,7 @@ namespace Archetype
         IDString m_CompleteSound;     // "tractor_complete_snd"
     };
 
-    // The thruster companion: particles and hp_particles. In the original its Redefine is
-    // shared with CCliSolarArchetype.
+    // The thruster companion: particles and hp_particles.
     // Retail: freelancer.exe, class Archetype::CliEQThruster.
     class CCliEQThrusterArchetype : public CCliObjArchetype
     {
@@ -410,8 +409,7 @@ namespace Archetype
         void RealizeMaterials() override;
     };
 
-    // The repair droid companion: active_effect. In the original its Redefine is shared with
-    // CCliShieldGeneratorArchetype.
+    // The repair droid companion: active_effect.
     // Retail: freelancer.exe, class Archetype::CliEQRepairDroid.
     class CCliRepairDroidArchetype : public CCliObjArchetype
     {
@@ -629,7 +627,7 @@ namespace Archetype
     // solar notify.
     IDString const* CliSolarDoorSound(ICliObj* companion, bool open);
     // A CCliEngineArchetype companion's flame_effect, rumble_sound and character_loop_sound.
-    // The companion must be a CCliEngineArchetype (callers test the archetype's class first).
+    // The companion must be a CCliEngineArchetype.
     // Read by the ship object.
     IDString const* CliEngineFlameEffect(ICliObj* companion);
     IDString const* CliEngineRumbleSound(ICliObj* companion);

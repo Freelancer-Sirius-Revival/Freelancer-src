@@ -21,7 +21,7 @@ namespace
     char const* const NO_MATERIAL = "%s(%d) : *** ERROR: cannot find material name %s\n";
 
     // FindTextureByCRC writes straight into the member, so a miss leaves the member as it was.
-    // It reads only the key's CRC; the original leaves the name unset, here it is null.
+    // It reads only the key's CRC. The key's name is null.
     void FindTextureRecord(char const* name, void** out)
     {
         NameKey query = {};
@@ -29,8 +29,7 @@ namespace
         DALib::g_TextureLib->FindTextureByCRC(&query, out);
     }
 
-    // The record destructor CaptureOriginal and SetDtName inline: the three payloads, in this
-    // order.
+    // The record destructor: the three payloads, in this order.
     void ReleasePropertyRecord(ShadingPropertyRecord& record)
     {
         record.Maximum.ReleaseOwnedPayload();
@@ -38,8 +37,8 @@ namespace
         record.Current.ReleaseOwnedPayload();
     }
 
-    // The material search CaptureOriginal and SetDtName inline: a prefix match (_strnicmp over
-    // name's length) in DALib::g_MaterialLib group 0.
+    // The material search: a prefix match (_strnicmp over name's length) in DALib::g_MaterialLib
+    // group 0.
     IMaterial* FindMaterial(char const* name)
     {
         int count = 0;

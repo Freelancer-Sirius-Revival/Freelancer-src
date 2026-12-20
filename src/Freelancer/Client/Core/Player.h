@@ -25,16 +25,14 @@ unsigned GetPlayerCollisionRevision();
 bool ModifyPlayerEquip(unsigned short id, CacheString const* hardpoint, int count,
                              float health, unsigned char equipped);
 // The first entry of the equipment list with this archetype id whose Mission flag is clear;
-// null when there is none. Callers include HUD_Status.
+// null when there is none.
 EquipDesc* FindPlayerNonMissionEquip(unsigned archID);
 // (The first argument is never read.) Remove count of the player's item id from the equipment
 // list (EquipDescList::RemoveEquipmentItem), bumping the equipment revision; false when there is
-// no such item, then the GF ObjectShip unmount notify. Callers include the launcher fire and six
-// IClient handlers.
+// no such item, then the GF ObjectShip unmount notify.
 bool RemovePlayerEquip(unsigned char unusedFlag, unsigned short id, int count);
 // (The first argument is never read.) Bump the equipment revision, add desc to the equipment
-// list (combined when ArchIsCombinable), then the GF ObjectShip mount notify. Callers: two
-// IClient handlers.
+// list (combined when ArchIsCombinable), then the GF ObjectShip mount notify.
 void AddPlayerEquip(unsigned char unusedFlag, EquipDesc const* desc);
 std::list<CollisionGroupDesc>& GetPlayerCollisionGroupList();
 // The comm costume (GetPlayerComCostumeParts hands out its address): the four part ids, the
@@ -109,17 +107,14 @@ unsigned char GetPlayerVisitFlags(unsigned id);
 void SetPlayerVisitFlags(unsigned id, unsigned char flags, bool notifyServer);
 void MarkFactionMet(unsigned factionID);
 void ClearPlayerVisitMap();
-// The two stores PreConnectReset inlines: ship archetype id = 0 and health scale = 0 -- plain
-// stores, not SetPlayerShipArchetypeID / SetPlayerHealthScale. Not a function of its own in the
-// original.
+// PreConnectReset's two stores: ship archetype id = 0 and health scale = 0 -- plain stores,
+// not SetPlayerShipArchetypeID / SetPlayerHealthScale.
 void ClearPlayerShipArchAndHealth();
 // The health of the player's collision group id, then the collision revision bumped (also when
-// there is no such group). Caller: one IClient handler.
+// there is no such group).
 void SetPlayerCollisionGroupHealth(unsigned short id, float health);
 
 // --- The player's loadout requests -----------------------------------------------------------
-// The original places them among the player-state accessors in Player.cpp, next to the counters
-// they touch.
 
 // The player is docked: the base id has a value bit set (FLIDMaker::ID_VALUE_MASK).
 bool IsPlayerDocked();
@@ -138,10 +133,8 @@ void ReqPlayerCollisionGroups(std::list<CollisionGroupDesc> const* groups);
 // g_Server->ReqSetCash(cash, player connection).
 void ReqPlayerCash(int cash);
 // g_Server->ReqChangeCash(-amount, player connection).
-// Callers: CNNRepair, the dealer purchase (BuyFromDealer).
 void ReqPlayerSpendCash(int amount);
 // g_Server->ReqChangeCash(amount, player connection).
-// Caller: the sale (SellSelected).
 void ReqPlayerGainCash(int amount);
 // g_Server->ReqAddItem(archID, hardpoint->Value, 1, health, true, player connection): one item
 // mounted on hardpoint.
@@ -152,6 +145,6 @@ void ReqAddPlayerMountedCargo(unsigned archID, float health);
 // ReqAddItem(archID, EquipDesc::CARGO_BAY_HP_NAME, count, health, false, player connection):
 // count into the cargo bay, not mounted.
 void ReqAddPlayerCargo(unsigned archID, int count, float health);
-// g_Server->ReqRemoveItem(id, count, player connection), then the local removal (inlined in
-// the original; RemovePlayerEquip here).
+// g_Server->ReqRemoveItem(id, count, player connection), then the local removal
+// (RemovePlayerEquip).
 bool ReqRemovePlayerEquip(unsigned short id, int count);

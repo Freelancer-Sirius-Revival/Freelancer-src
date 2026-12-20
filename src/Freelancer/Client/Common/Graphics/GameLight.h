@@ -104,19 +104,19 @@ struct CGameLight : CEngineLight
 
     static CGameLight* CreatePoint(Vector const* pos3, unsigned char const rgb[3], float range);
 
-    // Caller: StarSysLeave. Every game light on the gamelit list gets ++m_RefCount, its
-    // animation detached (AnimDetach's body), Disable and --m_RefCount with a delete at <= 0;
-    // the ones still referenced are chained on a local list and, in a second pass, unlinked
-    // from it and re-enabled through Enable.
+    // Every game light on the gamelit list gets ++m_RefCount, its animation detached
+    // (AnimDetach's body), Disable and --m_RefCount with a delete at <= 0; the ones still
+    // referenced are chained on a local list and, in a second pass, unlinked from it and
+    // re-enabled through Enable.
     static void LeaveSystem();
 
-    // Caller: the space teardown. --m_RefCount on every game light of the gamelit list (next
-    // read first), deleted at <= 0. The list itself is left as is.
+    // --m_RefCount on every game light of the gamelit list (next read first), deleted at <= 0.
+    // The list itself is left as is.
     static void ReleaseAll();
 
-    // Caller: ~CClientGameobj, before the object and its engine instances are released. Every
-    // game light attached to instance or one of its parts stops following it: its animation
-    // ends and it is disabled.
+    // To be called before the object's engine instances are released. Every game light attached
+    // to instance or one of its parts stops following it: its animation ends and it is
+    // disabled.
     static void DetachInstance(long instance);
 
     CGameLight* GetListNext() const { return m_ListNext; }
@@ -150,7 +150,6 @@ public:
     int Release();
 
     // Feed every value of the current section to CEngineLight::ReadValue, then Enable.
-    // Caller: the [LightSource] branch of the system loader.
     void Load(INIReader* reader);
 
     // If m_Anim.Keys is set: hand the keys back to Def->KeyBuffers (when Def is set),
@@ -161,12 +160,11 @@ public:
     void SetFreeMotionOffset(float const* offset);
 
     // Bind to engineIndex with localXform as the local frame, place the light
-    // at the instance's world transform times it, zero the free-motion velocity. No null
-    // test: every caller tests the light first.
+    // at the instance's world transform times it, zero the free-motion velocity.
     void AttachLocalXform(int engineIndex, Transform const* localXform);
 };
 
-// A virtual Disable call, the shape of every disable site of the original.
+// A virtual Disable call.
 inline void GameLightVirtualDisable(CGameLight* light)
 {
     light->Disable();
@@ -228,6 +226,6 @@ bool LightGridStaticInit();
 
 // Rebuild the light XZ quadtree from the gamelit list.
 void LightGridRebuild();
-// Callers: the space teardown and StarSysLeave. The grid root emptied with halfSize = the grid
-// extent / 2 (the extent is left as is) and both node pools rethreaded as free lists.
+// The grid root emptied with halfSize = the grid extent / 2 (the extent is left as is) and
+// both node pools rethreaded as free lists.
 void LightGridReset();

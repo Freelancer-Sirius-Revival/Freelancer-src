@@ -1,7 +1,7 @@
 // The 2D screen-quad batcher: records quads per material, flushes them through pooled vertex
 // buffers, and draws the big-image tiles and text quads of the interface.
 //
-// The batching scheme and the retail state it mirrors are described in ScreenQuadState.h.
+// The batching scheme and its state are described in ScreenQuadState.h.
 //
 // Retail: freelancer.exe, the screen-quad functions.
 
@@ -111,7 +111,7 @@ namespace
         return MathEngineCached(s_ScreenQuadMath);
     }
 
-    // Every field zeroed, then RecordCount and RotVertCount zeroed again. No null check.
+    // Every field zeroed, then RecordCount and RotVertCount zeroed again.
     // Retail: 0x00403160
     void ScreenQuadBatchNode::Init()
     {
@@ -129,8 +129,7 @@ namespace
         RotVertCount = 0;
     }
 
-    // The fields are not cleared (the sole caller, DestroyFreeList, frees the node next). No
-    // null check.
+    // The fields are not cleared: the node is freed next.
     // Retail: 0x004031e0
     void ScreenQuadBatchNode::ReleaseBuffers()
     {
@@ -138,8 +137,7 @@ namespace
         operator delete(Records);
     }
 
-    // The free head, or a new node zeroed by Init; a failed new returns null (the original's
-    // operator new returns null, hence nothrow here).
+    // The free head, or a new node zeroed by Init; a failed new returns null (nothrow).
     // Retail: 0x00402ed0
     ScreenQuadBatchNode* AllocBatchNode(ScreenQuadBatchContainer* pool)
     {
@@ -164,7 +162,7 @@ namespace
         return node;
     }
 
-    // A null node is ignored (the only check the original makes).
+    // A null node is ignored.
     // Retail: 0x00404580
     void SpliceOntoFreeList(ScreenQuadBatchContainer* pool, ScreenQuadBatchNode* node)
     {
@@ -187,8 +185,6 @@ namespace
         pool->FreeCount += 1;
     }
 
-    // The original works on any {head, tail, count} list; here it is the live list. No null
-    // checks.
     // Retail: 0x00404d90
     void UnlinkFromLiveList(ScreenQuadBatchContainer* pool, ScreenQuadBatchNode* node)
     {
@@ -203,7 +199,6 @@ namespace
         pool->LiveCount -= 1;
     }
 
-    // No null check.
     // Retail: 0x00403190
     void DestroyFreeList(ScreenQuadBatchContainer* pool)
     {
@@ -225,7 +220,7 @@ namespace
     }
 
     // Live nodes moved to the free list (UnlinkFromLiveList / SpliceOntoFreeList), then every
-    // free node freed. No null check, and Current is left as it is.
+    // free node freed. Current is left as it is.
     // Retail: 0x00403200
     void ScreenQuadBatchContainer::Destroy()
     {
@@ -253,10 +248,8 @@ namespace
         }
     }
 
-    // The value of one s_BatchMap node. The original inserts a copy of a temporary;
-    // constructing the entry in place gives the same value. The original leaves the key words
-    // of that temporary unset; every insert path overwrites them from SCREEN_QUAD_DEFAULT_FRAME
-    // before they are read.
+    // The value of one s_BatchMap node. Every insert path overwrites the key words from
+    // SCREEN_QUAD_DEFAULT_FRAME before they are read.
     struct ScreenQuadBatchEntry
     {
         ScreenQuadBatchContainer Container;
@@ -396,7 +389,7 @@ namespace
     {
         return BitCast<float>(c->MatKey[TEXTURE_FRAME_V1]);
     }
-    // The record append the original inlines into its callers. The capacity compare is signed.
+    // The record append. The capacity compare is signed.
     void AppendRecordToNode(ScreenQuadBatchNode* node, ScreenQuadRecord const& record)
     {
         int const count = node->RecordCount;
@@ -549,8 +542,7 @@ ScreenQuadRenderStateSaver::~ScreenQuadRenderStateSaver()
 int ScreenQuadClip1D(float* edge0, float* edge1, float* attr0, float* attr1, float lo, float hi,
                      float span)
 {
-    // No guard on span: retail divides by it as given. Every compare's unordered outcome is
-    // retail's (NaN edges pass both rejection tests).
+    // span is divided by as given, without a guard. NaN edges pass both rejection tests.
     if (*edge1 < lo)
         return 0;
     if ((double)(*edge0) >= (double)hi)
@@ -591,8 +583,8 @@ void ScreenQuadSetMaterialKey(unsigned long key)
     }
 }
 
-// Sole caller: the font shutdown. As in the original: with the default key already current,
-// s_ActiveContainer is left pointing into the freed node when it was set.
+// With the default key already current, s_ActiveContainer is left pointing into the freed node
+// when it was set.
 // Retail: 0x00402d50
 void ScreenQuadResetDrawBatchCache()
 {
@@ -675,7 +667,7 @@ unsigned char ScreenQuadEnqueueFlare(ICamera* cam, Vector const* position, Color
     if ((double)depth - (double)cam->GetZNear() >= 0.0)
         return 0;
 
-    // Each screen scale goes through a float temporary, in the original's call order.
+    // Each screen scale goes through a float temporary.
     float const invDepth = (float)(-1.0 / (double)depth);
     float const xScaleOverNear = (float)cam->GetXScaleOverNear();
     float const scaleX =
@@ -803,7 +795,7 @@ void ScreenQuadEnqueueIcon(ICamera* cam, float const* position, unsigned long ar
     float const sinHalfH = static_cast<float>(sinValue * halfH);
     float const depthA = static_cast<float>(1.0 - (double)cam->GetZNear() * (double)invDepth);
 
-    // The corners, in retail's operand order.
+    // The corners.
     double const x = (double)screenX;
     double const y = (double)screenY;
     double const xMinusCos = x - cosHalfW;
@@ -942,7 +934,6 @@ unsigned char g_BigImageTilePointFilter = 1;
 void __cdecl ScreenQuadDrawBigImageTile(void* textureHandle, unsigned long packedColor,
                                         float* destXy, float* uvQuad)
 {
-    // No argument is checked. The original's glMatrixMode call before the push does nothing.
     Win3DPushProjection();
     Win3DSetOrtho2D();
 
@@ -1087,7 +1078,7 @@ unsigned char ScreenQuadProjectObjectExtent(ICamera* cam, float const* position,
     if (halfW < 1.0)
         return 0;
 
-    // Retail's operand order differs between x and y.
+    // The operand order differs between x and y.
     int const* const rect = cam->GetViewport();
     double const halfSpanY = (double)(rect[3] - rect[1]) * (double)0.5f;
     double const halfSpanX = (double)(rect[2] - rect[0]) * (double)0.5f;

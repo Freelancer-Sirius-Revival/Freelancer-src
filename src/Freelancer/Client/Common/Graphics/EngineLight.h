@@ -107,14 +107,11 @@ public:
     void PushUpdate();
 
     // Set LIGHT_FLAG_DYNAMIC to dynamic and the light type via the same switch as
-    // EngineLightInit/CEngineLight::SetLight (StoreType, always touching m_D3d.Type). Callers pass
-    // true for the lights of effects, explosions, equipment and projectile flashes, false for the
-    // [LightSource] type key and the scene / HUD / nebula / tunnel lights.
+    // EngineLightInit/CEngineLight::SetLight (StoreType, always touching m_D3d.Type).
     void SetType(int lightType, bool dynamic);
 
     // Raw m_D3d.Range write, no attenuation recompute and no pipeline push (unlike
-    // CEngineLight::SetRadius below). Callers: the nebula directional light (nebula.cpp)
-    // and the gate tunnel light (GateTunnel.cpp), both with 500000.
+    // CEngineLight::SetRadius below).
     void SetRangeRaw(float range);
 
     // "SetRadius": Range=Radius, attenuation0=1, attenuation1=0,
@@ -131,7 +128,7 @@ public:
     void SetColorBytes(unsigned char const rgb[3]);
 
     // "SetConeAngleDegrees": Falloff=1, Phi=degrees in radians, Theta=Phi/2. Does not push
-    // the update, as in the original.
+    // the update.
     void SetConeAngle(float degreesFullAngle);
 
     // "atten_curve": an ambient light (LIGHT_AMBIENT) takes the graph as m_AmbientCurve,
@@ -156,9 +153,8 @@ public:
     // Effective RGB colour: starts from m_Color, then optionally modulates it through two
     // GraphLibrary curves: m_ColorCurve (at the client elapsed time over the wrapping range
     // [0, m_ColorCurvePeriod], packed 0x00RRGGBB) and m_ZoneCurve (at dist over the clamped
-    // range [0, m_D3d.Range], a scalar that dims all three channels). dist is passed by value;
-    // both callers pass the distance ComputeDirection wrote. Returns true if either modifier
-    // applied.
+    // range [0, m_D3d.Range], a scalar that dims all three channels). dist is the distance
+    // ComputeDirection wrote. Returns true if either modifier applied.
     bool GetEffectiveColor(float dist, float* outColor3);
 
     // Unit direction toward point (a point light, or a spot or directional light with
@@ -171,7 +167,6 @@ public:
     // the GetEffectiveColor colour at the distance ComputeDirection wrote, and for an ambient
     // light (LIGHT_AMBIENT) inOutAmbient3 += scale * outColor3, scale being m_AmbientCurve at
     // that distance over {clamp, 0, m_D3d.Range}, or 1.0 without a curve. Returns true.
-    // Caller: the asteroid billboard lighting (AsteroidBillboardBatch.cpp).
     bool Sample(float const* point, float* outDir3, float* inOutAmbient3, float* outColor3);
 
     // Per-object dynamic light for the nearby-collect path. The camera is used when the
@@ -257,7 +252,7 @@ void EngineLightGetAmbientRGBBytes(unsigned char* outRGB);
 // light, D3DRS_LIGHTING = 0. On: read D3DRS_AMBIENT back as three floats, disable and unlink
 // every registered light, run ApplyNearby on each of the count lights (which re-links the lit
 // ones and adds ambient-type lights into the floats), then write the floats back to
-// D3DRS_AMBIENT as 0xFFRRGGBB. pos3 may be null (one caller passes 0).
+// D3DRS_AMBIENT as 0xFFRRGGBB. pos3 may be null.
 void EngineLightApplyList(CEngineLight* const* lights, unsigned count, ICamera* camera,
                           float const* pos3);
 

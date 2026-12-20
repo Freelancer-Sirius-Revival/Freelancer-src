@@ -41,9 +41,8 @@ namespace
 
     float ShipCameraClampTurnAngle(float degrees)
     {
-        // Only a strictly negative value clamps to 0 and only a greater one to 90; as in the
-        // original, a NaN passes both tests, so a NaN turn angle in the ini stays NaN all the way
-        // into the camera.
+        // Only a strictly negative value clamps to 0 and only a greater one to 90; a NaN passes
+        // both tests, so a NaN turn angle in the ini stays NaN all the way into the camera.
         if (degrees < MIN_TURN_ANGLE_DEGREES)
             return MIN_TURN_ANGLE_DEGREES * DEGREES_TO_RADIANS_FLOAT;
         if (degrees > MAX_TURN_ANGLE_DEGREES)
@@ -82,7 +81,7 @@ namespace Archetype
 
         // The per-mesh body HookUpEngineMaterials runs on the archetype or on each child: for
         // every LOD level from the last down, select it and hook up its materials through
-        // IMatHookUp (no null test on the hook).
+        // IMatHookUp.
         void HookUpMeshMaterials(ArchetypeIndex handle)
         {
             int lodCount = 0;
@@ -105,7 +104,7 @@ namespace Archetype
         }
 
         // A compound archetype runs the per-mesh body on each child; any other archetype on
-        // itself. No test of the argument or of the DALib globals.
+        // itself.
         // Retail: 0x00425330
         void HookUpEngineMaterials(long engineIndex)
         {
@@ -144,7 +143,7 @@ namespace Archetype
             return nullptr;
 
         // Signed divide by 0x8000. rand() is at most 0x7fff, so the index is always below
-        // count; as in the original there is no clamp.
+        // count; there is no clamp.
         int raw = rand() * count;
         int pick = (raw + ((raw >> 31) & 0x7fff)) >> 15;
         return m_LiveEffects.Begin[pick];
@@ -637,7 +636,6 @@ namespace Archetype
     // Retail: 0x00406dc0
     bool CCliObjArchetype::Read(INIReader* reader)
     {
-        // As in the original, reader is not tested for null.
         if (reader->IsValue("material_library"))
         {
             int sizeLimit = -1;
@@ -686,7 +684,7 @@ namespace Archetype
     // Retail: 0x00407030
     void CCliObjArchetype::ReadLODSection(INIReader* reader)
     {
-        // A straight forward to ApplyLODSection, no test of reader.
+        // A straight forward to ApplyLODSection.
         ApplyLODSection(&m_LODHead, reader);
     }
 
@@ -694,7 +692,6 @@ namespace Archetype
     // Retail: 0x00407050
     void CCliObjArchetype::Redefine(ICliObj* donor)
     {
-        // As in the original, donor is not tested for null.
         CCliObjArchetype* src = static_cast<CCliObjArchetype*>(donor);
 
         CopyLODChain(&m_LODHead, src->m_LODHead);
@@ -756,7 +753,6 @@ namespace Archetype
     // Retail: 0x00406970
     void CCliObjArchetype::Inherit(ICliObj* donor)
     {
-        // As in the original, donor is not tested for null.
         CCliObjArchetype* src = static_cast<CCliObjArchetype*>(donor);
         int savedRef = m_RefCount;
 
@@ -781,7 +777,6 @@ namespace Archetype
             return;
         }
 
-        // As in the original, m_BoundRoot is not tested for null.
         if (!m_BoundRoot->IsLoaded())
             return;
 
@@ -853,8 +848,8 @@ namespace Archetype
     // Retail: 0x00407100
     bool CCliObjArchetype::BuildMaterialCache(bool applyNow)
     {
-        // applyNow is the original's argument negated: true applies each entry as it resolves
-        // and latches CLI_OBJ_FLAG_MATERIALS_REALIZED.
+        // applyNow true applies each entry as it resolves and latches
+        // CLI_OBJ_FLAG_MATERIALS_REALIZED.
         if ((m_StateFlags & CLI_OBJ_FLAG_CACHE_BUILT) != 0)
             return true;
 
@@ -876,7 +871,6 @@ namespace Archetype
             }
         }
 
-        // As in the original, m_BoundRoot is not tested for null.
         char const* archPath = m_BoundRoot->DAArchetype.Value;
         CliMaterialEntry* rootEntry =
             ResolveMaterialEntry(archPath, forceApply, DEFAULT_TEXTURE_SIZE_LIMIT);
@@ -908,7 +902,6 @@ namespace Archetype
         if ((m_StateFlags & CLI_OBJ_FLAG_ENGINE_SIDE) == 0)
         {
             m_StateFlags = (unsigned char)(m_StateFlags | CLI_OBJ_FLAG_ENGINE_SIDE);
-            // As in the original, m_BoundRoot is not tested for null.
             if (m_BoundRoot->IsLoaded())
                 HookUpEngineMaterials(m_BoundRoot->EngineIndex);
         }
@@ -1030,7 +1023,6 @@ namespace Archetype
         if ((m_StateFlags & CLI_OBJ_FLAG_LOD_PICK_DONE) != 0)
             return 1;
 
-        // As in the original, m_BoundRoot is not tested for null.
         if (!m_BoundRoot->IsLoaded())
         {
             m_StateFlags = (unsigned char)(m_StateFlags | CLI_OBJ_FLAG_LOD_PICK_DONE);
@@ -1626,9 +1618,8 @@ namespace Archetype
         return false;
     }
 
-    // In the original also CCliSolarArchetype's Redefine: the base redefine, then m_Particles
-    // and m_HPParticles copied when they differ. The hp_particles pointer is copied; the string
-    // is shared.
+    // The base redefine, then m_Particles and m_HPParticles copied when they differ. The
+    // hp_particles pointer is copied; the string is shared.
     // Retail: 0x0040a0e0
     void CCliEQThrusterArchetype::Redefine(ICliObj* donor)
     {
@@ -1641,8 +1632,7 @@ namespace Archetype
             m_HPParticles.Value = src->m_HPParticles.Value;
     }
 
-    // In the original the same function as CCliEQThrusterArchetype::Redefine: open_sound and
-    // close_sound follow the donor; the shape name and infocard do not.
+    // open_sound and close_sound follow the donor; the shape name and infocard do not.
     // Retail: 0x0040a0e0
     void CCliSolarArchetype::Redefine(ICliObj* donor)
     {
@@ -1667,7 +1657,6 @@ namespace Archetype
         m_RefCount = savedRef;
     }
 
-    // The stores follow the original's order.
     // Retail: 0x0040a9e0
     CCliEQLightArchetype::CCliEQLightArchetype()
     {
@@ -2168,8 +2157,7 @@ namespace Archetype
         return false;
     }
 
-    // In the original the same function as CCliShieldGeneratorArchetype::Redefine: the base
-    // redefine, then m_ActiveEffect copied when it differs.
+    // The base redefine, then m_ActiveEffect copied when it differs.
     // Retail: 0x00409bd0
     void CCliRepairDroidArchetype::Redefine(ICliObj* donor)
     {
@@ -2710,8 +2698,7 @@ namespace Archetype
         m_RefCount = savedRef;
     }
 
-    // The stores follow the original's order. The original leaves the five effect pointers
-    // unset; AddEffectRef writes them before anything reads them, and here they start null.
+    // The five effect pointers start null; AddEffectRef writes them before anything reads them.
     // Retail: 0x0040bd90
     CCliTradeLaneArchetype::CCliTradeLaneArchetype()
     {
@@ -2957,8 +2944,7 @@ namespace Archetype
     }
 
     // typeID is the record's AClassType, which the Load* functions of Common.dll pass. Every
-    // case stores the new object through out with no null test and AddRefs it. The original
-    // returns 0, which no caller reads; here Create returns nothing.
+    // case stores the new object through out and AddRefs it.
     // Retail: 0x0040ca50
     void CCliObjFactoryArchetype::Create(int typeID, ICliObj** out)
     {
@@ -3104,8 +3090,8 @@ namespace Archetype
 
     void CliTradeLaneAddEffectRef(ICliObj* companion)
     {
-        // Called on the equipment archetype's companion with no null test; the equipment is a
-        // trade lane, whose companion the factory built as CCliTradeLaneArchetype.
+        // companion is the equipment archetype's companion; the equipment is a trade lane, whose
+        // companion the factory built as CCliTradeLaneArchetype.
         static_cast<CCliTradeLaneArchetype*>(companion)->AddEffectRef();
     }
 
@@ -3117,8 +3103,7 @@ namespace Archetype
 
     EffectArch* CliObjPickDistanceRecord(ICliObj* companion, float distance)
     {
-        // On the archetype's companion; the game object passes the companion or null with no
-        // test, so a null companion reaches the callee, as in the original.
+        // On the archetype's companion. A null companion reaches the callee.
         return static_cast<CCliObjArchetype*>(companion)->PickDistanceRecord(distance);
     }
 

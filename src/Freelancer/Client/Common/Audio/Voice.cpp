@@ -53,7 +53,7 @@ CVoiceMsg::CVoiceMsg()
 // Retail: 0x00431200
 char const* CVoiceMsg::GetFileName()
 {
-    // No null test: every message is built by the [Sound] reader with m_Owner already set.
+    // Every message is built by the [Sound] reader with m_Owner already set.
     return m_Owner->GetSoundFile(m_ID.ID);
 }
 
@@ -98,7 +98,7 @@ void CVoiceProfile::SetSoundFile(unsigned int msgID, char const* file)
     // A resolved .utf wins over per-message `file =`.
     if (!m_UTFPath.empty())
         return;
-    // Assigned straight from the INI pointer, with no null test, as in the original.
+    // Assigned straight from the INI pointer.
     m_SoundFiles[msgID] = file;
 }
 
@@ -111,7 +111,7 @@ char const* CVoiceProfile::GetSoundFile(unsigned int msgID)
         CVoiceMsg const* msg = FindMessage(msgID);
         if (msg == nullptr)
             return "";
-        // Unbounded, as in the original (at most "0xFFFFFFFF" -- 11 bytes of the 32).
+        // Unbounded (at most "0xFFFFFFFF" -- 11 bytes of the 32).
         sprintf(s_VoiceFileScratch, "0x%X", msg->m_ID.ID);
         return s_VoiceFileScratch;
     }
@@ -126,8 +126,7 @@ char const* CVoiceProfile::GetSoundFile(unsigned int msgID)
 // Retail: 0x00431590
 IFileSystem* CVoiceProfile::OpenScriptFileSystem()
 {
-    // The same creation descriptor as DALib::OpenData, backend "UTF". The only test is the
-    // string's length; DALib::g_DataFileSystem is called untested.
+    // The same creation descriptor as DALib::OpenData, backend "UTF".
     if (m_UTFPath.empty())
         return nullptr;
 
@@ -212,7 +211,6 @@ int CVoiceProfile::LoadClientVoicesINI(char const* fullPath)
                     }
                     else if (reader.IsValue("script"))
                     {
-                        // Straight from the pointer, no null test.
                         char const* script = reader.GetValueString();
                         local.m_Scripts.push_back(std::string(script));
                     }

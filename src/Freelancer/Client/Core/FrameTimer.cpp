@@ -230,7 +230,5 @@ bool ShouldSkipLocalServerTick()
 
 void SetClientFpsCap(float fps)
 {
-    // The callers store RtcSlider::GetDefaultFpsCap after the data startup and leaving a base,
-    // and RtcSlider::GetFpsCap entering a base; no test.
     s_FpsCap = fps;
 }

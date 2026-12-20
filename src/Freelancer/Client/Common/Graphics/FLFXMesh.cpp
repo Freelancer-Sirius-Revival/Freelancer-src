@@ -29,8 +29,7 @@ IFxMeshFactory* g_FLFXMeshFactory = nullptr;
 // Types and helpers local to this file.
 namespace
 {
-    // The factory pointer is released at exit, as the original's smart pointer does; this
-    // guard's destructor is that release.
+    // The factory pointer is released at exit; this guard's destructor is that release.
     struct FXMeshFactoryAtExit
     {
         ~FXMeshFactoryAtExit()

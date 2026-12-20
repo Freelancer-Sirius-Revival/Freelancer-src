@@ -5,8 +5,8 @@
 //
 // Retail: freelancer.exe, Client\cmn\mouse.cpp.
 
-// x87 note: retail evaluates every axis and quad formula on the x87 stack and rounds only where
-// it stores to a float. The decomp evaluates them in double and rounds at the same stores.
+// x87 note: every axis and quad formula is evaluated in double and rounded only where it stores
+// to a float.
 
 #include "Mouse.h"
 
@@ -43,8 +43,8 @@
 #include <stdlib.h>
 #include <string.h>
 
-// DirectInput8Create, and IID_IDirectInput8A / GUID_SysMouse / c_dfDIMouse2 (linked statically,
-// as in the original).
+// DirectInput8Create, and IID_IDirectInput8A / GUID_SysMouse / c_dfDIMouse2 (linked
+// statically).
 #pragma comment(lib, "dinput8.lib")
 #pragma comment(lib, "dxguid.lib")
 
@@ -156,9 +156,7 @@ namespace
         CURSOR_FORM_COUNT
     };
 
-    // The mouse object. The original constructs it on first use; its constructor has no effect
-    // beyond the stores below, so here it is a namespace-scope object: zero-initialised, then
-    // those stores.
+    // The mouse object, at namespace scope: zero-initialised, then the stores below.
     struct MouseDevice
     {
         // Events are queued at the back; MouseDispatchEvents pops the front.
@@ -270,8 +268,8 @@ namespace
         void SetColour(unsigned long rgba) { memcpy(m_Color, &rgba, sizeof(m_Color)); }
     };
 
-    // The original leaves m_Fps unset; here it starts at zero. It is read only after "anim" has
-    // stored it (Animate tests m_AnimName first).
+    // m_Fps starts at zero. It is read only after "anim" has stored it (Animate tests
+    // m_AnimName first).
     // Retail: 0x0041e550
     void MouseCursor::Construct()
     {
@@ -313,9 +311,8 @@ namespace
     }
 
     // Vsprintf into a 0x18-byte stack buffer, then FixedString<24> assignment
-    // (length clamped to 0x17). The original's vsprintf is unbounded and a longer result overruns
-    // its frame; here the format is bounded to the same buffer, which gives the same string for
-    // every result the original survives.
+    // (length clamped to 0x17). The format is bounded to the buffer (the original's vsprintf
+    // overran its frame on a longer result).
     // Retail: 0x00420620
     void FormatShapeName(FixedString<24>* out, char const* format, ...)
     {
@@ -329,8 +326,8 @@ namespace
     }
 
     // A button event: -1 - button in Key (0 for an index past the table, which then leaves the
-    // three flag bytes unwritten), the flags, move 0, the index. The original builds it in an
-    // unset stack slot; the fields no reader touches are zero here.
+    // three flag bytes unwritten), the flags, move 0, the index. The fields no reader touches
+    // are zero.
     void BuildButtonEvent(MouseEvent* event, unsigned buttonIndex, bool down, bool doubleFlag)
     {
         memset(event, 0, sizeof(*event));
@@ -377,8 +374,7 @@ namespace
         s_Mouse.Events.clear();
     }
 
-    // Resize the DirectInput buffer. Nothing happens when the
-    // size is already right. SetProperty is called on the device without a null test.
+    // Resize the DirectInput buffer. Nothing happens when the size is already right.
     // Retail: 0x0041e790
     bool SetBufferSize(unsigned entries)
     {
@@ -407,8 +403,7 @@ namespace
         return true;
     }
 
-    // The original assumes both creation calls succeed. Report a fatal error here
-    // if DirectInput or its system mouse is unavailable.
+    // Report a fatal error if DirectInput or its system mouse is unavailable.
     // Retail: 0x00420060
     void CreateDevice(bool buffered)
     {
@@ -545,8 +540,7 @@ namespace
         }
     }
 
-    // Take the device exclusive and foreground once. SetCooperativeLevel is called
-    // without a null test on the device.
+    // Take the device exclusive and foreground once.
     // Retail: 0x0041f720
     bool SetExclusive()
     {
@@ -836,8 +830,7 @@ namespace
     // Retail: 0x0041d9c0
     bool MouseCursor::ComputeQuad(float* out, int x, int y) const
     {
-        // Decomp-only Hor+: the cursor keeps its size relative to the height-scaled interface
-        // (retail scales by the surface width itself).
+        // Decomp-only Hor+: the cursor keeps its size relative to the height-scaled interface.
         float const surfaceScale = (float)(
             WidescreenEquivalentSurfaceWidth() * (double)CURSOR_QUAD_SCALE);
         if (m_Shape == nullptr)
@@ -890,7 +883,7 @@ namespace
     };
 
     // Build the saver from the current DALib::g_Pipeline, then force Value through the saver's own
-    // pipeline and state, as retail does after every GetRenderState.
+    // pipeline and state.
     void RenderStateSaveAndSet(RenderStateSave* save, D3DRENDERSTATETYPE state, int value)
     {
         save->Pipeline = DALib::g_Pipeline;
@@ -1216,7 +1209,7 @@ void ClientInputOnFocusLost()
 // Retail: 0x00420350
 void MouseSetEnabled(bool enable, int width, int height, bool fullscreen)
 {
-    // width and height are passed by both callers and never read.
+    // width and height are never read.
     (void)width;
     (void)height;
 
@@ -1235,7 +1228,7 @@ void MouseSetEnabled(bool enable, int width, int height, bool fullscreen)
     EnsureDevice();
     s_Mouse.Flags = (unsigned char)((s_Mouse.Flags & ~MOUSE_CLAMP_TO_SURFACE) |
                                                (fullscreen ? MOUSE_CLAMP_TO_SURFACE : 0));
-    // The original repeats the object / device ensure; both are no-ops at this point.
+    // The second ensure is a no-op at this point.
     EnsureDevice();
     SetActive(true);
     s_InputActive = true;
@@ -1407,7 +1400,7 @@ void MouseSetCursor(char const* name, bool setDefault)
     if (!s_CursorsReady)
         return;
     // The cursor already in use is left alone. (A null name reaches _stricmp here only while a
-    // cursor is set; no caller passes one.)
+    // cursor is set.)
     if (s_CurrentCursor != nullptr && _stricmp(s_CurrentCursor->GetName().Data, name) == 0)
         return;
 
@@ -1465,7 +1458,7 @@ unsigned GetClientMouseButtons()
 
 // Apply of the perf option "mouse_speed": clamp to [0.0, 1.0], then * s_MouseSpeedSpan +
 // s_MouseSpeedMin (1.75 and 0.25) into s_MouseSpeed, rounded once to float (x87). A NaN fails
-// both compares and passes through, as in the original.
+// both compares and passes through.
 // Retail: 0x0041d970
 void ApplyMouseSpeedOption(float value)
 {

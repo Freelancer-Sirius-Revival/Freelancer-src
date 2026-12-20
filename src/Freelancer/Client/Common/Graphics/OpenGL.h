@@ -17,7 +17,7 @@
 // The vertex format is XYZ | DIFFUSE | TEX1: twelve bytes of position, four of packed colour
 // and eight of texture coordinate, 24 bytes per vertex.
 //
-// Buffer sizes are retail's: 0x3000 vertices and 0x3000 indices.
+// Buffer sizes: 0x3000 vertices and 0x3000 indices.
 
 struct CSpaceCamera;
 
@@ -120,7 +120,7 @@ void Win3DDisable(int capability);
 
 // Binds a texture handle for the next glEnd's texture-stage apply and marks a
 // texture as bound -- the counterpart of Win3DEnable(WIN3D_TEXTURE2D), which only raises the
-// flag. Retail's glBindTexture.
+// flag. The emulator's glBindTexture.
 void Win3DBindTexture(void* textureHandle);
 
 // Set U and V addressing on stage 0. The clamp call returns its argument unchanged.
@@ -148,10 +148,10 @@ enum Win3DQuery
 };
 
 // Answers WIN3D_QUERY_VIEWPORT out of the state Win3DSetViewport last installed; any other query
-// id is ignored. out4[1] is the flipped Y origin, not the top itself, as retail.
+// id is ignored. out4[1] is the flipped Y origin, not the top itself.
 void Win3DGetViewport(int query, int* out4);
 
-// The original's glViewport: stores the four values where Win3DGetViewport reads them and
+// The emulator's glViewport: stores the four values where Win3DGetViewport reads them and
 // hands the pipeline the rectangle with y flipped back, (x, surfaceHeight - y - height, width,
 // height). y is the flipped origin a
 // GL_VIEWPORT query returned, so a query / set pair restores a viewport exactly (the
@@ -181,8 +181,7 @@ void Win3DSetOrtho2D();
 void Win3DSetPerspective(float fovDeg, float aspect, float nearPlane, float farPlane);
 
 // Win3DSetPerspective from the camera's getters, called in the
-// order far, near, aspect, fov. SceneObjDraw.cpp keeps a private copy (with null guards
-// retail lacks).
+// order far, near, aspect, fov. SceneObjDraw.cpp keeps a private copy with null guards.
 void Win3DApplyCameraPerspective(ICamera* camera);
 
 // The camera's perspective, then its view copied into g_Win3DModelview;
@@ -193,7 +192,7 @@ void Win3DApplyCamera(ICamera* camera);
 // Save and restore the whole projection -- cache included when the
 // cache is on (kind + the four or six cached params, replayed through Win3DSetPerspective or
 // Win3DSetProjection on pop) or the raw 4x4 matrix via the pipeline's own Get/SetProjection when
-// the cache is off. Retail's glPushAttrib(GL_TRANSFORM_BIT) / glPopAttrib pair for this emulator.
+// the cache is off. The emulator's glPushAttrib(GL_TRANSFORM_BIT) / glPopAttrib pair.
 void Win3DPushProjection();
 void Win3DPopProjection();
 
@@ -217,9 +216,8 @@ void Win3DIdentityRotation3X3(Matrix* out);
 // widescreen HUD shear directly to the transform. Cache the result for Win3DEnd.
 void Win3DBindModelview(ICamera* camera, Transform const* xform);
 
-// A GLU-style sphere helper from the same retail source file. Fills outPoints
-// (Cols*Rows*3 floats) with a UV-sphere point grid: Rows rings from pole to pole (phi 0..pi) of
-// Cols points each (theta in [0, 2pi)), at Radius.
+// A GLU-style sphere helper. Fills outPoints (Cols*Rows*3 floats) with a UV-sphere point grid:
+// Rows rings from pole to pole (phi 0..pi) of Cols points each (theta in [0, 2pi)), at Radius.
 //
 // Tables use slots 1 through cols, up to 256 columns. The last column is one angular
 // step short of a full turn. Win3DDrawSphereGrid closes each ring.
@@ -231,7 +229,7 @@ void Win3DBuildSpherePoints(float* outPoints, float radius, int cols, int rows);
 void Win3DDrawSphereGrid(const float* points, int cols, int rows);
 
 // A wireframe sphere: the points into a static buffer of 0x400 points, the modelview from
-// camera and xform, then Win3DDrawSphereGrid. Caller: the HUD's target view (16 x 16).
+// camera and xform, then Win3DDrawSphereGrid.
 void Win3DDrawWireSphere(ICamera* camera, Transform const* xform, float radius, int cols, int rows);
 
 // out = a + b / out = a - b, each component rounded to float. out may alias an input (all
@@ -239,8 +237,7 @@ void Win3DDrawWireSphere(ICamera* camera, Transform const* xform, float radius, 
 void Win3DVec3Add(Vector* out, Vector const* a, Vector const* b);
 void Win3DVec3Sub(Vector* out, Vector const* a, Vector const* b);
 
-// The argument of the fuzzy-line drawers. The original has no name for it; the only builder
-// is the tractor beam draw.
+// The argument of the fuzzy-line drawers.
 struct Win3DFuzzyLine
 {
     unsigned char Curved;   // 0 = a straight line, else the arc

@@ -214,11 +214,10 @@ int CFontImp::SearchScaleDelta(float fixed, int screenW, int screenH, float targ
 // Helpers local to this file.
 namespace
 {
-    // The surface width both scale-delta searches read. The original uses the surface width
-    // itself; here it is the width a 4:3 surface of this height would have, so the
-    // pangram is fitted to the same share of the (Hor+, height-scaled) interface as on 4:3 --
-    // the full width would grow every font by the Hor+ factor. It is also the cache key, which
-    // then tells 1280x720 from 1280x960.
+    // The surface width both scale-delta searches read: the width a 4:3 surface of this height
+    // would have, so the pangram is fitted to the same share of the (Hor+, height-scaled)
+    // interface as on 4:3 -- the full width would grow every font by the Hor+ factor. It is
+    // also the cache key, which then tells 1280x720 from 1280x960.
     int FontSurfaceWidth()
     {
         return (int)std::floor(WidescreenEquivalentSurfaceWidth() + 0.5);
@@ -341,8 +340,8 @@ bool CFontImp::Init(FontDesc const& desc)
         m_Dc = nullptr;
     }
     m_LayoutGeneration = 0;
-    // As in the original: the format has %d but no argument is passed, so the number is
-    // whatever vsprintf finds in the argument list.
+    // The format has %d but no argument is passed, so the number is whatever vsprintf finds in
+    // the argument list.
     FontIDFormat(&m_ID, "%s,%d", desc.Face);
     m_Face = desc.Face;
     memset(&m_LogFont, 0, sizeof(m_LogFont));
@@ -645,7 +644,7 @@ int LoadFonts(char const* path, IFileSystem* filesys)
         }
         CFontImp* const imp = &s_FontList.back();
         imp->SetName(nickname.Data);
-        // As in the original: a test of the node pointer, which is never null.
+        // A test of the node pointer, which is never null.
         if (imp == nullptr)
             continue;
 

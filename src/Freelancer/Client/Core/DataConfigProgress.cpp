@@ -101,9 +101,9 @@ namespace
         s_IntroConfigState.IntroBasePick = (rand() * 3) / 0x8000;
     }
 
-    // One [Data] value of LoadClientINIData: an IsValue chain in the original order. Every key but fonts /
-    // rich_fonts / intro resolves the value with GetFileSysPath(path, value, 0) first; intro
-    // resolves against DALib::g_DataFileSystem into a second buffer. Loader results are dropped.
+    // One [Data] value of LoadClientINIData: an IsValue chain. Every key but fonts / rich_fonts /
+    // intro resolves the value with GetFileSysPath(path, value, 0) first; intro resolves against
+    // DALib::g_DataFileSystem into a second buffer. Loader results are dropped.
     void LoadClientDataValue(INIReader& reader)
     {
         char path[MAX_PATH];
@@ -171,7 +171,6 @@ IntroConfigState const* GetIntroConfigState()
 // Retail: 0x005b0c30
 bool LoadClientINIData(char const* iniPath)
 {
-    // The original also calls a shared body that returns true and drops the result.
     INIReader reader;
     if (!reader.Open(iniPath, false))
         return true;

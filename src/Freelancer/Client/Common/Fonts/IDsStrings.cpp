@@ -68,7 +68,7 @@ namespace
 // Retail: 0x0057d800
 unsigned int RegisterIDsResourceModule(HMODULE module)
 {
-    // Returns the ids base of this DLL. No null test and no duplicate test.
+    // Returns the ids base of this DLL. A module already in the list is added again.
     unsigned int const base = (unsigned int)s_IDsModules.size() << 16;
     s_IDsModules.push_back(module);
     return base;
@@ -137,12 +137,12 @@ unsigned int GetIDsStringWWithRawFallback(unsigned int ids, wchar_t* dest, int d
     if (copied != 0)
         return copied;
 
-    // The original takes the room as destChars - 1 unsigned, so a destination of no characters
-    // receives the whole raw resource; here nothing is copied then, as GetIDsStringW does.
+    // A destination of no characters receives nothing, as with GetIDsStringW (the original
+    // copied the whole raw resource).
     if (destChars < 1)
         return 0;
 
-    // The module is not tested (a null one searches the process image).
+    // A null module searches the process image.
     HMODULE const module = TakeIDsModule(&ids);
     wchar_t const* rawData = nullptr;
     unsigned int rawWordCount = 0;

@@ -4,7 +4,6 @@
 // Every user starts it with HKEY_CURRENT_USER and opens (or creates) each path component on top
 // of the previous one, so closing the stack closes the whole chain. Users: the character and
 // server tables of the select pages, the login history, and the UIFastTable edge persistence.
-// The original has no class name for it.
 //
 // Retail: freelancer.exe, the inline registry key stack of its callers.
 

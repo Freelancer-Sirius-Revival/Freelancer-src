@@ -141,7 +141,7 @@ namespace
     }
 
     // InitializeEngine's three [Startup] movies: movie.dll's MediaPlayer, linked through its
-    // import library (the original imports MOVIE.DLL statically).
+    // import library.
     bool PlayStartupMovies()
     {
         MediaPlayer::SetApproach(MediaPlayer::APPROACH_STANDARD);
@@ -207,7 +207,7 @@ namespace
     // Retail: 0x005b0220
     bool BuildLowMachineWarning(HUDWideText* text)
     {
-        // Retail quirk: dwLength is never set before GlobalMemoryStatus.
+        // dwLength is never set before GlobalMemoryStatus.
         MEMORYSTATUS status;
         GlobalMemoryStatus(&status);
         int const totalPhysMb = (int)(status.dwTotalPhys >> 20);
@@ -304,8 +304,8 @@ namespace
         return 0;
     }
 
-    // The ToolTip and Rollover objects the client pre-init creates. Both use the nickname as the class
-    // name; retail ignores the return values. WINFACTORY<ToolTip> is in NNToolTipControl.cpp,
+    // The ToolTip and Rollover objects the client pre-init creates. Both use the nickname as the
+    // class name; the return values are ignored. WINFACTORY<ToolTip> is in NNToolTipControl.cpp,
     // WINFACTORY<Rollover> in NNRolloverControl.cpp.
     void MenuUIInitToolTipAndRollover()
     {
@@ -449,7 +449,7 @@ bool InitializeEngine(const ClientCommandLine* commandLine)
     }
     // SavePerfOptions writes [Display] from the options object.
     SavePerfOptions("PerfOptions.ini");
-    DALib::g_Alchemy->CreateVertexBuffer(); // no null check, as in the original
+    DALib::g_Alchemy->CreateVertexBuffer();
 
     if (!PlayStartupMovies())
         return false;
@@ -582,7 +582,7 @@ bool InitializeEngine(const ClientCommandLine* commandLine)
     return true;
 }
 
-// The exe's own copy of the 3DMathEngine acquire -- the original Common.dll has a separate one
+// The exe's own copy of the 3DMathEngine acquire -- Common.dll has a separate one
 // and does not export it, so each module defines the function Csys.h declares. No cache here:
 // the callers keep their own statics.
 // Retail: 0x005b73e0

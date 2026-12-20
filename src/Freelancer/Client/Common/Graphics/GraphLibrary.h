@@ -80,8 +80,7 @@ public:
 class CGraphData : public IGraph
 {
 public:
-    // m_ElemType is left unset, as in the original: SetData writes it before anything reads
-    // it.
+    // m_ElemType is left unset: SetData writes it before anything reads it.
     CGraphData();
     // Memberwise copy (the list's node construct): the name, then the other members verbatim,
     // so the key buffer is shared, not duplicated.

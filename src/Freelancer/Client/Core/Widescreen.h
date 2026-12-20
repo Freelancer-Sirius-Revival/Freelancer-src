@@ -1,7 +1,7 @@
 // Widescreen support: helpers that widen the camera frustums when the surface is wider than 4:3.
 //
-// Retail ships 4:3 only; every camera keeps its horizontal half-angle fixed while the viewport
-// aspect changes, so a wider surface loses picture at the top and bottom ("Vert-"). The decomp's
+// In the original every camera keeps its horizontal half-angle fixed while the viewport aspect
+// changes, so a wider surface loses picture at the top and bottom ("Vert-"). The decomp's
 // cameras go "Hor+": the stored horizontal half-angle (HalfFovXDeg on the space camera,
 // m_HalfFovXDeg on the room camera) keeps meaning the angle on a 4:3 surface of the same height, and a
 // camera spanning the full surface width widens its frustum by the factor below. The vertical
@@ -12,9 +12,6 @@
 
 #pragma once
 
-// The options page lists only 4:3 modes in the original (FindVideoMode tests width * 3 ==
-// height * 4).
-
 #include "RenderMgr.h"
 
 #include <windows.h>
@@ -23,7 +20,7 @@
 // The Hor+ factor for a viewport viewportWidth pixels wide: the surface aspect over 4:3 when the
 // viewport spans the full surface width and the surface is wider than 4:3, otherwise 1. A
 // letterboxed viewport keeps the full width, so the bars crop height and never change the
-// horizontal angle; a sub-viewport (HUD target view, comm window, nav map) keeps retail's maths.
+// horizontal angle; a sub-viewport (HUD target view, comm window, nav map) keeps the factor 1.
 inline double WidescreenHorPlusScale(long long viewportWidth)
 {
     long long const surfaceWidth = (long long)g_RenderSurfaceWidth;
@@ -66,7 +63,7 @@ struct PrefVideoMode;
 //   1. every device resolution of at least 800x600 whose aspect ratio is within
 //      PREF_DESKTOP_ASPECT_TOLERANCE of the desktop's, ascending, including those above the
 //      desktop size; none when the desktop size is unknown or the desktop is narrower than 4:3;
-//   2. those of the original's five that are not in group 1;
+//   2. those of the five classic 4:3 resolutions that are not in group 1;
 //   3. the resolution the game runs in, when it is in neither group, so that the page can show
 //      it and switch back to it.
 // At most PREF_VIDEO_RESOLUTION_COUNT resolutions; group 1 loses its smallest ones first, and
@@ -74,8 +71,7 @@ struct PrefVideoMode;
 // belongs to group 2 or 3 is listed there; the running mode is always listed. In the borderless
 // window (RenderMgrIsBorderless) the list holds the running mode alone, the monitor's size.
 // Entries 0..PREF_VIDEO_RESOLUTION_COUNT-1 hold the list at 16 bpp, the next
-// PREF_VIDEO_RESOLUTION_COUNT entries the same list at 32 bpp, as in the original's table. The
-// original keeps both halves when 32-bit modes are possible; the decomp then removes the 16-bit
-// entries except the running mode's own. ProbeModes drops what the device does not report.
-// Unused entries get width -1, which FindVideoMode never matches.
+// PREF_VIDEO_RESOLUTION_COUNT entries the same list at 32 bpp. When 32-bit modes are possible,
+// the 16-bit entries are removed except the running mode's own. ProbeModes drops what the
+// device does not report. Unused entries get width -1, which FindVideoMode never matches.
 void BuildWidescreenModeTable(PrefVideoMode* modes);

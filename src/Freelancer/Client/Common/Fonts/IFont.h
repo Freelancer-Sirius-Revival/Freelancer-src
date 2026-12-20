@@ -26,8 +26,7 @@ enum FontAlign : unsigned
 class IFont
 {
 public:
-    // The id string's text (CFontImp::m_ID, "%s,%d" written by CFontImp::Init). Caller not
-    // identified.
+    // The id string's text (CFontImp::m_ID, "%s,%d" written by CFontImp::Init).
     virtual char const* GetID() = 0;
     // The nickname (FindMenuFontImp matches it).
     virtual char const* GetName() = 0;
@@ -55,9 +54,7 @@ public:
     // GetCharWidthW stays within maxWidth (len == -1: wcslen).
     virtual int ProbeString(int maxWidth, wchar_t const* text, int len) = 0;
     // The ratio-target autoscale prelude, then GetCharWidthW for each of len characters
-    // (len == -1: wcslen) into outWidths[i]; returns the sum. Callers: the NumberString face
-    // build (NumberFace::Rebuild, CNumberStringChild::GetSize) with the glyph string's capacity
-    // as len.
+    // (len == -1: wcslen) into outWidths[i]; returns the sum.
     virtual int GetCharWidths(wchar_t const* text, int len, int* outWidths) = 0;
 };
 

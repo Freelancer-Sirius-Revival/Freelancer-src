@@ -68,19 +68,15 @@ namespace
     std::map<std::string, ALELibEntry, ALENameLess> s_ALELib;
     int s_ALELibNextHandle = 1;                                 // starts at 1
 
-    // Client\cmn\VisEffectArch.cpp's VisEffect map. The original keys it by the StringAlloc'd
-    // nickname POINTER; StringAlloc(text, false) interns through Common's stricmp-ordered
-    // StringCache, so two keys are one entry exactly when their texts are stricmp-equal. The
-    // decomp keys the map by the text under the same stricmp, which gives the same entries and
-    // lookups. Only the iteration order differs, and only the exit teardown walks it.
-    // Teardown order as in the original: s_ALELib (above in this file) and the material cache
+    // The VisEffect map, keyed by the nickname text under stricmp: two keys are one entry exactly
+    // when their texts are stricmp-equal.
+    // Teardown order: s_ALELib (above in this file) and the material cache
     // (MaterialLib.cpp, linked before this file -- see the note in Freelancer.vcxproj) are
     // built first, so both outlive this map, whose ~VisEffectArch releases through them.
     std::map<std::string, VisEffectArch, ALENameLess> s_VisEffects;
 
-    // The BeamSpear / BeamBolt map, the same shape: the original keys it by the StringAlloc'd
-    // nickname pointer, a new value starting from BeamEffectArch::InitDefaults. Keyed here by
-    // the text under stricmp for the reason given on s_VisEffects.
+    // The BeamSpear / BeamBolt map, the same shape: keyed by the nickname text under stricmp, a
+    // new value starting from BeamEffectArch::InitDefaults.
     std::map<std::string, BeamEffectArch, ALENameLess> s_BeamArches;
 
     void CopyZ(char* dest, int destChars, char const* src)
@@ -96,7 +92,7 @@ namespace
         dest[destChars - 1] = '\0';
     }
 
-    // 5-char retail strncmp style (counts down including NUL for short words).
+    // A 5-char strncmp (counts down including NUL for short words).
     bool Match5(char const* value, char const* literal)
     {
         if (value == nullptr || literal == nullptr)
@@ -183,8 +179,7 @@ namespace
     // EffectArchLoadINI's [Effect] branch.
     void LoadEffectSection(INIReader* reader, bool reload)
     {
-        // Construct inlined (a failed new leaves a null arch, which the value loop then writes
-        // through, as in the original).
+        // A failed new leaves a null arch, which the value loop then writes through.
         EffectArch* const arch = static_cast<EffectArch*>(operator new(sizeof(EffectArch)));
         if (arch != nullptr)
             arch->Construct();
@@ -245,7 +240,7 @@ namespace
 
     // One [VisEffect] section: "nickname" selects the entry (find-or-insert in s_VisEffects);
     // every other key goes to the selected entry, and keys before the first nickname are
-    // dropped. Returns whether an entry was selected; the one caller drops it.
+    // dropped. Returns whether an entry was selected.
     // Retail: 0x0042dc40
     bool VisEffectLoadSection(INIReader* reader)
     {
@@ -274,8 +269,8 @@ namespace
                 }
                 else if (reader->IsValue("alchemy"))
                 {
-                    // Retail stores a StringAlloc'd pointer; the decomp copies at most
-                    // MAX_PATH-1 characters, and longer paths cannot be opened by either.
+                    // At most MAX_PATH-1 characters are copied; a longer path cannot be opened
+                    // anyway.
                     CopyZ(entry->AlchemyPath, MAX_PATH, reader->GetValueString());
                 }
                 else if (reader->IsValue("textures"))
@@ -320,7 +315,6 @@ int EffectArchLoadINI(char const* path, bool reload)
     {
         do
         {
-            // The section headers in retail's test order.
             if (reader.IsHeader("Effect"))
             {
                 LoadEffectSection(&reader, reload);
@@ -444,7 +438,7 @@ bool EffectArch::ParseValue(INIReader* reader)
         }
         return true;
     }
-    // A miss reports the same [VisEffect] text (retail jumps back into vis_effect's test).
+    // A miss reports the same [VisEffect] text.
     if (reader->IsValue("vis_generic"))
     {
         char const* const name = StringAlloc(reader->GetValueString(), false);
@@ -552,7 +546,7 @@ void EffectArch::Merge(EffectArch const* incoming)
         SndEffect = incoming->SndEffect;
     }
 
-    // Retail prints the old light name where the other messages print the arch nickname.
+    // The old light name is printed where the other messages print the arch nickname.
     if (strcmp(LgtEffect, incoming->LgtEffect) != 0)
     {
         g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s: 'lgt_effect.name' changed to %s.",
@@ -638,7 +632,7 @@ void EffectArchShutdown()
 // Retail: 0x0042dd20
 VisEffectArch* FindVisEffectByNickname(char const* nickname)
 {
-    // Every caller passes a StringAlloc result, which is never null (an empty text is a valid key).
+    // nickname must not be null (an empty text is a valid key).
     std::map<std::string, VisEffectArch, ALENameLess>::iterator found =
         s_VisEffects.find(std::string(nickname));
     if (found == s_VisEffects.end())
@@ -654,8 +648,7 @@ void BeamEffectArch::InitDefaults()
     SegmentMode = SEGMENT_SPEAR;
     UVModeV = 0;
     UVModeU = 0;
-    // Every float from ColorCoreR to the end (the original stores a 28th float, which the decomp
-    // leaves out).
+    // Every float from ColorCoreR to the end.
     float* f = &ColorCoreR;
     for (int index = 0; index < 27; ++index)
         f[index] = 1.0f;
@@ -810,7 +803,7 @@ bool BeamEffectArch::ParseValue(INIReader* reader)
 // Retail: 0x0042e9e0
 BeamEffectArch* FindBeamEffectArchByNickname(char const* nickname)
 {
-    // The one caller (vis_beam) passes a StringAlloc result.
+    // nickname must not be null.
     std::map<std::string, BeamEffectArch, ALENameLess>::iterator found =
         s_BeamArches.find(std::string(nickname));
     if (found == s_BeamArches.end())
@@ -884,8 +877,7 @@ bool VisEffectArch::LoadTextures()
     return ok;
 }
 
-// Archetype::ReleaseMaterialEntrySlot on every slot (inlined in AddRef and Release in the
-// original).
+// Archetype::ReleaseMaterialEntrySlot on every slot.
 void VisEffectArch::ReleaseTextures()
 {
     for (size_t index = 0; index < TextureSlots.size(); ++index)

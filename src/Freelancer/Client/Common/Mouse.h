@@ -95,9 +95,9 @@ unsigned GetClientMouseButtons();
 // Perf option "mouse_speed": the axis multiplier = clamp(value, 0, 1) * 1.75 + 0.25.
 void ApplyMouseSpeedOption(float value);
 
-// In full screen the software cursor moves to where the Windows cursor is. Caller: the first
-// main menu after start-up (CIntroFocus), so that the cursor does not start in the top left
-// corner; a window takes the Windows cursor's place whenever the mouse becomes active.
+// In full screen the software cursor moves to where the Windows cursor is, so that it does not
+// start in the top left corner; a window takes the Windows cursor's place whenever the mouse
+// becomes active.
 void MouseCursorToSystemCursor();
 
 // The colour variants of the targeting cursors.
@@ -111,7 +111,6 @@ enum TargetCursorVariant : int
 // When the cursor in use is one of the attitude cursors (friendly, neutral, hostile) or the fire
 // cursors (fire_friendly, fire_neutral, fire), it is replaced for this frame by a copy of
 // "neutral" or "fire_neutral" drawn in rgba (R, G, B, A bytes, the NeuroNet palette's layout).
-// Caller: CHUDTargetableObjects.
 void MouseUseTargetCursorVariant(TargetCursorVariant variant, unsigned long rgba);
 
 // The software-cursor draw latch.

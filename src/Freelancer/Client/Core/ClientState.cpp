@@ -139,8 +139,7 @@ namespace
     {
         CLoadingScreen::SetClear(1);
         LoadingScreenStart();
-        // The failure exits below return this same, already destroyed, state, as in the
-        // original.
+        // The failure exits below return this same, already destroyed, state.
         DestroyPreviousState(previousState);
 
         ShutdownServerConnection();

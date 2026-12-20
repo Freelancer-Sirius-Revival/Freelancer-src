@@ -69,7 +69,6 @@ const float* GetFadeColour();
 // The quad is pushed out by HALF A PIXEL on every edge (the usual D3D texel-centre correction).
 // Blending is enabled only while the level is UNDER 0.999: a fully covered screen draws opaque.
 //
-// Draws nothing at all when the level is not strictly positive. Callers: the space frame
-// (the active space camera, through AsCamera) and the room frame (the room camera).
+// Draws nothing at all when the level is not strictly positive.
 struct ICamera;
 void DrawFade(ICamera* cam);

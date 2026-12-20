@@ -30,8 +30,8 @@ namespace
 
     std::list<CGraphData> s_GraphLibrary;
 
-    // The bracketing-key search shared by Evaluate and EvaluateColor. Every compare's
-    // unordered outcome follows the original: a NaN x searches, and moves lo up.
+    // The bracketing-key search shared by Evaluate and EvaluateColor. A NaN x searches, and
+    // moves lo up.
     void FindBracketingKeys(GraphPoint const* keys, unsigned count, double x, int& outLo,
                             int& outHi)
     {
@@ -170,8 +170,6 @@ void CGraphData::SetData(GraphDesc const* desc)
     {
         if (newCount != 0)
         {
-            // The original also tests (m_Data != 0 && newCount == m_Count) here; that cannot
-            // hold inside this branch, so the realloc always runs.
             m_Data = static_cast<GraphPoint*>(realloc(m_Data, newCount * sizeof(GraphPoint)));
             m_Count = newCount;
         }
@@ -271,9 +269,9 @@ unsigned CGraphData::EvaluateColor(float t, GraphRange const* caller)
     double weight;
     if (span > 0.0)
     {
-        // As in the original, the weight here is measured from the LOW key, the opposite of
-        // Evaluate's, while the blend below still puts (1 - weight) on the high key. Colour
-        // curves therefore run backwards between keys.
+        // The weight here is measured from the LOW key, the opposite of Evaluate's, while the
+        // blend below still puts (1 - weight) on the high key. Colour curves therefore run
+        // backwards between keys.
         weight = (x - loKey.x) / span;
     }
     else

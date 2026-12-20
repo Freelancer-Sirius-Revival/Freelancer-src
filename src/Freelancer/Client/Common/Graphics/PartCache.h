@@ -2,8 +2,6 @@
 // index buffers built per engine instance hierarchy, for the wireframe and damage-hide
 // consumers.
 //
-// The only caller of Build is the HUD's target view, which draws the target's wireframe.
-//
 // Retail: freelancer.exe, Client\cmn\cached_wire.cpp (the part cache).
 
 #pragma once
@@ -89,8 +87,7 @@ public:
     // Returns true if the instance or any requested descendant was found.
     bool ActivatePart(InstanceIndex instance, bool recurseChildren, unsigned tag);
 
-    // Draw the active parts as one line list (XYZ + diffuse tag), untextured and unlit. Caller:
-    // the HUD's target view (its view camera, the object's transform).
+    // Draw the active parts as one line list (XYZ + diffuse tag), untextured and unlit.
     void Draw(ICamera* camera, Transform const* xform);
 
 private:
@@ -103,7 +100,7 @@ typedef std::map<long, int> RendererLODMap;
 // An invalid instance returns 0. Otherwise: when saved is given, record the current LOD of
 // instance, clamp preferredLOD to [.., lodCount-1] and set it; then every child the same,
 // except the child's clamp is lodCount (max index + 1). Returns the largest max LOD index seen
-// (0 when none is positive). Callers: the HUD's target view (with a map) and one other site.
+// (0 when none is positive).
 int BindRendererLods(InstanceIndex instance, int preferredLOD, RendererLODMap* saved);
 
 // Restore saved LODs, clamped to the levels each instance still has.

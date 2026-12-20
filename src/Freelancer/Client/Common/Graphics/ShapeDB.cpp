@@ -132,8 +132,7 @@ void TextureRef::SetTexture(void* value)
 void TexShape::SetRect(float x, float y, float w, float h, float upperLeftU, float upperLeftV,
                         float lowerRightU, float lowerRightV)
 {
-    // No check of either the record or the result. The original leaves the out block unset;
-    // here it starts at zero, so a failed call reads 0.
+    // The out block starts at zero, so a failed call reads 0.
     unsigned long frame[TEXTURE_FRAME_WORDS] = {0, 0, 0, 0, 0};
     DALib::g_TextureLib->GetTextureFrame(Texture, 0, frame);
 
@@ -188,8 +187,8 @@ void TexShape::SetRect(float x, float y, float w, float h, float upperLeftU, flo
     if (lowerRightV < ZERO)
         lowerRightV = bottom;
 
-    // An odd pixel width puts the centre on a half-pixel. Retail applies the correction to U
-    // only -- V gets no matching term.
+    // An odd pixel width puts the centre on a half-pixel. The correction applies to U only --
+    // V gets no matching term.
     float const spanU = lowerRightU - upperLeftU;
     float const spanV = lowerRightV - upperLeftV;
     int oddSpan = (int)spanU & (int)0x80000001;
@@ -236,8 +235,7 @@ unsigned ShapeDB::Count() const
 // Retail: 0x00426e20
 TexShape* ShapeDB::FindOrCreate(FixedString<24> const& key)
 {
-    // The original's value is a local with only the texture record cleared; here it is
-    // TexShape(): AlphaCache -1, the rest zero.
+    // The new value is TexShape(): AlphaCache -1, the rest zero.
     ShapeMap::value_type entry(key, TexShape());
     std::pair<ShapeMap::iterator, bool> const result = m_Shapes.insert(entry);
     return &result.first->second;
@@ -386,8 +384,7 @@ void ShapeDB::ReadTextureSection(INIReader& reader, LoadState& state)
             if (DALib::g_DataFileSystem->CreateInstance(&desc,
                                             reinterpret_cast<void**>(&archive)) == GR_OK)
             {
-                // The group is queued whatever the result. The original leaves the group
-                // local unset; here it starts at -1.
+                // The group is queued whatever the result; it starts at -1.
                 int group = -1;
                 state.Library->LoadTextureGroup(archive, &group);
                 state.LoadedGroups->push_back(group);
@@ -659,7 +656,6 @@ void ShapeDB::ReadShapeSection(INIReader& reader, LoadState& state)
     }
     else
     {
-        // The original inlines FindOrCreate here.
         FixedString<24> key;
         key = shapeName.Data;
         TexShape* const shape = FindOrCreate(key);

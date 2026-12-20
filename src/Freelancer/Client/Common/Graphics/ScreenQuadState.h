@@ -89,12 +89,11 @@ enum ScreenQuadBlend : int
 // ITextureLibrary2::GetTextureFrame fills it) copied into the container's key; the current
 // node kept when its texture matches, otherwise with find the first live node that matches,
 // otherwise a new node appended to the live list with the texture, blend mode and empty
-// buffers. The records go in through ScreenQuadAppendRecord (the original appends inline into
-// the returned node).
+// buffers. The records go in through ScreenQuadAppendRecord.
 void ScreenQuadBeginBatchFrame(unsigned long const* frame, ScreenQuadBlend blendMode, bool find);
 
-// The record append the original inlines into the callers of ScreenQuadBeginBatchFrame: past
-// the capacity a new block of count + 1 + 0x20 records, into the container's current node.
+// The record append after ScreenQuadBeginBatchFrame: past the capacity a new block of
+// count + 1 + 0x20 records, into the container's current node.
 void ScreenQuadAppendRecord(ScreenQuadRecord const& record);
 
 // One icon square of size (world units) around position through cam
@@ -109,15 +108,15 @@ void ScreenQuadEnqueueIcon(ICamera* cam, float const* position, unsigned long ar
 // engine); culled (0) unless it lies in front of the near plane. outInvDepth = -1 / z; the half
 // extents are size * near * x-/y-scale-over-near * invDepth / 2 (the vertical one made
 // positive), culled again when the horizontal one is below 1; the centre is the viewport's
-// plus the scaled camera-space x / y. Sole caller: ScreenQuadEnqueueIcon.
+// plus the scaled camera-space x / y.
 unsigned char ScreenQuadProjectObjectExtent(ICamera* cam, float const* position, float size,
                                             float* outScreenX, float* outScreenY,
                                             float* outHalfW, float* outHalfH,
                                             float* outInvDepth);
 
 // The "current list" key, -1. ScreenQuadFlush compares its key argument against it;
-// ScreenQuadDrawBigImageTile and callers whose own key is -1 (the core bars, the effects) end
-// up on the list of the current material key.
+// ScreenQuadDrawBigImageTile and draws whose own key is -1 end up on the list of the current
+// material key.
 extern unsigned long g_ScreenQuadCurrentListKey;
 
 // Render states forced for 2D screen quads (three saved-and-restored states, then fixed render

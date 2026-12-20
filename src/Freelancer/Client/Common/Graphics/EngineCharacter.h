@@ -158,7 +158,7 @@ struct EngineCharacterBody
     // playback slot takes the name, gf\CharacterInfo.cpp's script for it and IDeformable::Play
     // (instance, &m_AnimIDs[slot], script, name, time, blendDuration, speed, 1.0f, flags,
     // -1.0f, 0); a failure FDUMPs a warning. True when Play returned 0. No free slot: nothing
-    // is played and false is returned (the original goes on with slot -1).
+    // is played and false is returned.
     bool PlayAnimation(char const* name, unsigned time, float blendDuration, float speed, int flags);
 
     void* GetDeformable() const { return m_Deformable; }

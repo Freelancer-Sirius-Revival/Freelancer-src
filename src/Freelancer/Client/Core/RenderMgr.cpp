@@ -273,7 +273,7 @@ namespace
     IRenderPipeline* FramePipeline()
     {
         // Every pipeline call in TryBeginFrame / EndSceneHalf / PresentHalf re-reads the DALib
-        // global -- no null test anywhere.
+        // global.
         return DALib::g_Pipeline;
     }
 
@@ -282,9 +282,9 @@ namespace
     bool TryBeginFrame()
     {
         g_RenderFrameBegun = false;
-        // The original draws no frame while the application is inactive. The decomp's
-        // ClientAppDrawsFrames also lets an inactive windowed single-player game with
-        // [Developer] run_when_inactive draw; without that switch it is ClientAppIsActive.
+        // No frame is drawn while the application is inactive. ClientAppDrawsFrames also lets an
+        // inactive windowed single-player game with [Developer] run_when_inactive draw; without
+        // that switch it is ClientAppIsActive.
         if (!ClientAppDrawsFrames())
             return false;
 
@@ -332,12 +332,12 @@ namespace
     }
 
     // Flush the material batcher, EndScene, put the render states the next frame starts from
-    // back, re-arm the FP trap, restore the FPU precision. Unconditional: its callers only reach
-    // it when TryBeginFrame returned true.
+    // back, re-arm the FP trap, restore the FPU precision. Unconditional: TryBeginFrame must have
+    // returned true.
     // Retail: 0x00425080
     void EndSceneHalf()
     {
-        DALib::g_MaterialBatcher->FlushAll(1); // no null test
+        DALib::g_MaterialBatcher->FlushAll(1);
 
         FramePipeline()->EndScene(); // result not read
 
@@ -656,7 +656,6 @@ void ApplyGameWindowLayout(HWND hwnd, bool fullscreen, unsigned width, unsigned 
     frame.top = 0;
     frame.right = (LONG)width;
     frame.bottom = (LONG)height;
-    // Argument evaluation order as retail: ex-style, menu, style.
     const DWORD exStyle = (DWORD)GetWindowLongA(hwnd, GWL_EXSTYLE);
     const BOOL menu = GetMenu(hwnd) != nullptr ? TRUE : FALSE;
     const DWORD style = (DWORD)GetWindowLongA(hwnd, GWL_STYLE);
@@ -855,7 +854,7 @@ void EndClientRenderScene()
 
 void PresentClientRenderFrame()
 {
-    // Every caller in the original sits inside its BeginClientRenderFrame success branch.
+    // BeginClientRenderFrame must have succeeded.
     PresentHalf();
 }
 

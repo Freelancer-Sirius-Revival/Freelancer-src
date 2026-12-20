@@ -2,7 +2,7 @@
 // names, the scatter of them into the options object, the option accessor, and the interface
 // state hand-off to the server.
 //
-// The indices and the retail mechanism are described in GameOptions.h.
+// The indices and the mechanism are described in GameOptions.h.
 //
 // Retail: freelancer.exe, the option table.
 
@@ -21,7 +21,7 @@
 // option.
 
 // The descriptor table, row for row. Rows are in menu order, not index order; the quirks noted
-// below are the original's and are kept on purpose.
+// below are kept on purpose.
 const GameOptionDesc GAME_OPTION_DESCS[] =
 {
     {0x00, "[OUTLINES]",                        0, 0},
@@ -44,8 +44,8 @@ const GameOptionDesc GAME_OPTION_DESCS[] =
     {0x11, "DISPLAY PLAYER STATS",              0, 1},
     {0x12, "SWITCHING TARGETS CLEARS MANEUVER", 1, 1},
 
-    // Out of sequence in retail: index 0x0b sits here, after 0x12, not up with the other
-    // interface toggles. Row order is menu order.
+    // Out of sequence: index 0x0b sits here, after 0x12, not up with the other interface
+    // toggles. Row order is menu order.
     {0x0b, "SHIP WIRES",                        1, 1},
 
     {0x13, "DRAW TEXT CONTROLS",                1, 1},
@@ -54,8 +54,8 @@ const GameOptionDesc GAME_OPTION_DESCS[] =
     {0x16, "DRAW SCROLL BAR CONTROLS",          1, 1},
     {0x17, "INVERSE MOUSE",                     0, 1},
 
-    // Not bracketed, yet flagged like a category header rather than a toggle. Retail's own
-    // inconsistency; nothing reads the flag, so it changes nothing.
+    // Not bracketed, yet flagged like a category header rather than a toggle. Nothing reads the
+    // flag, so it changes nothing.
     {0x18, "LIGHTING",                          2, 0},
 
     {0x19, "[BACKGROUND]",                      1, 0},
@@ -83,7 +83,7 @@ const GameOptionDesc GAME_OPTION_DESCS[] =
 
     {0x2d, "[AUDIO]",                           1, 0},
 
-    // Retail lists index 0x2f twice, with 0x2e between them. Both copies write the same 0, so
+    // Index 0x2f is listed twice, with 0x2e between them. Both copies write the same 0, so
     // the duplicate is invisible at runtime; it is why the table has 71 rows for 70 options.
     {0x2f, "VOL_VOICE",                         0, 1},
     {0x2e, "VOL_MUSIC",                         0, 1},
@@ -118,7 +118,7 @@ const GameOptionDesc GAME_OPTION_DESCS[] =
 
 const int GAME_OPTION_DESC_COUNT = (int)(sizeof(GAME_OPTION_DESCS) / sizeof(GAME_OPTION_DESCS[0]));
 
-// Retail's loop bound is a byte count: 0x470 over 0x10-byte records, so exactly 71 rows.
+// The table has exactly 71 rows (0x470 bytes of 0x10-byte records).
 static_assert(sizeof(GAME_OPTION_DESCS) / sizeof(GAME_OPTION_DESCS[0]) == 0x470 / 0x10,
               "the option descriptor table must have 71 rows, as retail's 0x470 byte span does");
 

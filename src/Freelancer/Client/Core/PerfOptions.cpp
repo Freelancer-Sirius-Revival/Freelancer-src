@@ -62,14 +62,14 @@ namespace
     float s_SpaceDustDetail = 1.0f;
     float s_GenericEffectPerf = 1.0f;
 
-    // ftol() truncates toward zero; retail relies on that everywhere below.
+    // ftol() truncates toward zero; everything below relies on that.
     int Ftol(float value)
     {
         return (int)value;
     }
 
     // ------------------------------------------------------------------
-    // Apply callbacks, one function of the original each.
+    // Apply callbacks.
     // ------------------------------------------------------------------
 
     // Retail: 0x00428e00
@@ -155,15 +155,14 @@ namespace
     // Retail: 0x00510bf0
     void ApplySunEffect(float value)
     {
-        // 1.33333 is a double constant, not 4/3. The original stores the float and keeps the
-        // unrounded q on the FPU for the loop.
+        // 1.33333 is a double constant, not 4/3. The loop uses the unrounded q.
         double q = (double)value * 1.33333;
         if (q > 1.0)
             q = 1.0;
         g_SunEffectQuality = (float)q;
 
         // Every star of GetStarSphereList: its sun body's LOD reduction becomes
-        // ftol(max LOD * (1.0f - q) + 0.5f). No null tests.
+        // ftol(max LOD * (1.0f - q) + 0.5f).
         double const keep = 1.0 - q;
         StarSphereListNode* const sentinel = GetStarSphereList()->Sentinel;
         for (StarSphereListNode* node = sentinel->Next; node != sentinel; node = node->Next)
@@ -228,7 +227,6 @@ namespace
     // Retail: 0x005b4870
     void ApplyHighDetailTextures(float value)
     {
-        // DALib::g_Pipeline is dereferenced without a null check here.
         unsigned long vidMem = 0;
         int lowVidMem = 0;
         IRenderPipeline* pipe = DALib::g_Pipeline;
@@ -256,9 +254,8 @@ namespace
             pipe->SetPipelineState(Render::PIPELINE_STATE_TEXTURE_ALLOW32_BIT, allow32BitTextures);
     }
 
-    // level_of_detail: the original option object carries, after the common head, an archetype
-    // enumerator, a byte and a float, the last two written by the apply below. The decomp keeps
-    // the three tail members as file statics.
+    // level_of_detail: the option's three tail members, an archetype enumerator, a byte and a
+    // float (the last two written by the apply below), are file statics.
     //
     // The enumerator: a record with a companion gets CliObjRecomputeLODPick(companion, 0); every
     // record returns true, so the walk never stops early.
@@ -304,9 +301,7 @@ namespace
     }
 
     // ------------------------------------------------------------------
-    // The registry. The original builds it from static initializers into a heap std::list,
-    // one registration call per option object. The decomp holds the same rows in a fixed table,
-    // in the original's list order -- the static-initializer order of the registrars. That
+    // The registry: a fixed table in the static-initializer order of the registrars. That
     // order drives ApplyChangedPerfOptions and SavePerfOptions. The saved count is 36.
     // LoadPerfOptions compares the declared count with the known entries it reads.
     // ------------------------------------------------------------------
@@ -365,7 +360,7 @@ namespace
     //
     // Ability index 4 = HW T&L flag (DevCaps HWTRANSFORMANDLIGHT && DRAWPRIMITIVES2EX).
     // Ability index 3 = video memory bytes.
-    // Timing::GetMachineSpeed thresholds are 1000 / 800 / 700 (retail units).
+    // Timing::GetMachineSpeed thresholds are 1000 / 800 / 700.
     // Retail: 0x004a92a0
     float ProbeMachineGraphicsLevel()
     {
@@ -376,7 +371,7 @@ namespace
         IRenderPipeline* pipe = DALib::g_Pipeline;
         if (pipe != nullptr)
         {
-            // The original always reaches the first Query with gfxScore already 1.0. Failure or a
+            // The first Query is always reached with gfxScore already 1.0. Failure or a
             // non-zero HW-T&L flag jumps to the CPU-speed half with that 1.0 intact.
             abilityHwTnL = 0;
             Genresult const geometryResult =
@@ -397,8 +392,8 @@ namespace
             }
         }
 
-        // Skip the original's 2003 CPU speed test (0.1 to 3 s, lowered graphics for <= 1000 MHz)
-        // and rate every modern CPU as fast (cpuScore = 1.0f).
+        // No CPU speed test (0.1 to 3 s, lowered graphics for <= 1000 MHz): every CPU is rated
+        // fast (cpuScore = 1.0f).
         float const cpuScore = 1.0f;
 
         if (gfxScore < cpuScore)
@@ -476,7 +471,6 @@ float GetPerfGenericEffectPerf() { return s_GenericEffectPerf; }
 // Retail: 0x005b38d0
 bool LoadPerfOptions(char const* fileName, RenderMode* display)
 {
-    // GetUserDataPath's result is not tested.
     char userPath[MAX_PATH];
     GetUserDataPath(userPath);
 
@@ -510,7 +504,7 @@ bool LoadPerfOptions(char const* fileName, RenderMode* display)
                     else if (ini.IsValue("SkipMachineWarnings"))
                         s_SkipMachineWarnings = ini.GetValueBool(0);
                 } while (ini.ReadValue());
-                // Retail stashes the version verdict here and restores it after every accepted
+                // The version verdict is stashed here and restored after every accepted
                 // [PerfOptions] entry, so the last entry cannot decide the whole file.
                 versionOk = ok;
             }
@@ -584,7 +578,6 @@ bool LoadPerfOptions(char const* fileName, RenderMode* display)
 // Retail: 0x005b3ec0
 void SavePerfOptions(char const* fileName)
 {
-    // GetUserDataPath's result is not tested.
     char userPath[MAX_PATH];
     GetUserDataPath(userPath);
 

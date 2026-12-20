@@ -21,13 +21,13 @@
 //     The names are the in-game debug options menu: category headers in brackets and the
 //     toggles under them.
 //
-// Nothing else in retail ever writes these values: the menu that would have edited them was
+// Nothing else ever writes these values: the menu that would have edited them was
 // stripped from the shipped build, so every option keeps its default for the life of the
 // process. See docs/re/freelancer.md. The decomp's `option = <name>, <value>` lines of
 // freelancer.ini [Developer] overwrite values right after the scatter (DeveloperSwitches.h).
 
 // The option indices, in the numeric order the array is indexed by. The bracketed entries are
-// the menu's category headers; retail queries those exactly like the toggles under them, and
+// the menu's category headers; the code queries those exactly like the toggles under them, and
 // several guards test a header AND a toggle together (`[EFFECTS] && SUN && SUN_EFFECTS`).
 enum GameOption
 {
@@ -113,9 +113,8 @@ enum GameOption
     GAME_OPT_COUNT                   = 0x46
 };
 
-// One row of the descriptor table, kept in the original's own row order -- which is menu
-// order, not index order: "SHIP WIRES" is row 18 but index 0x0b, and index 0x2f appears
-// twice.
+// One row of the descriptor table. The rows are in menu order, not index order: "SHIP WIRES"
+// is row 18 but index 0x0b, and index 0x2f appears twice.
 struct GameOptionDesc
 {
     int         Index;
@@ -124,7 +123,7 @@ struct GameOptionDesc
     int         Selectable;    // 0 for the bracketed category headers, 1 for the toggles
 };
 
-// The 71 descriptors, in retail's row order.
+// The 71 descriptors, in menu order.
 extern const GameOptionDesc GAME_OPTION_DESCS[];
 extern const int GAME_OPTION_DESC_COUNT;
 
@@ -133,7 +132,7 @@ extern const int GAME_OPTION_DESC_COUNT;
 // registered, so it is in effect before anything queries an option.
 
 // Indices from GAME_OPT_COUNT give 0. The compare is signed: a negative index reads the
-// options-object fields in front of the array. No caller passes one.
+// options-object fields in front of the array.
 int GetGameOption(int index);
 
 // Writes an option; indices outside 0 to GAME_OPT_COUNT - 1 are ignored.
@@ -157,7 +156,7 @@ enum SessionFlag
 // IServer::SetInterfaceState(player connection, &word, 4) when there is a server.
 void SetGameSessionFlags(unsigned mask, bool set);
 
-// Raw overwrite, no broadcast in retail either.
+// Raw overwrite, no broadcast.
 void AssignGameSessionFlags(unsigned value);
 
 bool TestGameSessionFlags(unsigned mask);

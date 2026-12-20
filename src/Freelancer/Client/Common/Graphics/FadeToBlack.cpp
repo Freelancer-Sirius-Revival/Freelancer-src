@@ -48,7 +48,6 @@ namespace
         s_FadeColour.b = FADE_DEFAULT_COLOUR.b;
     }
 
-    // Both coloured fades read the three floats with no null test.
     void CopyColour(const float* colour3)
     {
         s_FadeColour.r = colour3[0];
@@ -277,7 +276,7 @@ void DrawFade(ICamera* cam)
     Win3DVertex3f((float)left - 0.5f, (float)bottom + 0.5f, 0.0f);
     Win3DEnd();
 
-    // Depth test and write go back on; culling and blending are NOT restored, as in the original.
+    // Depth test and write go back on; culling and blending are NOT restored.
     Win3DEnable(WIN3D_DEPTH_TEST);
     Win3DSetDepthWrite(1);
 }

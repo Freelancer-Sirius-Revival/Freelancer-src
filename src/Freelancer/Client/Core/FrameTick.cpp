@@ -135,7 +135,7 @@ void TickClientFrame(double deltaSeconds)
 // Retail: 0x0041b2e0
 void TickMaterialAnimationPlayback(float deltaSeconds)
 {
-    // No null tests: both DALib globals are live from engine init on.
+    // Both DALib globals are live from engine init on.
     DALib::g_TextureLib->TickAllPlayback(0, deltaSeconds);
     DALib::g_MatAnimLibrary->TickAnimationInstances(-1, deltaSeconds);
 }

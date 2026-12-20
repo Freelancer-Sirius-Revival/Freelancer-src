@@ -190,7 +190,7 @@ int FontStringWordWrap(IFont* font, wchar_t const* text, float maxWidth,
     return lineCount;
 }
 
-// A child slot's copy constructor run in place; the null test is the placement new's own.
+// A child slot's copy constructor run in place.
 // Retail: 0x00418f10
 void ChildSlotCopyConstruct(FontStringChildSlot* dest, FontStringChildSlot const& source)
 {
@@ -430,7 +430,6 @@ void CFontStringChild::SetText(wchar_t const* text)
         return;
     }
 
-    // Allocation results are not tested.
     size_t const len = wcslen(incoming);
     unsigned const need = (unsigned)(len + 1);
     if (need > m_Capacity)
@@ -562,8 +561,7 @@ void CFontStringChild::Paint(void* origin, float trimLeft, float trimRight)
             float v1 = (float)((double)col->UsedH /
                                           (double)(int)col->PageH);
             // A batch frame for every page, before any clipping. Only the texture is set: the
-            // records carry their own UVs, so the four rect words are zero (the original leaves
-            // them unset).
+            // records carry their own UVs, so the four rect words are zero.
             unsigned long frame[TEXTURE_FRAME_WORDS] = {
                 (unsigned long)reinterpret_cast<uintptr_t>(col->Texture), 0ul, 0ul,
                 0ul, 0ul};
@@ -734,7 +732,7 @@ void FontString::Destroy()
 // Retail: 0x004ea670
 void FontString::SetFont(IFont* font)
 {
-    // The size is re-read each pass; no null test on the child, no look at the kind byte.
+    // The size is re-read each pass; the kind byte is not read.
     if (FontIface == font)
         return;
     FontIface = font;
@@ -762,7 +760,7 @@ void FontString::SetText(wchar_t const* text)
     }
 
     // A non-empty old text is freed, then the child vector is erased whole
-    // (erase(begin, end)). No null test on begin -- an empty vector's begin == end.
+    // (erase(begin, end)).
     if (this->m_Text != nullptr && this->m_Text[0] != L'\0')
     {
         FreeWide(this->m_Text);
@@ -817,8 +815,7 @@ void FontString::SetText(wchar_t const* text)
 // Retail: 0x004145d0
 void FontString::SetScale(float worldSize, float viewDepth)
 {
-    // XScale and ZNear come from the Win3D scene camera. The original compares against double
-    // 0.001; no float lies in [0.001, 0.001f), so the float compare is the same test.
+    // XScale and ZNear come from the Win3D scene camera.
     CSpaceCamera const* const cam = Win3DGetCamera();
     float depth = std::fabs(viewDepth);
     if (depth < 0.001f)
@@ -838,8 +835,7 @@ void FontString::SetScale(float worldSize, float viewDepth)
     }
 }
 
-// The child at index of the requested kind, created when missing. Returns the element; its
-// callers go through its virtual functions.
+// The child at index of the requested kind, created when missing. Returns the element.
 // Retail: 0x00414640
 CFontStringElement* FontString::EnsureChild(unsigned index, unsigned char kind)
 {
@@ -856,7 +852,6 @@ CFontStringElement* FontString::EnsureChild(unsigned index, unsigned char kind)
         }
         else
         {
-            // No null test.
             slot.Child->Release();
             slot.Child = nullptr;
         }
@@ -879,7 +874,7 @@ CFontStringElement* FontString::EnsureChild(unsigned index, unsigned char kind)
     }
 
     // Otherwise one slot is appended at the END whatever index is; after the temporary and the
-    // final Release (no null test) the vector keeps the single reference the constructor gave.
+    // final Release the vector keeps the single reference the constructor gave.
     {
         FontStringChildTemp temp(result, kind);
         InsertChildrenAtEnd(1, temp.Slot);
@@ -982,7 +977,7 @@ void FontString::Rebuild()
         }
     }
 
-    // Measure children by maximum width (unsigned compare), summed heights; no test of the child.
+    // Measure children by maximum width (unsigned compare), summed heights.
     m_ExtentW = 0;
     m_ExtentH = 0;
     for (unsigned i = 0; m_ChildBegin != nullptr &&
@@ -1002,7 +997,6 @@ void FontString::Rebuild()
 // Retail: 0x00414570
 int* FontString::GetExtent(int* outWH)
 {
-    // No null test of outWH.
     if (m_LayoutGen != g_FontLayoutGeneration)
     {
         Rebuild();
@@ -1267,9 +1261,7 @@ void NumberFaceCreateGlyph(NumberFace* face)
 
 // The advance / texture table of a face from its glyph CFontStringChild and its first page:
 // IFont::GetCharWidths over the glyph text with the text's capacity (18) as the count. The
-// original writes the widths straight into Advance and lets those past the 17th run on into UV,
-// which the loop then overwrites field by field; here they go into a buffer of the capacity and
-// the first 17 are kept, which leaves the face identical.
+// widths go into a buffer of the capacity and the first 17 are kept.
 void NumberFaceBuildTable(NumberFace* face, CFontStringChild* glyph, FontAtlasPage* page)
 {
     IFont* const font = glyph->GetFont();
@@ -1569,10 +1561,8 @@ void CNumberStringChild::FormatInt(int value, char suffix)
 // Retail: 0x00414db0
 void CNumberStringChild::Printf(char const* format, ...)
 {
-    // _vsnprintf into a 0x20-byte local, with one more byte kept for a NUL. The original has no
-    // such byte: when the output does not fit it gets -1 and an unterminated buffer, reserves
-    // new(0) with the end one before the start, and reads past the buffer -- memory corruption
-    // that no caller reaches (their formats are a number and a suffix).
+    // _vsnprintf into a 0x20-byte local, with one more byte kept for a NUL, so output that does
+    // not fit stays terminated (the original read past the buffer then).
     char buffer[0x21];
     va_list args;
     va_start(args, format);
@@ -1616,9 +1606,8 @@ void CNumberStringChild::Printf(char const* format, ...)
         }
     }
 
-    // The original indexes the map with the byte sign-extended, so a byte >= 0x80 would read
-    // the 0x80 bytes before the map; here it is zero-extended. vsnprintf of the callers' formats
-    // only yields ASCII.
+    // The byte is zero-extended for the map index (the original sign-extended it, so a byte
+    // >= 0x80 read before the map).
     for (char const* it = buffer; *it != '\0'; ++it)
     {
         AppendGlyph(s_NumberGlyphMap[(unsigned char)(*it)]);
@@ -1631,8 +1620,7 @@ void CNumberStringChild::Printf(char const* format, ...)
 // Retail: 0x004137a0
 void CNumberStringChild::Paint(void* origin, float trimLeft, float trimRight)
 {
-    // Only the origin is read; the two trailing arguments are not. The original first tests a
-    // kill switch that nothing sets; that test is left out.
+    // Only the origin is read; the two trailing arguments are not.
     (void)trimLeft;
     (void)trimRight;
     if (m_GlyphFirst == nullptr || m_GlyphLast == m_GlyphFirst)
@@ -1672,8 +1660,7 @@ void CNumberStringChild::Paint(void* origin, float trimLeft, float trimRight)
     FontStringDrawOrigin const* const org = static_cast<FontStringDrawOrigin const*>(origin);
     float const x0 = (float)(std::floor((double)org->x) - 0.5);
     float const y0 = (float)(std::floor((double)org->y) - 0.5);
-    // The records below carry their own UVs, so the frame's four rect words are zero (the
-    // original leaves them unset).
+    // The records below carry their own UVs, so the frame's four rect words are zero.
     unsigned long frame[TEXTURE_FRAME_WORDS] = {(unsigned long)reinterpret_cast<uintptr_t>(page->Texture),
                               0ul, 0ul, 0ul, 0ul};
     ScreenQuadBeginBatchFrame(frame, SCREEN_QUAD_BLEND_SRCALPHA_INVSRCALPHA, true);
@@ -1836,7 +1823,7 @@ NumberFace* NumberFaceGetOrCreate(IFont* fontKey)
 void NumberFaceRelease(NumberFace* face)
 {
     // The sequence CNumberStringChild::BindFont and its destructor share. The node is looked up
-    // before the count drops. Callers test the face first.
+    // before the count drops. face must not be null.
     std::map<unsigned, NumberFace*>::iterator found =
         s_NumberFaceMap.find((unsigned)reinterpret_cast<uintptr_t>(face->FontKey));
     int const remaining = --face->RefCount;

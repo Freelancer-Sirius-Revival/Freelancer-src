@@ -44,7 +44,7 @@ namespace
 #pragma pack(pop)
     static_assert(sizeof(OneVisitBlock) == 9, "one-visit visited-state block is 9 bytes");
 
-    // Client EquipDescList singleton (a std::list<EquipDesc>, as in the original).
+    // Client EquipDescList singleton (a std::list<EquipDesc>).
     EquipDescList s_PlayerEquipDescList;
 
     // Collision-group desc list.
@@ -91,7 +91,7 @@ namespace
     Vector s_PlayerLastPosition = {};
     float s_PlayerLastOrientation[9] = {};
 
-    // The selected character's comm and base costume, back to back as in the original.
+    // The selected character's comm and base costume, back to back.
     struct PlayerCostumes
     {
         Costume Com;
@@ -111,8 +111,8 @@ namespace
     std::map<unsigned, unsigned char> s_PlayerVisitMap;
 
     // The body SetPlayerBaseCostume and SetPlayerComCostume share: the four part ids, the
-    // count cut to the accessory slots, then that many AccessoryIDs. No null test, and the
-    // accessories past the count keep their old values.
+    // count cut to the accessory slots, then that many AccessoryIDs. The accessories past the
+    // count keep their old values.
     void CopyCostume(Costume& out, Costume const& source)
     {
         out.CopyFrom(&source);
@@ -152,7 +152,6 @@ unsigned GetPlayerCollisionRevision()
 bool ModifyPlayerEquip(unsigned short id, CacheString const* hardpoint, int count,
                              float health, unsigned char equipped)
 {
-    // Caller: ReqModifyPlayerEquip, below.
     EquipDesc* const item = s_PlayerEquipDescList.FindEquipmentItem(id);
     if (item == nullptr)
         return false;
@@ -339,7 +338,6 @@ void ReqAddPlayerCargo(unsigned archID, int count, float health)
 bool ReqRemovePlayerEquip(unsigned short id, int count)
 {
     g_Server->ReqRemoveItem(id, count, GetPlayerConnectionID());
-    // RemovePlayerEquip's body, inlined in the original.
     return RemovePlayerEquip(0, id, count);
 }
 
@@ -401,7 +399,6 @@ void SetPlayerRankLevel(int level)
 // Retail: 0x004c55f0
 void HUDMessageQueueRequestRankRefresh()
 {
-    // No null test on g_Server.
     SetPlayerRankLevel(-1);
     unsigned char data[4] = {0, 0, 0, 0};
     g_Server->RequestRankLevel(GetPlayerConnectionID(), data, 4);
@@ -439,9 +436,8 @@ void SetPlayerShipArchetypeID(unsigned shipArchID)
 
     // No generation counter here (the collision revision is bumped by
     // SyncPlayerCollisionGroupList and SetPlayerCollisionGroupHealth only).
-    // The original stores an id it cannot resolve after the ERROR; every later reader of the
-    // player's ship archetype then reads through null. The decomp keeps the current ship for such
-    // an id.
+    // An id that cannot be resolved keeps the current ship after the ERROR (the original stored
+    // it, and every later reader of the player's ship archetype read through null).
     Archetype::CShipArchetype* shipArch = nullptr;
     if ((shipArchID & FLIDMaker::ID_VALUE_MASK) != 0)
     {
@@ -482,7 +478,6 @@ void SyncPlayerEquipDescList(EquipDescList const& source)
 // Retail: 0x004c3f30
 void SyncPlayerCollisionGroupList(std::list<CollisionGroupDesc> const& source)
 {
-    // std::list::operator= is inlined in the original.
     if (&source != &s_PlayerCollisionGroups)
         s_PlayerCollisionGroups = source;
     ++s_CollisionListGeneration;
@@ -578,7 +573,6 @@ void SetPlayerStarSystemID(unsigned systemID)
 // Retail: 0x004c4910
 void SetPlayerBaseID(unsigned baseID)
 {
-    // The original takes the id through a pointer and assumes the base exists.
     s_PlayerBaseID = baseID;
     if ((baseID & FLIDMaker::ID_VALUE_MASK) == 0)
         return;
@@ -717,8 +711,8 @@ bool ApplyCharacterSelectEquipFields(CharacterSet::CharacterInfo const* charInfo
 
     SetPlayerLocationID(charInfo->LocationID);
 
-    // An empty name is the _Nullstr, i.e. L"". The original copies it with an unbounded wcscpy
-    // into the 24 wchars; the decomp cuts a longer name at 23 characters.
+    // An empty name is the _Nullstr, i.e. L"". A name longer than 23 characters is cut there
+    // to fit the 24 wchars.
     wchar_t const* const name = charInfo->Name.c_str();
     size_t const nameLength = wcslen(name);
     if (nameLength < _countof(s_PlayerCharacterName))
@@ -761,8 +755,7 @@ void CharacterSelectReceiveCharacterInfo(CharacterSet const& set)
 {
     g_LoginMgr.SetCharacterInfoArrived(1);
 
-    // Each record is copied into a fresh one (the constructor inlined) and appended. The node's
-    // Data is used without a null test.
+    // Each record is copied into a fresh one and appended.
     MetaNode<CharacterSet::CharacterInfo>* node = nullptr;
     while (set.Characters.Traverse(node, true))
     {
@@ -804,8 +797,7 @@ wchar_t* GetPlayerCharacterName()
 
 void NotifyCharacterSelectComplete(ServerCharSelectVerifiedInfo const& response)
 {
-    // CLoginMgr::OnCharacterSelectResponse after its first store (the completion flag). The
-    // response is read without a null test.
+    // CLoginMgr::OnCharacterSelectResponse after its first store (the completion flag).
     SetPlayerRepVibe(response.VibeHandle);
 
     if (!SinglePlayer())

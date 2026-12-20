@@ -87,8 +87,7 @@ namespace Archetype
         DecompExtended::Registration s_MaterialKeysRegistration(MATERIAL_KEYS);
 
         // Returns whether the entry was inserted. Only when the key was ALREADY there does the
-        // existing entry gain a reference -- after the lock has been released, as in the
-        // original.
+        // existing entry gain a reference -- after the lock has been released.
         // Retail: 0x0041a9a0
         bool FindOrInsertMaterialEntry(char const* path, CliMaterialEntry** out)
         {
@@ -170,8 +169,6 @@ namespace Archetype
         }
     } // namespace
 
-    // Callers: this file's companion material walk, and the mesh holder load
-    // (MeshHolder.cpp).
     // Retail: 0x0041aa50
     CliMaterialEntry* ResolveMaterialEntry(char const* path, bool forceApply, unsigned textureSizeLimit)
     {
@@ -192,8 +189,8 @@ namespace Archetype
                 &desc, reinterpret_cast<void**>(&fsOut));
             if (openResult < 0)
             {
-                // As in the original, the error and NOTHING else -- the empty entry stays in the
-                // cache and is still returned below.
+                // The error and NOTHING else -- the empty entry stays in the cache and is still
+                // returned below.
                 g_Fdump(FDUMP_ERROR,
                       "%s(%d) : *** ERROR: DATA: MaterialLib::Load(%s) couldn't load file.",
                       __FILE__, __LINE__, path);
@@ -210,7 +207,6 @@ namespace Archetype
                     materialResult =
                         DALib::g_MaterialLib->LoadFromFileSystem(filesys, &entry->MaterialID);
 
-                // These library null tests are the original's.
                 if (DALib::g_MatAnimLibrary != nullptr)
                     entry->MatAnimHandle = DALib::g_MatAnimLibrary->LoadAnimationGroup(filesys);
                 if (DALib::g_VMeshLibrary != nullptr)
@@ -236,7 +232,7 @@ namespace Archetype
         if (entry == nullptr)
             return nullptr;
 
-        // For a cache hit and a fresh load alike, with no library null test.
+        // For a cache hit and a fresh load alike.
         if (forceApply && entry->MaterialID != -1)
         {
             DALib::g_MaterialLib->ApplyVerifyGroup(entry->MaterialID, nullptr, 1.0f);
@@ -316,7 +312,7 @@ namespace Archetype
         return count;
     }
 
-    // Force-realize one cache entry. Not a release. No library null test.
+    // Force-realize one cache entry. Not a release.
     // Retail: 0x0041afd0
     int ForceRealizeMaterialEntry(CliMaterialEntry* entry)
     {
@@ -431,8 +427,7 @@ namespace
         unsigned long DACOM_API Release() override
         {
             // This runs on the static sink, whose count starts at 1 and only sees the batcher's
-            // balanced AddRef / Release pairs, so the free is never reached; it is kept as in
-            // the original.
+            // balanced AddRef / Release pairs, so the free is never reached.
             if (m_RefCount > 0)
                 --m_RefCount;
             if (m_RefCount != 0)

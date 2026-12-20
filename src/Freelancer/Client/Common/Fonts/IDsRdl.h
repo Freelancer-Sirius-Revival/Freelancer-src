@@ -38,7 +38,7 @@ void RdlAppendCopy(RenderDisplayList& dst, RenderDisplayList const& source);
 void RdlClear(RenderDisplayList& rdl);
 
 // count is in CHARACTERS. useTextPtr picks CTextPtrNode (which keeps the caller's
-// pointer) over CTextNode (which copies); the IDS path passes true.
+// pointer) over CTextNode (which copies).
 void AppendTextAsRdl(const wchar_t* text, unsigned int count, RenderDisplayList& rdl,
                      bool useTextPtr);
 
@@ -54,7 +54,7 @@ bool RdlRemoveLastParagraph(RenderDisplayList& rdl);
 // Appends to whatever the list already holds. Returns false only when no module/resource.
 bool LoadIDsIntoRdl(unsigned int ids, RenderDisplayList& rdl);
 
-// The idiom the original spells out inline at each of LoadIDsIntoRdl's 143 call sites:
+// The LoadIDsIntoRdl idiom as one function:
 //
 //     if (LoadIDsIntoRdl(ids, rdl))   RdlRemoveLastParagraph(rdl);
 //     else                          { append CJustifyNode(TEXT_JUSTIFY_CENTER); append CTextNode(debug); }

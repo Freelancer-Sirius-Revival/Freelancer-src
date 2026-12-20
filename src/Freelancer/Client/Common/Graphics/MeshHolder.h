@@ -40,26 +40,23 @@ public:
     // Open path as a DALib::g_DataFileSystem FileSystem, resolve the material-cache entries for
     // path/auxPath into m_MaterialEntry/m_AuxMaterialEntry, Archetype::LoadMesh the FileSystem
     // and, on success, replace the bound instance with CreateInstance(handle, 0). Returns
-    // Archetype::LoadMesh's result. Caller: the star sphere layer load.
+    // Archetype::LoadMesh's result.
     bool Load(char const* path, char const* auxPath);
 
     // A non-null path resolves its material-cache entry into m_MaterialEntry
     // (ResolveMaterialEntry(path, true, DEFAULT_TEXTURE_SIZE_LIMIT)), a non-null auxPath into
-    // m_AuxMaterialEntry. What was there before is not released. Caller:
-    // EngineCharacterCache::FindOrCreate (the accessory material).
+    // m_AuxMaterialEntry. What was there before is not released.
     void SetMaterials(char const* path, char const* auxPath);
 
     // A bound instance is destroyed and BOTH material-cache slots released; then
-    // CreateInstance(archHandle, 0). True when that is not -1. Callers: CFLFXMeshFactory,
-    // CClientMeshHolder::LoadFromPath.
+    // CreateInstance(archHandle, 0). True when that is not -1.
     bool BindInstance(ArchetypeIndex archHandle);
 
     // IEngine::GetInstanceTransform.
     const Transform* GetTransform() const;
 
     // The instance's bounding sphere in world space (the centre through the instance
-    // transform). The math engine is acquired once. Returns the radius. Caller: the
-    // first-person cockpit pass.
+    // transform). The math engine is acquired once. Returns the radius.
     float GetBoundingSphere(Vector* outCenter) const;
 
     // IEngine::SetInstanceMatrix.
@@ -104,7 +101,7 @@ struct CClientMeshHolder : CMeshHolder
     float* GetMutableUserFloats() { return m_UserFloats; }
 
 private:
-    // Inlined three times in LoadFromPath in the original: m_UserFloats is the context.
+    // m_UserFloats is the context.
     void AnalyzeBoundInstance();
 
 
@@ -119,8 +116,7 @@ public:
     void ReleaseWithAnim();
 
     // The RGBA byte quad at rgba scaled by 1/255 into m_UserFloats[0..2] and [4];
-    // m_UserFloats[3] is left alone. Callers: the HUD damage indicator, the nav map, the comm
-    // HUD and the scroll control.
+    // m_UserFloats[3] is left alone.
     void SetColor(unsigned char const* rgba);
 
     // Bind relPath's archetype to the holder. FindArchetype hit: BindInstance +
@@ -157,11 +153,10 @@ struct Win3DModelCacheEntry
     Archetype::CliMaterialEntry* AuxMaterialEntry;
 };
 
-// Preload path into the model cache. Caller: the HUD contact list's Create (the 16 icon
-// meshes, auxPath 0).
+// Preload path into the model cache.
 bool Win3DModelCachePreload(char const* path, char const* auxPath);
 
 // Release every cached handle and both material-cache slots of each entry, then empty the
-// vector. Caller: the Win3D manager shutdown.
+// vector.
 void Win3DModelCacheClear();
 

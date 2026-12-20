@@ -122,10 +122,9 @@ bool ClientAppIsActive();
 // Decomp-only: ClientAppIsActive, or true while an inactive windowed single-player game draws its
 // frames for [Developer] run_when_inactive. The test of BeginClientRenderFrame.
 bool ClientAppDrawsFrames();
-// ClientAppIsActive() && g_RenderPostCreate && g_RenderFrameBegun. Caller: WndProc's SC_CLOSE.
+// ClientAppIsActive() && g_RenderPostCreate && g_RenderFrameBegun.
 bool RenderMgrFrameReady();
-// Decomp-only: RenderMgrFrameReady with ClientAppDrawsFrames for ClientAppIsActive. Caller: the
-// loading screen's Update (the original calls RenderMgrFrameReady there).
+// Decomp-only: RenderMgrFrameReady with ClientAppDrawsFrames for ClientAppIsActive.
 bool RenderMgrFrameReadyToDraw();
 // WinMain arms the quit screen once InitializeEngine returns and replays a close that arrived
 // earlier.

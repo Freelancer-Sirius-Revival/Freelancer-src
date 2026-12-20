@@ -1,8 +1,7 @@
 // Loader for audio\SoundCFG.ini and the state it sets: music fade time, the ducking values and
 // the dialogue pan range, plus the audio mode and the master audio fade.
 //
-// The defaults are the original's start values; keys the ini omits keep them. The
-// declarations are in SoundConfig.h.
+// Keys the ini omits keep their default values. The declarations are in SoundConfig.h.
 //
 // Retail: freelancer.exe, Client\cmn\Sound.cpp.
 
@@ -20,7 +19,7 @@
 // Types and helpers local to this file.
 namespace
 {
-    // The original's start values; keys missing from audio\SoundCFG.ini keep them.
+    // The start values; keys missing from audio\SoundCFG.ini keep them.
     float s_MusicFadeTime = 3.f;
     float s_CrossFadeSilence = -96.f;
     float s_DuckingRTCDownBy = -10.f;
@@ -54,8 +53,7 @@ namespace
 // Retail: 0x00427a70
 void LoadClientSoundCfgINI(char const* fullPath)
 {
-    // The path itself is not tested. Only the "CFG" header is read;
-    // `[reverb]` blocks in the same file are not.
+    // Only the "CFG" header is read; `[reverb]` blocks in the same file are not.
     INIReader reader;
     if (!reader.Open(fullPath, false) || !reader.ReadHeader())
     {
@@ -98,7 +96,7 @@ void LoadClientSoundCfgINI(char const* fullPath)
                 s_DialoguePanFactor = reader.GetValueFloat(0);
             else if (reader.IsValue("ear_doppler_factor"))
             {
-                // The null test comes before the value is read, as in the original.
+                // The null test comes before the value is read.
                 if (DALib::g_Sound != nullptr)
                     DALib::g_Sound->SetDopplerFactor(reader.GetValueFloat(0));
             }
@@ -194,7 +192,7 @@ float GetClientDialoguePanFactor()
 // Retail: 0x004569b0
 void SnapClientAudioFade(float value)
 {
-    // Last is deliberately left alone, as in the original.
+    // Last is deliberately left alone.
     s_AudioFade.Current = value;
     s_AudioFade.Target = value;
     s_AudioFade.Rate = 0.f;
@@ -229,8 +227,7 @@ void SetClientAudioFadeTargetRate(float target, float rate)
 // Retail: 0x00456a40
 bool TickClientAudioFade(float deltaSeconds)
 {
-    // Unordered compares go on. The original compares the extended step with Target -- the
-    // same outcome as comparing the stored float, since Target is a float itself.
+    // Unordered compares go on.
     if (s_AudioFade.Current != s_AudioFade.Target && s_AudioFade.Rate != 0.f)
     {
         if (s_AudioFade.Target < s_AudioFade.Current)

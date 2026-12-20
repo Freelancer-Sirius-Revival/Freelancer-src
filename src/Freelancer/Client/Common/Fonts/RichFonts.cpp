@@ -65,8 +65,7 @@ void LoadRichFontsFromINI(char const* relPath, IFileSystem* filesys)
     char faceName[0x80];
 
     // The style id. Written only by a "name" line and never reset per section.
-    // A [Style] with no "name" registers under the previous section's id. The original leaves
-    // it unset before the first "name"; here it starts at 0.
+    // A [Style] with no "name" registers under the previous section's id. It starts at 0.
     unsigned int styleID = 0;
 
     do

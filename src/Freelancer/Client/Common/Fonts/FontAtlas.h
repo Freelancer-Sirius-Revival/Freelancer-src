@@ -47,8 +47,7 @@ void FontAtlasFreePages(FontAtlasPage*& head);
 // CFontStringChild::Rasterize (FontAtlas.cpp) sizes the string through its GetSize, builds or
 // reuses its page grid (m_GlyphHead), draws each tile with ExtTextOutW into the GDI scratch and
 // uploads it as A1R5G5B5. skipSizeCheck == 0 runs the power-of-two / scratch-size check (a
-// failure returns 0) and builds the grid from the rounded extents; non-zero skips both. The
-// NumberString face callers pass 0; EnsurePages passes its own argument.
+// failure returns 0) and builds the grid from the rounded extents; non-zero skips both.
 // Returns 1 when the grid is current or every tile was drawn, 0 otherwise.
 class CFontStringChild;
 

@@ -159,7 +159,7 @@ LRESULT CALLBACK ClientWndProc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam
 {
     // The IME gets first refusal on every message; a true return means it consumed it, and the
     // LRESULT comes back through the out parameter. The IME's WndProc gets the global window
-    // handle (g_ClientGlobals.Window) rather than the hwnd this was called with, as in the original.
+    // handle (g_ClientGlobals.Window) rather than the hwnd this was called with.
     IMEFocus* const ime = IMEFocus::GetSingleton();
     if (ime != nullptr)
     {
@@ -195,7 +195,7 @@ LRESULT CALLBACK ClientWndProc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam
         if (g_RenderPostCreate)
             return 1;
         break;
-    // Retail has no WM_PAINT case: it goes to DefWindowProcA.
+    // WM_PAINT has no case: it goes to DefWindowProcA.
     case WM_ACTIVATEAPP:
         OnActivateApp(wparam == 1);
         if (!s_AppActive && g_Display.Fullscreen != 0)
@@ -227,7 +227,7 @@ LRESULT CALLBACK ClientWndProc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam
             return 0;
         break;
     case WM_MOUSEMOVE:
-        // ClientInputOnMouseMove, then DefWindowProcA. The original has no WM_LBUTTONDOWN /
+        // ClientInputOnMouseMove, then DefWindowProcA. There is no WM_LBUTTONDOWN /
         // WM_LBUTTONUP case: buttons arrive through the DirectInput queue (MouseDispatchEvents)
         // and the Win3D handler.
         ClientInputOnMouseMove();

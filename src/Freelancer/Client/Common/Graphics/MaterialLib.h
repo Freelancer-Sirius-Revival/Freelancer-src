@@ -33,9 +33,9 @@ namespace Archetype
     // (DEFAULT_TEXTURE_SIZE_LIMIT from the mesh holder loads).
     CliMaterialEntry* ResolveMaterialEntry(char const* path, bool forceApply, unsigned textureSizeLimit);
 
-    // The same cache lookup for a file system the caller already opened (the compound mesh
-    // loader passes the .cmp's own): find-or-insert path, and for a new entry load its
-    // textures, materials, material animations and meshes from filesys.
+    // The same cache lookup for a file system the caller already opened: find-or-insert path,
+    // and for a new entry load its textures, materials, material animations and meshes from
+    // filesys.
     CliMaterialEntry* ResolveMaterialEntryFromFs(IFileSystem* filesys, char const* path,
                                                   bool forceApply, unsigned textureSizeLimit);
 

@@ -21,7 +21,7 @@ struct IntroPathString
     char Text[0x44];  // CopyBoundedString capacity 0x40
 };
 
-// [Images] of intro.ini. The original keeps these as separate globals; here they are grouped.
+// [Images] of intro.ini.
 // ScreenType/ScreenExit/ScreenReset/Screen are write-only: each is stored by the parse, zeroed at
 // start-up and cleared at exit, and nothing reads it, so nothing here may consume them either.
 struct IntroConfigState

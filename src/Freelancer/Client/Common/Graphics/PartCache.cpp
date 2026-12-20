@@ -250,8 +250,8 @@ unsigned PartCacheEntry::BuildFromMesh(IMesh* mesh, Transform const* xform)
         if (mesh->OpenFaceGroup((int)groupIndex, MESH_OPEN_READ) < 0)
             continue;
 
-        // -8 closes and returns 0 at once. Retail neither frees the remap table nor stores
-        // VertexCount on this path.
+        // -8 closes and returns 0 at once, without freeing the remap table or storing
+        // VertexCount.
         if (mesh->OpenFaceGroupChannels(MESH_CHANNEL_EDGE_INDICES | MESH_CHANNEL_EDGE_ANGLES) == -8)
         {
             mesh->CloseFaceGroup();
@@ -385,7 +385,6 @@ void PartCacheEntry::Activate(unsigned tag)
         m_Vertices[vertIndex].Tag = tag;
 }
 
-// No test of the cache or of DALib::g_Engine.
 // Retail: 0x00405930
 void PartCache::MarkHidden(InstanceIndex instance, bool recurseChildren)
 {
@@ -420,8 +419,7 @@ void PartCache::ClearHiddenActive()
     }
 }
 
-// Returns whether any record matched. No test of the cache, of the vertex array or of
-// DALib::g_Engine.
+// Returns whether any record matched.
 // Retail: 0x00405a00
 bool PartCache::ActivatePart(InstanceIndex instance, bool recurseChildren, unsigned tag)
 {
@@ -557,8 +555,8 @@ void PartCache::Draw(ICamera* camera, Transform const* xform)
         return;
     }
 
-    // The result of the lock is not tested. Only the source-block fields below are ever written
-    // (the normal and texcoord streams stay unset, as in the original).
+    // Only the source-block fields below are ever written (the normal and texcoord streams stay
+    // unset).
     RpVertexSrcDesc source;
     source.Flags = RP_VERTEX_SRC_INTERLEAVED;
     source.Position.ByteSize = 0xc;
@@ -682,7 +680,7 @@ int BindRendererLods(InstanceIndex instance, int preferredLOD, RendererLODMap* s
         int childMax = 0;
         if (childCount > 0)
             childMax = childCount - 1;
-        // Retail quirk: the child clamp is max index + 1, not max index.
+        // The child clamp is max index + 1, not max index.
         int childLOD = preferredLOD;
         if (preferredLOD > childMax + 1)
             childLOD = childMax + 1;

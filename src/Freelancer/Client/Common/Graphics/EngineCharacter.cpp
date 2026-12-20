@@ -1,7 +1,7 @@
 // The character body cache: building a skeletal deformable from a Costume (four bodyparts and
 // up to four accessories), finding an already built body, and playing animations on it.
 //
-// The structures and the retail layout checks are in EngineCharacter.h.
+// The structures and their layout checks are in EngineCharacter.h.
 //
 // Retail: freelancer.exe, cmn\EngineCharacter.h.
 
@@ -275,7 +275,7 @@ InstanceIndex EngineCharacterAccessoryLink::Connect(long bone)
 EngineCharacterBody::EngineCharacterBody()
 {
     // The holders are built by their member initialisers (instance -1, both material slots
-    // null). The names are emptied twice, as in the original.
+    // null). The names are emptied twice.
     for (int index = 0; index < PLAYBACK_SLOT_COUNT; ++index)
         EmptyName(m_AnimNames[index]);
     // Identity rotation, zero position.
@@ -425,7 +425,6 @@ bool EngineCharacterBody::Build(Costume const& key)
 // Retail: 0x00560a80
 bool EngineCharacterBody::IsPlaybackIdle() const
 {
-    // As in the original, m_Deformable is not tested for null.
     int running = 0;
     DALib::g_Deform->GetListCount(m_Deformable, &running);
     return running == 0;
@@ -452,10 +451,9 @@ bool EngineCharacterBody::PlayAnimation(char const* name, unsigned time, float b
         }
     }
 
-    // The original goes on with slot -1 when all four are in use: the name is copied 0x84
-    // bytes in front of m_AnimNames[0], over the memory before the names, and Play writes the
-    // id into the tail of the fourth name. Here nothing is started and false is returned, as
-    // for an empty name; the four running playbacks are left alone.
+    // With all four slots in use nothing is started and false is returned, as for an empty
+    // name; the four running playbacks are left alone. The original went on with slot -1 and
+    // wrote in front of m_AnimNames[0].
     if (slot == -1)
         return false;
     m_AnimNames[slot] = name;
@@ -499,7 +497,6 @@ EngineCharacterCache::~EngineCharacterCache()
         EngineCharacterBody* const body = it->Body;
         if (body != nullptr)
         {
-            // The body's destructor and the free, inlined in the original.
             delete body;
         }
         it->Body = nullptr;

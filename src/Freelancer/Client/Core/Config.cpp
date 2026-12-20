@@ -48,7 +48,6 @@ void DisplaySettings::LoadStartupConfig(const ClientCommandLine* commandLine)
     INIPath.Length = CopyBoundedString(INIPath.Text, MAX_PATH, "Freelancer.ini");
     DataPath.Length = CopyBoundedString(DataPath.Text, MAX_PATH, "..\\Data");
 
-    // In retail's store order.
     PresentWhenInactive = 0;
     QuickFlag = 0;
     ColorBpp = -1;
@@ -176,8 +175,7 @@ void DisplaySettings::LoadStartupConfig(const ClientCommandLine* commandLine)
     }
 }
 
-// Works on a render mode block. The only caller is InitializeEngine, on its local mode block
-// after PerfOptions.ini has filled it.
+// Works on a render mode block that PerfOptions.ini has already filled.
 // Retail: 0x004242e0
 bool DisplaySettings::ApplyCmdlineOverrides(const ClientCommandLine* commandLine)
 {

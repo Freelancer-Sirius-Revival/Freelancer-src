@@ -10,28 +10,16 @@
 // (MenuNavState.cpp) and CMissionBriefing (MissionBriefing.cpp). No other class has either base,
 // and no virtual function is a destructor.
 //
-// Where IInputEvent ends and IEnvironment begins is not known. The five window-message handlers
-// (the message-shaped arguments, a bool answer) are in IInputEvent and the rest in IEnvironment;
-// the virtual function order is the original order either way.
+// The five window-message handlers (the message-shaped arguments, a bool answer) are in
+// IInputEvent and the rest in IEnvironment.
 //
-// Callers (every reader of g_ClientGlobals.CurrentState and of the four state getters):
-//   GetEnvironmentType  IsClientIntroEnvironment, EnterClientState (CLIENT_STATE_BASE), MouseConfinedInWindow
-//   PreInit             InitializeEngine
-//   Shutdown            the atexit teardown
-//   OnEntryAnnounced    EnterClientState (CLIENT_STATE_DOCKED / CLIENT_STATE_LAUNCHING)
-//   Resize              the render surface reset (width, height)
-//   Init                EnterClientState
-//   Destroy             EnterClientState (on exit or replacement), the atexit teardown, CSpaceApp::Shutdown
-//   Update              the frame, NN_Prompt's modal loops, ServerFilterDialog's loop
 // The functions declared before GetEnvironmentType are called by nothing; the window procedure
 // feeds input through the Win3D manager and CEventHandler, not through them.
 //
-// Names: GetEnvironmentType through Update are named after what every one of the four bodies and
-// every caller does, OnEntryAnnounced after its caller (the state machine calls it on the state
-// it enters next while the current state stays); the original names are not known. The input
-// handlers are named after the input command the original CSpaceApp bodies build from their
-// arguments (USER_KEY, USER_MOVE, USER_BUTTON, USER_WHEEL). Functions with no caller and no
-// shared meaning keep SlotNN.
+// The state machine calls OnEntryAnnounced on the state it enters next while the current state
+// stays. The input handlers are named after the input command the CSpaceApp bodies build from
+// their arguments (USER_KEY, USER_MOVE, USER_BUTTON, USER_WHEEL). Functions with no shared
+// meaning keep SlotNN.
 
 struct IInputEvent
 {

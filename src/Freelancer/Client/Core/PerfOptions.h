@@ -1,8 +1,8 @@
 // The perf options: named float knobs that the client registers, saves to PerfOptions.ini in the
 // user data folder and applies through per-option callbacks.
 //
-// Retail keeps them in a process-wide registry filled from static initializers. The shared
-// slots (PerfSlot) are the values other code reads, such as the sound distance scale.
+// They are kept in a process-wide registry. The shared slots (PerfSlot) are the values other
+// code reads, such as the sound distance scale.
 //
 // Retail: freelancer.exe, Client\PerfOptions.cpp.
 
@@ -15,12 +15,7 @@
 
 struct RenderMode;
 
-// The original option record holds a vtable, name, IDS name, IDS info, value, applied value and
-// callback. Here the vtable is dropped: the original's generic option class forwards its apply
-// function to the callback, and every other option's apply function is that option's own apply
-// body, so one function pointer covers both. The "value parsed" function is a no-op for every
-// option, so that hook is dropped too. The result is the same (docs/code_style.md, "Forms that
-// give the same result").
+// An option record: name, IDS name, IDS info, value, applied value and the apply callback.
 struct PerfOption
 {
     char const* Name;
@@ -31,7 +26,7 @@ struct PerfOption
     void        (*Apply)(float);
 };
 
-// Exact name match, as in the original (byte compare, not _stricmp).
+// Exact name match (byte compare, not _stricmp).
 PerfOption* FindPerfOption(char const* name);
 PerfOption* FindPerfOptionByIDs(int idsName);
 

@@ -44,7 +44,6 @@ namespace
 
     void QueryPipelineLightState()
     {
-        // No test of the pipeline.
         if (s_PipelineLightState != -1)
             return;
         s_PipelineLightState = 1;
@@ -148,7 +147,6 @@ void CEngineLight::UnlinkFromList()
     if (next == nullptr) s_LightListTail = prev; else next->m_RegListPrev = prev;
     --s_LightListCount;
 
-    // No pipeline null test.
     DALib::g_Pipeline->SetLightEnable(&m_D3d, 0);
 }
 
@@ -164,8 +162,7 @@ void CEngineLight::DestructLightBody()
             UnlinkFromList();
         }
 
-        // RemoveLight with hardware lights, else DestroyLight, both with the D3DLIGHT8. No test
-        // of the pipeline.
+        // RemoveLight with hardware lights, else DestroyLight, both with the D3DLIGHT8.
         if (s_PipelineLightState == 0)
             DALib::g_Pipeline->RemoveLight(&m_D3d);
         else
@@ -183,15 +180,14 @@ void EngineLightInit(CEngineLight* light, int lightType)
 
 CEngineLight::CEngineLight(int lightType)
 {
-    // No null test, and only the fields below are written: the list links are left as they
-    // are. The stores after the identity are in the original order.
+    // Only the fields below are written: the list links are left as they are.
     MatrixSetIdentity(m_Orient);
     m_Position.z = 0.f;
     m_Position.y = 0.f;
     m_Position.x = 0.f;
     m_Flags = 0;
-    // As in the original, the type switch (types 1..3 also write m_D3d.Type) runs before the
-    // D3DLIGHT8 is zeroed, so only m_Type survives.
+    // The type switch (types 1..3 also write m_D3d.Type) runs before the D3DLIGHT8 is zeroed,
+    // so only m_Type survives.
     StoreType(lightType, true);
 
     QueryPipelineLightState();
@@ -211,7 +207,6 @@ CEngineLight::CEngineLight(int lightType)
 // Retail: 0x00411120
 void CEngineLight::SetLight(D3DLight8 const* source)
 {
-    // No null tests.
     unsigned char const was = m_Flags;
     m_Flags = (unsigned char)(was | LIGHT_FLAG_HAS_D3D);
     if ((was & LIGHT_FLAG_REGISTERED) == 0)
@@ -256,8 +251,8 @@ void CEngineLight::SetLight(D3DLight8 const* source)
                   "invalid light detected: phi > pi");
             m_D3d.Phi = PI_FLOAT;
         }
-        // As in the original, the warning fires when all three are <= 0 (ordered), not only when all
-        // three are exactly zero.
+        // The warning fires when all three are <= 0 (ordered), not only when all three are
+        // exactly zero.
         if (m_D3d.Attenuation[0] <= 0.f && m_D3d.Attenuation[1] <= 0.f &&
             m_D3d.Attenuation[2] <= 0.f)
         {
@@ -273,7 +268,6 @@ void CEngineLight::SetLight(D3DLight8 const* source)
 // Retail: 0x00410ef0
 void CEngineLight::SetPosition(Vector const* pos3)
 {
-    // No null tests.
     m_Position = *pos3;
 
     // A directional light has no position; everything else gets it with Z negated.
@@ -291,7 +285,6 @@ void CEngineLight::SetPosition(Vector const* pos3)
 void CEngineLight::SetOrientation(Matrix const* orient)
 {
     // Anything but a point light also gets the D3D direction from ComputeDirection, z negated.
-    // No null tests.
     m_Orient = *orient;
 
     if (m_Type != LIGHT_POINT)
@@ -310,8 +303,7 @@ void CEngineLight::SetOrientation(Matrix const* orient)
 // Retail: 0x00410dd0
 bool CEngineLight::Enable()
 {
-    // LIGHT_FLAG_ENABLED is set and returned (always true). No test of the light or the
-    // pipeline.
+    // LIGHT_FLAG_ENABLED is set and returned (always true).
     unsigned char const was = m_Flags;
     if ((was & LIGHT_FLAG_REGISTERED) == 0)
     {
@@ -326,8 +318,7 @@ bool CEngineLight::Enable()
 CEngineLight* EngineLightCreate(Csys const* frame12, D3DLight8 const* source,
                                 Vector const* direction)
 {
-    // The ctor always gets LIGHT_NONE, never the source type. No test of any argument anywhere
-    // below.
+    // The ctor always gets LIGHT_NONE, never the source type.
     CEngineLight* light = static_cast<CEngineLight*>(::operator new(sizeof(CEngineLight)));
     EngineLightInit(light, LIGHT_NONE);
 
@@ -357,7 +348,7 @@ CEngineLight* EngineLightCreate(Csys const* frame12, D3DLight8 const* source,
     return light;
 }
 
-// The two address computations the Thorn light creation inlines; no test.
+// The two address computations of the Thorn light creation.
 D3DLight8 const* ThornLightPropsD3d(ThornLightProps const* props)
 {
     return &props->D3d;
@@ -371,7 +362,7 @@ Vector const* ThornLightPropsTarget(ThornLightProps const* props)
 // Retail: 0x00557130
 void EngineLightDestroy(CEngineLight* light)
 {
-    // The deleting destructor; the null test lives in the caller GFLightWrapperDestroy.
+    // The deleting destructor.
     EngineLightDelete(light);
 }
 
@@ -385,8 +376,6 @@ void EngineLightDelete(CEngineLight* light)
 // Retail: 0x00410e20
 void CEngineLight::Disable()
 {
-    // The original's relink arm after the unlink is dead (the bit was just cleared). No null
-    // test.
     unsigned char const was = m_Flags;
     m_Flags = (unsigned char)(was & ~LIGHT_FLAG_ENABLED); // clear "enabled"
     if ((was & LIGHT_FLAG_LINKED) != 0)
@@ -399,14 +388,13 @@ void CEngineLight::Disable()
 // Retail: 0x00410ec0
 void CEngineLight::PushUpdate()
 {
-    // No null test.
     PushLightUpdate();
 }
 
 // Retail: 0x00410fe0
 void CEngineLight::SetTransform(Matrix const* orient, Vector const* pos3)
 {
-    // SetPosition's body, then SetOrientation's. Same order, same two pushes. No null tests.
+    // SetPosition's body, then SetOrientation's. Same order, same two pushes.
     SetPosition(pos3);
     SetOrientation(orient);
 }
@@ -414,7 +402,7 @@ void CEngineLight::SetTransform(Matrix const* orient, Vector const* pos3)
 // Retail: 0x004110c0
 void CEngineLight::SetType(int lightType, bool dynamic)
 {
-    // dynamic into LIGHT_FLAG_DYNAMIC, then the type switch. No null test.
+    // dynamic into LIGHT_FLAG_DYNAMIC, then the type switch.
     m_Flags = (unsigned char)((m_Flags & ~LIGHT_FLAG_DYNAMIC) |
                                               (dynamic ? LIGHT_FLAG_DYNAMIC : 0u));
     StoreType(lightType, true);
@@ -423,13 +411,13 @@ void CEngineLight::SetType(int lightType, bool dynamic)
 // Retail: 0x004112f0
 void CEngineLight::SetRangeRaw(float range)
 {
-    m_D3d.Range = range; // No push, no null test.
+    m_D3d.Range = range; // No push.
 }
 
 // Retail: 0x00411300
 void CEngineLight::SetRadius(float radius)
 {
-    // r*r stays on the x87 stack (double here), one float store at the end. No null test.
+    // r*r stays on the x87 stack (double here), one float store at the end.
     m_D3d.Range = radius;
     m_D3d.Attenuation[0] = 1.f;
     m_D3d.Attenuation[1] = 0.f;
@@ -441,7 +429,6 @@ void CEngineLight::SetRadius(float radius)
 // Retail: 0x00411470
 void CEngineLight::SetDirection(Vector const* dir3)
 {
-    // No null test.
     if (m_Type != LIGHT_POINT)
     {
         m_D3d.Direction.x = dir3->x;
@@ -455,11 +442,9 @@ void CEngineLight::SetDirection(Vector const* dir3)
     PushLightUpdate();
 }
 
-// The original has a second function with this body for part of the callers.
 // Retail: 0x004114f0
 void CEngineLight::SetColorBytes(unsigned char const rgb[3])
 {
-    // No test of the light or the byte pointer.
     m_D3d.Diffuse[3] = 1.f;
     m_Color.r = (float)rgb[0] * (1.f / 255.f);
     m_Color.g = (float)rgb[1] * (1.f / 255.f);
@@ -473,8 +458,7 @@ void CEngineLight::SetColorBytes(unsigned char const rgb[3])
 // Retail: 0x00411670
 void CEngineLight::SetConeAngle(float degreesFullAngle)
 {
-    // No test of the light, and no PushLightUpdate call, as in the original. Theta = Phi * 0.5
-    // is exact either way.
+    // No PushLightUpdate call. Theta = Phi * 0.5 is exact either way.
     m_D3d.Falloff = 1.f;
     m_D3d.Phi = degreesFullAngle * (PI_FLOAT / 180.f);
     m_D3d.Theta = m_D3d.Phi * 0.5f;
@@ -491,7 +475,7 @@ double Vec3Length(Vector const* v)
 // Retail: 0x00411350
 void Vec3Negate(Vector* out, Vector const* in)
 {
-    // All loads happen before the stores; no null tests.
+    // All loads happen before the stores.
     out->x = -in->x;
     out->y = -in->y;
     out->z = -in->z;
@@ -500,7 +484,7 @@ void Vec3Negate(Vector* out, Vector const* in)
 // Retail: 0x00411d60
 void ScaleVec3(float* out, float const* v, float scalar)
 {
-    // No null test. out may alias v, as TexturePanels.cpp's second call does.
+    // out may alias v.
     out[0] = scalar * v[0];
     out[1] = scalar * v[1];
     out[2] = scalar * v[2];
@@ -509,7 +493,7 @@ void ScaleVec3(float* out, float const* v, float scalar)
 // Retail: 0x00411c50
 void PackNibbleByte(unsigned int* out, int hi, unsigned int lo)
 {
-    // (lo & 0xf) | (hi << 4). No null test.
+    // (lo & 0xf) | (hi << 4).
     unsigned int const shifted = (unsigned int)hi << 4;
     *out = ((shifted ^ lo) & 0xf) ^ shifted;
 }
@@ -660,8 +644,7 @@ void CEngineLight::SetColorCurve(char const* graphName, float period)
 // Retail: 0x00411690
 bool CEngineLight::ReadValue(char const* name, char const* value)
 {
-    // Every recognised key returns true; ValueNum fields are read highest index first, as in
-    // the original.
+    // Every recognised key returns true; ValueNum fields are read highest index first.
     if (_stricmp(name, "pos") == 0)
     {
         Vector pos;
@@ -791,7 +774,6 @@ bool CEngineLight::ReadValue(char const* name, char const* value)
 // Retail: 0x00410a40
 bool CEngineLight::AffectsPoint(float const* point3, float extraRadius) const
 {
-    // No null test.
     if ((m_Flags & LIGHT_FLAG_ENABLED) == 0)
         return false;
 
@@ -821,8 +803,7 @@ bool CEngineLight::GetEffectiveColor(float dist, float* outColor3)
     bool modified = false;
     if (m_ColorCurve != nullptr)
     {
-        // Range {wrap, 0, m_ColorCurvePeriod}; the original writes only the flag byte of the
-        // Clamp dword.
+        // Range {wrap, 0, m_ColorCurvePeriod}.
         GraphRange period;
         period.Clamp = 0;
         period.Min = 0.0f;
@@ -956,7 +937,6 @@ void CEngineLight::LinkIntoRegisteredList()
     m_RegListNext = nullptr;
     ++s_LightListCount;
 
-    // No test of the pipeline.
     DALib::g_Pipeline->SetLightEnable(&m_D3d, 1);
 }
 
@@ -1062,7 +1042,6 @@ void CEngineLight::ClearRegisteredList()
     CEngineLight* light = s_LightListHead;
     while (light != nullptr)
     {
-        // No test of the pipeline.
         DALib::g_Pipeline->SetLightEnable(&light->m_D3d, 0);
         light->m_Flags = (unsigned char)(light->m_Flags & ~LIGHT_FLAG_LINKED);
         light = light->m_RegListNext;
@@ -1162,7 +1141,6 @@ void EngineLightApplyList(CEngineLight* const* lights, unsigned count, ICamera* 
 // Retail: 0x00410240
 void EngineLightSetAmbientRGBBytes(unsigned char const rgb[3])
 {
-    // rgb and DALib::g_Pipeline are not tested for null.
     unsigned packed = TintChannel(rgb[0], s_AmbientTint[0]) | 0xffffff00;
     packed = (packed << 8) | TintChannel(rgb[1], s_AmbientTint[1]);
     packed = (packed << 8) | TintChannel(rgb[2], s_AmbientTint[2]);

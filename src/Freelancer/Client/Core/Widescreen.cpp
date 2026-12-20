@@ -25,7 +25,7 @@ namespace
     // the desktop's shape. 1366x768 and 1360x768 are within 0.4 % of 16:9; 1280x800 is 10 % away.
     constexpr double PREF_DESKTOP_ASPECT_TOLERANCE = 0.01;
 
-    // The original's five resolutions, as Create writes them.
+    // The five classic 4:3 resolutions.
     int const PREF_CLASSIC_RESOLUTIONS[][2] = {
         {800, 600}, {1024, 768}, {1152, 864}, {1280, 960}, {1600, 1200}};
 
@@ -100,8 +100,8 @@ void BuildWidescreenModeTable(PrefVideoMode* modes)
                   { return a.Width != b.Width ? a.Width < b.Width : a.Height < b.Height; });
     }
 
-    // The candidates of groups 2 and 3: the original's five (those that fit), then the
-    // running mode when it is not one of them.
+    // The candidates of groups 2 and 3: the five classic ones (those that fit), then the running
+    // mode when it is not one of them.
     std::vector<PrefVideoMode> extra;
     for (int index = 0; index < (int)_countof(PREF_CLASSIC_RESOLUTIONS) && !borderless; ++index)
     {

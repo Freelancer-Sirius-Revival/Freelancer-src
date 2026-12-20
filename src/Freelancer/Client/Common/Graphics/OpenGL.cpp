@@ -67,8 +67,6 @@ namespace
     // XYZ | DIFFUSE | TEX1.
     const unsigned WIN3D_FVF = D3DFVF_XYZ | D3DFVF_DIFFUSE | D3DFVF_TEX1;
 
-    // The original keeps the capacities in globals, but every writer stores 0x3000, so a
-    // constant gives the same value.
     const int MAX_VERTICES = 0x3000;
     const int MAX_INDICES = 0x3000;
 
@@ -145,7 +143,7 @@ namespace
     float s_SavedProjectionMatrix[16] = {};
 
     // The last viewport Win3DSetViewport installed, kept only for Win3DGetViewport. The stored
-    // Y is the flipped origin, as retail.
+    // Y is the flipped origin.
     int s_ViewportLeft = 0;
     int s_ViewportFlippedTop = 0;
     int s_ViewportWidth = 0;
@@ -159,8 +157,7 @@ namespace
 
     void ApplyStageTable(IRenderPipeline* pipe, int stage, const int* table)
     {
-        // Both retail loops walk a {state, value} table whose terminator is a zero STATE, and
-        // both start from state 1 -- so the six entries are states 1..6 in order.
+        // The six entries are states 1..6 in order.
         for (int i = 0; i < 6; ++i)
             pipe->SetTextureStageState(stage, TSS_COLOR_OP + i, table[i]);
     }
@@ -235,8 +232,7 @@ Transform g_Win3DModelview = {Matrix(1.0f, 0.0f, 0.0f,
 // Retail: 0x004213d0
 void Win3DResetState()
 {
-    // The original takes the surface width and height and reads neither. The same stores as
-    // the static initializer.
+    // The same stores as the static initializer.
     s_SrcBlend = WIN3D_BLEND_ONE;
     s_DestBlend = WIN3D_BLEND_ONE;
     s_PrimitiveMode = -1;
@@ -267,7 +263,6 @@ void Win3DIdentityRotation3X3(Matrix* out)
 // Retail: 0x004215e0
 void ClearWin3DBuffers(unsigned int bits)
 {
-    // No null test on the pipeline.
     IRenderPipeline* const pipe = DALib::g_Pipeline;
 
     unsigned long clearFlags = (bits & WIN3D_CLEAR_COLOUR) != 0 ? D3DCLEAR_TARGET : 0u;
@@ -276,7 +271,7 @@ void ClearWin3DBuffers(unsigned int bits)
 
     // The depth range is reset to [0, 1] on every clear, before the clear itself.
     pipe->SetDepthRange(0.0f, 1.0f);
-    // The pipeline is re-read for the second call, as retail.
+    // The pipeline is re-read for the second call.
     DALib::g_Pipeline->ClearBuffers(clearFlags, nullptr);
 }
 
@@ -429,8 +424,7 @@ void Win3DEnable(int capability)
     switch (capability)
     {
     case WIN3D_DEPTH_TEST:
-        // All three depth states are written, the other two from the cache. (Retail then
-        // branches on the flag it has just set, to the same path either way.)
+        // All three depth states are written, the other two from the cache.
         s_DepthTest = 1;
         pipe->SetRenderState(RS_Z_FUNC, s_DepthFunc);
         pipe->SetRenderState(RS_Z_ENABLE, 1);
@@ -598,9 +592,7 @@ void Win3DSetViewport(ICamera* cam, const char* sourceFile, int sourceLine)
         height = rect[3] - rect[1] + 1;
     }
 
-    // Retail stores a flipped origin and hands the pipeline its flip again, which cancels back
-    // to Top; the decomp passes Top directly. The flipped value is still stored for
-    // Win3DGetViewport.
+    // The pipeline gets Top directly. The flipped origin is stored for Win3DGetViewport.
     s_ViewportLeft = left;
     s_ViewportWidth = width;
     s_ViewportHeight = height;
@@ -612,7 +604,6 @@ void Win3DSetViewport(ICamera* cam, const char* sourceFile, int sourceLine)
 // Retail: 0x00422390
 void Win3DGetViewport(int query, int* out4)
 {
-    // The out array is written untested.
     if (query != WIN3D_QUERY_VIEWPORT)
         return;
 
@@ -722,8 +713,7 @@ void Win3DBindModelview(ICamera* camera, Transform const* xform)
     Transform local;
     Transform const* src = xform;
     // Without a camera the matrix is the modelview as it stands (the Win3D camera is the
-    // identity), so a shifted HUD window's shear goes onto it here; the original passes xform
-    // through unchanged.
+    // identity), so a shifted HUD window's shear goes onto it here.
     Transform sheared;
     if (camera == nullptr &&
         WidescreenHUDShearModelview(xform, &sheared))
@@ -801,7 +791,6 @@ void Win3DSetPerspective(float fovDeg, float aspect, float nearPlane, float farP
 // Retail: 0x00422910
 void Win3DApplyCameraPerspective(ICamera* camera)
 {
-    // The four getters in the original's call order.
     const float farPlane = camera->GetZFar();
     const float nearPlane = camera->GetZNear();
     const float aspect = camera->GetAspect();
@@ -812,8 +801,7 @@ void Win3DApplyCameraPerspective(ICamera* camera)
 // Retail: 0x00422950
 void Win3DApplyCamera(ICamera* camera)
 {
-    // No null checks: retail dereferences the camera and the pipeline
-    // unconditionally. SetWorld gets the camera's own view pointer.
+    // SetWorld gets the camera's own view pointer.
     float const zFar = camera->GetZFar();
     float const zNear = camera->GetZNear();
     float const aspect = camera->GetAspect();
@@ -946,7 +934,7 @@ void Win3DEnd()
 
         case WIN3D_TRIANGLE_FAN:
         case WIN3D_POLYGON:
-            // A polygon and a fan are the same draw; retail shares the case outright.
+            // A polygon and a fan are the same draw.
             pipe->DrawPrimitive(D3DPT_TRIANGLEFAN, WIN3D_FVF, s_Vertices, vertexCount, nullptr);
             break;
 
@@ -1501,7 +1489,6 @@ void Win3DTransformByMatrix(Vector& out, Matrix const& mat, Vector const& source
     out = result;
 }
 
-// The original does not lie with the rest of OpenGL.cpp; its source file is not known.
 // Retail: 0x00564f90
 void ClearWin3DBuffersToColor(unsigned char const* rgba)
 {

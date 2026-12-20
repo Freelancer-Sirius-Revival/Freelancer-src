@@ -18,7 +18,7 @@ struct ICamera;
 struct ISoundSource;
 
 // Read every [Sound] of the ini into the registry; returns how many archetypes it added. force
-// is handed on to the redefine (CClientSoundArch::Redefine); the one caller passes false.
+// is handed on to the redefine (CClientSoundArch::Redefine).
 int LoadClientSoundArchINI(char const* fullPath, bool force);
 // The registered archetype of id; null (with the "unknown Sound archetype" WARNING, which names
 // id->GetString()) for an empty or unknown id.
@@ -41,9 +41,9 @@ unsigned char AcquireClientSoundArch(Archetype::ISound* arch);
 unsigned char ReleaseClientSoundArch(Archetype::ISound* arch);
 
 // Look the archetype up by IDString (LookupClientSoundArch) and acquire it. Returns 0 for an
-// empty id or an unknown archetype. Caller: the star system's [Archetype] `snd =`.
+// empty id or an unknown archetype.
 unsigned char PreloadClientSoundArch(struct IDString const* id);
-// The matching release. Caller: the star system's leave.
+// The matching release.
 void UnloadClientSoundArch(struct IDString const* id);
 
 // Allocate a 3D source (CSpatialSource). The caller owns one reference and releases it when
@@ -66,13 +66,12 @@ void TickClientThrusterSound(ISoundSource* sound, float dt);
 
 // A 3D source that holds a reference on arch, for engine equipment emitters; gun and
 // InternalFX use CreateClientSoundSource3D and Start separately. Null only when the allocation
-// fails; the caller releases it when done. arch must not be null: its Acquire is called
-// unconditionally, as in the original.
+// fails; the caller releases it when done. arch must not be null.
 ISoundSource* CreateClientEquipSoundEmitter(Archetype::ISound* arch);
 // The archetype that emitter holds (the equipment restarts the emitter with it).
 Archetype::ISound* GetClientEquipSoundEmitterArch(ISoundSource* emitter);
 
-// The play key PlayClientSoundArch reads. Callers build it on the stack.
+// The play key PlayClientSoundArch reads.
 struct SoundPlayKey
 {
     unsigned Offset;      // playback offset in milliseconds
@@ -83,8 +82,7 @@ struct SoundPlayKey
     float AttenuationDB;  // copied as bits into the source's m_AttenuationDB
 };
 
-// The flag byte of a SoundPlayKey from three values of which only bit 0 counts, as the
-// original's three bit-field inserts into a clear byte give.
+// The flag byte of a SoundPlayKey from three values of which only bit 0 counts.
 inline unsigned MakeSoundKeyFlags(unsigned streamer, unsigned spatial, unsigned loop)
 {
     return ((streamer & 1) << 2) | ((spatial & 1) << 1) | (loop & 1);
@@ -93,9 +91,8 @@ inline unsigned MakeSoundKeyFlags(unsigned streamer, unsigned spatial, unsigned 
 // A null key plays unpositioned from offset 0 with the source's own flags.
 unsigned char PlayClientSoundArch(Archetype::ISound* arch, SoundPlayKey const* playKey,
                                   ISoundSource** outHandle, unsigned char altStart);
-// Restart a streamed source on arch at offset and kick its stream. Caller: the Gf script's
-// streamed sound events (GFScript::PlayStreamedSoundEvent). The answer is only whether the
-// source holds a stream handle.
+// Restart a streamed source on arch at offset and kick its stream. The answer is only whether
+// the source holds a stream handle.
 unsigned char RestartClientStreamedSound(ISoundSource* handle, Archetype::ISound* arch, int offset);
 // If any live source already plays arch, return 0; otherwise
 // PlayClientSoundArch(arch, playKey, outHandle, 0).
@@ -107,18 +104,15 @@ void PlayOrRewindClientSoundArch(Archetype::ISound* arch, SoundPlayKey const* pl
 // Every live source whose archetype is arch is stopped; the next node is read before the call.
 void StopClientSoundArch(Archetype::ISound* arch);
 // Stop and drop the background music / ambience sources, stop every live source whose
-// archetype is not keepArch, DALib::g_Sound MixerTick(nullptr), reset the ducking state. Only
-// caller: StopAllClientSounds.
+// archetype is not keepArch, DALib::g_Sound MixerTick(nullptr), reset the ducking state.
 void StopAllClientSoundsExceptArch(Archetype::ISound* keepArch);
 // StopAllClientSoundsExceptArch(nullptr), then the "sound reference count leaks" warning when
-// sources are still alive, then Heap::Shrink on the three source pools. Callers: space exit,
-// base exit, shutdown.
+// sources are still alive, then Heap::Shrink on the three source pools.
 void StopAllClientSounds();
-// Every playing source (from the front) paused, resp. every paused one resumed. Only caller:
-// the single-player server-tick pause, on its 0 -> 1 and 1 -> 0 edges.
+// Every playing source (from the front) paused, resp. every paused one resumed.
 void PauseAllClientSounds();
 void ResumePausedClientSounds();
-// How many live sources play arch. Caller: the UI sound table's "anything still playing" test.
+// How many live sources play arch.
 int CountClientSoundArchSources(Archetype::ISound* arch);
 
 // Hand out the background music / ambience source with a reference added.
@@ -132,8 +126,7 @@ unsigned char SetClientBackgroundMusic(unsigned nicknameID, unsigned flags, floa
 unsigned char SetClientBackgroundAmbient(unsigned nicknameID, unsigned flags, float fade);
 // Fade the background music / ambience source to targetDB at rate dB per second (the fade
 // time is |target - current| / rate). A target above 1e8 means the ducking down_by, a rate
-// above 1e8 the ducking down_time as the time. unused is never read. Callers: the Gf script
-// sequence setup / stop.
+// above 1e8 the ducking down_time as the time. unused is never read.
 void FadeClientBackgroundMusic(int unused, float targetDB, float rate);
 void FadeClientBackgroundAmbient(int unused, float targetDB, float rate);
 
@@ -151,14 +144,13 @@ void SetClientSoundListenerObject(ICamera* cameraOrNull);
 void SetClientSoundSourceCone(ISoundSource* sourcePtr, float innerAngle, float outerAngle);
 void SetClientSoundSourceConeOutsideVolume(ISoundSource* sourcePtr, float volume);
 
-// The source's Type (a SoundSourceType), written directly by callers after
-// PlayClientSoundArch (the comm HUD stores SOUND_SOURCE_VOICE).
+// The source's Type (a SoundSourceType), written after PlayClientSoundArch.
 void SetClientSoundSourceType(ISoundSource* sourcePtr, int type);
 
 // One step of a dB fade. False when *remaining < 0 (no fade running).
 // Otherwise *remaining -= dt; at or below zero *remaining = -1 and *outDB = toDB; else
 // *outDB = fromDB..toDB interpolated dt / (old remaining) of the way in power-ratio space,
-// -96 dB at or below 10^-9.6. Returns true. Caller: CHUD_Receiver::Update.
+// -96 dB at or below 10^-9.6. Returns true.
 bool ClientSoundFadeDB(float fromDB, float toDB, float dt, float* remaining, float* outDB);
 
 // Refcounted spaceflight ducking of the whole mix.
@@ -179,9 +171,8 @@ void SetClientAudioVoiceVolume(float linear);
 // entirely, so it stops playing.
 void SetClientSoundLOD(int lod);
 
-// Direct reads a caller makes on a source or archetype: the source's archetype (what Start
-// stored), the archetype's lod link and random pitch, and its nickname id. Caller:
-// CClientGameobj::PlayHitSound.
+// Direct reads on a source or archetype: the source's archetype (what Start stored), the
+// archetype's lod link and random pitch, and its nickname id.
 Archetype::ISound* GetClientSoundSourceArch(ISoundSource* source);
 Archetype::ISound* GetClientSoundArchLinked(Archetype::ISound* arch);
 float GetClientSoundArchRandomPitch(Archetype::ISound* arch);
@@ -190,8 +181,7 @@ unsigned GetClientSoundArchID(Archetype::ISound* arch);
 // Create arch's ISoundManager wav archetype. The name comes from GetFileName, the flags from
 // Is2d / IsPitchBendable and the [AUDIO]/PITCH_BEND_SOUNDS options; parentFs is the
 // IFileSystem the name lives in (a voice profile's .utf), null for DALib::g_DataFileSystem.
-// Returns the SM archetype id or -1. Callers: CClientSoundArch::Acquire and
-// CVoiceMsg::Acquire.
+// Returns the SM archetype id or -1.
 int CreateSoundArchWav(Archetype::ISound* arch, IFileSystem* parentFs);
-// ISoundManager::DestroyArchetype; used by CVoiceMsg::Release.
+// ISoundManager::DestroyArchetype.
 void DestroyClientSoundWav(int smArchID);

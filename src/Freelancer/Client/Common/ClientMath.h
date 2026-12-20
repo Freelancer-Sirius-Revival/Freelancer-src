@@ -1,6 +1,6 @@
-// Small vector and matrix helpers retail keeps in EngineLight.cpp but calls from outside the light
-// code: the negate, length and scale of a 3-float vector, a nibble pack, and the store of column 2
-// of a 3x3 matrix.
+// Small vector and matrix helpers defined in EngineLight.cpp and used outside the light code:
+// the negate, length and scale of a 3-float vector, a nibble pack, and the store of column 2 of
+// a 3x3 matrix.
 //
 // The definitions are in Graphics/EngineLight.cpp.
 //
@@ -16,8 +16,8 @@ void Vec3Negate(Vector* out, Vector const* in);
 double Vec3Length(Vector const* v);
 // Generic out = scalar * v.
 void ScaleVec3(float* out, float const* v, float scalar);
-// *out = (lo & 0xF) | (hi << 4). The callers build a g_Fdump severity with it:
-// (0x10000, 1) is FDUMP_ERROR's value, (0x10000, 2) FDUMP_WARNING's.
+// *out = (lo & 0xF) | (hi << 4). It builds a g_Fdump severity: (0x10000, 1) is FDUMP_ERROR's
+// value, (0x10000, 2) FDUMP_WARNING's.
 void PackNibbleByte(unsigned int* out, int hi, unsigned int lo);
 // Write column 2 of a row-major 3x3 (elements 2, 5, 8). Also called from outside the light
 // code.

@@ -236,8 +236,8 @@ namespace
                             MultiByteToWideChar(CP_UTF8, 0, modulePath, -1,
                                                 block->ModuleFileName, MAX_PATH);
 
-                            // The original runs dxdiag.exe here (up to 60 s); the decomp skips
-                            // it so a crash exits without hanging on dxdiag.
+                            // dxdiag.exe is not run here, so a crash exits without hanging on
+                            // dxdiag (up to 60 s).
                             memcpy(block->AdditionalFiles, s_CrashReportFiles,
                                    wcslen(s_CrashReportFiles) * 2 + 2);
 
@@ -538,7 +538,7 @@ namespace
     }
 
     // Registered with atexit right after CoInitialize, so it runs after WinMain
-    // has returned. Calls are in retail's order.
+    // has returned.
     // Retail: 0x005b2190
     void __cdecl ClientAtExitTeardown()
     {
@@ -589,8 +589,8 @@ namespace
         ClearClientVoices();
         ShutdownClientSoundArch();
         ShutdownRenderMgr(false);
-        // The original frees the PerfOptions std::list here. The decomp's
-        // registry is the static s_Options table (PerfOptions.cpp), so there is nothing to free.
+        // The PerfOptions registry is the static s_Options table (PerfOptions.cpp), so there is
+        // nothing to free.
         if (Reputation::Vibe::Count() != 0)
         {
             g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %d REP_INSTANCE(s) orphaned\n",
@@ -701,8 +701,7 @@ void SetFpuExceptionTrap(bool enable)
 namespace
 {
     // Decomp-only: [Developer] allow_multiple_instances of freelancer.ini, false when the file, the
-    // section or the key is absent. Retail has no such key: it tests its single-instance mutex at
-    // the very start of WinMain; the decomp tests right after WinMain's change of directory.
+    // section or the key is absent. The test runs right after WinMain's change of directory.
     // The other [Developer] keys of the client are read by LoadDeveloperSwitches.
     bool ClientAllowsMultipleInstances(const char* iniPath)
     {
@@ -759,11 +758,10 @@ int WINAPI WinMain(HINSTANCE instance, HINSTANCE /*prev*/, LPSTR cmd, int /*show
     // the cursor, then lets the exception go on.
     __try
     {
-        // The single-instance guard: the mutex is created here, as in the original. The original
-        // leaves WinMain with 1 at once when it already exists; the decomp only notes it and
-        // decides after the change of directory below,
-        // where freelancer.ini can be read (ClientAllowsMultipleInstances, deviations.md
-        // "Client: single-instance guard can be switched off in freelancer.ini").
+        // The single-instance guard: the mutex is created here. An existing one is only noted; the
+        // decision comes after the change of directory below, where freelancer.ini can be read
+        // (ClientAllowsMultipleInstances, deviations.md "Client: single-instance guard can be
+        // switched off in freelancer.ini").
         HANDLE mutex = CreateMutexA(nullptr, FALSE, "FreelancerClient");
         const bool otherClient = mutex == nullptr || GetLastError() == ERROR_ALREADY_EXISTS;
 
@@ -778,8 +776,8 @@ int WINAPI WinMain(HINSTANCE instance, HINSTANCE /*prev*/, LPSTR cmd, int /*show
 
         // Decomp-only: the guard's verdict. "Freelancer.ini" in the exe folder is the file
         // LoadStartupConfig names below (INIPath); nothing in between can change
-        // it. Between the mutex and this point retail only builds the folder path and changes
-        // the directory, so a refused second client does nothing else, as in retail.
+        // it. Between the mutex and this point only the folder path is built and the directory
+        // changed, so a refused second client does nothing else.
         if (otherClient && !ClientAllowsMultipleInstances("Freelancer.ini"))
         {
             if (mutex != nullptr)
@@ -787,7 +785,8 @@ int WINAPI WinMain(HINSTANCE instance, HINSTANCE /*prev*/, LPSTR cmd, int /*show
             return 1;
         }
 
-        // Retail probes ..\DATA after the chdir above (DebugASan runs from binasan\, a sibling of bin\).
+        // ..\DATA is probed after the chdir above (DebugASan runs from binasan\, a sibling of
+        // bin\).
         if (_access("..\\DATA\\CHARACTERS\\ANIMATIONS\\FACIALMALE.ANM", 0) != 0)
         {
             STARTUPINFOA startupInfo;
@@ -906,7 +905,7 @@ int WINAPI WinMain(HINSTANCE instance, HINSTANCE /*prev*/, LPSTR cmd, int /*show
         // Unreachable: the filter never accepts.
     }
 
-    // Retail WinMain returns straight away; the mutex is left to process exit and the teardown
+    // WinMain returns straight away; the mutex is left to process exit and the teardown
     // runs from atexit (ClientAtExitTeardown).
     return exitCode;
 }

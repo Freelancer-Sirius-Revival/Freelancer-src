@@ -13,7 +13,7 @@
 
 // Drains the queue with PeekMessage(PM_NOREMOVE) + GetMessage. A hot key IMEFocus claims, or a
 // message the menu accelerator router (KeyMapRouteInputMessage) consumes, skips
-// Translate/Dispatch. WM_QUIT stores its wParam through exitCode (no null check) and returns
+// Translate/Dispatch. WM_QUIT stores its wParam through exitCode and returns
 // false. Windows hands out WM_QUIT once, and the loop that receives it may be a modal one (the
 // disconnect dialog), so every call after it returns false too and the main loop ends as well.
 // Retail: 0x005b0b60

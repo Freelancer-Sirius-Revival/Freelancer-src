@@ -151,9 +151,8 @@ static_assert(sizeof(FontAtlasScratch) == 0x20028, "atlas scratch 0x20028");
 // Retail: 0x00412670
 void FontAtlasEnsureScratch()
 {
-    // Its only caller is FontDeviceReset, which deletes the previous objects first: there is no
-    // lazy latch and no allocation check. Only the header is zeroed; the pixel area is left as
-    // malloc returns it.
+    // The previous objects must already be deleted: there is no lazy latch. Only the header is
+    // zeroed; the pixel area is left as malloc returns it.
     s_AtlasMaxW = ATLAS_SIDE;
     s_AtlasMaxH = ATLAS_SIDE;
 
@@ -334,8 +333,7 @@ unsigned char CFontStringChild::Rasterize(unsigned char skipSizeCheck)
         }
     }
 
-    // Build the grid: unsigned clamps, signed loop tests, both limits re-read every step. The
-    // pool's result is not tested.
+    // Build the grid: unsigned clamps, signed loop tests, both limits re-read every step.
     if (m_GlyphHead == nullptr)
     {
         FontAtlasPage* head = nullptr;
@@ -391,7 +389,7 @@ unsigned char CFontStringChild::Rasterize(unsigned char skipSizeCheck)
     HFONT const font = m_Font->GetHFont();
     AtlasFontSelection const selection(s_AtlasDc, font);
 
-    // Row and column counts follow the raw extents alone (no null test on the page links).
+    // Row and column counts follow the raw extents alone.
     for (int leftH = rawH; leftH > 0; leftH -= (int)s_AtlasMaxH)
     {
         unsigned tileH = (unsigned)leftH;

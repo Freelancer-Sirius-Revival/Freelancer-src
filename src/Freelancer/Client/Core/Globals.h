@@ -46,9 +46,8 @@ struct DisplaySettings : RenderMode
     ClientPathString MovieFiles[3]; // +0x350  [Startup] movie_file, first three only
     ClientPathString GateTunnels;   // +0x668  [Data] gate_tunnels
     ClientPathString JumpEffect;    // +0x770  [Data] jump_effect
-    // +0x878: cleared by LoadStartupConfig, never set in the original (here: [Developer]
-    // run_when_inactive); ClientWndProc's WM_ACTIVATEAPP keeps a windowed single-player session
-    // presenting with it.
+    // +0x878: cleared by LoadStartupConfig, set by [Developer] run_when_inactive; ClientWndProc's
+    // WM_ACTIVATEAPP keeps a windowed single-player session presenting with it.
     char PresentWhenInactive;
     char QuickFlag;                  // +0x879  "+Q"/"-Q": set to 1, never read
 

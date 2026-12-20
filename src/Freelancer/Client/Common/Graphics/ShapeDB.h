@@ -123,13 +123,12 @@ private:
     void ReadShapeSection(INIReader& reader, LoadState& state);
 
     ShapeMap m_Shapes;
-    // The original keeps an iterator whose end() means "no cache"; null plays end() here.
+    // Null means "no cache".
     ShapeMap::value_type* m_LastFound;
 };
 
 // The asteroid field (CliAsteroid), whose layout is still a raw byte image with an explicit
-// Destruct, keeps the DB in the 0x18 bytes the original gives it and constructs / destroys it in
-// place, where the original's own constructor and destructor do.
+// Destruct, keeps the DB in 0x18 bytes and constructs / destroys it in place.
 int const SHAPE_DB_STORAGE_BYTES = 0x18;
 ShapeDB* ShapeDBConstructAt(void* storage);
 void ShapeDBDestructAt(void* storage);

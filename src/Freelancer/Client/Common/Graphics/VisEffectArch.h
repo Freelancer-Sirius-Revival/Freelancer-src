@@ -152,6 +152,6 @@ void EffectArchShutdown();
 VisEffectArch* FindVisEffectByNickname(char const* nickname);
 BeamEffectArch* FindBeamEffectArchByNickname(char const* nickname);
 // The EffectArch registered under *nicknameID, null when there is none. The key is taken by
-// pointer; every caller passes the address of a CreateID value.
+// pointer: the address of a CreateID value.
 EffectArch* FindEffectArch(unsigned const* nicknameID);
 

@@ -2,16 +2,15 @@
 // getters, plus the IClient special members.
 //
 // The IClient slot bodies live in Network/IClientImpl.cpp and IClientS.cpp (see
-// IClientImpl.h); retail Server, rpclocal and remoteserver reach them through these
-// exports.
+// IClientImpl.h); Server, rpclocal and remoteserver reach them through these exports.
 //
 // Retail: freelancer.exe, the exports of Client.
 
 #include "Freelancer/IClientImpl.h"
-// CMD5Hash: nothing in this file calls it. The original exe compiled MD5Hash.h with the class
-// dllexport and so exports its own copy constructor, operator=, GetStatePtr and vtable; including
-// the header here emits them (MD5HASH_API = dllexport under FREELANCER_EXPORTS). Every other
-// member resolves to DALib.lib's import thunks.
+// CMD5Hash: nothing in this file calls it. The exe exports the class's own copy constructor,
+// operator=, GetStatePtr and vtable; including the header here emits them (MD5HASH_API =
+// dllexport under FREELANCER_EXPORTS). Every other member resolves to DALib.lib's import
+// thunks.
 #include "DALib/MD5Hash.h"
 
 // IClient special members — same trivial bodies Server/rpclocal define for their

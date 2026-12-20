@@ -229,7 +229,7 @@ namespace Archetype
             if (engineIndex == -1)
                 return result;
 
-            // With s_ArchLODMute set the cap is the head's MinSpecLOD (read without a null test).
+            // With s_ArchLODMute set the cap is the head's MinSpecLOD.
             ArchLODContext ctx;
             ctx.Head = lodHead;
             ctx.MaxDistance = -1.0f;
@@ -351,13 +351,9 @@ namespace Archetype
         return ComputeLODPickThis(lodHead, engineIndex, blendSource, solarOrShip);
     }
 
-    // Called by every Redefine and by the base Inherit. Frees the list in *destSlot and leaves
-    // the slot empty. The original then copies the source node by node but uses *destSlot
-    // itself as the walking cursor: each pass stores the new node there, links it after the
-    // previous one and overwrites *destSlot with the new node's Next (the source node's
-    // Next). On return *destSlot holds the source tail's Next, null, and the copies are
-    // leaked, so every caller sees an empty LOD list (m_LODPick -1). Here the same empty slot
-    // results without building the copies.
+    // Frees the list in *destSlot and leaves the slot empty (m_LODPick -1). No copies are built:
+    // the original's copy loop used *destSlot as its cursor, leaked the copies and left the
+    // slot empty as well.
     //
     // The base Inherit calls this after AssignRootMembers has given the recipient its own copy
     // of the source list, so the copy is freed and the slot left empty. A list that is also

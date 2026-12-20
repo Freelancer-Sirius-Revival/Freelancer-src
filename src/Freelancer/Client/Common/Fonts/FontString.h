@@ -136,11 +136,9 @@ public:
     FontAtlasPage* EnsurePages(unsigned char skipSizeCheck);
 };
 
-// A formatted number. The original derives it from an interface Font::NumberString
-// (FormatFloat, FormatInt and Printf below), itself a CFontStringElement; here that interface
-// is folded into this class, whose only user is FontString::SetNumberText. The text is a
-// vector<char> of glyph indices (0..16 into "-.0123456789MK%/" plus NUL), drawn one quad per
-// glyph out of a per-font face atlas (NumberFace).
+// A formatted number (FormatFloat, FormatInt and Printf below). The text is a vector<char> of
+// glyph indices (0..16 into "-.0123456789MK%/" plus NUL), drawn one quad per glyph out of a
+// per-font face atlas (NumberFace).
 struct NumberFace;
 
 class CNumberStringChild final : public CFontStringElement  // retail: FontNumberString
@@ -260,9 +258,8 @@ private:
     // The draw origin lays the children out and draws them (wrap key, layout rebuild, child walk).
     friend struct FontStringDrawOrigin;
 
-    // vector<child slot>::insert(where, count, value). Both callers pass where = end, so only
-    // the append paths are kept. The grown capacity is size + max(count, size), clamped at 0
-    // when negative.
+    // The append path of vector<child slot>::insert(where, count, value). The grown capacity is
+    // size + max(count, size), clamped at 0 when negative.
     void InsertChildrenAtEnd(unsigned count, FontStringChildSlot const& value);
 
 public:
@@ -311,7 +308,6 @@ public:
     int* GetExtent(int* outWH);
 
     // The child (line) count after a stale layout is rebuilt; 0 without children.
-    // Caller: NN_News RefreshRows, which moves a one-line headline down.
     int ChildCount();
 
     // Find-or-create child at index (kind is a FontChildKind).
@@ -322,7 +318,7 @@ public:
     // When the wide text is non-empty it is freed and every child released (the ClearContents
     // body, gated); then the NumberString child at 0 (EnsureChild(0, FONT_CHILD_NUMBER)) gets format through
     // Printf (so it is a printf format), and m_ExtentW / m_ExtentH are rebuilt as max width /
-    // summed height over the children's GetSize. Sole caller: CNNTextControl::SetNumberText.
+    // summed height over the children's GetSize.
     void SetNumberText(char const* format);
 };
 

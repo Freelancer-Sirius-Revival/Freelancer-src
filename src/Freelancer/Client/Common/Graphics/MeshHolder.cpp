@@ -77,8 +77,6 @@ void CClientMeshHolder::AnalyzeBoundInstance()
 
 void CClientMeshHolder::Construct()
 {
-    // The constructor sequence the original inlines. None of the call sites tests the holder
-    // for null.
     EngineInstance = INVALID_INSTANCE_INDEX;
     m_MaterialEntry = nullptr;
     m_AuxMaterialEntry = nullptr;
@@ -159,8 +157,8 @@ bool CMeshHolder::Load(char const* path, char const* auxPath)
         ok = Archetype::LoadMesh(fsOut, &handle, nullptr);
         if (ok)
         {
-            // As in the original, an instance already bound is destroyed and BOTH cache slots
-            // released -- including the two entries resolved just above.
+            // An instance already bound is destroyed and BOTH cache slots released -- including
+            // the two entries resolved just above.
             if (EngineInstance != INVALID_INSTANCE_INDEX)
             {
                 DALib::g_Engine->DestroyInstance(EngineInstance);

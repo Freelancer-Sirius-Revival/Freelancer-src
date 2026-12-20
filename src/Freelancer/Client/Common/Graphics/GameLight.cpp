@@ -32,7 +32,7 @@ namespace
     CGameLight* s_GameLightHead = nullptr;
     CGameLight* s_GameLightTail = nullptr;
 
-    // The virtual delete, Enable and Disable, as the original dispatches them.
+    // The virtual delete, Enable and Disable.
 
     void GameLightCallDestroy(CGameLight* light)
     {
@@ -121,7 +121,7 @@ void CGameLight::Disable()
 // Retail: 0x005377a0
 void CGameLight::SetFreeMotionOffset(float const* offset)
 {
-    // The free-motion velocity Tick integrates. No null tests.
+    // The free-motion velocity Tick integrates.
     m_VelocityX = offset[0];
     m_VelocityY = offset[1];
     m_VelocityZ = offset[2];
@@ -130,7 +130,6 @@ void CGameLight::SetFreeMotionOffset(float const* offset)
 // Retail: 0x005377c0
 void CGameLight::AttachLocalXform(int engineIndex, Transform const* localXform)
 {
-    // No null test inside: all eight call sites test the light first.
     m_EngineIndex = engineIndex;
     m_LocalXform = *localXform;
 
@@ -141,7 +140,6 @@ void CGameLight::AttachLocalXform(int engineIndex, Transform const* localXform)
     Transform world;
     MathEngineCached(g_GameLightMath)->MulTransform(world, *instance, m_LocalXform);
 
-    // Copied to a second local first, as in the original.
     Transform const copy = world;
     SetTransform(&copy.rotation, &copy.translation);
 
@@ -172,7 +170,7 @@ CGameLight* GameLightConstruct(CGameLight* light)
 
 CGameLight::CGameLight() : CEngineLight(LIGHT_NONE)
 {
-    // No null test; the list links are not written (CGameLight::Enable sets them).
+    // The list links are not written (CGameLight::Enable sets them).
     m_RefCount = 1;
     memset(&m_Anim, 0, sizeof(m_Anim));
     m_Anim.CurrentIndex = -1;
@@ -189,9 +187,8 @@ CGameLight* CGameLight::CreatePoint(Vector const* pos3, unsigned char const rgb[
 {
     // The block comes straight from the pool (not through GameLightHeapAlloc).
     void* const mem = s_GameLightHeap.Malloc();
-    // The original skips only the constructor on a null block and then calls the setters and
-    // Enable on null. Here null is returned at once, as when the light cannot be enabled; the
-    // caller (CLauncher muzzle flash, CliLauncher.cpp) tests for null.
+    // A null block returns null at once, as when the light cannot be enabled (the original
+    // called the setters and Enable on null).
     if (mem == nullptr)
         return nullptr;
     CGameLight* const light = GameLightConstruct(static_cast<CGameLight*>(mem));
@@ -207,7 +204,7 @@ CGameLight* CGameLight::CreatePoint(Vector const* pos3, unsigned char const rgb[
     {
         delete light;
     }
-    // The original passes the range as a double for this %d; here it is an int (truncated).
+    // The range goes to this %d as an int (truncated).
     // Not reached: Enable always succeeds (CEngineLight::Enable).
     g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: Could not load light of range %d",
           __FILE__, __LINE__,
@@ -443,8 +440,6 @@ CI3DMathEngine* g_GameLightMath = nullptr;
 // Retail: 0x00537860
 void CGameLight::Tick(float dt)
 {
-    // No null test on the light: both callers (the list walk GameLightTickAll and the equip
-    // light's tick) hand a live one.
     if ((GetFlags() & LIGHT_FLAG_ENABLED) == 0)
         return;
     if (m_EngineIndex == 0xffffffff)
@@ -462,7 +457,6 @@ void CGameLight::Tick(float dt)
     }
     else
     {
-        // No null test on the engine or the result.
         Transform const* const instance = DALib::g_Engine->GetInstanceTransform(
             m_EngineIndex);
         Transform world;
@@ -512,9 +506,8 @@ void CGameLight::LeaveSystem()
             if (afterDetach <= 0)
             {
                 GameLightCallDestroy(light);
-                // The original goes on with the destroyed light: it disables it again,
-                // releases it a second time and may relink and re-enable it. Here the walk
-                // moves on to the next light.
+                // The walk moves on to the next light (the original went on using the
+                // destroyed light).
                 light = next;
                 continue;
             }
@@ -524,8 +517,8 @@ void CGameLight::LeaveSystem()
         if (remaining <= 0)
         {
             GameLightCallDestroy(light);
-            // The original skips the relink only for exactly 0 and relinks a light whose count
-            // went negative after destroying it. Here no destroyed light is relinked.
+            // No destroyed light is relinked (the original relinked one whose count went
+            // negative).
             light = next;
             continue;
         }
@@ -623,14 +616,13 @@ void GameLightHeapShrink()
 // Retail: 0x00537ac0
 void CGameLight::AddRef()
 {
-    // No null test (every caller tests or dereferences the light first).
     ++m_RefCount;
 }
 
 // Retail: 0x00537ad0
 int CGameLight::Release()
 {
-    // At <= 0 the light is deleted; the new count returned. No null test.
+    // At <= 0 the light is deleted; the new count returned.
     int const next = m_RefCount - 1;
     m_RefCount = next;
     if (next <= 0)
@@ -663,7 +655,7 @@ void CGameLight::AnimDetach()
 void CGameLight::Load(INIReader* reader)
 {
     // Every value of the [LightSource] section goes to ReadValue (value string fetched before
-    // the key name, as in the original), then Enable.
+    // the key name), then Enable.
     while (reader->ReadValue())
     {
         char const* const value = reader->GetValueString();
