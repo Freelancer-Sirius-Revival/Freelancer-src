@@ -53,7 +53,6 @@ struct CThornComponent : ICompoundControl,
     Genresult DACOM_API QueryInterface(const char* iid, void** out) override;
     // ++m_RefCount.
     unsigned long DACOM_API AddRef() override;
-    // See the .cpp: the last release frees the memory without running the destructor.
     unsigned long DACOM_API Release() override;
 
     // --- ICompoundControl defaults -------------------------------------------------------------

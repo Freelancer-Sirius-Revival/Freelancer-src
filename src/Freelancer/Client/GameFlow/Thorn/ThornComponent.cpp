@@ -83,10 +83,6 @@ unsigned long DACOM_API CThornComponent::AddRef()
     return m_RefCount;
 }
 
-// A count of 0 is not decremented. At zero operator delete frees the block: the destructor
-// does not run, so the name copy (and a derived class's resources) is never released on
-// this path.
-// delete through the virtual destructor is the path that does run it.
 // Retail: 0x00450190
 unsigned long DACOM_API CThornComponent::Release()
 {
@@ -94,7 +90,7 @@ unsigned long DACOM_API CThornComponent::Release()
         --m_RefCount;
     if (m_RefCount != 0)
         return m_RefCount;
-    ::operator delete(static_cast<void*>(this));
+    delete this;
     return 0;
 }
 
