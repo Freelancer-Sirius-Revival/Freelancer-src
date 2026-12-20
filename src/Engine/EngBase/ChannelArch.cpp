@@ -238,6 +238,143 @@ void CChannelArchetypeObject::KeepPackedFrames()
     m_Frames = frames;
 }
 
+// The parts of DecompressFrames.
+namespace
+{
+    // The frame layout a channel's flags describe.
+    struct PackedLayout
+    {
+        bool Position;   // three floats
+        bool ZeroPos;    // no position stored, unpacked as zero
+        bool Quat;       // four floats
+        bool Ident;      // no orientation stored, unpacked as the identity
+        bool Comp3;      // three shorts: X, Y, Z of a unit quaternion
+        bool Axis;       // three shorts: a rotation axis scaled by the angle
+        bool Comp4;      // four shorts of a nearly unit quaternion
+
+        explicit PackedLayout(unsigned long flags)
+            : Position((flags & CHANNEL_FLAG_POSITION) != 0)
+            , ZeroPos((flags & CHANNEL_FLAG_ZERO_POS) != 0)
+            , Quat((flags & CHANNEL_FLAG_QUAT) != 0)
+            , Ident((flags & CHANNEL_FLAG_IDENT_QUAT) != 0)
+            , Comp3((flags & CHANNEL_FLAG_COMP_QUAT3) != 0)
+            , Axis((flags & CHANNEL_FLAG_COMP_AXIS) != 0)
+            , Comp4((flags & CHANNEL_FLAG_COMP_QUAT4) != 0)
+        {
+        }
+
+        bool HasPos() const { return Position || ZeroPos; }
+        bool HasQuat() const { return Quat || Ident || Comp3 || Axis || Comp4; }
+    };
+
+    // FATAL and false for flags the unpacker cannot expand: scalar data, or more than one form
+    // of the position or of the orientation.
+    bool CheckPackedFlags(unsigned long flags, const PackedLayout& layout)
+    {
+        if ((flags & (CHANNEL_FLAG_SCALAR | CHANNEL_FLAG_SCALAR_ONLY)) != 0)
+        {
+            FdumpAt(FDUMP_FATAL, __FILE__, __LINE__,
+                    "Cannot uncompress data other than vectors and quaternions");
+            return false;
+        }
+        if (layout.Position && layout.ZeroPos)
+        {
+            FdumpAt(FDUMP_FATAL, __FILE__, __LINE__,
+                    "Inconsistent specification for vector data");
+            return false;
+        }
+        const bool quat = layout.Quat;
+        const bool ident = layout.Ident;
+        const bool comp3 = layout.Comp3;
+        const bool axis = layout.Axis;
+        const bool comp4 = layout.Comp4;
+        const bool anyPacked = comp3 || axis || comp4;
+        if ((quat && ident) || ((quat || ident) && anyPacked) || (comp3 && axis) ||
+            (comp3 && comp4) || (axis && comp4))
+        {
+            FdumpAt(FDUMP_FATAL, __FILE__, __LINE__,
+                    "Inconsistent specification for quaternion data");
+            return false;
+        }
+        return true;
+    }
+
+    // Three shorts: W follows from the unit length.
+    void UnpackQuat3(const unsigned char*& src, unsigned char*& dst)
+    {
+        // X and Y stay on the FPU, Z is rounded to float.
+        const double x = ChannelUnpackShort(src);
+        const double y = ChannelUnpackShort(src + 2);
+        const float z = (float)(ChannelUnpackShort(src + 4));
+        src += 6;
+        const double sum = (double)z * (double)z + y * y + x * x;
+        const float sumStored = (float)sum;
+        double w = 0.0;
+        if (sum < 1.0)
+            w = std::sqrt(1.0 - (double)sumStored);
+        ChannelPutFloat(dst, (float)w);
+        ChannelPutFloat(dst, (float)x);
+        ChannelPutFloat(dst, (float)y);
+        ChannelPutFloat(dst, z);
+    }
+
+    // Three shorts: the rotation axis times the angle in half turns.
+    void UnpackAxis(const unsigned char*& src, unsigned char*& dst)
+    {
+        // Z is stored as float and the FPU value multiplied by it.
+        const double x = ChannelUnpackShort(src);
+        const double y = ChannelUnpackShort(src + 2);
+        const double zFull = ChannelUnpackShort(src + 4);
+        const float z = (float)zFull;
+        src += 6;
+        const double sum = zFull * (double)z + y * y + x * x;
+        if (sum > 0.0)
+        {
+            const double length = std::sqrt(sum);
+            const double sine = std::sin((double)PI_FLOAT * length * 0.5);
+            const float sineStored = (float)sine;
+            const float scale = (float)(sine / length);
+            const double w = std::sqrt(1.0 - (double)sineStored *
+                                                 (double)sineStored);
+            ChannelPutFloat(dst, (float)w);
+            ChannelPutFloat(dst, (float)(x * (double)scale));
+            ChannelPutFloat(dst, (float)(y * (double)scale));
+            ChannelPutFloat(dst, (float)((double)scale *
+                                                    (double)z));
+        }
+        else
+        {
+            ChannelPutFloat(dst, 1.0f);
+            ChannelPutFloat(dst, (float)x);
+            ChannelPutFloat(dst, (float)y);
+            ChannelPutFloat(dst, z);
+        }
+    }
+
+    // Four shorts, brought to unit length by one Newton step.
+    void UnpackQuat4(const unsigned char*& src, unsigned char*& dst)
+    {
+        // X and Y stay on the FPU, Z is rounded to float, W is stored as float and the FPU
+        // value multiplied by it. Only the first output uses the unrounded mid.
+        const double x = ChannelUnpackShort(src);
+        const double y = ChannelUnpackShort(src + 2);
+        const float z = (float)(ChannelUnpackShort(src + 4));
+        const double wFull = ChannelUnpackShort(src + 6);
+        const float w = (float)wFull;
+        src += 8;
+        const double sum = wFull * (double)w +
+                           (double)z * (double)z + y * y + x * x;
+        const double mid = (3.0 - sum) * 0.5;
+        const float midStored = (float)mid;
+        ChannelPutFloat(dst, (float)(mid * x));
+        ChannelPutFloat(dst, (float)((double)midStored * y));
+        ChannelPutFloat(dst, (float)((double)midStored *
+                                                (double)z));
+        ChannelPutFloat(dst, (float)((double)midStored *
+                                                (double)w));
+    }
+} // namespace
+
 // Expand the shared scratch data into a private block and update the flags and stride.
 // Retail: 0x0661db70
 void CChannelArchetypeObject::DecompressFrames()
@@ -245,39 +382,15 @@ void CChannelArchetypeObject::DecompressFrames()
     const unsigned long flags = this->m_Flags;
     if ((flags & (CHANNEL_FLAG_ZERO_POS | CHANNEL_FLAG_IDENT_QUAT | CHANNEL_FLAG_COMP_QUAT3 | CHANNEL_FLAG_COMP_AXIS)) == 0 && (flags & CHANNEL_FLAG_COMP_QUAT4) == 0)
         return;
-    if ((flags & (CHANNEL_FLAG_SCALAR | CHANNEL_FLAG_SCALAR_ONLY)) != 0)
+    const PackedLayout layout(flags);
+    if (!CheckPackedFlags(flags, layout))
     {
-        FdumpAt(FDUMP_FATAL, __FILE__, __LINE__,
-                "Cannot uncompress data other than vectors and quaternions");
         KeepPackedFrames();
         return;
     }
     const bool stamp = (double)m_SampleRate < 0.0;
-    const bool pos = (flags & CHANNEL_FLAG_POSITION) != 0;
-    const bool zeroPos = (flags & CHANNEL_FLAG_ZERO_POS) != 0;
-    const bool hasPos = pos || zeroPos;
-    if (pos && zeroPos)
-    {
-        FdumpAt(FDUMP_FATAL, __FILE__, __LINE__,
-                "Inconsistent specification for vector data");
-        KeepPackedFrames();
-        return;
-    }
-    const bool quat = (flags & CHANNEL_FLAG_QUAT) != 0;
-    const bool ident = (flags & CHANNEL_FLAG_IDENT_QUAT) != 0;
-    const bool comp3 = (flags & CHANNEL_FLAG_COMP_QUAT3) != 0;
-    const bool axis = (flags & CHANNEL_FLAG_COMP_AXIS) != 0;
-    const bool comp4 = (flags & CHANNEL_FLAG_COMP_QUAT4) != 0;
-    const bool hasQuat = quat || ident || comp3 || axis || comp4;
-    const bool anyPacked = comp3 || axis || comp4;
-    if ((quat && ident) || ((quat || ident) && anyPacked) || (comp3 && axis) ||
-        (comp3 && comp4) || (axis && comp4))
-    {
-        FdumpAt(FDUMP_FATAL, __FILE__, __LINE__,
-                "Inconsistent specification for quaternion data");
-        KeepPackedFrames();
-        return;
-    }
+    const bool hasPos = layout.HasPos();
+    const bool hasQuat = layout.HasQuat();
 
     unsigned long words = stamp ? 1 : 0;
     if (hasPos)
@@ -302,29 +415,21 @@ void CChannelArchetypeObject::DecompressFrames()
             ChannelPutDword(dst, src);
             src += 4;
         }
-        if (hasPos)
+        if (layout.Position)
         {
-            if (pos)
-            {
-                ChannelPutDword(dst, src);
-                ChannelPutDword(dst, src + 4);
-                ChannelPutDword(dst, src + 8);
-                src += 0xC;
-            }
-            else if (zeroPos)
-            {
-                ChannelPutFloat(dst, 0.0f);
-                ChannelPutFloat(dst, 0.0f);
-                ChannelPutFloat(dst, 0.0f);
-            }
-            else
-            {
-                FdumpAt(FDUMP_FATAL, __FILE__, __LINE__, "Cannot generate vector data");
-            }
+            ChannelPutDword(dst, src);
+            ChannelPutDword(dst, src + 4);
+            ChannelPutDword(dst, src + 8);
+            src += 0xC;
         }
-        if (!hasQuat)
-            continue;
-        if (quat)
+        else if (layout.ZeroPos)
+        {
+            ChannelPutFloat(dst, 0.0f);
+            ChannelPutFloat(dst, 0.0f);
+            ChannelPutFloat(dst, 0.0f);
+        }
+
+        if (layout.Quat)
         {
             ChannelPutDword(dst, src);
             ChannelPutDword(dst, src + 4);
@@ -332,86 +437,19 @@ void CChannelArchetypeObject::DecompressFrames()
             ChannelPutDword(dst, src + 0xC);
             src += 0x10;
         }
-        else if (ident)
+        else if (layout.Ident)
         {
             ChannelPutFloat(dst, 1.0f);
             ChannelPutFloat(dst, 0.0f);
             ChannelPutFloat(dst, 0.0f);
             ChannelPutFloat(dst, 0.0f);
         }
-        else if (comp3)
-        {
-            // X and Y stay on the FPU, Z is rounded to float.
-            const double x = ChannelUnpackShort(src);
-            const double y = ChannelUnpackShort(src + 2);
-            const float z = (float)(ChannelUnpackShort(src + 4));
-            src += 6;
-            const double sum = (double)z * (double)z + y * y + x * x;
-            const float sumStored = (float)sum;
-            double w = 0.0;
-            if (sum < 1.0)
-                w = std::sqrt(1.0 - (double)sumStored);
-            ChannelPutFloat(dst, (float)w);
-            ChannelPutFloat(dst, (float)x);
-            ChannelPutFloat(dst, (float)y);
-            ChannelPutFloat(dst, z);
-        }
-        else if (axis)
-        {
-            // Z is stored as float and the FPU value multiplied by it.
-            const double x = ChannelUnpackShort(src);
-            const double y = ChannelUnpackShort(src + 2);
-            const double zFull = ChannelUnpackShort(src + 4);
-            const float z = (float)zFull;
-            src += 6;
-            const double sum = zFull * (double)z + y * y + x * x;
-            if (sum > 0.0)
-            {
-                const double length = std::sqrt(sum);
-                const double sine = std::sin((double)PI_FLOAT * length * 0.5);
-                const float sineStored = (float)sine;
-                const float scale = (float)(sine / length);
-                const double w = std::sqrt(1.0 - (double)sineStored *
-                                                     (double)sineStored);
-                ChannelPutFloat(dst, (float)w);
-                ChannelPutFloat(dst, (float)(x * (double)scale));
-                ChannelPutFloat(dst, (float)(y * (double)scale));
-                ChannelPutFloat(dst, (float)((double)scale *
-                                                        (double)z));
-            }
-            else
-            {
-                ChannelPutFloat(dst, 1.0f);
-                ChannelPutFloat(dst, (float)x);
-                ChannelPutFloat(dst, (float)y);
-                ChannelPutFloat(dst, z);
-            }
-        }
-        else if (comp4)
-        {
-            // X and Y stay on the FPU, Z is rounded to float, W is stored as float and the FPU
-            // value multiplied by it. Only the first output uses the unrounded mid.
-            const double x = ChannelUnpackShort(src);
-            const double y = ChannelUnpackShort(src + 2);
-            const float z = (float)(ChannelUnpackShort(src + 4));
-            const double wFull = ChannelUnpackShort(src + 6);
-            const float w = (float)wFull;
-            src += 8;
-            const double sum = wFull * (double)w +
-                               (double)z * (double)z + y * y + x * x;
-            const double mid = (3.0 - sum) * 0.5;
-            const float midStored = (float)mid;
-            ChannelPutFloat(dst, (float)(mid * x));
-            ChannelPutFloat(dst, (float)((double)midStored * y));
-            ChannelPutFloat(dst, (float)((double)midStored *
-                                                    (double)z));
-            ChannelPutFloat(dst, (float)((double)midStored *
-                                                    (double)w));
-        }
-        else
-        {
-            FdumpAt(FDUMP_FATAL, __FILE__, __LINE__, "Cannot generate quaternion data");
-        }
+        else if (layout.Comp3)
+            UnpackQuat3(src, dst);
+        else if (layout.Axis)
+            UnpackAxis(src, dst);
+        else if (layout.Comp4)
+            UnpackQuat4(src, dst);
     }
     m_Frames = out;
 }

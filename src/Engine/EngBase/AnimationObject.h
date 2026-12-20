@@ -49,6 +49,13 @@ struct AnimNameEntry
 
     // Defined in Anim.cpp.
     void LoadScriptMaps(const char* name, IFileSystem* fileSystem);
+
+private:
+    // The steps of LoadScriptMaps (Anim.cpp).
+    void ReadRootHeight(IFileSystem* fileSystem, int findHandle, const char* fileName);
+    void LoadMapTrack(IFileSystem* mapFs, const char* mapName, float* bestDuration);
+
+public:
 };
 
 // The script's name map, keyed by CRC32 of the name and compared unsigned; every walk over it
@@ -131,6 +138,10 @@ struct MixerList
     // Drops what a finished blend faded from. A blend there is unwound (UnlinkParentBlend); a
     // leaf is marked CHANNEL_STATE_AT_END, leaves the list and is deleted.
     void DropOutgoing(CMixerNode* outer);
+    // The nodes head to tail, as a copy that survives changes to the list.
+    std::vector<CMixerNode*> Snapshot() const;
+    // Removes the nodes flagged with Remove.
+    void RemoveFlagged();
 };
 
 // A node of a mixer list; a new node is unlinked and kept.
@@ -212,6 +223,12 @@ struct CMixerBlend : CMixerNode
     void Evaluate(float* out, MixerStack* stack) override;
     void UpdateDeltaRate(float dt) override;
     Vector* SampleDisplacement(Vector* out, float dt) override;
+
+private:
+    // The two parts of Evaluate (Mixer.cpp).
+    void ApplyPoseCurve(float* out, unsigned long axis) const;
+    static void BlendOverlays(float* out, const struct CMixerOverlay* leftOverlay,
+                              const struct CMixerOverlay* rightOverlay, float weight);
 };
 
 // The value the target had when the first blend was attached, replayed as the bottom of the
@@ -448,6 +465,7 @@ public:
     // Does not read this.
     void MixerWalkPlayback(const ChannelBinding* desc, MixerList* list, float dt);
     void WalkDescMap(MixerDescMap* inner, float dt);
+    MixerDescMap::iterator FindOrAddList(CTypedChannel* typed);
     void MixerBlendAttach(CTypedChannel* typed, float duration, unsigned long flags);
     void MixerUnbindTyped(CTypedChannel* typed);
 

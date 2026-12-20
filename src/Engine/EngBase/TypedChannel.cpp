@@ -491,13 +491,134 @@ unsigned long CTypedChannel::Collect(float t0, float t1, unsigned long mode, flo
     return 1;
 }
 
+// An owner-driven channel: the owner poses it and answers for it.
+unsigned long CTypedChannel::TickOwner(float newTime)
+{
+    float* sampled = GetSampled();
+    IChannelOwner* owner = this->Owner;
+    return (unsigned long)(owner->Apply(
+        sampled, (unsigned long)((size_t)this),
+        BindDesc(), newTime));
+}
+
+// An event channel: the keys from OldTime to Time go to the sink.
+unsigned long CTypedChannel::DeliverEventKeys(float oldTime)
+{
+    const unsigned long KEY_CAPACITY = 0x40; // ChannelKeyBatch::Keys
+    float keys[KEY_CAPACITY][2];
+    unsigned long keyCount = 0;
+    const unsigned long result = Collect(oldTime, Time, COLLECT_INCLUDE_START | COLLECT_INCLUDE_END,
+                                         &keys[0][0], KEY_CAPACITY, &keyCount);
+    if (keyCount == 0)
+        return result;
+    IChannelSink* sink = BindOut.Sink;
+    if (sink == nullptr)
+        return result;
+    ChannelKeyBatch batch;
+    batch.Count = keyCount;
+    // Copies (count & 0x1FFFFFFF) * 2 floats.
+    std::memcpy(batch.Keys, keys, (keyCount & 0x1FFFFFFF) * 2 * sizeof(float));
+    sink->OnKeys((unsigned long)((size_t)this),
+                    BindOut.SinkContext,
+                    &batch);
+    return result;
+}
+
+// A looping channel ran off its end. An object channel is posed at its last frame and the sink
+// gets that pose; then the channel is rebound at the start it wraps back to, Frac into the
+// next length.
+void CTypedChannel::WrapLoop(float dt, float duration, float frac, unsigned long loop)
+{
+    // The applied pose (orientation, then position) and the matrix QuaternionToMatrix
+    // writes, which is copied over the orientation.
+    Transform frame;
+    Matrix rebuilt;
+    if (BindOut.Kind == BIND_KIND_OBJECT)
+    {
+        const unsigned char last = Rate < 0.0f ? 0 : 1;
+        const unsigned char* frameData = nullptr;
+        Archetype->GetFrame(last, &frameData);
+        Apply(
+            (const float*)frameData,
+            (const float*)frameData,
+            (double)dt);
+        // The applied pose is read as if the channel were a CPosQuatTypedChannel,
+        // whatever its class.
+        CPosQuatTypedChannel* pose = static_cast<CPosQuatTypedChannel*>(this);
+        frame.translation = pose->GetAppliedPos();
+        CI3DMathEngine* math = Acquire3DMathEngine();
+        math->QuaternionToMatrix(rebuilt, pose->GetAppliedQuat());
+        frame.rotation = rebuilt;
+        IChannelSink* sink = BindOut.Sink;
+        if (sink != nullptr)
+        {
+            sink->OnLoop((unsigned long)((size_t)this),
+                             &frame,
+                             BindOut.SinkContext);
+        }
+    }
+    // Rebind at the start the channel wraps back to.
+    float startTime = 0.0f;
+    if (Rate < 0.0f)
+        startTime = duration;
+    ChannelPlayHeader header;
+    header.StartTime = startTime;
+    header.LoopFlags = loop;
+    header.Rate = Rate;
+    header.BlendDuration = 0.0f;
+    BitCopy(header.Scale, Scale); // may hold a SetUser dword
+    header.TranslationScale = TranslationScale;
+    header.PlayTransform = BindOut.Kind == BIND_KIND_OBJECT ? &frame : nullptr;
+    BindHeader(&header);
+    // Rate >= 0 or unordered takes Frac.
+    if (duration != 0.0f)
+    {
+        if (Rate < 0.0f)
+            Time = (float)((double)duration - frac);
+        else
+            Time = frac;
+    }
+}
+
+// A ping-pong channel ran off its end: rebound Frac into the next length, in the reverse
+// direction after an even number of whole lengths.
+void CTypedChannel::WrapPingPong(float duration, float frac, unsigned long wraps,
+                                 unsigned long loop)
+{
+    float newRate = Rate;
+    if ((wraps & 1) == 0)
+        newRate = -newRate;
+    float startTime = frac;
+    if (newRate < 0.0f)
+        startTime = (float)((double)duration - frac);
+    ChannelPlayHeader header;
+    header.StartTime = startTime;
+    header.LoopFlags = loop;
+    header.Rate = newRate;
+    header.BlendDuration = 0.0f;
+    BitCopy(header.Scale, Scale); // may hold a SetUser dword
+    header.TranslationScale = TranslationScale;
+    header.PlayTransform = nullptr;
+    BindHeader(&header);
+}
+
+// A channel that does not repeat stops at the end it ran off. Answers 1 unless something has
+// posed it since.
+unsigned long CTypedChannel::StopAtEnd(float duration)
+{
+    Time = Rate < 0.0f ? 0.0f : duration;
+    PlayFlags |= CHANNEL_STATE_AT_END;
+    if ((PlayFlags & CHANNEL_STATE_POSE_APPLIED) == 0)
+        return 1;
+    return 0;
+}
+
 // Advance the channel by Dt * Rate and pose it. Answers 1
 // when a non-looping channel has run off its end this tick and nothing has posed it since
 // (CHANNEL_STATE_POSE_APPLIED clear); an owner-driven channel answers whatever its owner does.
 // Retail: 0x0661b420
 unsigned long CTypedChannel::Tick(float dt)
 {
-    unsigned long result = 0;
     PlayFlags |= CHANNEL_STATE_TICKED;
     if ((PlayFlags & (CHANNEL_STATE_POSE_APPLIED | CHANNEL_STATE_AT_END)) != 0)
         return 0;
@@ -507,38 +628,14 @@ unsigned long CTypedChannel::Tick(float dt)
     Time = newTime;
 
     if (this->Owner != nullptr)
-    {
-        float* sampled = GetSampled();
-        IChannelOwner* owner = this->Owner;
-        return (unsigned long)(owner->Apply(
-            sampled, (unsigned long)((size_t)this),
-            BindDesc(), newTime));
-    }
+        return TickOwner(newTime);
 
     unsigned long flags = 0;
     Archetype->GetFlags(&flags);
     if (flags == CHANNEL_FLAG_SCALAR_ONLY)
-    {
-        const unsigned long KEY_CAPACITY = 0x40; // ChannelKeyBatch::Keys
-        float keys[KEY_CAPACITY][2];
-        unsigned long keyCount = 0;
-        result = Collect(oldTime, Time, COLLECT_INCLUDE_START | COLLECT_INCLUDE_END,
-                         &keys[0][0], KEY_CAPACITY, &keyCount);
-        if (keyCount == 0)
-            return result;
-        IChannelSink* sink = BindOut.Sink;
-        if (sink == nullptr)
-            return result;
-        ChannelKeyBatch batch;
-        batch.Count = keyCount;
-        // Copies (count & 0x1FFFFFFF) * 2 floats.
-        std::memcpy(batch.Keys, keys, (keyCount & 0x1FFFFFFF) * 2 * sizeof(float));
-        sink->OnKeys((unsigned long)((size_t)this),
-                        BindOut.SinkContext,
-                        &batch);
-        return result;
-    }
+        return DeliverEventKeys(oldTime);
 
+    unsigned long result = 0;
     float duration = 0.0f;
     Archetype->GetDuration(&duration);
     // Rate >= 0 and unordered take Duration - Time.
@@ -560,82 +657,12 @@ unsigned long CTypedChannel::Tick(float dt)
         const float frac = (float)(std::fabs(remaining) -
                                               (double)wraps * duration);
         const unsigned long loop = LoopFlags;
-        ChannelPlayHeader header;
         if ((loop & LOOP_FLAG_LOOP) != 0)
-        {
-            // The applied pose (orientation, then position) and the matrix QuaternionToMatrix
-            // writes, which is copied over the orientation.
-            Transform frame;
-            Matrix rebuilt;
-            if (BindOut.Kind == BIND_KIND_OBJECT)
-            {
-                const unsigned char last = Rate < 0.0f ? 0 : 1;
-                const unsigned char* frameData = nullptr;
-                Archetype->GetFrame(last, &frameData);
-                Apply(
-                    (const float*)frameData,
-                    (const float*)frameData,
-                    (double)dt);
-                // The applied pose is read as if the channel were a CPosQuatTypedChannel,
-                // whatever its class.
-                CPosQuatTypedChannel* pose = static_cast<CPosQuatTypedChannel*>(this);
-                frame.translation = pose->GetAppliedPos();
-                CI3DMathEngine* math = Acquire3DMathEngine();
-                math->QuaternionToMatrix(rebuilt, pose->GetAppliedQuat());
-                frame.rotation = rebuilt;
-                IChannelSink* sink = BindOut.Sink;
-                if (sink != nullptr)
-                {
-                    sink->OnLoop((unsigned long)((size_t)this),
-                                     &frame,
-                                     BindOut.SinkContext);
-                }
-            }
-            // Rebind at the start the channel wraps back to.
-            float startTime = 0.0f;
-            if (Rate < 0.0f)
-                startTime = duration;
-            header.StartTime = startTime;
-            header.LoopFlags = loop;
-            header.Rate = Rate;
-            header.BlendDuration = 0.0f;
-            BitCopy(header.Scale, Scale); // may hold a SetUser dword
-            header.TranslationScale = TranslationScale;
-            header.PlayTransform = BindOut.Kind == BIND_KIND_OBJECT ? &frame : nullptr;
-            BindHeader(&header);
-            // Rate >= 0 or unordered takes Frac.
-            if (duration != 0.0f)
-            {
-                if (Rate < 0.0f)
-                    Time = (float)((double)duration - frac);
-                else
-                    Time = frac;
-            }
-        }
+            WrapLoop(dt, duration, frac, loop);
         else if ((loop & LOOP_FLAG_PING_PONG) != 0)
-        {
-            float newRate = Rate;
-            if ((wraps & 1) == 0)
-                newRate = -newRate;
-            float startTime = frac;
-            if (newRate < 0.0f)
-                startTime = (float)((double)duration - frac);
-            header.StartTime = startTime;
-            header.LoopFlags = loop;
-            header.Rate = newRate;
-            header.BlendDuration = 0.0f;
-            BitCopy(header.Scale, Scale); // may hold a SetUser dword
-            header.TranslationScale = TranslationScale;
-            header.PlayTransform = nullptr;
-            BindHeader(&header);
-        }
+            WrapPingPong(duration, frac, wraps, loop);
         else
-        {
-            Time = Rate < 0.0f ? 0.0f : duration;
-            PlayFlags |= CHANNEL_STATE_AT_END;
-            if ((PlayFlags & CHANNEL_STATE_POSE_APPLIED) == 0)
-                result = 1;
-        }
+            result = StopAtEnd(duration);
     }
 
     const unsigned char* left = nullptr;

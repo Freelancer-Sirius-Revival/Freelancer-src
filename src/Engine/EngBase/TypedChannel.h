@@ -60,6 +60,16 @@ struct CTypedChannel
     void ApplyFromArchetype();
     unsigned long Tick(float dt);
 
+private:
+    // The steps of Tick (TypedChannel.cpp).
+    unsigned long TickOwner(float newTime);
+    unsigned long DeliverEventKeys(float oldTime);
+    void WrapLoop(float dt, float duration, float frac, unsigned long loop);
+    void WrapPingPong(float duration, float frac, unsigned long wraps, unsigned long loop);
+    unsigned long StopAtEnd(float duration);
+
+public:
+
     // Defined in TypedChannel.cpp.
     unsigned long DACOM_API TimePlayable(const float* time);
 

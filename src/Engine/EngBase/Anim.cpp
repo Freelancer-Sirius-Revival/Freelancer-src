@@ -111,6 +111,55 @@ namespace
     unsigned long s_EventMapLength = 0;
 } // namespace
 
+// The "Root height" file of the script: one float.
+void AnimNameEntry::ReadRootHeight(IFileSystem* fileSystem, int findHandle, const char* fileName)
+{
+    FileSystemDesc desc;
+    desc.Init(fileName, NAME_FILE_SYSTEM);
+    desc.FindHandle = (unsigned long)findHandle;
+    const int handle = fileSystem->OpenByDesc(&desc);
+    if (handle == -1)
+        return;
+    unsigned long bytesRead = 0;
+    fileSystem->Read((unsigned long)handle, &RootHeight, 4, &bytesRead, 0);
+    fileSystem->CloseFile((unsigned long)handle);
+    HasRootHeight = 1;
+}
+
+// A Joint map or Object map directory becomes a track; any other name gives a track without a
+// channel. The track's channel becomes the longest if it is longer than BestDuration.
+void AnimNameEntry::LoadMapTrack(IFileSystem* mapFs, const char* mapName, float* bestDuration)
+{
+    Tracks.resize(Tracks.size() + 1, AnimTrack());
+    AnimTrack* track = &Tracks.back();
+    if (std::strncmp(mapName, NAME_JOINT_MAP, s_JointMapLength) == 0)
+    {
+        track->ParentCRC = ReadUTFNameCRC(mapFs, NAME_PARENT_NAME, &track->ParentName);
+        track->ChildCRC = ReadUTFNameCRC(mapFs, NAME_CHILD_NAME, &track->ChildName);
+        track->LoadChannelNode(mapFs);
+    }
+    else if (std::strncmp(mapName, NAME_OBJECT_MAP, s_ObjectMapLength) == 0)
+    {
+        track->ParentCRC = ReadUTFNameCRC(mapFs, NAME_PARENT_NAME, &track->ParentName);
+        track->LoadChannelNode(mapFs);
+    }
+    if (track->Channel == nullptr)
+        return;
+    float duration;
+    track->Channel->GetDuration(&duration);
+    if (*bestDuration < duration)
+    {
+        if (LongestChannel != nullptr)
+        {
+            LongestChannel->Release();
+            LongestChannel = nullptr;
+        }
+        LongestChannel = track->Channel;
+        LongestChannel->AddRef();
+        *bestDuration = duration;
+    }
+}
+
 // Retain the longest channel for duration queries. The first channel wins ties.
 // Retail: 0x06611440
 void AnimNameEntry::LoadScriptMaps(const char* scriptName, IFileSystem* fileSystem)
@@ -126,18 +175,8 @@ void AnimNameEntry::LoadScriptMaps(const char* scriptName, IFileSystem* fileSyst
     {
         if ((findData.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) == 0)
         {
-            if (std::strcmp(findData.cFileName, NAME_ROOT_HEIGHT) != 0)
-                continue;
-            FileSystemDesc desc;
-            desc.Init(findData.cFileName, NAME_FILE_SYSTEM);
-            desc.FindHandle = (unsigned long)findHandle;
-            const int handle = fileSystem->OpenByDesc(&desc);
-            if (handle == -1)
-                continue;
-            unsigned long bytesRead = 0;
-            fileSystem->Read((unsigned long)handle, &RootHeight, 4, &bytesRead, 0);
-            fileSystem->CloseFile((unsigned long)handle);
-            HasRootHeight = 1;
+            if (std::strcmp(findData.cFileName, NAME_ROOT_HEIGHT) == 0)
+                ReadRootHeight(fileSystem, findHandle, findData.cFileName);
             continue;
         }
         if (findData.cFileName[0] == '.')
@@ -148,37 +187,7 @@ void AnimNameEntry::LoadScriptMaps(const char* scriptName, IFileSystem* fileSyst
         IFileSystem* mapFs = nullptr;
         fileSystem->CreateInstance(&desc, (void**)&mapFs);
         if (std::strncmp(findData.cFileName, NAME_EVENT_MAP, s_EventMapLength) != 0)
-        {
-            Tracks.resize(Tracks.size() + 1, AnimTrack());
-            AnimTrack* track = &Tracks.back();
-            if (std::strncmp(findData.cFileName, NAME_JOINT_MAP, s_JointMapLength) == 0)
-            {
-                track->ParentCRC = ReadUTFNameCRC(mapFs, NAME_PARENT_NAME, &track->ParentName);
-                track->ChildCRC = ReadUTFNameCRC(mapFs, NAME_CHILD_NAME, &track->ChildName);
-                track->LoadChannelNode(mapFs);
-            }
-            else if (std::strncmp(findData.cFileName, NAME_OBJECT_MAP, s_ObjectMapLength) == 0)
-            {
-                track->ParentCRC = ReadUTFNameCRC(mapFs, NAME_PARENT_NAME, &track->ParentName);
-                track->LoadChannelNode(mapFs);
-            }
-            if (track->Channel != nullptr)
-            {
-                float duration;
-                track->Channel->GetDuration(&duration);
-                if (bestDuration < duration)
-                {
-                    if (LongestChannel != nullptr)
-                    {
-                        LongestChannel->Release();
-                        LongestChannel = nullptr;
-                    }
-                    LongestChannel = track->Channel;
-                    LongestChannel->AddRef();
-                    bestDuration = duration;
-                }
-            }
-        }
+            LoadMapTrack(mapFs, findData.cFileName, &bestDuration);
         if (mapFs != nullptr)
             mapFs->Release();
     } while (fileSystem->FindNext((unsigned long)findHandle,
