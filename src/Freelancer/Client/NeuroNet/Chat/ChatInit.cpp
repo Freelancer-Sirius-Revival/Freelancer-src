@@ -32,12 +32,12 @@
 #include <string>
 #include <string.h>
 
-const ChatID CHAT_ID_GROUP(0x00010003);
-const ChatID CHAT_ID_LOCAL(0x00010002);
-const ChatID CHAT_ID_SYSTEM(0x00010001);
-const ChatID CHAT_ID_UNIVERSE(0x00010000);
+const ChatID CHAT_ID_GROUP(ChatChannelTable::CHANNEL | 3);
+const ChatID CHAT_ID_LOCAL(ChatChannelTable::CHANNEL | 2);
+const ChatID CHAT_ID_SYSTEM(ChatChannelTable::CHANNEL | 1);
+const ChatID CHAT_ID_UNIVERSE(ChatChannelTable::CHANNEL | 0);
 const ChatID CHAT_ID_NONE(0x00000000);
-const ChatID CHAT_ID_GROUP_INVITE(0x00010004);
+const ChatID CHAT_ID_GROUP_INVITE(ChatChannelTable::CHANNEL | 4);
 
 ChatID g_ChatInputTarget;
 
@@ -53,7 +53,7 @@ namespace
     // ([Chat] history_lines of decomp_extended.ini).
     int s_ChatHistoryLines = 127;
     // The recent chat on screen: the most messages it shows and how long a message stays.
-    int s_ChatRecentLines = 0x20 + 1;
+    int s_ChatRecentLines = 33;
     int s_ChatDisplayTimeMs = 10000;
     // The notices posted when a player joins or leaves the server.
     bool s_ShowNewPlayerMessages = true;
@@ -142,11 +142,20 @@ namespace
     TextRenderAttributes s_ChatStyleAttrs_686c = {0xe0c38728};
     TextRenderAttributes s_ChatStyleAttrsCardTitle = {0xe0c38701};
 
+    // The flags byte of TextRenderAttributes::Packed, and the shift of the RGB colour above it.
+    constexpr unsigned long TEXT_ATTRS_FLAGS = 0xff;
+    constexpr int TEXT_ATTRS_COLOUR_SHIFT = 8;
+    // The colour bytes of a PackRGBA value, without its alpha byte.
+    constexpr unsigned long PACKED_RGB = 0x00ffffff;
+    // The CTRANode mask that sets every attribute.
+    constexpr unsigned ALL_TEXT_ATTRS = 0xffffffff;
+
     // ChatRegisterTextStyles' colour copy: bytes 0..2 of a palette colour into bytes 1..3 of the
     // attributes; the flags byte stays.
     void ChatStyleTakeColor(TextRenderAttributes& attrs, ColorRGBA8 const& colour)
     {
-        attrs.Packed = (attrs.Packed & 0xff) | ((PackRGBA(colour) & 0x00ffffff) << 8);
+        attrs.Packed = (attrs.Packed & TEXT_ATTRS_FLAGS) |
+                       ((PackRGBA(colour) & PACKED_RGB) << TEXT_ATTRS_COLOUR_SHIFT);
     }
 } // namespace
 
@@ -195,7 +204,7 @@ void ChatRegisterTextStyles()
     {
         TextRenderAttributes attrs;
         attrs.Packed = 0xe0c38708;
-        CTRANode tra(attrs, 0xffffffff, 0);
+        CTRANode tra(attrs, ALL_TEXT_ATTRS, 0);
         RdlAppendClone(style, tra);
     }
     {
@@ -399,7 +408,7 @@ void ChatChannelTable::RemovePlayerChannels()
     while (it != Names.end())
     {
         unsigned const key = it->first;
-        if (((key >> 16) & 0xff) != 0 || key == CHAT_ID_NONE.ID)
+        if (((key >> CHANNEL_SHIFT) & CHANNEL_BYTE) != 0 || key == CHAT_ID_NONE.ID)
         {
             ++it;
             continue;

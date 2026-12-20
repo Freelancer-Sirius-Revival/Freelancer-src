@@ -37,6 +37,16 @@ public:
         ChatID ChatChannel;     // the row's chat target
     };
 
+    // The private list's columns, which are also its sort columns.
+    enum PrivateColumn : unsigned
+    {
+        PRIVATE_COLUMN_NAME = 0,
+        PRIVATE_COLUMN_GROUP = 1,
+        PRIVATE_COLUMN_RANK = 2,
+        PRIVATE_COLUMN_SYSTEM = 3,
+        PRIVATE_COLUMNS = 4
+    };
+
     CChatControl();
     ~CChatControl() override;
 
@@ -63,14 +73,14 @@ private:
     RenderDisplayList m_BroadcastTitleText;
     RenderDisplayList m_PrivateTitleText;
     RenderDisplayList m_NoneText;
-    RenderDisplayList m_Headers[4];
+    RenderDisplayList m_Headers[PRIVATE_COLUMNS];
     CTextRenderContext::CTextImage* m_GroupColorImage;
     CTextRenderContext::CTextImage* m_SystemColorImage;
     CTextRenderContext::CTextImage* m_InactiveColorImage;
     CTextRenderContext::CTextImage* m_UpPipImage;
     CTextRenderContext::CTextImage* m_DownPipImage;
     unsigned m_SortColumn;
-    unsigned char m_SortAscending[4];         // non-zero: the ascending comparators
+    unsigned char m_SortAscending[PRIVATE_COLUMNS]; // non-zero: the ascending comparators
     ChatChannelTable* m_Table;
     CMsgWin* m_HistoryDisplay;
     CRichTextWin* m_HistoryTitle;

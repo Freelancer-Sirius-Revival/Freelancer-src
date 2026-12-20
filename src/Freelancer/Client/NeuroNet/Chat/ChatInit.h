@@ -129,6 +129,11 @@ public:
     // NextTarget walks depend on that order.
     typedef std::map<unsigned, RenderDisplayList*, std::greater<unsigned> > NameMap;
 
+    // Byte 2 of ChatID::ID: CHANNEL in a channel's id, zero in a player's.
+    static constexpr unsigned CHANNEL_SHIFT = 16;
+    static constexpr unsigned CHANNEL_BYTE = 0xff;
+    static constexpr unsigned CHANNEL = 1u << CHANNEL_SHIFT;
+
     ChatChannelTable();
     ~ChatChannelTable();
 

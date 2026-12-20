@@ -28,6 +28,23 @@
 
 CWinfactory<CChatControl> g_ChatControlFactory("ChatControl");
 
+// Constants local to this file.
+namespace
+{
+    // The table rows of the two lists. The private list shows a header row, then a name row and
+    // a detail row per player.
+    constexpr unsigned BROADCAST_ROWS = 2;
+    constexpr unsigned PRIVATE_ROWS = 11;
+    constexpr unsigned PRIVATE_ROWS_PER_PLAYER = 2;
+    // WIN_MSG_PRESS' param3: the pressed cell's row in the high word, its column in the low word.
+    constexpr unsigned PRESS_COLUMN_MASK = 0xffff;
+    constexpr unsigned PRESS_ROW_MASK = 0xffff0000;
+    // The broadcast list's height in the panel; its title sits a title height above it, as the
+    // other titles do.
+    constexpr float CHAT_BROADCAST_Y = 0.215f;
+    constexpr float CHAT_TITLE_HEIGHT = 0.03f;
+} // namespace
+
 // Types and helpers local to this file.
 namespace
 {
@@ -74,9 +91,9 @@ namespace
     DecompExtended::Registration s_ChatPanelKeysRegistration(CHAT_PANEL_KEYS);
 
     // The column header IDS, in column order.
-    unsigned const CHAT_HEADER_IDS[4] = {0x6002eu, 0x6002du, 0x6002fu, 0x60030u};
+    unsigned const CHAT_HEADER_IDS[CChatControl::PRIVATE_COLUMNS] = {0x6002eu, 0x6002du, 0x6002fu, 0x60030u};
     // The private list's first four column edges.
-    float const CHAT_PRIVATE_COLUMN_EDGES[4] = {0.0f, 0.086143f, 0.163329f, 0.234f};
+    float const CHAT_PRIVATE_COLUMN_EDGES[CChatControl::PRIVATE_COLUMNS] = {0.0f, 0.086143f, 0.163329f, 0.234f};
     wchar_t const CHAT_GAP[] = L"  ";
 
     // The zero record both lists fall back to when a name has no player info.
@@ -95,7 +112,7 @@ namespace
 
     bool ChatKeyIsChannel(unsigned key)
     {
-        return ((key >> 16) & 0xff) != 0;
+        return ((key >> ChatChannelTable::CHANNEL_SHIFT) & ChatChannelTable::CHANNEL_BYTE) != 0;
     }
 
     // The qsort comparators. Entries are ChatControlEntry.
@@ -171,9 +188,9 @@ namespace
     typedef int(__cdecl* ChatCompareFn)(void const*, void const*);
 
     // The comparators by sort column: ascending for a non-zero direction byte, descending for zero.
-    ChatCompareFn const CHAT_COMPARE_ASC[4] = {ChatCompareNameAsc, ChatCompareGroupAsc,
+    ChatCompareFn const CHAT_COMPARE_ASC[CChatControl::PRIVATE_COLUMNS] = {ChatCompareNameAsc, ChatCompareGroupAsc,
                                                ChatCompareRankAsc, ChatCompareSystemAsc};
-    ChatCompareFn const CHAT_COMPARE_DESC[4] = {ChatCompareNameDesc, ChatCompareGroupDesc,
+    ChatCompareFn const CHAT_COMPARE_DESC[CChatControl::PRIVATE_COLUMNS] = {ChatCompareNameDesc, ChatCompareGroupDesc,
                                                 ChatCompareRankDesc, ChatCompareSystemDesc};
 
     // Retail: 0x004650f0
@@ -225,7 +242,7 @@ CChatControl::CChatControl()
     , m_InactiveColorImage(nullptr)
     , m_UpPipImage(nullptr)
     , m_DownPipImage(nullptr)
-    , m_SortColumn(1)
+    , m_SortColumn(PRIVATE_COLUMN_GROUP)
     , m_Table(nullptr)
     , m_HistoryDisplay(nullptr)
     , m_HistoryTitle(nullptr)
@@ -276,7 +293,7 @@ bool CChatControl::Create(CWin3D* newParent, void* data)
     LoadIDsTextIntoRdl(IDS_MP_NONE, m_NoneText, L"DEBUG - None");
 
     // The headers have no debug fallback.
-    for (unsigned column = 0; column < 4; ++column)
+    for (unsigned column = 0; column < PRIVATE_COLUMNS; ++column)
     {
         if (LoadIDsIntoRdl(CHAT_HEADER_IDS[column], m_Headers[column]))
             RdlRemoveLastParagraph(m_Headers[column]);
@@ -311,14 +328,14 @@ bool CChatControl::Create(CWin3D* newParent, void* data)
         UIPayloadTable payload;
         payload.Right = s_ChatBroadcastWidth;
         payload.Bottom = 0.05f;
-        payload.RowCount = 2;
+        payload.RowCount = BROADCAST_ROWS;
         payload.ColumnCount = 1;
         m_BroadcastList = static_cast<CUIScrollTable*>(
             WinFactoryCreate("BroadcastList", "UIScrollTable", this, &payload));
     }
     if (m_BroadcastList != nullptr)
     {
-        Vector const attachOffset = {s_ChatBroadcastX, 0.215f, 0.0f};
+        Vector const attachOffset = {s_ChatBroadcastX, CHAT_BROADCAST_Y, 0.0f};
         m_BroadcastList->SetAttachOffset(&attachOffset);
         m_BroadcastList->SetFrameColor(g_HUDChromeColorRGBA);
         m_BroadcastList->SetResizable(false, false);
@@ -329,15 +346,15 @@ bool CChatControl::Create(CWin3D* newParent, void* data)
         m_BroadcastList->SetToolTipEnabled(true);
         m_BroadcastList->SetScrollBarGap(m_BroadcastList->GetScrollBarGap() * 4.0f);
         m_BroadcastList->SetCallback(ChatControlBroadcastCallback, this);
-        ChatControlSeedRowPayloads(m_BroadcastList, 2);
+        ChatControlSeedRowPayloads(m_BroadcastList, BROADCAST_ROWS);
     }
 
     {
         UIPayloadTable payload;
         payload.Right = s_ChatPrivateWidth;
         payload.Bottom = 0.235f;
-        payload.RowCount = 11;
-        payload.ColumnCount = 4;
+        payload.RowCount = PRIVATE_ROWS;
+        payload.ColumnCount = PRIVATE_COLUMNS;
         m_PrivateList = static_cast<CUIScrollTable*>(
             WinFactoryCreate("PrivateList", "UIScrollTable", this, &payload));
     }
@@ -357,11 +374,11 @@ bool CChatControl::Create(CWin3D* newParent, void* data)
         m_PrivateList->SetToolTipEnabled(true);
         m_PrivateList->SetScrollBarGap(m_PrivateList->GetScrollBarGap() * 4.0f);
         m_PrivateList->SetCallback(ChatControlPrivateCallback, this);
-        ChatControlSeedRowPayloads(m_PrivateList, 11);
+        ChatControlSeedRowPayloads(m_PrivateList, PRIVATE_ROWS);
 
         UIFastTableEdges edges;
         m_PrivateList->GetEdges(&edges);
-        for (unsigned column = 0; column < 4; ++column)
+        for (unsigned column = 0; column < PRIVATE_COLUMNS; ++column)
             edges.Cols[column] = CHAT_PRIVATE_COLUMN_EDGES[column];
         m_PrivateList->SetEdges(&edges);
     }
@@ -376,24 +393,24 @@ bool CChatControl::Create(CWin3D* newParent, void* data)
     m_InactiveColorImage =
         m_PrivateList->GetDeviceTRC()->CreateImage("interface\\intro\\images\\InactiveColor.bmp");
 
-    // The three titles sit 0.03 above their panels.
+    // The three titles sit a title height above their panels.
     {
-        Vector const attachOffset = {s_ChatBroadcastX, 0.03f + 0.215f, 0.0f};
-        m_BroadcastTitle = CreateRichTextWin("BroadcastTitle", 0.35f, 0.03f, &attachOffset,
+        Vector const attachOffset = {s_ChatBroadcastX, CHAT_TITLE_HEIGHT + CHAT_BROADCAST_Y, 0.0f};
+        m_BroadcastTitle = CreateRichTextWin("BroadcastTitle", 0.35f, CHAT_TITLE_HEIGHT, &attachOffset,
                                              RICH_TEXT_NO_AUTO_SCROLLBAR);
         CRDLRefNode ref(m_BroadcastTitleText);
         m_BroadcastTitle->AppendNode(ref);
     }
     {
-        Vector const attachOffset = {-0.05f, 0.03f + s_ChatHistoryY, 0.0f};
-        m_HistoryTitle = CreateRichTextWin("HistoryTitle", 0.35f, 0.03f, &attachOffset,
+        Vector const attachOffset = {-0.05f, CHAT_TITLE_HEIGHT + s_ChatHistoryY, 0.0f};
+        m_HistoryTitle = CreateRichTextWin("HistoryTitle", 0.35f, CHAT_TITLE_HEIGHT, &attachOffset,
                                            RICH_TEXT_NO_AUTO_SCROLLBAR);
         CRDLRefNode ref(m_HistoryTitleText);
         m_HistoryTitle->AppendNode(ref);
     }
     {
-        Vector const attachOffset = {s_ChatPrivateX, 0.03f + s_ChatPrivateY, 0.0f};
-        m_PrivateTitle = CreateRichTextWin("PrivateTitle", 0.35f, 0.03f, &attachOffset,
+        Vector const attachOffset = {s_ChatPrivateX, CHAT_TITLE_HEIGHT + s_ChatPrivateY, 0.0f};
+        m_PrivateTitle = CreateRichTextWin("PrivateTitle", 0.35f, CHAT_TITLE_HEIGHT, &attachOffset,
                                            RICH_TEXT_NO_AUTO_SCROLLBAR);
         CRDLRefNode ref(m_PrivateTitleText);
         m_PrivateTitle->AppendNode(ref);
@@ -455,7 +472,7 @@ void CChatControl::RefreshCounts()
                 ++players;
         }
     }
-    m_PrivateList->SetItemCount(players * 2, 1);
+    m_PrivateList->SetItemCount(players * PRIVATE_ROWS_PER_PLAYER, 1);
     m_BroadcastList->SetItemCount(channels, 0);
 }
 
@@ -657,7 +674,7 @@ void CChatControl::RenderPrivateRow(unsigned row, ChatControlEntry const* entry,
         m_PrivateList->SetCellSpanToEnd(row, 0, true);
         m_PrivateList->InvalidateCell(row, 0);
     }
-    for (unsigned column = 1; column < 4; ++column)
+    for (unsigned column = PRIVATE_COLUMN_GROUP; column < PRIVATE_COLUMNS; ++column)
     {
         if (m_PrivateList->GetCell(row, column, &cell))
             RdlClear(cell->Source);
@@ -685,8 +702,8 @@ void CChatControl::RenderPrivateRow(unsigned row, ChatControlEntry const* entry,
                                                              : TEXT_STYLE_ROW_DETAIL);
     wchar_t buffer[64];
 
-    // Column 1 -- GroupID, or the "None" text when zero.
-    if (m_PrivateList->GetCell(detail, 1, &cell))
+    // The group column -- GroupID, or the "None" text when zero.
+    if (m_PrivateList->GetCell(detail, PRIVATE_COLUMN_GROUP, &cell))
     {
         RenderDisplayList& text = cell->Source;
         RdlClear(text);
@@ -709,11 +726,11 @@ void CChatControl::RenderPrivateRow(unsigned row, ChatControlEntry const* entry,
             CRDLRefNode none(m_NoneText);
             RdlAppendClone(text, none);
         }
-        m_PrivateList->SetCellSpanToEnd(detail, 1, false);
-        m_PrivateList->InvalidateCell(detail, 1);
+        m_PrivateList->SetCellSpanToEnd(detail, PRIVATE_COLUMN_GROUP, false);
+        m_PrivateList->InvalidateCell(detail, PRIVATE_COLUMN_GROUP);
     }
-    // Column 2 -- the rank.
-    if (m_PrivateList->GetCell(detail, 2, &cell))
+    // The rank column.
+    if (m_PrivateList->GetCell(detail, PRIVATE_COLUMN_RANK, &cell))
     {
         RenderDisplayList& text = cell->Source;
         RdlClear(text);
@@ -730,11 +747,11 @@ void CChatControl::RenderPrivateRow(unsigned row, ChatControlEntry const* entry,
             CTextNode value(buffer, -1);
             RdlAppendClone(text, value);
         }
-        m_PrivateList->SetCellSpanToEnd(detail, 2, false);
-        m_PrivateList->InvalidateCell(detail, 2);
+        m_PrivateList->SetCellSpanToEnd(detail, PRIVATE_COLUMN_RANK, false);
+        m_PrivateList->InvalidateCell(detail, PRIVATE_COLUMN_RANK);
     }
-    // Column 3 -- the system name, only while g_ChatSystemNameCache exists.
-    if (m_PrivateList->GetCell(detail, 3, &cell))
+    // The system column -- the system name, only while g_ChatSystemNameCache exists.
+    if (m_PrivateList->GetCell(detail, PRIVATE_COLUMN_SYSTEM, &cell))
     {
         RenderDisplayList& text = cell->Source;
         RdlClear(text);
@@ -751,8 +768,8 @@ void CChatControl::RenderPrivateRow(unsigned row, ChatControlEntry const* entry,
             CRDLRefNode system(*ChatGetSystemName(entry->Info->SystemID));
             RdlAppendClone(text, system);
         }
-        m_PrivateList->SetCellSpanToEnd(detail, 3, false);
-        m_PrivateList->InvalidateCell(detail, 3);
+        m_PrivateList->SetCellSpanToEnd(detail, PRIVATE_COLUMN_SYSTEM, false);
+        m_PrivateList->InvalidateCell(detail, PRIVATE_COLUMN_SYSTEM);
     }
 
     detailRow->Hoverable = enabledByte;
@@ -769,7 +786,7 @@ void CChatControl::FillPrivate(int firstItem, unsigned visibleRows)
     if (m_Table == nullptr)
         return;
 
-    unsigned const ownKey = GetPlayerConnectionID() & 0xffff;
+    unsigned const ownKey = ChatIDForPlayer(GetPlayerConnectionID()).ID;
     unsigned const groupSize = (unsigned)g_ChatGroupControl->GetGroupMembers().size();
 
     // The others are placed from index groupSize + 1, and the group set can hold ids the name
@@ -824,7 +841,7 @@ void CChatControl::FillPrivate(int firstItem, unsigned visibleRows)
               sizeof(ChatControlEntry), compare);
 
     // The header row. Its cells are not invalidated.
-    for (unsigned column = 0; column < 4; ++column)
+    for (unsigned column = 0; column < PRIVATE_COLUMNS; ++column)
     {
         UIFastTableCell* cell = nullptr;
         if (!m_PrivateList->GetCell(0, column, &cell))
@@ -859,7 +876,7 @@ void CChatControl::FillPrivate(int firstItem, unsigned visibleRows)
     m_PrivateList->ClearSelection();
 
     // Two table rows per entry from firstItem / 2.
-    unsigned index = (unsigned)firstItem >> 1;
+    unsigned index = (unsigned)firstItem / PRIVATE_ROWS_PER_PLAYER;
     unsigned row = 1;
     while ((int)index < total)
     {
@@ -868,14 +885,14 @@ void CChatControl::FillPrivate(int firstItem, unsigned visibleRows)
         ChatControlEntry const* const entry = &entries[index];
         RenderPrivateRow(row, entry, entry->Key != ownKey);
         ++index;
-        row += 2;
+        row += PRIVATE_ROWS_PER_PLAYER;
     }
 
     // The rows left, the first of them keeping its row line.
     unsigned char first = 1;
     for (; row < visibleRows; ++row)
     {
-        for (unsigned column = 0; column < 4; ++column)
+        for (unsigned column = 0; column < PRIVATE_COLUMNS; ++column)
             m_PrivateList->ClearCell(row, column);
         UIFastTableRow* const tableRow = m_PrivateList->GetRow(row);
         tableRow->Hoverable = 0;
@@ -966,8 +983,8 @@ bool CChatControl::ProcessMessage(unsigned msg, unsigned param2, unsigned param3
         // column becomes the sort column.
         if (list != m_PrivateList)
             return true;
-        unsigned const column = param3 & 0xffff;
-        if ((param3 & 0xffff0000) != 0 || column >= 4)
+        unsigned const column = param3 & PRESS_COLUMN_MASK;
+        if ((param3 & PRESS_ROW_MASK) != 0 || column >= PRIVATE_COLUMNS)
             return true;
         if (column == m_SortColumn)
             m_SortAscending[column] = m_SortAscending[column] == 0 ? 1 : 0;

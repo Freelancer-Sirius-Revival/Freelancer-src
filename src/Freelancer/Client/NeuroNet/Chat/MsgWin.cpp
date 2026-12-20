@@ -17,6 +17,17 @@
 #include <ctime>
 #include <map>
 
+// Constants local to this file.
+namespace
+{
+    // The chat window's default place, which ChatCreateMsgWin and ChatPlaceMsgWinForTrade
+    // share; the trade layout keeps its height.
+    constexpr float MSG_WIN_DEFAULT_X = -0.51f;
+    constexpr float MSG_WIN_DEFAULT_Y = 0.25f;
+    constexpr float MSG_WIN_DEFAULT_WIDTH = 1.0f;
+    constexpr float MSG_WIN_HEIGHT = 0.39f;
+} // namespace
+
 // Retail: 0x0046a4a0
 void ChatShowMsgWin(bool show)
 {
@@ -50,16 +61,16 @@ void ChatPlaceMsgWinForTrade(int mode)
     if (mode == 0)
     {
         // The default place.
-        Vector const position = {-0.51f, 0.25f, -1.0f};
+        Vector const position = {MSG_WIN_DEFAULT_X, MSG_WIN_DEFAULT_Y, -1.0f};
         g_ChatMsgWin->SetPosition(&position);
-        g_ChatMsgWin->SetNormSize(1.0f, 0.39f);
+        g_ChatMsgWin->SetNormSize(MSG_WIN_DEFAULT_WIDTH, MSG_WIN_HEIGHT);
     }
     else if (mode == 1)
     {
         // Beside the trade window.
         Vector const position = {-0.275f, 0.045f, -1.0f};
         g_ChatMsgWin->SetPosition(&position);
-        g_ChatMsgWin->SetNormSize(0.56f, 0.39f);
+        g_ChatMsgWin->SetNormSize(0.56f, MSG_WIN_HEIGHT);
     }
 }
 
@@ -109,7 +120,7 @@ void CMsgWin::Update()
             if (lost != NO_AFFILIATION)
             {
                 wchar_t name[0x80];
-                if (GetIDsStringWWithRawFallback(Reputation::GetName(lost), name, 0x80) == 0)
+                if (GetIDsStringWWithRawFallback(Reputation::GetName(lost), name, (int)_countof(name)) == 0)
                     name[0] = 0;
                 ChatPostLostAffiliation(name);
             }
@@ -117,7 +128,7 @@ void CMsgWin::Update()
                 continue;
 
             wchar_t name[0x80];
-            if (GetIDsStringWWithRawFallback(Reputation::GetName(current), name, 0x80) == 0)
+            if (GetIDsStringWWithRawFallback(Reputation::GetName(current), name, (int)_countof(name)) == 0)
                 name[0] = 0;
             ChatPostNewAffiliation(name);
         }
@@ -171,9 +182,9 @@ void ChatCreateMsgWin()
     g_ChatMsgWin = static_cast<CMsgWin*>(WinFactoryCreate("MsgWin", "MsgWin", nullptr, nullptr));
     if (g_ChatMsgWin != nullptr)
     {
-        Vector const position = {-0.51f, 0.25f, -1.0f};
+        Vector const position = {MSG_WIN_DEFAULT_X, MSG_WIN_DEFAULT_Y, -1.0f};
         g_ChatMsgWin->SetPosition(&position);
-        g_ChatMsgWin->SetNormSize(1.0f, 0.39f);
+        g_ChatMsgWin->SetNormSize(MSG_WIN_DEFAULT_WIDTH, MSG_WIN_HEIGHT);
     }
     g_ChatMsgWin->SetSnapshot(g_ChatRecentMessages);
     g_ChatMsgWin->SetSnapshotGeneration(0);
