@@ -322,11 +322,11 @@ void IServerImpl::JettisonCargo(unsigned int playerID, const JettisonCargoInfo& 
 // Retail: 0x06d8f1e0
 bool IServerImpl::Startup(const StartupInfo& info)
 {
-    // strncpy into the 0x104-byte CallerModulePath with n = the whole buffer, so a path of
-    // 260+ characters leaves it unterminated. The client proxy's startup
-    // LoadLibraryA's this path to reach the real client.
+    // The client proxy's startup LoadLibraryA's this path to reach the real client. A path of
+    // MAX_PATH characters or more is cut and terminated.
     LocalSession& session = RPCSession();
-    strncpy(session.CallerModulePath, info.ModulePath, MAX_PATH);
+    strncpy(session.CallerModulePath, info.ModulePath, MAX_PATH - 1);
+    session.CallerModulePath[MAX_PATH - 1] = '\0';
 
     typedef IServer* (*GetServerInterfaceFn)();
     typedef IChatServer* (*GetChatServerInterfaceFn)();

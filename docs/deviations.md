@@ -505,6 +505,7 @@ Guards of this kind, one row per fix:
 | freelancer.exe, `HUDDispatchCommand` | More than 32 event handlers registered for one command are written past a 32-entry stack array. | Only the first 32 handlers in registration order are collected; the newest of them is called first. |
 | RendComp.dll, `CSphereAnim::Draw` | A sphere mesh (.sph) without a `Sides` leaf has no material slots, and drawing it reads the first slot of the empty list. | The sphere is not drawn. Every stock sphere has `Sides`. |
 | RendComp.dll, `CSphereAnim::Draw` | A camera at the exact centre of a planet or sun (or a position that is not a number) faces none of the six faces, and the draw reads the corner list before the first face. | The sphere is not drawn in that frame. |
+| rpclocal.dll, `IServerImpl::Startup` | A module path of 260 or more characters is copied into the 260-character path buffer without a terminator, and the client proxy's startup reads past the buffer. | The path is cut to 259 characters and terminated. |
 
 The [list of fixes](retail_bugs_fixed.md) covers changes visible with stock game data, including two server hangs (GA-207 and GA-208).
 
