@@ -75,7 +75,7 @@ caption: LoadDeveloperSwitches stores each client switch to the flag that the or
 
 ### Nav map teleport: `nav_map_teleport`
 
-The original has a teleport click on the nav map: a flag `m_TeleportArmed` that [[CNNNavMap::MouseEvent]] tests, and `NavMapDebugText` ("TELEPORT TO?", `IDS_TELEPORT_TO`, 0x4d2). The original only ever clears the flag, so the click and the prompt never appear. With the switch on, the decomp adds a TELEPORT button to the top row of the map, between the label button and the filters. Without the switch the button stays hidden and the map works as in the original.
+The original has a teleport click on the nav map: a flag `m_TeleportArmed` that [[CNNNavMap::MouseEvent]] tests, and `NavMapDebugText` ("TELEPORT TO?", `IDS_TELEPORT_TO`, 0x4d2). The original only ever clears the flag, so the click and the prompt never appear. With the switch on, the decomp adds a TELEPORT button in the bottom right corner of the map. Without the switch the button stays hidden and the map works as in the original.
 
 [[CNNNavMap::RefreshTeleportButton]] shows the button when the map shows the player's own system in space and neither the legend, an info card nor the known-bases list covers the map. It hides the button in the universe view, while docked and while the map shows another system. The map of a mission briefing follows the same rules. The map opens disarmed. The button arms one click: [[CNNNavMap::SetTeleportArmed]] lights the button and shows the prompt. While armed, a left mouse release on the map that does not end a drag teleports the ship and disarms. A right release, the button again, hiding the button and closing the map disarm without teleporting. While disarmed, a click opens the object tools as in the original.
 

@@ -358,10 +358,12 @@ namespace
     float const NAV_MAP_INFO_PANEL_X = -0.434f;
     float const NAV_MAP_OBJECTIVE_PANEL_X = 0.421f;
 
-    // The teleport button's centre and half width: the gap of the top row between the label
-    // button (x -0.214) and the physical filter (x -0.092), both 0.018 wide on each side.
-    float const NAV_MAP_TELEPORT_BUTTON_X = -0.153f;
+    // The teleport button's centre and half extents: the bottom right corner of the map
+    // square, 0.012 inside its right and bottom edges.
+    float const NAV_MAP_TELEPORT_BUTTON_X = 0.225f;
+    float const NAV_MAP_TELEPORT_BUTTON_Y = -0.267f;
     float const NAV_MAP_TELEPORT_BUTTON_HALF_WIDTH = 0.04f;
+    float const NAV_MAP_TELEPORT_BUTTON_HALF_HEIGHT = 0.016f;
 
     char const NAV_MAP_SPACE_OBJECTS_DIR[] =
         "Interface\\NeuroNet\\NavMap\\NewNavMap\\SpaceObjects\\";
@@ -790,18 +792,19 @@ bool CNNNavMap::Create(CWin3D* newParent, void* data)
     }
     m_DebugText->SetProperty(WIN_PROP_COLOUR, reinterpret_cast<uintptr_t>(&g_NNPaletteAmber), 1);
 
-    // The teleport button in the top row's gap between the label button and the filters,
-    // hidden until RefreshTeleportButton shows it.
+    // The teleport button in the bottom right corner of the map, hidden until
+    // RefreshTeleportButton shows it.
     {
-        Vector const halfExtents = {NAV_MAP_TELEPORT_BUTTON_HALF_WIDTH, 0.016f, 0.0f};
-        Vector const position = {NAV_MAP_TELEPORT_BUTTON_X, 0.295f, 0.0f};
+        Vector const halfExtents = {NAV_MAP_TELEPORT_BUTTON_HALF_WIDTH,
+                                    NAV_MAP_TELEPORT_BUTTON_HALF_HEIGHT, 0.0f};
+        Vector const position = {NAV_MAP_TELEPORT_BUTTON_X, NAV_MAP_TELEPORT_BUTTON_Y, 0.0f};
         m_TeleportButton = CreateWireButtonControl(
             WIRE_FLAGS_NONE, "NavMapTeleportButton", "ui_select_item", &position, &halfExtents,
             NO_TOOL_TIP, NO_COMMAND, WIRE_EDGE_DEFAULT);
     }
     {
         Vector const position = {NAV_MAP_TELEPORT_BUTTON_X - NAV_MAP_TELEPORT_BUTTON_HALF_WIDTH,
-                                 0.306f, 0.0f};
+                                 NAV_MAP_TELEPORT_BUTTON_Y + 0.015f, 0.0f};
         m_TeleportText = CreateTextControl(
             "NavMapTeleportText", "HudSmall", &position, nullptr,
             2.0f * NAV_MAP_TELEPORT_BUTTON_HALF_WIDTH, 0.03f, 0.9f, NO_TEXT, FONT_ALIGN_CENTER,
