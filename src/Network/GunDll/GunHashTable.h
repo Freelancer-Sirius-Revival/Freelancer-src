@@ -112,13 +112,13 @@ GunHashTable<ValueType, KeyType>::GunHashTable(HashFn hashIn, CompareFn compareI
     unsigned char bit = 15;
     for (;;)
     {
-        m_Mask = (unsigned short)(1u << (bit & 0x1f));
+        m_Mask = (unsigned short)(1u << (bit % 32));
         if ((m_Mask & size) != 0)
             break;
         --bit;
     }
     if (m_Mask != size)
-        m_Mask = (unsigned short)(1u << ((bit + 1) & 0x1f));
+        m_Mask = (unsigned short)(1u << ((bit + 1) % 32));
     m_BucketCount = m_Mask;
     m_Mask = (unsigned short)(m_BucketCount - 1);
     if (m_BucketCount < 2)
