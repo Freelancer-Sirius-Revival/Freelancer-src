@@ -26,7 +26,7 @@ namespace Archetype
         {
             FLODNode* node = new FLODNode();
             memset(node, 0, sizeof(FLODNode));
-            node->Ranges[0] = -1.0f;
+            node->Ranges[0] = LOD_RANGES_END;
             node->MinSpecLOD = 1;
             return node;
         }
@@ -73,10 +73,13 @@ namespace Archetype
         static float const ARCH_LOD_FAR_CUTOFF = 15000.0f;
         static double const ARCH_LOD_RANGE_SCALE = 0.700208;
 
+        // Fewer LODranges than this reset the node's MinSpecLOD.
+        const unsigned MIN_RANGES_FOR_MIN_SPEC_LOD = 3;
+
         // The LOD ranges of one mesh onto the renderer; returns 1 on every path.
         // EnumerateArchetypeChildren calls it with (parent, child, 0, context), and
-        // ComputeLODPickThis directly with (-1, mesh, 0, context). Nothing is null-tested.
-        // The range walks stop at the -1 after the last range, which lies within Ranges.
+        // ComputeLODPickThis directly with (INVALID_ARCHETYPE_INDEX, mesh, 0, context). Nothing is null-tested.
+        // The range walks stop at the LOD_RANGES_END after the last range, which lies within Ranges.
         int __cdecl ApplyArchLODRanges(ArchetypeIndex parentOrNeg1, ArchetypeIndex meshHandle, int /*Zero*/,
                                        void* contextRaw)
         {
@@ -203,11 +206,11 @@ namespace Archetype
         float ComputeLODPickThis(FLODNode* lodHead, long engineIndex, float const* blendSource,
                                  bool solarOrShip)
         {
-            float const result = -1.0f;
+            float const result = NO_LOD_PICK;
 
             // A blend source that is neither null nor the list itself, with a list: every node
             // takes the source's ranges up to the first negative or unordered one, at most
-            // eight, copied as dwords, then -1.0f in the slot after the last copied one.
+            // eight, copied as dwords, then LOD_RANGES_END in the slot after the last copied one.
             if (blendSource != nullptr && lodHead != nullptr && blendSource != lodHead->Ranges)
             {
                 FLODNode* node = lodHead;
@@ -221,18 +224,18 @@ namespace Archetype
                         node->Ranges[i] = blendSource[i];
                         i += 1;
                     }
-                    node->Ranges[i] = -1.0f;
+                    node->Ranges[i] = LOD_RANGES_END;
                     node = node->Next;
                 }
             }
 
-            if (engineIndex == -1)
+            if (engineIndex == INVALID_ARCHETYPE_INDEX)
                 return result;
 
             // With s_ArchLODMute set the cap is the head's MinSpecLOD.
             ArchLODContext ctx;
             ctx.Head = lodHead;
-            ctx.MaxDistance = -1.0f;
+            ctx.MaxDistance = NO_LOD_PICK;
             ctx.SolarOrShip = solarOrShip ? 1 : 0;
             ctx.MinSpecCap = 0;
             ctx.DistanceScale = s_ArchLODScale;
@@ -247,7 +250,7 @@ namespace Archetype
                 DALib::g_Engine->EnumerateArchetypeChildren(handle, ApplyArchLODRanges, &ctx);
                 return ctx.MaxDistance;
             }
-            ApplyArchLODRanges(-1, handle, 0, &ctx);
+            ApplyArchLODRanges(INVALID_ARCHETYPE_INDEX, handle, 0, &ctx);
             return ctx.MaxDistance;
         }
     } // namespace
@@ -279,8 +282,8 @@ namespace Archetype
                 node->Ranges[index] = reader->GetValueFloat(index) * s_LODRangeScale;
                 index += 1;
             }
-            node->Ranges[index] = -1.0f;
-            if (index < 3)
+            node->Ranges[index] = LOD_RANGES_END;
+            if (index < MIN_RANGES_FOR_MIN_SPEC_LOD)
                 node->MinSpecLOD = 0;
             return true;
         }
@@ -351,7 +354,7 @@ namespace Archetype
         return ComputeLODPickThis(lodHead, engineIndex, blendSource, solarOrShip);
     }
 
-    // Frees the list in *destSlot and leaves the slot empty (m_LODPick -1). No copies are built:
+    // Frees the list in *destSlot and leaves the slot empty (m_LODPick NO_LOD_PICK). No copies are built:
     // the original's copy loop used *destSlot as its cursor, leaked the copies and left the
     // slot empty as well.
     //

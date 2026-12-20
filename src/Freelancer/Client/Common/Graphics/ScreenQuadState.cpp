@@ -35,6 +35,36 @@ namespace
 {
     static const unsigned SCREEN_QUAD_FVF = D3DFVF_XYZRHW | D3DFVF_DIFFUSE | D3DFVF_SPECULAR | D3DFVF_TEX1;
 
+    // How many records or rotated vertices a full node grows by beyond what it needs.
+    const int BATCH_GROWTH = 0x20;
+
+    // The index-buffer handle LockIB, UnlockIB and SelectIB take for the scratch buffer.
+    const intptr_t SCRATCH_INDEX_BUFFER = -1;
+
+    // The ambient colour the flushes set while they draw: white.
+    const int AMBIENT_WHITE = -1;
+
+    // The scale from a [0, 1] colour channel to a byte.
+    const float COLOUR_BYTE_SCALE = 255.0f;
+
+    // Alpha 0xff in a packed A8R8G8B8 colour.
+    const unsigned OPAQUE_ALPHA = 0xff000000u;
+
+    // The smallest on-screen radius, in pixels, that a flare quad or an icon is drawn at.
+    const float MIN_PIXEL_RADIUS = 1.0f;
+
+    // A flare quad is drawn only when its three colour bytes sum above this.
+    const unsigned MIN_FLARE_COLOR_SUM = 1;
+
+    // The fraction of its depth a flare is pulled towards the camera.
+    const double FLARE_DEPTH_BIAS = 0.001;
+
+    // The smallest icon angle, in radians, drawn rotated.
+    const double ICON_MIN_ROTATION = 1.0e-5;
+
+    // The offset an axis-aligned icon edge gets, in pixels.
+    const double ICON_PIXEL_OFFSET = 0.5;
+
     // One SCREEN_QUAD_FVF vertex, as ScreenQuadBatchNode::Flush writes it.
     struct ScreenQuadGPUVert
     {
@@ -393,7 +423,7 @@ namespace
         node->RecordCount = count + 1;
         if (count + 1 > node->RecordCapacity)
         {
-            node->RecordCapacity = count + 1 + 0x20;
+            node->RecordCapacity = count + 1 + BATCH_GROWTH;
             ScreenQuadRecord* const grown = static_cast<ScreenQuadRecord*>(
                 operator new((size_t)node->RecordCapacity * sizeof(ScreenQuadRecord)));
             if (node->Records != nullptr)
@@ -466,10 +496,10 @@ namespace
 
                 vbm->UnlockVertexMemory(&lock);
 
-                // Six indices per quad from the index buffer's scratch (-1).
+                // Six indices per quad from the index buffer's scratch.
                 unsigned int const quadCount = vertexCount >> 2;
                 unsigned int const indexCount = quadCount * 6;
-                void* const scratchIB = reinterpret_cast<void*>((intptr_t)(-1));
+                void* const scratchIB = reinterpret_cast<void*>(SCRATCH_INDEX_BUFFER);
                 unsigned int indexOffset = 0;
                 void* indices = nullptr;
                 if (ib->LockIB(scratchIB, &indexOffset, &indices, indexCount) >= 0)
@@ -534,22 +564,23 @@ ScreenQuadRenderStateSaver::~ScreenQuadRenderStateSaver()
     Pipe->SetRenderState((D3DRENDERSTATETYPE)State, Saved);
 }
 
-// Return 0 for rejection, 1 for an unchanged span and -1 after clipping either edge.
+// Return SCREEN_QUAD_CLIP_REJECTED for rejection, SCREEN_QUAD_CLIP_UNCHANGED for an unchanged
+// span and SCREEN_QUAD_CLIP_CLIPPED after clipping either edge.
 // Retail: 0x00404670
 int ScreenQuadClip1D(float* edge0, float* edge1, float* attr0, float* attr1, float lo, float hi,
                      float span)
 {
     // span is divided by as given, without a guard. NaN edges pass both rejection tests.
     if (*edge1 < lo)
-        return 0;
+        return SCREEN_QUAD_CLIP_REJECTED;
     if ((double)(*edge0) >= (double)hi)
-        return 0;
-    int result = 1;
+        return SCREEN_QUAD_CLIP_REJECTED;
+    int result = SCREEN_QUAD_CLIP_UNCHANGED;
     // The delta stays on the FPU.
     double const deltaLo = (double)lo - (double)(*edge0);
     if (deltaLo > 0.0)
     {
-        result = -1;
+        result = SCREEN_QUAD_CLIP_CLIPPED;
         *edge0 = (float)(deltaLo + (double)(*edge0));
         *attr0 = (float)(
             ((double)(*attr1) - (double)(*attr0)) *
@@ -565,7 +596,7 @@ int ScreenQuadClip1D(float* edge0, float* edge1, float* attr0, float* attr1, flo
         ((double)(*attr1) - (double)(*attr0)) *
             (deltaHi / (double)span) +
         (double)(*attr1));
-    return -1;
+    return SCREEN_QUAD_CLIP_CLIPPED;
 }
 
 // Retail: 0x00402d30
@@ -599,17 +630,18 @@ namespace
                           float radiusX, float radiusY, float screenX, float screenY,
                           float depthA, float invDepth)
     {
-        if (!(radiusX > 1.0f))
+        if (!(radiusX > MIN_PIXEL_RADIUS))
             return;
         unsigned int const r = (unsigned int)(
-            (int)((double)color[0] * (double)255.0f));
+            (int)((double)color[0] * (double)COLOUR_BYTE_SCALE));
         unsigned int const g = (unsigned int)(
-            (int)((double)color[1] * (double)255.0f));
+            (int)((double)color[1] * (double)COLOUR_BYTE_SCALE));
         unsigned int const b = (unsigned int)(
-            (int)((double)color[2] * (double)255.0f));
-        if (b + g + r <= 1)
+            (int)((double)color[2] * (double)COLOUR_BYTE_SCALE));
+        if (b + g + r <= MIN_FLARE_COLOR_SUM)
             return;
-        unsigned int const packed = (((r | 0xffffff00) << 8 | (g & 0xff)) << 8) | (b & 0xff);
+        unsigned int const packed =
+            OPAQUE_ALPHA | ((r & 0xff) << 16) | ((g & 0xff) << 8) | (b & 0xff);
 
         float x0 = (float)((double)screenX - radiusX);
         float x1 = (float)((double)screenX + radiusX);
@@ -620,10 +652,10 @@ namespace
         float u1 = BatchU1(c);
         float v1 = BatchV1(c);
         if (ScreenQuadClip1D(&x0, &x1, &u0, &u1, (float)rect[0],
-                             (float)rect[2], radiusX + radiusX) == 0)
+                             (float)rect[2], radiusX + radiusX) == SCREEN_QUAD_CLIP_REJECTED)
             return;
         if (ScreenQuadClip1D(&y0, &y1, &v0, &v1, (float)rect[1],
-                             (float)rect[3], radiusY + radiusY) == 0)
+                             (float)rect[3], radiusY + radiusY) == SCREEN_QUAD_CLIP_REJECTED)
             return;
 
         ScreenQuadRecord rec;
@@ -653,10 +685,10 @@ unsigned char ScreenQuadEnqueueFlare(ICamera* cam, Vector const* position, Color
     Vector camSpace;
     math->TransformXform(camSpace, *view, *position);
 
-    // Depth z - z * 0.001 (0.001 as a double), stored as a float; only in front of the near
-    // plane (unordered continues).
+    // Depth z - z * FLARE_DEPTH_BIAS, stored as a float; only in front of the near plane
+    // (unordered continues).
     float const depth = (float)((double)camSpace.z -
-                                           (double)camSpace.z * 0.001);
+                                           (double)camSpace.z * FLARE_DEPTH_BIAS);
     if ((double)depth - (double)cam->GetZNear() >= 0.0)
         return 0;
 
@@ -680,9 +712,9 @@ unsigned char ScreenQuadEnqueueFlare(ICamera* cam, Vector const* position, Color
     float const glowRadiusY =
         (float)std::fabs(perDepthY * (double)glowSize);
 
-    // Culled when both horizontal radii are below 1 (unordered continues). The bulb one is
-    // compared unrounded.
-    if (bulbRadiusXOnFpu < 1.0 && (double)glowRadiusX < 1.0)
+    // Culled when both horizontal radii are below MIN_PIXEL_RADIUS (unordered continues). The
+    // bulb one is compared unrounded.
+    if (bulbRadiusXOnFpu < MIN_PIXEL_RADIUS && (double)glowRadiusX < MIN_PIXEL_RADIUS)
         return 0;
 
     int const* const rect = cam->GetViewport();
@@ -743,24 +775,24 @@ void ScreenQuadEnqueueIcon(ICamera* cam, float const* position, unsigned long ar
     float const u1 = BatchU1(c);
     float const v1 = BatchV1(c);
 
-    // |angle| above 1e-5 rotates; NaN does not.
-    if (!(std::fabs((double)angle) > 1.0e-5))
+    // |angle| above ICON_MIN_ROTATION rotates; NaN does not.
+    if (!(std::fabs((double)angle) > ICON_MIN_ROTATION))
     {
-        // Each edge + 0.5.
-        float x0 = static_cast<float>((double)screenX - halfW + 0.5);
-        float x1 = static_cast<float>((double)screenX + halfW + 0.5);
-        float y0 = static_cast<float>((double)screenY - halfH + 0.5);
-        float y1 = static_cast<float>((double)screenY + halfH + 0.5);
+        // Each edge + ICON_PIXEL_OFFSET.
+        float x0 = static_cast<float>((double)screenX - halfW + ICON_PIXEL_OFFSET);
+        float x1 = static_cast<float>((double)screenX + halfW + ICON_PIXEL_OFFSET);
+        float y0 = static_cast<float>((double)screenY - halfH + ICON_PIXEL_OFFSET);
+        float y1 = static_cast<float>((double)screenY + halfH + ICON_PIXEL_OFFSET);
         float clipU0 = u0;
         float clipV0 = v0;
         float clipU1 = u1;
         float clipV1 = v1;
 
         if (ScreenQuadClip1D(&x0, &x1, &clipU0, &clipU1, (float)rect[0],
-                             (float)rect[2], halfW + halfW) == 0)
+                             (float)rect[2], halfW + halfW) == SCREEN_QUAD_CLIP_REJECTED)
             return;
         if (ScreenQuadClip1D(&y0, &y1, &clipV0, &clipV1, (float)rect[1],
-                             (float)rect[3], halfH + halfH) == 0)
+                             (float)rect[3], halfH + halfH) == SCREEN_QUAD_CLIP_REJECTED)
             return;
 
         float const depthA = static_cast<float>(1.0 - (double)cam->GetZNear() * (double)invDepth);
@@ -818,13 +850,13 @@ void ScreenQuadEnqueueIcon(ICamera* cam, float const* position, unsigned long ar
             return;
     }
 
-    // Four vertices appended (grown to count + 0x24 when full).
+    // Four vertices appended (grown by BATCH_GROWTH more when full).
     ScreenQuadBatchNode* const node = c->Current;
     int const count = node->RotVertCount;
     node->RotVertCount = count + 4;
     if (count + 4 > node->RotVertCapacity)
     {
-        node->RotVertCapacity = count + 4 + 0x20;
+        node->RotVertCapacity = count + 4 + BATCH_GROWTH;
         ScreenQuadGPUVert* const grown = static_cast<ScreenQuadGPUVert*>(
             operator new((size_t)node->RotVertCapacity * sizeof(ScreenQuadGPUVert)));
         if (node->RotatedVerts != nullptr)
@@ -857,7 +889,7 @@ void ScreenQuadFlush(IRenderPipeline* pipe, unsigned long key)
 {
     // Three savers on the caller's pipeline, restored in reverse order at the end.
     ScreenQuadRenderStateSaver const clipping(pipe, D3DRS_CLIPPING, FALSE);
-    ScreenQuadRenderStateSaver const ambient(pipe, D3DRS_AMBIENT, -1);
+    ScreenQuadRenderStateSaver const ambient(pipe, D3DRS_AMBIENT, AMBIENT_WHITE);
     ScreenQuadRenderStateSaver const culling(pipe, D3DRS_CULLMODE, D3DCULL_NONE);
 
     pipe->SetRenderState(D3DRS_LIGHTING, 0);
@@ -931,7 +963,7 @@ void __cdecl ScreenQuadDrawBigImageTile(void* textureHandle, unsigned long packe
     Win3DSetOrtho2D();
 
     ScreenQuadRenderStateSaver const clipping(DALib::g_Pipeline, D3DRS_CLIPPING, FALSE);
-    ScreenQuadRenderStateSaver const ambient(DALib::g_Pipeline, D3DRS_AMBIENT, -1);
+    ScreenQuadRenderStateSaver const ambient(DALib::g_Pipeline, D3DRS_AMBIENT, AMBIENT_WHITE);
     ScreenQuadRenderStateSaver const culling(DALib::g_Pipeline, D3DRS_CULLMODE, D3DCULL_NONE);
 
     DALib::g_Pipeline->SetRenderState(D3DRS_LIGHTING, 0);
@@ -1001,11 +1033,11 @@ void __cdecl ScreenQuadDrawBigImageTile(void* textureHandle, unsigned long packe
     // Clipped to the surface; the spans are stored as floats.
     float const spanX = (float)((double)x1 - (double)x0);
     float const hiX = (float)(int)(g_RenderSurfaceWidth - 1);
-    if (ScreenQuadClip1D(&x0, &x1, &u0, &u1, 0.0f, hiX, spanX) != 0)
+    if (ScreenQuadClip1D(&x0, &x1, &u0, &u1, 0.0f, hiX, spanX) != SCREEN_QUAD_CLIP_REJECTED)
     {
         float const spanY = (float)((double)y1 - (double)y0);
         float const hiY = (float)(int)(g_RenderSurfaceHeight - 1);
-        if (ScreenQuadClip1D(&y0, &y1, &v0, &v1, 0.0f, hiY, spanY) != 0)
+        if (ScreenQuadClip1D(&y0, &y1, &v0, &v1, 0.0f, hiY, spanY) != SCREEN_QUAD_CLIP_REJECTED)
         {
             ScreenQuadRecord rec;
             rec.x0 = x0;
@@ -1060,7 +1092,7 @@ unsigned char ScreenQuadProjectObjectExtent(ICamera* cam, float const* position,
     float const yScaleOverNear = (float)cam->GetYScaleOverNear();
     float const scaleY = (float)((double)cam->GetZNear() * yScaleOverNear);
 
-    // Culled when the horizontal extent (unrounded) is below 1.
+    // Culled when the horizontal extent (unrounded) is below MIN_PIXEL_RADIUS.
     double const halfW = (double)scaleX * (double)invDepth *
                          (double)size * (double)0.5f;
     *outHalfW = (float)halfW;
@@ -1068,7 +1100,7 @@ unsigned char ScreenQuadProjectObjectExtent(ICamera* cam, float const* position,
                                              (double)invDepth *
                                              (double)size *
                                              (double)0.5f);
-    if (halfW < 1.0)
+    if (halfW < MIN_PIXEL_RADIUS)
         return 0;
 
     // The operand order differs between x and y.

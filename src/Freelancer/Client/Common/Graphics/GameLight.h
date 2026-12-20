@@ -33,7 +33,12 @@ namespace Light
         float Time;              // GetValueFloat(0); scaled by the bind's time scale
         unsigned char Color[3];    // GetValueFloat(1..3), truncated
         float Intensity;         // GetValueFloat(4); <= 0 becomes 0.01; scaled at bind
-        int EndMarker;           // 0; -1 on the last frame of a section (one-shot)
+        int EndMarker;           // END_MARKER_NONE; END_MARKER_ONE_SHOT on the last frame
+
+        // EndMarker values: a frame inside a section, and the last frame of a section, which
+        // detaches the light when the animation passes it.
+        static const int END_MARKER_NONE = 0;
+        static const int END_MARKER_ONE_SHOT = -1;
     };
 
     // One [LightAnim] section: its name, its frames and the spare key buffers bound lights
@@ -77,9 +82,12 @@ struct GameLightAnimSlot
     Light::AnimFrame* Keys;      // private copy of Def's frames
     int KeyCount;
     Light::CAnimationArch* Def;
-    int CurrentIndex;            // -1 = past end
+    int CurrentIndex;            // ANIM_PAST_END = past the last key
     float Elapsed;
     float RangeScale;            // light Range at bind
+
+    // CurrentIndex past the last key.
+    static const int ANIM_PAST_END = -1;
 
     // Hands any previous key copy back to its CAnimationArch, then takes anim's first spare
     // KeyBuffers entry (or mallocs count * 0x10), copies the frames in with Time *= timeScale
@@ -121,6 +129,9 @@ struct CGameLight : CEngineLight
 
     CGameLight* GetListNext() const { return m_ListNext; }
     GameLightAnimSlot const& GetAnim() const { return m_Anim; }
+    // m_EngineIndex when the light follows no engine instance.
+    static const unsigned NO_ENGINE_INSTANCE = 0xffffffff;
+
     unsigned GetEngineIndex() const { return m_EngineIndex; }
     void SetLocalXform(Transform const& value) { m_LocalXform = value; }
 
@@ -129,10 +140,10 @@ private:
     CGameLight* m_ListPrev;
     int m_RefCount;
     GameLightAnimSlot m_Anim;
-    unsigned m_EngineIndex;       // -1 none
+    unsigned m_EngineIndex;       // NO_ENGINE_INSTANCE: none
     Transform m_LocalXform;
     // Free-motion velocity: SetFreeMotionOffset sets it, Tick adds dt * it while
-    // m_EngineIndex is -1.
+    // m_EngineIndex is NO_ENGINE_INSTANCE.
     float m_VelocityX;
     float m_VelocityY;
     float m_VelocityZ;
@@ -188,7 +199,7 @@ Light::CAnimationArch* GameLightFindAnimByName(char const* name);
 // immediately before LightGridRebuild, gated by GetGameOption(GAME_OPT_LIGHTING).
 void GameLightTickAll(float dt);
 
-// CGameLight's operator new: size 0x12c → Heap::Malloc on the game light pool; any other
+// CGameLight's operator new: sizeof(CGameLight) → Heap::Malloc on the game light pool; any other
 // size → malloc. Every CGameLight goes back through CGameLight::operator delete's Heap::Free,
 // whichever way it was allocated.
 void* GameLightHeapAlloc(size_t size);
@@ -210,9 +221,19 @@ struct FLightGridPayload
     int Range;
 };
 
+// The child slots of a light grid node: the quadrant of the node's cell each covers.
+enum LightGridQuadrant
+{
+    LIGHT_GRID_PLUS_X_MINUS_Z = 0,
+    LIGHT_GRID_MINUS_X_MINUS_Z = 1,
+    LIGHT_GRID_PLUS_X_PLUS_Z = 2,
+    LIGHT_GRID_MINUS_X_PLUS_Z = 3,
+    LIGHT_GRID_QUADRANT_COUNT = 4
+};
+
 struct FLightGridNode
 {
-    FLightGridNode* Child[4];
+    FLightGridNode* Child[LIGHT_GRID_QUADRANT_COUNT];
     FLightGridPayload* Payload;
     int CellX;
     int CellZ;

@@ -18,9 +18,13 @@
 
 // The {flag, min, max} block every graph carries. Callers build one on the stack and pass it
 // to Evaluate / EvaluateColor to map their own parameter range onto the curve's X range.
+// GraphRange::Clamp values.
+static unsigned char const GRAPH_RANGE_WRAP = 0;
+static unsigned char const GRAPH_RANGE_CLAMP = 1;
+
 struct GraphRange
 {
-    unsigned char Clamp; // non-zero: clamp to [Min, Max - 0.001]; zero: wrap
+    unsigned char Clamp; // GRAPH_RANGE_CLAMP: clamp to [Min, Max - 0.001]; GRAPH_RANGE_WRAP: wrap
     float Min;
     float Max;
 

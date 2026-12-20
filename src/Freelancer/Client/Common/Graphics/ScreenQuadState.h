@@ -50,8 +50,14 @@ struct ScreenQuadRenderStateSaver
     ScreenQuadRenderStateSaver& operator=(ScreenQuadRenderStateSaver const&) = delete;
 };
 
-// Interpolate the paired attribute as each edge is clipped. Return 0 for rejection,
-// 1 for an unchanged interval or -1 for a clipped interval.
+// ScreenQuadClip1D's answers.
+const int SCREEN_QUAD_CLIP_REJECTED = 0;
+const int SCREEN_QUAD_CLIP_UNCHANGED = 1;
+const int SCREEN_QUAD_CLIP_CLIPPED = -1;
+
+// Interpolate the paired attribute as each edge is clipped. Return SCREEN_QUAD_CLIP_REJECTED
+// for rejection, SCREEN_QUAD_CLIP_UNCHANGED for an unchanged interval or
+// SCREEN_QUAD_CLIP_CLIPPED for a clipped interval.
 int ScreenQuadClip1D(float* edge0, float* edge1, float* attr0, float* attr1, float lo, float hi,
                      float span);
 

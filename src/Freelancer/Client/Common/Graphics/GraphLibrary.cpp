@@ -24,6 +24,9 @@ namespace
     // How far below Max a clamped parameter stops.
     double const GRAPH_CLAMP_MARGIN = 0.001;
 
+    // The most keys GraphLibraryLoad reads for one graph.
+    const unsigned GRAPH_MAX_POINTS = 0x400;
+
     // Initialised to 1 and only ever read: non-zero interpolates between the bracketing keys,
     // zero snaps to the nearer one.
     unsigned char s_GraphInterpolate = 1;
@@ -75,7 +78,7 @@ namespace
 // Retail: 0x00419460
 double GraphRange::Wrap(float t) const
 {
-    if (Clamp != 0)
+    if (Clamp != GRAPH_RANGE_WRAP)
     {
         if (!(Min < t))
             t = Min;
@@ -102,7 +105,7 @@ double GraphRange::Normalize(float t) const
 CGraphData::CGraphData()
     : m_Count(0), m_Data(nullptr), m_RefCount(0)
 {
-    m_Range.Clamp = 0;
+    m_Range.Clamp = GRAPH_RANGE_WRAP;
     m_Range.Min = 0.0f;
     m_Range.Max = 0.0f;
 }
@@ -359,7 +362,7 @@ int GraphLibraryLoad(char const* path)
     INIReader reader;
     if (!reader.Open(path, false))
     {
-        MessageBoxA(nullptr, path, "Error: unable to open IGraph file", 0);
+        MessageBoxA(nullptr, path, "Error: unable to open IGraph file", MB_OK);
         return created;
     }
 
@@ -368,7 +371,7 @@ int GraphLibraryLoad(char const* path)
     unsigned nameLen = 0;
     char name[0x80];
     name[0] = '\0';
-    GraphPoint points[0x400];
+    GraphPoint points[GRAPH_MAX_POINTS];
 
     while (reader.ReadHeader())
     {
@@ -420,7 +423,7 @@ int GraphLibraryLoad(char const* path)
             else
             {
                 MessageBoxA(nullptr, reader.GetValueString(), "Error: invalid IGraph::ElemType",
-                            0);
+                            MB_OK);
                 pointCount = 0;
                 continue;
             }
@@ -429,7 +432,7 @@ int GraphLibraryLoad(char const* path)
             {
                 if (reader.IsValue("point"))
                 {
-                    // Points past the 0x400 the key array holds (a modded graph file)
+                    // Points past the GRAPH_MAX_POINTS the key array holds (a modded graph file)
                     // are ignored.
                     if (pointCount >= sizeof(points) / sizeof(points[0]))
                         continue;
@@ -448,7 +451,7 @@ int GraphLibraryLoad(char const* path)
                 else
                 {
                     MessageBoxA(nullptr, reader.GetLinePtr(),
-                                "Error: unknown IGraph parameter", 0);
+                                "Error: unknown IGraph parameter", MB_OK);
                 }
             }
 
@@ -484,7 +487,7 @@ int GraphLibraryLoad(char const* path)
                 s_GraphLibrary.pop_back();
             }
 
-            MessageBoxA(nullptr, name, "Error: unable to create IGraph object (duplicate?)", 0);
+            MessageBoxA(nullptr, name, "Error: unable to create IGraph object (duplicate?)", MB_OK);
             pointCount = 0;
         } while (reader.ReadValue());
     }

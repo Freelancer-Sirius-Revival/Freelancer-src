@@ -155,10 +155,19 @@ namespace
     // The animations of fx\lightanim.ini.
     COwnerList<Light::CAnimationArch> s_LightAnimations;
 
-    // The CGameLight block pool (element size 0x12C, no limit on free blocks).
+    // Heap's maxFreeCount for no limit on the free blocks it keeps.
+    const int HEAP_NO_FREE_LIMIT = -1;
+
+    // A bound animation's elapsed time before BindAnimKeys sets it.
+    const float UNBOUND_ANIM_ELAPSED = -1.0f;
+
+    // The intensity a [LightAnim] frame with a zero or negative intensity gets.
+    const float MIN_ANIM_INTENSITY = 0.01f;
+
+    // The CGameLight block pool (one CGameLight per block, no limit on free blocks).
     // GameLightHeapAlloc and CreatePoint allocate from it, CGameLight::operator delete returns
     // every deleted light to it, and GameLightHeapShrink shrinks it.
-    Heap s_GameLightHeap(0x12c, -1);
+    Heap s_GameLightHeap(sizeof(CGameLight), HEAP_NO_FREE_LIMIT);
 
 } // namespace
 
@@ -173,9 +182,9 @@ CGameLight::CGameLight() : CEngineLight(LIGHT_NONE)
     // The list links are not written (CGameLight::Enable sets them).
     m_RefCount = 1;
     memset(&m_Anim, 0, sizeof(m_Anim));
-    m_Anim.CurrentIndex = -1;
-    m_Anim.Elapsed = -1.0f;
-    m_EngineIndex = 0xffffffff;
+    m_Anim.CurrentIndex = GameLightAnimSlot::ANIM_PAST_END;
+    m_Anim.Elapsed = UNBOUND_ANIM_ELAPSED;
+    m_EngineIndex = NO_ENGINE_INSTANCE;
     TransformSetIdentity(m_LocalXform);
     m_VelocityX = 0.0f;
     m_VelocityY = 0.0f;
@@ -272,14 +281,14 @@ void LightAnimationLoad(char const* path)
                 lastFrame->Intensity = reader.GetValueFloat(4);
                 // Only a positive (or unordered) intensity is kept.
                 if (lastFrame->Intensity <= 0.0f)
-                    lastFrame->Intensity = 0.01f;
-                lastFrame->EndMarker = 0;
+                    lastFrame->Intensity = MIN_ANIM_INTENSITY;
+                lastFrame->EndMarker = Light::AnimFrame::END_MARKER_NONE;
                 anim->Append(lastFrame);
             }
         }
 
         if (lastFrame != nullptr)
-            lastFrame->EndMarker = -1;
+            lastFrame->EndMarker = Light::AnimFrame::END_MARKER_ONE_SHOT;
         s_LightAnimations.Append(anim);
     } while (reader.ReadHeader());
 }
@@ -344,7 +353,7 @@ void GameLightAnimSlot::BindAnimKeys(Light::CAnimationArch* anim, float newRange
     // A last key at or before the start time (ordered) ends it here.
     if (animKeys[count - 1].Time <= startTime)
     {
-        CurrentIndex = -1;
+        CurrentIndex = ANIM_PAST_END;
         return;
     }
     for (int key = 0; key < count; ++key)
@@ -395,11 +404,11 @@ void GameLightAnimSlot::TickAnim(float dt, CGameLight* light)
     }
     else
     {
-        CurrentIndex = -1;
+        CurrentIndex = ANIM_PAST_END;
     }
 
     int const current = CurrentIndex;
-    if (current != -1)
+    if (current != ANIM_PAST_END)
     {
         Light::AnimFrame const& from = animKeys[current];
         Light::AnimFrame const& to = animKeys[current + 1];
@@ -424,7 +433,7 @@ void GameLightAnimSlot::TickAnim(float dt, CGameLight* light)
         return;
     }
 
-    if (last->EndMarker == -1)
+    if (last->EndMarker == Light::AnimFrame::END_MARKER_ONE_SHOT)
     {
         light->AnimDetach();
         return;
@@ -442,7 +451,7 @@ void CGameLight::Tick(float dt)
 {
     if ((GetFlags() & LIGHT_FLAG_ENABLED) == 0)
         return;
-    if (m_EngineIndex == 0xffffffff)
+    if (m_EngineIndex == NO_ENGINE_INSTANCE)
     {
         // x87 precision: the z product is rounded to a float before its add; x and y are
         // rounded once, after theirs.
@@ -585,9 +594,9 @@ void CGameLight::DetachInstance(long instance)
     {
         CGameLight* const next = light->m_ListNext;
         long const attached = (long)light->m_EngineIndex;
-        if (attached != -1 && (attached == instance || IsDescendant(instance, attached)))
+        if (attached != INVALID_INSTANCE_INDEX && (attached == instance || IsDescendant(instance, attached)))
         {
-            light->m_EngineIndex = 0xffffffff;
+            light->m_EngineIndex = NO_ENGINE_INSTANCE;
             // AnimDetach disables the light as well.
             if (light->m_Anim.Keys != nullptr)
                 light->AnimDetach();
@@ -602,7 +611,7 @@ void CGameLight::DetachInstance(long instance)
 void* GameLightHeapAlloc(size_t size)
 {
     // CGameLight's operator new.
-    if (size != 0x12c)
+    if (size != sizeof(CGameLight))
         return malloc(size);
     return s_GameLightHeap.Malloc();
 }
@@ -780,7 +789,7 @@ namespace
             {
                 if (relZ < radius)
                 {
-                    FLightGridNode* child = cur->Child[1];
+                    FLightGridNode* child = cur->Child[LIGHT_GRID_MINUS_X_MINUS_Z];
                     if (child == nullptr)
                     {
                         child = LightGridAllocTreeNode();
@@ -790,14 +799,14 @@ namespace
                         child->HalfSize = half;
                         child->CellX = cur->CellX - half;
                         child->CellZ = cur->CellZ - half;
-                        cur->Child[1] = child;
+                        cur->Child[LIGHT_GRID_MINUS_X_MINUS_Z] = child;
                     }
                     LightGridInsert(child, record);
                 }
             AfterChild1:
                 if (-relZ < radius)
                 {
-                    FLightGridNode* child = cur->Child[3];
+                    FLightGridNode* child = cur->Child[LIGHT_GRID_MINUS_X_PLUS_Z];
                     if (child == nullptr)
                     {
                         child = LightGridAllocTreeNode();
@@ -807,7 +816,7 @@ namespace
                         child->HalfSize = half;
                         child->CellX = cur->CellX - half;
                         child->CellZ = cur->CellZ + half;
-                        cur->Child[3] = child;
+                        cur->Child[LIGHT_GRID_MINUS_X_PLUS_Z] = child;
                     }
                     LightGridInsert(child, record);
                 }
@@ -817,7 +826,7 @@ namespace
                 return;
             if (relZ < radius)
             {
-                FLightGridNode* child = cur->Child[0];
+                FLightGridNode* child = cur->Child[LIGHT_GRID_PLUS_X_MINUS_Z];
                 if (child == nullptr)
                 {
                     child = LightGridAllocTreeNode();
@@ -827,7 +836,7 @@ namespace
                     child->HalfSize = half;
                     child->CellX = cur->CellX + half;
                     child->CellZ = cur->CellZ - half;
-                    cur->Child[0] = child;
+                    cur->Child[LIGHT_GRID_PLUS_X_MINUS_Z] = child;
                 }
                 LightGridInsert(child, record);
             }
@@ -835,7 +844,7 @@ namespace
             if (radius <= -relZ)
                 return;
             {
-                FLightGridNode* child = cur->Child[2];
+                FLightGridNode* child = cur->Child[LIGHT_GRID_PLUS_X_PLUS_Z];
                 if (child == nullptr)
                 {
                     child = LightGridAllocTreeNode();
@@ -845,7 +854,7 @@ namespace
                     child->HalfSize = half;
                     child->CellX = cur->CellX + half;
                     child->CellZ = cur->CellZ + half;
-                    cur->Child[2] = child;
+                    cur->Child[LIGHT_GRID_PLUS_X_PLUS_Z] = child;
                 }
                 radius = record->Range;
                 cur = child;

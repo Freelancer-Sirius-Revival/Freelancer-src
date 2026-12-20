@@ -40,6 +40,19 @@ namespace
     float const HALF = 0.5f;
     float const UV_INSET = 0.01f;
 
+    // A SetRect corner component that is taken from the rect.
+    float const CORNER_FROM_RECT = -1.0f;
+
+    // A [Shape] lower_right names its last pixel; the corner stored is one pixel further.
+    float const LOWER_RIGHT_PIXEL_SPAN = 1.0f;
+
+    // A [Texture] dim value: x, y, w, h, then the optional corners.
+    unsigned const DIM_RECT_VALUE_COUNT = 4;
+    unsigned const DIM_VALUE_COUNT = 8;
+
+    // A texture group before LoadTextureGroup sets it.
+    int const NO_TEXTURE_GROUP = -1;
+
 
     // The `[Data] effect_shapes =` queue of StringAlloc'd paths.
     std::vector<char const*> s_EffectShapeFiles;
@@ -53,8 +66,8 @@ ShapeDB g_UIShapeDB;
 
 // ---------------------------------------------------------------- texture reference
 
-// AlphaCache = -1, Texture = null.
-TextureRef::TextureRef() : Texture(nullptr), AlphaCache(-1)
+// AlphaCache = ALPHA_UNPROBED, Texture = null.
+TextureRef::TextureRef() : Texture(nullptr), AlphaCache(ALPHA_UNPROBED)
 {
 }
 
@@ -235,7 +248,7 @@ unsigned ShapeDB::Count() const
 // Retail: 0x00426e20
 TexShape* ShapeDB::FindOrCreate(FixedString<24> const& key)
 {
-    // The new value is TexShape(): AlphaCache -1, the rest zero.
+    // The new value is TexShape(): AlphaCache ALPHA_UNPROBED, the rest zero.
     ShapeMap::value_type entry(key, TexShape());
     std::pair<ShapeMap::iterator, bool> const result = m_Shapes.insert(entry);
     return &result.first->second;
@@ -384,8 +397,8 @@ void ShapeDB::ReadTextureSection(INIReader& reader, LoadState& state)
             if (DALib::g_DataFileSystem->CreateInstance(&desc,
                                             reinterpret_cast<void**>(&archive)) == GR_OK)
             {
-                // The group is queued whatever the result; it starts at -1.
-                int group = -1;
+                // The group is queued whatever the result.
+                int group = NO_TEXTURE_GROUP;
                 state.Library->LoadTextureGroup(archive, &group);
                 state.LoadedGroups->push_back(group);
             }
@@ -470,7 +483,8 @@ void ShapeDB::ReadTextureSection(INIReader& reader, LoadState& state)
             {
                 shape->SetTexture(state.CurrentTexture);
                 if (shape->Texture != nullptr)
-                    shape->SetRect(0.f, 0.f, 0.f, 0.f, -1.f, -1.f, -1.f, -1.f);
+                    shape->SetRect(0.f, 0.f, 0.f, 0.f, CORNER_FROM_RECT, CORNER_FROM_RECT,
+                                   CORNER_FROM_RECT, CORNER_FROM_RECT);
                 currentShape = shape;
             }
         }
@@ -511,7 +525,8 @@ void ShapeDB::ReadTextureSection(INIReader& reader, LoadState& state)
             {
                 shape->SetTexture(texture);
                 if (shape->Texture != nullptr)
-                    shape->SetRect(0.f, 0.f, 0.f, 0.f, -1.f, -1.f, -1.f, -1.f);
+                    shape->SetRect(0.f, 0.f, 0.f, 0.f, CORNER_FROM_RECT, CORNER_FROM_RECT,
+                                   CORNER_FROM_RECT, CORNER_FROM_RECT);
             }
             else
             {
@@ -541,10 +556,10 @@ void ShapeDB::ReadTextureSection(INIReader& reader, LoadState& state)
             else
             {
                 // The last four read 0.0 when empty.
-                float values[8];
-                for (unsigned index = 0; index < 4; ++index)
+                float values[DIM_VALUE_COUNT];
+                for (unsigned index = 0; index < DIM_RECT_VALUE_COUNT; ++index)
                     values[index] = reader.GetValueFloat(index);
-                for (unsigned index = 4; index < 8; ++index)
+                for (unsigned index = DIM_RECT_VALUE_COUNT; index < DIM_VALUE_COUNT; ++index)
                 {
                     values[index] =
                         reader.IsValueEmpty(index) ? 0.f : reader.GetValueFloat(index);
@@ -577,10 +592,10 @@ void ShapeDB::ReadShapeSection(INIReader& reader, LoadState& state)
     float y = 0.f;
     float w = 0.f;
     float h = 0.f;
-    float upperLeftU = -1.f;
-    float upperLeftV = -1.f;
-    float lowerRightU = -1.f;
-    float lowerRightV = -1.f;
+    float upperLeftU = CORNER_FROM_RECT;
+    float upperLeftV = CORNER_FROM_RECT;
+    float lowerRightU = CORNER_FROM_RECT;
+    float lowerRightV = CORNER_FROM_RECT;
 
     while (reader.ReadValue())
     {
@@ -620,9 +635,9 @@ void ShapeDB::ReadShapeSection(INIReader& reader, LoadState& state)
         }
         else if (reader.IsValue("lower_right"))
         {
-            // Both components + 1.0.
-            lowerRightU = reader.GetValueFloat(0) + 1.f;
-            lowerRightV = reader.GetValueFloat(1) + 1.f;
+            // The last pixel given, the edge after it stored.
+            lowerRightU = reader.GetValueFloat(0) + LOWER_RIGHT_PIXEL_SPAN;
+            lowerRightV = reader.GetValueFloat(1) + LOWER_RIGHT_PIXEL_SPAN;
         }
         else if (reader.IsValue("dim"))
         {
@@ -671,7 +686,8 @@ void ShapeDB::ReadShapeSection(INIReader& reader, LoadState& state)
             shape->Texture = state.CurrentTexture;
             state.Library->CreatePlaybackGroup(state.CurrentTexture, nullptr);
             if (shape->Texture != nullptr)
-                shape->SetRect(0.f, 0.f, 0.f, 0.f, -1.f, -1.f, -1.f, -1.f);
+                shape->SetRect(0.f, 0.f, 0.f, 0.f, CORNER_FROM_RECT, CORNER_FROM_RECT,
+                               CORNER_FROM_RECT, CORNER_FROM_RECT);
             shape->SetRect(x, y, w, h, upperLeftU, upperLeftV, lowerRightU,
                            lowerRightV);
         }

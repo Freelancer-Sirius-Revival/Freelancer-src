@@ -39,8 +39,11 @@ struct IFileSystem;
 // alpha-probe cache. The copy constructor takes a reference; there is no assignment.
 struct TextureRef
 {
+    // AlphaCache before the first alpha probe.
+    static const int ALPHA_UNPROBED = -1;
+
     void* Texture; // ITextureLibrary2 texture record (FindTextureByCRC's out value)
-    int AlphaCache;   // alpha-probe cache (-1 = unprobed; 0/1 = has-alpha)
+    int AlphaCache;   // alpha-probe cache (ALPHA_UNPROBED; 0/1 = has-alpha)
 
     TextureRef();
     TextureRef(TextureRef const& other);

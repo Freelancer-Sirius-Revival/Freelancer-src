@@ -55,14 +55,17 @@ namespace
         TSS_ALPHA_ARG2 = 6
     };
 
+    // One entry per Win3DStageState.
+    const int STAGE_TABLE_SIZE = TSS_ALPHA_ARG2 - TSS_COLOR_OP + 1;
+
     // What a textured stage is set to: MODULATE of the texture against the vertex diffuse, on
     // both colour and alpha.
-    const int STAGE_TEXTURED[6] = {D3DTOP_MODULATE, D3DTA_TEXTURE, D3DTA_DIFFUSE,
-                                   D3DTOP_MODULATE, D3DTA_TEXTURE, D3DTA_DIFFUSE};
+    const int STAGE_TEXTURED[STAGE_TABLE_SIZE] = {D3DTOP_MODULATE, D3DTA_TEXTURE, D3DTA_DIFFUSE,
+                                                  D3DTOP_MODULATE, D3DTA_TEXTURE, D3DTA_DIFFUSE};
 
     // What an untextured stage is set to: DISABLE.
-    const int STAGE_DISABLED[6] = {D3DTOP_DISABLE, D3DTA_TEXTURE, D3DTA_CURRENT,
-                                   D3DTOP_DISABLE, D3DTA_TEXTURE, D3DTA_CURRENT};
+    const int STAGE_DISABLED[STAGE_TABLE_SIZE] = {D3DTOP_DISABLE, D3DTA_TEXTURE, D3DTA_CURRENT,
+                                                  D3DTOP_DISABLE, D3DTA_TEXTURE, D3DTA_CURRENT};
 
     // XYZ | DIFFUSE | TEX1.
     const unsigned WIN3D_FVF = D3DFVF_XYZ | D3DFVF_DIFFUSE | D3DFVF_TEX1;
@@ -88,7 +91,10 @@ namespace
     Win3DVertex   s_Vertices[MAX_VERTICES];
     unsigned short s_Indices[MAX_INDICES];
 
-    int           s_PrimitiveMode = -1;
+    // s_PrimitiveMode outside a Win3DBegin / Win3DEnd pair.
+    const int NO_PRIMITIVE_MODE = -1;
+
+    int           s_PrimitiveMode = NO_PRIMITIVE_MODE;
     int           s_VertexCount = 0;
     int           s_IndexCount = 0;
     unsigned char s_BufferLocked = 0;
@@ -118,16 +124,23 @@ namespace
     // one combined modelview rather than a separate world and view.
     const int PIPELINE_STATE_VIEWSPACE = Render::PIPELINE_STATE_VIEWSPACE_LIGHTS;
 
+    // No projection cached (and, for the saved kind, nothing saved).
+    const int PROJECTION_KIND_NONE = 0;
+
     // The only kind the ortho setter stores, so it doubles as "an ortho projection is
     // installed".
     const int PROJECTION_KIND_ORTHO = 2;
 
     const int PROJECTION_PARAM_COUNT = 6;
 
+    // The depth range of the 2D ortho projections.
+    const float ORTHO_2D_NEAR = -1.0f;
+    const float ORTHO_2D_FAR = 1.0f;
+
     // Starts at 1, so the cache is on from the start.
     unsigned char s_ProjectionCacheEnabled = 1;
 
-    int   s_ProjectionKind = 0;
+    int   s_ProjectionKind = PROJECTION_KIND_NONE;
     float s_ProjectionParams[PROJECTION_PARAM_COUNT] = {0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f};
     int   s_ProjectionSetCount = 0;
     int   s_ProjectionSkipCount = 0;
@@ -136,9 +149,10 @@ namespace
     // storing the first four slots.
     const int PROJECTION_KIND_PERSPECTIVE = 1;
 
-    // Win3DPushProjection's shadow copy: the saved cache kind (0 = "nothing saved" / "matrix path"), the saved cache params, and the raw
-    // projection matrix saved when the cache is off.
-    int   s_SavedProjectionKind = 0;
+    // Win3DPushProjection's shadow copy: the saved cache kind (PROJECTION_KIND_NONE = "nothing
+    // saved" / "matrix path"), the saved cache params, and the raw projection matrix saved when
+    // the cache is off.
+    int   s_SavedProjectionKind = PROJECTION_KIND_NONE;
     float s_SavedProjectionParams[PROJECTION_PARAM_COUNT] = {0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f};
     float s_SavedProjectionMatrix[16] = {};
 
@@ -157,8 +171,8 @@ namespace
 
     void ApplyStageTable(IRenderPipeline* pipe, int stage, const int* table)
     {
-        // The six entries are states 1..6 in order.
-        for (int i = 0; i < 6; ++i)
+        // The entries are the Win3DStageState values in order.
+        for (int i = 0; i < STAGE_TABLE_SIZE; ++i)
             pipe->SetTextureStageState(stage, TSS_COLOR_OP + i, table[i]);
     }
 
@@ -200,6 +214,9 @@ namespace
 
     const float COLOUR_BYTE_SCALE = 255.0f;
 
+    // Alpha 0xff in a packed A8R8G8B8 colour.
+    const unsigned long OPAQUE_ALPHA = 0xff000000ul;
+
     int ScaleClampToByte(float component)
     {
         // x87: the product stays double, ftol truncates, and the clamp comes afterwards, so it
@@ -235,7 +252,7 @@ void Win3DResetState()
     // The same stores as the static initializer.
     s_SrcBlend = WIN3D_BLEND_ONE;
     s_DestBlend = WIN3D_BLEND_ONE;
-    s_PrimitiveMode = -1;
+    s_PrimitiveMode = NO_PRIMITIVE_MODE;
     s_VertexCount = 0;
     s_BufferLocked = 0;
     s_IndexCount = 0;
@@ -247,8 +264,8 @@ void Win3DResetState()
     s_TextureBound = 0;
     s_BoundTexture = nullptr;
     s_Lighting = 0;
-    s_ProjectionKind = 0;
-    s_SavedProjectionKind = 0;
+    s_ProjectionKind = PROJECTION_KIND_NONE;
+    s_SavedProjectionKind = PROJECTION_KIND_NONE;
 }
 
 
@@ -370,17 +387,18 @@ void Win3DSetPipelineClearColor(float r, float g, float b, float a)
 // Retail: 0x00421a70
 void Win3DColor3Ub(unsigned char r, unsigned char g, unsigned char b)
 {
-    // Alpha 0xff with the three components shifted in under it.
-    s_CurrentColour = (((unsigned long)r | 0xffffff00) << 8 |
-                       (unsigned long)g) << 8 |
+    s_CurrentColour = OPAQUE_ALPHA |
+                      ((unsigned long)r << 16) |
+                      ((unsigned long)g << 8) |
                       (unsigned long)b;
 }
 
 // Retail: 0x00421aa0
 void Win3DColor3Ubv(const unsigned char* rgb)
 {
-    s_CurrentColour = (((unsigned long)rgb[0] | 0xffffff00) << 8 |
-                       (unsigned long)rgb[1]) << 8 |
+    s_CurrentColour = OPAQUE_ALPHA |
+                      ((unsigned long)rgb[0] << 16) |
+                      ((unsigned long)rgb[1] << 8) |
                       (unsigned long)rgb[2];
 }
 
@@ -427,7 +445,7 @@ void Win3DEnable(int capability)
         // All three depth states are written, the other two from the cache.
         s_DepthTest = 1;
         pipe->SetRenderState(RS_Z_FUNC, s_DepthFunc);
-        pipe->SetRenderState(RS_Z_ENABLE, 1);
+        pipe->SetRenderState(RS_Z_ENABLE, D3DZB_TRUE);
         pipe->SetRenderState(RS_Z_WRITE_ENABLE, s_DepthWrite);
         return;
 
@@ -471,7 +489,7 @@ void Win3DDisable(int capability)
         // The ZFUNC and ZWRITE writes still happen, from the cache -- disabling the test
         // does not disable the write.
         pipe->SetRenderState(RS_Z_FUNC, s_DepthFunc);
-        pipe->SetRenderState(RS_Z_ENABLE, 0);
+        pipe->SetRenderState(RS_Z_ENABLE, D3DZB_FALSE);
         pipe->SetRenderState(RS_Z_WRITE_ENABLE, s_DepthWrite);
         return;
 
@@ -487,7 +505,7 @@ void Win3DDisable(int capability)
         // Seven fog states zeroed in this order. Win3DEnable has no fog case.
         pipe->SetRenderState(D3DRS_FOGENABLE, 0);
         pipe->SetRenderState(D3DRS_FOGTABLEMODE, D3DFOG_NONE);
-        pipe->SetRenderState(D3DRS_FOGVERTEXMODE, 0);
+        pipe->SetRenderState(D3DRS_FOGVERTEXMODE, D3DFOG_NONE);
         pipe->SetRenderState(D3DRS_FOGCOLOR, 0);
         pipe->SetRenderState(D3DRS_FOGSTART, 0);
         pipe->SetRenderState(D3DRS_FOGEND, 0);
@@ -536,7 +554,7 @@ void Win3DSetDepthFunc(int compareFunc)
     IRenderPipeline* const pipe = GetPipeline();
 
     pipe->SetRenderState(RS_Z_FUNC, compareFunc);
-    pipe->SetRenderState(RS_Z_ENABLE, s_DepthTest != 0 ? 1 : 0);
+    pipe->SetRenderState(RS_Z_ENABLE, s_DepthTest != 0 ? D3DZB_TRUE : D3DZB_FALSE);
     pipe->SetRenderState(RS_Z_WRITE_ENABLE, s_DepthWrite);
 }
 
@@ -562,7 +580,7 @@ void Win3DSetDepthWrite(int enabled)
     IRenderPipeline* const pipe = GetPipeline();
 
     pipe->SetRenderState(RS_Z_FUNC, s_DepthFunc);
-    pipe->SetRenderState(RS_Z_ENABLE, s_DepthTest != 0 ? 1 : 0);
+    pipe->SetRenderState(RS_Z_ENABLE, s_DepthTest != 0 ? D3DZB_TRUE : D3DZB_FALSE);
     pipe->SetRenderState(RS_Z_WRITE_ENABLE, s_DepthWrite);
 }
 
@@ -634,7 +652,7 @@ void Win3DSetOrtho2DForCamera(CSpaceCamera* cam)
     const int* const rect = AsCamera(cam)->GetViewport();
     const float width = (float)(rect[2] - rect[0] + 1);
     const float height = (float)(rect[3] - rect[1] + 1);
-    Win3DSetProjection(0.0f, width, height, 0.0f, -1.0f, 1.0f);
+    Win3DSetProjection(0.0f, width, height, 0.0f, ORTHO_2D_NEAR, ORTHO_2D_FAR);
 }
 
 // Reset the modelview even when the orthographic projection is already cached.
@@ -694,8 +712,8 @@ void Win3DSetOrtho2D()
 {
     // The recorded surface size, y down.
     Win3DSetProjection(0.0f, (float)(int)g_RenderSurfaceWidth,
-                       (float)(int)g_RenderSurfaceHeight, 0.0f, -1.0f,
-                       1.0f);
+                       (float)(int)g_RenderSurfaceHeight, 0.0f, ORTHO_2D_NEAR,
+                       ORTHO_2D_FAR);
 }
 
 
@@ -864,7 +882,7 @@ void Win3DPopProjection()
                            s_SavedProjectionParams[4], s_SavedProjectionParams[5]);
     }
 
-    s_SavedProjectionKind = 0;
+    s_SavedProjectionKind = PROJECTION_KIND_NONE;
 }
 
 // Retail: 0x004214a0
@@ -989,7 +1007,7 @@ void Win3DEnd()
     }
 
     // Everything is reset whether or not anything was drawn.
-    s_PrimitiveMode = -1;
+    s_PrimitiveMode = NO_PRIMITIVE_MODE;
     s_VertexCount = 0;
     s_IndexCount = 0;
     s_BufferLocked = 0;
@@ -1004,6 +1022,9 @@ namespace
 {
     // The size of the two 256-entry tables, indexed 1..cols.
     const int MAX_SPHERE_COLS = 256;
+
+    // Win3DDrawWireSphere's point buffer: cols * rows points of three floats.
+    const int WIRE_SPHERE_MAX_POINTS = 0x400;
 } // namespace
 
 // Retail: 0x00422fe0
@@ -1098,8 +1119,7 @@ void Win3DDrawSphereGrid(const float* points, int cols, int rows)
 // Retail: 0x00423180
 void Win3DDrawWireSphere(ICamera* camera, Transform const* xform, float radius, int cols, int rows)
 {
-    // A function static of 0x400 points.
-    static float points[0xc00];
+    static float points[WIRE_SPHERE_MAX_POINTS * 3];
     Win3DBuildSpherePoints(points, radius, cols, rows);
     Win3DBindModelview(camera, xform);
     Win3DDrawSphereGrid(points, cols, rows);
@@ -1128,6 +1148,9 @@ namespace
     // quad ([Tractor] beam_quad_scale and spark_quad_scale of decomp_extended.ini).
     float s_FuzzyLineQuadScale = 1.25f;
     float s_FuzzyArcQuadScale = 1.2f;
+
+    // The shortest radius, at the start or the end, Win3DDrawFuzzyArc draws.
+    const double FUZZY_ARC_MIN_RADIUS = 0.001;
 
     const DecompExtended::Key FUZZY_LINE_KEYS[] = {
         DecompExtended::Float("Tractor", "beam_quad_scale", &s_FuzzyLineQuadScale, 1.25f,
@@ -1324,12 +1347,12 @@ void Win3DDrawFuzzyArc(Win3DFuzzyLine const* line)
     Win3DVec3Sub(&fromCentre, &line->Start, &line->Control);
     Win3DVec3Sub(&toEnd, &line->End, &line->Control);
 
-    // Either radius below 0.001 (compared with the unrounded root) draws nothing.
+    // Either radius below the minimum (compared with the unrounded root) draws nothing.
     double const radiusExt = FuzzyInlineLength(&fromCentre);
     float const radius = (float)radiusExt;
-    if (radiusExt < 0.001)
+    if (radiusExt < FUZZY_ARC_MIN_RADIUS)
         return;
-    if (FuzzyInlineLength(&toEnd) < 0.001)
+    if (FuzzyInlineLength(&toEnd) < FUZZY_ARC_MIN_RADIUS)
         return;
 
     // toEnd rescaled to the start radius.

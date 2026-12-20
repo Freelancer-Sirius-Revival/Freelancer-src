@@ -30,6 +30,16 @@ namespace
     // The most merged indices a cached wireframe may have; Build gives up above it.
     const int MAX_WIRE_INDICES = 16000;
 
+    // The vertex colour of a part built without a tag: opaque white.
+    const unsigned OPAQUE_WHITE = 0xFFFFFFFF;
+
+    // A remap-table entry for a mesh vertex not yet placed.
+    const unsigned short REMAP_UNUSED = 0xFFFF;
+
+    // BuildFromMesh's cutoff: an edge whose angle is at or below it, and every edge after it
+    // in its group, is left out.
+    const double WIRE_EDGE_MIN_ANGLE = 0.1;
+
     // This file's lazily filled CI3DMathEngine (BuildFromWire, BuildFromMesh and
     // PartCache::Draw are its only users).
     CI3DMathEngine* s_PartCacheMath = nullptr;
@@ -100,7 +110,7 @@ PartCacheEntry::PartCacheEntry()
     m_IndexCount = 0;
     m_Indices = nullptr;
     m_InstanceID = INVALID_INSTANCE_INDEX;
-    m_Tag = 0xFFFFFFFF;
+    m_Tag = OPAQUE_WHITE;
     m_Hidden = 0;
     m_Active = 1;
     m_SkipWeightTest = 0;
@@ -150,6 +160,7 @@ void PartCacheEntry::BuildFromWire(IVMeshWire* wire, Transform const* xform)
 
     unsigned short const headerVerts = meshHeader->Vertices;
     unsigned short* remap = new unsigned short[headerVerts];
+    // Every entry REMAP_UNUSED.
     memset(remap, 0xFF, headerVerts * sizeof(*remap));
 
     unsigned char const* vertexPool = meshHeader->VertexArray();
@@ -168,7 +179,7 @@ void PartCacheEntry::BuildFromWire(IVMeshWire* wire, Transform const* xform)
             // than its remap count, is left out of the wireframe.
             unsigned meshVertex = (unsigned)ibBias + (unsigned)rawIndex;
             bool fits = meshVertex < headerVerts
-                && (remap[rawIndex] != 0xFFFF || compacted < m_VertexCount);
+                && (remap[rawIndex] != REMAP_UNUSED || compacted < m_VertexCount);
             if (!fits)
             {
                 LogBadWire(partHeader->CRC, meshVertex, headerVerts, m_VertexCount);
@@ -180,7 +191,7 @@ void PartCacheEntry::BuildFromWire(IVMeshWire* wire, Transform const* xform)
             }
             unsigned short* remapSlot = remap + rawIndex;
             unsigned short mapped = *remapSlot;
-            if (mapped == 0xFFFF)
+            if (mapped == REMAP_UNUSED)
             {
                 *remapSlot = compacted;
                 Vector const* source = reinterpret_cast<Vector const*>(
@@ -232,6 +243,7 @@ unsigned PartCacheEntry::BuildFromMesh(IMesh* mesh, Transform const* xform)
         m_Vertices = new PartCacheVertex[vertCap];
         mesh->CloseFaceGroup();
         remap = new unsigned short[vertCap];
+        // Every entry REMAP_UNUSED.
         memset(remap, 0xFF, vertCap * sizeof(*remap));
     }
 
@@ -245,9 +257,10 @@ unsigned PartCacheEntry::BuildFromMesh(IMesh* mesh, Transform const* xform)
         if (mesh->OpenFaceGroup((int)groupIndex, MESH_OPEN_READ) < 0)
             continue;
 
-        // -8 closes and returns 0 at once, without freeing the remap table or storing
-        // VertexCount.
-        if (mesh->OpenFaceGroupChannels(MESH_CHANNEL_EDGE_INDICES | MESH_CHANNEL_EDGE_ANGLES) == -8)
+        // GR_NOT_FOUND closes and returns 0 at once, without freeing the remap table or
+        // storing VertexCount.
+        if (mesh->OpenFaceGroupChannels(MESH_CHANNEL_EDGE_INDICES | MESH_CHANNEL_EDGE_ANGLES) ==
+            GR_NOT_FOUND)
         {
             mesh->CloseFaceGroup();
             return 0;
@@ -281,7 +294,7 @@ unsigned PartCacheEntry::BuildFromMesh(IMesh* mesh, Transform const* xform)
                 if (m_SkipWeightTest == 0)
                 {
                     double const weight = (double)weights[weightIndex[pair]];
-                    if (weight <= 0.1)
+                    if (weight <= WIRE_EDGE_MIN_ANGLE)
                         break;
                 }
 
@@ -292,7 +305,7 @@ unsigned PartCacheEntry::BuildFromMesh(IMesh* mesh, Transform const* xform)
                     {
                         unsigned const rawIndex = rawIndices[pair * 2 + end];
                         unsigned short mapped = remap[rawIndex];
-                        if (mapped == 0xFFFF)
+                        if (mapped == REMAP_UNUSED)
                         {
                             mapped = (unsigned short)compacted;
                             compacted += 1;
@@ -554,10 +567,10 @@ void PartCache::Draw(ICamera* camera, Transform const* xform)
     // unset).
     RpVertexSrcDesc source;
     source.Flags = RP_VERTEX_SRC_INTERLEAVED;
-    source.Position.ByteSize = 0xc;
+    source.Position.ByteSize = 3 * sizeof(float);
     source.Position.Stride = sizeof(PartCacheVertex);
     source.Position.IndexArray = nullptr;
-    source.Diffuse.ByteSize = 4;
+    source.Diffuse.ByteSize = sizeof(PartCacheVertex::Tag);
     source.Diffuse.Stride = sizeof(PartCacheVertex);
     source.Diffuse.IndexArray = nullptr;
     source.SrcFvf = D3DFVF_XYZ | D3DFVF_DIFFUSE;

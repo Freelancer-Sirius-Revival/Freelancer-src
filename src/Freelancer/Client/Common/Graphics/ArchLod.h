@@ -13,11 +13,17 @@ namespace Archetype
 {
     static int const MAX_LOD_RANGES = 8;
 
+    // The value in the range slot after the last range.
+    static float const LOD_RANGES_END = -1.0f;
+
+    // ComputeLODPick's answer when there is no archetype: no farthest range.
+    static float const NO_LOD_PICK = -1.0f;
+
     // The ranges of one [LOD] section for one part (ObjCRC 0 for any part), linked into the
     // archetype's list.
     struct FLODNode
     {
-        float Ranges[MAX_LOD_RANGES + 1];  // -1.0f in the slot after the last range
+        float Ranges[MAX_LOD_RANGES + 1];  // LOD_RANGES_END in the slot after the last range
         unsigned ObjCRC;
         // 0 at creation; 1 on the head and the matched node once applied; nothing reads it.
         unsigned char Applied;
@@ -47,7 +53,8 @@ namespace Archetype
     unsigned char GetArchLODGlobals(float* outScale);
 
     // The LOD ranges of the list applied to the engine archetype (blended
-    // from blendSource first when it is not null); returns the farthest range, -1 for no archetype.
+    // from blendSource first when it is not null); returns the farthest range, NO_LOD_PICK for
+    // no archetype.
     float ComputeLODPick(long engineIndex, FLODNode* lodHead, float const* blendSource, bool solarOrShip);
 
     // Frees *destSlot's list and leaves the slot empty (see the definition).

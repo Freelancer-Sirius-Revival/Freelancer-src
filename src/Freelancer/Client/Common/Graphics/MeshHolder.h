@@ -95,6 +95,20 @@ struct CClientMeshHolder : CMeshHolder
     CClientMeshHolder(CClientMeshHolder const&) = delete;
     CClientMeshHolder& operator=(CClientMeshHolder const&) = delete;
 
+    // The indices of the user floats: the colour the engine reads as instance user data.
+    // SetColor does not write index 3; what reads it is not known.
+    enum UserFloatIndex
+    {
+        USER_FLOAT_RED = 0,
+        USER_FLOAT_GREEN = 1,
+        USER_FLOAT_BLUE = 2,
+        USER_FLOAT_ALPHA = 4,
+        USER_FLOAT_COUNT = 5
+    };
+
+    // The animation-script index when no script is open.
+    static const int NO_ANIM_SCRIPT = -1;
+
     void SetAnimOrArchIndex(int value) { m_AnimOrArchIndex = value; }
     void SetUserFloat(int index, float value) { m_UserFloats[index] = value; }
     // The engine keeps the address as the instance's user data; the nav map writes the colour
@@ -106,8 +120,8 @@ private:
     void AnalyzeBoundInstance();
 
 
-    int m_AnimOrArchIndex = -1;
-    float m_UserFloats[5] = {1.0f, 1.0f, 1.0f, 1.0f, 1.0f};
+    int m_AnimOrArchIndex = NO_ANIM_SCRIPT;
+    float m_UserFloats[USER_FLOAT_COUNT] = {1.0f, 1.0f, 1.0f, 1.0f, 1.0f};
 
 public:
     // CMeshHolder::Construct plus the derived part: construct an empty holder.
@@ -116,8 +130,8 @@ public:
     // Close the animation script, then release a bound mesh holder.
     void ReleaseWithAnim();
 
-    // Red, green and blue of colour scaled by 1/255 into m_UserFloats[0..2], alpha into [4];
-    // m_UserFloats[3] is left alone.
+    // Red, green, blue and alpha of colour scaled by 1/255 into their user floats; index 3 is
+    // left alone.
     void SetColor(ColorRGBA8 const& colour);
 
     // Bind relPath's archetype to the holder. FindArchetype hit: BindInstance +

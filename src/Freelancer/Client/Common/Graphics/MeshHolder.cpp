@@ -80,12 +80,12 @@ void CClientMeshHolder::Construct()
     EngineInstance = INVALID_INSTANCE_INDEX;
     m_MaterialEntry = nullptr;
     m_AuxMaterialEntry = nullptr;
-    m_AnimOrArchIndex = -1;
-    m_UserFloats[0] = 1.0f;
-    m_UserFloats[1] = 1.0f;
-    m_UserFloats[2] = 1.0f;
+    m_AnimOrArchIndex = NO_ANIM_SCRIPT;
+    m_UserFloats[USER_FLOAT_RED] = 1.0f;
+    m_UserFloats[USER_FLOAT_GREEN] = 1.0f;
+    m_UserFloats[USER_FLOAT_BLUE] = 1.0f;
     m_UserFloats[3] = 1.0f;
-    m_UserFloats[4] = 1.0f;
+    m_UserFloats[USER_FLOAT_ALPHA] = 1.0f;
 }
 
 // Retail: 0x00420d40
@@ -123,10 +123,10 @@ CClientMeshHolder::~CClientMeshHolder()
 // Retail: 0x0059eee0
 void CClientMeshHolder::ReleaseWithAnim()
 {
-    if (m_AnimOrArchIndex != -1)
+    if (m_AnimOrArchIndex != NO_ANIM_SCRIPT)
     {
         DALib::g_Anim->CloseScript(reinterpret_cast<void*>(m_AnimOrArchIndex));
-        m_AnimOrArchIndex = -1;
+        m_AnimOrArchIndex = NO_ANIM_SCRIPT;
     }
     if (HasInstance())
         Release();
@@ -144,7 +144,7 @@ bool CMeshHolder::Load(char const* path, char const* auxPath)
 
     IFileSystem* fsOut = nullptr;
     if (static_cast<IFileSystem*>(DALib::g_DataFileSystem)
-            ->CreateInstance(&desc, reinterpret_cast<void**>(&fsOut)) == 0)
+            ->CreateInstance(&desc, reinterpret_cast<void**>(&fsOut)) == GR_OK)
     {
         if (path != nullptr)
             m_MaterialEntry =
@@ -153,7 +153,7 @@ bool CMeshHolder::Load(char const* path, char const* auxPath)
             m_AuxMaterialEntry =
                 Archetype::ResolveMaterialEntry(auxPath, true, DEFAULT_TEXTURE_SIZE_LIMIT);
 
-        long handle = -1;
+        long handle = INVALID_ARCHETYPE_INDEX;
         ok = Archetype::LoadMesh(fsOut, &handle, nullptr);
         if (ok)
         {
@@ -278,10 +278,10 @@ void CClientMeshHolder::SetColor(ColorRGBA8 const& colour)
 {
     // The float 1/255, widened to double. m_UserFloats[3] is not written.
     double const INV255 = (double)0.003921568859368563f;
-    m_UserFloats[0] = (float)((double)colour.r * INV255);
-    m_UserFloats[1] = (float)((double)colour.g * INV255);
-    m_UserFloats[2] = (float)((double)colour.b * INV255);
-    m_UserFloats[4] = (float)((double)colour.a * INV255);
+    m_UserFloats[USER_FLOAT_RED] = (float)((double)colour.r * INV255);
+    m_UserFloats[USER_FLOAT_GREEN] = (float)((double)colour.g * INV255);
+    m_UserFloats[USER_FLOAT_BLUE] = (float)((double)colour.b * INV255);
+    m_UserFloats[USER_FLOAT_ALPHA] = (float)((double)colour.a * INV255);
 }
 
 // Reuse an existing archetype if possible. Only a fresh load can enter the model cache here.
@@ -307,13 +307,13 @@ bool CClientMeshHolder::LoadFromPath(char const* relPath, char const* materialPa
     desc.Init(relPath, "FileSystem");
     IFileSystem* fsOut = nullptr;
     if (static_cast<IFileSystem*>(DALib::g_DataFileSystem)
-            ->CreateInstance(&desc, reinterpret_cast<void**>(&fsOut)) == 0)
+            ->CreateInstance(&desc, reinterpret_cast<void**>(&fsOut)) == GR_OK)
     {
         // The mesh's own material entry and the material library's.
         SetMaterials(relPath, materialPath);
 
         // Archetype::LoadMesh(fs, &handle, &m_AnimOrArchIndex) on both branches.
-        long loadedHandle = -1;
+        long loadedHandle = INVALID_ARCHETYPE_INDEX;
         int* const animIndex = &m_AnimOrArchIndex;
         if (registerCache)
         {
@@ -371,7 +371,7 @@ bool Win3DModelCachePreload(char const* path, char const* auxPath)
     desc.Init(path, "FileSystem");
     IFileSystem* fsOut = nullptr;
     if (static_cast<IFileSystem*>(DALib::g_DataFileSystem)
-            ->CreateInstance(&desc, reinterpret_cast<void**>(&fsOut)) == 0)
+            ->CreateInstance(&desc, reinterpret_cast<void**>(&fsOut)) == GR_OK)
     {
         IFileSystem* const filesys = fsOut;
         // ResolveMaterialEntryFromFs reads the mesh's own materials from the file system
@@ -381,8 +381,8 @@ bool Win3DModelCachePreload(char const* path, char const* auxPath)
         Archetype::CliMaterialEntry* const auxMaterial =
             Archetype::ResolveMaterialEntry(auxPath, true, DEFAULT_TEXTURE_SIZE_LIMIT);
 
-        long loadedHandle = -1;
-        int animIndex = -1;
+        long loadedHandle = INVALID_ARCHETYPE_INDEX;
+        int animIndex = CClientMeshHolder::NO_ANIM_SCRIPT;
         if (Archetype::LoadMesh(filesys, &loadedHandle, &animIndex))
         {
             const ArchetypeIndex loaded = loadedHandle;

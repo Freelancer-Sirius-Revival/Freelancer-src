@@ -32,6 +32,15 @@ namespace
         return text.c_str();
     }
 
+    // DeformPartDesc::LODLimit that skins the bones of every LOD.
+    const unsigned long DEFORM_SKIN_ALL_LODS = 0xFFFFFFFF;
+
+    // DeformPartDesc::Flags bit 0: stop loading after LOD 0.
+    const unsigned long DEFORM_PART_STOP_AFTER_LOD0 = 1;
+
+    // PlayAnimation's slot search finding every slot in use.
+    const int NO_FREE_SLOT = -1;
+
     void EmptyName(FixedString<0x80>& name)
     {
         name.Length = 0;
@@ -54,7 +63,7 @@ EngineCharacterBodyDesc::EngineCharacterBodyDesc(Costume const& source)
         m_Entry[index].Field_0x08 = 0;
         m_Entry[index].Path = nullptr;
         m_Entry[index].Flags = 0;
-        m_Entry[index].LODLimit = 0xFFFFFFFF;
+        m_Entry[index].LODLimit = DEFORM_SKIN_ALL_LODS;
     }
     for (int index = 0; index < PART_CAPACITY; ++index)
     {
@@ -157,7 +166,7 @@ void EngineCharacterBodyDesc::SetPart(int index, int typeID, char const* path)
     slot.Field_0x08 = 0;
     slot.Path = nullptr;
     slot.LODCount = 1;
-    slot.Flags = 1;
+    slot.Flags = DEFORM_PART_STOP_AFTER_LOD0;
     record.TypeID = typeID;
 }
 
@@ -196,7 +205,7 @@ void* EngineCharacterBodyDesc::CreateDeformable()
     }
 
     if (DALib::g_Deform->CreateAlias(&instance, reinterpret_cast<DeformPartTable*>(this), nullptr,
-                                   nullptr, nullptr) != 0)
+                                   nullptr, nullptr) != GR_OK)
     {
         g_Fdump(FDUMP_WARNING,
               "%s(%d) : *** WARNING: BodyDesc - failed to create deformable with %d parts\n",
@@ -243,7 +252,7 @@ InstanceIndex EngineCharacterAccessoryLink::Connect(long bone)
 {
     const InstanceIndex instance = MiscUtilLoadEngineInstance(Mesh.Data, DALib::g_DataFileSystem, nullptr, nullptr,
                                                       &MaterialPaths, nullptr, nullptr);
-    long hardpoint = -1;
+    long hardpoint = INVALID_INSTANCE_INDEX;
     bool failed = true;
     if (FindHardpoint(bone, CharacterHardpoint.Data, hardpoint))
     {
@@ -274,7 +283,7 @@ InstanceIndex EngineCharacterAccessoryLink::Connect(long bone)
 
 EngineCharacterBody::EngineCharacterBody()
 {
-    // The holders are built by their member initialisers (instance -1, both material slots
+    // The holders are built by their member initialisers (no instance, both material slots
     // null). The names are emptied twice.
     for (int index = 0; index < PLAYBACK_SLOT_COUNT; ++index)
         EmptyName(m_AnimNames[index]);
@@ -284,7 +293,7 @@ EngineCharacterBody::EngineCharacterBody()
     for (int index = 0; index < PLAYBACK_SLOT_COUNT; ++index)
     {
         EmptyName(m_AnimNames[index]);
-        m_AnimIDs[index] = -1;
+        m_AnimIDs[index] = PLAYBACK_SLOT_FREE;
     }
     m_AnimRate = 1.0f;
 }
@@ -303,10 +312,10 @@ void EngineCharacterBody::StopAnimations()
     DALib::g_Deform->DestroyAll(m_Deformable);
     for (int index = 0; index < PLAYBACK_SLOT_COUNT; ++index)
     {
-        if (m_AnimIDs[index] != -1)
+        if (m_AnimIDs[index] != PLAYBACK_SLOT_FREE)
         {
             EmptyName(m_AnimNames[index]);
-            m_AnimIDs[index] = -1;
+            m_AnimIDs[index] = PLAYBACK_SLOT_FREE;
         }
     }
 }
@@ -327,7 +336,7 @@ void EngineCharacterBody::Reset()
 // Retail: 0x004ca480
 long EngineCharacterBody::GetRootBone() const
 {
-    int bone = -1;
+    int bone = INVALID_INSTANCE_INDEX;
     if (m_Deformable != nullptr)
         DALib::g_Deform->GetFirstBone(m_Deformable, &bone);
     return bone;
@@ -337,7 +346,7 @@ long EngineCharacterBody::GetRootBone() const
 Transform* EngineCharacterBody::GetRootTransform(Transform* out) const
 {
     // GetRootBone's body, inlined.
-    int bone = -1;
+    int bone = INVALID_INSTANCE_INDEX;
     if (m_Deformable != nullptr)
         DALib::g_Deform->GetFirstBone(m_Deformable, &bone);
     const Transform* const source = DALib::g_Engine->GetInstanceTransform(bone);
@@ -353,13 +362,13 @@ void EngineCharacterBody::Advance(float dt)
         return;
     float const scaled = dt * m_AnimRate;
 
-    int bone = -1;
+    int bone = INVALID_INSTANCE_INDEX;
     DALib::g_Deform->GetFirstBone(m_Deformable, &bone);
     DALib::g_Anim->MixerWalk((unsigned long)bone, scaled);
 
     // The bone read again (the same test as GetRootBone), then UpdateInstance with the scaled
     // time as its third argument.
-    int root = -1;
+    int root = INVALID_INSTANCE_INDEX;
     if (m_Deformable != nullptr)
         DALib::g_Deform->GetFirstBone(m_Deformable, &root);
     DALib::g_Engine->UpdateInstance(root, 0, AsOpaqueDword(scaled));
@@ -373,7 +382,7 @@ void EngineCharacterBody::Advance(float dt)
     for (int index = 0; index < PLAYBACK_SLOT_COUNT; ++index)
     {
         EmptyName(m_AnimNames[index]);
-        m_AnimIDs[index] = -1;
+        m_AnimIDs[index] = PLAYBACK_SLOT_FREE;
     }
 }
 
@@ -440,11 +449,11 @@ bool EngineCharacterBody::PlayAnimation(char const* name, unsigned time, float b
     if (name == nullptr || name[0] == '\0')
         return false;
 
-    // The first slot whose id is -1.
-    int slot = -1;
+    // The first free slot.
+    int slot = NO_FREE_SLOT;
     for (int index = 0; index < PLAYBACK_SLOT_COUNT; ++index)
     {
-        if (m_AnimIDs[index] == -1)
+        if (m_AnimIDs[index] == PLAYBACK_SLOT_FREE)
         {
             slot = index;
             break;
@@ -454,7 +463,7 @@ bool EngineCharacterBody::PlayAnimation(char const* name, unsigned time, float b
     // With all four slots in use nothing is started and false is returned, as for an empty
     // name; the four running playbacks are left alone. The original went on with slot -1 and
     // wrote in front of m_AnimNames[0].
-    if (slot == -1)
+    if (slot == NO_FREE_SLOT)
         return false;
     m_AnimNames[slot] = name;
 
@@ -468,12 +477,12 @@ bool EngineCharacterBody::PlayAnimation(char const* name, unsigned time, float b
                                                  BitCast<void*>(1.0f),
                                                  BitCast<void*>((unsigned)flags),
                                                  BitCast<void*>(-1.0f), nullptr);
-    if (result != 0)
+    if (result != GR_OK)
     {
         g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: failed to play character animation '%s'\n",
               __FILE__, __LINE__, name);
     }
-    return result == 0;
+    return result == GR_OK;
 }
 
 // ============================================================================================

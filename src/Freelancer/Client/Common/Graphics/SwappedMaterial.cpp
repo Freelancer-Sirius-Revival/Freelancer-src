@@ -247,7 +247,7 @@ void SwappedMaterial::Swap(char const* textureName, char const* utfFile)
     // looked up, and the group garbage-collected.
     IFileSystem* fileSystem = nullptr;
     DAEngineCreateFilesystem(utfFile, &fileSystem, "UTF");
-    if (DALib::g_TextureLib->LoadTextureLibrary(fileSystem, textureName) != 0)
+    if (DALib::g_TextureLib->LoadTextureLibrary(fileSystem, textureName) != GR_OK)
     {
         int group;
         DALib::g_TextureLib->LoadTextureGroup(fileSystem, &group);

@@ -16,6 +16,7 @@
 #include "DACOM/DACOM.h"
 #include "EngBase/EngBase.h"
 #include "Render/IRenderPipeline.h"
+#include "RendComp/RendComp.h"           // DRAW_NO_CULL
 #include "Common/DecompExtended.h"
 
 #include <cstdarg>
@@ -190,7 +191,7 @@ namespace
         FXMeshRenderState zFunc(D3DRS_ZFUNC);
         zFunc.Pipe->SetRenderState(zFunc.State, D3DCMP_LESSEQUAL);
 
-        CMeshHolder::Render(camera, 0x100);
+        CMeshHolder::Render(camera, DRAW_NO_CULL);
 
         // The guards restore ZFUNC, then ZWRITEENABLE.
         return GR_OK;

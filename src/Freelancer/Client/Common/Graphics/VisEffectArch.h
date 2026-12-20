@@ -21,9 +21,12 @@ namespace Archetype
 
 class INIReader;
 
+// The .ale handle of a VisEffect whose .ale is not loaded; ALELibLoad's failure answer.
+const int ALE_NO_HANDLE = -1;
+
 // A VisEffect (Client\cmn\VisEffectArch.cpp): an Alchemy effect with its textures, held by
 // value in s_VisEffects. Default state: both vectors empty, HasAlpha false, RefCount 0,
-// ALEHandle -1. The ale name is held in a buffer rather than as a StringAlloc'd CacheString.
+// ALEHandle ALE_NO_HANDLE. The ale name is held in a buffer rather than as a StringAlloc'd CacheString.
 struct VisEffectArch
 {
     // The StringAlloc'd nickname VisEffectLoadSection stores; "" until then.
@@ -33,7 +36,7 @@ struct VisEffectArch
     std::vector<std::string> Textures; // "textures", one per key
     bool HasAlpha = false;          // "has_alpha"
     int RefCount = 0;
-    int ALEHandle = -1;              // ALELibLoad handle, -1 = not loaded
+    int ALEHandle = ALE_NO_HANDLE;   // ALELibLoad handle
     // Archetype::ResolveMaterialEntry entries, one per resolved texture name.
     std::vector<Archetype::CliMaterialEntry*> TextureSlots;
 
@@ -51,7 +54,7 @@ struct VisEffectArch
     // count goes up on every path. True only when this call loaded the .ale successfully.
     bool AddRef();
 
-    // At zero: release every texture slot and the .ale (ALELibRelease), handle back to -1;
+    // At zero: release every texture slot and the .ale (ALELibRelease), handle back to ALE_NO_HANDLE;
     // true only then.
     bool Release();
 
@@ -65,12 +68,12 @@ private:
 
 // Client\cmn\ALELib.cpp: .ale files by name (compared with stricmp), each with a use count and
 // a handle from a counter that starts at 1.
-// ALELibLoad: empty name -> -1; known name -> ++count, its handle; otherwise, with
+// ALELibLoad: empty name -> ALE_NO_HANDLE; known name -> ++count, its handle; otherwise, with
 // DALib::g_Alchemy present, open the file through DALib::g_DataFileSystem, DALib::g_Alchemy
 // LoadNodeLibrary + DALib::g_FxEffectLibrary LoadALE, and register it with count 1 and a fresh
-// handle. -1 on failure.
+// handle. ALE_NO_HANDLE on failure.
 int ALELibLoad(char const* aleName);
-// -1 for handle -1 or an unknown handle; otherwise --count (an ERROR FDUMP
+// -1 for handle ALE_NO_HANDLE or an unknown handle; otherwise --count (an ERROR FDUMP
 // when it drops below zero) and the new count. Nothing is unloaded at zero.
 int ALELibRelease(int handle);
 // WinMain teardown: a WARNING FDUMP for every name whose count is still positive, then the registry emptied. Nothing is unloaded from

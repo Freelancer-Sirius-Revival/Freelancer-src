@@ -18,6 +18,7 @@
 #include "ReadFile/ReadFile.h"
 #include "Decomp/TextOrEmpty.h"
 
+#include <cstddef>
 #include <map>
 #include <stdarg.h>
 #include <stdio.h>
@@ -33,6 +34,16 @@ namespace
 {
     static const float COLOR_SCALE = 0.003921569f; // 1/255
     static const float BRIGHT_MIN = 0.01f;
+    static const float BRIGHT_MAX = 1.0f;
+
+    // The characters Match5 compares, the terminator of a four-letter word included.
+    const int MATCH_LENGTH = 5;
+
+    // ALELibRelease's answer for no handle or an unknown one.
+    const int ALE_RELEASE_UNKNOWN = -1;
+
+    // The handle the first .ale file gets.
+    const int ALE_FIRST_HANDLE = 1;
 
     // The EffectArch registry, keyed by the nickname's CreateID (unsigned compare), holding
     // operator-new'd EffectArchs.
@@ -66,7 +77,7 @@ namespace
     };
 
     std::map<std::string, ALELibEntry, ALENameLess> s_ALELib;
-    int s_ALELibNextHandle = 1;                                 // starts at 1
+    int s_ALELibNextHandle = ALE_FIRST_HANDLE;
 
     // The VisEffect map, keyed by the nickname text under stricmp: two keys are one entry exactly
     // when their texts are stricmp-equal.
@@ -97,7 +108,7 @@ namespace
     {
         if (value == nullptr || literal == nullptr)
             return false;
-        int remain = 5;
+        int remain = MATCH_LENGTH;
         char const* a = value;
         char const* b = literal;
         bool equal = true;
@@ -646,11 +657,13 @@ void BeamEffectArch::InitDefaults()
 {
     Nickname = nullptr;
     SegmentMode = SEGMENT_SPEAR;
-    UVModeV = 0;
-    UVModeU = 0;
+    UVModeV = HEAD_TEXTURE_STAR;
+    UVModeU = TRAIL_TEXTURE_WIDE;
     // Every float from ColorCoreR to the end.
+    int const floatCount =
+        (int)((sizeof(BeamEffectArch) - offsetof(BeamEffectArch, ColorCoreR)) / sizeof(float));
     float* f = &ColorCoreR;
-    for (int index = 0; index < 27; ++index)
+    for (int index = 0; index < floatCount; ++index)
         f[index] = 1.0f;
 }
 
@@ -677,9 +690,9 @@ void BeamEffectArch::Clamp()
     {
         IntensityScale0 = BRIGHT_MIN;
     }
-    else if (IntensityScale0 > 1.0f)
+    else if (IntensityScale0 > BRIGHT_MAX)
     {
-        IntensityScale0 = 1.0f;
+        IntensityScale0 = BRIGHT_MAX;
     }
 
     if (IntensityScale1 < BRIGHT_MIN)
@@ -687,9 +700,9 @@ void BeamEffectArch::Clamp()
         IntensityScale1 = BRIGHT_MIN;
         return;
     }
-    if (IntensityScale1 > 1.0f)
+    if (IntensityScale1 > BRIGHT_MAX)
     {
-        IntensityScale1 = 1.0f;
+        IntensityScale1 = BRIGHT_MAX;
     }
 }
 
@@ -780,23 +793,23 @@ bool BeamEffectArch::ParseValue(INIReader* reader)
     }
     if (reader->IsValue("head_texture"))
     {
-        // ball → 1, star/other → 0 (5-char compare).
+        // ball, else star (5-char compare).
         char const* value = reader->GetValueString();
         if (!Match5(value, "star") && Match5(value, "ball"))
-            UVModeV = 1;
+            UVModeV = HEAD_TEXTURE_BALL;
         else
-            UVModeV = 0;
+            UVModeV = HEAD_TEXTURE_STAR;
         return true;
     }
     if (!reader->IsValue("trail_texture"))
         return false;
 
-    // thin → 1, wide/other → 0.
+    // thin, else wide.
     char const* value = reader->GetValueString();
     if (!Match5(value, "wide") && Match5(value, "thin"))
-        UVModeU = 1;
+        UVModeU = TRAIL_TEXTURE_THIN;
     else
-        UVModeU = 0;
+        UVModeU = TRAIL_TEXTURE_WIDE;
     return true;
 }
 
@@ -893,7 +906,7 @@ VisEffectArch::~VisEffectArch()
     {
         ReleaseTextures();
         ALELibRelease(ALEHandle);
-        ALEHandle = -1;
+        ALEHandle = ALE_NO_HANDLE;
     }
 }
 
@@ -927,7 +940,7 @@ bool VisEffectArch::AddRef()
     }
 
     ALEHandle = ALELibLoad(AlchemyPath);
-    if (ALEHandle != -1)
+    if (ALEHandle != ALE_NO_HANDLE)
         loaded = true;
     RefCount += 1;
     return loaded;
@@ -942,7 +955,7 @@ bool VisEffectArch::Release()
 
     ReleaseTextures();
     ALELibRelease(ALEHandle);
-    ALEHandle = -1;
+    ALEHandle = ALE_NO_HANDLE;
     return true;
 }
 
@@ -951,9 +964,9 @@ bool VisEffectArch::Release()
 int ALELibLoad(char const* aleName)
 {
     if (aleName[0] == '\0')
-        return -1;
+        return ALE_NO_HANDLE;
 
-    int handle = -1;
+    int handle = ALE_NO_HANDLE;
     std::map<std::string, ALELibEntry, ALENameLess>::iterator found =
         s_ALELib.find(std::string(aleName));
     if (found != s_ALELib.end())
@@ -961,7 +974,7 @@ int ALELibLoad(char const* aleName)
         found->second.RefCount += 1;
         handle = found->second.Handle;
     }
-    if (handle != -1)
+    if (handle != ALE_NO_HANDLE)
         return handle;
 
     if (DALib::g_Alchemy == nullptr)
@@ -973,7 +986,7 @@ int ALELibLoad(char const* aleName)
 
     IFileSystem* fsOut = nullptr;
     if (static_cast<IFileSystem*>(DALib::g_DataFileSystem)
-            ->CreateInstance(&desc, reinterpret_cast<void**>(&fsOut)) == 0)
+            ->CreateInstance(&desc, reinterpret_cast<void**>(&fsOut)) == GR_OK)
     {
         IFileSystem* const filesys = fsOut;
         // Neither result is read.
@@ -1002,8 +1015,8 @@ int ALELibLoad(char const* aleName)
 // Retail: 0x00401300
 int ALELibRelease(int handle)
 {
-    if (handle == -1)
-        return -1;
+    if (handle == ALE_NO_HANDLE)
+        return ALE_RELEASE_UNKNOWN;
 
     // Linear walk for the entry holding Handle.
     std::map<std::string, ALELibEntry, ALENameLess>::iterator it = s_ALELib.begin();
@@ -1014,7 +1027,7 @@ int ALELibRelease(int handle)
         ++it;
     }
     if (it == s_ALELib.end())
-        return -1;
+        return ALE_RELEASE_UNKNOWN;
 
     // Nothing is unloaded.
     it->second.RefCount -= 1;

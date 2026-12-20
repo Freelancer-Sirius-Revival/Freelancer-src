@@ -38,13 +38,14 @@
 namespace
 {
     // The pipeline's PIPELINE_STATE_VIEWSPACE_LIGHTS state, latched once on the first light.
-    // -1 means "not asked yet"; it is pre-set to 1 so a failed query leaves the "no hardware
-    // lights" answer.
-    int s_PipelineLightState = -1;
+    // LIGHT_STATE_NOT_QUERIED means "not asked yet"; it is pre-set to 1 so a failed query
+    // leaves the "no hardware lights" answer.
+    const int LIGHT_STATE_NOT_QUERIED = -1;
+    int s_PipelineLightState = LIGHT_STATE_NOT_QUERIED;
 
     void QueryPipelineLightState()
     {
-        if (s_PipelineLightState != -1)
+        if (s_PipelineLightState != LIGHT_STATE_NOT_QUERIED)
             return;
         s_PipelineLightState = 1;
         DALib::g_Pipeline->GetPipelineState(Render::PIPELINE_STATE_VIEWSPACE_LIGHTS, &s_PipelineLightState);
@@ -64,8 +65,8 @@ void CEngineLight::PushLightUpdate()
 
 void CEngineLight::StoreType(int lightType, bool alsoD3DType)
 {
-    // 1/2/3 also write the D3DLIGHT8 type; -2 keeps itself; the rest
-    // collapse to -1.
+    // Point, spot and directional also write the D3DLIGHT8 type; LIGHT_AMBIENT keeps itself;
+    // the rest collapse to LIGHT_NONE.
     switch (lightType)
     {
     case LIGHT_POINT:
@@ -95,6 +96,24 @@ namespace
 
     // The 3D math engine of the soft-light path, acquired once.
     CI3DMathEngine* s_SoftLightMath = nullptr;
+
+    // The constant attenuation SetLight gives a non-directional light whose three attenuation
+    // terms are all zero or negative.
+    const float FALLBACK_CONSTANT_ATTENUATION = 0.1f;
+
+    // SetRadius's quadratic attenuation is this over the radius squared, so the light keeps
+    // 1 / 17 of its strength at the radius.
+    const double RADIUS_QUADRATIC_ATTENUATION = 16.0;
+
+    // ApplyNearby's distance before ComputeDirection writes it.
+    const float DISTANCE_UNKNOWN = -1.0f;
+
+    // The smallest sum of the three colour channels that leaves a light lit: one 8-bit step.
+    const float MIN_LIT_COLOR_SUM = 1.0f / 255.0f;
+
+    // The scale from a colour byte to [0, 1], as a double and as a float.
+    const double COLOUR_BYTE_TO_UNIT = 1.0 / 255.0;
+    const float COLOUR_BYTE_TO_UNIT_FLOAT = 1.0f / 255.0f;
 
     CI3DMathEngine* AcquireSoftLightMath()
     {
@@ -258,7 +277,7 @@ void CEngineLight::SetLight(D3DLight8 const* source)
         {
             g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s", __FILE__, __LINE__,
                   "invalid light detected: atten all zero");
-            m_D3d.Attenuation[0] = 0.1f;
+            m_D3d.Attenuation[0] = FALLBACK_CONSTANT_ATTENUATION;
         }
     }
 
@@ -422,7 +441,7 @@ void CEngineLight::SetRadius(float radius)
     m_D3d.Attenuation[0] = 1.f;
     m_D3d.Attenuation[1] = 0.f;
     double const radiusSq = (double)radius * (double)radius;
-    m_D3d.Attenuation[2] = (float)(16.0 / radiusSq);
+    m_D3d.Attenuation[2] = (float)(RADIUS_QUADRATIC_ATTENUATION / radiusSq);
     PushLightUpdate();
 }
 
@@ -446,9 +465,9 @@ void CEngineLight::SetDirection(Vector const* dir3)
 void CEngineLight::SetColorBytes(unsigned char const rgb[3])
 {
     m_D3d.Diffuse[3] = 1.f;
-    m_Color.r = (float)rgb[0] * (1.f / 255.f);
-    m_Color.g = (float)rgb[1] * (1.f / 255.f);
-    m_Color.b = (float)rgb[2] * (1.f / 255.f);
+    m_Color.r = (float)rgb[0] * COLOUR_BYTE_TO_UNIT_FLOAT;
+    m_Color.g = (float)rgb[1] * COLOUR_BYTE_TO_UNIT_FLOAT;
+    m_Color.b = (float)rgb[2] * COLOUR_BYTE_TO_UNIT_FLOAT;
     m_D3d.Diffuse[0] = m_Color.r;
     m_D3d.Diffuse[1] = m_Color.g;
     m_D3d.Diffuse[2] = m_Color.b;
@@ -460,7 +479,7 @@ void CEngineLight::SetConeAngle(float degreesFullAngle)
 {
     // No PushLightUpdate call. Theta = Phi * 0.5 is exact either way.
     m_D3d.Falloff = 1.f;
-    m_D3d.Phi = degreesFullAngle * (PI_FLOAT / 180.f);
+    m_D3d.Phi = degreesFullAngle * DEGREES_TO_RADIANS_FLOAT;
     m_D3d.Theta = m_D3d.Phi * 0.5f;
 }
 
@@ -528,9 +547,9 @@ unsigned char* EngineLightPackColorBytes(unsigned char* out4, ColorRGB const* rg
 // Retail: 0x00411c80
 float* EngineLightUnpackColorBytes(unsigned char const* rgbBytes, float* outRGB3)
 {
-    outRGB3[0] = (float)rgbBytes[0] * (1.f / 255.f);
-    outRGB3[1] = (float)rgbBytes[1] * (1.f / 255.f);
-    outRGB3[2] = (float)rgbBytes[2] * (1.f / 255.f);
+    outRGB3[0] = (float)rgbBytes[0] * COLOUR_BYTE_TO_UNIT_FLOAT;
+    outRGB3[1] = (float)rgbBytes[1] * COLOUR_BYTE_TO_UNIT_FLOAT;
+    outRGB3[2] = (float)rgbBytes[2] * COLOUR_BYTE_TO_UNIT_FLOAT;
     return outRGB3;
 }
 
@@ -598,7 +617,7 @@ void CEngineLight::SetAttenCurve(char const* graphName)
             m_Flags = (unsigned char)(m_Flags | LIGHT_FLAG_HAS_CURVE);
             return;
         }
-        MessageBoxA(nullptr, graphName, "Error: unknown graph name", 0);
+        MessageBoxA(nullptr, graphName, "Error: unknown graph name", MB_OK);
         return;
     }
 
@@ -610,7 +629,7 @@ void CEngineLight::SetAttenCurve(char const* graphName)
     IGraph* const graph = GraphLibraryFind(graphName);
     if (graph == nullptr)
     {
-        MessageBoxA(nullptr, graphName, "Error: unknown graph name", 0);
+        MessageBoxA(nullptr, graphName, "Error: unknown graph name", MB_OK);
         return;
     }
     if (m_Type != LIGHT_POINT && m_Type != LIGHT_SPOT && m_Type != LIGHT_DIRECTIONAL)
@@ -632,7 +651,7 @@ void CEngineLight::SetColorCurve(char const* graphName, float period)
     IGraph* const graph = GraphLibraryFind(graphName);
     if (graph == nullptr)
     {
-        MessageBoxA(nullptr, graphName, "Error: unknown graph name", 0);
+        MessageBoxA(nullptr, graphName, "Error: unknown graph name", MB_OK);
         return;
     }
     m_ColorCurve = graph;
@@ -747,7 +766,7 @@ bool CEngineLight::ReadValue(char const* name, char const* value)
             m_Flags = (unsigned char)(m_Flags | LIGHT_FLAG_HAS_CURVE);
             return true;
         }
-        MessageBoxA(nullptr, value, "Error: unknown graph name", 0);
+        MessageBoxA(nullptr, value, "Error: unknown graph name", MB_OK);
         return true;
     }
 
@@ -793,9 +812,6 @@ bool CEngineLight::AffectsPoint(float const* point3, float extraRadius) const
 // Retail: 0x00410850
 bool CEngineLight::GetEffectiveColor(float dist, float* outColor3)
 {
-    // A double constant.
-    double const INV255 = 1.0 / 255.0;
-
     outColor3[0] = m_Color.r;
     outColor3[1] = m_Color.g;
     outColor3[2] = m_Color.b;
@@ -805,15 +821,15 @@ bool CEngineLight::GetEffectiveColor(float dist, float* outColor3)
     {
         // Range {wrap, 0, m_ColorCurvePeriod}.
         GraphRange period;
-        period.Clamp = 0;
+        period.Clamp = GRAPH_RANGE_WRAP;
         period.Min = 0.0f;
         period.Max = m_ColorCurvePeriod;
         float const now = (float)GetClientElapsedTime();
         unsigned const packed = m_ColorCurve->EvaluateColor(now, &period);
         // Double-precision products, one float store each.
-        outColor3[0] = (float)(((packed >> 0x10) & 0xff) * INV255 * outColor3[0]);
-        outColor3[1] = (float)(((packed >> 8) & 0xff) * INV255 * outColor3[1]);
-        outColor3[2] = (float)((packed & 0xff) * INV255 * outColor3[2]);
+        outColor3[0] = (float)(((packed >> 0x10) & 0xff) * COLOUR_BYTE_TO_UNIT * outColor3[0]);
+        outColor3[1] = (float)(((packed >> 8) & 0xff) * COLOUR_BYTE_TO_UNIT * outColor3[1]);
+        outColor3[2] = (float)((packed & 0xff) * COLOUR_BYTE_TO_UNIT * outColor3[2]);
         modified = true;
     }
 
@@ -821,7 +837,7 @@ bool CEngineLight::GetEffectiveColor(float dist, float* outColor3)
         return modified;
 
     GraphRange reach;
-    reach.Clamp = 1;
+    reach.Clamp = GRAPH_RANGE_CLAMP;
     reach.Min = 0.0f;
     reach.Max = m_D3d.Range;
     // The unrounded result multiplies each channel.
@@ -896,7 +912,7 @@ bool CEngineLight::Sample(float const* point, float* outDir3, float* outAmbient3
     if (m_AmbientCurve != nullptr)
     {
         GraphRange reach;
-        reach.Clamp = 1;
+        reach.Clamp = GRAPH_RANGE_CLAMP;
         reach.Min = 0.0f;
         reach.Max = m_D3d.Range;
         scale = m_AmbientCurve->Evaluate(dist, &reach);
@@ -956,7 +972,7 @@ bool CEngineLight::ApplyNearby(ICamera* camera, float const* pos3, ColorRGB* out
         }
         else
         {
-            float dist = -1.0f;
+            float dist = DISTANCE_UNKNOWN;
             ComputeDirection(&dir, pos3, &dist);
 
             if ((m_Flags & LIGHT_FLAG_HAS_CURVE) != 0 &&
@@ -996,7 +1012,7 @@ bool CEngineLight::ApplyNearby(ICamera* camera, float const* pos3, ColorRGB* out
                 if (m_AmbientCurve != nullptr)
                 {
                     GraphRange reach;
-                    reach.Clamp = 1;
+                    reach.Clamp = GRAPH_RANGE_CLAMP;
                     reach.Min = 0.0f;
                     reach.Max = m_D3d.Range;
                     scale = (float)m_AmbientCurve->Evaluate(dist, &reach);
@@ -1010,7 +1026,7 @@ bool CEngineLight::ApplyNearby(ICamera* camera, float const* pos3, ColorRGB* out
 
             // Only an ordered "less" is unlit; unordered is lit.
             double const sum = ((double)color[2] + color[1]) + color[0];
-            lit = !(sum < (double)(1.0f / 255.0f));
+            lit = !(sum < (double)MIN_LIT_COLOR_SUM);
         }
 
         // s_PipelineLightState as it is (no query here) -- non-zero goes soft.
@@ -1054,6 +1070,9 @@ void CEngineLight::ClearRegisteredList()
 // Helpers local to this file.
 namespace
 {
+    // Alpha 0xff in a packed A8R8G8B8 colour.
+    const unsigned OPAQUE_ALPHA = 0xff000000u;
+
     // Clamp an int to [0, 0xff].
     // Retail: 0x004104c0
     int ClampColorByte(int value)
@@ -1117,11 +1136,10 @@ void EngineLightApplyList(CEngineLight* const* lights, unsigned count, ICamera* 
 
     int packed = 0;
     DALib::g_Pipeline->GetRenderState(D3DRS_AMBIENT, &packed);
-    const float INV255 = 1.0f / 255.0f;
     ColorRGB ambient;
-    ambient.r = (float)(((unsigned)packed >> 16) & 0xff) * INV255;
-    ambient.g = (float)(((unsigned)packed >> 8) & 0xff) * INV255;
-    ambient.b = (float)((unsigned)packed & 0xff) * INV255;
+    ambient.r = (float)(((unsigned)packed >> 16) & 0xff) * COLOUR_BYTE_TO_UNIT_FLOAT;
+    ambient.g = (float)(((unsigned)packed >> 8) & 0xff) * COLOUR_BYTE_TO_UNIT_FLOAT;
+    ambient.b = (float)((unsigned)packed & 0xff) * COLOUR_BYTE_TO_UNIT_FLOAT;
 
     CEngineLight::ClearRegisteredList();
 
@@ -1132,18 +1150,16 @@ void EngineLightApplyList(CEngineLight* const* lights, unsigned count, ICamera* 
     int const r = ClampColorByte((int)((double)ambient.r * s_AmbientByteScale));
     int const g = ClampColorByte((int)((double)ambient.g * s_AmbientByteScale));
     int const b = ClampColorByte((int)((double)ambient.b * s_AmbientByteScale));
-    unsigned out = (unsigned)r | 0xffffff00;
-    out = (out << 8) | (unsigned)g;
-    out = (out << 8) | (unsigned)b;
+    unsigned const out = OPAQUE_ALPHA | ((unsigned)r << 16) | ((unsigned)g << 8) | (unsigned)b;
     DALib::g_Pipeline->SetRenderState(D3DRS_AMBIENT, (int)out);
 }
 
 // Retail: 0x00410240
 void EngineLightSetAmbientRGBBytes(unsigned char const rgb[3])
 {
-    unsigned packed = TintChannel(rgb[0], s_AmbientTint[0]) | 0xffffff00;
-    packed = (packed << 8) | TintChannel(rgb[1], s_AmbientTint[1]);
-    packed = (packed << 8) | TintChannel(rgb[2], s_AmbientTint[2]);
+    unsigned const packed = OPAQUE_ALPHA | (TintChannel(rgb[0], s_AmbientTint[0]) << 16) |
+                            (TintChannel(rgb[1], s_AmbientTint[1]) << 8) |
+                            TintChannel(rgb[2], s_AmbientTint[2]);
     DALib::g_Pipeline->SetRenderState(D3DRS_AMBIENT, (int)packed);
 }
 

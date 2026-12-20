@@ -37,13 +37,27 @@ namespace Archetype
         void Init(char const* path);
     };
 
+    // Constants local to this file.
+    namespace
+    {
+        // TextureID and MaterialID without a loaded group.
+        const int NO_TEXTURE_GROUP = -1;
+        const int NO_MATERIAL_GROUP = -1;
+
+        // IVMeshLibrary::Load's LOD filter that loads every LOD.
+        const int VMESH_LOAD_ALL_LODS = -1;
+
+        // ForceRealizeMaterialEntry's and ReleaseMaterialEntrySlot's answer for a null entry.
+        const int NO_ENTRY = -1;
+    } // namespace
+
     // Init probe/entry fields from path CRC.
     // Retail: 0x0041acf0
     void CliMaterialEntry::Init(char const* path)
     {
         PathCRC = DACOM_CRC::GetCRC32(path);
-        TextureID = -1;
-        MaterialID = -1;
+        TextureID = NO_TEXTURE_GROUP;
+        MaterialID = NO_MATERIAL_GROUP;
         MeshHandle = nullptr;
         MatAnimHandle = nullptr;
         RefCount = 1;
@@ -143,16 +157,16 @@ namespace Archetype
 
         void DestroyMaterialEntryResources(CliMaterialEntry* entry)
         {
-            if (entry->TextureID != -1)
+            if (entry->TextureID != NO_TEXTURE_GROUP)
             {
                 DALib::g_TextureLib->GarbageCollect(entry->TextureID);
-                entry->TextureID = -1;
+                entry->TextureID = NO_TEXTURE_GROUP;
             }
 
-            if (entry->MaterialID != -1)
+            if (entry->MaterialID != NO_MATERIAL_GROUP)
             {
                 DALib::g_MaterialLib->DeleteGroup(entry->MaterialID);
-                entry->MaterialID = -1;
+                entry->MaterialID = NO_MATERIAL_GROUP;
             }
 
             if (entry->MatAnimHandle != nullptr)
@@ -202,7 +216,7 @@ namespace Archetype
                 bool const texOk = LoadMaterialTextures(filesys, entry, textureSizeLimit);
 
                 // The material load's RESULT is what the failure test reads.
-                Genresult materialResult = -1;
+                Genresult materialResult = GR_GENERIC;
                 if (DALib::g_MaterialLib != nullptr)
                     materialResult =
                         DALib::g_MaterialLib->LoadFromFileSystem(filesys, &entry->MaterialID);
@@ -210,7 +224,7 @@ namespace Archetype
                 if (DALib::g_MatAnimLibrary != nullptr)
                     entry->MatAnimHandle = DALib::g_MatAnimLibrary->LoadAnimationGroup(filesys);
                 if (DALib::g_VMeshLibrary != nullptr)
-                    entry->MeshHandle = DALib::g_VMeshLibrary->Load(filesys, -1);
+                    entry->MeshHandle = DALib::g_VMeshLibrary->Load(filesys, VMESH_LOAD_ALL_LODS);
 
                 // Nothing loaded at all -> the entry leaves the cache (erased under the lock)
                 // and the result becomes null.
@@ -233,7 +247,7 @@ namespace Archetype
             return nullptr;
 
         // For a cache hit and a fresh load alike.
-        if (forceApply && entry->MaterialID != -1)
+        if (forceApply && entry->MaterialID != NO_MATERIAL_GROUP)
         {
             DALib::g_MaterialLib->ApplyVerifyGroup(entry->MaterialID, nullptr, 1.0f);
             DALib::g_MaterialLib->ResolveTexturesGroup(entry->MaterialID, 0.0f);
@@ -256,14 +270,14 @@ namespace Archetype
         {
             bool texOk = LoadMaterialTextures(filesys, entry, textureSizeLimit);
 
-            Genresult materialResult = -1;
+            Genresult materialResult = GR_GENERIC;
             if (DALib::g_MaterialLib != nullptr)
                 materialResult = DALib::g_MaterialLib->LoadFromFileSystem(filesys, &entry->MaterialID);
 
             if (DALib::g_MatAnimLibrary != nullptr)
                 entry->MatAnimHandle = DALib::g_MatAnimLibrary->LoadAnimationGroup(filesys);
             if (DALib::g_VMeshLibrary != nullptr)
-                entry->MeshHandle = DALib::g_VMeshLibrary->Load(filesys, -1);
+                entry->MeshHandle = DALib::g_VMeshLibrary->Load(filesys, VMESH_LOAD_ALL_LODS);
 
             // Erasing the node frees the entry.
             if (!texOk && materialResult < 0 && entry->MeshHandle == nullptr &&
@@ -277,7 +291,7 @@ namespace Archetype
             }
         }
 
-        if (entry != nullptr && forceApply && entry->MaterialID != -1)
+        if (entry != nullptr && forceApply && entry->MaterialID != NO_MATERIAL_GROUP)
         {
             DALib::g_MaterialLib->ApplyVerifyGroup(entry->MaterialID, nullptr, 1.0f);
             DALib::g_MaterialLib->ResolveTexturesGroup(entry->MaterialID, 0.0f);
@@ -317,10 +331,10 @@ namespace Archetype
     int ForceRealizeMaterialEntry(CliMaterialEntry* entry)
     {
         if (entry == nullptr)
-            return -1;
+            return NO_ENTRY;
 
         EnterCriticalSection(&s_MaterialCacheLock.Cs);
-        if (entry->MaterialID != -1)
+        if (entry->MaterialID != NO_MATERIAL_GROUP)
         {
             DALib::g_MaterialLib->ApplyVerifyGroup(entry->MaterialID, nullptr, 1.0f);
             DALib::g_MaterialLib->ResolveTexturesGroup(entry->MaterialID, 0.0f);
@@ -333,7 +347,7 @@ namespace Archetype
     // Retail: 0x0041b030
     int ReleaseMaterialEntrySlot(CliMaterialEntry** slot)
     {
-        int remaining = -1;
+        int remaining = NO_ENTRY;
         if (*slot != nullptr)
         {
             EnterCriticalSection(&s_MaterialCacheLock.Cs);

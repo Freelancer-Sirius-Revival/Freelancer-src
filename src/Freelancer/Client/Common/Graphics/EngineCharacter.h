@@ -125,7 +125,7 @@ struct EngineCharacterBody
 {
     // Inlined in FindOrCreate: four mesh holders, four
     // empty animation names, the transform identity/zero, no deformable, four free animation
-    // slots (-1), animation rate 1.0.
+    // slots (PLAYBACK_SLOT_FREE), animation rate 1.0.
     EngineCharacterBody();
     // Reset(), then the holders' own destructors.
     ~EngineCharacterBody();
@@ -134,10 +134,11 @@ struct EngineCharacterBody
     // deformable.
     void Reset();
     // With a deformable: IDeformable::DestroyAll (drop every playback), then every
-    // animation slot that is in use (id != -1) is emptied (name "" and id -1).
+    // animation slot that is in use (id != PLAYBACK_SLOT_FREE) is emptied (name "" and id
+    // PLAYBACK_SLOT_FREE).
     void StopAnimations();
-    // IDeformable::GetFirstBone on the deformable into an int that starts at -1; -1
-    // without a deformable.
+    // IDeformable::GetFirstBone on the deformable into an int that starts at
+    // INVALID_INSTANCE_INDEX; INVALID_INSTANCE_INDEX without a deformable.
     long GetRootBone() const;
     // *out = the transform IEngine::GetInstanceTransform answers for the root bone. Returns
     // out.
@@ -161,6 +162,9 @@ struct EngineCharacterBody
     // is played and false is returned.
     bool PlayAnimation(char const* name, unsigned time, float blendDuration, float speed, int flags);
 
+    // The playback id of a free slot (IDeformable::Play's failure handle).
+    static const int PLAYBACK_SLOT_FREE = -1;
+
     void* GetDeformable() const { return m_Deformable; }
     int GetAnimID(int index) const { return m_AnimIDs[index]; }
     // IDeformable::Play writes the playback id through the slot's address.
@@ -178,7 +182,7 @@ private:
     static const int PLAYBACK_SLOT_COUNT = 4;
     CMeshHolder m_Accessories[ACCESSORY_HOLDER_COUNT];        // one per accessory
     FixedString<0x80> m_AnimNames[PLAYBACK_SLOT_COUNT];        // the script each playback slot runs
-    int m_AnimIDs[PLAYBACK_SLOT_COUNT];                    // playback ids, -1 = free
+    int m_AnimIDs[PLAYBACK_SLOT_COUNT];                    // playback ids, PLAYBACK_SLOT_FREE = free
     float m_AnimRate;
     Transform m_RootTransform;          // last root-bone transform read
 

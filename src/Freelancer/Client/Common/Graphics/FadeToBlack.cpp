@@ -14,16 +14,27 @@
 // Helpers local to this file.
 namespace
 {
-    // The client boots with the screen covered.
-    float s_FadeLevel = 1.0f;
+    // The fade levels of a covered and a clear screen.
+    const float FADE_LEVEL_COVERED = 1.0f;
+    const float FADE_LEVEL_CLEAR = 0.0f;
 
-    // With the level at 1.0 and the target at 0 the client boots already animating, so the
+    // The duration of a fade that is given none, and its speed (1.0 / duration).
+    const float DEFAULT_FADE_SECONDS = 1.0f;
+    const float DEFAULT_FADE_SPEED = 1.0f;
+
+    // How far DrawFade pushes each corner of its quad outward, in pixels.
+    const float FADE_QUAD_OUTSET = 0.5f;
+
+    // The client boots with the screen covered.
+    float s_FadeLevel = FADE_LEVEL_COVERED;
+
+    // With the level covered and the target clear the client boots already animating, so the
     // first ticks fade the covered screen in on their own.
     bool  s_FadeAnimating = true;
-    float s_FadeTarget = 0.0f;
+    float s_FadeTarget = FADE_LEVEL_CLEAR;
     // 1.0 / duration.
-    float s_FadeSpeed = 1.0f;
-    float s_FadeDuration = 1.0f;
+    float s_FadeSpeed = DEFAULT_FADE_SPEED;
+    float s_FadeDuration = DEFAULT_FADE_SECONDS;
     bool  s_FadeSkipStep = false;
 
     // The live colour and the default. Nothing writes the default, so it stays black -- but
@@ -103,10 +114,10 @@ void SetFadeImmediate(float level)
     // is switched off, so the next tick has nothing to do.
     s_FadeTarget = level;
     s_FadeLevel = level;
-    s_FadeDuration = 1.0f;
+    s_FadeDuration = DEFAULT_FADE_SECONDS;
     s_FadeAnimating = false;
     ResetColourToDefault();
-    s_FadeSpeed = 1.0f;
+    s_FadeSpeed = DEFAULT_FADE_SPEED;
 }
 
 // Retail: 0x004120d0
@@ -114,14 +125,14 @@ void FadeIn(bool startOpaque)
 {
     // The flag is the only conditional part; everything below it runs either way.
     if (startOpaque)
-        s_FadeLevel = 1.0f;
+        s_FadeLevel = FADE_LEVEL_COVERED;
 
-    s_FadeDuration = 1.0f;
+    s_FadeDuration = DEFAULT_FADE_SECONDS;
     ResetColourToDefault();
-    s_FadeTarget = 0.0f;
+    s_FadeTarget = FADE_LEVEL_CLEAR;
     s_FadeAnimating = true;
     s_FadeSkipStep = true;
-    s_FadeSpeed = 1.0f;
+    s_FadeSpeed = DEFAULT_FADE_SPEED;
 }
 
 // Retail: 0x00412170
@@ -129,13 +140,13 @@ void FadeOut()
 {
     // Unlike FadeIn this one always forces the starting level, because fading out
     // from a partly covered screen would shorten the fade.
-    s_FadeDuration = 1.0f;
+    s_FadeDuration = DEFAULT_FADE_SECONDS;
     ResetColourToDefault();
-    s_FadeLevel = 0.0f;
-    s_FadeTarget = 1.0f;
+    s_FadeLevel = FADE_LEVEL_CLEAR;
+    s_FadeTarget = FADE_LEVEL_COVERED;
     s_FadeAnimating = true;
     s_FadeSkipStep = true;
-    s_FadeSpeed = 1.0f;
+    s_FadeSpeed = DEFAULT_FADE_SPEED;
 }
 
 // A fade from opaque defaults to one second. A continuing fade keeps its previous duration
@@ -145,8 +156,8 @@ void FadeInColoured(const float* colour3, float duration, bool startOpaque)
 {
     if (startOpaque)
     {
-        s_FadeDuration = 1.0f;
-        s_FadeLevel = 1.0f;
+        s_FadeDuration = DEFAULT_FADE_SECONDS;
+        s_FadeLevel = FADE_LEVEL_COVERED;
     }
 
     CopyColour(colour3);
@@ -154,7 +165,7 @@ void FadeInColoured(const float* colour3, float duration, bool startOpaque)
     if (duration > 0.0f)
         s_FadeDuration = duration;
 
-    s_FadeTarget = 0.0f;
+    s_FadeTarget = FADE_LEVEL_CLEAR;
     s_FadeAnimating = true;
     s_FadeSkipStep = true;
     s_FadeSpeed = static_cast<float>(1.0 / (double)s_FadeDuration);
@@ -164,15 +175,15 @@ void FadeInColoured(const float* colour3, float duration, bool startOpaque)
 // Retail: 0x004122a0
 void FadeOutColoured(const float* colour3, float duration)
 {
-    s_FadeDuration = 1.0f;
-    s_FadeLevel = 0.0f;
+    s_FadeDuration = DEFAULT_FADE_SECONDS;
+    s_FadeLevel = FADE_LEVEL_CLEAR;
 
     CopyColour(colour3);
 
     if (duration > 0.0f)
         s_FadeDuration = duration;
 
-    s_FadeTarget = 1.0f;
+    s_FadeTarget = FADE_LEVEL_COVERED;
     s_FadeAnimating = true;
     s_FadeSkipStep = true;
     s_FadeSpeed = static_cast<float>(1.0 / (double)s_FadeDuration);
@@ -229,7 +240,7 @@ void DrawFade(ICamera* cam)
 {
     // A NaN level draws nothing.
     const float level = s_FadeLevel;
-    if (!(level > 0.0f))
+    if (!(level > FADE_LEVEL_CLEAR))
         return;
 
     Win3DSetOrtho2D();
@@ -270,10 +281,10 @@ void DrawFade(ICamera* cam)
 
     // Each corner pushed half a pixel outward.
     Win3DBegin(WIN3D_QUADS);
-    Win3DVertex3f((float)left - 0.5f, (float)top - 0.5f, 0.0f);
-    Win3DVertex3f((float)right + 0.5f, (float)top - 0.5f, 0.0f);
-    Win3DVertex3f((float)right + 0.5f, (float)bottom + 0.5f, 0.0f);
-    Win3DVertex3f((float)left - 0.5f, (float)bottom + 0.5f, 0.0f);
+    Win3DVertex3f((float)left - FADE_QUAD_OUTSET, (float)top - FADE_QUAD_OUTSET, 0.0f);
+    Win3DVertex3f((float)right + FADE_QUAD_OUTSET, (float)top - FADE_QUAD_OUTSET, 0.0f);
+    Win3DVertex3f((float)right + FADE_QUAD_OUTSET, (float)bottom + FADE_QUAD_OUTSET, 0.0f);
+    Win3DVertex3f((float)left - FADE_QUAD_OUTSET, (float)bottom + FADE_QUAD_OUTSET, 0.0f);
     Win3DEnd();
 
     // Depth test and write go back on; culling and blending are NOT restored.
