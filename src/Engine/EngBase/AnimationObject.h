@@ -126,7 +126,7 @@ struct MixerList
     void UnlinkParentBlend(CMixerNode* node, unsigned char outer);
 };
 
-// Nodes have no virtual destructor; MixerFreeNode deallocates their storage directly.
+// A node of a mixer list; a new node is unlinked and kept.
 struct CMixerNode
 {
     // The kind of node, in Type.
@@ -136,6 +136,9 @@ struct CMixerNode
         BLEND_NODE = 1,
         OVERLAY_NODE = 2
     };
+
+    explicit CMixerNode(NodeType type) : Type(type) {}
+    virtual ~CMixerNode() = default;
 
     // Advance by Dt; 1 means "finished".
     virtual unsigned long Tick(float dt) = 0;
@@ -148,24 +151,17 @@ struct CMixerNode
 
     bool IsRemove() const { return Remove != 0; }
 
-    // The fresh node: unlinked, kept, of the given kind.
-    void InitNode(NodeType type)
-    {
-        Next = nullptr;
-        Prev = nullptr;
-        Remove = 0;
-        Type = type;
-    }
-
     NodeType Type;
-    CMixerNode* Prev;
-    CMixerNode* Next;
-    unsigned char Remove;  // MixerWalkPlayback's third pass unlinks and frees these
+    CMixerNode* Prev = nullptr;
+    CMixerNode* Next = nullptr;
+    unsigned char Remove = 0;  // MixerWalkPlayback's third pass unlinks and frees these
 };
 
 // A typed channel in a mixer list, built by MixerBlendAttach.
 struct CMixerLeaf : CMixerNode
 {
+    explicit CMixerLeaf(CTypedChannel* typed) : CMixerNode(LEAF_NODE), Typed(typed) {}
+
     CTypedChannel* Typed;
 
     unsigned long Tick(float dt) override;
@@ -178,6 +174,16 @@ struct CMixerLeaf : CMixerNode
 // MixerBlendAttach and MixerWalkPlayback.
 struct CMixerBlend : CMixerNode
 {
+    // A blend at time 0 over Duration. The pose members stay unset until SetPoseCurve.
+    CMixerBlend(float duration, unsigned char flags)
+        : CMixerNode(BLEND_NODE)
+        , Time(0.0f)
+        , Duration(duration)
+        , InvDuration((float)(1.0 / (double)duration))
+        , Flags(flags)
+    {
+    }
+
     float Time;
     float Duration;
     float InvDuration;
@@ -359,38 +365,23 @@ struct CAnimationObject : CAnimation2Facet, IAggregateComponent, CAnimationChann
 {
 private:
     // The next playback id, starting at ANIM_FIRST_PLAYBACK_ID.
-    unsigned long m_NextPlaybackID;
-    // Each of the three containers below takes five words and is held through a pointer in
-    // its first word, so the object keeps its 0x60 size under every iterator-debug level;
-    // CAnimationFactory::CreateInstance allocates them and DestroyLists releases them. The
-    // four words after each pointer are not used.
-    // The playback map.
-    AnimPlaybackMap* m_Playbacks;
-    unsigned m_PlaybacksHeadSlot;
-    unsigned m_PlaybacksNilSlot;
-    bool m_PlaybacksMulti;
-    unsigned m_PlaybacksSize;
-    // The typed-channel set.
-    TypedChannelSet* m_Channels;
-    unsigned m_ChannelsHeadSlot;
-    unsigned m_ChannelsNilSlot;
-    bool m_ChannelsMulti;
-    unsigned m_ChannelsSize;
-    // The mixer map.
-    MixerKeyMap* m_Mixers;
-    unsigned m_MixersHeadSlot;
-    unsigned m_MixersNilSlot;
-    bool m_MixersMulti;
-    unsigned m_MixersSize;
+    unsigned long m_NextPlaybackID = ANIM_FIRST_PLAYBACK_ID;
+    // Destroyed in reverse order: the mixers, then the channels, then the playbacks.
+    AnimPlaybackMap m_Playbacks;
+    TypedChannelSet m_Channels;
+    MixerKeyMap m_Mixers;
     IDAComponent* m_Controller;    // the aggregating outer (EngineComponentDesc::Outer) or &m_Inner
-    CAnimationInner m_Inner;
-
-    // The factory constructs the object in place and wires its lists, inner unknown and
-    // controller.
-    friend struct CAnimationFactory;
+    InnerUnknown<CAnimationObject> m_Inner;
 
 public:
-    TypedChannelSet* GetChannels() const { return m_Channels; }
+    // The inner unknown's interface table.
+    static const InterfaceEntry INNER_IIDS[];
+
+    explicit CAnimationObject(IDAComponent* outer);
+    // Frees the handle list and the mixer nodes; the members go after.
+    ~CAnimationObject();
+    IDAComponent* GetInnerUnknown() { return &m_Inner; }
+    TypedChannelSet* GetChannels() { return &m_Channels; }
 
     Genresult DACOM_API QueryInterface(const char* iid, void** out) override;
     unsigned long DACOM_API AddRef() override;
@@ -446,7 +437,7 @@ public:
     // Mixer maps on the Animation object (Mixer.cpp).
     MixerDescMap* MixerFindKey(long key);
     MixerDescMap* MixerFindOrAddKey(long key);
-    void MixerDestroyAll();                           // the mixer-map part of DestroyLists
+    void MixerDestroyAll();                           // the mixer nodes, for the destructor
     // Does not read this.
     void MixerWalkPlayback(const ChannelBinding* desc, MixerList* list, float dt);
     void MixerBlendAttach(CTypedChannel* typed, float duration, unsigned long flags);
@@ -462,7 +453,4 @@ public:
     // The channel-set lookup the IChannel methods inline: the channel whose pointer is Key, or
     // null for the key 0xFFFFFFFF or a key not in the set.
     CTypedChannel* FindTypedChannel(unsigned long key);
-    // The work of the destructor: the handle list, the mixer map, the channel set and the
-    // playback map.
-    void DestroyLists();
 };

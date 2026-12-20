@@ -20,17 +20,14 @@
 // Variables local to this file.
 namespace
 {
-    // The live channel archetype count (InnerCtor counts up, Teardown down).
+    // The live channel archetype count (the constructor counts up, the destructor down).
     unsigned long s_ChannelArchetypeLive = 0;
 } // namespace
 
-// Clears the frames, stride and duration and counts the archetype.
+// Counts the archetype.
 // Retail: 0x0661d730
-void CChannelArchetypeObject::InnerCtor()
+CChannelArchetypeObject::CChannelArchetypeObject()
 {
-    m_Frames = nullptr;
-    m_Stride = 0;
-    m_Duration = 0.0f;
     s_ChannelArchetypeLive += 1;
 }
 
@@ -44,7 +41,7 @@ namespace
 
 // The last live archetype also frees the shared frame pool.
 // Retail: 0x0661d750
-void CChannelArchetypeObject::Teardown()
+CChannelArchetypeObject::~CChannelArchetypeObject()
 {
     if (m_Frames != nullptr)
         std::free(m_Frames);
@@ -624,16 +621,12 @@ Genresult DACOM_API CChannelArchetypeFactory::CreateInstance(ComponentDesc* desc
         return GR_INTERFACE_UNSUPPORTED;
     }
 
-    CChannelArchetypeObject* object =
-        static_cast<CChannelArchetypeObject*>(std::calloc(1, sizeof(CChannelArchetypeObject)));
+    CChannelArchetypeObject* object = new (std::nothrow) CChannelArchetypeObject;
     if (object == nullptr)
     {
         *out = nullptr;
         return GR_OUT_OF_MEMORY;
     }
-    new (object) CChannelArchetypeObject();
-    object->InnerCtor();
-    object->SetRefCount(1);
     *out = object;
     return GR_OK;
 }
@@ -659,7 +652,7 @@ unsigned long DACOM_API CChannelArchetypeObject::AddRef()
     return m_RefCount;
 }
 
-// At zero the count is reset to 1 before teardown.
+// At zero the count is reset to 1 before the object is deleted.
 // Retail: 0x0661e9a0
 unsigned long DACOM_API CChannelArchetypeObject::Release()
 {
@@ -669,7 +662,6 @@ unsigned long DACOM_API CChannelArchetypeObject::Release()
         return m_RefCount;
 
     m_RefCount = 1;
-    Teardown();
-    std::free(this);
+    delete this;
     return 0;
 }

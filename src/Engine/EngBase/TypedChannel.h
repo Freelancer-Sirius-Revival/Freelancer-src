@@ -10,7 +10,7 @@
 
 #include "AnimationObject.h"
 
-// Constructors leave unspecified members uninitialized; release the archetype before freeing.
+// Constructors leave unspecified members uninitialized.
 struct CTypedChannel
 {
     explicit CTypedChannel(IChannelOwner* newOwner);
@@ -31,13 +31,15 @@ struct CTypedChannel
     virtual unsigned long TouchMapped(Vector* outPos, Vector* outSampledPos);
     virtual unsigned long UpdateDeltaRate(float dt);
     virtual unsigned long Step(Vector* out, float dt);
+    // Releases the archetype. Last, so the slots above keep their places.
+    virtual ~CTypedChannel();
 
     IChannelOwner* Owner;                      // borrowed, drives channels without an archetype
     ChannelBinding BindOut;
     long MixerRoot;                            // groups channels under one mixer key
     float Time;
     unsigned long LoopFlags;                   // loop and mixer options from ChannelPlayHeader
-    struct CChannelArchetypeObject* Archetype; // held until ReleaseArchetype
+    struct CChannelArchetypeObject* Archetype; // held until the destructor
     float Rate;                                // negative for reverse playback
     float Scale;
     float TranslationScale;                    // additional scale for translations
@@ -53,14 +55,6 @@ struct CTypedChannel
         PlayState = (unsigned char)((PlayState & ~PLAY_STATE_PLAYING) | (bound & PLAY_STATE_PLAYING));
     }
     void StopPlaying() { PlayState &= ~PLAY_STATE_PLAYING; }
-    void ReleaseArchetype()
-    {
-        if (Archetype != nullptr)
-        {
-            Archetype->Release();
-            Archetype = nullptr;
-        }
-    }
 
     // Typed-channel members the mixer drives (TypedChannel.cpp).
     void ApplyFromArchetype();

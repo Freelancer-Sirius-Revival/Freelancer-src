@@ -355,8 +355,8 @@ void CMixerBlend::SetPoseCurve(const Vector* rate, const Vector& predicted)
 // Capture the joint parameters or object pose to use as a fixed blend input.
 // Retail: 0x0661d5b0
 CMixerOverlay::CMixerOverlay(const ChannelBinding* desc)
+    : CMixerNode(OVERLAY_NODE)
 {
-    InitNode(CMixerNode::OVERLAY_NODE);
     if (desc->Kind == BIND_KIND_JOINT)
     {
         const EngineJointBlock* relative = g_AnimEngine->GetInstanceRelative(desc->Instance);
@@ -439,13 +439,6 @@ bool AnimBindLess::operator()(const ChannelBinding& left, const ChannelBinding& 
 // List primitives
 // ---------------------------------------------------------------------------------------------
 
-// Operator delete. The node classes have no virtual destructor.
-// Retail: 0x066281d0
-void MixerFreeNode(CMixerNode* node)
-{
-    ::operator delete(node);
-}
-
 // Retail: 0x06617220
 void MixerList::Unlink(CMixerNode* node)
 {
@@ -464,7 +457,7 @@ void MixerList::Unlink(CMixerNode* node)
 void MixerList::UnlinkAndFree(CMixerNode* node)
 {
     Unlink(node);
-    MixerFreeNode(node);
+    delete node;
 }
 
 // The head is read once, then each successor is taken before its node goes.
@@ -476,7 +469,7 @@ void MixerList::FreeList()
     {
         CMixerNode* next = node->Next;
         Unlink(node);
-        MixerFreeNode(node);
+        delete node;
         node = next;
     }
 }
@@ -494,16 +487,16 @@ void MixerList::UnlinkParentBlend(CMixerNode* node, unsigned char outerFlag)
     {
         MixerMarkDropped(outer);
         Unlink(outer);
-        MixerFreeNode(outer);
+        delete outer;
     }
     if (outerFlag != 0)
     {
         MixerMarkDropped(inner);
         Unlink(inner);
-        MixerFreeNode(inner);
+        delete inner;
     }
     Unlink(node);
-    MixerFreeNode(node);
+    delete node;
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -514,8 +507,8 @@ void MixerList::UnlinkParentBlend(CMixerNode* node, unsigned char outerFlag)
 // Retail: 0x06614f70
 MixerDescMap* CAnimationObject::MixerFindKey(long key)
 {
-    MixerKeyMap::iterator it = m_Mixers->find(key);
-    if (it == m_Mixers->end())
+    MixerKeyMap::iterator it = m_Mixers.find(key);
+    if (it == m_Mixers.end())
         return nullptr;
     return &it->second;
 }
@@ -524,14 +517,14 @@ MixerDescMap* CAnimationObject::MixerFindKey(long key)
 // Retail: 0x06614e20
 MixerDescMap* CAnimationObject::MixerFindOrAddKey(long key)
 {
-    return &(*m_Mixers)[key];
+    return &m_Mixers[key];
 }
 
-// The mixer-map part of DestroyLists: every list is freed, then the map object itself.
+// Every mixer list is freed; the map itself goes with the object.
 void CAnimationObject::MixerDestroyAll()
 {
-    MixerKeyMap::iterator outer = m_Mixers->begin();
-    while (outer != m_Mixers->end())
+    MixerKeyMap::iterator outer = m_Mixers.begin();
+    while (outer != m_Mixers.end())
     {
         MixerDescMap::iterator entry = outer->second.begin();
         while (entry != outer->second.end())
@@ -541,8 +534,6 @@ void CAnimationObject::MixerDestroyAll()
         }
         ++outer;
     }
-    delete m_Mixers;
-    m_Mixers = nullptr;
 }
 
 // Snapshot one bind key's node list, then tick every node and finish the blends that complete.
@@ -597,14 +588,14 @@ void CAnimationObject::MixerWalkPlayback(const ChannelBinding* desc, MixerList* 
                     {
                         MixerMarkDropped(outer);
                         list->Unlink(outer);
-                        MixerFreeNode(outer);
+                        delete outer;
                         list->UnlinkAndFree(node);
                     }
                 }
                 else
                 {
                     list->Unlink(node);
-                    MixerFreeNode(node);
+                    delete node;
                 }
             }
             else if (node->Type == CMixerNode::LEAF_NODE)
@@ -618,7 +609,7 @@ void CAnimationObject::MixerWalkPlayback(const ChannelBinding* desc, MixerList* 
                     else
                     {
                         list->Unlink(node);
-                        MixerFreeNode(node);
+                        delete node;
                     }
                 }
                 else
@@ -632,13 +623,8 @@ void CAnimationObject::MixerWalkPlayback(const ChannelBinding* desc, MixerList* 
                     else
                     {
                         // A blend back from this leaf to what precedes it.
-                        CMixerBlend* back = new CMixerBlend;
-                        back->InitNode(CMixerNode::BLEND_NODE);
-                        back->Duration = list->BlendDuration;
-                        back->Time = 0.0f;
-                        // Bit 0 set, bits 1..7 clear (bits 2..7 are never read).
-                        back->Flags = MIXER_FLAG_DROP_OUTGOING;
-                        back->InvDuration = (float)(1.0 / (double)back->Duration);
+                        CMixerBlend* back =
+                            new CMixerBlend(list->BlendDuration, MIXER_FLAG_DROP_OUTGOING);
                         leaf->Typed->ApplyFromArchetype();
                         list->Unlink(node);
                         list->InsertBefore(before, node);
@@ -690,7 +676,7 @@ void CAnimationObject::MixerWalkPlayback(const ChannelBinding* desc, MixerList* 
         if (walk->IsRemove())
         {
             list->Unlink(walk);
-            MixerFreeNode(walk);
+            delete walk;
         }
         walk = next;
     }
@@ -755,28 +741,20 @@ void CAnimationObject::MixerBlendAttach(CTypedChannel* typed, float duration, un
             {
                 CMixerNode* next = walk->Next;
                 list->Unlink(walk);
-                MixerFreeNode(walk);
+                delete walk;
                 walk = next;
             }
         }
     }
 
-    CMixerLeaf* leaf = new CMixerLeaf;
-    leaf->Typed = typed;
-    leaf->InitNode(CMixerNode::LEAF_NODE);
+    CMixerLeaf* leaf = new CMixerLeaf(typed);
     list->Append(leaf);
     if (blendFlag == 0)
         return;
 
-    CMixerBlend* blend = new CMixerBlend;
-    blend->InvDuration = (float)(1.0 / (double)duration);
-    blend->InitNode(CMixerNode::BLEND_NODE);
-    blend->Time = 0.0f;
-    blend->Duration = duration;
-    // Bit 0 set, bits 1..7 clear (bits 2..7 are never read).
-    blend->Flags = MIXER_FLAG_DROP_OUTGOING;
-    if ((flags & LOOP_FLAG_KEEP_OUTGOING) != 0)
-        blend->Flags &= ~MIXER_FLAG_DROP_OUTGOING;
+    const unsigned char blendFlags =
+        (flags & LOOP_FLAG_KEEP_OUTGOING) != 0 ? 0 : MIXER_FLAG_DROP_OUTGOING;
+    CMixerBlend* blend = new CMixerBlend(duration, blendFlags);
     list->Append(blend);
     list->BlendDuration = duration;
 
@@ -843,12 +821,12 @@ void CAnimationObject::MixerUnbindTyped(CTypedChannel* typed)
             {
                 MixerMarkDropped(outer);
                 list->Unlink(outer);
-                MixerFreeNode(outer);
+                delete outer;
             }
             list->UnlinkAndFree(after);
         }
         list->Unlink(leaf);
-        MixerFreeNode(leaf);
+        delete leaf;
     }
 
     if (list->Count == 0)
@@ -876,7 +854,7 @@ void DACOM_API CAnimationObject::MixerWalk(unsigned long keyValue, float dt)
             ++entry;
     }
     if (inner->empty())
-        m_Mixers->erase(key);
+        m_Mixers.erase(key);
 }
 
 // Every mixer list, then every playing channel no mixer leaf ticked.
@@ -884,16 +862,16 @@ void DACOM_API CAnimationObject::MixerWalk(unsigned long keyValue, float dt)
 unsigned long DACOM_API CAnimationObject::MixerWalkAll(float dt)
 {
     // Mixer leaves mark the channels they tick. The standalone pass skips these channels.
-    TypedChannelSet::iterator channel = m_Channels->begin();
-    while (channel != m_Channels->end())
+    TypedChannelSet::iterator channel = m_Channels.begin();
+    while (channel != m_Channels.end())
     {
         (*channel)->PlayFlags &= ~CHANNEL_STATE_TICKED;
         ++channel;
     }
 
     // Walk every list; drop lists that emptied, then roots with no lists left.
-    MixerKeyMap::iterator outer = m_Mixers->begin();
-    while (outer != m_Mixers->end())
+    MixerKeyMap::iterator outer = m_Mixers.begin();
+    while (outer != m_Mixers.end())
     {
         MixerDescMap& inner = outer->second;
         MixerDescMap::iterator entry = inner.begin();
@@ -906,15 +884,15 @@ unsigned long DACOM_API CAnimationObject::MixerWalkAll(float dt)
                 ++entry;
         }
         if (inner.empty())
-            outer = m_Mixers->erase(outer);
+            outer = m_Mixers.erase(outer);
         else
             ++outer;
     }
 
     // Tick every playing channel no mixer leaf ticked; a channel that runs out stops playing
     // and leaves its mixer.
-    channel = m_Channels->begin();
-    while (channel != m_Channels->end())
+    channel = m_Channels.begin();
+    while (channel != m_Channels.end())
     {
         CTypedChannel* typed = *channel;
         if ((typed->PlayState & PLAY_STATE_PLAYING) != 0 && (typed->PlayFlags & CHANNEL_STATE_TICKED) == 0)

@@ -197,42 +197,44 @@ struct CAnimationObject;
 struct CHardpointObject;
 struct CEngineObject;
 
-struct CAnimationInner : IDAComponent
+// The nondelegating inner unknown of an aggregatable component (Animation, Hardpoint). It starts
+// with one reference and deletes its object at the last release. T::INNER_IIDS lists the
+// interfaces it answers, each with its facet's offset in the object.
+template<typename T>
+struct InnerUnknown : IDAComponent
 {
 private:
-    unsigned long m_RefCount;
-    CAnimationObject* m_Object;
+    unsigned long m_RefCount = 1;
+    T* m_Object;
 
 public:
-    // The live inner unknown: one reference, pointing at its object.
-    void Init(CAnimationObject* object)
+    explicit InnerUnknown(T* object) : m_Object(object) {}
+
+    // Retail: 0x0661a880 (Animation), 0x06627e30 (Hardpoint)
+    Genresult DACOM_API QueryInterface(const char* iid, void** out) override
     {
-        m_RefCount = 1;
-        m_Object = object;
+        return QueryInterfaceTable(m_Object, T::INNER_IIDS, iid, out);
     }
 
-    Genresult DACOM_API QueryInterface(const char* iid, void** out) override;
-    unsigned long DACOM_API AddRef() override;
-    unsigned long DACOM_API Release() override;
-};
-
-struct CHardpointInner : IDAComponent
-{
-private:
-    unsigned long m_RefCount;
-    CHardpointObject* m_Object;
-
-public:
-    // The live inner unknown: one reference, pointing at its object.
-    void Init(CHardpointObject* object)
+    // Retail: 0x06627ef0
+    unsigned long DACOM_API AddRef() override
     {
-        m_RefCount = 1;
-        m_Object = object;
+        m_RefCount += 1;
+        return m_RefCount;
     }
 
-    Genresult DACOM_API QueryInterface(const char* iid, void** out) override;
-    unsigned long DACOM_API AddRef() override;
-    unsigned long DACOM_API Release() override;
+    // At zero the count is pinned to 1 before the object, which holds this inner, is deleted.
+    // Retail: 0x0661a940 (Animation), 0x06627f00 (Hardpoint)
+    unsigned long DACOM_API Release() override
+    {
+        if (m_RefCount > 0)
+            m_RefCount -= 1;
+        if (m_RefCount != 0)
+            return m_RefCount;
+        m_RefCount = 1;
+        delete m_Object;
+        return 0;
+    }
 };
 
 // A node of a circular list with a sentinel.
@@ -294,5 +296,3 @@ extern IEngine* g_AnimEngine;
 // Create-on-first-use over Create3DMathEngine. One cache serves every site except
 // EngineInstance::ComposeWorld and the joint helpers, which have their own.
 CI3DMathEngine* Acquire3DMathEngine();
-
-void MixerFreeNode(CMixerNode* node);

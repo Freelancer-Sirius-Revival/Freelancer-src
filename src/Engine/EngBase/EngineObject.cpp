@@ -32,7 +32,7 @@ namespace
     void EraseChildNodes(EngineChildNode* first, EngineChildNode* last, unsigned long* count);
     void DestroyChildNodeValue(EngineChildNode* node);
 
-    // The list sentinel Construct builds for both component lists.
+    // The list sentinel the constructor builds for both component lists.
     EngineChildNode* CreateListSentinel()
     {
         EngineChildNode* sentinel =
@@ -43,22 +43,16 @@ namespace
     }
 } // namespace
 
-// Construct the engine in place with separate lists for aggregates and engine components.
+// Separate lists for aggregates and engine components.
 // Retail: 0x0661f550
-void CEngineObject::Construct()
+CEngineObject::CEngineObject()
 {
-    new (this) CEngineObject();
-    m_SearchPath = nullptr;
-    m_InstanceCacheValid = 0;
     m_ComponentList = CreateListSentinel();
-    m_ComponentCount = 0;
     m_EngineComponentList = CreateListSentinel();
-    m_EngineComponentCount = 0;
-    m_Initialized = 0;
 }
 
 // Retail: 0x0661f750
-void CEngineObject::Destruct()
+CEngineObject::~CEngineObject()
 {
     g_ArchetypeHandlePool.Drain();
     g_InstancePool.Drain();
@@ -96,7 +90,6 @@ void CEngineObject::Destruct()
     delete m_ComponentList;
     m_ComponentList = nullptr;
     m_ComponentCount = 0;
-    this->~CEngineObject();
 }
 
 // Helpers local to this file.
@@ -790,14 +783,12 @@ Genresult DACOM_API CEngineFactory::CreateInstance(ComponentDesc* desc, void** o
         return GR_INTERFACE_UNSUPPORTED;
     }
 
-    CEngineObject* object = static_cast<CEngineObject*>(std::calloc(1, sizeof(CEngineObject)));
+    CEngineObject* object = new (std::nothrow) CEngineObject;
     if (object == nullptr)
     {
         *out = nullptr;
         return GR_OUT_OF_MEMORY;
     }
-    object->Construct();
-    object->SetRefCount(1);
     *out = object;
     return GR_OK;
 }
@@ -818,8 +809,7 @@ unsigned long DACOM_API CEngineObject::Release()
     if (m_RefCount != 0)
         return m_RefCount;
     m_RefCount = 1;
-    Destruct();
-    std::free(this);
+    delete this;
     return 0;
 }
 

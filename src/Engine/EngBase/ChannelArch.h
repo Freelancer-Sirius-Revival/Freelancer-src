@@ -13,16 +13,17 @@
 struct CChannelArchetypeObject : IChannelArchetype
 {
 private:
-    unsigned long m_FrameCount;
-    float m_SampleRate;      // Time between frames, negative for explicit timestamps.
-    unsigned long m_Flags;
-    unsigned char* m_Frames;
-    unsigned long m_Stride;  // Bytes per frame, including any timestamp.
-    float m_Duration;
-    unsigned long m_RefCount;
+    unsigned long m_FrameCount = 0;
+    float m_SampleRate = 0.0f;      // Time between frames, negative for explicit timestamps.
+    unsigned long m_Flags = 0;
+    unsigned char* m_Frames = nullptr;
+    unsigned long m_Stride = 0;  // Bytes per frame, including any timestamp.
+    float m_Duration = 0.0f;
+    unsigned long m_RefCount = 1;
 
 public:
-    void SetRefCount(unsigned long value) { m_RefCount = value; }
+    CChannelArchetypeObject();
+    ~CChannelArchetypeObject();
 
     Genresult DACOM_API QueryInterface(const char* iid, void** out) override;
     unsigned long DACOM_API AddRef() override;
@@ -40,12 +41,6 @@ public:
                                         unsigned long capacity, unsigned long* count) override;
     Genresult DACOM_API CollectAt(float time, float* outKeys, unsigned long capacity,
                                      unsigned long* count) override;
-
-    // Defined in ChannelArch.cpp.
-    void InnerCtor();
-
-    // Defined in ChannelArch.cpp.
-    void Teardown();
 
     // Defined in ChannelArch.cpp.
     const unsigned char* FramePayload(unsigned long index) const;

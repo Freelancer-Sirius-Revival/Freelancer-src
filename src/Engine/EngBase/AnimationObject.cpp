@@ -137,8 +137,8 @@ float DACOM_API CAnimationObject::GetNamedDuration(void* scriptHandle, const cha
 // Retail: 0x06614580
 AnimPlayback* CAnimationObject::FindPlayback(unsigned long playbackID)
 {
-    AnimPlaybackMap::iterator it = m_Playbacks->find((long)playbackID);
-    return it != m_Playbacks->end() ? &it->second : nullptr;
+    AnimPlaybackMap::iterator it = m_Playbacks.find((long)playbackID);
+    return it != m_Playbacks.end() ? &it->second : nullptr;
 }
 
 // AnimPlayback::SetTypedTime. The interface carries the time as void*.
@@ -191,19 +191,19 @@ unsigned long DACOM_API CAnimationObject::PlayScript(void* scriptHandle, Instanc
     record.Script = script;
     record.BindTracks(root, sink, sinkContext);
     // The playback owns the cloned channels. The mixer and channel lookup borrow them.
-    m_Channels->insert(record.Typed.begin(), record.Typed.end());
+    m_Channels.insert(record.Typed.begin(), record.Typed.end());
     script->AddRef();
     const unsigned long id = m_NextPlaybackID;
     m_NextPlaybackID = id + 1;
-    m_Playbacks->insert(AnimPlaybackMap::value_type((long)id, record));
+    m_Playbacks.insert(AnimPlaybackMap::value_type((long)id, record));
     return id;
 }
 
 // Detach and destroy one playback by ID and release its reference to the script.
 Genresult DACOM_API CAnimationObject::DestroyScript(unsigned long playbackID)
 {
-    AnimPlaybackMap::iterator it = m_Playbacks->find((long)playbackID);
-    if (it == m_Playbacks->end())
+    AnimPlaybackMap::iterator it = m_Playbacks.find((long)playbackID);
+    if (it == m_Playbacks.end())
         return GR_OK;
     // StopPlayback only unbinds mixers. Destruction also removes the lookup entries
     // before freeing channels and releasing the script reference taken in PlayScript.
@@ -213,11 +213,11 @@ Genresult DACOM_API CAnimationObject::DestroyScript(unsigned long playbackID)
     while (cursor != playback->Typed.end())
     {
         MixerUnbindTyped(*cursor);
-        m_Channels->erase(*cursor);
+        m_Channels.erase(*cursor);
         ++cursor;
     }
     playback->FreeTyped();
-    m_Playbacks->erase(it);
+    m_Playbacks.erase(it);
     script->Release();
     return GR_OK;
 }
@@ -497,11 +497,10 @@ unsigned long CAnimationObject::BindAndInsertChannel(CTypedChannel* typed, const
         if (freeOnRefusal == 0)
             return 0xFFFFFFFF;
 
-        typed->ReleaseArchetype();
-        ::operator delete(typed); // Nonvirtual base: archetype released above, trivial tails.
+        delete typed;
         return 0xFFFFFFFF;
     }
-    m_Channels->insert(typed);
+    m_Channels.insert(typed);
     return (unsigned long)((size_t)typed);
 }
 
@@ -548,8 +547,8 @@ CTypedChannel* CAnimationObject::FindTypedChannel(unsigned long key)
     if (key == 0xFFFFFFFF)
         return nullptr;
     CTypedChannel* wanted = reinterpret_cast<CTypedChannel*>((size_t)key);
-    TypedChannelSet::iterator it = m_Channels->find(wanted);
-    if (it == m_Channels->end())
+    TypedChannelSet::iterator it = m_Channels.find(wanted);
+    if (it == m_Channels.end())
         return nullptr;
     return *it;
 }
@@ -577,8 +576,7 @@ unsigned long DACOM_API CAnimationChannelFacet::Destroy(unsigned long key)
     if (typed == nullptr)
         return 0xFFFFFFFF;
     animation->MixerUnbindTyped(typed);
-    typed->ReleaseArchetype();
-    ::operator delete(typed); // Nonvirtual base: archetype released above, trivial tails.
+    delete typed;
     animation->GetChannels()->erase(typed);
     return 0;
 }
@@ -856,26 +854,25 @@ unsigned long DACOM_API CAnimationObject::UnregisterHandle(unsigned long key)
     return 0;
 }
 
-// Retail: 0x06616d90
-void CAnimationObject::DestroyLists()
+// Without an outer, the inner unknown controls the object.
+CAnimationObject::CAnimationObject(IDAComponent* outer)
+    : m_Controller(outer != nullptr ? outer : &m_Inner)
+    , m_Inner(this)
 {
+}
 
+// Retail: 0x06616d90
+CAnimationObject::~CAnimationObject()
+{
     while (g_AnimHandleHead != nullptr)
     {
         AnimHandleNode* next = g_AnimHandleHead->Next;
         std::free(g_AnimHandleHead);
         g_AnimHandleHead = next;
     }
-
     MixerDestroyAll();
-    delete m_Channels;
-    m_Channels = nullptr;
-
-    delete m_Playbacks;
-    m_Playbacks = nullptr;
 }
 
-// Set up the playback, channel and mixer containers before attaching the controller.
 // Retail: 0x0661a750
 Genresult DACOM_API CAnimationFactory::CreateInstance(ComponentDesc* desc, void** out)
 {
@@ -885,80 +882,28 @@ Genresult DACOM_API CAnimationFactory::CreateInstance(ComponentDesc* desc, void*
         return GR_INTERFACE_UNSUPPORTED;
     }
 
-    CAnimationObject* object = static_cast<CAnimationObject*>(std::calloc(1, sizeof(CAnimationObject)));
+    EngineComponentDesc* agg = static_cast<EngineComponentDesc*>(desc);
+    CAnimationObject* object = new (std::nothrow) CAnimationObject(agg->Outer);
     if (object == nullptr)
     {
         *out = nullptr;
         return GR_OUT_OF_MEMORY;
     }
-
-    new (object) CAnimationObject(); // the four facet tables and the inner unknown's table
-    object->m_NextPlaybackID = ANIM_FIRST_PLAYBACK_ID;
-    // The three containers are held through pointers; see CAnimationObject.
-    object->m_Playbacks = new AnimPlaybackMap;
-    object->m_Channels = new TypedChannelSet;
-    object->m_Mixers = new MixerKeyMap;
-    // The inner unknown: one reference, pointing at the object.
-    object->m_Inner.Init(object);
-
-    EngineComponentDesc* agg = static_cast<EngineComponentDesc*>(desc);
-    IDAComponent* const innerUnknown = &object->m_Inner;
-    object->m_Controller = agg->Outer;
     if (agg->Outer != nullptr)
-        *agg->InnerOut = innerUnknown;
-    else
-        object->m_Controller = innerUnknown;
-
+        *agg->InnerOut = object->GetInnerUnknown();
     *out = object;
     return GR_OK;
 }
 
-// Constants local to this file.
-namespace
-{
-    // The inner unknown's interface table: each interface with its facet's offset in the
-    // object, then a null iid.
-    const InterfaceEntry ANIMATION_INNER_IIDS[] = {
-        {IID_IAnimation2, 0},
-        {IID_IAnimation, 0},
-        {IID_IChannel, 0x08},
-        {IID_IRootData, 0x0C},
-        {IID_IAggregateComponent, 0x04},
-        {nullptr, 0},
-    };
-} // namespace
-
-// Walks ANIMATION_INNER_IIDS; the facet offset is added to the object pointer.
-// Retail: 0x0661a880
-Genresult DACOM_API CAnimationInner::QueryInterface(const char* iid, void** out)
-{
-    return QueryInterfaceTable(m_Object, ANIMATION_INNER_IIDS, iid, out);
-}
-
-// Retail: 0x06627ef0
-unsigned long DACOM_API CAnimationInner::AddRef()
-{
-    m_RefCount += 1;
-    return m_RefCount;
-}
-
-// The final inner reference owns the animation object and all three containers.
-// Retail: 0x0661a940
-unsigned long DACOM_API CAnimationInner::Release()
-{
-    if (m_RefCount > 0)
-        m_RefCount -= 1;
-    if (m_RefCount != 0)
-        return m_RefCount;
-    m_RefCount = 1;
-    CAnimationObject* owner = m_Object;
-    if (owner != nullptr)
-    {
-        owner->DestroyLists();
-        std::free(owner);
-    }
-    return 0;
-}
+// Each interface with its facet's offset in the object, then a null iid.
+const InterfaceEntry CAnimationObject::INNER_IIDS[] = {
+    {IID_IAnimation2, 0},
+    {IID_IAnimation, 0},
+    {IID_IChannel, 0x08},
+    {IID_IRootData, 0x0C},
+    {IID_IAggregateComponent, 0x04},
+    {nullptr, 0},
+};
 
 // Forward to the controller; the other three facets reach it too. No checks.
 // Retail: 0x0661a980

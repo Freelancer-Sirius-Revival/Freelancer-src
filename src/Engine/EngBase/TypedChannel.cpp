@@ -1132,6 +1132,12 @@ CTypedChannel::CTypedChannel(CChannelArchetypeObject* newArchetype)
     ResetPlayState();
 }
 
+CTypedChannel::~CTypedChannel()
+{
+    if (Archetype != nullptr)
+        Archetype->Release();
+}
+
 // The derived constructors: the scalar channel starts m_JointType at 0xFFFFFFFF; the others
 // add nothing.
 CScalarTypedChannel::CScalarTypedChannel(IChannelOwner* newOwner) : CTypedChannel(newOwner) { m_JointType = 0xFFFFFFFF; }

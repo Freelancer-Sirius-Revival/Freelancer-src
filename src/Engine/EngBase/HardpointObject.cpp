@@ -26,18 +26,17 @@ namespace
     Genresult ReadHardpointOrientation(IFileSystem* fs, const char* name, float* out);
 } // namespace
 
-// The map is set up empty and the cache byte cleared. Called on calloc'd memory through
-// placement new.
+// Without an outer, the inner unknown controls the object.
 // Retail: 0x06625c70
-void CHardpointObject::Construct()
+CHardpointObject::CHardpointObject(IDAComponent* outer)
+    : m_Controller(outer != nullptr ? outer : &m_Inner)
+    , m_Inner(this)
 {
-    new (this) CHardpointObject();
-    m_CacheValid = 0;
 }
 
 // Reports each archetype still in the map, in ascending key order.
 // Retail: 0x06625d00
-void CHardpointObject::Destroy()
+CHardpointObject::~CHardpointObject()
 {
     for (HardpointMap::iterator it = m_Archetypes.begin(); it != m_Archetypes.end();
          ++it)
@@ -48,8 +47,6 @@ void CHardpointObject::Destroy()
                                         "Hardpoint: dtor: Archetype %d has dangling hardpoints\n",
                                         it->first));
     }
-    m_Engine = nullptr;
-    this->~CHardpointObject();
 }
 
 // Queries IEngine through the object's QueryInterface, which goes to the controlling unknown.
@@ -173,13 +170,6 @@ int DACOM_API CHardpointObject::CreateArchetype(ArchetypeIndex archetype, IFileS
     fileSystem->FindClose((unsigned long)outerFind);
     fileSystem->OpenNode(NAME_PARENT_DOT);
     return entry != m_Archetypes.end() ? 1 : 0;
-}
-
-// Retail: 0x06627ef0
-unsigned long DACOM_API CHardpointInner::AddRef()
-{
-    m_RefCount += 1;
-    return m_RefCount;
 }
 
 // Helpers local to this file.
@@ -515,68 +505,27 @@ Genresult DACOM_API CHardpointFactory::CreateInstance(ComponentDesc* desc, void*
         return GR_INTERFACE_UNSUPPORTED;
     }
 
-    CHardpointObject* object =
-        static_cast<CHardpointObject*>(std::calloc(1, sizeof(CHardpointObject)));
+    EngineComponentDesc* agg = static_cast<EngineComponentDesc*>(desc);
+    CHardpointObject* object = new (std::nothrow) CHardpointObject(agg->Outer);
     if (object == nullptr)
     {
         *out = nullptr;
         return GR_OUT_OF_MEMORY;
     }
-
-    object->Construct();
-    // The inner unknown: a count of 1 and the object as its owner.
-    object->m_Inner.Init(object);
-
-    EngineComponentDesc* agg = static_cast<EngineComponentDesc*>(desc);
-    IDAComponent* const innerUnknown = &object->m_Inner;
-    object->m_Controller = agg->Outer;
-    if (agg->Outer == nullptr)
-        object->m_Controller = innerUnknown;
-    else
-        *agg->InnerOut = innerUnknown;
-
+    if (agg->Outer != nullptr)
+        *agg->InnerOut = object->GetInnerUnknown();
     *out = object;
     return GR_OK;
 }
 
-// Constants local to this file.
-namespace
-{
-    // Inner QI table: IHardpoint answers with the object, IEngineComponent and
-    // IAggregateComponent with the IEngineComponent facet; a null iid ends it.
-    const InterfaceEntry HARDPOINT_INNER_IIDS[] = {
-        {IID_IHardpoint, 0},
-        {IID_IEngineComponent, 0x04},
-        {IID_IAggregateComponent, 0x04},
-        {nullptr, 0},
-    };
-} // namespace
-
-// Walks HARDPOINT_INNER_IIDS.
-// Retail: 0x06627e30
-Genresult DACOM_API CHardpointInner::QueryInterface(const char* iid, void** out)
-{
-    return QueryInterfaceTable(m_Object, HARDPOINT_INNER_IIDS, iid, out);
-}
-
-// Unsigned decrement guarded at zero; at zero the count is reset to 1 and the object is
-// destroyed and freed.
-// Retail: 0x06627f00
-unsigned long DACOM_API CHardpointInner::Release()
-{
-    if (m_RefCount > 0)
-        m_RefCount -= 1;
-    if (m_RefCount != 0)
-        return m_RefCount;
-    m_RefCount = 1;
-    CHardpointObject* owner = m_Object;
-    if (owner != nullptr)
-    {
-        owner->Destroy();
-        std::free(owner);
-    }
-    return 0;
-}
+// IHardpoint answers with the object, IEngineComponent and IAggregateComponent with the
+// IEngineComponent facet; a null iid ends it.
+const InterfaceEntry CHardpointObject::INNER_IIDS[] = {
+    {IID_IHardpoint, 0},
+    {IID_IEngineComponent, 0x04},
+    {IID_IAggregateComponent, 0x04},
+    {nullptr, 0},
+};
 
 // QueryInterface, AddRef and Release forward to m_Controller. No checks. The IEngineComponent
 // facet reaches them too.

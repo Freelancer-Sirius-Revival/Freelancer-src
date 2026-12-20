@@ -536,8 +536,7 @@ void AnimPlayback::BindTracks(EngineInstance* root, void* sink, void* sinkContex
             CTypedChannel* typed = *cursor;
             if (typed != nullptr)
             {
-                typed->ReleaseArchetype();
-                ::operator delete(typed); // Nonvirtual base: archetype released above, trivial tails.
+                delete typed;
             }
             cursor = this->Typed.erase(cursor);
         }
@@ -753,8 +752,7 @@ void AnimPlayback::FreeTyped()
         CTypedChannel* typed = *cursor;
         if (typed != nullptr)
         {
-            typed->ReleaseArchetype();
-            ::operator delete(typed); // Nonvirtual base: archetype released above, trivial tails.
+            delete typed;
         }
         ++cursor;
     }

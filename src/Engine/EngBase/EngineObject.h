@@ -224,20 +224,21 @@ inline void InitIdentity3X4(Transform* dest)
 struct CEngineObject : IEngine
 {
 private:
-    IDAComponent* m_SearchPath;
+    IDAComponent* m_SearchPath = nullptr;
     EngineInstanceMap m_Instances;
     EngineInstanceMap::iterator m_CachedInstance;
-    unsigned char m_InstanceCacheValid;
+    unsigned char m_InstanceCacheValid = 0;
     ArchetypeMap m_Archetypes;
-    unsigned char m_Initialized;
-    EngineChildNode* m_ComponentList;
-    unsigned long m_ComponentCount;
-    EngineChildNode* m_EngineComponentList;
-    unsigned long m_EngineComponentCount;
-    unsigned long m_RefCount;
+    unsigned char m_Initialized = 0;
+    EngineChildNode* m_ComponentList = nullptr;
+    unsigned long m_ComponentCount = 0;
+    EngineChildNode* m_EngineComponentList = nullptr;
+    unsigned long m_EngineComponentCount = 0;
+    unsigned long m_RefCount = 1;
 
 public:
-    void SetRefCount(unsigned long value) { m_RefCount = value; }
+    CEngineObject();
+    ~CEngineObject();
 
     Genresult DACOM_API QueryInterface(const char* iid, void** out) override;
     unsigned long DACOM_API AddRef() override;
@@ -313,8 +314,6 @@ public:
     void* DACOM_API FindArchetypeChild(ArchetypeIndex handle, ArchetypeIndex childHandle) override;
     // Its purpose is not known.
     unsigned long DACOM_API RejectOperation(void* param1, void* param2) override;
-    void Construct();
-    void Destruct();
     ArchetypeHandle* LookupArchetype(ArchetypeName* name);
     void DestroyInstanceBody(EngineInstance* instance);
     Genresult LinkCmpndPartHandle(const char* name, IFileSystem* cmpndFs, unsigned long findHandle,

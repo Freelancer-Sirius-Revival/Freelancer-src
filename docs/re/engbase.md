@@ -27,6 +27,8 @@ The public interfaces are in `src/include/EngBase/EngBase.h`.
 | Engine | `0x08` | `calloc(0x64)`: `IEngine` (+0), refcount +0x60 |
 | ChannelArchetype | `0x08` | `operator new(0x20)`, refcount +0x1C, no inner; not in `[Engine]`, created when the `"Channel"` node is read |
 
+The table gives the original's sizes. The decomp creates the objects with `new` and holds the Animation containers as members, so its sizes and the offsets after the facets differ; the facet offsets are the same.
+
 The extended `0x18` descriptor is used for components from `[Engine]`:
 
 - `+4`: factory name (string token).

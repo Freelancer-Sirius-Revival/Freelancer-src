@@ -15,15 +15,19 @@ struct CHardpointObject : IHardpoint, IEngineComponent
 private:
     HardpointMap m_Archetypes;
     HardpointMap::iterator m_CachedNode;
-    unsigned char m_CacheValid;
-    IEngine* m_Engine;
+    unsigned char m_CacheValid = 0;
+    IEngine* m_Engine = nullptr;
     IDAComponent* m_Controller;    // the aggregating outer, or &m_Inner
-    CHardpointInner m_Inner;
-
-    // The factory constructs the object and wires its inner unknown and controller.
-    friend struct CHardpointFactory;
+    InnerUnknown<CHardpointObject> m_Inner;
 
 public:
+    // The inner unknown's interface table.
+    static const InterfaceEntry INNER_IIDS[];
+
+    explicit CHardpointObject(IDAComponent* outer);
+    ~CHardpointObject();
+    IDAComponent* GetInnerUnknown() { return &m_Inner; }
+
     Genresult DACOM_API QueryInterface(const char* iid, void** out) override;
     unsigned long DACOM_API AddRef() override;
     unsigned long DACOM_API Release() override;
@@ -47,12 +51,6 @@ public:
     int DACOM_API UpdateInstance(InstanceIndex instance, void* deltaBits) override;
     int DACOM_API QueryInstance(InstanceIndex instance, const char* iid, void** out) override;
     int DACOM_API Notify(void* deltaBits) override;
-
-    // Defined in HardpointObject.cpp.
-    void Construct();
-
-    // Defined in HardpointObject.cpp.
-    void Destroy();
 
 private:
     // The cached lookup every IHardpoint / IEngineComponent method makes (HardpointObject.cpp).
