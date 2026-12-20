@@ -268,7 +268,7 @@ struct RPCServerCharacterRecord
     // Zeroed by the record constructors, never filled by the sender nor read by the receiver;
     // the codecs carry it.
     unsigned int Field_0x24c;
-    unsigned int HullStatusBits;        // <- HullStatus's bits (x87 on encode)
+    float HullStatus;
     unsigned int NumKills;        // <- NumKills
     unsigned int NumMissionFailures;        // <- NumMissionFailures
     unsigned int NumMissionSuccesses;        // <- NumMissionSuccesses

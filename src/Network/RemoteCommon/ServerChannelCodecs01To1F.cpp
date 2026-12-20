@@ -355,7 +355,7 @@ void RPCServerCostumeBlockFree(RPCServerCostumeBlock* block)
 RPCServerCharacterRecord::RPCServerCharacterRecord()
     : IsRestart(0), IsAutoSave(0), DescripStrID(0), TimestampLow(0), TimestampHigh(0),
       ShipArchetype(0), Money(0), SystemID(0), BaseID(0), LocationID(0),
-      VoiceID(0), Rank(0), Field_0x24c(0), HullStatusBits(0), NumKills(0),
+      VoiceID(0), Rank(0), Field_0x24c(0), HullStatus(0.0f), NumKills(0),
       NumMissionFailures(0), NumMissionSuccesses(0), EquipmentCount(0), ComCostume(nullptr), BaseCostume(nullptr)
 {
     Name.Buffer[0] = '\0';
@@ -466,7 +466,7 @@ void RPCServerCharacterRecord::FillFromInfo(const CharacterSet::CharacterInfo* s
     Rank = source->Rank;
     BaseID = source->BaseID;
     LocationID = source->LocationID;
-    HullStatusBits = BitCast<unsigned int>(source->HullStatus);   // integer move
+    BitCopy(HullStatus, source->HullStatus);
     NumKills = (unsigned int)source->NumKills;
     NumMissionFailures = (unsigned int)source->NumMissionFailures;
     NumMissionSuccesses = (unsigned int)source->NumMissionSuccesses;
@@ -508,7 +508,7 @@ void RPCServerCharacterRecord::FillInfo(CharacterSet::CharacterInfo* dest) const
     dest->BaseID = BaseID;
     dest->LocationID = LocationID;
     dest->SystemID = SystemID;
-    std::memcpy(&dest->HullStatus, &HullStatusBits, sizeof(dest->HullStatus));
+    BitCopy(dest->HullStatus, HullStatus);
     dest->NumKills = (int)NumKills;
     dest->NumMissionFailures = (int)NumMissionFailures;
     dest->NumMissionSuccesses = (int)NumMissionSuccesses;
@@ -575,7 +575,7 @@ void CDAPCharacterInfo::CopyRecordsTo(std::list<RPCServerCharacterRecord*>& dest
         to->VoiceID = from->VoiceID;
         to->Rank = from->Rank;
         to->Field_0x24c = from->Field_0x24c;
-        to->HullStatusBits = from->HullStatusBits;
+        BitCopy(to->HullStatus, from->HullStatus);
         to->NumKills = from->NumKills;
         to->NumMissionFailures = from->NumMissionFailures;
         to->NumMissionSuccesses = from->NumMissionSuccesses;
@@ -661,7 +661,7 @@ unsigned int CDAPCharacterInfo::Encode(unsigned char** bufferHolder,
             if (!stream.Put(&record->Rank, sizeof(record->Rank))) return PACKET_ENCODE_OVERFLOW;
             if (!stream.Put(&record->Field_0x24c, sizeof(record->Field_0x24c))) return PACKET_ENCODE_OVERFLOW;
             // The hull status crosses the x87 stack.
-            if (!stream.PutFloat(*reinterpret_cast<const float*>(&record->HullStatusBits)))
+            if (!stream.PutFloat(record->HullStatus))
                 return PACKET_ENCODE_OVERFLOW;
             if (!stream.Put(&record->NumKills, sizeof(record->NumKills))) return PACKET_ENCODE_OVERFLOW;
             if (!stream.Put(&record->NumMissionFailures, sizeof(record->NumMissionFailures))) return PACKET_ENCODE_OVERFLOW;
@@ -805,7 +805,7 @@ unsigned int CDAPCharacterInfo::Decode(const unsigned char* buffer,
         if (!stream.Get(&record->VoiceID, sizeof(record->VoiceID))) return MarshalError;
         if (!stream.Get(&record->Rank, sizeof(record->Rank))) return MarshalError;
         if (!stream.Get(&record->Field_0x24c, sizeof(record->Field_0x24c))) return MarshalError;
-        if (!stream.Get(&record->HullStatusBits, sizeof(record->HullStatusBits))) return MarshalError;     // integer move
+        if (!stream.Get(&record->HullStatus, sizeof(record->HullStatus))) return MarshalError;
         if (!stream.Get(&record->NumKills, sizeof(record->NumKills))) return MarshalError;
         if (!stream.Get(&record->NumMissionFailures, sizeof(record->NumMissionFailures))) return MarshalError;
         if (!stream.Get(&record->NumMissionSuccesses, sizeof(record->NumMissionSuccesses))) return MarshalError;
@@ -862,12 +862,10 @@ unsigned int CDAPCharacterInfo::Decode(const unsigned char* buffer,
         if (!stream.Get(&groupCount, sizeof(groupCount))) return MarshalError;
         for (unsigned int group = 0; group < groupCount; ++group)
         {
-            // The node is linked first; its value is {count just read, leftover}. The low word is
-            // then overwritten, so the pad keeps the count's high half.
-            // The leftover is always overwritten by the Health read or the decode fails, so 0
-            // here is exact.
+            // Link the node before reading its ID and health. The pad keeps the count's high half.
             CollisionGroupDesc value;
-            std::memcpy(&value, &groupCount, sizeof(groupCount));
+            value.ID = (unsigned short)groupCount;
+            value.Pad02 = (unsigned short)(groupCount >> 16);
             value.Health = 0.0f;
             record->CollisionGroups.push_back(value);
             CollisionGroupDesc& linked = record->CollisionGroups.back();
