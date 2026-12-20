@@ -27,6 +27,9 @@ extern "C"
 // Helpers local to this file.
 namespace
 {
+    // The category GetCategory and ObjectTableCategory answer for a name they do not know.
+    constexpr int NO_PETAL_CATEGORY = -1;
+
     const unsigned PETAL_NAME_CHARS = 0x400;
     const int MAX_PETAL_EXTRAS = 0x10;
     // LoadFromINI's GetFileSysPath destination is 0x400 bytes, not MAX_PATH.
@@ -53,7 +56,7 @@ namespace
             return PETAL_CATEGORY_EQUIPMENT_CART;
         if (CallDacomStricmp(valueName, "prop") == 0)
             return PETAL_CATEGORY_PROP;
-        return -1;
+        return NO_PETAL_CATEGORY;
     }
 } // namespace
 
@@ -80,7 +83,7 @@ void PetalInterfaceDatabase::Destroy()
 int __cdecl PetalInterfaceDatabase::GetCategory(char const* name)
 {
     if (name == nullptr || name[0] == '\0')
-        return -1;
+        return NO_PETAL_CATEGORY;
     if (std::strcmp(name, "Room") == 0)
         return PETAL_CATEGORY_ROOM;
     if (std::strcmp(name, "Spaceship") == 0)
@@ -98,7 +101,7 @@ int __cdecl PetalInterfaceDatabase::GetCategory(char const* name)
 
     g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: Unknown Petal category name %s\n", __FILE__, __LINE__,
           name);
-    return -1;
+    return NO_PETAL_CATEGORY;
 }
 
 // The nickname text is dropped (only its id kept); extras are StringAlloc'd with
@@ -154,7 +157,7 @@ void PetalInterfaceDatabase::LoadFromINI(char const* relPath)
         {
             char const* valueName = reader.GetNamePtr();
             int category = ObjectTableCategory(valueName);
-            if (category < 0)
+            if (category == NO_PETAL_CATEGORY)
             {
                 g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Invalid category '%s' in petal database file %s\n",
                       __FILE__, __LINE__, valueName, fullPath);
@@ -189,7 +192,7 @@ void PetalInterfaceDatabase::LoadFromINI(char const* relPath)
 
             // An unrecognised value name still parses its strings, it just never reaches
             // AddRecord.
-            if (category != -1)
+            if (category != NO_PETAL_CATEGORY)
                 AddRecord(category, nicknameBuf, meshBuf, extraPtrs, extraCount);
         }
     }

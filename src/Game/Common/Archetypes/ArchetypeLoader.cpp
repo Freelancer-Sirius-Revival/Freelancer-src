@@ -208,13 +208,13 @@ namespace
             return;
 
         int dangling = 0;
-        if (record->EngineIndex != -1)
+        if (record->EngineIndex != INVALID_ARCHETYPE_INDEX)
         {
             do
             {
                 record->Release();
                 ++dangling;
-            } while (record->EngineIndex != -1);
+            } while (record->EngineIndex != INVALID_ARCHETYPE_INDEX);
 
             if (dangling != 0)
                 g_Fdump(FDUMP_WARNING, format, __FILE__, line, record->Nickname.GetLogString(), dangling);

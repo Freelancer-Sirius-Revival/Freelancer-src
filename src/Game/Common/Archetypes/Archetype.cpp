@@ -34,6 +34,19 @@
 
 namespace Archetype
 {
+    // Constants local to this file.
+    namespace
+    {
+        // AnimIndex of an archetype with no animation script open.
+        constexpr int NO_ANIM_SCRIPT = -1;
+
+        // GetID's answer for a class without an id map.
+        constexpr unsigned NO_ARCHETYPE_ID = 0xFFFFFFFF;
+
+        // GetArchMaxHitPts's answer for an id no ship, solar or equipment archetype has.
+        constexpr int UNKNOWN_ARCH_MAX_HIT_PTS = 1;
+    } // namespace
+
     // Types and helpers local to this file.
     namespace
     {
@@ -417,8 +430,8 @@ namespace Archetype
         , HasRotationInertia(false)
         , PhantomPhysics(false)
         , LoadCount(0)
-        , EngineIndex(-1)
-        , AnimIndex(-1)
+        , EngineIndex(INVALID_ARCHETYPE_INDEX)
+        , AnimIndex(NO_ANIM_SCRIPT)
     {
         Nickname.Clear();
         DAArchetype.Clear();
@@ -590,7 +603,7 @@ namespace Archetype
         // No test of filesys or of DALib::g_Engine; DALib::g_Anim and both out
         // pointers are tested.
         IAnimation2* anim = DALib::g_Anim;
-        if (anim != nullptr && animIndex != nullptr && *animIndex == -1)
+        if (anim != nullptr && animIndex != nullptr && *animIndex == NO_ANIM_SCRIPT)
         {
             *animIndex = (int)(ptrdiff_t)anim->OpenScript(filesys);
         }
@@ -605,7 +618,7 @@ namespace Archetype
         name.Name = pathBuf;
         name.CRC = DACOM_CRC::GetCRC32(pathBuf);
         *engineIndex = DALib::g_Engine->FindArchetype(&name);
-        if (*engineIndex == -1)
+        if (*engineIndex == INVALID_ARCHETYPE_INDEX)
         {
             // The CRC is taken again.
             name.Name = pathBuf;
@@ -626,7 +639,7 @@ namespace Archetype
             name.Name = path;
             name.CRC = DACOM_CRC::GetCRC32(path);
             *engineIndex = DALib::g_Engine->FindArchetype(&name);
-            if (*engineIndex != -1)
+            if (*engineIndex != INVALID_ARCHETYPE_INDEX)
                 return true;
         }
 
@@ -653,7 +666,7 @@ namespace Archetype
     bool CRootArchetype::Load()
     {
         bool loaded = false;
-        if (EngineIndex == -1)
+        if (EngineIndex == INVALID_ARCHETYPE_INDEX)
         {
             const char* path = DAArchetype.Value;
             if (path[0] != '\0')
@@ -666,7 +679,7 @@ namespace Archetype
                     LoadCount += 1;
                     return false;
                 }
-                if (EngineIndex != -1)
+                if (EngineIndex != INVALID_ARCHETYPE_INDEX)
                 {
                     char drive[4];
                     char dir[MAX_PATH];
@@ -699,7 +712,7 @@ namespace Archetype
     // Retail: 0x062f0be0
     bool CRootArchetype::InitPhysicalRepresentation()
     {
-        if (EngineIndex == -1)
+        if (EngineIndex == INVALID_ARCHETYPE_INDEX)
             return false;
 
         char const* path = DAArchetype.Value;
@@ -732,7 +745,7 @@ namespace Archetype
 
     bool CRootArchetype::IsLoaded() const
     {
-        return EngineIndex != -1;
+        return EngineIndex != INVALID_ARCHETYPE_INDEX;
     }
 
     PhyArch::Part const* CRootArchetype::GetPhyPart(unsigned partID) const
@@ -747,7 +760,7 @@ namespace Archetype
     long CRootArchetype::CreateInstance(IEngineInstance* engineInstance) const
     {
         // No engine or handle test.
-        if (EngineIndex != -1)
+        if (EngineIndex != INVALID_ARCHETYPE_INDEX)
         {
             return DALib::g_Engine->CreateInstance(EngineIndex, engineInstance);
         }
@@ -760,12 +773,12 @@ namespace Archetype
             g_Fdump(FDUMP_ERROR,
                   "%s(%d) : *** ERROR: Cannot create_instance(). Archetype (%s) has no file assigned. NOT IGNORABLE!\n",
                   __FILE__, __LINE__, Nickname.GetLogString());
-            return -1;
+            return INVALID_INSTANCE_INDEX;
         }
         g_Fdump(FDUMP_ERROR,
               "%s(%d) : *** ERROR: Cannot create_instance(). Archetype (%s) file isn't loaded/valid: %s.  NOT IGNORABLE!\n",
               __FILE__, __LINE__, Nickname.GetLogString(), path);
-        return -1;
+        return INVALID_INSTANCE_INDEX;
     }
 
     void CRootArchetype::AddRef()
@@ -792,19 +805,19 @@ namespace Archetype
     // Retail: 0x062f0af0
     void CRootArchetype::FreeResources()
     {
-        if (AnimIndex != -1)
+        if (AnimIndex != NO_ANIM_SCRIPT)
         {
             DALib::g_Anim->CloseScript((void*)(ptrdiff_t)AnimIndex);
-            AnimIndex = -1;
+            AnimIndex = NO_ANIM_SCRIPT;
         }
 
-        if (EngineIndex != -1)
+        if (EngineIndex != INVALID_ARCHETYPE_INDEX)
             DALib::g_Engine->ReleaseHandle(EngineIndex);
 
         PhyParts.clear();
 
         // The mesh index is reset unconditionally.
-        EngineIndex = -1;
+        EngineIndex = INVALID_ARCHETYPE_INDEX;
 
         CliObjFreeResources(Companion);
     }
@@ -935,7 +948,7 @@ namespace Archetype
         case A_CLASS_ASTEROID:         return g_AsteroidDB.KeyAt(index);
         case A_CLASS_DYNAMIC_ASTEROID:  return g_DynamicAsteroidDB.KeyAt(index);
         case A_CLASS_EQUIPMENT:        return g_EquipmentDB.KeyAt(index);
-        default:                     return 0xFFFFFFFF;
+        default:                     return NO_ARCHETYPE_ID;
         }
     }
 
@@ -970,7 +983,7 @@ namespace Archetype
         if (record == nullptr)
             record = g_EquipmentDB.Get(largeID);
 
-        return record != nullptr ? (int)record->HitPts : 1;
+        return record != nullptr ? (int)record->HitPts : UNKNOWN_ARCH_MAX_HIT_PTS;
     }
 }
 

@@ -29,6 +29,21 @@
 
 namespace Archetype
 {
+    // Constants local to this file.
+    namespace
+    {
+        // The collision group type of a group whose "type" key is missing or names no table
+        // entry; no GroupType enumerator has this value.
+        constexpr unsigned DEFAULT_GROUP_TYPE = 1;
+
+        // The shield link ids count up from this value; the first link gets SHIELD_ID_BASE + 1
+        // (the shield id range of SubObjectID).
+        constexpr int SHIELD_ID_BASE = 0xfff0;
+
+        // "max_bank_angle" is clamped to this many degrees.
+        constexpr double MAX_BANK_ANGLE_DEGREES = 180.0;
+    } // namespace
+
     // Types and helpers local to this file.
     namespace
     {
@@ -360,7 +375,7 @@ namespace Archetype
     CollisionGroup::CollisionGroup()
         : Next(nullptr)
         , ID(0)
-        , Type(1)
+        , Type(DEFAULT_GROUP_TYPE)
         , HitPts(0)
         , Separable(false)
         , DestroyParent(false)
@@ -468,7 +483,7 @@ namespace Archetype
             {
                 group->Type = LookupNamedType(reader.GetValueString(), COLLISION_GROUP_TYPES,
                                               sizeof(COLLISION_GROUP_TYPES) / sizeof(COLLISION_GROUP_TYPES[0]),
-                                              1);
+                                              DEFAULT_GROUP_TYPE);
             }
             else if (reader.IsValue("hit_pts"))
             {
@@ -536,7 +551,8 @@ namespace Archetype
             {
                 group->LinkedEquipType =
                     LookupNamedType(reader.GetValueString(0), LINKED_EQUIP_TYPES,
-                                    sizeof(LINKED_EQUIP_TYPES) / sizeof(LINKED_EQUIP_TYPES[0]), 0);
+                                    sizeof(LINKED_EQUIP_TYPES) / sizeof(LINKED_EQUIP_TYPES[0]),
+                                    EQUIP_TYPE_NONE);
                 group->LinkedEquipHealth = reader.GetValueFloat(1);
             }
         }
@@ -564,7 +580,7 @@ namespace Archetype
     CEqObjArchetype::CEqObjArchetype(ICliObj* companion)
         : CRootArchetype(companion)
         , CollisionGroups(nullptr)
-        , ShieldIDNext(0xfff0)
+        , ShieldIDNext(SHIELD_ID_BASE)
         , Fuses(nullptr)
         , FusesHeadSlot(0)
         , FusesSize(0)
@@ -580,7 +596,7 @@ namespace Archetype
     CEqObjArchetype::CEqObjArchetype(CEqObjArchetype const& other)
         : CRootArchetype(nullptr)
         , CollisionGroups(nullptr)
-        , ShieldIDNext(0xfff0)
+        , ShieldIDNext(SHIELD_ID_BASE)
         , Fuses(new std::vector<GroupFuse>())
         , FusesHeadSlot(0)
         , FusesSize(0)
@@ -637,7 +653,8 @@ namespace Archetype
         CRootArchetype::Redefine(other);
     }
 
-    // Append docking spheres, fuses and shield links in file order. The first shield ID is 0xfff1.
+    // Append docking spheres, fuses and shield links in file order. The first shield ID is
+    // SHIELD_ID_BASE + 1.
     bool CEqObjArchetype::Read(INIReader& reader)
     {
         if (CRootArchetype::Read(reader))
@@ -1026,11 +1043,11 @@ namespace Archetype
 
         if (reader.IsValue("max_bank_angle"))
         {
-            // The value stays in double: clamped to 180 degrees (a NaN passes unclamped), times
+            // The value stays in double: clamped to MAX_BANK_ANGLE_DEGREES (a NaN passes unclamped), times
             // the float degree-to-radian factor, rounded to float once.
             double degrees = reader.ValueNum(0);
-            if (degrees > 180.0)
-                degrees = 180.0;
+            if (degrees > MAX_BANK_ANGLE_DEGREES)
+                degrees = MAX_BANK_ANGLE_DEGREES;
             MaxBankAngle = (float)(degrees * (double)DEGREES_TO_RADIANS_FLOAT);
             return true;
         }
@@ -1045,7 +1062,7 @@ namespace Archetype
         // hp_type = <class name>, <hardpoint>, ... An unknown class (or value 0) swallows the
         // line; otherwise one LegalHPTypes entry with its hardpoint names.
         unsigned value = 0;
-        if (!TryLookupHPType(reader.GetValueString(0), &value) || value == 0)
+        if (!TryLookupHPType(reader.GetValueString(0), &value) || value == HP_TYPE_NONE)
             return true;
         HPAttachmentType const type = (HPAttachmentType)value;
 

@@ -22,8 +22,13 @@
 // Constants local to this file.
 namespace
 {
-    // CFuseAction's "no range" m_AtTEnd and CFuse's default lifetime.
-    float const MINUS_ONE = -1.0f;
+    // CFuseAction's m_AtT before an "at_t" line: no burn window reaches it.
+    float const NO_TRIGGER_TIME = -1.0f;
+    // CFuseAction's m_AtTEnd when "at_t" has no second value (no random range); compared
+    // exactly.
+    float const NO_RANDOM_RANGE = -1.0f;
+    // CFuse's m_LifetimeSec before a "lifetime" line.
+    float const NO_LIFETIME = -1.0f;
     // 2^-15, the rand() scale in CFuseAction::Randomize.
     float const RAND_SCALE = 3.0517578125e-05f;
 } // namespace
@@ -52,8 +57,8 @@ void __cdecl FuseDB::Shutdown()
 
 // Retail: 0x062bd3d0
 CFuseAction::CFuseAction()
-    : m_AtT(MINUS_ONE)
-    , m_AtTEnd(MINUS_ONE)
+    : m_AtT(NO_TRIGGER_TIME)
+    , m_AtTEnd(NO_RANDOM_RANGE)
     , m_RefCount(0)
     , m_Triggered(false)
 {
@@ -142,8 +147,8 @@ void CFuseAction::UnTrigger(unsigned short subObjID)
 // Retail: 0x062bd430
 bool CFuseAction::ShouldRandomize() const
 {
-    // An exact compare with -1.0f.
-    return m_AtTEnd != MINUS_ONE;
+    // An exact compare.
+    return m_AtTEnd != NO_RANDOM_RANGE;
 }
 
 // Replace the range with a single trigger time so the next pass skips this action.
@@ -154,7 +159,7 @@ float CFuseAction::Randomize()
     float const begin = m_AtT;
     float const end = m_AtTEnd;
     int const roll = rand();
-    m_AtTEnd = MINUS_ONE;
+    m_AtTEnd = NO_RANDOM_RANGE;
     double const scaled = (double)roll * RAND_SCALE;
     double const span = (double)end - begin;
     m_AtT = (float)(scaled * span + begin);
@@ -263,7 +268,7 @@ bool CFuse::ReadFuseValues(INIReader& reader)
     // touched.
     FreeActions();
     m_Nickname.Clear();
-    m_LifetimeSec = MINUS_ONE;
+    m_LifetimeSec = NO_LIFETIME;
     m_DeathFuse = false;
     while (reader.ReadValue())
     {

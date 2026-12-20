@@ -96,6 +96,13 @@ namespace Archetype
         DecompExtended::Registration s_EquipmentArchetypeKeysRegistration(EQUIPMENT_ARCHETYPE_KEYS);
     } // namespace
 
+    // Constants local to this file.
+    namespace
+    {
+        // A commodity loses at most this fraction of its hit points per second.
+        constexpr float MAX_DECAY_FRACTION = 0.25f;
+    } // namespace
+
     CEquipmentArchetype::CEquipmentArchetype(ICliObj* companion)
         : CRootArchetype(companion)
         , Volume(0.0f)
@@ -1440,10 +1447,10 @@ namespace Archetype
         return HP_TYPE_COMMODITY;
     }
 
-    // Limit the loss per second to a quarter of the commodity's hit points.
+    // Limit the loss per second to MAX_DECAY_FRACTION of the commodity's hit points.
     float CCommodityArchetype::GetDecayPerSecond() const
     {
-        float cap = HitPts * 0.25f;
+        float cap = HitPts * MAX_DECAY_FRACTION;
         if (DecayPerSecond < cap)
             return DecayPerSecond;
         return cap;

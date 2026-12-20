@@ -29,6 +29,14 @@
 
 namespace Archetype
 {
+    // Constants local to this file.
+    namespace
+    {
+        // An effect or innards debris delay that runs the effect or debris when the explosion's
+        // lifetime ends (CAction_Explode::DelayReachedThisTick takes any delay below 0 so).
+        constexpr float DELAY_AT_LIFETIME_END = -1.0f;
+    } // namespace
+
     std::map<unsigned, Explosion> g_ExplosionDB;
 
     CAsteroidArchetype::CAsteroidArchetype(ICliObj* companion)
@@ -165,7 +173,7 @@ namespace Archetype
         Effects.clear();
         NumChildPieces = 0;
         DebrisImpulse = 5.0f;
-        InnardsDebrisStartTime = -1.0f;
+        InnardsDebrisStartTime = DELAY_AT_LIFETIME_END;
         InnardsDebrisNum = 0.0f;
         InnardsDebrisRadius = 0.0f;
         InnardsDebrisObjects.clear();
@@ -210,7 +218,7 @@ namespace Archetype
             ExplosionEffect effect;
             effect.FX.ID = CreateID(reader.GetValueString(0));
             if (reader.IsValueEmpty(1))
-                effect.Strength = -1.0f;
+                effect.Strength = DELAY_AT_LIFETIME_END;
             else
                 effect.Strength = reader.GetValueFloat(1);
             Effects.push_back(effect);

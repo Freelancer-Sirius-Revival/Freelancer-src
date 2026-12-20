@@ -45,6 +45,15 @@ namespace Archetype
         std::set<unsigned> s_ReportedGunsWithoutProjectile;
     } // namespace
 
+    // Constants local to this file.
+    namespace
+    {
+        // The span in degrees that "gun_azimuth" and "gun_elevation" must have to set
+        // AzimuthValid / ElevationValid.
+        constexpr double MIN_GUN_SPAN_DEGREES = 1.0;
+        constexpr double MAX_GUN_SPAN_DEGREES = 360.0;
+    } // namespace
+
     // Retail: 0x062f6f90
     CEquipmentArchetype* CProjectileArchetype::GetLootAppearance()
     {
@@ -291,12 +300,13 @@ namespace Archetype
         if (reader.IsValue("gun_azimuth"))
         {
             // The stored max is rounded, but the difference is taken on the unrounded value and
-            // stays unrounded; a span in [1, 360] (unordered included) sets the flag.
+            // stays unrounded; a span in [MIN_GUN_SPAN_DEGREES, MAX_GUN_SPAN_DEGREES] (unordered
+            // included) sets the flag.
             AzimuthMin = reader.GetValueFloat(0);
             double const maxRaw = reader.ValueNum(1);
             AzimuthMax = (float)maxRaw;
             double delta = maxRaw - AzimuthMin;
-            if (!(delta < 0.0) && !(delta > 360.0) && !(delta < 1.0))
+            if (!(delta < 0.0) && !(delta > MAX_GUN_SPAN_DEGREES) && !(delta < MIN_GUN_SPAN_DEGREES))
                 AzimuthValid = true;
             return true;
         }
@@ -308,7 +318,7 @@ namespace Archetype
             double const maxRaw = reader.ValueNum(1);
             ElevationMax = (float)maxRaw;
             double delta = maxRaw - ElevationMin;
-            if (!(delta < 0.0) && !(delta > 360.0) && !(delta < 1.0))
+            if (!(delta < 0.0) && !(delta > MAX_GUN_SPAN_DEGREES) && !(delta < MIN_GUN_SPAN_DEGREES))
                 ElevationValid = true;
             return true;
         }
@@ -649,13 +659,13 @@ namespace Archetype
         return false;
     }
 
-    long CMunitionArchetype::s_BeamArchIndex = -1;
+    long CMunitionArchetype::s_BeamArchIndex = INVALID_ARCHETYPE_INDEX;
 
     // Called from the LoadEquipment tail and Archetype::Free, which need the protected static.
     void CMunitionArchetype::LoadBeamArchIdx()
     {
         // The result is stored as is. No engine test.
-        if (s_BeamArchIndex != -1)
+        if (s_BeamArchIndex != INVALID_ARCHETYPE_INDEX)
             return;
 
         EngineArchetypeName name;
@@ -667,17 +677,17 @@ namespace Archetype
     void CMunitionArchetype::FreeBeamArchIdx()
     {
         // No engine test.
-        if (s_BeamArchIndex == -1)
+        if (s_BeamArchIndex == INVALID_ARCHETYPE_INDEX)
             return;
         DALib::g_Engine->ReleaseHandle(s_BeamArchIndex);
-        s_BeamArchIndex = -1;
+        s_BeamArchIndex = INVALID_ARCHETYPE_INDEX;
     }
 
     // Retail: 0x062f7450
     bool CMunitionArchetype::Load()
     {
         // Without a DA_archetype it takes the shared BEAM_ARCH handle and AddRefs it
-        // unconditionally (even while it is still -1). Otherwise CRootArchetype::Load.
+        // unconditionally (even while it is still INVALID_ARCHETYPE_INDEX). Otherwise CRootArchetype::Load.
         if (DAArchetype.Value[0] == '\0')
         {
             EngineIndex = s_BeamArchIndex;
@@ -695,10 +705,10 @@ namespace Archetype
         // CRootArchetype::FreeResources.
         if (DAArchetype.Value[0] == '\0')
         {
-            if (EngineIndex != -1)
+            if (EngineIndex != INVALID_ARCHETYPE_INDEX)
             {
                 DALib::g_Engine->ReleaseHandle(EngineIndex);
-                EngineIndex = -1;
+                EngineIndex = INVALID_ARCHETYPE_INDEX;
             }
             CliObjFreeResources(Companion);
             return;

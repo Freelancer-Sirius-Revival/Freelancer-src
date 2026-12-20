@@ -39,6 +39,14 @@ namespace
     // The longest nickname an error line quotes.
     constexpr size_t NICKNAME_CHARS = 0x80;
 
+    // The count RemoveGoodItem takes to remove the whole stack.
+    constexpr int REMOVE_WHOLE_STACK = -1;
+
+    // The factors of the price a "price" line gives the still-unset buy and sell prices: the
+    // good buy and bad sell price get the low one, the bad buy and good sell price the high one.
+    constexpr float LOW_PRICE_FACTOR = 0.95f;
+    constexpr float HIGH_PRICE_FACTOR = 1.05f;
+
     // Copies an ini value for a later error line, cut to NICKNAME_CHARS - 1 characters.
     void CopyNickname(char* dest, char const* source)
     {
@@ -125,8 +133,8 @@ COMMON_API int __cdecl AddGoodItem(unsigned int goodID, int count, float price, 
     return 0;
 }
 
-// The walk keeps the last node whose GoodID matches; none -> -1. A count of -1 zeroes the
-// element. A non-zero result returns 1; at zero the element and its node are removed and 0
+// The walk keeps the last node whose GoodID matches; none -> -1. A count of REMOVE_WHOLE_STACK
+// zeroes the element. A non-zero result returns 1; at zero the element and its node are removed and 0
 // returned.
 // Retail: 0x0630aab0
 COMMON_API int __cdecl RemoveGoodItem(unsigned int goodID, int count, CGoodDescList* list)
@@ -145,7 +153,7 @@ COMMON_API int __cdecl RemoveGoodItem(unsigned int goodID, int count, CGoodDescL
     if (found == nullptr)
         return -1;
 
-    if (count == -1)
+    if (count == REMOVE_WHOLE_STACK)
         found->Count = 0;
     else
         found->Count -= count;
@@ -398,21 +406,20 @@ void GoodInfoList::ReadGoodBlock(INIReader* reader, CGoodInfo* info)
         }
         else if (reader->IsValue("price"))
         {
-            // Each still-zero bound becomes the exact integer price * 0.95f / 1.05f, rounded
-            // once. The double product is exact for any |price| < 2^29.
+            // Each still-zero bound becomes the exact integer price times LOW_PRICE_FACTOR or
+            // HIGH_PRICE_FACTOR, rounded once. The double product is exact for any
+            // |price| < 2^29.
             int const whole = reader->GetValueInt(0);
             double const exact = whole;
-            float const LOW = 0.949999988079071f;
-            float const HIGH = 1.0499999523162842f;
             info->Price = (float)exact;
             if (info->GoodBuyPrice == 0.0f)
-                info->GoodBuyPrice = (float)(LOW * exact);
+                info->GoodBuyPrice = (float)(LOW_PRICE_FACTOR * exact);
             if (info->BadBuyPrice == 0.0f)
-                info->BadBuyPrice = (float)(HIGH * exact);
+                info->BadBuyPrice = (float)(HIGH_PRICE_FACTOR * exact);
             if (info->GoodSellPrice == 0.0f)
-                info->GoodSellPrice = (float)(HIGH * exact);
+                info->GoodSellPrice = (float)(HIGH_PRICE_FACTOR * exact);
             if (info->BadSellPrice == 0.0f)
-                info->BadSellPrice = (float)(exact * LOW);
+                info->BadSellPrice = (float)(exact * LOW_PRICE_FACTOR);
         }
         else if (reader->IsValue("good_buy_price"))
         {
