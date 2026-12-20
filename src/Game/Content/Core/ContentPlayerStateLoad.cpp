@@ -311,7 +311,7 @@ void CContentPlayerState::Load(INIReader* reader)
                 }
                 else if (reader->IsValue("can_dock"))
                 {
-                    m_CanDock = reader->GetValueBool(0) ? 1 : 0;
+                    m_CanDock = reader->GetValueBool(0);
                 }
                 else if (reader->IsValue("dock_exception"))
                 {
@@ -320,7 +320,7 @@ void CContentPlayerState::Load(INIReader* reader)
                 }
                 else if (reader->IsValue("can_tl"))
                 {
-                    m_CanTradelane = reader->GetValueBool(0) ? 1 : 0;
+                    m_CanTradelane = reader->GetValueBool(0);
                 }
                 else if (reader->IsValue("tlr_exception"))
                 {
@@ -384,11 +384,10 @@ void CContentPlayerState::Load(INIReader* reader)
     reader->SetState(savedState);
 }
 
-// Only the low byte of advanceRank requests a rank increase at a chapter boundary.
 // Retail: 0x06f47a30
-void CContentPlayerState::SetMissionNumber(unsigned int missionNumber, unsigned int advanceRank)
+void CContentPlayerState::SetMissionNumber(unsigned int missionNumber, bool advanceRank)
 {
-    if ((advanceRank & 0xff) != 0)
+    if (advanceRank)
     {
         switch (missionNumber)
         {

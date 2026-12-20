@@ -13,10 +13,7 @@
 
 #include <cstdint>
 
-// The response stays DOCK_HOST_RESPONSE_NO_TERMINAL unless the object asked for is a trade
-// lane ring. A player ship whose route check (CContentPlayerState::CheckTradelaneRoute)
-// answers 1 or 2 gets DOCK_HOST_RESPONSE_ACCESS_DENIED (no event); any other answer, and every
-// non-player ship, gets DOCK_HOST_RESPONSE_PROCEED with the GCS "granted" event queued.
+// Only trade lane rings can grant a request. Route restrictions apply to player ships only.
 // Retail: 0x06f6fcb0
 void HandleTradelaneRequest(pub::Controller::TradelaneRequestMessage const* request)
 {
@@ -27,23 +24,13 @@ void HandleTradelaneRequest(pub::Controller::TradelaneRequestMessage const* requ
     DockHostResponse response = DOCK_HOST_RESPONSE_NO_TERMINAL;
     if ((ringType & OBJ_TRADELANE_RING) != 0)
     {
-        bool answered = false;
         CContentPlayerState* player = FindContentPlayerStateByShip(&request->ShipID);
-        if (player != nullptr)
+        if (player != nullptr &&
+            player->CheckTradelaneRoute(request->RingID, request->EndRingID) != TRADELANE_ROUTE_ALLOWED)
         {
-            int const check = player->CheckTradelaneRoute(request->RingID, request->EndRingID);
-            if (check == 1)
-            {
-                response = DOCK_HOST_RESPONSE_ACCESS_DENIED;
-                answered = true;
-            }
-            else if (check == 2)
-            {
-                response = DOCK_HOST_RESPONSE_ACCESS_DENIED;
-                answered = true;
-            }
+            response = DOCK_HOST_RESPONSE_ACCESS_DENIED;
         }
-        if (!answered)
+        else
         {
             response = DOCK_HOST_RESPONSE_PROCEED;
             CGcsDockGrantedEvent event;

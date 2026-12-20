@@ -431,7 +431,7 @@ namespace
 
         // Not found -> VNPC_MISSION_NONE.
         CContentPlayerState* state = FindContentPlayerState(character->PlayerID);
-        unsigned int missionState = VNPC_MISSION_NONE;
+        VnpcMissionState missionState = VNPC_MISSION_NONE;
         if (!state->FindVnpcMissionState(state->GetBaseRecord()->BaseID, &character->Nickname.ID,
                                          &missionState))
             missionState = VNPC_MISSION_NONE;

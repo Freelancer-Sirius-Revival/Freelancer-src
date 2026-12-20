@@ -92,7 +92,7 @@ namespace
         void OnLoad(INIReader* reader);
         void StartMission(unsigned int chapter, char const* newMissionName);
         void FinishMission(unsigned int controllerToDestroy, unsigned int nextChapter);
-        void SetMissionChapter(unsigned int chapter, unsigned int advanceRank);
+        void SetMissionChapter(unsigned int chapter);
         double GetPlayerWorth() const;
         void SetNextRankWorth(unsigned int chapter);
         void StartMissionController();
@@ -118,7 +118,7 @@ namespace
         m_Chapter = STORY_CHAPTER_BASE_RANK;
         CContentPlayerState* playerState = FindContentPlayerState(m_PlayerID);
         if (playerState != nullptr)
-            playerState->SetMissionNumber(STORY_CHAPTER_BASE_RANK, 0);
+            playerState->SetMissionNumber(STORY_CHAPTER_BASE_RANK, false);
 
         m_RequiredWorth = NO_WORTH_TARGET;
         m_ShipBought = false;
@@ -131,12 +131,12 @@ namespace
     CStory::~CStory() = default;
 
     // Retail: 0x06ea6d00
-    void CStory::SetMissionChapter(unsigned int chapter, unsigned int advanceRank)
+    void CStory::SetMissionChapter(unsigned int chapter)
     {
         m_Chapter = (int)chapter;
         CContentPlayerState* playerState = FindContentPlayerState(m_PlayerID);
         if (playerState != nullptr)
-            playerState->SetMissionNumber(chapter, advanceRank);
+            playerState->SetMissionNumber(chapter, true);
     }
 
     // Only these chapters normally wait for the player to earn money. The other
@@ -204,7 +204,7 @@ namespace
         strncpy(m_MissionName, newMissionName, sizeof(m_MissionName));
         m_RequiredWorth = NO_WORTH_TARGET;
         pub::Player::SetMoneyNeededToNextRank(m_PlayerID, 0);
-        SetMissionChapter(chapter, 1);
+        SetMissionChapter(chapter);
         StartMissionController();
     }
 
@@ -224,7 +224,7 @@ namespace
     {
         strcpy(m_MissionName, "No_Mission");
         pub::Controller::Destroy(controllerToDestroy);
-        SetMissionChapter(nextChapter, 1);
+        SetMissionChapter(nextChapter);
 
         CContentPlayerState* playerState = FindContentPlayerState(m_PlayerID);
         if (playerState == nullptr)
@@ -301,7 +301,7 @@ namespace
     {
         if (eventKind == STORY_MISSION_EVENT_JOINED)
         {
-            SetMissionChapter(chapter, 1);
+            SetMissionChapter(chapter);
             if (chapter == STORY_CHAPTER_MISSION07_ACCEPTED)
                 SetShipBoughtReputation();
             return;
@@ -314,8 +314,8 @@ namespace
         case STORY_CHAPTER_MISSION01A_ACCEPTED:
             // Advance through the loaded stage for rank, then accept 01b immediately.
             pub::Controller::Destroy(controllerToDestroy);
-            SetMissionChapter(STORY_CHAPTER_MISSION01B, 1);
-            SetMissionChapter(STORY_CHAPTER_MISSION01B_ACCEPTED, 1);
+            SetMissionChapter(STORY_CHAPTER_MISSION01B);
+            SetMissionChapter(STORY_CHAPTER_MISSION01B_ACCEPTED);
             strcpy(m_MissionName, "Mission_01b");
             StartMissionController();
             break;
@@ -395,7 +395,7 @@ namespace
         m_Chapter = STORY_CHAPTER_BASE_RANK;
         CContentPlayerState* playerState = FindContentPlayerState(m_PlayerID);
         if (playerState != nullptr)
-            playerState->SetMissionNumber(STORY_CHAPTER_BASE_RANK, 0);
+            playerState->SetMissionNumber(STORY_CHAPTER_BASE_RANK, false);
 
         while (reader->ReadHeader())
         {
@@ -428,7 +428,7 @@ namespace
                     CContentPlayerState* missionPlayerState = FindContentPlayerState(m_PlayerID);
                     if (missionPlayerState != nullptr)
                     {
-                        missionPlayerState->SetMissionNumber((unsigned int)m_Chapter, 0);
+                        missionPlayerState->SetMissionNumber((unsigned int)m_Chapter, false);
                     }
                     if ((s_StoryMissionController & ID_VALUE_MASK) != 0)
                     {

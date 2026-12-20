@@ -849,8 +849,8 @@ void CMissionScript::EndMission()
     SpacePopSetHostileClamp(true);
     if (FindContentPlayerState(PlayerID) != nullptr)
     {
-        PlayerState->SetDockAccess(1, nullptr);
-        PlayerState->SetTradelaneAccess(1, nullptr);
+        PlayerState->SetDockAccess(true, nullptr);
+        PlayerState->SetTradelaneAccess(true, nullptr);
         pub::Audio::CancelMusic(PlayerID);
     }
     Invulnerables.clear();

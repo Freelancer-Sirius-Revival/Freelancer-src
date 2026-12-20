@@ -1141,14 +1141,14 @@ bool CActPlayMusic::Execute()
 // Retail: 0x06ecc8b0
 CActPlayerCanDock::CActPlayerCanDock(CMissionScript* mission)
     : CAct(mission)
-    , m_CanDock(0)
+    , m_CanDock(false)
 {
 }
 
 // Retail: 0x06ecc910
 void CActPlayerCanDock::Parse(INIReader& reader)
 {
-    m_CanDock = reader.GetValueBool(0) ? 1 : 0;
+    m_CanDock = reader.GetValueBool(0);
     for (unsigned int slot = 1; !reader.IsValueEmpty(slot); ++slot)
         m_Exceptions.push_back(pub::GetNicknameID(reader.GetValueString(slot)));
 }
@@ -1164,14 +1164,14 @@ bool CActPlayerCanDock::Execute()
 // Retail: 0x06eccbe0
 CActPlayerCanTradelane::CActPlayerCanTradelane(CMissionScript* mission)
     : CAct(mission)
-    , m_CanTradelane(1)
+    , m_CanTradelane(true)
 {
 }
 
 // Retail: 0x06eccc50
 void CActPlayerCanTradelane::Parse(INIReader& reader)
 {
-    m_CanTradelane = reader.GetValueBool(0) ? 1 : 0;
+    m_CanTradelane = reader.GetValueBool(0);
     for (unsigned int slot = 1; !reader.IsValueEmpty(slot); slot += 2)
     {
         TlrException pair;

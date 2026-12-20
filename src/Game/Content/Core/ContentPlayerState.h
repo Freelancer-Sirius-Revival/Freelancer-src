@@ -60,6 +60,13 @@ struct TlrException
     unsigned int SecondRingID;
 };
 
+enum TradelaneRouteResult
+{
+    TRADELANE_ROUTE_ALLOWED,
+    TRADELANE_ROUTE_DENIED,
+    TRADELANE_ROUTE_OUTSIDE_EXCEPTION
+};
+
 // CContentPlayerState::m_EncounterFlags bits, named after their readers.
 enum ContentPlayerFlags : unsigned int
 {
@@ -172,9 +179,9 @@ private:
     unsigned int m_LocationID = 0;
     CSystemInfo* m_SystemRecord = nullptr;                      // FindSystemInfo result
     CContentBase* m_BaseRecord = nullptr;
-    unsigned char m_CanDock;
+    bool m_CanDock;
     std::vector<unsigned int> m_DockExceptions;
-    unsigned char m_CanTradelane;
+    bool m_CanTradelane;
     std::vector<TlrException> m_TradelaneExceptions;
 public:
     ContentPlayerStats Stats;
@@ -211,11 +218,11 @@ public:
     unsigned int Release() override;
 
     // can_dock and its exception list (Act_PlayerCanDock).
-    void SetDockAccess(unsigned char can, std::vector<unsigned int> const* exceptions);
+    void SetDockAccess(bool allowed, std::vector<unsigned int> const* exceptions);
     // can_tl and its exception pairs (Act_PlayerCanTradelane).
-    void SetTradelaneAccess(unsigned char can, std::vector<TlrException> const* exceptions);
-    // The trade lane check of a lane request: 0 allowed, 1 or 2 refused.
-    int CheckTradelaneRoute(unsigned int ringA, unsigned int ringB);
+    void SetTradelaneAccess(bool allowed, std::vector<TlrException> const* exceptions);
+    // A route outside an exception starting at ringA is also refused.
+    TradelaneRouteResult CheckTradelaneRoute(unsigned int ringA, unsigned int ringB);
     // can_dock inverted for the targets of its exception list.
     bool CanDockAt(unsigned int dockTargetID) const;
     // Delete the old ship object, store the new one.
@@ -284,9 +291,9 @@ public:
     unsigned int GetGroupSize() const;
     // m_LiveMissionID, the live mission controller.
     unsigned int GetLiveMission() const;
-    // m_Vnpcs records in VNPC_MISSION_ACTIVE take vnpcState (VnpcMissionState); then the
+    // m_Vnpcs records in VNPC_MISSION_ACTIVE take vnpcState; then the
     // player (or, with group, every group member that has a state) leaves its mission.
-    void EndLiveMission(unsigned int missionID, int vnpcState, bool group);
+    void EndLiveMission(unsigned int missionID, VnpcMissionState vnpcState, bool group);
 
     // Random-mission support.
     // Return m_EncounterFlags.
@@ -335,7 +342,7 @@ public:
     // The first vnpc record {baseID, *npcID} -> *outValue = its MissionState, true; false
     // (outValue untouched) when there is none.
     bool FindVnpcMissionState(unsigned int baseID, unsigned int const* npcID,
-                              unsigned int* outValue) const;
+                              VnpcMissionState* outValue) const;
     // TalkCount of the first vnpc record {baseID, npcID}, 0 when there is none.
     unsigned int GetVnpcTalkCount(unsigned int baseID, unsigned int npcID) const;
 
@@ -349,7 +356,7 @@ public:
     void Load(INIReader* reader);
     // Store m_MissionNumber; with advanceRank, the chapters that finish a rank step the
     // player rank first.
-    void SetMissionNumber(unsigned int missionNumber, unsigned int advanceRank);
+    void SetMissionNumber(unsigned int missionNumber, bool advanceRank);
 
 private:
     // EndLiveMission's leave-mission step: m_LiveMissionID = 0, the PLAYER_MISSION_CHANGED

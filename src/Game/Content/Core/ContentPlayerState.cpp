@@ -103,8 +103,8 @@ unsigned int CContentPlayerState::Release()
 // Retail: 0x06f46b90
 CContentPlayerState::CContentPlayerState(unsigned int playerID)
     : m_PlayerID(playerID)
-    , m_CanDock(1)
-    , m_CanTradelane(1)
+    , m_CanDock(true)
+    , m_CanTradelane(true)
     , m_EncounterFlags(0)
     , m_MissionAreaTimeout(-1.0f)
     , m_LiveMissionID(0)
@@ -301,11 +301,11 @@ void CContentPlayerState::Save(FILE* file)
     for (int index = 0; index < (int)m_Rumors.size(); ++index)
         fprintf(file, "%s = %u, %u\n", "rumor", m_Rumors[index].RumorID, m_Rumors[index].Count);
 
-    fprintf(file, "%s = %d\n", "can_dock", m_CanDock != 0 ? 1 : 0);
+    fprintf(file, "%s = %d\n", "can_dock", m_CanDock ? 1 : 0);
     for (int index = 0; index < (int)m_DockExceptions.size(); ++index)
         fprintf(file, "%s = %u\n", "dock_exception", m_DockExceptions[index]);
 
-    fprintf(file, "%s = %d\n", "can_tl", m_CanTradelane != 0 ? 1 : 0);
+    fprintf(file, "%s = %d\n", "can_tl", m_CanTradelane ? 1 : 0);
     for (int index = 0; index < (int)m_TradelaneExceptions.size(); ++index)
     {
         fprintf(file, "%s = %u, %u\n", "tlr_exception", m_TradelaneExceptions[index].FirstRingID,
@@ -525,9 +525,9 @@ CContentPlayerState* FindContentPlayerState(unsigned int playerID)
 }
 
 // Retail: 0x06f47ba0
-void CContentPlayerState::SetDockAccess(unsigned char can, std::vector<unsigned int> const* exceptions)
+void CContentPlayerState::SetDockAccess(bool allowed, std::vector<unsigned int> const* exceptions)
 {
-    m_CanDock = can;
+    m_CanDock = allowed;
     m_DockExceptions.clear();
     if (exceptions == nullptr || exceptions->empty() || exceptions == &m_DockExceptions)
         return;
@@ -535,29 +535,26 @@ void CContentPlayerState::SetDockAccess(unsigned char can, std::vector<unsigned 
 }
 
 // Retail: 0x06f47d60
-void CContentPlayerState::SetTradelaneAccess(unsigned char can,
+void CContentPlayerState::SetTradelaneAccess(bool allowed,
                                              std::vector<TlrException> const* exceptions)
 {
-    m_CanTradelane = can;
+    m_CanTradelane = allowed;
     m_TradelaneExceptions.clear();
     if (exceptions == nullptr || exceptions->empty() || exceptions == &m_TradelaneExceptions)
         return;
     m_TradelaneExceptions = *exceptions;
 }
 
-// The default is !can_tl. With a system record and a non-empty exception list, the lane of
-// ringA is read (GetTradeLaneRingsByRing). For every ring of that lane
-// and every exception pair whose first ring is both that ring and ringA: ringB being either
-// end of the pair, or a ring of the lane reached while the toggle (flipped at both pair ends,
-// in lane order) is set, gives can_tl ? 1 : 0; a full scan without such a hit gives 2. The
-// last pair processed decides.
+// The last exception starting at ringA decides. A destination on either end of the pair or
+// between its rings reverses can_tl. A destination outside that pair is always refused.
 // Retail: 0x06f47ee0
-int CContentPlayerState::CheckTradelaneRoute(unsigned int ringA, unsigned int ringB)
+TradelaneRouteResult CContentPlayerState::CheckTradelaneRoute(unsigned int ringA, unsigned int ringB)
 {
-    int result = m_CanTradelane == 0 ? 1 : 0;
+    TradelaneRouteResult result = m_CanTradelane ? TRADELANE_ROUTE_ALLOWED : TRADELANE_ROUTE_DENIED;
     if (m_SystemRecord == nullptr || m_TradelaneExceptions.empty())
         return result;
 
+    const TradelaneRouteResult exceptionResult = m_CanTradelane ? TRADELANE_ROUTE_DENIED : TRADELANE_ROUTE_ALLOWED;
     std::vector<TradeLaneRing> rings;
     m_SystemRecord->GetTradeLaneRingsByRing(&ringA, &rings);
     for (std::vector<TradeLaneRing>::const_iterator lane = rings.begin(); lane != rings.end(); ++lane)
@@ -569,7 +566,7 @@ int CContentPlayerState::CheckTradelaneRoute(unsigned int ringA, unsigned int ri
                 continue;
             if (ringB == pair->FirstRingID || ringB == pair->SecondRingID)
             {
-                result = m_CanTradelane != 0 ? 1 : 0;
+                result = exceptionResult;
                 continue;
             }
             bool inside = false;
@@ -584,7 +581,7 @@ int CContentPlayerState::CheckTradelaneRoute(unsigned int ringA, unsigned int ri
                     break;
                 }
             }
-            result = hit ? (m_CanTradelane != 0 ? 1 : 0) : 2;
+            result = hit ? exceptionResult : TRADELANE_ROUTE_OUTSIDE_EXCEPTION;
         }
     }
     return result;
@@ -642,7 +639,7 @@ bool CContentPlayerState::CanDockAt(unsigned int dockTargetID) const
             break;
         }
     }
-    if (m_CanDock != 0)
+    if (m_CanDock)
         return !listed;
     return listed;
 }
@@ -718,7 +715,7 @@ void CContentPlayerState::LeaveLiveMission()
 
 // The first argument is never read.
 // Retail: 0x06f48a20
-void CContentPlayerState::EndLiveMission(unsigned int missionID, int vnpcState, bool group)
+void CContentPlayerState::EndLiveMission(unsigned int missionID, VnpcMissionState vnpcState, bool group)
 {
     (void)missionID;
     for (int index = 0; index < (int)m_Vnpcs.size(); ++index)
@@ -884,13 +881,13 @@ void CContentPlayerState::JoinMissionAsGroup(unsigned int controllerID, unsigned
 
 // Retail: 0x06f48770
 bool CContentPlayerState::FindVnpcMissionState(unsigned int baseID, unsigned int const* npcID,
-                                         unsigned int* outValue) const
+                                         VnpcMissionState* outValue) const
 {
     for (std::vector<VnpcRecord>::const_iterator it = m_Vnpcs.begin(); it != m_Vnpcs.end(); ++it)
     {
         if (IsVnpcRecordOf(*it, baseID, *npcID))
         {
-            *outValue = it->MissionState;
+            *outValue = (VnpcMissionState)it->MissionState;
             return true;
         }
     }

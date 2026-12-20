@@ -511,7 +511,7 @@ public:
     bool Execute() override;
 
 private:
-    unsigned char m_CanDock;                   // GetValueBool(0)
+    bool m_CanDock;
     std::vector<unsigned int> m_Exceptions;     // GetNicknameID(s1..)
 };
 
@@ -525,7 +525,7 @@ public:
     bool Execute() override;
 
 private:
-    unsigned char m_CanTradelane;              // (ctor 1) GetValueBool(0)
+    bool m_CanTradelane;
     std::vector<TlrException> m_Exceptions;    // ring nickname pairs from s1 on
 };
 
