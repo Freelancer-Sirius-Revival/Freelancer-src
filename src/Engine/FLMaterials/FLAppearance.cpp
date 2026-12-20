@@ -83,6 +83,19 @@ namespace
     const float SHADOW_FADE_FORCE = 10.0f;
     const double SHADOW_SCALE_BIAS = 0.8;
     const unsigned long SHADOW_FVF = D3DFVF_XYZ | D3DFVF_DIFFUSE | D3DFVF_TEX1;
+    // D3DRS_ZBIAS of the shadow quads.
+    const unsigned long SHADOW_DEPTH_BIAS = 4;
+    // A shadow quad has four corners; the vertex writer repeats two of them to make the second
+    // triangle.
+    const unsigned long SHADOW_QUAD_CORNERS = 4;
+    const unsigned long SHADOW_QUAD_REPEATED_CORNERS = 2;
+    // The FVF's two-bit texture coordinate size codes, one per set, from bit 16 up.
+    const unsigned long TEXCOORD_SIZE_FIRST_BIT = 16;
+    const unsigned long TEXCOORD_SIZE_BITS = 2;
+    const unsigned long TEXCOORD_SIZE_MASK = 0x3;
+    // ICamera::GetViewport: left, top, right, bottom.
+    const int VIEWPORT_LEFT = 0;
+    const int VIEWPORT_RIGHT = 2;
     float s_ShadowQuadScale = 1.0f;
     unsigned char s_ShadowFadeForce = 0;
     CI3DMathEngine* s_MathEngine = nullptr;
@@ -722,8 +735,8 @@ namespace
     // Retail: 0x066fdf20
     Genresult DACOM_API CFLAppearanceBase::SetInstanceValue(int id, void* value)
     {
-        if (id == -1)
-            return (Genresult)-1;
+        if (id == INVALID_INSTANCE_INDEX)
+            return GR_GENERIC;
         s_InstanceValues[id] = value;
         return GR_OK;
     }
@@ -735,8 +748,8 @@ namespace
 
     Genresult DACOM_API CFLAppearanceBase::RemoveInstanceValue(int key)
     {
-        if (key == -1)
-            return (Genresult)-1;
+        if (key == INVALID_INSTANCE_INDEX)
+            return GR_GENERIC;
         s_InstanceValues.erase(key);
         return GR_OK;
     }
@@ -763,7 +776,7 @@ namespace
         *out = s_Overrides[index];
         if (*out != nullptr)
             return GR_OK;
-        return (Genresult)-1;
+        return GR_GENERIC;
     }
 
     void CallSetPerspective(IRenderPipeline* pipeline, CCameraBlob* camera)
@@ -780,19 +793,19 @@ namespace
     void FillLocalAxes(CCameraBlob* camera)
     {
         const int* viewport = camera->Inner()->GetViewport();
-        const long width = (long)viewport[2] - (long)viewport[0];
+        const long width = (long)viewport[VIEWPORT_RIGHT] - (long)viewport[VIEWPORT_LEFT];
         const float halfWidth = (float)((double)width * HALF);
         const float horizontal = (float)((double)halfWidth / camera->GetXScaleOverNear());
         const float vertical = (float)((double)horizontal / camera->GetAspect());
         Vector* right = camera->SidePlaneX();
         *right = {1.0f, 0.0f, horizontal};
-        const double rightScale = (double)CAMERA_NEAR_CONST / LengthX87(*right);
+        const double rightScale = 1.0 / LengthX87(*right);
         right->x = (float)(rightScale * right->x);
         right->y = (float)(rightScale * right->y);
         right->z = (float)(rightScale * right->z);
         Vector* up = camera->SidePlaneY();
         *up = {0.0f, 1.0f, vertical};
-        const double upScale = (double)CAMERA_NEAR_CONST / LengthX87(*up);
+        const double upScale = 1.0 / LengthX87(*up);
         up->x = (float)(upScale * up->x);
         up->y = (float)(upScale * up->y);
         up->z = (float)(upScale * up->z);
@@ -805,7 +818,7 @@ namespace
             : m_Pipeline(pipeline)
         {
             PipelineGetRenderState(pipeline, D3DRS_AMBIENT, &m_SavedAmbient);
-            PipelineSetRenderState(pipeline, D3DRS_AMBIENT, (unsigned long)-1);
+            PipelineSetRenderState(pipeline, D3DRS_AMBIENT, COLOR_OPAQUE_WHITE);
         }
         ~AppearanceRenderStateScope() noexcept(false) { PipelineSetRenderState(m_Pipeline, D3DRS_AMBIENT, m_SavedAmbient); }
     private:
@@ -897,7 +910,7 @@ namespace
         float u;
         float v;
         unsigned long ExpanderCount;
-        ShadowCorner Saved[2];
+        ShadowCorner Saved[SHADOW_QUAD_REPEATED_CORNERS];
 
         void Reset(char* dest, int vertexLimit, unsigned long fvf);
         void WriteRaw(const ShadowCorner* corner);
@@ -908,22 +921,27 @@ namespace
     void ShadowVertWriter::Reset(char* dest, int vertexLimit, unsigned long fvf)
     {
         Xyz = dest;
-        const unsigned long positionBytes = (fvf & D3DFVF_XYZB4) == D3DFVF_XYZB4 ? 28 :
-            ((fvf & D3DFVF_XYZRHW) != 0 ? 16 : ((fvf & D3DFVF_XYZ) != 0 ? 12 : 0));
-        const unsigned long normalBytes = (fvf & D3DFVF_NORMAL) != 0 ? 12 : 0;
-        const unsigned long colorBytes = ((fvf & D3DFVF_DIFFUSE) != 0 ? 4 : 0) + ((fvf & D3DFVF_SPECULAR) != 0 ? 4 : 0);
+        // The sizes FvfPositionSize, FvfNormalSize, FvfColorSize and FvfTexSize give.
+        const unsigned long positionBytes = (fvf & D3DFVF_XYZB4) == D3DFVF_XYZB4 ? 7 * sizeof(float) :
+            ((fvf & D3DFVF_XYZRHW) != 0 ? 4 * sizeof(float) : ((fvf & D3DFVF_XYZ) != 0 ? 3 * sizeof(float) : 0));
+        const unsigned long normalBytes = (fvf & D3DFVF_NORMAL) != 0 ? 3 * sizeof(float) : 0;
+        const unsigned long colorBytes = ((fvf & D3DFVF_DIFFUSE) != 0 ? sizeof(D3DCOLOR) : 0) +
+                                         ((fvf & D3DFVF_SPECULAR) != 0 ? sizeof(D3DCOLOR) : 0);
         unsigned long textureBytes = 0;
-        for (unsigned long index = 0; index < ((fvf >> 8) & 15); ++index)
+        for (unsigned long index = 0; index < (fvf & D3DFVF_TEXCOUNT_MASK) >> D3DFVF_TEXCOUNT_SHIFT; ++index)
         {
-            const unsigned long lane = (fvf >> ((16 + index * 2) & 31)) & 3;
-            textureBytes += lane == D3DFVF_TEXTUREFORMAT2 ? 8 : (lane == D3DFVF_TEXTUREFORMAT3 ? 12 : (lane == D3DFVF_TEXTUREFORMAT4 ? 16 : 4));
+            const unsigned long lane = (fvf >> ((TEXCOORD_SIZE_FIRST_BIT + index * TEXCOORD_SIZE_BITS) & 31)) &
+                                       TEXCOORD_SIZE_MASK;
+            textureBytes += lane == D3DFVF_TEXTUREFORMAT2 ? 2 * sizeof(float)
+                          : (lane == D3DFVF_TEXTUREFORMAT3 ? 3 * sizeof(float)
+                          : (lane == D3DFVF_TEXTUREFORMAT4 ? 4 * sizeof(float) : sizeof(float)));
         }
         Color = dest + positionBytes + normalBytes;
         UV = dest + positionBytes + normalBytes + colorBytes;
         Stride = (int)(positionBytes + normalBytes + colorBytes + textureBytes);
         Written = 0;
         MaxVerts = vertexLimit;
-        ColorValue = 0xFFFFFFFF;
+        ColorValue = COLOR_OPAQUE_WHITE;
         u = 0.0f;
         v = 0.0f;
         ExpanderCount = 0;
@@ -962,7 +980,7 @@ namespace
         if ((index & 1) == 0)
             Saved[index >> 1] = corner;
         ExpanderCount = index + 1;
-        if (ExpanderCount > 3)
+        if (ExpanderCount > SHADOW_QUAD_CORNERS - 1)
         {
             ExpanderCount = 0;
             WriteRaw(&Saved[0]);
@@ -981,7 +999,7 @@ namespace
         unsigned long ability = 0;
         PipelineQueryDeviceAbility(m_Pipeline, Render::DEVICE_ABILITY_DEPTH_BIAS, &ability);
         if (ability == 0)
-            return (Genresult)-1;
+            return GR_GENERIC;
         const int instanceCount = (int)((unsigned long)shadowCount);
         if (instanceCount == 0)
             return GR_OK;
@@ -1003,13 +1021,13 @@ namespace
                 handle = frame.Handle;
         }
         if (handle == 0)
-            return (Genresult)-1;
+            return GR_GENERIC;
 
         PipelineApplyRsTable(m_Pipeline, SHADOW_DRAW_RS);
         PipelineSetModelview(m_Pipeline, static_cast<ICamera*>(camera)->GetViewTransform());
         ShadowRenderStateScope depthFunction(m_Pipeline, D3DRS_ZFUNC, D3DCMP_LESSEQUAL);
         ShadowRenderStateScope cullMode(m_Pipeline, D3DRS_CULLMODE, D3DCULL_NONE);
-        ShadowRenderStateScope depthBias(m_Pipeline, D3DRS_ZBIAS, 4);
+        ShadowRenderStateScope depthBias(m_Pipeline, D3DRS_ZBIAS, SHADOW_DEPTH_BIAS);
         ShadowRenderStateScope depthWrite(m_Pipeline, D3DRS_ZWRITEENABLE, FALSE);
         PipelineSetTextureStageState(m_Pipeline, 0, D3DTSS_TEXCOORDINDEX, 0);
         PipelineSetTextureStageTexture(m_Pipeline, 0, handle);
@@ -1017,9 +1035,10 @@ namespace
         PipelineApplyTssTable(m_Pipeline, 1, SHADOW_DRAW_TSS1);
 
         ShadowInterfacesScope interfaces(m_Pipeline, m_VertexBuffers);
-        const unsigned long quadVertsBits = (unsigned long)instanceCount * 4;
+        const unsigned long quadVertsBits = (unsigned long)instanceCount * SHADOW_QUAD_CORNERS;
         const int quadVerts = (int)quadVertsBits;
-        const unsigned long lockCount = quadVertsBits + (unsigned long)(quadVerts / 4) * 2;
+        const unsigned long lockCount =
+            quadVertsBits + (unsigned long)(quadVerts / (int)SHADOW_QUAD_CORNERS) * SHADOW_QUAD_REPEATED_CORNERS;
         if (quadVerts == 0)
             return GR_OK;
 
@@ -1086,7 +1105,7 @@ namespace
                 if (!(alpha > 0.0))
                     continue;
                 const int colorByte = (int)((alpha * alpha) * SHADOW_COLOR_SCALE);
-                writer.ColorValue = ((unsigned long)colorByte << 24) | 0x00FFFFFF;
+                writer.ColorValue = ((unsigned long)colorByte << COLOR_ALPHA_SHIFT) | COLOR_RGB_WHITE;
                 const double angle = std::atan2((double)transform->rotation.e[0][2], (double)transform->rotation.e[2][2]);
                 const double sinA = std::sin(angle) * s_ShadowQuadScale;
                 const double cosA = std::cos(angle) * s_ShadowQuadScale;
@@ -1231,7 +1250,7 @@ IEngine* g_FlmEngineOuter = nullptr;
 
 bool FlmLookupInstanceValue(int id, void** out)
 {
-    if (id == -1)
+    if (id == INVALID_INSTANCE_INDEX)
         return false;
     std::map<int, void*>::const_iterator found = s_InstanceValues.find(id);
     if (found == s_InstanceValues.end())

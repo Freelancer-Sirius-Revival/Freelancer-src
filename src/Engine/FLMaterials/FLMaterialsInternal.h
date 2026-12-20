@@ -59,17 +59,23 @@ extern IEngine* g_FlmEngineOuter;
 // Look up the root instance's fade value or environment texture name; leave out untouched on a miss.
 bool FlmLookupInstanceValue(int id, void** out);
 
+// FlmTextureRecord::Wrap values from this one up select texture coordinate set
+// Wrap - TEXTURE_WRAP_FIRST_COORD_SET.
+const unsigned long TEXTURE_WRAP_FIRST_COORD_SET = 4;
+// FlmTextureRecord::PlaybackGroupID of a record without a playback group.
+const int NO_PLAYBACK_GROUP = -1;
+
 // One texture of a material: CMaterialImpl::Initialize allocates one per texture-name
 // parameter, GetParameterAddress hands out its parameter fields, Setup resolves the name
 // through the texture library.
 struct FlmTextureRecord
 {
     char* Name;                  // the texture-name parameter, malloc'ed; freed on release
-    int PlaybackGroupID;         // the texture library playback group, -1 when none
+    int PlaybackGroupID;         // the texture library playback group, or NO_PLAYBACK_GROUP
     // The current frame from ITextureLibrary2::GetFrame; Handle is 0 when there is none.
     // Nothing reads the UV rectangle. new[] leaves it uninitialised.
     TextureFrame Frame;
-    // The wrap parameter: from 4 up it selects texture coordinate set Wrap - 4. Initially 4.
+    // The wrap parameter (see TEXTURE_WRAP_FIRST_COORD_SET); initially coordinate set 0.
     unsigned long Wrap;
     unsigned long AddressU;      // D3DTSS_ADDRESSU minus 1; initially 0
     unsigned long AddressV;      // D3DTSS_ADDRESSV minus 1; initially 0
@@ -171,6 +177,7 @@ enum GenericPropertyParam
     GENERIC_PROPERTY_TEXTURE_WRAP = 7,
     GENERIC_PROPERTY_TEXTURE_ADDRESS_U = 8,
     GENERIC_PROPERTY_TEXTURE_ADDRESS_V = 9,
+    GENERIC_PROPERTY_COUNT = 10,
 };
 
 // The base of the seven classes that share one GetParameterAddress over the generic rows.
@@ -230,6 +237,7 @@ enum ColorizeParam
     COLORIZE_TEXTURE_ADDRESS_U = 8,
     COLORIZE_TEXTURE_ADDRESS_V = 9,
     COLORIZE_OPTIONS = 10,
+    COLORIZE_PARAM_COUNT = 11,
 };
 
 // "ColorizeMaterial".
@@ -351,6 +359,7 @@ enum NomadParam
     NOMAD_NOMAD_TEXTURE_WRAP = 6,
     NOMAD_NOMAD_TEXTURE_ADDRESS_U = 7,
     NOMAD_NOMAD_TEXTURE_ADDRESS_V = 8,
+    NOMAD_PARAM_COUNT = 9,
 };
 
 // "NomadMaterial" / "NomadMaterialNoBendy".
@@ -442,6 +451,13 @@ public:
                                unsigned long flags) override;
     Genresult DACOM_API GetRenderFlags(unsigned long* out) override;
     const char* __thiscall ClassName() override;
+};
+
+// CWireMaterial and CWire2Material parameter ids: the one RGBA colour.
+enum WireParam
+{
+    WIRE_COLOR = 0,
+    WIRE_PARAM_COUNT = 1,
 };
 
 // "WireMaterial".
@@ -563,7 +579,16 @@ private:
 // Helpers of the material sources (MaterialImpl.cpp, FLMaterialClasses.cpp, Wire2Material.cpp)
 // that more than one of them uses.
 
-const double CLOAK_COLORIZE_THRESHOLD = 1.0;
+// A diffuse alpha below this one draws alpha-blended.
+const double OPAQUE_ALPHA = 1.0;
+
+// D3DCOLOR values: opaque white, white without alpha, and the shift of the alpha byte.
+const unsigned long COLOR_OPAQUE_WHITE = 0xFFFFFFFF;
+const unsigned long COLOR_RGB_WHITE = 0x00FFFFFF;
+const unsigned long COLOR_ALPHA_SHIFT = 24;
+
+// The words of a ShadingPropertyValue: the type and four payload words.
+const unsigned long TYPED_VALUE_WORDS = sizeof(ShadingPropertyValue) / sizeof(unsigned long);
 
 // The low byte of component * 255, without clamp (FLM_WIRE_COLOR_SCALE in FLMaterialClasses.cpp).
 unsigned char FlmWireColorByte(float component);
@@ -638,7 +663,7 @@ Genresult FlmMeshDrawPass(IRenderPipeline* pipeline, IRPDraw* rpDraw, IVertexBuf
 // The caller owns the QI pointer before the call, including negative QI outputs.
 bool MeshSelectAndAdvanceCursor(IMesh* mesh, unsigned long* cursor);
 
-// OpenFaceGroupChannels returns a status; only -8 has its own branch. The index count comes
+// OpenFaceGroupChannels returns a status; only GR_NOT_FOUND has its own branch. The index count comes
 // from the edge-index channel. Each accepted edge writes two vertices for Wire, twelve for
 // Wire2.
 Genresult WireDrawEdges(IRenderPipeline* pipeline, IVertexBufferManager* vertexBufferManager,

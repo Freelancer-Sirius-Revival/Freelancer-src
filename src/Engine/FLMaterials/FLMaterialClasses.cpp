@@ -141,6 +141,27 @@ namespace
     // The product is truncated to a 64-bit integer and its low byte kept, with no clamp.
     const double FLM_WIRE_COLOR_SCALE = 255.0;
 
+    // The bit patterns of 0.0f and 1.0f, for the float values of the parameter seeds.
+    const unsigned long FLOAT_ZERO_BITS = 0x00000000;
+    const unsigned long FLOAT_ONE_BITS = 0x3f800000;
+    // A texture coordinate pair: two floats.
+    const unsigned long UV_PAIR_BYTES = 2 * sizeof(float);
+    // ColorizeMaterial "Options" bit: bind the material's own texture instead of the replaced
+    // material.
+    const unsigned long COLORIZE_OPTION_OWN_TEXTURE = 0x1;
+    // Wire edges have two position indices each; Wire2 draws an edge as four triangles, twelve
+    // vertices. A position is three floats.
+    const unsigned long INDICES_PER_EDGE = 2;
+    const unsigned long WIRE2_VERTICES_PER_EDGE = 12;
+    const unsigned long FLOATS_PER_POSITION = 3;
+
+    // The user data of an ExclusionZone or HUDIcon instance: ambient RGBA, then diffuse alpha.
+    struct InstanceColorData
+    {
+        float Ambient[4];
+        float DiffuseAlpha;
+    };
+
     // A descriptor that keeps its three typed values until module teardown. In an array the
     // descriptors are destroyed in reverse order, also when an exception unwinds.
     struct FlmOwnedDescriptor
@@ -199,39 +220,37 @@ namespace
     // Cloak has a separate copy of the first ten rows, without the options word.
     const void* FlmColorizeParamsBase(bool cloak)
     {
-        const unsigned long F0 = 0x00000000; // 0.0f
-        const unsigned long F1 = 0x3f800000; // 1.0f
         // Address-mode entries carry their U / V flag in Path.
-        static const FlmMaterialParamDesc PARAMS[11] = {
+        static const FlmMaterialParamDesc PARAMS[COLORIZE_PARAM_COUNT] = {
             {0, "Ac", "Ambient Color", "",
-             MATERIAL_PARAM_VECTOR4, {F1, F1, F1, F1},
-             MATERIAL_PARAM_VECTOR4, {F0, F0, F0, F0},
-             MATERIAL_PARAM_VECTOR4, {F1, F1, F1, F1}},
+             MATERIAL_PARAM_VECTOR4, {FLOAT_ONE_BITS, FLOAT_ONE_BITS, FLOAT_ONE_BITS, FLOAT_ONE_BITS},
+             MATERIAL_PARAM_VECTOR4, {FLOAT_ZERO_BITS, FLOAT_ZERO_BITS, FLOAT_ZERO_BITS, FLOAT_ZERO_BITS},
+             MATERIAL_PARAM_VECTOR4, {FLOAT_ONE_BITS, FLOAT_ONE_BITS, FLOAT_ONE_BITS, FLOAT_ONE_BITS}},
             {0, "Dc", "Diffuse Color", "",
-             MATERIAL_PARAM_VECTOR3, {F1, F1, F1, 0},
-             MATERIAL_PARAM_VECTOR3, {F0, F0, F0, 0},
-             MATERIAL_PARAM_VECTOR3, {F1, F1, F1, 0}},
+             MATERIAL_PARAM_VECTOR3, {FLOAT_ONE_BITS, FLOAT_ONE_BITS, FLOAT_ONE_BITS, 0},
+             MATERIAL_PARAM_VECTOR3, {FLOAT_ZERO_BITS, FLOAT_ZERO_BITS, FLOAT_ZERO_BITS, 0},
+             MATERIAL_PARAM_VECTOR3, {FLOAT_ONE_BITS, FLOAT_ONE_BITS, FLOAT_ONE_BITS, 0}},
             {0, "Ec", "Emissive Color", "",
-             MATERIAL_PARAM_VECTOR3, {F0, F0, F0, 0},
-             MATERIAL_PARAM_VECTOR3, {F0, F0, F0, 0},
-             MATERIAL_PARAM_VECTOR3, {F1, F1, F1, 0}},
+             MATERIAL_PARAM_VECTOR3, {FLOAT_ZERO_BITS, FLOAT_ZERO_BITS, FLOAT_ZERO_BITS, 0},
+             MATERIAL_PARAM_VECTOR3, {FLOAT_ZERO_BITS, FLOAT_ZERO_BITS, FLOAT_ZERO_BITS, 0},
+             MATERIAL_PARAM_VECTOR3, {FLOAT_ONE_BITS, FLOAT_ONE_BITS, FLOAT_ONE_BITS, 0}},
             {0, "Sc", "Specular Color", "",
-             MATERIAL_PARAM_VECTOR3, {F0, F0, F0, 0},
-             MATERIAL_PARAM_VECTOR3, {F0, F0, F0, 0},
-             MATERIAL_PARAM_VECTOR3, {F1, F1, F1, 0}},
+             MATERIAL_PARAM_VECTOR3, {FLOAT_ZERO_BITS, FLOAT_ZERO_BITS, FLOAT_ZERO_BITS, 0},
+             MATERIAL_PARAM_VECTOR3, {FLOAT_ZERO_BITS, FLOAT_ZERO_BITS, FLOAT_ZERO_BITS, 0},
+             MATERIAL_PARAM_VECTOR3, {FLOAT_ONE_BITS, FLOAT_ONE_BITS, FLOAT_ONE_BITS, 0}},
             {0, "Sp", "Specular Power", "",
-             MATERIAL_PARAM_FLOAT, {F0, 0, 0, 0},
-             MATERIAL_PARAM_FLOAT, {F0, 0, 0, 0},
-             MATERIAL_PARAM_FLOAT, {F1, 0, 0, 0}},
+             MATERIAL_PARAM_FLOAT, {FLOAT_ZERO_BITS, 0, 0, 0},
+             MATERIAL_PARAM_FLOAT, {FLOAT_ZERO_BITS, 0, 0, 0},
+             MATERIAL_PARAM_FLOAT, {FLOAT_ONE_BITS, 0, 0, 0}},
             {0, "Oc", "Opacity ", "",
-             MATERIAL_PARAM_FLOAT, {F1, 0, 0, 0},
-             MATERIAL_PARAM_FLOAT, {F0, 0, 0, 0},
-             MATERIAL_PARAM_FLOAT, {F1, 0, 0, 0}},
+             MATERIAL_PARAM_FLOAT, {FLOAT_ONE_BITS, 0, 0, 0},
+             MATERIAL_PARAM_FLOAT, {FLOAT_ZERO_BITS, 0, 0, 0},
+             MATERIAL_PARAM_FLOAT, {FLOAT_ONE_BITS, 0, 0, 0}},
             {0, "Dt_name", "Texture Name", "",
              MATERIAL_PARAM_TEXTURE_NAME, {(unsigned long)("(None)"), 0, 0, 0},
              MATERIAL_PARAM_TEXTURE_NAME, {0, 0, 0, 0}, MATERIAL_PARAM_TEXTURE_NAME, {0, 0, 0, 0}},
             {0, "Dt_flags", "Texture Wrap Mode", "",
-             MATERIAL_PARAM_WRAP_MODE, {4, 0, 0, 0},
+             MATERIAL_PARAM_WRAP_MODE, {TEXTURE_WRAP_FIRST_COORD_SET, 0, 0, 0},
              MATERIAL_PARAM_WRAP_MODE, {0, 0, 0, 0},
              MATERIAL_PARAM_WRAP_MODE, {0, 0, 0, 0}},
             {MATERIAL_PARAM_FLAG_ADDRESS_U, "Dt_flags", "Texture U Address Mode", "",
@@ -252,11 +271,11 @@ namespace
                       "FlmMaterialParamDesc stride");
         if (cloak)
         {
-            static FlmOwnedParameterTable<10> cloakTable;
+            static FlmOwnedParameterTable<GENERIC_PROPERTY_COUNT> cloakTable;
             cloakTable.InitializeDefaults(PARAMS);
             return &cloakTable.Descriptors[0].Entry;
         }
-        static FlmOwnedParameterTable<11> table;
+        static FlmOwnedParameterTable<COLORIZE_PARAM_COUNT> table;
         table.InitializeDefaults(PARAMS);
         return &table.Descriptors[0].Entry;
     }
@@ -265,32 +284,30 @@ namespace
     template <class OwnerType>
     const void* FlmGenericParamsBase()
     {
-        const unsigned long ZERO = 0;
-        const unsigned long ONE = 0x3f800000;
-        static const FlmMaterialParamDesc PARAMS[10] = {
+        static const FlmMaterialParamDesc PARAMS[GENERIC_PROPERTY_COUNT] = {
             {0, "Ac", "Ambient Color", "",
-             MATERIAL_PARAM_VECTOR3, {ONE, ONE, ONE, 0}, MATERIAL_PARAM_VECTOR3, {ZERO, ZERO, ZERO, 0},
-             MATERIAL_PARAM_VECTOR3, {ONE, ONE, ONE, 0}},
+             MATERIAL_PARAM_VECTOR3, {FLOAT_ONE_BITS, FLOAT_ONE_BITS, FLOAT_ONE_BITS, 0}, MATERIAL_PARAM_VECTOR3, {FLOAT_ZERO_BITS, FLOAT_ZERO_BITS, FLOAT_ZERO_BITS, 0},
+             MATERIAL_PARAM_VECTOR3, {FLOAT_ONE_BITS, FLOAT_ONE_BITS, FLOAT_ONE_BITS, 0}},
             {0, "Dc", "Diffuse Color", "",
-             MATERIAL_PARAM_VECTOR3, {ONE, ONE, ONE, 0}, MATERIAL_PARAM_VECTOR3, {ZERO, ZERO, ZERO, 0},
-             MATERIAL_PARAM_VECTOR3, {ONE, ONE, ONE, 0}},
+             MATERIAL_PARAM_VECTOR3, {FLOAT_ONE_BITS, FLOAT_ONE_BITS, FLOAT_ONE_BITS, 0}, MATERIAL_PARAM_VECTOR3, {FLOAT_ZERO_BITS, FLOAT_ZERO_BITS, FLOAT_ZERO_BITS, 0},
+             MATERIAL_PARAM_VECTOR3, {FLOAT_ONE_BITS, FLOAT_ONE_BITS, FLOAT_ONE_BITS, 0}},
             {0, "Ec", "Emissive Color", "",
-             MATERIAL_PARAM_VECTOR3, {ZERO, ZERO, ZERO, 0}, MATERIAL_PARAM_VECTOR3, {ZERO, ZERO, ZERO, 0},
-             MATERIAL_PARAM_VECTOR3, {ONE, ONE, ONE, 0}},
+             MATERIAL_PARAM_VECTOR3, {FLOAT_ZERO_BITS, FLOAT_ZERO_BITS, FLOAT_ZERO_BITS, 0}, MATERIAL_PARAM_VECTOR3, {FLOAT_ZERO_BITS, FLOAT_ZERO_BITS, FLOAT_ZERO_BITS, 0},
+             MATERIAL_PARAM_VECTOR3, {FLOAT_ONE_BITS, FLOAT_ONE_BITS, FLOAT_ONE_BITS, 0}},
             {0, "Sc", "Specular Color", "",
-             MATERIAL_PARAM_VECTOR3, {ZERO, ZERO, ZERO, 0}, MATERIAL_PARAM_VECTOR3, {ZERO, ZERO, ZERO, 0},
-             MATERIAL_PARAM_VECTOR3, {ONE, ONE, ONE, 0}},
+             MATERIAL_PARAM_VECTOR3, {FLOAT_ZERO_BITS, FLOAT_ZERO_BITS, FLOAT_ZERO_BITS, 0}, MATERIAL_PARAM_VECTOR3, {FLOAT_ZERO_BITS, FLOAT_ZERO_BITS, FLOAT_ZERO_BITS, 0},
+             MATERIAL_PARAM_VECTOR3, {FLOAT_ONE_BITS, FLOAT_ONE_BITS, FLOAT_ONE_BITS, 0}},
             {0, "Sp", "Specular Power", "",
-             MATERIAL_PARAM_FLOAT, {ZERO, 0, 0, 0}, MATERIAL_PARAM_FLOAT, {ZERO, 0, 0, 0},
-             MATERIAL_PARAM_FLOAT, {ONE, 0, 0, 0}},
+             MATERIAL_PARAM_FLOAT, {FLOAT_ZERO_BITS, 0, 0, 0}, MATERIAL_PARAM_FLOAT, {FLOAT_ZERO_BITS, 0, 0, 0},
+             MATERIAL_PARAM_FLOAT, {FLOAT_ONE_BITS, 0, 0, 0}},
             {0, "Oc", "Opacity ", "",
-             MATERIAL_PARAM_FLOAT, {ONE, 0, 0, 0}, MATERIAL_PARAM_FLOAT, {ZERO, 0, 0, 0},
-             MATERIAL_PARAM_FLOAT, {ONE, 0, 0, 0}},
+             MATERIAL_PARAM_FLOAT, {FLOAT_ONE_BITS, 0, 0, 0}, MATERIAL_PARAM_FLOAT, {FLOAT_ZERO_BITS, 0, 0, 0},
+             MATERIAL_PARAM_FLOAT, {FLOAT_ONE_BITS, 0, 0, 0}},
             {0, "Dt_name", "Texture Name", "",
              MATERIAL_PARAM_TEXTURE_NAME, {(unsigned long)("(None)"), 0, 0, 0},
              MATERIAL_PARAM_TEXTURE_NAME, {0, 0, 0, 0}, MATERIAL_PARAM_TEXTURE_NAME, {0, 0, 0, 0}},
             {0, "Dt_flags", "Texture Wrap Mode", "",
-             MATERIAL_PARAM_WRAP_MODE, {4, 0, 0, 0},
+             MATERIAL_PARAM_WRAP_MODE, {TEXTURE_WRAP_FIRST_COORD_SET, 0, 0, 0},
              MATERIAL_PARAM_WRAP_MODE, {0, 0, 0, 0},
              MATERIAL_PARAM_WRAP_MODE, {0, 0, 0, 0}},
             {MATERIAL_PARAM_FLAG_ADDRESS_U, "Dt_flags", "Texture U Address Mode", "",
@@ -303,24 +320,22 @@ namespace
              MATERIAL_PARAM_ADDRESS_MODE, {0, 0, 0, 0}},
         };
         // One table per material class.
-        static FlmOwnedParameterTable<10> table;
+        static FlmOwnedParameterTable<GENERIC_PROPERTY_COUNT> table;
         table.InitializeDefaults(PARAMS);
         return &table.Descriptors[0].Entry;
     }
 
     const void* FlmNomadParamsBase()
     {
-        const unsigned long ZERO = 0;
-        const unsigned long ONE = 0x3f800000;
-        static const FlmMaterialParamDesc PARAMS[9] = {
+        static const FlmMaterialParamDesc PARAMS[NOMAD_PARAM_COUNT] = {
             {0, "Dc", "Diffuse Color", "",
-             MATERIAL_PARAM_VECTOR3, {ONE, ONE, ONE, 0}, MATERIAL_PARAM_VECTOR3, {ZERO, ZERO, ZERO, 0},
-             MATERIAL_PARAM_VECTOR3, {ONE, ONE, ONE, 0}},
+             MATERIAL_PARAM_VECTOR3, {FLOAT_ONE_BITS, FLOAT_ONE_BITS, FLOAT_ONE_BITS, 0}, MATERIAL_PARAM_VECTOR3, {FLOAT_ZERO_BITS, FLOAT_ZERO_BITS, FLOAT_ZERO_BITS, 0},
+             MATERIAL_PARAM_VECTOR3, {FLOAT_ONE_BITS, FLOAT_ONE_BITS, FLOAT_ONE_BITS, 0}},
             {0, "Dt_name", "Diffuse Name", "",
              MATERIAL_PARAM_TEXTURE_NAME, {(unsigned long)("(None)"), 0, 0, 0},
              MATERIAL_PARAM_TEXTURE_NAME, {0, 0, 0, 0}, MATERIAL_PARAM_TEXTURE_NAME, {0, 0, 0, 0}},
             {0, "Dt_flags", "Diffuse Wrap Mode", "",
-             MATERIAL_PARAM_WRAP_MODE, {4, 0, 0, 0},
+             MATERIAL_PARAM_WRAP_MODE, {TEXTURE_WRAP_FIRST_COORD_SET, 0, 0, 0},
              MATERIAL_PARAM_WRAP_MODE, {0, 0, 0, 0},
              MATERIAL_PARAM_WRAP_MODE, {0, 0, 0, 0}},
             {MATERIAL_PARAM_FLAG_ADDRESS_U, "Dt_flags", "Diffuse U Address Mode", "",
@@ -335,7 +350,7 @@ namespace
              MATERIAL_PARAM_TEXTURE_NAME, {(unsigned long)("NomadRGB1_NomadAlpha1"), 0, 0, 0},
              MATERIAL_PARAM_TEXTURE_NAME, {0, 0, 0, 0}, MATERIAL_PARAM_TEXTURE_NAME, {0, 0, 0, 0}},
             {0, "nt_flags", "NomadTexture Wrap Mode", "",
-             MATERIAL_PARAM_WRAP_MODE, {5, 0, 0, 0},
+             MATERIAL_PARAM_WRAP_MODE, {TEXTURE_WRAP_FIRST_COORD_SET + 1, 0, 0, 0},
              MATERIAL_PARAM_WRAP_MODE, {0, 0, 0, 0},
              MATERIAL_PARAM_WRAP_MODE, {0, 0, 0, 0}},
             {MATERIAL_PARAM_FLAG_ADDRESS_U, "nt_flags", "NomadTexture U Address Mode", "",
@@ -347,7 +362,7 @@ namespace
              MATERIAL_PARAM_ADDRESS_MODE, {0, 0, 0, 0},
              MATERIAL_PARAM_ADDRESS_MODE, {0, 0, 0, 0}},
         };
-        static FlmOwnedParameterTable<9> table;
+        static FlmOwnedParameterTable<NOMAD_PARAM_COUNT> table;
         table.InitializeDefaults(PARAMS);
         return &table.Descriptors[0].Entry;
     }
@@ -415,9 +430,9 @@ namespace
         char* Pointer;
         unsigned long Stride;
 
-        // The two default texture cursors start with stride 8.
+        // The two default texture cursors start with the stride of one UV pair.
         // Retail: 0x066f95b0
-        NomadCursor() : Pointer(nullptr), Stride(8) {}
+        NomadCursor() : Pointer(nullptr), Stride(UV_PAIR_BYTES) {}
         NomadCursor(char* pointer, unsigned long stride)
             : Pointer(pointer), Stride(stride) {}
         // Retail: 0x066f95c0
@@ -586,14 +601,14 @@ namespace
         if (secondTexture == 0)
         {
             const int byte = (int)((fade * NOMAD_HALF) * NOMAD_COLOR_SCALE);
-            color = ((unsigned long)byte << 24) |
+            color = ((unsigned long)byte << COLOR_ALPHA_SHIFT) |
                     ((long)stage > 0 ? NOMAD_COLOR_HI : NOMAD_COLOR_LO);
             phase = 1.0f;
         }
         else
         {
             const int byte = (int)(fade * NOMAD_COLOR_SCALE);
-            color = ((unsigned long)byte << 24) | 0x00ffffff;
+            color = ((unsigned long)byte << COLOR_ALPHA_SHIFT) | COLOR_RGB_WHITE;
             // The division stays in double until the result is stored as float.
             phase = (float)(1.0 - std::fmod((double)elapsed, (double)NOMAD_PERIOD) / NOMAD_PERIOD);
         }
@@ -601,7 +616,7 @@ namespace
         VertexMemoryLock lockOut;
         if (vbMgr->LockVertexMemory(
                 NomadLockFvf(stage), count, &lockOut) < 0)
-            return (Genresult)(-1);
+            return GR_GENERIC;
 
         const unsigned long fvf = lockOut.Listing.Fvf;
         const unsigned long stride = (unsigned long)(FvfStride(fvf));
@@ -613,7 +628,7 @@ namespace
         NomadCursor textureOut[2];
         textureOut[0].Pointer = vertices + textureOffset;
         textureOut[0].Stride = stride;
-        textureOut[1].Pointer = vertices + textureOffset + 8;
+        textureOut[1].Pointer = vertices + textureOffset + UV_PAIR_BYTES;
         textureOut[1].Stride = stride;
         Vector light;
         NomadInverseLight(context->World, context->View, &light);
@@ -739,7 +754,7 @@ namespace
                         unsigned long countArg, unsigned long indexSpanArg)
     {
         if (context->SourceVertices == nullptr || countArg == 0 || indexSpanArg == 0 || g_FlmEngineOuter == nullptr)
-            return (Genresult)(-1);
+            return GR_GENERIC;
         ScopedComponentReference wireReference;
         IEngine* engine = g_FlmEngineOuter;
         if (engine->QueryInstance(context->Inst, IID_IVMeshWire, &wireReference.Object) >= 0)
@@ -754,7 +769,7 @@ namespace
         }
         ScopedComponentReference meshReference;
         if (engine->QueryInstance(context->Inst, IID_IMesh, &meshReference.Object) < 0)
-            return (Genresult)(-1);
+            return GR_GENERIC;
         IMesh* mesh = static_cast<IMesh*>(meshReference.Object);
         if (!MeshSelectAndAdvanceCursor(mesh, groupCursor))
             return GR_OK;
@@ -769,7 +784,7 @@ namespace
                               unsigned long ibStart, unsigned long indexSpan, unsigned long flags)
     {
         if (context->ReplacedMaterial == nullptr)
-            return (Genresult)(-1);
+            return GR_GENERIC;
         if (envMapGlass == 0)
             return context->ReplacedMaterial->Submit(context, prim, start, count,
                                                                       ibStart, indexSpan, flags);
@@ -824,16 +839,16 @@ namespace
 
         unsigned long savedAmbient = 0;
         PipelineGetRenderState(pipeline, D3DRS_AMBIENT, &savedAmbient);
-        PipelineSetRenderState(pipeline, D3DRS_AMBIENT, (unsigned long)(-1));
+        PipelineSetRenderState(pipeline, D3DRS_AMBIENT, COLOR_OPAQUE_WHITE);
 
         if (g_FlmEngineOuter != nullptr)
         {
             void* result = g_FlmEngineOuter->GetInstanceUserData(context->Inst);
             if (result != nullptr)
             {
-                const unsigned char* bytes = (const unsigned char*)(result);
-                std::memcpy(&material->Diffuse.a, bytes + 0x10, sizeof(float));
-                std::memcpy(&material->Ambient, bytes, 3 * sizeof(float));
+                const InstanceColorData* data = static_cast<const InstanceColorData*>(result);
+                std::memcpy(&material->Diffuse.a, &data->DiffuseAlpha, sizeof(float));
+                std::memcpy(&material->Ambient, data->Ambient, 3 * sizeof(float));
             }
         }
 
@@ -890,7 +905,7 @@ void* FlmWireColorDescBase(bool wire2)
     if (entry.Type0 != 0)
         return &entry;
 
-    const unsigned long white[4] = {0x3f800000ul, 0x3f800000ul, 0x3f800000ul, 0x3f800000ul};
+    const unsigned long white[4] = {FLOAT_ONE_BITS, FLOAT_ONE_BITS, FLOAT_ONE_BITS, FLOAT_ONE_BITS};
     entry.Path = 0;
     entry.ShortTag = "Dc";
     entry.Name = "Color";
@@ -929,7 +944,7 @@ bool MeshSelectAndAdvanceCursor(IMesh* mesh, unsigned long* cursor)
 Genresult WireDrawEdges(IRenderPipeline* pipeline, IVertexBufferManager* vertexBufferManager,
                        IMesh* mesh, const unsigned long& color0, const unsigned long& color1, bool wire2)
 {
-    if (mesh->OpenFaceGroupChannels(MESH_CHANNEL_EDGE_INDICES | MESH_CHANNEL_EDGE_ANGLES) == -8)
+    if (mesh->OpenFaceGroupChannels(MESH_CHANNEL_EDGE_INDICES | MESH_CHANNEL_EDGE_ANGLES) == GR_NOT_FOUND)
     {
         mesh->CloseFaceGroup();
         return GR_OK;
@@ -939,7 +954,8 @@ Genresult WireDrawEdges(IRenderPipeline* pipeline, IVertexBufferManager* vertexB
     MeshFetchEdgeArrays(mesh, arrays);
     VertexMemoryLock lockOut;
     IVertexBufferManager* manager = vertexBufferManager;
-    const unsigned long reservationCount = wire2 ? arrays.IndexCount * 6 : arrays.IndexCount;
+    const unsigned long reservationCount =
+        wire2 ? arrays.IndexCount * (WIRE2_VERTICES_PER_EDGE / INDICES_PER_EDGE) : arrays.IndexCount;
     if (manager->LockVertexMemory(D3DFVF_XYZ | D3DFVF_DIFFUSE, reservationCount, &lockOut) >= 0)
     {
         const unsigned long stride = (unsigned long)(FvfStride(lockOut.Listing.Fvf));
@@ -947,7 +963,7 @@ Genresult WireDrawEdges(IRenderPipeline* pipeline, IVertexBufferManager* vertexB
             FvfPositionSize(lockOut.Listing.Fvf) + FvfNormalSize(lockOut.Listing.Fvf));
         unsigned char* dest = (unsigned char*)(lockOut.Vertices);
         unsigned long validVertexCount = 0;
-        for (unsigned long edge = 0; edge < (arrays.IndexCount >> 1); ++edge)
+        for (unsigned long edge = 0; edge < arrays.IndexCount / INDICES_PER_EDGE; ++edge)
         {
             // Exits for less/equal; unordered falls through and draws.
             if ((double)(arrays.Values[arrays.ValueIndices[edge]]) <=
@@ -955,11 +971,11 @@ Genresult WireDrawEdges(IRenderPipeline* pipeline, IVertexBufferManager* vertexB
                 break;
             if (!wire2)
             {
-                for (unsigned long endpoint = 0; endpoint < 2; ++endpoint)
+                for (unsigned long endpoint = 0; endpoint < INDICES_PER_EDGE; ++endpoint)
                 {
-                    const unsigned short index = arrays.PositionIndices[edge * 2 + endpoint];
-                    std::memcpy(dest, arrays.Positions + (unsigned long)index * 3,
-                        3 * sizeof(float));
+                    const unsigned short index = arrays.PositionIndices[edge * INDICES_PER_EDGE + endpoint];
+                    std::memcpy(dest, arrays.Positions + (unsigned long)index * FLOATS_PER_POSITION,
+                        FLOATS_PER_POSITION * sizeof(float));
                     *(unsigned long*)(dest + colorOffset) = color0;
                     dest += stride;
                     ++validVertexCount;
@@ -968,14 +984,14 @@ Genresult WireDrawEdges(IRenderPipeline* pipeline, IVertexBufferManager* vertexB
             else
             {
                 // Emit four triangles from original and offset endpoints.
-                const unsigned long endpoints[12] = {0, 1, 1, 0, 0, 1, 0, 1, 1, 0, 0, 1};
-                const unsigned char colorSelectors[12] = {0, 0, 1, 0, 1, 1, 0, 0, 1, 0, 1, 1};
-                const signed char offsets[12] = {0, 0, -1, 0, -1, -1, 0, 0, 1, 0, 1, 1};
-                for (unsigned long slot = 0; slot < 12; ++slot)
+                const unsigned long endpoints[WIRE2_VERTICES_PER_EDGE] = {0, 1, 1, 0, 0, 1, 0, 1, 1, 0, 0, 1};
+                const unsigned char colorSelectors[WIRE2_VERTICES_PER_EDGE] = {0, 0, 1, 0, 1, 1, 0, 0, 1, 0, 1, 1};
+                const signed char offsets[WIRE2_VERTICES_PER_EDGE] = {0, 0, -1, 0, -1, -1, 0, 0, 1, 0, 1, 1};
+                for (unsigned long slot = 0; slot < WIRE2_VERTICES_PER_EDGE; ++slot)
                 {
-                    const unsigned short index = arrays.PositionIndices[edge * 2 + endpoints[slot]];
-                    std::memcpy(dest, arrays.Positions + (unsigned long)index * 3,
-                        3 * sizeof(float));
+                    const unsigned short index = arrays.PositionIndices[edge * INDICES_PER_EDGE + endpoints[slot]];
+                    std::memcpy(dest, arrays.Positions + (unsigned long)index * FLOATS_PER_POSITION,
+                        FLOATS_PER_POSITION * sizeof(float));
                     *(unsigned long*)(dest + colorOffset) =
                         colorSelectors[slot] == 0 ? color0 : color1;
                     if (offsets[slot] != 0)
@@ -1152,7 +1168,7 @@ unsigned long __thiscall CCloakMaterial::GetParameterTable(void** outBase)
     const void* table = FlmColorizeParamsBase(true);
     if (outBase != nullptr)
         *outBase = const_cast<void*>(table);
-    return 10;
+    return GENERIC_PROPERTY_COUNT;
 }
 
 // Retail: 0x066f4010
@@ -1176,7 +1192,7 @@ Genresult DACOM_API CCloakMaterial::Bind(MaterialSubmitContext* context)
 
     m_Material.Diffuse.a = opacity;
     m_Pipeline->SetMaterial(&m_Material);
-    if ((double)opacity < CLOAK_COLORIZE_THRESHOLD)
+    if ((double)opacity < OPAQUE_ALPHA)
     {
         m_AlphaBlend = 1;
         PipelineApplyRsTable(m_Pipeline, CLOAK_RS_BLEND);
@@ -1213,7 +1229,7 @@ Genresult DACOM_API CColorizeMaterial::Teardown(MaterialSubmitContext* context)
 Genresult DACOM_API CColorizeMaterial::GetRenderFlags(unsigned long* out)
 {
     unsigned long mask = 0x08;
-    if (m_AlphaBlend != 0 || (double)m_ColorizeAmbientAlpha < 1.0)
+    if (m_AlphaBlend != 0 || (double)m_ColorizeAmbientAlpha < OPAQUE_ALPHA)
         mask |= MATERIAL_RENDER_TRANSLUCENT;
     *out = mask;
     return GR_OK;
@@ -1279,8 +1295,7 @@ Genresult __thiscall CColorizeMaterial::StoreParameterValue(unsigned long index,
         }
     }
 
-    const char* shortTag = *(const char* const*)(
-        (const unsigned char*)(entry) + 4);
+    const char* shortTag = static_cast<const ShadingPropertyRecord*>(entry)->Name;
     if (shortTag[0] == 'D' && shortTag[1] == 'c' && shortTag[2] == '\0')
     {
         m_Material.Ambient = m_Material.Diffuse;
@@ -1298,7 +1313,7 @@ unsigned long __thiscall CColorizeMaterial::GetParameterTable(void** outBase)
     const void* table = FlmColorizeParamsBase(false);
     if (outBase != nullptr)
         *outBase = const_cast<void*>(table);
-    return 11;
+    return COLORIZE_PARAM_COUNT;
 }
 
 // Retail: 0x066f4a00
@@ -1328,7 +1343,7 @@ void* __thiscall CColorizeMaterial::GetParameterAddress(unsigned long index)
 Genresult DACOM_API CColorizeMaterial::Bind(MaterialSubmitContext* context)
 {
     float opacity = m_ColorizeAmbientAlpha;
-    if ((m_ColorizeOptionsFlags & 1) != 0)
+    if ((m_ColorizeOptionsFlags & COLORIZE_OPTION_OWN_TEXTURE) != 0)
     {
         // Only this branch binds our texture/TSS.
         PipelineSetTextureStageTexture(m_Pipeline, 0, TextureHandleAt(m_TextureBlock));
@@ -1352,7 +1367,9 @@ Genresult DACOM_API CColorizeMaterial::Bind(MaterialSubmitContext* context)
             ~ScopedParameterDescriptor() noexcept(false) { Entry.Reset(); }
         } descriptor;
 
-        const Genresult descriptorResult = context->ReplacedMaterial->GetParameterDescriptor(5, &descriptor.Entry);
+        // The replaced material keeps its opacity in the generic row; the tag test checks it.
+        const Genresult descriptorResult =
+            context->ReplacedMaterial->GetParameterDescriptor(GENERIC_PROPERTY_OPACITY, &descriptor.Entry);
         if (descriptorResult == GR_OK)
         {
             const char* shortTag = descriptor.Entry.ShortTag;
@@ -1361,10 +1378,10 @@ Genresult DACOM_API CColorizeMaterial::Bind(MaterialSubmitContext* context)
             {
                 struct ScopedParameterValue
                 {
-                    unsigned long Words[5] = {2, 0, 0, 0, 0};
+                    unsigned long Words[TYPED_VALUE_WORDS] = {MATERIAL_PARAM_FLOAT, 0, 0, 0, 0};
                     ~ScopedParameterValue() noexcept(false) { FlmReleaseTypedValue(Words); }
                 } value;
-                context->ReplacedMaterial->GetParameterValue(5, value.Words);
+                context->ReplacedMaterial->GetParameterValue(GENERIC_PROPERTY_OPACITY, value.Words);
                 const float candidateOpacity = BitCast<float>(value.Words[1]);
                 // Multiply in x87 precision, then round.
                 opacity = (float)((double)candidateOpacity * (double)opacity);
@@ -1376,7 +1393,7 @@ Genresult DACOM_API CColorizeMaterial::Bind(MaterialSubmitContext* context)
     m_Material.Diffuse.a = opacity;
     m_Pipeline->SetMaterial(&m_Material);
     // Equal/greater/unordered take the plain table.
-    PipelineApplyRsTable(m_Pipeline, (double)opacity < CLOAK_COLORIZE_THRESHOLD
+    PipelineApplyRsTable(m_Pipeline, (double)opacity < OPAQUE_ALPHA
         ? CLOAK_RS_BLEND : CLOAK_RS_PLAIN);
     return GR_OK;
 }
@@ -1423,7 +1440,7 @@ unsigned long __thiscall CEngineGlowMaterial::GetParameterTable(void** outBase)
     const void* table = FlmGenericParamsBase<CEngineGlowMaterial>();
     if (outBase != nullptr)
         *outBase = const_cast<void*>(table);
-    return 10;
+    return GENERIC_PROPERTY_COUNT;
 }
 
 // Retail: 0x066f5760
@@ -1607,7 +1624,7 @@ unsigned long __thiscall CExclusionZoneMaterial::GetParameterTable(void** outBas
     const void* table = FlmGenericParamsBase<CExclusionZoneMaterial>();
     if (outBase != nullptr)
         *outBase = const_cast<void*>(table);
-    return 10;
+    return GENERIC_PROPERTY_COUNT;
 }
 
 // Retail: 0x066f6a60
@@ -1637,7 +1654,7 @@ unsigned long __thiscall CGlassMaterial::GetParameterTable(void** outBase)
     const void* table = FlmGenericParamsBase<CGlassMaterial>();
     if (outBase != nullptr)
         *outBase = const_cast<void*>(table);
-    return 10;
+    return GENERIC_PROPERTY_COUNT;
 }
 
 // Low diffuse alpha raises both diffuse and ambient alpha to the glass threshold.
@@ -1675,7 +1692,7 @@ unsigned long __thiscall CHUDIconMaterial::GetParameterTable(void** outBase)
     const void* table = FlmGenericParamsBase<CHUDIconMaterial>();
     if (outBase != nullptr)
         *outBase = const_cast<void*>(table);
-    return 10;
+    return GENERIC_PROPERTY_COUNT;
 }
 
 // Instance data supplies ambient RGBA followed by diffuse alpha.
@@ -1688,17 +1705,17 @@ Genresult DACOM_API CHUDIconMaterial::Bind(MaterialSubmitContext* context)
     PipelineApplyTssTable(m_Pipeline, 1, GLASS_TSS1);
     if (context != nullptr && g_FlmEngineOuter != nullptr)
     {
-        const float* instanceValues = (const float*)(
+        const InstanceColorData* instanceValues = static_cast<const InstanceColorData*>(
             g_FlmEngineOuter->GetInstanceUserData(context->Inst));
         if (instanceValues != nullptr)
         {
-            std::memcpy(&m_Material.Ambient, instanceValues, 4 * sizeof(float));
-            m_Material.Diffuse.a = instanceValues[4];
+            std::memcpy(&m_Material.Ambient, instanceValues->Ambient, sizeof(instanceValues->Ambient));
+            m_Material.Diffuse.a = instanceValues->DiffuseAlpha;
         }
     }
     m_Pipeline->SetMaterial(&m_Material);
     // Unordered follows opaque when m_AlphaBlend is clear, like equal/greater.
-    if (!((double)(GetDiffuseAlpha()) < 1.0) && m_AlphaBlend == 0)
+    if (!((double)(GetDiffuseAlpha()) < OPAQUE_ALPHA) && m_AlphaBlend == 0)
         PipelineApplyRsTable(m_Pipeline, HUD_ICON_RS_OPAQUE);
     else
         PipelineApplyRsTable(m_Pipeline, HUD_ICON_RS_BLEND);
@@ -1793,7 +1810,7 @@ unsigned long __thiscall CNomadMaterial::GetParameterTable(void** outBase)
     const void* table = FlmNomadParamsBase();
     if (outBase != nullptr)
         *outBase = const_cast<void*>(table);
-    return 9;
+    return NOMAD_PARAM_COUNT;
 }
 
 // Retail: 0x066f87a0
@@ -1914,7 +1931,7 @@ unsigned long __thiscall CPlanetWaterMaterial::GetParameterTable(void** outBase)
     const void* table = FlmGenericParamsBase<CPlanetWaterMaterial>();
     if (outBase != nullptr)
         *outBase = const_cast<void*>(table);
-    return 10;
+    return GENERIC_PROPERTY_COUNT;
 }
 
 // Retail: 0x066f9cd0
@@ -2058,12 +2075,12 @@ Genresult CShadowMaterial::DrawShadow(MaterialSubmitContext* context, unsigned l
         }
         if (!drawn)
         {
-            result = (Genresult)(-1);
+            result = GR_GENERIC;
             if (context->VertexListing != nullptr)
             {
                 result = m_Pipeline->DrawIndexedPrimitiveVB(prim, context->VertexListing->VertexBuffer,
                     context->VertexListing->BaseVertex + start, count,
-                    (void*)((uintptr_t)context->Indices + ibStart * 2),
+                    context->Indices + ibStart,
                     indexSpan, 0);
             }
             if (result < 0 && context->SourceVertices != nullptr && count != 0 && indexSpan != 0)
@@ -2082,7 +2099,7 @@ Genresult CShadowMaterial::DrawShadow(MaterialSubmitContext* context, unsigned l
                         start, count);
                     m_VertexBufferManager->UnlockVertexMemory(&lockOut);
                     result = m_Pipeline->DrawIndexedPrimitiveVB(prim, lockOut.Listing.VertexBuffer, lockOut.Listing.BaseVertex,
-                        count, (void*)((uintptr_t)context->Indices + ibStart * 2),
+                        count, context->Indices + ibStart,
                         indexSpan, 0);
                 }
             }
@@ -2161,7 +2178,7 @@ Genresult __thiscall CWireMaterial::InitializeFromDescriptor(void* /*desc*/)
     m_WireColorG = 1.0f;
     m_WireColorB = 1.0f;
     m_WireColorA = 1.0f;
-    m_WireColorARGB = 0xFFFFFFFF;
+    m_WireColorARGB = COLOR_OPAQUE_WHITE;
     return GR_OK;
 }
 
@@ -2207,8 +2224,7 @@ Genresult __thiscall CWireMaterial::StoreParameterValue(unsigned long index, voi
         }
     }
 
-    const char* shortTag = *(const char* const*)(
-        (const unsigned char*)(entry) + 4);
+    const char* shortTag = static_cast<const ShadingPropertyRecord*>(entry)->Name;
     if (shortTag[0] == 'D' && shortTag[1] == 'c' && shortTag[2] == '\0')
     {
         m_Material.Ambient = m_Material.Diffuse;
@@ -2216,7 +2232,7 @@ Genresult __thiscall CWireMaterial::StoreParameterValue(unsigned long index, voi
     else if (shortTag[0] == 'O' && shortTag[1] == 'c' && shortTag[2] == '\0')
         RecomputeOpacityFlags();
 
-    if (index != 0)
+    if (index != WIRE_COLOR)
         return GR_OK;
 
     const float* components = (const float*)(
@@ -2234,7 +2250,7 @@ Genresult __thiscall CWireMaterial::StoreParameterValue(unsigned long index, voi
     red = FlmWireColorByte(m_WireColorR);
     green = FlmWireColorByte(m_WireColorG);
     blue = FlmWireColorByte(m_WireColorB);
-    m_WireColorARGB = (alpha << 24) | (red << 16) | (green << 8) | blue;
+    m_WireColorARGB = D3DCOLOR_ARGB(alpha, red, green, blue);
     m_Material.Ambient.r = m_WireColorR;
     m_Material.Ambient.g = m_WireColorG;
     m_Material.Ambient.b = m_WireColorB;
@@ -2249,14 +2265,14 @@ unsigned long __thiscall CWireMaterial::GetParameterTable(void** outBase)
     void* table = FlmWireColorDescBase(false);
     if (outBase != nullptr)
         *outBase = table;
-    return 1;
+    return WIRE_PARAM_COUNT;
 }
 
-// Only index zero, the RGBA colour.
+// Only WIRE_COLOR, the RGBA colour.
 // Retail: 0x066fbe40
 void* __thiscall CWireMaterial::GetParameterAddress(unsigned long index)
 {
-    if (index != 0)
+    if (index != WIRE_COLOR)
         return nullptr;
     return &m_WireColorR;
 }
@@ -2309,10 +2325,10 @@ Genresult DACOM_API CHUDAnimMaterial::ResolveTextures(float /*Delta*/)
     for (unsigned long index = 0; index < m_TextureVerifyCount; ++index)
     {
         FlmTextureRecord* record = &m_TextureBlock[index];
-        if (record->PlaybackGroupID == -1)
+        if (record->PlaybackGroupID == NO_PLAYBACK_GROUP)
             record->Frame.Handle = 0;
         else if (record->SingleFrame == 0)
-            m_TextureLibrary->GetFrame(record->PlaybackGroupID, -1, &record->Frame);
+            m_TextureLibrary->GetFrame(record->PlaybackGroupID, TEXTURE_FRAME_CURRENT, &record->Frame);
     }
 
     if (m_MaterialLibrary != nullptr)
@@ -2392,7 +2408,7 @@ unsigned long __thiscall CHUDAnimMaterial::GetParameterTable(void** outBase)
     const void* table = FlmGenericParamsBase<CHUDAnimMaterial>();
     if (outBase != nullptr)
         *outBase = const_cast<void*>(table);
-    return 10;
+    return GENERIC_PROPERTY_COUNT;
 }
 
 // m_HUDAnimEnabled gates the whole bind, D3DRS_COLORVERTEX included.

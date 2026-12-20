@@ -23,6 +23,26 @@ namespace
     // ShadingPropertyRecord::Flags bit: LoadFromFileSystem reports the entry when it fails to load.
     constexpr unsigned long PARAM_FLAG_REPORT_LOAD_FAILURE = 0x4;
 
+    // The bytes of one value in a property file: a vector of three or four floats, or one word.
+    constexpr unsigned long VECTOR3_BYTES = 3 * sizeof(float);
+    constexpr unsigned long VECTOR4_BYTES = 4 * sizeof(float);
+    constexpr unsigned long WORD_BYTES = sizeof(unsigned long);
+
+    // The "Dt_flags" word: the U and V address modes are two-bit fields in bits 0..3, the wrap
+    // mode is bits 4..7.
+    constexpr unsigned long ADDRESS_MODE_FIELD_BITS = 2;
+    constexpr unsigned long ADDRESS_MODE_FIELD_MASK = 0x3;
+    constexpr unsigned long WRAP_MODE_FIELD_SHIFT = 4;
+    constexpr unsigned long WRAP_MODE_FIELD_MASK = 0xf;
+
+    // The FVF's two-bit texture coordinate size codes, one per set, from bit 16 up.
+    constexpr unsigned long TEXCOORD_SIZE_FIRST_BIT = 16;
+    constexpr unsigned long TEXCOORD_SIZE_BITS = 2;
+    constexpr unsigned long TEXCOORD_SIZE_MASK = 0x3;
+
+    // SetName keeps at most this many bytes, terminator included.
+    constexpr size_t INSTANCE_NAME_CAPACITY = 64;
+
     // Typed strings use the process heap because their values cross material boundaries.
     void FlmAssignString(unsigned long* slot, const char* newStr)
     {
@@ -122,8 +142,8 @@ namespace
             return GR_GENERIC;
         unsigned long rawValue;
         unsigned long bytesRead = 0;
-        const int readResult = fileSystem->Read(handle, &rawValue, 4, &bytesRead, 0);
-        const bool read = readResult != 0 && bytesRead == 4;
+        const int readResult = fileSystem->Read(handle, &rawValue, sizeof(rawValue), &bytesRead, 0);
+        const bool read = readResult != 0 && bytesRead == sizeof(rawValue);
         if (read)
             *outValue = rawValue;
         fileSystem->CloseFile(handle);
@@ -135,9 +155,9 @@ namespace
     unsigned long FlmUnpackTwoBitField(unsigned long value, int fieldIndex)
     {
         if (fieldIndex == 0)
-            return value & 3ul;
+            return value & ADDRESS_MODE_FIELD_MASK;
         if (fieldIndex == 1)
-            return (value >> 2) & 3ul;
+            return (value >> ADDRESS_MODE_FIELD_BITS) & ADDRESS_MODE_FIELD_MASK;
         return 0;
     }
 
@@ -148,13 +168,13 @@ namespace
         if (fieldIndex == 0)
         {
             const unsigned long orig = *outWord;
-            *outWord = orig ^ ((orig ^ value) & 3ul);
+            *outWord = orig ^ ((orig ^ value) & ADDRESS_MODE_FIELD_MASK);
         }
         if (fieldIndex == 0 || fieldIndex == 1)
         {
             const unsigned long orig = *outWord;
-            const unsigned long shifted = value << 2;
-            *outWord = orig ^ ((orig ^ shifted) & 0xCul);
+            const unsigned long shifted = value << ADDRESS_MODE_FIELD_BITS;
+            *outWord = orig ^ ((orig ^ shifted) & (ADDRESS_MODE_FIELD_MASK << ADDRESS_MODE_FIELD_BITS));
         }
     }
 
@@ -186,16 +206,16 @@ namespace
     {
         const unsigned long handle = FsOpenForWrite(fileSystem, path);
         if (handle == NO_FILE_HANDLE)
-            return 0x80004005;
-        const bool ok = FsWrite(fileSystem, handle, value, 4);
+            return (unsigned long)E_FAIL;
+        const bool ok = FsWrite(fileSystem, handle, value, sizeof(*value));
         fileSystem->CloseFile(handle);
-        return ok ? 0ul : 0x80004005ul;
+        return ok ? (unsigned long)S_OK : (unsigned long)E_FAIL;
     }
 
     // Keep the copied property value alive through serialization and unwind cleanup.
     struct FlmScopedTypedValue
     {
-        unsigned long Words[5] = {};
+        unsigned long Words[TYPED_VALUE_WORDS] = {};
         ~FlmScopedTypedValue() noexcept(false) { FlmReleaseTypedValue(Words); }
     };
 
@@ -225,22 +245,23 @@ namespace
             return result;
 
         const unsigned long grantedFvf = lockOut.Listing.Fvf;
+        // The texture coordinate sets as FvfTexSize counts them.
         unsigned long textureBytes = 0;
-        unsigned long textureCount = (grantedFvf >> 8) & 0xf;
-        unsigned long shift = 16;
+        unsigned long textureCount = (grantedFvf & D3DFVF_TEXCOUNT_MASK) >> D3DFVF_TEXCOUNT_SHIFT;
+        unsigned long shift = TEXCOORD_SIZE_FIRST_BIT;
         while (textureCount != 0)
         {
             // x86 masks the shift count to five bits.
-            const unsigned long lane = (grantedFvf >> (shift & 31)) & 3;
+            const unsigned long lane = (grantedFvf >> (shift & 31)) & TEXCOORD_SIZE_MASK;
             if (lane == D3DFVF_TEXTUREFORMAT2)
-                textureBytes += 8;
+                textureBytes += 2 * sizeof(float);
             else if (lane == D3DFVF_TEXTUREFORMAT3)
-                textureBytes += 12;
+                textureBytes += 3 * sizeof(float);
             else if (lane == D3DFVF_TEXTUREFORMAT4)
-                textureBytes += 16;
+                textureBytes += 4 * sizeof(float);
             else
-                textureBytes += 4;
-            shift += 2;
+                textureBytes += sizeof(float);
+            shift += TEXCOORD_SIZE_BITS;
             --textureCount;
         }
         const unsigned long stride = (unsigned long)(FvfPositionSize(grantedFvf) +
@@ -249,7 +270,7 @@ namespace
         manager->CopyVertexData(destBase, grantedFvf, submit->SourceVertices,
             start, count);
         manager->UnlockVertexMemory(&lockOut);
-        void* indices = (void*)((uintptr_t)submit->Indices + ibStart * 2);
+        void* indices = submit->Indices + ibStart;
         return pipeline->DrawIndexedPrimitiveVB(prim, lockOut.Listing.VertexBuffer, lockOut.Listing.BaseVertex,
             count, indices, indexSpan, 0);
     }
@@ -387,13 +408,13 @@ Genresult FlmMeshDrawPass(IRenderPipeline* pipeline, IRPDraw* rpDraw, IVertexBuf
     }
 
     // A failed RpDraw result is discarded here.
-    Genresult result = (Genresult)(-1);
+    Genresult result = GR_GENERIC;
     if (submit->VertexListing != nullptr)
     {
         const VBListing* listing = submit->VertexListing;
         result = pipeline->DrawIndexedPrimitiveVB(prim, listing->VertexBuffer,
             listing->BaseVertex + start, count,
-            (void*)((uintptr_t)submit->Indices + ibStart * 2),
+            submit->Indices + ibStart,
             indexSpan, 0);
     }
     if (result >= 0 || submit->SourceVertices == nullptr || count == 0 || indexSpan == 0)
@@ -505,13 +526,14 @@ bool CMaterialImpl::LoadDeclaredParameter(IFileSystem* fileSystem, ShadingProper
         }
         else
         {
-            const unsigned long size = type == MATERIAL_PARAM_VECTOR3 ? 12ul : type == MATERIAL_PARAM_VECTOR4 ? 16ul : 4ul;
+            const unsigned long size = type == MATERIAL_PARAM_VECTOR3 ? VECTOR3_BYTES
+                                     : type == MATERIAL_PARAM_VECTOR4 ? VECTOR4_BYTES : WORD_BYTES;
             const bool ok = FsRead(fs, handle, value.Words + 1, size);
             fs->CloseFile(handle);
             if (!ok)
                 return false;
             if (type == MATERIAL_PARAM_WRAP_MODE)
-                value.Words[1] = (value.Words[1] >> 4) & 0xful;
+                value.Words[1] = (value.Words[1] >> WRAP_MODE_FIELD_SHIFT) & WRAP_MODE_FIELD_MASK;
         }
     }
     StoreParameterValue(index, entry, value.Words);
@@ -549,7 +571,7 @@ bool CMaterialImpl::SaveParameterToFileSystem(IFileSystem* fileSystem, const Sha
         break;
     }
     const char* path = entry->Name;
-    if (type == MATERIAL_PARAM_COMPONENT || type == 0 || type > MATERIAL_PARAM_ADDRESS_MODE)
+    if (type == MATERIAL_PARAM_COMPONENT || type == MATERIAL_PARAM_NONE || type > MATERIAL_PARAM_ADDRESS_MODE)
         return true;
     if (type == MATERIAL_PARAM_WRAP_MODE)
     {
@@ -558,11 +580,11 @@ bool CMaterialImpl::SaveParameterToFileSystem(IFileSystem* fileSystem, const Sha
         if (handle != NO_FILE_HANDLE)
         {
             unsigned long readValue;
-            if (FsRead(fileSystem, handle, &readValue, 4))
+            if (FsRead(fileSystem, handle, &readValue, sizeof(readValue)))
                 packed = readValue;
             fileSystem->CloseFile(handle);
         }
-        packed ^= (packed ^ (value.Words[1] << 4)) & 0xf0ul;
+        packed ^= (packed ^ (value.Words[1] << WRAP_MODE_FIELD_SHIFT)) & (WRAP_MODE_FIELD_MASK << WRAP_MODE_FIELD_SHIFT);
         // The path is read from the entry again after the file system calls.
         const char* writePath = entry->Name;
         return (long)(FlmWriteSmallConfigValue(fileSystem, writePath, &packed)) >= 0;
@@ -579,11 +601,11 @@ bool CMaterialImpl::SaveParameterToFileSystem(IFileSystem* fileSystem, const Sha
         return (long)(FlmWriteSmallConfigValue(fileSystem, writePath, &packed)) >= 0;
     }
     const void* buffer = value.Words + 1;
-    unsigned long size = 4;
+    unsigned long size = WORD_BYTES;
     if (type == MATERIAL_PARAM_VECTOR3)
-        size = 12;
+        size = VECTOR3_BYTES;
     else if (type == MATERIAL_PARAM_VECTOR4)
-        size = 16;
+        size = VECTOR4_BYTES;
     else if (type == MATERIAL_PARAM_STRING || type == MATERIAL_PARAM_TEXTURE_NAME)
     {
         buffer = (const char*)(value.Words[1]);
@@ -635,10 +657,10 @@ void CMaterialImpl::ReleaseMaterialResources()
     for (unsigned long index = 0; index < m_TextureVerifyCount; ++index)
     {
         FlmTextureRecord* record = &m_TextureBlock[index];
-        if (record->PlaybackGroupID != -1)
+        if (record->PlaybackGroupID != NO_PLAYBACK_GROUP)
         {
             m_TextureLibrary->DecRefByID(record->PlaybackGroupID);
-            record->PlaybackGroupID = -1;
+            record->PlaybackGroupID = NO_PLAYBACK_GROUP;
         }
     }
     // All groups are released before the elements are torn down in reverse order.
@@ -756,9 +778,9 @@ Genresult DACOM_API CMaterialImpl::Initialize(IDAComponent* outer)
         {
             FlmTextureRecord* record = &m_TextureBlock[index];
             record->Name = nullptr;
-            record->PlaybackGroupID = -1;
+            record->PlaybackGroupID = NO_PLAYBACK_GROUP;
             record->Frame.Handle = 0;
-            record->Wrap = 4;
+            record->Wrap = TEXTURE_WRAP_FIRST_COORD_SET;
             record->AddressU = 0;
             record->AddressV = 0;
             record->SingleFrame = 0;
@@ -825,7 +847,7 @@ Genresult DACOM_API CMaterialImpl::SaveProperties(IFileSystem* fileSystem)
         FormatFdumpText(message, "Unable to save parameter '%s' for '%s' (%s)\n",
                   description, instance, classObject);
         g_Fdump(FDUMP_TRACE1, "%s(%d) : TRACE_1:General:%s", __FILE__, __LINE__, message);
-        result = (Genresult)(-1);
+        result = GR_GENERIC;
     }
     return result;
 }
@@ -848,10 +870,10 @@ Genresult DACOM_API CMaterialImpl::ResolveTextures(float /*Delta*/)
     for (unsigned long index = 0; index < m_TextureVerifyCount; ++index)
     {
         FlmTextureRecord* record = &m_TextureBlock[index];
-        if (record->PlaybackGroupID == -1)
+        if (record->PlaybackGroupID == NO_PLAYBACK_GROUP)
             record->Frame.Handle = 0;
         else if (record->SingleFrame == 0)
-            m_TextureLibrary->GetFrame(record->PlaybackGroupID, -1, &record->Frame);
+            m_TextureLibrary->GetFrame(record->PlaybackGroupID, TEXTURE_FRAME_CURRENT, &record->Frame);
     }
     return GR_OK;
 }
@@ -874,7 +896,7 @@ Genresult DACOM_API CMaterialImpl::Submit(MaterialSubmitContext* context, unsign
     return SubmitRpDrawGeometry(m_RpDraw, m_Pipeline, m_VertexBufferManager, context, primType, start, count, ibStart, indexSpan, flags);
 }
 
-// Keeps at most 64 bytes, lowercased.
+// Keeps at most INSTANCE_NAME_CAPACITY bytes, lowercased.
 // Retail: 0x066f1670
 Genresult DACOM_API CMaterialImpl::SetName(const char* name)
 {
@@ -884,8 +906,8 @@ Genresult DACOM_API CMaterialImpl::SetName(const char* name)
         return GR_OK;
 
     size_t nameBytes = std::strlen(name) + 1;
-    if (nameBytes > 64)
-        nameBytes = 64;
+    if (nameBytes > INSTANCE_NAME_CAPACITY)
+        nameBytes = INSTANCE_NAME_CAPACITY;
     m_InstanceName = (char*)(std::malloc(nameBytes));
     if (m_InstanceName == nullptr)
         throw std::bad_alloc(); // Fails as operator new does.
@@ -944,7 +966,7 @@ Genresult DACOM_API CMaterialImpl::GetParameterDescriptor(unsigned long index, v
     void* base;
     const unsigned long count = GetParameterTable(&base);
     if (count <= index)
-        return (Genresult)-1;
+        return GR_GENERIC;
 
     const ShadingPropertyRecord* entry = static_cast<const ShadingPropertyRecord*>(base) + index;
     ShadingPropertyRecord* out = static_cast<ShadingPropertyRecord*>(outDesc);
@@ -966,7 +988,7 @@ Genresult DACOM_API CMaterialImpl::GetParameterValue(unsigned long index, void* 
     void* base;
     const unsigned long count = GetParameterTable(&base);
     if (count <= index)
-        return (Genresult)-1;
+        return GR_GENERIC;
 
     const ShadingPropertyRecord* entry = static_cast<const ShadingPropertyRecord*>(base) + index;
     const unsigned long realType = entry->Current.Type;
@@ -978,7 +1000,7 @@ Genresult DACOM_API CMaterialImpl::GetParameterValue(unsigned long index, void* 
 
     void* raw = GetParameterAddress(index);
     if (raw == nullptr)
-        return (Genresult)-1;
+        return GR_GENERIC;
     const unsigned long* rawWords = (const unsigned long*)raw;
 
     // The output type is read again after GetParameterAddress returns.
@@ -1020,11 +1042,11 @@ Genresult DACOM_API CMaterialImpl::SetParameterValue(unsigned long index, void* 
     void* base;
     const unsigned long count = GetParameterTable(&base);
     if (count <= index)
-        return (Genresult)-1;
+        return GR_GENERIC;
 
     ShadingPropertyRecord* entry = static_cast<ShadingPropertyRecord*>(base) + index;
     if (!ValueWithinDeclaredRange(index, entry, value))
-        return (Genresult)-1;
+        return GR_GENERIC;
     StoreParameterValue(index, entry, value);
     return GR_OK; // Whatever StoreParameterValue returns.
 }
@@ -1053,7 +1075,7 @@ Genresult __thiscall CMaterialImpl::Setup()
         const int oldPlaybackGroupID = record->PlaybackGroupID;
         const char* name = record->Name;
         record->Frame.Handle = 0;
-        record->PlaybackGroupID = -1;
+        record->PlaybackGroupID = NO_PLAYBACK_GROUP;
         record->SingleFrame = 1;
         bool verified = true;
         if (name != nullptr)
@@ -1075,7 +1097,7 @@ Genresult __thiscall CMaterialImpl::Setup()
                 verified = std::strcmp(name, "(None)") == 0;
             }
         }
-        if (oldPlaybackGroupID != -1)
+        if (oldPlaybackGroupID != NO_PLAYBACK_GROUP)
             library->DecRefByID(oldPlaybackGroupID);
         if (verified)
             continue;
@@ -1169,8 +1191,7 @@ Genresult __thiscall CMaterialImpl::StoreParameterValue(unsigned long index, voi
         }
     }
 
-    const char* shortTag = *(const char* const*)(
-        (const unsigned char*)(entry) + 4);
+    const char* shortTag = static_cast<const ShadingPropertyRecord*>(entry)->Name;
     if (shortTag[0] == 'D' && shortTag[1] == 'c' && shortTag[2] == '\0')
     {
         m_Material.Ambient = m_Material.Diffuse;
@@ -1185,11 +1206,11 @@ Genresult __thiscall CMaterialImpl::StoreParameterValue(unsigned long index, voi
 void CMaterialImpl::RecomputeOpacityFlags()
 {
     // Equal, greater or unordered alpha clears m_AlphaBlend.
-    m_AlphaBlend = m_Material.Diffuse.a < (float)CLOAK_COLORIZE_THRESHOLD ? 1 : 0;
+    m_AlphaBlend = m_Material.Diffuse.a < (float)OPAQUE_ALPHA ? 1 : 0;
     m_OneBitAlpha = 0;
     if (m_AlphaBlend != 0)
         return;
-    int actualFormat = PixelFormatFromD3D(0);
+    int actualFormat = PixelFormatFromD3D(D3DFMT_UNKNOWN);
     const unsigned long handle = m_TextureBlock->Frame.Handle;
     if (handle == 0)
         return;
@@ -1222,10 +1243,12 @@ void* __thiscall CMaterialImpl::GetParameterAddress(unsigned long /*Index*/)
 // Apply this texture entry's coordinates and wrapping to the selected stage.
 void CMaterialImpl::ApplyTssFromTextureBlock(unsigned long stage, const FlmTextureRecord* record)
 {
-    unsigned long const coord = (record->Wrap >= 4) ? (record->Wrap - 4) : 0;
+    unsigned long const coord = (record->Wrap >= TEXTURE_WRAP_FIRST_COORD_SET)
+                                    ? (record->Wrap - TEXTURE_WRAP_FIRST_COORD_SET) : 0;
     PipelineSetTextureStageState(m_Pipeline, stage, D3DTSS_TEXCOORDINDEX, coord);
-    PipelineSetTextureStageState(m_Pipeline, stage, D3DTSS_ADDRESSU, record->AddressU + 1);
-    PipelineSetTextureStageState(m_Pipeline, stage, D3DTSS_ADDRESSV, record->AddressV + 1);
+    // The address modes are stored minus D3DTADDRESS_WRAP.
+    PipelineSetTextureStageState(m_Pipeline, stage, D3DTSS_ADDRESSU, record->AddressU + D3DTADDRESS_WRAP);
+    PipelineSetTextureStageState(m_Pipeline, stage, D3DTSS_ADDRESSV, record->AddressV + D3DTADDRESS_WRAP);
 }
 
 // The texture handle of a texture entry.

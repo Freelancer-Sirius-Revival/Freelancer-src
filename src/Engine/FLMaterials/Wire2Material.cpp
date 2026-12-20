@@ -26,11 +26,11 @@ namespace
     {
         MaterialSubmitContext* submit = context;
         if (submit->SourceVertices == nullptr || countArg == 0 || indexSpanArg == 0 || g_FlmEngineOuter == nullptr)
-            return (Genresult)(-1);
+            return GR_GENERIC;
         ScopedComponentReference meshReference;
         IEngine* engine = g_FlmEngineOuter;
         if (engine->QueryInstance(submit->Inst, IID_IMesh, &meshReference.Object) < 0)
-            return (Genresult)(-1);
+            return GR_GENERIC;
         IMesh* mesh = static_cast<IMesh*>(meshReference.Object);
         if (!MeshSelectAndAdvanceCursor(mesh, groupCursor))
             return GR_OK;
@@ -87,8 +87,8 @@ Genresult __thiscall CWire2Material::InitializeFromDescriptor(void* /*desc*/)
     m_WireColorG = 1.0f;
     m_WireColorB = 1.0f;
     m_WireColorA = 1.0f;
-    m_WireColorARGB = 0xFFFFFFFF;
-    m_WireColorRGB555 = 0xFFFFFFFF;
+    m_WireColorARGB = COLOR_OPAQUE_WHITE;
+    m_WireColorRGB555 = COLOR_OPAQUE_WHITE;
     return GR_OK;
 }
 
@@ -143,8 +143,7 @@ Genresult __thiscall CWire2Material::StoreParameterValue(unsigned long index, vo
         }
     }
 
-    const char* shortTag = *(const char* const*)(
-        (const unsigned char*)(entry) + 4);
+    const char* shortTag = static_cast<const ShadingPropertyRecord*>(entry)->Name;
     if (shortTag[0] == 'D' && shortTag[1] == 'c' && shortTag[2] == '\0')
     {
         m_Material.Ambient = m_Material.Diffuse;
@@ -152,7 +151,7 @@ Genresult __thiscall CWire2Material::StoreParameterValue(unsigned long index, vo
     else if (shortTag[0] == 'O' && shortTag[1] == 'c' && shortTag[2] == '\0')
         RecomputeOpacityFlags();
 
-    if (index != 0)
+    if (index != WIRE_COLOR)
         return GR_OK;
 
     const float* components = (const float*)(
@@ -167,7 +166,7 @@ Genresult __thiscall CWire2Material::StoreParameterValue(unsigned long index, vo
     green = FlmWireColorByte(components[1]);
     blue = FlmWireColorByte(components[2]);
     alpha = FlmWireColorByte(components[3]);
-    m_WireColorARGB = (alpha << 24) | (red << 16) | (green << 8) | blue;
+    m_WireColorARGB = D3DCOLOR_ARGB(alpha, red, green, blue);
     m_WireColorRGB555 = ((red & 0xf8) << 13) | ((green & 0xf8) << 5) | (blue >> 3);
     m_WireGroupIndex = 0;
     return GR_OK;
@@ -179,14 +178,14 @@ unsigned long __thiscall CWire2Material::GetParameterTable(void** outBase)
     void* table = FlmWireColorDescBase(true);
     if (outBase != nullptr)
         *outBase = table;
-    return 1;
+    return WIRE_PARAM_COUNT;
 }
 
-// Only index zero, the RGBA colour.
+// Only WIRE_COLOR, the RGBA colour.
 // Retail: 0x066fbe40
 void* __thiscall CWire2Material::GetParameterAddress(unsigned long index)
 {
-    if (index != 0)
+    if (index != WIRE_COLOR)
         return nullptr;
     return &m_WireColorR;
 }
