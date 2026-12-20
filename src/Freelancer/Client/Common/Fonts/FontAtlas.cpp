@@ -264,9 +264,9 @@ unsigned FontAtlasDrawColor()
 }
 
 // Retail: 0x00417780
-void FontAtlasSetDrawColor(unsigned packedARGB)
+void FontAtlasSetDrawColor(unsigned packedRGBA)
 {
-    s_AtlasDrawColor = packedARGB;
+    s_AtlasDrawColor = packedRGBA;
 }
 
 // Draw into the shared bitmap one tile at a time. Number faces require a single page.

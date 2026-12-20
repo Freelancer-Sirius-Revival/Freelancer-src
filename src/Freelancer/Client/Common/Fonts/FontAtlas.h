@@ -55,6 +55,6 @@ class CFontStringChild;
 unsigned FontAtlasMaterialKey();
 void FontAtlasSetMaterialKey(unsigned key);
 
-// Packed ARGB tint set before a font string draws.
+// Tint set before a font string draws: 0xAABBGGRR, red in the low byte (PackRGBA).
 unsigned FontAtlasDrawColor();
-void FontAtlasSetDrawColor(unsigned packedARGB);
+void FontAtlasSetDrawColor(unsigned packedRGBA);
