@@ -110,11 +110,13 @@ typedef struct DecompClientApi
     int(__cdecl* Launch)(void);
     /* Plays the sounds.ini sound, or with voice the message sound of that voice, unless the
      * same sound is still playing. Returns 0 when the sound or voice is not found. */
-    int(__cdecl* PlaySound)(const char* sound, const char* voice);
+    int(__cdecl* PlayGameSound)(const char* sound, const char* voice);
     /* In space: opens or closes the bay of the player's ship (script null; opening keeps the
      * shield up), or plays the ship's animation script. Returns 0 when there is no ship in
      * space or the script is not found, 1 when it plays forward, 2 when backward. */
     int(__cdecl* ShipAnimation)(const char* script, DecompAnimationDirection direction);
+    /* The id the game gives a nickname (case ignored), as INI files' nicknames get. */
+    unsigned int(__cdecl* NicknameID)(const char* nickname);
 } DecompClientApi;
 
 #ifdef __cplusplus

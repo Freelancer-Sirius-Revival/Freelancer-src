@@ -511,9 +511,10 @@ bool CNNNavMap::BuildZoneShading()
 
         // The political and patrol modes keep only the zone filter's band --
         // NAV_MAP_ZONE_FILTER_NEUTRAL: neither hostile nor friendly; NAV_MAP_ZONE_FILTER_HOSTILE: at
-        // or below -0.6; NAV_MAP_ZONE_FILTER_FRIENDLY: at or above 0.6.
+        // or below -0.6; NAV_MAP_ZONE_FILTER_FRIENDLY: at or above 0.6. Decomp-only: without
+        // g_NavMapZoneBandFilter every zone stays.
         int const mode = g_NavMapFilterMode;
-        if (mode == NAV_MAP_FILTER_POLITICAL || mode == NAV_MAP_FILTER_PATROL)
+        if (g_NavMapZoneBandFilter && (mode == NAV_MAP_FILTER_POLITICAL || mode == NAV_MAP_FILTER_PATROL))
         {
             int const zoneFilter = g_NavMapZoneFilter;
             if (zoneFilter == NAV_MAP_ZONE_FILTER_NEUTRAL)

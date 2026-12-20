@@ -85,6 +85,7 @@
     <ClInclude Include="Client\Core\IEnvironment.h" />
     <ClInclude Include="Client\Core\ClientState.h" />
     <ClInclude Include="Client\Core\ClientPlugins.h" />
+    <ClInclude Include="Client\Core\ClientValues.h" />
     <ClInclude Include="Client\NeuroNet\NNPreferences.h" />
     <ClInclude Include="Client\Interface\WinControl.h" />
     <ClInclude Include="Client\Interface\Win3D.h" />
@@ -564,6 +565,8 @@
     <ClCompile Include="Client\Core\EngineInit.cpp" />
     <ClCompile Include="Client\Core\EngineSettings.cpp" />
     <ClCompile Include="Client\Core\ClientPlugins.cpp" />
+    <ClCompile Include="Client\Core\ClientValues.cpp" />
+    <ClCompile Include="Client\Core\ClientShipAnimation.cpp" />
     <ClCompile Include="Client\Interface\UISounds.cpp" />
     <ClCompile Include="Client\Core\DataConfigProgress.cpp" />
     <ClCompile Include="Client\Common\Fonts\RichFonts.cpp" />

@@ -264,6 +264,15 @@
     <ClCompile Include="Client\Interface\MissionBriefing.cpp">
       <Filter>Interface</Filter>
     </ClCompile>
+    <ClCompile Include="Client\Core\ClientPlugins.cpp">
+      <Filter>Core</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\Core\ClientShipAnimation.cpp">
+      <Filter>Core</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\Core\ClientValues.cpp">
+      <Filter>Core</Filter>
+    </ClCompile>
     <ClCompile Include="Client\Core\FrameTick.cpp">
       <Filter>Core</Filter>
     </ClCompile>
@@ -842,6 +851,12 @@
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
+    <ClInclude Include="Client\Core\ClientPlugins.h">
+      <Filter>Core</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\Core\ClientValues.h">
+      <Filter>Core</Filter>
+    </ClInclude>
     <ClInclude Include="Client\Core\Globals.h">
       <Filter>Core</Filter>
     </ClInclude>

@@ -20,6 +20,16 @@ void ClientPluginsSessionStart();
 // The session ends (ShutdownServerConnection): SESSION_END runs.
 void ClientPluginsSessionEnd();
 
+// The end of a client frame: FRAME runs.
+void ClientPluginsFrame(float deltaSeconds);
+
+// ShipAnimation (ClientShipAnimation.cpp): the bay (script null) or a script of the player's
+// ship; every frame the finished runs leave the animation list, and the playbacks of a ship that
+// is gone are freed; Release frees them all.
+int ClientShipAnimation(char const* script, DecompAnimationDirection direction);
+void ClientShipAnimationsUpdate(float deltaSeconds);
+void ClientShipAnimationsRelease();
+
 // A plugin of the game has a hook for hookID at step.
 bool ClientPluginsHaveHook(DecompClientHook hookID, DecompHookStep step);
 

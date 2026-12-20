@@ -58,6 +58,9 @@ unsigned char g_NavMapRequestedPosFlag = 0;
 float g_NavMapScreenRectOffset[3] = {0.005f, 0.048f, 0.0f};
 unsigned char g_NavMapRouteChanged = 0;
 unsigned char g_NavMapShowLabels = 1;
+// Decomp-only: switches of the console's show command (NNNavMap.h).
+bool g_NavMapHouseLabels = true;
+bool g_NavMapZoneBandFilter = true;
 
 // The lazily acquired CI3DMathEngine, shared by every function of the nav map.
 CI3DMathEngine* g_NavMapMath = nullptr;

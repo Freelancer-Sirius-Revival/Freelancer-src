@@ -772,6 +772,10 @@ extern unsigned char g_NavMapRequestedPosFlag; // set with it; Update consumes i
 extern float g_NavMapScreenRectOffset[3];
 extern unsigned char g_NavMapRouteChanged;  // BestPath.cpp sets it, RefreshObjectives clears it
 extern unsigned char g_NavMapShowLabels;    // 1 at start; m_LabelButton's toggle
+// Decomp-only, runtime values of the plugin interface (ClientValues.cpp): the universe view shows
+// the house labels; the political and patrol modes keep only the zone filter's band.
+extern bool g_NavMapHouseLabels;
+extern bool g_NavMapZoneBandFilter;
 // The CI3DMathEngine every nav map function acquires on first use.
 extern CI3DMathEngine* g_NavMapMath;
 

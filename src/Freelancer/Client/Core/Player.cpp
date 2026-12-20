@@ -581,11 +581,15 @@ void SetPlayerBaseID(unsigned baseID)
     MarkPlayerSystemVisited(s_PlayerStarSystemID);
 }
 
+bool g_PlayerVisitAll = false;
+
 // Retail: 0x004c4da0
 unsigned char GetPlayerVisitFlags(unsigned id)
 {
     std::map<unsigned, unsigned char>::const_iterator const it = s_PlayerVisitMap.find(id);
-    return it != s_PlayerVisitMap.end() ? it->second : 0;
+    unsigned char const flags = it != s_PlayerVisitMap.end() ? it->second : 0;
+    // Decomp-only: with g_PlayerVisitAll everything counts as seen.
+    return g_PlayerVisitAll ? (unsigned char)(flags | VISIT_SHOWN) : flags;
 }
 
 // If the entry already contains all requested bits, skip the write and notification.

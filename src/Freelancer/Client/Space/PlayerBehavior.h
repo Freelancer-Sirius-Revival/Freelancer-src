@@ -26,6 +26,10 @@ struct IObjRW;
 
 IObjRW* GetPlayerObjRW();
 
+// Decomp-only: the player's ship object, or null without a ship in space.
+struct CShip;
+CShip* GetPlayerShipObject();
+
 // IBehaviorManager::ResetCurrentBehaviorDirection.
 void ResetPlayerBehaviorDirection();
 

@@ -131,6 +131,9 @@ public:
     static bool BarCharacterClicked(CCharacterObject* character, int role);
     // ToggleDealerTabs(false) on the bar.
     static void ShowDealerTab();
+    // Decomp-only: the bar's launch button pressed (a plugin's Launch). False without a bar, a
+    // launch button, or while the bar slides.
+    static bool LaunchFromBar();
 
     bool IsAnimating() const { return CButtonMover::IsActive() || CButtonScaler::IsActive(); }
 

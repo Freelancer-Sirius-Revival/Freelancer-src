@@ -5,14 +5,28 @@
 
 #include "ClientPlugins.h"
 
+#include "ClientState.h"
+#include "ClientValues.h"
+#include "Core/Player.h"
+#include "GameFlow/NavBar.h"
 #include "NeuroNet/Chat/ChatInit.h"
 #include "Network/LoginMgr.h"
+#include "Space/Letterbox.h"
 #include "Space/PlayerSpawn.h"
+#include "Common/Audio/ClientSoundArch.h"
+#include "Common/Audio/Voice.h"
 #include "Common/Fonts/IDsRdl.h"
 #include "Common/CmnMisc.h"
+#include "Common/FLIDMaker.h"
 #include "Common/PluginHost.h"
 #include "Common/RenderDisplayList.h"
 #include "Server/IServer.h"
+
+#include <windows.h>
+
+#include <map>
+#include <string>
+#include <string.h>
 
 // Helpers local to this file.
 namespace
@@ -47,11 +61,166 @@ namespace
         return 1;
     }
 
+    // The base the player was last docked at; FRAME notes it.
+    unsigned int s_LastBaseID = 0;
+
+    void __cdecl GetPlayerState(DecompClientPlayerState* state)
+    {
+        if (state == nullptr || state->Size < sizeof(DecompClientPlayerState))
+            return;
+        DecompClientPlayerState result = {sizeof(DecompClientPlayerState)};
+        result.SinglePlayer = SinglePlayer() ? 1 : 0;
+        result.ShipID = GetPlayerShipID();
+        result.SystemID = GetPlayerStarSystemID();
+        result.BaseID = GetPlayerBaseID();
+        result.InSpace = result.ShipID != 0 && result.BaseID == 0 ? 1 : 0;
+        if (result.BaseID != 0)
+            s_LastBaseID = result.BaseID;
+        result.LastBaseID = s_LastBaseID;
+        result.InCutscene = IsLetterboxVisible() ? 1 : 0;
+        *state = result;
+    }
+
+    // The first value of every runtime value a plugin changed in single player, by name.
+    std::map<std::string, std::string> s_ValueJournal;
+
+    int __cdecl GetValue(char const* name, char* buffer, unsigned int capacity)
+    {
+        return ClientValueGet(name, buffer, capacity);
+    }
+
+    int __cdecl SetValue(char const* name, char const* value)
+    {
+        if (!ClientValueExists(name))
+            return 0;
+        char original[64];
+        ClientValueGet(name, original, sizeof(original));
+        if (!ClientValueSet(name, value))
+            return 0;
+        if (SinglePlayer() && s_ValueJournal.find(name) == s_ValueJournal.end())
+            s_ValueJournal[name] = original;
+        return 1;
+    }
+
+    // The values of the journal back, before a multiplayer session.
+    void RestoreValues()
+    {
+        for (std::map<std::string, std::string>::const_iterator it = s_ValueJournal.begin();
+             it != s_ValueJournal.end(); ++it)
+        {
+            ClientValueSet(it->first.c_str(), it->second.c_str());
+            g_Fdump(FDUMP_NOTICE, "Plugin value restored: %s = %s\n", it->first.c_str(),
+                    it->second.c_str());
+        }
+        s_ValueJournal.clear();
+    }
+
+    // The single player autosave of the character list, or an empty id.
+    CharacterID FindAutosave()
+    {
+        CharacterID found;
+        if (g_LoginMgr.RequestCharacterInfo() != SERVER_WAIT_ANSWERED)
+            return found;
+        MetaNode<CharacterSet::CharacterInfo>* node = nullptr;
+        int count = 0;
+        while (g_LoginMgr.Characters.Traverse(node, true))
+            ++count;
+        for (int index = 0; index < count; ++index)
+        {
+            CharacterSet::CharacterInfo* const info = g_LoginMgr.CharacterAt(index);
+            if (info->IsAutoSave != 0)
+            {
+                found = info->ID;
+                break;
+            }
+        }
+        return found;
+    }
+
+    int __cdecl LoadGame(char const* fileName)
+    {
+        if (!SinglePlayer() || g_Server == nullptr)
+            return 0;
+        CharacterID charID;
+        if (fileName == nullptr)
+        {
+            charID = FindAutosave();
+        }
+        else
+        {
+            // A file of the single player save folder.
+            char path[MAX_PATH];
+            if (strchr(fileName, '\\') != nullptr || strchr(fileName, '/') != nullptr ||
+                strlen(fileName) >= sizeof(charID.Buffer) || !GetUserDataPath(path))
+            {
+                return 0;
+            }
+            strcat_s(path, sizeof(path), "\\Accts\\SinglePlayer\\");
+            strcat_s(path, sizeof(path), fileName);
+            if (GetFileAttributesA(path) == INVALID_FILE_ATTRIBUTES)
+                return 0;
+            strcpy_s(charID.Buffer, sizeof(charID.Buffer), fileName);
+        }
+        if (charID.Buffer[0] == 0)
+            return 0;
+        QueueLoadGameCharacter(&charID, true);
+        return 1;
+    }
+
+    int __cdecl Launch()
+    {
+        if (GetPlayerBaseID() == 0 || IsLetterboxVisible())
+            return 0;
+        return CNavBar::LaunchFromBar() ? 1 : 0;
+    }
+
+    int __cdecl PlayGameSound(char const* sound, char const* voice)
+    {
+        if (sound == nullptr)
+            return 0;
+        Archetype::ISound* arch = nullptr;
+        if (voice == nullptr)
+        {
+            IDString id;
+            id.ID = CreateID(sound);
+            arch = LookupClientSoundArch(&id);
+        }
+        else
+        {
+            CVoiceProfile* const profile = LookupClientVoice(CreateID(voice));
+            if (profile == nullptr)
+                return 0;
+            arch = profile->FindMessage(CreateID(sound));
+        }
+        if (arch == nullptr)
+            return 0;
+        PlayClientSoundArchIfIdle(arch, nullptr, nullptr);
+        return 1;
+    }
+
+    int __cdecl ShipAnimation(char const* script, DecompAnimationDirection direction)
+    {
+        return ClientShipAnimation(script, direction);
+    }
+
+    unsigned int __cdecl NicknameID(char const* nickname)
+    {
+        return nickname != nullptr ? CreateID(nickname) : 0;
+    }
+
     DecompClientApi const CLIENT_API = {
         sizeof(DecompClientApi),
         SetChatInSinglePlayer,
         PostChat,
         SubmitChat,
+        GetPlayerState,
+        GetValue,
+        SetValue,
+        LoadGame,
+        Launch,
+        PlayGameSound,
+        ShipAnimation,
+        NicknameID,
     };
 } // namespace
 
@@ -70,7 +239,10 @@ void ClientPluginsSessionStart()
 {
     bool const singlePlayer = SinglePlayer();
     if (!singlePlayer)
+    {
         PluginHost::RestoreSettings(DECOMP_HOST_GAME);
+        RestoreValues();
+    }
     DecompSessionArgs args = {sizeof(args), singlePlayer ? 1 : 0};
     ClientPluginsRun(DECOMP_CLIENT_SESSION_START, DECOMP_HOOK_AFTER, &args);
 }
@@ -79,6 +251,16 @@ void ClientPluginsSessionEnd()
 {
     DecompSessionArgs args = {sizeof(args), SinglePlayer() ? 1 : 0};
     ClientPluginsRun(DECOMP_CLIENT_SESSION_END, DECOMP_HOOK_BEFORE, &args);
+    ClientShipAnimationsRelease();
+}
+
+void ClientPluginsFrame(float deltaSeconds)
+{
+    ClientShipAnimationsUpdate(deltaSeconds);
+    if (!ClientPluginsHaveHook(DECOMP_CLIENT_FRAME, DECOMP_HOOK_AFTER))
+        return;
+    DecompFrameArgs args = {sizeof(args), deltaSeconds};
+    ClientPluginsRun(DECOMP_CLIENT_FRAME, DECOMP_HOOK_AFTER, &args);
 }
 
 bool ClientPluginsHaveHook(DecompClientHook hookID, DecompHookStep step)

@@ -407,7 +407,13 @@ void CNNNavMap::EnterUniverseView()
     m_FriendlyFilter->Hide();
     m_FilterTitle->Hide();
     for (int index = 0; index < 4; ++index)
-        m_FactionLabels[index]->Show();
+    {
+        // Decomp-only: g_NavMapHouseLabels.
+        if (g_NavMapHouseLabels)
+            m_FactionLabels[index]->Show();
+        else
+            m_FactionLabels[index]->Hide();
+    }
 
     // Centre the universe view and hide the system grid.
     m_PanOffset = {0.0f, 0.0f, 0.0f};

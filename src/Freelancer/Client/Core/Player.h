@@ -100,6 +100,10 @@ void NotifyCharacterSelectComplete(ServerCharSelectVerifiedInfo const& response)
 // EnterState case 19 and directly by three other readers).
 wchar_t* GetPlayerCharacterName();
 
+// Decomp-only, a runtime value of the plugin interface (ClientValues.cpp): every system, object,
+// zone and faction counts as seen (VISIT_SHOWN) for GetPlayerVisitFlags.
+extern bool g_PlayerVisitAll;
+
 // Return the player's discoveries for a system, object, zone or faction, or zero on a miss.
 unsigned char GetPlayerVisitFlags(unsigned id);
 // A write replaces the local flags. Pass the combined flags to preserve earlier discoveries.

@@ -11,6 +11,7 @@
 #include "Common/Equip.h"
 #include "Common/Object.h"
 #include "Common/IObjInspectImpl.h"
+#include "Common/Ship.h"
 #include "Common/DecompExtended.h"
 #include "Core/GameOptions.h"
 #include "Core/RenderMgr.h"
@@ -260,6 +261,12 @@ float GetLastPlayerThrottle()
 void SetPlayerBehaviorDirectionGated(float x, float y, float z)
 {
     SetDirectionUnlessViewBlocks(x, y, z, g_TurretViewKeysTurnCamera);
+}
+
+// Decomp-only.
+CShip* GetPlayerShipObject()
+{
+    return static_cast<CShip*>(GetPlayerShipEqObj());
 }
 
 // Retail: 0x004c7b90

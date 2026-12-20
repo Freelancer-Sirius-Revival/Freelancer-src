@@ -1921,6 +1921,23 @@ void CNavBar::OpenButton(unsigned type)
     }
 }
 
+// Decomp-only.
+bool CNavBar::LaunchFromBar()
+{
+    CNavBar* const bar = FindNavBar();
+    if (bar == nullptr || bar->IsAnimating())
+        return false;
+    for (std::list<NavBarButton>::iterator it = bar->Buttons.begin(); it != bar->Buttons.end(); ++it)
+    {
+        if (it->Type == HOTSPOT_LAUNCH)
+        {
+            bar->OnButtonClicked(&*it);
+            return true;
+        }
+    }
+    return false;
+}
+
 // Retail: 0x004424f0
 void CNavBar::CloseBarService(bool notify)
 {
